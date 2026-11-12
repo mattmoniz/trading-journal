@@ -155,6 +155,8 @@ Unit tests must cover: cool then bounce found; cool but no bounce in the window 
 
 ### S4. Ratio veto and refill exits on real depth (amendment A18, 3 counted tests)
 
+**DONE by Claude on 2026-11-12 07:22 ET (user: no Sonnet). Look 297, claim `fable_vacuum_refill_20261111`, register rows 71 and 73, result line `A18 + A18b RESULT` in the prereg. NOT SHOWN x3; A18b lead recorded in row 73. Nothing left here.**
+
 **Needs.** S0 done. **Script.** `scripts/fable_review_20261111/vacuum_refill.py`, stages `test`, `count`, `run`. Sessions loaded as in S2 Part 1; fires from `U.session_onsets(date, P, n0, F, close)` called BEFORE `F['ratio']`, `F['zr']` are replaced by real-depth values (the onset code reads only `roc`, `zroc`, `tr`). Implement A18 and A18b exactly; A18b's level state comes from `scripts/vacuum_sim/level_state.py` (task S8, which must be done first).
 
 Add to `unified_exit_lock.py` a function `sim_exit_at(o, h, l, c, ei, last, s, stop_dist, exit_bar=None, cost=2.0)`: identical to `sim_vac` with `gate=None`, except that when `exit_bar` is not None and no stop was hit on bars `ei..exit_bar`, the trade exits at `o[exit_bar + 1]` (if `exit_bar + 1 > last`, at `c[last]`). Unit tests: with `exit_bar=None` it equals `sim_vac` on 200 random synthetic paths; a stop on the exit bar wins over the exit; a gap through the stop fills at the open.

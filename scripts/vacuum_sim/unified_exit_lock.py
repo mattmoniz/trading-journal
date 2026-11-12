@@ -22,18 +22,18 @@ def sim_vac(o, h, l, c, ei, last, s, stop_dist, gate=None, f=LOCK_F, cost=2.0):
             stop = nstop
     return s * (float(c[last]) - entry) - cost, False, acted
 
-def sim_exit_at(o, h, l, c, ei, last, s, stop_dist, exit_bar=None, cost=2.0):
+def sim_exit_at(o, h, l, c, ei, last, s, stop_dist, exit_bar=None, cost=2.0, with_bar=False):
     """S4 (A18, 2026-11-11): sim_vac with gate=None plus an optional exit decided at the close of bar exit_bar. Same stop handling and fills as sim_vac (stop checked first on every bar ei..last, so a stop on the exit bar wins);
     if exit_bar is not None and no stop was hit on bars ei..exit_bar the trade exits at o[exit_bar + 1] (at c[last] when exit_bar + 1 > last). Returns (net, stopped, exited_at_exit_bar); with exit_bar=None it equals sim_vac(..., gate=None) exactly."""
     entry = float(o[ei]); stop = entry - s * stop_dist
     for t in range(ei, last + 1):
         if (s == 1 and l[t] <= stop) or (s == -1 and h[t] >= stop):
             px = (stop if t == ei else (min(stop, float(o[t])) if s == 1 else max(stop, float(o[t])))) - s * 0.25
-            return s * (px - entry) - cost, True, False
+            return (s * (px - entry) - cost, True, False) + ((t,) if with_bar else ())
         if exit_bar is not None and t == exit_bar:
             px = float(o[t + 1]) if t + 1 <= last else float(c[last])
-            return s * (px - entry) - cost, False, True
-    return s * (float(c[last]) - entry) - cost, False, False
+            return (s * (px - entry) - cost, False, True) + ((min(t + 1, last),) if with_bar else ())
+    return (s * (float(c[last]) - entry) - cost, False, False) + ((last,) if with_bar else ())   # with_bar (2026-11-12): also the exit bar (stop bar / exit_bar + 1 / last)
 
 def _bars(spec, n=40):
     """spec: {bar index: (o, h, l, c)}; every other bar is flat 100 / 100.5 / 99.5 / 100."""
