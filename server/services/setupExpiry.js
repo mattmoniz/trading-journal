@@ -6,6 +6,7 @@
 // setup-detection poll (server/routes/acd.js) and are also imported directly by
 // server/index.js's own 30-min self-healing cron.
 
+import { isSimForwardTest } from './setupEligibility.js';
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES } from '../config/setupTypes.js';
@@ -212,6 +213,7 @@ export async function structurallyInvalidateSetups(io) {
   for (const row of activeWithTime.rows) {
     // AMT_TELL_ rows trade THROUGH the opening-range break by design (the V1 rule's exits are the detector's, written by amtTellOrders.js): the universal OR-break rule below would invalidate them on exactly that break.
     if (row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_')) continue;
+    if (isSimForwardTest(row.setup_type)) continue;   // A30c (2026-11-12): the Sim1 forward-test types resolve by stop / target / expiry exactly as their SHADOW record did (that record never faced this ACTIVE-only check)
     const isBracket = row.setup_type.includes('BRACKET_BREAKOUT');
     let shouldInvalidate = false;
     // Hoisted: one resolveDirection(row) call per row, reused below for both the
