@@ -19,7 +19,7 @@ def t4(x, tag):
 print('\nT4 (30-minute market move after the fire, signed by the setup side):'); r = t4(d[d.is_rth == 't'], 'RTH all (counted test)')
 for o in ('ACTIVE', 'SHADOW'): t4(d[(d.is_rth == 't') & (d.origin_status == o)], f'  RTH {o} (descriptive)')
 t4(d[d.is_rth == 'f'], '  Globex (descriptive)')
-fam = lambda s: 'sweep' if 'SWEEP' in s else ('fade' if 'FADE' in s else ('ib' if s.startswith('IB_') else ('break' if re.search('BREAK|PNR|CONT', s) else 'other')))
+import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); from families import family as fam   # shared since 2026-11-12 (same rule)
 d['fam'] = d.setup_type.map(fam)
 for f, x in d[d.is_rth == 't'].groupby('fam'):
     x = x[x.m.notna()]; print(f"  RTH family {f:6s} N={len(x):4d} mean(s*m) {np.mean(x.side*x.m):+.2f} pt | longs {int((x.side>0).sum())} mean m {x[x.side>0].m.mean():+.2f} | shorts {int((x.side<0).sum())} mean m {x[x.side<0].m.mean():+.2f} | actual_pnl/row {x.actual_pnl.mean():+.2f}")
