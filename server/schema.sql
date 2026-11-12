@@ -5520,6 +5520,25 @@ CREATE TABLE public.daily_rth_stats (
 
 
 --
+-- Name: day_regime_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.day_regime_log (
+    trade_date date NOT NULL,
+    adr20 double precision,
+    rth_open double precision,
+    prev_close double precision,
+    gap_adr double precision,
+    cluster_near_open integer,
+    near_open integer,
+    max_cluster integer,
+    n_levels integer,
+    forward boolean NOT NULL,
+    computed_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+);
+
+
+--
 -- Name: day_state_log; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12984,6 +13003,14 @@ ALTER TABLE ONLY public.daily_performance_log
 
 ALTER TABLE ONLY public.daily_rth_stats
     ADD CONSTRAINT daily_rth_stats_pkey PRIMARY KEY (trade_date);
+
+
+--
+-- Name: day_regime_log day_regime_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.day_regime_log
+    ADD CONSTRAINT day_regime_log_pkey PRIMARY KEY (trade_date);
 
 
 --

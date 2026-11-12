@@ -21,6 +21,7 @@ export default function SimForwardTestSection({ board }) {
           {s.active ? null : <span style={{ color: '#ef4444' }}> · exemption removed</span>}
         </div>))}
       <div style={{ fontSize: 13, padding: '4px 0 2px' }}><b>Entry drift guard (log only)</b>: <b>{g.filled_entries || 0} / {g.readAt || 30}</b> filled entries checked · would skip {g.would_skip || 0} · stale price {g.stale || 0}</div>
+      {board.dayRegime && <div style={{ fontSize: 13, padding: '2px 0' }}><b>Day regime log (gap + level density)</b>: <b>{board.dayRegime.forwardDays} / {board.dayRegime.readAt}</b> forward days · gap down {board.dayRegime.gapDown} · dense map {board.dayRegime.dense}</div>}
       {(board.next || []).length > 0 && <div style={{ ...small, margin: '10px 0 2px' }}>{board.next.map((x, i) => <div key={i}>{x}</div>)}</div>}
     </div>
   );

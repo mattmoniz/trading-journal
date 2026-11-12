@@ -15,6 +15,7 @@ const STREAMS = [
 export const NEXT = [
   `Each stream is read ONCE at ${READ_AT} resolved live trades with a broker fill: positive mean, interval above zero and still positive without the 5 best days = keep on Sim1 and register for Q1 2027; otherwise back to shadow.`,
   'Fires that stay SHADOW (another position open, an opposite-direction trade, a gate) do not count; the card shows how many, so a stream that never gets orders is visible.',
+  'Day regime log (A34): read once at 60 forward days: dense-map days at least 200 dollars a day worse than sparse ones, or gap-down days at least 200 better, each with the interval clear of zero = a day-filter candidate.',
   `The drift guard is read once at 30 filled market entries: enforce only if it flags the large misses and the skipped trades did not do better (docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md).`,
 ];
 
@@ -41,5 +42,9 @@ export async function simForwardTestSummary(queryFn = query) {
     streams.push({ ...s, active: s.types.every((t) => exempt.has(t)), ...r, toRead: Math.max(0, READ_AT - (r.resolved_filled || 0)) });
   }
   const guard = (await queryFn(GUARD_SQL)).rows[0];
-  return { state: 'OK', generatedAt: new Date().toISOString(), start: START, readAt: READ_AT, streams, guard: { ...guard, readAt: 30 }, next: NEXT };
+  // A34 day-regime log (counts only): forward days logged, and how many fall in the gap-down / dense cells (dense = above the median of the previous 60 logged days).
+  const dr = (await queryFn(`SELECT d.forward, d.gap_adr < 0 AS gap_down, d.cluster_near_open > (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY p.cluster_near_open) FROM (SELECT cluster_near_open FROM day_regime_log p2
+      WHERE p2.trade_date < d.trade_date ORDER BY p2.trade_date DESC LIMIT 60) p) AS dense FROM day_regime_log d`)).rows.filter((r) => r.forward);
+  const dayRegime = { forwardDays: dr.length, readAt: 60, gapDown: dr.filter((r) => r.gap_down).length, dense: dr.filter((r) => r.dense).length };
+  return { state: 'OK', generatedAt: new Date().toISOString(), start: START, readAt: READ_AT, streams, guard: { ...guard, readAt: 30 }, dayRegime, next: NEXT };
 }
