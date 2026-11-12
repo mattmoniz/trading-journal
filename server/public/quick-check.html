@@ -1682,36 +1682,7 @@ function renderTimeline() {
   const rangeStats = computeRangeStats(resolved, true);
   const { wins, losses, netPnl, grossPnl, commission } = rangeStats;
 
-  // Max single-trade drawdown (2026-08-31, user correction): computeRangeStats()'s maxDD is
-  // the CUMULATIVE peak-to-trough across the whole session's equity curve (the prop-account
-  // DLL-risk figure already shown in Performance) -- user explicitly wants a DIFFERENT number
-  // here: the worst adverse excursion within any ONE trade today, not the multi-trade
-  // sequence. mae_points is already the real bar-by-bar worst-adverse-price-move captured per
-  // trade (same field the modal's "MAE" row reads) -- converted to dollars at $2/pt (MNQ,
-  // matches COMMISSION_PER_TRADE's own header comment) since MAE itself is never commission-
-  // adjusted (it's a pre-exit price excursion, not a realized fill).
-  //
-  // Scaled by size_multiplier (2026-08-31, user wants "actual risk" not flat 1x): each
-  // active_setups row already carries the system's own live sizing recommendation at fire
-  // time (baseline 1.0, scaled 0.10-1.5x -- the sizeMultiplier IIFE in acd.js, CLAUDE.md's
-  // "Level fade alpha engine" section). This is deliberately NOT trades.quantity (the real,
-  // manually-reconciled broker-fill table) -- there's no established, validated join from an
-  // active_setups row to a specific real trade's contract count, and CLAUDE.md's own
-  // collaboration rule is explicit that trades-table data must not be conflated with this
-  // signal-firing engine without that link being established first. size_multiplier is the
-  // one per-setup "how much was this actually sized to matter" figure this system itself
-  // computes and trusts elsewhere (Alpha Engine overview, sizing displays).
-  function worstTradeDD(rows) {
-    let maxDD = 0;
-    for (const s of rows) {
-      if (s.mae_points == null) continue;
-      const mult = s.size_multiplier != null ? Number(s.size_multiplier) : 1;
-      const dd = Number(s.mae_points) * 2 * mult;
-      if (dd > maxDD) maxDD = dd;
-    }
-    return maxDD;
-  }
-  const maxTradeDD = worstTradeDD(resolved);
+  // (The MAE x size_multiplier 'worst trade' helper of 2026-08-31 was removed 2026-11-12: the timeline header now shows the worst REALIZED trade and the cumulative Max DD.)
 
   // Globex-watch rows -- computed regardless of globexWatch's current state (cheap, and the
   // toggle button below needs the count either way) but NEVER folded into `resolved`/
@@ -1775,29 +1746,26 @@ function renderTimeline() {
   // Stats always describe EXACTLY the rows shown (2026-09-16 "track Globex totally separate", extended
   // 2026-10-18 with the All/RTH/Globex session filter): 'rth' = the RTH set, 'globex' = globexRows,
   // 'all' = their union -- each recomputed from that set alone via the same shared
-  // computeRangeStats()/worstTradeDD() helpers (the old text below describes the Globex case), never
-  // blended with or falling back to the RTH-based rangeStats/maxTradeDD above. Without this,
+  // computeRangeStats() helper (the old text below describes the Globex case), never
+  // blended with or falling back to the RTH-based rangeStats above. Without this,
   // the Globex row list would sit directly under RTH's own Wins/Losses/Net P&L, which reads as
   // if those numbers described the list below them when they don't.
   const shownStats = sessionView === 'rth' ? rangeStats : computeRangeStats(displayRows, true);
-  const shownMaxDD = sessionView === 'rth' ? maxTradeDD : worstTradeDD(displayRows);
   $('timeline-stats').innerHTML =
     '<span>Wins <b style="color:var(--green)">' + shownStats.wins + '</b></span>' +
     '<span>Losses <b style="color:var(--red)">' + shownStats.losses + '</b></span>' +
     '<span>Net P&L <b style="color:' + (shownStats.netPnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (shownStats.netPnl >= 0 ? '+' : '') + '$' + shownStats.netPnl.toFixed(0) + '</b></span>' +
     '<span title="Gross P&L before commission">Gross <b class="mono" style="color:var(--muted)">' + (shownStats.grossPnl >= 0 ? '+' : '') + '$' + shownStats.grossPnl.toFixed(0) + '</b></span>' +
     '<span title="$' + COMMISSION_PER_TRADE + '/round-trip x ' + shownStats.n + ' resolved">Comm <b class="mono" style="color:var(--dim)">-$' + shownStats.commission.toFixed(0) + '</b></span>' +
-    // Labeled "Worst Trade" (not "Max DD") -- 2026-09-08, user confusion found live: this page
-    // ALSO has a real cumulative peak-to-trough "Max DD" in the Performance section below
-    // (computeRangeStats().maxDD) that measures something completely different (the prop-
-    // account DLL-risk figure across the whole sequence of trades) and is usually a much
-    // bigger number. Reusing the same label for two different calculations on the same page
-    // is exactly what caused the confusion -- see the tooltip for what THIS one actually is.
-    '<span title="Worst adverse excursion (MAE) within any ONE trade today, scaled by that trade\'s own live sizing recommendation (size_multiplier) -- NOT the cumulative peak-to-trough (see Max DD in Performance below for that)">Worst Trade <b class="mono" style="color:' + (shownMaxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + shownMaxDD.toFixed(0) + '</b></span>';
+    // 2026-11-12 (user: 'my first two trades during Globex netted -$230 but the max drawdown doesn't reflect that and it doesn't reflect my worst trade'):
+    // 'Worst Trade' was the worst in-trade MAE scaled by size_multiplier (the user trades 1 MNQ, cv-064), which read -$68 on a day with a -$131 realized loss.
+    // It now shows the worst REALIZED trade, plus the cumulative peak-to-trough Max DD of exactly the rows listed (Globex trades included under All / Globex).
+    '<span title="Peak-to-trough on the cumulative P&L of the trades listed">Max DD <b class="mono" style="color:' + (shownStats.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + shownStats.maxDD.toFixed(0) + '</b></span>' +
+    '<span title="Worst single realized trade (net of commission) among the trades listed">Worst trade <b class="mono" style="color:' + (shownStats.worstTrade < 0 ? 'var(--red)' : 'var(--dim)') + '">' + (shownStats.worstTrade < 0 ? '-$' + Math.abs(shownStats.worstTrade).toFixed(0) : '$0') + '</b></span>';
 
   // Equity curve, mirroring Performance's own chart (2026-09-28, user request: "can this chart
   // appear on both performance and session timeline?") -- reuses the shared renderEquityCurve()
-  // function, fed `displayRows` (the EXACT same population shownStats/shownMaxDD above already
+  // function, fed `displayRows` (the EXACT same population shownStats above already
   // describe, including the globexWatch branch), so this card's own chart, stats, and row list
   // are always drawn from one consistent set rather than a second, independently-fetched one.
   // range='today' is correct unconditionally -- Session Timeline is always the current session
@@ -3142,10 +3110,11 @@ function getDecidedRows(rows, declustered = false) {
 function computeRangeStats(rows, declustered = false) {
   const decided = getDecidedRows(rows, declustered);
 
-  let running = 0, peak = 0, maxDD = 0;
+  let running = 0, peak = 0, maxDD = 0, worstTrade = 0;
   let wins = 0, losses = 0;
   for (const s of decided) {
     running += pnlOf(s);
+    if (pnlOf(s) < worstTrade) worstTrade = pnlOf(s);   // worst single REALIZED trade (2026-11-12, user: the MAE-based figure did not show the real -$131 loss)
     if (isWinRow(s)) wins++; else if (isLossRow(s)) losses++;
     if (running > peak) peak = running;
     const dd = peak - running;
@@ -3154,7 +3123,7 @@ function computeRangeStats(rows, declustered = false) {
   const netPnl = running;
   const commission = decided.length * COMMISSION_PER_TRADE;
   const grossPnl = netPnl + commission;
-  return { n: decided.length, wins, losses, netPnl, grossPnl, commission, maxDD };
+  return { n: decided.length, wins, losses, netPnl, grossPnl, commission, maxDD, worstTrade };
 }
 
 function renderRangeStats(containerId, rows, declustered = false) {
@@ -3165,7 +3134,8 @@ function renderRangeStats(containerId, rows, declustered = false) {
     '<span>Net <b class="mono" style="color:' + clr(s.netPnl) + '">' + (s.netPnl >= 0 ? '+' : '') + '$' + s.netPnl.toFixed(0) + '</b></span>' +
     '<span title="Before commission">Gross <b class="mono" style="color:var(--muted)">' + (s.grossPnl >= 0 ? '+' : '') + '$' + s.grossPnl.toFixed(0) + '</b></span>' +
     '<span title="$' + COMMISSION_PER_TRADE + '/round-trip x ' + s.n + '">Comm <b class="mono" style="color:var(--dim)">-$' + s.commission.toFixed(0) + '</b></span>' +
-    '<span title="Peak-to-trough on the cumulative P&L curve -- the DLL-risk figure">Max DD <b class="mono" style="color:' + (s.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + s.maxDD.toFixed(0) + '</b></span>';
+    '<span title="Peak-to-trough on the cumulative P&L curve -- the DLL-risk figure">Max DD <b class="mono" style="color:' + (s.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + s.maxDD.toFixed(0) + '</b></span>' +
+    '<span title="Worst single realized trade (net of commission)">Worst trade <b class="mono" style="color:' + (s.worstTrade < 0 ? 'var(--red)' : 'var(--dim)') + '">' + (s.worstTrade < 0 ? '-$' + Math.abs(s.worstTrade).toFixed(0) : '$0') + '</b></span>';
 }
 
 function renderEquityCurve(canvasId, rows, range, declustered = false) {
@@ -3365,7 +3335,7 @@ function renderPerformance() {
   const declustered = clusterView === 'declustered';
   const decidedN = getDecidedRows(rows, declustered).length;
   if (liveAllFilter === 'live') {
-    $('perf-subcount').textContent = '(' + decidedN.toLocaleString() + ' real trade' + (decidedN === 1 ? '' : 's') + (declustered ? ', declustered' : '') + ')';
+    $('perf-subcount').textContent = '(' + decidedN.toLocaleString() + ' real trade' + (decidedN === 1 ? '' : 's') + (declustered ? ', declustered' : '') + (data.sessions === 'all' ? ', RTH + Globex' : ', RTH only until the next server restart') + ')';
   } else {
     const info = subcountLabel(data);
     $('perf-subcount').textContent = info.parts.length
@@ -3390,8 +3360,8 @@ async function loadRange(range) {
   document.querySelectorAll('.range-btn').forEach(b => b.classList.toggle('active', b.dataset.range === range));
   try {
     const [liveData, allData] = await Promise.all([
-      fetch('/api/setups/range-summary?range=' + range + '&origin=live', { cache: 'no-store' }).then(r => r.json()),
-      fetch('/api/setups/range-summary?range=' + range + '&origin=all', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/setups/range-summary?range=' + range + '&origin=live&sessions=all', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/setups/range-summary?range=' + range + '&origin=all&sessions=all', { cache: 'no-store' }).then(r => r.json()),
     ]);
     if (myRequestId !== rangeRequestSeq) return; // a newer tab click/poll superseded this response -- discard
 

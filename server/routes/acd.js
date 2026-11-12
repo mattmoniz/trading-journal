@@ -6849,6 +6849,9 @@ export default function createACDRouter(io) {
     try {
       const range = ['today', 'week', 'month', 'year', 'all'].includes(req.query.range) ? req.query.range : 'today';
       const origin = ['live', 'real', 'all'].includes(req.query.origin) ? req.query.origin : 'live';
+      // sessions=all (2026-11-12, user: the Today card's max drawdown and worst trade ignored the Globex trades that opened the session; Globex trades live
+      // again since 11-09): include Globex fires. Default 'rth' keeps the old RTH-only ledger for any caller that does not ask.
+      const allSessions = req.query.sessions === 'all';
       const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
 
       // resolveRangeDates() extracted to acdShared.js 2026-09-21 (mlSiloService.js's own
@@ -6879,10 +6882,11 @@ export default function createACDRouter(io) {
       const setupsRes = await query(`
         SELECT s.id, s.setup_type, s.trade_date, s.status, s.resolution, s.actual_pnl, s.broker_pnl, s.is_rth, s.origin_status,
           s.is_cluster_primary, s.mae_points, s.mfe_points, s.late_fill_past_expiry_basis,
-          TO_CHAR(s.fired_at, 'YYYY-MM-DD HH24:MI:SS') as fired_at_str
+          TO_CHAR(s.fired_at, 'YYYY-MM-DD HH24:MI:SS') as fired_at_str, TO_CHAR(s.resolved_at, 'YYYY-MM-DD HH24:MI:SS') as resolved_at_str
         FROM active_setups s
         WHERE ${whereClause}
           AND s.fired_at IS NOT NULL AND s.status NOT IN ('SHADOW','ACTIVE')
+          ${allSessions ? '' : `
           -- Globex omitted from Performance entirely (2026-09-16, user request, same session
           -- Globex firing was paused via the GLOBEX_PAUSED override above). FIXED same day
           -- (DeepSeek code review): was 's.is_rth = true', but is_rth is a GENERATED column
@@ -6899,7 +6903,7 @@ export default function createACDRouter(io) {
           -- 2026-10-20 (user: "its a globex trade"): GLOBEX_FLUSH_* is a Globex setup even when it fires in the 16:00-18:00 hand-off,
           -- so it stays out of this RTH-only Performance ledger like every other Globex fire (quick-check.html's isRthAdjacent() makes the
           -- same call; it shows under the Globex tab and in All).
-          AND s.setup_type NOT LIKE 'GLOBEX_FLUSH_%'
+          AND s.setup_type NOT LIKE 'GLOBEX_FLUSH_%'`}
         ORDER BY s.fired_at
       `, params);
 
@@ -6913,7 +6917,7 @@ export default function createACDRouter(io) {
         : origin === 'real' ? allRows.filter(r => isLive(r) || isShadow(r))
         : allRows;
 
-      res.json({ setups, range, rangeLabel, origin, liveCount, shadowCount, backfillCount,
+      res.json({ setups, range, rangeLabel, origin, sessions: allSessions ? 'all' : 'rth', liveCount, shadowCount, backfillCount,
         // kept for compatibility with anything still reading the pre-2026-08-13 field names
         realCount: liveCount + shadowCount, nonRealCount: backfillCount });
     } catch(e) { res.status(500).json({ error: e.message }); }
