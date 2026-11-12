@@ -3510,8 +3510,8 @@ function renderMonitor(d, err) {
   box.gt = monDetails('mon-gates', 'Details: research gates', b);
   const P = learningParts(d), foot = '<div style="font-size:11.5px;color:var(--dim)">Updated ' + monEsc(d.generatedAt) + '. Read-only; nothing here changes live trading.</div>';
   // order: at-a-glance cards, charts (P&L by arm, fires vs skips, meta-labeler, bots, delay, pass race), then the collapsed number tables
-  el.innerHTML = P.notice ? glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
-    : P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
+  el.innerHTML = P.notice ? glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
+    : P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
   bindLearning();
 }
 async function loadMonitor(force) {
@@ -3681,6 +3681,16 @@ function execLedgerBox(d) {
   const nx = (e.next || []).length ? '<div style="font-size:12px;color:var(--dim);margin:8px 0 2px;line-height:1.45">' + e.next.map(x => '<div>' + monEsc(x) + '</div>').join('') + '</div>' : '';
   return monBox('el-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Real market entries on Sim1: the delay from the signal to the order and the distance between the model price and the fill. The turn signal is not measured (no order is linked to it). Display only, no orders.</div>'
     + sig('AMT tell', e.tell) + sig('Liquidity pull', e.vacuum) + nx);
+}
+// Sim1 forward test card (2026-11-12, prereg A30 / A30b / A30c, register row 85; scripts/lib/simForwardTestSummary.mjs). Fed by the `simForwardTest` key INSIDE the `learning` block of the
+// monitor summary (nightly build + the detector's per-minute refresh_monitor.mjs). COUNTS ONLY until each stream's single read. Display only, places NO orders. cv-112: tolerates an absent key.
+function simForwardBox(d) {
+  const f = d && d.learning && d.learning.simForwardTest, T = 'Sim1 forward test (5 setups) and drift guard: progress to the read';
+  if (!f || f.state !== 'OK') return monBox('sft-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!f ? 'The summary has no forward-test data yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>');
+  const rows = (f.streams || []).map(s => monRow(monEsc(s.name) + ' <span style="color:var(--dim)">(' + monEsc(s.session) + ')</span>', '<b>' + (s.resolved_filled || 0) + ' / ' + f.readAt + '</b> traded and closed · ' + (s.fires || 0) + ' fires: ' + (s.live || 0) + ' live, ' + (s.shadowed || 0) + ' stayed shadow' + (s.closed_without_fill ? ', <span style="color:#f59e0b">' + s.closed_without_fill + ' closed without a fill</span>' : '') + (s.active ? '' : ' · <span style="color:#ef4444">exemption removed</span>'))).join('');
+  const g = f.guard || {}, gr = monRow('Entry drift guard (log only)', '<b>' + (g.filled_entries || 0) + ' / ' + (g.readAt || 30) + '</b> filled entries checked · would skip ' + (g.would_skip || 0) + ' · stale price ' + (g.stale || 0));
+  const nx = (f.next || []).length ? '<div style="font-size:12px;color:var(--dim);margin:8px 0 2px;line-height:1.45">' + f.next.map(x => '<div>' + monEsc(x) + '</div>').join('') + '</div>' : '';
+  return monBox('sft-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Counts only until each read (no results shown before it). Started ' + monEsc(String(f.start || '').slice(0, 16)) + ' ET.</div>' + rows + gr + nx);
 }
 // Virtual evaluation account card (2026-11-12, strategy review work plan step 9; scripts/lib/virtualEvalAccount.mjs). Fed by the `virtualEval` key INSIDE the `learning` block of the monitor summary
 // (public/learning_monitor.json; refreshed by the nightly build and every minute by the liquidity pull detector's refresh_monitor.mjs), so no server change. Display only, places NO orders. cv-112: tolerates an absent key.

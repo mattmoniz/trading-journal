@@ -7,6 +7,7 @@ import ArgonShadowSection from '../components/dashboard/ArgonShadowSection.jsx';
 import VacuumLiveSection from '../components/dashboard/VacuumLiveSection.jsx';
 import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
 import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
+import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
 import CapitulationShadowSection from '../components/dashboard/CapitulationShadowSection.jsx';
 import LevelConfluenceSection from '../components/dashboard/LevelConfluenceSection.jsx';
 import OvnArmsSection from '../components/dashboard/OvnArmsSection.jsx';
@@ -134,6 +135,7 @@ export default function LearningMonitorView() {
       <OvnArmsSection board={ms?.ovnArms} />
       <VacuumLiveSection board={data.vacuumLive} />
       <ExecLedgerSection board={data.execLedger} />
+      <SimForwardTestSection board={data.simForwardTest} />
       <VirtualEvalSection board={data.virtualEval} />
       <CapitulationShadowSection board={data.capitulationShadow} />
       <LevelConfluenceSection board={data.levelConfluence} />

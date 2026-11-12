@@ -1,0 +1,45 @@
+// Sim1 forward test progress (prereg A30 / A30b / A30c, register row 85) and the entry drift guard's log-only read (register row 75), for the Monitor & Learning
+// page (cv-110): key `simForwardTest` of public/learning_monitor.json. COUNTS ONLY: no P&L is shown before each stream's single read (A30: "No look before 60").
+// Streams = the SIM_FORWARD_TEST map in server/services/setupEligibility.js (STOP_SWEEP long and short pooled). Display only; places no orders.
+import { query } from '../../server/db.js';
+import { SIM_FORWARD_TEST } from '../../server/services/setupEligibility.js';
+
+export const START = '2026-11-12 08:55:00';     // the restart that made A30 live (A30b types from 09:02; the read counts rows fired after their own start)
+export const READ_AT = 60;
+const STREAMS = [
+  { name: 'IB high fade short', types: ['IB_HIGH_FADE_SHORT'], session: 'RTH' },
+  { name: 'Stop sweep (long + short)', types: ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT'], session: 'RTH' },
+  { name: 'Floor pivot fade short (overnight)', types: ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT'], session: 'Globex' },
+  { name: 'Globex VWAP fade short', types: ['GLOBEX_VWAP_FADE_SHORT'], session: 'both' },
+];
+export const NEXT = [
+  `Each stream is read ONCE at ${READ_AT} resolved live trades with a broker fill: positive mean, interval above zero and still positive without the 5 best days = keep on Sim1 and register for Q1 2027; otherwise back to shadow.`,
+  'Fires that stay SHADOW (another position open, an opposite-direction trade, a gate) do not count; the card shows how many, so a stream that never gets orders is visible.',
+  `The drift guard is read once at 30 filled market entries: enforce only if it flags the large misses and the skipped trades did not do better (docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md).`,
+];
+
+const STREAM_SQL = `
+  SELECT count(*)::int AS fires,
+         count(*) FILTER (WHERE a.origin_status = 'ACTIVE')::int AS live,
+         count(*) FILTER (WHERE a.origin_status = 'SHADOW')::int AS shadowed,
+         count(*) FILTER (WHERE a.origin_status = 'ACTIVE' AND e.setup_id IS NOT NULL)::int AS filled,
+         count(*) FILTER (WHERE a.origin_status = 'ACTIVE' AND e.setup_id IS NOT NULL AND a.status IN ('RESOLVED', 'EXPIRED'))::int AS resolved_filled,
+         count(*) FILTER (WHERE a.origin_status = 'ACTIVE' AND e.setup_id IS NULL AND a.status IN ('RESOLVED', 'EXPIRED'))::int AS closed_without_fill,
+         max(a.fired_at)::text AS last_fire
+  FROM active_setups a
+  LEFT JOIN (SELECT DISTINCT setup_id FROM order_placements WHERE purpose = 'ENTRY' AND status = 'FILLED') e ON e.setup_id = a.id
+  WHERE a.setup_type = ANY($1) AND a.fired_at >= $2::timestamp AND COALESCE(a.is_cluster_primary, true)`;
+const GUARD_SQL = `
+  SELECT count(*)::int AS checks, count(*) FILTER (WHERE g.would_skip)::int AS would_skip, count(*) FILTER (WHERE g.stale)::int AS stale,
+         count(DISTINCT g.setup_id) FILTER (WHERE EXISTS (SELECT 1 FROM order_placements o WHERE o.setup_id = g.setup_id AND o.purpose = 'ENTRY' AND o.status = 'FILLED'))::int AS filled_entries
+  FROM entry_drift_guard_log g WHERE g.mode = 'LOG_ONLY'`;
+
+export async function simForwardTestSummary(queryFn = query) {
+  const exempt = new Set(SIM_FORWARD_TEST.keys()), streams = [];
+  for (const s of STREAMS) {
+    const r = (await queryFn(STREAM_SQL, [s.types, START])).rows[0];
+    streams.push({ ...s, active: s.types.every((t) => exempt.has(t)), ...r, toRead: Math.max(0, READ_AT - (r.resolved_filled || 0)) });
+  }
+  const guard = (await queryFn(GUARD_SQL)).rows[0];
+  return { state: 'OK', generatedAt: new Date().toISOString(), start: START, readAt: READ_AT, streams, guard: { ...guard, readAt: 30 }, next: NEXT };
+}

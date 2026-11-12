@@ -8,6 +8,7 @@ import { argonShadowSummary } from './lib/argonShadowSummary.mjs';
 import { vacuumLiveSummary } from './lib/vacuumLiveSummary.mjs';
 import { execLedgerSummary } from './lib/execLedgerSummary.mjs';
 import { virtualEvalSummary } from './lib/virtualEvalAccount.mjs';
+import { simForwardTestSummary } from './lib/simForwardTestSummary.mjs';
 import { capitulationShadowSummary } from './lib/capitulationShadowSummary.mjs';
 import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
 import fs from 'fs';
@@ -121,6 +122,7 @@ async function main() {
   out.argonShadow = await argonShadowSummary();
   out.vacuumLive = await vacuumLiveSummary();
   try { out.execLedger = await execLedgerSummary(); } catch (e) { console.error('execLedger skipped:', e.message); }
+  try { out.simForwardTest = await simForwardTestSummary(); } catch (e) { console.error('simForwardTest skipped:', e.message); }   // 2026-11-12 A30 Sim1 forward test + drift guard progress, counts only
   try { out.virtualEval = await virtualEvalSummary(); } catch (e) { console.error('virtualEval skipped:', e.message); }     // 2026-11-12 work plan step 9: the account rules on real Sim1 fills; absent on failure (cv-112)     // a failure leaves the key absent; both pages tolerate that (cv-112)
   out.capitulationShadow = await capitulationShadowSummary();
   out.levelConfluence = await levelConfluenceSummary();
