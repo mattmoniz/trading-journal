@@ -1,0 +1,6 @@
+// Claim for prereg A45 (liquidity pull afternoon after a good morning), 2026-11-12, look 317.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'fable_vacuum_afternoon_20261112', sampleSize: 492, evPerTrade: null, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/fable_review_20261112/vacuum_afternoon.py', sourceDate: '2026-11-12',
+  claimText: "NOT SHOWN, and the point estimate runs the other way (prereg A45, look 317, explore RTH 2023-04..2025-05-16, 492 scored days, 144 good mornings; the liquidity pull, one position). Afternoon points/day after a good morning -13.14 vs -16.19 other days: difference +3.05 [90%: -9.61, +15.96], p 0.64, halves +2.36 / +4.20, MDE 16.6 points/day. No giveback effect for the rule that trades live; it loses about the same per trade in the morning (-1.79) and the afternoon (-2.32). Losing afternoons are mostly DRIP (76 of 92 after good mornings, 171 of 218 otherwise): steady small losses, not one big trade or a burst. Good-morning split re-derived independently (pandas rolling quantile).",
+  unblockCondition: "No giveback rule for the liquidity pull (co-025 count 1 for 'afternoon giveback rule', together with A40)." });
+console.log('claim recorded'); process.exit(0);
