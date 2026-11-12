@@ -11212,7 +11212,9 @@ CREATE TABLE public.vacuum_forward_labels (
     etr_day_share double precision,
     etr_daylow boolean,
     note text,
-    computed_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+    computed_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    flip_net double precision,
+    flip_done boolean DEFAULT false NOT NULL
 );
 
 
