@@ -3510,9 +3510,9 @@ function renderMonitor(d, err) {
   box.gt = monDetails('mon-gates', 'Details: research gates', b);
   const P = learningParts(d), foot = '<div style="font-size:11.5px;color:var(--dim)">Updated ' + monEsc(d.generatedAt) + '. Read-only; nothing here changes live trading.</div>';
   // order: at-a-glance cards, charts (P&L by arm, fires vs skips, meta-labeler, bots, delay, pass race), then the collapsed number tables
-  el.innerHTML = P.notice ? glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
-    : P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
-  bindLearning();
+  el.innerHTML = P.notice ? researchBoardBox(d) + glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
+    : researchBoardBox(d) + P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
+  bindLearning(); applyMonFilter(d);
 }
 async function loadMonitor(force) {
   if (!force && Date.now() - monitorFetchedAt < 300000 && monitorLast) { renderMonitor(monitorLast); return; }
@@ -3684,6 +3684,52 @@ function execLedgerBox(d) {
 }
 // Sim1 forward test card (2026-11-12, prereg A30 / A30b / A30c, register row 85; scripts/lib/simForwardTestSummary.mjs). Fed by the `simForwardTest` key INSIDE the `learning` block of the
 // monitor summary (nightly build + the detector's per-minute refresh_monitor.mjs). COUNTS ONLY until each stream's single read. Display only, places NO orders. cv-112: tolerates an absent key.
+// Research status board (2026-11-12, user: "a lot to follow on the monitor and learning page to scroll... 3 sections green yellow red, to help me know what is showing promise").
+// Fed by the `researchBoard` key INSIDE the `learning` block of the monitor summary (scripts/lib/researchBoard.mjs; nightly build + the per-minute refresh), so no server change.
+// The filter (All / Green / Yellow / Red) also hides the detail cards that belong to other colours. In-memory only, default 'all' on every load (cv-049). cv-112: tolerates an absent key.
+let monFilter = 'all';
+const RB_COL = { green: '#22c55e', yellow: '#f59e0b', red: '#ef4444' };
+const RB_HEAD = { green: 'Showing promise', yellow: 'Collecting data', red: 'Not shown' };
+function rbProgress(i) {
+  const parts = (i.parts || []).filter(p => p.target != null);
+  const txt = parts.map(p => (p.label ? monEsc(p.label) + ' ' : '') + '<b>' + (p.count == null ? '?' : p.count) + ' / ' + p.target + '</b>').join(' · ');
+  return (txt ? txt + (i.unit ? ' <span style="color:var(--dim)">' + monEsc(i.unit) + '</span>' : '') : '') + (i.estDate && !i.due ? ' <span style="color:var(--dim)">' + (txt ? '· ' : '') + 'ready about ' + monEsc(i.estDate.slice(5)) + '</span>' : '');
+}
+function rbItem(i) {
+  const badge = (t, c) => '<span style="font-size:10.5px;font-weight:700;color:#0f172a;background:' + c + ';border-radius:4px;padding:1px 5px;margin-left:6px">' + t + '</span>';
+  const go = i.card ? ' <a href="#" onclick="rbGo(\'' + i.card + '\');return false" style="font-size:11.5px;color:#60a5fa;white-space:nowrap">details &darr;</a>' : '';
+  return '<div style="border-left:3px solid ' + RB_COL[i.color] + ';padding:4px 0 4px 8px;margin:6px 0">'
+    + '<div style="font-size:13px;font-weight:600">' + monEsc(i.name) + (i.due ? badge(i.dueText ? 'STEP DUE' : 'READ DUE', '#ef4444') : '') + (i.needsYou ? badge('NEEDS YOU', '#f59e0b') : '') + go + '</div>'
+    + (rbProgress(i) ? '<div style="font-size:12.5px;margin-top:2px">' + rbProgress(i) + '</div>' : '')
+    + (i.due && i.dueText ? '<div style="font-size:12px;color:#ef4444">' + monEsc(i.dueText) + '</div>' : '')
+    + (i.what ? '<div style="font-size:12px;color:var(--dim);line-height:1.4">' + monEsc(i.what) + (i.row ? ' (row ' + i.row + ')' : '') + '</div>' : (i.row ? '<div style="font-size:11.5px;color:var(--dim)">register row ' + i.row + (i.status ? ' · ' + monEsc(i.status) : '') + '</div>' : ''))
+    + '</div>';
+}
+function researchBoardBox(d) {
+  const b = d && d.learning && d.learning.researchBoard, T = 'What is showing promise';
+  if (!b || b.state !== 'OK') return monBox('rb-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!b ? 'No board yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(b.error || b.state)) + '</div>');
+  const c = b.counts || {}, chip = (k, label) => '<button onclick="setMonFilter(\'' + k + '\')" style="font-size:12.5px;padding:4px 10px;border-radius:14px;border:1px solid ' + (k === 'all' ? 'var(--border)' : RB_COL[k]) + ';background:' + (monFilter === k ? (k === 'all' ? '#334155' : RB_COL[k]) : 'transparent') + ';color:' + (monFilter === k && k !== 'all' ? '#0f172a' : 'inherit') + ';font-weight:' + (monFilter === k ? 700 : 400) + '">' + label + '</button>';
+  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + chip('all', 'All') + chip('green', 'Green ' + (c.green || 0)) + chip('yellow', 'Yellow ' + (c.yellow || 0)) + chip('red', 'Red ' + (c.red || 0)) + '</div>';
+  if (c.due) h += '<div style="font-size:12.5px;color:#ef4444;font-weight:700;margin-bottom:4px">' + c.due + ' read' + (c.due > 1 ? 's' : '') + ' or step' + (c.due > 1 ? 's' : '') + ' due now</div>';
+  for (const k of ['green', 'yellow', 'red']) {
+    if (monFilter !== 'all' && monFilter !== k) continue;
+    const its = (b.items || []).filter(i => i.color === k); if (!its.length) continue;
+    const head = '<span style="color:' + RB_COL[k] + '">&#9679; ' + RB_HEAD[k] + ' (' + its.length + ')</span> <span style="font-size:11.5px;font-weight:400;color:var(--dim)">' + monEsc((b.legend || {})[k] || '') + '</span>';
+    const body = its.map(rbItem).join('') + (k === 'red' && b.redTotal > its.length ? '<div style="font-size:11.5px;color:var(--dim)">The latest ' + its.length + ' of ' + b.redTotal + '; the rest are in docs/IMPROVEMENT_REGISTER_20261104.md.</div>' : '');
+    h += k === 'red' && monFilter !== 'red' ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">' + head + '</summary>' + body + '</details>'
+      : '<div style="margin-top:8px;font-weight:700;font-size:13.5px">' + head + '</div>' + body;
+  }
+  return monBox('rb-box', T, h + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">Counts only: no result is shown before a test reaches its read. Colours come from the register; a row it marks not shown turns red here on its own.</div>');
+}
+function setMonFilter(k) { monFilter = k; if (monitorLast) renderMonitor(monitorLast); }
+function rbGo(id) { if (monFilter !== 'all') { monFilter = 'all'; if (monitorLast) renderMonitor(monitorLast); } setTimeout(() => { const el = $(id); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 50); }
+// Under a colour filter, keep only the detail cards a board item of that colour points to (the board itself always shows).
+function applyMonFilter(d) {
+  const el = $('monitor-body'); if (!el) return;
+  const b = d && d.learning && d.learning.researchBoard, keep = new Set(['rb-box']);
+  if (monFilter !== 'all' && b && b.items) b.items.forEach(i => { if (i.card && i.color === monFilter) keep.add(i.card); });
+  for (const ch of el.children) ch.style.display = monFilter === 'all' || keep.has(ch.id) ? '' : 'none';
+}
 function simForwardBox(d) {
   const f = d && d.learning && d.learning.simForwardTest, T = 'Sim1 forward test (5 setups) and drift guard: progress to the read';
   if (!f || f.state !== 'OK') return monBox('sft-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!f ? 'The summary has no forward-test data yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>');

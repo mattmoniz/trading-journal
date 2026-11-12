@@ -150,6 +150,8 @@ timed_step daily /usr/bin/node scripts/capitulation_exit_shadow.mjs
 # Level-confluence tag logger (register row 33, docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md): append-only tags on every tell / vacuum / turn-signal fire; writes level_confluence_tags only, no order, no setup change.
 timed_step daily /usr/bin/node scripts/level_confluence_tags.mjs
 timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs
+# Research board read-due check (2026-11-12, user 'How do I not lose sight of this?'): raises one OPEN_DECISION per board item whose read or first step is due; writes only OPEN_DECISION rows.
+timed_step daily /usr/bin/node scripts/research_board_due.mjs
 timed_step daily /usr/bin/node scripts/derive_day_types.js
 
 # Day-type-conditioned IB_BEARISH/IB_BULLISH stop/target (2026-08-03,

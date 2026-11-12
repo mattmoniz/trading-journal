@@ -14,6 +14,7 @@ import OvnArmsSection from '../components/dashboard/OvnArmsSection.jsx';
 import TellContextSection from '../components/dashboard/TellContextSection.jsx';
 import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
 import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
+import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
 
 // Learning Monitor (2026-11-03). Read-only. Shows what the system fires and what it skips, how each arm of the pre-registered roster scoreboard and the
 // (log-only) meta-labeler are doing, how much REAL broker evidence exists, the signal-to-order delay, and a virtual prop-account pass race that resets
@@ -54,6 +55,7 @@ function mergeCum(series, arms, key) {
 
 export default function LearningMonitorView() {
   const [data, setData] = useState(null); const [ms, setMs] = useState(null); const [err, setErr] = useState(null); const [msErr, setMsErr] = useState(null); const [hc, setHc] = useState(true);
+  const [filter, setFilter] = useState('all');   // research board filter (2026-11-12): in-memory only, 'all' on every load (cv-049); also hides detail cards of other colours
   const load = useCallback(() => {
     setErr(null); setMsErr(null);
     fetch(`/learning_monitor.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`learning_monitor.json ${r.status}`); return r.json(); }).then(setData).catch((e) => setErr(e.message));
@@ -66,7 +68,11 @@ export default function LearningMonitorView() {
   const cumArms = useMemo(() => (hasBot ? ['BOT_SELECTED'] : []).concat(['ROSTER_LIVE', 'ROSTER_WOULD_BE', 'TAKE_ALL_EX_ROSTER', 'TAKE_ALL']), [hasBot]);
   const cumRows = useMemo(() => (data ? mergeCum(data.series, cumArms, key) : []), [data, key, cumArms]);
   const tellRows = useMemo(() => (data ? mergeCum(data.series, ['AMT_TELL_STAGE2'], key) : []), [data, key]);
+  const keep = useMemo(() => new Set((data?.researchBoard?.items || []).filter((i) => i.card && i.color === filter).map((i) => i.card)), [data, filter]);
   const mlRows = useMemo(() => (data ? mergeCum(data.series, ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'], key) : []), [data, key]);
+  const goCard = (id) => { setFilter('all'); setTimeout(() => { const el = document.getElementById(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 50); };
+  // a detail block stays mounted (display:none) under a colour filter unless a board item of that colour points to it
+  const show = (id, node) => <div id={id || undefined} style={filter === 'all' || keep.has(id) ? undefined : { display: 'none' }}>{node}</div>;
   if (err) return <div style={{ padding: 24, color: C.red }}>Learning Monitor data is missing: {err}. Run <code>node scripts/learning_monitor_build.mjs</code> (nightly in run_daily_calibration.sh).</div>;
   if (!data) return <div style={{ padding: 40, color: 'var(--text-muted)' }}>Loading…</div>;
 
@@ -85,31 +91,33 @@ export default function LearningMonitorView() {
       </div>
       <div style={{ ...small, margin: '4px 0 14px' }}>Data built {age < 1 ? 'less than an hour' : `${age} h`} ago (rebuilt nightly). All P&L is MODEL P&L from bars unless labelled broker. Window starts {data.scoreboardStart.slice(0, 10)} (the roster-gate boundary).{msErr && <span style={{ color: C.red }}> Live summary unavailable: {msErr}.</span>}</div>
 
-      <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
+      <ResearchBoardSection board={data.researchBoard} filter={filter} setFilter={setFilter} onGo={goCard} />
+
+      {show(null, <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <Stat label="Scoreboard days" value={`${sb?.days ?? '--'} of ${sb?.firstLookDays ?? '--'}`} sub={`first pre-registered look at ${sb?.firstLookDays ?? '--'} days; verdict so far: ${sb?.verdict ?? 'n/a'}`} />
         <Stat label="Real broker evidence" value={`${data.brokerEvidence.n} trades`} sub={`${data.brokerEvidence.days} days, ${money(data.brokerEvidence.pnl)} broker P&L, simulator account`} color={data.brokerEvidence.days < 30 ? C.amber : undefined} />
         <Stat label="Roster now" value={(sb?.rosterNow || []).length} sub={(sb?.rosterNow || []).join(', ') || 'empty'} />
         <Stat label="Meta-labeler unseen days" value={ml?.latest ? `${ml.latest.unseenDays} of ${ml.daysNeeded}` : '--'} sub={ml?.latest ? `policy minus random ${ml.latest.policyMinusRandom} (CI ${ml.latest.ci?.join(' to ')}), pass: ${String(ml.latest.pass)}` : (msErr ? 'summary unavailable' : (ms ? 'no scorecard' : 'loading…'))} />
-      </div>
+      </div>)}
 
-      <Card next={[['Roster scoreboard', ms?.nextSteps?.scoreboard]]} title="Cumulative P&L by arm" note={`Each line is a set of rules replayed on the same candidate fires. ${hc ? `After a $${data.haircutUsd} per trade slippage allowance (1 tick per fill).` : 'Raw model P&L (commission already subtracted).'} Multi-position: take-everything adds up every row, so it is not what one MNQ could do.`}>
+      {show(null, <Card next={[['Roster scoreboard', ms?.nextSteps?.scoreboard]]} title="Cumulative P&L by arm" note={`Each line is a set of rules replayed on the same candidate fires. ${hc ? `After a $${data.haircutUsd} per trade slippage allowance (1 tick per fill).` : 'Raw model P&L (commission already subtracted).'} Multi-position: take-everything adds up every row, so it is not what one MNQ could do.`}>
         <ResponsiveContainer width="100%" height={280}><LineChart data={cumRows}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} formatter={(v) => money(v)} /><Legend />
           <ReferenceLine y={0} stroke={C.muted} />{cumArms.map((a) => <Line key={a} type="linear" dataKey={a} name={ARM_LABEL[a]} stroke={ARM_COLOR[a]} dot={false} strokeWidth={a === 'ROSTER_LIVE' ? 3 : 2} />)}</LineChart></ResponsiveContainer>
-      </Card>
+      </Card>)}
 
-      <Card title="What it fires and what it skips" note="Per day, how many candidate fires there were, how many the roster let through, and how many it skipped. Below: average P&L per trade for each group (small N early, read the count).">
+      {show(null, <Card title="What it fires and what it skips" note="Per day, how many candidate fires there were, how many the roster let through, and how many it skipped. Below: average P&L per trade for each group (small N early, read the count).">
         <ResponsiveContainer width="100%" height={220}><BarChart data={data.perDay}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} /><Legend />
           <Bar dataKey="firedLive" name="Fired live" stackId="a" fill={C.blue} /><Bar dataKey="skipped" name="Skipped by roster" stackId="a" fill={C.amber} /></BarChart></ResponsiveContainer>
         <table style={{ width: '100%', fontSize: 13, marginTop: 10, borderCollapse: 'collapse' }}><thead><tr style={{ color: C.muted, textAlign: 'left' }}><th>Group</th><th>Trades</th><th>Per trade</th></tr></thead><tbody>
           {rows.map(([k, label, col]) => <tr key={k}><td style={{ padding: '4px 0', color: col }}>{label}</td><td>{fvs[k].n}</td><td style={{ color: (pt(fvs[k]) ?? 0) < 0 ? C.red : C.green }}>{money(pt(fvs[k]), 2)}</td></tr>)}</tbody></table>
-      </Card>
+      </Card>)}
 
-      <Card next={[['Meta-labeler', ms?.nextSteps?.mlUnseen]]} title="Meta-labeler: TAKE vs VETO (log only, nothing is gated)" note="Same candidate fires split by what the meta-labeler said. If it ranked well, TAKE would sit above VETO. Kept only until the unseen scorecard has 20 days or the end-of-December sunset. Full detail in the ML Silo tab.">
+      {show(null, <Card next={[['Meta-labeler', ms?.nextSteps?.mlUnseen]]} title="Meta-labeler: TAKE vs VETO (log only, nothing is gated)" note="Same candidate fires split by what the meta-labeler said. If it ranked well, TAKE would sit above VETO. Kept only until the unseen scorecard has 20 days or the end-of-December sunset. Full detail in the ML Silo tab.">
         <ResponsiveContainer width="100%" height={240}><LineChart data={mlRows}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} formatter={(v) => money(v)} /><Legend /><ReferenceLine y={0} stroke={C.muted} />
           {['ML_TAKE', 'ML_VETO', 'TAKE_ALL'].map((a) => <Line key={a} type="linear" dataKey={a} name={ARM_LABEL[a]} stroke={ARM_COLOR[a]} dot={false} strokeWidth={2} />)}</LineChart></ResponsiveContainer>
-      </Card>
+      </Card>)}
 
-      <Card next={[['Learning bot', ms?.nextSteps?.bot], ['AMT tell Stage 2', ms?.nextSteps?.tell], ['Forecast service', ms?.nextSteps?.forecast], ['Regime gauge', ms?.nextSteps?.regime]]} title="Bots" note="Everything that acts or learns on its own, in one place. The learning bot is not running yet; the AMT tell Stage 2 is trading the simulated account now.">
+      {show('lm-bots', <Card next={[['Learning bot', ms?.nextSteps?.bot], ['AMT tell Stage 2', ms?.nextSteps?.tell], ['Forecast service', ms?.nextSteps?.forecast], ['Regime gauge', ms?.nextSteps?.regime]]} title="Bots" note="Everything that acts or learns on its own, in one place. The learning bot is not running yet; the AMT tell Stage 2 is trading the simulated account now.">
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           <div style={{ flex: 1, minWidth: 300 }}>
             <div style={{ fontSize: 13, fontWeight: 700, color: C.green }}>Learning bot (shadow)</div>
@@ -128,27 +136,27 @@ export default function LearningMonitorView() {
             <div style={{ ...small, marginTop: 6 }}>Forecast service: {ms?.forwardTests?.forecast ? `${ms.forwardTests.forecast.points} points over ${ms.forwardTests.forecast.days} of ${ms.forwardTests.forecast.daysNeeded} days needed for a look` : 'loading…'}. Regime gauge: {ms?.forwardTests?.regime ? `${ms.forwardTests.regime.realized} of ${ms.forwardTests.regime.needed} realized outlooks` : 'loading…'}.</div>
           </div>
         </div>
-      </Card>
+      </Card>)}
 
-      <JobHealthSection board={ms?.jobHealth} />
-      <DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} />
-      <OvnArmsSection board={ms?.ovnArms} />
-      <VacuumLiveSection board={data.vacuumLive} />
-      <ExecLedgerSection board={data.execLedger} />
-      <SimForwardTestSection board={data.simForwardTest} />
-      <VirtualEvalSection board={data.virtualEval} />
-      <CapitulationShadowSection board={data.capitulationShadow} />
-      <LevelConfluenceSection board={data.levelConfluence} />
-      <ArgonShadowSection board={data.argonShadow} />
-      <TellContextSection board={ms?.tellContext} next={ms?.nextSteps?.tellContext} />
-      <TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} />
-      <Card next={[['Delay', ms?.nextSteps?.delay]]} title="Signal-to-order delay (market entries)" note="Median and 90th percentile seconds from the signal to the order. Realistic assumption 15 s, stress 90 s (docs/FILL_MODEL_SCOPE_20261103.md). Delay costs more than exchange slippage: about 2.9 points of drift at 15 s in regular hours, 5.8 at 60 s.">
+      {show(null, <JobHealthSection board={ms?.jobHealth} />)}
+      {show(null, <DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} />)}
+      {show(null, <OvnArmsSection board={ms?.ovnArms} />)}
+      {show('vl-box', <VacuumLiveSection board={data.vacuumLive} />)}
+      {show(null, <ExecLedgerSection board={data.execLedger} />)}
+      {show('sft-box', <SimForwardTestSection board={data.simForwardTest} />)}
+      {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
+      {show('cs-box', <CapitulationShadowSection board={data.capitulationShadow} />)}
+      {show('lc-box', <LevelConfluenceSection board={data.levelConfluence} />)}
+      {show(null, <ArgonShadowSection board={data.argonShadow} />)}
+      {show('tc-box', <TellContextSection board={ms?.tellContext} next={ms?.nextSteps?.tellContext} />)}
+      {show(null, <TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} />)}
+      {show(null, <Card next={[['Delay', ms?.nextSteps?.delay]]} title="Signal-to-order delay (market entries)" note="Median and 90th percentile seconds from the signal to the order. Realistic assumption 15 s, stress 90 s (docs/FILL_MODEL_SCOPE_20261103.md). Delay costs more than exchange slippage: about 2.9 points of drift at 15 s in regular hours, 5.8 at 60 s.">
         <ResponsiveContainer width="100%" height={220}><LineChart data={data.delay}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} /><Legend />
           <ReferenceLine y={15} stroke={C.green} strokeDasharray="4 4" label={{ value: '15 s', fill: C.green, fontSize: 11 }} /><ReferenceLine y={90} stroke={C.red} strokeDasharray="4 4" label={{ value: '90 s', fill: C.red, fontSize: 11 }} />
           <Line type="linear" dataKey="median" name="Median s" stroke={C.blue} strokeWidth={2} /><Line type="linear" dataKey="p90" name="p90 s" stroke={C.amber} strokeWidth={2} /></LineChart></ResponsiveContainer>
-      </Card>
+      </Card>)}
 
-      <Card next={[['Pass race', ms?.nextSteps?.passRace]]} title="Pass race (virtual prop account)" note={`Reach +$${data.passTarget} before the $${data.trailLoss} end-of-day trailing loss. A virtual bust is logged as a failed attempt and the account resets, so the learning keeps going. Uses the slippage-adjusted P&L, one arm at a time; daily resolution.`}>
+      {show(null, <Card next={[['Pass race', ms?.nextSteps?.passRace]]} title="Pass race (virtual prop account)" note={`Reach +$${data.passTarget} before the $${data.trailLoss} end-of-day trailing loss. A virtual bust is logged as a failed attempt and the account resets, so the learning keeps going. Uses the slippage-adjusted P&L, one arm at a time; daily resolution.`}>
         <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
           {Object.entries(data.passRace).map(([k, v]) => {
             const passes = v.attempts.filter((a) => a.result === 'PASS').length, busts = v.attempts.length - passes;
@@ -159,21 +167,21 @@ export default function LearningMonitorView() {
             </div>);
           })}
         </div>
-      </Card>
+      </Card>)}
 
-      <Card next={[['Gates', ms?.nextSteps?.gates]]} title="Research gates" note="Which live research gates are on right now (read-only; nothing here changes trading).">
+      {show(null, <Card next={[['Gates', ms?.nextSteps?.gates]]} title="Research gates" note="Which live research gates are on right now (read-only; nothing here changes trading).">
         {ms?.gates ? (<div style={{ fontSize: 13, lineHeight: 1.8 }}>
           <div>Live roster gate: {ms.gates.liveRoster?.state} {ms.gates.liveRoster?.enabled ? '' : '(disabled) '}· {(ms.gates.liveRoster?.types || []).join(', ') || 'none'}{ms.gates.liveRoster?.ageDays != null ? ` · ${ms.gates.liveRoster.ageDays}d old` : ''}</div>
           <div>ML veto gate: {ms.gates.mlVeto ? (ms.gates.mlVeto.enabled ? (ms.gates.mlVeto.enforce ? 'ENFORCING' : 'log-only') : 'disabled') : 'unknown'}</div>
           <div>Breakeven stop (live): {ms.gates.breakevenStopLive ? 'ON' : 'off'} · T1-floor runner shadow: {ms.gates.t1FloorShadow ? 'ON' : 'off'}</div>
           <div>09:31 overnight-levels refresh: {ms.gates.overnightLevelsCron ? `${ms.gates.overnightLevelsCron.status} · ${ms.gates.overnightLevelsCron.t}` : 'no run recorded yet'}</div>
         </div>) : <div style={small}>{msErr ? `summary unavailable: ${msErr}` : 'loading…'}</div>}
-      </Card>
+      </Card>)}
 
-      <Card title="Reading notes">
+      {show(null, <Card title="Reading notes">
         <ul style={{ ...small, margin: 0, paddingLeft: 18 }}>{data.notes.map((n) => <li key={n}>{n}</li>)}
           <li>Nothing here is a learner yet: the bot-selected arm, the tape model and the hold/slice study are research only (statistical-only results, not level-specific). This page is where a bot arm would be added once a frozen version exists.</li></ul>
-      </Card>
+      </Card>)}
     </div>
   );
 }

@@ -11,6 +11,7 @@ import { virtualEvalSummary } from './lib/virtualEvalAccount.mjs';
 import { simForwardTestSummary } from './lib/simForwardTestSummary.mjs';
 import { capitulationShadowSummary } from './lib/capitulationShadowSummary.mjs';
 import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
+import { researchBoard } from './lib/researchBoard.mjs';
 import fs from 'fs';
 import { query } from '../server/db.js';
 import { buildRosterLookup } from '../server/services/rosterScoreboard.js';
@@ -126,6 +127,7 @@ async function main() {
   try { out.virtualEval = await virtualEvalSummary(); } catch (e) { console.error('virtualEval skipped:', e.message); }     // 2026-11-12 work plan step 9: the account rules on real Sim1 fills; absent on failure (cv-112)     // a failure leaves the key absent; both pages tolerate that (cv-112)
   out.capitulationShadow = await capitulationShadowSummary();
   out.levelConfluence = await levelConfluenceSummary();
+  try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
   try { out.structureModel = JSON.parse(fs.readFileSync(new URL('../public/structure_model.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.structureModel = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // the shadow next-hour range model's history (scripts/structure_model/build_payload.py): a separate file so this build never recomputes it
   if (print) { console.log(JSON.stringify({ days: allDays.length, arms: Object.fromEntries(Object.entries(arms).map(([k, v]) => [k, v.length])), firedVsSkipped, race: Object.fromEntries(Object.entries(race).map(([k, v]) => [k, { attempts: v.attempts.length, open: v.open }])), delay: out.delay.slice(-5), brokerEvidence: bk }, null, 1)); return; }
   fs.mkdirSync(new URL('../public/', import.meta.url), { recursive: true }); fs.writeFileSync(OUT.pathname + '.tmp', JSON.stringify(out)); fs.renameSync(OUT.pathname + '.tmp', OUT.pathname);

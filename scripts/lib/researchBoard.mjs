@@ -1,0 +1,120 @@
+// Research status board (2026-11-12, user: "There is a lot to follow on the monitor and learning page to scroll... 3 sections, green yellow red, to help me know what is
+// showing promise" and "How do I not lose sight of this?"). Key `researchBoard` of public/learning_monitor.json; the phone Monitor tab (server/public/quick-check.html
+// researchBoardBox) and the app (src/components/dashboard/ResearchBoardSection.jsx) render it at the top with All / Green / Yellow / Red filters that also hide the detail cards.
+//   GREEN  = showed something on history (a LEAD or a near-miss) and is being checked on new trades now.
+//   YELLOW = logging or trading forward with no result yet in either direction.
+//   RED    = tested and not shown (parsed from docs/IMPROVEMENT_REGISTER_20261104.md, the register is the source of truth); listed for the record, nothing to watch.
+// Counts come from the other summaries already in the monitor JSON (never typed in). No P&L, win rate or result is shown before a read (each test's own prereg).
+// A curated GREEN/YELLOW item whose register row now says NOT SHOWN (and no LEAD) is moved to RED automatically, so the board cannot stay rosier than the register.
+import fs from 'fs';
+import { query } from '../../server/db.js';
+
+const REGISTER = new URL('../../docs/IMPROVEMENT_REGISTER_20261104.md', import.meta.url).pathname;
+const RED_PAT = /NOT SHOWN|PARKED|RETIRED|CLOSED|^NULL|NOTHING RECOMMENDED/;
+const ACRONYMS = ['ES', 'NQ', 'RTH', 'IB', 'VWAP', 'ETH', 'DIVR', 'ROC3', 'ROC10', 'ROC', 'ML', 'AMT', 'ETR', 'MFE', 'POC', 'TPO', 'DOM', 'ADR20', 'ADR', 'EOD', 'HAR-X', 'C1', 'T1', 'T2', 'V2', 'V1', 'B/D', 'Sim1'];
+const RED_LIMIT = 40;
+
+// Register rows -> { row, title, status, text }: status = the last non-empty cell (the register's Status column), text = the whole row. Pure (takes the markdown) so it is unit-testable.
+export function parseRegister(md) {
+  const out = [];
+  for (const line of md.split('\n')) {
+    const m = line.match(/^\|\s*(\d+)\s*\|/); if (!m) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim()); const filled = cells.filter(Boolean);
+    out.push({ row: Number(m[1]), title: cells[1] || '', status: filled.length > 2 ? filled[filled.length - 1] : '', text: line });
+  }
+  return out;
+}
+// Red = the Status column says the idea was tested and is not being watched (NOT SHOWN, PARKED, RETIRED, CLOSED, NULL); a status naming a LEAD stays out of red.
+export function isRedStatus(status) { return RED_PAT.test(status) && !/\bLEAD\b|\(lead\)/i.test(status); }
+export const isCandidate = (status) => /^CANDIDATE/.test(status);
+// "LIQUIDITY PULL: HOLD LONGER WHEN THE TRADE STARTS FAST (user ...)" -> "Liquidity pull: hold longer when the trade starts fast"
+export function plainTitle(t) {
+  let s = t.replace(/\s*\((user|Argon|strategy review|work plan|outside review|found as|lead from|memory|C1 from|the user|same note|blueprint|rows? \d)[^)]*\)?.*$/i, '').replace(/`/g, '').trim();
+  const keep = new Set(ACRONYMS);                                         // shouting register words -> lower case, acronyms and single letters kept, first letter capital
+  s = s.split(' ').map((w) => { const core = w.replace(/[^A-Za-z0-9/-]/g, ''); return (core.length >= 2 || core === 'A') && /[A-Z]/.test(core) && core === core.toUpperCase() && !keep.has(core) ? w.toLowerCase() : w; }).join(' ');
+  s = s.charAt(0).toUpperCase() + s.slice(1);
+  return s.length > 110 ? `${s.slice(0, 107)}...` : s;
+}
+// Rough calendar date a read is reached at the pace seen so far (null before any count); the pace is per calendar day, so weekends are already in it.
+export function estimateDate(count, target, sinceIso, nowMs = Date.now()) {
+  if (!(count > 0) || !sinceIso || count >= target) return null;
+  const days = Math.max(1, (nowMs - new Date(`${sinceIso.slice(0, 10)}T12:00:00Z`).getTime()) / 86400000);
+  const perDay = count / days; const left = (target - count) / perDay;
+  return new Date(nowMs + left * 86400000).toISOString().slice(0, 10);
+}
+
+function item(o) {
+  const parts = (o.parts || [{ count: o.count, target: o.target }]).map((p) => ({ ...p, count: Number.isFinite(p.count) ? p.count : null }));
+  const known = parts.filter((p) => p.count != null);
+  const due = parts.length > 0 && (o.dueWhen === 'any' ? known.some((p) => p.count >= p.target) : known.length === parts.length && parts.every((p) => p.count >= p.target));
+  const lagging = known.length ? known.reduce((a, b) => (a.count / a.target <= b.count / b.target ? a : b)) : null;
+  return { ...o, parts, due, estDate: o.estDate ?? (lagging ? estimateDate(lagging.count, lagging.target, o.since) : null) };
+}
+
+// out = the learning_monitor.json object built so far (vacuumLive, simForwardTest, capitulationShadow, levelConfluence ...). Missing keys give null counts (cv-112).
+export async function researchBoard(out, { queryFn = query, registerText = null } = {}) {
+  const fl = out?.vacuumLive?.forwardLabels || {}, sl = out?.vacuumLive?.structureLog || {}, sft = out?.simForwardTest || {}, cap = out?.capitulationShadow || {}, lc = out?.levelConfluence || {};
+  const streams = sft.streams || [], g = sft.guard || {}, dr = sft.dayRegime || {};
+  let onva = null;
+  try { onva = (await queryFn(`SELECT count(*) FILTER (WHERE forward AND onva_side IS NOT NULL)::int n FROM day_regime_log`)).rows[0].n; } catch { onva = null; }
+  const minN = (a) => (a.length ? Math.min(...a) : null);
+  const items = [
+    // ---- GREEN: something showed on history; checking it on new trades ----
+    ...streams.map((s) => item({ color: 'green', group: 'Sim1 forward test', name: s.name, card: 'sft-box', row: 85, since: '2026-11-12',
+      what: `Close to profitable on history (not proven); now placing real Sim1 orders. ${s.fires || 0} fires so far, ${s.live || 0} sent live.`, count: s.resolved_filled, target: sft.readAt || 60, unit: 'closed trades with a fill' })),
+    item({ color: 'green', name: 'Fade small liquidity-pull thrusts that ES did not join', card: 'vl-box', row: 79, since: '2026-11-12', what: 'A lead at the edge on history; every new NQ-only thrust is labelled after the fact (no orders).', count: fl.fade_small, target: fl.target || 60, unit: 'forward rows' }),
+    item({ color: 'green', name: 'Liquidity pull: ES joined vs NQ-only thrusts', card: 'vl-box', row: 77, since: '2026-11-12', what: 'A lead on history: thrusts ES also made did better. Needs a live ES feed to act on, so forward label only.', count: fl.nq_only, target: fl.target || 60, unit: 'NQ-only forward rows' }),
+    item({ color: 'green', name: 'RTH open outside overnight value = more directional day', card: 'sft-box', row: 94, since: '2026-11-13', what: 'A lead on history (1 of 2 tests). Logged nightly with the day regime log; read together at 60 days.', count: onva, target: 60, unit: 'forward days' }),
+    item({ color: 'green', name: 'Capitulation as an exit for open trades', card: 'cs-box', row: 30, since: '2026-11-09', what: 'Leads on history; the shadow logger marks where a capitulation would have closed each open trade. Needs rare events, so months.',
+      parts: [{ label: 'at a session boundary', count: cap.c1?.events, target: cap.c1?.floorEvents || 20 }, { label: 'at a defended pivot', count: cap.c2?.events, target: cap.c2?.floorEvents || 20 }], unit: 'signalled events (and 10 days)' }),
+    // ---- YELLOW: logging / trading forward, no result yet ----
+    item({ color: 'yellow', name: 'Entry drift guard (log only)', card: 'sft-box', row: 75, since: '2026-11-12', what: 'Would it skip market entries that slip too far? Read decides whether to switch it on.', count: g.filled_entries, target: g.readAt || 30, unit: 'filled entries checked' }),
+    item({ color: 'yellow', name: 'Day regime: opening gap and level-map density', card: 'sft-box', row: 89, since: '2026-11-13', what: 'Why some days everything works: gap-down days and sparse level maps looked better in 85 days of history (descriptive only).', count: dr.forwardDays, target: dr.readAt || 60, unit: 'forward days' }),
+    item({ color: 'yellow', name: 'Liquidity pull: grind-day gate (thin-book day state)', card: 'vl-box', row: 73, since: '2026-11-12', what: 'Do pulls on slow grind days do worse? No result yet in either direction.',
+      parts: [{ label: 'grind days', count: fl.daylow, target: fl.target || 60 }, { label: 'other days', count: fl.not_daylow, target: fl.target || 60 }], unit: 'forward rows each side' }),
+    item({ color: 'yellow', name: 'Liquidity pull: day structure and hang-on exit log', card: 'vl-box', row: 70, since: '2026-11-11', what: 'Would holding with the day structure beat the 30-bar exit? Outcome hidden until the read.', count: sl.finalWithRth, target: sl.target || 60, unit: 'taken RTH rows' }),
+    item({ color: 'yellow', name: 'Level confluence tags on market setups', card: 'lc-box', row: 33, since: '2026-11-09', dueWhen: 'any', dueText: 'STEP DUE: fix the tags in a dated amendment before any outcome is read',
+      what: 'Does being at a strong level change how the tell, turn and liquidity pull do? Tags only, no orders. Raw tagged fires; whether they are independent is checked at the amendment.',
+      parts: (lc.setups || []).map((x) => ({ label: x.setup.toLowerCase(), count: x.n, target: lc.floor || 20 })), unit: 'tagged fires per setup' }),
+    item({ color: 'yellow', name: 'Liquidity pull on Sim1 (your original idea)', card: 'vl-box', row: null, since: '2026-11-09', what: 'Trading Sim1 orders on both sessions. The Globex track is judged at 30 taken events; its card shows the running numbers.',
+      parts: [{ label: 'Globex taken', count: (out?.vacuumLive?.forward || []).find((f) => f.track === 'GBX')?.taken, target: 30 }], unit: 'taken events' }),
+    item({ color: 'yellow', name: 'AMT tell, Sim1 orders paused', card: 'lm-bots', row: null, since: null, needsYou: true, what: 'Orders paused since 11-10 after the live book ran below its history (register row 51); unpausing is your call.', parts: [] }),
+    item({ color: 'yellow', name: 'Turn signal (logging; orders staged)', card: null, row: 32, since: null, needsYou: true, what: 'Logging live; the Sim1 orders are staged and wait for your go.', parts: [] }),
+    item({ color: 'yellow', name: 'Library entries vs random minutes, direction version', card: null, row: 76, since: null, what: 'One family moved more than random but not in a direction; the directional re-test needs fresh data.', count: null, target: null, estDate: '2027-02-09', unit: 'fresh window' }),
+  ];
+  // the register can only make a card more cautious: a curated row whose status reads NOT SHOWN moves to red
+  let reg = [];
+  try { reg = parseRegister(registerText ?? fs.readFileSync(REGISTER, 'utf8')); } catch { reg = []; }
+  const byRow = new Map(reg.map((r) => [r.row, r]));
+  for (const it of items) { const r = byRow.get(it.row); if (r && isRedStatus(r.status)) { it.color = 'red'; it.demoted = `register row ${r.row} now says ${r.status}`; } }
+  const curated = new Set(items.map((i) => i.row));
+  const waiting = reg.filter((r) => isCandidate(r.status) && !curated.has(r.row)).map((r) => ({ color: 'yellow', name: plainTitle(r.title), row: r.row, card: null, needsYou: true, what: (r.status.replace(/^CANDIDATE\s*/, '').replace(/[()]/g, '') || 'needs your go').replace(/the user's/g, 'your'), parts: [] }));
+  const red = reg.filter((r) => isRedStatus(r.status) && !curated.has(r.row)).sort((a, b) => b.row - a.row).slice(0, RED_LIMIT).map((r) => ({ color: 'red', name: plainTitle(r.title), row: r.row, card: null, status: r.status, parts: [] }));
+  const all = [...items, ...waiting, ...red];
+  const count = (c) => all.filter((i) => i.color === c).length;
+  return { state: 'OK', generatedAt: new Date().toISOString(), counts: { green: count('green'), yellow: count('yellow'), red: count('red'), due: all.filter((i) => i.due).length },
+    legend: { green: 'something showed on history; being checked on new trades now', yellow: 'no result yet either way, or waiting on your go', red: 'tested, did not hold up (for the record)' },
+    items: all, redTotal: reg.filter((r) => isRedStatus(r.status)).length, redLimit: RED_LIMIT };
+}
+
+// node scripts/lib/researchBoard.mjs --test
+if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--test')) {
+  let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error('FAIL:', m); } };
+  const md = "| 90 | LIQUIDITY PULL: HOLD LONGER WHEN THE TRADE STARTS FAST (user 2026-11-12: x) | RUN (look 308) | a | b | c | NOT SHOWN |\n| 79 | FADE SMALL THRUSTS (found as) | RUN | a | b | c | LEAD (forward shadow live) |\n| 48 | X | RUN | a | b | c | PARKED (lead) |\n| 81 | THE BREAKOUT THAT BUILDS | Not tested | a | b | c | CANDIDATE (waits on the user's definition check) |\n| 33 | LEVEL TAGS | x | a | b | c | TAGGING BUILT |";
+  const r = parseRegister(md); ok(r.length === 5 && r[0].row === 90 && r[0].status === 'NOT SHOWN', 'parse');
+  ok(isRedStatus(r[0].status) && !isRedStatus(r[1].status) && !isRedStatus(r[2].status) && isCandidate(r[3].status), 'red / candidate status');
+  ok(plainTitle(r[0].title) === 'Liquidity pull: hold longer when the trade starts fast', plainTitle(r[0].title));
+  ok(plainTitle('RTH OPEN OUTSIDE THE OVERNIGHT VALUE AREA = TREND DAY?') === 'RTH open outside the overnight value area = trend day?', plainTitle('RTH OPEN OUTSIDE THE OVERNIGHT VALUE AREA = TREND DAY?'));
+  ok(plainTitle('ACCOUNT RACE POLICIES: risk cap / day stop') === 'Account race policies: risk cap / day stop' && plainTitle('ARGON OPTION B: BOOK IMBALANCE (DIVR)') === 'Argon option B: book imbalance (DIVR)', plainTitle('ARGON OPTION B: BOOK IMBALANCE (DIVR)'));
+  ok(plainTitle('DOES A GO-WITH SIGNAL DO BETTER? vacuum and tell, 09:35-11:00 vs later') === 'Does a go-with signal do better? vacuum and tell, 09:35-11:00 vs later', 'mixed case');
+  const now = Date.parse('2026-11-22T12:00:00Z'); ok(estimateDate(10, 60, '2026-11-12', now) === '2027-01-11', estimateDate(10, 60, '2026-11-12', now));
+  ok(estimateDate(0, 60, '2026-11-12', now) === null && estimateDate(60, 60, '2026-11-12', now) === null, 'est null');
+  ok(!item({ parts: [{ count: 60, target: 60 }, { count: 59, target: 60 }] }).due, 'due needs every part'); ok(item({ count: 30, target: 30 }).due, 'due at target');
+  ok(!item({ parts: [] }).due, 'no parts is never due');
+  ok(item({ dueWhen: 'any', parts: [{ count: 20, target: 20 }, { count: 3, target: 20 }] }).due, 'dueWhen any');
+  const b = await researchBoard({ simForwardTest: { streams: [{ name: 's', resolved_filled: 2 }], readAt: 60 }, levelConfluence: { floor: 20, setups: [{ setup: 'TELL', n: 25 }] } }, { queryFn: async () => ({ rows: [{ n: 0 }] }), registerText: md });
+  ok(b.items.find((i) => i.row === 90).color === 'red' && b.items.find((i) => i.row === 79).color === 'green' && b.items.find((i) => i.row === 81).needsYou, 'board colours');
+  ok(!b.items.find((i) => i.row === 48), 'a parked lead is neither red nor curated');
+  ok(b.items.find((i) => i.row === 33).due && b.counts.due >= 1, 'level tags due');
+  console.log(bad ? `researchBoard tests: ${bad} FAILED` : 'researchBoard tests: all pass'); process.exit(bad ? 1 : 0);
+}
