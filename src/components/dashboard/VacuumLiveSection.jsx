@@ -61,6 +61,20 @@ export default function VacuumLiveSection({ board }) {
           {r3.next && <NextSteps n={{ review: r3.next.review, ifConfirmed: r3.next.ifConfirmed, ifFailed: r3.next.ifFailed }} label={null} />}
         </div>;
       })() : (board.roc3 && board.roc3.error ? <div style={{ ...small, color: '#f59e0b', marginTop: 8 }}>ROC3 arm unavailable: {board.roc3.error}</div> : null)}
+      {board.structureLog && !board.structureLog.error && board.structureLog.byOtf ? (() => {
+        const sl = board.structureLog;
+        const tally = (o, order) => ['LIVE', 'BACKFILL'].filter((k) => o && o[k]).map((k) => `${k === 'LIVE' ? 'live' : 'filled afterwards'}: ${order.map((c) => `${c} ${o[k][c] || 0}`).join(' · ')}`);
+        const lines = (o, order) => { const t = tally(o, order); return t.length ? t.map((x, i) => <div key={i}>{x}</div>) : 'none yet'; };
+        return <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border-color, #334155)' }}>
+          <div style={{ ...small, margin: '0 0 2px' }}>Day structure log (log only, no orders; amendment A17)</div>
+          <div style={{ ...small, marginBottom: 6 }}>{sl.rule}</div>
+          <Row k="Final rows for the one read"><b>{sl.finalWithRth} / {sl.target}</b> <span style={{ color: '#94a3b8' }}>(taken RTH fires, one-way day WITH the trade, final hang-on result)</span></Row>
+          <Row k="One-way day (WITH / AGAINST / NONE)">{lines(sl.byOtf, ['WITH', 'AGAINST', 'NONE'])}</Row>
+          <Row k="RTH side of the range and VWAP (WITH / COUNTER / MIDDLE / PRE_IB)">{lines(sl.bySide, ['WITH', 'COUNTER', 'MIDDLE', 'PRE_IB'])}</Row>
+          {sl.pending ? <div style={small}>{sl.pending} rows not yet classified (the detector writes them after its next restart)</div> : null}
+          {sl.next && <div style={{ ...small, margin: '6px 0 2px' }}><b>Next:</b> {sl.next.confirm}<br />{sl.next.fail}<br />{sl.next.cont}</div>}
+        </div>;
+      })() : (board.structureLog && board.structureLog.error ? <div style={{ ...small, color: '#f59e0b', marginTop: 8 }}>Day structure log unavailable: {board.structureLog.error}</div> : null)}
       {board.next && <NextSteps n={{ review: board.next.review, ifConfirmed: board.next.ifConfirmed, ifFailed: board.next.ifFailed }} label={null} />}
       <div style={{ ...small, marginTop: 6 }}>{(board.notes || []).join(' ')}</div>
     </div>

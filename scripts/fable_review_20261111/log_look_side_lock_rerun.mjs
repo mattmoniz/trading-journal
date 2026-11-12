@@ -1,0 +1,4 @@
+// Second ledger entry for A14 (T12): re-read after an implementation bug fix (the first run's IB and VWAP spanned the previous session as well; side_ctx now takes n0). Same 2 tests, same seed, no design change.
+import { logLook } from '../lib/look_ledger.mjs';
+const out = await logLook({ family: 'fable_review_vacuum_side_lock_20261111', dataWindow: 'explore_2023-04-04..2025-05-16', kind: 'EXPLORE', tests: 2, label: 'A14 T12 RERUN after bug fix (IB / VWAP restricted to the current session); the 16:12 ET result is invalid', script: 'scripts/fable_review_20261111/vacuum_side_lock.py', prereg: 'docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md', notes: 'implementation now matches the prereg definition; first output kept as vacuum_side_lock.INVALID_two_session_bug.out' });
+console.log(JSON.stringify(out)); process.exit(0);

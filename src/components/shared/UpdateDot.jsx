@@ -85,7 +85,7 @@ export function useFieldUpdateDots(view, sectionPrefix, fields) {
       reportDynamicUpdate(`${sectionPrefix}::${key}`, view, val);
     }
     bump(x => x + 1);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    // deps: fieldsKey only, on purpose (the plugin rule that used to be disabled here is not installed)
   }, [fieldsKey]);
 
   useEffect(() => {

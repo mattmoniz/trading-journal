@@ -11188,7 +11188,21 @@ CREATE TABLE public.vacuum_live_events (
     b6_net_b numeric(9,2),
     b6_net_c numeric(9,2),
     b6_src character varying(8),
-    b6_at timestamp without time zone
+    b6_at timestamp without time zone,
+    otf_state smallint,
+    otf_class character varying(8),
+    side_class character varying(8),
+    ib_high numeric(10,2),
+    ib_low numeric(10,2),
+    sess_vwap numeric(10,2),
+    ctx_src character varying(8),
+    ctx_at timestamp without time zone,
+    sh_stop numeric(10,2),
+    sh_net numeric(9,2),
+    sh_exit_bar integer,
+    sh_held_min numeric(7,1),
+    sh_stopped boolean,
+    sh_at timestamp without time zone
 );
 
 

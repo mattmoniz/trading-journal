@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-11 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-12 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-158 documents · 226 looks since 2026-10-25 · 1102 claims since 2026-10-25
+159 documents · 245 looks since 2026-10-25 · 1120 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (15 trading days, 2026-10-25..2026-11-11). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$160.32/day, day-blocked 95% CI [-$206.23, +$535.63], halves -$203.21 / 
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (16 trading days, 2026-10-25..2026-11-12). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$181.88/day, day-blocked 95% CI [-$155.74, +$513.59], halves +$11.93 / +
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -866,6 +866,18 @@ Vacuum item 1: is there anything to take? Favourable vs adverse run against a di
 Vacuum item 2: thin versus crowded (the user's duration idea, candidate B) (pre-registered 2026-11-10 night, BEFORE any outcome of this test
 - Looks (1): #273 vacuum_thin_crowded_20261110 (EXPLORE, 4 tests, 2026-11-10)
 - Claims: none recorded against this doc
+
+## FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111
+Strategy-review diagnostic battery — pre-registration (2026-11-11)
+- Looks (19): #277 fable_review_eod_continuation_20261111 (EXPLORE, 2 tests, 2026-11-11); #278 fable_review_open_displacement_20261111 (EXPLORE, 1 tests, 2026-11-11); #279 fable_review_library_selection_20261111 (EXPLORE, 1 tests, 2026-11-11); #280 fable_review_descriptive_20261111 (EXPLORE, 0 tests, 2026-11-11); #281 fable_review_exec_latency_20261111 (FORWARD, 0 tests, 2026-11-11); #282 fable_review_exec_latency_20261111 (EXPLORE, 0 tests, 2026-11-11); #283 fable_review_exec_latency_20261111 (EXPLORE, 0 tests, 2026-11-11); #284 fable_review_time_split_20261111 (EXPLORE, 2 tests, 2026-11-11); #285 fable_review_library_selection_20261111 (EXPLORE, 0 tests, 2026-11-11); #286 fable_review_tell_refire_20261111 (EXPLORE, 1 tests, 2026-11-11); #287 fable_review_opening_drive_20261111 (EXPLORE, 1 tests, 2026-11-11); #288 fable_review_session_handoff_20261111 (EXPLORE, 4 tests, 2026-11-11); #289 fable_review_vacuum_rvol_gate_20261111 (EXPLORE, 6 tests, 2026-11-11); #290 fable_review_vacuum_period_hold_20261111 (EXPLORE, 6 tests, 2026-11-11); #291 fable_review_vacuum_period_hold_20261111 (EXPLORE, 4 tests, 2026-11-11); #292 fable_review_vacuum_side_lock_20261111 (EXPLORE, 2 tests, 2026-11-11); #293 fable_review_vacuum_side_lock_20261111 (EXPLORE, 2 tests, 2026-11-11); #294 fable_review_vacuum_pullback_20261111 (EXPLORE, 3 tests, 2026-11-11); #295 fable_review_vacuum_openair_fast_20261111 (EXPLORE, 2 tests, 2026-11-11)
+- Claims (8):
+  - `fable_library_selection_20261111` [checked_failed / PROVISIONAL]: NOT SHOWN (real ACTIVE+SHADOW RTH rows 2026-06-15..2026-10-11, N 3,999, 67 days): the setup library does not pick direction within the day. Side x 30-minute market move after the fire = -0.46 pt; within-day shuffle of sides gives 
+  - `fable_exec_latency_20261111` [not_checked / PROVISIONAL]: MEASUREMENT. (1) Live Sim1 market entries 2026-10-29..11-11: tell N 49 fire to detection median 3.4 s, detection to order submit median 7.5 s (p90 12.9, max 16.8), submit to fill 1.1 s; total median 11.8 s. Vacuum N 25: 1.8 + 6.8 
+  - `fable_variance_ratio_map_20261111` [not_checked / PROVISIONAL]: DESCRIPTIVE (explore NQ 1-minute bars, 513 days, variance ratio vs 1-minute, day-block 90% interval): continuation lives in 09:30-11:00 (5m 1.05 [1.01,1.08], 15m 1.26 [1.07,1.46], 30m 1.17 [1.00,1.38]) and 08:00-09:30 (30m 1.12 [1
+  - `fable_gowith_early_window_20261111` [not_checked / PROVISIONAL]: NOT SHOWN (explore, 2 counted tests, Holm 0.10 across the two, look 284). Does a go-with signal do better in the window where the variance-ratio map shows continuation? T5 vacuum RTH onsets, model net points: 09:35-11:00 N 2,627 m
+  - `fable_outlier_families_20261111` [not_checked / PROVISIONAL]: DESCRIPTIVE, uncounted (real rows 2026-06-15..2026-10-11, cluster primaries, look 285). All RTH rows: side matched the day RTH direction in 48 percent of rows; matched rows +$7.81, unmatched -$12.52. STOP_SWEEP N 92 / 30 days, all
+  - `fable_tell_refire_20261111` [not_checked / PROVISIONAL]: NOT SHOWN (explore, 1 counted test, look 286). Is a repeated same-side tell entry worse than the first of the day? First same-side entry (N 804) mean -$0.79; second (469) +$6.93; third (244) +$2.18; fourth or later (233) +$1.06. F
+  - (2 earlier claims on this doc; query RESEARCH_CLAIM by source_file)
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.

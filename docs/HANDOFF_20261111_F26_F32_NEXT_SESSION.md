@@ -21,3 +21,15 @@ Read this, then docs/OPEN_THREADS.md (top entries), docs/FABLE_AUDIT_REVIEW_2026
 6. F32 steps 3-8 remain (one inputs loader, decisions as data, extract families one at a time, selection/gates, separate timers, backtests on the same detect()); each step is validated by test_replay_golden.mjs.
 
 Still needing the user (decision fable_audit_followups_user_20261110): F16 P&L rule, Anthropic credits, rotate_logs.sh crontab line, EMPTY live roster, F19 commit.
+
+## STATUS 09:45 ET (replay validation, first RTH result)
+- HARNESS FIX: the first RTH recording (09:40) could not replay: a random `cluster_touch_id` UUID (`randomUUID` imported by name in acd.js/acdShared.js) changed the INSERT's hash, so replay answered the fake row id 1 instead of 900000002 and four follow-up UPDATEs differed (10 diffs, all from that one UUID; the SQL was identical). Fixed in `scripts/replay/lib.mjs` `freezeClock()` (deterministic UUID counter, `syncBuiltinESMExports()`); the unusable recording is in `scratch/replay_golden_unusable/`. The scheduler's later passes (10:35, 11:35, 13:35, 15:00) use the fixed lib.
+- RESULT: new RTH recording `scratch/replay_golden/20261111_0943_rth.json` (recorded against acd_golden.js, 8 suppressed writes incl. one active_setups INSERT + 4 shadow UPDATEs, status 200): current `server/routes/acd.js` (F06 + F33 + F32 step 2 + shadowPersister move) replays it with 0 decision differences, 0 unrecorded reads; also the Globex recording; the golden snapshot itself and `acd_prevF06.js` also pass.
+- NOT YET SHOWN: F06's own effect. The 09:43 pass had an ACTIVE candidate, so the no-active-candidate (forceShadow) path never ran, which is why prevF06 matches. Need a recording from a poll with NO active candidate: expect the current code to differ from prevF06 by added `INSERT INTO active_setups ... SHADOW` writes only. Check each later recording with both routes.
+- Still one RTH pass only. Do NOT restart on this alone: wait for at least the 10:35 and 11:35 passes (and a Globex pass after 18:00 if it can be recorded) to replay with 0 differences, then restart after 16:00 with a flat broker.
+
+
+## STATUS 15:22 ET (replay validation, all five scheduled RTH recordings)
+- `node scripts/test_replay_golden.mjs` on current `server/routes/acd.js`: 6 of 6 recordings (07:56 Globex, 09:43, 10:35, 11:35, 13:35, 15:00) replay with 0 decision differences, 0 unrecorded reads.
+- Against `acd_prevF06.js`: 07:56 and 09:43 identical; 10:35, 11:35, 13:35, 15:00 differ only by writes present in the recording and absent before F06 (no write missing the other way): one `BRACKET_BREAKOUT_LONG` SHADOW insert per pass, its `SHADOW_CAUSE NO_ACTIVE_SLOT_PERSIST` gate-log row, its cluster id and four shadow-column updates, and gate-log rows `RISK_CHECK_SHADOW` (A_DOWN_WEAK, C_PAIRED_SHORT) and `REFIRE_COOLDOWN_SHADOW` (VWAP_MAGNET_SHORT). That is F06's intended effect.
+- Step 1 of the validation is therefore PASSED for RTH. Still open: a Globex recording after 18:00 (optional extra), the restart itself (user go, broker flat, after 16:00), then delete acd_golden.js / acd_prevF06.js.

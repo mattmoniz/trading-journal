@@ -1,0 +1,4 @@
+// Ledger entry for prereg amendment A13 (T11 post-hoc variant: structure stop + period trail on WITH-state liquidity pull fires). Run once, before the A13 output exists.
+import { logLook } from '../lib/look_ledger.mjs';
+const out = await logLook({ family: 'fable_review_vacuum_period_hold_20261111', dataWindow: 'explore_2023-04-04..2025-05-16', kind: 'EXPLORE', tests: 4, label: 'A13 T11 post-hoc variant: structure hold (stop beyond the last completed 30-minute period, period trail) on WITH-state fires; net > 0 and vs the 30-bar exit; RTH and Globex; Holm 0.10 over the family of 10', script: 'scripts/fable_review_20261111/vacuum_period_hold.py', prereg: 'docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md', notes: 'written after A12 output was read: A12 period hold never held (live stop ends the trade first); explore only; a pass is a lead' });
+console.log(JSON.stringify(out)); process.exit(0);

@@ -37,6 +37,19 @@ async function roc3Summary() {
     next: { review: 'Judge after at least 30 TAKEN forward events (late under 3 min) next to the live Globex ROC10 track: net per trade above the 2.0 pt cost already included, day-blocked interval above zero, no day above 35 percent of the profit.',
       ifConfirmed: 'If it clears, register a Globex-specific order wiring design and ask for the go.', ifFailed: 'If it does not, this is the second registered null for the question; co-025 then allows retiring it (only the user revives). Until then park, never retire on this log.' } };
 }
+// Day-structure forward log (amendment A17, docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md; columns otf_*, side_class, ctx_src, sh_* of vacuum_live_events, written by shadow.py fill_structure / backfill_structure_20261111.py). Log only, NO orders.
+// BLIND (A17): this function counts rows only. It never selects, sums or averages any sh_* value (sh_at IS NOT NULL is a presence test). The single read happens at 60 taken RTH rows with class WITH and a final outcome.
+async function structureSummary() {
+  const rows = (await query(`SELECT COALESCE(ctx_src, '-') AS src, otf_class, COALESCE(side_class, '-') AS side_class, count(*)::int n FROM vacuum_live_events WHERE otf_class IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`)).rows;
+  const fin = (await query(`SELECT count(*)::int n FROM vacuum_live_events WHERE track = 'RTH' AND taken AND otf_class = 'WITH' AND sh_at IS NOT NULL`)).rows[0].n;
+  const pend = (await query(`SELECT count(*)::int n FROM vacuum_live_events WHERE otf_class IS NULL`)).rows[0].n;
+  const tally = (key) => { const o = {}; for (const r of rows) { o[r.src] = o[r.src] || {}; o[r.src][r[key]] = (o[r.src][r[key]] || 0) + r.n; } return o; };
+  return { byOtf: tally('otf_class'), bySide: tally('side_class'), pending: pend, finalWithRth: fin, target: 60,
+    rule: 'DAY STRUCTURE LOG (log only, no orders): at every fire the detector stores whether the day is one-way in the trade\'s direction (WITH / AGAINST / NONE, last 2 completed 30-minute periods stepping the same way) and, for RTH, where the signal close sits against the opening-hour range and VWAP (WITH / COUNTER / MIDDLE, PRE_IB before 10:30). On live rows it also stores what a hang-on exit (stop beyond the last completed period, trailing by period) would have made. That outcome is BLIND: nothing shows it until the single read.',
+    next: { confirm: 'CONFIRM (lower end of the 90 percent interval of hang-on minus live 30-bar exit, paired, day-blocked, above 0): register the structure hold as a Q1 2027 candidate with a Sim1 arm.',
+      fail: 'FAIL (upper end below 0): second null, the hang-on exit on this state is parked with co-025 count 2.',
+      cont: 'CONTINUE (interval spans 0): keep logging, one more read at 120 rows.' } };
+}
 export async function vacuumLiveSummary() {
   try {
     const h = await health();
@@ -49,7 +62,7 @@ export async function vacuumLiveSummary() {
     const bar6 = (await query(`SELECT track, COALESCE(b6_src, '-') src, b6_status st, count(*)::int n, count(DISTINCT trade_date)::int days, avg(b6_net_a)::float net_a, avg(b6_net_b - b6_net_a)::float b_minus_a, avg(b6_net_c - b6_net_a)::float c_minus_a
       FROM vacuum_live_events WHERE taken AND b6_status IS NOT NULL AND trade_date >= $1 GROUP BY 1, 2, 3 ORDER BY 1, 2, 3`, [FORWARD_FROM])).rows;   // forward bar-6 flag (register row 54), display only
     return { state: 'OK', generatedAt: new Date().toISOString(), forwardFrom: FORWARD_FROM, bar6, daemon: h ? { state: h.state, session: h.session, bars: h.bars, events: h.events, errors: h.errors, loopAgeSec: h.loopAt ? Math.round(Date.now() / 1000 - h.loopAt) : null, lastTick: h.lastTick } : null,
-      today, sessionCounts: sess, forward: fw, recent, chart: await sessionChart().catch((e) => ({ error: e.message })), orders: await ordersSummary().catch((e) => ({ error: e.message })), roc3: await roc3Summary().catch((e) => ({ error: e.message })),
+      today, sessionCounts: sess, forward: fw, recent, chart: await sessionChart().catch((e) => ({ error: e.message })), orders: await ordersSummary().catch((e) => ({ error: e.message })), roc3: await roc3Summary().catch((e) => ({ error: e.message })), structureLog: await structureSummary().catch((e) => ({ error: e.message })),
       rule: 'LIQUIDITY PULL (formerly the vacuum / expansion rule): ROC10 expansion onset (|Z_ROC10| > 2, SMA50 +-2 SD, direction = the sign of ROC10). BOTH Globex and RTH fire: enter at the next bar open, hold 30 bars (hard flat 09:29:50 Globex, 15:55 RTH), one position at a time per track (taken = yes). In the research Globex expansions continued in 2026 (not significant) and RTH expansions REVERTED, so for RTH the fade-equivalent (trade against the expansion) is shown next to the with-expansion result.',
       next: { review: 'Forward sample only. Judge the Globex candidate after at least 30 TAKEN events: net per trade above 2.0 pt after the 2.0 pt cost, positive at a 3.0 pt cost, day-blocked interval above zero, no day above 35 percent of the profit (prereg A5); the held-back sessions are reserved for one pre-registered look.',
         ifConfirmed: 'If the forward sample clears that bar, write the order wiring design (Sim1) and ask for the go.', ifFailed: 'If it does not, the idea stays parked, never retired on this log alone (CLAUDE.md co-025).' },

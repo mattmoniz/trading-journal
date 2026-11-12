@@ -5,6 +5,7 @@
 // Comparing the decisions (every write the pass attempted, the JSON it returned, the outbound localhost calls) between two code versions on the same recording proves a change altered no decision.
 // A statement the recording does not contain is reported as UNRECORDED (the changed code added or altered a read), never hidden.
 import crypto from 'node:crypto';
+import { syncBuiltinESMExports } from 'node:module';
 import path from 'node:path';
 import fs from 'node:fs';
 import { performance } from 'node:perf_hooks';
@@ -40,6 +41,10 @@ export function freezeClock(t0Ms) {
   globalThis.Date = FrozenDate;
   let seed = 123456789;
   Math.random = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  // Deterministic UUIDs (11-11: a random cluster_touch_id made every RTH replay differ from its recording; the route modules import randomUUID by name, so patch the builtin and re-sync the ESM bindings BEFORE they load).
+  let uuidN = 0;
+  crypto.randomUUID = () => `00000000-0000-4000-8000-${(++uuidN).toString(16).padStart(12, '0')}`;
+  syncBuiltinESMExports();
   return () => { globalThis.Date = Real; };
 }
 

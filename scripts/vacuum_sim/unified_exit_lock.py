@@ -22,6 +22,19 @@ def sim_vac(o, h, l, c, ei, last, s, stop_dist, gate=None, f=LOCK_F, cost=2.0):
             stop = nstop
     return s * (float(c[last]) - entry) - cost, False, acted
 
+def sim_exit_at(o, h, l, c, ei, last, s, stop_dist, exit_bar=None, cost=2.0):
+    """S4 (A18, 2026-11-11): sim_vac with gate=None plus an optional exit decided at the close of bar exit_bar. Same stop handling and fills as sim_vac (stop checked first on every bar ei..last, so a stop on the exit bar wins);
+    if exit_bar is not None and no stop was hit on bars ei..exit_bar the trade exits at o[exit_bar + 1] (at c[last] when exit_bar + 1 > last). Returns (net, stopped, exited_at_exit_bar); with exit_bar=None it equals sim_vac(..., gate=None) exactly."""
+    entry = float(o[ei]); stop = entry - s * stop_dist
+    for t in range(ei, last + 1):
+        if (s == 1 and l[t] <= stop) or (s == -1 and h[t] >= stop):
+            px = (stop if t == ei else (min(stop, float(o[t])) if s == 1 else max(stop, float(o[t])))) - s * 0.25
+            return s * (px - entry) - cost, True, False
+        if exit_bar is not None and t == exit_bar:
+            px = float(o[t + 1]) if t + 1 <= last else float(c[last])
+            return s * (px - entry) - cost, False, True
+    return s * (float(c[last]) - entry) - cost, False, False
+
 def _bars(spec, n=40):
     """spec: {bar index: (o, h, l, c)}; every other bar is flat 100 / 100.5 / 99.5 / 100."""
     o = np.full(n, 100.0); h = np.full(n, 100.5); l = np.full(n, 99.5); c = np.full(n, 100.0)
@@ -43,10 +56,33 @@ def unit_tests():
     o, h, l, c = _bars({4: (100, 100.5, 70, 80)}); ns, ss, _ = sim_vac(o, h, l, c, 1, 30, 1, 25.0, None); chk('6 initial stop 25 (price 75) hit on bar 4 with open 100: fills at the stop - 0.25 = 74.75: net -25.25 - 2', ss and abs(ns - (-27.25)) < 1e-9, (ns, ss))
     o, h, l, c = _bars({5: (100, 100.5, 60, 62), 6: (62, 70, 61, 65), 7: (65, 90.5, 64, 85)}); nsh, ssh, ash = sim_vac(o, h, l, c, 1, 30, -1, 25.0, 10.0)
     chk('7 short: +40 excursion on bar 5, lock 80, bar 7 high 90.5 >= 80 with the open 65 below it -> fill 80.25: net 19.75 - 2 = 17.75', ssh and abs(nsh - 17.75) < 1e-9, (nsh, ssh))
+    # sim_exit_at (S4, A18)
+    rs = np.random.default_rng(20261111); neq = 0
+    for _ in range(200):
+        nn = 60; cl = 100 + np.cumsum(rs.normal(0, 1.5, nn)); op = np.r_[100.0, cl[:-1]] + rs.normal(0, 0.5, nn); hi_ = np.maximum(op, cl) + np.abs(rs.normal(0, 1.0, nn)); lo_ = np.minimum(op, cl) - np.abs(rs.normal(0, 1.0, nn))
+        e_ = int(rs.integers(1, 20)); la = int(rs.integers(e_, 55)); sg = int(rs.choice([-1, 1])); sdist = float(rs.uniform(1, 8)); a_ = sim_vac(op, hi_, lo_, cl, e_, la, sg, sdist, None); b_ = sim_exit_at(op, hi_, lo_, cl, e_, la, sg, sdist, None)
+        neq += int(abs(a_[0] - b_[0]) < 1e-12 and a_[1] == b_[1] and a_[2] == b_[2])
+    chk('8 sim_exit_at with exit_bar=None equals sim_vac (gate None) on 200 random paths (net, stopped, acted)', neq == 200, neq)
+    o, h, l, c = _bars({5: (100, 100.5, 99.5, 100), 6: (104, 106, 103, 105), 7: (105, 105.5, 104.5, 105)}); x = sim_exit_at(o, h, l, c, 1, 30, 1, 25.0, exit_bar=5)
+    chk('9 exit decided at the close of bar 5 is filled at the open of bar 6 (104): net 104 - 100 - 2 = 2.0, not stopped', abs(x[0] - 2.0) < 1e-9 and not x[1] and x[2], x)
+    o, h, l, c = _bars({5: (100, 100.5, 70, 80), 6: (104, 106, 103, 105)}); x = sim_exit_at(o, h, l, c, 1, 30, 1, 25.0, exit_bar=5)
+    chk('10 a stop (75) hit on the exit bar wins over the exit: fill 74.75, net -27.25, stopped', x[1] and not x[2] and abs(x[0] + 27.25) < 1e-9, x)
+    o, h, l, c = _bars({5: (60, 61, 50, 55), 6: (104, 106, 103, 105)}); x = sim_exit_at(o, h, l, c, 1, 30, 1, 25.0, exit_bar=9)
+    chk('11 gap through the stop: bar 5 opens at 60, stop 75, fills at the open 60 minus 0.25: net 59.75 - 100 - 2 = -42.25 (exit bar 9 never reached)', x[1] and abs(x[0] + 42.25) < 1e-9, x)
+    o, h, l, c = _bars({1: (100, 100.5, 70, 80)}); x = sim_exit_at(o, h, l, c, 1, 30, 1, 25.0, exit_bar=1)
+    chk('12 stop hit on the entry bar fills at the stop price (not the open) even when it is also the exit bar: -25.25 - 2', x[1] and abs(x[0] + 27.25) < 1e-9, x)
+    o, h, l, c = _bars({9: (101, 101.5, 100.5, 101), 10: (103, 103.5, 102.5, 103)}); x = sim_exit_at(o, h, l, c, 1, 10, 1, 25.0, exit_bar=10)
+    chk('13 exit_bar = last (bar 10): exit_bar + 1 > last, exit at c[last] = 103: net 1.0', abs(x[0] - 1.0) < 1e-9 and not x[1], x)
+    o, h, l, c = _bars({9: (101, 101.5, 100.5, 101), 10: (103, 103.5, 102.5, 98)}); x = sim_exit_at(o, h, l, c, 1, 10, 1, 25.0, exit_bar=10)
+    chk('14 exit_bar = last: exit at c[last] = 98 (not an open of a bar beyond the array): net -4.0', abs(x[0] + 4.0) < 1e-9, x)
+    o, h, l, c = _bars({5: (100, 100.5, 99.5, 100), 6: (96, 97, 95, 96)}); x = sim_exit_at(o, h, l, c, 1, 30, -1, 25.0, exit_bar=5)
+    chk('15 short: exit at the open of bar 6 (96): net 100 - 96 - 2 = 2.0', abs(x[0] - 2.0) < 1e-9 and x[2], x)
+    o, h, l, c = _bars({5: (100, 100.5, 99.5, 100), 6: (104, 106, 103, 105), 8: (100, 130, 99, 129)}); x1 = sim_exit_at(o, h, l, c, 1, 30, 1, 25.0, exit_bar=5); x2 = sim_exit_at(o[:7], h[:7], l[:7], c[:7], 1, 6, 1, 25.0, exit_bar=5)
+    chk('16 changing bars after the exit bar + 1 does not change the result (bar 8 spike ignored)', abs(x1[0] - 2.0) < 1e-9 and abs(x2[0] - x1[0]) < 1e-12, (x1, x2))
     print('ALL PASS' if ok else 'SOME FAILED'); return ok
 
-def vacuum_onsets():
-    """Every TAKEN vacuum live-rule onset on explore (30-bar lock per track), one dict per onset with the arrays the simulators need. Single source of the onset loop (cv-079): vacuum_pairs() and the MFE/MAE look use it."""
+def explore_sessions():
+    """Every explore session with both track priors available (S0b, 2026-11-11, split out of vacuum_onsets unchanged): yields dict(date, P, n0, reset, F, close), P = previous + current session joined by v2.continuous (bar times NOT offset, n0 = first index of the current session), F = v2.feats with L_ROC = 10."""
     files = sorted(p for p in glob.glob(os.path.join(Fm.BARS, '*.bars.tsv')) if os.path.basename(p)[:10] <= Fm.LAST_EXPLORE)
     hist = {'RTH': [], 'GBX': []}; prevS = None
     for p in files:
@@ -57,18 +93,28 @@ def vacuum_onsets():
             prev = hist[name][-Fm.K_PRIOR:]
             if len(prev) >= Fm.K_PRIOR: prs[name] = Fm.priors_of(prev)
         if len(prs) == 2:
-            P, n0, reset = v2.continuous(prevS, S); n = len(P['c']); Fm.L_ROC = 10; F = v2.feats(P, n0, reset, prs, close); etr = Fm.ema(F['tr']); en, o, h, l, c = P['en'], P['o'], P['h'], P['l'], P['c']
-            idx = np.arange(n); z = F['zroc']; roc = F['roc']; ok = (idx >= n0) & ~np.isnan(z); prev_ok = np.r_[False, ~np.isnan(z[:-1])]; dd = np.where(roc > 0, 1, np.where(roc < 0, -1, 0))
-            on0 = SH.onset(~np.isnan(z) & (np.abs(z) > Fm.Z_ROC) & (np.sign(z) == dd)) & prev_ok
-            gw = ok & (en <= 55500.0); rw = ok & (en >= 56100.0) & (en <= close - 600.0); lock = {'GBX': -1, 'RTH': -1}
-            for a in np.where(on0 & (gw | rw))[0]:
-                tr = 'GBX' if gw[a] else 'RTH'
-                if a < lock[tr]: continue
-                lock[tr] = a + 30; s = int(dd[a]); lim = G.LIM if tr == 'GBX' else close - 300.0; inside = n0 + np.where(en[n0:] <= lim)[0]; flat = int(inside.max()) if len(inside) else -1; ei = a + 1
-                if ei > flat or ei >= n: continue
-                yield dict(date=S['date'], pop='V_' + tr, a=int(a), s=s, ei=ei, last=min(a + 30, flat), etr_a=float(etr[a]), sd=2.5 * float(etr[a]), lim=lim, n=n, n0=n0, en=en, o=o, h=h, l=l, c=c, pace_win=F['pace'][max(a - 4, n0):a + 1].copy(), dur_win=F['dur'][max(a - 4, n0):a + 1].copy())
+            P, n0, reset = v2.continuous(prevS, S); Fm.L_ROC = 10; F = v2.feats(P, n0, reset, prs, close)
+            yield dict(date=S['date'], P=P, n0=n0, reset=reset, F=F, close=close)
         for name, T in tsp.items(): hist[name].append(T)
         prevS = S
+
+def session_onsets(date, P, n0, F, close, apply_lock=True):
+    """The live rule's onsets of ONE session (S0b split, 2026-11-11): the per-session part of the former vacuum_onsets loop. Same dict as before plus the full arrays roc, zroc, dur of F."""
+    n = len(P['c']); etr = Fm.ema(F['tr']); en, o, h, l, c = P['en'], P['o'], P['h'], P['l'], P['c']
+    idx = np.arange(n); z = F['zroc']; roc = F['roc']; ok = (idx >= n0) & ~np.isnan(z); prev_ok = np.r_[False, ~np.isnan(z[:-1])]; dd = np.where(roc > 0, 1, np.where(roc < 0, -1, 0))
+    on0 = SH.onset(~np.isnan(z) & (np.abs(z) > Fm.Z_ROC) & (np.sign(z) == dd)) & prev_ok
+    gw = ok & (en <= 55500.0); rw = ok & (en >= 56100.0) & (en <= close - 600.0); lock = {'GBX': -1, 'RTH': -1}
+    for a in np.where(on0 & (gw | rw))[0]:
+        tr = 'GBX' if gw[a] else 'RTH'
+        if apply_lock and a < lock[tr]: continue   # apply_lock=False (2026-11-11, T11): every raw onset, for a simulator that runs its own one-position lock
+        lock[tr] = a + 30; s = int(dd[a]); lim = G.LIM if tr == 'GBX' else close - 300.0; inside = n0 + np.where(en[n0:] <= lim)[0]; flat = int(inside.max()) if len(inside) else -1; ei = a + 1
+        if ei > flat or ei >= n: continue
+        yield dict(date=date, pop='V_' + tr, a=int(a), s=s, ei=ei, last=min(a + 30, flat), etr_a=float(etr[a]), sd=2.5 * float(etr[a]), lim=lim, flat=flat, ok=ok, etr=etr, n=n, n0=n0, en=en, o=o, h=h, l=l, c=c, pace_win=F['pace'][max(a - 4, n0):a + 1].copy(), dur_win=F['dur'][max(a - 4, n0):a + 1].copy(), roc=roc, zroc=z, dur=F['dur'])
+
+def vacuum_onsets(apply_lock=True):
+    """Every TAKEN vacuum live-rule onset on explore (30-bar lock per track), one dict per onset with the arrays the simulators need. Single source of the onset loop (cv-079): vacuum_pairs() and the MFE/MAE look use it. = explore_sessions() + session_onsets() (S0b)."""
+    for X in explore_sessions():
+        yield from session_onsets(X['date'], X['P'], X['n0'], X['F'], X['close'], apply_lock)
 
 def vacuum_pairs(check_parity=False):
     """Paired baseline / P' results of every vacuum live-rule trade on explore, plus daily keys."""

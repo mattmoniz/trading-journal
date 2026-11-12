@@ -3510,8 +3510,8 @@ function renderMonitor(d, err) {
   box.gt = monDetails('mon-gates', 'Details: research gates', b);
   const P = learningParts(d), foot = '<div style="font-size:11.5px;color:var(--dim)">Updated ' + monEsc(d.generatedAt) + '. Read-only; nothing here changes live trading.</div>';
   // order: at-a-glance cards, charts (P&L by arm, fires vs skips, meta-labeler, bots, delay, pass race), then the collapsed number tables
-  el.innerHTML = P.notice ? glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
-    : P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
+  el.innerHTML = P.notice ? glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
+    : P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
   bindLearning();
 }
 async function loadMonitor(force) {
@@ -3642,8 +3642,38 @@ function vacuumLiveBox(d) {
     + monRow('Live Globex ROC10, same period', r3.roc10Gbx ? r3.roc10Gbx.taken + ' taken · no stop ' + pt(r3.roc10Gbx.net_nostop) + ' pt' : 'n/a') + r3Rows
     + (r3.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(r3.next.review) + '<br><b>If it holds:</b> ' + monEsc(r3.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(r3.next.ifFailed) + '</div>' : '') + '</div>'
     : (v.roc3 && v.roc3.error ? '<div style="font-size:12px;color:#e0a030;margin-top:8px">ROC3 arm unavailable: ' + monEsc(v.roc3.error) + '</div>' : '');
+  const sl = v.structureLog && !v.structureLog.error && v.structureLog.byOtf ? v.structureLog : null;
+  const slTally = (o, order) => ['LIVE', 'BACKFILL'].filter(k => o && o[k]).map(k => (k === 'LIVE' ? 'live' : 'filled afterwards') + ': ' + order.map(c => c + ' ' + (o[k][c] || 0)).join(' · ')).join('<br>') || 'none yet';
+  const slBox = sl ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#334155)"><div style="font-size:11.5px;color:var(--dim);margin:0 0 2px">Day structure log (log only, no orders; amendment A17)</div><div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(sl.rule) + '</div>'
+    + monRow('Final rows for the one read', '<b>' + sl.finalWithRth + ' / ' + sl.target + '</b> <span style="color:var(--dim)">(taken RTH fires, one-way day WITH the trade, final hang-on result)</span>')
+    + monRow('One-way day (WITH / AGAINST / NONE)', slTally(sl.byOtf, ['WITH', 'AGAINST', 'NONE']))
+    + monRow('RTH side of the range and VWAP (WITH / COUNTER / MIDDLE / PRE_IB)', slTally(sl.bySide, ['WITH', 'COUNTER', 'MIDDLE', 'PRE_IB']))
+    + (sl.pending ? '<div style="font-size:12px;color:var(--dim)">' + sl.pending + ' rows not yet classified (the detector writes them after its next restart)</div>' : '')
+    + (sl.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(sl.next.confirm) + '<br>' + monEsc(sl.next.fail) + '<br>' + monEsc(sl.next.cont) + '</div>' : '') + '</div>'
+    : (v.structureLog && v.structureLog.error ? '<div style="font-size:12px;color:#e0a030;margin-top:8px">Day structure log unavailable: ' + monEsc(v.structureLog.error) + '</div>' : '');
   return monBox('vl-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(v.rule) + '</div>' + dRow + monRow('Latest session', monEsc(String(v.today || 'n/a')) + ': ' + sc) + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Forward since ' + monEsc(v.forwardFrom) + '</div>' + fw
-    + odBox + b6Box + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest fires</div>' + rec + nx + r3Box + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (v.notes || []).map(monEsc).join('<br>') + '</div>');
+    + odBox + b6Box + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest fires</div>' + rec + nx + r3Box + slBox + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (v.notes || []).map(monEsc).join('<br>') + '</div>');
+}
+// Execution ledger card (2026-11-11, strategy review work plan step 1; scripts/lib/execLedgerSummary.mjs). Fed by the `execLedger` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json, rebuilt by the nightly build / `node scripts/learning_monitor_build.mjs`), so no server change. Display only: reads no outcome, places NO orders. cv-112: tolerates an absent key and any absent field.
+function execLedgerBox(d) {
+  const e = d && d.learning && d.learning.execLedger, T = 'Execution ledger (how late and how far off each market entry is)';
+  if (!e || e.state !== 'OK') return monBox('el-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!e ? 'The summary has no execution ledger yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(e.error || e.state)) + '</div>');
+  const f = (x, k) => (x == null || !isFinite(x) ? 'n/a' : Number(x).toFixed(k == null ? 1 : k)), pr = (o, k) => (o && o.n ? f(o.med, k) + ' / ' + f(o.p90, k) : 'n/a');
+  const NAMES = [['fire_to_detect', 'Fire to detect (s)', 1], ['detect_to_submit', 'Detect to submit (s)', 1], ['fire_to_submit', 'Fire to submit (s)', 1], ['submit_to_fill', 'Submit to fill (s)', 1], ['gap_pts', 'Fill gap (pt, + = worse)', 2]];
+  const th = 'style="text-align:left;font-weight:600;color:var(--dim);font-size:11.5px;padding:2px 6px 2px 0"', td = 'style="font-size:12.5px;padding:2px 6px 2px 0;white-space:nowrap"';
+  const sig = (name, s) => {
+    if (!s) return '<div style="font-size:12px;color:#e0a030;margin:6px 0">' + monEsc(name) + ': no data.</div>';
+    const st = s.stats || {}, rows = NAMES.map(r => '<tr><td ' + td + '>' + r[1] + '</td><td ' + td + '>' + pr(st[r[0]] && st[r[0]].all, r[2]) + '</td><td ' + td + '>' + pr(st[r[0]] && st[r[0]].last30, r[2]) + '</td></tr>').join('')
+      + '<tr><td ' + td + '>Gap share of risk</td><td ' + td + '>' + pr(s.gapShareOfRisk && s.gapShareOfRisk.all, 2) + '</td><td ' + td + '>' + pr(s.gapShareOfRisk && s.gapShareOfRisk.last30, 2) + '</td></tr>';
+    const fd = s.flaggedDays, fdTxt = !Array.isArray(fd) ? 'not enough history (' + (s.days || 0) + ' days logged, a day is judged once 10 earlier days exist)' : (fd.length ? fd.map(x => '<b style="color:#f59e0b">' + monEsc(x.date) + '</b> (median |gap| ' + f(x.medAbsGap, 2) + ' pt vs p90 ' + f(x.threshold, 2) + ')').join(' &middot; ') : 'none of ' + (s.days || 0) + ' days');
+    const l10 = (s.last10 || []).map(r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.t || '').slice(5)) + '</span><span>' + (r.side === 'LONG' ? '&#9650; long' : '&#9660; short') + (r.track ? ' ' + monEsc(r.track === 'GBX' ? 'Globex' : r.track) : '') + '</span><span class="mono">' + [r.fire_to_detect, r.detect_to_submit, r.fire_to_submit, r.submit_to_fill].map(x => f(x, 1)).join(' / ') + ' s</span><span class="mono">gap ' + f(r.gap_pts, 2) + ' pt</span></div>').join('') || '<div style="font-size:12px;color:var(--dim)">No entry yet.</div>';
+    return '<div style="font-size:12.5px;margin:8px 0 2px"><b>' + monEsc(name) + '</b> <span style="color:var(--dim)">' + (s.n || 0) + ' entries on ' + (s.days || 0) + ' days' + (s.firstDate ? ' (' + monEsc(s.firstDate) + ' to ' + monEsc(s.lastDate) + ')' : '') + '</span></div>'
+      + '<table style="border-collapse:collapse"><tr><th ' + th + '>median / 90th pct</th><th ' + th + '>all entries</th><th ' + th + '>last 30</th></tr>' + rows + '</table>'
+      + '<div style="font-size:12px;margin:4px 0 2px"><span style="color:var(--dim)">Flagged days:</span> ' + fdTxt + '</div><div style="font-size:11.5px;color:var(--dim);margin:4px 0 0">Last 10 entries: fire to detect / detect to submit / fire to submit / submit to fill</div>' + l10;
+  };
+  const nx = (e.next || []).length ? '<div style="font-size:12px;color:var(--dim);margin:8px 0 2px;line-height:1.45">' + e.next.map(x => '<div>' + monEsc(x) + '</div>').join('') + '</div>' : '';
+  return monBox('el-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Real market entries on Sim1: the delay from the signal to the order and the distance between the model price and the fill. The turn signal is not measured (no order is linked to it). Display only, no orders.</div>'
+    + sig('AMT tell', e.tell) + sig('Liquidity pull', e.vacuum) + nx);
 }
 // Capitulation-exit overlay FORWARD SHADOW card (2026-11-09, register row 30; scripts/capitulation_exit_shadow.mjs, scripts/lib/capitulationShadowSummary.mjs). Fed by the `capitulationShadow` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json, nightly build), so no server change. Shadow only: no orders, no setup change. cv-112: tolerates an absent key.
 function capitulationShadowBox(d) {

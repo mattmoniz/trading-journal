@@ -18,6 +18,8 @@ v2 = _load('vac_v2', os.path.join(ROOT, 'scripts', 'vacuum_sim', 'v2.py'))
 if _saved is not None: sys.modules['features'] = _saved
 import turn_signal as TS
 B6 = _load('vac_bar6_status', os.path.join(ROOT, 'scripts', 'vacuum_live', 'bar6_status.py'))      # the shared bar-6 checkpoint (research uses the same file)
+PS = _load('vac_period_structure', os.path.join(ROOT, 'scripts', 'vacuum_sim', 'period_structure.py'))      # day-structure functions (A17, numpy only)
+SF = _load('vac_structure_fill', os.path.join(ROOT, 'scripts', 'vacuum_live', 'structure_fill.py'))        # the pure class / hang-on column computation shared with the backfill
 assert TS.Z_RATIO == Fm.Z_RATIO and TS.Z_ROC == Fm.Z_ROC, 'turn_signal thresholds must equal the research features'
 ET = ZoneInfo('America/New_York'); STORE = os.path.join(ROOT, 'scratch', 'vacuum_live'); os.makedirs(STORE, exist_ok=True)
 PRI = os.path.join(ROOT, 'scratch', 'argon_vacuum_live', 'priors'); POLL_S, CATCHUP_BYTES, HOLD = 1.0, 40 * 20000, 30
@@ -58,6 +60,7 @@ def calc_outcome(en, o, h, l, c, a, dr, etr_a, lim, n_bars, hold=HOLD, mult=2.5,
 class Live:
     def __init__(self, once_date=None, dry_out=None):
         self.once_date = once_date; self.dry_out = dry_out; self.dry = []; self.conn = None; self.d = None; self.ls = None; self.tl = None; self.stored = {}; self.n_done_eval = 0; self.end_reached = False; self.first_eval = True
+        self.t0 = datetime.datetime.now(ET).replace(tzinfo=None)      # rows detected before this start get ctx_src 'BACKFILL' (A17)
         self.tstored = {}; self.tqual = set(); self.stored3 = {}; self.adr20 = None; self.prior67 = {}
         try: self.prior67 = json.load(open(os.path.join(ROOT, 'scratch', 'vacuum_sim_20261108', 'turn_ext_prior.json')))['pct67']
         except Exception as ex: log('turn prior missing (the order rule will not qualify anything until the table has its own history):', ex)
@@ -140,6 +143,8 @@ class Live:
         self.fill_outcomes('vacuum_live_events', r, nowet)
         try: self.fill_bar6(r, nowet)
         except Exception as ex: self.conn = None; STATUS['bar6Errors'] = STATUS.get('bar6Errors', 0) + 1; STATUS['bar6LastError'] = f'{type(ex).__name__}: {ex}'; log('BAR6_ERROR', traceback.format_exc()[-400:])    # a flag failure never stops the detector
+        try: self.fill_structure(r, nowet)
+        except Exception as ex: self.conn = None; STATUS['structErrors'] = STATUS.get('structErrors', 0) + 1; STATUS['structLastError'] = f'{type(ex).__name__}: {ex}'; log('STRUCT_ERROR', traceback.format_exc()[-400:])    # a structure-log failure never stops the detector
     def fill_outcomes(self, table, r, nowet):
         """Outcomes (fill once) for one event table (a constant of this module, never user input): the entry open of bar a+1 as soon as it exists; the clamped 30-bar outcome once its exit bar exists."""
         P, n0, etr = r['P'], r['n0'], r['etr']; c, o, h, l = P['c'], P['o'], P['h'], P['l']; close = r['close']; en_all = P['en']; nb = len(c)
@@ -163,6 +168,26 @@ class Live:
                 if last is None: continue
                 x = B6.bar6(o, h, l, c, a + 1, last, int(dr), 2.5 * float(etr[a]))
                 cu.execute("UPDATE vacuum_live_events SET b6_status=%s, b6_close=%s, b6_net_a=%s, b6_net_b=%s, b6_net_c=%s, b6_src='LIVE', b6_at=%s WHERE id=%s AND b6_status IS NULL", (x['status'], None if x['close6'] is None else round(x['close6'], 2), round(x['a'], 2), round(x['b'], 2), round(x['cc'], 2), nowet, rid))
+    def fill_structure(self, r, nowet):
+        """Forward log of the day structure (A17; gates nothing, no order code reads it, the sh_* columns are BLIND until the single read). Two parts, each fill-once. Classes: rows with otf_class NULL get otf_state / otf_class / side_class / IB / VWAP from the bars up to the signal bar; ctx_src 'LIVE' if detected at or after this process started, else 'BACKFILL'.
+        Outcome: LIVE rows with a final 30-bar outcome, once the session has a bar past the track's flat limit, get the structure-hold outcome (struct_stop + sim_ph with the period trail, flat at the last bar at or before the limit)."""
+        P, n0, etr = r['P'], r['n0'], r['etr']; c, o, h, l, en = P['c'], P['o'], P['h'], P['l'], P['en']; close = r['close']; nb = len(c)
+        with self.db().cursor() as cu:
+            cu.execute("SELECT id, track, bar_idx, direction, detected_at FROM vacuum_live_events WHERE trade_date=%s AND otf_class IS NULL", (self.d,)); pend_cls = cu.fetchall()
+            cu.execute("SELECT id, track, bar_idx, direction FROM vacuum_live_events WHERE trade_date=%s AND ctx_src='LIVE' AND outcome_at IS NOT NULL AND sh_at IS NULL AND exit_note NOT LIKE 'no-entry%%'", (self.d,)); pend_out = cu.fetchall()
+            passed = {tr: bool(np.any(en[n0 + 1:nb] > (55790.0 if tr == 'GBX' else close - 300.0))) for tr in ('GBX', 'RTH')}
+            pend_out = [x for x in pend_out if passed.get(x[1])]                              # rows whose session has not passed the flat limit wait WITHOUT recomputing session_ctx on every pass
+            if not pend_cls and not pend_out: return
+            X = PS.session_ctx(en, h, l, c, n0)
+            for rid, tr, k, dr, det in pend_cls:
+                a = n0 + k; x = SF.class_columns(en, h, l, c, n0, a, int(dr), tr == 'RTH', X)
+                cu.execute("UPDATE vacuum_live_events SET otf_state=%s, otf_class=%s, side_class=%s, ib_high=%s, ib_low=%s, sess_vwap=%s, ctx_src=%s, ctx_at=%s WHERE id=%s AND otf_class IS NULL", (x['otf_state'], x['otf_class'], x['side_class'], x['ib_high'], x['ib_low'], x['sess_vwap'], 'LIVE' if det >= self.t0 else 'BACKFILL', nowet, rid))
+            for rid, tr, k, dr in pend_out:
+                lim = 55790.0 if tr == 'GBX' else close - 300.0; cur = en[n0:nb]
+                if not np.any(en[n0 + 1:nb] > lim): continue                                  # the session has not passed the flat limit yet
+                flat = n0 + int(np.where(cur <= lim)[0].max()); a = n0 + k; x = SF.outcome_columns(o, h, l, c, en, n0, a, int(dr), 2.5 * float(etr[a]), flat, X)
+                if x is None: continue
+                cu.execute("UPDATE vacuum_live_events SET sh_stop=%s, sh_net=%s, sh_exit_bar=%s, sh_held_min=%s, sh_stopped=%s, sh_at=%s WHERE id=%s AND sh_at IS NULL", (x['sh_stop'], x['sh_net'], x['sh_exit_bar'], x['sh_held_min'], x['sh_stopped'], nowet, rid))
     def evaluate_roc3(self, r, nowet):
         """Row 36 forward arm (docs/GLOBEX_ROC3_VACUUM_PREREG_20261110.md section 9): the SAME rule as the Globex track above with the ROC length 3 (features.L_ROC set around the one v2.feats call). LOG ONLY: its own table vacuum_roc3_events, no order wiring reads it,
         Globex window only (the prereg arm). Decision columns frozen at insert, outcomes fill once, a restart replays statelessly."""

@@ -1,0 +1,4 @@
+// Ledger entry for prereg amendment A12 (T11: liquidity pull, day-conditioned period hold vs the 30-bar exit). Run once, before vacuum_period_hold.py.
+import { logLook } from '../lib/look_ledger.mjs';
+const out = await logLook({ family: 'fable_review_vacuum_period_hold_20261111', dataWindow: 'explore_2023-04-04..2025-05-16', kind: 'EXPLORE', tests: 6, label: 'A12 T11: liquidity pull, hold while one-time-framing (30-minute period trail) on WITH-state fires vs the 30-bar exit; per trade, state selection, system level; RTH and Globex, Holm 0.10', script: 'scripts/fable_review_20261111/vacuum_period_hold.py', prereg: 'docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md', notes: 'user idea 2026-11-11: it does not know what kind of day it is, should hang on to good longs; explore only; a pass is a lead' });
+console.log(JSON.stringify(out)); process.exit(0);
