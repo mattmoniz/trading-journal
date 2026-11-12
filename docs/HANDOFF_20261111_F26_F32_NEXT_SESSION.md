@@ -39,3 +39,7 @@ Still needing the user (decision fable_audit_followups_user_20261110): F16 P&L r
 - Broker flat (the last liquidity pull position closed 02:58:41 ET; exit FILLED, stop CANCELED). `systemctl --user restart trading-journal-server.service` at 02:59:28 ET. One `node server/index.js` (pid 3481181). Switch auto-re-armed at 02:59:34 after a clean reconciliation (0 orders, 0 positions). No error line in the journal since.
 - Step 4 done: `server/routes/acd_golden.js` and `server/routes/acd_prevF06.js` deleted. New recordings now use the current `server/routes/acd.js`.
 - STILL OPEN: the first tell / liquidity pull / turn order through `strategyOrderCore.js` (entry, stop, exit, one-working-stop) had not happened when this was written; its check is recorded in the top entry of `docs/OPEN_THREADS.md`. The optional Globex recording after 18:00 was not made. F32 steps 3 to 8 remain.
+
+## STATUS 2026-11-12 06:06 ET (first live order through strategyOrderCore.js)
+- Liquidity pull event 121 / setup 163333 (Globex long, 04:33:47 ET): market entry FILLED 28288.50, one real stop placed at 28234.35, stop FILLED 28235 at 06:01:27 (fill check MATCH), setup RESOLVED with `actual_pnl` -110.3, reconciliation clean (0 orders, 0 positions), switch armed, no error line; log sequence identical to the last trade on the old code.
+- Not yet seen live on the new core: a timed 30-bar exit (market EXIT + stop cancel), a tell order, a turn order. Check the first of each.
