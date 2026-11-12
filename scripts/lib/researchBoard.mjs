@@ -55,7 +55,13 @@ function item(o) {
 export async function researchBoard(out, { queryFn = query, registerText = null } = {}) {
   const fl = out?.vacuumLive?.forwardLabels || {}, sl = out?.vacuumLive?.structureLog || {}, sft = out?.simForwardTest || {}, cap = out?.capitulationShadow || {}, lc = out?.levelConfluence || {};
   const streams = sft.streams || [], g = sft.guard || {}, dr = sft.dayRegime || {};
-  let onva = null;
+  let onva = null; const lct = { tell: null, days: [] };
+  try {   // level-confluence tags only (no outcome); the tell cutoff is the frozen amendment A2 value of docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md, not a tunable threshold
+    const cl = `(ahead_dist_adr > 0.3784 OR behind_cross_min <= 3)`;
+    lct.tell = (await queryFn(`SELECT count(*) FILTER (WHERE ${cl})::int clear_n, count(DISTINCT trade_date) FILTER (WHERE ${cl})::int clear_days, count(*) FILTER (WHERE NOT COALESCE(${cl}, false))::int other_n,
+      count(DISTINCT trade_date) FILTER (WHERE NOT COALESCE(${cl}, false))::int other_days FROM level_confluence_tags WHERE setup = 'TELL'`)).rows[0] || null;
+    lct.days = (await queryFn(`SELECT setup, track, count(DISTINCT trade_date)::int days FROM level_confluence_tags WHERE setup IN ('VACUUM', 'TURN') GROUP BY 1, 2 ORDER BY 1, 2`)).rows;
+  } catch { /* table absent: counts stay null (cv-112) */ }
   try { onva = (await queryFn(`SELECT count(*) FILTER (WHERE forward AND onva_side IS NOT NULL)::int n FROM day_regime_log`)).rows[0].n; } catch { onva = null; }
   const minN = (a) => (a.length ? Math.min(...a) : null);
   const items = [
@@ -73,9 +79,12 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
     item({ color: 'yellow', name: 'Liquidity pull: grind-day gate (thin-book day state)', card: 'vl-box', row: 73, since: '2026-11-12', what: 'Do pulls on slow grind days do worse? No result yet in either direction.',
       parts: [{ label: 'grind days', count: fl.daylow, target: fl.target || 60 }, { label: 'other days', count: fl.not_daylow, target: fl.target || 60 }], unit: 'forward rows each side' }),
     item({ color: 'yellow', name: 'Liquidity pull: day structure and hang-on exit log', card: 'vl-box', row: 70, since: '2026-11-11', what: 'Would holding with the day structure beat the 30-bar exit? Outcome hidden until the read.', count: sl.finalWithRth, target: sl.target || 60, unit: 'taken RTH rows' }),
-    item({ color: 'yellow', name: 'Level confluence tags on market setups', card: 'lc-box', row: 33, since: '2026-11-09', dueWhen: 'any', dueText: 'STEP DUE: fix the tags in a dated amendment before any outcome is read',
-      what: 'Does being at a strong level change how the tell, turn and liquidity pull do? Tags only, no orders. Raw tagged fires; whether they are independent is checked at the amendment.',
-      parts: (lc.setups || []).map((x) => ({ label: x.setup.toLowerCase(), count: x.n, target: lc.floor || 20 })), unit: 'tagged fires per setup' }),
+    item({ color: 'yellow', name: 'Level confluence: tell, clear air vs not', card: 'lc-box', row: 33, slugKey: 'row33_tell_contrast', since: '2026-10-28',
+      what: 'Cutoffs frozen 11-12 (amendment A2): does the tell do better firing into clear air? Read once when both groups have 20 fires on 10 days. Tags only so far, no result read.',
+      parts: lct.tell ? [{ label: 'clear air', count: lct.tell.clear_n, target: 20 }, { label: 'days', count: lct.tell.clear_days, target: 10 }, { label: 'not', count: lct.tell.other_n, target: 20 }, { label: 'days', count: lct.tell.other_days, target: 10 }] : [{ count: null, target: 20 }], unit: 'fires / days' }),
+    item({ color: 'yellow', name: 'Level confluence: liquidity pull and turn cutoffs', card: 'lc-box', row: 33, slugKey: 'row33_cutoffs_vac_turn', since: '2026-11-09', dueWhen: 'any', dueText: 'STEP DUE: freeze this setup and session cutoffs from the tag distribution (amendment) before any outcome is read',
+      what: 'Cutoffs wait for 10 trading days per setup and session, so one or two days cannot set them (amendment A2).',
+      parts: lct.days.map((x) => ({ label: `${x.setup.toLowerCase()} ${x.track === 'GBX' ? 'Globex' : 'RTH'}`, count: x.days, target: 10 })), unit: 'trading days' }),
     item({ color: 'yellow', name: 'Liquidity pull on Sim1 (your original idea)', card: 'vl-box', row: null, since: '2026-11-09', what: 'Trading Sim1 orders on both sessions. The Globex track is judged at 30 taken events; its card shows the running numbers.',
       parts: [{ label: 'Globex taken', count: (out?.vacuumLive?.forward || []).find((f) => f.track === 'GBX')?.taken, target: 30 }], unit: 'taken events' }),
     item({ color: 'yellow', name: 'AMT tell, Sim1 orders paused', card: 'lm-bots', row: null, since: null, what: 'Paused since 11-10 (live book below its history, register row 51); you confirmed on 11-12 to keep it paused. Its count continues virtually toward the 150-trade review.', parts: [] }),
@@ -113,9 +122,10 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   ok(!item({ parts: [{ count: 60, target: 60 }, { count: 59, target: 60 }] }).due, 'due needs every part'); ok(item({ count: 30, target: 30 }).due, 'due at target');
   ok(!item({ parts: [] }).due, 'no parts is never due');
   ok(item({ dueWhen: 'any', parts: [{ count: 20, target: 20 }, { count: 3, target: 20 }] }).due, 'dueWhen any');
-  const b = await researchBoard({ simForwardTest: { streams: [{ name: 's', resolved_filled: 2 }], readAt: 60 }, levelConfluence: { floor: 20, setups: [{ setup: 'TELL', n: 25 }] } }, { queryFn: async () => ({ rows: [{ n: 0 }] }), registerText: md });
+  const fq = async (sql) => ({ rows: /FROM level_confluence_tags WHERE setup IN/.test(sql) ? [{ setup: 'VACUUM', track: 'RTH', days: 10 }, { setup: 'TURN', track: 'GBX', days: 3 }] : /setup = 'TELL'/.test(sql) ? [{ clear_n: 25, clear_days: 9, other_n: 40, other_days: 11 }] : [{ n: 0 }] });
+  const b = await researchBoard({ simForwardTest: { streams: [{ name: 's', resolved_filled: 2 }], readAt: 60 } }, { queryFn: fq, registerText: md });
   ok(b.items.find((i) => i.row === 90).color === 'red' && b.items.find((i) => i.row === 79).color === 'green' && b.items.find((i) => i.row === 81).needsYou, 'board colours');
   ok(!b.items.find((i) => i.row === 48), 'a parked lead is neither red nor curated');
-  ok(b.items.find((i) => i.row === 33).due && b.counts.due >= 1, 'level tags due');
+  ok(b.items.find((i) => i.slugKey === 'row33_cutoffs_vac_turn').due && !b.items.find((i) => i.slugKey === 'row33_tell_contrast').due && b.counts.due >= 1, 'vacuum cutoff step due at 10 days; tell read waits for 10 clear-air days');
   console.log(bad ? `researchBoard tests: ${bad} FAILED` : 'researchBoard tests: all pass'); process.exit(bad ? 1 : 0);
 }

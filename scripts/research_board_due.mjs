@@ -8,7 +8,7 @@ import { flagDecision, listDecisions } from './flag_decision.mjs';
 
 const FILE = new URL('../public/learning_monitor.json', import.meta.url).pathname;
 // the slug carries the target, so a decision resolved once (step done) is never raised again for the same read, while a later read at a new target gets its own slug
-export const dueSlug = (i) => `read_due_${i.row != null ? `row${i.row}` : i.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30)}_t${[...new Set((i.parts || []).map((p) => p.target))].join('_')}`.slice(0, 60);
+export const dueSlug = (i) => (i.slugKey ? `read_due_${i.slugKey}` : `read_due_${i.row != null ? `row${i.row}` : i.name.toLowerCase().replace(/[^a-z0-9]+/g, '_').slice(0, 30)}_t${[...new Set((i.parts || []).map((p) => p.target))].join('_')}`).slice(0, 60);   // slugKey: two items on one register row
 
 async function main() {
   const dry = process.argv.includes('--dry');
