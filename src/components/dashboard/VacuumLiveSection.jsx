@@ -80,9 +80,10 @@ export default function VacuumLiveSection({ board }) {
         return <div style={{ marginTop: 10, paddingTop: 8, borderTop: '1px solid var(--border-color, #334155)' }}>
           <div style={{ ...small, margin: '0 0 2px' }}>Nightly forward labels (log only; amendment A26; counts only, no results shown)</div>
           <Row k="ES joined the thrust? (forward taken RTH, final)">NQ only <b>{fl.nq_only} / {fl.target}</b> · ES shared {fl.shared}</Row>
+          <Row k="Fade small NQ-only thrusts (forward RTH, shadow)"><b>{fl.fade_small ?? 0} / {fl.target}</b></Row>
           <Row k="Grind day by ETR? (forward taken RTH, final)">grind <b>{fl.daylow} / {fl.target}</b> · not grind <b>{fl.not_daylow} / {fl.target}</b></Row>
           <div style={small}>{fl.labelled} rows labelled{fl.bad_bar ? <span style={{ color: '#f59e0b' }}>, {fl.bad_bar} failed the bar check</span> : null} · last run {String(fl.last_run || 'n/a').slice(0, 16)}</div>
-          {fl.next && <div style={{ ...small, margin: '6px 0 2px' }}>{fl.next.es}<br />{fl.next.etr}</div>}
+          {fl.next && <div style={{ ...small, margin: '6px 0 2px' }}>{fl.next.es}<br />{fl.next.etr}{fl.next.fade ? <><br />{fl.next.fade}</> : null}</div>}
         </div>;
       })() : null}
       {board.next && <NextSteps n={{ review: board.next.review, ifConfirmed: board.next.ifConfirmed, ifFailed: board.next.ifFailed }} label={null} />}

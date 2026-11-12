@@ -56,9 +56,11 @@ async function forwardLabelsSummary() {
       count(*) FILTER (WHERE l.forward AND e.taken AND l.track = 'RTH' AND e.outcome_at IS NOT NULL AND l.es_label = 'NQ_ONLY')::int AS nq_only,
       count(*) FILTER (WHERE l.forward AND e.taken AND l.track = 'RTH' AND e.outcome_at IS NOT NULL AND l.es_label = 'SHARED')::int AS shared,
       count(*) FILTER (WHERE l.forward AND e.taken AND l.track = 'RTH' AND e.outcome_at IS NOT NULL AND l.etr_daylow)::int AS daylow,
-      count(*) FILTER (WHERE l.forward AND e.taken AND l.track = 'RTH' AND e.outcome_at IS NOT NULL AND l.etr_daylow = FALSE)::int AS not_daylow
+      count(*) FILTER (WHERE l.forward AND e.taken AND l.track = 'RTH' AND e.outcome_at IS NOT NULL AND l.etr_daylow = FALSE)::int AS not_daylow,
+      count(*) FILTER (WHERE l.forward AND l.track = 'RTH' AND l.es_label = 'NQ_ONLY' AND l.nq_z <= 1.4785 AND l.flip_net IS NOT NULL)::int AS fade_small   -- A27F read (fade of small NQ-only thrusts), count only
     FROM vacuum_forward_labels l JOIN vacuum_live_events e ON e.id = l.event_id`)).rows[0];
   return { ...r, target: 60, next: { es: 'Read 1 (register row 77) once at 60 forward NQ_ONLY rows: SHARED minus NQ_ONLY >= 0.05 sd, interval clear of zero = gate candidate (needs a real-time ES feed to act); else parked.',
+    fade: 'Read 3 (register row 79) once at 60 forward small NQ-only rows: the faded trade averaging above zero, interval clear of zero, and positive without the 5 best days = shadow-arm candidate; else parked.',
     etr: 'Read 2 (register row 73) once at 60 forward rows on EACH side: not-DAYLOW minus DAYLOW <= -5 points, interval clear of zero = gate candidate; else parked with the direction stated.' } };
 }
 

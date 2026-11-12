@@ -33,14 +33,18 @@ def run_tests():
 
 
 def run(dry=False):
-    import persist, depth_sessions as DS, es_shared as ESM
+    import persist, depth_sessions as DS, es_shared as ESM, unified_exit_lock as U
     from vacuum_refill import level_state, day_low_share, rth_window
     conn = persist.connect(); cu = conn.cursor()
     cu.execute("""SELECT e.id, e.trade_date::text, e.track, e.bar_idx, e.bar_end_sec::float, e.signal_close::float, e.direction, e.fired_at::text
                   FROM vacuum_live_events e WHERE NOT EXISTS (SELECT 1 FROM vacuum_forward_labels l WHERE l.event_id = e.id) ORDER BY e.trade_date, e.id""")
     todo = cu.fetchall()
-    if not todo: print('nothing to label'); return
-    dates = sorted({r[1] for r in todo}); byd = {d: [r for r in todo if r[1] == d] for d in dates}
+    # A27F (2026-11-12): rows labelled before flip_net existed get only the faded result added
+    cu.execute("""SELECT e.id, e.trade_date::text, e.bar_idx, e.direction FROM vacuum_live_events e JOIN vacuum_forward_labels l ON l.event_id = e.id WHERE NOT l.flip_done AND l.bar_check ORDER BY e.trade_date, e.id""")
+    flip_only = {}
+    for eid, td, k, dr in cu.fetchall(): flip_only.setdefault(td, []).append((eid, int(k), int(dr)))
+    if not todo and not flip_only: print('nothing to label'); return
+    dates = sorted({r[1] for r in todo} | set(flip_only)); byd = {d: [r for r in todo if r[1] == d] for d in dates if any(r[1] == d for r in todo)}
     lo = (pd.Timestamp(dates[0]) - pd.Timedelta(days=45)).strftime('%Y-%m-%d'); hi = max(dates)
     prior = []; done = dict(stored=0, deferred=0, badbar=0); today = datetime.date.today()
     for X in DS.bar_sessions(lo, hi, DS.LIVE_SOURCES):
@@ -49,6 +53,14 @@ def run(dry=False):
             if d in byd: print(f'  {d}: session not built ({X["skip"]}); its {len(byd[d])} rows wait')
             continue
         P, n0, F, close = X['P'], X['n0'], X['F'], X['close']; en, c = P['en'], P['c']; etr = F['etr']
+        ons = {e['a']: e for e in U.session_onsets(d, P, n0, F, close, apply_lock=False)} if (d in byd or d in flip_only) else {}
+        def flip_of(a, dr):   # A27F: the flipped side of the live rule (shared sim_vac), from the onset's own entry bar, last bar and 2.5 x ETR stop
+            e = ons.get(a)
+            return None if e is None else float(U.sim_vac(e['o'], e['h'], e['l'], e['c'], e['ei'], e['last'], -int(dr), e['sd'], None)[0])
+        for (eid, k, dr) in flip_only.pop(d, []):
+            fn = flip_of(n0 + k, dr)
+            if not dry: cu.execute("UPDATE vacuum_forward_labels SET flip_net = %s, flip_done = TRUE WHERE event_id = %s", (fn, eid))
+            done['flip'] = done.get('flip', 0) + 1
         if d in byd:
             rel = level_state(etr, en, n0, close, prior)
             for (eid, td, track, k, bes, sclose, dr, fat) in byd.pop(d):
@@ -67,18 +79,23 @@ def run(dry=False):
                             row['note'] = 'ES or NQ minutes / sigma missing (roll day or gap)'
                         else: row.update(es_z=float(ez), nq_z=float(nz), es_label=ESM.label(ez, nz))
                     else: row['note'] = 'ROC10 window starts before the session'
+                if row['bar_check']: row['flip_net'] = flip_of(a, dr); row['flip_done'] = True
+                else: row['flip_net'] = None; row['flip_done'] = False
                 if not dry:
-                    cu.execute("""INSERT INTO vacuum_forward_labels (event_id, trade_date, track, fired_at, forward, bar_check, es_z, nq_z, es_label, etr_rel, etr_day_share, etr_daylow, note)
-                                  VALUES (%(event_id)s, %(trade_date)s, %(track)s, %(fired_at)s, %(forward)s, %(bar_check)s, %(es_z)s, %(nq_z)s, %(es_label)s, %(etr_rel)s, %(etr_day_share)s, %(etr_daylow)s, %(note)s)
+                    cu.execute("""INSERT INTO vacuum_forward_labels (event_id, trade_date, track, fired_at, forward, bar_check, es_z, nq_z, es_label, etr_rel, etr_day_share, etr_daylow, note, flip_net, flip_done)
+                                  VALUES (%(event_id)s, %(trade_date)s, %(track)s, %(fired_at)s, %(forward)s, %(bar_check)s, %(es_z)s, %(nq_z)s, %(es_label)s, %(etr_rel)s, %(etr_day_share)s, %(etr_daylow)s, %(note)s, %(flip_net)s, %(flip_done)s)
                                   ON CONFLICT (event_id) DO NOTHING""", row)
                 done['stored'] += 1
         w = rth_window(en, n0, close); prior.append((DS.Fm.hour_et(np.asarray(en, float)[w]), np.asarray(etr, float)[w]))
     if not dry: conn.commit()
     left = sum(len(v) for v in byd.values())
+    print(f"faded-side results added to earlier rows: {done.get('flip', 0)}")
     print(f"labelled {done['stored']} rows ({done['badbar']} failed the bar check); deferred (ES not loaded yet) {done['deferred']}; rows whose session has no bar file yet {left}{' [DRY RUN: nothing written]' if dry else ''}")
     cu.execute("""SELECT count(*) FILTER (WHERE l.es_label = 'NQ_ONLY'), count(*) FILTER (WHERE l.es_label = 'SHARED'), count(*) FILTER (WHERE l.etr_daylow), count(*) FILTER (WHERE l.etr_daylow = FALSE)
                   FROM vacuum_forward_labels l JOIN vacuum_live_events e ON e.id = l.event_id WHERE l.forward AND e.taken AND l.track = 'RTH' AND e.outcome_at IS NOT NULL""")
     n_nq, n_sh, n_dl, n_ndl = cu.fetchone()
+    cu.execute("""SELECT count(*) FROM vacuum_forward_labels WHERE forward AND track = 'RTH' AND es_label = 'NQ_ONLY' AND nq_z <= 1.4785 AND flip_net IS NOT NULL""")
+    print(f'FORWARD small NQ_ONLY RTH rows with a faded result (A27F, counts only): {cu.fetchone()[0]} / 60')
     print(f'FORWARD taken RTH rows with a final outcome (counts only, blind): NQ_ONLY {n_nq} / SHARED {n_sh} (read 1 at 60 NQ_ONLY) | DAYLOW {n_dl} / not {n_ndl} (read 2 at 60 on each side)')
 
 
