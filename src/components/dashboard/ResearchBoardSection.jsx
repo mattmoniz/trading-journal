@@ -4,7 +4,7 @@ import React from 'react';
 // (key `researchBoard` of public/learning_monitor.json, scripts/lib/researchBoard.mjs). The filter is owned by LearningMonitorView (it also hides the detail cards);
 // in-memory only, default 'all' (cv-049). Counts only: no result is shown before a test's read. cv-112: tolerates an absent key.
 export const RB_COL = { green: '#22c55e', yellow: '#f59e0b', red: '#ef4444' };
-const HEAD = { green: 'Showing promise', yellow: 'Collecting data', red: 'Not shown' };
+const HEAD = { green: 'Leads (past data only, not proven)', yellow: 'Collecting data', red: 'Not shown' };
 const muted = '#94a3b8';
 
 function Badge({ text, bg }) {
@@ -19,6 +19,7 @@ function Item({ i, onGo }) {
         {i.name}
         {i.due && <Badge text={i.dueText ? 'STEP DUE' : 'READ DUE'} bg="#ef4444" />}
         {i.needsYou && <Badge text="NEEDS YOU" bg="#f59e0b" />}
+        {i.noData && <Badge text="NO NEW DATA YET" bg="#94a3b8" />}
         {i.card && <button type="button" onClick={() => onGo(i.card)} style={{ marginLeft: 10, fontSize: 12, color: '#60a5fa', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>details ↓</button>}
       </div>
       {(parts.length > 0 || i.estDate) && (

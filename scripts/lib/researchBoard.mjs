@@ -48,7 +48,8 @@ function item(o) {
   const known = parts.filter((p) => p.count != null);
   const due = parts.length > 0 && (o.dueWhen === 'any' ? known.some((p) => p.count >= p.target) : known.length === parts.length && parts.every((p) => p.count >= p.target));
   const lagging = known.length ? known.reduce((a, b) => (a.count / a.target <= b.count / b.target ? a : b)) : null;
-  return { ...o, parts, due, estDate: o.estDate ?? (lagging ? estimateDate(lagging.count, lagging.target, o.since) : null) };
+  const noData = parts.length > 0 && known.length > 0 && known.every((p) => p.count === 0);   // 2026-11-12 user: green items at 0/60 looked positive with no data
+  return { ...o, parts, due, noData, estDate: o.estDate ?? (lagging ? estimateDate(lagging.count, lagging.target, o.since) : null) };
 }
 
 // out = the learning_monitor.json object built so far (vacuumLive, simForwardTest, capitulationShadow, levelConfluence ...). Missing keys give null counts (cv-112).
@@ -103,7 +104,7 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
   const all = [...items, ...waiting, ...red];
   const count = (c) => all.filter((i) => i.color === c).length;
   return { state: 'OK', generatedAt: new Date().toISOString(), counts: { green: count('green'), yellow: count('yellow'), red: count('red'), due: all.filter((i) => i.due).length },
-    legend: { green: 'something showed on history; being checked on new trades now', yellow: 'no result yet either way, or waiting on your go', red: 'tested, did not hold up (for the record)' },
+    legend: { green: 'looked good on PAST data only, not proven; the new-trade count is what decides', yellow: 'no result yet either way, or waiting on your go', red: 'tested, did not hold up (for the record)' },
     items: all, redTotal: reg.filter((r) => isRedStatus(r.status)).length, redLimit: RED_LIMIT };
 }
 

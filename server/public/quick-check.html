@@ -3659,7 +3659,7 @@ function execLedgerBox(d) {
 // The filter (All / Green / Yellow / Red) also hides the detail cards that belong to other colours. In-memory only, default 'all' on every load (cv-049). cv-112: tolerates an absent key.
 let monFilter = 'all';
 const RB_COL = { green: '#22c55e', yellow: '#f59e0b', red: '#ef4444' };
-const RB_HEAD = { green: 'Showing promise', yellow: 'Collecting data', red: 'Not shown' };
+const RB_HEAD = { green: 'Leads (past data only, not proven)', yellow: 'Collecting data', red: 'Not shown' };
 function rbProgress(i) {
   const parts = (i.parts || []).filter(p => p.target != null);
   const txt = parts.map(p => (p.label ? monEsc(p.label) + ' ' : '') + '<b>' + (p.count == null ? '?' : p.count) + ' / ' + p.target + '</b>').join(' · ');
@@ -3669,7 +3669,7 @@ function rbItem(i) {
   const badge = (t, c) => '<span style="font-size:10.5px;font-weight:700;color:#0f172a;background:' + c + ';border-radius:4px;padding:1px 5px;margin-left:6px">' + t + '</span>';
   const go = i.card ? ' <a href="#" onclick="rbGo(\'' + i.card + '\');return false" style="font-size:11.5px;color:#60a5fa;white-space:nowrap">details &darr;</a>' : '';
   return '<div style="border-left:3px solid ' + RB_COL[i.color] + ';padding:4px 0 4px 8px;margin:6px 0">'
-    + '<div style="font-size:13px;font-weight:600">' + monEsc(i.name) + (i.due ? badge(i.dueText ? 'STEP DUE' : 'READ DUE', '#ef4444') : '') + (i.needsYou ? badge('NEEDS YOU', '#f59e0b') : '') + go + '</div>'
+    + '<div style="font-size:13px;font-weight:600">' + monEsc(i.name) + (i.due ? badge(i.dueText ? 'STEP DUE' : 'READ DUE', '#ef4444') : '') + (i.needsYou ? badge('NEEDS YOU', '#f59e0b') : '') + (i.noData ? badge('NO NEW DATA YET', '#94a3b8') : '') + go + '</div>'
     + (rbProgress(i) ? '<div style="font-size:12.5px;margin-top:2px">' + rbProgress(i) + '</div>' : '')
     + (i.due && i.dueText ? '<div style="font-size:12px;color:#ef4444">' + monEsc(i.dueText) + '</div>' : '')
     + (i.what ? '<div style="font-size:12px;color:var(--dim);line-height:1.4">' + monEsc(i.what) + (i.row ? ' (row ' + i.row + ')' : '') + '</div>' : (i.row ? '<div style="font-size:11.5px;color:var(--dim)">register row ' + i.row + (i.status ? ' · ' + monEsc(i.status) : '') + '</div>' : ''))
