@@ -5534,7 +5534,10 @@ CREATE TABLE public.day_regime_log (
     max_cluster integer,
     n_levels integer,
     forward boolean NOT NULL,
-    computed_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+    computed_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    on_vah double precision,
+    on_val double precision,
+    onva_side integer
 );
 
 
