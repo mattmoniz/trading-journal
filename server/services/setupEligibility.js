@@ -110,6 +110,15 @@ export async function getStopCalibrationConfidence(signalName) {
 // Placed beside CAPITAL_EXPOSURE_OVERRIDE inside isLiveEligible/getCanonicalLiveStatus so SUPPRESS_ALL_DISABLED cannot bypass it.
 // ROSTER_MAX_AGE_DAYS: the writer is a daily cron, so a roster older than 10 days means more than a week of missed runs.
 export const LIVE_ROSTER_GATE = { enabled: true, addedDate: '2026-10-21' };
+// SIM1 FORWARD TEST (prereg A30 of docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md, user 2026-11-12 "Lets use those"): exempt from the LIVE_ROSTER gate ONLY,
+// so they can send Sim1 orders while the roster is empty. SETUP_STATUS / DOW / CAPITAL_EXPOSURE_OVERRIDE / time-window overrides still apply. Read once at 60 resolved
+// live rows per stream; remove the entry (back to SHADOW) if the read fails. Sim1 is a simulator account (no money): this is not an evaluation-account setting.
+export const SIM_FORWARD_TEST = new Map([
+  ['IB_HIGH_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
+  ['STOP_SWEEP_LONG', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
+  ['STOP_SWEEP_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
+]);
+export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t);
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
 let _rosterCache = { at: 0, val: null };
 export async function getLiveRoster() {
@@ -133,7 +142,7 @@ export async function getLiveRoster() {
 export function __setLiveRosterForTest(val) { _rosterCache = { at: Date.now() + 3_600_000, val }; }
 // Sync read of the last-loaded roster for isLiveEligible (a sync function); null before the first load => blocked (fail closed).
 function rosterBlockReason(setupType) {
-  if (!LIVE_ROSTER_GATE.enabled) return null;
+  if (!LIVE_ROSTER_GATE.enabled || isSimForwardTest(setupType)) return null;   // A30 Sim1 forward test: roster-exempt
   const r = _rosterCache.val;
   if (!r || r.state !== 'OK') return 'LIVE_ROSTER_UNAVAILABLE';
   return r.types.has(setupType) ? null : 'NOT_ON_LIVE_ROSTER';
@@ -264,7 +273,7 @@ export async function computeSuppressionSets(todayDowInt, setupStatusRows = null
   const rosterBlocked = new Set();
   if (LIVE_ROSTER_GATE.enabled) {
     const roster = await getLiveRoster();
-    for (const t of knownTypes) if (roster.state !== 'OK' || !roster.types.has(t)) { suppressedSetups.add(t); rosterBlocked.add(t); }
+    for (const t of knownTypes) if (!isSimForwardTest(t) && (roster.state !== 'OK' || !roster.types.has(t))) { suppressedSetups.add(t); rosterBlocked.add(t); }   // A30 exemption: roster only
   }
   // AMT_TELL_ sim-only exemption (setupTypes.js isAmtTellSimExempt): removed from every blocking set so it can neither be roster-blocked nor swept up by a weekly SETUP_STATUS row it will acquire.
   for (const set of [suppressedSetups, dowSuppressToday, rosterBlocked]) for (const t of [...set]) if (isAmtTellSimExempt(t)) set.delete(t);

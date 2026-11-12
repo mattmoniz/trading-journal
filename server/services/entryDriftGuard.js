@@ -13,7 +13,7 @@ import { query } from '../db.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SEED_FILE = path.join(HERE, '..', 'config', 'entryDriftGuardSeed.json');
-export const GUARD_PREFIXES = ['AMT_TELL_', 'VACUUM_EXP_'];   // the tell, the liquidity pull and the turn signal (VACUUM_EXP_TURN_*): the three services on strategyOrderCore.js
+export const GUARD_PREFIXES = ['AMT_TELL_', 'VACUUM_EXP_', 'STOP_SWEEP_'];   // STOP_SWEEP_ added 2026-11-12 (A30 Sim1 forward test, market entries)   // the tell, the liquidity pull and the turn signal (VACUUM_EXP_TURN_*): the three services on strategyOrderCore.js
 export const TICK = 0.25;
 const HEALTH_URL = process.env.ENTRY_GUARD_PRICE_URL || 'http://127.0.0.1:8906/health';   // the liquidity pull detector reads the .scid tick file live; its health carries the last trade
 

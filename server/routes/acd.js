@@ -157,7 +157,7 @@ const _dtaGateLogged = new Set();
 // re-calibration fix. Without this exclusion the flip would immediately un-pause something
 // deliberately paused. Remove this exclusion once that decision's target fix ships, don't just
 // delete it silently.
-const STOP_SWEEP_PAUSED = new Set(['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT']);
+const STOP_SWEEP_PAUSED = new Set();   // LIFTED 2026-11-12 (user: 'Lets use those'; prereg A30 Sim1 forward test): was ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT'] since 2026-08-05; the A30 read decides whether they go back
 
 // Hoisted 2026-09-28 (DeepSeek review, minor finding) -- was declared inside the per-candidate
 // suppressed-near-level-audit else-branch, re-allocating a fresh Set on every suppressed
