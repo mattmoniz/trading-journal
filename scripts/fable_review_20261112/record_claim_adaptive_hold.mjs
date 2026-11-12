@@ -1,0 +1,6 @@
+// Claim for prereg A29 (adaptive hold, rule and LightGBM arms), 2026-11-12, look 302.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'fable_adaptive_hold_20261112', sampleSize: 6205, evPerTrade: 0.26, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/fable_review_20261112/adaptive_hold.py', sourceDate: '2026-11-12',
+  claimText: 'NOT SHOWN x2, adequately powered (prereg A29, look 302, explore 2023-04..2025-05-16, 6,205 walk-forward-scored liquidity pull RTH fires). Choosing the hold per situation (time of day, ETR grind-day state, ES label) from earlier weeks: +0.13 points a trade vs the fixed 30 bars [-0.17, +0.44], MDE 0.39. A LightGBM model per hold length, refit monthly on earlier fires: -0.14 [-0.54, +0.29], no better than a random hold length (-0.17). Every fixed hold from 5 to 60 bars loses -1.95 to -2.49; the gross result before cost at 30 bars is -0.22 points: the liquidity pull entry has no edge at any horizon, so exit timing cannot fix it. evPerTrade = dollars of the rule arm gain (0.13 x 2).',
+  unblockCondition: 'Count 1 under co-025 on calibrated hold length for the liquidity pull (MDE well under 7 points); a second pre-registered null retires it. Work on this rule should move to the ENTRY (what to trade), not the exit.' });
+console.log('claim recorded'); process.exit(0);
