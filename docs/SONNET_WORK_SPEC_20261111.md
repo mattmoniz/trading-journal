@@ -198,6 +198,8 @@ Parity check inside `run`, before any group result is printed: for every fire, `
 
 ### S7. Only after the user says the server restart is done
 
+**DONE by Claude on 2026-11-12 03:03 ET (restart 02:59 ET, one process, re-armed, both files deleted). Nothing left here.**
+
 Follow `docs/HANDOFF_20261111_F26_F32_NEXT_SESSION.md` steps for after the restart: confirm exactly one `node server/index.js` with `ps -ef`, paste `/api/sierra-chart/status`, then delete `server/routes/acd_golden.js` and `server/routes/acd_prevF06.js`. If anything in that check differs from the handoff's expected state, stop and report; delete nothing.
 
 ## 5. Report format (one file per task)

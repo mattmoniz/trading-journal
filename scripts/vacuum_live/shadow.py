@@ -152,6 +152,7 @@ class Live:
             cu.execute(f"SELECT id, track, bar_idx, direction, entry_open FROM {table} WHERE trade_date=%s AND outcome_at IS NULL", (self.d,)); pend = cu.fetchall()
             for rid, tr, k, dr, eo in pend:
                 a = n0 + k
+                if a >= nb: continue                                                           # startup catch-up: the row's signal bar is not loaded yet (2026-11-12: one IndexError per restart before this guard)
                 if a + 1 < nb and eo is None: cu.execute(f"UPDATE {table} SET entry_open=%s WHERE id=%s AND entry_open IS NULL", (float(o[a + 1]), rid))
                 lim = 55790.0 if tr == 'GBX' else close - 300.0
                 oc = calc_outcome(en_all, o, h, l, c, a, int(dr), float(etr[a]), lim, nb, n0=n0)
@@ -180,7 +181,9 @@ class Live:
             if not pend_cls and not pend_out: return
             X = PS.session_ctx(en, h, l, c, n0)
             for rid, tr, k, dr, det in pend_cls:
-                a = n0 + k; x = SF.class_columns(en, h, l, c, n0, a, int(dr), tr == 'RTH', X)
+                a = n0 + k
+                if a >= nb: continue                                                           # startup catch-up: the row's signal bar is not loaded yet
+                x = SF.class_columns(en, h, l, c, n0, a, int(dr), tr == 'RTH', X)
                 cu.execute("UPDATE vacuum_live_events SET otf_state=%s, otf_class=%s, side_class=%s, ib_high=%s, ib_low=%s, sess_vwap=%s, ctx_src=%s, ctx_at=%s WHERE id=%s AND otf_class IS NULL", (x['otf_state'], x['otf_class'], x['side_class'], x['ib_high'], x['ib_low'], x['sess_vwap'], 'LIVE' if det >= self.t0 else 'BACKFILL', nowet, rid))
             for rid, tr, k, dr in pend_out:
                 lim = 55790.0 if tr == 'GBX' else close - 300.0; cur = en[n0:nb]
@@ -259,6 +262,7 @@ class Live:
             cu.execute("SELECT id, track, bar_idx, direction, entry_open FROM turn_signal_events WHERE trade_date=%s AND kind='S2_IGNITION' AND outcome_at IS NULL", (self.d,)); pend = cu.fetchall()
             for rid, tr, k, dr, eo in pend:
                 a = n0 + k
+                if a >= nb: continue                                                           # startup catch-up: the row's signal bar is not loaded yet (2026-11-12: one IndexError per restart before this guard)
                 if a + 1 < nb and eo is None: cu.execute("UPDATE turn_signal_events SET entry_open=%s WHERE id=%s AND entry_open IS NULL", (float(o[a + 1]), rid))
                 lim = 55790.0 if tr == 'GBX' else close - 300.0
                 oc = calc_outcome(en, o, h, l, c, a, int(dr), float(etr[a]), lim, nb, n0=n0)
