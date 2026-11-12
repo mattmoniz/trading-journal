@@ -1,0 +1,4 @@
+// Ledger entry for prereg amendment A31 (T22a-b: overnight breakout fade by level timeframe). Run once, after the count stage.
+import { logLook } from '../lib/look_ledger.mjs';
+const out = await logLook({ family: 'fable_review_overnight_breakout_fade_20261112', dataWindow: 'explore_2023-04-04..2025-05-16', kind: 'EXPLORE', tests: 2, label: 'A31 T22a-b: live overnight breakout-fade rule (exported function) on explore Globex bars; monthly-level fades > 0, monthly minus weekly', script: 'scripts/fable_review_20261112/overnight_breakout_fade.mjs', prereg: 'docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md', notes: 'user question 2026-11-12 (prior-month-low confluence); count stage 242 fires, monthly 92, weekly 131; a pass is a lead' });
+console.log(JSON.stringify(out)); process.exit(0);
