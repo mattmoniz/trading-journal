@@ -1,0 +1,4 @@
+// Ledger entry for prereg amendment A32 (T23a-b: the user's ratio-drop + slow-day wave trail for the liquidity pull). Run once, after the count stage.
+import { logLook } from '../lib/look_ledger.mjs';
+const out = await logLook({ family: 'fable_review_ratio_drop_wave_trail_20261112', dataWindow: 'explore_2023-04-04..2025-05-16', kind: 'EXPLORE', tests: 2, label: 'A32 T23a-b: switch the liquidity pull to a wave trail when the Ratio proxy breaks its lower band on an RVOL<1 day; trail minus live, and vs a matched placebo', script: 'scripts/fable_review_20261112/ratio_drop_wave_trail.py', prereg: 'docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md', notes: "user's idea 2026-11-12 (charts of 11-11); count stage 1,701 switching fires on 347 days; a pass is a lead" });
+console.log(JSON.stringify(out)); process.exit(0);
