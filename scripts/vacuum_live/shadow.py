@@ -283,7 +283,7 @@ class Live:
         for t in self.tl.poll(max_records=200000):
             if t.ts_et.date() > self.dd or (t.ts_et.date() == self.dd and t.ts_et.hour >= 17): self.end_reached = True; break
             self.ls.feed_trade(t)
-        backlog = self.tl.backlog_bytes(); STATUS['backlog'] = backlog; STATUS['bars'] = len(self.ls.sb.done); STATUS['lastTick'] = str(persist.et_naive(self.ls.last_tick_utc))
+        backlog = self.tl.backlog_bytes(); STATUS['backlog'] = backlog; STATUS['bars'] = len(self.ls.sb.done); STATUS['lastTick'] = str(persist.et_naive(self.ls.last_tick_utc)); STATUS['lastPrice'] = getattr(self.ls, 'last_price', None)   # entry drift guard reference (server/services/entryDriftGuard.js)
         if backlog < CATCHUP_BYTES:
             self.ls.finish_scale_detection()
             if len(self.ls.sb.done) != self.n_done_eval:

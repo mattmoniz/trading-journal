@@ -5843,6 +5843,51 @@ ALTER SEQUENCE public.engine_reads_id_seq OWNED BY public.engine_reads.id;
 
 
 --
+-- Name: entry_drift_guard_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.entry_drift_guard_log (
+    id integer NOT NULL,
+    setup_id integer,
+    setup_type character varying(40),
+    checked_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    mode character varying(12) NOT NULL,
+    ref_px numeric(12,2),
+    ref_tick_at timestamp without time zone,
+    model_px numeric(12,2),
+    stop_px numeric(12,2),
+    r double precision,
+    cut double precision,
+    q double precision,
+    hist_n integer,
+    would_skip boolean NOT NULL,
+    stale boolean NOT NULL,
+    reason character varying(30) NOT NULL,
+    note text
+);
+
+
+--
+-- Name: entry_drift_guard_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.entry_drift_guard_log_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: entry_drift_guard_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.entry_drift_guard_log_id_seq OWNED BY public.entry_drift_guard_log.id;
+
+
+--
 -- Name: es_front_calendar; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12149,6 +12194,13 @@ ALTER TABLE ONLY public.engine_reads ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: entry_drift_guard_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_drift_guard_log ALTER COLUMN id SET DEFAULT nextval('public.entry_drift_guard_log_id_seq'::regclass);
+
+
+--
 -- Name: forecast_models id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -12988,6 +13040,14 @@ ALTER TABLE ONLY public.engine_reads
 
 ALTER TABLE ONLY public.engine_reads
     ADD CONSTRAINT engine_reads_trade_date_read_type_signal_value_key UNIQUE (trade_date, read_type, signal_value);
+
+
+--
+-- Name: entry_drift_guard_log entry_drift_guard_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.entry_drift_guard_log
+    ADD CONSTRAINT entry_drift_guard_log_pkey PRIMARY KEY (id);
 
 
 --
@@ -14605,6 +14665,13 @@ CREATE INDEX idx_dpl_structural_state ON public.daily_performance_log USING btre
 --
 
 CREATE INDEX idx_dpl_trade_date ON public.daily_performance_log USING btree (trade_date);
+
+
+--
+-- Name: idx_edgl_checked; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_edgl_checked ON public.entry_drift_guard_log USING btree (checked_at);
 
 
 --

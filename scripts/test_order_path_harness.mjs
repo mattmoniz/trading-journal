@@ -301,5 +301,96 @@ await scenario('known limit (documented): a fill the app never heard about is NO
   assert.equal(ctx.fake.position, 1);
 });
 
+// ---- entry drift guard (work plan step 2, docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md) -------------------------------------------------
+const guard = await imp('server/services/entryDriftGuard.js');
+const SEED = { q: 0.95, window: 200, r: Array.from({ length: 200 }, (_, i) => 0.9 + i * 0.002), source: 'harness' };   // cut at q 0.95 = 0.9 + 189.05 x 0.002 = 1.2781
+const health = (px, tick = '2099-01-01 00:00:00.000') => async () => ({ state: 'LIVE', lastPrice: px, lastTick: tick });
+async function guardedRow({ entry = 30000, stop = 29990 } = {}) {
+  const r = await query(`INSERT INTO active_setups (setup_type, fired_at, stop_level, entry_zone_low, status, origin_status) VALUES ('VACUUM_EXP_LONG', now(), $1, $2, 'ACTIVE', 'ACTIVE') RETURNING id, setup_type, fired_at::text AS fired_at, stop_level, entry_zone_low`, [stop, entry]);
+  return r.rows[0];
+}
+const guardLog = async (id) => (await query(`SELECT mode, would_skip, stale, reason, r, cut FROM entry_drift_guard_log WHERE setup_id = $1`, [id])).rows;
+
+await scenario('drift guard pure: quantile, risk inflation, decision, freshness', async () => {
+  assert.equal(guard.quantile([1, 2, 3, 4], 0.5), 2.5); assert.equal(guard.quantile([5], 0.9), 5);
+  assert.equal(guard.riskInflation({ direction: 'LONG', refPx: 30000, modelPx: 30000, stopPx: 29990 }), 1.025);
+  assert.equal(guard.riskInflation({ direction: 'SHORT', refPx: 30010, modelPx: 30000, stopPx: 30010 }), 0.025);   // short ran up to its stop
+  assert.equal(guard.riskInflation({ direction: 'LONG', refPx: 30000, modelPx: 29990, stopPx: 29990 }), null, 'zero planned risk');
+  const thin = guard.guardDecision({ r: 9, history: [1, 2], q: 0.95, window: 200 }); assert.equal(thin.wouldSkip, false); assert.equal(thin.reason, 'DRIFT_THIN_HISTORY');
+  const out = guard.guardDecision({ r: 1.3, history: SEED.r, q: 0.95, window: 200 }); assert.equal(out.wouldSkip, true); assert.ok(Math.abs(out.cut - 1.2781) < 1e-9);
+  assert.equal(guard.guardDecision({ r: 1.2, history: SEED.r, q: 0.95, window: 200 }).wouldSkip, false);
+  assert.equal(guard.guardDecision({ r: null, history: SEED.r, q: 0.95, window: 200 }).wouldSkip, true, 'no price fails closed');
+  assert.equal(guard.priceFreshness(null, '2026-11-12 10:00:00').ok, false);
+  assert.equal(guard.priceFreshness({ state: 'LIVE', lastPrice: 1, lastTick: '2026-11-12 09:59:59.999' }, '2026-11-12 10:00:00.000').ok, false, 'tick older than the signal');
+  assert.equal(guard.priceFreshness({ state: 'LIVE', lastPrice: 1, lastTick: '2026-11-12 10:00:01.000000' }, '2026-11-12 10:00:00.000').ok, true);
+  assert.equal(guard.priceFreshness({ state: 'IDLE', lastPrice: 1, lastTick: '2026-11-12 10:00:01' }, '2026-11-12 10:00:00').ok, false);
+  assert.equal(guard.priceFreshness({ state: 'LIVE', lastPrice: null, lastTick: 'None' }, '2026-11-12 10:00:00').ok, false, 'no tick yet (lastPrice null, lastTick None)');
+  assert.equal(guard.priceFreshness({ state: 'LIVE', lastPrice: '30000', lastTick: '2026-11-12 10:00:01' }, '2026-11-12 10:00:00').ok, false, 'a non-number price');
+  assert.equal(guard.guardApplies('VACUUM_EXP_TURN_LONG'), true); assert.equal(guard.guardApplies('AMT_TELL_SHORT'), true); assert.equal(guard.guardApplies('PD_VAH_FADE_SHORT'), false);
+});
+
+await scenario('drift guard ENFORCE, inside the cut: order placed as today, exactly one stop, log row says inside', async (ctx) => {
+  const row = await guardedRow();
+  const g = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: health(30001), mode: 'ENFORCE', seed: SEED });   // r = 1.125
+  assert.equal(g.action, 'PLACE'); assert.equal(g.reason, 'DRIFT_INSIDE');
+  ctx.fake.lastPrice = 30001;   // the fake fills a MARKET order at once at its last price
+  await rec.placeEntryOrder(ctx.fake, { setupId: row.id, entryPrice: 30000, marketEntry: true, side: 'BUY', quantity: 1, ...ACCT }); await ctx.settle();
+  assert.equal((await rows(row.id, 'STOP')).length, 1); assert.equal(ctx.fake.workingStops().length, 1);
+  const L = await guardLog(row.id); assert.equal(L.length, 1); assert.equal(L[0].would_skip, false); assert.equal(L[0].mode, 'ENFORCE');
+  inv(ctx.fake);
+});
+
+await scenario('drift guard ENFORCE, beyond the cut: no order, row closed NOT_FILLED / DRIFT_SKIP, slot free, no working stop', async (ctx) => {
+  const row = await guardedRow();
+  const g = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: health(30010), mode: 'ENFORCE', seed: SEED });   // r = 2.025
+  assert.equal(g.action, 'SKIP'); assert.equal(g.reason, 'DRIFT_BEYOND_CUT');
+  await sweepMod.applyDriftSkip(row, g, query);
+  assert.equal((await rows(row.id, 'ENTRY')).length, 0, 'no entry order'); assert.equal(ctx.fake.position, 0); assert.equal(ctx.fake.workingStops().length, 0);
+  const a = (await query(`SELECT status, resolution, resolution_method, actual_pnl FROM active_setups WHERE id = $1`, [row.id])).rows[0];
+  assert.deepEqual([a.status, a.resolution, a.resolution_method, a.actual_pnl], ['RESOLVED', 'NOT_FILLED', 'DRIFT_SKIP', null]);
+  assert.equal((await query(`SELECT 1 FROM active_setups WHERE status = 'ACTIVE' AND setup_type LIKE 'VACUUM\\_EXP\\_%'`)).rows.length, 0, 'the slot is free');
+  assert.equal((await gates('SIERRA_ENTRY_SKIP')).length, 1);
+  inv(ctx.fake);
+});
+
+await scenario('drift guard ENFORCE, stale or unreadable price: no order (fail closed)', async (ctx) => {
+  const row = await guardedRow();
+  const g1 = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: async () => null, mode: 'ENFORCE', seed: SEED });
+  assert.equal(g1.action, 'SKIP'); assert.equal(g1.reason, 'DRIFT_STALE_PRICE');
+  const g2 = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: health(30000, '2000-01-01 00:00:00'), mode: 'ENFORCE', seed: SEED });
+  assert.equal(g2.action, 'SKIP'); assert.equal(g2.reason, 'DRIFT_STALE_PRICE');
+  await sweepMod.applyDriftSkip(row, g1, query);
+  assert.equal((await rows(row.id, 'ENTRY')).length, 0); assert.equal(ctx.fake.position, 0);
+  const L = await guardLog(row.id); assert.equal(L.length, 2); assert.ok(L.every((x) => x.stale === true && x.r === null));
+  inv(ctx.fake);
+});
+
+await scenario('drift guard LOG_ONLY (the shipped default), beyond the cut and stale: action PLACE, would_skip logged, order and stop as today', async (ctx) => {
+  const row = await guardedRow();
+  const g = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: health(30010), mode: 'LOG_ONLY', seed: SEED });
+  assert.equal(g.action, 'PLACE'); assert.equal(g.reason, 'DRIFT_BEYOND_CUT');
+  const gs = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: async () => null, mode: 'LOG_ONLY', seed: SEED });
+  assert.equal(gs.action, 'PLACE', 'log-only never blocks, even fail-closed cases');
+  const ge = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: async () => { throw new Error('db down'); }, fetchFn: health(30000), mode: 'LOG_ONLY', seed: SEED });
+  assert.equal(ge.action, 'PLACE', 'a guard error never blocks in log-only');
+  ctx.fake.lastPrice = 30010;   // the fake fills a MARKET order at once at its last price
+  await rec.placeEntryOrder(ctx.fake, { setupId: row.id, entryPrice: 30000, marketEntry: true, side: 'BUY', quantity: 1, ...ACCT }); await ctx.settle();
+  assert.equal((await rows(row.id, 'STOP')).length, 1); assert.equal(ctx.fake.workingStops().length, 1);
+  const L = await guardLog(row.id); assert.equal(L.length, 2); assert.equal(L.filter((x) => x.would_skip).length, 2);
+  assert.equal(guard.guardMode(), 'LOG_ONLY', 'default mode with ENTRY_DRIFT_GUARD_MODE unset');
+  inv(ctx.fake);
+});
+
+await scenario('drift guard ENFORCE active: an exit on an open guarded position is not blocked (the guard is entry-only)', async (ctx) => {
+  const row = await guardedRow();
+  const g = await guard.evaluateEntryDriftGuard(row, 'LONG', { queryFn: query, fetchFn: health(30001), mode: 'ENFORCE', seed: SEED }); assert.equal(g.action, 'PLACE');
+  ctx.fake.lastPrice = 30001;   // the fake fills a MARKET order at once at its last price
+  await rec.placeEntryOrder(ctx.fake, { setupId: row.id, entryPrice: 30000, marketEntry: true, side: 'BUY', quantity: 1, ...ACCT }); await ctx.settle();
+  const out = await rec.placeExitOrder(ctx.fake, { setupId: row.id, ...ACCT });
+  assert.equal(out.action, 'FLATTENED'); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 0); assert.equal((await rows(row.id, 'EXIT'))[0].status, 'FILLED'); assert.equal(ctx.fake.workingStops().length, 0);
+  inv(ctx.fake);
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

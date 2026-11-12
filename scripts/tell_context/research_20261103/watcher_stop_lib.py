@@ -29,17 +29,20 @@ CAP_PTS = 100.0                                                    # account-ris
 def dist(m, s, cap=CAP_PTS):
     """Stop distance for multiple m of the node distance s: tightening is m x s; widening is capped at `cap` points (but never below the node distance itself)."""
     return m * s if (m <= 1 or cap is None) else max(s, min(m * s, cap))
-def run_dyn(ctx, prof, ei, d, stop_dist, entry_time, state_at=None, mult0=1.0, widen=False, tighten=False, cap=CAP_PTS, trail_k=None, scale=None, target=None, exit_at_sec=None, stop_fn=None):
+def run_dyn(ctx, prof, ei, d, stop_dist, entry_time, state_at=None, mult0=1.0, widen=False, tighten=False, cap=CAP_PTS, trail_k=None, scale=None, target=None, exit_at_sec=None, stop_fn=None, entry_px=None, stop_px=None, start_j=None):
     """V1 management (identical to trade.run_position) with the stop at mult0 x stop_dist from the entry, re-set by `state_at(j)` after each completed bar j (effective from bar j+1): widen=True -> BALANCE_CONFIRMED moves it to 2.0 x (once, never after a tighten);
     tighten=True -> a DRIVE against the position moves it to 0.5 x (once, permanent). Returns (trade dict, widened, tightened). With the defaults it reproduces the static stop at mult0."""
     S = ctx['S']; o, h, l, c, end, start = S['o'], S['h'], S['l'], S['c'], S['end'], S['start']; n = ctx['n']
-    entry = o[ei] + d * T.SLIP; s = stop_dist; stop = entry - d * dist(mult0, s, cap); broke = False; pend = None; mfe = 0.0; widened = tightened = False; best = None                                                  # best = the best favourable extreme since entry, for the optional trailing stop (docs/TELL_HOLD_VALUE_TRAIL_PREREG_20261104.md)
-    for j in range(ei, n):
+    entry = o[ei] + d * T.SLIP; s = stop_dist; stop = entry - d * dist(mult0, s, cap); broke = False; pend = None; mfe = 0.0; widened = tightened = False; best = None
+    if entry_px is not None: entry = float(entry_px)                                                                          # delayed-entry replay (prereg A22, 2026-11-12): a real fill price, the stop at the PLANNED price, management from the fill bar
+    if stop_px is not None: stop = float(stop_px)
+    j0 = ei if start_j is None else int(start_j)                                                  # best = the best favourable extreme since entry, for the optional trailing stop (docs/TELL_HOLD_VALUE_TRAIL_PREREG_20261104.md)
+    for j in range(j0, n):
         px = why = None
         if pend is not None: px, why = o[j] - d * T.SLIP, pend; pend = None
         elif start[j] >= T.FLAT_S: px, why = o[j] - d * T.SLIP, 'EOD'
         elif exit_at_sec is not None and start[j] >= exit_at_sec: px, why = o[j] - d * T.SLIP, 'EVENT'                                  # a structure event (docs/TELL_STRUCTURE_EXIT_ARMS_PREREG_20261104.md): market exit at the open of the first bar after it
-        elif j > ei and d * (o[j] - stop) <= 0: px, why = o[j] - d * T.SLIP, 'STOP_GAP'
+        elif j > j0 and d * (o[j] - stop) <= 0: px, why = o[j] - d * T.SLIP, 'STOP_GAP'
         elif (d == 1 and l[j] <= stop) or (d == -1 and h[j] >= stop): px, why = stop - d * T.SLIP, 'STOP'
         elif target is not None and ((d == 1 and h[j] >= target + T.TICK) or (d == -1 and l[j] <= target - T.TICK)): px, why = target, 'TARGET'      # limit fill at the target after a touch beyond it by a tick; the stop is checked first on a bar touching both
         if px is not None: return T._trade(ctx, ei, j, d, entry, px, why, stop, broke, mfe), widened, tightened

@@ -32,6 +32,7 @@ import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEsc
 import { resolveMnqFrontMonthSymbolFromEnv } from './contractSymbol.js';
 import { resolveDirection } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
+import { guardApplies, evaluateEntryDriftGuard } from '../entryDriftGuard.js';
 
 export const ENTRY_LOOKBACK_MINUTES = 3; // don't backfill an entry for an old row a deploy/restart happens to see fresh
 const DIRECTION_TO_SIDE = { LONG: 'BUY', SHORT: 'SELL' };
@@ -214,6 +215,15 @@ async function recordEntrySkip(row, reason) {
   `, [row.setup_type, `setup_id=${row.id} ${reason}`]).catch((err) => console.error('[sierraChart.orderSweep] failed to persist skip:', err.message));
 }
 
+/** ENFORCE-mode skip of a guarded market entry: no order, the row closed as NOT_FILLED (the turn service's own no-fill convention, pnl null) so the slot is
+ * freed at once; the detector's event row keeps scoring it as a shadow trade. Exported for the order-path harness. */
+export async function applyDriftSkip(row, g, queryFn = query) {
+  console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry drift guard SKIP (${g.reason}, r ${g.r == null ? 'n/a' : g.r.toFixed(3)}, cut ${g.cut == null ? 'n/a' : g.cut.toFixed(3)}) -- no order sent.`);
+  await recordEntrySkip(row, `entry drift guard ${g.reason} (r ${g.r == null ? 'n/a' : g.r.toFixed(3)}, cut ${g.cut == null ? 'n/a' : g.cut.toFixed(3)}) -- no order sent`);
+  await queryFn(`UPDATE active_setups SET status = 'RESOLVED', resolution = 'NOT_FILLED', resolution_method = 'DRIFT_SKIP', actual_pnl = NULL, resolved_at = NOW()::timestamp, updated_at = NOW()
+                 WHERE id = $1 AND status = 'ACTIVE' AND resolved_at IS NULL`, [row.id]);
+}
+
 async function sweepEntries(dtcClient) {
   const rows = await query(`
     SELECT id, setup_type, entry_zone_low, stop_level, t1_level, trade_date, is_rth,
@@ -303,6 +313,12 @@ async function sweepEntries(dtcClient) {
         if (result) console.log(`[sierraChart.orderSweep] placed BRACKET ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
       } else {
         const marketEntry = wantsMarketEntry(row);
+        // Entry drift guard (work plan step 2, docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md): tell / liquidity pull / turn MARKET entries only. LOG_ONLY (the default)
+        // writes entry_drift_guard_log and always lets the order go; ENFORCE (needs the user's go) sends no order beyond the rolling cut or without a fresh price.
+        if (marketEntry && guardApplies(row.setup_type)) {
+          const g = await evaluateEntryDriftGuard(row, direction);
+          if (g.action === 'SKIP') { await applyDriftSkip(row, g); continue; }
+        }
         result = await placeEntryOrder(dtcClient, {
           setupId: row.id,
           entryPrice: Number(row.entry_zone_low),

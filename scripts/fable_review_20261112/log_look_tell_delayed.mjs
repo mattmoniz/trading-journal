@@ -1,0 +1,4 @@
+// Ledger entry for prereg amendment A22 (T16a-c: the explore tell entries at measured live delays; drift guard, limit with allowance, pullback to the node). Run once, before tell_delayed_entry.py run.
+import { logLook } from '../lib/look_ledger.mjs';
+const out = await logLook({ family: 'fable_review_tell_delayed_entry_20261112', dataWindow: 'explore_2023-04-04..2025-05-16', kind: 'EXPLORE', tests: 3, label: 'A22 T16a-c: tell entries at measured live delays; drift guard / limit with allowance / pullback to node vs take-all, dollars per signal, Holm 0.10', script: 'scripts/fable_review_20261112/tell_delayed_entry.py', prereg: 'docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md', notes: 'work plan step 3 (strategy review v3.1, D4.3); explore only; a pass is a lead; the frozen guard level feeds step 2 (log-only guard)' });
+console.log(JSON.stringify(out)); process.exit(0);

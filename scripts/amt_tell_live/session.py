@@ -11,7 +11,7 @@ SCALE_SAMPLE = 300         # the batch extractor sniffed the 1/100 price scaling
 class LiveSession:
     def __init__(self, d, rule, prior_stats):
         self.d = d; self.dd = datetime.date.fromisoformat(d); self.rule = rule; self.prior = prior_stats
-        self.sb = SessionBars(rule); self.scale = None; self._buf = []; self.bar_start_utc = []; self.bar_end_utc = []; self.first_tick_utc = None; self.last_tick_utc = None
+        self.sb = SessionBars(rule); self.scale = None; self._buf = []; self.bar_start_utc = []; self.bar_end_utc = []; self.first_tick_utc = None; self.last_tick_utc = None; self.last_price = None
         self.n_trades = 0; self.contracts = 0; self.rth_min = {}; self.trigger_count = 0
 
     # ---- feeding -------------------------------------------------------------------------------------------------
@@ -41,7 +41,7 @@ class LiveSession:
         self.n_trades += 1; self.contracts += int(t.size)
         if t.ts_et.date() == self.dd and 570 <= m < 960: self.rth_min[m] = self.rth_min.get(m, 0) + int(t.size)
         if self.first_tick_utc is None: self.first_tick_utc = t.ts_utc
-        self.last_tick_utc = t.ts_utc
+        self.last_tick_utc = t.ts_utc; self.last_price = float(price)   # last trade (scaled), read by the entry drift guard via the detector health
         before = len(self.sb.done); had_cur = self.sb.cur is not None; started_before = before + int(had_cur)
         self.sb.feed(sec, price, t.size, t.aggressor)
         for _ in range(len(self.sb.done) + int(self.sb.cur is not None) - started_before): self.bar_start_utc.append(t.ts_utc)      # a bar's start/end instants (real UTC, for the persisted timestamps)
