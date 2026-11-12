@@ -37,12 +37,12 @@ function tests() {
   console.log('unit tests: all pass');
 }
 
-async function collect(withOutcome) {
-  const B = await loadBars(FROM, TO); const lv = new Map();
-  for (const r of (await query(`SELECT trade_date::text d, level_name n, price::float p FROM level_prices WHERE level_name = ANY($1) AND trade_date >= $2::date - 40 AND trade_date <= $3 ORDER BY trade_date`, [LEVELS, FROM, TO])).rows) (lv.get(r.d) || lv.set(r.d, {}).get(r.d))[r.n] = r.p;
+export async function collect(withOutcome, from = FROM, to = TO) {   // from / to: A33 (2026-11-12) reuses this exact loop on a fresh window; defaults = A31
+  const B = await loadBars(from, to); const lv = new Map();
+  for (const r of (await query(`SELECT trade_date::text d, level_name n, price::float p FROM level_prices WHERE level_name = ANY($1) AND trade_date >= $2::date - 40 AND trade_date <= $3 ORDER BY trade_date`, [LEVELS, from, to])).rows) (lv.get(r.d) || lv.set(r.d, {}).get(r.d))[r.n] = r.p;
   const lvDates = [...lv.keys()].sort(); const levels = LEVELS.map((n) => ({ levelName: n, displayName: n }));
   const fires = []; const days = []; for (let i = 0; i < B.TS.length; i++) { const d = B.TS[i].slice(0, 10); if (days[days.length - 1] !== d) days.push(d); }
-  for (const td of days.filter((d) => d >= FROM && d <= TO)) {
+  for (const td of days.filter((d) => d >= from && d <= to)) {
     const prev = days[days.indexOf(td) - 1]; if (!prev) continue;
     const a = lb(B.TS, prev + ' 18:30:00'), z = lb(B.TS, td + ' 09:25:00'), flat = lb(B.TS, td + ' 09:30:00') - 1; if (z - a < 120 || flat <= a) continue;
     const ld = lvDates[lb(lvDates, td + 'z') - 1]; if (!ld) continue; const prices = lv.get(ld); const seen = new Set();
@@ -90,4 +90,4 @@ async function main() {
   const pm = F.filter((r) => r.lvl === 'PM_LOW' || r.lvl === 'PM_HIGH'); if (pm.length) console.log(`  PM_LOW / PM_HIGH alone: N ${pm.length} fade ${mean(pm.map((r) => r.fade)).toFixed(2)} win share ${(pm.filter((r) => r.fade > 0).length / pm.length).toFixed(2)}`);
   const by = {}; for (const r of F) (by[r.lvl] ||= []).push(r.fade); console.log('  by level (N, mean):', Object.entries(by).sort((x, y) => y[1].length - x[1].length).map(([k, v]) => `${k} ${v.length} ${mean(v).toFixed(0)}`).join(' | '));
 }
-main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) main().then(() => process.exit(0)).catch((e) => { console.error(e); process.exit(1); });
