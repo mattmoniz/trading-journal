@@ -8,10 +8,14 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 OUT = os.path.join(ROOT, 'scratch', 'fable_review_20261112'); SEED = 20261112; DRAWS = 10000; SIGW = 60; HALF = 0.5; GAP = 0.05
 
 
-def minute_frame(path):
-    """Full minute grid with open, close and sigma = std of the 60 one-minute close changes ending at that minute (all 60 present)."""
-    b = pd.read_csv(path, parse_dates=['ts']).set_index('ts').sort_index(); b = b[~b.index.duplicated()]
+def frame_of(b):
+    """b: DataFrame with columns ts, open, close. Full minute grid with open, close and sigma = std of the 60 one-minute close changes ending at that minute (all 60 present).
+    Shared by the explore test (minute_frame) and the nightly forward labels (scripts/vacuum_live/forward_labels.py, 2026-11-12)."""
+    b = b.copy(); b['ts'] = pd.to_datetime(b['ts']); b = b.set_index('ts').sort_index(); b = b[~b.index.duplicated()]
     g = b.asfreq('min'); g['sig'] = g.close.diff().rolling(SIGW, min_periods=SIGW).std(); return g
+
+def minute_frame(path):
+    return frame_of(pd.read_csv(path, parse_dates=['ts']))
 
 def ts_of(date, en):
     """Bar end time in ET: en seconds after 18:00 of the day before the trade date."""

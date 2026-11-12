@@ -11195,6 +11195,28 @@ ALTER SEQUENCE public.turn_signal_events_id_seq OWNED BY public.turn_signal_even
 
 
 --
+-- Name: vacuum_forward_labels; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vacuum_forward_labels (
+    event_id integer NOT NULL,
+    trade_date date NOT NULL,
+    track character varying(4),
+    fired_at timestamp without time zone,
+    forward boolean NOT NULL,
+    bar_check boolean NOT NULL,
+    es_z double precision,
+    nq_z double precision,
+    es_label character varying(8),
+    etr_rel double precision,
+    etr_day_share double precision,
+    etr_daylow boolean,
+    note text,
+    computed_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+);
+
+
+--
 -- Name: vacuum_live_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14256,6 +14278,14 @@ ALTER TABLE ONLY public.turn_signal_events
 
 ALTER TABLE ONLY public.dynamic_edges_mining
     ADD CONSTRAINT uniq_edge_run UNIQUE (setup_type, dimension, segment, run_date);
+
+
+--
+-- Name: vacuum_forward_labels vacuum_forward_labels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vacuum_forward_labels
+    ADD CONSTRAINT vacuum_forward_labels_pkey PRIMARY KEY (event_id);
 
 
 --
@@ -19137,6 +19167,14 @@ ALTER TABLE ONLY public.trade_timeline_events
 
 ALTER TABLE ONLY public.trades
     ADD CONSTRAINT trades_log_date_fkey FOREIGN KEY (log_date) REFERENCES public.daily_logs(log_date) ON DELETE CASCADE;
+
+
+--
+-- Name: vacuum_forward_labels vacuum_forward_labels_event_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vacuum_forward_labels
+    ADD CONSTRAINT vacuum_forward_labels_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.vacuum_live_events(id);
 
 
 --

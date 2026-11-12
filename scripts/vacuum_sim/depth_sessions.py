@@ -12,38 +12,48 @@ LO, HI = DT.LO, DT.HI
 assert (LO, HI) == ('2026-06-15', '2026-10-09')
 SOURCES = ('scratch/volbars500_holdout_20261103/*.bars.tsv', 'scratch/amt_tell_live/*.split.bars.tsv', 'scratch/argon_vacuum_live/priors/*.bars.tsv')
 
-def depth_sessions(sources=SOURCES):
+LIVE_SOURCES = ('scratch/argon_vacuum_live/priors/*.bars.tsv', 'scratch/amt_tell_live/*.split.bars.tsv', 'scratch/volbars500_holdout_20261103/*.bars.tsv')
+
+def bar_sessions(lo, hi, sources, first='2026-04-15', depth=False):
+    """Generic form (2026-11-12): every session dated lo..hi with both track priors (previous 20 sessions per track) joined to the previous session by v2.continuous.
+    Yields dict(date, P, n0, reset, F, close, prev_len[, cont]) or dict(date, skip=reason). depth=True adds the depth cache exactly as depth_sessions() always did."""
     srcs = {}
     for pat in sources:
         for p in glob.glob(os.path.join(Fm.ROOT, pat)):
             d = os.path.basename(p)[:10]
-            if '2026-04-15' <= d <= HI: srcs.setdefault(d, p)              # the priors need sessions before LO; nothing after HI is loaded
-    dates = sorted(srcs); assert dates and max(dates) <= HI
+            if first <= d <= hi: srcs.setdefault(d, p)              # the priors need sessions before lo; nothing after hi is loaded
+    dates = sorted(srcs); assert dates and max(dates) <= hi
     hist = {'RTH': [], 'GBX': []}; prevS = None; prevd = None
     for d in dates:
         S = Fm.load_full(srcs[d])
         if S is None:
-            if LO <= d <= HI: yield dict(date=d, skip='bar file empty')
+            if lo <= d <= hi: yield dict(date=d, skip='bar file empty')
             continue
         tsp = Fm.track_split(S); close = Fm.EARLY_CLOSE if d in Fm.EARLY else Fm.CLOSE; prs = {}
         for name in ('RTH', 'GBX'):
             prev = hist[name][-Fm.K_PRIOR:]
             if len(prev) >= Fm.K_PRIOR: prs[name] = Fm.priors_of(prev)
         cp = os.path.join(DT.C2, f'{d}.npz')
-        if LO <= d <= HI:
+        if lo <= d <= hi:
             if len(prs) < 2: yield dict(date=d, skip='fewer than K_PRIOR prior sessions on a track')
-            elif not os.path.exists(cp): yield dict(date=d, skip='no depth_cache2 file')
+            elif depth and not os.path.exists(cp): yield dict(date=d, skip='no depth_cache2 file')
             elif prevS is None: yield dict(date=d, skip='no previous session')
             else:
-                assert LO <= d <= HI, d
+                assert lo <= d <= hi, d
                 Fm.L_ROC = 10; P, n0, reset = v2.continuous(prevS, S); F = v2.feats(P, n0, reset, prs, close); F['etr'] = Fm.ema(F['tr'])
-                dc = DT.depth_arrays(S['en'], np.load(cp)); pcp = os.path.join(DT.C2, f'{prevd}.npz'); dp = DT.depth_arrays(prevS['en'], np.load(pcp)) if os.path.exists(pcp) else None
-                if dc is None: yield dict(date=d, skip='depth cache not aligned with the bar file')
+                if not depth: yield dict(date=d, P=P, n0=n0, reset=reset, F=F, close=close, prev_len=len(prevS['en']))
                 else:
-                    cont = {k: np.concatenate([dp[k] if dp is not None else np.full(len(prevS['en']), np.nan), dc[k]]) for k in dc}
-                    yield dict(date=d, P=P, n0=n0, reset=reset, F=F, close=close, cont=cont, prev_len=len(prevS['en']))
+                    dc = DT.depth_arrays(S['en'], np.load(cp)); pcp = os.path.join(DT.C2, f'{prevd}.npz'); dp = DT.depth_arrays(prevS['en'], np.load(pcp)) if os.path.exists(pcp) else None
+                    if dc is None: yield dict(date=d, skip='depth cache not aligned with the bar file')
+                    else:
+                        cont = {k: np.concatenate([dp[k] if dp is not None else np.full(len(prevS['en']), np.nan), dc[k]]) for k in dc}
+                        yield dict(date=d, P=P, n0=n0, reset=reset, F=F, close=close, cont=cont, prev_len=len(prevS['en']))
         for name, T in tsp.items(): hist[name].append(T)
         prevS = S; prevd = d
+
+def depth_sessions(sources=SOURCES):
+    """The real-depth sessions LO..HI (S4, A18): bar_sessions(..., depth=True)."""
+    yield from bar_sessions(LO, HI, sources, depth=True)
 
 def ratio_z(F, cont, kind='ALL'):
     """(ratio, z) of the real Ratio for one book definition (ALL / TOP10 / TOP5 / BID / ASK), or None when real_ratio has fewer than 100 valid depth bars."""

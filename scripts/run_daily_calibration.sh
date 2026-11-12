@@ -23,6 +23,7 @@ timed_step daily /usr/bin/node scripts/build_daily_rth_stats.mjs
 # ES-confirmation lead (OPEN_DECISION es_confirming_fade_lead_needs_forward_test_20261026) can be scored on new days. Idempotent, research data only (nothing live reads it);
 # fails loudly in this log if no ES file was written in 3 days (Sierra not running / no ES feed).
 timed_step daily /bin/bash scripts/refresh_es_bars.sh
+timed_step daily /bin/bash -c 'ulimit -v 5500000; ./venv/bin/python3 scripts/vacuum_live/forward_labels.py run'   # prereg A26 (2026-11-12): nightly ES / ETR-day-state labels of liquidity pull rows; needs the ES bars just refreshed
 
 # Tick volume-at-price refresh (2026-10-26, user: build daily/RTH/Globex profiles off ticks): real volume per 0.25 price per trade date from the Sierra tick files, reconciled to the
 # database volume, for server/services/tickVolumeProfile.js. Idempotent, research data only (nothing live reads it yet; OPEN_DECISION faithful_redo_of_narrowed_user_idea_studies_20261026).
