@@ -61,11 +61,12 @@ LIVE_ROSTER_GATE.enabled = true;
 {
   const { isSimForwardTest } = await import('../server/services/setupEligibility.js');
   __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: null });
-  for (const t of ['IB_HIGH_FADE_SHORT', 'STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT']) {
+  for (const t of ['IB_HIGH_FADE_SHORT', 'STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', 'GLOBEX_VWAP_FADE_SHORT']) {
     ok(isSimForwardTest(t) && !(await checkLiveRoster(t)).blocked, `A30: ${t} is roster-exempt with an EMPTY roster`);
     ok(isLiveEligible(t, { suppressedSetups: new Set(), dowSuppressToday: new Set(), knownTypes: new Set([t]) }) === true, `A30: ${t} live-eligible when SETUP_STATUS allows it`);
     ok(isLiveEligible(t, { suppressedSetups: new Set([t]), dowSuppressToday: new Set(), knownTypes: new Set([t]) }) === false, `A30: ${t} still blocked by a SETUP_STATUS suppression`);
   }
   ok((await checkLiveRoster('PD_VAH_FADE_SHORT')).blocked, 'A30: a non-exempt type stays roster-blocked with an EMPTY roster');
+  ok((await checkLiveRoster('GLOBEX_VWAP_FADE_LONG')).blocked, 'A30b: the LONG side of the Globex VWAP fade is NOT exempt');
 }
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

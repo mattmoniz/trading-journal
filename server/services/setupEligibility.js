@@ -117,6 +117,8 @@ export const SIM_FORWARD_TEST = new Map([
   ['IB_HIGH_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['STOP_SWEEP_LONG', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['STOP_SWEEP_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
+  ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
+  ['GLOBEX_VWAP_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
 ]);
 export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t);
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
