@@ -32,13 +32,13 @@ async function scenario(name, fn) {
 }
 
 // ---- helpers ---------------------------------------------------------------------------------------------------------------------
-async function seedSetup({ stopLevel = 29990, entryLevel = 30000 } = {}) {
-  const r = await query(`INSERT INTO active_setups (setup_type, fired_at, stop_level, entry_zone_low) VALUES ('HARNESS_TEST', now(), $1, $2) RETURNING id`, [stopLevel, entryLevel]);
+async function seedSetup({ stopLevel = 29990, entryLevel = 30000, type = 'HARNESS_TEST' } = {}) {   // type: a second setup in one scenario needs its own name (idx_as_unique_setup)
+  const r = await query(`INSERT INTO active_setups (setup_type, fired_at, stop_level, entry_zone_low) VALUES ($3, now(), $1, $2) RETURNING id`, [stopLevel, entryLevel, type]);
   return r.rows[0].id;
 }
 const ACCT = { symbol: 'MNQZ26.CME', exchange: '', tradeAccount: 'TEST-ACCT', environmentService: 'harness' };
-async function enterAndFill(ctx, { side = 'BUY', entryPx = 30000, stopLevel = 29990, fillPx = entryPx, fillEmit = true } = {}) {
-  const id = await seedSetup({ stopLevel, entryLevel: entryPx });
+async function enterAndFill(ctx, { side = 'BUY', entryPx = 30000, stopLevel = 29990, fillPx = entryPx, fillEmit = true, type } = {}) {
+  const id = await seedSetup({ stopLevel, entryLevel: entryPx, type });
   await rec.placeEntryOrder(ctx.fake, { setupId: id, entryPrice: entryPx, side, quantity: 1, ...ACCT });
   await ctx.settle();
   ctx.fake.fillWorking(`E${id}`, fillPx, fillEmit);
@@ -389,6 +389,43 @@ await scenario('drift guard ENFORCE active: an exit on an open guarded position 
   const out = await rec.placeExitOrder(ctx.fake, { setupId: row.id, ...ACCT });
   assert.equal(out.action, 'FLATTENED'); await ctx.settle(300);
   assert.equal(ctx.fake.position, 0); assert.equal((await rows(row.id, 'EXIT'))[0].status, 'FILLED'); assert.equal(ctx.fake.workingStops().length, 0);
+  inv(ctx.fake);
+});
+
+// ---- same-direction stacking (user 2026-11-12: "If a trade is open and another fires in the same direction ... let the second trade fire") -----------------
+const core = await imp('server/services/strategyOrderCore.js');
+// Stacked positions keep ONE stop PER SETUP: the stops on the protective side must number the open setups and together cover the broker position exactly.
+const invStacked = (fake, nOpen) => { const need = fake.position > 0 ? 'SELL' : 'BUY', st = fake.position === 0 ? fake.workingStops() : fake.workingStops(need), q = st.reduce((a, o) => a + o.quantity, 0);
+  assert.ok(fake.position === 0 ? st.length === 0 : (st.length === nOpen && q === Math.abs(fake.position)), `stacked invariant: position ${fake.position}, ${st.length} stop(s) qty ${q}, open setups ${nOpen}`); };
+
+await scenario('stacking busy rule: same-direction rows and positions do not block, opposite ones do, no direction keeps the old any-position rule', async (ctx) => {
+  await query(`INSERT INTO active_setups (setup_type, fired_at, stop_level, entry_zone_low, status, origin_status) VALUES ('VACUUM_EXP_LONG', now(), 29990, 30000, 'ACTIVE', 'ACTIVE')`);
+  assert.equal(await core.isBusyAcrossFamilies('LONG'), false, 'a long liquidity pull row does not block a long');
+  assert.equal(await core.isBusyAcrossFamilies(1), false, 'numeric direction 1 = long');
+  assert.equal(await core.isBusyAcrossFamilies('SHORT'), true, 'it blocks a short');
+  assert.equal(await core.isBusyAcrossFamilies(), true, 'no direction = the original any-position rule');
+  await query(`UPDATE active_setups SET status = 'RESOLVED'`);
+  await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990 });   // an open BUY position from another setup
+  assert.equal(await core.isBusyAcrossFamilies('LONG'), false, 'an open long position does not block a long');
+  assert.equal(await core.isBusyAcrossFamilies(-1), true, 'an open long position blocks a short');
+  inv(ctx.fake);
+});
+
+await scenario('stacking end to end: two same-side entries fill, each gets its own stop, the sweep changes nothing, one exits, the other stops out, flat with no stop left', async (ctx) => {
+  const a = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990 });
+  const gate = await rec.checkEntryGates('BUY'); assert.equal(gate.blocked, false, 'the broker-side gate allows a second same-side position');
+  const b = await enterAndFill(ctx, { side: 'BUY', entryPx: 30005, stopLevel: 29995, type: 'HARNESS_TEST_2' });
+  assert.equal(ctx.fake.position, 2); assert.equal((await rows(a, 'STOP')).length, 1); assert.equal((await rows(b, 'STOP')).length, 1);
+  invStacked(ctx.fake, 2);
+  assert.equal((await rec.checkEntryGates('SELL')).blocked, true, 'an opposite entry is still blocked while longs are open');
+  await prot.runProtectionSweep(ctx.fake, sweepOpts()); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 2); invStacked(ctx.fake, 2); assert.ok(realSwitch.isArmed(), 'a healthy stacked book does not halt');
+  const out = await rec.placeExitOrder(ctx.fake, { setupId: a, ...ACCT }); assert.equal(out.action, 'FLATTENED'); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 1, 'only setup A was closed'); invStacked(ctx.fake, 1);
+  assert.equal((await rows(b, 'STOP'))[0].status !== 'CANCELED', true, "setup B's stop is untouched");
+  ctx.fake.fillWorking(`S${b}`, 29995, true); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 0); assert.equal(ctx.fake.workingStops().length, 0, 'flat, no naked stop left');
+  await prot.runProtectionSweep(ctx.fake, sweepOpts()); await ctx.settle(200); assert.equal(ctx.fake.position, 0);
   inv(ctx.fake);
 });
 

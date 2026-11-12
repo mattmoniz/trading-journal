@@ -19,12 +19,19 @@ export async function lastNqClose() {
   return r.rows[0]?.c ?? null;
 }
 
-/** One position at a time across the vacuum, turn and tell families (used by vacuumLiveOrders and turnSignalOrders; the tell keeps its own narrower isBusy). */
-export async function isBusyAcrossFamilies() {
-  const a = await query(`SELECT 1 FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%') AND status = 'ACTIVE' LIMIT 1`);
-  if (a.rows.length) return true;
-  const o = await query(`SELECT 1 FROM order_placements WHERE position_open = TRUE LIMIT 1`);   // any open broker position on the account (a resolved row whose flatten is still in flight, or another setup)
-  return o.rows.length > 0;
+/** Busy check for the vacuum and turn services (the tell keeps its own narrower isBusy). With no direction: busy while ANY vacuum / turn / tell row is ACTIVE or any
+ * broker position is open (the original one-position-at-a-time rule). With a direction (1 / -1 / 'LONG' / 'SHORT'; user 2026-11-12: "If a trade is open and another fires in
+ * the same direction ... let the second trade fire"): busy only when an ACTIVE row or an open position is in the OPPOSITE direction, so same-direction trades stack (each keeps
+ * its own stop; reconciliation.checkEntryGates still blocks opposite positions and caps the count at MAX_CONCURRENT_POSITIONS). An open position whose side is unknown counts as busy. */
+export async function isBusyAcrossFamilies(direction = null) {
+  const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
+  const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%') AND status = 'ACTIVE'`);
+  if (d == null) { if (a.rows.length) return true; }
+  else if (a.rows.some((r) => !r.setup_type.endsWith(`_${d}`))) return true;                     // an opposite-direction (or unclassifiable) row is open
+  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE`);   // any open broker position on the account (a resolved row whose flatten is still in flight, or another setup)
+  if (d == null) return o.rows.length > 0;
+  const want = d === 'LONG' ? 'BUY' : 'SELL';
+  return o.rows.some((r) => r.purpose !== 'ENTRY' || r.side !== want);                             // an opposite-side entry, or a non-entry row holding the position, blocks
 }
 
 /**
@@ -99,7 +106,7 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       if (existing) { await query(`UPDATE ${eventTable} SET active_setup_id = $2, order_state = 'LINKED' WHERE id = $1 AND active_setup_id IS NULL`, [e.id, existing.id]); state.linked++; continue; }   // a crash between insert and link: re-link, never duplicate
       const off = state.selfPaused || !cfg.enabled;
       const decision = off ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
-        : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(), lastClose: await lastNqClose(), armed: killSwitch.isArmed() });
+        : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(e.direction), lastClose: await lastNqClose(), armed: killSwitch.isArmed() });   // 2026-11-12: the event's direction (same-direction stacking)
       if (decision.action === 'SKIP') { await query(`UPDATE ${eventTable} SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state]); state.skipped++; continue; }
       const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));
       const { sql, params, setupType, entryAt, stop, t1 } = buildInsert(e, fireTags);
