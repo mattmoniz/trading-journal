@@ -89,5 +89,19 @@ copy = [dict(t) for t in src]; PR.apply_rules(src, [PR.risk_cap(0.5)])
 chk('d2 apply_rules does not modify the trade dicts', copy == src)
 chk('d3 rule builders have no default parameter values', all(f.__defaults__ is None for f in (PR.risk_cap, PR.session_off, PR.same_direction_lockout)))
 
+
+# (race_intraday, prereg A25, 2026-11-12) deterministic one-day pools
+def D(net, risk=None, side=None): return dict(net=np.array(net, float), risk=np.array(risk if risk is not None else [100.0] * len(net), float), side=np.array(side if side is not None else [1] * len(net)))
+r = PR.race_intraday([D([3000])], n_paths=50, horizon_days=5); chk('intraday: +3000 in one trade passes on day 1', r['p_pass'] == 1 and r['median_days'] == 1, r)
+r = PR.race_intraday([D([500, -2600])], n_paths=50, horizon_days=5); chk('intraday: +500 then -2600 busts on day 1 (floor -2000 fixed during the day)', r['p_bust'] == 1 and r['median_days'] == 1, r)
+r = PR.race_intraday([D([500, -2400])], n_paths=50, horizon_days=5); chk('intraday: -1900 at day end survives, day 2 busts at -3800 (floor stays -2000: best EOD 0)', r['p_bust'] == 1 and r['median_days'] == 2, r)
+r = PR.race_intraday([D([1500])], n_paths=50, horizon_days=5); chk('intraday: +1500 a day passes on day 2', r['p_pass'] == 1 and r['median_days'] == 2, r)
+r = PR.race_intraday([D([1000, -1000], risk=[1000, 1000])], ('risk_cap', 0.4), n_paths=50, horizon_days=5); chk('risk cap 0.4 x cushion 2000 = 800 < 1000: nothing taken, unresolved', r['p_unres'] == 1 and r['take_share'] == 0, r)
+r = PR.race_intraday([D([-300, -300, -300, 3000])], ('day_stop', 0.25), n_paths=50, horizon_days=3); chk('day stop 0.25 x the day-start cushion (2000, 1400, 800): takes 2, 2, 1 of 4 a day over 3 days = 5/12, unresolved', abs(r['take_share'] - 5 / 12) < 1e-12 and r['p_unres'] == 1, r)
+r = PR.race_intraday([D([100, 100, 100], side=[1, 1, -1])], ('side_cap', 1), n_paths=10, horizon_days=2); chk('side cap 1: one long and one short a day', abs(r['take_share'] - 2 / 3) < 1e-12, r)
+r = PR.race_intraday([D([100, 100])], demean=100.0, n_paths=10, horizon_days=3); chk('demean 100 removes all P&L: unresolved', r['p_unres'] == 1, r)
+a = PR.race_intraday([D([400]), D([-300]), D([50, -60])], n_paths=3000, horizon_days=200, seed=5); b = PR.race_intraday([D([400]), D([-300]), D([50, -60])], n_paths=3000, horizon_days=200, seed=5)
+chk('common random numbers: same seed, same result', a == b, (a, b))
+
 print('ALL PASS' if ok else 'SOME FAILED')
 sys.exit(0 if ok else 1)

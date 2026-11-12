@@ -126,3 +126,42 @@ def session_off(session_name):
     """Skip every trade whose session equals session_name. No default value."""
     def rule(t, s): return t['session'] != session_name
     return rule
+
+
+def race_intraday(days, policy=None, n_paths=20000, horizon_days=1500, seed=20261112, floor=ACCOUNT_FLOOR, target=ACCOUNT_TARGET, demean=None, chunk=5000):
+    """Prereg A25 (2026-11-12): the account race with the INTRADAY breach, vectorised over paths (the per-path Python loop of library_selection.py, look 279, did the same
+    without policies). days: list of per-day dicts with arrays 'net' (dollars, in time order), 'risk' (planned risk, dollars) and 'side' (+1 / -1). Paths draw whole days with
+    replacement. After every TAKEN trade: bust if the running realized balance <= the floor (best end-of-day balance so far, from 0, minus `floor`; fixed during the day),
+    pass if >= target. Open P&L inside a trade is NOT modelled. policy: None (take all) or (kind, value): 'risk_cap' = skip a trade whose risk > value x cushion (cushion =
+    balance - floor at that moment; a cushion <= 0 skips); 'day_stop' = no new entry once the day's realized loss >= value x the cushion at the day's start; 'side_cap' = at most
+    value entries per side per day. demean: dollars subtracted from every trade (None = as is). Common random numbers: the same seed gives the same paths for every policy.
+    Returns dict p_pass, p_bust, p_unres, median_days (finished paths, None if none), take_share (taken / offered trades over all simulated days), n_paths."""
+    nd = len(days); J = max(len(d['net']) for d in days)
+    N = np.zeros((nd, J)); R = np.full((nd, J), np.inf); S = np.zeros((nd, J), int); M = np.zeros((nd, J), bool)
+    for i, d in enumerate(days):
+        k = len(d['net']); N[i, :k] = d['net']; R[i, :k] = d['risk']; S[i, :k] = d['side']; M[i, :k] = True
+    if demean is not None: N = np.where(M, N - demean, 0.0)
+    kind, val = policy if policy is not None else (None, None)
+    rng = np.random.default_rng(seed); outs = []; finish = []; offered = taken = 0
+    for c0 in range(0, n_paths, chunk):
+        P = min(chunk, n_paths - c0); idx = rng.integers(0, nd, (P, horizon_days)); bal = np.zeros(P); best = np.zeros(P); done = np.zeros(P, int); dday = np.zeros(P, int)
+        for k in range(horizon_days):
+            if not (done == 0).any(): break
+            di = idx[:, k]; flv = best - floor; start = bal.copy(); cush0 = start - flv; npos = np.zeros(P); nneg = np.zeros(P)
+            for j in range(J):
+                v = M[di, j] & (done == 0)
+                if not v.any(): continue
+                take = v.copy(); sd = S[di, j]
+                if kind == 'risk_cap': cu = bal - flv; take &= (cu > 0) & (R[di, j] <= val * cu)
+                elif kind == 'day_stop': take &= (start - bal) < val * cush0
+                elif kind == 'side_cap': take &= np.where(sd == 1, npos, nneg) < val
+                elif kind is not None: raise ValueError(f'unknown policy {kind}')
+                offered += int(v.sum()); taken += int(take.sum())
+                bal = bal + np.where(take, N[di, j], 0.0); npos += take & (sd == 1); nneg += take & (sd == -1)
+                bust = take & (bal <= flv); pas = take & (bal >= target) & ~bust
+                done[bust] = 2; done[pas] = 1; dday[bust | pas] = k + 1
+            best = np.where(done == 0, np.maximum(best, bal), best)
+        outs.append(done); finish.append(dday[done > 0])
+    done = np.concatenate(outs); fin = np.concatenate(finish)
+    return dict(p_pass=float(np.mean(done == 1)), p_bust=float(np.mean(done == 2)), p_unres=float(np.mean(done == 0)), median_days=(float(np.median(fin)) if len(fin) else None),
+                take_share=(taken / offered if offered else float('nan')), n_paths=n_paths)
