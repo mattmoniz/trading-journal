@@ -163,7 +163,7 @@ export async function persistShadowCandidates(ctx, { forceShadow = false } = {})
               && !shadowRotationDirectionConflict
               && !shadowLiveTimeWindowBlocked && isInMlVetoGateWindow(firedEtMin)
               ? (shadowMlGateResult = await scoreMlVetoGate({
-                  entry: shadow.entry, tradeDate: todayET, confluenceScore: null, isRth: true,
+                  entry: shadow.entry, tradeDate: todayET, confluenceScore: null, isRth: true, isLong: shadow.direction,
                   minutesFromOpen: minutesFromSessionOpen(etMin, 'RTH'),
                 })).shadow
               : false;

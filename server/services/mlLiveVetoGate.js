@@ -165,7 +165,10 @@ export async function scoreMlVetoGate(args) {
   return ML_VETO_GATE.enforce ? result : { ...result, shadow: false };
 }
 
-async function scoreMlVetoGateInner({ entry, tradeDate, confluenceScore, minutesFromOpen, nl30AtDetection = null, isRth }) {
+/** 'LONG' / 'SHORT' / boolean -> true / false / null (unknown side). */
+export const sideToIsLong = (x) => (x === true || x === 'LONG' ? true : x === false || x === 'SHORT' ? false : null);
+
+async function scoreMlVetoGateInner({ entry, tradeDate, confluenceScore, minutesFromOpen, nl30AtDetection = null, isRth, isLong = null }) {
   if (!ML_VETO_GATE.enabled) return { shadow: false, reason: null, verdict: null, probability: null, modelVersion: null };
 
   let pdFeatures, intradayFeatures;
@@ -189,6 +192,12 @@ async function scoreMlVetoGateInner({ entry, tradeDate, confluenceScore, minutes
   const migration = pdFeatures?.migrationDirVsPrior;
   for (const cat of ['HOLDING', 'HIGHER', 'LOWER']) features[`pd_migration_${cat}`] = migration === cat ? 1 : 0;
   Object.assign(features, existing);
+  // Direction features (2026-11-12): the checkpoint model (and every model since about 2026-10-20) was trained WITH drv_is_long and drv_recentDeltaAligned15Bars
+  // (scripts/ml_meta_labeling/dataset.py), but this gate never sent them, so every /score answered 422 and the gate failed closed (force-SHADOW). Nothing reached
+  // the gate while the live roster was empty; the Sim1 forward test (A30, 2026-11-12) did, and was silently forced SHADOW. Built exactly as dataset.py does.
+  const side = sideToIsLong(isLong), recentDelta = intradayFeatures?.recentDelta15Bars;
+  features.drv_is_long = side == null ? null : (side ? 1 : 0);
+  features.drv_recentDeltaAligned15Bars = side == null || recentDelta == null ? null : (side ? 1 : -1) * recentDelta;
 
   let res;
   try {

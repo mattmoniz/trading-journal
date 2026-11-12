@@ -870,7 +870,7 @@ async function detectGlobexSetup(sessionDate, io) {
         // unrelated WEEKLY_OPEN check and goes out of scope well before here).
         const mlGateNowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
         mlGateResult = await scoreMlVetoGate({
-          entry, tradeDate: sessionDate, confluenceScore: candidates.length, isRth: false,
+          entry, tradeDate: sessionDate, confluenceScore: candidates.length, isRth: false, isLong: c.dir,
           minutesFromOpen: minutesFromSessionOpen(mlGateNowET.getHours() * 60 + mlGateNowET.getMinutes(), 'GLOBEX'),
         });
         if (mlGateResult.shadow) {
@@ -2944,7 +2944,7 @@ export default function createACDRouter(io) {
                     // hardcoded 1 -- FIXED 2026-09-29 (DeepSeek RTH-wiring review): the INSERT
                     // below stores confluence_score_at_detection=levelDensity (line ~3136), so
                     // a literal 1 disagreed with the row's own real value.
-                    entry: svEntry, tradeDate: todayET, confluenceScore: levelDensity, isRth: true,
+                    entry: svEntry, tradeDate: todayET, confluenceScore: levelDensity, isRth: true, isLong: direction,
                     minutesFromOpen: minutesFromSessionOpen(bar.tod, 'RTH'),
                   });
                   if (svMlGateResult.shadow) {
@@ -4245,7 +4245,7 @@ export default function createACDRouter(io) {
                         // fed where the row stores null).
                         if (sibLive && isInMlVetoGateWindow(etMin)) {
                           sibMlGateResult = await scoreMlVetoGate({
-                            entry: sibLevel, tradeDate: todayET, confluenceScore: nearLevels.length, isRth: true,
+                            entry: sibLevel, tradeDate: todayET, confluenceScore: nearLevels.length, isRth: true, isLong,
                           });
                           if (sibMlGateResult.shadow) sibLive = false;
                         }
@@ -6152,7 +6152,7 @@ export default function createACDRouter(io) {
           && !rotationDirectionConflict
           && !liveTimeWindowBlocked && !mainInRthOpenDeadZone && isInMlVetoGateWindow(firedEtMin)
           ? (mainMlGateResult = await scoreMlVetoGate({
-              entry: active.entry, tradeDate: todayET, confluenceScore: active.confluenceCount ?? null, isRth: true,
+              entry: active.entry, tradeDate: todayET, confluenceScore: active.confluenceCount ?? null, isRth: true, isLong: active.direction,
               minutesFromOpen: minutesFromSessionOpen(etMin, 'RTH'), nl30AtDetection: nl30,
             })).shadow
           : false;
