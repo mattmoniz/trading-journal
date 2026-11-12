@@ -1761,12 +1761,13 @@ async function main() {
       // check was built (2026-09-02); if a future edit breaks uniqueness, indexOf just finds
       // the first occurrence, which is why the "site not found" FAIL path matters more than
       // a uniqueness check as ongoing protection.
-      function siteWindow(startAnchor, endAnchor, label) {
-        const s = acdSrc.indexOf(startAnchor);
+      function siteWindow(startAnchor, endAnchor, label, file = null) {
+        const src = file ? fs.readFileSync(path.resolve(file), 'utf8') : acdSrc;   // file: a site that moved out of acd.js (2026-11-12: the shadowCandidates loop lives in shadowPersister.js since F06/F32)
+        const s = src.indexOf(startAnchor);
         if (s === -1) return { missing: true, label };
-        const e = acdSrc.indexOf(endAnchor, s);
+        const e = src.indexOf(endAnchor, s);
         if (e === -1) return { missing: true, label };
-        return { missing: false, label, text: acdSrc.slice(s, e) };
+        return { missing: false, label, text: src.slice(s, e) };
       }
 
       const GATE_PATTERNS = {
@@ -1820,8 +1821,9 @@ async function main() {
           baseline: { refireCooldown: true, crossDirectionFlip: true, postWinOpposite: true, newEntryDeadZone: true, oppositeDirectionOpen: true },
         },
         {
-          label: 'shadowCandidates loop (acd.js ~10316)',
-          start: 'if (shadowCandidates.length > 0) {',
+          label: 'shadowCandidates loop (server/services/shadowPersister.js, moved out of acd.js 2026-11-11 by F06/F32, verbatim)',
+          file: 'server/services/shadowPersister.js',
+          start: 'for (const shadow of shadowCandidates) {',
           end: 'const shadowVbSessionBars = await getSessionBarsSinceOpen(570);',
           // crossDirectionFlip added 2026-09-02, same fix/reason as STACK_VOL_BREAK_LIVE above.
           // newEntryDeadZone added 2026-09-16 (user request: "stop firing trades during the
@@ -1832,7 +1834,7 @@ async function main() {
       ];
 
       for (const site of SITES) {
-        const win = siteWindow(site.start, site.end, site.label);
+        const win = siteWindow(site.start, site.end, site.label, site.file);
         if (win.missing) {
           fail(`[24] live-gate census: could not locate "${site.label}" -- its start/end anchor text no longer matches server/routes/acd.js. Either the site was refactored (update this check's anchors) or the site was removed (update docs/UNIFIED_LIVE_GATE_CHECKPOINT_SPEC.md's site census too, this may be a real reduction in live-capable sites).`);
           continue;
