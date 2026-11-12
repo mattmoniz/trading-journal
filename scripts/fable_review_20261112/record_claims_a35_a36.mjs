@@ -1,0 +1,9 @@
+// Claims for prereg A35 (Ratio slope) and A36 (book imbalance per range), 2026-11-12, looks 306 / 307.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'fable_ratio_slope_20261112', sampleSize: 5821, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/fable_review_20261112/ratio_slope_imbalance.py', sourceDate: '2026-11-12',
+  claimText: "NOT SHOWN x2 (prereg A35). The user's ratio-slope idea (2026-11-11 10:30: the Ratio collapsed while price ground up): after a precipitous Ratio drop (its 10-bar slope below its rolling 5th percentile), price does not continue its prior direction more than matched bars of the same day: real depth -0.063 ETR [-0.321, +0.202] (408 events, 48 days); trade-count proxy on explore +0.015 [-0.061, +0.092] (5,821 events, 486 days); and the next 30 bars are not calmer. The 11-11 pattern is not a repeatable marker in this form.",
+  unblockCondition: 'None planned; the Ratio level across the day (A18b, row 73 forward log) remains the only Ratio lead.' });
+await recordClaim({ slug: 'fable_book_imbalance_divr_20261112', sampleSize: 4682, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/fable_review_20261112/ratio_slope_imbalance.py', sourceDate: '2026-11-12',
+  claimText: "NOT SHOWN (prereg A36). Argon's Option B (bid / ask depth imbalance divided by relative true range, z over 50 bars, his code as relayed) has no relation to the next 10 bars on the 68 real-depth sessions: rho -0.014 [-0.043, +0.015], 4,682 non-overlapping RTH bars, same sign in both halves. The pulled-vs-consumed liquidity split was not run (needs an order-by-order book).",
+  unblockCondition: 'Revisit only with an order-by-order (market-by-order) feed that can separate cancels from fills.' });
+console.log('2 claims recorded'); process.exit(0);
