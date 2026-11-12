@@ -28,6 +28,8 @@ const SQL = `
   FROM e JOIN x USING (setup_id) JOIN active_setups a ON a.id = e.setup_id WHERE a.trade_date >= '${START}'
   ORDER BY a.trade_date, COALESCE(x.at, a.resolved_at) NULLS LAST, e.setup_id`;   // trade date first: a trade never moves to another day because of a bad stamp
 
+export const LIVE_FILLS_SQL = SQL;   // the paired Sim1 entry/exit fills, shared with scripts/fable_review_20261112/afternoon_giveback.mjs (one copy of the pairing rule)
+
 export function tradeDollars(side, entryPx, exitPx, inst = LIVE_INSTRUMENT) {
   const d = side === 'BUY' ? 1 : -1;
   return Math.round((d * (exitPx - entryPx) * inst.dollarsPerPoint - inst.commissionPerRoundTrip) * 100) / 100;

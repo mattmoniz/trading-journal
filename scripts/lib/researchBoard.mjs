@@ -80,6 +80,7 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
       parts: [{ label: 'Globex taken', count: (out?.vacuumLive?.forward || []).find((f) => f.track === 'GBX')?.taken, target: 30 }], unit: 'taken events' }),
     item({ color: 'yellow', name: 'AMT tell, Sim1 orders paused', card: 'lm-bots', row: null, since: null, needsYou: true, what: 'Orders paused since 11-10 after the live book ran below its history (register row 51); unpausing is your call.', parts: [] }),
     item({ color: 'yellow', name: 'Turn signal (logging; orders staged)', card: null, row: 32, since: null, needsYou: true, what: 'Logging live; the Sim1 orders are staged and wait for your go.', parts: [] }),
+    item({ color: 'yellow', name: 'Afternoon giveback after a good morning', card: null, row: 95, since: null, needsYou: true, what: 'Not shown on the pre-set test (too few days); the one-trade-at-a-time view pointed the same way. Next: replicate on 2023-25 history before designing any rule; waits on your go.', parts: [] }),
     item({ color: 'yellow', name: 'Library entries vs random minutes, direction version', card: null, row: 76, since: null, what: 'One family moved more than random but not in a direction; the directional re-test needs fresh data.', count: null, target: null, estDate: '2027-02-09', unit: 'fresh window' }),
   ];
   // the register can only make a card more cautious: a curated row whose status reads NOT SHOWN moves to red
