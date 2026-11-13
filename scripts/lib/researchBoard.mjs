@@ -64,11 +64,19 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
     lct.days = (await queryFn(`SELECT setup, track, count(DISTINCT trade_date)::int days FROM level_confluence_tags WHERE setup IN ('VACUUM', 'TURN') GROUP BY 1, 2 ORDER BY 1, 2`)).rows;
   } catch { /* table absent: counts stay null (cv-112) */ }
   try { onva = (await queryFn(`SELECT count(*) FILTER (WHERE forward AND onva_side IS NOT NULL)::int n FROM day_regime_log`)).rows[0].n; } catch { onva = null; }
+  let gin = null;   // row 108 (row 34 A2 forward read, 2026-11-12): taken Globex liquidity pull fires with a final outcome since the freeze, split by whether a same-direction Globex level setup was open (counts only, blind)
+  try {
+    gin = (await queryFn(`SELECT count(*) FILTER (WHERE inn)::int in_n, count(*) FILTER (WHERE NOT inn)::int other_n FROM (SELECT EXISTS (SELECT 1 FROM active_setups a WHERE a.bet_class IN ('GLOBEX_LEVEL', 'VALUE_FADE')
+      AND a.origin_status IN ('ACTIVE', 'SHADOW') AND a.is_cluster_primary AND a.setup_type !~ '^VACUUM_EXP' AND a.trade_date >= '2026-11-12' AND NOT (a.fired_at::time >= '09:30' AND a.fired_at::time < '16:00')
+      AND (CASE WHEN a.setup_type ~ '_SHORT' THEN -1 ELSE 1 END) = e.direction AND a.fired_at < e.fired_at AND (a.resolved_at IS NULL OR a.resolved_at > e.fired_at)) inn
+      FROM vacuum_live_events e WHERE e.track = 'GBX' AND e.taken AND e.outcome_at IS NOT NULL AND e.fired_at >= '2026-11-12 20:14:00') x`)).rows[0] || null;
+  } catch { gin = null; }
   const minN = (a) => (a.length ? Math.min(...a) : null);
   const items = [
     // ---- GREEN: something showed on history; checking it on new trades ----
     ...streams.map((s) => item({ color: 'green', group: 'Sim1 forward test', name: s.name, card: 'sft-box', row: 85, since: '2026-11-12',
       what: `Close to profitable on history (not proven); now placing real Sim1 orders. ${s.fires || 0} fires so far, ${s.live || 0} sent live.`, count: s.resolved_filled, target: sft.readAt || 60, unit: 'closed trades with a fill' })),
+    item({ color: 'yellow', name: 'Globex liquidity pull inside an open Globex level setup', card: 'vl-box', row: 108, since: '2026-11-12', what: 'Globex fires with a same-direction level setup open were about flat; the others lost badly (-15.9 a trade, Oct-Nov). Not proven; read once at 30.', count: gin ? gin.in_n : null, target: 30, unit: 'taken Globex fires inside an open level setup' }),
     item({ color: 'green', name: 'Fade small liquidity-pull thrusts that ES did not join', card: 'vl-box', row: 79, since: '2026-11-12', what: 'The history lead was a lookahead bug (corrected 11-12: +0.74, not shown). Forward rows still logged and read at 60, no orders.', count: fl.fade_small, target: fl.target || 60, unit: 'forward rows' }),
     item({ color: 'green', name: 'Liquidity pull: ES joined vs NQ-only thrusts', card: 'vl-box', row: 77, since: '2026-11-12', what: 'The history lead was a lookahead bug (corrected 11-12: ES-joined -2.41 vs NQ-only -1.55, not shown). Forward label still logged, no orders.', count: fl.nq_only, target: fl.target || 60, unit: 'NQ-only forward rows' }),
     item({ color: 'green', name: 'RTH open outside overnight value = more directional day', card: 'sft-box', row: 94, since: '2026-11-13', what: 'A lead on history (1 of 2 tests). Logged nightly with the day regime log; read together at 60 days.', count: onva, target: 60, unit: 'forward days' }),

@@ -1,0 +1,6 @@
+// Claim for row 34 A2 (Globex liquidity pull fires inside an open same-direction level setup, fresh window), 2026-11-12, look 330.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'row34_globex_inrow_fresh_20261112', sampleSize: 145, evPerTrade: -9.99, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/vacuum_sim/row34_globex_fresh.py', sourceDate: '2026-11-12',
+  claimText: "NOT A LEAD by its pre-set rule, but a large same-direction gap (row 34 A2, look 330, fresh window 2026-10-10..11-12, 145 Globex liquidity pull fires on 24 nights). Fires while a same-direction Globex level setup (GLOBEX_LEVEL or VALUE_FADE fired in Globex) was open: +1.96 points (N 48) vs -15.90 for the others (N 97), gap +17.85 [+3.00, +34.25], Holm 0.050; GLOBEX_LEVEL only +14.42 [-3.89, +35.64]. The IN group is about break-even (halves -0.53 / +4.89, -12.07 without its 5 best nights), so it is a skip signal for the bad Globex fires rather than a profitable trade; same direction as the 2026-06-15..10-09 cell (+7.67 vs -3.78). MDE 20-26 points.",
+  unblockCondition: "Forward read frozen (prereg A2): once at 30 taken IN_ANY_LEVEL Globex fires; IN minus OTHER interval above zero AND IN mean > 0 = candidate Globex gate (user's go)." });
+console.log('claim recorded'); process.exit(0);

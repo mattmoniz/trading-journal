@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-160 documents · 279 looks since 2026-10-25 · 1154 claims since 2026-10-25
+160 documents · 280 looks since 2026-10-25 · 1155 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -741,7 +741,7 @@ Vacuum expansion rule: preceding-move context (row 29) and ratchet exit (row 28)
 
 ## VACUUM_ENTRY_TIMING_PREREG_20261109
 Vacuum thrust as an ENTRY TRIGGER for the system's other setups (row 34). REGISTERED 2026-11-09 (user: "consider starting the trade with a v
-- Looks (3): #221 vacuum_entry_timing_20261109 (EXPLORE, 0 tests, 2026-11-09); #224 vacuum_entry_timing_20261109 (EXPLORE, 0 tests, 2026-11-09); #329 row34_vacuum_entry_20261112 (EXPLORE, 6 tests, 2026-11-12)
+- Looks (4): #221 vacuum_entry_timing_20261109 (EXPLORE, 0 tests, 2026-11-09); #224 vacuum_entry_timing_20261109 (EXPLORE, 0 tests, 2026-11-09); #329 row34_vacuum_entry_20261112 (EXPLORE, 6 tests, 2026-11-12); #330 row34_globex_inrow_fresh_20261112 (EXPLORE, 2 tests, 2026-11-12)
 - Claims (1):
   - `vacuum_entry_timing_20261109` [not_checked / PROVISIONAL]: REGISTERED, NOT RUN, NOT BUILT. Row 34: enter a setup row at the next bar open after the first same-direction ROC10 thrust inside its life instead of at its own fire; needs an entry-price-only control, did-it-fill check, no-thrust
 
