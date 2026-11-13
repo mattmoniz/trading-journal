@@ -1,0 +1,6 @@
+// Claim for row 34 A3 (level setup switches to the liquidity pull's exit when a pull fires its way), 2026-11-12, look 331.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'row34_level_shape_20261112', sampleSize: 914, evPerTrade: 6.57, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/vacuum_sim/row34_shape.py', sourceDate: '2026-11-12',
+  claimText: "NOT SHOWN x2 (row 34 A3, look 331). When a same-direction liquidity pull fires while a level setup is open, dropping the level's ~40-point target and exiting at the pull's 30-bar hold end (original stop kept): VALUE_FADE RTH explore +6.57 dollars per switched row [-3.66, +16.95] (N 914), Holm 0.29, halves -3.27 / +19.44, 2026 replication -0.36 (N 643); GLOBEX_LEVEL Globex 2026 +7.76 [-10.13, +24.79] (N 162), halves +27.93 / -9.21. The switch swaps target wins for avoided stops (rows R stopped: +108.7 / +26.8 / +27.4; rows R hit target: -54.3 / -16.5 / -0.3), net about zero; win share falls 6-11 points.",
+  unblockCondition: "Parked (co-025 count 1, T45a MDE 6.7 points). The current fixed targets stay; their weekly OPTIMAL_STOP calibration continues." });
+console.log('claim recorded'); process.exit(0);
