@@ -5,7 +5,10 @@ import { isAmtTellSimExempt } from '../config/setupTypes.js';
 // Stop/target calibration methods that carry NO per-type validated information -- a
 // placeholder default, not a real computed optimum. Shared with scripts/update_optimal_stops.mjs
 // (the writer) so this reader can never drift out of sync with what the writer actually stamps.
-export const PLACEHOLDER_STOP_METHODS = new Set(['volatility-scaled-default', 'p75mae-real-fallback']);
+// 'stage1-bar-history-seed' added 2026-11-13 (user: 'fix these setups ... add a reasonable target'): a one-time POOLED long+short bar-history seed (2026-08-11) that was never
+// calibrated per type on real trades; it froze FAILED_SWEEP_REVERSAL_LONG/SHORT at a 250-point target (reached by 3-4 percent of 184 real trades, above the best move ever seen)
+// because the circuit breaker kept defending it. As a placeholder, the breaker accepts the first genuinely swept value (its documented rule), then normal guarding resumes.
+export const PLACEHOLDER_STOP_METHODS = new Set(['volatility-scaled-default', 'p75mae-real-fallback', 'stage1-bar-history-seed']);
 export function isPlaceholderStopMethod(method) {
   return PLACEHOLDER_STOP_METHODS.has(method);
 }
