@@ -15,8 +15,18 @@ import { createStrategyService, isBusyAcrossFamilies, RESOLVE_SQL } from './stra
 import { getBetClass } from '../config/setupTypes.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { getEarlyCloseMinute } from './marketCalendar.js';
+import { query } from '../db.js';
 
-export const VACUUM_EXP_ORDERS = { enabled: true, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: true, RTH: true } };
+export const VACUUM_EXP_ORDERS = { enabled: true, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: true, RTH: true },
+  gbxRequireOpenLevel: true, levelClasses: ['GLOBEX_LEVEL', 'VALUE_FADE'] };
+// gbxRequireOpenLevel (user go 2026-11-12 ~20:20 ET, 'Yea lets do one'; register row 108, docs/VACUUM_ENTRY_TIMING_PREREG_20261109.md A2): a GLOBEX event is ordered only while a same-direction level setup
+// (bet class GLOBEX_LEVEL or VALUE_FADE, fired outside 09:30-16:00, ACTIVE / SHADOW, cluster-primary) is OPEN at the event's fired_at; the others are logged as SKIPPED_NOLEVEL (the detector still marks them taken,
+// so the shadow outcome of both groups keeps accumulating for the frozen forward read). Fresh window 2026-10-10..11-12: inside +1.96 points (N 48) vs the rest -15.90 (N 97). NOT a validated edge. Fails closed.
+
+/** Same definition as the research (row34_globex_fresh.py) and the research board's row 108 count: is a same-direction level setup open at the event? $1 direction, $2 fired_at, $3 trade_date, $4 classes. */
+export const OPEN_LEVEL_SQL = `SELECT EXISTS (SELECT 1 FROM active_setups a WHERE a.bet_class = ANY($4::text[]) AND a.origin_status IN ('ACTIVE', 'SHADOW') AND a.is_cluster_primary
+  AND a.setup_type !~ '^VACUUM_EXP' AND a.trade_date >= ($3::date - 1) AND NOT (a.fired_at::time >= '09:30' AND a.fired_at::time < '16:00')
+  AND (CASE WHEN a.setup_type ~ '_SHORT' THEN -1 ELSE 1 END) = $1::int AND a.fired_at < $2::timestamp AND (a.resolved_at IS NULL OR a.resolved_at > $2::timestamp)) AS open`;
 
 /** Pure: the protective stop of an event: the signal close -/+ stopMult x EMA10(TR) (the detector's V0 stop, measured from the entry, which is the next open ~ the signal close). */
 export const stopOf = (e, mult = VACUUM_EXP_ORDERS.stopMult) => Number(e.signal_close) - Number(e.direction) * mult * Number(e.etr);
@@ -30,6 +40,7 @@ export function decideEntry(e, ctx, cfg = VACUUM_EXP_ORDERS) {
   if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };                // kill switch off: no order can be placed, so no ACTIVE row either (a ghost row would block the next event)
   if (e.outcome_at != null || ctx.ageSec == null || ctx.ageSec > cfg.maxAgeSec) return { action: 'SKIP', state: 'SKIPPED_STALE' };   // already finished or a catch-up/restart replay: never entered after the fact
   if (ctx.busy) return { action: 'SKIP', state: 'SKIPPED_BUSY' };                              // one position at a time (any open order position, any setup)
+  if (e.track === 'GBX' && cfg.gbxRequireOpenLevel && ctx.openLevel !== true) return { action: 'SKIP', state: ctx.openLevel === false ? 'SKIPPED_NOLEVEL' : 'SKIPPED_LEVEL_UNKNOWN' };   // row 108 gate; unknown (query failed) fails closed
   if (ctx.lastClose != null) {
     const stop = stopOf(e);
     if (dir === 1 ? ctx.lastClose <= stop : ctx.lastClose >= stop) return { action: 'SKIP', state: 'SKIPPED_PRICE' };   // price already through the stop: the order would open at a loss
@@ -74,7 +85,12 @@ export function decideExit(e, orders) {
 const svc = createStrategyService({ logName: 'vacuumLiveOrders', cfg: VACUUM_EXP_ORDERS, pauseKindSql: "kind LIKE 'VAC\\_%'", statusExtra: () => ({ tracks: VACUUM_EXP_ORDERS.tracks }) });
 
 // Fable audit F26 (2026-11-11): the state/alarm/pause/runner/status skeleton and the event-table entry and exit loops live in strategyOrderCore.js; only the strategy stays here.
-async function considerEntries() { return svc.considerEventEntries({ eventTable: 'vacuum_live_events', extraWhere: "", setupTypes: ['VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT'], decideEntry, buildInsert, isBusy: isBusyAcrossFamilies }); }
+/** ctx.openLevel for a Globex event: true / false from OPEN_LEVEL_SQL, null when the query fails (decideEntry then skips: fail closed). RTH events get nothing (the gate is Globex only). */
+export async function openLevelCtx(e, queryFn = query, cfg = VACUUM_EXP_ORDERS) {
+  if (e.track !== 'GBX' || !cfg.gbxRequireOpenLevel) return {};
+  try { return { openLevel: (await queryFn(OPEN_LEVEL_SQL, [Number(e.direction), e.fired_at, e.trade_date, cfg.levelClasses])).rows[0].open === true }; } catch (err) { console.error('[vacuumLiveOrders] open-level check failed:', err.message); return { openLevel: null }; }
+}
+async function considerEntries() { return svc.considerEventEntries({ eventTable: 'vacuum_live_events', extraWhere: "", setupTypes: ['VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT'], decideEntry, buildInsert, isBusy: isBusyAcrossFamilies, ctxExtra: (e) => openLevelCtx(e) }); }
 async function syncExits() { return svc.syncEventExits('vacuum_live_events', decideExit); }
 
 async function reconcile() {

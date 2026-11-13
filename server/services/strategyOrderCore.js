@@ -97,7 +97,7 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
   }
 
   /** Event-table entry loop (vacuum, turn). setupTypes = the two setup_type names this service writes; extraWhere = e.g. "AND kind = 'S2_IGNITION'". */
-  async function considerEventEntries({ eventTable, extraWhere = '', setupTypes, decideEntry, buildInsert, isBusy }) {
+  async function considerEventEntries({ eventTable, extraWhere = '', setupTypes, decideEntry, buildInsert, isBusy, ctxExtra = null }) {   // ctxExtra (2026-11-12): optional async (e) => {...} merged into decideEntry's ctx
     const rows = (await query(`
       SELECT id, trade_date::text AS trade_date, track, direction, taken, fired_at::text AS fired_at, signal_close::float AS signal_close, entry_open::float AS entry_open, etr::float AS etr, outcome_at, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec
       FROM ${eventTable} WHERE taken ${extraWhere} AND active_setup_id IS NULL AND order_state IS NULL AND trade_date >= CURRENT_DATE - 1 ORDER BY fired_at, id`)).rows;
@@ -106,7 +106,7 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       if (existing) { await query(`UPDATE ${eventTable} SET active_setup_id = $2, order_state = 'LINKED' WHERE id = $1 AND active_setup_id IS NULL`, [e.id, existing.id]); state.linked++; continue; }   // a crash between insert and link: re-link, never duplicate
       const off = state.selfPaused || !cfg.enabled;
       const decision = off ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
-        : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(e.direction), lastClose: await lastNqClose(), armed: killSwitch.isArmed() });   // 2026-11-12: the event's direction (same-direction stacking)
+        : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(e.direction), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), ...(ctxExtra ? await ctxExtra(e) : {}) });   // 2026-11-12: the event's direction (same-direction stacking)
       if (decision.action === 'SKIP') { await query(`UPDATE ${eventTable} SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state]); state.skipped++; continue; }
       const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));
       const { sql, params, setupType, entryAt, stop, t1 } = buildInsert(e, fireTags);
