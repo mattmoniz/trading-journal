@@ -1,7 +1,7 @@
 // Tests for server/services/vacuumLiveOrders.js (Sim1 wiring of the user's original expansion rule, 2026-11-09). (1) pure decision/exit logic, (2) the exact INSERT and RESOLVE statements dry-run against the REAL schema inside a
 // transaction ALWAYS rolled back (a committed ACTIVE row would be swept into a real simulated order), (3) the registry/resolver/eligibility/entry-prefix wiring. Usage: node scripts/test_vacuum_live_orders.mjs
 import assert from 'node:assert/strict';
-import { decideEntry, decideExit, buildInsert, expiresAtOf, stopOf, RESOLVE_SQL, VACUUM_EXP_ORDERS, openLevelCtx, OPEN_LEVEL_SQL } from '../server/services/vacuumLiveOrders.js';
+import { decideEntry, decideExit, buildInsert, expiresAtOf, stopOf, RESOLVE_SQL, VACUUM_EXP_ORDERS, openLevelCtx, OPEN_LEVEL_SQL, gapCtx, GAP_SQL } from '../server/services/vacuumLiveOrders.js';
 import { query } from '../server/db.js';
 import { getClient } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
@@ -13,7 +13,7 @@ import fs from 'node:fs';
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 const ev = (o = {}) => ({ id: 1, trade_date: '2026-11-09', track: 'GBX', direction: 1, taken: true, fired_at: '2026-11-09 03:00:04', signal_close: 27000, entry_open: 27001, etr: 10, outcome_at: null, ...o });
-const c0 = { ageSec: 20, busy: false, lastClose: 27001, armed: true, openLevel: true };
+const c0 = { ageSec: 20, busy: false, lastClose: 27001, armed: true, openLevel: true, gapWith: true };
 ok('stop: long = close - 2.5 x etr', () => assert.equal(stopOf(ev()), 26975));
 ok('stop: short = close + 2.5 x etr', () => assert.equal(stopOf(ev({ direction: -1 })), 27025));
 ok('fresh taken event inserts', () => assert.deepEqual(decideEntry(ev(), c0), { action: 'INSERT' }));
@@ -33,6 +33,11 @@ ok('row 108 gate: Globex with the level check unknown fails closed', () => { ass
 ok('row 108 gate: RTH is never gated', () => assert.equal(decideEntry(ev({ track: 'RTH' }), { ...c0, openLevel: false }).action, 'INSERT'));
 ok('row 108 gate: switch off restores the old Globex behaviour', () => assert.equal(decideEntry(ev(), { ...c0, openLevel: false }, { ...VACUUM_EXP_ORDERS, gbxRequireOpenLevel: false }).action, 'INSERT'));
 ok('row 108 gate: the stale / disarmed / busy checks still come first', () => { assert.equal(decideEntry(ev(), { ...c0, openLevel: false, armed: false }).state, 'SKIPPED_DISARMED'); assert.equal(decideEntry(ev(), { ...c0, openLevel: false, busy: true }).state, 'SKIPPED_BUSY'); });
+ok('row 111 gap gate: Globex against the gap is skipped', () => assert.equal(decideEntry(ev(), { ...c0, gapWith: false }).state, 'SKIPPED_GAP_AGAINST'));
+ok('row 111 gap gate: gap unknown fails closed', () => assert.equal(decideEntry(ev(), { ...c0, gapWith: null }).state, 'SKIPPED_GAP_UNKNOWN'));
+ok('row 111 gap gate: RTH is never gated', () => assert.equal(decideEntry(ev({ track: 'RTH' }), { ...c0, gapWith: false, openLevel: false }).action, 'INSERT'));
+ok('row 111 gap gate: the level gate is checked first', () => assert.equal(decideEntry(ev(), { ...c0, openLevel: false, gapWith: false }).state, 'SKIPPED_NOLEVEL'));
+ok('row 111 gap gate: switch off restores the level-only behaviour', () => assert.equal(decideEntry(ev(), { ...c0, gapWith: false }, { ...VACUUM_EXP_ORDERS, gbxRequireGapWith: false }).action, 'INSERT'));
 ok('a disabled track is skipped', () => assert.equal(decideEntry(ev(), c0, { ...VACUUM_EXP_ORDERS, tracks: { GBX: false, RTH: true } }).state, 'SKIPPED_TRACK'));
 
 ok('hard flat: Globex 09:29:50', () => assert.equal(expiresAtOf(ev()), '2026-11-09 09:29:50'));
@@ -111,6 +116,11 @@ try {
   ok(`row 108: OPEN_LEVEL_SQL agrees with an independent count on ${agree} Globex events, ${nOpen} of them open (both answers exercised)`, () => assert.ok(agree > 0 && nOpen > 0 && nOpen < agree));
   const bad = await openLevelCtx(evs[0], async () => { throw new Error('boom'); }); ok('row 108: a failing query gives openLevel null', () => assert.equal(bad.openLevel, null));
   ok('row 108: RTH events get no level context', async () => assert.deepEqual(await openLevelCtx({ ...evs[0], track: 'RTH' }), {}));
+  const gl = await gapCtx({ track: 'GBX', direction: 1, trade_date: '2026-09-14' }), gs = await gapCtx({ track: 'GBX', direction: -1, trade_date: '2026-09-14' });
+  ok(`row 111: gap on the 2026-09-14 roll night is same-contract (${gl.gapPts} points), long against / short with`, () => { assert.ok(gl.gapPts < -100); assert.equal(gl.gapWith, false); assert.equal(gs.gapWith, true); });
+  ok('row 111: a failing gap query gives null', async () => assert.equal((await gapCtx({ track: 'GBX', direction: 1, trade_date: '2026-11-12' }, async () => { throw new Error('x'); })).gapWith, null));
+  ok('row 111: RTH events get no gap context', async () => assert.deepEqual(await gapCtx({ track: 'RTH', direction: 1, trade_date: '2026-11-12' }), {}));
+  ok('row 111: GAP_SQL keeps one contract', () => assert.ok(GAP_SQL.includes('p.contract = o.contract')));
   ok('row 108: the SQL text names the frozen classes', () => assert.ok(OPEN_LEVEL_SQL.includes('$4::text[]') && VACUUM_EXP_ORDERS.levelClasses.join() === 'GLOBEX_LEVEL,VALUE_FADE'));
 }
 console.log(`\nALL ${n} PASS`); process.exit(0);

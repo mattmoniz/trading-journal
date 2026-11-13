@@ -18,10 +18,28 @@ import { getEarlyCloseMinute } from './marketCalendar.js';
 import { query } from '../db.js';
 
 export const VACUUM_EXP_ORDERS = { enabled: true, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: true, RTH: true },
-  gbxRequireOpenLevel: true, levelClasses: ['GLOBEX_LEVEL', 'VALUE_FADE'] };
+  gbxRequireOpenLevel: true, levelClasses: ['GLOBEX_LEVEL', 'VALUE_FADE'], gbxRequireGapWith: true };
 // gbxRequireOpenLevel (user go 2026-11-12 ~20:20 ET, 'Yea lets do one'; register row 108, docs/VACUUM_ENTRY_TIMING_PREREG_20261109.md A2): a GLOBEX event is ordered only while a same-direction level setup
 // (bet class GLOBEX_LEVEL or VALUE_FADE, fired outside 09:30-16:00, ACTIVE / SHADOW, cluster-primary) is OPEN at the event's fired_at; the others are logged as SKIPPED_NOLEVEL (the detector still marks them taken,
 // so the shadow outcome of both groups keeps accumulating for the frozen forward read). Fresh window 2026-10-10..11-12: inside +1.96 points (N 48) vs the rest -15.90 (N 97). NOT a validated edge. Fails closed.
+
+// gbxRequireGapWith (user go 2026-11-12 ~21:45 ET, 'Yes, if thats where the edge is'; register row 111, prereg A54 LIVE GAP GATE): a GLOBEX event is also ordered only when its direction matches tonight's gap =
+// the first trade of the Globex session (open of the first minute bar at or after 18:00 ET of the day before the trade date) minus the previous RTH session's last trade before 16:00 (close of the last minute bar
+// stamped 09:30-15:59 before the session start; minutes are stamped at their start, cv-118). Same definition as scripts/fable_review_20261112/globex_night_drivers.py (500V bars), checked night by night.
+export const GAP_SQL = `WITH s AS (SELECT ($1::date - 1)::timestamp + interval '18 hours' AS t0),
+  o AS (SELECT open::float AS gbx_open, contract FROM price_bars_primary, s WHERE symbol = 'NQ' AND ts >= s.t0 AND ts < s.t0 + interval '2 hours' ORDER BY ts LIMIT 1)
+  SELECT o.gbx_open, o.contract, (SELECT close::float FROM price_bars_primary p, s WHERE p.symbol = 'NQ' AND p.contract = o.contract AND p.ts >= s.t0 - interval '5 days' AND p.ts < s.t0
+         AND p.ts::time >= '09:30' AND p.ts::time < '16:00' ORDER BY p.ts DESC LIMIT 1) AS prev_close FROM o`;   // same contract only (a roll night with no prior RTH bar of that contract gives null: fail closed)
+
+/** ctx.gapWith for a Globex event: true / false, null when a price is missing or the query fails (decideEntry then skips: fail closed). */
+export async function gapCtx(e, queryFn = query, cfg = VACUUM_EXP_ORDERS) {
+  if (e.track !== 'GBX' || !cfg.gbxRequireGapWith) return {};
+  try {
+    const r = (await queryFn(GAP_SQL, [e.trade_date])).rows[0] || {};
+    if (!(r.gbx_open > 0) || !(r.prev_close > 0)) return { gapWith: null };
+    return { gapWith: Number(e.direction) * (r.gbx_open - r.prev_close) > 0, gapPts: Math.round((r.gbx_open - r.prev_close) * 100) / 100 };
+  } catch (err) { console.error('[vacuumLiveOrders] gap check failed:', err.message); return { gapWith: null }; }
+}
 
 /** Same definition as the research (row34_globex_fresh.py) and the research board's row 108 count: is a same-direction level setup open at the event? $1 direction, $2 fired_at, $3 trade_date, $4 classes. */
 export const OPEN_LEVEL_SQL = `SELECT EXISTS (SELECT 1 FROM active_setups a WHERE a.bet_class = ANY($4::text[]) AND a.origin_status IN ('ACTIVE', 'SHADOW') AND a.is_cluster_primary
@@ -41,6 +59,7 @@ export function decideEntry(e, ctx, cfg = VACUUM_EXP_ORDERS) {
   if (e.outcome_at != null || ctx.ageSec == null || ctx.ageSec > cfg.maxAgeSec) return { action: 'SKIP', state: 'SKIPPED_STALE' };   // already finished or a catch-up/restart replay: never entered after the fact
   if (ctx.busy) return { action: 'SKIP', state: 'SKIPPED_BUSY' };                              // one position at a time (any open order position, any setup)
   if (e.track === 'GBX' && cfg.gbxRequireOpenLevel && ctx.openLevel !== true) return { action: 'SKIP', state: ctx.openLevel === false ? 'SKIPPED_NOLEVEL' : 'SKIPPED_LEVEL_UNKNOWN' };   // row 108 gate; unknown (query failed) fails closed
+  if (e.track === 'GBX' && cfg.gbxRequireGapWith && ctx.gapWith !== true) return { action: 'SKIP', state: ctx.gapWith === false ? 'SKIPPED_GAP_AGAINST' : 'SKIPPED_GAP_UNKNOWN' };   // row 111 gap gate; fails closed
   if (ctx.lastClose != null) {
     const stop = stopOf(e);
     if (dir === 1 ? ctx.lastClose <= stop : ctx.lastClose >= stop) return { action: 'SKIP', state: 'SKIPPED_PRICE' };   // price already through the stop: the order would open at a loss
@@ -90,7 +109,7 @@ export async function openLevelCtx(e, queryFn = query, cfg = VACUUM_EXP_ORDERS) 
   if (e.track !== 'GBX' || !cfg.gbxRequireOpenLevel) return {};
   try { return { openLevel: (await queryFn(OPEN_LEVEL_SQL, [Number(e.direction), e.fired_at, e.trade_date, cfg.levelClasses])).rows[0].open === true }; } catch (err) { console.error('[vacuumLiveOrders] open-level check failed:', err.message); return { openLevel: null }; }
 }
-async function considerEntries() { return svc.considerEventEntries({ eventTable: 'vacuum_live_events', extraWhere: "", setupTypes: ['VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT'], decideEntry, buildInsert, isBusy: isBusyAcrossFamilies, ctxExtra: (e) => openLevelCtx(e) }); }
+async function considerEntries() { return svc.considerEventEntries({ eventTable: 'vacuum_live_events', extraWhere: "", setupTypes: ['VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT'], decideEntry, buildInsert, isBusy: isBusyAcrossFamilies, ctxExtra: async (e) => ({ ...(await openLevelCtx(e)), ...(await gapCtx(e)) }) }); }
 async function syncExits() { return svc.syncEventExits('vacuum_live_events', decideExit); }
 
 async function reconcile() {
