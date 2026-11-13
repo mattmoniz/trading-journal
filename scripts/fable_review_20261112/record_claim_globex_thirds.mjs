@@ -1,0 +1,6 @@
+// Claim for prereg A53 (Globex liquidity pull by window and session speed), 2026-11-12, look 332.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'fable_globex_thirds_20261112', sampleSize: 1998, evPerTrade: -1.85, rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/fable_review_20261112/globex_thirds.py', sourceDate: '2026-11-12',
+  claimText: "NOT SHOWN x6, powered (prereg A53, look 332, explore 2023-04..2025-05-16, 1,998 Globex liquidity pull fires; 2026-06-15..11-12 replication). By window: ASIA -1.87 points, LONDON -1.73, PRE (07:00-09:25) -1.92, gross about zero in each (MDE 2.7-3.5). Fires in a FASTER-than-normal session (median pace of the last 30 bars below its hourly median) are slightly worse than in slow ones in every window (ASIA -2.69 vs -0.84, LONDON -1.83 vs -1.61, PRE -3.00 vs -1.02). 2026: ASIA -0.22, LONDON -13.69, PRE -5.61. Waiting for a window or a faster tape does not improve the Globex liquidity pull; with rows 53, 65, 97 the speed and volume direction is consistently the wrong way.",
+  unblockCondition: "Parked (co-025 count 1 each for the window gate and the session-speed gate). The live Globex selection stays the row 108 open-level gate." });
+console.log('claim recorded'); process.exit(0);
