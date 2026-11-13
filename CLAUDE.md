@@ -29,7 +29,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/hard_rules.md`, anchor = the id
 - `performance_audit` queries by `signal_type` need `DISTINCT ON (...) ORDER BY ..., run_date DESC, id DESC`, with value filters applied AFTER the dedup. (hr-009)
 - Before blaming a refactor for a byte-diff, call the same post-refactor code twice; a live endpoint can differ on its own (drift or non-determinism). (hr-010)
 - A backtest-reference script needs its own `signal_type`, never SETUP_STATUS/OPTIMAL_STOP under the real pipeline's `signal_name` (values alternate silently). (hr-011)
-- `REAL_TRADE_FILTER` drops MARK_TO_MARKET, undercounting real wins of timeout-exit setups; check the resolution_method mix before trusting THIN_N. (hr-012)
+- `REAL_TRADE_FILTER` keeps clock exits taken at a row's own expiry (v2, 2026-11-13); late marks and RECOVERY_MTM stay out; check the exit mix. (hr-012)
 - Standalone detectors' in-memory poll-skip caches can insert a real signal hours late after a restart; the row is timestamped correctly, so check `late_backfill_min`. (hr-013)
 - `price_bars_primary`'s live branch can silently return stale prices (root cause still open); never trust a 'current price' without a freshness check. (hr-014)
 - WSL2 to the Windows host: use the NAT gateway IP (`ip route show | grep default`), not the LAN IP, which connects then resets once data flows. (hr-015)

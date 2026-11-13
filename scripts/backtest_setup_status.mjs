@@ -35,7 +35,11 @@
  *       today's fix)
  */
 
-import { query } from '../server/db.js';
+import { query as dbQuery } from '../server/db.js';
+// --dry-run (2026-11-13, scoring audit; docs/SETUP_SCORING_CLOCK_EXITS_20261113.md): every INSERT / UPDATE / DELETE is captured instead of executed, and the SETUP_STATUS results are written to
+// DRY_OUT (JSON) so two filter versions can be diffed before anything live changes. Without --dry-run the script behaves exactly as before.
+const DRY = process.argv.includes('--dry-run'); const dryWrites = [];
+const query = async (sql, params) => (DRY && /^\s*(INSERT|UPDATE|DELETE)\b/i.test(sql) ? (dryWrites.push({ sql: sql.trim().slice(0, 60), params }), { rows: [], rowCount: 0 }) : dbQuery(sql, params));
 import pool from '../server/db.js';
 import { computeRigor, dayBlockedBootstrapCI } from '../server/services/rigorDiagnostics.js';
 import { CONDITIONAL_VARIANTS, getBetClass } from '../server/config/setupTypes.js';
@@ -84,7 +88,13 @@ const SUPPRESS_MAX_EV  = -5;   // EV below -$5/trade (sole condition — no WR g
 // VWAP (BACKFILL rows of WEEKLY/MONTHLY_VWAP fades). Flagged per row by evidence (entry closer to the old level than to the corrected one), never by date alone; 1,474 rows, of
 // which 58 real primary rows (16 ACTIVE, almost all on 2026-10-08 when prior-day levels were built from an incomplete 10-07 session). Rows are kept, only excluded here.
 // NOT applied to the quick-check Performance card (it filters client-side and still shows every real fired trade).
-export const REAL_TRADE_FILTER = `origin_status IN ('ACTIVE','SHADOW') AND (resolution_method IS NULL OR resolution_method NOT IN ('MARK_TO_MARKET','RECOVERY_MTM')) AND ib_window_stale_basis IS NOT TRUE AND stale_entry_price_basis IS NOT TRUE AND late_fill_past_expiry_basis IS NOT TRUE AND bad_bars_basis IS NOT TRUE AND stale_levels_basis IS NOT TRUE`;
+export const MTM_CLAUSE_V1 = `(resolution_method IS NULL OR resolution_method NOT IN ('MARK_TO_MARKET','RECOVERY_MTM'))`;
+// V2 (2026-11-13, scoring audit): a MARK_TO_MARKET close that happened at or before the row's own expires_at (+5 minutes of resolver plumbing: 15 s poll, 60 s backstop) is the exit live
+// trading would have taken (sweepExits flattens a resolved row), so it is a REAL outcome. Still excluded: RECOVERY_MTM, MARK_TO_MARKET with no expires_at, and late marks (> 5 min after expiry).
+// Audit 2026-11-13: 1,183 of 1,431 clock exits were at / before expiry; excluding them biased 29 setup types both ways (e.g. major pivot short -235.8 vs +118.4 real, TRT short +51.6 vs -32.7).
+export const MTM_CLAUSE_V2 = `(resolution_method IS NULL OR (resolution_method <> 'RECOVERY_MTM' AND (resolution_method <> 'MARK_TO_MARKET' OR (expires_at IS NOT NULL AND resolved_at <= expires_at + interval '5 minutes'))))`;
+export const MTM_CLAUSE = process.env.SETUP_STATUS_MTM === 'v1' ? MTM_CLAUSE_V1 : MTM_CLAUSE_V2;   // V2 is the default since 2026-11-13 (user: 'Can you check scoring on all setups. And fix'); SETUP_STATUS_MTM=v1 restores the old rule for a comparison run
+export const REAL_TRADE_FILTER = `origin_status IN ('ACTIVE','SHADOW') AND ${MTM_CLAUSE} AND ib_window_stale_basis IS NOT TRUE AND stale_entry_price_basis IS NOT TRUE AND late_fill_past_expiry_basis IS NOT TRUE AND bad_bars_basis IS NOT TRUE AND stale_levels_basis IS NOT TRUE`;
 // EDGE_ATTRIBUTABLE_TRADE_FILTER (2026-10-12, OPEN_DECISION
 // risk_gate_blocked_shadow_rows_pollute_real_ev_20261012, DeepSeek-reviewed): a SEPARATE,
 // narrower constant from REAL_TRADE_FILTER above -- deliberately NOT folded into the shared
@@ -1039,6 +1049,11 @@ async function run() {
     }
   }
 
+  if (DRY) {
+    const st = dryWrites.filter((w) => w.params && w.params[1] === SIGNAL_TYPE).map((w) => ({ type: w.params[2], n: w.params[3], ev: w.params[5], rec: w.params[7], notes: w.params[8] }));
+    const fs = await import('node:fs'); fs.writeFileSync(process.env.DRY_OUT || '/dev/stdout', JSON.stringify({ filter: process.env.SETUP_STATUS_MTM || 'v2', status: st, writesCaptured: dryWrites.length }));
+    console.log(`[backtest_setup_status] DRY RUN: ${dryWrites.length} writes captured, none executed`);
+  }
   console.log(`\n[backtest_setup_status] ${dowSuppressed} DOW-specific suppressions (real-N gated) | ${dowThinN} THIN_N (real N below floor) | ${dowWritten} rows written → SETUP_STATUS_DOW`);
   await pool.end();
 }
