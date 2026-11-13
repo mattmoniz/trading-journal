@@ -71,11 +71,18 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
       AND (CASE WHEN a.setup_type ~ '_SHORT' THEN -1 ELSE 1 END) = e.direction AND a.fired_at < e.fired_at AND (a.resolved_at IS NULL OR a.resolved_at > e.fired_at)) inn
       FROM vacuum_live_events e WHERE e.track = 'GBX' AND e.taken AND e.outcome_at IS NOT NULL AND e.fired_at >= '2026-11-12 20:14:00') x`)).rows[0] || null;
   } catch { gin = null; }
+  let lsh = null;   // row 109 (row 34 A3F forward shadow, 2026-11-12): live VALUE_FADE RTH setups a same-direction liquidity pull fired into while open (approximate, counts only; the exact read is scripts/vacuum_live/level_shape_forward.py)
+  try {
+    lsh = (await queryFn(`SELECT count(*)::int n FROM active_setups a WHERE a.fired_at >= '2026-11-12 20:36:00' AND a.bet_class = 'VALUE_FADE' AND a.origin_status IN ('ACTIVE', 'SHADOW') AND a.is_cluster_primary
+      AND a.resolved_at IS NOT NULL AND a.fired_at::time >= '09:30' AND a.fired_at::time < '16:00' AND EXISTS (SELECT 1 FROM vacuum_live_events e WHERE e.taken AND e.fired_at > a.fired_at AND e.fired_at < a.resolved_at
+      AND e.direction = (CASE WHEN a.setup_type ~ '_SHORT' THEN -1 ELSE 1 END))`)).rows[0]?.n ?? null;
+  } catch { lsh = null; }
   const minN = (a) => (a.length ? Math.min(...a) : null);
   const items = [
     // ---- GREEN: something showed on history; checking it on new trades ----
     ...streams.map((s) => item({ color: 'green', group: 'Sim1 forward test', name: s.name, card: 'sft-box', row: 85, since: '2026-11-12',
       what: `Close to profitable on history (not proven); now placing real Sim1 orders. ${s.fires || 0} fires so far, ${s.live || 0} sent live.`, count: s.resolved_filled, target: sft.readAt || 60, unit: 'closed trades with a fill' })),
+    item({ color: 'yellow', name: 'Level setups that switch to the liquidity pull exit (shadow)', card: 'vl-box', row: 109, since: '2026-11-12', what: 'History: +$6.57 a trade, not proven (half the data and 5 days carry it). Logged on live level setups, no orders; read once at 60 (node script level_shape_forward.py read).', count: lsh, target: 60, unit: 'RTH level setups a pull fired into (approx.)' }),
     item({ color: 'yellow', name: 'Globex liquidity pull inside an open Globex level setup', card: 'vl-box', row: 108, since: '2026-11-12', what: 'Globex fires with a same-direction level setup open were about flat; the others lost badly (-15.9 a trade, Oct-Nov). Not proven; read once at 30.', count: gin ? gin.in_n : null, target: 30, unit: 'taken Globex fires inside an open level setup' }),
     item({ color: 'green', name: 'Fade small liquidity-pull thrusts that ES did not join', card: 'vl-box', row: 79, since: '2026-11-12', what: 'The history lead was a lookahead bug (corrected 11-12: +0.74, not shown). Forward rows still logged and read at 60, no orders.', count: fl.fade_small, target: fl.target || 60, unit: 'forward rows' }),
     item({ color: 'green', name: 'Liquidity pull: ES joined vs NQ-only thrusts', card: 'vl-box', row: 77, since: '2026-11-12', what: 'The history lead was a lookahead bug (corrected 11-12: ES-joined -2.41 vs NQ-only -1.55, not shown). Forward label still logged, no orders.', count: fl.nq_only, target: fl.target || 60, unit: 'NQ-only forward rows' }),
