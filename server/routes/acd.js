@@ -6739,6 +6739,39 @@ export default function createACDRouter(io) {
                   : 'No broker order placed and no skip reason was logged -- check the Sierra Chart tab'));
         }
       }
+      // Trade card detail (2026-11-13, user: "These trade cards should have all the same data with the most data possible that we track for trades ... Highlight the factors that went
+      // in to their firing in and exiting out"): (1) the real broker fills (entry, and the closing STOP / EXIT fill) for every row; (2) for liquidity pull rows, the detector's own context
+      // (ROC10 z, ETR, bar duration, Ratio proxy, exit note, forward labels) and the Globex order gates evaluated with the SAME functions the order service uses (hr-022). Batched, a few
+      // rows a day; failures leave the fields absent and server/public/quick-check.html renders without them (cv-112).
+      try {
+        const fillQ = await query(`SELECT setup_id, purpose, avg_fill_price::float AS px, TO_CHAR(last_update_at, 'YYYY-MM-DD HH24:MI:SS') AS at FROM order_placements
+          WHERE setup_id = ANY($1) AND status = 'FILLED' AND purpose IN ('ENTRY', 'STOP', 'EXIT') ORDER BY setup_id, last_update_at`, [allIds]);
+        const fills = new Map();
+        for (const f of fillQ.rows) {
+          const o = fills.get(f.setup_id) || {};
+          if (f.purpose === 'ENTRY') { o.entry_px = f.px; o.entry_at = f.at; } else { o.exit_px = f.px; o.exit_at = f.at; o.exit_kind = f.purpose; }
+          fills.set(f.setup_id, o);
+        }
+        for (const row of setupsRes.rows) if (fills.has(row.id)) row.broker_fills = fills.get(row.id);
+      } catch (_) { /* fills stay absent */ }
+      try {
+        const vacRows = setupsRes.rows.filter((r) => String(r.setup_type).startsWith('VACUUM_EXP_'));
+        if (vacRows.length) {
+          const vq = await query(`SELECT e.active_setup_id AS sid, e.track, e.zroc::float AS zroc, e.roc10::float AS roc10, e.etr::float AS etr, e.dur::float AS dur, e.zr_proxy::float AS zr_proxy,
+              e.late_min::float AS late_min, e.signal_close::float AS signal_close, e.entry_open::float AS entry_open, e.exit_note, e.order_state, l.es_label, l.nq_z::float AS nq_z, l.etr_daylow
+            FROM vacuum_live_events e LEFT JOIN vacuum_forward_labels l ON l.event_id = e.id WHERE e.active_setup_id = ANY($1)`, [vacRows.map((r) => r.id)]);
+          const vm = new Map(vq.rows.map((v) => [v.sid, v]));
+          const { openLevelCtx, gapCtx } = await import('../services/vacuumLiveOrders.js');
+          for (const row of vacRows) {
+            const v = vm.get(row.id); if (!v) continue;
+            if (v.track === 'GBX') {
+              const e = { track: 'GBX', direction: String(row.setup_type).endsWith('_SHORT') ? -1 : 1, fired_at: row.fired_at_str, trade_date: String(row.trade_date instanceof Date ? row.trade_date.toISOString().slice(0, 10) : row.trade_date).slice(0, 10) };
+              Object.assign(v, await openLevelCtx(e), await gapCtx(e));
+            }
+            row.vac = v;
+          }
+        }
+      } catch (_) { /* vacuum context stays absent */ }
       for (const row of setupsRes.rows) {
         row.entry_filled = true;
         const isOpen = (row.status === 'ACTIVE' || row.status === 'SHADOW') && row.resolution == null;

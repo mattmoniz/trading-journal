@@ -1995,6 +1995,12 @@ function blockedReasonText(s) {
     NEW_SIGNAL_UNDER_LIVE_EVALUATION: 'Still being evaluated for live eligibility -- not enough real data yet to decide either way.',
     PERFORMANCE_BELOW_THRESHOLD: 'A real statistical check on this setup type\'s own trade history found it net-negative -- suppressed until the data improves.',
     SUPPRESSED_OTHER: 'This setup type is currently suppressed (a prior real backtest found it net-negative, or it\'s still under a day-type-specific hold).',
+    // 2026-11-13 (user screenshot: "LIVE_ROSTER_UNAVAILABLE -- reason not yet mapped"): every reason seen on SHADOW rows in the last 3 weeks now has plain English.
+    LIVE_ROSTER_UNAVAILABLE: 'The live roster (the nightly list of setups allowed to send real orders) is empty right now: no setup passed its statistical test after correcting for testing about 200 setups at once. So this setup was tracked, not traded. Setups in the Sim1 forward test are exempt.',
+    NOT_ON_LIVE_ROSTER: 'This setup is not on the live roster (the nightly list of setups allowed to send real orders), so it was tracked, not traded.',
+    SUPPRESSED_FADE: 'This fade setup is currently suppressed by its performance check, so it was tracked, not traded.',
+    NO_LIVE_PATH_HARDWIRED_SHADOW: 'This setup has no live order path yet: it is shadow-only by design.',
+    POC_JOIN_TAB_ONLY: 'POC rotation joins are tracked on their own tab only; they do not send live orders.',
   };
   if (reason && MAP[reason]) return MAP[reason];
   if (reason) return 'Blocked (' + reason + ') -- reason not yet mapped to plain English here.';
@@ -2372,6 +2378,116 @@ function shadowTagRows(s) {
   return out;
 }
 
+// ---- Trade card factors (2026-11-13, user: "These trade cards should have all the same data with the most data possible that we track for trades ... Highlight the factors that went in
+// to their firing in and exiting out"). One layout for every setup: what it is, a highlighted WHY IT FIRED box, a highlighted WHY IT EXITED box, broker fills. Every row is skipped when
+// its value is missing (mRow), so older rows and other setups simply show fewer lines. Liquidity pull detector context (s.vac) and fills (s.broker_fills) come from /api/setups/today.
+function setupFamilyText(s) {
+  const t = String(s.setup_type || '');
+  const lvl = t.replace(/_FADE_(LONG|SHORT).*$/, '').replace(/_/g, ' ');
+  if (t.startsWith('VACUUM_EXP_TURN')) return 'Turn signal: a qualified liquidity-pull ignition after a held, extended move the other way.';
+  if (t.startsWith('VACUUM_EXP_')) return 'Liquidity pull: a 10-bar momentum burst on 500-contract bars (the ROC10 z-score breaks past +/-2 against its 50-bar band). Enters at market, stop 2.5 x the average bar range, held 30 bars or until the stop.';
+  if (t.startsWith('AMT_TELL_')) return 'Order-flow tell: the node-ladder read of the volume book; enters at the next bar open.';
+  if (t.startsWith('MAJOR_PIVOT_DEFENDED_BREAK')) return 'Major pivot defended break: a defended zigzag pivot broke on a completed 5-minute bar. Market entry, far ATR target and a long hold (the home-run design).';
+  if (t.startsWith('MINOR_DEFENDED_LEVEL') || t.startsWith('STALL_DEFENDED_LEVEL')) return 'Defended level: price was defended at a level and then moved off it; market entry with a designed hold.';
+  if (t.startsWith('GLOBEX_FLUSH_REVERSAL') || t.startsWith('RTH_FLUSH') || t.startsWith('GLOBEX_FLUSH')) return 'Flush: a fast one-way move into or through a level; enters at market.';
+  if (t.startsWith('OPEN_DRIVE') || t.startsWith('OPENING_DRIVE')) return 'Opening drive: trades with a strong one-way open.';
+  if (t.startsWith('STOP_SWEEP')) return 'Stop sweep: a level was swept (stops taken) and price came back; trades the reclaim.';
+  if (t.startsWith('POC_ROTATION_JOIN')) return 'POC rotation join: joins the rotation away from the point of control; time-based exit.';
+  if (/_FADE_(LONG|SHORT)/.test(t)) return 'Level fade at ' + lvl + ': a resting limit at the level, fading the touch.';
+  return null;
+}
+const EXIT_METHOD_TEXT = {
+  VAC_HOLD30: 'The 30-bar hold ended: closed at market.', VAC_STOP: 'The broker stop (2.5 x the average bar range) filled.', VAC_FLAT: 'Flattened at the session hard flat (09:29:50 Globex, 15:55 RTH).',
+  TIMEOUT_EXIT: 'Its designed hold ended: closed at market.', MARK_TO_MARKET: 'Closed at market when its time window ended or the setup was invalidated (price at that moment).',
+  SAME_BAR_STOP_FIRST: 'Stop and target were both inside the same bar: counted as the stop (the conservative reading).', SAME_BAR_ARM_STOP: 'The breakeven arm and the stop fell in the same bar: counted as the stop.',
+  BREAKEVEN_TRAIL_HIT: 'The stop had moved to breakeven after the trade went its way, and was hit there.', BE_STOP_HIT: 'The stop had moved to breakeven and was hit there.',
+  WIDER_TARGET_HIT: 'The wider runner target was reached.', WIDER_STOP_HIT: 'The runner variant hit its stop.', EXTENDED_TARGET_HIT: 'The extended target was reached.', EXTEND_STOP_HIT: 'The extended runner hit its stop.',
+  TRAIL_UNCALIBRATED: 'Closed by a trailing-exit variant that is not calibrated yet.', BANKED_LOW_PRESSURE: 'Taken off early by the banking rule (order-flow pressure faded).',
+  BANKED_SLOW_ARRIVAL: 'Taken off early by the banking rule (slow arrival at the target).', BANKED_FAST_ARRIVAL: 'Taken off early by the banking rule (fast arrival).',
+  POC_BEHOLD_BE_STOP: 'POC-behold variant: breakeven stop hit.', POC_BEHOLD_WIDE_STOP: 'POC-behold variant: wide stop hit.',
+  TELL_STOP: 'The tell\'s stop filled.', TELL_TIMEOUT: 'The tell\'s hold ended.', TELL_FADE: 'The tell faded (its read reversed): closed.', TELL_EOD: 'Closed at the end of the session.',
+  PRIMARY_UNFILLED: 'The entry order never filled: no trade.', SIBLING_UNFILLED: 'This cluster sibling\'s entry never traded: no trade.', VAC_NO_FILL: 'The entry order never filled: no trade.', TELL_NO_FILL: 'The entry order never filled: no trade.',
+  MANUAL_STOP: 'Stopped out by hand.', MANUAL_CLOSE: 'Closed by hand.',
+};
+function exitText(s) {
+  const m = s.resolution_method;
+  if (m === 'PRICE_CLEAN') return s.resolution === 'TARGET_HIT' ? 'Price reached the target.' : s.resolution === 'STOP_HIT' ? 'Price traded through the stop.' : 'Closed on price (' + (s.resolution || '?') + ').';
+  return EXIT_METHOD_TEXT[m] || (m ? 'Exit: ' + m + (s.resolution ? ' (' + s.resolution + ')' : '') : (s.resolution ? 'Resolved: ' + s.resolution : 'Still open.'));
+}
+function fmtNum(x, d = 2) { return x == null || !Number.isFinite(Number(x)) ? null : Number(x).toFixed(d); }
+function factorBox(title, color, rowsHtml) {
+  if (!rowsHtml) return '';
+  return '<div style="margin:8px 0;padding:6px 10px 8px;border-left:3px solid ' + color + ';background:rgba(148,163,184,0.06);border-radius:6px;">' +
+    '<div style="font-size:12px;font-weight:700;letter-spacing:0.06em;color:' + color + ';padding:2px 0 4px;">' + title + '</div>' + rowsHtml + '</div>';
+}
+function firedFactorsHtml(s) {
+  let h = '';
+  const fam = setupFamilyText(s);
+  if (fam) h += '<div style="font-size:12px;color:var(--dim);line-height:1.45;padding:0 0 6px;">' + fam + '</div>';
+  const v = s.vac;
+  if (v) {   // liquidity pull detector context
+    h += mRow('Momentum (ROC10 z)', v.zroc != null ? (v.zroc >= 0 ? '+' : '') + fmtNum(v.zroc) + '  (fires past +/-2.00)' : null, 'var(--amber-soft)');
+    h += mRow('10-bar move', v.roc10 != null ? (v.roc10 >= 0 ? '+' : '') + fmtNum(v.roc10, 1) + ' pts' : null);
+    h += mRow('Avg bar range (ETR)', v.etr != null ? fmtNum(v.etr, 1) + ' pts -> stop ' + fmtNum(2.5 * v.etr, 1) + ' pts' : null);
+    h += mRow('Bar speed', v.dur != null ? fmtNum(v.dur, 0) + ' s per 500-contract bar' : null);
+    h += mRow('Thin-book ratio (proxy)', fmtNum(v.zr_proxy));
+    h += mRow('Signal close', fmtNum(v.signal_close));
+    if (v.openLevel != null) h += mRow('Level setup open its way', v.openLevel ? 'YES (Globex gate passed)' : 'NO', v.openLevel ? 'var(--green)' : 'var(--red)');
+    if (v.gapWith != null) h += mRow('With tonight\'s gap', (v.gapWith ? 'YES' : 'NO') + (v.gapPts != null ? ' (gap ' + (v.gapPts >= 0 ? '+' : '') + fmtNum(v.gapPts, 2) + ' pts)' : ''), v.gapWith ? 'var(--green)' : 'var(--red)');
+    if (v.es_label) h += mRow('ES joined the move', v.es_label === 'SHARED' ? 'YES' : 'NO (NQ only)');
+    if (v.etr_daylow != null) h += mRow('Day state', v.etr_daylow ? 'grind (low range)' : 'wide / thin-book');
+    if (v.order_state && v.order_state !== 'LINKED') h += mRow('Order service', v.order_state, 'var(--amber-soft)');
+  }
+  h += mRow('Level', s.structural_level_type ? s.structural_level_type + (s.structural_level_touched != null ? ' @ ' + fmtNum(s.structural_level_touched) : '') : null);
+  h += mRow('Price at detection', fmtNum(s.price_at_detection));
+  h += mRow('Day type', s.day_type_at_fire);
+  h += mRow('Volume', s.vol_bucket_at_fire);
+  h += mRow('Minutes from open', s.minutes_from_open);
+  h += mRow('Touch quality', s.touch_quality ? s.touch_quality + (s.touch_quality_vol_z != null ? ' (vol z ' + fmtNum(s.touch_quality_vol_z) + ')' : '') : null);
+  h += mRow('Order flow', s.delta_confirmation_state);
+  h += mRow('Confluence', s.confluence_levels_at_detection && s.confluence_levels_at_detection.length ? s.confluence_levels_at_detection.join(', ') + (s.confluence_score_at_detection != null ? ' (score ' + s.confluence_score_at_detection + ')' : '') : null);
+  h += mRow('Structure', s.structural_state_at_detection);
+  h += mRow('Exhaustion', s.exhaustion_signal_at_detection);
+  h += mRow('Regime (20d)', s.regime_label_20d);
+  h += mRow('RVOL (20d)', fmtNum(s.rvol_20d_at_detection));
+  h += mRow('Value-area width pct', s.va_width_pctile_60d != null ? fmtNum(s.va_width_pctile_60d * (s.va_width_pctile_60d <= 1 ? 100 : 1), 0) + '%' : null);
+  h += mRow('IB range pct', s.ib_range_pctile_60d != null ? fmtNum(s.ib_range_pctile_60d * (s.ib_range_pctile_60d <= 1 ? 100 : 1), 0) + '%' : null);
+  h += mRow('Overnight bias', s.overnight_bias);
+  h += mRow('Size', s.size_multiplier != null && Number(s.size_multiplier) !== 1 ? fmtNum(s.size_multiplier) + 'x' : null);
+  if (s.historical_win_rate != null) h += mRow('History at fire', (Number(s.historical_win_rate) * 100).toFixed(0) + '% win' + (s.historical_sessions != null ? ', N ' + s.historical_sessions : '') + (s.historical_avg_pnl != null ? ', avg $' + fmtNum(s.historical_avg_pnl, 0) : ''));
+  if (s.late_backfill_min > 0) h += mRow('Recorded late', s.late_backfill_min + ' min after the signal', 'var(--amber-soft)');
+  return h;
+}
+function exitFactorsHtml(s) {
+  if (!s.resolution && !s.resolution_method) return '';
+  let h = '<div style="font-size:12px;color:var(--text);line-height:1.45;padding:0 0 6px;">' + exitText(s) + '</div>';
+  h += mRow('Exit price', fmtNum(s.price_at_resolution));
+  const f = s.fired_at_str ? new Date(s.fired_at_str.replace(' ', 'T') + 'Z') : null, r = s.resolved_at_str ? new Date(s.resolved_at_str.replace(' ', 'T') + 'Z') : null;
+  if (f && r && r > f) { const m = Math.round((r - f) / 60000); h += mRow('Held', m >= 90 ? (m / 60).toFixed(1) + ' h' : m + ' min'); }
+  h += mRow('Bars to resolve', s.bars_to_resolution);
+  if (s.vac && s.vac.exit_note) h += mRow('Detector exit note', s.vac.exit_note);
+  if (s.bar6_exit_recommended) h += mRow('Bar-6 check', 'EXIT recommended', 'var(--amber)');
+  else if (s.bar6_checkpoint) h += mRow('Bar-6 check', s.bar6_checkpoint, s.bar6_checkpoint === 'RECOVERING' ? 'var(--green)' : 'var(--red)');
+  if (s.breakeven_armed_at) h += mRow('Breakeven armed', String(s.breakeven_armed_at).replace('T', ' ').slice(11, 19));
+  h += mRow('Runner trail', fmtNum(s.runner_trail_price));
+  h += mRow('Extend decision', s.extend_decision);
+  if (s.slow_deep_exit_recommended) h += mRow('Slow/deep exit', 'recommended' + (s.slow_deep_exit_speed ? ' (' + s.slow_deep_exit_speed + ')' : ''), 'var(--amber)');
+  const pe = s.post_entry_exit_signals;
+  if (pe && typeof pe === 'object') { const on = Object.entries(pe).filter(([, x]) => x && x !== 'none' && x !== false).map(([k]) => k.replace(/_/g, ' ')); if (on.length) h += mRow('Exit signals seen', on.join(', '), 'var(--amber-soft)'); }
+  h += mRow('Worst against (MAE)', s.mae_points != null ? fmtNum(s.mae_points, 1) + ' pts' : null, 'var(--red)');
+  h += mRow('Best for (MFE)', s.mfe_points != null ? fmtNum(s.mfe_points, 1) + ' pts' : null, 'var(--green)');
+  return h;
+}
+function brokerFillsHtml(s) {
+  const b = s.broker_fills; if (!b) return '';
+  const dir = /_SHORT/.test(s.setup_type || '') ? -1 : 1, model = s.entry_zone_low != null ? Number(s.entry_zone_low) : null;
+  let h = mRow('Entry fill', b.entry_px != null ? fmtNum(b.entry_px) + (b.entry_at ? ' at ' + b.entry_at.slice(11) : '') : null);
+  if (b.entry_px != null && model != null) { const slip = dir * (b.entry_px - model); h += mRow('Fill vs model entry', (slip >= 0 ? '+' : '') + slip.toFixed(2) + ' pts ' + (slip > 0 ? '(worse)' : slip < 0 ? '(better)' : ''), slip > 0 ? 'var(--red)' : 'var(--green)'); }
+  h += mRow('Exit fill', b.exit_px != null ? fmtNum(b.exit_px) + ' (' + (b.exit_kind === 'STOP' ? 'broker stop' : 'market exit') + (b.exit_at ? ', ' + b.exit_at.slice(11) : '') + ')' : null);
+  h += mRow('Broker P&L', s.broker_pnl != null ? (Number(s.broker_pnl) >= 0 ? '+$' : '-$') + Math.abs(Number(s.broker_pnl)).toFixed(2) : null);
+  return h;
+}
+
 function openTradeModal(id) {
   const s = timelineRows.find(r => r.id === id);
   if (!s) return;
@@ -2394,6 +2510,7 @@ function openTradeModal(id) {
     html += mSection('Broker / Sierra Chart');
     html += '<div style="padding:4px 0 8px;font-size:12px;color:var(--amber-soft);line-height:1.45;">' + s.broker_note + '</div>';
   }
+  html += factorBox('WHY IT FIRED', 'var(--green)', firedFactorsHtml(s));   // 2026-11-13 trade card factors
   html += mSection('Outcome');
   html += mRow('Resolution', s.resolution, color);
   html += mRow('Method', s.resolution_method);
@@ -2413,28 +2530,27 @@ function openTradeModal(id) {
     html += mRow('Captured vs. available', capturedPts.toFixed(1) + 'pt of ' + Number(s.mfe_points).toFixed(1) + 'pt MFE (' + pct.toFixed(0) + '%)',
       pct >= 70 ? 'var(--green)' : pct >= 35 ? 'var(--amber)' : 'var(--red)');
   }
-  html += mRow('Bars to resolve', s.bars_to_resolution);
+  html += factorBox('WHY IT EXITED', isLoss ? 'var(--red)' : isWin ? 'var(--green)' : 'var(--amber)', exitFactorsHtml(s));
 
   html += mSection('Levels');
   html += mRow('Entry', s.entry_zone_low != null ? Number(s.entry_zone_low).toFixed(2) : null);
   html += mRow('Stop', s.stop_level != null ? Number(s.stop_level).toFixed(2) : null, 'var(--red)');
   html += mRow('T1', s.t1_level != null ? Number(s.t1_level).toFixed(2) : null, 'var(--green)');
-  html += mRow('MAE', s.mae_points != null ? Number(s.mae_points).toFixed(1) + 'pt' : null);
-  html += mRow('MFE', s.mfe_points != null ? Number(s.mfe_points).toFixed(1) + 'pt' : null);
+  if (s.entry_zone_low != null && s.stop_level != null) {
+    const risk = Math.abs(Number(s.entry_zone_low) - Number(s.stop_level)), rew = s.t1_level != null ? Math.abs(Number(s.t1_level) - Number(s.entry_zone_low)) : null;
+    html += mRow('Risk', risk.toFixed(1) + ' pts ($' + (risk * 2).toFixed(0) + ' on 1 MNQ)');
+    if (rew != null && rew < 2000) html += mRow('Reward : risk', (rew / risk).toFixed(2) + ' (target ' + rew.toFixed(1) + ' pts)');
+    else if (rew != null) html += mRow('Target', 'none (placeholder: exits on time or stop)');
+  }
 
   html += mSection('Timing');
   html += mRow('Fired', s.fired_at_str);
-  html += mRow('Resolved', s.resolved_at ? String(s.resolved_at).replace('T', ' ').slice(0, 19) : null);
+  html += mRow('Resolved', s.resolved_at_str || (s.resolved_at ? String(s.resolved_at).replace('T', ' ').slice(0, 19) : null));
+  html += mRow('Expires', s.expires_at_str);
+  const bf = brokerFillsHtml(s);
+  if (bf) { html += mSection('Broker fills (Sim1)'); html += bf; }
 
-  const hasSignals = s.bar6_checkpoint || s.bar6_exit_recommended || s.delta_confirmation_state || s.touch_quality || (s.confluence_levels_at_detection && s.confluence_levels_at_detection.length);
-  if (hasSignals) {
-    html += mSection('Signals at the time');
-    if (s.bar6_exit_recommended) html += mRow('Bar-6', '🚨 EXIT NOW', 'var(--amber)');
-    else if (s.bar6_checkpoint) html += mRow('Bar-6', s.bar6_checkpoint, s.bar6_checkpoint === 'RECOVERING' ? 'var(--green)' : 'var(--red)');
-    if (s.delta_confirmation_state) html += mRow('Delta', s.delta_confirmation_state);
-    if (s.touch_quality) html += mRow('Touch quality', s.touch_quality);
-    if (s.confluence_levels_at_detection && s.confluence_levels_at_detection.length) html += mRow('Confluence', s.confluence_levels_at_detection.join(', '));
-  }
+  // 'Signals at the time' moved into the WHY IT FIRED / WHY IT EXITED boxes (2026-11-13).
 
   // Every observation-only shadow tag this trade might carry, with the $ save/cost attributed
   // to it (2026-09-16 user request) -- same tap-target tags as the row itself, spelled out with
@@ -2445,11 +2561,7 @@ function openTradeModal(id) {
     html += tagRows;
   }
 
-  if (s.historical_win_rate != null) {
-    html += mSection('Calibrated at detection');
-    html += mRow('Historical WR', (Number(s.historical_win_rate) * 100).toFixed(0) + '%');
-    html += mRow('Sample size', s.historical_sessions);
-  }
+  // 'Calibrated at detection' moved into WHY IT FIRED as 'History at fire' (2026-11-13).
 
   // Cluster dedup tags (2026-07-29): when several level names sit in the same price zone,
   // only one fires as the real trade -- the others still resolve for their own calibration
