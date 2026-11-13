@@ -32,7 +32,7 @@ import { LIVE_INSTRUMENT } from '../server/config/instruments.js';
 import { inferDirection } from '../server/config/setupTypes.js';
 import { computeCorrectedTarget, makeBarIndex, WALK_WINDOW_BARS } from '../server/services/targetCalibrationService.js';
 import { computeRigor } from '../server/services/rigorDiagnostics.js';
-import { isPlaceholderStopMethod } from '../server/services/setupEligibility.js';
+import { isPlaceholderStopMethod, isSimForwardTest } from '../server/services/setupEligibility.js';
 
 // Minimum N before we trust a computed optimal stop
 const MIN_N = 20;
@@ -117,6 +117,19 @@ export const MIN_SWEEPABLE_N = Math.ceil(MIN_N / (1 - LOOSEST_CANDIDATE_PCT));
 // >=30% shift in the trailing-30d median bar range, then re-run this same comparison)
 // -- it just has nothing to prove itself against yet in a ~1-month-old dataset.
 const CIRCUIT_BREAKER_MAX_PCT_CHANGE = 0.35;
+// PERSISTENT-SHIFT RELEASE (2026-11-13, user: 'Yes release the stale ones'; docs/SETUP_SCORING_CLOCK_EXITS_20261113.md). The breaker exists to stop run-to-run OSCILLATION. A type that
+// tripped 'pct_change_exceeded' on each of its last PERSIST_RUNS runs while every attempted stop and target in those runs (and this run) stayed inside the breaker's own band of each other
+// (max / min <= 1 + CIRCUIT_BREAKER_MAX_PCT_CHANGE) is not oscillating: the data moved and the breaker is defending a stale value. Such a shift is accepted (the implausible-skew check
+// still applies after it). Not applied to SIM_FORWARD_TEST types (a running forward test's stop / target must not change under it). PERSIST_RUNS = 7 daily runs (about one and a half
+// trading weeks): reasoned like MAX_PCT_CHANGE, not swept. On 2026-11-13, 62 types were frozen, 21 of them since 2026-10-14 with the same attempted value every day.
+const PERSIST_RUNS = 7;
+export function persistentShift(history, attemptedStop, attemptedTarget, band = CIRCUIT_BREAKER_MAX_PCT_CHANGE, runs = PERSIST_RUNS) {
+  if (!history || history.length < runs) return false;
+  const h = history.slice(0, runs);
+  if (!h.every((x) => x.reason === 'pct_change_exceeded' && x.aStop > 0 && x.aTgt > 0)) return false;
+  const st = [...h.map((x) => x.aStop), attemptedStop], tg = [...h.map((x) => x.aTgt), attemptedTarget];
+  return Math.max(...st) / Math.min(...st) <= 1 + band && Math.max(...tg) / Math.min(...tg) <= 1 + band;
+}
 // MIN_DELTA_N: every dangerous swing found the same night was triggered by exactly ONE
 // new resolved trade moving the argmax (GLOBEX_VWAP_FADE_LONG N 211->212,
 // PD_POC_FADE_SHORT N 123->124, FLOOR_R3_FADE_SHORT N 28->29) -- an argmax steered by a
@@ -152,7 +165,7 @@ function skewRatio(stop, target) {
   if (stop == null || target == null || stop <= 0 || target <= 0) return null;
   return Math.max(stop / target, target / stop);
 }
-function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarget, attemptedEv, attemptedMethod, prior, bypass = false, plausibleSkewCutoff = null }) {
+function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarget, attemptedEv, attemptedMethod, prior, bypass = false, plausibleSkewCutoff = null, persistent = false }) {
   // One-time re-baseline escape hatch (2026-08-09, rawByType_origin_status_filter). Named
   // with the date deliberately so it can't be casually reused as a generic "skip the
   // breaker" flag later -- this run's whole point is that the population feeding every
@@ -232,7 +245,9 @@ function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarg
   }
   const stopPctChange = prior.stop ? Math.abs(attemptedStop - prior.stop) / prior.stop : 0;
   const targetPctChange = prior.target ? Math.abs(attemptedTarget - prior.target) / prior.target : 0;
-  if (stopPctChange > CIRCUIT_BREAKER_MAX_PCT_CHANGE || targetPctChange > CIRCUIT_BREAKER_MAX_PCT_CHANGE) {
+  const exceeded = stopPctChange > CIRCUIT_BREAKER_MAX_PCT_CHANGE || targetPctChange > CIRCUIT_BREAKER_MAX_PCT_CHANGE;
+  if (exceeded && persistent) console.error(`  [CIRCUIT BREAKER: PERSISTENT SHIFT RELEASED] ${setupType}: tripped on each of the last ${PERSIST_RUNS} runs with a steady attempted value; accepting stop=${attemptedStop} target=${attemptedTarget} (prior stop=${prior.stop} target=${prior.target}) subject to the skew check`);
+  if (exceeded && !persistent) {
     // This branch deliberately does NOT apply the Math.min() ratchet above -- harmless, not an
     // oversight (DeepSeek review, 2026-08-20, Q8.2): reaching here requires deltaN >= required
     // (the deltaN < required check above already returned otherwise), which implies
@@ -251,7 +266,7 @@ function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarg
         priorStop: prior.stop, priorTarget: prior.target, lastRecalibratedN: baselineN } };
   }
   return { stop: attemptedStop, target: attemptedTarget, ev: attemptedEv,
-    circuitBreaker: { tripped: false, reason: 'accepted', baselineN, currentN, deltaN, lastRecalibratedN: currentN } };
+    circuitBreaker: { tripped: false, reason: exceeded && persistent ? 'persistent_shift_accepted' : 'accepted', baselineN, currentN, deltaN, lastRecalibratedN: currentN, ...(exceeded && persistent ? { priorStop: prior.stop, priorTarget: prior.target } : {}) } };
 }
 // Fallback $/pt when a setup_type has too few resolved trades to derive its own real
 // value (see the dppRes query below). CORRECTED 2026-07-17: this was hardcoded to 5,
@@ -850,6 +865,17 @@ async function main() {
   // AND (2026-08-04) as the circuit breaker's comparison baseline on every real run too --
   // no longer diagnostic-only, see applyCircuitBreaker() above.
   let priorStoredByType = {};
+  // Persistent-shift history (2026-11-13): the last PERSIST_RUNS stored rows per type, newest first, with the breaker reason and the values it refused.
+  const tripHistoryByType = {};
+  {
+    const hRes = await query(`SELECT signal_name, notes FROM (SELECT signal_name, notes, ROW_NUMBER() OVER (PARTITION BY signal_name ORDER BY run_date DESC, id DESC) rk
+      FROM performance_audit WHERE signal_type = 'OPTIMAL_STOP' AND run_date >= CURRENT_DATE - 60) x WHERE rk <= $1 ORDER BY signal_name, rk`, [PERSIST_RUNS]);
+    for (const h of hRes.rows) {
+      let n = null; try { n = typeof h.notes === 'string' ? JSON.parse(h.notes) : h.notes; } catch (_) { n = null; }
+      const cb = n?.circuitBreaker || {};
+      (tripHistoryByType[h.signal_name] ||= []).push({ reason: cb.reason ?? null, aStop: Number(cb.attemptedStop), aTgt: Number(cb.attemptedTarget) });
+    }
+  }
   {
     const priorRes = await query(`
       SELECT DISTINCT ON (signal_name) signal_name, optimal_stop, optimal_target, ev_per_trade, sample_size, notes
@@ -1278,6 +1304,7 @@ async function main() {
         attemptedStop, attemptedTarget, attemptedEv, attemptedMethod: targetMethod,
         prior: priorStoredByType[r.setup_type],
         bypass: BYPASS_BREAKER,
+        persistent: !isSimForwardTest(r.setup_type) && !isPlaceholderStopMethod(targetMethod) && persistentShift(tripHistoryByType[r.setup_type], attemptedStop, attemptedTarget),   // only a genuinely swept value may replace a frozen one
         plausibleSkewCutoff: PLAUSIBLE_SKEW_CUTOFF,
       });
       optStop = decision.stop; optTarget = decision.target; optEV = decision.ev;

@@ -122,6 +122,7 @@ export const SIM_FORWARD_TEST = new Map([
   ['STOP_SWEEP_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
   ['GLOBEX_VWAP_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
+  ['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', { addedDate: '2026-11-13', prereg: 'A30c', readAt: 30 }],   // user go 2026-11-13 'make major pivot short live'
 ]);
 export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t);
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
