@@ -123,6 +123,12 @@ export const SIM_FORWARD_TEST = new Map([
   ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
   ['GLOBEX_VWAP_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
   ['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', { addedDate: '2026-11-13', prereg: 'A30c', readAt: 30 }],   // user go 2026-11-13 'make major pivot short live'
+  ['OPEN_DRIVE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['FLOOR_R1_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['VALUE_AREA_RESPONSIVE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['PD_SESSION_MID_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['CAM_S1_FADE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['FLOOR_R3_FADE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
 ]);
 export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t);
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;

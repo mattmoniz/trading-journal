@@ -165,7 +165,7 @@ function skewRatio(stop, target) {
   if (stop == null || target == null || stop <= 0 || target <= 0) return null;
   return Math.max(stop / target, target / stop);
 }
-function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarget, attemptedEv, attemptedMethod, prior, bypass = false, plausibleSkewCutoff = null, persistent = false }) {
+function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarget, attemptedEv, attemptedMethod, prior, bypass = false, bypassLabel = null, plausibleSkewCutoff = null, persistent = false }) {
   // One-time re-baseline escape hatch (2026-08-09, rawByType_origin_status_filter). Named
   // with the date deliberately so it can't be casually reused as a generic "skip the
   // breaker" flag later -- this run's whole point is that the population feeding every
@@ -179,7 +179,7 @@ function applyCircuitBreaker({ setupType, currentN, attemptedStop, attemptedTarg
   if (bypass) {
     console.error(`  [CIRCUIT BREAKER BYPASSED -- one-time 2026-08-09 re-baseline] ${setupType}: accepting attempted stop=${attemptedStop} target=${attemptedTarget} unconditionally (prior stop=${prior?.stop ?? 'none'} target=${prior?.target ?? 'none'})`);
     return { stop: attemptedStop, target: attemptedTarget, ev: attemptedEv,
-      circuitBreaker: { tripped: false, reason: 'bypassed_for_rebaseline_20260809', attemptedStop, attemptedTarget, priorStop: prior?.stop ?? null, priorTarget: prior?.target ?? null, lastRecalibratedN: currentN } };
+      circuitBreaker: { tripped: false, reason: bypassLabel || 'bypassed_for_rebaseline_20260809', attemptedStop, attemptedTarget, priorStop: prior?.stop ?? null, priorTarget: prior?.target ?? null, lastRecalibratedN: currentN } };
   }
   const attemptedSkew = skewRatio(attemptedStop, attemptedTarget);
   const attemptedImplausible = plausibleSkewCutoff != null && attemptedSkew != null && attemptedSkew > plausibleSkewCutoff;
@@ -807,6 +807,11 @@ const DRY_RUN = process.argv.includes('--dry-run');
 // than a generic name. Deliberately requires the FULL exact flag, not a short alias, so it
 // can't be fat-fingered into a normal run.
 const BYPASS_BREAKER = process.argv.includes('--bypass-breaker-for-rebaseline-20260809');
+// One-time re-baseline 2026-11-13 (user: "I want the correct targets for all of them. Clearly the targets are incorrect"; docs/SETUP_SCORING_CLOCK_EXITS_20261113.md): every type takes its
+// freshly swept stop / target on this run, including the Sim1 forward-test types, EXCEPT where the fresh value is a placeholder (a placeholder is not a calibration). Dated on purpose, like
+// the 2026-08-09 flag, so it is not reused as a generic skip; the breaker guards normally from the next run.
+const REBASELINE_20261113 = process.argv.includes('--rebaseline-20261113');
+if (REBASELINE_20261113) console.log('CIRCUIT BREAKER RE-BASELINE 2026-11-13: genuinely swept values accepted for every type this run (placeholders excluded).');
 if (BYPASS_BREAKER) console.log('⚠️  CIRCUIT BREAKER BYPASSED THIS RUN -- one-time 2026-08-09 re-baseline. Every setup_type accepts its freshly-computed value unconditionally, regardless of size of change. Review the diff carefully before trusting anything.');
 
 async function main() {
@@ -1303,7 +1308,8 @@ async function main() {
         setupType: r.setup_type, currentN: realNStop,
         attemptedStop, attemptedTarget, attemptedEv, attemptedMethod: targetMethod,
         prior: priorStoredByType[r.setup_type],
-        bypass: BYPASS_BREAKER,
+        bypass: BYPASS_BREAKER || (REBASELINE_20261113 && !isPlaceholderStopMethod(targetMethod)),
+        bypassLabel: !BYPASS_BREAKER && REBASELINE_20261113 ? 'rebaseline_20261113_user_directed' : null,
         persistent: !isSimForwardTest(r.setup_type) && !isPlaceholderStopMethod(targetMethod) && persistentShift(tripHistoryByType[r.setup_type], attemptedStop, attemptedTarget),   // only a genuinely swept value may replace a frozen one
         plausibleSkewCutoff: PLAUSIBLE_SKEW_CUTOFF,
       });
