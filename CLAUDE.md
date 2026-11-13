@@ -211,6 +211,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Test order-path changes with scripts/test_order_path_harness.mjs (fake DTC + scratch schema 'harness'), never live tables; every scenario ends with the one-working-stop invariant. (cv-115)
 - Trading-day dates use etToday()/etDateOf()/shiftDays() (server/lib/dateMath.js), not toISOString().slice(0,10); per-day bar filters use dayEq() range form, not ts::date = $1. (cv-116)
 - Detection-pass refactors must pass node scripts/test_replay_golden.mjs (reads-only golden replay, writes suppressed); record with scripts/replay/record_schedule.sh. (cv-117)
+- Minute bars are stamped at their START (close at ts+59s): at signal time t use only ts <= floor(t)-1min (es_shared.zmove_causal). (cv-118)
 
 ## Collaboration
 

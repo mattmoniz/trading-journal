@@ -73,7 +73,7 @@ def run(dry=False):
                     if a - 10 >= n0:
                         t0, t1 = ESM.ts_of(td, en[a - 10]), ESM.ts_of(td, en[a]); (es_sql, ep), (nq_sql, npar) = es_window_sql(t0, t1)
                         cu.execute(es_sql, ep); E = pd.DataFrame(cu.fetchall(), columns=['ts', 'open', 'close']); cu.execute(nq_sql, npar); N = pd.DataFrame(cu.fetchall(), columns=['ts', 'open', 'close'])
-                        ez = ESM.zmove(ESM.frame_of(E), t0, t1, int(dr)) if len(E) else None; nz = ESM.zmove(ESM.frame_of(N), t0, t1, int(dr)) if len(N) else None
+                        ez = ESM.zmove_causal(ESM.frame_of(E), t0, t1, int(dr)) if len(E) else None; nz = ESM.zmove_causal(ESM.frame_of(N), t0, t1, int(dr)) if len(N) else None   # A24-C (2026-11-12): causal; zmove read up to 59 s after the signal (minutes are stamped at their start)
                         if ez is None or nz is None:
                             if (today - datetime.date.fromisoformat(td)).days <= GIVE_UP_DAYS: done['deferred'] += 1; continue   # ES not loaded yet: retry next night
                             row['note'] = 'ES or NQ minutes / sigma missing (roll day or gap)'

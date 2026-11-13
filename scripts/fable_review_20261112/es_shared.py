@@ -29,6 +29,15 @@ def zmove(G, t_start, t_end, d):
     if not np.isfinite([o, c, sg]).all() or sg <= 0: return None
     return d * (c - o) / sg
 
+def zmove_causal(G, t_start, t_end, d):
+    """zmove WITHOUT lookahead (prereg A52-C, 2026-11-12). Minute bars are stamped at their START (a minute's close = the last trade at ts + 59 s, checked against per-second prices), so zmove's
+    end minute floor(t_end) closes up to 59 s AFTER the signal. This ends at the last minute complete at t_end (floor(t_end) - 1 min); None when that is before the start minute or a piece is missing."""
+    s0, s1 = t_start.floor('min'), t_end.floor('min') - pd.Timedelta(minutes=1)
+    if s1 < s0 or s0 not in G.index or s1 not in G.index: return None
+    o, c, sg = G.at[s0, 'open'], G.at[s1, 'close'], G.at[s0, 'sig']
+    if not np.isfinite([o, c, sg]).all() or sg <= 0: return None
+    return d * (c - o) / sg
+
 def label(es_z, nq_z): return 'SHARED' if es_z >= HALF * nq_z else 'NQ_ONLY'
 
 def run_tests():
