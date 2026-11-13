@@ -2499,6 +2499,35 @@ function openTradeModal(id) {
   let html = '<div class="m-head"><span class="m-title" style="color:' + color + '">' + (s.setup_type || '').replace(/_/g, ' ') + '</span>' +
     '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
   html += '<div class="m-sub">' + (isRthAdjacent(s) ? 'RTH' : 'Overnight/Globex') + ' · ' + (s.origin_status || 'UNKNOWN') + ' · id ' + s.id + '</div>';
+  // Levels / timing / broker fills / tracked mechanisms first (2026-11-13, user: 'Move this to the top of the card').
+  html += mSection('Levels');
+  html += mRow('Entry', s.entry_zone_low != null ? Number(s.entry_zone_low).toFixed(2) : null);
+  html += mRow('Stop', s.stop_level != null ? Number(s.stop_level).toFixed(2) : null, 'var(--red)');
+  html += mRow('T1', s.t1_level != null ? Number(s.t1_level).toFixed(2) : null, 'var(--green)');
+  if (s.entry_zone_low != null && s.stop_level != null) {
+    const risk = Math.abs(Number(s.entry_zone_low) - Number(s.stop_level)), rew = s.t1_level != null ? Math.abs(Number(s.t1_level) - Number(s.entry_zone_low)) : null;
+    html += mRow('Risk', risk.toFixed(1) + ' pts ($' + (risk * 2).toFixed(0) + ' on 1 MNQ)');
+    if (rew != null && rew < 2000) html += mRow('Reward : risk', (rew / risk).toFixed(2) + ' (target ' + rew.toFixed(1) + ' pts)');
+    else if (rew != null) html += mRow('Target', 'none (placeholder: exits on time or stop)');
+  }
+
+  html += mSection('Timing');
+  html += mRow('Fired', s.fired_at_str);
+  html += mRow('Resolved', s.resolved_at_str || (s.resolved_at ? String(s.resolved_at).replace('T', ' ').slice(0, 19) : null));
+  html += mRow('Expires', s.expires_at_str);
+  const bf = brokerFillsHtml(s);
+  if (bf) { html += mSection('Broker fills (Sim1)'); html += bf; }
+
+  // 'Signals at the time' moved into the WHY IT FIRED / WHY IT EXITED boxes (2026-11-13).
+
+  // Every observation-only shadow tag this trade might carry, with the $ save/cost attributed
+  // to it (2026-09-16 user request) -- same tap-target tags as the row itself, spelled out with
+  // dollar figures here since the row can only show a short badge.
+  const tagRows = shadowTagRows(s);
+  if (tagRows) {
+    html += mSection('Tracked mechanisms (observation-only)');
+    html += tagRows;
+  }
 
   if (s.origin_status === 'SHADOW') {
     html += mSection('Why it did not fire live');
@@ -2532,34 +2561,6 @@ function openTradeModal(id) {
   }
   html += factorBox('WHY IT EXITED', isLoss ? 'var(--red)' : isWin ? 'var(--green)' : 'var(--amber)', exitFactorsHtml(s));
 
-  html += mSection('Levels');
-  html += mRow('Entry', s.entry_zone_low != null ? Number(s.entry_zone_low).toFixed(2) : null);
-  html += mRow('Stop', s.stop_level != null ? Number(s.stop_level).toFixed(2) : null, 'var(--red)');
-  html += mRow('T1', s.t1_level != null ? Number(s.t1_level).toFixed(2) : null, 'var(--green)');
-  if (s.entry_zone_low != null && s.stop_level != null) {
-    const risk = Math.abs(Number(s.entry_zone_low) - Number(s.stop_level)), rew = s.t1_level != null ? Math.abs(Number(s.t1_level) - Number(s.entry_zone_low)) : null;
-    html += mRow('Risk', risk.toFixed(1) + ' pts ($' + (risk * 2).toFixed(0) + ' on 1 MNQ)');
-    if (rew != null && rew < 2000) html += mRow('Reward : risk', (rew / risk).toFixed(2) + ' (target ' + rew.toFixed(1) + ' pts)');
-    else if (rew != null) html += mRow('Target', 'none (placeholder: exits on time or stop)');
-  }
-
-  html += mSection('Timing');
-  html += mRow('Fired', s.fired_at_str);
-  html += mRow('Resolved', s.resolved_at_str || (s.resolved_at ? String(s.resolved_at).replace('T', ' ').slice(0, 19) : null));
-  html += mRow('Expires', s.expires_at_str);
-  const bf = brokerFillsHtml(s);
-  if (bf) { html += mSection('Broker fills (Sim1)'); html += bf; }
-
-  // 'Signals at the time' moved into the WHY IT FIRED / WHY IT EXITED boxes (2026-11-13).
-
-  // Every observation-only shadow tag this trade might carry, with the $ save/cost attributed
-  // to it (2026-09-16 user request) -- same tap-target tags as the row itself, spelled out with
-  // dollar figures here since the row can only show a short badge.
-  const tagRows = shadowTagRows(s);
-  if (tagRows) {
-    html += mSection('Tracked mechanisms (observation-only)');
-    html += tagRows;
-  }
 
   // 'Calibrated at detection' moved into WHY IT FIRED as 'History at fire' (2026-11-13).
 
