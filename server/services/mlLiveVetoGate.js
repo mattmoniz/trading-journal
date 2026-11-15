@@ -96,7 +96,10 @@ const SCORE_TIMEOUT_MS = 500;       // DeepSeek's recommended budget -- local IP
 // real finding wired with evidence and a provisional finding wired on enthusiasm").
 // enforce=false: score and log every verdict (ml_verdicts) but never force-SHADOW a candidate.
 // Set 2026-10-04 after the forward check showed the VETO population averaging slightly positive.
-export const ML_VETO_GATE = { enabled: true, enforce: false };
+// RETIRED 2026-11-15 (user: 'Yes do the cleanup', after the Gemini Hydrogen ML review reports/gemini_ml_review_claude_handoff_2026-11-13.md): live TAKE picks lost (-$5.58/tr, 503)
+// while VETO picks made (+$1.65/tr, 1,207). enabled:false also removes a silent failure mode: with enforce:false, a scorer error/timeout still returned shadow:true (the fail-closed
+// branches below run before the enforce check), so an ML-service outage force-SHADOWed live candidates. ml_verdicts stops growing from this date.
+export const ML_VETO_GATE = { enabled: false, enforce: false };
 
 // Visibility only (2026-10-18): the gate fails CLOSED, which is invisible on the dashboard unless the scorer's /health also fails (a wedged /score
 // with a healthy /health would not show). live-flags exposes the last fail-closed event so the quick-check banner can show it. No behaviour change.

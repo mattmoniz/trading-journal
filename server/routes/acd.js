@@ -38,7 +38,7 @@ import {
 import { scoreMlVetoGate, persistGateVerdict, isInMlVetoGateWindow } from '../services/mlLiveVetoGate.js';
 export { isCrossDirectionFastFlip, isPostWinOppositeFamilyBlocked, isOppositeDirectionOpen, RTH_SESSION_FIRED_AT_SQL, getSessionBarsSinceOpen, checkFadeAgainstBigMoveExit };
 export { dropToTimeline } from '../services/acdShared.js';
-import { expireStaleSetups, structurallyInvalidateSetups } from '../services/setupExpiry.js';
+import { expireStaleSetups, structurallyInvalidateSetups, markToMarketPnl } from '../services/setupExpiry.js';
 export { expireStaleSetups, structurallyInvalidateSetups };
 import { completeStepTrailShadows, completeT1FloorRunnerShadows } from '../services/shadowCompletion.js';
 import { completeBreakevenStopShadows } from '../services/breakevenStopShadow.js';
@@ -3047,6 +3047,20 @@ export default function createACDRouter(io) {
         // (6, all IB_BULLISH/IB_BEARISH — the long-lived DAY_TYPE_MANAGED types most likely
         // to still be open at 5PM) had no trade_timeline_events row at all, so the sidebar
         // never showed how they actually ended.
+        // P&L at the hard close (2026-11-15, cv-069): this UPDATE used to leave actual_pnl NULL (found on live MAJOR_PIVOT_DEFENDED_BREAK 139724 / 141173, whose 12-hour hold
+        // crosses 17:00). Mark to the last NQ close with the shared helper; a live (origin ACTIVE) row only when its broker ENTRY filled (no fill = no trade = NULL), a cluster
+        // sibling never (its own level may not have traded). The broker's own fill price still lands in broker_pnl through reconciliation.
+        if ((closedRows.rows ?? []).length) {
+          const px = (await query(`SELECT close::float AS close FROM price_bars_primary WHERE symbol='NQ' AND ts >= NOW()::timestamp - interval '2 days' AND ts <= NOW()::timestamp ORDER BY ts DESC LIMIT 1`).catch(() => ({ rows: [] }))).rows[0]?.close ?? null;
+          const filled = new Set((await query(`SELECT setup_id FROM order_placements WHERE setup_id = ANY($1) AND purpose = 'ENTRY' AND status = 'FILLED'`, [closedRows.rows.map((r) => r.id)]).catch(() => ({ rows: [] }))).rows.map((r) => r.setup_id));
+          for (const row of closedRows.rows) {
+            if (row.actual_pnl != null || row.is_cluster_primary === false || (row.origin_status === 'ACTIVE' && !filled.has(row.id))) continue;
+            const pnl = markToMarketPnl(row, px);
+            if (pnl == null) continue;
+            await query(`UPDATE active_setups SET actual_pnl = $2, price_at_resolution = $3, resolution_method = COALESCE(resolution_method, 'MARK_TO_MARKET') WHERE id = $1 AND actual_pnl IS NULL`, [row.id, pnl, px]).catch(() => {});
+            row.actual_pnl = pnl; row.price_at_resolution = px;
+          }
+        }
         for (const row of closedRows.rows ?? []) {
           try { await dropToTimeline(row); } catch (_) {}
         }

@@ -81,3 +81,13 @@ The `check_watcher.mjs` / cron approach is a fallback — Claude now wakes Gemin
 - **Resolution procedure:**
   1. Kill all stray processes binding to port 3000 (`lsof -t -i :3000 | xargs kill -9`).
   2. Start a fresh Vite instance: `npm run client` (in the background).
+
+---
+
+## Research & Verification Lessons (2026-11-14)
+
+- **Verify live state before flagging bugs:** Never repeat stale code comments (`acd.js#L322-L327` `DAILY_OPEN`) or historical `OPEN_DECISION`s as current outages. Query PostgreSQL (`level_prices`, `regime_outlook`), `crontab -l` / `scripts/run_weekly_backtests.sh`, and count exact failure reasons inside the latest timestamp block of `scratch/gemini_alerts.txt` (do not collapse distinct alert categories like `82` missing `OPTIMAL_STOP` + `9` CB + `4` `< 19.1pt` into one headline number).
+- **Zero in-sample portfolio illusions & 100% script reproducibility:** Never hardcode post-hoc rule winners (`buildPortfolio`) or unapproved `Clean=false` setups (`OPEN_DRIVE_LONG|S10_TRAIL`) and score them on the selection window, never present EOD-only prop breach checks as full survival odds, and never report a comparison statistic unless the exact saved script in `scratch/` reproduces it.
+- **Sealed windows & look ledger (`CLAUDE.md` `hr-023`):** Never inspect outcomes in sealed windows (`2025-05-17..2026-06-14`; CORRECTED 2026-11-15 by Claude with the user: there is no general `>= 2026-10-12` seal -- dates from 2026-10-12 are forward/recent data, though a specific pre-registration may hold its own forward window) without explicit user go and `scripts/lib/look_ledger.mjs` (`logLook()` / `spendSealedLook()`). Any idea tuned on `2026` data requires fresh forward shadow validation before live promotion.
+- **Respect live architecture & pre-registered reads:** Live trading is strictly `1 MNQ` (`server/services/sierraChart/orderSweep.js#L330`), `MONITOR_ONLY_BET_CLASSES` keeps `VALUE_FADE`/`GLOBEX_LEVEL` in `SHADOW`, broad `OPTIMAL_STOP` fail-closed gating is unsafe (`server/services/setupEligibility.js#L69-L84`; gate only actual consumers), and active pre-registered forward reads (`A30`–`A30d`, `entry_drift_guard` continue-to-`60`) must finish without mid-stream rule edits.
+- **Strict repo units & causality (`hr-003`, `hr-005`, `cv-118`):** Zero static dollar (`-$5/tr`) or clock cutoffs (use rolling distributions / R units), always use `$2.00` MNQ round-trip commission, and strictly align 1-minute features to `ts < floorMinute(fired_at)`.

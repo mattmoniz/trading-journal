@@ -14,6 +14,16 @@ import { dropToTimeline } from './acdShared.js';
 import { getLatestBars } from './priceRetrieval.js';
 
 // Expires any ACTIVE/SHADOW setups past their expires_at; emits socket events.
+/** Mark-to-market P&L of an open row at `close` (dollars, 1 contract, net of commission); null when direction, entry or price is unknown.
+ *  Shared by expireStaleSetups() below and the 17:00 ET hard close in server/routes/acd.js (2026-11-15: that close wrote SESSION_CLOSED with actual_pnl NULL, cv-069). */
+export function markToMarketPnl(row, close) {
+  const direction = resolveDirection(row);
+  const entry = row.entry_zone_high ?? row.entry_zone_low;
+  if (direction == null || close == null || entry == null) return null;
+  const long = direction === 'LONG';
+  return Math.round(((long ? (close - entry) : (entry - close)) * LIVE_INSTRUMENT.dollarsPerPoint - LIVE_INSTRUMENT.commissionPerRoundTrip) * 100) / 100;
+}
+
 export async function expireStaleSetups(io) {
   const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
 
@@ -90,14 +100,7 @@ export async function expireStaleSetups(io) {
     // convention for un-scoreable rows here. No separate logging needed at this call site:
     // the main resolveSetupsByPrice() loop already logs every disagreement loudly when it
     // first encounters the row; this backstop just inherits the same null outcome.
-    const direction = resolveDirection(row);
-    const entry = row.entry_zone_high ?? row.entry_zone_low;
-    let pnl = null;
-    if (direction != null && lastKnownClose != null && entry != null) {
-      const long = direction === 'LONG';
-      pnl = Math.round(((long ? (lastKnownClose - entry) : (entry - lastKnownClose))
-        * LIVE_INSTRUMENT.dollarsPerPoint - LIVE_INSTRUMENT.commissionPerRoundTrip) * 100) / 100;
-    }
+    const pnl = markToMarketPnl(row, lastKnownClose);
     const upd = await query(`
       UPDATE active_setups
       SET status='EXPIRED', resolution='TIME_EXPIRED', resolution_method=$2, actual_outcome='TIME_EXPIRED',
