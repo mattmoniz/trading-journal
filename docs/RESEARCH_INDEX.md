@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-13 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-15 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-160 documents · 286 looks since 2026-10-25 · 1157 claims since 2026-10-25
+161 documents · 290 looks since 2026-10-25 · 1161 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (17 trading days, 2026-10-25..2026-11-13). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$23.61/day, day-blocked 95% CI [-$444.15, +$454.42], halves +$11.93 / +$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (17 trading days, 2026-10-25..2026-11-13). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$135.68/day, day-blocked 95% CI [-$336.45, +$611.92], halves +$11.93 / +
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -885,6 +885,11 @@ Entry drift guard: pre-registration of the log-only period (2026-11-12)
 - Claims (1):
   - `entry_drift_guard_log_only_20261112` [not_checked / PROVISIONAL]: FORWARD LOG REGISTERED AT ITS START, NO RESULT. Entry drift guard in LOG_ONLY mode (server/services/entryDriftGuard.js, one call in orderSweep.sweepEntries for AMT_TELL_ / VACUUM_EXP_ market entries): risk inflation at submit agai
 
+## GEMINI_FORWARD_SHADOWS_PREREG_20261115
+Three forward shadow logs from the Gemini Hydrogen work (pre-registration)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -943,3 +948,7 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #206 2026-11-09 `capitulation_exit` (EXPLORE, 0 tests) prereg: none; script: scripts/capitulation_exit_illustration_20261109.mjs; claim: capitulation_exit_illustration_20261109
 - #262 2026-11-10 `exit_profile_mfe_20261110` (EXPLORE, 0 tests) prereg: none; script: scripts/vacuum_sim/exit_profile.py; claim: exit_profile_mfe_20261110_descriptive
 - #265 2026-11-10 `runner_flow_exit_20261110` (EXPLORE, 0 tests) prereg: docs/OPEN_THREADS.md; script: scripts/vacuum_sim/runner_flow_count.py; claim: runner_flow_exit_20261110
+- #337 2026-11-14 `gemini_dynamic_target_20261114` (SEALED, 1 tests) prereg: docs/CORE_RTH_FADE_DYNAMIC_TARGET_SPEC_20261114.md; script: scratch/backtest_final_target_ruleset.mjs; claim: gemini_dynamic_target_20261114_sealed
+- #338 2026-11-14 `gemini_swing10_20261113` (SEALED, 1 tests) prereg: reports/gemini_swing10_claude_handoff_2026-11-13.md; script: scratch/gemini_swing10_full3yr_thirds_audit.mjs; claim: gemini_swing10_20261113_sealed
+- #339 2026-11-14 `gemini_regime_weekly_20261113` (SEALED, 1 tests) prereg: reports/gemini_regime_weekly_audit_claude_handoff_2026-11-13.md; script: n/a; claim: gemini_regime_weekly_20261113_sealed
+- #340 2026-11-14 `gemini_gbx_2000v_20261113` (SEALED, 1 tests) prereg: reports/gemini_gbx_2000v_dynamic_handoff_2026-11-13.md; script: scratch/gemini_gbx_dynamic_thirds_rigor.py; claim: gemini_gbx_2000v_20261113_sealed

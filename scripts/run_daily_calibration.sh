@@ -149,6 +149,11 @@ timed_step daily ./venv/bin/python3 scripts/structure_model/run_nightly.py
 timed_step daily /usr/bin/node scripts/capitulation_exit_shadow.mjs
 # Level-confluence tag logger (register row 33, docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md): append-only tags on every tell / vacuum / turn-signal fire; writes level_confluence_tags only, no order, no setup change.
 timed_step daily /usr/bin/node scripts/level_confluence_tags.mjs
+# Forward shadow logs from the Gemini Hydrogen work (docs/GEMINI_FORWARD_SHADOWS_PREREG_20261115.md, user 2026-11-15 '3. Yes'): blind counts only, written to
+# public/forward_shadow_counts.json for the research board (which raises the read-due decision). Each read is run ONCE by hand at its count (`... read`).
+timed_step daily /usr/bin/node --max-old-space-size=4096 scripts/forward/core_fade_target_forward.mjs count
+timed_step daily /bin/bash -c 'ulimit -v 6000000; ./venv/bin/python3 scripts/forward/gbx_2000v_forward.py count'
+timed_step daily ./venv/bin/python3 scripts/forward/early_direction_forward.py count
 timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs
 # Research board read-due check (2026-11-12, user 'How do I not lose sight of this?'): raises one OPEN_DECISION per board item whose read or first step is due; writes only OPEN_DECISION rows.
 timed_step daily /usr/bin/node scripts/research_board_due.mjs

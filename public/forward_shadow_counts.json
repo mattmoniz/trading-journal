@@ -1,0 +1,24 @@
+{
+ "coreFadeTargets": {
+  "n": 0,
+  "target": 60,
+  "since": "2026-11-16",
+  "updated": "2026-11-15T20:23:26.063Z"
+ },
+ "gbx2000v": {
+  "n": 0,
+  "target": 60,
+  "since": "2026-11-16",
+  "last_session": "2026-11-13",
+  "updated": "2026-11-15T20:24:10.057017Z"
+ },
+ "earlyDirection": {
+  "n_with": 0,
+  "n_against": 0,
+  "n_none": 0,
+  "target": 60,
+  "since": "2026-11-16",
+  "labelled_days": 0,
+  "updated": "2026-11-15T20:24:55.406679+00:00"
+ }
+}
