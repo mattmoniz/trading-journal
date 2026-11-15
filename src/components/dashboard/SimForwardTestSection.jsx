@@ -16,7 +16,7 @@ export default function SimForwardTestSection({ board }) {
       <div style={{ ...small, marginBottom: 6 }}>Counts only until each read (no results shown before it). Started {String(board.start || '').slice(0, 16)} ET.</div>
       {(board.streams || []).map((s) => (
         <div key={s.name} style={{ fontSize: 13, padding: '2px 0' }}>
-          <b>{s.name}</b> <span style={{ color: '#94a3b8' }}>({s.session})</span>: <b>{s.resolved_filled || 0} / {board.readAt}</b> traded and closed · {s.fires || 0} fires: {s.live || 0} live, {s.shadowed || 0} stayed shadow
+          <b>{s.name}</b> <span style={{ color: '#94a3b8' }}>({s.session})</span>: <b>{s.resolved_filled || 0} / {s.readAt || board.readAt}</b> traded and closed · {s.fires || 0} fires: {s.live || 0} live, {s.shadowed || 0} stayed shadow
           {s.closed_without_fill ? <span style={{ color: '#f59e0b' }}>, {s.closed_without_fill} closed without a fill</span> : null}
           {s.active ? null : <span style={{ color: '#ef4444' }}> · exemption removed</span>}
         </div>))}

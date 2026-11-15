@@ -11,9 +11,13 @@ const STREAMS = [
   { name: 'Stop sweep (long + short)', types: ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT'], session: 'RTH' },
   { name: 'Floor pivot fade short (overnight)', types: ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT'], session: 'Globex' },
   { name: 'Globex VWAP fade short', types: ['GLOBEX_VWAP_FADE_SHORT'], session: 'both' },
+  // A30c / A30d (2026-11-13): counted from the restart that loaded them (perf_snapshots DEPLOY cd65d22db0+ at 07:55:48 ET); read targets from SIM_FORWARD_TEST
+  ...['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', 'OPEN_DRIVE_LONG', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'VALUE_AREA_RESPONSIVE_SHORT', 'PD_SESSION_MID_FADE_SHORT_OVERNIGHT', 'CAM_S1_FADE_LONG', 'FLOOR_R3_FADE_SHORT']
+    .map((t) => ({ name: t.toLowerCase().replace(/_/g, ' ').replace(/ overnight$/, ' (overnight)').replace(/^pd /, 'PD ').replace(/^cam s1/, 'Cam S1').replace(/^floor r(\d)/, 'Floor R$1').replace(/^./, (c) => c.toUpperCase()),
+      types: [t], session: /OVERNIGHT/.test(t) ? 'Globex' : 'RTH', start: '2026-11-13 07:55:48', readAt: SIM_FORWARD_TEST.get(t)?.readAt })),
 ];
 export const NEXT = [
-  `Each stream is read ONCE at ${READ_AT} resolved live trades with a broker fill: positive mean, interval above zero and still positive without the 5 best days = keep on Sim1 and register for Q1 2027; otherwise back to shadow.`,
+  `Each stream is read ONCE at its own target (${READ_AT}; major pivot defended break short at 30, A30c) of resolved live trades with a broker fill, counted from its own start (A30/A30b 11-12 08:55, A30c/A30d 11-13 07:55 ET): positive mean, interval above zero and still positive without the 5 best days = keep on Sim1 and register for Q1 2027; otherwise back to shadow.`,
   'Fires that stay SHADOW (another position open, an opposite-direction trade, a gate) do not count; the card shows how many, so a stream that never gets orders is visible.',
   'Day regime log (A34): read once at 60 forward days: dense-map days at least 200 dollars a day worse than sparse ones, or gap-down days at least 200 better, each with the interval clear of zero = a day-filter candidate.',
   `The drift guard is read once at 30 filled market entries: enforce only if it flags the large misses and the skipped trades did not do better (docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md).`,
@@ -38,8 +42,8 @@ const GUARD_SQL = `
 export async function simForwardTestSummary(queryFn = query) {
   const exempt = new Set(SIM_FORWARD_TEST.keys()), streams = [];
   for (const s of STREAMS) {
-    const r = (await queryFn(STREAM_SQL, [s.types, START])).rows[0];
-    streams.push({ ...s, active: s.types.every((t) => exempt.has(t)), ...r, toRead: Math.max(0, READ_AT - (r.resolved_filled || 0)) });
+    const r = (await queryFn(STREAM_SQL, [s.types, s.start || START])).rows[0];
+    streams.push({ ...s, active: s.types.every((t) => exempt.has(t)), ...r, toRead: Math.max(0, (s.readAt || READ_AT) - (r.resolved_filled || 0)) });
   }
   const guard = (await queryFn(GUARD_SQL)).rows[0];
   // A34 day-regime log (counts only): forward days logged, and how many fall in the gap-down / dense cells (dense = above the median of the previous 60 logged days).
