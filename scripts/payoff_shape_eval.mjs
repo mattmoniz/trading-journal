@@ -2,22 +2,11 @@
 // Usage: ulimit -v 6000000; node scripts/payoff_shape_eval.mjs     (sealed window 2025-05-17..2026-06-14 is never read)
 import { query } from '../server/db.js';
 import { MTM_CLAUSE } from './backtest_setup_status.mjs';
-const SETUPS = ['PW_POC_FADE_SHORT_OVERNIGHT', 'GLOBEX_FLUSH_REVERSAL_SHORT'], MIRROR = ['GLOBEX_FLUSH_REVERSAL_LONG'], BOOT = 3000, SIMS = 20000, TARGET = 3000, TRAIL = 2000, CAP = 300;
+import { simulate, dayBoot, mean, rnd } from './lib/payoffSim.mjs';
+const SETUPS = ['PW_POC_FADE_SHORT_OVERNIGHT', 'GLOBEX_FLUSH_REVERSAL_SHORT'], MIRROR = ['GLOBEX_FLUSH_REVERSAL_LONG'], SIMS = 20000, TARGET = 3000, TRAIL = 2000, CAP = 300;
 const PERIODS = [['FORWARD (ACTIVE+SHADOW)', `origin_status IN ('ACTIVE','SHADOW') AND trade_date >= '2026-06-15'`], ['EXPLORE (BACKFILL replay)', `origin_status = 'BACKFILL' AND trade_date <= '2025-05-16'`]];
 const BASIS = `${MTM_CLAUSE} AND ib_window_stale_basis IS NOT TRUE AND stale_entry_price_basis IS NOT TRUE AND late_fill_past_expiry_basis IS NOT TRUE AND bad_bars_basis IS NOT TRUE AND stale_levels_basis IS NOT TRUE`;
-const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN), f2 = (n) => (Number.isFinite(n) ? n.toFixed(2) : 'n/a'), f0 = (n) => (Number.isFinite(n) ? n.toFixed(0) : 'n/a');
-let seed = 20261116; const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
-async function simulate(row, dir) {   // flipped / original direction with the SAME entry, stop distance, target distance and clock window; pnl in dollars (points x 2 - 2)
-  if (!row.expires_at) return null; const end = row.expires_at, bars = (await query(`SELECT open::float o, high::float h, low::float l, close::float c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= date_trunc('minute', $1::timestamp) + interval '1 minute' AND ts < $2::timestamp ORDER BY ts`, [row.fired_at, end])).rows;
-  if (!bars.length) return null; const e = row.entry, sPx = e - dir * row.sd, tPx = e + dir * row.td;
-  for (const b of bars) { if (dir > 0 ? b.l <= sPx : b.h >= sPx) { const fill = dir > 0 ? Math.min(sPx, b.o) : Math.max(sPx, b.o); return dir * (fill - e) * 2 - 2; } if (dir > 0 ? b.h >= tPx : b.l <= tPx) return row.td * 2 - 2; }
-  return dir * (bars[bars.length - 1].c - e) * 2 - 2;
-}
-function dayBoot(rows, valFn) {   // day-blocked bootstrap of the mean; +1-smoothed two-sided p
-  const by = new Map(); for (const r of rows) { if (!by.has(r.d)) by.set(r.d, []); by.get(r.d).push(valFn(r)); } const days = [...by.values()], xs = [];
-  for (let i = 0; i < BOOT; i++) { let s = 0, n = 0; for (let k = 0; k < days.length; k++) { const g = days[Math.floor(rnd() * days.length)]; for (const v of g) { s += v; n++; } } xs.push(s / n); }
-  xs.sort((a, b) => a - b); const le = xs.filter((x) => x <= 0).length, ge = xs.filter((x) => x >= 0).length; return { lo: xs[Math.floor(xs.length * 0.025)], hi: xs[Math.floor(xs.length * 0.975)], p: Math.min(1, 2 * (Math.min(le, ge) + 1) / (xs.length + 1)), days: days.length };
-}
+const f2 = (n) => (Number.isFinite(n) ? n.toFixed(2) : 'n/a'), f0 = (n) => (Number.isFinite(n) ? n.toFixed(0) : 'n/a');
 function passRace(rows) {   // v2: resample NIGHTS (a replica pool per simulation = estimation uncertainty), trailing limit applied at the END of each night; success +TARGET before a TRAIL drawdown from the running high
   const by = new Map(); for (const r of rows) by.set(r.d, (by.get(r.d) || 0) + r.pnl); const nights = [...by.values()]; let pass = 0, fail = 0; const n = [];
   for (let s2 = 0; s2 < SIMS; s2++) { const pool = nights.map(() => nights[Math.floor(rnd() * nights.length)]); let bal = 0, hi = 0, t = 0; for (; t < CAP; t++) { bal += pool[Math.floor(rnd() * pool.length)]; if (bal > hi) hi = bal; if (bal >= TARGET) { pass++; break; } if (hi - bal >= TRAIL) { fail++; break; } } n.push(t + 1); }

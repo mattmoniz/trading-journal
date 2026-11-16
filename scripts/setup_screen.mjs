@@ -1,0 +1,50 @@
+// Systematic payoff screen of every setup type (N >= 25) + the book-level low-volatility test: docs/SETUP_SCREEN_PREREG_20261116.md (look logged by family setup_screen_20261116).
+// Winners are INCLUDED everywhere. Usage: ulimit -v 6000000; node scripts/setup_screen.mjs      (sealed window 2025-05-17..2026-06-14 is never read)
+import { query } from '../server/db.js';
+import { MTM_CLAUSE } from './backtest_setup_status.mjs';
+import { simulate, dayBoot, mean } from './lib/payoffSim.mjs';
+import { inferDirection } from '../server/config/setupTypes.js';
+const MIN_N = 25, MIN_NIGHTS = 15, BOOT_P = 20000, NO_PLACEBO = ['AMT_TELL_', 'OVERNIGHT_ORDERFLOW_', 'IB_LOW_PNR'], BASIS = `${MTM_CLAUSE} AND ib_window_stale_basis IS NOT TRUE AND stale_entry_price_basis IS NOT TRUE AND late_fill_past_expiry_basis IS NOT TRUE AND bad_bars_basis IS NOT TRUE AND stale_levels_basis IS NOT TRUE`;
+const f2 = (n) => (Number.isFinite(n) ? n.toFixed(2) : 'n/a'), f0 = (n) => (Number.isFinite(n) ? n.toFixed(0) : 'n/a');
+const rows = (await query(`SELECT id, setup_type, COALESCE(bet_class, 'NULL') bc, trade_date::text d, fired_at::text fired_at, expires_at::text expires_at, entry_zone_low::float entry, stop_level::float stop, t1_level::float t1, actual_pnl::float pnl, resolution
+  FROM active_setups WHERE is_cluster_primary AND actual_pnl IS NOT NULL AND entry_zone_low IS NOT NULL AND stop_level IS NOT NULL AND t1_level IS NOT NULL AND origin_status IN ('ACTIVE','SHADOW') AND trade_date >= '2026-06-15' AND NOT (fired_at::time >= '16:00' AND fired_at::time < '18:00') AND ${BASIS}`)).rows
+  .map((r) => ({ ...r, sd: r.entry != null && r.stop != null ? Math.abs(r.entry - r.stop) : null, td: r.entry != null && r.t1 != null ? Math.abs(r.t1 - r.entry) : null, dir: inferDirection(r.setup_type) === 'SHORT' ? -1 : inferDirection(r.setup_type) === 'LONG' ? 1 : 0 }));
+const by = new Map(); for (const r of rows) { if (!by.has(r.setup_type)) by.set(r.setup_type, []); by.get(r.setup_type).push(r); }
+const fam = [...by.entries()].filter(([, a]) => a.length >= MIN_N).sort((a, b) => b[1].length - a[1].length);
+console.log(`population ${rows.length} trades, ${by.size} setup types, FAMILY (N >= ${MIN_N}) = ${fam.length} types, ${fam.filter(([, a]) => a[0].dir !== 0).length} directional (placebo-testable)`);
+const exp = new Map((await query(`SELECT setup_type, count(*)::int n, avg(actual_pnl)::float m FROM active_setups WHERE is_cluster_primary AND actual_pnl IS NOT NULL AND origin_status = 'BACKFILL' AND trade_date <= '2025-05-16' GROUP BY 1`)).rows.map((r) => [r.setup_type, r]));
+const out = [];
+for (const [st, a] of fam) {
+  const pn = a.map((r) => r.pnl), wins = pn.filter((x) => x > 0), losses = pn.filter((x) => x <= 0), aw = mean(wins), al = mean(losses), ci = dayBoot(a, (r) => r.pnl), dp = new Map(); for (const r of a) dp.set(r.d, (dp.get(r.d) || 0) + r.pnl);
+  const dv = [...dp.values()].sort((x, y) => y - x), tot = dv.reduce((x, y) => x + y, 0), o = { st, n: a.length, nights: dp.size, wr: wins.length / pn.length, aw, al, payoff: al ? Math.abs(aw / al) : NaN, mean: mean(pn), ci, tgt: a.filter((r) => r.resolution === 'TARGET_HIT').length / a.length, top5: tot > 0 ? dv.slice(0, 5).filter((x) => x > 0).reduce((x, y) => x + y, 0) / tot : NaN, exploreN: exp.get(st)?.n ?? 0, exploreMean: exp.get(st)?.m ?? NaN, dir: a[0].dir };
+  if (o.dir !== 0 && !NO_PLACEBO.some((p) => st.startsWith(p))) { const sim = [], wins = []; for (const r of a) { if (r.sd == null || r.td == null || !r.expires_at) continue;
+      const rr = st.startsWith('VACUUM_EXP_') ? { ...r, expires_at: new Date(new Date(r.fired_at.replace(' ', 'T') + 'Z').getTime() + 31 * 60000).toISOString().slice(0, 19).replace('T', ' ') } : r;   // VACUUM_EXP_: designed 30-bar hold
+      const fl = await simulate(rr, -r.dir), og = await simulate(rr, r.dir); if (fl != null && og != null) { sim.push({ d: r.d, v: r.pnl - fl, fl, og, pnl: r.pnl }); wins.push((new Date(rr.expires_at.replace(' ', 'T') + 'Z') - new Date(r.fired_at.replace(' ', 'T') + 'Z')) / 60000); } }
+    o.simN = sim.length; o.agree = sim.length ? sim.filter((x) => (x.og > 0) === (x.pnl > 0)).length / sim.length : NaN; o.winMin = wins.length ? [...wins].sort((x, y) => x - y)[Math.floor(wins.length / 2)] : NaN;
+    if (sim.length >= 10) { o.paired = dayBoot(sim, (x) => x.v, BOOT_P); o.pairedMean = mean(sim.map((x) => x.v)); o.flipMean = mean(sim.map((x) => x.fl)); } }
+  out.push(o);
+}
+// Holm across the directional setups' paired p-values
+const tested = out.filter((o) => o.paired && o.nights >= MIN_NIGHTS && o.agree >= 0.8), ord = [...tested].sort((a, b) => a.paired.p1 - b.paired.p1); let run = 0; ord.forEach((o, k) => { run = Math.max(run, Math.min(1, o.paired.p1 * (tested.length - k))); o.holm = run; });
+console.log(`\nplaceboed ${out.filter((o) => o.paired).length}; UNRELIABLE (original-direction sim agrees < 80%): ${out.filter((o) => o.paired && o.agree < 0.8).map((o) => o.st).join(', ') || 'none'}; fewer than ${MIN_NIGHTS} nights (outside the family): ${out.filter((o) => o.paired && o.nights < MIN_NIGHTS).length}`);
+console.log(`K1 = ${tested.length} setups in the Holm family (placebo-tested, >= ${MIN_NIGHTS} nights, sim agreement >= 80%); one-sided paired p, ${BOOT_P} resamples, Holm 0.10\n`);
+const hdr = 'setup_type'.padEnd(42) + 'N'.padStart(4) + 'nts'.padStart(4) + ' win%'.padStart(6) + ' avgW'.padStart(6) + ' avgL'.padStart(6) + ' pay'.padStart(5) + ' tgt%'.padStart(6) + '   mean  [CI lo, hi]'.padEnd(26) + ' flip  paired p1    Holm  simN agr% win(min) expN/mean';
+console.log(hdr);
+for (const o of [...out].sort((a, b) => (b.paired ? b.paired.lo : -1e9) - (a.paired ? a.paired.lo : -1e9) || b.mean - a.mean)) console.log(`${o.st.padEnd(42)}${String(o.n).padStart(4)}${String(o.nights).padStart(4)}${f0(100 * o.wr).padStart(6)}${f0(o.aw).padStart(6)}${f0(o.al).padStart(6)}${f2(o.payoff).padStart(5)}${f0(100 * o.tgt).padStart(6)}  ${f2(o.mean).padStart(7)} [${f2(o.ci.lo)}, ${f2(o.ci.hi)}]`.padEnd(98) + (o.paired ? ` ${f2(o.flipMean).padStart(6)} ${f2(o.pairedMean).padStart(7)} ${o.paired.p1.toFixed(4)} ${o.holm == null ? '  n/a ' : o.holm.toFixed(3)} ${String(o.simN).padStart(4)} ${f0(100 * o.agree).padStart(4)} ${f0(o.winMin).padStart(6)}` : '   (no placebo)') + `  ${o.exploreN}/${f2(o.exploreMean)}`);
+console.log('\n=== SCREEN-POSITIVE (Holm paired p < 0.10 AND mean CI above 0 AND N >= 25) ===');
+const sp = tested.filter((o) => o.holm < 0.10 && o.ci.lo > 0); console.log(sp.length ? sp.map((o) => `${o.st}: mean ${f2(o.mean)} CI [${f2(o.ci.lo)}, ${f2(o.ci.hi)}] paired ${f2(o.pairedMean)} Holm ${o.holm.toFixed(3)} N ${o.n}`).join('\n') : '(none)');
+console.log('\n=== LEADS, uncorrected (one-sided paired p < 0.05 AND mean CI above 0): hypotheses for forward reads, NOT findings ===');
+const ld = tested.filter((o) => o.paired.p1 < 0.05 && o.ci.lo > 0 && !(o.holm < 0.10)); console.log(ld.length ? ld.map((o) => `${o.st}: N ${o.n}, nights ${o.nights}, mean ${f2(o.mean)} CI [${f2(o.ci.lo)}, ${f2(o.ci.hi)}], flipped ${f2(o.flipMean)}, paired ${f2(o.pairedMean)} p1 ${o.paired.p1.toFixed(4)}, payoff ${f2(o.payoff)}, top-5 nights ${f0(100 * o.top5)}%, explore ${o.exploreN}/${f2(o.exploreMean)}`).join('\n') : '(none)');
+const mn = out.filter((o) => o.mean > 0 && o.ci.lo > 0 && !o.paired); if (mn.length) console.log(`\nundirected setups with mean CI above 0 (no placebo possible): ${mn.map((o) => `${o.st} N ${o.n} mean ${f2(o.mean)}`).join('; ')}`);
+// book-level low-volatility test: ALL trades (not only the family), mean pnl in the LOW GARCH tercile minus the others, day-blocked
+const g = (await query(`SELECT signal_name d, (notes::jsonb ->> 'scale')::float s FROM performance_audit WHERE signal_type = 'GARCH_VOL_SCALE' AND signal_name ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' ORDER BY signal_name`)).rows.filter((r) => Number.isFinite(r.s)), gd = g.map((r) => r.d), gs = new Map(g.map((r) => [r.d, r.s]));
+const tercile = (d) => { const j = gd.indexOf(d); if (j < 60) return null; const pool = gd.slice(Math.max(0, j - 250), j).map((x) => gs.get(x)), v = gs.get(d); if (v == null) return null; const q = pool.filter((x) => x < v).length / pool.length; return q < 1 / 3 ? 'low' : q < 2 / 3 ? 'mid' : 'high'; };
+const bk = rows.map((r) => ({ ...r, t: tercile(r.d) })).filter((r) => r.t); const low = bk.filter((r) => r.t === 'low'), rest = bk.filter((r) => r.t !== 'low');
+const diff = (s) => mean(s.filter((r) => r.t === 'low').map((r) => r.pnl)) - mean(s.filter((r) => r.t !== 'low').map((r) => r.pnl));
+const by2 = new Map(); for (const r of bk) { if (!by2.has(r.d)) by2.set(r.d, []); by2.get(r.d).push(r); } const days = [...by2.values()], xs = []; let seed = 99; const rn = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+for (let i = 0; i < 3000; i++) { const s = []; for (let k = 0; k < days.length; k++) s.push(...days[Math.floor(rn() * days.length)]); const v = diff(s); if (Number.isFinite(v)) xs.push(v); } xs.sort((a, b) => a - b);
+const le = xs.filter((x) => x <= 0).length, ge = xs.filter((x) => x >= 0).length;
+console.log(`\n=== BOOK-LEVEL LOW-VOLATILITY TEST (all ${bk.length} trades with a GARCH tercile, ${days.length} dates) ===`);
+console.log(`low-vol mean ${f2(mean(low.map((r) => r.pnl)))} (N ${low.length})   other mean ${f2(mean(rest.map((r) => r.pnl)))} (N ${rest.length})   low minus other ${f2(diff(bk))}  day-block 95% CI [${f2(xs[Math.floor(xs.length * 0.025)])}, ${f2(xs[Math.floor(xs.length * 0.975)])}]  p ${Math.min(1, 2 * (Math.min(le, ge) + 1) / (xs.length + 1)).toFixed(4)}`);
+for (const bc of [...new Set(bk.map((r) => r.bc))].filter((c) => bk.filter((r) => r.bc === c).length >= 200)) { const a = bk.filter((r) => r.bc === bc); console.log(`   (descriptive) ${bc.padEnd(22)} low ${f2(mean(a.filter((r) => r.t === 'low').map((r) => r.pnl)))} (N ${a.filter((r) => r.t === 'low').length})   mid ${f2(mean(a.filter((r) => r.t === 'mid').map((r) => r.pnl)))}   high ${f2(mean(a.filter((r) => r.t === 'high').map((r) => r.pnl)))}`); }
+process.exit(0);
