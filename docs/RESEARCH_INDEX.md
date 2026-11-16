@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-171 documents · 320 looks since 2026-10-25 · 1292 claims since 2026-10-25
+171 documents · 323 looks since 2026-10-25 · 1293 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -936,8 +936,9 @@ Payoff-shape evaluation of two Globex shadow setups that carried the 2026-11-15/
 
 ## PUSH_STATE_GATE_DESIGN_20261116
 Push-state recognition and trade gating: DESIGN (phase 1 of 3 per hr-031; written 2026-11-16 BEFORE any push label is joined to any outcome)
-- Looks (1): #370 push_gate_baseline_20261116 (EXPLORE, 0 tests, 2026-11-16)
-- Claims: none recorded against this doc
+- Looks (4): #370 push_gate_baseline_20261116 (EXPLORE, 0 tests, 2026-11-16); #371 push_state_layer_a_20261116 (EXPLORE, 4 tests, 2026-11-16); #372 push_state_layer_a_20261116 (EXPLORE, 4 tests, 2026-11-16); #373 push_state_layer_b_read1_20261116 (FORWARD, 4 tests, 2026-11-16)
+- Claims (1):
+  - `push_state_v1_read1_20261116` [prereg_null_informative_rth / PROVISIONAL]: push-v1 (frozen causal 500V push state, 9 features / 3 axes) one-shot reads: Layer A, no continuation of a STRONG push over 12 bars versus the hour-matched control (explore RTH diff -0.15 pts SE 0.14, explore Globex -0.69, forward
 
 ## SETUP_SCREEN_PREREG_20261116
 Systematic payoff screen of every setup type, plus the book-level low-volatility test (pre-registration, 2026-11-16)
