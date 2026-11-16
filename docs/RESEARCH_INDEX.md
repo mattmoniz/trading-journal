@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-176 documents · 331 looks since 2026-10-25 · 1299 claims since 2026-10-25
+177 documents · 334 looks since 2026-10-25 · 1300 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -906,6 +906,12 @@ Swing10 tight-wall fade filter: does it hold when the 15-minute ATR is high or t
 - Looks (7): #347 swing10_regime_20261115 (EXPLORE, 3 tests, 2026-11-15); #348 swing10_length_sensitivity_20261115 (EXPLORE, 0 tests, 2026-11-15); #349 swing10_norm_atr_20261115 (EXPLORE, 0 tests, 2026-11-15); #350 swing10_confound_20261115 (EXPLORE, 1 tests, 2026-11-15); #351 swing10_confound_a4_20261115 (EXPLORE, 1 tests, 2026-11-15); #352 swing10_regression_a5_20261115 (EXPLORE, 1 tests, 2026-11-15); #353 swing10_regression_a6_backfill_20261115 (EXPLORE, 1 tests, 2026-11-15)
 - Claims (1):
   - `swing10_regression_a6_backfill_20261115` [prereg_uninformative / PROVISIONAL]: Frozen A5 swing10 tight-wall model re-run on explore BACKFILL 2023-11-16..2025-05-16 (RTH 09:30-11:00, synthetic replay): under-powered (about 28 percent power for +16.7, MDE about 34 dollars), so UNINFORMATIVE: neither confirms n
+
+## BAR_RATE_TURN_PREREG_20261116
+Pre-registration: 500V bar-rate bursts as a turning point (written 2026-11-16 ~17:40 ET BEFORE any event is computed)
+- Looks (3): #382 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #383 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #384 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16)
+- Claims (1):
+  - `bar_rate_turn_20261116` [prereg_stop_rule_triggered / PROVISIONAL]: 500V bar-rate bursts (3 consecutive bars at or below the 10th percentile duration of the previous 60 sessions at the same clock, bar 3 moving with the burst) as a TURNING point, explore 2023-03..2025-05, vs matched controls (zero 
 
 ## CLIP_AUDIT_PREREG_20261116
 Pre-registration: blind reliability audit of picture readings (written 2026-11-16 ~16:25 ET BEFORE any clip was read or labelled)
