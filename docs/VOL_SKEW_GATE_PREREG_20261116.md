@@ -1,4 +1,4 @@
-# Pre-registration: downside-dominated range expansion as a skip rule for LONG fades (written 2026-11-16 ~16:00 ET BEFORE any state is computed or joined to an outcome)
+# Pre-registration: downside-dominated range expansion as a skip rule for LONG fades (written 2026-11-16 ~15:00 ET BEFORE any state is computed or joined to an outcome)
 
 Origin: user 2026-11-16 ("garch volatility was spot on", "a downmove is almost certain when higher volatility is imminent or in progress", "Ask hydrogen what it thinks ... We can test the cheap items if you think they are worthwhile"); design by Hydrogen High (scratch/antigravity_response.md, response part 2), adapted by Claude (changes below). Daily GARCH predicts SIZE (Spearman with range 0.37 explore / 0.52 forward) and not DIRECTION (0.08 / -0.02): `docs/OPEN_THREADS.md`, claim `garch_calibration_20261116`. The biggest-RANGE days skew down (explore 25 of 41, forward 7 of 10) but that is selected on the outcome. This test asks the CAUSAL version: does an intraday, known-at-the-time, downside-dominated range expansion make LONG fades worse?
 
