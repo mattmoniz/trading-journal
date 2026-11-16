@@ -3,6 +3,7 @@
 export const CALLS = Object.freeze(['TRADE', 'SIT_OUT']);
 export const WORDS = Object.freeze(['BALANCED', 'PUSH_UP', 'PUSH_DOWN', 'TUSSLE', 'DEFENDED', 'THIN', 'EVENT', 'OTHER']);
 export const WINDOWS = Object.freeze(['PRE_OPEN', 'INTRADAY_SHIFT']);
+export const SIDES = Object.freeze(['LONG', 'SHORT', 'EITHER']);   // which side(s) the user would let the system take on a TRADE call; SIT_OUT is stored as NONE
 const addDays = (d, n) => { const t = new Date(d + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
 // nowEt = { date: 'YYYY-MM-DD' (ET), mod: minute of the ET day (0..1439), dow: 0 Sunday .. 6 Saturday }
 export function sessionFor(windowType, nowEt) {
@@ -23,6 +24,7 @@ export function validateCall(body, nowEt) {
   if (!CALLS.includes(b.call)) return { ok: false, error: `call must be one of ${CALLS.join(', ')}` };
   if (!WORDS.includes(b.word)) return { ok: false, error: `word must be one of ${WORDS.join(', ')}` };
   const conf = Number(b.confidence); if (![1, 2, 3].includes(conf)) return { ok: false, error: 'confidence must be 1, 2 or 3' };
+  const side = b.call === 'SIT_OUT' ? 'NONE' : b.side; if (b.call === 'TRADE' && !SIDES.includes(side)) return { ok: false, error: `a TRADE call needs side to be one of ${SIDES.join(', ')} (which side(s) you would let the system take)` };
   const note = b.note == null ? null : String(b.note).slice(0, 500), s = sessionFor(b.window_type, nowEt); if (!s.ok) return s;
-  return { ok: true, row: { session_kind: s.session_kind, session_key: s.session_key, window_type: b.window_type, call: b.call, word: b.word, confidence: conf, note } };
+  return { ok: true, row: { session_kind: s.session_kind, session_key: s.session_key, window_type: b.window_type, call: b.call, word: b.word, confidence: conf, side, note } };
 }

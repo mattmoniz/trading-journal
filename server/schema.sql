@@ -19483,6 +19483,8 @@ CREATE TABLE public.user_regime_calls (
     confidence smallint NOT NULL,
     note text,
     context jsonb,
+    side text,   -- added 2026-11-16 by scripts/migrate_user_regime_calls_side_20261116.mjs: LONG | SHORT | EITHER for a TRADE call, NONE for SIT_OUT
+    CONSTRAINT user_regime_calls_side_check CHECK ((((call = 'SIT_OUT'::text) AND (side = 'NONE'::text)) OR ((call = 'TRADE'::text) AND (side = ANY (ARRAY['LONG'::text, 'SHORT'::text, 'EITHER'::text]))) OR (side IS NULL))),
     CONSTRAINT user_regime_calls_call_check CHECK ((call = ANY (ARRAY['TRADE'::text, 'SIT_OUT'::text]))),
     CONSTRAINT user_regime_calls_confidence_check CHECK (((confidence >= 1) AND (confidence <= 3))),
     CONSTRAINT user_regime_calls_session_kind_check CHECK ((session_kind = ANY (ARRAY['RTH'::text, 'GLOBEX'::text]))),

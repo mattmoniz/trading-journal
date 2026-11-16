@@ -459,7 +459,7 @@
   <script>
   (function () {
     const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    let sel = { call: null, word: null, conf: 2, win: null }, last = null, busy = false;
+    let sel = { call: null, side: null, word: null, conf: 2, win: null }, last = null, busy = false;
     const btn = (on, color) => 'min-height:44px;padding:8px 14px;border-radius:8px;border:2px solid ' + (on ? color : 'var(--border)') + ';background:' + (on ? color + '33' : 'transparent') + ';color:inherit;font-size:14px;font-weight:700;cursor:pointer';
     function draw(msg) {
       const el = document.getElementById('call-card'); if (!el) return;
@@ -469,14 +469,16 @@
       h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:8px;line-height:1.45">' + (canPre ? 'Pre-open call for ' + esc(last.preOpenFor) + ' (closes 09:30 ET for RTH).' : (canMid ? 'The pre-open window is closed; a change of mind is logged as a mid-session shift and is scored only on what happens after it.' : 'No session is open right now.')) + '</div>';
       h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button data-w="PRE_OPEN" style="' + btn(win === 'PRE_OPEN', '#22c55e') + (canPre ? '' : ';opacity:.4') + '">Pre-open</button><button data-w="INTRADAY_SHIFT" style="' + btn(win === 'INTRADAY_SHIFT', '#f59e0b') + (canMid ? '' : ';opacity:.4') + '">Mid-session shift</button></div>';
       h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button data-c="TRADE" style="flex:1;' + btn(sel.call === 'TRADE', '#22c55e') + '">TRADE</button><button data-c="SIT_OUT" style="flex:1;' + btn(sel.call === 'SIT_OUT', '#ef4444') + '">SIT OUT</button></div>';
+      if (sel.call === 'TRADE') h += '<div style="display:flex;gap:8px;margin-bottom:8px">' + ['LONG', 'SHORT', 'EITHER'].map((sd) => '<button data-s="' + sd + '" style="flex:1;' + btn(sel.side === sd, '#0ea5e9') + '">' + (sd === 'EITHER' ? 'Either side' : sd.toLowerCase() + ' only') + '</button>').join('') + '</div>';
       h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' + last.words.map((w) => '<button data-k="' + w + '" style="' + btn(sel.word === w, '#3b82f6') + ';min-height:40px;font-size:13px">' + esc(w.replace('_', ' ').toLowerCase()) + '</button>').join('') + '</div>';
       h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:13px;color:#94a3b8">Confidence</span>' + [1, 2, 3].map((n) => '<button data-n="' + n + '" style="' + btn(sel.conf === n, '#a855f7') + ';min-width:44px">' + n + '</button>').join('') + '</div>';
       h += '<input id="call-note" maxlength="500" placeholder="optional note (what you see)" style="width:100%;box-sizing:border-box;min-height:40px;margin-bottom:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;font-size:14px">';
       h += '<button id="call-go" style="' + btn(true, '#22c55e') + ';width:100%">Log this call</button><div id="call-msg" style="font-size:13px;margin-top:6px;min-height:18px">' + (msg ? esc(msg) : '') + '</div>';
-      const rows = (last.rows || []).slice(0, 8); h += rows.length ? '<div style="margin-top:8px;font-size:13px;color:#94a3b8">' + rows.map((r) => esc(r.logged_et.slice(5, 16)) + ' &middot; ' + esc(r.session_kind) + ' ' + esc(r.session_key.slice(5)) + ' &middot; ' + (r.window_type === 'PRE_OPEN' ? 'pre-open' : 'shift') + ' &middot; <b style="color:' + (r.call === 'TRADE' ? '#22c55e' : '#ef4444') + '">' + esc(r.call.replace('_', ' ')) + '</b> &middot; ' + esc(r.word.toLowerCase()) + ' &middot; ' + esc(r.confidence)).join('<br>') + '</div>' : '<div style="margin-top:8px;font-size:13px;color:#94a3b8">No calls logged yet.</div>';
+      const rows = (last.rows || []).slice(0, 8); h += rows.length ? '<div style="margin-top:8px;font-size:13px;color:#94a3b8">' + rows.map((r) => esc(r.logged_et.slice(5, 16)) + ' &middot; ' + esc(r.session_kind) + ' ' + esc(r.session_key.slice(5)) + ' &middot; ' + (r.window_type === 'PRE_OPEN' ? 'pre-open' : 'shift') + ' &middot; <b style="color:' + (r.call === 'TRADE' ? '#22c55e' : '#ef4444') + '">' + esc(r.call.replace('_', ' ')) + (r.side && r.side !== 'NONE' ? ' ' + esc(r.side.toLowerCase()) : '') + '</b> &middot; ' + esc(r.word.toLowerCase()) + ' &middot; ' + esc(r.confidence)).join('<br>') + '</div>' : '<div style="margin-top:8px;font-size:13px;color:#94a3b8">No calls logged yet.</div>';
       el.innerHTML = h; sel.win = win;
       el.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { sel.win = b.dataset.w; draw(); });
       el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { sel.call = b.dataset.c; draw(); });
+      el.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { sel.side = b.dataset.s; draw(); });
       el.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { sel.word = b.dataset.k; draw(); });
       el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { sel.conf = +b.dataset.n; draw(); });
       document.getElementById('call-go').onclick = submit;
@@ -484,10 +486,10 @@
     async function load() { try { const r = await fetch('/api/regime-calls?days=14', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); last = await r.json(); draw(); } catch (e) { last = null; draw(e.message); } }
     async function submit() {
       if (busy) return; const m = document.getElementById('call-msg'), note = (document.getElementById('call-note') || {}).value || '';
-      if (!sel.call || !sel.word) { m.style.color = '#e0a030'; m.textContent = 'Pick TRADE or SIT OUT and one word first.'; return; }
+      if (!sel.call || !sel.word || (sel.call === 'TRADE' && !sel.side)) { m.style.color = '#e0a030'; m.textContent = 'Pick TRADE (with a side) or SIT OUT, and one word first.'; return; }
       busy = true; m.style.color = '#94a3b8'; m.textContent = 'logging…';
-      try { const r = await fetch('/api/regime-calls', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ window_type: sel.win, call: sel.call, word: sel.word, confidence: sel.conf, note }) }); const j = await r.json();
-        if (!r.ok) { m.style.color = '#ef4444'; m.textContent = j.error || ('HTTP ' + r.status); } else { sel = { call: null, word: null, conf: 2, win: null }; await load(); const mm = document.getElementById('call-msg'); if (mm) { mm.style.color = '#22c55e'; mm.textContent = 'Logged ' + j.session_kind + ' ' + j.session_key + ' at ' + j.logged_et + ' ET (id ' + j.id + ').'; } }
+      try { const r = await fetch('/api/regime-calls', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ window_type: sel.win, call: sel.call, side: sel.side, word: sel.word, confidence: sel.conf, note }) }); const j = await r.json();
+        if (!r.ok) { m.style.color = '#ef4444'; m.textContent = j.error || ('HTTP ' + r.status); } else { sel = { call: null, side: null, word: null, conf: 2, win: null }; await load(); const mm = document.getElementById('call-msg'); if (mm) { mm.style.color = '#22c55e'; mm.textContent = 'Logged ' + j.session_kind + ' ' + j.session_key + ' at ' + j.logged_et + ' ET (id ' + j.id + ').'; } }
       } catch (e) { m.style.color = '#ef4444'; m.textContent = 'Could not log: ' + e.message; } busy = false;
     }
     load(); setInterval(() => { const p = document.getElementById('tab-panel-monitor'); if (p && p.style.display !== 'none' && !busy && !document.getElementById('call-note')?.value) load(); }, 60000);

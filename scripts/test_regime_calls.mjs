@@ -2,7 +2,7 @@
 import { validateCall, sessionFor } from '../server/services/regimeCalls.js';
 let fails = 0; const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) fails++; };
 const at = (date, hh, mm, dow) => ({ date, mod: hh * 60 + mm, dow });   // 2026-11-16 is a Monday (dow 1)
-const body = (o) => ({ window_type: 'PRE_OPEN', call: 'TRADE', word: 'BALANCED', confidence: 2, ...o });
+const body = (o) => ({ window_type: 'PRE_OPEN', call: 'TRADE', side: 'EITHER', word: 'BALANCED', confidence: 2, ...o });
 let r = validateCall(body({}), at('2026-11-16', 8, 0, 1)); ok(r.ok && r.row.session_kind === 'RTH' && r.row.session_key === '2026-11-16', 'PRE_OPEN Monday 08:00 -> RTH session of that date');
 r = validateCall(body({}), at('2026-11-16', 9, 29, 1)); ok(r.ok, 'PRE_OPEN at 09:29 ET is still before the open');
 r = validateCall(body({}), at('2026-11-16', 9, 30, 1)); ok(!r.ok, 'PRE_OPEN at 09:30 ET is closed (a mid-session call must be INTRADAY_SHIFT)');
@@ -17,4 +17,7 @@ r = validateCall(body({ word: 'NOPE' }), at('2026-11-16', 8, 0, 1)); ok(!r.ok, '
 r = validateCall(body({ confidence: 4 }), at('2026-11-16', 8, 0, 1)); ok(!r.ok, 'confidence 4 rejected');
 r = validateCall(body({ call: 'MAYBE' }), at('2026-11-16', 8, 0, 1)); ok(!r.ok, 'unknown call rejected');
 r = validateCall(body({ note: 'x'.repeat(900) }), at('2026-11-16', 8, 0, 1)); ok(r.ok && r.row.note.length === 500, 'note trimmed to 500 characters');
+r = validateCall(body({ side: undefined }), at('2026-11-16', 8, 0, 1)); ok(!r.ok, 'a TRADE call without a side is rejected');
+r = validateCall(body({ call: 'SIT_OUT', side: undefined }), at('2026-11-16', 8, 0, 1)); ok(r.ok && r.row.side === 'NONE', 'SIT_OUT is stored with side NONE');
+r = validateCall(body({ side: 'LONG' }), at('2026-11-16', 8, 0, 1)); ok(r.ok && r.row.side === 'LONG', 'TRADE long only is accepted');
 console.log(fails ? `\n${fails} TEST(S) FAILED` : '\nall regime-call validation tests passed'); process.exit(fails ? 1 : 0);
