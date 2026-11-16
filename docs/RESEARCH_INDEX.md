@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-170 documents · 319 looks since 2026-10-25 · 1291 claims since 2026-10-25
+171 documents · 320 looks since 2026-10-25 · 1292 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -932,6 +932,11 @@ Pre-registration: OR5_MID_FADE_LONG, a causal (known-at-fire-time) day-type and 
 ## PAYOFF_SHAPE_EVAL_PREREG_20261116
 Payoff-shape evaluation of two Globex shadow setups that carried the 2026-11-15/16 night (pre-registration, 2026-11-16)
 - Looks (1): #356 payoff_shape_eval_20261116 (EXPLORE, 2 tests, 2026-11-16)
+- Claims: none recorded against this doc
+
+## PUSH_STATE_GATE_DESIGN_20261116
+Push-state recognition and trade gating: DESIGN (phase 1 of 3 per hr-031; written 2026-11-16 BEFORE any push label is joined to any outcome)
+- Looks (1): #370 push_gate_baseline_20261116 (EXPLORE, 0 tests, 2026-11-16)
 - Claims: none recorded against this doc
 
 ## SETUP_SCREEN_PREREG_20261116
