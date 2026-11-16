@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-174 documents · 329 looks since 2026-10-25 · 1297 claims since 2026-10-25
+176 documents · 331 looks since 2026-10-25 · 1299 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -907,6 +907,11 @@ Swing10 tight-wall fade filter: does it hold when the 15-minute ATR is high or t
 - Claims (1):
   - `swing10_regression_a6_backfill_20261115` [prereg_uninformative / PROVISIONAL]: Frozen A5 swing10 tight-wall model re-run on explore BACKFILL 2023-11-16..2025-05-16 (RTH 09:30-11:00, synthetic replay): under-powered (about 28 percent power for +16.7, MDE about 34 dollars), so UNINFORMATIVE: neither confirms n
 
+## CLIP_AUDIT_PREREG_20261116
+Pre-registration: blind reliability audit of picture readings (written 2026-11-16 ~16:25 ET BEFORE any clip was read or labelled)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## DEALER_WALL_GRID_PREREG_20261116
 Dealer 'options wall' claim: the kill test on the 100-point FUTURES grid (pre-registration, 2026-11-16)
 - Looks (2): #354 dealer_wall_grid_20261116 (EXPLORE, 4 tests, 2026-11-16); #355 dealer_wall_grid_fwd_20261116 (EXPLORE, 1 tests, 2026-11-16)
@@ -923,6 +928,12 @@ Does 'trade with the gap' flip when volatility is high? (pre-registration, 2026-
 - Looks (1): #357 gap_gate_vol_regime_20261116 (EXPLORE, 2 tests, 2026-11-16)
 - Claims: none recorded against this doc
 
+## NEXT_TARGET_DAY1_PREREG_20261116
+Pre-registration: "next target" Day 1 on explore raw bars (written 2026-11-16 ~17:20 ET BEFORE any label is computed)
+- Looks (1): #381 next_target_day1_20261116 (EXPLORE, 2 tests, 2026-11-16)
+- Claims (1):
+  - `next_target_day1_20261116` [prereg_stop_rule_triggered / PROVISIONAL]: Next-target Day 1 on explore raw 1-minute bars (20,350 decision points x 2 sides, 15 walk-forward out-of-sample months): how far price goes before a volatility-sized stop (R = MFE / A) is predictable only through volatility. Raw-p
+
 ## OR5_MID_LONG_CAUSAL_LENS_PREREG_20261116
 Pre-registration: OR5_MID_FADE_LONG, a causal (known-at-fire-time) day-type and time-of-day lens (written 2026-11-16 BEFORE any causal lette
 - Looks (3): #366 or5_mid_long_causal_lens_20261116 (EXPLORE, 2 tests, 2026-11-16); #367 or5_mid_long_causal_lens_20261116 (EXPLORE, 2 tests, 2026-11-16); #368 or5_mid_long_causal_lens_a1_20261116 (EXPLORE, 3 tests, 2026-11-16)
@@ -936,7 +947,7 @@ Payoff-shape evaluation of two Globex shadow setups that carried the 2026-11-15/
 
 ## PAYOFF_SHAPE_EXITS_PREREG_20261116
 Pre-registration: payoff shape with volatility-scaled exits on every fire (written 2026-11-16 ~15:50 ET BEFORE any simulated exit or paired 
-- Looks (2): #378 payoff_shape_exits_read1_20261116 (FORWARD, 6 tests, 2026-11-16); #379 payoff_shape_exits_read1_20261116 (FORWARD, 6 tests, 2026-11-16)
+- Looks (3): #378 payoff_shape_exits_read1_20261116 (FORWARD, 6 tests, 2026-11-16); #379 payoff_shape_exits_read1_20261116 (FORWARD, 6 tests, 2026-11-16); #380 pass_race_exits_20261116 (FORWARD, 0 tests, 2026-11-16)
 - Claims (1):
   - `payoff_shape_exits_run2_20261116` [prereg_not_shown_lead / PROVISIONAL]: Volatility-scaled exits vs the recorded stop/target on the SAME forward fires in one shared simulator (control agrees with the recorded sign on 97-98 percent of fires). Run 1 (k from explore) was mis-scaled (vol stop 123 vs record
 
