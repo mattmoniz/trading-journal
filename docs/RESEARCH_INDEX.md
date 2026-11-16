@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-171 documents · 324 looks since 2026-10-25 · 1294 claims since 2026-10-25
+172 documents · 327 looks since 2026-10-25 · 1296 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -945,6 +945,12 @@ Systematic payoff screen of every setup type, plus the book-level low-volatility
 - Looks (3): #361 setup_screen_20261116 (EXPLORE, 60 tests, 2026-11-16); #362 setup_screen_v2_20261116 (EXPLORE, 60 tests, 2026-11-16); #363 setup_screen_v2eb_20261116 (EXPLORE, 70 tests, 2026-11-16)
 - Claims: none recorded against this doc
 
+## VOL_SKEW_GATE_PREREG_20261116
+Pre-registration: downside-dominated range expansion as a skip rule for LONG fades (written 2026-11-16 ~16:00 ET BEFORE any state is compute
+- Looks (1): #377 vol_skew_gate_read1_20261116 (FORWARD, 2 tests, 2026-11-16)
+- Claims (1):
+  - `vol_skew_gate_read1_20261116` [prereg_not_shown_small_mde / PROVISIONAL]: Pre-registered skip of LONG fades when the RTH session so far is a downside-dominated range expansion (range-so-far rank > 0.80 and downside semivariance share rank >= 2/3 vs the previous <= 60 sessions at the same minute), forwar
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1014,3 +1020,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #365 2026-11-16 `or5_mid_long_lens_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/or5_mid_long_lens.mjs; claim: none
 - #369 2026-11-16 `or5_mid_long_leads_20261116` (EXPLORE, 0 tests) prereg: none (descriptive, Hydrogen High leads); script: scripts/or5_mid_long_leads.mjs; claim: none
 - #374 2026-11-16 `vacuum_gbx_read30_20261116` (FORWARD, 1 tests) prereg: STRATEGY_REVIEW_V31_ANSWER_20261111: Sim1 vacuum run keeps its pre-set read at 30 taken trades; script: scripts/vacuum_live_gbx_read_20261116.mjs; claim: none
+- #375 2026-11-16 `garch_calibration_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/garch_calibration_20261116.mjs; claim: none
+- #376 2026-11-16 `garch_calibration_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/garch_calibration_20261116.mjs; claim: none
