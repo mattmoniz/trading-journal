@@ -10644,6 +10644,42 @@ CREATE TABLE public.structure_model_rows (
 
 
 --
+-- Name: swing10_fade_tags; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.swing10_fade_tags (
+    setup_id integer NOT NULL,
+    trade_date date NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    setup_type character varying(60) NOT NULL,
+    origin_status character varying(12),
+    direction smallint NOT NULL,
+    px numeric(10,2),
+    atr1 numeric(9,3),
+    wall_atr double precision,
+    wall_behind_atr double precision,
+    cut_wall_atr double precision,
+    cut_behind_atr double precision,
+    tight boolean NOT NULL,
+    tight_behind boolean NOT NULL,
+    lvl_dist_atr double precision,
+    in_pd smallint,
+    in_on smallint,
+    atr15_rank double precision,
+    impulse_atr double precision,
+    lv_t character varying(4),
+    imp_t character varying(4),
+    atr15_t character varying(4),
+    no_wall_ahead boolean DEFAULT false NOT NULL,
+    no_wall_behind boolean DEFAULT false NOT NULL,
+    open_window boolean NOT NULL,
+    is_forward boolean NOT NULL,
+    code_version character varying(12) NOT NULL,
+    computed_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: table_growth; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14380,6 +14416,14 @@ ALTER TABLE ONLY public.structure_model_rows
 
 
 --
+-- Name: swing10_fade_tags swing10_fade_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.swing10_fade_tags
+    ADD CONSTRAINT swing10_fade_tags_pkey PRIMARY KEY (setup_id);
+
+
+--
 -- Name: table_growth table_growth_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15258,6 +15302,13 @@ CREATE UNIQUE INDEX idx_research_looks_sealed_once ON public.research_looks USIN
 --
 
 CREATE INDEX idx_rotation_events_date ON public.rotation_events USING btree (trade_date, session);
+
+
+--
+-- Name: idx_s10tags_fwd; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_s10tags_fwd ON public.swing10_fade_tags USING btree (is_forward, open_window, trade_date);
 
 
 --
