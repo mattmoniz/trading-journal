@@ -46,10 +46,10 @@ export function estimateDate(count, target, sinceIso, nowMs = Date.now()) {
 function item(o) {
   const parts = (o.parts || [{ count: o.count, target: o.target }]).map((p) => ({ ...p, count: Number.isFinite(p.count) ? p.count : null }));
   const known = parts.filter((p) => p.count != null);
-  const due = parts.length > 0 && (o.dueWhen === 'any' ? known.some((p) => p.count >= p.target) : known.length === parts.length && parts.every((p) => p.count >= p.target));
+  const due = !o.readDone && parts.length > 0 && (o.dueWhen === 'any' ? known.some((p) => p.count >= p.target) : known.length === parts.length && parts.every((p) => p.count >= p.target));
   const lagging = known.length ? known.reduce((a, b) => (a.count / a.target <= b.count / b.target ? a : b)) : null;
   const noData = parts.length > 0 && known.length > 0 && known.every((p) => p.count === 0);   // 2026-11-12 user: green items at 0/60 looked positive with no data
-  return { ...o, parts, due, noData, estDate: o.estDate ?? (lagging ? estimateDate(lagging.count, lagging.target, o.since) : null) };
+  return { ...o, what: o.readDone ? `${o.readDone} ${o.what || ''}`.trim() : o.what, parts, due, noData, estDate: o.estDate ?? (lagging ? estimateDate(lagging.count, lagging.target, o.since) : null) };
 }
 
 // out = the learning_monitor.json object built so far (vacuumLive, simForwardTest, capitulationShadow, levelConfluence ...). Missing keys give null counts (cv-112).
@@ -99,12 +99,12 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
     item({ color: 'green', name: 'Capitulation as an exit for open trades', card: 'cs-box', row: 30, since: '2026-11-09', what: 'Leads on history; the shadow logger marks where a capitulation would have closed each open trade. Needs rare events, so months.',
       parts: [{ label: 'at a session boundary', count: cap.c1?.events, target: cap.c1?.floorEvents || 20 }, { label: 'at a defended pivot', count: cap.c2?.events, target: cap.c2?.floorEvents || 20 }], unit: 'signalled events (and 10 days)' }),
     // ---- YELLOW: logging / trading forward, no result yet ----
-    item({ color: 'yellow', name: 'Entry drift guard (log only)', card: 'sft-box', row: 75, since: '2026-11-12', what: 'Would it skip market entries that slip too far? Read decides whether to switch it on.', count: g.filled_entries, target: g.readAt || 30, unit: 'filled entries checked' }),
+    item({ color: 'yellow', name: 'Entry drift guard (log only)', card: 'sft-box', row: 75, readDone: 'Read 1 done 2026-11-15: FAIL, stays log-only (the one large miss was not flagged). Next: per-family history amendment, then read at 60.', since: '2026-11-12', what: 'Would it skip market entries that slip too far? Read decides whether to switch it on.', count: g.filled_entries, target: g.readAt || 30, unit: 'filled entries checked' }),
     item({ color: 'yellow', name: 'Day regime: opening gap and level-map density', card: 'sft-box', row: 89, since: '2026-11-13', what: 'Why some days everything works: gap-down days and sparse level maps looked better in 85 days of history (descriptive only).', count: dr.forwardDays, target: dr.readAt || 60, unit: 'forward days' }),
     item({ color: 'yellow', name: 'Liquidity pull: grind-day gate (thin-book day state)', card: 'vl-box', row: 73, since: '2026-11-12', what: 'Do pulls on slow grind days do worse? No result yet in either direction.',
       parts: [{ label: 'grind days', count: fl.daylow, target: fl.target || 60 }, { label: 'other days', count: fl.not_daylow, target: fl.target || 60 }], unit: 'forward rows each side' }),
     item({ color: 'yellow', name: 'Liquidity pull: day structure and hang-on exit log', card: 'vl-box', row: 70, since: '2026-11-11', what: 'Would holding with the day structure beat the 30-bar exit? Outcome hidden until the read.', count: sl.finalWithRth, target: sl.target || 60, unit: 'taken RTH rows' }),
-    item({ color: 'yellow', name: 'Level confluence: tell, clear air vs not', card: 'lc-box', row: 33, slugKey: 'row33_tell_contrast', since: '2026-10-28',
+    item({ color: 'yellow', name: 'Level confluence: tell, clear air vs not', card: 'lc-box', row: 33, slugKey: 'row33_tell_contrast', since: '2026-10-28', readDone: 'Read 1 done 2026-11-15: no difference found (+0.07 to +13.80 dollars/event, intervals about +/-60). Tell stays in shadow.',
       what: 'Cutoffs frozen 11-12 (amendment A2): does the tell do better firing into clear air? Read once when both groups have 20 fires on 10 days. Tags only so far, no result read.',
       parts: lct.tell ? [{ label: 'clear air', count: lct.tell.clear_n, target: 20 }, { label: 'days', count: lct.tell.clear_days, target: 10 }, { label: 'not', count: lct.tell.other_n, target: 20 }, { label: 'days', count: lct.tell.other_days, target: 10 }] : [{ count: null, target: 20 }], unit: 'fires / days' }),
     item({ color: 'yellow', name: 'Level confluence: liquidity pull and turn cutoffs', card: 'lc-box', row: 33, slugKey: 'row33_cutoffs_vac_turn', since: '2026-11-09', dueWhen: 'any', dueText: 'STEP DUE: freeze this setup and session cutoffs from the tag distribution (amendment) before any outcome is read',
