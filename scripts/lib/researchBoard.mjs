@@ -81,6 +81,8 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
   } catch { lsh = null; }
   let gated = null;   // Globex liquidity pull fires taken since the level gate (row 108) and gap gate (row 111) were both live (restart 2026-11-12 21:17 ET); counts only
   try { gated = (await queryFn(`SELECT count(*)::int n FROM vacuum_live_events WHERE track = 'GBX' AND taken AND fired_at >= '2026-11-12 21:17:00'`)).rows[0]?.n ?? null; } catch { gated = null; }
+  let rel = null;   // scheduled releases that have happened since the 2026-11-14 freeze of the forward count (register row 115); counts only
+  try { rel = (await queryFn(`SELECT count(*)::int n FROM event_calendar WHERE event_type IN ('CPI','NFP','FOMC_DECISION') AND event_date > '2026-11-13' AND event_date < CURRENT_DATE`)).rows[0]?.n ?? null; } catch { rel = null; }
   const minN = (a) => (a.length ? Math.min(...a) : null);
   const items = [
     // ---- GREEN: something showed on history; checking it on new trades ----
@@ -108,6 +110,7 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
     item({ color: 'yellow', name: 'Level confluence: liquidity pull and turn cutoffs', card: 'lc-box', row: 33, slugKey: 'row33_cutoffs_vac_turn', since: '2026-11-09', dueWhen: 'any', dueText: 'STEP DUE: freeze this setup and session cutoffs from the tag distribution (amendment) before any outcome is read',
       what: 'Cutoffs wait for 10 trading days per setup and session, so one or two days cannot set them (amendment A2).',
       parts: lct.days.map((x) => ({ label: `${x.setup.toLowerCase()} ${x.track === 'GBX' ? 'Globex' : 'RTH'}`, count: x.days, target: 10 })), unit: 'trading days' }),
+    item({ color: 'yellow', name: 'Fade the first 5 minutes after CPI / NFP / FOMC (no orders)', card: null, row: 115, since: '2026-11-14', what: 'History: fade is positive in both periods but tiny in the 72-event explore (+1 to +5 pts) and not shown. Counts releases since 11-14; read FADE N=5 H30 once at 20 (about 3 a month). Next: NFP 12-04, FOMC 12-09, CPI 12-10.', count: rel, target: 20, unit: 'releases' }),
     item({ color: 'yellow', name: 'Liquidity pull on Sim1 (your original idea)', card: 'vl-box', row: null, since: '2026-11-09', dueWhen: 'any', what: 'Trading Sim1 orders on both sessions. The Globex track is judged at 30 taken events; since 11-12 21:17 ET Globex orders also need an open same-direction level setup (row 108) and a fire with the gap (row 111), so the read reports the gated count separately.',
       parts: [{ label: 'Globex taken', count: (out?.vacuumLive?.forward || []).find((f) => f.track === 'GBX')?.taken, target: 30 }, { label: 'taken since both gates', count: gated, target: 30 }], unit: 'taken events' }),
     item({ color: 'yellow', name: 'AMT tell, Sim1 orders paused', card: 'lm-bots', row: null, since: null, what: 'Paused since 11-10 (live book below its history, register row 51); you confirmed on 11-12 to keep it paused. Its count continues virtually toward the 150-trade review.', parts: [] }),

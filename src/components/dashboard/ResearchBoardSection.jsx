@@ -60,7 +60,10 @@ export default function ResearchBoardSection({ board, filter, setFilter, onGo })
               <div style={{ fontSize: 12, color: muted }}>{g.detail}</div>
             </div>))}
         </div>)}
-      {c.due > 0 && <div style={{ fontSize: 13, color: '#ef4444', fontWeight: 700, marginTop: 6 }}>{c.due} read{c.due > 1 ? 's or steps' : ' or step'} due now</div>}
+      {c.due > 0 && (
+        <div style={{ fontSize: 13, color: '#ef4444', fontWeight: 700, marginTop: 6 }}>{c.due} read{c.due > 1 ? 's or steps' : ' or step'} due now:
+          {(board.items || []).filter((x) => x.due).map((x, k) => <div key={k} style={{ fontWeight: 600, marginLeft: 8 }}>▸ {x.name}{x.card && <button type="button" onClick={() => onGo(x.card)} style={{ marginLeft: 8, fontSize: 12, color: '#60a5fa', background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}>details ↓</button>}</div>)}
+        </div>)}
       {['green', 'yellow', 'red'].filter((k) => filter === 'all' || filter === k).map((k) => {
         const its = (board.items || []).filter((i) => i.color === k);
         if (!its.length) return null;
