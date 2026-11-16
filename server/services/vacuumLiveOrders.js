@@ -101,6 +101,23 @@ export function decideExit(e, orders) {
   return { resolution: stopped ? 'STOP_HIT' : 'TIME_EXPIRED', method: stopped ? 'VAC_STOP' : (flat ? 'VAC_FLAT' : 'VAC_HOLD30'), pnl, exitPx: Number.isFinite(exitPx) ? exitPx : null };
 }
 
+/** Pure: the gap-state flags for the passive forward log. o0 = first Globex open, pc = prior RTH close, c1 / c2 = the last TWO completed 1-minute closes before the event (c1 newest). FAILED_NOW = both closes on the far side
+ * of pc from the gap; EXTENDED_NOW = both beyond the mirror level pm = o0 + (o0 - pc) (the same-distance placebo of docs/GAP_FILL_FLIP_PREREG_20261116.md A1). Null when a price is missing or the gap is 0. */
+export function gapFlags(o0, pc, c1, c2) {
+  if (![o0, pc, c1, c2].every((x) => Number.isFinite(x) && x > 0)) return null; const g = Math.sign(o0 - pc); if (g === 0) return null; const pm = o0 + (o0 - pc);
+  return { failedNow: g > 0 ? c1 <= pc && c2 <= pc : c1 >= pc && c2 >= pc, extendedNow: g > 0 ? c1 >= pm && c2 >= pm : c1 <= pm && c2 <= pm };
+}
+/** PASSIVE, immutable log of the gap context on a Globex event (columns gap_* of vacuum_live_events, migration scripts/migrate_vacuum_gap_log_20261116.mjs): written once, never read by any order decision, never throws. */
+export async function logGapContext(e, openLevel, queryFn = query) {
+  if (e.track !== 'GBX') return;
+  try {
+    const r = (await queryFn(GAP_SQL, [e.trade_date])).rows[0] || {};
+    const cl = (await queryFn(`SELECT close::float AS c FROM price_bars_primary WHERE symbol = 'NQ' AND contract = $2 AND ts < date_trunc('minute', $1::timestamp) AND ts >= date_trunc('minute', $1::timestamp) - interval '10 minutes' ORDER BY ts DESC LIMIT 2`, [e.fired_at, r.contract])).rows;
+    const fl = gapFlags(r.gbx_open, r.prev_close, cl[0]?.c, cl[1]?.c);
+    await queryFn(`UPDATE vacuum_live_events SET gap_o0 = $2, gap_pc = $3, gap_failed_now = $4, gap_extended_now = $5, gap_open_level = $6, gap_logged_at = NOW()::timestamp WHERE id = $1 AND gap_logged_at IS NULL`,
+      [e.id, r.gbx_open ?? null, r.prev_close ?? null, fl ? fl.failedNow : null, fl ? fl.extendedNow : null, typeof openLevel === 'boolean' ? openLevel : null]);
+  } catch (err) { console.error('[vacuumLiveOrders] gap log failed (ignored):', err.message); }
+}
 const svc = createStrategyService({ logName: 'vacuumLiveOrders', cfg: VACUUM_EXP_ORDERS, pauseKindSql: "kind LIKE 'VAC\\_%'", statusExtra: () => ({ tracks: VACUUM_EXP_ORDERS.tracks }) });
 
 // Fable audit F26 (2026-11-11): the state/alarm/pause/runner/status skeleton and the event-table entry and exit loops live in strategyOrderCore.js; only the strategy stays here.
@@ -109,7 +126,7 @@ export async function openLevelCtx(e, queryFn = query, cfg = VACUUM_EXP_ORDERS) 
   if (e.track !== 'GBX' || !cfg.gbxRequireOpenLevel) return {};
   try { return { openLevel: (await queryFn(OPEN_LEVEL_SQL, [Number(e.direction), e.fired_at, e.trade_date, cfg.levelClasses])).rows[0].open === true }; } catch (err) { console.error('[vacuumLiveOrders] open-level check failed:', err.message); return { openLevel: null }; }
 }
-async function considerEntries() { return svc.considerEventEntries({ eventTable: 'vacuum_live_events', extraWhere: "", setupTypes: ['VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT'], decideEntry, buildInsert, isBusy: isBusyAcrossFamilies, ctxExtra: async (e) => ({ ...(await openLevelCtx(e)), ...(await gapCtx(e)) }) }); }
+async function considerEntries() { return svc.considerEventEntries({ eventTable: 'vacuum_live_events', extraWhere: "", setupTypes: ['VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT'], decideEntry, buildInsert, isBusy: isBusyAcrossFamilies, ctxExtra: async (e) => { const ol = await openLevelCtx(e), gp = await gapCtx(e); await logGapContext(e, ol.openLevel); return { ...ol, ...gp }; } }); }   // 2026-11-16: logGapContext is a passive, failure-proof write; the gate context returned is unchanged
 async function syncExits() { return svc.syncEventExits('vacuum_live_events', decideExit); }
 
 async function reconcile() {

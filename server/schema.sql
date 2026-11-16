@@ -11509,7 +11509,13 @@ CREATE TABLE public.vacuum_live_events (
     sh_exit_bar integer,
     sh_held_min numeric(7,1),
     sh_stopped boolean,
-    sh_at timestamp without time zone
+    sh_at timestamp without time zone,
+    gap_o0 numeric(10,2),
+    gap_pc numeric(10,2),
+    gap_failed_now boolean,
+    gap_extended_now boolean,
+    gap_open_level boolean,
+    gap_logged_at timestamp without time zone
 );
 
 

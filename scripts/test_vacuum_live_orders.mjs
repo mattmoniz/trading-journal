@@ -1,7 +1,7 @@
 // Tests for server/services/vacuumLiveOrders.js (Sim1 wiring of the user's original expansion rule, 2026-11-09). (1) pure decision/exit logic, (2) the exact INSERT and RESOLVE statements dry-run against the REAL schema inside a
 // transaction ALWAYS rolled back (a committed ACTIVE row would be swept into a real simulated order), (3) the registry/resolver/eligibility/entry-prefix wiring. Usage: node scripts/test_vacuum_live_orders.mjs
 import assert from 'node:assert/strict';
-import { decideEntry, decideExit, buildInsert, expiresAtOf, stopOf, RESOLVE_SQL, VACUUM_EXP_ORDERS, openLevelCtx, OPEN_LEVEL_SQL, gapCtx, GAP_SQL } from '../server/services/vacuumLiveOrders.js';
+import { decideEntry, decideExit, buildInsert, expiresAtOf, stopOf, RESOLVE_SQL, VACUUM_EXP_ORDERS, openLevelCtx, OPEN_LEVEL_SQL, gapCtx, GAP_SQL, gapFlags, logGapContext } from '../server/services/vacuumLiveOrders.js';
 import { query } from '../server/db.js';
 import { getClient } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
@@ -121,6 +121,13 @@ try {
   ok('row 111: a failing gap query gives null', async () => assert.equal((await gapCtx({ track: 'GBX', direction: 1, trade_date: '2026-11-12' }, async () => { throw new Error('x'); })).gapWith, null));
   ok('row 111: RTH events get no gap context', async () => assert.deepEqual(await gapCtx({ track: 'RTH', direction: 1, trade_date: '2026-11-12' }), {}));
   ok('row 111: GAP_SQL keeps one contract', () => assert.ok(GAP_SQL.includes('p.contract = o.contract')));
+  ok('gap log: gapFlags up-gap failed / extended / neither', () => { assert.deepEqual(gapFlags(100, 80, 79, 78), { failedNow: true, extendedNow: false }); assert.deepEqual(gapFlags(100, 80, 121, 125), { failedNow: false, extendedNow: true }); assert.deepEqual(gapFlags(100, 80, 90, 85), { failedNow: false, extendedNow: false }); });
+  ok('gap log: gapFlags down-gap mirrors', () => { assert.deepEqual(gapFlags(80, 100, 101, 105), { failedNow: true, extendedNow: false }); assert.deepEqual(gapFlags(80, 100, 59, 55), { failedNow: false, extendedNow: true }); });
+  ok('gap log: gapFlags null on a missing price, a zero gap or one close', () => { assert.equal(gapFlags(100, 100, 99, 98), null); assert.equal(gapFlags(100, 80, 79, undefined), null); assert.equal(gapFlags(null, 80, 79, 78), null); });
+  ok('gap log: RTH events are not logged and a failing query never throws', async () => { let calls = 0; await logGapContext({ track: 'RTH', id: 1, trade_date: '2026-11-12', fired_at: '2026-11-12 10:00:00' }, true, async () => { calls++; return { rows: [] }; }); assert.equal(calls, 0);
+    await logGapContext({ track: 'GBX', id: 1, trade_date: '2026-11-12', fired_at: '2026-11-12 20:00:00' }, true, async () => { throw new Error('db down'); }); });
+  ok('gap log: the UPDATE is write-once (gap_logged_at IS NULL) and carries the open-level flag', async () => { const seen = []; await logGapContext({ track: 'GBX', id: 7, trade_date: '2026-11-12', fired_at: '2026-11-12 20:00:00' }, true, async (sql, p) => { seen.push([sql, p]); return /GAP|gbx_open|WITH s/.test(sql) ? { rows: [{ gbx_open: 100, prev_close: 80, contract: 'NQZ26' }] } : { rows: [{ c: 79 }, { c: 78 }] }; });
+    const up = seen.find(([sql]) => sql.startsWith('UPDATE')); assert.ok(up && up[0].includes('gap_logged_at IS NULL') && up[1][0] === 7 && up[1][3] === true && up[1][5] === true, JSON.stringify(up)); });
   ok('row 108: the SQL text names the frozen classes', () => assert.ok(OPEN_LEVEL_SQL.includes('$4::text[]') && VACUUM_EXP_ORDERS.levelClasses.join() === 'GLOBEX_LEVEL,VALUE_FADE'));
 }
 console.log(`\nALL ${n} PASS`); process.exit(0);
