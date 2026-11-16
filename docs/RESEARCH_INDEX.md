@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-15 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-16 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-161 documents · 290 looks since 2026-10-25 · 1161 claims since 2026-10-25
+170 documents · 318 looks since 2026-10-25 · 1290 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -712,7 +712,7 @@ Flush: skip events whose box is too wide for the day (scale-free). PRE-REGISTRAT
 
 ## LEVEL_CONFLUENCE_TAGS_PREREG_20261109
 Level confluence as an input to the market setups: TAGGING (register row 33). REGISTERED 2026-11-09 night; tagging BUILT, counted contrasts 
-- Looks (1): #228 level_confluence_tags_20261109 (FORWARD, 0 tests, 2026-11-09)
+- Looks (2): #228 level_confluence_tags_20261109 (FORWARD, 0 tests, 2026-11-09); #344 level_confluence_tell_read_20261115 (FORWARD, 1 tests, 2026-11-15)
 - Claims (1):
   - `level_confluence_tags_20261109` [not_checked / PROVISIONAL]: Row 33 level-confluence tagging BUILT and logging (no outcome read): 117 fires tagged (tell 61 / 9 days, vacuum 47 / 2 days, turn 9 / 1 day). Counted contrasts (3, Holm 0.10, forward days only, binary tags with cutoffs derived fro
 
@@ -881,13 +881,62 @@ Strategy-review diagnostic battery — pre-registration (2026-11-11)
 
 ## ENTRY_DRIFT_GUARD_PREREG_20261112
 Entry drift guard: pre-registration of the log-only period (2026-11-12)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #343 entry_drift_guard_read_20261115 (FORWARD, 1 tests, 2026-11-15)
 - Claims (1):
   - `entry_drift_guard_log_only_20261112` [not_checked / PROVISIONAL]: FORWARD LOG REGISTERED AT ITS START, NO RESULT. Entry drift guard in LOG_ONLY mode (server/services/entryDriftGuard.js, one call in orderSweep.sweepEntries for AMT_TELL_ / VACUUM_EXP_ market entries): risk inflation at submit agai
+
+## EVENT_EDGE_PREREG_20261115
+Is there edge after scheduled releases? Pre-registration (2026-11-15, user: "is there edge around announcements", "have hydrogen medium run 
+- Looks (1): #342 event_edge_20261115 (EXPLORE, 12 tests, 2026-11-15)
+- Claims (1):
+  - `event_edge_20261115` [prereg_not_shown / PROVISIONAL]: Edge around CPI/NFP/FOMC releases (NQ 1-min, explore 2023-03..2025-05 N 72 events, forward 2026-06-15+ N 14): 0 of 24 pre-registered cells pass; explore MDE 11-29 points so only huge effects were detectable. Fading the first 5 min
 
 ## GEMINI_FORWARD_SHADOWS_PREREG_20261115
 Three forward shadow logs from the Gemini Hydrogen work (pre-registration)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## POC_JOIN_TARGET_SESSION_PREREG_20261115
+POC_ROTATION_JOIN: a data-derived target and an RTH / Globex split (pre-registration, 2026-11-15)
+- Looks (1): #346 poc_join_target_session_20261115 (EXPLORE, 2 tests, 2026-11-15)
+- Claims: none recorded against this doc
+
+## SWING10_REGIME_PREREG_20261115
+Swing10 tight-wall fade filter: does it hold when the 15-minute ATR is high or the overnight is busy? (pre-registration, 2026-11-15)
+- Looks (7): #347 swing10_regime_20261115 (EXPLORE, 3 tests, 2026-11-15); #348 swing10_length_sensitivity_20261115 (EXPLORE, 0 tests, 2026-11-15); #349 swing10_norm_atr_20261115 (EXPLORE, 0 tests, 2026-11-15); #350 swing10_confound_20261115 (EXPLORE, 1 tests, 2026-11-15); #351 swing10_confound_a4_20261115 (EXPLORE, 1 tests, 2026-11-15); #352 swing10_regression_a5_20261115 (EXPLORE, 1 tests, 2026-11-15); #353 swing10_regression_a6_backfill_20261115 (EXPLORE, 1 tests, 2026-11-15)
+- Claims (1):
+  - `swing10_regression_a6_backfill_20261115` [prereg_uninformative / PROVISIONAL]: Frozen A5 swing10 tight-wall model re-run on explore BACKFILL 2023-11-16..2025-05-16 (RTH 09:30-11:00, synthetic replay): under-powered (about 28 percent power for +16.7, MDE about 34 dollars), so UNINFORMATIVE: neither confirms n
+
+## DEALER_WALL_GRID_PREREG_20261116
+Dealer 'options wall' claim: the kill test on the 100-point FUTURES grid (pre-registration, 2026-11-16)
+- Looks (2): #354 dealer_wall_grid_20261116 (EXPLORE, 4 tests, 2026-11-16); #355 dealer_wall_grid_fwd_20261116 (EXPLORE, 1 tests, 2026-11-16)
+- Claims (1):
+  - `dealer_wall_grid_fwd_20261116` [prereg_null_uninformative_forward / PROVISIONAL]: NQ 100-point futures grid vs shifted placebo grids: explore RTH overall informative null (-0.84 pt, half-width 0.04 S); the one subgroup hit (absorbing contacts, -0.09 S, continuation not fade) kept 44 percent of its effect withou
+
+## GAP_FILL_FLIP_PREREG_20261116
+Gap-state flip: once the opening gap has FILLED, does the best direction for the Globex liquidity pull change? (pre-registration, 2026-11-16
+- Looks (2): #359 gap_fill_flip_20261116 (EXPLORE, 2 tests, 2026-11-16); #360 gap_fill_flip_large_20261116 (EXPLORE, 2 tests, 2026-11-16)
+- Claims: none recorded against this doc
+
+## GAP_GATE_VOL_REGIME_PREREG_20261116
+Does 'trade with the gap' flip when volatility is high? (pre-registration, 2026-11-16)
+- Looks (1): #357 gap_gate_vol_regime_20261116 (EXPLORE, 2 tests, 2026-11-16)
+- Claims: none recorded against this doc
+
+## OR5_MID_LONG_CAUSAL_LENS_PREREG_20261116
+Pre-registration: OR5_MID_FADE_LONG, a causal (known-at-fire-time) day-type and time-of-day lens (written 2026-11-16 BEFORE any causal lette
+- Looks (3): #366 or5_mid_long_causal_lens_20261116 (EXPLORE, 2 tests, 2026-11-16); #367 or5_mid_long_causal_lens_20261116 (EXPLORE, 2 tests, 2026-11-16); #368 or5_mid_long_causal_lens_a1_20261116 (EXPLORE, 3 tests, 2026-11-16)
+- Claims (1):
+  - `or5_mid_long_causal_lens_20261116` [prereg_in_sample_lead / PROVISIONAL]: OR5_MID_FADE_LONG forward (N 95, 43 nights) causal lens, corrected wild-cluster test after Hydrogen High review: developing-P (value area upper third at fire time) NOT SHOWN (N 8, diff +35.19 CI -28 to 96, p 0.14; causal P label e
+
+## PAYOFF_SHAPE_EVAL_PREREG_20261116
+Payoff-shape evaluation of two Globex shadow setups that carried the 2026-11-15/16 night (pre-registration, 2026-11-16)
+- Looks (1): #356 payoff_shape_eval_20261116 (EXPLORE, 2 tests, 2026-11-16)
+- Claims: none recorded against this doc
+
+## SETUP_SCREEN_PREREG_20261116
+Systematic payoff screen of every setup type, plus the book-level low-volatility test (pre-registration, 2026-11-16)
+- Looks (3): #361 setup_screen_20261116 (EXPLORE, 60 tests, 2026-11-16); #362 setup_screen_v2_20261116 (EXPLORE, 60 tests, 2026-11-16); #363 setup_screen_v2eb_20261116 (EXPLORE, 70 tests, 2026-11-16)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -952,3 +1001,8 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #338 2026-11-14 `gemini_swing10_20261113` (SEALED, 1 tests) prereg: reports/gemini_swing10_claude_handoff_2026-11-13.md; script: scratch/gemini_swing10_full3yr_thirds_audit.mjs; claim: gemini_swing10_20261113_sealed
 - #339 2026-11-14 `gemini_regime_weekly_20261113` (SEALED, 1 tests) prereg: reports/gemini_regime_weekly_audit_claude_handoff_2026-11-13.md; script: n/a; claim: gemini_regime_weekly_20261113_sealed
 - #340 2026-11-14 `gemini_gbx_2000v_20261113` (SEALED, 1 tests) prereg: reports/gemini_gbx_2000v_dynamic_handoff_2026-11-13.md; script: scratch/gemini_gbx_dynamic_thirds_rigor.py; claim: gemini_gbx_2000v_20261113_sealed
+- #341 2026-11-15 `event_window_outcomes_20261115` (EXPLORE, 0 tests) prereg: docs/EVENT_WINDOW_PLAN_20261115.md; script: scripts/event_window_outcomes.mjs; claim: none
+- #345 2026-11-15 `poc_join_entry_lag_20261115` (EXPLORE, 0 tests) prereg: none (descriptive audit of an existing setup, Hydrogen High review 2026-11-15); script: scripts/poc_join_entry_lag.mjs; claim: none
+- #358 2026-11-16 `winner_anatomy_20261116` (EXPLORE, 0 tests) prereg: none (descriptive, hypothesis generation); script: scripts/winner_anatomy.mjs; claim: none
+- #364 2026-11-16 `setup_review_OR5_MID_FADE_LONG_OR5_MID_FADE_SHORT_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/setup_review.mjs; claim: none
+- #365 2026-11-16 `or5_mid_long_lens_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/or5_mid_long_lens.mjs; claim: none
