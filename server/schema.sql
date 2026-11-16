@@ -19466,3 +19466,31 @@ ALTER TABLE ONLY public.vacuum_forward_labels
 --
 
 
+
+--
+-- user_regime_calls (added 2026-11-16 by scripts/migrate_user_regime_calls_20261116.mjs; appended by hand because pg_dump needs DB credentials the sandbox will not source: re-run the pg_dump command in ARCHITECTURE.md to regenerate in canonical order)
+--
+
+CREATE TABLE public.user_regime_calls (
+    id integer NOT NULL,
+    session_kind text NOT NULL,
+    session_key date NOT NULL,
+    window_type text NOT NULL,
+    logged_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_bar_ts timestamp without time zone,
+    call text NOT NULL,
+    word text NOT NULL,
+    confidence smallint NOT NULL,
+    note text,
+    context jsonb,
+    CONSTRAINT user_regime_calls_call_check CHECK ((call = ANY (ARRAY['TRADE'::text, 'SIT_OUT'::text]))),
+    CONSTRAINT user_regime_calls_confidence_check CHECK (((confidence >= 1) AND (confidence <= 3))),
+    CONSTRAINT user_regime_calls_session_kind_check CHECK ((session_kind = ANY (ARRAY['RTH'::text, 'GLOBEX'::text]))),
+    CONSTRAINT user_regime_calls_window_type_check CHECK ((window_type = ANY (ARRAY['PRE_OPEN'::text, 'INTRADAY_SHIFT'::text]))),
+    CONSTRAINT user_regime_calls_word_check CHECK ((word = ANY (ARRAY['BALANCED'::text, 'PUSH_UP'::text, 'PUSH_DOWN'::text, 'TUSSLE'::text, 'DEFENDED'::text, 'THIN'::text, 'EVENT'::text, 'OTHER'::text])))
+);
+-- id: SERIAL PRIMARY KEY (sequence public.user_regime_calls_id_seq)
+CREATE UNIQUE INDEX idx_urc_one_pre_open ON public.user_regime_calls USING btree (session_kind, session_key) WHERE (window_type = 'PRE_OPEN'::text);
+CREATE INDEX idx_urc_session ON public.user_regime_calls USING btree (session_key, session_kind);
+CREATE FUNCTION public.urc_forbid_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'user_regime_calls is append-only: a logged call is never changed or deleted'; END; $$;
+CREATE TRIGGER urc_no_change BEFORE DELETE OR UPDATE ON public.user_regime_calls FOR EACH ROW EXECUTE FUNCTION public.urc_forbid_change();

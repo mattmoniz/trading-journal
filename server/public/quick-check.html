@@ -452,8 +452,47 @@
        GET /api/setups/monitor-summary (server/services/monitorSummary.js). Not clusterView/liveAllFilter-scoped: it shows account-level research state, not trades. -->
   <div id="tab-panel-monitor" style="display:none">
     <div class="tab-head"><h2>Monitor &amp; Learning</h2></div>
+    <!-- Your call (2026-11-16, docs/REGIME_CALL_LOG_PREREG_20261116.md): one tap, logged BEFORE the outcome, never edited. POST / GET /api/regime-calls (server/routes/regimeCalls.js). Places no orders; nothing reads it for trading. -->
+    <div id="call-card" style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px"><div class="loading">loading your call log…</div></div>
     <div id="monitor-body"><div class="loading">loading…</div></div>
   </div>
+  <script>
+  (function () {
+    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    let sel = { call: null, word: null, conf: 2, win: null }, last = null, busy = false;
+    const btn = (on, color) => 'min-height:44px;padding:8px 14px;border-radius:8px;border:2px solid ' + (on ? color : 'var(--border)') + ';background:' + (on ? color + '33' : 'transparent') + ';color:inherit;font-size:14px;font-weight:700;cursor:pointer';
+    function draw(msg) {
+      const el = document.getElementById('call-card'); if (!el) return;
+      if (!last) { el.innerHTML = '<div style="color:#e0a030;font-size:13px">Your call log could not be loaded' + (msg ? ' (' + esc(msg) + ')' : '') + '. It needs the server restarted after the 2026-11-16 build; will retry.</div>'; return; }
+      const win = sel.win || (last.preOpenOpen ? 'PRE_OPEN' : 'INTRADAY_SHIFT'), canPre = last.preOpenOpen, canMid = last.midOpen;
+      let h = '<div style="font-weight:700;margin-bottom:2px">Your call <span style="font-weight:400;color:#94a3b8;font-size:12px">&middot; logged before the outcome, never edited &middot; ' + esc(last.now) + ' ET</span></div>';
+      h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:8px;line-height:1.45">' + (canPre ? 'Pre-open call for ' + esc(last.preOpenFor) + ' (closes 09:30 ET for RTH).' : (canMid ? 'The pre-open window is closed; a change of mind is logged as a mid-session shift and is scored only on what happens after it.' : 'No session is open right now.')) + '</div>';
+      h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button data-w="PRE_OPEN" style="' + btn(win === 'PRE_OPEN', '#22c55e') + (canPre ? '' : ';opacity:.4') + '">Pre-open</button><button data-w="INTRADAY_SHIFT" style="' + btn(win === 'INTRADAY_SHIFT', '#f59e0b') + (canMid ? '' : ';opacity:.4') + '">Mid-session shift</button></div>';
+      h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button data-c="TRADE" style="flex:1;' + btn(sel.call === 'TRADE', '#22c55e') + '">TRADE</button><button data-c="SIT_OUT" style="flex:1;' + btn(sel.call === 'SIT_OUT', '#ef4444') + '">SIT OUT</button></div>';
+      h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' + last.words.map((w) => '<button data-k="' + w + '" style="' + btn(sel.word === w, '#3b82f6') + ';min-height:40px;font-size:13px">' + esc(w.replace('_', ' ').toLowerCase()) + '</button>').join('') + '</div>';
+      h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:13px;color:#94a3b8">Confidence</span>' + [1, 2, 3].map((n) => '<button data-n="' + n + '" style="' + btn(sel.conf === n, '#a855f7') + ';min-width:44px">' + n + '</button>').join('') + '</div>';
+      h += '<input id="call-note" maxlength="500" placeholder="optional note (what you see)" style="width:100%;box-sizing:border-box;min-height:40px;margin-bottom:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;font-size:14px">';
+      h += '<button id="call-go" style="' + btn(true, '#22c55e') + ';width:100%">Log this call</button><div id="call-msg" style="font-size:13px;margin-top:6px;min-height:18px">' + (msg ? esc(msg) : '') + '</div>';
+      const rows = (last.rows || []).slice(0, 8); h += rows.length ? '<div style="margin-top:8px;font-size:13px;color:#94a3b8">' + rows.map((r) => esc(r.logged_et.slice(5, 16)) + ' &middot; ' + esc(r.session_kind) + ' ' + esc(r.session_key.slice(5)) + ' &middot; ' + (r.window_type === 'PRE_OPEN' ? 'pre-open' : 'shift') + ' &middot; <b style="color:' + (r.call === 'TRADE' ? '#22c55e' : '#ef4444') + '">' + esc(r.call.replace('_', ' ')) + '</b> &middot; ' + esc(r.word.toLowerCase()) + ' &middot; ' + esc(r.confidence)).join('<br>') + '</div>' : '<div style="margin-top:8px;font-size:13px;color:#94a3b8">No calls logged yet.</div>';
+      el.innerHTML = h; sel.win = win;
+      el.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { sel.win = b.dataset.w; draw(); });
+      el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { sel.call = b.dataset.c; draw(); });
+      el.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { sel.word = b.dataset.k; draw(); });
+      el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { sel.conf = +b.dataset.n; draw(); });
+      document.getElementById('call-go').onclick = submit;
+    }
+    async function load() { try { const r = await fetch('/api/regime-calls?days=14', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); last = await r.json(); draw(); } catch (e) { last = null; draw(e.message); } }
+    async function submit() {
+      if (busy) return; const m = document.getElementById('call-msg'), note = (document.getElementById('call-note') || {}).value || '';
+      if (!sel.call || !sel.word) { m.style.color = '#e0a030'; m.textContent = 'Pick TRADE or SIT OUT and one word first.'; return; }
+      busy = true; m.style.color = '#94a3b8'; m.textContent = 'logging…';
+      try { const r = await fetch('/api/regime-calls', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ window_type: sel.win, call: sel.call, word: sel.word, confidence: sel.conf, note }) }); const j = await r.json();
+        if (!r.ok) { m.style.color = '#ef4444'; m.textContent = j.error || ('HTTP ' + r.status); } else { sel = { call: null, word: null, conf: 2, win: null }; await load(); const mm = document.getElementById('call-msg'); if (mm) { mm.style.color = '#22c55e'; mm.textContent = 'Logged ' + j.session_kind + ' ' + j.session_key + ' at ' + j.logged_et + ' ET (id ' + j.id + ').'; } }
+      } catch (e) { m.style.color = '#ef4444'; m.textContent = 'Could not log: ' + e.message; } busy = false;
+    }
+    load(); setInterval(() => { const p = document.getElementById('tab-panel-monitor'); if (p && p.style.display !== 'none' && !busy && !document.getElementById('call-note')?.value) load(); }, 60000);
+  })();
+  </script>
 
   <!-- Tell tab (2026-10-28): the live node-ladder tell detector, Stage 1 = WATCH ONLY (no orders). Fed by GET /api/setups/amt-tell (server/services/amtTellSummary.js), written by the sidecar
        scripts/amt_tell_live/sidecar.py. Spec: docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md. The bar-reading toggle and the date are in-session display state only (never persisted). -->
