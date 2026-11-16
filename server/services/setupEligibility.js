@@ -130,7 +130,9 @@ export const SIM_FORWARD_TEST = new Map([
   ['CAM_S1_FADE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
   ['FLOOR_R3_FADE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
 ]);
-export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t);
+// Roster-exempt ONLY on a simulated profile (2026-11-15, outside review): same DTC_AUTO_REARM_SAFE opt-in the tell / vacuum exemption uses (setupTypes.js isAmtTellSimExempt), so switching the
+// account to an evaluator or live profile drops all 12 types back behind the roster instead of letting unvalidated setups send real-money orders.
+export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
 let _rosterCache = { at: 0, val: null };
 export async function getLiveRoster() {

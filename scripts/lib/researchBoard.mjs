@@ -131,9 +131,13 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
   let roster = { state: 'MISSING', n: null };
   try { const r = (await queryFn(`SELECT notes, (CURRENT_DATE - run_date)::int age FROM performance_audit WHERE signal_type = 'LIVE_ROSTER' AND signal_name = 'CURRENT' ORDER BY run_date DESC, id DESC LIMIT 1`)).rows[0];
     if (r) { const n = typeof r.notes === 'string' ? JSON.parse(r.notes) : r.notes; roster = { state: r.age > 10 ? 'STALE' : 'OK', n: (n.roster || []).length }; } } catch { /* stays MISSING */ }
-  const fwd = items.filter((i) => i.since && i.parts.length && i.color !== 'red'), passed = fwd.filter((i) => { const r = byRow.get(i.row); return r && /^(PASSED|CONFIRMED)/.test(r.status); });
+  // One forward read = one distinct register row (or slug / name when an item has no row): the 12 Sim1 streams all point at row 85 and are ONE read here, so one edit cannot pass many items.
+  // A status counts as passed only if it starts with PASSED / CONFIRMED and says nothing of failing (Gemini Hydrogen High review, 2026-11-15).
+  const readKey = (i) => (i.row != null ? `row${i.row}` : i.slugKey || i.name), isPass = (st) => /^(PASSED|CONFIRMED)/.test(st || '') && !/FAIL|NEGATIVE|NOT |NO EDGE|REFUTED/i.test(st);
+  const fwd = new Map(items.filter((i) => i.since && i.parts.length && i.color !== 'red').map((i) => [readKey(i), i]));
+  const passed = [...fwd.entries()].filter(([, i]) => i.row != null && isPass(byRow.get(i.row)?.status));
   const northStar = { goals: [
-    { n: 1, title: 'A few setups pass their forward reads on real trades', value: `${passed.length} passed of ${fwd.length} forward reads tracked`, detail: `${fwd.filter((i) => i.due).length} reached their read target and wait to be read; the closest to a real-trade read is the Globex liquidity pull at 30 taken events`, done: passed.length >= 3 },
+    { n: 1, title: 'A few setups pass their forward reads on real trades', value: `${passed.length} passed of ${fwd.size} forward reads tracked`, detail: `${[...fwd.values()].filter((i) => i.due).length} reached their read target and wait to be read; the closest to a real-trade read is the Globex liquidity pull at 30 taken events`, done: passed.length >= 3 },
     { n: 2, title: 'The roster picks winners forward (better than taking every signal)', value: roster.n == null ? 'roster unavailable' : `${roster.n} setups on the live roster (${roster.state})`, detail: 'Every setup fails the multiplicity correction today, so the roster is empty and Sim1 forward-test types run roster-exempt; the roster scoreboard looks at 14 days, then each later look', done: roster.n >= 1 && roster.state === 'OK' },
     { n: 3, title: "A working don't-trade-today judgment", value: `no day gate built; evidence log ${dr.forwardDays ?? '?'} / ${dr.readAt || 60} forward days`, detail: 'The day regime log (row 89) is the first piece; a day filter is only a candidate after its read, and the Globex gates are the only day-state gating live', done: false },
   ], note: 'Re-judged by the weekly look at this board; a goal turns done only from the data above, never by hand.' };

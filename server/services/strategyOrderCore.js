@@ -9,6 +9,7 @@ import { query } from '../db.js';
 import { computeFireTags } from './fireTags.js';
 import { dropToTimeline } from './acdShared.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
+import { MAX_CONCURRENT_POSITIONS } from './sierraChart/reconciliation.js';
 import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
 
 export const RESOLVE_SQL = `UPDATE active_setups SET status = 'RESOLVED', resolution = $2, resolution_method = $3, actual_pnl = $4, price_at_resolution = $5, resolved_at = $6, updated_at = NOW()
@@ -73,9 +74,14 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
                                 AND o.position_open = TRUE AND a.resolved_at < NOW()::timestamp - interval '3 minutes'`)).rows;   // resolved, entry filled, but the broker position is still open: the flatten never went out
     for (const r of unflat) await raiseAlarm(kind, { setup_id: r.id }, true);
   }
-  async function checkDoubleEntry(typeLike, kind) {
-    const act = (await query(`SELECT count(*)::int AS n FROM active_setups WHERE setup_type LIKE '${typeLike}' AND status = 'ACTIVE'`)).rows[0].n;
-    if (act > 1) await raiseAlarm(kind, { active_rows: act }, true);
+  // allowSameDirection (2026-11-15, outside review by Gemini Hydrogen High): the busy rule has let same-direction vacuum / turn rows stack since 2026-11-12 (user), so a second ACTIVE row in
+  // the SAME direction is no misfire; the old `> 1` check would have self-paused the service for the day on the first stack. With it set, a double entry is an OPPOSITE-direction pair or
+  // more rows than the position cap. The tell keeps its strict one-row rule (its own isBusy).
+  async function checkDoubleEntry(typeLike, kind, { allowSameDirection = false } = {}) {
+    const rows = (await query(`SELECT setup_type FROM active_setups WHERE setup_type LIKE '${typeLike}' AND status = 'ACTIVE'`)).rows;
+    if (!allowSameDirection) { if (rows.length > 1) await raiseAlarm(kind, { active_rows: rows.length }, true); return; }
+    const longs = rows.filter((r) => r.setup_type.endsWith('_LONG')).length, shorts = rows.filter((r) => r.setup_type.endsWith('_SHORT')).length;
+    if ((longs > 0 && shorts > 0) || rows.length > MAX_CONCURRENT_POSITIONS) await raiseAlarm(kind, { active_rows: rows.length, longs, shorts }, true);
   }
   async function checkStuckActive(eventTable, kind) {
     const stuck = (await query(`SELECT a.id FROM active_setups a JOIN ${eventTable} e ON e.active_setup_id = a.id WHERE a.status = 'ACTIVE' AND e.outcome_at IS NOT NULL AND e.outcome_at < NOW()::timestamp - interval '3 minutes'`)).rows;
@@ -106,7 +112,7 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       const existing = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type IN (${setupTypes.map((t) => `'${t}'`).join(', ')})`, [e.trade_date, e.fired_at])).rows[0];
       if (existing) { await query(`UPDATE ${eventTable} SET active_setup_id = $2, order_state = 'LINKED' WHERE id = $1 AND active_setup_id IS NULL`, [e.id, existing.id]); state.linked++; continue; }   // a crash between insert and link: re-link, never duplicate
       const off = state.selfPaused || !cfg.enabled;
-      const evb = off ? null : await eventBlackoutNow(); if (evb?.wouldBlock) await recordWouldBlock(`${e.track}_${setupTypes[0]}`.slice(0, 60), evb.reason);   // 2026-11-15: scheduled-release blackout (eventBlackout.js); state fits order_state
+      const evb = off ? null : await eventBlackoutNow(); if (evb?.wouldBlock) await recordWouldBlock((e.direction === -1 || e.direction === 'SHORT' ? setupTypes.find((t) => t.endsWith('_SHORT')) : setupTypes.find((t) => t.endsWith('_LONG')) || setupTypes[0]) || setupTypes[0], evb.reason);   // 2026-11-15: scheduled-release blackout (eventBlackout.js); state fits order_state
       const decision = off ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
         : evb?.blocked ? { action: 'SKIP', state: 'SKIPPED_EVENT' }
         : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(e.direction), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), ...(ctxExtra ? await ctxExtra(e) : {}) });   // 2026-11-12: the event's direction (same-direction stacking)

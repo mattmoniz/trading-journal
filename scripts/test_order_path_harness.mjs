@@ -411,6 +411,20 @@ await scenario('stacking busy rule: same-direction rows and positions do not blo
   inv(ctx.fake);
 });
 
+await scenario('stacking double-entry check (outside review 2026-11-15): a same-direction vacuum + turn pair stacks without a pause alarm, an opposite pair or an over-cap count still alarms, the tell stays strict', async () => {
+  const svc = core.createStrategyService({ logName: 'harness-stack', cfg: { enabled: true, pollMs: 5000 }, pauseKindSql: `kind LIKE 'HARNESS\\_%'` });
+  let seq = 0; const ins = (t) => query(`INSERT INTO active_setups (setup_type, fired_at, stop_level, entry_zone_low, status, origin_status) VALUES ($1, now() + ($2 || ' minutes')::interval, 29990, 30000, 'ACTIVE', 'ACTIVE')`, [t, String(++seq)]);
+  await ins('VACUUM_EXP_LONG'); await ins('VACUUM_EXP_TURN_LONG');   // the unique index idx_as_unique_setup allows only one ACTIVE row per setup type per day, so a stack is a vacuum row plus a turn row
+  await svc.checkDoubleEntry('VACUUM\\_EXP\\_%', 'HARNESS_DOUBLE', { allowSameDirection: true });
+  assert.equal(svc.state.selfPaused, null, 'two same-direction rows must not self-pause');
+  await svc.checkDoubleEntry('VACUUM\\_EXP\\_%', 'HARNESS_DOUBLE');
+  assert.ok(svc.state.selfPaused, 'the strict (tell) rule still pauses on two rows');
+  const svc2 = core.createStrategyService({ logName: 'harness-stack2', cfg: { enabled: true, pollMs: 5000 }, pauseKindSql: `kind LIKE 'HARNESS\\_%'` });
+  await ins('VACUUM_EXP_SHORT');
+  await svc2.checkDoubleEntry('VACUUM\\_EXP\\_%', 'HARNESS_DOUBLE', { allowSameDirection: true });
+  assert.ok(svc2.state.selfPaused, 'a long and a short ACTIVE at once is a real double entry');
+});
+
 await scenario('stacking end to end: two same-side entries fill, each gets its own stop, the sweep changes nothing, one exits, the other stops out, flat with no stop left', async (ctx) => {
   const a = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990 });
   const gate = await rec.checkEntryGates('BUY'); assert.equal(gate.blocked, false, 'the broker-side gate allows a second same-side position');

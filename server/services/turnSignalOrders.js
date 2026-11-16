@@ -77,7 +77,7 @@ async function reconcile() {
   await svc.checkStuckActive('turn_signal_events', 'TURN_STUCK_ACTIVE');
   await svc.checkGenericResolution('VACUUM\\_EXP\\_TURN\\_%', 'TURN_GENERIC_RESOLUTION');
   await svc.checkUnflattened('VACUUM\\_EXP\\_TURN\\_%', 'TURN_UNFLATTENED');
-  await svc.checkDoubleEntry('VACUUM\\_EXP\\_%', 'TURN_DOUBLE_ENTRY');   // the broad pattern is the original's (counts vacuum rows too): kept identical in this refactor
+  await svc.checkDoubleEntry('VACUUM\\_EXP\\_%', 'TURN_DOUBLE_ENTRY', { allowSameDirection: true });   // the broad pattern is the original's (counts vacuum rows too): kept identical in this refactor
   if (svc.state.selfPaused && !svc.state.problem) svc.state.problem = `self-paused: ${svc.state.selfPaused}`;
 }
 

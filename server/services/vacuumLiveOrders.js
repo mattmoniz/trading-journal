@@ -117,7 +117,7 @@ async function reconcile() {
   await svc.checkStuckActive('vacuum_live_events', 'VAC_STUCK_ACTIVE');
   await svc.checkGenericResolution('VACUUM\\_EXP\\_%', 'VAC_GENERIC_RESOLUTION');
   await svc.checkUnflattened('VACUUM\\_EXP\\_%', 'VAC_UNFLATTENED');
-  await svc.checkDoubleEntry('VACUUM\\_EXP\\_%', 'VAC_DOUBLE_ENTRY');
+  await svc.checkDoubleEntry('VACUUM\\_EXP\\_%', 'VAC_DOUBLE_ENTRY', { allowSameDirection: true });
   if (svc.state.selfPaused && !svc.state.problem) svc.state.problem = `self-paused: ${svc.state.selfPaused}`;
 }
 
