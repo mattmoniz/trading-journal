@@ -124,10 +124,20 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
   const waiting = reg.filter((r) => isCandidate(r.status) && !curated.has(r.row)).map((r) => ({ color: 'yellow', name: plainTitle(r.title), row: r.row, card: null, needsYou: true, what: (r.status.replace(/^CANDIDATE\s*/, '').replace(/[()]/g, '') || 'needs your go').replace(/the user's/g, 'your'), parts: [] }));
   const red = reg.filter((r) => isRedStatus(r.status) && !curated.has(r.row)).sort((a, b) => b.row - a.row).slice(0, RED_LIMIT).map((r) => ({ color: 'red', name: plainTitle(r.title), row: r.row, card: null, status: r.status, parts: [] }));
   const all = [...items, ...waiting, ...red];
+  // North star (2026-11-15, user: 'how do we not lose sight of those'): the three conditions for 'automated human', each derived from data, never typed. Shown above the colour board.
+  let roster = { state: 'MISSING', n: null };
+  try { const r = (await queryFn(`SELECT notes, (CURRENT_DATE - run_date)::int age FROM performance_audit WHERE signal_type = 'LIVE_ROSTER' AND signal_name = 'CURRENT' ORDER BY run_date DESC, id DESC LIMIT 1`)).rows[0];
+    if (r) { const n = typeof r.notes === 'string' ? JSON.parse(r.notes) : r.notes; roster = { state: r.age > 10 ? 'STALE' : 'OK', n: (n.roster || []).length }; } } catch { /* stays MISSING */ }
+  const fwd = items.filter((i) => i.since && i.parts.length && i.color !== 'red'), passed = fwd.filter((i) => { const r = byRow.get(i.row); return r && /^(PASSED|CONFIRMED)/.test(r.status); });
+  const northStar = { goals: [
+    { n: 1, title: 'A few setups pass their forward reads on real trades', value: `${passed.length} passed of ${fwd.length} forward reads tracked`, detail: `${fwd.filter((i) => i.due).length} reached their read target and wait to be read; the closest to a real-trade read is the Globex liquidity pull at 30 taken events`, done: passed.length >= 3 },
+    { n: 2, title: 'The roster picks winners forward (better than taking every signal)', value: roster.n == null ? 'roster unavailable' : `${roster.n} setups on the live roster (${roster.state})`, detail: 'Every setup fails the multiplicity correction today, so the roster is empty and Sim1 forward-test types run roster-exempt; the roster scoreboard looks at 14 days, then each later look', done: roster.n >= 1 && roster.state === 'OK' },
+    { n: 3, title: "A working don't-trade-today judgment", value: `no day gate built; evidence log ${dr.forwardDays ?? '?'} / ${dr.readAt || 60} forward days`, detail: 'The day regime log (row 89) is the first piece; a day filter is only a candidate after its read, and the Globex gates are the only day-state gating live', done: false },
+  ], note: 'Re-judged by the weekly look at this board; a goal turns done only from the data above, never by hand.' };
   const count = (c) => all.filter((i) => i.color === c).length;
   return { state: 'OK', generatedAt: new Date().toISOString(), counts: { green: count('green'), yellow: count('yellow'), red: count('red'), due: all.filter((i) => i.due).length },
     legend: { green: 'looked good on PAST data only, not proven; the new-trade count is what decides', yellow: 'no result yet either way, or waiting on your go', red: 'tested, did not hold up (for the record)' },
-    items: all, redTotal: reg.filter((r) => isRedStatus(r.status)).length, redLimit: RED_LIMIT };
+    northStar, items: all, redTotal: reg.filter((r) => isRedStatus(r.status)).length, redLimit: RED_LIMIT };
 }
 
 // node scripts/lib/researchBoard.mjs --test

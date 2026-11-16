@@ -51,6 +51,15 @@ export default function ResearchBoardSection({ board, filter, setFilter, onGo })
         <div style={{ fontSize: 15, fontWeight: 700 }}>What is showing promise</div>
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{chip('all', 'All')}{chip('green', `Green ${c.green || 0}`)}{chip('yellow', `Yellow ${c.yellow || 0}`)}{chip('red', `Red ${c.red || 0}`)}</div>
       </div>
+      {board.northStar && (
+        <div style={{ border: '1px solid #334155', borderRadius: 8, padding: '8px 12px', margin: '10px 0 4px' }}>
+          <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>Goal: an automated human</div>
+          {board.northStar.goals.map((g) => (
+            <div key={g.n} style={{ margin: '4px 0' }}>
+              <div style={{ fontSize: 13 }}><span style={{ color: g.done ? '#22c55e' : '#f59e0b' }}>{g.done ? '✓' : '○'}</span> <b>{g.n}. {g.title}</b>: {g.value}</div>
+              <div style={{ fontSize: 12, color: muted }}>{g.detail}</div>
+            </div>))}
+        </div>)}
       {c.due > 0 && <div style={{ fontSize: 13, color: '#ef4444', fontWeight: 700, marginTop: 6 }}>{c.due} read{c.due > 1 ? 's or steps' : ' or step'} due now</div>}
       {['green', 'yellow', 'red'].filter((k) => filter === 'all' || filter === k).map((k) => {
         const its = (board.items || []).filter((i) => i.color === k);
