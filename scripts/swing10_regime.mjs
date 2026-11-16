@@ -6,7 +6,7 @@ import { query } from '../server/db.js';
 import { MTM_CLAUSE } from './backtest_setup_status.mjs';
 import { isInsideNqRollWeek } from '../server/services/acdShared.js';
 import { dayBlockedBootstrapDeltaCI } from '../server/services/rigorDiagnostics.js';
-const LEN = 10, ATR_N = 14, HIST_DAYS = 60, MIN_PRIOR_DAYS = 15, MIN_PRIOR_FIRES = 50;
+const LEN = Number(process.env.SWING_LEN || 10), ATR_N = 14, HIST_DAYS = 60, MIN_PRIOR_DAYS = 15, MIN_PRIOR_FIRES = 50;
 const PERIODS = [
   { name: 'FORWARD-ERA', bars: ['2026-06-15', '2026-11-15'], fires: ['2026-07-09', '2026-11-14'], origins: `('ACTIVE','SHADOW')` },
   { name: 'EXPLORE-BACKFILL', bars: ['2023-09-01', '2025-05-17'], fires: ['2023-11-16', '2025-05-16'], origins: `('BACKFILL')` },
