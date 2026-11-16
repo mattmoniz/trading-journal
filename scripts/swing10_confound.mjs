@@ -1,26 +1,9 @@
 // Swing10 confound test: docs/SWING10_REGIME_PREREG_20261115.md Amendment A3 (look 350). Is the opening-hour tight-wall effect a proxy for being inside the prior-day / overnight range,
 // level proximity or clock time? FORWARD-ERA RTH fade fires; sealed window 2025-05-17..2026-06-14 never read. Usage: ulimit -v 6000000; node scripts/swing10_confound.mjs
 import { query } from '../server/db.js';
-import { PERIODS, HIST_DAYS, MIN_PRIOR_FIRES, med, mean, f2, rnd, loadBars, features, loadFires } from './lib/swing10Features.mjs';
-const per = PERIODS[0], LEVELS = ['PD_HIGH', 'PD_LOW', 'PD_VAH', 'PD_VAL', 'PW_HIGH', 'PW_LOW', 'ONH', 'ONL'], MIN_ARM = 5;
-const minOf = (t) => +t.slice(11, 13) * 60 + +t.slice(14, 16);
-const fires = (await loadFires(per)).filter((r) => r.session === 'RTH');
-const D = await loadBars(per.bars), feat = features(D, fires);
-const lv = new Map(); for (const r of (await query(`SELECT trade_date::text d, level_name n, price::float p FROM level_prices WHERE trade_date BETWEEN $1::date AND $2::date AND level_name = ANY($3)`, [per.fires[0], per.fires[1], LEVELS])).rows) { if (!lv.has(r.d)) lv.set(r.d, {}); lv.get(r.d)[r.n] = r.p; }
-let rows = []; for (const f of fires) { const x = feat.get(f.id); if (x && (Number.isFinite(x.wall) || x.wall === Infinity) && x.rA != null) rows.push({ ...f, ...x }); }
-// rolling tight cutoff (same as the regime script): median wall of the previous 60 calendar days' RTH fires, past only
-const cut = (r, key) => { const dMs = Date.parse(r.d + 'T00:00:00Z'), pool = rows.filter((q) => q.fired_at < r.fired_at && q.d < r.d && Date.parse(q.d + 'T00:00:00Z') >= dMs - HIST_DAYS * 86400000).map((q) => (q[key] === Infinity ? 1e9 : q[key])); return pool.length >= MIN_PRIOR_FIRES ? med(pool) : null; };
-const kept = []; for (const r of rows) { const c = cut(r, 'wall'), cb = cut(r, 'wallB'); if (c == null || cb == null) continue; const L = lv.get(r.d) || {}, px = r.px, long = r.dir > 0;
-  const ahead = LEVELS.map((n) => L[n]).filter((v) => Number.isFinite(v) && (long ? v > px : v < px)).map((v) => Math.abs(v - px)), lvd = ahead.length && r.atr1 > 0 ? Math.min(...ahead) / r.atr1 : null;
-  kept.push({ ...r, tight: Number.isFinite(r.wall) && r.wall < c, tightB: Number.isFinite(r.wallB) && r.wallB < cb, lvd, inPd: L.PD_LOW != null && L.PD_HIGH != null ? (px >= L.PD_LOW && px <= L.PD_HIGH ? 1 : 0) : null, inOn: L.ONL != null && L.ONH != null ? (px >= L.ONL && px <= L.ONH ? 1 : 0) : null, m: minOf(r.fired_at) }); }
-// level-distance terciles from the past-only rolling distribution of the same stat
-for (const r of kept) { const dMs = Date.parse(r.d + 'T00:00:00Z'), pool = kept.filter((q) => q.lvd != null && q.d < r.d && Date.parse(q.d + 'T00:00:00Z') >= dMs - HIST_DAYS * 86400000).map((q) => q.lvd).sort((a, b) => a - b);
-  r.lvT = r.lvd == null || pool.length < MIN_PRIOR_FIRES ? 'na' : r.lvd < pool[Math.floor(pool.length / 3)] ? 'near' : r.lvd < pool[Math.floor(2 * pool.length / 3)] ? 'mid' : 'far'; }
-const stm = new Map(); for (const r of kept) { if (!stm.has(r.setup_type)) stm.set(r.setup_type, []); stm.get(r.setup_type).push(r.pnl); } for (const r of kept) r.pnlD = r.pnl - mean(stm.get(r.setup_type));
-// A4 covariates (past-only rolling terciles): pre-fire 15-minute move size in 1m ATR (opening-drive impulse); the 15-minute ATR tercile comes from the rank `rA`
-for (const r of kept) r.imp = r.px15 != null && r.atr1 > 0 ? Math.abs(r.px - r.px15) / r.atr1 : null;
-for (const r of kept) { const dMs = Date.parse(r.d + 'T00:00:00Z'), pool = kept.filter((q) => q.imp != null && q.d < r.d && Date.parse(q.d + 'T00:00:00Z') >= dMs - HIST_DAYS * 86400000).map((q) => q.imp).sort((a, b) => a - b);
-  r.impT = r.imp == null || pool.length < MIN_PRIOR_FIRES ? 'na' : r.imp < pool[Math.floor(pool.length / 3)] ? 'low' : r.imp < pool[Math.floor(2 * pool.length / 3)] ? 'mid' : 'high'; r.aT = r.rA == null ? 'na' : r.rA < 1 / 3 ? 'low' : r.rA < 2 / 3 ? 'mid' : 'high'; }
+import { HIST_DAYS, MIN_PRIOR_FIRES, mean, f2, rnd, buildConfoundRows } from './lib/swing10Features.mjs';
+const MIN_ARM = 5;
+const kept = await buildConfoundRows();
 let VAL = 'pnl';   // value column: 'pnl' (A3) or 'pnlD' = pnl minus the setup type's own mean (A4)
 const pnlMean = (a) => (a.length ? a.reduce((s, x) => s + x[VAL], 0) / a.length : NaN);
 function strat(rows, labelKey, strataFn) {   // stratified tight-minus-wide spread: weight nT*nW/(nT+nW), strata need >= MIN_ARM of each arm
