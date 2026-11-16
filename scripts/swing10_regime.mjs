@@ -6,7 +6,7 @@ import { query } from '../server/db.js';
 import { MTM_CLAUSE } from './backtest_setup_status.mjs';
 import { isInsideNqRollWeek } from '../server/services/acdShared.js';
 import { dayBlockedBootstrapDeltaCI } from '../server/services/rigorDiagnostics.js';
-const LEN = Number(process.env.SWING_LEN || 10), ATR_N = 14, HIST_DAYS = 60, MIN_PRIOR_DAYS = 15, MIN_PRIOR_FIRES = 50;
+const NORM = process.env.SWING_NORM || '1m', LEN = Number(process.env.SWING_LEN || 10), ATR_N = 14, HIST_DAYS = 60, MIN_PRIOR_DAYS = 15, MIN_PRIOR_FIRES = 50;
 const PERIODS = [
   { name: 'FORWARD-ERA', bars: ['2026-06-15', '2026-11-15'], fires: ['2026-07-09', '2026-11-14'], origins: `('ACTIVE','SHADOW')` },
   { name: 'EXPLORE-BACKFILL', bars: ['2023-09-01', '2025-05-17'], fires: ['2023-11-16', '2025-05-16'], origins: `('BACKFILL')` },
@@ -28,14 +28,22 @@ const lastLe = (T, x) => { let lo = 0, hi = T.length - 1, ans = -1; while (lo <=
 // rank of v among the same-clock-minute values of the previous <= HIST_DAYS dates (strictly earlier dates); null when fewer than MIN_PRIOR_DAYS
 function rankVs(store, mod, date, v) { const arr = store.get(mod); if (!arr) return null; const prior = []; for (let i = arr.length - 1; i >= 0 && prior.length < HIST_DAYS; i--) if (arr[i].d < date) prior.push(arr[i].v); if (prior.length < MIN_PRIOR_DAYS) return null; return prior.filter((x) => x < v).length / prior.length; }
 const terc = (r) => (r == null ? null : r < 1 / 3 ? 'low' : r < 2 / 3 ? 'mid' : 'high');
+// ATR(14) over completed time buckets of `size` minutes; a bucket is finalised when the next one starts (a missing last minute cannot drop it).
+function mkBucket(size) {
+  let b = null, atr = 0, n = 0, prev = null;
+  return { feed(D, i) { const bk = Math.floor(D.MOD[i] / size);
+      if (b && (b.date !== D.DATE[i] || b.bk !== bk)) { const tr = prev == null ? b.h - b.l : Math.max(b.h - b.l, Math.abs(b.h - prev), Math.abs(b.l - prev)); atr = n < ATR_N ? (atr * n + tr) / (n + 1) : (atr * (ATR_N - 1) + tr) / ATR_N; n++; prev = b.c; b = null; }
+      if (!b) b = { date: D.DATE[i], bk, h: D.H[i], l: D.L[i], c: D.C[i] }; else { b.h = Math.max(b.h, D.H[i]); b.l = Math.min(b.l, D.L[i]); b.c = D.C[i]; } },
+    reset() { b = null; prev = null; }, get atr() { return atr; }, get n() { return n; } };
+}
 // One streaming pass over the bars: swing10 active sets, 1-min ATR, 15-min ATR, trailing-60 volume. Features for each fire are read at its last completed bar c = last bar with ts <= floor(fired) - 1 minute (cv-118).
 function features(D, fires) {
   const byC = new Map(); for (const f of fires) { const c = lastLe(D.T, epochMin(f.fired_at) - 1); if (c < 60) continue; if (!byC.has(c)) byC.set(c, []); byC.get(c).push(f); }
   const hi = [], lo = [];   // active unbroken swing prices
-  let atr1 = 0, prevC = null, atr15 = 0, n15 = 0, prev15 = null, b15 = null, vSum = 0, vj = 0; const rollCache = new Map(), inRoll = (d) => { if (!rollCache.has(d)) rollCache.set(d, isInsideNqRollWeek(d)); return rollCache.get(d); }; const atrStore = new Map(), volStore = new Map(), out = new Map();
+  let atr1 = 0, prevC = null, vSum = 0, vj = 0; const k10 = mkBucket(10), k15 = mkBucket(15); const rollCache = new Map(), inRoll = (d) => { if (!rollCache.has(d)) rollCache.set(d, isInsideNqRollWeek(d)); return rollCache.get(d); }; const atrStore = new Map(), volStore = new Map(), out = new Map();
   for (let i = 0; i < D.T.length; i++) {
     const h = D.H[i], l = D.L[i], c = D.C[i];
-    if (inRoll(D.DATE[i])) { hi.length = 0; lo.length = 0; prevC = null; prev15 = null; b15 = null; }   // roll week: contract-roll gaps would sweep or strand lines and spike the ATRs
+    if (inRoll(D.DATE[i])) { hi.length = 0; lo.length = 0; prevC = null; k10.reset(); k15.reset(); }   // roll week: contract-roll gaps would sweep or strand lines and spike the ATRs
     for (let k = hi.length - 1; k >= 0; k--) if (h >= hi[k]) hi.splice(k, 1);   // touched or crossed: the line ends
     for (let k = lo.length - 1; k >= 0; k--) if (l <= lo[k]) lo.splice(k, 1);
     const p = i - LEN;   // pivot candidate confirmed only now (bar p+LEN just closed)
@@ -44,17 +52,15 @@ function features(D, fires) {
       if (isH && D.H[p] > h) hi.push(D.H[p]); if (isL && D.L[p] < l) lo.push(D.L[p]);   // a swing already re-crossed by the bars after it is not active
     }
     const tr = prevC == null ? h - l : Math.max(h - l, Math.abs(h - prevC), Math.abs(l - prevC)); atr1 = i < ATR_N ? (atr1 * i + tr) / (i + 1) : (atr1 * (ATR_N - 1) + tr) / ATR_N; prevC = c;
-    const bk = Math.floor(D.MOD[i] / 15);
-    if (b15 && (b15.date !== D.DATE[i] || b15.bk !== bk)) {   // the previous 15-minute bucket has ended: finalise it (works even when its last minute printed no bar)
-      const tr15 = prev15 == null ? b15.h - b15.l : Math.max(b15.h - b15.l, Math.abs(b15.h - prev15), Math.abs(b15.l - prev15)); atr15 = n15 < ATR_N ? (atr15 * n15 + tr15) / (n15 + 1) : (atr15 * (ATR_N - 1) + tr15) / ATR_N; n15++; prev15 = b15.c; b15 = null; }
-    if (!b15) b15 = { date: D.DATE[i], bk, h, l, c }; else { b15.h = Math.max(b15.h, h); b15.l = Math.min(b15.l, l); b15.c = c; }
+    k10.feed(D, i); k15.feed(D, i);
     vSum += D.V[i]; while (D.T[vj] < D.T[i] - 59) { vSum -= D.V[vj]; vj++; }   // trailing 60 MINUTES by timestamp
     const fs = byC.get(i);
-    if (fs && n15 > ATR_N && i >= 60 && !inRoll(D.DATE[i])) for (const f of fs) {
+    if (fs && k15.n > ATR_N && k10.n > ATR_N && i >= 60 && !inRoll(D.DATE[i])) for (const f of fs) {
       const px = c, long = f.dir > 0, wallPts = long ? Math.min(Infinity, ...hi.filter((x) => x > px).map((x) => x - px)) : Math.min(Infinity, ...lo.filter((x) => x < px).map((x) => px - x));
-      out.set(f.id, { wall: atr1 > 0 ? wallPts / atr1 : NaN, rA: rankVs(atrStore, D.MOD[i], D.DATE[i], atr15), rV: rankVs(volStore, D.MOD[i], D.DATE[i], vSum) });
+      const norm = NORM === '10m' ? k10.atr : NORM === '15m' ? k15.atr : atr1;
+      out.set(f.id, { wall: norm > 0 ? wallPts / norm : NaN, rA: rankVs(atrStore, D.MOD[i], D.DATE[i], k15.atr), rV: rankVs(volStore, D.MOD[i], D.DATE[i], vSum) });
     }
-    if (!atrStore.has(D.MOD[i])) atrStore.set(D.MOD[i], []); atrStore.get(D.MOD[i]).push({ d: D.DATE[i], v: atr15 });   // the last COMPLETED 15-min ATR as of this clock minute, for the same-minute history
+    if (!atrStore.has(D.MOD[i])) atrStore.set(D.MOD[i], []); atrStore.get(D.MOD[i]).push({ d: D.DATE[i], v: k15.atr });   // the last COMPLETED 15-min ATR as of this clock minute, for the same-minute history
     if (!volStore.has(D.MOD[i])) volStore.set(D.MOD[i], []); volStore.get(D.MOD[i]).push({ d: D.DATE[i], v: vSum });
   }
   return out;
