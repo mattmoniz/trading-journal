@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-172 documents · 327 looks since 2026-10-25 · 1296 claims since 2026-10-25
+174 documents · 329 looks since 2026-10-25 · 1297 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -934,11 +934,22 @@ Payoff-shape evaluation of two Globex shadow setups that carried the 2026-11-15/
 - Looks (1): #356 payoff_shape_eval_20261116 (EXPLORE, 2 tests, 2026-11-16)
 - Claims: none recorded against this doc
 
+## PAYOFF_SHAPE_EXITS_PREREG_20261116
+Pre-registration: payoff shape with volatility-scaled exits on every fire (written 2026-11-16 ~15:50 ET BEFORE any simulated exit or paired 
+- Looks (2): #378 payoff_shape_exits_read1_20261116 (FORWARD, 6 tests, 2026-11-16); #379 payoff_shape_exits_read1_20261116 (FORWARD, 6 tests, 2026-11-16)
+- Claims (1):
+  - `payoff_shape_exits_run2_20261116` [prereg_not_shown_lead / PROVISIONAL]: Volatility-scaled exits vs the recorded stop/target on the SAME forward fires in one shared simulator (control agrees with the recorded sign on 97-98 percent of fires). Run 1 (k from explore) was mis-scaled (vol stop 123 vs record
+
 ## PUSH_STATE_GATE_DESIGN_20261116
 Push-state recognition and trade gating: DESIGN (phase 1 of 3 per hr-031; written 2026-11-16 BEFORE any push label is joined to any outcome)
 - Looks (4): #370 push_gate_baseline_20261116 (EXPLORE, 0 tests, 2026-11-16); #371 push_state_layer_a_20261116 (EXPLORE, 4 tests, 2026-11-16); #372 push_state_layer_a_20261116 (EXPLORE, 4 tests, 2026-11-16); #373 push_state_layer_b_read1_20261116 (FORWARD, 4 tests, 2026-11-16)
 - Claims (1):
   - `push_state_v1_read1_20261116` [prereg_null_informative_rth / PROVISIONAL]: push-v1 (frozen causal 500V push state, 9 features / 3 axes) one-shot reads: Layer A, no continuation of a STRONG push over 12 bars versus the hour-matched control (explore RTH diff -0.15 pts SE 0.14, explore Globex -0.69, forward
+
+## REGIME_CALL_LOG_PREREG_20261116
+Pre-registration: the user's own regime call ("trade / sit out") as the don't-trade-today judgment (written 2026-11-16 ~15:40 ET BEFORE any 
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## SETUP_SCREEN_PREREG_20261116
 Systematic payoff screen of every setup type, plus the book-level low-volatility test (pre-registration, 2026-11-16)
@@ -946,7 +957,7 @@ Systematic payoff screen of every setup type, plus the book-level low-volatility
 - Claims: none recorded against this doc
 
 ## VOL_SKEW_GATE_PREREG_20261116
-Pre-registration: downside-dominated range expansion as a skip rule for LONG fades (written 2026-11-16 ~16:00 ET BEFORE any state is compute
+Pre-registration: downside-dominated range expansion as a skip rule for LONG fades (written 2026-11-16 ~15:00 ET BEFORE any state is compute
 - Looks (1): #377 vol_skew_gate_read1_20261116 (FORWARD, 2 tests, 2026-11-16)
 - Claims (1):
   - `vol_skew_gate_read1_20261116` [prereg_not_shown_small_mde / PROVISIONAL]: Pre-registered skip of LONG fades when the RTH session so far is a downside-dominated range expansion (range-so-far rank > 0.80 and downside semivariance share rank >= 2/3 vs the previous <= 60 sessions at the same minute), forwar
