@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-177 documents · 334 looks since 2026-10-25 · 1300 claims since 2026-10-25
+177 documents · 336 looks since 2026-10-25 · 1301 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -909,9 +909,10 @@ Swing10 tight-wall fade filter: does it hold when the 15-minute ATR is high or t
 
 ## BAR_RATE_TURN_PREREG_20261116
 Pre-registration: 500V bar-rate bursts as a turning point (written 2026-11-16 ~17:40 ET BEFORE any event is computed)
-- Looks (3): #382 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #383 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #384 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16)
-- Claims (1):
+- Looks (4): #382 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #383 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #384 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #386 bar_rate_abs_secs_20261116 (EXPLORE, 0 tests, 2026-11-16)
+- Claims (2):
   - `bar_rate_turn_20261116` [prereg_stop_rule_triggered / PROVISIONAL]: 500V bar-rate bursts (3 consecutive bars at or below the 10th percentile duration of the previous 60 sessions at the same clock, bar 3 moving with the burst) as a TURNING point, explore 2023-03..2025-05, vs matched controls (zero 
+  - `bar_rate_abs_secs_20261116` [exploratory_uncounted / PROVISIONAL]: Post hoc grid of absolute 500V bar durations (<=10, 15, 30 s) x 1..8 consecutive bars vs matched controls, TURN minus CONTINUE difference-in-differences in R, explore 2023-03..2025-05: 48 cells, none survives Holm (all 1.00). RTH:
 
 ## CLIP_AUDIT_PREREG_20261116
 Pre-registration: blind reliability audit of picture readings (written 2026-11-16 ~16:25 ET BEFORE any clip was read or labelled)
@@ -1050,3 +1051,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #374 2026-11-16 `vacuum_gbx_read30_20261116` (FORWARD, 1 tests) prereg: STRATEGY_REVIEW_V31_ANSWER_20261111: Sim1 vacuum run keeps its pre-set read at 30 taken trades; script: scripts/vacuum_live_gbx_read_20261116.mjs; claim: none
 - #375 2026-11-16 `garch_calibration_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/garch_calibration_20261116.mjs; claim: none
 - #376 2026-11-16 `garch_calibration_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/garch_calibration_20261116.mjs; claim: none
+- #385 2026-11-16 `bar_rate_reaction_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/bar_rate_reaction_summary.mjs; claim: none
