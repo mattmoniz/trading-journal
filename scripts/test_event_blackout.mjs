@@ -1,0 +1,12 @@
+import { blackoutDecision, todaysEvents } from '../server/services/eventBlackout.js';
+let bad = 0; const ok = (c, m) => { if (!c) { bad++; console.error('FAIL:', m); } };
+const ev = [{ type: 'CPI', time: '08:30', fromMin: -2, toMin: 46 }];
+ok(!blackoutDecision(ev, 8 * 60 + 27).blocked, '3 min before is open'); ok(blackoutDecision(ev, 8 * 60 + 28).blocked, 'T-2 blocked'); ok(blackoutDecision(ev, 8 * 60 + 30).blocked, 'T blocked');
+ok(blackoutDecision(ev, 8 * 60 + 76).blocked && !blackoutDecision(ev, 8 * 60 + 77).blocked, 'ends at +46');
+ok(!blackoutDecision([{ type: 'CPI', time: '08:30', fromMin: null, toMin: null }], 8 * 60 + 30).blocked, 'no stored window = no block');
+ok(!blackoutDecision([], 600).blocked && !blackoutDecision(null, 600).blocked, 'no events');
+const fq = async (sql) => ({ rows: /FROM event_calendar/.test(sql) ? [{ t: 'FOMC_DECISION', tm: '14:00' }] : [{ from_min: -1, to_min: 119 }] });
+const t = await todaysEvents(fq, '2026-12-09'); ok(t.length === 1 && t[0].fromMin === -1 && t[0].toMin === 119 && blackoutDecision(t, 15 * 60 + 59).blocked && !blackoutDecision(t, 13 * 60 + 58).blocked, 'FOMC via fake queries');
+const real = await todaysEvents(undefined, '2026-12-10'); ok(real.length === 1 && real[0].type === 'CPI' && real[0].fromMin != null, `real DB CPI 12-10: ${JSON.stringify(real)}`);
+const { EVENT_BLACKOUT, eventBlackoutNow } = await import('../server/services/eventBlackout.js'); ok(EVENT_BLACKOUT.mode === 'LOG', 'default mode is LOG (blocks nothing)');
+console.log(bad ? `eventBlackout tests: ${bad} FAILED` : 'eventBlackout tests: all pass'); process.exit(bad ? 1 : 0);

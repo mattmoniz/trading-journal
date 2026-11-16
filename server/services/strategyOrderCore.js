@@ -9,6 +9,7 @@ import { query } from '../db.js';
 import { computeFireTags } from './fireTags.js';
 import { dropToTimeline } from './acdShared.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
+import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
 
 export const RESOLVE_SQL = `UPDATE active_setups SET status = 'RESOLVED', resolution = $2, resolution_method = $3, actual_pnl = $4, price_at_resolution = $5, resolved_at = $6, updated_at = NOW()
                            WHERE id = $1 AND status = 'ACTIVE' AND resolved_at IS NULL RETURNING id`;
@@ -105,7 +106,9 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       const existing = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type IN (${setupTypes.map((t) => `'${t}'`).join(', ')})`, [e.trade_date, e.fired_at])).rows[0];
       if (existing) { await query(`UPDATE ${eventTable} SET active_setup_id = $2, order_state = 'LINKED' WHERE id = $1 AND active_setup_id IS NULL`, [e.id, existing.id]); state.linked++; continue; }   // a crash between insert and link: re-link, never duplicate
       const off = state.selfPaused || !cfg.enabled;
+      const evb = off ? null : await eventBlackoutNow(); if (evb?.wouldBlock) await recordWouldBlock(`${e.track}_${setupTypes[0]}`.slice(0, 60), evb.reason);   // 2026-11-15: scheduled-release blackout (eventBlackout.js); state fits order_state
       const decision = off ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
+        : evb?.blocked ? { action: 'SKIP', state: 'SKIPPED_EVENT' }
         : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(e.direction), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), ...(ctxExtra ? await ctxExtra(e) : {}) });   // 2026-11-12: the event's direction (same-direction stacking)
       if (decision.action === 'SKIP') { await query(`UPDATE ${eventTable} SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state]); state.skipped++; continue; }
       const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));

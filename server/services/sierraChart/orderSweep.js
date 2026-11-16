@@ -26,6 +26,7 @@ import { query } from '../../db.js';
 import { isOrderEligible } from './orderEligibility.js';
 import { entryFeedGate } from '../feedFreshness.js';
 import { evaluateDailyLossLimit } from './dllGate.js';
+import { eventBlackoutNow, recordWouldBlock } from '../eventBlackout.js';
 import { sweepUnknownPnl } from './brokerPnlResolver.js';
 import { repairNullFillPrices } from './fillPriceRepair.js';
 import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEscalationEntryOrder, checkEntryGates } from './reconciliation.js';
@@ -271,6 +272,8 @@ async function sweepEntries(dtcClient) {
       // Daily loss limit (item 7). Fails closed when DTC_DLL_LIMIT_USD is unset.
       const dll = await evaluateDailyLossLimit(tradeAccount);
       if (dll.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked by daily loss limit -- ${dll.reason}`); await recordEntrySkip(row, `daily loss limit: ${dll.reason}`); continue; }
+      // Scheduled-release blackout (2026-11-15, user): no NEW entry inside the measured volatility window around today's CPI / NFP / FOMC (server/services/eventBlackout.js).
+      const evb = await eventBlackoutNow(); if (evb.wouldBlock) await recordWouldBlock(row.setup_type, evb.reason); if (evb.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked, ${evb.reason}`); await recordEntrySkip(row, `event blackout: ${evb.reason}`.slice(0, 200)); continue; }
       if (feed && !feed.ok && wantsMarketEntry(row)) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): ${feed.reason}`); await recordEntrySkip(row, feed.reason); continue; }
       // Multi-position-stacking build (2026-10-13, DeepSeek-reviewed, user cap override to 10
       // -- replaces the old strict singleton check, see reconciliation.js's checkEntryGates()

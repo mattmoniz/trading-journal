@@ -738,6 +738,126 @@ CREATE TABLE public.active_setups_131237_tick_backup_20261006 (
 
 
 --
+-- Name: active_setups_141173_pnl_backup_20261115; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.active_setups_141173_pnl_backup_20261115 (
+    id integer,
+    trade_date date,
+    setup_type character varying(60),
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    resolved_at timestamp without time zone,
+    status character varying(10),
+    resolution character varying(20),
+    entry_zone_low numeric,
+    entry_zone_high numeric,
+    stop_level numeric,
+    t1_level numeric,
+    t1_label character varying(100),
+    structural_level_touched numeric,
+    structural_level_type character varying(60),
+    price_at_detection numeric,
+    price_at_resolution numeric,
+    historical_win_rate numeric,
+    historical_sessions integer,
+    historical_avg_pnl numeric,
+    historical_t1_hit_rate numeric,
+    historical_source character varying(20),
+    nl30_at_detection integer,
+    structural_state_at_detection character varying(60),
+    confluence_score_at_detection integer,
+    actual_outcome character varying(20),
+    actual_pnl numeric,
+    created_at timestamp without time zone,
+    updated_at timestamp without time zone,
+    invalidation_timing character varying(20),
+    resolution_method character varying(20),
+    overnight_bias character varying(20),
+    mae_points numeric,
+    mfe_points numeric,
+    bars_to_resolution integer,
+    resolution_bar_time timestamp without time zone,
+    replay_resolution character varying(20),
+    size_multiplier numeric(5,3),
+    suppression_reason text,
+    touch_quality character varying(20),
+    touch_quality_vol_z numeric,
+    origin_status character varying(12),
+    is_rth boolean,
+    runner_trail_width numeric,
+    breakeven_armed_at timestamp without time zone,
+    runner_peak_price numeric,
+    runner_trail_price numeric,
+    confluence_levels_at_detection text[],
+    exhaustion_signal_at_detection boolean,
+    bar6_checkpoint character varying(20),
+    bar6_exit_recommended boolean,
+    extend_target_level numeric,
+    extend_decision character varying(20),
+    delta_confirmation_state character varying(20),
+    cluster_attributed_setups text[],
+    hivol_lopace_at_detection boolean,
+    regime_pos_10d numeric(8,4),
+    regime_label_10d character varying(4),
+    regime_pos_20d numeric(8,4),
+    regime_label_20d character varying(4),
+    regime_pos_30d numeric(8,4),
+    regime_label_30d character varying(4),
+    regime_pos_45d numeric(8,4),
+    regime_label_45d character varying(4),
+    regime_pos_60d numeric(8,4),
+    regime_label_60d character varying(4),
+    regime_pos_90d numeric(8,4),
+    regime_label_90d character varying(4),
+    regime_pos_180d numeric(8,4),
+    regime_label_180d character varying(4),
+    va_width_pctile_60d numeric,
+    va_overlap_streak integer,
+    ib_range_pctile_60d numeric,
+    selected_over text[],
+    day_type_at_fire character varying(20),
+    vol_bucket_at_fire character varying(12),
+    session character varying(8),
+    minutes_from_open integer,
+    bet_class character varying(24),
+    wider_target_mult numeric,
+    ib_window_stale_basis boolean,
+    size_factors_at_detection text,
+    vol_building_signal jsonb,
+    or_range_at_detection numeric,
+    rvol_20d_at_detection numeric,
+    slow_deep_exit_speed character varying(10),
+    slow_deep_exit_recommended boolean,
+    post_entry_exit_signals jsonb,
+    step_trail_shadow jsonb,
+    pitch_catch_shadow jsonb,
+    direction_gate_shadow jsonb,
+    momentum_against_fade_shadow jsonb,
+    cluster_touch_id uuid,
+    is_cluster_primary boolean,
+    stale_entry_price_basis boolean,
+    breakeven_stop_shadow jsonb,
+    entry_orderflow_shadow jsonb,
+    ml_extended_label jsonb,
+    ml_pd_features jsonb,
+    ml_intraday_features jsonb,
+    ml_extended_label_5x jsonb,
+    ml_extended_label_10x jsonb,
+    breakeven_stop_eligible boolean,
+    breakeven_stop_live jsonb,
+    t1_floor_runner_shadow jsonb,
+    late_fill_past_expiry_basis boolean,
+    touch_orderflow_pressure_shadow jsonb,
+    bad_bars_basis boolean,
+    pnl_source character varying(10),
+    broker_pnl numeric,
+    rotation_65pt_gate_shadow jsonb,
+    stale_levels_basis boolean
+);
+
+
+--
 -- Name: active_setups_backfill_backup_20260714; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -5940,6 +6060,42 @@ CREATE TABLE public.event_calendar (
 
 
 --
+-- Name: event_window_profile; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.event_window_profile (
+    id bigint NOT NULL,
+    computed_at timestamp with time zone DEFAULT now() NOT NULL,
+    event_type character varying(16) NOT NULL,
+    event_time_et character varying(5) NOT NULL,
+    from_min integer,
+    to_min integer,
+    events integer NOT NULL,
+    placebo_days integer NOT NULL,
+    rows jsonb NOT NULL
+);
+
+
+--
+-- Name: event_window_profile_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.event_window_profile_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: event_window_profile_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.event_window_profile_id_seq OWNED BY public.event_window_profile.id;
+
+
+--
 -- Name: forecast_models; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -9669,7 +9825,7 @@ CREATE VIEW public.real_setups AS
     rotation_65pt_gate_shadow,
     stale_levels_basis
    FROM public.active_setups
-  WHERE (((origin_status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'SHADOW'::character varying])::text[])) AND ((resolution_method IS NULL) OR ((resolution_method)::text <> ALL ((ARRAY['MARK_TO_MARKET'::character varying, 'RECOVERY_MTM'::character varying])::text[]))) AND (ib_window_stale_basis IS NOT TRUE) AND (stale_entry_price_basis IS NOT TRUE) AND (late_fill_past_expiry_basis IS NOT TRUE) AND (bad_bars_basis IS NOT TRUE) AND (stale_levels_basis IS NOT TRUE));
+  WHERE (((origin_status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'SHADOW'::character varying])::text[])) AND ((resolution_method IS NULL) OR (((resolution_method)::text <> 'RECOVERY_MTM'::text) AND (((resolution_method)::text <> 'MARK_TO_MARKET'::text) OR ((expires_at IS NOT NULL) AND (resolved_at <= (expires_at + '00:05:00'::interval)))))) AND (ib_window_stale_basis IS NOT TRUE) AND (stale_entry_price_basis IS NOT TRUE) AND (late_fill_past_expiry_basis IS NOT TRUE) AND (bad_bars_basis IS NOT TRUE) AND (stale_levels_basis IS NOT TRUE));
 
 
 --
@@ -11241,6 +11397,30 @@ CREATE TABLE public.vacuum_forward_labels (
 
 
 --
+-- Name: vacuum_forward_labels_causal_backup_20261112; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vacuum_forward_labels_causal_backup_20261112 (
+    event_id integer,
+    trade_date date,
+    track character varying(4),
+    fired_at timestamp without time zone,
+    forward boolean,
+    bar_check boolean,
+    es_z double precision,
+    nq_z double precision,
+    es_label character varying(8),
+    etr_rel double precision,
+    etr_day_share double precision,
+    etr_daylow boolean,
+    note text,
+    computed_at timestamp without time zone,
+    flip_net double precision,
+    flip_done boolean
+);
+
+
+--
 -- Name: vacuum_live_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12247,6 +12427,13 @@ ALTER TABLE ONLY public.entry_drift_guard_log ALTER COLUMN id SET DEFAULT nextva
 
 
 --
+-- Name: event_window_profile id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.event_window_profile ALTER COLUMN id SET DEFAULT nextval('public.event_window_profile_id_seq'::regclass);
+
+
+--
 -- Name: forecast_models id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13118,6 +13305,14 @@ ALTER TABLE ONLY public.es_front_calendar
 
 ALTER TABLE ONLY public.event_calendar
     ADD CONSTRAINT event_calendar_pkey PRIMARY KEY (event_date, event_type);
+
+
+--
+-- Name: event_window_profile event_window_profile_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.event_window_profile
+    ADD CONSTRAINT event_window_profile_pkey PRIMARY KEY (id);
 
 
 --
