@@ -1,0 +1,15 @@
+// COUNTS ONLY (no outcomes read, no look needed): how many Globex sessions have a LARGE opening gap (top third of |gap| against the previous 60 sessions, past only), in how many did price later close back through the prior RTH close, and how many liquidity-pull onsets came after that point. Sealed window untouched.
+import fs from 'node:fs';
+import { query } from '../server/db.js';
+const CSV = new URL('../scratch/row34_20261112/row34_vac_onsets.csv', import.meta.url).pathname, lines = fs.readFileSync(CSV, 'utf8').trim().split('\n'), ix = Object.fromEntries(lines[0].split(',').map((h, i) => [h, i]));
+const ev = lines.slice(1).map((l) => { const c = l.split(','); return { corpus: c[ix.corpus], ts: c[ix.ts], trk: c[ix.trk], d: c[ix.date] }; }).filter((e) => e.trk === 'GBX' && !(e.d >= '2025-05-17' && e.d <= '2026-06-14'));
+const sessStart = (ts) => { const t = new Date(ts.slice(0, 10) + 'T00:00:00Z'); if (+ts.slice(11, 13) < 18) t.setUTCDate(t.getUTCDate() - 1); return t.toISOString().slice(0, 10) + ' 18:00:00'; };
+const starts = [...new Set(ev.map((e) => sessStart(e.ts)))].sort(), info = [];
+for (const s0 of starts) { const lo = new Date(s0.replace(' ', 'T') + 'Z'); lo.setUTCDate(lo.getUTCDate() - 4); const hi = new Date(s0.replace(' ', 'T') + 'Z'); hi.setUTCHours(hi.getUTCHours() + 16);
+  const bars = (await query(`SELECT to_char(ts, 'YYYY-MM-DD HH24:MI:SS') t, open::float o, close::float c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= $1::timestamp AND ts < $2::timestamp ORDER BY ts`, [lo.toISOString().slice(0, 10) + ' 00:00:00', hi.toISOString().slice(0, 19).replace('T', ' ')])).rows;
+  const before = bars.filter((b) => b.t < s0 && +b.t.slice(11, 13) * 60 + +b.t.slice(14, 16) >= 570 && +b.t.slice(11, 13) * 60 + +b.t.slice(14, 16) < 960), pcB = before[before.length - 1], sess = bars.filter((b) => b.t >= s0); if (!pcB || !sess.length) continue;
+  const g = sess[0].o - pcB.c; if (g === 0) continue; const fillBar = sess.find((b) => (g > 0 ? b.c <= pcB.c : b.c >= pcB.c)); info.push({ s0, corpus: ev.find((e) => sessStart(e.ts) === s0).corpus, gap: Math.abs(g), fillT: fillBar ? fillBar.t : null }); }
+for (const corpus of ['EXPLORE', 'G2026']) { const ss = info.filter((x) => x.corpus === corpus); let big = 0, bigFill = 0, evAfter = 0, bigEv = 0; const gaps = [];
+  ss.forEach((x, j) => { const pool = ss.slice(Math.max(0, j - 60), j).map((y) => y.gap).sort((a, b) => a - b); if (pool.length < 30) return; const cut = pool[Math.floor(pool.length * 2 / 3)]; gaps.push(x.gap); if (x.gap < cut) return; big++; const sev = ev.filter((e) => sessStart(e.ts) === x.s0); bigEv += sev.length; if (x.fillT) { bigFill++; evAfter += sev.filter((e) => e.ts.slice(0, 19).replace('T', ' ') > x.fillT).length; } });
+  console.log(`${corpus}: ${ss.length} sessions with onsets; large-gap sessions (top third of |gap| vs the previous 60, past only) ${big}; of those the gap later filled in ${bigFill}; onsets in large-gap sessions ${bigEv}, of which after the fill ${evAfter}; median |gap| ${gaps.length ? gaps.sort((a, b) => a - b)[Math.floor(gaps.length / 2)].toFixed(0) : 'n/a'} pts`); }
+process.exit(0);
