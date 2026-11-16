@@ -5,7 +5,6 @@
 import { query } from '../server/db.js';
 import { MTM_CLAUSE } from './backtest_setup_status.mjs';
 import { isInsideNqRollWeek } from '../server/services/acdShared.js';
-import { dayBlockedBootstrapDeltaCI } from '../server/services/rigorDiagnostics.js';
 const NORM = process.env.SWING_NORM || '1m', LEN = Number(process.env.SWING_LEN || 10), ATR_N = 14, HIST_DAYS = 60, MIN_PRIOR_DAYS = 15, MIN_PRIOR_FIRES = 50;
 const PERIODS = [
   { name: 'FORWARD-ERA', bars: ['2026-06-15', '2026-11-15'], fires: ['2026-07-09', '2026-11-14'], origins: `('ACTIVE','SHADOW')` },
@@ -75,11 +74,13 @@ function spread(rows) {   // tight minus wide; day-block CI from the shared help
   const tight = rows.filter((r) => r.tight), wide = rows.filter((r) => !r.tight), ev = rows.map((r) => ({ date: r.d, pnl: r.pnl, group: r.tight ? 'T' : 'W' }));
   const d = mean(tight.map((r) => r.pnl)) - mean(wide.map((r) => r.pnl));
   if (tight.length < 5 || wide.length < 5) return { tight: stat(tight), wide: stat(wide), d, lo: NaN, hi: NaN, p: NaN };
-  const ci = dayBlockedBootstrapDeltaCI(ev, `swing10_regime|${rows.length}`, { groupA: 'W', groupB: 'T', iters: 3000 });
-  const byDay = new Map(); for (const e of ev) { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); } const Dd = [...byDay.values()]; let le = 0, ge = 0, ok = 0;
-  for (let i = 0; i < 4000; i++) { const s = []; for (let k = 0; k < Dd.length; k++) s.push(...Dd[Math.floor(rnd() * Dd.length)]); const t = s.filter((e) => e.group === 'T'), w = s.filter((e) => e.group === 'W'); if (!t.length || !w.length) continue; ok++; const x = mean(t.map((e) => e.pnl)) - mean(w.map((e) => e.pnl)); if (x <= 0) le++; if (x >= 0) ge++; }
+  // CI and p from ONE day-blocked bootstrap (v2 used the shared helper for the CI and a separate loop for p, and they could disagree; Hydrogen High review 2)
+  const byDay = new Map(); for (const e of ev) { if (!byDay.has(e.date)) byDay.set(e.date, []); byDay.get(e.date).push(e); } const Dd = [...byDay.values()]; const xs = [];
+  for (let i = 0; i < 4000; i++) { const smp = []; for (let k = 0; k < Dd.length; k++) smp.push(...Dd[Math.floor(rnd() * Dd.length)]); const t = smp.filter((e) => e.group === 'T'), w = smp.filter((e) => e.group === 'W'); if (!t.length || !w.length) continue; xs.push(mean(t.map((e) => e.pnl)) - mean(w.map((e) => e.pnl))); }
+  xs.sort((x, y) => x - y); const ci = { lo: xs[Math.floor(xs.length * 0.025)], hi: xs[Math.floor(xs.length * 0.975)] }, le = xs.filter((x) => x <= 0).length, ge = xs.filter((x) => x >= 0).length, ok = xs.length;
+  const dayPnl = new Map(); for (const r of tight) dayPnl.set(r.d, (dayPnl.get(r.d) || 0) + r.pnl); const dp = [...dayPnl.values()].sort((x, y) => y - x), posDays = dp.filter((x) => x > 0).reduce((q, x) => q + x, 0);   // top-5 DAYS share of the tight arm's positive total
   const tp = tight.map((r) => r.pnl).sort((a, b) => b - a), pos = tp.filter((x) => x > 0).reduce((a, x) => a + x, 0);
-  return { tight: stat(tight), wide: stat(wide), d, lo: ci.lo, hi: ci.hi, p: Math.min(1, 2 * Math.min(le, ge) / Math.max(ok, 1)), top5: pos > 0 ? tp.slice(0, 5).filter((x) => x > 0).reduce((a, x) => a + x, 0) / pos : NaN };
+  return { tight: stat(tight), wide: stat(wide), d, lo: ci.lo, hi: ci.hi, p: Math.min(1, 2 * Math.min(le, ge) / Math.max(ok, 1)), top5: pos > 0 ? tp.slice(0, 5).filter((x) => x > 0).reduce((a, x) => a + x, 0) / pos : NaN, top5d: posDays > 0 ? dp.slice(0, 5).filter((x) => x > 0).reduce((q, x) => q + x, 0) / posDays : NaN };
 }
 const results = {};
 for (const per of PERIODS) {
@@ -119,6 +120,6 @@ for (const per of PERIODS) {
 console.log('\n=== COUNTED TESTS (high tercile; Holm 0.10 over 3) ===');
 const T3 = ['RTH|ATR15|high', 'GLOBEX|ATR15|high', 'GLOBEX|ACTIVITY|high'], fw = results['FORWARD-ERA'], ex = results['EXPLORE-BACKFILL'];
 const ps = T3.map((k) => ({ k, p: fw[k]?.p })).filter((x) => Number.isFinite(x.p)).sort((a, b) => a.p - b.p), holm = new Map(); ps.forEach((x, i) => holm.set(x.k, 0.1 / (3 - i)));
-for (const k of T3) { const a = fw[k], b = ex[k]; const pass = a && b && a.tight.n >= 20 && a.wide.n >= 20 && a.d > 0 && a.lo > 0 && a.p < (holm.get(k) ?? 0) && b.d > 0 && a.top5 < 0.5;   // the prereg's top-5 condition (v1 and the first v2 run omitted it)
-  console.log(`${k}: forward spread ${f2(a?.d)} CI [${f2(a?.lo)}, ${f2(a?.hi)}] p ${(a?.p ?? NaN).toFixed(4)} (Holm step ${(holm.get(k) ?? NaN).toFixed(4)}), top-5 share ${f2(a?.top5)}, N ${a?.tight.n}/${a?.wide.n}; explore spread ${f2(b?.d)} (N ${b?.tight.n}/${b?.wide.n})  => ${pass ? 'PASS' : 'NOT SHOWN'}`); }
+for (const k of T3) { const a = fw[k], b = ex[k]; const pass = a && b && a.tight.n >= 20 && a.wide.n >= 20 && a.d > 0 && a.lo > 0 && a.p < (holm.get(k) ?? 0) && b.d > 0 && a.top5d < 0.5;   // the prereg's top-5 condition, now by DAYS (v1 and the first v2 run omitted it; the trade version was near-vacuous)
+  console.log(`${k}: forward spread ${f2(a?.d)} CI [${f2(a?.lo)}, ${f2(a?.hi)}] p ${(a?.p ?? NaN).toFixed(4)} (Holm step ${(holm.get(k) ?? NaN).toFixed(4)}), top-5 trade share ${f2(a?.top5)}, top-5 DAY share ${f2(a?.top5d)}, N ${a?.tight.n}/${a?.wide.n}; explore spread ${f2(b?.d)} (N ${b?.tight.n}/${b?.wide.n})  => ${pass ? 'PASS' : 'NOT SHOWN'}`); }
 process.exit(0);
