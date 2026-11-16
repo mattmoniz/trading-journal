@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-171 documents · 323 looks since 2026-10-25 · 1293 claims since 2026-10-25
+171 documents · 324 looks since 2026-10-25 · 1294 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1013,3 +1013,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #364 2026-11-16 `setup_review_OR5_MID_FADE_LONG_OR5_MID_FADE_SHORT_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/setup_review.mjs; claim: none
 - #365 2026-11-16 `or5_mid_long_lens_20261116` (EXPLORE, 0 tests) prereg: none (descriptive); script: scripts/or5_mid_long_lens.mjs; claim: none
 - #369 2026-11-16 `or5_mid_long_leads_20261116` (EXPLORE, 0 tests) prereg: none (descriptive, Hydrogen High leads); script: scripts/or5_mid_long_leads.mjs; claim: none
+- #374 2026-11-16 `vacuum_gbx_read30_20261116` (FORWARD, 1 tests) prereg: STRATEGY_REVIEW_V31_ANSWER_20261111: Sim1 vacuum run keeps its pre-set read at 30 taken trades; script: scripts/vacuum_live_gbx_read_20261116.mjs; claim: none
