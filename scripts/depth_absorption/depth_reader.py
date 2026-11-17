@@ -19,7 +19,8 @@ Price scale: same 100x factor as .scid, verified empirically 2026-09-23 (a real 
 level at 2026-09-22 00:00:00.001 ET read 3085150.0 raw -> 30851.50 real points, sitting
 correctly just below that exact minute's real bar price of 30872.75 from
 price_bars_primary). Reuses scid_reader.py's SCID_PRICE_SCALE constant, not a second
-copy of the same number.
+copy of the same number. NOT universal: newer SierraChart-DTC files store real points, so
+the scale is detected per file (detect_price_scale, 2026-11-17).
 
 .depth files are organized ONE FILE PER CONTRACT PER DAY (e.g. "NQZ6.CME.2026-09-22.depth"),
 unlike .scid's one-file-per-contract-lifetime -- a real full order-book snapshot is
@@ -60,12 +61,34 @@ class DepthRecord:
     command: int
     flags: int
     num_orders: int
-    price: float  # already divided by SCID_PRICE_SCALE -- real NQ points
+    price: float  # real NQ points (raw divided by the file's detected scale, see detect_price_scale)
     quantity: int
 
 
-def read_depth_records(filepath):
-    """Yields DepthRecord objects in file order (already chronological)."""
+RAW_X100_MIN = 1e5   # raw median above this = stored x100 (NQ ~2.9e6, ES ~6e5); real points sit below (NQ ~3e4, ES ~6e3)
+
+
+def detect_price_scale(filepath, n_records=50_000):
+    """Divisor that turns this file's raw prices into real points: SCID_PRICE_SCALE (100) or 1.0.
+
+    Not every file uses the 100x scale: newer SierraChart-DTC files (NQZ26, seen on 2026-11-13) store
+    real points, so dividing unconditionally put those books at ~280 instead of ~28,000 (found by Hydrogen
+    job 17, 2026-11-17). Detected per file from the median positive price of its first records, never assumed.
+    """
+    with open(filepath, 'rb') as f:
+        _magic, header_size, _record_size, _version = struct.unpack('<4sIII', f.read(16))
+        f.seek(header_size)
+        chunk = f.read(RECORD_SIZE * n_records)
+    prices = sorted(p for _dt, _c, _fl, _n, p, _q, _r in RECORD_STRUCT.iter_unpack(chunk[:len(chunk) // RECORD_SIZE * RECORD_SIZE]) if p > 0)
+    if not prices:
+        raise ValueError(f'{filepath}: no positive prices in the first {n_records} records, cannot detect the price scale')
+    return SCID_PRICE_SCALE if prices[len(prices) // 2] > RAW_X100_MIN else 1.0
+
+
+def read_depth_records(filepath, price_scale=None):
+    """Yields DepthRecord objects in file order (already chronological). price_scale=None detects it per file."""
+    if price_scale is None:
+        price_scale = detect_price_scale(filepath)
     with open(filepath, 'rb') as f:
         header = f.read(16)
         magic, header_size, record_size, version = struct.unpack('<4sIII', header)
@@ -83,7 +106,7 @@ def read_depth_records(filepath):
                 dt_utc = DEPTH_EPOCH + datetime.timedelta(microseconds=dt_us)
                 yield DepthRecord(
                     ts_utc=dt_utc, ts_et=dt_utc.astimezone(ET), command=cmd, flags=flags,
-                    num_orders=numorders, price=price / SCID_PRICE_SCALE, quantity=qty,
+                    num_orders=numorders, price=price / price_scale, quantity=qty,
                 )
 
 
