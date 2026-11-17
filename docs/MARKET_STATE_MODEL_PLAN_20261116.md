@@ -94,3 +94,4 @@ Round 2 (review-only) fixes taken: in-fold hard baseline matching `base2_ln`; `d
 ## 12. Progress log
 - 2026-11-16 ~22:50 ET: Phase A DONE (tick store 1,138 day files; validation explore 559/564 OK, median RTH high/low mismatch 0, volume ratio 1.000; 500V parity 643/646; minutes 940 sessions; events span 30, m 3.4469, 16,881 CUSUM + 5,600 random explore). Methods reference docs/MSM_METHODS_REFERENCE_20261116.md. Head 1 prereg docs/MSM_HEAD1_PREREG_20261116.md FROZEN (commit c31823d, sha in scratch/msm/head1/freeze.json). Known issue: June 2025 roll dates map to a thin contract file (fix before any sealed use).
 - 2026-11-16 ~22:55 ET: step 1 Head 1 PASSED (look 391); post hoc decomposition (look 392): the information is the EWMA sigma; docs/MSM_HEAD1_RESULT_20261116.md.
+- 2026-11-17 08:40 ET: step 2 Q1 NOT PASSED by rule (placebo mis-specified); user chose B; SEALED SPEND look 402: Head 1 PASS (docs/MSM_HEAD1_SEALED_RESULT_20261117.md).
