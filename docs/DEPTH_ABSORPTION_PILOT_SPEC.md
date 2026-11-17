@@ -169,7 +169,7 @@ smell, not random noise):
    aggregate mismatch rate (still 22.5%)** — a real, correct fix, but not the cause of
    the observed failure, or at least not a large contributor to it.
 
-**Status at pause: root cause NOT isolated.** Two real, verified bugs fixed; neither
+**Status at pause: root cause NOT isolated.** **RESOLVED 2026-11-17: the book was right; the mismatch is millisecond-only .depth timestamps plus UTC-date .depth files (claim depth_book_valid_ms_resolution_20261117, docs/OPEN_THREADS.md 2026-11-17 14:03 ET). The text below is history.** Two real, verified bugs fixed; neither
 explains the ~22% mismatch rate. Open, untested hypothesis for whoever resumes this:
 check whether mismatches cluster specifically in the seconds immediately following each
 snapshot-rebuild boundary (a narrower, more explainable problem — e.g. a subtlety in how
