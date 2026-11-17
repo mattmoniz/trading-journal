@@ -52,7 +52,7 @@ def cell(D, ycol, kind, wcol, wf=False):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--null-draws', type=int, default=10); ap.add_argument('--dry', action='store_true'); A = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
     if A.dry: OUT = os.path.join(OUT, 'dry'); os.makedirs(OUT, exist_ok=True); A.null_draws = 1      # harness check only: 40 dates, nothing reported
-    fz = json.load(open(os.path.join(OUT, 'freeze.json'))); sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
+    fz = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'step2', 'freeze.json'))); sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
     if sha != fz['prereg_sha256']: sys.exit('step-2 prereg changed since the freeze: stopping')
     import subprocess
     o = dict(family='msm_step2_20261116', dataWindow='explore 2023-03-07..2025-05-16 (msm tick store)' + (' DRY harness 40 dates' if A.dry else ''), kind='EXPLORE', tests=0 if A.dry else 5, label='Step 2: wider library beyond ridge(B + sigma) (5 Q1 cells) + compression x ES-divergence (Q2)', script='scripts/msm/eval_step2.py', prereg='docs/MSM_STEP2_PREREG_20261116.md')
@@ -98,11 +98,12 @@ if __name__ == '__main__':
     evx = ev[ev.kind == 'CUSUM'][['date', 'dec_sec', 'close', 'sigma']]
     D = D.merge(evx, on=['date', 'dec_sec'], how='left'); D['price_now'] = D.close; D['U'] = D.close * D.sigma * np.sqrt(60)
     cand = D[(D.pct > 0.8) & (np.sign(D.e_div30.fillna(0)) != 0)]
-    cand = cand[[untested_near(r) for r in cand.itertuples()]]
+    cand = cand[np.array([untested_near(r) for r in cand.itertuples()], dtype=bool)] if len(cand) else cand
     s = np.sign(cand.e_div30.values)
     q2 = {}
     for band in ('R', 'S'):
         L, S_ = cand[f'd_{band}L'].values, cand[f'd_{band}S'].values; dd = np.where(s > 0, L - S_, S_ - L); ok = np.isfinite(dd)
+        if ok.sum() < 2: q2[band] = dict(n=int(ok.sum()), mean_diff=None, ci95=[None, None], p_two_sided=1.0, halves=[None, None], side_dollars=None); continue
         g = pd.DataFrame({'date': cand.date.values[ok], 'x': dd[ok]}).groupby('date').x.agg(['sum', 'count']).values
         obs = g[:, 0].sum() / g[:, 1].sum(); rng = np.random.default_rng(cv.SEED); n = len(g); bs = np.empty(10000)
         for i in range(10000): k = np.bincount(rng.integers(0, n, n), minlength=n); bs[i] = (k @ g[:, 0]) / (k @ g[:, 1])
@@ -128,7 +129,7 @@ if __name__ == '__main__':
     say('random-column null:', res['null'])
     c = res['cells']['CUSUM_y60']; rr = res['cells']['RANDOM_y60']; pp = res['placebo_perm']
     res['Q1_PASS'] = bool(holm['CUSUM_y60'] < 0.05 and c['ci95'][0] > 0 and min(c['halves']) > 0 and c['walk_forward'] > 0 and rr['gain'] > 0 and pp['ci95'][0] <= 0 and res['null']['beats_2sd'])
-    q = q2['R']; res['Q2_PASS'] = bool(q['p_two_sided'] < 0.05 and (q['ci95'][0] > 0 or q['ci95'][1] < 0) and q['halves'][0] is not None and q['halves'][1] is not None and np.sign(q['halves'][0]) == np.sign(q['halves'][1]) == np.sign(q['mean_diff']))
+    q = q2['R']; res['Q2_PASS'] = bool(q['mean_diff'] is not None and q['p_two_sided'] < 0.05 and (q['ci95'][0] > 0 or q['ci95'][1] < 0) and q['halves'][0] is not None and q['halves'][1] is not None and np.sign(q['halves'][0]) == np.sign(q['halves'][1]) == np.sign(q['mean_diff']))
     say('Q1:', 'PASS' if res['Q1_PASS'] else 'NOT PASSED', '| Q2:', 'PASS' if res['Q2_PASS'] else 'NOT PASSED')
     json.dump(res, open(os.path.join(OUT, 'results.json'), 'w'), indent=1, default=float); open(os.path.join(OUT, 'output.txt'), 'w').write('\n'.join(LOG) + '\n')
     # descriptive: drop-group ablation on the primary cell
