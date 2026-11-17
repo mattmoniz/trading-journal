@@ -112,24 +112,51 @@ def choose_lgb(df, cols, ycol, wcol, kind, splits, base_cols=None, base_alpha=No
     return L / W, int(round(np.mean(its)))                                   # no size rescaling (Hydrogen: min_data_in_leaf already scales with n)
 
 
+class LinearFit:
+    """A fitted ridge / logistic with its fold-local preprocessing (picklable; replaces the closure of fit_linear_fixed for saved models)."""
+    def __init__(self, X, y, w, kind, a):
+        self.kind = kind; self.P = Prep().fit(X); self.m = _lin(kind, a).fit(self.P.tr(X), y, sample_weight=w)
+
+    def __call__(self, Xn):
+        return _lin_pred(self.m, self.P.tr(Xn), self.kind)
+
+
+class FittedModel:
+    """Everything fit_predict chose and fitted on T, saveable (pickle) for frozen live use: predict(S) and base_predict(S) give exactly fit_predict's outputs."""
+    def __init__(self, T, base_cols, all_cols, ycol, wcol, kind, classes=('ridge', 'lgb', 'hybrid')):
+        self.base_cols, self.all_cols, self.kind = list(base_cols), list(all_cols), kind
+        splits = inner_splits(T)
+        bl, ba = choose_linear(T, base_cols, ycol, wcol, kind, splits)
+        y, w = T[ycol].values, T[wcol].values
+        self.base = LinearFit(T[base_cols].values, y, w, kind, ba)
+        inner = {}
+        if 'ridge' in classes: inner['ridge'] = choose_linear(T, all_cols, ycol, wcol, kind, splits)
+        if 'lgb' in classes: inner['lgb'] = choose_lgb(T, all_cols, ycol, wcol, kind, splits)
+        if 'hybrid' in classes: inner['hybrid'] = choose_lgb(T, all_cols, ycol, wcol, kind, splits, base_cols, ba)
+        self.cls = min(inner, key=lambda c: inner[c][0]); self.inner = {c: float(v[0]) for c, v in inner.items()}; X = T[all_cols].values
+        self.lin = self.booster = None
+        if self.cls == 'ridge': self.lin = LinearFit(X, y, w, kind, inner['ridge'][1])
+        elif self.cls == 'lgb': self.booster = _lgb_train(X, y, w, kind, inner['lgb'][1]).model_to_string()
+        else:
+            bt = self.base(T[base_cols].values); it = bt if kind == 'reg' else _logit(bt)
+            self.booster = _lgb_train(X, y, w, kind, inner['hybrid'][1], it).model_to_string()
+
+    def base_predict(self, S):
+        return self.base(S[self.base_cols].values)
+
+    def predict(self, S):
+        if self.cls == 'ridge': return self.lin(S[self.all_cols].values)
+        b = lgb.Booster(model_str=self.booster); raw = b.predict(S[self.all_cols].values, raw_score=True)
+        if self.cls == 'hybrid':
+            bs = self.base_predict(S); raw = raw + (bs if self.kind == 'reg' else _logit(bs))
+        return _raw_to_pred(raw, self.kind)
+
+
 def fit_predict(T, S, base_cols, all_cols, ycol, wcol, kind, classes=('ridge', 'lgb', 'hybrid')):
     """Chooses the class (and its settings) by inner CV on T only; returns (prediction on S, chosen class, inner losses, the baseline prediction on S).
-    The BASELINE (always reported) is the linear model on base_cols with its own inner-CV alpha."""
-    splits = inner_splits(T)
-    bl, ba = choose_linear(T, base_cols, ycol, wcol, kind, splits)
-    base_pred = fit_linear_fixed(T[base_cols].values, T[ycol].values, T[wcol].values, kind, ba)(S[base_cols].values)
-    inner = {}
-    if 'ridge' in classes: inner['ridge'] = choose_linear(T, all_cols, ycol, wcol, kind, splits)
-    if 'lgb' in classes: inner['lgb'] = choose_lgb(T, all_cols, ycol, wcol, kind, splits)
-    if 'hybrid' in classes: inner['hybrid'] = choose_lgb(T, all_cols, ycol, wcol, kind, splits, base_cols, ba)
-    cls = min(inner, key=lambda c: inner[c][0]); X, y, w = T[all_cols].values, T[ycol].values, T[wcol].values
-    if cls == 'ridge': pred = fit_linear_fixed(X, y, w, kind, inner['ridge'][1])(S[all_cols].values)
-    elif cls == 'lgb': pred = _raw_to_pred(_lgb_train(X, y, w, kind, inner['lgb'][1]).predict(S[all_cols].values, raw_score=True), kind)
-    else:
-        f = fit_linear_fixed(T[base_cols].values, y, w, kind, ba); bt, bs = f(T[base_cols].values), f(S[base_cols].values)
-        it, isn = (bt, bs) if kind == 'reg' else (_logit(bt), _logit(bs))
-        pred = _raw_to_pred(_lgb_train(X, y, w, kind, inner['hybrid'][1], it).predict(S[all_cols].values, raw_score=True) + isn, kind)
-    return pred, cls, {c: float(v[0]) for c, v in inner.items()}, base_pred
+    The BASELINE (always reported) is the linear model on base_cols with its own inner-CV alpha. Implemented through FittedModel (one implementation for research and saved models)."""
+    m = FittedModel(T, base_cols, all_cols, ycol, wcol, kind, classes)
+    return m.predict(S), m.cls, m.inner, m.base_predict(S)
 
 
 def run_outer(df, base_cols, all_cols, ycol, wcol, kind, classes=('ridge', 'lgb', 'hybrid'), k=6):
