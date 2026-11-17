@@ -1,8 +1,9 @@
 """Evaluation of docs/MSM_HEAD2_STAGE2_PREREG_20261117.md (Head 2 Stage 2: tick-only direction primary, RTH, EXPLORE only).
 Modes:
-  --synthetic noise|planted   harness check on SYNTHETIC targets (no label file is opened, no look): noise must give S1 CIs covering 0; planted (a signal on p_r30) must be recovered with its sign.
+  --synthetic noise|planted   harness check on SYNTHETIC targets (no label file is opened, no look): noise must give S1 CIs covering 0; planted (60 x standardized h_lr60, see synth()) must be recovered with its sign.
   (default)                   the counted run: checks the prereg sha against scratch/msm/head2/stage2_freeze.json, logs the ledger look FIRST, then joins the labels.
-Usage: scripts/msm/guard.sh 1200 scratch/.venv/bin/python scripts/msm/eval_head2.py [--synthetic noise|planted] [--cells primary|all] [--no-wf]"""
+Usage: scripts/msm/guard.sh 2200 scratch/.venv/bin/python scripts/msm/eval_head2.py [--synthetic noise|planted] [--cells primary|all] [--no-kfold] [--seed N] [--nb N]
+A1 (2026-11-17): every gate uses WALK-FORWARD predictions (run_wf); the K-fold OOF S1 is reported only."""
 import os, sys, json, hashlib, argparse, datetime, subprocess
 import numpy as np, pandas as pd, lightgbm as lgb
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
@@ -102,13 +103,15 @@ def boot_mean(dates, x, w, nb=10000, block_days=1, seed=cv.SEED):
     return float(obs), [float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))], float(((bs <= 0).sum() + 1) / (nb + 1))
 
 
-def thresholds(D, pred, lookback=60):
-    """Per date: (P10, P90) of pred over the CUSUM events of the previous `lookback` dates; NaN for the first `lookback` dates."""
+def thresholds(D, pred, lookback=60, min_dates=20):
+    """Per date: (P10, P90) of pred over the CUSUM events of the previous `lookback` dates; NaN for the first `lookback` dates and while fewer than `min_dates` of those dates
+    carry a prediction (A1: the walk-forward's first months fire only once 20 dates of its own scores exist)."""
     dl = sorted(D.date.unique()); by = {d: pred[(D.date == d).values] for d in dl}; th = {}
     for i, d in enumerate(dl):
         if i < lookback: th[d] = (np.nan, np.nan); continue
-        h = np.concatenate([by[x] for x in dl[i - lookback:i]]); h = h[np.isfinite(h)]
-        th[d] = (np.percentile(h, 10), np.percentile(h, 90)) if len(h) else (np.nan, np.nan)      # no prediction yet in the window (walk-forward's first months): no thresholds, no fires
+        win = [by[x][np.isfinite(by[x])] for x in dl[i - lookback:i]]
+        if sum(len(x) > 0 for x in win) < min_dates: th[d] = (np.nan, np.nan); continue
+        h = np.concatenate(win); th[d] = (np.percentile(h, 10), np.percentile(h, 90))
     return th
 
 
@@ -121,13 +124,13 @@ def say(*a):
     s = ' '.join(str(x) for x in a); LOG.append(s); print(s, flush=True)
 
 
-def stats(D, side, pred, H, nb):
-    """S1-S5 and descriptives for one model's fires on CUSUM events D (columns dL, dS, sL, sS, D, w, date)."""
+def stats(D, side, pred, H, nb, eval_dates):
+    """S1-S5 and descriptives for one model's fires on CUSUM events D (columns dL, dS, sL, sS, D, w, date). eval_dates: sorted dates with thresholds (halves and per-day sums use them)."""
     f = side != 0; Df = D[f]; s = side[f]; w = Df.w.values; dts = Df.date.values
     if f.sum() < 10: return dict(n_fires=int(f.sum()))
     pnl = np.where(s > 0, Df.dL, Df.dS); pnl_s = np.where(s > 0, Df.sL, Df.sS); x1 = s * Df.D.values / 2
     q = float((s > 0).mean()); x2 = pnl - (q * Df.dL.values + (1 - q) * Df.dS.values)
-    allD = sorted(D.date.unique()); half = allD[len(allD) // 2]; hm = dts < half
+    allD = list(eval_dates); half = allD[len(allD) // 2]; hm = dts < half
     o = dict(n_fires=int(f.sum()), fire_dates=int(pd.Series(dts).nunique()), long_share=q)
     o['S1'] = dict(zip(('mean', 'ci95', 'p'), boot_mean(dts, x1, w, nb)))
     o['S1']['ci95_block5'] = boot_mean(dts, x1, w, nb // 2, 5)[1]; o['S1']['ci95_block10'] = boot_mean(dts, x1, w, nb // 2, 10)[1]
@@ -135,7 +138,7 @@ def stats(D, side, pred, H, nb):
     o['S2'] = dict(zip(('mean', 'ci95', 'p'), boot_mean(dts, x2, w, nb)))
     o['S3'] = dict(zip(('mean', 'ci95', 'p'), boot_mean(dts, pnl, w, nb))); o['S3']['halves'] = [boot_mean(dts[m], pnl[m], w[m], 200)[0] for m in (hm, ~hm)]
     o['S3']['stress_mean'] = boot_mean(dts, pnl_s, w, 200)[0]; o['S3']['unweighted'] = float(pnl.mean())
-    o['S3']['usd_per_day'] = float(pd.Series(pnl).groupby(dts).sum().reindex(allD[60:], fill_value=0).mean())
+    o['S3']['usd_per_day'] = float(pd.Series(pnl).groupby(dts).sum().reindex(allD, fill_value=0).mean())
     o['long'] = dict(n=int((s > 0).sum()), S1=float(x1[s > 0].mean()) if (s > 0).any() else None, pnl=float(pnl[s > 0].mean()) if (s > 0).any() else None)
     o['short'] = dict(n=int((s < 0).sum()), S1=float(x1[s < 0].mean()) if (s < 0).any() else None, pnl=float(pnl[s < 0].mean()) if (s < 0).any() else None)
     day = pd.Series(x1 * w).groupby(dts).sum(); o['S1']['top5_day_share'] = float(day.nlargest(5).sum() / day.sum()) if day.sum() > 0 else None
@@ -157,11 +160,10 @@ def pass_check(st, H, k):
              S3_stress_gt_0=st['S3']['stress_mean'] > 0, S1_both_halves_gt_0=all(v > 0 for v in st['S1']['halves']),
              S5_top_minus_bottom_gt_0=st['S5']['top_minus_bottom'] > 0)
     s4 = st.get('S4_vs_mom'); c['S4_weighted_pnl_gt_0_all_and_halves'] = bool(s4 and s4['mean'] > 0 and all(v > 0 for v in s4['halves']))
-    s6 = st.get('S6_walk_forward'); c['S6_walk_forward_S1_gt_0'] = (s6[0] > 0) if s6 else None
-    return c
+    return c                                                                            # A1: S6 (walk-forward) is now the basis of every gate; the K-fold OOF S1 is reported only
 
 
-def run_cell(D, R, models, nb, wf):
+def run_cell(D, R, models):
     """Outer purged K-fold OOF predictions for every model on CUSUM (D) and RANDOM (R) events; returns {model: (predD, predR, classes, hs)}."""
     P = {m: [np.full(len(D), np.nan), np.full(len(R), np.nan), [], []] for m in models}
     for test, emb in cv.outer_folds(sorted(D.date.unique()), 6):
@@ -170,13 +172,22 @@ def run_cell(D, R, models, nb, wf):
         for m, (cols, ch) in models.items():
             p, cls, h, Lh = fit_fold(D[tr], S, cols, ch); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
             say(f'  fold {min(test)}..{max(test)} {m}: class {cls}' + (f' h {h}' if h else '') + (' inner L(h): ' + ', '.join(f'{k}={min(v.values()):.2f}' for k, v in Lh.items()) if Lh else ''))
-    if wf:
-        p = np.full(len(D), np.nan); cols, ch = models['M_full']
-        for mo in sorted(m for m in D.date.str[:7].unique() if m >= '2023-09'):
-            te = (D.date.str[:7] == mo).values; tr = (D.date < mo + '-01').values
-            if D[tr].date.nunique() < 60: continue
-            p[te] = fit_fold(D[tr], D[te], cols, ch)[0]                 # (each month's model is scaled by its own inner-OOF SD, as the outer folds)
-        P['WF'] = [p, None, [], []]
+    return P
+
+
+def run_wf(D, R, models):
+    """A1 (2026-11-17, after the noise harness): the INFERENTIAL predictions. Expanding monthly walk-forward (test months from 2023-09, >= 60 training dates), every model, CUSUM and
+    RANDOM events scored. Month m's model sees only earlier months, so each month's S1 term has mean zero given the past and the terms are uncorrelated (a martingale difference
+    sequence): the day bootstrap is valid. The K-fold OOF S1 is not (each fold's model trains on the other folds' outcomes, so fold terms covary; on pure noise its CI excluded 0 in
+    7 of 36 model-draws, Bengio & Grandvalet 2004)."""
+    P = {m: [np.full(len(D), np.nan), np.full(len(R), np.nan), [], []] for m in models}
+    for mo in sorted(x for x in D.date.str[:7].unique() if x >= '2023-09'):
+        te = (D.date.str[:7] == mo).values; tr = (D.date < mo + '-01').values; ter = (R.date.str[:7] == mo).values
+        if D[tr].date.nunique() < 60: continue
+        S = pd.concat([D[te], R[ter]], ignore_index=True)
+        for m, (cols, ch) in models.items():
+            p, cls, h, Lh = fit_fold(D[tr], S, cols, ch); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
+        say(f'  WF {mo}: ' + ', '.join(f'{m} {P[m][2][-1]}' + (f' h {P[m][3][-1]}' if P[m][3][-1] else '') for m in models))
     return P
 
 
@@ -202,7 +213,7 @@ def synth(D, mode, rng):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--synthetic', choices=['noise', 'planted']); ap.add_argument('--cells', default='all'); ap.add_argument('--no-wf', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('--synthetic', choices=['noise', 'planted']); ap.add_argument('--cells', default='all'); ap.add_argument('--no-kfold', action='store_true')
     ap.add_argument('--nb', type=int, default=10000); ap.add_argument('--seed', type=int, default=None); A = ap.parse_args()
     if A.seed is not None and not A.synthetic: sys.exit('--seed is for --synthetic runs only'); check_mirror_map(); os.makedirs(OUT, exist_ok=True)
     tag = (f'_synthetic_{A.synthetic}' + (f'_seed{A.seed}' if A.seed is not None else '')) if A.synthetic else ''; look = None; sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
@@ -238,22 +249,26 @@ if __name__ == '__main__':
         if A.synthetic and key == 'H60_k2': antisymmetry_check(D)
         models = {'M_mom': (MOM, False), 'M_full': (FLOW_ES, True)}
         if (H, k) == (60, 2): models.update({'M_noflow': (NOFLOW, False), 'M_flow_es': (FLOW_ES, False)})
-        P = run_cell(D, R, models, A.nb, wf=(H, k) == (60, 2) and not A.no_wf)
-        cres = {}; byday = {}
+        P = run_wf(D, R, models)                                                # A1: walk-forward predictions are the inferential basis of every gate
+        K = None if A.no_kfold else run_cell(D, R, models)                     # K-fold OOF: reported only (its CI is too narrow, see run_wf)
+        cres = {}; byday = {}; evd = {}
         for m in models:
-            th = thresholds(D, P[m][0]); side = fires(D, P[m][0], th); st = stats(D, side, P[m][0], H, A.nb); byday[m] = st.pop('pnl_by_day', None)
-            st['classes'] = P[m][2]; st['h'] = P[m][3]
+            th = thresholds(D, P[m][0]); evd[m] = sorted(d for d, t in th.items() if np.isfinite(t[0])); side = fires(D, P[m][0], th)
+            st = stats(D, side, P[m][0], H, A.nb, evd[m]); byday[m] = st.pop('pnl_by_day', None)
+            st['basis'] = 'walk-forward'; st['eval_dates'] = dict(first=evd[m][0], last=evd[m][-1], n=len(evd[m])) if evd[m] else None; st['classes'] = P[m][2]; st['h'] = P[m][3]
+            if K is not None:
+                sk = fires(D, K[m][0], thresholds(D, K[m][0])); fk = sk != 0
+                st['kfold_S1_reported'] = boot_mean(D.date.values[fk], sk[fk] * D.D.values[fk] / 2, D.w.values[fk], 2000) if fk.sum() > 10 else None
+                st['kfold_classes'] = K[m][2]; st['kfold_h'] = K[m][3]
             if m == 'M_full':
                 sr = fires(R, P[m][1], th); fr = sr != 0
                 st['S7_random'] = dict(n=int(fr.sum()), S1=boot_mean(R.date.values[fr], sr[fr] * R.D.values[fr] / 2, R.w.values[fr], 2000)) if fr.sum() > 10 else None
                 sr2 = fires(R, P[m][1], thresholds(R, P[m][1])); fr2 = sr2 != 0                # job 13 should-fix 2: RANDOM events under their OWN rolling P90/P10 (CI upper < 0 = warning)
                 st['S7_random_own_th'] = dict(n=int(fr2.sum()), S1=boot_mean(R.date.values[fr2], sr2[fr2] * R.D.values[fr2] / 2, R.w.values[fr2], 2000)) if fr2.sum() > 10 else None
-                if 'WF' in P:
-                    sw = fires(D, P['WF'][0], thresholds(D, P['WF'][0])); fw = sw != 0
-                    st['S6_walk_forward'] = boot_mean(D.date.values[fw], sw[fw] * D.D.values[fw] / 2, D.w.values[fw], 2000) if fw.sum() > 10 else None
             cres[m] = st
-            if 'S1' in st: say(f"  {m}: fires {st['n_fires']} long {st['long_share']:.2f} | S1 {st['S1']['mean']:+.2f} {np.round(st['S1']['ci95'], 2)} p {st['S1']['p']:.4f} | S2 {st['S2']['mean']:+.2f} | S3 {st['S3']['mean']:+.2f} {np.round(st['S3']['ci95'], 2)} stress {st['S3']['stress_mean']:+.2f} | S5 rho {st['S5']['spearman']:+.2f}")
-        allD = sorted(D.date.unique())[60:]; hm = np.array(allD) < allD[len(allD) // 2]
+            if 'S1' in st: say(f"  {m}: fires {st['n_fires']} long {st['long_share']:.2f} | S1 {st['S1']['mean']:+.2f} {np.round(st['S1']['ci95'], 2)} p {st['S1']['p']:.4f} | S2 {st['S2']['mean']:+.2f} | S3 {st['S3']['mean']:+.2f} {np.round(st['S3']['ci95'], 2)} stress {st['S3']['stress_mean']:+.2f} | S5 rho {st['S5']['spearman']:+.2f}"
+                                  + (f" | kfold S1 {st['kfold_S1_reported'][0]:+.2f} (reported)" if st.get('kfold_S1_reported') else ''))
+        allD = evd['M_full']; hm = np.array(allD) < allD[len(allD) // 2]                     # the walk-forward's evaluated dates
         if byday.get('M_full') is not None and byday.get('M_mom') is not None:
             s4 = {}
             for col in ('pnl_w', 'x1_w', 'pnl'):                                              # GATED: uniqueness-weighted P&L ('pnl_w'); x1_w and unweighted pnl reported
@@ -266,7 +281,7 @@ if __name__ == '__main__':
         if 'S1' in cres['M_full']: pvals[key] = cres['M_full']['S1']['p']
         cres['M_full']['pass_checks'] = pass_check(cres['M_full'], H, k)
         res['cells'][key] = cres
-        pd.DataFrame({'date': D.date, 'dec_sec': D.dec_sec, **{f'pred_{m}': P[m][0] for m in P}}).to_parquet(os.path.join(OUT, f'oof_stage2{tag}_{key}.parquet'))
+        pd.DataFrame({'date': D.date, 'dec_sec': D.dec_sec, **{f'wf_{m}': P[m][0] for m in P}, **({f'kfold_{m}': K[m][0] for m in K} if K else {})}).to_parquet(os.path.join(OUT, f'oof_stage2{tag}_{key}.parquet'))
     ks = sorted(pvals, key=pvals.get); holm = {}; run = 0.0
     for i, kk in enumerate(ks): run = max(run, min(1.0, (len(ks) - i) * pvals[kk])); holm[kk] = run
     res['holm'] = holm; say('Holm (S1, M_full):', {k_: round(v, 4) for k_, v in holm.items()})
@@ -281,7 +296,7 @@ if __name__ == '__main__':
         if PRIMARY_DAILY_PNL is not None and len(srs) > 1:
             res['dsr'] = dict(n_trials=n_tr, slots=DSR_SLOTS, sr_trial_std=float(np.std(srs)),
                               at_n_trials=DS.deflated_sharpe_ratio(PRIMARY_DAILY_PNL, n_tr, float(np.std(srs))),
-                              note='scripts/ml_meta_labeling/deflated_sharpe.py on the primary cell M_full DAILY P&L (dates after the 60-session warm-up, 0 on no-fire days); reported, not gated')
+                              note='scripts/ml_meta_labeling/deflated_sharpe.py on the primary cell M_full walk-forward DAILY P&L (its evaluated dates, 0 on no-fire days); reported, not gated')
             say('DSR (primary, daily P&L):', {a: (round(b, 4) if isinstance(b, float) else b) for a, b in res['dsr']['at_n_trials'].items()})
     except Exception as e:
         res['dsr'] = dict(error=str(e), slots=DSR_SLOTS)

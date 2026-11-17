@@ -125,6 +125,15 @@ def load_state(pop):
 def logit(p): p = np.clip(p, 1e-6, 1 - 1e-6); return np.log(p / (1 - p))
 
 
+def _rss_mb():
+    try:
+        with open('/proc/self/status') as f:
+            for line in f:
+                if line.startswith('VmRSS:'): return round(int(line.split()[1]) / 1024, 1)
+    except OSError:
+        return None
+
+
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--once'); ap.add_argument('--check-tail', action='store_true'); ap.add_argument('--date'); A = ap.parse_args()
     d = A.date or datetime.datetime.now(store.ET).date().isoformat(); os.makedirs(OUTD, exist_ok=True); out = os.path.join(OUTD, f'{d}.once.jsonl' if A.once else f'{d}.jsonl')     # a --once test never appends to the day's live log
@@ -176,6 +185,7 @@ if __name__ == '__main__':
                 pc = float(m_c.predict(row)[0]) + st_c['c_d']; p60 = float(to60.predict(row)[0]); p60r = float(1 / (1 + np.exp(-(rc['a'] + rc['b'] * logit(p60)))))
                 rec.update(cusum_live_pred_y60=pc, deploy_pred_y60=float(deploy.predict(row)[0]), p_timeout60=p60r, p_timeout15=float(to15.predict(row)[0]))
         rec['latency_s'] = round(time.time() - t0, 2)
+        rec['rss_mb'] = _rss_mb()  # leak watch (11-17: one 935 MB reading vs a 724.5 MB cgroup peak; log it per minute)
         with open(out, 'a') as f: f.write(json.dumps(rec) + '\n')
         print(rec.get('et'), rec.get('kind'), round(rec.get('forecast_range_pts', float('nan')), 1), 'latency', rec['latency_s'], flush=True)
         if A.once: break
