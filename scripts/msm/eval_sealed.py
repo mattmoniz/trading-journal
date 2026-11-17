@@ -89,6 +89,20 @@ def secondary(te, lab):
     _, pf, _ = cv.run_outer(D, E2.BASE, E2.BASE, 'y60', 'w', 'reg'); _, pc, _ = cv.run_outer(D, E2.BASE, E2.CAND, 'y60', 'w', 'reg')
     g, ci, p = cv.gain_ci(D, D.y60.values, pf, pc, 'reg', D.w.values); return dict(gain=g, ci95=ci, p=p)
 
+
+def news_lead(P, lab):
+    """Reported (prereg section 4): FOMC / NFP window residuals of the frozen ridge(B + sigma) y60 forecast on the test-period CUSUM events."""
+    sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ml_meta_labeling.db import get_connection
+    c = get_connection(); cur = c.cursor(); cur.execute("SELECT event_date::text, event_type FROM event_calendar WHERE event_type IN ('FOMC_DECISION', 'NFP')"); ev = cur.fetchall(); c.close()
+    fomc = {d for d, t in ev if t == 'FOMC_DECISION'}; nfp = {d for d, t in ev if t == 'NFP'}
+    D = P[P.cell == 'CUSUM_y60'].merge(lab, on=['date', 'dec_sec', 'kind']).dropna(subset=['y60']); D['res'] = D.y60 - D.p_ridge_bs; T = 72000; out = {}
+    for nm, days, lo, hi in (('fomc_contains_1300_1359', fomc, T - 3600, T), ('fomc_pre_lull_before_1300', fomc, 0, T - 3600), ('fomc_after_1400_1459', fomc, T, T + 3600), ('nfp_0930_1029', nfp, 55800 + 60, 59400 + 60)):
+        x = D[D.date.isin(days) & (D.dec_sec >= lo) & (D.dec_sec < hi)]
+        if not len(x): out[nm] = dict(n=0); continue
+        dm = x.groupby('date').res.mean(); out[nm] = dict(n=len(x), days=int(x.date.nunique()), multiplier=float(np.exp(x.res.mean())), days_positive=int((dm > 0).sum()), days_negative=int((dm < 0).sum()))
+    return out
+
+
 def predict(dry):
     out = os.path.join(ROOT, 'scratch', 'msm', 'sealed', 'dry' if dry else ''); os.makedirs(out, exist_ok=True)
     tr, te = frame(dry); lab = explore_labels(); tr = tr.merge(lab, on=['date', 'dec_sec', 'kind'], how='inner')
@@ -142,6 +156,7 @@ def spend(dry):
     res['PASS'] = bool(holm['CUSUM_y60'] < 0.05 and c['ci95'][0] > 0 and min(c['halves']) > 0 and res['walk_forward'] > 0 and res['cells']['RANDOM_y60']['gain'] > 0
                        and res['placebo_across_dates']['ci95_lower_mean'] <= 0 and res['null']['beats_2sd'])
     say('SEALED HEAD 1:', 'PASS' if res['PASS'] else 'NOT PASSED')
+    res['news_lead'] = news_lead(P, lab); say('news-timing lead (reported):', res['news_lead'])
     res['secondary_within_test_cv'] = secondary(te, lab); say('secondary (6-fold CV inside the test year, CAND vs FLEX-BASE, CUSUM y60):', res['secondary_within_test_cv'])
     json.dump(res, open(os.path.join(out, 'results.json'), 'w'), indent=1, default=float); open(os.path.join(out, 'output.txt'), 'w').write('\n'.join(LOG) + '\n')
 
