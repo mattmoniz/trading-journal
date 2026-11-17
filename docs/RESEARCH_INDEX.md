@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-180 documents · 352 looks since 2026-10-25 · 1305 claims since 2026-10-25
+182 documents · 357 looks since 2026-10-25 · 1307 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -991,9 +991,20 @@ Pre-registration: downside-dominated range expansion as a skip rule for LONG fad
 - Claims (1):
   - `vol_skew_gate_read1_20261116` [prereg_not_shown_small_mde / PROVISIONAL]: Pre-registered skip of LONG fades when the RTH session so far is a downside-dominated range expansion (range-so-far rank > 0.80 and downside semivariance share rank >= 2/3 vs the previous <= 60 sessions at the same minute), forwar
 
+## MSM_HEAD1_FORWARD_PREREG_20261117
+Pre-registration: market-state model Head 1 (activity) — FORWARD reads (written 2026-11-17 ~08:55 ET, before any forward-era Head 1 score or
+- Looks (1): #405 msm_head1_forward_r1_20261117 (FORWARD, 1 tests, 2026-11-17)
+- Claims (1):
+  - `msm_refit_cadence_drift_20261117` [not_checked / PROVISIONAL]: EXPLORATORY (Hydrogen Medium worker jobs, looks 403-404, prequential on the spent sealed year, audited by Hydrogen High). Refit cadence for Head 1 (CAND vs a fixed frozen FLEX-BASE yardstick, CUSUM y60, 240 sealed dates): FROZEN +
+
 ## MSM_HEAD1_SEALED_PREREG_20261117
 Pre-registration: market-state model Head 1 (ACTIVITY) — the ONE SEALED-YEAR SPEND (written 2026-11-17 ~08:20 ET, before any sealed label is
 - Looks (3): #400 msm_head1_sealed_20261117_dry (EXPLORE, 0 tests, 2026-11-17); #401 msm_head1_sealed_20261117_dry (EXPLORE, 0 tests, 2026-11-17); #402 msm_head1_sealed_20261117 (SEALED, 4 tests, 2026-11-17)
+- Claims: none recorded against this doc
+
+## MSM_STEP3_DESIGN_DRAFT_20261117
+Market-state model STEP 3 (Head 3: does the activity forecast make the EXISTING setups pay better?) — DESIGN DRAFT 2026-11-17, before Hydrog
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1071,3 +1082,7 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #396 2026-11-17 `msm_head1_rederive_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/rederive_head1.py; claim: none
 - #397 2026-11-17 `msm_step2_ffd_ablation_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/ffd_ablation.py; claim: none
 - #399 2026-11-17 `msm_news_timing_lead_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/news_timing.py; claim: none
+- #403 2026-11-17 `msm_refit_cadence_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/refit_cadence.py; claim: none
+- #404 2026-11-17 `msm_refit_cadence_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/refit_drift.py; claim: none
+- #406 2026-11-17 `msm_head1_forward_r1_20261117` (FORWARD, 0 tests) prereg: none; script: scratch/hydrogen_msm/refit_forward_r1.py; claim: none
+- #407 2026-11-17 `msm_bias_correction_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/bias_correction.py; claim: none
