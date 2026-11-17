@@ -3,14 +3,15 @@ Reads each date with the SAME contract / layout / price-scale logic as the exist
 and streams record by record (hr-028: never a whole .scid in memory). Reads NO outcome of any kind.
 Output: scratch/msm/ticks/NQ/<date>.parquet  columns ts_us (int64, UTC microseconds since the Unix epoch), price (float64), size (int32), side (int8: +1 buyer aggressor, -1 seller, 0 unknown), nsub (int16, merged sub-trades)
         scratch/msm/ticks/NQ/<date>.meta.json   contract code, file, layout, n_trades, volume, RTH volume (09:30-16:00 ET), unknown-side share, backwards timestamps, first / last ts
-Usage: scratch/.venv/bin/python scripts/msm/tick_store.py [--from 2023-03-07] [--to 2026-11-13] [--workers 8] [--dates d1 d2 ...]"""
+Usage: scratch/.venv/bin/python scripts/msm/tick_store.py [--sym NQ|ES] [--from 2023-03-07] [--to 2026-11-13] [--workers 8] [--dates d1 d2 ...]"""
 import os, sys, json, argparse, datetime, array
 from multiprocessing import Pool
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tick_microstructure'))
 import extract_cells_20261020 as X          # CAL (contract by date), candidate_codes, scid_paths, iter_day, _sniff_layout
 import pyarrow as pa, pyarrow.parquet as pq
-OUT = os.path.join(ROOT, 'scratch', 'msm', 'ticks', 'NQ')
+SYM = os.environ.get('MSM_SYM', 'NQ')            # NQ (default) or ES; set by --sym before the worker pool forks
+OUT = os.path.join(ROOT, 'scratch', 'msm', 'ticks', SYM)
 EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 # The calendar X.CAL lists trading days (Mon-Fri) only; the Globex session of a trading day starts at 18:00 ET of the PREVIOUS calendar day, so a Sunday (or a holiday) evening is
 # stored as its own calendar date with the contract of the next trading day.
@@ -18,6 +19,19 @@ CONTRACT = dict(X.CAL)
 for _d in sorted(X.CAL):
     _p = (datetime.date.fromisoformat(_d) - datetime.timedelta(days=1)).isoformat()
     if _p not in X.CAL: CONTRACT[_p] = X.CAL[_d]
+if SYM == 'ES':
+    # ES front month = the RTH-volume leader table es_front_calendar (codes already in 'ESM3' form, every calendar day); stored for the same calendar dates as NQ (trade dates + evenings)
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    from ml_meta_labeling.db import get_connection
+    _c = get_connection(); _cur = _c.cursor(); _cur.execute("SELECT trade_date::text, contract FROM es_front_calendar"); _es = dict(_cur.fetchall()); _c.close()
+    _nq = CONTRACT; CONTRACT = {}
+    for _d in _nq:
+        _n = (datetime.date.fromisoformat(_d) + datetime.timedelta(days=0 if _d in X.CAL else 1)).isoformat()      # an evening file takes the contract of the next trade date
+        if _n in _es: CONTRACT[_d] = _es[_n]
+
+
+def candidates(mapped):
+    return X.candidate_codes(mapped) if SYM == 'NQ' else [mapped]
 SIDE = {'BUY': 1, 'SELL': -1}
 
 
@@ -39,7 +53,7 @@ def work(d):
     fp = os.path.join(OUT, d + '.parquet'); fm = os.path.join(OUT, d + '.meta.json')
     if os.path.exists(fp) and os.path.exists(fm): return d, 'exists'
     dd = datetime.date.fromisoformat(d); mapped = CONTRACT[d]; tried = []
-    for k, code in enumerate(X.candidate_codes(mapped)):
+    for k, code in enumerate(candidates(mapped)):
         for p in X.scid_paths(code):
             try: lay = X._sniff_layout(p, dd)
             except Exception as e: tried.append((p, 'error ' + str(e)[:80])); continue
@@ -57,8 +71,10 @@ def work(d):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*')
-    A = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*'); ap.add_argument('--sym', default='NQ')
+    A = ap.parse_args()
+    if A.sym != SYM: os.environ['MSM_SYM'] = A.sym; os.execv(sys.executable, [sys.executable] + sys.argv)     # re-exec so the module-level SYM / OUT / CONTRACT are built for that symbol
+    os.makedirs(OUT, exist_ok=True)
     dates = A.dates or [d for d in sorted(CONTRACT) if A.a <= d <= A.b]
     n = 0
     with Pool(A.workers) as pool:

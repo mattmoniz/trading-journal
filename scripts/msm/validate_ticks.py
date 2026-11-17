@@ -4,7 +4,7 @@ buy / sell split are reported, not used to fail a day. Reads NO outcome.
 FAIL RULES (fixed 2026-11-16 in the plan, before any run): a day FAILS when, over its RTH minutes (09:30-15:59 ET), more than 2% of minutes have |high diff| > 0.25 or |low diff| > 0.25, or more than 1% of
 the DB's RTH minutes have no ticks, or the unknown-aggressor share of volume exceeds 2%. Globex minutes of the same calendar date get the same statistics and a separate flag (globex_flag when > 2% mismatch),
 used later to exclude that night's Globex session; it does not fail the day.
-Output: scratch/msm/validation/NQ_ticks_vs_db.csv (one row per date) and a printed summary. Usage: scratch/.venv/bin/python scripts/msm/validate_ticks.py [--workers 8]"""
+Output: scratch/msm/validation/<SYM>_ticks_vs_db.csv (ES: vs price_bars_es of the same contract) (one row per date) and a printed summary. Usage: scratch/.venv/bin/python scripts/msm/validate_ticks.py [--workers 8]"""
 import os, sys, json, glob, argparse, datetime
 from multiprocessing import Pool
 import numpy as np, pandas as pd, pyarrow.parquet as pq
@@ -12,7 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.pat
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from ml_meta_labeling.db import get_connection
 TRADE_DATES = set(json.load(open(os.path.join(ROOT, 'scratch', 'contract_by_date_20261020.json'))))
-TICKS = os.path.join(ROOT, 'scratch', 'msm', 'ticks', 'NQ'); OUT = os.path.join(ROOT, 'scratch', 'msm', 'validation'); TOL = 0.25
+SYM = os.environ.get('MSM_SYM', 'NQ')
+TICKS = os.path.join(ROOT, 'scratch', 'msm', 'ticks', SYM); OUT = os.path.join(ROOT, 'scratch', 'msm', 'validation'); TOL = 0.25
 
 
 def tick_minutes(d):
@@ -35,7 +36,8 @@ def work(d):
     if meta.get('missing'): return dict(date=d, status='MISSING_TICKS')
     tm = tick_minutes(d); c = get_connection(); cur = c.cursor()
     nd = (datetime.date.fromisoformat(d) + datetime.timedelta(days=1)).isoformat()
-    cur.execute("SELECT ts, open, high, low, close, volume, bid_volume, ask_volume FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= %s AND ts < %s ORDER BY ts", (d, nd))
+    if SYM == 'NQ': cur.execute("SELECT ts, open, high, low, close, volume, bid_volume, ask_volume FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= %s AND ts < %s ORDER BY ts", (d, nd))
+    else: cur.execute("SELECT ts, open, high, low, close, volume, bid_volume, ask_volume FROM price_bars_es WHERE contract = %s AND ts >= %s AND ts < %s ORDER BY ts", (meta['code'], d, nd))   # ES: the same contract's own bars
     db = pd.DataFrame(cur.fetchall(), columns=['ts', 'open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume']); c.close()
     if db.empty: return dict(date=d, status='NO_DB_BARS', code=meta['code'])
     for k in ['open', 'high', 'low', 'close']: db[k] = db[k].astype(float)
@@ -60,10 +62,12 @@ def work(d):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
+    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--sym', default='NQ'); A = ap.parse_args()
+    if A.sym != SYM: os.environ['MSM_SYM'] = A.sym; os.execv(sys.executable, [sys.executable] + sys.argv)
+    os.makedirs(OUT, exist_ok=True)
     dates = sorted(os.path.basename(p)[:10] for p in glob.glob(os.path.join(TICKS, '*.meta.json')))
     with Pool(A.workers) as pool: rows = list(pool.imap_unordered(work, dates))
-    df = pd.DataFrame(rows).sort_values('date'); df.to_csv(os.path.join(OUT, 'NQ_ticks_vs_db.csv'), index=False)
+    df = pd.DataFrame(rows).sort_values('date'); df.to_csv(os.path.join(OUT, f'{SYM}_ticks_vs_db.csv'), index=False)
     print('dates', len(df)); print(df.status.value_counts().to_string())
     ok = df[df.status == 'OK']
     print('OK days: RTH high/low mismatch median %.4f max %.4f; RTH vol ratio median %.3f; buy/askvol median %.3f; globex flagged %d' % (ok.rth_hl_mismatch.median(), ok.rth_hl_mismatch.max(), ok.rth_vol_ratio.median(), ok.rth_buy_vs_askvol.median(), ok.globex_flag.sum()))
