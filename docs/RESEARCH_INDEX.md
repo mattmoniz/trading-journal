@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-177 documents · 340 looks since 2026-10-25 · 1301 claims since 2026-10-25
+178 documents · 340 looks since 2026-10-25 · 1301 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -933,6 +933,11 @@ Gap-state flip: once the opening gap has FILLED, does the best direction for the
 ## GAP_GATE_VOL_REGIME_PREREG_20261116
 Does 'trade with the gap' flip when volatility is high? (pre-registration, 2026-11-16)
 - Looks (1): #357 gap_gate_vol_regime_20261116 (EXPLORE, 2 tests, 2026-11-16)
+- Claims: none recorded against this doc
+
+## MSM_HEAD1_PREREG_20261116
+Pre-registration: market-state model Head 1 (ACTIVITY), vertical slice (plan step 1). FROZEN 2026-11-16 ~22:50 ET (from `date`) after Phase 
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## NEXT_TARGET_DAY1_PREREG_20261116

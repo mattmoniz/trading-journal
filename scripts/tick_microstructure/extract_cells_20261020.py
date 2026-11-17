@@ -45,23 +45,32 @@ def _legacy_ticks(p, dd):
         if et.date() > dd: break
         if not (o == h == l == c) or (bv > 0) == (av > 0): raise ValueError('legacy layout violated on ' + str(dd))
         t = _T(); t.ts_utc = dt; t.ts_et = et; t.price = c / sr.SCID_PRICE_SCALE; t.size = tv; t.aggressor = 'SELL' if bv > 0 else 'BUY'; yield t
+def price_scale(p, dd, lay):
+    """The DTC install's NQZ26.scid stores prices at 1/100 of the real price (median about 300 instead of 30000); sizes, sides, times are unaffected."""
+    if lay != 'std': return 1.0
+    import statistics
+    pr = []
+    for k, t0 in enumerate(sr.read_ticks(p, start_date=dd, end_date=dd)):
+        pr.append(t0.price)
+        if k >= 300: break
+    return 100.0 if pr and statistics.median(pr) < 1000 else 1.0
+def iter_day(p, dd, lay=None):
+    """Every logical trade of ET calendar date dd in file p, layout and price scale handled (shared by this extractor and scripts/msm/tick_store.py). Raises ValueError on an unknown layout."""
+    lay = lay or _sniff_layout(p, dd)
+    if lay == 'empty': return
+    if lay == 'other': raise ValueError('unknown record layout')
+    sc = price_scale(p, dd, lay)
+    for t in (sr.read_ticks(p, start_date=dd, end_date=dd) if lay == 'std' else _legacy_ticks(p, dd)):
+        if sc != 1.0: t.price = t.price * sc
+        yield t
 def cells_for_path(p, d, keep_all=False):
     dd = datetime.date.fromisoformat(d); cell = collections.defaultdict(lambda: [0, 0, 0]); tot = 0
     orders = []; cur = None
     lay = _sniff_layout(p, dd)
     if lay == 'empty': return ({}, []), 0
     if lay == 'other': raise ValueError('unknown record layout')
-    sc = 1.0                                           # the DTC install's NQZ26.scid stores prices at 1/100 of the real price (median about 300 instead of 30000); sizes, sides, times are unaffected
-    if lay == 'std':
-        import statistics
-        pr = []
-        for k, t0 in enumerate(sr.read_ticks(p, start_date=dd, end_date=dd)):
-            pr.append(t0.price)
-            if k >= 300: break
-        if pr and statistics.median(pr) < 1000: sc = 100.0
-    for t in (sr.read_ticks(p, start_date=dd, end_date=dd) if lay == 'std' else _legacy_ticks(p, dd)):
+    for t in iter_day(p, dd, lay):
         m = t.ts_et.hour * 60 + t.ts_et.minute
-        if sc != 1.0: t.price = t.price * sc
         if not (570 <= m < 960): continue
         if cur is not None and t.aggressor == cur[0] and t.aggressor in ('BUY', 'SELL') and (t.ts_utc - cur[5]).total_seconds() * 1e6 <= AGG_GAP_US:
             cur[2] += t.size; cur[3] += t.price * t.size; cur[4] += 1; cur[5] = t.ts_utc

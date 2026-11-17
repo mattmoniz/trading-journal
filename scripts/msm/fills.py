@@ -1,0 +1,30 @@
+"""Fill bands for the market-state model, from the values PROPOSED in docs/FILL_MODEL_SCOPE_20261103.md line 34 (measured on explore ticks, claim fill_characterization_ticks_explore_20261103).
+One MNQ: $2 per point, $2 commission and fees per round trip (server/config/instruments.js, hr-005).
+REALISTIC: market entries 15 s after the decision, slippage 1 tick (RTH and Globex); stops fill at the first print at or beyond the trigger minus 1 tick (a gap fills at the gap print minus 1 tick, cv-030);
+           limit targets fill at the limit price only on a 1-tick trade-through; time exits at the first print at or after expiry minus 1 tick.
+STRESS:    delay 90 s, slippage 3 ticks RTH / 4 ticks Globex, limit targets need a 2-tick through."""
+from dataclasses import dataclass
+TICK = 0.25
+DOLLARS_PER_POINT = 2.0
+COMMISSION_RT = 2.0
+
+
+@dataclass(frozen=True)
+class Band:
+    name: str
+    delay_s: float
+    slip_ticks_rth: int
+    slip_ticks_gbx: int
+    through_ticks: int
+
+    def slip(self, rth):
+        return (self.slip_ticks_rth if rth else self.slip_ticks_gbx) * TICK
+
+
+REALISTIC = Band('REALISTIC', 15.0, 1, 1, 1)
+STRESS = Band('STRESS', 90.0, 3, 4, 2)
+BANDS = {'REALISTIC': REALISTIC, 'STRESS': STRESS}
+
+
+def dollars(side, entry, exit_):
+    return side * (exit_ - entry) * DOLLARS_PER_POINT - COMMISSION_RT

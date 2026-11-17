@@ -1,0 +1,68 @@
+"""Phase A1 of docs/MARKET_STATE_MODEL_PLAN_20261116.md: per-ET-calendar-date tick store for NQ (front month) as Parquet.
+Reads each date with the SAME contract / layout / price-scale logic as the existing extractor (scripts/tick_microstructure/extract_cells_20261020.py iter_day, candidate_codes, scid_paths, CAL), never a second reader,
+and streams record by record (hr-028: never a whole .scid in memory). Reads NO outcome of any kind.
+Output: scratch/msm/ticks/NQ/<date>.parquet  columns ts_us (int64, UTC microseconds since the Unix epoch), price (float64), size (int32), side (int8: +1 buyer aggressor, -1 seller, 0 unknown), nsub (int16, merged sub-trades)
+        scratch/msm/ticks/NQ/<date>.meta.json   contract code, file, layout, n_trades, volume, RTH volume (09:30-16:00 ET), unknown-side share, backwards timestamps, first / last ts
+Usage: scratch/.venv/bin/python scripts/msm/tick_store.py [--from 2023-03-07] [--to 2026-11-13] [--workers 8] [--dates d1 d2 ...]"""
+import os, sys, json, argparse, datetime, array
+from multiprocessing import Pool
+HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tick_microstructure'))
+import extract_cells_20261020 as X          # CAL (contract by date), candidate_codes, scid_paths, iter_day, _sniff_layout
+import pyarrow as pa, pyarrow.parquet as pq
+OUT = os.path.join(ROOT, 'scratch', 'msm', 'ticks', 'NQ')
+EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
+# The calendar X.CAL lists trading days (Mon-Fri) only; the Globex session of a trading day starts at 18:00 ET of the PREVIOUS calendar day, so a Sunday (or a holiday) evening is
+# stored as its own calendar date with the contract of the next trading day.
+CONTRACT = dict(X.CAL)
+for _d in sorted(X.CAL):
+    _p = (datetime.date.fromisoformat(_d) - datetime.timedelta(days=1)).isoformat()
+    if _p not in X.CAL: CONTRACT[_p] = X.CAL[_d]
+SIDE = {'BUY': 1, 'SELL': -1}
+
+
+def read_day(path, dd):
+    ts, px, sz, sd, ns = array.array('q'), array.array('d'), array.array('i'), array.array('b'), array.array('h')
+    vol = rth = unk = back = 0; last = None
+    for t in X.iter_day(path, dd):
+        us = (t.ts_utc - EPOCH) // datetime.timedelta(microseconds=1)
+        if last is not None and us < last: back += 1
+        last = us; s = SIDE.get(t.aggressor, 0)
+        ts.append(us); px.append(round(t.price * 4) / 4); sz.append(int(t.size)); sd.append(s); ns.append(min(int(t.num_sub_trades) if hasattr(t, 'num_sub_trades') else 1, 32767))
+        vol += t.size; unk += t.size if s == 0 else 0
+        m = t.ts_et.hour * 60 + t.ts_et.minute
+        if 570 <= m < 960: rth += t.size
+    return ts, px, sz, sd, ns, dict(volume=vol, rth_volume=rth, unknown_share=(unk / vol if vol else None), backwards=back, n_trades=len(ts))
+
+
+def work(d):
+    fp = os.path.join(OUT, d + '.parquet'); fm = os.path.join(OUT, d + '.meta.json')
+    if os.path.exists(fp) and os.path.exists(fm): return d, 'exists'
+    dd = datetime.date.fromisoformat(d); mapped = CONTRACT[d]; tried = []
+    for k, code in enumerate(X.candidate_codes(mapped)):
+        for p in X.scid_paths(code):
+            try: lay = X._sniff_layout(p, dd)
+            except Exception as e: tried.append((p, 'error ' + str(e)[:80])); continue
+            if lay in ('empty', 'other'): tried.append((p, lay)); continue
+            try: ts, px, sz, sd, ns, meta = read_day(p, dd)
+            except ValueError as e: tried.append((p, 'refused ' + str(e)[:80])); continue
+            if meta['n_trades'] < 1000: tried.append((p, f"thin {meta['n_trades']}")); continue
+            tbl = pa.table({'ts_us': pa.array(ts, pa.int64()), 'price': pa.array(px, pa.float64()), 'size': pa.array(sz, pa.int32()), 'side': pa.array(sd, pa.int8()), 'nsub': pa.array(ns, pa.int16())})
+            pq.write_table(tbl, fp + '.tmp', compression='zstd'); os.replace(fp + '.tmp', fp)
+            meta.update(date=d, mapped_contract=mapped, code=code, used_mapped=(k == 0), file=p, layout=lay, first_ts_us=ts[0], last_ts_us=ts[-1], tried=tried)
+            json.dump(meta, open(fm + '.tmp', 'w')); os.replace(fm + '.tmp', fm)
+            return d, f"{code} {meta['n_trades']} trades vol {meta['volume']} unk {meta['unknown_share']:.4f}" + ('' if k == 0 else ' NOT MAPPED')
+    json.dump(dict(date=d, mapped_contract=mapped, missing=True, tried=tried), open(fm, 'w'))
+    return d, 'MISSING ' + json.dumps(tried)[:200]
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*')
+    A = ap.parse_args(); os.makedirs(OUT, exist_ok=True)
+    dates = A.dates or [d for d in sorted(CONTRACT) if A.a <= d <= A.b]
+    n = 0
+    with Pool(A.workers) as pool:
+        for d, s in pool.imap_unordered(work, dates):
+            n += 1
+            if n % 25 == 0 or 'MISSING' in s or 'NOT MAPPED' in s or n <= 3: print(n, d, s, flush=True)
+    print('done', n, flush=True)
