@@ -107,7 +107,8 @@ def thresholds(D, pred, lookback=60):
     dl = sorted(D.date.unique()); by = {d: pred[(D.date == d).values] for d in dl}; th = {}
     for i, d in enumerate(dl):
         if i < lookback: th[d] = (np.nan, np.nan); continue
-        h = np.concatenate([by[x] for x in dl[i - lookback:i]]); h = h[np.isfinite(h)]; th[d] = (np.percentile(h, 10), np.percentile(h, 90))
+        h = np.concatenate([by[x] for x in dl[i - lookback:i]]); h = h[np.isfinite(h)]
+        th[d] = (np.percentile(h, 10), np.percentile(h, 90)) if len(h) else (np.nan, np.nan)      # no prediction yet in the window (walk-forward's first months): no thresholds, no fires
     return th
 
 
@@ -202,8 +203,9 @@ def synth(D, mode, rng):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--synthetic', choices=['noise', 'planted']); ap.add_argument('--cells', default='all'); ap.add_argument('--no-wf', action='store_true')
-    ap.add_argument('--nb', type=int, default=10000); A = ap.parse_args(); check_mirror_map(); os.makedirs(OUT, exist_ok=True)
-    tag = f'_synthetic_{A.synthetic}' if A.synthetic else ''; look = None; sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
+    ap.add_argument('--nb', type=int, default=10000); ap.add_argument('--seed', type=int, default=None); A = ap.parse_args()
+    if A.seed is not None and not A.synthetic: sys.exit('--seed is for --synthetic runs only'); check_mirror_map(); os.makedirs(OUT, exist_ok=True)
+    tag = (f'_synthetic_{A.synthetic}' + (f'_seed{A.seed}' if A.seed is not None else '')) if A.synthetic else ''; look = None; sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
     if not A.synthetic:
         fz = json.load(open(os.path.join(OUT, 'stage2_freeze.json')))
         if sha != fz['prereg_sha256']: sys.exit('Stage 2 prereg changed since the freeze: stopping')
@@ -219,7 +221,7 @@ if __name__ == '__main__':
     f1 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'head1_rth.parquet')); f2 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_rth.parquet'))
     fh = pd.read_parquet(os.path.join(OUT, 'features_h2_rth.parquet'))
     df0 = ev[['date', 'dec_sec', 'kind']].merge(f1.drop(columns=['kind'], errors='ignore'), on=['date', 'dec_sec']).merge(f2, on=['date', 'dec_sec']).merge(fh, on=['date', 'dec_sec'])
-    rng = np.random.default_rng(cv.SEED)
+    rng = np.random.default_rng(cv.SEED if A.seed is None else A.seed)            # --seed: extra synthetic noise draws (harness false-positive rate)
     if not A.synthetic: lab = pd.read_parquet(os.path.join(OUT, 'labels_h2_rth.parquet')); df0 = df0.merge(lab, on=['date', 'dec_sec', 'kind'])
     say('rows', len(df0), df0.groupby('kind').size().to_dict(), 'dates', df0.date.nunique())
     CELLS = [(60, 2), (60, 3), (15, 2)] if A.cells == 'all' else [(60, 2)]
