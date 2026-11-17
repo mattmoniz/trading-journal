@@ -4,11 +4,11 @@ Modes:
   (default)                   the counted run: checks the prereg sha against scratch/msm/head2/stage2_freeze.json, logs the ledger look FIRST, then joins the labels.
 Usage: scripts/msm/guard.sh 1200 scratch/.venv/bin/python scripts/msm/eval_head2.py [--synthetic noise|planted] [--cells primary|all] [--no-wf]"""
 import os, sys, json, hashlib, argparse, datetime, subprocess
-import numpy as np, pandas as pd
+import numpy as np, pandas as pd, lightgbm as lgb
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store, cv, features as F, features2 as F2, features_h2 as FH, eval_head1 as E1
 ROOT = store.ROOT; OUT = os.path.join(ROOT, 'scratch', 'msm', 'head2'); PREREG = os.path.join(ROOT, 'docs', 'MSM_HEAD2_STAGE2_PREREG_20261117.md')
-LOG = []
+LOG = []; DSR_SLOTS = []; PRIMARY_DAILY_PNL = None
 
 # ---- mirror map (prereg section 3) ----
 NEG = ['p_r5', 'p_r30', 'p_r120', 'x_ret30', 'x_imb30', 'x_cusum_dir', 'f_imb1', 'f_imb5', 'f_imb30', 'e_r5', 'e_r30', 'e_div5', 'e_div30', 'e_div30s', 'e_imb30',
@@ -20,6 +20,7 @@ UNSIGNED = F.B_COLS + ['x_sigma', 'x_accel', 'x_absret30', 'x_vol30rel', 'x_dow'
 LIB = F.B_COLS + F.X_COLS + F2.ALL + FH.ALL
 KDE = [c for c in FH.ALL if c.startswith('k_')]
 HS_KEYS = [str(h).replace('.', 'p') for h in FH.HS]
+N_TRIALS_SLOTS = 3 * (1 + len(HS_KEYS)) + 2          # registered (cell, model, h) slots: per cell M_mom + M_full x h; + M_noflow, M_flow_es on H60_k2 (x 3 inner classes for the DSR)
 MOM = ['p_r5', 'p_r30', 'p_r120', 'x_ret30', 'x_sigma', 'b_clock', 'b_clock2', 'v_sigfast_ratio']
 NOFLOW = F.B_COLS + F.X_COLS + F2.GROUPS['C1_price'] + F2.GROUPS['C2_vol'] + F2.GROUPS['C4_struct'] + F2.GROUPS['C5_clock']
 FLOW_ES = [c for c in LIB if c not in KDE]
@@ -51,16 +52,44 @@ def augment(T):
     M = mirror(T); M['D'] = -T['D']; return pd.concat([T, M], ignore_index=True)
 
 
+def antisym(f, S):
+    """Job 13 must-fix 1: the policy score is the antisymmetric part 0.5 (f(x) - f(mirror x)), exact for every class (LightGBM / hybrid splits and bagging are not antisymmetric)."""
+    return 0.5 * (f(S) - f(mirror(S)))
+
+
+def refit_like(m, TA, cols):
+    """Refit m's chosen class at m's chosen settings (ridge alpha, boosting rounds, hybrid base alpha) on TA; returns raw predict(S). Used for the inner-OOF scale only."""
+    y, w = TA.D.values, TA.w.values; X = TA[cols].values
+    if m.cls == 'ridge':
+        lf = cv.LinearFit(X, y, w, 'reg', m.lin.m.alpha); return lambda S: lf(S[cols].values)
+    rounds = lgb.Booster(model_str=m.booster).num_trees()
+    if m.cls == 'lgb':
+        b = cv._lgb_train(X, y, w, 'reg', rounds); return lambda S: b.predict(S[cols].values, raw_score=True)
+    base = cv.LinearFit(TA[MOM].values, y, w, 'reg', m.base.m.alpha); b = cv._lgb_train(X, y, w, 'reg', rounds, base(TA[MOM].values))
+    return lambda S: b.predict(S[cols].values, raw_score=True) + base(S[MOM].values)
+
+
+def inner_oof_scale(m, TA, cols):
+    """Job 13 must-fix 2: the SD of the antisymmetrized inner-CV out-of-fold predictions of the chosen model (training fold only). Every outer fold's score is divided by its own scale, so the
+    rolling P90/P10 thresholds compare like with like across fold boundaries (model class / bandwidth switches no longer swing the fire rate)."""
+    o = np.full(len(TA), np.nan)
+    for trn, te in cv.inner_splits(TA):
+        f = refit_like(m, TA[trn], cols); o[te] = antisym(f, TA[te])
+    o = o[np.isfinite(o)]; return float(np.std(o)) if len(o) > 1 and np.std(o) > 0 else 1.0
+
+
 def fit_fold(T, S, cols, choose_h):
-    """Fits on the mirror-augmented T; returns (prediction on S, class, chosen h or None). With choose_h, cols is the list WITHOUT KDE and h is chosen by the best inner-CV loss."""
+    """Fits on the mirror-augmented T; returns (normalized antisymmetric prediction on S, class, chosen h or None, inner losses per h). With choose_h, cols is the list WITHOUT KDE and h is
+    chosen by the best inner-CV loss."""
     TA = augment(T)
     if not choose_h:
-        m = cv.FittedModel(TA, MOM, cols, 'D', 'w', 'reg'); return m.predict(S), m.cls, None
-    best = None
+        m = cv.FittedModel(TA, MOM, cols, 'D', 'w', 'reg'); sc = inner_oof_scale(m, TA, cols); return antisym(m.predict, S) / sc, m.cls, None, None
+    best = None; Lh = {}
     for h in HS_KEYS:
-        m = cv.FittedModel(TA, MOM, cols + kde_cols(h), 'D', 'w', 'reg'); L = min(m.inner.values())
-        if best is None or L < best[0]: best = (L, h, m)
-    return best[2].predict(S), best[2].cls, best[1]
+        c = cols + kde_cols(h); m = cv.FittedModel(TA, MOM, c, 'D', 'w', 'reg'); L = min(m.inner.values()); Lh[h] = dict(m.inner)
+        if best is None or L < best[0]: best = (L, h, m, c)
+    sc = inner_oof_scale(best[2], TA, best[3])
+    return antisym(best[2].predict, S) / sc, best[2].cls, best[1], Lh
 
 
 def boot_mean(dates, x, w, nb=10000, block_days=1, seed=cv.SEED):
@@ -112,8 +141,23 @@ def stats(D, side, pred, H, nb):
     ok = np.isfinite(pred); qb = pd.qcut(np.abs(pred[ok]), 5, labels=False, duplicates='drop'); xa = np.sign(pred[ok]) * D.D.values[ok] / 2
     qm = pd.Series(xa).groupby(qb).mean().values; from scipy.stats import spearmanr
     o['S5'] = dict(quintile_means=[float(v) for v in qm], spearman=float(spearmanr(np.arange(len(qm)), qm)[0]), top_minus_bottom=float(qm[-1] - qm[0]))
-    o['pnl_by_day'] = pd.Series(pnl).groupby(dts).sum()
+    o['pnl_by_day'] = pd.DataFrame({'pnl': pnl, 'pnl_w': pnl * w, 'x1_w': x1 * w}).groupby(dts).sum()      # job 13 must-fix 4: uniqueness-weighted daily sums for S4
     return o
+
+
+def daily_sharpe(byday, alld):
+    s = byday['pnl'].reindex(alld, fill_value=0.0); return float(s.mean() / s.std()) if s.std() > 0 else float('nan')
+
+
+def pass_check(st, H, k):
+    """Prereg section 7 as amended after job 13 (applied mechanically; the counted verdict is this function's output)."""
+    if 'S1' not in st: return dict(PASS=False, why='fewer than 10 fires')
+    c = dict(S1_p_holm_lt_005=None, S1_ci_excl_0=st['S1']['ci95'][0] > 0, S2_ci_lower_gt_0=st['S2']['ci95'][0] > 0, S3_ci_lower_gt_0=st['S3']['ci95'][0] > 0,
+             S3_stress_gt_0=st['S3']['stress_mean'] > 0, S1_both_halves_gt_0=all(v > 0 for v in st['S1']['halves']),
+             S5_top_minus_bottom_gt_0=st['S5']['top_minus_bottom'] > 0)
+    s4 = st.get('S4_vs_mom'); c['S4_weighted_pnl_gt_0_all_and_halves'] = bool(s4 and s4['mean'] > 0 and all(v > 0 for v in s4['halves']))
+    s6 = st.get('S6_walk_forward'); c['S6_walk_forward_S1_gt_0'] = (s6[0] > 0) if s6 else None
+    return c
 
 
 def run_cell(D, R, models, nb, wf):
@@ -123,14 +167,14 @@ def run_cell(D, R, models, nb, wf):
         te = D.date.isin(test).values; tr = ~D.date.isin(test | emb).values; ter = R.date.isin(test).values
         S = pd.concat([D[te], R[ter]], ignore_index=True)
         for m, (cols, ch) in models.items():
-            p, cls, h = fit_fold(D[tr], S, cols, ch); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
-            say(f'  fold {min(test)}..{max(test)} {m}: class {cls}' + (f' h {h}' if h else ''))
+            p, cls, h, Lh = fit_fold(D[tr], S, cols, ch); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
+            say(f'  fold {min(test)}..{max(test)} {m}: class {cls}' + (f' h {h}' if h else '') + (' inner L(h): ' + ', '.join(f'{k}={min(v.values()):.2f}' for k, v in Lh.items()) if Lh else ''))
     if wf:
         p = np.full(len(D), np.nan); cols, ch = models['M_full']
         for mo in sorted(m for m in D.date.str[:7].unique() if m >= '2023-09'):
             te = (D.date.str[:7] == mo).values; tr = (D.date < mo + '-01').values
             if D[tr].date.nunique() < 60: continue
-            p[te] = fit_fold(D[tr], D[te], cols, ch)[0]
+            p[te] = fit_fold(D[tr], D[te], cols, ch)[0]                 # (each month's model is scaled by its own inner-OOF SD, as the outer folds)
         P['WF'] = [p, None, [], []]
     return P
 
@@ -141,6 +185,11 @@ def antisymmetry_check(D):
     m = cv.FittedModel(augment(T), MOM, FLOW_ES, 'D', 'w', 'reg', classes=('ridge',)); a, b = m.predict(S), m.predict(mirror(S))
     err = float(np.max(np.abs(a + b))); say(f'antisymmetry (ridge, mirror-augmented): max |p(x) + p(mirror x)| = {err:.2e} (pred scale {np.std(a):.3g})')
     assert err < 1e-6 * max(1.0, np.std(a)), 'mirror augmentation does not give an antisymmetric ridge'
+    MS = mirror(S); assert np.allclose(mirror(MS)[FLOW_ES].values, S[FLOW_ES].values, equal_nan=True), 'mirror(mirror(x)) != x'
+    for c in ('lgb', 'hybrid'):                                                       # job 13 must-fix 1: the raw trees are NOT antisymmetric; the policy score antisym() is, exactly
+        m = cv.FittedModel(augment(T), MOM, FLOW_ES, 'D', 'w', 'reg', classes=(c,)); a, b = m.predict(S), m.predict(MS); raw = float(np.max(np.abs(a + b)))
+        e2 = float(np.max(np.abs(antisym(m.predict, S) + antisym(m.predict, MS)))); say(f'antisymmetry ({c}): raw max |p(x) + p(mirror x)| = {raw:.3g} (scale {np.std(a):.3g}); antisym() score: {e2:.2e}')
+        assert e2 < 1e-9 * max(1.0, np.std(a)), f'antisym() score of {c} is not antisymmetric'
 
 
 def synth(D, mode, rng):
@@ -195,18 +244,43 @@ if __name__ == '__main__':
             if m == 'M_full':
                 sr = fires(R, P[m][1], th); fr = sr != 0
                 st['S7_random'] = dict(n=int(fr.sum()), S1=boot_mean(R.date.values[fr], sr[fr] * R.D.values[fr] / 2, R.w.values[fr], 2000)) if fr.sum() > 10 else None
+                sr2 = fires(R, P[m][1], thresholds(R, P[m][1])); fr2 = sr2 != 0                # job 13 should-fix 2: RANDOM events under their OWN rolling P90/P10 (CI upper < 0 = warning)
+                st['S7_random_own_th'] = dict(n=int(fr2.sum()), S1=boot_mean(R.date.values[fr2], sr2[fr2] * R.D.values[fr2] / 2, R.w.values[fr2], 2000)) if fr2.sum() > 10 else None
                 if 'WF' in P:
                     sw = fires(D, P['WF'][0], thresholds(D, P['WF'][0])); fw = sw != 0
                     st['S6_walk_forward'] = boot_mean(D.date.values[fw], sw[fw] * D.D.values[fw] / 2, D.w.values[fw], 2000) if fw.sum() > 10 else None
             cres[m] = st
             if 'S1' in st: say(f"  {m}: fires {st['n_fires']} long {st['long_share']:.2f} | S1 {st['S1']['mean']:+.2f} {np.round(st['S1']['ci95'], 2)} p {st['S1']['p']:.4f} | S2 {st['S2']['mean']:+.2f} | S3 {st['S3']['mean']:+.2f} {np.round(st['S3']['ci95'], 2)} stress {st['S3']['stress_mean']:+.2f} | S5 rho {st['S5']['spearman']:+.2f}")
+        allD = sorted(D.date.unique())[60:]; hm = np.array(allD) < allD[len(allD) // 2]
         if byday.get('M_full') is not None and byday.get('M_mom') is not None:
-            allD = sorted(D.date.unique())[60:]; diff = byday['M_full'].reindex(allD, fill_value=0) - byday['M_mom'].reindex(allD, fill_value=0); hm = np.array(allD) < allD[len(allD) // 2]
-            cres['M_full']['S4_vs_mom'] = dict(zip(('mean', 'ci95', 'p'), boot_mean(np.array(allD), diff.values, np.ones(len(allD)), 2000))); cres['M_full']['S4_vs_mom']['halves'] = [float(diff[hm].mean()), float(diff[~hm].mean())]
+            s4 = {}
+            for col in ('pnl_w', 'x1_w', 'pnl'):                                              # GATED: uniqueness-weighted P&L ('pnl_w'); x1_w and unweighted pnl reported
+                diff = byday['M_full'][col].reindex(allD, fill_value=0) - byday['M_mom'][col].reindex(allD, fill_value=0)
+                r = dict(zip(('mean', 'ci95', 'p'), boot_mean(np.array(allD), diff.values, np.ones(len(allD)), 2000))); r['halves'] = [float(diff[hm].mean()), float(diff[~hm].mean())]; s4[col] = r
+            cres['M_full']['S4_vs_mom'] = dict(s4['pnl_w'], unweighted_pnl=s4['pnl'], x1_weighted=s4['x1_w'])
+        for m in models:                                                                        # job 13 must-fix 5: daily-P&L Sharpe per trial slot (DSR computed after all cells)
+            if byday.get(m) is not None: DSR_SLOTS.append(dict(cell=key, model=m, daily_sr=daily_sharpe(byday[m], allD), n_days=len(allD)))
+        if key == 'H60_k2' and byday.get('M_full') is not None: PRIMARY_DAILY_PNL = byday['M_full']['pnl'].reindex(allD, fill_value=0.0).values
         if 'S1' in cres['M_full']: pvals[key] = cres['M_full']['S1']['p']
+        cres['M_full']['pass_checks'] = pass_check(cres['M_full'], H, k)
         res['cells'][key] = cres
         pd.DataFrame({'date': D.date, 'dec_sec': D.dec_sec, **{f'pred_{m}': P[m][0] for m in P}}).to_parquet(os.path.join(OUT, f'oof_stage2{tag}_{key}.parquet'))
     ks = sorted(pvals, key=pvals.get); holm = {}; run = 0.0
     for i, kk in enumerate(ks): run = max(run, min(1.0, (len(ks) - i) * pvals[kk])); holm[kk] = run
     res['holm'] = holm; say('Holm (S1, M_full):', {k_: round(v, 4) for k_, v in holm.items()})
+    for kk, v in holm.items():
+        pc = res['cells'][kk]['M_full'].get('pass_checks', {})
+        if 'PASS' in pc: continue
+        pc['S1_p_holm_lt_005'] = v < 0.05; pc['PASS'] = all(x for x in pc.values() if x is not None); say(f'  {kk} PASS: {pc["PASS"]}  ', {a: b for a, b in pc.items() if a != "PASS"})
+    # Deflated Sharpe (job 13 must-fix 5): daily P&L returns; trials = the recorded slots x 3 inner classes; sr_trial_std from the observed slots
+    srs = [s['daily_sr'] for s in DSR_SLOTS if np.isfinite(s['daily_sr'])]; n_tr = N_TRIALS_SLOTS * 3
+    try:
+        sys.path.insert(0, os.path.join(ROOT, 'scripts', 'ml_meta_labeling')); import deflated_sharpe as DS
+        if PRIMARY_DAILY_PNL is not None and len(srs) > 1:
+            res['dsr'] = dict(n_trials=n_tr, slots=DSR_SLOTS, sr_trial_std=float(np.std(srs)),
+                              at_n_trials=DS.deflated_sharpe_ratio(PRIMARY_DAILY_PNL, n_tr, float(np.std(srs))),
+                              note='scripts/ml_meta_labeling/deflated_sharpe.py on the primary cell M_full DAILY P&L (dates after the 60-session warm-up, 0 on no-fire days); reported, not gated')
+            say('DSR (primary, daily P&L):', {a: (round(b, 4) if isinstance(b, float) else b) for a, b in res['dsr']['at_n_trials'].items()})
+    except Exception as e:
+        res['dsr'] = dict(error=str(e), slots=DSR_SLOTS)
     json.dump(res, open(os.path.join(OUT, f'stage2_results{tag}.json'), 'w'), indent=1, default=float); open(os.path.join(OUT, f'stage2_output{tag}.txt'), 'w').write('\n'.join(LOG) + '\n')

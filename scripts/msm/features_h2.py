@@ -12,7 +12,7 @@ Causal KDE of volume at price (the blueprint's 'spatial friction'; the 0.5-1.5 c
   f(p) = sum_i v_i phi((p - x_i) / h) / (h sum_i v_i), Gaussian kernel, evaluated at the decision price p (the last print before t, as the events file's close).
   k_d{N}_{h} = f(p) x U       (share of the profile's volume per sigma-60 unit around p: scale-free density)
   k_g{N}_{h} = f'(p) x U^2    (density slope per sigma-60 unit; > 0 = more volume ABOVE p: HVN above / LVN below)
-  U = p x sigma_t x sqrt(60) points (the features2 'sigma-60 unit'); N in {1, 5, 20}; h in {0.5, 1.25, 2.5, 5.0} points. After a roll fewer than N same-contract sessions exist: the profile then
+  U = p x sigma_t x sqrt(60) points (the features2 'sigma-60 unit'); N in {1, 5, 20}; h in {0.5, 1.25, 2.5, 5.0, 10, 20} points. After a roll fewer than N same-contract sessions exist: the profile then
   uses all that exist (k_nprior = their number, capped at 20); NaN only when there is none (the first session of a contract).
   Only prices within 6 h of p enter the sums (the Gaussian tail beyond is < 1.6e-8 of the peak).
   The directional friction 'side x k_g' is formed by the evaluator's two-row stacking, not here.
@@ -24,7 +24,7 @@ import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store
 ROOT = store.ROOT; TICK = 0.25
-TAUS = (10, 60, 300); NS = (1, 5, 20); HS = (0.5, 1.25, 2.5, 5.0)
+TAUS = (10, 60, 300); NS = (1, 5, 20); HS = (0.5, 1.25, 2.5, 5.0, 10.0, 20.0)   # 10 / 20 added 2026-11-17 after job 13: profile-scale HVN/LVN (U ~ 40-60 pts), not only micro-ledges
 HAWKES_COLS = [f'h_lr{t}' for t in TAUS] + [f'hv_lr{t}' for t in TAUS]
 KDE_COLS = [f'k_{a}{n}_{str(h).replace(".", "p")}' for n in NS for h in HS for a in ('d', 'g')]
 ALL = HAWKES_COLS + KDE_COLS + ['k_nprior']
