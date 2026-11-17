@@ -96,7 +96,7 @@ def news_lead(P, lab):
     c = get_connection(); cur = c.cursor(); cur.execute("SELECT event_date::text, event_type FROM event_calendar WHERE event_type IN ('FOMC_DECISION', 'NFP')"); ev = cur.fetchall(); c.close()
     fomc = {d for d, t in ev if t == 'FOMC_DECISION'}; nfp = {d for d, t in ev if t == 'NFP'}
     D = P[P.cell == 'CUSUM_y60'].merge(lab, on=['date', 'dec_sec', 'kind']).dropna(subset=['y60']); D['res'] = D.y60 - D.p_ridge_bs; T = 72000; out = {}
-    for nm, days, lo, hi in (('fomc_contains_1300_1359', fomc, T - 3600, T), ('fomc_pre_lull_before_1300', fomc, 0, T - 3600), ('fomc_after_1400_1459', fomc, T, T + 3600), ('nfp_0930_1029', nfp, 55800 + 60, 59400 + 60)):
+    for nm, days, lo, hi in (('fomc_contains_1300_1359', fomc, T - 3600, T), ('fomc_pre_lull_before_1300', fomc, 0, T - 3600), ('fomc_after_1400_1459', fomc, T, T + 3600), ('nfp_0930_1029', nfp, 55800, 59400)):
         x = D[D.date.isin(days) & (D.dec_sec >= lo) & (D.dec_sec < hi)]
         if not len(x): out[nm] = dict(n=0); continue
         dm = x.groupby('date').res.mean(); out[nm] = dict(n=len(x), days=int(x.date.nunique()), multiplier=float(np.exp(x.res.mean())), days_positive=int((dm > 0).sum()), days_negative=int((dm < 0).sum()))
@@ -143,7 +143,7 @@ def spend(dry):
     res['holm'] = holm; say('Holm', holm)
     # placebo (a): sealed y60 permuted ACROSS dates within 30-minute RTH clock buckets, frozen predictions
     D = P[P.cell == 'CUSUM_y60'].merge(lab, on=['date', 'dec_sec', 'kind']).dropna(subset=['y60']).sort_values(['date', 'dec_sec']).reset_index(drop=True); D['w'] = cv.uniqueness(D, 60)
-    D['bk'] = ((D.dec_sec - store.RTH_OPEN_S) // 1800).astype(int); rng = np.random.default_rng(cv.SEED + 21); pa = []
+    D['bk'] = np.minimum(((D.dec_sec - store.RTH_OPEN_S) // 1800).astype(int), 10); rng = np.random.default_rng(cv.SEED + 21); pa = []
     for i in range(10):
         Q = D.copy(); Q['y60'] = Q.groupby('bk').y60.transform(lambda x: x.sample(frac=1, random_state=int(rng.integers(1e9))).values)
         pa.append(cv.gain_ci(Q, Q.y60.values, Q.p_flex.values, Q.p_cand.values, 'reg', Q.w.values, nb=2000))
@@ -156,7 +156,11 @@ def spend(dry):
     res['PASS'] = bool(holm['CUSUM_y60'] < 0.05 and c['ci95'][0] > 0 and min(c['halves']) > 0 and res['walk_forward'] > 0 and res['cells']['RANDOM_y60']['gain'] > 0
                        and res['placebo_across_dates']['ci95_lower_mean'] <= 0 and res['null']['beats_2sd'])
     say('SEALED HEAD 1:', 'PASS' if res['PASS'] else 'NOT PASSED')
-    res['news_lead'] = news_lead(P, lab); say('news-timing lead (reported):', res['news_lead'])
+    dump = lambda: (json.dump(res, open(os.path.join(out, 'results.json'), 'w'), indent=1, default=float), open(os.path.join(out, 'output.txt'), 'w').write('\n'.join(LOG) + '\n'))
+    dump()                                                       # checkpoint: the gating result is saved before the reported extras run (Hydrogen pre-spend review)
+    try: res['news_lead'] = news_lead(P, lab)
+    except Exception as e: res['news_lead'] = dict(error=str(e)[:300])
+    say('news-timing lead (reported):', res['news_lead']); dump()
     res['secondary_within_test_cv'] = secondary(te, lab); say('secondary (6-fold CV inside the test year, CAND vs FLEX-BASE, CUSUM y60):', res['secondary_within_test_cv'])
     json.dump(res, open(os.path.join(out, 'results.json'), 'w'), indent=1, default=float); open(os.path.join(out, 'output.txt'), 'w').write('\n'.join(LOG) + '\n')
 
