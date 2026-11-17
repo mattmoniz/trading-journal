@@ -4,9 +4,9 @@ import fs from 'node:fs';
 import { logLook } from './lib/look_ledger.mjs';
 import { kindOf } from './lib/pushStateV1.mjs';
 import { isInsideNqRollWeek } from '../server/services/acdShared.js';
-console.log('look logged:', await logLook({ family: 'bar_rate_abs_secs_20261116', dataWindow: 'explore 500V bars 2023-03-07..2025-05-16 only', kind: 'EXPLORE', tests: 0, label: 'Post hoc: absolute fast-bar durations 10 / 15 / 30 s x 1..8 consecutive bars vs controls (exploratory, uncounted)', script: 'scripts/bar_rate_abs_secs_build.mjs', prereg: 'docs/BAR_RATE_TURN_PREREG_20261116.md (post hoc follow-up)' }));
-const DIR = new URL('../scratch/volbars500_full_20261028/', import.meta.url).pathname, OUT = new URL('../scratch/bar_rate_turn/', import.meta.url).pathname, C_RTH = 0.2184, C_GLX = 0.5187, SKIP = 20, TS = [10, 15, 30], KMAX = 8;
-const dates = fs.readdirSync(DIR).filter((f) => f.endsWith('.bars.tsv')).map((f) => f.slice(0, 10)).sort().filter((d) => d >= '2023-03-07' && d <= '2025-05-16');
+console.log('look logged:', await logLook({ family: 'bar_rate_abs_secs_20261116', dataWindow: process.env.BURST_FORWARD_FROM ? 'FORWARD era 500V bars ' + process.env.BURST_FORWARD_FROM + '..2026-11-13 (descriptive listing at the user request; sealed window untouched)' : 'explore 500V bars 2023-03-07..2025-05-16 only', kind: process.env.BURST_FORWARD_FROM ? 'FORWARD' : 'EXPLORE', tests: 0, label: 'Post hoc: absolute fast-bar durations 10 / 15 / 30 s x 1..8 consecutive bars vs controls (exploratory, uncounted)', script: 'scripts/bar_rate_abs_secs_build.mjs', prereg: 'docs/BAR_RATE_TURN_PREREG_20261116.md (post hoc follow-up)' }));
+const FWD = process.env.BURST_FORWARD_FROM, DIR = new URL(FWD ? '../scratch/volbars500_forward_20261116/' : '../scratch/volbars500_full_20261028/', import.meta.url).pathname, OUT = new URL('../scratch/bar_rate_turn/', import.meta.url).pathname, OUTFILE = FWD ? 'abs_events_forward.csv' : 'abs_events.csv', C_RTH = 0.2184, C_GLX = 0.5187, SKIP = 20, TS = [10, 15, 30], KMAX = 8;
+const dates = fs.readdirSync(DIR).filter((f) => f.endsWith('.bars.tsv')).map((f) => f.slice(0, 10)).sort().filter((d) => (FWD ? d >= FWD && d <= '2026-11-13' : d >= '2023-03-07' && d <= '2025-05-16'));
 const readBars = (d) => fs.readFileSync(DIR + d + '.bars.tsv', 'utf8').trim().split('\n').map((l) => { const c = l.split('\t'); return { st: +c[1], en: +c[2], o: +c[3], h: +c[4], l: +c[5], c: +c[6], comp: c[11] === '1' }; });
 const bucketOf = (kind, en) => (kind === 'RTH' ? Math.floor((en - 55800) / 600) : Math.floor(en / 1800)), halfCut = dates[Math.floor(dates.length / 2)];
 function firstPassage(kb, i, e, s, A) { let mfe = 0, h1 = false, h2 = false, stopped = false, gap = 0, j1 = -1; const stopPx = e - s * A;
@@ -37,4 +37,4 @@ for (const d of dates) {
   }
   prev.push(bars); if (prev.length > 6) prev.shift();
 }
-fs.writeFileSync(OUT + 'abs_events.csv', rows.join('\n') + '\n'); console.log('rows written', rows.length - 1); process.exit(0);
+fs.writeFileSync(OUT + OUTFILE, rows.join('\n') + '\n'); console.log('rows written', rows.length - 1); process.exit(0);
