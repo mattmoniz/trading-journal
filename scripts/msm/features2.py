@@ -141,12 +141,20 @@ def bar_ends(d):
     return np.c_[b[2].values, (b[2] - b[1]).values]
 
 
-if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args()
+_REFS_FN = None
+
+
+def _refs_worker(d):
+    return _REFS_FN(d)
+
+
+def build_step2(ev=None, workers=2, era_to=None):
+    """The step-2 library for the events `ev` (date, dec_sec, kind, sigma, close; default: the tagged events file). Callable by research and by fire-time / live scoring (one implementation)."""
+    TAG = os.environ.get('MSM_TAG', ''); ERA_TO = era_to or os.environ.get('MSM_ERA_TO', '2025-05-16')
     sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ml_meta_labeling.db import get_connection
     params = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
-    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); ERA_TO = os.environ.get('MSM_ERA_TO', '2025-05-16'); TAG = os.environ.get('MSM_TAG', ''); mn = mn[mn.date <= ERA_TO]
-    ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{TAG}.parquet'))
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= ERA_TO]
+    if ev is None: ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{TAG}.parquet'))
     dt = daily_table(mn); dates = list(dt.index)
     c = get_connection(); cur = c.cursor()
     cur.execute("SELECT trade_date::text, vah, val, poc FROM developing_value_log ORDER BY trade_date"); va = [(r[0], float(r[1]), float(r[2]), float(r[3])) for r in cur.fetchall() if r[1] is not None]
@@ -167,7 +175,8 @@ if __name__ == '__main__':
             q = be[(be[:, 0] < t) & (be[:, 0] >= t - 1800), 1] if len(be) else []
             if len(q): p[int(t)] = float(np.median(q))
         return d, a, p, be
-    with Pool(A.workers) as pool: R = {d: (a, p, be) for d, a, p, be in pool.imap(refs, dates)}
+    global _REFS_FN; _REFS_FN = refs                                # module-level trampoline: a nested function cannot be pickled for the pool (workers fork and inherit it)
+    with Pool(workers) as pool: R = {d: (a, p, be) for d, a, p, be in pool.imap(_refs_worker, dates)}
     jobs = []; evd = {d: g for d, g in ev.groupby('date')}
     for i, d in enumerate(dates):
         if d not in evd or i < 22: continue
@@ -186,7 +195,13 @@ if __name__ == '__main__':
                    pwh=pw.rth_h.max() if len(pw) else np.nan, pwl=pw.rth_l.min() if len(pw) else np.nan, garch=float(np.log(gprev[-1][1])) if gprev and gprev[-1][1] else np.nan,
                    bucket_v=float(np.mean(tot_v)) / 50.0, prev_date=dates[i - 1], prev_gap_days=(pd.Timestamp(d) - pd.Timestamp(dates[i - 1])).days, absorb_ref=absorb_ref, pace_ref=pace_ref, bars=R[d][2], news_min=nm, fomc=int(any(ed == d and et_ == 'FOMC_DECISION' for ed, et_, h in news)))
         g = evd[d]; jobs.append((d, list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float))), ctx))
-    with Pool(A.workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
-    out = pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec']); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
+    with Pool(workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
+    return pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec'])
+
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args(); TAG = os.environ.get('MSM_TAG', '')
+    out = build_step2(workers=A.workers); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
     out.to_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{TAG}.parquet'))
     print('rows', len(out), 'dates', out.date.nunique()); print('missing share by input:'); print(out[ALL].isna().mean().round(3).to_string())
