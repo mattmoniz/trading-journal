@@ -39,14 +39,20 @@ def candidates(mapped):
 SIDE = {'BUY': 1, 'SELL': -1}
 
 
+def trade_row(t):
+    """One logical trade (price already scaled by X.iter_day / the caller) -> the stored fields (ts_us, price, size, side, nsub). The ONE conversion: read_day and the live sidecar's incremental tail both use it."""
+    return ((t.ts_utc - EPOCH) // datetime.timedelta(microseconds=1), round(t.price * 4) / 4, int(t.size), SIDE.get(t.aggressor, 0),
+            min(int(t.num_sub_trades) if hasattr(t, 'num_sub_trades') else 1, 32767))
+
+
 def read_day(path, dd):
     ts, px, sz, sd, ns = array.array('q'), array.array('d'), array.array('i'), array.array('b'), array.array('h')
     vol = rth = unk = back = 0; last = None
     for t in X.iter_day(path, dd):
-        us = (t.ts_utc - EPOCH) // datetime.timedelta(microseconds=1)
+        us, p_, z_, s, n_ = trade_row(t)
         if last is not None and us < last: back += 1
-        last = us; s = SIDE.get(t.aggressor, 0)
-        ts.append(us); px.append(round(t.price * 4) / 4); sz.append(int(t.size)); sd.append(s); ns.append(min(int(t.num_sub_trades) if hasattr(t, 'num_sub_trades') else 1, 32767))
+        last = us
+        ts.append(us); px.append(p_); sz.append(z_); sd.append(s); ns.append(n_)
         vol += t.size; unk += t.size if s == 0 else 0
         m = t.ts_et.hour * 60 + t.ts_et.minute
         if 570 <= m < 960: rth += t.size

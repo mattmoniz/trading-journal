@@ -4,11 +4,13 @@ scripts/msm/live.py (the batch functions themselves; golden replay parity exact)
 the frozen DEPLOY forecast at CUSUM events (for the R2 read and parity), the touch probabilities (to60 recalibrated, to15), latency and input digests.
 Output: scratch/msm/live/<date>.jsonl (one line per minute, appended atomically line by line). Stop: Ctrl-C / kill; it also stops after 15:00 ET.
 Usage: scripts/msm/guard.sh 1500 scratch/.venv/bin/python scripts/msm/sidecar.py [--once HH:MM]"""
-import os, sys, json, time, pickle, hashlib, argparse, datetime
+import os, sys, json, time, pickle, hashlib, argparse, datetime, array, struct, dataclasses
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..'))
 import store, live as L
 import tick_store as TS
+import scid_reader as SR                                                  # (path added by tick_store) the canonical .scid record reader and its live TradeMerger
+X = TS.X
 ROOT = store.ROOT; OUTD = os.path.join(ROOT, 'scratch', 'msm', 'live'); POLICY = os.path.join(ROOT, 'scratch', 'msm', 'policy')
 DTC = '/mnt/c/SierraChart-DTC/Data'; A0, A1 = 56100, 75600
 
@@ -31,15 +33,84 @@ def scid_path(contract):
     return None
 
 
+class LiveTail:
+    """INCREMENTAL reader of a growing .scid for trade date d (calendar days d-1 and d): the first refresh reads from the day-(d-1) seek point like tick_store.read_day; every later refresh
+    reads only the records appended since (a 1-2 GB file was re-read every minute before: ~24 s). Same pieces as the batch path, never a second rule: scid_reader's record layout, seek
+    and TradeMerger (the merge read_ticks uses), extract_cells' layout sniff and price scale per day, tick_store.trade_row for the stored fields. As read_day, each calendar day has its own
+    merger (a sub-trade bundle never merges across ET midnight) and a day's still-unmatched first sub-trade is included as read_day's end-of-file flush would include it.
+    Parity: --check-tail compares it with read_day on the same file (identical arrays)."""
+
+    def __init__(self, path, d):
+        self.path = path; dd = datetime.date.fromisoformat(d); self.days = [dd - datetime.timedelta(days=1), dd]
+        for day in self.days:
+            lay = X._sniff_layout(path, day)
+            if lay not in ('std', 'empty'): raise ValueError(f'{path} {day}: layout {lay} (the tail handles the standard tick layout only)')
+        self.scale = {day: X.price_scale(path, day, 'std') for day in self.days}
+        with open(path, 'rb') as f:
+            self.hs = struct.unpack('<I', f.read(56)[4:8])[0]; n = (f.seek(0, 2) - self.hs) // SR.RECORD_SIZE
+            self.idx = SR._seek_index_for_date(f, self.hs, n, self.days[0])
+        self.cur = self.days[0]; self.merger = SR.TradeMerger(); self.past_end = False
+        self.cols = {day: (array.array('q'), array.array('d'), array.array('i'), array.array('b'), array.array('h')) for day in self.days}
+
+    def _add(self, day, t):
+        t = dataclasses.replace(t, price=t.price * self.scale[day]) if self.scale[day] != 1.0 else t
+        for col, v in zip(self.cols[day], TS.trade_row(t)): col.append(v)
+
+    def refresh(self):
+        if self.past_end: return
+        with open(self.path, 'rb') as f:
+            n = (f.seek(0, 2) - self.hs) // SR.RECORD_SIZE; f.seek(self.hs + self.idx * SR.RECORD_SIZE)
+            while self.idx < n:
+                k = min(200_000, n - self.idx); chunk = f.read(k * SR.RECORD_SIZE); k = len(chunk) // SR.RECORD_SIZE
+                if k == 0: break
+                for rec in SR.RECORD_STRUCT.iter_unpack(chunk[:k * SR.RECORD_SIZE]):
+                    self.idx += 1
+                    dt = SR.SCID_EPOCH + datetime.timedelta(microseconds=rec[0]); day = SR._to_et(dt).date()
+                    if day < self.days[0]: continue
+                    if day > self.days[1]: self.past_end = True; break
+                    if day != self.cur:                                   # ET midnight: close day d-1 exactly as read_day's end-of-day flush does, then a fresh merger
+                        last = self.merger.flush()
+                        if last is not None: self._add(self.cur, last)
+                        self._check(); self.cur = day; self.merger = SR.TradeMerger()
+                    for t in self.merger.feed(dt, *rec[1:]): self._add(day, t)
+                if self.past_end: break
+        self._check()
+
+    def _check(self):
+        if self.merger.unknown_open_count: raise ValueError(f'{self.path}: {self.merger.unknown_open_count} records with a non-tick Open (read_ticks raises on these too)')
+
+    def arrays(self, day):
+        """(ts_us, price, size, side, nsub) numpy arrays of calendar day `day` so far, plus the pending first sub-trade if the day is still open (read_day's end-of-file flush)."""
+        cols = [np.array(c) for c in self.cols[day]]
+        pend = self.merger.pending_unbundled if day == self.cur else None
+        if pend is not None:
+            t = dataclasses.replace(pend, price=pend.price * self.scale[day]); cols = [np.append(c, np.array([v], dtype=c.dtype)) for c, v in zip(cols, TS.trade_row(t))]
+        return cols
+
+
+TAILS = {}
+
+
+def _frame(parts, d):
+    s = pd.concat(parts, ignore_index=True); a = store.session_open_utc_us(d); return s[(s.ts_us >= a) & (s.ts_us < store.session_close_utc_us(d))].reset_index(drop=True)
+
+
 def live_session(d, contract):
-    """The session of trade date d (previous 18:00 to now) read from the live .scid with the tick store's reader, shaped like store.load_session."""
+    """The session of trade date d (previous 18:00 to now) from the live .scid, shaped like store.load_session: the incremental LiveTail; the full read_day re-read only if the tail fails (logged)."""
     p = scid_path(contract)
     if p is None: return None
-    prev = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat(); parts = []
-    for day in (prev, d):
-        ts, px, sz, sd, ns, meta = TS.read_day(p, datetime.date.fromisoformat(day))
-        parts.append(pd.DataFrame({'ts_us': np.frombuffer(ts, dtype=np.int64), 'price': np.frombuffer(px), 'size': np.frombuffer(sz, dtype=np.int32), 'side': np.frombuffer(sd, dtype=np.int8), 'nsub': np.frombuffer(ns, dtype=np.int16)}))
-    s = pd.concat(parts, ignore_index=True); a = store.session_open_utc_us(d); s = s[(s.ts_us >= a) & (s.ts_us < store.session_close_utc_us(d))].reset_index(drop=True)
+    names = ('ts_us', 'price', 'size', 'side', 'nsub'); parts = None
+    try:
+        if p not in TAILS: TAILS[p] = LiveTail(p, d)
+        tl = TAILS[p]; tl.refresh(); parts = [pd.DataFrame(dict(zip(names, tl.arrays(day)))) for day in tl.days]
+    except Exception as e:
+        print('tail failed, full re-read:', repr(e)[:200], flush=True); TAILS.pop(p, None)
+    if parts is None:
+        prev = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat(); parts = []
+        for day in (prev, d):
+            ts, px, sz, sd, ns, meta = TS.read_day(p, datetime.date.fromisoformat(day))
+            parts.append(pd.DataFrame({'ts_us': np.frombuffer(ts, dtype=np.int64), 'price': np.frombuffer(px), 'size': np.frombuffer(sz, dtype=np.int32), 'side': np.frombuffer(sd, dtype=np.int8), 'nsub': np.frombuffer(ns, dtype=np.int16)}))
+    s = _frame(parts, d); a = store.session_open_utc_us(d)
     s['sec'] = (s.ts_us - a) / 1e6
     code = contract[:3] + contract[-1]                                   # the tick store's code format (NQZ26 -> NQZ6): the same-contract checks compare with history in this format
     s.attrs.update(evening_missing=False, evening_other_contract=False, date=d, code=code); return s
@@ -55,8 +126,23 @@ def logit(p): p = np.clip(p, 1e-6, 1 - 1e-6); return np.log(p / (1 - p))
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--once'); A = ap.parse_args()
-    d = datetime.datetime.now(store.ET).date().isoformat(); os.makedirs(OUTD, exist_ok=True); out = os.path.join(OUTD, f'{d}.jsonl')
+    ap = argparse.ArgumentParser(); ap.add_argument('--once'); ap.add_argument('--check-tail', action='store_true'); ap.add_argument('--date'); A = ap.parse_args()
+    d = A.date or datetime.datetime.now(store.ET).date().isoformat(); os.makedirs(OUTD, exist_ok=True); out = os.path.join(OUTD, f'{d}.once.jsonl' if A.once else f'{d}.jsonl')     # a --once test never appends to the day's live log
+    if A.check_tail:                       # parity of the incremental tail with the batch reader on the same growing file: first read, then an incremental refresh after 60 s
+        fr = front_contracts(d)
+        for sym in ('NQ', 'ES'):
+            p = scid_path(fr[sym]); tl = LiveTail(p, d)
+            for rnd in (1, 2):
+                if rnd == 2: time.sleep(60)
+                t0 = time.time(); tl.refresh(); dt_tail = time.time() - t0
+                for day in tl.days:
+                    tail = [np.array(c) for c in tl.cols[day]]                 # completed trades only (the batch read happens later on a longer file, so compare the prefix)
+                    t0 = time.time(); b = TS.read_day(p, day); dt_b = time.time() - t0
+                    bat = [np.frombuffer(b[0], dtype=np.int64), np.frombuffer(b[1]), np.frombuffer(b[2], dtype=np.int32), np.frombuffer(b[3], dtype=np.int8), np.frombuffer(b[4], dtype=np.int16)]
+                    n = len(tail[0]); same = all(np.array_equal(x, y[:n]) for x, y in zip(tail, bat))
+                    print(f'{sym} round {rnd} {day}: tail {n} trades ({dt_tail:.2f} s), batch {len(bat[0])} ({dt_b:.1f} s); prefix identical: {same}', flush=True)
+                    if not same: sys.exit(1)
+        sys.exit(0)
     st_r, m_r = load_state('RANDOM'); st_c, m_c = load_state('CUSUM')
     if st_r['next_date'] != d or st_c['next_date'] != d: print('WARNING: the live state is for', st_r['next_date'], 'not', d, '(nightly job missing?); scoring with it anyway, flagged in every line')
     deploy = pickle.load(open(os.path.join(ROOT, 'scratch', 'msm', 'forward', 'models', 'CUSUM_y60_cand.pkl'), 'rb'))
