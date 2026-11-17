@@ -1,0 +1,31 @@
+{
+ "prereg_sha256": "152f424d69e7ef40fd4e0eb7e7a0239b7fcd1dad323c4c9f4edcdab867d69640",
+ "predictions_sha256": "707dbf41a2afe7f223a44ac55886196c44366b82871fa220e9295267f5078022",
+ "model_sha256": {
+  "CUSUM_to15_cand.pkl": "26e19c421d5558c4e61c3f806e50c8ecf7d316481de639642e27b083dcbce9ee",
+  "CUSUM_to15_flex.pkl": "55001fd725902a72f78ce7f91bf59db156d0ab72eb3b7614e4a2243e8e55ec9d",
+  "CUSUM_to15_ridge_b.pkl": "724028d4549880736bdcec0cf05746af505547ba7eca6a60f5582967fa4c351b",
+  "CUSUM_to60_cand.pkl": "eb7723c790fd0649c459bb820d2586d75660afcd45b2e1cdca36129c163e7bda",
+  "CUSUM_to60_flex.pkl": "49ce7592337426eb2c22b1d54287be583f19cff978d8b4568fe1894a55a25395",
+  "CUSUM_to60_ridge_b.pkl": "c6cd94b908b31da0604e6c7d1b516c2aa62962f2823a02f12ce32153a6ca0331",
+  "CUSUM_y15_cand.pkl": "fcb370e55edb4e4212c3cfa4872b6f7ead1dcd86369365e58176cad77354565e",
+  "CUSUM_y15_flex.pkl": "ea7a6d0a1c5af4b916e6009500925f8cb29cac103735cac109f1ecd935d254db",
+  "CUSUM_y15_ridge_b.pkl": "5b751bbb09bd8073e23d27521e5a1c81a7283142c19f0df02a89d938e01237d2",
+  "CUSUM_y60_cand.pkl": "a8ddcbafd3817d86ecaa8c12f0ad1832f352d7df522770a9cc2a766d9f3cf330",
+  "CUSUM_y60_flex.pkl": "979b3e94d950acce8566dea3005876fd6567c3eccb2a30f5a9bcf05959308777",
+  "CUSUM_y60_ridge_b.pkl": "d516281b169b3318feddbe423f48dc552f4f07228f03deff215990e7638088d3",
+  "RANDOM_y60_cand.pkl": "b7fee2905be34f26ecbd9705144897a1c1809411c367b9be2721cdddcb0f06db",
+  "RANDOM_y60_flex.pkl": "ab3ed42e5a91470e54b272bde9bfeb568c33b6d179ae22249396ef9dfc461550",
+  "RANDOM_y60_ridge_b.pkl": "7787de9c449a7981a77b0fc4376f58e84c20e8dfcdb17e25344624fd427b729b"
+ },
+ "commit": "49b5d9226538a5fbc3900dc71fe10bd4c76c8c80",
+ "frozen_at": "2026-11-17T09:20:27",
+ "forward_missing_inputs_over_5pct": {
+  "p_pos5": 0.05704697986577181,
+  "p_pos20": 0.3326941514860978,
+  "s_ibh": 0.17905081495685524,
+  "s_ibl": 0.17905081495685524,
+  "s_pwh": 0.05704697986577181,
+  "s_pwl": 0.05704697986577181
+ }
+}
