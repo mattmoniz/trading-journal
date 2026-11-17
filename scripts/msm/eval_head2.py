@@ -4,7 +4,7 @@ Modes:
   (default)                   the counted run: checks the prereg sha against scratch/msm/head2/stage2_freeze.json, logs the ledger look FIRST, then joins the labels.
 Usage: scripts/msm/guard.sh 2200 scratch/.venv/bin/python scripts/msm/eval_head2.py [--synthetic noise|planted] [--cells primary|all] [--no-kfold] [--seed N] [--nb N]
 A1 (2026-11-17): every gate uses WALK-FORWARD predictions (run_wf); the K-fold OOF S1 is reported only."""
-import os, sys, json, hashlib, argparse, datetime, subprocess
+import os, sys, json, hashlib, argparse, datetime, subprocess, gc
 import numpy as np, pandas as pd, lightgbm as lgb
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store, cv, features as F, features2 as F2, features_h2 as FH, eval_head1 as E1
@@ -120,6 +120,25 @@ def fires(D, pred, th):
     side = np.where(pred >= hi, 1, np.where(pred <= lo, -1, 0)); side[~np.isfinite(lo)] = 0; return side
 
 
+def causal_long_share(dts, s, w, min_fires=20):
+    """S2's q per fire: the uniqueness-weighted long share of the fires on EARLIER dates (0.5 until >= min_fires earlier fires), so S2 stays a martingale difference."""
+    g = pd.DataFrame({'d': dts, 'l': (s > 0) * w, 'w': w, 'n': 1}).groupby('d')[['l', 'w', 'n']].sum().sort_index()
+    c = g.cumsum().shift(1).fillna(0.0); q = np.where(c.n >= min_fires, c.l / c.w.where(c.w > 0, np.nan), 0.5); q = pd.Series(np.nan_to_num(q, nan=0.5), index=g.index)
+    return q.reindex(dts).values
+
+
+def causal_quintile(D, pred, lookback=60, min_dates=20):
+    """S5 quintile of |pred| per event from the 20/40/60/80th percentiles of |pred| over the previous `lookback` dates (>= min_dates with predictions); -1 when no edges."""
+    dl = sorted(D.date.unique()); a = np.abs(pred); by = {d: a[(D.date == d).values] for d in dl}; out = np.full(len(D), -1)
+    for i, d in enumerate(dl):
+        if i < lookback: continue
+        win = [by[x][np.isfinite(by[x])] for x in dl[i - lookback:i]]
+        if sum(len(x) > 0 for x in win) < min_dates: continue
+        edges = np.percentile(np.concatenate(win), [20, 40, 60, 80]); m = (D.date == d).values & np.isfinite(a)
+        out[m] = np.searchsorted(edges, a[m], side='right')
+    return out
+
+
 def say(*a):
     s = ' '.join(str(x) for x in a); LOG.append(s); print(s, flush=True)
 
@@ -129,7 +148,7 @@ def stats(D, side, pred, H, nb, eval_dates):
     f = side != 0; Df = D[f]; s = side[f]; w = Df.w.values; dts = Df.date.values
     if f.sum() < 10: return dict(n_fires=int(f.sum()))
     pnl = np.where(s > 0, Df.dL, Df.dS); pnl_s = np.where(s > 0, Df.sL, Df.sS); x1 = s * Df.D.values / 2
-    q = float((s > 0).mean()); x2 = pnl - (q * Df.dL.values + (1 - q) * Df.dS.values)
+    q = float((s > 0).mean()); qd = causal_long_share(dts, s, w); x2 = pnl - (qd * Df.dL.values + (1 - qd) * Df.dS.values)   # job 15 must-fix 3: causal, weighted q
     allD = list(eval_dates); half = allD[len(allD) // 2]; hm = dts < half
     o = dict(n_fires=int(f.sum()), fire_dates=int(pd.Series(dts).nunique()), long_share=q)
     o['S1'] = dict(zip(('mean', 'ci95', 'p'), boot_mean(dts, x1, w, nb)))
@@ -142,9 +161,13 @@ def stats(D, side, pred, H, nb, eval_dates):
     o['long'] = dict(n=int((s > 0).sum()), S1=float(x1[s > 0].mean()) if (s > 0).any() else None, pnl=float(pnl[s > 0].mean()) if (s > 0).any() else None)
     o['short'] = dict(n=int((s < 0).sum()), S1=float(x1[s < 0].mean()) if (s < 0).any() else None, pnl=float(pnl[s < 0].mean()) if (s < 0).any() else None)
     day = pd.Series(x1 * w).groupby(dts).sum(); o['S1']['top5_day_share'] = float(day.nlargest(5).sum() / day.sum()) if day.sum() > 0 else None
-    ok = np.isfinite(pred); qb = pd.qcut(np.abs(pred[ok]), 5, labels=False, duplicates='drop'); xa = np.sign(pred[ok]) * D.D.values[ok] / 2
-    qm = pd.Series(xa).groupby(qb).mean().values; from scipy.stats import spearmanr
-    o['S5'] = dict(quintile_means=[float(v) for v in qm], spearman=float(spearmanr(np.arange(len(qm)), qm)[0]), top_minus_bottom=float(qm[-1] - qm[0]))
+    from scipy.stats import spearmanr
+    qb = causal_quintile(D, pred); ok = np.isfinite(pred) & (qb >= 0) & D.date.isin(set(allD)).values         # job 15 should-fix 5: rolling causal edges, evaluated dates only
+    qm = pd.Series(np.sign(pred[ok]) * D.D.values[ok] / 2).groupby(qb[ok]).mean().reindex(range(5)).values
+    o['S5'] = dict(quintile_means=[float(v) for v in qm], spearman=float(spearmanr(np.arange(5), qm)[0]) if np.isfinite(qm).all() else None,
+                   top_minus_bottom=float(qm[-1] - qm[0]), n=int(ok.sum()))
+    okp = np.isfinite(pred); qp = pd.qcut(np.abs(pred[okp]), 5, labels=False, duplicates='drop'); qmp = pd.Series(np.sign(pred[okp]) * D.D.values[okp] / 2).groupby(qp).mean().values
+    o['S5_pooled_descriptive'] = dict(quintile_means=[float(v) for v in qmp], note='pooled qcut over all months: not causal, reported only')
     o['pnl_by_day'] = pd.DataFrame({'pnl': pnl, 'pnl_w': pnl * w, 'x1_w': x1 * w}).groupby(dts).sum()      # job 13 must-fix 4: uniqueness-weighted daily sums for S4
     return o
 
@@ -215,7 +238,8 @@ def synth(D, mode, rng):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--synthetic', choices=['noise', 'planted']); ap.add_argument('--cells', default='all'); ap.add_argument('--no-kfold', action='store_true')
     ap.add_argument('--nb', type=int, default=10000); ap.add_argument('--seed', type=int, default=None); A = ap.parse_args()
-    if A.seed is not None and not A.synthetic: sys.exit('--seed is for --synthetic runs only'); check_mirror_map(); os.makedirs(OUT, exist_ok=True)
+    if A.seed is not None and not A.synthetic: sys.exit('--seed is for --synthetic runs only')
+    check_mirror_map(); os.makedirs(OUT, exist_ok=True)                            # job 15 must-fix 2: was inside the if body (never ran)
     tag = (f'_synthetic_{A.synthetic}' + (f'_seed{A.seed}' if A.seed is not None else '')) if A.synthetic else ''; look = None; sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
     if not A.synthetic:
         fz = json.load(open(os.path.join(OUT, 'stage2_freeze.json')))
@@ -231,9 +255,13 @@ if __name__ == '__main__':
     bad, unsafe, roll, thin = E1.exclusions(mn); ev = ev[~ev.date.isin(bad | unsafe | roll | thin)]
     f1 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'head1_rth.parquet')); f2 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_rth.parquet'))
     fh = pd.read_parquet(os.path.join(OUT, 'features_h2_rth.parquet'))
-    df0 = ev[['date', 'dec_sec', 'kind']].merge(f1.drop(columns=['kind'], errors='ignore'), on=['date', 'dec_sec']).merge(f2, on=['date', 'dec_sec']).merge(fh, on=['date', 'dec_sec'])
+    df0 = ev[['date', 'dec_sec', 'kind']].merge(f1, on=['date', 'dec_sec', 'kind']).merge(f2, on=['date', 'dec_sec']).merge(fh, on=['date', 'dec_sec'])   # job 15 must-fix 1: f1 keyed by kind
+    assert not df0.duplicated(['date', 'dec_sec', 'kind']).any(), 'duplicate events after the feature merge'
+    del mn, ev, f1, f2, fh; gc.collect()                                                 # job 15 must-fix 4: memory headroom under the guard
     rng = np.random.default_rng(cv.SEED if A.seed is None else A.seed)            # --seed: extra synthetic noise draws (harness false-positive rate)
-    if not A.synthetic: lab = pd.read_parquet(os.path.join(OUT, 'labels_h2_rth.parquet')); df0 = df0.merge(lab, on=['date', 'dec_sec', 'kind'])
+    if not A.synthetic:
+        lab = pd.read_parquet(os.path.join(OUT, 'labels_h2_rth.parquet')); df0 = df0.merge(lab, on=['date', 'dec_sec', 'kind']); del lab
+        assert not df0.duplicated(['date', 'dec_sec', 'kind']).any(), 'duplicate events after the label merge'
     say('rows', len(df0), df0.groupby('kind').size().to_dict(), 'dates', df0.date.nunique())
     CELLS = [(60, 2), (60, 3), (15, 2)] if A.cells == 'all' else [(60, 2)]
     res = dict(look=look, prereg_sha256=sha, mode=A.synthetic or 'COUNTED', cells={}); pvals = {}
@@ -268,7 +296,10 @@ if __name__ == '__main__':
             cres[m] = st
             if 'S1' in st: say(f"  {m}: fires {st['n_fires']} long {st['long_share']:.2f} | S1 {st['S1']['mean']:+.2f} {np.round(st['S1']['ci95'], 2)} p {st['S1']['p']:.4f} | S2 {st['S2']['mean']:+.2f} | S3 {st['S3']['mean']:+.2f} {np.round(st['S3']['ci95'], 2)} stress {st['S3']['stress_mean']:+.2f} | S5 rho {st['S5']['spearman']:+.2f}"
                                   + (f" | kfold S1 {st['kfold_S1_reported'][0]:+.2f} (reported)" if st.get('kfold_S1_reported') else ''))
-        allD = evd['M_full']; hm = np.array(allD) < allD[len(allD) // 2]                     # the walk-forward's evaluated dates
+        allD = evd['M_full']                                                                  # the walk-forward's evaluated dates
+        if not allD: sys.exit(f'{key}: walk-forward produced no evaluated dates')
+        if evd.get('M_mom') != allD: say(f'  WARNING {key}: M_mom evaluated dates differ from M_full ({len(evd.get("M_mom") or [])} vs {len(allD)}); S4 uses M_full dates, 0 elsewhere')
+        hm = np.array(allD) < allD[len(allD) // 2]
         if byday.get('M_full') is not None and byday.get('M_mom') is not None:
             s4 = {}
             for col in ('pnl_w', 'x1_w', 'pnl'):                                              # GATED: uniqueness-weighted P&L ('pnl_w'); x1_w and unweighted pnl reported
@@ -280,7 +311,7 @@ if __name__ == '__main__':
         if key == 'H60_k2' and byday.get('M_full') is not None: PRIMARY_DAILY_PNL = byday['M_full']['pnl'].reindex(allD, fill_value=0.0).values
         if 'S1' in cres['M_full']: pvals[key] = cres['M_full']['S1']['p']
         cres['M_full']['pass_checks'] = pass_check(cres['M_full'], H, k)
-        res['cells'][key] = cres
+        res['cells'][key] = cres; gc.collect()
         pd.DataFrame({'date': D.date, 'dec_sec': D.dec_sec, **{f'wf_{m}': P[m][0] for m in P}, **({f'kfold_{m}': K[m][0] for m in K} if K else {})}).to_parquet(os.path.join(OUT, f'oof_stage2{tag}_{key}.parquet'))
     ks = sorted(pvals, key=pvals.get); holm = {}; run = 0.0
     for i, kk in enumerate(ks): run = max(run, min(1.0, (len(ks) - i) * pvals[kk])); holm[kk] = run
@@ -288,7 +319,8 @@ if __name__ == '__main__':
     for kk, v in holm.items():
         pc = res['cells'][kk]['M_full'].get('pass_checks', {})
         if 'PASS' in pc: continue
-        pc['S1_p_holm_lt_005'] = v < 0.05; pc['PASS'] = all(x for x in pc.values() if x is not None); say(f'  {kk} PASS: {pc["PASS"]}  ', {a: b for a, b in pc.items() if a != "PASS"})
+        pc['S1_p_holm_lt_005'] = bool(v < 0.05); pc = {a: (bool(b) if b is not None else None) for a, b in pc.items()}; pc['PASS'] = all(x for x in pc.values() if x is not None)
+        res['cells'][kk]['M_full']['pass_checks'] = pc; say(f'  {kk} PASS: {pc["PASS"]}  ', {a: b for a, b in pc.items() if a != "PASS"})
     # Deflated Sharpe (job 13 must-fix 5): daily P&L returns; trials = the recorded slots x 3 inner classes; sr_trial_std from the observed slots
     srs = [s['daily_sr'] for s in DSR_SLOTS if np.isfinite(s['daily_sr'])]; n_tr = N_TRIALS_SLOTS * 3
     try:
