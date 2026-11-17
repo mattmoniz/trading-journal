@@ -9,6 +9,8 @@
 # Known cost (Hydrogen item 5, accepted for now): validation, minute layers and the step-2 inputs are rebuilt for all eras (about 30-40 minutes at 2 workers).
 set -euo pipefail
 cd /home/mmoniz/trading-journal
+# systemd / cron start with a bare PATH: node lives under nvm (newest installed version wins)
+for _nb in "$HOME"/.nvm/versions/node/*/bin; do NODEBIN="$_nb"; done; export PATH="${NODEBIN:+$NODEBIN:}$PATH"
 mkdir -p scratch/msm/nightly
 exec 9> scratch/msm/nightly/.lock
 flock -n 9 || { echo "msm nightly: another run holds the lock; exiting"; exit 0; }
