@@ -127,8 +127,16 @@ VB_DIR = os.path.join(ROOT, 'scratch', 'volbars500_full_20261028')
 
 
 def bar_ends(d):
+    """(end, duration) of the session's COMPLETE 500V bars: from the research files (explore) or, where no file exists (sealed / forward), built from the msm tick store with the ONE bar rule
+    (scripts/amt_tell_live/barbuilder.py SessionBars, overflow split; parity with the files 643/646 dates)."""
     f = os.path.join(VB_DIR, d + '.bars.tsv')
-    if not os.path.exists(f): return np.zeros((0, 2))
+    if not os.path.exists(f):
+        sys.path.insert(0, os.path.join(HERE, '..', 'amt_tell_live')); from barbuilder import SessionBars
+        s = store.load_session(d)
+        if s is None or not len(s): return np.zeros((0, 2))
+        sb = SessionBars('split'); SIDE = {1: 'BUY', -1: 'SELL', 0: 'UNKNOWN'}
+        for a, p_, z, q in zip(s.sec.values, s.price.values, s['size'].values, s.side.values): sb.feed(float(a), float(p_), int(z), SIDE[int(q)])
+        return np.array([(b['end'], b['end'] - b['start']) for b in sb.done]) if sb.done else np.zeros((0, 2))
     b = pd.read_csv(f, sep='\t', header=None); b = b[b[11] == 1]
     return np.c_[b[2].values, (b[2] - b[1]).values]
 
@@ -137,8 +145,8 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args()
     sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ml_meta_labeling.db import get_connection
     params = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
-    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= '2025-05-16']
-    ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'events_rth.parquet'))
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); ERA_TO = os.environ.get('MSM_ERA_TO', '2025-05-16'); TAG = os.environ.get('MSM_TAG', ''); mn = mn[mn.date <= ERA_TO]
+    ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{TAG}.parquet'))
     dt = daily_table(mn); dates = list(dt.index)
     c = get_connection(); cur = c.cursor()
     cur.execute("SELECT trade_date::text, vah, val, poc FROM developing_value_log ORDER BY trade_date"); va = [(r[0], float(r[1]), float(r[2]), float(r[3])) for r in cur.fetchall() if r[1] is not None]
@@ -150,7 +158,7 @@ if __name__ == '__main__':
         lam = 1 - 2 / (span + 1); out = {}
         for d_, g_, c_, r_, s_ in EV.sigma_series(EV.build_all(df_), span): out[d_] = {int(k): float(np.sqrt(lam * a * a + (1 - lam) * b * b)) for k, a, b in zip(g_, s_, r_)}
         return out
-    SF = sig_after(mn, 5); esm = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= '2025-05-16']; ES_SIG = sig_after(esm, params['span'])
+    SF = sig_after(mn, 5); esm = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= ERA_TO]; ES_SIG = sig_after(esm, params['span'])
     def refs(d):
         g = mn[mn.date == d].set_index('sec'); a = {}; p = {}; be = bar_ends(d)
         for t in grid:
@@ -180,5 +188,5 @@ if __name__ == '__main__':
         g = evd[d]; jobs.append((d, list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float))), ctx))
     with Pool(A.workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
     out = pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec']); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
-    out.to_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_rth.parquet'))
+    out.to_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{TAG}.parquet'))
     print('rows', len(out), 'dates', out.date.nunique()); print('missing share by input:'); print(out[ALL].isna().mean().round(3).to_string())

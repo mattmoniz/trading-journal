@@ -58,7 +58,7 @@ def build(events, minutes):
 
 
 if __name__ == '__main__':
-    ev = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'events', 'events_rth.parquet'))
+    TAG = os.environ.get('MSM_TAG', ''); ev = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'events', f'events_rth{TAG}.parquet'))
     mn = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
     out = build(ev, mn); os.makedirs(os.path.join(store.ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
-    out.to_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'features', 'head1_rth.parquet')); print('rows', len(out), 'dates', out.date.nunique(), 'missing share', out[B_COLS + X_COLS].isna().mean().round(4).to_dict())
+    out.to_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'features', f'head1_rth{TAG}.parquet')); print('rows', len(out), 'dates', out.date.nunique(), 'missing share', out[B_COLS + X_COLS].isna().mean().round(4).to_dict())

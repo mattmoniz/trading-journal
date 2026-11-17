@@ -5,6 +5,7 @@ OUTCOME-BLIND choices, fixed on the FIRST HALF of explore only (2023-03-07..2024
 Returns: one continuous 1-minute sequence per session (18:00 to 17:00; an empty minute is a zero return); the first return of each session (vs the prior session's last close) is winsorised at 5 sigma, and set to 0 after a contract roll.
 EVENT WINDOW (RTH, both H): decision times from 09:35 to 15:00 ET (sec 56100..75600) so the H = 60 window ends by the 16:00 close; decision = the CLOSE of the triggering minute (minute start + 60 s).
 Random-clock control: 10 decision times per session drawn uniformly from the same window (seed = date), as a selection control.
+  ERA: MSM_ERA_TO (default 2025-05-16 = explore) caps the data; MSM_TAG (default '') suffixes the output file names (e.g. MSM_ERA_TO=2026-06-14 MSM_TAG=_sealed for the sealed spend).
 Usage: scratch/.venv/bin/python scripts/msm/events.py [--fit] -> scratch/msm/events/{params.json, events_rth.parquet, sigma.parquet}"""
 import os, sys, json, argparse, datetime
 import numpy as np, pandas as pd
@@ -15,7 +16,7 @@ FIT_FROM, FIT_TO = '2023-03-07', '2024-04-10'
 WIN_A, WIN_B = 56100, 75600
 SPANS = [5, 10, 15, 20, 30, 45, 60, 90, 120]
 TARGET_PER_SESSION = 30
-ERA_TO = '2025-05-16'
+ERA_TO = os.environ.get('MSM_ERA_TO', '2025-05-16'); TAG = os.environ.get('MSM_TAG', '')
 
 
 def session_returns(mb):
@@ -105,5 +106,5 @@ if __name__ == '__main__':
             i = idx[t - 60]; rows.append((d, float(t), 'RANDOM', 0, after(s, r, i), float(c[i])))
         srows.append(pd.DataFrame({'date': d, 'sec': grid, 'close': c, 'r': r, 'sigma': s}))
     ev = pd.DataFrame(rows, columns=['date', 'dec_sec', 'kind', 'cusum_dir', 'sigma', 'close'])   # sigma = the EWMA after the triggering minute's return (known at the decision time)
-    ev.to_parquet(os.path.join(OUT, 'events_rth.parquet')); pd.concat(srows).to_parquet(os.path.join(OUT, 'sigma.parquet'), compression='zstd')
+    ev.to_parquet(os.path.join(OUT, f'events_rth{TAG}.parquet')); pd.concat(srows).to_parquet(os.path.join(OUT, f'sigma{TAG}.parquet'), compression='zstd')
     print(ev.groupby('kind').size().to_dict(), 'per session CUSUM', round(ev[ev.kind == 'CUSUM'].groupby('date').size().mean(), 1))
