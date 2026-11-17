@@ -6,9 +6,8 @@ Usage: scratch/.venv/bin/python scripts/msm/features2.py [--workers 8] -> scratc
 import os, sys, json, argparse, datetime
 from multiprocessing import Pool
 import numpy as np, pandas as pd
-HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(HERE, '..', 'amt_tell_live'))
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store
-from barbuilder import SessionBars
 ROOT = store.ROOT; RA, RB = store.RTH_OPEN_S, store.RTH_CLOSE_S; TICK = 0.25
 GROUPS = {
     'C1_price': ['p_r5', 'p_r30', 'p_r120', 'p_pos1', 'p_pos5', 'p_pos20', 'p_eff30', 'p_eff120'],
@@ -19,12 +18,6 @@ GROUPS = {
     'C6_es': ['e_r5', 'e_r30', 'e_div5', 'e_div30', 'e_div30s', 'e_imb30'],
 }
 ALL = [c for g in GROUPS.values() for c in g]
-
-
-def ewma_sigma(r, span, v0):
-    lam = 1 - 2 / (span + 1); out = np.empty(len(r)); v = v0
-    for i, x in enumerate(r): v = lam * v + (1 - lam) * x * x; out[i] = np.sqrt(v)       # INCLUDING return i (known at the close of minute i)
-    return out
 
 
 def daily_table(mn):
@@ -38,7 +31,8 @@ def daily_table(mn):
 
 
 def hawkes(ts, t, tau):
-    w = ts[(ts < t) & (ts >= t - 10 * tau)]; return float(np.exp(-(t - w) / tau).sum())
+    """Exponentially decayed count of trades strictly before t (ts sorted ascending; prints older than 10 tau contribute < 5e-5 each and are ignored)."""
+    i1 = np.searchsorted(ts, t, side='left'); i0 = np.searchsorted(ts, t - 10 * tau, side='left'); w = ts[i0:i1]; return float(np.exp(-(t - w) / tau).sum())
 
 
 def vpin(sec, size, side, t, bucket_v, n=50):
@@ -58,3 +52,133 @@ def kyle(mb, t, minutes):
     x = (w.buy - w.sell).values.astype(float); y = (w.c - w.o).values.astype(float)
     if np.var(x) <= 0: return np.nan
     return float(np.cov(x, y, bias=True)[0, 1] / np.var(x) * 100)      # points per 100 signed contracts
+
+
+def session_rows(args):
+    """All step-2 inputs for one trade date's events. args = (d, events [(t, price, sigma)], ctx) with ctx the prior-session facts for d (built in main, causal)."""
+    d, evs, ctx = args
+    s = store.load_session(d); es = store.load_session(d, 'ES')
+    if s is None or len(s) == 0: return []
+    mb = store.minute_bars(s).reset_index(); emb = store.minute_bars(es).reset_index() if es is not None and len(es) else None
+    sec, px, sz, sd = s.sec.values, s.price.values, s['size'].values, s.side.values
+    # VPIN rolls ACROSS sessions (50 buckets = about one session of volume, Easley et al. 2012): prepend the previous trade date's session when it is the same contract
+    ps = store.load_session(ctx['prev_date']) if ctx.get('prev_date') else None
+    if ps is not None and len(ps) and ps.attrs.get('code') == s.attrs.get('code'):
+        vsec = np.r_[ps.sec.values - 86400.0 * ctx['prev_gap_days'], sec]; vsz = np.r_[ps['size'].values, sz]; vsd = np.r_[ps.side.values, sd]
+    else: vsec, vsz, vsd = sec, sz, sd
+    ends = ctx['bars']                                              # 500V bar (end, duration) of this session from the research bar files (same rule as barbuilder, parity 643/646 dates); only ends < t are used
+    sfast = ctx['sfast']; esig = ctx['esig']                       # continuous cross-session EWMA (NQ span 5, ES span = the frozen span) on the full minute grid, built in main (Hydrogen: no in-session seed, no gaps)
+    rth = mb[(mb.sec >= RA) & (mb.sec < RB)]; ovn = mb[mb.sec < RA]
+    on_h, on_l = (ovn.h.max(), ovn.l.min()) if len(ovn) else (np.nan, np.nan)
+    on_v = ovn.v.sum(); on_imb = float((ovn.buy.sum() - ovn.sell.sum()) / on_v) if on_v > 0 else 0.0
+    out = []
+    for t, price, sigma in evs:
+        U = price * sigma * np.sqrt(60); dist = lambda L: float((L - price) / U) if L is not None and np.isfinite(L) else np.nan
+        us = mb[mb.sec + 60 <= t]; ur = us[us.sec >= RA]; open930 = ur.o.iloc[0] if len(ur) else np.nan
+        def ret(n):
+            c0 = us[us.sec <= t - 60 * n - 60].c
+            return float(np.log(price / c0.iloc[-1]) / (sigma * np.sqrt(n))) if len(c0) and sigma > 0 else np.nan
+        def eff(n):
+            w = us[us.sec >= t - 60 * n]
+            if len(w) < 2: return np.nan
+            path = np.abs(np.diff(np.r_[w.o.iloc[0], w.c.values])).sum(); return float(abs(w.c.iloc[-1] - w.o.iloc[0]) / path) if path > 0 else 0.0
+        def imb(n):
+            w = us[us.sec >= t - 60 * n]; v = w.v.sum(); return float((w.buy.sum() - w.sell.sum()) / v) if v > 0 else 0.0
+        hi_today, lo_today = (ur.h.max(), ur.l.min()) if len(ur) else (price, price)
+        pos = lambda H, L: float((price - L) / (H - L)) if H > L else np.nan
+        w30 = us[us.sec >= t - 1800]; rng30 = max(w30.h.max() - w30.l.min(), TICK) if len(w30) else TICK
+        absorb = float(np.log(w30.v.sum() / rng30 + 1) - ctx['absorb_ref'].get(int(t), np.nan))
+        pace_now = ends[(ends[:, 0] < t) & (ends[:, 0] >= t - 1800), 1] if len(ends) else np.array([])
+        pace = float(np.log(max(np.median(pace_now), 1e-3) / max(ctx['pace_ref'][int(t)], 1e-3))) if len(pace_now) and ctx['pace_ref'].get(int(t)) else np.nan
+        h10, h60, h300 = (hawkes(sec, t, tau) for tau in (10, 60, 300))
+        or5 = ur[ur.sec < RA + 300]; ib = ur[ur.sec < RA + 3600]
+        touched = sum(1 for L in (ctx['pdh'], ctx['pdl'], on_h, on_l, ctx['pvah'], ctx['pval']) if L is not None and np.isfinite(L) and lo_today <= L <= hi_today)
+        tmin = t / 60; nxt = [m - tmin for m in ctx['news_min'] if m >= tmin]; prv = [tmin - m for m in ctx['news_min'] if m < tmin]
+        row = dict(date=d, dec_sec=t,
+                   p_r5=ret(5), p_r30=ret(30), p_r120=ret(120), p_pos1=pos(max(ctx['h1'], hi_today), min(ctx['l1'], lo_today)), p_pos5=pos(max(ctx['h5'], hi_today), min(ctx['l5'], lo_today)),
+                   p_pos20=pos(max(ctx['h20'], hi_today), min(ctx['l20'], lo_today)), p_eff30=eff(30), p_eff120=eff(120),
+                   v_sigfast_ratio=float(np.log(sfast[int(t - 60)] / sigma)) if int(t - 60) in sfast and sigma > 0 else np.nan, v_garch=ctx['garch'], v_pace30=pace,
+                   f_imb1=imb(1), f_imb5=imb(5), f_imb30=imb(30), f_vpin=vpin(vsec, vsz, vsd, t, ctx['bucket_v']), f_kyle30=kyle(mb, t, 30), f_kyle120=kyle(mb, t, 120), f_absorb30=absorb,
+                   f_hawkes10=float(np.log((h10 + 1) / (h300 / 30 + 1))), f_hawkes60=float(np.log((h60 + 1) / (h300 / 5 + 1))),
+                   s_pdh=dist(ctx['pdh']), s_pdl=dist(ctx['pdl']), s_pdc=dist(ctx['pdc']), s_pvah=dist(ctx['pvah']), s_pval=dist(ctx['pval']), s_ppoc=dist(ctx['ppoc']), s_onh=dist(on_h), s_onl=dist(on_l),
+                   s_or5h=dist(or5.h.max()) if t >= RA + 300 and len(or5) else np.nan, s_or5l=dist(or5.l.min()) if t >= RA + 300 and len(or5) else np.nan,
+                   s_ibh=dist(ib.h.max()) if t >= RA + 3600 and len(ib) else np.nan, s_ibl=dist(ib.l.min()) if t >= RA + 3600 and len(ib) else np.nan,
+                   s_vwap=dist(float((ur.c * ur.v).sum() / ur.v.sum())) if len(ur) and ur.v.sum() > 0 else np.nan, s_pwh=dist(ctx['pwh']), s_pwl=dist(ctx['pwl']), s_touched=touched,
+                   s_on_pos=float((open930 - (on_h + on_l) / 2) / (on_h - on_l)) if np.isfinite(open930) and on_h > on_l else np.nan, s_on_imb=on_imb,
+                   s_open_vs_va=(1 if open930 > ctx['pvah'] else -1 if open930 < ctx['pval'] else 0) if np.isfinite(open930) and ctx['pvah'] is not None and np.isfinite(ctx['pvah']) else np.nan,
+                   n_to_next=min(nxt) if nxt else 600.0, n_since_last=min(prv) if prv else 600.0, n_fomc_day=ctx['fomc'])
+        if emb is not None and int(t - 60) in esig and len(emb[emb.sec + 60 <= t]):
+            eus = emb[emb.sec + 60 <= t]; ep = eus.c.iloc[-1]; es_sig = esig[int(t - 60)]
+            def eret(n):
+                c0 = eus[eus.sec <= t - 60 * n - 60].c
+                return float(np.log(ep / c0.iloc[-1]) / (es_sig * np.sqrt(n))) if len(c0) and es_sig > 0 else np.nan
+            ew = eus[eus.sec >= t - 1800]; ev = ew.v.sum()
+            et, epx = es.sec.values, es.price.values
+            def r30s(tt, pp, sg):
+                a = pp[(tt < t)]; b = pp[(tt < t - 30)]
+                return float(np.log(a[-1] / b[-1]) / (sg * np.sqrt(0.5))) if len(a) and len(b) and sg > 0 else np.nan
+            row.update(e_r5=eret(5), e_r30=eret(30), e_imb30=float((ew.buy.sum() - ew.sell.sum()) / ev) if ev > 0 else 0.0)
+            row.update(e_div5=row['p_r5'] - row['e_r5'], e_div30=row['p_r30'] - row['e_r30'], e_div30s=r30s(sec, px, sigma) - r30s(et, epx, es_sig))
+        out.append(row)
+    return out
+
+
+VB_DIR = os.path.join(ROOT, 'scratch', 'volbars500_full_20261028')
+
+
+def bar_ends(d):
+    f = os.path.join(VB_DIR, d + '.bars.tsv')
+    if not os.path.exists(f): return np.zeros((0, 2))
+    b = pd.read_csv(f, sep='\t', header=None); b = b[b[11] == 1]
+    return np.c_[b[2].values, (b[2] - b[1]).values]
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args()
+    sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ml_meta_labeling.db import get_connection
+    params = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= '2025-05-16']
+    ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'events_rth.parquet'))
+    dt = daily_table(mn); dates = list(dt.index)
+    c = get_connection(); cur = c.cursor()
+    cur.execute("SELECT trade_date::text, vah, val, poc FROM developing_value_log ORDER BY trade_date"); va = [(r[0], float(r[1]), float(r[2]), float(r[3])) for r in cur.fetchall() if r[1] is not None]
+    cur.execute("SELECT signal_name, (notes::jsonb->>'scale')::float FROM performance_audit WHERE signal_type = 'GARCH_VOL_SCALE' AND signal_name ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' ORDER BY signal_name"); garch = cur.fetchall()   # date-named rows only (not 'LATEST'); row d uses returns strictly before d
+    cur.execute("SELECT event_date::text, event_type, event_time_et FROM event_calendar WHERE event_time_et IS NOT NULL AND event_type IN ('CPI','NFP','FOMC_DECISION')"); news = cur.fetchall(); c.close()
+    grid = np.arange(RA + 60, RB + 60, 60)                                       # decision times = minute closes in RTH
+    import events as EV
+    def sig_after(df_, span):
+        lam = 1 - 2 / (span + 1); out = {}
+        for d_, g_, c_, r_, s_ in EV.sigma_series(EV.build_all(df_), span): out[d_] = {int(k): float(np.sqrt(lam * a * a + (1 - lam) * b * b)) for k, a, b in zip(g_, s_, r_)}
+        return out
+    SF = sig_after(mn, 5); esm = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= '2025-05-16']; ES_SIG = sig_after(esm, params['span'])
+    def refs(d):
+        g = mn[mn.date == d].set_index('sec'); a = {}; p = {}; be = bar_ends(d)
+        for t in grid:
+            w = g[(g.index >= t - 1800) & (g.index + 60 <= t)]
+            if len(w): a[int(t)] = float(np.log(w.v.sum() / max(w.h.max() - w.l.min(), TICK) + 1))
+            q = be[(be[:, 0] < t) & (be[:, 0] >= t - 1800), 1] if len(be) else []
+            if len(q): p[int(t)] = float(np.median(q))
+        return d, a, p, be
+    with Pool(A.workers) as pool: R = {d: (a, p, be) for d, a, p, be in pool.imap(refs, dates)}
+    jobs = []; evd = {d: g for d, g in ev.groupby('date')}
+    for i, d in enumerate(dates):
+        if d not in evd or i < 22: continue
+        prev = dates[max(0, i - 20):i]; P = dt.loc[dates[:i]]; code = dt.code.iloc[i]
+        same = lambda xs: bool(len(xs) and (dt.loc[list(xs)].code == code).all())      # multi-session LEVELS are only valid inside one contract (no back-adjustment): NaN across a roll
+        wk = pd.Timestamp(d).to_period('W-SUN'); pw = P[[pd.Timestamp(x).to_period('W-SUN') == wk - 1 for x in P.index]]
+        vprev = [x for x in va if x[0] < d]; gprev = [x for x in garch if x[0] <= d]
+        absorb_ref = {t: np.mean([R[x][0][t] for x in prev if t in R[x][0]]) for t in grid if any(t in R[x][0] for x in prev)}
+        pace_ref = {t: np.mean([R[x][1][t] for x in prev if t in R[x][1]]) for t in grid if any(t in R[x][1] for x in prev)}
+        nm = [((int(h[:2]) * 60 + int(h[3:])) + 360) for (ed, et_, h) in news if ed == d]
+        tot_v = [mn[mn.date == x].v.sum() for x in prev]
+        h5, l5 = (P.rth_h.iloc[-5:].max(), P.rth_l.iloc[-5:].min()) if same(P.index[-5:]) else (np.nan, np.nan); h20, l20 = (P.rth_h.iloc[-20:].max(), P.rth_l.iloc[-20:].min()) if same(P.index[-20:]) else (np.nan, np.nan)
+        if not same(pw.index): pw = pw.iloc[0:0]
+        ctx = dict(span=params['span'], sfast=SF.get(d, {}), esig=ES_SIG.get(d, {}), h1=P.rth_h.iloc[-1], l1=P.rth_l.iloc[-1], h5=h5, l5=l5, h20=h20, l20=l20,
+                   pdh=P.rth_h.iloc[-1], pdl=P.rth_l.iloc[-1], pdc=P.rth_c.iloc[-1], pvah=vprev[-1][1] if vprev else None, pval=vprev[-1][2] if vprev else None, ppoc=vprev[-1][3] if vprev else None,
+                   pwh=pw.rth_h.max() if len(pw) else np.nan, pwl=pw.rth_l.min() if len(pw) else np.nan, garch=float(np.log(gprev[-1][1])) if gprev and gprev[-1][1] else np.nan,
+                   bucket_v=float(np.mean(tot_v)) / 50.0, prev_date=dates[i - 1], prev_gap_days=(pd.Timestamp(d) - pd.Timestamp(dates[i - 1])).days, absorb_ref=absorb_ref, pace_ref=pace_ref, bars=R[d][2], news_min=nm, fomc=int(any(ed == d and et_ == 'FOMC_DECISION' for ed, et_, h in news)))
+        g = evd[d]; jobs.append((d, list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float))), ctx))
+    with Pool(A.workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
+    out = pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec']); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
+    out.to_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_rth.parquet'))
+    print('rows', len(out), 'dates', out.date.nunique()); print('missing share by input:'); print(out[ALL].isna().mean().round(3).to_string())

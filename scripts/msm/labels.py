@@ -11,10 +11,11 @@ TARGETS = (1.0, 2.0, 3.0)
 
 
 def activity_label(sec, px, t_dec, H, u):
-    """Returns (log_range_rel, touched_up, touched_dn, timeout) over (t_dec, t_dec + H*60]."""
-    i0 = np.searchsorted(sec, t_dec, side='right'); i1 = np.searchsorted(sec, t_dec + H * 60, side='right')
-    if i1 <= i0: return np.nan, False, False, True
-    j0 = max(i0 - 1, 0); p0 = px[j0]; w = px[i0:i1]
+    """Returns (log_range_rel, touched_up, touched_dn, timeout) over [t_dec, t_dec + H*60]. The reference price is the last print STRICTLY before t_dec (a print stamped exactly at t_dec belongs to the
+    minute that starts at t_dec, i.e. after the decision, as in the minute layer; fixed 2026-11-16 after Hydrogen's review, step 1 used 'at or before')."""
+    i0 = np.searchsorted(sec, t_dec, side='left'); i1 = np.searchsorted(sec, t_dec + H * 60, side='right')
+    if i1 <= i0 or i0 == 0: return np.nan, False, False, True
+    p0 = px[i0 - 1]; w = px[i0:i1]
     hi, lo = w.max(), w.min(); rng = max(hi, p0) - min(lo, p0)
     up = hi >= p0 + u; dn = lo <= p0 - u
     return float(np.log(max(rng, TICK) / p0)), bool(up), bool(dn), bool(not up and not dn)

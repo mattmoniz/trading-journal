@@ -49,7 +49,7 @@ def sigma_series(sessions, span):
     """One continuous EWMA over all sessions; the first return of each session is winsorised at 5 sigma before it enters the EWMA."""
     v = None; res = []
     for d, grid, c, r in sessions:
-        if v is None: v = float(np.var(r[1:])) or 1e-8
+        if v is None: v = float(np.mean(r[1:span + 1] ** 2)) or 1e-8          # seed from the first span minutes only (fixed 2026-11-16 after Hydrogen's review; step 1 seeded from the whole first session)
         r = r.copy(); lim = 5 * np.sqrt(v); r[0] = np.clip(r[0], -lim, lim)
         var, v = ewma_var(r, span, v); res.append((d, grid, c, r, np.sqrt(var)))
     return res

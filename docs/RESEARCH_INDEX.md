@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-178 documents · 342 looks since 2026-10-25 · 1302 claims since 2026-10-25
+179 documents · 342 looks since 2026-10-25 · 1302 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -939,7 +939,12 @@ Does 'trade with the gap' flip when volatility is high? (pre-registration, 2026-
 Pre-registration: market-state model Head 1 (ACTIVITY), vertical slice (plan step 1). FROZEN 2026-11-16 ~22:50 ET (from `date`) after Phase 
 - Looks (2): #391 msm_head1_20261116 (EXPLORE, 4 tests, 2026-11-16); #392 msm_head1_20261116 (EXPLORE, 0 tests, 2026-11-16)
 - Claims (1):
-  - `msm_head1_activity_slice_20261116` [not_checked / PROVISIONAL]: PRE-REGISTERED (docs/MSM_HEAD1_PREREG_20261116.md frozen at commit c31823d before any label; look 391, 4 counted cells, Holm 0.05; explore 2023-03..2025-05-16, 15,247 CUSUM events on 501 RTH dates, ticks). Head 1 (activity) PASSED
+  - `msm_head1_activity_slice_20261116` [not_checked / PROVISIONAL]: HONEST HEADLINE (Hydrogen High review 2026-11-16): PREREG PASS ON CUSUM EVENTS ONLY; the gain is a linear EWMA-sigma input (ridge +9.1%), and the registered LightGBM failed the random-clock range cells. PRE-REGISTERED (docs/MSM_HE
+
+## MSM_STEP2_PREREG_20261116
+Pre-registration: market-state model STEP 2 (wider library for Head 1, plus the compression x ES-divergence test). FROZEN 2026-11-16 (time i
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## NEXT_TARGET_DAY1_PREREG_20261116
 Pre-registration: "next target" Day 1 on explore raw bars (written 2026-11-16 ~17:20 ET BEFORE any label is computed)
