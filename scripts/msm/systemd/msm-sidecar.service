@@ -1,0 +1,8 @@
+[Unit]
+Description=Market-state model Head 1 live sidecar (LOG-ONLY forecast each RTH minute 09:35-15:00 ET; never places, changes or reads orders)
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mmoniz/trading-journal
+ExecStart=/home/mmoniz/trading-journal/scripts/msm/guard.sh 1500 /home/mmoniz/trading-journal/scratch/.venv/bin/python -W ignore /home/mmoniz/trading-journal/scripts/msm/sidecar.py
+Nice=10

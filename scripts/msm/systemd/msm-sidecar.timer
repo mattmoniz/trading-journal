@@ -1,0 +1,8 @@
+[Unit]
+Description=Start the market-state model live sidecar at 09:31 ET on weekdays (it stops itself after 15:00 ET)
+
+[Timer]
+OnCalendar=Mon..Fri *-*-* 09:31:00 America/New_York
+
+[Install]
+WantedBy=timers.target

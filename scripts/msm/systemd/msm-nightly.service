@@ -1,0 +1,9 @@
+[Unit]
+Description=Market-state model nightly update (tick store, labels, learning policy, tomorrow live state) - research only, never touches orders
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/mmoniz/trading-journal
+ExecStart=/home/mmoniz/trading-journal/scripts/msm/nightly.sh
+Nice=10
+TimeoutStartSec=3h
