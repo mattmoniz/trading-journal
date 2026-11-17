@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-182 documents · 357 looks since 2026-10-25 · 1307 claims since 2026-10-25
+184 documents · 362 looks since 2026-10-25 · 1312 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1002,8 +1002,19 @@ Pre-registration: market-state model Head 1 (ACTIVITY) — the ONE SEALED-YEAR S
 - Looks (3): #400 msm_head1_sealed_20261117_dry (EXPLORE, 0 tests, 2026-11-17); #401 msm_head1_sealed_20261117_dry (EXPLORE, 0 tests, 2026-11-17); #402 msm_head1_sealed_20261117 (SEALED, 4 tests, 2026-11-17)
 - Claims: none recorded against this doc
 
+## MSM_HEAD2_STAGE2_PREREG_20261117
+Pre-registration FROZEN 2026-11-17 (after amendment A1 and the job 15 fixes, section 11): MSM Head 2 STAGE 2 — tick-only direction primary o
+- Looks (1): #412 msm_head2_stage2_20261117 (EXPLORE, 3 tests, 2026-11-17)
+- Claims (1):
+  - `msm_kfold_oof_ci_too_narrow_20261117` [noise harness 9 draws x 4 models; walk-forward 8 draws x 2 models; bootstrap calibration 600 sims / PROVISIONAL]: Harness finding (synthetic outcomes only, no label read): in the MSM evaluators (scripts/msm/cv.py outer K-fold OOF predictions + eval_head2 day-block bootstrap), the S1 confidence interval of a pooled K-fold OOF policy statistic 
+
 ## MSM_STEP3_DESIGN_DRAFT_20261117
 Market-state model STEP 3 (Head 3: does the activity forecast make the EXISTING setups pay better?) — DESIGN DRAFT 2026-11-17, before Hydrog
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## MSM_STEP3_U1_SKIP_PREREG_20261117
+Pre-registration (FROZEN 2026-11-17 after Hydrogen High review, scratch/hydrogen_msm_u1_prereg_review_20261117.md): step 3, use U1 — SKIP a 
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
@@ -1086,3 +1097,7 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #404 2026-11-17 `msm_refit_cadence_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/refit_drift.py; claim: none
 - #406 2026-11-17 `msm_head1_forward_r1_20261117` (FORWARD, 0 tests) prereg: none; script: scratch/hydrogen_msm/refit_forward_r1.py; claim: none
 - #407 2026-11-17 `msm_bias_correction_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/bias_correction.py; claim: none
+- #408 2026-11-17 `msm_head1_forward_r1_20261117` (FORWARD, 0 tests) prereg: none; script: scratch/hydrogen_msm/bias_correction.py; claim: none
+- #409 2026-11-17 `msm_head1_forward_r1_20261117` (FORWARD, 0 tests) prereg: none; script: scratch/hydrogen_msm/timeout_calibration.py; claim: none
+- #410 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy.py; claim: none
+- #411 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy2.py; claim: none

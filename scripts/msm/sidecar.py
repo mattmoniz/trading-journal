@@ -185,6 +185,8 @@ if __name__ == '__main__':
                 pc = float(m_c.predict(row)[0]) + st_c['c_d']; p60 = float(to60.predict(row)[0]); p60r = float(1 / (1 + np.exp(-(rc['a'] + rc['b'] * logit(p60)))))
                 rec.update(cusum_live_pred_y60=pc, deploy_pred_y60=float(deploy.predict(row)[0]), p_timeout60=p60r, p_timeout15=float(to15.predict(row)[0]))
         rec['latency_s'] = round(time.time() - t0, 2)
+        if 'input_digest' in rec:                                   # 11-17 parity: 0/149 digests matched the batch replay; log the inputs themselves so the next parity names the columns
+            rec['inputs'] = {c: (float(row[c].iloc[0]) if pd.notna(row[c].iloc[0]) else None) for c in sorted(c for c in row.columns if c not in ('date', 'kind'))}
         rec['rss_mb'] = _rss_mb()  # leak watch (11-17: one 935 MB reading vs a 724.5 MB cgroup peak; log it per minute)
         with open(out, 'a') as f: f.write(json.dumps(rec) + '\n')
         print(rec.get('et'), rec.get('kind'), round(rec.get('forecast_range_pts', float('nan')), 1), 'latency', rec['latency_s'], flush=True)
