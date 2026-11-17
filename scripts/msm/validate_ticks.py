@@ -11,6 +11,7 @@ import numpy as np, pandas as pd, pyarrow.parquet as pq
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts'))
 from ml_meta_labeling.db import get_connection
+sys.path.insert(0, HERE); from store import atomic_write as store_atomic
 TRADE_DATES = set(json.load(open(os.path.join(ROOT, 'scratch', 'contract_by_date_20261020.json'))))
 SYM = os.environ.get('MSM_SYM', 'NQ')
 TICKS = os.path.join(ROOT, 'scratch', 'msm', 'ticks', SYM); OUT = os.path.join(ROOT, 'scratch', 'msm', 'validation'); TOL = 0.25
@@ -67,7 +68,7 @@ if __name__ == '__main__':
     os.makedirs(OUT, exist_ok=True)
     dates = sorted(os.path.basename(p)[:10] for p in glob.glob(os.path.join(TICKS, '*.meta.json')))
     with Pool(A.workers) as pool: rows = list(pool.imap_unordered(work, dates))
-    df = pd.DataFrame(rows).sort_values('date'); df.to_csv(os.path.join(OUT, f'{SYM}_ticks_vs_db.csv'), index=False)
+    df = pd.DataFrame(rows).sort_values('date'); store_atomic(os.path.join(OUT, f'{SYM}_ticks_vs_db.csv'), lambda t: df.to_csv(t, index=False))
     print('dates', len(df)); print(df.status.value_counts().to_string())
     ok = df[df.status == 'OK']
     print('OK days: RTH high/low mismatch median %.4f max %.4f; RTH vol ratio median %.3f; buy/askvol median %.3f; globex flagged %d' % (ok.rth_hl_mismatch.median(), ok.rth_hl_mismatch.max(), ok.rth_vol_ratio.median(), ok.rth_buy_vs_askvol.median(), ok.globex_flag.sum()))

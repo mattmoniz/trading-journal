@@ -106,5 +106,5 @@ if __name__ == '__main__':
             i = idx[t - 60]; rows.append((d, float(t), 'RANDOM', 0, after(s, r, i), float(c[i])))
         srows.append(pd.DataFrame({'date': d, 'sec': grid, 'close': c, 'r': r, 'sigma': s}))
     ev = pd.DataFrame(rows, columns=['date', 'dec_sec', 'kind', 'cusum_dir', 'sigma', 'close'])   # sigma = the EWMA after the triggering minute's return (known at the decision time)
-    ev.to_parquet(os.path.join(OUT, f'events_rth{TAG}.parquet')); pd.concat(srows).to_parquet(os.path.join(OUT, f'sigma{TAG}.parquet'), compression='zstd')
+    store.atomic_write(os.path.join(OUT, f'events_rth{TAG}.parquet'), lambda t: ev.to_parquet(t)); sg = pd.concat(srows); store.atomic_write(os.path.join(OUT, f'sigma{TAG}.parquet'), lambda t: sg.to_parquet(t, compression='zstd'))
     print(ev.groupby('kind').size().to_dict(), 'per session CUSUM', round(ev[ev.kind == 'CUSUM'].groupby('date').size().mean(), 1))

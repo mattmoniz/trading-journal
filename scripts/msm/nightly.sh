@@ -1,0 +1,58 @@
+#!/usr/bin/env bash
+# Nightly market-state model update (docs/MSM_HEAD1_LEARNING_POLICY_V1_20261117.md item 1). v2 after Hydrogen High's NO-GO review (scratch/hydrogen_msm_nightly_review_20261117.md).
+# Run ONCE per evening after 17:05 ET (the 16:00 close and the 17:00 Globex halt have passed). Steps, each under the memory guard with <= 2 workers (WSL ~7 GB):
+#   contract map for every new weekday from the DB's own front-month bars -> tick store NQ + ES for EVERY calendar day since the last successful run, re-extracting with
+#   --overwrite (a file written before its 18:00-23:59 evening existed is refreshed; the evening belongs to the next session) -> validation -> minute layers -> events,
+#   inputs (tag _live) -> labels of completed sessions -> learning policy -> TOMORROW's live state (scratch/msm/policy/live_state_<pop>.json).
+# Safety: flock (no overlapping runs); every script writes atomically; scratch/msm/nightly/last_done is advanced ONLY after every step succeeded, so a failed or missed
+# night is redone in full next time. Holidays: no DB bars -> no contract entry -> the tick store skips that day; the next NYSE session is computed from the exchange calendar.
+# Known cost (Hydrogen item 5, accepted for now): validation, minute layers and the step-2 inputs are rebuilt for all eras (about 30-40 minutes at 2 workers).
+set -euo pipefail
+cd /home/mmoniz/trading-journal
+mkdir -p scratch/msm/nightly
+exec 9> scratch/msm/nightly/.lock
+flock -n 9 || { echo "msm nightly: another run holds the lock; exiting"; exit 0; }
+D=$(TZ=America/New_York date +%F); H=$(TZ=America/New_York date +%H%M)
+exec >> "scratch/msm/nightly/$D.log" 2>&1
+echo "=== msm nightly $D $(TZ=America/New_York date +%T) ==="
+if [ "$H" -lt 1705 ]; then echo "before 17:05 ET: today's session is not complete; exiting"; exit 0; fi
+LAST=$(cat scratch/msm/nightly/last_done 2>/dev/null || echo 2026-11-16)
+G="scripts/msm/guard.sh 1200 scratch/.venv/bin/python -W ignore"
+# every calendar day from LAST itself (its 18:00-23:59 evening was written after the last run) through today
+DAYS=$(scratch/.venv/bin/python - "$LAST" "$D" <<'PY'
+import sys, datetime
+a, b = (datetime.date.fromisoformat(x) for x in sys.argv[1:3]); out = []
+while a <= b: out.append(a.isoformat()); a += datetime.timedelta(days=1)
+print(' '.join(out))
+PY
+)
+echo "calendar days to (re)extract: $DAYS"
+scratch/.venv/bin/python - $DAYS <<'PY'
+# Contract map for every weekday in the range from the DATABASE's own front-month bars (price_bars_primary records the contract of each stored minute); never a copy of a previous day.
+import json, sys, datetime
+sys.path.insert(0, 'scripts'); from ml_meta_labeling.db import get_connection
+p = 'scratch/contract_by_date_20261020.json'; c = json.load(open(p)); cur = get_connection().cursor(); changed = False
+for d in sys.argv[1:]:
+    if datetime.date.fromisoformat(d).weekday() >= 5: continue
+    cur.execute("SELECT contract, count(*) FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= %s::date + time '09:30' AND ts < %s::date + time '16:00' GROUP BY 1 ORDER BY 2 DESC LIMIT 1", (d, d))
+    r = cur.fetchone()
+    if r is None: print('contract map: no DB RTH bars for', d, '(holiday or feed gap): not added'); continue
+    if c.get(d) != r[0]:
+        prev = [c[k] for k in sorted(c) if k < d][-1:]; c[d] = r[0]; changed = True
+        print('contract map:', d, '->', r[0], ('ROLL from ' + prev[0]) if prev and prev[0] != r[0] else '')
+if changed:
+    import os; json.dump(c, open(p + '.tmp', 'w')); os.replace(p + '.tmp', p)
+PY
+$G scripts/msm/tick_store.py --dates $DAYS --workers 2 --overwrite
+$G scripts/msm/tick_store.py --sym ES --dates $DAYS --workers 2 --overwrite
+$G scripts/msm/validate_ticks.py --workers 2
+$G scripts/msm/build_minutes.py --workers 2
+$G scripts/msm/build_minutes.py --sym ES --to "$D" --workers 2
+export MSM_ERA_TO="$D" MSM_TAG=_live
+$G scripts/msm/events.py
+$G scripts/msm/features.py
+$G scripts/msm/features2.py --workers 2
+$G scripts/msm/update_labels.py
+$G scripts/msm/policy_state.py --to "$D"
+echo "$D" > scratch/msm/nightly/last_done.tmp && mv scratch/msm/nightly/last_done.tmp scratch/msm/nightly/last_done
+echo "=== done $(TZ=America/New_York date +%T) ==="

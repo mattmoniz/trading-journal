@@ -28,6 +28,10 @@ if SYM == 'ES':
     for _d in _nq:
         _n = (datetime.date.fromisoformat(_d) + datetime.timedelta(days=0 if _d in X.CAL else 1)).isoformat()      # an evening file takes the contract of the next trade date
         if _n in _es: CONTRACT[_d] = _es[_n]
+        else:                                                                    # es_front_calendar not updated yet: the DB's own ES bars decide (front = the RTH-volume leader that day)
+            _c = get_connection(); _cur = _c.cursor()
+            _cur.execute("SELECT contract FROM price_bars_es WHERE ts >= %s::date + time '09:30' AND ts < %s::date + time '16:00' GROUP BY 1 ORDER BY sum(volume) DESC LIMIT 1", (_n, _n)); _r = _cur.fetchone(); _c.close()
+            if _r: CONTRACT[_d] = _r[0]
 
 
 def candidates(mapped):
@@ -49,9 +53,13 @@ def read_day(path, dd):
     return ts, px, sz, sd, ns, dict(volume=vol, rth_volume=rth, unknown_share=(unk / vol if vol else None), backwards=back, n_trades=len(ts))
 
 
+OVERWRITE = False
+
+
 def work(d):
     fp = os.path.join(OUT, d + '.parquet'); fm = os.path.join(OUT, d + '.meta.json')
-    if os.path.exists(fp) and os.path.exists(fm): return d, 'exists'
+    if os.path.exists(fp) and os.path.exists(fm) and not OVERWRITE: return d, 'exists'
+    if d not in CONTRACT: return d, 'SKIP no contract mapping (holiday / weekend without an evening session)'
     dd = datetime.date.fromisoformat(d); mapped = CONTRACT[d]; tried = []
     for k, code in enumerate(candidates(mapped)):
         for p in X.scid_paths(code):
@@ -71,10 +79,10 @@ def work(d):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*'); ap.add_argument('--sym', default='NQ')
+    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*'); ap.add_argument('--sym', default='NQ'); ap.add_argument('--overwrite', action='store_true')
     A = ap.parse_args()
     if A.sym != SYM: os.environ['MSM_SYM'] = A.sym; os.execv(sys.executable, [sys.executable] + sys.argv)     # re-exec so the module-level SYM / OUT / CONTRACT are built for that symbol
-    os.makedirs(OUT, exist_ok=True)
+    os.makedirs(OUT, exist_ok=True); OVERWRITE = A.overwrite      # --overwrite re-extracts a day (e.g. a file written before its evening ticks existed)
     dates = A.dates or [d for d in sorted(CONTRACT) if A.a <= d <= A.b]
     n = 0
     with Pool(A.workers) as pool:

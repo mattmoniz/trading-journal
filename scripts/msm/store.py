@@ -53,3 +53,16 @@ def minute_bars(s):
     out = pd.DataFrame({'o': g.price.first(), 'h': g.price.max(), 'l': g.price.min(), 'c': g.price.last(), 'v': g['size'].sum(), 'buy': g.buy.sum(), 'sell': g.sell.sum(), 'n': g.price.size()})
     out.index = out.index * 60; out.index.name = 'sec'
     return out
+
+
+def atomic_write(path, writer):
+    """Write a file so that a kill mid-write can never leave a truncated file at `path` (Hydrogen nightly review): writer(tmp_path) writes, then an atomic rename."""
+    tmp = path + '.tmp'
+    writer(tmp)
+    os.replace(tmp, path)
+
+
+def trading_days(start, end):
+    """NYSE trading sessions (RTH days) from start to end inclusive, as 'YYYY-MM-DD' (pandas_market_calendars; holidays and weekends excluded)."""
+    import pandas_market_calendars as pmc
+    return [d.date().isoformat() for d in pmc.get_calendar('NYSE').schedule(start_date=start, end_date=end).index]

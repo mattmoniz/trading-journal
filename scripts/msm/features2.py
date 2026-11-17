@@ -203,5 +203,5 @@ def build_step2(ev=None, workers=2, era_to=None):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args(); TAG = os.environ.get('MSM_TAG', '')
     out = build_step2(workers=A.workers); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
-    out.to_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{TAG}.parquet'))
+    store.atomic_write(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{TAG}.parquet'), lambda t: out.to_parquet(t))
     print('rows', len(out), 'dates', out.date.nunique()); print('missing share by input:'); print(out[ALL].isna().mean().round(3).to_string())

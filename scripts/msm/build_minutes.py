@@ -25,5 +25,5 @@ if __name__ == '__main__':
     cal = set(store.json.load(open(os.path.join(store.ROOT, 'scratch', 'contract_by_date_20261020.json'))))     # trade dates only (Sunday / holiday evening files are read as part of the next session)
     dates = sorted(d for d in (os.path.basename(p)[:10] for p in glob.glob(os.path.join(store.TICKS, SYM, '*.parquet'))) if d in cal and d <= A.to)
     with Pool(A.workers) as pool: parts = [x for x in pool.imap(work, dates) if x is not None]
-    df = pd.concat(parts, ignore_index=True); df.to_parquet(os.path.join(OUT, f'{SYM}_minutes.parquet'), compression='zstd')
+    df = pd.concat(parts, ignore_index=True); store.atomic_write(os.path.join(OUT, f'{SYM}_minutes.parquet'), lambda t: df.to_parquet(t, compression='zstd'))
     print('sessions', df.date.nunique(), 'minutes', len(df), 'evening missing', df.drop_duplicates('date').evening_missing.sum())

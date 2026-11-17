@@ -3,7 +3,7 @@ It walks the sessions in order, prequentially (everything for day d uses only ro
 Research (forward reads, step 3) and the live sidecar both call this, so they cannot disagree. Parity target: Hydrogen Medium's independent scripts (scratch/hydrogen_msm/refit_forward_r1.py,
 bias_correction.py) on the forward R1 period: one drift trigger on 2026-08-17, corrected-track gain vs the frozen FLEX-BASE yardstick +0.0855, mean residual -0.0284.
 Usage: scripts/msm/guard.sh 1200 scratch/.venv/bin/python scripts/msm/learning_policy.py --from 2026-06-15 --to 2026-11-16"""
-import os, sys, json, pickle, argparse
+import os, sys, json, pickle, argparse, hashlib
 import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store, cv, eval_step2 as E2, eval_head1 as E1
@@ -19,7 +19,7 @@ def load_rows(tag='_fwd', to='2026-11-16', kind='CUSUM'):
     f1 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', f'head1_rth{tag}.parquet')); f2 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{tag}.parquet'))
     mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= to]
     bad, unsafe, roll, thin = E1.exclusions(mn)
-    labs = [pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', p)) for p in ('step2/labels.parquet', 'sealed/labels.parquet', 'forward/labels_r1.parquet') if os.path.exists(os.path.join(ROOT, 'scratch', 'msm', p))]
+    labs = [pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', p)) for p in ('step2/labels.parquet', 'sealed/labels.parquet', 'forward/labels_r1.parquet', 'forward/labels_live.parquet') if os.path.exists(os.path.join(ROOT, 'scratch', 'msm', p))]
     lab = pd.concat([l[['date', 'dec_sec', 'kind', 'y60']] for l in labs], ignore_index=True).drop_duplicates(['date', 'dec_sec', 'kind'])
     df = f1.merge(f2, on=['date', 'dec_sec'], how='inner'); df = df[(df.kind == kind) & (df.date <= to) & ~df.date.isin(bad | unsafe | roll | thin)]
     df = df.merge(lab, on=['date', 'dec_sec', 'kind'], how='left').sort_values(['date', 'dec_sec']).reset_index(drop=True)
@@ -27,42 +27,63 @@ def load_rows(tag='_fwd', to='2026-11-16', kind='CUSUM'):
     return df
 
 
+_TD = None
+
+
+def sessions_to_next_month_start(d):
+    """Number of NYSE sessions from d (exclusive) to the first session of the next month (inclusive)."""
+    global _TD
+    if _TD is None: _TD = store.trading_days('2023-01-01', '2028-12-31')
+    i = _TD.index(d) if d in _TD else next(k for k, x in enumerate(_TD) if x > d) - 1
+    j = next(k for k, x in enumerate(_TD) if k > i and x[:7] != d[:7]); return j - i
+
+
 def first_trading_days(dates):
     s = pd.Series(sorted(set(dates))); return set(s.groupby(s.str[:7]).min())
 
 
 class Policy:
-    def __init__(self, rows):
-        self.rows = rows; self.dates = sorted(rows.date.unique()); self.models = {}
+    def __init__(self, rows, cache_dir=None, tag=''):
+        self.rows = rows; self.dates = sorted(rows.date.unique()); self.models = {}; self.cache_dir = cache_dir; self.tag = tag
 
     def model(self, cutoff):
         """CAND and FLEX-BASE fitted on labelled rows with date < cutoff (cached; deterministic)."""
         if cutoff not in self.models:
+            f = os.path.join(self.cache_dir, f'{self.tag}{cutoff}.pkl') if self.cache_dir else None
             T = self.rows[(self.rows.date < cutoff) & self.rows.y60.notna()].reset_index(drop=True)
-            self.models[cutoff] = (cv.FittedModel(T, E2.BASE, E2.CAND, 'y60', 'w', 'reg'), cv.FittedModel(T, E2.BASE, E2.BASE, 'y60', 'w', 'reg'))
+            digest = hashlib.sha256(pd.util.hash_pandas_object(T[['date', 'dec_sec', 'y60', 'w'] + E2.CAND], index=False).values.tobytes()
+                                    + open(cv.__file__, 'rb').read()).hexdigest()       # the cache is valid only for the SAME training frame and the same cv.py (a repaired old day refits)
+            hit = None
+            if f and os.path.exists(f):
+                try:
+                    obj = pickle.load(open(f, 'rb')); hit = obj['models'] if isinstance(obj, dict) and obj.get('digest') == digest else None
+                except Exception: hit = None
+            if hit is None:
+                hit = (cv.FittedModel(T, E2.BASE, E2.CAND, 'y60', 'w', 'reg'), cv.FittedModel(T, E2.BASE, E2.BASE, 'y60', 'w', 'reg'))
+                if f: os.makedirs(self.cache_dir, exist_ok=True); store.atomic_write(f, lambda t: pickle.dump(dict(digest=digest, models=hit), open(t, 'wb')))
+            self.models[cutoff] = hit
         return self.models[cutoff]
 
-    def walk(self, start, end):
+    def walk(self, start, end, extra=()):
         """Walks every session from SEED_FROM to end. Before `start` it only builds the out-of-sample history (seed); from `start` on it also records the policy's live outputs."""
-        ftd = first_trading_days(self.dates); cutoff = None; last_refit_i = -10 ** 9; ld_hist, cal_hist = [], []; daily_w, daily_ld, daily_res = [], [], []
+        ftd = first_trading_days(list(self.dates) + list(extra)); cutoff = None; last_refit_i = -10 ** 9; ld_hist, cal_hist = [], []; daily_w, daily_ld, daily_res = [], [], []
         ew_num = ew_den = 0.0; n_seen = 0; alpha = 1 - 0.5 ** (1 / HALF_LIFE); out = []
-        walk_dates = [d for d in self.dates if d[:7] >= SEED_FROM and d <= end]
+        walk_dates = [d for d in self.dates if d[:7] >= SEED_FROM and d <= end] + list(extra)      # extra = future session(s) with no rows yet (tomorrow's live state)
         for i, d in enumerate(walk_dates):
             drift = False
             if d in ftd or cutoff is None:
                 cutoff = d; last_refit_i = i
             elif d >= DRIFT_FROM:
                 if len(daily_w) >= WIN and i - last_refit_i >= COOLDOWN:
-                    nxt = [k for k, x in enumerate(walk_dates) if k > i and x in ftd]
-                    if not nxt or nxt[0] - i > PRE_MONTHLY_BUFFER:
+                    if sessions_to_next_month_start(d) > PRE_MONTHLY_BUFFER:      # exchange calendar (NYSE sessions), identical in research and live (Hydrogen nightly review)
                         w10 = np.array(daily_w[-WIN:]); cur_ld = float(np.sum(np.array(daily_ld[-WIN:]) * w10) / w10.sum()); cur_cal = float(abs(np.sum(np.array(daily_res[-WIN:]) * w10) / w10.sum()))
                         if (len(ld_hist) > 0 and cur_ld > np.percentile(ld_hist, PCT)) or (len(cal_hist) > 0 and cur_cal > np.percentile(cal_hist, PCT)):
                             cutoff = d; last_refit_i = i; drift = True
             cand, flex = self.model(cutoff); g = self.rows[self.rows.date == d]
-            pc, pf = cand.predict(g), flex.predict(g)
+            pc, pf = (cand.predict(g), flex.predict(g)) if len(g) else (np.array([]), np.array([]))
             c_d = (n_seen / (n_seen + K_SHRINK)) * (ew_num / ew_den) if ew_den > 0 else 0.0
-            if d >= start: out.append(dict(date=d, cutoff=cutoff, drift=drift, c_d=c_d))
-            lab = g.y60.notna().values
+            if d >= start or d in extra: out.append(dict(date=d, cutoff=cutoff, drift=drift, c_d=c_d))
+            lab = g.y60.notna().values if len(g) else np.array([], dtype=bool)
             if lab.any():                                              # update the out-of-sample history AFTER scoring day d
                 y, w = g.y60.values[lab], g.w.values[lab]; wsum = w.sum()
                 if len(daily_w) >= WIN:
