@@ -148,12 +148,13 @@ def _refs_worker(d):
     return _REFS_FN(d)
 
 
-def build_step2(ev=None, workers=2, era_to=None):
+def build_step2(ev=None, workers=2, era_to=None, mn_extra=None, es_extra=None):
     """The step-2 library for the events `ev` (date, dec_sec, kind, sigma, close; default: the tagged events file). Callable by research and by fire-time / live scoring (one implementation)."""
     TAG = os.environ.get('MSM_TAG', ''); ERA_TO = era_to or os.environ.get('MSM_ERA_TO', '2025-05-16')
     sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ml_meta_labeling.db import get_connection
     params = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
     mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= ERA_TO]
+    if mn_extra is not None: mn = pd.concat([mn[~mn.date.isin(set(mn_extra.date))], mn_extra], ignore_index=True)      # live: today's minute bars from the sidecar
     if ev is None: ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{TAG}.parquet'))
     dt = daily_table(mn); dates = list(dt.index)
     c = get_connection(); cur = c.cursor()
@@ -166,7 +167,7 @@ def build_step2(ev=None, workers=2, era_to=None):
         lam = 1 - 2 / (span + 1); out = {}
         for d_, g_, c_, r_, s_ in EV.sigma_series(EV.build_all(df_), span): out[d_] = {int(k): float(np.sqrt(lam * a * a + (1 - lam) * b * b)) for k, a, b in zip(g_, s_, r_)}
         return out
-    SF = sig_after(mn, 5); esm = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= ERA_TO]; ES_SIG = sig_after(esm, params['span'])
+    SF = sig_after(mn, 5); esm = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= ERA_TO]; esm = esm if es_extra is None else pd.concat([esm[~esm.date.isin(set(es_extra.date))], es_extra], ignore_index=True); ES_SIG = sig_after(esm, params['span'])
     def refs(d):
         g = mn[mn.date == d].set_index('sec'); a = {}; p = {}; be = bar_ends(d)
         for t in grid:
@@ -176,7 +177,13 @@ def build_step2(ev=None, workers=2, era_to=None):
             if len(q): p[int(t)] = float(np.median(q))
         return d, a, p, be
     global _REFS_FN; _REFS_FN = refs                                # module-level trampoline: a nested function cannot be pickled for the pool (workers fork and inherit it)
-    with Pool(workers) as pool: R = {d: (a, p, be) for d, a, p, be in pool.imap(_refs_worker, dates)}
+    evdates = set(ev.date); need = set()
+    for i, d in enumerate(dates):                                   # only the sessions an event date needs (its prior 20 + itself): identical results, and fast for one live date
+        if d in evdates: need.update(dates[max(0, i - 20):i + 1])
+    need = [d for d in dates if d in need]
+    if workers > 1:
+        with Pool(workers) as pool: R = {d: (a, p, be) for d, a, p, be in pool.imap(_refs_worker, need)}
+    else: R = {d: (a, p, be) for d, a, p, be in map(refs, need)}
     jobs = []; evd = {d: g for d, g in ev.groupby('date')}
     for i, d in enumerate(dates):
         if d not in evd or i < 22: continue
@@ -195,7 +202,9 @@ def build_step2(ev=None, workers=2, era_to=None):
                    pwh=pw.rth_h.max() if len(pw) else np.nan, pwl=pw.rth_l.min() if len(pw) else np.nan, garch=float(np.log(gprev[-1][1])) if gprev and gprev[-1][1] else np.nan,
                    bucket_v=float(np.mean(tot_v)) / 50.0, prev_date=dates[i - 1], prev_gap_days=(pd.Timestamp(d) - pd.Timestamp(dates[i - 1])).days, absorb_ref=absorb_ref, pace_ref=pace_ref, bars=R[d][2], news_min=nm, fomc=int(any(ed == d and et_ == 'FOMC_DECISION' for ed, et_, h in news)))
         g = evd[d]; jobs.append((d, list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float))), ctx))
-    with Pool(workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
+    if workers > 1:
+        with Pool(workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
+    else: rows = [r for rr in map(session_rows, jobs) for r in rr]
     return pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec'])
 
 

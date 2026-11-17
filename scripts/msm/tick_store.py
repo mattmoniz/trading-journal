@@ -74,7 +74,7 @@ def work(d):
             meta.update(date=d, mapped_contract=mapped, code=code, used_mapped=(k == 0), file=p, layout=lay, first_ts_us=ts[0], last_ts_us=ts[-1], tried=tried)
             json.dump(meta, open(fm + '.tmp', 'w')); os.replace(fm + '.tmp', fm)
             return d, f"{code} {meta['n_trades']} trades vol {meta['volume']} unk {meta['unknown_share']:.4f}" + ('' if k == 0 else ' NOT MAPPED')
-    json.dump(dict(date=d, mapped_contract=mapped, missing=True, tried=tried), open(fm, 'w'))
+    json.dump(dict(date=d, mapped_contract=mapped, missing=True, tried=tried), open(fm + '.tmp', 'w')); os.replace(fm + '.tmp', fm)
     return d, 'MISSING ' + json.dumps(tried)[:200]
 
 

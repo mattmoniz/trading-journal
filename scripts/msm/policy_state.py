@@ -18,7 +18,8 @@ if __name__ == '__main__':
     nxt = next_session(A.to); os.makedirs(OUT, exist_ok=True)
     for pop in ('CUSUM', 'RANDOM'):
         rows = LP.load_rows(tag=tag, to=A.to, kind=pop); P = LP.Policy(rows, cache_dir=os.path.join(OUT, 'models'), tag=pop + '_')
-        live = P.walk(A.to, A.to, extra=(nxt,)); st = live[live.date == nxt].iloc[0]
+        recent_from = sorted(rows.date.unique())[-60] if rows.date.nunique() >= 60 else A.to
+        live = P.walk(recent_from, A.to, extra=(nxt,)); st = live[live.date == nxt].iloc[0]      # recorded from 60 sessions back so recent_drift_refits is meaningful (Hydrogen)
         mf = os.path.join(OUT, 'models', f'{pop}_{st.cutoff}.pkl'); P.model(st.cutoff)
         state = dict(population=pop, next_date=nxt, cutoff=st.cutoff, drift=bool(st.drift), c_d=float(st.c_d), model_file=mf, model_sha256=hashlib.sha256(open(mf, 'rb').read()).hexdigest(),
                      last_completed_session=A.to,

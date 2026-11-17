@@ -27,10 +27,14 @@ def day_meta(d, sym='NQ'):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
+LIVE = {}      # (date, sym) -> an in-memory session frame supplied by the live sidecar (same columns and attrs as load_session returns); research never sets it
+
+
 def load_session(d, sym='NQ'):
     """Ticks of the session of trade date d as a DataFrame (ts_us, price, size, side, nsub, sec), in file order. Returns None when the trade date's own file is missing.
     The evening part comes from the previous calendar day's file; if that file is missing, or holds ANOTHER contract (a roll between the two days), the session is returned without its evening and
     .attrs['evening_missing'] = True (.attrs['evening_other_contract'] says which). .attrs['code'] = the contract of the session."""
+    if (d, sym) in LIVE: return LIVE[(d, sym)]
     dd = datetime.date.fromisoformat(d); prev = (dd - datetime.timedelta(days=1)).isoformat()
     fd = os.path.join(TICKS, sym, d + '.parquet'); fp = os.path.join(TICKS, sym, prev + '.parquet')
     if not os.path.exists(fd): return None

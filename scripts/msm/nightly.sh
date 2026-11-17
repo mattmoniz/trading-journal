@@ -45,6 +45,7 @@ if changed:
 PY
 $G scripts/msm/tick_store.py --dates $DAYS --workers 2 --overwrite
 $G scripts/msm/tick_store.py --sym ES --dates $DAYS --workers 2 --overwrite
+node scripts/build_nq_roll_stitches.mjs      # keep the stitch / bad-bar list current (the Dec 2026 roll) before the exclusions read it (Hydrogen)
 $G scripts/msm/validate_ticks.py --workers 2
 $G scripts/msm/build_minutes.py --workers 2
 $G scripts/msm/build_minutes.py --sym ES --to "$D" --workers 2
