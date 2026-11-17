@@ -9,6 +9,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store, events as EV, features as F, features2 as F2
 ROOT = store.ROOT; OUTD = os.path.join(ROOT, 'scratch', 'msm', 'live')
 PARAMS = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
+HIST_SESSIONS = int(os.environ.get('MSM_LIVE_HIST', '45'))
 
 
 def cut(sess, t):
@@ -21,8 +22,10 @@ class Day:
 
     def __init__(self, d, nq_session_fn, es_session_fn):
         self.d = d; self.nq_fn, self.es_fn = nq_session_fn, es_session_fn
-        mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); self.mn_hist = mn[mn.date < d]
-        es = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); self.es_hist = es[es.date < d]
+        mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date < d]
+        es = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); es = es[es.date < d]
+        keep = sorted(mn.date.unique())[-HIST_SESSIONS:]                  # a recent window: every input needs <= 22 prior sessions, and the EWMA seeds forget older data (parity test checks)
+        self.mn_hist = mn[mn.date.isin(keep)]; self.es_hist = es[es.date >= keep[0]]
 
     def inputs(self, t, kind_extra=()):
         """Inputs at decision minute t for the minute grid point t (and whether a CUSUM event fires at t). Returns (row DataFrame, cusum_dir or 0)."""
@@ -43,7 +46,8 @@ class Day:
             if tt == t: cdir = dirn
         ev = pd.DataFrame([dict(date=self.d, dec_sec=float(t), kind='CUSUM' if cdir else 'RANDOM', cusum_dir=cdir, sigma=sigma, close=close)])
         f1 = F.build(ev, mn)
-        f2 = F2.build_step2(ev=ev, workers=1, era_to=self.d, mn_extra=mb, es_extra=emb)
+        esm = pd.concat([self.es_hist, emb], ignore_index=True) if emb is not None else self.es_hist
+        f2 = F2.build_step2(ev=ev, workers=1, era_to=self.d, mn_df=mn, esm_df=esm)
         if not len(f1) or not len(f2): return None, cdir
         row = f1.merge(f2, on=['date', 'dec_sec'], how='inner'); row['sigma'] = sigma; row['close'] = close
         return row, cdir

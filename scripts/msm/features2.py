@@ -131,12 +131,23 @@ def bar_ends(d):
     (scripts/amt_tell_live/barbuilder.py SessionBars, overflow split; parity with the files 643/646 dates)."""
     f = os.path.join(VB_DIR, d + '.bars.tsv')
     if not os.path.exists(f):
+        live = (d, 'NQ') in store.LIVE                                   # today's growing live session: never cached
+        key = None
+        if not live:                                                     # a completed session's bars never change: cache them, keyed by the tick files they come from (a repaired day rebuilds)
+            prev = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat()
+            fs_ = [os.path.join(store.TICKS, 'NQ', x + '.parquet') for x in (prev, d)]
+            key = '_'.join(f'{os.path.getsize(x)}-{int(os.path.getmtime(x))}' if os.path.exists(x) else 'none' for x in fs_)
+            cf = os.path.join(ROOT, 'scratch', 'msm', 'bars500_cache', f'{d}_{key}.npy')
+            if os.path.exists(cf): return np.load(cf)
         sys.path.insert(0, os.path.join(HERE, '..', 'amt_tell_live')); from barbuilder import SessionBars
         s = store.load_session(d)
         if s is None or not len(s): return np.zeros((0, 2))
         sb = SessionBars('split'); SIDE = {1: 'BUY', -1: 'SELL', 0: 'UNKNOWN'}
         for a, p_, z, q in zip(s.sec.values, s.price.values, s['size'].values, s.side.values): sb.feed(float(a), float(p_), int(z), SIDE[int(q)])
-        return np.array([(b['end'], b['end'] - b['start']) for b in sb.done]) if sb.done else np.zeros((0, 2))
+        out = np.array([(b['end'], b['end'] - b['start']) for b in sb.done]) if sb.done else np.zeros((0, 2))
+        if not live:
+            os.makedirs(os.path.dirname(cf), exist_ok=True); store.atomic_write(cf, lambda t: np.save(open(t, 'wb'), out))
+        return out
     b = pd.read_csv(f, sep='\t', header=None); b = b[b[11] == 1]
     return np.c_[b[2].values, (b[2] - b[1]).values]
 
@@ -148,12 +159,12 @@ def _refs_worker(d):
     return _REFS_FN(d)
 
 
-def build_step2(ev=None, workers=2, era_to=None, mn_extra=None, es_extra=None):
+def build_step2(ev=None, workers=2, era_to=None, mn_extra=None, es_extra=None, mn_df=None, esm_df=None):
     """The step-2 library for the events `ev` (date, dec_sec, kind, sigma, close; default: the tagged events file). Callable by research and by fire-time / live scoring (one implementation)."""
     TAG = os.environ.get('MSM_TAG', ''); ERA_TO = era_to or os.environ.get('MSM_ERA_TO', '2025-05-16')
     sys.path.insert(0, os.path.join(ROOT, 'scripts')); from ml_meta_labeling.db import get_connection
     params = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
-    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= ERA_TO]
+    mn = mn_df if mn_df is not None else pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet')); mn = mn[mn.date <= ERA_TO]      # mn_df / esm_df: the live sidecar passes a recent window
     if mn_extra is not None: mn = pd.concat([mn[~mn.date.isin(set(mn_extra.date))], mn_extra], ignore_index=True)      # live: today's minute bars from the sidecar
     if ev is None: ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{TAG}.parquet'))
     dt = daily_table(mn); dates = list(dt.index)
@@ -167,7 +178,7 @@ def build_step2(ev=None, workers=2, era_to=None, mn_extra=None, es_extra=None):
         lam = 1 - 2 / (span + 1); out = {}
         for d_, g_, c_, r_, s_ in EV.sigma_series(EV.build_all(df_), span): out[d_] = {int(k): float(np.sqrt(lam * a * a + (1 - lam) * b * b)) for k, a, b in zip(g_, s_, r_)}
         return out
-    SF = sig_after(mn, 5); esm = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= ERA_TO]; esm = esm if es_extra is None else pd.concat([esm[~esm.date.isin(set(es_extra.date))], es_extra], ignore_index=True); ES_SIG = sig_after(esm, params['span'])
+    SF = sig_after(mn, 5); esm = esm_df if esm_df is not None else pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'ES_minutes.parquet')); esm = esm[esm.date <= ERA_TO]; esm = esm if es_extra is None else pd.concat([esm[~esm.date.isin(set(es_extra.date))], es_extra], ignore_index=True); ES_SIG = sig_after(esm, params['span'])
     def refs(d):
         g = mn[mn.date == d].set_index('sec'); a = {}; p = {}; be = bar_ends(d)
         for t in grid:
