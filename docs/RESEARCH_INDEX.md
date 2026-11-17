@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-16 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-17 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-177 documents · 336 looks since 2026-10-25 · 1301 claims since 2026-10-25
+177 documents · 340 looks since 2026-10-25 · 1301 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (17 trading days, 2026-10-25..2026-11-13). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$135.68/day, day-blocked 95% CI [-$336.45, +$611.92], halves +$11.93 / +
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (20 trading days, 2026-10-25..2026-11-17). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$13.20/day, day-blocked 95% CI [-$431.59, +$439.27], halves -$12.83 / +$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -909,7 +909,7 @@ Swing10 tight-wall fade filter: does it hold when the 15-minute ATR is high or t
 
 ## BAR_RATE_TURN_PREREG_20261116
 Pre-registration: 500V bar-rate bursts as a turning point (written 2026-11-16 ~17:40 ET BEFORE any event is computed)
-- Looks (4): #382 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #383 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #384 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #386 bar_rate_abs_secs_20261116 (EXPLORE, 0 tests, 2026-11-16)
+- Looks (8): #382 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #383 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #384 bar_rate_turn_20261116 (EXPLORE, 4 tests, 2026-11-16); #386 bar_rate_abs_secs_20261116 (EXPLORE, 0 tests, 2026-11-16); #387 bar_rate_abs_secs_20261116 (EXPLORE, 0 tests, 2026-11-16); #388 bar_rate_abs_secs_20261116 (EXPLORE, 0 tests, 2026-11-16); #389 bar_rate_abs_secs_20261116 (EXPLORE, 0 tests, 2026-11-16); #390 bar_rate_abs_secs_20261116 (FORWARD, 0 tests, 2026-11-16)
 - Claims (2):
   - `bar_rate_turn_20261116` [prereg_stop_rule_triggered / PROVISIONAL]: 500V bar-rate bursts (3 consecutive bars at or below the 10th percentile duration of the previous 60 sessions at the same clock, bar 3 moving with the burst) as a TURNING point, explore 2023-03..2025-05, vs matched controls (zero 
   - `bar_rate_abs_secs_20261116` [exploratory_uncounted / PROVISIONAL]: Post hoc grid of absolute 500V bar durations (<=10, 15, 30 s) x 1..8 consecutive bars vs matched controls, TURN minus CONTINUE difference-in-differences in R, explore 2023-03..2025-05: 48 cells, none survives Holm (all 1.00). RTH:
