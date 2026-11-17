@@ -8,7 +8,7 @@ import numpy as np, pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 os.environ.setdefault('MSM_TAG', '_fwd')
 import store, features as F, features2 as F2, learning_policy as LP
-ROOT = store.ROOT; OUT = os.path.join(ROOT, 'scratch', 'msm', 'step3'); TO = '2026-11-16'
+ROOT = store.ROOT; OUT = os.path.join(ROOT, 'scratch', 'msm', 'step3'); TO = os.environ.get('MSM_SCORE_TO', '2026-11-16')      # data cap (env, no hardcoded read date)
 
 
 def fire_events(fires):
