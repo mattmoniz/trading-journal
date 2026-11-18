@@ -1,6 +1,6 @@
 import { query } from '../db.js';
 import { REAL_TRADE_FILTER } from '../../scripts/backtest_setup_status.mjs';
-import { isAmtTellSimExempt } from '../config/setupTypes.js';
+import { isAmtTellSimExempt, setupKind } from '../config/setupTypes.js';
 
 // Stop/target calibration methods that carry NO per-type validated information -- a
 // placeholder default, not a real computed optimum. Shared with scripts/update_optimal_stops.mjs
@@ -132,6 +132,11 @@ export const SIM_FORWARD_TEST = new Map([
 ]);
 // Roster-exempt ONLY on a simulated profile (2026-11-15, outside review): same DTC_AUTO_REARM_SAFE opt-in the tell / vacuum exemption uses (setupTypes.js isAmtTellSimExempt), so switching the
 // account to an evaluator or live profile drops all 12 types back behind the roster instead of letting unvalidated setups send real-money orders.
+// MARKET-MECHANICS SIM1 EXEMPTION (user 2026-11-18 ~13:10 ET: "Sure go for it" -> market-mechanics setups place Sim1 orders now, ahead of the promotion ladder;
+// level fades / structure stay shadow). Roster-gate exemption ONLY (SETUP_STATUS / DOW / CAPITAL_EXPOSURE_OVERRIDE / time windows / cooldown / dedup still apply),
+// simulated profile only (DTC_AUTO_REARM_SAFE). Kill switch: enabled:false. Deliberately NOT folded into isSimForwardTest (that also changes expiry handling).
+export const MARKET_MECHANICS_SIM1 = { enabled: true, addedDate: '2026-11-18' };
+export const isMarketMechanicsSimExempt = (t) => MARKET_MECHANICS_SIM1.enabled && setupKind(t) === 'MARKET_MECHANICS' && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
 let _rosterCache = { at: 0, val: null };
@@ -156,7 +161,7 @@ export async function getLiveRoster() {
 export function __setLiveRosterForTest(val) { _rosterCache = { at: Date.now() + 3_600_000, val }; }
 // Sync read of the last-loaded roster for isLiveEligible (a sync function); null before the first load => blocked (fail closed).
 function rosterBlockReason(setupType) {
-  if (!LIVE_ROSTER_GATE.enabled || isSimForwardTest(setupType)) return null;   // A30 Sim1 forward test: roster-exempt
+  if (!LIVE_ROSTER_GATE.enabled || isSimForwardTest(setupType) || isMarketMechanicsSimExempt(setupType)) return null;   // A30 Sim1 forward test: roster-exempt
   const r = _rosterCache.val;
   if (!r || r.state !== 'OK') return 'LIVE_ROSTER_UNAVAILABLE';
   return r.types.has(setupType) ? null : 'NOT_ON_LIVE_ROSTER';
@@ -287,7 +292,7 @@ export async function computeSuppressionSets(todayDowInt, setupStatusRows = null
   const rosterBlocked = new Set();
   if (LIVE_ROSTER_GATE.enabled) {
     const roster = await getLiveRoster();
-    for (const t of knownTypes) if (!isSimForwardTest(t) && (roster.state !== 'OK' || !roster.types.has(t))) { suppressedSetups.add(t); rosterBlocked.add(t); }   // A30 exemption: roster only
+    for (const t of knownTypes) if (!isSimForwardTest(t) && !isMarketMechanicsSimExempt(t) && (roster.state !== 'OK' || !roster.types.has(t))) { suppressedSetups.add(t); rosterBlocked.add(t); }   // A30 exemption: roster only
   }
   // AMT_TELL_ sim-only exemption (setupTypes.js isAmtTellSimExempt): removed from every blocking set so it can neither be roster-blocked nor swept up by a weekly SETUP_STATUS row it will acquire.
   for (const set of [suppressedSetups, dowSuppressToday, rosterBlocked]) for (const t of [...set]) if (isAmtTellSimExempt(t)) set.delete(t);

@@ -2,7 +2,7 @@
 // Persists every RTH shadow candidate of a poll as an active_setups row (SHADOW, or ACTIVE when live-eligible and every gate passes), with fire tags, regime stamp, cluster roles and the
 // SHADOW_CAUSE trace. `forceShadow` (the no-ACTIVE-candidate path) writes SHADOW only and can never create a live order. The body is a verbatim move: every free variable of the original closure
 // arrives through `ctx` (the poll's own values) or an import of the module acd.js already imported it from. Verified decision-identical by the golden replay (scripts/replay/).
-import { isSimForwardTest } from './setupEligibility.js';
+import { isSimForwardTest, isMarketMechanicsSimExempt } from './setupEligibility.js';
 import { query } from '../db.js';
 import { CONDITIONAL_VARIANTS, getBetClass } from '../config/setupTypes.js';
 import { FIRE_TAG_COLS, computeFireTags, fireTagValues, minutesFromSessionOpen } from './fireTags.js';
@@ -98,7 +98,7 @@ export async function persistShadowCandidates(ctx, { forceShadow = false } = {})
             // once unpaused). `?.` matches every other liveStats._suppressedSetups consumer in
             // this file -- defensive only, getCached always has a value here in practice (setCached
             // at ~6384 runs before this IIFE is ever constructed in the same request).
-            const shadowIsLive = (!forceShadow || isSimForwardTest(shadow.type)) && !STOP_SWEEP_PAUSED.has(shadow.type)   // A30: only the Sim1 forward-test types may go live on a poll with no ACTIVE candidate; F06 force-SHADOW kept for all others
+            const shadowIsLive = (!forceShadow || isSimForwardTest(shadow.type) || isMarketMechanicsSimExempt(shadow.type)) && !STOP_SWEEP_PAUSED.has(shadow.type)   // A30: only the Sim1 forward-test types may go live on a poll with no ACTIVE candidate; F06 force-SHADOW kept for all others
               && isLiveEligible(shadow.type, {
                    suppressedSetups: liveStats?._suppressedSetups ?? new Set(),
                    dowSuppressToday: liveStats?._dowSuppressToday ?? new Set(),
