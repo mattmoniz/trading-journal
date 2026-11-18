@@ -25,9 +25,12 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store
 ROOT = store.ROOT; TICK = 0.25
 TAUS = (10, 60, 300); NS = (1, 5, 20); HS = (0.5, 1.25, 2.5, 5.0, 10.0, 20.0)   # 10 / 20 added 2026-11-17 after job 13: profile-scale HVN/LVN (U ~ 40-60 pts), not only micro-ledges
+HS_U = (0.01, 0.025, 0.05, 0.10, 0.20, 0.40)                                     # scale-free KDE bandwidths as fractions of U = price * sigma * sqrt(60)
 HAWKES_COLS = [f'h_lr{t}' for t in TAUS] + [f'hv_lr{t}' for t in TAUS]
 KDE_COLS = [f'k_{a}{n}_{str(h).replace(".", "p")}' for n in NS for h in HS for a in ('d', 'g')]
+KDE_U_COLS = [f'k_{a}{n}_u{str(hu).replace(".", "p")}' for n in NS for hu in HS_U for a in ('d', 'g')]
 ALL = HAWKES_COLS + KDE_COLS + ['k_nprior']
+ALL_U = HAWKES_COLS + KDE_U_COLS + ['k_nprior']
 OUT_DIR = os.path.join(ROOT, 'scratch', 'msm', 'head2')
 VAP_DIR = os.path.join(OUT_DIR, 'vap')
 
@@ -74,8 +77,11 @@ def kde_at(k, v, vtot, p, h):
 
 
 def session_rows(args):
-    """Head 2 inputs for one trade date's events. args = (d, [(t, price, sigma)], prior_dates_same_contract (most recent last))."""
-    d, evs, prior = args
+    """Head 2 inputs for one trade date's events. args = (d, [(t, price, sigma)], prior_dates_same_contract[, include_u, only_u])."""
+    if len(args) == 3:
+        d, evs, prior = args; include_u = False; only_u = False
+    else:
+        d, evs, prior, include_u, only_u = args
     s = store.load_session(d)
     if s is None or len(s) == 0: return []
     sec, side, size, px = s.sec.values, s.side.values, s['size'].values, s.price.values
@@ -86,21 +92,28 @@ def session_rows(args):
             parts = [vap_cached(x) for x in prior[-n:]]
             P[n] = merge_vap([p[:2] for p in parts if p is not None]) if all(p is not None for p in parts) else None
         else: P[n] = None
-    hmax = max(HS); out = []
+    out = []
     for t, price, sigma in evs:
         row = dict(date=d, dec_sec=t, k_nprior=len(prior))
         for tau in TAUS:
             a, b = signed_hawkes(sec, side, size, t, tau); row[f'h_lr{tau}'] = a; row[f'hv_lr{tau}'] = b
         U = price * sigma * np.sqrt(60)
+        h_eff_max = max(max(HS) if not only_u else 0.0, (max(HS_U) * U) if (include_u or only_u) and np.isfinite(U) and U > 0 else 0.0)
         i1 = np.searchsorted(sec, t, side='left'); tk = kt[:i1]; tv = size[:i1].astype(float)
-        near = np.abs(tk * TICK - price) <= 6 * hmax + TICK
+        near = np.abs(tk * TICK - price) <= 6 * h_eff_max + TICK
         tu, tinv = np.unique(tk[near], return_inverse=True); tvol = np.bincount(tinv, weights=tv[near]) if len(tu) else np.array([]); today_tot = float(tv.sum())
         for n in NS:
             if P[n] is not None: pk, pv = P[n]; k, v = merge_vap([(pk, pv), (tu, tvol)]); vtot = float(pv.sum()) + today_tot
-            for h in HS:
-                key = str(h).replace('.', 'p')
-                if P[n] is None: row[f'k_d{n}_{key}'] = np.nan; row[f'k_g{n}_{key}'] = np.nan; continue
-                f, fp = kde_at(k, v, vtot, price, h); row[f'k_d{n}_{key}'] = f * U; row[f'k_g{n}_{key}'] = fp * U * U
+            if not only_u:
+                for h in HS:
+                    key = str(h).replace('.', 'p')
+                    if P[n] is None: row[f'k_d{n}_{key}'] = np.nan; row[f'k_g{n}_{key}'] = np.nan; continue
+                    f, fp = kde_at(k, v, vtot, price, h); row[f'k_d{n}_{key}'] = f * U; row[f'k_g{n}_{key}'] = fp * U * U
+            if include_u or only_u:
+                for hu in HS_U:
+                    key = 'u' + str(hu).replace('.', 'p')
+                    if P[n] is None or not (np.isfinite(U) and U > 0): row[f'k_d{n}_{key}'] = np.nan; row[f'k_g{n}_{key}'] = np.nan; continue
+                    f, fp = kde_at(k, v, vtot, price, hu * U); row[f'k_d{n}_{key}'] = f * U; row[f'k_g{n}_{key}'] = fp * U * U
         out.append(row)
     return out
 
@@ -127,14 +140,16 @@ def session_calendar():
     return sorted(codes), codes
 
 
-def build(ev, workers=2):
+def build(ev, workers=2, include_u=False, only_u=False):
     """Head 2 inputs for events ev (date, dec_sec, sigma, close)."""
     dates, codes = session_calendar(); idx = {x: i for i, x in enumerate(dates)}
     jobs = []
     for d, g in ev.groupby('date'):
         if d not in idx: continue
-        jobs.append((d, list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float))), prior_same_contract(dates, idx[d], codes[d], codes)))
-    need = sorted({x for _, _, pr in jobs for x in pr})                  # warm the VAP cache first (one session load each)
+        evs_d = list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float)))
+        pr = prior_same_contract(dates, idx[d], codes[d], codes)
+        jobs.append((d, evs_d, pr, include_u, only_u) if (include_u or only_u) else (d, evs_d, pr))
+    need = sorted({x for job in jobs for x in job[2]})                  # warm the VAP cache first (one session load each)
     if workers > 1:
         with Pool(workers) as pool: list(pool.imap_unordered(vap_cached, need, chunksize=4)); rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
     else:
@@ -144,11 +159,13 @@ def build(ev, workers=2):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=2); ap.add_argument('--tag', default=os.environ.get('MSM_TAG', '')); ap.add_argument('--dates', default=None)
+    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=2); ap.add_argument('--tag', default=os.environ.get('MSM_TAG', '')); ap.add_argument('--dates', default=None); ap.add_argument('--scalefree', action='store_true')
     A = ap.parse_args()
     ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{A.tag}.parquet'))
     if A.dates: lo, hi = A.dates.split(':'); ev = ev[(ev.date >= lo) & (ev.date <= hi)]
-    out = build(ev, workers=A.workers); os.makedirs(OUT_DIR, exist_ok=True)
-    fn = os.path.join(OUT_DIR, f'features_h2_rth{A.tag}' + (f'_{A.dates.replace(":", "_")}' if A.dates else '') + '.parquet')
+    out = build(ev, workers=A.workers, only_u=A.scalefree); os.makedirs(OUT_DIR, exist_ok=True)
+    stem = 'features_h2_sf_rth' if A.scalefree else 'features_h2_rth'
+    cols = ALL_U if A.scalefree else ALL
+    fn = os.path.join(OUT_DIR, f'{stem}{A.tag}' + (f'_{A.dates.replace(":", "_")}' if A.dates else '') + '.parquet')
     store.atomic_write(fn, lambda t: out.to_parquet(t))
-    print('rows', len(out), 'dates', out.date.nunique(), '->', fn); print('missing share:'); print(out[ALL].isna().mean().round(3).to_string())
+    print('rows', len(out), 'dates', out.date.nunique(), '->', fn); print('missing share:'); print(out[cols].isna().mean().round(3).to_string())

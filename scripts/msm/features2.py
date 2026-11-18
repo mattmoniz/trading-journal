@@ -18,6 +18,7 @@ GROUPS = {
     'C6_es': ['e_r5', 'e_r30', 'e_div5', 'e_div30', 'e_div30s', 'e_imb30'],
 }
 ALL = [c for g in GROUPS.values() for c in g]
+SF_COLS = ['f_kyle30_sf', 'f_kyle120_sf']
 
 
 def daily_table(mn):
@@ -94,11 +95,15 @@ def session_rows(args):
         or5 = ur[ur.sec < RA + 300]; ib = ur[ur.sec < RA + 3600]
         touched = sum(1 for L in (ctx['pdh'], ctx['pdl'], on_h, on_l, ctx['pvah'], ctx['pval']) if L is not None and np.isfinite(L) and lo_today <= L <= hi_today)
         tmin = t / 60; nxt = [m - tmin for m in ctx['news_min'] if m >= tmin]; prv = [tmin - m for m in ctx['news_min'] if m < tmin]
+        k30 = kyle(mb, t, 30); k120 = kyle(mb, t, 120)
+        dv20 = ctx.get('dv20', np.nan)
+        sf_mult = (dv20 / 390.0) / 100.0 / U if (np.isfinite(dv20) and U > 0) else np.nan
         row = dict(date=d, dec_sec=t,
                    p_r5=ret(5), p_r30=ret(30), p_r120=ret(120), p_pos1=pos(max(ctx['h1'], hi_today), min(ctx['l1'], lo_today)), p_pos5=pos(max(ctx['h5'], hi_today), min(ctx['l5'], lo_today)),
                    p_pos20=pos(max(ctx['h20'], hi_today), min(ctx['l20'], lo_today)), p_eff30=eff(30), p_eff120=eff(120),
                    v_sigfast_ratio=float(np.log(sfast[int(t - 60)] / sigma)) if int(t - 60) in sfast and sigma > 0 else np.nan, v_garch=ctx['garch'], v_pace30=pace,
-                   f_imb1=imb(1), f_imb5=imb(5), f_imb30=imb(30), f_vpin=vpin(vsec, vsz, vsd, t, ctx['bucket_v']), f_kyle30=kyle(mb, t, 30), f_kyle120=kyle(mb, t, 120), f_absorb30=absorb,
+                   f_imb1=imb(1), f_imb5=imb(5), f_imb30=imb(30), f_vpin=vpin(vsec, vsz, vsd, t, ctx['bucket_v']), f_kyle30=k30, f_kyle120=k120,
+                   f_kyle30_sf=k30 * sf_mult, f_kyle120_sf=k120 * sf_mult, f_absorb30=absorb,
                    f_hawkes10=float(np.log((h10 + 1) / (h300 / 30 + 1))), f_hawkes60=float(np.log((h60 + 1) / (h300 / 5 + 1))),
                    s_pdh=dist(ctx['pdh']), s_pdl=dist(ctx['pdl']), s_pdc=dist(ctx['pdc']), s_pvah=dist(ctx['pvah']), s_pval=dist(ctx['pval']), s_ppoc=dist(ctx['ppoc']), s_onh=dist(on_h), s_onl=dist(on_l),
                    s_or5h=dist(or5.h.max()) if t >= RA + 300 and len(or5) else np.nan, s_or5l=dist(or5.l.min()) if t >= RA + 300 and len(or5) else np.nan,
@@ -211,7 +216,7 @@ def build_step2(ev=None, workers=2, era_to=None, mn_extra=None, es_extra=None, m
         ctx = dict(span=params['span'], sfast=SF.get(d, {}), esig=ES_SIG.get(d, {}), h1=P.rth_h.iloc[-1], l1=P.rth_l.iloc[-1], h5=h5, l5=l5, h20=h20, l20=l20,
                    pdh=P.rth_h.iloc[-1], pdl=P.rth_l.iloc[-1], pdc=P.rth_c.iloc[-1], pvah=vprev[-1][1] if vprev else None, pval=vprev[-1][2] if vprev else None, ppoc=vprev[-1][3] if vprev else None,
                    pwh=pw.rth_h.max() if len(pw) else np.nan, pwl=pw.rth_l.min() if len(pw) else np.nan, garch=float(np.log(gprev[-1][1])) if gprev and gprev[-1][1] else np.nan,
-                   bucket_v=float(np.mean(tot_v)) / 50.0, prev_date=dates[i - 1], prev_gap_days=(pd.Timestamp(d) - pd.Timestamp(dates[i - 1])).days, absorb_ref=absorb_ref, pace_ref=pace_ref, bars=R[d][2], news_min=nm, fomc=int(any(ed == d and et_ == 'FOMC_DECISION' for ed, et_, h in news)))
+                   bucket_v=float(np.mean(tot_v)) / 50.0, dv20=float(P.rth_v.iloc[-20:].mean()), prev_date=dates[i - 1], prev_gap_days=(pd.Timestamp(d) - pd.Timestamp(dates[i - 1])).days, absorb_ref=absorb_ref, pace_ref=pace_ref, bars=R[d][2], news_min=nm, fomc=int(any(ed == d and et_ == 'FOMC_DECISION' for ed, et_, h in news)))
         g = evd[d]; jobs.append((d, list(zip(g.dec_sec.astype(float), g.close.astype(float), g.sigma.astype(float))), ctx))
     if workers > 1:
         with Pool(workers) as pool: rows = [r for rr in pool.imap(session_rows, jobs) for r in rr]
@@ -220,8 +225,36 @@ def build_step2(ev=None, workers=2, era_to=None, mn_extra=None, es_extra=None, m
 
 
 
+def build_kyle_sf_sidecar(tag='', era_to=None):
+    """Build scale-free kyle sidecar parquet (date, dec_sec, f_kyle30_sf, f_kyle120_sf) from existing step2_rth{tag}, events_rth{tag}, and NQ_minutes without modifying step2_rth{tag}."""
+    s2 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{tag}.parquet'), columns=['date', 'dec_sec', 'f_kyle30', 'f_kyle120'])
+    ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', f'events_rth{tag}.parquet'), columns=['date', 'dec_sec', 'close', 'sigma']).drop_duplicates(['date', 'dec_sec'])
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
+    if era_to: mn = mn[mn.date <= era_to]
+    dt = daily_table(mn)
+    dv20 = dt['rth_v'].shift(1).rolling(20, min_periods=20).mean()
+    m = s2.merge(ev, on=['date', 'dec_sec'], how='left')
+    m['dv20'] = m['date'].map(dv20)
+    U = m['close'].astype(float) * m['sigma'].astype(float) * np.sqrt(60)
+    mult = (m['dv20'].astype(float) / 390.0) / 100.0 / U.where(U > 0)
+    out = pd.DataFrame({
+        'date': m['date'].values,
+        'dec_sec': m['dec_sec'].values,
+        'f_kyle30_sf': (m['f_kyle30'].astype(float) * mult).values,
+        'f_kyle120_sf': (m['f_kyle120'].astype(float) * mult).values,
+    }).drop_duplicates(['date', 'dec_sec'])
+    fn = os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_sf_rth{tag}.parquet')
+    store.atomic_write(fn, lambda t: out.to_parquet(t))
+    return out, fn
+
+
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); A = ap.parse_args(); TAG = os.environ.get('MSM_TAG', '')
-    out = build_step2(workers=A.workers); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
-    store.atomic_write(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{TAG}.parquet'), lambda t: out.to_parquet(t))
-    print('rows', len(out), 'dates', out.date.nunique()); print('missing share by input:'); print(out[ALL].isna().mean().round(3).to_string())
+    ap = argparse.ArgumentParser(); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--sf-sidecar', action='store_true'); ap.add_argument('--tag', default=None); ap.add_argument('--era-to', default=None); A = ap.parse_args()
+    TAG = A.tag if A.tag is not None else os.environ.get('MSM_TAG', '')
+    if A.sf_sidecar:
+        out, fn = build_kyle_sf_sidecar(tag=TAG, era_to=A.era_to or os.environ.get('MSM_ERA_TO'))
+        print('rows', len(out), 'dates', out.date.nunique(), '->', fn); print('missing share:'); print(out[SF_COLS].isna().mean().round(3).to_string())
+    else:
+        out = build_step2(workers=A.workers); os.makedirs(os.path.join(ROOT, 'scratch', 'msm', 'features'), exist_ok=True)
+        store.atomic_write(os.path.join(ROOT, 'scratch', 'msm', 'features', f'step2_rth{TAG}.parquet'), lambda t: out.to_parquet(t))
+        print('rows', len(out), 'dates', out.date.nunique()); print('missing share by input:'); print(out[ALL].isna().mean().round(3).to_string())

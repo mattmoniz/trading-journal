@@ -9,28 +9,36 @@ import numpy as np, pandas as pd, lightgbm as lgb
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import store, cv, features as F, features2 as F2, features_h2 as FH, eval_head1 as E1
 ROOT = store.ROOT; OUT = os.path.join(ROOT, 'scratch', 'msm', 'head2'); PREREG = os.path.join(ROOT, 'docs', 'MSM_HEAD2_STAGE2_PREREG_20261117.md')
+PREREG_SF = os.path.join(ROOT, 'docs', 'MSM_H60_SCALEFREE_PREREG_20261117.md')
 LOG = []; DSR_SLOTS = []; PRIMARY_DAILY_PNL = None
 
 # ---- mirror map (prereg section 3) ----
 NEG = ['p_r5', 'p_r30', 'p_r120', 'x_ret30', 'x_imb30', 'x_cusum_dir', 'f_imb1', 'f_imb5', 'f_imb30', 'e_r5', 'e_r30', 'e_div5', 'e_div30', 'e_div30s', 'e_imb30',
-       's_pdc', 's_ppoc', 's_vwap', 's_on_pos', 's_on_imb', 's_open_vs_va'] + [c for c in FH.ALL if c.startswith(('h_lr', 'hv_lr', 'k_g'))]
+       's_pdc', 's_ppoc', 's_vwap', 's_on_pos', 's_on_imb', 's_open_vs_va'] + [c for c in FH.ALL + FH.KDE_U_COLS if c.startswith(('h_lr', 'hv_lr', 'k_g'))]
 ONE_MINUS = ['p_pos1', 'p_pos5', 'p_pos20']
 PAIRS = [('s_pdh', 's_pdl'), ('s_pvah', 's_pval'), ('s_onh', 's_onl'), ('s_or5h', 's_or5l'), ('s_ibh', 's_ibl'), ('s_pwh', 's_pwl')]
-UNSIGNED = F.B_COLS + ['x_sigma', 'x_accel', 'x_absret30', 'x_vol30rel', 'x_dow', 'p_eff30', 'p_eff120'] + F2.GROUPS['C2_vol'] + ['f_vpin', 'f_kyle30', 'f_kyle120', 'f_absorb30', 'f_hawkes10', 'f_hawkes60', 's_touched'] \
-    + F2.GROUPS['C5_clock'] + [c for c in FH.ALL if c.startswith('k_d')] + ['k_nprior']
+UNSIGNED = F.B_COLS + ['x_sigma', 'x_accel', 'x_absret30', 'x_vol30rel', 'x_dow', 'p_eff30', 'p_eff120'] + F2.GROUPS['C2_vol'] + ['f_vpin', 'f_kyle30', 'f_kyle120'] + F2.SF_COLS + ['f_absorb30', 'f_hawkes10', 'f_hawkes60', 's_touched'] \
+    + F2.GROUPS['C5_clock'] + [c for c in FH.ALL + FH.KDE_U_COLS if c.startswith('k_d')] + ['k_nprior']
 LIB = F.B_COLS + F.X_COLS + F2.ALL + FH.ALL
+LIB_SF = F.B_COLS + F.X_COLS + [c + '_sf' if c in ('f_kyle30', 'f_kyle120') else c for c in F2.ALL] + FH.ALL_U
 KDE = [c for c in FH.ALL if c.startswith('k_')]
+KDE_SF = [c for c in FH.ALL_U if c.startswith('k_')]
 HS_KEYS = [str(h).replace('.', 'p') for h in FH.HS]
+HS_U_KEYS = ['u' + str(h).replace('.', 'p') for h in FH.HS_U]
 N_TRIALS_SLOTS = 3 * (1 + len(HS_KEYS)) + 2          # registered (cell, model, h) slots: per cell M_mom + M_full x h; + M_noflow, M_flow_es on H60_k2 (x 3 inner classes for the DSR)
 MOM = ['p_r5', 'p_r30', 'p_r120', 'x_ret30', 'x_sigma', 'b_clock', 'b_clock2', 'v_sigfast_ratio']
 NOFLOW = F.B_COLS + F.X_COLS + F2.GROUPS['C1_price'] + F2.GROUPS['C2_vol'] + F2.GROUPS['C4_struct'] + F2.GROUPS['C5_clock']
 FLOW_ES = [c for c in LIB if c not in KDE]
+FLOW_ES_SF = [c + '_sf' if c in ('f_kyle30', 'f_kyle120') else c for c in FLOW_ES]
 
 
 def check_mirror_map():
     cls = NEG + ONE_MINUS + [a for p in PAIRS for a in p] + UNSIGNED
-    dup = {c for c in cls if cls.count(c) > 1}; missing = [c for c in LIB if c not in cls]; extra = [c for c in cls if c not in LIB]
-    assert not dup and not missing and not extra, f'mirror map: dup {dup} missing {missing} extra {extra}'
+    dup = {c for c in cls if cls.count(c) > 1}
+    missing = [c for c in LIB if c not in cls]
+    missing_sf = [c for c in LIB_SF if c not in cls]
+    extra = [c for c in cls if c not in LIB and c not in LIB_SF]
+    assert not dup and not missing and not missing_sf and not extra, f'mirror map: dup {dup} missing {missing} missing_sf {missing_sf} extra {extra}'
 
 
 def mirror(X):
@@ -45,8 +53,9 @@ def mirror(X):
     return M
 
 
-def kde_cols(h):
-    return [c for c in KDE if c == 'k_nprior' or c.endswith('_' + h)]
+def kde_cols(h, kde_pool=None):
+    pool = KDE if kde_pool is None else kde_pool
+    return [c for c in pool if c == 'k_nprior' or c.endswith('_' + h)]
 
 
 def augment(T):
@@ -79,15 +88,15 @@ def inner_oof_scale(m, TA, cols):
     o = o[np.isfinite(o)]; return float(np.std(o)) if len(o) > 1 and np.std(o) > 0 else 1.0
 
 
-def fit_fold(T, S, cols, choose_h):
+def fit_fold(T, S, cols, choose_h, hs_keys=HS_KEYS, kde_pool=None):
     """Fits on the mirror-augmented T; returns (normalized antisymmetric prediction on S, class, chosen h or None, inner losses per h). With choose_h, cols is the list WITHOUT KDE and h is
     chosen by the best inner-CV loss."""
     TA = augment(T)
     if not choose_h:
         m = cv.FittedModel(TA, MOM, cols, 'D', 'w', 'reg'); sc = inner_oof_scale(m, TA, cols); return antisym(m.predict, S) / sc, m.cls, None, None
     best = None; Lh = {}
-    for h in HS_KEYS:
-        c = cols + kde_cols(h); m = cv.FittedModel(TA, MOM, c, 'D', 'w', 'reg'); L = min(m.inner.values()); Lh[h] = dict(m.inner)
+    for h in hs_keys:
+        c = cols + kde_cols(h, kde_pool); m = cv.FittedModel(TA, MOM, c, 'D', 'w', 'reg'); L = min(m.inner.values()); Lh[h] = dict(m.inner)
         if best is None or L < best[0]: best = (L, h, m, c)
     sc = inner_oof_scale(best[2], TA, best[3])
     return antisym(best[2].predict, S) / sc, best[2].cls, best[1], Lh
@@ -186,19 +195,19 @@ def pass_check(st, H, k):
     return c                                                                            # A1: S6 (walk-forward) is now the basis of every gate; the K-fold OOF S1 is reported only
 
 
-def run_cell(D, R, models):
+def run_cell(D, R, models, hs_keys=HS_KEYS, kde_pool=None):
     """Outer purged K-fold OOF predictions for every model on CUSUM (D) and RANDOM (R) events; returns {model: (predD, predR, classes, hs)}."""
     P = {m: [np.full(len(D), np.nan), np.full(len(R), np.nan), [], []] for m in models}
     for test, emb in cv.outer_folds(sorted(D.date.unique()), 6):
         te = D.date.isin(test).values; tr = ~D.date.isin(test | emb).values; ter = R.date.isin(test).values
         S = pd.concat([D[te], R[ter]], ignore_index=True)
         for m, (cols, ch) in models.items():
-            p, cls, h, Lh = fit_fold(D[tr], S, cols, ch); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
+            p, cls, h, Lh = fit_fold(D[tr], S, cols, ch, hs_keys=hs_keys, kde_pool=kde_pool); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
             say(f'  fold {min(test)}..{max(test)} {m}: class {cls}' + (f' h {h}' if h else '') + (' inner L(h): ' + ', '.join(f'{k}={min(v.values()):.2f}' for k, v in Lh.items()) if Lh else ''))
     return P
 
 
-def run_wf(D, R, models):
+def run_wf(D, R, models, hs_keys=HS_KEYS, kde_pool=None):
     """A1 (2026-11-17, after the noise harness): the INFERENTIAL predictions. Expanding monthly walk-forward (test months from 2023-09, >= 60 training dates), every model, CUSUM and
     RANDOM events scored. Month m's model sees only earlier months, so each month's S1 term has mean zero given the past and the terms are uncorrelated (a martingale difference
     sequence): the day bootstrap is valid. The K-fold OOF S1 is not (each fold's model trains on the other folds' outcomes, so fold terms covary; on pure noise its CI excluded 0 in
@@ -209,20 +218,20 @@ def run_wf(D, R, models):
         if D[tr].date.nunique() < 60: continue
         S = pd.concat([D[te], R[ter]], ignore_index=True)
         for m, (cols, ch) in models.items():
-            p, cls, h, Lh = fit_fold(D[tr], S, cols, ch); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
+            p, cls, h, Lh = fit_fold(D[tr], S, cols, ch, hs_keys=hs_keys, kde_pool=kde_pool); P[m][0][te] = p[:te.sum()]; P[m][1][ter] = p[te.sum():]; P[m][2].append(cls); P[m][3].append(h)
         say(f'  WF {mo}: ' + ', '.join(f'{m} {P[m][2][-1]}' + (f' h {P[m][3][-1]}' if P[m][3][-1] else '') for m in models))
     return P
 
 
-def antisymmetry_check(D):
+def antisymmetry_check(D, cols=FLOW_ES):
     """A mirror-augmented RIDGE must be exactly antisymmetric: pred(mirror(x)) = -pred(x) (prereg section 4)."""
     dates = sorted(D.date.unique()); T = D[D.date.isin(dates[:len(dates) // 2])]; S = D[D.date.isin(dates[len(dates) // 2:])].head(2000)
-    m = cv.FittedModel(augment(T), MOM, FLOW_ES, 'D', 'w', 'reg', classes=('ridge',)); a, b = m.predict(S), m.predict(mirror(S))
+    m = cv.FittedModel(augment(T), MOM, cols, 'D', 'w', 'reg', classes=('ridge',)); a, b = m.predict(S), m.predict(mirror(S))
     err = float(np.max(np.abs(a + b))); say(f'antisymmetry (ridge, mirror-augmented): max |p(x) + p(mirror x)| = {err:.2e} (pred scale {np.std(a):.3g})')
     assert err < 1e-6 * max(1.0, np.std(a)), 'mirror augmentation does not give an antisymmetric ridge'
-    MS = mirror(S); assert np.allclose(mirror(MS)[FLOW_ES].values, S[FLOW_ES].values, equal_nan=True), 'mirror(mirror(x)) != x'
+    MS = mirror(S); assert np.allclose(mirror(MS)[cols].values, S[cols].values, equal_nan=True), 'mirror(mirror(x)) != x'
     for c in ('lgb', 'hybrid'):                                                       # job 13 must-fix 1: the raw trees are NOT antisymmetric; the policy score antisym() is, exactly
-        m = cv.FittedModel(augment(T), MOM, FLOW_ES, 'D', 'w', 'reg', classes=(c,)); a, b = m.predict(S), m.predict(MS); raw = float(np.max(np.abs(a + b)))
+        m = cv.FittedModel(augment(T), MOM, cols, 'D', 'w', 'reg', classes=(c,)); a, b = m.predict(S), m.predict(MS); raw = float(np.max(np.abs(a + b)))
         e2 = float(np.max(np.abs(antisym(m.predict, S) + antisym(m.predict, MS)))); say(f'antisymmetry ({c}): raw max |p(x) + p(mirror x)| = {raw:.3g} (scale {np.std(a):.3g}); antisym() score: {e2:.2e}')
         assert e2 < 1e-9 * max(1.0, np.std(a)), f'antisym() score of {c} is not antisymmetric'
 
@@ -237,25 +246,34 @@ def synth(D, mode, rng):
 
 if __name__ == '__main__':
     ap = argparse.ArgumentParser(); ap.add_argument('--synthetic', choices=['noise', 'planted']); ap.add_argument('--cells', default='all'); ap.add_argument('--no-kfold', action='store_true')
-    ap.add_argument('--nb', type=int, default=10000); ap.add_argument('--seed', type=int, default=None); A = ap.parse_args()
+    ap.add_argument('--nb', type=int, default=10000); ap.add_argument('--seed', type=int, default=None); ap.add_argument('--scalefree', action='store_true'); A = ap.parse_args()
     if A.seed is not None and not A.synthetic: sys.exit('--seed is for --synthetic runs only')
     check_mirror_map(); os.makedirs(OUT, exist_ok=True)                            # job 15 must-fix 2: was inside the if body (never ran)
-    tag = (f'_synthetic_{A.synthetic}' + (f'_seed{A.seed}' if A.seed is not None else '')) if A.synthetic else ''; look = None; sha = hashlib.sha256(open(PREREG, 'rb').read()).hexdigest()
+    sf_prefix = 'scalefree_' if A.scalefree else ''
+    tag = (f'_{sf_prefix}synthetic_{A.synthetic}' if A.scalefree else f'_synthetic_{A.synthetic}') + (f'_seed{A.seed}' if A.seed is not None else '') if A.synthetic else ('_scalefree' if A.scalefree else '')
+    look = None; prereg_path = PREREG_SF if A.scalefree else PREREG; sha = hashlib.sha256(open(prereg_path, 'rb').read()).hexdigest()
     if not A.synthetic:
-        fz = json.load(open(os.path.join(OUT, 'stage2_freeze.json')))
-        if sha != fz['prereg_sha256']: sys.exit('Stage 2 prereg changed since the freeze: stopping')
-        o = dict(family='msm_head2_stage2_20261117', dataWindow='explore 2023-03-07..2025-05-16 (msm tick store), RTH CUSUM + RANDOM events', kind='EXPLORE', tests=3,
-                 label='Head 2 Stage 2: tick-only mirror-symmetric direction primary (3 cells, S1 vs random direction, Holm)', script='scripts/msm/eval_head2.py', prereg='docs/MSM_HEAD2_STAGE2_PREREG_20261117.md')
+        if A.scalefree:
+            o = dict(family='msm_h60_scalefree_explore_20261117', dataWindow='explore 2023-03-07..2025-05-16 (msm tick store), RTH CUSUM + RANDOM events', kind='EXPLORE', tests=1,
+                     label='Head 2 H60_k3 scale-free rebuild Gate A explore walk-forward (M_mom, M_full_sf, M_flow_es_sf)', script='scripts/msm/eval_head2.py --scalefree', prereg='docs/MSM_H60_SCALEFREE_PREREG_20261117.md')
+        else:
+            fz = json.load(open(os.path.join(OUT, 'stage2_freeze.json')))
+            if sha != fz['prereg_sha256']: sys.exit('Stage 2 prereg changed since the freeze: stopping')
+            o = dict(family='msm_head2_stage2_20261117', dataWindow='explore 2023-03-07..2025-05-16 (msm tick store), RTH CUSUM + RANDOM events', kind='EXPLORE', tests=3,
+                     label='Head 2 Stage 2: tick-only mirror-symmetric direction primary (3 cells, S1 vs random direction, Holm)', script='scripts/msm/eval_head2.py', prereg='docs/MSM_HEAD2_STAGE2_PREREG_20261117.md')
         r = subprocess.run(['node', os.path.join(HERE, 'log_look.mjs'), json.dumps(o)], capture_output=True, text=True, cwd=ROOT)
         if r.returncode != 0: sys.exit('LOOK NOT LOGGED: ' + r.stderr)
         look = json.loads(r.stdout.strip().splitlines()[-1])['id']
-    say('look', look, 'prereg sha', sha[:16], 'mode', A.synthetic or 'COUNTED', datetime.datetime.now().isoformat(timespec='seconds'))
+    say('look', look, 'prereg sha', sha[:16], 'mode', (f'scalefree/{A.synthetic or "COUNTED"}' if A.scalefree else (A.synthetic or 'COUNTED')), datetime.datetime.now().isoformat(timespec='seconds'))
     mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
     ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'events_rth.parquet')); ev = ev[(ev.date >= '2023-03-07') & (ev.date <= '2025-05-16')]
     bad, unsafe, roll, thin = E1.exclusions(mn); ev = ev[~ev.date.isin(bad | unsafe | roll | thin)]
     f1 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'head1_rth.parquet')); f2 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_rth.parquet'))
-    fh = pd.read_parquet(os.path.join(OUT, 'features_h2_rth.parquet'))
+    fh = pd.read_parquet(os.path.join(OUT, 'features_h2_sf_rth.parquet' if A.scalefree else 'features_h2_rth.parquet'))
     df0 = ev[['date', 'dec_sec', 'kind']].merge(f1, on=['date', 'dec_sec', 'kind']).merge(f2, on=['date', 'dec_sec']).merge(fh, on=['date', 'dec_sec'])   # job 15 must-fix 1: f1 keyed by kind
+    if A.scalefree:
+        f2sf = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_sf_rth.parquet'))
+        df0 = df0.merge(f2sf, on=['date', 'dec_sec']); del f2sf
     assert not df0.duplicated(['date', 'dec_sec', 'kind']).any(), 'duplicate events after the feature merge'
     del mn, ev, f1, f2, fh; gc.collect()                                                 # job 15 must-fix 4: memory headroom under the guard
     rng = np.random.default_rng(cv.SEED if A.seed is None else A.seed)            # --seed: extra synthetic noise draws (harness false-positive rate)
@@ -263,8 +281,11 @@ if __name__ == '__main__':
         lab = pd.read_parquet(os.path.join(OUT, 'labels_h2_rth.parquet')); df0 = df0.merge(lab, on=['date', 'dec_sec', 'kind']); del lab
         assert not df0.duplicated(['date', 'dec_sec', 'kind']).any(), 'duplicate events after the label merge'
     say('rows', len(df0), df0.groupby('kind').size().to_dict(), 'dates', df0.date.nunique())
-    CELLS = [(60, 2), (60, 3), (15, 2)] if A.cells == 'all' else [(60, 2)]
-    res = dict(look=look, prereg_sha256=sha, mode=A.synthetic or 'COUNTED', cells={}); pvals = {}
+    CELLS = [(60, 3)] if A.scalefree else ([(60, 2), (60, 3), (15, 2)] if A.cells == 'all' else [(60, 2)])
+    full_name = 'M_full_sf' if A.scalefree else 'M_full'
+    primary_cell = 'H60_k3' if A.scalefree else 'H60_k2'
+    hs_keys, kde_pool = (HS_U_KEYS, KDE_SF) if A.scalefree else (HS_KEYS, KDE)
+    res = dict(look=look, prereg_sha256=sha, mode=A.synthetic or 'COUNTED', scalefree=A.scalefree, cells={}); pvals = {}
     for H, k in CELLS:
         key = f'H{H}_k{k}'; say(f'== cell {key}')
         pops = {}
@@ -274,21 +295,28 @@ if __name__ == '__main__':
             else: X['dL'], X['dS'], X['sL'], X['sS'] = X[f'd_R{H}_{k}L'], X[f'd_R{H}_{k}S'], X[f'd_S{H}_{k}L'], X[f'd_S{H}_{k}S']
             X = X.dropna(subset=['dL', 'dS']).reset_index(drop=True); X['D'] = X.dL - X.dS; X['w'] = cv.uniqueness(X, H); pops[kind] = X
         D, R = pops['CUSUM'], pops['RANDOM']
-        if A.synthetic and key == 'H60_k2': antisymmetry_check(D)
-        models = {'M_mom': (MOM, False), 'M_full': (FLOW_ES, True)}
-        if (H, k) == (60, 2): models.update({'M_noflow': (NOFLOW, False), 'M_flow_es': (FLOW_ES, False)})
-        P = run_wf(D, R, models)                                                # A1: walk-forward predictions are the inferential basis of every gate
-        K = None if A.no_kfold else run_cell(D, R, models)                     # K-fold OOF: reported only (its CI is too narrow, see run_wf)
+        if A.synthetic and key == primary_cell: antisymmetry_check(D, cols=FLOW_ES_SF if A.scalefree else FLOW_ES)
+        if A.scalefree:
+            models = {'M_mom': (MOM, False), 'M_full_sf': (FLOW_ES_SF, True), 'M_flow_es_sf': (FLOW_ES_SF, False)}
+        else:
+            models = {'M_mom': (MOM, False), 'M_full': (FLOW_ES, True)}
+            if (H, k) == (60, 2): models.update({'M_noflow': (NOFLOW, False), 'M_flow_es': (FLOW_ES, False)})
+        P = run_wf(D, R, models, hs_keys=hs_keys, kde_pool=kde_pool)                                                # A1: walk-forward predictions are the inferential basis of every gate
+        K = None if A.no_kfold else run_cell(D, R, models, hs_keys=hs_keys, kde_pool=kde_pool)                     # K-fold OOF: reported only (its CI is too narrow, see run_wf)
         cres = {}; byday = {}; evd = {}
         for m in models:
             th = thresholds(D, P[m][0]); evd[m] = sorted(d for d, t in th.items() if np.isfinite(t[0])); side = fires(D, P[m][0], th)
             st = stats(D, side, P[m][0], H, A.nb, evd[m]); byday[m] = st.pop('pnl_by_day', None)
             st['basis'] = 'walk-forward'; st['eval_dates'] = dict(first=evd[m][0], last=evd[m][-1], n=len(evd[m])) if evd[m] else None; st['classes'] = P[m][2]; st['h'] = P[m][3]
+            if A.scalefree and evd[m]:
+                ev_mask = D.date.isin(set(evd[m])).values
+                tmp_m = pd.DataFrame({'mo': D.date.str[:7].values[ev_mask], 'p': P[m][0][ev_mask], 'f': (side[ev_mask] != 0).astype(float)})
+                st['monthly'] = {mo: dict(n=int(len(g)), fire_rate=float(g['f'].mean()), score_sd=float(np.nanstd(g['p']))) for mo, g in tmp_m.groupby('mo')}
             if K is not None:
                 sk = fires(D, K[m][0], thresholds(D, K[m][0])); fk = sk != 0
                 st['kfold_S1_reported'] = boot_mean(D.date.values[fk], sk[fk] * D.D.values[fk] / 2, D.w.values[fk], 2000) if fk.sum() > 10 else None
                 st['kfold_classes'] = K[m][2]; st['kfold_h'] = K[m][3]
-            if m == 'M_full':
+            if m == full_name:
                 sr = fires(R, P[m][1], th); fr = sr != 0
                 st['S7_random'] = dict(n=int(fr.sum()), S1=boot_mean(R.date.values[fr], sr[fr] * R.D.values[fr] / 2, R.w.values[fr], 2000)) if fr.sum() > 10 else None
                 sr2 = fires(R, P[m][1], thresholds(R, P[m][1])); fr2 = sr2 != 0                # job 13 should-fix 2: RANDOM events under their OWN rolling P90/P10 (CI upper < 0 = warning)
@@ -296,31 +324,31 @@ if __name__ == '__main__':
             cres[m] = st
             if 'S1' in st: say(f"  {m}: fires {st['n_fires']} long {st['long_share']:.2f} | S1 {st['S1']['mean']:+.2f} {np.round(st['S1']['ci95'], 2)} p {st['S1']['p']:.4f} | S2 {st['S2']['mean']:+.2f} | S3 {st['S3']['mean']:+.2f} {np.round(st['S3']['ci95'], 2)} stress {st['S3']['stress_mean']:+.2f} | S5 rho {st['S5']['spearman']:+.2f}"
                                   + (f" | kfold S1 {st['kfold_S1_reported'][0]:+.2f} (reported)" if st.get('kfold_S1_reported') else ''))
-        allD = evd['M_full']                                                                  # the walk-forward's evaluated dates
+        allD = evd[full_name]                                                                  # the walk-forward's evaluated dates
         if not allD: sys.exit(f'{key}: walk-forward produced no evaluated dates')
-        if evd.get('M_mom') != allD: say(f'  WARNING {key}: M_mom evaluated dates differ from M_full ({len(evd.get("M_mom") or [])} vs {len(allD)}); S4 uses M_full dates, 0 elsewhere')
+        if evd.get('M_mom') != allD: say(f'  WARNING {key}: M_mom evaluated dates differ from {full_name} ({len(evd.get("M_mom") or [])} vs {len(allD)}); S4 uses {full_name} dates, 0 elsewhere')
         hm = np.array(allD) < allD[len(allD) // 2]
-        if byday.get('M_full') is not None and byday.get('M_mom') is not None:
+        if byday.get(full_name) is not None and byday.get('M_mom') is not None:
             s4 = {}
             for col in ('pnl_w', 'x1_w', 'pnl'):                                              # GATED: uniqueness-weighted P&L ('pnl_w'); x1_w and unweighted pnl reported
-                diff = byday['M_full'][col].reindex(allD, fill_value=0) - byday['M_mom'][col].reindex(allD, fill_value=0)
+                diff = byday[full_name][col].reindex(allD, fill_value=0) - byday['M_mom'][col].reindex(allD, fill_value=0)
                 r = dict(zip(('mean', 'ci95', 'p'), boot_mean(np.array(allD), diff.values, np.ones(len(allD)), 2000))); r['halves'] = [float(diff[hm].mean()), float(diff[~hm].mean())]; s4[col] = r
-            cres['M_full']['S4_vs_mom'] = dict(s4['pnl_w'], unweighted_pnl=s4['pnl'], x1_weighted=s4['x1_w'])
+            cres[full_name]['S4_vs_mom'] = dict(s4['pnl_w'], unweighted_pnl=s4['pnl'], x1_weighted=s4['x1_w'])
         for m in models:                                                                        # job 13 must-fix 5: daily-P&L Sharpe per trial slot (DSR computed after all cells)
             if byday.get(m) is not None: DSR_SLOTS.append(dict(cell=key, model=m, daily_sr=daily_sharpe(byday[m], allD), n_days=len(allD)))
-        if key == 'H60_k2' and byday.get('M_full') is not None: PRIMARY_DAILY_PNL = byday['M_full']['pnl'].reindex(allD, fill_value=0.0).values
-        if 'S1' in cres['M_full']: pvals[key] = cres['M_full']['S1']['p']
-        cres['M_full']['pass_checks'] = pass_check(cres['M_full'], H, k)
+        if key == primary_cell and byday.get(full_name) is not None: PRIMARY_DAILY_PNL = byday[full_name]['pnl'].reindex(allD, fill_value=0.0).values
+        if 'S1' in cres[full_name]: pvals[key] = cres[full_name]['S1']['p']
+        cres[full_name]['pass_checks'] = pass_check(cres[full_name], H, k)
         res['cells'][key] = cres; gc.collect()
         pd.DataFrame({'date': D.date, 'dec_sec': D.dec_sec, **{f'wf_{m}': P[m][0] for m in P}, **({f'kfold_{m}': K[m][0] for m in K} if K else {})}).to_parquet(os.path.join(OUT, f'oof_stage2{tag}_{key}.parquet'))
     ks = sorted(pvals, key=pvals.get); holm = {}; run = 0.0
     for i, kk in enumerate(ks): run = max(run, min(1.0, (len(ks) - i) * pvals[kk])); holm[kk] = run
-    res['holm'] = holm; say('Holm (S1, M_full):', {k_: round(v, 4) for k_, v in holm.items()})
+    res['holm'] = holm; say(f'Holm (S1, {full_name}):', {k_: round(v, 4) for k_, v in holm.items()})
     for kk, v in holm.items():
-        pc = res['cells'][kk]['M_full'].get('pass_checks', {})
+        pc = res['cells'][kk][full_name].get('pass_checks', {})
         if 'PASS' in pc: continue
         pc['S1_p_holm_lt_005'] = bool(v < 0.05); pc = {a: (bool(b) if b is not None else None) for a, b in pc.items()}; pc['PASS'] = all(x for x in pc.values() if x is not None)
-        res['cells'][kk]['M_full']['pass_checks'] = pc; say(f'  {kk} PASS: {pc["PASS"]}  ', {a: b for a, b in pc.items() if a != "PASS"})
+        res['cells'][kk][full_name]['pass_checks'] = pc; say(f'  {kk} PASS: {pc["PASS"]}  ', {a: b for a, b in pc.items() if a != "PASS"})
     # Deflated Sharpe (job 13 must-fix 5): daily P&L returns; trials = the recorded slots x 3 inner classes; sr_trial_std from the observed slots
     srs = [s['daily_sr'] for s in DSR_SLOTS if np.isfinite(s['daily_sr'])]; n_tr = N_TRIALS_SLOTS * 3
     try:
