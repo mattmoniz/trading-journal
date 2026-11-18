@@ -1,0 +1,283 @@
+"""Incremental tick-level simulator for every fire in active_setups (ACTIVE + SHADOW, RTH + Globex).
+Reads a watermark (last fully simulated session date), simulates only ended sessions after it whose
+tick parquet exists, and idempotently appends to scratch/fire_sim/fire_sim_outcomes.parquet.
+
+Usage:
+  scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/simulate_fires.py --backfill-from 2026-06-15
+  scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/simulate_fires.py
+"""
+import os
+import sys
+import time
+import json
+import datetime
+import argparse
+import subprocess
+from zoneinfo import ZoneInfo
+import numpy as np
+import pandas as pd
+
+ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+MSM_DIR = os.path.join(ROOT, 'scripts', 'msm')
+if MSM_DIR not in sys.path:
+    sys.path.insert(0, MSM_DIR)
+
+import store
+from fills import REALISTIC, STRESS
+from fire_sim import simulate_fire, session_close_sec
+
+ET = ZoneInfo('America/New_York')
+SIM_VERSION = 'fire_sim_v1'
+SEALED_START = '2025-05-17'
+SEALED_END = '2026-06-14'
+BACKFILL_MIN = '2026-06-15'
+
+
+def _ts_to_session_sec(ts_str, open_utc_us):
+    dt = datetime.datetime.fromisoformat(str(ts_str))
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=ET)
+    else:
+        dt = dt.astimezone(ET)
+    return (dt.timestamp() * 1_000_000 - open_utc_us) / 1e6
+
+
+def log_explore_look(data_window):
+    payload = {
+        'family': 'fire_sim_telemetry_20261118',
+        'dataWindow': data_window,
+        'kind': 'EXPLORE',
+        'tests': 0,
+        'label': 'every-fire tick simulation (telemetry, no test)',
+        'script': 'scripts/fire_sim/simulate_fires.py',
+    }
+    r = subprocess.run(
+        ['node', os.path.join(MSM_DIR, 'log_look.mjs'), json.dumps(payload)],
+        capture_output=True, text=True, cwd=ROOT,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(f'log_look failed: {r.stderr or r.stdout}')
+    return json.loads(r.stdout.strip().splitlines()[-1])['id']
+
+
+def read_watermark(path):
+    if not os.path.exists(path):
+        return None
+    val = open(path).read().strip()
+    return val or None
+
+
+def write_watermark(path, d):
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    store.atomic_write(path, lambda t: open(t, 'w').write(d + '\n'))
+
+
+def run_sim(
+    fires_path,
+    out_path,
+    watermark_path,
+    backfill_from=None,
+    log_look=True,
+    print_globex_sample=False,
+    now_utc_us=None,
+):
+    t0 = time.monotonic()
+    if backfill_from is not None:
+        if backfill_from < BACKFILL_MIN or (SEALED_START <= backfill_from <= SEALED_END):
+            raise RuntimeError(f'Refusing sealed/pre-backfill date {backfill_from}; must be >= {BACKFILL_MIN}')
+
+    fires = pd.read_parquet(fires_path)
+    if len(fires) == 0:
+        print('No fires in input parquet; exiting.')
+        return {'simulated_rows': 0, 'sessions': 0, 'elapsed_s': round(time.monotonic() - t0, 3)}
+
+    # Guard against sealed window rows ever sneaking in
+    bad_dates = fires[(fires['session_date'] >= SEALED_START) & (fires['session_date'] <= SEALED_END)]
+    if len(bad_dates) > 0:
+        raise RuntimeError(f'Found {len(bad_dates)} rows in sealed window {SEALED_START}..{SEALED_END}')
+
+    wm = read_watermark(watermark_path)
+    if backfill_from is not None:
+        cand_dates = sorted(d for d in fires['session_date'].dropna().unique() if d >= backfill_from)
+    else:
+        if wm is None:
+            raise RuntimeError(f'Watermark not found at {watermark_path}; run with --backfill-from {BACKFILL_MIN} first.')
+        cand_dates = sorted(d for d in fires['session_date'].dropna().unique() if d > wm)
+
+    if now_utc_us is None:
+        now_utc_us = int(time.time() * 1_000_000)
+
+    target_dates = []
+    skipped_unended = []
+    skipped_no_ticks = []
+    for d in cand_dates:
+        if now_utc_us < store.session_close_utc_us(d):
+            skipped_unended.append(d)
+            continue
+        tick_path = os.path.join(store.TICKS, 'NQ', f'{d}.parquet')
+        if not os.path.exists(tick_path):
+            skipped_no_ticks.append(d)
+            continue
+        target_dates.append(d)
+
+    if not target_dates:
+        elapsed = round(time.monotonic() - t0, 3)
+        print(f'Incremental: 0 new ended sessions with ticks (watermark={wm}, skipped_unended={skipped_unended}, skipped_no_ticks={len(skipped_no_ticks)}), elapsed={elapsed}s')
+        return {'simulated_rows': 0, 'sessions': 0, 'elapsed_s': elapsed, 'watermark': wm}
+
+    if log_look:
+        look_id = log_explore_look(f'{target_dates[0]}..{target_dates[-1]}')
+        print(f'Logged look id={look_id} for {target_dates[0]}..{target_dates[-1]}')
+
+    now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
+    sim_rows = []
+    globex_samples = []
+
+    for d in target_dates:
+        s = store.load_session(d, 'NQ')
+        if s is None or len(s) == 0:
+            continue
+        sec = s['sec'].values
+        px = s['price'].values
+        open_us = store.session_open_utc_us(d)
+        sess_close_s = session_close_sec(d)
+
+        g = fires[fires['session_date'] == d]
+        for r in g.itertuples():
+            valid_geom = (
+                pd.notna(r.entry_zone_low) and pd.notna(r.entry_zone_high)
+                and pd.notna(r.stop_level) and pd.notna(r.t1_level)
+                and pd.notna(r.expires_at) and pd.notna(r.is_long)
+                and float(r.entry_zone_low) <= float(r.entry_zone_high)
+            )
+            rec = {
+                'id': int(r.id),
+                'trade_date': str(r.trade_date),
+                'session_date': str(r.session_date),
+                'fired_at': str(r.fired_at),
+                'expires_at': str(r.expires_at) if pd.notna(r.expires_at) else None,
+                'create_lag_min': float(r.create_lag_min) if pd.notna(r.create_lag_min) else np.nan,
+                'setup_type': str(r.setup_type),
+                'origin_status': str(r.origin_status),
+                'is_cluster_primary': bool(r.is_cluster_primary),
+                'pass_real': bool(r.pass_real),
+                'pass_mtm': bool(r.pass_mtm),
+                'bet_class': str(r.bet_class),
+                'strategy_family': str(r.strategy_family),
+                'base_level': str(r.base_level),
+                'direction': str(r.direction) if pd.notna(r.direction) else None,
+                'session': str(r.session),
+                'entry_kind': str(r.entry_kind),
+                'is_sim_forward': bool(r.is_sim_forward),
+                'sim_forward_added_date': str(r.sim_forward_added_date) if pd.notna(r.sim_forward_added_date) else None,
+                'sim_forward_read_at': int(r.sim_forward_read_at) if pd.notna(r.sim_forward_read_at) else np.nan,
+                'sim_forward_prereg': str(r.sim_forward_prereg) if pd.notna(r.sim_forward_prereg) else None,
+                'sim_exit_model': str(r.sim_exit_model) if hasattr(r, 'sim_exit_model') and pd.notna(r.sim_exit_model) else 'STOP_TARGET_EXPIRY',
+                'valid_geometry': bool(valid_geom),
+                'sim_version': SIM_VERSION,
+                'simulated_at': now_iso,
+            }
+
+            if not valid_geom:
+                for tag in ('R', 'S'):
+                    rec[f'filled_{tag}'] = False
+                    rec[f'fill_mode_{tag}'] = 'INVALID_GEOM'
+                    rec[f'outcome_{tag}'] = 'INVALID_GEOM'
+                    rec[f'dollars_{tag}'] = 0.0
+                    rec[f'entry_{tag}'] = np.nan
+                    rec[f'exit_{tag}'] = np.nan
+                    rec[f't_entry_{tag}'] = np.nan
+                    rec[f't_exit_{tag}'] = np.nan
+                    rec[f'mae_pts_{tag}'] = 0.0
+                    rec[f'mfe_pts_{tag}'] = 0.0
+            else:
+                t_dec = _ts_to_session_sec(r.fired_at, open_us)
+                t_exp = _ts_to_session_sec(r.expires_at, open_us)
+                rth = (str(r.session) == 'RTH')
+                t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
+                side = 1 if int(r.is_long) == 1 else -1
+
+                for band, tag in ((REALISTIC, 'R'), (STRESS, 'S')):
+                    res = simulate_fire(
+                        sec, px, t_dec, t_close, side,
+                        float(r.entry_zone_low), float(r.entry_zone_high),
+                        float(r.stop_level), float(r.t1_level),
+                        band, rth=rth,
+                    )
+                    rec[f'filled_{tag}'] = bool(res['filled'])
+                    rec[f'fill_mode_{tag}'] = res['fill_mode']
+                    rec[f'outcome_{tag}'] = res['outcome']
+                    rec[f'dollars_{tag}'] = float(res['dollars'])
+                    rec[f'entry_{tag}'] = float(res['entry']) if np.isfinite(res['entry']) else np.nan
+                    rec[f'exit_{tag}'] = float(res['exit']) if np.isfinite(res['exit']) else np.nan
+                    rec[f't_entry_{tag}'] = float(res['t_entry']) if np.isfinite(res['t_entry']) else np.nan
+                    rec[f't_exit_{tag}'] = float(res['t_exit']) if np.isfinite(res['t_exit']) else np.nan
+                    rec[f'mae_pts_{tag}'] = float(res['mae_pts'])
+                    rec[f'mfe_pts_{tag}'] = float(res['mfe_pts'])
+
+                if print_globex_sample and not rth and len(globex_samples) < 5 and rec['filled_R']:
+                    globex_samples.append({
+                        'id': rec['id'], 'trade_date': rec['trade_date'], 'session_date': rec['session_date'],
+                        'fired_at': rec['fired_at'], 'expires_at': rec['expires_at'],
+                        't_dec': round(t_dec, 1), 't_close': round(t_close, 1),
+                        'setup_type': rec['setup_type'], 'direction': rec['direction'],
+                        'outcome_R': rec['outcome_R'], 'entry_R': rec['entry_R'], 'exit_R': rec['exit_R'],
+                        'dollars_R': rec['dollars_R'],
+                    })
+
+            sim_rows.append(rec)
+
+    df_new = pd.DataFrame(sim_rows)
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    if os.path.exists(out_path):
+        df_old = pd.read_parquet(out_path)
+        new_ids = set(df_new['id'].astype(int).tolist())
+        keep_mask = ~((df_old['id'].astype(int).isin(new_ids)) & (df_old['sim_version'] == SIM_VERSION))
+        df_all = pd.concat([df_old[keep_mask], df_new], ignore_index=True)
+    else:
+        df_all = df_new
+
+    df_all = df_all.sort_values(['fired_at', 'id']).reset_index(drop=True)
+    store.atomic_write(out_path, lambda t: df_all.to_parquet(t, index=False))
+
+    new_wm = max(target_dates)
+    if wm is None or new_wm > wm:
+        write_watermark(watermark_path, new_wm)
+
+    elapsed = round(time.monotonic() - t0, 3)
+    print(f'Simulated {len(df_new)} fires across {len(target_dates)} sessions ({target_dates[0]}..{target_dates[-1]}) in {elapsed}s; total stored={len(df_all)}; watermark={max(wm or "", new_wm)}')
+    if print_globex_sample and globex_samples:
+        print('5 hand-picked Globex fires (session mapping check):')
+        for g in globex_samples:
+            print(' ', json.dumps(g))
+
+    return {
+        'simulated_rows': len(df_new),
+        'total_rows': len(df_all),
+        'sessions': len(target_dates),
+        'elapsed_s': elapsed,
+        'watermark': max(wm or '', new_wm),
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--fires', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet'))
+    ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet'))
+    ap.add_argument('--watermark', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'watermark.txt'))
+    ap.add_argument('--backfill-from', default=None)
+    ap.add_argument('--no-log-look', action='store_true')
+    ap.add_argument('--print-globex-sample', action='store_true')
+    args = ap.parse_args()
+    run_sim(
+        fires_path=args.fires,
+        out_path=args.out,
+        watermark_path=args.watermark,
+        backfill_from=args.backfill_from,
+        log_look=not args.no_log_look,
+        print_globex_sample=args.print_globex_sample,
+    )
+
+
+if __name__ == '__main__':
+    main()

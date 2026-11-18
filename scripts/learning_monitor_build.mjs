@@ -12,6 +12,7 @@ import { simForwardTestSummary } from './lib/simForwardTestSummary.mjs';
 import { capitulationShadowSummary } from './lib/capitulationShadowSummary.mjs';
 import { msmH60WatchSummary } from './lib/msmH60WatchSummary.mjs';
 import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
+import { fireSimSummary } from './lib/fireSimSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
 import fs from 'fs';
 import { query } from '../server/db.js';
@@ -129,6 +130,7 @@ async function main() {
   out.capitulationShadow = await capitulationShadowSummary();
   try { out.msmH60Watch = await msmH60WatchSummary(); } catch (e) { console.error('msmH60Watch skipped:', e.message); }   // 2026-11-18 60-min model watch-only log (fires only, P&L sealed; cv-112 tolerant)
   out.levelConfluence = await levelConfluenceSummary();
+  try { out.fireSimBoard = await fireSimSummary(); } catch (e) { console.error('fireSimBoard skipped:', e.message); }   // 2026-11-18 every-fire tick sim + EB shrinkage leaderboard (cv-112 tolerant)
   try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
   try { out.structureModel = JSON.parse(fs.readFileSync(new URL('../public/structure_model.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.structureModel = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // the shadow next-hour range model's history (scripts/structure_model/build_payload.py): a separate file so this build never recomputes it
   if (print) { console.log(JSON.stringify({ days: allDays.length, arms: Object.fromEntries(Object.entries(arms).map(([k, v]) => [k, v.length])), firedVsSkipped, race: Object.fromEntries(Object.entries(race).map(([k, v]) => [k, { attempts: v.attempts.length, open: v.open }])), delay: out.delay.slice(-5), brokerEvidence: bk }, null, 1)); return; }
