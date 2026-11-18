@@ -40,9 +40,11 @@ export async function getDetectorHealth() {
     { key: 'tell', name: 'AMT tell sidecar', ...classifyDaemon(tell, { expectRunning: marketWeek }), fix: 'restarts with the server' },
   ];
   // MSM Head 1 live sidecar: systemd timer 09:31-15:00; judged by its own log for today.
-  const sc = path.join(ROOT, 'scratch', 'msm', 'live', `sidecar_${now.date}.log`); const scAge = fileAgeMin(sc);
+  // judged by its per-minute output file (scratch/msm/live/<date>.jsonl); under systemd its text log goes to the journal, not sidecar_<date>.log
+  // (FIX 2026-11-18 11:00 ET: the old check read sidecar_<date>.log and showed a false DOWN while the sidecar wrote every minute)
+  const sc = path.join(ROOT, 'scratch', 'msm', 'live', `${now.date}.jsonl`); const scAge = fileAgeMin(sc);
   items.push({ key: 'msmSidecar', name: 'Market-state sidecar', fix: 'systemctl --user start msm-sidecar.service',
-    ...(rthWindow ? (scAge != null && scAge < 10 ? { state: 'OK', detail: `log updated ${Math.round(scAge)} min ago` } : { state: 'DOWN', detail: scAge == null ? 'no log for today' : `log silent ${Math.round(scAge)} min` })
+    ...(rthWindow ? (scAge != null && scAge < 10 ? { state: 'OK', detail: `forecast written ${Math.round(scAge)} min ago` } : { state: 'DOWN', detail: scAge == null ? 'no forecast file for today' : `no forecast for ${Math.round(scAge)} min` })
       : { state: 'IDLE', detail: 'runs 09:31-15:00 ET on weekdays' }) });
   // MSM nightly: last_done should be the latest weekday whose 17:15 run has passed.
   let lastDone = null; try { lastDone = fs.readFileSync(path.join(ROOT, 'scratch', 'msm', 'nightly', 'last_done'), 'utf8').trim(); } catch { /* missing */ }
