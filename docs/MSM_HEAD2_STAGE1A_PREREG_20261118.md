@@ -1,4 +1,4 @@
-# Pre-registration DRAFT v2 (NOT FROZEN; drafted by Hydrogen High job 23, audited and edited by Claude 2026-11-17: 87 dates through 11-16, +-150 s clock window for the OFI scale, co-025 verbatim, NQ spread wording; next: Hydrogen High critique + build + harness, then freeze): MSM Head 2 STAGE 1a — order-book direction primary (CKS OFI + Micro-Price Divergence) on depth-era explore (RTH)
+# Pre-registration DRAFT v3 (NOT FROZEN; drafted by Hydrogen High job 23, audited and edited by Claude 2026-11-17: 87 dates through 11-16, +-150 s clock window for the OFI scale, co-025 verbatim, NQ spread wording; v3 20:55 ET: Hydrogen High job 26 critique scratch/hydrogen_msm_stage1a_prereg_critique_job26_20261117.md audited (claims re-checked: row -1 wrap, section 7 vs 10 contradiction, build_*.json keys depth_code/tick_code, 15/87 dates with a >= 5 s gap, chi-square false-fail ~18%) and all 5 MUSTs applied, with Claude pins: noise B = 2,000, planted injection into Delta_mid, stall-flag lookahead accepted; next: job 27 evaluator audit + harness, then freeze): MSM Head 2 STAGE 1a — order-book direction primary (CKS OFI + Micro-Price Divergence) on depth-era explore (RTH)
 
 Blueprint and staged plan: `docs/MSM_NEXT_PHASE_DIRECTION_BLUEPRINT_20261117.md` (with user's Micro-Price Divergence addendum), `docs/MSM_HEAD2_STAGE1_DESIGN_MAP_20261117.md` (Hydrogen High job 17 critique `scratch/hydrogen_msm_head2_stage1_design_critique_20261117.md` audited and adopted, contract check, job 18 `features_s1.py` audited and adopted, job 19 KDE Phase 2 parked), and `docs/MSM_HEAD2_STAGE2_PREREG_20261117.md` (house format and Amendment A1 lessons). Stage 2 (tick-only direction on 2023–2025 explore) did NOT pass (`docs/MSM_HEAD2_STAGE2_RESULT_20261117.md`, look 412). Stage 1 tests whether order-book queue sizes (`.depth`, available from 2026-06+ only) carry directional information beyond trade-side flow and momentum after our ~15 s execution delay.
 
@@ -34,7 +34,7 @@ Globex is excluded from Stage 1a (needs two-UTC-file session stitching and separ
 
 A trade date `d` in `2026-06-15..2026-11-17` enters the Stage 1a sample iff ALL of the following **outcome-blind** checks pass:
 1. **Selected depth file:** `d` appears in `scratch/hydrogen_msm/head2/depth_selected.csv` with `error == ""` and `has_rth == True`.
-2. **Build & contract parity:** `scratch/msm/head2/stage1/bbo/build_<d>.json` exists with `has_rth == True` and `scale_check == "OK"` — meaning `depth_contract_code == tick_store_code` AND `0.98 <= book_mid_median / tick_median <= 1.02` (`depth_reader.detect_price_scale()` threshold `1e5`).
+2. **Build & contract parity:** `scratch/msm/head2/stage1/bbo/build_<d>.json` exists with `has_rth == True` and `scale_check == "OK"` — meaning `depth_code == tick_code` AND `0.98 <= book_mid_median / tick_median <= 1.02` (`depth_reader.detect_price_scale()` threshold `1e5`).
 3. **Full RTH coverage:** `rth_gaps_gt_60s == 0`, `rth_missing_open_s <= 60.0`, and `rth_missing_close_s <= 60.0` in `depth_selected.csv`.
 4. **Upstream MSM exclusions:** `d` is NOT in `eval_head1.exclusions(NQ_minutes)` (`bad` tick-vs-DB validation != `OK`, `unsafe` roll stitches in `scripts/lib/data/nq_roll_stitches.json`, `roll` transition dates, or `thin` RTH < 380 minutes).
 5. **Downstream 1 s features & ticks present:** `scratch/msm/ticks/NQ/<d>.parquet` exists and `scratch/msm/head2/stage1/feat1s/feat_<d>.parquet` (`scripts/msm/features_s1.py`) exists with `23,400` rows and `stats_<d>.json` has `no_valid_state_secs == 0`.
@@ -62,16 +62,18 @@ Base table: `scratch/msm/head2/stage1/feat1s/feat_<date>.parquet` (`scripts/msm/
 
 **Decision grid:**
 - Regular **5-second RTH grid**, indexed by seconds since `09:30:00 ET`:
-  $$i_k \in \{300, 305, 310, \dots, i_{\max}(\text{delay}, T)\}$$
-  corresponding to ET wall-clock `09:35:00 ET` through `15:55:00 ET - (delay + T)`:
-  - `delay = 15 s, T = 60 s`: `i_k in [300, 23025]` (`09:35:00` to `15:53:45 ET`, `4,546` grid points/day).
-  - `delay = 15 s, T = 300 s`: `i_k in [300, 22785]` (`09:35:00` to `15:49:45 ET`, `4,498` grid points/day).
-  - `delay = 15 s, T = 900 s` (descriptive): `i_k in [300, 22185]` (`09:35:00` to `15:39:45 ET`, `4,378` grid points/day).
-  - Descriptive delay decay curve `delay in {0, 1, 5, 15, 60 s}` at `T = 60 s`: common grid `i_k in [300, 22980]` (`09:35:00` to `15:53:00 ET`, `4,537` grid points/day) so all 5 delays compare identical timestamps.
-- Rationale for `09:35:00` start and `15:55:00 - (delay + T)` end: `09:35:00` guarantees 300 full RTH seconds for the 5-minute trailing return control and avoids opening-bell volatility; `15:55:00` stops clear of the final 5-minute MOC closing imbalance window.
+  $$i_k \in \{305, 310, 315, \dots, i_{\max}(\text{delay}, T)\}$$
+  corresponding to ET wall-clock `09:35:05 ET` through `15:55:00 ET - (delay + T)`:
+  - `delay = 15 s, T = 60 s`: `i_k in [305, 23025]` (`09:35:05` to `15:53:45 ET`, `4,545` grid points/day).
+  - `delay = 15 s, T = 300 s`: `i_k in [305, 22785]` (`09:35:05` to `15:49:45 ET`, `4,497` grid points/day).
+  - `delay = 15 s, T = 900 s` (descriptive): `i_k in [305, 22185]` (`09:35:05` to `15:39:45 ET`, `4,377` grid points/day).
+  - Descriptive delay decay curve `delay in {0, 1, 5, 15, 60 s}` at `T = 60 s`: common grid `i_k in [305, 22980]` (`09:35:05` to `15:53:00 ET`, `4,536` grid points/day) so all 5 delays compare identical timestamps.
+- Rationale for `09:35:05` start (job 26 MUST 1) and `15:55:00 - (delay + T)` end: `mid(i - 300)` reads row `i - 301`; at `i = 300` that is row `-1`, which unguarded NumPy indexing wraps to `15:59:59 ET` (end-of-day lookahead). `i >= 305` keeps `i - 301 >= 4`; the evaluator asserts `i - 301 >= 0`. `15:55:00` stops clear of the final 5-minute MOC closing imbalance window.
 - **Valid-point mask at decision index `i` (decision time `t = rth_start_s + i`):** keep `i` iff:
-  1. `stall_flag` is `False` on every row in `[i - 30, i)` (past 30 s feature window);
+  1. `stall_flag` is `False` on every row in `[i - 30, i)` (past 30 s feature window; outcome rows `[i, i + delay + T]` are NOT masked on future `stall_flag` in the primary run, to avoid conditioning on post-decision feed events);
   2. `OFI_30s`, `mp_mid_30s`, `mp_last_30s`, all 3 controls (`r_mid_30s`, `r_mid_300s`, `tr_imb_30s`), and the outcome `Delta_mid` are all finite (`not NaN`).
+- **Outcome-stall sensitivity (reported, not gated):** `rho_bar_day` and `rho_pool` also reported after excluding `i` where `stall_flag` is `True` at either outcome endpoint row (`i + delay - 1` or `i + delay + T - 1`). 15 of the 87 clean dates have an RTH BBO gap `>= 5 s` (max `59.1 s`, 2026-09-21); `features_s1.py` forward-fills BBO across a gap.
+- **Accepted deviation (Claude, hr-035):** `stall_flag` marks `[gap_start, gap_end + 60 s)` once a gap is `>= 5 s`, so its first up to 5 s are flagged with up to 5 s of feed-gap lookahead (job 26 note 2). It is a data-quality mask on a direction-symmetric feed event, touches at most ~1 grid point per gap on 15 dates, and is kept; the evaluator prints the number of grid points it drops.
 
 ---
 
@@ -80,13 +82,14 @@ Base table: `scratch/msm/head2/stage1/feat1s/feat_<date>.parquet` (`scripts/msm/
 At decision time `t = rth_start_s + i`, all three features read ONLY rows `s in [i - 30, i)` (strictly `< t`). All three have **prior fixed sign `+1`** (positive = bullish / upward mid-price pressure) and **mirror class `NEGATED`** under price reflection (`P -> 2*p0 - P`, bid `<->` ask).
 
 1. **`OFI_30s` — normalized 30 s CKS Order-Flow Imbalance:**
-   - Raw 30 s sum:
-     $$\text{ofi\_30s\_raw}_{d,i} = \sum_{s = i - 30}^{i - 1} \text{ofi\_1s}_{d,s}$$
+   - Raw 30 s sum (defined for every second index $u \in [30, 23400]$):
+     $$\text{ofi\_30s\_raw}_{d,u} = \sum_{s = u - 30}^{u - 1} \text{ofi\_1s}_{d,s}$$
+     flagged feature-valid at `(d, u)` iff `stall_flag[d, s] == False` for all $s \in [u - 30, u)$ (independent of `Delta_mid` and `T`, so `OFI_30s` is identical across horizons).
    - **Causal normalization** (Design Map MUST 5: eliminates the ~3x cross-regime SD drift and diurnal volume curvature):
-     - Let $\mathcal{D}_{20}(d)$ be the up to `20` most recent clean dates strictly before `d` (`d' < d`). The same-clock reference set $R_{d,i}$ = all valid values `ofi_30s_raw[d', j]` with $d' \in \mathcal{D}_{20}(d)$ and grid index $j \in [i - 150, i + 150]$ (a +-150 s clock window on PRIOR dates only, so a value at a later clock on an earlier day is still causal; Claude edit 2026-11-17: one same-second value per day gave only 20 points per scale).
-     - If $|\mathcal{D}_{20}(d)| \ge 5$, compute the trailing same-clock median absolute deviation:
+     - Let $\mathcal{D}_{20}(d)$ be the up to `20` most recent clean sample dates strictly before `d` (`d' < d`, sorted by ISO date string, excluded dates skipped). The same-clock reference set $R_{d,i}$ = all feature-valid values `ofi_30s_raw[d', j]` with $d' \in \mathcal{D}_{20}(d)$ and **1-second** index $j \in [\max(30, i - 150), \min(23399, i + 150)]$ (a +-150 s clock window on PRIOR dates only, ~301 seconds per day, so a value at a later clock on an earlier day is still causal; Claude edit 2026-11-17: one same-second value per day gave only 20 points per scale).
+     - If $|\mathcal{D}_{20}(d)| \ge 5$ and $|R_{d,i}| \ge 60$, compute the raw trailing same-clock median absolute deviation (no `1.4826` factor):
        $$m_{d,i} = \text{median}(R_{d,i}), \quad \text{scale}_{d,i} = \text{median}(|R_{d,i} - m_{d,i}|)$$
-     - **Stated fallback** (when $|\mathcal{D}_{20}(d)| < 5$, i.e. the first 5 clean dates `2026-07-10..2026-07-16`, or if $\text{scale}_{d,i} \le 0$): compute the **trailing 60-minute within-session MAD** of 1-second `ofi_30s_raw` over $s \in [\max(30, i - 3600), i)$ (at `i >= 300`, at least `270` seconds = `4.5` min are always available; requiring $\ge 60$ non-stall seconds; if still $\le 0$, floor at `1.0`).
+     - **Stated fallback** (when $|\mathcal{D}_{20}(d)| < 5$, i.e. the first 5 clean dates `2026-07-10..2026-07-16`, or $|R_{d,i}| < 60$, or $\text{scale}_{d,i} \le 0$): the raw **trailing 60-minute within-session MAD** of feature-valid 1-second `ofi_30s_raw` over $s \in [\max(30, i - 3600), i)$ (at `i >= 305`, at least `275` seconds are available; requiring $\ge 60$ feature-valid seconds; if fewer or still $\le 0$, floor at `1.0`).
      - Normalized feature:
        $$\text{OFI\_30s}_{d,i} = \frac{\text{ofi\_30s\_raw}_{d,i}}{\max(\text{scale}_{d,i}, 10^{-6})}$$
 
@@ -113,7 +116,8 @@ $$\Delta\text{mid}(i; \text{delay}, T) = \text{mid}(i + \text{delay} + T) - \tex
 
 - **Registered cells (Holm family of `6`, gated):** `delay = 15 s` ONLY $\times$ `{OFI_30s, mp_mid_30s, mp_last_30s}` $\times$ `T in {60 s, 300 s (5 min)}`.
 - **Descriptive longer horizon (uncounted):** `delay = 15 s`, `T = 900 s (15 min)` for all 3 features.
-- **Descriptive decay curve (uncounted except `delay = 15 s`):** `delay in {0, 1, 5, 15, 60 s}` at `T = 60 s` on the common grid `i_k in [300, 22980]` for `OFI_30s`, `mp_mid_30s`, `mp_last_30s`, plus `mp_mid_inst` and `mp_last_inst` (diagnoses whether a real fast signal is killed by the 15 s Node/DTC order path).
+- **Descriptive decay curve (uncounted except `delay = 15 s`):** `delay in {0, 1, 5, 15, 60 s}` at `T = 60 s` on the common grid `i_k in [305, 22980]` for `OFI_30s`, `mp_mid_30s`, `mp_last_30s`, plus `mp_mid_inst` and `mp_last_inst` (diagnoses whether a real fast signal is killed by the 15 s Node/DTC order path).
+- **Anti-leakage boundary for descriptive cells (job 26 MUST 5a):** no descriptive cell (`delay in {0, 1, 5, 60 s}`, `T = 900 s`, `OFI_5s`, `OFI_60s`, `mp_mid_inst`, `mp_last_inst`, `mp_mid_5s`, `mp_last_5s`, `d_mp_mid_30s`) can pass Stage 1a, license Stage 1b, or be re-tested on `2026-06-15..2026-11-17` (closed by this run, section 0 item 5); a descriptive lead can only become a NEW prereg on `2026-11-18+` sessions. The decay curve's `delay = 15 s` column (`[305, 22980]`, `4,536` points/day) omits the last `9` grid points/day of the registered `(f, T = 60 s)` cell (`[305, 23025]`, `4,545`); both are printed and labelled.
 
 ---
 
@@ -121,10 +125,10 @@ $$\Delta\text{mid}(i; \text{delay}, T) = \text{mid}(i + \text{delay} + T) - \tex
 
 ### 6.1 Causal controls (same 5 s grid `i`, strictly `< t`)
 1. **Trailing 30 s mid return:** `r_mid_30s(i) = (mid(i) - mid(i - 30)) / mid(i - 30)` (uses `bid_px/ask_px` at rows `i - 1` and `i - 31`).
-2. **Trailing 5 min mid return:** `r_mid_300s(i) = (mid(i) - mid(i - 300)) / mid(i - 300)` (uses rows `i - 1` and `i - 301`; always in-session since `i >= 300`).
+2. **Trailing 5 min mid return:** `r_mid_300s(i) = (mid(i) - mid(i - 300)) / mid(i - 300)` (uses rows `i - 1` and `i - 301`; in-session with `i - 301 >= 4` since `i >= 305`; the evaluator asserts `i - 301 >= 0`).
 3. **Trailing 30 s trade-side aggressor imbalance** from `scratch/msm/ticks/NQ/<date>.parquet` (`ts_us`, `size`, `side` in `{+1, -1, 0}`):
    $$\text{tr\_imb\_30s}(i) = \frac{\sum_{\tau \in [t - 30, \, t - 0.001)} \text{side}_\tau \cdot \text{size}_\tau}{\sum_{\tau \in [t - 30, \, t - 0.001)} \text{size}_\tau} \quad (\text{0 if denominator} = 0)$$
-   matching the `- 1 ms` `.depth`-vs-`.scid` jitter margin (`features_s1.py#L40`). Standalone ICs of these 3 controls against `Delta_mid` are reported descriptively.
+   matching the `- 1 ms` `.depth`-vs-`.scid` jitter margin (`features_s1.py#L40`); trade timestamps clamped with `np.maximum.accumulate(ts_us)` as in `features_s1.py`, and `side == 0` trades stay in the denominator (job 26 SHOULD 2). Standalone ICs of these 3 controls against `Delta_mid` are reported descriptively.
 
 ### 6.2 Primary IC & Partial IC statistics
 For each cell `(f, T)`:
@@ -138,16 +142,18 @@ For each cell `(f, T)`:
 - **Primary:** **1-day circular block bootstrap** (`block_days = 1`, `B = 10,000`, deterministic seed `20261118`): resample $D$ clean dates with replacement; on each bootstrap sample recompute $\bar{\rho}_{\text{day}}$, $\rho_{\text{pool}}$, $\bar{\rho}_{\text{partial, day}}$, and $\rho_{\text{partial, pool}}$ (note: for pooled Spearman on duplicate sampled days, rank all rows of the resampled $D$-day dataset).
   - Two-sided 95% percentile CI: `[percentile(bs, 2.5), percentile(bs, 97.5)]`.
   - One-sided $p$-value ($H_1: \rho > 0$): `((bs <= 0).sum() + 1) / (B + 1)`.
-- **Sensitivity:** **5-day circular contiguous block bootstrap** (`block_days = 5`, `B = 10,000`) reported for every registered cell.
+- **Sensitivity (reported only, NOT gated in `pass_check()`):** **5-day circular contiguous block bootstrap** (`block_days = 5`, `B = 10,000`, `seed = 20261119`), implemented as `eval_head2.boot_mean` (`nblk = ceil(D / 5)` blocks of 5 consecutive chronologically sorted dates wrapping modulo `D`, truncated to length `D`), reported for every registered cell.
 - **Holm family (`m = 6`):** Holm step-down adjustment applied to the 6 one-sided 1-day block bootstrap $p$-values of $\bar{\rho}_{\text{day}}$.
 
 ### 6.4 Placebos (preserving intra-day autocorrelation and diurnal structure)
-1. **Circular within-day shift placebo (primary null):** on each clean date $d$ independently, draw a uniform integer shift $k_d \in [360, N_d - 360]$ (offset $\ge 30\,\text{min} = 1800\,\text{s}$ on the 5 s grid of length $N_d \approx 4,500$) and circularly roll $f_d \mapsto \text{roll}(f_d, k_d)$ against unshifted $\Delta\text{mid}_d$ (using the full daily grid before any edge mask, or the valid grid). Run **$M = 200$ Monte Carlo draws** (fixed seed) to obtain the null mean, SD, and 95th percentile of $\bar{\rho}_{\text{day}}$ and $\rho_{\text{pool}}$, plus **1 fixed-seed draw** passed through the 1-day block bootstrap.
-2. **Random-other-day shift placebo:** draw a random derangement $\pi$ of clean dates ($\pi(d) \ne d$) and pair $f_{d, i}$ with $\Delta\text{mid}_{\pi(d), i}$ at the identical RTH clock index $i$. Run **$M = 200$ Monte Carlo draws** + **1 fixed-seed draw** through the 1-day block bootstrap.
+1. **Circular within-day shift placebo (primary null):** on each clean date $d$ independently, represent $f_d$ and $\Delta\text{mid}_d$ on the **full daily 5 s grid** `[305, i_max]` of length $N_d$ (`4,545` for `T = 60`, `4,497` for `T = 300`; masked rows set to `NaN`), draw a uniform integer shift $k_d \in \{360, \dots, N_d - 360\}$ inclusive (offset $\ge 30\,\text{min}$), circularly roll $f_d \mapsto \text{roll}(f_d, k_d)$, and correlate over rows where both the rolled $f_d$ and $\Delta\text{mid}_d$ are finite. Run **$M = 200$ Monte Carlo draws** (`seed = 20261120`) to obtain the null mean, SD, and 95th percentile of $\bar{\rho}_{\text{day}}$ and $\rho_{\text{pool}}$, plus **1 fixed-seed draw** (draw `0`, descriptive only, not gated) passed through the 1-day block bootstrap.
+2. **Random-other-day shift placebo:** draw a random derangement $\pi$ of clean dates ($\pi(d) \ne d$) and pair $f_{d, i}$ with $\Delta\text{mid}_{\pi(d), i}$ at the identical RTH clock index $i$, keeping rows where both are finite. Run **$M = 200$ Monte Carlo draws** (`seed = 20261121`) + **1 fixed-seed draw** (draw `0`, descriptive only, not gated) through the 1-day block bootstrap.
 
 ### 6.5 Additional diagnostics (reported, not all gated)
 - Chronological halves, `<= 2026-10-20` vs `> 2026-10-20` split, `price_scale = 100` vs `price_scale = 1` split, top-5-day share of $\sum_d \rho_d$, leave-top-5-days-out $\bar{\rho}_{\text{day}}$.
-- Descriptive gross move: top minus bottom decile (within-day deciles of feature $f$) mean `Delta_mid` in points and MNQ USD (`x $2.00`), reported alongside the observed NQ RTH median `tw_spread_ticks`.
+- Top-5-day share of $\sum_d \rho_d$ is `None` when $\sum_d \rho_d \le 0$.
+- Descriptive gross move & `co-025` MDE: on each clean date $d$, exact within-day rank deciles `bin = floor(10 * (rankdata(f_d, method='first') - 1) / n_d)` in `{0..9}` (tie-safe when `mp_last` saturates at +-1), daily spread `g_d = mean(Delta_mid_d | bin = 9) - mean(Delta_mid_d | bin = 0)`, unweighted mean $\bar{g}$ over the `D = 87` dates in points and MNQ USD (`x $2.00`), 1-day block bootstrap (`B = 10,000`, `seed = 20261118`) for `SE_boot(g_bar)`, realized gross-move MDEs `2.49 * SE_boot` (80% power, one-sided `alpha = 0.05`, the one used for `co-025`) and `3.24 * SE_boot` (worst Holm step), reported with the observed NQ RTH median `tw_spread_ticks`.
+- Outcome-blind feature collinearity (job 26 SHOULD 1): the rank-correlation matrix of the 3 features and 3 controls, and each feature's partial-IC `R^2 = 1 - Var(f_tilde) / Var(f_rank)`.
 - Event-time consistency check on `CUSUM` and `RANDOM` timestamps from `events_rth_live.parquet` (descriptive only, not gated).
 
 ---
@@ -159,7 +165,8 @@ A registered cell `(f, T)` **PASSES** iff ALL of the following hold (applied mec
 2. **Pooled consistency:** $\rho_{\text{pool}} > 0$ AND 1-day block 95% CI lower bound of $\rho_{\text{pool}} > 0$.
 3. **Partial IC incremental over flow & momentum:** 1-day block 95% CI lower bound of $\bar{\rho}_{\text{partial, day}} > 0$ AND point $\rho_{\text{partial, pool}} > 0$.
 4. **Placebo clearance:** observed $\bar{\rho}_{\text{day}} > \max(q_{95,\text{circ}}, \mu_{\text{circ}} + 2\sigma_{\text{circ}})$ across the $M = 200$ circular within-day shift draws AND observed $\bar{\rho}_{\text{day}} > \max(q_{95,\text{other}}, \mu_{\text{other}} + 2\sigma_{\text{other}})$ across the $M = 200$ other-day shift draws.
-5. **Sub-sample stability:** $\bar{\rho}_{\text{day}} > 0$ in BOTH chronological halves, BOTH `price_scale` halves (`100` vs `1`), BOTH `<= 2026-10-20` and `> 2026-10-20` splits, positive after leave-top-5-days-out, and top-5-day share of $\sum_d \rho_d \le 0.50$.
+5. **Sub-sample stability:** $\bar{\rho}_{\text{day}} > 0$ in BOTH chronological halves (`43` / `44` dates), BOTH `price_scale` halves (`100` vs `1`), BOTH `<= 2026-10-20` (`68`) and `> 2026-10-20` (`19`) splits, and positive after leave-top-5-days-out. *(Top-5-day share is reported, not gated (job 26 MUST 2): on `D = 87`, 5 days are 5.7% of the sample and the share gate would reject an MDE-sized real effect about half the time; leave-top-5-days-out already blocks a 5-day fluke.)*
+- **Minimum data per day (job 26 SHOULD 4):** the evaluator asserts `>= 100` valid grid points per clean date per cell and returns `NaN` with a warning on zero variance.
 
 **Stage 1a PASS** = at least 1 of the 6 registered cells satisfies all 5 gates.
 
@@ -205,16 +212,16 @@ Realized SEs and MDEs from the real outcome run (plus descriptive top-vs-bottom 
 
 Before this prereg is frozen and before ANY real future price (`bid_px`, `ask_px` after `t`) is read, the exact Stage 1a evaluator script must pass both synthetic modes using the **real** clean-date `feat1s` feature columns and **real** tick-store `tr_imb_30s`, paired with **synthetic 1-second mid-price paths** (`mid_synth` built by integrating independent synthetic 1-second innovations $\epsilon_{d,s}$, so zero real price outcomes are touched):
 
-1. **Noise mode (`--synthetic noise`, 20 independent seeds):**
-   - $\epsilon_{d,s} \sim \mathcal{N}(0, \sigma_{d,s}^2)$ independent of all features (with realistic intra-day U-shaped 1 s volatility $\sigma_{d,s}$); compute `Delta_mid_synth(i; 15, T)` and `r_mid_30s_synth`, `r_mid_300s_synth` from `mid_synth`.
+1. **Noise mode (`--synthetic noise`, 50 independent seeds; job 26 MUST 4: 20 seeds give ~18% false harness failure on the SD(z) band, chi-square 19 df):**
+   - $\epsilon_{d,s} \sim \mathcal{N}(0, \sigma_{d,s}^2)$ independent of all features, U-shaped 1 s volatility $\sigma_{d,s} = 0.5 \cdot (1 + 2((s / 23400) - 0.5)^2)$; `mid_synth[0] = 25000.0`, `mid_synth[u] = mid_synth[0] + sum_{s<u} eps_{d,s}`; `Delta_mid_synth(i; 15, T)`, `r_mid_30s_synth`, `r_mid_300s_synth` from `mid_synth` with the exact `u - 1` indexing.
+   - Bootstrap `B = 2,000` per noise seed (Claude, runtime: SE Monte-Carlo error ~1.6%, enough to calibrate SD(z); the real run uses `B = 10,000`); full $M = 200$ placebos on seeds `0` and `1` only.
    - **Pass criteria:**
-     - Across $20 \times 6 = 120$ cell-draws, empirical raw one-sided rejection rate (`p_raw < 0.05`) is calibrated near $5\%$ (must be $\le 10\%$, i.e. $\le 12/120$), and SD of $z = \bar{\rho}_{\text{day}} / \text{SE}_{\text{boot}}$ lies in $[0.80, 1.25]$.
-     - Stage 1a `PASS == False` on `20 / 20` noise seeds (0% false stage pass).
-2. **Planted mode (`--synthetic planted`, 1 run):**
-   - Plant a causal signal on **one** feature orthogonal to `tr_imb_30s` (e.g., inject $\kappa \cdot \text{OFI\_30s\_resid}_{d, i}$ into the synthetic move over `[t+15, t+15+60)`, calibrated to yield $\bar{\rho}_{\text{day}} \approx +0.06$ at `T = 60 s`).
-   - **Pass criteria:**
-     - Target planted cell `(OFI_30s, T = 60 s)` satisfies ALL 5 `pass_check()` gates (Holm `p < 0.05`, 1-day and 5-day CIs `> 0`, pooled CI `> 0`, partial IC CI `> 0`, clears both $M=200$ circular and other-day placebos, positive in both chronological halves, both scale halves, `<= 10-20` and `> 10-20`, and leave-top-5-days-out).
-     - Both placebos stay centered near `0` (mean within $\pm 0.005$) and fail to clear the gate.
+     - Across $50 \times 6 = 300$ cell-draws, raw one-sided rejection rate (`p_raw < 0.05`) $\le 9\%$ ($\le 27/300$); SD of $z = \bar{\rho}_{\text{day}} / \text{SE}_{\text{boot}}$ in $[0.80, 1.25]$; SD(z) of $\bar{\rho}_{\text{partial, day}}$ and $\rho_{\text{pool}}$ reported and in $[0.75, 1.35]$.
+     - Stage 1a `PASS == False` on `50 / 50` noise seeds (Gates 1-3 + 5 on all 50; full Gates 1-5 on seeds `0` and `1`).
+2. **Planted mode (`--synthetic planted`, 2 strengths):**
+   - Target `OFI_30s_resid_{d,i}`: `OFI_30s` rank-residualized within day on `tr_imb_30s`, standardized. PINNED method (Claude): $\kappa \cdot \text{OFI\_30s\_resid}_{d,i}$ is added directly to `Delta_mid_synth(i; 15, 60)` AFTER the controls are computed from the pure-noise `mid_synth`, so nothing leaks into any `< t` control; `T = 300 s` cells stay pure noise.
+   - **Strength A (plumbing, $\bar{\rho}_{\text{day}} \approx +0.06$ at `T = 60 s`):** target cell `(OFI_30s, T = 60 s)` passes ALL 5 `pass_check()` gates (Holm `p < 0.05` and 1-day block CI `> 0`, pooled CI `> 0`, partial IC CI `> 0` and pooled point `> 0`, both placebos cleared, all sub-sample splits positive, leave-top-5-days-out positive; the 5-day CI is reported only); both placebos centered near `0` (mean within $\pm 0.005$) and do not clear.
+   - **Strength B (MDE realism, $\bar{\rho}_{\text{day}} \approx +0.022$ at `T = 60 s`, the worst-Holm MDE of section 9):** realized $\text{SE}_{\text{boot}}(\bar{\rho}_{\text{day}})$ within `0.0045-0.0080`, Gate 1 passes, and whether Gates 2-5 pass at MDE strength is recorded (reported, not a harness gate).
 
 ---
 
@@ -239,7 +246,7 @@ Before this prereg is frozen and before ANY real future price (`bid_px`, `ask_px
 - **Never retire on a single estimate or prior.**
 - If Stage 1a is **NOT PASSED**:
   - **Park** the depth-book direction family with exact observed ICs, partial ICs, 1-day / 5-day block CIs, realized MDEs (both IC and descriptive MNQ gross USD/trade), and the `{0, 1, 5, 15, 60 s}` decay curve.
-  - **Retire threshold (`co-025`, verbatim rule, no new IC threshold):** retirement requires **2 pre-registered nulls, each with MDE $\le 0.015 \times \text{ADR20}$** (~7 pt $\approx \$14$ on 1 MNQ). For Stage 1a the MDE that counts is the realized top-minus-bottom-decile gross-move MDE in points (section 6.5) at the registered horizon; the IC MDE is reported, not used for retirement.
+  - **Retire threshold (`co-025`, verbatim rule, no new IC threshold):** retirement requires **2 pre-registered nulls, each with MDE $\le 0.015 \times \text{ADR20}$** (~7 pt $\approx \$14$ on 1 MNQ). For Stage 1a the MDE that counts is `2.49 * SE_boot` of the realized within-day top-minus-bottom rank-decile gross move in points (section 6.5) at the registered horizon; the IC MDE and `3.24 * SE_boot` are reported, not used for retirement.
   - Stage 1a counts as **null #1** (if powered) for `OFI_30s`, `mp_mid_30s`, and `mp_last_30s` at `delay = 15 s` (note look 52 was an earlier instantaneous `imb_best` null, distinct from 30 s time-weighted `mp_mid_30s` and `OFI_30s`).
   - **Next-step tree on NOT PASSED:**
     - If `delay in {0, 1, 5 s}` shows strong raw/partial IC that decays to 0 by `15 s`: log as **execution-latency bottleneck** (signal exists below 15 s, killed by current DTC path; parked until sub-15 s execution exists).
