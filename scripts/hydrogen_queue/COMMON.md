@@ -1,0 +1,5 @@
+COMMON RULES FOR EVERY QUEUED HYDROGEN JOB (written by Claude 2026-11-18; Claude reviews and merges on Sunday 2026-11-22):
+- Work ONLY in your own git worktree on a new branch: `git worktree add ../tj-hydrogen-<job> -b hydrogen/<job>` from the trading-journal repo, and commit there. Never edit the main working tree, never merge, never push, never restart the server or any service, never touch the database except read-only SELECTs, place no orders.
+- Never read outcomes of the sealed window 2025-05-17..2026-06-14. Blind forward tests (the 12 SIM_FORWARD_TEST streams after their addedDate, the H60 watch log P&L, U1) stay blind.
+- Python under `scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore ...`; at most 2 heavy processes.
+- Finish with a report at scratch/hydrogen_queue_reports/<job>.md in the MAIN repo path (/home/mmoniz/trading-journal/scratch/hydrogen_queue_reports/): first line DONE / PARTIAL / BLOCKED, the branch name, what you built, verbatim test output, open questions for Claude.

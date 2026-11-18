@@ -1,0 +1,3 @@
+Hydrogen job queue (Claude, 2026-11-18). Start any job from the repo root; each runs on its own branch and reports to scratch/hydrogen_queue_reports/:
+  cd /home/mmoniz/trading-journal && mkdir -p scratch/hydrogen_queue_reports && agy --add-dir /home/mmoniz/trading-journal --model "Gemini 4 Hydrogen (High)" --print "$(cat scripts/hydrogen_queue/COMMON.md scripts/hydrogen_queue/job_A_level_variants.md)" --print-timeout 180m > scratch/hydrogen_queue_reports/job_A_stdout.log 2>&1
+(replace job_A_level_variants.md / job_A with job_B_promotion_ladder.md / job_B or job_C_amber_banner.md / job_C). Run one at a time. Claude reviews and merges on Sunday.
