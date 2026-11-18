@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-17 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-18 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-184 documents · 362 looks since 2026-10-25 · 1312 claims since 2026-10-25
+185 documents · 362 looks since 2026-10-25 · 1312 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1000,6 +1000,11 @@ Pre-registration: market-state model Head 1 (activity) — FORWARD reads (writte
 ## MSM_HEAD1_SEALED_PREREG_20261117
 Pre-registration: market-state model Head 1 (ACTIVITY) — the ONE SEALED-YEAR SPEND (written 2026-11-17 ~08:20 ET, before any sealed label is
 - Looks (3): #400 msm_head1_sealed_20261117_dry (EXPLORE, 0 tests, 2026-11-17); #401 msm_head1_sealed_20261117_dry (EXPLORE, 0 tests, 2026-11-17); #402 msm_head1_sealed_20261117 (SEALED, 4 tests, 2026-11-17)
+- Claims: none recorded against this doc
+
+## MSM_HEAD2_STAGE1_DESIGN_MAP_20261117
+MSM Head 2 STAGE 1 (depth era): design map — DRAFT for Hydrogen High critique (no labels read)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## MSM_HEAD2_STAGE2_PREREG_20261117
