@@ -8,8 +8,10 @@ Prints PASS / FAIL for each of (a)-(e):
   (d) Antisymmetry: score(x) = -score(mirror(x)) to 1e-9.
   (e) Sample hygiene: no label column is read or present for 2025-05-17..2026-11-17.
 """
+import json
 import os
 import sys
+import tempfile
 
 import numpy as np
 import pandas as pd
@@ -192,6 +194,80 @@ def test_e_no_labels_warmup():
     return ok
 
 
+def test_f_exclusions():
+    """Verify excluded dates (bad/unsafe/roll/thin) are skipped by cmd_day and never mutate state/ledger."""
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
+    bad, unsafe, roll, thin = E1.exclusions(mn)
+    excl = sorted(bad | unsafe | roll | thin)
+    assert len(excl) > 0, 'expected at least one excluded date'
+    sample_excl = excl[-1]
+
+    with tempfile.TemporaryDirectory() as tmp:
+        orig_out_sf = FH60.OUT_DIR_SF
+        FH60.OUT_DIR_SF = tmp
+        try:
+            state_path = os.path.join(tmp, 'threshold_state.json')
+            init_state = {'lookback': 60, 'min_dates': 20, 'last_date': '2026-11-17', 'history': []}
+            with open(state_path, 'w') as f:
+                json.dump(init_state, f)
+
+            # Temporarily allow sample_excl to pass FORWARD_FROM check via dry_run=True
+            # and verify cmd_day skips it without error or state change
+            FH60.cmd_day(sample_excl, dry_run=True, model_mode='sf')
+            after_state = json.load(open(state_path))
+            ok_state = after_state == init_state
+            ok_no_ledger = not os.path.exists(os.path.join(tmp, 'ledger.parquet'))
+        finally:
+            FH60.OUT_DIR_SF = orig_out_sf
+
+    ok = ok_state and ok_no_ledger
+    print(
+        f"{'PASS' if ok else 'FAIL'} (f) exclusions: date={sample_excl} "
+        f"state_unchanged={ok_state} no_ledger={ok_no_ledger}"
+    )
+    return ok
+
+
+def test_g_blind_count():
+    """Verify cmd_count writes blind msmH60Forward counts (zero P&L/outcome fields)."""
+    with tempfile.TemporaryDirectory() as tmp:
+        orig_out_sf = FH60.OUT_DIR_SF
+        FH60.OUT_DIR_SF = tmp
+        try:
+            ledger = pd.DataFrame({
+                'date': ['2026-11-18', '2026-11-18', '2026-11-18', '2026-11-19', '2026-11-19'],
+                'kind': ['CUSUM', 'CUSUM', 'RANDOM', 'CUSUM', 'RANDOM'],
+                'fired': [True, False, False, True, False],
+                'side': [1, 0, 0, -1, 0],
+                'labeled_at': ['2026-11-18T17:10:00', '2026-11-18T17:10:00', '2026-11-18T17:10:00', None, None],
+            })
+            ledger.to_parquet(os.path.join(tmp, 'ledger.parquet'))
+            counts_file = os.path.join(tmp, 'counts.json')
+            entry = FH60.cmd_count(model_mode='sf', counts_path=counts_file)
+            saved = json.load(open(counts_file))['msmH60Forward']
+            forbidden = {'usd_realistic', 'usd_stress', 'mean_usd_realistic', 'cum_pnl_realistic', 'S1'}
+            ok_blind = not (set(saved.keys()) & forbidden)
+            ok_vals = (
+                saved['sessions'] == 2
+                and saved['labeled_sessions'] == 1
+                and saved['events_cusum'] == 3
+                and saved['events_random'] == 2
+                and saved['fires'] == 2
+                and saved['long_fires'] == 1
+                and saved['short_fires'] == 1
+                and saved['checkpoints'] == [60, 120, 250]
+            )
+        finally:
+            FH60.OUT_DIR_SF = orig_out_sf
+
+    ok = ok_blind and ok_vals
+    print(
+        f"{'PASS' if ok else 'FAIL'} (g) blind_count: blind={ok_blind} vals={ok_vals} "
+        f"sessions={entry['sessions']} fires={entry['fires']}"
+    )
+    return ok
+
+
 if __name__ == '__main__':
     results = [
         test_a_determinism(),
@@ -199,5 +275,7 @@ if __name__ == '__main__':
         test_c_fire_rule_warmup(),
         test_d_antisymmetry(),
         test_e_no_labels_warmup(),
+        test_f_exclusions(),
+        test_g_blind_count(),
     ]
     sys.exit(0 if all(results) else 1)
