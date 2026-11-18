@@ -35,6 +35,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'av-box': 'argonShadow (the card renders its own Next lines from the argonShadow payload, scripts/lib/argonShadowSummary.mjs; improvement register row 19 and CANDIDATE_QUEUE Q4-4 hold the same tree)', 'av-explore': 'details of av-box',
   'sm-box': 'structureModel (the card renders its own Next lines from the structureModel payload, public/structure_model.json; the same tree is registered in monitorNextSteps.js)',
   'lm-cum': 'scoreboard', 'lm-fire': 'scoreboard', 'lm-ml': 'mlUnseen', 'lm-bots': 'bot+tell', 'lm-delay': 'delay', 'lm-race': 'passRace', 'dc-box': 'dayContext', 'oa-box': 'own R.next (ovnArmsSummary)',
+  'lm-notes': 'reading notes (static text, not a test; on the removal list of the queued Hydrogen High job 37)',
   'tc-box': 'tellContext', 'tw-box': 'tellShadow', 'mon-scoreboard': 'details of lm-cum', 'mon-ml': 'details of lm-ml', 'mon-forward': 'forecast+regime', 'mon-gates': 'gates',
   'dc-levels': 'details of dc-box', 'oa-nights': 'details of oa-box', 'tell-alarms': 'Tell tab: integrity alarms, an alert not a test', 'tell-status': 'Tell tab: detector status, not a test',
 };
