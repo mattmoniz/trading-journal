@@ -26,6 +26,8 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'cs-box': 'capitulationShadow (the card renders its own Next lines from the capitulationShadow payload, scripts/lib/capitulationShadowSummary.mjs; improvement register row 30 and docs/CAPITULATION_EXIT_SHADOW_PREREG_20261109.md hold the same tree)',
   'lc-box': 'levelConfluence (the card renders its own Next lines from the levelConfluence payload, scripts/lib/levelConfluenceSummary.mjs; improvement register row 33 and docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md)',
   'jh-box': 'jobHealth (the card renders its own Next lines from the jobHealth payload, server/services/jobHealth.js nextSteps; docs/FABLE_AUDIT_REVIEW_20261110.md BUILD LOG holds the same tree)',
+  'fs-box': 'fireSimBoard (the card renders its own Next lines from the fireSimBoard payload, scripts/lib/fireSimSummary.mjs: watch only, promotion to orders needs a pre-registered rule; ARCHITECTURE every-fire simulation row)',
+  'h60-box': 'msmH60Watch (the card renders its own Next lines from the msmH60Watch payload, scripts/lib/msmH60WatchSummary.mjs; docs/MSM_H60_SCALEFREE_GATEA_RESULT_20261117.md Option 5)',
   'sft-box': 'simForwardTest (the card renders its own Next lines from the payload, scripts/lib/simForwardTestSummary.mjs; prereg A30, register rows 75 and 85)',
   've-box': 'virtualEval (the card renders its own Next lines from the virtualEval payload, scripts/lib/virtualEvalAccount.mjs; work plan step 9, prereg A25)',
   'el-box': 'execLedger (the card renders its own Next lines from the execLedger payload, scripts/lib/execLedgerSummary.mjs; docs/STRATEGY_REVIEW_V31_ANSWER_20261111.md work plan step 1)',

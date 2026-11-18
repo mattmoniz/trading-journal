@@ -130,6 +130,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-124](#wl-124) POC (rotation-direction) gate research and the forward monitor (2026-10-19/20): the gate (65pt leg AGREE/DISAGREE, the POC Gate tab) is not …
 - [wl-125](#wl-125) ML model input trim (2026-10-20): `scripts/ml_meta_labeling/dataset.py` `TRIMMED_COLS` (session cumulative delta, nl30) are excluded from …
 - [wl-126](#wl-126) Sierra .depth reading: price scale varies per file (x100 legacy vs real points in DTC files) and a day can hold the back-month book: use scripts/depth_absorption/depth_reader.py + a contract check.
+- [wl-127](#wl-127) Long-running daemons run as systemd user services (Restart=on-failure, enabled) with a /health heartbeat read by server/services/detectorHealth.js; never only setsid nohup.
 
 ---
 
@@ -833,3 +834,11 @@ Read this entry and the backing `pivotConfluenceAnalysis.js`/`swingPivots.js` fi
 Sierra .depth files: the price scale is NOT fixed (legacy SierraChart files store price x100, SierraChart-DTC files from ~2026-10-06, e.g. NQZ26, store real points) and a day's file may hold the BACK-month book after a roll (June 2026: NQM6 depth while trading was NQU6). Always read prices through scripts/depth_absorption/depth_reader.py (detect_price_scale per file) and check the depth contract against the tick store's contract before using a date.
 Found 2026-11-17 by Hydrogen High job 17 (scale: newer books read ~280 instead of ~28,000 when divided unconditionally) and by Claude's contract check (2026-06-14..06-18 books were NQM6, passing a 2 percent price test because the roll spread is small). Impact audit of past studies: docs/DEPTH_BUG_IMPACT_AUDIT_20261117.md (nothing material).
 How to apply: never divide .depth prices by a constant; reuse detect_price_scale(); for any per-date depth study run the scale_check / contract_code check of scratch/msm/head2/stage1/build_bbo_all.py (book mid within 2 percent of the tick-store median AND depth contract == tick-store contract).
+
+<a id="wl-127"></a>
+
+- **Long-running daemons run as systemd user services (Restart=on-failure, enabled) with a /health heartbeat read by server/services/detectorHealth.js; never only setsid nohup.**
+
+Any long-running daemon (detector, sidecar, watcher) must run as a systemd USER service with Restart=on-failure and be enabled, never only via `setsid nohup` / a hand-run start script, and it must report a heartbeat the Monitor health strip reads.
+Incident 2026-11-16..18: the liquidity-pull detector (scripts/vacuum_live/shadow.py, which feeds VACUUM_EXP and turn-signal Sim1 orders) and the Argon shadow detector were started by hand; both died on 2026-11-16 ~23:10 ET and nothing restarted or flagged them for ~32 hours (all of 2026-11-17 missed). Fixed: ~/.config/systemd/user/vacuum-live.service and argon-shadow.service (Restart=on-failure, RestartSec 30, enabled), run.sh wrappers delegate to systemctl, server/services/detectorHealth.js polls each daemon's /health and the page shows DOWN in red with the fix command.
+How to apply: for a new daemon, write the unit next to the existing ones (msm-sidecar / vacuum-live), add it to detectorHealth.js, and have the user run `systemctl --user enable` if the sandbox refuses it.
