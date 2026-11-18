@@ -1,4 +1,4 @@
-# DRAFT v2 (NOT FROZEN; v2 = Amendment A1 + DEV gate D written before any DEV evaluation) 2026-11-18: MSM Head 3 meta-label (take / skip on existing RTH setups)
+# RUN 2026-11-18: DEV gate D NOT PASSED (look 420, docs/MSM_HEAD3_DEV_RESULT_20261118.md) -> PARKED, never frozen. (Was DRAFT v2; v2 = Amendment A1 + DEV gate D written before any DEV evaluation) 2026-11-18: MSM Head 3 meta-label (take / skip on existing RTH setups)
 
 Drafted by Claude from Hydrogen High job 30 (scratch/hydrogen_msm_head3_design_critique_job30_20261118.md, GO WITH DESIGN (c), audited: referenced scripts, REAL_TRADE_FILTER, fills bands, U1 prereg all verified). Build: Hydrogen Medium job 31 (running). Freeze only after: build audited, unit tests + parity + synthetic harness pass (cv-111, cv-120), Hydrogen High review-only pass on this text, co-023 items.
 

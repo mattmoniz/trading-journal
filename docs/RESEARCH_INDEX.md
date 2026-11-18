@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-188 documents · 366 looks since 2026-10-25 · 1314 claims since 2026-10-25
+188 documents · 370 looks since 2026-10-25 · 1315 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1034,7 +1034,7 @@ Pre-registration FROZEN 2026-11-17 22:23 ET (v3 + Amendment H1; harness PASS on 
 - Claims: none recorded against this doc
 
 ## MSM_HEAD3_PREREG_20261118
-DRAFT v1 (NOT FROZEN) 2026-11-18: MSM Head 3 meta-label (take / skip on existing RTH setups)
+RUN 2026-11-18: DEV gate D NOT PASSED (look 420, docs/MSM_HEAD3_DEV_RESULT_20261118.md) -> PARKED, never frozen. (Was DRAFT v2; v2 = Amendme
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
@@ -1123,3 +1123,7 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #411 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy2.py; claim: none
 - #413 2026-11-17 `msm_h60_forward_freeze_20261117` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/forward_h60.py; claim: none
 - #416 2026-11-18 `msm_h60_scalefree_freeze_20261117` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/forward_h60.py; claim: none
+- #417 2026-11-18 `msm_head3_dev_labels_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/labels_head3.py; claim: none
+- #418 2026-11-18 `msm_head3_dev_labels_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/labels_head3.py; claim: none
+- #419 2026-11-18 `msm_head3_dev_labels_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/labels_head3.py; claim: none
+- #420 2026-11-18 `msm_head3_dev_eval_20261118` (EXPLORE, 1 tests) prereg: none; script: scripts/msm/eval_head3.py; claim: none
