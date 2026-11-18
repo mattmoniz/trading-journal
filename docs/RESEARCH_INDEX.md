@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-187 documents · 365 looks since 2026-10-25 · 1314 claims since 2026-10-25
+188 documents · 366 looks since 2026-10-25 · 1314 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1033,6 +1033,11 @@ Pre-registration FROZEN 2026-11-17 22:23 ET (v3 + Amendment H1; harness PASS on 
 - Looks (1): #415 msm_head2_stage1a_20261118 (EXPLORE, 6 tests, 2026-11-17)
 - Claims: none recorded against this doc
 
+## MSM_HEAD3_PREREG_20261118
+DRAFT v1 (NOT FROZEN) 2026-11-18: MSM Head 3 meta-label (take / skip on existing RTH setups)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1117,3 +1122,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #410 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy.py; claim: none
 - #411 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy2.py; claim: none
 - #413 2026-11-17 `msm_h60_forward_freeze_20261117` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/forward_h60.py; claim: none
+- #416 2026-11-18 `msm_h60_scalefree_freeze_20261117` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/forward_h60.py; claim: none
