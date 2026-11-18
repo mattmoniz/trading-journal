@@ -1,4 +1,4 @@
-# DRAFT v1 (NOT FROZEN) 2026-11-18: MSM Head 3 meta-label (take / skip on existing RTH setups)
+# DRAFT v2 (NOT FROZEN; v2 = Amendment A1 + DEV gate D written before any DEV evaluation) 2026-11-18: MSM Head 3 meta-label (take / skip on existing RTH setups)
 
 Drafted by Claude from Hydrogen High job 30 (scratch/hydrogen_msm_head3_design_critique_job30_20261118.md, GO WITH DESIGN (c), audited: referenced scripts, REAL_TRADE_FILTER, fills bands, U1 prereg all verified). Build: Hydrogen Medium job 31 (running). Freeze only after: build audited, unit tests + parity + synthetic harness pass (cv-111, cv-120), Hydrogen High review-only pass on this text, co-023 items.
 
@@ -52,8 +52,15 @@ Prior art: Head 1 passed (`look 391`, `look 402`, linear EWMA `sigma`); Head 2 d
   - **PASS** iff ALL hold for frozen `M_full` (`PROSPECTIVE` primary; monthly expanding refit secondary):
     1. Paired `Δ_REALISTIC` (policy minus `Take-All`) `> 0` with **1-day AND 5-day block-bootstrap 95% CIs strictly > 0**;
     2. `Δ_STRESS > 0` (point estimate);
-    3. `Δ_full - Δ_static > 0` AND pooled within-`bet_class` `Δ > 0`;
+    3. (Amendment A1) 1-day block-bootstrap 95% CI LOWER bound of `Δ_full - Δ_static` (zero-hurdle `M_static`, paired per fire) `> 0`, AND the `VALUE_FADE` `Δ_full - Δ_static > 0` (point); matched-N `M_static` reported;
     4. Out-of-sample `E_hat` quintiles monotone (`Spearman rho > 0`, `Q5 - Q1 > 0`);
     5. Both chronological halves `Δ > 0`, AND `Δ_active >= 0` on `ACTIVE`/`SIM_FORWARD_TEST` subset.
   - **DSR:** Computed via `scripts/ml_meta_labeling/deflated_sharpe.py` on daily P&L across total trial count; reported, non-gating.
   - **co-025:** If PASS fails with `MDE <= 0.015 ADR20`, record as **powered null #1** and park (do NOT retire on 1 null; retirement requires 2 independent powered nulls or user decision).
+
+## Amendment A1 (2026-11-18, before the freeze and before any prospective outcome; Claude)
+Found by the synthetic harness of Hydrogen Medium job 31b (scratch/hydrogen_msm_head3_build_job31b_20261118.md): with signal ONLY in the static inputs (`static_only` null, 50 seeds) the full 60-session pass rule passed **19 / 50** times, because gate 3 compared `Δ_full - Δ_static` by its point estimate (a coin flip once the static signal clears gates 1, 2, 4, 5). Also, the class-n-weighted "pooled within-bet_class Δ" equals the overall Δ by construction (the harness printed 7.829 for both) and tested nothing. Gate 3 now requires the 1-day block-bootstrap CI lower bound of the paired `Δ_full - Δ_static` to be > 0 and the `VALUE_FADE` (about 82 percent of fires) full-minus-static gain to be > 0. Harness re-run on the amended rule: see scratch/msm/head3/harness_A1.log. No other gate, sample, label or model changed.
+
+## D. DEV gate (written 2026-11-18 BEFORE any DEV policy statistic is computed; Claude)
+One EXPLORE look (family `msm_head3_dev_eval_20261118`, tests 1) runs `eval_head3.py --mode dev --confirm-dev --run-placebos` on the 5,589 DEV fires (expanding walk-forward as specified in section 6). **PROCEED to the freeze and the prospective test only if BOTH hold:** (D1) the walk-forward `Δ_full - Δ_static` exceeds the random-column placebo null mean + 2 SD (20 draws); (D2) it exceeds the label-permutation placebo's `Δ_full` minus the real `Δ_static`. Otherwise Head 3 is PARKED with its DEV numbers (no prospective spend; not a co-025 null because DEV is not a pre-registered powered test of the frozen model). All other DEV numbers (Δ vs take-all, quintiles, halves, by class, U1 overlap) are reported, not gated; none can PASS Head 3. The 60-session MDE is pinned from the DEV walk-forward's 1-day bootstrap SD of `Δ_REALISTIC` scaled by sqrt(DEV OOS days / 60) x 2.49 and written into section 7 before the freeze.
+Known harness property (Amendment A1 run, scratch/msm/head3/harness_A1.log): under a static-only null, SD(z) of the paired `Δ_full - Δ_static` is 1.44 (the frozen-model comparison is conditional on the fitted models, so its 1-day CI is narrower than the unconditional spread); the false full-pass rate was 3 / 50, inside the <= 5 / 50 criterion. Reported next to the result.

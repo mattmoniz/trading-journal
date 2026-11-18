@@ -160,9 +160,67 @@ def test_synthetic_smoke():
     ok += 1
 
 
+def test_pass_check():
+    base_ev = dict(
+        skip_rate=0.35,
+        boot_1d=dict(ci95=[1.0, 5.0]),
+        boot_5d=dict(ci95=[0.5, 5.5]),
+        delta_stress=1.2,
+        static_comp=dict(delta_full_minus_static=2.0, boot_1d_diff=dict(ci95=[0.5, 3.5]), delta_full_minus_static_value_fade=1.8),
+        pooled_within_bc_delta=1.5,
+        quintile_spearman=0.9,
+        q5_minus_q1=10.0,
+        halves=[2.0, 1.5],
+        delta_active=0.5,
+    )
+
+    # Checkpoint 25 (harm-only: never PASS)
+    ev25_ok = dict(base_ev, boot_1d=dict(ci95=[-1.0, 2.0]))
+    r25 = EH3.pass_check(ev25_ok, 25, max_drift=0.8)
+    check('cp25_continue', (r25['status'], r25['abort'], r25['passed']), ('CONTINUE', False, False))
+
+    r25_harm = EH3.pass_check(dict(ev25_ok, boot_1d=dict(ci95=[-5.0, -0.1])), 25, max_drift=0.8)
+    check('cp25_abort_ci', (r25_harm['status'], r25_harm['gates']['ci1_upper_lt_0']), ('ABORT', True))
+
+    r25_skip_lo = EH3.pass_check(dict(ev25_ok, skip_rate=0.04), 25, max_drift=0.8)
+    check('cp25_abort_skip_lo', (r25_skip_lo['status'], r25_skip_lo['gates']['skip_outside_05_70']), ('ABORT', True))
+
+    r25_skip_hi = EH3.pass_check(dict(ev25_ok, skip_rate=0.71), 25, max_drift=0.8)
+    check('cp25_abort_skip_hi', (r25_skip_hi['status'], r25_skip_hi['gates']['skip_outside_05_70']), ('ABORT', True))
+
+    r25_drift = EH3.pass_check(ev25_ok, 25, max_drift=1.6)
+    check('cp25_abort_drift', (r25_drift['status'], r25_drift['gates']['drift_gt_1_5']), ('ABORT', True))
+
+    # Checkpoint 60 (primary)
+    r60_pass = EH3.pass_check(base_ev, 60)
+    check('cp60_pass', (r60_pass['status'], r60_pass['passed'], all(r60_pass['gates'].values())), ('PASS', True, True))
+
+    r60_g1 = EH3.pass_check(dict(base_ev, boot_5d=dict(ci95=[-0.1, 4.0])), 60)
+    check('cp60_fail_g1_5d', (r60_g1['status'], r60_g1['gates']['g1_ci_1d_5d']), ('FAIL', False))
+
+    r60_g2 = EH3.pass_check(dict(base_ev, delta_stress=-0.1), 60)
+    check('cp60_fail_g2_stress', (r60_g2['status'], r60_g2['gates']['g2_delta_stress']), ('FAIL', False))
+
+    r60_g3a = EH3.pass_check(dict(base_ev, static_comp=dict(delta_full_minus_static=1.0, boot_1d_diff=dict(ci95=[-0.3, 2.3]), delta_full_minus_static_value_fade=1.0)), 60)   # A1: positive point, CI includes 0 -> FAIL
+    check('cp60_fail_g3_static', (r60_g3a['status'], r60_g3a['gates']['g3_full_gt_static_and_within_bc']), ('FAIL', False))
+
+    r60_g3b = EH3.pass_check(dict(base_ev, static_comp=dict(delta_full_minus_static=2.0, boot_1d_diff=dict(ci95=[0.5, 3.5]), delta_full_minus_static_value_fade=-0.1)), 60)   # A1: VALUE_FADE gain <= 0 -> FAIL
+    check('cp60_fail_g3_bc', (r60_g3b['status'], r60_g3b['gates']['g3_full_gt_static_and_within_bc']), ('FAIL', False))
+
+    r60_g4 = EH3.pass_check(dict(base_ev, quintile_spearman=-0.2), 60)
+    check('cp60_fail_g4_rho', (r60_g4['status'], r60_g4['gates']['g4_quintile_spearman_and_q5_q1']), ('FAIL', False))
+
+    r60_g5a = EH3.pass_check(dict(base_ev, halves=[2.0, -0.1]), 60)
+    check('cp60_fail_g5_half', (r60_g5a['status'], r60_g5a['gates']['g5_both_halves_and_active']), ('FAIL', False))
+
+    r60_g5b = EH3.pass_check(dict(base_ev, delta_active=-0.01), 60)
+    check('cp60_fail_g5_active', (r60_g5b['status'], r60_g5b['gates']['g5_both_halves_and_active']), ('FAIL', False))
+
+
 if __name__ == '__main__':
     test_labels_hand_traced()
     test_prefix_invariance()
     test_forbidden_columns()
     test_synthetic_smoke()
+    test_pass_check()
     print(f'ALL {ok} HEAD 3 UNIT & SMOKE TESTS PASSED')

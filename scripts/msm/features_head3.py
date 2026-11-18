@@ -114,6 +114,9 @@ def main():
     uniq_ev = good_ev[['date', 'dec_sec', 'kind', 'cusum_dir', 'sigma', 'close']].drop_duplicates(['date', 'dec_sec'])
     f1 = F.build(uniq_ev, mn).drop(columns=['kind'])
     f2 = F2.build_step2(ev=uniq_ev, workers=args.workers, era_to=to)
+    for col in F2.ALL:
+        if col not in f2.columns:
+            f2[col] = np.nan
 
     X = good_ev.merge(f1, on=['date', 'dec_sec'], how='left').merge(f2, on=['date', 'dec_sec'], how='left')
 
