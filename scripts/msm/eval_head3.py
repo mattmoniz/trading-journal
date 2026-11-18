@@ -50,7 +50,22 @@ FREEZE_FILES = {
     'labels_head3': 'scripts/msm/labels_head3.py',
     'eval_head3': 'scripts/msm/eval_head3.py',
     'extract_setups_h3': 'scripts/msm/extract_setups_h3.mjs',
+    'prereg': 'docs/MSM_HEAD3_PREREG_20261118.md',   # job 32 SHOULD 2: the frozen prereg text itself is hashed
 }
+
+
+def prospective_from_now():
+    """First session whose 09:35 ET decision window starts AFTER the freeze (job 32 MUST 4): today if frozen before
+    09:35 ET on a weekday, else the next weekday."""
+    from zoneinfo import ZoneInfo
+    now = datetime.datetime.now(ZoneInfo('America/New_York'))
+    d = now.date()
+    if now.weekday() < 5 and (now.hour, now.minute) < (9, 35):
+        return d.isoformat()
+    d += datetime.timedelta(days=1)
+    while d.weekday() >= 5:
+        d += datetime.timedelta(days=1)
+    return d.isoformat()
 
 RIDGE_ALPHAS = (10.0, 100.0, 1000.0)
 LGB_SPECS = (
@@ -250,6 +265,7 @@ def evaluate_policy(df_oos, pred, y_r, y_s, p_static=None, nb=2000, seed=cv.SEED
         static_comp['delta_static_zero'] = float(delta_st.mean())
         static_comp['delta_full_minus_static'] = float(diff_fs.mean())
         static_comp['boot_1d_diff'] = boot_fs
+        static_comp['boot_5d_diff'] = block_bootstrap_delta(df_oos['date'].values, diff_fs, nb=nb, block_days=5, seed=seed + 3)   # reported, not gated (job 32)
         # Amendment A1 (Claude 2026-11-18, after the static_only harness: 19/50 false passes with a point-estimate gate 3):
         # the dominant class's own full-minus-static gain (VALUE_FADE ~82 percent of fires); the old class-n-weighted
         # "pooled within-bet_class delta" equals the overall delta by construction and tested nothing.
@@ -257,8 +273,8 @@ def evaluate_policy(df_oos, pred, y_r, y_s, p_static=None, nb=2000, seed=cv.SEED
         static_comp['delta_full_minus_static_value_fade'] = float(diff_fs[vf].mean()) if vf.any() else np.nan
         n_skip = int((~take).sum())
         if 0 < n_skip < len(p_static):
-            thresh = np.partition(p_static, n_skip)[n_skip]
-            take_matched = p_static >= thresh
+            order = np.argsort(p_static, kind='mergesort')            # exact n_skip even with tied leaf scores (job 32)
+            take_matched = np.ones(len(p_static), dtype=bool); take_matched[order[:n_skip]] = False
             delta_matched = np.where(take_matched, 0.0, -y_r)
             static_comp['delta_static_matched_n'] = float(delta_matched.mean())
             static_comp['delta_full_minus_matched'] = float(delta_r.mean() - delta_matched.mean())
@@ -474,6 +490,7 @@ def run_freeze(args):
         dev_feature_stats=dev_stats,
         files=FREEZE_FILES,
         sha256={k: _file_sha256(rel) for k, rel in FREEZE_FILES.items()},
+        prospective_from=prospective_from_now(),
     )
     store.atomic_write(FROZEN_CFG_PATH, lambda t: open(t, 'w').write(json.dumps(cfg, indent=2) + '\n'))
     print(f'Frozen M_static={m_static.spec}, M_state={m_state.spec}, M_full={m_full.spec} on n={len(m)} ({d_min}..{d_max}), look_id={look_id}')
@@ -495,8 +512,11 @@ def _upsert_parquet_by_date(path, new_df, date_val):
 
 def run_score_day(args):
     day = args.score_day
-    if day < '2026-11-18' and not args.dry_run:
-        raise SystemExit(f'Refusing --score-day {day} < 2026-11-18 without --dry-run')
+    pf_from = '2026-11-18'
+    if os.path.exists(FROZEN_CFG_PATH):
+        pf_from = json.load(open(FROZEN_CFG_PATH)).get('prospective_from', pf_from)
+    if day < pf_from and not args.dry_run:
+        raise SystemExit(f'Refusing --score-day {day} < prospective_from {pf_from} without --dry-run')
 
     with tempfile.TemporaryDirectory() as tmpd:
         tmp_setups = os.path.join(tmpd, f'setups_{day}.parquet')
@@ -618,7 +638,10 @@ def run_blind_count():
             if col in pf.columns and col in dev_stats:
                 d_mu = dev_stats[col]['mean']
                 d_sd = dev_stats[col]['std']
-                p_mu = float(np.nanmean(pf[col].values.astype(float)))
+                vals_c = pf[col].values.astype(float)
+                if not np.any(np.isfinite(vals_c)):
+                    continue   # job 32 SHOULD 1: never write NaN into the JSON counts file
+                p_mu = float(np.nanmean(vals_c))
                 sd_shift = float((p_mu - d_mu) / d_sd) if d_sd > 0 else 0.0
                 drift[col] = dict(sd_shift=sd_shift, abs_sd_shift=abs(sd_shift))
 
@@ -689,6 +712,10 @@ def run_read(args):
     all_dates = sorted(led['date'].unique())
     if len(all_dates) < cp:
         raise SystemExit(f'Need {cp} clean prospective sessions, only have {len(all_dates)}')
+    pf_from = fz.get('prospective_from', '2026-11-18')
+    all_dates = [d for d in all_dates if d >= pf_from]
+    if len(all_dates) < cp:
+        raise SystemExit(f'Need {cp} clean prospective sessions >= {pf_from}, only have {len(all_dates)}')
     target_dates = all_dates[:cp]
     d_min, d_max = target_dates[0], target_dates[-1]
 
@@ -839,6 +866,7 @@ def main():
     ap.add_argument('--nb', type=int, default=1000)
     ap.add_argument('--mode', choices=['dev'], default=None)
     ap.add_argument('--confirm-dev', action='store_true')
+    ap.add_argument('--run-placebos', action='store_true')   # accepted for the prereg's command line; DEV mode always runs both placebos
     args = ap.parse_args()
 
     if args.freeze:
@@ -876,14 +904,33 @@ def main():
         oos = ~np.isnan(p_full)
         ev_full = evaluate_policy(m[oos], p_full[oos], m['dollars_R'].values[oos], m['dollars_S'].values[oos], p_static=p_static[oos], nb=args.nb, seed=args.seed, n_trials=N_HPARAM_SETS * 3)
         ev_state = evaluate_policy(m[oos], p_state[oos], m['dollars_R'].values[oos], m['dollars_S'].values[oos], p_static=p_static[oos], nb=args.nb, seed=args.seed, n_trials=N_HPARAM_SETS * 3)
-        placebos = run_placebos(m, 'y_target', 'w', ev_full['static_comp']['delta_full_minus_static'], seed=args.seed)
-        thresh = placebos['col_perm_diff_mean'] + 2.0 * placebos['col_perm_diff_sd']
-        dev_gate = dict(
-            delta_full_minus_static=ev_full['static_comp']['delta_full_minus_static'],
-            null_mean_plus_2sd=thresh,
-            passed=bool(ev_full['static_comp']['delta_full_minus_static'] > thresh),
+        m_oos = m[oos].reset_index(drop=True)
+        act = m_oos['is_active'].values.astype(bool)
+        u1_skip = m_oos['g_target_over_F'].values > 0.50
+        full_skip = p_full[oos] <= 0.0
+        yr_oos = m_oos['dollars_R'].values
+        u1_overlap = dict(
+            n_active=int(act.sum()), n_u1_skip=int((act & u1_skip).sum()),
+            n_full_skip_active=int((act & full_skip).sum()), n_both_skip_active=int((act & u1_skip & full_skip).sum()),
+            delta_u1_active=float(np.where(u1_skip[act], -yr_oos[act], 0.0).mean()) if act.any() else np.nan,
+            delta_full_beyond_u1_active=float(np.where(full_skip[act] & ~u1_skip[act], -yr_oos[act], 0.0).mean()) if act.any() else np.nan,
         )
-        print(json.dumps(dict(look_id=look_id, full=ev_full, state=ev_state, specs=specs, placebos=placebos, dev_gate=dev_gate), indent=2))
+        placebos = run_placebos(m, 'y_target', 'w', ev_full['static_comp']['delta_full_minus_static'], seed=args.seed)
+        diff_fs = ev_full['static_comp']['delta_full_minus_static']
+        d1_thresh = placebos['col_perm_diff_mean'] + 2.0 * placebos['col_perm_diff_sd']
+        d2_thresh = placebos['label_perm_delta'] - ev_full['static_comp']['delta_static_zero']
+        # MDE at the 60-session read: two-sided 95 percent CI lower > 0 at 80 percent power -> (1.960 + 0.842) = 2.80 SE (job 32 MUST 3)
+        sd_scale = float(np.sqrt(ev_full['n_days'] / 60.0) * 2.80)
+        mde_fire = float(ev_full['boot_1d']['sd'] * sd_scale)
+        dev_gate = dict(
+            delta_full_minus_static=diff_fs,
+            d1_null_mean_plus_2sd=d1_thresh, d1_passed=bool(diff_fs > d1_thresh),
+            d2_label_perm_minus_static=d2_thresh, d2_passed=bool(diff_fs > d2_thresh),
+            passed=bool(diff_fs > d1_thresh and diff_fs > d2_thresh),
+            mde_60=dict(per_fire=mde_fire, per_skip=(mde_fire / ev_full['skip_rate']) if ev_full['skip_rate'] > 0 else None,
+                        gate3_per_fire=float(ev_full['static_comp']['boot_1d_diff']['sd'] * sd_scale), mult=2.80, co025_bar_per_trade=17.9),
+        )
+        print(json.dumps(dict(look_id=look_id, full=ev_full, state=ev_state, specs=specs, u1_overlap=u1_overlap, placebos=placebos, dev_gate=dev_gate), indent=2, default=lambda o: None))
         return
 
     ap.print_help()

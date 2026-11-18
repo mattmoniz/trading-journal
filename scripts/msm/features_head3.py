@@ -92,6 +92,12 @@ def main():
         f'dropped {n_before - len(setups)} fires on excluded dates'
     )
 
+    if len(setups) == 0:   # job 32 MUST 2: an excluded day (half day / roll) with fires must not crash nightly scoring
+        empty = pd.DataFrame(columns=['id', 'date', 'dec_sec', 'bet_class', 'bet_class_coarse', 'is_long', 'is_active', 'is_edge_attributable', 'w'] + FULL_COLS)
+        os.makedirs(os.path.dirname(args.out), exist_ok=True)
+        store.atomic_write(args.out, lambda t: empty.to_parquet(t, index=False))
+        print(f'Wrote 0 feature rows -> {args.out}')
+        return
     params = json.load(open(os.path.join(ROOT, 'scratch', 'msm', 'events', 'params.json')))
     sig_lut = build_sigma_lookup(mn, params['span'])
 
@@ -109,6 +115,11 @@ def main():
 
     ev_df = pd.DataFrame(ev_rows)
     good_ev = ev_df[ev_df['ok']].drop(columns=['ok']).copy()
+    if len(good_ev) == 0:
+        empty = pd.DataFrame(columns=['id', 'date', 'dec_sec', 'bet_class', 'bet_class_coarse', 'is_long', 'is_active', 'is_edge_attributable', 'w'] + FULL_COLS)
+        store.atomic_write(args.out, lambda t: empty.to_parquet(t, index=False))
+        print(f'Wrote 0 feature rows (no decision minute matched) -> {args.out}')
+        return
     print(f'Decision minutes matched: {len(good_ev)} / {len(setups)}')
 
     uniq_ev = good_ev[['date', 'dec_sec', 'kind', 'cusum_dir', 'sigma', 'close']].drop_duplicates(['date', 'dec_sec'])

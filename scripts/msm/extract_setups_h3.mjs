@@ -87,6 +87,7 @@ async function main() {
   let failReal = 0;
   let failGeom = 0;
   let failT1000 = 0;
+  let failLate = 0;
   const clean = [];
 
   for (const r of rows) {
@@ -103,6 +104,9 @@ async function main() {
     const targetDist = Math.abs(r.t1_level - entryMid);
     const stopDist = Math.abs(r.stop_level - entryMid);
     if (targetDist >= 1000 || !(stopDist > 0)) { failT1000++; continue; }
+    // Job 32 MUST 4 (Claude 2026-11-18): drop rows created > 5 min after fired_at (hr-013 restart/catch-up inserts a live take/skip could not have acted on); NULL lag kept
+    const lagMin = r.create_lag_min == null ? null : Number(r.create_lag_min);
+    if (lagMin != null && lagMin > 5) { failLate++; continue; }
 
     const bc = getBetClass(r.setup_type);
     clean.push({
@@ -178,6 +182,7 @@ async function main() {
     excluded_real_trade_filter: failReal,
     excluded_null_geometry: failGeom,
     excluded_target_ge_1000: failT1000,
+    excluded_create_lag_gt_5min: failLate,
     clean: clean.length,
     days,
     active: activeN,
