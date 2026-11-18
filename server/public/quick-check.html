@@ -3609,7 +3609,7 @@ function renderMonitor(d, err) {
   const P = learningParts(d);
   const foot = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Updated ' + monEsc(d.generatedAt) + '. Read-only.</div>';
   const nowGroup = '<div id="mon-now-group">' + monBand('Now', 'running and counting toward a read', '#3b82f6')
-    + simForwardBox(d) + fireSimBoardBox(d) + msmH60WatchBox(d) + virtualEvalBox(d) + (P.bots || '') + '</div>';
+    + simForwardBox(d) + fireSimBoardBox(d) + modelHistoryBox(d) + msmH60WatchBox(d) + virtualEvalBox(d) + (P.bots || '') + '</div>';
   const execGroup = '<div id="mon-exec-group">' + monBand('Live execution', 'fills, slippage, order delay &amp; jobs', '#22c55e')
     + execLedgerBox(d) + (P.delay || '') + jobHealthBox(d) + '</div>';
   const shadowDrawer = '<details id="mon-shadow-drawer" data-det="mon-shadow-drawer" ontoggle="monTrackDet(this)"' + (monOpenDets.has('mon-shadow-drawer') ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #8b5cf6"><summary>Shadow logs <span class="mon-drawer-sub">9 monitors counting toward reads</span></summary><div style="margin-top:10px">'
@@ -3895,6 +3895,84 @@ function capitulationShadowBox(d) {
   });
 }
 // Every-fire tick simulation + hierarchical EB shrinkage leaderboard card (2026-11-18). Keep all computed numbers/CIs intact; fold prose & long lists.
+let fsChartMode = 'kinds';
+let fsChartBand = 'realistic';
+function fsSetChart(mode, band) {
+  if (mode) fsChartMode = mode;
+  if (band) fsChartBand = band;
+  if (monitorLast) renderMonitor(monitorLast);
+}
+function fsCumChartHtml(cumPnl) {
+  if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) return '';
+  const dates = cumPnl.dates, bObj = cumPnl[fsChartBand] || cumPnl.realistic || {};
+  const usd0 = v => (v == null ? 'n/a' : (v >= 0 ? '+$' : '-$') + Math.abs(Number(v)).toFixed(0));
+  const lastVal = a => (Array.isArray(a) && a.length ? Number(a[a.length - 1]) : 0);
+  const FAM_PAL = ['#22c55e', '#3b82f6', '#f59e0b', '#a78bfa', '#14b8a6', '#ec4899', '#38bdf8', '#eab308', '#fb7185', '#4ade80', '#60a5fa', '#f97316', '#c084fc', '#2dd4bf', '#f43f5e'];
+  const TOP5 = ['#22c55e', '#10b981', '#14b8a6', '#38bdf8', '#a3e635'], BOT5 = ['#ef4444', '#f97316', '#f43f5e', '#fb7185', '#eab308'];
+  let lines = [], legHtml = '';
+  if (fsChartMode === 'kinds') {
+    const k = bObj.kinds || {};
+    lines = [
+      { key: 'All', arr: bObj.all || [], color: '#f1f5f9', w: 2.2 },
+      { key: 'MARKET_MECHANICS', arr: k.MARKET_MECHANICS || [], color: '#22c55e', w: 1.9 },
+      { key: 'LEVEL', arr: k.LEVEL || [], color: '#3b82f6', w: 1.8 },
+      { key: 'STRUCTURE', arr: k.STRUCTURE || [], color: '#f59e0b', w: 1.8 },
+    ];
+    legHtml = '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;margin-top:5px">'
+      + lines.map(l => '<span style="display:inline-flex;align-items:center;gap:4px;color:#cbd5e1"><span style="width:10px;height:2.5px;background:' + l.color + ';display:inline-block"></span><span>' + monEsc(l.key) + '</span><b style="color:' + l.color + '">' + usd0(lastVal(l.arr)) + '</b></span>').join('') + '</div>';
+  } else if (fsChartMode === 'families') {
+    const sorted = Object.entries(bObj.families || {}).sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
+    lines = sorted.map(([key, arr], idx) => ({ key, arr, color: FAM_PAL[idx % FAM_PAL.length], w: idx < 5 || idx >= sorted.length - 3 ? 1.8 : 1.2 }));
+    legHtml = '<div style="display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;margin-top:5px">'
+      + lines.map(l => '<span style="display:inline-flex;align-items:center;gap:4px;color:#cbd5e1"><span style="width:9px;height:2px;background:' + l.color + ';display:inline-block"></span><span>' + monEsc(l.key) + '</span><b style="color:' + l.color + '">' + usd0(lastVal(l.arr)) + '</b></span>').join('') + '</div>';
+  } else {
+    const sorted = Object.entries(bObj.setups || {}).sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
+    const top5 = sorted.slice(0, 5), topSet = new Set(top5.map(([k]) => k));
+    const bot5 = sorted.slice(-5).filter(([k]) => !topSet.has(k)).reverse();
+    const cmap = {};
+    top5.forEach(([k], i) => { cmap[k] = TOP5[i % TOP5.length]; });
+    bot5.forEach(([k], i) => { cmap[k] = BOT5[i % BOT5.length]; });
+    const grey = [], hi = [];
+    sorted.forEach(([key, arr]) => {
+      if (cmap[key]) hi.push({ key, arr, color: cmap[key], w: 1.8 });
+      else grey.push({ key, arr, color: 'rgba(148,163,184,0.22)', w: 0.8 });
+    });
+    lines = grey.concat(hi);
+    const fmtTag = (k, arr) => '<span style="display:inline-flex;align-items:center;gap:3px;color:#cbd5e1"><span style="width:9px;height:2px;background:' + cmap[k] + ';display:inline-block"></span><span>' + monEsc(k) + '</span><b style="color:' + cmap[k] + '">' + usd0(lastVal(arr)) + '</b></span>';
+    legHtml = '<div style="font-size:11.5px;margin-top:5px"><div style="display:flex;flex-wrap:wrap;gap:3px 8px;margin-bottom:2px"><b style="color:#22c55e">Top 5:</b>' + top5.map(([k, a]) => fmtTag(k, a)).join('') + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:3px 8px"><b style="color:#ef4444">Bottom 5:</b>' + bot5.map(([k, a]) => fmtTag(k, a)).join('') + '<span style="color:var(--dim)">(' + sorted.length + ' total)</span></div></div>';
+  }
+  let vals = [0];
+  lines.forEach(l => (l.arr || []).forEach(v => { if (v != null && isFinite(v)) vals.push(Number(v)); }));
+  let lo = Math.min(...vals), hi = Math.max(...vals);
+  if (lo === hi) { lo -= 10; hi += 10; }
+  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+  const W = 360, H = 165, L = 50, R = 8, T = 8, B = 20, nn = dates.length;
+  const X = i => L + (nn === 1 ? (W - L - R) / 2 : i * (W - L - R) / (nn - 1));
+  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:600px">';
+  for (let k = 0; k <= 4; k++) {
+    const v = lo + (hi - lo) * k / 4, y = Y(v), lbl = (v < 0 ? '-$' : '$') + Math.round(Math.abs(v));
+    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#334155" stroke-width="0.5" stroke-dasharray="2 3"/><text x="' + (L - 4) + '" y="' + (y + 3).toFixed(1) + '" fill="#94a3b8" font-size="9.5" text-anchor="end">' + lbl + '</text>';
+  }
+  svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#94a3b8" stroke-width="0.8"/>';
+  lines.forEach(l => {
+    const pts = (l.arr || []).map((v, i) => (v == null ? null : X(i).toFixed(1) + ',' + Y(v).toFixed(1))).filter(Boolean).join(' ');
+    if (pts) svg += '<polyline points="' + pts + '" fill="none" stroke="' + l.color + '" stroke-width="' + l.w + '"/>';
+  });
+  svg += '<text x="' + L + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9.5">' + monEsc(String(dates[0]).slice(5)) + '</text><text x="' + (W - R) + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9.5" text-anchor="end">' + monEsc(String(dates[nn - 1]).slice(5)) + '</text></svg>';
+  const btn = (lbl, act, onclick) => '<button type="button" class="range-btn ' + (act ? 'active' : '') + '" onclick="' + onclick + '" style="font-size:11.5px;padding:2px 8px">' + lbl + '</button>';
+  const ctrls = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">'
+    + '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="font-size:12px;font-weight:700;margin-right:2px">Sim cum P&amp;L</span>'
+    + btn('Kinds', fsChartMode === 'kinds', "fsSetChart('kinds',null)")
+    + btn('Families', fsChartMode === 'families', "fsSetChart('families',null)")
+    + btn('Every setup', fsChartMode === 'setups', "fsSetChart('setups',null)") + '</div>'
+    + '<div style="display:flex;gap:4px">'
+    + btn('REALISTIC', fsChartBand === 'realistic', "fsSetChart(null,'realistic')")
+    + btn('STRESS', fsChartBand === 'stress', "fsSetChart(null,'stress')") + '</div></div>';
+  const note = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">simulated with each fire\'s own stop / target / expiry or designed timer exit; live Sim1 forward-test fires excluded until their read</div>';
+  return '<div class="mon-sub" style="margin-bottom:6px">' + ctrls + svg + legHtml + note + '</div>';
+}
 function fireSimBoardBox(d) {
   const f = d && d.learning && d.learning.fireSimBoard, T = 'Every-fire tick sim &amp; shrinkage', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(2)), tone = x => (x == null ? 'var(--text)' : Number(x) >= 0 ? '#22c55e' : '#ef4444');
   if (!f || f.state !== 'OK') return monBox('fs-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No fire-sim board yet (fills at nightly build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>', { badge: 'Watch only', badgeColor: '#8b5cf6' });
@@ -3925,11 +4003,11 @@ function fireSimBoardBox(d) {
       + '<div style="position:absolute;left:calc(' + mP.toFixed(1) + '% - 2px);top:-1px;width:4px;height:8px;background:#f1f5f9;border-radius:2px"></div></div>';
   };
   const simN = c.clean_simulable != null ? c.clean_simulable : (c.clean_unmasked || 0);
-  const mm = f.marketMechanics, lf = f.levelFade, oth = f.other;
+  const mm = f.marketMechanics, lv = f.level, st = f.structure, oth = f.other;
   const primaryTree = (mm && mm.familyTree) || f.familyTree || [];
   const primaryMean = mm ? mm.grandMean : f.grandMean;
   const primaryN = mm ? mm.n_fires : simN;
-  const mmTau = fmtTau2((mm && mm.tau2) || f.tau2), lfTau = fmtTau2(lf && lf.tau2), othTau = fmtTau2(oth && oth.tau2);
+  const mmTau = fmtTau2((mm && mm.tau2) || f.tau2), lvTau = fmtTau2(lv && lv.tau2), stTau = fmtTau2(st && st.tau2), othTau = fmtTau2(oth && oth.tau2);
   const kpis = '<div class="mon-kpi-grid">'
     + monKpi('Market mechanics', Number(primaryN).toLocaleString('en-US'), mm ? (mm.n_setups + ' setups &middot; ' + primaryTree.length + ' families') : ((f.rthCount || 0) + ' RTH &middot; ' + (f.globexCount || 0) + ' GBX'))
     + monKpi('MM mean', usd(primaryMean), monEsc((c.session_min || '--') + '..' + (c.session_max || '--')), tone(primaryMean))
@@ -3937,6 +4015,7 @@ function fireSimBoardBox(d) {
     + monKpi('Blind masked', c.blind_masked || 0, (c.excluded_non_simulable || 0) + ' non-simulable')
     + (ov ? monKpi('Live gap (n=' + ov.n + ')', usd(ov.median_gap) + '/tr', g.fillAgreement ? 'fill agree ' + Math.round((g.fillAgreement.agreement_rate || 0) * 100) + '%' : '', tone(ov.median_gap)) : '')
     + '</div>';
+  const chartHtml = fsCumChartHtml(f.cumPnl);
   const renderTree = (key, tree, limit) => {
     const dom = ciDomain(tree);
     return monShowAll(key, tree || [], limit, 'families', fam => {
@@ -3960,8 +4039,11 @@ function fireSimBoardBox(d) {
   };
   const mmHead = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin:4px 0"><span style="font-size:12px;font-weight:700">Market-mechanics setups (primary' + (mm ? ' &middot; ' + mm.n_fires + ' fires &middot; ' + mm.n_setups + ' setups' : '') + ')</span>' + (mmTau ? '<span style="font-size:11px;color:var(--dim)">' + mmTau + '</span>' : '') + '</div>';
   const fams = mmHead + renderTree('fs-fams', primaryTree, 20);
-  const lfFold = lf && ((lf.familyTree && lf.familyTree.length) || lf.n_fires > 0)
-    ? '<details data-det="fs-lf" ontoggle="monTrackDet(this)"' + (monOpenDets.has('fs-lf') ? ' open' : '') + ' style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);font-weight:600;list-style-position:inside">Level fades &mdash; secondary context (' + lf.n_fires + ' fires &middot; ' + lf.n_setups + ' setups &middot; mean ' + usd(lf.grandMean) + (lfTau ? ' &middot; ' + lfTau : '') + ')</summary><div style="margin-top:5px">' + (lfTau ? '<div style="font-size:11px;color:var(--dim);margin-bottom:4px">' + lfTau + '</div>' : '') + renderTree('fs-lf-fams', lf.familyTree || [], 4) + '</div></details>'
+  const lvFold = lv && ((lv.familyTree && lv.familyTree.length) || lv.n_fires > 0)
+    ? '<details data-det="fs-lv" ontoggle="monTrackDet(this)"' + (monOpenDets.has('fs-lv') ? ' open' : '') + ' style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);font-weight:600;list-style-position:inside">Level &mdash; secondary context (' + lv.n_fires + ' fires &middot; ' + lv.n_setups + ' setups &middot; mean ' + usd(lv.grandMean) + (lvTau ? ' &middot; ' + lvTau : '') + ')</summary><div style="margin-top:5px">' + (lvTau ? '<div style="font-size:11px;color:var(--dim);margin-bottom:4px">' + lvTau + '</div>' : '') + renderTree('fs-lv-fams', lv.familyTree || [], 4) + '</div></details>'
+    : '';
+  const stFold = st && ((st.familyTree && st.familyTree.length) || st.n_fires > 0)
+    ? '<details data-det="fs-st" ontoggle="monTrackDet(this)"' + (monOpenDets.has('fs-st') ? ' open' : '') + ' style="margin-top:5px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);font-weight:600;list-style-position:inside">Structure &mdash; secondary context (' + st.n_fires + ' fires &middot; ' + st.n_setups + ' setups &middot; mean ' + usd(st.grandMean) + (stTau ? ' &middot; ' + stTau : '') + ')</summary><div style="margin-top:5px">' + (stTau ? '<div style="font-size:11px;color:var(--dim);margin-bottom:4px">' + stTau + '</div>' : '') + renderTree('fs-st-fams', st.familyTree || [], 4) + '</div></details>'
     : '';
   const othFold = oth && (oth.n_fires > 0 || (f.otherTypes && f.otherTypes.length))
     ? '<details data-det="fs-oth" ontoggle="monTrackDet(this)"' + (monOpenDets.has('fs-oth') ? ' open' : '') + ' style="margin-top:5px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);font-weight:600;list-style-position:inside">OTHER &mdash; classification pending the user (' + oth.n_fires + ' fires &middot; ' + oth.n_setups + ' types &middot; mean ' + usd(oth.grandMean) + (othTau ? ' &middot; ' + othTau : '') + ')</summary><div style="margin-top:5px"><div style="font-size:11.5px;color:#f59e0b;font-weight:600;margin-bottom:4px">Classification pending the user (' + oth.n_fires + ' fires across ' + oth.n_setups + ' types' + (othTau ? ' &middot; ' + othTau : '') + ').</div>' + renderTree('fs-oth-fams', oth.familyTree || [], 4) + ((f.otherTypes || []).length ? '<div class="mon-sub" style="font-size:11.5px;color:var(--dim)">' + f.otherTypes.map(o => monEsc(o.setup_type) + ' <b>' + o.n + '</b>').join(' &middot; ') + '</div>' : '') + '</div></details>'
@@ -3970,7 +4052,8 @@ function fireSimBoardBox(d) {
   const gapFull = ov ? '<div class="mon-sub">' + monRow('Live-vs-sim gap (n=' + ov.n + ')', 'med <b>' + usd(ov.median_gap) + '</b>/tr' + (medCi ? ' ' + medCi : '') + (ov.trimmed_mean_gap != null ? ' &middot; trim10 ' + usd(ov.trimmed_mean_gap) + (trimCi ? ' ' + trimCi : '') : '') + ' &middot; mean ' + usd(ov.mean_gap) + (meanCi ? ' ' + meanCi : '')) + '</div>' : '';
   const tauSummary = '<div class="mon-sub"><div><b>tau&sup2; per level per kind:</b></div>'
     + (mm && mmTau ? '<div>MARKET_MECHANICS (' + monEsc(mm.hierarchy || '') + '): ' + mmTau + '</div>' : '')
-    + (lf && lfTau ? '<div>LEVEL_FADE (' + monEsc(lf.hierarchy || '') + '): ' + lfTau + '</div>' : '')
+    + (lv && lvTau ? '<div>LEVEL (' + monEsc(lv.hierarchy || '') + '): ' + lvTau + '</div>' : '')
+    + (st && stTau ? '<div>STRUCTURE (' + monEsc(st.hierarchy || '') + '): ' + stTau + '</div>' : '')
     + (oth && othTau ? '<div>OTHER (' + monEsc(oth.hierarchy || '') + '): ' + othTau + '</div>' : '') + '</div>';
   const approxHtml = (f.approximateFamilies || []).length
     ? '<div class="mon-sub" style="color:#f59e0b">' + f.approximateFamilies.map(a => '<div><b>' + monEsc(a.family) + ' [approximate]:</b> ' + monEsc(a.reason) + '</div>').join('') + '</div>'
@@ -3979,10 +4062,78 @@ function fireSimBoardBox(d) {
   const blind = (f.blindStreams || []).length ? '<div class="mon-sub"><div style="margin-bottom:4px">Blind SIM_FORWARD_TEST (all 12, counts only)</div>' + f.blindStreams.map(b => '<div style="padding:2px 0">' + monRow(monEsc(b.setup_type), '<b>sealed ' + b.forward_fires + '/' + b.read_at + '</b>') + monProg(b.forward_fires, b.read_at, null, 3) + '</div>').join('') + '</div>' : '';
   const nx = f.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(f.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(f.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(f.next.ifFailed) + '</div></div>' : '';
   const det = '<div>' + monEsc(f.simModelNote || "Simulated with each fire's own stop / target / expiry; breakeven moves, trails and placeholder-target setups are NOT modeled.") + '</div>' + tauSummary + approxHtml + gapFull + excl + blind + nx + (f.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
-  return monBox('fs-box', T, kpis + fams + lfFold + othFold + monCardDet('fs-det', 'Details, tau&sup2;, live gap, blind streams &amp; next step', det), {
+  return monBox('fs-box', T, kpis + chartHtml + fams + lvFold + stFold + othFold + monCardDet('fs-det', 'Details, tau&sup2;, live gap, blind streams &amp; next step', det), {
     status: mm ? ('Market mechanics ' + mm.n_fires + ' fires &middot; mean ' + usd(mm.grandMean)) : (Number(simN).toLocaleString('en-US') + ' fires &middot; mean ' + usd(f.grandMean)),
     badge: 'Watch only',
     badgeColor: '#8b5cf6',
+  });
+}
+function modelHistoryBox(d) {
+  const mh = d && d.learning && d.learning.modelHistory, T = 'Tested models (history)';
+  if (!mh) return monBox('mh-box', T, '<div style="font-size:12.5px;color:#f59e0b">The summary has no model history yet (fills at nightly build).</div>', { badge: 'Read history', badgeColor: '#f59e0b' });
+  if (mh.state && mh.state !== 'OK') return monBox('mh-box', T, '<div style="font-size:12.5px;color:#f59e0b">Unavailable: ' + monEsc(mh.error || mh.state) + '</div>', { badge: 'Read history', badgeColor: '#f59e0b' });
+  const charts = mh.charts || [], BASE = ['#22c55e', '#f59e0b', '#a78bfa', '#14b8a6'];
+  const usd0 = v => (v == null ? '--' : (v < 0 ? '-$' : '+$') + Math.abs(Number(v)).toFixed(0));
+  const vCol = v => (/NOT PASSED|FAIL/i.test(v || '') ? '#ef4444' : /PASS/i.test(v || '') ? '#22c55e' : '#f59e0b');
+  const renderOne = c => {
+    const lm = c.lines || {}, names = Object.keys(lm);
+    let bIdx = 0, hasM = false;
+    const styled = names.map(name => {
+      const isR = /random/i.test(name), isM = !isR && /^(full model \(|head 3 \(full\))/i.test(name);
+      if (isM) hasM = true;
+      return { name, isR, isM };
+    });
+    if (!hasM) { const fn = styled.find(x => !x.isR); if (fn) fn.isM = true; }
+    styled.forEach(x => {
+      if (x.isR) { x.color = '#94a3b8'; x.w = 1.2; x.dash = '4 3'; }
+      else if (x.isM) { x.color = '#3b82f6'; x.w = 2.4; x.dash = ''; }
+      else { x.color = BASE[bIdx++ % BASE.length]; x.w = 1.3; x.dash = ''; }
+    });
+    const dSet = new Set();
+    const byL = {};
+    styled.forEach(s => { const m = {}; (lm[s.name] || []).forEach(p => { dSet.add(p.date); m[p.date] = p.v; }); byL[s.name] = m; });
+    const dates = [...dSet].sort(), last = {};
+    const rows = dates.map(date => {
+      const r = { date };
+      styled.forEach(s => { if (byL[s.name][date] != null) last[s.name] = byL[s.name][date]; r[s.name] = last[s.name] ?? null; });
+      return r;
+    });
+    let svg = '<div class="mon-small">No points.</div>';
+    if (rows.length) {
+      const vals = [0];
+      rows.forEach(r => styled.forEach(s => { if (r[s.name] != null) vals.push(Number(r[s.name])); }));
+      let lo = Math.min(...vals), hi = Math.max(...vals);
+      if (lo === hi) { lo -= 10; hi += 10; }
+      const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
+      const W = 360, H = 145, L = 50, R = 8, T0 = 8, B = 18, nn = rows.length;
+      const X = i => L + (nn === 1 ? (W - L - R) / 2 : i * (W - L - R) / (nn - 1));
+      const Y = v => T0 + (H - T0 - B) * (1 - (v - lo) / (hi - lo));
+      svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:600px">';
+      for (let k = 0; k <= 4; k++) {
+        const v = lo + (hi - lo) * k / 4, y = Y(v), lbl = (v < 0 ? '-$' : '$') + Math.round(Math.abs(v));
+        svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#334155" stroke-width="0.5" stroke-dasharray="2 3"/><text x="' + (L - 4) + '" y="' + (y + 3).toFixed(1) + '" fill="#94a3b8" font-size="9.5" text-anchor="end">' + lbl + '</text>';
+      }
+      svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#94a3b8" stroke-width="0.8"/>';
+      styled.forEach(s => {
+        const pts = rows.map((r, i) => (r[s.name] == null ? null : X(i).toFixed(1) + ',' + Y(r[s.name]).toFixed(1))).filter(Boolean).join(' ');
+        if (pts) svg += '<polyline points="' + pts + '" fill="none" stroke="' + s.color + '" stroke-width="' + s.w + '"' + (s.dash ? ' stroke-dasharray="' + s.dash + '"' : '') + '/>';
+      });
+      svg += '<text x="' + L + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9.5">' + monEsc(String(rows[0].date).slice(2, 7)) + '</text><text x="' + (W - R) + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9.5" text-anchor="end">' + monEsc(String(rows[nn - 1].date).slice(2, 7)) + '</text></svg>';
+    }
+    const lastRow = rows[rows.length - 1] || {};
+    const leg = '<div style="display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;margin-top:4px">'
+      + styled.map(s => '<span style="display:inline-flex;align-items:center;gap:4px;color:' + (s.isM ? '#f1f5f9' : '#cbd5e1') + ';font-weight:' + (s.isM ? '700' : '500') + '"><span style="width:12px;height:0;border-top:' + (s.isM ? 3 : 2) + 'px ' + (s.dash ? 'dashed' : 'solid') + ' ' + s.color + ';display:inline-block"></span><span>' + monEsc(s.name) + '</span><b style="color:' + s.color + '">' + usd0(lastRow[s.name]) + '</b></span>').join('') + '</div>';
+    return '<div class="mon-sub" style="margin-bottom:6px">'
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:3px"><b style="font-size:12.5px">' + monEsc(c.title) + '</b>' + (c.verdict ? monPill(monEsc(c.verdict), vCol(c.verdict)) : '') + '</div>'
+      + (c.unit ? '<div style="font-size:11.5px;color:var(--dim);margin-bottom:4px">' + monEsc(c.unit) + '</div>' : '')
+      + svg + leg + '</div>';
+  };
+  const body = charts.length ? charts.map(renderOne).join('') : '<div class="mon-small">No model history charts.</div>';
+  const det = '<div>' + monEsc(mh.note || 'History of tests already read (no live or blind forward data).') + ' Verdicts are final; next steps live on the result docs.</div>';
+  return monBox('mh-box', T, body + monCardDet('mh-det', 'Details &amp; result docs', det), {
+    status: charts.length + ' read tests',
+    badge: 'Read history',
+    badgeColor: '#f59e0b',
   });
 }
 function msmH60WatchBox(d) {

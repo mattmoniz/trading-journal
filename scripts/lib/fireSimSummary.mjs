@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LB_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard.json');
 const GAP_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'live_gap.json');
+const CUM_PNL_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'cum_pnl.json');
 
 function summarizeBoard(board) {
   if (!board) return null;
@@ -74,9 +75,16 @@ export async function fireSimSummary() {
   }
   const lb = JSON.parse(fs.readFileSync(LB_PATH, 'utf8'));
   const gap = fs.existsSync(GAP_PATH) ? JSON.parse(fs.readFileSync(GAP_PATH, 'utf8')) : null;
+  let cumPnl = null;
+  try {
+    if (fs.existsSync(CUM_PNL_PATH)) cumPnl = JSON.parse(fs.readFileSync(CUM_PNL_PATH, 'utf8'));
+  } catch (e) {
+    cumPnl = null;
+  }
   const allSum = summarizeBoard(lb.all || {});
   const mmSum = summarizeBoard(lb.market_mechanics);
-  const lfSum = summarizeBoard(lb.level_fade);
+  const levelSum = summarizeBoard(lb.level);
+  const structureSum = summarizeBoard(lb.structure);
   const otherSum = summarizeBoard(lb.other);
 
   return {
@@ -92,8 +100,10 @@ export async function fireSimSummary() {
     simModelNote: 'Simulated with each fire\'s own stop / target / expiry; timed-exit market families (POC_ROTATION_JOIN [approximate], IB_LOW_PNR, OVERNIGHT_ORDERFLOW_, AMT_TELL_ 120m, VACUUM_EXP_ 30x500V) use their live stop + time/bar rules; breakeven moves, trails and placeholder-target setups are NOT modeled.',
     familyTree: allSum.familyTree,
     marketMechanics: mmSum,
-    levelFade: lfSum,
+    level: levelSum,
+    structure: structureSum,
     other: otherSum,
+    cumPnl,
     excludedNonSimulable: lb.excluded_non_simulable || [],
     rthCount: lb.rth?.n_fires ?? 0,
     globexCount: lb.globex?.n_fires ?? 0,
@@ -113,8 +123,8 @@ export async function fireSimSummary() {
       ifFailed: 'Stays watch-only; thin setups stay shrunk toward their base level and family prior.',
     },
     notes: [
-      'Market-mechanics setups are primary; level fades are secondary context; OTHER types are pending user classification. Timed-exit market families are included where parity >= 85% (REALISTIC: 15s delay, 1-tick slip, 1-tick through; MNQ $2/pt, $2 RT; RTH capped at 16:00 ET, Globex at 17:00 ET).',
-      'Shrinkage: MARKET_MECHANICS uses kind -> setup_family -> setup_type; LEVEL_FADE/OTHER use bet_class -> base_level -> setup_type. Posterior variance propagates parent SE (tau2 = 0 inherits parent uncertainty). Blind SIM_FORWARD_TEST forward fires show counts only.',
+      'Market-mechanics setups are primary; level and structure setups are secondary context; OTHER types are pending user classification. Timed-exit market families are included where parity >= 85% (REALISTIC: 15s delay, 1-tick slip, 1-tick through; MNQ $2/pt, $2 RT; RTH capped at 16:00 ET, Globex at 17:00 ET).',
+      'Shrinkage: MARKET_MECHANICS uses kind -> setup_family -> setup_type; LEVEL/STRUCTURE/OTHER use bet_class -> base_level -> setup_type. Posterior variance propagates parent SE (tau2 = 0 inherits parent uncertainty). Blind SIM_FORWARD_TEST forward fires show counts only.',
     ],
   };
 }

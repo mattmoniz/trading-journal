@@ -22,9 +22,10 @@ from fire_sim import simulate_fire, simulate_timed_fire, simulate_volbar_timed_f
 from labels_head3 import simulate_setup, _session_sec
 from simulate_fires import run_sim
 from leaderboard import (
-    build_leaderboard, load_sim_forward_test,
+    build_leaderboard, load_sim_forward_test, load_setup_classification,
     compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
 )
+from cum_pnl import build_cum_pnl
 
 ZERO = fills.Band('ZERO', 0.0, 0, 0, 1)
 ok = 0
@@ -356,9 +357,10 @@ def test_kind_split():
         check('kind_mm_count', lb['market_mechanics']['n_fires'] == 10 and lb['market_mechanics']['setups'][0]['setup_type'] == 'POC_ROTATION_JOIN_LONG', lb['market_mechanics'])
         check('kind_mm_hierarchy', lb['market_mechanics']['hierarchy'] == 'kind -> setup_family -> setup_type' and set(lb['market_mechanics']['tau2'].keys()) == {'family', 'setup'}, lb['market_mechanics']['tau2'])
         check('kind_mm_approx_poc', lb['market_mechanics']['families'][0].get('approximate') is True and '0.464' in lb['market_mechanics']['families'][0].get('approximate_reason', ''), lb['market_mechanics']['families'][0])
-        check('kind_lf_count', lb['level_fade']['n_fires'] == 10 and lb['level_fade']['setups'][0]['setup_type'] == 'PD_VAH_FADE_SHORT', lb['level_fade'])
-        check('kind_lf_hierarchy', lb['level_fade']['hierarchy'] == 'bet_class -> base_level -> setup_type' and set(lb['level_fade']['tau2'].keys()) == {'family', 'level', 'setup'}, lb['level_fade']['tau2'])
-        check('kind_other_count', lb['other']['n_fires'] == 10 and lb['other_types'][0]['setup_type'] == 'IB_BEARISH', lb['other'])
+        check('kind_level_count', lb['level']['n_fires'] == 10 and lb['level']['setups'][0]['setup_type'] == 'PD_VAH_FADE_SHORT', lb['level'])
+        check('kind_level_hierarchy', lb['level']['hierarchy'] == 'bet_class -> base_level -> setup_type' and set(lb['level']['tau2'].keys()) == {'family', 'level', 'setup'}, lb['level']['tau2'])
+        check('kind_structure_count', lb['structure']['n_fires'] == 10 and lb['structure']['setups'][0]['setup_type'] == 'IB_BEARISH', lb['structure'])
+        check('kind_other_empty', lb['other']['n_fires'] == 0 and lb['other_types'] == [], lb['other'])
 
 
 def test_posterior_variance_and_hierarchy():
@@ -450,6 +452,99 @@ def test_posterior_variance_and_hierarchy():
     check('mm_failed_sweep_family', by_st['FAILED_SWEEP_REVERSAL_LONG']['family'] == 'FAILED_SWEEP_REVERSAL', by_st['FAILED_SWEEP_REVERSAL_LONG'])
 
 
+def test_setup_kind_mapping():
+    expected = {
+        # New MARKET_MECHANICS prefixes
+        'FAILED_AUCTION_LONG': ('MARKET_MECHANICS', 'FAILED_AUCTION'),
+        'BRACKET_BREAKOUT_SHORT': ('MARKET_MECHANICS', 'BRACKET_BREAKOUT'),
+        'STACK_VOL_BREAK_LIVE_LONG': ('MARKET_MECHANICS', 'STACK_VOL_BREAK'),
+        'VWAP_RECLAIM_SHORT': ('MARKET_MECHANICS', 'VWAP_RECLAIM'),
+        'VALUE_AREA_RESPONSIVE_LONG': ('MARKET_MECHANICS', 'VALUE_AREA_RESPONSIVE'),
+        # LEVEL types (*_FADE* + VWAP_MAGNET_ / GLOBEX_VWAP_MAGNET_)
+        'PD_VAH_FADE_SHORT': ('LEVEL', None),
+        'ZONE_EDGE_FADE': ('LEVEL', None),
+        'VWAP_MAGNET_LONG': ('LEVEL', None),
+        'GLOBEX_VWAP_MAGNET_SHORT': ('LEVEL', None),
+        # STRUCTURE types (IB_BULLISH / IB_BEARISH / A_* / C_* / TRT*)
+        'IB_BULLISH': ('STRUCTURE', None),
+        'IB_BEARISH': ('STRUCTURE', None),
+        'A_UP_STRONG': ('STRUCTURE', None),
+        'A_DOWN_WEAK': ('STRUCTURE', None),
+        'C_PAIRED_LONG': ('STRUCTURE', None),
+        'C_STANDALONE_UP': ('STRUCTURE', None),
+        'TRT_LONG': ('STRUCTURE', None),
+        'TRT_LONG_V2': ('STRUCTURE', None),
+        'TRT_MAH_SHORT': ('STRUCTURE', None),
+        # OTHER
+        'GAP_FILL_SHORT': ('OTHER', None),
+    }
+    got = load_setup_classification(list(expected.keys()))
+    for st, (want_kind, want_fam) in expected.items():
+        check(f'kind_map_{st}', got[st]['kind'] == want_kind and got[st]['mm_family'] == want_fam, got[st])
+
+
+def test_cum_pnl_filters_and_blind_mask():
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        out_p = os.path.join(tmp, 'cum_pnl.json')
+        base = dict(
+            fired_at='2026-11-10 10:00:00', expires_at='2026-11-10 11:00:00',
+            create_lag_min=0.2, origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, pass_mtm=True,
+            bet_class='VALUE_FADE', strategy_family='MEAN_REVERSION', base_level='TEST',
+            direction='LONG', session='RTH', entry_kind='INSIDE',
+            is_sim_forward=False, sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', valid_geometry=True,
+            filled_R=True, filled_S=True,
+        )
+        rows = [
+            # Included day 1 (2026-11-10): MARKET_MECHANICS +50R / +30S, LEVEL -10R / -20S
+            {**base, 'id': 1, 'trade_date': '2026-11-10', 'session_date': '2026-11-10', 'setup_type': 'FAILED_AUCTION_LONG', 'dollars_R': 50.0, 'dollars_S': 30.0},
+            {**base, 'id': 2, 'trade_date': '2026-11-10', 'session_date': '2026-11-10', 'setup_type': 'VWAP_MAGNET_LONG', 'dollars_R': -10.0, 'dollars_S': -20.0},
+            # Included day 1 pre-addedDate SIM_FORWARD_TEST row (IB_HIGH_FADE_SHORT addedDate 2026-11-12): MUST be included
+            {**base, 'id': 3, 'trade_date': '2026-11-10', 'session_date': '2026-11-10', 'setup_type': 'IB_HIGH_FADE_SHORT',
+             'is_sim_forward': True, 'sim_forward_added_date': '2026-11-12', 'sim_forward_read_at': 60, 'sim_forward_prereg': 'A30',
+             'dollars_R': 20.0, 'dollars_S': 15.0},
+            # Included day 2 (2026-11-11): STRUCTURE +15R / +5S
+            {**base, 'id': 4, 'trade_date': '2026-11-11', 'session_date': '2026-11-11', 'setup_type': 'IB_BULLISH', 'dollars_R': 15.0, 'dollars_S': 5.0},
+            # Excluded: non-primary, pass_real=False, lag > 5m, invalid geometry, non-simulable
+            {**base, 'id': 10, 'trade_date': '2026-11-11', 'session_date': '2026-11-11', 'setup_type': 'FAILED_AUCTION_LONG', 'is_cluster_primary': False, 'dollars_R': 999.0, 'dollars_S': 999.0},
+            {**base, 'id': 11, 'trade_date': '2026-11-11', 'session_date': '2026-11-11', 'setup_type': 'FAILED_AUCTION_LONG', 'pass_real': False, 'dollars_R': 999.0, 'dollars_S': 999.0},
+            {**base, 'id': 12, 'trade_date': '2026-11-11', 'session_date': '2026-11-11', 'setup_type': 'FAILED_AUCTION_LONG', 'create_lag_min': 5.5, 'dollars_R': 999.0, 'dollars_S': 999.0},
+            {**base, 'id': 13, 'trade_date': '2026-11-11', 'session_date': '2026-11-11', 'setup_type': 'FAILED_AUCTION_LONG', 'valid_geometry': False, 'dollars_R': 999.0, 'dollars_S': 999.0},
+            {**base, 'id': 14, 'trade_date': '2026-11-11', 'session_date': '2026-11-11', 'setup_type': 'FAILED_AUCTION_LONG', 'sim_exit_model': 'TIMEOUT_DESIGNED', 'dollars_R': 999.0, 'dollars_S': 999.0},
+            # Excluded: blind SIM_FORWARD_TEST forward row on 2026-11-13 (>= addedDate 2026-11-12) MUST NEVER appear in cum_pnl.json!
+            {**base, 'id': 15, 'trade_date': '2026-11-13', 'session_date': '2026-11-13', 'setup_type': 'STOP_SWEEP_LONG',
+             'is_sim_forward': True, 'sim_forward_added_date': '2026-11-12', 'sim_forward_read_at': 60, 'sim_forward_prereg': 'A30',
+             'dollars_R': 8888.0, 'dollars_S': 8888.0},
+            # Excluded even if is_sim_forward flag wasn't set, via SIM_FORWARD_TEST registry guard
+            {**base, 'id': 16, 'trade_date': '2026-11-13', 'session_date': '2026-11-13', 'setup_type': 'IB_HIGH_FADE_SHORT',
+             'is_sim_forward': False, 'sim_forward_added_date': None,
+             'dollars_R': 7777.0, 'dollars_S': 7777.0},
+        ]
+        pd.DataFrame(rows).to_parquet(sim_p, index=False)
+        res = build_cum_pnl(sim_p, out_path=out_p)
+        loaded = json.load(open(out_p))
+
+        check('cum_blind_date_excluded', '2026-11-13' not in loaded['dates'] and loaded['dates'] == ['2026-11-10', '2026-11-11'], loaded['dates'])
+        check('cum_blind_setup_never_in', 'STOP_SWEEP_LONG' not in loaded['realistic']['setups'] and 'STOP_SWEEP' not in loaded['realistic']['families'], loaded['realistic']['setups'])
+        check('cum_counts', loaded['counts']['n_fires'] == 4 and loaded['counts']['blind_masked'] == 2, loaded['counts'])
+        check('cum_realistic_all', loaded['realistic']['all'] == [60.0, 75.0], loaded['realistic']['all'])
+        check('cum_stress_all', loaded['stress']['all'] == [25.0, 30.0], loaded['stress']['all'])
+        check('cum_kinds_R', loaded['realistic']['kinds'] == {
+            'MARKET_MECHANICS': [50.0, 50.0],
+            'LEVEL': [10.0, 10.0],
+            'STRUCTURE': [0.0, 15.0],
+        }, loaded['realistic']['kinds'])
+        check('cum_families_R', loaded['realistic']['families'] == {'FAILED_AUCTION': [50.0, 50.0]}, loaded['realistic']['families'])
+        check('cum_setups_R', loaded['realistic']['setups'] == {
+            'FAILED_AUCTION_LONG': [50.0, 50.0],
+            'IB_BULLISH': [0.0, 15.0],
+            'IB_HIGH_FADE_SHORT': [20.0, 20.0],
+            'VWAP_MAGNET_LONG': [-10.0, -10.0],
+        }, loaded['realistic']['setups'])
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -458,4 +553,6 @@ if __name__ == '__main__':
     test_timed_exits_hand_traced()
     test_kind_split()
     test_posterior_variance_and_hierarchy()
+    test_setup_kind_mapping()
+    test_cum_pnl_filters_and_blind_mask()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

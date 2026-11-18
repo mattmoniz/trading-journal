@@ -742,7 +742,7 @@ export const isVacuumExpType = (setupType) => typeof setupType === 'string' && s
 export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
- * Pure classification of setup_type into market-mechanics vs level-fade vs other (2026-11-18).
+ * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).
  * Display / telemetry only — NOT used by any live order/gating path yet.
  */
 export const MARKET_MECHANICS_PREFIXES = Object.freeze([
@@ -761,6 +761,11 @@ export const MARKET_MECHANICS_PREFIXES = Object.freeze([
   'STALL_DEFENDED_LEVEL_',
   'OVERNIGHT_ORDERFLOW_',
   'MOMENTUM_CHASE_',
+  'FAILED_AUCTION_',
+  'BRACKET_BREAKOUT_',
+  'STACK_VOL_BREAK_',
+  'VWAP_RECLAIM_',
+  'VALUE_AREA_RESPONSIVE_',
 ]);
 
 export const setupKind = (setupType) => {
@@ -768,8 +773,11 @@ export const setupKind = (setupType) => {
   if (MARKET_MECHANICS_PREFIXES.some((p) => setupType.startsWith(p)) || setupType.includes('_SWEEP_REVERSAL_')) {
     return 'MARKET_MECHANICS';
   }
-  if (setupType.includes('_FADE')) {
-    return 'LEVEL_FADE';
+  if (setupType.includes('_FADE') || setupType.startsWith('VWAP_MAGNET_') || setupType.startsWith('GLOBEX_VWAP_MAGNET_')) {
+    return 'LEVEL';
+  }
+  if (setupType === 'IB_BULLISH' || setupType === 'IB_BEARISH' || setupType.startsWith('A_') || setupType.startsWith('C_') || setupType.startsWith('TRT')) {
+    return 'STRUCTURE';
   }
   return 'OTHER';
 };

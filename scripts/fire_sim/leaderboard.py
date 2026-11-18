@@ -2,7 +2,7 @@
 Hierarchies per kind:
   - MARKET_MECHANICS: kind -> setup_family (matched MARKET_MECHANICS_PREFIXES without trailing '_',
                       or 'SWEEP_REVERSAL_OVERNIGHT' for '_SWEEP_REVERSAL_' types) -> setup_type.
-  - LEVEL_FADE / OTHER / ALL / RTH / GLOBEX: bet_class -> base_level -> setup_type.
+  - LEVEL / STRUCTURE / OTHER / ALL / RTH / GLOBEX: bet_class -> base_level -> setup_type.
 Between-group variance tau^2 is estimated by DerSimonian-Laird method of moments, floored at 0.
 Posterior variance at every child node propagates the parent's posterior variance via the
 Law of Total Variance so tau^2 = 0 never collapses CIs to zero width.
@@ -474,7 +474,10 @@ def load_sim_forward_test():
     return _SIM_FORWARD_CACHE
 
 
-def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=None):
+def load_clean_sim_data(sim_path, fires_path=None):
+    """Load fire_sim_outcomes + sim_exit_model, classify kinds/families, and apply
+    leaderboard filters + blind SIM_FORWARD_TEST masking.
+    """
     df = pd.read_parquet(sim_path)
     if 'sim_exit_model' not in df.columns:
         cand_fires = fires_path or os.path.join(os.path.dirname(os.path.abspath(sim_path)), 'fires.parquet')
@@ -491,10 +494,6 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     df['kind'] = df['setup_type'].astype(str).map(lambda s: (cls_map.get(s) or {}).get('kind', 'OTHER'))
     df['mm_family'] = df['setup_type'].astype(str).map(lambda s: (cls_map.get(s) or {}).get('mm_family'))
 
-    live_gap = None
-    if live_gap_path and os.path.exists(live_gap_path):
-        live_gap = json.load(open(live_gap_path))
-
     # Clean filter: cluster primary, REAL_TRADE_FILTER ok, created <= 5 min after fired_at, valid geometry
     lag_ok = df['create_lag_min'].isna() | (df['create_lag_min'] <= 5.0)
     clean = df[
@@ -504,19 +503,59 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         & (df['valid_geometry'] == True)
     ].copy()
 
-    # Blind mask: any SIM_FORWARD_TEST row with trade_date >= sim_forward_added_date is SEALED (counts only, zero P&L)
+    # Blind mask: any SIM_FORWARD_TEST row with trade_date >= addedDate is SEALED (counts only, zero P&L)
+    registry = dict(load_sim_forward_test())
+    reg_added = {st: meta.get('addedDate') for st, meta in registry.items() if meta.get('addedDate')}
+    reg_date_series = clean['setup_type'].astype(str).map(reg_added)
     is_blind = (
-        (clean['is_sim_forward'] == True)
-        & clean['sim_forward_added_date'].notna()
-        & (clean['trade_date'].astype(str) >= clean['sim_forward_added_date'].astype(str))
+        (
+            (clean['is_sim_forward'] == True)
+            & clean['sim_forward_added_date'].notna()
+            & (clean['trade_date'].astype(str) >= clean['sim_forward_added_date'].astype(str))
+        )
+        | (
+            reg_date_series.notna()
+            & (clean['trade_date'].astype(str) >= reg_date_series.astype(str))
+        )
     )
 
     blind_df = clean[is_blind]
     unmasked_df = clean[~is_blind]
 
+    # Exclude non-simulable rows (TIMEOUT_DESIGNED / PLACEHOLDER_TARGET) from EVERY statistic
+    is_simulable = unmasked_df['sim_exit_model'].isin(SIMULABLE_MODELS)
+    non_simulable_df = unmasked_df[~is_simulable]
+    simulable_df = unmasked_df[is_simulable]
+
+    return {
+        'df': df,
+        'clean': clean,
+        'blind_df': blind_df,
+        'unmasked_df': unmasked_df,
+        'simulable_df': simulable_df,
+        'non_simulable_df': non_simulable_df,
+        'cls_map': cls_map,
+        'registry': registry,
+    }
+
+
+def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=None):
+    loaded = load_clean_sim_data(sim_path, fires_path=fires_path)
+    df = loaded['df']
+    clean = loaded['clean']
+    blind_df = loaded['blind_df']
+    unmasked_df = loaded['unmasked_df']
+    simulable_df = loaded['simulable_df']
+    non_simulable_df = loaded['non_simulable_df']
+    cls_map = loaded['cls_map']
+    registry = loaded['registry']
+
+    live_gap = None
+    if live_gap_path and os.path.exists(live_gap_path):
+        live_gap = json.load(open(live_gap_path))
+
     # Always list ALL 12 SIM_FORWARD_TEST streams (including 0 forward fires), counts only
     blind_streams = []
-    registry = dict(load_sim_forward_test())
     seen_blind = set()
     for st in sorted(registry.keys()):
         meta = registry[st]
@@ -542,11 +581,6 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
                 'forward_filled': int(g['filled_R'].sum()),
             })
 
-    # Exclude non-simulable rows (TIMEOUT_DESIGNED / PLACEHOLDER_TARGET) from EVERY statistic
-    is_simulable = unmasked_df['sim_exit_model'].isin(SIMULABLE_MODELS)
-    non_simulable_df = unmasked_df[~is_simulable]
-    simulable_df = unmasked_df[is_simulable]
-
     excluded_non_simulable = []
     if len(non_simulable_df) > 0:
         for (st, model), g in non_simulable_df.groupby(['setup_type', 'sim_exit_model'], sort=True):
@@ -559,7 +593,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         excluded_non_simulable.sort(key=lambda x: (-x['n'], x['setup_type']))
 
     by_kind_counts = {}
-    for k in ('MARKET_MECHANICS', 'LEVEL_FADE', 'OTHER'):
+    for k in ('MARKET_MECHANICS', 'LEVEL', 'STRUCTURE', 'OTHER'):
         by_kind_counts[k] = {
             'simulable': int((simulable_df['kind'] == k).sum()),
             'excluded': int((non_simulable_df['kind'] == k).sum()),
@@ -587,7 +621,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     out = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model IN (STOP_TARGET_EXPIRY, TIMED_STOP_EXPIRY, TIMED_STOP_120M, TIMED_VOLBAR_30); blind SIM_FORWARD_TEST forward rows masked",
-        'shrinkage_method': 'Normal-normal hierarchical EB with parent variance propagation; MARKET_MECHANICS: kind -> setup_family -> setup_type; LEVEL_FADE/OTHER: bet_class -> base_level -> setup_type; tau^2 by DerSimonian-Laird MoM >= 0; SE clustered by session_date',
+        'shrinkage_method': 'Normal-normal hierarchical EB with parent variance propagation; MARKET_MECHANICS: kind -> setup_family -> setup_type; LEVEL/STRUCTURE/OTHER: bet_class -> base_level -> setup_type; tau^2 by DerSimonian-Laird MoM >= 0; SE clustered by session_date',
         'gap_convention': 'live_gap = broker - sim (so reality ~ sim + gap); friction_adj_mean = shrunk_mean + median_gap (optional reference only)',
         'counts': {
             'total_simulated': int(len(df)),
@@ -605,7 +639,8 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         'excluded_non_simulable': excluded_non_simulable,
         'blind_streams': blind_streams,
         'market_mechanics': mm_board,
-        'level_fade': compute_hierarchical_eb(simulable_df[simulable_df['kind'] == 'LEVEL_FADE'], live_gap=live_gap),
+        'level': compute_hierarchical_eb(simulable_df[simulable_df['kind'] == 'LEVEL'], live_gap=live_gap),
+        'structure': compute_hierarchical_eb(simulable_df[simulable_df['kind'] == 'STRUCTURE'], live_gap=live_gap),
         'other': compute_hierarchical_eb(other_df, live_gap=live_gap),
         'all': compute_hierarchical_eb(simulable_df, live_gap=live_gap),
         'rth': compute_hierarchical_eb(simulable_df[simulable_df['session'] == 'RTH'], live_gap=live_gap),
@@ -626,7 +661,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard.json'))
     args = ap.parse_args()
     out = build_leaderboard(args.sim, args.live_gap, args.out, fires_path=args.fires)
-    print(f"Wrote {args.out}: clean_simulable={out['counts']['clean_simulable']}, excluded_non_simulable={out['counts']['excluded_non_simulable']}, blind_masked={out['counts']['blind_masked']}, setups={out['all']['n_setups']}, tau2_mm={out['market_mechanics']['tau2']}, tau2_lf={out['level_fade']['tau2']}, tau2_other={out['other']['tau2']}")
+    print(f"Wrote {args.out}: clean_simulable={out['counts']['clean_simulable']}, excluded_non_simulable={out['counts']['excluded_non_simulable']}, blind_masked={out['counts']['blind_masked']}, setups={out['all']['n_setups']}, tau2_mm={out['market_mechanics']['tau2']}, tau2_level={out['level']['tau2']}, tau2_structure={out['structure']['tau2']}, tau2_other={out['other']['tau2']}")
 
 
 if __name__ == '__main__':

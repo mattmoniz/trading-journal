@@ -11,6 +11,7 @@ import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
 import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
 import CapitulationShadowSection from '../components/dashboard/CapitulationShadowSection.jsx';
 import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
+import ModelHistorySection from '../components/dashboard/ModelHistorySection.jsx';
 import MsmH60WatchSection from '../components/dashboard/MsmH60WatchSection.jsx';
 import LevelConfluenceSection from '../components/dashboard/LevelConfluenceSection.jsx';
 import OvnArmsSection from '../components/dashboard/OvnArmsSection.jsx';
@@ -124,6 +125,7 @@ export default function LearningMonitorView() {
       <SectionBand title="Now" sub="running and counting toward a read" accent={C.blue} />
       {show('sft-box', <SimForwardTestSection board={data.simForwardTest} />)}
       {show('fs-box', <FireSimBoardSection board={data.fireSimBoard} />)}
+      {show('mh-box', <ModelHistorySection board={data.modelHistory} />)}
       {show('h60-box', <MsmH60WatchSection board={data.msmH60Watch} />)}
       {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
       {show('lm-bots', (
