@@ -3900,31 +3900,87 @@ function fireSimBoardBox(d) {
   if (!f || f.state !== 'OK') return monBox('fs-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No fire-sim board yet (fills at nightly build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>', { badge: 'Watch only', badgeColor: '#8b5cf6' });
   const c = f.counts || {}, g = f.liveGap, ov = g && g.overall;
   const ciStr = ci => (Array.isArray(ci) && ci.length === 2 ? '[' + usd(ci[0]) + ', ' + usd(ci[1]) + ']' : null);
+  const fmtTau2 = t => {
+    if (!t || typeof t !== 'object') return null;
+    const parts = ['family', 'level', 'setup'].filter(k => t[k] != null).map(k => k + ' ' + Number(t[k]).toFixed(2));
+    return parts.length ? '&tau;&sup2;: ' + parts.join(' &middot; ') : null;
+  };
+  const ciDomain = tree => {
+    let lo = 0, hi = 0;
+    (tree || []).forEach(x => {
+      if (Array.isArray(x.ci80) && x.ci80.length === 2) { lo = Math.min(lo, Number(x.ci80[0])); hi = Math.max(hi, Number(x.ci80[1])); }
+      if (x.shrunk_mean != null) { lo = Math.min(lo, Number(x.shrunk_mean)); hi = Math.max(hi, Number(x.shrunk_mean)); }
+    });
+    if (lo === hi) { lo -= 10; hi += 10; }
+    return [lo, hi];
+  };
+  const ciBar = (ci, mean, dom) => {
+    if (!Array.isArray(ci) || ci.length !== 2) return '';
+    const span = (dom[1] - dom[0]) || 1, pct = v => Math.max(0, Math.min(100, ((Number(v) - dom[0]) / span) * 100));
+    const loP = pct(ci[0]), hiP = pct(ci[1]), zP = pct(0), mP = mean != null ? pct(mean) : (loP + hiP) / 2;
+    const col = ci[0] > 0 ? '#22c55e' : (ci[1] < 0 ? '#ef4444' : '#3b82f6');
+    return '<div title="' + monEsc('CI80 ' + ciStr(ci)) + '" style="position:relative;height:6px;flex:1 1 68px;min-width:56px;max-width:130px;background:rgba(148,163,184,0.16);border-radius:999px">'
+      + '<div style="position:absolute;left:' + zP.toFixed(1) + '%;top:-2px;bottom:-2px;width:1.5px;background:rgba(148,163,184,0.55)"></div>'
+      + '<div style="position:absolute;left:' + loP.toFixed(1) + '%;width:' + Math.max(2, hiP - loP).toFixed(1) + '%;top:0;bottom:0;background:' + col + ';border-radius:999px;opacity:0.85"></div>'
+      + '<div style="position:absolute;left:calc(' + mP.toFixed(1) + '% - 2px);top:-1px;width:4px;height:8px;background:#f1f5f9;border-radius:2px"></div></div>';
+  };
   const simN = c.clean_simulable != null ? c.clean_simulable : (c.clean_unmasked || 0);
+  const mm = f.marketMechanics, lf = f.levelFade, oth = f.other;
+  const primaryTree = (mm && mm.familyTree) || f.familyTree || [];
+  const primaryMean = mm ? mm.grandMean : f.grandMean;
+  const primaryN = mm ? mm.n_fires : simN;
+  const mmTau = fmtTau2((mm && mm.tau2) || f.tau2), lfTau = fmtTau2(lf && lf.tau2), othTau = fmtTau2(oth && oth.tau2);
   const kpis = '<div class="mon-kpi-grid">'
-    + monKpi('Simulable', Number(simN).toLocaleString('en-US'), (f.rthCount || 0) + ' RTH · ' + (f.globexCount || 0) + ' GBX')
-    + monKpi('Grand mean', usd(f.grandMean), monEsc((c.session_min || '--') + '..' + (c.session_max || '--')), tone(f.grandMean))
+    + monKpi('Market mechanics', Number(primaryN).toLocaleString('en-US'), mm ? (mm.n_setups + ' setups &middot; ' + primaryTree.length + ' families') : ((f.rthCount || 0) + ' RTH &middot; ' + (f.globexCount || 0) + ' GBX'))
+    + monKpi('MM mean', usd(primaryMean), monEsc((c.session_min || '--') + '..' + (c.session_max || '--')), tone(primaryMean))
+    + monKpi('Total simulable', Number(simN).toLocaleString('en-US'), (f.rthCount || 0) + ' RTH &middot; ' + (f.globexCount || 0) + ' GBX')
     + monKpi('Blind masked', c.blind_masked || 0, (c.excluded_non_simulable || 0) + ' non-simulable')
     + (ov ? monKpi('Live gap (n=' + ov.n + ')', usd(ov.median_gap) + '/tr', g.fillAgreement ? 'fill agree ' + Math.round((g.fillAgreement.agreement_rate || 0) * 100) + '%' : '', tone(ov.median_gap)) : '')
     + '</div>';
-  const fams = monShowAll('fs-fams', f.familyTree || [], 3, 'families', fam => {
-    const top = (fam.top || []).map(s => monEsc(s.setup_type) + ' ' + usd(s.shrunk_mean) + ' (n=' + s.n + ')').join(' · ');
-    const bot = (fam.bottom || []).map(s => monEsc(s.setup_type) + ' ' + usd(s.shrunk_mean) + ' (n=' + s.n + ')').join(' · ');
-    const rCi = ciStr(fam.raw_day_block_ci);
-    return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:4px">'
-      + monRow('<b style="font-size:12px">' + monEsc(fam.bet_class) + '</b>', '<span style="color:var(--dim)">n=' + fam.n + ' (' + (fam.days || 0) + 'd)</span> · <b style="color:' + tone(fam.shrunk_mean) + '">' + usd(fam.shrunk_mean) + '</b>')
-      + ((top || bot) ? '<details style="margin-top:2px"><summary style="cursor:pointer;font-size:11.5px;color:var(--dim);list-style-position:inside">raw ' + usd(fam.raw_mean) + (rCi ? ' ' + rCi : '') + ' · setups</summary>' + (top ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#22c55e">Top:</b> ' + top + '</div>' : '') + (bot ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#ef4444">Bottom:</b> ' + bot + '</div>' : '') + '</details>' : '')
-      + '</div>';
-  });
+  const renderTree = (key, tree, limit) => {
+    const dom = ciDomain(tree);
+    return monShowAll(key, tree || [], limit, 'families', fam => {
+      const name = fam.family || fam.bet_class;
+      const top = (fam.top || []).map(s => monEsc(s.setup_type) + (s.approximate ? ' [approx]' : '') + ' ' + usd(s.shrunk_mean) + ' ' + (ciStr(s.ci80) || '') + ' (n=' + s.n + ')').join(' &middot; ');
+      const bot = (fam.bottom || []).map(s => monEsc(s.setup_type) + (s.approximate ? ' [approx]' : '') + ' ' + usd(s.shrunk_mean) + ' ' + (ciStr(s.ci80) || '') + ' (n=' + s.n + ')').join(' &middot; ');
+      const rCi = ciStr(fam.raw_day_block_ci), fCi = ciStr(fam.ci80);
+      return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:4px">'
+        + '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">'
+        + '<span style="display:flex;align-items:center;gap:5px;min-width:0"><b style="font-size:12px">' + monEsc(name) + '</b>' + (fam.approximate ? monPill('approximate', '#f59e0b') : '') + '</span>'
+        + '<span style="display:flex;align-items:center;gap:6px;flex:1 1 200px;justify-content:flex-end;flex-wrap:wrap">'
+        + '<span style="font-size:11.5px;color:var(--dim)">n=' + fam.n + ' (' + (fam.days || 0) + 'd)</span>'
+        + ciBar(fam.ci80, fam.shrunk_mean, dom)
+        + '<b style="font-size:12px;color:' + tone(fam.shrunk_mean) + '">' + usd(fam.shrunk_mean) + '</b>'
+        + (fCi ? '<span style="font-size:11px;color:var(--dim)">' + fCi + '</span>' : '')
+        + '</span></div>'
+        + (fam.approximate && fam.approximate_reason ? '<div style="font-size:11px;color:#f59e0b;margin-top:2px">' + monEsc(fam.approximate_reason) + '</div>' : '')
+        + ((top || bot) ? '<details style="margin-top:2px"><summary style="cursor:pointer;font-size:11.5px;color:var(--dim);list-style-position:inside">raw ' + usd(fam.raw_mean) + (rCi ? ' ' + rCi : '') + ' &middot; setups</summary>' + (top ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#22c55e">Top:</b> ' + top + '</div>' : '') + (bot ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#ef4444">Bottom:</b> ' + bot + '</div>' : '') + '</details>' : '')
+        + '</div>';
+    });
+  };
+  const mmHead = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap;margin:4px 0"><span style="font-size:12px;font-weight:700">Market-mechanics setups (primary' + (mm ? ' &middot; ' + mm.n_fires + ' fires &middot; ' + mm.n_setups + ' setups' : '') + ')</span>' + (mmTau ? '<span style="font-size:11px;color:var(--dim)">' + mmTau + '</span>' : '') + '</div>';
+  const fams = mmHead + renderTree('fs-fams', primaryTree, 20);
+  const lfFold = lf && ((lf.familyTree && lf.familyTree.length) || lf.n_fires > 0)
+    ? '<details data-det="fs-lf" ontoggle="monTrackDet(this)"' + (monOpenDets.has('fs-lf') ? ' open' : '') + ' style="margin-top:6px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);font-weight:600;list-style-position:inside">Level fades &mdash; secondary context (' + lf.n_fires + ' fires &middot; ' + lf.n_setups + ' setups &middot; mean ' + usd(lf.grandMean) + (lfTau ? ' &middot; ' + lfTau : '') + ')</summary><div style="margin-top:5px">' + (lfTau ? '<div style="font-size:11px;color:var(--dim);margin-bottom:4px">' + lfTau + '</div>' : '') + renderTree('fs-lf-fams', lf.familyTree || [], 4) + '</div></details>'
+    : '';
+  const othFold = oth && (oth.n_fires > 0 || (f.otherTypes && f.otherTypes.length))
+    ? '<details data-det="fs-oth" ontoggle="monTrackDet(this)"' + (monOpenDets.has('fs-oth') ? ' open' : '') + ' style="margin-top:5px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);font-weight:600;list-style-position:inside">OTHER &mdash; classification pending the user (' + oth.n_fires + ' fires &middot; ' + oth.n_setups + ' types &middot; mean ' + usd(oth.grandMean) + (othTau ? ' &middot; ' + othTau : '') + ')</summary><div style="margin-top:5px"><div style="font-size:11.5px;color:#f59e0b;font-weight:600;margin-bottom:4px">Classification pending the user (' + oth.n_fires + ' fires across ' + oth.n_setups + ' types' + (othTau ? ' &middot; ' + othTau : '') + ').</div>' + renderTree('fs-oth-fams', oth.familyTree || [], 4) + ((f.otherTypes || []).length ? '<div class="mon-sub" style="font-size:11.5px;color:var(--dim)">' + f.otherTypes.map(o => monEsc(o.setup_type) + ' <b>' + o.n + '</b>').join(' &middot; ') + '</div>' : '') + '</div></details>'
+    : '';
   const medCi = ov ? ciStr(ov.median_day_block_ci) : null, trimCi = ov ? ciStr(ov.trimmed_day_block_ci) : null, meanCi = ov ? ciStr(ov.day_block_ci) : null;
-  const gapFull = ov ? '<div class="mon-sub">' + monRow('Live-vs-sim gap (n=' + ov.n + ')', 'med <b>' + usd(ov.median_gap) + '</b>/tr' + (medCi ? ' ' + medCi : '') + (ov.trimmed_mean_gap != null ? ' · trim10 ' + usd(ov.trimmed_mean_gap) + (trimCi ? ' ' + trimCi : '') : '') + ' · mean ' + usd(ov.mean_gap) + (meanCi ? ' ' + meanCi : '')) + '</div>' : '';
-  const famNoteText = f.familyNote || (f.tau2 && f.tau2.family === 0 ? 'Families are statistically indistinguishable (tau2 = 0), so setups shrink toward their level, then the grand mean.' : null);
-  const excl = (f.excludedNonSimulable || []).length ? '<div class="mon-sub">Not simulable (timed/placeholder): ' + f.excludedNonSimulable.map(e => monEsc(e.setup_type) + ' <b>' + e.n + '</b>').join(' · ') + '</div>' : '';
+  const gapFull = ov ? '<div class="mon-sub">' + monRow('Live-vs-sim gap (n=' + ov.n + ')', 'med <b>' + usd(ov.median_gap) + '</b>/tr' + (medCi ? ' ' + medCi : '') + (ov.trimmed_mean_gap != null ? ' &middot; trim10 ' + usd(ov.trimmed_mean_gap) + (trimCi ? ' ' + trimCi : '') : '') + ' &middot; mean ' + usd(ov.mean_gap) + (meanCi ? ' ' + meanCi : '')) + '</div>' : '';
+  const tauSummary = '<div class="mon-sub"><div><b>tau&sup2; per level per kind:</b></div>'
+    + (mm && mmTau ? '<div>MARKET_MECHANICS (' + monEsc(mm.hierarchy || '') + '): ' + mmTau + '</div>' : '')
+    + (lf && lfTau ? '<div>LEVEL_FADE (' + monEsc(lf.hierarchy || '') + '): ' + lfTau + '</div>' : '')
+    + (oth && othTau ? '<div>OTHER (' + monEsc(oth.hierarchy || '') + '): ' + othTau + '</div>' : '') + '</div>';
+  const approxHtml = (f.approximateFamilies || []).length
+    ? '<div class="mon-sub" style="color:#f59e0b">' + f.approximateFamilies.map(a => '<div><b>' + monEsc(a.family) + ' [approximate]:</b> ' + monEsc(a.reason) + '</div>').join('') + '</div>'
+    : '';
+  const excl = (f.excludedNonSimulable || []).length ? '<div class="mon-sub">Not simulable (placeholder/unmodeled): ' + f.excludedNonSimulable.map(e => monEsc(e.setup_type) + ' <b>' + e.n + '</b>').join(' &middot; ') + '</div>' : '';
   const blind = (f.blindStreams || []).length ? '<div class="mon-sub"><div style="margin-bottom:4px">Blind SIM_FORWARD_TEST (all 12, counts only)</div>' + f.blindStreams.map(b => '<div style="padding:2px 0">' + monRow(monEsc(b.setup_type), '<b>sealed ' + b.forward_fires + '/' + b.read_at + '</b>') + monProg(b.forward_fires, b.read_at, null, 3) + '</div>').join('') + '</div>' : '';
   const nx = f.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(f.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(f.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(f.next.ifFailed) + '</div></div>' : '';
-  const det = '<div>' + monEsc(f.simModelNote || "Simulated with each fire's own stop / target / expiry; breakeven moves, trails and timed exits are NOT modeled.") + '</div>' + (famNoteText ? '<div>' + monEsc(famNoteText) + '</div>' : '') + gapFull + excl + blind + nx + (f.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
-  return monBox('fs-box', T, kpis + fams + monCardDet('fs-det', 'Details, blind streams &amp; next step', det), {
-    status: Number(simN).toLocaleString('en-US') + ' fires · mean ' + usd(f.grandMean),
+  const det = '<div>' + monEsc(f.simModelNote || "Simulated with each fire's own stop / target / expiry; breakeven moves, trails and placeholder-target setups are NOT modeled.") + '</div>' + tauSummary + approxHtml + gapFull + excl + blind + nx + (f.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('fs-box', T, kpis + fams + lfFold + othFold + monCardDet('fs-det', 'Details, tau&sup2;, live gap, blind streams &amp; next step', det), {
+    status: mm ? ('Market mechanics ' + mm.n_fires + ' fires &middot; mean ' + usd(mm.grandMean)) : (Number(simN).toLocaleString('en-US') + ' fires &middot; mean ' + usd(f.grandMean)),
     badge: 'Watch only',
     badgeColor: '#8b5cf6',
   });

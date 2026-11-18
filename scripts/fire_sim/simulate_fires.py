@@ -24,7 +24,7 @@ if MSM_DIR not in sys.path:
 
 import store
 from fills import REALISTIC, STRESS
-from fire_sim import simulate_fire, session_close_sec
+from fire_sim import simulate_fire, simulate_timed_fire, simulate_volbar_timed_fire, session_close_sec
 
 ET = ZoneInfo('America/New_York')
 SIM_VERSION = 'fire_sim_v1'
@@ -139,6 +139,7 @@ def run_sim(
             continue
         sec = s['sec'].values
         px = s['price'].values
+        size = s['size'].values
         open_us = store.session_open_utc_us(d)
         sess_close_s = session_close_sec(d)
 
@@ -196,14 +197,34 @@ def run_sim(
                 rth = (str(r.session) == 'RTH')
                 t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
                 side = 1 if int(r.is_long) == 1 else -1
+                exit_model = rec['sim_exit_model']
 
                 for band, tag in ((REALISTIC, 'R'), (STRESS, 'S')):
-                    res = simulate_fire(
-                        sec, px, t_dec, t_close, side,
-                        float(r.entry_zone_low), float(r.entry_zone_high),
-                        float(r.stop_level), float(r.t1_level),
-                        band, rth=rth,
-                    )
+                    if exit_model == 'TIMED_STOP_EXPIRY':
+                        res = simulate_timed_fire(
+                            sec, px, t_dec, t_close, side,
+                            float(r.entry_zone_low), float(r.entry_zone_high),
+                            float(r.stop_level), band, rth=rth,
+                        )
+                    elif exit_model == 'TIMED_STOP_120M':
+                        res = simulate_timed_fire(
+                            sec, px, t_dec, min(t_close, t_dec + 7200.0), side,
+                            float(r.entry_zone_low), float(r.entry_zone_high),
+                            float(r.stop_level), band, rth=rth,
+                        )
+                    elif exit_model == 'TIMED_VOLBAR_30':
+                        res = simulate_volbar_timed_fire(
+                            sec, px, size, t_dec, t_close, side,
+                            float(r.entry_zone_low), float(r.entry_zone_high),
+                            float(r.stop_level), band, vol_per_bar=500, hold_bars=30, rth=rth,
+                        )
+                    else:
+                        res = simulate_fire(
+                            sec, px, t_dec, t_close, side,
+                            float(r.entry_zone_low), float(r.entry_zone_high),
+                            float(r.stop_level), float(r.t1_level),
+                            band, rth=rth,
+                        )
                     rec[f'filled_{tag}'] = bool(res['filled'])
                     rec[f'fill_mode_{tag}'] = res['fill_mode']
                     rec[f'outcome_{tag}'] = res['outcome']

@@ -18,10 +18,13 @@ for d in (MSM_DIR, FS_DIR):
 
 import store
 import fills
-from fire_sim import simulate_fire, GLOBEX_CLOSE_S
+from fire_sim import simulate_fire, simulate_timed_fire, simulate_volbar_timed_fire, GLOBEX_CLOSE_S
 from labels_head3 import simulate_setup, _session_sec
 from simulate_fires import run_sim
-from leaderboard import build_leaderboard, load_sim_forward_test
+from leaderboard import (
+    build_leaderboard, load_sim_forward_test,
+    compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
+)
 
 ZERO = fills.Band('ZERO', 0.0, 0, 0, 1)
 ok = 0
@@ -275,9 +278,184 @@ def test_blind_mask_and_shrinkage():
         check('friction_does_not_replace_shrunk', s300['shrunk_mean'] != s300['friction_adj_mean'], s300)
 
 
+def test_timed_exits_hand_traced():
+    sec = np.arange(0.0, 20000.0, 10.0)
+    base = np.full(len(sec), 20000.0)
+    t_dec = 1000.0
+    t_close = 4600.0  # +60m
+
+    # 1) Timed stop+expiry: price rallies +50 (no target!), then expires at +10
+    p = base.copy()
+    p[(sec >= 2000.0) & (sec < 4600.0)] = 20050.0
+    p[sec >= 4600.0] = 20010.0
+    r = simulate_timed_fire(sec, p, t_dec, t_close, +1, 20000.0, 20000.0, 19980.0, ZERO, rth=True)
+    check('timed_no_target_expiry', r['filled'] and r['outcome'] == 'TIME_EXPIRED' and r['exit'] == 20010.0 and r['dollars'] == 18.0, r)
+
+    # 2) Timed stop+expiry: stop hit before expiry
+    p = base.copy()
+    p[sec >= 1500.0] = 19979.0
+    r = simulate_timed_fire(sec, p, t_dec, t_close, +1, 20000.0, 20000.0, 19980.0, ZERO, rth=True)
+    check('timed_stop_hit', r['filled'] and r['outcome'] == 'STOP_HIT' and r['exit'] == 19979.0 and r['dollars'] == -44.0, r)
+
+    # 3) Volbar 30x500V exit: 100 vol per 10s tick -> 150 ticks = 1500s -> exits at t = 1000 + 1500 = 2500s
+    size = np.full(len(sec), 100.0)
+    p = base.copy()
+    p[sec >= 2500.0] = 20012.0
+    p[sec >= 2600.0] = 19950.0  # after 30-bar exit, must be ignored!
+    r = simulate_volbar_timed_fire(sec, p, size, t_dec, t_close, +1, 20000.0, 20000.0, 19980.0, ZERO, vol_per_bar=500, hold_bars=30, rth=True)
+    check('volbar_30_exit', r['filled'] and r['outcome'] == 'TIME_EXPIRED' and r['t_exit'] == 2500.0 and r['exit'] == 20012.0, r)
+
+    # 4) Volbar clamped at hard flat t_close when volume hasn't reached 15000
+    size_low = np.full(len(sec), 10.0)
+    p = base.copy()
+    p[sec >= 1800.0] = 20006.0
+    r = simulate_volbar_timed_fire(sec, p, size_low, t_dec, 1800.0, +1, 20000.0, 20000.0, 19980.0, ZERO, vol_per_bar=500, hold_bars=30, rth=True)
+    check('volbar_hard_flat_clamp', r['filled'] and r['outcome'] == 'TIME_EXPIRED' and r['t_exit'] == 1800.0 and r['exit'] == 20006.0, r)
+
+
+def test_kind_split():
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        rows = []
+        for i in range(10):
+            rows.append(dict(
+                id=100 + i, trade_date=f'2026-10-{10 + i:02d}', session_date=f'2026-10-{10 + i:02d}',
+                fired_at=f'2026-10-{10 + i:02d} 10:00:00', expires_at=f'2026-10-{10 + i:02d} 11:00:00',
+                create_lag_min=0.1, setup_type='POC_ROTATION_JOIN_LONG', origin_status='SHADOW',
+                is_cluster_primary=True, pass_real=True, pass_mtm=True,
+                bet_class='CONTINUATION_LEGACY', strategy_family='CONTINUATION', base_level='POC_ROTATION_JOIN',
+                direction='LONG', session='RTH', entry_kind='INSIDE',
+                is_sim_forward=False, sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                sim_exit_model='TIMED_STOP_EXPIRY', valid_geometry=True,
+                filled_R=True, dollars_R=10.0,
+            ))
+            rows.append(dict(
+                id=200 + i, trade_date=f'2026-10-{10 + i:02d}', session_date=f'2026-10-{10 + i:02d}',
+                fired_at=f'2026-10-{10 + i:02d} 10:30:00', expires_at=f'2026-10-{10 + i:02d} 11:30:00',
+                create_lag_min=0.1, setup_type='PD_VAH_FADE_SHORT', origin_status='SHADOW',
+                is_cluster_primary=True, pass_real=True, pass_mtm=True,
+                bet_class='VALUE_FADE', strategy_family='MEAN_REVERSION', base_level='PD_VAH',
+                direction='SHORT', session='RTH', entry_kind='OUTSIDE',
+                is_sim_forward=False, sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                sim_exit_model='STOP_TARGET_EXPIRY', valid_geometry=True,
+                filled_R=True, dollars_R=-5.0,
+            ))
+            rows.append(dict(
+                id=300 + i, trade_date=f'2026-10-{10 + i:02d}', session_date=f'2026-10-{10 + i:02d}',
+                fired_at=f'2026-10-{10 + i:02d} 11:00:00', expires_at=f'2026-10-{10 + i:02d} 12:00:00',
+                create_lag_min=0.1, setup_type='IB_BEARISH', origin_status='SHADOW',
+                is_cluster_primary=True, pass_real=True, pass_mtm=True,
+                bet_class='CONTINUATION_LEGACY', strategy_family='CONTINUATION', base_level='IB_BEARISH',
+                direction='SHORT', session='RTH', entry_kind='INSIDE',
+                is_sim_forward=False, sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                sim_exit_model='STOP_TARGET_EXPIRY', valid_geometry=True,
+                filled_R=True, dollars_R=2.0,
+            ))
+        pd.DataFrame(rows).to_parquet(sim_p, index=False)
+        lb = build_leaderboard(sim_p)
+        check('kind_mm_count', lb['market_mechanics']['n_fires'] == 10 and lb['market_mechanics']['setups'][0]['setup_type'] == 'POC_ROTATION_JOIN_LONG', lb['market_mechanics'])
+        check('kind_mm_hierarchy', lb['market_mechanics']['hierarchy'] == 'kind -> setup_family -> setup_type' and set(lb['market_mechanics']['tau2'].keys()) == {'family', 'setup'}, lb['market_mechanics']['tau2'])
+        check('kind_mm_approx_poc', lb['market_mechanics']['families'][0].get('approximate') is True and '0.464' in lb['market_mechanics']['families'][0].get('approximate_reason', ''), lb['market_mechanics']['families'][0])
+        check('kind_lf_count', lb['level_fade']['n_fires'] == 10 and lb['level_fade']['setups'][0]['setup_type'] == 'PD_VAH_FADE_SHORT', lb['level_fade'])
+        check('kind_lf_hierarchy', lb['level_fade']['hierarchy'] == 'bet_class -> base_level -> setup_type' and set(lb['level_fade']['tau2'].keys()) == {'family', 'level', 'setup'}, lb['level_fade']['tau2'])
+        check('kind_other_count', lb['other']['n_fires'] == 10 and lb['other_types'][0]['setup_type'] == 'IB_BEARISH', lb['other'])
+
+
+def test_posterior_variance_and_hierarchy():
+    rng = np.random.default_rng(7)
+
+    # 1) Direct _eb_shrink check: when tau2 = 0, child inherits parent_mean AND parent_var (> 0)
+    sm0, pv0, b0 = _eb_shrink(raw_mean=120.0, se=15.0, parent_mean=10.0, tau2=0.0, parent_var=25.0)
+    check('eb_tau0_inherits_parent', sm0 == 10.0 and pv0 == 25.0 and b0 == 1.0, (sm0, pv0, b0))
+
+    # 2) End-to-end tau2_setup = 0: every setup CI has positive width equal to its parent's
+    # Two families (OPEN_DRIVE, STOP_SWEEP), one variant per family -> len(setups) == len(families) -> tau2_setup = 0.0
+    rows_tau0 = []
+    for i in range(20):
+        d = f'2026-09-{(i % 20) + 1:02d}'
+        rows_tau0.append(dict(
+            id=7000 + i, trade_date=d, session_date=d, fired_at=f'{d} 10:00:00',
+            create_lag_min=0.1, setup_type='OPEN_DRIVE_LONG', origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, valid_geometry=True,
+            bet_class='CONTINUATION_LEGACY', base_level='OPEN_DRIVE_LONG',
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=30.0 + float(rng.normal(0, 12.0)),
+        ))
+        rows_tau0.append(dict(
+            id=7100 + i, trade_date=d, session_date=d, fired_at=f'{d} 10:30:00',
+            create_lag_min=0.1, setup_type='STOP_SWEEP_LONG', origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, valid_geometry=True,
+            bet_class='VALUE_FADE', base_level='STOP_SWEEP_LONG',
+            session='RTH', entry_kind='OUTSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=-10.0 + float(rng.normal(0, 12.0)),
+        ))
+    mm_tau0 = compute_market_mechanics_eb(pd.DataFrame(rows_tau0))
+    check('tau0_setup_zero', mm_tau0['tau2']['setup'] == 0.0, mm_tau0['tau2'])
+    fam_by_name = {f['family']: f for f in mm_tau0['families']}
+    for s in mm_tau0['setups']:
+        par = fam_by_name[s['family']]
+        w_setup = round(s['ci80'][1] - s['ci80'][0], 2)
+        w_parent = round(par['ci80'][1] - par['ci80'][0], 2)
+        check('tau0_positive_ci_equals_parent', w_setup > 0 and w_setup == w_parent and s['shrunk_mean'] == par['shrunk_mean'], (s, par))
+
+    # 3) Large tau2: 300-trade setup stays near its raw mean
+    rows_big = []
+    for i in range(300):
+        d = f'2026-08-{(i % 20) + 1:02d}' if i < 150 else f'2026-09-{(i % 20) + 1:02d}'
+        rows_big.append(dict(
+            id=8000 + i, trade_date=d, session_date=d, fired_at=f'{d} 10:00:00',
+            create_lag_min=0.1, setup_type='OPEN_DRIVE_LONG', origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, valid_geometry=True,
+            bet_class='CONTINUATION_LEGACY', base_level='OPEN_DRIVE_LONG',
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=80.0 + float(rng.normal(0, 10.0)),
+        ))
+        rows_big.append(dict(
+            id=8500 + i, trade_date=d, session_date=d, fired_at=f'{d} 10:15:00',
+            create_lag_min=0.1, setup_type='OPEN_DRIVE_SHORT', origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, valid_geometry=True,
+            bet_class='CONTINUATION_LEGACY', base_level='OPEN_DRIVE_SHORT',
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=-80.0 + float(rng.normal(0, 10.0)),
+        ))
+    for i in range(20):
+        d = f'2026-09-{(i % 20) + 1:02d}'
+        rows_big.append(dict(
+            id=8900 + i, trade_date=d, session_date=d, fired_at=f'{d} 11:00:00',
+            create_lag_min=0.1, setup_type='CAM_S2_SWEEP_REVERSAL_LONG_OVERNIGHT', origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, valid_geometry=True,
+            bet_class='VALUE_FADE', base_level='CAM_S2',
+            session='GLOBEX', entry_kind='OUTSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=5.0 + float(rng.normal(0, 8.0)),
+        ))
+        rows_big.append(dict(
+            id=8950 + i, trade_date=d, session_date=d, fired_at=f'{d} 11:30:00',
+            create_lag_min=0.1, setup_type='FAILED_SWEEP_REVERSAL_LONG', origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, valid_geometry=True,
+            bet_class='FAILED_SWEEP_REVERSAL', base_level='FAILED_SWEEP_REVERSAL_LONG',
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=15.0 + float(rng.normal(0, 8.0)),
+        ))
+    mm_big = compute_market_mechanics_eb(pd.DataFrame(rows_big))
+    check('large_tau2_setup', mm_big['tau2']['setup'] > 1000.0, mm_big['tau2'])
+    by_st = {s['setup_type']: s for s in mm_big['setups']}
+    check('large_tau2_300_near_raw', abs(by_st['OPEN_DRIVE_LONG']['shrunk_mean'] - by_st['OPEN_DRIVE_LONG']['raw_mean']) < 1.0, by_st['OPEN_DRIVE_LONG'])
+    check('mm_sweep_reversal_family', by_st['CAM_S2_SWEEP_REVERSAL_LONG_OVERNIGHT']['family'] == 'SWEEP_REVERSAL_OVERNIGHT', by_st['CAM_S2_SWEEP_REVERSAL_LONG_OVERNIGHT'])
+    check('mm_failed_sweep_family', by_st['FAILED_SWEEP_REVERSAL_LONG']['family'] == 'FAILED_SWEEP_REVERSAL', by_st['FAILED_SWEEP_REVERSAL_LONG'])
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
     test_watermark_idempotency()
     test_blind_mask_and_shrinkage()
+    test_timed_exits_hand_traced()
+    test_kind_split()
+    test_posterior_variance_and_hierarchy()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

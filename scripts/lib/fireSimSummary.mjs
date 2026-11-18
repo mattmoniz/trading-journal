@@ -9,64 +9,91 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const LB_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard.json');
 const GAP_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'live_gap.json');
 
+function summarizeBoard(board) {
+  if (!board) return null;
+  const setups = board.setups || [];
+  const levels = board.levels || [];
+  const mapSetup = (s) => ({
+    family: s.family ?? s.bet_class ?? null,
+    setup_type: s.setup_type,
+    base_level: s.base_level ?? null,
+    n: s.n,
+    raw_mean: s.raw_mean,
+    shrunk_mean: s.shrunk_mean,
+    ci80: s.ci80,
+    pooled_gap: s.pooled_gap ?? null,
+    friction_adj_mean: s.friction_adj_mean ?? null,
+    approximate: Boolean(s.approximate),
+    approximate_reason: s.approximate_reason ?? null,
+  });
+
+  const familyTree = (board.families || []).map((f) => {
+    const famKey = f.family ?? f.bet_class;
+    const fSetups = setups.filter((s) => (s.family ?? s.bet_class) === famKey);
+    const fLevels = levels.filter((l) => (l.family ?? l.bet_class) === famKey).slice(0, 6);
+    const top = fSetups.slice(0, 5);
+    const bottom = fSetups.length > 5 ? fSetups.slice(Math.max(5, fSetups.length - 5)).reverse() : [];
+    return {
+      family: famKey,
+      bet_class: f.bet_class ?? famKey,
+      n: f.n,
+      days: f.days,
+      raw_mean: f.raw_mean,
+      raw_day_block_ci: f.raw_day_block_ci ?? null,
+      shrunk_mean: f.shrunk_mean,
+      post_se: f.post_se ?? null,
+      ci80: f.ci80,
+      approximate: Boolean(f.approximate),
+      approximate_reason: f.approximate_reason ?? null,
+      parity: f.parity ?? null,
+      levels: fLevels.map((l) => ({ base_level: l.base_level, n: l.n, shrunk_mean: l.shrunk_mean, ci80: l.ci80 })),
+      top: top.map(mapSetup),
+      bottom: bottom.map(mapSetup),
+    };
+  });
+
+  return {
+    hierarchy: board.hierarchy ?? null,
+    n_fires: board.n_fires ?? 0,
+    n_setups: board.n_setups ?? 0,
+    grandMean: board.grand_mean ?? null,
+    grandSe: board.grand_se ?? null,
+    tau2: board.tau2 || {},
+    familyNote: board.family_shrinkage_note ?? (board.tau2?.family === 0
+      ? 'Families are statistically indistinguishable (tau2 = 0); nodes inherit parent SE.'
+      : null),
+    familyTree,
+    top5: setups.slice(0, 5).map(mapSetup),
+    bottom5: setups.length > 5 ? setups.slice(Math.max(5, setups.length - 5)).reverse().map(mapSetup) : [],
+  };
+}
+
 export async function fireSimSummary() {
   if (!fs.existsSync(LB_PATH)) {
     return { state: 'NO_DATA', generatedAt: new Date().toISOString() };
   }
   const lb = JSON.parse(fs.readFileSync(LB_PATH, 'utf8'));
   const gap = fs.existsSync(GAP_PATH) ? JSON.parse(fs.readFileSync(GAP_PATH, 'utf8')) : null;
-  const all = lb.all || {};
-  const setups = all.setups || [];
-  const levels = all.levels || [];
-
-  const familyTree = (all.families || []).map((f) => {
-    const fSetups = setups.filter((s) => s.bet_class === f.bet_class);
-    const fLevels = levels.filter((l) => l.bet_class === f.bet_class).slice(0, 6);
-    const top = fSetups.slice(0, 5);
-    const bottom = fSetups.length > 5 ? fSetups.slice(Math.max(5, fSetups.length - 5)).reverse() : [];
-    return {
-      bet_class: f.bet_class,
-      n: f.n,
-      days: f.days,
-      raw_mean: f.raw_mean,
-      raw_day_block_ci: f.raw_day_block_ci ?? null,
-      shrunk_mean: f.shrunk_mean,
-      ci80: f.ci80,
-      levels: fLevels.map((l) => ({ base_level: l.base_level, n: l.n, shrunk_mean: l.shrunk_mean })),
-      top: top.map((s) => ({
-        setup_type: s.setup_type,
-        base_level: s.base_level,
-        n: s.n,
-        raw_mean: s.raw_mean,
-        shrunk_mean: s.shrunk_mean,
-        ci80: s.ci80,
-        pooled_gap: s.pooled_gap ?? null,
-        friction_adj_mean: s.friction_adj_mean ?? null,
-      })),
-      bottom: bottom.map((s) => ({
-        setup_type: s.setup_type,
-        base_level: s.base_level,
-        n: s.n,
-        raw_mean: s.raw_mean,
-        shrunk_mean: s.shrunk_mean,
-        ci80: s.ci80,
-        pooled_gap: s.pooled_gap ?? null,
-        friction_adj_mean: s.friction_adj_mean ?? null,
-      })),
-    };
-  });
+  const allSum = summarizeBoard(lb.all || {});
+  const mmSum = summarizeBoard(lb.market_mechanics);
+  const lfSum = summarizeBoard(lb.level_fade);
+  const otherSum = summarizeBoard(lb.other);
 
   return {
     state: 'OK',
     generatedAt: lb.generatedAt || new Date().toISOString(),
     counts: lb.counts || {},
-    tau2: all.tau2 || {},
-    grandMean: all.grand_mean ?? null,
-    familyNote: all.family_shrinkage_note ?? (all.tau2?.family === 0
-      ? 'Families are statistically indistinguishable (tau2 = 0), so setups shrink toward their level, then the grand mean.'
-      : null),
-    simModelNote: 'Simulated with each fire\'s own stop / target / expiry; breakeven moves, trails and timed exits are NOT modeled.',
-    familyTree,
+    byKindCounts: lb.by_kind_counts || {},
+    approximateFamilies: lb.approximate_families || [],
+    otherTypes: lb.other_types || [],
+    tau2: allSum.tau2,
+    grandMean: allSum.grandMean,
+    familyNote: allSum.familyNote,
+    simModelNote: 'Simulated with each fire\'s own stop / target / expiry; timed-exit market families (POC_ROTATION_JOIN [approximate], IB_LOW_PNR, OVERNIGHT_ORDERFLOW_, AMT_TELL_ 120m, VACUUM_EXP_ 30x500V) use their live stop + time/bar rules; breakeven moves, trails and placeholder-target setups are NOT modeled.',
+    familyTree: allSum.familyTree,
+    marketMechanics: mmSum,
+    levelFade: lfSum,
+    other: otherSum,
     excludedNonSimulable: lb.excluded_non_simulable || [],
     rthCount: lb.rth?.n_fires ?? 0,
     globexCount: lb.globex?.n_fires ?? 0,
@@ -86,8 +113,8 @@ export async function fireSimSummary() {
       ifFailed: 'Stays watch-only; thin setups stay shrunk toward their base level and family prior.',
     },
     notes: [
-      'Simulated with each fire\'s own stop / target / expiry; breakeven moves, trails and timed exits are NOT modeled (REALISTIC: 15s delay, 1-tick slip, 1-tick through; MNQ $2/pt, $2 RT; RTH capped at 16:00 ET, Globex at 17:00 ET).',
-      'Shrinkage: 3-level normal-normal EB (bet_class -> base_level -> setup_type). Non-simulable timed/placeholder exits are excluded from all statistics; blind SIM_FORWARD_TEST forward fires show counts only.',
+      'Market-mechanics setups are primary; level fades are secondary context; OTHER types are pending user classification. Timed-exit market families are included where parity >= 85% (REALISTIC: 15s delay, 1-tick slip, 1-tick through; MNQ $2/pt, $2 RT; RTH capped at 16:00 ET, Globex at 17:00 ET).',
+      'Shrinkage: MARKET_MECHANICS uses kind -> setup_family -> setup_type; LEVEL_FADE/OTHER use bet_class -> base_level -> setup_type. Posterior variance propagates parent SE (tau2 = 0 inherits parent uncertainty). Blind SIM_FORWARD_TEST forward fires show counts only.',
     ],
   };
 }

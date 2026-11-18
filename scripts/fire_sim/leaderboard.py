@@ -1,7 +1,14 @@
 """Hierarchical empirical-Bayes shrinkage leaderboard for fire_sim_outcomes.parquet.
-Hierarchy: family (bet_class) -> base_level -> setup_type (normal-normal, MoM tau^2 >= 0).
+Hierarchies per kind:
+  - MARKET_MECHANICS: kind -> setup_family (matched MARKET_MECHANICS_PREFIXES without trailing '_',
+                      or 'SWEEP_REVERSAL_OVERNIGHT' for '_SWEEP_REVERSAL_' types) -> setup_type.
+  - LEVEL_FADE / OTHER / ALL / RTH / GLOBEX: bet_class -> base_level -> setup_type.
+Between-group variance tau^2 is estimated by DerSimonian-Laird method of moments, floored at 0.
+Posterior variance at every child node propagates the parent's posterior variance via the
+Law of Total Variance so tau^2 = 0 never collapses CIs to zero width.
+
 Filters: is_cluster_primary == True, pass_real == True, create_lag_min <= 5 (or null),
-         valid_geometry == True, sim_exit_model == 'STOP_TARGET_EXPIRY'.
+         valid_geometry == True, sim_exit_model IN SIMULABLE_MODELS.
 Non-simulable types (TIMEOUT_DESIGNED / PLACEHOLDER_TARGET) are excluded from every statistic
 and listed separately by count per type.
 Blind masking: ALL 12 SIM_FORWARD_TEST streams are always listed (counts only); rows on/after
@@ -34,6 +41,42 @@ if MSM_DIR not in sys.path:
 import store
 
 Z_80 = 1.2815515655446004
+SIMULABLE_MODELS = {'STOP_TARGET_EXPIRY', 'TIMED_STOP_EXPIRY', 'TIMED_STOP_120M', 'TIMED_VOLBAR_30'}
+
+APPROXIMATE_FAMILIES = {
+    'POC_ROTATION_JOIN': {
+        'parity_res_agree': 0.923,
+        'parity_pnl_corr': 0.464,
+        'reason': 'Approximate (res agree 92.3%, corr 0.464): unmodeled 2026-10-11..21 100pt breakeven-hold regime, limit misses & rotation flips.',
+    },
+}
+
+
+def load_setup_classification(setup_types):
+    """Classify setup_type strings using MARKET_MECHANICS_PREFIXES and setupKind() from server/config/setupTypes.js."""
+    uniq = sorted({str(s) for s in setup_types if pd.notna(s)})
+    if not uniq:
+        return {}
+    js = (
+        "import { MARKET_MECHANICS_PREFIXES, setupKind } from './server/config/setupTypes.js';"
+        "const ts = JSON.parse(process.argv[1]);"
+        "function mmFamily(t) {"
+        "  const p = MARKET_MECHANICS_PREFIXES.find(x => t.startsWith(x));"
+        "  if (p) return p.slice(0, -1);"
+        "  if (t.includes('_SWEEP_REVERSAL_')) return 'SWEEP_REVERSAL_OVERNIGHT';"
+        "  return null;"
+        "}"
+        "console.log(JSON.stringify(Object.fromEntries(ts.map(t => [t, { kind: setupKind(t), mm_family: mmFamily(t) }]))));"
+    )
+    r = subprocess.run(['node', '--input-type=module', '-e', js, json.dumps(uniq)], capture_output=True, text=True, cwd=ROOT)
+    if r.returncode != 0:
+        raise RuntimeError(f'Failed to load setupKind: {r.stderr or r.stdout}')
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def load_setup_kinds(setup_types):
+    """Return {setup_type: kind} using server/config/setupTypes.js."""
+    return {k: v['kind'] for k, v in load_setup_classification(setup_types).items()}
 
 
 def day_clustered_stats(df_group, col='dollars_R', pooled_sd=None):
@@ -73,18 +116,39 @@ def _mom_tau2(estimates, ses, parent_means, df_adj=1):
     return max(0.0, (q - (len(valid) - df_adj)) / c)
 
 
-def _eb_shrink(raw_mean, se, parent_mean, tau2):
-    """Normal-normal empirical-Bayes posterior mean and variance."""
-    if raw_mean is None:
-        return parent_mean, tau2, 1.0
-    if se is None or not math.isfinite(se) or se <= 0:
-        return parent_mean, tau2, 1.0
+def _eb_shrink(raw_mean, se, parent_mean, tau2, parent_var=0.0):
+    """Normal-normal hierarchical empirical-Bayes posterior mean and variance.
+
+    Model:
+      theta_child | theta_parent ~ N(theta_parent, tau2)
+      y_bar | theta_child        ~ N(theta_child, se^2)
+      theta_parent | data        ~ N(parent_mean, parent_var)
+
+    Shrinkage weight toward parent:
+      B = se^2 / (se^2 + tau2)   (B = 1 when tau2 <= 0 or se is missing/non-positive)
+
+    Posterior mean (marginalizing over theta_parent):
+      post_mean = B * parent_mean + (1 - B) * raw_mean
+
+    Posterior variance (Law of Total Variance):
+      post_var = E[Var(theta_child | theta_parent, data)] + Var(E[theta_child | theta_parent, data])
+               = (se^2 * tau2) / (se^2 + tau2) + (B^2) * parent_var
+
+    Boundary behavior:
+      - When tau2 = 0: B = 1, post_mean = parent_mean, post_var = parent_var
+        (setup inherits its parent's mean AND parent's uncertainty; never 0 unless parent_var = 0).
+      - When tau2 -> inf (or se -> 0): B -> 0, post_mean -> raw_mean, post_var -> se^2.
+      - When raw_mean or se is missing: B = 1, post_mean = parent_mean, post_var = tau2 + parent_var.
+    """
+    pvar = float(parent_var) if (parent_var is not None and math.isfinite(parent_var) and parent_var > 0) else 0.0
+    if raw_mean is None or se is None or not math.isfinite(se) or se <= 0:
+        return parent_mean, float(max(0.0, tau2)) + pvar, 1.0
     s2 = se ** 2
     if tau2 <= 0:
-        return parent_mean, 0.0, 1.0
+        return parent_mean, pvar, 1.0
     b = s2 / (s2 + tau2)
     post_mean = b * parent_mean + (1.0 - b) * raw_mean
-    post_var = (s2 * tau2) / (s2 + tau2)
+    post_var = (s2 * tau2) / (s2 + tau2) + (b ** 2) * pvar
     return post_mean, post_var, b
 
 
@@ -137,15 +201,167 @@ def day_block_ci(df_group, col='dollars_R', reps=2000, seed=20261118):
     return [round(float(lo), 2), round(float(hi), 2)]
 
 
+def _grand_mean_and_tau2(fam_rows, df_dollars, pooled_sd):
+    """Compute DerSimonian-Laird tau^2 and random-effects grand mean (mu0, v0)."""
+    valid_fams = [r for r in fam_rows if r['day_se'] is not None and r['day_se'] > 0]
+    if len(valid_fams) > 1:
+        w_fe = np.array([1.0 / (r['day_se'] ** 2) for r in valid_fams], dtype=float)
+        y_f = np.array([r['raw_mean'] for r in valid_fams], dtype=float)
+        mu_fe = float(np.sum(w_fe * y_f) / np.sum(w_fe))
+        q = float(np.sum(w_fe * ((y_f - mu_fe) ** 2)))
+        c = float(np.sum(w_fe) - np.sum(w_fe ** 2) / np.sum(w_fe))
+        tau2_fam = max(0.0, (q - (len(valid_fams) - 1)) / c) if c > 0 else 0.0
+        w_re = np.array([1.0 / (r['day_se'] ** 2 + tau2_fam) for r in valid_fams], dtype=float)
+        mu0 = float(np.sum(w_re * y_f) / np.sum(w_re))
+        v0 = float(1.0 / np.sum(w_re))
+    elif len(valid_fams) == 1:
+        tau2_fam = 0.0
+        mu0 = float(valid_fams[0]['raw_mean'])
+        v0 = float(valid_fams[0]['day_se'] ** 2)
+    else:
+        tau2_fam = 0.0
+        mu0 = float(df_dollars.mean())
+        v0 = float((pooled_sd ** 2) / len(df_dollars)) if (pooled_sd is not None and pooled_sd > 0 and len(df_dollars) > 0) else 0.0
+    return mu0, v0, tau2_fam
+
+
+def _apply_node_eb(row, parent_mean, parent_var, tau2):
+    """Shrink one node toward (parent_mean, parent_var) and format CI80 + SE fields; return (sm, pv)."""
+    sm, pv, b = _eb_shrink(row['raw_mean'], row['day_se'], parent_mean, tau2, parent_var=parent_var)
+    se_post = math.sqrt(max(0.0, pv))
+    row['shrunk_mean'] = round(sm, 2)
+    row['post_se'] = round(se_post, 2)
+    row['ci80'] = [round(sm - Z_80 * se_post, 2), round(sm + Z_80 * se_post, 2)]
+    row['shrinkage_b'] = round(b, 3)
+    row['raw_mean'] = round(row['raw_mean'], 2) if row['raw_mean'] is not None else None
+    row['day_se'] = round(row['day_se'], 2) if row['day_se'] is not None else None
+    return sm, pv
+
+
+def _tag_approximate_family(row, fam_name):
+    info = APPROXIMATE_FAMILIES.get(fam_name)
+    if info:
+        row['approximate'] = True
+        row['approximate_reason'] = info['reason']
+        row['parity'] = {'res_agree': info['parity_res_agree'], 'pnl_corr': info['parity_pnl_corr']}
+
+
+def _finalize_setup_rows(setup_rows, tau2_setup):
+    for r in setup_rows:
+        _apply_node_eb(r, r['parent_mean'], r['parent_var'], tau2_setup)
+        r['parent_mean'] = round(r['parent_mean'], 2)
+        r.pop('parent_var', None)
+        # reality ~ sim + gap (live_gap is broker - sim); optional reference only, never replaces shrunk_mean
+        r['friction_adj_mean'] = round(r['shrunk_mean'] + r['pooled_gap'], 2) if r['pooled_gap'] is not None else None
+    setup_rows.sort(key=lambda x: (-x['shrunk_mean'], -x['n'], x['setup_type']))
+
+
+def _family_note(tau2_fam_r, hierarchy_label):
+    if tau2_fam_r == 0.0:
+        return f'Families are statistically indistinguishable (tau2 = 0) under {hierarchy_label}; nodes inherit parent SE.'
+    return f'Between-family tau2 = {tau2_fam_r} > 0 ({hierarchy_label}); families shrink partially toward the grand mean.'
+
+
+def compute_market_mechanics_eb(df, live_gap=None):
+    """Fit 2-level hierarchical EB shrinkage for MARKET_MECHANICS:
+      kind ('MARKET_MECHANICS') -> setup_family -> setup_type (direction variant).
+
+    Parent posterior variance is propagated through _eb_shrink so tau2 = 0 preserves
+    the parent's posterior SE and never collapses CI80 width to zero.
+    """
+    if len(df) == 0:
+        return {
+            'hierarchy': 'kind -> setup_family -> setup_type',
+            'n_fires': 0, 'n_setups': 0, 'grand_mean': None, 'grand_se': None,
+            'tau2': {'family': 0.0, 'setup': 0.0},
+            'family_shrinkage_note': 'No simulable MARKET_MECHANICS fires in slice.',
+            'families': [], 'levels': [], 'setups': [],
+        }
+
+    work = df.copy()
+    if 'mm_family' not in work.columns or work['mm_family'].isna().any():
+        cls = load_setup_classification(work['setup_type'].unique())
+        work['mm_family'] = work['setup_type'].astype(str).map(
+            lambda s: (cls.get(s) or {}).get('mm_family') or s
+        )
+
+    pooled_sd = float(work['dollars_R'].astype(float).std(ddof=1)) if len(work) > 1 else None
+
+    # Level 1: setup_family
+    fam_rows = []
+    for fam, g in work.groupby('mm_family', sort=True):
+        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
+        raw_ci = day_block_ci(g, col='dollars_R')
+        row = dict(
+            family=fam, setup_family=fam, n=n, n_filled=nf, days=days,
+            raw_mean=rmean, raw_day_block_ci=raw_ci, day_se=se,
+        )
+        _tag_approximate_family(row, fam)
+        fam_rows.append(row)
+
+    mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, work['dollars_R'].astype(float), pooled_sd)
+
+    fam_post_map = {}
+    for r in fam_rows:
+        sm, pv = _apply_node_eb(r, mu0, v0, tau2_fam)
+        fam_post_map[r['family']] = (sm, pv)
+
+    # Level 2 (leaf): (setup_family, setup_type)
+    setup_rows = []
+    for (fam, st), g in work.groupby(['mm_family', 'setup_type'], sort=True):
+        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
+        gap_adj = _pooled_gap_for_group(g, live_gap)
+        pmean, pvar = fam_post_map[fam]
+        row = dict(
+            family=fam, setup_family=fam, bet_class=str(g['bet_class'].iloc[0]) if 'bet_class' in g.columns else fam,
+            setup_type=st, kind='MARKET_MECHANICS',
+            n=n, n_filled=nf, fill_rate=round(nf / n, 3) if n else 0.0, days=days,
+            raw_mean=rmean, day_se=se, parent_mean=pmean, parent_var=pvar,
+            pooled_gap=gap_adj,
+        )
+        _tag_approximate_family(row, fam)
+        setup_rows.append(row)
+
+    tau2_setup = _mom_tau2(
+        [r['raw_mean'] for r in setup_rows],
+        [r['day_se'] for r in setup_rows],
+        [r['parent_mean'] for r in setup_rows],
+        df_adj=len(fam_rows),
+    )
+
+    _finalize_setup_rows(setup_rows, tau2_setup)
+    tau2_fam_r = round(tau2_fam, 2)
+
+    return {
+        'hierarchy': 'kind -> setup_family -> setup_type',
+        'n_fires': int(len(work)),
+        'n_setups': int(len(setup_rows)),
+        'grand_mean': round(mu0, 2),
+        'grand_se': round(math.sqrt(max(0.0, v0)), 2),
+        'tau2': {
+            'family': tau2_fam_r,
+            'setup': round(tau2_setup, 2),
+        },
+        'family_shrinkage_note': _family_note(tau2_fam_r, 'kind -> setup_family -> setup_type'),
+        'families': sorted(fam_rows, key=lambda x: (-x['shrunk_mean'], -x['n'])),
+        'levels': [],
+        'setups': setup_rows,
+    }
+
+
 def compute_hierarchical_eb(df, live_gap=None):
     """Fit 3-level hierarchical EB shrinkage: bet_class -> base_level -> setup_type.
+
+    Parent posterior variance is propagated through _eb_shrink at every level so
+    tau^2 = 0 never collapses child CI80 width to zero.
 
     Gap sign convention: live_gap is (broker - sim), so reality ~ sim + gap, and
     friction_adj_mean = shrunk_mean + pooled_gap (median gap for matching session/entry_kind).
     """
     if len(df) == 0:
         return {
-            'n_fires': 0, 'n_setups': 0, 'grand_mean': None,
+            'hierarchy': 'bet_class -> base_level -> setup_type',
+            'n_fires': 0, 'n_setups': 0, 'grand_mean': None, 'grand_se': None,
             'tau2': {'family': 0.0, 'level': 0.0, 'setup': 0.0},
             'family_shrinkage_note': 'No simulable fires in slice.',
             'families': [], 'levels': [], 'setups': [],
@@ -159,43 +375,25 @@ def compute_hierarchical_eb(df, live_gap=None):
         n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
         raw_ci = day_block_ci(g, col='dollars_R')
         fam_rows.append(dict(
-            bet_class=fam, n=n, n_filled=nf, days=days,
+            family=fam, bet_class=fam, n=n, n_filled=nf, days=days,
             raw_mean=rmean, raw_day_block_ci=raw_ci, day_se=se,
         ))
 
-    valid_fams = [r for r in fam_rows if r['day_se'] is not None and r['day_se'] > 0]
-    if valid_fams:
-        w = np.array([1.0 / (r['day_se'] ** 2) for r in valid_fams])
-        mu0 = float(np.sum(w * np.array([r['raw_mean'] for r in valid_fams])) / np.sum(w))
-    else:
-        mu0 = float(df['dollars_R'].mean())
+    mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, df['dollars_R'].astype(float), pooled_sd)
 
-    # DerSimonian-Laird for grand mean
-    if len(valid_fams) > 1:
-        w = np.array([1.0 / (r['day_se'] ** 2) for r in valid_fams])
-        q = float(np.sum(w * ((np.array([r['raw_mean'] for r in valid_fams]) - mu0) ** 2)))
-        c = float(np.sum(w) - np.sum(w ** 2) / np.sum(w))
-        tau2_fam = max(0.0, (q - (len(valid_fams) - 1)) / c) if c > 0 else 0.0
-    else:
-        tau2_fam = 0.0
-
-    fam_shrunk_map = {}
+    fam_post_map = {}
     for r in fam_rows:
-        sm, pv, b = _eb_shrink(r['raw_mean'], r['day_se'], mu0, tau2_fam)
-        r['shrunk_mean'] = round(sm, 2)
-        r['ci80'] = [round(sm - Z_80 * math.sqrt(pv), 2), round(sm + Z_80 * math.sqrt(pv), 2)]
-        r['shrinkage_b'] = round(b, 3)
-        r['raw_mean'] = round(r['raw_mean'], 2) if r['raw_mean'] is not None else None
-        r['day_se'] = round(r['day_se'], 2) if r['day_se'] is not None else None
-        fam_shrunk_map[r['bet_class']] = sm
+        sm, pv = _apply_node_eb(r, mu0, v0, tau2_fam)
+        fam_post_map[r['bet_class']] = (sm, pv)
 
     # Level 2: (bet_class, base_level)
     lvl_rows = []
     for (fam, lvl), g in df.groupby(['bet_class', 'base_level'], sort=True):
         n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
+        pmean, pvar = fam_post_map[fam]
         lvl_rows.append(dict(
-            bet_class=fam, base_level=lvl, n=n, n_filled=nf, days=days,
-            raw_mean=rmean, day_se=se, parent_mean=fam_shrunk_map[fam],
+            family=fam, bet_class=fam, base_level=lvl, n=n, n_filled=nf, days=days,
+            raw_mean=rmean, day_se=se, parent_mean=pmean, parent_var=pvar,
         ))
 
     tau2_lvl = _mom_tau2(
@@ -205,27 +403,29 @@ def compute_hierarchical_eb(df, live_gap=None):
         df_adj=len(fam_rows),
     )
 
-    lvl_shrunk_map = {}
+    lvl_post_map = {}
     for r in lvl_rows:
-        sm, pv, b = _eb_shrink(r['raw_mean'], r['day_se'], r['parent_mean'], tau2_lvl)
-        r['shrunk_mean'] = round(sm, 2)
-        r['ci80'] = [round(sm - Z_80 * math.sqrt(pv), 2), round(sm + Z_80 * math.sqrt(pv), 2)]
-        r['shrinkage_b'] = round(b, 3)
-        r['raw_mean'] = round(r['raw_mean'], 2) if r['raw_mean'] is not None else None
-        r['day_se'] = round(r['day_se'], 2) if r['day_se'] is not None else None
-        lvl_shrunk_map[(r['bet_class'], r['base_level'])] = sm
+        sm, pv = _apply_node_eb(r, r['parent_mean'], r['parent_var'], tau2_lvl)
+        r['parent_mean'] = round(r['parent_mean'], 2)
+        r.pop('parent_var', None)
+        lvl_post_map[(r['bet_class'], r['base_level'])] = (sm, pv)
 
     # Level 3: (bet_class, base_level, setup_type)
     setup_rows = []
     for (fam, lvl, st), g in df.groupby(['bet_class', 'base_level', 'setup_type'], sort=True):
         n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
         gap_adj = _pooled_gap_for_group(g, live_gap)
-        setup_rows.append(dict(
-            bet_class=fam, base_level=lvl, setup_type=st,
+        kind_val = str(g['kind'].iloc[0]) if 'kind' in g.columns else None
+        pmean, pvar = lvl_post_map[(fam, lvl)]
+        row = dict(
+            family=fam, bet_class=fam, base_level=lvl, setup_type=st, kind=kind_val,
             n=n, n_filled=nf, fill_rate=round(nf / n, 3) if n else 0.0, days=days,
-            raw_mean=rmean, day_se=se, parent_mean=lvl_shrunk_map[(fam, lvl)],
+            raw_mean=rmean, day_se=se, parent_mean=pmean, parent_var=pvar,
             pooled_gap=gap_adj,
-        ))
+        )
+        if 'mm_family' in g.columns and pd.notna(g['mm_family'].iloc[0]):
+            _tag_approximate_family(row, str(g['mm_family'].iloc[0]))
+        setup_rows.append(row)
 
     tau2_setup = _mom_tau2(
         [r['raw_mean'] for r in setup_rows],
@@ -234,34 +434,21 @@ def compute_hierarchical_eb(df, live_gap=None):
         df_adj=len(lvl_rows),
     )
 
-    for r in setup_rows:
-        sm, pv, b = _eb_shrink(r['raw_mean'], r['day_se'], r['parent_mean'], tau2_setup)
-        r['shrunk_mean'] = round(sm, 2)
-        r['ci80'] = [round(sm - Z_80 * math.sqrt(pv), 2), round(sm + Z_80 * math.sqrt(pv), 2)]
-        r['shrinkage_b'] = round(b, 3)
-        r['raw_mean'] = round(r['raw_mean'], 2) if r['raw_mean'] is not None else None
-        r['day_se'] = round(r['day_se'], 2) if r['day_se'] is not None else None
-        r['parent_mean'] = round(r['parent_mean'], 2)
-        # reality ~ sim + gap (live_gap is broker - sim); optional reference only, never replaces shrunk_mean
-        r['friction_adj_mean'] = round(r['shrunk_mean'] + r['pooled_gap'], 2) if r['pooled_gap'] is not None else None
-
-    setup_rows.sort(key=lambda x: (-x['shrunk_mean'], -x['n'], x['setup_type']))
+    _finalize_setup_rows(setup_rows, tau2_setup)
     tau2_fam_r = round(tau2_fam, 2)
 
     return {
+        'hierarchy': 'bet_class -> base_level -> setup_type',
         'n_fires': int(len(df)),
         'n_setups': int(len(setup_rows)),
         'grand_mean': round(mu0, 2),
+        'grand_se': round(math.sqrt(max(0.0, v0)), 2),
         'tau2': {
             'family': tau2_fam_r,
             'level': round(tau2_lvl, 2),
             'setup': round(tau2_setup, 2),
         },
-        'family_shrinkage_note': (
-            'Families are statistically indistinguishable (tau2 = 0), so setups shrink toward their level, then the grand mean.'
-            if tau2_fam_r == 0.0
-            else f'Between-family tau2 = {tau2_fam_r} > 0; families shrink partially toward the grand mean.'
-        ),
+        'family_shrinkage_note': _family_note(tau2_fam_r, 'bet_class -> base_level -> setup_type'),
         'families': sorted(fam_rows, key=lambda x: (-x['shrunk_mean'], -x['n'])),
         'levels': sorted(lvl_rows, key=lambda x: (-x['shrunk_mean'], -x['n'])),
         'setups': setup_rows,
@@ -299,6 +486,10 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             df['sim_exit_model'] = 'STOP_TARGET_EXPIRY'
     else:
         df['sim_exit_model'] = df['sim_exit_model'].fillna('STOP_TARGET_EXPIRY').astype(str)
+
+    cls_map = load_setup_classification(df['setup_type'].unique())
+    df['kind'] = df['setup_type'].astype(str).map(lambda s: (cls_map.get(s) or {}).get('kind', 'OTHER'))
+    df['mm_family'] = df['setup_type'].astype(str).map(lambda s: (cls_map.get(s) or {}).get('mm_family'))
 
     live_gap = None
     if live_gap_path and os.path.exists(live_gap_path):
@@ -351,8 +542,8 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
                 'forward_filled': int(g['filled_R'].sum()),
             })
 
-    # Exclude non-STOP_TARGET_EXPIRY rows (TIMEOUT_DESIGNED / PLACEHOLDER_TARGET) from EVERY statistic
-    is_simulable = (unmasked_df['sim_exit_model'] == 'STOP_TARGET_EXPIRY')
+    # Exclude non-simulable rows (TIMEOUT_DESIGNED / PLACEHOLDER_TARGET) from EVERY statistic
+    is_simulable = unmasked_df['sim_exit_model'].isin(SIMULABLE_MODELS)
     non_simulable_df = unmasked_df[~is_simulable]
     simulable_df = unmasked_df[is_simulable]
 
@@ -361,15 +552,42 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         for (st, model), g in non_simulable_df.groupby(['setup_type', 'sim_exit_model'], sort=True):
             excluded_non_simulable.append({
                 'setup_type': str(st),
+                'kind': (cls_map.get(str(st)) or {}).get('kind', 'OTHER'),
                 'sim_exit_model': str(model),
                 'n': int(len(g)),
             })
         excluded_non_simulable.sort(key=lambda x: (-x['n'], x['setup_type']))
 
+    by_kind_counts = {}
+    for k in ('MARKET_MECHANICS', 'LEVEL_FADE', 'OTHER'):
+        by_kind_counts[k] = {
+            'simulable': int((simulable_df['kind'] == k).sum()),
+            'excluded': int((non_simulable_df['kind'] == k).sum()),
+            'blind_masked': int((blind_df['kind'] == k).sum()),
+        }
+
+    other_df = simulable_df[simulable_df['kind'] == 'OTHER']
+    other_types = []
+    if len(other_df) > 0:
+        for (st, bc, model), g in other_df.groupby(['setup_type', 'bet_class', 'sim_exit_model'], sort=True):
+            other_types.append({
+                'setup_type': str(st),
+                'bet_class': str(bc),
+                'sim_exit_model': str(model),
+                'n': int(len(g)),
+            })
+        other_types.sort(key=lambda x: (-x['n'], x['setup_type']))
+
+    mm_board = compute_market_mechanics_eb(simulable_df[simulable_df['kind'] == 'MARKET_MECHANICS'], live_gap=live_gap)
+    approx_list = [
+        {'family': f['family'], 'status': 'approximate', **APPROXIMATE_FAMILIES[f['family']]}
+        for f in mm_board['families'] if f.get('approximate')
+    ]
+
     out = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
-        'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model == 'STOP_TARGET_EXPIRY'; blind SIM_FORWARD_TEST forward rows masked",
-        'shrinkage_method': '3-level normal-normal empirical Bayes (bet_class -> base_level -> setup_type); tau^2 by DerSimonian-Laird method of moments, floored at 0; SE clustered by session_date',
+        'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model IN (STOP_TARGET_EXPIRY, TIMED_STOP_EXPIRY, TIMED_STOP_120M, TIMED_VOLBAR_30); blind SIM_FORWARD_TEST forward rows masked",
+        'shrinkage_method': 'Normal-normal hierarchical EB with parent variance propagation; MARKET_MECHANICS: kind -> setup_family -> setup_type; LEVEL_FADE/OTHER: bet_class -> base_level -> setup_type; tau^2 by DerSimonian-Laird MoM >= 0; SE clustered by session_date',
         'gap_convention': 'live_gap = broker - sim (so reality ~ sim + gap); friction_adj_mean = shrunk_mean + median_gap (optional reference only)',
         'counts': {
             'total_simulated': int(len(df)),
@@ -381,8 +599,14 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             'session_min': str(clean['session_date'].min()) if len(clean) else None,
             'session_max': str(clean['session_date'].max()) if len(clean) else None,
         },
+        'by_kind_counts': by_kind_counts,
+        'approximate_families': approx_list,
+        'other_types': other_types,
         'excluded_non_simulable': excluded_non_simulable,
         'blind_streams': blind_streams,
+        'market_mechanics': mm_board,
+        'level_fade': compute_hierarchical_eb(simulable_df[simulable_df['kind'] == 'LEVEL_FADE'], live_gap=live_gap),
+        'other': compute_hierarchical_eb(other_df, live_gap=live_gap),
         'all': compute_hierarchical_eb(simulable_df, live_gap=live_gap),
         'rth': compute_hierarchical_eb(simulable_df[simulable_df['session'] == 'RTH'], live_gap=live_gap),
         'globex': compute_hierarchical_eb(simulable_df[simulable_df['session'] == 'GLOBEX'], live_gap=live_gap),
@@ -402,7 +626,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard.json'))
     args = ap.parse_args()
     out = build_leaderboard(args.sim, args.live_gap, args.out, fires_path=args.fires)
-    print(f"Wrote {args.out}: clean_simulable={out['counts']['clean_simulable']}, excluded_non_simulable={out['counts']['excluded_non_simulable']}, blind_masked={out['counts']['blind_masked']}, setups={out['all']['n_setups']}, tau2={out['all']['tau2']}")
+    print(f"Wrote {args.out}: clean_simulable={out['counts']['clean_simulable']}, excluded_non_simulable={out['counts']['excluded_non_simulable']}, blind_masked={out['counts']['blind_masked']}, setups={out['all']['n_setups']}, tau2_mm={out['market_mechanics']['tau2']}, tau2_lf={out['level_fade']['tau2']}, tau2_other={out['other']['tau2']}")
 
 
 if __name__ == '__main__':

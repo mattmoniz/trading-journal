@@ -15,7 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { REAL_TRADE_FILTER, MTM_CLAUSE } from '../backtest_setup_status.mjs';
-import { getBetClass, inferStrategyFamily, resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES } from '../../server/config/setupTypes.js';
+import { getBetClass, inferStrategyFamily, resolveDirection, setupKind } from '../../server/config/setupTypes.js';
 import { stripToBaseLevel } from '../../server/config/setupDefinitions.js';
 import { SIM_FORWARD_TEST } from '../../server/services/setupEligibility.js';
 
@@ -68,8 +68,15 @@ function entryKindFromRow(r) {
 }
 
 function classifySimExitModel(r) {
-  if (DESIGNED_TIMEOUT_EXIT_PREFIXES.some((prefix) => String(r.setup_type).startsWith(prefix))) {
-    return 'TIMEOUT_DESIGNED';
+  const st = String(r.setup_type);
+  if (st.startsWith('POC_ROTATION_JOIN') || st.startsWith('IB_LOW_PNR') || st.startsWith('OVERNIGHT_ORDERFLOW_')) {
+    return 'TIMED_STOP_EXPIRY';
+  }
+  if (st.startsWith('AMT_TELL_')) {
+    return 'TIMED_STOP_120M';
+  }
+  if (st.startsWith('VACUUM_EXP_')) {
+    return 'TIMED_VOLBAR_30';
   }
   const entryRef = (r.price_at_detection != null && Number.isFinite(r.price_at_detection))
     ? r.price_at_detection
@@ -158,6 +165,7 @@ async function main() {
       bet_class: getBetClass(r.setup_type),
       strategy_family: inferStrategyFamily(r.setup_type) ?? 'UNCLASSIFIED',
       base_level: stripToBaseLevel(r.setup_type),
+      kind: setupKind(r.setup_type),
       direction: dir,
       is_long: dir === 'LONG' ? 1 : dir === 'SHORT' ? 0 : null,
       entry_zone_low: r.entry_zone_low,
@@ -179,7 +187,7 @@ async function main() {
     'id', 'trade_date', 'session_date', 'fired_at', 'create_lag_min', 'expires_at',
     'setup_type', 'origin_status', 'is_cluster_primary', 'pass_real', 'pass_mtm',
     'ib_window_stale_basis', 'stale_entry_price_basis', 'late_fill_past_expiry_basis',
-    'bad_bars_basis', 'stale_levels_basis', 'bet_class', 'strategy_family', 'base_level',
+    'bad_bars_basis', 'stale_levels_basis', 'bet_class', 'strategy_family', 'base_level', 'kind',
     'direction', 'is_long', 'entry_zone_low', 'entry_zone_high', 'stop_level', 't1_level',
     'price_at_detection', 'session', 'entry_kind', 'is_sim_forward',
     'sim_forward_added_date', 'sim_forward_read_at', 'sim_forward_prereg', 'sim_exit_model',
@@ -214,13 +222,15 @@ os.replace(tmp, sys.argv[2])`,
 
   const bySession = { RTH: 0, GLOBEX: 0 };
   const byOrigin = { ACTIVE: 0, SHADOW: 0 };
-  const bySimExitModel = { STOP_TARGET_EXPIRY: 0, TIMEOUT_DESIGNED: 0, PLACEHOLDER_TARGET: 0 };
+  const bySimExitModel = {};
+  const byKind = {};
   let passRealN = 0;
   let primaryN = 0;
   for (const x of outRows) {
     bySession[x.session] = (bySession[x.session] || 0) + 1;
     byOrigin[x.origin_status] = (byOrigin[x.origin_status] || 0) + 1;
     bySimExitModel[x.sim_exit_model] = (bySimExitModel[x.sim_exit_model] || 0) + 1;
+    byKind[x.kind] = (byKind[x.kind] || 0) + 1;
     if (x.pass_real) passRealN++;
     if (x.is_cluster_primary) primaryN++;
   }
@@ -230,6 +240,7 @@ os.replace(tmp, sys.argv[2])`,
     by_session: bySession,
     by_origin: byOrigin,
     by_sim_exit_model: bySimExitModel,
+    by_kind: byKind,
     pass_real: passRealN,
     is_cluster_primary: primaryN,
     out: args.out,

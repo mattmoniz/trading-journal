@@ -740,3 +740,36 @@ export const isAmtTellType = (setupType) => typeof setupType === 'string' && set
 export const VACUUM_EXP_PREFIX = 'VACUUM_EXP_';
 export const isVacuumExpType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VACUUM_EXP_PREFIX);
 export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+
+/**
+ * Pure classification of setup_type into market-mechanics vs level-fade vs other (2026-11-18).
+ * Display / telemetry only — NOT used by any live order/gating path yet.
+ */
+export const MARKET_MECHANICS_PREFIXES = Object.freeze([
+  'AMT_TELL_',
+  'VACUUM_EXP_',
+  'STOP_SWEEP_',
+  'FAILED_SWEEP_REVERSAL_',
+  'RTH_FLUSH_',
+  'GLOBEX_FLUSH_',
+  'POC_ROTATION_JOIN_',
+  'OPEN_DRIVE_',
+  'OPENING_DRIVE_15MIN_',
+  'IB_LOW_PNR_',
+  'MAJOR_PIVOT_DEFENDED_BREAK_',
+  'MINOR_DEFENDED_LEVEL_',
+  'STALL_DEFENDED_LEVEL_',
+  'OVERNIGHT_ORDERFLOW_',
+  'MOMENTUM_CHASE_',
+]);
+
+export const setupKind = (setupType) => {
+  if (typeof setupType !== 'string' || !setupType) return 'OTHER';
+  if (MARKET_MECHANICS_PREFIXES.some((p) => setupType.startsWith(p)) || setupType.includes('_SWEEP_REVERSAL_')) {
+    return 'MARKET_MECHANICS';
+  }
+  if (setupType.includes('_FADE')) {
+    return 'LEVEL_FADE';
+  }
+  return 'OTHER';
+};
