@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
-import { ResponsiveContainer, LineChart, Line, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ReferenceLine } from 'recharts';
+import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ReferenceLine } from 'recharts';
 import { API_URL } from '../constants/api.js';
-import { MC, cardBox, subBox, smallText, CardHead, SectionBand, ProgressBar, KpiTile, DetailsToggle, numStyle } from '../components/dashboard/MonitorPrimitives.jsx';
+import { MC, cardBox, subBox, smallText, CardHead, SectionBand, ProgressBar, DetailsToggle, numStyle } from '../components/dashboard/MonitorPrimitives.jsx';
 import DayContextSection from '../components/dashboard/DayContextSection.jsx';
 import NextSteps from '../components/dashboard/NextSteps.jsx';
 import ArgonShadowSection from '../components/dashboard/ArgonShadowSection.jsx';
@@ -20,11 +20,9 @@ import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
 import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
 import HealthStrip from '../components/dashboard/HealthStrip.jsx';
 
-// Learning Monitor (2026-11-03, compacted 2026-11-18 job 36b).
+// Learning Monitor (2026-11-03, compacted 2026-11-18 job 36b, dormant group removed job 37).
 // Read-only. All P&L is MODEL P&L from bars unless labelled broker.
-const C = { blue: MC.blue, purple: MC.purple, green: MC.green, red: MC.red, amber: MC.amber, teal: MC.teal, muted: MC.muted, grid: MC.grid };
-const ARM_COLOR = { BOT_SELECTED: C.green, AMT_TELL_STAGE2: C.green, ROSTER_LIVE: C.blue, ROSTER_WOULD_BE: C.teal, TAKE_ALL: C.muted, TAKE_ALL_EX_ROSTER: C.amber, ML_TAKE: C.purple, ML_VETO: C.red };
-const ARM_LABEL = { BOT_SELECTED: 'Bot-selected (shadow)', AMT_TELL_STAGE2: 'AMT tell Stage 2 (sim orders)', ROSTER_LIVE: 'Fired live (roster)', ROSTER_WOULD_BE: 'On roster (would fire)', TAKE_ALL: 'Take everything', TAKE_ALL_EX_ROSTER: 'Skipped by roster', ML_TAKE: 'ML says TAKE (log only)', ML_VETO: 'ML says VETO (log only)' };
+const C = { blue: MC.blue, purple: MC.purple, green: MC.green, red: MC.red, amber: MC.amber, muted: MC.muted, grid: MC.grid };
 const money = (v, d = 0) => (v == null ? '--' : `${v < 0 ? '-' : '+'}$${Math.abs(v).toFixed(d)}`);
 
 function Card({ title, status, children, note, next, badge, badgeColor }) {
@@ -65,12 +63,8 @@ export default function LearningMonitorView() {
   useEffect(() => { load(); }, [load]);
 
   const key = hc ? 'cumHaircut' : 'cum';
-  const hasBot = !!data?.series?.BOT_SELECTED;
-  const cumArms = useMemo(() => (hasBot ? ['BOT_SELECTED'] : []).concat(['ROSTER_LIVE', 'ROSTER_WOULD_BE', 'TAKE_ALL_EX_ROSTER', 'TAKE_ALL']), [hasBot]);
-  const cumRows = useMemo(() => (data ? mergeCum(data.series, cumArms, key) : []), [data, key, cumArms]);
-  const tellRows = useMemo(() => (data ? mergeCum(data.series, ['AMT_TELL_STAGE2'], key) : []), [data, key]);
+  const tellRows = useMemo(() => (data ? mergeCum(data.series || {}, ['AMT_TELL_STAGE2'], key) : []), [data, key]);
   const keep = useMemo(() => new Set((data?.researchBoard?.items || []).filter((i) => i.card && i.color === filter).map((i) => i.card)), [data, filter]);
-  const mlRows = useMemo(() => (data ? mergeCum(data.series, ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'], key) : []), [data, key]);
 
   useEffect(() => {
     if (filter !== 'all' && shadowRef.current && SHADOW_CARD_IDS.some((id) => keep.has(id))) {
@@ -96,9 +90,7 @@ export default function LearningMonitorView() {
   if (err) return <div style={{ padding: 24, color: C.red }}>Learning Monitor data is missing: {err}. Run <code>node scripts/learning_monitor_build.mjs</code>.</div>;
   if (!data) return <div style={{ padding: 40, color: 'var(--text-muted)' }}>Loading…</div>;
 
-  const fvs = data.firedVsSkipped; const pt = (g) => (hc ? g.perTradeHaircut : g.perTrade);
-  const rows = [['firedLive', 'Fired live (roster)', C.blue], ['onRosterNotFiredLive', 'On roster, not fired live', C.teal], ['skippedByRoster', 'Skipped by roster', C.amber], ['mlTake', 'ML TAKE (log only)', C.purple], ['mlVeto', 'ML VETO (log only)', C.red]];
-  const sb = data.scoreboard; const ml = ms?.mlUnseen; const age = Math.round((Date.now() - new Date(data.generatedAt).getTime()) / 3600000);
+  const age = Math.round((Date.now() - new Date(data.generatedAt).getTime()) / 3600000);
   const tellFw = ms?.forwardTests?.tell; const fcFw = ms?.forwardTests?.forecast; const rgFw = ms?.forwardTests?.regime;
   const latestDelay = (data.delay || []).slice(-1)[0];
   const delayBadgeColor = !latestDelay ? C.muted : latestDelay.median <= 15 ? C.green : latestDelay.median <= 90 ? C.amber : C.red;
@@ -122,7 +114,7 @@ export default function LearningMonitorView() {
         </div>
       </div>
       <div style={{ fontSize: 12, color: MC.muted, margin: '4px 0 8px' }}>
-        Built {age < 1 ? '<1h' : `${age}h`} ago (nightly) · Model P&amp;L unless labelled broker · Window {data.scoreboardStart.slice(0, 10)}+
+        Built {age < 1 ? '<1h' : `${age}h`} ago (nightly) · Model P&amp;L unless labelled broker · Window {(data.scoreboardStart || '').slice(0, 10)}+
         {msErr && <span style={{ color: C.red }}> · Live summary error: {msErr}</span>}
       </div>
 
@@ -229,132 +221,6 @@ export default function LearningMonitorView() {
           {show(null, <TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} />)}
           {show(null, <DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} />)}
           {show(null, <OvnArmsSection board={ms?.ovnArms} />)}
-        </div>
-      </details>
-
-      <details style={{ ...cardBox, borderLeft: `3px solid ${C.muted}` }}>
-        <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700, color: MC.text, listStylePosition: 'inside' }}>
-          Dormant <span style={{ fontSize: 12.5, fontWeight: 400, color: C.muted, marginLeft: 6 }}>roster charts (empty since 10-21), meta-labeler, pass race &amp; gates</span>
-        </summary>
-        <div style={{ marginTop: 12 }}>
-          {show(null, (
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 12 }}>
-              <KpiTile label="Scoreboard days" value={`${sb?.days ?? '--'}/${sb?.firstLookDays ?? '--'}`} sub={sb?.verdict ?? 'n/a'} />
-              <KpiTile label="Broker evidence" value={`${data.brokerEvidence.n} tr`} sub={`${data.brokerEvidence.days}d · ${money(data.brokerEvidence.pnl)}`} color={data.brokerEvidence.days < 30 ? C.amber : undefined} />
-              <KpiTile label="Roster now" value={(sb?.rosterNow || []).length} sub={(sb?.rosterNow || []).join(', ') || 'empty'} />
-              <KpiTile label="ML unseen" value={ml?.latest ? `${ml.latest.unseenDays}/${ml.daysNeeded}` : '--'} sub={ml?.latest ? `Δ ${ml.latest.policyMinusRandom} · pass: ${String(ml.latest.pass)}` : (msErr ? 'unavailable' : 'no scorecard')} />
-            </div>
-          ))}
-
-          {show(null, (
-            <Card next={[['Roster scoreboard', ms?.nextSteps?.scoreboard]]} title="Cumulative P&L by arm" note={`Each line replays one rule set on the same candidate fires. ${hc ? `After $${data.haircutUsd}/tr slippage.` : 'Raw model P&L.'} Take-everything is multi-position, not one MNQ.`}>
-              <ResponsiveContainer width="100%" height={240}>
-                <LineChart data={cumRows}>
-                  <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="date" {...axis} />
-                  <YAxis {...axis} />
-                  <Tooltip {...tip} formatter={(v) => money(v)} />
-                  <Legend />
-                  <ReferenceLine y={0} stroke={C.muted} />
-                  {cumArms.map((a) => <Line key={a} type="linear" dataKey={a} name={ARM_LABEL[a]} stroke={ARM_COLOR[a]} dot={false} strokeWidth={a === 'ROSTER_LIVE' ? 3 : 2} />)}
-                </LineChart>
-              </ResponsiveContainer>
-            </Card>
-          ))}
-
-          {show(null, (
-            <Card title="What it fires and what it skips" note="Candidate fires per day: let through by roster vs skipped. Average P&L per trade below.">
-              <ResponsiveContainer width="100%" height={190}>
-                <BarChart data={data.perDay}>
-                  <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="date" {...axis} />
-                  <YAxis {...axis} />
-                  <Tooltip {...tip} />
-                  <Legend />
-                  <Bar dataKey="firedLive" name="Fired live" stackId="a" fill={C.blue} />
-                  <Bar dataKey="skipped" name="Skipped by roster" stackId="a" fill={C.amber} />
-                </BarChart>
-              </ResponsiveContainer>
-              <table style={{ width: '100%', fontSize: 13, marginTop: 8, borderCollapse: 'collapse', ...numStyle }}>
-                <thead><tr style={{ color: C.muted, textAlign: 'left', fontSize: 11, textTransform: 'uppercase' }}><th>Group</th><th>Trades</th><th style={{ textAlign: 'right' }}>Per trade</th></tr></thead>
-                <tbody>
-                  {rows.map(([k, label, col]) => (
-                    <tr key={k} style={{ borderTop: '1px solid rgba(148, 163, 184, 0.12)' }}>
-                      <td style={{ padding: '4px 0', color: col }}>{label}</td>
-                      <td>{fvs[k].n}</td>
-                      <td style={{ textAlign: 'right', color: (pt(fvs[k]) ?? 0) < 0 ? C.red : C.green }}>{money(pt(fvs[k]), 2)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </Card>
-          ))}
-
-          {show(null, (
-            <Card next={[['Meta-labeler', ms?.nextSteps?.mlUnseen]]} title="Meta-labeler: TAKE vs VETO" badge="Log only" badgeColor={C.purple} note="Same candidate fires split by meta-labeler prediction. Kept until unseen scorecard reaches 20 days or end-of-December sunset.">
-              <ResponsiveContainer width="100%" height={200}>
-                <LineChart data={mlRows}>
-                  <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="date" {...axis} />
-                  <YAxis {...axis} />
-                  <Tooltip {...tip} formatter={(v) => money(v)} />
-                  <Legend />
-                  <ReferenceLine y={0} stroke={C.muted} />
-                  {['ML_TAKE', 'ML_VETO', 'TAKE_ALL'].map((a) => <Line key={a} type="linear" dataKey={a} name={ARM_LABEL[a]} stroke={ARM_COLOR[a]} dot={false} strokeWidth={2} />)}
-                </LineChart>
-              </ResponsiveContainer>
-            </Card>
-          ))}
-
-          {show(null, (
-            <Card next={[['Pass race', ms?.nextSteps?.passRace]]} title="Pass race (virtual prop account)" note={`Reach +$${data.passTarget} before $${data.trailLoss} EOD trailing loss; virtual busts reset. Slippage-adjusted P&L, daily resolution.`}>
-              <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap' }}>
-                {Object.entries(data.passRace).map(([k, v]) => {
-                  const passes = v.attempts.filter((a) => a.result === 'PASS').length, busts = v.attempts.length - passes;
-                  return (
-                    <div key={k} style={{ ...subBox, flex: '1 1 300px', minWidth: 280 }}>
-                      <div style={{ fontSize: 12.5, fontWeight: 600, color: ARM_COLOR[k], marginBottom: 4, ...numStyle }}>
-                        {ARM_LABEL[k]} — {v.attempts.length} att (P:{passes} B:{busts}) · ep {v.open.episode}: {money(v.open.equity)}, floor {money(v.open.floor)}
-                      </div>
-                      <ResponsiveContainer width="100%" height={150}>
-                        <LineChart data={v.path}>
-                          <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
-                          <XAxis dataKey="date" {...axis} />
-                          <YAxis {...axis} domain={[-data.trailLoss - 200, data.passTarget + 200]} />
-                          <Tooltip {...tip} formatter={(x) => money(x)} />
-                          <ReferenceLine y={data.passTarget} stroke={C.green} strokeDasharray="4 4" />
-                          <Line type="stepAfter" dataKey="floor" name="Floor" stroke={C.red} dot={false} />
-                          <Line type="linear" dataKey="equity" name="Equity" stroke={ARM_COLOR[k]} strokeWidth={2} />
-                        </LineChart>
-                      </ResponsiveContainer>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          ))}
-
-          {show(null, (
-            <Card next={[['Gates', ms?.nextSteps?.gates]]} title="Research gates" badge="Read-only" badgeColor={C.muted}>
-              {ms?.gates ? (
-                <div style={{ fontSize: 13, lineHeight: 1.7 }}>
-                  <div>Live roster gate: {ms.gates.liveRoster?.state} {ms.gates.liveRoster?.enabled ? '' : '(disabled) '}· {(ms.gates.liveRoster?.types || []).join(', ') || 'none'}{ms.gates.liveRoster?.ageDays != null ? ` · ${ms.gates.liveRoster.ageDays}d old` : ''}</div>
-                  <div>ML veto gate: {ms.gates.mlVeto ? (ms.gates.mlVeto.enabled ? (ms.gates.mlVeto.enforce ? 'ENFORCING' : 'log-only') : 'disabled') : 'unknown'}</div>
-                  <div>Breakeven stop (live): {ms.gates.breakevenStopLive ? 'ON' : 'off'} · T1-floor runner shadow: {ms.gates.t1FloorShadow ? 'ON' : 'off'}</div>
-                  <div>09:31 overnight-levels refresh: {ms.gates.overnightLevelsCron ? `${ms.gates.overnightLevelsCron.status} · ${ms.gates.overnightLevelsCron.t}` : 'no run recorded yet'}</div>
-                </div>
-              ) : <div style={smallText}>{msErr ? `summary unavailable: ${msErr}` : 'loading…'}</div>}
-            </Card>
-          ))}
-
-          {show(null, (
-            <Card title="Reading notes">
-              <ul style={{ ...smallText, margin: 0, paddingLeft: 18 }}>
-                {data.notes.map((n) => <li key={n}>{n}</li>)}
-                <li>Nothing here is a learner yet: the bot-selected arm, the tape model and the hold/slice study are research only.</li>
-              </ul>
-            </Card>
-          ))}
         </div>
       </details>
     </div>

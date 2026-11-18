@@ -3558,12 +3558,6 @@ function monKpi(label, val, sub, color) {
   return '<div class="mon-kpi"><div class="mon-kpi-lbl">' + monEsc(label) + '</div><div class="mon-kpi-val" style="color:' + (color || 'var(--text)') + '">' + val + '</div>' + (sub ? '<div class="mon-kpi-sub">' + sub + '</div>' : '') + '</div>';
 }
 function monRow(k, v) { return '<div class="mon-kv"><span class="mon-kv-k">' + k + '</span><span class="mon-kv-v">' + v + '</span></div>'; }
-function monErr(x) { return x && x.state === 'ERROR' ? '<div style="color:#f59e0b;font-size:13px">could not load: ' + monEsc(x.error) + '</div>' : null; }
-function monDetails(id, title, inner) {
-  const op = id && monOpenDets.has(id) ? ' open' : '';
-  const attr = id ? ' id="' + id + '" data-det="' + id + '" ontoggle="monTrackDet(this)"' : '';
-  return '<details' + attr + op + ' class="mon-card" style="padding:9px 12px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px;list-style-position:inside">' + title + '</summary><div style="margin-top:8px">' + inner + '</div></details>';
-}
 function monCardDet(key, label, bodyHtml) {
   if (!bodyHtml) return '';
   const op = key && monOpenDets.has(key) ? ' open' : '';
@@ -3611,58 +3605,6 @@ const SHADOW_CARD_IDS = ['vl-box', 'cs-box', 'lc-box', 'tc-box'];
 function renderMonitor(d, err) {
   const el = $('monitor-body'); if (!el) return;
   if (!d) { el.innerHTML = '<div style="color:#f59e0b;font-size:13px">Monitor data could not be loaded (' + monEsc(err || 'unknown') + '). Will retry.</div>'; return; }
-  const sb = d.scoreboard || {}, un = d.mlUnseen || {}, fw = d.forwardTests || {}, gt = d.gates || {};
-  const box = {};
-  // roster scoreboard
-  let b = monErr(sb);
-  if (!b) {
-    if (sb.state !== 'OK') b = '<div class="loading">No scoreboard data yet</div>';
-    else {
-      const A = sb.arms || {}, arm = (k, label) => A[k] ? monRow(label, A[k].n + ' tr · ' + A[k].days + 'd · ' + monMoney(A[k].perTrade) + '/tr · ' + monMoney(A[k].sum)) : '';
-      b = monRow('Progress to first look', '<b>' + monEsc(sb.daysSoFar) + '/' + monEsc(sb.firstLookDays) + '</b> days (since ' + monEsc(sb.start) + ')')
-        + monRow('Verdict', monEsc(sb.verdict)) + monRow('Roster now', monEsc((sb.rosterNow || []).join(', ') || 'none'))
-        + arm('ROSTER_LIVE', 'Roster, live') + arm('ROSTER_WOULD_BE', 'Roster, would-be') + arm('TAKE_ALL', 'Take everything') + arm('TAKE_ALL_EX_ROSTER', 'Everything else')
-        + (sb.poc ? monRow('POC join', sb.poc.n + ' tr · ' + monMoney(sb.poc.perTrade) + '/tr') : '')
-        + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Pre-registered; saved ' + monEsc(sb.savedOn) + '.</div>';
-    }
-  }
-  box.sb = monDetails('mon-scoreboard', 'Details: roster scoreboard (pre-registered)', b);
-  // ML
-  b = monErr(un);
-  if (!b) {
-    const L = un.latest;
-    if (!L) b = '<div class="loading">No scorecard run yet</div>';
-    else b = monRow('Checkpoint', monEsc((un.checkpoint && un.checkpoint.model_version) || 'unknown') + (un.checkpoint ? ' (AUC ' + monEsc(un.checkpoint.auc) + ')' : ''))
-      + monRow('Scorecard (' + monEsc(L.date) + ')', monEsc(L.checkpoint))
-      + monRow('Unseen days', '<b>' + monEsc(L.unseenDays) + '/' + monEsc(un.daysNeeded) + '</b> · ' + monEsc(L.unseenTrades) + ' trades')
-      + monRow('Policy − random', monMoney(L.policyMinusRandom) + (L.ci ? ' [' + monMoney(L.ci[0]) + ', ' + monMoney(L.ci[1]) + ']' : ''))
-      + monRow('Spearman', monEsc(L.spearman) + (L.spearmanCi ? ' (' + monEsc(L.spearmanCi[0]) + '..' + monEsc(L.spearmanCi[1]) + ')' : ''))
-      + monRow('Passes gate', L.pass ? '<b style="color:#22c55e">yes</b>' : 'no')
-      + (L.bySession ? monRow('By session', monEsc(JSON.stringify(L.bySession))) : '')
-      + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Weekly (Sun night). Stays log-only until 2 consecutive passes.</div>';
-  }
-  box.ml = monDetails('mon-ml', 'Details: meta-labeler scorecard', b);
-  // forward tests
-  b = monErr(fw);
-  if (!b) {
-    const F = fw.forecast || {}, R = fw.regime || {}, T = fw.tell || {};
-    b = monRow('Forecast (shadow)', '<b>' + monEsc(F.days) + '/' + monEsc(F.daysNeeded) + '</b> d (' + monEsc(F.points) + ' pts)')
-      + monRow('Regime gauge', '<b>' + monEsc(R.realized) + '/' + monEsc(R.needed) + '</b> realized (' + monEsc(R.outlooks) + ' stored, last ' + monEsc(R.last || 'none') + ')')
-      + monRow('Tell, Sim1 orders', '<b>' + monEsc(T.trades) + '/' + monEsc(T.floor) + '</b> tr · ' + monEsc(T.days) + 'd · ' + monMoney(T.pnl))
-      + nxt(d, 'forecast') + nxt(d, 'regime');
-  }
-  box.fw = monDetails('mon-forward', 'Details: forward tests', b);
-  // gates
-  b = monErr(gt);
-  if (!b) {
-    const r = gt.liveRoster || {}, on = (v) => v ? '<b style="color:#f59e0b">ON</b>' : 'off';
-    const c = gt.overnightLevelsCron;
-    b = monRow('Live roster gate', monEsc(r.state) + (r.enabled ? '' : ' (disabled)') + ' · ' + monEsc((r.types || []).join(', ') || 'none') + (r.ageDays != null ? ' · ' + monEsc(r.ageDays) + 'd old' : ''))
-      + monRow('ML veto gate', gt.mlVeto ? (gt.mlVeto.enabled ? (gt.mlVeto.enforce ? '<b style="color:#f59e0b">ENFORCING</b>' : 'log-only') : 'disabled') : 'unknown')
-      + monRow('Breakeven stop (live)', on(gt.breakevenStopLive)) + monRow('T1-floor runner shadow', on(gt.t1FloorShadow))
-      + monRow('09:31 overnight-levels', c ? monEsc(c.status) + ' · ' + monEsc(c.t) : 'no run yet') + nxt(d, 'gates');
-  }
-  box.gt = monDetails('mon-gates', 'Details: research gates', b);
 
   const P = learningParts(d);
   const foot = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Updated ' + monEsc(d.generatedAt) + '. Read-only.</div>';
@@ -3672,10 +3614,8 @@ function renderMonitor(d, err) {
     + execLedgerBox(d) + (P.delay || '') + jobHealthBox(d) + '</div>';
   const shadowDrawer = '<details id="mon-shadow-drawer" data-det="mon-shadow-drawer" ontoggle="monTrackDet(this)"' + (monOpenDets.has('mon-shadow-drawer') ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #8b5cf6"><summary>Shadow logs <span class="mon-drawer-sub">9 monitors counting toward reads</span></summary><div style="margin-top:10px">'
     + vacuumLiveBox(d) + argonShadowBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + tellContextBox(d) + tellShadowBox(d) + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + '</div></details>';
-  const dormantDrawer = '<details id="mon-dormant-drawer" data-det="mon-dormant-drawer" ontoggle="monTrackDet(this)"' + (monOpenDets.has('mon-dormant-drawer') ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #94a3b8"><summary>Dormant <span class="mon-drawer-sub">roster charts (empty since 10-21), meta-labeler, pass race &amp; gates</span></summary><div style="margin-top:10px">'
-    + (P.dormantKpis || '') + (P.cum || '') + (P.fire || '') + (P.ml || '') + (P.race || '') + box.sb + box.ml + box.fw + box.gt + (P.notes || '') + '</div></details>';
 
-  el.innerHTML = (P.head || '') + healthStripBox(d) + researchBoardBox(d) + (P.notice || '') + nowGroup + execGroup + shadowDrawer + dormantDrawer + foot;
+  el.innerHTML = (P.head || '') + healthStripBox(d) + researchBoardBox(d) + (P.notice || '') + nowGroup + execGroup + shadowDrawer + foot;
   bindLearning(); applyMonFilter(d);
 }
 async function loadMonitor(force) {
@@ -3693,9 +3633,7 @@ setInterval(() => { if (pageTab === 'monitor' && !document.hidden) loadMonitor()
 
 // ---- Learning sections of the Monitor & Learning tab (2026-11-03) ----
 let learningHc = true;
-const LM = { blue: '#3b82f6', purple: '#8b5cf6', green: '#22c55e', red: '#ef4444', amber: '#f59e0b', teal: '#14b8a6', muted: '#94a3b8' };
-const LM_COL = { BOT_SELECTED: LM.green, AMT_TELL_STAGE2: LM.green, ROSTER_LIVE: LM.blue, ROSTER_WOULD_BE: LM.teal, TAKE_ALL: LM.muted, TAKE_ALL_EX_ROSTER: LM.amber, ML_TAKE: LM.purple, ML_VETO: LM.red };
-const LM_LABEL = { BOT_SELECTED: 'Bot-selected (shadow)', AMT_TELL_STAGE2: 'AMT tell Stage 2', ROSTER_LIVE: 'Fired live (roster)', ROSTER_WOULD_BE: 'On roster (would fire)', TAKE_ALL: 'Take everything', TAKE_ALL_EX_ROSTER: 'Skipped by roster', ML_TAKE: 'ML says TAKE (log only)', ML_VETO: 'ML says VETO (log only)' };
+const LM = { blue: '#3b82f6', green: '#22c55e', red: '#ef4444', amber: '#f59e0b' };
 function lmMerge(series, arms, key) {
   const dates = [...new Set(arms.flatMap(a => (series[a] || []).map(d => d.date)))].sort(), last = {};
   return dates.map(date => { const row = { date }; arms.forEach(a => { const hit = (series[a] || []).find(d => d.date === date); if (hit) last[a] = hit[key]; row[a] = last[a] == null ? 0 : last[a]; }); return row; });
@@ -3713,14 +3651,6 @@ function lmLines(rows, lines, refs, opts) {
   lines.forEach(l => { const pts = rows.map((r, i) => r[l.k] == null ? null : X(i).toFixed(1) + ',' + Y(r[l.k]).toFixed(1)).filter(Boolean).join(' '); s += '<polyline points="' + pts + '" fill="none" stroke="' + l.color + '" stroke-width="' + (l.w || 2) + '"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>'; if (rows.length === 1) s += '<circle cx="' + X(0) + '" cy="' + Y(rows[0][l.k]) + '" r="3" fill="' + l.color + '"/>'; });
   const lab = d => String(d).slice(5); s += '<text x="' + L + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10">' + monEsc(lab(rows[0].date)) + '</text><text x="' + (W - R) + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + monEsc(lab(rows[rows.length - 1].date)) + '</text></svg>';
   return opts.noLegend ? s : s + '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;margin-top:2px">' + lines.map(l => '<span style="color:' + l.color + '">&#9644; ' + monEsc(l.label) + '</span>').join('') + '</div>';
-}
-function lmBars(days, a, b, ca, cb, la, lb) {
-  if (!days.length) return '<div class="loading">no data yet</div>';
-  const W = 340, H = 125, L = 30, R = 6, T = 6, B = 20, n = days.length, bw = (W - L - R) / n, mx = Math.max(1, ...days.map(d => (d[a] || 0) + (d[b] || 0))), Y = v => T + (H - T - B) * (1 - v / mx);
-  let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:560px"><text x="' + (L - 4) + '" y="' + (T + 8) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + mx + '</text><text x="' + (L - 4) + '" y="' + (H - B) + '" fill="#94a3b8" font-size="10" text-anchor="end">0</text>';
-  days.forEach((d, i) => { const x = L + i * bw + 2, w = Math.max(2, bw - 4), ya = Y(d[a] || 0), yb = Y((d[a] || 0) + (d[b] || 0)); s += '<rect x="' + x + '" y="' + ya + '" width="' + w + '" height="' + (Y(0) - ya) + '" fill="' + ca + '"/><rect x="' + x + '" y="' + yb + '" width="' + w + '" height="' + (ya - yb) + '" fill="' + cb + '"/>'; });
-  s += '<text x="' + L + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10">' + monEsc(String(days[0].date).slice(5)) + '</text><text x="' + (W - R) + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + monEsc(String(days[n - 1].date).slice(5)) + '</text></svg>';
-  return s + '<div style="display:flex;gap:12px;font-size:11.5px"><span style="color:' + ca + '">&#9632; ' + monEsc(la) + '</span><span style="color:' + cb + '">&#9632; ' + monEsc(lb) + '</span></div>';
 }
 function tellContextBox(d) {
   const tc = d && d.tellContext, T = 'Tell context';
@@ -4125,13 +4055,13 @@ function learningParts(d) {
     const why = !lm ? 'the summary has no learning data yet (restart pending)' : lm.state === 'NO_DATA' ? 'no data file yet (nightly)' : 'could not read (' + monEsc(lm.error) + ')';
     return { notice: '<div style="color:#f59e0b;font-size:13px;margin-bottom:10px">Learning charts unavailable: ' + why + '.</div>' };
   }
-  const hc = learningHc, key = hc ? 'cumHaircut' : 'cum', S = lm.series || {}, fv = lm.firedVsSkipped || {}, sb = lm.scoreboard || {}, un = (d.mlUnseen && d.mlUnseen.latest) || null, fw = d.forwardTests || {};
-  const age = Math.round((Date.now() - new Date(lm.generatedAt).getTime()) / 3600000), pt = g => g ? (hc ? g.perTradeHaircut : g.perTrade) : null, col = v => (v == null ? '' : v < 0 ? 'color:#ef4444' : 'color:#22c55e');
-  const hasBot = !!S.BOT_SELECTED, arms = (hasBot ? ['BOT_SELECTED'] : []).concat(['ROSTER_LIVE', 'ROSTER_WOULD_BE', 'TAKE_ALL_EX_ROSTER', 'TAKE_ALL']), P = {};
+  const hc = learningHc, key = hc ? 'cumHaircut' : 'cum', S = lm.series || {}, fw = d.forwardTests || {};
+  const age = Math.round((Date.now() - new Date(lm.generatedAt).getTime()) / 3600000);
+  const P = {};
   P.head = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">'
     + '<label style="font-size:12.5px;color:#cbd5e1;display:flex;align-items:center;gap:5px"><input type="checkbox" id="lm-hc" ' + (hc ? 'checked' : '') + '> after $' + lm.haircutUsd + '/tr slippage</label>'
     + '<button id="lm-refresh" style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;border:1px solid rgba(148,163,184,0.35);background:rgba(26,31,58,0.8);color:var(--text);cursor:pointer">Refresh</button></div>'
-    + '<div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">Built ' + (age < 1 ? '<1h' : age + 'h') + ' ago (nightly) · Model P&amp;L unless labelled broker · Window ' + monEsc(String(lm.scoreboardStart).slice(0, 10)) + '+</div>';
+    + '<div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">Built ' + (age < 1 ? '<1h' : age + 'h') + ' ago (nightly) · Model P&amp;L unless labelled broker · Window ' + monEsc(String(lm.scoreboardStart || '').slice(0, 10)) + '+</div>';
 
   const tell = fw.tell, fc = fw.forecast, rg = fw.regime;
   const progTile = (title, colHex, val, max, sub) => '<div class="mon-sub" style="padding:6px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:3px"><span style="color:' + colHex + '">' + title + '</span><span>' + val + '/' + max + '</span></div>' + monProg(val, max || 1, colHex, 4) + '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + sub + '</div></div>';
@@ -4155,25 +4085,6 @@ function learningParts(d) {
       badge: 'Target 15 s',
       badgeColor: dlCol,
     });
-
-  const be = lm.brokerEvidence || {};
-  P.dormantKpis = '<div class="mon-kpi-grid">'
-    + monKpi('Scoreboard days', (sb.days ?? '--') + '/' + (sb.firstLookDays ?? '--'), monEsc(sb.verdict || 'n/a'))
-    + monKpi('Broker evidence', (be.n || 0) + ' tr', (be.days || 0) + 'd · ' + monMoney(be.pnl), (be.days || 0) < 30 ? '#f59e0b' : undefined)
-    + monKpi('Roster now', (sb.rosterNow || []).length, monEsc((sb.rosterNow || []).join(', ') || 'empty'))
-    + monKpi('ML unseen', un ? (un.unseenDays + '/' + d.mlUnseen.daysNeeded) : '--', un ? ('&Delta; ' + un.policyMinusRandom + ' · pass: ' + String(un.pass)) : 'no scorecard')
-    + '</div>';
-
-  P.cum = monBox('lm-cum', 'Cumulative P&amp;L by arm', lmLines(lmMerge(S, arms, key), arms.map(a => ({ k: a, color: LM_COL[a], label: LM_LABEL[a], w: a === 'ROSTER_LIVE' ? 3 : 2 })))
-    + monCardDet('lm-cum-det', 'Details &amp; next step', '<div>Each line replays one rule set on the same candidate fires. Take-everything is multi-position, not one MNQ.</div>' + nxt(d, 'scoreboard')));
-  const rows = [['firedLive', 'Fired live (roster)'], ['onRosterNotFiredLive', 'On roster, not fired live'], ['skippedByRoster', 'Skipped by roster'], ['mlTake', 'ML TAKE (log only)'], ['mlVeto', 'ML VETO (log only)']];
-  P.fire = monBox('lm-fire', 'What it fires and what it skips', lmBars(lm.perDay || [], 'firedLive', 'skipped', LM.blue, LM.amber, 'Fired live', 'Skipped by roster') + '<div style="margin-top:6px">' + rows.map(r => monRow(r[1], (fv[r[0]] ? fv[r[0]].n : 0) + ' tr · <span style="' + col(pt(fv[r[0]])) + '">' + monMoney(pt(fv[r[0]])) + '</span>/tr')).join('') + '</div>');
-  P.ml = monBox('lm-ml', 'Meta-labeler: TAKE vs VETO', lmLines(lmMerge(S, ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'], key), ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'].map(a => ({ k: a, color: LM_COL[a], label: LM_LABEL[a] })))
-    + monCardDet('lm-ml-det', 'Details &amp; next step', '<div>Log-only; kept until 20 unseen days or end-of-December sunset.</div>' + nxt(d, 'mlUnseen')), { badge: 'Log only', badgeColor: '#8b5cf6' });
-  P.race = monBox('lm-race', 'Pass race (virtual prop account)',
-    Object.keys(lm.passRace || {}).map(k => { const v = lm.passRace[k], pass = v.attempts.filter(a => a.result === 'PASS').length; const pp = (lm.passProb || {})[k], ppTxt = pp && pp.state === 'OK' ? '<div style="font-size:11.5px;color:var(--dim)">Pass prob (' + pp.maxDays + 'd, EOD): <b>' + Math.round(100 * pp.pPass) + '%</b> · bust ' + Math.round(100 * pp.pBust) + '%</div>' : ''; return '<div style="font-weight:600;font-size:12.5px;color:' + LM_COL[k] + ';margin-top:6px">' + monEsc(LM_LABEL[k]) + ': ' + v.attempts.length + ' att (P:' + pass + ' B:' + (v.attempts.length - pass) + ') · ' + monMoney(v.open.equity) + ' (floor ' + monMoney(v.open.floor) + ')</div>' + ppTxt + lmLines(v.path, [{ k: 'equity', color: LM_COL[k], label: 'Equity' }, { k: 'floor', color: LM.red, label: 'Floor', dash: '4 3', w: 1 }], [{ y: lm.passTarget, color: LM.green, label: 'target' }], { h: 120 }); }).join('')
-    + monCardDet('lm-race-det', 'Details &amp; next step', '<div>Reach +$' + lm.passTarget + ' before $' + lm.trailLoss + ' EOD trailing loss; virtual busts reset.</div>' + nxt(d, 'passRace')));
-  P.notes = (lm.notes || []).length ? monDetails('lm-notes', 'Reading notes', '<div style="font-size:12px;color:var(--dim);line-height:1.45">' + (lm.notes || []).map(monEsc).join('<br>') + '</div>') : '';
   return P;
 }
 function bindLearning() {
