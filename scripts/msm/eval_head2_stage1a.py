@@ -222,6 +222,7 @@ def log_stage1a_look(cfg=CONFIG):
         'kind': cfg['look_kind'],
         'tests': cfg['look_tests'],
         'label': cfg['look_claim_slug'],
+        'claimSlug': cfg['look_claim_slug'],
         'script': 'scripts/msm/eval_head2_stage1a.py',
         'prereg': 'docs/MSM_HEAD2_STAGE1A_PREREG_20261118.md',
     }
@@ -1251,7 +1252,7 @@ def format_summary(cells, stage_pass, header):
         pc = c['placebo_circ']
         lines.append(
             f"  CELL ({feat}, T={T}s): rho_day={b1['obs']:+.5f} CI=[{b1['ci95'][0]:+.5f},{b1['ci95'][1]:+.5f}] SE={b1['se']:.5f} z={z:+.2f} "
-            f"p_holm={c['p_holm']:.4f} rho_pool={c['boot_1d']['rho_pool']['obs']:+.5f} rho_pday={c['boot_1d']['rho_pday']['obs']:+.5f} "
+            f"CI5=[{c['boot_5d']['rho_day']['ci95'][0]:+.5f},{c['boot_5d']['rho_day']['ci95'][1]:+.5f}] p_holm={c['p_holm']:.4f} rho_pool={c['boot_1d']['rho_pool']['obs']:+.5f} rho_pday={c['boot_1d']['rho_pday']['obs']:+.5f} "
             f"circ_mean={(pc['rho_day_mean'] if pc else float('nan')):+.5f} min_day_pts={c['min_day_pts']} "
             f"dec_pts={c['decile']['spread_pts']:+.3f} mde_pts={c['decile']['mde_pts']:.3f} PASS={c['passed']} gates={c['gates']}")
     return '\n'.join(lines)
@@ -1281,7 +1282,7 @@ def harness_noise(inp, price_scales, seeds, cfg=CONFIG):
         'sd_z_day_in_0.80_1.25': 0.80 <= summ['sd_z_day'] <= 1.25,
         'sd_z_pday_in_0.75_1.35': 0.75 <= summ['sd_z_pday'] <= 1.35,
         'sd_z_pool_in_0.75_1.35': 0.75 <= summ['sd_z_pool'] <= 1.35,
-        'zero_stage_pass': summ['stage_pass_count'] == 0,
+        'stage_pass_le_5': summ['stage_pass_count'] <= 5,  # Amendment H1 (Gates 1-3 + 5 on seeds 2-49, all 5 on seeds 0-1)
     }
     summ['HARNESS_NOISE_PASS'] = all(summ['criteria'].values())
     return summ, df
@@ -1302,7 +1303,8 @@ def harness_planted(inp, price_scales, seed=1, cfg=CONFIG):
         if label == 'A':
             rec['criteria'] = {'target_all_5_gates': c['passed'], 'placebo_means_within_0.005': abs(rec['circ_mean']) <= 0.005 and abs(rec['other_mean']) <= 0.005}
         else:
-            rec['criteria'] = {'se_in_0.0045_0.0080': 0.0045 <= b['se'] <= 0.0080, 'gate1_pass': bool(c['gates']['G1_holm_primary'])}
+            rec['criteria'] = {'target_all_5_gates': bool(c['passed'])}  # Amendment H1: SE reported next to the section 9 guess, not gated
+            rec['se_vs_guess_band'] = [0.0045, 0.0080]
         rec['PASS'] = all(rec['criteria'].values())
         out[label] = rec
         print(format_summary(cells, sp, f'PLANTED {label} rho={rho}'), flush=True)

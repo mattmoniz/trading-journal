@@ -101,7 +101,7 @@ At decision time `t = rth_start_s + i`, all three features read ONLY rows `s in 
    $$\text{mp\_last\_30s}_{d,i} = \text{nanmean}_{s \in [i-30, i)} \left(\text{mp\_div\_last\_end}_{d,s}\right)$$
    (requires at least `25` finite seconds out of `30`, else `NaN`; where `mp_div_last_end` at second `s` is $\text{clip}((\text{micro\_end}_s - \text{last\_px}_s) / (0.5 \cdot \text{spread\_end}_s), -1, +1)$ with 1 ms trade jitter margin).
 
-**Uncounted descriptive variants (reported for mechanism diagnosis, never gated):**
+**Uncounted descriptive variants (reported for mechanism diagnosis, never gated; all use the 30 s stall mask, job 28 SHOULD 2):**
 - `OFI_5s`, `OFI_60s` (same causal clock-MAD rule), `mp_mid_inst` (`mp_mid_end[i-1]`), `mp_mid_5s`, `mp_last_inst` (`mp_div_last_end[i-1]`), `mp_last_5s`, `d_mp_mid_30s` (`mp_mid_end[i-1] - mp_mid_end[i-31]`).
 
 ---
@@ -139,7 +139,7 @@ For each cell `(f, T)`:
   - *Pooled partial Spearman:* perform the same rank transformation and OLS residualization on the pooled `(d, i)` table and take $\text{corr}(\tilde{f}_{\text{pool}}, \tilde{y}_{\text{pool}})$.
 
 ### 6.3 Block bootstrap (`B = 10,000`, matching `eval_head2.boot_mean`)
-- **Primary:** **1-day circular block bootstrap** (`block_days = 1`, `B = 10,000`, deterministic seed `20261118`): resample $D$ clean dates with replacement; on each bootstrap sample recompute $\bar{\rho}_{\text{day}}$, $\rho_{\text{pool}}$, $\bar{\rho}_{\text{partial, day}}$, and $\rho_{\text{partial, pool}}$ (note: for pooled Spearman on duplicate sampled days, rank all rows of the resampled $D$-day dataset).
+- **Primary:** **1-day circular block bootstrap** (`block_days = 1`, `B = 10,000`, deterministic seed `20261118`): resample $D$ clean dates with replacement; on each bootstrap sample recompute $\bar{\rho}_{\text{day}}$, $\rho_{\text{pool}}$, $\bar{\rho}_{\text{partial, day}}$, and $\rho_{\text{partial, pool}}$ (pooled statistics: implemented via per-day sufficient statistics of the observed pooled fractional ranks and observed pooled OLS residuals, recombined under the bootstrap day weights; exact for the point estimates and within 1e-4 of full re-ranking in SE in test_exact_vs_fast_bootstrap; job 28 MUST 2).
   - Two-sided 95% percentile CI: `[percentile(bs, 2.5), percentile(bs, 97.5)]`.
   - One-sided $p$-value ($H_1: \rho > 0$): `((bs <= 0).sum() + 1) / (B + 1)`.
 - **Sensitivity (reported only, NOT gated in `pass_check()`):** **5-day circular contiguous block bootstrap** (`block_days = 5`, `B = 10,000`, `seed = 20261119`), implemented as `eval_head2.boot_mean` (`nblk = ceil(D / 5)` blocks of 5 consecutive chronologically sorted dates wrapping modulo `D`, truncated to length `D`), reported for every registered cell.
@@ -166,7 +166,7 @@ A registered cell `(f, T)` **PASSES** iff ALL of the following hold (applied mec
 3. **Partial IC incremental over flow & momentum:** 1-day block 95% CI lower bound of $\bar{\rho}_{\text{partial, day}} > 0$ AND point $\rho_{\text{partial, pool}} > 0$.
 4. **Placebo clearance:** observed $\bar{\rho}_{\text{day}} > \max(q_{95,\text{circ}}, \mu_{\text{circ}} + 2\sigma_{\text{circ}})$ across the $M = 200$ circular within-day shift draws AND observed $\bar{\rho}_{\text{day}} > \max(q_{95,\text{other}}, \mu_{\text{other}} + 2\sigma_{\text{other}})$ across the $M = 200$ other-day shift draws.
 5. **Sub-sample stability:** $\bar{\rho}_{\text{day}} > 0$ in BOTH chronological halves (`43` / `44` dates), BOTH `price_scale` halves (`100` vs `1`), BOTH `<= 2026-10-20` (`68`) and `> 2026-10-20` (`19`) splits, and positive after leave-top-5-days-out. *(Top-5-day share is reported, not gated (job 26 MUST 2): on `D = 87`, 5 days are 5.7% of the sample and the share gate would reject an MDE-sized real effect about half the time; leave-top-5-days-out already blocks a 5-day fluke.)*
-- **Minimum data per day (job 26 SHOULD 4):** the evaluator asserts `>= 100` valid grid points per clean date per cell and returns `NaN` with a warning on zero variance.
+- **Minimum data per day (job 26 SHOULD 4, wording fixed per job 28 SHOULD 1):** BEFORE the look the evaluator refuses to run if any clean date has < 100 feature-valid grid points per registered grid; after the look the realized minimum per cell (`min_day_pts`) is reported; a zero-variance day contributes a correlation of 0.0 (not NaN).
 
 **Stage 1a PASS** = at least 1 of the 6 registered cells satisfies all 5 gates.
 
@@ -265,7 +265,9 @@ Why both failed criteria are mis-specified (not evaluator defects):
 2. The section 9 SE band was an analytical GUESS for REAL data; synthetic noise is homogeneous across days (no day-to-day variation in the true IC), so its SE is a lower bound on the real one. The real check of the SE is SD(z) on noise, which passes.
 
 Amended harness criteria (replacing only the two failed items; everything else in section 10 unchanged):
-- Noise: false stage-pass count over 50 seeds <= 5 (upper end of a binomial at the 5 percent design rate), with the rejection-rate and SD(z) criteria as written.
+- Noise: false stage-pass count over 50 seeds <= 5 (Gates 1-3 + 5 on seeds 2-49; full Gates 1-5 on seeds 0-1; upper end of a binomial at the ~3.8-5.0 percent null pass rate; Hydrogen High job 28 re-derived p_null ~0.038, P(X <= 5) = 0.988), with the rejection-rate and SD(z) criteria as written.
 - Planted B: all 5 gates pass for the target cell (achieved), and the realized SE is reported next to the section 9 guess (not gated).
 
 No change to the registered cells, features, outcome, gates, alpha, Holm family, placebos, or sample. The real-data result will be read against the same 5-gate rule.
+
+**H1 review:** Hydrogen High job 28 (scratch/hydrogen_msm_stage1a_harness_review_job28_20261117.md), verdict FREEZE AFTER FIXES: Amendment H1 legitimate (null stage-pass rate ~3.8 percent re-derived from the empirical cell correlations; 3/50 has P(X >= 3) = 0.30; per-cell SD(z) 0.72 / 1.17 reverted to 1.16 / 0.91 on 100 further seeds = finite-sample variance); both MUSTs (code criteria synced to H1; section 6.3 pooled-bootstrap wording) and SHOULDs 1-4 (wording, 30 s descriptive stall mask, claimSlug on the look, 5-day CI printed) applied by Claude.
