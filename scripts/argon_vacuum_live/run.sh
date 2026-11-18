@@ -3,10 +3,11 @@
 # Usage: scripts/argon_vacuum_live/run.sh start|stop|status
 cd "$(dirname "$0")/../.." || exit 1
 LOG=scratch/argon_vacuum_live/shadow.log; mkdir -p scratch/argon_vacuum_live
+# 2026-11-18: managed by the systemd user service argon-shadow.service (Restart=on-failure, enabled at login) after both detectors died silently on
+# 2026-11-16 ~23:10 ET; this wrapper now delegates to systemctl so a manual start can never create a second instance.
 case "$1" in
-  start) if pgrep -f "^\./venv/bin/python3 -I scripts/argon_vacuum_live/shadow\.py" >/dev/null; then echo "already running"; exit 0; fi
-         setsid nohup ./venv/bin/python3 -I scripts/argon_vacuum_live/shadow.py >> "$LOG" 2>&1 < /dev/null & disown; sleep 2; echo started; ;;
-  stop)  pkill -f "^\./venv/bin/python3 -I scripts/argon_vacuum_live/shadow\.py" && echo stopped || echo "not running"; ;;
-  status) pgrep -af "^\./venv/bin/python3 -I scripts/argon_vacuum_live/shadow\.py" | cut -c1-150; curl -s -m 3 localhost:8905/health | head -c 600; echo; ;;
-  *) echo "usage: $0 start|stop|status"; exit 2; ;;
+  start) systemctl --user start argon-shadow.service && sleep 2 && systemctl --user is-active argon-shadow.service ;;
+  stop)  systemctl --user stop argon-shadow.service && echo stopped ;;
+  status) systemctl --user is-active argon-shadow.service; curl -s -m 3 localhost:8905/health | head -c 700; echo ;;
+  *) echo "usage: $0 start|stop|status"; exit 2 ;;
 esac
