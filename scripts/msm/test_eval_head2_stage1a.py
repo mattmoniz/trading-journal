@@ -226,6 +226,34 @@ def test_v3_pins():
     print('PASS: test_v3_pins')
 
 
+def test_staircase_delay():
+    """Deterministic staircase (Gemini suggestion, 2026-11-17): the book's end-of-second mid rises exactly 1 point per
+    second (row s = state at the END of second s = 100 + s). Then mid(u) = 100 + (u - 1) (last state strictly before u),
+    entry after the 15 s delay reads the state just before t + 15, and the registered outcome holds T seconds AFTER
+    entry, so Delta_mid(i; 15, T) must be exactly T points (60 / 300), not T - 15. Controls must read only the past."""
+    n = 23400
+    ft = pd.DataFrame({'bid_px': 100.0 + np.arange(n) - 0.125, 'ask_px': 100.0 + np.arange(n) + 0.125})
+    mid = E.mid_series_from_bbo(ft)
+    assert np.isnan(mid[0]) and mid[1] == 100.0 and mid[1800] == 100.0 + 1799
+    g = E.build_grid_indices(15, 60)
+    for T in (60, 300):
+        gT = g[:E.grid_len(T)]
+        y = E.compute_delta_mid(mid, gT, 15, T)
+        assert np.all(y == T), (T, np.unique(y)[:5])
+        # entry price for the decision at i: the state just before t + 15 (row i + 14)
+        assert np.all(mid[gT + 15] == 100.0 + gT + 14)
+    assert np.all(E.compute_delta_mid(mid, g, 0, 60) == 60)
+    # trailing controls use rows i - 1 and i - 1 - w only (past)
+    r30 = E.compute_mid_returns(mid, g, 30)
+    assert np.allclose(r30, 30.0 / (100.0 + g - 31))
+    # placebo collapse: rolling the feature never changes the outcome series
+    y = E.compute_delta_mid(mid, g, 15, 60)
+    f = [np.random.default_rng(1).normal(size=len(g))]
+    pc = E.placebo_circular_shift(f + f, [y, y], [np.zeros((len(g), 3))] * 2, M=3, seed=5, nb=50)
+    assert np.isfinite(pc['rho_day_mean'])
+    print('PASS: test_staircase_delay')
+
+
 if __name__ == '__main__':
     test_causality_prefix_invariance()
     test_mirror_symmetry()
@@ -234,4 +262,5 @@ if __name__ == '__main__':
     test_placebo_shift_bounds_and_derangement()
     test_freeze_guard_refuses_missing()
     test_v3_pins()
+    test_staircase_delay()
     print('OVERALL: PASS')
