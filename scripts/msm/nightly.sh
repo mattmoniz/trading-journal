@@ -57,5 +57,14 @@ $G scripts/msm/features.py
 $G scripts/msm/features2.py --workers 2
 $G scripts/msm/update_labels.py
 $G scripts/msm/policy_state.py --to "$D"
+# 60-minute model WATCH-ONLY log (2026-11-18; user 2026-11-17 "Yes log", "Fires are fine"; docs/MSM_H60_SCALEFREE_GATEA_RESULT_20261117.md Option 5):
+# score each new weekday session with the frozen scale-free model, then write BLIND counts + recent fires (no outcome, no P&L, never --label, never orders).
+# Non-fatal: a failure here is logged and never blocks the nightly or last_done.
+for dd in $DAYS; do
+  [ "$(date -d "$dd" +%u)" -ge 6 ] && continue
+  [[ "$dd" < 2026-11-18 ]] && continue
+  $G scripts/msm/forward_h60.py --model sf --day "$dd" || echo "h60 watch: --day $dd FAILED (non-fatal)"
+done
+$G scripts/msm/forward_h60.py --model sf --count || echo "h60 watch: --count FAILED (non-fatal)"
 echo "$D" > scratch/msm/nightly/last_done.tmp && mv scratch/msm/nightly/last_done.tmp scratch/msm/nightly/last_done
 echo "=== done $(TZ=America/New_York date +%T) ==="

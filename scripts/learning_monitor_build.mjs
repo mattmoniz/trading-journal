@@ -10,6 +10,7 @@ import { execLedgerSummary } from './lib/execLedgerSummary.mjs';
 import { virtualEvalSummary } from './lib/virtualEvalAccount.mjs';
 import { simForwardTestSummary } from './lib/simForwardTestSummary.mjs';
 import { capitulationShadowSummary } from './lib/capitulationShadowSummary.mjs';
+import { msmH60WatchSummary } from './lib/msmH60WatchSummary.mjs';
 import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
 import fs from 'fs';
@@ -126,6 +127,7 @@ async function main() {
   try { out.simForwardTest = await simForwardTestSummary(); } catch (e) { console.error('simForwardTest skipped:', e.message); }   // 2026-11-12 A30 Sim1 forward test + drift guard progress, counts only
   try { out.virtualEval = await virtualEvalSummary(); } catch (e) { console.error('virtualEval skipped:', e.message); }     // 2026-11-12 work plan step 9: the account rules on real Sim1 fills; absent on failure (cv-112)     // a failure leaves the key absent; both pages tolerate that (cv-112)
   out.capitulationShadow = await capitulationShadowSummary();
+  try { out.msmH60Watch = await msmH60WatchSummary(); } catch (e) { console.error('msmH60Watch skipped:', e.message); }   // 2026-11-18 60-min model watch-only log (fires only, P&L sealed; cv-112 tolerant)
   out.levelConfluence = await levelConfluenceSummary();
   try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
   try { out.structureModel = JSON.parse(fs.readFileSync(new URL('../public/structure_model.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.structureModel = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // the shadow next-hour range model's history (scripts/structure_model/build_payload.py): a separate file so this build never recomputes it

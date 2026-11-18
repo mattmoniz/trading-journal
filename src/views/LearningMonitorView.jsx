@@ -9,6 +9,7 @@ import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
 import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
 import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
 import CapitulationShadowSection from '../components/dashboard/CapitulationShadowSection.jsx';
+import MsmH60WatchSection from '../components/dashboard/MsmH60WatchSection.jsx';
 import LevelConfluenceSection from '../components/dashboard/LevelConfluenceSection.jsx';
 import OvnArmsSection from '../components/dashboard/OvnArmsSection.jsx';
 import TellContextSection from '../components/dashboard/TellContextSection.jsx';
@@ -146,6 +147,7 @@ export default function LearningMonitorView() {
       {show('sft-box', <SimForwardTestSection board={data.simForwardTest} />)}
       {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
       {show('cs-box', <CapitulationShadowSection board={data.capitulationShadow} />)}
+      {show('h60-box', <MsmH60WatchSection board={data.msmH60Watch} />)}
       {show('lc-box', <LevelConfluenceSection board={data.levelConfluence} />)}
       {show(null, <ArgonShadowSection board={data.argonShadow} />)}
       {show('tc-box', <TellContextSection board={ms?.tellContext} next={ms?.nextSteps?.tellContext} />)}
