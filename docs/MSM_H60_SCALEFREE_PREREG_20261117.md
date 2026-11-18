@@ -1,4 +1,4 @@
-# Pre-registration (gates written BEFORE the look) 2026-11-17 20:30 ET: scale-free rebuild of the Head 2 H60_k3 lead, explore walk-forward gate + feature-only warmup gate
+# Pre-registration (gates written BEFORE the look) 2026-11-17 20:18 ET: scale-free rebuild of the Head 2 H60_k3 lead, explore walk-forward gate + feature-only warmup gate
 
 Status: WRITTEN, not yet run. Basis: Hydrogen High job 22 (scratch/hydrogen_msm_h60_forward_drift_job22_20261117.md), audited by Claude (kyle raw points per 100 contracts at scripts/msm/features2.py:49-54 confirmed; f_kyle120 is the frozen look-413 model's top input by gain 17.6 percent, f_kyle30 5.3 percent; ES tick gap 2025-12-22..2026-02-11 confirmed). Job 21's design MUSTs stay in force (scratch/hydrogen_msm_h60_forward_design_job21_20261117.md).
 
