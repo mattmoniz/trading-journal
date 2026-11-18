@@ -5,6 +5,7 @@ import fs from 'fs';
 import path from 'path';
 import { query } from '../db.js';
 import { getLiveRoster, LIVE_ROSTER_GATE } from './setupEligibility.js';
+import { getDetectorHealth } from './detectorHealth.js';
 
 const ALERTS_FILE = path.join(process.cwd(), 'scratch', 'gemini_alerts.txt');
 const ALERT_TAIL_BYTES = 3 * 1024 * 1024;
@@ -78,8 +79,10 @@ export async function getJobHealth() {
   // F22: an EMPTY roster (calibration ran, chose nothing) and a MISSING/STALE one (calibration did not run) both fail closed identically; say which, so it is not a silent all-day SHADOW.
   let roster = null;
   try { const r = await getLiveRoster(); roster = { gateEnabled: LIVE_ROSTER_GATE.enabled, state: r.state, runDate: r.runDate, ageDays: r.ageDays ?? null, types: r.types.size }; } catch (e) { roster = { state: 'ERROR', error: e.message }; }
+  let detectors = null;   // 2026-11-18: long-running detector heartbeats (the health strip at the top of the page)
+  try { detectors = await getDetectorHealth(); } catch (e) { detectors = { state: 'ERROR', error: e.message, items: [] }; }
   const value = {
-    state: 'OK', roster, generatedAt: new Date().toISOString(), window: '14 days of process_log',
+    state: 'OK', roster, detectors, generatedAt: new Date().toISOString(), window: '14 days of process_log',
     jobsTracked: jobs.length, failing, stuck, healthy: jobs.length - failing.length - stuck.length, alerts,
     nextSteps: {
       review: 'Each failing job below is a scheduled job whose newest run FAILED; read its error, fix or retire it. A job that fails 3 days running is a bug, not noise.',

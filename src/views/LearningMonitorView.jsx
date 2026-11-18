@@ -9,6 +9,7 @@ import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
 import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
 import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
 import CapitulationShadowSection from '../components/dashboard/CapitulationShadowSection.jsx';
+import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
 import MsmH60WatchSection from '../components/dashboard/MsmH60WatchSection.jsx';
 import LevelConfluenceSection from '../components/dashboard/LevelConfluenceSection.jsx';
 import OvnArmsSection from '../components/dashboard/OvnArmsSection.jsx';
@@ -16,6 +17,7 @@ import TellContextSection from '../components/dashboard/TellContextSection.jsx';
 import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
 import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
 import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
+import HealthStrip from '../components/dashboard/HealthStrip.jsx';
 
 // Learning Monitor (2026-11-03). Read-only. Shows what the system fires and what it skips, how each arm of the pre-registered roster scoreboard and the
 // (log-only) meta-labeler are doing, how much REAL broker evidence exists, the signal-to-order delay, and a virtual prop-account pass race that resets
@@ -92,8 +94,51 @@ export default function LearningMonitorView() {
       </div>
       <div style={{ ...small, margin: '4px 0 14px' }}>Data built {age < 1 ? 'less than an hour' : `${age} h`} ago (rebuilt nightly). All P&L is MODEL P&L from bars unless labelled broker. Window starts {data.scoreboardStart.slice(0, 10)} (the roster-gate boundary).{msErr && <span style={{ color: C.red }}> Live summary unavailable: {msErr}.</span>}</div>
 
+      <HealthStrip jobHealth={ms?.jobHealth} dataGeneratedAt={data.generatedAt} msErr={msErr} />
       <ResearchBoardSection board={data.researchBoard} filter={filter} setFilter={setFilter} onGo={goCard} />
+      {/* 2026-11-18 cleanup (user: 'more visual, relevant to what we're working on now'): health first, then the work in progress, then execution;
+          shadow logs and dormant monitors are folded, not deleted (each keeps its pre-registered next step, co-022). The learning-bot placeholder card was removed (no bot was ever built). */}
+      <div style={{ margin: '18px 0 8px', fontSize: 15, fontWeight: 700 }}>Now <span style={{ fontSize: 12, fontWeight: 400, color: C.muted }}>what is running and counting toward a read</span></div>
+      {show('sft-box', <SimForwardTestSection board={data.simForwardTest} />)}
+      {show('fs-box', <FireSimBoardSection board={data.fireSimBoard} />)}
+      {show('h60-box', <MsmH60WatchSection board={data.msmH60Watch} />)}
+      {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
+      {show('lm-bots', <Card next={[['AMT tell Stage 2', ms?.nextSteps?.tell], ['Forecast service', ms?.nextSteps?.forecast], ['Regime gauge', ms?.nextSteps?.regime]]} title="AMT tell Stage 2 and forecast service" note="The AMT tell Stage 2 is trading the simulated account now; the forecast service and regime gauge count toward their reads. (The learning-bot placeholder was removed 2026-11-18: no bot was ever built.)">
+        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
+          <div style={{ flex: 1, minWidth: 300 }}>
+            <div style={{ fontSize: 13, fontWeight: 700, color: C.green }}>AMT tell Stage 2 (sim account, running)</div>
+            <div style={{ fontSize: 13, marginBottom: 6 }}>{ms?.forwardTests?.tell ? `${ms.forwardTests.tell.trades} trades on ${ms.forwardTests.tell.days} days, ${money(ms.forwardTests.tell.pnl, 2)} model P&L; the pre-registered review is at ${ms.forwardTests.tell.floor} trades (rules frozen until then).` : 'loading…'}</div>
+            <ResponsiveContainer width="100%" height={140}><LineChart data={tellRows}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} formatter={(v) => money(v)} /><ReferenceLine y={0} stroke={C.muted} /><Line type="linear" dataKey="AMT_TELL_STAGE2" name="Tell cumulative" stroke={C.green} strokeWidth={2} /></LineChart></ResponsiveContainer>
+            <div style={{ ...small, marginTop: 6 }}>Forecast service: {ms?.forwardTests?.forecast ? `${ms.forwardTests.forecast.points} points over ${ms.forwardTests.forecast.days} of ${ms.forwardTests.forecast.daysNeeded} days needed for a look` : 'loading…'}. Regime gauge: {ms?.forwardTests?.regime ? `${ms.forwardTests.regime.realized} of ${ms.forwardTests.regime.needed} realized outlooks` : 'loading…'}.</div>
+          </div>
+        </div>
+      </Card>)}
 
+      <div style={{ margin: '18px 0 8px', fontSize: 15, fontWeight: 700 }}>Live execution <span style={{ fontSize: 12, fontWeight: 400, color: C.muted }}>fills, slippage and order delay</span></div>
+      {show(null, <ExecLedgerSection board={data.execLedger} />)}
+      {show(null, <Card next={[['Delay', ms?.nextSteps?.delay]]} title="Signal-to-order delay (market entries)" note="Median and 90th percentile seconds from the signal to the order. Realistic assumption 15 s, stress 90 s (docs/FILL_MODEL_SCOPE_20261103.md). Delay costs more than exchange slippage: about 2.9 points of drift at 15 s in regular hours, 5.8 at 60 s.">
+        <ResponsiveContainer width="100%" height={220}><LineChart data={data.delay}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} /><Legend />
+          <ReferenceLine y={15} stroke={C.green} strokeDasharray="4 4" label={{ value: '15 s', fill: C.green, fontSize: 11 }} /><ReferenceLine y={90} stroke={C.red} strokeDasharray="4 4" label={{ value: '90 s', fill: C.red, fontSize: 11 }} />
+          <Line type="linear" dataKey="median" name="Median s" stroke={C.blue} strokeWidth={2} /><Line type="linear" dataKey="p90" name="p90 s" stroke={C.amber} strokeWidth={2} /></LineChart></ResponsiveContainer>
+      </Card>)}
+
+      {show(null, <JobHealthSection board={ms?.jobHealth} />)}
+      <details style={{ ...card, marginBottom: 16 }}>
+        <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>Shadow logs <span style={{ fontSize: 12, fontWeight: 400, color: C.muted }}>counting toward their pre-registered reads (tap to open)</span></summary>
+        <div style={{ marginTop: 12 }}>
+      {show('vl-box', <VacuumLiveSection board={data.vacuumLive} />)}
+      {show(null, <ArgonShadowSection board={data.argonShadow} />)}
+      {show('cs-box', <CapitulationShadowSection board={data.capitulationShadow} />)}
+      {show('lc-box', <LevelConfluenceSection board={data.levelConfluence} />)}
+      {show('tc-box', <TellContextSection board={ms?.tellContext} next={ms?.nextSteps?.tellContext} />)}
+      {show(null, <TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} />)}
+      {show(null, <DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} />)}
+      {show(null, <OvnArmsSection board={ms?.ovnArms} />)}
+        </div>
+      </details>
+      <details style={{ ...card, marginBottom: 16 }}>
+        <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700 }}>Dormant <span style={{ fontSize: 12, fontWeight: 400, color: C.muted }}>roster-arm charts (the live roster has been empty since 2026-10-21), the log-only meta-labeler (end-of-year review), pass race and gates</span></summary>
+        <div style={{ marginTop: 12 }}>
       {show(null, <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
         <Stat label="Scoreboard days" value={`${sb?.days ?? '--'} of ${sb?.firstLookDays ?? '--'}`} sub={`first pre-registered look at ${sb?.firstLookDays ?? '--'} days; verdict so far: ${sb?.verdict ?? 'n/a'}`} />
         <Stat label="Real broker evidence" value={`${data.brokerEvidence.n} trades`} sub={`${data.brokerEvidence.days} days, ${money(data.brokerEvidence.pnl)} broker P&L, simulator account`} color={data.brokerEvidence.days < 30 ? C.amber : undefined} />
@@ -116,46 +161,6 @@ export default function LearningMonitorView() {
       {show(null, <Card next={[['Meta-labeler', ms?.nextSteps?.mlUnseen]]} title="Meta-labeler: TAKE vs VETO (log only, nothing is gated)" note="Same candidate fires split by what the meta-labeler said. If it ranked well, TAKE would sit above VETO. Kept only until the unseen scorecard has 20 days or the end-of-December sunset. Full detail in the ML Silo tab.">
         <ResponsiveContainer width="100%" height={240}><LineChart data={mlRows}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} formatter={(v) => money(v)} /><Legend /><ReferenceLine y={0} stroke={C.muted} />
           {['ML_TAKE', 'ML_VETO', 'TAKE_ALL'].map((a) => <Line key={a} type="linear" dataKey={a} name={ARM_LABEL[a]} stroke={ARM_COLOR[a]} dot={false} strokeWidth={2} />)}</LineChart></ResponsiveContainer>
-      </Card>)}
-
-      {show('lm-bots', <Card next={[['Learning bot', ms?.nextSteps?.bot], ['AMT tell Stage 2', ms?.nextSteps?.tell], ['Forecast service', ms?.nextSteps?.forecast], ['Regime gauge', ms?.nextSteps?.regime]]} title="Bots" note="Everything that acts or learns on its own, in one place. The learning bot is not running yet; the AMT tell Stage 2 is trading the simulated account now.">
-        <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1, minWidth: 300 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.green }}>Learning bot (shadow)</div>
-            {data.bot ? (<div style={{ fontSize: 13, lineHeight: 1.7 }}>
-              <div>Version {data.bot.latestVersion}{data.bot.frozenAt ? ` (frozen ${data.bot.frozenAt})` : ''}; {data.bot.decisions} decisions on {data.bot.daysLogged} days.</div>
-              <div style={{ color: (hc ? data.bot.take.perTradeHaircut : data.bot.take.perTrade) < 0 ? C.red : C.green }}>TAKE: {data.bot.take.n} trades, {money(hc ? data.bot.take.perTradeHaircut : data.bot.take.perTrade, 2)} per trade</div>
-              <div style={{ color: (hc ? data.bot.skip.perTradeHaircut : data.bot.skip.perTrade) < 0 ? C.red : C.green }}>SKIP: {data.bot.skip.n} trades, {money(hc ? data.bot.skip.perTradeHaircut : data.bot.skip.perTrade, 2)} per trade (what it avoided, or left on the table)</div>
-              {data.bot.calibration.length > 0 && (<div style={small}>Calibration (said / happened, win rate): {data.bot.calibration.map((c) => `${Math.round(c.predicted * 100)}% / ${Math.round(c.observed * 100)}% (${c.n})`).join('; ')}</div>)}
-            </div>) : (<div style={small}>Not running yet. When a frozen shadow bot writes its decisions (contract below) its TAKE arm, what it skipped, its calibration and its pass race appear here with no other change.</div>)}
-            <div style={{ ...small, marginTop: 8 }}>Contract: {data.botContract}</div>
-          </div>
-          <div style={{ flex: 1, minWidth: 300 }}>
-            <div style={{ fontSize: 13, fontWeight: 700, color: C.green }}>AMT tell Stage 2 (sim account, running)</div>
-            <div style={{ fontSize: 13, marginBottom: 6 }}>{ms?.forwardTests?.tell ? `${ms.forwardTests.tell.trades} trades on ${ms.forwardTests.tell.days} days, ${money(ms.forwardTests.tell.pnl, 2)} model P&L; the pre-registered review is at ${ms.forwardTests.tell.floor} trades (rules frozen until then).` : 'loading…'}</div>
-            <ResponsiveContainer width="100%" height={140}><LineChart data={tellRows}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} formatter={(v) => money(v)} /><ReferenceLine y={0} stroke={C.muted} /><Line type="linear" dataKey="AMT_TELL_STAGE2" name="Tell cumulative" stroke={C.green} strokeWidth={2} /></LineChart></ResponsiveContainer>
-            <div style={{ ...small, marginTop: 6 }}>Forecast service: {ms?.forwardTests?.forecast ? `${ms.forwardTests.forecast.points} points over ${ms.forwardTests.forecast.days} of ${ms.forwardTests.forecast.daysNeeded} days needed for a look` : 'loading…'}. Regime gauge: {ms?.forwardTests?.regime ? `${ms.forwardTests.regime.realized} of ${ms.forwardTests.regime.needed} realized outlooks` : 'loading…'}.</div>
-          </div>
-        </div>
-      </Card>)}
-
-      {show(null, <JobHealthSection board={ms?.jobHealth} />)}
-      {show(null, <DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} />)}
-      {show(null, <OvnArmsSection board={ms?.ovnArms} />)}
-      {show('vl-box', <VacuumLiveSection board={data.vacuumLive} />)}
-      {show(null, <ExecLedgerSection board={data.execLedger} />)}
-      {show('sft-box', <SimForwardTestSection board={data.simForwardTest} />)}
-      {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
-      {show('cs-box', <CapitulationShadowSection board={data.capitulationShadow} />)}
-      {show('h60-box', <MsmH60WatchSection board={data.msmH60Watch} />)}
-      {show('lc-box', <LevelConfluenceSection board={data.levelConfluence} />)}
-      {show(null, <ArgonShadowSection board={data.argonShadow} />)}
-      {show('tc-box', <TellContextSection board={ms?.tellContext} next={ms?.nextSteps?.tellContext} />)}
-      {show(null, <TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} />)}
-      {show(null, <Card next={[['Delay', ms?.nextSteps?.delay]]} title="Signal-to-order delay (market entries)" note="Median and 90th percentile seconds from the signal to the order. Realistic assumption 15 s, stress 90 s (docs/FILL_MODEL_SCOPE_20261103.md). Delay costs more than exchange slippage: about 2.9 points of drift at 15 s in regular hours, 5.8 at 60 s.">
-        <ResponsiveContainer width="100%" height={220}><LineChart data={data.delay}><CartesianGrid stroke={C.grid} strokeDasharray="3 3" /><XAxis dataKey="date" {...axis} /><YAxis {...axis} /><Tooltip {...tip} /><Legend />
-          <ReferenceLine y={15} stroke={C.green} strokeDasharray="4 4" label={{ value: '15 s', fill: C.green, fontSize: 11 }} /><ReferenceLine y={90} stroke={C.red} strokeDasharray="4 4" label={{ value: '90 s', fill: C.red, fontSize: 11 }} />
-          <Line type="linear" dataKey="median" name="Median s" stroke={C.blue} strokeWidth={2} /><Line type="linear" dataKey="p90" name="p90 s" stroke={C.amber} strokeWidth={2} /></LineChart></ResponsiveContainer>
       </Card>)}
 
       {show(null, <Card next={[['Pass race', ms?.nextSteps?.passRace]]} title="Pass race (virtual prop account)" note={`Reach +$${data.passTarget} before the $${data.trailLoss} end-of-day trailing loss. A virtual bust is logged as a failed attempt and the account resets, so the learning keeps going. Uses the slippage-adjusted P&L, one arm at a time; daily resolution.`}>
@@ -184,6 +189,8 @@ export default function LearningMonitorView() {
         <ul style={{ ...small, margin: 0, paddingLeft: 18 }}>{data.notes.map((n) => <li key={n}>{n}</li>)}
           <li>Nothing here is a learner yet: the bot-selected arm, the tape model and the hold/slice study are research only (statistical-only results, not level-specific). This page is where a bot arm would be added once a frozen version exists.</li></ul>
       </Card>)}
+        </div>
+      </details>
     </div>
   );
 }
