@@ -1,32 +1,46 @@
 import React from 'react';
 import NextSteps from './NextSteps.jsx';
+import { MC, cardBox, subBox, smallText, CardHead, KpiTile, DetailsToggle, ShowAllList, numStyle } from './MonitorPrimitives.jsx';
 
-// 60-minute model WATCH-ONLY log section of the Learning view (2026-11-18, user: "Yes log", "Fires are fine"; cv-110). Fed by the `msmH60Watch` key of
-// /learning_monitor.json (scripts/lib/msmH60WatchSummary.mjs; counts written nightly by scripts/msm/forward_h60.py --model sf --count). Fires only:
-// no outcome or P&L is ever shown (sealed for a future prospective test). Never places orders.
-const small = { fontSize: 12, color: '#94a3b8', lineHeight: 1.5 };
-const box = { background: 'var(--card-bg)', border: '1px solid var(--border-color, #334155)', borderRadius: 8, padding: 16, marginBottom: 16 };
-const Row = ({ k, children }) => <div style={{ display: 'flex', justifyContent: 'space-between', gap: 10, fontSize: 13, padding: '2px 0' }}><span style={{ color: '#94a3b8' }}>{k}</span><span style={{ textAlign: 'right' }}>{children}</span></div>;
-
+// 60-minute model WATCH-ONLY log section (2026-11-18). Fires only: no outcome or P&L is ever shown.
 export default function MsmH60WatchSection({ board }) {
-  const head = <div style={{ fontSize: 14, fontWeight: 700, marginBottom: 4 }}>60-minute model (watch only, no orders, P&amp;L sealed)</div>;
-  if (!board) return <div style={box}>{head}<div style={{ ...small, color: '#f59e0b' }}>learning_monitor.json has no 60-minute log yet (it fills at the nightly build).</div></div>;
-  const status = <div style={{ ...small, color: '#f59e0b', marginBottom: 6 }}>{board.status}</div>;
-  if (board.state !== 'OK') return <div style={box}>{head}{status}<div style={small}>{board.rule}</div><div style={{ ...small, marginTop: 6 }}>No session logged yet; the first one is written after tonight&apos;s close.</div></div>;
+  const title = '60-minute model';
+  if (!board) return <div style={cardBox}><CardHead title={title} badge="P&L sealed" badgeColor={MC.amber} /><div style={{ ...smallText, color: MC.amber }}>learning_monitor.json has no 60-minute log yet (fills at nightly build).</div></div>;
+  const isOk = board.state === 'OK';
+  const summary = isOk ? `${board.sessions}d · ${board.fires} fires (${board.long}▲ / ${board.short}▼)` : 'UNPROVEN · awaiting close';
   return (
-    <div style={box}>
-      {head}
-      {status}
-      <div style={{ ...small, marginBottom: 10 }}>{board.rule}</div>
-      <Row k={`Sessions since ${board.since}`}><b>{board.sessions}</b> · last {board.lastSession || 'n/a'}</Row>
-      <Row k="Fires">{board.fires} ({board.long} long · {board.short} short) of {board.eventsCusum} events</Row>
-      <div style={{ ...small, margin: '8px 0 2px' }}>Latest fires (time ET, side, price at the decision)</div>
-      {(board.recent || []).length === 0 ? <div style={small}>No fire yet.</div> : board.recent.map((r, i) => (
-        <div key={`${r.date}-${r.time_et}-${i}`} style={{ fontSize: 13, display: 'flex', gap: 10, flexWrap: 'wrap', padding: '2px 0' }}>
-          <span style={{ color: '#94a3b8', fontFamily: 'monospace' }}>{r.date} {r.time_et}</span><span>{r.side === 'LONG' ? '▲ long' : '▼ short'}</span><span>{r.ref_price}</span>
-        </div>))}
-      {board.next && <NextSteps n={{ review: board.next.review, ifConfirmed: board.next.ifConfirmed, ifFailed: board.next.ifFailed }} label={null} />}
-      <div style={{ ...small, marginTop: 6 }}>{(board.notes || []).join(' ')}</div>
+    <div style={cardBox}>
+      <CardHead title={title} status={summary} badge="Watch only · P&L sealed" badgeColor={MC.amber} />
+      {isOk && (
+        <>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
+            <KpiTile label={`Sessions (${board.since}+)`} value={board.sessions} sub={`last ${board.lastSession || 'n/a'}`} />
+            <KpiTile label="Fires" value={board.fires} sub={`${board.long} long · ${board.short} short · ${board.eventsCusum} ev`} />
+          </div>
+          <div style={{ ...subBox, display: 'flex', flexDirection: 'column', gap: 2 }}>
+            <ShowAllList
+              items={board.recent || []}
+              limit={3}
+              noun="fires"
+              empty={<div style={smallText}>No fire yet.</div>}
+              renderItem={(r, i) => (
+                <div key={`${r.date}-${r.time_et}-${i}`} style={{ fontSize: 13, display: 'flex', gap: 10, flexWrap: 'wrap', padding: '3px 0', borderTop: i > 0 ? '1px solid rgba(148, 163, 184, 0.12)' : undefined, ...numStyle }}>
+                  <span style={{ color: MC.muted, fontFamily: 'monospace' }}>{r.date} {r.time_et}</span>
+                  <span style={{ color: r.side === 'LONG' ? MC.green : MC.red, fontWeight: 600 }}>{r.side === 'LONG' ? '▲ long' : '▼ short'}</span>
+                  <span style={{ fontFamily: 'monospace', marginLeft: 'auto' }}>{r.ref_price}</span>
+                </div>
+              )}
+            />
+          </div>
+        </>
+      )}
+      <DetailsToggle label="Details & next step">
+        {board.status && <div style={{ fontSize: 12.5, color: MC.amber }}>{board.status}</div>}
+        {board.rule && <div style={smallText}>{board.rule}</div>}
+        {!isOk && <div style={smallText}>No session logged yet; the first one is written after tonight&apos;s close.</div>}
+        {board.next && <NextSteps n={{ review: board.next.review, ifConfirmed: board.next.ifConfirmed, ifFailed: board.next.ifFailed }} label={null} />}
+        {(board.notes || []).length > 0 && <div style={smallText}>{(board.notes || []).join(' ')}</div>}
+      </DetailsToggle>
     </div>
   );
 }

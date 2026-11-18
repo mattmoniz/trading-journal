@@ -18,10 +18,10 @@
     --green: #10b981; --green-soft: #4ade80;
     --red: #ef4444; --red-soft: #f87171;
     --amber: #f59e0b; --amber-soft: #fbbf24;
-    --muted: #64748b; --dim: #94a3b8;
-    --text: #e2e8f0;
+    --muted: #94a3b8; --dim: #94a3b8;
+    --text: #f1f5f9;
     --bg: #0b1120; --card: rgba(15,23,42,0.7);
-    --border: rgba(51,65,85,0.5);
+    --border: rgba(51,65,85,0.55);
   }
   * { box-sizing: border-box; }
   body {
@@ -345,6 +345,39 @@
   .perf-toggle button { padding: 3px 9px; font-size: 10px; font-weight: 600; cursor: pointer; border: none; background: rgba(15,23,42,0.8); color: var(--dim); }
   .perf-toggle button.active { background: rgba(51,65,85,0.6); color: var(--text); }
   .range-stats-row { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; margin-bottom: 10px; padding: 8px 10px; background: rgba(255,255,255,0.03); border-radius: 6px; border: 1px solid var(--border); }
+
+  /* Monitor & Learning shared visual system (2026-11-18, matches LearningMonitorView) */
+  .mon-card { background: rgba(20, 25, 50, 0.85); border: 1px solid rgba(45, 54, 89, 0.9); border-radius: 10px; padding: 11px 12px; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+  .mon-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 6px; }
+  .mon-card-head-left { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; min-width: 0; }
+  .mon-card-title { font-size: 14.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+  .mon-card-status { font-size: 12.5px; font-weight: 600; color: #cbd5e1; }
+  .mon-sub { background: rgba(11, 17, 32, 0.52); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; padding: 7px 9px; font-variant-numeric: tabular-nums; }
+  .mon-band { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 16px 0 8px; padding-left: 10px; border-left: 3px solid #3b82f6; }
+  .mon-band-title { font-size: 15px; font-weight: 700; color: var(--text); }
+  .mon-band-sub { font-size: 12px; color: var(--dim); }
+  .mon-pill { display: inline-flex; align-items: center; font-size: 11px; font-weight: 700; line-height: 1.2; padding: 2px 8px; border-radius: 999px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .mon-prog-track { height: 4px; background: rgba(148, 163, 184, 0.16); border-radius: 999px; overflow: hidden; width: 100%; }
+  .mon-prog-fill { height: 100%; border-radius: 999px; }
+  .mon-kpi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+  .mon-kpi { background: rgba(11, 17, 32, 0.52); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; padding: 6px 9px; min-width: 0; font-variant-numeric: tabular-nums; }
+  .mon-kpi-lbl { font-size: 11px; color: var(--dim); font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; }
+  .mon-kpi-val { font-size: 17px; font-weight: 700; line-height: 1.25; margin-top: 1px; overflow-wrap: anywhere; }
+  .mon-kpi-sub { font-size: 11.5px; color: var(--dim); margin-top: 1px; line-height: 1.3; overflow-wrap: anywhere; }
+  .mon-next { margin-top: 6px; padding: 7px 9px; border-radius: 6px; background: rgba(11, 17, 32, 0.52); border: 1px solid rgba(148, 163, 184, 0.14); border-left: 3px solid #475569; font-size: 12px; color: var(--dim); line-height: 1.45; }
+  .mon-next b { color: #cbd5e1; }
+  .mon-drawer { background: rgba(20, 25, 50, 0.85); border: 1px solid rgba(45, 54, 89, 0.9); border-radius: 10px; padding: 10px 12px; margin-bottom: 10px; }
+  .mon-drawer > summary { cursor: pointer; font-size: 14.5px; font-weight: 700; color: var(--text); list-style-position: inside; }
+  .mon-drawer-sub { font-size: 12px; font-weight: 400; color: var(--dim); margin-left: 6px; }
+  .mon-det { margin-top: 7px; border-top: 1px solid rgba(148, 163, 184, 0.14); padding-top: 5px; }
+  .mon-det > summary { cursor: pointer; font-size: 12px; font-weight: 600; color: var(--dim); list-style-position: inside; user-select: none; }
+  .mon-det-body { margin-top: 5px; display: flex; flex-direction: column; gap: 5px; font-size: 12.5px; color: var(--dim); line-height: 1.45; }
+  .mon-showall { margin-top: 5px; font-size: 11.5px; font-weight: 600; color: #60a5fa; background: rgba(96, 165, 250, 0.08); border: 1px solid rgba(96, 165, 250, 0.28); border-radius: 999px; padding: 3px 10px; cursor: pointer; }
+  .mon-hchip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; line-height: 1.25; }
+  .mon-kv { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; font-size: 12.5px; padding: 3px 0; font-variant-numeric: tabular-nums; }
+  .mon-kv + .mon-kv { border-top: 1px solid rgba(148, 163, 184, 0.12); }
+  .mon-kv-k { color: var(--dim); }
+  .mon-kv-v { text-align: right; color: var(--text); }
 </style>
 </head>
 <body>
@@ -452,49 +485,8 @@
        GET /api/setups/monitor-summary (server/services/monitorSummary.js). Not clusterView/liveAllFilter-scoped: it shows account-level research state, not trades. -->
   <div id="tab-panel-monitor" style="display:none">
     <div class="tab-head"><h2>Monitor &amp; Learning</h2></div>
-    <!-- Your call (2026-11-16, docs/REGIME_CALL_LOG_PREREG_20261116.md): one tap, logged BEFORE the outcome, never edited. POST / GET /api/regime-calls (server/routes/regimeCalls.js). Places no orders; nothing reads it for trading. -->
-    <div id="call-card" style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px"><div class="loading">loading your call log…</div></div>
     <div id="monitor-body"><div class="loading">loading…</div></div>
   </div>
-  <script>
-  (function () {
-    const esc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    let sel = { call: null, side: null, word: null, conf: 2, win: null }, last = null, busy = false;
-    const btn = (on, color) => 'min-height:44px;padding:8px 14px;border-radius:8px;border:2px solid ' + (on ? color : 'var(--border)') + ';background:' + (on ? color + '33' : 'transparent') + ';color:inherit;font-size:14px;font-weight:700;cursor:pointer';
-    function draw(msg) {
-      const el = document.getElementById('call-card'); if (!el) return;
-      if (!last) { el.innerHTML = '<div style="color:#e0a030;font-size:13px">Your call log could not be loaded' + (msg ? ' (' + esc(msg) + ')' : '') + '. It needs the server restarted after the 2026-11-16 build; will retry.</div>'; return; }
-      const win = sel.win || (last.preOpenOpen ? 'PRE_OPEN' : 'INTRADAY_SHIFT'), canPre = last.preOpenOpen, canMid = last.midOpen;
-      let h = '<div style="font-weight:700;margin-bottom:2px">Your call <span style="font-weight:400;color:#94a3b8;font-size:12px">&middot; logged before the outcome, never edited &middot; ' + esc(last.now) + ' ET</span></div>';
-      h += '<div style="font-size:12px;color:#94a3b8;margin-bottom:8px;line-height:1.45">' + (canPre ? 'Pre-open call for ' + esc(last.preOpenFor) + ' (closes 09:30 ET for RTH).' : (canMid ? 'The pre-open window is closed; a change of mind is logged as a mid-session shift and is scored only on what happens after it.' : 'No session is open right now.')) + '</div>';
-      h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button data-w="PRE_OPEN" style="' + btn(win === 'PRE_OPEN', '#22c55e') + (canPre ? '' : ';opacity:.4') + '">Pre-open</button><button data-w="INTRADAY_SHIFT" style="' + btn(win === 'INTRADAY_SHIFT', '#f59e0b') + (canMid ? '' : ';opacity:.4') + '">Mid-session shift</button></div>';
-      h += '<div style="display:flex;gap:8px;margin-bottom:8px"><button data-c="TRADE" style="flex:1;' + btn(sel.call === 'TRADE', '#22c55e') + '">TRADE</button><button data-c="SIT_OUT" style="flex:1;' + btn(sel.call === 'SIT_OUT', '#ef4444') + '">SIT OUT</button></div>';
-      if (sel.call === 'TRADE') h += '<div style="display:flex;gap:8px;margin-bottom:8px">' + ['LONG', 'SHORT', 'EITHER'].map((sd) => '<button data-s="' + sd + '" style="flex:1;' + btn(sel.side === sd, '#0ea5e9') + '">' + (sd === 'EITHER' ? 'Either side' : sd.toLowerCase() + ' only') + '</button>').join('') + '</div>';
-      h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' + last.words.map((w) => '<button data-k="' + w + '" style="' + btn(sel.word === w, '#3b82f6') + ';min-height:40px;font-size:13px">' + esc(w.replace('_', ' ').toLowerCase()) + '</button>').join('') + '</div>';
-      h += '<div style="display:flex;align-items:center;gap:8px;margin-bottom:8px"><span style="font-size:13px;color:#94a3b8">Confidence</span>' + [1, 2, 3].map((n) => '<button data-n="' + n + '" style="' + btn(sel.conf === n, '#a855f7') + ';min-width:44px">' + n + '</button>').join('') + '</div>';
-      h += '<input id="call-note" maxlength="500" placeholder="optional note (what you see)" style="width:100%;box-sizing:border-box;min-height:40px;margin-bottom:8px;padding:6px 8px;border-radius:8px;border:1px solid var(--border);background:transparent;color:inherit;font-size:14px">';
-      h += '<button id="call-go" style="' + btn(true, '#22c55e') + ';width:100%">Log this call</button><div id="call-msg" style="font-size:13px;margin-top:6px;min-height:18px">' + (msg ? esc(msg) : '') + '</div>';
-      const rows = (last.rows || []).slice(0, 8); h += rows.length ? '<div style="margin-top:8px;font-size:13px;color:#94a3b8">' + rows.map((r) => esc(r.logged_et.slice(5, 16)) + ' &middot; ' + esc(r.session_kind) + ' ' + esc(r.session_key.slice(5)) + ' &middot; ' + (r.window_type === 'PRE_OPEN' ? 'pre-open' : 'shift') + ' &middot; <b style="color:' + (r.call === 'TRADE' ? '#22c55e' : '#ef4444') + '">' + esc(r.call.replace('_', ' ')) + (r.side && r.side !== 'NONE' ? ' ' + esc(r.side.toLowerCase()) : '') + '</b> &middot; ' + esc(r.word.toLowerCase()) + ' &middot; ' + esc(r.confidence)).join('<br>') + '</div>' : '<div style="margin-top:8px;font-size:13px;color:#94a3b8">No calls logged yet.</div>';
-      el.innerHTML = h; sel.win = win;
-      el.querySelectorAll('[data-w]').forEach((b) => b.onclick = () => { sel.win = b.dataset.w; draw(); });
-      el.querySelectorAll('[data-c]').forEach((b) => b.onclick = () => { sel.call = b.dataset.c; draw(); });
-      el.querySelectorAll('[data-s]').forEach((b) => b.onclick = () => { sel.side = b.dataset.s; draw(); });
-      el.querySelectorAll('[data-k]').forEach((b) => b.onclick = () => { sel.word = b.dataset.k; draw(); });
-      el.querySelectorAll('[data-n]').forEach((b) => b.onclick = () => { sel.conf = +b.dataset.n; draw(); });
-      document.getElementById('call-go').onclick = submit;
-    }
-    async function load() { try { const r = await fetch('/api/regime-calls?days=14', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); last = await r.json(); draw(); } catch (e) { last = null; draw(e.message); } }
-    async function submit() {
-      if (busy) return; const m = document.getElementById('call-msg'), note = (document.getElementById('call-note') || {}).value || '';
-      if (!sel.call || !sel.word || (sel.call === 'TRADE' && !sel.side)) { m.style.color = '#e0a030'; m.textContent = 'Pick TRADE (with a side) or SIT OUT, and one word first.'; return; }
-      busy = true; m.style.color = '#94a3b8'; m.textContent = 'logging…';
-      try { const r = await fetch('/api/regime-calls', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ window_type: sel.win, call: sel.call, side: sel.side, word: sel.word, confidence: sel.conf, note }) }); const j = await r.json();
-        if (!r.ok) { m.style.color = '#ef4444'; m.textContent = j.error || ('HTTP ' + r.status); } else { sel = { call: null, side: null, word: null, conf: 2, win: null }; await load(); const mm = document.getElementById('call-msg'); if (mm) { mm.style.color = '#22c55e'; mm.textContent = 'Logged ' + j.session_kind + ' ' + j.session_key + ' at ' + j.logged_et + ' ET (id ' + j.id + ').'; } }
-      } catch (e) { m.style.color = '#ef4444'; m.textContent = 'Could not log: ' + e.message; } busy = false;
-    }
-    load(); setInterval(() => { const p = document.getElementById('tab-panel-monitor'); if (p && p.style.display !== 'none' && !busy && !document.getElementById('call-note')?.value) load(); }, 60000);
-  })();
-  </script>
 
   <!-- Tell tab (2026-10-28): the live node-ladder tell detector, Stage 1 = WATCH ONLY (no orders). Fed by GET /api/setups/amt-tell (server/services/amtTellSummary.js), written by the sidecar
        scripts/amt_tell_live/sidecar.py. Spec: docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md. The bar-reading toggle and the date are in-session display state only (never persisted). -->
@@ -3533,53 +3525,92 @@ document.querySelectorAll('.range-btn').forEach(btn => {
   btn.addEventListener('click', () => loadRange(btn.dataset.range));
 });
 
-// ---- Monitor tab (2026-10-25) ----
-// Every fetch is cache:'no-store'; a failed fetch renders an explicit "can't load" state, never an empty panel. Polled ~5min while the tab is visible.
+// ---- Monitor tab (2026-10-25, compacted 2026-11-18 job 36b to match LearningMonitorView) ----
+// Every fetch is cache:'no-store'; a failed fetch renders an explicit state, never an empty panel. Polled ~5min while the tab is visible.
 let monitorFetchedAt = 0, monitorLast = null;
+const monExpanded = new Set();
+const monOpenDets = new Set();
+function monToggleExp(key) { if (monExpanded.has(key)) monExpanded.delete(key); else monExpanded.add(key); if (monitorLast) renderMonitor(monitorLast); }
+function monTrackDet(el) { const k = el && el.dataset && el.dataset.det; if (!k) return; if (el.open) monOpenDets.add(k); else monOpenDets.delete(k); }
 const monEsc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const monMoney = (v) => v == null ? 'n/a' : (v < 0 ? '-$' : '+$') + Math.abs(v).toFixed(2);
-function monBox(id, title, inner) { return '<div id="' + id + '" style="border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:12px"><div style="font-weight:700;margin-bottom:6px">' + title + '</div>' + inner + '</div>'; }
-function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) return ''; return '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(n.review) + '<br><b>If it holds:</b> ' + monEsc(n.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(n.ifFailed) + '</div>'; }
-function monRow(k, v) { return '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:2px 0"><span style="color:var(--dim)">' + k + '</span><span style="text-align:right">' + v + '</span></div>'; }
-function monErr(x) { return x && x.state === 'ERROR' ? '<div style="color:#e0a030;font-size:13px">could not load: ' + monEsc(x.error) + '</div>' : null; }
-// ---- at-a-glance + collapsible details (2026-11-03, user: "everything looks data heavy and unorganized, hard to look at") ----
-// Status cards first (colour = how to read it, never advice), charts next, the dense number tables collapsed at the bottom.
-function monChip(label, value, sub, color) {
-  const c = { green: '#22c55e', red: '#ef4444', amber: '#f59e0b', gray: '#64748b' }[color || 'gray'];
-  return '<div style="border:1px solid var(--border);border-left:4px solid ' + c + ';border-radius:8px;padding:8px 10px;min-width:0"><div style="font-size:11px;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">' + monEsc(label) + '</div><div style="font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere">' + value + '</div>' + (sub ? '<div style="font-size:11.5px;color:var(--dim);line-height:1.35">' + sub + '</div>' : '') + '</div>';
+const monUsd0 = (v) => (typeof v === 'number' && isFinite(v)) ? (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(0) : 'n/a';
+function monPill(text, color) {
+  const c = color || '#94a3b8';
+  return '<span class="mon-pill" style="color:' + c + ';background:' + c + '1f;border:1px solid ' + c + '44">' + text + '</span>';
 }
+function monBox(id, title, inner, opts) {
+  opts = opts || {};
+  const status = opts.status ? '<span class="mon-card-status">' + opts.status + '</span>' : '';
+  const badge = opts.badge ? monPill(monEsc(opts.badge), opts.badgeColor || '#94a3b8') : '';
+  const attr = id ? ' id="' + id + '" data-mon-card="1"' : '';
+  return '<div' + attr + ' class="mon-card"><div class="mon-card-head"><div class="mon-card-head-left"><span class="mon-card-title">' + title + '</span>' + status + '</div>' + badge + '</div>' + inner + '</div>';
+}
+function monBand(title, sub, accent) {
+  return '<div class="mon-band" style="border-left-color:' + (accent || '#3b82f6') + '"><span class="mon-band-title">' + title + '</span>' + (sub ? '<span class="mon-band-sub">' + sub + '</span>' : '') + '</div>';
+}
+function monProg(val, max, color, height) {
+  const safe = max > 0 ? max : 1, pct = Math.max(0, Math.min(100, Math.round(100 * (Number(val) || 0) / safe)));
+  const fill = color || (pct >= 100 ? '#22c55e' : '#3b82f6');
+  return '<div class="mon-prog-track" style="height:' + (height || 4) + 'px"><div class="mon-prog-fill" style="width:' + pct + '%;background:' + fill + '"></div></div>';
+}
+function monKpi(label, val, sub, color) {
+  return '<div class="mon-kpi"><div class="mon-kpi-lbl">' + monEsc(label) + '</div><div class="mon-kpi-val" style="color:' + (color || 'var(--text)') + '">' + val + '</div>' + (sub ? '<div class="mon-kpi-sub">' + sub + '</div>' : '') + '</div>';
+}
+function monRow(k, v) { return '<div class="mon-kv"><span class="mon-kv-k">' + k + '</span><span class="mon-kv-v">' + v + '</span></div>'; }
+function monErr(x) { return x && x.state === 'ERROR' ? '<div style="color:#f59e0b;font-size:13px">could not load: ' + monEsc(x.error) + '</div>' : null; }
 function monDetails(id, title, inner) {
-  return '<details id="' + id + '" style="border:1px solid var(--border);border-radius:8px;padding:8px 12px;margin-bottom:10px"><summary style="cursor:pointer;font-weight:700;font-size:14px">' + title + '</summary><div style="margin-top:8px">' + inner + '</div></details>';
+  const op = id && monOpenDets.has(id) ? ' open' : '';
+  const attr = id ? ' id="' + id + '" data-det="' + id + '" ontoggle="monTrackDet(this)"' : '';
+  return '<details' + attr + op + ' class="mon-card" style="padding:9px 12px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px;list-style-position:inside">' + title + '</summary><div style="margin-top:8px">' + inner + '</div></details>';
 }
-function glanceChips(d, lm) {
-  const sb = d.scoreboard || {}, un = (d.mlUnseen && d.mlUnseen.latest) || null, fw = d.forwardTests || {}, A = sb.arms || {}, hc = lm && lm.state === 'OK' && learningHc, money0 = v => v == null ? 'n/a' : (v < 0 ? '-$' : '+$') + Math.abs(v).toFixed(2);
-  const pn = v => v == null ? 'gray' : v < 0 ? 'red' : 'green'; let c = '';
-  if (sb.state === 'OK') c += monChip('Scoreboard', monEsc(sb.daysSoFar) + ' / ' + monEsc(sb.firstLookDays) + ' days', 'first look at ' + monEsc(sb.firstLookDays) + ' days · ' + monEsc(String(sb.verdict || '').toLowerCase().replace(/_/g, ' ')), 'gray');
-  if (A.ROSTER_LIVE && A.TAKE_ALL_EX_ROSTER) c += monChip('Roster vs the rest', money0(A.ROSTER_LIVE.perTrade) + ' vs ' + money0(A.TAKE_ALL_EX_ROSTER.perTrade), 'per trade, model P&L · live roster vs skipped (' + A.ROSTER_LIVE.n + ' vs ' + A.TAKE_ALL_EX_ROSTER.n + ' trades)', pn(A.ROSTER_LIVE.perTrade));
-  if (lm && lm.state === 'OK' && lm.firedVsSkipped && lm.firedVsSkipped.mlTake && lm.firedVsSkipped.mlVeto) {
-    const g = (x) => hc ? x.perTradeHaircut : x.perTrade, tk = g(lm.firedVsSkipped.mlTake), vt = g(lm.firedVsSkipped.mlVeto);
-    c += monChip('Meta-labeler (log only)', 'TAKE ' + money0(tk) + ' · VETO ' + money0(vt), 'per trade' + (tk < vt ? ' · TAKE is below VETO (inverted so far)' : ''), tk < vt ? 'red' : 'green');
-  } else if (un) c += monChip('Meta-labeler unseen days', monEsc(un.unseenDays) + ' / ' + monEsc(d.mlUnseen.daysNeeded), 'passes gate rule: ' + (un.pass ? 'yes' : 'no'), un.pass ? 'green' : 'gray');
-  if (lm && lm.state === 'OK') {
-    const be = lm.brokerEvidence; c += monChip('Real broker evidence', be.n + ' trades', be.days + ' days · simulator account · ' + money0(be.pnl), 'amber');
-    const dl = (lm.delay || []).slice(-1)[0]; if (dl) c += monChip('Signal-to-order delay', dl.median + ' s', 'latest day, median · p90 ' + dl.p90 + ' s · target 15 s', dl.median <= 15 ? 'green' : dl.median <= 90 ? 'amber' : 'red');
-    c += monChip('Learning bot', lm.bot ? lm.bot.take.n + ' taken' : 'not running', lm.bot ? 'version ' + monEsc(lm.bot.latestVersion) : 'appears here once a shadow bot logs decisions', lm.bot ? 'green' : 'gray');
-  }
-  if (fw.tell) c += monChip('AMT tell (sim orders)', fw.tell.trades + ' trades', money0(fw.tell.pnl) + ' · review at ' + fw.tell.floor + ' trades', pn(fw.tell.pnl));
-  if (fw.forecast) c += monChip('Forecast service', monEsc(fw.forecast.days) + ' / ' + monEsc(fw.forecast.daysNeeded) + ' days', 'forward test collecting data', 'gray');
-  const dc = d.dayContext;                                                     // what the system sees now (2026-11-04): overnight range in ADR and the nearest unfilled unfinished business; colour is never advice
-  if (dc && dc.state === 'OK') {
-    if (dc.overnight && dc.overnight.rangeAdr != null) c += monChip('Overnight range', dc.overnight.rangeAdr.toFixed(2) + ' ADR', Math.round(dc.overnight.range) + ' pts · net ' + (dc.overnight.net >= 0 ? '+' : '') + Math.round(dc.overnight.net) + ' · low to now ' + (dc.overnight.lowToLast >= 0 ? '+' : '') + Math.round(dc.overnight.lowToLast), dc.stale ? 'amber' : 'gray');
-    const up = dc.above && dc.above[0], dn = dc.below && dc.below[0];
-    if (up || dn) c += monChip('Nearest unfinished business', (up ? '&#9650; ' + Math.round(up.distPts) + ' pts' : '') + (up && dn ? ' · ' : '') + (dn ? '&#9660; ' + Math.round(dn.distPts) + ' pts' : ''), (up ? monEsc(up.kind) + ' ' + monEsc(String(up.date).slice(5)) : '') + (up && dn ? ' / ' : '') + (dn ? monEsc(dn.kind) + ' ' + monEsc(String(dn.date).slice(5)) : '') + ' · unfilled by a later RTH session', 'gray');
-  } else if (dc) c += monChip('Day context', 'unavailable', monEsc(dc.error || dc.state), 'amber');
-  const oa = d.ovnArms;                                                       // overnight order-flow forward race (2026-11-04): one chip, the card below carries the next step
-  if (oa && oa.state === 'OK') c += monChip('Overnight order-flow race', oa.research.completeNights + ' / ' + 15 + ' nights', 'research rule ' + monEsc(String(oa.research.status).toLowerCase()) + ' · live rule ' + oa.live.completeNights + ' nights (' + monEsc(String(oa.live.status).toLowerCase()) + ')', 'gray');
-  return '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">' + c + '</div>';
+function monCardDet(key, label, bodyHtml) {
+  if (!bodyHtml) return '';
+  const op = key && monOpenDets.has(key) ? ' open' : '';
+  return '<details class="mon-det" data-det="' + monEsc(key) + '" ontoggle="monTrackDet(this)"' + op + '><summary>' + label + '</summary><div class="mon-det-body">' + bodyHtml + '</div></details>';
 }
+function monShowAll(key, items, limit, noun, renderFn, emptyHtml) {
+  if (!items || !items.length) return emptyHtml || '';
+  const open = monExpanded.has(key), shown = open ? items : items.slice(0, limit);
+  const btn = items.length > limit ? '<button type="button" class="mon-showall" onclick="monToggleExp(\'' + monEsc(key) + '\')">' + (open ? 'Show fewer' : 'Show all ' + items.length + ' ' + monEsc(noun)) + '</button>' : '';
+  return shown.map(renderFn).join('') + btn;
+}
+function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) return ''; return '<div class="mon-next"><div><b>Next:</b> ' + monEsc(n.review) + '</div><div><b>If it holds:</b> ' + monEsc(n.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(n.ifFailed) + '</div></div>'; }
+
+function healthStripBox(d) {
+  const jh = d && d.jobHealth, det = jh && jh.detectors;
+  const genAt = (d && d.learning && d.learning.generatedAt) || (d && d.generatedAt);
+  const ageMin = genAt ? Math.round((Date.now() - Date.parse(genAt)) / 60000) : null;
+  const COL = { OK: '#22c55e', IDLE: '#94a3b8', WARN: '#f59e0b', DOWN: '#ef4444', ERROR: '#ef4444' };
+  const chip = (name, state, detail, fix) => {
+    const c = COL[state] || '#94a3b8', hot = state === 'DOWN' || state === 'ERROR' || state === 'WARN';
+    const bg = hot ? c + '18' : 'rgba(11,17,32,0.45)', bd = hot ? '1px solid ' + c : (state === 'OK' ? '1px solid rgba(34,197,94,0.35)' : '1px solid rgba(148,163,184,0.25)');
+    const val = state === 'DOWN' ? 'DOWN' : (state === 'OK' ? 'OK' : detail);
+    return '<div class="mon-hchip" title="' + monEsc(fix ? detail + ' · fix: ' + fix : detail) + '" style="background:' + bg + ';border:' + bd + '">'
+      + '<span style="width:7px;height:7px;border-radius:999px;background:' + c + ';display:inline-block;flex-shrink:0"></span>'
+      + '<b style="color:var(--text)">' + monEsc(name) + '</b>'
+      + '<span style="color:' + (state === 'DOWN' || state === 'ERROR' ? '#ef4444' : '#94a3b8') + ';font-weight:' + (state === 'DOWN' || state === 'ERROR' ? '700' : '500') + '">' + monEsc(val) + '</span></div>';
+  };
+  const failing = (jh && jh.failing || []).length, stuck = (jh && jh.stuck || []).length;
+  const items = det && Array.isArray(det.items) ? det.items : [];
+  const downItems = items.filter(i => i.state === 'DOWN');
+  let chips = '';
+  if (!det) chips += chip('Detectors', 'WARN', 'not reported yet');
+  else chips += items.map(i => chip(i.name, i.state, i.detail, i.fix)).join('');
+  if (jh && jh.state === 'OK') chips += chip('Jobs', failing || stuck ? 'WARN' : 'OK', failing || stuck ? (failing + ' fail, ' + stuck + ' stuck') : ((jh.jobsTracked || 0) + ' ok'));
+  if (ageMin != null && isFinite(ageMin)) chips += chip('Data', ageMin > 26 * 60 ? 'DOWN' : ageMin > 90 ? 'WARN' : 'OK', (ageMin < 60 ? ageMin + 'm' : Math.round(ageMin / 60) + 'h') + ' ago');
+  const pill = downItems.length ? monPill(downItems.length + ' down', '#ef4444') : (det ? monPill('All active live', '#22c55e') : monPill('Partial', '#f59e0b'));
+  const fixBox = downItems.length ? '<div style="margin-top:8px;padding:7px 9px;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.35);font-size:12px">'
+    + downItems.map(i => '<div style="margin:2px 0"><b style="color:#ef4444">Down: ' + monEsc(i.name) + '</b> <code style="font-size:11.5px;padding:1px 6px;border-radius:4px;background:rgba(15,23,42,0.8);border:1px solid rgba(239,68,68,0.3);color:#cbd5e1">' + monEsc(i.fix) + '</code></div>').join('') + '</div>' : '';
+  return '<div class="mon-card" style="padding:9px 11px;border-color:' + (downItems.length ? 'rgba(239,68,68,0.5)' : 'rgba(45,54,89,0.9)') + '">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px"><span style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--dim)">System &amp; Detector Health</span>' + pill + '</div>'
+    + '<div style="display:flex;gap:5px;flex-wrap:wrap">' + chips + '</div>' + fixBox + '</div>';
+}
+
+const SHADOW_CARD_IDS = ['vl-box', 'cs-box', 'lc-box', 'tc-box'];
 function renderMonitor(d, err) {
   const el = $('monitor-body'); if (!el) return;
-  if (!d) { el.innerHTML = '<div style="color:#e0a030;font-size:13px">Monitor data could not be loaded (' + monEsc(err || 'unknown') + '). Will retry.</div>'; return; }
+  if (!d) { el.innerHTML = '<div style="color:#f59e0b;font-size:13px">Monitor data could not be loaded (' + monEsc(err || 'unknown') + '). Will retry.</div>'; return; }
   const sb = d.scoreboard || {}, un = d.mlUnseen || {}, fw = d.forwardTests || {}, gt = d.gates || {};
   const box = {};
   // roster scoreboard
@@ -3587,12 +3618,12 @@ function renderMonitor(d, err) {
   if (!b) {
     if (sb.state !== 'OK') b = '<div class="loading">No scoreboard data yet</div>';
     else {
-      const A = sb.arms || {}, arm = (k, label) => A[k] ? monRow(label, A[k].n + ' trades · ' + A[k].days + ' days · ' + monMoney(A[k].perTrade) + '/trade · ' + monMoney(A[k].sum) + ' total') : '';
-      b = monRow('Progress to first look', '<b>' + monEsc(sb.daysSoFar) + ' / ' + monEsc(sb.firstLookDays) + '</b> trading days (since ' + monEsc(sb.start) + ')')
-        + monRow('Verdict so far', monEsc(sb.verdict)) + monRow('Roster now', monEsc((sb.rosterNow || []).join(', ') || 'none'))
+      const A = sb.arms || {}, arm = (k, label) => A[k] ? monRow(label, A[k].n + ' tr · ' + A[k].days + 'd · ' + monMoney(A[k].perTrade) + '/tr · ' + monMoney(A[k].sum)) : '';
+      b = monRow('Progress to first look', '<b>' + monEsc(sb.daysSoFar) + '/' + monEsc(sb.firstLookDays) + '</b> days (since ' + monEsc(sb.start) + ')')
+        + monRow('Verdict', monEsc(sb.verdict)) + monRow('Roster now', monEsc((sb.rosterNow || []).join(', ') || 'none'))
         + arm('ROSTER_LIVE', 'Roster, live') + arm('ROSTER_WOULD_BE', 'Roster, would-be') + arm('TAKE_ALL', 'Take everything') + arm('TAKE_ALL_EX_ROSTER', 'Everything else')
-        + (sb.poc ? monRow('POC join (separate)', sb.poc.n + ' trades · ' + monMoney(sb.poc.perTrade) + '/trade') : '')
-        + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Pre-registered; nothing is concluded before the first look. Saved ' + monEsc(sb.savedOn) + '.</div>';
+        + (sb.poc ? monRow('POC join', sb.poc.n + ' tr · ' + monMoney(sb.poc.perTrade) + '/tr') : '')
+        + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Pre-registered; saved ' + monEsc(sb.savedOn) + '.</div>';
     }
   }
   box.sb = monDetails('mon-scoreboard', 'Details: roster scoreboard (pre-registered)', b);
@@ -3601,41 +3632,50 @@ function renderMonitor(d, err) {
   if (!b) {
     const L = un.latest;
     if (!L) b = '<div class="loading">No scorecard run yet</div>';
-    else b = monRow('Live checkpoint', monEsc((un.checkpoint && un.checkpoint.model_version) || 'unknown') + (un.checkpoint ? ' (AUC ' + monEsc(un.checkpoint.auc) + ')' : ''))
-      + monRow('Last scorecard (' + monEsc(L.date) + ') was for', monEsc(L.checkpoint))
-      + monRow('Unseen days', '<b>' + monEsc(L.unseenDays) + ' / ' + monEsc(un.daysNeeded) + '</b> needed · ' + monEsc(L.unseenTrades) + ' trades')
-      + monRow('Policy minus random', monMoney(L.policyMinusRandom) + (L.ci ? ' (CI ' + monMoney(L.ci[0]) + ' to ' + monMoney(L.ci[1]) + ')' : ''))
-      + monRow('Score vs P&L (Spearman)', monEsc(L.spearman) + (L.spearmanCi ? ' (' + monEsc(L.spearmanCi[0]) + ' to ' + monEsc(L.spearmanCi[1]) + ')' : ''))
-      + monRow('Passes gate rule', L.pass ? '<b style="color:#4ade80">yes</b>' : 'no')
+    else b = monRow('Checkpoint', monEsc((un.checkpoint && un.checkpoint.model_version) || 'unknown') + (un.checkpoint ? ' (AUC ' + monEsc(un.checkpoint.auc) + ')' : ''))
+      + monRow('Scorecard (' + monEsc(L.date) + ')', monEsc(L.checkpoint))
+      + monRow('Unseen days', '<b>' + monEsc(L.unseenDays) + '/' + monEsc(un.daysNeeded) + '</b> · ' + monEsc(L.unseenTrades) + ' trades')
+      + monRow('Policy − random', monMoney(L.policyMinusRandom) + (L.ci ? ' [' + monMoney(L.ci[0]) + ', ' + monMoney(L.ci[1]) + ']' : ''))
+      + monRow('Spearman', monEsc(L.spearman) + (L.spearmanCi ? ' (' + monEsc(L.spearmanCi[0]) + '..' + monEsc(L.spearmanCi[1]) + ')' : ''))
+      + monRow('Passes gate', L.pass ? '<b style="color:#22c55e">yes</b>' : 'no')
       + (L.bySession ? monRow('By session', monEsc(JSON.stringify(L.bySession))) : '')
-      + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Weekly (Sunday night). The ML stays log-only unless it passes two weeks in a row.</div>';
+      + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Weekly (Sun night). Stays log-only until 2 consecutive passes.</div>';
   }
   box.ml = monDetails('mon-ml', 'Details: meta-labeler scorecard', b);
-  // forward tests (counts only; skill is read at the pre-set looks, never here)
+  // forward tests
   b = monErr(fw);
   if (!b) {
     const F = fw.forecast || {}, R = fw.regime || {}, T = fw.tell || {};
-    b = monRow('Forecast (shadow)', '<b>' + monEsc(F.days) + ' / ' + monEsc(F.daysNeeded) + '</b> forward days for the next look (' + monEsc(F.points) + ' points)')
-      + monRow('Regime gauge outlooks', '<b>' + monEsc(R.realized) + ' / ' + monEsc(R.needed) + '</b> realized (' + monEsc(R.outlooks) + ' stored, last ' + monEsc(R.last || 'none') + ')')
-      + monRow('Tell, Sim1 orders', '<b>' + monEsc(T.trades) + ' / ' + monEsc(T.floor) + '</b> trades · ' + monEsc(T.days) + ' days · ' + monMoney(T.pnl) + ' total')
-      + '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Counts only. Each is judged once at its pre-set look; no rule changes before then.</div>' + nxt(d, 'forecast') + nxt(d, 'regime');
+    b = monRow('Forecast (shadow)', '<b>' + monEsc(F.days) + '/' + monEsc(F.daysNeeded) + '</b> d (' + monEsc(F.points) + ' pts)')
+      + monRow('Regime gauge', '<b>' + monEsc(R.realized) + '/' + monEsc(R.needed) + '</b> realized (' + monEsc(R.outlooks) + ' stored, last ' + monEsc(R.last || 'none') + ')')
+      + monRow('Tell, Sim1 orders', '<b>' + monEsc(T.trades) + '/' + monEsc(T.floor) + '</b> tr · ' + monEsc(T.days) + 'd · ' + monMoney(T.pnl))
+      + nxt(d, 'forecast') + nxt(d, 'regime');
   }
   box.fw = monDetails('mon-forward', 'Details: forward tests', b);
   // gates
   b = monErr(gt);
   if (!b) {
-    const r = gt.liveRoster || {}, on = (v) => v ? '<b style="color:#e0a030">ON</b>' : 'off';
+    const r = gt.liveRoster || {}, on = (v) => v ? '<b style="color:#f59e0b">ON</b>' : 'off';
     const c = gt.overnightLevelsCron;
-    b = monRow('Live roster gate', monEsc(r.state) + (r.enabled ? '' : ' (gate disabled)') + ' · ' + monEsc((r.types || []).join(', ') || 'none') + (r.ageDays != null ? ' · ' + monEsc(r.ageDays) + 'd old' : ''))
-      + monRow('ML veto gate', gt.mlVeto ? (gt.mlVeto.enabled ? (gt.mlVeto.enforce ? '<b style="color:#e0a030">ENFORCING</b>' : 'log-only') : 'disabled') : 'unknown')
+    b = monRow('Live roster gate', monEsc(r.state) + (r.enabled ? '' : ' (disabled)') + ' · ' + monEsc((r.types || []).join(', ') || 'none') + (r.ageDays != null ? ' · ' + monEsc(r.ageDays) + 'd old' : ''))
+      + monRow('ML veto gate', gt.mlVeto ? (gt.mlVeto.enabled ? (gt.mlVeto.enforce ? '<b style="color:#f59e0b">ENFORCING</b>' : 'log-only') : 'disabled') : 'unknown')
       + monRow('Breakeven stop (live)', on(gt.breakevenStopLive)) + monRow('T1-floor runner shadow', on(gt.t1FloorShadow))
-      + monRow('09:31 overnight-levels refresh', c ? monEsc(c.status) + ' · ' + monEsc(c.t) : 'no run recorded yet') + nxt(d, 'gates');
+      + monRow('09:31 overnight-levels', c ? monEsc(c.status) + ' · ' + monEsc(c.t) : 'no run yet') + nxt(d, 'gates');
   }
   box.gt = monDetails('mon-gates', 'Details: research gates', b);
-  const P = learningParts(d), foot = '<div style="font-size:11.5px;color:var(--dim)">Updated ' + monEsc(d.generatedAt) + '. Read-only; nothing here changes live trading.</div>';
-  // order: at-a-glance cards, charts (P&L by arm, fires vs skips, meta-labeler, bots, delay, pass race), then the collapsed number tables
-  el.innerHTML = P.notice ? researchBoardBox(d) + glanceChips(d, null) + P.notice + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + msmH60WatchBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + box.sb + box.ml + box.fw + box.gt + foot
-    : researchBoardBox(d) + P.head + P.top + P.cum + P.fire + P.ml + P.bots + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + jobHealthBox(d) + vacuumLiveBox(d) + execLedgerBox(d) + simForwardBox(d) + virtualEvalBox(d) + capitulationShadowBox(d) + msmH60WatchBox(d) + levelConfluenceBox(d) + argonShadowBox(d) + tellContextBox(d) + tellShadowBox(d) + P.delay + P.race + box.sb + box.ml + box.fw + box.gt + P.notes + foot;
+
+  const P = learningParts(d);
+  const foot = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Updated ' + monEsc(d.generatedAt) + '. Read-only.</div>';
+  const nowGroup = '<div id="mon-now-group">' + monBand('Now', 'running and counting toward a read', '#3b82f6')
+    + simForwardBox(d) + fireSimBoardBox(d) + msmH60WatchBox(d) + virtualEvalBox(d) + (P.bots || '') + '</div>';
+  const execGroup = '<div id="mon-exec-group">' + monBand('Live execution', 'fills, slippage, order delay &amp; jobs', '#22c55e')
+    + execLedgerBox(d) + (P.delay || '') + jobHealthBox(d) + '</div>';
+  const shadowDrawer = '<details id="mon-shadow-drawer" data-det="mon-shadow-drawer" ontoggle="monTrackDet(this)"' + (monOpenDets.has('mon-shadow-drawer') ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #8b5cf6"><summary>Shadow logs <span class="mon-drawer-sub">9 monitors counting toward reads</span></summary><div style="margin-top:10px">'
+    + vacuumLiveBox(d) + argonShadowBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + tellContextBox(d) + tellShadowBox(d) + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + '</div></details>';
+  const dormantDrawer = '<details id="mon-dormant-drawer" data-det="mon-dormant-drawer" ontoggle="monTrackDet(this)"' + (monOpenDets.has('mon-dormant-drawer') ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #94a3b8"><summary>Dormant <span class="mon-drawer-sub">roster charts (empty since 10-21), meta-labeler, pass race &amp; gates</span></summary><div style="margin-top:10px">'
+    + (P.dormantKpis || '') + (P.cum || '') + (P.fire || '') + (P.ml || '') + (P.race || '') + box.sb + box.ml + box.fw + box.gt + (P.notes || '') + '</div></details>';
+
+  el.innerHTML = (P.head || '') + healthStripBox(d) + researchBoardBox(d) + (P.notice || '') + nowGroup + execGroup + shadowDrawer + dormantDrawer + foot;
   bindLearning(); applyMonFilter(d);
 }
 async function loadMonitor(force) {
@@ -3644,16 +3684,14 @@ async function loadMonitor(force) {
   try { const r = await fetch('/api/setups/monitor-summary', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); monitorLast = await r.json(); renderMonitor(monitorLast); }
   catch (e) { monitorLast = null; monitorFetchedAt = Date.now() - 270000; renderMonitor(null, e.message || 'error'); }
 }
-function openMonitor(id) {   // kept for old bookmarks; the sections now live in the single Monitor & Learning tab
+function openMonitor(id) {
   switchPageTab('monitor');
   setTimeout(() => { const el = $(id); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 400);
 }
 setInterval(() => { if (pageTab === 'monitor' && !document.hidden) loadMonitor(); }, 60000);
 
 
-// ---- Learning sections of the Monitor & Learning tab (2026-11-03; merged into the Monitor tab the same day, user: "there is a lot everywhere") ----
-// Same content as the app's Learning view (src/views/LearningMonitorView.jsx): cumulative P&L by arm, what it fires vs skips, meta-labeler TAKE vs VETO (log only), the bots, signal-to-order delay, virtual prop-account
-// pass race. Fed by the `learning` key of GET /api/setups/monitor-summary (one fetch for the whole tab, cache:'no-store'); a missing or failed feed renders an explicit amber notice. The slippage toggle is in-session display state (never persisted).
+// ---- Learning sections of the Monitor & Learning tab (2026-11-03) ----
 let learningHc = true;
 const LM = { blue: '#3b82f6', purple: '#8b5cf6', green: '#22c55e', red: '#ef4444', amber: '#f59e0b', teal: '#14b8a6', muted: '#94a3b8' };
 const LM_COL = { BOT_SELECTED: LM.green, AMT_TELL_STAGE2: LM.green, ROSTER_LIVE: LM.blue, ROSTER_WOULD_BE: LM.teal, TAKE_ALL: LM.muted, TAKE_ALL_EX_ROSTER: LM.amber, ML_TAKE: LM.purple, ML_VETO: LM.red };
@@ -3662,9 +3700,8 @@ function lmMerge(series, arms, key) {
   const dates = [...new Set(arms.flatMap(a => (series[a] || []).map(d => d.date)))].sort(), last = {};
   return dates.map(date => { const row = { date }; arms.forEach(a => { const hit = (series[a] || []).find(d => d.date === date); if (hit) last[a] = hit[key]; row[a] = last[a] == null ? 0 : last[a]; }); return row; });
 }
-// lines: [{k, color, label, dash?}], refs: [{y, color, label}]. Plain SVG, responsive via viewBox.
 function lmLines(rows, lines, refs, opts) {
-  opts = opts || {}; const W = 340, H = opts.h || 170, L = 46, R = 8, T = 8, B = 22;
+  opts = opts || {}; const W = 340, H = opts.h || 150, L = 46, R = 8, T = 8, B = 20;
   if (!rows.length) return '<div class="loading">no data yet</div>';
   let vals = []; rows.forEach(r => lines.forEach(l => { if (r[l.k] != null) vals.push(r[l.k]); })); (refs || []).forEach(r => vals.push(r.y)); if (opts.zero !== false) vals.push(0);
   let lo = Math.min(...vals), hi = Math.max(...vals); if (lo === hi) { lo -= 1; hi += 1; } const pad = (hi - lo) * 0.06; lo -= pad; hi += pad; if (opts.floor0 && lo < 0) lo = 0;
@@ -3674,290 +3711,368 @@ function lmLines(rows, lines, refs, opts) {
   (refs || []).forEach(r => { const y = Y(r.y); s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y + '" y2="' + y + '" stroke="' + r.color + '" stroke-width="1" stroke-dasharray="4 3"/><text x="' + (W - R) + '" y="' + (y - 2) + '" fill="' + r.color + '" font-size="9" text-anchor="end">' + monEsc(r.label || '') + '</text>'; });
   if (opts.zero !== false) s += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0) + '" y2="' + Y(0) + '" stroke="#94a3b8" stroke-width="0.8"/>';
   lines.forEach(l => { const pts = rows.map((r, i) => r[l.k] == null ? null : X(i).toFixed(1) + ',' + Y(r[l.k]).toFixed(1)).filter(Boolean).join(' '); s += '<polyline points="' + pts + '" fill="none" stroke="' + l.color + '" stroke-width="' + (l.w || 2) + '"' + (l.dash ? ' stroke-dasharray="' + l.dash + '"' : '') + '/>'; if (rows.length === 1) s += '<circle cx="' + X(0) + '" cy="' + Y(rows[0][l.k]) + '" r="3" fill="' + l.color + '"/>'; });
-  const lab = d => String(d).slice(5); s += '<text x="' + L + '" y="' + (H - 6) + '" fill="#94a3b8" font-size="10">' + monEsc(lab(rows[0].date)) + '</text><text x="' + (W - R) + '" y="' + (H - 6) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + monEsc(lab(rows[rows.length - 1].date)) + '</text></svg>';
-  return s + '<div style="display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;margin-top:2px">' + lines.map(l => '<span style="color:' + l.color + '">&#9644; ' + monEsc(l.label) + '</span>').join('') + '</div>';
+  const lab = d => String(d).slice(5); s += '<text x="' + L + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10">' + monEsc(lab(rows[0].date)) + '</text><text x="' + (W - R) + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + monEsc(lab(rows[rows.length - 1].date)) + '</text></svg>';
+  return opts.noLegend ? s : s + '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;margin-top:2px">' + lines.map(l => '<span style="color:' + l.color + '">&#9644; ' + monEsc(l.label) + '</span>').join('') + '</div>';
 }
 function lmBars(days, a, b, ca, cb, la, lb) {
   if (!days.length) return '<div class="loading">no data yet</div>';
-  const W = 340, H = 130, L = 30, R = 6, T = 6, B = 20, n = days.length, bw = (W - L - R) / n, mx = Math.max(1, ...days.map(d => (d[a] || 0) + (d[b] || 0))), Y = v => T + (H - T - B) * (1 - v / mx);
+  const W = 340, H = 125, L = 30, R = 6, T = 6, B = 20, n = days.length, bw = (W - L - R) / n, mx = Math.max(1, ...days.map(d => (d[a] || 0) + (d[b] || 0))), Y = v => T + (H - T - B) * (1 - v / mx);
   let s = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:560px"><text x="' + (L - 4) + '" y="' + (T + 8) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + mx + '</text><text x="' + (L - 4) + '" y="' + (H - B) + '" fill="#94a3b8" font-size="10" text-anchor="end">0</text>';
   days.forEach((d, i) => { const x = L + i * bw + 2, w = Math.max(2, bw - 4), ya = Y(d[a] || 0), yb = Y((d[a] || 0) + (d[b] || 0)); s += '<rect x="' + x + '" y="' + ya + '" width="' + w + '" height="' + (Y(0) - ya) + '" fill="' + ca + '"/><rect x="' + x + '" y="' + yb + '" width="' + w + '" height="' + (ya - yb) + '" fill="' + cb + '"/>'; });
   s += '<text x="' + L + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10">' + monEsc(String(days[0].date).slice(5)) + '</text><text x="' + (W - R) + '" y="' + (H - 5) + '" fill="#94a3b8" font-size="10" text-anchor="end">' + monEsc(String(days[n - 1].date).slice(5)) + '</text></svg>';
-  return s + '<div style="display:flex;gap:12px;font-size:12px"><span style="color:' + ca + '">&#9632; ' + monEsc(la) + '</span><span style="color:' + cb + '">&#9632; ' + monEsc(lb) + '</span></div>';
+  return s + '<div style="display:flex;gap:12px;font-size:11.5px"><span style="color:' + ca + '">&#9632; ' + monEsc(la) + '</span><span style="color:' + cb + '">&#9632; ' + monEsc(lb) + '</span></div>';
 }
 function tellContextBox(d) {
-  const tc = d && d.tellContext;
-  if (!tc || tc.state !== 'OK') return monBox('tc-box', 'Tell context (forward log)', '<div style="font-size:12.5px;color:#e0a030">' + (!tc ? 'The summary has no tell-context data yet (the server needs a restart to serve it).' : 'Unavailable: ' + monEsc(tc.error || tc.state) + '.') + '</div>');
+  const tc = d && d.tellContext, T = 'Tell context';
+  if (!tc || tc.state !== 'OK') return monBox('tc-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!tc ? 'The summary has no tell-context data yet (restart pending).' : 'Unavailable: ' + monEsc(tc.error || tc.state) + '.') + '</div>');
   const L = tc.byLabel || {}, sp = tc.span || {}, rd = tc.reader || {}, col = v => (v == null ? '' : v < 0 ? 'color:#ef4444' : 'color:#22c55e');
-  const row = k => { const x = L[k] || {}; return monRow('<span style="color:' + (TELL_CTX_COL[k] || '#94a3b8') + '">' + k + '</span>', (x.closed || 0) + ' closed of ' + (x.n || 0) + (x.perTrade != null ? ' · <span style="' + col(x.perTrade) + '">' + monMoney(x.perTrade) + '</span>/trade' : '') + (x.belowFloor ? ' <span style="color:var(--dim)">(N&lt;' + tc.minN + ', no result)</span>' : '')); };
-  const recent = (tc.recent || []).slice(0, 8).map(r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.fired_at).slice(5, 16)) + '</span><span>' + (r.direction === 1 ? '&#9650;' : '&#9660;') + '</span><span style="color:' + (TELL_CTX_COL[r.label] || '#94a3b8') + '">' + monEsc(r.label) + '</span><span style="color:var(--dim)">' + (r.tail === 'INSIDE' ? (r.location != null ? Math.round(r.location * 100) + '% of value' : 'inside') : monEsc(r.tail || '')) + '</span><span style="margin-left:auto;' + col(r.net) + '">' + (r.status === 'OPEN' ? 'open' : monMoney(r.net)) + '</span></div>').join('');
-  return monBox('tc-box', 'Tell context (forward log, not validated)',
-    '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">Where each tell fire sat in the developing RTH value area when it fired, and how the fires of each label did. Display and learning only: it gates nothing.</div>'
-    + monRow('Fires logged', (sp.rows || 0) + ' on ' + (sp.days || 0) + ' day' + (sp.days === 1 ? '' : 's') + (sp.backfilled ? ' · ' + sp.backfilled + ' backfilled' : '')) + monRow('Reader', rd.problem ? '<span style="color:#e0a030">' + monEsc(rd.problem) + '</span>' : (rd.childAlive ? 'running' + (rd.session ? ' · ' + monEsc(rd.session) : '') : 'not running'))
-    + (tc.missing && tc.missing.length ? '<div style="font-size:12.5px;color:#e0a030;margin:4px 0">' + tc.missing.reduce((a, m) => a + m.n, 0) + ' fire(s) in the last 7 days have no context row (' + tc.missing.map(m => monEsc(m.d) + ': ' + m.n).join(', ') + '). Recover with reader.py --once-date.</div>' : '')
-    + row('AGREES') + row('AGAINST') + row('NEUTRAL') + row('UNKNOWN') + '<div style="margin-top:6px">' + recent + '</div>'
-    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (tc.notes || []).map(monEsc).join('<br>') + '</div>' + nxt(d, 'tellContext'));
+  const row = k => { const x = L[k] || {}; return monRow('<span style="color:' + (TELL_CTX_COL[k] || '#94a3b8') + ';font-weight:600">' + k + '</span>', (x.closed || 0) + '/' + (x.n || 0) + (x.perTrade != null ? ' · <b style="' + col(x.perTrade) + '">' + monMoney(x.perTrade) + '</b>/tr' : '') + (x.belowFloor ? ' <span style="color:var(--dim)">(N&lt;' + tc.minN + ')</span>' : '')); };
+  const recent = monShowAll('tc-rec', tc.recent || [], 3, 'fires', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1)"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.fired_at).slice(5, 16)) + '</span><span style="color:' + (r.direction === 1 ? '#22c55e' : '#ef4444') + '">' + (r.direction === 1 ? '&#9650;' : '&#9660;') + '</span><span style="color:' + (TELL_CTX_COL[r.label] || '#94a3b8') + ';font-weight:600">' + monEsc(r.label) + '</span><span style="color:var(--dim)">' + (r.tail === 'INSIDE' ? (r.location != null ? Math.round(r.location * 100) + '%' : 'inside') : monEsc(r.tail || '')) + '</span><span style="margin-left:auto;' + col(r.net) + '">' + (r.status === 'OPEN' ? 'open' : monMoney(r.net)) + '</span></div>', '<div class="mon-small">No recent fire.</div>');
+  const miss = tc.missing && tc.missing.length ? '<div style="font-size:12px;color:#f59e0b;margin-bottom:5px">' + tc.missing.reduce((a, m) => a + m.n, 0) + ' fire(s) in last 7d missing context (' + tc.missing.map(m => monEsc(m.d) + ': ' + m.n).join(', ') + ').</div>' : '';
+  const det = '<div>Where each tell fire sat in the developing RTH value area. Not validated; gates nothing. Reader: ' + (rd.problem ? monEsc(rd.problem) : (rd.childAlive ? 'running' + (rd.session ? ' (' + monEsc(rd.session) + ')' : '') : 'not running')) + (sp.backfilled ? ' · ' + sp.backfilled + ' backfilled' : '') + '.</div>'
+    + (tc.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('') + nxt(d, 'tellContext');
+  return monBox('tc-box', T, miss + row('AGREES') + row('AGAINST') + row('NEUTRAL') + row('UNKNOWN') + '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600">Latest tagged fires</div>' + recent + '</div>' + monCardDet('tc-det', 'Details &amp; next step', det), {
+    status: (sp.rows || 0) + ' fires · ' + (sp.days || 0) + 'd',
+    badge: rd.childAlive ? 'Reader running' : 'Shadow',
+    badgeColor: rd.problem ? '#f59e0b' : (rd.childAlive ? '#22c55e' : '#94a3b8'),
+  });
 }
-// Overnight order-flow forward race card (2026-11-04): both rules (the researched one and what the live detector actually does) followed from the bars, four arms each, and the NEXT STEP written from the pre-registered forward rules.
-// Next-hour RANGE model (shadow) card (2026-11-05, user: 'get this model built and get a historical chart like the other models'). Fed by the `structureModel` key INSIDE the `learning` block of the monitor summary (public/structure_model.json, scripts/structure_model/build_payload.py): a daily
-// series of the model's walk-forward predictions vs the HAR-X + clock baseline and the realized next-hour range; Today / Week / Month / Year / All are counted back from the latest data day. Display only; it forecasts a RANGE (volatility), never a direction, and nothing trades or gates on it.
 let smRange = 'all';
 function smSet(r) { smRange = r; renderMonitor(monitorLast); }
 function structureModelBox(d) {
-  const sm = d && d.learning && d.learning.structureModel, T = 'Next-hour range model (shadow)';
-  if (!sm || sm.state !== 'OK') return monBox('sm-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!sm ? 'The summary has no range-model data yet.' : 'Unavailable: ' + monEsc(sm.error || sm.state)) + '</div>');
+  const sm = d && d.learning && d.learning.structureModel, T = 'Next-hour range model';
+  if (!sm || sm.state !== 'OK') return monBox('sm-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!sm ? 'The summary has no range-model data yet.' : 'Unavailable: ' + monEsc(sm.error || sm.state)) + '</div>');
   const all = sm.daily || [], nBack = { today: 1, week: 5, month: 22, year: 252, all: all.length }[smRange] || all.length, days = all.slice(-nBack);
-  if (days.length < 2) return monBox('sm-box', T, '<div style="font-size:12.5px;color:var(--dim)">Not enough days in this range yet.</div>');
+  if (days.length < 2) return monBox('sm-box', T, '<div class="mon-small">Not enough days in this range yet.</div>');
   const tabs = [['today', 'Today'], ['week', 'Week'], ['month', 'Month'], ['year', 'Year'], ['all', 'All']].map(([k, l]) => '<button class="range-btn ' + (smRange === k ? 'active' : '') + '" onclick="smSet(\'' + k + '\')">' + l + '</button>').join('');
-  let c0 = 0, c2 = 0, c3 = 0, h2 = 0; const cum = [], cumH = []; days.forEach(x => { c0 += x.l0 * x.n; c2 += x.l2 * x.n; c3 += x.l3 * x.n; cum.push(c0 > 0 ? 100 * (c0 - c2) / c0 : 0); cumH.push(c3 > 0 ? 100 * (c3 - c2) / c3 : 0); });
-  const fwdI = days.findIndex(x => x.fwd === 1), W = 340, H = 118, padL = 34, padR = 6, padT = 14, padB = 16, pw = W - padL - padR, ph = H - padT - padB, nn = days.length;
+  let c0 = 0, c2 = 0, c3 = 0; const cum = [], cumH = []; days.forEach(x => { c0 += x.l0 * x.n; c2 += x.l2 * x.n; c3 += x.l3 * x.n; cum.push(c0 > 0 ? 100 * (c0 - c2) / c0 : 0); cumH.push(c3 > 0 ? 100 * (c3 - c2) / c3 : 0); });
+  const fwdI = days.findIndex(x => x.fwd === 1), W = 340, H = 105, padL = 34, padR = 6, padT = 12, padB = 16, pw = W - padL - padR, ph = H - padT - padB, nn = days.length;
   const xAt = i => padL + (nn === 1 ? 0 : i / (nn - 1)) * pw, line = (arr, yAt, col, w) => '<polyline fill="none" stroke="' + col + '" stroke-width="' + w + '" points="' + arr.map((v, i) => xAt(i).toFixed(1) + ',' + yAt(v).toFixed(1)).join(' ') + '"/>';
   const mn1 = Math.min(0, ...cum, ...cumH), mx1 = Math.max(0, ...cum, ...cumH), y1 = v => padT + ph - (v - mn1) / ((mx1 - mn1) || 1) * ph, tick = (v, y) => '<text x="' + (padL - 4) + '" y="' + (y + 3) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + v + '</text>';
-  const fwdLine = (i) => i > 0 ? '<line x1="' + xAt(i) + '" x2="' + xAt(i) + '" y1="' + padT + '" y2="' + (padT + ph) + '" stroke="#f59e0b" stroke-dasharray="4,3"/><text x="' + (xAt(i) + 3) + '" y="' + (padT + 9) + '" font-size="9" fill="#f59e0b">forward &rarr;</text>' : '';
+  const fwdLine = (i) => i > 0 ? '<line x1="' + xAt(i) + '" x2="' + xAt(i) + '" y1="' + padT + '" y2="' + (padT + ph) + '" stroke="#f59e0b" stroke-dasharray="4,3"/><text x="' + (xAt(i) + 3) + '" y="' + (padT + 9) + '" font-size="9" fill="#f59e0b">fwd &rarr;</text>' : '';
   const ax = (a, b) => '<text x="' + padL + '" y="' + (H - 3) + '" font-size="9" fill="#94a3b8">' + monEsc(String(a).slice(2)) + '</text><text x="' + (W - padR) + '" y="' + (H - 3) + '" text-anchor="end" font-size="9" fill="#94a3b8">' + monEsc(String(b).slice(2)) + '</text>';
   const svg1 = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto"><line x1="' + padL + '" x2="' + (W - padR) + '" y1="' + y1(0) + '" y2="' + y1(0) + '" stroke="#64748b" stroke-dasharray="4,3"/>' + tick(mx1.toFixed(0) + '%', y1(mx1)) + tick('0', y1(0)) + (mn1 < -0.5 ? tick(mn1.toFixed(0) + '%', y1(mn1)) : '') + line(cum, y1, '#94a3b8', 1.4) + line(cumH, y1, '#f59e0b', 2) + fwdLine(fwdI) + ax(days[0].d, days[nn - 1].d) + '</svg>';
   const w = smRange === 'all' ? 10 : smRange === 'year' ? 5 : 1, smo = (k) => days.map((_, i) => { const a = days.slice(Math.max(0, i - w + 1), i + 1); return a.reduce((t, x) => t + x[k], 0) / a.length; });
   const rp = smo('rp'), mp = smo('mp'), bp = smo('hp'), mn2 = Math.min(...rp, ...mp, ...bp), mx2 = Math.max(...rp, ...mp, ...bp), y2 = v => padT + ph - (v - mn2) / ((mx2 - mn2) || 1) * ph;
   const svg2 = '<svg viewBox="0 0 ' + W + ' ' + H + '" style="width:100%;height:auto">' + tick(mx2.toFixed(0), y2(mx2)) + tick(mn2.toFixed(0), y2(mn2)) + line(bp, y2, '#94a3b8', 1.2) + line(mp, y2, '#a78bfa', 1.6) + line(rp, y2, '#e2e8f0', 1.4) + fwdLine(fwdI) + ax(days[0].d, days[nn - 1].d) + '</svg>';
   const rows = days.reduce((t, x) => t + x.n, 0), impR = 100 * (c0 - c2) / c0, impH = 100 * (c3 - c2) / c3, mae = k => days.reduce((t, x) => t + Math.abs(x[k] - x.rp), 0) / nn, tt = sm.totals || {}, E = sm.era || {};
-  const stats = monRow('This range', nn + ' days · ' + rows + ' rows') + monRow('Better than HAR-X + clock by', '<b style="color:' + (impR >= 0 ? '#22c55e' : '#ef4444') + '">' + (impR >= 0 ? '+' : '') + impR.toFixed(1) + '%</b> <span style="color:var(--dim)">(error of the log range, this range)</span>') + monRow('Better than the HARD baseline by', '<b style="color:' + (impH >= 0 ? '#22c55e' : '#ef4444') + '">' + (impH >= 0 ? '+' : '') + impH.toFixed(1) + '%</b> <span style="color:var(--dim)">(adds last-30-min range + range so far; the forward looks are judged on this)</span>')
-    + monRow('Daily mean range error', 'model ' + mae('mp').toFixed(0) + ' pts · hard baseline ' + mae('hp').toFixed(0) + ' pts') + (sm.frozen ? monRow('Frozen model', monEsc(sm.frozen.version) + ' <span style="color:var(--dim)">fitted ' + monEsc(String(sm.frozen.trainedAt).replace('T', ' ').slice(0, 16)) + ' on ' + sm.frozen.rows + ' rows; changes only after the close</span>') : '') + monRow('Forward (frozen before the hour)', E.forwardDays ? E.forwardDays + ' days since ' + monEsc(E.forwardFrom) + (tt.forwardImprovementHardPct != null ? ' · ' + (tt.forwardImprovementHardPct >= 0 ? '+' : '') + tt.forwardImprovementHardPct + '% vs the hard baseline' : ' <span style="color:var(--dim)">· counts only until the first look at 60 days</span>') : '<span style="color:var(--dim)">not started: first rows come with the nightly job</span>');
-  const nx = sm.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(sm.next.review) + '<br><b>If it holds:</b> ' + monEsc(sm.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(sm.next.ifFailed) + '</div>' : '';
-  return monBox('sm-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">Forecasts how big the NEXT HOUR\'s range will be at 10:30, 11:30, 13:00 and 14:30, not which way. Walk-forward replay of the explore era (' + monEsc(E.exploreFrom) + ' to ' + monEsc(E.exploreTo) + '); every day was predicted by a model fitted only on earlier days.</div>'
-    + '<div class="range-filter" style="margin-bottom:6px">' + tabs + '</div>' + stats
-    + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px"><b style="color:#a78bfa">Cumulative improvement over the baseline</b> (HAR-X + clock), % of its error, from the start of the range</div>' + svg1
-    + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Next-hour range in points (daily mean' + (w > 1 ? ', ' + w + '-day average' : '') + '): <b style="color:#e2e8f0">realized</b> · <b style="color:#a78bfa">model</b> · <b style="color:#94a3b8">hard baseline</b></div>' + svg2
-    + nx + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (sm.notes || []).map(monEsc).join('<br>') + '</div>');
+  const nx = sm.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(sm.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(sm.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(sm.next.ifFailed) + '</div></div>' : '';
+  const det = '<div>Forecasts next hour\'s range at 10:30, 11:30, 13:00, 14:30 (' + monEsc(E.exploreFrom) + '..' + monEsc(E.exploreTo) + ').</div>'
+    + monRow('Mean range error', 'model ' + mae('mp').toFixed(0) + ' pts · hard ' + mae('hp').toFixed(0) + ' pts')
+    + (sm.frozen ? monRow('Frozen model', monEsc(sm.frozen.version) + ' (' + sm.frozen.rows + ' rows)') : '')
+    + monRow('Forward', E.forwardDays ? E.forwardDays + 'd since ' + monEsc(E.forwardFrom) : 'not started')
+    + '<div style="font-size:11.5px;color:var(--dim)">Range pts (' + (w > 1 ? w + 'd avg' : 'daily') + '): <b style="color:#e2e8f0">realized</b> · <b style="color:#a78bfa">model</b> · <b style="color:#94a3b8">hard</b></div>' + svg2
+    + nx + (sm.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('sm-box', T, '<div class="range-filter" style="margin-bottom:6px">' + tabs + '</div>'
+    + monRow('vs HAR-X + clock / Hard', '<b style="color:' + (impR >= 0 ? '#22c55e' : '#ef4444') + '">' + (impR >= 0 ? '+' : '') + impR.toFixed(1) + '%</b> / <b style="color:' + (impH >= 0 ? '#22c55e' : '#ef4444') + '">' + (impH >= 0 ? '+' : '') + impH.toFixed(1) + '%</b>')
+    + svg1 + monCardDet('sm-det', 'Details, range chart &amp; next step', det), {
+    status: nn + 'd · ' + rows + ' rows · ' + (E.forwardDays || 0) + '/60 fwd',
+    badge: 'Shadow',
+    badgeColor: '#8b5cf6',
+  });
 }
-// Scheduled jobs + alert digest card (Fable audit F07/F08, 2026-11-10). Fed by `jobHealth` on the monitor summary itself (server/services/jobHealth.js, live from process_log and a grouped tail of the alert file).
-// Must tolerate the key being absent: this page goes live the moment the file is saved, the API only after a server restart (CLAUDE.md cv-112).
 function jobHealthBox(d) {
-  const j = d && d.jobHealth, T = 'Scheduled jobs and alerts';
-  if (!j) return monBox('jh-box', T, '<div style="font-size:12.5px;color:#e0a030">The monitor summary has no job-health data yet (the server has not been restarted since this card was added).</div>');
-  if (j.state !== 'OK') return monBox('jh-box', T, '<div style="font-size:12.5px;color:#e0a030">Unavailable: ' + monEsc(j.error || j.state) + '</div>');
+  const j = d && d.jobHealth, T = 'Scheduled jobs &amp; alerts';
+  if (!j) return monBox('jh-box', T, '<div style="font-size:12.5px;color:#f59e0b">The monitor summary has no job-health data yet.</div>');
+  if (j.state !== 'OK') return monBox('jh-box', T, '<div style="font-size:12.5px;color:#f59e0b">Unavailable: ' + monEsc(j.error || j.state) + '</div>');
   const bad = (j.failing || []).length + (j.stuck || []).length, al = j.alerts || {};
-  const fails = (j.failing || []).map(x => '<div style="font-size:13px;padding:3px 0;border-top:1px solid var(--border)"><b style="color:#ef4444">' + monEsc(x.name) + '</b> failed ' + x.consecutiveFailures + ' in a row (last ' + monEsc(x.latestAt) + ')' + (x.lastError ? '<div style="font-size:11.5px;color:var(--dim)">' + monEsc(x.lastError) + '</div>' : '') + '</div>').join('');
-  const stuck = (j.stuck || []).map(x => '<div style="font-size:13px;padding:3px 0;border-top:1px solid var(--border)"><b style="color:#e0a030">' + monEsc(x.name) + '</b> started ' + monEsc(x.latestAt) + ', never finished</div>').join('');
-  const alerts = al.state === 'OK' ? '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">' + al.lines + ' alert lines are only ' + al.distinct + ' different warnings; most repeated:</div>' + (al.groups || []).slice(0, 4).map(g => '<div style="font-size:12px;padding:2px 0"><b>' + g.count + 'x</b> <span style="color:var(--dim)">[' + monEsc(g.tag) + ']</span> ' + monEsc(String(g.sample).slice(0, 140)) + '</div>').join('') : '<div style="font-size:12px;color:#e0a030">Alerts unavailable: ' + monEsc(al.error || al.state || 'no data') + '</div>';
-  const nx = j.nextSteps ? '<div style="font-size:11.5px;color:var(--dim);margin-top:8px;line-height:1.45"><b>Next:</b> ' + monEsc(j.nextSteps.review) + '<br><b>If it holds:</b> ' + monEsc(j.nextSteps.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(j.nextSteps.ifFailed) + '</div>' : '';
-  const ro = j.roster && j.roster.gateEnabled && j.roster.state !== 'OK' ? '<div style="font-size:13px;padding:3px 0;border-top:1px solid var(--border)"><b style="color:#ef4444">Live roster ' + monEsc(j.roster.state) + '</b>: ' + (j.roster.state === 'EMPTY' ? 'the calibration ran and chose no setup type' : 'the calibration did not produce a current roster') + '; every entry fails closed to SHADOW until it does (last run ' + monEsc(j.roster.runDate || 'never') + ').</div>' : '';
-  return monBox('jh-box', T, monRow('Jobs tracked', j.jobsTracked + ' · <b style="color:' + (bad ? '#ef4444' : '#22c55e') + '">' + (bad ? bad + ' need attention' : 'all healthy') + '</b>') + ro + fails + stuck + alerts + nx);
+  const ro = j.roster && j.roster.gateEnabled && j.roster.state !== 'OK' ? '<div class="mon-sub" style="margin-bottom:6px;border-left:3px solid #ef4444;font-size:12.5px"><b style="color:#ef4444">Live roster ' + monEsc(j.roster.state) + '</b>: fails closed to SHADOW (last ' + monEsc(j.roster.runDate || 'never') + ').</div>' : '';
+  const fails = (j.failing || []).map(x => '<div class="mon-sub" style="margin-bottom:5px;border-left:3px solid #ef4444;font-size:12.5px"><b style="color:#ef4444">' + monEsc(x.name) + '</b> failed ' + x.consecutiveFailures + '× (last ' + monEsc(x.latestAt) + ')' + (x.lastError ? '<div style="font-size:11.5px;color:var(--dim);overflow-wrap:anywhere">' + monEsc(x.lastError) + '</div>' : '') + '</div>').join('');
+  const stuck = (j.stuck || []).map(x => '<div class="mon-sub" style="margin-bottom:5px;border-left:3px solid #f59e0b;font-size:12.5px"><b style="color:#f59e0b">' + monEsc(x.name) + '</b> started ' + monEsc(x.latestAt) + ', never finished</div>').join('');
+  const alerts = al.state === 'OK'
+    ? '<div class="mon-sub"><div style="font-size:11.5px;color:var(--dim);margin-bottom:4px">' + al.lines + ' lines &rarr; ' + al.distinct + ' distinct warnings</div>'
+      + monShowAll('jh-al', al.groups || [], 3, 'alerts', g => '<div style="font-size:12px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.12)">' + monPill(g.count + '&times;', '#f59e0b') + ' <b>[' + monEsc(g.tag) + ']</b> <span style="color:var(--dim)">' + monEsc(String(g.sample).slice(0, 140)) + '</span></div>')
+      + '</div>'
+    : '<div style="font-size:12px;color:#f59e0b">Alerts unavailable: ' + monEsc(al.error || al.state || 'no data') + '</div>';
+  const det = '<div>Newest run of every scheduled job in last 14 days (process_log), and alert digest grouped by warning.</div>'
+    + (j.nextSteps ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(j.nextSteps.review) + '</div><div><b>If it holds:</b> ' + monEsc(j.nextSteps.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(j.nextSteps.ifFailed) + '</div></div>' : '');
+  return monBox('jh-box', T, ro + fails + stuck + alerts + monCardDet('jh-det', 'Details &amp; next step', det), {
+    status: j.jobsTracked + ' tracked' + (al.state === 'OK' ? ' · ' + al.distinct + ' distinct' : ''),
+    badge: bad ? bad + ' need attention' : 'All healthy',
+    badgeColor: bad ? '#ef4444' : '#22c55e',
+  });
 }
-// LIVE expansion rule card (2026-11-09, the user's ORIGINAL idea, candidate Q4-5; scripts/vacuum_live/shadow.py, scripts/lib/vacuumLiveSummary.mjs). Fed by the `vacuumLive` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json, refreshed by the daemon every minute and after each fire), so no server change. Shadow only: NO orders. cv-112: tolerates an absent key.
 function vacuumLiveBox(d) {
-  const v = d && d.learning && d.learning.vacuumLive, T = 'Liquidity pull, live (orders on Sim1)', pt = x => (x == null ? 'n/a' : (x >= 0 ? '+' : '') + Number(x).toFixed(1));
-  if (!v || v.state !== 'OK') return monBox('vl-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!v ? 'The summary has no live-rule data yet.' : 'Unavailable: ' + monEsc(v.error || v.state)) + '</div>');
+  const v = d && d.learning && d.learning.vacuumLive, T = 'Liquidity pull, live (Sim1)', pt = x => (x == null ? 'n/a' : (x >= 0 ? '+' : '') + Number(x).toFixed(1));
+  if (!v || v.state !== 'OK') return monBox('vl-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!v ? 'The summary has no live-rule data yet.' : 'Unavailable: ' + monEsc(v.error || v.state)) + '</div>');
   const dm = v.daemon, age = v.generatedAt ? Math.max(0, Math.round((Date.now() - Date.parse(v.generatedAt)) / 1000)) : 0, la = dm && dm.loopAgeSec != null ? dm.loopAgeSec + age : null, ok = dm && la != null && la < 180 && dm.state === 'LIVE', col = ok ? '#22c55e' : (la != null && la < 900 ? '#f59e0b' : '#ef4444');
-  const dRow = dm ? monRow('Detector', '<b style="color:' + col + '">' + monEsc(dm.state) + '</b> <span style="color:var(--dim)">' + (la == null ? 'n/a' : (la >= 120 ? Math.round(la / 60) + ' min' : la + ' s') + ' since the last loop') + ' · session ' + monEsc(dm.session) + '</span>') + monRow('This session', dm.bars + ' bars · ' + dm.events + ' expansion events') : monRow('Detector', '<span style="color:#ef4444">not reachable</span>');
-  const sc = (v.sessionCounts || []).map(r => (r.track === 'GBX' ? 'Globex' : 'RTH') + ' ' + r.n + ' (' + r.taken + ' taken)').join(' · ') || 'none yet';
-  const fw = (v.forward || []).map(r => '<div style="font-size:12.5px;padding:2px 0"><b>' + (r.track === 'GBX' ? 'Globex' : 'RTH') + '</b>: ' + r.n + ' events on ' + r.days + ' days · taken ' + r.taken + ' (results ' + r.taken_done + ') · mean net per trade WITH the expansion, no stop <b>' + pt(r.net_nostop) + '</b> pt · with the 2.5x stop ' + pt(r.net_stop25) + ' pt · FADING it ' + pt(r.net_fade) + ' pt</div>').join('') || '<div style="font-size:12px;color:var(--dim)">No forward events yet.</div>';
-  const rec = (v.recent || []).map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.d).slice(5)) + ' ' + monEsc(r.t) + '</span><span>' + (r.track === 'GBX' ? 'Globex' : 'RTH') + '</span><span>' + (r.direction === 1 ? '&#9650; long' : '&#9660; short') + '</span><span class="mono">@ ' + Number(r.sc).toFixed(2) + '</span><span style="color:var(--dim)">Z ' + Number(r.z).toFixed(2) + (r.late > 3 ? ' · late ' + Math.round(r.late) + ' min' : '') + '</span><span>' + (r.taken ? '<b>taken</b>' : 'skipped (position open)') + '</span><span class="mono">' + (r.nn == null ? 'open' : '30 bars ' + pt(r.f30) + ' pt') + '</span></div>').join('') || '<div style="font-size:12px;color:var(--dim)">No event logged yet.</div>';
+  const sc = (v.sessionCounts || []).map(r => (r.track === 'GBX' ? 'GBX' : 'RTH') + ' ' + r.n + ' (' + r.taken + ')').join(' · ') || 'none';
+  const dRow = dm ? monRow('Detector', '<b style="color:' + col + '">' + monEsc(dm.state) + '</b> <span style="color:var(--dim)">' + (la == null ? 'n/a' : (la >= 120 ? Math.round(la / 60) + 'm' : la + 's') + ' ago') + ' · ' + dm.bars + ' bars · ' + dm.events + ' ev</span>') : monRow('Detector', '<span style="color:#ef4444">not reachable</span>');
+  const fw = (v.forward || []).map(r => monRow((r.track === 'GBX' ? 'Globex' : 'RTH') + ' (' + monEsc(v.forwardFrom) + '+)', r.n + ' ev (' + r.days + 'd) · ' + r.taken + ' taken · no-stop <b>' + pt(r.net_nostop) + '</b> pt · 2.5&times; <b>' + pt(r.net_stop25) + '</b> pt · fade ' + pt(r.net_fade) + ' pt')).join('');
+  const rec = '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600">Latest fires</div>'
+    + monShowAll('vl-rec', v.recent || [], 3, 'fires', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.d).slice(5)) + ' ' + monEsc(r.t) + '</span><span>' + (r.track === 'GBX' ? 'GBX' : 'RTH') + '</span><span style="color:' + (r.direction === 1 ? '#22c55e' : '#ef4444') + '">' + (r.direction === 1 ? '&#9650;' : '&#9660;') + '</span><span class="mono">@' + Number(r.sc).toFixed(2) + '</span><span style="color:var(--dim)">Z ' + Number(r.z).toFixed(2) + '</span><span>' + (r.taken ? 'taken' : 'skip') + '</span><span class="mono" style="margin-left:auto">' + (r.nn == null ? 'open' : pt(r.f30) + ' pt') + '</span></div>', '<div class="mon-small">No event logged yet.</div>') + '</div>';
   const od = v.orders && !v.orders.error ? v.orders : null;
-  const odRows = od ? (od.rows || []).map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span>' + (r.setup_type === 'VACUUM_EXP_LONG' ? '▲ long' : '▼ short') + '</span><span>' + (r.fill == null ? 'no fill yet' : 'filled ' + Number(r.fill).toFixed(2)) + ' · stop ' + Number(r.stop).toFixed(2) + '</span><b>' + monEsc(r.status === 'ACTIVE' ? 'OPEN' : (r.resolution || r.status) + (r.pnl == null ? '' : ' ' + (r.pnl >= 0 ? '+$' : '-$') + Math.abs(r.pnl).toFixed(2))) + '</b></div>').join('') : '';
-  const odBox = '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Orders on the simulated account (Sim1)</div>' + (od ? '<div style="font-size:12.5px;padding:2px 0">' + ((od.states || []).map(x => (x.track === 'GBX' ? 'Globex' : 'RTH') + ' ' + monEsc(x.st.toLowerCase().replace('skipped_', 'skipped: ')) + ' ' + x.n).join(' · ') || 'no taken event yet') + '</div>' + (odRows || '<div style="font-size:12px;color:var(--dim)">No order yet: the next taken fire becomes a market order with a 2.5 x EMA10(TR) stop, held 30 bars.</div>') : '<div style="font-size:12px;color:#e0a030">Order status unavailable.</div>');
-  const b6 = (v.bar6 || []).map(r => '<div style="font-size:12.5px;padding:2px 0"><b>' + (r.track === 'GBX' ? 'Globex' : 'RTH') + '</b> ' + monEsc(String(r.st).toLowerCase()) + ' (' + (r.src === 'LIVE' ? 'live flag' : 'flagged afterwards') + '): ' + r.n + ' taken on ' + r.days + ' days · live exit ' + pt(r.net_a) + ' pt · cutting at bar 6 would change it by ' + pt(r.b_minus_a) + ' pt</div>').join('');
-  const b6Box = '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Bar-6 flag (forward, informational, gates nothing; judge at 30 deteriorating taken trades per track)</div>' + (b6 || '<div style="font-size:12.5px;color:var(--dim)">No flagged trade yet.</div>');
-  const nx = v.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(v.next.review) + '<br><b>If it holds:</b> ' + monEsc(v.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(v.next.ifFailed) + '</div>' : '';
+  const odRows = od ? (od.rows || []).map(r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span>' + (r.setup_type === 'VACUUM_EXP_LONG' ? '&#9650; long' : '&#9660; short') + '</span><span>' + (r.fill == null ? 'no fill' : 'filled ' + Number(r.fill).toFixed(2)) + ' · stop ' + Number(r.stop).toFixed(2) + '</span><b>' + monEsc(r.status === 'ACTIVE' ? 'OPEN' : (r.resolution || r.status) + (r.pnl == null ? '' : ' ' + (r.pnl >= 0 ? '+$' : '-$') + Math.abs(r.pnl).toFixed(2))) + '</b></div>').join('') : '';
+  const odBox = '<div class="mon-sub"><div><b>Sim1 orders:</b> ' + (od ? ((od.states || []).map(x => (x.track === 'GBX' ? 'GBX' : 'RTH') + ' ' + monEsc(x.st.toLowerCase().replace('skipped_', 'skipped: ')) + ' ' + x.n).join(' · ') || 'none yet') + (odRows || '') : 'unavailable') + '</div></div>';
+  const b6 = (v.bar6 || []).map(r => '<div><b>' + (r.track === 'GBX' ? 'GBX' : 'RTH') + '</b> ' + monEsc(String(r.st).toLowerCase()) + ' (' + r.src + '): ' + r.n + ' taken (' + r.days + 'd) · live ' + pt(r.net_a) + ' pt · bar-6 &Delta; ' + pt(r.b_minus_a) + ' pt</div>').join('') || '<div>Bar-6 flag: none yet.</div>';
   const r3 = v.roc3 && !v.roc3.error && v.roc3.forward ? v.roc3 : null, f3 = r3 ? r3.forward : null;
-  const r3Rows = r3 ? (r3.recent || []).map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.d).slice(5)) + ' ' + monEsc(r.t) + '</span><span>' + (r.direction === 1 ? '&#9650; long' : '&#9660; short') + '</span><span class="mono">@ ' + Number(r.sc).toFixed(2) + '</span><span style="color:var(--dim)">Z ' + Number(r.z).toFixed(2) + (r.late >= 3 ? ' · replayed, late ' + Math.round(r.late) + ' min' : '') + '</span><span>' + (r.taken ? 'taken' : 'skipped (position open)') + '</span><span class="mono">' + (r.done ? '30 bars ' + pt(r.nn) + ' pt' : 'open') + '</span></div>').join('') : '';
-  const r3Box = r3 ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#334155)"><div style="font-size:11.5px;color:var(--dim);margin:0 0 2px">ROC3 arm (Globex only, log only, no orders; register row 36)</div><div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(r3.rule) + '</div>'
-    + monRow('Forward events', f3.n + ' on ' + f3.days + (f3.days === 1 ? ' day' : ' days') + ' · taken ' + f3.taken + ' (results ' + f3.taken_done + ') of the ' + r3.floorTaken + ' needed' + (r3.backfill ? ' · ' + r3.backfill + ' replayed after a restart, not counted' : ''))
-    + monRow('Mean net per taken trade', 'no stop <b>' + pt(f3.net_nostop) + '</b> pt · 2.5x stop ' + pt(f3.net_stop25) + ' pt' + (f3.taken < 20 ? ' <span style="color:var(--dim)">(under 20 trades: not decisive)</span>' : ''))
-    + monRow('Live Globex ROC10, same period', r3.roc10Gbx ? r3.roc10Gbx.taken + ' taken · no stop ' + pt(r3.roc10Gbx.net_nostop) + ' pt' : 'n/a') + r3Rows
-    + (r3.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(r3.next.review) + '<br><b>If it holds:</b> ' + monEsc(r3.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(r3.next.ifFailed) + '</div>' : '') + '</div>'
-    : (v.roc3 && v.roc3.error ? '<div style="font-size:12px;color:#e0a030;margin-top:8px">ROC3 arm unavailable: ' + monEsc(v.roc3.error) + '</div>' : '');
+  const r3Box = r3 ? '<div class="mon-sub"><div><b>ROC3 arm (GBX log; row 36)</b></div><div>' + monEsc(r3.rule) + '</div>' + monRow('Taken', f3.taken + '/' + r3.floorTaken + ' (done ' + f3.taken_done + ') · ' + f3.n + ' ev (' + f3.days + 'd)') + monProg(f3.taken, r3.floorTaken || 30) + monRow('Mean net', 'no stop <b>' + pt(f3.net_nostop) + '</b> pt · 2.5&times; ' + pt(f3.net_stop25) + ' pt') + (r3.next ? '<div class="mon-next"><b>Next:</b> ' + monEsc(r3.next.review) + '</div>' : '') + '</div>' : '';
   const sl = v.structureLog && !v.structureLog.error && v.structureLog.byOtf ? v.structureLog : null;
-  const slTally = (o, order) => ['LIVE', 'BACKFILL'].filter(k => o && o[k]).map(k => (k === 'LIVE' ? 'live' : 'filled afterwards') + ': ' + order.map(c => c + ' ' + (o[k][c] || 0)).join(' · ')).join('<br>') || 'none yet';
-  const slBox = sl ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#334155)"><div style="font-size:11.5px;color:var(--dim);margin:0 0 2px">Day structure log (log only, no orders; amendment A17)</div><div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(sl.rule) + '</div>'
-    + monRow('Final rows for the one read', '<b>' + sl.finalWithRth + ' / ' + sl.target + '</b> <span style="color:var(--dim)">(taken RTH fires, one-way day WITH the trade, final hang-on result)</span>')
-    + monRow('One-way day (WITH / AGAINST / NONE)', slTally(sl.byOtf, ['WITH', 'AGAINST', 'NONE']))
-    + monRow('RTH side of the range and VWAP (WITH / COUNTER / MIDDLE / PRE_IB)', slTally(sl.bySide, ['WITH', 'COUNTER', 'MIDDLE', 'PRE_IB']))
-    + (sl.pending ? '<div style="font-size:12px;color:var(--dim)">' + sl.pending + ' rows not yet classified (the detector writes them after its next restart)</div>' : '')
-    + (sl.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(sl.next.confirm) + '<br>' + monEsc(sl.next.fail) + '<br>' + monEsc(sl.next.cont) + '</div>' : '') + '</div>'
-    : (v.structureLog && v.structureLog.error ? '<div style="font-size:12px;color:#e0a030;margin-top:8px">Day structure log unavailable: ' + monEsc(v.structureLog.error) + '</div>' : '');
-  const fl = v.forwardLabels && !v.forwardLabels.error && v.forwardLabels.labelled != null ? v.forwardLabels : null;   // prereg A26 (2026-11-12): counts only, blind; cv-112 tolerates an absent key
-  const flBox = fl ? '<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--line,#334155)"><div style="font-size:11.5px;color:var(--dim);margin:0 0 2px">Nightly forward labels (log only; amendment A26; counts only, no results shown)</div>'
-    + monRow('ES joined the thrust? (forward taken RTH, final)', 'NQ only <b>' + fl.nq_only + ' / ' + fl.target + '</b> · ES shared ' + fl.shared)
-    + monRow('Fade small NQ-only thrusts (forward RTH, shadow)', '<b>' + (fl.fade_small ?? 0) + ' / ' + fl.target + '</b>')
-    + monRow('Grind day by ETR? (forward taken RTH, final)', 'grind <b>' + fl.daylow + ' / ' + fl.target + '</b> · not grind <b>' + fl.not_daylow + ' / ' + fl.target + '</b>')
-    + '<div style="font-size:12px;color:var(--dim)">' + fl.labelled + ' rows labelled' + (fl.bad_bar ? ', <span style="color:#f59e0b">' + fl.bad_bar + ' failed the bar check</span>' : '') + ' · last run ' + monEsc(String(fl.last_run || 'n/a').slice(0, 16)) + '</div>'
-    + (fl.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45">' + monEsc(fl.next.es) + '<br>' + monEsc(fl.next.etr) + (fl.next.fade ? '<br>' + monEsc(fl.next.fade) : '') + '</div>' : '') + '</div>' : '';
-  return monBox('vl-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(v.rule) + '</div>' + dRow + monRow('Latest session', monEsc(String(v.today || 'n/a')) + ': ' + sc) + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Forward since ' + monEsc(v.forwardFrom) + '</div>' + fw
-    + odBox + b6Box + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest fires</div>' + rec + nx + r3Box + slBox + flBox + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (v.notes || []).map(monEsc).join('<br>') + '</div>');
+  const slTally = (o, order) => ['LIVE', 'BACKFILL'].filter(k => o && o[k]).map(k => (k === 'LIVE' ? 'live' : 'backfill') + ': ' + order.map(c => c + ' ' + (o[k][c] || 0)).join(' · ')).join(' | ') || 'none';
+  const slBox = sl ? '<div class="mon-sub"><div><b>Day structure log (A17)</b></div><div>' + monEsc(sl.rule) + '</div>' + monRow('Final rows', '<b>' + sl.finalWithRth + '/' + sl.target + '</b>') + monProg(sl.finalWithRth, sl.target || 20) + monRow('One-way', slTally(sl.byOtf, ['WITH', 'AGAINST', 'NONE'])) + monRow('RTH side', slTally(sl.bySide, ['WITH', 'COUNTER', 'MIDDLE', 'PRE_IB'])) + (sl.next ? '<div class="mon-next"><b>Next:</b> ' + monEsc(sl.next.confirm) + '</div>' : '') + '</div>' : '';
+  const fl = v.forwardLabels && !v.forwardLabels.error && v.forwardLabels.labelled != null ? v.forwardLabels : null;
+  const flBox = fl ? '<div class="mon-sub"><div><b>Nightly forward labels (A26; counts only)</b></div>' + monRow('ES joined', 'NQ only <b>' + fl.nq_only + '/' + fl.target + '</b> · ES ' + fl.shared) + monRow('Fade small NQ', '<b>' + (fl.fade_small ?? 0) + '/' + fl.target + '</b>') + monRow('Grind by ETR', 'grind <b>' + fl.daylow + '/' + fl.target + '</b> · not <b>' + fl.not_daylow + '/' + fl.target + '</b>') + '</div>' : '';
+  const det = '<div>' + monEsc(v.rule) + '</div>' + odBox + b6 + r3Box + slBox + flBox + (v.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(v.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(v.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(v.next.ifFailed) + '</div></div>' : '') + (v.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('vl-box', T, dRow + fw + rec + monCardDet('vl-det', 'Orders, sub-arms, rules &amp; next step', det), {
+    status: monEsc(String(v.today || 'n/a')) + ': ' + sc,
+    badge: dm ? dm.state : 'OFFLINE',
+    badgeColor: col,
+  });
 }
-// Execution ledger card (2026-11-11, strategy review work plan step 1; scripts/lib/execLedgerSummary.mjs). Fed by the `execLedger` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json, rebuilt by the nightly build / `node scripts/learning_monitor_build.mjs`), so no server change. Display only: reads no outcome, places NO orders. cv-112: tolerates an absent key and any absent field.
 function execLedgerBox(d) {
-  const e = d && d.learning && d.learning.execLedger, T = 'Execution ledger (how late and how far off each market entry is)';
-  if (!e || e.state !== 'OK') return monBox('el-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!e ? 'The summary has no execution ledger yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(e.error || e.state)) + '</div>');
-  const f = (x, k) => (x == null || !isFinite(x) ? 'n/a' : Number(x).toFixed(k == null ? 1 : k)), pr = (o, k) => (o && o.n ? f(o.med, k) + ' / ' + f(o.p90, k) : 'n/a');
-  const NAMES = [['fire_to_detect', 'Fire to detect (s)', 1], ['detect_to_submit', 'Detect to submit (s)', 1], ['fire_to_submit', 'Fire to submit (s)', 1], ['submit_to_fill', 'Submit to fill (s)', 1], ['gap_pts', 'Fill gap (pt, + = worse)', 2]];
-  const th = 'style="text-align:left;font-weight:600;color:var(--dim);font-size:11.5px;padding:2px 6px 2px 0"', td = 'style="font-size:12.5px;padding:2px 6px 2px 0;white-space:nowrap"';
-  const sig = (name, s) => {
-    if (!s) return '<div style="font-size:12px;color:#e0a030;margin:6px 0">' + monEsc(name) + ': no data.</div>';
-    const st = s.stats || {}, rows = NAMES.map(r => '<tr><td ' + td + '>' + r[1] + '</td><td ' + td + '>' + pr(st[r[0]] && st[r[0]].all, r[2]) + '</td><td ' + td + '>' + pr(st[r[0]] && st[r[0]].last30, r[2]) + '</td></tr>').join('')
-      + '<tr><td ' + td + '>Gap share of risk</td><td ' + td + '>' + pr(s.gapShareOfRisk && s.gapShareOfRisk.all, 2) + '</td><td ' + td + '>' + pr(s.gapShareOfRisk && s.gapShareOfRisk.last30, 2) + '</td></tr>';
-    const fd = s.flaggedDays, fdTxt = !Array.isArray(fd) ? 'not enough history (' + (s.days || 0) + ' days logged, a day is judged once 10 earlier days exist)' : (fd.length ? fd.map(x => '<b style="color:#f59e0b">' + monEsc(x.date) + '</b> (median |gap| ' + f(x.medAbsGap, 2) + ' pt vs p90 ' + f(x.threshold, 2) + ')').join(' &middot; ') : 'none of ' + (s.days || 0) + ' days');
-    const l10 = (s.last10 || []).map(r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.t || '').slice(5)) + '</span><span>' + (r.side === 'LONG' ? '&#9650; long' : '&#9660; short') + (r.track ? ' ' + monEsc(r.track === 'GBX' ? 'Globex' : r.track) : '') + '</span><span class="mono">' + [r.fire_to_detect, r.detect_to_submit, r.fire_to_submit, r.submit_to_fill].map(x => f(x, 1)).join(' / ') + ' s</span><span class="mono">gap ' + f(r.gap_pts, 2) + ' pt</span></div>').join('') || '<div style="font-size:12px;color:var(--dim)">No entry yet.</div>';
-    return '<div style="font-size:12.5px;margin:8px 0 2px"><b>' + monEsc(name) + '</b> <span style="color:var(--dim)">' + (s.n || 0) + ' entries on ' + (s.days || 0) + ' days' + (s.firstDate ? ' (' + monEsc(s.firstDate) + ' to ' + monEsc(s.lastDate) + ')' : '') + '</span></div>'
-      + '<table style="border-collapse:collapse"><tr><th ' + th + '>median / 90th pct</th><th ' + th + '>all entries</th><th ' + th + '>last 30</th></tr>' + rows + '</table>'
-      + '<div style="font-size:12px;margin:4px 0 2px"><span style="color:var(--dim)">Flagged days:</span> ' + fdTxt + '</div><div style="font-size:11.5px;color:var(--dim);margin:4px 0 0">Last 10 entries: fire to detect / detect to submit / fire to submit / submit to fill</div>' + l10;
+  const e = d && d.learning && d.learning.execLedger, T = 'Execution ledger';
+  if (!e || e.state !== 'OK') return monBox('el-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!e ? 'The summary has no execution ledger yet (fills at next build).' : 'Unavailable: ' + monEsc(e.error || e.state)) + '</div>');
+  const f = (x, k) => (x == null || !isFinite(x) ? 'n/a' : Number(x).toFixed(k == null ? 1 : k)), pr = (o, k) => (o && o.n ? f(o.med, k) + '/' + f(o.p90, k) : 'n/a');
+  const NAMES = [['fire_to_detect', 'Fire→detect (s)', 1], ['detect_to_submit', 'Detect→submit (s)', 1], ['fire_to_submit', 'Fire→submit (s)', 1], ['submit_to_fill', 'Submit→fill (s)', 1], ['gap_pts', 'Fill gap (pt)', 2]];
+  const th = 'style="text-align:left;font-weight:600;color:var(--dim);font-size:11px;text-transform:uppercase;padding:3px 8px 4px 0"', thR = 'style="text-align:right;font-weight:600;color:var(--dim);font-size:11px;text-transform:uppercase;padding:3px 0 4px 8px"';
+  const td = 'style="font-size:12.5px;padding:3px 8px 3px 0;white-space:nowrap;border-top:1px solid rgba(148,163,184,0.12)"', tdR = 'style="font-size:12.5px;padding:3px 0 3px 8px;white-space:nowrap;text-align:right;border-top:1px solid rgba(148,163,184,0.12)" class="mono"';
+  const sig = (key, name, s) => {
+    if (!s) return '<div class="mon-sub" style="color:#f59e0b">' + monEsc(name) + ': no data.</div>';
+    const st = s.stats || {}, rows = NAMES.map(r => '<tr><td ' + td + '>' + r[1] + '</td><td ' + tdR + '>' + pr(st[r[0]] && st[r[0]].all, r[2]) + '</td><td ' + tdR + '>' + pr(st[r[0]] && st[r[0]].last30, r[2]) + '</td></tr>').join('')
+      + '<tr><td ' + td + '>Gap / risk</td><td ' + tdR + '>' + pr(s.gapShareOfRisk && s.gapShareOfRisk.all, 2) + '</td><td ' + tdR + '>' + pr(s.gapShareOfRisk && s.gapShareOfRisk.last30, 2) + '</td></tr>';
+    const fd = s.flaggedDays, fdTxt = !Array.isArray(fd) ? 'not enough history (' + (s.days || 0) + 'd)' : (fd.length ? fd.map(x => '<b style="color:#f59e0b">' + monEsc(x.date) + '</b> (med |gap| ' + f(x.medAbsGap, 2) + ' vs ' + f(x.threshold, 2) + ')').join(' &middot; ') : 'none of ' + (s.days || 0) + 'd');
+    const l10 = monShowAll('el-' + key, s.last10 || [], 3, 'entries', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.t || '').slice(5)) + '</span><span style="color:' + (r.side === 'LONG' ? '#22c55e' : '#ef4444') + '">' + (r.side === 'LONG' ? '&#9650;' : '&#9660;') + (r.track ? ' ' + monEsc(r.track === 'GBX' ? 'GBX' : r.track) : '') + '</span><span class="mono">' + [r.fire_to_detect, r.detect_to_submit, r.fire_to_submit, r.submit_to_fill].map(x => f(x, 1)).join('/') + 's</span><span class="mono" style="margin-left:auto">' + f(r.gap_pts, 2) + ' pt</span></div>', '<div class="mon-small">No entry yet.</div>');
+    return '<div class="mon-sub" style="margin-bottom:6px"><div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:3px"><b>' + monEsc(name) + '</b><span style="color:var(--dim);font-size:12px">' + (s.n || 0) + ' entries · ' + (s.days || 0) + 'd</span></div>'
+      + '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr><th ' + th + '>Metric (med/p90)</th><th ' + thR + '>All</th><th ' + thR + '>Last 30</th></tr>' + rows + '</table></div>'
+      + monCardDet('el-d-' + key, 'Last ' + (s.last10 || []).length + ' entries &amp; flagged days', '<div><b>Flagged days:</b> ' + fdTxt + '</div><div style="font-size:11px">fire→detect / detect→submit / fire→submit / submit→fill</div>' + l10) + '</div>';
   };
-  const nx = (e.next || []).length ? '<div style="font-size:12px;color:var(--dim);margin:8px 0 2px;line-height:1.45">' + e.next.map(x => '<div>' + monEsc(x) + '</div>').join('') + '</div>' : '';
-  return monBox('el-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Real market entries on Sim1: the delay from the signal to the order and the distance between the model price and the fill. The turn signal is not measured (no order is linked to it). Display only, no orders.</div>'
-    + sig('AMT tell', e.tell) + sig('Liquidity pull', e.vacuum) + nx);
+  const tm = e.tell && e.tell.stats && e.tell.stats.fire_to_submit && e.tell.stats.fire_to_submit.all && e.tell.stats.fire_to_submit.all.med;
+  const tg = e.tell && e.tell.stats && e.tell.stats.gap_pts && e.tell.stats.gap_pts.all && e.tell.stats.gap_pts.all.med;
+  const det = '<div>Real market entries on Sim1: delay from signal to order and fill gap vs model price. Turn signal is not measured. Display only.</div>' + (e.next || []).map(x => '<div>' + monEsc(x) + '</div>').join('');
+  return monBox('el-box', T, sig('tell', 'AMT tell', e.tell) + sig('vac', 'Liquidity pull', e.vacuum) + monCardDet('el-det', 'Details &amp; next step', det), {
+    status: 'Tell ' + ((e.tell && e.tell.n) || 0) + ' (med ' + f(tm, 1) + 's/' + f(tg, 2) + 'pt) · Pull ' + ((e.vacuum && e.vacuum.n) || 0),
+    badge: 'Sim1 entries',
+    badgeColor: '#3b82f6',
+  });
 }
-// Sim1 forward test card (2026-11-12, prereg A30 / A30b / A30c, register row 85; scripts/lib/simForwardTestSummary.mjs). Fed by the `simForwardTest` key INSIDE the `learning` block of the
-// monitor summary (nightly build + the detector's per-minute refresh_monitor.mjs). COUNTS ONLY until each stream's single read. Display only, places NO orders. cv-112: tolerates an absent key.
-// Research status board (2026-11-12, user: "a lot to follow on the monitor and learning page to scroll... 3 sections green yellow red, to help me know what is showing promise").
-// Fed by the `researchBoard` key INSIDE the `learning` block of the monitor summary (scripts/lib/researchBoard.mjs; nightly build + the per-minute refresh), so no server change.
-// The filter (All / Green / Yellow / Red) also hides the detail cards that belong to other colours. In-memory only, default 'all' on every load (cv-049). cv-112: tolerates an absent key.
 let monFilter = 'all';
 const RB_COL = { green: '#22c55e', yellow: '#f59e0b', red: '#ef4444' };
-const RB_HEAD = { green: 'Leads (past data only, not proven)', yellow: 'Collecting data', red: 'Not shown' };
-function rbProgress(i) {
-  const parts = (i.parts || []).filter(p => p.target != null);
-  const txt = parts.map(p => (p.label ? monEsc(p.label) + ' ' : '') + '<b>' + (p.count == null ? '?' : p.count) + ' / ' + p.target + '</b>').join(' · ');
-  return (txt ? txt + (i.unit ? ' <span style="color:var(--dim)">' + monEsc(i.unit) + '</span>' : '') : '') + (i.estDate && !i.due ? ' <span style="color:var(--dim)">' + (txt ? '· ' : '') + 'ready about ' + monEsc(i.estDate.slice(5)) + '</span>' : '');
-}
+const RB_HEAD = { green: 'Leads (past data)', yellow: 'Collecting data', red: 'Not shown' };
 function rbItem(i) {
-  const badge = (t, c) => '<span style="font-size:10.5px;font-weight:700;color:#0f172a;background:' + c + ';border-radius:4px;padding:1px 5px;margin-left:6px">' + t + '</span>';
-  const go = i.card ? ' <a href="#" onclick="rbGo(\'' + i.card + '\');return false" style="font-size:11.5px;color:#60a5fa;white-space:nowrap">details &darr;</a>' : '';
-  return '<div style="border-left:3px solid ' + RB_COL[i.color] + ';padding:4px 0 4px 8px;margin:6px 0">'
-    + '<div style="font-size:13px;font-weight:600">' + monEsc(i.name) + (i.due ? badge(i.dueText ? 'STEP DUE' : 'READ DUE', '#ef4444') : '') + (i.needsYou ? badge('NEEDS YOU', '#f59e0b') : '') + (i.noData ? badge('NO NEW DATA YET', '#94a3b8') : '') + go + '</div>'
-    + (rbProgress(i) ? '<div style="font-size:12.5px;margin-top:2px">' + rbProgress(i) + '</div>' : '')
-    + (i.due && i.dueText ? '<div style="font-size:12px;color:#ef4444">' + monEsc(i.dueText) + '</div>' : '')
-    + (i.what ? '<div style="font-size:12px;color:var(--dim);line-height:1.4">' + monEsc(i.what) + (i.row ? ' (row ' + i.row + ')' : '') + '</div>' : (i.row ? '<div style="font-size:11.5px;color:var(--dim)">register row ' + i.row + (i.status ? ' · ' + monEsc(i.status) : '') + '</div>' : ''))
+  const badge = (t, c) => '<span style="font-size:10.5px;font-weight:700;color:#0f172a;background:' + c + ';border-radius:4px;padding:1px 5px">' + t + '</span>';
+  const parts = (i.parts || []).filter(p => p.target != null), firstPart = parts.find(p => p.target > 0 && p.count != null);
+  const cnt = parts.length ? parts.map(p => (p.count == null ? '?' : p.count) + '/' + p.target).join(' · ') : '';
+  const go = i.card ? '<button type="button" onclick="rbGo(\'' + i.card + '\')" style="font-size:11px;font-weight:600;color:#60a5fa;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);border-radius:999px;padding:1px 7px;cursor:pointer;white-space:nowrap">card &darr;</button>' : '';
+  const infoText = (parts.length ? parts.map(p => (p.label ? monEsc(p.label) + ' ' : '') + '<b>' + (p.count == null ? '?' : p.count) + '/' + p.target + '</b>').join(' · ') + (i.unit ? ' ' + monEsc(i.unit) : '') + '<br>' : '')
+    + monEsc(i.what || (i.status ? 'register row ' + i.row + ' · ' + i.status : '')) + (i.what && i.row ? ' (row ' + i.row + ')' : '');
+  return '<div class="mon-sub" style="border-left:3px solid ' + RB_COL[i.color] + ';padding:6px 9px;margin:5px 0">'
+    + '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><div style="font-size:13px;font-weight:600;display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0"><span>' + monEsc(i.name) + '</span>'
+    + (i.due ? badge(i.dueText ? 'STEP DUE' : 'READ DUE', '#ef4444') : '') + (i.needsYou ? badge('NEEDS YOU', '#f59e0b') : '') + (i.noData ? badge('NO NEW DATA', '#94a3b8') : '')
+    + '</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0">' + (cnt ? '<b style="font-size:12px;color:#cbd5e1">' + cnt + '</b>' : '') + go + '</div></div>'
+    + (firstPart ? '<div style="margin-top:4px">' + monProg(firstPart.count, firstPart.target, firstPart.count >= firstPart.target ? '#22c55e' : RB_COL[i.color], 4) + '</div>' : '')
+    + (i.due && i.dueText ? '<div style="font-size:12px;color:#ef4444;font-weight:600;margin-top:3px">' + monEsc(i.dueText) + '</div>' : '')
+    + (i.what || i.row || i.estDate ? '<details style="margin-top:3px"><summary style="cursor:pointer;font-size:11.5px;color:var(--dim);list-style-position:inside">' + (i.estDate && !i.due ? 'ready ~' + monEsc(i.estDate.slice(5)) + ' · ' : '') + 'info' + (i.row ? ' (row ' + i.row + ')' : '') + '</summary><div style="font-size:12px;color:var(--dim);margin-top:2px;line-height:1.4">' + infoText + '</div></details>' : '')
     + '</div>';
 }
 function researchBoardBox(d) {
   const b = d && d.learning && d.learning.researchBoard, T = 'What is showing promise';
-  if (!b || b.state !== 'OK') return monBox('rb-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!b ? 'No board yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(b.error || b.state)) + '</div>');
-  const c = b.counts || {}, chip = (k, label) => '<button onclick="setMonFilter(\'' + k + '\')" style="font-size:12.5px;padding:4px 10px;border-radius:14px;border:1px solid ' + (k === 'all' ? 'var(--border)' : RB_COL[k]) + ';background:' + (monFilter === k ? (k === 'all' ? '#334155' : RB_COL[k]) : 'transparent') + ';color:' + (monFilter === k && k !== 'all' ? '#0f172a' : 'inherit') + ';font-weight:' + (monFilter === k ? 700 : 400) + '">' + label + '</button>';
-  let h = '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px">' + chip('all', 'All') + chip('green', 'Green ' + (c.green || 0)) + chip('yellow', 'Yellow ' + (c.yellow || 0)) + chip('red', 'Red ' + (c.red || 0)) + '</div>';
-  if (b.northStar) h += '<div style="border:1px solid var(--border);border-radius:8px;padding:6px 8px;margin-bottom:8px"><div style="font-size:12.5px;font-weight:700;margin-bottom:2px">Goal: an automated human</div>' + b.northStar.goals.map(g => '<div style="font-size:12.5px;margin:3px 0"><span style="color:' + (g.done ? '#22c55e' : '#f59e0b') + '">' + (g.done ? '&#10003; ' : '&#9675; ') + '</span><b>' + g.n + '. ' + monEsc(g.title) + '</b><div style="color:var(--dim)">' + monEsc(g.value) + '</div></div>').join('') + '</div>';
-  if (c.due) h += '<div style="font-size:12.5px;color:#ef4444;font-weight:700;margin-bottom:4px">' + c.due + ' read' + (c.due > 1 ? 's' : '') + ' or step' + (c.due > 1 ? 's' : '') + ' due now:' + (b.items || []).filter(i => i.due).map(i => '<div style="font-weight:600;margin-left:8px">&#9656; ' + monEsc(i.name) + (i.card ? ' <a href="#" onclick="rbGo(\'' + i.card + '\');return false" style="color:#60a5fa">details</a>' : '') + '</div>').join('') + '</div>';
+  if (!b || b.state !== 'OK') return monBox('rb-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!b ? 'No board yet (fills at next build).' : 'Unavailable: ' + monEsc(b.error || b.state)) + '</div>');
+  const c = b.counts || {}, chip = (k, label) => '<button onclick="setMonFilter(\'' + k + '\')" style="font-size:12px;padding:3px 10px;border-radius:999px;cursor:pointer;border:1px solid ' + (k === 'all' ? '#475569' : RB_COL[k]) + ';background:' + (monFilter === k ? (k === 'all' ? '#334155' : RB_COL[k]) : 'transparent') + ';color:' + (monFilter === k && k !== 'all' ? '#0f172a' : 'inherit') + ';font-weight:' + (monFilter === k ? 700 : 500) + '">' + label + '</button>';
+  let h = '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px">' + chip('all', 'All') + chip('green', 'Green ' + (c.green || 0)) + chip('yellow', 'Yellow ' + (c.yellow || 0)) + chip('red', 'Red ' + (c.red || 0)) + '</div>';
+  if (b.northStar) {
+    const nsRows = b.northStar.goals.map(g => '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;column-gap:8px;row-gap:1px;font-size:12.5px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1)"><span><span style="color:' + (g.done ? '#22c55e' : '#f59e0b') + ';font-weight:700">' + (g.done ? '&#10003;' : '&#9675;') + '</span> <b>' + g.n + '. ' + monEsc(g.title) + '</b></span><b style="color:#cbd5e1">' + monEsc(g.value) + '</b></div>').join('');
+    const nsDet = b.northStar.goals.map(g => '<div><b>' + g.n + '. ' + monEsc(g.title) + ':</b> ' + monEsc(g.detail) + '</div>').join('');
+    h += '<div class="mon-sub" style="margin-bottom:8px">' + nsRows + monCardDet('rb-ns', 'Goal details', nsDet) + '</div>';
+  }
+  if (c.due) h += '<div style="font-size:12.5px;color:#ef4444;font-weight:700;margin-bottom:6px;padding:6px 8px;border-radius:8px;background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.3)">' + c.due + ' read' + (c.due > 1 ? 's or steps' : ' or step') + ' due now:' + (b.items || []).filter(i => i.due).map(i => '<div style="font-weight:600;margin-left:8px">&#9656; ' + monEsc(i.name) + (i.card ? ' <a href="#" onclick="rbGo(\'' + i.card + '\');return false" style="color:#60a5fa">card &darr;</a>' : '') + '</div>').join('') + '</div>';
   for (const k of ['green', 'yellow', 'red']) {
     if (monFilter !== 'all' && monFilter !== k) continue;
     const its = (b.items || []).filter(i => i.color === k); if (!its.length) continue;
-    const head = '<span style="color:' + RB_COL[k] + '">&#9679; ' + RB_HEAD[k] + ' (' + its.length + ')</span> <span style="font-size:11.5px;font-weight:400;color:var(--dim)">' + monEsc((b.legend || {})[k] || '') + '</span>';
-    const body = its.map(rbItem).join('') + (k === 'red' && b.redTotal > its.length ? '<div style="font-size:11.5px;color:var(--dim)">The latest ' + its.length + ' of ' + b.redTotal + '; the rest are in docs/IMPROVEMENT_REGISTER_20261104.md.</div>' : '');
-    h += k === 'red' && monFilter !== 'red' ? '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;font-size:13.5px">' + head + '</summary>' + body + '</details>'
-      : '<div style="margin-top:8px;font-weight:700;font-size:13.5px">' + head + '</div>' + body;
+    const head = '<span style="color:' + RB_COL[k] + ';font-weight:700;font-size:13.5px">&#9679; ' + RB_HEAD[k] + ' (' + its.length + ')</span>';
+    const body = monShowAll('rb-' + k, its, monFilter === k ? 5 : 3, k + ' items', rbItem)
+      + (k === 'red' && b.redTotal > its.length ? '<div class="mon-small" style="margin-top:4px">Latest ' + its.length + ' of ' + b.redTotal + '; rest in docs/IMPROVEMENT_REGISTER_20261104.md.</div>' : '');
+    const collapsed = monFilter === 'all' && (k === 'yellow' || k === 'red');
+    h += collapsed ? '<details data-det="rb-grp-' + k + '" ontoggle="monTrackDet(this)"' + (monOpenDets.has('rb-grp-' + k) ? ' open' : '') + ' style="margin-top:7px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14)"><summary style="cursor:pointer;list-style-position:inside">' + head + '</summary>' + body + '</details>'
+      : '<div style="margin-top:7px;padding-top:6px;border-top:1px solid rgba(148,163,184,0.14)">' + head + body + '</div>';
   }
-  return monBox('rb-box', T, h + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">Counts only: no result is shown before a test reaches its read. Colours come from the register; a row it marks not shown turns red here on its own.</div>');
+  const leg = ['green', 'yellow', 'red'].map(k => (b.legend || {})[k] ? '<div><b style="color:' + RB_COL[k] + '">' + RB_HEAD[k] + ':</b> ' + monEsc(b.legend[k]) + '</div>' : '').join('')
+    + '<div>Counts only: no result is shown before a test reaches its read. Colours come from the register.</div>';
+  return monBox('rb-box', T, h + monCardDet('rb-det', 'Details &amp; legend', leg));
 }
 function setMonFilter(k) { monFilter = k; if (monitorLast) renderMonitor(monitorLast); }
-function rbGo(id) { if (monFilter !== 'all') { monFilter = 'all'; if (monitorLast) renderMonitor(monitorLast); } setTimeout(() => { const el = $(id); if (el) { if (el.tagName === 'DETAILS') el.open = true; el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 50); }
-// Under a colour filter, keep only the detail cards a board item of that colour points to (the board itself always shows).
+function rbGo(id) {
+  if (monFilter !== 'all') { monFilter = 'all'; if (monitorLast) renderMonitor(monitorLast); }
+  setTimeout(() => {
+    const el = $(id); if (!el) return;
+    let p = el.parentElement;
+    while (p) { if (p.tagName === 'DETAILS') { p.open = true; if (p.dataset && p.dataset.det) monOpenDets.add(p.dataset.det); } p = p.parentElement; }
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 50);
+}
 function applyMonFilter(d) {
   const el = $('monitor-body'); if (!el) return;
   const b = d && d.learning && d.learning.researchBoard, keep = new Set(['rb-box']);
   if (monFilter !== 'all' && b && b.items) b.items.forEach(i => { if (i.card && i.color === monFilter) keep.add(i.card); });
-  for (const ch of el.children) ch.style.display = monFilter === 'all' || keep.has(ch.id) ? '' : 'none';
+  if (monFilter !== 'all' && SHADOW_CARD_IDS.some(id => keep.has(id))) {
+    const sd = $('mon-shadow-drawer'); if (sd) { sd.open = true; monOpenDets.add('mon-shadow-drawer'); }
+  }
+  el.querySelectorAll('[data-mon-card]').forEach(ch => {
+    ch.style.display = (monFilter === 'all' || keep.has(ch.id)) ? '' : 'none';
+  });
 }
 function simForwardBox(d) {
-  const f = d && d.learning && d.learning.simForwardTest, T = 'Sim1 forward test (5 setups) and drift guard: progress to the read';
-  if (!f || f.state !== 'OK') return monBox('sft-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!f ? 'The summary has no forward-test data yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>');
-  const rows = (f.streams || []).map(s => monRow(monEsc(s.name) + ' <span style="color:var(--dim)">(' + monEsc(s.session) + ')</span>', '<b>' + (s.resolved_filled || 0) + ' / ' + (s.readAt || f.readAt) + '</b> traded and closed · ' + (s.fires || 0) + ' fires: ' + (s.live || 0) + ' live, ' + (s.shadowed || 0) + ' stayed shadow' + (s.closed_without_fill ? ', <span style="color:#f59e0b">' + s.closed_without_fill + ' closed without a fill</span>' : '') + (s.active ? '' : ' · <span style="color:#ef4444">exemption removed</span>'))).join('');
-  const g = f.guard || {}, gr = monRow('Entry drift guard (log only)', '<b>' + (g.filled_entries || 0) + ' / ' + (g.readAt || 30) + '</b> filled entries checked · would skip ' + (g.would_skip || 0) + ' · stale price ' + (g.stale || 0))
-    + (f.dayRegime ? monRow('Day regime log (gap + level density)', '<b>' + f.dayRegime.forwardDays + ' / ' + f.dayRegime.readAt + '</b> forward days · gap down ' + f.dayRegime.gapDown + ' · dense map ' + f.dayRegime.dense) : '');
-  const nx = (f.next || []).length ? '<div style="font-size:12px;color:var(--dim);margin:8px 0 2px;line-height:1.45">' + f.next.map(x => '<div>' + monEsc(x) + '</div>').join('') + '</div>' : '';
-  return monBox('sft-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Counts only until each read (no results shown before it). Started ' + monEsc(String(f.start || '').slice(0, 16)) + ' ET.</div>' + rows + gr + nx);
+  const f = d && d.learning && d.learning.simForwardTest, T = 'Sim1 forward test';
+  if (!f || f.state !== 'OK') return monBox('sft-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No forward-test data yet (fills at next build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>', { badge: 'Counts only', badgeColor: '#3b82f6' });
+  const streams = (f.streams || []).slice().sort((a, b) => ((b.resolved_filled || 0) / (b.readAt || f.readAt || 60)) - ((a.resolved_filled || 0) / (a.readAt || f.readAt || 60)) || (b.fires || 0) - (a.fires || 0));
+  const totalClosed = streams.reduce((a, s) => a + (s.resolved_filled || 0), 0), totalFires = streams.reduce((a, s) => a + (s.fires || 0), 0);
+  const sRow = (name, sub, done, goal, extra) => {
+    const safe = goal || 1, pct = Math.min(100, Math.round(100 * (done || 0) / safe)), tone = pct >= 100 ? '#22c55e' : (done > 0 ? '#3b82f6' : '#94a3b8');
+    return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + (sub ? ' <span style="font-weight:400;color:var(--dim);font-size:11.5px">' + sub + '</span>' : '') + '</span><span style="display:flex;align-items:center;gap:5px;flex-shrink:0"><b style="font-size:12.5px">' + (done || 0) + '/' + goal + '</b>' + monPill(pct + '%', tone) + '</span></div>' + monProg(done || 0, safe, tone, 4) + (extra ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + extra + '</div>' : '') + '</div>';
+  };
+  const rows = monShowAll('sft-str', streams, 3, 'streams', s => sRow(monEsc(s.name), monEsc(s.session), s.resolved_filled || 0, s.readAt || f.readAt || 60, (s.fires || 0) + ' fires (' + (s.live || 0) + ' live, ' + (s.shadowed || 0) + ' shadow)' + (s.closed_without_fill ? ' · <span style="color:#f59e0b">' + s.closed_without_fill + ' no-fill</span>' : '') + (s.active ? '' : ' · <span style="color:#ef4444">exemption removed</span>')));
+  const g = f.guard || {}, gr = sRow('Entry drift guard', 'log', g.filled_entries || 0, g.readAt || 30, 'skip ' + (g.would_skip || 0) + ' · stale ' + (g.stale || 0))
+    + (f.dayRegime ? sRow('Day regime log', 'gap+density', f.dayRegime.forwardDays, f.dayRegime.readAt, 'gap down ' + f.dayRegime.gapDown + ' · dense ' + f.dayRegime.dense) : '');
+  const det = '<div>Counts only until each read (no results shown before it). Started ' + monEsc(String(f.start || '').slice(0, 16)) + ' ET.</div>' + (f.next || []).map(x => '<div>' + monEsc(x) + '</div>').join('');
+  return monBox('sft-box', T, rows + gr + monCardDet('sft-det', 'Details &amp; next step', det), {
+    status: streams.length + ' streams · ' + totalClosed + ' closed (' + totalFires + ' fires)',
+    badge: 'Counts only · P&L blind',
+    badgeColor: '#3b82f6',
+  });
 }
-// Virtual evaluation account card (2026-11-12, strategy review work plan step 9; scripts/lib/virtualEvalAccount.mjs). Fed by the `virtualEval` key INSIDE the `learning` block of the monitor summary
-// (public/learning_monitor.json; refreshed by the nightly build and every minute by the liquidity pull detector's refresh_monitor.mjs), so no server change. Display only, places NO orders. cv-112: tolerates an absent key.
 function virtualEvalBox(d) {
-  const v = d && d.learning && d.learning.virtualEval, T = 'Virtual evaluation account (the account rules on real Sim1 fills)', usd = x => (x == null || !isFinite(x) ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(0));
-  if (!v || v.state !== 'OK') return monBox('ve-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!v ? 'The summary has no virtual account yet (it fills at the next monitor build).' : 'Unavailable: ' + monEsc(v.error || v.state)) + '</div>');
-  const o = v.open || {}, att = (v.attempts || []).map(a => '<div style="font-size:12.5px;padding:1px 0"><b style="color:' + (a.result === 'PASS' ? '#22c55e' : '#ef4444') + '">' + monEsc(a.result) + '</b> attempt ' + a.episode + ': ' + monEsc(a.start) + ' to ' + monEsc(a.end) + ' · ' + a.days + ' days · ' + a.trades + ' trades</div>').join('');
-  const l10 = (v.last10 || []).map(r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.exitAt || '').slice(5, 16)) + '</span><span>' + monEsc(r.type) + '</span><span style="color:' + (r.net >= 0 ? '#22c55e' : '#ef4444') + '">' + usd(r.net) + '</span></div>').join('');
-  const nx = (v.next || []).length ? '<div style="font-size:12px;color:var(--dim);margin:8px 0 2px;line-height:1.45">' + v.next.map(x => '<div>' + monEsc(x) + '</div>').join('') + '</div>' : '';
-  return monBox('ve-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Pass at +$' + v.passTarget + '; floor = best end-of-day balance minus $' + v.trailLoss + ', any intraday touch busts; a pass or bust restarts at 0. From ' + monEsc(v.start) + '. ' + monEsc(v.limits || '') + '</div>'
-    + monRow('Attempt ' + (o.episode || 1) + ' (open)', '<b style="color:' + ((o.balance || 0) >= 0 ? '#22c55e' : '#ef4444') + '">' + usd(o.balance) + '</b> · floor ' + usd(o.floor) + ' · cushion <b>' + usd(o.cushion) + '</b> · to target ' + usd(o.toTarget) + ' · ' + (o.days || 0) + ' days, ' + (o.trades || 0) + ' trades')
-    + monRow('All trades', (v.trades || 0) + ' · total ' + usd(v.total) + ' · ' + usd(v.perTrade) + ' a trade' + (v.multiClose ? ' · <span style="color:#f59e0b">' + v.multiClose + ' setup closed twice at the broker (first close counted)</span>' : ''))
-    + (att ? '<div style="font-size:11.5px;color:var(--dim);margin:6px 0 2px">Finished attempts</div>' + att : '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px">No finished attempt yet.</div>')
-    + '<div style="font-size:11.5px;color:var(--dim);margin:6px 0 2px">Last 10 closed trades</div>' + l10 + nx);
+  const v = d && d.learning && d.learning.virtualEval, T = 'Virtual eval (Sim1)';
+  if (!v || v.state !== 'OK') return monBox('ve-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!v ? 'No virtual account yet (fills at next build).' : 'Unavailable: ' + monEsc(v.error || v.state)) + '</div>');
+  const o = v.open || {}, balCol = (o.balance || 0) >= 0 ? '#22c55e' : '#ef4444';
+  const span = (v.passTarget - o.floor) || 1, pct = Math.max(0, Math.min(100, ((o.balance - o.floor) / span) * 100)), zPct = Math.max(0, Math.min(100, ((0 - o.floor) / span) * 100));
+  const meter = '<div class="mon-sub" style="margin-bottom:7px;padding:6px 9px"><div style="display:flex;justify-content:space-between;font-size:11.5px;color:var(--dim);margin-bottom:4px"><span style="color:#ef4444">Floor ' + monUsd0(o.floor) + '</span><span>Bal <b style="color:' + balCol + '">' + monUsd0(o.balance) + '</b></span><span style="color:#22c55e">Target +$' + v.passTarget + '</span></div>'
+    + '<div style="position:relative;height:9px;border-radius:999px;background:linear-gradient(90deg,rgba(239,68,68,0.28) 0%,rgba(148,163,184,0.18) 40%,rgba(34,197,94,0.28) 100%);border:1px solid rgba(148,163,184,0.2)"><div style="position:absolute;left:' + zPct + '%;top:-2px;bottom:-2px;width:2px;background:#94a3b8;opacity:.7"></div><div style="position:absolute;left:calc(' + pct + '% - 5px);top:-2px;width:11px;height:11px;border-radius:999px;background:' + balCol + ';border:2px solid #0f172a"></div></div></div>';
+  const kpis = '<div class="mon-kpi-grid">' + monKpi('To target', monUsd0(o.toTarget), 'cushion ' + monUsd0(o.cushion) + ' · ' + (o.days || 0) + 'd/' + (o.trades || 0) + 'tr') + monKpi('All (' + (v.trades || 0) + ')', monUsd0(v.total), monUsd0(v.perTrade) + '/tr', (v.total || 0) >= 0 ? '#22c55e' : '#ef4444') + '</div>';
+  const l10 = '<div class="mon-sub"><div style="font-size:11px;color:var(--dim);font-weight:600;margin-bottom:2px">Recent closed trades</div>'
+    + monShowAll('ve-l10', v.last10 || [], 3, 'trades', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);align-items:center"><span class="mono" style="color:var(--dim);white-space:nowrap">' + monEsc(String(r.exitAt || '').slice(5, 16)) + '</span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + monEsc(r.type) + '</span><b style="color:' + (r.net >= 0 ? '#22c55e' : '#ef4444') + '">' + monUsd0(r.net) + '</b></div>', '<div class="mon-small">No closed trade yet.</div>') + '</div>';
+  const att = (v.attempts || []).map(a => '<div style="font-size:12px;padding:2px 0">' + monPill(monEsc(a.result), a.result === 'PASS' ? '#22c55e' : '#ef4444') + ' attempt ' + a.episode + ': ' + monEsc(a.start) + '..' + monEsc(a.end) + ' · ' + a.days + 'd · ' + a.trades + 'tr</div>').join('') || '<div class="mon-small">No finished attempt yet.</div>';
+  const det = '<div>Pass at +$' + v.passTarget + '; floor = best EOD balance minus $' + v.trailLoss + ', intraday touch busts; resets at 0. From ' + monEsc(v.start) + '. ' + monEsc(v.limits || '') + '</div>'
+    + (v.multiClose ? '<div style="color:#f59e0b">' + v.multiClose + ' setup closed twice at broker (first counted)</div>' : '')
+    + '<div class="mon-sub"><b>Finished attempts</b>' + att + '</div>' + (v.next || []).map(x => '<div>' + monEsc(x) + '</div>').join('');
+  return monBox('ve-box', T, meter + kpis + l10 + monCardDet('ve-det', 'Rules, attempts &amp; next step', det), {
+    status: '#' + (o.episode || 1) + ': ' + monUsd0(o.balance) + ' · cushion ' + monUsd0(o.cushion),
+    badge: 'Attempt ' + (o.episode || 1) + ' open',
+    badgeColor: balCol,
+  });
 }
-// Capitulation-exit overlay FORWARD SHADOW card (2026-11-09, register row 30; scripts/capitulation_exit_shadow.mjs, scripts/lib/capitulationShadowSummary.mjs). Fed by the `capitulationShadow` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json, nightly build), so no server change. Shadow only: no orders, no setup change. cv-112: tolerates an absent key.
 function capitulationShadowBox(d) {
-  const c = d && d.learning && d.learning.capitulationShadow, T = 'Capitulation exit overlay (forward shadow, no orders)', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(0));
-  if (!c || c.state !== 'OK') return monBox('cs-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!c ? 'The summary has no overlay data yet (it fills at the nightly build).' : 'Unavailable: ' + monEsc(c.error || c.state)) + '</div>');
+  const c = d && d.learning && d.learning.capitulationShadow, T = 'Capitulation exit overlay', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(0));
+  if (!c || c.state !== 'OK') return monBox('cs-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!c ? 'No overlay data yet (fills at nightly build).' : 'Unavailable: ' + monEsc(c.error || c.state)) + '</div>');
   const t = c.totals || {}, age = t.age_sec == null ? null : t.age_sec + Math.max(0, Math.round((Date.now() - Date.parse(c.generatedAt)) / 1000)), col = age != null && age < 36 * 3600 ? '#22c55e' : '#f59e0b';
-  const pr = (lab, p) => monRow(lab, '<b>' + p.events + '</b> of ' + p.floorEvents + ' events · ' + p.days + ' of ' + p.floorDays + ' days' + (p.events ? ' · mean (virtual minus actual) ' + usd(p.meanDelta) + ' <span style="color:var(--dim)">(no verdict below the floor)</span>' : ''));
-  const rec = (c.recent || []).map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span>' + (r.side === 1 ? '&#9650; long' : '&#9660; short') + '</span><span>' + monEsc(r.setup_type) + '</span><span style="color:var(--dim)">' + (r.forward ? 'forward' : 'retro') + (r.at_boundary ? ' · boundary' : '') + (r.pivot_live ? ' · pivot' : '') + '</span><span>actual ' + usd(r.actual) + ' · virtual ' + usd(r.virt) + '</span></div>').join('') || '<div style="font-size:12.5px;color:var(--dim)">No signalled row yet.</div>';
-  const nx = c.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(c.next.review) + '<br><b>If it holds:</b> ' + monEsc(c.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(c.next.ifFailed) + '</div>' : '';
-  return monBox('cs-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(c.rule) + '</div>' + monRow('Logger', '<b style="color:' + col + '">' + (age == null ? 'no rows' : (age >= 7200 ? Math.round(age / 3600) + ' h' : Math.round(age / 60) + ' min') + ' since the last update') + '</b> <span style="color:var(--dim)">nightly + on demand</span>')
-    + monRow('Forward since ' + monEsc(c.forwardFrom), (t.fwd || 0) + ' setup rows · ' + (t.sig || 0) + ' signalled · ' + (t.open_fwd || 0) + ' still open') + monRow('Tags (forward)', (t.atb || 0) + ' at a boundary · ' + (t.piv || 0) + ' at a defended pivot · ' + (t.near || 0) + ' near (secondary)')
-    + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Progress to the floor</div>' + pr('Test 1: at a boundary', c.c1 || {}) + pr('Test 2: at a defended pivot', c.c2 || {}) + pr('Test 3: failed sweep reversal (own family)', c.c3 || {}) + pr('Replace-the-target F1: RTH boundary rows, hold to capitulation vs hold to expiry', c.c4 || {}) + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest signalled rows</div>' + rec + nx
-    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (c.notes || []).map(monEsc).join('<br>') + '</div>');
+  const pr = (lab, p) => '<div style="padding:2px 0">' + monRow(lab, '<b>' + (p.events || 0) + '/' + (p.floorEvents || 0) + '</b> ev · ' + (p.days || 0) + '/' + (p.floorDays || 0) + 'd' + (p.events ? ' · &Delta; ' + usd(p.meanDelta) : '')) + monProg(p.events || 0, p.floorEvents || 1) + '</div>';
+  const rec = '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600">Latest signalled rows</div>'
+    + monShowAll('cs-rec', c.recent || [], 3, 'rows', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span style="color:' + (r.side === 1 ? '#22c55e' : '#ef4444') + '">' + (r.side === 1 ? '&#9650;' : '&#9660;') + '</span><span>' + monEsc(r.setup_type) + '</span><span style="margin-left:auto">act ' + usd(r.actual) + ' · virt ' + usd(r.virt) + '</span></div>', '<div class="mon-small">No signalled row yet.</div>') + '</div>';
+  const nx = c.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(c.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(c.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(c.next.ifFailed) + '</div></div>' : '';
+  const det = '<div>' + monEsc(c.rule) + '</div><div>Logger: ' + (age == null ? 'no rows' : (age >= 7200 ? Math.round(age / 3600) + 'h' : Math.round(age / 60) + 'm') + ' ago') + ' · forward since ' + monEsc(c.forwardFrom) + ': ' + (t.fwd || 0) + ' rows, ' + (t.open_fwd || 0) + ' open, ' + (t.atb || 0) + ' boundary, ' + (t.piv || 0) + ' pivot, ' + (t.near || 0) + ' near.</div>' + nx + (c.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('cs-box', T, pr('T1: boundary', c.c1 || {}) + pr('T2: defended pivot', c.c2 || {}) + pr('T3: failed sweep rev', c.c3 || {}) + pr('F1: hold to cap', c.c4 || {}) + rec + monCardDet('cs-det', 'Details &amp; next step', det), {
+    status: (t.sig || 0) + ' signalled of ' + (t.fwd || 0) + ' fwd',
+    badge: 'Shadow',
+    badgeColor: col,
+  });
 }
-// 60-minute model WATCH-ONLY card (2026-11-18, user 2026-11-17 'Yes log' / 'Fires are fine'; scripts/lib/msmH60WatchSummary.mjs). Fed by the `msmH60Watch` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json, nightly build), so no server change. Fires only: no outcome or P&L is ever shown; never places orders. cv-112: tolerates an absent key.
+// Every-fire tick simulation + hierarchical EB shrinkage leaderboard card (2026-11-18). Keep all computed numbers/CIs intact; fold prose & long lists.
+function fireSimBoardBox(d) {
+  const f = d && d.learning && d.learning.fireSimBoard, T = 'Every-fire tick sim &amp; shrinkage', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(2)), tone = x => (x == null ? 'var(--text)' : Number(x) >= 0 ? '#22c55e' : '#ef4444');
+  if (!f || f.state !== 'OK') return monBox('fs-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No fire-sim board yet (fills at nightly build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>', { badge: 'Watch only', badgeColor: '#8b5cf6' });
+  const c = f.counts || {}, g = f.liveGap, ov = g && g.overall;
+  const ciStr = ci => (Array.isArray(ci) && ci.length === 2 ? '[' + usd(ci[0]) + ', ' + usd(ci[1]) + ']' : null);
+  const simN = c.clean_simulable != null ? c.clean_simulable : (c.clean_unmasked || 0);
+  const kpis = '<div class="mon-kpi-grid">'
+    + monKpi('Simulable', Number(simN).toLocaleString('en-US'), (f.rthCount || 0) + ' RTH · ' + (f.globexCount || 0) + ' GBX')
+    + monKpi('Grand mean', usd(f.grandMean), monEsc((c.session_min || '--') + '..' + (c.session_max || '--')), tone(f.grandMean))
+    + monKpi('Blind masked', c.blind_masked || 0, (c.excluded_non_simulable || 0) + ' non-simulable')
+    + (ov ? monKpi('Live gap (n=' + ov.n + ')', usd(ov.median_gap) + '/tr', g.fillAgreement ? 'fill agree ' + Math.round((g.fillAgreement.agreement_rate || 0) * 100) + '%' : '', tone(ov.median_gap)) : '')
+    + '</div>';
+  const fams = monShowAll('fs-fams', f.familyTree || [], 3, 'families', fam => {
+    const top = (fam.top || []).map(s => monEsc(s.setup_type) + ' ' + usd(s.shrunk_mean) + ' (n=' + s.n + ')').join(' · ');
+    const bot = (fam.bottom || []).map(s => monEsc(s.setup_type) + ' ' + usd(s.shrunk_mean) + ' (n=' + s.n + ')').join(' · ');
+    const rCi = ciStr(fam.raw_day_block_ci);
+    return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:4px">'
+      + monRow('<b style="font-size:12px">' + monEsc(fam.bet_class) + '</b>', '<span style="color:var(--dim)">n=' + fam.n + ' (' + (fam.days || 0) + 'd)</span> · <b style="color:' + tone(fam.shrunk_mean) + '">' + usd(fam.shrunk_mean) + '</b>')
+      + ((top || bot) ? '<details style="margin-top:2px"><summary style="cursor:pointer;font-size:11.5px;color:var(--dim);list-style-position:inside">raw ' + usd(fam.raw_mean) + (rCi ? ' ' + rCi : '') + ' · setups</summary>' + (top ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#22c55e">Top:</b> ' + top + '</div>' : '') + (bot ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#ef4444">Bottom:</b> ' + bot + '</div>' : '') + '</details>' : '')
+      + '</div>';
+  });
+  const medCi = ov ? ciStr(ov.median_day_block_ci) : null, trimCi = ov ? ciStr(ov.trimmed_day_block_ci) : null, meanCi = ov ? ciStr(ov.day_block_ci) : null;
+  const gapFull = ov ? '<div class="mon-sub">' + monRow('Live-vs-sim gap (n=' + ov.n + ')', 'med <b>' + usd(ov.median_gap) + '</b>/tr' + (medCi ? ' ' + medCi : '') + (ov.trimmed_mean_gap != null ? ' · trim10 ' + usd(ov.trimmed_mean_gap) + (trimCi ? ' ' + trimCi : '') : '') + ' · mean ' + usd(ov.mean_gap) + (meanCi ? ' ' + meanCi : '')) + '</div>' : '';
+  const famNoteText = f.familyNote || (f.tau2 && f.tau2.family === 0 ? 'Families are statistically indistinguishable (tau2 = 0), so setups shrink toward their level, then the grand mean.' : null);
+  const excl = (f.excludedNonSimulable || []).length ? '<div class="mon-sub">Not simulable (timed/placeholder): ' + f.excludedNonSimulable.map(e => monEsc(e.setup_type) + ' <b>' + e.n + '</b>').join(' · ') + '</div>' : '';
+  const blind = (f.blindStreams || []).length ? '<div class="mon-sub"><div style="margin-bottom:4px">Blind SIM_FORWARD_TEST (all 12, counts only)</div>' + f.blindStreams.map(b => '<div style="padding:2px 0">' + monRow(monEsc(b.setup_type), '<b>sealed ' + b.forward_fires + '/' + b.read_at + '</b>') + monProg(b.forward_fires, b.read_at, null, 3) + '</div>').join('') + '</div>' : '';
+  const nx = f.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(f.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(f.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(f.next.ifFailed) + '</div></div>' : '';
+  const det = '<div>' + monEsc(f.simModelNote || "Simulated with each fire's own stop / target / expiry; breakeven moves, trails and timed exits are NOT modeled.") + '</div>' + (famNoteText ? '<div>' + monEsc(famNoteText) + '</div>' : '') + gapFull + excl + blind + nx + (f.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('fs-box', T, kpis + fams + monCardDet('fs-det', 'Details, blind streams &amp; next step', det), {
+    status: Number(simN).toLocaleString('en-US') + ' fires · mean ' + usd(f.grandMean),
+    badge: 'Watch only',
+    badgeColor: '#8b5cf6',
+  });
+}
 function msmH60WatchBox(d) {
-  const c = d && d.learning && d.learning.msmH60Watch, T = '60-minute model (watch only, no orders, P&amp;L sealed)';
-  if (!c) return monBox('h60-box', T, '<div style="font-size:12.5px;color:#e0a030">The summary has no 60-minute log yet (it fills at the nightly build).</div>');
-  const st = '<div style="font-size:12px;color:#e0a030;margin-bottom:6px">' + monEsc(c.status || '') + '</div><div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(c.rule || '') + '</div>';
-  if (c.state !== 'OK') return monBox('h60-box', T, st + '<div style="font-size:12px;color:var(--dim)">No session logged yet; the first one is written after tonight\'s close.</div>');
-  const rec = (c.recent || []).length ? c.recent.map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.date) + ' ' + monEsc(r.time_et) + '</span><span>' + (r.side === 'LONG' ? '&#9650; long' : '&#9660; short') + '</span><span>' + monEsc(String(r.ref_price)) + '</span></div>').join('') : '<div style="font-size:12px;color:var(--dim)">No fire yet.</div>';
-  const nx = c.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(c.next.review) + '<br><b>If it holds:</b> ' + monEsc(c.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(c.next.ifFailed) + '</div>' : '';
-  return monBox('h60-box', T, st + monRow('Sessions since ' + monEsc(c.since || ''), '<b>' + (c.sessions || 0) + '</b> · last ' + monEsc(c.lastSession || 'n/a')) + monRow('Fires', (c.fires || 0) + ' (' + (c.long || 0) + ' long · ' + (c.short || 0) + ' short) of ' + (c.eventsCusum || 0) + ' events')
-    + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest fires (time ET, side, price at the decision)</div>' + rec + nx + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (c.notes || []).map(monEsc).join('<br>') + '</div>');
+  const c = d && d.learning && d.learning.msmH60Watch, T = '60-minute model';
+  if (!c) return monBox('h60-box', T, '<div style="font-size:12.5px;color:#f59e0b">The summary has no 60-minute log yet (fills at nightly build).</div>', { badge: 'P&L sealed', badgeColor: '#f59e0b' });
+  const isOk = c.state === 'OK', summary = isOk ? ((c.sessions || 0) + 'd · ' + (c.fires || 0) + ' fires (' + (c.long || 0) + '&#9650;/' + (c.short || 0) + '&#9660;)') : 'UNPROVEN · awaiting close';
+  let body = '';
+  if (isOk) {
+    body = '<div class="mon-kpi-grid">' + monKpi('Sessions (' + (c.since || '') + '+)', c.sessions || 0, 'last ' + monEsc(c.lastSession || 'n/a')) + monKpi('Fires', c.fires || 0, (c.long || 0) + ' long · ' + (c.short || 0) + ' short · ' + (c.eventsCusum || 0) + ' ev') + '</div>'
+      + '<div class="mon-sub">' + monShowAll('h60-rec', c.recent || [], 3, 'fires', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1)"><span class="mono" style="color:var(--dim)">' + monEsc(r.date) + ' ' + monEsc(r.time_et) + '</span><span style="color:' + (r.side === 'LONG' ? '#22c55e' : '#ef4444') + '">' + (r.side === 'LONG' ? '&#9650; long' : '&#9660; short') + '</span><span class="mono" style="margin-left:auto">' + monEsc(String(r.ref_price)) + '</span></div>', '<div class="mon-small">No fire yet.</div>') + '</div>';
+  }
+  const nx = c.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(c.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(c.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(c.next.ifFailed) + '</div></div>' : '';
+  const det = (c.status ? '<div style="color:#f59e0b">' + monEsc(c.status) + '</div>' : '') + (c.rule ? '<div>' + monEsc(c.rule) + '</div>' : '') + (!isOk ? '<div>No session logged yet; first written after tonight\'s close.</div>' : '') + nx + (c.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('h60-box', T, body + monCardDet('h60-det', 'Details &amp; next step', det), {
+    status: summary,
+    badge: 'Watch only · P&L sealed',
+    badgeColor: '#f59e0b',
+  });
 }
-// Level-confluence TAG logger card (2026-11-09, register row 33; scripts/level_confluence_tags.mjs, scripts/lib/levelConfluenceSummary.mjs). Fed by the `levelConfluence` key INSIDE the `learning` block of the monitor summary (public/learning_monitor.json), so no server change. Display only; cv-112: tolerates an absent key.
 function levelConfluenceBox(d) {
-  const c = d && d.learning && d.learning.levelConfluence, T = 'Level confluence tags (market setups, no orders)', NM = { TELL: 'AMT tell', VACUUM: 'Vacuum onsets', TURN: 'Turn signal' };
-  if (!c || c.state !== 'OK') return monBox('lc-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!c ? 'The summary has no level-confluence data yet (it fills at the nightly build).' : 'Unavailable: ' + monEsc(c.error || c.state)) + '</div>');
-  const rows = (c.setups || []).map(s => monRow(NM[s.setup] || s.setup, '<b>' + s.n + '</b> of ' + c.floor + ' fires · ' + s.days + ' days · ' + s.defended + ' at a defended level · ' + s.fresh_break + ' just broke a level' + (s.ahead_med != null ? ' · median level ahead ' + s.ahead_med.toFixed(2) + ' ADR20' : ''))).join('');
-  const rec = (c.recent || []).map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span>' + (r.d === 1 ? '&#9650; long' : '&#9660; short') + '</span><span>' + monEsc(NM[r.setup] || r.setup) + '</span><span style="color:var(--dim)">ahead ' + monEsc(r.ahead_name || 'none') + (r.ahead != null ? ' ' + r.ahead + ' ADR20' : '') + ' &middot; nearest ' + monEsc(r.any_name || 'none') + (r.anyd != null ? ' ' + r.anyd : '') + (r.defended ? ' &middot; defended' : '') + '</span></div>').join('');
-  const nx = c.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(c.next.review) + '<br><b>If it holds:</b> ' + monEsc(c.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(c.next.ifFailed) + '</div>' : '';
-  return monBox('lc-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">' + monEsc(c.rule) + '</div><div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Tagged fires (floor ' + c.floor + ' independent per setup before any contrast)</div>' + rows
-    + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest tags</div>' + rec + nx + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (c.notes || []).map(monEsc).join('<br>') + '</div>');
+  const c = d && d.learning && d.learning.levelConfluence, T = 'Level confluence tags', NM = { TELL: 'AMT tell', VACUUM: 'Vacuum onsets', TURN: 'Turn signal' };
+  if (!c || c.state !== 'OK') return monBox('lc-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!c ? 'No level-confluence data yet (fills at nightly build).' : 'Unavailable: ' + monEsc(c.error || c.state)) + '</div>');
+  const tot = (c.setups || []).reduce((a, s) => a + (s.n || 0), 0);
+  const rows = (c.setups || []).map(s => '<div style="padding:2px 0">' + monRow(NM[s.setup] || s.setup, '<b>' + s.n + '/' + c.floor + '</b> · ' + s.days + 'd · ' + s.defended + ' def · ' + s.fresh_break + ' broke') + monProg(s.n, c.floor || 1) + '</div>').join('');
+  const rec = '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600">Latest tags</div>'
+    + monShowAll('lc-rec', c.recent || [], 3, 'tags', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span style="color:' + (r.d === 1 ? '#22c55e' : '#ef4444') + '">' + (r.d === 1 ? '&#9650;' : '&#9660;') + '</span><span>' + monEsc(NM[r.setup] || r.setup) + '</span><span style="color:var(--dim);margin-left:auto">ahead ' + monEsc(r.ahead_name || 'none') + (r.ahead != null ? ' ' + r.ahead : '') + (r.defended ? ' · def' : '') + '</span></div>') + '</div>';
+  const nx = c.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(c.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(c.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(c.next.ifFailed) + '</div></div>' : '';
+  return monBox('lc-box', T, rows + rec + monCardDet('lc-det', 'Details &amp; next step', '<div>' + monEsc(c.rule) + '</div>' + nx + (c.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('')), {
+    status: tot + ' tagged (floor ' + c.floor + ')',
+    badge: 'Tag logger',
+    badgeColor: '#8b5cf6',
+  });
 }
-// Argon liquidity-vacuum pullback LIVE SHADOW card (2026-11-08, candidate Q4-4; scripts/argon_vacuum_live/, docs/ARGON_VACUUM_LIVE_SHADOW_DESIGN_20261108.md). Fed by the `argonShadow` key INSIDE the `learning` block of the monitor summary
-// (public/learning_monitor.json; scripts/lib/argonShadowSummary.mjs, refreshed by the daemon every few minutes and by the nightly build), so it needs no server change. Descriptive forward log, places NO orders, NOT a validated edge. cv-112: tolerates an absent key.
 function argonShadowBox(d) {
-  const a = d && d.learning && d.learning.argonShadow, T = 'Argon vacuum pullback (live shadow, no orders)', pt = v => (v == null ? 'n/a' : (v >= 0 ? '+' : '') + Number(v).toFixed(1));
-  if (!a || a.state !== 'OK') return monBox('av-box', T, '<div style="font-size:12.5px;color:#e0a030">' + (!a ? 'The summary has no Argon shadow data yet.' : 'Unavailable: ' + monEsc(a.error || a.state)) + '</div>');
+  const a = d && d.learning && d.learning.argonShadow, T = 'Argon vacuum pullback', pt = v => (v == null ? 'n/a' : (v >= 0 ? '+' : '') + Number(v).toFixed(1));
+  if (!a || a.state !== 'OK') return monBox('av-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!a ? 'No Argon shadow data yet.' : 'Unavailable: ' + monEsc(a.error || a.state)) + '</div>');
   const dm = a.daemon, age = a.generatedAt ? Math.max(0, Math.round((Date.now() - Date.parse(a.generatedAt)) / 1000)) : 0, hb = dm && dm.heartbeatAgeSec != null ? dm.heartbeatAgeSec + age : null, ok = dm && hb != null && hb < 180 && dm.state === 'LIVE', col = ok ? '#22c55e' : (hb != null && hb < 900 ? '#f59e0b' : '#ef4444');
-  const dRow = dm ? monRow('Detector', '<b style="color:' + col + '">' + monEsc(dm.state) + '</b> <span style="color:var(--dim)">heartbeat ' + (hb == null ? 'n/a' : (hb >= 120 ? Math.round(hb / 60) + ' min' : hb + ' s') + ' ago') + ' · session ' + monEsc(dm.session) + '</span>')
-    + monRow('This session so far', dm.bars + ' bars · ' + dm.rthBars + ' RTH · <b>' + dm.cand + '</b> setup fires · ' + dm.ffc + ' control fires') : monRow('Detector', '<span style="color:#ef4444">no heartbeat row yet</span>');
-  const F = a.forward || {}, C = F.cand || {}, K = F.ffc || {}, out = (r) => r.n_out ? 'n ' + r.n_out + ' · 10 bars ' + pt(r.m10) + ' · 30 bars <b>' + pt(r.m30) + '</b> · 60 bars ' + pt(r.m60) + ' pt · up at 30: ' + Math.round(100 * r.up30) + '%' : '<span style="color:var(--dim)">no finished outcomes yet</span>';
-  const fRow = monRow('Forward since ' + monEsc(a.forwardFrom), (F.sessionsFinal || 0) + ' sessions finished' + (F.sessionsInvalid ? ' · <span style="color:#f59e0b">' + F.sessionsInvalid + ' invalid</span>' : ''))
-    + monRow('Setup fires', (C.n || 0) + ' on ' + (C.days || 0) + ' days') + monRow('&nbsp;&nbsp;outcome, signed pt before cost', out(C)) + monRow('Control fires', (K.n || 0) + ' on ' + (K.days || 0) + ' days') + monRow('&nbsp;&nbsp;outcome, signed pt before cost', out(K));
-  const rec = (a.recent || []).map(r => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0;flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.d).slice(5)) + ' ' + monEsc(r.t) + '</span><span>' + (r.direction === 1 ? '&#9650; long' : '&#9660; short') + '</span><span class="mono">@ ' + Number(r.ref).toFixed(2) + '</span><span style="color:var(--dim)">risk ' + Number(r.risk).toFixed(1) + (r.late > 3 ? ' · <span style="color:#f59e0b">late ' + Math.round(r.late) + ' min</span>' : '') + '</span><span class="mono">' + (r.f30 == null ? 'open' : '30 bars ' + pt(r.f30) + ' pt') + '</span></div>').join('') || '<div style="font-size:12px;color:var(--dim)">No setup has fired yet in the forward log.</div>';
-  const X = a.explore, ex = X ? monRow('Explore count', X.triggers + ' setup fires on ' + X.scoredSessions + ' sessions · ' + X.activeDays + ' active days') + monRow('Smallest detectable mean', pt(X.mdePool) + ' pt pooled · ' + pt(X.mdePair) + ' pt vs control <span style="color:var(--dim)">(gate ' + X.gate + ' pt; cost about 2 pt)</span>') + monRow('Active days needed for the gate', String(X.activeDaysNeeded)) + '<div style="font-size:12px;color:#f59e0b;margin:4px 0">' + monEsc(X.verdict) + '</div>' : '';
-  const al = (a.alarms || []).length ? '<div style="font-size:12px;color:#f59e0b;margin:4px 0">Alarms (3 days): ' + a.alarms.map(x => monEsc(x.kind) + ' &times;' + x.n).join(' · ') + '</div>' : '';
-  const nx = a.next ? '<div style="font-size:12px;color:var(--dim);margin:6px 0 2px;line-height:1.45"><b>Next:</b> ' + monEsc(a.next.review) + '<br><b>If it holds:</b> ' + monEsc(a.next.ifConfirmed) + '<br><b>If it fails:</b> ' + monEsc(a.next.ifFailed) + '</div>' : '';
-  return monBox('av-box', T, '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">Watches the live tape for the Argon spec\'s pullback-reclaim setup and for its plain fast-flow control. Watch only: no orders, not a validated edge.</div>'
-    + dRow + fRow + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Latest setup fires</div>' + rec + al + monDetails('av-explore', 'Explore result and power', ex) + nx
-    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (a.notes || []).map(monEsc).join('<br>') + '</div>');
+  const dRow = dm ? monRow('Detector', '<b style="color:' + col + '">' + monEsc(dm.state) + '</b> <span style="color:var(--dim)">' + (hb == null ? 'n/a' : (hb >= 120 ? Math.round(hb / 60) + 'm' : hb + 's') + ' ago') + ' · ' + dm.bars + ' bars · ' + dm.cand + '/' + dm.ffc + '</span>') : monRow('Detector', '<span style="color:#ef4444">no heartbeat</span>');
+  const F = a.forward || {}, C = F.cand || {}, K = F.ffc || {}, out = r => r.n_out ? 'n=' + r.n_out + ' · 10b ' + pt(r.m10) + ' · 30b <b>' + pt(r.m30) + '</b> · 60b ' + pt(r.m60) + ' pt (' + Math.round(100 * r.up30) + '% up)' : '<span style="color:var(--dim)">no finished outcomes yet</span>';
+  const fRow = monRow('Setup (' + monEsc(a.forwardFrom) + '+)', out(C)) + monRow('Control', out(K));
+  const rec = '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600">Latest setup fires</div>'
+    + monShowAll('av-rec', a.recent || [], 3, 'fires', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.d).slice(5)) + ' ' + monEsc(r.t) + '</span><span style="color:' + (r.direction === 1 ? '#22c55e' : '#ef4444') + '">' + (r.direction === 1 ? '&#9650;' : '&#9660;') + '</span><span class="mono">@' + Number(r.ref).toFixed(2) + '</span><span style="color:var(--dim)">risk ' + Number(r.risk).toFixed(1) + '</span><span class="mono" style="margin-left:auto">' + (r.f30 == null ? 'open' : pt(r.f30) + ' pt') + '</span></div>', '<div class="mon-small">No setup fired yet.</div>') + '</div>';
+  const X = a.explore, ex = X ? '<div class="mon-sub">' + monRow('Explore count', X.triggers + ' fires on ' + X.scoredSessions + ' sessions · ' + X.activeDays + 'd') + monRow('Min detectable mean', pt(X.mdePool) + ' pt pooled · ' + pt(X.mdePair) + ' pt vs ctrl (gate ' + X.gate + ' pt)') + monRow('Days needed', String(X.activeDaysNeeded)) + '<div style="color:#f59e0b">' + monEsc(X.verdict) + '</div></div>' : '';
+  const al = (a.alarms || []).length ? '<div style="font-size:12px;color:#f59e0b;margin-top:4px">Alarms (3d): ' + a.alarms.map(x => monEsc(x.kind) + ' &times;' + x.n).join(' · ') + '</div>' : '';
+  const nx = a.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(a.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(a.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(a.next.ifFailed) + '</div></div>' : '';
+  const det = '<div>Watches live tape for Argon pullback-reclaim setup and fast-flow control. Watch only, no orders. Outcomes are signed points before cost (~2 pt/MNQ). Sessions finished: ' + (F.sessionsFinal || 0) + (F.sessionsInvalid ? ' · ' + F.sessionsInvalid + ' invalid' : '') + '.</div>' + ex + nx + (a.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('av-box', T, dRow + fRow + rec + al + monCardDet('av-det', 'Details, explore power &amp; next step', det), {
+    status: 'Setup ' + (C.n || 0) + ' (' + (C.days || 0) + 'd) · Ctrl ' + (K.n || 0),
+    badge: dm ? dm.state : 'NO HEARTBEAT',
+    badgeColor: col,
+  });
 }
 function ovnArmsBox(d) {
-  const oa = d && d.ovnArms, m$ = v => (v == null ? 'n/a' : monMoney(v));
-  if (!oa || oa.state !== 'OK') return monBox('oa-box', 'Overnight order-flow forward race (shadow, from the bars)', '<div style="font-size:12.5px;color:#e0a030">' + (!oa ? 'The summary has no overnight order-flow data yet (the server needs a restart to serve it).' : 'Unavailable: ' + monEsc(oa.error || oa.state) + '.') + '</div>');
+  const oa = d && d.ovnArms, m$ = v => (v == null ? 'n/a' : monMoney(v)), T = 'Overnight order-flow race';
+  if (!oa || oa.state !== 'OK') return monBox('oa-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!oa ? 'No overnight order-flow data yet.' : 'Unavailable: ' + monEsc(oa.error || oa.state) + '.') + '</div>');
   const col = { WATCHING: '#94a3b8', 'FIRST LOOK': '#3b82f6', INCONCLUSIVE: '#f59e0b', CONFIRMED: '#22c55e', FAILED: '#ef4444' };
-  const rule = R => monRow('<b>' + monEsc(R.label) + '</b>', '<b style="color:' + (col[R.status] || '#94a3b8') + '">' + monEsc(R.status) + '</b>') + monRow('Qualifying nights', R.completeNights + ' complete' + (R.inProgress ? ' · ' + R.inProgress + ' in progress' : ''))
-    + (R.completeNights ? monRow('Mean per trade', 'BASE ' + m$(R.baseMean) + (R.baseCI ? ' <span style="color:var(--dim)">[' + m$(R.baseCI[0]) + ', ' + m$(R.baseCI[1]) + ']</span>' : '') + ' · RISK-300 ' + m$(R.riskMean)) + monRow('Controls', 'MOM ' + m$(R.momMean) + ' · MIRROR ' + m$(R.mirrorMean)) + monRow('Hit · win · worst', (R.hitRate != null ? R.hitRate + '%' : 'n/a') + ' · ' + (R.winRate != null ? R.winRate + '%' : 'n/a') + ' · ' + m$(R.worstBase)) : '')
-    + '<div style="font-size:12px;color:var(--dim);margin:4px 0 10px"><b>Next:</b> ' + monEsc(R.next) + '</div>';
-  const nights = (oa.nights || []).map(n => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0"><span class="mono" style="color:var(--dim)">' + monEsc(String(n.td).slice(5)) + '</span><span>' + (n.dir === 'LONG' ? '&#9650;' : '&#9660;') + '</span><span style="color:var(--dim)">legs ' + n.legsHl + ' / ' + n.legsClose + ' · flow ' + n.flowPct + '%</span><span>' + (n.research ? 'research' : '') + (n.research && n.live ? ' + ' : '') + (n.live ? 'live' : '') + '</span><span style="margin-left:auto">' + (n.complete ? m$(n.base) : 'in progress') + '</span></div>').join('') || '<div style="font-size:12.5px;color:var(--dim)">No qualifying forward night yet.</div>';
-  const fires = (oa.fires || []).map(f => '<div style="font-size:12.5px;display:flex;gap:8px;padding:2px 0"><span class="mono" style="color:var(--dim)">' + monEsc(String(f.d).slice(5)) + '</span><span>' + monEsc(String(f.setup_type).replace('OVERNIGHT_ORDERFLOW_', '')) + '</span><span style="color:var(--dim)">' + monEsc(f.status) + (f.resolution ? ' · ' + monEsc(f.resolution) : '') + '</span><span style="margin-left:auto">' + (f.pnl != null ? m$(f.pnl) : 'open') + '</span></div>').join('');
-  return monBox('oa-box', 'Overnight order-flow forward race (shadow, from the bars)',
-    '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">Forward nights from ' + monEsc(oa.forwardFrom) + '. The live detector counts legs on closes only (threshold ' + oa.liveLegsThreshold + '), so it is a stricter rule than the researched one; both are followed.</div>'
-    + rule(oa.research) + rule(oa.live) + monDetails('oa-nights', 'Qualifying forward nights and the live shadow rows', '<div style="font-size:11.5px;color:var(--dim);margin:2px 0">Nights (legs high-low / closes · flow lean; BASE result)</div>' + nights + '<div style="font-size:11.5px;color:var(--dim);margin:8px 0 2px">Shadow rows written by the live detector</div>' + fires)
-    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (oa.notes || []).map(monEsc).join('<br>') + '</div>');
+  const rule = R => '<div class="mon-sub" style="margin-bottom:5px">' + monRow('<b>' + monEsc(R.label) + '</b>', R.completeNights + ' nights · <b style="color:' + (col[R.status] || '#94a3b8') + '">' + monEsc(R.status) + '</b>')
+    + (R.completeNights ? monRow('Mean / trade', 'BASE ' + m$(R.baseMean) + ' · RISK ' + m$(R.riskMean) + ' · MOM ' + m$(R.momMean) + ' · MIR ' + m$(R.mirrorMean)) : '') + '</div>';
+  const nights = monShowAll('oa-n', oa.nights || [], 4, 'nights', n => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1)"><span class="mono" style="color:var(--dim)">' + monEsc(String(n.td).slice(5)) + '</span><span style="color:' + (n.dir === 'LONG' ? '#22c55e' : '#ef4444') + '">' + (n.dir === 'LONG' ? '&#9650;' : '&#9660;') + '</span><span style="color:var(--dim)">legs ' + n.legsHl + '/' + n.legsClose + ' · flow ' + n.flowPct + '%</span><span style="margin-left:auto">' + (n.complete ? m$(n.base) : 'in progress') + '</span></div>', '<div class="mon-small">No qualifying night yet.</div>');
+  const fires = (oa.fires || []).map(f => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0"><span class="mono" style="color:var(--dim)">' + monEsc(String(f.d).slice(5)) + '</span><span>' + monEsc(String(f.setup_type).replace('OVERNIGHT_ORDERFLOW_', '')) + '</span><span style="margin-left:auto">' + (f.pnl != null ? m$(f.pnl) : 'open') + '</span></div>').join('');
+  const det = '<div>Forward nights from ' + monEsc(oa.forwardFrom) + '. Live detector counts legs on closes (threshold ' + oa.liveLegsThreshold + ').</div><div><b>Research next:</b> ' + monEsc(oa.research.next) + '</div><div><b>Live next:</b> ' + monEsc(oa.live.next) + '</div><div class="mon-sub">' + nights + '</div>' + (fires ? '<div class="mon-sub">' + fires + '</div>' : '') + (oa.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('oa-box', T, rule(oa.research) + rule(oa.live) + monCardDet('oa-det', 'Nights (' + (oa.nights || []).length + '), fires &amp; next step', det), {
+    status: 'Research ' + (oa.research.completeNights || 0) + '/15 · Live ' + (oa.live.completeNights || 0),
+    badge: 'Shadow race',
+    badgeColor: '#8b5cf6',
+  });
 }
-// Day context card (2026-11-04, user: "make it clean and nested nicely with what's there"): what the system sees right now, fed by the `dayContext` key of the same summary fetch; the level list is collapsed inside the card.
-// Rotation guide (2026-11-04): the current confirmed 65-point leg, the VWAP anchored at its pivot and where price sits against it; a reading aid, NOT VALIDATED, gates nothing (server/services/rotationGuide.js).
 function rotationRows(r) {
-  if (!r) return monRow('Rotation guide', '<span style="color:#e0a030">not served yet (the server needs a restart)</span>');
-  if (r.state === 'ERROR') return monRow('Rotation guide', '<span style="color:#e0a030">unavailable: ' + monEsc(r.error || 'error') + '</span>');
+  if (!r) return monRow('Rotation guide', '<span style="color:#f59e0b">not served yet</span>');
+  if (r.state === 'ERROR') return monRow('Rotation guide', '<span style="color:#f59e0b">unavailable: ' + monEsc(r.error || 'error') + '</span>');
   if (r.state !== 'OK') return monRow('Rotation guide', '<span style="color:var(--dim)">' + monEsc(r.note || r.state) + '</span>');
-  const n = r.now, f = (v) => (v == null ? '--' : (v > 0 ? '+' : '') + v), stale = r.stale ? ' <span style="color:#e0a030">feed ' + r.ageMin + ' min old</span>' : '';
-  if (!n || !n.dir) return monRow('Rotation guide', '<span style="color:var(--dim)">no 65-point leg confirmed yet</span>' + stale);
-  const col = n.supported ? '#22c55e' : '#ef4444', recent = (r.legs || []).slice(-5).map(l => (l.dir === 'UP' ? '&uarr;' : '&darr;') + ' ' + l.confirmedT + ' @ ' + l.anchorPrice).join(' &middot; ');
-  return monRow('Rotation leg (65 pt)', '<b>' + (n.dir === 'UP' ? 'UP' : 'DOWN') + '</b> from ' + n.anchorT + ' @ ' + n.anchorPrice + ' <span style="color:var(--dim)">(confirmed ' + n.confirmedT + ', ' + n.size + ' pts, ' + n.minutesSinceConfirm + ' min ago)</span>' + stale)
-    + monRow('Rotational VWAP', '<b>' + n.rvwap + '</b> &middot; price ' + n.price + ' is ' + Math.abs(n.distPts) + ' pts ' + n.side.toLowerCase() + ' it &middot; <b style="color:' + col + '">' + (n.supported ? (n.dir === 'UP' ? 'supports the leg (VWAP under price)' : 'resists (VWAP overhead)') : 'LEG HAS LOST ITS VWAP') + '</b>')
-    + monRow('Last ' + r.moveWindowMin + ' min', 'VWAP ' + f(n.vwapMove) + ' pts, price ' + f(n.priceMove) + ' pts <span style="color:var(--dim)">(raw; a flat VWAP while price moves is the slope the user watches)</span>')
-    + monRow('Legs this session', n.legsLastHour + ' in the last hour <span style="color:var(--dim)">' + recent + '</span>');
+  const n = r.now;
+  if (!n || !n.dir) return monRow('Rotation (65 pt)', '<span style="color:var(--dim)">no 65-pt leg yet</span>');
+  const col = n.supported ? '#22c55e' : '#ef4444';
+  return monRow('Rotation (65 pt)', '<b>' + (n.dir === 'UP' ? 'UP' : 'DOWN') + '</b> from ' + n.anchorT + ' @' + n.anchorPrice + ' (' + n.size + ' pts, ' + n.minutesSinceConfirm + 'm ago)')
+    + monRow('Rotational VWAP', '<b>' + n.rvwap + '</b> (' + Math.abs(n.distPts) + ' pts ' + n.side.toLowerCase() + ') · <b style="color:' + col + '">' + (n.supported ? 'supported' : 'LOST VWAP') + '</b>');
 }
 function rotationLine(c) {
   const r = c && c.rotation; if (!r) return '';
@@ -3965,60 +4080,100 @@ function rotationLine(c) {
   return '<br>rotation guide (not validated): ' + r.dir + ' leg from ' + r.anchorT + ' @ ' + r.anchorPrice + ' (confirmed ' + r.confirmedT + '); VWAP ' + r.rvwap + ', price ' + Math.abs(r.distPts) + ' pts ' + r.side.toLowerCase() + ' it, ' + (r.supported ? 'supported' : 'LEG LOST ITS VWAP');
 }
 function dayContextBox(d) {
-  const dc = d && d.dayContext, f0 = v => (v == null ? 'n/a' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })), f2 = v => (v == null ? 'n/a' : Number(v).toFixed(2));
-  if (!dc || dc.state !== 'OK') return monBox('dc-box', 'Day context (what the system sees now)', '<div style="font-size:12.5px;color:#e0a030">' + (!dc ? 'The summary has no day-context data yet (the server needs a restart to serve it).' : 'Unavailable: ' + monEsc(dc.error || dc.state) + '.') + '</div>');
+  const dc = d && d.dayContext, f0 = v => (v == null ? 'n/a' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 })), f2 = v => (v == null ? 'n/a' : Number(v).toFixed(2)), T = 'Day context';
+  if (!dc || dc.state !== 'OK') return monBox('dc-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!dc ? 'No day-context data yet.' : 'Unavailable: ' + monEsc(dc.error || dc.state) + '.') + '</div>');
   const on = dc.overnight, ib = dc.ib, w = dc.watcher, sg = n => (n >= 0 ? '+' : '') + f0(n);
-  const lv = (L, up) => '<div style="padding:4px 0;border-top:1px solid var(--border)"><div style="display:flex;gap:8px;font-size:13px"><span>' + (up ? '&#9650;' : '&#9660;') + '</span><span class="mono" style="white-space:nowrap">' + f0(L.lo) + (L.hi > L.lo ? '&ndash;' + f0(L.hi) : '') + '</span>' + (L.touched ? '<span style="margin-left:auto;color:#e0a030" title="tonight\'s or today\'s range has already traded into it">touched</span>' : '') + '</div><div style="font-size:11.5px;color:var(--dim);padding-left:22px">' + f0(L.distPts) + ' pts · ' + f2(L.distAdr) + ' ADR · ' + monEsc(L.kind) + ' ' + monEsc(String(L.date).slice(5)) + '</div></div>';
-  const levels = (dc.above.length || dc.below.length) ? '<div style="font-size:11.5px;color:var(--dim);margin:2px 0">Above the price</div>' + (dc.above.map(L => lv(L, true)).join('') || '<div style="font-size:12px;color:var(--dim)">none</div>') + '<div style="font-size:11.5px;color:var(--dim);margin:6px 0 2px">Below the price</div>' + (dc.below.map(L => lv(L, false)).join('') || '<div style="font-size:12px;color:var(--dim)">none</div>') : '<div style="font-size:12.5px;color:var(--dim)">No unfilled single prints or poor highs / lows in the last 5 sessions.</div>';
-  return monBox('dc-box', 'Day context (what the system sees now)',
-    monRow('Latest bar', monEsc(dc.asOf) + ' · ' + (dc.ageMin != null ? dc.ageMin + ' min old' : 'age unknown') + (dc.stale ? ' <b style="color:#e0a030">STALE</b>' : '')) + monRow('Price', f2(dc.price)) + monRow('Typical day (ADR)', f0(dc.adr) + ' pts <span style="color:var(--dim)">median of the last 20 RTH ranges</span>')
-    + (on ? monRow('Overnight', f0(on.range) + ' pts · ' + f2(on.rangeAdr) + ' ADR · net ' + sg(on.net) + ' · low ' + f2(on.low) + ' (now ' + sg(on.lowToLast) + ' above it)') : monRow('Overnight', 'no bars yet'))
-    + monRow('Initial balance', ib ? monEsc(ib.state) + ' <span style="color:var(--dim)">extension up ' + f2(ib.extensionUp) + ' / down ' + f2(ib.extensionDown) + ' IBR</span>' : '<span style="color:var(--dim)">' + monEsc(dc.ibNote || 'n/a') + '</span>')
-    + monRow('Day state', (function (ds) { if (!ds) return '<span style="color:var(--dim)">not served yet (restart pending)</span>'; if (ds.error) return '<span style="color:#e0a030">unavailable: ' + monEsc(ds.error) + '</span>'; var one = function (x) { return !x ? 'no session yet' : x.warmup ? 'warming up' : '<b style="color:' + (x.liquidation ? '#e05050' : x.meltUp ? '#3fb950' : 'inherit') + '">' + monEsc(x.state) + '</b> <span style="color:var(--dim)">since ' + monEsc(String(x.since || '').slice(11)) + (x.ageMin != null && x.ageMin > 5 ? ' &middot; STALE' : '') + '</span>'; }; return 'RTH ' + one(ds.RTH) + ' &middot; Globex ' + one(ds.GLOBEX); })(dc.dayState))
-    + monRow('Watcher', w ? monEsc(w.state) + ' <span style="color:var(--dim)">since ' + monEsc(w.t) + '</span>' : '<span style="color:var(--dim)">no state yet today</span>')
+  const lv = (L, up) => '<div style="padding:3px 0;border-top:1px solid rgba(148,163,184,0.12);font-size:12px;display:flex;gap:8px"><span>' + (up ? '&#9650;' : '&#9660;') + '</span><span class="mono">' + f0(L.lo) + (L.hi > L.lo ? '&ndash;' + f0(L.hi) : '') + '</span><span style="color:var(--dim)">' + f0(L.distPts) + ' pts · ' + f2(L.distAdr) + ' ADR · ' + monEsc(L.kind) + ' ' + monEsc(String(L.date).slice(5)) + '</span>' + (L.touched ? '<span style="margin-left:auto;color:#f59e0b">touched</span>' : '') + '</div>';
+  const levels = (dc.above.length || dc.below.length) ? '<div><b>Above price</b></div>' + (dc.above.map(L => lv(L, true)).join('') || '<div class="mon-small">none</div>') + '<div style="margin-top:4px"><b>Below price</b></div>' + (dc.below.map(L => lv(L, false)).join('') || '<div class="mon-small">none</div>') : '<div class="mon-small">No unfilled single prints or poor highs/lows in last 5 sessions.</div>';
+  const ds = (function (x) { if (!x) return '<span style="color:var(--dim)">not served yet</span>'; if (x.error) return '<span style="color:#f59e0b">' + monEsc(x.error) + '</span>'; const one = s => !s ? 'none' : s.warmup ? 'warming' : '<b style="color:' + (s.liquidation ? '#ef4444' : s.meltUp ? '#22c55e' : 'inherit') + '">' + monEsc(s.state) + '</b>'; return 'RTH ' + one(x.RTH) + ' · GBX ' + one(x.GLOBEX); })(dc.dayState);
+  const det = monRow('Latest bar', monEsc(dc.asOf) + ' · ' + (dc.ageMin != null ? dc.ageMin + 'm old' : 'age unknown'))
+    + monRow('Watcher', w ? monEsc(w.state) + ' since ' + monEsc(w.t) : 'no state yet today')
+    + '<div class="mon-sub">' + levels + '</div>' + (dc.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('') + nxt(d, 'dayContext');
+  return monBox('dc-box', T, monRow('Overnight', on ? f0(on.range) + ' pts (' + f2(on.rangeAdr) + ' ADR) · net ' + sg(on.net) + ' · low ' + f2(on.low) : 'no bars yet')
+    + monRow('IB / Day state', (ib ? monEsc(ib.state) : monEsc(dc.ibNote || 'n/a')) + ' · ' + ds)
     + rotationRows(dc.rotation)
-    + monDetails('dc-levels', 'Unfinished business (' + dc.unfilledTotal + ' unfilled, last 5 sessions)', levels)
-    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (dc.notes || []).map(monEsc).join('<br>') + '</div>' + nxt(d, 'dayContext'));
+    + monCardDet('dc-det', 'Unfinished business (' + dc.unfilledTotal + '), watcher &amp; next step', det), {
+    status: 'ADR ' + f0(dc.adr) + ' pts · ' + dc.unfilledTotal + ' unfilled',
+    badge: dc.stale ? 'STALE' : f2(dc.price),
+    badgeColor: dc.stale ? '#f59e0b' : '#3b82f6',
+  });
 }
 function tellShadowBox(d) {
   const tc = d && d.tellContext;
   if (!tc || tc.state !== 'OK' || !tc.shadow) return '';
   const w = tc.watcher || {}, sh = tc.shadow, col = v => (v == null ? '' : v < 0 ? 'color:#ef4444' : 'color:#22c55e');
-  const tl = (w.timeline || []).slice(-8).map(x => '<div style="font-size:12px;display:flex;gap:8px;padding:1px 0"><span class="mono" style="color:var(--dim)">' + monEsc(x.t) + '</span><span>' + monEsc(TELL_STATE[x.state] || x.state) + '</span></div>').join('');
-  const bk = (k, title) => { const b = sh.books[k]; if (!b) return ''; return monRow(title, b.changed + ' differ from the tell, of ' + b.fires + ' fires, on ' + b.days + ' day' + (b.days === 1 ? '' : 's') + (b.meanDiff != null ? ' · vs tell <span style="' + col(b.meanDiff) + '">' + monMoney(b.meanDiff) + '</span> mean, <span style="' + col(b.medianDiff) + '">' + monMoney(b.medianDiff) + '</span> median · better ' + b.better + ' / worse ' + b.worse + ' / same ' + b.same : '') + (b.belowFloor ? ' <span style="color:var(--dim)">(N&lt;' + (b.floor || sh.minN) + ', no result)</span>' : '')); };
-  return monBox('tw-box', 'Watcher and shadow books (not validated, nothing ordered)',
-    '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">The watcher reads how the day is developing from the completed bars. The shadow books re-run each tell fire with its own exit code on the same bars, changing only the stop (B) or the direction and stop (C, AGAINST fires only), and are compared with the tell on the same fires.</div>'
-    + (tc.missingShadow && tc.missingShadow.length ? '<div style="font-size:12.5px;color:#e0a030;margin:4px 0">' + tc.missingShadow.reduce((a, m) => a + m.n, 0) + ' fire(s) have a context row but no shadow books (' + tc.missingShadow.map(m => monEsc(m.d) + ': ' + m.n).join(', ') + ').</div>' : '')
-    + monRow('Day state now', w.current ? monEsc(TELL_STATE[w.current] || w.current) + (w.date ? ' · ' + monEsc(w.date) : '') : 'no data yet') + monRow('State changes per day (stability)', w.flipsPerDay == null ? '--' : monEsc(w.flipsPerDay) + ' (last ' + ((w.perDay || []).length) + ' days)')
-    + '<div style="margin:4px 0">' + tl + '</div>'
-    + monRow('Control (tell re-simulated)', sh.control.fires + ' closed fires on ' + sh.control.days + ' day' + (sh.control.days === 1 ? '' : 's') + ' · mean ' + monMoney(sh.control.mean) + ', median ' + monMoney(sh.control.median)) + monRow('Parity with the tell', sh.parityFailures ? '<span style="color:#e0a030">' + sh.parityFailures + ' failure(s)</span>' : 'exact')
-    + bk('B', 'B: value-edge stop') + bk('C', 'C: flip when AGAINST') + bk('D', 'D: stop behind node 4') + bk('E', 'E: Sierra-style node stop') + bk('F', 'F: stop beyond the day extreme')
-    + monRow('Live override orders (sim account)', (sh.live || []).length ? (sh.live || []).map(x => (x.order_state === 'LINKED_C' ? 'flip' : 'edge stop') + ' ' + monEsc(x.d) + ' ' + (x.status === 'ACTIVE' ? 'open' : '<span style="' + col(x.pnl) + '">' + monMoney(x.pnl) + '</span>') + ' (tell ' + (x.tell_sim_net == null ? 'n/a' : monMoney(x.tell_sim_net)) + ')').join(' · ') : 'none yet')
-    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + (sh.notes || []).map(monEsc).join('<br>') + '</div>' + nxt(d, 'tellShadow'));
+  const th = 'style="text-align:left;font-weight:600;color:var(--dim);font-size:11px;text-transform:uppercase;padding:3px 6px 4px 0"';
+  const td = 'style="font-size:12px;padding:3px 6px 3px 0;white-space:nowrap;border-top:1px solid rgba(148,163,184,0.12)"';
+  const rows = [['B', 'B: value-edge stop'], ['C', 'C: flip AGAINST'], ['D', 'D: node 4 stop'], ['E', 'E: Sierra node'], ['F', 'F: day extreme']].filter(([k]) => sh.books[k]).map(([k, name]) => {
+    const b = sh.books[k];
+    return '<tr><td ' + td + '>' + name + '</td><td ' + td + '>' + b.changed + '/' + b.fires + '</td><td ' + td + ' style="' + col(b.meanDiff) + '">' + monMoney(b.meanDiff) + '</td><td ' + td + ' style="' + col(b.medianDiff) + '">' + monMoney(b.medianDiff) + '</td><td ' + td + '>' + (b.better == null ? 'N&lt;' + (b.floor || sh.minN) : b.better + '/' + b.worse + '/' + b.same) + '</td></tr>';
+  }).join('');
+  const tl = '<div class="mon-sub">' + monShowAll('tw-tl', (w.timeline || []).slice(-8), 4, 'events', x => '<div style="font-size:12px;display:flex;gap:8px;padding:1px 0"><span class="mono" style="color:var(--dim)">' + monEsc(x.t) + '</span><span>' + monEsc(TELL_STATE[x.state] || x.state) + '</span></div>') + '</div>';
+  const det = '<div>Watcher reads how the day develops; shadow books re-run each tell fire with its own exit code.</div>'
+    + '<div>Control: ' + sh.control.fires + ' fires (' + sh.control.days + 'd), mean ' + monMoney(sh.control.mean) + ', med ' + monMoney(sh.control.median) + ' · parity: ' + (sh.parityFailures ? sh.parityFailures + ' fail' : 'exact') + ' · ' + (w.flipsPerDay ?? '--') + ' flips/d.</div>'
+    + tl + '<div>Live override orders: ' + ((sh.live || []).length ? (sh.live || []).map(x => (x.order_state === 'LINKED_C' ? 'flip' : 'edge stop') + ' ' + monEsc(x.d) + ' ' + (x.status === 'ACTIVE' ? 'open' : monMoney(x.pnl))).join(' · ') : 'none yet') + '</div>'
+    + (sh.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('') + nxt(d, 'tellShadow');
+  return monBox('tw-box', 'Watcher &amp; shadow books', '<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse"><tr><th ' + th + '>Book</th><th ' + th + '>Diff</th><th ' + th + '>Mean</th><th ' + th + '>Med</th><th ' + th + '>B/W/S</th></tr>' + rows + '</table></div>' + monCardDet('tw-det', 'Timeline, overrides, rules &amp; next step', det), {
+    status: monEsc(w.current ? (TELL_STATE[w.current] || w.current) : 'no data') + ' · ' + sh.control.fires + ' fires',
+    badge: 'Shadow books',
+    badgeColor: '#8b5cf6',
+  });
 }
 function learningParts(d) {
   const lm = d && d.learning;
   if (!lm || lm.state !== 'OK') {
-    const why = !lm ? 'the summary has no learning data yet (the server needs a restart to serve it)' : lm.state === 'NO_DATA' ? 'no data file yet (node scripts/learning_monitor_build.mjs, nightly)' : 'the data file could not be read (' + monEsc(lm.error) + ')';
-    return { notice: '<div style="color:#e0a030;font-size:13px;margin-bottom:10px">Learning charts unavailable: ' + why + '. The monitor sections below still work.</div>' };
+    const why = !lm ? 'the summary has no learning data yet (restart pending)' : lm.state === 'NO_DATA' ? 'no data file yet (nightly)' : 'could not read (' + monEsc(lm.error) + ')';
+    return { notice: '<div style="color:#f59e0b;font-size:13px;margin-bottom:10px">Learning charts unavailable: ' + why + '.</div>' };
   }
   const hc = learningHc, key = hc ? 'cumHaircut' : 'cum', S = lm.series || {}, fv = lm.firedVsSkipped || {}, sb = lm.scoreboard || {}, un = (d.mlUnseen && d.mlUnseen.latest) || null, fw = d.forwardTests || {};
   const age = Math.round((Date.now() - new Date(lm.generatedAt).getTime()) / 3600000), pt = g => g ? (hc ? g.perTradeHaircut : g.perTrade) : null, col = v => (v == null ? '' : v < 0 ? 'color:#ef4444' : 'color:#22c55e');
   const hasBot = !!S.BOT_SELECTED, arms = (hasBot ? ['BOT_SELECTED'] : []).concat(['ROSTER_LIVE', 'ROSTER_WOULD_BE', 'TAKE_ALL_EX_ROSTER', 'TAKE_ALL']), P = {};
-  P.head = '<div style="font-size:12px;color:var(--dim);margin-bottom:8px">Learning data built ' + (age < 1 ? 'less than an hour' : age + ' h') + ' ago (nightly). MODEL P&L from bars unless labelled broker. Window starts ' + monEsc(String(lm.scoreboardStart).slice(0, 10)) + '. '
-    + '<label style="white-space:nowrap"><input type="checkbox" id="lm-hc" ' + (hc ? 'checked' : '') + '> after $' + lm.haircutUsd + '/trade slippage (commission already in P&L)</label> <button id="lm-refresh" style="font-size:12px">Refresh</button></div>';
-  P.top = glanceChips(d, lm);
-  P.cum = monBox('lm-cum', 'Cumulative P&L by arm', '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Each line replays one set of rules on the same fires. Take-everything is multi-position, not one MNQ.</div>' + lmLines(lmMerge(S, arms, key), arms.map(a => ({ k: a, color: LM_COL[a], label: LM_LABEL[a], w: a === 'ROSTER_LIVE' ? 3 : 2 }))) + nxt(d, 'scoreboard'));
+  P.head = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">'
+    + '<label style="font-size:12.5px;color:#cbd5e1;display:flex;align-items:center;gap:5px"><input type="checkbox" id="lm-hc" ' + (hc ? 'checked' : '') + '> after $' + lm.haircutUsd + '/tr slippage</label>'
+    + '<button id="lm-refresh" style="font-size:12px;font-weight:600;padding:4px 10px;border-radius:7px;border:1px solid rgba(148,163,184,0.35);background:rgba(26,31,58,0.8);color:var(--text);cursor:pointer">Refresh</button></div>'
+    + '<div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">Built ' + (age < 1 ? '<1h' : age + 'h') + ' ago (nightly) · Model P&amp;L unless labelled broker · Window ' + monEsc(String(lm.scoreboardStart).slice(0, 10)) + '+</div>';
+
+  const tell = fw.tell, fc = fw.forecast, rg = fw.regime;
+  const progTile = (title, colHex, val, max, sub) => '<div class="mon-sub" style="padding:6px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:3px"><span style="color:' + colHex + '">' + title + '</span><span>' + val + '/' + max + '</span></div>' + monProg(val, max || 1, colHex, 4) + '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + sub + '</div></div>';
+  P.bots = monBox('lm-bots', 'AMT tell Stage 2 &amp; forecast',
+    progTile('AMT tell Stage 2', '#22c55e', tell ? tell.trades : 0, tell ? tell.floor : 150, tell ? (tell.days + 'd · ' + monMoney(tell.pnl)) : 'loading…')
+    + progTile('Forecast service', 'var(--text)', fc ? fc.days : 0, fc ? fc.daysNeeded : 40, fc ? (fc.points + ' pts logged') : 'loading…')
+    + progTile('Regime gauge', 'var(--text)', rg ? rg.realized : 0, rg ? rg.needed : 30, rg ? ((rg.outlooks ?? 0) + ' outlooks') : 'loading…')
+    + lmLines(lmMerge(S, ['AMT_TELL_STAGE2'], key), [{ k: 'AMT_TELL_STAGE2', color: LM.green, label: 'Tell cumulative' }], null, { h: 95, noLegend: true })
+    + monCardDet('lm-bots-det', 'Details &amp; next step', '<div>AMT tell Stage 2 is trading Sim1 (rules frozen until 150 trades); forecast service and regime gauge count toward their pre-registered reads.</div>' + nxt(d, 'tell') + nxt(d, 'forecast') + nxt(d, 'regime')), {
+      status: tell && fc ? (tell.trades + '/' + tell.floor + ' tr · ' + fc.days + '/' + fc.daysNeeded + 'd') : '',
+      badge: 'Sim orders · running',
+      badgeColor: '#22c55e',
+    });
+
+  const dl = (lm.delay || []).slice(-1)[0];
+  const dlCol = !dl ? '#94a3b8' : (dl.median <= 15 ? '#22c55e' : (dl.median <= 90 ? '#f59e0b' : '#ef4444'));
+  P.delay = monBox('lm-delay', 'Signal-to-order delay',
+    lmLines((lm.delay || []).map(x => ({ date: x.date, median: x.median, p90: x.p90 })), [{ k: 'median', color: LM.blue, label: 'Median s' }, { k: 'p90', color: LM.amber, label: 'p90 s' }], [{ y: 15, color: LM.green, label: '15s' }, { y: 90, color: LM.red, label: '90s' }], { zero: false, floor0: true, h: 130 })
+    + monCardDet('lm-delay-det', 'Details &amp; next step', '<div>Seconds from signal to order (market entries). Realistic 15s (~2.9 pt RTH drift), stress 90s.</div>' + nxt(d, 'delay')), {
+      status: dl ? ('Med ' + dl.median + 's · p90 ' + dl.p90 + 's') : '',
+      badge: 'Target 15 s',
+      badgeColor: dlCol,
+    });
+
+  const be = lm.brokerEvidence || {};
+  P.dormantKpis = '<div class="mon-kpi-grid">'
+    + monKpi('Scoreboard days', (sb.days ?? '--') + '/' + (sb.firstLookDays ?? '--'), monEsc(sb.verdict || 'n/a'))
+    + monKpi('Broker evidence', (be.n || 0) + ' tr', (be.days || 0) + 'd · ' + monMoney(be.pnl), (be.days || 0) < 30 ? '#f59e0b' : undefined)
+    + monKpi('Roster now', (sb.rosterNow || []).length, monEsc((sb.rosterNow || []).join(', ') || 'empty'))
+    + monKpi('ML unseen', un ? (un.unseenDays + '/' + d.mlUnseen.daysNeeded) : '--', un ? ('&Delta; ' + un.policyMinusRandom + ' · pass: ' + String(un.pass)) : 'no scorecard')
+    + '</div>';
+
+  P.cum = monBox('lm-cum', 'Cumulative P&amp;L by arm', lmLines(lmMerge(S, arms, key), arms.map(a => ({ k: a, color: LM_COL[a], label: LM_LABEL[a], w: a === 'ROSTER_LIVE' ? 3 : 2 })))
+    + monCardDet('lm-cum-det', 'Details &amp; next step', '<div>Each line replays one rule set on the same candidate fires. Take-everything is multi-position, not one MNQ.</div>' + nxt(d, 'scoreboard')));
   const rows = [['firedLive', 'Fired live (roster)'], ['onRosterNotFiredLive', 'On roster, not fired live'], ['skippedByRoster', 'Skipped by roster'], ['mlTake', 'ML TAKE (log only)'], ['mlVeto', 'ML VETO (log only)']];
-  P.fire = monBox('lm-fire', 'What it fires and what it skips', lmBars(lm.perDay || [], 'firedLive', 'skipped', LM.blue, LM.amber, 'Fired live', 'Skipped by roster') + '<div style="margin-top:6px">' + rows.map(r => monRow(r[1], (fv[r[0]] ? fv[r[0]].n : 0) + ' trades · <span style="' + col(pt(fv[r[0]])) + '">' + monMoney(pt(fv[r[0]])) + '</span>/trade')).join('') + '</div>');
-  P.ml = monBox('lm-ml', 'Meta-labeler: TAKE vs VETO (log only, nothing is gated)', lmLines(lmMerge(S, ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'], key), ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'].map(a => ({ k: a, color: LM_COL[a], label: LM_LABEL[a] }))) + nxt(d, 'mlUnseen'));
-  const tell = fw.tell, bot = lm.bot;
-  P.bots = monBox('lm-bots', 'Bots', '<div style="font-weight:600;color:#22c55e;font-size:13px">Learning bot (shadow)</div>' + (bot ? monRow('Version / decisions', monEsc(bot.latestVersion) + ' · ' + bot.decisions + ' on ' + bot.daysLogged + ' days') + monRow('TAKE', bot.take.n + ' trades · <span style="' + col(pt(bot.take)) + '">' + monMoney(pt(bot.take)) + '</span>/trade') + monRow('SKIP (avoided / left on the table)', bot.skip.n + ' trades · <span style="' + col(pt(bot.skip)) + '">' + monMoney(pt(bot.skip)) + '</span>/trade') : '<div style="font-size:12.5px;color:var(--dim)">Not running yet. Once a frozen shadow bot writes its decisions (performance_audit BOT_DECISION rows) its arm, skipped set, calibration and pass race appear here automatically.</div>')
-    + nxt(d, 'bot') + '<div style="font-weight:600;color:#22c55e;font-size:13px;margin-top:8px">AMT tell Stage 2 (sim account, running)</div>' + (tell ? monRow('Trades / P&L', tell.trades + ' on ' + tell.days + ' days · ' + monMoney(tell.pnl) + ' model P&L') + monRow('Review at', tell.floor + ' trades (rules frozen until then)') : '') + lmLines(lmMerge(S, ['AMT_TELL_STAGE2'], key), [{ k: 'AMT_TELL_STAGE2', color: LM.green, label: 'Tell cumulative' }], null, { h: 120 }) + nxt(d, 'tell'));
-  P.delay = monBox('lm-delay', 'Signal-to-order delay (market entries)', '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Seconds from signal to order. Realistic 15 s, stress 90 s. A 15 s delay is about 2.9 points of drift in regular hours.</div>' + lmLines((lm.delay || []).map(x => ({ date: x.date, median: x.median, p90: x.p90 })), [{ k: 'median', color: LM.blue, label: 'Median s' }, { k: 'p90', color: LM.amber, label: 'p90 s' }], [{ y: 15, color: LM.green, label: '15 s' }, { y: 90, color: LM.red, label: '90 s' }], { zero: false, floor0: true }) + nxt(d, 'delay'));
-  P.race = monBox('lm-race', 'Pass race (virtual prop account)', '<div style="font-size:12px;color:var(--dim);margin-bottom:4px">Reach +$' + lm.passTarget + ' before the $' + lm.trailLoss + ' end-of-day trailing loss. A virtual bust is logged and the account resets, so the learning keeps going.</div>'
-    + Object.keys(lm.passRace || {}).map(k => { const v = lm.passRace[k], pass = v.attempts.filter(a => a.result === 'PASS').length; const pp = (lm.passProb || {})[k], ppTxt = pp && pp.state === 'OK' ? '<div style="font-size:12px;color:var(--dim)">Resampled chance to pass in ' + pp.maxDays + ' days: <b>' + Math.round(100 * pp.pPass) + '%</b> · bust ' + Math.round(100 * pp.pBust) + '% · undecided ' + Math.round(100 * pp.pUndecided) + '% (from ' + pp.sourceDays + ' days of this arm, end-of-day breach only, so optimistic; indicative only)</div>' : ''; return ppTxt + '<div style="font-weight:600;font-size:13px;color:' + LM_COL[k] + ';margin-top:6px">' + monEsc(LM_LABEL[k]) + ': attempts ' + v.attempts.length + ' (pass ' + pass + ', bust ' + (v.attempts.length - pass) + '); now ' + monMoney(v.open.equity) + ', floor ' + monMoney(v.open.floor) + '</div>' + lmLines(v.path, [{ k: 'equity', color: LM_COL[k], label: 'Equity' }, { k: 'floor', color: LM.red, label: 'Floor', dash: '4 3', w: 1 }], [{ y: lm.passTarget, color: LM.green, label: 'target' }], { h: 130 }); }).join('') + nxt(d, 'passRace'));
-  P.notes = '<div style="font-size:11.5px;color:var(--dim);margin-bottom:8px">' + (lm.notes || []).map(monEsc).join('<br>') + '</div>';
+  P.fire = monBox('lm-fire', 'What it fires and what it skips', lmBars(lm.perDay || [], 'firedLive', 'skipped', LM.blue, LM.amber, 'Fired live', 'Skipped by roster') + '<div style="margin-top:6px">' + rows.map(r => monRow(r[1], (fv[r[0]] ? fv[r[0]].n : 0) + ' tr · <span style="' + col(pt(fv[r[0]])) + '">' + monMoney(pt(fv[r[0]])) + '</span>/tr')).join('') + '</div>');
+  P.ml = monBox('lm-ml', 'Meta-labeler: TAKE vs VETO', lmLines(lmMerge(S, ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'], key), ['ML_TAKE', 'ML_VETO', 'TAKE_ALL'].map(a => ({ k: a, color: LM_COL[a], label: LM_LABEL[a] })))
+    + monCardDet('lm-ml-det', 'Details &amp; next step', '<div>Log-only; kept until 20 unseen days or end-of-December sunset.</div>' + nxt(d, 'mlUnseen')), { badge: 'Log only', badgeColor: '#8b5cf6' });
+  P.race = monBox('lm-race', 'Pass race (virtual prop account)',
+    Object.keys(lm.passRace || {}).map(k => { const v = lm.passRace[k], pass = v.attempts.filter(a => a.result === 'PASS').length; const pp = (lm.passProb || {})[k], ppTxt = pp && pp.state === 'OK' ? '<div style="font-size:11.5px;color:var(--dim)">Pass prob (' + pp.maxDays + 'd, EOD): <b>' + Math.round(100 * pp.pPass) + '%</b> · bust ' + Math.round(100 * pp.pBust) + '%</div>' : ''; return '<div style="font-weight:600;font-size:12.5px;color:' + LM_COL[k] + ';margin-top:6px">' + monEsc(LM_LABEL[k]) + ': ' + v.attempts.length + ' att (P:' + pass + ' B:' + (v.attempts.length - pass) + ') · ' + monMoney(v.open.equity) + ' (floor ' + monMoney(v.open.floor) + ')</div>' + ppTxt + lmLines(v.path, [{ k: 'equity', color: LM_COL[k], label: 'Equity' }, { k: 'floor', color: LM.red, label: 'Floor', dash: '4 3', w: 1 }], [{ y: lm.passTarget, color: LM.green, label: 'target' }], { h: 120 }); }).join('')
+    + monCardDet('lm-race-det', 'Details &amp; next step', '<div>Reach +$' + lm.passTarget + ' before $' + lm.trailLoss + ' EOD trailing loss; virtual busts reset.</div>' + nxt(d, 'passRace')));
+  P.notes = (lm.notes || []).length ? monDetails('lm-notes', 'Reading notes', '<div style="font-size:12px;color:var(--dim);line-height:1.45">' + (lm.notes || []).map(monEsc).join('<br>') + '</div>') : '';
   return P;
 }
 function bindLearning() {
