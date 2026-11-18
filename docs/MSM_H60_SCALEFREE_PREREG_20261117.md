@@ -1,6 +1,6 @@
-# Pre-registration (gates written BEFORE the look) 2026-11-17 20:18 ET: scale-free rebuild of the Head 2 H60_k3 lead, explore walk-forward gate + feature-only warmup gate
+# Pre-registration (gates written BEFORE the look) 2026-11-17 20:18 ET: scale-free rebuild of the Head 2 H60_k3 lead, explore walk-forward gate + feature-only warmup gate. RESULT 21:17 ET: Gate A NOT PASSED (look 414; first half -1.86, docs/MSM_H60_SCALEFREE_GATEA_RESULT_20261117.md); Gate B not run
 
-Status: WRITTEN, not yet run. Basis: Hydrogen High job 22 (scratch/hydrogen_msm_h60_forward_drift_job22_20261117.md), audited by Claude (kyle raw points per 100 contracts at scripts/msm/features2.py:49-54 confirmed; f_kyle120 is the frozen look-413 model's top input by gain 17.6 percent, f_kyle30 5.3 percent; ES tick gap 2025-12-22..2026-02-11 confirmed). Job 21's design MUSTs stay in force (scratch/hydrogen_msm_h60_forward_design_job21_20261117.md).
+Status: RUN 2026-11-17 21:17 ET, Gate A NOT PASSED (Option 5). Basis: Hydrogen High job 22 (scratch/hydrogen_msm_h60_forward_drift_job22_20261117.md), audited by Claude (kyle raw points per 100 contracts at scripts/msm/features2.py:49-54 confirmed; f_kyle120 is the frozen look-413 model's top input by gain 17.6 percent, f_kyle30 5.3 percent; ES tick gap 2025-12-22..2026-02-11 confirmed). Job 21's design MUSTs stay in force (scratch/hydrogen_msm_h60_forward_design_job21_20261117.md).
 
 ## 0. Prior looks and hygiene
 - Stage 2 counted look 412 (NOT PASSED; H60_k3 M_full +8.09 [-0.97, +17.49] walk-forward, 382 dates). Look 413 = the frozen raw-scale model, SUPERSEDED (out of distribution on 2026 inputs: monthly fire rate 0.05-0.51, score SD 1.7-3.1).
