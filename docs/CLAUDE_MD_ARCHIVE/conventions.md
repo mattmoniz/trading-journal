@@ -122,6 +122,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-116](#cv-116) Trading-day dates use etToday()/etDateOf()/shiftDays() (server/lib/dateMath.js), not toISOString().slice(0,10); per-day bar filters use dayEq() range form, not ts::date = $1.
 - [cv-117](#cv-117) Detection-pass refactors must pass node scripts/test_replay_golden.mjs (reads-only golden replay, writes suppressed); record with scripts/replay/record_schedule.sh.
 - [cv-118](#cv-118) Minute bars are stamped at their START (close at ts+59s): at signal time t use only ts <= floor(t)-1min (es_shared.zmove_causal).
+- [cv-119](#cv-119) MSM dec_sec/sec count from the 18:00 ET session open (09:30 = store.RTH_OPEN_S = 55800), not from midnight; assert the range first.
+- [cv-120](#cv-120) Harness false-pass criteria follow the test's designed alpha (binomial bound), never '0 of N'; never gate a synthetic SE on a real-data guess.
 
 ---
 
@@ -776,3 +778,19 @@ Built 2026-11-11 (Fable audit F27/F32). `scripts/replay/lib.mjs`: ONE real `/acd
 `price_bars_primary` (and `price_bars_es`) minute bars are stamped at the minute's START: the bar with ts = 10:03 holds 10:03:00-10:03:59, and its close equals the per-second last trade at ts + 59 s (checked 2026-11-12 on 903 minutes of 3 explore dates: 100 percent exact at +59 s, 1 percent at -1 s). A feature evaluated at a signal time t may therefore use only minutes with ts <= floor(t) - 1 min; the minute floor(t) itself closes after the signal.
 
 Incident 2026-11-12: `es_shared.zmove` took the close of minute floor(t_end), up to 59 s after the liquidity pull's signal (which overlaps the entry and the start of the 30-bar hold). Three leads of one day were this leak alone: the ES-shared vs NQ-only split (register row 77, +0.116 sd -> -0.031 sd causal), the small NQ-only fade (row 79, +8.48 -> +0.74), and the thrust-size gradient (rows 106 / 107, fresh-window gated +4.74 -> -1.55; explore top fifth +1.78 -> -3.19). Fix: `es_shared.zmove_causal` (ends at floor(t_end) - 1 min, None if that is before the start minute), used by `scripts/vacuum_live/forward_labels.py` since 2026-11-12. Its unit test changes the minute that contains the signal and asserts the value does not move: copy that test into any new minute-bar feature. Related: cv-010 (floor to the minute when matching a trade to a bar), cv-011 (the previous bar in a new minute's first seconds), hr-020 (no lookahead).
+
+<a id="cv-119"></a>
+
+- **MSM dec_sec/sec count from the 18:00 ET session open (09:30 = store.RTH_OPEN_S = 55800), not from midnight; assert the range first.**
+
+MSM time fields (`dec_sec` in scratch/msm/events/*.parquet, `sec` in the minute layer, store.RTH_OPEN_S / RTH_CLOSE_S) count seconds from the 18:00 ET session open of the previous calendar day (scripts/msm/store.py: a SESSION of trade date d = 18:00 ET of d-1 through 17:00 ET of d). 09:30 ET = 55800, 16:00 ET = 79200. Never treat them as seconds after midnight (09:30 = 34200).
+Incident 2026-11-17 (Stage 1a look 415): the descriptive CUSUM/RANDOM event-time check mapped dec_sec - 34200 to the 1 s RTH grid, so 3,217 of 3,420 events fell outside the window and the 203 kept were at the wrong clock (15:35-15:50 instead of 09:35-09:50); it printed spurious rho of +0.15/-0.17 on n=169/34. Fixed by importing store.RTH_OPEN_S; recomputed (all within 1.6 SE of 0). The registered cells never used it.
+How to apply: import store and use store.RTH_OPEN_S / RTH_CLOSE_S; when a new script reads dec_sec, assert the observed min/max lands in the expected session range (RTH events: 56100..75600) before using it.
+
+<a id="cv-120"></a>
+
+- **Harness false-pass criteria follow the test's designed alpha (binomial bound), never '0 of N'; never gate a synthetic SE on a real-data guess.**
+
+A synthetic-harness false-positive criterion must follow from the test's DESIGNED error rate (e.g. a binomial bound at the family-wise alpha), never "0 false passes in N seeds"; and never gate a synthetic SE against an SE band guessed for real data.
+Incident 2026-11-17 (MSM Stage 1a, prereg Amendment H1, Hydrogen High job 28): the 50-seed noise harness was perfectly calibrated (raw rejections 3.3 percent, SD(z) 0.998 / 0.991 / 0.969) but "failed" two criteria: 3/50 false stage passes vs a 0/50 rule (with Holm over 6 cells at alpha 0.05 the null pass rate is ~3.8 percent, P(0 of 50) ~ 0.14), and the planted-at-MDE SE 0.0034 was below the 0.0045-0.0080 band guessed for real data (synthetic noise has no day-to-day IC heterogeneity, so its SE is a lower bound).
+How to apply: when writing a harness spec, state the null pass rate the design implies and use an upper binomial bound (e.g. <= 5 of 50 at ~5 percent); judge the bootstrap by rejection rate and SD(z); report, not gate, realized vs guessed SE. If a criterion turns out mis-specified, amend it BEFORE the freeze, in writing, with an independent review, never silently.

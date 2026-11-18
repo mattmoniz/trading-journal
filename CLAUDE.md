@@ -4,15 +4,15 @@ Trading journal: React frontend (Vite, port 3000) + Express backend (port 3002) 
 
 **Start of session / after a context clear: read [docs/OPEN_THREADS.md](docs/OPEN_THREADS.md) first.** It tracks unfinished work, unconfirmed proposals, and stale-stats findings from prior sessions — the goal is to never lose a thread to a context reset.
 
-> **CLAUDE.md is an INDEX (cap 40 KB / 300 lines, test_invariants [14]).** Each line below is the rule in brief, ending with its entry id; the full verbatim text, incident history and numbers are in `docs/CLAUDE_MD_ARCHIVE/` (path under each heading). New rules: add a one-line entry here and the full text in the archive file, never a paragraph here.
+> **CLAUDE.md is an INDEX (cap 40 KB / 300 lines, test_invariants [14]).** Each line is a rule in brief ending with its id; full text, incidents and numbers are in `docs/CLAUDE_MD_ARCHIVE/` (path under each heading). New rules: one line here, full text in the archive, never a paragraph.
 
 ## Dev workflow
 
 - Start `./start.sh` (kills stale processes, starts server + client, re-creates the `pre-commit` hook symlink); stop `./stop.sh` or `fuser -k 3002/tcp`; restart `./restart.sh` (wrapper around `start.sh`).
 - Single-instance server takeover lives ONLY in `scripts/lib/server-lifecycle.sh`, sourced by `start.sh`, `restart.sh`, `stop.sh` and `scripts/dev-server-guard.sh`; never reimplement it in a new entry point. (dw-001)
-- `git commit` runs `scripts/git-hooks/pre-commit` (symlinked from `.git/hooks/`), which blocks 7 hardcoded-threshold anti-patterns defined once in `scripts/hardcoded-threshold-patterns.sh` (shared with the Stop hook) and the CLAUDE.md size cap. Deliberate exception: `ALLOW_HARDCODED=1 git commit ...`.
-- Server only `npm run server` (`scripts/dev-server-guard.sh`: stops systemd, kills stale node, hands the port back on exit; NO nodemon since 2026-11-09: a saved `server/` file no longer restarts it, apply edits with `./restart.sh` while flat); client only `npm run client`.
-- DB: `server/schema.sql` is a `pg_dump --schema-only` snapshot (regen command in [ARCHITECTURE.md](ARCHITECTURE.md#schema-source-of-truth)); there is no migration history, so it drifts when a table changes live without regenerating. When in doubt query `information_schema` on the live DB.
+- `git commit` runs `scripts/git-hooks/pre-commit` (symlinked from `.git/hooks/`), blocking 7 hardcoded-threshold patterns (`scripts/hardcoded-threshold-patterns.sh`, shared with the Stop hook) and the CLAUDE.md cap. Exception: `ALLOW_HARDCODED=1 git commit`.
+- Server only `npm run server` (`scripts/dev-server-guard.sh`: stops systemd, kills stale node, returns the port on exit; no nodemon since 2026-11-09, apply `server/` edits with `./restart.sh` while flat); client only `npm run client`.
+- DB: `server/schema.sql` is a `pg_dump --schema-only` snapshot (regen command in [ARCHITECTURE.md](ARCHITECTURE.md#schema-source-of-truth)); no migration history, so it drifts if a table changes live without a regen; when in doubt query `information_schema`.
 
 ## Hard rules
 
@@ -212,6 +212,8 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Trading-day dates use etToday()/etDateOf()/shiftDays() (server/lib/dateMath.js), not toISOString().slice(0,10); per-day bar filters use dayEq() range form, not ts::date = $1. (cv-116)
 - Detection-pass refactors must pass node scripts/test_replay_golden.mjs (reads-only golden replay, writes suppressed); record with scripts/replay/record_schedule.sh. (cv-117)
 - Minute bars are stamped at their START (close at ts+59s): at signal time t use only ts <= floor(t)-1min (es_shared.zmove_causal). (cv-118)
+- MSM dec_sec/sec count from the 18:00 ET session open (09:30 = store.RTH_OPEN_S = 55800), not from midnight; assert the range first. (cv-119)
+- Harness false-pass criteria follow the test's designed alpha (binomial bound), never '0 of N'; never gate a synthetic SE on a real-data guess. (cv-120)
 
 ## Collaboration
 
@@ -245,7 +247,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 
 ## Where to look
 
-Index of 125 research threads and system notes (one line each): [docs/CLAUDE_MD_ARCHIVE/where_to_look.md](docs/CLAUDE_MD_ARCHIVE/where_to_look.md); grep it before building or exploring (it also holds the Alpha Engine overview, Opus audit prompts, data-sanity audit, OPTIMAL_STOP rows, Setup Reference, Research Ledger and pipeline freshness report). Check `docs/OPEN_THREADS.md` and `node scripts/flag_decision.mjs --list` first. Structural entry points:
+Index of 125 research threads and system notes: [docs/CLAUDE_MD_ARCHIVE/where_to_look.md](docs/CLAUDE_MD_ARCHIVE/where_to_look.md); grep it before building or exploring (also: Alpha Engine overview, audit prompts, Setup Reference, Research Ledger). Check `docs/OPEN_THREADS.md` and `node scripts/flag_decision.mjs --list` first. Structural entry points:
 
 - Sierra Chart DTC order placement: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); account via `config/dtc-accounts/*.env`. (wl-015)
 - Quick-check page for phone/Home Assistant: `server/public/quick-check.html` at `GET /quick-check`, via the Cloudflare tunnel with an exact-path allowlist; reads `active_setups`, not `trades`. Its Monitor tab is the single Monitor & Learning page (cv-110). (wl-023)
@@ -257,6 +259,6 @@ Index of 125 research threads and system notes (one line each): [docs/CLAUDE_MD_
 CLAUDE.md and [ARCHITECTURE.md](ARCHITECTURE.md) are the next session's handoff. The `Stop` hook flags structural changes without a doc update; act on it before ending the turn and update in the SAME session (verbatim original: `docs/CLAUDE_MD_ARCHIVE/doc_maintenance.md`):
 - Route/service/DB-table or dashboard-component change -> ARCHITECTURE.md's tables; table change -> regenerate `server/schema.sql` (command in ARCHITECTURE.md). One architecture doc only, `/ARCHITECTURE.md`; never a `docs/` copy.
 - New rule -> ONE line (<=200 chars): `python3 scripts/claude_md_add_rule.py <hard_rules|conventions|collaboration> "<line>" --full <file>`; full text in `docs/CLAUDE_MD_ARCHIVE/`. Pre-commit blocks >40 KB / 300 lines (`ALLOW_CLAUDE_MD_GROWTH=1` with a stated reason).
-- Results, incidents and numbers are not CLAUDE.md entries: `scripts/record_claim.mjs`, `scripts/flag_decision.mjs`, `docs/OPEN_THREADS.md` (add any unfinished fix, unconfirmed follow-up or stale stat BEFORE the session ends; the user delegated this). [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): remove fixed items, add new ones.
+- Results, incidents and numbers are not CLAUDE.md entries: `scripts/record_claim.mjs`, `scripts/flag_decision.mjs`, `docs/OPEN_THREADS.md` (add unfinished fixes, unconfirmed follow-ups, stale stats BEFORE the session ends; user-delegated). [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): remove fixed items, add new ones.
 - Point-in-time specs (`MONTE_CARLO_SPEC*.md`, `BACKTESTING_PLAYBOOK.md`, `*_parked.md`) are proposals, not live state.
 - **A change that supersedes code, data or docs cleans up what it replaces in the same session**: stale duplicate descriptions (grep the old methodology), dead constants, orphaned scratch files, superseded DB rows, temp files of a reverted live change; strike resolved OPEN_THREADS items with "Resolved <date>".

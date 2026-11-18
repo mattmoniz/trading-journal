@@ -129,6 +129,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-123](#wl-123) A step-function walker's completion-pass walk must start STRICTLY AFTER the bar that triggered it, never AT that bar — 2nd confirmed …
 - [wl-124](#wl-124) POC (rotation-direction) gate research and the forward monitor (2026-10-19/20): the gate (65pt leg AGREE/DISAGREE, the POC Gate tab) is not …
 - [wl-125](#wl-125) ML model input trim (2026-10-20): `scripts/ml_meta_labeling/dataset.py` `TRIMMED_COLS` (session cumulative delta, nl30) are excluded from …
+- [wl-126](#wl-126) Sierra .depth reading: price scale varies per file (x100 legacy vs real points in DTC files) and a day can hold the back-month book: use scripts/depth_absorption/depth_reader.py + a contract check.
 
 ---
 
@@ -824,3 +825,11 @@ Read this entry and the backing `pivotConfluenceAnalysis.js`/`swingPivots.js` fi
 - **ML model input trim (2026-10-20):** `scripts/ml_meta_labeling/dataset.py` `TRIMMED_COLS` (session cumulative delta, nl30) are excluded from `feature_cols()` for every NEW model (nightly retrain, weekly walk-forward, checkpoint candidates) after an offline ablation found no detectable effect (claims `ml_input_ablation_and_candidates_20261020`, `ml_pruned_models_not_distinguishable_20261020`); the baseline had 24 inputs, now 22; `feature_cols(full=True)` restores 24 for research. Capture and `build_feature_dict()` are unchanged so older bundles keep scoring. The live checkpoint was deliberately NOT force-swapped (38 percent verdict disagreement vs the newest trimmed candidate, mostly from newer training data): `OPEN_DECISION ml_trimmed_checkpoint_swap_decision_20261020`. Trap found while testing candidates: a column that is blank on Globex rows raises AUC by itself (about +0.006) by telling the model the trade is RTH — control with a random column blank in the same places. LightGBM with these hyperparameters is deterministic (a seed changes nothing), so use null-column arms for a noise band.
 - Known bugs / tech debt: [docs/KNOWN_ISSUES.md](../../docs/KNOWN_ISSUES.md)
 - Pending decisions, unconfirmed proposals, stale-stats findings, unfinished multi-session work: [docs/OPEN_THREADS.md](../../docs/OPEN_THREADS.md) — **check this at the start of any session**, especially after a context clear.
+
+<a id="wl-126"></a>
+
+- **Sierra .depth reading: price scale varies per file (x100 legacy vs real points in DTC files) and a day can hold the back-month book: use scripts/depth_absorption/depth_reader.py + a contract check.**
+
+Sierra .depth files: the price scale is NOT fixed (legacy SierraChart files store price x100, SierraChart-DTC files from ~2026-10-06, e.g. NQZ26, store real points) and a day's file may hold the BACK-month book after a roll (June 2026: NQM6 depth while trading was NQU6). Always read prices through scripts/depth_absorption/depth_reader.py (detect_price_scale per file) and check the depth contract against the tick store's contract before using a date.
+Found 2026-11-17 by Hydrogen High job 17 (scale: newer books read ~280 instead of ~28,000 when divided unconditionally) and by Claude's contract check (2026-06-14..06-18 books were NQM6, passing a 2 percent price test because the roll spread is small). Impact audit of past studies: docs/DEPTH_BUG_IMPACT_AUDIT_20261117.md (nothing material).
+How to apply: never divide .depth prices by a constant; reuse detect_price_scale(); for any per-date depth study run the scale_check / contract_code check of scratch/msm/head2/stage1/build_bbo_all.py (book mid within 2 percent of the tick-store median AND depth contract == tick-store contract).
