@@ -24,7 +24,8 @@ import { getRthLiquidation, startDayStateRefresher } from './dayStateService.js'
 // own order goes out. maxFlipsPerDay and the parity check are automatic stops; the first 5 live flips are a checkpoint for the user (docs/OPEN_THREADS.md).
 // PAUSED UNTIL FURTHER NOTICE (user, 2026-11-10 ~11:40 ET: "pause it until further notice"): enabled:false = the kill switch, no new tell orders; the detector, the shadow books and the exit management of any open row keep running. To resume: set true,
 // delete the manual-pause row in amt_tell_alarms (kind AMT_STUCK_ACTIVE, detail manual_pause) and restart the server (the restart disarms the Sierra switch: re-arm only on the user's go). Logged as OPEN_DECISION amt_tell_orders_paused_20261110.
-export const AMT_TELL_ORDERS = { enabled: false, barRule: 'split', book: 'V1', pollMs: 5000, t1PlaceholderDist: 5000, expiresAtET: '15:57:00',
+export const AMT_TELL_ORDERS = { enabled: true,   // RESUMED 2026-11-18 ~11:20 ET (user: "Can you turn on the tell trade so that the model picks it up")
+  barRule: 'split', book: 'V1', pollMs: 5000, t1PlaceholderDist: 5000, expiresAtET: '15:57:00',
   override: { enabled: true, flip: true, edgeStop: false, waitMs: 20000, maxFlipsPerDay: 2 },
   // Day-state gate (2026-11-09, user: yes to option A; docs/WORKPLAN_20261109.md items F/G): no LONG order while the RTH day state is a LIQUIDATION (dayState.js, replayed over 2023-2026). The
   // skipped tell keeps its virtual result in amt_tell_trades with order_state SKIPPED_LIQ, so the would-have-been trade is scored. Unknown / stale / warm-up state = no gate (fail open to the tell). Longs only (shorts and melt-ups are untouched).
