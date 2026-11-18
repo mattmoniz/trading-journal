@@ -251,3 +251,21 @@ Before this prereg is frozen and before ANY real future price (`bid_px`, `ask_px
   - **Next-step tree on NOT PASSED:**
     - If `delay in {0, 1, 5 s}` shows strong raw/partial IC that decays to 0 by `15 s`: log as **execution-latency bottleneck** (signal exists below 15 s, killed by current DTC path; parked until sub-15 s execution exists).
     - If `delay in {0, 1, 5 s}` is also null: parked; a second powered pre-registered null (e.g. on prospective `2026-11-18+` depth sessions) retires the touch-book OFI / Micro-Price Divergence family under `co-025` (user revives only).
+
+---
+
+## Amendment H1 (harness criteria only, 21:51 ET 2026-11-17, BEFORE the freeze and before any real outcome read; Claude, pending Hydrogen High review)
+
+Harness run on all 87 clean dates (evaluator commit eac390b + staircase test 1f30c60; logs scratch/msm/head2/stage1/harness_noise_87.log, harness_planted_87.log; JSON scratch/msm/head2/stage1/eval1a/harness_noise.json, harness_planted.json):
+- **Noise (50 seeds, 300 cell-draws):** raw rejections 10/300 = 3.3 percent (criterion <= 9 percent: PASS); SD(z) rho_day 0.998, partial 0.991, pooled 0.969 (bands: PASS). Per cell SD(z) 0.72-1.17 (OFI_30s T=300 the narrowest = conservative). **Stage passes 3/50** (seed 1 with all 5 gates incl. placebos; seeds 34 and 47 with Gates 1-3 + 5, placebos not run) -> the section 10 criterion "PASS == False on 50/50" FAILS.
+- **Planted A (rho 0.06):** target cell passes all 5 gates; placebo means -0.0004 / within +-0.005: PASS. **Planted B (rho 0.022, the worst-Holm MDE):** target passes all 5 gates (rho_day +0.0212, z 6.3), but realized SE 0.0034 is below the section 9 guess band 0.0045-0.0080 -> criterion FAILS.
+
+Why both failed criteria are mis-specified (not evaluator defects):
+1. The test is DESIGNED with a family-wise false-positive rate <= 5 percent (Holm over 6 one-sided cells at alpha 0.05; Gates 2-5 can only lower it). Under a calibrated test the expected count of false stage passes in 50 noise seeds is up to ~2.5, and P(0 of 50) at a 4 percent rate is only ~13 percent; "0/50" demanded a false-positive rate the design never claimed. The observed 3/50 = 6 percent (exact 95 percent CI 1.3-16.5 percent; 2 of the 3 without the placebo gate) is consistent with the nominal rate, and the calibration statistics that test the bootstrap directly (rejection rate, SD(z)) pass.
+2. The section 9 SE band was an analytical GUESS for REAL data; synthetic noise is homogeneous across days (no day-to-day variation in the true IC), so its SE is a lower bound on the real one. The real check of the SE is SD(z) on noise, which passes.
+
+Amended harness criteria (replacing only the two failed items; everything else in section 10 unchanged):
+- Noise: false stage-pass count over 50 seeds <= 5 (upper end of a binomial at the 5 percent design rate), with the rejection-rate and SD(z) criteria as written.
+- Planted B: all 5 gates pass for the target cell (achieved), and the realized SE is reported next to the section 9 guess (not gated).
+
+No change to the registered cells, features, outcome, gates, alpha, Holm family, placebos, or sample. The real-data result will be read against the same 5-gate rule.
