@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-185 documents · 362 looks since 2026-10-25 · 1312 claims since 2026-10-25
+186 documents · 363 looks since 2026-10-25 · 1312 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (20 trading days, 2026-10-25..2026-11-17). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$13.20/day, day-blocked 95% CI [-$431.59, +$439.27], halves -$12.83 / +$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (21 trading days, 2026-10-25..2026-11-18). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$33.76/day, day-blocked 95% CI [-$466.49, +$361.91], halves -$12.83 / -$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -991,6 +991,11 @@ Pre-registration: downside-dominated range expansion as a skip rule for LONG fad
 - Claims (1):
   - `vol_skew_gate_read1_20261116` [prereg_not_shown_small_mde / PROVISIONAL]: Pre-registered skip of LONG fades when the RTH session so far is a downside-dominated range expansion (range-so-far rank > 0.80 and downside semivariance share rank >= 2/3 vs the previous <= 60 sessions at the same minute), forwar
 
+## MSM_H60_SCALEFREE_PREREG_20261117
+Pre-registration (gates written BEFORE the look) 2026-11-17 20:18 ET: scale-free rebuild of the Head 2 H60_k3 lead, explore walk-forward gat
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## MSM_HEAD1_FORWARD_PREREG_20261117
 Pre-registration: market-state model Head 1 (activity) — FORWARD reads (written 2026-11-17 ~08:55 ET, before any forward-era Head 1 score or
 - Looks (1): #405 msm_head1_forward_r1_20261117 (FORWARD, 1 tests, 2026-11-17)
@@ -1106,3 +1111,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #409 2026-11-17 `msm_head1_forward_r1_20261117` (FORWARD, 0 tests) prereg: none; script: scratch/hydrogen_msm/timeout_calibration.py; claim: none
 - #410 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy.py; claim: none
 - #411 2026-11-17 `msm_step3_u1_proxy_hydrogen_20261117` (EXPLORE, 0 tests) prereg: none; script: scratch/hydrogen_msm/u1_proxy2.py; claim: none
+- #413 2026-11-17 `msm_h60_forward_freeze_20261117` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/forward_h60.py; claim: none
