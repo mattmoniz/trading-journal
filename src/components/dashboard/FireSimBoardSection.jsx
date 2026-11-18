@@ -324,6 +324,95 @@ function FamilyList({ tree, limit = 4 }) {
   );
 }
 
+function LevelConvictionDetails({ lc }) {
+  if (!lc || !lc.pooled) return null;
+  const p = lc.pooled;
+  const c = lc.counts || {};
+  const fmtCell = (cell) => {
+    if (!cell || cell.n === 0) return <span style={{ color: MC.muted }}>n=0 (thin)</span>;
+    return (
+      <span>
+        <b style={{ color: tone(cell.mean) }}>{usd(cell.mean)}</b>
+        {ciStr(cell.ci80) && <span style={{ color: MC.muted }}> {ciStr(cell.ci80)}</span>}
+        <span style={{ color: MC.muted }}> (n={cell.n}, {cell.days}d{cell.thin ? ', thin' : ''})</span>
+      </span>
+    );
+  };
+  const renderRow = (label, mapObj, keys) => (
+    <div style={{ ...subBox, padding: '5px 8px', fontSize: 12, ...numStyle }}>
+      <div style={{ fontWeight: 700, color: MC.text, marginBottom: 3 }}>{label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '4px 12px' }}>
+        {keys.map((k) => (
+          <span key={k}>
+            <span style={{ color: MC.muted }}>{k}:</span> {fmtCell(mapObj?.[k])}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+  const famRows = lc.families || [];
+
+  return (
+    <details style={{ marginTop: 6 }}>
+      <summary style={{ cursor: 'pointer', fontSize: 12, color: MC.muted, fontWeight: 600, listStylePosition: 'inside' }}>
+        Level conviction (MM · {c.n_mm || p.overall?.n || 0} fires · {lc.label || 'history: hypotheses only, judged forward'})
+      </summary>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 5, marginTop: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <Pill color={MC.amber}>{lc.label || 'history: hypotheses only, judged forward'}</Pill>
+          <span style={{ fontSize: 11.5, color: MC.muted, ...numStyle }}>
+            skip-only · blind masked {c.blind_masked_mm || 0} · pooled {usd(p.overall?.mean)} {ciStr(p.overall?.ci80) || ''}
+          </span>
+        </div>
+        {renderRow('Proximity (<=0.1 range / <=0.3 / >0.3)', p.proximity, ['AT_LEVEL', 'NEAR', 'OPEN'])}
+        {renderRow('Confluence (levels within 0.1 x range)', p.confluence, ['0', '1', '2+'])}
+        {renderRow('Prior-30m LEVEL fire agreement (within 0.1 x range)', p.level_fade_agree, ['YES', 'NO', 'NONE'])}
+        {famRows.length > 0 && (
+          <details>
+            <summary style={{ cursor: 'pointer', fontSize: 11.5, color: MC.muted, listStylePosition: 'inside' }}>
+              By market-mechanics family ({famRows.length} families)
+            </summary>
+            <div style={{ overflowX: 'auto', marginTop: 4 }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 11.5, ...numStyle }}>
+                <thead>
+                  <tr style={{ color: MC.muted, textAlign: 'left', borderBottom: '1px solid rgba(148,163,184,0.2)' }}>
+                    <th style={{ padding: '3px 6px' }}>Family</th>
+                    <th style={{ padding: '3px 6px' }}>AT_LEVEL</th>
+                    <th style={{ padding: '3px 6px' }}>NEAR</th>
+                    <th style={{ padding: '3px 6px' }}>Conf 2+</th>
+                    <th style={{ padding: '3px 6px' }}>Fade YES</th>
+                    <th style={{ padding: '3px 6px' }}>Fade NO</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {famRows.map((f) => (
+                    <tr key={f.family} style={{ borderBottom: '1px solid rgba(148,163,184,0.08)' }}>
+                      <td style={{ padding: '3px 6px', color: MC.text, fontWeight: 600 }}>{f.family}{f.approximate ? ' [approx]' : ''}</td>
+                      <td style={{ padding: '3px 6px' }}>{fmtCell(f.proximity?.AT_LEVEL)}</td>
+                      <td style={{ padding: '3px 6px' }}>{fmtCell(f.proximity?.NEAR)}</td>
+                      <td style={{ padding: '3px 6px' }}>{fmtCell(f.confluence?.['2+'])}</td>
+                      <td style={{ padding: '3px 6px' }}>{fmtCell(f.level_fade_agree?.YES)}</td>
+                      <td style={{ padding: '3px 6px' }}>{fmtCell(f.level_fade_agree?.NO)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </details>
+        )}
+        {(lc.hypotheses || []).length > 0 && (
+          <div style={{ ...subBox, padding: '5px 8px', fontSize: 11.5, color: MC.light }}>
+            <div style={{ fontWeight: 700, color: MC.amber, marginBottom: 2 }}>Candidate skip-only hypotheses (judged forward, not active)</div>
+            {lc.hypotheses.map((h, i) => (
+              <div key={i} style={{ marginTop: 2 }}>{i + 1}. {h}</div>
+            ))}
+          </div>
+        )}
+      </div>
+    </details>
+  );
+}
+
 export default function FireSimBoardSection({ board }) {
   const title = 'Every-fire tick sim & shrinkage';
   if (!board) return <div style={cardBox}><CardHead title={title} badge="Watch only" /><div style={{ ...smallText, color: MC.amber }}>learning_monitor.json has no fire-sim board yet (fills at the nightly build).</div></div>;
@@ -428,6 +517,8 @@ export default function FireSimBoardSection({ board }) {
           </div>
         </details>
       )}
+
+      <LevelConvictionDetails lc={board.levelConviction} />
 
       <DetailsToggle label="Details, tau², live gap, blind streams & next step">
         <div style={{ ...smallText, color: MC.light }}>

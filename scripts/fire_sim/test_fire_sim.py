@@ -26,6 +26,8 @@ from leaderboard import (
     compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
 )
 from cum_pnl import build_cum_pnl
+import level_context as LC
+import level_reportcard as LRC
 
 ZERO = fills.Band('ZERO', 0.0, 0, 0, 1)
 ok = 0
@@ -545,6 +547,206 @@ def test_cum_pnl_filters_and_blind_mask():
         }, loaded['realistic']['setups'])
 
 
+def test_level_context_causality_and_distance_sign():
+    level_defs = LC.load_app_level_defs()
+    d = '2026-10-15'
+    # Build synthetic prior + same-day 1m bars for 2026-10-15 (and 20 prior sessions for ATR60)
+    mn_rows = []
+    for k in range(25):
+        dd = (pd.Timestamp('2026-09-10') + pd.Timedelta(days=k)).strftime('%Y-%m-%d')
+        for s in range(0, 82800, 60):
+            mn_rows.append({'date': dd, 'sec': float(s), 'o': 20000.0, 'h': 20050.0, 'l': 19950.0, 'c': 20000.0, 'v': 100.0})
+    # Session d: Globex 0..55740 around 20080 (ONH = 20090), OR5 55800..56040 around 20005, IB 56100..59340 spikes to 20001 low / 20015 high
+    for s in range(0, 55800, 60):
+        hi = 20090.0 if s == 600 else 20080.0
+        mn_rows.append({'date': d, 'sec': float(s), 'o': 20075.0, 'h': hi, 'l': 20070.0, 'c': 20075.0, 'v': 100.0})
+    for s in range(55800, 56100, 60):  # OR5: 20005..20020
+        mn_rows.append({'date': d, 'sec': float(s), 'o': 20010.0, 'h': 20020.0, 'l': 20005.0, 'c': 20012.0, 'v': 100.0})
+    for s in range(56100, 59400, 60):  # rest of IB: drops to 20001.0 (IB_LOW = 20001.0)
+        lo = 20001.0 if s == 59040 else 20006.0
+        mn_rows.append({'date': d, 'sec': float(s), 'o': 20008.0, 'h': 20015.0, 'l': lo, 'c': 20008.0, 'v': 100.0})
+    mn_df = pd.DataFrame(mn_rows)
+
+    # level_prices tries to sneak in IB_LOW=20001.0, OR5_LOW=20005.0, ONH=20090.0, RTH_VWAP=20001.0 for whole day d!
+    lp_df = pd.DataFrame([
+        {'trade_date': d, 'level_name': 'PD_VAH', 'price': 20000.0, 'category': 'PRIOR_DAY'},
+        {'trade_date': d, 'level_name': 'ONH', 'price': 20090.0, 'category': 'OVERNIGHT'},
+        {'trade_date': d, 'level_name': 'ONL', 'price': 20070.0, 'category': 'OVERNIGHT'},
+        {'trade_date': d, 'level_name': 'OR5_LOW', 'price': 20005.0, 'category': 'CURRENT'},
+        {'trade_date': d, 'level_name': 'IB_LOW', 'price': 20001.0, 'category': 'CURRENT'},
+        {'trade_date': d, 'level_name': 'RTH_VWAP', 'price': 20001.0, 'category': 'VWAP'},
+    ])
+    dvl_df = pd.DataFrame(columns=['trade_date', 'poc', 'vah', 'val', 'session_high', 'session_low', 'session_close'])
+    acd_df = pd.DataFrame(columns=['trade_date', 'or_high', 'or_low'])
+
+    base_fire = dict(
+        trade_date=d, session_date=d, create_lag_min=0.1, origin_status='SHADOW',
+        is_cluster_primary=True, pass_real=True, pass_mtm=True,
+        entry_zone_low=20000.0, entry_zone_high=20002.0, stop_level=19980.0, t1_level=20040.0,
+    )
+    fires_df = pd.DataFrame([
+        # 1) Globex fire at 02:00 at price 20090.0: ONH=20090 must NOT be known yet; nearest must be PD_VAH=20000.0!
+        {**base_fire, 'id': 1, 'fired_at': f'{d} 02:00:00', 'setup_type': 'GLOBEX_FLUSH_LONG', 'direction': 'LONG', 'session': 'GLOBEX', 'price_at_detection': 20090.0},
+        # 2) RTH fire at 09:32 at price 20005.0: OR5_LOW=20005 & IB_LOW=20001 must NOT be known yet; PD_VAH=20000 (not RTH_VWAP=20001!)
+        {**base_fire, 'id': 2, 'fired_at': f'{d} 09:32:00', 'setup_type': 'STOP_SWEEP_LONG', 'direction': 'LONG', 'session': 'RTH', 'price_at_detection': 20005.0},
+        # 3) RTH fire at 10:15 at price 20001.5: IB_LOW=20001 must NOT be known yet; OR5_LOW=20005 or PD_VAH=20000 (dist 1.5 vs 0.5)
+        {**base_fire, 'id': 3, 'fired_at': f'{d} 10:15:00', 'setup_type': 'STOP_SWEEP_SHORT', 'direction': 'SHORT', 'session': 'RTH', 'price_at_detection': 20001.5},
+        # 4) RTH fire at 10:35 at price 20001.5: IB_LOW=20001 IS now formed and nearest!
+        {**base_fire, 'id': 4, 'fired_at': f'{d} 10:35:00', 'setup_type': 'STOP_SWEEP_LONG', 'direction': 'LONG', 'session': 'RTH', 'price_at_detection': 20001.5},
+        # Causal vs non-causal LEVEL-kind fires before 10:15:
+        # 5) Created 120m late (12:05 > 10:15) -> must be IGNORED by fire 3!
+        {**base_fire, 'id': 5, 'fired_at': f'{d} 10:05:00', 'create_lag_min': 120.0, 'setup_type': 'PD_VAH_FADE_LONG', 'direction': 'LONG', 'session': 'RTH', 'price_at_detection': 20001.0},
+        # 6) Created at 10:11 (<= 10:15) -> MUST be seen by fire 3 (LONG vs SHORT -> NO) and fire 4 (LONG vs LONG -> YES)!
+        {**base_fire, 'id': 6, 'fired_at': f'{d} 10:10:00', 'create_lag_min': 1.0, 'setup_type': 'PD_VAH_FADE_LONG', 'direction': 'LONG', 'session': 'RTH', 'price_at_detection': 20001.0},
+        # Distance sign checks at ref=20010 vs PD_VAH=20000 (LONG=AWAY, SHORT=TOWARD) and ref=19990 vs PD_VAH=20000 (LONG=TOWARD, SHORT=AWAY) and AT (ref=20000)
+        {**base_fire, 'id': 7, 'fired_at': f'{d} 02:05:00', 'setup_type': 'GLOBEX_FLUSH_LONG', 'direction': 'LONG', 'session': 'GLOBEX', 'price_at_detection': 20010.0},
+        {**base_fire, 'id': 8, 'fired_at': f'{d} 02:06:00', 'setup_type': 'GLOBEX_FLUSH_SHORT', 'direction': 'SHORT', 'session': 'GLOBEX', 'price_at_detection': 20010.0},
+        {**base_fire, 'id': 9, 'fired_at': f'{d} 02:07:00', 'setup_type': 'GLOBEX_FLUSH_LONG', 'direction': 'LONG', 'session': 'GLOBEX', 'price_at_detection': 19990.0},
+        {**base_fire, 'id': 10, 'fired_at': f'{d} 02:08:00', 'setup_type': 'GLOBEX_FLUSH_SHORT', 'direction': 'SHORT', 'session': 'GLOBEX', 'price_at_detection': 19990.0},
+        {**base_fire, 'id': 11, 'fired_at': f'{d} 02:09:00', 'setup_type': 'GLOBEX_FLUSH_LONG', 'direction': 'LONG', 'session': 'GLOBEX', 'price_at_detection': 20000.0},
+    ])
+    cls_map = LC.classify_setup_types(fires_df['setup_type'].unique())
+    ctx = LC.compute_level_context(fires_df, mn_df, lp_df, dvl_df, acd_df, None, level_defs, cls_map).set_index('id')
+
+    check('causal_gbx_no_onh_no_ib', ctx.loc[1, 'nearest_level_name'] not in ('ONH', 'ONL', 'OR5_LOW', 'IB_LOW', 'DAILY_OPEN', 'RTH_VWAP') and ctx.loc[1, 'nearest_level_price'] != 20090.0, ctx.loc[1].to_dict())
+    check('causal_0932_no_or5_no_ib_no_static_vwap', ctx.loc[2, 'nearest_level_name'] not in ('OR5_LOW', 'IB_LOW') and ctx.loc[2, 'nearest_level_price'] != 20001.0, ctx.loc[2].to_dict())
+    check('causal_1015_no_ib', ctx.loc[3, 'nearest_level_name'] != 'IB_LOW', ctx.loc[3].to_dict())
+    check('causal_1035_has_ib', ctx.loc[4, 'nearest_level_name'] == 'IB_LOW' and ctx.loc[4, 'nearest_level_price'] == 20001.0, ctx.loc[4].to_dict())
+    check('causal_lvl30m_ignores_late_backfill_and_matches_causal', ctx.loc[3, 'prior_level_fire_count_30m'] == 1 and ctx.loc[3, 'prior_level_fire_agree'] == 'NO', ctx.loc[3].to_dict())
+    check('causal_lvl30m_agrees_same_dir', ctx.loc[4, 'prior_level_fire_count_30m'] == 1 and ctx.loc[4, 'prior_level_fire_agree'] == 'YES', ctx.loc[4].to_dict())
+
+    # cv-015 weekend lookup: Sunday session_date missing from lp_df -> resolves >= ASC (Monday's row, not Friday's stale row)
+    lp_wknd = pd.DataFrame([
+        {'trade_date': '2026-10-16', 'level_name': 'PD_VAH', 'price': 19500.0, 'category': 'PRIOR_DAY'},
+        {'trade_date': '2026-10-19', 'level_name': 'PD_VAH', 'price': 20500.0, 'category': 'PRIOR_DAY'},
+    ])
+    wknd_fire = pd.DataFrame([
+        {**base_fire, 'id': 12, 'trade_date': '2026-10-18', 'session_date': '2026-10-18', 'fired_at': '2026-10-18 19:00:00',
+         'setup_type': 'GLOBEX_FLUSH_LONG', 'direction': 'LONG', 'session': 'GLOBEX', 'price_at_detection': 20502.0},
+    ])
+    ctx_wk = LC.compute_level_context(wknd_fire, mn_df, lp_wknd, dvl_df, acd_df, None, level_defs, cls_map).set_index('id')
+    check('cv015_weekend_asc_not_stale_fri', ctx_wk.loc[12, 'nearest_level_name'] == 'PD_VAH' and ctx_wk.loc[12, 'nearest_level_price'] == 20500.0, ctx_wk.loc[12].to_dict())
+
+    # Distance sign checks
+    check('sign_above_long_away', ctx.loc[7, 'signed_dist_pts'] == 10.0 and ctx.loc[7, 'side'] == 'AWAY' and ctx.loc[7, 'toward_dist_range'] < 0, ctx.loc[7].to_dict())
+    check('sign_above_short_toward', ctx.loc[8, 'signed_dist_pts'] == 10.0 and ctx.loc[8, 'side'] == 'TOWARD' and ctx.loc[8, 'toward_dist_range'] > 0, ctx.loc[8].to_dict())
+    check('sign_below_long_toward', ctx.loc[9, 'signed_dist_pts'] == -10.0 and ctx.loc[9, 'side'] == 'TOWARD' and ctx.loc[9, 'toward_dist_range'] > 0, ctx.loc[9].to_dict())
+    check('sign_below_short_away', ctx.loc[10, 'signed_dist_pts'] == -10.0 and ctx.loc[10, 'side'] == 'AWAY' and ctx.loc[10, 'toward_dist_range'] < 0, ctx.loc[10].to_dict())
+    check('sign_at_level', ctx.loc[11, 'signed_dist_pts'] == 0.0 and ctx.loc[11, 'side'] == 'AT', ctx.loc[11].to_dict())
+
+
+def test_level_context_prefix_invariance():
+    """Prefix-invariance on 3 real hand-picked fires (early RTH, post-IB RTH, Globex):
+    truncating all future bars/dates/fires after each fire's fired_at yields bit-identical context.
+    """
+    fires_df = pd.read_parquet(os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet'))
+    mn_df = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
+    h3_p = os.path.join(ROOT, 'scratch', 'msm', 'head3', 'features_head3_rth.parquet')
+    h3_df = pd.read_parquet(h3_p) if os.path.exists(h3_p) else None
+    full_ctx = pd.read_parquet(os.path.join(ROOT, 'scratch', 'fire_sim', 'level_context.parquet')).set_index('id')
+
+    level_defs = LC.load_app_level_defs()
+    cls_map = LC.classify_setup_types(fires_df['setup_type'].unique())
+    lp_df, dvl_df, acd_df = LC.load_db_tables(min_date='2026-01-01')
+
+    # Pick 3 deterministic real fires: 1 early RTH (<10:30), 1 post-IB RTH (>=10:30), 1 Globex
+    hm = full_ctx['fired_at'].str.slice(11, 13).astype(int) * 60 + full_ctx['fired_at'].str.slice(14, 16).astype(int)
+    id_early = int(full_ctx[(full_ctx['session'] == 'RTH') & (hm < 630)].index[0])
+    id_post_ib = int(full_ctx[(full_ctx['session'] == 'RTH') & (hm >= 630) & (full_ctx['prior_level_fire_30m'])].index[0])
+    id_gbx = int(full_ctx[(full_ctx['session'] == 'GLOBEX') & (hm < 570)].index[0])
+
+    compare_cols = [
+        'range_scale_pts', 'range_scale_source', 'nearest_level_name', 'nearest_level_price',
+        'signed_dist_pts', 'signed_dist_range', 'side', 'confluence_count',
+        'prior_level_fire_30m', 'prior_level_fire_agree',
+    ]
+
+    for fid in (id_early, id_post_ib, id_gbx):
+        row = full_ctx.loc[fid]
+        d_sess = str(row['session_date'])
+        open18 = pd.Timestamp(d_sess) - pd.Timedelta(hours=6)
+        t_sec = float((pd.Timestamp(str(row['fired_at'])) - open18).total_seconds())
+        t_fire_ts = pd.Timestamp(str(row['fired_at']))
+
+        # Strictly truncate every table to <= this fire's own moment / session_date
+        mn_pref = mn_df[(mn_df['date'] < d_sess) | ((mn_df['date'] == d_sess) & (mn_df['sec'] + 60.0 <= t_sec))].copy()
+        lp_pref = lp_df[lp_df['trade_date'] <= d_sess].copy()
+        dvl_pref = dvl_df[dvl_df['trade_date'] < d_sess].copy()
+        acd_pref = acd_df[acd_df['trade_date'] < d_sess].copy()
+        f_ts = pd.to_datetime(fires_df['fired_at'], format='mixed')
+        fires_pref = fires_df[(fires_df['id'] == fid) | (f_ts < t_fire_ts)].copy()
+        h3_pref = h3_df[h3_df['id'] == fid].copy() if h3_df is not None else None
+
+        got = LC.compute_level_context(fires_pref, mn_pref, lp_pref, dvl_pref, acd_pref, h3_pref, level_defs, cls_map).set_index('id').loc[fid]
+        for col in compare_cols:
+            a, b = got[col], row[col]
+            same = (pd.isna(a) and pd.isna(b)) or (a == b)
+            check(f'prefix_inv_{fid}_{col}', same, f'{a} != {b}')
+
+
+def test_reportcard_blind_and_look_order():
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        ctx_p = os.path.join(tmp, 'ctx.parquet')
+
+        # 1) Look MUST be logged BEFORE opening sim_path (missing sim_path must fail in look_fn first!)
+        call_order = []
+        def failing_look():
+            call_order.append('look_called')
+            raise RuntimeError('look failed before outcome read')
+
+        caught = False
+        try:
+            LRC.build_reportcard('/nonexistent/sim.parquet', ctx_p, require_look=True, look_fn=failing_look)
+        except RuntimeError as e:
+            caught = 'look failed before outcome read' in str(e)
+        check('rc_look_before_outcome_read', caught and call_order == ['look_called'], call_order)
+
+        # 2) Blind exclusion + 80% CI + thin flag (<20)
+        sim_rows = []
+        ctx_rows = []
+        for i in range(25):
+            d = f'2026-09-{(i % 10) + 1:02d}'
+            sim_rows.append(dict(
+                id=100 + i, trade_date=d, session_date=d, fired_at=f'{d} 10:00:00', create_lag_min=0.1,
+                setup_type='STOP_SWEEP_LONG', origin_status='SHADOW', is_cluster_primary=True, pass_real=True,
+                valid_geometry=True, bet_class='VALUE_FADE', base_level='STOP_SWEEP', session='RTH',
+                entry_kind='INSIDE', is_sim_forward=False, sim_forward_added_date=None, sim_forward_read_at=np.nan,
+                sim_forward_prereg=None, sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=10.0,
+            ))
+            ctx_rows.append(dict(
+                id=100 + i, range_scale_pts=100.0, range_scale_source='HEAD1_FORECAST', level_found=True,
+                nearest_level_name='PD_VAH', nearest_level_formation='PRIOR_DAY_OR_DEVELOPING',
+                abs_dist_pts=2.0, abs_dist_range=0.02, proximity_bucket='AT_LEVEL', side='AWAY',
+                toward_dist_range=-0.02, confluence_count=2, confluence_bucket='2+',
+                prior_level_fire_30m=True, prior_level_fire_agree='YES',
+            ))
+        # Blind forward row on 2026-11-13 (>= addedDate 2026-11-12) with +9999.0 MUST be masked!
+        for i in range(3):
+            sim_rows.append(dict(
+                id=900 + i, trade_date='2026-11-13', session_date='2026-11-13', fired_at='2026-11-13 10:00:00',
+                create_lag_min=0.1, setup_type='STOP_SWEEP_LONG', origin_status='ACTIVE', is_cluster_primary=True,
+                pass_real=True, valid_geometry=True, bet_class='VALUE_FADE', base_level='STOP_SWEEP', session='RTH',
+                entry_kind='INSIDE', is_sim_forward=True, sim_forward_added_date='2026-11-12', sim_forward_read_at=60,
+                sim_forward_prereg='A30', sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=9999.0,
+            ))
+            ctx_rows.append(dict(
+                id=900 + i, range_scale_pts=100.0, range_scale_source='HEAD1_FORECAST', level_found=True,
+                nearest_level_name='PD_VAH', nearest_level_formation='PRIOR_DAY_OR_DEVELOPING',
+                abs_dist_pts=2.0, abs_dist_range=0.02, proximity_bucket='AT_LEVEL', side='AWAY',
+                toward_dist_range=-0.02, confluence_count=2, confluence_bucket='2+',
+                prior_level_fire_30m=True, prior_level_fire_agree='YES',
+            ))
+        pd.DataFrame(sim_rows).to_parquet(sim_p, index=False)
+        pd.DataFrame(ctx_rows).to_parquet(ctx_p, index=False)
+
+        rc = LRC.build_reportcard(sim_p, ctx_p, require_look=True, look_fn=lambda: 777)
+        check('rc_look_id', rc['look']['id'] == 777, rc['look'])
+        check('rc_blind_masked_count', rc['counts']['n_mm'] == 25 and rc['counts']['blind_masked_mm'] == 3, rc['counts'])
+        check('rc_no_9999_leak', rc['pooled']['overall']['mean'] == 10.0 and not rc['pooled']['overall']['thin'], rc['pooled']['overall'])
+        check('rc_thin_flag', rc['pooled']['proximity']['NEAR']['n'] == 0 and rc['pooled']['proximity']['NEAR']['thin'] is True, rc['pooled']['proximity'])
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -555,4 +757,7 @@ if __name__ == '__main__':
     test_posterior_variance_and_hierarchy()
     test_setup_kind_mapping()
     test_cum_pnl_filters_and_blind_mask()
+    test_level_context_causality_and_distance_sign()
+    test_level_context_prefix_invariance()
+    test_reportcard_blind_and_look_order()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

@@ -9,6 +9,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '.
 const LB_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard.json');
 const GAP_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'live_gap.json');
 const CUM_PNL_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'cum_pnl.json');
+const LEVEL_RC_PATH = path.join(ROOT, 'scratch', 'fire_sim', 'level_reportcard.json');
 
 function summarizeBoard(board) {
   if (!board) return null;
@@ -81,6 +82,31 @@ export async function fireSimSummary() {
   } catch (e) {
     cumPnl = null;
   }
+  let levelConviction = null;
+  try {
+    if (fs.existsSync(LEVEL_RC_PATH)) {
+      const rc = JSON.parse(fs.readFileSync(LEVEL_RC_PATH, 'utf8'));
+      const mapRow = (r) => ({
+        family: r.family,
+        approximate: Boolean(r.approximate),
+        overall: r.overall,
+        proximity: r.proximity,
+        confluence: r.confluence,
+        level_fade_agree: r.level_fade_agree,
+      });
+      levelConviction = {
+        generatedAt: rc.generatedAt || null,
+        label: rc.label || 'history: hypotheses only, judged forward',
+        window: rc.window || null,
+        counts: rc.counts || {},
+        pooled: rc.pooled ? mapRow(rc.pooled) : null,
+        families: (rc.families || []).map(mapRow),
+        hypotheses: (rc.hypotheses || []).slice(0, 3),
+      };
+    }
+  } catch (e) {
+    levelConviction = null;
+  }
   const allSum = summarizeBoard(lb.all || {});
   const mmSum = summarizeBoard(lb.market_mechanics);
   const levelSum = summarizeBoard(lb.level);
@@ -104,6 +130,7 @@ export async function fireSimSummary() {
     structure: structureSum,
     other: otherSum,
     cumPnl,
+    levelConviction,
     excludedNonSimulable: lb.excluded_non_simulable || [],
     rthCount: lb.rth?.n_fires ?? 0,
     globexCount: lb.globex?.n_fires ?? 0,
