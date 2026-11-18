@@ -48,6 +48,9 @@ SELECT
 FROM jsonb_array_elements($1::jsonb) AS r
 ON CONFLICT (setup_id, sim_version) DO UPDATE SET
   trade_date = EXCLUDED.trade_date,
+  sim_exit_model = EXCLUDED.sim_exit_model,   -- Claude 2026-11-18: the update list omitted it, so a re-load never corrected the classification
+  is_cluster_primary = EXCLUDED.is_cluster_primary,
+  create_lag_min = EXCLUDED.create_lag_min,
   session_date = EXCLUDED.session_date,
   pass_real = EXCLUDED.pass_real,
   pass_mtm = EXCLUDED.pass_mtm,

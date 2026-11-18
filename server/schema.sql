@@ -31,6 +31,15 @@ END;
 $$;
 
 
+--
+-- Name: urc_forbid_change(); Type: FUNCTION; Schema: public; Owner: -
+--
+
+CREATE FUNCTION public.urc_forbid_change() RETURNS trigger
+    LANGUAGE plpgsql
+    AS $$ BEGIN RAISE EXCEPTION 'user_regime_calls is append-only: a logged call is never changed or deleted'; END; $$;
+
+
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
@@ -6096,6 +6105,57 @@ ALTER SEQUENCE public.event_window_profile_id_seq OWNED BY public.event_window_p
 
 
 --
+-- Name: fire_sim_outcomes; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.fire_sim_outcomes (
+    setup_id integer NOT NULL,
+    sim_version text NOT NULL,
+    trade_date date NOT NULL,
+    session_date date NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    expires_at timestamp without time zone,
+    create_lag_min double precision,
+    setup_type text NOT NULL,
+    origin_status text NOT NULL,
+    is_cluster_primary boolean DEFAULT false NOT NULL,
+    pass_real boolean DEFAULT false NOT NULL,
+    pass_mtm boolean DEFAULT false NOT NULL,
+    bet_class text NOT NULL,
+    strategy_family text NOT NULL,
+    base_level text NOT NULL,
+    direction text,
+    session text NOT NULL,
+    entry_kind text NOT NULL,
+    is_sim_forward boolean DEFAULT false NOT NULL,
+    sim_forward_added_date date,
+    sim_exit_model text DEFAULT 'STOP_TARGET_EXPIRY'::text NOT NULL,
+    valid_geometry boolean DEFAULT true NOT NULL,
+    filled_r boolean DEFAULT false NOT NULL,
+    fill_mode_r text,
+    outcome_r text,
+    dollars_r double precision,
+    entry_r double precision,
+    exit_r double precision,
+    t_entry_r double precision,
+    t_exit_r double precision,
+    mae_pts_r double precision,
+    mfe_pts_r double precision,
+    filled_s boolean DEFAULT false NOT NULL,
+    fill_mode_s text,
+    outcome_s text,
+    dollars_s double precision,
+    entry_s double precision,
+    exit_s double precision,
+    t_entry_s double precision,
+    t_exit_s double precision,
+    mae_pts_s double precision,
+    mfe_pts_s double precision,
+    simulated_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: forecast_models; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -11409,6 +11469,52 @@ ALTER SEQUENCE public.turn_signal_events_id_seq OWNED BY public.turn_signal_even
 
 
 --
+-- Name: user_regime_calls; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.user_regime_calls (
+    id integer NOT NULL,
+    session_kind text NOT NULL,
+    session_key date NOT NULL,
+    window_type text NOT NULL,
+    logged_at timestamp with time zone DEFAULT now() NOT NULL,
+    last_bar_ts timestamp without time zone,
+    call text NOT NULL,
+    word text NOT NULL,
+    confidence smallint NOT NULL,
+    note text,
+    context jsonb,
+    side text,
+    CONSTRAINT user_regime_calls_call_check CHECK ((call = ANY (ARRAY['TRADE'::text, 'SIT_OUT'::text]))),
+    CONSTRAINT user_regime_calls_confidence_check CHECK (((confidence >= 1) AND (confidence <= 3))),
+    CONSTRAINT user_regime_calls_session_kind_check CHECK ((session_kind = ANY (ARRAY['RTH'::text, 'GLOBEX'::text]))),
+    CONSTRAINT user_regime_calls_side_check CHECK ((((call = 'SIT_OUT'::text) AND (side = 'NONE'::text)) OR ((call = 'TRADE'::text) AND (side = ANY (ARRAY['LONG'::text, 'SHORT'::text, 'EITHER'::text]))) OR (side IS NULL))),
+    CONSTRAINT user_regime_calls_window_type_check CHECK ((window_type = ANY (ARRAY['PRE_OPEN'::text, 'INTRADAY_SHIFT'::text]))),
+    CONSTRAINT user_regime_calls_word_check CHECK ((word = ANY (ARRAY['BALANCED'::text, 'PUSH_UP'::text, 'PUSH_DOWN'::text, 'TUSSLE'::text, 'DEFENDED'::text, 'THIN'::text, 'EVENT'::text, 'OTHER'::text])))
+);
+
+
+--
+-- Name: user_regime_calls_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.user_regime_calls_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: user_regime_calls_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.user_regime_calls_id_seq OWNED BY public.user_regime_calls.id;
+
+
+--
 -- Name: vacuum_forward_labels; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12812,6 +12918,13 @@ ALTER TABLE ONLY public.turn_signal_events ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: user_regime_calls id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_regime_calls ALTER COLUMN id SET DEFAULT nextval('public.user_regime_calls_id_seq'::regclass);
+
+
+--
 -- Name: vacuum_live_events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13355,6 +13468,14 @@ ALTER TABLE ONLY public.event_calendar
 
 ALTER TABLE ONLY public.event_window_profile
     ADD CONSTRAINT event_window_profile_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: fire_sim_outcomes fire_sim_outcomes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fire_sim_outcomes
+    ADD CONSTRAINT fire_sim_outcomes_pkey PRIMARY KEY (setup_id, sim_version);
 
 
 --
@@ -14558,6 +14679,14 @@ ALTER TABLE ONLY public.dynamic_edges_mining
 
 
 --
+-- Name: user_regime_calls user_regime_calls_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.user_regime_calls
+    ADD CONSTRAINT user_regime_calls_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: vacuum_forward_labels vacuum_forward_labels_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -14979,6 +15108,20 @@ CREATE INDEX idx_dpl_trade_date ON public.daily_performance_log USING btree (tra
 --
 
 CREATE INDEX idx_edgl_checked ON public.entry_drift_guard_log USING btree (checked_at);
+
+
+--
+-- Name: idx_fire_sim_outcomes_setup_type; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_fire_sim_outcomes_setup_type ON public.fire_sim_outcomes USING btree (setup_type);
+
+
+--
+-- Name: idx_fire_sim_outcomes_trade_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_fire_sim_outcomes_trade_date ON public.fire_sim_outcomes USING btree (trade_date);
 
 
 --
@@ -15483,6 +15626,20 @@ CREATE INDEX idx_tte_event_time ON public.trade_timeline_events USING btree (eve
 --
 
 CREATE INDEX idx_tte_trade_date ON public.trade_timeline_events USING btree (trade_date);
+
+
+--
+-- Name: idx_urc_one_pre_open; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_urc_one_pre_open ON public.user_regime_calls USING btree (session_kind, session_key) WHERE (window_type = 'PRE_OPEN'::text);
+
+
+--
+-- Name: idx_urc_session; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_urc_session ON public.user_regime_calls USING btree (session_key, session_kind);
 
 
 --
@@ -19406,6 +19563,13 @@ CREATE TRIGGER update_trades_updated_at BEFORE UPDATE ON public.trades FOR EACH 
 
 
 --
+-- Name: user_regime_calls urc_no_change; Type: TRIGGER; Schema: public; Owner: -
+--
+
+CREATE TRIGGER urc_no_change BEFORE DELETE OR UPDATE ON public.user_regime_calls FOR EACH ROW EXECUTE FUNCTION public.urc_forbid_change();
+
+
+--
 -- Name: ml_verdicts ml_verdicts_model_version_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -19466,33 +19630,3 @@ ALTER TABLE ONLY public.vacuum_forward_labels
 --
 
 
-
---
--- user_regime_calls (added 2026-11-16 by scripts/migrate_user_regime_calls_20261116.mjs; appended by hand because pg_dump needs DB credentials the sandbox will not source: re-run the pg_dump command in ARCHITECTURE.md to regenerate in canonical order)
---
-
-CREATE TABLE public.user_regime_calls (
-    id integer NOT NULL,
-    session_kind text NOT NULL,
-    session_key date NOT NULL,
-    window_type text NOT NULL,
-    logged_at timestamp with time zone DEFAULT now() NOT NULL,
-    last_bar_ts timestamp without time zone,
-    call text NOT NULL,
-    word text NOT NULL,
-    confidence smallint NOT NULL,
-    note text,
-    context jsonb,
-    side text,   -- added 2026-11-16 by scripts/migrate_user_regime_calls_side_20261116.mjs: LONG | SHORT | EITHER for a TRADE call, NONE for SIT_OUT
-    CONSTRAINT user_regime_calls_side_check CHECK ((((call = 'SIT_OUT'::text) AND (side = 'NONE'::text)) OR ((call = 'TRADE'::text) AND (side = ANY (ARRAY['LONG'::text, 'SHORT'::text, 'EITHER'::text]))) OR (side IS NULL))),
-    CONSTRAINT user_regime_calls_call_check CHECK ((call = ANY (ARRAY['TRADE'::text, 'SIT_OUT'::text]))),
-    CONSTRAINT user_regime_calls_confidence_check CHECK (((confidence >= 1) AND (confidence <= 3))),
-    CONSTRAINT user_regime_calls_session_kind_check CHECK ((session_kind = ANY (ARRAY['RTH'::text, 'GLOBEX'::text]))),
-    CONSTRAINT user_regime_calls_window_type_check CHECK ((window_type = ANY (ARRAY['PRE_OPEN'::text, 'INTRADAY_SHIFT'::text]))),
-    CONSTRAINT user_regime_calls_word_check CHECK ((word = ANY (ARRAY['BALANCED'::text, 'PUSH_UP'::text, 'PUSH_DOWN'::text, 'TUSSLE'::text, 'DEFENDED'::text, 'THIN'::text, 'EVENT'::text, 'OTHER'::text])))
-);
--- id: SERIAL PRIMARY KEY (sequence public.user_regime_calls_id_seq)
-CREATE UNIQUE INDEX idx_urc_one_pre_open ON public.user_regime_calls USING btree (session_kind, session_key) WHERE (window_type = 'PRE_OPEN'::text);
-CREATE INDEX idx_urc_session ON public.user_regime_calls USING btree (session_key, session_kind);
-CREATE FUNCTION public.urc_forbid_change() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'user_regime_calls is append-only: a logged call is never changed or deleted'; END; $$;
-CREATE TRIGGER urc_no_change BEFORE DELETE OR UPDATE ON public.user_regime_calls FOR EACH ROW EXECUTE FUNCTION public.urc_forbid_change();
