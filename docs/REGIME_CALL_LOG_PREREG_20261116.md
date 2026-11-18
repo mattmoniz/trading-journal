@@ -1,3 +1,5 @@
+# RETIRED 2026-11-18 by the user ("I feel like the call logging should go"): 0 calls were ever logged; the card, route and read script were removed; table user_regime_calls is left empty in place.
+
 # Pre-registration: the user's own regime call ("trade / sit out") as the don't-trade-today judgment (written 2026-11-16 ~15:40 ET BEFORE any call exists)
 
 Origin: user 2026-11-16: "you just dont know how to instruct the system when not to trade. Its been the one issue. Understanding the visual context that i see that apparently you cant relay"; Hydrogen High review (scratch/antigravity_response.md, 2026-11-16: call-log design, read rule, blinded-clip calibration, "start the 1-tap PRE_OPEN call NOW, defer the Sierra snapshot study"); user "Yes do all 3". Goal: measure whether the user's pre-open judgment separates good days from bad days for the system's own real-basis fires, before any attempt to turn the judgment into rules. This is the third north-star goal on the research board ("a working don't-trade-today judgment", evidence log 1 / 60 days).

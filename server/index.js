@@ -88,7 +88,6 @@ import { startVacuumLiveOrders } from './services/vacuumLiveOrders.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
 import { startTellContextService } from './services/tellContextServiceManager.js';
 import volatilityRegimeRouter from './routes/volatilityRegime.js';
-import regimeCallsRouter from './routes/regimeCalls.js';
 import { runTripwireCheck } from './services/overnightTripwire.js';
 import { sendAlert } from './services/alertNotifier.js';
 import pulseReadingRouter from './routes/pulseReading.js';
@@ -434,7 +433,7 @@ app.use('/api', createACDRouter(io));
 app.use('/api', phaseChangeRouter);
 app.use('/api', setupsRouter);
 app.use('/api', volatilityRegimeRouter);
-app.use('/api', regimeCallsRouter);
+// regime call log route RETIRED 2026-11-18 (user; 0 calls ever logged); table user_regime_calls left empty in place
 app.use('/api', pulseReadingRouter);
 app.use('/api', dayTypeRouter);
 app.use('/api', globexRotationBadgeRouter);
