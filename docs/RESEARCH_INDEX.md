@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-187 documents · 364 looks since 2026-10-25 · 1313 claims since 2026-10-25
+187 documents · 365 looks since 2026-10-25 · 1314 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1029,8 +1029,8 @@ Pre-registration (FROZEN 2026-11-17 after Hydrogen High review, scratch/hydrogen
 - Claims: none recorded against this doc
 
 ## MSM_HEAD2_STAGE1A_PREREG_20261118
-Pre-registration DRAFT v3 (NOT FROZEN; drafted by Hydrogen High job 23, audited and edited by Claude 2026-11-17: 87 dates through 11-16, +-1
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+Pre-registration FROZEN 2026-11-17 22:23 ET (v3 + Amendment H1; harness PASS on 87 dates after the job 28 fixes: noise rej 3.3 percent, SD(z
+- Looks (1): #415 msm_head2_stage1a_20261118 (EXPLORE, 6 tests, 2026-11-17)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above

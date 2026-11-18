@@ -964,7 +964,9 @@ def pass_check(cell_result, cfg=CONFIG):
 # ---------------------------------------------------------------------------
 # Runner (v3, Claude 2026-11-17): outcome-blind inputs load ONCE; outcomes (real or synthetic) per run
 # ---------------------------------------------------------------------------
-RTH_OPEN_ET_S = 34200  # 09:30:00 ET in seconds after midnight ET (events dec_sec convention)
+import store  # noqa: E402
+RTH_OPEN_ET_S = store.RTH_OPEN_S  # 09:30 ET in the events' dec_sec convention = seconds since the 18:00 ET session open (55800).
+# FIX 2026-11-17 after look 415: was 34200 (seconds after midnight), which put the descriptive event-time check on the wrong clock; registered cells unaffected.
 
 
 def full_grid(cfg=CONFIG):
