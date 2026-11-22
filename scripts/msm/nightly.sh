@@ -73,6 +73,7 @@ $G scripts/fire_sim/simulate_fires.py || echo "fire_sim: simulate FAILED (non-fa
 node scripts/fire_sim/load_to_db.mjs || echo "fire_sim: load FAILED (non-fatal)"
 node scripts/fire_sim/live_gap.mjs || echo "fire_sim: live_gap FAILED (non-fatal)"
 $G scripts/fire_sim/leaderboard.py || echo "fire_sim: leaderboard FAILED (non-fatal)"
+$G scripts/fire_sim/model_r_shadow.py || echo "fire_sim: model_r_shadow FAILED (non-fatal)"
 $G scripts/fire_sim/cum_pnl.py || echo "fire_sim: cum_pnl FAILED (non-fatal)"
 echo "$D" > scratch/msm/nightly/last_done.tmp && mv scratch/msm/nightly/last_done.tmp scratch/msm/nightly/last_done
 echo "=== done $(TZ=America/New_York date +%T) ==="
