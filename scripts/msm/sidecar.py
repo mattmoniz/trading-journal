@@ -156,6 +156,14 @@ if __name__ == '__main__':
     if st_r['next_date'] != d or st_c['next_date'] != d: print('WARNING: the live state is for', st_r['next_date'], 'not', d, '(nightly job missing?); scoring with it anyway, flagged in every line')
     deploy = pickle.load(open(os.path.join(ROOT, 'scratch', 'msm', 'forward', 'models', 'CUSUM_y60_cand.pkl'), 'rb'))
     to60 = pickle.load(open(st_c['touch_heads']['to60']['model_file'], 'rb')); to15 = pickle.load(open(st_c['touch_heads']['to15']['model_file'], 'rb')); rc = st_c['touch_heads']['to60']['recalibration']
+    if not A.once:                         # 2026-11-22: save the exact state used today for parity_live_vs_batch.py (only 11-17 had one; 11-18..20 were rebuilt from the nightly logs). Non-fatal.
+        try:
+            snap = os.path.join(OUTD, f'state_used_{d}'); os.makedirs(snap, exist_ok=True)
+            for pop, st in (('RANDOM', st_r), ('CUSUM', st_c)): json.dump(st, open(os.path.join(snap, f'live_state_{pop}.json'), 'w'), indent=1)
+            mf = [st_r['model_file'], st_c['model_file'], os.path.join(ROOT, 'scratch', 'msm', 'forward', 'models', 'CUSUM_y60_cand.pkl'), st_c['touch_heads']['to60']['model_file'], st_c['touch_heads']['to15']['model_file']]
+            with open(os.path.join(snap, 'model_sha256.txt'), 'w') as f:
+                for m in mf: f.write(f"{hashlib.sha256(open(m, 'rb').read()).hexdigest()}  {os.path.relpath(m, ROOT)}\n")
+        except Exception as e: print('state snapshot failed (non-fatal):', repr(e)[:200], flush=True)
     fronts = front_contracts(d); print('fronts', fronts)
     cache = {}
     def sess(sym):
