@@ -16,11 +16,15 @@ export default function JobHealthSection({ board }) {
         badge={bad ? `${bad} need attention` : 'All healthy'}
         badgeColor={bad ? MC.red : MC.green}
       />
-      {board.roster && board.roster.gateEnabled && board.roster.state !== 'OK' && (
-        <div style={{ ...subBox, marginBottom: 8, borderLeft: `3px solid ${MC.red}`, fontSize: 13 }}>
-          <b style={{ color: MC.red }}>Live roster {board.roster.state}</b>: {board.roster.state === 'EMPTY' ? 'no setup type chosen' : 'no current roster'}; fails closed to SHADOW (last {board.roster.runDate || 'never'}).
-        </div>
-      )}
+      {board.roster && board.roster.gateEnabled && board.roster.state !== 'OK' && (() => {
+        const isEmpty = board.roster.state === 'EMPTY';
+        const rosterCol = isEmpty ? MC.amber : MC.red;
+        return (
+          <div style={{ ...subBox, marginBottom: 8, borderLeft: `3px solid ${rosterCol}`, fontSize: 13 }}>
+            <b style={{ color: rosterCol }}>Live roster {board.roster.state}</b>: {isEmpty ? 'no setup type chosen' : 'no current roster'}; fails closed to SHADOW (last {board.roster.runDate || 'never'}).{isEmpty ? ' (Sim1 forward-test setups run roster-exempt)' : ''}
+          </div>
+        );
+      })()}
       {board.failing.map((j) => (
         <div key={j.name} style={{ ...subBox, marginBottom: 6, borderLeft: `3px solid ${MC.red}`, fontSize: 13 }}>
           <div><b style={{ color: MC.red }}>{j.name}</b> failed {j.consecutiveFailures}× (last {j.latestAt}; ok {j.lastSuccessAt || 'none in 14d'})</div>

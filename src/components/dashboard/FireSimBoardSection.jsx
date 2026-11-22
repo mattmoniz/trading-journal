@@ -56,25 +56,43 @@ function CumPnlTooltip({ active, payload, label, highlightSet }) {
   );
 }
 
+const ZOOM_RANGES = [
+  { key: '1w', label: '1W', count: 5 },
+  { key: '1m', label: '1M', count: 22 },
+  { key: '3m', label: '3M', count: 65 },
+  { key: 'all', label: 'All', count: null },
+];
+
 function CumPnlChart({ cumPnl }) {
   const [mode, setMode] = useState('kinds'); // 'kinds' | 'families' | 'setups'
   const [band, setBand] = useState('realistic'); // 'realistic' | 'stress'
+  const [range, setRange] = useState('all'); // '1w' | '1m' | '3m' | 'all' (in-memory only)
 
   const { rows, lines, legendItems, topSetups, botSetups, totalSetups, highlightSet } = useMemo(() => {
     if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) {
       return { rows: [], lines: [], legendItems: [], topSetups: [], botSetups: [], totalSetups: 0, highlightSet: null };
     }
-    const dates = cumPnl.dates;
+    const allDates = cumPnl.dates;
+    const zoomCount = ZOOM_RANGES.find((z) => z.key === range)?.count ?? null;
+    const startIdx = zoomCount && allDates.length > zoomCount ? allDates.length - zoomCount : 0;
+    const dates = startIdx > 0 ? allDates.slice(startIdx) : allDates;
+    const rebase = (arr) => {
+      if (!Array.isArray(arr) || !arr.length) return [];
+      if (startIdx <= 0) return arr;
+      const base = Number(arr[startIdx - 1] ?? 0);
+      return arr.slice(startIdx).map((v) => Number(v ?? 0) - base);
+    };
+
     const bObj = cumPnl[band] || cumPnl.realistic || {};
     const lastVal = (arr) => (Array.isArray(arr) && arr.length ? Number(arr[arr.length - 1]) : 0);
 
     if (mode === 'kinds') {
       const kinds = bObj.kinds || {};
       const specs = [
-        { key: 'All', arr: bObj.all || [], color: MC.text, width: 2.5 },
-        { key: 'MARKET_MECHANICS', arr: kinds.MARKET_MECHANICS || [], color: MC.green, width: 2.1 },
-        { key: 'LEVEL', arr: kinds.LEVEL || [], color: MC.blue, width: 2.0 },
-        { key: 'STRUCTURE', arr: kinds.STRUCTURE || [], color: MC.amber, width: 2.0 },
+        { key: 'All', arr: rebase(bObj.all || []), color: MC.text, width: 2.5 },
+        { key: 'MARKET_MECHANICS', arr: rebase(kinds.MARKET_MECHANICS || []), color: MC.green, width: 2.1 },
+        { key: 'LEVEL', arr: rebase(kinds.LEVEL || []), color: MC.blue, width: 2.0 },
+        { key: 'STRUCTURE', arr: rebase(kinds.STRUCTURE || []), color: MC.amber, width: 2.0 },
       ];
       const data = dates.map((date, i) => {
         const r = { date };
@@ -87,7 +105,8 @@ function CumPnlChart({ cumPnl }) {
 
     if (mode === 'families') {
       const fams = bObj.families || {};
-      const sorted = Object.entries(fams).sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
+      const rebased = Object.entries(fams).map(([key, arr]) => [key, rebase(arr)]);
+      const sorted = rebased.sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
       const specs = sorted.map(([key, arr], idx) => ({
         key,
         arr,
@@ -105,7 +124,8 @@ function CumPnlChart({ cumPnl }) {
 
     // 'setups': all setups as thin grey lines; top 5 / bottom 5 by final value highlighted and named
     const setups = bObj.setups || {};
-    const sorted = Object.entries(setups).sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
+    const rebased = Object.entries(setups).map(([key, arr]) => [key, rebase(arr)]);
+    const sorted = rebased.sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
     const top5 = sorted.slice(0, 5);
     const topKeys = new Set(top5.map(([k]) => k));
     const bot5 = sorted.slice(-5).filter(([k]) => !topKeys.has(k)).reverse();
@@ -137,7 +157,7 @@ function CumPnlChart({ cumPnl }) {
       totalSetups: sorted.length,
       highlightSet: new Set(hiSpecs.map((s) => s.key)),
     };
-  }, [cumPnl, mode, band]);
+  }, [cumPnl, mode, band, range]);
 
   if (!cumPnl || !rows.length) return null;
 
@@ -150,9 +170,16 @@ function CumPnlChart({ cumPnl }) {
           <button type="button" onClick={() => setMode('families')} style={toggleBtnStyle(mode === 'families')}>Families</button>
           <button type="button" onClick={() => setMode('setups')} style={toggleBtnStyle(mode === 'setups')}>Every setup</button>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-          <button type="button" onClick={() => setBand('realistic')} style={toggleBtnStyle(band === 'realistic')}>REALISTIC</button>
-          <button type="button" onClick={() => setBand('stress')} style={toggleBtnStyle(band === 'stress')}>STRESS</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+            {ZOOM_RANGES.map((z) => (
+              <button key={z.key} type="button" onClick={() => setRange(z.key)} style={toggleBtnStyle(range === z.key)}>{z.label}</button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <button type="button" onClick={() => setBand('realistic')} style={toggleBtnStyle(band === 'realistic')}>REALISTIC</button>
+            <button type="button" onClick={() => setBand('stress')} style={toggleBtnStyle(band === 'stress')}>STRESS</button>
+          </div>
         </div>
       </div>
 

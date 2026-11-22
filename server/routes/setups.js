@@ -24,6 +24,7 @@ import { getMlGateFailClosedStatus } from '../services/mlLiveVetoGate.js';
 import { getAmtTellStatus } from '../services/amtTellServiceManager.js';
 import { getAmtTellSummary } from '../services/amtTellSummary.js';
 import { getAmtTellOrdersStatus } from '../services/amtTellOrders.js';
+import { getVacuumChartSummary } from '../services/vacuumChartSummary.js';
 import { FEED_WARN_MINUTES } from '../services/feedFreshness.js';
 import { getBootSelfTestState } from '../services/sierraChart/bootSelfTest.js';
 
@@ -81,6 +82,12 @@ router.get('/setups/amt-tell', async (req, res) => {
     body.orders = getAmtTellOrdersStatus();
     res.json(body);
   } catch (err) { console.error('[setups/amt-tell]', err.message); res.status(500).json({ error: err.message }); }
+});
+
+// GET /api/setups/vacuum-chart?date= -- read-only; feeds quick-check.html's Liq Pull session chart (1-min NQ closes + vacuum_live_events).
+router.get('/setups/vacuum-chart', async (req, res) => {
+  try { res.json(await getVacuumChartSummary(req.query.date)); }
+  catch (err) { console.error('[setups/vacuum-chart]', err.message); res.status(500).json({ error: err.message }); }
 });
 
 router.get('/setups/live-flags', async (req, res) => {

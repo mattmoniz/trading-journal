@@ -40,8 +40,9 @@
   #pulse-bar {
     display: flex; flex-direction: column; gap: 6px;
     background: rgba(15,23,42,0.96); border-bottom: 1px solid var(--border);
-    padding: 10px 14px 10px 46px; position: sticky; top: 0; z-index: 10; backdrop-filter: blur(10px);
+    padding: 10px 14px 10px 46px; position: relative; z-index: 10; backdrop-filter: blur(10px);
   }
+  body.tab-timeline #pulse-bar { position: sticky; top: 0; }
   /* Each group is its own wrapping row (chips keep natural size, wrap onto a 2nd
      line if needed) -- NOT a side-by-side column, which squeezed every chip to
      half width and forced overflow on a phone-width screen (2026-09-24 user report). */
@@ -188,8 +189,8 @@
      (see checkFlagsBanner/#sweep-watch). Persisted (like the collapse state it replaces) --
      unlike performanceFilter/clusterView/liveAllFilter below, this is pure navigation state,
      never hides real data within a view, so it doesn't carry that same footgun. */
-  #page-tabs { display: flex; gap: 1px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px; }
-  #page-tabs button { flex: 1; padding: 9px 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; border: none; background: rgba(15,23,42,0.8); color: var(--dim); }
+  #page-tabs { display: flex; gap: 1px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); margin-bottom: 12px; width: 100%; }
+  #page-tabs button { flex: 1; min-width: 0; padding: 9px 2px; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.02em; cursor: pointer; border: none; background: rgba(15,23,42,0.8); color: var(--dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   #page-tabs button.active { background: rgba(51,65,85,0.6); color: var(--text); }
   /* Shared Live/All + Clustered/Declustered filter row (2026-09-28, user request: "they both
      share a live and all tab i think... clustered and declustered too to make the filtering
@@ -318,7 +319,7 @@
   table.agg tr.total td { border-top: 1px solid var(--border); font-weight: 700; padding-top: 8px; }
   .setup-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; display: inline-block; vertical-align: bottom; }
 
-  canvas.equity { width: 100%; height: 140px; display: block; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; }
+  canvas.equity { width: 100%; height: 170px; display: block; background: rgba(255,255,255,0.02); border: 1px solid var(--border); border-radius: 6px; margin-bottom: 10px; }
 
   .range-filter { display: flex; gap: 6px; margin-bottom: 8px; }
   .range-btn {
@@ -378,6 +379,39 @@
   .mon-kv + .mon-kv { border-top: 1px solid rgba(148, 163, 184, 0.12); }
   .mon-kv-k { color: var(--dim); }
   .mon-kv-v { text-align: right; color: var(--text); }
+  .mon-pulse-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 8px; border-top: 1px solid rgba(148, 163, 184, 0.12); cursor: pointer; font-size: 12.5px; transition: background 0.1s; }
+  .mon-pulse-row:first-child { border-top: none; }
+  .mon-pulse-row:hover { background: rgba(255, 255, 255, 0.04); }
+  .shadow-filter-bar { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 10px; }
+  .kind-pill { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; letter-spacing: 0.03em; }
+  .kind-pill.mm { color: #38bdf8; background: rgba(56, 189, 248, 0.14); }
+  .kind-pill.lvl { color: #c4b5fd; background: rgba(167, 139, 250, 0.14); }
+  .kind-pill.str { color: #fbbf24; background: rgba(251, 191, 36, 0.14); }
+  .kind-pill.oth { color: #94a3b8; background: rgba(148, 163, 184, 0.14); }
+  .reason-pill { font-size: 10px; font-weight: 700; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; color: #cbd5e1; background: rgba(148, 163, 184, 0.12); }
+  .mdl-bp-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-bottom: 8px; }
+  @media (max-width: 440px) { .mdl-bp-grid { grid-template-columns: 1fr; } }
+  .mdl-bp-step { background: rgba(11, 17, 32, 0.55); border: 1px solid rgba(148, 163, 184, 0.18); border-radius: 8px; padding: 7px 9px; font-size: 11.5px; line-height: 1.4; }
+  .mdl-bp-step-title { font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: #93c5fd; margin-bottom: 2px; }
+  .mdl-bar-track { display: flex; height: 8px; border-radius: 999px; overflow: hidden; background: rgba(148, 163, 184, 0.14); margin: 6px 0 8px; }
+  .mdl-gate-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+  .mdl-gate-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: rgba(15, 23, 42, 0.7); color: var(--muted); cursor: pointer; font-variant-numeric: tabular-nums; }
+  .mdl-gate-pill.active { background: rgba(99, 102, 241, 0.22); border-color: rgba(99, 102, 241, 0.6); color: var(--text); }
+  .mdl-feed-card { background: rgba(15, 23, 42, 0.6); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+  .mdl-feed-card.clickable { cursor: pointer; }
+  .mdl-feed-card.clickable:hover { background: rgba(30, 41, 59, 0.72); }
+  .mdl-line1 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-width: 0; }
+  .mdl-line1 .mdl-name { font-weight: 700; font-size: 12.5px; color: var(--text); flex: 1 1 120px; min-width: 0; overflow-wrap: anywhere; }
+  .mdl-line2 { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 5px; font-size: 11.5px; color: var(--muted); line-height: 1.4; }
+  .mdl-verdict { font-size: 10.5px; font-weight: 700; padding: 2px 7px; border-radius: 4px; flex-shrink: 0; letter-spacing: 0.03em; }
+  .mdl-verdict.acc { color: #22c55e; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); }
+  .mdl-verdict.rej { color: #f59e0b; background: rgba(245, 158, 11, 0.14); border: 1px solid rgba(245, 158, 11, 0.35); }
+  .mdl-verdict.dedup { color: #94a3b8; background: rgba(148, 163, 184, 0.14); border: 1px solid rgba(148, 163, 184, 0.28); }
+  .mdl-line3 { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+  .mdl-chip { font-family: "SF Mono", "Cascadia Code", Consolas, monospace; font-size: 10.5px; padding: 2px 6px; border-radius: 4px; background: rgba(148, 163, 184, 0.1); color: #cbd5e1; max-width: 100%; overflow-wrap: anywhere; }
+  #models-agg table.agg { font-size: 12px; }
+  #models-agg table.agg th, #models-agg table.agg td { padding-left: 4px; padding-right: 4px; }
+  #models-agg .setup-name { max-width: 132px; }
 </style>
 </head>
 <body>
@@ -394,6 +428,11 @@
   <a onclick="jumpTo('setup-card')">Active Setup</a>
   <a onclick="switchPageTab('timeline')">Session Timeline</a>
   <a onclick="switchPageTab('performance')">Performance</a>
+  <a onclick="switchPageTab('ml')">Models</a>
+  <a onclick="switchPageTab('shadow')">Shadow</a>
+  <a onclick="switchPageTab('vacuum')">Liq Pull Chart</a>
+  <a onclick="switchPageTab('tell')">Tell</a>
+  <a onclick="switchPageTab('poc')">POC Gate</a>
   <a href="/setup-performance">Setup Performance →</a>
   <a href="/loss-prevention">Loss Prevention →</a>
   <a onclick="switchPageTab('monitor')">Monitor &amp; Learning</a>
@@ -409,30 +448,27 @@
     <div id="vol-regime-card" onclick="openVolRegimeHistoryModal()"></div>
     <div id="pulse-reading-card"></div>
     <div id="day-type-card"></div>
+    <button id="mgi-toggle-btn" type="button" class="chip" onclick="toggleMgiTray()" style="cursor:pointer;color:var(--text);">
+      <span class="lbl">MGI</span><span id="mgi-toggle-val" class="val mono" style="font-size:12px;color:var(--dim)">▾</span>
+    </button>
   </div>
+  <div id="mgi-day-context-tray" style="display:none;margin:0 0 14px;"></div>
   <div id="setup-card"></div>
   <div id="standalone-position-card"></div>
   <div id="sweep-watch"></div>
 
-  <!-- Timeline/Performance tab switch + shared Live/All + Clustered/Declustered filter row
-       (2026-09-28) -- see the CSS comment above for the full rationale. -->
+  <!-- Timeline/Performance tab switch + shared Live/All + Clustered/Declustered filter row -->
   <div id="page-tabs">
     <button data-ptab="timeline">Timeline</button>
-    <button data-ptab="performance">Performance</button>
-    <button data-ptab="ml">ML</button>
+    <button data-ptab="performance">Perf</button>
+    <button data-ptab="ml">Models</button>
     <button data-ptab="shadow">Shadow</button>
     <button data-ptab="monitor">Monitor</button>
   </div>
   <div id="shared-filter-row">
-    <!-- POC Gate is a THIRD pill inside this same toggle (2026-10-14, user request: "the
-         third view or toggle besides live and all trades") -- not a separate box beside it.
-         See renderSharedFilters()/onLiveAllOrPocPick() for the wiring: Live/All still only
-         filter origin_status within Timeline/Performance (liveAllFilter, deliberately NOT
-         persisted -- see its own declaration comment for the standing hard rule this
-         protects), POC Gate switches pageTab to 'poc' (which IS persisted, same as every
-         other tab choice). -->
     <div id="liveall-toggle" class="perf-toggle"></div>
     <div id="cluster-toggle" class="perf-toggle"></div>
+    <div id="subview-pills" class="perf-toggle" style="margin-left:auto;"></div>
   </div>
 
   <div id="tab-panel-timeline">
@@ -463,7 +499,13 @@
     </div>
     <div id="shadow-body">
       <div id="shadow-stats"></div>
-      <div style="margin:8px 0 10px;"><div id="shadow-reason-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div></div>
+      <canvas id="shadow-equity" class="equity"></canvas>
+      <div class="shadow-filter-bar">
+        <div id="shadow-mode-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div>
+        <div id="shadow-kind-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div>
+        <div id="shadow-session-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div>
+      </div>
+      <div style="margin:0 0 10px;"><div id="shadow-reason-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div></div>
       <div id="shadow-list"><div class="loading">Loading…</div></div>
     </div>
   </div>
@@ -495,6 +537,12 @@
     <div id="tell-body"><div class="loading">loading…</div></div>
   </div>
 
+  <!-- Liq Pull session chart tab (mirrors Tell panel: 1-min NQ closes + vacuum_live_events with track/taken toggles) -->
+  <div id="tab-panel-vacuum" style="display:none">
+    <div class="tab-head"><h2>Liquidity Pull &mdash; session chart</h2></div>
+    <div id="vacuum-body"><div class="loading">loading…</div></div>
+  </div>
+
   <div id="tab-panel-poc" style="display:none">
     <div class="tab-head">
       <h2 id="poc-title">POC Gate</h2>
@@ -515,10 +563,11 @@
   <div class="section-block" id="sec-performance">
     <h2>Performance</h2>
     <div id="range-filter" class="range-filter">
-      <button class="range-btn" data-range="today">Today</button>
-      <button class="range-btn" data-range="week">Week</button>
-      <button class="range-btn" data-range="month">Month</button>
-      <button class="range-btn" data-range="year">Year</button>
+      <button class="range-btn" data-range="today">Intraday</button>
+      <button class="range-btn" data-range="1d">1D</button>
+      <button class="range-btn" data-range="week">1W</button>
+      <button class="range-btn" data-range="month">1M</button>
+      <button class="range-btn" data-range="year">1Y</button>
       <button class="range-btn" data-range="all">All</button>
     </div>
     <div id="range-label" class="range-label"></div>
@@ -531,40 +580,52 @@
     <div id="range-agg" style="margin-top:14px;"><div class="loading">Loading…</div></div>
   </div>
 
-  <!-- ML Performance tab (2026-10-04, user request: "add ML performance right before shadow
-       so i can access it there and see the trades it picks... I want the ML tab to be
-       displayed like the performance tab") -- same Today/Week/Month/Year/All range filter +
-       stats-row + equity-curve shape as #sec-performance above, applied to the ML
-       meta-labeling silo's two populations (All scored vs ML-Approved) instead of one
-       account. Was a "tap for full detail" modal before this; see renderMlTab()'s own header
-       comment in the script block below for the full history. RTH only, matches Performance
-       -- does not include the live Globex VETO gate's own scored candidates. -->
+  <!-- Models tab (#sec-ml): Decision Explorer + Legacy Oct-25 RTH Meta-Labeler Silo drawer -->
   <div class="section-block" id="sec-ml" style="display:none">
-    <h2>ML Performance</h2>
-    <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">Fully isolated -- never changes what fires as a real alert. Scored across every level individually (not collapsed to one cluster "winner"). Out-of-sample = genuinely never seen by the model during training, the only honest comparison.</div>
-    <div id="ml-tab-model-line" style="font-size:11px;color:var(--dim);margin-bottom:8px;"></div>
-    <div id="ml-tab-sample-tabs" class="range-filter" style="margin-bottom:6px;"></div>
-    <div id="ml-tab-range-tabs" class="range-filter"></div>
-    <div id="ml-tab-range-label" class="range-label"></div>
+    <h2>Models &amp; Decision Explorer</h2>
+    <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">All setups that fire, accept/reject gates, and non-blind P&amp;L. Sim1 forward-test P&amp;L stays sealed until N=60.</div>
+    <div id="models-range-tabs" class="range-filter"></div>
+    <div id="models-stream-tabs" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;margin-bottom:8px;"></div>
+    <div id="models-range-label" class="range-label"></div>
 
-    <div class="perf-head-row">
-      <div class="perf-subhead" style="color:#3b82f6;">All Trades</div>
-    </div>
-    <div id="ml-tab-all-stats" class="range-stats-row"></div>
+    <div id="models-decision-funnel" style="margin-bottom:12px;"></div>
 
-    <div class="perf-head-row" style="margin-top:10px;">
-      <div class="perf-subhead" style="color:#c4b5fd;">ML-Approved</div>
-    </div>
-    <div id="ml-tab-take-stats" class="range-stats-row"></div>
+    <div id="models-chart-mode-tabs" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;margin-bottom:8px;"></div>
+    <div id="models-stats" class="range-stats-row"></div>
+    <canvas id="models-equity" class="equity"></canvas>
 
-    <div class="perf-head-row" style="margin-top:10px;">
-      <div class="perf-subhead" style="color:#94a3b8;">ML-Vetoed</div>
-    </div>
-    <div id="ml-tab-veto-stats" class="range-stats-row"></div>
+    <div id="models-decision-feed" style="margin:12px 0 16px;"></div>
+    <div id="models-agg" style="margin-top:14px;margin-bottom:18px;"><div class="loading">Loading…</div></div>
 
-    <canvas id="ml-tab-canvas" class="equity" style="margin-top:10px;"></canvas>
-    <div id="ml-tab-step-trail" style="margin-top:14px;"></div>
-    <div id="ml-tab-trades" style="margin-top:10px;"></div>
+    <details id="legacy-ml-silo-drawer" class="mon-drawer" style="border-left:3px solid #94a3b8;margin-top:14px;">
+      <summary>Legacy Oct-25 RTH Meta-Labeler Silo <span class="mon-drawer-sub">Log-only, Inverted OOS</span></summary>
+      <div style="margin-top:10px;">
+        <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">Fully isolated -- never changes what fires as a real alert. Scored across every level individually (not collapsed to one cluster "winner"). Out-of-sample = genuinely never seen by the model during training, the only honest comparison.</div>
+        <div id="ml-tab-model-line" style="font-size:11px;color:var(--dim);margin-bottom:8px;"></div>
+        <div id="ml-tab-sample-tabs" class="range-filter" style="margin-bottom:6px;"></div>
+        <div id="ml-tab-range-tabs" class="range-filter"></div>
+        <div id="ml-tab-range-label" class="range-label"></div>
+
+        <div class="perf-head-row">
+          <div class="perf-subhead" style="color:#3b82f6;">All Trades</div>
+        </div>
+        <div id="ml-tab-all-stats" class="range-stats-row"></div>
+
+        <div class="perf-head-row" style="margin-top:10px;">
+          <div class="perf-subhead" style="color:#c4b5fd;">ML-Approved</div>
+        </div>
+        <div id="ml-tab-take-stats" class="range-stats-row"></div>
+
+        <div class="perf-head-row" style="margin-top:10px;">
+          <div class="perf-subhead" style="color:#94a3b8;">ML-Vetoed</div>
+        </div>
+        <div id="ml-tab-veto-stats" class="range-stats-row"></div>
+
+        <canvas id="ml-tab-canvas" class="equity" style="margin-top:10px;height:190px;"></canvas>
+        <div id="ml-tab-step-trail" style="margin-top:14px;"></div>
+        <div id="ml-tab-trades" style="margin-top:10px;"></div>
+      </div>
+    </details>
   </div>
 </div>
 
@@ -601,6 +662,64 @@ function isLongSetupType(setupType) {
   if (base.endsWith('DOWN')) return false;
   return null;
 }
+// KEEP IN SYNC with server/config/setupTypes.js (MARKET_MECHANICS_PREFIXES + setupKind)
+const MARKET_MECHANICS_PREFIXES = [
+  'AMT_TELL_',
+  'VACUUM_EXP_',
+  'STOP_SWEEP_',
+  'FAILED_SWEEP_REVERSAL_',
+  'RTH_FLUSH_',
+  'GLOBEX_FLUSH_',
+  'POC_ROTATION_JOIN_',
+  'OPEN_DRIVE_',
+  'OPENING_DRIVE_15MIN_',
+  'IB_LOW_PNR_',
+  'MAJOR_PIVOT_DEFENDED_BREAK_',
+  'MINOR_DEFENDED_LEVEL_',
+  'STALL_DEFENDED_LEVEL_',
+  'OVERNIGHT_ORDERFLOW_',
+  'MOMENTUM_CHASE_',
+  'FAILED_AUCTION_',
+  'BRACKET_BREAKOUT_',
+  'STACK_VOL_BREAK_',
+  'VWAP_RECLAIM_',
+  'VALUE_AREA_RESPONSIVE_',
+];
+function classifySetupKind(setupType) {
+  if (typeof setupType !== 'string' || !setupType) return 'OTHER';
+  if (MARKET_MECHANICS_PREFIXES.some(p => setupType.startsWith(p)) || setupType.includes('_SWEEP_REVERSAL_')) {
+    return 'MARKET_MECHANICS';
+  }
+  if (setupType.includes('_FADE') || setupType.startsWith('VWAP_MAGNET_') || setupType.startsWith('GLOBEX_VWAP_MAGNET_')) {
+    return 'LEVEL';
+  }
+  if (setupType === 'IB_BULLISH' || setupType === 'IB_BEARISH' || setupType.startsWith('A_') || setupType.startsWith('C_') || setupType.startsWith('TRT')) {
+    return 'STRUCTURE';
+  }
+  return 'OTHER';
+}
+
+// KEEP IN SYNC with scripts/lib/simForwardTestSummary.mjs (the 12 SIM_FORWARD_TEST setup types)
+const SIM_FORWARD_START_BY_TYPE = {
+  IB_HIGH_FADE_SHORT: '2026-11-12 08:55:00',
+  STOP_SWEEP_LONG: '2026-11-12 08:55:00',
+  STOP_SWEEP_SHORT: '2026-11-12 08:55:00',
+  FLOOR_PIVOT_FADE_SHORT_OVERNIGHT: '2026-11-12 08:55:00',
+  GLOBEX_VWAP_FADE_SHORT: '2026-11-12 08:55:00',
+  MAJOR_PIVOT_DEFENDED_BREAK_SHORT: '2026-11-13 07:55:48',
+  OPEN_DRIVE_LONG: '2026-11-13 07:55:48',
+  FLOOR_R1_FADE_SHORT_OVERNIGHT: '2026-11-13 07:55:48',
+  VALUE_AREA_RESPONSIVE_SHORT: '2026-11-13 07:55:48',
+  PD_SESSION_MID_FADE_SHORT_OVERNIGHT: '2026-11-13 07:55:48',
+  CAM_S1_FADE_LONG: '2026-11-13 07:55:48',
+  FLOOR_R3_FADE_SHORT: '2026-11-13 07:55:48',
+};
+function isBlindForwardRow(s) {
+  if (!s || s.origin_status !== 'ACTIVE') return false;
+  const start = SIM_FORWARD_START_BY_TYPE[s.setup_type];
+  return Boolean(start && (s.fired_at_str || '') >= start);
+}
+
 // KEEP IN SYNC with MarketPulseBar.jsx's sigmaColor() -- same 1.5σ/1σ thresholds, duplicated
 // because this is a standalone page that can't import that module.
 function sigmaColor(s) {
@@ -809,6 +928,1000 @@ function renderVolRegimeHistoryChart(canvasId, rows, band) {
 // Performance section. RTH only (see mlSiloService.js's own GLOBEX_EXCLUSION_SQL header
 // comment) -- the real live ML VETO gate also scores Globex candidates (mlLiveVetoGate.js,
 // 6pm-10am ET), but that population isn't shown on this page.
+// ---- Active Models & Decision Explorer (in-memory only, never persisted, cv-049) ----
+let lastData = null;
+let modelsTellCache = null;
+let modelsRowById = new Map();
+let modelsRange = 'today';
+let modelStreamFilter = 'sim1';
+let modelsGateFilter = 'accepted';
+let modelsChartMode = 'accepted';
+let modelsFeedExpanded = false;
+let modelsInitialLoad = true;
+let modelsRowsCache = [];
+let modelsTargetDate = null;
+let modelsRangeLabel = '';
+let modelsLoadedOnce = false;
+let modelsRequestSeq = 0;
+
+const MODEL_STREAM_OPTIONS = [
+  ['sim1', 'Sim1 (All Gates)'],
+  ['sft', 'Sim1 Fwd (12)'],
+  ['vac', 'Liq Pull'],
+  ['tell', 'AMT Tell'],
+  ['ovn', 'OVN Flow'],
+  ['poc', 'POC Join'],
+  ['argon', 'Argon'],
+  ['mm', 'Mkt Mech'],
+  ['level', 'Level'],
+  ['structure', 'Structure'],
+  ['all', 'All Real'],
+  ['overlay', 'Kinds Overlay'],
+];
+
+const MODEL_BLUEPRINTS = {
+  sim1: [
+    'All level, market-mechanics & structure touches across RTH + Globex.',
+    'Live Roster (or Sim1/Tell/Vac exemption) → Open Slot / Opp-Dir / Cooldown / Breaker → Cluster Primary.',
+    '1 MNQ on Sim1; each setup uses its calibrated stop, T1, or time exit.'
+  ],
+  sft: [
+    '12 pre-registered A30/b/c/d forward-test streams (5 from 11-12, 7 from 11-13).',
+    'Roster-exempt on Sim1 (DTC_AUTO_REARM_SAFE); gated by Open Slot, Opp-Dir, Cooldown & Cluster.',
+    '1 MNQ Sim1; P&L strictly sealed 🔒 until each stream reaches N=60 (30 for Major Pivot Short).'
+  ],
+  vac: [
+    '|Z_ROC10| > 2.0 on 500-contract bars (momentum burst ignition).',
+    '1 position at a time per track (taken=true vs TRACK BUSY), Globex level gate, hard flat.',
+    'Market entry, stop 2.5×EMA10(TR), 30-bar hold or session flat (09:29:50 / 15:55 ET).'
+  ],
+  tell: [
+    'Node-ladder volume book read (A, L, fast, flip, osc, strides) on 500-contract bars.',
+    'V1 Split inside 10:00–14:30 ET orders Sim1; V1P (09:30–10:00), V3 & Whole are watch-only.',
+    'Stop behind 2nd node; fade-after-break, 120m timeout, or 15:55 EOD flatten.'
+  ],
+  ovn: [
+    'Overnight orderflow leg count & flow% threshold across Globex swing legs.',
+    'Globex session window; max 1 overnight leg fire, carried forward into RTH.',
+    '1 MNQ Sim1 market entry; afternoon RTH expiry or stop.'
+  ],
+  poc: [
+    '65-pt rotation leg joining away from developing POC.',
+    'Logged to POC tab only (POC_JOIN_TAB_ONLY) — does not send live orders.',
+    'Time-based shadow tracking for prospective research.'
+  ],
+  argon: [
+    'Argon pullback-reclaim (CAND) vs fast-flow control (FFC) on live tape.',
+    'Shadow-only logger (no live orders); evaluated over 10/30/60-bar horizons.',
+    'Signed points from reclaim close before ~2 pt round-trip cost.'
+  ],
+  mm: [
+    'Market-mechanics setups (Tell, Vac, Sweeps, Flushes, Drives, Defended, OVN Flow).',
+    'Same Sim1 eligibility, slot, cooldown & cluster gates as active roster/exempt paths.',
+    'Setup-specific stops & targets or designed bar-count / time exits.'
+  ],
+  level: [
+    'Level fades & VWAP magnets (IB, Cam, Floor, PD, Globex VWAP).',
+    'Currently monitor-only on empty roster (except Sim1 Fwd exempt fade types).',
+    'Resting limit at level with calibrated optimal stop & T1.'
+  ],
+  structure: [
+    'Opening Range & IB structure setups (A_, C_, TRT, IB_BULLISH/BEARISH).',
+    'Live Roster / calibration gate + slot, cooldown & cluster checks.',
+    'Structure-defined stop & T1 / session close.'
+  ],
+  all: [
+    'All real ACTIVE + SHADOW setups (synthetic BACKFILL/UNKNOWN excluded).',
+    'Shows full accept/reject split across every gate and setup kind.',
+    'Blind Sim1 forward-test P&L remains masked 🔒 across all blocks.'
+  ],
+  overlay: [
+    'Cross-kind comparison: Market Mechanics vs Level vs Structure.',
+    'Cluster-deduped primary rows only; blind forward-test rows excluded.',
+    'Shared resolved-time X-axis comparing cumulative non-blind P&L by kind.'
+  ],
+};
+
+const GATE_BUCKET_META = {
+  accepted:   { label: 'Accepted',     short: 'Accepted',      color: '#22c55e' },
+  slot:       { label: 'Slot / Risk',  short: 'Slot / Risk',   color: '#f59e0b' },
+  cooldown:   { label: 'Cooldown/Win', short: 'Cooldown/Win',  color: '#fb923c' },
+  roster:     { label: 'Roster',       short: 'Roster',        color: '#a78bfa' },
+  suppressed: { label: 'Suppressed',   short: 'Suppressed',    color: '#ef4444' },
+  eval:       { label: 'Eval / Watch', short: 'Eval / Watch',  color: '#38bdf8' },
+  sibling:    { label: 'Sibling/Dup',  short: 'Sibling/Dup',   color: '#64748b' },
+  unlogged:   { label: 'Hist Shadow',  short: 'Hist Shadow',   color: '#94a3b8' },
+};
+
+function classifyModelDecision(item) {
+  if (!item) return { bucket: 'unlogged', group: 'rejected', verdictClass: 'rej', verdictBadge: '✗ UNKNOWN', shortReason: '' };
+  if (item._kind === 'vac_det') {
+    const isOrderSkip = item.vacRow?.taken === true;
+    return {
+      bucket: 'slot',
+      group: 'rejected',
+      verdictClass: 'rej',
+      verdictBadge: isOrderSkip ? '✗ REJECTED · ORDER GATE' : '✗ REJECTED · TRACK BUSY',
+      shortReason: isOrderSkip
+        ? ('Skipped at order gate (' + (item.track === 'GBX' ? 'Globex' : 'RTH') + ' track, no Sim1 order).')
+        : ('Another ' + (item.track === 'GBX' ? 'Globex' : 'RTH') + ' liquidity-pull position was already open (1 pos/track max).'),
+    };
+  }
+  if (item._kind === 'argon_det') {
+    return {
+      bucket: 'eval',
+      group: 'rejected',
+      verdictClass: 'dedup',
+      verdictBadge: '✗ SHADOW · ARGON LOG',
+      shortReason: 'Shadow-only pullback-reclaim log (CAND); no live orders.',
+    };
+  }
+  if (item._kind === 'tell_det') {
+    const t = item.tellRow || {};
+    const linked = Boolean(t.active_setup_id || (t.order_state && /^LINKED/.test(t.order_state)));
+    if (linked) {
+      return {
+        bucket: 'accepted',
+        group: 'accepted',
+        verdictClass: 'acc',
+        verdictBadge: '✓ ACCEPTED · LINKED TO SIM1',
+        shortReason: t.order_state === 'LINKED_C' ? 'Linked to Sim1 (flipped via Book C).' : t.order_state === 'LINKED_B' ? 'Linked to Sim1 (Book B edge stop).' : 'V1 Split signal linked to Sim1 order #' + (t.active_setup_id || '?') + '.',
+      };
+    }
+    if (t.book !== 'V1' || t.bar_rule !== 'split') {
+      return {
+        bucket: 'eval',
+        group: 'rejected',
+        verdictClass: 'dedup',
+        verdictBadge: '✗ SHADOW BOOK',
+        shortReason: (t.book || 'Watch') + ' (' + (t.bar_rule || 'split') + ' reading) is logged only — never sends live orders.',
+      };
+    }
+    const os = String(t.order_state || 'SKIPPED');
+    let bucket = 'suppressed';
+    if (/SLOT|OPEN|POS|BUSY/.test(os)) bucket = 'slot';
+    else if (/WINDOW|TIME|HOUR/.test(os)) bucket = 'cooldown';
+    else if (/DISABLED|PAUSED/.test(os)) bucket = 'suppressed';
+    return {
+      bucket,
+      group: 'rejected',
+      verdictClass: 'rej',
+      verdictBadge: '✗ REJECTED · ORDER GATE',
+      shortReason: 'Not ordered: ' + os.replace(/^SKIPPED_/, '').replace(/_/g, ' ').toLowerCase() + '.',
+    };
+  }
+
+  // Standard active_setups row
+  const s = item;
+  if (s.origin_status === 'ACTIVE') {
+    const isBlind = isBlindForwardRow(s);
+    const isFwd = Object.prototype.hasOwnProperty.call(SIM_FORWARD_START_BY_TYPE, s.setup_type);
+    const sibCnt = Array.isArray(s.selected_over) ? s.selected_over.length : 0;
+    const verdictBadge = isBlind ? '✓ ACCEPTED · FWD TEST' : (s.broker_confirmed ? '✓ ACCEPTED · FILLED' : '✓ ACCEPTED · SIM1');
+    const shortReason = sibCnt > 0
+      ? ('Won slot over ' + sibCnt + ' sibling' + (sibCnt === 1 ? '' : 's') + (isFwd ? ' · roster-exempt fwd test' : ''))
+      : (isFwd ? 'Roster-exempt Sim1 forward test' : (s.broker_note && /^No broker order/.test(s.broker_note) ? s.broker_note : 'Passed all Sim1 eligibility & risk gates'));
+    return { bucket: 'accepted', group: 'accepted', verdictClass: 'acc', verdictBadge, shortReason };
+  }
+
+  const code = abbrevReasonCode(s);
+  if (s.is_cluster_primary === false || code === 'CLUSTER_LOSS' || code === 'CLUSTER_SIBLING_TOUCH_CREDIT' || code === 'CLUSTER_ALREADY_FIRED' || code === 'EARLY_TOUCH_BACKFILL') {
+    const verdictBadge = code === 'EARLY_TOUCH_BACKFILL' ? '✗ DEDUPED · CATCHUP' : code === 'CLUSTER_ALREADY_FIRED' ? '✗ DEDUPED · REFIRE' : '✗ DEDUPED · SIBLING';
+    const shortReason = code === 'EARLY_TOUCH_BACKFILL' ? 'Early-touch catch-up after restart; recorded for calibration only.'
+      : code === 'CLUSTER_ALREADY_FIRED' ? 'This exact level already fired once today.'
+      : 'Lost same-instant cluster competition to primary touch; kept for calibration credit.';
+    return { bucket: 'sibling', group: 'deduped', verdictClass: 'dedup', verdictBadge, shortReason };
+  }
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS') {
+    const badgeMap = {
+      NO_ACTIVE_SLOT_PERSIST: '✗ REJECTED · SLOT BUSY',
+      OPPOSITE_DIRECTION_OPEN: '✗ REJECTED · OPP OPEN',
+      CASCADE_BREAKER: '✗ REJECTED · BREAKER',
+      MAX_DAILY_LOSS: '✗ REJECTED · DAILY LOSS',
+    };
+    const reasonMap = {
+      NO_ACTIVE_SLOT_PERSIST: 'Another position was already open in the active slot.',
+      OPPOSITE_DIRECTION_OPEN: 'Opposite-direction position was already open.',
+      CASCADE_BREAKER: 'Cascade-breaker risk gate paused new entries.',
+      MAX_DAILY_LOSS: 'Session daily loss limit reached.',
+    };
+    return { bucket: 'slot', group: 'rejected', verdictClass: 'rej', verdictBadge: badgeMap[code], shortReason: reasonMap[code] };
+  }
+  if (code === 'SAME_TYPE_REFIRE_COOLDOWN' || code === 'SAME_TYPE_REFIRE' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'LIVE_TIME_WINDOW' || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'EVENT_BLACKOUT') {
+    const verdictBadge = code === 'LIVE_TIME_WINDOW' ? '✗ REJECTED · TIME WINDOW' : code === 'EVENT_BLACKOUT' ? '✗ REJECTED · BLACKOUT' : '✗ REJECTED · COOLDOWN';
+    const shortReason = code === 'LIVE_TIME_WINDOW' ? 'Outside setup live trading time window.'
+      : code === 'EVENT_BLACKOUT' ? 'Scheduled macro/news blackout window.'
+      : code.startsWith('CROSS_DIRECTION_FAST_FLIP') ? 'Blocked by cross-direction fast-flip cooldown.'
+      : code === 'POST_WIN_OPP_FAMILY_REV' ? 'Same-family win just closed in opposite direction.'
+      : 'Recent same-setup refire cooldown.';
+    return { bucket: 'cooldown', group: 'rejected', verdictClass: 'rej', verdictBadge, shortReason };
+  }
+  if (code === 'LIVE_ROSTER_UNAVAILABLE' || code === 'NOT_ON_LIVE_ROSTER') {
+    return {
+      bucket: 'roster',
+      group: 'rejected',
+      verdictClass: 'rej',
+      verdictBadge: code === 'LIVE_ROSTER_UNAVAILABLE' ? '✗ REJECTED · ROSTER EMPTY' : '✗ REJECTED · NOT ON ROSTER',
+      shortReason: code === 'LIVE_ROSTER_UNAVAILABLE' ? 'Live roster is empty (monitor-only unless Sim1-exempt).' : 'Setup type not on active live roster.',
+    };
+  }
+  if (code === 'SUPPRESSED_FADE' || code === 'SUPPRESSED_OTHER' || code === 'PERFORMANCE_BELOW_THRESHOLD' || code === 'STOP_NEVER_SWEPT' || code === 'UNCALIBRATED_TRAIL_VARIANT' || code === 'STOP_SWEEP_PAUSED' || code === 'SKIPPED_DISABLED' || code === 'NOT_LIVE_ELIGIBLE' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE') {
+    return {
+      bucket: 'suppressed',
+      group: 'rejected',
+      verdictClass: 'rej',
+      verdictBadge: '✗ REJECTED · ' + code.replace(/_/g, ' ').slice(0, 18),
+      shortReason: blockedReasonText(s).split('.')[0] + '.',
+    };
+  }
+  if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'POC_JOIN_TAB_ONLY' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW') {
+    const verdictBadge = code === 'POC_JOIN_TAB_ONLY' ? '✗ SHADOW · POC TAB' : code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' ? '✗ SHADOW · NO LIVE PATH' : '✗ REJECTED · UNDER EVAL';
+    return { bucket: 'eval', group: 'rejected', verdictClass: 'rej', verdictBadge, shortReason: blockedReasonText(s).split('.')[0] + '.' };
+  }
+  return {
+    bucket: 'unlogged',
+    group: 'rejected',
+    verdictClass: 'rej',
+    verdictBadge: code === 'NO_REASON_RECORDED' ? '✗ REJECTED · HIST SHADOW' : ('✗ REJECTED · ' + code.replace(/_/g, ' ').slice(0, 18)),
+    shortReason: code === 'NO_REASON_RECORDED' ? 'Historical SHADOW primary (gate reason not backfilled in range-summary).' : blockedReasonText(s).split('.')[0] + '.',
+  };
+}
+
+function filterModelStreamRows(rows, stream) {
+  if (stream === 'sim1' || stream === 'all' || stream === 'overlay') return rows;
+  if (stream === 'sft') return rows.filter(s => Object.prototype.hasOwnProperty.call(SIM_FORWARD_START_BY_TYPE, s.setup_type));
+  if (stream === 'vac') return rows.filter(s => (s.setup_type || '').startsWith('VACUUM_EXP_'));
+  if (stream === 'tell') return rows.filter(s => (s.setup_type || '').startsWith('AMT_TELL_'));
+  if (stream === 'ovn') return rows.filter(s => (s.setup_type || '').startsWith('OVERNIGHT_ORDERFLOW_'));
+  if (stream === 'poc') return rows.filter(s => (s.setup_type || '').startsWith('POC_ROTATION_JOIN_'));
+  if (stream === 'argon') return rows.filter(s => (s.setup_type || '').startsWith('ARGON_'));
+  if (stream === 'mm') return rows.filter(s => classifySetupKind(s.setup_type) === 'MARKET_MECHANICS');
+  if (stream === 'level') return rows.filter(s => classifySetupKind(s.setup_type) === 'LEVEL');
+  if (stream === 'structure') return rows.filter(s => classifySetupKind(s.setup_type) === 'STRUCTURE');
+  return rows;
+}
+
+function renderModelsControls() {
+  const rEl = $('models-range-tabs');
+  if (rEl) {
+    rEl.innerHTML = [['today', 'Intraday'], ['1d', '1D'], ['week', '1W'], ['month', '1M'], ['year', '1Y'], ['all', 'All']].map(([val, label]) =>
+      '<button class="range-btn ' + (modelsRange === val ? 'active' : '') + '" data-models-range="' + val + '">' + label + '</button>'
+    ).join('');
+    rEl.querySelectorAll('button').forEach(b => b.addEventListener('click', () => loadModelsRange(b.dataset.modelsRange)));
+  }
+  renderToggle('models-stream-tabs', MODEL_STREAM_OPTIONS, modelStreamFilter, (v) => {
+    modelStreamFilter = v;
+    modelsGateFilter = 'all';
+    modelsFeedExpanded = false;
+    renderModelsControls();
+    renderModelsExplorer();
+  });
+  renderToggle('models-chart-mode-tabs', [
+    ['compare', 'Accept vs Reject'],
+    ['accepted', 'Accepted'],
+    ['rejected', 'Rejected'],
+    ['combined', 'Combined'],
+  ], modelsChartMode, (v) => {
+    modelsChartMode = v;
+    modelsFeedExpanded = false;
+    renderModelsControls();
+    renderModelsExplorer();
+  });
+}
+
+async function loadModelsRange(range) {
+  modelsRange = range;
+  renderModelsControls();
+  const reqId = ++modelsRequestSeq;
+  const statsEl = $('models-stats');
+  if (statsEl) statsEl.innerHTML = '<span style="color:var(--dim);">Loading…</span>';
+  try {
+    const fetchRange = range === '1d' ? 'month' : range;
+    const tasks = [
+      fetch('/api/setups/range-summary?range=' + fetchRange + '&origin=all&sessions=all', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      !lastData ? fetch('/api/setups/today', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(() => null) : Promise.resolve(lastData),
+      (!monitorLast || range === 'today') ? fetch('/api/setups/monitor-summary', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(() => null) : Promise.resolve(monitorLast),
+      (!modelsTellCache || range === 'today') ? fetch('/api/setups/amt-tell', { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).catch(() => null) : Promise.resolve(modelsTellCache),
+    ];
+    const [data, todayData, monData, tellData] = await Promise.all(tasks);
+    if (reqId !== modelsRequestSeq) return;
+
+    if (todayData && !lastData) {
+      lastData = todayData;
+      if (Array.isArray(todayData.setups)) allTimelineRows = todayData.setups;
+    }
+    if (monData && !monitorLast) {
+      monitorLast = monData;
+      renderMgiTray();
+    }
+    if (tellData) modelsTellCache = tellData;
+
+    const todayRows = Array.isArray(lastData?.setups) ? lastData.setups : [];
+    const todayById = new Map(todayRows.map(s => [s.id, s]));
+    const raw = Array.isArray(data?.setups) ? data.setups : [];
+    const mergedMap = new Map();
+    for (const r of raw) {
+      if ((r.origin_status !== 'ACTIVE' && r.origin_status !== 'SHADOW') || r.late_fill_past_expiry_basis === true) continue;
+      const t = todayById.get(r.id);
+      mergedMap.set(r.id, t ? { ...r, ...t } : r);
+    }
+
+    const sessionDate = currentSessionDateET();
+    const sessionStart = currentSessionStartET();
+    const extraToday = todayRows.filter(s =>
+      (s.origin_status === 'ACTIVE' || s.origin_status === 'SHADOW')
+      && s.late_fill_past_expiry_basis !== true
+      && s.fired_at_str
+      && !mergedMap.has(s.id)
+    );
+
+    if (range === 'today') {
+      for (const s of extraToday) {
+        if (inCurrentSession(s, sessionDate, sessionStart)) mergedMap.set(s.id, s);
+      }
+    } else if (range !== '1d') {
+      for (const s of extraToday) mergedMap.set(s.id, s);
+    }
+
+    let realRows = [...mergedMap.values()];
+    if (range === '1d') {
+      // Include todayRows when resolving/merging for 1D so an active targetDate gets full & open rows too
+      for (const s of extraToday) {
+        if (!mergedMap.has(s.id)) { mergedMap.set(s.id, s); realRows.push(s); }
+      }
+      const pick = resolveOneDayRangeRows(realRows, realRows);
+      modelsTargetDate = pick.targetDate;
+      modelsRowsCache = pick.allRows;
+      modelsRangeLabel = pick.targetDate ? ('1D (' + pick.targetDate + ')') : '1D (no completed session in last 30d)';
+    } else {
+      modelsTargetDate = range === 'today' ? sessionDate : null;
+      modelsRowsCache = realRows;
+      modelsRangeLabel = data?.rangeLabel || '';
+    }
+
+    modelsRowById = new Map(modelsRowsCache.map(r => [r.id, r]));
+
+    if (modelsInitialLoad && range === 'today' && modelsRowsCache.length === 0) {
+      modelsInitialLoad = false;
+      return loadModelsRange('1d');
+    }
+    modelsInitialLoad = false;
+    modelsLoadedOnce = true;
+    renderModelsExplorer();
+  } catch (e) {
+    modelsInitialLoad = false;
+    if (statsEl) statsEl.innerHTML = '<span style="color:var(--red);">Failed to load models data.</span>';
+  }
+}
+
+function buildModelsFeedItems(streamRows) {
+  const isTodayOr1D = modelsRange === 'today' || modelsRange === '1d';
+  const targetDate = modelsRange === '1d' ? modelsTargetDate : currentSessionDateET();
+
+  if (modelStreamFilter === 'argon') {
+    const ar = monitorLast?.learning?.argonShadow;
+    const rec = Array.isArray(ar?.recent) ? ar.recent : [];
+    const detItems = rec.map((r, idx) => ({
+      _kind: 'argon_det',
+      id: 'argon-' + (r.d || '') + '-' + (r.t || '') + '-' + idx,
+      setup_type: 'ARGON_CAND',
+      fired_at_str: (r.d || '') + ' ' + (r.t || '00:00:00'),
+      direction: r.direction,
+      argonRow: r,
+    }));
+    const merged = [...streamRows, ...detItems];
+    return merged.sort((a, b) => (b.fired_at_str || '').localeCompare(a.fired_at_str || ''));
+  }
+
+  if (modelStreamFilter === 'tell' && isTodayOr1D && modelsTellCache && Array.isArray(modelsTellCache.trades)) {
+    const tellDateMatches = !targetDate || modelsTellCache.date === targetDate || (modelsRange === 'today');
+    if (tellDateMatches) {
+      const linkedSetupIds = new Set();
+      const rowById = new Map(streamRows.map(s => [s.id, s]));
+      const items = [];
+      for (const t of modelsTellCache.trades) {
+        if (t.active_setup_id) linkedSetupIds.add(t.active_setup_id);
+        const linkedSetup = t.active_setup_id ? rowById.get(t.active_setup_id) : null;
+        items.push({
+          _kind: 'tell_det',
+          id: 'tell-' + t.id,
+          setup_id: t.active_setup_id || null,
+          linkedSetup,
+          setup_type: 'AMT_TELL_' + (t.direction === 1 ? 'LONG' : 'SHORT') + ' (' + t.book + '/' + t.bar_rule + ')',
+          fired_at_str: t.fired_at || t.entry_at || '',
+          direction: t.direction,
+          tellRow: t,
+        });
+      }
+      for (const s of streamRows) {
+        if (!linkedSetupIds.has(s.id)) items.push(s);
+      }
+      return items.sort((a, b) => (b.fired_at_str || '').localeCompare(a.fired_at_str || ''));
+    }
+  }
+
+  if (modelStreamFilter === 'vac' && isTodayOr1D && monitorLast?.learning?.vacuumLive?.recent) {
+    const vacRec = monitorLast.learning.vacuumLive.recent;
+    const existingKeys = new Set(streamRows.map(s => String(s.fired_at_str || '').slice(0, 16) + ':' + (isLongSetupType(s.setup_type) ? 1 : -1)));
+    const extraVac = [];
+    for (let i = 0; i < vacRec.length; i++) {
+      const r = vacRec[i];
+      if (targetDate && r.d && r.d !== targetDate && modelsRange === '1d') continue;
+      const tsPrefix = (r.d || '') + ' ' + String(r.t || '').slice(0, 5);
+      const key = tsPrefix + ':' + r.direction;
+      if (existingKeys.has(key)) continue;
+      extraVac.push({
+        _kind: 'vac_det',
+        id: 'vac-' + (r.d || '') + '-' + (r.t || '') + '-' + i,
+        setup_type: 'VACUUM_EXP_' + (r.direction === 1 ? 'LONG' : 'SHORT'),
+        fired_at_str: (r.d || '') + ' ' + (r.t || '00:00:00'),
+        track: r.track,
+        direction: r.direction,
+        vacRow: r,
+      });
+    }
+    return [...streamRows, ...extraVac].sort((a, b) => (b.fired_at_str || '').localeCompare(a.fired_at_str || ''));
+  }
+
+  return streamRows.slice().sort((a, b) => (b.fired_at_str || '').localeCompare(a.fired_at_str || ''));
+}
+
+let modelsBlueprintOpen = false;
+function toggleModelBlueprintTooltip() {
+  modelsBlueprintOpen = !modelsBlueprintOpen;
+  const el = $('models-bp-tooltip');
+  if (el) el.style.display = modelsBlueprintOpen ? 'block' : 'none';
+  const btn = $('models-bp-btn');
+  if (btn) btn.setAttribute('aria-expanded', modelsBlueprintOpen ? 'true' : 'false');
+}
+
+function renderModelDecisionFunnel(feedItems) {
+  const el = $('models-decision-funnel');
+  if (!el) return;
+  const bp = MODEL_BLUEPRINTS[modelStreamFilter] || MODEL_BLUEPRINTS.sim1;
+  const bpTitle = '1. Trigger: ' + bp[0] + ' | 2. Gates: ' + bp[1] + ' | 3. Sizing/Exit: ' + bp[2];
+  const bpHtml = '<div id="models-bp-tooltip" style="display:' + (modelsBlueprintOpen ? 'block' : 'none') + ';margin:8px 0 6px">'
+    + '<div class="mdl-bp-grid">'
+    + '<div class="mdl-bp-step"><div class="mdl-bp-step-title">1. Trigger Signal</div><div>' + monEsc(bp[0]) + '</div></div>'
+    + '<div class="mdl-bp-step"><div class="mdl-bp-step-title">2. Accept / Reject Gates</div><div>' + monEsc(bp[1]) + '</div></div>'
+    + '<div class="mdl-bp-step"><div class="mdl-bp-step-title">3. Sizing &amp; Exit</div><div>' + monEsc(bp[2]) + '</div></div>'
+    + '</div></div>';
+
+  const bucketStats = {};
+  let acceptedCnt = 0, rejPrimaryCnt = 0, dedupedCnt = 0;
+  let visiblePnlCnt = 0, blindCnt = 0, openCnt = 0;
+
+  for (const item of feedItems) {
+    const d = classifyModelDecision(item);
+    if (!bucketStats[d.bucket]) bucketStats[d.bucket] = { count: 0, pnl: 0, resolvedNonBlind: 0 };
+    bucketStats[d.bucket].count++;
+    if (d.group === 'accepted') acceptedCnt++;
+    else if (d.group === 'deduped') dedupedCnt++;
+    else rejPrimaryCnt++;
+
+    if (item._kind === 'tell_det') {
+      const t = item.tellRow || {};
+      if (t.status === 'OPEN') openCnt++;
+      else if (t.net_dollars != null) {
+        visiblePnlCnt++;
+        bucketStats[d.bucket].resolvedNonBlind++;
+        bucketStats[d.bucket].pnl += Number(t.net_dollars);
+      }
+    } else if (item._kind === 'vac_det' || item._kind === 'argon_det') {
+      const done = item._kind === 'vac_det' ? (item.vacRow?.nn != null) : (item.argonRow?.f30 != null);
+      if (!done) openCnt++;
+    } else {
+      const isBlind = isBlindForwardRow(item);
+      const isOpen = item.status === 'ACTIVE' || item.status === 'SHADOW';
+      if (isBlind) blindCnt++;
+      else if (isOpen) openCnt++;
+      else if (item.actual_pnl != null) {
+        visiblePnlCnt++;
+        if (item.is_cluster_primary !== false || d.bucket === 'sibling') {
+          bucketStats[d.bucket].resolvedNonBlind++;
+          bucketStats[d.bucket].pnl += pnlOf(item);
+        }
+      }
+    }
+  }
+
+  const total = feedItems.length;
+  const pct = (n) => total > 0 ? ((n / total) * 100).toFixed(1) : '0';
+  const barHtml = total > 0
+    ? '<div class="mdl-bar-track">'
+      + (acceptedCnt ? '<div style="width:' + pct(acceptedCnt) + '%;background:#22c55e" title="Accepted ' + acceptedCnt + '"></div>' : '')
+      + (rejPrimaryCnt ? '<div style="width:' + pct(rejPrimaryCnt) + '%;background:#f59e0b" title="Primary Rejected ' + rejPrimaryCnt + '"></div>' : '')
+      + (dedupedCnt ? '<div style="width:' + pct(dedupedCnt) + '%;background:#64748b" title="Deduped ' + dedupedCnt + '"></div>' : '')
+      + '</div>'
+    : '';
+
+  const argonFw = modelStreamFilter === 'argon' ? monitorLast?.learning?.argonShadow?.forward : null;
+  const argonNote = argonFw
+    ? '<div style="font-size:11.5px;color:var(--dim);margin-bottom:6px">Argon forward funnel: <b style="color:var(--text)">FFC ' + (argonFw.ffc?.n || 0) + '</b> fast-flow controls &rarr; <b style="color:#38bdf8">CAND ' + (argonFw.cand?.n || 0) + '</b> qualified reclaim setups (' + (argonFw.cand?.n_out || 0) + ' finished).</div>'
+    : '';
+
+  const pillOrder = ['accepted', 'slot', 'cooldown', 'roster', 'suppressed', 'eval', 'sibling', 'unlogged'];
+  if (modelsGateFilter !== 'all' && !bucketStats[modelsGateFilter]) modelsGateFilter = 'all';
+
+  const gatePills = ['<button type="button" class="mdl-gate-pill ' + (modelsGateFilter === 'all' ? 'active' : '') + '" onclick="setModelsGateFilter(\'all\')">All Fires (' + total + ')</button>']
+    .concat(pillOrder.filter(k => bucketStats[k]?.count > 0).map(k => {
+      const m = GATE_BUCKET_META[k], st = bucketStats[k];
+      const pnlStr = st.resolvedNonBlind > 0
+        ? ' <span style="color:' + (st.pnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (st.pnl >= 0 ? '+' : '-') + '$' + Math.abs(st.pnl).toFixed(0) + '</span>'
+        : '';
+      return '<button type="button" class="mdl-gate-pill ' + (modelsGateFilter === k ? 'active' : '') + '" onclick="setModelsGateFilter(\'' + k + '\')">'
+        + '<span style="width:7px;height:7px;border-radius:50%;background:' + m.color + ';display:inline-block"></span>'
+        + '<span>' + m.short + ' (' + st.count + ')</span>' + pnlStr + '</button>';
+    })).join('');
+
+  el.innerHTML = '<div class="mon-card" style="margin-bottom:0">'
+    + '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12px">'
+    + '<span><b>' + total + '</b> fires: <b style="color:#22c55e">✓ ' + acceptedCnt + ' Accepted</b> &middot; <b style="color:#f59e0b">✗ ' + rejPrimaryCnt + ' Primary Gated</b> &middot; <b style="color:#94a3b8">✗ ' + dedupedCnt + ' Deduped</b></span>'
+    + '<button id="models-bp-btn" type="button" onclick="toggleModelBlueprintTooltip()" title="' + monEsc(bpTitle) + '" aria-expanded="' + (modelsBlueprintOpen ? 'true' : 'false') + '" style="font-size:11px;font-weight:600;color:#93c5fd;background:rgba(147,197,253,0.1);border:1px solid rgba(147,197,253,0.3);border-radius:999px;padding:2px 8px;cursor:pointer;white-space:nowrap">? Rules</button>'
+    + '</div>'
+    + '<div style="font-size:11px;color:var(--dim);margin-top:3px">' + visiblePnlCnt + ' P&amp;L visible' + (blindCnt ? ' &middot; <span style="color:var(--amber-soft)">🔒 ' + blindCnt + ' Blind Fwd</span>' : '') + (openCnt ? ' &middot; <span style="color:#fbbf24">' + openCnt + ' OPEN</span>' : '') + '</div>'
+    + bpHtml
+    + barHtml + argonNote
+    + '<div class="mdl-gate-pills">' + gatePills + '</div>'
+    + '</div>';
+}
+
+function setModelsGateFilter(v) {
+  modelsGateFilter = v;
+  modelsFeedExpanded = false;
+  renderModelsExplorer();
+}
+
+function toggleModelsFeedExpand() {
+  modelsFeedExpanded = !modelsFeedExpanded;
+  renderModelsExplorer();
+}
+
+function renderModelsDecisionFeed(feedItems) {
+  const el = $('models-decision-feed');
+  if (!el) return;
+  const modeFiltered = modelsChartMode === 'accepted'
+    ? feedItems.filter(it => classifyModelDecision(it).group === 'accepted')
+    : modelsChartMode === 'rejected'
+      ? feedItems.filter(it => classifyModelDecision(it).group !== 'accepted')
+      : feedItems;
+  const filtered = modelsGateFilter === 'all' ? modeFiltered : modeFiltered.filter(it => classifyModelDecision(it).bucket === modelsGateFilter);
+  const limit = modelsFeedExpanded ? filtered.length : 20;
+  const shown = filtered.slice(0, limit);
+  const isMultiDay = modelsRange !== 'today' && modelsRange !== '1d';
+
+  const fmtTime = (ts) => {
+    if (!ts) return '--';
+    const str = String(ts);
+    if (isMultiDay) return str.slice(5, 16);
+    return to12Hour(str.slice(11, 16)) || str.slice(11, 16);
+  };
+
+  const cardHtml = (item) => {
+    const dec = classifyModelDecision(item);
+    if (item._kind === 'argon_det') {
+      const r = item.argonRow || {};
+      const isLong = r.direction === 1;
+      const done = r.f30 != null;
+      const badgeCls = !done ? 'open' : (r.f30 >= 0 ? 'win' : 'loss');
+      const badgeTxt = !done ? 'OPEN' : ((r.f30 >= 0 ? '+' : '') + Number(r.f30).toFixed(1) + 'pt');
+      const chips = [
+        '@ ' + Number(r.ref).toFixed(2),
+        'Risk ' + Number(r.risk).toFixed(1) + 'pt',
+        r.f10 != null ? '10b ' + (r.f10 >= 0 ? '+' : '') + Number(r.f10).toFixed(1) + 'pt' : null,
+        r.f30 != null ? '30b ' + (r.f30 >= 0 ? '+' : '') + Number(r.f30).toFixed(1) + 'pt' : null,
+        r.f60 != null ? '60b ' + (r.f60 >= 0 ? '+' : '') + Number(r.f60).toFixed(1) + 'pt' : null,
+        r.mfe != null ? 'MFE ' + Number(r.mfe).toFixed(1) + 'pt' : null,
+        r.mae != null ? 'MAE ' + Number(r.mae).toFixed(1) + 'pt' : null,
+      ].filter(Boolean);
+      return '<div class="mdl-feed-card">'
+        + '<div class="mdl-line1"><span class="rdot" style="background:' + (isLong ? 'var(--green-soft)' : 'var(--red-soft)') + '"></span>'
+        + '<span class="mono" style="font-size:11.5px;color:var(--dim)">' + monEsc(fmtTime(item.fired_at_str)) + '</span>'
+        + '<span class="reason-pill">RTH</span>'
+        + '<span class="mdl-name">ARGON CAND ' + (isLong ? 'LONG' : 'SHORT') + '</span>'
+        + '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span></div>'
+        + '<div class="mdl-line2"><span class="mdl-verdict ' + dec.verdictClass + '">' + dec.verdictBadge + '</span><span>' + monEsc(dec.shortReason) + '</span></div>'
+        + '<div class="mdl-line3">' + chips.map(c => '<span class="mdl-chip">' + monEsc(c) + '</span>').join('') + '</div></div>';
+    }
+
+    if (item._kind === 'vac_det') {
+      const r = item.vacRow || {};
+      const isLong = r.direction === 1;
+      const done = r.nn != null;
+      const badgeCls = !done ? 'open' : (r.nn >= 0 ? 'win' : 'loss');
+      const badgeTxt = !done ? 'OPEN' : ((r.nn >= 0 ? '+' : '') + Number(r.nn).toFixed(1) + 'pt');
+      const chips = [
+        r.eo != null ? ('Open ' + Number(r.eo).toFixed(2)) : (r.sc != null ? '@ ' + Number(r.sc).toFixed(2) : null),
+        r.z != null ? 'Z ' + Number(r.z).toFixed(2) : null,
+        r.roc != null ? 'ROC10 ' + (r.roc >= 0 ? '+' : '') + Number(r.roc).toFixed(1) + 'pt' : null,
+        r.f30 != null ? '30b ' + (r.f30 >= 0 ? '+' : '') + Number(r.f30).toFixed(1) + 'pt' : null,
+        r.ns != null ? '2.5xStop ' + (r.ns >= 0 ? '+' : '') + Number(r.ns).toFixed(1) + 'pt' : null,
+      ].filter(Boolean);
+      return '<div class="mdl-feed-card">'
+        + '<div class="mdl-line1"><span class="rdot" style="background:' + (isLong ? 'var(--green-soft)' : 'var(--red-soft)') + '"></span>'
+        + '<span class="mono" style="font-size:11.5px;color:var(--dim)">' + monEsc(fmtTime(item.fired_at_str)) + '</span>'
+        + '<span class="reason-pill">' + (r.track === 'GBX' ? 'GBX' : 'RTH') + '</span>'
+        + '<span class="mdl-name">VACUUM EXP ' + (isLong ? 'LONG' : 'SHORT') + '</span>'
+        + '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span></div>'
+        + '<div class="mdl-line2"><span class="mdl-verdict ' + dec.verdictClass + '">' + dec.verdictBadge + '</span><span>' + monEsc(dec.shortReason) + '</span></div>'
+        + '<div class="mdl-line3">' + chips.map(c => '<span class="mdl-chip">' + monEsc(c) + '</span>').join('') + '</div></div>';
+    }
+
+    if (item._kind === 'tell_det') {
+      const t = item.tellRow || {};
+      const det = t.details || {};
+      const ctx = t.context || null;
+      const isLong = t.direction === 1;
+      const isOpen = t.status === 'OPEN';
+      const pnl = t.net_dollars;
+      const badgeCls = isOpen ? 'open' : (pnl >= 0 ? 'win' : 'loss');
+      const badgeTxt = isOpen ? 'OPEN' : ((pnl >= 0 ? '+$' : '-$') + Math.abs(pnl || 0).toFixed(0));
+      const nodesStr = det.n_nodes_total != null
+        ? ('Nodes ' + det.n_nodes_total + (Array.isArray(det.nodes_left) && det.nodes_left.length ? ' (' + det.nodes_left.slice(0, 2).map(p => p[0] + '-' + p[1]).join(', ') + (det.nodes_left.length > 2 ? ', +' + (det.nodes_left.length - 2) : '') + ')' : ''))
+        : null;
+      const profStr = ctx ? (ctx.label + (ctx.shape_letter ? ' · shape ' + ctx.shape_letter : '') + (ctx.multi_hump ? ' (multi-hump)' : '')) : null;
+      const rotStr = ctx?.rotation?.dir ? (ctx.rotation.dir + ' ' + (ctx.rotation.supported ? 'supp' : 'lost VWAP')) : null;
+      const nr0 = Array.isArray(det.level_ctx?.nearest) ? det.level_ctx.nearest[0] : null;
+      const lvnStr = ctx?.nearest_lvn ? ('LVN ' + Math.round(ctx.nearest_lvn.price)) : (nr0 ? (nr0[0] + ' ' + (nr0[2] >= 0 ? '+' : '') + Number(nr0[2]).toFixed(1) + 'pt') : null);
+      const chips = [
+        '@ ' + Number(t.entry_price).toFixed(2),
+        'Stop ' + Number(t.stop_price).toFixed(2) + ' (' + Number(t.risk_points).toFixed(1) + 'pt)',
+        det.A != null ? 'A ' + Number(det.A).toFixed(2) : null,
+        det.L != null ? 'L ' + det.L : null,
+        nodesStr,
+        profStr ? 'Prof ' + profStr : null,
+        rotStr ? '65ptRot ' + rotStr : null,
+        lvnStr ? 'Lvl ' + lvnStr : null,
+      ].filter(Boolean);
+      const clickAttr = item.setup_id && modelsRowById.has(item.setup_id) ? ' onclick="openTradeModal(' + item.setup_id + ')"' : '';
+      return '<div class="mdl-feed-card' + (clickAttr ? ' clickable' : '') + '"' + clickAttr + '>'
+        + '<div class="mdl-line1"><span class="rdot" style="background:' + (isLong ? 'var(--green-soft)' : 'var(--red-soft)') + '"></span>'
+        + '<span class="mono" style="font-size:11.5px;color:var(--dim)">' + monEsc(fmtTime(item.fired_at_str)) + '</span>'
+        + '<span class="reason-pill">RTH</span>'
+        + '<span class="mdl-name">AMT TELL ' + (isLong ? 'LONG' : 'SHORT') + ' <span style="font-weight:400;color:var(--dim);font-size:11px">[' + monEsc(t.book) + '/' + monEsc(t.bar_rule) + ']</span></span>'
+        + '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span></div>'
+        + '<div class="mdl-line2"><span class="mdl-verdict ' + dec.verdictClass + '">' + dec.verdictBadge + '</span><span>' + monEsc(dec.shortReason) + '</span></div>'
+        + '<div class="mdl-line3">' + chips.map(c => '<span class="mdl-chip">' + monEsc(c) + '</span>').join('') + '</div></div>';
+    }
+
+    // Standard active_setups row
+    const s = item;
+    const isBlind = isBlindForwardRow(s);
+    const isLong = isLongSetupType(s.setup_type);
+    const isOpen = s.status === 'ACTIVE' || s.status === 'SHADOW';
+    const rth = isRthAdjacent(s);
+    const pnl = isBlind ? null : pnlOf(s);
+    let badgeCls = 'other', badgeTxt = '—';
+    if (isBlind) {
+      badgeCls = 'open';
+      badgeTxt = '🔒 BLIND · FWD TEST';
+    } else if (isOpen) {
+      badgeCls = 'open';
+      badgeTxt = 'OPEN';
+    } else if (pnl != null) {
+      badgeCls = badgeClassFor(s, false, isWinRow(s), isLossRow(s));
+      badgeTxt = (pnl >= 0 ? '+$' : '-$') + Math.abs(pnl).toFixed(0);
+    } else if (s.resolution) {
+      badgeTxt = s.resolution.replace(/_/g, ' ').toLowerCase();
+    }
+
+    const compactRule = (lbl) => {
+      if (!lbl) return null;
+      const r = String(lbl)
+        .replace(/\s*written by \S+/gi, '')
+        .replace(/\s*\(no fixed target -- see [^)]+\)/gi, '')
+        .replace(/^NO_TARGET\s*\(([^)]+)\)$/i, '$1')
+        .trim();
+      return r || String(lbl);
+    };
+    const ruleText = compactRule(s.t1_label);
+    const v = s.vac;
+    const chips = [
+      s.entry_zone_low != null ? ('@ ' + Math.round(Number(s.entry_zone_low)) + (s.stop_level != null ? ' · Stop ' + Math.round(Number(s.stop_level)) : '') + (s.t1_level != null && Math.abs(Number(s.t1_level) - Number(s.entry_zone_low)) < 2000 ? ' · T1 ' + Math.round(Number(s.t1_level)) : '')) : null,
+      ruleText ? ('Rule ' + ruleText) : null,
+      v?.zroc != null ? ('Z ' + Number(v.zroc).toFixed(2) + (v.etr != null ? ' ETR ' + Number(v.etr).toFixed(1) : '')) : null,
+      s.structural_level_type ? ('Lvl ' + s.structural_level_type + (s.structural_level_touched != null ? '@' + Math.round(Number(s.structural_level_touched)) : '')) : null,
+      s.confluence_score_at_detection != null ? ('Conf ' + s.confluence_score_at_detection) : null,
+      s.touch_quality ? ('Touch ' + s.touch_quality + (s.touch_quality_vol_z != null ? ' ' + Number(s.touch_quality_vol_z).toFixed(1) + 'z' : '')) : null,
+      s.rotation_65pt_gate_shadow ? ('65ptRot ' + (s.rotation_65pt_gate_shadow.agree ? 'AGREE' : 'DISAGREE')) : null,
+      s.direction_gate_shadow?.wouldBeBlocked ? 'DirGate BLK' : null,
+      s.bar6_checkpoint ? ('Bar6 ' + s.bar6_checkpoint) : null,
+      (s.day_type_at_fire || s.vol_bucket_at_fire) ? ((s.day_type_at_fire || '') + (s.vol_bucket_at_fire ? '/' + s.vol_bucket_at_fire : '')) : null,
+      s.historical_win_rate != null ? ('Hist ' + (Number(s.historical_win_rate) * 100).toFixed(0) + '%') : null,
+    ].filter(Boolean);
+
+    return '<div class="mdl-feed-card clickable" onclick="openTradeModal(' + s.id + ')">'
+      + '<div class="mdl-line1"><span class="rdot" style="background:' + (isLong === true ? 'var(--green-soft)' : isLong === false ? 'var(--red-soft)' : 'var(--dim)') + '"></span>'
+      + '<span class="mono" style="font-size:11.5px;color:var(--dim)">' + monEsc(fmtTime(s.fired_at_str)) + '</span>'
+      + '<span class="reason-pill">' + (rth ? 'RTH' : 'GBX') + '</span>'
+      + shortKindPill(s.setup_type)
+      + '<span class="mdl-name">' + monEsc((s.setup_type || '').replace(/_/g, ' ')) + '</span>'
+      + '<span class="badge ' + badgeCls + '">' + badgeTxt + '</span></div>'
+      + '<div class="mdl-line2"><span class="mdl-verdict ' + dec.verdictClass + '">' + dec.verdictBadge + '</span><span>' + monEsc(dec.shortReason) + '</span></div>'
+      + (chips.length ? '<div class="mdl-line3">' + chips.map(c => '<span class="mdl-chip">' + monEsc(c) + '</span>').join('') + '</div>' : '')
+      + '</div>';
+  };
+
+  const head = '<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">'
+    + '<h2 style="font-size:12px;text-transform:uppercase;letter-spacing:0.08em;color:var(--muted);margin:0">All Fires &amp; Decisions (' + filtered.length + ')</h2>'
+    + '<span style="font-size:11px;color:var(--dim)">newest first &middot; tap card for full context</span></div>';
+  const body = shown.length ? shown.map(cardHtml).join('') : '<div class="loading">No fires match this stream &amp; gate filter.</div>';
+  const moreBtn = filtered.length > 20
+    ? '<button type="button" class="mon-showall" onclick="toggleModelsFeedExpand()">' + (modelsFeedExpanded ? 'Show top 20' : 'Show all ' + filtered.length + ' fires') + '</button>'
+    : '';
+  el.innerHTML = head + body + moreBtn;
+}
+
+function renderModelsAggTable(streamRows) {
+  const containerId = 'models-agg';
+  const el = $(containerId);
+  if (!el) return;
+  if (!streamRows.length) { el.innerHTML = '<div class="loading">Nothing fired yet</div>'; return; }
+
+  const map = new Map();
+  for (const s of streamRows) {
+    const key = s.setup_type || 'UNKNOWN';
+    if (!map.has(key)) map.set(key, { type: key, total: 0, acc: 0, rej: 0, blindResolved: 0, nonBlind: [] });
+    const g = map.get(key);
+    g.total++;
+    const dec = classifyModelDecision(s);
+    if (dec.group === 'accepted') g.acc++;
+    else g.rej++;
+
+    if (isBlindForwardRow(s)) {
+      if (s.actual_pnl != null) g.blindResolved++;
+    } else if (s.actual_pnl != null && s.late_fill_past_expiry_basis !== true && s.is_cluster_primary !== false) {
+      g.nonBlind.push(s);
+    }
+  }
+
+  const groups = [...map.values()].map(g => {
+    let wins = 0, losses = 0, pnl = 0;
+    for (const s of g.nonBlind) {
+      if (isWinRow(s)) wins++; else if (isLossRow(s)) losses++;
+      pnl += pnlOf(s);
+    }
+    return { ...g, nbN: g.nonBlind.length, wins, losses, pnl };
+  }).sort((a, b) => b.total - a.total || b.pnl - a.pnl);
+
+  aggLastArgs.set(containerId, { rows: streamRows, opts: { limit: 15, modelsMode: true } });
+  const limit = !aggExpandedSet.has(containerId) ? 15 : groups.length;
+  const shown = groups.slice(0, limit);
+
+  let totFires = 0, totAcc = 0, totRej = 0, totWins = 0, totLosses = 0, totPnl = 0, totBlind = 0;
+  for (const g of groups) {
+    totFires += g.total; totAcc += g.acc; totRej += g.rej;
+    totWins += g.wins; totLosses += g.losses; totPnl += g.pnl; totBlind += g.blindResolved;
+  }
+
+  let body = shown.map(g => {
+    const allBlind = g.nbN === 0 && g.blindResolved > 0;
+    const decided = g.wins + g.losses;
+    const wrCell = allBlind ? '<span style="color:var(--amber-soft)">🔒 BLIND</span>' : (decided > 0 ? (g.wins / decided * 100).toFixed(0) + '%' : '—');
+    const pnlCell = allBlind
+      ? '<span style="color:var(--amber-soft)">🔒 BLIND</span>'
+      : (g.nbN === 0 ? '—' : '<span style="color:' + (g.pnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (g.pnl >= 0 ? '+' : '-') + '$' + Math.abs(g.pnl).toFixed(0) + (g.blindResolved > 0 ? ' 🔒' : '') + '</span>');
+    return '<tr>'
+      + '<td><span class="setup-name" title="' + monEsc(g.type) + '">' + monEsc(g.type.replace(/_/g, ' ')) + '</span></td>'
+      + '<td class="num mono" style="white-space:nowrap;">' + g.total + ' <span style="font-size:10.5px;color:var(--dim)">(<span style="color:#22c55e">' + g.acc + '✓</span> <span style="color:#f59e0b">' + g.rej + '✗</span>)</span></td>'
+      + '<td class="num mono" style="white-space:nowrap;">' + wrCell + '</td>'
+      + '<td class="num mono" style="white-space:nowrap;">' + pnlCell + '</td>'
+      + '</tr>';
+  }).join('');
+
+  const totDecided = totWins + totLosses;
+  const totWr = totDecided > 0 ? (totWins / totDecided * 100).toFixed(0) + '%' : (totBlind > 0 ? '🔒 BLIND' : '—');
+  const totPnlHtml = (totDecided === 0 && totBlind > 0)
+    ? '<span style="color:var(--amber-soft)">🔒 BLIND</span>'
+    : '<span style="color:' + (totPnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (totPnl >= 0 ? '+' : '-') + '$' + Math.abs(totPnl).toFixed(0) + '</span>';
+
+  body += '<tr class="total"><td>Total (' + groups.length + ' types)</td>'
+    + '<td class="num mono" style="white-space:nowrap;">' + totFires + ' <span style="font-size:10.5px;color:var(--dim)">(' + totAcc + '✓ ' + totRej + '✗)</span></td>'
+    + '<td class="num mono" style="white-space:nowrap;">' + totWr + '</td>'
+    + '<td class="num mono" style="white-space:nowrap;">' + totPnlHtml + '</td></tr>';
+
+  const expBtn = groups.length > 15
+    ? '<button type="button" class="mon-showall" onclick="toggleAggExpand(\'' + containerId + '\')">' + (aggExpandedSet.has(containerId) ? 'Show top 15' : 'Show all ' + groups.length + ' types') + '</button>'
+    : '';
+  el.innerHTML = '<table class="agg"><thead><tr><th>Setup</th><th class="num">Fires</th><th class="num">WR</th><th class="num">P&amp;L</th></tr></thead><tbody>' + body + '</tbody></table>' + expBtn;
+}
+
+function renderModelsExplorer() {
+  renderModelsControls();
+  if (!modelsLoadedOnce) return;
+  const streamRows = filterModelStreamRows(modelsRowsCache, modelStreamFilter);
+  const feedItems = buildModelsFeedItems(streamRows);
+  const blindRows = streamRows.filter(s => isBlindForwardRow(s));
+  const openRows = streamRows.filter(s => !isBlindForwardRow(s) && (s.status === 'ACTIVE' || s.status === 'SHADOW'));
+  const nonBlindRows = streamRows.filter(s => !isBlindForwardRow(s));
+
+  const labelEl = $('models-range-label');
+  if (labelEl) {
+    const primaryDecided = getDecidedRows(nonBlindRows, false).length;
+    const countTxt = feedItems.length !== streamRows.length
+      ? (feedItems.length + ' candidate fire' + (feedItems.length === 1 ? '' : 's') + ' (' + streamRows.length + ' setup row' + (streamRows.length === 1 ? '' : 's') + ', ' + primaryDecided + ' non-blind primary resolved')
+      : (streamRows.length + ' candidate fire' + (streamRows.length === 1 ? '' : 's') + ' (' + primaryDecided + ' non-blind primary resolved');
+    labelEl.textContent = (modelsRangeLabel ? modelsRangeLabel + ' · ' : '')
+      + countTxt
+      + (blindRows.length ? ', 🔒 ' + blindRows.length + ' blind fwd masked' : '')
+      + (openRows.length ? ', ' + openRows.length + ' open' : '') + ')';
+  }
+
+  renderModelDecisionFunnel(feedItems);
+
+  const useTime = modelsRange === 'today' || modelsRange === '1d';
+  const statsEl = $('models-stats');
+  const modeTabsEl = $('models-chart-mode-tabs');
+  if (modeTabsEl) modeTabsEl.style.display = (modelStreamFilter === 'overlay' || modelStreamFilter === 'argon') ? 'none' : '';
+
+  const fmtStatLine = (title, col, st, hyp, emptyNote) => {
+    const nc = st.netPnl >= 0 ? 'var(--green)' : 'var(--red)';
+    const ec = st.evPerTrade >= 0 ? 'var(--green)' : 'var(--red)';
+    return '<div style="display:flex;flex-wrap:wrap;gap:6px 12px;width:100%;align-items:baseline;">'
+      + '<span style="font-weight:700;color:' + col + ';min-width:130px">' + title + '</span>'
+      + (st.n === 0 ? '<span style="color:var(--dim)">' + (emptyNote || '0 resolved') + '</span>' :
+        '<span>N <b class="mono">' + st.n + '</b></span>'
+        + '<span><b class="mono" style="color:var(--green)">' + st.wins + 'W</b>/<b class="mono" style="color:var(--red)">' + st.losses + 'L</b> (' + st.winRate.toFixed(0) + '%)</span>'
+        + '<span>' + (hyp ? 'Net (hyp) ' : 'Net ') + '<b class="mono" style="color:' + nc + '">' + (st.netPnl >= 0 ? '+' : '-') + '$' + Math.abs(st.netPnl).toFixed(0) + '</b></span>'
+        + '<span>EV <b class="mono" style="color:' + ec + '">' + (st.evPerTrade >= 0 ? '+' : '-') + '$' + Math.abs(st.evPerTrade).toFixed(2) + '/tr</b></span>'
+        + '<span>DD <b class="mono" style="color:' + (st.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + st.maxDD.toFixed(0) + '</b></span>')
+      + '</div>';
+  };
+
+  if (modelStreamFilter === 'overlay') {
+    const allDecided = getDecidedRows(nonBlindRows, false);
+    renderRangeStats('models-stats', nonBlindRows, false, { emptyText: 'No non-blind resolved trades in this window.' });
+    if (allDecided.length < 2) {
+      renderUnifiedPnlChart('models-equity', [], { times: [], useTime, emptyText: 'Not enough resolved trades for Kinds Overlay' });
+    } else {
+      const timeOf = (s) => s.resolved_at_str || s.fired_at_str;
+      const mmVals = [0], lvVals = [0], stVals = [0], times = [timeOf(allDecided[0])];
+      let mm = 0, lv = 0, st = 0;
+      for (const s of allDecided) {
+        const p = pnlOf(s), k = classifySetupKind(s.setup_type);
+        if (k === 'MARKET_MECHANICS') mm += p;
+        else if (k === 'LEVEL') lv += p;
+        else if (k === 'STRUCTURE') st += p;
+        mmVals.push(mm); lvVals.push(lv); stVals.push(st);
+        times.push(timeOf(s));
+      }
+      renderUnifiedPnlChart('models-equity', [
+        { label: 'Mkt Mech', values: mmVals, color: '#22c55e', lineWidth: 2 },
+        { label: 'Level', values: lvVals, color: '#3b82f6', lineWidth: 2 },
+        { label: 'Structure', values: stVals, color: '#f59e0b', lineWidth: 1.8 },
+      ], { times, useTime, height: 190, showLegend: true });
+    }
+  } else if (modelStreamFilter === 'argon') {
+    const ar = monitorLast?.learning?.argonShadow;
+    const C = ar?.forward?.cand || {}, K = ar?.forward?.ffc || {};
+    const pt = v => v == null ? 'n/a' : (v >= 0 ? '+' : '') + Number(v).toFixed(1) + 'pt';
+    if (statsEl) {
+      statsEl.innerHTML = '<span>CAND (Setup) <b class="mono" style="color:#38bdf8">' + (C.n || 0) + '</b> (' + (C.n_out || 0) + ' out · 30b <b>' + pt(C.m30) + '</b> · ' + (C.up30 != null ? Math.round(C.up30 * 100) + '% up' : 'n/a') + ')</span>'
+        + '<span>FFC (Control) <b class="mono" style="color:var(--dim)">' + (K.n || 0) + '</b> (' + (K.n_out || 0) + ' out · 30b <b>' + pt(K.m30) + '</b>)</span>';
+    }
+    renderUnifiedPnlChart('models-equity', [], { times: [], useTime: false, height: 150, emptyText: 'Argon logs forward points (no $ trade curve yet)' });
+  } else {
+    const gateScoped = modelsGateFilter === 'all' ? nonBlindRows : nonBlindRows.filter(s => classifyModelDecision(s).bucket === modelsGateFilter);
+    const primaryDecided = getDecidedRows(gateScoped, false);
+    const tellResolved = (modelStreamFilter === 'tell' && useTime && primaryDecided.length < 2)
+      ? feedItems.filter(it => it._kind === 'tell_det' && it.tellRow?.net_dollars != null)
+          .filter(it => modelsGateFilter === 'all' || classifyModelDecision(it).bucket === modelsGateFilter)
+          .slice()
+          .sort((a, b) => String(a.tellRow.exit_bar_start || a.tellRow.fired_at || '').localeCompare(String(b.tellRow.exit_bar_start || b.tellRow.fired_at || '')))
+      : [];
+
+    if (tellResolved.length > 0) {
+      const computeTellStats = (arr) => {
+        let running = 0, peak = 0, maxDD = 0, worstTrade = 0, wins = 0, losses = 0;
+        for (const it of arr) {
+          const p = Number(it.tellRow.net_dollars);
+          running += p;
+          if (p >= 0) wins++; else losses++;
+          if (p < worstTrade) worstTrade = p;
+          if (running > peak) peak = running;
+          const dd = peak - running;
+          if (dd > maxDD) maxDD = dd;
+        }
+        const n = arr.length;
+        return { n, wins, losses, winRate: n > 0 ? (wins / n) * 100 : 0, netPnl: running, grossPnl: running + n * COMMISSION_PER_TRADE, commission: n * COMMISSION_PER_TRADE, evPerTrade: n > 0 ? running / n : 0, maxDD, worstTrade };
+      };
+      const isTellOrderEligible = (it) => it.tellRow.book === 'V1' && it.tellRow.bar_rule === 'split';
+      const accTell = tellResolved.filter(isTellOrderEligible);
+      const rejTell = tellResolved.filter(it => !isTellOrderEligible(it));
+      const tellTimeOf = (it) => it.tellRow.exit_bar_start || it.tellRow.fired_at || it.fired_at_str || '';
+
+      if (modelsChartMode === 'compare') {
+        const accSt = computeTellStats(accTell), rejSt = computeTellStats(rejTell);
+        if (statsEl) statsEl.innerHTML = fmtStatLine('✓ V1/split (Order Eligible)', '#22c55e', accSt, false) + fmtStatLine('✗ Watcher/Disabled Books', '#f59e0b', rejSt, true);
+        if (tellResolved.length < 2) {
+          renderUnifiedPnlChart('models-equity', [], { times: [], useTime, emptyText: 'Not enough resolved Tell trades yet' });
+        } else {
+          const accVals = [0], rejVals = [0], times = [tellTimeOf(tellResolved[0])];
+          let aRun = 0, rRun = 0;
+          for (const it of tellResolved) {
+            const p = Number(it.tellRow.net_dollars);
+            if (isTellOrderEligible(it)) aRun += p; else rRun += p;
+            accVals.push(aRun); rejVals.push(rRun); times.push(tellTimeOf(it));
+          }
+          const series = [];
+          if (accTell.length) series.push({ label: '✓ V1/split', values: accVals, color: '#22c55e', lineWidth: 2.2 });
+          if (rejTell.length) series.push({ label: '✗ Watcher/Disabled', values: rejVals, color: '#f59e0b', lineWidth: 1.8 });
+          renderUnifiedPnlChart('models-equity', series, { times, useTime, height: 185, showLegend: true });
+        }
+      } else {
+        const chosen = modelsChartMode === 'accepted' ? accTell : modelsChartMode === 'rejected' ? rejTell : tellResolved;
+        const st = computeTellStats(chosen);
+        const clr = (v) => v >= 0 ? 'var(--green)' : 'var(--red)';
+        if (statsEl) {
+          statsEl.innerHTML = st.n === 0
+            ? '<span style="color:var(--dim)">No resolved Tell trades for this filter.</span>'
+            : '<span>Wins <b class="mono" style="color:var(--green)">' + st.wins + '</b></span>'
+              + '<span>Losses <b class="mono" style="color:var(--red)">' + st.losses + '</b></span>'
+              + '<span>Net <b class="mono" style="color:' + clr(st.netPnl) + '">' + (st.netPnl >= 0 ? '+' : '-') + '$' + Math.abs(st.netPnl).toFixed(0) + '</b></span>'
+              + '<span>EV <b class="mono" style="color:' + clr(st.evPerTrade) + '">' + (st.evPerTrade >= 0 ? '+' : '-') + '$' + Math.abs(st.evPerTrade).toFixed(2) + '/tr</b></span>'
+              + '<span>Max DD <b class="mono" style="color:' + (st.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + st.maxDD.toFixed(0) + '</b></span>';
+        }
+        if (chosen.length < 2) {
+          renderUnifiedPnlChart('models-equity', [], { times: [], useTime, emptyText: 'Not enough resolved Tell trades yet' });
+        } else {
+          const vals = [0], times = [tellTimeOf(chosen[0])];
+          let run = 0;
+          for (const it of chosen) { run += Number(it.tellRow.net_dollars); vals.push(run); times.push(tellTimeOf(it)); }
+          const col = run >= 0 ? '#4ade80' : '#f87171';
+          renderUnifiedPnlChart('models-equity', [{ label: 'Tell P&L', values: vals, color: col, lineWidth: 2 }], { times, useTime, showLegend: false });
+        }
+      }
+    } else if (modelsChartMode === 'compare') {
+      const accRows = primaryDecided.filter(s => classifyModelDecision(s).group === 'accepted');
+      const rejRows = primaryDecided.filter(s => classifyModelDecision(s).group === 'rejected');
+      const accSt = computeRangeStats(accRows, false);
+      const rejSt = computeRangeStats(rejRows, false);
+      const vacSkippedCnt = modelStreamFilter === 'vac' ? feedItems.filter(i => i._kind === 'vac_det').length : 0;
+      const rejEmptyNote = (rejSt.n === 0 && vacSkippedCnt > 0) ? (vacSkippedCnt + ' skipped (no Sim1 order · pts in feed)') : null;
+      const extraBadges = (blindRows.length || openRows.length)
+        ? '<div style="font-size:11px;color:var(--dim);width:100%">' + (blindRows.length ? '<span style="color:var(--amber-soft)">+ ' + blindRows.length + ' blind fwd (P&amp;L masked)</span> ' : '') + (openRows.length ? '<span style="color:#fbbf24">+ ' + openRows.length + ' open</span>' : '') + '</div>'
+        : '';
+      if (statsEl) statsEl.innerHTML = fmtStatLine('✓ Accepted (Sim1)', '#22c55e', accSt, false) + fmtStatLine('✗ Rejected (Primary)', '#f59e0b', rejSt, true, rejEmptyNote) + extraBadges;
+
+      if (primaryDecided.length < 2) {
+        renderUnifiedPnlChart('models-equity', [], { times: [], useTime, emptyText: 'Not enough non-blind resolved primary trades yet' });
+      } else {
+        const timeOf = (s) => s.resolved_at_str || s.fired_at_str;
+        const accVals = [0], rejVals = [0], times = [timeOf(primaryDecided[0])];
+        let aRun = 0, rRun = 0;
+        for (const s of primaryDecided) {
+          const g = classifyModelDecision(s).group;
+          const p = pnlOf(s);
+          if (g === 'accepted') aRun += p;
+          else if (g === 'rejected') rRun += p;
+          accVals.push(aRun);
+          rejVals.push(rRun);
+          times.push(timeOf(s));
+        }
+        const series = [];
+        if (accRows.length) series.push({ label: '✓ Accepted', values: accVals, color: '#22c55e', lineWidth: 2.2 });
+        if (rejRows.length) series.push({ label: '✗ Rejected', values: rejVals, color: '#f59e0b', lineWidth: 1.8 });
+        renderUnifiedPnlChart('models-equity', series, { times, useTime, height: 185, showLegend: true });
+      }
+    } else {
+      const modeRows = modelsChartMode === 'accepted'
+        ? gateScoped.filter(s => classifyModelDecision(s).group === 'accepted')
+        : modelsChartMode === 'rejected'
+          ? gateScoped.filter(s => classifyModelDecision(s).group === 'rejected')
+          : gateScoped;
+      const vacRejCnt = modelStreamFilter === 'vac' ? feedItems.filter(i => i._kind === 'vac_det').length : 0;
+      const emptyTxt = (modelsChartMode === 'rejected' && vacRejCnt > 0)
+        ? (vacRejCnt + ' rejected/skipped Liq Pull events in feed below (no Sim1 order).')
+        : 'No non-blind resolved primary trades for this filter.';
+      renderRangeStats('models-stats', modeRows, false, { emptyText: emptyTxt });
+      renderEquityCurve('models-equity', modeRows, modelsRange, false);
+    }
+  }
+
+  renderModelsDecisionFeed(feedItems);
+  renderModelsAggTable(streamRows);
+}
+
 let mlTabRange = 'today';
 let mlTabSample = 'test';      // 'test' = out-of-sample only (default, the honest read); 'all' = everything scored, with the out-of-sample start marked on the chart
 let mlTabTestIds = null;       // ids of the out-of-sample trades in the current range (only fetched for sample 'all')
@@ -856,13 +1969,6 @@ async function loadMlTabRange(range) {
   }
 }
 
-// "ML gates entry, a validated trail mechanism decides how far to let it run" -- the
-// coupling step (2026-09-21, user's explicit "next step" request). NEITHER piece is
-// individually validated yet (this model's own walk-forward CI crosses zero; step_trail_
-// shadow's own RESEARCH_CLAIM is PROVISIONAL) -- shown here purely as a research
-// comparison, clearly labeled, never as a claim either mechanism is ready. Not range-scoped
-// (the underlying population is already thin, N<30) -- refetched on every range-tab click
-// anyway since it's cheap, just to keep behavior simple.
 async function loadMlTabStepTrail() {
   const el = $('ml-tab-step-trail');
   if (!el) return;
@@ -879,21 +1985,14 @@ async function loadMlTabStepTrail() {
   } catch (e) { el.innerHTML = ''; }
 }
 
-// Pure re-render of already-fetched data, matching renderPerformance()/renderTimeline()'s
-// own convention for switchPageTab() -- fetches only on first visit to this tab (or if
-// somehow switched to before the background poll's first tick), never on every switch.
 function renderMlTab() {
-  if (!mlTabLoadedOnce) { loadMlTabRange(mlTabRange); return; }
-  renderMlTabRangeView();
+  if (!modelsLoadedOnce) loadModelsRange(modelsRange);
+  else renderModelsExplorer();
+  if (!mlTabLoadedOnce) loadMlTabRange(mlTabRange);
+  else renderMlTabRangeView();
 }
 
-// Deliberately does NOT filter is_cluster_primary -- see getRangeTrades()'s own header
-// comment (mlSiloService.js) for why: each level in a cluster is its own scored candidate
-// here, unlike the main Performance section's account-level totals.
 function computeMlRangeStats(trades) {
-  // Sorted by resolved_at_str, same fix and same reason as the main Performance section's
-  // getDecidedRows() (see that function's own header comment) -- falls back to fired_at_str
-  // for any row predating resolved_at_str being selected server-side.
   const decided = trades.filter(t => t.actual_pnl != null).slice().sort((a, b) => (a.resolved_at_str || a.fired_at_str || '').localeCompare(b.resolved_at_str || b.fired_at_str || ''));
   let running = 0, peak = 0, maxDD = 0, worstTrade = 0;
   let wins = 0, losses = 0;
@@ -906,10 +2005,14 @@ function computeMlRangeStats(trades) {
     const dd = peak - running;
     if (dd > maxDD) maxDD = dd;
   }
+  const n = decided.length;
   const netPnl = running;
-  const commission = decided.length * COMMISSION_PER_TRADE;
+  const commission = n * COMMISSION_PER_TRADE;
   const grossPnl = netPnl + commission;
-  return { n: decided.length, wins, losses, netPnl, grossPnl, commission, maxDD, worstTrade, decided };
+  const evPerTrade = n > 0 ? netPnl / n : 0;
+  const decidedWL = wins + losses;
+  const winRate = decidedWL > 0 ? (wins / decidedWL) * 100 : (n > 0 ? (wins / n) * 100 : 0);
+  return { n, wins, losses, netPnl, grossPnl, commission, maxDD, worstTrade, evPerTrade, winRate, decided };
 }
 
 function renderMlStatsRow(containerId, trades) {
@@ -921,30 +2024,18 @@ function renderMlStatsRow(containerId, trades) {
   el.innerHTML =
     '<span>Wins <b class="mono" style="color:var(--green)">' + s.wins + '</b></span>' +
     '<span>Losses <b class="mono" style="color:var(--red)">' + s.losses + '</b></span>' +
+    '<span>WR <b class="mono" style="color:var(--muted)">' + s.winRate.toFixed(0) + '%</b></span>' +
     '<span>Net <b class="mono" style="color:' + clr(s.netPnl) + '">' + (s.netPnl >= 0 ? '+' : '') + '$' + s.netPnl.toFixed(0) + '</b></span>' +
+    '<span>EV <b class="mono" style="color:' + clr(s.evPerTrade) + '">' + (s.evPerTrade >= 0 ? '+' : '-') + '$' + Math.abs(s.evPerTrade).toFixed(2) + '/tr</b></span>' +
     '<span title="Before commission">Gross <b class="mono" style="color:var(--muted)">' + (s.grossPnl >= 0 ? '+' : '') + '$' + s.grossPnl.toFixed(0) + '</b></span>' +
     '<span title="$' + COMMISSION_PER_TRADE + '/round-trip x ' + s.n + '">Comm <b class="mono" style="color:var(--dim)">-$' + s.commission.toFixed(0) + '</b></span>' +
     '<span title="Worst single realized trade P&L in this range">Worst <b class="mono" style="color:' + (s.worstTrade < 0 ? 'var(--red)' : 'var(--dim)') + '">' + (s.worstTrade < 0 ? '-$' + Math.abs(s.worstTrade).toFixed(0) : '$0') + '</b></span>';
 }
 
-// Equity curves on ONE shared timeline: All Trades, ML-Approved (TAKE) and ML-Vetoed (VETO), built from raw per-trade points ordered the way the main Performance section orders
-// them (resolved_at_str first). Every line steps only when ITS trades resolve, so the three lines share one x-axis (the earlier version drew each line against its own trade
-// count, which stretched the approved line out of time alignment). With sample 'all' a dashed line marks where the out-of-sample period starts (ids in mlTabTestIds).
 function renderMlSiloRangeEquityChart(canvasId, allTrades, range, testIds) {
-  const canvas = $(canvasId);
-  if (!canvas) return;
-  const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth || canvas.parentElement.clientWidth;
-  const h = 190;
-  canvas.width = w * dpr; canvas.height = h * dpr;
-  const ctx = canvas.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, w, h);
-
   const rows = computeMlRangeStats(allTrades).decided;
   if (rows.length < 2) {
-    ctx.fillStyle = 'rgba(148,163,184,0.6)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Not enough resolved candidates in this range', w / 2, h / 2);
+    renderUnifiedPnlChart(canvasId, [], { times: [], useTime: range === 'today' || range === '1d', height: 190, emptyText: 'Not enough resolved candidates in this range' });
     return;
   }
   const timeOf = (t) => t?.resolved_at_str || t?.fired_at_str;
@@ -954,43 +2045,17 @@ function renderMlSiloRangeEquityChart(canvasId, allTrades, range, testIds) {
     if (boundary < 0 && testIds && testIds.has(t.id)) boundary = i + 1;
     A.push(a); T.push(tk); V.push(vt); times.push(timeOf(t));
   });
-  const min = Math.min(0, ...A, ...T, ...V), max = Math.max(0, ...A, ...T, ...V);
-  const valRange = (max - min) || 1;
-  const padL = 50, padR = 8, padT = 20, padB = 20;
-  const plotW = w - padL - padR, plotH = h - padT - padB, n = A.length;
-  const yAt = (v) => padT + plotH - ((v - min) / valRange) * plotH;
-  const xAt = (i) => padL + (i / (n - 1)) * plotW;
-
-  ctx.strokeStyle = 'rgba(148,163,184,0.35)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
-  ctx.beginPath(); ctx.moveTo(padL, yAt(0)); ctx.lineTo(w - padR, yAt(0)); ctx.stroke();
-  ctx.setLineDash([]);
-  ctx.font = '10px monospace'; ctx.textAlign = 'right'; ctx.fillStyle = 'rgba(148,163,184,0.75)';
-  ctx.fillText('$0', padL - 6, yAt(0) + 3);
-  ctx.fillText(fmtAxisMoney(max), padL - 6, yAt(max) + 3);
-  ctx.fillText(fmtAxisMoney(min), padL - 6, yAt(min) + 3);
-
-  const useTime = range === 'today';
-  const drawLine = (pts, color, width) => {
-    ctx.beginPath();
-    pts.forEach((v, i) => { const x = xAt(i), y = yAt(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
-  };
-  drawLine(V, '#94a3b8', 1.5); drawLine(A, '#3b82f6', 2); drawLine(T, '#c4b5fd', 2);
-  const xTickCount = Math.min(5, n);
-  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(148,163,184,0.75)'; ctx.font = '10px monospace';
-  for (let k = 0; k < xTickCount; k++) {
-    const idx = xTickCount === 1 ? 0 : Math.round((k / (xTickCount - 1)) * (n - 1));
-    ctx.fillText(fmtAxisTime(times[idx], useTime), Math.min(Math.max(xAt(idx), padL + 20), w - padR - 20), h - 4);
-  }
-  if (boundary > 0 && boundary < n) {
-    const bx = xAt(boundary); ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 1; ctx.setLineDash([5, 3]);
-    ctx.beginPath(); ctx.moveTo(bx, padT); ctx.lineTo(bx, padT + plotH); ctx.stroke(); ctx.setLineDash([]);
-    ctx.fillStyle = '#f59e0b'; ctx.textAlign = 'left'; ctx.fillText('out-of-sample →', Math.min(bx + 4, w - 90), padT + 10);
-  }
-  ctx.textAlign = 'left'; ctx.font = '10px monospace';
-  ctx.fillStyle = '#3b82f6'; ctx.fillText('● All', padL, 12);
-  ctx.fillStyle = '#c4b5fd'; ctx.fillText('● ML-Approved', padL + 40, 12);
-  ctx.fillStyle = '#94a3b8'; ctx.fillText('● ML-Vetoed', padL + 130, 12);
+  renderUnifiedPnlChart(canvasId, [
+    { label: 'All', values: A, color: '#3b82f6', lineWidth: 2 },
+    { label: 'ML-Approved', values: T, color: '#c4b5fd', lineWidth: 2 },
+    { label: 'ML-Vetoed', values: V, color: '#94a3b8', lineWidth: 1.5 },
+  ], {
+    times,
+    useTime: range === 'today' || range === '1d',
+    height: 190,
+    showLegend: true,
+    boundary: (boundary > 0 && boundary < A.length) ? { index: boundary, label: 'out-of-sample →', color: '#f59e0b' } : null,
+  });
 }
 
 function renderMlTabRangeView() {
@@ -1489,12 +2554,18 @@ let liveAllFilter = 'live'; // 'live' | 'all'
 // 2026-09-25 user request) = every confluence-cluster sibling counted as its own trade too --
 // see getDecidedRows()'s header comment for the full incident this exists to prevent.
 let clusterView = 'declustered'; // 'collapsed' | 'declustered'
-// Shadow tab reason filter: in-session only, never persisted (same convention as clusterView).
+// Shadow tab filters: in-session only, never persisted (cv-049).
+let shadowModeFilter = 'ALL';
+let shadowKindFilter = 'ALL';
+let shadowSessionFilter = 'ALL';
 let shadowReasonFilter = 'ALL';
 
 async function loadTimeline() {
   try {
-    const data = await fetch('/api/setups/today', { cache: 'no-store' }).then(r => r.json());
+    const r = await fetch('/api/setups/today', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const data = await r.json();
+    lastData = data;
     allTimelineRows = Array.isArray(data?.setups) ? data.setups : [];
     renderTimeline();
     // renderTimeline() always sets `timelineRows` (the openTradeModal() lookup array) to its OWN
@@ -1783,18 +2854,7 @@ function renderTimeline() {
   // blended with or falling back to the RTH-based rangeStats above. Without this,
   // the Globex row list would sit directly under RTH's own Wins/Losses/Net P&L, which reads as
   // if those numbers described the list below them when they don't.
-  const shownStats = sessionView === 'rth' ? rangeStats : computeRangeStats(displayRows, true);
-  $('timeline-stats').innerHTML =
-    '<span>Wins <b style="color:var(--green)">' + shownStats.wins + '</b></span>' +
-    '<span>Losses <b style="color:var(--red)">' + shownStats.losses + '</b></span>' +
-    '<span>Net P&L <b style="color:' + (shownStats.netPnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (shownStats.netPnl >= 0 ? '+' : '') + '$' + shownStats.netPnl.toFixed(0) + '</b></span>' +
-    '<span title="Gross P&L before commission">Gross <b class="mono" style="color:var(--muted)">' + (shownStats.grossPnl >= 0 ? '+' : '') + '$' + shownStats.grossPnl.toFixed(0) + '</b></span>' +
-    '<span title="$' + COMMISSION_PER_TRADE + '/round-trip x ' + shownStats.n + ' resolved">Comm <b class="mono" style="color:var(--dim)">-$' + shownStats.commission.toFixed(0) + '</b></span>' +
-    // 2026-11-12 (user: 'my first two trades during Globex netted -$230 but the max drawdown doesn't reflect that and it doesn't reflect my worst trade'):
-    // 'Worst Trade' was the worst in-trade MAE scaled by size_multiplier (the user trades 1 MNQ, cv-064), which read -$68 on a day with a -$131 realized loss.
-    // It now shows the worst REALIZED trade, plus the cumulative peak-to-trough Max DD of exactly the rows listed (Globex trades included under All / Globex).
-    '<span title="Peak-to-trough on the cumulative P&L of the trades listed">Max DD <b class="mono" style="color:' + (shownStats.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + shownStats.maxDD.toFixed(0) + '</b></span>' +
-    '<span title="Worst single realized trade (net of commission) among the trades listed">Worst trade <b class="mono" style="color:' + (shownStats.worstTrade < 0 ? 'var(--red)' : 'var(--dim)') + '">' + (shownStats.worstTrade < 0 ? '-$' + Math.abs(shownStats.worstTrade).toFixed(0) : '$0') + '</b></span>';
+  renderRangeStats('timeline-stats', displayRows, true, { emptyText: 'No resolved trades yet' });
 
   // Equity curve, mirroring Performance's own chart (2026-09-28, user request: "can this chart
   // appear on both performance and session timeline?") -- reuses the shared renderEquityCurve()
@@ -2034,6 +3094,10 @@ function blockedReasonText(s) {
     SUPPRESSED_FADE: 'This fade setup is currently suppressed by its performance check, so it was tracked, not traded.',
     NO_LIVE_PATH_HARDWIRED_SHADOW: 'This setup has no live order path yet: it is shadow-only by design.',
     POC_JOIN_TAB_ONLY: 'POC rotation joins are tracked on their own tab only; they do not send live orders.',
+    NO_ACTIVE_SLOT_PERSIST: 'Another position was already open in the active slot (or persisted across a restart), so this candidate was tracked in shadow rather than sending an overlapping order.',
+    CASCADE_BREAKER: 'The cascade-breaker risk gate tripped after consecutive losses, holding new entries in shadow to limit drawdown.',
+    MAX_DAILY_LOSS: 'The daily loss limit was reached for this session, so new signals were tracked in shadow only.',
+    EVENT_BLACKOUT: 'A scheduled macro/news blackout window was active, holding this signal in shadow.',
   };
   if (reason && MAP[reason]) return MAP[reason];
   if (reason) return 'Blocked (' + reason + ') -- reason not yet mapped to plain English here.';
@@ -2051,6 +3115,38 @@ function abbrevReasonCode(s) {
   return 'NO_REASON_RECORDED';
 }
 
+function isMechOrSiblingShadow(s) {
+  if (s.is_cluster_primary === false) return true;
+  const code = abbrevReasonCode(s);
+  return code === 'CLUSTER_LOSS' || code === 'CLUSTER_SIBLING_TOUCH_CREDIT' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'POC_JOIN_TAB_ONLY' || code === 'EARLY_TOUCH_BACKFILL' || code === 'CLUSTER_ALREADY_FIRED';
+}
+
+function shortKindPill(setupType) {
+  const k = classifySetupKind(setupType);
+  if (k === 'MARKET_MECHANICS') return '<span class="kind-pill mm">MM</span>';
+  if (k === 'LEVEL') return '<span class="kind-pill lvl">LVL</span>';
+  if (k === 'STRUCTURE') return '<span class="kind-pill str">STR</span>';
+  return '<span class="kind-pill oth">OTH</span>';
+}
+
+function shortReasonText(code) {
+  if (code === 'CLUSTER_LOSS' || code === 'CLUSTER_SIBLING_TOUCH_CREDIT' || code === 'CLUSTER_ALREADY_FIRED') return 'Sibling';
+  if (code === 'NOT_ON_LIVE_ROSTER' || code === 'LIVE_ROSTER_UNAVAILABLE') return 'Roster Empty';
+  if (code === 'NOT_LIVE_ELIGIBLE' || code === 'SUPPRESSED_FADE' || code === 'SUPPRESSED_OTHER' || code === 'PERFORMANCE_BELOW_THRESHOLD' || code === 'STOP_SWEEP_PAUSED' || code === 'STOP_NEVER_SWEPT' || code === 'UNCALIBRATED_TRAIL_VARIANT') return 'Suppressed';
+  if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'POC_JOIN_TAB_ONLY') return 'New Eval';
+  if (code === 'SAME_TYPE_REFIRE' || code === 'SAME_TYPE_REFIRE_COOLDOWN' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'LIVE_TIME_WINDOW') return 'Cooldown';
+  if (code === 'EARLY_TOUCH_BACKFILL') return 'Catchup';
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'EVENT_BLACKOUT') return 'Active Slot';
+  if (code === 'NO_REASON_RECORDED') return 'Unlogged';
+  return code.replace(/_/g, ' ');
+}
+
+function shortReasonPill(s) {
+  const code = abbrevReasonCode(s);
+  const lbl = shortReasonText(code).toUpperCase();
+  return '<span class="reason-pill" title="' + monEsc(code) + '">' + monEsc(lbl) + '</span>';
+}
+
 function shadowRowHtml(s) {
   const rowPnl = pnlOf(s);
   const isOpen = s.status === 'SHADOW' || s.status === 'ACTIVE';
@@ -2062,40 +3158,100 @@ function shadowRowHtml(s) {
   const time = s.fired_at_str ? s.fired_at_str.slice(11, 16) : '';
   const timeLabel = to12Hour(time);
   const price = s.entry_zone_low != null ? '@ ' + Number(s.entry_zone_low).toLocaleString(undefined, {maximumFractionDigits: 0}) : '';
-  return '<div class="row" onclick="openTradeModal(' + s.id + ')" style="flex-wrap:wrap;">' +
-    '<span class="rdot" style="background:' + dotColor + '"></span>' +
-    '<span class="time mono">' + timeLabel + '</span>' +
-    '<span class="type">' + (s.setup_type || '').replace(/_/g, ' ') + '</span>' +
-    '<span class="price mono">' + price + '</span>' +
-    '<span class="badge ' + badgeClass + '">' + badgeText + '</span>' +
+  return '<div class="row" onclick="openTradeModal(' + s.id + ')" style="flex-direction:column;align-items:stretch;gap:3px;">' +
+    '<div style="display:flex;align-items:center;gap:7px;">' +
+      '<span class="rdot" style="background:' + dotColor + '"></span>' +
+      '<span class="time mono" style="width:54px;">' + timeLabel + '</span>' +
+      '<span class="type" style="font-weight:600;">' + (s.setup_type || '').replace(/_/g, ' ') + '</span>' +
+      '<span class="badge ' + badgeClass + '">' + badgeText + '</span>' +
+    '</div>' +
+    '<div style="display:flex;align-items:center;gap:6px;padding-left:13px;">' +
+      shortKindPill(s.setup_type) +
+      shortReasonPill(s) +
+      '<span class="price mono" style="margin-left:auto;font-size:11.5px;">' + price + '</span>' +
+    '</div>' +
     '</div>';
 }
 
-function setShadowReasonFilter(v) {
-  shadowReasonFilter = v;
-  renderShadowTab();
-}
+function setShadowModeFilter(v) { shadowModeFilter = v; renderShadowTab(); }
+function setShadowKindFilter(v) { shadowKindFilter = v; renderShadowTab(); }
+function setShadowSessionFilter(v) { shadowSessionFilter = v; renderShadowTab(); }
+function setShadowReasonFilter(v) { shadowReasonFilter = v; renderShadowTab(); }
 
 function renderShadowTab() {
   const all = getShadowRows();
+  const primaryAll = all.filter(r => !isMechOrSiblingShadow(r));
+  const mechSibAll = all.filter(r => isMechOrSiblingShadow(r));
+
+  let preReason = all;
+  if (shadowModeFilter === 'PRIMARY') preReason = primaryAll;
+  else if (shadowModeFilter === 'MECH_SIB') preReason = mechSibAll;
+
+  if (shadowKindFilter !== 'ALL') {
+    preReason = preReason.filter(r => classifySetupKind(r.setup_type) === shadowKindFilter);
+  }
+  if (shadowSessionFilter === 'RTH') {
+    preReason = preReason.filter(r => isRthAdjacent(r));
+  } else if (shadowSessionFilter === 'GLOBEX') {
+    preReason = preReason.filter(r => !isRthAdjacent(r));
+  }
+
   const counts = {};
-  for (const r of all) { const c = abbrevReasonCode(r); counts[c] = (counts[c] || 0) + 1; }
+  for (const r of preReason) { const c = abbrevReasonCode(r); counts[c] = (counts[c] || 0) + 1; }
   if (shadowReasonFilter !== 'ALL' && !counts[shadowReasonFilter]) shadowReasonFilter = 'ALL';
-  const rows = shadowReasonFilter === 'ALL' ? all : all.filter(r => abbrevReasonCode(r) === shadowReasonFilter);
+  const rows = shadowReasonFilter === 'ALL' ? preReason : preReason.filter(r => abbrevReasonCode(r) === shadowReasonFilter);
   timelineRows = all;
-  const stats = computeRangeStats(all, true);
-  $('shadow-title').textContent = 'Shadow (' + all.length + ')';
-  $('shadow-stats').innerHTML =
-    '<span>N <b class="mono">' + all.length + '</b></span>' +
-    '<span>Wins <b style="color:var(--green)">' + stats.wins + '</b></span>' +
-    '<span>Losses <b style="color:var(--red)">' + stats.losses + '</b></span>' +
-    '<span>Net (hypothetical) <b style="color:' + (stats.netPnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' + (stats.netPnl >= 0 ? '+' : '') + '$' + stats.netPnl.toFixed(0) + '</b></span>';
-  const reasonOptions = [['ALL', 'All (' + all.length + ')']].concat(
-    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([code, n]) => [code, code.replace(/_/g, ' ') + ' (' + n + ')']));
+
+  // Strictly cluster-deduped (is_cluster_primary !== false per hr-007)
+  const stats = computeRangeStats(rows, false);
+  const sibCount = rows.filter(r => r.is_cluster_primary === false).length;
+  const mmStats = computeRangeStats(rows.filter(r => classifySetupKind(r.setup_type) === 'MARKET_MECHANICS'), false);
+  const lvlStats = computeRangeStats(rows.filter(r => classifySetupKind(r.setup_type) === 'LEVEL'), false);
+  const clr = (v) => v >= 0 ? 'var(--green)' : 'var(--red)';
+  const fmtEv = (st) => st.n > 0 ? '<b class="mono" style="color:' + clr(st.evPerTrade) + '">' + (st.evPerTrade >= 0 ? '+' : '-') + '$' + Math.abs(st.evPerTrade).toFixed(2) + '/tr</b> (' + st.n + ')' : '<span style="color:var(--dim)">n=0</span>';
+
+  $('shadow-title').textContent = 'Shadow (' + rows.length + (rows.length !== all.length ? ' / ' + all.length : '') + ')';
+  if (stats.n === 0 && sibCount > 0) {
+    $('shadow-stats').innerHTML = '<span>Primary <b class="mono">0</b> (' + sibCount + ' cluster sibling' + (sibCount === 1 ? '' : 's') + ' shown &mdash; P&amp;L deduplicated to primary touches)</span>';
+    renderUnifiedPnlChart('shadow-equity', [], { times: [], useTime: true, emptyText: 'Cluster siblings only (P&L deduped to primary)' });
+  } else {
+    $('shadow-stats').innerHTML =
+      '<span>Primary <b class="mono">' + stats.n + '</b>' + (sibCount > 0 ? ' <span style="color:var(--dim)">(+' + sibCount + ' sib)</span>' : '') + '</span>' +
+      '<span>Wins <b class="mono" style="color:var(--green)">' + stats.wins + '</b></span>' +
+      '<span>Losses <b class="mono" style="color:var(--red)">' + stats.losses + '</b></span>' +
+      '<span>Net (hyp) <b class="mono" style="color:' + clr(stats.netPnl) + '">' + (stats.netPnl >= 0 ? '+' : '-') + '$' + Math.abs(stats.netPnl).toFixed(0) + '</b></span>' +
+      '<span>EV <b class="mono" style="color:' + clr(stats.evPerTrade) + '">' + (stats.evPerTrade >= 0 ? '+' : '-') + '$' + Math.abs(stats.evPerTrade).toFixed(2) + '/tr</b></span>' +
+      '<span>Max DD <b class="mono" style="color:' + (stats.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + stats.maxDD.toFixed(0) + '</b></span>' +
+      '<span>MM ' + fmtEv(mmStats) + ' · LVL ' + fmtEv(lvlStats) + '</span>';
+    renderEquityCurve('shadow-equity', rows, 'today', false);
+  }
+
+  renderToggle('shadow-mode-toggle', [
+    ['ALL', 'All (' + all.length + ')'],
+    ['PRIMARY', 'Gated Primary (' + primaryAll.length + ')'],
+    ['MECH_SIB', 'Mechanical &amp; Siblings (' + mechSibAll.length + ')'],
+  ], shadowModeFilter, setShadowModeFilter);
+
+  renderToggle('shadow-kind-toggle', [
+    ['ALL', 'All Kinds'],
+    ['MARKET_MECHANICS', 'Mkt Mech'],
+    ['LEVEL', 'Level'],
+    ['STRUCTURE', 'Structure'],
+  ], shadowKindFilter, setShadowKindFilter);
+
+  renderToggle('shadow-session-toggle', [
+    ['ALL', 'All Sess'],
+    ['RTH', 'RTH'],
+    ['GLOBEX', 'Globex'],
+  ], shadowSessionFilter, setShadowSessionFilter);
+
+  const reasonOptions = [['ALL', 'All (' + preReason.length + ')']].concat(
+    Object.entries(counts).sort((a, b) => b[1] - a[1]).map(([code, n]) => [code, shortReasonText(code) + ' (' + n + ')']));
   renderToggle('shadow-reason-toggle', reasonOptions, shadowReasonFilter, setShadowReasonFilter);
+
   $('shadow-list').innerHTML = rows.length
     ? rows.map(s => shadowRowHtml(s)).join('')
-    : '<div class="loading">' + (all.length ? 'No shadow touches for this reason' : 'No shadow-tracked touches yet this session') + '</div>';
+    : '<div class="loading">' + (all.length ? 'No shadow touches match these filters' : 'No shadow-tracked touches yet this session') + '</div>';
 }
 
 // POC Gate tab (2026-10-14) -- see the panel's own HTML comment for the full context. Every
@@ -2522,16 +3678,17 @@ function brokerFillsHtml(s) {
 }
 
 function openTradeModal(id) {
-  const s = timelineRows.find(r => r.id === id);
+  const s = timelineRows.find(r => r.id === id) || modelsRowById.get(id);
   if (!s) return;
-  const isWin = isWinRow(s);
-  const isLoss = isLossRow(s);
-  const color = isWin ? 'var(--green)' : isLoss ? 'var(--red)' : 'var(--dim)';
-  const pnl = pnlOf(s);
+  const isBlind = isBlindForwardRow(s);
+  const isWin = !isBlind && isWinRow(s);
+  const isLoss = !isBlind && isLossRow(s);
+  const color = isBlind ? 'var(--text)' : (isWin ? 'var(--green)' : isLoss ? 'var(--red)' : 'var(--dim)');
+  const pnl = isBlind ? null : pnlOf(s);
 
   let html = '<div class="m-head"><span class="m-title" style="color:' + color + '">' + (s.setup_type || '').replace(/_/g, ' ') + '</span>' +
     '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
-  html += '<div class="m-sub">' + (isRthAdjacent(s) ? 'RTH' : 'Overnight/Globex') + ' · ' + (s.origin_status || 'UNKNOWN') + ' · id ' + s.id + '</div>';
+  html += '<div class="m-sub">' + (isRthAdjacent(s) ? 'RTH' : 'Overnight/Globex') + ' · ' + (s.origin_status || 'UNKNOWN') + ' · id ' + s.id + (isBlind ? ' · 🔒 Blind Fwd' : '') + '</div>';
   // Levels / timing / broker fills / tracked mechanisms first (2026-11-13, user: 'Move this to the top of the card').
   html += mSection('Levels');
   html += mRow('Entry', s.entry_zone_low != null ? Number(s.entry_zone_low).toFixed(2) : null);
@@ -2546,53 +3703,46 @@ function openTradeModal(id) {
 
   html += mSection('Timing');
   html += mRow('Fired', s.fired_at_str);
-  html += mRow('Resolved', s.resolved_at_str || (s.resolved_at ? String(s.resolved_at).replace('T', ' ').slice(0, 19) : null));
+  html += mRow('Resolved', isBlind ? '🔒 Blind (Sim1 forward test — sealed until N=60)' : (s.resolved_at_str || (s.resolved_at ? String(s.resolved_at).replace('T', ' ').slice(0, 19) : null)));
   html += mRow('Expires', s.expires_at_str);
-  const bf = brokerFillsHtml(s);
-  if (bf) { html += mSection('Broker fills (Sim1)'); html += bf; }
-
-  // 'Signals at the time' moved into the WHY IT FIRED / WHY IT EXITED boxes (2026-11-13).
-
-  // Every observation-only shadow tag this trade might carry, with the $ save/cost attributed
-  // to it (2026-09-16 user request) -- same tap-target tags as the row itself, spelled out with
-  // dollar figures here since the row can only show a short badge.
-  const tagRows = shadowTagRows(s);
-  if (tagRows) {
-    html += mSection('Tracked mechanisms (observation-only)');
-    html += tagRows;
+  if (!isBlind) {
+    const bf = brokerFillsHtml(s);
+    if (bf) { html += mSection('Broker fills (Sim1)'); html += bf; }
+    const tagRows = shadowTagRows(s);
+    if (tagRows) {
+      html += mSection('Tracked mechanisms (observation-only)');
+      html += tagRows;
+    }
   }
 
   if (s.origin_status === 'SHADOW') {
     html += mSection('Why it did not fire live');
     html += '<div style="padding:4px 0 8px;font-size:12px;color:var(--dim);line-height:1.45;">' + blockedReasonText(s) + '</div>';
   }
-  // Broker section (2026-10-18): what actually happened at Sierra Chart for a live (ACTIVE) row --
-  // an order status, or the logged reason no order went out (e.g. the daily-loss-limit gate).
-  if (s.origin_status === 'ACTIVE' && s.broker_note) {
+  if (s.origin_status === 'ACTIVE' && s.broker_note && !isBlind) {
     html += mSection('Broker / Sierra Chart');
     html += '<div style="padding:4px 0 8px;font-size:12px;color:var(--amber-soft);line-height:1.45;">' + s.broker_note + '</div>';
   }
   html += factorBox('WHY IT FIRED', 'var(--green)', firedFactorsHtml(s));   // 2026-11-13 trade card factors
   html += mSection('Outcome');
-  html += mRow('Resolution', s.resolution, color);
-  html += mRow('Method', s.resolution_method);
-  html += mRow('P&L (net)', pnl != null ? (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2) : null, pnl != null ? (pnl >= 0 ? 'var(--green)' : 'var(--red)') : null);
-  // Claimed vs. possible (2026-08-09, user request): pnl is net of the $2 round-trip
-  // commission (server/routes/acd.js's live resolution constants) -- back out the points
-  // actually captured (signedPts = (pnl + COMMISSION) / PNL_PER_POINT, valid for both a win
-  // and a loss since commission is always subtracted regardless of direction) and compare
-  // against mfe_points, the best favorable excursion that was actually available during the
-  // trade's life. Only shown when both are known -- MAE/MFE aren't captured on every
-  // resolution path (e.g. some pre-2026-07 rows, or a resolution with no price data at all).
-  // FIXED 2026-08-13: was `(pnl + 1) / 2`, stale from before the 2026-08-11 commission
-  // correction -- see COMMISSION_PER_TRADE's own comment above for the full incident.
-  if (pnl != null && s.mfe_points != null && Number(s.mfe_points) > 0) {
-    const capturedPts = (pnl + COMMISSION_PER_TRADE) / 2; // MNQ: $2/pt round-trip commission
-    const pct = Math.max(0, Math.min(999, (capturedPts / Number(s.mfe_points)) * 100));
-    html += mRow('Captured vs. available', capturedPts.toFixed(1) + 'pt of ' + Number(s.mfe_points).toFixed(1) + 'pt MFE (' + pct.toFixed(0) + '%)',
-      pct >= 70 ? 'var(--green)' : pct >= 35 ? 'var(--amber)' : 'var(--red)');
+  if (isBlind) {
+    const blindMsg = '🔒 Blind (Sim1 forward test — P&L sealed until N=60)';
+    html += mRow('Resolution', blindMsg, 'var(--amber-soft)');
+    html += mRow('P&L (net)', blindMsg, 'var(--amber-soft)');
+    html += mRow('Captured vs. available', blindMsg, 'var(--amber-soft)');
+    html += factorBox('WHY IT EXITED', 'var(--amber)', '<div style="font-size:12px;color:var(--amber-soft);line-height:1.45;">' + blindMsg + '</div>');
+  } else {
+    html += mRow('Resolution', s.resolution, color);
+    html += mRow('Method', s.resolution_method);
+    html += mRow('P&L (net)', pnl != null ? (pnl >= 0 ? '+' : '') + '$' + pnl.toFixed(2) : null, pnl != null ? (pnl >= 0 ? 'var(--green)' : 'var(--red)') : null);
+    if (pnl != null && s.mfe_points != null && Number(s.mfe_points) > 0) {
+      const capturedPts = (pnl + COMMISSION_PER_TRADE) / 2; // MNQ: $2/pt round-trip commission
+      const pct = Math.max(0, Math.min(999, (capturedPts / Number(s.mfe_points)) * 100));
+      html += mRow('Captured vs. available', capturedPts.toFixed(1) + 'pt of ' + Number(s.mfe_points).toFixed(1) + 'pt MFE (' + pct.toFixed(0) + '%)',
+        pct >= 70 ? 'var(--green)' : pct >= 35 ? 'var(--amber)' : 'var(--red)');
+    }
+    html += factorBox('WHY IT EXITED', isLoss ? 'var(--red)' : isWin ? 'var(--green)' : 'var(--amber)', exitFactorsHtml(s));
   }
-  html += factorBox('WHY IT EXITED', isLoss ? 'var(--red)' : isWin ? 'var(--green)' : 'var(--amber)', exitFactorsHtml(s));
 
 
   // 'Calibrated at detection' moved into WHY IT FIRED as 'History at fire' (2026-11-13).
@@ -3139,13 +4289,28 @@ function aggregateBySetup(rows) {
   return [...map.values()].sort((a, b) => b.pnl - a.pnl);
 }
 
-function renderAggTable(containerId, rows) {
+const aggExpandedSet = new Set();
+const aggLastArgs = new Map();
+function toggleAggExpand(containerId) {
+  if (aggExpandedSet.has(containerId)) aggExpandedSet.delete(containerId);
+  else aggExpandedSet.add(containerId);
+  const last = aggLastArgs.get(containerId);
+  if (last) {
+    if (last.opts && last.opts.modelsMode) renderModelsAggTable(last.rows);
+    else renderAggTable(containerId, last.rows, last.opts);
+  }
+}
+function renderAggTable(containerId, rows, opts) {
+  opts = opts || {};
+  aggLastArgs.set(containerId, { rows, opts });
   const groups = aggregateBySetup(rows);
   if (!groups.length) { $(containerId).innerHTML = '<div class="loading">Nothing fired yet</div>'; return; }
 
+  const limit = opts.limit && !aggExpandedSet.has(containerId) ? opts.limit : groups.length;
+  const shown = groups.slice(0, limit);
   let totalN = 0, totalWins = 0, totalLosses = 0, totalPnl = 0;
-  let body = groups.map(g => {
-    totalN += g.n; totalWins += g.wins; totalLosses += g.losses; totalPnl += g.pnl;
+  for (const g of groups) { totalN += g.n; totalWins += g.wins; totalLosses += g.losses; totalPnl += g.pnl; }
+  let body = shown.map(g => {
     const decided = g.wins + g.losses;
     const wr = decided > 0 ? (g.wins / decided * 100).toFixed(0) + '%' : '—';
     const pnlColor = g.pnl >= 0 ? 'var(--green)' : 'var(--red)';
@@ -3165,7 +4330,10 @@ function renderAggTable(containerId, rows) {
     '<td class="num mono">' + wrTotal + '</td>' +
     '<td class="num mono" style="color:' + totalColor + '">' + (totalPnl >= 0 ? '+' : '') + '$' + totalPnl.toFixed(0) + '</td></tr>';
 
-  $(containerId).innerHTML = '<table class="agg"><thead><tr><th>Setup</th><th class="num">N</th><th class="num">WR</th><th class="num">P&L</th></tr></thead><tbody>' + body + '</tbody></table>';
+  const expBtn = (opts.limit && groups.length > opts.limit)
+    ? '<button type="button" class="mon-showall" onclick="toggleAggExpand(\'' + containerId + '\')">' + (aggExpandedSet.has(containerId) ? 'Show top ' + opts.limit : 'Show all ' + groups.length + ' types') + '</button>'
+    : '';
+  $(containerId).innerHTML = '<table class="agg"><thead><tr><th>Setup</th><th class="num">N</th><th class="num">WR</th><th class="num">P&L</th></tr></thead><tbody>' + body + '</tbody></table>' + expBtn;
 }
 
 // ---- Equity curve (canvas, no library) — with $ Y-axis and date/time X-axis ----
@@ -3176,11 +4344,11 @@ function fmtAxisMoney(v) {
 }
 function fmtAxisTime(firedAtStr, useTime) {
   if (!firedAtStr) return '';
-  const datePart = firedAtStr.slice(0, 10);
-  const timePart = firedAtStr.slice(11, 16);
-  if (useTime) return to12Hour(timePart);
+  const datePart = String(firedAtStr).slice(0, 10);
+  const timePart = String(firedAtStr).slice(11, 16);
+  if (useTime && timePart) return timePart;
   const [, mo, d] = datePart.split('-');
-  return mo + '/' + d;
+  return (mo && d) ? (mo + '/' + d) : String(firedAtStr).slice(5, 10);
 }
 
 // Net P&L, gross P&L, commission, and max intraday drawdown -- 2026-08-09, user request
@@ -3259,105 +4427,273 @@ function computeRangeStats(rows, declustered = false) {
   let running = 0, peak = 0, maxDD = 0, worstTrade = 0;
   let wins = 0, losses = 0;
   for (const s of decided) {
-    running += pnlOf(s);
-    if (pnlOf(s) < worstTrade) worstTrade = pnlOf(s);   // worst single REALIZED trade (2026-11-12, user: the MAE-based figure did not show the real -$131 loss)
+    const p = pnlOf(s);
+    running += p;
+    if (p < worstTrade) worstTrade = p;   // worst single REALIZED trade (2026-11-12, user: the MAE-based figure did not show the real -$131 loss)
     if (isWinRow(s)) wins++; else if (isLossRow(s)) losses++;
     if (running > peak) peak = running;
     const dd = peak - running;
     if (dd > maxDD) maxDD = dd;
   }
+  const n = decided.length;
   const netPnl = running;
-  const commission = decided.length * COMMISSION_PER_TRADE;
+  const commission = n * COMMISSION_PER_TRADE;
   const grossPnl = netPnl + commission;
-  return { n: decided.length, wins, losses, netPnl, grossPnl, commission, maxDD, worstTrade };
+  const evPerTrade = n > 0 ? netPnl / n : 0;
+  const decidedWL = wins + losses;
+  const winRate = decidedWL > 0 ? (wins / decidedWL) * 100 : (n > 0 ? (wins / n) * 100 : 0);
+  return { n, wins, losses, netPnl, grossPnl, commission, maxDD, worstTrade, evPerTrade, winRate };
 }
 
-function renderRangeStats(containerId, rows, declustered = false) {
+function renderRangeStats(containerId, rows, declustered = false, opts) {
+  const el = $(containerId);
+  if (!el) return;
   const s = computeRangeStats(rows, declustered);
-  if (s.n === 0) { $(containerId).innerHTML = ''; return; }
+  if (s.n === 0) {
+    el.innerHTML = (opts && opts.emptyText) ? '<span style="color:var(--dim)">' + opts.emptyText + '</span>' : '';
+    return;
+  }
   const clr = (v) => v >= 0 ? 'var(--green)' : 'var(--red)';
-  $(containerId).innerHTML =
-    '<span>Net <b class="mono" style="color:' + clr(s.netPnl) + '">' + (s.netPnl >= 0 ? '+' : '') + '$' + s.netPnl.toFixed(0) + '</b></span>' +
-    '<span title="Before commission">Gross <b class="mono" style="color:var(--muted)">' + (s.grossPnl >= 0 ? '+' : '') + '$' + s.grossPnl.toFixed(0) + '</b></span>' +
+  el.innerHTML =
+    '<span title="Win rate ' + s.winRate.toFixed(0) + '%">Wins <b class="mono" style="color:var(--green)">' + s.wins + '</b></span>' +
+    '<span>Losses <b class="mono" style="color:var(--red)">' + s.losses + '</b></span>' +
+    '<span>Net <b class="mono" style="color:' + clr(s.netPnl) + '">' + (s.netPnl >= 0 ? '+' : '-') + '$' + Math.abs(s.netPnl).toFixed(0) + '</b></span>' +
+    '<span title="Average net P&L per resolved trade">EV <b class="mono" style="color:' + clr(s.evPerTrade) + '">' + (s.evPerTrade >= 0 ? '+' : '-') + '$' + Math.abs(s.evPerTrade).toFixed(2) + '/tr</b></span>' +
+    '<span title="Before commission">Gross <b class="mono" style="color:var(--muted)">' + (s.grossPnl >= 0 ? '+' : '-') + '$' + Math.abs(s.grossPnl).toFixed(0) + '</b></span>' +
     '<span title="$' + COMMISSION_PER_TRADE + '/round-trip x ' + s.n + '">Comm <b class="mono" style="color:var(--dim)">-$' + s.commission.toFixed(0) + '</b></span>' +
     '<span title="Peak-to-trough on the cumulative P&L curve -- the DLL-risk figure">Max DD <b class="mono" style="color:' + (s.maxDD > 0 ? 'var(--amber)' : 'var(--dim)') + '">-$' + s.maxDD.toFixed(0) + '</b></span>' +
     '<span title="Worst single realized trade (net of commission)">Worst trade <b class="mono" style="color:' + (s.worstTrade < 0 ? 'var(--red)' : 'var(--dim)') + '">' + (s.worstTrade < 0 ? '-$' + Math.abs(s.worstTrade).toFixed(0) : '$0') + '</b></span>';
 }
 
-function renderEquityCurve(canvasId, rows, range, declustered = false) {
+// Unified Canvas 2D P&L chart renderer (2026-11-18): retina DPR scaled, single-series shaded fill
+// or multi-series overlay with wrapped legend + terminal $ readout, optional vertical dashed boundary.
+function renderUnifiedPnlChart(canvasId, seriesSpecs, opts) {
+  opts = opts || {};
   const canvas = $(canvasId);
-  // Shared with computeRangeStats() via getDecidedRows() (2026-09-08 -- previously a separate
-  // inline copy that could silently drift, see that function's header for the incident).
-  const decided = getDecidedRows(rows, declustered);
-
+  if (!canvas) return;
   const dpr = window.devicePixelRatio || 1;
-  const w = canvas.clientWidth || canvas.parentElement.clientWidth;
-  const h = 170;
-  canvas.width = w * dpr; canvas.height = h * dpr;
+  const w = canvas.clientWidth || (canvas.parentElement ? canvas.parentElement.clientWidth : 360) || 360;
+  const h = opts.height || 170;
+  canvas.style.height = h + 'px';
+  canvas.width = w * dpr;
+  canvas.height = h * dpr;
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, w, h);
 
-  if (decided.length < 2) {
-    ctx.fillStyle = 'rgba(148,163,184,0.6)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText('Not enough resolved trades yet', w / 2, h / 2);
+  const times = Array.isArray(opts.times) ? opts.times : [];
+  const specs = Array.isArray(seriesSpecs) ? seriesSpecs.filter(sp => sp && Array.isArray(sp.values) && sp.values.length >= 2) : [];
+  const n = times.length || (specs[0] ? specs[0].values.length : 0);
+
+  if (n < 2 || !specs.length) {
+    ctx.fillStyle = 'rgba(148,163,184,0.6)';
+    ctx.font = '12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(opts.emptyText || 'Not enough resolved trades yet', w / 2, h / 2);
     return;
   }
 
-  let running = 0;
-  const points = [0]; // cumulative pnl values
-  // resolved_at_str (falling back to fired_at_str), matching getDecidedRows()'s own sort key
-  // above -- the x-axis label for each point must reflect WHEN that point's P&L actually
-  // became known, not when the underlying trade happened to fire, or the labels would
-  // misleadingly disagree with the curve's own (now resolved-time-ordered) shape.
-  const timeOf = (s) => s.resolved_at_str || s.fired_at_str;
-  const times = [timeOf(decided[0])]; // matching timestamp per point (point 0 borrows the first trade's time)
-  for (const s of decided) { running += pnlOf(s); points.push(running); times.push(timeOf(s)); }
-
-  const min = Math.min(0, ...points), max = Math.max(0, ...points);
+  let min = 0, max = 0;
+  for (const sp of specs) {
+    for (const v of sp.values) {
+      if (v != null && Number.isFinite(Number(v))) {
+        const nv = Number(v);
+        if (nv < min) min = nv;
+        if (nv > max) max = nv;
+      }
+    }
+  }
+  if (min === max) { min -= 10; max += 10; }
   const valRange = (max - min) || 1;
-  const padL = 52, padR = 8, padT = 10, padB = 20;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
-  const xAt = (i) => padL + (i / (points.length - 1)) * plotW;
+
+  const padL = opts.padL != null ? opts.padL : 52;
+  const padR = 8;
+  const padB = 20;
+  const showLegend = opts.showLegend != null ? opts.showLegend : (specs.length > 1);
+
+  // Measure and wrap legend rows before computing padT so labels never overlap the plot
+  const legendRows = [];
+  if (showLegend) {
+    ctx.font = '10px monospace';
+    let row = [], rowX = padL;
+    for (const sp of specs) {
+      let term = null;
+      for (let i = sp.values.length - 1; i >= 0; i--) {
+        if (sp.values[i] != null && Number.isFinite(Number(sp.values[i]))) { term = Number(sp.values[i]); break; }
+      }
+      const termStr = term == null ? '' : ' ' + (term >= 0 ? '+' : '-') + '$' + Math.abs(term).toFixed(0);
+      const text = '● ' + (sp.label || '') + termStr;
+      const itemW = ctx.measureText(text).width + 10;
+      if (row.length > 0 && rowX + itemW > w - padR) {
+        legendRows.push(row);
+        row = [];
+        rowX = padL;
+      }
+      row.push({ text, color: sp.color || '#94a3b8', x: rowX });
+      rowX += itemW;
+    }
+    if (row.length) legendRows.push(row);
+  }
+
+  const padT = showLegend ? (8 + legendRows.length * 13) : 10;
+  const plotW = Math.max(10, w - padL - padR);
+  const plotH = Math.max(10, h - padT - padB);
+  const xAt = (i) => padL + (n <= 1 ? plotW / 2 : (i / (n - 1)) * plotW);
   const yAt = (v) => padT + plotH - ((v - min) / valRange) * plotH;
 
-  // Y-axis gridlines + $ labels (min, 0 if in range, max — 3-4 ticks)
+  // Grid & Y-axis labels (min, $0, max)
   const yTicks = [...new Set([min, 0, max].filter(v => v >= min && v <= max))].sort((a, b) => a - b);
-  ctx.font = '10px monospace'; ctx.textAlign = 'right';
+  ctx.font = '10px monospace';
+  ctx.textAlign = 'right';
   for (const t of yTicks) {
     const y = yAt(t);
-    ctx.strokeStyle = t === 0 ? 'rgba(148,163,184,0.3)' : 'rgba(148,163,184,0.12)';
+    ctx.strokeStyle = t === 0 ? 'rgba(148,163,184,0.32)' : 'rgba(148,163,184,0.12)';
     ctx.lineWidth = 1;
+    if (t === 0 && (specs.length > 1 || opts.dashZero)) ctx.setLineDash([4, 3]);
+    else ctx.setLineDash([]);
     ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.setLineDash([]);
     ctx.fillStyle = 'rgba(148,163,184,0.75)';
     ctx.fillText(fmtAxisMoney(t), padL - 6, y + 3);
   }
 
-  // X-axis date/time labels — today shows times, everything else shows dates
-  const useTime = range === 'today';
-  const xTickCount = Math.min(5, points.length);
-  ctx.textAlign = 'center'; ctx.fillStyle = 'rgba(148,163,184,0.75)';
+  // X-axis labels (HH:MM ET for intraday/today/1d, MM/DD for multi-day)
+  const useTime = !!opts.useTime;
+  const xTickCount = Math.min(5, n);
+  ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(148,163,184,0.75)';
+  ctx.font = '10px monospace';
   for (let k = 0; k < xTickCount; k++) {
-    const idx = xTickCount === 1 ? 0 : Math.round((k / (xTickCount - 1)) * (points.length - 1));
+    const idx = xTickCount === 1 ? 0 : Math.round((k / (xTickCount - 1)) * (n - 1));
     const x = xAt(idx);
-    ctx.fillText(fmtAxisTime(times[idx], useTime), Math.min(Math.max(x, padL + 20), w - padR - 20), h - 4);
+    ctx.fillText(fmtAxisTime(times[idx] || '', useTime), Math.min(Math.max(x, padL + 20), w - padR - 20), h - 4);
   }
 
+  // Optional vertical dashed boundary line
+  if (opts.boundary && opts.boundary.index > 0 && opts.boundary.index < n) {
+    const bx = xAt(opts.boundary.index);
+    ctx.strokeStyle = opts.boundary.color || '#f59e0b';
+    ctx.lineWidth = 1;
+    ctx.setLineDash([5, 3]);
+    ctx.beginPath(); ctx.moveTo(bx, padT); ctx.lineTo(bx, padT + plotH); ctx.stroke();
+    ctx.setLineDash([]);
+    if (opts.boundary.label) {
+      ctx.fillStyle = opts.boundary.color || '#f59e0b';
+      ctx.textAlign = 'left';
+      ctx.font = '10px monospace';
+      ctx.fillText(opts.boundary.label, Math.min(bx + 4, w - 95), padT + 10);
+    }
+  }
+
+  // Single-series shaded fill between curve and $0 baseline
+  if (specs.length === 1 && opts.shadeSingle !== false) {
+    const sp = specs[0];
+    let lastV = 0;
+    for (let i = sp.values.length - 1; i >= 0; i--) {
+      if (sp.values[i] != null && Number.isFinite(Number(sp.values[i]))) { lastV = Number(sp.values[i]); break; }
+    }
+    const fillColor = sp.fillColor || (lastV >= 0 ? 'rgba(74,222,128,0.12)' : 'rgba(248,113,113,0.12)');
+    let firstIdx = -1, lastIdx = -1;
+    ctx.beginPath();
+    sp.values.forEach((v, i) => {
+      if (v == null || !Number.isFinite(Number(v))) return;
+      const x = xAt(i), y = yAt(Number(v));
+      if (firstIdx < 0) { firstIdx = i; ctx.moveTo(x, y); } else ctx.lineTo(x, y);
+      lastIdx = i;
+    });
+    if (firstIdx >= 0 && lastIdx > firstIdx) {
+      ctx.lineTo(xAt(lastIdx), yAt(0));
+      ctx.lineTo(xAt(firstIdx), yAt(0));
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+    }
+  }
+
+  // Series lines
+  for (const sp of specs) {
+    ctx.beginPath();
+    let started = false;
+    sp.values.forEach((v, i) => {
+      if (v == null || !Number.isFinite(Number(v))) { started = false; return; }
+      const x = xAt(i), y = yAt(Number(v));
+      if (!started) { ctx.moveTo(x, y); started = true; } else ctx.lineTo(x, y);
+    });
+    ctx.strokeStyle = sp.color || '#4ade80';
+    ctx.lineWidth = sp.lineWidth || 2;
+    if (Array.isArray(sp.dash)) ctx.setLineDash(sp.dash); else ctx.setLineDash([]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // Legend or single-series terminal $ readout
+  if (showLegend) {
+    ctx.textAlign = 'left';
+    ctx.font = '10px monospace';
+    legendRows.forEach((row, rIdx) => {
+      const y = 12 + rIdx * 13;
+      for (const item of row) {
+        ctx.fillStyle = item.color;
+        ctx.fillText(item.text, item.x, y);
+      }
+    });
+  } else if (specs.length === 1) {
+    const sp = specs[0];
+    let finalPnl = 0;
+    for (let i = sp.values.length - 1; i >= 0; i--) {
+      if (sp.values[i] != null && Number.isFinite(Number(sp.values[i]))) { finalPnl = Number(sp.values[i]); break; }
+    }
+    ctx.fillStyle = sp.color || (finalPnl >= 0 ? '#4ade80' : '#f87171');
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'right';
+    ctx.fillText((finalPnl >= 0 ? '+' : '-') + '$' + Math.abs(finalPnl).toFixed(0), w - padR - 2, padT + 12);
+  }
+}
+
+function renderEquityCurve(canvasId, rows, range, declustered = false) {
+  const decided = getDecidedRows(rows, declustered);
+  const useTime = range === 'today' || range === '1d';
+  if (decided.length < 2) {
+    renderUnifiedPnlChart(canvasId, [], { times: [], useTime, emptyText: 'Not enough resolved trades yet' });
+    return;
+  }
+  let running = 0;
+  const points = [0];
+  const timeOf = (s) => s.resolved_at_str || s.fired_at_str;
+  const times = [timeOf(decided[0])];
+  for (const s of decided) { running += pnlOf(s); points.push(running); times.push(timeOf(s)); }
   const finalPnl = points[points.length - 1];
   const lineColor = finalPnl >= 0 ? '#4ade80' : '#f87171';
   const fillColor = finalPnl >= 0 ? 'rgba(74,222,128,0.12)' : 'rgba(248,113,113,0.12)';
+  renderUnifiedPnlChart(canvasId, [{ label: 'Net P&L', values: points, color: lineColor, fillColor, lineWidth: 2 }], {
+    times,
+    useTime,
+    showLegend: false,
+  });
+}
 
-  ctx.beginPath();
-  points.forEach((v, i) => { const x = xAt(i), y = yAt(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.lineTo(xAt(points.length - 1), yAt(0)); ctx.lineTo(xAt(0), yAt(0)); ctx.closePath();
-  ctx.fillStyle = fillColor; ctx.fill();
-
-  ctx.beginPath();
-  points.forEach((v, i) => { const x = xAt(i), y = yAt(v); if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); });
-  ctx.strokeStyle = lineColor; ctx.lineWidth = 2; ctx.stroke();
-
-  ctx.fillStyle = lineColor; ctx.font = 'bold 12px monospace'; ctx.textAlign = 'right';
-  ctx.fillText((finalPnl >= 0 ? '+' : '') + '$' + finalPnl.toFixed(0), w - padR - 2, padT + 12);
+// Client-side 1D selector from a week range-summary payload: picks the latest trade_date with resolved
+// rows, skipping today's session date if today is still sparse (<3 resolved) and an earlier day exists.
+function resolveOneDayRangeRows(allRows, liveRows) {
+  const byDate = new Map();
+  for (const s of (allRows || [])) {
+    if (s.actual_pnl == null || s.late_fill_past_expiry_basis === true || !s.trade_date) continue;
+    const d = String(s.trade_date).slice(0, 10);
+    if (!byDate.has(d)) byDate.set(d, []);
+    byDate.get(d).push(s);
+  }
+  const dates = [...byDate.keys()].sort().reverse();
+  if (!dates.length) return { targetDate: null, allRows: [], liveRows: [] };
+  const curDate = currentSessionDateET();
+  let targetDate = dates[0];
+  if ((targetDate === curDate || targetDate >= todayET()) && dates.length > 1 && byDate.get(targetDate).length < 3) {
+    targetDate = dates[1];
+  }
+  return {
+    targetDate,
+    allRows: (allRows || []).filter(s => String(s.trade_date || '').slice(0, 10) === targetDate),
+    liveRows: (liveRows || []).filter(s => String(s.trade_date || '').slice(0, 10) === targetDate),
+  };
 }
 
 // ---- Performance: filterable range (today/week/month/year/all), one chart switched by
@@ -3424,33 +4760,9 @@ function renderToggle(elId, options, currentVal, onSelect) {
 // BOTH sections rather than just whichever tab happens to be visible -- otherwise the hidden
 // tab would silently show a stale filter the next time it's switched to.
 function renderSharedFilters() {
-  // THIRD pill, POC Gate, added 2026-10-14 -- a real pageTab switch, not an origin_status
-  // filter like its two siblings, so its "current" state is read off pageTab, not
-  // liveAllFilter. See onLiveAllOrPocPick() for the click handler that routes each pill to
-  // the right place.
-  const liveAllPos = pageTab === 'poc' ? 'poc' : pageTab === 'tell' ? 'tell' : liveAllFilter;
-  renderToggle('liveall-toggle', [['live', 'Live'], ['all', 'All'], ['poc', 'POC Gate'], ['tell', 'Tell']], liveAllPos, onLiveAllOrPocPick);
-  // Label renamed 2026-09-25 (user request: "Collapsed vs Declustered isn't a clean pair,
-  // Clustered vs Declustered reads better") -- display text only, the internal value ('collapsed')
-  // and localStorage key are unchanged since nothing compares against it directly (only
-  // `clusterView === 'declustered'` is ever checked), so old stored values still work correctly.
+  renderToggle('liveall-toggle', [['live', 'Live'], ['all', 'All']], liveAllFilter, setLiveAllFilter);
   renderToggle('cluster-toggle', [['collapsed', 'Clustered'], ['declustered', 'Declustered']], clusterView, setClusterView);
-}
-
-// Routes a click on the merged Live/All/POC-Gate pill to the right handler (2026-10-14).
-// Live/All stay exactly what they always were -- an origin_status filter on Timeline/
-// Performance, liveAllFilter, deliberately NOT persisted (see its own declaration comment
-// for the standing hard rule: a display filter on this live monitoring page must never
-// silently carry over a stale value across a reload). POC Gate is a real tab switch
-// (switchPageTab()), which IS persisted, same as every other tab choice -- "save view as
-// those" (user, 2026-10-14) means remember which of the three you're ON, not remember a
-// restrictive filter value, which is exactly what pageTab's existing persistence already
-// does for every other tab.
-function onLiveAllOrPocPick(v) {
-  if (v === 'poc') { switchPageTab('poc'); return; } // switchPageTab() re-renders this row itself
-  if (v === 'tell') { switchPageTab('tell'); return; } // Tell (2026-10-28) is a 4th pill, same mechanism as POC Gate
-  if (pageTab === 'poc' || pageTab === 'tell') switchPageTab('timeline'); // leaving POC Gate / Tell needs a real tab to land on
-  setLiveAllFilter(v);
+  renderToggle('subview-pills', [['vacuum', 'Liq Pull'], ['tell', 'Tell'], ['poc', 'POC Gate']], pageTab, (v) => switchPageTab(pageTab === v ? 'timeline' : v));
 }
 
 function setLiveAllFilter(f) {
@@ -3503,35 +4815,108 @@ function renderPerformance() {
 async function loadRange(range) {
   currentRange = range;
   const myRequestId = ++rangeRequestSeq;
-  document.querySelectorAll('.range-btn').forEach(b => b.classList.toggle('active', b.dataset.range === range));
+  document.querySelectorAll('#range-filter .range-btn').forEach(b => b.classList.toggle('active', b.dataset.range === range));
   try {
+    const fetchRange = range === '1d' ? 'month' : range;
     const [liveData, allData] = await Promise.all([
-      fetch('/api/setups/range-summary?range=' + range + '&origin=live&sessions=all', { cache: 'no-store' }).then(r => r.json()),
-      fetch('/api/setups/range-summary?range=' + range + '&origin=all&sessions=all', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/setups/range-summary?range=' + fetchRange + '&origin=live&sessions=all', { cache: 'no-store' }).then(r => r.json()),
+      fetch('/api/setups/range-summary?range=' + fetchRange + '&origin=all&sessions=all', { cache: 'no-store' }).then(r => r.json()),
     ]);
     if (myRequestId !== rangeRequestSeq) return; // a newer tab click/poll superseded this response -- discard
 
-    currentRangeRowsLive = Array.isArray(liveData?.setups) ? liveData.setups : [];
-    currentRangeRowsAll = Array.isArray(allData?.setups) ? allData.setups : [];
+    const rawLive = Array.isArray(liveData?.setups) ? liveData.setups : [];
+    const rawAll = Array.isArray(allData?.setups) ? allData.setups : [];
+    if (range === '1d') {
+      const pick = resolveOneDayRangeRows(rawAll, rawLive);
+      currentRangeRowsLive = pick.liveRows;
+      currentRangeRowsAll = pick.allRows;
+      $('range-label').textContent = pick.targetDate ? ('1D (' + pick.targetDate + ')') : '1D (no completed session in last 30d)';
+    } else {
+      currentRangeRowsLive = rawLive;
+      currentRangeRowsAll = rawAll;
+      $('range-label').textContent = liveData.rangeLabel || allData.rangeLabel || '';
+    }
     currentLiveData = liveData;
     currentAllData = allData;
-    $('range-label').textContent = liveData.rangeLabel || allData.rangeLabel || '';
 
     renderPerformance();
   } catch (e) { /* keep last good render */ }
 }
 
-document.querySelectorAll('.range-btn').forEach(btn => {
+document.querySelectorAll('#range-filter .range-btn').forEach(btn => {
   btn.addEventListener('click', () => loadRange(btn.dataset.range));
 });
 
 // ---- Monitor tab (2026-10-25, compacted 2026-11-18 job 36b to match LearningMonitorView) ----
 // Every fetch is cache:'no-store'; a failed fetch renders an explicit state, never an empty panel. Polled ~5min while the tab is visible.
 let monitorFetchedAt = 0, monitorLast = null;
+let mgiTrayOpen = false;
+let lmTellRange = 'all';
+let fsRangeFilter = 'all';
+let lastFsChartPayload = null;
 const monExpanded = new Set();
 const monOpenDets = new Set();
+const monClosedDets = new Set();
 function monToggleExp(key) { if (monExpanded.has(key)) monExpanded.delete(key); else monExpanded.add(key); if (monitorLast) renderMonitor(monitorLast); }
-function monTrackDet(el) { const k = el && el.dataset && el.dataset.det; if (!k) return; if (el.open) monOpenDets.add(k); else monOpenDets.delete(k); }
+function monTrackDet(el) {
+  const k = el && el.dataset && el.dataset.det;
+  if (!k) return;
+  if (el.open) { monOpenDets.add(k); monClosedDets.delete(k); }
+  else { monOpenDets.delete(k); monClosedDets.add(k); }
+  if (el.open && k === 'mon-shadow-drawer' && monitorLast) renderFsCumCanvas(monitorLast);
+}
+function toggleMgiTray() {
+  mgiTrayOpen = !mgiTrayOpen;
+  renderMgiTray();
+  if (mgiTrayOpen && !monitorLast) loadMonitor(true);
+}
+function renderMgiTray() {
+  const tray = $('mgi-day-context-tray');
+  const valEl = $('mgi-toggle-val');
+  if (!tray) return;
+  const dc = monitorLast && monitorLast.dayContext;
+  if (valEl) {
+    const adrStr = (dc && dc.state === 'OK' && dc.adr != null) ? ('ADR ' + Math.round(dc.adr) + ' ') : '';
+    valEl.textContent = mgiTrayOpen ? '▴' : (adrStr + '▾');
+  }
+  if (!mgiTrayOpen) { tray.style.display = 'none'; return; }
+  tray.style.display = 'block';
+  if (!monitorLast) {
+    tray.innerHTML = '<div class="mon-card" style="margin-bottom:0;"><span style="color:var(--dim);font-size:12px;">Loading MGI / Day Context…</span></div>';
+    return;
+  }
+  if (!dc || dc.state !== 'OK') {
+    tray.innerHTML = '<div class="mon-card" style="margin-bottom:0;"><span style="color:#f59e0b;font-size:12px;">MGI / Day Context unavailable (' + monEsc((dc && (dc.error || dc.state)) || 'no data') + ')</span></div>';
+    return;
+  }
+  const f0 = v => (v == null ? 'n/a' : Number(v).toLocaleString('en-US', { maximumFractionDigits: 0 }));
+  const f2 = v => (v == null ? 'n/a' : Number(v).toFixed(2));
+  const sg = n => (n >= 0 ? '+' : '') + f0(n);
+  const on = dc.overnight, ib = dc.ib;
+  const ds = (function (x) {
+    if (!x) return '<span style="color:var(--dim)">not served yet</span>';
+    if (x.error) return '<span style="color:#f59e0b">' + monEsc(x.error) + '</span>';
+    const one = s => !s ? 'none' : s.warmup ? 'warming' : '<b style="color:' + (s.liquidation ? '#ef4444' : s.meltUp ? '#22c55e' : 'inherit') + '">' + monEsc(s.state) + '</b>';
+    return 'RTH ' + one(x.RTH) + ' · GBX ' + one(x.GLOBEX);
+  })(dc.dayState);
+  const lv = (L, up) => '<div style="padding:2px 0;border-top:1px solid rgba(148,163,184,0.12);font-size:11.5px;display:flex;gap:8px"><span>' + (up ? '&#9650;' : '&#9660;') + '</span><span class="mono">' + f0(L.lo) + (L.hi > L.lo ? '&ndash;' + f0(L.hi) : '') + '</span><span style="color:var(--dim)">' + f0(L.distPts) + ' pts · ' + f2(L.distAdr) + ' ADR · ' + monEsc(L.kind) + ' ' + monEsc(String(L.date || '').slice(5)) + '</span>' + (L.touched ? '<span style="margin-left:auto;color:#f59e0b">touched</span>' : '') + '</div>';
+  const above = Array.isArray(dc.above) ? dc.above : [];
+  const below = Array.isArray(dc.below) ? dc.below : [];
+  const unfilledHtml = (above.length || below.length)
+    ? '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600;margin-bottom:2px">Unfilled single prints &amp; poor extremes (' + (dc.unfilledTotal || (above.length + below.length)) + ')</div>'
+      + (above.length ? '<div style="font-size:11px;color:var(--dim);margin-top:2px"><b>Above</b></div>' + above.slice(0, 4).map(L => lv(L, true)).join('') : '')
+      + (below.length ? '<div style="font-size:11px;color:var(--dim);margin-top:3px"><b>Below</b></div>' + below.slice(0, 4).map(L => lv(L, false)).join('') : '')
+      + '</div>'
+    : '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">No unfilled single prints or poor highs/lows in last 5 sessions.</div>';
+  const badge = dc.stale ? monPill('STALE', '#f59e0b') : monPill(f2(dc.price), '#3b82f6');
+  tray.innerHTML = '<div class="mon-card" style="margin-bottom:0">'
+    + '<div class="mon-card-head"><div class="mon-card-head-left"><span class="mon-card-title">MGI / Day Context</span><span class="mon-card-status">ADR ' + f0(dc.adr) + ' pts · ' + (dc.unfilledTotal ?? 0) + ' unfilled</span></div>' + badge + '</div>'
+    + monRow('Overnight', on ? f0(on.range) + ' pts (' + f2(on.rangeAdr) + ' ADR) · net ' + sg(on.net) + ' · low ' + f2(on.low) : 'no bars yet')
+    + monRow('IB / Day state', (ib ? monEsc(ib.state) : monEsc(dc.ibNote || 'n/a')) + ' · ' + ds)
+    + rotationRows(dc.rotation)
+    + unfilledHtml
+    + '</div>';
+}
 const monEsc = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const monMoney = (v) => v == null ? 'n/a' : (v < 0 ? '-$' : '+$') + Math.abs(v).toFixed(2);
 const monUsd0 = (v) => (typeof v === 'number' && isFinite(v)) ? (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(0) : 'n/a';
@@ -3601,28 +4986,110 @@ function healthStripBox(d) {
     + '<div style="display:flex;gap:5px;flex-wrap:wrap">' + chips + '</div>' + fixBox + '</div>';
 }
 
-const SHADOW_CARD_IDS = ['vl-box', 'cs-box', 'lc-box', 'tc-box'];
+const SHADOW_CARD_IDS = ['sm-box', 'h60-box', 'fs-box', 'mh-box', 'av-box', 'oa-box', 'cs-box', 'lc-box', 'tc-box', 'tw-box', 'dc-box'];
+const EXEC_CARD_IDS = ['el-box', 'lm-delay', 'jh-box'];
+
+function monPulseMatrixHtml(d) {
+  const L = (d && d.learning) || {};
+  const sm = L.structureModel, h60 = L.msmH60Watch, fs = L.fireSimBoard, mh = L.modelHistory, av = L.argonShadow;
+  const oa = d && d.ovnArms, cs = L.capitulationShadow, lc = L.levelConfluence, tc = d && d.tellContext, dc = d && d.dayContext;
+  const row = (id, name, val, col) => '<div class="mon-pulse-row" onclick="rbGo(\'' + id + '\')">'
+    + '<span style="font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0">' + name + '</span>'
+    + '<span class="mono" style="color:' + (col || 'var(--dim)') + ';font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + val + ' &rsaquo;</span></div>';
+  const rows = [
+    row('sm-box', 'Next-hr range', sm && sm.state === 'OK' ? ((sm.era?.forwardDays || 0) + '/60 fwd · ' + (sm.daily?.length || 0) + 'd') : ((sm && sm.state) || 'no data'), sm && sm.state === 'OK' ? '#a78bfa' : '#f59e0b'),
+    row('h60-box', '60-min model', h60 && h60.state === 'OK' ? ((h60.sessions || 0) + 'd · ' + (h60.fires || 0) + ' fires') : ((h60 && h60.state) || 'awaiting close'), h60 && h60.state === 'OK' ? '#f59e0b' : 'var(--dim)'),
+    row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
+    row('mh-box', 'Tested models', mh && (!mh.state || mh.state === 'OK') ? ((mh.charts || []).length + ' read tests') : ((mh && mh.state) || 'no data'), '#f59e0b'),
+    row('av-box', 'Argon pullback', av && av.state === 'OK' ? ((av.daemon?.state || 'NO HB') + ' · ' + (av.forward?.cand?.n || 0) + '/' + (av.forward?.ffc?.n || 0)) : ((av && av.state) || 'no data'), av && av.daemon?.state === 'LIVE' ? '#22c55e' : '#f59e0b'),
+    row('oa-box', 'OVN order-flow', oa && oa.state === 'OK' ? ('Res ' + (oa.research?.completeNights || 0) + '/15 · Live ' + (oa.live?.completeNights || 0)) : ((oa && oa.state) || 'no data'), oa && oa.state === 'OK' ? '#a78bfa' : '#f59e0b'),
+    row('cs-box', 'Capitulation', cs && cs.state === 'OK' ? ((cs.totals?.sig || 0) + ' sig / ' + (cs.totals?.fwd || 0) + ' fwd') : ((cs && cs.state) || 'no data'), cs && cs.state === 'OK' ? '#22c55e' : '#f59e0b'),
+    row('lc-box', 'Level confluence', lc && lc.state === 'OK' ? (((lc.setups || []).reduce((a, s) => a + (s.n || 0), 0)) + ' tagged / ' + (lc.floor || 0)) : ((lc && lc.state) || 'no data'), lc && lc.state === 'OK' ? '#a78bfa' : '#f59e0b'),
+    row('tc-box', 'Tell context', tc && tc.state === 'OK' ? ((tc.span?.rows || 0) + ' fires · ' + (tc.span?.days || 0) + 'd') : ((tc && tc.state) || 'no data'), tc && tc.state === 'OK' ? '#22c55e' : '#f59e0b'),
+    row('tw-box', 'Watcher books', tc && tc.state === 'OK' && tc.shadow ? ((tc.watcher?.current || 'shadow') + ' · ' + (tc.shadow.control?.fires || 0) + ' fires') : 'not reported', tc && tc.state === 'OK' && tc.shadow ? '#a78bfa' : 'var(--dim)'),
+    row('dc-box', 'Day context', dc && dc.state === 'OK' ? ('ADR ' + Math.round(dc.adr || 0) + 'pt · ' + (dc.unfilledTotal || 0) + ' unfilled') : ((dc && dc.state) || 'no data'), dc && dc.state === 'OK' ? (dc.stale ? '#f59e0b' : '#3b82f6') : '#f59e0b'),
+  ].join('');
+  return '<div id="mon-pulse-matrix" class="mon-card" style="padding:8px 10px">'
+    + '<div class="mon-card-head" style="margin-bottom:4px"><div class="mon-card-head-left"><span class="mon-card-title">Background Pulse Matrix</span><span class="mon-card-status">tap row to open</span></div>' + monPill('11 monitors', '#8b5cf6') + '</div>'
+    + '<div class="mon-sub" style="padding:2px 4px">' + rows + '</div></div>';
+}
+
 function renderMonitor(d, err) {
   const el = $('monitor-body'); if (!el) return;
   if (!d) { el.innerHTML = '<div style="color:#f59e0b;font-size:13px">Monitor data could not be loaded (' + monEsc(err || 'unknown') + '). Will retry.</div>'; return; }
 
   const P = learningParts(d);
   const foot = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">Updated ' + monEsc(d.generatedAt) + '. Read-only.</div>';
-  const nowGroup = '<div id="mon-now-group">' + monBand('Now', 'running and counting toward a read', '#3b82f6')
-    + simForwardBox(d) + fireSimBoardBox(d) + modelHistoryBox(d) + msmH60WatchBox(d) + virtualEvalBox(d) + (P.bots || '') + '</div>';
-  const execGroup = '<div id="mon-exec-group">' + monBand('Live execution', 'fills, slippage, order delay &amp; jobs', '#22c55e')
-    + execLedgerBox(d) + (P.delay || '') + jobHealthBox(d) + '</div>';
-  const shadowDrawer = '<details id="mon-shadow-drawer" data-det="mon-shadow-drawer" ontoggle="monTrackDet(this)"' + (monOpenDets.has('mon-shadow-drawer') ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #8b5cf6"><summary>Shadow logs <span class="mon-drawer-sub">9 monitors counting toward reads</span></summary><div style="margin-top:10px">'
-    + vacuumLiveBox(d) + argonShadowBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d) + tellContextBox(d) + tellShadowBox(d) + dayContextBox(d) + ovnArmsBox(d) + structureModelBox(d) + '</div></details>';
+  const rb = d.learning && d.learning.researchBoard;
+  const dueCount = (rb && rb.counts && rb.counts.due) || 0;
+  const dueBanner = dueCount > 0
+    ? '<div class="mon-card" style="border-color:rgba(239,68,68,0.55);background:rgba(239,68,68,0.09);padding:9px 11px;">'
+      + '<div style="font-size:12.5px;color:#ef4444;font-weight:700;margin-bottom:4px;">' + dueCount + ' read' + (dueCount > 1 ? 's or steps' : ' or step') + ' due now</div>'
+      + (rb.items || []).filter(i => i.due).map(i => '<div style="font-size:12px;font-weight:600;margin-left:6px;">&#9656; ' + monEsc(i.name) + (i.card ? ' <a href="#" onclick="rbGo(\'' + i.card + '\');return false" style="color:#60a5fa">card &darr;</a>' : '') + '</div>').join('')
+      + '</div>'
+    : '';
 
-  el.innerHTML = (P.head || '') + healthStripBox(d) + researchBoardBox(d) + (P.notice || '') + nowGroup + execGroup + shadowDrawer + foot;
-  bindLearning(); applyMonFilter(d);
+  const dlLast = ((d.learning && d.learning.delay) || []).slice(-1)[0];
+  const dlMed = dlLast && dlLast.median != null ? Number(dlLast.median) : null;
+  const dlP90 = dlLast && dlLast.p90 != null ? Number(dlLast.p90) : null;
+  const elData = d.learning && d.learning.execLedger;
+  const tellN = (elData && elData.tell && elData.tell.n) || 0;
+  const pullN = (elData && elData.vacuum && elData.vacuum.n) || 0;
+  const jhData = d.jobHealth;
+  const badJobs = jhData && jhData.state === 'OK' ? ((jhData.failing || []).length + (jhData.stuck || []).length) : 0;
+  const execAlert = (dlMed != null && dlMed > 15) || (dlP90 != null && dlP90 > 90) || badJobs > 0;
+  const execOpen = monOpenDets.has('mon-exec-drawer') || (execAlert && !monClosedDets.has('mon-exec-drawer'));
+  const execSummary = 'Delay Med ' + (dlMed != null ? dlMed + 's' : 'n/a') + ' / p90 ' + (dlP90 != null ? dlP90 + 's' : 'n/a') + ' · Tell ' + tellN + ' · Pull ' + pullN + ' · Jobs ' + (badJobs > 0 ? badJobs + ' issue' + (badJobs > 1 ? 's' : '') : 'ok');
+
+  const execDrawer = '<details id="mon-exec-drawer" data-det="mon-exec-drawer" ontoggle="monTrackDet(this)"' + (execOpen ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid ' + (execAlert ? '#ef4444' : '#22c55e') + '">'
+    + '<summary>Execution Health <span class="mon-drawer-sub">' + monEsc(execSummary) + '</span></summary>'
+    + '<div style="margin-top:10px">' + execLedgerBox(d) + (P.delay || '') + jobHealthBox(d) + '</div></details>';
+
+  const nowGroup = '<div id="mon-now-group">'
+    + monBand('Tier 1 &mdash; Now', 'Active Sim1 &amp; Live Engines', '#3b82f6')
+    + virtualEvalBox(d) + vacuumLiveBox(d) + (P.bots || '') + simForwardBox(d) + execDrawer
+    + '</div>';
+
+  const shadowOpen = monOpenDets.has('mon-shadow-drawer');
+  const pulseBand = monBand('Tier 2 &mdash; Background Pulse', '11 shadow, model &amp; context monitors', '#8b5cf6');
+  const shadowDrawer = '<details id="mon-shadow-drawer" data-det="mon-shadow-drawer" ontoggle="monTrackDet(this)"' + (shadowOpen ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #8b5cf6">'
+    + '<summary>Shadow &amp; Context Cards <span class="mon-drawer-sub">11 detailed cards</span></summary>'
+    + '<div style="margin-top:10px">'
+    + structureModelBox(d) + msmH60WatchBox(d) + fireSimBoardBox(d) + modelHistoryBox(d)
+    + argonShadowBox(d) + ovnArmsBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d)
+    + tellContextBox(d) + tellShadowBox(d) + dayContextBox(d)
+    + '</div></details>';
+
+  const regOpen = monOpenDets.has('mon-register-drawer') || ((monFilter !== 'all' || dueCount > 0) && !monClosedDets.has('mon-register-drawer'));
+  const regDrawer = '<details id="mon-register-drawer" data-det="mon-register-drawer" ontoggle="monTrackDet(this)"' + (regOpen ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #64748b">'
+    + '<summary>Tier 3 &mdash; Research Register <span class="mon-drawer-sub">' + (dueCount > 0 ? dueCount + ' due now' : 'status &amp; north star') + '</span></summary>'
+    + '<div style="margin-top:10px">' + researchBoardBox(d) + '</div></details>';
+
+  el.innerHTML = (P.head || '') + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
+  bindLearning();
+  applyMonFilter(d);
+  renderLmTellChart(d);
+  if (shadowOpen) renderFsCumCanvas(d);
 }
 async function loadMonitor(force) {
-  if (!force && Date.now() - monitorFetchedAt < 300000 && monitorLast) { renderMonitor(monitorLast); return; }
+  if (!force && Date.now() - monitorFetchedAt < 300000 && monitorLast) {
+    renderMgiTray();
+    if (pageTab === 'monitor') renderMonitor(monitorLast);
+    return;
+  }
   monitorFetchedAt = Date.now();
-  try { const r = await fetch('/api/setups/monitor-summary', { cache: 'no-store' }); if (!r.ok) throw new Error('HTTP ' + r.status); monitorLast = await r.json(); renderMonitor(monitorLast); }
-  catch (e) { monitorLast = null; monitorFetchedAt = Date.now() - 270000; renderMonitor(null, e.message || 'error'); }
+  try {
+    const r = await fetch('/api/setups/monitor-summary', { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    monitorLast = await r.json();
+    renderMgiTray();
+    renderMonitor(monitorLast);
+  } catch (e) {
+    monitorLast = null;
+    monitorFetchedAt = Date.now() - 270000;
+    renderMgiTray();
+    renderMonitor(null, e.message || 'error');
+  }
 }
 function openMonitor(id) {
   switchPageTab('monitor');
@@ -3706,7 +5173,11 @@ function jobHealthBox(d) {
   if (!j) return monBox('jh-box', T, '<div style="font-size:12.5px;color:#f59e0b">The monitor summary has no job-health data yet.</div>');
   if (j.state !== 'OK') return monBox('jh-box', T, '<div style="font-size:12.5px;color:#f59e0b">Unavailable: ' + monEsc(j.error || j.state) + '</div>');
   const bad = (j.failing || []).length + (j.stuck || []).length, al = j.alerts || {};
-  const ro = j.roster && j.roster.gateEnabled && j.roster.state !== 'OK' ? '<div class="mon-sub" style="margin-bottom:6px;border-left:3px solid #ef4444;font-size:12.5px"><b style="color:#ef4444">Live roster ' + monEsc(j.roster.state) + '</b>: fails closed to SHADOW (last ' + monEsc(j.roster.runDate || 'never') + ').</div>' : '';
+  const isRosterEmpty = j.roster && j.roster.state === 'EMPTY';
+  const roCol = isRosterEmpty ? '#f59e0b' : '#ef4444';
+  const ro = j.roster && j.roster.gateEnabled && j.roster.state !== 'OK'
+    ? '<div class="mon-sub" style="margin-bottom:6px;border-left:3px solid ' + roCol + ';font-size:12.5px"><b style="color:' + roCol + '">Live roster ' + monEsc(j.roster.state) + '</b>: fails closed to SHADOW (last ' + monEsc(j.roster.runDate || 'never') + ')' + (isRosterEmpty ? ' (Sim1 forward-test setups run roster-exempt)' : '') + '.</div>'
+    : '';
   const fails = (j.failing || []).map(x => '<div class="mon-sub" style="margin-bottom:5px;border-left:3px solid #ef4444;font-size:12.5px"><b style="color:#ef4444">' + monEsc(x.name) + '</b> failed ' + x.consecutiveFailures + '× (last ' + monEsc(x.latestAt) + ')' + (x.lastError ? '<div style="font-size:11.5px;color:var(--dim);overflow-wrap:anywhere">' + monEsc(x.lastError) + '</div>' : '') + '</div>').join('');
   const stuck = (j.stuck || []).map(x => '<div class="mon-sub" style="margin-bottom:5px;border-left:3px solid #f59e0b;font-size:12.5px"><b style="color:#f59e0b">' + monEsc(x.name) + '</b> started ' + monEsc(x.latestAt) + ', never finished</div>').join('');
   const alerts = al.state === 'OK'
@@ -3729,7 +5200,7 @@ function vacuumLiveBox(d) {
   const sc = (v.sessionCounts || []).map(r => (r.track === 'GBX' ? 'GBX' : 'RTH') + ' ' + r.n + ' (' + r.taken + ')').join(' · ') || 'none';
   const dRow = dm ? monRow('Detector', '<b style="color:' + col + '">' + monEsc(dm.state) + '</b> <span style="color:var(--dim)">' + (la == null ? 'n/a' : (la >= 120 ? Math.round(la / 60) + 'm' : la + 's') + ' ago') + ' · ' + dm.bars + ' bars · ' + dm.events + ' ev</span>') : monRow('Detector', '<span style="color:#ef4444">not reachable</span>');
   const fw = (v.forward || []).map(r => monRow((r.track === 'GBX' ? 'Globex' : 'RTH') + ' (' + monEsc(v.forwardFrom) + '+)', r.n + ' ev (' + r.days + 'd) · ' + r.taken + ' taken · no-stop <b>' + pt(r.net_nostop) + '</b> pt · 2.5&times; <b>' + pt(r.net_stop25) + '</b> pt · fade ' + pt(r.net_fade) + ' pt')).join('');
-  const rec = '<div class="mon-sub" style="margin-top:6px"><div style="font-size:11px;color:var(--dim);font-weight:600">Latest fires</div>'
+  const rec = '<div class="mon-sub" style="margin-top:6px"><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:3px"><span style="font-size:11px;color:var(--dim);font-weight:600">Latest fires</span><button type="button" onclick="switchPageTab(\'vacuum\')" style="font-size:11px;font-weight:600;color:#60a5fa;background:rgba(96,165,250,0.1);border:1px solid rgba(96,165,250,0.3);border-radius:999px;padding:1px 8px;cursor:pointer">Chart &rarr;</button></div>'
     + monShowAll('vl-rec', v.recent || [], 3, 'fires', r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(String(r.d).slice(5)) + ' ' + monEsc(r.t) + '</span><span>' + (r.track === 'GBX' ? 'GBX' : 'RTH') + '</span><span style="color:' + (r.direction === 1 ? '#22c55e' : '#ef4444') + '">' + (r.direction === 1 ? '&#9650;' : '&#9660;') + '</span><span class="mono">@' + Number(r.sc).toFixed(2) + '</span><span style="color:var(--dim)">Z ' + Number(r.z).toFixed(2) + '</span><span>' + (r.taken ? 'taken' : 'skip') + '</span><span class="mono" style="margin-left:auto">' + (r.nn == null ? 'open' : pt(r.f30) + ' pt') + '</span></div>', '<div class="mon-small">No event logged yet.</div>') + '</div>';
   const od = v.orders && !v.orders.error ? v.orders : null;
   const odRows = od ? (od.rows || []).map(r => '<div style="font-size:12px;display:flex;gap:8px;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1);flex-wrap:wrap"><span class="mono" style="color:var(--dim)">' + monEsc(r.t) + '</span><span>' + (r.setup_type === 'VACUUM_EXP_LONG' ? '&#9650; long' : '&#9660; short') + '</span><span>' + (r.fill == null ? 'no fill' : 'filled ' + Number(r.fill).toFixed(2)) + ' · stop ' + Number(r.stop).toFixed(2) + '</span><b>' + monEsc(r.status === 'ACTIVE' ? 'OPEN' : (r.resolution || r.status) + (r.pnl == null ? '' : ' ' + (r.pnl >= 0 ? '+$' : '-$') + Math.abs(r.pnl).toFixed(2))) + '</b></div>').join('') : '';
@@ -3833,8 +5304,14 @@ function applyMonFilter(d) {
   const el = $('monitor-body'); if (!el) return;
   const b = d && d.learning && d.learning.researchBoard, keep = new Set(['rb-box']);
   if (monFilter !== 'all' && b && b.items) b.items.forEach(i => { if (i.card && i.color === monFilter) keep.add(i.card); });
+  if (monFilter !== 'all') {
+    const rd = $('mon-register-drawer'); if (rd) { rd.open = true; monOpenDets.add('mon-register-drawer'); }
+  }
+  if (monFilter !== 'all' && EXEC_CARD_IDS.some(id => keep.has(id))) {
+    const ed = $('mon-exec-drawer'); if (ed) { ed.open = true; monOpenDets.add('mon-exec-drawer'); }
+  }
   if (monFilter !== 'all' && SHADOW_CARD_IDS.some(id => keep.has(id))) {
-    const sd = $('mon-shadow-drawer'); if (sd) { sd.open = true; monOpenDets.add('mon-shadow-drawer'); }
+    const sd = $('mon-shadow-drawer'); if (sd) { sd.open = true; monOpenDets.add('mon-shadow-drawer'); renderFsCumCanvas(d); }
   }
   el.querySelectorAll('[data-mon-card]').forEach(ch => {
     ch.style.display = (monFilter === 'all' || keep.has(ch.id)) ? '' : 'none';
@@ -3849,11 +5326,19 @@ function simForwardBox(d) {
     const safe = goal || 1, pct = Math.min(100, Math.round(100 * (done || 0) / safe)), tone = pct >= 100 ? '#22c55e' : (done > 0 ? '#3b82f6' : '#94a3b8');
     return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + (sub ? ' <span style="font-weight:400;color:var(--dim);font-size:11.5px">' + sub + '</span>' : '') + '</span><span style="display:flex;align-items:center;gap:5px;flex-shrink:0"><b style="font-size:12.5px">' + (done || 0) + '/' + goal + '</b>' + monPill(pct + '%', tone) + '</span></div>' + monProg(done || 0, safe, tone, 4) + (extra ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + extra + '</div>' : '') + '</div>';
   };
-  const rows = monShowAll('sft-str', streams, 3, 'streams', s => sRow(monEsc(s.name), monEsc(s.session), s.resolved_filled || 0, s.readAt || f.readAt || 60, (s.fires || 0) + ' fires (' + (s.live || 0) + ' live, ' + (s.shadowed || 0) + ' shadow)' + (s.closed_without_fill ? ' · <span style="color:#f59e0b">' + s.closed_without_fill + ' no-fill</span>' : '') + (s.active ? '' : ' · <span style="color:#ef4444">exemption removed</span>')));
+  const renderStreamRow = (s) => sRow(monEsc(s.name), monEsc(s.session), s.resolved_filled || 0, s.readAt || f.readAt || 60, (s.fires || 0) + ' fires (' + (s.live || 0) + ' live, ' + (s.shadowed || 0) + ' shadow)' + (s.closed_without_fill ? ' · <span style="color:#f59e0b">' + s.closed_without_fill + ' no-fill</span>' : '') + (s.active ? '' : ' · <span style="color:#ef4444">exemption removed</span>'));
+  const activeStreams = streams.filter(s => (s.fires || 0) > 0);
+  const zeroStreams = streams.filter(s => !(s.fires > 0));
+  const activeHtml = activeStreams.length
+    ? activeStreams.map(renderStreamRow).join('')
+    : '<div style="font-size:12px;color:var(--dim);margin-bottom:6px">No forward-test stream has fired yet.</div>';
+  const zeroFold = zeroStreams.length
+    ? monCardDet('sft-zero', zeroStreams.length + ' waiting stream' + (zeroStreams.length === 1 ? '' : 's') + ' (0 fires)', zeroStreams.map(renderStreamRow).join(''))
+    : '';
   const g = f.guard || {}, gr = sRow('Entry drift guard', 'log', g.filled_entries || 0, g.readAt || 30, 'skip ' + (g.would_skip || 0) + ' · stale ' + (g.stale || 0))
     + (f.dayRegime ? sRow('Day regime log', 'gap+density', f.dayRegime.forwardDays, f.dayRegime.readAt, 'gap down ' + f.dayRegime.gapDown + ' · dense ' + f.dayRegime.dense) : '');
   const det = '<div>Counts only until each read (no results shown before it). Started ' + monEsc(String(f.start || '').slice(0, 16)) + ' ET.</div>' + (f.next || []).map(x => '<div>' + monEsc(x) + '</div>').join('');
-  return monBox('sft-box', T, rows + gr + monCardDet('sft-det', 'Details &amp; next step', det), {
+  return monBox('sft-box', T, activeHtml + zeroFold + gr + monCardDet('sft-det', 'Details &amp; next step', det), {
     status: streams.length + ' streams · ' + totalClosed + ' closed (' + totalFires + ' fires)',
     badge: 'Counts only · P&L blind',
     badgeColor: '#3b82f6',
@@ -3897,36 +5382,64 @@ function capitulationShadowBox(d) {
 // Every-fire tick simulation + hierarchical EB shrinkage leaderboard card (2026-11-18). Keep all computed numbers/CIs intact; fold prose & long lists.
 let fsChartMode = 'kinds';
 let fsChartBand = 'realistic';
-function fsSetChart(mode, band) {
+function fsSetChart(mode, band, range) {
   if (mode) fsChartMode = mode;
   if (band) fsChartBand = band;
+  if (range) fsRangeFilter = range;
   if (monitorLast) renderMonitor(monitorLast);
 }
+function sliceSeriesWindow(dates, nBack) {
+  if (!dates.length || nBack >= dates.length) return { startIdx: 0, dates };
+  const startIdx = Math.max(0, dates.length - nBack);
+  return { startIdx, dates: dates.slice(startIdx) };
+}
+function rebaseSeriesArray(arr, startIdx) {
+  const src = Array.isArray(arr) ? arr : [];
+  if (startIdx <= 0) return src.slice();
+  let base = 0;
+  for (let i = startIdx - 1; i >= 0; i--) {
+    if (src[i] != null && isFinite(src[i])) { base = Number(src[i]); break; }
+  }
+  return src.slice(startIdx).map(v => (v == null || !isFinite(v)) ? null : (Number(v) - base));
+}
+function renderFsCumCanvas(d) {
+  if (!lastFsChartPayload || !$('fs-cum-canvas')) return;
+  renderUnifiedPnlChart('fs-cum-canvas', lastFsChartPayload.specs, lastFsChartPayload.opts);
+}
 function fsCumChartHtml(cumPnl) {
-  if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) return '';
-  const dates = cumPnl.dates, bObj = cumPnl[fsChartBand] || cumPnl.realistic || {};
+  if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) { lastFsChartPayload = null; return ''; }
+  const allDates = cumPnl.dates, bObj = cumPnl[fsChartBand] || cumPnl.realistic || {};
+  const nBack = { '1w': 5, '1m': 22, '3m': 66, 'all': allDates.length }[fsRangeFilter] || allDates.length;
+  const win = sliceSeriesWindow(allDates, nBack);
+  const startIdx = win.startIdx, dates = win.dates;
   const usd0 = v => (v == null ? 'n/a' : (v >= 0 ? '+$' : '-$') + Math.abs(Number(v)).toFixed(0));
-  const lastVal = a => (Array.isArray(a) && a.length ? Number(a[a.length - 1]) : 0);
+  const lastVal = a => {
+    if (!Array.isArray(a)) return 0;
+    for (let i = a.length - 1; i >= 0; i--) { if (a[i] != null && isFinite(a[i])) return Number(a[i]); }
+    return 0;
+  };
   const FAM_PAL = ['#22c55e', '#3b82f6', '#f59e0b', '#a78bfa', '#14b8a6', '#ec4899', '#38bdf8', '#eab308', '#fb7185', '#4ade80', '#60a5fa', '#f97316', '#c084fc', '#2dd4bf', '#f43f5e'];
   const TOP5 = ['#22c55e', '#10b981', '#14b8a6', '#38bdf8', '#a3e635'], BOT5 = ['#ef4444', '#f97316', '#f43f5e', '#fb7185', '#eab308'];
   let lines = [], legHtml = '';
   if (fsChartMode === 'kinds') {
     const k = bObj.kinds || {};
     lines = [
-      { key: 'All', arr: bObj.all || [], color: '#f1f5f9', w: 2.2 },
-      { key: 'MARKET_MECHANICS', arr: k.MARKET_MECHANICS || [], color: '#22c55e', w: 1.9 },
-      { key: 'LEVEL', arr: k.LEVEL || [], color: '#3b82f6', w: 1.8 },
-      { key: 'STRUCTURE', arr: k.STRUCTURE || [], color: '#f59e0b', w: 1.8 },
+      { key: 'All', arr: rebaseSeriesArray(bObj.all, startIdx), color: '#f1f5f9', w: 2.2 },
+      { key: 'MARKET_MECHANICS', arr: rebaseSeriesArray(k.MARKET_MECHANICS, startIdx), color: '#22c55e', w: 1.9 },
+      { key: 'LEVEL', arr: rebaseSeriesArray(k.LEVEL, startIdx), color: '#3b82f6', w: 1.8 },
+      { key: 'STRUCTURE', arr: rebaseSeriesArray(k.STRUCTURE, startIdx), color: '#f59e0b', w: 1.8 },
     ];
     legHtml = '<div style="display:flex;flex-wrap:wrap;gap:4px 10px;font-size:11.5px;margin-top:5px">'
       + lines.map(l => '<span style="display:inline-flex;align-items:center;gap:4px;color:#cbd5e1"><span style="width:10px;height:2.5px;background:' + l.color + ';display:inline-block"></span><span>' + monEsc(l.key) + '</span><b style="color:' + l.color + '">' + usd0(lastVal(l.arr)) + '</b></span>').join('') + '</div>';
   } else if (fsChartMode === 'families') {
-    const sorted = Object.entries(bObj.families || {}).sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
+    const rebased = Object.entries(bObj.families || {}).map(([key, arr]) => [key, rebaseSeriesArray(arr, startIdx)]);
+    const sorted = rebased.sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
     lines = sorted.map(([key, arr], idx) => ({ key, arr, color: FAM_PAL[idx % FAM_PAL.length], w: idx < 5 || idx >= sorted.length - 3 ? 1.8 : 1.2 }));
     legHtml = '<div style="display:flex;flex-wrap:wrap;gap:3px 10px;font-size:11.5px;margin-top:5px">'
       + lines.map(l => '<span style="display:inline-flex;align-items:center;gap:4px;color:#cbd5e1"><span style="width:9px;height:2px;background:' + l.color + ';display:inline-block"></span><span>' + monEsc(l.key) + '</span><b style="color:' + l.color + '">' + usd0(lastVal(l.arr)) + '</b></span>').join('') + '</div>';
   } else {
-    const sorted = Object.entries(bObj.setups || {}).sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
+    const rebased = Object.entries(bObj.setups || {}).map(([key, arr]) => [key, rebaseSeriesArray(arr, startIdx)]);
+    const sorted = rebased.sort((a, b) => lastVal(b[1]) - lastVal(a[1]) || a[0].localeCompare(b[0]));
     const top5 = sorted.slice(0, 5), topSet = new Set(top5.map(([k]) => k));
     const bot5 = sorted.slice(-5).filter(([k]) => !topSet.has(k)).reverse();
     const cmap = {};
@@ -3942,36 +5455,33 @@ function fsCumChartHtml(cumPnl) {
     legHtml = '<div style="font-size:11.5px;margin-top:5px"><div style="display:flex;flex-wrap:wrap;gap:3px 8px;margin-bottom:2px"><b style="color:#22c55e">Top 5:</b>' + top5.map(([k, a]) => fmtTag(k, a)).join('') + '</div>'
       + '<div style="display:flex;flex-wrap:wrap;gap:3px 8px"><b style="color:#ef4444">Bottom 5:</b>' + bot5.map(([k, a]) => fmtTag(k, a)).join('') + '<span style="color:var(--dim)">(' + sorted.length + ' total)</span></div></div>';
   }
-  let vals = [0];
-  lines.forEach(l => (l.arr || []).forEach(v => { if (v != null && isFinite(v)) vals.push(Number(v)); }));
-  let lo = Math.min(...vals), hi = Math.max(...vals);
-  if (lo === hi) { lo -= 10; hi += 10; }
-  const pad = (hi - lo) * 0.06; lo -= pad; hi += pad;
-  const W = 360, H = 165, L = 50, R = 8, T = 8, B = 20, nn = dates.length;
-  const X = i => L + (nn === 1 ? (W - L - R) / 2 : i * (W - L - R) / (nn - 1));
-  const Y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  let svg = '<svg viewBox="0 0 ' + W + ' ' + H + '" width="100%" style="display:block;max-width:600px">';
-  for (let k = 0; k <= 4; k++) {
-    const v = lo + (hi - lo) * k / 4, y = Y(v), lbl = (v < 0 ? '-$' : '$') + Math.round(Math.abs(v));
-    svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + y.toFixed(1) + '" y2="' + y.toFixed(1) + '" stroke="#334155" stroke-width="0.5" stroke-dasharray="2 3"/><text x="' + (L - 4) + '" y="' + (y + 3).toFixed(1) + '" fill="#94a3b8" font-size="9.5" text-anchor="end">' + lbl + '</text>';
-  }
-  svg += '<line x1="' + L + '" x2="' + (W - R) + '" y1="' + Y(0).toFixed(1) + '" y2="' + Y(0).toFixed(1) + '" stroke="#94a3b8" stroke-width="0.8"/>';
-  lines.forEach(l => {
-    const pts = (l.arr || []).map((v, i) => (v == null ? null : X(i).toFixed(1) + ',' + Y(v).toFixed(1))).filter(Boolean).join(' ');
-    if (pts) svg += '<polyline points="' + pts + '" fill="none" stroke="' + l.color + '" stroke-width="' + l.w + '"/>';
-  });
-  svg += '<text x="' + L + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9.5">' + monEsc(String(dates[0]).slice(5)) + '</text><text x="' + (W - R) + '" y="' + (H - 4) + '" fill="#94a3b8" font-size="9.5" text-anchor="end">' + monEsc(String(dates[nn - 1]).slice(5)) + '</text></svg>';
+  const prepTimes = dates.length === 1 ? [dates[0], dates[0]] : dates;
+  const prepSpecs = lines.map(l => ({
+    label: l.key,
+    values: (dates.length === 1 && l.arr.length === 1) ? [0, l.arr[0]] : l.arr,
+    color: l.color,
+    lineWidth: l.w,
+  }));
+  lastFsChartPayload = {
+    specs: prepSpecs,
+    opts: { times: prepTimes, useTime: false, height: 170, showLegend: false, shadeSingle: false, dashZero: true, emptyText: 'No simulated fires in window' },
+  };
   const btn = (lbl, act, onclick) => '<button type="button" class="range-btn ' + (act ? 'active' : '') + '" onclick="' + onclick + '" style="font-size:11.5px;padding:2px 8px">' + lbl + '</button>';
   const ctrls = '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:5px">'
     + '<div style="display:flex;align-items:center;gap:4px;flex-wrap:wrap"><span style="font-size:12px;font-weight:700;margin-right:2px">Sim cum P&amp;L</span>'
-    + btn('Kinds', fsChartMode === 'kinds', "fsSetChart('kinds',null)")
-    + btn('Families', fsChartMode === 'families', "fsSetChart('families',null)")
-    + btn('Every setup', fsChartMode === 'setups', "fsSetChart('setups',null)") + '</div>'
+    + btn('Kinds', fsChartMode === 'kinds', "fsSetChart('kinds',null,null)")
+    + btn('Families', fsChartMode === 'families', "fsSetChart('families',null,null)")
+    + btn('Every setup', fsChartMode === 'setups', "fsSetChart('setups',null,null)") + '</div>'
     + '<div style="display:flex;gap:4px">'
-    + btn('REALISTIC', fsChartBand === 'realistic', "fsSetChart(null,'realistic')")
-    + btn('STRESS', fsChartBand === 'stress', "fsSetChart(null,'stress')") + '</div></div>';
+    + btn('1W', fsRangeFilter === '1w', "fsSetChart(null,null,'1w')")
+    + btn('1M', fsRangeFilter === '1m', "fsSetChart(null,null,'1m')")
+    + btn('3M', fsRangeFilter === '3m', "fsSetChart(null,null,'3m')")
+    + btn('All', fsRangeFilter === 'all', "fsSetChart(null,null,'all')") + '</div>'
+    + '<div style="display:flex;gap:4px">'
+    + btn('REALISTIC', fsChartBand === 'realistic', "fsSetChart(null,'realistic',null)")
+    + btn('STRESS', fsChartBand === 'stress', "fsSetChart(null,'stress',null)") + '</div></div>';
   const note = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">simulated with each fire\'s own stop / target / expiry or designed timer exit; live Sim1 forward-test fires excluded until their read</div>';
-  return '<div class="mon-sub" style="margin-bottom:6px">' + ctrls + svg + legHtml + note + '</div>';
+  return '<div class="mon-sub" style="margin-bottom:6px">' + ctrls + '<canvas id="fs-cum-canvas" class="equity" style="height:170px;margin:4px 0 6px"></canvas>' + legHtml + note + '</div>';
 }
 function fireSimBoardBox(d) {
   const f = d && d.learning && d.learning.fireSimBoard, T = 'Every-fire tick sim &amp; shrinkage', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(2)), tone = x => (x == null ? 'var(--text)' : Number(x) >= 0 ? '#22c55e' : '#ef4444');
@@ -4271,13 +5781,45 @@ function tellShadowBox(d) {
     badgeColor: '#8b5cf6',
   });
 }
+function setLmTellRange(r) {
+  lmTellRange = r;
+  if (monitorLast) renderMonitor(monitorLast);
+}
+function renderLmTellChart(d) {
+  const canvas = $('lm-tell-canvas');
+  if (!canvas) return;
+  const lm = d && d.learning;
+  const S = (lm && lm.series) || {};
+  const raw = Array.isArray(S.AMT_TELL_STAGE2) ? S.AMT_TELL_STAGE2 : [];
+  const key = learningHc ? 'cumHaircut' : 'cum';
+  const pts = raw.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')));
+  const nBack = { '1w': 5, '1m': 22, 'all': pts.length }[lmTellRange] || pts.length;
+  const startIdx = Math.max(0, pts.length - nBack);
+  const base = startIdx > 0 ? Number(pts[startIdx - 1][key] || 0) : 0;
+  const slice = pts.slice(startIdx);
+  if (!slice.length) {
+    renderUnifiedPnlChart('lm-tell-canvas', [], { times: [], useTime: false, height: 150, emptyText: 'No Stage 2 Tell trades yet' });
+    return;
+  }
+  const times = [slice[0].date, ...slice.map(p => p.date)];
+  const values = [0, ...slice.map(p => Number(p[key] || 0) - base)];
+  const finalVal = values[values.length - 1];
+  const col = finalVal >= 0 ? '#4ade80' : '#f87171';
+  renderUnifiedPnlChart('lm-tell-canvas', [{ label: 'Tell Stage 2', values, color: col, lineWidth: 2 }], {
+    times,
+    useTime: false,
+    height: 150,
+    showLegend: false,
+  });
+}
+
 function learningParts(d) {
   const lm = d && d.learning;
   if (!lm || lm.state !== 'OK') {
     const why = !lm ? 'the summary has no learning data yet (restart pending)' : lm.state === 'NO_DATA' ? 'no data file yet (nightly)' : 'could not read (' + monEsc(lm.error) + ')';
     return { notice: '<div style="color:#f59e0b;font-size:13px;margin-bottom:10px">Learning charts unavailable: ' + why + '.</div>' };
   }
-  const hc = learningHc, key = hc ? 'cumHaircut' : 'cum', S = lm.series || {}, fw = d.forwardTests || {};
+  const hc = learningHc, fw = d.forwardTests || {};
   const age = Math.round((Date.now() - new Date(lm.generatedAt).getTime()) / 3600000);
   const P = {};
   P.head = '<div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">'
@@ -4287,11 +5829,15 @@ function learningParts(d) {
 
   const tell = fw.tell, fc = fw.forecast, rg = fw.regime;
   const progTile = (title, colHex, val, max, sub) => '<div class="mon-sub" style="padding:6px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;margin-bottom:3px"><span style="color:' + colHex + '">' + title + '</span><span>' + val + '/' + max + '</span></div>' + monProg(val, max || 1, colHex, 4) + '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + sub + '</div></div>';
+  const lmRangeBtn = (val, lbl) => '<button type="button" class="range-btn ' + (lmTellRange === val ? 'active' : '') + '" onclick="setLmTellRange(\'' + val + '\')" style="font-size:11px;padding:2px 8px">' + lbl + '</button>';
   P.bots = monBox('lm-bots', 'AMT tell Stage 2 &amp; forecast',
     progTile('AMT tell Stage 2', '#22c55e', tell ? tell.trades : 0, tell ? tell.floor : 150, tell ? (tell.days + 'd · ' + monMoney(tell.pnl)) : 'loading…')
     + progTile('Forecast service', 'var(--text)', fc ? fc.days : 0, fc ? fc.daysNeeded : 40, fc ? (fc.points + ' pts logged') : 'loading…')
     + progTile('Regime gauge', 'var(--text)', rg ? rg.realized : 0, rg ? rg.needed : 30, rg ? ((rg.outlooks ?? 0) + ' outlooks') : 'loading…')
-    + lmLines(lmMerge(S, ['AMT_TELL_STAGE2'], key), [{ k: 'AMT_TELL_STAGE2', color: LM.green, label: 'Tell cumulative' }], null, { h: 95, noLegend: true })
+    + '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin:6px 0 4px"><span style="font-size:11.5px;color:var(--dim);font-weight:600">Tell Stage 2 cumulative P&amp;L</span><div style="display:flex;gap:4px">'
+    + lmRangeBtn('1w', '1W') + lmRangeBtn('1m', '1M') + lmRangeBtn('all', 'All')
+    + '</div></div>'
+    + '<canvas id="lm-tell-canvas" class="equity" style="height:150px;margin-bottom:4px"></canvas>'
     + monCardDet('lm-bots-det', 'Details &amp; next step', '<div>AMT tell Stage 2 is trading Sim1 (rules frozen until 150 trades); forecast service and regime gauge count toward their pre-registered reads.</div>' + nxt(d, 'tell') + nxt(d, 'forecast') + nxt(d, 'regime')), {
       status: tell && fc ? (tell.trades + '/' + tell.floor + ' tr · ' + fc.days + '/' + fc.daysNeeded + 'd') : '',
       badge: 'Sim orders · running',
@@ -4446,6 +5992,198 @@ async function loadTell(force) {
 }
 setInterval(() => { if (pageTab === 'tell' && !document.hidden) loadTell(); }, 30000);
 
+// ---- Liq Pull session chart panel (mirrors Tell panel with its own Track + Taken toggles, cv-049 in-memory only) ----
+let vacChartLast = null, vacChartFetchedAt = 0, vacChartDate = null, vacTrackView = 'rth', vacTakenFilter = 'all';
+
+function renderVacuumChart(d) {
+  const canvas = $('vac-chart'); if (!canvas) return;
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth || canvas.parentElement.clientWidth, h = 260;
+  canvas.width = w * dpr; canvas.height = h * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+  const day = d.date;
+  // Convert naive ET 'YYYY-MM-DD HH:MM(:SS)' to session-minute offset from 18:00 ET of prior evening (0 = 18:00, 360 = 00:00, 930 = 09:30, 1320 = 16:00)
+  const sessMinOf = (ts) => {
+    if (!ts || !day) return null;
+    const str = String(ts), ds = str.slice(0, 10), hh = Number(str.slice(11, 13)), mm = Number(str.slice(14, 16)), ss = str.length >= 19 ? Number(str.slice(17, 19)) : 0;
+    const rawM = hh * 60 + mm + ss / 60;
+    if (ds < day) return rawM >= 1080 ? (rawM - 1080) : null;
+    if (ds === day) return 360 + rawM;
+    return null;
+  };
+  const S0 = vacTrackView === 'rth' ? 900 : 0;      // 09:00 for RTH, 18:00 prior day for GBX/All
+  const S1 = vacTrackView === 'gbx' ? 935 : 1320;   // 09:35 for GBX, 16:00 for RTH/All
+  const bars = (d.bars || []).map(b => ({ m: sessMinOf(b.t), c: b.c, h: b.h, l: b.l })).filter(b => b.m != null && b.m >= S0 && b.m <= S1);
+  if (bars.length < 2) { ctx.fillStyle = 'rgba(148,163,184,0.6)'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('No price bars for this session window yet', w / 2, h / 2); return; }
+
+  const evs = (d.events || []).filter(e => {
+    if (vacTrackView === 'rth' && e.track !== 'RTH') return false;
+    if (vacTrackView === 'gbx' && e.track !== 'GBX') return false;
+    if (vacTakenFilter === 'taken' && !e.taken) return false;
+    const em = sessMinOf(e.fired_at);
+    return em != null && em >= S0 && em <= S1;
+  });
+
+  const lastM = bars[bars.length - 1].m;
+  let lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h));
+  for (const e of evs) {
+    if (e.stop_price != null) { lo = Math.min(lo, e.stop_price); hi = Math.max(hi, e.stop_price); }
+    if (e.exit_price != null) { lo = Math.min(lo, e.exit_price); hi = Math.max(hi, e.exit_price); }
+  }
+  const padL = 46, padR = 8, padT = 8, padB = 20, pw = w - padL - padR, ph = h - padT - padB, span = (hi - lo) || 1;
+  const X = (m) => padL + ((Math.max(S0, Math.min(S1, m)) - S0) / (S1 - S0)) * pw;
+  const Y = (p) => padT + (1 - (p - lo) / span) * ph;
+  ctx.font = '10px sans-serif'; ctx.textBaseline = 'middle';
+
+  // Session shading / markers
+  if (vacTrackView === 'rth') {
+    ctx.fillStyle = 'rgba(148,163,184,0.10)';
+    ctx.fillRect(X(930), padT, X(960) - X(930), ph);
+  } else if (vacTrackView === 'all') {
+    ctx.fillStyle = 'rgba(148,163,184,0.06)';
+    ctx.fillRect(padL, padT, X(930) - padL, ph); // shade overnight Globex block
+  }
+
+  ctx.strokeStyle = 'rgba(51,65,85,0.5)'; ctx.fillStyle = 'rgba(148,163,184,0.8)'; ctx.textAlign = 'right';
+  for (let i = 0; i <= 4; i++) {
+    const p = lo + (span * i) / 4, y = Y(p);
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillText(Math.round(p).toLocaleString('en-US'), padL - 4, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  const xTicks = vacTrackView === 'rth'
+    ? [900, 960, 1020, 1080, 1140, 1200, 1260, 1320]
+    : vacTrackView === 'gbx'
+      ? [0, 180, 360, 540, 720, 930]
+      : [0, 360, 720, 930, 1140, 1320];
+  for (const sm of xTicks) {
+    const clockM = (sm + 1080) % 1440;
+    const lbl = String(Math.floor(clockM / 60)).padStart(2, '0') + ':' + String(clockM % 60).padStart(2, '0');
+    const x = X(sm);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke();
+    ctx.fillText(lbl, x, padT + ph + 4);
+  }
+
+  // Dotted amber markers for session open / hard-flat bounds
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(245,158,11,0.55)';
+  const bounds = vacTrackView === 'rth' ? [935, 1315] : vacTrackView === 'gbx' ? [930] : [930, 1315];
+  for (const m of bounds) { const x = X(m); ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + ph); ctx.stroke(); }
+  ctx.setLineDash([]);
+
+  // Price line
+  ctx.strokeStyle = 'rgba(226,232,240,0.85)'; ctx.lineWidth = 1.2; ctx.beginPath();
+  bars.forEach((b, i) => { const x = X(b.m), y = Y(b.c); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.stroke(); ctx.lineWidth = 1;
+
+  // Fires overlay
+  for (const e of evs) {
+    const long = e.direction === 1, em = sessMinOf(e.fired_at), exm = e.exit_at ? sessMinOf(e.exit_at) : null;
+    const xm = exm != null ? Math.min(S1, Math.max(em, exm)) : lastM;
+    const entryP = e.entry_open ?? e.signal_close;
+    if (entryP == null) continue;
+    const hasExit = exm != null && e.exit_price != null && e.net_stop25 != null;
+    const win = hasExit ? e.net_stop25 > 0 : null;
+    const col = hasExit ? (win ? '#4ade80' : '#f87171') : '#fbbf24';
+    const x0 = X(em), y0 = Y(entryP);
+    if (e.stop_price != null) {
+      ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(251,191,36,0.75)';
+      ctx.beginPath(); ctx.moveTo(x0, Y(e.stop_price)); ctx.lineTo(X(xm), Y(e.stop_price)); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    if (hasExit) {
+      ctx.strokeStyle = col; ctx.globalAlpha = e.taken ? 0.85 : 0.45;
+      ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(X(xm), Y(e.exit_price)); ctx.stroke();
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(xm), Y(e.exit_price), e.taken ? 3.2 : 2.3, 0, 6.2832); ctx.fill();
+    }
+    ctx.beginPath();
+    ctx.moveTo(x0, y0 + (long ? -7 : 7));
+    ctx.lineTo(x0 - 5, y0 + (long ? 3 : -3));
+    ctx.lineTo(x0 + 5, y0 + (long ? 3 : -3));
+    ctx.closePath();
+    if (!e.taken) { ctx.strokeStyle = long ? '#4ade80' : '#f87171'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.lineWidth = 1; }
+    else { ctx.fillStyle = long ? '#4ade80' : '#f87171'; ctx.fill(); }
+  }
+}
+
+function renderVacuum(d, err) {
+  const el = $('vacuum-body'); if (!el) return;
+  if (!d) { el.innerHTML = '<div style="color:#e0a030;font-size:13px">Liquidity Pull chart could not be loaded (' + monEsc(err || 'unknown') + '). Will retry.</div>'; return; }
+  const sm = d.summary || {}, rthS = sm.RTH || {}, gbxS = sm.GBX || {};
+  const vl = monitorLast?.learning?.vacuumLive;
+  const dm = vl?.daemon, age = vl?.generatedAt ? Math.max(0, Math.round((Date.now() - Date.parse(vl.generatedAt)) / 1000)) : 0;
+  const la = dm && dm.loopAgeSec != null ? dm.loopAgeSec + age : null;
+  const ok = dm && la != null && la < 180 && dm.state === 'LIVE';
+  const stHtml = dm
+    ? '<span style="color:' + (ok ? 'var(--green-soft)' : 'var(--amber-soft)') + '">●</span> detector ' + monEsc(dm.state) + ' · ' + (la != null ? (la >= 120 ? Math.round(la / 60) + 'm ago' : la + 's ago') : '') + ' · session ' + monEsc(d.date || '')
+    : '<span style="color:var(--green-soft)">●</span> session ' + monEsc(d.date || '');
+  const ordLine = 'RTH: ' + (rthS.n || 0) + ' fires (' + (rthS.taken || 0) + ' taken, ' + (rthS.wins || 0) + 'W/' + (rthS.losses || 0) + 'L, ' + ((rthS.netStop25Pts || 0) >= 0 ? '+' : '') + (rthS.netStop25Pts || 0) + ' pt) &nbsp;·&nbsp; GBX: ' + (gbxS.n || 0) + ' fires (' + (gbxS.taken || 0) + ' taken, ' + (gbxS.wins || 0) + 'W/' + (gbxS.losses || 0) + 'L, ' + ((gbxS.netStop25Pts || 0) >= 0 ? '+' : '') + (gbxS.netStop25Pts || 0) + ' pt)';
+
+  let h = '<div class="mon-card" id="vac-status-card"><div class="mon-title" style="font-size:13px;font-weight:700;margin-bottom:6px">Liquidity Pull Detector</div>'
+    + '<div style="font-size:13px;margin-bottom:4px">' + stHtml + '</div>'
+    + '<div style="font-size:12px;color:var(--dim);margin-bottom:8px">' + ordLine + '</div>'
+    + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">'
+    + '<div id="vac-track-toggle" class="perf-toggle"></div>'
+    + '<div id="vac-taken-toggle" class="perf-toggle"></div>'
+    + '</div>'
+    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">ROC10 expansion onset (|Z_ROC10| &gt; 2 on 500-contract bars), 2.5&times;EMA10(TR) stop, 30-bar hold or hard flat (09:29:50 / 15:55 ET). Solid triangles = accepted; hollow = skipped (track busy).</div></div>';
+  h += '<div style="margin:0 0 10px;font-size:13px">Session <select id="vac-date" style="background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:6px;padding:3px 6px">'
+    + (d.dates || []).map(x => '<option value="' + monEsc(x) + '"' + (x === d.date ? ' selected' : '') + '>' + monEsc(x) + '</option>').join('')
+    + '</select></div>';
+  h += '<canvas id="vac-chart" style="width:100%;height:260px;display:block"></canvas>';
+  h += '<div style="font-size:11px;color:var(--dim);margin:4px 0 14px">▲▼ entry (long/short; hollow = skipped / track busy) · dashed amber = 2.5×ETR stop · dot = exit (green win, red loss, amber open) · 1-minute closes</div>';
+
+  const visibleEvents = (d.events || []).filter(e => {
+    if (vacTrackView === 'rth' && e.track !== 'RTH') return false;
+    if (vacTrackView === 'gbx' && e.track !== 'GBX') return false;
+    if (vacTakenFilter === 'taken' && !e.taken) return false;
+    return true;
+  }).slice().reverse();
+
+  h += '<div class="mon-card"><div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--muted);margin-bottom:6px">Session Fires (' + visibleEvents.length + ')</div>';
+  if (!visibleEvents.length) {
+    h += '<div class="mon-small">No fires match this track &amp; filter for ' + monEsc(d.date || '') + '.</div>';
+  } else {
+    h += visibleEvents.map(e => {
+      const long = e.direction === 1;
+      const tStr = to12Hour(String(e.fired_at || '').slice(11, 16)) || String(e.fired_at || '').slice(11, 16);
+      const isOpen = e.exit_at == null || e.net_stop25 == null;
+      const pnlVal = e.setup_pnl != null ? e.setup_pnl : (e.net_stop25 != null ? e.net_stop25 * 2 : null);
+      const badgeCls = isOpen ? 'open' : (pnlVal > 0 ? 'win' : 'loss');
+      const badgeTxt = isOpen ? 'OPEN' : (e.setup_pnl != null ? ((e.setup_pnl >= 0 ? '+$' : '-$') + Math.abs(e.setup_pnl).toFixed(0)) : ((e.net_stop25 >= 0 ? '+' : '') + Number(e.net_stop25).toFixed(1) + 'pt'));
+      const clickAttr = e.active_setup_id && (timelineRows.some(r => r.id === e.active_setup_id) || modelsRowById.has(e.active_setup_id)) ? ' onclick="openTradeModal(' + e.active_setup_id + ')" style="cursor:pointer"' : '';
+      return '<div class="row"' + clickAttr + ' style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+        + '<span style="color:' + (long ? '#4ade80' : '#f87171') + ';font-size:12px">' + (long ? '▲' : '▼') + '</span>'
+        + '<span class="mono" style="font-size:11.5px;color:var(--dim);width:54px">' + monEsc(tStr) + '</span>'
+        + '<span class="reason-pill">' + (e.track === 'GBX' ? 'GBX' : 'RTH') + '</span>'
+        + '<span class="mono" style="font-size:12px">@' + Number(e.entry_open ?? e.signal_close).toFixed(1) + '</span>'
+        + '<span style="font-size:11px;color:var(--dim)">stop ' + (e.stop_price != null ? Number(e.stop_price).toFixed(1) : '—') + ' · Z ' + Number(e.zroc).toFixed(2) + '</span>'
+        + '<span style="font-size:11px;color:' + (e.taken ? '#22c55e' : '#f59e0b') + ';font-weight:600">' + (e.taken ? (e.order_state || 'TAKEN') : 'SKIPPED') + '</span>'
+        + '<span class="badge ' + badgeCls + '" style="margin-left:auto">' + badgeTxt + '</span>'
+        + '</div>';
+    }).join('');
+  }
+  h += '</div>';
+
+  el.innerHTML = h;
+  renderToggle('vac-track-toggle', [['rth', 'RTH (09:30–16:00)'], ['gbx', 'Globex (18:00–09:30)'], ['all', 'Full 24h']], vacTrackView, (v) => { vacTrackView = v; renderVacuum(vacChartLast); });
+  renderToggle('vac-taken-toggle', [['all', 'All Fires'], ['taken', 'Taken Only']], vacTakenFilter, (v) => { vacTakenFilter = v; renderVacuum(vacChartLast); });
+  renderVacuumChart(d);
+  const sel = $('vac-date'); if (sel) sel.onchange = () => { vacChartDate = sel.value; loadVacuum(true); };
+}
+
+async function loadVacuum(force) {
+  if (!force && Date.now() - vacChartFetchedAt < 25000 && vacChartLast) { renderVacuum(vacChartLast); return; }
+  vacChartFetchedAt = Date.now();
+  try {
+    const r = await fetch('/api/setups/vacuum-chart' + (vacChartDate ? '?date=' + encodeURIComponent(vacChartDate) : ''), { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    vacChartLast = await r.json();
+    renderVacuum(vacChartLast);
+  } catch (e) {
+    vacChartLast = null; vacChartFetchedAt = Date.now() - 20000; renderVacuum(null, e.message || 'error');
+  }
+}
+setInterval(() => { if (pageTab === 'vacuum' && !document.hidden) loadVacuum(); }, 30000);
+
 // ---- Hamburger nav ----
 function toggleNavMenu() { $('nav-menu').classList.toggle('open'); }
 function jumpTo(id) {
@@ -4482,7 +6220,7 @@ document.addEventListener('click', (e) => {
 // (like the collapse state it replaces) -- pure navigation state, never hides real data within
 // a view the way performanceFilter/clusterView/liveAllFilter's OWN persistence used to (that's
 // why those are forced-default/not persisted, and this is different).
-let pageTab = ['performance', 'ml', 'shadow', 'poc', 'monitor', 'tell'].includes(localStorage.getItem('pageTab')) ? localStorage.getItem('pageTab') : 'timeline';
+let pageTab = ['performance', 'ml', 'shadow', 'poc', 'monitor', 'tell', 'vacuum'].includes(localStorage.getItem('pageTab')) ? localStorage.getItem('pageTab') : 'timeline';
 function applyPageTab() {
   $('tab-panel-timeline').style.display = pageTab === 'timeline' ? '' : 'none';
   $('sec-performance').style.display = pageTab === 'performance' ? '' : 'none';
@@ -4491,16 +6229,13 @@ function applyPageTab() {
   $('tab-panel-poc').style.display = pageTab === 'poc' ? '' : 'none';
   $('tab-panel-monitor').style.display = pageTab === 'monitor' ? '' : 'none';
   $('tab-panel-tell').style.display = pageTab === 'tell' ? '' : 'none';
-  // Shared Live/All/POC-Gate + Clustered/Declustered toggle row -- now also shown on the POC
-  // Gate tab itself (2026-10-14, since the merged toggle that NAVIGATES there also lives in
-  // this row -- it has to stay visible once you've arrived, or there'd be no way back to
-  // Live/All through it). Still hidden on ML/Shadow, which don't use either toggle. Shadow/
-  // Blocked are ALWAYS the full SHADOW population (every real touch that never became a live
-  // trade, siblings included), unconditionally, since the whole point of that tab is "don't
-  // let me miss one" -- a Live/All toggle wouldn't mean anything on a tab that's already
-  // SHADOW-only, and forcing clusterView on top would silently hide the exact sibling rows
-  // that feature exists to surface.
-  $('shared-filter-row').style.display = (pageTab === 'timeline' || pageTab === 'performance' || pageTab === 'poc' || pageTab === 'tell') ? '' : 'none';
+  $('tab-panel-vacuum').style.display = pageTab === 'vacuum' ? '' : 'none';
+  const showDataFilters = pageTab === 'timeline' || pageTab === 'performance';
+  const showSubViews = showDataFilters || pageTab === 'poc' || pageTab === 'tell' || pageTab === 'vacuum';
+  $('shared-filter-row').style.display = showSubViews ? '' : 'none';
+  $('liveall-toggle').style.display = showDataFilters ? '' : 'none';
+  $('cluster-toggle').style.display = showDataFilters ? '' : 'none';
+  document.body.classList.toggle('tab-timeline', pageTab === 'timeline');
   document.querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('active', b.dataset.ptab === pageTab));
 }
 function switchPageTab(tab) {
@@ -4523,6 +6258,7 @@ function switchPageTab(tab) {
   else if (tab === 'poc') renderPocGateTab();
   else if (tab === 'monitor') loadMonitor();
   else if (tab === 'tell') loadTell(true);
+  else if (tab === 'vacuum') loadVacuum(true);
   $('nav-menu').classList.remove('open');
   // Deliberately no scrollIntoView here (2026-09-28, user report: "it keeps scrolling down" --
   // the tab buttons are already on screen when tapped, so force-scrolling back to them on every
@@ -4605,6 +6341,7 @@ function renderOrderLifecycleBanner(d) {
       const res = await fetch('/api/setups/order-lifecycle-dismiss', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ signature: d.orderLifecycleSignature }),
+        cache: 'no-store',
       }).then(r => r.json());
       if (res.ok) { el.className = ''; el.textContent = ''; }
       else alert('Could not dismiss: ' + (res.reason || 'unknown error') + ' -- refreshing.');
@@ -4752,6 +6489,9 @@ checkFlagsBanner();
 loadPulse();
 loadTimeline();
 loadRange('today');
+loadMonitor(); // populate MGI / Day Context tray + Monitor tab lazily once on boot
+if (pageTab === 'ml') renderMlTab();
+else if (pageTab === 'tell') loadTell(true);
 loadFlushExitSignalsSummary(); // slow-changing (weekly cron writes it) -- fetch once, no poll
 loadStepTrailShadowSummary(); // slow-changing (weekly cron writes the frac calib) -- fetch once, no poll
 // loadPitchCatchShadowSummary() removed 2026-09-29 -- its backend endpoint was removed the same day.
@@ -4803,8 +6543,16 @@ document.addEventListener('visibilitychange', () => {
 });
 
 window.addEventListener('resize', () => {
-  const rows = liveAllFilter === 'live' ? currentRangeRowsLive : currentRangeRowsAll;
-  renderEquityCurve('range-equity', rows, currentRange, clusterView === 'declustered');
+  if (pageTab === 'timeline') renderTimeline();
+  else if (pageTab === 'performance') renderPerformance();
+  else if (pageTab === 'ml') renderMlTab();
+  else if (pageTab === 'shadow') renderShadowTab();
+  else if (pageTab === 'monitor' && monitorLast) {
+    renderLmTellChart(monitorLast);
+    if (monOpenDets.has('mon-shadow-drawer')) renderFsCumCanvas(monitorLast);
+  }
+  else if (pageTab === 'tell' && tellLast) renderTellChart(tellLast);
+  else if (pageTab === 'vacuum' && vacChartLast) renderVacuumChart(vacChartLast);
 });
 </script>
 </body>
