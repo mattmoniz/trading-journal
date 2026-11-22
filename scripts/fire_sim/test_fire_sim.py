@@ -24,7 +24,7 @@ from fire_sim import (
     RUNNER_PLAIN, RUNNER_SNAP, GLOBEX_CLOSE_S,
 )
 from labels_head3 import simulate_setup, _session_sec
-from simulate_fires import run_sim
+from simulate_fires import run_sim, parse_bands_arg, load_lag_classification
 from leaderboard import (
     build_leaderboard, leaderboard_as_of, load_sim_forward_test, load_setup_classification,
     compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
@@ -956,6 +956,116 @@ def test_cv051_flood_exclusion():
     check('cv051_flood_mask', got == [True, False, False, False, False, True], got)
 
 
+def test_live_band_delay_fallback_and_bit_identity():
+    # 1) live_band preserves REALISTIC 1-tick slip & through_ticks, and REALISTIC / STRESS constants are unchanged
+    check('realistic_unchanged', fills.REALISTIC == fills.Band('REALISTIC', 15.0, 1, 1, 1), fills.REALISTIC)
+    check('stress_unchanged', fills.STRESS == fills.Band('STRESS', 90.0, 3, 4, 2), fills.STRESS)
+    lb_12 = fills.live_band(12.5)
+    check('live_band_slip', lb_12.name == 'LIVE' and lb_12.delay_s == 12.5 and lb_12.slip(True) == 0.25 and lb_12.slip(False) == 0.25 and lb_12.through_ticks == 1, lb_12)
+    check('parse_bands_default', parse_bands_arg('R,S') == ('R', 'S'), parse_bands_arg('R,S'))
+    check('parse_bands_live', parse_bands_arg('realistic,stress,live') == ('R', 'S', 'LIVE'), parse_bands_arg('realistic,stress,live'))
+
+    # 2) Family/source classification and n < 10 fallback to source distribution
+    lag_cls = load_lag_classification([
+        'VACUUM_EXP_LONG', 'AMT_TELL_SHORT', 'STACK_VOL_BREAK_LIVE_LONG',
+        'STOP_SWEEP_LONG', 'OPEN_DRIVE_LONG', 'FAILED_AUCTION_LONG',
+        'POC_ROTATION_JOIN_SHORT', 'TRT_LONG', 'FAILED_SWEEP_REVERSAL_LONG',
+    ])
+    check('lag_cls_sidecar', lag_cls['VACUUM_EXP_LONG'] == {'family': 'VACUUM_EXP', 'source': 'sidecar'}
+          and lag_cls['AMT_TELL_SHORT'] == {'family': 'AMT_TELL', 'source': 'sidecar'}
+          and lag_cls['STACK_VOL_BREAK_LIVE_LONG'] == {'family': 'STACK_VOL_BREAK', 'source': 'sidecar'}, lag_cls)
+    check('lag_cls_acd', lag_cls['STOP_SWEEP_LONG'] == {'family': 'STOP_SWEEP', 'source': 'acd'}
+          and lag_cls['TRT_LONG'] == {'family': 'TRT', 'source': 'acd'}
+          and lag_cls['FAILED_SWEEP_REVERSAL_LONG'] == {'family': 'FAILED_SWEEP_REVERSAL', 'source': 'acd'}, lag_cls)
+
+    mock_lag = {
+        'minFamilyN': 10,
+        'by_source': {
+            'sidecar': {'n': 150, 'p25': 7.5, 'p50': 11.64, 'p75': 16.0},
+            'acd': {'n': 80, 'p25': 30.0, 'p50': 90.19, 'p75': 100.0},
+        },
+        'families': {
+            'VACUUM_EXP': {'n': 128, 'p25': 7.75, 'p50': 11.63, 'p75': 15.73, 'source': 'sidecar', 'fallback': False},
+            'AMT_TELL': {'n': 5, 'p25': 7.5, 'p50': 11.64, 'p75': 16.0, 'source': 'sidecar', 'fallback': True},
+            'STOP_SWEEP': {'n': 7, 'p25': 30.0, 'p50': 90.19, 'p75': 100.0, 'source': 'acd', 'fallback': True},
+            'POC_ROTATION_JOIN': {'n': 14, 'p25': 100.0, 'p50': 110.1, 'p75': 120.0, 'source': 'acd', 'fallback': False},
+        },
+    }
+    d_vac, fb_vac = fills.resolve_live_delay('VACUUM_EXP', 'sidecar', mock_lag)
+    d_amt, fb_amt = fills.resolve_live_delay('AMT_TELL', 'sidecar', mock_lag)
+    d_swp, fb_swp = fills.resolve_live_delay('STOP_SWEEP', 'acd', mock_lag)
+    d_fsr, fb_fsr = fills.resolve_live_delay('FAILED_SWEEP_REVERSAL', 'acd', mock_lag)
+    d_poc, fb_poc = fills.resolve_live_delay('POC_ROTATION_JOIN', 'acd', mock_lag)
+    check('live_delay_family_direct', d_vac == 11.63 and not fb_vac and d_poc == 110.1 and not fb_poc, (d_vac, fb_vac, d_poc, fb_poc))
+    check('live_delay_fallback_n_lt_10', d_amt == 11.64 and fb_amt and d_swp == 90.19 and fb_swp, (d_amt, fb_amt, d_swp, fb_swp))
+    check('live_delay_fallback_missing', d_fsr == 90.19 and fb_fsr, (d_fsr, fb_fsr))
+
+    # 3) Hand-traced fires where later delay changes fill and outcome
+    # Case A: entry escapes above entry_zone before 90.19s -> REALISTIC (15s) fills & hits target; LIVE (90.19s) is UNFILLED
+    sec_a = np.array([0.0, 15.0, 60.0, 95.0, 150.0, 300.0], dtype=float)
+    px_a = np.array([20000.0, 20001.0, 20006.0, 20008.0, 20020.25, 20025.0], dtype=float)
+    r_a_real = simulate_fire(sec_a, px_a, 0.0, 400.0, +1, 20000.0, 20002.0, 19990.0, 20020.0, fills.REALISTIC, rth=True)
+    r_a_live = simulate_fire(sec_a, px_a, 0.0, 400.0, +1, 20000.0, 20002.0, 19990.0, 20020.0, fills.live_band(d_swp), rth=True)
+    # REALISTIC: entry = 20001.25, exit = 20020.0 -> (20020 - 20001.25)*2 - 2 = 35.5
+    check('hand_traced_delay_misses_fill', r_a_real['filled'] and r_a_real['outcome'] == 'TARGET_HIT' and r_a_real['dollars'] == 35.5
+          and (not r_a_live['filled']) and r_a_live['outcome'] == 'UNFILLED' and r_a_live['dollars'] == 0.0, (r_a_real, r_a_live))
+
+    # Case B: later delay misses target rally at t=50, fills worse at t=95, and gets stopped at t=120
+    sec_b = np.array([0.0, 15.0, 50.0, 95.0, 120.0, 200.0], dtype=float)
+    px_b = np.array([19996.0, 19996.0, 20020.25, 20004.0, 19990.0, 20000.0], dtype=float)
+    r_b_real = simulate_fire(sec_b, px_b, 0.0, 400.0, +1, 19995.0, 20005.0, 19990.0, 20020.0, fills.REALISTIC, rth=True)
+    r_b_live = simulate_fire(sec_b, px_b, 0.0, 400.0, +1, 19995.0, 20005.0, 19990.0, 20020.0, fills.live_band(d_swp), rth=True)
+    # REALISTIC: fills at t=15 (19996.25), hits t1=20020 at t=50 -> (20020 - 19996.25)*2 - 2 = 45.5
+    # LIVE (90.19s): fills at t=95 (20004.25), hits stop=19990 at t=120 -> exit 19989.75 -> (19989.75 - 20004.25)*2 - 2 = -31.0
+    check('hand_traced_delay_flips_outcome', r_b_real['outcome'] == 'TARGET_HIT' and r_b_real['dollars'] == 45.5
+          and r_b_live['outcome'] == 'STOP_HIT' and r_b_live['dollars'] == -31.0, (r_b_real, r_b_live))
+
+    # 4) End-to-end run_sim with --bands R,S vs R,S,LIVE on real 2026-11-16 ticks: R & S stay bit-identical
+    with tempfile.TemporaryDirectory() as tmp:
+        fires_p = os.path.join(tmp, 'fires.parquet')
+        lag_p = os.path.join(tmp, 'live_lag.json')
+        out_rs = os.path.join(tmp, 'out_rs.parquet')
+        out_live = os.path.join(tmp, 'out_live.parquet')
+        wm_rs = os.path.join(tmp, 'wm_rs.txt')
+        wm_live = os.path.join(tmp, 'wm_live.txt')
+        with open(lag_p, 'w') as f:
+            json.dump(mock_lag, f)
+
+        base_f = dict(
+            trade_date='2026-11-16', session_date='2026-11-16',
+            fired_at='2026-11-16 10:00:00', expires_at='2026-11-16 11:00:00',
+            create_lag_min=0.1, origin_status='SHADOW', is_cluster_primary=True,
+            pass_real=True, pass_mtm=True, bet_class='CONTINUATION_LEGACY',
+            strategy_family='CONTINUATION', base_level='TEST', direction='LONG',
+            is_long=1, entry_zone_low=25000.0, entry_zone_high=25005.0,
+            stop_level=24980.0, t1_level=25025.0, price_at_detection=25002.0,
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY',
+        )
+        pd.DataFrame([
+            {**base_f, 'id': 910001, 'setup_type': 'VACUUM_EXP_LONG', 'sim_exit_model': 'TIMED_VOLBAR_30'},
+            {**base_f, 'id': 910002, 'setup_type': 'AMT_TELL_LONG', 'sim_exit_model': 'TIMED_STOP_120M'},
+            {**base_f, 'id': 910003, 'setup_type': 'STOP_SWEEP_LONG', 'sim_exit_model': 'STOP_TARGET_EXPIRY'},
+        ]).to_parquet(fires_p, index=False)
+
+        run_sim(fires_p, out_rs, wm_rs, backfill_from='2026-11-16', log_look=False, bands=('R', 'S'))
+        run_sim(fires_p, out_live, wm_live, backfill_from='2026-11-16', log_look=False, bands=('R', 'S', 'LIVE'), live_lag_path=lag_p)
+        df_rs = pd.read_parquet(out_rs).sort_values('id').reset_index(drop=True)
+        df_live = pd.read_parquet(out_live).sort_values('id').reset_index(drop=True)
+
+        check('rs_no_live_col', 'dollars_LIVE' not in df_rs.columns and 'dollars_LIVE' in df_live.columns, df_rs.columns.tolist())
+        check('live_delays_assigned', list(df_live['delay_s_LIVE']) == [11.63, 11.64, 90.19], list(df_live['delay_s_LIVE']))
+        for col in [c for c in df_rs.columns if c.endswith('_R') or c.endswith('_S')]:
+            a = df_rs[col].values
+            b = df_live[col].values
+            if df_rs[col].dtype.kind in ('f', 'i', 'b'):
+                same = np.array_equal(a, b, equal_nan=True) if df_rs[col].dtype.kind == 'f' else np.array_equal(a, b)
+            else:
+                same = list(a) == list(b)
+            check(f'rs_bit_identical_{col}', same, (a, b))
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -973,4 +1083,5 @@ if __name__ == '__main__':
     test_runner_variants_and_causality()
     test_leaderboard_trade_sd_and_as_of_cutoff()
     test_cv051_flood_exclusion()
+    test_live_band_delay_fallback_and_bit_identity()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

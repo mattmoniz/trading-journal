@@ -26,6 +26,31 @@ STRESS = Band('STRESS', 90.0, 3, 4, 2)
 BANDS = {'REALISTIC': REALISTIC, 'STRESS': STRESS}
 
 
+def live_band(delay_s):
+    """Construct a LIVE band with REALISTIC 1-tick slip/through and measured submit delay_s from fired_at."""
+    return Band(
+        'LIVE',
+        float(delay_s),
+        REALISTIC.slip_ticks_rth,
+        REALISTIC.slip_ticks_gbx,
+        REALISTIC.through_ticks,
+    )
+
+
+def resolve_live_delay(family, source, live_lag, min_n=10):
+    """Return (delay_s, used_fallback) for (family, source) from a live_lag.json payload."""
+    eff_min_n = int(live_lag.get('minFamilyN', min_n))
+    fams = live_lag.get('families', live_lag)
+    entry = fams.get(family) if isinstance(fams, dict) else None
+    if isinstance(entry, dict) and entry.get('n', 0) >= eff_min_n and entry.get('p50') is not None:
+        return float(entry['p50']), False
+    by_src = live_lag.get('by_source', {})
+    src_entry = by_src.get(source)
+    if not isinstance(src_entry, dict) or src_entry.get('p50') is None:
+        raise KeyError(f'No live_lag fallback for source={source!r} (family={family!r})')
+    return float(src_entry['p50']), True
+
+
 def dollars(side, entry, exit_, contracts=1):
     k = int(contracts)
     if k != contracts or k < 0:
