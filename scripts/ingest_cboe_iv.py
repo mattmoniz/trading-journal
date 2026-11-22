@@ -23,7 +23,7 @@ import requests
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_OUT_DIR = ROOT / 'scratch' / 'iv'
-DEFAULT_FIRES_PARQUET = Path('/home/mmoniz/trading-journal/scratch/fire_sim/fires.parquet')
+DEFAULT_FIRES_PARQUET = ROOT / 'scratch' / 'fire_sim' / 'fires.parquet'
 
 SYMBOLS = ('VXN', 'VIX1D', 'VIX9D', 'VIX', 'VVIX')
 URL_TEMPLATE = 'https://cdn.cboe.com/api/global/us_indices/daily_prices/{symbol}_History.csv'
@@ -229,6 +229,8 @@ def upsert_to_db(combined_df: pd.DataFrame, env_path: Path | None = None) -> int
           close       = EXCLUDED.close,
           source      = EXCLUDED.source,
           ingested_at = NOW()
+        WHERE (iv_daily_history.open, iv_daily_history.high, iv_daily_history.low, iv_daily_history.close, iv_daily_history.source)
+              IS DISTINCT FROM (EXCLUDED.open, EXCLUDED.high, EXCLUDED.low, EXCLUDED.close, EXCLUDED.source)
     """
     try:
         with conn:

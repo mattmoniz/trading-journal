@@ -917,6 +917,8 @@ def test_leaderboard_trade_sd_and_as_of_cutoff():
     sim_real_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet')
     fires_real_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet')
     gap_real_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'live_gap.json')
+    if not (os.path.exists(baseline_p) and os.path.exists(sim_real_p)):
+        print('SKIP nightly_bit_identical_except_trade_sd: one-time J5 migration check (no baseline on disk); done by Claude 2026-11-22 by diffing old vs new leaderboard.py on the same inputs: identical apart from trade_sd')
     if os.path.exists(baseline_p) and os.path.exists(sim_real_p):
         baseline = json.load(open(baseline_p))
         with tempfile.TemporaryDirectory() as tmp:

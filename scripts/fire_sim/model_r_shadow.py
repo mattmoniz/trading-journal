@@ -443,28 +443,31 @@ class EvaluationAccount:
     def add_leg(self, leg):
         self.open_legs.append(leg)
 
+    def _flatten_all(self):
+        for leg in self.open_legs:
+            if leg.entered:
+                self.realized_equity += leg.k_taken * (
+                    leg.cur_open_pnl_1ct - leg.kill_slip_dollars - fills.COMMISSION_RT
+                )
+        self.open_legs.clear()
+
     def _check_breach_and_kill(self, kill_buffer_per_contract):
+        # Breach and intraday kill are mutually exclusive (J7 QA 2026-11-22: a breach used to also count a kill and a second breach).
         eq = self.equity()
         if eq <= self.floor:
-            if not self.breached:
-                self.breached = True
+            self.breached = True
             self.breach_count += 1
             self.halted = True
-
+            self._flatten_all()          # the evaluation is over at a breach: close everything, count it once
+            return
         n_open_ct = self.open_contracts()
         if n_open_ct > 0:
             kill_buf = float(kill_buffer_per_contract) * n_open_ct
             if eq <= self.floor + kill_buf:
                 self.intraday_kill_count += 1
-                for leg in self.open_legs:
-                    if leg.entered:
-                        self.realized_equity += leg.k_taken * (
-                            leg.cur_open_pnl_1ct - leg.kill_slip_dollars - fills.COMMISSION_RT
-                        )
-                self.open_legs.clear()
-                if self.realized_equity <= self.floor:
-                    if not self.breached:
-                        self.breached = True
+                self._flatten_all()
+                if self.realized_equity <= self.floor:   # kill slippage itself pushed realised equity through the floor
+                    self.breached = True
                     self.breach_count += 1
                     self.halted = True
 
@@ -634,6 +637,7 @@ def run_model_r_shadow(
     halt_count = 0
     taken_count = 0
 
+    lb_all_sim = LB.load_clean_sim_data(sim_path, fires_path=fires_path)['simulable_df'] if len(fwd_df) > 0 else None
     for sess_date, sess_fires in fwd_df.groupby('session_date', sort=True):
         d = str(sess_date)
         if d in reset_set:
@@ -642,8 +646,7 @@ def run_model_r_shadow(
         # Strictly causal training cutoffs: session_date < d (A1.4)
         train_df = sim_df[sim_df['session_date'].astype(str) < d]
         lb_dict = LB.leaderboard_as_of(d, sim_path=sim_path, fires_path=fires_path)
-        lb_loaded = LB.load_clean_sim_data(sim_path, fires_path=fires_path, cutoff_date=d)
-        lb_sim = lb_loaded['simulable_df']
+        lb_sim = lb_all_sim[lb_all_sim['session_date'].astype(str) < d]   # J7 QA: loaded once before the loop
         kind_trade_sd_map = {
             k: LB.per_trade_sd(lb_sim[lb_sim['kind'] == k])
             for k in ('MARKET_MECHANICS', 'LEVEL', 'STRUCTURE', 'OTHER')

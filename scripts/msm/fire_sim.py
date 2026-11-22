@@ -131,19 +131,6 @@ def _finalize_fill(sec, px, i_fill, j, side, entry, exit_px, fill_mode, outcome,
     return out
 
 
-def session_date_from_fired_at(fired_at_str):
-    """Map an ET timestamp string to its store.py session trade date d (18:00 ET of d-1 .. 17:00 ET of d)."""
-    dt = datetime.datetime.fromisoformat(str(fired_at_str))
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=ET)
-    else:
-        dt = dt.astimezone(ET)
-    d = dt.date()
-    if dt.hour >= 18:
-        d = d + datetime.timedelta(days=1)
-    return d.isoformat()
-
-
 def session_close_sec(session_date):
     """Session end (17:00 ET of session_date) in seconds since that session's 18:00 ET open."""
     return (store.session_close_utc_us(session_date) - store.session_open_utc_us(session_date)) / 1e6

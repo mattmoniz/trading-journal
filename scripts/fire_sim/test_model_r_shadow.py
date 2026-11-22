@@ -233,7 +233,7 @@ def test_intraday_breach_from_dip_and_recover_mtm_and_kill():
     )
     acc.add_leg(leg)
     acc.end_of_session(kill_buffer_per_contract=0.0)
-    check('mtm_dip_recover_breach', acc.breached is True and acc.breach_count >= 1 and acc.halted is True, (acc.breached, acc.breach_count))
+    check('mtm_dip_recover_breach', acc.breached is True and acc.breach_count == 1 and acc.intraday_kill_count == 0 and acc.halted is True, (acc.breached, acc.breach_count, acc.intraday_kill_count))
 
     # 2) Intraday kill saves account BEFORE floor touch when kill_buffer=100 (-1950 <= -2000 + 100)
     acc2 = MR.EvaluationAccount()
