@@ -18,11 +18,15 @@ for d in (MSM_DIR, FS_DIR):
 
 import store
 import fills
-from fire_sim import simulate_fire, simulate_timed_fire, simulate_volbar_timed_fire, GLOBEX_CLOSE_S
+from fire_sim import (
+    simulate_fire, simulate_timed_fire, simulate_volbar_timed_fire,
+    simulate_runner_fire, simulate_runner_plain, simulate_runner_snap,
+    RUNNER_PLAIN, RUNNER_SNAP, GLOBEX_CLOSE_S,
+)
 from labels_head3 import simulate_setup, _session_sec
 from simulate_fires import run_sim
 from leaderboard import (
-    build_leaderboard, load_sim_forward_test, load_setup_classification,
+    build_leaderboard, leaderboard_as_of, load_sim_forward_test, load_setup_classification,
     compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
 )
 from cum_pnl import build_cum_pnl
@@ -747,6 +751,201 @@ def test_reportcard_blind_and_look_order():
         check('rc_thin_flag', rc['pooled']['proximity']['NEAR']['n'] == 0 and rc['pooled']['proximity']['NEAR']['thin'] is True, rc['pooled']['proximity'])
 
 
+def test_mtm_path_and_commission_k():
+    # 1) Default return_mtm=False must NOT emit mtm_path
+    sec = np.array([10.0, 25.0, 45.0, 125.0, 185.0], dtype=float)
+    px = np.array([20000.0, 19995.0, 19992.0, 20006.0, 20020.0], dtype=float)
+    r_def = simulate_fire(sec, px, 0.0, 500.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True)
+    check('mtm_default_off', 'mtm_path' not in r_def, r_def.keys())
+    r_unf_def = simulate_fire(sec, px, 600.0, 700.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True)
+    check('mtm_unfilled_default_off', 'mtm_path' not in r_unf_def, r_unf_def.keys())
+    r_unf_on = simulate_fire(sec, px, 600.0, 700.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True, return_mtm=True)
+    check('mtm_unfilled_empty', r_unf_on.get('mtm_path') == [], r_unf_on)
+
+    # 2) return_mtm=True: 60s checkpoints (causal: 60.0 and 120.0 see px[2]=19992.0, NOT px[3]=20006.0!),
+    #    adverse extremes (25.0 -> -10, 45.0 -> -16), monotone in time, min == -mae_pts * DOLLARS_PER_POINT
+    r_mtm = simulate_fire(sec, px, 0.0, 500.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True, return_mtm=True)
+    path = r_mtm['mtm_path']
+    ts = [t for t, _ in path]
+    pnls = [p for _, p in path]
+    check('mtm_monotone_time', all(ts[i] <= ts[i + 1] for i in range(len(ts) - 1)), ts)
+    check('mtm_min_equals_mae', min(pnls) == -r_mtm['mae_pts'] * fills.DOLLARS_PER_POINT and r_mtm['mae_pts'] == 8.0, (min(pnls), r_mtm['mae_pts']))
+    by_t = dict(path)
+    check('mtm_60s_120s_causal', by_t.get(60.0) == -16.0 and by_t.get(120.0) == -16.0 and 180.0 in by_t and by_t[180.0] == 12.0, path)
+
+    # 3) SHORT + REALISTIC slip + timed/volbar MTM paths also satisfy monotone & min == -mae
+    sec_s = np.arange(0.0, 300.0, 15.0)
+    px_s = np.full(len(sec_s), 20000.0)
+    px_s[sec_s >= 45.0] = 20007.0   # adverse for SHORT
+    px_s[sec_s >= 150.0] = 19985.0
+    r_short = simulate_fire(sec_s, px_s, 0.0, 300.0, -1, 19999.0, 20001.0, 20020.0, 19985.0, fills.REALISTIC, rth=True, return_mtm=True)
+    ts_s = [t for t, _ in r_short['mtm_path']]
+    pnls_s = [p for _, p in r_short['mtm_path']]
+    check('mtm_short_monotone', all(ts_s[i] <= ts_s[i + 1] for i in range(len(ts_s) - 1)), ts_s)
+    check('mtm_short_min_mae', abs(min(pnls_s) - (-r_short['mae_pts'] * fills.DOLLARS_PER_POINT)) < 1e-12, (min(pnls_s), r_short['mae_pts']))
+
+    r_timed = simulate_timed_fire(sec_s, px_s, 0.0, 200.0, -1, 19999.0, 20001.0, 20020.0, fills.REALISTIC, rth=True, return_mtm=True)
+    check('mtm_timed_min_mae', abs(min(p for _, p in r_timed['mtm_path']) - (-r_timed['mae_pts'] * fills.DOLLARS_PER_POINT)) < 1e-12, r_timed)
+
+    # 4) Commission scales with contracts: COMMISSION_RT * K (and MTM remains per-contract)
+    r_k1 = simulate_fire(sec, px, 0.0, 500.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True, contracts=1, return_mtm=True)
+    r_k3 = simulate_fire(sec, px, 0.0, 500.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True, contracts=3, return_mtm=True)
+    r_k0 = simulate_fire(sec, px, 0.0, 500.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True, contracts=0)
+    # Gross = (20015 - 20000) * 2 = 30 per contract; net K=1 -> 28; net K=3 -> 90 - 3 * COMMISSION_RT = 84
+    expected_k3 = (20015.0 - 20000.0) * fills.DOLLARS_PER_POINT * 3 - fills.COMMISSION_RT * 3
+    check('comm_k3_scales', r_k1['dollars'] == 28.0 and r_k3['dollars'] == expected_k3 and r_k3['dollars'] == 3 * r_k1['dollars'], (r_k1['dollars'], r_k3['dollars'], expected_k3))
+    check('comm_k0_zero', r_k0['dollars'] == 0.0, r_k0['dollars'])
+    check('mtm_per_contract_independent_of_k', r_k3['mtm_path'] == r_k1['mtm_path'], (r_k3['mtm_path'], r_k1['mtm_path']))
+    # Zero-point flat trade verifies pure commission scaling: -COMMISSION_RT * K
+    px_flat = np.full(len(sec), 20000.0)
+    r_flat_k4 = simulate_timed_fire(sec, px_flat, 0.0, 500.0, +1, 19999.0, 20001.0, 19980.0, ZERO, rth=True, contracts=4)
+    check('comm_flat_k4', r_flat_k4['dollars'] == -fills.COMMISSION_RT * 4, r_flat_k4['dollars'])
+
+
+def test_runner_variants_and_causality():
+    t_dec = 100.0
+    t_close = 1000.0
+
+    # Hand-traced path: entry at t=100 (20000), touches t1=20015 at t=200 (20015.25),
+    # dips to 20014.5 at t=300 (below t1=20015, above orig stop=19980), then rallies to runner_target=20030 at t=400.
+    sec = np.array([100.0, 150.0, 200.0, 300.0, 400.0, 500.0], dtype=float)
+    px = np.array([20000.0, 20005.0, 20015.25, 20014.5, 20030.25, 20040.0], dtype=float)
+
+    # 1) No-cancel (predicate returns False) -> identical to simulate_fire TARGET_HIT
+    base_res = simulate_fire(sec, px, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, rth=True)
+    nocancel = simulate_runner_plain(sec, px, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, predicate=lambda s, p, tt: False, runner_target=20030.0, rth=True)
+    check('runner_nocancel_matches_base', nocancel['outcome'] == 'TARGET_HIT' and not nocancel['runner_activated'] and nocancel['exit'] == base_res['exit'] and nocancel['dollars'] == base_res['dollars'] and nocancel['t_exit'] == 200.0, nocancel)
+
+    # 2) Plain runner cancels at t=200, survives dip to 20014.5, hits runner_target=20030 at t=400
+    plain_win = simulate_runner_plain(sec, px, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, predicate=lambda s, p, tt: True, runner_target=20030.0, rth=True)
+    check('runner_plain_hits_opp_level', plain_win['runner_activated'] and plain_win['outcome'] == 'RUNNER_TARGET_HIT' and plain_win['exit'] == 20030.0 and plain_win['t_exit'] == 400.0 and plain_win['dollars'] == 58.0, plain_win)
+
+    # 3) Snap arm (cv-035) on the SAME path snaps stop to t1=20015.0 -> stopped at t=300 (px=20014.5)
+    snap_stop = simulate_runner_snap(sec, px, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, predicate=lambda s, p, tt: True, runner_target=20030.0, rth=True)
+    check('runner_snap_stops_at_floor', snap_stop['runner_activated'] and snap_stop['variant'] == RUNNER_SNAP and snap_stop['outcome'] == 'RUNNER_SNAP_STOP_HIT' and snap_stop['exit'] == 20014.5 and snap_stop['t_exit'] == 300.0 and snap_stop['dollars'] == 27.0, snap_stop)
+
+    # 4) Plain runner reverses after t1 touch all the way to original stop=19980 (loses banked win) vs snap preserves floor
+    px_rev = np.array([20000.0, 20000.0, 20015.25, 20015.0, 19979.0, 19970.0], dtype=float)
+    plain_loss = simulate_runner_fire(sec, px_rev, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, fills.REALISTIC, predicate=lambda s, p, tt: True, variant=RUNNER_PLAIN, runner_target=20030.0, rth=True)
+    snap_save = simulate_runner_fire(sec, px_rev, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, fills.REALISTIC, predicate=lambda s, p, tt: True, variant=RUNNER_SNAP, runner_target=20030.0, rth=True)
+    # REALISTIC: entry = 20000.25; plain stop at t=400 (19979 - 0.25 = 19978.75); snap stop at t=300 (20015.0 - 0.25 = 20014.75)
+    check('runner_plain_reverses_to_stop', plain_loss['outcome'] == 'RUNNER_STOP_HIT' and plain_loss['exit'] == 19978.75 and plain_loss['dollars'] < 0, plain_loss)
+    check('runner_snap_preserves_floor', snap_save['outcome'] == 'RUNNER_SNAP_STOP_HIT' and snap_save['exit'] == 20014.75 and snap_save['dollars'] > 0, snap_save)
+
+    # 5) Designed expiry exit when runner_target=None and neither stop nor target hits
+    px_exp = np.array([20000.0, 20005.0, 20015.25, 20018.0, 20022.0, 20025.0], dtype=float)
+    plain_exp = simulate_runner_plain(sec, px_exp, t_dec, 450.0, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, predicate=lambda s, p, tt: True, runner_target=None, rth=True)
+    check('runner_expiry_exit', plain_exp['outcome'] == 'RUNNER_TIME_EXPIRED' and plain_exp['t_exit'] == 500.0 and plain_exp['exit'] == 20025.0, plain_exp)
+
+    # 6) SHORT snap arm + custom snap_level + never loosens original stop
+    px_sh = np.array([20000.0, 19995.0, 19984.75, 19986.0, 19970.0, 19965.0], dtype=float)
+    sh_snap = simulate_runner_snap(sec, px_sh, t_dec, t_close, -1, 19999.0, 20001.0, 20020.0, 19985.0, ZERO, predicate=lambda s, p, tt: True, runner_target=19970.0, snap_level=19985.0, rth=True)
+    check('runner_short_snap', sh_snap['outcome'] == 'RUNNER_SNAP_STOP_HIT' and sh_snap['exit'] == 19986.0 and sh_snap['dollars'] == 26.0, sh_snap)
+    sh_noloosen = simulate_runner_snap(sec, px_sh, t_dec, t_close, -1, 19999.0, 20001.0, 20020.0, 19985.0, ZERO, predicate=lambda s, p, tt: True, runner_target=19970.0, snap_level=20050.0, rth=True)
+    check('runner_snap_never_loosens', sh_noloosen['outcome'] == 'RUNNER_TARGET_HIT' and sh_noloosen['exit'] == 19970.0, sh_noloosen)
+
+    # 7) Stop before target touch: predicate must NEVER be called
+    calls = []
+    px_pre_stop = np.array([20000.0, 19979.0, 20016.0, 20020.0, 20030.0, 20040.0], dtype=float)
+    pre_stop = simulate_runner_plain(sec, px_pre_stop, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, predicate=lambda s, p, tt: calls.append(tt) or True, runner_target=20030.0, rth=True)
+    check('runner_pre_stop_no_predicate', pre_stop['outcome'] == 'STOP_HIT' and not pre_stop['runner_activated'] and len(calls) == 0, (pre_stop, calls))
+
+    # 8) Poisoned future tick causality check (cv-118): predicate must NEVER see any tick > t_touch
+    sec_p = np.array([100.0, 150.0, 200.0, 200.001, 250.0, 400.0], dtype=float)
+    px_p = np.array([20000.0, 20005.0, 20015.25, 999999.0, float('nan'), 20030.25], dtype=float)
+    seen = {}
+    def causal_pred(sec_slice, px_slice, t_touch):
+        seen['max_sec'] = float(sec_slice.max())
+        seen['len'] = len(sec_slice)
+        seen['t_touch'] = t_touch
+        seen['has_poison'] = bool(np.any(px_slice == 999999.0) or np.any(np.isnan(px_slice)))
+        seen['has_base'] = sec_slice.base is not None or px_slice.base is not None
+        seen['writeable'] = sec_slice.flags.writeable or px_slice.flags.writeable
+        assert not seen['has_poison'], 'Poisoned future tick leaked to predicate!'
+        assert np.all(sec_slice <= t_touch), 'Timestamp > t_touch leaked to predicate!'
+        return True
+
+    r_causal = simulate_runner_plain(sec_p, px_p, t_dec, t_close, +1, 19999.0, 20001.0, 19980.0, 20015.0, ZERO, predicate=causal_pred, runner_target=20030.0, rth=True, return_mtm=True)
+    check('runner_predicate_strictly_causal', seen == {'max_sec': 200.0, 'len': 3, 't_touch': 200.0, 'has_poison': False, 'has_base': False, 'writeable': False}, seen)
+    check('runner_mtm_min_mae', abs(min(p for _, p in r_causal['mtm_path']) - (-r_causal['mae_pts'] * fills.DOLLARS_PER_POINT)) < 1e-12, r_causal)
+
+
+def test_leaderboard_trade_sd_and_as_of_cutoff():
+    # 1) Synthetic cutoff_date test: fires on or after cutoff (incl. evening fire with trade_date < cutoff, session_date == cutoff)
+    #    must NEVER leak into leaderboard_as_of(cutoff_date)
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        rows = [
+            # Before cutoff (2026-09-01)
+            dict(id=1, trade_date='2026-09-01', session_date='2026-09-01', fired_at='2026-09-01 10:00:00',
+                 create_lag_min=0.1, setup_type='PD_VAH_FADE_SHORT', origin_status='SHADOW',
+                 is_cluster_primary=True, pass_real=True, valid_geometry=True, bet_class='VALUE_FADE',
+                 base_level='PD_VAH', session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+                 sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                 sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=10.0),
+            dict(id=2, trade_date='2026-09-01', session_date='2026-09-01', fired_at='2026-09-01 11:00:00',
+                 create_lag_min=0.1, setup_type='PD_VAH_FADE_SHORT', origin_status='SHADOW',
+                 is_cluster_primary=True, pass_real=True, valid_geometry=True, bet_class='VALUE_FADE',
+                 base_level='PD_VAH', session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+                 sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                 sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=30.0),
+            # Evening fire on 2026-09-01 belonging to session_date 2026-09-02 (== cutoff) -> MUST be excluded!
+            dict(id=3, trade_date='2026-09-01', session_date='2026-09-02', fired_at='2026-09-01 21:00:00',
+                 create_lag_min=0.1, setup_type='PD_VAH_FADE_SHORT', origin_status='SHADOW',
+                 is_cluster_primary=True, pass_real=True, valid_geometry=True, bet_class='VALUE_FADE',
+                 base_level='PD_VAH', session='GLOBEX', entry_kind='INSIDE', is_sim_forward=False,
+                 sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                 sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=99999.0),
+            # Fire after cutoff (2026-09-03) -> MUST be excluded!
+            dict(id=4, trade_date='2026-09-03', session_date='2026-09-03', fired_at='2026-09-03 10:00:00',
+                 create_lag_min=0.1, setup_type='PD_VAH_FADE_SHORT', origin_status='SHADOW',
+                 is_cluster_primary=True, pass_real=True, valid_geometry=True, bet_class='VALUE_FADE',
+                 base_level='PD_VAH', session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+                 sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+                 sim_exit_model='STOP_TARGET_EXPIRY', filled_R=True, dollars_R=-99999.0),
+        ]
+        pd.DataFrame(rows).to_parquet(sim_p, index=False)
+        lb_cut = leaderboard_as_of('2026-09-02', sim_path=sim_p)
+        check('asof_cutoff_field', lb_cut.get('cutoff_date') == '2026-09-02', lb_cut.get('cutoff_date'))
+        check('asof_counts_strictly_before', lb_cut['counts']['total_simulated'] == 2 and lb_cut['counts']['session_max'] == '2026-09-01', lb_cut['counts'])
+        check('asof_no_future_leak', lb_cut['all']['grand_mean'] == 20.0, lb_cut['all'])
+        expected_sd = round(float(np.std([10.0, 30.0], ddof=1)), 2)
+        check('asof_trade_sd_exact', lb_cut['all']['setups'][0]['trade_sd'] == expected_sd and lb_cut['all']['families'][0]['trade_sd'] == expected_sd, lb_cut['all']['setups'][0])
+
+    # 2) Nightly full-sample output bit-identical to pre-change baseline apart from trade_sd and generatedAt
+    baseline_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard_baseline.json')
+    sim_real_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet')
+    fires_real_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet')
+    gap_real_p = os.path.join(ROOT, 'scratch', 'fire_sim', 'live_gap.json')
+    if os.path.exists(baseline_p) and os.path.exists(sim_real_p):
+        baseline = json.load(open(baseline_p))
+        with tempfile.TemporaryDirectory() as tmp:
+            new_p = os.path.join(tmp, 'leaderboard_new.json')
+            new_lb = build_leaderboard(sim_real_p, live_gap_path=gap_real_p, out_path=new_p, fires_path=fires_real_p)
+            new_disk = json.load(open(new_p))
+
+        def _strip_volatile(obj):
+            c = json.loads(json.dumps(obj))
+            c.pop('generatedAt', None)
+            for board in ('market_mechanics', 'level', 'structure', 'other', 'all', 'rth', 'globex'):
+                for k in ('families', 'levels', 'setups'):
+                    for node in c[board][k]:
+                        node.pop('trade_sd', None)
+            return c
+
+        # Verify trade_sd exists on every node and matches n >= 2 vs n < 2 rule
+        for board in ('market_mechanics', 'level', 'structure', 'other', 'all', 'rth', 'globex'):
+            for k in ('families', 'levels', 'setups'):
+                for node in new_lb[board][k]:
+                    check('nightly_has_trade_sd_key', 'trade_sd' in node, (board, k, node))
+                    if node['n'] >= 2:
+                        check('nightly_trade_sd_nonnull', node['trade_sd'] is not None and node['trade_sd'] >= 0.0, node)
+                    else:
+                        check('nightly_trade_sd_n1_none', node['trade_sd'] is None, node)
+
+        check('nightly_bit_identical_except_trade_sd', _strip_volatile(new_disk) == _strip_volatile(baseline), 'diff vs baseline')
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -760,4 +959,7 @@ if __name__ == '__main__':
     test_level_context_causality_and_distance_sign()
     test_level_context_prefix_invariance()
     test_reportcard_blind_and_look_order()
+    test_mtm_path_and_commission_k()
+    test_runner_variants_and_causality()
+    test_leaderboard_trade_sd_and_as_of_cutoff()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

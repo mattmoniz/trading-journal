@@ -79,6 +79,14 @@ def load_setup_kinds(setup_types):
     return {k: v['kind'] for k, v in load_setup_classification(setup_types).items()}
 
 
+def per_trade_sd(df_group, col='dollars_R'):
+    """Per-trade sample SD (ddof=1) of REALISTIC $, weighted equally per fire like raw_mean."""
+    if len(df_group) < 2:
+        return None
+    y = df_group[col].astype(float).values
+    return float(np.std(y, ddof=1))
+
+
 def day_clustered_stats(df_group, col='dollars_R', pooled_sd=None):
     """Return (n, n_filled, days, raw_mean, day_se) for a group of fires.
     For small-day groups (days < 10), floors SE at pooled_sd / sqrt(n) so an accidental
@@ -226,7 +234,7 @@ def _grand_mean_and_tau2(fam_rows, df_dollars, pooled_sd):
 
 
 def _apply_node_eb(row, parent_mean, parent_var, tau2):
-    """Shrink one node toward (parent_mean, parent_var) and format CI80 + SE fields; return (sm, pv)."""
+    """Shrink one node toward (parent_mean, parent_var) and format CI80 + SE + trade_sd fields; return (sm, pv)."""
     sm, pv, b = _eb_shrink(row['raw_mean'], row['day_se'], parent_mean, tau2, parent_var=parent_var)
     se_post = math.sqrt(max(0.0, pv))
     row['shrunk_mean'] = round(sm, 2)
@@ -235,6 +243,8 @@ def _apply_node_eb(row, parent_mean, parent_var, tau2):
     row['shrinkage_b'] = round(b, 3)
     row['raw_mean'] = round(row['raw_mean'], 2) if row['raw_mean'] is not None else None
     row['day_se'] = round(row['day_se'], 2) if row['day_se'] is not None else None
+    tsd = row.get('trade_sd')
+    row['trade_sd'] = round(float(tsd), 2) if (tsd is not None and math.isfinite(tsd)) else None
     return sm, pv
 
 
@@ -295,6 +305,7 @@ def compute_market_mechanics_eb(df, live_gap=None):
         row = dict(
             family=fam, setup_family=fam, n=n, n_filled=nf, days=days,
             raw_mean=rmean, raw_day_block_ci=raw_ci, day_se=se,
+            trade_sd=per_trade_sd(g),
         )
         _tag_approximate_family(row, fam)
         fam_rows.append(row)
@@ -316,7 +327,8 @@ def compute_market_mechanics_eb(df, live_gap=None):
             family=fam, setup_family=fam, bet_class=str(g['bet_class'].iloc[0]) if 'bet_class' in g.columns else fam,
             setup_type=st, kind='MARKET_MECHANICS',
             n=n, n_filled=nf, fill_rate=round(nf / n, 3) if n else 0.0, days=days,
-            raw_mean=rmean, day_se=se, parent_mean=pmean, parent_var=pvar,
+            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g),
+            parent_mean=pmean, parent_var=pvar,
             pooled_gap=gap_adj,
         )
         _tag_approximate_family(row, fam)
@@ -377,6 +389,7 @@ def compute_hierarchical_eb(df, live_gap=None):
         fam_rows.append(dict(
             family=fam, bet_class=fam, n=n, n_filled=nf, days=days,
             raw_mean=rmean, raw_day_block_ci=raw_ci, day_se=se,
+            trade_sd=per_trade_sd(g),
         ))
 
     mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, df['dollars_R'].astype(float), pooled_sd)
@@ -393,7 +406,8 @@ def compute_hierarchical_eb(df, live_gap=None):
         pmean, pvar = fam_post_map[fam]
         lvl_rows.append(dict(
             family=fam, bet_class=fam, base_level=lvl, n=n, n_filled=nf, days=days,
-            raw_mean=rmean, day_se=se, parent_mean=pmean, parent_var=pvar,
+            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g),
+            parent_mean=pmean, parent_var=pvar,
         ))
 
     tau2_lvl = _mom_tau2(
@@ -420,7 +434,8 @@ def compute_hierarchical_eb(df, live_gap=None):
         row = dict(
             family=fam, bet_class=fam, base_level=lvl, setup_type=st, kind=kind_val,
             n=n, n_filled=nf, fill_rate=round(nf / n, 3) if n else 0.0, days=days,
-            raw_mean=rmean, day_se=se, parent_mean=pmean, parent_var=pvar,
+            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g),
+            parent_mean=pmean, parent_var=pvar,
             pooled_gap=gap_adj,
         )
         if 'mm_family' in g.columns and pd.notna(g['mm_family'].iloc[0]):
@@ -474,11 +489,23 @@ def load_sim_forward_test():
     return _SIM_FORWARD_CACHE
 
 
-def load_clean_sim_data(sim_path, fires_path=None):
+def _normalize_cutoff_date(cutoff_date):
+    if cutoff_date is None:
+        return None
+    s = cutoff_date.isoformat()[:10] if hasattr(cutoff_date, 'isoformat') else str(cutoff_date)[:10]
+    datetime.date.fromisoformat(s)
+    return s
+
+
+def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     """Load fire_sim_outcomes + sim_exit_model, classify kinds/families, and apply
     leaderboard filters + blind SIM_FORWARD_TEST masking.
+    When cutoff_date is given (A1.4), strictly keeps fires with session_date < cutoff_date.
     """
     df = pd.read_parquet(sim_path)
+    cutoff_str = _normalize_cutoff_date(cutoff_date)
+    if cutoff_str is not None:
+        df = df[df['session_date'].astype(str) < cutoff_str].copy()
     if 'sim_exit_model' not in df.columns:
         cand_fires = fires_path or os.path.join(os.path.dirname(os.path.abspath(sim_path)), 'fires.parquet')
         if os.path.exists(cand_fires):
@@ -539,8 +566,9 @@ def load_clean_sim_data(sim_path, fires_path=None):
     }
 
 
-def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=None):
-    loaded = load_clean_sim_data(sim_path, fires_path=fires_path)
+def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=None, cutoff_date=None):
+    cutoff_str = _normalize_cutoff_date(cutoff_date)
+    loaded = load_clean_sim_data(sim_path, fires_path=fires_path, cutoff_date=cutoff_str)
     df = loaded['df']
     clean = loaded['clean']
     blind_df = loaded['blind_df']
@@ -647,10 +675,30 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         'globex': compute_hierarchical_eb(simulable_df[simulable_df['session'] == 'GLOBEX'], live_gap=live_gap),
     }
 
+    if cutoff_str is not None:
+        out['cutoff_date'] = cutoff_str
+
     if out_path:
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
         store.atomic_write(out_path, lambda t: json.dump(out, open(t, 'w'), indent=2))
     return out
+
+
+def leaderboard_as_of(cutoff_date, sim_path=None, live_gap_path=None, out_path=None, fires_path=None):
+    """Rebuild the hierarchical shrinkage leaderboard strictly from fires with session_date < cutoff_date (A1.4).
+    Note: live_gap_path defaults to None so full-sample live gap cannot leak into historical fold cutoffs.
+    """
+    if sim_path is None:
+        sim_path = os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet')
+    if fires_path is None:
+        fires_path = os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet')
+    return build_leaderboard(
+        sim_path,
+        live_gap_path=live_gap_path,
+        out_path=out_path,
+        fires_path=fires_path,
+        cutoff_date=cutoff_date,
+    )
 
 
 def main():
@@ -659,8 +707,9 @@ def main():
     ap.add_argument('--fires', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet'))
     ap.add_argument('--live-gap', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'live_gap.json'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'leaderboard.json'))
+    ap.add_argument('--as-of', default=None, help='Optional YYYY-MM-DD cutoff (strictly session_date < cutoff)')
     args = ap.parse_args()
-    out = build_leaderboard(args.sim, args.live_gap, args.out, fires_path=args.fires)
+    out = build_leaderboard(args.sim, args.live_gap, args.out, fires_path=args.fires, cutoff_date=args.as_of)
     print(f"Wrote {args.out}: clean_simulable={out['counts']['clean_simulable']}, excluded_non_simulable={out['counts']['excluded_non_simulable']}, blind_masked={out['counts']['blind_masked']}, setups={out['all']['n_setups']}, tau2_mm={out['market_mechanics']['tau2']}, tau2_level={out['level']['tau2']}, tau2_structure={out['structure']['tau2']}, tau2_other={out['other']['tau2']}")
 
 
