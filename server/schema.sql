@@ -6305,6 +6305,27 @@ ALTER SEQUENCE public.import_log_id_seq OWNED BY public.import_log.id;
 
 
 --
+-- Name: iv_daily_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.iv_daily_history (
+    trade_date date NOT NULL,
+    symbol character varying(10) NOT NULL,
+    open numeric,
+    high numeric,
+    low numeric,
+    close numeric NOT NULL,
+    source text DEFAULT 'cboe_csv'::text NOT NULL,
+    ingested_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_iv_daily_history_close_pos CHECK ((close > (0)::numeric)),
+    CONSTRAINT chk_iv_daily_history_high_pos CHECK (((high IS NULL) OR (high > (0)::numeric))),
+    CONSTRAINT chk_iv_daily_history_hl CHECK (((low IS NULL) OR (high IS NULL) OR (low <= high))),
+    CONSTRAINT chk_iv_daily_history_low_pos CHECK (((low IS NULL) OR (low > (0)::numeric))),
+    CONSTRAINT chk_iv_daily_history_open_pos CHECK (((open IS NULL) OR (open > (0)::numeric)))
+);
+
+
+--
 -- Name: job_timings; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13527,6 +13548,14 @@ ALTER TABLE ONLY public.import_log
 
 
 --
+-- Name: iv_daily_history iv_daily_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.iv_daily_history
+    ADD CONSTRAINT iv_daily_history_pkey PRIMARY KEY (trade_date, symbol);
+
+
+--
 -- Name: job_timings job_timings_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15150,6 +15179,13 @@ CREATE INDEX idx_gated_candidates_trade_date ON public.gated_candidates USING bt
 --
 
 CREATE INDEX idx_gated_candidates_type_gate ON public.gated_candidates USING btree (setup_type, gate_name);
+
+
+--
+-- Name: idx_iv_daily_history_symbol_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_iv_daily_history_symbol_date ON public.iv_daily_history USING btree (symbol, trade_date);
 
 
 --
