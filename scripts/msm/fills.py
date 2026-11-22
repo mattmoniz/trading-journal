@@ -26,5 +26,12 @@ STRESS = Band('STRESS', 90.0, 3, 4, 2)
 BANDS = {'REALISTIC': REALISTIC, 'STRESS': STRESS}
 
 
-def dollars(side, entry, exit_):
-    return side * (exit_ - entry) * DOLLARS_PER_POINT - COMMISSION_RT
+def dollars(side, entry, exit_, contracts=1):
+    k = int(contracts)
+    if k != contracts or k < 0:
+        raise ValueError(f'contracts must be a non-negative integer, got {contracts}')
+    if k == 0:
+        return 0.0
+    if k == 1:
+        return side * (exit_ - entry) * DOLLARS_PER_POINT - COMMISSION_RT
+    return k * (side * (exit_ - entry) * DOLLARS_PER_POINT - COMMISSION_RT)
