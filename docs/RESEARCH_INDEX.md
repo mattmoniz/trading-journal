@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-18 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-20 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-188 documents · 370 looks since 2026-10-25 · 1315 claims since 2026-10-25
+199 documents · 394 looks since 2026-10-25 · 1317 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (21 trading days, 2026-10-25..2026-11-18). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$33.76/day, day-blocked 95% CI [-$466.49, +$361.91], halves -$12.83 / -$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (23 trading days, 2026-10-25..2026-11-20). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$37.55/day, day-blocked 95% CI [-$386.46, +$466.42], halves -$9.19 / +$8
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -976,7 +976,7 @@ Push-state recognition and trade gating: DESIGN (phase 1 of 3 per hr-031; writte
   - `push_state_v1_read1_20261116` [prereg_null_informative_rth / PROVISIONAL]: push-v1 (frozen causal 500V push state, 9 features / 3 axes) one-shot reads: Layer A, no continuation of a STRONG push over 12 bars versus the hour-matched control (explore RTH diff -0.15 pts SE 0.14, explore Globex -0.69, forward
 
 ## REGIME_CALL_LOG_PREREG_20261116
-Pre-registration: the user's own regime call ("trade / sit out") as the don't-trade-today judgment (written 2026-11-16 ~15:40 ET BEFORE any 
+RETIRED 2026-11-18 by the user ("I feel like the call logging should go"): 0 calls were ever logged; the card, route and read script were re
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
@@ -1036,6 +1036,62 @@ Pre-registration FROZEN 2026-11-17 22:23 ET (v3 + Amendment H1; harness PASS on 
 ## MSM_HEAD3_PREREG_20261118
 RUN 2026-11-18: DEV gate D NOT PASSED (look 420, docs/MSM_HEAD3_DEV_RESULT_20261118.md) -> PARKED, never frozen. (Was DRAFT v2; v2 = Amendme
 - Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## VIX_INTRADAY_EXPLORE_PREREG_20261118
+Pre-Registration: Intraday `VIX_CGI` & `NQ` Replay Test (EXPLORE `2025-02-14..2025-05-16`)
+- Looks (3): #427 vix_intraday_runner_var_20261118 (EXPLORE, 4 tests, 2026-11-18); #428 vix_intraday_runner_var_20261118 (EXPLORE, 0 tests, 2026-11-18); #429 vix_intraday_runner_var_20261118 (EXPLORE, 0 tests, 2026-11-18)
+- Claims (1):
+  - `vix_intraday_runner_var_20261118` [failed_or_insufficient / NOT_SHOWN]: EXPLORE 2025-02-14..2025-05-16 VIX_CGI.scid + NQ replay: T2 runner hold (+1.01pt, pHolm=0.445) and T3 fade (-37.04pt, pHolm=0.134) NOT SHOWN; T1 ATR15-ratio flagged for shared-denominator bias, while matched-ATR15 raw NQ range sta
+
+## INDIVIDUAL_VS_POOLED_WALKFORWARD_SCOPE_20261119
+Walk-Forward Scope Note: Individual `N >= 20` Setup Selection vs. Pooled Families on Held-Out `H2` (`2026-09-09..2026-11-18`)
+- Looks (2): #442 individual_vs_pooled_wf_h2_20261119 (FORWARD, 1 tests, 2026-11-19); #445 individual_vs_pooled_wf_h2_20261119 (FORWARD, 1 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## MULTI_FEED_INCREMENTAL_PREREG_20261119
+Pre-Registration: Multi-Feed Incremental Ablation & 1-Minute Path Stop/Target Comparison (`2026-06-29..2026-11-18`)
+- Looks (2): #439 multi_feed_incremental_ablation_20261119 (FORWARD, 8 tests, 2026-11-19); #443 multi_feed_incremental_ablation_20261119 (FORWARD, 8 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## SETUP_FREE_PIVOT_PREREG_20261119
+Pre-Registration: Setup-Free Bar-Level Pivot Entries vs. Matched Random Minutes (`2026-07-15..2026-11-18`)
+- Looks (2): #440 setup_free_pivot_detection_20261119 (FORWARD, 4 tests, 2026-11-19); #444 setup_free_pivot_detection_20261119 (FORWARD, 4 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_COMBINED_ASSEMBLY_SCOPE_20261119
+Scope Note: Combined July–Nov 2026 Assembly Audit (`1 MNQ` Full Stack)
+- Looks (1): #437 vx_combined_assembly_audit_20261119 (FORWARD, 1 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_EXTENDED_VALIDATION_PREREG_20261119
+Pre-Registration: Extended Validation of Delayed `VX` Term Structure (`V1–V6`) (`2026-06-15..2026-11-18`)
+- Looks (1): #433 vx_extended_validation_20261119 (FORWARD, 6 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_FUTURES_FORWARD_PREREG_20261119
+Pre-Registration: Delayed `VX` Futures (`15-min` Lag + Term Structure + Roll Guard) Forward Test (`2026-06-15..2026-11-18`)
+- Looks (1): #431 vx_futures_delayed_forward_20261119 (FORWARD, 5 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_NOWCAST_ALL_SETUPS_PREREG_20261119
+Pre-Registration: 15-Min `VX` Nowcast Bridge vs Plain Delayed `VX` Across **ALL** Setup Families (`2026-07-15..2026-11-18`)
+- Looks (1): #436 vx_nowcast_all_setups_20261119 (FORWARD, 5 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_NOWCAST_AND_DEPTH_HEDGE_PREREG_20261119
+Pre-Registration: 15-Minute `VX` Nowcaster & Market-Depth Hedging / Iceberg Test (`N1–N5`) (`2026-07-10..2026-11-18`)
+- Looks (1): #434 vx_nowcast_depth_hedge_20261119 (FORWARD, 5 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_NOWCAST_ENTRY_BRIDGE_PREREG_20261119
+Pre-Registration: Does the 15-Min `VX` Nowcast Bridge Improve Setup Selection & Rigor? (`B1–B5`) (`2026-07-15..2026-11-18`)
+- Looks (1): #435 vx_nowcast_entry_bridge_20261119 (FORWARD, 5 tests, 2026-11-19)
+- Claims: none recorded against this doc
+
+## VX_SETUPS_FORWARD_PREREG_20261119
+Pre-Registration: Delayed `VX` Futures (`15-min` Lag + Term Structure) Across All Major Setup Families (`2026-06-29..2026-11-18`)
+- Looks (1): #432 vx_setups_delayed_forward_20261119 (FORWARD, 6 tests, 2026-11-19)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1127,3 +1183,11 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #418 2026-11-18 `msm_head3_dev_labels_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/labels_head3.py; claim: none
 - #419 2026-11-18 `msm_head3_dev_labels_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/labels_head3.py; claim: none
 - #420 2026-11-18 `msm_head3_dev_eval_20261118` (EXPLORE, 1 tests) prereg: none; script: scripts/msm/eval_head3.py; claim: none
+- #421 2026-11-18 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #422 2026-11-18 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #423 2026-11-18 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #424 2026-11-18 `model_history_charts_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/msm/model_history.py; claim: none
+- #425 2026-11-18 `level_conviction_reportcard_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/level_reportcard.py; claim: level_conviction_reportcard_20261118_explore_v1
+- #430 2026-11-18 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #438 2026-11-19 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #441 2026-11-19 `vx_all_262_types_explore_scan_20261119` (FORWARD, 1 tests) prereg: docs/VX_ALL_262_TYPES_SCAN_20261119.md; script: scripts/backtest_vx_all_262_scan_20261119.mjs; claim: vx_all_262_types_explore_scan_20261119
