@@ -35,7 +35,9 @@ function thirdFridayOfMonth(year, month) {
 }
 
 function* quarterlyContractsFrom(startYear) {
-  for (let y = startYear; y <= startYear + 1; y++) {
+  // startYear .. startYear + 2 (FIXED 2026-11-22): the caller passes (year - 1), so +1 stopped at the CURRENT year and every date in the
+  // December roll week and after the December expiry threw (no next contract: March of next year was never generated).
+  for (let y = startYear; y <= startYear + 2; y++) {
     for (const q of QUARTERLY_MONTHS) yield { letter: q.letter, year: y, expiry: thirdFridayOfMonth(y, q.month) };
   }
 }
