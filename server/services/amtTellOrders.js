@@ -29,7 +29,11 @@ export const AMT_TELL_ORDERS = { enabled: true,   // RESUMED 2026-11-18 ~11:20 E
   override: { enabled: true, flip: true, edgeStop: false, waitMs: 20000, maxFlipsPerDay: 2 },
   // Day-state gate (2026-11-09, user: yes to option A; docs/WORKPLAN_20261109.md items F/G): no LONG order while the RTH day state is a LIQUIDATION (dayState.js, replayed over 2023-2026). The
   // skipped tell keeps its virtual result in amt_tell_trades with order_state SKIPPED_LIQ, so the would-have-been trade is scored. Unknown / stale / warm-up state = no gate (fail open to the tell). Longs only (shorts and melt-ups are untouched).
-  dayStateGate: { enabled: true } };
+  dayStateGate: { enabled: true },
+  // LONG-ORDER PAUSE (2026-11-22, user go "Yes be prudent"; Hydrogen J11 + Claude, decision sim1_mm_exemption_narrow_20261122): no LONG tell ORDER
+  // (direction after any book-C flip) while enabled. Reason: AMT_TELL_LONG fire_sim shrunk -$33.2/trade (CI80 -49..-17, 49 fires, 10 days). Shorts unaffected;
+  // the detector, shadow books and the ledger keep running (skips are logged as SKIPPED_LONG_OFF). Revisit: the frozen later-entry shadow variant's forward read.
+  longOrdersPaused: { enabled: true, addedDate: '2026-11-22' } };
 const SIM_TO_RESOLUTION = {
   STOP: ['STOP_HIT', 'TELL_STOP'], STOP_GAP: ['STOP_HIT', 'TELL_STOP'], FADE: ['TIME_EXPIRED', 'TELL_FADE'], TIMEOUT: ['TIME_EXPIRED', 'TELL_TIMEOUT'], EOD: ['TIME_EXPIRED', 'TELL_EOD'], EOS: ['TIME_EXPIRED', 'TELL_EOD'],
 };   // resolution VARCHAR(20), resolution_method VARCHAR(20): every value above is <= 12 chars; none is MARK_TO_MARKET/RECOVERY_MTM (REAL_TRADE_FILTER would drop it from real N/EV)
@@ -51,6 +55,7 @@ export function decideEntry(t, ctx) {
     if (long ? ctx.lastClose <= Number(t.stop_price) : ctx.lastClose >= Number(t.stop_price)) return { action: 'SKIP', state: 'SKIPPED_PRICE' };   // price already through the stop: the order would open at a loss
   }
   if (ctx.dayGate && ctx.dayGate.known && ctx.dayGate.liquidation && Number(t.direction) === 1) return { action: 'SKIP', state: 'SKIPPED_LIQ' };   // LAST on purpose: SKIPPED_LIQ then marks only tells that would otherwise have been ordered, so the ledger measures exactly what this gate changed
+  if (ctx.longPaused && Number(t.direction) === 1) return { action: 'SKIP', state: 'SKIPPED_LONG_OFF' };   // after SKIPPED_LIQ on purpose (2026-11-22): the LIQ ledger keeps counting unchanged; this marks only longs that would otherwise be ordered
   return { action: 'INSERT' };
 }
 
@@ -157,7 +162,7 @@ async function considerEntries() {
     const eff = effectiveTrade(t, choice);
     const decision = state.selfPaused || !AMT_TELL_ORDERS.enabled
       ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
-      : decideEntry(eff, { nBars: info.nBars, busy: await isBusy(), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), dayGate: AMT_TELL_ORDERS.dayStateGate?.enabled ? await getRthLiquidation().catch(() => null) : null });
+      : decideEntry(eff, { nBars: info.nBars, busy: await isBusy(), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), dayGate: AMT_TELL_ORDERS.dayStateGate?.enabled ? await getRthLiquidation().catch(() => null) : null, longPaused: AMT_TELL_ORDERS.longOrdersPaused?.enabled === true });
     if (decision.action === 'SKIP') {
       await query(`UPDATE amt_tell_trades SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [t.id, decision.state]); state.skipped++; continue;
     }

@@ -16,6 +16,9 @@ ok('one completed bar behind still inserts', () => assert.equal(decideEntry(tell
 // day-state gate (2026-11-09): LONG only, only while the RTH day state is a known liquidation; always LAST so SKIPPED_LIQ marks only tells that would otherwise be ordered
 const LIQ = { known: true, liquidation: true, state: 'DOWN_EARLY', since: '2026-11-05 09:36' }, CALM = { known: true, liquidation: false, state: 'NORMAL' };
 ok('gate: long tell during a liquidation is skipped as SKIPPED_LIQ', () => assert.deepEqual(decideEntry(tell(), { nBars: 100, busy: false, lastClose: 29851, dayGate: LIQ }), { action: 'SKIP', state: 'SKIPPED_LIQ' }));
+ok('long-order pause: a long tell is skipped as SKIPPED_LONG_OFF (fits VARCHAR(16))', () => { const d = decideEntry(tell(), { nBars: 100, busy: false, lastClose: 29851, longPaused: true }); assert.deepEqual(d, { action: 'SKIP', state: 'SKIPPED_LONG_OFF' }); assert.ok(d.state.length <= 16); });
+ok('long-order pause: a short tell still inserts', () => assert.equal(decideEntry(tell({ direction: -1, stop_price: 29900 }), { nBars: 100, busy: false, lastClose: 29851, longPaused: true }).action, 'INSERT'));
+ok('long-order pause off: long inserts as before', () => assert.equal(decideEntry(tell(), { nBars: 100, busy: false, lastClose: 29851, longPaused: false }).action, 'INSERT'));
 ok('gate: SKIPPED_LIQ fits order_state VARCHAR(16)', () => assert.ok('SKIPPED_LIQ'.length <= 16));
 ok('gate: a calm day does not gate', () => assert.equal(decideEntry(tell(), { nBars: 100, busy: false, lastClose: 29851, dayGate: CALM }).action, 'INSERT'));
 ok('gate: unknown / stale / warm-up state fails open', () => { for (const g of [null, undefined, { known: false, liquidation: true }]) assert.equal(decideEntry(tell(), { nBars: 100, busy: false, lastClose: 29851, dayGate: g }).action, 'INSERT'); });

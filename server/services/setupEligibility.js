@@ -136,7 +136,14 @@ export const SIM_FORWARD_TEST = new Map([
 // level fades / structure stay shadow). Roster-gate exemption ONLY (SETUP_STATUS / DOW / CAPITAL_EXPOSURE_OVERRIDE / time windows / cooldown / dedup still apply),
 // simulated profile only (DTC_AUTO_REARM_SAFE). Kill switch: enabled:false. Deliberately NOT folded into isSimForwardTest (that also changes expiry handling).
 export const MARKET_MECHANICS_SIM1 = { enabled: true, addedDate: '2026-11-18' };
-export const isMarketMechanicsSimExempt = (t) => MARKET_MECHANICS_SIM1.enabled && setupKind(t) === 'MARKET_MECHANICS' && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// Narrowed 2026-11-22 (user go "Yes be prudent", after Hydrogen J10/J11 + Claude validation, decision sim1_mm_exemption_narrow_20261122):
+// these prefixes lose the market-mechanics Sim1 exemption and fall back to the roster gate (empty roster -> they keep logging as SHADOW).
+export const MARKET_MECHANICS_SIM1_EXCLUDED = new Map([
+  ['BRACKET_BREAKOUT_', { reason: 'negative on fire_sim AND recorded P&L (claim mm_family_robustness_20261122: sim -$9.7/trade, CI80 below 0; recorded -$11.7); its open positions also block opposite-direction stop sweep / open drive entries (reconciliation.js checkEntryGates)', addedDate: '2026-11-22', revisitWhen: 'a pre-registered variant of the setup shows a positive forward shadow record' }],
+]);
+export const isMarketMechanicsSimExempt = (t) => MARKET_MECHANICS_SIM1.enabled && setupKind(t) === 'MARKET_MECHANICS'
+  && ![...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => String(t || '').startsWith(p))
+  && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
 let _rosterCache = { at: 0, val: null };
