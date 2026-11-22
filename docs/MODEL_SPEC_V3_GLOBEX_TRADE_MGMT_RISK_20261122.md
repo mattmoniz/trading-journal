@@ -140,3 +140,11 @@ Build order (replaces section 8 items 3-5):
 - FFD threshold stays 1e-4 (about 6.5 hours of warm-up after a roll; 1e-5 would leave 2+ days of NaN after every roll).
 - G1 stays deferred (A1.8); when forward N allows, its candidate is the EWMA-by-segment regime, the HMM variant only if it passes the step above.
 - Consequence for Model R: sigma_realised for Globex = the EWMA sigma (features_2g ewma_sigma), with GARCH as a cross-check.
+
+## 11. Amendment A3 (2026-11-22, fire_sim Stage A merged, Hydrogen J5, audited by Claude)
+
+Built: optional mark-to-market path per fire, runner variants RUNNER_PLAIN and RUNNER_SNAP (cv-035 floor-preserving), commission x K, leaderboard `trade_sd` and `leaderboard_as_of(cutoff)` (fold boundary = session_date, so an evening Globex fire belongs to the next session, A1.7). Audit: old vs new leaderboard on the same inputs identical apart from trade_sd; head3 bit-identity test green; dollars() at K = 1 is the unchanged expression.
+Decisions on J5's questions:
+- A snapped stop fills with the simulator's realistic stop model (tick through the level minus slippage, or the market if gapped through, cv-030), never a hard dollar floor at T1: the floor is a stop, not a guarantee.
+- trade_sd with n < 2 falls back to the nearest ancestor node with n >= 2 (setup -> level / family -> kind), as the shrinkage already does for the mean; VAR_VETO only if no ancestor has it.
+- Next build: Model R shadow logger (portfolio open-risk budget, intraday kill, EVALUATION HALT, VAR_VETO rows) reading leaderboard_as_of + the MTM paths; then the T-run prereg (runner vs designed exit vs snap arm, forward fires only).
