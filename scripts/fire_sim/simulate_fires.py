@@ -23,7 +23,7 @@ if MSM_DIR not in sys.path:
     sys.path.insert(0, MSM_DIR)
 
 import store
-from fills import REALISTIC, STRESS
+from fills import REALISTIC, STRESS, live_band, resolve_live_delay
 from fire_sim import simulate_fire, simulate_timed_fire, simulate_volbar_timed_fire, session_close_sec
 
 ET = ZoneInfo('America/New_York')
@@ -31,6 +31,60 @@ SIM_VERSION = 'fire_sim_v1'
 SEALED_START = '2025-05-17'
 SEALED_END = '2026-06-14'
 BACKFILL_MIN = '2026-06-15'
+DEFAULT_LIVE_LAG = os.path.join(ROOT, 'scratch', 'fire_sim', 'live_lag.json')
+
+BAND_ALIASES = {
+    'R': 'R',
+    'REALISTIC': 'R',
+    'S': 'S',
+    'STRESS': 'S',
+    'L': 'LIVE',
+    'LIVE': 'LIVE',
+}
+
+
+def parse_bands_arg(bands):
+    """Normalize a comma-separated string or iterable of band names into canonical tags ('R', 'S', 'LIVE')."""
+    tokens = [t.strip() for t in bands.split(',')] if isinstance(bands, str) else [str(t).strip() for t in bands]
+    out = []
+    for tok in tokens:
+        if not tok:
+            continue
+        key = tok.upper()
+        if key not in BAND_ALIASES:
+            raise ValueError(f'Unknown band {tok!r}; expected one of R/REALISTIC, S/STRESS, LIVE')
+        tag = BAND_ALIASES[key]
+        if tag not in out:
+            out.append(tag)
+    if not out:
+        raise ValueError('At least one band must be selected')
+    return tuple(out)
+
+
+def load_lag_classification(setup_types):
+    """Classify setup_type strings into {setup_type: {family, source}} via scripts/fire_sim/lag_classify.mjs."""
+    uniq = sorted({str(s) for s in setup_types if pd.notna(s)})
+    if not uniq:
+        return {}
+    classify_js = os.path.join(ROOT, 'scripts', 'fire_sim', 'lag_classify.mjs')
+    r = subprocess.run(
+        ['node', classify_js, '--classify', json.dumps(uniq)],
+        capture_output=True, text=True, cwd=ROOT,
+    )
+    if r.returncode != 0:
+        raise RuntimeError(f'Failed to classify lag families: {r.stderr or r.stdout}')
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def simulate_fire_by_model(sec, px, size, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, band, exit_model, rth=True):
+    """Dispatch a single fire to the appropriate fire_sim engine for its sim_exit_model."""
+    if exit_model == 'TIMED_STOP_EXPIRY':
+        return simulate_timed_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, stop, band, rth=rth)
+    if exit_model == 'TIMED_STOP_120M':
+        return simulate_timed_fire(sec, px, t_dec, min(t_close, t_dec + 7200.0), side, entry_lo, entry_hi, stop, band, rth=rth)
+    if exit_model == 'TIMED_VOLBAR_30':
+        return simulate_volbar_timed_fire(sec, px, size, t_dec, t_close, side, entry_lo, entry_hi, stop, band, vol_per_bar=500, hold_bars=30, rth=rth)
+    return simulate_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, band, rth=rth)
 
 
 def _ts_to_session_sec(ts_str, open_utc_us):
@@ -80,8 +134,11 @@ def run_sim(
     log_look=True,
     print_globex_sample=False,
     now_utc_us=None,
+    bands=('R', 'S'),
+    live_lag_path=None,
 ):
     t0 = time.monotonic()
+    bands_norm = parse_bands_arg(bands)
     if backfill_from is not None:
         if backfill_from < BACKFILL_MIN or (SEALED_START <= backfill_from <= SEALED_END):
             raise RuntimeError(f'Refusing sealed/pre-backfill date {backfill_from}; must be >= {BACKFILL_MIN}')
@@ -95,6 +152,16 @@ def run_sim(
     bad_dates = fires[(fires['session_date'] >= SEALED_START) & (fires['session_date'] <= SEALED_END)]
     if len(bad_dates) > 0:
         raise RuntimeError(f'Found {len(bad_dates)} rows in sealed window {SEALED_START}..{SEALED_END}')
+
+    live_lag = None
+    lag_cls = None
+    if 'LIVE' in bands_norm:
+        lag_p = live_lag_path or DEFAULT_LIVE_LAG
+        if not os.path.exists(lag_p):
+            raise RuntimeError(f'LIVE band requested but live_lag.json not found at {lag_p}')
+        with open(lag_p) as f:
+            live_lag = json.load(f)
+        lag_cls = load_lag_classification(fires['setup_type'].unique())
 
     wm = read_watermark(watermark_path)
     if backfill_from is not None:
@@ -132,6 +199,7 @@ def run_sim(
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     sim_rows = []
     globex_samples = []
+    static_bands = {'R': REALISTIC, 'S': STRESS}
 
     for d in target_dates:
         s = store.load_session(d, 'NQ')
@@ -179,8 +247,14 @@ def run_sim(
                 'simulated_at': now_iso,
             }
 
+            live_delay_s = np.nan
+            if 'LIVE' in bands_norm:
+                info = lag_cls[str(r.setup_type)]
+                live_delay_s, _ = resolve_live_delay(info['family'], info['source'], live_lag)
+                rec['delay_s_LIVE'] = float(live_delay_s)
+
             if not valid_geom:
-                for tag in ('R', 'S'):
+                for tag in bands_norm:
                     rec[f'filled_{tag}'] = False
                     rec[f'fill_mode_{tag}'] = 'INVALID_GEOM'
                     rec[f'outcome_{tag}'] = 'INVALID_GEOM'
@@ -199,32 +273,14 @@ def run_sim(
                 side = 1 if int(r.is_long) == 1 else -1
                 exit_model = rec['sim_exit_model']
 
-                for band, tag in ((REALISTIC, 'R'), (STRESS, 'S')):
-                    if exit_model == 'TIMED_STOP_EXPIRY':
-                        res = simulate_timed_fire(
-                            sec, px, t_dec, t_close, side,
-                            float(r.entry_zone_low), float(r.entry_zone_high),
-                            float(r.stop_level), band, rth=rth,
-                        )
-                    elif exit_model == 'TIMED_STOP_120M':
-                        res = simulate_timed_fire(
-                            sec, px, t_dec, min(t_close, t_dec + 7200.0), side,
-                            float(r.entry_zone_low), float(r.entry_zone_high),
-                            float(r.stop_level), band, rth=rth,
-                        )
-                    elif exit_model == 'TIMED_VOLBAR_30':
-                        res = simulate_volbar_timed_fire(
-                            sec, px, size, t_dec, t_close, side,
-                            float(r.entry_zone_low), float(r.entry_zone_high),
-                            float(r.stop_level), band, vol_per_bar=500, hold_bars=30, rth=rth,
-                        )
-                    else:
-                        res = simulate_fire(
-                            sec, px, t_dec, t_close, side,
-                            float(r.entry_zone_low), float(r.entry_zone_high),
-                            float(r.stop_level), float(r.t1_level),
-                            band, rth=rth,
-                        )
+                for tag in bands_norm:
+                    band = live_band(live_delay_s) if tag == 'LIVE' else static_bands[tag]
+                    res = simulate_fire_by_model(
+                        sec, px, size, t_dec, t_close, side,
+                        float(r.entry_zone_low), float(r.entry_zone_high),
+                        float(r.stop_level), float(r.t1_level),
+                        band, exit_model, rth=rth,
+                    )
                     rec[f'filled_{tag}'] = bool(res['filled'])
                     rec[f'fill_mode_{tag}'] = res['fill_mode']
                     rec[f'outcome_{tag}'] = res['outcome']
@@ -236,7 +292,7 @@ def run_sim(
                     rec[f'mae_pts_{tag}'] = float(res['mae_pts'])
                     rec[f'mfe_pts_{tag}'] = float(res['mfe_pts'])
 
-                if print_globex_sample and not rth and len(globex_samples) < 5 and rec['filled_R']:
+                if print_globex_sample and not rth and len(globex_samples) < 5 and rec.get('filled_R'):
                     globex_samples.append({
                         'id': rec['id'], 'trade_date': rec['trade_date'], 'session_date': rec['session_date'],
                         'fired_at': rec['fired_at'], 'expires_at': rec['expires_at'],
@@ -266,7 +322,7 @@ def run_sim(
         write_watermark(watermark_path, new_wm)
 
     elapsed = round(time.monotonic() - t0, 3)
-    print(f'Simulated {len(df_new)} fires across {len(target_dates)} sessions ({target_dates[0]}..{target_dates[-1]}) in {elapsed}s; total stored={len(df_all)}; watermark={max(wm or "", new_wm)}')
+    print(f'Simulated {len(df_new)} fires across {len(target_dates)} sessions ({target_dates[0]}..{target_dates[-1]}) bands={bands_norm} in {elapsed}s; total stored={len(df_all)}; watermark={max(wm or "", new_wm)}')
     if print_globex_sample and globex_samples:
         print('5 hand-picked Globex fires (session mapping check):')
         for g in globex_samples:
@@ -276,6 +332,7 @@ def run_sim(
         'simulated_rows': len(df_new),
         'total_rows': len(df_all),
         'sessions': len(target_dates),
+        'bands': bands_norm,
         'elapsed_s': elapsed,
         'watermark': max(wm or '', new_wm),
     }
@@ -287,6 +344,8 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet'))
     ap.add_argument('--watermark', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'watermark.txt'))
     ap.add_argument('--backfill-from', default=None)
+    ap.add_argument('--bands', default='R,S', help='Comma-separated bands to simulate (default: R,S; opt-in: R,S,LIVE)')
+    ap.add_argument('--live-lag', default=DEFAULT_LIVE_LAG, help='Path to live_lag.json when LIVE band is enabled')
     ap.add_argument('--no-log-look', action='store_true')
     ap.add_argument('--print-globex-sample', action='store_true')
     args = ap.parse_args()
@@ -297,6 +356,8 @@ def main():
         backfill_from=args.backfill_from,
         log_look=not args.no_log_look,
         print_globex_sample=args.print_globex_sample,
+        bands=args.bands,
+        live_lag_path=args.live_lag,
     )
 
 
