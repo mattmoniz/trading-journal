@@ -72,6 +72,7 @@ C_MAX_DEFAULT = 0.10       # UNCALIBRATED share-of-cushion cap per spec 5.3 / J6
 K_CAP_DEFAULT = 1          # Ladder level 1 default per spec 5.4 (trades min(K_shadow, K_CAP))
 KELLY_FRAC_DEFAULT = 0.25  # Fractional Kelly multiplier per spec 5.3 & A1.1
 MIN_VAR_SAMPLES_DEFAULT = 20
+KILL_BUFFER_SESSIONS = 60   # rolling window for the intraday-kill buffer (same 60-session convention as features_2g P67)
 
 VAR_VETO_REASONS = (
     'cushion',
@@ -147,7 +148,10 @@ def compute_kill_buffer_per_contract(minutes_df, cutoff_date):
         return 0.0
     dates = minutes_df['date'].astype(str)
     mask = (dates < str(cutoff_date)) & ~((dates >= SEALED_START) & (dates <= SEALED_END))
-    sub = minutes_df[mask]
+    # hr-003 (Claude audit 2026-11-22): rolling window of the last KILL_BUFFER_SESSIONS sessions, not an
+    # expanding pool since 2023 (pooled Q95 $46.50/ct vs $68.00/ct post-seal: the pooled figure understates today's risk).
+    recent = sorted(set(dates[mask]))[-KILL_BUFFER_SESSIONS:]
+    sub = minutes_df[mask & dates.isin(recent)]
     if len(sub) == 0:
         return 0.0
     adv_pts = (sub['h'].astype(float).values - sub['l'].astype(float).values)
