@@ -132,3 +132,11 @@ Build order (replaces section 8 items 3-5):
 2. J3 (Hydrogen High, next): features_2g.py (FFD with A1.6, GARCH), the forward-filter HMM (A1.5) with the determinism and prefix tests, and G0 on explore bars (A1.8).
 3. J4 (Hydrogen High, after J3, server edit + restart with the user's heads-up): server/services/vxTermStructure.js, outcome-blind tagging of every new fire with the delayed VX state (moved up per J1, so forward N accrues).
 4. Claude / Hydrogen High: leaderboard trade_sd + fold scoping (A1.1, A1.4), fire_sim Stage A, then the Model R shadow logger (portfolio budget, kill, EVALUATION HALT), then fire_sim Stage B. Preregs before each counted test.
+
+## 10. Amendment A2 (2026-11-22, G0 result, look 447, claim msm_g0_globex_hmm_explore_20261122; Hydrogen J3, audited by Claude)
+
+- G0 on raw explore Globex bars (2023-03-07..2025-05-16): the 5-feature 3-state HMM separates the next-hour Globex range, but the plain causal EWMA-sigma >= rolling-60-session P67 rule separates it MORE, overall and in all four segments; the HMM's monthly refits relabel 25-31 % of minutes (the signed features on_vwap_dist / ffd_close split states differently). Report: scratch/hydrogen_queue_reports/J3.md.
+- Decision: the HMM as built is not adopted. Model G's primary regime input is EWMA sigma vs its rolling P33 / P67 by session segment (simple, stable, already causal). Parked, with one next step (not retired, co-025): a vol-only HMM (log EWMA sigma, log GARCH sigma, overnight range / ADR20), warm-started from the previous month's parameters, judged against the same baseline on the same explore bars; adopted only if it beats the baseline.
+- FFD threshold stays 1e-4 (about 6.5 hours of warm-up after a roll; 1e-5 would leave 2+ days of NaN after every roll).
+- G1 stays deferred (A1.8); when forward N allows, its candidate is the EWMA-by-segment regime, the HMM variant only if it passes the step above.
+- Consequence for Model R: sigma_realised for Globex = the EWMA sigma (features_2g ewma_sigma), with GARCH as a cross-check.

@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-20 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-22 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-199 documents · 394 looks since 2026-10-25 · 1317 claims since 2026-10-25
+199 documents · 396 looks since 2026-10-25 · 1318 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (23 trading days, 2026-10-25..2026-11-20). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$37.55/day, day-blocked 95% CI [-$386.46, +$466.42], halves -$9.19 / +$8
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (23 trading days, 2026-10-25..2026-11-20). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$29.48/day, day-blocked 95% CI [-$393.75, +$461.08], halves -$9.19 / +$6
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1191,3 +1191,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #430 2026-11-18 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #438 2026-11-19 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #441 2026-11-19 `vx_all_262_types_explore_scan_20261119` (FORWARD, 1 tests) prereg: docs/VX_ALL_262_TYPES_SCAN_20261119.md; script: scripts/backtest_vx_all_262_scan_20261119.mjs; claim: vx_all_262_types_explore_scan_20261119
+- #446 2026-11-20 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #447 2026-11-22 `msm_g0_globex_hmm_explore_20261122` (EXPLORE, 0 tests) prereg: docs/MODEL_SPEC_V3_GLOBEX_TRADE_MGMT_RISK_20261122.md; script: scripts/msm/g0_globex_hmm.py; claim: msm_g0_globex_hmm_explore_20261122
