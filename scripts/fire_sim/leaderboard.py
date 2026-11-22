@@ -497,6 +497,18 @@ def _normalize_cutoff_date(cutoff_date):
     return s
 
 
+CV051_FLOOD = ('2026-07-09', '2026-09-16', 16 * 60, 18 * 60)   # CLAUDE.md cv-051: post-close flood rows, excluded from every analysis
+
+
+def is_cv051_flood(df):
+    """True for rows fired 16:00-18:00 ET (naive ET fired_at) on 2026-07-09..2026-09-16 (cv-051)."""
+    fa = df['fired_at'].astype(str)
+    d = fa.str.slice(0, 10)
+    hm = pd.to_numeric(fa.str.slice(11, 13), errors='coerce') * 60 + pd.to_numeric(fa.str.slice(14, 16), errors='coerce')
+    lo_d, hi_d, lo_m, hi_m = CV051_FLOOD
+    return (d >= lo_d) & (d <= hi_d) & (hm >= lo_m) & (hm < hi_m)
+
+
 def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     """Load fire_sim_outcomes + sim_exit_model, classify kinds/families, and apply
     leaderboard filters + blind SIM_FORWARD_TEST masking.
@@ -521,13 +533,15 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     df['kind'] = df['setup_type'].astype(str).map(lambda s: (cls_map.get(s) or {}).get('kind', 'OTHER'))
     df['mm_family'] = df['setup_type'].astype(str).map(lambda s: (cls_map.get(s) or {}).get('mm_family'))
 
-    # Clean filter: cluster primary, REAL_TRADE_FILTER ok, created <= 5 min after fired_at, valid geometry
+    # Clean filter: cluster primary, REAL_TRADE_FILTER ok, created <= 5 min after fired_at, valid geometry,
+    # and NOT a cv-051 post-close flood row (2026-07-09..2026-09-16, fired 16:00-18:00 ET; ~1,184 rows; added 2026-11-22).
     lag_ok = df['create_lag_min'].isna() | (df['create_lag_min'] <= 5.0)
     clean = df[
         (df['is_cluster_primary'] == True)
         & (df['pass_real'] == True)
         & lag_ok
         & (df['valid_geometry'] == True)
+        & ~is_cv051_flood(df)
     ].copy()
 
     # Blind mask: any SIM_FORWARD_TEST row with trade_date >= addedDate is SEALED (counts only, zero P&L)

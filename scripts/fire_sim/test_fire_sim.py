@@ -948,6 +948,14 @@ def test_leaderboard_trade_sd_and_as_of_cutoff():
         check('nightly_bit_identical_except_trade_sd', _strip_volatile(new_disk) == _strip_volatile(baseline), 'diff vs baseline')
 
 
+def test_cv051_flood_exclusion():
+    import leaderboard as _LB
+    df = pd.DataFrame({'fired_at': ['2026-08-19 16:22:00', '2026-08-19 15:59:00', '2026-08-19 18:00:00',
+                                    '2026-09-17 16:30:00', '2026-07-08 16:30:00', '2026-07-09 17:59:59.5']})
+    got = list(_LB.is_cv051_flood(df))
+    check('cv051_flood_mask', got == [True, False, False, False, False, True], got)
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -964,4 +972,5 @@ if __name__ == '__main__':
     test_mtm_path_and_commission_k()
     test_runner_variants_and_causality()
     test_leaderboard_trade_sd_and_as_of_cutoff()
+    test_cv051_flood_exclusion()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')
