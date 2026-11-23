@@ -25,11 +25,74 @@ function StreamRow({ title, sub, done, goal, extra }) {
   );
 }
 
-export default function SimForwardTestSection({ board }) {
+export default function SimForwardTestSection({ board, forwardVariants, sim1Stepdown }) {
   const n = (board?.streams || []).length;
   const title = 'Sim1 forward test';
-  if (!board) return <div style={cardBox}><CardHead title={title} badge="Counts only" badgeColor={MC.blue} /><div style={{ ...smallText, color: MC.amber }}>learning_monitor.json has no forward-test data yet (fills at next build).</div></div>;
-  if (board.state !== 'OK') return <div style={cardBox}><CardHead title={title} badge="Unavailable" badgeColor={MC.amber} /><div style={{ ...smallText, color: MC.amber }}>Unavailable: {board.error || board.state}</div></div>;
+  const fv = forwardVariants;
+  const sd = sim1Stepdown;
+  const fvOk = fv && fv.state === 'OK';
+  const sdOk = sd && sd.state === 'OK';
+
+  const newForwardBlock = (
+    <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(148, 163, 184, 0.16)', display: 'flex', flexDirection: 'column', gap: 6 }}>
+      <div style={{ fontSize: 11.5, fontWeight: 700, color: MC.muted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+        Forward tests (new)
+      </div>
+      {!fvOk ? (
+        <>
+          <div style={{ ...subBox, padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}>
+            <span style={{ fontWeight: 600, color: MC.text }}>Later-entry shadow (J15)</span>
+            <Pill color={MC.muted}>not started</Pill>
+          </div>
+          <div style={{ ...subBox, padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}>
+            <span style={{ fontWeight: 600, color: MC.text }}>T-run exit (J15)</span>
+            <Pill color={MC.muted}>not started</Pill>
+          </div>
+        </>
+      ) : (
+        <>
+          <StreamRow
+            title="Later-entry AMT tell (J15)"
+            sub={`${fv.laterEntry?.amtTell?.days || 0}/${fv.laterEntry?.amtTell?.targetDays || 25}d`}
+            done={fv.laterEntry?.amtTell?.fires || 0}
+            goal={fv.laterEntry?.amtTell?.targetFires || 120}
+            extra={`Vacuum ${fv.laterEntry?.vacuumExp?.fires || 0}/${fv.laterEntry?.vacuumExp?.targetFires || 200} fires (${fv.laterEntry?.vacuumExp?.days || 0}/${fv.laterEntry?.vacuumExp?.targetDays || 25}d) · sessions ${fv.laterEntry?.tradingSessions || 0}/${fv.laterEntry?.targetFallbackSessions || 60} · ${fv.laterEntry?.readyForRead ? 'READY FOR READ' : `earliest ${fv.laterEntry?.earliestDate || '2027-01-08'}`}`}
+          />
+          <StreamRow
+            title="T-run exit (J15)"
+            sub={`${fv.trun?.days || 0}/${fv.trun?.targetDays || 40}d`}
+            done={fv.trun?.activatedRunners || 0}
+            goal={fv.trun?.targetActivatedRunners || 60}
+            extra={`${fv.trun?.fires || 0} fires · ${fv.trun?.t1Touches || 0} T1 touches · clean RTH ${fv.trun?.cleanRthSessions || 0}/${fv.trun?.targetCleanRthSessions || 60} · ${fv.trun?.readyForRead ? 'READY FOR READ' : `earliest ${fv.trun?.earliestDate || '2027-01-08'}`}`}
+          />
+        </>
+      )}
+      {!sdOk ? (
+        <div style={{ ...subBox, padding: '6px 10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12.5 }}>
+          <span style={{ fontWeight: 600, color: MC.text }}>Sim1 step-down (J16)</span>
+          <Pill color={MC.muted}>not started</Pill>
+        </div>
+      ) : (
+        <div style={{ ...subBox, padding: '6px 10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}>
+            <span style={{ fontSize: 13, fontWeight: 600, color: MC.text }}>
+              Sim1 step-down (J16) <span style={{ color: MC.muted, fontWeight: 400, fontSize: 12 }}>{sd.evaluated} MM types</span>
+            </span>
+            <Pill color={sd.demoted?.length ? MC.red : MC.green}>
+              {sd.demoted?.length ? `${sd.demoted.length} DEMOTED` : '0 demoted'}
+            </Pill>
+          </div>
+          <div style={{ fontSize: 11.5, color: MC.muted, marginTop: 3, ...numStyle }}>
+            {sd.ok} &ge;20 fills · {sd.insufficient} &lt;20 fills · {sd.suppressed} suppressed · {sd.wouldDemoteEvCount} log-only EV · last {sd.latestRunDate || 'n/a'}
+            {sd.demoted?.length ? <span style={{ color: MC.red }}> · demoted: {sd.demoted.join(', ')}</span> : null}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+
+  if (!board) return <div style={cardBox}><CardHead title={title} badge="Counts only" badgeColor={MC.blue} /><div style={{ ...smallText, color: MC.amber }}>learning_monitor.json has no forward-test data yet (fills at next build).</div>{newForwardBlock}</div>;
+  if (board.state !== 'OK') return <div style={cardBox}><CardHead title={title} badge="Unavailable" badgeColor={MC.amber} /><div style={{ ...smallText, color: MC.amber }}>Unavailable: {board.error || board.state}</div>{newForwardBlock}</div>;
   const g = board.guard || {};
   const streams = (board.streams || []).slice().sort((a, b) => {
     const pa = (a.resolved_filled || 0) / (a.readAt || board.readAt || 60);
@@ -86,6 +149,7 @@ export default function SimForwardTestSection({ board }) {
             />
           )}
         </div>
+        {newForwardBlock}
       </div>
       <DetailsToggle label="Details & next step">
         <div style={smallText}>Counts only until each read (no results shown before it). Started {String(board.start || '').slice(0, 16)} ET.</div>

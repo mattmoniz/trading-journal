@@ -11,6 +11,8 @@ import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
 import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
 import CapitulationShadowSection from '../components/dashboard/CapitulationShadowSection.jsx';
 import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
+import ModelRShadowSection from '../components/dashboard/ModelRShadowSection.jsx';
+import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
 import ModelHistorySection from '../components/dashboard/ModelHistorySection.jsx';
 import MsmH60WatchSection from '../components/dashboard/MsmH60WatchSection.jsx';
 import LevelConfluenceSection from '../components/dashboard/LevelConfluenceSection.jsx';
@@ -44,7 +46,7 @@ function Card({ title, status, children, note, next, badge, badgeColor }) {
 
 const tip = { contentStyle: { background: '#0f172a', border: '1px solid #334155', fontSize: 12 }, labelStyle: { color: '#e2e8f0' } };
 const axis = { stroke: C.muted, tick: { fontSize: 11, fill: C.muted } };
-const SHADOW_CARD_IDS = ['fs-box', 'mh-box', 'h60-box', 'av-box', 'cs-box', 'lc-box', 'tc-box', 'tw-box', 'dc-box', 'oa-box'];
+const SHADOW_CARD_IDS = ['fs-box', 'mr-box', 'vx-box', 'mh-box', 'h60-box', 'av-box', 'cs-box', 'lc-box', 'tc-box', 'tw-box', 'dc-box', 'oa-box'];
 const EXEC_CARD_IDS = ['el-box', 'lm-delay', 'jh-box'];
 
 function mergeCum(series, arms, key) {
@@ -54,6 +56,8 @@ function mergeCum(series, arms, key) {
 
 function buildPulseRows(data, ms) {
   const fs = data.fireSimBoard;
+  const mr = data.modelRShadow;
+  const vx = data.vxRegimeTags;
   const mh = data.modelHistory;
   const h60 = data.msmH60Watch;
   const av = data.argonShadow;
@@ -73,6 +77,19 @@ function buildPulseRows(data, ms) {
   const avCol = !av || av.state !== 'OK' ? C.amber : (avLive ? C.green : (avHb != null && avHb < 900 ? C.amber : C.red));
 
   const lcTags = (lc?.setups || []).reduce((a, s) => a + (s.n || 0), 0);
+  const mrS = mr?.summary || {};
+  const mrSummary = !mr || mr.state === 'NO_DATA'
+    ? 'not started'
+    : mr.state !== 'OK'
+      ? (mr.error || mr.state)
+      : `${mrS.fires ?? 0} fires · ${mrS.varVetoTotal ?? 0} veto · ${mrS.halts ?? 0} halts`;
+  const vxTotal = vx?.total ?? 0;
+  const vxUnkPct = vxTotal > 0 ? Math.round((100 * (vx?.unknownCount || 0)) / vxTotal) : 0;
+  const vxSummary = !vx || vx.state === 'NO_DATA'
+    ? 'not started'
+    : vx.state !== 'OK'
+      ? (vx.error || vx.state)
+      : `${vxTotal} tagged · ${vxUnkPct}% UNKNOWN`;
 
   return [
     {
@@ -81,6 +98,20 @@ function buildPulseRows(data, ms) {
       summary: fsSummary,
       badge: !fs || fs.state !== 'OK' ? 'Pending' : 'Watch only',
       color: !fs || fs.state !== 'OK' ? C.amber : C.purple,
+    },
+    {
+      id: 'mr-box',
+      name: 'Risk model (shadow)',
+      summary: mrSummary,
+      badge: !mr || mr.state !== 'OK' ? 'Not started' : 'Counts only',
+      color: !mr || mr.state !== 'OK' ? C.amber : ((mrS.breaches || 0) > 0 || mrS.haltedFinal ? C.red : C.purple),
+    },
+    {
+      id: 'vx-box',
+      name: 'VX regime tags',
+      summary: vxSummary,
+      badge: !vx || vx.state !== 'OK' ? 'Not started' : 'Counts only',
+      color: !vx || vx.state !== 'OK' ? C.amber : MC.teal,
     },
     {
       id: 'mh-box',
@@ -330,7 +361,7 @@ export default function LearningMonitorView() {
           </ResponsiveContainer>
         </Card>
       ))}
-      {show('sft-box', <SimForwardTestSection board={data.simForwardTest} />)}
+      {show('sft-box', <SimForwardTestSection board={data.simForwardTest} forwardVariants={data.forwardVariants} sim1Stepdown={data.sim1Stepdown} />)}
 
       <details ref={execRef} style={{ ...cardBox, borderLeft: `3px solid ${execAlert ? C.red : C.green}`, marginTop: 14 }}>
         <summary style={{ cursor: 'pointer', fontSize: 14.5, fontWeight: 700, color: MC.text, listStylePosition: 'inside' }}>
@@ -369,7 +400,7 @@ export default function LearningMonitorView() {
         </div>
       </details>
 
-      <SectionBand title="Background pulse" sub="1-line health & progress across all 10 folded monitors (click any row to inspect)" accent={C.purple} />
+      <SectionBand title="Background pulse" sub="1-line health & progress across all 12 folded monitors (click any row to inspect)" accent={C.purple} />
       <div style={{ ...cardBox, padding: '8px 12px', marginBottom: 10 }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
           {pulseRows.map((row, idx) => (
@@ -408,10 +439,12 @@ export default function LearningMonitorView() {
 
       <details ref={shadowRef} style={{ ...cardBox, borderLeft: `3px solid ${C.purple}` }}>
         <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700, color: MC.text, listStylePosition: 'inside' }}>
-          Shadow &amp; background monitors <span style={{ fontSize: 12.5, fontWeight: 400, color: C.muted, marginLeft: 6 }}>10 folded detail cards</span>
+          Shadow &amp; background monitors <span style={{ fontSize: 12.5, fontWeight: 400, color: C.muted, marginLeft: 6 }}>12 folded detail cards</span>
         </summary>
         <div style={{ marginTop: 12 }}>
           {show('fs-box', <FireSimBoardSection board={data.fireSimBoard} />)}
+          {show('mr-box', <ModelRShadowSection board={data.modelRShadow} />)}
+          {show('vx-box', <VxRegimeTagsSection board={data.vxRegimeTags} />)}
           {show('mh-box', <ModelHistorySection board={data.modelHistory} />)}
           {show('h60-box', <MsmH60WatchSection board={data.msmH60Watch} />)}
           {show('av-box', <ArgonShadowSection board={data.argonShadow} />)}
