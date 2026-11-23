@@ -102,3 +102,33 @@ Accepted as written: runner_target = None for T-run v1 (designed timer / stop / 
 
 ## Amendment A1 (Claude, 2026-11-23 ~01:00 ET, before any post-freeze outcome is read)
 The LIVE band's per-family delays come from a FROZEN copy of scratch/fire_sim/live_lag.json as generated 2026-11-22 17:17 ET (before the freeze at ef7cfd6): scripts/lib/data/live_lag_frozen_20261122.json, now the default of scripts/fire_sim/forward_variants.py --live-lag. Reason: the nightly job is about to recompute live_lag.json (Hydrogen J18, which also changes how two families are classified); a running test's band must not move. Same rule as the later-entry prereg's frozen 12.83 s / 11.63 s constants.
+
+---
+
+## Amendment: interim futility (J25, 2026-11-23, pre-outcome)
+
+Added before any post-freeze outcome exists (`scratch/fire_sim/forward_variants_counts.json` at `2026-11-23T06:16:20+00:00` confirms `0` fires and `0` activated runners; `watermark: null`).
+
+1. **Interim look schedule (fixed fractions; paired difference ONLY):**
+   Information in T-run accrues only on activated runner trades (`N_activated_runners` where `head1_range_expanding == True` at `t1_touch`), because non-activated fires have bit-identical outcomes ($\Delta_i = 0$) across all three arms. Both test arms (`T1: RUNNER_PLAIN - DESIGNED`, `T2: RUNNER_SNAP - DESIGNED`) are monitored independently at two fixed checkpoints of the planned `N_activated_runners = 60` and `N_days = 40` read trigger, inspecting **ONLY** each arm's unconditional paired per-fire dollar difference $\Delta_{i,k} = \text{dollars}_{i,\text{arm}_k} - \text{dollars}_{i,\text{DESIGNED}}$ across all clean RTH fires accrued through the checkpoint (zero `EvaluationAccount P(pass)` Monte Carlo, zero payoff quantiles, zero placebos, and zero `STRESS` runs at interim looks):
+   - **Look 1 ($t_1 = 1/3$):** first clean RTH session where `N_activated_runners >= 20` (`1/3` of `60`, meeting the house `N >= 20` floor) AND `N_days >= 14` (`~1/3` of `40` days).
+   - **Look 2 ($t_2 = 2/3$):** first clean RTH session where `N_activated_runners >= 40` (`2/3` of `60`) AND `N_days >= 27` (`~2/3` of `40` days).
+   - If one arm hits futility at Look $k$, that arm stops (`STOPPED FOR FUTILITY at look k`) while the other continues if it has not hit futility; the entire T-run test stops early iff **both** `RUNNER_PLAIN` and `RUNNER_SNAP` meet the stopping criterion.
+
+2. **Binding futility rule (Conditional Power `< 10%`):**
+   At Look $k \in \{1, 2\}$ and for each active arm, run the pre-registered 1-day day-block bootstrap (`B = 10,000`, seed `20261123`) on all clean RTH fires' paired differences $\Delta_{1,k}, \dots, \Delta_{N_k,k}$ accrued through Look $k$ to obtain $\bar{\Delta}_k$, bootstrap standard error $\text{SE}_k$, and $Z_k = \bar{\Delta}_k / \text{SE}_k$ (if $\text{SE}_k = 0$ and $\bar{\Delta}_k \le 0$, set $Z_k = -\infty$). Using fixed information fractions $t_1 = 1/3, t_2 = 2/3$ and the Section 7 final 95%-CI / Holm step-1 critical value $z_{\text{final}} = 1.960$ ($\alpha/2 = 0.025$), compute one-sided conditional power assuming the observed paired effect continues (Lan & Wittes 1988):
+   $$\text{CP}_{\text{obs}}(Z_k, t_k) = \Phi\!\left(\frac{Z_k / \sqrt{t_k} - 1.960}{\sqrt{1 - t_k}}\right)$$
+   - **Stop that arm for futility iff $\text{CP}_{\text{obs}}(Z_k, t_k) < 0.10$**, which equals **$Z_1 < 0.527$** at Look 1 ($t_1 = 1/3$) and **$Z_2 < 0.996$** at Look 2 ($t_2 = 2/3$).
+   - **Justification (why `CP_obs < 10%` rather than `UB_80 < 0.015 * ADR20`):** Because `~80–88%` of fires have $\Delta_i = 0$, the unconditional per-fire `SE` is tiny (`~$0.8–$1.2/fire` at `N ~ 400`, Section 2), so meaningful runner gains (`+$3–$5/fire` unconditional = `+$20–$35/activated`) are below the `$10.2/fire` (`0.015 * RTH ADR20`) house bar. `UB_80 < $10.2/fire` would falsely abort winning T-run variants at Look 1, whereas `CP_obs < 10%` scales directly to each arm's realized paired `SE_k` with zero static dollar cutoffs (`hr-003`).
+   - **Why Type-I error cannot inflate:** Because there is no early-success stop, the futility-monitored rejection region is $R_{\text{futility}} = C_1 \cap C_2 \cap R_{\text{fixed}} \subseteq R_{\text{fixed}}$ ($C_k =$ continuation at Look $k$). Under any null $H_0$, $P_{H_0}(R_{\text{futility}}) \le P_{H_0}(R_{\text{fixed}}) \le \alpha$. Futility-only stopping can only lower Type-I error; Holm `m = 2` (retained at `m = 2` even if one arm stops early) and family-wise $\alpha = 0.05$ at the final read require zero upward adjustment. References: Jennison & Turnbull (2000), *Group Sequential Methods with Applications to Clinical Trials*, Ch. 3 (§3.3) & Ch. 10; Lan & Wittes (1988), *Biometrics* 44(2):579–585; Proschan, Lan & Wittes (2006), *Statistical Monitoring of Clinical Trials*, §3.2.
+
+3. **No early-success stop:**
+   An interim look can never declare `PASS` or run `EvaluationAccount` promotion checks. Any arm not stopped for futility continues to the Section 6 final read (`>= 2027-01-08` with `N_activated_runners >= 60` and `N_days >= 40`, or 60 clean RTH sessions cap), which stays the only place a pass can be declared ($\alpha = 0.05$ unchanged).
+
+4. **Monitor page disclosure (strictly blind):**
+   Until the arm/test ends, the Monitor & Learning page (`SimForwardTestSection.jsx` / `quick-check.html` via `forward_variants_counts.json`) may display **only** blind counts (`fires`, `days`, `t1_touches`, `activated_runners`, `clean_rth_sessions`) and the categorical interim state (`RUNNER_PLAIN` / `RUNNER_SNAP`): `PENDING` (before Look 1), `CONTINUE` (passed Look $k$), or `STOPPED FOR FUTILITY at look k` (`k in {1, 2}`). **Never** display $\bar{\Delta}_k$, $Z_k$, $\text{CP}_{\text{obs}}$, CIs, `p`-values, `P(pass)`, or arm P&L before the test ends.
+
+5. **`co-025` bookkeeping on a futility stop:**
+   If an arm stops at Look $k$, log one closing `CONFIRM` look (`scripts/msm/log_look.mjs`), record the claim (`recordClaim()`), and compute realized Holm 80%-power MDE = `3.05 * SE_k` against realized `0.015 * median(RTH ADR20_forward_to_k) * $2/pt` (`~$10.2/fire` historical reference):
+   - If `3.05 * SE_k <= 0.015 * ADR20`: record as **one powered null (`co-025` count #1)** for that arm's Head-1-expansion T-run in `docs/IMPROVEMENT_REGISTER_20261104.md` with autopsy and reopen trigger (`co-022`).
+   - Otherwise (`3.05 * SE_k > 0.015 * ADR20`): record as **"not shown, stopped early"** (does **not** increment the `co-025` powered-null counter; park with realized MDE and `co-022` salvage/next-step note).

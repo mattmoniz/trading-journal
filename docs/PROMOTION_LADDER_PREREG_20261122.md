@@ -120,3 +120,6 @@ Tier 4 item 1, third bullet (demote when VAR_VETO ev_non_positive / shrunk_mean 
 
 ## Amendment A2 (Claude, 2026-11-22 ~20:00 ET, user go "get a move on it" after Hydrogen recommended cutting the list now)
 Criterion (c) applied ONCE by the user's go: the 24 types listed by node scripts/sim1_stepdown.mjs --dry-run as would_demote_ev=true on 2026-11-22 were DEMOTED (scripts/sim1_demote_manual.mjs, reason recorded in performance_audit notes; sticky). Going forward criterion (c) stays log-only for NEW types (user decides each time). Re-promotion: node scripts/sim1_demote_manual.mjs --rearm TYPE --reason "..." (user go). A30 streams unaffected (the tool refuses them).
+
+## Note: Interim Futility Scope (J25, 2026-11-23)
+The pre-registered interim futility amendments added in `J25` apply **only** to the three forward shadow variant preregs (`docs/LATER_ENTRY_SHADOW_PREREG_20261122.md`, `docs/TRUN_EXIT_PREREG_20261122.md`, `docs/VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md`). All `A30` / `SIM_FORWARD_TEST` continuity rules (`A30`, `A30b`, `A30c`, `A30d` — no mid-stream edits prior to each stream's `readAt`) and all Tier 4 automatic step-down / halt rules in this document are **unchanged**.
