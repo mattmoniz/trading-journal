@@ -87,6 +87,7 @@ import { startAmtTellOrders } from './services/amtTellOrders.js';
 import { startVacuumLiveOrders } from './services/vacuumLiveOrders.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
 import { startTellContextService } from './services/tellContextServiceManager.js';
+import { startVxTaggingJob } from './services/vxTermStructure.js';
 import volatilityRegimeRouter from './routes/volatilityRegime.js';
 import { runTripwireCheck } from './services/overnightTripwire.js';
 import { sendAlert } from './services/alertNotifier.js';
@@ -121,6 +122,9 @@ import SierraWatcher from './watchers/sierraWatcher.js';
 
 // AI daily setup review (Anthropic API) SWITCHED OFF 2026-11-22 (user: 'onboard with whatever hydrogen recommends'; Hydrogen J12): it failed every run since 2026-08-28 on 'credit balance too low' and feeds no live decision. Set true (and top up the API credit) to restore all three triggers.
 const AI_DAILY_REVIEW_ENABLED = false;
+
+// Prospective 15-min-delayed CFE VX term-structure tagging of new active_setups rows (JOB J13, 2026-11-22).
+const VX_TAGGING = { enabled: true, addedDate: '2026-11-23' };
 
 const app = express();
 const httpServer = createServer(app);
@@ -796,6 +800,11 @@ httpServer.listen(PORT, () => {
   // Tell context reader (2026-11-03, read-only, no orders): appends the value-area / LVN / shape context of every live tell fire to tell_context_fires for the Tell tab and the Monitor & Learning page.
   // Fire-and-forget; a failure only means fires are logged without context. See tellContextServiceManager.js and docs/TELL_CONTEXT_OVERLAY_SCOPE_20261103.md.
   try { startTellContextService(); } catch (err) { console.error('[tellContextServiceManager] startTellContextService failed:', err); }
+
+  // Prospective CFE VX term-structure tagging (2026-11-22, JOB J13, outcome-blind): tags every active_setups row from VX_TAGGING.addedDate into fire_vx_tags every 60s; never touches active_setups or orders.
+  if (VX_TAGGING.enabled) {
+    try { startVxTaggingJob(VX_TAGGING); } catch (err) { console.error('[vxTermStructure] startVxTaggingJob failed:', err); }
+  }
 
   // Performance/health telemetry (2026-10-19): deploy marker now, a perf_snapshots row every 5 min, regression detection against its own history.
   startPerfTelemetry({ requestProfile: () => getRequestProfile(500) }).catch((err) => console.error('[perf] startPerfTelemetry failed:', err));
