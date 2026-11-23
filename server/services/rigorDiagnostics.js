@@ -243,6 +243,8 @@ export function collapseClusterSiblings(events, { dateField = 'date', clusterFie
 // seed changes if the underlying trades change but stays fixed for an unchanged population
 // (order-independent: pnls are sorted before hashing).
 export function dayBlockedBootstrapCI(events, seedKey, { dateField = 'date', iters = 2000, level = 0.95 } = {}) {
+  // 2026-11-23: skip events without a finite pnl (a null crashed the nightly ML walk-forward rigor step at .toFixed); identical output when every pnl is finite.
+  events = (events || []).filter((e) => e != null && e.pnl != null && Number.isFinite(Number(e.pnl)));
   const byDate = new Map();
   for (const e of events) { const d = e[dateField]; if (!byDate.has(d)) byDate.set(d, []); byDate.get(d).push(e.pnl); }
   const dateGroups = [...byDate.values()];

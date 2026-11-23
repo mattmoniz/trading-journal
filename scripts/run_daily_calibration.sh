@@ -157,8 +157,8 @@ timed_step daily /usr/bin/node --max-old-space-size=4096 scripts/forward/core_fa
 timed_step daily /bin/bash -c 'ulimit -v 6000000; ./venv/bin/python3 scripts/forward/gbx_2000v_forward.py count'
 timed_step daily ./venv/bin/python3 scripts/forward/early_direction_forward.py count
 # Swing10 silent tag + forward read (register row 119, prereg A7): tags new resolved RTH fade fires (swing10_fade_tags only, no order, no gate), then counts / reads at its checkpoints; before the monitor build so the board shows the count
-timed_step daily /bin/bash -c 'ulimit -v 6000000; /usr/bin/node scripts/swing10_fade_tags.mjs'
-timed_step daily /bin/bash -c 'ulimit -v 6000000; /usr/bin/node scripts/swing10_forward_read.mjs'
+timed_step daily /usr/bin/node --max-old-space-size=4096 scripts/swing10_fade_tags.mjs   # 2026-11-23: was 'ulimit -v 6000000' -> Node 18's undici wasm reservation failed (exit 1 every night since 11-15); heap cap instead
+timed_step daily /usr/bin/node --max-old-space-size=4096 scripts/swing10_forward_read.mjs   # 2026-11-23: was 'ulimit -v 6000000' -> Node 18's undici wasm reservation failed (exit 1 every night since 11-15); heap cap instead
 timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs
 # Research board read-due check (2026-11-12, user 'How do I not lose sight of this?'): raises one OPEN_DECISION per board item whose read or first step is due; writes only OPEN_DECISION rows.
 timed_step daily /usr/bin/node scripts/research_board_due.mjs
