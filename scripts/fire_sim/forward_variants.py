@@ -1,4 +1,4 @@
-"""Nightly forward-only shadow & trade-management variant tracker for three frozen preregs:
+"""Nightly forward-only shadow & trade-management variant tracker for four frozen preregs:
   1. docs/LATER_ENTRY_SHADOW_PREREG_20261122.md (status FROZEN at ef7cfd6, F_date = 2026-11-23; Amendment A1):
      - AMT_TELL (RTH, TIMED_STOP_120M; population from amt_tell_trades for AMT_TELL_ORDERS.barRule/.book
        with order_state IN ('LINKED','LINKED_B','LINKED_C','SKIPPED_LONG_OFF')): LIVE_BASELINE (12.83 s) vs LATER_90 (90.0 s)
@@ -13,6 +13,10 @@
        BASE (designed stop, frozen lag 11.63 s, fills.live_band; reused from later_entry VACUUM_EXP LIVE_BASELINE)
        vs TIGHT_075 (stop distance x 0.75 from the same entry, floored at 1 tick = fills.TICK)
        via fire_sim.simulate_volbar_timed_fire (scripts/msm/fire_sim.py#L343-L346).
+  4. docs/FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md (status FROZEN at d076985, F_date = 2026-11-23, Register row 136):
+     - FAILED_SWEEP_REVERSAL_* RTH fires (not *_SWEEP_REVERSAL_*_OVERNIGHT), session_date >= 2026-11-23,
+       clean filters of leaderboard.load_clean_sim_data, with a fire_vx_tags row (UNKNOWN kept and counted):
+       TAKE_ALL vs SKIP_CONTANGO on LIVE delay band with frozen lag scripts/lib/data/live_lag_frozen_20261122.json.
 
 Incremental by session (watermark), idempotent, streams by session (hr-028).
 Writes per-fire per-arm results to scratch/fire_sim/forward_variants.parquet and
@@ -31,6 +35,7 @@ import argparse
 import subprocess
 import numpy as np
 import pandas as pd
+import pyarrow.parquet as pq
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -86,6 +91,7 @@ READ_EARLIEST_DATE = '2027-01-08'
 PREREG_LATER_ENTRY = 'later_entry'
 PREREG_TRUN = 'trun'
 PREREG_VACUUM_TIGHT_STOP = 'vacuum_tight_stop'
+PREREG_FSR_CONTANGO = 'fsr_contango'
 
 # Later-entry frozen constants (docs/LATER_ENTRY_SHADOW_PREREG_20261122.md sections 3 & 4 + Amendment A1)
 AMT_TELL_SETUP_TYPES = ('AMT_TELL_LONG', 'AMT_TELL_SHORT')
@@ -134,6 +140,15 @@ VACUUM_TIGHT_STOP_TARGET_FIRES = 60
 VACUUM_TIGHT_STOP_TARGET_NIGHTS = 20
 VACUUM_TIGHT_STOP_CAP_SESSIONS = 60
 
+# FAILED_SWEEP_REVERSAL contango-skip frozen constants (docs/FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md sections 3, 4, 5, 6)
+FSR_CONTANGO_COHORT = 'FAILED_SWEEP_REVERSAL'
+FSR_CONTANGO_ARMS = ('TAKE_ALL', 'SKIP_CONTANGO')
+FSR_CONTANGO_TARGET_FIRES = 150
+FSR_CONTANGO_TARGET_DAYS = 40
+FSR_CONTANGO_CAP_SESSIONS = 60
+FSR_CONTANGO_LOOK1_FIRES = 50
+FSR_CONTANGO_LOOK2_FIRES = 100
+
 PARQUET_COLUMNS = [
     'prereg',
     'cohort',
@@ -149,6 +164,7 @@ PARQUET_COLUMNS = [
     'session',
     'sim_exit_model',
     'delay_s',
+    'vx_regime',
     'filled',
     'fill_mode',
     'outcome',
@@ -175,6 +191,7 @@ COUNT_COLUMNS = [
     'session_date',
     'direction',
     'session',
+    'vx_regime',
     'filled',
     'runner_activated',
     't_touch',
@@ -197,6 +214,7 @@ def _empty_parquet_df():
         'session': 'object',
         'sim_exit_model': 'object',
         'delay_s': 'float64',
+        'vx_regime': 'object',
         'filled': 'bool',
         'fill_mode': 'object',
         'outcome': 'object',
@@ -443,6 +461,30 @@ def load_vacuum_skipped_db(forward_start):
         conn.close()
 
 
+def load_fire_vx_tags_db(setup_ids):
+    """Read-only SELECT of (setup_id, regime) from fire_vx_tags for non-sealed candidate setup IDs (ZERO outcomes)."""
+    ids = sorted({int(x) for x in setup_ids if x is not None})
+    if not ids:
+        return {}
+    from ml_meta_labeling.db import get_connection
+    conn = get_connection()
+    try:
+        conn.set_session(readonly=True)
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT setup_id, regime
+                   FROM fire_vx_tags
+                   WHERE setup_id = ANY(%s)""",
+                (ids,),
+            )
+            return {
+                int(sid): (str(reg).strip().upper() if reg is not None and str(reg).strip() else 'UNKNOWN')
+                for sid, reg in cur.fetchall()
+            }
+    finally:
+        conn.close()
+
+
 def count_vacuum_skipped(raw_rows, forward_start, now_utc_us):
     """Count taken vacuum_live_events with no active_setups row on ended sessions >= forward_start."""
     if not raw_rows:
@@ -586,6 +628,16 @@ def is_vacuum_tight_stop_eligible(setup_type, session, sim_exit_model):
     )
 
 
+def is_fsr_contango_eligible(setup_type, session):
+    """Return True iff fire belongs to FAILED_SWEEP_REVERSAL contango-skip population per FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md section 3."""
+    st = str(setup_type or '')
+    return (
+        st.startswith('FAILED_SWEEP_REVERSAL_')
+        and 'OVERNIGHT' not in st
+        and str(session) == 'RTH'
+    )
+
+
 def compute_tight_stop(entry, stop_designed, side, mult=VACUUM_TIGHT_STOP_MULT, min_dist=TICK):
     """Return tightened stop at mult * stop distance from entry, floored at min_dist (1 tick) from entry."""
     s = 1 if int(side) > 0 else -1
@@ -615,7 +667,7 @@ def _has_valid_geometry(r):
     )
 
 
-def _format_variant_row(r, prereg, cohort, arm, delay_s, res, now_iso):
+def _format_variant_row(r, prereg, cohort, arm, delay_s, res, now_iso, vx_regime=None):
     t_touch = res.get('t_touch', np.nan)
     mtm = res.get('mtm_path')
     mtm_json = json.dumps([[round(float(t), 3), round(float(p), 4)] for t, p in mtm]) if mtm is not None else None
@@ -634,6 +686,7 @@ def _format_variant_row(r, prereg, cohort, arm, delay_s, res, now_iso):
         'session': str(r.session),
         'sim_exit_model': str(r.sim_exit_model),
         'delay_s': float(delay_s),
+        'vx_regime': str(vx_regime) if vx_regime is not None else None,
         'filled': bool(res['filled']),
         'fill_mode': str(res['fill_mode']),
         'outcome': str(res['outcome']),
@@ -751,6 +804,47 @@ def simulate_trun_fire(sec, px, r, open_us, live_delay_s, forecasts, now_iso):
     ]
 
 
+def simulate_fsr_contango_fire(sec, px, size, r, open_us, sess_close_s, live_delay_s, vx_regime, now_iso):
+    """Simulate TAKE_ALL vs SKIP_CONTANGO for one FAILED_SWEEP_REVERSAL RTH fire
+    per docs/FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md sections 3 & 4.
+    """
+    t_dec = _ts_to_session_sec(r.fired_at, open_us)
+    t_exp = _ts_to_session_sec(r.expires_at, open_us)
+    rth = (str(r.session) == 'RTH')
+    t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
+    side = 1 if int(r.is_long) == 1 else -1
+    exit_model = str(r.sim_exit_model)
+    band = live_band(live_delay_s)
+
+    res_take = simulate_fire_by_model(
+        sec, px, size, t_dec, t_close, side,
+        float(r.entry_zone_low), float(r.entry_zone_high),
+        float(r.stop_level), float(r.t1_level),
+        band, exit_model, rth=rth,
+    )
+    regime_norm = str(vx_regime).strip().upper() if (vx_regime is not None and str(vx_regime).strip()) else 'UNKNOWN'
+    if regime_norm == 'CONTANGO':
+        res_skip = {
+            'filled': False,
+            'fill_mode': 'SKIPPED_CONTANGO',
+            'outcome': 'SKIPPED_CONTANGO',
+            'dollars': 0.0,
+            'entry': np.nan,
+            'exit': np.nan,
+            't_entry': np.nan,
+            't_exit': np.nan,
+            'mae_pts': 0.0,
+            'mfe_pts': 0.0,
+        }
+    else:
+        res_skip = res_take
+
+    return [
+        _format_variant_row(r, PREREG_FSR_CONTANGO, FSR_CONTANGO_COHORT, 'TAKE_ALL', band.delay_s, res_take, now_iso, vx_regime=regime_norm),
+        _format_variant_row(r, PREREG_FSR_CONTANGO, FSR_CONTANGO_COHORT, 'SKIP_CONTANGO', band.delay_s, res_skip, now_iso, vx_regime=regime_norm),
+    ]
+
+
 def _load_exclusions(minutes_path):
     if not minutes_path or not os.path.exists(minutes_path):
         return set()
@@ -853,6 +947,56 @@ def _vacuum_tight_session_counts(vt_df):
     return out
 
 
+def _fsr_contango_direction_counts(fsr_df):
+    """Build blind LONG / SHORT / pooled counts (including contango_tagged / skipped / UNKNOWN) for fsr_contango."""
+    out = {}
+    has_dir = len(fsr_df) > 0 and 'direction' in fsr_df.columns
+    splits = (
+        ('LONG', fsr_df[fsr_df['direction'] == 'LONG'] if has_dir else fsr_df.iloc[0:0]),
+        ('SHORT', fsr_df[fsr_df['direction'] == 'SHORT'] if has_dir else fsr_df.iloc[0:0]),
+        ('pooled', fsr_df),
+    )
+    for label, sub in splits:
+        take_df = sub[sub['arm'] == 'TAKE_ALL'] if len(sub) else sub
+        if len(take_df) > 0 and 'vx_regime' in take_df.columns:
+            reg_s = take_df['vx_regime'].fillna('UNKNOWN').astype(str).str.strip().str.upper()
+            n_contango = int((reg_s == 'CONTANGO').sum())
+            n_unknown = int((reg_s == 'UNKNOWN').sum())
+            n_stress = int((reg_s == 'STRESS').sum())
+            n_neutral = int((reg_s == 'NEUTRAL').sum())
+        else:
+            n_contango = n_unknown = n_stress = n_neutral = 0
+
+        arms_dir = {}
+        for arm in FSR_CONTANGO_ARMS:
+            a_df = sub[sub['arm'] == arm] if len(sub) else sub
+            ac = _arm_counts(a_df)
+            arms_dir[arm] = {
+                'fires': ac['fires'],
+                'days': ac['days'],
+                'filled': ac['filled'],
+                'unfilled': ac['unfilled'],
+                'skipped': n_contango if arm == 'SKIP_CONTANGO' else 0,
+                'activated_runners': ac['activated_runners'],
+            }
+        base_ac = arms_dir['TAKE_ALL']
+        out[label] = {
+            'fires': base_ac['fires'],
+            'days': base_ac['days'],
+            'contango_tagged': n_contango,
+            'skipped': n_contango,
+            'unknown': n_unknown,
+            'regime_counts': {
+                'CONTANGO': n_contango,
+                'STRESS': n_stress,
+                'NEUTRAL': n_neutral,
+                'UNKNOWN': n_unknown,
+            },
+            'arms': arms_dir,
+        }
+    return out
+
+
 def build_blind_counts(
     out_path,
     counts_out_path,
@@ -864,7 +1008,13 @@ def build_blind_counts(
 ):
     """Build BLIND counts-only JSON from forward_variants.parquet (reads ONLY non-outcome columns)."""
     if os.path.exists(out_path):
-        df = pd.read_parquet(out_path, columns=COUNT_COLUMNS)
+        schema_cols = set(pq.read_schema(out_path).names)
+        read_cols = [c for c in COUNT_COLUMNS if c in schema_cols]
+        df = pd.read_parquet(out_path, columns=read_cols)
+        for c in COUNT_COLUMNS:
+            if c not in df.columns:
+                df[c] = None
+        df = df[COUNT_COLUMNS]
     else:
         df = pd.DataFrame(columns=COUNT_COLUMNS)
 
@@ -955,6 +1105,21 @@ def build_blind_counts(
     vt_gbx_trigger_met = bool(vt_by_sess['GLOBEX']['progress']['trigger_met'])
     vt_cap_reached = bool(trading_sessions >= VACUUM_TIGHT_STOP_CAP_SESSIONS)
 
+    # 4. FAILED_SWEEP_REVERSAL contango-skip blind counts & read-trigger progress (prereg sections 3, 5, 6)
+    fsr_df = (
+        df[(df['prereg'] == PREREG_FSR_CONTANGO) & (df['cohort'] == FSR_CONTANGO_COHORT)]
+        if len(df)
+        else df
+    )
+    fsr_by_dir = _fsr_contango_direction_counts(fsr_df)
+    fsr_pooled = fsr_by_dir['pooled']
+    fsr_fires = fsr_pooled['fires']
+    fsr_days = fsr_pooled['days']
+    fsr_contango_n = fsr_pooled['contango_tagged']
+    fsr_unknown_n = fsr_pooled['unknown']
+    fsr_primary_met = bool(fsr_fires >= FSR_CONTANGO_TARGET_FIRES and fsr_days >= FSR_CONTANGO_TARGET_DAYS)
+    fsr_cap_reached = bool(trading_sessions >= FSR_CONTANGO_CAP_SESSIONS)
+
     payload = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'forward_start': str(forward_start),
@@ -1025,6 +1190,59 @@ def build_blind_counts(
                 'ready_for_read': bool(vt_gbx_trigger_met or vt_cap_reached),
             },
         },
+        PREREG_FSR_CONTANGO: {
+            'prereg': 'docs/FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md',
+            'cohort': FSR_CONTANGO_COHORT,
+            'fires': fsr_fires,
+            'days': fsr_days,
+            'contango_tagged': fsr_contango_n,
+            'skipped': fsr_contango_n,
+            'unknown': fsr_unknown_n,
+            'regime_counts': fsr_pooled['regime_counts'],
+            'arms': fsr_pooled['arms'],
+            'by_direction': fsr_by_dir,
+            'progress': {
+                'fires': fsr_fires,
+                'target_fires': FSR_CONTANGO_TARGET_FIRES,
+                'fires_progress': f'{fsr_fires} / {FSR_CONTANGO_TARGET_FIRES}',
+                'days': fsr_days,
+                'target_days': FSR_CONTANGO_TARGET_DAYS,
+                'days_progress': f'{fsr_days} / {FSR_CONTANGO_TARGET_DAYS}',
+                'rth_sessions': trading_sessions,
+                'target_cap_sessions': FSR_CONTANGO_CAP_SESSIONS,
+                'sessions_progress': f'{trading_sessions} / {FSR_CONTANGO_CAP_SESSIONS}',
+                'contango_tagged': fsr_contango_n,
+                'skipped': fsr_contango_n,
+                'unknown': fsr_unknown_n,
+            },
+            'interim_looks': {
+                'look_1': {
+                    'target_fires': FSR_CONTANGO_LOOK1_FIRES,
+                    'fires_progress': f'{fsr_fires} / {FSR_CONTANGO_LOOK1_FIRES}',
+                    'status': 'not reached',
+                },
+                'look_2': {
+                    'target_fires': FSR_CONTANGO_LOOK2_FIRES,
+                    'fires_progress': f'{fsr_fires} / {FSR_CONTANGO_LOOK2_FIRES}',
+                    'status': 'not reached',
+                },
+            },
+            'read_trigger': {
+                'latest_session': latest_session,
+                'fires': fsr_fires,
+                'target_fires': FSR_CONTANGO_TARGET_FIRES,
+                'fires_progress': f'{fsr_fires} / {FSR_CONTANGO_TARGET_FIRES}',
+                'days': fsr_days,
+                'target_days': FSR_CONTANGO_TARGET_DAYS,
+                'days_progress': f'{fsr_days} / {FSR_CONTANGO_TARGET_DAYS}',
+                'rth_sessions': trading_sessions,
+                'target_cap_sessions': FSR_CONTANGO_CAP_SESSIONS,
+                'sessions_progress': f'{trading_sessions} / {FSR_CONTANGO_CAP_SESSIONS}',
+                'primary_met': fsr_primary_met,
+                'cap_reached': fsr_cap_reached,
+                'ready_for_read': bool(fsr_primary_met or fsr_cap_reached),
+            },
+        },
     }
 
     if counts_out_path:
@@ -1050,8 +1268,9 @@ def run_forward_variants(
     amt_tell_cfg=None,
     tell_loader=None,
     vacuum_skipped_loader=None,
+    vx_tag_loader=None,
 ):
-    """Run incremental forward simulation for Later-Entry and T-run preregs, persisting parquet + blind counts."""
+    """Run incremental forward simulation for all frozen preregs, persisting parquet + blind counts."""
     t0 = time.monotonic()
     if str(forward_start) < FORWARD_START or (SEALED_START <= str(forward_start) <= SEALED_END):
         raise RuntimeError(f'Refusing forward_start={forward_start}; must be >= {FORWARD_START}')
@@ -1149,6 +1368,7 @@ def run_forward_variants(
         amt_c = counts['later_entry']['cohorts']['AMT_TELL']
         vac_c = counts['later_entry']['cohorts']['VACUUM_EXP']
         vt_rt = counts[PREREG_VACUUM_TIGHT_STOP]['read_trigger']
+        fsr_c = counts[PREREG_FSR_CONTANGO]
         print(
             f'forward_variants: 0 new ended sessions (watermark={wm}, skipped_unended={len(skipped_unended)}, '
             f'skipped_no_ticks={len(skipped_no_ticks)}), '
@@ -1159,11 +1379,25 @@ def run_forward_variants(
             f'act:{counts["trun"]["read_trigger"]["activated_progress"]}, '
             f'days:{counts["trun"]["read_trigger"]["days_progress"]}], '
             f'vac_tight=[GBX:{vt_rt["globex_fires_progress"]}({vt_rt["globex_nights_progress"]}n),'
-            f'RTH:{vt_rt["rth_fires"]}({vt_rt["rth_days"]}d)], elapsed={elapsed}s'
+            f'RTH:{vt_rt["rth_fires"]}({vt_rt["rth_days"]}d)], '
+            f'fsr_contango=[fires:{fsr_c["progress"]["fires_progress"]},'
+            f'days:{fsr_c["progress"]["days_progress"]},'
+            f'contango:{fsr_c["contango_tagged"]},unk:{fsr_c["unknown"]}], elapsed={elapsed}s'
         )
         return counts
 
     lag_cls = load_lag_classification(fwd_all['setup_type'].unique()) if len(fwd_all) > 0 else {}
+    fsr_target_ids = []
+    if len(fwd_all) > 0:
+        tdate_set = set(target_dates)
+        for r_cand in fwd_all[fwd_all['session_date'].astype(str).isin(tdate_set)].itertuples():
+            if is_fsr_contango_eligible(r_cand.setup_type, r_cand.session):
+                fsr_target_ids.append(int(r_cand.id))
+    fsr_target_ids = sorted(set(fsr_target_ids))
+    if fsr_target_ids:
+        vx_tags = vx_tag_loader(fsr_target_ids) if vx_tag_loader is not None else load_fire_vx_tags_db(fsr_target_ids)
+    else:
+        vx_tags = {}
     now_iso = datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds')
     new_rows = []
     processed_dates = []
@@ -1217,6 +1451,16 @@ def run_forward_variants(
                     live_delay_s, _ = resolve_live_delay(info['family'], info['source'], live_lag)
                     new_rows.extend(simulate_trun_fire(sec, px, r, open_us, live_delay_s, forecasts, now_iso))
 
+                if is_fsr_contango_eligible(r.setup_type, r.session) and int(r.id) in vx_tags:
+                    info = lag_cls[str(r.setup_type)]
+                    live_delay_s, _ = resolve_live_delay(info['family'], info['source'], live_lag)
+                    new_rows.extend(
+                        simulate_fsr_contango_fire(
+                            sec, px, size, r, open_us, sess_close_s,
+                            live_delay_s, vx_tags[int(r.id)], now_iso,
+                        )
+                    )
+
         if len(tell_df) > 0:
             gt = tell_df[tell_df['session_date'].astype(str) == d].sort_values(['fired_at', 'id'])
             for r in gt.itertuples():
@@ -1231,6 +1475,9 @@ def run_forward_variants(
     if os.path.exists(out_path):
         df_old = pd.read_parquet(out_path)
         if len(df_old) > 0:
+            for col in PARQUET_COLUMNS:
+                if col not in df_old.columns:
+                    df_old[col] = None
             proc_set = set(processed_dates)
             new_keys = set(
                 zip(
@@ -1280,6 +1527,7 @@ def run_forward_variants(
     amt_c = counts['later_entry']['cohorts']['AMT_TELL']
     vac_c = counts['later_entry']['cohorts']['VACUUM_EXP']
     vt_rt = counts[PREREG_VACUUM_TIGHT_STOP]['read_trigger']
+    fsr_c = counts[PREREG_FSR_CONTANGO]
     print(
         f'forward_variants: simulated {len(df_new)} arm-rows across {len(processed_dates)} sessions '
         f'(watermark={eff_wm}), '
@@ -1290,7 +1538,10 @@ def run_forward_variants(
         f'act:{counts["trun"]["read_trigger"]["activated_progress"]}, '
         f'days:{counts["trun"]["read_trigger"]["days_progress"]}], '
         f'vac_tight=[GBX:{vt_rt["globex_fires_progress"]}({vt_rt["globex_nights_progress"]}n),'
-        f'RTH:{vt_rt["rth_fires"]}({vt_rt["rth_days"]}d)], elapsed={elapsed}s'
+        f'RTH:{vt_rt["rth_fires"]}({vt_rt["rth_days"]}d)], '
+        f'fsr_contango=[fires:{fsr_c["progress"]["fires_progress"]},'
+        f'days:{fsr_c["progress"]["days_progress"]},'
+        f'contango:{fsr_c["contango_tagged"]},unk:{fsr_c["unknown"]}], elapsed={elapsed}s'
     )
     return counts
 
