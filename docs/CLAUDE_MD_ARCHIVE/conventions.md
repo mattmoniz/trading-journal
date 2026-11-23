@@ -125,6 +125,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-119](#cv-119) MSM dec_sec/sec count from the 18:00 ET session open (09:30 = store.RTH_OPEN_S = 55800), not from midnight; assert the range first.
 - [cv-120](#cv-120) Harness false-pass criteria follow the test's designed alpha (binomial bound), never '0 of N'; never gate a synthetic SE on a real-data guess.
 - [cv-121](#cv-121) Entry lag needs order_placements.purpose='ENTRY' (EXIT rows inflate it); skipped tells get no active_setups row; acd fired_at = bar START: judge on LIVE band, not REALISTIC.
+- [cv-122](#cv-122) A Node/Python async IIFE with no await runs synchronously: set the in-flight promise BEFORE its finally clears it (store, then .finally), or the cache sticks on the boot result (cv-122).
+- [cv-123](#cv-123) No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code.
 
 ---
 
@@ -804,3 +806,15 @@ Three traps found 2026-11-22 (Claude, Sunday session), all of which produced wro
 1. Entry latency from order_placements: rows with order_type = 'MARKET' include EXIT (and STOP) orders, submitted minutes or hours after the fire. The first latency estimate (median 89 s, p75 490 s, "a quarter take 8 minutes") mixed them in; filtering purpose = 'ENTRY' gave the truth (median 15 s overall, ~90 s for acd.js bar-detected setups, p90 104 s, n 310). Always filter purpose = 'ENTRY' for entry timing.
 2. AMT tell population: a tell gets an active_setups row only when an order is placed; every SKIP (SKIPPED_PRICE / BUSY / LONG_OFF ...) only writes amt_tell_trades.order_state. A population drawn from active_setups therefore omits all skipped tells, and with longOrdersPaused it silently drops every long. The frozen later-entry prereg assumed otherwise and needed Amendment A1 (population from amt_tell_trades). Same pattern for vacuum events that were taken but never got an active_setups row.
 3. fired_at for acd.js setups is latestBarTs, the trigger bar's START (bars stamped at start, cv-118); the signal exists only after that bar closes (+60 s) plus detection and sweep. fire_sim's REALISTIC band (15 s after fired_at) is therefore not achievable for bar-detected market-entry setups; stop sweep: +$29.9 at 15 s vs +$10.1 at the live ~90 s (look 452). Judge market-entry setups on the LIVE band (fills.live_band + scratch/fire_sim/live_lag.json) or STRESS, never REALISTIC.
+
+<a id="cv-122"></a>
+
+- **A Node/Python async IIFE with no await runs synchronously: set the in-flight promise BEFORE its finally clears it (store, then .finally), or the cache sticks on the boot result (cv-122).**
+
+2026-11-23: refreshVxCache (server/services/vxTermStructure.js) guarded concurrent refreshes with `_refreshInFlight = (async () => { try { ... } finally { _refreshInFlight = null } })()`. The body had NO await, so the async IIFE ran to completion synchronously: its `finally` cleared the guard BEFORE the outer assignment stored the (already-resolved) promise, leaving the guard permanently set to the boot-time result. Every later refresh returned that stale result; the live VX store froze at the first bar (13 overnight fire tags came out UNKNOWN / VX1_STALE). A fresh process always looked fine, so it took an instrumented copy of the module to see it. Rule: store the promise first, then clear it when it settles (`const p = (async () => {...})(); inflight = p; p.finally(() => { if (inflight === p) inflight = null; })`), and test a single process refreshing twice with data appended in between (scripts/test_vx_term_structure.mjs test 8 fails on the old code). reconciliation.js and the step-down cache await before their cleanup, so they were unaffected.
+
+<a id="cv-123"></a>
+
+- **No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code.**
+
+2026-11-23: scripts/swing10_fade_tags.mjs and scripts/swing10_forward_read.mjs were wired into run_daily_calibration.sh as `bash -c 'ulimit -v 6000000; /usr/bin/node ...'`. /usr/bin/node is Node 18.19, whose undici reserves a large WebAssembly memory block at start-up; under the virtual-memory cap it died with `RangeError: WebAssembly.instantiate(): Out of memory: wasm memory` and exit 1 within a second, EVERY night since 2026-11-15. Nothing flagged it: the step is non-fatal, the failure sat in a 90,000-line log, and the board counter (public/forward_shadow_counts.json swing10Tag) simply stayed 0 / 0 while its table never grew (516 tags were back-filled once found). Rule: never cap Node steps with `ulimit -v`; use `node --max-old-space-size=N`. Check a step's exit code in job_timings (step, exit_code) when a forward counter sits at zero while its source data keeps growing.
