@@ -4,7 +4,7 @@ Status: SPEC, not a pre-registration. Nothing here changes live trading. Each co
 
 Origin: the user's "v2 spec" (Models 1A FFD, 1B HMM, 2A VaR / fractional Kelly) was never saved in the repo; only Gemini's review of it (user message 2026-11-18 20:25 ET) and the implied-volatility add-on (2026-11-18 20:52 ET) were pasted. v3 rebuilds v2 from those references, applies Gemini's three tweaks, adds the IV add-on, adds risk management that scales size as the account grows (user 2026-11-22), and corrects what the 2026-11-19 VX suite audit found (section 7). User priority (2026-11-18): (1) Globex model, (2) trade-management model; market-mechanics setups first, levels as context (memory project_market_mechanics_first_levels_as_context_20261118).
 
-> **Plain names (2026-11-23, user request):** Model G = **Globex Regime Gauge**, Model T = **Trade Manager**, Model R = **Risk Governor**. Full glossary: docs/MODEL_NAMES_GLOSSARY.md. The shorthand below is kept as the identifier.
+> **Plain names (2026-11-23, user request):** Model G = **Overnight: Quiet or Wild?**, Model T = **Exit & Stop Tests**, Model R = **Position Size & Halts**. Full glossary: docs/MODEL_NAMES_GLOSSARY.md. The shorthand below is kept as the identifier.
 
 ## 0. Names
 

@@ -127,7 +127,7 @@ function ModelChartCard({ chart }) {
 }
 
 export default function ModelHistorySection({ board }) {
-  const title = 'Model Test History';
+  const title = 'Past Model Tests';
   if (!board) {
     return (
       <div style={cardBox}>
