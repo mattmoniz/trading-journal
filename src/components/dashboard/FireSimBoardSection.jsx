@@ -475,7 +475,7 @@ function LevelConvictionDetails({ lc }) {
 }
 
 export default function FireSimBoardSection({ board }) {
-  const title = 'Every-fire tick sim & shrinkage';
+  const title = 'Every-Fire Board (tick sim)';
   if (!board) return <div style={cardBox}><CardHead title={title} badge="Watch only" /><div style={{ ...smallText, color: MC.amber }}>learning_monitor.json has no fire-sim board yet (fills at the nightly build).</div></div>;
   if (board.state !== 'OK') return <div style={cardBox}><CardHead title={title} badge="Watch only" badgeColor={MC.amber} /><div style={{ ...smallText, color: MC.amber }}>Unavailable: {board.error || board.state}</div></div>;
 

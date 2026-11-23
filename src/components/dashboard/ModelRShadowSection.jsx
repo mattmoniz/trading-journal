@@ -2,7 +2,7 @@ import React from 'react';
 import NextSteps from './NextSteps.jsx';
 import { MC, cardBox, subBox, smallText, CardHead, KpiTile, KvRow, DetailsToggle, numStyle } from './MonitorPrimitives.jsx';
 
-// Risk model (shadow) card (J17, cv-110 / cv-112): counts only from scratch/fire_sim/model_r_shadow.json, no P&L.
+// Risk Governor (shadow) card (J17, cv-110 / cv-112): counts only from scratch/fire_sim/model_r_shadow.json, no P&L.
 const VETO_LABELS = [
   ['cushion', 'Cushion <= 0'],
   ['var_missing', 'VaR missing'],
@@ -18,7 +18,7 @@ function fmtDist(dist) {
 }
 
 export default function ModelRShadowSection({ board }) {
-  const title = 'Risk model (shadow)';
+  const title = 'Risk Governor (shadow)';
   if (!board || board.state === 'NO_DATA') {
     return (
       <div style={cardBox}>

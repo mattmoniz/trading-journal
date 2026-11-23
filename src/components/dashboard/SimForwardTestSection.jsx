@@ -36,7 +36,7 @@ export default function SimForwardTestSection({ board, forwardVariants, sim1Step
   const newForwardBlock = (
     <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(148, 163, 184, 0.16)', display: 'flex', flexDirection: 'column', gap: 6 }}>
       <div style={{ fontSize: 11.5, fontWeight: 700, color: MC.muted, textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-        Forward tests (new)
+        Shadow Tests & Step-Down
       </div>
       {!fvOk ? (
         <>

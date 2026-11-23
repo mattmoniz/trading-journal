@@ -18,7 +18,7 @@ const KIND_ROWS = [
 ];
 
 export default function VxRegimeTagsSection({ board }) {
-  const title = 'VX regime tags';
+  const title = 'VX Curve Tags';
   if (!board || board.state === 'NO_DATA') {
     return (
       <div style={cardBox}>

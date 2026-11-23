@@ -5003,12 +5003,12 @@ function monPulseMatrixHtml(d) {
   const rows = [
     row('sm-box', 'Next-hr range', sm && sm.state === 'OK' ? ((sm.era?.forwardDays || 0) + '/60 fwd · ' + (sm.daily?.length || 0) + 'd') : ((sm && sm.state) || 'no data'), sm && sm.state === 'OK' ? '#a78bfa' : '#f59e0b'),
     row('h60-box', '60-min model', h60 && h60.state === 'OK' ? ((h60.sessions || 0) + 'd · ' + (h60.fires || 0) + ' fires') : ((h60 && h60.state) || 'awaiting close'), h60 && h60.state === 'OK' ? '#f59e0b' : 'var(--dim)'),
-    row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + (fs.headlineBand || 'STRESS (LIVE missing)') + ' ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
-    row('mr-box', 'Risk model (shadow)', monEsc(mrVal), mr && mr.state === 'OK' ? (((mrS.breaches || 0) > 0 || mrS.haltedFinal) ? '#ef4444' : '#a78bfa') : '#f59e0b'),
-    row('vx-box', 'VX regime tags', monEsc(vxVal), vx && vx.state === 'OK' ? '#14b8a6' : '#f59e0b'),
-    row('mh-box', 'Tested models', mh && (!mh.state || mh.state === 'OK') ? ((mh.charts || []).length + ' read tests') : ((mh && mh.state) || 'no data'), '#f59e0b'),
+    row('fs-box', 'Every-Fire Board', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + (fs.headlineBand || 'STRESS (LIVE missing)') + ' ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
+    row('mr-box', 'Risk Governor (shadow)', monEsc(mrVal), mr && mr.state === 'OK' ? (((mrS.breaches || 0) > 0 || mrS.haltedFinal) ? '#ef4444' : '#a78bfa') : '#f59e0b'),
+    row('vx-box', 'VX Curve Tags', monEsc(vxVal), vx && vx.state === 'OK' ? '#14b8a6' : '#f59e0b'),
+    row('mh-box', 'Model Test History', mh && (!mh.state || mh.state === 'OK') ? ((mh.charts || []).length + ' read tests') : ((mh && mh.state) || 'no data'), '#f59e0b'),
     row('av-box', 'Argon pullback', av && av.state === 'OK' ? ((av.daemon?.state || 'NO HB') + ' · ' + (av.forward?.cand?.n || 0) + '/' + (av.forward?.ffc?.n || 0)) : ((av && av.state) || 'no data'), av && av.daemon?.state === 'LIVE' ? '#22c55e' : '#f59e0b'),
-    row('oa-box', 'OVN order-flow', oa && oa.state === 'OK' ? ('Res ' + (oa.research?.completeNights || 0) + '/15 · Live ' + (oa.live?.completeNights || 0)) : ((oa && oa.state) || 'no data'), oa && oa.state === 'OK' ? '#a78bfa' : '#f59e0b'),
+    row('oa-box', 'Overnight Flow', oa && oa.state === 'OK' ? ('Res ' + (oa.research?.completeNights || 0) + '/15 · Live ' + (oa.live?.completeNights || 0)) : ((oa && oa.state) || 'no data'), oa && oa.state === 'OK' ? '#a78bfa' : '#f59e0b'),
     row('cs-box', 'Capitulation', cs && cs.state === 'OK' ? ((cs.totals?.sig || 0) + ' sig / ' + (cs.totals?.fwd || 0) + ' fwd') : ((cs && cs.state) || 'no data'), cs && cs.state === 'OK' ? '#22c55e' : '#f59e0b'),
     row('lc-box', 'Level confluence', lc && lc.state === 'OK' ? (((lc.setups || []).reduce((a, s) => a + (s.n || 0), 0)) + ' tagged / ' + (lc.floor || 0)) : ((lc && lc.state) || 'no data'), lc && lc.state === 'OK' ? '#a78bfa' : '#f59e0b'),
     row('tc-box', 'Tell context', tc && tc.state === 'OK' ? ((tc.span?.rows || 0) + ' fires · ' + (tc.span?.days || 0) + 'd') : ((tc && tc.state) || 'no data'), tc && tc.state === 'OK' ? '#22c55e' : '#f59e0b'),
@@ -5333,7 +5333,7 @@ function simForwardBox(d) {
   };
   const newRows = (function () {
     const notStartedRow = (label) => '<div class="mon-sub" style="padding:5px 9px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="font-size:12.5px;font-weight:600">' + monEsc(label) + '</span>' + monPill('not started', '#94a3b8') + '</div>';
-    let h = '<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(148,163,184,0.16)"><div style="font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Forward tests (new)</div>';
+    let h = '<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(148,163,184,0.16)"><div style="font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Shadow Tests &amp; Step-Down</div>';
     if (fv && fv.state === 'OK') {
       const le = fv.laterEntry || {}, amt = le.amtTell || {}, vac = le.vacuumExp || {}, tr = fv.trun || {};
       h += sRow('Later-entry AMT tell (J15)', (amt.days || 0) + '/' + (amt.targetDays || 25) + 'd', amt.fires || 0, amt.targetFires || 120,
@@ -5517,7 +5517,7 @@ function fsCumChartHtml(cumPnl) {
   return '<div class="mon-sub" style="margin-bottom:6px">' + ctrls + '<canvas id="fs-cum-canvas" class="equity" style="height:170px;margin:4px 0 6px"></canvas>' + legHtml + note + '</div>';
 }
 function fireSimBoardBox(d) {
-  const f = d && d.learning && d.learning.fireSimBoard, T = 'Every-fire tick sim &amp; shrinkage', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(2)), tone = x => (x == null ? 'var(--text)' : Number(x) >= 0 ? '#22c55e' : '#ef4444');
+  const f = d && d.learning && d.learning.fireSimBoard, T = 'Every-Fire Board (tick sim)', usd = x => (x == null ? 'n/a' : (x >= 0 ? '+$' : '-$') + Math.abs(Number(x)).toFixed(2)), tone = x => (x == null ? 'var(--text)' : Number(x) >= 0 ? '#22c55e' : '#ef4444');
   if (!f || f.state !== 'OK') return monBox('fs-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No fire-sim board yet (fills at nightly build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>', { badge: 'Watch only', badgeColor: '#8b5cf6' });
   const c = f.counts || {}, g = f.liveGap, ov = g && g.overall;
   const ciStr = ci => (Array.isArray(ci) && ci.length === 2 ? '[' + usd(ci[0]) + ', ' + usd(ci[1]) + ']' : null);
@@ -5641,7 +5641,7 @@ function fireSimBoardBox(d) {
   });
 }
 function modelRShadowBox(d) {
-  const mr = d && d.learning && d.learning.modelRShadow, T = 'Risk model (shadow)';
+  const mr = d && d.learning && d.learning.modelRShadow, T = 'Risk Governor (shadow)';
   const nx = mr && mr.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(mr.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(mr.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(mr.next.ifFailed) + '</div></div>' : '';
   if (!mr || mr.state === 'NO_DATA') {
     const det = (mr && mr.rule ? '<div>' + monEsc(mr.rule) + '</div>' : '') + nx;
@@ -5676,7 +5676,7 @@ function modelRShadowBox(d) {
   });
 }
 function vxRegimeTagsBox(d) {
-  const vx = d && d.learning && d.learning.vxRegimeTags, T = 'VX regime tags';
+  const vx = d && d.learning && d.learning.vxRegimeTags, T = 'VX Curve Tags';
   const nx = vx && vx.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(vx.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(vx.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(vx.next.ifFailed) + '</div></div>' : '';
   if (!vx || vx.state === 'NO_DATA') {
     const det = (vx && vx.rule ? '<div>' + monEsc(vx.rule) + '</div>' : '') + nx;
@@ -5718,7 +5718,7 @@ function vxRegimeTagsBox(d) {
   });
 }
 function modelHistoryBox(d) {
-  const mh = d && d.learning && d.learning.modelHistory, T = 'Tested models (history)';
+  const mh = d && d.learning && d.learning.modelHistory, T = 'Model Test History';
   if (!mh) return monBox('mh-box', T, '<div style="font-size:12.5px;color:#f59e0b">The summary has no model history yet (fills at nightly build).</div>', { badge: 'Read history', badgeColor: '#f59e0b' });
   if (mh.state && mh.state !== 'OK') return monBox('mh-box', T, '<div style="font-size:12.5px;color:#f59e0b">Unavailable: ' + monEsc(mh.error || mh.state) + '</div>', { badge: 'Read history', badgeColor: '#f59e0b' });
   const charts = mh.charts || [], BASE = ['#22c55e', '#f59e0b', '#a78bfa', '#14b8a6'];

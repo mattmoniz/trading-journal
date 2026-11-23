@@ -95,28 +95,28 @@ function buildPulseRows(data, ms) {
   return [
     {
       id: 'fs-box',
-      name: 'Every-fire tick sim',
+      name: 'Every-Fire Board',
       summary: fsSummary,
       badge: !fs || fs.state !== 'OK' ? 'Pending' : 'Watch only',
       color: !fs || fs.state !== 'OK' ? C.amber : C.purple,
     },
     {
       id: 'mr-box',
-      name: 'Risk model (shadow)',
+      name: 'Risk Governor (shadow)',
       summary: mrSummary,
       badge: !mr || mr.state !== 'OK' ? 'Not started' : 'Counts only',
       color: !mr || mr.state !== 'OK' ? C.amber : ((mrS.breaches || 0) > 0 || mrS.haltedFinal ? C.red : C.purple),
     },
     {
       id: 'vx-box',
-      name: 'VX regime tags',
+      name: 'VX Curve Tags',
       summary: vxSummary,
       badge: !vx || vx.state !== 'OK' ? 'Not started' : 'Counts only',
       color: !vx || vx.state !== 'OK' ? C.amber : MC.teal,
     },
     {
       id: 'mh-box',
-      name: 'Tested models (history)',
+      name: 'Model Test History',
       summary: !mh ? 'not built yet' : (mh.state && mh.state !== 'OK' ? (mh.error || mh.state) : `${(mh.charts || []).length} read tests`),
       badge: !mh || (mh.state && mh.state !== 'OK') ? 'Pending' : 'Read history',
       color: C.amber,
