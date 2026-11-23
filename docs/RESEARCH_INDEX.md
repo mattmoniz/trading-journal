@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-202 documents · 399 looks since 2026-10-25 · 1321 claims since 2026-10-25
+203 documents · 404 looks since 2026-10-25 · 1326 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1109,6 +1109,11 @@ Pre-registration: Model T Trade-Management `T-run` (`RUNNER_PLAIN` & `RUNNER_SNA
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
+## VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122
+Pre-registration: liquidity pull (VACUUM_EXP) tight-stop shadow variant (2026-11-22)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1211,3 +1216,8 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #450 2026-11-22 `stop_sweep_sim_vs_recorded_gap_20261122` (EXPLORE, 0 tests) prereg: none (diagnostic); script: ad hoc (session transcript 2026-11-22); claim: none
 - #451 2026-11-22 `mm_family_robustness_20261122` (EXPLORE, 0 tests) prereg: none (diagnostic); script: ad hoc (session 2026-11-22); claim: none
 - #452 2026-11-22 `fire_sim_delay_sensitivity_20261122` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/delay_sensitivity.py; claim: none
+- #453 2026-11-22 `globex_exit_variants_explore_20261122` (EXPLORE, 3 tests) prereg: none; script: scripts/fire_sim/globex_exit_variants.py; claim: globex_exit_variants_explore_20261122
+- #454 2026-11-22 `globex_targets_vacuum_explore_20261122` (EXPLORE, 7 tests) prereg: none; script: scripts/fire_sim/globex_targets_vacuum.py; claim: globex_targets_vacuum_explore_20261122
+- #455 2026-11-22 `last_week_counterfactual_cuts_20261122` (EXPLORE, 0 tests) prereg: none (descriptive, user question); script: ad hoc (session 2026-11-22); claim: none
+- #456 2026-11-22 `mm_context_alignment_explore_20261122` (EXPLORE, 3 tests) prereg: none; script: scripts/fire_sim/mm_context_alignment.py; claim: mm_context_alignment_explore_20261122
+- #461 2026-11-22 `globex_long_breakdown_20261122` (EXPLORE, 0 tests) prereg: none (descriptive); script: ad hoc (session 2026-11-22); claim: none
