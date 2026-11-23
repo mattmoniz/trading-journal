@@ -204,7 +204,16 @@ def test_no_fires_before_20261123():
               and counts['later_entry']['cohorts']['AMT_TELL']['by_direction']['SHORT']['fires'] == 0
               and counts['later_entry']['cohorts']['VACUUM_EXP']['progress']['fires'] == 0
               and counts['later_entry']['cohorts']['VACUUM_EXP']['skipped_taken_no_setup'] == 0
-              and counts['trun']['read_trigger']['fires'] == 0, counts)
+              and counts['trun']['read_trigger']['fires'] == 0
+              and counts['vacuum_tight_stop']['arms']['BASE']['fires'] == 0
+              and counts['vacuum_tight_stop']['arms']['TIGHT_075']['fires'] == 0
+              and counts['vacuum_tight_stop']['by_session']['GLOBEX']['fires'] == 0
+              and counts['vacuum_tight_stop']['by_session']['GLOBEX']['nights'] == 0
+              and counts['vacuum_tight_stop']['by_session']['GLOBEX']['progress']['fires_progress'] == '0 / 60'
+              and counts['vacuum_tight_stop']['by_session']['GLOBEX']['progress']['nights_progress'] == '0 / 20'
+              and counts['vacuum_tight_stop']['by_session']['RTH']['fires'] == 0
+              and (not counts['vacuum_tight_stop']['read_trigger']['ready_for_read']), counts)
+        _assert_no_forbidden_keys_or_values(counts)
         check('pre_start_no_wm', not os.path.exists(wm_p), 'watermark should not advance when 0 sessions >= 2026-11-23')
 
 
@@ -308,8 +317,8 @@ def test_hand_traced_arms_and_eligibility():
         check('stdout_no_pnl', 'dollar' not in stdout_text and '$' not in stdout_text and 'mean' not in stdout_text, stdout_text)
 
         out_df = pd.read_parquet(out_p)
-        # Expected rows: id=101 (2 arms), id=102 (2 arms), id=103 (3 arms) => 7 rows
-        check('eligible_row_count', len(out_df) == 7, out_df[['prereg', 'cohort', 'arm', 'id']])
+        # Expected rows: id=101 (2 arms), id=102 (2 later_entry + 2 vacuum_tight_stop arms), id=103 (3 arms) => 9 rows
+        check('eligible_row_count', len(out_df) == 9, out_df[['prereg', 'cohort', 'arm', 'id']])
         check('excluded_ids_absent', set(out_df['id']) == {101, 102, 103}, set(out_df['id']))
 
         # Check AMT_TELL hand-traced values
@@ -319,10 +328,12 @@ def test_hand_traced_arms_and_eligibility():
         check('amt_later90_exact', r101_d['delay_s'] == 90.0 and r101_d['dollars'] == 27.0 and r101_d['entry'] == 19995.25, r101_d.to_dict())
         check('amt_same_exit', r101_b['t_exit'] == r101_d['t_exit'] and r101_b['exit'] == r101_d['exit'], (r101_b.to_dict(), r101_d.to_dict()))
 
-        # Check VACUUM_EXP hand-traced values
-        r102_b = out_df[(out_df['id'] == 102) & (out_df['arm'] == 'LIVE_BASELINE')].iloc[0]
-        r102_d = out_df[(out_df['id'] == 102) & (out_df['arm'] == 'LATER_60')].iloc[0]
+        # Check VACUUM_EXP hand-traced values (and BASE reuse parity with later_entry LIVE_BASELINE)
+        r102_b = out_df[(out_df['id'] == 102) & (out_df['prereg'] == 'later_entry') & (out_df['arm'] == 'LIVE_BASELINE')].iloc[0]
+        r102_d = out_df[(out_df['id'] == 102) & (out_df['prereg'] == 'later_entry') & (out_df['arm'] == 'LATER_60')].iloc[0]
+        r102_vt_b = out_df[(out_df['id'] == 102) & (out_df['prereg'] == 'vacuum_tight_stop') & (out_df['arm'] == 'BASE')].iloc[0]
         check('vac_baseline_exact', r102_b['delay_s'] == 11.63 and r102_b['filled'] and r102_b['dollars'] == 11.0, r102_b.to_dict())
+        check('vac_tight_base_matches_le', r102_vt_b['delay_s'] == r102_b['delay_s'] and r102_vt_b['entry'] == r102_b['entry'] and r102_vt_b['dollars'] == r102_b['dollars'], r102_vt_b.to_dict())
         check('vac_later60_unfilled', r102_d['delay_s'] == 60.0 and (not r102_d['filled']) and r102_d['outcome'] == 'UNFILLED' and r102_d['dollars'] == 0.0, r102_d.to_dict())
 
         # Check T-run hand-traced values: identical entry across all 3 arms; only post-touch exit differs
@@ -361,7 +372,7 @@ def test_hand_traced_arms_and_eligibility():
             vacuum_skipped_loader=lambda fs: [],
         )
         df_inc = pd.read_parquet(out_p)
-        check('idempotent_incremental', len(df_inc) == 7 and np.array_equal(df_inc['dollars'].values, out_df['dollars'].values), len(df_inc))
+        check('idempotent_incremental', len(df_inc) == 9 and np.array_equal(df_inc['dollars'].values, out_df['dollars'].values), len(df_inc))
 
         FV.run_forward_variants(
             sim_path=sim_p, fires_path=fires_p, live_lag_path=lag_p,
@@ -376,7 +387,7 @@ def test_hand_traced_arms_and_eligibility():
             vacuum_skipped_loader=lambda fs: [],
         )
         df_bf = pd.read_parquet(out_p)
-        check('idempotent_backfill', len(df_bf) == 7 and np.array_equal(df_bf['dollars'].values, out_df['dollars'].values), len(df_bf))
+        check('idempotent_backfill', len(df_bf) == 9 and np.array_equal(df_bf['dollars'].values, out_df['dollars'].values), len(df_bf))
 
 
 def test_predicate_causal_poisoned_future_forecast():
@@ -609,10 +620,190 @@ def test_amendment_a1_tell_population_and_vacuum_counts():
         check('a1_db_readonly_smoke', isinstance(db_tells, list) and isinstance(db_vac, list), (type(db_tells), type(db_vac)))
 
 
+def test_vacuum_tight_stop_prereg():
+    """Hand-traced VACUUM_EXP tight-stop tests (prereg docs/VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md):
+    1) Tighter stop hit while designed stop survives
+    2) Both survive -> identical BASE and TIGHT_075 results
+    3) Stop distance floor at 1 tick (0.25 pt) from entry
+    4) VACUUM_EXP_TURN_* and pre-2026-11-23 excluded
+    5) BASE simulation reused from later_entry LIVE_BASELINE (3 calls/fire, not 4; identical rows)
+    6) Blind counts JSON (per-session RTH/Globex, LONG/SHORT/pooled, progress n/60 & nights/20, zero dollar keys).
+    """
+    # Direct 1-tick floor checks on compute_tight_stop
+    check('tight_stop_long_floor_1tick', FV.compute_tight_stop(20000.25, 20000.0, +1) == 20000.0,
+          FV.compute_tight_stop(20000.25, 20000.0, +1))
+    check('tight_stop_short_floor_1tick', FV.compute_tight_stop(19999.75, 20000.0, -1) == 20000.0,
+          FV.compute_tight_stop(19999.75, 20000.0, -1))
+    check('tight_stop_long_through_floor', FV.compute_tight_stop(19999.0, 20000.0, +1) == 19998.75,
+          FV.compute_tight_stop(19999.0, 20000.0, +1))
+    check('tight_stop_short_through_floor', FV.compute_tight_stop(20001.0, 20000.0, -1) == 20001.25,
+          FV.compute_tight_stop(20001.0, 20000.0, -1))
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        fires_p = os.path.join(tmp, 'fires.parquet')
+        lag_p = os.path.join(tmp, 'live_lag.json')
+        live_dir = os.path.join(tmp, 'live')
+        out_p = os.path.join(tmp, 'forward_variants.parquet')
+        cnt_p = os.path.join(tmp, 'forward_variants_counts.json')
+        wm_p = os.path.join(tmp, 'wm.txt')
+        os.makedirs(live_dir, exist_ok=True)
+        with open(lag_p, 'w') as f:
+            json.dump(_mock_live_lag(), f)
+
+        d = '2026-11-23'
+        rows = [
+            # 301: Globex LONG where TIGHT_075 stops out and BASE survives
+            _make_fire_row(301, d, '2026-11-22 20:00:00', f'{d} 02:00:00', 'VACUUM_EXP_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20000.0, stop=19980.0, t1=25000.0,
+                           session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
+            # 302: RTH SHORT where BOTH survive -> identical BASE and TIGHT_075
+            _make_fire_row(302, d, f'{d} 10:00:00', f'{d} 12:00:00', 'VACUUM_EXP_SHORT', is_long=0,
+                           entry_lo=20000.0, entry_hi=20000.0, stop=20020.0, t1=15000.0,
+                           session='RTH', sim_exit_model='TIMED_VOLBAR_30'),
+            # 303: Globex LONG with 0.25 pt (1-tick) stop distance -> floored at 1 tick (20000.0 from entry 20000.25)
+            _make_fire_row(303, d, '2026-11-22 21:00:00', f'{d} 03:00:00', 'VACUUM_EXP_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20000.0, stop=20000.0, t1=25000.0,
+                           session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
+            # Excluded: VACUUM_EXP_TURN_LONG on 2026-11-23 and VACUUM_EXP_LONG before 2026-11-23
+            _make_fire_row(304, d, '2026-11-22 20:30:00', f'{d} 02:30:00', 'VACUUM_EXP_TURN_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20000.0, stop=19980.0, t1=25000.0,
+                           session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
+            _make_fire_row(305, '2026-11-20', '2026-11-20 01:00:00', '2026-11-20 03:00:00', 'VACUUM_EXP_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20000.0, stop=19980.0, t1=25000.0,
+                           session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
+        ]
+        df = pd.DataFrame(rows)
+        df.to_parquet(sim_p, index=False)
+        df.to_parquet(fires_p, index=False)
+
+        ticks = pd.DataFrame([
+            # Fire 301 (t_dec=7200.0, lag 11.63 -> 7211.63): fill at 7212.0 px=20000.0 -> entry=20000.25
+            # BASE stop=19980.0, TIGHT_075 stop=20000.25 - 0.75*20.25 = 19985.0625
+            # Dip to 19984.0 at 7240.0 stops TIGHT_075 (exit=19983.75, dollars=-35.0); BASE survives to 7280.0 px=20010.0 (exit=20009.75, dollars=+17.0)
+            {'sec': 7212.0, 'price': 20000.0, 'size': 100},
+            {'sec': 7240.0, 'price': 19984.0, 'size': 5000},
+            {'sec': 7260.0, 'price': 20002.0, 'size': 100},
+            {'sec': 7280.0, 'price': 20010.0, 'size': 10000},
+            # Fire 303 (t_dec=10800.0, lag 11.63 -> 10811.63): fill at 10812.0 px=20000.0 -> entry=20000.25
+            # stop_designed=20000.0 -> orig_dist=0.25 -> floored at 1 tick (0.25) -> tight_stop=20000.0
+            # Tick at 10820.0 px=20000.25 does NOT stop out; tick at 10840.0 px=20000.0 DOES stop out at 10840.0 (exit=19999.75, dollars=-3.0)
+            {'sec': 10812.0, 'price': 20000.0, 'size': 100},
+            {'sec': 10820.0, 'price': 20000.25, 'size': 5000},
+            {'sec': 10840.0, 'price': 20000.0, 'size': 5000},
+            {'sec': 10860.0, 'price': 20005.0, 'size': 10000},
+            # Fire 302 (RTH 10:00:00 = 57600.0, lag 11.63 -> 57611.63): fill at 57612.0 px=20000.0 -> entry=19999.75
+            # BASE stop=20020.0, TIGHT_075 stop=19999.75 + 0.75*20.25 = 20014.9375
+            # Max adverse excursion is 20010.0 (< 20014.9375) -> BOTH survive to 57680.0 px=19990.0 (exit=19990.25, dollars=+17.0)
+            {'sec': 57612.0, 'price': 20000.0, 'size': 100},
+            {'sec': 57640.0, 'price': 20010.0, 'size': 5000},
+            {'sec': 57660.0, 'price': 19998.0, 'size': 100},
+            {'sec': 57680.0, 'price': 19990.0, 'size': 10000},
+        ])
+
+        orig_sim = FV.simulate_volbar_timed_fire
+        sim_calls = []
+
+        def counting_sim(*args, **kwargs):
+            sim_calls.append((args[3], args[8], args[9].name, args[9].delay_s))
+            return orig_sim(*args, **kwargs)
+
+        buf = io.StringIO()
+        FV.simulate_volbar_timed_fire = counting_sim
+        try:
+            with contextlib.redirect_stdout(buf):
+                counts = FV.run_forward_variants(
+                    sim_path=sim_p, fires_path=fires_p, live_lag_path=lag_p,
+                    minutes_path=None, live_dir=live_dir, out_path=out_p,
+                    counts_out_path=cnt_p, watermark_path=wm_p,
+                    now_utc_us=store.session_close_utc_us(d) + 1000,
+                    tick_loader=lambda _d: ticks,
+                    excluded_dates=set(),
+                    amt_tell_cfg=_mock_amt_tell_cfg(),
+                    tell_loader=lambda fs, cfg: [],
+                    vacuum_skipped_loader=lambda fs: [],
+                )
+        finally:
+            FV.simulate_volbar_timed_fire = orig_sim
+
+        # 3 eligible VACUUM_EXP fires * 3 distinct simulations (BASE shared, LATER_60, TIGHT_075) = 9 (NOT 12)
+        check('vac_tight_reuses_base_call_count', len(sim_calls) == 9, f'expected 9 calls, got {len(sim_calls)}: {sim_calls}')
+
+        stdout_text = buf.getvalue().lower()
+        check('vac_tight_stdout_no_pnl', 'dollar' not in stdout_text and '$' not in stdout_text and 'mean' not in stdout_text, stdout_text)
+
+        out_df = pd.read_parquet(out_p)
+        vt_df = out_df[out_df['prereg'] == FV.PREREG_VACUUM_TIGHT_STOP]
+        le_df = out_df[out_df['prereg'] == FV.PREREG_LATER_ENTRY]
+        check('vac_tight_excluded_turn_and_pre', set(vt_df['id']) == {301, 302, 303}, set(vt_df['id']))
+        check('vac_tight_row_count', len(vt_df) == 6, len(vt_df))
+
+        # Verify BASE row identity against later_entry LIVE_BASELINE for every fire
+        id_cols = ['filled', 'fill_mode', 'outcome', 'dollars', 'entry', 'exit', 't_entry', 't_exit', 'mae_pts', 'mfe_pts']
+        for fid in (301, 302, 303):
+            b_vt = vt_df[(vt_df['id'] == fid) & (vt_df['arm'] == 'BASE')].iloc[0]
+            b_le = le_df[(le_df['id'] == fid) & (le_df['arm'] == 'LIVE_BASELINE')].iloc[0]
+            for c in id_cols:
+                check(f'base_reuse_identity_{fid}_{c}', b_vt[c] == b_le[c], (fid, c, b_vt[c], b_le[c]))
+
+        # Fire 301: tighter stop hit, designed survives
+        r301_b = vt_df[(vt_df['id'] == 301) & (vt_df['arm'] == 'BASE')].iloc[0]
+        r301_t = vt_df[(vt_df['id'] == 301) & (vt_df['arm'] == 'TIGHT_075')].iloc[0]
+        check('vac_tight_301_same_entry', r301_b['entry'] == r301_t['entry'] == 20000.25 and r301_b['t_entry'] == r301_t['t_entry'] == 7212.0,
+              (r301_b.to_dict(), r301_t.to_dict()))
+        check('vac_tight_301_base_survives', r301_b['outcome'] == 'TIME_EXPIRED' and r301_b['t_exit'] == 7280.0 and r301_b['dollars'] == 17.0,
+              r301_b.to_dict())
+        check('vac_tight_301_tight_stops', r301_t['outcome'] == 'STOP_HIT' and r301_t['t_exit'] == 7240.0 and r301_t['exit'] == 19983.75 and r301_t['dollars'] == -35.0,
+              r301_t.to_dict())
+
+        # Fire 302: both survive -> identical result
+        r302_b = vt_df[(vt_df['id'] == 302) & (vt_df['arm'] == 'BASE')].iloc[0]
+        r302_t = vt_df[(vt_df['id'] == 302) & (vt_df['arm'] == 'TIGHT_075')].iloc[0]
+        for c in id_cols:
+            check(f'vac_tight_302_identical_{c}', r302_b[c] == r302_t[c], (c, r302_b[c], r302_t[c]))
+        check('vac_tight_302_exact', r302_b['outcome'] == 'TIME_EXPIRED' and r302_b['entry'] == 19999.75 and r302_b['dollars'] == 17.0,
+              r302_b.to_dict())
+
+        # Fire 303: 1-tick floor stops at 10840.0 (not 10820.0)
+        r303_t = vt_df[(vt_df['id'] == 303) & (vt_df['arm'] == 'TIGHT_075')].iloc[0]
+        check('vac_tight_303_1tick_floor_exit', r303_t['outcome'] == 'STOP_HIT' and r303_t['t_exit'] == 10840.0 and r303_t['exit'] == 19999.75 and r303_t['dollars'] == -3.0,
+              r303_t.to_dict())
+
+        # Counts JSON: zero dollar keys, exact per-session and per-direction counts & progress
+        disk_counts = json.load(open(cnt_p))
+        _assert_no_forbidden_keys_or_values(disk_counts)
+        vt_c = disk_counts['vacuum_tight_stop']
+        check('vac_tight_counts_gbx',
+              vt_c['by_session']['GLOBEX']['fires'] == 2
+              and vt_c['by_session']['GLOBEX']['nights'] == 1
+              and vt_c['by_session']['GLOBEX']['by_direction']['LONG']['fires'] == 2
+              and vt_c['by_session']['GLOBEX']['by_direction']['SHORT']['fires'] == 0
+              and vt_c['by_session']['GLOBEX']['by_direction']['pooled']['fires'] == 2
+              and vt_c['by_session']['GLOBEX']['progress']['fires_progress'] == '2 / 60'
+              and vt_c['by_session']['GLOBEX']['progress']['nights_progress'] == '1 / 20',
+              vt_c['by_session']['GLOBEX'])
+        check('vac_tight_counts_rth',
+              vt_c['by_session']['RTH']['fires'] == 1
+              and vt_c['by_session']['RTH']['days'] == 1
+              and vt_c['by_session']['RTH']['by_direction']['LONG']['fires'] == 0
+              and vt_c['by_session']['RTH']['by_direction']['SHORT']['fires'] == 1
+              and vt_c['by_session']['RTH']['by_direction']['pooled']['fires'] == 1,
+              vt_c['by_session']['RTH'])
+        check('vac_tight_counts_pooled_and_trig',
+              vt_c['by_direction']['LONG']['fires'] == 2
+              and vt_c['by_direction']['SHORT']['fires'] == 1
+              and vt_c['by_direction']['pooled']['fires'] == 3
+              and vt_c['read_trigger']['globex_fires_progress'] == '2 / 60'
+              and vt_c['read_trigger']['globex_nights_progress'] == '1 / 20'
+              and (not vt_c['read_trigger']['ready_for_read']),
+              vt_c)
+
+
 if __name__ == '__main__':
     test_no_fires_before_20261123()
     test_hand_traced_arms_and_eligibility()
     test_predicate_causal_poisoned_future_forecast()
     test_trun_exclusions_and_missing_jsonl()
     test_amendment_a1_tell_population_and_vacuum_counts()
+    test_vacuum_tight_stop_prereg()
     print(f'ALL {ok} FORWARD_VARIANTS TESTS PASSED')

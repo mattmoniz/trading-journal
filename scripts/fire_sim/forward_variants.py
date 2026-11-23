@@ -1,4 +1,4 @@
-"""Nightly forward-only shadow & trade-management variant tracker for two frozen preregs:
+"""Nightly forward-only shadow & trade-management variant tracker for three frozen preregs:
   1. docs/LATER_ENTRY_SHADOW_PREREG_20261122.md (status FROZEN at ef7cfd6, F_date = 2026-11-23; Amendment A1):
      - AMT_TELL (RTH, TIMED_STOP_120M; population from amt_tell_trades for AMT_TELL_ORDERS.barRule/.book
        with order_state IN ('LINKED','LINKED_B','LINKED_C','SKIPPED_LONG_OFF')): LIVE_BASELINE (12.83 s) vs LATER_90 (90.0 s)
@@ -8,6 +8,11 @@
        excluding eval_head1.exclusions sessions:
        DESIGNED vs RUNNER_PLAIN vs RUNNER_SNAP on LIVE delay band with causal head1_range_expanding
        reading Head 1 forecasts from scratch/msm/live/<date>.jsonl.
+  3. docs/VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md (status FROZEN at 4c26ad2, F_date = 2026-11-23):
+     - VACUUM_EXP_LONG / _SHORT (not _TURN_), RTH + Globex, TIMED_VOLBAR_30:
+       BASE (designed stop, frozen lag 11.63 s, fills.live_band; reused from later_entry VACUUM_EXP LIVE_BASELINE)
+       vs TIGHT_075 (stop distance x 0.75 from the same entry, floored at 1 tick = fills.TICK)
+       via fire_sim.simulate_volbar_timed_fire (scripts/msm/fire_sim.py#L343-L346).
 
 Incremental by session (watermark), idempotent, streams by session (hr-028).
 Writes per-fire per-arm results to scratch/fire_sim/forward_variants.parquet and
@@ -55,11 +60,12 @@ import leaderboard as LB
 if not os.path.exists(os.path.join(LB.ROOT, 'node_modules')) and os.path.exists(os.path.join(DATA_ROOT, 'node_modules')):
     LB.ROOT = DATA_ROOT
 
-from fills import Band, REALISTIC, live_band, resolve_live_delay
+from fills import Band, REALISTIC, TICK, live_band, resolve_live_delay
 from fire_sim import (
     simulate_fire,
     simulate_runner_plain,
     simulate_runner_snap,
+    simulate_volbar_timed_fire,
     session_close_sec,
 )
 from simulate_fires import (
@@ -79,6 +85,7 @@ READ_EARLIEST_DATE = '2027-01-08'
 # Prereg identifiers
 PREREG_LATER_ENTRY = 'later_entry'
 PREREG_TRUN = 'trun'
+PREREG_VACUUM_TIGHT_STOP = 'vacuum_tight_stop'
 
 # Later-entry frozen constants (docs/LATER_ENTRY_SHADOW_PREREG_20261122.md sections 3 & 4 + Amendment A1)
 AMT_TELL_SETUP_TYPES = ('AMT_TELL_LONG', 'AMT_TELL_SHORT')
@@ -118,6 +125,14 @@ HEAD1_START_S = 56100.0  # 09:35:00 ET (scripts/msm/sidecar.py#L15)
 HEAD1_END_S = 75600.0    # 15:00:00 ET (scripts/msm/sidecar.py#L15)
 TRUN_COHORT = 'TRUN_RTH_MM'
 TRUN_ARMS = ('DESIGNED', 'RUNNER_PLAIN', 'RUNNER_SNAP')
+
+# VACUUM_EXP tight-stop frozen constants (docs/VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md sections 3, 4, 5)
+VACUUM_TIGHT_STOP_COHORT = 'VACUUM_EXP'
+VACUUM_TIGHT_STOP_ARMS = ('BASE', 'TIGHT_075')
+VACUUM_TIGHT_STOP_MULT = 0.75
+VACUUM_TIGHT_STOP_TARGET_FIRES = 60
+VACUUM_TIGHT_STOP_TARGET_NIGHTS = 20
+VACUUM_TIGHT_STOP_CAP_SESSIONS = 60
 
 PARQUET_COLUMNS = [
     'prereg',
@@ -562,6 +577,32 @@ def is_trun_eligible(kind, session, sim_exit_model, t_dec, session_date, exclude
     return True
 
 
+def is_vacuum_tight_stop_eligible(setup_type, session, sim_exit_model):
+    """Return True iff fire belongs to VACUUM_EXP tight-stop population per VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md section 3."""
+    return (
+        str(setup_type) in VACUUM_EXP_SETUP_TYPES
+        and str(session) in ('RTH', 'GLOBEX')
+        and str(sim_exit_model) == 'TIMED_VOLBAR_30'
+    )
+
+
+def compute_tight_stop(entry, stop_designed, side, mult=VACUUM_TIGHT_STOP_MULT, min_dist=TICK):
+    """Return tightened stop at mult * stop distance from entry, floored at min_dist (1 tick) from entry."""
+    s = 1 if int(side) > 0 else -1
+    orig_dist = max(0.0, s * (float(entry) - float(stop_designed)))
+    tight_dist = max(float(min_dist), float(mult) * orig_dist)
+    return float(entry) - s * tight_dist
+
+
+def _simulate_volbar_30_arm(sec, px, size, t_dec, t_close, side, entry_lo, entry_hi, stop, band, rth):
+    """Simulate one TIMED_VOLBAR_30 arm via fire_sim.simulate_volbar_timed_fire (scripts/msm/fire_sim.py#L343-L346)."""
+    return simulate_volbar_timed_fire(
+        sec, px, size, t_dec, t_close, side,
+        float(entry_lo), float(entry_hi), float(stop),
+        band, vol_per_bar=500, hold_bars=30, rth=rth,
+    )
+
+
 def _has_valid_geometry(r):
     return (
         pd.notna(r.entry_zone_low)
@@ -611,7 +652,7 @@ def _format_variant_row(r, prereg, cohort, arm, delay_s, res, now_iso):
     }
 
 
-def simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, cohort, now_iso):
+def simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, cohort, now_iso, base_res=None):
     """Simulate baseline (live_band) vs delayed arm for one LATER_ENTRY fire (prereg section 4)."""
     cfg = LATER_ENTRY_COHORTS[cohort]
     t_dec = _ts_to_session_sec(r.fired_at, open_us)
@@ -632,14 +673,51 @@ def simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, cohort, n
 
     out = []
     for arm_name, band in ((cfg['baseline_arm'], band_base), (cfg['delayed_arm'], band_delay)):
-        res = simulate_fire_by_model(
-            sec, px, size, t_dec, t_close, side,
-            float(r.entry_zone_low), float(r.entry_zone_high),
-            float(r.stop_level), float(r.t1_level),
-            band, exit_model, rth=rth,
-        )
+        if arm_name == cfg['baseline_arm'] and base_res is not None:
+            res = base_res
+        elif exit_model == 'TIMED_VOLBAR_30':
+            res = _simulate_volbar_30_arm(
+                sec, px, size, t_dec, t_close, side,
+                r.entry_zone_low, r.entry_zone_high, r.stop_level, band, rth,
+            )
+        else:
+            res = simulate_fire_by_model(
+                sec, px, size, t_dec, t_close, side,
+                float(r.entry_zone_low), float(r.entry_zone_high),
+                float(r.stop_level), float(r.t1_level),
+                band, exit_model, rth=rth,
+            )
         out.append(_format_variant_row(r, PREREG_LATER_ENTRY, cohort, arm_name, band.delay_s, res, now_iso))
     return out
+
+
+def simulate_vacuum_tight_stop_fire(sec, px, size, r, open_us, sess_close_s, now_iso, base_res=None):
+    """Simulate BASE vs TIGHT_075 for one VACUUM_EXP fire per VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md sections 3 & 4."""
+    t_dec = _ts_to_session_sec(r.fired_at, open_us)
+    t_exp = _ts_to_session_sec(r.expires_at, open_us)
+    rth = (str(r.session) == 'RTH')
+    t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
+    side = 1 if int(r.is_long) == 1 else -1
+    stop_designed = float(r.stop_level)
+    band_base = live_band(VACUUM_EXP_LIVE_LAG_S)
+
+    res_base = base_res if base_res is not None else _simulate_volbar_30_arm(
+        sec, px, size, t_dec, t_close, side,
+        r.entry_zone_low, r.entry_zone_high, stop_designed, band_base, rth,
+    )
+    if res_base['filled'] and np.isfinite(res_base['entry']):
+        tight_stop = compute_tight_stop(res_base['entry'], stop_designed, side)
+    else:
+        tight_stop = stop_designed
+    res_tight = _simulate_volbar_30_arm(
+        sec, px, size, t_dec, t_close, side,
+        r.entry_zone_low, r.entry_zone_high, tight_stop, band_base, rth,
+    )
+
+    return [
+        _format_variant_row(r, PREREG_VACUUM_TIGHT_STOP, VACUUM_TIGHT_STOP_COHORT, 'BASE', band_base.delay_s, res_base, now_iso),
+        _format_variant_row(r, PREREG_VACUUM_TIGHT_STOP, VACUUM_TIGHT_STOP_COHORT, 'TIGHT_075', band_base.delay_s, res_tight, now_iso),
+    ]
 
 
 def simulate_trun_fire(sec, px, r, open_us, live_delay_s, forecasts, now_iso):
@@ -707,8 +785,8 @@ def _arm_counts(sub):
     }
 
 
-def _later_entry_direction_counts(c_df, cfg):
-    """Build blind LONG / SHORT / pooled arm counts for a later-entry cohort."""
+def _direction_arm_counts(c_df, arm_names, base_arm):
+    """Build blind LONG / SHORT / pooled arm counts for a two-arm cohort."""
     out = {}
     has_dir = len(c_df) > 0 and 'direction' in c_df.columns
     splits = (
@@ -718,7 +796,7 @@ def _later_entry_direction_counts(c_df, cfg):
     )
     for label, sub in splits:
         arms_dir = {}
-        for arm in (cfg['baseline_arm'], cfg['delayed_arm']):
+        for arm in arm_names:
             a_df = sub[sub['arm'] == arm] if len(sub) else sub
             ac = _arm_counts(a_df)
             arms_dir[arm] = {
@@ -728,11 +806,49 @@ def _later_entry_direction_counts(c_df, cfg):
                 'unfilled': ac['unfilled'],
                 'activated_runners': ac['activated_runners'],
             }
-        base_ac = arms_dir[cfg['baseline_arm']]
+        base_ac = arms_dir[base_arm]
         out[label] = {
             'fires': base_ac['fires'],
             'days': base_ac['days'],
             'arms': arms_dir,
+        }
+    return out
+
+
+def _later_entry_direction_counts(c_df, cfg):
+    """Build blind LONG / SHORT / pooled arm counts for a later-entry cohort."""
+    return _direction_arm_counts(c_df, (cfg['baseline_arm'], cfg['delayed_arm']), cfg['baseline_arm'])
+
+
+def _vacuum_tight_session_counts(vt_df):
+    """Build blind per-session (GLOBEX / RTH) LONG / SHORT / pooled counts for VACUUM_EXP tight-stop."""
+    has_sess = len(vt_df) > 0 and 'session' in vt_df.columns
+    out = {}
+    for sess_name, day_key, target_d_key, prog_d_key in (
+        ('GLOBEX', 'nights', 'target_nights', 'nights_progress'),
+        ('RTH', 'days', 'target_days', 'days_progress'),
+    ):
+        s_df = vt_df[vt_df['session'] == sess_name] if has_sess else vt_df.iloc[0:0]
+        by_dir = _direction_arm_counts(s_df, VACUUM_TIGHT_STOP_ARMS, 'BASE')
+        n_fires = by_dir['pooled']['fires']
+        n_days = by_dir['pooled']['days']
+        out[sess_name] = {
+            'fires': n_fires,
+            day_key: n_days,
+            'arms': by_dir['pooled']['arms'],
+            'by_direction': by_dir,
+            'progress': {
+                'fires': n_fires,
+                'target_fires': VACUUM_TIGHT_STOP_TARGET_FIRES,
+                'fires_progress': f'{n_fires} / {VACUUM_TIGHT_STOP_TARGET_FIRES}',
+                day_key: n_days,
+                target_d_key: VACUUM_TIGHT_STOP_TARGET_NIGHTS,
+                prog_d_key: f'{n_days} / {VACUUM_TIGHT_STOP_TARGET_NIGHTS}',
+                'trigger_met': bool(
+                    n_fires >= VACUUM_TIGHT_STOP_TARGET_FIRES
+                    and n_days >= VACUUM_TIGHT_STOP_TARGET_NIGHTS
+                ),
+            },
         }
     return out
 
@@ -824,6 +940,21 @@ def build_blind_counts(
     tr_primary_criteria_met = bool(le_earliest_reached and tr_act >= 60 and tr_days >= 40)
     tr_cap_criteria_met = bool(clean_rth_sessions >= 60 and tr_act >= 20)
 
+    # 3. VACUUM_EXP tight-stop blind counts & read-trigger progress (prereg sections 3 & 5)
+    vt_df = (
+        df[(df['prereg'] == PREREG_VACUUM_TIGHT_STOP) & (df['cohort'] == VACUUM_TIGHT_STOP_COHORT)]
+        if len(df)
+        else df
+    )
+    vt_by_dir = _direction_arm_counts(vt_df, VACUUM_TIGHT_STOP_ARMS, 'BASE')
+    vt_by_sess = _vacuum_tight_session_counts(vt_df)
+    vt_gbx_fires = vt_by_sess['GLOBEX']['fires']
+    vt_gbx_nights = vt_by_sess['GLOBEX']['nights']
+    vt_rth_fires = vt_by_sess['RTH']['fires']
+    vt_rth_days = vt_by_sess['RTH']['days']
+    vt_gbx_trigger_met = bool(vt_by_sess['GLOBEX']['progress']['trigger_met'])
+    vt_cap_reached = bool(trading_sessions >= VACUUM_TIGHT_STOP_CAP_SESSIONS)
+
     payload = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'forward_start': str(forward_start),
@@ -866,6 +997,32 @@ def build_blind_counts(
                 'primary_criteria_met': tr_primary_criteria_met,
                 'cap_criteria_met': tr_cap_criteria_met,
                 'ready_for_read': bool(tr_cap_criteria_met or (tr_primary_criteria_met and clean_rth_sessions >= 60)),
+            },
+        },
+        PREREG_VACUUM_TIGHT_STOP: {
+            'prereg': 'docs/VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md',
+            'cohort': VACUUM_TIGHT_STOP_COHORT,
+            'arms': vt_by_dir['pooled']['arms'],
+            'by_direction': vt_by_dir,
+            'by_session': vt_by_sess,
+            'read_trigger': {
+                'latest_session': latest_session,
+                'globex_fires': vt_gbx_fires,
+                'target_globex_fires': VACUUM_TIGHT_STOP_TARGET_FIRES,
+                'globex_fires_progress': f'{vt_gbx_fires} / {VACUUM_TIGHT_STOP_TARGET_FIRES}',
+                'globex_nights': vt_gbx_nights,
+                'target_globex_nights': VACUUM_TIGHT_STOP_TARGET_NIGHTS,
+                'globex_nights_progress': f'{vt_gbx_nights} / {VACUUM_TIGHT_STOP_TARGET_NIGHTS}',
+                'rth_fires': vt_rth_fires,
+                'rth_days': vt_rth_days,
+                'rth_fires_progress': f'{vt_rth_fires} / {VACUUM_TIGHT_STOP_TARGET_FIRES}',
+                'rth_days_progress': f'{vt_rth_days} / {VACUUM_TIGHT_STOP_TARGET_NIGHTS}',
+                'trading_sessions': trading_sessions,
+                'target_cap_sessions': VACUUM_TIGHT_STOP_CAP_SESSIONS,
+                'sessions_progress': f'{trading_sessions} / {VACUUM_TIGHT_STOP_CAP_SESSIONS}',
+                'globex_trigger_met': vt_gbx_trigger_met,
+                'cap_reached': vt_cap_reached,
+                'ready_for_read': bool(vt_gbx_trigger_met or vt_cap_reached),
             },
         },
     }
@@ -991,6 +1148,7 @@ def run_forward_variants(
         elapsed = round(time.monotonic() - t0, 3)
         amt_c = counts['later_entry']['cohorts']['AMT_TELL']
         vac_c = counts['later_entry']['cohorts']['VACUUM_EXP']
+        vt_rt = counts[PREREG_VACUUM_TIGHT_STOP]['read_trigger']
         print(
             f'forward_variants: 0 new ended sessions (watermark={wm}, skipped_unended={len(skipped_unended)}, '
             f'skipped_no_ticks={len(skipped_no_ticks)}), '
@@ -999,7 +1157,9 @@ def run_forward_variants(
             f'VACUUM_EXP:{vac_c["progress"]["fires_progress"]}(vac_skipped:{vac_c["skipped_taken_no_setup"]})], '
             f'trun=[fires:{counts["trun"]["read_trigger"]["fires"]}, '
             f'act:{counts["trun"]["read_trigger"]["activated_progress"]}, '
-            f'days:{counts["trun"]["read_trigger"]["days_progress"]}], elapsed={elapsed}s'
+            f'days:{counts["trun"]["read_trigger"]["days_progress"]}], '
+            f'vac_tight=[GBX:{vt_rt["globex_fires_progress"]}({vt_rt["globex_nights_progress"]}n),'
+            f'RTH:{vt_rt["rth_fires"]}({vt_rt["rth_days"]}d)], elapsed={elapsed}s'
         )
         return counts
 
@@ -1031,9 +1191,25 @@ def run_forward_variants(
                     continue
 
                 le_cohort = select_later_entry_cohort(r.setup_type, r.session, r.sim_exit_model)
+                vt_eligible = is_vacuum_tight_stop_eligible(r.setup_type, r.session, r.sim_exit_model)
                 # AMT_TELL population comes from amt_tell_trades (Amendment A1), never active_setups alone.
-                if le_cohort == 'VACUUM_EXP':
+                if le_cohort == 'VACUUM_EXP' and vt_eligible:
+                    t_dec_v = _ts_to_session_sec(r.fired_at, open_us)
+                    t_exp_v = _ts_to_session_sec(r.expires_at, open_us)
+                    rth_v = (str(r.session) == 'RTH')
+                    t_close_v = min(t_exp_v, float(store.RTH_CLOSE_S)) if rth_v else min(t_exp_v, float(sess_close_s))
+                    side_v = 1 if int(r.is_long) == 1 else -1
+                    res_vac_base = _simulate_volbar_30_arm(
+                        sec, px, size, t_dec_v, t_close_v, side_v,
+                        r.entry_zone_low, r.entry_zone_high, r.stop_level,
+                        live_band(VACUUM_EXP_LIVE_LAG_S), rth_v,
+                    )
+                    new_rows.extend(simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, le_cohort, now_iso, base_res=res_vac_base))
+                    new_rows.extend(simulate_vacuum_tight_stop_fire(sec, px, size, r, open_us, sess_close_s, now_iso, base_res=res_vac_base))
+                elif le_cohort == 'VACUUM_EXP':
                     new_rows.extend(simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, le_cohort, now_iso))
+                elif vt_eligible:
+                    new_rows.extend(simulate_vacuum_tight_stop_fire(sec, px, size, r, open_us, sess_close_s, now_iso))
 
                 t_dec = _ts_to_session_sec(r.fired_at, open_us)
                 if is_trun_eligible(r.kind, r.session, r.sim_exit_model, t_dec, d, excluded_dates):
@@ -1103,6 +1279,7 @@ def run_forward_variants(
     elapsed = round(time.monotonic() - t0, 3)
     amt_c = counts['later_entry']['cohorts']['AMT_TELL']
     vac_c = counts['later_entry']['cohorts']['VACUUM_EXP']
+    vt_rt = counts[PREREG_VACUUM_TIGHT_STOP]['read_trigger']
     print(
         f'forward_variants: simulated {len(df_new)} arm-rows across {len(processed_dates)} sessions '
         f'(watermark={eff_wm}), '
@@ -1111,7 +1288,9 @@ def run_forward_variants(
         f'VACUUM_EXP:{vac_c["progress"]["fires_progress"]}(vac_skipped:{vac_c["skipped_taken_no_setup"]})], '
         f'trun=[fires:{counts["trun"]["read_trigger"]["fires"]}, '
         f'act:{counts["trun"]["read_trigger"]["activated_progress"]}, '
-        f'days:{counts["trun"]["read_trigger"]["days_progress"]}], elapsed={elapsed}s'
+        f'days:{counts["trun"]["read_trigger"]["days_progress"]}], '
+        f'vac_tight=[GBX:{vt_rt["globex_fires_progress"]}({vt_rt["globex_nights_progress"]}n),'
+        f'RTH:{vt_rt["rth_fires"]}({vt_rt["rth_days"]}d)], elapsed={elapsed}s'
     )
     return counts
 
