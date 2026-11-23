@@ -76,6 +76,7 @@ node scripts/fire_sim/live_gap.mjs || echo "fire_sim: live_gap FAILED (non-fatal
 $G scripts/fire_sim/leaderboard.py || echo "fire_sim: leaderboard FAILED (non-fatal)"
 $G scripts/fire_sim/model_r_shadow.py || echo "fire_sim: model_r_shadow FAILED (non-fatal)"
 timeout 300 $G scripts/fire_sim/model_r_forecast_sizing.py --mode forward || echo "fire_sim: model_r_forecast_sizing FAILED (non-fatal)"
+timeout 3600 $G scripts/fire_sim/model_r_forecast_sizing.py --mode cap-check || echo "fire_sim: model_r_forecast_sizing cap-check FAILED (non-fatal)"
 $G scripts/fire_sim/cum_pnl.py || echo "fire_sim: cum_pnl FAILED (non-fatal)"
 scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/forward_variants.py || echo "fire_sim: forward_variants FAILED (non-fatal)"
 timeout 300 scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/msm/noise_band_hold_forward.py || echo "noise_band_hold_forward FAILED (non-fatal)"

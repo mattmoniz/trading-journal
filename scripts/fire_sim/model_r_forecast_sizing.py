@@ -1,6 +1,6 @@
-"""Model R Forward-Volatility Sizing Variants (H1_MAX & IV_RIDGE_MAX) vs EWMA Baseline.
+"""Model R Forward-Volatility Sizing Variants (H1_MAX, IV_RIDGE_MAX & GARCH_MAX) vs EWMA Baseline.
 
-Spec: docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md (frozen J40 prereg, J41 build).
+Spec: docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md (frozen J40 prereg, J41 build, Amendment A1 J42).
 Shadow-only: NEVER modifies live orderSweep.js (K_cap = 1 MNQ stays unchanged) or
 scripts/fire_sim/model_r_shadow.py.
 
@@ -21,6 +21,7 @@ Usage:
   scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/model_r_forecast_sizing.py --mode forward --forward-start 2026-11-24
 """
 import argparse
+import bisect
 import datetime
 import json
 import math
@@ -80,6 +81,10 @@ if not os.path.exists(os.path.join(ROOT, 'node_modules')) and os.path.exists(os.
 # ---------------------------------------------------------------------------
 KAPPA_H1 = 1.4333
 KAPPA_IV = 1.7800
+# Frozen on Explore 2023-08-03..2025-05-16 (N=455 sessions, sealed never read):
+# median(scale(prior close) / (median_minutes(sigma_ewma) * sqrt(1380))) = 162.872848
+# (mean=167.993058, IQR=[129.144504, 198.597916], corr(log_scale, log_ewma_med)=0.5477)
+KAPPA_G = 162.8728
 HEAD1_START_S = 56100   # 09:35 ET
 HEAD1_END_S = 75600     # 15:00 ET
 
@@ -96,9 +101,10 @@ FUTILITY_CAP_DATE = '2027-01-04'
 TARGET_FORWARD_SESSIONS = 60
 
 PREREG_FAMILY = 'model_r_forecast_sizing_20261123'
-N_TESTS_HOLM = 2
+N_TESTS_HOLM = 3
 
-ARMS = ('BASELINE_EWMA', 'H1_MAX', 'IV_RIDGE_MAX')
+ARMS = ('BASELINE_EWMA', 'H1_MAX', 'IV_RIDGE_MAX', 'GARCH_MAX')
+CANDIDATE_ARMS = ('H1_MAX', 'IV_RIDGE_MAX', 'GARCH_MAX')
 K_CAP_PRIMARY = 10
 K_CAP_SECONDARY = 1
 
@@ -203,6 +209,27 @@ def compute_sigma_iv(y_hat_ridge, kappa_iv=KAPPA_IV):
     if not math.isfinite(y):
         return None
     return float((math.exp(y) / 100.0) / (float(kappa_iv) * math.sqrt(390.0)))
+
+
+def compute_sigma_garch(scale, kappa_g=KAPPA_G):
+    """Convert daily GARCH_VOL_SCALE notes.scale to 1-min sigma units (1380 min/session)."""
+    if scale is None:
+        return None
+    try:
+        sc = float(scale)
+    except (TypeError, ValueError):
+        return None
+    if not (math.isfinite(sc) and sc > 0):
+        return None
+    return float(sc / (float(kappa_g) * math.sqrt(1380.0)))
+
+
+def effective_session_date(ts):
+    """Map a timestamp to its NQ session date (Globex >= 18:00 ET belongs to next session)."""
+    t = pd.Timestamp(ts)
+    if t.tzinfo is not None:
+        t = t.tz_convert('America/New_York').tz_localize(None)
+    return (t + pd.Timedelta(hours=6)).strftime('%Y-%m-%d')
 
 
 def apply_safety_floor(sigma_ewma, sigma_forecast):
@@ -640,6 +667,103 @@ def compute_iv_ridge_sigma_by_date(start_date, end_date, warmup_start='2026-06-1
 
 
 # ---------------------------------------------------------------------------
+# ARM_3 (GARCH_MAX): Causal daily GARCH_VOL_SCALE from performance_audit
+# ---------------------------------------------------------------------------
+def compute_kappa_g_from_inputs(garch_by_date, ewma_lut, start_date='2023-08-03', end_date='2025-05-16'):
+    """Compute kappa_G strictly on Explore sessions (<= 2025-05-16; sealed never read)."""
+    if str(end_date) >= SEALED_START:
+        raise RuntimeError(f'SEALED VIOLATION: compute_kappa_g end_date {end_date} >= {SEALED_START}')
+    assert_no_sealed([start_date, end_date], 'kappa_g_range')
+
+    # Strictly filter inputs to <= end_date so no post-2025-05-16 data can ever affect kappa_G
+    garch_dates = sorted(d for d in garch_by_date.keys() if str(d) <= str(end_date))
+    assert_no_sealed(garch_dates, 'kappa_g_garch_dates')
+    sessions = sorted(d for d in ewma_lut.keys() if str(start_date) <= str(d) <= str(end_date))
+    assert_no_sealed(sessions, 'kappa_g_sessions')
+
+    ratios = []
+    for d in sessions:
+        idx = bisect.bisect_left(garch_dates, d) - 1
+        if idx < 0:
+            continue
+        sc = garch_by_date.get(garch_dates[idx])
+        if sc is None or not (math.isfinite(float(sc)) and float(sc) > 0):
+            continue
+        _, sig_arr = ewma_lut[d]
+        arr = np.asarray(sig_arr, dtype=float)
+        arr = arr[np.isfinite(arr) & (arr > 0)]
+        if len(arr) == 0:
+            continue
+        med_ewma = float(np.median(arr))
+        ratios.append(float(sc) / (med_ewma * math.sqrt(1380.0)))
+
+    if not ratios:
+        raise RuntimeError('No valid explore sessions for compute_kappa_g_from_inputs')
+    return float(np.median(ratios))
+
+
+def load_garch_vol_scale_by_date(max_date=None):
+    """Load per-date GARCH_VOL_SCALE notes.scale from performance_audit (sealed never read)."""
+    conn = _connect_ro()
+    try:
+        cur = conn.cursor()
+        if max_date is not None:
+            cur.execute(
+                """
+                SELECT signal_name, notes
+                FROM performance_audit
+                WHERE signal_type = 'GARCH_VOL_SCALE'
+                  AND signal_name ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                  AND NOT (signal_name >= %s AND signal_name <= %s)
+                  AND signal_name < %s
+                ORDER BY signal_name ASC
+                """,
+                (SEALED_START, SEALED_END, str(max_date)),
+            )
+        else:
+            cur.execute(
+                """
+                SELECT signal_name, notes
+                FROM performance_audit
+                WHERE signal_type = 'GARCH_VOL_SCALE'
+                  AND signal_name ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$'
+                  AND NOT (signal_name >= %s AND signal_name <= %s)
+                ORDER BY signal_name ASC
+                """,
+                (SEALED_START, SEALED_END),
+            )
+        out = {}
+        for sname, notes_raw in cur.fetchall():
+            if notes_raw is None:
+                continue
+            d = json.loads(notes_raw) if isinstance(notes_raw, str) else notes_raw
+            sc = d.get('scale') if isinstance(d, dict) else None
+            if sc is None:
+                continue
+            try:
+                sc_f = float(sc)
+            except (TypeError, ValueError):
+                continue
+            if math.isfinite(sc_f) and sc_f > 0:
+                out[str(sname)] = sc_f
+        assert_no_sealed(list(out.keys()), 'garch_vol_scale')
+        return out
+    finally:
+        conn.close()
+
+
+def lookup_garch_forecast_for_session(session_date, garch_by_date, sorted_dates=None, kappa_g=KAPPA_G):
+    """Causal GARCH sigma lookup: latest date strictly before session_date (< session_date)."""
+    if not garch_by_date:
+        return None
+    dates = sorted_dates if sorted_dates is not None else sorted(garch_by_date.keys())
+    idx = bisect.bisect_left(dates, str(session_date)) - 1
+    if idx < 0:
+        return None
+    return compute_sigma_garch(garch_by_date.get(dates[idx]), kappa_g=kappa_g)
+
+
+# ---------------------------------------------------------------------------
 # Causal per-fire preparation & paired EvaluationAccount MC
 # ---------------------------------------------------------------------------
 def prepare_causal_session_records(
@@ -653,15 +777,18 @@ def prepare_causal_session_records(
     excluded_dates,
     sim_path,
     fires_path,
+    garch_by_date=None,
     train_start=None,
     min_var_samples=MRS.MIN_VAR_SAMPLES_DEFAULT,
     tick_loader=None,
     mtm_overrides=None,
     kill_buffer_override=None,
 ):
-    """Pre-compute strictly causal per-fire records for all 3 arms across eval_dates."""
+    """Pre-compute strictly causal per-fire records for all 4 arms across eval_dates."""
     loader = tick_loader or (lambda d: store.load_session(d, 'NQ'))
     mtm_overrides = mtm_overrides or {}
+    garch_by_date = garch_by_date or {}
+    garch_sorted = sorted(garch_by_date.keys())
 
     base_sim = sim_df
     if train_start is not None:
@@ -697,6 +824,7 @@ def prepare_causal_session_records(
 
         live_map = h1_forecasts_by_date.get(d, {})
         sigma_iv_d = iv_sigma_by_date.get(d)
+        sigma_garch_d = lookup_garch_forecast_for_session(d, garch_by_date, garch_sorted)
         is_excl = d in excluded_dates
 
         day_recs = []
@@ -709,11 +837,13 @@ def prepare_causal_session_records(
             sigma_ewma = float(r.sigma_at_fire) if (r.sigma_at_fire is not None and pd.notna(r.sigma_at_fire)) else None
             sigma_h1 = lookup_h1_forecast_at_fire(m_fire, is_rth, is_excl, live_map)
             sigma_iv = sigma_iv_d if is_rth else None
+            sigma_garch = sigma_garch_d  # applies to ALL clean fires (RTH and Globex)
 
             sigma_eff = {
                 'BASELINE_EWMA': apply_safety_floor(sigma_ewma, None),
                 'H1_MAX': apply_safety_floor(sigma_ewma, sigma_h1),
                 'IV_RIDGE_MAX': apply_safety_floor(sigma_ewma, sigma_iv),
+                'GARCH_MAX': apply_safety_floor(sigma_ewma, sigma_garch),
             }
 
             var_holds = {}
@@ -739,6 +869,7 @@ def prepare_causal_session_records(
                 'sigma_ewma': sigma_ewma,
                 'sigma_h1': sigma_h1,
                 'sigma_iv': sigma_iv,
+                'sigma_garch': sigma_garch,
                 'sigma_eff': sigma_eff,
                 'var_hold': var_holds,
                 'shrunk_mean': shrunk_mean,
@@ -903,6 +1034,7 @@ def evaluate_paired_day_block_mc(
     seed=MC_SEED_DEFAULT,
     c_max=MRS.C_MAX_DEFAULT,
     kelly_frac=MRS.KELLY_FRAC_DEFAULT,
+    progress=False,
 ):
     """Run paired outer day-block bootstrap (B_outer x M_inner) + full-sample B_full MC."""
     dates = sorted(records_by_day.keys())
@@ -951,6 +1083,8 @@ def evaluate_paired_day_block_mc(
             'mean_kills': round(kills / b_full, 4),
             'mean_k_taken': round(k_sum / k_n, 4) if k_n > 0 else 0.0,
         }
+        if progress:
+            print(f'[MC] {arm}: full_mc {b_full}/{b_full} paths done', flush=True)
 
     # 2. Outer day-block bootstrap (B_outer x M_inner) paired across arms
     outer_p_breach = {a: np.zeros(b_outer, dtype=float) for a in ARMS}
@@ -987,6 +1121,8 @@ def evaluate_paired_day_block_mc(
             outer_p_undecided[arm][b_i] = un / m_inner
             outer_kills[arm][b_i] = ki / m_inner
             outer_mean_k[arm][b_i] = (kt_s / kt_c) if kt_c > 0 else 0.0
+        if progress and ((b_i + 1) % max(1, b_outer // 5) == 0 or (b_i + 1) == b_outer):
+            print(f'[MC] day_block outer {b_i + 1}/{b_outer} done across {len(ARMS)} arms', flush=True)
 
     arm_stats = {}
     for arm in ARMS:
@@ -998,10 +1134,13 @@ def evaluate_paired_day_block_mc(
             'mean_kills': round(float(outer_kills[arm].mean()), 4),
             'mean_k_taken': round(float(outer_mean_k[arm].mean()), 4),
         }
+        if progress:
+            print(f'[MC] {arm}: day_block {b_outer}x{m_inner} complete', flush=True)
 
     paired = {}
     raw_pvals = {}
-    for arm in ('H1_MAX', 'IV_RIDGE_MAX'):
+    z_mde = float(stats.norm.ppf(1.0 - 0.05 / N_TESTS_HOLM) + stats.norm.ppf(0.80))
+    for arm in CANDIDATE_ARMS:
         db = outer_p_breach[arm] - outer_p_breach['BASELINE_EWMA']
         dp = outer_p_pass[arm] - outer_p_pass['BASELINE_EWMA']
         dk = outer_kills[arm] - outer_kills['BASELINE_EWMA']
@@ -1027,10 +1166,10 @@ def evaluate_paired_day_block_mc(
             'delta_p_pass': round(dp_mean, 4),
             'delta_p_pass_ci95': [round(dp_ci[0], 4), round(dp_ci[1], 4)],
             'delta_mean_kills': round(float(dk.mean()), 4),
-            'mde_80_holm': round(3.05 * db_se, 4),
+            'mde_80_holm': round(z_mde * db_se, 4),
         }
 
-    # Holm step-down across m = 2
+    # Holm step-down across m = 3 (N_TESTS_HOLM)
     ordered = sorted(raw_pvals.items(), key=lambda kv: kv[1])
     prev_adj = 0.0
     for rank, (arm, pval) in enumerate(ordered):
@@ -1119,7 +1258,7 @@ def run_explore(args):
         data_window=f'{args.from_date}..{args.to_date}',
         kind='EXPLORE',
         tests=N_TESTS_HOLM,
-        label='J41 exploratory replay: H1_MAX & IV_RIDGE_MAX vs BASELINE_EWMA',
+        label='J42 exploratory replay: H1_MAX, IV_RIDGE_MAX & GARCH_MAX vs BASELINE_EWMA',
         script_rel='scripts/fire_sim/model_r_forecast_sizing.py',
         prereg_rel='docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md',
     )
@@ -1136,6 +1275,7 @@ def run_explore(args):
         win_df, minutes_df, es_minutes_df, ewma_lut, span, excl, workers=2,
     )
     iv_by_date = compute_iv_ridge_sigma_by_date(args.from_date, args.to_date)
+    garch_by_date = load_garch_vol_scale_by_date(max_date=args.to_date)
 
     records_by_day = prepare_causal_session_records(
         sim_df=sim_df,
@@ -1148,6 +1288,7 @@ def run_explore(args):
         excluded_dates=excl,
         sim_path=sim_path,
         fires_path=fires_path,
+        garch_by_date=garch_by_date,
         train_start=args.from_date,
     )
 
@@ -1159,6 +1300,9 @@ def run_explore(args):
     n_h1_act = sum(1 for r in all_fires if r['sigma_h1'] is not None and r['sigma_ewma'] is not None and r['sigma_h1'] > r['sigma_ewma'])
     n_iv_cov = sum(1 for r in all_fires if r['sigma_iv'] is not None)
     n_iv_act = sum(1 for r in all_fires if r['sigma_iv'] is not None and r['sigma_ewma'] is not None and r['sigma_iv'] > r['sigma_ewma'])
+    n_garch_cov = sum(1 for r in all_fires if r['sigma_garch'] is not None)
+    n_garch_miss = n_tot - n_garch_cov
+    n_garch_act = sum(1 for r in all_fires if r['sigma_garch'] is not None and r['sigma_ewma'] is not None and r['sigma_garch'] > r['sigma_ewma'])
 
     results = {
         'look_id': look['id'],
@@ -1169,6 +1313,7 @@ def run_explore(args):
         'coverage': {
             'H1_MAX': {'covered': n_h1_cov, 'active_gt_ewma': n_h1_act},
             'IV_RIDGE_MAX': {'covered': n_iv_cov, 'active_gt_ewma': n_iv_act},
+            'GARCH_MAX': {'covered': n_garch_cov, 'missing': n_garch_miss, 'active_gt_ewma': n_garch_act},
         },
         'regimes': {},
     }
@@ -1264,6 +1409,7 @@ def run_forward(args):
             fwd_df, minutes_df, es_minutes_df, ewma_lut, span, excl, workers=2,
         )
         iv_by_date = compute_iv_ridge_sigma_by_date(eval_dates[0], eval_dates[-1])
+        garch_by_date = load_garch_vol_scale_by_date(max_date=eval_dates[-1])
         records_by_day = prepare_causal_session_records(
             sim_df=sim_df,
             eval_dates=eval_dates,
@@ -1275,6 +1421,7 @@ def run_forward(args):
             excluded_dates=excl,
             sim_path=sim_path,
             fires_path=fires_path,
+            garch_by_date=garch_by_date,
         )
         watermark = eval_dates[-1]
     else:
@@ -1297,29 +1444,69 @@ def run_forward(args):
                 'sigma_ewma': rec['sigma_ewma'],
                 'sigma_h1': rec['sigma_h1'],
                 'sigma_iv': rec['sigma_iv'],
+                'sigma_garch': rec['sigma_garch'],
                 'var_hold_base': rec['var_hold']['BASELINE_EWMA'],
                 'var_hold_h1': rec['var_hold']['H1_MAX'],
                 'var_hold_iv': rec['var_hold']['IV_RIDGE_MAX'],
+                'var_hold_garch': rec['var_hold']['GARCH_MAX'],
             })
     cache_path = os.path.join(ROOT, 'scratch', 'fire_sim', 'model_r_forecast_sizing_cache.parquet')
     cache_df = pd.DataFrame(cache_rows)
     store.atomic_write(cache_path, lambda t: cache_df.to_parquet(t, index=False))
 
-    if args.cap_check or (watermark is not None and watermark >= FUTILITY_CAP_DATE):
-        mc = evaluate_paired_day_block_mc(
-            records_by_day, k_cap=K_CAP_PRIMARY,
-            b_outer=args.b_outer, m_inner=args.m_inner,
-            horizon_days=args.horizon_days, b_full=args.b_full,
-        )
-        for arm in ('H1_MAX', 'IV_RIDGE_MAX'):
-            p = mc.get('paired_vs_baseline', {}).get(arm, {})
-            status = compute_futility_status(
-                p.get('delta_p_breach', 0.0), p.get('delta_p_breach_se'), len(eval_dates),
-            )
-            print(f'CAP_CHECK {arm}: {status}')
-
     print(json.dumps(counts_payload, indent=2))
     return counts_payload
+
+
+def run_cap_check(args):
+    """Dedicated blind futility cap check (runs only when watermark >= 2027-01-04 or --cap-check)."""
+    sim_df, minutes_df, es_minutes_df, ewma_lut, span, excl, sim_path, fires_path = _load_sim_and_minutes()
+    fwd_df = sim_df[sim_df['session_date'].astype(str) >= str(args.forward_start)].copy()
+    eval_dates = sorted(fwd_df['session_date'].astype(str).unique())
+    watermark = eval_dates[-1] if eval_dates else None
+
+    if not args.cap_check and (watermark is None or watermark < FUTILITY_CAP_DATE):
+        print(f'CAP_CHECK skipped: watermark={watermark} < {FUTILITY_CAP_DATE}')
+        return {'skipped': True, 'watermark': watermark}
+
+    if len(eval_dates) < 2:
+        print(f'CAP_CHECK skipped: insufficient sessions ({len(eval_dates)})')
+        return {'skipped': True, 'watermark': watermark, 'sessions': len(eval_dates)}
+
+    h1_by_date = build_historical_h1_forecasts(
+        fwd_df, minutes_df, es_minutes_df, ewma_lut, span, excl, workers=2,
+    )
+    iv_by_date = compute_iv_ridge_sigma_by_date(eval_dates[0], eval_dates[-1])
+    garch_by_date = load_garch_vol_scale_by_date(max_date=eval_dates[-1])
+    records_by_day = prepare_causal_session_records(
+        sim_df=sim_df,
+        eval_dates=eval_dates,
+        minutes_df=minutes_df,
+        ewma_lut=ewma_lut,
+        span=span,
+        h1_forecasts_by_date=h1_by_date,
+        iv_sigma_by_date=iv_by_date,
+        excluded_dates=excl,
+        sim_path=sim_path,
+        fires_path=fires_path,
+        garch_by_date=garch_by_date,
+    )
+
+    mc = evaluate_paired_day_block_mc(
+        records_by_day, k_cap=K_CAP_PRIMARY,
+        b_outer=args.b_outer, m_inner=args.m_inner,
+        horizon_days=args.horizon_days, b_full=args.b_full,
+        progress=True,
+    )
+    statuses = {}
+    for arm in CANDIDATE_ARMS:
+        p = mc.get('paired_vs_baseline', {}).get(arm, {})
+        status = compute_futility_status(
+            p.get('delta_p_breach', 0.0), p.get('delta_p_breach_se'), len(eval_dates),
+        )
+        statuses[arm] = status
+        print(f'CAP_CHECK {arm}: {status}', flush=True)
+    return statuses
 
 
 def run_confirm_read(args):
@@ -1337,7 +1524,7 @@ def run_confirm_read(args):
         data_window=f'{eval_dates[0]}..{eval_dates[-1]}',
         kind='FORWARD',
         tests=N_TESTS_HOLM,
-        label='J41 confirmatory forward read (>= 60 sessions)',
+        label='J42 confirmatory forward read (>= 60 sessions)',
         script_rel='scripts/fire_sim/model_r_forecast_sizing.py',
         prereg_rel='docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md',
     )
@@ -1347,10 +1534,11 @@ def run_confirm_read(args):
         fwd_df, minutes_df, es_minutes_df, ewma_lut, span, excl, workers=2,
     )
     iv_by_date = compute_iv_ridge_sigma_by_date(eval_dates[0], eval_dates[-1])
+    garch_by_date = load_garch_vol_scale_by_date(max_date=eval_dates[-1])
     records_by_day = prepare_causal_session_records(
         sim_df=sim_df, eval_dates=eval_dates, minutes_df=minutes_df, ewma_lut=ewma_lut, span=span,
         h1_forecasts_by_date=h1_by_date, iv_sigma_by_date=iv_by_date, excluded_dates=excl,
-        sim_path=sim_path, fires_path=fires_path,
+        sim_path=sim_path, fires_path=fires_path, garch_by_date=garch_by_date,
     )
     res = {
         'look_id': look['id'],
@@ -1366,8 +1554,8 @@ def run_confirm_read(args):
 
 
 def main():
-    ap = argparse.ArgumentParser(description='Model R Forward-Volatility Sizing Variants (J41)')
-    ap.add_argument('--mode', choices=('explore', 'forward', 'confirm-read'), required=True)
+    ap = argparse.ArgumentParser(description='Model R Forward-Volatility Sizing Variants (J41/J42)')
+    ap.add_argument('--mode', choices=('explore', 'forward', 'cap-check', 'confirm-read'), required=True)
     ap.add_argument('--from', dest='from_date', default=EXPLORE_START_DEFAULT)
     ap.add_argument('--to', dest='to_date', default=EXPLORE_END_DEFAULT)
     ap.add_argument('--forward-start', default=FORWARD_START_DEFAULT)
@@ -1383,6 +1571,8 @@ def main():
         run_explore(args)
     elif args.mode == 'forward':
         run_forward(args)
+    elif args.mode == 'cap-check':
+        run_cap_check(args)
     elif args.mode == 'confirm-read':
         run_confirm_read(args)
 

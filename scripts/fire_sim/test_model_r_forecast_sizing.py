@@ -35,6 +35,12 @@ class TestModelRForecastSizing(unittest.TestCase):
         expected_iv = (math.exp(y_hat) / 100.0) / (1.7800 * math.sqrt(390.0))
         self.assertAlmostEqual(MRFS.compute_sigma_iv(y_hat), expected_iv, places=15)
 
+        garch_scale = 0.92
+        expected_g = garch_scale / (MRFS.KAPPA_G * math.sqrt(1380.0))
+        self.assertAlmostEqual(MRFS.compute_sigma_garch(garch_scale), expected_g, places=15)
+        self.assertEqual(MRFS.N_TESTS_HOLM, 3)
+        self.assertEqual(MRFS.ARMS, ('BASELINE_EWMA', 'H1_MAX', 'IV_RIDGE_MAX', 'GARCH_MAX'))
+
         sigma_ewma = 0.0010
         self.assertEqual(MRFS.apply_safety_floor(sigma_ewma, 0.0005), sigma_ewma)
         self.assertEqual(MRFS.apply_safety_floor(sigma_ewma, 0.0015), 0.0015)
@@ -152,21 +158,24 @@ class TestModelRForecastSizing(unittest.TestCase):
                 sigma_ewma = 0.0020
                 sigma_h1 = 0.0010    # strictly <= sigma_ewma
                 sigma_iv = 0.0012    # strictly <= sigma_ewma
+                sigma_garch = 0.0011  # strictly <= sigma_ewma
                 seff = {
                     'BASELINE_EWMA': MRFS.apply_safety_floor(sigma_ewma, None),
                     'H1_MAX': MRFS.apply_safety_floor(sigma_ewma, sigma_h1),
                     'IV_RIDGE_MAX': MRFS.apply_safety_floor(sigma_ewma, sigma_iv),
+                    'GARCH_MAX': MRFS.apply_safety_floor(sigma_ewma, sigma_garch),
                 }
                 vh = {a: 120.0 * (seff[a] / sigma_ewma) for a in MRFS.ARMS}
                 pnl = -350.0 if (d_idx % 2 == 1 and f_idx == 1) else 180.0
                 fires.append({
                     'id': d_idx * 10 + f_idx,
                     'session_date': d,
-                    'rth': True,
+                    'rth': (f_idx % 2 == 0),
                     't_dec': 56100.0 + f_idx * 300.0,
                     'sigma_ewma': sigma_ewma,
                     'sigma_h1': sigma_h1,
                     'sigma_iv': sigma_iv,
+                    'sigma_garch': sigma_garch,
                     'sigma_eff': seff,
                     'var_hold': vh,
                     'shrunk_mean': 40.0,
@@ -183,7 +192,7 @@ class TestModelRForecastSizing(unittest.TestCase):
             records_by_day, k_cap=10, b_outer=20, m_inner=20, horizon_days=30, b_full=50, seed=12345,
         )
         base = mc['day_block']['BASELINE_EWMA']
-        for arm in ('H1_MAX', 'IV_RIDGE_MAX'):
+        for arm in MRFS.CANDIDATE_ARMS:
             self.assertEqual(mc['day_block'][arm]['p_breach'], base['p_breach'])
             self.assertEqual(mc['day_block'][arm]['p_pass'], base['p_pass'])
             self.assertEqual(mc['day_block'][arm]['mean_kills'], base['mean_kills'])
@@ -191,8 +200,52 @@ class TestModelRForecastSizing(unittest.TestCase):
             self.assertEqual(mc['paired_vs_baseline'][arm]['delta_p_breach'], 0.0)
             self.assertEqual(mc['paired_vs_baseline'][arm]['delta_p_pass'], 0.0)
 
+    def test_garch_causal_lookup_poisoned_same_day_and_globex_next_session(self):
+        # Clean prior close on 2026-09-01; poisoned same-day row on 2026-09-02
+        garch_clean = {'2026-09-01': 0.85}
+        garch_poison = {'2026-09-01': 0.85, '2026-09-02': 9999.0, '2026-09-03': 8888.0}
+
+        # Globex fire after 18:00 ET on 2026-09-01 belongs to session 2026-09-02
+        sd_glx_eve = MRFS.effective_session_date('2026-09-01 19:15:00')
+        sd_glx_morn = MRFS.effective_session_date('2026-09-02 08:30:00')
+        sd_rth = MRFS.effective_session_date('2026-09-02 10:00:00')
+        self.assertEqual(sd_glx_eve, '2026-09-02')
+        self.assertEqual(sd_glx_morn, '2026-09-02')
+        self.assertEqual(sd_rth, '2026-09-02')
+
+        s_clean = MRFS.lookup_garch_forecast_for_session(sd_glx_eve, garch_clean)
+        s_poison = MRFS.lookup_garch_forecast_for_session(sd_glx_eve, garch_poison)
+        self.assertAlmostEqual(s_clean, MRFS.compute_sigma_garch(0.85), places=15)
+        self.assertEqual(s_clean, s_poison)
+
+        # Missing row before earliest GARCH date falls back to None -> sigma_ewma
+        self.assertIsNone(MRFS.lookup_garch_forecast_for_session('2026-09-01', garch_clean))
+        self.assertEqual(MRFS.apply_safety_floor(0.0015, None), 0.0015)
+
+    def test_kappa_g_uses_no_data_after_2025_05_16(self):
+        garch_base = {
+            '2023-08-02': 0.80,
+            '2023-08-03': 0.90,
+            '2025-05-15': 1.00,
+        }
+        ewma_base = {
+            '2023-08-03': (np.array([0, 60]), np.array([0.0005, 0.0005])),
+            '2025-05-16': (np.array([0, 60]), np.array([0.0006, 0.0006])),
+        }
+        k_clean = MRFS.compute_kappa_g_from_inputs(garch_base, ewma_base, '2023-08-03', '2025-05-16')
+
+        garch_extra = dict(garch_base, **{'2026-07-10': 99999.0, '2026-11-20': 99999.0})
+        ewma_extra = dict(ewma_base, **{'2026-07-11': (np.array([0, 60]), np.array([0.0001, 0.0001]))})
+        k_extra = MRFS.compute_kappa_g_from_inputs(garch_extra, ewma_extra, '2023-08-03', '2025-05-16')
+        self.assertEqual(k_clean, k_extra)
+
+        with self.assertRaises(RuntimeError):
+            MRFS.compute_kappa_g_from_inputs(garch_base, ewma_base, '2023-08-03', '2025-05-17')
+
     def test_counts_only_forward_leak_guard(self):
         payload = MRFS.build_counts_only_payload({}, '2026-11-24', watermark=None)
+        for arm in MRFS.ARMS:
+            self.assertIn(arm, payload['arms'])
         serialized = json.dumps(payload).lower()
         for key in MRFS.FORBIDDEN_COUNT_KEYS:
             self.assertNotIn(key, serialized, f'Forbidden outcome key {key} leaked into counts JSON')
