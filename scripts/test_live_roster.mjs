@@ -69,4 +69,21 @@ LIVE_ROSTER_GATE.enabled = true;
   ok((await checkLiveRoster('PD_VAH_FADE_SHORT')).blocked, 'A30: a non-exempt type stays roster-blocked with an EMPTY roster');
   ok((await checkLiveRoster('GLOBEX_VWAP_FADE_LONG')).blocked, 'A30b: the LONG side of the Globex VWAP fade is NOT exempt');
 }
+// SIM1_STEPDOWN + MARKET_MECHANICS_SIM1 (2026-11-22, JOB J16): demoted MM type loses exemption and falls back to SHADOW; excluded prefix stays excluded
+{
+  const { isMarketMechanicsSimExempt, __setSim1StepdownForTest, __resetSim1StepdownForTest } = await import('../server/services/setupEligibility.js');
+  const savedRe = process.env.DTC_AUTO_REARM_SAFE;
+  process.env.DTC_AUTO_REARM_SAFE = 'true';
+  __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: '2026-11-22', ageDays: 0 });
+  __setSim1StepdownForTest([]);
+  ok(isMarketMechanicsSimExempt('OPEN_DRIVE_SHORT') === true, 'MM_SIM1: non-demoted, non-excluded MM type is exempt');
+  ok(isMarketMechanicsSimExempt('BRACKET_BREAKOUT_LONG') === false, 'MM_SIM1: MARKET_MECHANICS_SIM1_EXCLUDED stays excluded');
+  __setSim1StepdownForTest(['OPEN_DRIVE_SHORT']);
+  ok(isMarketMechanicsSimExempt('OPEN_DRIVE_SHORT') === false, 'SIM1_STEPDOWN: DEMOTED type loses MM Sim1 exemption');
+  ok((await checkLiveRoster('OPEN_DRIVE_SHORT')).blocked === true, 'SIM1_STEPDOWN: DEMOTED type blocked by EMPTY roster');
+  ok(isLiveEligible('OPEN_DRIVE_SHORT', { suppressedSetups: new Set(), dowSuppressToday: new Set(), knownTypes: new Set(['OPEN_DRIVE_SHORT']) }) === false, 'SIM1_STEPDOWN: DEMOTED type falls back to SHADOW');
+  __resetSim1StepdownForTest();
+  if (savedRe === undefined) delete process.env.DTC_AUTO_REARM_SAFE;
+  else process.env.DTC_AUTO_REARM_SAFE = savedRe;
+}
 console.log(fails ? `${fails} FAILED` : 'all passed'); process.exit(fails ? 1 : 0);

@@ -139,6 +139,8 @@ timed_step daily /usr/bin/node scripts/update_optimal_stops.mjs
 timed_step daily /usr/bin/node scripts/backtest_setup_status.mjs
 # LIVE_ROSTER (2026-10-21): the set of setup_types allowed to go live; setupEligibility.js fails CLOSED if this row is missing/stale (>10d), so this step must keep running.
 timed_step daily /usr/bin/node scripts/calibrate_live_roster.mjs
+# Sim1 automatic step-down (2026-11-22, docs/PROMOTION_LADDER_PREREG_20261122.md Tier 4, JOB J16): evaluates MARKET_MECHANICS_SIM1 types (12 A30* streams excluded) on trailing 20 post-freeze Sim1 fills (90% CI upper < $0 -> DEMOTED in SIM1_STEPDOWN); non-fatal.
+timed_step daily /usr/bin/node scripts/sim1_stepdown.mjs || echo "sim1_stepdown FAILED (non-fatal)"
 # Roster scoreboard (2026-10-25): live roster gate vs trading everything, pre-registered (docs/ROSTER_SCOREBOARD_PREREG_20261025.md). Must run AFTER calibrate_live_roster.mjs (it reads the roster history).
 timed_step daily /usr/bin/node scripts/roster_scoreboard.mjs
 # Learning Monitor data (2026-11-03): read-only series for src/views/LearningMonitorView.jsx -> public/learning_monitor.json (arms, fired vs skipped, ML verdicts, delay, pass race)

@@ -242,7 +242,7 @@ export function collapseClusterSiblings(events, { dateField = 'date', clusterFie
 // specific population (e.g. a signal_name) -- combined with the actual dates/pnls so the
 // seed changes if the underlying trades change but stays fixed for an unchanged population
 // (order-independent: pnls are sorted before hashing).
-export function dayBlockedBootstrapCI(events, seedKey, { dateField = 'date', iters = 2000 } = {}) {
+export function dayBlockedBootstrapCI(events, seedKey, { dateField = 'date', iters = 2000, level = 0.95 } = {}) {
   const byDate = new Map();
   for (const e of events) { const d = e[dateField]; if (!byDate.has(d)) byDate.set(d, []); byDate.get(d).push(e.pnl); }
   const dateGroups = [...byDate.values()];
@@ -255,7 +255,10 @@ export function dayBlockedBootstrapCI(events, seedKey, { dateField = 'date', ite
     means.push(resampled.reduce((a, c) => a + c, 0) / resampled.length);
   }
   means.sort((a, b) => a - b);
-  return { lo: means[Math.floor(iters * 0.025)], hi: means[Math.floor(iters * 0.975)] };
+  const alpha = (1 - level) / 2;
+  const loIdx = Math.max(0, Math.floor(Math.round(iters * alpha * 1e9) / 1e9));
+  const hiIdx = Math.min(iters - 1, Math.floor(Math.round(iters * (1 - alpha) * 1e9) / 1e9));
+  return { lo: means[loIdx], hi: means[hiIdx] };
 }
 
 // Day-blocked bootstrap 95% CI on the DIFFERENCE between two groups' mean PnL (e.g. a

@@ -1,3 +1,4 @@
+import { appendFileSync } from 'node:fs';
 import { query } from '../db.js';
 import { REAL_TRADE_FILTER } from '../../scripts/backtest_setup_status.mjs';
 import { isAmtTellSimExempt, setupKind } from '../config/setupTypes.js';
@@ -141,8 +142,78 @@ export const MARKET_MECHANICS_SIM1 = { enabled: true, addedDate: '2026-11-18' };
 export const MARKET_MECHANICS_SIM1_EXCLUDED = new Map([
   ['BRACKET_BREAKOUT_', { reason: 'negative on fire_sim AND recorded P&L (claim mm_family_robustness_20261122: sim -$9.7/trade, CI80 below 0; recorded -$11.7); its open positions also block opposite-direction stop sweep / open drive entries (reconciliation.js checkEntryGates)', addedDate: '2026-11-22', revisitWhen: 'a pre-registered variant of the setup shows a positive forward shadow record' }],
 ]);
+const STEPDOWN_CACHE_MS = 60_000;
+const SERVER_ERRORS_FILE = new URL('../../scratch/server_errors.jsonl', import.meta.url);
+let _stepdownCache = { at: 0, loaded: false, demoted: new Set(), lastError: null };
+let _stepdownInflight = null;
+function defaultStepdownAlarm(err) {
+  const msg = `SIM1_STEPDOWN cache refresh failed; keeping last good demoted list (${_stepdownCache.demoted.size} types): ${err?.message || err}`;
+  console.error(`[setupEligibility] ${msg}`);
+  try {
+    appendFileSync(SERVER_ERRORS_FILE, JSON.stringify({
+      ts: new Date().toISOString(),
+      type: 'SERVER_ERROR',
+      message: msg,
+      detail: err?.stack?.slice(0, 300) || null,
+    }) + '\n');
+  } catch (_) {}
+}
+export async function refreshSim1StepdownCache({ force = false, queryFn = query, onAlarm = defaultStepdownAlarm } = {}) {
+  const now = Date.now();
+  if (!force && _stepdownCache.loaded && now - _stepdownCache.at < STEPDOWN_CACHE_MS) {
+    return _stepdownCache.demoted;
+  }
+  if (!force && _stepdownInflight) return _stepdownInflight;
+  const run = (async () => {
+    try {
+      const { rows } = await queryFn(`
+        SELECT DISTINCT ON (signal_name) signal_name, recommendation
+        FROM performance_audit
+        WHERE signal_type = 'SIM1_STEPDOWN'
+        ORDER BY signal_name, run_date DESC, id DESC
+      `);
+      const demoted = new Set((rows || []).filter((r) => r.recommendation === 'DEMOTED').map((r) => r.signal_name));
+      _stepdownCache = { at: Date.now(), loaded: true, demoted, lastError: null };
+      return _stepdownCache.demoted;
+    } catch (err) {
+      // Keep the last good demoted list intact; never auto-promote on DB read failure.
+      _stepdownCache = {
+        at: _stepdownCache.loaded ? Date.now() : 0,
+        loaded: _stepdownCache.loaded,
+        demoted: _stepdownCache.demoted,
+        lastError: err?.message || String(err),
+      };
+      try { onAlarm(err); } catch (_) {}
+      return _stepdownCache.demoted;
+    } finally {
+      if (_stepdownInflight === run) _stepdownInflight = null;
+    }
+  })();
+  if (!force) _stepdownInflight = run;
+  return run;
+}
+export async function preloadSim1Stepdown(opts = {}) {
+  return refreshSim1StepdownCache({ ...opts, force: true });
+}
+export function getSim1StepdownState() {
+  return {
+    loaded: _stepdownCache.loaded,
+    at: _stepdownCache.at,
+    demoted: new Set(_stepdownCache.demoted),
+    lastError: _stepdownCache.lastError,
+  };
+}
+// Test hooks only (scripts/test_sim1_stepdown.mjs, scripts/test_live_roster.mjs): inject or reset stepdown state without touching the DB.
+export function __setSim1StepdownForTest(demotedTypes, { loaded = true, ttlMs = 3_600_000 } = {}) {
+  _stepdownCache = { at: Date.now() + ttlMs, loaded, demoted: new Set(demotedTypes || []), lastError: null };
+}
+export function __resetSim1StepdownForTest() {
+  _stepdownCache = { at: 0, loaded: false, demoted: new Set(), lastError: null };
+  _stepdownInflight = null;
+}
 export const isMarketMechanicsSimExempt = (t) => MARKET_MECHANICS_SIM1.enabled && setupKind(t) === 'MARKET_MECHANICS'
   && ![...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => String(t || '').startsWith(p))
+  && !_stepdownCache.demoted.has(t)
   && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
@@ -175,7 +246,7 @@ function rosterBlockReason(setupType) {
 }
 export async function checkLiveRoster(setupType) {
   if (!LIVE_ROSTER_GATE.enabled) return { blocked: false, reason: null };
-  await getLiveRoster();
+  await Promise.all([getLiveRoster(), refreshSim1StepdownCache()]);
   const reason = rosterBlockReason(setupType);
   // `state` (F22, 2026-11-10): the reason string stays the generic LIVE_ROSTER_UNAVAILABLE (stored rows and scripts/test_live_roster.mjs depend on it), but an EMPTY roster
   // (the calibration ran and chose nothing) and a MISSING/STALE one (the calibration did not run) are different problems; callers and the Monitor page can now tell them apart.
@@ -298,7 +369,7 @@ export async function computeSuppressionSets(todayDowInt, setupStatusRows = null
   // never acd.js's separate _trueSuppressedSetups, which distinguishes SUPPRESS from THIN_N for the backfill loop).
   const rosterBlocked = new Set();
   if (LIVE_ROSTER_GATE.enabled) {
-    const roster = await getLiveRoster();
+    const [roster] = await Promise.all([getLiveRoster(), refreshSim1StepdownCache()]);
     for (const t of knownTypes) if (!isSimForwardTest(t) && !isMarketMechanicsSimExempt(t) && (roster.state !== 'OK' || !roster.types.has(t))) { suppressedSetups.add(t); rosterBlocked.add(t); }   // A30 exemption: roster only
   }
   // AMT_TELL_ sim-only exemption (setupTypes.js isAmtTellSimExempt): removed from every blocking set so it can neither be roster-blocked nor swept up by a weekly SETUP_STATUS row it will acquire.

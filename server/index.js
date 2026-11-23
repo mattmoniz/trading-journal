@@ -105,6 +105,7 @@ import { run as runMonthlyReport } from '../scripts/monthly_report.js';
 import { runDailyCoaching } from '../scripts/daily_coaching.js';
 
 import { query, getQueryProfile } from './db.js';
+import { preloadSim1Stepdown, refreshSim1StepdownCache } from './services/setupEligibility.js';
 import { getPriorMonthRthStats } from './services/queries.js';
 import { cacheGet, cacheSet } from './lib/cache.js';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
@@ -775,9 +776,13 @@ httpServer.on('error', (err) => {
   throw err; // uncaught -> existing uncaughtException handler -> logShutdown -> exit(1)
 });
 
+// Preload SIM1_STEPDOWN demotion cache before accepting requests or starting pollers/DTC.
+await preloadSim1Stepdown().catch(() => {});
+
 httpServer.listen(PORT, () => {
   serverListening = true;
   console.log(`Server running on port ${PORT}`);
+  setInterval(() => refreshSim1StepdownCache().catch(() => {}), 60_000).unref();
 
   // Sierra Chart DTC connection -- fire-and-forget, never blocks server startup. Forces
   // the kill switch to HALTED first (fail-closed-on-restart), then attempts to connect
