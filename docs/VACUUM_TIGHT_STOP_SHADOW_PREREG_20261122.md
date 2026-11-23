@@ -1,6 +1,6 @@
 # Pre-registration: liquidity pull (VACUUM_EXP) tight-stop shadow variant (2026-11-22)
 
-Status: FROZEN at commit (this file's first commit), 2026-11-22, written BEFORE any post-freeze outcome exists. User go 2026-11-22 ("easy yes", relaying Hydrogen). Register row 135.
+Status: FROZEN at commit 4c26ad2, 2026-11-22, written BEFORE any post-freeze outcome exists. User go 2026-11-22 ("easy yes", relaying Hydrogen). Register row 135.
 Origin (post hoc, disclosed): Hydrogen J21 EXPLORE look 454 found VACUUM_EXP Globex fires with the stop at 0.75 x the designed distance did +$18.2 / fire better than designed (Holm-adjusted 95% LB +$14) but on only 20 fires over 5 nights, all in the second half, and the setup still lost (-$9.5 / fire with it vs -$27.7 designed). Claim globex_targets_vacuum_explore_20261122. This test is confirmatory and forward-only.
 
 ## 1. Hypothesis
