@@ -119,6 +119,9 @@ import { scanSession, persistScan, mineLevelFades } from './services/patternScan
 import { runLearningDigest } from './services/learningDigestService.js';
 import SierraWatcher from './watchers/sierraWatcher.js';
 
+// AI daily setup review (Anthropic API) SWITCHED OFF 2026-11-22 (user: 'onboard with whatever hydrogen recommends'; Hydrogen J12): it failed every run since 2026-08-28 on 'credit balance too low' and feeds no live decision. Set true (and top up the API credit) to restore all three triggers.
+const AI_DAILY_REVIEW_ENABLED = false;
+
 const app = express();
 const httpServer = createServer(app);
 const io = new SocketIO(httpServer, { cors: { origin: '*', methods: ['GET', 'POST'] } });
@@ -915,6 +918,7 @@ httpServer.listen(PORT, () => {
 
   // AI Daily Setup Review — 4:35 PM ET Mon–Fri (after coaching + trades imported)
   cron.schedule('35 16 * * 1-5', async () => {
+    if (!AI_DAILY_REVIEW_ENABLED) return;   // switched off 2026-11-22 (see AI_DAILY_REVIEW_ENABLED)
     try {
       await logProcess('AI_DAILY_REVIEW', async () => {
         const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
@@ -1357,7 +1361,7 @@ httpServer.listen(PORT, () => {
               });
               // Also run AI setup review now that fills are in
               const portNum = process.env.PORT || 3002;
-              const existingReview = (await query(`SELECT id FROM daily_ai_reviews WHERE review_date = $1`, [today])).rows;
+              const existingReview = AI_DAILY_REVIEW_ENABLED ? (await query(`SELECT id FROM daily_ai_reviews WHERE review_date = $1`, [today])).rows : [{ off: true }];   // switched off 2026-11-22
               if (!existingReview.length) {
                 const resolvedSetups = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND status IN ('RESOLVED','EXPIRED') AND resolution IS NOT NULL LIMIT 1`, [today])).rows;
                 if (resolvedSetups.length) {
@@ -1502,7 +1506,7 @@ httpServer.listen(PORT, () => {
       }
 
       // AI daily setup review — due 4:35 PM Mon–Fri; catch up after 5 PM
-      if (day >= 1 && day <= 5 && hour >= 17) {
+      if (AI_DAILY_REVIEW_ENABLED && day >= 1 && day <= 5 && hour >= 17) {   // switched off 2026-11-22
         const [reviewRows, setupRows, recentAiFail] = await Promise.all([
           query(`SELECT id FROM daily_ai_reviews WHERE review_date = $1 LIMIT 1`, [today]),
           query(`SELECT id FROM active_setups WHERE trade_date = $1 AND status IN ('RESOLVED','EXPIRED') AND resolution IS NOT NULL LIMIT 1`, [today]),

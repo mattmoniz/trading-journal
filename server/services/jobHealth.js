@@ -9,7 +9,7 @@ import { getDetectorHealth } from './detectorHealth.js';
 
 const ALERTS_FILE = path.join(process.cwd(), 'scratch', 'gemini_alerts.txt');
 const ALERT_TAIL_BYTES = 3 * 1024 * 1024;
-const NOT_JOBS = ['SERVER_SHUTDOWN', 'PROCESS_UNHANDLED_REJECTION', 'SETUP_DETECTION_POLL'];        // lifecycle / recovery markers, not scheduled jobs
+const NOT_JOBS = ['SERVER_SHUTDOWN', 'PROCESS_UNHANDLED_REJECTION', 'SETUP_DETECTION_POLL', 'AI_DAILY_REVIEW'];        // lifecycle / recovery markers, not scheduled jobs; AI_DAILY_REVIEW switched off 2026-11-22 (server/index.js AI_DAILY_REVIEW_ENABLED)
 const clip = (s, n) => (s == null ? null : String(s).length > n ? `${String(s).slice(0, n - 1)}…` : String(s));
 
 /** Pure: per-job summary from process_log rows ordered newest first within each job. Exported for the unit test. */
