@@ -648,20 +648,65 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     clean = loaded['clean']
     blind_df = loaded['blind_df']
     unmasked_df = loaded['unmasked_df']
-    simulable_df = loaded['simulable_df']
+    simulable_df = loaded['simulable_df'].copy()
     non_simulable_df = loaded['non_simulable_df']
     cls_map = loaded['cls_map']
     registry = loaded['registry']
 
-    has_live = ('dollars_LIVE' in df.columns) and (
-        bool(simulable_df['dollars_LIVE'].notna().any()) if len(simulable_df) > 0 else bool(df['dollars_LIVE'].notna().any())
+    n_sim = int(len(simulable_df))
+    has_live_col = 'dollars_LIVE' in df.columns
+    n_live_present = int(simulable_df['dollars_LIVE'].notna().sum()) if (has_live_col and n_sim > 0) else (
+        int(df['dollars_LIVE'].notna().sum()) if (has_live_col and n_sim == 0) else 0
     )
+    n_live_missing = max(0, n_sim - n_live_present)
     has_stress = ('dollars_S' in df.columns) and (
-        bool(simulable_df['dollars_S'].notna().any()) if len(simulable_df) > 0 else bool(df['dollars_S'].notna().any())
+        bool(simulable_df['dollars_S'].notna().any()) if n_sim > 0 else bool(df['dollars_S'].notna().any())
     )
-    headline_band = 'LIVE' if has_live else 'REALISTIC'
-    headline_col, headline_filled = ('dollars_LIVE', 'filled_LIVE') if has_live else ('dollars_R', 'filled_R')
-    blind_fill_col = headline_filled if headline_filled in blind_df.columns else 'filled_R'
+    fb_col = 'dollars_S' if has_stress else 'dollars_R'
+    fb_filled = 'filled_S' if (has_stress and 'filled_S' in df.columns) else 'filled_R'
+    fb_band_name = 'STRESS' if has_stress else 'REALISTIC'
+    fb_short = 'S' if has_stress else 'R'
+
+    if n_live_present == 0:
+        headline_band = 'STRESS (LIVE missing)' if has_stress else 'REALISTIC (LIVE, STRESS missing)'
+        headline_col, headline_filled = fb_col, fb_filled
+        headline_fallback = {
+            'band': fb_band_name,
+            'n_missing': n_sim,
+            'n_total': n_sim,
+            'reason': 'LIVE missing',
+        }
+    elif n_live_missing > 0:
+        simulable_df['_eff_dollars_LIVE'] = simulable_df['dollars_LIVE'].where(
+            simulable_df['dollars_LIVE'].notna(), simulable_df[fb_col]
+        )
+        live_filled_src = simulable_df['filled_LIVE'] if 'filled_LIVE' in simulable_df.columns else pd.Series(False, index=simulable_df.index)
+        fb_filled_src = simulable_df[fb_filled] if fb_filled in simulable_df.columns else pd.Series(False, index=simulable_df.index)
+        simulable_df['_eff_filled_LIVE'] = live_filled_src.where(simulable_df['dollars_LIVE'].notna(), fb_filled_src)
+        headline_band = f'LIVE ({n_live_missing} fallback {fb_short})'
+        headline_col, headline_filled = '_eff_dollars_LIVE', '_eff_filled_LIVE'
+        headline_fallback = {
+            'band': fb_band_name,
+            'n_missing': n_live_missing,
+            'n_total': n_sim,
+            'reason': f'partial LIVE missing; missing rows filled from {fb_band_name}',
+        }
+    else:
+        headline_band = 'LIVE'
+        headline_col, headline_filled = 'dollars_LIVE', 'filled_LIVE'
+        headline_fallback = None
+
+    def _count_blind_filled(g):
+        if len(g) == 0:
+            return 0
+        if 'dollars_LIVE' in g.columns and 'filled_LIVE' in g.columns:
+            use_live = g['dollars_LIVE'].notna()
+            fb_s = g[fb_filled] if fb_filled in g.columns else pd.Series(False, index=g.index)
+            eff = g['filled_LIVE'].where(use_live, fb_s)
+            return int(eff.fillna(False).astype(bool).sum())
+        if fb_filled in g.columns:
+            return int(g[fb_filled].fillna(False).astype(bool).sum())
+        return int(g['filled_R'].fillna(False).astype(bool).sum()) if 'filled_R' in g.columns else 0
 
     live_gap = None
     if live_gap_path and os.path.exists(live_gap_path):
@@ -680,7 +725,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             'added_date': meta.get('addedDate'),
             'read_at': int(meta.get('readAt') or 60),
             'forward_fires': int(len(g)),
-            'forward_filled': int(g[blind_fill_col].fillna(False).astype(bool).sum()) if len(g) > 0 else 0,
+            'forward_filled': _count_blind_filled(g),
         })
     if len(blind_df) > 0:
         for st, g in blind_df[~blind_df['setup_type'].isin(seen_blind)].groupby('setup_type', sort=True):
@@ -691,7 +736,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
                 'added_date': str(r0['sim_forward_added_date']),
                 'read_at': int(r0['sim_forward_read_at']) if pd.notna(r0['sim_forward_read_at']) else 60,
                 'forward_fires': int(len(g)),
-                'forward_filled': int(g[blind_fill_col].fillna(False).astype(bool).sum()),
+                'forward_filled': _count_blind_filled(g),
             })
 
     excluded_non_simulable = []
@@ -728,7 +773,10 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     def _build_slice_board(fn, sub_df):
         head = fn(sub_df, live_gap=live_gap, col=headline_col, filled_col=headline_filled)
         r_b = head if headline_col == 'dollars_R' else fn(sub_df, live_gap=live_gap, col='dollars_R', filled_col='filled_R')
-        s_b = fn(sub_df, live_gap=live_gap, col='dollars_S', filled_col='filled_S') if has_stress else None
+        s_b = (
+            fn(sub_df, live_gap=live_gap, col='dollars_S', filled_col='filled_S')
+            if has_stress else None
+        )
         return _attach_secondary_bands(head, r_b, s_b)
 
     mm_board = _build_slice_board(compute_market_mechanics_eb, simulable_df[simulable_df['kind'] == 'MARKET_MECHANICS'])
@@ -740,6 +788,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     out = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'headline_band': headline_band,
+        'headline_fallback': headline_fallback,
         'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model IN (STOP_TARGET_EXPIRY, TIMED_STOP_EXPIRY, TIMED_STOP_120M, TIMED_VOLBAR_30); blind SIM_FORWARD_TEST forward rows masked",
         'shrinkage_method': 'Normal-normal hierarchical EB with parent variance propagation; MARKET_MECHANICS: kind -> setup_family -> setup_type; LEVEL/STRUCTURE/OTHER: bet_class -> base_level -> setup_type; tau^2 by DerSimonian-Laird MoM >= 0; SE clustered by session_date',
         'gap_convention': 'live_gap = broker - sim (so reality ~ sim + gap); friction_adj_mean = shrunk_mean + median_gap (optional reference only)',
@@ -752,6 +801,9 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             'blind_masked': int(len(blind_df)),
             'session_min': str(clean['session_date'].min()) if len(clean) else None,
             'session_max': str(clean['session_date'].max()) if len(clean) else None,
+            'live_present': n_live_present,
+            'live_missing': n_live_missing,
+            'live_fallback_band': headline_fallback['band'] if headline_fallback else None,
         },
         'by_kind_counts': by_kind_counts,
         'approximate_families': approx_list,

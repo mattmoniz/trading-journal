@@ -24,7 +24,7 @@ from fire_sim import (
     RUNNER_PLAIN, RUNNER_SNAP, GLOBEX_CLOSE_S,
 )
 from labels_head3 import simulate_setup, _session_sec
-from simulate_fires import run_sim, parse_bands_arg, load_lag_classification
+from simulate_fires import run_sim, backfill_live_band, parse_bands_arg, load_lag_classification
 from leaderboard import (
     build_leaderboard, leaderboard_as_of, load_sim_forward_test, load_setup_classification,
     compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
@@ -1146,23 +1146,120 @@ def test_live_headline_and_rs_bit_identity():
 
         lb_live = build_leaderboard(sim_live_p)
         lb_rs = build_leaderboard(sim_rs_p)
-        check('lb_headline_is_live', lb_live['headline_band'] == 'LIVE' and lb_rs['headline_band'] == 'REALISTIC', (lb_live['headline_band'], lb_rs['headline_band']))
-        check('lb_live_differs_from_r', lb_live['market_mechanics']['grand_mean'] != lb_rs['market_mechanics']['grand_mean'], (lb_live['market_mechanics']['grand_mean'], lb_rs['market_mechanics']['grand_mean']))
-        check('lb_fast_fill_matches_r_exact', lb_live['market_mechanics']['bands']['realistic']['grand_mean'] == lb_rs['market_mechanics']['grand_mean'], (lb_live['market_mechanics']['bands'], lb_rs['market_mechanics']))
-        check('lb_slow_fill_matches_s_exact', lb_live['market_mechanics']['bands']['stress']['grand_mean'] == lb_rs['market_mechanics']['bands']['stress']['grand_mean'], lb_live['market_mechanics']['bands'])
+        check('lb_headline_is_live', lb_live['headline_band'] == 'LIVE' and lb_rs['headline_band'] == 'STRESS (LIVE missing)', (lb_live['headline_band'], lb_rs['headline_band']))
+        check('lb_rs_fallback_is_stress', lb_rs['headline_fallback']['band'] == 'STRESS' and lb_rs['market_mechanics']['grand_mean'] == lb_rs['market_mechanics']['bands']['stress']['grand_mean'], (lb_rs['headline_fallback'], lb_rs['market_mechanics']))
+        check('lb_live_differs_from_r', lb_live['market_mechanics']['grand_mean'] != lb_rs['market_mechanics']['bands']['realistic']['grand_mean'], (lb_live['market_mechanics']['grand_mean'], lb_rs['market_mechanics']['bands']))
+        check('lb_fast_fill_matches_r_exact', lb_live['market_mechanics']['bands']['realistic']['grand_mean'] == lb_rs['market_mechanics']['bands']['realistic']['grand_mean'], (lb_live['market_mechanics']['bands'], lb_rs['market_mechanics']['bands']))
+        check('lb_slow_fill_matches_s_exact', lb_live['market_mechanics']['bands']['stress']['grand_mean'] == lb_rs['market_mechanics']['grand_mean'], lb_live['market_mechanics']['bands'])
         for fam_l in lb_live['market_mechanics']['families']:
             fam_r = next(x for x in lb_rs['market_mechanics']['families'] if x['family'] == fam_l['family'])
-            check(f'lb_fam_fast_fill_{fam_l["family"]}', fam_l['fast_fill']['shrunk_mean'] == fam_r['shrunk_mean'] and fam_l['fast_fill']['ci80'] == fam_r['ci80'], (fam_l, fam_r))
-            check(f'lb_fam_slow_fill_{fam_l["family"]}', fam_l['slow_fill']['shrunk_mean'] == fam_r['slow_fill']['shrunk_mean'], (fam_l, fam_r))
+            check(f'lb_fam_fast_fill_{fam_l["family"]}', fam_l['fast_fill']['shrunk_mean'] == fam_r['fast_fill']['shrunk_mean'] and fam_l['fast_fill']['ci80'] == fam_r['fast_fill']['ci80'], (fam_l, fam_r))
+            check(f'lb_fam_slow_fill_{fam_l["family"]}', fam_l['slow_fill']['shrunk_mean'] == fam_r['shrunk_mean'], (fam_l, fam_r))
         check('lb_blind_still_masked', lb_live['counts']['blind_masked'] == 1 and 'IB_HIGH_FADE_SHORT' not in {s['setup_type'] for s in lb_live['all']['setups']}, lb_live['counts'])
 
         cp_live = build_cum_pnl(sim_live_p, out_path=cum_live_p)
         cp_rs = build_cum_pnl(sim_rs_p, out_path=cum_rs_p)
-        check('cum_headline_is_live', cp_live['headline_band'] == 'live' and 'live' in cp_live and cp_rs['headline_band'] == 'realistic', (cp_live['headline_band'], cp_rs['headline_band']))
+        check('cum_headline_is_live', cp_live['headline_band'] == 'live' and 'live' in cp_live and cp_rs['headline_band'] == 'stress' and 'live' not in cp_rs and cp_rs['headline_label'] == 'STRESS (LIVE missing)', (cp_live['headline_band'], cp_rs['headline_band'], cp_rs.get('headline_label')))
         check('cum_blind_masked_all_bands', '2026-11-13' not in cp_live['dates'] and cp_live['counts']['blind_masked'] == 1, cp_live['dates'])
         check('cum_r_bit_identical', cp_live['realistic'] == cp_rs['realistic'], (cp_live['realistic'], cp_rs['realistic']))
         check('cum_s_bit_identical', cp_live['stress'] == cp_rs['stress'], (cp_live['stress'], cp_rs['stress']))
         check('cum_live_exact_final', cp_live['live']['all'][-1] == 240.0 and cp_live['realistic']['all'][-1] == 560.0 and cp_live['stress']['all'][-1] == -120.0, (cp_live['live']['all'], cp_live['realistic']['all'], cp_live['stress']['all']))
+
+        # Partial _L missing: rows lacking dollars_LIVE fall back to S and are explicitly labelled
+        sim_part_p = os.path.join(tmp, 'sim_part.parquet')
+        df_part = df_live.copy()
+        df_part['filled_LIVE'] = df_part['filled_LIVE'].astype('boolean')
+        df_part.loc[df_part['trade_date'] == '2026-11-10', 'dollars_LIVE'] = np.nan
+        df_part.loc[df_part['trade_date'] == '2026-11-10', 'filled_LIVE'] = pd.NA
+        df_part.to_parquet(sim_part_p, index=False)
+        lb_part = build_leaderboard(sim_part_p)
+        cp_part = build_cum_pnl(sim_part_p)
+        check('lb_partial_fallback_labelled', 'fallback S' in lb_part['headline_band'] and lb_part['headline_fallback']['band'] == 'STRESS' and lb_part['headline_fallback']['n_missing'] == 15, (lb_part['headline_band'], lb_part['headline_fallback']))
+        check('lb_partial_no_nan_mean', lb_part['market_mechanics']['grand_mean'] is not None and np.isfinite(lb_part['market_mechanics']['grand_mean']), lb_part['market_mechanics'])
+        check('cum_partial_fallback_labelled', cp_part['headline_band'] == 'live' and cp_part['live_fallback']['band'] == 'stress' and cp_part['live_fallback']['n_missing'] == 15, cp_part['live_fallback'])
+        # 2026-11-10 uses S (-24+14-2)*5 = -60; 2026-11-11 uses LIVE (-12+32+4)*5 = +120 -> cumulative = +60.0
+        check('cum_partial_exact_final', cp_part['live']['all'][-1] == 60.0, cp_part['live']['all'])
+
+
+def test_backfill_band_live_resumable_and_touches_only_live_cols():
+    mock_lag = {
+        'minFamilyN': 10,
+        'by_source': {
+            'sidecar': {'n': 150, 'p25': 7.5, 'p50': 11.64, 'p75': 16.0},
+            'now_stamped': {'n': 20, 'p25': 0.72, 'p50': 1.0, 'p75': 1.92},
+            'acd': {'n': 80, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18},
+        },
+        'families': {
+            'VACUUM_EXP': {'n': 128, 'p25': 7.75, 'p50': 11.63, 'p75': 15.73, 'source': 'sidecar', 'fallback': False},
+            'STOP_SWEEP': {'n': 7, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18, 'source': 'acd', 'fallback': True},
+        },
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        fires_p = os.path.join(tmp, 'fires.parquet')
+        out_rs_p = os.path.join(tmp, 'out_rs.parquet')
+        out_bf_p = os.path.join(tmp, 'out_bf.parquet')
+        out_full_p = os.path.join(tmp, 'out_full.parquet')
+        wm_rs_p = os.path.join(tmp, 'wm_rs.txt')
+        wm_full_p = os.path.join(tmp, 'wm_full.txt')
+        lag_p = os.path.join(tmp, 'live_lag.json')
+        with open(lag_p, 'w') as f:
+            json.dump(mock_lag, f)
+
+        base_f = dict(
+            origin_status='SHADOW', is_cluster_primary=True, pass_real=True, pass_mtm=True,
+            bet_class='CONTINUATION_LEGACY', strategy_family='CONTINUATION', base_level='TEST',
+            direction='LONG', is_long=1, entry_zone_low=25000.0, entry_zone_high=25005.0,
+            stop_level=24980.0, t1_level=25025.0, price_at_detection=25002.0,
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            create_lag_min=0.1,
+        )
+        pd.DataFrame([
+            {**base_f, 'id': 920001, 'trade_date': '2026-11-16', 'session_date': '2026-11-16',
+             'fired_at': '2026-11-16 10:00:00', 'expires_at': '2026-11-16 11:00:00',
+             'setup_type': 'VACUUM_EXP_LONG', 'sim_exit_model': 'TIMED_VOLBAR_30'},
+            {**base_f, 'id': 920002, 'trade_date': '2026-11-17', 'session_date': '2026-11-17',
+             'fired_at': '2026-11-17 10:00:00', 'expires_at': '2026-11-17 11:00:00',
+             'setup_type': 'STOP_SWEEP_LONG', 'sim_exit_model': 'STOP_TARGET_EXPIRY'},
+        ]).to_parquet(fires_p, index=False)
+
+        run_sim(fires_p, out_rs_p, wm_rs_p, backfill_from='2026-11-16', log_look=False, bands=('R', 'S'))
+        run_sim(fires_p, out_full_p, wm_full_p, backfill_from='2026-11-16', log_look=False, bands=('R', 'S', 'LIVE'), live_lag_path=lag_p)
+        df_rs = pd.read_parquet(out_rs_p).sort_values('id').reset_index(drop=True)
+        df_rs.to_parquet(out_bf_p, index=False)
+        df_full = pd.read_parquet(out_full_p).sort_values('id').reset_index(drop=True)
+
+        # Step 1: 1-session capped backfill -> only 2026-11-16 populated, 2026-11-17 remains NaN
+        r_step1 = backfill_live_band(fires_p, out_bf_p, live_lag_path=lag_p, log_look=False, max_sessions=1)
+        check('bf_step1_counts', r_step1['sessions'] == 1 and r_step1['backfilled_rows'] == 1 and r_step1['remaining_missing'] == 1, r_step1)
+        df_mid = pd.read_parquet(out_bf_p).sort_values('id').reset_index(drop=True)
+        check('bf_step1_partial_mask', pd.notna(df_mid.loc[0, 'dollars_LIVE']) and pd.isna(df_mid.loc[1, 'dollars_LIVE']), df_mid[['id', 'dollars_LIVE']])
+
+        # Step 2: resume backfill -> completes remaining 2026-11-17 session
+        r_step2 = backfill_live_band(fires_p, out_bf_p, live_lag_path=lag_p, log_look=False)
+        check('bf_step2_counts', r_step2['sessions'] == 1 and r_step2['backfilled_rows'] == 1 and r_step2['remaining_missing'] == 0, r_step2)
+
+        # Step 3: idempotent no-op when all rows already have LIVE
+        r_step3 = backfill_live_band(fires_p, out_bf_p, live_lag_path=lag_p, log_look=False)
+        check('bf_step3_noop', r_step3['sessions'] == 0 and r_step3['backfilled_rows'] == 0, r_step3)
+
+        df_bf = pd.read_parquet(out_bf_p).sort_values('id').reset_index(drop=True)
+        # Non-LIVE columns (R, S, simulated_at, metadata) must be bit-identical to pre-backfill out_rs
+        for col in df_rs.columns:
+            a = df_rs[col].values
+            b = df_bf[col].values
+            same = np.array_equal(a, b, equal_nan=True) if df_rs[col].dtype.kind == 'f' else (
+                np.array_equal(a, b) if df_rs[col].dtype.kind in ('i', 'b') else list(a) == list(b)
+            )
+            check(f'bf_untouched_{col}', same, (a, b))
+        # LIVE columns must match full R,S,LIVE run exactly
+        for col in [c for c in df_full.columns if c.endswith('_LIVE')]:
+            a = df_full[col].values
+            b = df_bf[col].values
+            same = np.array_equal(a, b, equal_nan=True) if df_full[col].dtype.kind == 'f' else (
+                np.array_equal(a, b) if df_full[col].dtype.kind in ('i', 'b') else list(a) == list(b)
+            )
+            check(f'bf_matches_full_{col}', same, (a, b))
 
 
 if __name__ == '__main__':
@@ -1184,4 +1281,5 @@ if __name__ == '__main__':
     test_cv051_flood_exclusion()
     test_live_band_delay_fallback_and_bit_identity()
     test_live_headline_and_rs_bit_identity()
+    test_backfill_band_live_resumable_and_touches_only_live_cols()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

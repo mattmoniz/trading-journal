@@ -5003,7 +5003,7 @@ function monPulseMatrixHtml(d) {
   const rows = [
     row('sm-box', 'Next-hr range', sm && sm.state === 'OK' ? ((sm.era?.forwardDays || 0) + '/60 fwd · ' + (sm.daily?.length || 0) + 'd') : ((sm && sm.state) || 'no data'), sm && sm.state === 'OK' ? '#a78bfa' : '#f59e0b'),
     row('h60-box', '60-min model', h60 && h60.state === 'OK' ? ((h60.sessions || 0) + 'd · ' + (h60.fires || 0) + ' fires') : ((h60 && h60.state) || 'awaiting close'), h60 && h60.state === 'OK' ? '#f59e0b' : 'var(--dim)'),
-    row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + (fs.headlineBand || 'REALISTIC') + ' ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
+    row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + (fs.headlineBand || 'STRESS (LIVE missing)') + ' ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
     row('mr-box', 'Risk model (shadow)', monEsc(mrVal), mr && mr.state === 'OK' ? (((mrS.breaches || 0) > 0 || mrS.haltedFinal) ? '#ef4444' : '#a78bfa') : '#f59e0b'),
     row('vx-box', 'VX regime tags', monEsc(vxVal), vx && vx.state === 'OK' ? '#14b8a6' : '#f59e0b'),
     row('mh-box', 'Tested models', mh && (!mh.state || mh.state === 'OK') ? ((mh.charts || []).length + ' read tests') : ((mh && mh.state) || 'no data'), '#f59e0b'),
@@ -5438,8 +5438,9 @@ function renderFsCumCanvas(d) {
 function fsCumChartHtml(cumPnl) {
   if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) { lastFsChartPayload = null; return ''; }
   const hasLive = Boolean(cumPnl.live);
-  const activeBand = (fsChartBand === 'live' && !hasLive) ? 'realistic' : fsChartBand;
-  const allDates = cumPnl.dates, bObj = cumPnl[activeBand] || cumPnl.live || cumPnl.realistic || {};
+  const defaultBand = hasLive ? 'live' : (cumPnl.headline_band || (cumPnl.stress ? 'stress' : 'realistic'));
+  const activeBand = (fsChartBand === 'live' && !hasLive) ? defaultBand : fsChartBand;
+  const allDates = cumPnl.dates, bObj = cumPnl[activeBand] || cumPnl.live || cumPnl.stress || cumPnl.realistic || {};
   const nBack = { '1w': 5, '1m': 22, '3m': 66, 'all': allDates.length }[fsRangeFilter] || allDates.length;
   const win = sliceSeriesWindow(allDates, nBack);
   const startIdx = win.startIdx, dates = win.dates;
@@ -5545,7 +5546,7 @@ function fireSimBoardBox(d) {
       + '<div style="position:absolute;left:calc(' + mP.toFixed(1) + '% - 2px);top:-1px;width:4px;height:8px;background:#f1f5f9;border-radius:2px"></div></div>';
   };
   const simN = c.clean_simulable != null ? c.clean_simulable : (c.clean_unmasked || 0);
-  const bandLabel = f.headlineBand || 'REALISTIC';
+  const bandLabel = f.headlineBand || 'STRESS (LIVE missing)';
   const mm = f.marketMechanics, lv = f.level, st = f.structure, oth = f.other;
   const primaryTree = (mm && mm.familyTree) || f.familyTree || [];
   const primaryMean = mm ? mm.grandMean : f.grandMean;

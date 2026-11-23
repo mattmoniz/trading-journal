@@ -123,7 +123,8 @@ export async function fireSimSummary() {
   return {
     state: 'OK',
     generatedAt: lb.generatedAt || new Date().toISOString(),
-    headlineBand: lb.headline_band || 'REALISTIC',
+    headlineBand: lb.headline_band || 'STRESS (LIVE missing)',
+    headlineFallback: lb.headline_fallback ?? null,
     counts: lb.counts || {},
     byKindCounts: lb.by_kind_counts || {},
     approximateFamilies: lb.approximate_families || [],

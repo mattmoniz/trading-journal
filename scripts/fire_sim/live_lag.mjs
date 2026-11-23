@@ -151,7 +151,7 @@ async function main() {
   const args = parseArgs(process.argv);
 
   // Timing-only SELECT: never reads P&L, outcome, or resolution columns.
-  // Excludes limit-timeout escalations (client_order_id LIKE '%M') and detects NOW()-stamped rows.
+  // Excludes limit-timeout escalations (client_order_id LIKE '%M') inside buildLiveLag() so counts.excluded_escalation_m is reported.
   const sql = `
     SELECT
       o.id AS order_id,
@@ -165,7 +165,6 @@ async function main() {
     WHERE o.purpose = 'ENTRY'
       AND o.order_type = 'MARKET'
       AND o.filled_quantity > 0
-      AND (o.client_order_id IS NULL OR o.client_order_id NOT LIKE '%M')
       AND o.submitted_at >= $1::timestamp
       AND ($2::timestamp IS NULL OR o.submitted_at < $2::timestamp)
     ORDER BY o.submitted_at, o.id

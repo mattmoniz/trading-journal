@@ -65,10 +65,11 @@ const ZOOM_RANGES = [
 
 function CumPnlChart({ cumPnl }) {
   const hasLive = Boolean(cumPnl?.live);
+  const defaultBand = hasLive ? 'live' : (cumPnl?.headline_band || (cumPnl?.stress ? 'stress' : 'realistic'));
   const [mode, setMode] = useState('kinds'); // 'kinds' | 'families' | 'setups'
-  const [band, setBand] = useState(() => (hasLive ? 'live' : 'realistic')); // 'live' | 'realistic' | 'stress'
+  const [band, setBand] = useState(defaultBand); // 'live' | 'realistic' | 'stress'
   const [range, setRange] = useState('all'); // '1w' | '1m' | '3m' | 'all' (in-memory only)
-  const activeBand = band === 'live' && !hasLive ? 'realistic' : band;
+  const activeBand = band === 'live' && !hasLive ? (cumPnl?.stress ? 'stress' : 'realistic') : band;
 
   const { rows, lines, legendItems, topSetups, botSetups, totalSetups, highlightSet } = useMemo(() => {
     if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) {
@@ -85,7 +86,7 @@ function CumPnlChart({ cumPnl }) {
       return arr.slice(startIdx).map((v) => Number(v ?? 0) - base);
     };
 
-    const bObj = cumPnl[activeBand] || cumPnl.live || cumPnl.realistic || {};
+    const bObj = cumPnl[activeBand] || cumPnl.live || cumPnl.stress || cumPnl.realistic || {};
     const lastVal = (arr) => (Array.isArray(arr) && arr.length ? Number(arr[arr.length - 1]) : 0);
 
     if (mode === 'kinds') {
@@ -489,7 +490,7 @@ export default function FireSimBoardSection({ board }) {
   const oth = board.other;
   const otherTypes = board.otherTypes || [];
   const approxList = board.approximateFamilies || [];
-  const bandLabel = board.headlineBand || 'REALISTIC';
+  const bandLabel = board.headlineBand || 'STRESS (LIVE missing)';
   const primaryTree = mm?.familyTree ?? board.familyTree ?? [];
   const primaryMean = mm ? mm.grandMean : board.grandMean;
   const fastMean = mm ? mm.fastFillMean : board.fastFillMean;

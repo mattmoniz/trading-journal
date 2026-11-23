@@ -2,7 +2,8 @@
 for all simulable fires. Uses the exact same filters and blind SIM_FORWARD_TEST masking as leaderboard.py.
 
 Output: scratch/fire_sim/cum_pnl.json (compact date-aligned arrays):
-  - headline_band: 'live' (or 'realistic' if dollars_LIVE absent)
+  - headline_band: 'live' (or 'stress' fallback when dollars_LIVE is missing)
+  - headline_label: 'LIVE', 'LIVE (<N> fallback S)', or 'STRESS (LIVE missing)'
   - dates: sorted session_date list
   - live / realistic / stress:
       all: cumulative $ array across all simulable fires
@@ -71,8 +72,44 @@ def build_cum_pnl(sim_path, out_path=None, fires_path=None):
     if len(mm_df) > 0:
         mm_df['mm_fam'] = mm_df['mm_family'].where(mm_df['mm_family'].notna(), mm_df['setup_type']).astype(str)
 
-    has_live = 'dollars_LIVE' in sdf.columns and bool(sdf['dollars_LIVE'].notna().any())
-    live = _band_payload(sdf, mm_df, dates, 'dollars_LIVE') if has_live else None
+    n_total = int(len(sdf))
+    n_live_present = int(sdf['dollars_LIVE'].notna().sum()) if ('dollars_LIVE' in sdf.columns and n_total > 0) else 0
+    n_live_missing = n_total - n_live_present
+    has_stress = 'dollars_S' in sdf.columns and bool(sdf['dollars_S'].notna().any()) if n_total > 0 else ('dollars_S' in sdf.columns)
+    fb_col = 'dollars_S' if has_stress else 'dollars_R'
+    fb_band = 'stress' if has_stress else 'realistic'
+    fb_short = 'S' if has_stress else 'R'
+
+    if n_live_present == 0:
+        live = None
+        headline_band = fb_band
+        headline_label = 'STRESS (LIVE missing)' if has_stress else 'REALISTIC (LIVE, STRESS missing)'
+        live_fallback = {
+            'band': fb_band,
+            'n_missing': n_total,
+            'n_total': n_total,
+            'reason': 'LIVE missing',
+        }
+    elif n_live_missing > 0:
+        sdf['_eff_dollars_LIVE'] = sdf['dollars_LIVE'].where(sdf['dollars_LIVE'].notna(), sdf[fb_col])
+        mm_df_live = mm_df.copy()
+        if len(mm_df_live) > 0:
+            mm_df_live['_eff_dollars_LIVE'] = mm_df_live['dollars_LIVE'].where(mm_df_live['dollars_LIVE'].notna(), mm_df_live[fb_col])
+        live = _band_payload(sdf, mm_df_live, dates, '_eff_dollars_LIVE')
+        headline_band = 'live'
+        headline_label = f'LIVE ({n_live_missing} fallback {fb_short})'
+        live_fallback = {
+            'band': fb_band,
+            'n_missing': n_live_missing,
+            'n_total': n_total,
+            'reason': f'partial LIVE missing; missing rows filled from {fb_band.upper()}',
+        }
+    else:
+        live = _band_payload(sdf, mm_df, dates, 'dollars_LIVE')
+        headline_band = 'live'
+        headline_label = 'LIVE'
+        live_fallback = None
+
     realistic = _band_payload(sdf, mm_df, dates, 'dollars_R')
     stress_col = 'dollars_S' if 'dollars_S' in sdf.columns else 'dollars_R'
     stress = _band_payload(sdf, mm_df, dates, stress_col)
@@ -82,16 +119,20 @@ def build_cum_pnl(sim_path, out_path=None, fires_path=None):
 
     out = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
-        'headline_band': 'live' if has_live else 'realistic',
+        'headline_band': headline_band,
+        'headline_label': headline_label,
+        'live_fallback': live_fallback,
         'unit': '$ cumulative, 1 MNQ',
         'dates': dates,
         'counts': {
-            'n_fires': int(len(sdf)),
+            'n_fires': n_total,
             'n_setups': int(sdf['setup_type'].nunique()) if len(sdf) > 0 else 0,
             'n_families': int(len(family_counts)),
             'blind_masked': int(len(loaded['blind_df'])),
             'excluded_non_simulable': int(len(loaded['non_simulable_df'])),
             'days': len(dates),
+            'live_present': n_live_present,
+            'live_missing': n_live_missing,
         },
         'setup_counts': setup_counts,
         'family_counts': family_counts,

@@ -126,6 +126,31 @@ def write_watermark(path, d):
     store.atomic_write(path, lambda t: open(t, 'w').write(d + '\n'))
 
 
+def _resolve_fire_live_delay(setup_type, create_lag_min, lag_cls, live_lag):
+    """Resolve causal p50 submit delay (seconds) for a single fire using setup family + timestamp provenance."""
+    info = lag_cls[str(setup_type)]
+    if info['source'] == 'sidecar':
+        fire_source = 'sidecar'
+    elif pd.notna(create_lag_min) and abs(float(create_lag_min)) < 1e-6:
+        fire_source = 'now_stamped'
+    elif pd.notna(create_lag_min):
+        fire_source = 'acd'
+    else:
+        fire_source = info['source']
+    live_delay_s, _ = resolve_live_delay(info['family'], fire_source, live_lag)
+    return float(live_delay_s)
+
+
+def _load_live_lag_and_cls(setup_types, live_lag_path=None):
+    lag_p = live_lag_path or DEFAULT_LIVE_LAG
+    if not os.path.exists(lag_p):
+        raise RuntimeError(f'LIVE band requested but live_lag.json not found at {lag_p}')
+    with open(lag_p) as f:
+        live_lag = json.load(f)
+    lag_cls = load_lag_classification(setup_types)
+    return live_lag, lag_cls
+
+
 def run_sim(
     fires_path,
     out_path,
@@ -156,12 +181,7 @@ def run_sim(
     live_lag = None
     lag_cls = None
     if 'LIVE' in bands_norm:
-        lag_p = live_lag_path or DEFAULT_LIVE_LAG
-        if not os.path.exists(lag_p):
-            raise RuntimeError(f'LIVE band requested but live_lag.json not found at {lag_p}')
-        with open(lag_p) as f:
-            live_lag = json.load(f)
-        lag_cls = load_lag_classification(fires['setup_type'].unique())
+        live_lag, lag_cls = _load_live_lag_and_cls(fires['setup_type'].unique(), live_lag_path)
 
     wm = read_watermark(watermark_path)
     if backfill_from is not None:
@@ -249,17 +269,8 @@ def run_sim(
 
             live_delay_s = np.nan
             if 'LIVE' in bands_norm:
-                info = lag_cls[str(r.setup_type)]
-                if info['source'] == 'sidecar':
-                    fire_source = 'sidecar'
-                elif pd.notna(r.create_lag_min) and abs(float(r.create_lag_min)) < 1e-6:
-                    fire_source = 'now_stamped'
-                elif pd.notna(r.create_lag_min):
-                    fire_source = 'acd'
-                else:
-                    fire_source = info['source']
-                live_delay_s, _ = resolve_live_delay(info['family'], fire_source, live_lag)
-                rec['delay_s_LIVE'] = float(live_delay_s)
+                live_delay_s = _resolve_fire_live_delay(r.setup_type, r.create_lag_min, lag_cls, live_lag)
+                rec['delay_s_LIVE'] = live_delay_s
 
             if not valid_geom:
                 for tag in bands_norm:
@@ -346,17 +357,208 @@ def run_sim(
     }
 
 
+LIVE_BAND_COLS = (
+    ('delay_s_LIVE', 'float64', np.nan),
+    ('filled_LIVE', 'boolean', pd.NA),
+    ('fill_mode_LIVE', 'object', None),
+    ('outcome_LIVE', 'object', None),
+    ('dollars_LIVE', 'float64', np.nan),
+    ('entry_LIVE', 'float64', np.nan),
+    ('exit_LIVE', 'float64', np.nan),
+    ('t_entry_LIVE', 'float64', np.nan),
+    ('t_exit_LIVE', 'float64', np.nan),
+    ('mae_pts_LIVE', 'float64', np.nan),
+    ('mfe_pts_LIVE', 'float64', np.nan),
+)
+
+
+def backfill_live_band(
+    fires_path,
+    out_path,
+    live_lag_path=None,
+    log_look=True,
+    now_utc_us=None,
+    max_sessions=None,
+    flush_every=1,
+):
+    """One-time resumable streaming back-fill of ONLY the LIVE band columns for existing rows lacking dollars_LIVE.
+
+    Streams one session's ticks at a time (hr-028), touches ONLY *_LIVE columns (never *_R, *_S,
+    simulated_at, or watermark), and atomically writes out_path every flush_every sessions so the run
+    is safely resumable if interrupted.
+    """
+    t0 = time.monotonic()
+    if not os.path.exists(out_path):
+        raise RuntimeError(f'Outcomes parquet not found at {out_path}; run full simulation first.')
+    if not os.path.exists(fires_path):
+        raise RuntimeError(f'Fires parquet not found at {fires_path}.')
+
+    df_out = pd.read_parquet(out_path)
+    if len(df_out) == 0:
+        print('No rows in outcomes parquet; nothing to backfill.')
+        return {'backfilled_rows': 0, 'sessions': 0, 'elapsed_s': round(time.monotonic() - t0, 3)}
+
+    bad_out = df_out[(df_out['session_date'] >= SEALED_START) & (df_out['session_date'] <= SEALED_END)]
+    if len(bad_out) > 0:
+        raise RuntimeError(f'Found {len(bad_out)} rows in sealed window {SEALED_START}..{SEALED_END}')
+
+    fires = pd.read_parquet(fires_path)
+    bad_fires = fires[(fires['session_date'] >= SEALED_START) & (fires['session_date'] <= SEALED_END)]
+    if len(bad_fires) > 0:
+        raise RuntimeError(f'Found {len(bad_fires)} fires in sealed window {SEALED_START}..{SEALED_END}')
+
+    for col_name, dtype_name, fill_val in LIVE_BAND_COLS:
+        if col_name not in df_out.columns:
+            df_out[col_name] = pd.Series(fill_val, index=df_out.index, dtype=dtype_name)
+        elif dtype_name == 'boolean' and df_out[col_name].dtype != pd.BooleanDtype():
+            df_out[col_name] = df_out[col_name].astype('boolean')
+        elif dtype_name == 'object' and df_out[col_name].dtype != object:
+            df_out[col_name] = df_out[col_name].astype(object)
+
+    missing_mask = (df_out['sim_version'] == SIM_VERSION) & df_out['dollars_LIVE'].isna()
+    if not bool(missing_mask.any()):
+        elapsed = round(time.monotonic() - t0, 3)
+        print(f'Backfill LIVE: 0 rows missing dollars_LIVE across {len(df_out)} outcomes; elapsed={elapsed}s')
+        return {'backfilled_rows': 0, 'sessions': 0, 'remaining_missing': 0, 'elapsed_s': elapsed}
+
+    if now_utc_us is None:
+        now_utc_us = int(time.time() * 1_000_000)
+
+    cand_dates = sorted(df_out.loc[missing_mask, 'session_date'].dropna().astype(str).unique().tolist())
+    target_dates = []
+    skipped_unended = []
+    skipped_no_ticks = []
+    for d in cand_dates:
+        if now_utc_us < store.session_close_utc_us(d):
+            skipped_unended.append(d)
+            continue
+        tick_path = os.path.join(store.TICKS, 'NQ', f'{d}.parquet')
+        if not os.path.exists(tick_path):
+            skipped_no_ticks.append(d)
+            continue
+        target_dates.append(d)
+
+    if max_sessions is not None and max_sessions > 0:
+        target_dates = target_dates[:int(max_sessions)]
+
+    if not target_dates:
+        elapsed = round(time.monotonic() - t0, 3)
+        print(f'Backfill LIVE: 0 eligible sessions with ticks (skipped_unended={skipped_unended}, skipped_no_ticks={len(skipped_no_ticks)}), elapsed={elapsed}s')
+        return {'backfilled_rows': 0, 'sessions': 0, 'remaining_missing': int(missing_mask.sum()), 'elapsed_s': elapsed}
+
+    live_lag, lag_cls = _load_live_lag_and_cls(df_out.loc[missing_mask, 'setup_type'].unique(), live_lag_path)
+
+    if log_look:
+        look_id = log_explore_look(f'{target_dates[0]}..{target_dates[-1]}')
+        print(f'Logged look id={look_id} for LIVE backfill {target_dates[0]}..{target_dates[-1]}')
+
+    fires_by_id = fires.drop_duplicates(subset=['id']).set_index('id')
+    backfilled_rows = 0
+    sessions_done = 0
+
+    for idx_s, d in enumerate(target_dates, 1):
+        s = store.load_session(d, 'NQ')
+        if s is None or len(s) == 0:
+            continue
+        sec = s['sec'].values
+        px = s['price'].values
+        size = s['size'].values
+        open_us = store.session_open_utc_us(d)
+        sess_close_s = session_close_sec(d)
+
+        row_idxs = df_out.index[missing_mask & (df_out['session_date'].astype(str) == d)].tolist()
+        for row_idx in row_idxs:
+            row = df_out.loc[row_idx]
+            fid = int(row['id'])
+            f_row = fires_by_id.loc[fid] if fid in fires_by_id.index else None
+            c_lag = row['create_lag_min'] if pd.notna(row['create_lag_min']) else (f_row['create_lag_min'] if f_row is not None else np.nan)
+            live_delay_s = _resolve_fire_live_delay(row['setup_type'], c_lag, lag_cls, live_lag)
+            df_out.at[row_idx, 'delay_s_LIVE'] = live_delay_s
+
+            valid_geom = bool(row['valid_geometry'])
+            if not valid_geom:
+                df_out.at[row_idx, 'filled_LIVE'] = False
+                df_out.at[row_idx, 'fill_mode_LIVE'] = 'INVALID_GEOM'
+                df_out.at[row_idx, 'outcome_LIVE'] = 'INVALID_GEOM'
+                df_out.at[row_idx, 'dollars_LIVE'] = 0.0
+                df_out.at[row_idx, 'entry_LIVE'] = np.nan
+                df_out.at[row_idx, 'exit_LIVE'] = np.nan
+                df_out.at[row_idx, 't_entry_LIVE'] = np.nan
+                df_out.at[row_idx, 't_exit_LIVE'] = np.nan
+                df_out.at[row_idx, 'mae_pts_LIVE'] = 0.0
+                df_out.at[row_idx, 'mfe_pts_LIVE'] = 0.0
+            else:
+                if f_row is None:
+                    raise RuntimeError(f'Missing geometry in {fires_path} for outcome id={fid} ({d})')
+                t_dec = _ts_to_session_sec(row['fired_at'], open_us)
+                t_exp = _ts_to_session_sec(row['expires_at'], open_us)
+                rth = (str(row['session']) == 'RTH')
+                t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
+                side = 1 if int(f_row['is_long']) == 1 else -1
+                exit_model = str(row['sim_exit_model']) if pd.notna(row['sim_exit_model']) else 'STOP_TARGET_EXPIRY'
+                res = simulate_fire_by_model(
+                    sec, px, size, t_dec, t_close, side,
+                    float(f_row['entry_zone_low']), float(f_row['entry_zone_high']),
+                    float(f_row['stop_level']), float(f_row['t1_level']),
+                    live_band(live_delay_s), exit_model, rth=rth,
+                )
+                df_out.at[row_idx, 'filled_LIVE'] = bool(res['filled'])
+                df_out.at[row_idx, 'fill_mode_LIVE'] = res['fill_mode']
+                df_out.at[row_idx, 'outcome_LIVE'] = res['outcome']
+                df_out.at[row_idx, 'dollars_LIVE'] = float(res['dollars'])
+                df_out.at[row_idx, 'entry_LIVE'] = float(res['entry']) if np.isfinite(res['entry']) else np.nan
+                df_out.at[row_idx, 'exit_LIVE'] = float(res['exit']) if np.isfinite(res['exit']) else np.nan
+                df_out.at[row_idx, 't_entry_LIVE'] = float(res['t_entry']) if np.isfinite(res['t_entry']) else np.nan
+                df_out.at[row_idx, 't_exit_LIVE'] = float(res['t_exit']) if np.isfinite(res['t_exit']) else np.nan
+                df_out.at[row_idx, 'mae_pts_LIVE'] = float(res['mae_pts'])
+                df_out.at[row_idx, 'mfe_pts_LIVE'] = float(res['mfe_pts'])
+            backfilled_rows += 1
+
+        sessions_done += 1
+        del s, sec, px, size
+        if flush_every and (idx_s % flush_every == 0 or idx_s == len(target_dates)):
+            if not bool(df_out['filled_LIVE'].isna().any()):
+                df_out['filled_LIVE'] = df_out['filled_LIVE'].astype(bool)
+            store.atomic_write(out_path, lambda t: df_out.to_parquet(t, index=False))
+
+    remaining = int(((df_out['sim_version'] == SIM_VERSION) & df_out['dollars_LIVE'].isna()).sum())
+    elapsed = round(time.monotonic() - t0, 3)
+    print(f'Backfilled LIVE for {backfilled_rows} fires across {sessions_done} sessions ({target_dates[0]}..{target_dates[-1]}) in {elapsed}s; remaining_missing={remaining}')
+    return {
+        'backfilled_rows': backfilled_rows,
+        'sessions': sessions_done,
+        'remaining_missing': remaining,
+        'total_rows': len(df_out),
+        'elapsed_s': elapsed,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--fires', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet'))
     ap.add_argument('--watermark', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'watermark.txt'))
     ap.add_argument('--backfill-from', default=None)
+    ap.add_argument('--backfill-band', default=None, help='One-time resumable streaming backfill of a single missing band (only LIVE supported)')
+    ap.add_argument('--max-sessions', type=int, default=None, help='Optional session cap for --backfill-band')
     ap.add_argument('--bands', default='R,S,LIVE', help='Comma-separated bands to simulate (default: R,S,LIVE)')
     ap.add_argument('--live-lag', default=DEFAULT_LIVE_LAG, help='Path to live_lag.json when LIVE band is enabled')
     ap.add_argument('--no-log-look', action='store_true')
     ap.add_argument('--print-globex-sample', action='store_true')
     args = ap.parse_args()
+    if args.backfill_band:
+        if args.backfill_from is not None:
+            raise ValueError('Cannot combine --backfill-band with --backfill-from')
+        if parse_bands_arg(args.backfill_band) != ('LIVE',):
+            raise ValueError(f'--backfill-band currently supports only LIVE, got {args.backfill_band!r}')
+        backfill_live_band(
+            fires_path=args.fires,
+            out_path=args.out,
+            live_lag_path=args.live_lag,
+            log_look=not args.no_log_look,
+            max_sessions=args.max_sessions,
+        )
+        return
     run_sim(
         fires_path=args.fires,
         out_path=args.out,

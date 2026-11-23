@@ -15,7 +15,8 @@ export const SIDECAR_PREFIXES = Object.freeze([
 ]);
 
 // Setups whose primary live insert stamps fired_at with NOW() rather than bar start:
-//   - GLOBEX_VWAP_FADE_ and GLOBEX_VWAP_MAGNET_ via detectGlobexSetup() (server/routes/acd.js:985-993).
+//   - GLOBEX_VWAP_FADE_ and GLOBEX_VWAP_MAGNET_ via detectGlobexSetup() (server/routes/acd.js:985-993);
+//     their RTH-hours sibling detections (acd.js:3378-3417) persist via shadowPersister.js:183-195 (firedAtTs).
 //   - RTH_VWAP_FADE_ primary winner uses firedAtTs (acd.js:6247-6268); only cluster siblings
 //     (acd.js:4270-4276) and suppressed-audit rows (acd.js:4790-4798) use NOW().
 //   - VWAP_MAGNET_ uses firedAtTs via shadowPersister.js:183-195 (never NOW()).

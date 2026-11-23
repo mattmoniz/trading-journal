@@ -19,8 +19,9 @@
 --      psql -h $DB_HOST -U $DB_USER -d $DB_NAME -f scripts/migrations/add_fire_sim_live_band_20261122.sql
 --   2. Regenerate server/schema.sql (pg_dump --schema-only ... > server/schema.sql).
 --   3. Run: node scripts/test_invariants.mjs
---   4. Run full LIVE re-simulation and upsert to DB:
---      scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/simulate_fires.py --backfill-from 2026-06-15 --bands R,S,LIVE
+--   4. Run one-time LIVE band back-fill (streaming by session, resumable) and upsert to DB:
+--      node scripts/fire_sim/live_lag.mjs
+--      scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/simulate_fires.py --backfill-band LIVE
 --      node scripts/fire_sim/load_to_db.mjs
 --   5. Spot-check:
 --      SELECT COUNT(*) AS total,
