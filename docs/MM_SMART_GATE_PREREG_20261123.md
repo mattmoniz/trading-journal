@@ -76,3 +76,11 @@ All arms are compared against **Take-All `MM`** (no gate) using `1 MNQ` (`$2.00/
 - **PASS:** Wire the winning gate in **`LOG_ONLY` shadow mode** on live `Sim1` fires (stamping `GATE_ALLOW` / `GATE_BLOCK` + factor values on every `MM` fire, **zero live order blocking**), tracked nightly in `forward_variants_counts.json` (counts only) until `n >= 60` blocked fires or 60 sessions. Only after forward confirmation + explicit user `go` may it block live `Sim1` orders.
 - **FAIL (`MDE80 <= 0.015 * ADR20`):** Record as powered null #1 (`co-025`) for `MM` multi-factor gating and park.
 - **FAIL (`MDE80 > 0.015 * ADR20`):** Park as underpowered / inconclusive; do not wire.
+
+## Amendment A1 (2026-11-23 ~16:45 ET, user: "if it passes, why wouldn't it go live?"; written before any J43 outcome exists)
+Replaces the PASS branch of section 6 for **Sim1 only** (fake money; feedback "move fast on Sim1"):
+- **PASS (Phase 1 explore AND both 2026 halves):** the winning arm goes LIVE ON SIM1 as a blocking gate (blocked fires get `origin_status = 'SHADOW'` with a `suppression_reason` naming the gate, never a missing row, so every forward tracker keeps its population: cv-125), after a flat-broker restart and a one-line heads-up. Every blocked fire is still priced nightly in shadow (LIVE band, market entry, cv-126).
+- **Automatic switch-off (binding, futility-style):** at 20 and 40 forward blocked fires, if the blocked fires' mean $ / fire is HIGHER than the allowed fires' (one-sided, J25 conditional-power boundary on the paired day-block difference), the gate turns itself off (config flag) and the result is recorded. No early success claim.
+- **Final forward read:** six-week cap 2027-01-04 or 60 blocked fires, whichever first.
+- **Real money unchanged:** promotion ladder (docs/PROMOTION_LADDER_PREREG_20261122.md) and the user's explicit go.
+- FAIL branches unchanged.
