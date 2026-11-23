@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-206 documents · 415 looks since 2026-10-25 · 1473 claims since 2026-10-25
+209 documents · 419 looks since 2026-10-25 · 1476 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1123,6 +1123,23 @@ Pre-registration: failed sweep reversal (RTH) contango-skip shadow variant (2026
 Pre-Registration: New Market-Mechanics Candidates on 1-Minute NQ Bars (`J35` Design / `J36` Run)
 - Looks (1): #471 mm_candidates_design_20261123 (EXPLORE, 6 tests, 2026-11-23)
 - Claims: none recorded against this doc
+
+## MM_SMART_GATE_PREREG_20261123
+Pre-Registration: Multi-Factor Market-Mechanics Smart Gate (`2026-11-23`)
+- Looks (1): #476 mm_smart_gate_20261123 (EXPLORE, 4 tests, 2026-11-23)
+- Claims (1):
+  - `mm_smart_gate_20261123` [not_checked / PROVISIONAL]: REGISTERED (look logged at registration, no outcome read): market-mechanics-only smart gate, prereg docs/MM_SMART_GATE_PREREG_20261123.md (Hydrogen High draft, Claude audit fixes C1-C4: day-level placebo for the dead-tape gate, ex
+
+## MM4_AND_FOLLOWUPS_2026_PREREG_20261123
+Pre-registration: MM4 2026 check + two ledger follow-ups (written 2026-11-23 before any 2026 outcome is read)
+- Looks (1): #473 mm4_followups_2026_20261123 (EXPLORE, 3 tests, 2026-11-23)
+- Claims: none recorded against this doc
+
+## MODEL_R_FORECAST_SIZING_PREREG_20261123
+Pre-registration: Model R Forward-Volatility Sizing Variants (`H1_MAX` & `IV_RIDGE_MAX`) vs EWMA Baseline (2026-11-23)
+- Looks (2): #474 model_r_forecast_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23); #475 model_r_forecast_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23)
+- Claims (1):
+  - `model_r_forecast_sizing_20261123` [not_checked / PROVISIONAL]: DESIGN look 474 (Hydrogen J40 High, no outcome read; Claude audited the design; prereg docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md). Shadow-only Model R variant: sigma_eff = max(EWMA sigma, forward forecast) (safety-first floo
 
 ## POST_STOP_COOLDOWN_PREREG_20261123
 Pre-registration: post-stop cooldown / consecutive-stop halt (written 2026-11-23, BEFORE any run)
