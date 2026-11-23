@@ -1299,7 +1299,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--sim', default=os.path.join(DATA_ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet'))
     ap.add_argument('--fires', default=os.path.join(DATA_ROOT, 'scratch', 'fire_sim', 'fires.parquet'))
-    ap.add_argument('--live-lag', default=os.path.join(DATA_ROOT, 'scratch', 'fire_sim', 'live_lag.json'))
+    # FROZEN copy of the 2026-11-22 live_lag.json (generated 17:17 ET, before the preregs froze at ef7cfd6): the nightly live_lag.mjs recompute must never move a running test (TRUN prereg Amendment A1).
+    ap.add_argument('--live-lag', default=os.path.join(ROOT, 'scripts', 'lib', 'data', 'live_lag_frozen_20261122.json'))
     ap.add_argument('--minutes', default=os.path.join(DATA_ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
     ap.add_argument('--live-dir', default=os.path.join(DATA_ROOT, 'scratch', 'msm', 'live'))
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'forward_variants.parquet'))

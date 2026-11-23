@@ -99,3 +99,6 @@ An arm (`RUNNER_PLAIN` or `RUNNER_SNAP`) **PASSES** iff ALL hold:
 
 ## Claude audit note (2026-11-22, at freeze)
 Accepted as written: runner_target = None for T-run v1 (designed timer / stop / snap; a structural opposite-level target is a follow-up only if T-run passes); the predicate is causal (Head 1 forecasts at the fire minute and the touch minute, both logged live every minute 09:35-15:00 ET; missing -> normal exit).
+
+## Amendment A1 (Claude, 2026-11-23 ~01:00 ET, before any post-freeze outcome is read)
+The LIVE band's per-family delays come from a FROZEN copy of scratch/fire_sim/live_lag.json as generated 2026-11-22 17:17 ET (before the freeze at ef7cfd6): scripts/lib/data/live_lag_frozen_20261122.json, now the default of scripts/fire_sim/forward_variants.py --live-lag. Reason: the nightly job is about to recompute live_lag.json (Hydrogen J18, which also changes how two families are classified); a running test's band must not move. Same rule as the later-entry prereg's frozen 12.83 s / 11.63 s constants.
