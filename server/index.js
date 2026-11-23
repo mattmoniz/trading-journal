@@ -122,6 +122,9 @@ import SierraWatcher from './watchers/sierraWatcher.js';
 
 // AI daily setup review (Anthropic API) SWITCHED OFF 2026-11-22 (user: 'onboard with whatever hydrogen recommends'; Hydrogen J12): it failed every run since 2026-08-28 on 'credit balance too low' and feeds no live decision. Set true (and top up the API credit) to restore all three triggers.
 const AI_DAILY_REVIEW_ENABLED = false;
+// Daily coaching review of the USER's own trades SWITCHED OFF 2026-11-22 (user: "Delete the daily review of my trade for now. Im not trading for now. Let the model rule here and let it prove it").
+// All four automatic triggers check this; the manual POST /api/admin/run-coaching still works; past daily_coaching rows are kept. Set true to restore.
+const DAILY_COACHING_ENABLED = false;
 
 // Prospective 15-min-delayed CFE VX term-structure tagging of new active_setups rows (JOB J13, 2026-11-22).
 const VX_TAGGING = { enabled: true, addedDate: '2026-11-22 18:00:00' };   // session-aligned: Monday 11-23's session opens Sunday 18:00 ET (Claude audit)
@@ -917,6 +920,7 @@ httpServer.listen(PORT, () => {
 
   // Daily Coaching — 4:30 PM ET Mon–Fri (runs after trades are imported at 4:00 PM)
   cron.schedule('30 16 * * 1-5', async () => {
+    if (!DAILY_COACHING_ENABLED) return;   // switched off 2026-11-22 (see DAILY_COACHING_ENABLED)
     try {
       await logProcess('DAILY_COACHING', async () => {
         const text = await runDailyCoaching(null, io);
@@ -1362,7 +1366,7 @@ httpServer.listen(PORT, () => {
             const { rows: postImportFills } = await query(
               `SELECT COUNT(*) as count FROM trades WHERE log_date = $1`, [today]
             );
-            if (parseInt(postImportFills[0]?.count || 0) > 0 && hour >= 16) {
+            if (DAILY_COACHING_ENABLED && parseInt(postImportFills[0]?.count || 0) > 0 && hour >= 16) {   // coaching switched off 2026-11-22
               console.log('[catch-up] Running coaching immediately after late import');
               await logProcess('DAILY_COACHING', async () => {
                 const text = await runDailyCoaching(today, io);
@@ -1497,7 +1501,7 @@ httpServer.listen(PORT, () => {
       // Daily coaching — due 4:30 PM Mon–Fri; catch up after 5 PM
       // Re-run only if coaching has never run OR it ran with 0 live-account trades but live fills now exist.
       // Uses LIKE '%-PRO%' to match live accounts — avoids infinite loop when sim-only fills exist.
-      if (day >= 1 && day <= 5 && hour >= 17) {
+      if (DAILY_COACHING_ENABLED && day >= 1 && day <= 5 && hour >= 17) {   // switched off 2026-11-22
         const [coachRows, liveFillRows] = await Promise.all([
           query(`SELECT trades_count FROM daily_coaching WHERE session_date = $1 LIMIT 1`, [today]),
           query(`SELECT COUNT(*) as count FROM trades WHERE log_date = $1 AND custom_fields->>'account' LIKE '%-PRO%'`, [today]),
@@ -1553,7 +1557,7 @@ httpServer.listen(PORT, () => {
         ]);
         const prevCoached = prevCoachRows.rows[0];
         const prevLiveFillCount = parseInt(prevLiveFillRows.rows[0]?.count || 0);
-        const prevNeedsCoaching = prevLiveFillCount > 0 && (!prevCoached || (prevCoached.trades_count === 0 && prevLiveFillCount > 0));
+        const prevNeedsCoaching = DAILY_COACHING_ENABLED && prevLiveFillCount > 0 && (!prevCoached || (prevCoached.trades_count === 0 && prevLiveFillCount > 0));   // switched off 2026-11-22
         if (prevNeedsCoaching) {
           console.log(`[catch-up] Prior day coaching missing for ${prevDay} (${prevLiveFillCount} live fills in DB) — running now`);
           await logProcess('DAILY_COACHING', async () => {
