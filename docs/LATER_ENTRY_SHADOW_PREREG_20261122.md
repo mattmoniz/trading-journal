@@ -101,3 +101,37 @@ Accepted as written: baseline lags pinned to live_lag.json of 2026-11-22 (AMT_TE
 Correction to section 3 Arm 1: the note "AMT_TELL_LONG fires are logged in active_setups as shadow / skipped while longOrdersPaused is true" is FALSE in the live code. A tell gets an active_setups row only when an order is placed (amtTellOrders.js considerEntries: a SKIP writes amt_tell_trades.order_state and never inserts; verified 2026-11-22: every AMT_TELL active_setups row since 2026-10-18 is origin_status ACTIVE, 49 LONG / 24 SHORT). With long orders paused, the Arm 1 population drawn from active_setups would silently become SHORT-only.
 Amended Arm 1 population: every tell in amt_tell_trades for the order service's own bar_rule / book (AMT_TELL_ORDERS.barRule / .book) with session_date >= 2026-11-23 and an order_state meaning "would have been ordered by the current rules except the long pause": LINKED, LINKED_B, LINKED_C (direction and stop of the book actually ordered) and SKIPPED_LONG_OFF (the tell as fired, book A). Every other SKIPPED_* state is excluded, as before. Geometry from amt_tell_trades (entry_at, direction, stop_price; exit model TIMED_STOP_120M as fire_sim simulates it). Baseline and +90 s arms are unchanged. Long and short are reported separately as well as pooled. Arm 2 (VACUUM_EXP) is unchanged: both arms see the same ordered fires, so the comparison stays like-for-like; skipped vacuum events (taken but no active_setups row) are reported as a count only.
 Implemented as Hydrogen job J15b before the first nightly run that sees a post-freeze tell.
+
+---
+
+## Amendment: interim futility (J25, 2026-11-23, pre-outcome)
+
+Added before any post-freeze outcome exists (`scratch/fire_sim/forward_variants_counts.json` at `2026-11-23T06:16:20+00:00` confirms `0` fires across all arms; `watermark: null`).
+
+1. **Interim look schedule (fixed fractions; paired difference ONLY):**
+   Each arm is monitored independently on its own forward stream (`session_date >= '2026-11-23'`) at two fixed checkpoints of the planned sample, inspecting **ONLY** the paired per-fire dollar difference $\Delta_i = \text{dollars}_{i,\text{delayed}} - \text{dollars}_{i,\text{live\_baseline}}$ (zero directional splits, zero placebos, zero `STRESS` runs, and zero absolute arm means inspected at interim looks):
+   - **Arm 1 (`AMT_TELL` `90 s` vs `12.83 s`, planned `n = 120`, `days >= 25`):**
+     - **Look 1 ($t_1 = 1/3$):** first ended session where `n >= 40` paired fires AND `days >= 10` distinct active sessions.
+     - **Look 2 ($t_2 = 2/3$):** first ended session where `n >= 80` paired fires AND `days >= 18` distinct active sessions.
+   - **Arm 2 (`VACUUM_EXP` `60 s` vs `11.63 s`, planned `n = 200`, `days >= 25`):**
+     - **Look 1 ($t_1 = 1/3$):** first ended session where `n >= 67` (`ceil(200/3)`) paired fires AND `days >= 10` distinct active sessions (the 10-day floor prevents a short high-frequency burst from triggering a premature 4-day bootstrap).
+     - **Look 2 ($t_2 = 2/3$):** first ended session where `n >= 134` (`ceil(400/3)`) paired fires AND `days >= 20` distinct active sessions.
+   - If one arm stops early for futility, that arm terminates immediately while the remaining arm continues to its own checkpoints / final read.
+
+2. **Binding futility rule (Conditional Power `< 10%`):**
+   At Look $k \in \{1, 2\}$, run the pre-registered 1-day day-block bootstrap (`B = 10,000`, seed `20261123`) on $\Delta_1, \dots, \Delta_{n_k}$ to obtain $\bar{\Delta}_k$, bootstrap standard error $\text{SE}_k$, and $Z_k = \bar{\Delta}_k / \text{SE}_k$ (if $\text{SE}_k = 0$ and $\bar{\Delta}_k \le 0$, set $Z_k = -\infty$). Using fixed information fractions $t_1 = 1/3, t_2 = 2/3$ and the final 95%-CI / Holm step-1 critical value $z_{\text{final}} = 1.960$ ($\alpha/2 = 0.025$), compute one-sided conditional power assuming the observed paired trend continues (Lan & Wittes 1988):
+   $$\text{CP}_{\text{obs}}(Z_k, t_k) = \Phi\!\left(\frac{Z_k / \sqrt{t_k} - 1.960}{\sqrt{1 - t_k}}\right)$$
+   - **Stop for futility iff $\text{CP}_{\text{obs}}(Z_k, t_k) < 0.10$**, which equals **$Z_1 < 0.527$** at Look 1 ($t_1 = 1/3$) and **$Z_2 < 0.996$** at Look 2 ($t_2 = 2/3$).
+   - **Justification (why `CP_obs < 10%` rather than `UB_80 < 0.015 * ADR20`):** Both arms have tight paired SEs (`$1.5–$4.5/fire` expected at final read), well below the house `co-025` retirement bar (`$10.2` RTH / `$15.4` full-session), and their Section 6 pass gate is $\bar{\Delta} > \$0$ (`p_holm < 0.05` and 95% CI `> $0`). In Look 452 (`J9`), `VACUUM_EXP 60 s` outperformed `LIVE` by `+$5.92/fire` (`< $15.4`), so requiring `UB_80 < 0.015 * ADR20` would wrongly abort a real `+$5–$8/fire` paired improvement. `CP_obs < 10%` adapts directly to each arm's realized paired `SE_k` with zero static dollar cutoffs (`hr-003`).
+   - **Why Type-I error cannot inflate:** Because there is no early-success stop, the futility-monitored rejection event is $R_{\text{futility}} = C_1 \cap C_2 \cap R_{\text{fixed}} \subseteq R_{\text{fixed}}$ (where $C_k$ is continuation at Look $k$). Under any null $H_0$, $P_{H_0}(R_{\text{futility}}) \le P_{H_0}(R_{\text{fixed}}) \le \alpha$. Futility-only stopping can only *reduce* false positives; Holm `m = 2` (retained at `m = 2` even if the other arm stopped early) and family-wise $\alpha = 0.05$ at the final read stay unchanged without $\alpha$-spending adjustment. References: Jennison & Turnbull (2000), *Group Sequential Methods with Applications to Clinical Trials*, Ch. 3 (§3.3) & Ch. 10; Lan & Wittes (1988), *Biometrics* 44(2):579–585; Proschan, Lan & Wittes (2006), *Statistical Monitoring of Clinical Trials*, §3.2.
+
+3. **No early-success stop:**
+   An interim look can never declare `PASS`. Even if $\text{CP}_{\text{obs}}$ is high, the arm continues to the Section 5 final read trigger (`>= 2027-01-08` and full sample/days, or 60-session cap), which remains the sole place a pass can be declared ($\alpha = 0.05$ unchanged).
+
+4. **Monitor page disclosure (strictly blind):**
+   Until an arm ends, the Monitor & Learning page (`SimForwardTestSection.jsx` / `quick-check.html` fed by `forward_variants_counts.json`) may display **only** blind counts (`fires`, `days`, `sessions`) and the categorical interim state per arm: `PENDING` (before Look 1), `CONTINUE` (passed Look $k$), or `STOPPED FOR FUTILITY at look k` (`k in {1, 2}`). **Never** display $\bar{\Delta}_k$, $Z_k$, $\text{CP}_{\text{obs}}$, CIs, `p`-values, or arm P&L on the Monitor page before the test ends.
+
+5. **`co-025` bookkeeping on a futility stop:**
+   When an arm stops at Look $k$, log one closing `CONFIRM` look (`scripts/msm/log_look.mjs`), record the claim (`recordClaim()`), and compute realized Holm 80%-power MDE = `3.05 * SE_k` against realized `0.015 * median(ADR20_forward_to_k) * $2/pt` (RTH `ADR20` for `AMT_TELL`; full-session `ADR20` for `VACUUM_EXP`):
+   - If `3.05 * SE_k <= 0.015 * ADR20`: record as **one powered null (`co-025` count #1)** in `docs/IMPROVEMENT_REGISTER_20261104.md` with autopsy and reopen trigger (`co-022`).
+   - Otherwise (`3.05 * SE_k > 0.015 * ADR20`): record as **"not shown, stopped early"** (does **not** increment the `co-025` powered-null counter; park with realized MDE and `co-022` salvage/next-step note).

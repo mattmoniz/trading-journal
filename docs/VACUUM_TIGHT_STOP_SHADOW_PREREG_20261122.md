@@ -27,3 +27,38 @@ Read at the first nightly run where Globex paired fires n >= 60 on >= 20 nights 
 
 ## 7. Blind rules
 Counts only until the read: no P&L, means or CIs are inspected or displayed. No live order behavior changes from this document.
+
+---
+
+## Amendment: interim futility (J25, 2026-11-23, pre-outcome)
+
+Added before any post-freeze outcome exists (`scratch/fire_sim/forward_variants_counts.json` at `2026-11-23T06:16:20+00:00` confirms `0` fires in both `GLOBEX` and `RTH`; `watermark: null`).
+
+1. **Interim look schedule (fixed fractions; paired difference ONLY):**
+   `GLOBEX` and `RTH` are evaluated on independent session tracks at two fixed fractions (`1/3` and `2/3`) of the Section 5 `n = 60` / `20`-session milestone, inspecting **ONLY** the paired per-fire dollar difference $\Delta_i = \text{dollars}_{i,\text{TIGHT\_075}} - \text{dollars}_{i,\text{BASE}}$ within that session (zero directional splits, zero absolute arm means, and zero top-5-day share inspected at interim looks):
+   - **`GLOBEX` track (planned `n = 60` fires, `nights >= 20`):**
+     - **Look 1 ($1/3$):** first ended session where `n >= 20` Globex paired fires AND `nights >= 7` (`N >= 20` floor respected).
+     - **Look 2 ($2/3$):** first ended session where `n >= 40` Globex paired fires AND `nights >= 14`.
+   - **`RTH` track (evaluated separately on its own `n = 60` / `days >= 20` milestone):**
+     - **Look 1 ($1/3$):** first ended session where `n >= 20` RTH paired fires AND `days >= 7`.
+     - **Look 2 ($2/3$):** first ended session where `n >= 40` RTH paired fires AND `days >= 14`.
+   - If one session track stops early for futility, that session stops while the other continues to its own checkpoints / final read.
+
+2. **Binding futility rule (80% one-sided upper bound `< 0.015 * ADR20`):**
+   At Look $k \in \{1, 2\}$ for a session track, run the pre-registered 1-day day-block bootstrap (`B = 10,000`, seed `20261123`) on $\Delta_1, \dots, \Delta_{n_k}$ and take $\text{UB}_{80}(\bar{\Delta}_k)$, the 80th percentile of the bootstrap distribution of $\bar{\Delta}_k$ (the one-sided 80% day-block upper confidence bound). Compute the realized `co-025` bar causally from full-session `NQ_minutes.parquet` over the counted forward sessions through Look $k$:
+   $$\text{MDE}_{\text{co-025}, k} = 0.015 \times \text{median}(\text{ADR20}_{\text{forward to } k}) \times \$2/\text{pt}$$
+   (historical Section 2 reference: `0.015 * 512.4 pt = $15.4 / fire`; zero static dollar literal per `hr-003`).
+   - **Stop that session track for futility iff $\text{UB}_{80}(\bar{\Delta}_k) < \text{MDE}_{\text{co-025}, k}$** (i.e., the one-sided 80% day-block upper bound is strictly below `0.015 * ADR20`).
+   - **Justification (why `UB_80 < 0.015 * ADR20` rather than `CP_obs < 10%`):** Unlike `LATER_ENTRY` and `TRUN`, `VACUUM_TIGHT_STOP` has wide paired dispersion (`SD ~ $40–$60/fire`, Section 2), so its planned `n = 60` 80%-power MDE matches `0.015 * ADR20` (`$15.4/fire`) and its J21 origin was `+$18.2/fire` (`> $15.4`). Thus `UB_80 < 0.015 * ADR20` directly tests whether the interim data rule out a `co-025`-sized effect at 80% confidence (corresponding numerically to `Z_1 < ~0.56` and `Z_2 < ~1.1` at expected `SD ~ $50/fire`, closely tracking `CP_obs < 10%` without needing an assumption about final `n` if the 60-session cap binds). When `n = 20` is noisy (`SE_1` large), `0.8416 * SE_1` protects against stopping unless the observed paired difference is clearly weak or negative.
+   - **Why Type-I error cannot inflate:** Because there is no early-success stop, the futility-monitored rejection event is $R_{\text{futility}} = C_1 \cap C_2 \cap R_{\text{fixed}} \subseteq R_{\text{fixed}}$ ($C_k =$ continuation at Look $k$). Under any null $H_0$, $P_{H_0}(R_{\text{futility}}) \le P_{H_0}(R_{\text{fixed}}) \le \alpha$. Futility-only stopping can only lower Type-I error; Holm `m = 2` across `{GLOBEX, RTH}` (retained at `m = 2` even if one session stopped early) and family-wise $\alpha = 0.05$ at the final read require zero upward adjustment. References: Jennison & Turnbull (2000), *Group Sequential Methods with Applications to Clinical Trials*, Ch. 3 (§3.3) & Ch. 10; Proschan, Lan & Wittes (2006), *Statistical Monitoring of Clinical Trials*, §3.2.
+
+3. **No early-success stop:**
+   An interim look can never declare `PASS`. Even if $\text{UB}_{80} \gg 0.015 \cdot \text{ADR20}$, the session track continues to the Section 5 final read trigger (`Globex n >= 60` on `>= 20` nights or `60`-session cap), which remains the sole place a pass can be declared ($\alpha = 0.05$ unchanged).
+
+4. **Monitor page disclosure (strictly blind):**
+   Until a session track ends, the Monitor & Learning page (`SimForwardTestSection.jsx` / `quick-check.html` via `forward_variants_counts.json`) may display **only** blind counts (`fires`, `nights`/`days`, `trading_sessions`) and the categorical interim state per session (`GLOBEX`, `RTH`): `PENDING` (before Look 1), `CONTINUE` (passed Look $k$), or `STOPPED FOR FUTILITY at look k` (`k in {1, 2}`). **Never** display $\bar{\Delta}_k$, $\text{UB}_{80}$, CIs, `p`-values, or arm P&L before the test ends.
+
+5. **`co-025` bookkeeping on a futility stop:**
+   When a session track stops at Look $k$, log one closing `CONFIRM` look (`scripts/msm/log_look.mjs`), record the claim (`recordClaim()`), and compute realized Holm 80%-power MDE = `3.05 * SE_k` from that stopped sample's 1-day day-block bootstrap `SE_k` against realized `0.015 * median(ADR20_forward_to_k) * $2/pt`:
+   - If `3.05 * SE_k <= 0.015 * ADR20`: record as **one powered null (`co-025` count #1)** for that session in `docs/IMPROVEMENT_REGISTER_20261104.md` with autopsy and reopen trigger (`co-022`).
+   - Otherwise (`3.05 * SE_k > 0.015 * ADR20` — expected at Look 1/Look 2 under `SD ~ $40–$60/fire`): record as **"not shown, stopped early"** (does **not** increment the `co-025` powered-null counter; park with realized MDE and `co-022` salvage/next-step note).
