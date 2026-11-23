@@ -30,7 +30,7 @@ Naming rule (2026-11-23, user: "I just wanna be able to know what they are when 
 | **Tighter-Stop Test (Liquidity Pull)** | VACUUM_EXP x0.75 tight-stop (J23) | Liquidity-pull stop at 0.75x the designed distance vs designed. |
 | **Skip-in-Calm-VX Test (Failed Sweep Reversal)** | FSR contango skip (J27) | Skip failed-sweep-reversal in the day session when the VX curve is in steep contango. |
 | **Opening Breakout Held to Close (shadow)** | look-279 T3 / row 139 (J39) | First 09:30–11:00 ET breakout past trailing-20d open noise band, market entry, held to 15:55 ET with 1.5x ATR15 stop. |
-| **Volatility-Forecast Sizing (shadow)** | Model R H1_MAX / IV_RIDGE_MAX (J41) | Compares safety-first max(EWMA, forecast) position sizing (Head 1 and pre-open IV Ridge) against EWMA baseline. |
+| **Volatility-Forecast Sizing (shadow)** | Model R H1_MAX / IV_RIDGE_MAX / GARCH_MAX (J41/J42) | Compares safety-first max(EWMA, forecast) position sizing (Head 1, pre-open IV Ridge, and daily GARCH) against EWMA baseline. |
 | **Auto-Demote Losers** | SIM1_STEPDOWN (J16) | Automatic pull-back of a Sim1 setup to shadow when its last 20 real fills are clearly losing; re-promotion is manual. |
 | **VX Calm/Stress Tags** | fire_vx_tags / vx-box | Each fire stamped stress / neutral / contango from the 15-minute-delayed VX curve. |
 | **Crowded-Levels Filter** | swing10 | Opening-hour fades that sit in a tight wall of nearby levels (one of the few passes; forward counting). |
