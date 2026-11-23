@@ -1,0 +1,14 @@
+JOB J20 (Hydrogen HIGH, BUILD + one EXPLORE look, Claude audits; user 2026-11-22 "get a move on it": Globex exits / stops / targets are untouched; test them in fire_sim now and promote what holds up to a frozen Sim1 forward test). Worktree: git worktree add ../tj-hydrogen-J20 -b hydrogen/J20-globex-exits ; commit there.
+Population: clean Globex MARKET_MECHANICS fires (leaderboard.load_clean_sim_data: cluster primary, REAL_TRADE_FILTER, cv-051 excluded, blind SIM_FORWARD_TEST rows EXCLUDED, session = GLOBEX, STOP_TARGET_EXPIRY exit model), 2026-07-09..2026-11-20; the sealed window is never read (assert). Report POC_ROTATION_JOIN separately (fire_sim APPROXIMATE, parity corr 0.46) and the 24 types demoted tonight separately (scripts/sim1_demote_manual.mjs --list), so the headline is the Globex types still trading on Sim1.
+Arms (all on the LIVE band, fills.live_band + scratch/fire_sim/live_lag.json; FIXED definitions written before any outcome is read, no parameter search):
+ A0 DESIGNED (baseline, the setup's own stop / target / expiry).
+ A1 VOL-SCALED: stop and target distances both multiplied by r = clip(sigma_fire / median sigma over the prior 60 Globex sessions at the same segment, 0.5, 2.0), sigma = features_2g ewma_sigma (causal, cv-118) - keeps the stop / target ratio (cv-002).
+ A2 RUNNER_SNAP: at the first target touch, if sigma_touch > sigma_fire (Globex EWMA expanding, causal), cancel the target, snap the stop to the target (cv-035 floor-preserving), exit at the designed expiry or the snapped stop; else exit at target.
+ A3 REGIME SKIP: skip the fire when EWMA sigma >= its rolling 60-session P67 (the G0 rule, claim msm_g0_globex_hmm_explore_20261122); compare taken fires vs all.
+FIRST log ONE EXPLORE look via node scripts/msm/log_look.mjs (family 'globex_exit_variants_explore_20261122', kind EXPLORE, tests 3), then:
+ - Report per arm vs A0: n, days, mean $ / fire (paired difference) with 80% and 95% day-block CI, payoff shape (share of fires > +$100, worst day), P(pass) proxy via scripts/fire_sim/model_r_shadow.py EvaluationAccount on day-block resamples.
+ - SPLIT AT THE hr-061 BOUNDARY: H1 = 2026-07-09..2026-10-10, H2 = 2026-10-13..2026-11-20; report each half separately; an arm "holds up" only if the paired difference is > 0 in BOTH halves AND the pooled 95% CI lower bound > 0 after Holm over the 3 arms.
+ - A2 needs a randomised placebo (cv-029): same snap rule applied when the predicate is replaced by a coin flip with the same activation rate.
+ - Day concentration (top-5 days share) for any arm that holds up.
+Output scratch/fire_sim/globex_exit_variants.json + a short markdown report. No rule is put live by you.
+Report /home/mmoniz/trading-journal/scratch/hydrogen_queue_reports/J20.md: DONE / PARTIAL / BLOCKED, branch, look id, tables, which arm (if any) holds up, verbatim test output (add hand-traced tests for A1 scaling and A2 snap to scripts/fire_sim/test_fire_sim.py), open questions.
