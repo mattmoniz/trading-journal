@@ -708,7 +708,10 @@ export async function refreshVxCache({
   }
   if (_refreshInFlight) return _refreshInFlight;
 
-  _refreshInFlight = (async () => {
+  // 2026-11-23 (Claude): the body below has no await, so an async IIFE runs to completion SYNCHRONOUSLY - its old `finally { _refreshInFlight = null }`
+  // ran BEFORE the outer assignment stored the promise, leaving _refreshInFlight permanently set to the FIRST (boot) result: every later refresh
+  // returned that stale result and the live store froze at the 2026-11-22 19:35 bar. Now the promise is stored first and cleared when it settles.
+  const p = (async () => {
     try {
       if (!fs.existsSync(dataDir)) {
         throw new Error(`SIERRA_DATA_PATH directory not found: ${dataDir}`);
@@ -738,11 +741,10 @@ export async function refreshVxCache({
       }
 
       for (const { filePath, meta } of candidates) {
+        // 2026-11-23 (Claude): the path-stat "unchanged" shortcut was removed for simplicity (the 2026-11-22 freeze itself was the _refreshInFlight
+        // ordering bug below, not stale stats); readScidTail() reads only bytes after nextOffset, so an always-read costs ~ms.
         const st = fs.statSync(filePath);
         let state = _fileStates.get(meta.symbol);
-        if (state && state.lastSize === st.size && state.lastMtimeMs === st.mtimeMs) {
-          continue;
-        }
         const tail = readScidTail(filePath, {
           minUtcMs,
           fromOffset: state ? state.nextOffset : null,
@@ -768,7 +770,7 @@ export async function refreshVxCache({
         pruneContractMaps(state, minUtcMs - 5 * 86400000);
         state.nextOffset = tail.nextOffset;
         state.hdrSig = tail.hdrSig;
-        state.lastSize = st.size;
+        state.lastSize = tail.fileSize ?? st.size;   // handle-based size (fstat), not the path stat
         state.lastMtimeMs = st.mtimeMs;
         if (tail.recordsRead > 0 || tail.reset) anyChanged = true;
       }
@@ -787,12 +789,11 @@ export async function refreshVxCache({
       _lastRefreshError = err.message;
       _lastRefreshAt = now;
       return { ok: false, cached: Boolean(_store), error: err.message, status: _store ? _store.getStatus() : null };
-    } finally {
-      _refreshInFlight = null;
     }
   })();
-
-  return _refreshInFlight;
+  _refreshInFlight = p;
+  p.finally(() => { if (_refreshInFlight === p) _refreshInFlight = null; });
+  return p;
 }
 
 /**

@@ -16,6 +16,7 @@ import {
   readScidTail,
   getVxStateAt,
   resetVxCacheForTests,
+  refreshVxCache,
 } from '../server/services/vxTermStructure.js';
 import { etNaiveTimestampToMs } from '../server/services/acdShared.js';
 import { shiftDays } from '../server/lib/dateMath.js';
@@ -445,6 +446,28 @@ await test('7. Synthetic .scid tail reader (seek, incremental tail, shrink recov
     const missingState = await getVxStateAt(Date.now(), { dataDir: path.join(tmpDir, 'nonexistent'), force: true });
     assert.equal(missingState.regime, 'UNKNOWN');
     assert.match(missingState.reason, /READ_ERROR/);
+  } finally {
+    resetVxCacheForTests();
+    fs.rmSync(tmpDir, { recursive: true, force: true });
+  }
+});
+
+await test('8. Repeated refreshes in ONE process pick up appended bars (2026-11-23 freeze regression: _refreshInFlight ordering)', async () => {
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'vx-refresh-test-'));
+  try {
+    resetVxCacheForTests();
+    const t0 = Math.floor((Date.now() - 3 * 3600000) / 60000) * 60000;   // inside the 35-day lookback
+    const mk = (n, base) => Array.from({ length: n }, (_, i) => ({ utcMs: t0 + i * 60000, close: base + i * 0.001, vol: 3 }));
+    writeSyntheticScid(path.join(tmpDir, 'VXZ26_FUT_CFE.scid'), mk(60, 20));
+    writeSyntheticScid(path.join(tmpDir, 'VXF27_FUT_CFE.scid'), mk(60, 21));
+    const r1 = await refreshVxCache({ dataDir: tmpDir, force: true });
+    assert.equal(r1.ok, true);
+    writeSyntheticScid(path.join(tmpDir, 'VXZ26_FUT_CFE.scid'), mk(90, 20));   // 30 more minutes appended
+    writeSyntheticScid(path.join(tmpDir, 'VXF27_FUT_CFE.scid'), mk(90, 21));
+    const r2 = await refreshVxCache({ dataDir: tmpDir, force: true });
+    assert.equal(r2.ok, true);
+    assert.notEqual(r2, r1, 'second refresh returned the FIRST result object (stale in-flight promise)');
+    if (r1.status?.latestSampleTs && r2.status?.latestSampleTs) assert.ok(r2.status.latestSampleTs > r1.status.latestSampleTs, `latest did not advance: ${r1.status.latestSampleTs} -> ${r2.status.latestSampleTs}`);
   } finally {
     resetVxCacheForTests();
     fs.rmSync(tmpDir, { recursive: true, force: true });
