@@ -6,7 +6,7 @@ MARKET entry (-1e9, 1e9) at the LIVE band using frozen acd lag
 
 Reuses scripts/msm/run_mm4_followups_2026.py (hr-022) and writes:
   - outcomes parquet: scratch/fire_sim/noise_band_hold_forward.parquet
-  - COUNTS ONLY (zero P&L/means/CIs/Z): public/forward_variants_counts.json under 'noise_band_hold'
+  - COUNTS ONLY (zero P&L/means/CIs/Z): scratch/fire_sim/forward_variants_counts.json under 'noise_band_hold'
 
 Usage:
   scripts/msm/guard.sh 1500 /home/mmoniz/trading-journal/scratch/.venv/bin/python -W ignore scripts/msm/noise_band_hold_forward.py
