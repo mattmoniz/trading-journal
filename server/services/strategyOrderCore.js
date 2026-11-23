@@ -28,7 +28,7 @@ export async function lastNqClose() {
  * its own stop; reconciliation.checkEntryGates still blocks opposite positions and caps the count at MAX_CONCURRENT_POSITIONS). An open position whose side is unknown counts as busy. */
 export async function isBusyAcrossFamilies(direction = null) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
-  const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%') AND status = 'ACTIVE'`);
+  const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
   if (d == null) { if (a.rows.length) return true; }
   else if (a.rows.some((r) => !r.setup_type.endsWith(`_${d}`))) return true;                     // an opposite-direction (or unclassifiable) row is open
   const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE`);   // any open broker position on the account (a resolved row whose flatten is still in flight, or another setup)
@@ -79,7 +79,7 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
   // the SAME direction is no misfire; the old `> 1` check would have self-paused the service for the day on the first stack. With it set, a double entry is an OPPOSITE-direction pair or
   // more rows than the position cap. The tell keeps its strict one-row rule (its own isBusy).
   async function checkDoubleEntry(typeLike, kind, { allowSameDirection = false } = {}) {
-    const rows = (await query(`SELECT setup_type FROM active_setups WHERE setup_type LIKE '${typeLike}' AND status = 'ACTIVE'`)).rows;
+    const rows = (await query(`SELECT setup_type FROM active_setups WHERE setup_type LIKE '${typeLike}' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)).rows;
     if (!allowSameDirection) { if (rows.length > 1) await raiseAlarm(kind, { active_rows: rows.length }, true); return; }
     const longs = rows.filter((r) => r.setup_type.endsWith('_LONG')).length, shorts = rows.filter((r) => r.setup_type.endsWith('_SHORT')).length;
     if ((longs > 0 && shorts > 0) || rows.length > MAX_CONCURRENT_POSITIONS) await raiseAlarm(kind, { active_rows: rows.length, longs, shorts }, true);
@@ -92,13 +92,14 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
   /** Event-table exit loop (vacuum, turn): resolve every ACTIVE row whose event outcome the detector has written. */
   async function syncEventExits(eventTable, decideExit) {
     const rows = (await query(`
-      SELECT e.id, e.direction, e.entry_open::float AS entry_open, e.fwd30::float AS fwd30, e.net_nostop::float AS net_nostop, e.net_stop25::float AS net_stop25, e.exit_note, e.outcome_at::text AS outcome_at, a.id AS setup_id
+      SELECT e.id, e.direction, e.entry_open::float AS entry_open, e.fwd30::float AS fwd30, e.net_nostop::float AS net_nostop, e.net_stop25::float AS net_stop25, e.exit_note, e.outcome_at::text AS outcome_at, a.id AS setup_id, a.origin_status, a.suppression_reason
       FROM ${eventTable} e JOIN active_setups a ON a.id = e.active_setup_id
       WHERE a.status = 'ACTIVE' AND a.resolved_at IS NULL AND e.outcome_at IS NOT NULL`)).rows;
     for (const e of rows) {
       const o = (await query(`SELECT purpose, status, filled_quantity, avg_fill_price::float AS avg_fill_price FROM order_placements WHERE setup_id = $1 AND purpose IN ('ENTRY','STOP')`, [e.setup_id])).rows;
       const entryRow = o.find((x) => x.purpose === 'ENTRY' && Number(x.filled_quantity) > 0);
-      const d = decideExit(e, { entryFilled: !!entryRow, avgFill: entryRow?.avg_fill_price ?? null, stopFilled: o.some((x) => x.purpose === 'STOP' && x.status === 'FILLED') });
+      const guardShadow = e.origin_status === 'SHADOW' && String(e.suppression_reason || '').startsWith('GUARD_');
+      const d = decideExit(e, { entryFilled: !!entryRow, avgFill: entryRow?.avg_fill_price ?? null, stopFilled: o.some((x) => x.purpose === 'STOP' && x.status === 'FILLED'), guardShadow });
       const r = await query(RESOLVE_SQL, [e.setup_id, d.resolution, d.method, d.pnl, d.exitPx, e.outcome_at]);   // TOCTOU-safe: the resolver backstop may have got there first
       if (r.rows.length) { state.resolved++; console.log(`[${logName}] resolved setup_id=${e.setup_id} ${d.resolution}/${d.method} pnl ${d.pnl}`); }
     }

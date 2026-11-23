@@ -44,6 +44,7 @@ export async function autoResolveMissingOrders(bufferMin = LIVE_AUTO_RESOLVE_MIS
     SET status = 'EXPIRED', resolution = 'NOT_FILLED', resolution_method = 'PRIMARY_UNFILLED',
         actual_outcome = 'NOT_FILLED', actual_pnl = NULL, resolved_at = NOW(), updated_at = NOW()
     WHERE a.origin_status = 'ACTIVE' AND a.status = 'ACTIVE'
+      AND (a.suppression_reason IS NULL OR a.suppression_reason NOT LIKE 'GUARD\\_%')
       AND a.fired_at < (NOW() AT TIME ZONE 'America/New_York') - make_interval(mins => $1)
       AND NOT EXISTS (SELECT 1 FROM order_placements e WHERE e.setup_id = a.id AND e.purpose = 'ENTRY')
     RETURNING a.id, a.setup_type, a.fired_at::text

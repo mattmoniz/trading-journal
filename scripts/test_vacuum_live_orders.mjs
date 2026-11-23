@@ -47,6 +47,7 @@ ok('hard flat: RTH early close 13:10 (' + early + ')', () => { assert.ok(early, 
 
 const done = (o = {}) => ({ direction: 1, entry_open: 27001, fwd30: 12, net_nostop: 10, net_stop25: 10, exit_note: 'hold', ...o });
 ok('exit: entry never filled -> NOT_FILLED, no pnl', () => assert.deepEqual(decideExit(done(), { entryFilled: false }), { resolution: 'NOT_FILLED', method: 'VAC_NO_FILL', pnl: null, exitPx: null }));
+ok('exit: guard-converted shadow vacuum -> virtual detector net, never VAC_NO_FILL', () => { const d = decideExit(done(), { entryFilled: false, guardShadow: true }); assert.equal(d.resolution, 'TIME_EXPIRED'); assert.equal(d.method, 'VAC_HOLD30'); assert.equal(d.pnl, 20); });
 ok('exit: hold -> TIME_EXPIRED/VAC_HOLD30, pnl from the REAL fill (long filled 1 pt worse)', () => { const d = decideExit(done(), { entryFilled: true, avgFill: 27002 }); assert.equal(d.resolution, 'TIME_EXPIRED'); assert.equal(d.method, 'VAC_HOLD30'); assert.equal(d.exitPx, 27013); assert.equal(d.pnl, (27013 - 27002) * 2 - 2); });
 ok('exit: short pnl sign', () => { const d = decideExit(done({ direction: -1, fwd30: 12 }), { entryFilled: true, avgFill: 27000 }); assert.equal(d.exitPx, 26989); assert.equal(d.pnl, (27000 - 26989) * 2 - 2); });
 ok('exit: flat-clamped method', () => assert.equal(decideExit(done({ exit_note: 'flat-clamped' }), { entryFilled: true, avgFill: 27001 }).method, 'VAC_FLAT'));

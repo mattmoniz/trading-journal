@@ -443,5 +443,215 @@ await scenario('stacking end to end: two same-side entries fill, each gets its o
   inv(ctx.fake);
 });
 
+// ---- J29: execution-guard skip conversion (DLL / event blackout -> SHADOW counterfactual, never NOT_FILLED) -----------------------------
+const { setQueryInterceptor } = await imp('server/db.js');
+const { autoResolveMissingOrders } = await imp('server/services/missingOrderAutoResolve.js');
+const { resolveSetupsByPrice } = await imp('server/services/resolveSetups.js');
+const { structurallyInvalidateSetups } = await imp('server/services/setupExpiry.js');
+const { decideExit: decideTellExit } = await imp('server/services/amtTellOrders.js');
+
+async function withSyntheticBars(bars, fn) {
+  setQueryInterceptor(async (sql, params, realQuery) => {
+    if (/FROM price_bars_primary/i.test(sql)) return { rows: bars };
+    if (/FROM (performance_audit|acd_daily_log|level_prices|developing_value_log|daily_logs)/i.test(sql)) return { rows: [] };
+    if (/INSERT INTO trade_timeline_events/i.test(sql)) return { rows: [] };
+    return realQuery(sql, params);
+  });
+  try { return await fn(); } finally { setQueryInterceptor(null); }
+}
+
+await scenario('J29 DLL-blocked entry: converted to SHADOW/GUARD_DLL in one txn, ignored by missing-order auto-resolve & structural invalidation, resolved with P&L', async (ctx) => {
+  const savedDll = process.env.DTC_DLL_LIMIT_USD;
+  const savedGbx = process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+  process.env.DTC_DLL_LIMIT_USD = '1000';
+  process.env.DTC_GLOBEX_TRADE_ACCOUNT = 'TEST-ACCT';
+  try {
+    // Seed a prior filled trade today with broker_pnl = -1050 to trip the real evaluateDailyLossLimit('TEST-ACCT')
+    const lossId = await seedSetup({ type: 'HARNESS_PRIOR_LOSS', stopLevel: 29990, entryLevel: 30000 });
+    await query(`UPDATE active_setups SET trade_date = CURRENT_DATE, status = 'RESOLVED', origin_status = 'ACTIVE', broker_pnl = -1050, resolved_at = NOW() WHERE id = $1`, [lossId]);
+    await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, symbol, exchange, side, order_type, quantity, trade_account, status, filled_quantity, position_open)
+                 VALUES ($1, 'ENTRY', $2, 'MNQZ26.CME', '', 'BUY', 'LIMIT', 1, 'TEST-ACCT', 'FILLED', 1, FALSE)`, [lossId, `E${lossId}`]);
+
+    const r = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level)
+      VALUES (CURRENT_DATE, 'STOP_SWEEP_LONG', (NOW() AT TIME ZONE 'America/New_York') - interval '20 seconds',
+              (NOW() AT TIME ZONE 'America/New_York') + interval '2 hours', 'ACTIVE', 'ACTIVE', 30000, 30000, 29990, 30020)
+      RETURNING id
+    `);
+    const id = r.rows[0].id;
+    ctx.fake.tradeAccount = 'TEST-ACCT';
+
+    await sweepMod.sweepEntries(ctx.fake, {
+      isOrderEligibleFn: async () => ({ eligible: true, reason: null }),
+      eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+      entryFeedGateFn: async () => ({ ok: true }),
+      checkEntryGatesFn: async () => ({ blocked: false }),
+    });
+    assert.equal((await rows(id, 'ENTRY')).length, 0, 'no ENTRY order placed');
+    assert.equal(ctx.fake.sent.length, 0, 'nothing sent to broker');
+
+    const afterSweep = (await query(`SELECT origin_status, status, suppression_reason, resolution, actual_pnl FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.deepEqual(afterSweep, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_DLL', resolution: null, actual_pnl: null });
+    const skipRows = await gates('SIERRA_ENTRY_SKIP');
+    assert.equal(skipRows.length, 1);
+    assert.match(skipRows[0].gate_reason, /daily loss limit:/);
+
+    // Backdate past 3 min: autoResolveMissingOrders must NOT mark it NOT_FILLED
+    await query(`UPDATE active_setups SET fired_at = (NOW() AT TIME ZONE 'America/New_York') - interval '10 minutes' WHERE id = $1`, [id]);
+    const autoCount = await autoResolveMissingOrders(3);
+    assert.equal(autoCount, 0, 'missing-order auto-resolve must leave converted row untouched');
+
+    // Structural invalidation must NOT prematurely invalidate an origin_status='SHADOW' row
+    const barTs = (await query(`SELECT ((NOW() AT TIME ZONE 'America/New_York') - interval '1 minute')::text AS ts`)).rows[0].ts;
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM acd_daily_log/i.test(sql)) return { rows: [{ or_high: 30050, or_low: 30000 }] };
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [{ ts: barTs, close: 29980, ib_high: 30050, ib_low: 30000 }] };
+      if (/FROM level_prices/i.test(sql)) return { rows: [] };
+      return realQuery(sql, params);
+    });
+    try {
+      const invCount = await structurallyInvalidateSetups(null);
+      assert.equal(invCount, 0, 'structurallyInvalidateSetups skips origin_status=SHADOW row');
+    } finally {
+      setQueryInterceptor(null);
+    }
+
+    // Normal price resolver bar-walks the converted row and records counterfactual P&L
+    await withSyntheticBars([{ ts: barTs, open: 30001, high: 30025, low: 29999, close: 30021, bid_volume: 10, ask_volume: 20, mod: 600 }], async () => {
+      const resolvedCount = await resolveSetupsByPrice(null);
+      assert.equal(resolvedCount, 1);
+    });
+    const fin = (await query(`SELECT origin_status, status, suppression_reason, resolution, resolution_method, actual_pnl::float AS actual_pnl FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.deepEqual(fin, { origin_status: 'SHADOW', status: 'RESOLVED', suppression_reason: 'GUARD_DLL', resolution: 'TARGET_HIT', resolution_method: 'PRICE_CLEAN', actual_pnl: 38 });
+    inv(ctx.fake);
+  } finally {
+    if (savedDll === undefined) delete process.env.DTC_DLL_LIMIT_USD;
+    else process.env.DTC_DLL_LIMIT_USD = savedDll;
+    if (savedGbx === undefined) delete process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+    else process.env.DTC_GLOBEX_TRADE_ACCOUNT = savedGbx;
+  }
+});
+
+await scenario('J29 guard: a row WITH an order_placements ENTRY is never converted', async (ctx) => {
+  const id = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990 });
+  await query(`UPDATE active_setups SET origin_status = 'ACTIVE', status = 'ACTIVE' WHERE id = $1`, [id]);
+  const res = await sweepMod.convertGuardSkipToShadow({ id, setup_type: 'HARNESS_TEST' }, { suppressionReason: 'GUARD_DLL', skipReason: 'daily loss limit: test' });
+  assert.equal(res.converted, false, 'row with ENTRY order must never convert');
+  const row = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id = $1`, [id])).rows[0];
+  assert.deepEqual(row, { origin_status: 'ACTIVE', status: 'ACTIVE', suppression_reason: null });
+  assert.equal((await gates('SIERRA_ENTRY_SKIP')).length, 0);
+  inv(ctx.fake);
+});
+
+await scenario('J29 event blackout: converted to SHADOW/GUARD_EVENT, never NOT_FILLED, resolved with P&L', async (ctx) => {
+  const savedGbx = process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+  process.env.DTC_GLOBEX_TRADE_ACCOUNT = 'TEST-ACCT';
+  try {
+    const r = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level)
+      VALUES (CURRENT_DATE, 'OPEN_DRIVE_LONG', (NOW() AT TIME ZONE 'America/New_York') - interval '20 seconds',
+              (NOW() AT TIME ZONE 'America/New_York') + interval '2 hours', 'ACTIVE', 'ACTIVE', 30000, 30000, 29990, 30020)
+      RETURNING id
+    `);
+    const id = r.rows[0].id;
+    ctx.fake.tradeAccount = 'TEST-ACCT';
+
+    await sweepMod.sweepEntries(ctx.fake, {
+      isOrderEligibleFn: async () => ({ eligible: true, reason: null }),
+      evaluateDailyLossLimitFn: async () => ({ blocked: false, reason: 'within limit' }),
+      eventBlackoutNowFn: async () => ({ blocked: true, wouldBlock: false, event: 'CPI', reason: 'scheduled CPI release 08:30 ET' }),
+      entryFeedGateFn: async () => ({ ok: true }),
+      checkEntryGatesFn: async () => ({ blocked: false }),
+    });
+    assert.equal((await rows(id, 'ENTRY')).length, 0);
+    assert.equal(ctx.fake.sent.length, 0);
+
+    const afterSweep = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.deepEqual(afterSweep, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_EVENT' });
+    assert.match((await gates('SIERRA_ENTRY_SKIP'))[0].gate_reason, /event blackout:/);
+
+    await query(`UPDATE active_setups SET fired_at = (NOW() AT TIME ZONE 'America/New_York') - interval '10 minutes' WHERE id = $1`, [id]);
+    assert.equal(await autoResolveMissingOrders(3), 0);
+
+    const barTs = (await query(`SELECT ((NOW() AT TIME ZONE 'America/New_York') - interval '1 minute')::text AS ts`)).rows[0].ts;
+    await withSyntheticBars([{ ts: barTs, open: 29999, high: 30001, low: 29988, close: 29989, bid_volume: 20, ask_volume: 10, mod: 600 }], async () => {
+      assert.equal(await resolveSetupsByPrice(null), 1);
+    });
+    const fin = (await query(`SELECT origin_status, status, suppression_reason, resolution, resolution_method, actual_pnl::float AS actual_pnl FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.deepEqual(fin, { origin_status: 'SHADOW', status: 'RESOLVED', suppression_reason: 'GUARD_EVENT', resolution: 'STOP_HIT', resolution_method: 'PRICE_CLEAN', actual_pnl: -22 });
+    inv(ctx.fake);
+  } finally {
+    if (savedGbx === undefined) delete process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+    else process.env.DTC_GLOBEX_TRADE_ACCOUNT = savedGbx;
+  }
+});
+
+await scenario('J29 tell guard-skip + A30 isolation: tell uses virtual result (never TELL_NO_FILL/PRIMARY_UNFILLED) and guard-skipped A30 fire stays out of broker-fill counts', async (ctx) => {
+  const savedGbx = process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+  process.env.DTC_GLOBEX_TRADE_ACCOUNT = 'TEST-ACCT';
+  try {
+    const r = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level)
+      VALUES (CURRENT_DATE, 'AMT_TELL_LONG', (NOW() AT TIME ZONE 'America/New_York') - interval '20 seconds',
+              (NOW() AT TIME ZONE 'America/New_York') + interval '2 hours', 'ACTIVE', 'ACTIVE', 30000, 30000, 29990, 35000)
+      RETURNING id
+    `);
+    const tellId = r.rows[0].id;
+    // Also seed an A30 stream fire (IB_HIGH_FADE_SHORT) blocked by DLL
+    const a30 = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level)
+      VALUES (CURRENT_DATE, 'IB_HIGH_FADE_SHORT', (NOW() AT TIME ZONE 'America/New_York') - interval '20 seconds',
+              (NOW() AT TIME ZONE 'America/New_York') + interval '2 hours', 'ACTIVE', 'ACTIVE', 30000, 30000, 30020, 29980)
+      RETURNING id
+    `);
+    const a30Id = a30.rows[0].id;
+    ctx.fake.tradeAccount = 'TEST-ACCT';
+
+    await sweepMod.sweepEntries(ctx.fake, {
+      isOrderEligibleFn: async () => ({ eligible: true, reason: null }),
+      evaluateDailyLossLimitFn: async () => ({ blocked: true, reason: 'daily broker loss -1005.50 reached limit -1000' }),
+      eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+      entryFeedGateFn: async () => ({ ok: true }),
+      checkEntryGatesFn: async () => ({ blocked: false }),
+    });
+
+    await query(`UPDATE active_setups SET fired_at = (NOW() AT TIME ZONE 'America/New_York') - interval '10 minutes' WHERE id IN ($1, $2)`, [tellId, a30Id]);
+    assert.equal(await autoResolveMissingOrders(3), 0, 'neither tell nor A30 guard-skip gets PRIMARY_UNFILLED');
+    // Price resolver must NOT mark AMT_TELL_LONG PRIMARY_UNFILLED; with non-stop bars it leaves it for amtTellOrders
+    const barTs = (await query(`SELECT ((NOW() AT TIME ZONE 'America/New_York') - interval '1 minute')::text AS ts`)).rows[0].ts;
+    await withSyntheticBars([{ ts: barTs, open: 30001, high: 30010, low: 29995, close: 30005, bid_volume: 10, ask_volume: 10, mod: 600 }], async () => {
+      await resolveSetupsByPrice(null);
+    });
+    const tellRow = (await query(`SELECT origin_status, status, suppression_reason, resolution FROM active_setups WHERE id = $1`, [tellId])).rows[0];
+    assert.deepEqual(tellRow, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_DLL', resolution: null });
+
+    const dShadow = decideTellExit({ exit_reason: 'FADE', net_dollars: 152, entry_price: 30000, exit_points: 77, direction: 1 }, { entryFilled: false, avgFill: null, stopFilled: false, guardShadow: true });
+    assert.deepEqual(dShadow, { resolution: 'TIME_EXPIRED', method: 'TELL_FADE', pnl: 152 });
+    const dRealUnfilled = decideTellExit({ exit_reason: 'FADE', net_dollars: 152, entry_price: 30000, exit_points: 77, direction: 1 }, { entryFilled: false, avgFill: null, stopFilled: false, guardShadow: false });
+    assert.deepEqual(dRealUnfilled, { resolution: 'NOT_FILLED', method: 'TELL_NO_FILL', pnl: null });
+
+    // Resolve the A30 row via bar walk and verify simForwardTestSummary STREAM_SQL keeps it in shadowed and OUT of live / filled / resolved_filled / closed_without_fill
+    await withSyntheticBars([{ ts: barTs, open: 30000, high: 30001, low: 29978, close: 29980, bid_volume: 10, ask_volume: 10, mod: 600 }], async () => {
+      await resolveSetupsByPrice(null);
+    });
+    const a30Counts = (await query(`
+      SELECT count(*)::int AS fires,
+             count(*) FILTER (WHERE a.origin_status = 'ACTIVE')::int AS live,
+             count(*) FILTER (WHERE a.origin_status = 'SHADOW')::int AS shadowed,
+             count(*) FILTER (WHERE a.origin_status = 'ACTIVE' AND e.setup_id IS NOT NULL)::int AS filled,
+             count(*) FILTER (WHERE a.origin_status = 'ACTIVE' AND e.setup_id IS NOT NULL AND a.status IN ('RESOLVED', 'EXPIRED'))::int AS resolved_filled,
+             count(*) FILTER (WHERE a.origin_status = 'ACTIVE' AND e.setup_id IS NULL AND a.status IN ('RESOLVED', 'EXPIRED'))::int AS closed_without_fill
+      FROM active_setups a
+      LEFT JOIN (SELECT DISTINCT setup_id FROM order_placements WHERE purpose = 'ENTRY' AND status = 'FILLED') e ON e.setup_id = a.id
+      WHERE a.setup_type = 'IB_HIGH_FADE_SHORT'
+    `)).rows[0];
+    assert.deepEqual(a30Counts, { fires: 1, live: 0, shadowed: 1, filled: 0, resolved_filled: 0, closed_without_fill: 0 });
+    inv(ctx.fake);
+  } finally {
+    if (savedGbx === undefined) delete process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+    else process.env.DTC_GLOBEX_TRADE_ACCOUNT = savedGbx;
+  }
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

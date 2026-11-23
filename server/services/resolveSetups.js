@@ -94,7 +94,7 @@ export async function resolveSetupsByPrice(io) {
            entry_zone_low::float as entry_zone_low, entry_zone_high::float as entry_zone_high,
            stop_level::float as stop_level, t1_level::float as t1_level, status, touch_quality,
            runner_trail_width::float as runner_trail_width, extend_target_level::float as extend_target_level,
-           wider_target_mult::float as wider_target_mult, origin_status, post_entry_exit_signals,
+           wider_target_mult::float as wider_target_mult, origin_status, suppression_reason, post_entry_exit_signals,
            breakeven_stop_eligible, is_cluster_primary
     FROM active_setups WHERE status IN ('ACTIVE', 'SHADOW')
   `);
@@ -284,7 +284,7 @@ export async function resolveSetupsByPrice(io) {
     // no real order ever having been attempted. Explicit origin_status==='ACTIVE' scoping
     // makes the intent exact: "a real order was expected here" now drives the gate, not
     // just "a real order happens to already exist."
-    if (row.is_cluster_primary !== false && row.origin_status === 'ACTIVE') {
+    if (row.is_cluster_primary !== false && row.origin_status === 'ACTIVE' && !String(row.suppression_reason || '').startsWith('GUARD_')) {
       const orderInfo = entryOrderBySetupId.get(row.id);
       const realOrderFilled = orderInfo && (orderInfo.status === 'FILLED' || orderInfo.filled_quantity > 0);
       if (!realOrderFilled) {
