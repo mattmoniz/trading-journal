@@ -1,17 +1,17 @@
 # CLAUDE.md
 
-Trading journal: React frontend (Vite, port 3000) + Express backend (port 3002) + PostgreSQL (`trading_journal` db). See [ARCHITECTURE.md](ARCHITECTURE.md) for full route/service/table inventory — this file is conventions and rules, not structure.
+Trading journal: React frontend (Vite, port 3000) + Express backend (port 3002) + PostgreSQL (`trading_journal` db). See `ARCHITECTURE.md` for full route/service/table inventory — this file is conventions and rules, not structure.
 
-**Start of session / after a context clear: read [docs/OPEN_THREADS.md](docs/OPEN_THREADS.md) first.** It tracks unfinished work, unconfirmed proposals, and stale-stats findings from prior sessions — the goal is to never lose a thread to a context reset.
+**Start of session / after a context clear: read `docs/OPEN_THREADS.md` first.** It tracks unfinished work, open proposals and stale stats, so no thread is lost to a context reset.
 
-> **CLAUDE.md is an INDEX (cap 40 KB / 300 lines, test_invariants [14]).** One line per rule, ending with its id; full text and incidents are in `docs/CLAUDE_MD_ARCHIVE/`. New rules: one line here, full text in the archive.
+> **CLAUDE.md is an INDEX (cap 40 KB / 300 lines, test_invariants [14]).** One line per rule, ending with its id; full text and incidents are in `docs/CLAUDE_MD_ARCHIVE/`.
 
 ## Dev workflow
 
 - Start `./start.sh` (kills stale processes, starts server + client, re-creates the `pre-commit` hook symlink); stop `./stop.sh` or `fuser -k 3002/tcp`; restart `./restart.sh` (wrapper around `start.sh`).
 - Single-instance server takeover lives ONLY in `scripts/lib/server-lifecycle.sh`, sourced by `start.sh`, `restart.sh`, `stop.sh` and `scripts/dev-server-guard.sh`; never reimplement it in a new entry point. (dw-001)
 - `git commit` runs `scripts/git-hooks/pre-commit` (symlinked from `.git/hooks/`), blocking 7 hardcoded-threshold patterns (`scripts/hardcoded-threshold-patterns.sh`, shared with the Stop hook) and the CLAUDE.md cap. Exception: `ALLOW_HARDCODED=1 git commit`.
-- Server only `npm run server` (`scripts/dev-server-guard.sh`: stops systemd, kills stale node, returns the port on exit; no nodemon since 2026-11-09, apply `server/` edits with `./restart.sh` while flat); client only `npm run client`.
+- Server only `npm run server` (`scripts/dev-server-guard.sh`: stops systemd and stale node; no nodemon, so apply `server/` edits with `./restart.sh` while flat); client only `npm run client`.
 - DB: `server/schema.sql` is a `pg_dump --schema-only` snapshot (regen command in [ARCHITECTURE.md](ARCHITECTURE.md#schema-source-of-truth)); drifts without a regen; when unsure query `information_schema`.
 
 ## Hard rules
@@ -87,8 +87,8 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/hard_rules.md`, anchor = the id
 - Never apply async status updates last-write-wins: terminal states (FILLED) are absorbing and monotonic fields only increase. (hr-067)
 - Keep the full event history (append-only log) for any state derived from an external event stream; a last-message column can't be repaired later. (hr-068)
 - A strict 'unknown broker order' halt is only usable on an account kept free of unrelated resting orders; clear clutter in Sierra, don't soften the halt. (hr-069)
-- price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates (ticks are right); validate bars by tick RTH high/low vs the DB, never by DB volume. (2026-11-03) (hr-070)
-- Before ./restart.sh, check ps -ef | grep start.sh: a leftover supervisor from an earlier backgrounded restart respawns children and makes a 2nd server. Kill by PID, ./stop.sh, one ./start.sh. (hr-071)
+- price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates (ticks are right); validate bars by tick RTH high/low vs the DB, never by DB volume. (hr-070)
+- Before ./restart.sh check `ps -ef | grep start.sh`: a leftover supervisor from a backgrounded restart spawns a 2nd server. Kill it by PID, ./stop.sh, then one ./start.sh. (hr-071)
 
 ## Conventions
 
@@ -204,7 +204,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - A prop-firm evaluation account does not carry retail CME margin; never judge its margin figures against generic CME numbers, ask the user what they actually see. (cv-108)
 - The Claude Code sandbox classifier also blocks ARMING the kill switch; if denied, stop, don't retry another way, report what's verified and hand the arm step to the user. (cv-109)
 - New monitors, scoreboards, learning arms, bots and forward tests go in the one Monitor & Learning page (phone Monitor tab, app Learning view) as a new section, not a new tab or menu entry. (cv-110)
-- Sealed-look wrapper: after any script edit run phase 2 end-to-end on explore rows as a separate passing command BEFORE the spend; never chain the check and the sealed run. (2026-11-03) (cv-111)
+- Sealed-look wrapper: after any script edit run phase 2 end-to-end on explore rows as a separate passing command BEFORE the spend; never chain the check and the sealed run. (cv-111)
 - A page/dev-server edit goes live instantly but the API only after a restart: every new summary field a page reads must tolerate being absent; test against the RUNNING server. (cv-112)
 - A shadow.py --once-date dry-out replay skips already-stored events, so before/after parity on a stored date compares 0 to 0 (vacuous); use unit tests, a scratch table, or post-restart checks. (cv-113)
 - A hand-moved stop on a system-managed tell row leaves active_setups ACTIVE (stale stop_level) and blocks vacuum orders via isBusy(); resolve with the real fill, MANUAL_STOP. (cv-114)
@@ -217,6 +217,8 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Entry lag needs order_placements.purpose='ENTRY' (EXIT rows inflate it); skipped tells get no active_setups row; acd fired_at = bar START: judge on LIVE band, not REALISTIC. (cv-121)
 - An async IIFE with no await runs synchronously: store the in-flight promise BEFORE its finally clears it (store, then .finally) or the cache sticks on the boot result. (cv-122)
 - No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code. (cv-123)
+- Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price. (cv-124)
+- A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first. (cv-125)
 
 ## Collaboration
 
@@ -243,25 +245,26 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 - `invoke_gemini.sh` must keep its `cd "$REPO"` / `--add-dir` lines, else `agy` wastes time on a filesystem-wide `find /` scan. (co-019)
 - `scratch/claude_request.md` has no versioning; read it before any Write, since a staged task (e.g. one waiting on quota) may be sitting there. (co-020)
 - A background `./start.sh` left running after the session ends becomes an orphan supervisor that can silently take the app down; stop it before ending the session. (co-021)
-- Every monitor/forward test/study ships a written next-step tree (confirm/fail/continue) on its card and a failure autopsy in the improvement register; 'not shown' alone is not closure. (2026-11-04) (co-022)
+- Every monitor/forward test/study ships a written next-step tree (confirm/fail/continue) on its card and a failure autopsy in the improvement register; 'not shown' alone is not closure. (co-022)
 - Register every test/variant at its START: prereg, ledger look, claim, register row (next test + retire rule), index rebuild; Stop hook runs check_research_organized.mjs. (co-023)
 - Unsolicited edge search runs as a quarterly queue (docs/CANDIDATE_QUEUE.md): max 8 candidates, charged to the ledger at registration, Holm 0.10, judged on forward days only; explore results are leads. (co-024)
-- Never retire an idea on an estimate or prior; park it with a next step. ONE exception: 2 pre-registered nulls, each MDE <= 0.015 ADR20 (~7 pt; was 0.15, amended 11-09 night), retire it (only the user revives). (co-025)
+- Never retire an idea on an estimate or prior; park it with a next step. ONE exception: 2 pre-registered nulls, each MDE <= 0.015 ADR20 (~7 pt), retire it (only the user revives). (co-025)
+- Don't probe a repo script with --help: many ignore unknown flags and run for real (sim1_stepdown.mjs wrote rows); read argv first. (co-026)
 
 ## Where to look
 
-Research/system index: [docs/CLAUDE_MD_ARCHIVE/where_to_look.md](docs/CLAUDE_MD_ARCHIVE/where_to_look.md) (grep before building); check `docs/OPEN_THREADS.md` + `node scripts/flag_decision.mjs --list` first. Entry points:
+Research/system index: `docs/CLAUDE_MD_ARCHIVE/where_to_look.md` (grep before building); check `docs/OPEN_THREADS.md` + `node scripts/flag_decision.mjs --list` first. Entry points:
 
 - Sierra Chart DTC order placement: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); account via `config/dtc-accounts/*.env`. (wl-015)
 - Phone page: `server/public/quick-check.html` (`GET /quick-check`, Cloudflare tunnel exact-path allowlist); reads `active_setups`, not `trades`; its Monitor tab = the Monitor & Learning page (cv-110). (wl-023)
 - Level fade alpha engine (suppression, `keepLevels`, sizing): `server/routes/acd.js` ~5205-7300; sizing now `computeSizeMultiplier()` in `server/services/touchQuality.js`. (wl-024)
-- DB protocols: [docs/DB_MIGRATION_PROTOCOL.md](docs/DB_MIGRATION_PROTOCOL.md) before any `ALTER TABLE`, bulk `UPDATE` or backfill; any script creating a `*_backup_*` table adds its entry to [docs/DB_BACKUP_CATALOG.md](docs/DB_BACKUP_CATALOG.md) in the same commit. (wl-067, wl-068)
+- DB protocols: `docs/DB_MIGRATION_PROTOCOL.md` before any `ALTER TABLE`, bulk `UPDATE` or backfill; any script creating a `*_backup_*` table adds its entry to `docs/DB_BACKUP_CATALOG.md` in the same commit. (wl-067, wl-068)
 
 ## Documentation maintenance
 
-CLAUDE.md and [ARCHITECTURE.md](ARCHITECTURE.md) are the next session's handoff. When the `Stop` hook flags a structural change without a doc update, update in the SAME session (original: `docs/CLAUDE_MD_ARCHIVE/doc_maintenance.md`):
+CLAUDE.md and `ARCHITECTURE.md` are the next session's handoff. When the `Stop` hook flags a structural change without a doc update, update in the SAME session (original: `docs/CLAUDE_MD_ARCHIVE/doc_maintenance.md`):
 - Route/service/DB-table or dashboard-component change -> ARCHITECTURE.md's tables; table change -> regenerate `server/schema.sql` (command in ARCHITECTURE.md). One architecture doc only, `/ARCHITECTURE.md`; never a `docs/` copy.
 - New rule -> ONE line (<=200 chars): `python3 scripts/claude_md_add_rule.py <hard_rules|conventions|collaboration> "<line>" --full <file>`. Pre-commit blocks >40 KB / 300 lines (`ALLOW_CLAUDE_MD_GROWTH=1` with a reason).
-- Results, incidents and numbers go to `scripts/record_claim.mjs`, `scripts/flag_decision.mjs`, `docs/OPEN_THREADS.md` (unfinished work, stale stats, before the session ends), not CLAUDE.md. [docs/KNOWN_ISSUES.md](docs/KNOWN_ISSUES.md): keep current.
+- Results, incidents and numbers go to `scripts/record_claim.mjs`, `scripts/flag_decision.mjs`, `docs/OPEN_THREADS.md` (unfinished work, stale stats, before the session ends), not CLAUDE.md. `docs/KNOWN_ISSUES.md`: keep current.
 - Point-in-time specs (`MONTE_CARLO_SPEC*.md`, `BACKTESTING_PLAYBOOK.md`, `*_parked.md`) are proposals, not live state.
 - **A change that supersedes code, data or docs cleans up what it replaces in the same session** (stale descriptions, dead constants, scratch files, superseded DB rows, reverted-change temp files); strike resolved OPEN_THREADS items with "Resolved <date>".

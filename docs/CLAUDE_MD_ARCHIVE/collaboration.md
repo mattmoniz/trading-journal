@@ -29,6 +29,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [co-023](#co-023) Register every test/variant at its START: prereg, ledger look, claim, register row (next test + retire rule), index rebuild; Stop hook runs check_research_organized.mjs. (co-023)
 - [co-024](#co-024) Unsolicited edge search runs as a quarterly queue (docs/CANDIDATE_QUEUE.md): max 8 candidates, charged to the ledger at registration, Holm 0.10, judged on forward days only; explore results are leads.
 - [co-025](#co-025) Never retire or discard an idea on an estimate or a prior (even an AI reviewer's); keep it open or PARKED with a next step and reopen trigger. Only a pre-registered result closes one. (2026-11-08)
+- [co-026](#co-026) Don't probe a repo script with --help: many ignore unknown flags and run for real (sim1_stepdown.mjs wrote rows); read argv first.
 
 ---
 
@@ -200,3 +201,9 @@ How to apply: a null counts toward the exception only if its prereg, written bef
 AMENDED 2026-11-09 night (user delegated the choice: "Yes it does"): the bar is 0.015 ADR20 (about 7 pt at ADR20 median 474), not 0.15 ADR20. Reason: measured, 0.15 ADR20 = about 71 pt ($142/contract) against our counted tests' MDEs of 2-16 pt, so any two adequately powered nulls would have retired an idea, against the rule's intent. 0.015 is Argon's figure and still not derived from our data (hr-003); the synthetic-null recalibration (`co025_adr20_bar_check_20261109`) stays open. Decision `co025_threshold_vacuous_20261109` resolved.
 
 Superseded text (2026-11-08, user: "Dont discard another idea please", after Claude retired the Argon liquidity-vacuum candidate UNTESTED on a power-versus-cost estimate and a guessed 8 percent prior): never retire on an estimate or prior; park with a stated reopen trigger; only a pre-registered result closes an idea. The 'no estimate or prior' half is KEPT in the new rule; what changed is that a powered pre-registered failure now retires instead of parking.
+
+<a id="co-026"></a>
+
+- **Don't probe a repo script with --help: many ignore unknown flags and run for real (sim1_stepdown.mjs wrote rows); read argv first.**
+
+2026-11-23: `node scripts/sim1_stepdown.mjs --help` ran the full step-down and WROTE today's SIM1_STEPDOWN rows (the script checked only --dry-run / --json; a --help guard has since been added). Many repo scripts ignore unknown flags and execute. Read the argument parsing (grep process.argv) before running a script you have not used, and prefer an explicit --dry-run.

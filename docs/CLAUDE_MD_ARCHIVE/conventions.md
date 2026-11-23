@@ -127,6 +127,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-121](#cv-121) Entry lag needs order_placements.purpose='ENTRY' (EXIT rows inflate it); skipped tells get no active_setups row; acd fired_at = bar START: judge on LIVE band, not REALISTIC.
 - [cv-122](#cv-122) A Node/Python async IIFE with no await runs synchronously: set the in-flight promise BEFORE its finally clears it (store, then .finally), or the cache sticks on the boot result (cv-122).
 - [cv-123](#cv-123) No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code.
+- [cv-124](#cv-124) Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price.
+- [cv-125](#cv-125) A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first.
 
 ---
 
@@ -818,3 +820,15 @@ Three traps found 2026-11-22 (Claude, Sunday session), all of which produced wro
 - **No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code.**
 
 2026-11-23: scripts/swing10_fade_tags.mjs and scripts/swing10_forward_read.mjs were wired into run_daily_calibration.sh as `bash -c 'ulimit -v 6000000; /usr/bin/node ...'`. /usr/bin/node is Node 18.19, whose undici reserves a large WebAssembly memory block at start-up; under the virtual-memory cap it died with `RangeError: WebAssembly.instantiate(): Out of memory: wasm memory` and exit 1 within a second, EVERY night since 2026-11-15. Nothing flagged it: the step is non-fatal, the failure sat in a 90,000-line log, and the board counter (public/forward_shadow_counts.json swing10Tag) simply stayed 0 / 0 while its table never grew (516 tags were back-filled once found). Rule: never cap Node steps with `ulimit -v`; use `node --max-old-space-size=N`. Check a step's exit code in job_timings (step, exit_code) when a forward counter sits at zero while its source data keeps growing.
+
+<a id="cv-124"></a>
+
+- **Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price.**
+
+2026-11-23 (Hydrogen J32 audit). server/services/vacuumLiveOrders.js decideExit() computes active_setups.actual_pnl for VACUUM_EXP rows from the REAL entry fill (order_placements.avg_fill_price) but the DETECTOR's exit price (30-bar close or net_stop25 stop), not the broker's exit fill. Over 137 matched rows SUM(actual_pnl) = -$628 vs broker -$492 ($136 understated); on RTH it turned a broker +$4 (n=116) into -$38. Any real-performance claim about the liquidity pull must use broker P&L (entry and EXIT/STOP fills in order_placements), exclude VACUUM_EXP_TURN_*, and use complete sessions.
+
+<a id="cv-125"></a>
+
+- **A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first.**
+
+2026-11-23 (Hydrogen J32 audit, caught before deploy). Setting vacuumLiveOrders.js tracks.GBX=false makes Globex events SKIPPED_TRACK with NO active_setups row. scripts/fire_sim/extract_fires.mjs reads only active_setups (origin_status ACTIVE/SHADOW), and forward_variants.py builds the later-entry and tight-stop cohorts from that fires file; load_vacuum_skipped_db only tallies skipped events. So the pause would have silently stopped two frozen forward tests from counting Globex fires, while a code comment claimed they kept counting. Before any Sim1 pause or skip path: check every forward tracker's source (grep extract_fires.mjs / forward_variants.py), and either write a SHADOW row or feed the tracker from the event table.
