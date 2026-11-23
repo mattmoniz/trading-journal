@@ -34,7 +34,7 @@ const glossaryByPlain = new Map(glossaryEntries.map((e) => [e.plainName, e]));
 
 // 1. Glossary sync: every registry row must match docs/MODEL_NAMES_GLOSSARY.md exact plainName + oldName,
 //    and every glossary table entry must be accounted for by MODEL_LINEUP or GLOSSARY_NON_LINEUP_NAMES.
-assert.equal(MODEL_LINEUP.length, 16, 'expected 16 lineup rows');
+assert.equal(MODEL_LINEUP.length, 17, 'expected 17 lineup rows');
 const lineupNames = new Set(MODEL_LINEUP.map((r) => r.plainName));
 assert.equal(lineupNames.size, MODEL_LINEUP.length, 'lineup plainNames must be unique');
 
@@ -65,7 +65,7 @@ for (const g of glossaryEntries) {
 // 2. Absent keys (cv-112): never throws, statusFrom-backed rows say "not started".
 const emptyEmpty = buildModelLineup({});
 assert.equal(emptyEmpty.state, 'OK');
-assert.equal(emptyEmpty.rows.length, 16);
+assert.equal(emptyEmpty.rows.length, 17);
 for (const r of emptyEmpty.rows) {
   if (r.statusFrom) {
     assert.equal(r.countText, 'not started', `expected "not started" when ${r.statusFrom} absent on ${r.id}`);
@@ -73,7 +73,7 @@ for (const r of emptyEmpty.rows) {
 }
 const nullRes = buildModelLineup(null);
 assert.equal(nullRes.state, 'OK');
-assert.equal(nullRes.rows.length, 16);
+assert.equal(nullRes.rows.length, 17);
 
 // 3. Throwing getters / malformed sub-objects -> handled by try/catch without throwing
 const throwingOut = {
@@ -111,6 +111,7 @@ const pop = buildModelLineup({
   },
   sim1Stepdown: { state: 'OK', evaluated: 24, demoted: ['FAILED_AUCTION_LONG'] },
   vxRegimeTags: { state: 'OK', total: 6, unknownCount: 3 },
+  modelRForecastSizing: { state: 'OK', sessions: 5, targetSessions: 60, fires: 410 },
 });
 
 const byId = Object.fromEntries(pop.rows.map((r) => [r.id, r]));
@@ -135,10 +136,12 @@ assert.equal(byId.sim_forward_test.chipLabel, 'LIVE');
 assert.equal(byId.sim_forward_test.countText, '12 filled · 23 fires');
 assert.equal(byId.sim1_stepdown.countText, '24 types · 1 demoted');
 assert.equal(byId.vx_regime_tags.countText, '6 tagged · 3 unk');
+assert.equal(byId.volatility_forecast_sizing.chipLabel, 'TESTING 5/60');
+assert.equal(byId.volatility_forecast_sizing.countText, '5/60d · 410 fires');
 
 const serialized = JSON.stringify(pop);
 for (const forbidden of ['actual_pnl', 'cushion_before', 'ci80', 'ci90', 'grandMean', '$']) {
   assert.ok(!serialized.includes(forbidden), `lineup JSON must not contain ${forbidden}`);
 }
 
-console.log('ALL J30 MODEL LINEUP TESTS PASSED (16 rows matched glossary + blind checks green)');
+console.log('ALL J30 MODEL LINEUP TESTS PASSED (17 rows matched glossary + blind checks green)');
