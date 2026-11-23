@@ -1,6 +1,6 @@
 # Pre-registration: Model T Trade-Management `T-run` (`RUNNER_PLAIN` & `RUNNER_SNAP`) on `MARKET_MECHANICS` `STOP_TARGET_EXPIRY` Fires (2026-11-22)
 
-Status: FROZEN_CANDIDATE (awaiting Claude audit; frozen at commit `<MERGE_SHA>` upon merge to `main`; **ZERO post-freeze outcomes read prior to freeze**).
+Status: FROZEN at merge commit `ef7cfd6` (2026-11-22, audited by Claude; F_date = 2026-11-23); **ZERO post-freeze outcomes read prior to freeze**).
 Spec reference: `docs/MODEL_SPEC_V3_GLOBEX_TRADE_MGMT_RISK_20261122.md` §4 (`Model T`), §9 (`A1.10`), §11 (`Amendment A3`).
 Register row: `docs/IMPROVEMENT_REGISTER_20261104.md` row `134`.
 Ledger family (at read time only): `model_t_trun_20261123` (`kind = 'CONFIRM'`, `tests = 2`).

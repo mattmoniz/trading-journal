@@ -1,6 +1,6 @@
 # Pre-registration: 1-MNQ Promotion Ladder & Automatic Step-Down (2026-11-22)
 
-Status: FROZEN_CANDIDATE (awaiting Claude audit; frozen at commit `<MERGE_SHA>` upon merge to `main`; **ZERO post-freeze outcomes read prior to freeze**).
+Status: FROZEN at merge commit `ef7cfd6` (2026-11-22, audited by Claude; F_date = 2026-11-23); **ZERO post-freeze outcomes read prior to freeze**).
 Supersedes: `scripts/hydrogen_queue/job_B_promotion_ladder.md` (draft brief; superseded in full by this document).
 Starting structure: `scratch/model_v3/trade_lead_J10.md` item 6 and `scratch/model_v3/trade_lead_J10_validation.md` point 6.
 Register row: `docs/IMPROVEMENT_REGISTER_20261104.md` row `132`.

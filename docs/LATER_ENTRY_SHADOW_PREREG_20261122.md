@@ -1,6 +1,6 @@
 # Pre-registration: Forward-Only Later-Entry Shadow Variants — `AMT_TELL` (90 s) & `VACUUM_EXP` (60 s) vs Live Lag (2026-11-22)
 
-Status: FROZEN_CANDIDATE (awaiting Claude audit; frozen at commit `<MERGE_SHA>` upon merge to `main`; **ZERO post-freeze outcomes read prior to freeze**).
+Status: FROZEN at merge commit `ef7cfd6` (2026-11-22, audited by Claude; F_date = 2026-11-23); **ZERO post-freeze outcomes read prior to freeze**).
 Register row: `docs/IMPROVEMENT_REGISTER_20261104.md` row `133`.
 Ledger family (at read time only): `later_entry_shadow_confirm_20261123` (`kind = 'CONFIRM'`, `tests = 2`).
 
