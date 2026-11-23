@@ -373,7 +373,9 @@ export async function computeSuppressionSets(todayDowInt, setupStatusRows = null
     for (const t of knownTypes) if (!isSimForwardTest(t) && !isMarketMechanicsSimExempt(t) && (roster.state !== 'OK' || !roster.types.has(t))) { suppressedSetups.add(t); rosterBlocked.add(t); }   // A30 exemption: roster only
   }
   // AMT_TELL_ sim-only exemption (setupTypes.js isAmtTellSimExempt): removed from every blocking set so it can neither be roster-blocked nor swept up by a weekly SETUP_STATUS row it will acquire.
-  for (const set of [suppressedSetups, dowSuppressToday, rosterBlocked]) for (const t of [...set]) if (isAmtTellSimExempt(t)) set.delete(t);
+  // ... EXCEPT a type the Sim1 automatic step-down has DEMOTED (2026-11-22, Claude after Hydrogen J16 Q1): the demotion must win, otherwise a demoted
+  // AMT_TELL_* / VACUUM_EXP_* type would be re-allowed here and keep trading (it stays in rosterBlocked -> SHADOW).
+  for (const set of [suppressedSetups, dowSuppressToday, rosterBlocked]) for (const t of [...set]) if (isAmtTellSimExempt(t) && !_stepdownCache.demoted.has(t)) set.delete(t);
   return { suppressedSetups, dowSuppressToday, knownTypes, rosterBlocked };
 }
 
