@@ -22,6 +22,7 @@ import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
 import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
 import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
 import HealthStrip from '../components/dashboard/HealthStrip.jsx';
+import ModelLineupSection from '../components/dashboard/ModelLineupSection.jsx';
 
 // Learning Monitor (2026-11-03, compacted 2026-11-18 job 36b, dormant group removed job 37).
 // Read-only. All P&L is MODEL P&L from bars unless labelled broker.
@@ -305,6 +306,8 @@ export default function LearningMonitorView() {
           ))}
         </div>
       )}
+
+      <ModelLineupSection board={data.modelLineup} fallbackData={data} onGo={goCard} />
 
       <SectionBand title="Now" sub="active Sim1 engines & forward-test counts" accent={C.blue} />
       {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
