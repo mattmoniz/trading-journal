@@ -214,6 +214,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Minute bars are stamped at their START (close at ts+59s): at signal time t use only ts <= floor(t)-1min (es_shared.zmove_causal). (cv-118)
 - MSM dec_sec/sec count from the 18:00 ET session open (09:30 = store.RTH_OPEN_S = 55800), not from midnight; assert the range first. (cv-119)
 - Harness false-pass criteria follow the test's designed alpha (binomial bound), never '0 of N'; never gate a synthetic SE on a real-data guess. (cv-120)
+- Entry lag needs order_placements.purpose='ENTRY' (EXIT rows inflate it); skipped tells get no active_setups row; acd fired_at = bar START: judge on LIVE band, not REALISTIC. (cv-121)
 
 ## Collaboration
 
@@ -247,10 +248,10 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 
 ## Where to look
 
-Index of 125 research threads and system notes: [docs/CLAUDE_MD_ARCHIVE/where_to_look.md](docs/CLAUDE_MD_ARCHIVE/where_to_look.md); grep it before building or exploring (also: Alpha Engine overview, audit prompts, Setup Reference, Research Ledger). Check `docs/OPEN_THREADS.md` and `node scripts/flag_decision.mjs --list` first. Structural entry points:
+Research/system index: [docs/CLAUDE_MD_ARCHIVE/where_to_look.md](docs/CLAUDE_MD_ARCHIVE/where_to_look.md) (grep before building); check `docs/OPEN_THREADS.md` + `node scripts/flag_decision.mjs --list` first. Entry points:
 
 - Sierra Chart DTC order placement: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); account via `config/dtc-accounts/*.env`. (wl-015)
-- Quick-check page for phone/Home Assistant: `server/public/quick-check.html` at `GET /quick-check`, via the Cloudflare tunnel with an exact-path allowlist; reads `active_setups`, not `trades`. Its Monitor tab is the single Monitor & Learning page (cv-110). (wl-023)
+- Phone page: `server/public/quick-check.html` (`GET /quick-check`, Cloudflare tunnel exact-path allowlist); reads `active_setups`, not `trades`; its Monitor tab = the Monitor & Learning page (cv-110). (wl-023)
 - Level fade alpha engine (suppression, `keepLevels`, sizing): `server/routes/acd.js` ~5205-7300; sizing now `computeSizeMultiplier()` in `server/services/touchQuality.js`. (wl-024)
 - DB protocols: [docs/DB_MIGRATION_PROTOCOL.md](docs/DB_MIGRATION_PROTOCOL.md) before any `ALTER TABLE`, bulk `UPDATE` or backfill (no tracked migration files exist); any script creating a `*_backup_*` table adds its entry to [docs/DB_BACKUP_CATALOG.md](docs/DB_BACKUP_CATALOG.md) in the same commit. (wl-067, wl-068)
 

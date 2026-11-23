@@ -124,6 +124,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-118](#cv-118) Minute bars are stamped at their START (close at ts+59s): at signal time t use only ts <= floor(t)-1min (es_shared.zmove_causal).
 - [cv-119](#cv-119) MSM dec_sec/sec count from the 18:00 ET session open (09:30 = store.RTH_OPEN_S = 55800), not from midnight; assert the range first.
 - [cv-120](#cv-120) Harness false-pass criteria follow the test's designed alpha (binomial bound), never '0 of N'; never gate a synthetic SE on a real-data guess.
+- [cv-121](#cv-121) Entry lag needs order_placements.purpose='ENTRY' (EXIT rows inflate it); skipped tells get no active_setups row; acd fired_at = bar START: judge on LIVE band, not REALISTIC.
 
 ---
 
@@ -794,3 +795,12 @@ How to apply: import store and use store.RTH_OPEN_S / RTH_CLOSE_S; when a new sc
 A synthetic-harness false-positive criterion must follow from the test's DESIGNED error rate (e.g. a binomial bound at the family-wise alpha), never "0 false passes in N seeds"; and never gate a synthetic SE against an SE band guessed for real data.
 Incident 2026-11-17 (MSM Stage 1a, prereg Amendment H1, Hydrogen High job 28): the 50-seed noise harness was perfectly calibrated (raw rejections 3.3 percent, SD(z) 0.998 / 0.991 / 0.969) but "failed" two criteria: 3/50 false stage passes vs a 0/50 rule (with Holm over 6 cells at alpha 0.05 the null pass rate is ~3.8 percent, P(0 of 50) ~ 0.14), and the planted-at-MDE SE 0.0034 was below the 0.0045-0.0080 band guessed for real data (synthetic noise has no day-to-day IC heterogeneity, so its SE is a lower bound).
 How to apply: when writing a harness spec, state the null pass rate the design implies and use an upper binomial bound (e.g. <= 5 of 50 at ~5 percent); judge the bootstrap by rejection rate and SD(z); report, not gate, realized vs guessed SE. If a criterion turns out mis-specified, amend it BEFORE the freeze, in writing, with an independent review, never silently.
+
+<a id="cv-121"></a>
+
+- **Entry lag needs order_placements.purpose='ENTRY' (EXIT rows inflate it); skipped tells get no active_setups row; acd fired_at = bar START: judge on LIVE band, not REALISTIC.**
+
+Three traps found 2026-11-22 (Claude, Sunday session), all of which produced wrong numbers or a wrong prereg before they were caught:
+1. Entry latency from order_placements: rows with order_type = 'MARKET' include EXIT (and STOP) orders, submitted minutes or hours after the fire. The first latency estimate (median 89 s, p75 490 s, "a quarter take 8 minutes") mixed them in; filtering purpose = 'ENTRY' gave the truth (median 15 s overall, ~90 s for acd.js bar-detected setups, p90 104 s, n 310). Always filter purpose = 'ENTRY' for entry timing.
+2. AMT tell population: a tell gets an active_setups row only when an order is placed; every SKIP (SKIPPED_PRICE / BUSY / LONG_OFF ...) only writes amt_tell_trades.order_state. A population drawn from active_setups therefore omits all skipped tells, and with longOrdersPaused it silently drops every long. The frozen later-entry prereg assumed otherwise and needed Amendment A1 (population from amt_tell_trades). Same pattern for vacuum events that were taken but never got an active_setups row.
+3. fired_at for acd.js setups is latestBarTs, the trigger bar's START (bars stamped at start, cv-118); the signal exists only after that bar closes (+60 s) plus detection and sweep. fire_sim's REALISTIC band (15 s after fired_at) is therefore not achievable for bar-detected market-entry setups; stop sweep: +$29.9 at 15 s vs +$10.1 at the live ~90 s (look 452). Judge market-entry setups on the LIVE band (fills.live_band + scratch/fire_sim/live_lag.json) or STRESS, never REALISTIC.
