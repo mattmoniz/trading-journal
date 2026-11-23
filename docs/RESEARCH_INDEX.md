@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-204 documents · 407 looks since 2026-10-25 · 1465 claims since 2026-10-25
+206 documents · 415 looks since 2026-10-25 · 1473 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1119,6 +1119,16 @@ Pre-registration: failed sweep reversal (RTH) contango-skip shadow variant (2026
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
+## MM_CANDIDATES_PREREG_20261123
+Pre-Registration: New Market-Mechanics Candidates on 1-Minute NQ Bars (`J35` Design / `J36` Run)
+- Looks (1): #471 mm_candidates_design_20261123 (EXPLORE, 6 tests, 2026-11-23)
+- Claims: none recorded against this doc
+
+## POST_STOP_COOLDOWN_PREREG_20261123
+Pre-registration: post-stop cooldown / consecutive-stop halt (written 2026-11-23, BEFORE any run)
+- Looks (1): #472 post_stop_cooldown_explore_20261123 (EXPLORE, 6 tests, 2026-11-23)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1229,3 +1239,9 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #462 2026-11-23 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #463 2026-11-23 `vx_regime_clean_h1h2_20261123` (EXPLORE, 4 tests) prereg: none; script: scripts/fire_sim/vx_regime_clean.py; claim: vx_regime_clean_h1h2_20261123
 - #464 2026-11-23 `limit_vs_market_entry_explore_20261123` (EXPLORE, 8 tests) prereg: none; script: scripts/fire_sim/limit_vs_market_entry.py; claim: limit_vs_market_entry_explore_20261123
+- #465 2026-11-23 `flush_atr_momentum_high_explore_20261123` (EXPLORE, 2 tests) prereg: none; script: scripts/fire_sim/j31_flush_atr_momentum.py; claim: j31_flush_atr_momentum_high_explore_20261123_v1
+- #466 2026-11-23 `nq_es_iv_explore_mining_20261123` (EXPLORE, 14 tests) prereg: none; script: scratch/explore_nq_es_iv_mine.py; claim: none
+- #467 2026-11-23 `t_iv1_oos_and_mm_vol_gate_20261123` (EXPLORE, 6 tests) prereg: none; script: scratch/t_iv1_2026_validation.py; claim: none
+- #468 2026-11-23 `fade_vs_mm_regime_routing_20261123` (EXPLORE, 12 tests) prereg: none; script: scratch/test_fade_vs_mm_regime_routing.py; claim: none
+- #469 2026-11-23 `vacuum_exp_post_loss_brake` (EXPLORE, 6 tests) prereg: none; script: scratch/vacuum_brake_explore.py; claim: none
+- #470 2026-11-23 `vx_regime_mm_2yr_history_20261123` (EXPLORE, 3 tests) prereg: scripts/hydrogen_queue/job_J33_vx_regime_2yr_history.md; script: scripts/vx_regime_mm_2yr_history_20261123.mjs; claim: none
