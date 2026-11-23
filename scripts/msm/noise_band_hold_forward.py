@@ -212,7 +212,7 @@ def main():
     ap.add_argument('--from-date', default=FORWARD_START)
     ap.add_argument('--minutes-path', default=os.path.join(DATA_ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
     ap.add_argument('--parquet-out', default=os.path.join(DATA_ROOT, 'scratch', 'fire_sim', 'noise_band_hold_forward.parquet'))
-    ap.add_argument('--counts-out', default=os.path.join(ROOT, 'public', 'forward_variants_counts.json'))
+    ap.add_argument('--counts-out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'forward_variants_counts.json'))
     ap.add_argument('--also-counts-out', default=None)
     args = ap.parse_args()
 
