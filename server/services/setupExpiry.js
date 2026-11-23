@@ -209,7 +209,7 @@ export async function structurallyInvalidateSetups(io) {
     SELECT id, setup_type, trade_date, stop_level, t1_level, entry_zone_low, entry_zone_high,
       EXTRACT(epoch FROM ((NOW() AT TIME ZONE 'America/New_York') - fired_at)) / 60 as minutes_active
     FROM active_setups
-    WHERE trade_date=$1 AND status='ACTIVE' AND (is_cluster_primary IS NULL OR is_cluster_primary = true)
+    WHERE trade_date=$1 AND status='ACTIVE' AND origin_status='ACTIVE' AND (is_cluster_primary IS NULL OR is_cluster_primary = true)
   `, [todayET]);
 
   let count = 0;

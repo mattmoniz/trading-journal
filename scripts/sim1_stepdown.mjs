@@ -311,6 +311,7 @@ export async function runSim1Stepdown({
        ) x ON true
        WHERE a.setup_type = ANY($1::text[])
          AND a.origin_status = 'ACTIVE'
+         AND (a.suppression_reason IS NULL OR a.suppression_reason NOT LIKE 'GUARD\\_%')
          AND a.is_cluster_primary IS TRUE
          AND a.status IN ('RESOLVED', 'EXPIRED')
          AND a.resolution IS NOT NULL

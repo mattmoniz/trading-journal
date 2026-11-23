@@ -1112,25 +1112,27 @@ function classifyModelDecision(item) {
       : 'Lost same-instant cluster competition to primary touch; kept for calibration credit.';
     return { bucket: 'sibling', group: 'deduped', verdictClass: 'dedup', verdictBadge, shortReason };
   }
-  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS') {
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL') {
     const badgeMap = {
       NO_ACTIVE_SLOT_PERSIST: '✗ REJECTED · SLOT BUSY',
       OPPOSITE_DIRECTION_OPEN: '✗ REJECTED · OPP OPEN',
       CASCADE_BREAKER: '✗ REJECTED · BREAKER',
       MAX_DAILY_LOSS: '✗ REJECTED · DAILY LOSS',
+      GUARD_DLL: '✗ REJECTED · DAILY LOSS',
     };
     const reasonMap = {
       NO_ACTIVE_SLOT_PERSIST: 'Another position was already open in the active slot.',
       OPPOSITE_DIRECTION_OPEN: 'Opposite-direction position was already open.',
       CASCADE_BREAKER: 'Cascade-breaker risk gate paused new entries.',
       MAX_DAILY_LOSS: 'Session daily loss limit reached.',
+      GUARD_DLL: 'Session daily loss limit reached.',
     };
     return { bucket: 'slot', group: 'rejected', verdictClass: 'rej', verdictBadge: badgeMap[code], shortReason: reasonMap[code] };
   }
-  if (code === 'SAME_TYPE_REFIRE_COOLDOWN' || code === 'SAME_TYPE_REFIRE' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'LIVE_TIME_WINDOW' || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'EVENT_BLACKOUT') {
-    const verdictBadge = code === 'LIVE_TIME_WINDOW' ? '✗ REJECTED · TIME WINDOW' : code === 'EVENT_BLACKOUT' ? '✗ REJECTED · BLACKOUT' : '✗ REJECTED · COOLDOWN';
+  if (code === 'SAME_TYPE_REFIRE_COOLDOWN' || code === 'SAME_TYPE_REFIRE' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'LIVE_TIME_WINDOW' || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') {
+    const verdictBadge = code === 'LIVE_TIME_WINDOW' ? '✗ REJECTED · TIME WINDOW' : (code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') ? '✗ REJECTED · BLACKOUT' : '✗ REJECTED · COOLDOWN';
     const shortReason = code === 'LIVE_TIME_WINDOW' ? 'Outside setup live trading time window.'
-      : code === 'EVENT_BLACKOUT' ? 'Scheduled macro/news blackout window.'
+      : (code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') ? 'Scheduled macro/news blackout window.'
       : code.startsWith('CROSS_DIRECTION_FAST_FLIP') ? 'Blocked by cross-direction fast-flip cooldown.'
       : code === 'POST_WIN_OPP_FAMILY_REV' ? 'Same-family win just closed in opposite direction.'
       : 'Recent same-setup refire cooldown.';
@@ -3097,7 +3099,9 @@ function blockedReasonText(s) {
     NO_ACTIVE_SLOT_PERSIST: 'Another position was already open in the active slot (or persisted across a restart), so this candidate was tracked in shadow rather than sending an overlapping order.',
     CASCADE_BREAKER: 'The cascade-breaker risk gate tripped after consecutive losses, holding new entries in shadow to limit drawdown.',
     MAX_DAILY_LOSS: 'The daily loss limit was reached for this session, so new signals were tracked in shadow only.',
+    GUARD_DLL: 'The daily loss limit was reached at order sweep, so this signal was converted to a shadow counterfactual.',
     EVENT_BLACKOUT: 'A scheduled macro/news blackout window was active, holding this signal in shadow.',
+    GUARD_EVENT: 'A scheduled macro/news blackout window was active at order sweep, converting this signal to a shadow counterfactual.',
   };
   if (reason && MAP[reason]) return MAP[reason];
   if (reason) return 'Blocked (' + reason + ') -- reason not yet mapped to plain English here.';
@@ -3136,7 +3140,7 @@ function shortReasonText(code) {
   if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'POC_JOIN_TAB_ONLY') return 'New Eval';
   if (code === 'SAME_TYPE_REFIRE' || code === 'SAME_TYPE_REFIRE_COOLDOWN' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'LIVE_TIME_WINDOW') return 'Cooldown';
   if (code === 'EARLY_TOUCH_BACKFILL') return 'Catchup';
-  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'EVENT_BLACKOUT') return 'Active Slot';
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') return 'Active Slot';
   if (code === 'NO_REASON_RECORDED') return 'Unlogged';
   return code.replace(/_/g, ' ');
 }

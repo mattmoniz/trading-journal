@@ -52,9 +52,9 @@ export function buildInsert(e, fireTags = null, cfg = TURN_ORDERS) {
 }
 export { RESOLVE_SQL };   // shared (strategyOrderCore.js)
 
-/** Pure: how to resolve the row of a finished event. orders = { entryFilled, avgFill, stopFilled } from order_placements (broker truth). Values fit resolution VARCHAR(20) / resolution_method VARCHAR(20); none is MARK_TO_MARKET. */
+/** Pure: how to resolve the row of a finished event. orders = { entryFilled, avgFill, stopFilled, guardShadow? } from order_placements (broker truth). Values fit resolution VARCHAR(20) / resolution_method VARCHAR(20); none is MARK_TO_MARKET. */
 export function decideExit(e, orders) {
-  if (!orders.entryFilled) return { resolution: 'NOT_FILLED', method: 'TURN_NO_FILL', pnl: null, exitPx: null };
+  if (!orders.entryFilled && !orders.guardShadow) return { resolution: 'NOT_FILLED', method: 'TURN_NO_FILL', pnl: null, exitPx: null };
   const dir = Number(e.direction), entry = Number(e.entry_open);
   const stopped = String(e.exit_note || '').includes('+stop') || orders.stopFilled;
   const flat = String(e.exit_note || '').includes('flat-clamped');

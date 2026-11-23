@@ -22,7 +22,7 @@
 // zero added delay beyond the 15s granularity every other decision in this app already
 // has.
 
-import { query } from '../../db.js';
+import { query, getClient } from '../../db.js';
 import { isOrderEligible } from './orderEligibility.js';
 import { entryFeedGate } from '../feedFreshness.js';
 import { evaluateDailyLossLimit } from './dllGate.js';
@@ -195,6 +195,16 @@ export function selectTradeAccount({ isRth, rthAccount, globexAccount }) {
 // De-duplicated per setup and reason over 5 minutes, since the sweep re-visits a fresh row on
 // every poll inside its lookback window. gate_reason carries setup_id because gated_candidates
 // has no setup_id column.
+const ENTRY_SKIP_SQL = `
+  INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
+  SELECT CURRENT_DATE, $1::varchar, 'SIERRA_ENTRY_SKIP', $2::text
+  WHERE NOT EXISTS (
+    SELECT 1 FROM gated_candidates
+    WHERE gate_name = 'SIERRA_ENTRY_SKIP' AND setup_type = $1::varchar AND gate_reason = $2::text
+      AND evaluated_at > NOW() - interval '5 minutes'
+  )
+`;
+
 async function recordEntrySkip(row, reason) {
   // Found live 2026-10-13: this silently failed on EVERY call since the day it shipped --
   // "inconsistent types deduced for parameter $1" (detail: "text versus character varying").
@@ -205,15 +215,48 @@ async function recordEntrySkip(row, reason) {
   // The practical cost: every real skip reason (direction unresolvable, DLL blocked, another
   // position open, etc.) for a real order-eligible candidate was silently lost, never
   // queryable in gated_candidates -- only ever visible by grepping raw journalctl output.
-  await query(`
-    INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
-    SELECT CURRENT_DATE, $1::varchar, 'SIERRA_ENTRY_SKIP', $2::text
-    WHERE NOT EXISTS (
-      SELECT 1 FROM gated_candidates
-      WHERE gate_name = 'SIERRA_ENTRY_SKIP' AND setup_type = $1::varchar AND gate_reason = $2::text
-        AND evaluated_at > NOW() - interval '5 minutes'
-    )
-  `, [row.setup_type, `setup_id=${row.id} ${reason}`]).catch((err) => console.error('[sierraChart.orderSweep] failed to persist skip:', err.message));
+  await query(ENTRY_SKIP_SQL, [row.setup_type, `setup_id=${row.id} ${reason}`]).catch((err) => console.error('[sierraChart.orderSweep] failed to persist skip:', err.message));
+}
+
+/**
+ * Execution-guard skip conversion (J29, 2026-11-23): when a portfolio/macro guard (daily loss limit,
+ * event blackout) blocks an order before any ENTRY row exists in order_placements, convert the
+ * active_setups row to a shadow counterfactual in the same transaction (origin_status='SHADOW', keep
+ * status='ACTIVE' so resolveSetupsByPrice / strategy exit syncers still resolve it with a counterfactual
+ * P&L without colliding on idx_as_unique_setup) and persist the SIERRA_ENTRY_SKIP note.
+ * Never converts a row that already has an ENTRY row in order_placements.
+ */
+export async function convertGuardSkipToShadow(row, { suppressionReason, skipReason, getClientFn = getClient } = {}) {
+  const client = await getClientFn();
+  try {
+    await client.query('BEGIN');
+    const upd = await client.query(`
+      UPDATE active_setups
+      SET origin_status = 'SHADOW',
+          suppression_reason = $2,
+          updated_at = NOW()
+      WHERE id = $1
+        AND origin_status = 'ACTIVE'
+        AND status = 'ACTIVE'
+        AND resolved_at IS NULL
+        AND NOT EXISTS (
+          SELECT 1 FROM order_placements o WHERE o.setup_id = active_setups.id AND o.purpose = 'ENTRY'
+        )
+      RETURNING id
+    `, [row.id, suppressionReason]);
+    const converted = upd.rows.length > 0;
+    if (converted) {
+      await client.query(ENTRY_SKIP_SQL, [row.setup_type, `setup_id=${row.id} ${skipReason}`]);
+    }
+    await client.query('COMMIT');
+    return { converted };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    console.error(`[sierraChart.orderSweep] failed to convert guard skip setup_id=${row.id}:`, err.message);
+    return { converted: false, error: err.message };
+  } finally {
+    client.release();
+  }
 }
 
 /** ENFORCE-mode skip of a guarded market entry: no order, the row closed as NOT_FILLED (the turn service's own no-fill convention, pnl null) so the slot is
@@ -225,7 +268,17 @@ export async function applyDriftSkip(row, g, queryFn = query) {
                  WHERE id = $1 AND status = 'ACTIVE' AND resolved_at IS NULL`, [row.id]);
 }
 
-async function sweepEntries(dtcClient) {
+export async function sweepEntries(dtcClient, opts = {}) {
+  const {
+    isOrderEligibleFn = isOrderEligible,
+    evaluateDailyLossLimitFn = evaluateDailyLossLimit,
+    eventBlackoutNowFn = eventBlackoutNow,
+    recordWouldBlockFn = recordWouldBlock,
+    entryFeedGateFn = entryFeedGate,
+    checkEntryGatesFn = checkEntryGates,
+    evaluateEntryDriftGuardFn = evaluateEntryDriftGuard,
+    convertGuardSkipFn = convertGuardSkipToShadow,
+  } = opts;
   const rows = await query(`
     SELECT id, setup_type, entry_zone_low, stop_level, t1_level, trade_date, is_rth,
            fired_at::text as fired_at
@@ -257,7 +310,7 @@ async function sweepEntries(dtcClient) {
   // refuse NEW market entries when the NQ feed is stale or its age is unknown. Read once per sweep, outside the per-row
   // try/catch, and it cannot throw (fails closed inside). Resting LIMIT entries at frozen levels do not depend on feed
   // freshness and are not gated; exits, stops and the escalate path (which already fails closed) are never touched here.
-  const feed = rows.rows.some((r) => wantsMarketEntry(r)) ? await entryFeedGate() : null;
+  const feed = rows.rows.some((r) => wantsMarketEntry(r)) ? await entryFeedGateFn() : null;
   for (const row of rows.rows) {
     try {
       const direction = resolveDirection(row);
@@ -267,19 +320,19 @@ async function sweepEntries(dtcClient) {
       if (!tradeAccount) { console.error(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): trade account unresolved (${row.is_rth === false ? 'DTC_GLOBEX_TRADE_ACCOUNT unset' : 'the DTC client has no logon account'}) -- no order sent.`); await recordEntrySkip(row, 'trade account unresolved (no order sent)'); continue; }
       if (!direction) { console.error(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): direction unresolvable (name/price disagreement or missing levels) -- skipping entry, not guessing.`); await recordEntrySkip(row, 'direction unresolvable'); continue; }
       const side = DIRECTION_TO_SIDE[direction]; // computed early -- needed by checkEntryGates() below
-      const elig = await isOrderEligible(row.setup_type, row.id);
+      const elig = await isOrderEligibleFn(row.setup_type, row.id);
       if (!elig.eligible) { await recordEntrySkip(row, elig.reason); continue; } // not an error -- most rows will legitimately be ineligible (kill switch off, suppressed, etc.)
       // Daily loss limit (item 7). Fails closed when DTC_DLL_LIMIT_USD is unset.
-      const dll = await evaluateDailyLossLimit(tradeAccount);
-      if (dll.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked by daily loss limit -- ${dll.reason}`); await recordEntrySkip(row, `daily loss limit: ${dll.reason}`); continue; }
+      const dll = await evaluateDailyLossLimitFn(tradeAccount);
+      if (dll.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked by daily loss limit -- ${dll.reason}`); await convertGuardSkipFn(row, { suppressionReason: 'GUARD_DLL', skipReason: `daily loss limit: ${dll.reason}` }); continue; }
       // Scheduled-release blackout (2026-11-15, user): no NEW entry inside the measured volatility window around today's CPI / NFP / FOMC (server/services/eventBlackout.js).
-      const evb = await eventBlackoutNow(); if (evb.wouldBlock) await recordWouldBlock(row.setup_type, evb.reason); if (evb.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked, ${evb.reason}`); await recordEntrySkip(row, `event blackout: ${evb.reason}`.slice(0, 200)); continue; }
+      const evb = await eventBlackoutNowFn(); if (evb.wouldBlock) await recordWouldBlockFn(row.setup_type, evb.reason); if (evb.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked, ${evb.reason}`); await convertGuardSkipFn(row, { suppressionReason: 'GUARD_EVENT', skipReason: `event blackout: ${evb.reason}`.slice(0, 200) }); continue; }
       if (feed && !feed.ok && wantsMarketEntry(row)) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): ${feed.reason}`); await recordEntrySkip(row, feed.reason); continue; }
       // Multi-position-stacking build (2026-10-13, DeepSeek-reviewed, user cap override to 10
       // -- replaces the old strict singleton check, see reconciliation.js's checkEntryGates()
       // header for the full design). This app-level check is just a fast path with a readable
       // skip reason; the real guarantee against overflow is idx_order_placements_position_slot.
-      const gate = await checkEntryGates(side);
+      const gate = await checkEntryGatesFn(side);
       if (gate.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked -- ${gate.reason}.`); await recordEntrySkip(row, gate.reason); continue; }
       if (row.entry_zone_low == null) { console.error(`[sierraChart.orderSweep] setup_id=${row.id}: no entry_zone_low, cannot place LIMIT entry -- skipping.`); await recordEntrySkip(row, 'no entry_zone_low'); continue; }
       const contract = resolveMnqFrontMonthSymbolFromEnv(row.trade_date);
@@ -319,7 +372,7 @@ async function sweepEntries(dtcClient) {
         // Entry drift guard (work plan step 2, docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md): tell / liquidity pull / turn MARKET entries only. LOG_ONLY (the default)
         // writes entry_drift_guard_log and always lets the order go; ENFORCE (needs the user's go) sends no order beyond the rolling cut or without a fresh price.
         if (marketEntry && guardApplies(row.setup_type)) {
-          const g = await evaluateEntryDriftGuard(row, direction);
+          const g = await evaluateEntryDriftGuardFn(row, direction);
           if (g.action === 'SKIP') { await applyDriftSkip(row, g); continue; }
         }
         result = await placeEntryOrder(dtcClient, {

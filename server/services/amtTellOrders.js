@@ -60,9 +60,9 @@ export function decideEntry(t, ctx) {
   return { action: 'INSERT' };
 }
 
-/** Pure: how to resolve the active_setups row of a CLOSED tell. orders = { entryFilled, stopFilled } from order_placements (broker truth). */
+/** Pure: how to resolve the active_setups row of a CLOSED tell. orders = { entryFilled, stopFilled, guardShadow? } from order_placements (broker truth) + row origin. */
 export function decideExit(t, orders) {
-  if (!orders.entryFilled) return { resolution: 'NOT_FILLED', method: 'TELL_NO_FILL', pnl: null };      // the trade never opened: sweepExits cancels any resting entry, no phantom P&L
+  if (!orders.entryFilled && !orders.guardShadow) return { resolution: 'NOT_FILLED', method: 'TELL_NO_FILL', pnl: null };      // the trade never opened: sweepExits cancels any resting entry, no phantom P&L
   let [resolution, method] = SIM_TO_RESOLUTION[t.exit_reason] || ['TIME_EXPIRED', 'TELL_EOD'];
   if (orders.stopFilled) { resolution = 'STOP_HIT'; method = 'TELL_STOP'; }                              // the broker stop got there first: broker truth wins
   // P&L convention of resolveSetups.js (2026-10-12 user decision: "use the actual traded price"): the REAL entry fill replaces the theoretical entry; the exit is the detector's exit price.
@@ -126,7 +126,7 @@ async function sessionNBars(tradeDate) {
   return r.rows[0]?.n_bars ?? null;
 }
 async function isBusy() {
-  const a = await query(`SELECT 1 FROM active_setups WHERE setup_type LIKE 'AMT\\_TELL\\_%' AND status = 'ACTIVE' LIMIT 1`);
+  const a = await query(`SELECT 1 FROM active_setups WHERE setup_type LIKE 'AMT\\_TELL\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE' LIMIT 1`);
   if (a.rows.length) return true;
   const o = await query(`SELECT 1 FROM order_placements o JOIN active_setups s ON s.id = o.setup_id WHERE s.setup_type LIKE 'AMT\\_TELL\\_%' AND o.position_open = TRUE LIMIT 1`);   // resolved but the flatten is still in flight
   return o.rows.length > 0;
@@ -184,7 +184,7 @@ async function considerEntries() {
 async function syncExits() {
   // Every ACTIVE tell-family setup that is linked to a tell row. The exit follows the BOOK the order followed: the tell's own closed row (LINKED), or the closed shadow row of book B / C (LINKED_B / LINKED_C).
   const rows = (await query(`
-    SELECT t.id, t.order_state, t.status AS tell_status, t.exit_reason, t.net_dollars::float AS net_dollars, t.exit_points::float AS exit_points, t.entry_price::float AS entry_price, t.direction, t.exit_bar_start::text AS exit_bar_start, a.id AS setup_id
+    SELECT t.id, t.order_state, t.status AS tell_status, t.exit_reason, t.net_dollars::float AS net_dollars, t.exit_points::float AS exit_points, t.entry_price::float AS entry_price, t.direction, t.exit_bar_start::text AS exit_bar_start, a.id AS setup_id, a.origin_status, a.suppression_reason
     FROM amt_tell_trades t JOIN active_setups a ON a.id = t.active_setup_id
     WHERE a.status = 'ACTIVE' AND a.resolved_at IS NULL`)).rows;
   for (let t of rows) {
@@ -197,7 +197,8 @@ async function syncExits() {
     }
     const o = (await query(`SELECT purpose, status, filled_quantity, avg_fill_price::float AS avg_fill_price FROM order_placements WHERE setup_id = $1 AND purpose IN ('ENTRY','STOP')`, [t.setup_id])).rows;
     const entryRow = o.find(x => x.purpose === 'ENTRY' && Number(x.filled_quantity) > 0);
-    const orders = { entryFilled: !!entryRow, avgFill: entryRow?.avg_fill_price ?? null, stopFilled: o.some(x => x.purpose === 'STOP' && x.status === 'FILLED') };
+    const guardShadow = t.origin_status === 'SHADOW' && String(t.suppression_reason || '').startsWith('GUARD_');
+    const orders = { entryFilled: !!entryRow, avgFill: entryRow?.avg_fill_price ?? null, stopFilled: o.some(x => x.purpose === 'STOP' && x.status === 'FILLED'), guardShadow };
     const d = decideExit(t, orders);
     const priceAtRes = t.exit_points == null ? null : t.entry_price + Number(t.direction) * t.exit_points;
     const r = await query(RESOLVE_SQL, [t.setup_id, d.resolution, d.method, d.pnl, priceAtRes, t.exit_bar_start]);   // TOCTOU-safe: the resolver backstop may have got there first
