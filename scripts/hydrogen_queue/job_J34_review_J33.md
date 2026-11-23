@@ -1,0 +1,8 @@
+JOB J34 (Hydrogen HIGH, REVIEW ONLY of J33; no edits, no commits, read-only DB, FOREGROUND only with timeouts). Report: scratch/hydrogen_queue_reports/J34.md.
+Review branch hydrogen/J33-vx-2yr (worktree ../tj-hydrogen-J33, commit f6000f9), report scratch/hydrogen_queue_reports/J33.md, claim vx_regime_mm_2yr_history_20261123. Verdict per item (SOUND / FLAWED / INCONCLUSIVE) with file:line, re-derive key numbers independently (cv-020), do not just re-run the script:
+1. VX history: CBOE CSV parsing, VX1/VX2 roll rule vs server/services/vxTermStructure.js, causality (settle of session t-1 only; Globex sessions), P33/P67 window and tie handling; why NEUTRAL is only ~20% of days (113 of 562) under a P33/P67 rule (expected ~1/3): bug or genuine trending-spread effect? Hand-check the regime on 5 random dates from the raw CSVs.
+2. Sealed window 2025-05-17..2026-06-14 never read (every query and file).
+3. Fire replays: each family reuses existing study code (scripts/study_fsr_replay_20261021.mjs, study_stop_sweep_replay_20261021.mjs, flushStudyLib.mjs, Setup D); entries / stops / exits causal (cv-118, hr-020); cluster collapse; roll weeks excluded; does any entry rule bias one regime (e.g. regimes clustered in time while a rule's edge drifted)?
+4. Statistics: day-block bootstrap (are Globex and RTH fires on the same date in one block?), Holm ranks/alphas, MDE80, placebo design (cv-007), whether the null conclusion is justified or underpowered (state what effect size could still hide).
+5. Anything that would change the plain-English conclusion "no VX contango gate for market-mechanics setups".
+End with must-fix / should-fix / fine.
