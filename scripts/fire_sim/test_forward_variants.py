@@ -173,6 +173,7 @@ def test_no_fires_before_20261123():
             _make_fire_row(1, '2026-11-20', '2026-11-20 10:00:00', '2026-11-20 12:00:00', 'AMT_TELL_LONG', sim_exit_model='TIMED_STOP_120M'),
             _make_fire_row(2, '2026-11-22', '2026-11-22 20:00:00', '2026-11-22 22:00:00', 'VACUUM_EXP_LONG', session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
             _make_fire_row(3, '2026-11-20', '2026-11-20 10:00:00', '2026-11-20 12:00:00', 'FAILED_AUCTION_LONG', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(4, '2026-11-20', '2026-11-20 10:15:00', '2026-11-20 12:00:00', 'FAILED_SWEEP_REVERSAL_LONG', sim_exit_model='STOP_TARGET_EXPIRY'),
         ]
         df = pd.DataFrame(rows)
         df.to_parquet(sim_p, index=False)
@@ -196,6 +197,7 @@ def test_no_fires_before_20261123():
             amt_tell_cfg=_mock_amt_tell_cfg(),
             tell_loader=lambda fs, cfg: pre_tells,
             vacuum_skipped_loader=lambda fs: pre_vac,
+            vx_tag_loader=lambda ids: {int(i): 'CONTANGO' for i in ids},
         )
         out_df = pd.read_parquet(out_p)
         check('pre_start_zero_rows', len(out_df) == 0, len(out_df))
@@ -212,7 +214,17 @@ def test_no_fires_before_20261123():
               and counts['vacuum_tight_stop']['by_session']['GLOBEX']['progress']['fires_progress'] == '0 / 60'
               and counts['vacuum_tight_stop']['by_session']['GLOBEX']['progress']['nights_progress'] == '0 / 20'
               and counts['vacuum_tight_stop']['by_session']['RTH']['fires'] == 0
-              and (not counts['vacuum_tight_stop']['read_trigger']['ready_for_read']), counts)
+              and (not counts['vacuum_tight_stop']['read_trigger']['ready_for_read'])
+              and counts['fsr_contango']['fires'] == 0
+              and counts['fsr_contango']['days'] == 0
+              and counts['fsr_contango']['contango_tagged'] == 0
+              and counts['fsr_contango']['skipped'] == 0
+              and counts['fsr_contango']['unknown'] == 0
+              and counts['fsr_contango']['progress']['fires_progress'] == '0 / 150'
+              and counts['fsr_contango']['progress']['days_progress'] == '0 / 40'
+              and counts['fsr_contango']['interim_looks']['look_1']['status'] == 'not reached'
+              and counts['fsr_contango']['interim_looks']['look_2']['status'] == 'not reached'
+              and (not counts['fsr_contango']['read_trigger']['ready_for_read']), counts)
         _assert_no_forbidden_keys_or_values(counts)
         check('pre_start_no_wm', not os.path.exists(wm_p), 'watermark should not advance when 0 sessions >= 2026-11-23')
 
@@ -799,6 +811,243 @@ def test_vacuum_tight_stop_prereg():
               vt_c)
 
 
+def test_fsr_contango_skip_prereg():
+    """Hand-traced FAILED_SWEEP_REVERSAL contango-skip tests (docs/FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md):
+    1) CONTANGO fire contributes $0 in SKIP_CONTANGO and its own P&L in TAKE_ALL (frozen lag 90.19 s)
+    2) UNKNOWN regime fire is kept and NEVER skipped (identical P&L in TAKE_ALL & SKIP_CONTANGO)
+    3) STRESS regime fire is kept and NEVER skipped
+    4) *_SWEEP_REVERSAL_*_OVERNIGHT, Globex FSR, pre-2026-11-23 FSR, and FSR missing fire_vx_tags are excluded
+    5) Counts JSON has LONG/SHORT/pooled, contango_tagged/skipped, unknown, progress n/150 & days/40, interim placeholders 'not reached', zero dollar keys
+    6) Existing cohorts (later_entry, trun, vacuum_tight_stop) are bit-identical on a shared fixture.
+    """
+    frozen_lag_p = os.path.join(ROOT, 'scripts', 'lib', 'data', 'live_lag_frozen_20261122.json')
+    check('frozen_lag_exists', os.path.exists(frozen_lag_p), frozen_lag_p)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        fires_p = os.path.join(tmp, 'fires.parquet')
+        live_dir = os.path.join(tmp, 'live')
+        out_p = os.path.join(tmp, 'forward_variants.parquet')
+        cnt_p = os.path.join(tmp, 'forward_variants_counts.json')
+        wm_p = os.path.join(tmp, 'wm.txt')
+        os.makedirs(live_dir, exist_ok=True)
+
+        d = '2026-11-23'
+        # Baseline existing-cohort fixture fires on d (plus a 15:05 FSR fire excluded from T-run so we can verify bit-identical existing cohorts)
+        base_rows = [
+            _make_fire_row(501, d, '2026-11-22 20:00:00', f'{d} 02:00:00', 'VACUUM_EXP_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20050.0,
+                           session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
+            _make_fire_row(502, d, f'{d} 10:30:00', f'{d} 11:30:00', 'FAILED_AUCTION_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+        ]
+        base_tells = [
+            _make_tell_row(511, d, f'{d} 10:00:00', tell_direction=1, tell_entry_price=20000.0,
+                           tell_stop_price=19970.0, order_state='SKIPPED_LONG_OFF'),
+        ]
+
+        # FSR candidate fires (placed at 15:05..15:25 ET for the bit-identity check so T-run is unaffected,
+        # plus we explicitly test RTH window inside and outside 09:35..15:00):
+        # 401: FAILED_SWEEP_REVERSAL_LONG at 15:05:00 (t_dec=75900.0, lag 90.19 -> 75990.19), CONTANGO
+        #      Tick at 75991.0 px=20000.0 -> LONG entry=20000.25; tick at 76020.0 px=20020.25 -> TARGET_HIT at 20020.0 (+$37.5)
+        # 402: FAILED_SWEEP_REVERSAL_SHORT at 15:15:00 (t_dec=76500.0, lag 90.19 -> 76590.19), UNKNOWN
+        #      Tick at 76591.0 px=20001.0 -> SHORT entry=20000.75; tick at 76620.0 px=19979.75 -> TARGET_HIT at 19980.0 (+$39.5)
+        # 403: FAILED_SWEEP_REVERSAL_LONG at 15:25:00 (t_dec=77100.0, lag 90.19 -> 77190.19), STRESS
+        #      Tick at 77191.0 px=20000.0 -> LONG entry=20000.25; tick at 77220.0 px=19979.0 -> STOP_HIT at 19978.75 (-$45.0)
+        # Excluded fires:
+        # 404: FLOOR_PIVOT_SWEEP_REVERSAL_LONG_OVERNIGHT (overnight sweep-reversal type -> MUST be excluded)
+        # 405: PD_HIGH_SWEEP_REVERSAL_SHORT_OVERNIGHT (overnight sweep-reversal type -> MUST be excluded)
+        # 406: FAILED_SWEEP_REVERSAL_LONG in GLOBEX -> MUST be excluded (RTH only)
+        # 407: FAILED_SWEEP_REVERSAL_LONG on 2026-11-20 -> MUST be excluded (< 2026-11-23)
+        # 408: FAILED_SWEEP_REVERSAL_LONG RTH on 2026-11-23 with NO fire_vx_tags row -> MUST be excluded
+        fsr_rows = [
+            _make_fire_row(401, d, f'{d} 15:05:00', f'{d} 15:55:00', 'FAILED_SWEEP_REVERSAL_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(402, d, f'{d} 15:15:00', f'{d} 15:55:00', 'FAILED_SWEEP_REVERSAL_SHORT', is_long=0,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=20020.0, t1=19980.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(403, d, f'{d} 15:25:00', f'{d} 15:55:00', 'FAILED_SWEEP_REVERSAL_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(404, d, f'{d} 15:30:00', f'{d} 15:55:00', 'FLOOR_PIVOT_SWEEP_REVERSAL_LONG_OVERNIGHT', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(405, d, f'{d} 15:35:00', f'{d} 15:55:00', 'PD_HIGH_SWEEP_REVERSAL_SHORT_OVERNIGHT', is_long=0,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=20020.0, t1=19980.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(406, d, '2026-11-22 21:00:00', f'{d} 02:00:00', 'FAILED_SWEEP_REVERSAL_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='GLOBEX', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(407, '2026-11-20', '2026-11-20 10:00:00', '2026-11-20 12:00:00', 'FAILED_SWEEP_REVERSAL_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+            _make_fire_row(408, d, f'{d} 15:40:00', f'{d} 15:55:00', 'FAILED_SWEEP_REVERSAL_LONG', is_long=1,
+                           entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20020.0,
+                           session='RTH', sim_exit_model='STOP_TARGET_EXPIRY'),
+        ]
+
+        ticks = pd.DataFrame([
+            # Globex VACUUM_EXP (501)
+            {'sec': 7212.0, 'price': 20001.0, 'size': 1000},
+            {'sec': 7300.0, 'price': 20008.0, 'size': 15000},
+            # AMT_TELL (511)
+            {'sec': 57615.0, 'price': 20000.0, 'size': 100},
+            {'sec': 57690.0, 'price': 19996.0, 'size': 100},
+            # T-run FAILED_AUCTION (502)
+            {'sec': 59490.0, 'price': 20000.0, 'size': 100},
+            {'sec': 59580.0, 'price': 20020.25, 'size': 100},
+            {'sec': 64800.0, 'price': 20005.0, 'size': 100},
+            # FSR 401 (CONTANGO, LONG)
+            {'sec': 75991.0, 'price': 20000.0, 'size': 100},
+            {'sec': 76020.0, 'price': 20020.25, 'size': 100},
+            # FSR 402 (UNKNOWN, SHORT)
+            {'sec': 76591.0, 'price': 20001.0, 'size': 100},
+            {'sec': 76620.0, 'price': 19979.75, 'size': 100},
+            # FSR 403 (STRESS, LONG)
+            {'sec': 77191.0, 'price': 20000.0, 'size': 100},
+            {'sec': 77220.0, 'price': 19979.0, 'size': 100},
+        ])
+
+        # 1) Run baseline fixture WITHOUT FSR fires to snapshot existing cohort counts
+        base_sim_p = os.path.join(tmp, 'base_sim.parquet')
+        base_fires_p = os.path.join(tmp, 'base_fires.parquet')
+        base_out_p = os.path.join(tmp, 'base_out.parquet')
+        base_cnt_p = os.path.join(tmp, 'base_cnt.json')
+        base_wm_p = os.path.join(tmp, 'base_wm.txt')
+        pd.DataFrame(base_rows).to_parquet(base_sim_p, index=False)
+        pd.DataFrame(base_rows).to_parquet(base_fires_p, index=False)
+        base_counts = FV.run_forward_variants(
+            sim_path=base_sim_p, fires_path=base_fires_p, live_lag_path=frozen_lag_p,
+            minutes_path=None, live_dir=live_dir, out_path=base_out_p,
+            counts_out_path=base_cnt_p, watermark_path=base_wm_p,
+            now_utc_us=store.session_close_utc_us(d) + 1000,
+            tick_loader=lambda _d: ticks,
+            excluded_dates=set(),
+            amt_tell_cfg=_mock_amt_tell_cfg(),
+            tell_loader=lambda fs, cfg: base_tells,
+            vacuum_skipped_loader=lambda fs: [],
+            vx_tag_loader=lambda ids: {},
+        )
+
+        # 2) Run full fixture WITH FSR + excluded fires
+        full_df = pd.DataFrame(base_rows + fsr_rows)
+        full_df.to_parquet(sim_p, index=False)
+        full_df.to_parquet(fires_p, index=False)
+
+        vx_map = {
+            401: 'CONTANGO',
+            402: 'UNKNOWN',
+            403: 'STRESS',
+            404: 'CONTANGO',  # overnight type: must still be excluded
+            405: 'CONTANGO',  # overnight type: must still be excluded
+            406: 'CONTANGO',  # GLOBEX: must still be excluded
+            407: 'CONTANGO',  # pre-2026-11-23: must still be excluded
+            # 408 intentionally absent (missing fire_vx_tags row)
+        }
+        seen_vx_query_ids = []
+
+        def _mock_vx_loader(ids):
+            seen_vx_query_ids.extend(ids)
+            return {int(i): vx_map[int(i)] for i in ids if int(i) in vx_map}
+
+        buf = io.StringIO()
+        with contextlib.redirect_stdout(buf):
+            counts = FV.run_forward_variants(
+                sim_path=sim_p, fires_path=fires_p, live_lag_path=frozen_lag_p,
+                minutes_path=None, live_dir=live_dir, out_path=out_p,
+                counts_out_path=cnt_p, watermark_path=wm_p,
+                now_utc_us=store.session_close_utc_us(d) + 1000,
+                tick_loader=lambda _d: ticks,
+                excluded_dates=set(),
+                amt_tell_cfg=_mock_amt_tell_cfg(),
+                tell_loader=lambda fs, cfg: base_tells,
+                vacuum_skipped_loader=lambda fs: [],
+                vx_tag_loader=_mock_vx_loader,
+            )
+
+        stdout_text = buf.getvalue().lower()
+        check('fsr_stdout_no_pnl', 'dollar' not in stdout_text and '$' not in stdout_text and 'mean' not in stdout_text, stdout_text)
+
+        # Excluded IDs (404, 405, 406, 407) must never even be queried in fire_vx_tags
+        check('fsr_vx_query_filtered', set(seen_vx_query_ids) == {401, 402, 403, 408}, seen_vx_query_ids)
+
+        out_df = pd.read_parquet(out_p)
+        fsr_out = out_df[out_df['prereg'] == FV.PREREG_FSR_CONTANGO]
+        check('fsr_included_ids', set(fsr_out['id']) == {401, 402, 403}, set(fsr_out['id']))
+        check('fsr_row_count', len(fsr_out) == 6, len(fsr_out))
+
+        # 401 CONTANGO: TAKE_ALL = +37.5, SKIP_CONTANGO = 0.0
+        r401_take = fsr_out[(fsr_out['id'] == 401) & (fsr_out['arm'] == 'TAKE_ALL')].iloc[0]
+        r401_skip = fsr_out[(fsr_out['id'] == 401) & (fsr_out['arm'] == 'SKIP_CONTANGO')].iloc[0]
+        check('fsr_401_take_all_exact', r401_take['delay_s'] == 90.19 and r401_take['filled'] and r401_take['outcome'] == 'TARGET_HIT'
+              and r401_take['dollars'] == 37.5 and r401_take['vx_regime'] == 'CONTANGO', r401_take.to_dict())
+        check('fsr_401_skip_contango_zero', r401_skip['delay_s'] == 90.19 and (not r401_skip['filled'])
+              and r401_skip['outcome'] == 'SKIPPED_CONTANGO' and r401_skip['dollars'] == 0.0 and r401_skip['vx_regime'] == 'CONTANGO',
+              r401_skip.to_dict())
+
+        # 402 UNKNOWN: never skipped -> identical +39.5 in both arms
+        r402_take = fsr_out[(fsr_out['id'] == 402) & (fsr_out['arm'] == 'TAKE_ALL')].iloc[0]
+        r402_skip = fsr_out[(fsr_out['id'] == 402) & (fsr_out['arm'] == 'SKIP_CONTANGO')].iloc[0]
+        check('fsr_402_unknown_never_skipped', r402_take['filled'] and r402_skip['filled']
+              and r402_take['dollars'] == 39.5 and r402_skip['dollars'] == 39.5
+              and r402_take['outcome'] == r402_skip['outcome'] == 'TARGET_HIT'
+              and r402_take['vx_regime'] == r402_skip['vx_regime'] == 'UNKNOWN',
+              (r402_take.to_dict(), r402_skip.to_dict()))
+
+        # 403 STRESS: never skipped -> identical -45.0 in both arms
+        r403_take = fsr_out[(fsr_out['id'] == 403) & (fsr_out['arm'] == 'TAKE_ALL')].iloc[0]
+        r403_skip = fsr_out[(fsr_out['id'] == 403) & (fsr_out['arm'] == 'SKIP_CONTANGO')].iloc[0]
+        check('fsr_403_stress_identical', r403_take['dollars'] == -45.0 and r403_skip['dollars'] == -45.0
+              and r403_take['vx_regime'] == r403_skip['vx_regime'] == 'STRESS',
+              (r403_take.to_dict(), r403_skip.to_dict()))
+
+        # Blind counts file assertions
+        disk_counts = json.load(open(cnt_p))
+        _assert_no_forbidden_keys_or_values(disk_counts)
+        fc = disk_counts['fsr_contango']
+        check('fsr_counts_pooled', fc['fires'] == 3 and fc['days'] == 1 and fc['contango_tagged'] == 1
+              and fc['skipped'] == 1 and fc['unknown'] == 1
+              and fc['arms']['TAKE_ALL']['skipped'] == 0 and fc['arms']['SKIP_CONTANGO']['skipped'] == 1
+              and fc['arms']['TAKE_ALL']['filled'] == 3 and fc['arms']['SKIP_CONTANGO']['filled'] == 2, fc)
+        check('fsr_counts_directions', fc['by_direction']['LONG']['fires'] == 2
+              and fc['by_direction']['LONG']['contango_tagged'] == 1
+              and fc['by_direction']['LONG']['skipped'] == 1
+              and fc['by_direction']['LONG']['unknown'] == 0
+              and fc['by_direction']['SHORT']['fires'] == 1
+              and fc['by_direction']['SHORT']['contango_tagged'] == 0
+              and fc['by_direction']['SHORT']['skipped'] == 0
+              and fc['by_direction']['SHORT']['unknown'] == 1
+              and fc['by_direction']['pooled']['fires'] == 3, fc['by_direction'])
+        check('fsr_counts_progress_and_interim', fc['progress']['fires_progress'] == '3 / 150'
+              and fc['progress']['days_progress'] == '1 / 40'
+              and fc['interim_looks']['look_1']['status'] == 'not reached'
+              and fc['interim_looks']['look_2']['status'] == 'not reached'
+              and (not fc['read_trigger']['ready_for_read']), fc)
+
+        # Existing cohorts bit-identical on the shared fixture
+        for existing_key in ('later_entry', 'trun', 'vacuum_tight_stop'):
+            s_base = json.dumps(base_counts[existing_key], sort_keys=True)
+            s_full = json.dumps(disk_counts[existing_key], sort_keys=True)
+            check(f'existing_cohort_bit_identical_{existing_key}', s_base == s_full, (s_base, s_full))
+
+        # Verify read-only DB helper load_fire_vx_tags_db executes cleanly without error
+        check('fsr_db_readonly_empty', FV.load_fire_vx_tags_db([]) == {}, 'empty list')
+        db_vx = FV.load_fire_vx_tags_db([1])
+        check('fsr_db_readonly_smoke', isinstance(db_vx, dict), type(db_vx))
+
+        # Verify backward-compatible read when an older parquet lacks vx_regime column
+        legacy_p = os.path.join(tmp, 'legacy.parquet')
+        legacy_cnt_p = os.path.join(tmp, 'legacy_cnt.json')
+        legacy_df = pd.read_parquet(base_out_p).drop(columns=['vx_regime'])
+        legacy_df.to_parquet(legacy_p, index=False)
+        legacy_counts = FV.build_blind_counts(legacy_p, legacy_cnt_p, watermark=d, excluded_dates=set())
+        check('legacy_parquet_compat', legacy_counts['fsr_contango']['fires'] == 0
+              and json.dumps(legacy_counts['later_entry'], sort_keys=True) == json.dumps(base_counts['later_entry'], sort_keys=True),
+              legacy_counts['fsr_contango'])
+
+
 if __name__ == '__main__':
     test_no_fires_before_20261123()
     test_hand_traced_arms_and_eligibility()
@@ -806,4 +1055,5 @@ if __name__ == '__main__':
     test_trun_exclusions_and_missing_jsonl()
     test_amendment_a1_tell_population_and_vacuum_counts()
     test_vacuum_tight_stop_prereg()
+    test_fsr_contango_skip_prereg()
     print(f'ALL {ok} FORWARD_VARIANTS TESTS PASSED')
