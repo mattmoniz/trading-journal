@@ -1,6 +1,7 @@
 """Nightly forward-only shadow & trade-management variant tracker for two frozen preregs:
-  1. docs/LATER_ENTRY_SHADOW_PREREG_20261122.md (status FROZEN at ef7cfd6, F_date = 2026-11-23):
-     - AMT_TELL (RTH, TIMED_STOP_120M): LIVE_BASELINE (12.83 s) vs LATER_90 (90.0 s)
+  1. docs/LATER_ENTRY_SHADOW_PREREG_20261122.md (status FROZEN at ef7cfd6, F_date = 2026-11-23; Amendment A1):
+     - AMT_TELL (RTH, TIMED_STOP_120M; population from amt_tell_trades for AMT_TELL_ORDERS.barRule/.book
+       with order_state IN ('LINKED','LINKED_B','LINKED_C','SKIPPED_LONG_OFF')): LIVE_BASELINE (12.83 s) vs LATER_90 (90.0 s)
      - VACUUM_EXP (RTH + Globex, TIMED_VOLBAR_30): LIVE_BASELINE (11.63 s) vs LATER_60 (60.0 s)
   2. docs/TRUN_EXIT_PREREG_20261122.md (status FROZEN at ef7cfd6, F_date = 2026-11-23):
      - MARKET_MECHANICS STOP_TARGET_EXPIRY RTH 09:35-15:00 ET (56100 <= dec_sec <= 75600),
@@ -22,6 +23,7 @@ import math
 import time
 import datetime
 import argparse
+import subprocess
 import numpy as np
 import pandas as pd
 
@@ -34,7 +36,8 @@ DATA_ROOT = (
 )
 
 MSM_DIR = os.path.join(ROOT, 'scripts', 'msm')
-for _p in (HERE, MSM_DIR):
+SCRIPTS_DIR = os.path.join(ROOT, 'scripts')
+for _p in (HERE, MSM_DIR, SCRIPTS_DIR):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
@@ -77,8 +80,10 @@ READ_EARLIEST_DATE = '2027-01-08'
 PREREG_LATER_ENTRY = 'later_entry'
 PREREG_TRUN = 'trun'
 
-# Later-entry frozen constants (docs/LATER_ENTRY_SHADOW_PREREG_20261122.md sections 3 & 4)
+# Later-entry frozen constants (docs/LATER_ENTRY_SHADOW_PREREG_20261122.md sections 3 & 4 + Amendment A1)
 AMT_TELL_SETUP_TYPES = ('AMT_TELL_LONG', 'AMT_TELL_SHORT')
+AMT_TELL_INCLUDED_ORDER_STATES = ('LINKED', 'LINKED_B', 'LINKED_C', 'SKIPPED_LONG_OFF')
+AMT_TELL_OVERRIDE_ORDER_STATES = ('LINKED_B', 'LINKED_C')
 AMT_TELL_LIVE_LAG_S = 12.83   # live_lag.json 2026-11-22 (n=62, sidecar, fallback=false)
 AMT_TELL_DELAYED_S = 90.0
 VACUUM_EXP_SETUP_TYPES = ('VACUUM_EXP_LONG', 'VACUUM_EXP_SHORT')
@@ -153,6 +158,7 @@ COUNT_COLUMNS = [
     'arm',
     'id',
     'session_date',
+    'direction',
     'session',
     'filled',
     'runner_activated',
@@ -200,6 +206,254 @@ def _assert_no_sealed(dates_iter, label='input'):
     bad = s[(s >= SEALED_START) & (s <= SEALED_END)]
     if len(bad) > 0:
         raise RuntimeError(f'Sealed window violation ({SEALED_START}..{SEALED_END}) in {label}: {len(bad)} rows')
+
+
+def load_amt_tell_orders_config():
+    """Load AMT_TELL_ORDERS config (barRule, book, expiresAtET, t1PlaceholderDist) from server/services/amtTellOrders.js."""
+    cfg_root = ROOT if os.path.exists(os.path.join(ROOT, 'node_modules')) else DATA_ROOT
+    js = (
+        "import { AMT_TELL_ORDERS } from './server/services/amtTellOrders.js';"
+        "console.log(JSON.stringify({"
+        "barRule: AMT_TELL_ORDERS.barRule,"
+        "book: AMT_TELL_ORDERS.book,"
+        "expiresAtET: AMT_TELL_ORDERS.expiresAtET,"
+        "t1PlaceholderDist: AMT_TELL_ORDERS.t1PlaceholderDist"
+        "}));"
+    )
+    r = subprocess.run(['node', '--input-type=module', '-e', js], capture_output=True, text=True, cwd=cfg_root)
+    if r.returncode != 0:
+        raise RuntimeError(f'Failed to load AMT_TELL_ORDERS config: {r.stderr or r.stdout}')
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def _session_date_from_ts(ts_str, fallback=None):
+    """Derive CME/NQ session_date ('YYYY-MM-DD') from naive ET timestamp string (matches extract_fires.mjs)."""
+    if ts_str is None or (isinstance(ts_str, float) and math.isnan(ts_str)):
+        return str(fallback) if fallback is not None else None
+    s = str(ts_str).strip()
+    if len(s) < 13:
+        return str(fallback) if fallback is not None else (s[:10] if len(s) >= 10 else None)
+    date_part = s[:10]
+    hour = int(s[11:13])
+    if hour >= 18:
+        return (datetime.date.fromisoformat(date_part) + datetime.timedelta(days=1)).isoformat()
+    return date_part
+
+
+def _session_kind_from_ts(ts_str):
+    """Return 'RTH' for [09:30, 16:00) ET, else 'GLOBEX' (matches extract_fires.mjs)."""
+    s = str(ts_str).strip()
+    hm = int(s[11:13]) * 60 + int(s[14:16])
+    return 'RTH' if (570 <= hm < 960) else 'GLOBEX'
+
+
+def load_amt_tell_trades_db(forward_start, amt_tell_cfg):
+    """Read-only SELECT of AMT_TELL candidate tells from amt_tell_trades + linked active_setups (ZERO outcomes)."""
+    from ml_meta_labeling.db import get_connection
+    min_trade_date = (datetime.date.fromisoformat(str(forward_start)) - datetime.timedelta(days=1)).isoformat()
+    if min_trade_date <= SEALED_END:
+        raise RuntimeError(f'Refusing sealed/pre-sealed amt_tell_trades query date {min_trade_date}')
+    conn = get_connection()
+    try:
+        conn.set_session(readonly=True)
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT
+                     t.id,
+                     t.trade_date::text AS trade_date,
+                     t.bar_rule,
+                     t.book,
+                     t.direction AS tell_direction,
+                     t.fired_at::text AS tell_fired_at,
+                     t.entry_at::text AS entry_at,
+                     t.entry_price::float AS tell_entry_price,
+                     t.stop_price::float AS tell_stop_price,
+                     t.order_state,
+                     t.active_setup_id,
+                     a.setup_type AS a_setup_type,
+                     a.origin_status AS a_origin_status,
+                     a.stop_level::float AS a_stop_level,
+                     a.expires_at::text AS a_expires_at
+                   FROM amt_tell_trades t
+                   LEFT JOIN active_setups a ON a.id = t.active_setup_id
+                   WHERE t.bar_rule = %s
+                     AND t.book = %s
+                     AND t.trade_date >= %s::date
+                     AND t.order_state IN ('LINKED', 'LINKED_B', 'LINKED_C', 'SKIPPED_LONG_OFF')
+                   ORDER BY COALESCE(t.entry_at, t.fired_at), t.id""",
+                (str(amt_tell_cfg['barRule']), str(amt_tell_cfg['book']), min_trade_date),
+            )
+            cols = [d[0] for d in cur.description]
+            return [dict(zip(cols, row)) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def prepare_amt_tell_candidates(raw_rows, forward_start, amt_tell_cfg):
+    """Filter and normalize amt_tell_trades rows per Amendment A1 of LATER_ENTRY_SHADOW_PREREG_20261122.md."""
+    cols = [
+        'id', 'trade_date', 'session_date', 'fired_at', 'expires_at', 'setup_type',
+        'origin_status', 'direction', 'is_long', 'session', 'sim_exit_model',
+        'entry_zone_low', 'entry_zone_high', 'stop_level', 't1_level',
+    ]
+    if not raw_rows:
+        return pd.DataFrame(columns=cols)
+
+    want_rule = str(amt_tell_cfg['barRule'])
+    want_book = str(amt_tell_cfg['book'])
+    expires_et = str(amt_tell_cfg.get('expiresAtET') or '15:57:00')
+    t1_dist = float(amt_tell_cfg.get('t1PlaceholderDist') or 5000.0)
+
+    out = []
+    seen_dates = []
+    for raw in raw_rows:
+        td = raw.get('trade_date')
+        if td is not None:
+            seen_dates.append(str(td))
+        if raw.get('bar_rule') is not None and str(raw['bar_rule']) != want_rule:
+            continue
+        if raw.get('book') is not None and str(raw['book']) != want_book:
+            continue
+
+        order_state = raw.get('order_state')
+        if order_state not in AMT_TELL_INCLUDED_ORDER_STATES:
+            continue
+
+        entry_ts = raw.get('entry_at') or raw.get('tell_fired_at') or raw.get('fired_at')
+        if entry_ts is None:
+            continue
+        fired_at = str(entry_ts)
+        session_date = _session_date_from_ts(fired_at, fallback=td)
+        if session_date is None:
+            continue
+        seen_dates.append(session_date)
+        if str(session_date) < str(forward_start):
+            continue
+
+        session = _session_kind_from_ts(fired_at)
+        if session != 'RTH':
+            continue
+
+        entry_px = raw.get('tell_entry_price')
+        if entry_px is None:
+            entry_px = raw.get('entry_price')
+        if entry_px is None or not math.isfinite(float(entry_px)):
+            continue
+        entry_px_f = float(entry_px)
+
+        if order_state in AMT_TELL_OVERRIDE_ORDER_STATES:
+            a_st = raw.get('a_setup_type')
+            a_stop = raw.get('a_stop_level')
+            if a_st not in AMT_TELL_SETUP_TYPES or a_stop is None or not math.isfinite(float(a_stop)):
+                continue
+            setup_type = str(a_st)
+            is_long = 1 if setup_type == 'AMT_TELL_LONG' else 0
+            stop_level = float(a_stop)
+        else:
+            t_dir = raw.get('tell_direction')
+            if t_dir is None:
+                t_dir = raw.get('direction')
+            if t_dir is None or int(t_dir) not in (1, -1):
+                continue
+            is_long = 1 if int(t_dir) == 1 else 0
+            setup_type = 'AMT_TELL_LONG' if is_long == 1 else 'AMT_TELL_SHORT'
+            t_stop = raw.get('tell_stop_price')
+            if t_stop is None:
+                t_stop = raw.get('stop_price')
+            if t_stop is None or not math.isfinite(float(t_stop)):
+                continue
+            stop_level = float(t_stop)
+
+        side = 1 if is_long == 1 else -1
+        trade_date_str = str(td) if td is not None else str(session_date)
+        expires_at = str(raw['a_expires_at']) if raw.get('a_expires_at') else f'{trade_date_str} {expires_et}'
+        origin_status = (
+            'SHADOW'
+            if order_state == 'SKIPPED_LONG_OFF'
+            else (str(raw['a_origin_status']) if raw.get('a_origin_status') else 'ACTIVE')
+        )
+
+        out.append({
+            'id': int(raw['id']),
+            'trade_date': trade_date_str,
+            'session_date': str(session_date),
+            'fired_at': fired_at,
+            'expires_at': expires_at,
+            'setup_type': setup_type,
+            'origin_status': origin_status,
+            'direction': 'LONG' if is_long == 1 else 'SHORT',
+            'is_long': is_long,
+            'session': session,
+            'sim_exit_model': 'TIMED_STOP_120M',
+            'entry_zone_low': entry_px_f,
+            'entry_zone_high': entry_px_f,
+            'stop_level': stop_level,
+            't1_level': entry_px_f + side * t1_dist,
+        })
+
+    if seen_dates:
+        _assert_no_sealed(seen_dates, label='amt_tell_trades')
+    return pd.DataFrame(out, columns=cols) if out else pd.DataFrame(columns=cols)
+
+
+def load_vacuum_skipped_db(forward_start):
+    """Read-only SELECT of taken vacuum_live_events lacking an active_setups row (ZERO outcomes)."""
+    from ml_meta_labeling.db import get_connection
+    min_trade_date = (datetime.date.fromisoformat(str(forward_start)) - datetime.timedelta(days=1)).isoformat()
+    if min_trade_date <= SEALED_END:
+        raise RuntimeError(f'Refusing sealed/pre-sealed vacuum_live_events query date {min_trade_date}')
+    conn = get_connection()
+    try:
+        conn.set_session(readonly=True)
+        with conn.cursor() as cur:
+            cur.execute(
+                """SELECT
+                     v.id,
+                     v.trade_date::text AS trade_date,
+                     v.fired_at::text AS fired_at,
+                     v.taken,
+                     v.active_setup_id,
+                     a.id AS joined_setup_id
+                   FROM vacuum_live_events v
+                   LEFT JOIN active_setups a ON a.id = v.active_setup_id
+                   WHERE v.trade_date >= %s::date
+                     AND v.taken = TRUE
+                     AND (v.active_setup_id IS NULL OR a.id IS NULL)
+                   ORDER BY v.fired_at, v.id""",
+                (min_trade_date,),
+            )
+            cols = [d[0] for d in cur.description]
+            return [dict(zip(cols, row)) for row in cur.fetchall()]
+    finally:
+        conn.close()
+
+
+def count_vacuum_skipped(raw_rows, forward_start, now_utc_us):
+    """Count taken vacuum_live_events with no active_setups row on ended sessions >= forward_start."""
+    if not raw_rows:
+        return 0, 0
+    seen_dates = []
+    kept_sessions = []
+    for raw in raw_rows:
+        td = raw.get('trade_date')
+        if td is not None:
+            seen_dates.append(str(td))
+        if raw.get('taken') is False:
+            continue
+        if raw.get('active_setup_id') is not None and raw.get('joined_setup_id') is not None:
+            continue
+        sess_date = _session_date_from_ts(raw.get('fired_at'), fallback=td)
+        if sess_date is None:
+            continue
+        seen_dates.append(sess_date)
+        if str(sess_date) < str(forward_start):
+            continue
+        if now_utc_us < store.session_close_utc_us(sess_date):
+            continue
+        kept_sessions.append(str(sess_date))
+    if seen_dates:
+        _assert_no_sealed(seen_dates, label='vacuum_live_events')
+    return int(len(kept_sessions)), int(len(set(kept_sessions)))
 
 
 def load_head1_forecasts(jsonl_path, expected_date=None):
@@ -453,12 +707,44 @@ def _arm_counts(sub):
     }
 
 
+def _later_entry_direction_counts(c_df, cfg):
+    """Build blind LONG / SHORT / pooled arm counts for a later-entry cohort."""
+    out = {}
+    has_dir = len(c_df) > 0 and 'direction' in c_df.columns
+    splits = (
+        ('LONG', c_df[c_df['direction'] == 'LONG'] if has_dir else c_df.iloc[0:0]),
+        ('SHORT', c_df[c_df['direction'] == 'SHORT'] if has_dir else c_df.iloc[0:0]),
+        ('pooled', c_df),
+    )
+    for label, sub in splits:
+        arms_dir = {}
+        for arm in (cfg['baseline_arm'], cfg['delayed_arm']):
+            a_df = sub[sub['arm'] == arm] if len(sub) else sub
+            ac = _arm_counts(a_df)
+            arms_dir[arm] = {
+                'fires': ac['fires'],
+                'days': ac['days'],
+                'filled': ac['filled'],
+                'unfilled': ac['unfilled'],
+                'activated_runners': ac['activated_runners'],
+            }
+        base_ac = arms_dir[cfg['baseline_arm']]
+        out[label] = {
+            'fires': base_ac['fires'],
+            'days': base_ac['days'],
+            'arms': arms_dir,
+        }
+    return out
+
+
 def build_blind_counts(
     out_path,
     counts_out_path,
     watermark=None,
     forward_start=FORWARD_START,
     excluded_dates=None,
+    vacuum_skipped_taken_no_setup=0,
+    vacuum_skipped_taken_no_setup_days=0,
 ):
     """Build BLIND counts-only JSON from forward_variants.parquet (reads ONLY non-outcome columns)."""
     if os.path.exists(out_path):
@@ -471,26 +757,18 @@ def build_blind_counts(
 
     trading_sessions, clean_rth_sessions = _count_trading_sessions(forward_start, watermark, excluded_dates)
 
-    # 1. Later-Entry blind counts & read-trigger progress (prereg section 5)
+    # 1. Later-Entry blind counts & read-trigger progress (prereg section 5 + Amendment A1)
     le_df = df[df['prereg'] == PREREG_LATER_ENTRY] if len(df) else df
     le_cohorts_out = {}
     for cohort, cfg in LATER_ENTRY_COHORTS.items():
         c_df = le_df[le_df['cohort'] == cohort] if len(le_df) else le_df
-        arms_out = {}
-        for arm in (cfg['baseline_arm'], cfg['delayed_arm']):
-            a_df = c_df[c_df['arm'] == arm] if len(c_df) else c_df
-            ac = _arm_counts(a_df)
-            arms_out[arm] = {
-                'fires': ac['fires'],
-                'days': ac['days'],
-                'filled': ac['filled'],
-                'unfilled': ac['unfilled'],
-                'activated_runners': ac['activated_runners'],
-            }
+        by_dir = _later_entry_direction_counts(c_df, cfg)
+        arms_out = by_dir['pooled']['arms']
         n_fires = arms_out[cfg['baseline_arm']]['fires']
         n_days = arms_out[cfg['baseline_arm']]['days']
-        le_cohorts_out[cohort] = {
+        cohort_entry = {
             'arms': arms_out,
+            'by_direction': by_dir,
             'progress': {
                 'fires': n_fires,
                 'target_fires': cfg['target_fires'],
@@ -504,6 +782,10 @@ def build_blind_counts(
                 'fallback_met': bool(n_fires >= cfg['fallback_fires'] and n_days >= cfg['fallback_days']),
             },
         }
+        if cohort == 'VACUUM_EXP':
+            cohort_entry['skipped_taken_no_setup'] = int(vacuum_skipped_taken_no_setup)
+            cohort_entry['skipped_taken_no_setup_days'] = int(vacuum_skipped_taken_no_setup_days)
+        le_cohorts_out[cohort] = cohort_entry
 
     latest_session = str(watermark) if watermark else (str(df['session_date'].max()) if len(df) else None)
     le_earliest_reached = bool(latest_session is not None and latest_session >= READ_EARLIEST_DATE)
@@ -608,6 +890,9 @@ def run_forward_variants(
     now_utc_us=None,
     tick_loader=None,
     excluded_dates=None,
+    amt_tell_cfg=None,
+    tell_loader=None,
+    vacuum_skipped_loader=None,
 ):
     """Run incremental forward simulation for Later-Entry and T-run preregs, persisting parquet + blind counts."""
     t0 = time.monotonic()
@@ -626,6 +911,9 @@ def run_forward_variants(
         raise RuntimeError(f'live_lag.json not found at {live_lag_path}')
     with open(live_lag_path, 'r', encoding='utf-8') as f:
         live_lag = json.load(f)
+
+    if amt_tell_cfg is None:
+        amt_tell_cfg = load_amt_tell_orders_config()
 
     # Check fires.parquet for sealed rows before loading clean sim data
     if os.path.exists(fires_path):
@@ -652,17 +940,25 @@ def run_forward_variants(
     if len(fwd_all) > 0 and geom_cols and len(fires_meta) > 0:
         fwd_all = fwd_all.merge(fires_meta[['id', *geom_cols]], on='id', how='left', validate='one_to_one')
 
+    raw_tells = tell_loader(forward_start, amt_tell_cfg) if tell_loader is not None else load_amt_tell_trades_db(forward_start, amt_tell_cfg)
+    tell_df = prepare_amt_tell_candidates(raw_tells, forward_start, amt_tell_cfg)
+
+    if now_utc_us is None:
+        now_utc_us = int(time.time() * 1_000_000)
+
+    raw_vac_skipped = vacuum_skipped_loader(forward_start) if vacuum_skipped_loader is not None else load_vacuum_skipped_db(forward_start)
+    vac_skipped_n, vac_skipped_days = count_vacuum_skipped(raw_vac_skipped, forward_start, now_utc_us)
+
     wm = read_watermark(watermark_path)
-    all_fwd_dates = sorted(str(d) for d in fwd_all['session_date'].dropna().unique()) if len(fwd_all) > 0 else []
+    fwd_dates_sim = set(str(d) for d in fwd_all['session_date'].dropna().unique()) if len(fwd_all) > 0 else set()
+    fwd_dates_tell = set(str(d) for d in tell_df['session_date'].dropna().unique()) if len(tell_df) > 0 else set()
+    all_fwd_dates = sorted(fwd_dates_sim | fwd_dates_tell)
     if backfill_from is not None:
         cand_dates = [d for d in all_fwd_dates if d >= str(backfill_from)]
     elif wm is not None:
         cand_dates = [d for d in all_fwd_dates if d > wm]
     else:
         cand_dates = all_fwd_dates
-
-    if now_utc_us is None:
-        now_utc_us = int(time.time() * 1_000_000)
 
     loader = tick_loader or (lambda d: store.load_session(d, 'NQ'))
     target_dates = []
@@ -684,14 +980,23 @@ def run_forward_variants(
             os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
             store.atomic_write(out_path, lambda t: _empty_parquet_df().to_parquet(t, index=False))
         counts = build_blind_counts(
-            out_path, counts_out_path, watermark=wm, forward_start=forward_start, excluded_dates=excluded_dates
+            out_path,
+            counts_out_path,
+            watermark=wm,
+            forward_start=forward_start,
+            excluded_dates=excluded_dates,
+            vacuum_skipped_taken_no_setup=vac_skipped_n,
+            vacuum_skipped_taken_no_setup_days=vac_skipped_days,
         )
         elapsed = round(time.monotonic() - t0, 3)
+        amt_c = counts['later_entry']['cohorts']['AMT_TELL']
+        vac_c = counts['later_entry']['cohorts']['VACUUM_EXP']
         print(
             f'forward_variants: 0 new ended sessions (watermark={wm}, skipped_unended={len(skipped_unended)}, '
             f'skipped_no_ticks={len(skipped_no_ticks)}), '
-            f'later_entry=[AMT_TELL:{counts["later_entry"]["cohorts"]["AMT_TELL"]["progress"]["fires_progress"]}, '
-            f'VACUUM_EXP:{counts["later_entry"]["cohorts"]["VACUUM_EXP"]["progress"]["fires_progress"]}], '
+            f'later_entry=[AMT_TELL:{amt_c["progress"]["fires_progress"]}'
+            f'(L:{amt_c["by_direction"]["LONG"]["fires"]},S:{amt_c["by_direction"]["SHORT"]["fires"]}), '
+            f'VACUUM_EXP:{vac_c["progress"]["fires_progress"]}(vac_skipped:{vac_c["skipped_taken_no_setup"]})], '
             f'trun=[fires:{counts["trun"]["read_trigger"]["fires"]}, '
             f'act:{counts["trun"]["read_trigger"]["activated_progress"]}, '
             f'days:{counts["trun"]["read_trigger"]["days_progress"]}], elapsed={elapsed}s'
@@ -719,20 +1024,29 @@ def run_forward_variants(
         jsonl_path = os.path.join(live_dir, f'{d}.jsonl') if live_dir else None
         forecasts = load_head1_forecasts(jsonl_path, expected_date=d)
 
-        g = fwd_all[fwd_all['session_date'].astype(str) == d].sort_values(['fired_at', 'id'])
-        for r in g.itertuples():
-            if not _has_valid_geometry(r):
-                continue
+        if len(fwd_all) > 0:
+            g = fwd_all[fwd_all['session_date'].astype(str) == d].sort_values(['fired_at', 'id'])
+            for r in g.itertuples():
+                if not _has_valid_geometry(r):
+                    continue
 
-            le_cohort = select_later_entry_cohort(r.setup_type, r.session, r.sim_exit_model)
-            if le_cohort is not None:
-                new_rows.extend(simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, le_cohort, now_iso))
+                le_cohort = select_later_entry_cohort(r.setup_type, r.session, r.sim_exit_model)
+                # AMT_TELL population comes from amt_tell_trades (Amendment A1), never active_setups alone.
+                if le_cohort == 'VACUUM_EXP':
+                    new_rows.extend(simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, le_cohort, now_iso))
 
-            t_dec = _ts_to_session_sec(r.fired_at, open_us)
-            if is_trun_eligible(r.kind, r.session, r.sim_exit_model, t_dec, d, excluded_dates):
-                info = lag_cls[str(r.setup_type)]
-                live_delay_s, _ = resolve_live_delay(info['family'], info['source'], live_lag)
-                new_rows.extend(simulate_trun_fire(sec, px, r, open_us, live_delay_s, forecasts, now_iso))
+                t_dec = _ts_to_session_sec(r.fired_at, open_us)
+                if is_trun_eligible(r.kind, r.session, r.sim_exit_model, t_dec, d, excluded_dates):
+                    info = lag_cls[str(r.setup_type)]
+                    live_delay_s, _ = resolve_live_delay(info['family'], info['source'], live_lag)
+                    new_rows.extend(simulate_trun_fire(sec, px, r, open_us, live_delay_s, forecasts, now_iso))
+
+        if len(tell_df) > 0:
+            gt = tell_df[tell_df['session_date'].astype(str) == d].sort_values(['fired_at', 'id'])
+            for r in gt.itertuples():
+                if not _has_valid_geometry(r):
+                    continue
+                new_rows.extend(simulate_later_entry_fire(sec, px, size, r, open_us, sess_close_s, 'AMT_TELL', now_iso))
 
         del s, sec, px, size
 
@@ -742,8 +1056,22 @@ def run_forward_variants(
         df_old = pd.read_parquet(out_path)
         if len(df_old) > 0:
             proc_set = set(processed_dates)
-            new_ids = set(df_new['id'].astype(int).tolist()) if len(df_new) > 0 else set()
-            keep_mask = ~(df_old['session_date'].astype(str).isin(proc_set) | df_old['id'].astype(int).isin(new_ids))
+            new_keys = set(
+                zip(
+                    df_new['prereg'].astype(str),
+                    df_new['cohort'].astype(str),
+                    df_new['id'].astype(int),
+                )
+            ) if len(df_new) > 0 else set()
+            old_keys = pd.Series(
+                list(zip(
+                    df_old['prereg'].astype(str),
+                    df_old['cohort'].astype(str),
+                    df_old['id'].astype(int),
+                )),
+                index=df_old.index,
+            )
+            keep_mask = ~(df_old['session_date'].astype(str).isin(proc_set) | old_keys.isin(new_keys))
             df_all = pd.concat([df_old[keep_mask], df_new], ignore_index=True)
         else:
             df_all = df_new
@@ -764,14 +1092,23 @@ def run_forward_variants(
     eff_wm = max(wm or '', new_wm or '') or None
 
     counts = build_blind_counts(
-        out_path, counts_out_path, watermark=eff_wm, forward_start=forward_start, excluded_dates=excluded_dates
+        out_path,
+        counts_out_path,
+        watermark=eff_wm,
+        forward_start=forward_start,
+        excluded_dates=excluded_dates,
+        vacuum_skipped_taken_no_setup=vac_skipped_n,
+        vacuum_skipped_taken_no_setup_days=vac_skipped_days,
     )
     elapsed = round(time.monotonic() - t0, 3)
+    amt_c = counts['later_entry']['cohorts']['AMT_TELL']
+    vac_c = counts['later_entry']['cohorts']['VACUUM_EXP']
     print(
         f'forward_variants: simulated {len(df_new)} arm-rows across {len(processed_dates)} sessions '
         f'(watermark={eff_wm}), '
-        f'later_entry=[AMT_TELL:{counts["later_entry"]["cohorts"]["AMT_TELL"]["progress"]["fires_progress"]}, '
-        f'VACUUM_EXP:{counts["later_entry"]["cohorts"]["VACUUM_EXP"]["progress"]["fires_progress"]}], '
+        f'later_entry=[AMT_TELL:{amt_c["progress"]["fires_progress"]}'
+        f'(L:{amt_c["by_direction"]["LONG"]["fires"]},S:{amt_c["by_direction"]["SHORT"]["fires"]}), '
+        f'VACUUM_EXP:{vac_c["progress"]["fires_progress"]}(vac_skipped:{vac_c["skipped_taken_no_setup"]})], '
         f'trun=[fires:{counts["trun"]["read_trigger"]["fires"]}, '
         f'act:{counts["trun"]["read_trigger"]["activated_progress"]}, '
         f'days:{counts["trun"]["read_trigger"]["days_progress"]}], elapsed={elapsed}s'
