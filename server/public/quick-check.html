@@ -412,6 +412,40 @@
   #models-agg table.agg { font-size: 12px; }
   #models-agg table.agg th, #models-agg table.agg td { padding-left: 4px; padding-right: 4px; }
   #models-agg .setup-name { max-width: 132px; }
+
+  /* J30 Model Lineup (2026-11-23): plain names, status chips, counts only, collapsible groups, bottom sheet */
+  .mdl-lineup-card { background: rgba(20, 25, 50, 0.85); border: 1px solid rgba(45, 54, 89, 0.9); border-radius: 10px; padding: 11px 12px; margin-bottom: 14px; font-variant-numeric: tabular-nums; }
+  .mdl-lineup-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .mdl-lineup-title { font-size: 14.5px; font-weight: 700; color: var(--text); letter-spacing: -0.01em; }
+  .mdl-lineup-sub { font-size: 11px; color: var(--muted); }
+  .mdl-lineup-grp { background: rgba(11, 17, 32, 0.48); border: 1px solid rgba(148, 163, 184, 0.16); border-radius: 8px; padding: 6px 8px; margin-bottom: 7px; }
+  .mdl-lineup-grp:last-child { margin-bottom: 0; }
+  .mdl-lineup-grp > summary { cursor: pointer; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); list-style-position: inside; padding: 2px 2px 4px; user-select: none; }
+  .mdl-lineup-list { display: flex; flex-direction: column; gap: 5px; margin-top: 4px; }
+  .mdl-lineup-row {
+    display: flex; flex-direction: column; justify-content: center; gap: 4px; width: 100%;
+    min-height: 56px; padding: 8px 10px; border-radius: 7px;
+    border: 1px solid rgba(148, 163, 184, 0.16); background: rgba(15, 23, 42, 0.72);
+    color: var(--text); text-align: left; cursor: pointer; font-family: inherit;
+    font-variant-numeric: tabular-nums;
+  }
+  .mdl-lineup-row:hover { background: rgba(30, 41, 59, 0.8); }
+  .mdl-lineup-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; }
+  .mdl-lineup-bot { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; width: 100%; }
+  .mdl-lineup-name { font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.25; min-width: 0; }
+  .mdl-lineup-what { font-size: 13px; color: var(--muted); line-height: 1.3; min-width: 0; flex: 1; }
+  .mdl-lineup-cnt { font-size: 11px; color: #cbd5e1; white-space: nowrap; flex-shrink: 0; }
+  #lineup-sheet-backdrop {
+    display: none; position: fixed; inset: 0; z-index: 1050;
+    background: rgba(0, 0, 0, 0.68); align-items: flex-end; justify-content: center; padding: 12px;
+  }
+  #lineup-sheet-backdrop.open { display: flex; }
+  #lineup-sheet {
+    background: #0f172a; border: 1px solid rgba(148, 163, 184, 0.28);
+    border-radius: 14px 14px 10px 10px; padding: 16px 16px 18px;
+    width: 100%; max-width: 440px; max-height: 82vh; overflow-y: auto;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.65); color: var(--text);
+  }
 </style>
 </head>
 <body>
@@ -580,10 +614,11 @@
     <div id="range-agg" style="margin-top:14px;"><div class="loading">Loading…</div></div>
   </div>
 
-  <!-- Models tab (#sec-ml): Decision Explorer + Legacy Oct-25 RTH Meta-Labeler Silo drawer -->
+  <!-- Models tab (#sec-ml): Model Lineup + Decision Explorer + Legacy Oct-25 RTH Meta-Labeler Silo drawer -->
   <div class="section-block" id="sec-ml" style="display:none">
     <h2>Models &amp; Decision Explorer</h2>
     <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">All setups that fire, accept/reject gates, and non-blind P&amp;L. Sim1 forward-test P&amp;L stays sealed until N=60.</div>
+    <div id="models-lineup" style="margin-bottom:14px;"></div>
     <div id="models-range-tabs" class="range-filter"></div>
     <div id="models-stream-tabs" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;margin-bottom:8px;"></div>
     <div id="models-range-label" class="range-label"></div>
@@ -631,6 +666,9 @@
 
 <div id="modal-backdrop">
   <div id="modal"></div>
+</div>
+<div id="lineup-sheet-backdrop" onclick="if(event.target===this)closeLineupSheet()">
+  <div id="lineup-sheet" role="dialog" aria-modal="true"></div>
 </div>
 
 <script>
@@ -1235,6 +1273,7 @@ async function loadModelsRange(range) {
     if (monData && !monitorLast) {
       monitorLast = monData;
       renderMgiTray();
+      renderModelsLineup();
     }
     if (tellData) modelsTellCache = tellData;
 
@@ -1987,7 +2026,108 @@ async function loadMlTabStepTrail() {
   } catch (e) { el.innerHTML = ''; }
 }
 
+const LINEUP_TONE_COL = {
+  green: '#22c55e',
+  blue: '#3b82f6',
+  purple: '#8b5cf6',
+  amber: '#f59e0b',
+  red: '#ef4444',
+  muted: '#94a3b8',
+};
+let lastLineupRows = [];
+
+function renderModelsLineup() {
+  const el = $('models-lineup');
+  if (!el) return;
+  if (!monitorLast) {
+    el.innerHTML = '<div class="mdl-lineup-card"><div class="mdl-lineup-head"><span class="mdl-lineup-title">Model Lineup</span><span class="mdl-lineup-sub">Loading…</span></div></div>';
+    return;
+  }
+  const lineup = monitorLast.learning && monitorLast.learning.modelLineup;
+  if (!lineup || lineup.state !== 'OK' || !Array.isArray(lineup.rows)) {
+    el.innerHTML = '<div class="mdl-lineup-card"><div class="mdl-lineup-head"><span class="mdl-lineup-title">Model Lineup</span>' + monPill('not started', '#94a3b8') + '</div><div style="font-size:13px;color:var(--muted)">Lineup not built yet (pending next monitor build).</div></div>';
+    return;
+  }
+  const rows = lineup.rows;
+  lastLineupRows = rows;
+  const groups = Array.isArray(lineup.groups) ? lineup.groups : [];
+  const grpsHtml = groups.map((grp) => {
+    const grpRows = rows.filter((r) => r.group === grp);
+    if (!grpRows.length) return '';
+    const rowsHtml = grpRows.map((row) => {
+      const col = LINEUP_TONE_COL[row.chipTone] || '#94a3b8';
+      return '<button type="button" class="mdl-lineup-row" data-lineup-row="' + monEsc(row.id) + '" onclick="onLineupRowClick(\'' + monEsc(row.id) + '\')">'
+        + '<div class="mdl-lineup-top">'
+        + '<span class="mdl-lineup-name">' + monEsc(row.plainName) + '</span>'
+        + monPill(monEsc(row.chipLabel), col)
+        + '</div>'
+        + '<div class="mdl-lineup-bot">'
+        + '<span class="mdl-lineup-what">' + monEsc(row.what) + '</span>'
+        + '<span class="mdl-lineup-cnt">' + monEsc(row.countText) + '</span>'
+        + '</div>'
+        + '</button>';
+    }).join('');
+    return '<details class="mdl-lineup-grp" open>'
+      + '<summary>' + monEsc(grp) + ' <span style="color:#cbd5e1">(' + grpRows.length + ')</span></summary>'
+      + '<div class="mdl-lineup-list">' + rowsHtml + '</div>'
+      + '</details>';
+  }).join('');
+
+  el.innerHTML = '<div class="mdl-lineup-card">'
+    + '<div class="mdl-lineup-head"><div><span class="mdl-lineup-title">Model Lineup</span> <span class="mdl-lineup-sub">Plain names &middot; counts only &middot; tap row</span></div>' + monPill(rows.length + ' tracked', '#94a3b8') + '</div>'
+    + grpsHtml
+    + '</div>';
+}
+
+function closeLineupSheet() {
+  const bd = $('lineup-sheet-backdrop');
+  if (bd) bd.classList.remove('open');
+}
+
+function openLineupSheet(row) {
+  const bd = $('lineup-sheet-backdrop'), sh = $('lineup-sheet');
+  if (!bd || !sh || !row) return;
+  const col = LINEUP_TONE_COL[row.chipTone] || '#94a3b8';
+  const nx = row.next
+    ? '<div class="mon-next" style="margin-top:10px">'
+      + '<div><b>Next:</b> ' + monEsc(row.next.review) + '</div>'
+      + '<div><b>If it holds:</b> ' + monEsc(row.next.ifConfirmed) + '</div>'
+      + '<div><b>If it fails:</b> ' + monEsc(row.next.ifFailed) + '</div>'
+      + '</div>'
+    : '';
+  const doc = row.docRef ? '<div style="font-size:11.5px;color:var(--muted);margin-top:8px">Source: <span style="color:#cbd5e1">' + monEsc(row.docRef) + '</span></div>' : '';
+  sh.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">'
+    + '<div style="min-width:0"><div style="font-size:16px;font-weight:700;color:var(--text)">' + monEsc(row.plainName) + '</div>'
+    + '<div style="font-size:11.5px;color:var(--muted);margin-top:2px">ID: ' + monEsc(row.oldName) + ' &middot; ' + monEsc(row.group) + ' &middot; as of ' + monEsc(row.asOf) + '</div></div>'
+    + '<button type="button" aria-label="Close" onclick="closeLineupSheet()" style="background:none;border:none;color:var(--muted);font-size:22px;line-height:1;cursor:pointer;padding:0 4px">&times;</button>'
+    + '</div>'
+    + '<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px">' + monPill(monEsc(row.chipLabel), col) + '<span style="font-size:13px;font-weight:600;color:#cbd5e1">' + monEsc(row.countText) + '</span></div>'
+    + '<div style="margin-top:12px;font-size:13px;color:var(--text);line-height:1.5;background:rgba(11,17,32,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:9px 11px">' + monEsc(row.glossaryLine) + '</div>'
+    + nx + doc;
+  bd.classList.add('open');
+}
+
+async function onLineupRowClick(rowId) {
+  const row = lastLineupRows.find((r) => r.id === rowId);
+  if (!row) return;
+  if (row.cardId) {
+    switchPageTab('monitor');
+    if (!monitorLast) await loadMonitor(true);
+    setTimeout(() => {
+      if ($(row.cardId)) rbGo(row.cardId);
+      else openLineupSheet(row);
+    }, 60);
+    return;
+  }
+  openLineupSheet(row);
+}
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') closeLineupSheet();
+});
+
 function renderMlTab() {
+  renderModelsLineup();
   if (!modelsLoadedOnce) loadModelsRange(modelsRange);
   else renderModelsExplorer();
   if (!mlTabLoadedOnce) loadMlTabRange(mlTabRange);
@@ -5093,11 +5233,13 @@ async function loadMonitor(force) {
     if (!r.ok) throw new Error('HTTP ' + r.status);
     monitorLast = await r.json();
     renderMgiTray();
+    renderModelsLineup();
     renderMonitor(monitorLast);
   } catch (e) {
     monitorLast = null;
     monitorFetchedAt = Date.now() - 270000;
     renderMgiTray();
+    renderModelsLineup();
     renderMonitor(null, e.message || 'error');
   }
 }

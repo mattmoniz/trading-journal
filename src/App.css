@@ -2495,6 +2495,14 @@ body {
   .backtest-patterns-grid { grid-template-columns: 1fr; }
 }
 
+@media (max-width: 768px) {
+  .app-container { flex-direction: column; height: auto; min-height: 100vh; overflow: visible; }
+  .sidebar { width: 100%; border-right: none; border-bottom: 1px solid var(--border-color); padding: 12px; gap: 12px; }
+  .nav-menu { flex-direction: row; flex-wrap: wrap; gap: 6px; }
+  .nav-item { padding: 7px 10px; font-size: 13px; }
+  .main-content { padding: 8px 6px; overflow: visible; }
+}
+
 /* After-loss cards */
 .after-loss-grid {
   display: grid;
