@@ -32,6 +32,7 @@ from leaderboard import (
 from cum_pnl import build_cum_pnl
 import level_context as LC
 import level_reportcard as LRC
+import globex_exit_variants as GEV
 
 ZERO = fills.Band('ZERO', 0.0, 0, 0, 1)
 ok = 0
@@ -1066,6 +1067,112 @@ def test_live_band_delay_fallback_and_bit_identity():
             check(f'rs_bit_identical_{col}', same, (a, b))
 
 
+def test_globex_a1_vol_scaling_hand_traced():
+    # 1) Ratio computation, clamping [0.5, 2.0], and stop/target ratio preservation (cv-002) for LONG and SHORT
+    s_15, t_15, r_15 = GEV.compute_a1_scaled_geometry(20000.0, 20000.0, 19980.0, 20030.0, +1, 0.00015, 0.00010)
+    check('a1_long_15', abs(s_15 - 19970.0) < 1e-9 and abs(t_15 - 20045.0) < 1e-9 and abs(r_15 - 1.5) < 1e-12, (s_15, t_15, r_15))
+    check('a1_cv002_ratio_15', abs((t_15 - 20000.0) / (20000.0 - s_15) - 1.5) < 1e-12, (s_15, t_15))
+
+    s_hi, t_hi, r_hi = GEV.compute_a1_scaled_geometry(20000.0, 20000.0, 19980.0, 20030.0, +1, 0.00050, 0.00010)
+    check('a1_clip_hi', (s_hi, t_hi, r_hi) == (19960.0, 20060.0, 2.0), (s_hi, t_hi, r_hi))
+
+    s_lo, t_lo, r_lo = GEV.compute_a1_scaled_geometry(20000.0, 20000.0, 19980.0, 20030.0, +1, 0.00002, 0.00010)
+    check('a1_clip_lo', (s_lo, t_lo, r_lo) == (19990.0, 20015.0, 0.5), (s_lo, t_lo, r_lo))
+
+    s_sh, t_sh, r_sh = GEV.compute_a1_scaled_geometry(20000.0, 20000.0, 20020.0, 19970.0, -1, 0.00015, 0.00010)
+    check('a1_short_15', abs(s_sh - 20030.0) < 1e-9 and abs(t_sh - 19955.0) < 1e-9 and abs(r_sh - 1.5) < 1e-12, (s_sh, t_sh, r_sh))
+
+    # 2) Hand-traced Globex (rth=False) high-vol widening survives adverse dip and hits scaled target
+    sec = np.array([3600.0, 3660.0, 3720.0, 3780.0], dtype=float)
+    px_hi = np.array([20000.0, 19975.0, 20045.25, 20050.0], dtype=float)
+    r_a0_hi = simulate_fire(sec, px_hi, 3600.0, 7200.0, +1, 20000.0, 20000.0, 19980.0, 20030.0, ZERO, rth=False)
+    r_a1_hi = simulate_fire(sec, px_hi, 3600.0, 7200.0, +1, 20000.0, 20000.0, s_15, t_15, ZERO, rth=False)
+    check('a1_hi_a0_stops', r_a0_hi['outcome'] == 'STOP_HIT' and r_a0_hi['dollars'] == -52.0, r_a0_hi)
+    check('a1_hi_a1_wins', r_a1_hi['outcome'] == 'TARGET_HIT' and r_a1_hi['exit'] == 20045.0 and r_a1_hi['dollars'] == 88.0, r_a1_hi)
+
+    # 3) Hand-traced Globex low-vol tightening (r=0.5) takes profit at 20015 before reversal stops A0
+    px_lo = np.array([20000.0, 20015.25, 19975.0, 19970.0], dtype=float)
+    r_a0_lo = simulate_fire(sec, px_lo, 3600.0, 7200.0, +1, 20000.0, 20000.0, 19980.0, 20030.0, ZERO, rth=False)
+    r_a1_lo = simulate_fire(sec, px_lo, 3600.0, 7200.0, +1, 20000.0, 20000.0, s_lo, t_lo, ZERO, rth=False)
+    check('a1_lo_a0_stops', r_a0_lo['outcome'] == 'STOP_HIT' and r_a0_lo['dollars'] == -52.0, r_a0_lo)
+    check('a1_lo_a1_wins', r_a1_lo['outcome'] == 'TARGET_HIT' and r_a1_lo['exit'] == 20015.0 and r_a1_lo['dollars'] == 28.0, r_a1_lo)
+
+    # 4) Causal cv-118 + sealed guard on synthetic NQ_minutes
+    days = [f'2026-08-{i:02d}' for i in range(1, 21)]
+    rows = []
+    for di, d in enumerate(days):
+        base_p = 20000.0 + di * 5.0
+        for m_sec in range(0, 55800, 60):
+            drift = 2.0 * ((m_sec // 60) % 5 - 2)
+            rows.append({'date': d, 'sec': m_sec, 'o': base_p, 'h': base_p + 2.0, 'l': base_p - 2.0, 'c': base_p + drift, 'v': 10, 'code': 'NQU6'})
+    mn = pd.DataFrame(rows)
+    ctx_clean = GEV.build_globex_ewma_context(mn, span=30, rolling_sessions=60, min_sessions=15)
+    target_d = days[-1]
+    sig_clean = GEV.lookup_causal_sigma(ctx_clean, target_d, 7500.0)
+    med_clean = ctx_clean['seg_median'][target_d]['asia']
+    check('a1_ctx_populated', sig_clean is not None and med_clean is not None and med_clean > 0, (sig_clean, med_clean))
+
+    # Poison current bar (sec=7500, unclosed at t_dec=7500) and future bar (sec=7560) on target_d
+    mn_poison = mn.copy()
+    mask_future = (mn_poison['date'] == target_d) & (mn_poison['sec'] >= 7500)
+    mn_poison.loc[mask_future, 'c'] = 25000.0
+    ctx_poison = GEV.build_globex_ewma_context(mn_poison, span=30, rolling_sessions=60, min_sessions=15)
+    sig_poison = GEV.lookup_causal_sigma(ctx_poison, target_d, 7500.0)
+    med_poison = ctx_poison['seg_median'][target_d]['asia']
+    check('a1_cv118_causal_sigma', abs(sig_clean - sig_poison) < 1e-12, (sig_clean, sig_poison))
+    check('a1_cv118_causal_median', abs(med_clean - med_poison) < 1e-12, (med_clean, med_poison))
+
+    # Sealed window guard
+    sealed_caught = False
+    try:
+        GEV.assert_no_sealed(['2026-06-14'], label='test')
+    except RuntimeError:
+        sealed_caught = True
+    check('a1_sealed_guard', sealed_caught, 'failed to reject 2026-06-14')
+
+
+def test_globex_a2_runner_snap_hand_traced():
+    # Synthetic EWMA LUT for session '2026-09-10':
+    #   bar 3540 (closed before t_dec=3600) -> sigma_fire = 0.0005
+    #   bar 3660 (closed before t_touch=3720) -> 0.0008 (expanding) or 0.0004 (contracting)
+    #   bar 3720 (NOT closed at t_touch=3720!) -> poisoned 999.0 to verify cv-118 causality
+    grid = np.array([3540, 3600, 3660, 3720, 3780], dtype=np.int64)
+    ctx_exp = {'span': 30, 'ewma_lut': {'2026-09-10': (grid, np.array([0.0005, 0.0005, 0.0008, 999.0, 999.0]))}, 'seg_median': {}, 'p67': {}}
+    ctx_con = {'span': 30, 'ewma_lut': {'2026-09-10': (grid, np.array([0.0005, 0.0005, 0.0004, 999.0, 999.0]))}, 'seg_median': {}, 'p67': {}}
+
+    t_dec = 3600.0
+    sig_fire = GEV.lookup_causal_sigma(ctx_exp, '2026-09-10', t_dec)
+    check('a2_sig_fire', abs(sig_fire - 0.0005) < 1e-12, sig_fire)
+
+    band = fills.live_band(10.0)  # delay 10s, Globex 1-tick slip = 0.25, 1-tick through = 0.25
+    pred_exp = GEV.make_globex_ewma_expanding_predicate(ctx_exp, '2026-09-10', t_dec, sig_fire)
+    pred_con = GEV.make_globex_ewma_expanding_predicate(ctx_con, '2026-09-10', t_dec, sig_fire)
+
+    # 1) Expanding EWMA at touch (t=3720), then reversal to 20019.50 at t=3780 and collapse to 19975 at t=3840:
+    #    A0 exits at t1=20020.0 -> (20020.0 - 20000.25)*2 - 2 = 37.5
+    #    A2 snaps stop to t1=20020.0 (cv-035), stops at t=3780 (exit = 20019.50 - 0.25 = 20019.25) -> (20019.25 - 20000.25)*2 - 2 = 36.0
+    sec_1 = np.array([3600.0, 3610.0, 3720.0, 3780.0, 3840.0], dtype=float)
+    px_rev = np.array([20000.0, 20000.0, 20020.25, 20019.50, 19975.0], dtype=float)
+    r_a0 = simulate_fire(sec_1, px_rev, t_dec, 4000.0, +1, 20000.0, 20000.0, 19980.0, 20020.0, band, rth=False)
+    r_a2_rev = simulate_runner_snap(sec_1, px_rev, t_dec, 4000.0, +1, 20000.0, 20000.0, 19980.0, 20020.0, band, predicate=pred_exp, rth=False)
+    check('a2_a0_base', r_a0['outcome'] == 'TARGET_HIT' and r_a0['dollars'] == 37.5, r_a0)
+    check('a2_snap_preserves_floor', r_a2_rev['runner_activated'] and r_a2_rev['outcome'] == 'RUNNER_SNAP_STOP_HIT' and r_a2_rev['exit'] == 20019.25 and r_a2_rev['dollars'] == 36.0, r_a2_rev)
+
+    # 2) Expanding EWMA at touch (t=3720), price runs to expiry t_close=3840 (px=20040.0 -> exit=20039.75 -> dollars=77.0)
+    px_run = np.array([20000.0, 20000.0, 20020.25, 20030.0, 20040.0], dtype=float)
+    r_a2_run = simulate_runner_snap(sec_1, px_run, t_dec, 3840.0, +1, 20000.0, 20000.0, 19980.0, 20020.0, band, predicate=pred_exp, rth=False)
+    check('a2_runner_expiry_win', r_a2_run['runner_activated'] and r_a2_run['outcome'] == 'RUNNER_TIME_EXPIRED' and r_a2_run['t_exit'] == 3840.0 and r_a2_run['exit'] == 20039.75 and r_a2_run['dollars'] == 77.0, r_a2_run)
+
+    # 3) Contracting EWMA at touch (0.0004 <= 0.0005) -> exits at TARGET_HIT bit-identical to A0
+    r_a2_con = simulate_runner_snap(sec_1, px_run, t_dec, 3840.0, +1, 20000.0, 20000.0, 19980.0, 20020.0, band, predicate=pred_con, rth=False)
+    check('a2_contracting_matches_a0', (not r_a2_con['runner_activated']) and r_a2_con['outcome'] == 'TARGET_HIT' and r_a2_con['dollars'] == 37.5, r_a2_con)
+
+    # 4) Same-minute touch (t_touch=3640 -> c_touch=3540 == c_fire) must return False even if bar 3600 has huge sigma
+    ctx_same = {'span': 30, 'ewma_lut': {'2026-09-10': (grid, np.array([0.0005, 999.0, 999.0, 999.0, 999.0]))}, 'seg_median': {}, 'p67': {}}
+    pred_same = GEV.make_globex_ewma_expanding_predicate(ctx_same, '2026-09-10', t_dec, 0.0005)
+    check('a2_same_minute_false', pred_same(np.array([3600.0, 3640.0]), np.array([20000.0, 20020.25]), 3640.0) is False, 'same minute should not trigger')
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -1084,4 +1191,6 @@ if __name__ == '__main__':
     test_leaderboard_trade_sd_and_as_of_cutoff()
     test_cv051_flood_exclusion()
     test_live_band_delay_fallback_and_bit_identity()
+    test_globex_a1_vol_scaling_hand_traced()
+    test_globex_a2_runner_snap_hand_traced()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')
