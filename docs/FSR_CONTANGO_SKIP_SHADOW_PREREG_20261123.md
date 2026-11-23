@@ -1,6 +1,6 @@
 # Pre-registration: failed sweep reversal (RTH) contango-skip shadow variant (2026-11-23)
 
-Status: FROZEN at this file's first commit, 2026-11-23, written BEFORE any post-freeze outcome exists. User go 2026-11-23 (relaying Hydrogen: "Yes, set up the FAILED_SWEEP_REVERSAL contango-skip shadow test (with early futility checks)"). Register row 136.
+Status: FROZEN at commit d076985, 2026-11-23, written BEFORE any post-freeze outcome exists. User go 2026-11-23 (relaying Hydrogen: "Yes, set up the FAILED_SWEEP_REVERSAL contango-skip shadow test (with early futility checks)"). Register row 136.
 Origin (post hoc, disclosed): Hydrogen J26 EXPLORE look 463 (claim vx_regime_clean_h1h2_20261123): the only properly powered rule from the clean VX re-test. H1 (2026-07-09..10-10): FAILED_SWEEP_REVERSAL RTH fires in CONTANGO lost -$42.1 / fire (n 51). H2 (2026-10-13..11-20): skipping contango fires lifted the cohort +$11.5 / fire (95% CI -8.4..+34.5; 34 fires, 7 skipped on 6 days; beat the day-block placebo, emp p 0.011). This test is confirmatory and forward-only.
 
 ## 1. Hypothesis
