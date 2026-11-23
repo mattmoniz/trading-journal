@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-22 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-23 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-199 documents · 396 looks since 2026-10-25 · 1318 claims since 2026-10-25
+202 documents · 399 looks since 2026-10-25 · 1321 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1094,6 +1094,21 @@ Pre-Registration: Delayed `VX` Futures (`15-min` Lag + Term Structure) Across Al
 - Looks (1): #432 vx_setups_delayed_forward_20261119 (FORWARD, 6 tests, 2026-11-19)
 - Claims: none recorded against this doc
 
+## LATER_ENTRY_SHADOW_PREREG_20261122
+Pre-registration: Forward-Only Later-Entry Shadow Variants — `AMT_TELL` (90 s) & `VACUUM_EXP` (60 s) vs Live Lag (2026-11-22)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## PROMOTION_LADDER_PREREG_20261122
+Pre-registration: 1-MNQ Promotion Ladder & Automatic Step-Down (2026-11-22)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## TRUN_EXIT_PREREG_20261122
+Pre-registration: Model T Trade-Management `T-run` (`RUNNER_PLAIN` & `RUNNER_SNAP`) on `MARKET_MECHANICS` `STOP_TARGET_EXPIRY` Fires (2026-1
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1193,3 +1208,6 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #441 2026-11-19 `vx_all_262_types_explore_scan_20261119` (FORWARD, 1 tests) prereg: docs/VX_ALL_262_TYPES_SCAN_20261119.md; script: scripts/backtest_vx_all_262_scan_20261119.mjs; claim: vx_all_262_types_explore_scan_20261119
 - #446 2026-11-20 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #447 2026-11-22 `msm_g0_globex_hmm_explore_20261122` (EXPLORE, 0 tests) prereg: docs/MODEL_SPEC_V3_GLOBEX_TRADE_MGMT_RISK_20261122.md; script: scripts/msm/g0_globex_hmm.py; claim: msm_g0_globex_hmm_explore_20261122
+- #450 2026-11-22 `stop_sweep_sim_vs_recorded_gap_20261122` (EXPLORE, 0 tests) prereg: none (diagnostic); script: ad hoc (session transcript 2026-11-22); claim: none
+- #451 2026-11-22 `mm_family_robustness_20261122` (EXPLORE, 0 tests) prereg: none (diagnostic); script: ad hoc (session 2026-11-22); claim: none
+- #452 2026-11-22 `fire_sim_delay_sensitivity_20261122` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/delay_sensitivity.py; claim: none
