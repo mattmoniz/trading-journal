@@ -103,3 +103,5 @@ Living tracker. Originally compiled 2026-06-07 (see archived `docs/ARCHITECTURE_
 - "Silent error handling" (`catch (e) {}` blocks swallowing errors without logging) throughout `index.js`
 
 - **[catch-up] SELECT DISTINCT / ORDER BY error every 30 min** (found 2026-10-19): the server's 30-minute self-healing catch-up logs "for SELECT DISTINCT, ORDER BY expressions must appear in select list"; that catch-up step is silently failing. See `OPEN_DECISION catchup_select_distinct_order_by_error_20261019`.
+
+- **2026-11-22 `*_TRAIL` level-fade types run as plain fixed stop / target (no breakeven trail).** INVARIANT_WARN in scratch/gemini_alerts.txt: DAILY_OPEN_FADE_LONG_TRAIL 8/8, FLOOR_R1_FADE_SHORT_TRAIL 2/2, FLOOR_S1_FADE_LONG_TRAIL 11/11, PD_POC_FADE_LONG_TRAIL 11/11 real fires in 14 days had runner_trail_width IS NULL (missing BREAKEVEN_TRAIL_TEST calibration rows). Shadow-only level fades (no Sim1 orders), so stats-only impact; fix = restore / recompute their BREAKEVEN_TRAIL_TEST rows or retire the _TRAIL variants. Low priority (level fades are context, user 2026-11-18).
