@@ -103,6 +103,45 @@ def _mock_live_lag():
     }
 
 
+def _mock_amt_tell_cfg():
+    return {'barRule': 'split', 'book': 'V1', 'expiresAtET': '15:57:00', 't1PlaceholderDist': 5000}
+
+
+def _make_tell_row(
+    tid,
+    trade_date,
+    entry_at,
+    tell_direction=1,
+    tell_entry_price=20000.0,
+    tell_stop_price=19970.0,
+    order_state='LINKED',
+    bar_rule='split',
+    book='V1',
+    active_setup_id=None,
+    a_setup_type=None,
+    a_origin_status=None,
+    a_stop_level=None,
+    a_expires_at=None,
+):
+    return {
+        'id': int(tid),
+        'trade_date': str(trade_date),
+        'bar_rule': bar_rule,
+        'book': book,
+        'tell_direction': int(tell_direction),
+        'tell_fired_at': str(entry_at),
+        'entry_at': str(entry_at),
+        'tell_entry_price': float(tell_entry_price),
+        'tell_stop_price': float(tell_stop_price),
+        'order_state': order_state,
+        'active_setup_id': active_setup_id,
+        'a_setup_type': a_setup_type,
+        'a_origin_status': a_origin_status,
+        'a_stop_level': a_stop_level,
+        'a_expires_at': a_expires_at,
+    }
+
+
 def _assert_no_forbidden_keys_or_values(obj, path=''):
     forbidden_substrings = ('dollar', 'pnl', 'mean', 'avg', 'median', 'std', 'sharpe', 'profit', 'loss', '$')
     if isinstance(obj, dict):
@@ -129,7 +168,7 @@ def test_no_fires_before_20261123():
         with open(lag_p, 'w') as f:
             json.dump(_mock_live_lag(), f)
 
-        # Fires on 2026-11-20 and 2026-11-22 (before 2026-11-23), plus 1 fire on 2026-11-23
+        # Fires on 2026-11-20 and 2026-11-22 (before 2026-11-23), plus tells and vacuum events before 2026-11-23
         rows = [
             _make_fire_row(1, '2026-11-20', '2026-11-20 10:00:00', '2026-11-20 12:00:00', 'AMT_TELL_LONG', sim_exit_model='TIMED_STOP_120M'),
             _make_fire_row(2, '2026-11-22', '2026-11-22 20:00:00', '2026-11-22 22:00:00', 'VACUUM_EXP_LONG', session='GLOBEX', sim_exit_model='TIMED_VOLBAR_30'),
@@ -139,6 +178,14 @@ def test_no_fires_before_20261123():
         df.to_parquet(sim_p, index=False)
         df.to_parquet(fires_p, index=False)
 
+        pre_tells = [
+            _make_tell_row(10, '2026-11-20', '2026-11-20 10:05:00', order_state='LINKED', active_setup_id=1),
+            _make_tell_row(11, '2026-11-22', '2026-11-22 10:05:00', order_state='SKIPPED_LONG_OFF'),
+        ]
+        pre_vac = [
+            {'id': 50, 'trade_date': '2026-11-20', 'fired_at': '2026-11-20 11:00:00', 'taken': True, 'active_setup_id': None, 'joined_setup_id': None},
+        ]
+
         counts = FV.run_forward_variants(
             sim_path=sim_p, fires_path=fires_p, live_lag_path=lag_p,
             minutes_path=None, live_dir=live_dir, out_path=out_p,
@@ -146,11 +193,17 @@ def test_no_fires_before_20261123():
             now_utc_us=store.session_close_utc_us('2026-11-25') + 1000,
             tick_loader=lambda d: pd.DataFrame({'sec': [57600.0], 'price': [20001.0], 'size': [10]}),
             excluded_dates=set(),
+            amt_tell_cfg=_mock_amt_tell_cfg(),
+            tell_loader=lambda fs, cfg: pre_tells,
+            vacuum_skipped_loader=lambda fs: pre_vac,
         )
         out_df = pd.read_parquet(out_p)
         check('pre_start_zero_rows', len(out_df) == 0, len(out_df))
         check('pre_start_zero_counts', counts['later_entry']['cohorts']['AMT_TELL']['progress']['fires'] == 0
+              and counts['later_entry']['cohorts']['AMT_TELL']['by_direction']['LONG']['fires'] == 0
+              and counts['later_entry']['cohorts']['AMT_TELL']['by_direction']['SHORT']['fires'] == 0
               and counts['later_entry']['cohorts']['VACUUM_EXP']['progress']['fires'] == 0
+              and counts['later_entry']['cohorts']['VACUUM_EXP']['skipped_taken_no_setup'] == 0
               and counts['trun']['read_trigger']['fires'] == 0, counts)
         check('pre_start_no_wm', not os.path.exists(wm_p), 'watermark should not advance when 0 sessions >= 2026-11-23')
 
@@ -186,13 +239,14 @@ def test_hand_traced_arms_and_eligibility():
         #    Dips to 20019.0 at t=59640.0 -> RUNNER_SNAP stops at t1 floor (exit=20019.0 - 0.25 = 20018.75 -> dollars=(20018.75-20000.25)*2-2 = 35.0)
         #    RUNNER_PLAIN survives dip (orig stop 19980.0) and rides to t_close=63000.0 (px=20040.0 -> exit=20039.75 -> dollars=(20039.75-20000.25)*2-2 = 77.0)
         #    DESIGNED exits at t1=20020.0 at t_touch=59580.0 -> dollars=(20020.0-20000.25)*2-2 = 37.5
-        # 4) Excluded fires:
+        # 4) Excluded fires in sim.parquet:
+        #    - AMT_TELL_LONG in sim.parquet (id=1010) must NOT be simulated from active_setups (Amendment A1 uses amt_tell_trades only)
         #    - VACUUM_EXP_TURN_LONG (wrong setup_type)
         #    - STOP_SWEEP_LONG (blind SIM_FORWARD_TEST)
         #    - FAILED_AUCTION_LONG at 15:05:00 (outside 09:35..15:00 ET)
         rows = [
-            _make_fire_row(101, d, f'{d} 10:00:00', f'{d} 12:00:00', 'AMT_TELL_LONG', sim_exit_model='TIMED_STOP_120M',
-                           entry_lo=20000.0, entry_hi=20002.0, stop=19970.0, t1=20050.0, session='RTH'),
+            _make_fire_row(1010, d, f'{d} 10:00:00', f'{d} 15:57:00', 'AMT_TELL_LONG', sim_exit_model='TIMED_STOP_120M',
+                           entry_lo=20000.0, entry_hi=20000.0, stop=19970.0, t1=25000.0, session='RTH', origin_status='ACTIVE'),
             _make_fire_row(102, d, '2026-11-22 20:00:00', f'{d} 02:00:00', 'VACUUM_EXP_LONG', sim_exit_model='TIMED_VOLBAR_30',
                            entry_lo=20000.0, entry_hi=20002.0, stop=19980.0, t1=20050.0, session='GLOBEX'),
             _make_fire_row(103, d, f'{d} 10:30:00', f'{d} 11:30:00', 'FAILED_AUCTION_LONG', sim_exit_model='STOP_TARGET_EXPIRY',
@@ -208,6 +262,13 @@ def test_hand_traced_arms_and_eligibility():
         df = pd.DataFrame(rows)
         df.to_parquet(sim_p, index=False)
         df.to_parquet(fires_p, index=False)
+
+        tells = [
+            _make_tell_row(101, d, f'{d} 10:00:00', tell_direction=1, tell_entry_price=20000.0,
+                           tell_stop_price=19970.0, order_state='LINKED', active_setup_id=1010,
+                           a_setup_type='AMT_TELL_LONG', a_origin_status='ACTIVE', a_stop_level=19970.0,
+                           a_expires_at=f'{d} 15:57:00'),
+        ]
 
         ticks = pd.DataFrame([
             # Globex ticks for VACUUM_EXP (id=102)
@@ -239,6 +300,9 @@ def test_hand_traced_arms_and_eligibility():
                 now_utc_us=store.session_close_utc_us(d) + 1000,
                 tick_loader=lambda _d: ticks,
                 excluded_dates=set(),
+                amt_tell_cfg=_mock_amt_tell_cfg(),
+                tell_loader=lambda fs, cfg: tells,
+                vacuum_skipped_loader=lambda fs: [],
             )
         stdout_text = buf.getvalue().lower()
         check('stdout_no_pnl', 'dollar' not in stdout_text and '$' not in stdout_text and 'mean' not in stdout_text, stdout_text)
@@ -292,6 +356,9 @@ def test_hand_traced_arms_and_eligibility():
             now_utc_us=store.session_close_utc_us(d) + 1000,
             tick_loader=lambda _d: ticks,
             excluded_dates=set(),
+            amt_tell_cfg=_mock_amt_tell_cfg(),
+            tell_loader=lambda fs, cfg: tells,
+            vacuum_skipped_loader=lambda fs: [],
         )
         df_inc = pd.read_parquet(out_p)
         check('idempotent_incremental', len(df_inc) == 7 and np.array_equal(df_inc['dollars'].values, out_df['dollars'].values), len(df_inc))
@@ -304,6 +371,9 @@ def test_hand_traced_arms_and_eligibility():
             now_utc_us=store.session_close_utc_us(d) + 1000,
             tick_loader=lambda _d: ticks,
             excluded_dates=set(),
+            amt_tell_cfg=_mock_amt_tell_cfg(),
+            tell_loader=lambda fs, cfg: tells,
+            vacuum_skipped_loader=lambda fs: [],
         )
         df_bf = pd.read_parquet(out_p)
         check('idempotent_backfill', len(df_bf) == 7 and np.array_equal(df_bf['dollars'].values, out_df['dollars'].values), len(df_bf))
@@ -371,13 +441,17 @@ def test_trun_exclusions_and_missing_jsonl():
         d1 = '2026-11-23'  # excluded by eval_head1.exclusions
         d2 = '2026-11-24'  # clean session, but NO jsonl file on disk -> T-run runs & exits normally at t1
         rows = [
-            _make_fire_row(201, d1, f'{d1} 10:00:00', f'{d1} 12:00:00', 'AMT_TELL_LONG', sim_exit_model='TIMED_STOP_120M'),
             _make_fire_row(202, d1, f'{d1} 10:30:00', f'{d1} 11:30:00', 'FAILED_AUCTION_LONG', sim_exit_model='STOP_TARGET_EXPIRY'),
             _make_fire_row(203, d2, f'{d2} 10:30:00', f'{d2} 11:30:00', 'FAILED_AUCTION_LONG', sim_exit_model='STOP_TARGET_EXPIRY'),
         ]
         df = pd.DataFrame(rows)
         df.to_parquet(sim_p, index=False)
         df.to_parquet(fires_p, index=False)
+
+        tells = [
+            _make_tell_row(201, d1, f'{d1} 10:00:00', tell_direction=1, tell_entry_price=20000.0,
+                           tell_stop_price=19980.0, order_state='SKIPPED_LONG_OFF'),
+        ]
 
         ticks = pd.DataFrame([
             {'sec': 57620.0, 'price': 20001.0, 'size': 100},
@@ -393,6 +467,9 @@ def test_trun_exclusions_and_missing_jsonl():
             now_utc_us=store.session_close_utc_us(d2) + 1000,
             tick_loader=lambda _d: ticks,
             excluded_dates={d1},
+            amt_tell_cfg=_mock_amt_tell_cfg(),
+            tell_loader=lambda fs, cfg: tells,
+            vacuum_skipped_loader=lambda fs: [],
         )
         out_df = pd.read_parquet(out_p)
         check('excl_later_entry_kept', (out_df['id'] == 201).sum() == 2, out_df)
@@ -404,9 +481,138 @@ def test_trun_exclusions_and_missing_jsonl():
               and counts['later_entry']['read_trigger']['trading_sessions'] == 2, counts)
 
 
+def test_amendment_a1_tell_population_and_vacuum_counts():
+    """Amendment A1: SKIPPED_LONG_OFF enters, SKIPPED_PRICE excluded, LINKED_C flipped, LONG/SHORT/pooled + vac skipped."""
+    cfg = FV.load_amt_tell_orders_config()
+    check('amt_tell_cfg_loaded', cfg['barRule'] == 'split' and cfg['book'] == 'V1' and cfg['expiresAtET'] == '15:57:00', cfg)
+
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_p = os.path.join(tmp, 'sim.parquet')
+        fires_p = os.path.join(tmp, 'fires.parquet')
+        lag_p = os.path.join(tmp, 'live_lag.json')
+        live_dir = os.path.join(tmp, 'live')
+        out_p = os.path.join(tmp, 'forward_variants.parquet')
+        cnt_p = os.path.join(tmp, 'forward_variants_counts.json')
+        wm_p = os.path.join(tmp, 'wm.txt')
+        os.makedirs(live_dir, exist_ok=True)
+        with open(lag_p, 'w') as f:
+            json.dump(_mock_live_lag(), f)
+
+        # Empty sim.parquet on 2026-11-23 so we also verify a session with ONLY amt_tell_trades still runs!
+        empty_df = pd.DataFrame([
+            _make_fire_row(1, '2026-11-20', '2026-11-20 10:00:00', '2026-11-20 11:00:00', 'FAILED_AUCTION_LONG'),
+        ])
+        empty_df.to_parquet(sim_p, index=False)
+        empty_df.to_parquet(fires_p, index=False)
+
+        d = '2026-11-23'
+        tells = [
+            # 1) SKIPPED_LONG_OFF: enters as LONG (book A tell as fired, origin_status='SHADOW')
+            _make_tell_row(901, d, f'{d} 10:00:00', tell_direction=1, tell_entry_price=20000.0,
+                           tell_stop_price=19970.0, order_state='SKIPPED_LONG_OFF'),
+            # 2) SKIPPED_PRICE: MUST NOT enter
+            _make_tell_row(902, d, f'{d} 10:05:00', tell_direction=1, tell_entry_price=20000.0,
+                           tell_stop_price=19970.0, order_state='SKIPPED_PRICE'),
+            # 3) SKIPPED_BUSY, wrong bar_rule, wrong book, pre-2026-11-23: MUST NOT enter
+            _make_tell_row(903, d, f'{d} 10:06:00', order_state='SKIPPED_BUSY'),
+            _make_tell_row(904, d, f'{d} 10:07:00', order_state='LINKED', bar_rule='full'),
+            _make_tell_row(905, d, f'{d} 10:08:00', order_state='LINKED', book='V2'),
+            _make_tell_row(906, '2026-11-22', '2026-11-22 10:09:00', order_state='SKIPPED_LONG_OFF'),
+            # 4) LINKED_C: tell fired LONG (dir=1, stop=19970.0), but book C flipped to SHORT with stop=20010.0!
+            #    Ticks at 10:32 (59520 s) hit 20012.0 -> stops out the flipped SHORT at 20010.0 (proves flipped dir+stop used).
+            _make_tell_row(907, d, f'{d} 10:30:00', tell_direction=1, tell_entry_price=20000.0,
+                           tell_stop_price=19970.0, order_state='LINKED_C', active_setup_id=5001,
+                           a_setup_type='AMT_TELL_SHORT', a_origin_status='ACTIVE', a_stop_level=20010.0,
+                           a_expires_at=f'{d} 15:57:00'),
+            # 5) LINKED_B: uses linked active_setups stop (20015.0)
+            _make_tell_row(908, d, f'{d} 11:00:00', tell_direction=-1, tell_entry_price=20000.0,
+                           tell_stop_price=20050.0, order_state='LINKED_B', active_setup_id=5002,
+                           a_setup_type='AMT_TELL_SHORT', a_origin_status='ACTIVE', a_stop_level=20015.0,
+                           a_expires_at=f'{d} 15:57:00'),
+            # 6) LINKED (book A SHORT): enters as SHORT
+            _make_tell_row(909, d, f'{d} 11:30:00', tell_direction=-1, tell_entry_price=20000.0,
+                           tell_stop_price=20040.0, order_state='LINKED', active_setup_id=5003,
+                           a_setup_type='AMT_TELL_SHORT', a_origin_status='ACTIVE', a_stop_level=20040.0,
+                           a_expires_at=f'{d} 15:57:00'),
+        ]
+
+        vac_skipped = [
+            {'id': 1, 'trade_date': d, 'fired_at': f'{d} 10:15:00', 'taken': True, 'active_setup_id': None, 'joined_setup_id': None},
+            {'id': 2, 'trade_date': d, 'fired_at': f'{d} 10:45:00', 'taken': True, 'active_setup_id': None, 'joined_setup_id': None},
+            # Excluded cases: pre-2026-11-23, taken=False, already linked, future unended session
+            {'id': 3, 'trade_date': '2026-11-20', 'fired_at': '2026-11-20 10:15:00', 'taken': True, 'active_setup_id': None, 'joined_setup_id': None},
+            {'id': 4, 'trade_date': d, 'fired_at': f'{d} 11:15:00', 'taken': False, 'active_setup_id': None, 'joined_setup_id': None},
+            {'id': 5, 'trade_date': d, 'fired_at': f'{d} 11:20:00', 'taken': True, 'active_setup_id': 777, 'joined_setup_id': 777},
+            {'id': 6, 'trade_date': '2026-11-24', 'fired_at': '2026-11-24 10:00:00', 'taken': True, 'active_setup_id': None, 'joined_setup_id': None},
+        ]
+
+        ticks = pd.DataFrame([
+            # 10:00:00 = 57600 s (id=901 LONG)
+            {'sec': 57615.0, 'price': 20000.0, 'size': 100},
+            {'sec': 57690.0, 'price': 19996.0, 'size': 100},
+            # 10:30:00 = 59400 s (id=907 LINKED_C flipped SHORT, stop=20010.0)
+            {'sec': 59415.0, 'price': 20000.0, 'size': 100},
+            {'sec': 59490.0, 'price': 20000.0, 'size': 100},
+            {'sec': 59520.0, 'price': 20012.0, 'size': 100},
+            # 11:00:00 = 61200 s (id=908 LINKED_B SHORT, stop=20015.0)
+            {'sec': 61215.0, 'price': 20000.0, 'size': 100},
+            {'sec': 61290.0, 'price': 20000.0, 'size': 100},
+            {'sec': 61320.0, 'price': 20016.0, 'size': 100},
+            # 11:30:00 = 63000 s (id=909 LINKED SHORT, stop=20040.0)
+            {'sec': 63015.0, 'price': 20000.0, 'size': 100},
+            {'sec': 63090.0, 'price': 20000.0, 'size': 100},
+            {'sec': 70200.0, 'price': 19990.0, 'size': 100},
+        ])
+
+        counts = FV.run_forward_variants(
+            sim_path=sim_p, fires_path=fires_p, live_lag_path=lag_p,
+            minutes_path=None, live_dir=live_dir, out_path=out_p,
+            counts_out_path=cnt_p, watermark_path=wm_p,
+            now_utc_us=store.session_close_utc_us(d) + 1000,
+            tick_loader=lambda _d: ticks,
+            excluded_dates=set(),
+            amt_tell_cfg=cfg,
+            tell_loader=lambda fs, _cfg: tells,
+            vacuum_skipped_loader=lambda fs: vac_skipped,
+        )
+
+        out_df = pd.read_parquet(out_p)
+        kept_ids = set(out_df['id'])
+        check('a1_included_ids', kept_ids == {901, 907, 908, 909}, kept_ids)
+        check('a1_excluded_ids', not (kept_ids & {902, 903, 904, 905, 906}), kept_ids)
+
+        r901 = out_df[(out_df['id'] == 901) & (out_df['arm'] == 'LIVE_BASELINE')].iloc[0]
+        check('a1_skipped_long_off_enters_long', r901['setup_type'] == 'AMT_TELL_LONG' and r901['direction'] == 'LONG' and r901['origin_status'] == 'SHADOW', r901.to_dict())
+
+        r907 = out_df[(out_df['id'] == 907) & (out_df['arm'] == 'LIVE_BASELINE')].iloc[0]
+        check('a1_linked_c_flipped_short_stop', r907['setup_type'] == 'AMT_TELL_SHORT' and r907['direction'] == 'SHORT' and r907['outcome'] == 'STOP_HIT', r907.to_dict())
+
+        r908 = out_df[(out_df['id'] == 908) & (out_df['arm'] == 'LIVE_BASELINE')].iloc[0]
+        check('a1_linked_b_uses_book_b_stop', r908['setup_type'] == 'AMT_TELL_SHORT' and r908['outcome'] == 'STOP_HIT', r908.to_dict())
+
+        r909 = out_df[(out_df['id'] == 909) & (out_df['arm'] == 'LIVE_BASELINE')].iloc[0]
+        check('a1_linked_short', r909['setup_type'] == 'AMT_TELL_SHORT' and r909['direction'] == 'SHORT', r909.to_dict())
+
+        disk_counts = json.load(open(cnt_p))
+        _assert_no_forbidden_keys_or_values(disk_counts)
+        amt_c = disk_counts['later_entry']['cohorts']['AMT_TELL']
+        check('a1_split_long', amt_c['by_direction']['LONG']['fires'] == 1 and amt_c['by_direction']['LONG']['arms']['LATER_90']['fires'] == 1, amt_c)
+        check('a1_split_short', amt_c['by_direction']['SHORT']['fires'] == 3 and amt_c['by_direction']['SHORT']['arms']['LATER_90']['fires'] == 3, amt_c)
+        check('a1_split_pooled', amt_c['by_direction']['pooled']['fires'] == 4 and amt_c['progress']['fires'] == 4, amt_c)
+
+        vac_c = disk_counts['later_entry']['cohorts']['VACUUM_EXP']
+        check('a1_vacuum_skipped_count', vac_c['skipped_taken_no_setup'] == 2 and vac_c['skipped_taken_no_setup_days'] == 1, vac_c)
+
+        # Verify read-only DB helpers execute cleanly on >= 2026-11-23 without error
+        db_tells = FV.load_amt_tell_trades_db('2026-11-23', cfg)
+        db_vac = FV.load_vacuum_skipped_db('2026-11-23')
+        check('a1_db_readonly_smoke', isinstance(db_tells, list) and isinstance(db_vac, list), (type(db_tells), type(db_vac)))
+
+
 if __name__ == '__main__':
     test_no_fires_before_20261123()
     test_hand_traced_arms_and_eligibility()
     test_predicate_causal_poisoned_future_forecast()
     test_trun_exclusions_and_missing_jsonl()
+    test_amendment_a1_tell_population_and_vacuum_counts()
     print(f'ALL {ok} FORWARD_VARIANTS TESTS PASSED')
