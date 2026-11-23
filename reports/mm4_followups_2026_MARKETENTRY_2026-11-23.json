@@ -1,0 +1,226 @@
+{
+  "generated_at": "2026-11-23T15:08:15",
+  "look_id": 473,
+  "window": "2026-06-15..2026-11-20",
+  "clean_sessions": 111,
+  "live_acd_p50_delay_s": 90.78,
+  "blind_power": {
+    "T1_MM4": {
+      "n": 49,
+      "days": 49,
+      "n_eff": 49.0,
+      "h1": 31,
+      "h2": 17,
+      "sd_assumed": 57.26,
+      "deff": 1.05,
+      "mde80_deff": 27.12,
+      "mde80_neff": 26.47
+    },
+    "T2_T3_HOLD1555": {
+      "n": 87,
+      "days": 87,
+      "n_eff": 87.0,
+      "h1": 57,
+      "h2": 29,
+      "sd_assumed": 70.0,
+      "deff": 1.0,
+      "mde80_deff": 24.28,
+      "mde80_neff": 24.28
+    },
+    "T3_MM4_OUTSIDE_ONVA": {
+      "n": 14,
+      "days": 14,
+      "n_eff": 14.0,
+      "h1": 8,
+      "h2": 6,
+      "sd_assumed": 57.26,
+      "deff": 1.05,
+      "mde80_deff": 50.74,
+      "mde80_neff": 49.52
+    }
+  },
+  "results": {
+    "T1_MM4": {
+      "n": 49,
+      "days": 49,
+      "pnl_live": {
+        "n": 49,
+        "days": 49,
+        "mean": -34.62,
+        "total": -1696.32,
+        "ci95": [
+          -78.36,
+          10.69
+        ],
+        "p_one": 0.93151
+      },
+      "s1_live": {
+        "n": 49,
+        "days": 49,
+        "mean": -21.09,
+        "total": -1033.52,
+        "ci95": [
+          -60.88,
+          17.52
+        ],
+        "p_one": 0.85791
+      },
+      "holm_live": {
+        "rank": 3,
+        "mult": 1,
+        "p_raw": 0.93151,
+        "p_holm": 1.0,
+        "holm_95_lb": -78.36
+      },
+      "holm_s1": {
+        "rank": 3,
+        "mult": 1,
+        "p_raw": 0.85791,
+        "p_holm": 1.0,
+        "holm_95_lb": -60.88
+      },
+      "pnl_real_mean": -28.63,
+      "s1_real_mean": -11.52,
+      "pnl_stress_mean": -36.86,
+      "pnl_bar_mean": -31.61,
+      "h1": {
+        "n": 31,
+        "pnl_live": -33.25,
+        "s1_live": -8.83
+      },
+      "h2": {
+        "n": 17,
+        "pnl_live": -38.89,
+        "s1_live": -43.54
+      },
+      "top5_day_share": null,
+      "holds_up": false,
+      "lead_positive_both_halves": false
+    },
+    "T2_T3_HOLD1555": {
+      "n": 87,
+      "days": 87,
+      "pnl_live": {
+        "n": 87,
+        "days": 87,
+        "mean": 43.86,
+        "total": 3816.0,
+        "ci95": [
+          -22.89,
+          128.14
+        ],
+        "p_one": 0.11709
+      },
+      "s1_live": {
+        "n": 87,
+        "days": 87,
+        "mean": 22.42,
+        "total": 1950.75,
+        "ci95": [
+          -19.16,
+          68.63
+        ],
+        "p_one": 0.15648
+      },
+      "holm_live": {
+        "rank": 1,
+        "mult": 3,
+        "p_raw": 0.11709,
+        "p_holm": 0.35127,
+        "holm_95_lb": -32.68
+      },
+      "holm_s1": {
+        "rank": 1,
+        "mult": 3,
+        "p_raw": 0.15648,
+        "p_holm": 0.46944,
+        "holm_95_lb": -26.85
+      },
+      "pnl_real_mean": 50.56,
+      "s1_real_mean": 29.85,
+      "pnl_stress_mean": 41.94,
+      "pnl_bar_mean": 46.83,
+      "h1": {
+        "n": 57,
+        "pnl_live": 0.42,
+        "s1_live": -6.64
+      },
+      "h2": {
+        "n": 29,
+        "pnl_live": 125.76,
+        "s1_live": 77.76
+      },
+      "top5_day_share": 1.6681,
+      "holds_up": false,
+      "lead_positive_both_halves": true
+    },
+    "T3_MM4_OUTSIDE_ONVA": {
+      "n": 14,
+      "days": 14,
+      "pnl_live": {
+        "n": 14,
+        "days": 14,
+        "mean": -37.89,
+        "total": -530.4,
+        "ci95": [
+          -109.67,
+          48.89
+        ],
+        "p_one": 0.82822
+      },
+      "s1_live": {
+        "n": 14,
+        "days": 14,
+        "mean": -12.23,
+        "total": -171.24,
+        "ci95": [
+          -72.89,
+          54.88
+        ],
+        "p_one": 0.66743
+      },
+      "holm_live": {
+        "rank": 2,
+        "mult": 2,
+        "p_raw": 0.82822,
+        "p_holm": 1.0,
+        "holm_95_lb": -116.82
+      },
+      "holm_s1": {
+        "rank": 2,
+        "mult": 2,
+        "p_raw": 0.66743,
+        "p_holm": 1.0,
+        "holm_95_lb": -79.65
+      },
+      "pnl_real_mean": -36.24,
+      "s1_real_mean": -10.57,
+      "pnl_stress_mean": -38.03,
+      "pnl_bar_mean": -42.66,
+      "h1": {
+        "n": 8,
+        "pnl_live": -4.51,
+        "s1_live": 7.66
+      },
+      "h2": {
+        "n": 6,
+        "pnl_live": -82.39,
+        "s1_live": -38.75
+      },
+      "top5_day_share": null,
+      "holds_up": false,
+      "lead_positive_both_halves": false
+    }
+  },
+  "onva_contrast_info": {
+    "outside_n": 14,
+    "outside_pnl_live": -37.89,
+    "inside_n": 35,
+    "inside_pnl_live": -33.31,
+    "outside_minus_inside_live": -4.58,
+    "sessions_outside": 32,
+    "sessions_inside": 79,
+    "sessions_missing": 0
+  },
+  "elapsed_s": 24.1
+}

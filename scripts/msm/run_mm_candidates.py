@@ -1,4 +1,8 @@
-"""J36 Runner: Market-Mechanics Candidates MM1..MM6 (docs/MM_CANDIDATES_PREREG_20261123.md).
+"""
+ENTRY FIX (Claude, 2026-11-23): simulate_fire is called with an open entry zone (-1e9, 1e9) = a MARKET entry at the live-lag arrival tick.
+The J36/J38 originals passed entry_lo = entry_hi = the signal close, which fire_sim treats as a LIMIT at that price: running breakouts never
+filled and the fills that did happen were the adverse pullbacks. Bar parity (market at the next open) was always market.
+J36 Runner: Market-Mechanics Candidates MM1..MM6 (docs/MM_CANDIDATES_PREREG_20261123.md).
 
 Usage:
   scripts/msm/guard.sh 1500 /home/mmoniz/trading-journal/scratch/.venv/bin/python -W ignore scripts/msm/run_mm_candidates.py
@@ -240,12 +244,12 @@ def simulate_all_outcomes(rth_trigs, rth_ctrls, gbx_trigs, sessions_arr, live_de
                 stop_f = entry_ref + side * r_pts
                 t1_f = entry_ref - side * t['tgt_mult'] * r_pts
 
-                res_r = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, entry_ref, entry_ref, stop, t1, fills.REALISTIC, rth=True)
-                res_rf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, entry_ref, entry_ref, stop_f, t1_f, fills.REALISTIC, rth=True)
-                res_s = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, entry_ref, entry_ref, stop, t1, fills.STRESS, rth=True)
-                res_sf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, entry_ref, entry_ref, stop_f, t1_f, fills.STRESS, rth=True)
-                res_l = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, entry_ref, entry_ref, stop, t1, live_band, rth=True)
-                res_lf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, entry_ref, entry_ref, stop_f, t1_f, live_band, rth=True)
+                res_r = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.REALISTIC, rth=True)
+                res_rf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, fills.REALISTIC, rth=True)
+                res_s = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.STRESS, rth=True)
+                res_sf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, fills.STRESS, rth=True)
+                res_l = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, live_band, rth=True)
+                res_lf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, live_band, rth=True)
 
                 bar_r = MM.realistic_bar_replay(
                     arr['o'], arr['h'], arr['l'], arr['c'], arr['sec'],
@@ -292,7 +296,7 @@ def simulate_all_outcomes(rth_trigs, rth_ctrls, gbx_trigs, sessions_arr, live_de
                 r_pts = c['r_pts']
                 stop = entry_ref - side * r_pts
                 t1 = entry_ref + side * c['tgt_mult'] * r_pts
-                res_c = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, entry_ref, entry_ref, stop, t1, fills.REALISTIC, rth=True)
+                res_c = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.REALISTIC, rth=True)
                 last_c_exit = float(res_c['t_exit']) if res_c['filled'] else t_dec
                 ctrl_rows[k].append({'date': d, 'sec': c['sec'], 'pnl_real': float(res_c['dollars'])})
 
@@ -316,10 +320,10 @@ def simulate_all_outcomes(rth_trigs, rth_ctrls, gbx_trigs, sessions_arr, live_de
                     stop_f = entry_ref + side * r_pts
                     t1_f = entry_ref - side * t['tgt_mult'] * r_pts
 
-                    res_r = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, entry_ref, entry_ref, stop, t1, fills.REALISTIC, rth=False)
-                    res_rf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, entry_ref, entry_ref, stop_f, t1_f, fills.REALISTIC, rth=False)
-                    res_s = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, entry_ref, entry_ref, stop, t1, fills.STRESS, rth=False)
-                    res_sf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, entry_ref, entry_ref, stop_f, t1_f, fills.STRESS, rth=False)
+                    res_r = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.REALISTIC, rth=False)
+                    res_rf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, fills.REALISTIC, rth=False)
+                    res_s = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.STRESS, rth=False)
+                    res_sf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, fills.STRESS, rth=False)
 
                     last_exit_s = float(res_r['t_exit']) if res_r['filled'] else t_dec
                     dol_r = float(res_r['dollars'])
