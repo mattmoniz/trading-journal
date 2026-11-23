@@ -33,6 +33,7 @@ from cum_pnl import build_cum_pnl
 import level_context as LC
 import level_reportcard as LRC
 import globex_exit_variants as GEV
+import globex_targets_vacuum as GTV
 
 ZERO = fills.Band('ZERO', 0.0, 0, 0, 1)
 ok = 0
@@ -1173,6 +1174,80 @@ def test_globex_a2_runner_snap_hand_traced():
     check('a2_same_minute_false', pred_same(np.array([3600.0, 3640.0]), np.array([20000.0, 20020.25]), 3640.0) is False, 'same minute should not trigger')
 
 
+def test_globex_b1_b3_and_v1_v4_hand_traced():
+    # 1) B1 (2R from LIVE fill, stop unchanged):
+    #    entry_zone=[20000, 20002], stop=19990, designed T1=20015 (1.5R from 20000).
+    #    band = live_band(10.0) -> Globex 1-tick slip = 0.25, through = 0.25.
+    #    At t_ent=3610, p0=20001.0 (inside zone) -> LIVE entry = 20001.25!
+    #    R from LIVE fill = 20001.25 - 19990.0 = 11.25 pts -> 2R target = 20001.25 + 22.50 = 20023.75!
+    #    (Notice 2R from entry_ref=20001 would be 20023.00, NOT 20023.75!)
+    #    Tick path hits 20023.25 at t=3700 (does NOT fill 20023.75+0.25), then hits 20024.00 at t=3800 -> B1 TARGET_HIT at 20023.75.
+    band = fills.live_band(10.0)
+    sec = np.array([3600.0, 3610.0, 3700.0, 3800.0, 3900.0], dtype=float)
+    px = np.array([20000.0, 20001.0, 20023.25, 20024.00, 20010.0], dtype=float)
+    ent = fills.live_band(10.0)
+    t1_b1, ok_r = GTV.compute_r_target(20001.25, 19990.0, 20015.0, +1, 2.0)
+    check('b1_target_from_live_fill', ok_r and abs(t1_b1 - 20023.75) < 1e-9, (t1_b1, ok_r))
+    r_b0 = simulate_fire(sec, px, 3600.0, 4000.0, +1, 20000.0, 20002.0, 19990.0, 20015.0, ent, rth=False)
+    r_b1 = simulate_fire(sec, px, 3600.0, 4000.0, +1, 20000.0, 20002.0, 19990.0, t1_b1, ent, rth=False)
+    # B0 fills target 20015.0 at t=3700 -> (20015 - 20001.25)*2 - 2 = 25.5
+    # B1 fills target 20023.75 at t=3800 -> (20023.75 - 20001.25)*2 - 2 = 43.0
+    check('b1_hand_traced_live_fill_2r', r_b0['outcome'] == 'TARGET_HIT' and r_b0['dollars'] == 25.5
+          and r_b1['outcome'] == 'TARGET_HIT' and r_b1['t_exit'] == 3800.0 and r_b1['exit'] == 20023.75 and r_b1['dollars'] == 43.0, (r_b0, r_b1))
+
+    # 2) B3 (next structural level beyond T1 in trade direction chosen causally from level_context):
+    #    Causal active_levels_at_time test: PD_HIGH=20020 (static), GLOBEX_VWAP computed from closed bars strictly <= t_dec.
+    #    Unclosed bar at sec=3600 (at t_dec=3600) has poisoned price 20018.0 -> must NOT leak into GLOBEX_VWAP!
+    #    Closed bar at sec=3540 sets GLOBEX_VWAP = 20000.0 (below T1=20015.0).
+    #    Static levels: PD_HIGH=20020.0 (within 3R=20035.0), PW_HIGH=20050.0 (beyond 3R=20035.0 -> excluded).
+    #    So B3 must pick PD_HIGH=20020.0; if only PW_HIGH=20050.0 exists (> 3R), B3 falls back to designed T1=20015.0.
+    mn_sess = pd.DataFrame([
+        {'date': '2026-09-10', 'sec': 3540.0, 'o': 20000.0, 'h': 20000.0, 'l': 20000.0, 'c': 20000.0, 'v': 100},
+        {'date': '2026-09-10', 'sec': 3600.0, 'o': 20018.0, 'h': 20018.0, 'l': 20018.0, 'c': 20018.0, 'v': 100000},
+    ])
+    act = LC.active_levels_at_time('2026-09-10', 3600.0, {'PD_HIGH': (20020.0, 'PRIOR_DAY'), 'PW_HIGH': (20050.0, 'WEEKLY')}, None, False, mn_sess)
+    check('b3_causal_vwap_no_unclosed', abs(act['GLOBEX_VWAP'][0] - 20000.0) < 1e-9, act['GLOBEX_VWAP'])
+    t1_b3, lvl_b3, used_b3 = GTV.choose_b3_target(20001.25, 19990.0, 20015.0, +1, act)
+    check('b3_picks_pd_high_within_3r', used_b3 and lvl_b3 == 'PD_HIGH' and t1_b3 == 20020.0, (t1_b3, lvl_b3, used_b3))
+
+    # Fallback when nearest level beyond T1 exceeds 3R (3R from 20001.25 with stop 19990 -> 20035.0)
+    t1_b3_fb, lvl_b3_fb, used_b3_fb = GTV.choose_b3_target(20001.25, 19990.0, 20015.0, +1, {'PW_HIGH': (20050.0, 'WEEKLY')})
+    check('b3_fallback_beyond_3r', (not used_b3_fb) and lvl_b3_fb is None and t1_b3_fb == 20015.0, (t1_b3_fb, lvl_b3_fb, used_b3_fb))
+
+    # Causal prefix test: when a closed bar at sec=3540 puts GLOBEX_VWAP=20018.0 (between T1=20015 and PD_HIGH=20020),
+    # B3 switches to GLOBEX_VWAP=20018.0; when that bar is at sec=3600 (unclosed at t_dec=3600), it stays PD_HIGH=20020.0.
+    mn_closed_vwap = pd.DataFrame([
+        {'date': '2026-09-10', 'sec': 3540.0, 'o': 20018.0, 'h': 20018.0, 'l': 20018.0, 'c': 20018.0, 'v': 100},
+    ])
+    act_closed = LC.active_levels_at_time('2026-09-10', 3600.0, {'PD_HIGH': (20020.0, 'PRIOR_DAY')}, None, False, mn_closed_vwap)
+    t1_b3_vwap, lvl_b3_vwap, used_b3_vwap = GTV.choose_b3_target(20001.25, 19990.0, 20015.0, +1, act_closed)
+    check('b3_picks_causal_closed_vwap', used_b3_vwap and lvl_b3_vwap == 'GLOBEX_VWAP' and abs(t1_b3_vwap - 20018.0) < 1e-9, (t1_b3_vwap, lvl_b3_vwap))
+
+    # 3) V1 (hold 20 x 500V bars) and V4 (stop x 1.50, hold 30 x 500V bars) hand-traced:
+    #    t_dec=3600, entry=20000 (ZERO band), stop_designed=19980 (dist=20 -> V4 stop=19970).
+    #    Volume ticks after t_dec: 5000 vol every 60s (= 10 x 500V bars per tick):
+    #      t=3610 (vol 100, px=20000, fill tick)
+    #      t=3660 (cum after t_dec = 10,000 = 20 x 500V bars, px=20010 -> V1 exits TIME_EXPIRED at 20010, +$18.0)
+    #      t=3720 (cum = 15,000 = 30 bars, px=19975 -> breaches V0 stop 19980 -> V0 STOP_HIT at 19975, -$52.0; V4 survives stop 19970 and exits TIME_EXPIRED at 19975, -$52.0? Make t=3720 px=19975 then t=3780 px=20020!)
+    #    Let's put bar 25 (cum 12,500) at t=3690 px=19975 (stops V0 at 19975, V4 holds above 19970) and bar 30 (cum 15,000) at t=3720 px=20015 (V4 exits TIME_EXPIRED +$28.0)!
+    sec_v = np.array([3600.0, 3610.0, 3660.0, 3690.0, 3720.0, 3780.0], dtype=float)
+    px_v = np.array([20000.0, 20000.0, 20010.0, 19975.0, 20015.0, 20030.0], dtype=float)
+    size_v = np.array([100, 5000, 5000, 2500, 2500, 7500], dtype=np.int64)
+    # Cum after t_dec=3600:
+    #   t=3610: 5,000 (10 bars)
+    #   t=3660: 10,000 (20 bars) -> V1 t_end = 3660.0 -> exits 20010.0 (+$18.0)
+    #   t=3690: 12,500 (25 bars) -> px=19975 <= 19980 (V0 stop!) -> V0 STOP_HIT at 19975.0 (-$52.0)
+    #   t=3720: 15,000 (30 bars) -> V4 t_end = 3720.0 -> stop_v4=19970 untouched -> V4 TIME_EXPIRED at 20015.0 (+$28.0)
+    stop_v4 = GTV.compute_vacuum_scaled_stop(20000.0, 20000.0, 19980.0, +1, 1.50)
+    check('v4_stop_150x', abs(stop_v4 - 19970.0) < 1e-9, stop_v4)
+    r_v0 = simulate_volbar_timed_fire(sec_v, px_v, size_v, 3600.0, 4000.0, +1, 20000.0, 20000.0, 19980.0, ZERO, vol_per_bar=500, hold_bars=30, rth=False)
+    r_v1 = simulate_volbar_timed_fire(sec_v, px_v, size_v, 3600.0, 4000.0, +1, 20000.0, 20000.0, 19980.0, ZERO, vol_per_bar=500, hold_bars=20, rth=False)
+    r_v4 = simulate_volbar_timed_fire(sec_v, px_v, size_v, 3600.0, 4000.0, +1, 20000.0, 20000.0, stop_v4, ZERO, vol_per_bar=500, hold_bars=30, rth=False)
+    check('v0_stops_before_30bars', r_v0['outcome'] == 'STOP_HIT' and r_v0['t_exit'] == 3690.0 and r_v0['dollars'] == -52.0, r_v0)
+    check('v1_exits_at_20bars', r_v1['outcome'] == 'TIME_EXPIRED' and r_v1['t_exit'] == 3660.0 and r_v1['exit'] == 20010.0 and r_v1['dollars'] == 18.0, r_v1)
+    check('v4_survives_and_wins_30bars', r_v4['outcome'] == 'TIME_EXPIRED' and r_v4['t_exit'] == 3720.0 and r_v4['exit'] == 20015.0 and r_v4['dollars'] == 28.0, r_v4)
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -1193,4 +1268,5 @@ if __name__ == '__main__':
     test_live_band_delay_fallback_and_bit_identity()
     test_globex_a1_vol_scaling_hand_traced()
     test_globex_a2_runner_snap_hand_traced()
+    test_globex_b1_b3_and_v1_v4_hand_traced()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')
