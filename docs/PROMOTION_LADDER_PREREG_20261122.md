@@ -111,3 +111,6 @@ Per `feedback_halt_vs_arm_asymmetric_permission`, risk reduction and halts are *
   - If failed with realized MDE `<= 0.015 * ADR20`: record as **powered null #1** (`co-025`) and park with autopsy (family, `LIVE` vs `REALISTIC` lag gap, regime split). A **second** pre-registered powered null retires the setup (`co-025`, user revives only).
   - If failed with MDE `> 0.015 * ADR20`: uninformative/underpowered null — park (`co-022`) unless user approves continuing forward count accumulation.
 - **Ledger discipline (`co-023`):** Log zero looks now; log one `CONFIRM` ledger look via `scripts/msm/log_look.mjs` and record a `RESEARCH_CLAIM` (`scripts/record_claim.mjs`) ONLY when a candidate's post-freeze outcomes are first read.
+
+## Claude audit note (2026-11-22, at freeze)
+Accepted as written: P(pass) is judged against P_null(pass) from the same EvaluationAccount on zero-mean-centred day-block resamples of the same setup (replaces the bare 50 % literal, hr-003).

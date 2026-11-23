@@ -93,3 +93,6 @@ An arm **PASSES** iff ALL of the following hold:
 - **FAIL (`p_holm >= 0.05` or CI spans 0):**
   - If realized Holm MDE `<= 0.015 * ADR20`: log as **powered null #1** (`co-025`; Look 452 was `EXPLORE`, so this confirmatory test is null #1) and park the delayed-entry variant for that setup; a second pre-registered powered null retires delayed entry for that setup (`co-025`, user revives only).
   - If realized MDE `> 0.015 * ADR20`: underpowered null — continue shadow count accumulation only if user requests an extended read, else park with MDE recorded.
+
+## Claude audit note (2026-11-22, at freeze)
+Accepted as written: baseline lags pinned to live_lag.json of 2026-11-22 (AMT_TELL 12.83 s, VACUUM_EXP 11.63 s); an --as-of recomputed lag is a non-gating sensitivity only.

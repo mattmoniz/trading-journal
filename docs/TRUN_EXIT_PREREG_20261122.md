@@ -96,3 +96,6 @@ An arm (`RUNNER_PLAIN` or `RUNNER_SNAP`) **PASSES** iff ALL hold:
 - **FAIL (`p_holm >= 0.05` or CI spans 0):**
   - If realized Holm MDE `<= 0.015 * ADR20` (`~$10.2/fire` RTH): record as **powered null #1** (`co-025`) for Head-1-expansion T-run and park; a second pre-registered powered null (e.g., `vxTermStructure.js` delayed-VX1 expansion predicate once live) retires T-run target-cancel on RTH `STOP_TARGET_EXPIRY` (`co-025`, user revives only).
   - If realized MDE `> 0.015 * ADR20`: underpowered — continue forward count accumulation only if user approves, else park with realized MDE.
+
+## Claude audit note (2026-11-22, at freeze)
+Accepted as written: runner_target = None for T-run v1 (designed timer / stop / snap; a structural opposite-level target is a follow-up only if T-run passes); the predicate is causal (Head 1 forecasts at the fire minute and the touch minute, both logged live every minute 09:35-15:00 ET; missing -> normal exit).
