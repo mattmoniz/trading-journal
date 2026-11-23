@@ -6151,7 +6151,17 @@ CREATE TABLE public.fire_sim_outcomes (
     t_exit_s double precision,
     mae_pts_s double precision,
     mfe_pts_s double precision,
-    simulated_at timestamp with time zone DEFAULT now() NOT NULL
+    simulated_at timestamp with time zone DEFAULT now() NOT NULL,
+    filled_l boolean DEFAULT false NOT NULL,
+    fill_mode_l text,
+    outcome_l text,
+    dollars_l double precision,
+    entry_l double precision,
+    exit_l double precision,
+    t_entry_l double precision,
+    t_exit_l double precision,
+    mae_pts_l double precision,
+    mfe_pts_l double precision
 );
 
 
