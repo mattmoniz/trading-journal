@@ -9,8 +9,8 @@ set -euo pipefail
 cd /home/mmoniz/trading-journal
 JOB="${1:?job brief path}"; TIMEOUT="${2:-180m}"
 [ -f "$JOB" ] || { echo "no such brief: $JOB" >&2; exit 1; }
-if head -1 "$JOB" | grep -q "(Hydrogen HIGH"; then MODEL="Gemini 4 Hydrogen (High)"; else MODEL="Gemini 4 Hydrogen (Medium)"; fi
-NAME="$(basename "$JOB" .md | sed -E 's/^job_([A-Za-z0-9]+)_.*/\1/')"
+if grep -m1 -qi "(Hydrogen HIGH" <(head -n 1 "$JOB"); then MODEL="Gemini 4 Hydrogen (High)"; else MODEL="Gemini 4 Hydrogen (Medium)"; fi
+NAME="$(basename "$JOB" .md | sed -E 's/^job_//; s/[_-].*$//')"
 mkdir -p scratch/hydrogen_queue_reports
 echo "[run_job] $NAME on $MODEL (timeout $TIMEOUT)" | tee -a scratch/hydrogen_queue_reports/tier_log.txt
 /home/mmoniz/.local/bin/agy --add-dir /home/mmoniz/trading-journal --model "$MODEL" \

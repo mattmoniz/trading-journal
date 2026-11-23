@@ -13,11 +13,11 @@ import fs from 'node:fs';
 let n = 0; const ok = (name, fn) => { fn(); n++; console.log('ok', name); };
 
 const ev = (o = {}) => ({ id: 1, trade_date: '2026-11-09', track: 'GBX', direction: 1, taken: true, fired_at: '2026-11-09 03:00:04', signal_close: 27000, entry_open: 27001, etr: 10, outcome_at: null, ...o });
-// Globex orders are OFF by default since 2026-11-23 (tracks.GBX = false); the gate tests below run against a Globex-on copy so the gates stay tested for a re-arm.
+// Gate tests run against an explicit Globex-on copy so they stay valid whatever the default track switches are.
 const GBX_ON = { ...VACUUM_EXP_ORDERS, tracks: { ...VACUUM_EXP_ORDERS.tracks, GBX: true } };
 const dec = (e, c, cfg = GBX_ON) => decideEntry(e, c, cfg);
 const c0 = { ageSec: 20, busy: false, lastClose: 27001, armed: true, openLevel: true, gapWith: true };
-ok("default config (2026-11-23): Globex events are skipped as SKIPPED_TRACK, RTH still inserts", () => { assert.equal(decideEntry(ev(), c0).state, "SKIPPED_TRACK"); assert.equal(decideEntry(ev({ track: "RTH" }), c0).action, "INSERT"); });
+ok("default config: both tracks on (the 2026-11-23 Globex pause was reverted before deploy)", () => { assert.equal(decideEntry(ev(), c0).action, "INSERT"); assert.equal(decideEntry(ev({ track: "RTH" }), c0).action, "INSERT"); });
 ok('stop: long = close - 2.5 x etr', () => assert.equal(stopOf(ev()), 26975));
 ok('stop: short = close + 2.5 x etr', () => assert.equal(stopOf(ev({ direction: -1 })), 27025));
 ok('fresh taken event inserts', () => assert.deepEqual(dec(ev(), c0), { action: 'INSERT' }));

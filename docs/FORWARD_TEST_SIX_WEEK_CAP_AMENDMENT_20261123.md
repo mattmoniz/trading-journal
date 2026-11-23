@@ -7,27 +7,27 @@
 ## The rule
 
 1. **Cap date: Monday 2027-01-04** (six weeks from 2026-11-23). A test that reaches its own frozen read point earlier is read then, as before. The early-stop (futility) checks of J25 also stay as they are.
-2. **At the cap, every test still running is read with the fills it has**, using its own frozen test statistic and its frozen halves / Holm rules. Nothing about the test changes except when it is read.
-3. **Sorting at the cap:**
-   - **20 or more resolved fills:** normal verdict. A pass at a short read is labelled **PROVISIONAL PASS (short read, n = X of the planned Y)**. The setup stays on Sim1 and keeps counting toward its original planned N.
-   - **A fail at 20 or more fills:** off the Sim1 order list (back to shadow logging), recorded as a claim. It counts as one powered null for co-025 only if its MDE meets the co-025 bound.
-   - **Fewer than 20 resolved fills:** **TOO RARE TO JUDGE IN SIX WEEKS**. Off the Sim1 order list, still logged in shadow. This is not a retirement null (co-025 needs powered nulls). A setup that can't produce 20 fills in six weeks adds little P&L either way.
+2. **At the cap, every test still running gets the sorting below.** Nothing else about the test changes. Its frozen statistic, halves and Holm rules still apply at its own planned read.
+3. **Sorting at the cap (REVISED 2026-11-23 after the Hydrogen J32 review, before any data was seen):** the cap read does NOT unblind a passing stream, so there is no second look on a stream picked for lucky early noise.
+   - **Fewer than 20 broker-filled entries:** decided on the COUNT alone (no P&L read). **TOO RARE TO JUDGE IN SIX WEEKS**: off the Sim1 order list, still logged in shadow, not a retirement null (co-025 needs powered nulls).
+   - **20 or more broker-filled entries:** a **futility-only** check with the same boundary and machinery as the J25 early-stop checks (one-sided, no early success). It runs as a blind computation that prints only CONTINUE or STOPPED FOR FUTILITY. STOPPED: off Sim1, recorded as a claim, and a co-025 powered null only if its MDE meets the bound. CONTINUE: stays on Sim1, **still blind**, until its original planned read.
+   - Any J25 futility look that falls before the cap runs on its own schedule. A stream already stopped by J25 is not re-read at the cap.
 4. **Real money is unchanged.** Moving any setup toward real money (promotion ladder, docs/PROMOTION_LADDER_PREREG_20261122.md) still needs its full original planned N, both halves, and the user's go. The cap only speeds up Sim1 decisions.
 
 ## Covered tests
 
 | Plain name | Identifier | Planned read | Resolved fills 2026-11-23 (counts only) |
 |---|---|---|---|
-| Hidden-Result Sim1 Tests | A30 / A30b / A30c / A30d (12 streams, `SIM_FORWARD_TEST` in server/services/setupEligibility.js) | 30 or 60 fills | GLOBEX_VWAP_FADE_SHORT 32, MAJOR_PIVOT_DEFENDED_BREAK_SHORT 9, FLOOR_R1_FADE_SHORT_OVERNIGHT 5, STOP_SWEEP_LONG 5, FLOOR_PIVOT_FADE_SHORT_OVERNIGHT 4, IB_HIGH_FADE_SHORT 2, STOP_SWEEP_SHORT 2, OPEN_DRIVE_LONG 1, PD_SESSION_MID_FADE_SHORT_OVERNIGHT 1, others 0 |
+| Hidden-Result Sim1 Tests | A30 / A30b / A30c / A30d (12 streams, `SIM_FORWARD_TEST` in server/services/setupEligibility.js) | 30 or 60 fills | broker-FILLED entries (scripts/lib/simForwardTestSummary.mjs definition): GLOBEX_VWAP_FADE_SHORT 20 (32 incl. 12 unfilled expiries), MAJOR_PIVOT_DEFENDED_BREAK_SHORT 7 (9 incl. 2 unfilled), FLOOR_R1_FADE_SHORT_OVERNIGHT 5, STOP_SWEEP_LONG 5, FLOOR_PIVOT_FADE_SHORT_OVERNIGHT 4, IB_HIGH_FADE_SHORT 2, STOP_SWEEP_SHORT 2, OPEN_DRIVE_LONG 1, PD_SESSION_MID_FADE_SHORT_OVERNIGHT 1, others 0 |
 | Wait-to-Enter Test | docs/LATER_ENTRY_SHADOW_PREREG_20261122.md | frozen N | see forward_variants_counts.json |
 | Hold-Winners Test | docs/TRUN_EXIT_PREREG_20261122.md | frozen N | same |
 | Tighter-Stop Test (Liquidity Pull) | docs/VACUUM_TIGHT_STOP_SHADOW_PREREG_20261122.md | frozen N | same |
 | Skip-in-Calm-VX Test (Failed Sweep Reversal) | docs/FSR_CONTANGO_SKIP_SHADOW_PREREG_20261123.md | frozen N | same |
 | 60-Min Move Watch | H60 | its own gates | counts only |
 
-Fill counts above are `active_setups` origin_status ACTIVE, cluster-primary, RESOLVED or EXPIRED, since each stream's addedDate. The read itself uses each prereg's own population definition.
+The 20-fill threshold counts broker-FILLED entries since deploy, as scripts/lib/simForwardTestSummary.mjs does (corrected per J32; the first draft wrongly counted unfilled expiries). The shadow tests (later-entry, Hold-Winners, Tighter-Stop, Skip-in-Calm-VX) keep their own 60-session / 2027-01-08 frozen caps from their preregs; this cap only moves their futility-only read earlier, to 2027-01-04.
 
 ## Wiring
 
 - Due-date flag: `flag_decision.mjs` slug `forward_test_six_week_cap_read_20270104`.
-- The read on 2027-01-04 unblinds each stream once, through its normal read script (ledger look first, hr-023).
+- The 2027-01-04 step unblinds nothing: counts plus a blind futility computation that prints only CONTINUE / STOPPED (ledger look first, hr-023). Each stream unblinds once, at its original planned read.

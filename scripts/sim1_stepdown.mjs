@@ -421,6 +421,7 @@ export async function runSim1Stepdown({
 }
 
 async function main() {
+  if (process.argv.includes('--help') || process.argv.includes('-h')) { console.log('usage: node scripts/sim1_stepdown.mjs [--dry-run] [--json]   (no flag = WRITES today\'s SIM1_STEPDOWN rows)'); return; }
   const dryRun = process.argv.includes('--dry-run');
   const jsonOut = process.argv.includes('--json');
   const out = await runSim1Stepdown({ dryRun });

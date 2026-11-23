@@ -17,11 +17,10 @@ import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { getEarlyCloseMinute } from './marketCalendar.js';
 import { query } from '../db.js';
 
-export const VACUUM_EXP_ORDERS = { enabled: true, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: false, RTH: true },
+export const VACUUM_EXP_ORDERS = { enabled: true, pollMs: 5000, stopMult: 2.5, t1PlaceholderDist: 5000, maxAgeSec: 150, tracks: { GBX: true, RTH: true },
   gbxRequireOpenLevel: true, levelClasses: ['GLOBEX_LEVEL', 'VALUE_FADE'], gbxRequireGapWith: true };
-// tracks.GBX = false (2026-11-23, Sim1 cut, user standing go 'cut losers now' + Hydrogen handoff Track 3; claim vacuum_exp_post_loss_brake_explore_20261123, look 469): Globex orders lost on REAL Sim1 fills,
-// n=21, -$584 (-$27.8/trade), negative in each half, and the shadow estimate is negative too. Events are still logged and marked `taken` (state SKIPPED_TRACK), so every frozen forward test that reads taken
-// events (later-entry, tight-stop, row 108 / 111 gates) keeps counting. Re-arm = set GBX back to true + restart, on the user's go.
+// tracks.GBX: briefly set false on 2026-11-23 midday and REVERTED before deploy (Hydrogen J32 review): n=21 over 6 nights is too thin (broker 90% CI -$63..+$11 / trade), and a SKIPPED_TRACK event
+// gets no active_setups row, so scripts/fire_sim/extract_fires.mjs (active_setups only) would have starved the later-entry and tight-stop forward trackers. Any future track pause must keep those trackers fed first.
 // gbxRequireOpenLevel (user go 2026-11-12 ~20:20 ET, 'Yea lets do one'; register row 108, docs/VACUUM_ENTRY_TIMING_PREREG_20261109.md A2): a GLOBEX event is ordered only while a same-direction level setup
 // (bet class GLOBEX_LEVEL or VALUE_FADE, fired outside 09:30-16:00, ACTIVE / SHADOW, cluster-primary) is OPEN at the event's fired_at; the others are logged as SKIPPED_NOLEVEL (the detector still marks them taken,
 // so the shadow outcome of both groups keeps accumulating for the frozen forward read). Fresh window 2026-10-10..11-12: inside +1.96 points (N 48) vs the rest -15.90 (N 97). NOT a validated edge. Fails closed.
