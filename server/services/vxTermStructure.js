@@ -853,6 +853,11 @@ export async function tagUntaggedFires({
 
   let inserted = 0;
   let unknown = 0;
+  // Hydrogen J24 QA finding 4c (2026-11-22): if the VX store could not be built at all, DEFER (write nothing) so these fires get a real tag on the next
+  // successful read, instead of a permanent READ_ERROR / UNKNOWN row (ON CONFLICT DO NOTHING would never re-tag them).
+  if (!_store) {
+    return { scanned: rows.length, inserted: 0, unknown: 0, deferred: rows.length, refreshOk: refreshRes.ok, refreshError: refreshRes.error, status: null };
+  }
   for (const row of rows) {
     const tag = _store
       ? _store.getAt(row.fired_at)

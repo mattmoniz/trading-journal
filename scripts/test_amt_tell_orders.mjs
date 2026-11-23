@@ -86,8 +86,17 @@ process.env.DTC_AUTO_REARM_SAFE = 'true'; ok('exempt on a simulation-safe profil
 process.env.DTC_AUTO_REARM_SAFE = 'false'; ok('NOT exempt on any other profile', () => assert.equal(isAmtTellSimExempt('AMT_TELL_LONG'), false));
 ok('other setup types are never exempt', () => { process.env.DTC_AUTO_REARM_SAFE = 'true'; assert.equal(isAmtTellSimExempt('PD_VAH_FADE_SHORT'), false); });
 process.env.DTC_AUTO_REARM_SAFE = 'true';
+const { __setSim1StepdownForTest, __resetSim1StepdownForTest } = await import('../server/services/setupEligibility.js');
+__setSim1StepdownForTest([]);   // Hydrogen J24 QA finding 3: isolate from the live SIM1_STEPDOWN state (AMT_TELL_LONG is DEMOTED in the DB since 2026-11-22)
 const sets = await computeSuppressionSets(1);
-n++; assert.ok(!sets.suppressedSetups.has('AMT_TELL_LONG') && !sets.rosterBlocked.has('AMT_TELL_LONG') && !sets.dowSuppressToday.has('AMT_TELL_SHORT')); console.log('ok suppression sets never contain AMT_TELL_*');
+n++; assert.ok(!sets.suppressedSetups.has('AMT_TELL_LONG') && !sets.rosterBlocked.has('AMT_TELL_LONG') && !sets.dowSuppressToday.has('AMT_TELL_SHORT')); console.log('ok with no demotions, suppression sets never contain AMT_TELL_*');
+__setSim1StepdownForTest(['AMT_TELL_LONG']);
+const setsD = await computeSuppressionSets(1);
+n++; assert.ok(setsD.rosterBlocked.has('AMT_TELL_LONG') && !setsD.rosterBlocked.has('AMT_TELL_SHORT')); console.log('ok a DEMOTED AMT_TELL_LONG is roster-blocked, AMT_TELL_SHORT is not');
+__setSim1StepdownForTest(['VACUUM_EXP_TURN_SHORT']);
+const setsU = await computeSuppressionSets(1);
+n++; assert.ok(setsU.rosterBlocked.has('VACUUM_EXP_TURN_SHORT')); console.log('ok a DEMOTED type with no SETUP_STATUS row is still roster-blocked (J24 finding 1)');
+__resetSim1StepdownForTest();
 process.env.DTC_AUTO_REARM_SAFE = saved;
 
 // real-schema dry run, always rolled back

@@ -376,6 +376,8 @@ export async function computeSuppressionSets(todayDowInt, setupStatusRows = null
   // ... EXCEPT a type the Sim1 automatic step-down has DEMOTED (2026-11-22, Claude after Hydrogen J16 Q1): the demotion must win, otherwise a demoted
   // AMT_TELL_* / VACUUM_EXP_* type would be re-allowed here and keep trading (it stays in rosterBlocked -> SHADOW).
   for (const set of [suppressedSetups, dowSuppressToday, rosterBlocked]) for (const t of [...set]) if (isAmtTellSimExempt(t) && !_stepdownCache.demoted.has(t)) set.delete(t);
+  // Hydrogen J24 QA finding 1 (2026-11-22): a DEMOTED type is roster-blocked even when it has no SETUP_STATUS row (knownTypes would miss it).
+  for (const t of _stepdownCache.demoted) rosterBlocked.add(t);
   return { suppressedSetups, dowSuppressToday, knownTypes, rosterBlocked };
 }
 

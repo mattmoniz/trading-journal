@@ -315,6 +315,7 @@ export async function runSim1Stepdown({
          AND a.status IN ('RESOLVED', 'EXPIRED')
          AND a.resolution IS NOT NULL
          AND a.resolution <> 'NOT_FILLED'
+         AND COALESCE(a.resolution_method, '') NOT IN ('MARK_TO_MARKET', 'RECOVERY_MTM')   -- hr-012 / REAL_TRADE_FILTER (Hydrogen J24 QA finding 5b)
          AND a.fired_at >= $2::timestamp
          AND NOT (a.fired_at::date BETWEEN '2026-07-09' AND '2026-09-16' AND a.fired_at::time >= '16:00' AND a.fired_at::time < '18:00')
          AND (e.trade_account = ANY($3::text[]) OR e.trade_account ILIKE '%sim%')

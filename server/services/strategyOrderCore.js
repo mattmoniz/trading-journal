@@ -11,6 +11,7 @@ import { dropToTimeline } from './acdShared.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
 import { MAX_CONCURRENT_POSITIONS } from './sierraChart/reconciliation.js';
 import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
+import { getSim1StepdownState } from './setupEligibility.js';
 
 export const RESOLVE_SQL = `UPDATE active_setups SET status = 'RESOLVED', resolution = $2, resolution_method = $3, actual_pnl = $4, price_at_resolution = $5, resolved_at = $6, updated_at = NOW()
                            WHERE id = $1 AND status = 'ACTIVE' AND resolved_at IS NULL RETURNING id`;
@@ -119,6 +120,8 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       if (decision.action === 'SKIP') { await query(`UPDATE ${eventTable} SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state]); state.skipped++; continue; }
       const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));
       const { sql, params, setupType, entryAt, stop, t1 } = buildInsert(e, fireTags);
+      // Hydrogen J24 QA finding 2 (2026-11-22): never insert an ACTIVE row for a Sim1 step-down DEMOTED type (the order would be refused and the orphan ACTIVE row would block other trades via isBusy).
+      if (getSim1StepdownState().demoted.has(setupType)) { await query(`UPDATE ${eventTable} SET order_state = 'SKIPPED_DEMOTED' WHERE id = $1 AND order_state IS NULL`, [e.id]); state.skipped++; continue; }
       const ins = await query(sql, params);
       const id = ins.rows[0]?.id ?? (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [e.trade_date, setupType, entryAt])).rows[0]?.id;
       if (!id) { await query(`UPDATE ${eventTable} SET order_state = 'SKIPPED_DUP' WHERE id = $1`, [e.id]); continue; }

@@ -18,6 +18,7 @@ import { killSwitch } from './sierraChart/orderEligibility.js';
 import { createStrategyService, RESOLVE_SQL, etMinOf, lastNqClose } from './strategyOrderCore.js';
 import { getTellContextStatus } from './tellContextServiceManager.js';
 import { getRthLiquidation, startDayStateRefresher } from './dayStateService.js';
+import { getSim1StepdownState } from './setupEligibility.js';
 
 // override (2026-11-03, docs/TELL_OVERRIDE_LIVE_DESIGN_20261103.md): for fires the context overlay marks AGAINST the order goes the OTHER way (book C: flipped direction, stop just beyond the value edge it defends);
 // edgeStop (book B, same direction with the value-edge stop) is built but OFF. enabled:false restores the pure tell. Fail-closed to the TELL, never to a skip: if the context is not ready while the fire is still fresh the tell's
@@ -168,6 +169,8 @@ async function considerEntries() {
     }
     const fireTags = await computeFireTags(t.trade_date, 'RTH', etMinOf(t.entry_at));
     const { sql, params, setupType, entryAt, expiresAt, t1 } = buildInsert(eff, fireTags);
+    // Hydrogen J24 QA finding 2 (2026-11-22): a Sim1 step-down DEMOTED type (direction after any flip) never gets an ACTIVE row (orphan rows block other trades via isBusy).
+    if (getSim1StepdownState().demoted.has(setupType)) { await query(`UPDATE amt_tell_trades SET order_state = 'SKIPPED_DEMOTED' WHERE id = $1 AND order_state IS NULL`, [t.id]); state.skipped++; continue; }
     const ins = await query(sql, params);
     let id = ins.rows[0]?.id;
     if (!id) id = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [t.trade_date, setupType, entryAt])).rows[0]?.id;   // a crash between insert and link: re-link, never duplicate
