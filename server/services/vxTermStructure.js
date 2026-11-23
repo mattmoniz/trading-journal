@@ -845,6 +845,7 @@ export async function tagUntaggedFires({
     FROM active_setups a
     LEFT JOIN fire_vx_tags f ON f.setup_id = a.id
     WHERE a.fired_at >= $1::timestamp
+      AND a.origin_status IN ('ACTIVE', 'SHADOW')   -- real fires only (hr-006; Claude audit 2026-11-22: BACKFILL rows are deleted / re-inserted by the weekly backtests)
       AND f.setup_id IS NULL
     ORDER BY a.fired_at ASC, a.id ASC
     LIMIT $2

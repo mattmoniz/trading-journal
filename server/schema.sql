@@ -6156,6 +6156,27 @@ CREATE TABLE public.fire_sim_outcomes (
 
 
 --
+-- Name: fire_vx_tags; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.fire_vx_tags (
+    setup_id integer NOT NULL,
+    tagged_at timestamp with time zone DEFAULT now() NOT NULL,
+    vx1 numeric,
+    vx2 numeric,
+    spread numeric,
+    vx1_p33 numeric,
+    vx1_p67 numeric,
+    spread_p33 numeric,
+    spread_p67 numeric,
+    regime character varying(10) NOT NULL,
+    vx_bar_ts timestamp without time zone,
+    reason text,
+    CONSTRAINT chk_fire_vx_tags_regime CHECK (((regime)::text = ANY ((ARRAY['STRESS'::character varying, 'CONTANGO'::character varying, 'NEUTRAL'::character varying, 'UNKNOWN'::character varying])::text[])))
+);
+
+
+--
 -- Name: forecast_models; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13500,6 +13521,14 @@ ALTER TABLE ONLY public.fire_sim_outcomes
 
 
 --
+-- Name: fire_vx_tags fire_vx_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fire_vx_tags
+    ADD CONSTRAINT fire_vx_tags_pkey PRIMARY KEY (setup_id);
+
+
+--
 -- Name: forecast_models forecast_models_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15151,6 +15180,13 @@ CREATE INDEX idx_fire_sim_outcomes_setup_type ON public.fire_sim_outcomes USING 
 --
 
 CREATE INDEX idx_fire_sim_outcomes_trade_date ON public.fire_sim_outcomes USING btree (trade_date);
+
+
+--
+-- Name: idx_fire_vx_tags_regime; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_fire_vx_tags_regime ON public.fire_vx_tags USING btree (regime);
 
 
 --
@@ -19603,6 +19639,14 @@ CREATE TRIGGER update_trades_updated_at BEFORE UPDATE ON public.trades FOR EACH 
 --
 
 CREATE TRIGGER urc_no_change BEFORE DELETE OR UPDATE ON public.user_regime_calls FOR EACH ROW EXECUTE FUNCTION public.urc_forbid_change();
+
+
+--
+-- Name: fire_vx_tags fire_vx_tags_setup_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.fire_vx_tags
+    ADD CONSTRAINT fire_vx_tags_setup_id_fkey FOREIGN KEY (setup_id) REFERENCES public.active_setups(id) ON DELETE CASCADE;
 
 
 --

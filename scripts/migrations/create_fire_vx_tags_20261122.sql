@@ -28,7 +28,7 @@
 --      FROM fire_vx_tags GROUP BY regime ORDER BY regime;
 
 CREATE TABLE IF NOT EXISTS public.fire_vx_tags (
-  setup_id    INTEGER PRIMARY KEY REFERENCES public.active_setups(id),
+  setup_id    INTEGER PRIMARY KEY REFERENCES public.active_setups(id) ON DELETE CASCADE,   -- Claude audit 2026-11-22: never block an active_setups delete (weekly backfill scripts)
   tagged_at   TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   vx1         NUMERIC,
   vx2         NUMERIC,
