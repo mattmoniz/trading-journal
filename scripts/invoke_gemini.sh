@@ -36,7 +36,7 @@ fi
 # the pre-commit hook's own override convention).
 if [ -f "$SETTINGS" ]; then
   CURRENT_MODEL="$(jq -r '.model // "unknown"' "$SETTINGS")"
-  if [[ "$CURRENT_MODEL" != *"Pro"* ]] && [ "${ALLOW_FLASH:-0}" != "1" ]; then
+  if [[ "$CURRENT_MODEL" != *"Pro"* && "$CURRENT_MODEL" != *"Hydrogen"* && "$CURRENT_MODEL" != *"Argon"* ]] && [ "${ALLOW_FLASH:-0}" != "1" ]; then   # 2026-11-23: Hydrogen / Argon tiers allowed without ALLOW_FLASH
     echo "ERROR: antigravity-cli model is '$CURRENT_MODEL', not a Pro-tier model." >&2
     echo "Flash-tier models have a history of rabbit-holing off-task instead of running the requested queries." >&2
     echo "Fix: set \"model\" to a Pro-tier model in $SETTINGS, or override with ALLOW_FLASH=1 if this is deliberate." >&2

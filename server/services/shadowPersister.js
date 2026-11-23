@@ -4,6 +4,7 @@
 // arrives through `ctx` (the poll's own values) or an import of the module acd.js already imported it from. Verified decision-identical by the golden replay (scripts/replay/).
 import { isSimForwardTest, isMarketMechanicsSimExempt } from './setupEligibility.js';
 import { query } from '../db.js';
+import { logOncePerDay } from '../lib/logOncePerDay.js';
 import { CONDITIONAL_VARIANTS, getBetClass } from '../config/setupTypes.js';
 import { FIRE_TAG_COLS, computeFireTags, fireTagValues, minutesFromSessionOpen } from './fireTags.js';
 import { REFIRE_COOLDOWN_MINUTES, getSessionBarsSinceOpen, isCrossDirectionFastFlip, isInRefireCooldown, isOppositeDirectionOpen, isPostWinOppositeFamilyBlocked, isRotationDirectionConflict, isSameSetupRefireBlocked, postWinFamilyOf, tagDirectionGateShadow, tagMomentumAgainstFadeShadow } from './acdRiskGates.js';
@@ -212,7 +213,7 @@ export async function persistShadowCandidates(ctx, { forceShadow = false } = {})
               JSON.stringify(shadowVolBuildingSignal),
               shadowVaOverlapStreak,
               isBreakevenStopEligible(shadow.type),
-            ]).catch(() => ({ rows: [] }));
+            ]).catch((err) => { logOncePerDay(`shadowPersister.insert.${shadow.type}`, `[shadowPersister] ${shadow.type} INSERT failed (row dropped; logged once per day per type): ${err.message}`); return { rows: [] }; });
             if (shadowIns.rows[0]) {
               // Cause for a SHADOW row (2026-10-19): this INSERT has no suppression_reason column, so a row gated here
               // was indistinguishable from "no reason" -- 190 such rows 10-09..10-16. Recorded in gated_candidates
