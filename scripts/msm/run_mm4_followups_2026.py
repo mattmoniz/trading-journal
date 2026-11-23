@@ -124,6 +124,69 @@ def onva_side(rth_open, prof):
     return 0
 
 
+def compute_rth_abs_disp(arr):
+    """Compute RTH minute closes and |close - open_0930| dispersion array for one session."""
+    sec = arr['sec']
+    rth_mask = (sec >= MM.RTH_OPEN_S) & (sec < MM.RTH_CLOSE_S)
+    rth_idxs = np.flatnonzero(rth_mask)
+    if len(rth_idxs) < 380:
+        return None, None, None, None
+    rth_mins = np.arange(570, 960)  # 09:30..15:59 ET
+    m_vals = (sec[rth_idxs] // 60).astype(int) - 360  # sec 55800 -> m=570
+    c_series = pd.Series(arr['c'][rth_idxs], index=m_vals).reindex(rth_mins).ffill()
+    open_0930 = float(arr['o'][rth_idxs[0]])
+    cur_abs_disp = (c_series - open_0930).abs().values
+    return rth_idxs, m_vals, c_series, cur_abs_disp
+
+
+def detect_t2_trigger_for_session(date_str, arr, abs_disp_hist):
+    """Detect T2 (look-279 T3 open-noise-band breakout, 09:30-11:00 ET, max 1/day) for one session.
+
+    Causal (cv-118): uses only abs_disp_hist from strictly prior sessions.
+    Returns (trig_dict_or_none, cur_abs_disp_or_none).
+    """
+    rth_idxs, m_vals, c_series, cur_abs_disp = compute_rth_abs_disp(arr)
+    if rth_idxs is None:
+        return None, None
+    if len(abs_disp_hist) < 20:
+        return None, cur_abs_disp
+
+    sec = arr['sec']
+    rth_mins = np.arange(570, 960)
+    open_0930 = float(arr['o'][rth_idxs[0]])
+    band = np.nanmean(np.vstack(abs_disp_hist[-20:]), axis=0)
+    m_to_arr_idx = {int(m_vals[k]): int(rth_idxs[k]) for k in range(len(rth_idxs))}
+
+    # Confined to 09:30-11:00 ET (m in 570..659 -> j in 0..89, closes 09:31..11:00 ET)
+    for j in range(0, 90):
+        m_val = int(rth_mins[j])
+        if m_val not in m_to_arr_idx or np.isnan(band[j]):
+            continue
+        c_val = float(c_series.iloc[j])
+        idx_a = m_to_arr_idx[m_val]
+        atr_val = float(arr['atr15'][idx_a])
+        if atr_val <= 0:
+            continue
+        side = 0
+        if c_val > open_0930 + band[j]:
+            side = 1
+        elif c_val < open_0930 - band[j]:
+            side = -1
+        if side != 0:
+            return {
+                'date': date_str,
+                'i': idx_a,
+                'sec': int(sec[idx_a]),
+                'side': side,
+                'entry_ref': float(arr['c'][idx_a]),
+                'r_pts': float(1.5 * atr_val),
+                'band_pts': float(band[j]),
+                'atr15': atr_val,
+                'close_cut_s': MM.RTH_FLAT_S,  # 15:55 ET = 78900s
+            }, cur_abs_disp
+    return None, cur_abs_disp
+
+
 def build_blind_triggers(df):
     """Build causal triggers for T1 (MM4), T2 (T3 09:30-11:00), and T3 (MM4 x ONVA)."""
     qstore = MM.ClockQuantileStore(window_sessions=20, min_sessions=10, min_obs=20)
@@ -134,7 +197,6 @@ def build_blind_triggers(df):
     t2_trigs = []
 
     # Trailing-20-day |close - open_0930| array for T2 (look-279 T3 logic)
-    rth_mins = np.arange(570, 960)  # 09:30..15:59 ET
     abs_disp_hist = []  # list of 390-length arrays
 
     for d, g in df.groupby('date', sort=True):
@@ -163,47 +225,10 @@ def build_blind_triggers(df):
             mm4_trigs.append(t)
 
         # T2: look-279 T3 open-noise-band breakout confined to 09:30-11:00 ET
-        # Require >= 20 prior clean sessions (exact look-279 rule) and >= 380 RTH bars
-        if len(rth_idxs) >= 380:
-            m_vals = (sec[rth_idxs] // 60).astype(int) - 360  # sec 55800 -> m=570
-            c_series = pd.Series(arr['c'][rth_idxs], index=m_vals).reindex(rth_mins).ffill()
-            open_0930 = float(arr['o'][rth_idxs[0]])
-            cur_abs_disp = (c_series - open_0930).abs().values
-
-            if len(abs_disp_hist) >= 20:
-                band = np.nanmean(np.vstack(abs_disp_hist[-20:]), axis=0)
-                # Map minute m back to index in arr
-                m_to_arr_idx = {int(m_vals[k]): int(rth_idxs[k]) for k in range(len(rth_idxs))}
-
-                # Confined to 09:30-11:00 ET (m in 570..659 -> j in 0..89, closes 09:31..11:00 ET)
-                for j in range(0, 90):
-                    m_val = int(rth_mins[j])
-                    if m_val not in m_to_arr_idx or np.isnan(band[j]):
-                        continue
-                    c_val = float(c_series.iloc[j])
-                    idx_a = m_to_arr_idx[m_val]
-                    atr_val = float(arr['atr15'][idx_a])
-                    if atr_val <= 0:
-                        continue
-                    side = 0
-                    if c_val > open_0930 + band[j]:
-                        side = 1
-                    elif c_val < open_0930 - band[j]:
-                        side = -1
-                    if side != 0:
-                        t2_trigs.append({
-                            'date': d,
-                            'i': idx_a,
-                            'sec': int(sec[idx_a]),
-                            'side': side,
-                            'entry_ref': float(arr['c'][idx_a]),
-                            'r_pts': float(1.5 * atr_val),
-                            'band_pts': float(band[j]),
-                            'atr15': atr_val,
-                            'close_cut_s': MM.RTH_FLAT_S,  # 15:55 ET = 78900s
-                        })
-                        break
-
+        t2_trig, cur_abs_disp = detect_t2_trigger_for_session(d, arr, abs_disp_hist)
+        if t2_trig is not None:
+            t2_trigs.append(t2_trig)
+        if cur_abs_disp is not None:
             abs_disp_hist.append(cur_abs_disp)
 
         # Update MM4 quantile store strictly AFTER session d completes
@@ -244,6 +269,60 @@ def compute_blind_power(trigs, sd, deff):
     }
 
 
+def simulate_single_trig(d, t, arr, t_sec, t_px, live_band, has_target=True):
+    """Simulate a single trigger at the LIVE, REALISTIC, STRESS, and BarParity bands."""
+    t_dec = float(t['sec'] + 60.0)
+    if has_target:
+        t_close = min(t_dec + t['max_hold_s'], float(t['close_cut_s']))
+        tgt_pts = t['tgt_mult'] * t['r_pts']
+        max_hold_s = t['max_hold_s']
+    else:
+        t_close = float(t['close_cut_s'])  # hold to 15:55 ET
+        tgt_pts = 1e6
+        max_hold_s = float(t['close_cut_s']) - t_dec
+
+    entry_ref = t['entry_ref']
+    side = t['side']
+    r_pts = t['r_pts']
+    stop = entry_ref - side * r_pts
+    t1 = entry_ref + side * tgt_pts
+    stop_f = entry_ref + side * r_pts
+    t1_f = entry_ref - side * tgt_pts
+
+    res_l = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, live_band, rth=True)
+    res_lf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, live_band, rth=True)
+    res_r = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.REALISTIC, rth=True)
+    res_rf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, fills.REALISTIC, rth=True)
+    res_s = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.STRESS, rth=True)
+
+    bar_r = MM.realistic_bar_replay(
+        arr['o'], arr['h'], arr['l'], arr['c'], arr['sec'],
+        t['i'], side, entry_ref, r_pts, tgt_pts, max_hold_s, t['close_cut_s']
+    )
+
+    dol_l = float(res_l['dollars'])
+    dol_lf = float(res_lf['dollars'])
+    dol_r = float(res_r['dollars'])
+    dol_rf = float(res_rf['dollars'])
+
+    return {
+        'date': d,
+        'sec': t['sec'],
+        'side': side,
+        'r_pts': round(r_pts, 2),
+        'onva_side': t.get('onva_side'),
+        'pnl_live': dol_l,
+        'pnl_live_flip': dol_lf,
+        's1_live': (dol_l - dol_lf) / 2.0,
+        'pnl_real': dol_r,
+        's1_real': (dol_r - dol_rf) / 2.0,
+        'pnl_stress': float(res_s['dollars']),
+        'pnl_bar': float(bar_r['pnl']) if bar_r else 0.0,
+        'outcome_live': res_l['outcome'],
+        'filled_live': bool(res_l['filled']),
+    }
+
+
 def simulate_trigs(trigs, sessions_arr, live_band, has_target=True):
     rows = []
     by_date = defaultdict(list)
@@ -260,56 +339,7 @@ def simulate_trigs(trigs, sessions_arr, live_band, has_target=True):
         arr = sessions_arr[d]
 
         for t in by_date[d]:
-            t_dec = float(t['sec'] + 60.0)
-            if has_target:
-                t_close = min(t_dec + t['max_hold_s'], float(t['close_cut_s']))
-                tgt_pts = t['tgt_mult'] * t['r_pts']
-                max_hold_s = t['max_hold_s']
-            else:
-                t_close = float(t['close_cut_s'])  # hold to 15:55 ET
-                tgt_pts = 1e6
-                max_hold_s = float(t['close_cut_s']) - t_dec
-
-            entry_ref = t['entry_ref']
-            side = t['side']
-            r_pts = t['r_pts']
-            stop = entry_ref - side * r_pts
-            t1 = entry_ref + side * tgt_pts
-            stop_f = entry_ref + side * r_pts
-            t1_f = entry_ref - side * tgt_pts
-
-            res_l = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, live_band, rth=True)
-            res_lf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, live_band, rth=True)
-            res_r = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.REALISTIC, rth=True)
-            res_rf = FS.simulate_fire(t_sec, t_px, t_dec, t_close, -side, -1e9, 1e9, stop_f, t1_f, fills.REALISTIC, rth=True)
-            res_s = FS.simulate_fire(t_sec, t_px, t_dec, t_close, side, -1e9, 1e9, stop, t1, fills.STRESS, rth=True)
-
-            bar_r = MM.realistic_bar_replay(
-                arr['o'], arr['h'], arr['l'], arr['c'], arr['sec'],
-                t['i'], side, entry_ref, r_pts, tgt_pts, max_hold_s, t['close_cut_s']
-            )
-
-            dol_l = float(res_l['dollars'])
-            dol_lf = float(res_lf['dollars'])
-            dol_r = float(res_r['dollars'])
-            dol_rf = float(res_rf['dollars'])
-
-            rows.append({
-                'date': d,
-                'sec': t['sec'],
-                'side': side,
-                'r_pts': round(r_pts, 2),
-                'onva_side': t.get('onva_side'),
-                'pnl_live': dol_l,
-                'pnl_live_flip': dol_lf,
-                's1_live': (dol_l - dol_lf) / 2.0,
-                'pnl_real': dol_r,
-                's1_real': (dol_r - dol_rf) / 2.0,
-                'pnl_stress': float(res_s['dollars']),
-                'pnl_bar': float(bar_r['pnl']) if bar_r else 0.0,
-                'outcome_live': res_l['outcome'],
-                'filled_live': bool(res_l['filled']),
-            })
+            rows.append(simulate_single_trig(d, t, arr, t_sec, t_px, live_band, has_target=has_target))
     return pd.DataFrame(rows)
 
 

@@ -73,5 +73,13 @@ export async function forwardVariantsSummary(filePath = DEFAULT_PATH) {
       contangoTagged: Number(raw.fsr_contango.contango_tagged ?? 0),
       unknown: Number(raw.fsr_contango.unknown ?? 0),
     } : null,
+    noiseBandHold: raw.noise_band_hold ? {
+      fires: Number(raw.noise_band_hold.fires ?? 0),
+      targetFires: Number(raw.noise_band_hold.target_fires ?? 60),
+      days: Number(raw.noise_band_hold.days ?? 0),
+      lastDate: raw.noise_band_hold.last_date ?? null,
+      futilityStatus: raw.noise_band_hold.futility_status || 'PENDING',
+      readyForRead: Boolean(raw.noise_band_hold.ready_for_read),
+    } : null,
   };
 }

@@ -34,7 +34,7 @@ const glossaryByPlain = new Map(glossaryEntries.map((e) => [e.plainName, e]));
 
 // 1. Glossary sync: every registry row must match docs/MODEL_NAMES_GLOSSARY.md exact plainName + oldName,
 //    and every glossary table entry must be accounted for by MODEL_LINEUP or GLOSSARY_NON_LINEUP_NAMES.
-assert.equal(MODEL_LINEUP.length, 15, 'expected 15 lineup rows');
+assert.equal(MODEL_LINEUP.length, 16, 'expected 16 lineup rows');
 const lineupNames = new Set(MODEL_LINEUP.map((r) => r.plainName));
 assert.equal(lineupNames.size, MODEL_LINEUP.length, 'lineup plainNames must be unique');
 
@@ -65,7 +65,7 @@ for (const g of glossaryEntries) {
 // 2. Absent keys (cv-112): never throws, statusFrom-backed rows say "not started".
 const emptyEmpty = buildModelLineup({});
 assert.equal(emptyEmpty.state, 'OK');
-assert.equal(emptyEmpty.rows.length, 15);
+assert.equal(emptyEmpty.rows.length, 16);
 for (const r of emptyEmpty.rows) {
   if (r.statusFrom) {
     assert.equal(r.countText, 'not started', `expected "not started" when ${r.statusFrom} absent on ${r.id}`);
@@ -73,7 +73,7 @@ for (const r of emptyEmpty.rows) {
 }
 const nullRes = buildModelLineup(null);
 assert.equal(nullRes.state, 'OK');
-assert.equal(nullRes.rows.length, 15);
+assert.equal(nullRes.rows.length, 16);
 
 // 3. Throwing getters / malformed sub-objects -> handled by try/catch without throwing
 const throwingOut = {
@@ -97,6 +97,7 @@ const pop = buildModelLineup({
     laterEntry: { amtTell: { fires: 12 }, vacuumExp: { fires: 18 }, tradingSessions: 2, targetFallbackSessions: 60 },
     tightStop: { globex: { fires: 7, targetFires: 60, nights: 3 } },
     fsrContango: { fires: 9, targetFires: 150, days: 4 },
+    noiseBandHold: { fires: 6, targetFires: 60, days: 8 },
   },
   researchBoard: {
     items: [{ slugKey: 'fwd_swing10_tag', row: 119, parts: [{ label: 'futility check', count: 5, target: 40 }, { label: 'final read', count: 5, target: 100 }] }],
@@ -126,6 +127,8 @@ assert.equal(byId.vacuum_tight_stop.chipLabel, 'TESTING 7/60');
 assert.equal(byId.vacuum_tight_stop.countText, '7/60 paired · 3n');
 assert.equal(byId.fsr_contango_skip.chipLabel, 'TESTING 9/150');
 assert.equal(byId.fsr_contango_skip.countText, '9/150 fires · 4d');
+assert.equal(byId.noise_band_hold.chipLabel, 'TESTING 6/60');
+assert.equal(byId.noise_band_hold.countText, '6/60 fires · 8d');
 assert.equal(byId.swing10.chipLabel, 'TESTING 5/100');
 assert.equal(byId.swing10.countText, '5/100d (chk @40d)');
 assert.equal(byId.sim_forward_test.chipLabel, 'LIVE');
@@ -138,4 +141,4 @@ for (const forbidden of ['actual_pnl', 'cushion_before', 'ci80', 'ci90', 'grandM
   assert.ok(!serialized.includes(forbidden), `lineup JSON must not contain ${forbidden}`);
 }
 
-console.log('ALL J30 MODEL LINEUP TESTS PASSED (15 rows matched glossary + blind checks green)');
+console.log('ALL J30 MODEL LINEUP TESTS PASSED (16 rows matched glossary + blind checks green)');

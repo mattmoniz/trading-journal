@@ -232,6 +232,24 @@ export const MODEL_LINEUP = [
     },
   },
   {
+    id: 'noise_band_hold',
+    plainName: 'Opening Breakout Held to Close (shadow)',
+    oldName: 'look-279 T3 / row 139 (J39)',
+    group: 'Tests running in shadow',
+    what: '09:30–11:00 open-noise breakout held to 15:55 ET',
+    lifecycle: 'SHADOW',
+    asOf: '2026-11-23',
+    cardId: null,
+    statusFrom: 'forwardVariants.noiseBandHold',
+    glossaryLine: 'First 09:30–11:00 ET breakout past trailing-20d open noise band, market entry, held to 15:55 ET with 1.5x ATR15 stop.',
+    docRef: 'docs/MM4_AND_FOLLOWUPS_2026_PREREG_20261123.md (T2 / FORWARD TRACKER)',
+    next: {
+      review: 'Blind counts only from 2026-11-24 until n = 60 fires or 2027-01-04 six-week cap; interim futility checks at n = 20 and n = 40.',
+      ifConfirmed: 'One-sided 95% day-block lower bound > 0, positive in both halves, and beats placebo: propose sealed look / Sim1 trial.',
+      ifFailed: 'Fails futility or 2027-01-04 / n=60 read: park open-noise-band hold-to-close.',
+    },
+  },
+  {
     id: 'swing10',
     plainName: 'Crowded-Levels Filter',
     oldName: 'swing10',
@@ -446,6 +464,21 @@ function deriveRowState(row, out) {
         const fires = Number(fsr.fires ?? 0);
         const tgt = Number(fsr.targetFires ?? fsr.target_fires ?? 150);
         const days = Number(fsr.days ?? 0);
+        const chipLabel = `TESTING ${fires}/${tgt}`;
+        return {
+          chipLabel,
+          chipTone: chipToneFor(chipLabel),
+          countText: `${fires}/${tgt} fires · ${days}d`,
+        };
+      }
+
+      case 'noise_band_hold': {
+        const fv = out.forwardVariants;
+        const nbh = fv?.noiseBandHold;
+        if (!fv || fv.state !== 'OK' || !nbh) return fallback;
+        const fires = Number(nbh.fires ?? 0);
+        const tgt = Number(nbh.targetFires ?? nbh.target_fires ?? 60);
+        const days = Number(nbh.days ?? 0);
         const chipLabel = `TESTING ${fires}/${tgt}`;
         return {
           chipLabel,
