@@ -4986,13 +4986,17 @@ function healthStripBox(d) {
     + '<div style="display:flex;gap:5px;flex-wrap:wrap">' + chips + '</div>' + fixBox + '</div>';
 }
 
-const SHADOW_CARD_IDS = ['sm-box', 'h60-box', 'fs-box', 'mh-box', 'av-box', 'oa-box', 'cs-box', 'lc-box', 'tc-box', 'tw-box', 'dc-box'];
+const SHADOW_CARD_IDS = ['sm-box', 'h60-box', 'fs-box', 'mr-box', 'vx-box', 'mh-box', 'av-box', 'oa-box', 'cs-box', 'lc-box', 'tc-box', 'tw-box', 'dc-box'];
 const EXEC_CARD_IDS = ['el-box', 'lm-delay', 'jh-box'];
 
 function monPulseMatrixHtml(d) {
   const L = (d && d.learning) || {};
-  const sm = L.structureModel, h60 = L.msmH60Watch, fs = L.fireSimBoard, mh = L.modelHistory, av = L.argonShadow;
+  const sm = L.structureModel, h60 = L.msmH60Watch, fs = L.fireSimBoard, mr = L.modelRShadow, vx = L.vxRegimeTags, mh = L.modelHistory, av = L.argonShadow;
   const oa = d && d.ovnArms, cs = L.capitulationShadow, lc = L.levelConfluence, tc = d && d.tellContext, dc = d && d.dayContext;
+  const mrS = mr && mr.summary || {};
+  const mrVal = !mr || mr.state === 'NO_DATA' ? 'not started' : mr.state !== 'OK' ? (mr.error || mr.state) : ((mrS.fires || 0) + ' fires · ' + (mrS.varVetoTotal || 0) + ' veto · ' + (mrS.halts || 0) + ' halts');
+  const vxTot = (vx && vx.total) || 0, vxUnk = vxTot > 0 ? Math.round(100 * ((vx && vx.unknownCount) || 0) / vxTot) : 0;
+  const vxVal = !vx || vx.state === 'NO_DATA' ? 'not started' : vx.state !== 'OK' ? (vx.error || vx.state) : (vxTot + ' tagged · ' + vxUnk + '% UNKNOWN');
   const row = (id, name, val, col) => '<div class="mon-pulse-row" onclick="rbGo(\'' + id + '\')">'
     + '<span style="font-weight:600;color:var(--text);white-space:nowrap;flex-shrink:0">' + name + '</span>'
     + '<span class="mono" style="color:' + (col || 'var(--dim)') + ';font-size:11.5px;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + val + ' &rsaquo;</span></div>';
@@ -5000,6 +5004,8 @@ function monPulseMatrixHtml(d) {
     row('sm-box', 'Next-hr range', sm && sm.state === 'OK' ? ((sm.era?.forwardDays || 0) + '/60 fwd · ' + (sm.daily?.length || 0) + 'd') : ((sm && sm.state) || 'no data'), sm && sm.state === 'OK' ? '#a78bfa' : '#f59e0b'),
     row('h60-box', '60-min model', h60 && h60.state === 'OK' ? ((h60.sessions || 0) + 'd · ' + (h60.fires || 0) + ' fires') : ((h60 && h60.state) || 'awaiting close'), h60 && h60.state === 'OK' ? '#f59e0b' : 'var(--dim)'),
     row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
+    row('mr-box', 'Risk model (shadow)', monEsc(mrVal), mr && mr.state === 'OK' ? (((mrS.breaches || 0) > 0 || mrS.haltedFinal) ? '#ef4444' : '#a78bfa') : '#f59e0b'),
+    row('vx-box', 'VX regime tags', monEsc(vxVal), vx && vx.state === 'OK' ? '#14b8a6' : '#f59e0b'),
     row('mh-box', 'Tested models', mh && (!mh.state || mh.state === 'OK') ? ((mh.charts || []).length + ' read tests') : ((mh && mh.state) || 'no data'), '#f59e0b'),
     row('av-box', 'Argon pullback', av && av.state === 'OK' ? ((av.daemon?.state || 'NO HB') + ' · ' + (av.forward?.cand?.n || 0) + '/' + (av.forward?.ffc?.n || 0)) : ((av && av.state) || 'no data'), av && av.daemon?.state === 'LIVE' ? '#22c55e' : '#f59e0b'),
     row('oa-box', 'OVN order-flow', oa && oa.state === 'OK' ? ('Res ' + (oa.research?.completeNights || 0) + '/15 · Live ' + (oa.live?.completeNights || 0)) : ((oa && oa.state) || 'no data'), oa && oa.state === 'OK' ? '#a78bfa' : '#f59e0b'),
@@ -5010,7 +5016,7 @@ function monPulseMatrixHtml(d) {
     row('dc-box', 'Day context', dc && dc.state === 'OK' ? ('ADR ' + Math.round(dc.adr || 0) + 'pt · ' + (dc.unfilledTotal || 0) + ' unfilled') : ((dc && dc.state) || 'no data'), dc && dc.state === 'OK' ? (dc.stale ? '#f59e0b' : '#3b82f6') : '#f59e0b'),
   ].join('');
   return '<div id="mon-pulse-matrix" class="mon-card" style="padding:8px 10px">'
-    + '<div class="mon-card-head" style="margin-bottom:4px"><div class="mon-card-head-left"><span class="mon-card-title">Background Pulse Matrix</span><span class="mon-card-status">tap row to open</span></div>' + monPill('11 monitors', '#8b5cf6') + '</div>'
+    + '<div class="mon-card-head" style="margin-bottom:4px"><div class="mon-card-head-left"><span class="mon-card-title">Background Pulse Matrix</span><span class="mon-card-status">tap row to open</span></div>' + monPill('13 monitors', '#8b5cf6') + '</div>'
     + '<div class="mon-sub" style="padding:2px 4px">' + rows + '</div></div>';
 }
 
@@ -5051,11 +5057,11 @@ function renderMonitor(d, err) {
     + '</div>';
 
   const shadowOpen = monOpenDets.has('mon-shadow-drawer');
-  const pulseBand = monBand('Tier 2 &mdash; Background Pulse', '11 shadow, model &amp; context monitors', '#8b5cf6');
+  const pulseBand = monBand('Tier 2 &mdash; Background Pulse', '13 shadow, model &amp; context monitors', '#8b5cf6');
   const shadowDrawer = '<details id="mon-shadow-drawer" data-det="mon-shadow-drawer" ontoggle="monTrackDet(this)"' + (shadowOpen ? ' open' : '') + ' class="mon-drawer" style="border-left:3px solid #8b5cf6">'
-    + '<summary>Shadow &amp; Context Cards <span class="mon-drawer-sub">11 detailed cards</span></summary>'
+    + '<summary>Shadow &amp; Context Cards <span class="mon-drawer-sub">13 detailed cards</span></summary>'
     + '<div style="margin-top:10px">'
-    + structureModelBox(d) + msmH60WatchBox(d) + fireSimBoardBox(d) + modelHistoryBox(d)
+    + structureModelBox(d) + msmH60WatchBox(d) + fireSimBoardBox(d) + modelRShadowBox(d) + vxRegimeTagsBox(d) + modelHistoryBox(d)
     + argonShadowBox(d) + ovnArmsBox(d) + capitulationShadowBox(d) + levelConfluenceBox(d)
     + tellContextBox(d) + tellShadowBox(d) + dayContextBox(d)
     + '</div></details>';
@@ -5319,13 +5325,36 @@ function applyMonFilter(d) {
 }
 function simForwardBox(d) {
   const f = d && d.learning && d.learning.simForwardTest, T = 'Sim1 forward test';
-  if (!f || f.state !== 'OK') return monBox('sft-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No forward-test data yet (fills at next build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>', { badge: 'Counts only', badgeColor: '#3b82f6' });
-  const streams = (f.streams || []).slice().sort((a, b) => ((b.resolved_filled || 0) / (b.readAt || f.readAt || 60)) - ((a.resolved_filled || 0) / (a.readAt || f.readAt || 60)) || (b.fires || 0) - (a.fires || 0));
-  const totalClosed = streams.reduce((a, s) => a + (s.resolved_filled || 0), 0), totalFires = streams.reduce((a, s) => a + (s.fires || 0), 0);
+  const fv = d && d.learning && d.learning.forwardVariants;
+  const sd = d && d.learning && d.learning.sim1Stepdown;
   const sRow = (name, sub, done, goal, extra) => {
     const safe = goal || 1, pct = Math.min(100, Math.round(100 * (done || 0) / safe)), tone = pct >= 100 ? '#22c55e' : (done > 0 ? '#3b82f6' : '#94a3b8');
     return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px"><span style="font-size:12.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + name + (sub ? ' <span style="font-weight:400;color:var(--dim);font-size:11.5px">' + sub + '</span>' : '') + '</span><span style="display:flex;align-items:center;gap:5px;flex-shrink:0"><b style="font-size:12.5px">' + (done || 0) + '/' + goal + '</b>' + monPill(pct + '%', tone) + '</span></div>' + monProg(done || 0, safe, tone, 4) + (extra ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + extra + '</div>' : '') + '</div>';
   };
+  const newRows = (function () {
+    const notStartedRow = (label) => '<div class="mon-sub" style="padding:5px 9px;margin-bottom:5px;display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="font-size:12.5px;font-weight:600">' + monEsc(label) + '</span>' + monPill('not started', '#94a3b8') + '</div>';
+    let h = '<div style="margin-top:8px;padding-top:7px;border-top:1px solid rgba(148,163,184,0.16)"><div style="font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em;margin-bottom:5px">Forward tests (new)</div>';
+    if (fv && fv.state === 'OK') {
+      const le = fv.laterEntry || {}, amt = le.amtTell || {}, vac = le.vacuumExp || {}, tr = fv.trun || {};
+      h += sRow('Later-entry AMT tell (J15)', (amt.days || 0) + '/' + (amt.targetDays || 25) + 'd', amt.fires || 0, amt.targetFires || 120,
+        'Vacuum ' + (vac.fires || 0) + '/' + (vac.targetFires || 200) + ' fires (' + (vac.days || 0) + '/' + (vac.targetDays || 25) + 'd) · sessions ' + (le.tradingSessions || 0) + '/' + (le.targetFallbackSessions || 60) + ' · ' + (le.readyForRead ? 'READY FOR READ' : 'earliest ' + monEsc(le.earliestDate || '2027-01-08')));
+      h += sRow('T-run exit (J15)', (tr.days || 0) + '/' + (tr.targetDays || 40) + 'd', tr.activatedRunners || 0, tr.targetActivatedRunners || 60,
+        (tr.fires || 0) + ' fires · ' + (tr.t1Touches || 0) + ' T1 touches · clean RTH ' + (tr.cleanRthSessions || 0) + '/' + (tr.targetCleanRthSessions || 60) + ' · ' + (tr.readyForRead ? 'READY FOR READ' : 'earliest ' + monEsc(tr.earliestDate || '2027-01-08')));
+    } else {
+      h += notStartedRow('Later-entry shadow (J15)') + notStartedRow('T-run exit (J15)');
+    }
+    if (sd && sd.state === 'OK') {
+      const dem = Array.isArray(sd.demoted) ? sd.demoted : [];
+      h += '<div class="mon-sub" style="padding:5px 9px;margin-bottom:5px"><div style="display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="font-size:12.5px;font-weight:600">Sim1 step-down (J16) <span style="font-weight:400;color:var(--dim);font-size:11.5px">' + (sd.evaluated || 0) + ' MM types</span></span>' + monPill(dem.length ? dem.length + ' DEMOTED' : '0 demoted', dem.length ? '#ef4444' : '#22c55e') + '</div>'
+        + '<div style="font-size:11.5px;color:var(--dim);margin-top:2px">' + (sd.ok || 0) + ' &ge;20 fills · ' + (sd.insufficient || 0) + ' &lt;20 fills · ' + (sd.suppressed || 0) + ' suppressed · ' + (sd.wouldDemoteEvCount || 0) + ' log-only EV · last ' + monEsc(sd.latestRunDate || 'n/a') + (dem.length ? ' · <span style="color:#ef4444">demoted: ' + monEsc(dem.join(', ')) + '</span>' : '') + '</div></div>';
+    } else {
+      h += notStartedRow('Sim1 step-down (J16)');
+    }
+    return h + '</div>';
+  })();
+  if (!f || f.state !== 'OK') return monBox('sft-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!f ? 'No forward-test data yet (fills at next build).' : 'Unavailable: ' + monEsc(f.error || f.state)) + '</div>' + newRows, { badge: 'Counts only', badgeColor: '#3b82f6' });
+  const streams = (f.streams || []).slice().sort((a, b) => ((b.resolved_filled || 0) / (b.readAt || f.readAt || 60)) - ((a.resolved_filled || 0) / (a.readAt || f.readAt || 60)) || (b.fires || 0) - (a.fires || 0));
+  const totalClosed = streams.reduce((a, s) => a + (s.resolved_filled || 0), 0), totalFires = streams.reduce((a, s) => a + (s.fires || 0), 0);
   const renderStreamRow = (s) => sRow(monEsc(s.name), monEsc(s.session), s.resolved_filled || 0, s.readAt || f.readAt || 60, (s.fires || 0) + ' fires (' + (s.live || 0) + ' live, ' + (s.shadowed || 0) + ' shadow)' + (s.closed_without_fill ? ' · <span style="color:#f59e0b">' + s.closed_without_fill + ' no-fill</span>' : '') + (s.active ? '' : ' · <span style="color:#ef4444">exemption removed</span>'));
   const activeStreams = streams.filter(s => (s.fires || 0) > 0);
   const zeroStreams = streams.filter(s => !(s.fires > 0));
@@ -5338,7 +5367,7 @@ function simForwardBox(d) {
   const g = f.guard || {}, gr = sRow('Entry drift guard', 'log', g.filled_entries || 0, g.readAt || 30, 'skip ' + (g.would_skip || 0) + ' · stale ' + (g.stale || 0))
     + (f.dayRegime ? sRow('Day regime log', 'gap+density', f.dayRegime.forwardDays, f.dayRegime.readAt, 'gap down ' + f.dayRegime.gapDown + ' · dense ' + f.dayRegime.dense) : '');
   const det = '<div>Counts only until each read (no results shown before it). Started ' + monEsc(String(f.start || '').slice(0, 16)) + ' ET.</div>' + (f.next || []).map(x => '<div>' + monEsc(x) + '</div>').join('');
-  return monBox('sft-box', T, activeHtml + zeroFold + gr + monCardDet('sft-det', 'Details &amp; next step', det), {
+  return monBox('sft-box', T, activeHtml + zeroFold + gr + newRows + monCardDet('sft-det', 'Details &amp; next step', det), {
     status: streams.length + ' streams · ' + totalClosed + ' closed (' + totalFires + ' fires)',
     badge: 'Counts only · P&L blind',
     badgeColor: '#3b82f6',
@@ -5591,6 +5620,83 @@ function fireSimBoardBox(d) {
     status: mm ? ('Market mechanics ' + mm.n_fires + ' fires &middot; mean ' + usd(mm.grandMean)) : (Number(simN).toLocaleString('en-US') + ' fires &middot; mean ' + usd(f.grandMean)),
     badge: 'Watch only',
     badgeColor: '#8b5cf6',
+  });
+}
+function modelRShadowBox(d) {
+  const mr = d && d.learning && d.learning.modelRShadow, T = 'Risk model (shadow)';
+  const nx = mr && mr.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(mr.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(mr.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(mr.next.ifFailed) + '</div></div>' : '';
+  if (!mr || mr.state === 'NO_DATA') {
+    const det = (mr && mr.rule ? '<div>' + monEsc(mr.rule) + '</div>' : '') + nx;
+    return monBox('mr-box', T, '<div style="font-size:12.5px;color:#f59e0b">not started (no scratch/fire_sim/model_r_shadow.json yet).</div>' + monCardDet('mr-det', 'Details &amp; next step', det), {
+      status: 'not started',
+      badge: 'Counts only · Shadow',
+      badgeColor: '#f59e0b',
+    });
+  }
+  if (mr.state !== 'OK') return monBox('mr-box', T, '<div style="font-size:12.5px;color:#f59e0b">Unavailable: ' + monEsc(mr.error || mr.state) + '</div>', { badge: 'Unavailable', badgeColor: '#f59e0b' });
+  const s = mr.summary || {}, vMap = s.varVetoByReason || {}, p = mr.params || {};
+  const hasAlert = (s.breaches || 0) > 0 || Boolean(s.haltedFinal);
+  const kEntries = Object.entries(s.kShadowDist || {}).sort((a, b) => Number(a[0]) - Number(b[0]));
+  const kStr = kEntries.length ? kEntries.map(([k, v]) => 'K=' + monEsc(k) + ': ' + v).join(' · ') : 'none yet';
+  const VETO = [['cushion', 'Cushion <= 0'], ['var_missing', 'VaR missing'], ['ev_non_positive', 'EV <= 0'], ['trade_sd_missing', 'Trade SD missing'], ['budget_full', 'Budget full']];
+  const kpis = '<div class="mon-kpi-grid">'
+    + monKpi('Fires (' + (mr.forwardStart || '2026-11-23') + '+)', s.fires || 0, (s.taken || 0) + ' taken · ' + (mr.days || 0) + 'd' + (mr.latestSession ? ' · last ' + monEsc(mr.latestSession) : ''))
+    + monKpi('VAR_VETO', s.varVetoTotal || 0, 'halts ' + (s.halts || 0) + ' · kills ' + (s.intradayKills || 0) + ' · breaches ' + (s.breaches || 0), hasAlert ? '#ef4444' : null)
+    + '</div>';
+  const rows = '<div class="mon-sub">'
+    + monRow('K_shadow distribution', '<b>' + kStr + '</b>')
+    + monRow('Evaluation halt state', '<b style="color:' + (s.haltedFinal ? '#ef4444' : '#22c55e') + '">' + (s.haltedFinal ? 'HALTED' : 'ACTIVE') + '</b>')
+    + VETO.map(([k, lbl]) => monRow('VAR_VETO · ' + lbl, String(vMap[k] || 0))).join('')
+    + '</div>';
+  const det = (mr.rule ? '<div>' + monEsc(mr.rule) + '</div>' : '')
+    + (mr.params ? '<div>Params: c_max=' + monEsc(p.c_max ?? '--') + ', K_cap=' + monEsc(p.k_cap ?? '--') + ', kelly=' + monEsc(p.kelly_frac ?? '--') + ', min_var_samples=' + monEsc(p.min_var_samples ?? '--') + '.</div>' : '')
+    + nx + (mr.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('mr-box', T, kpis + rows + monCardDet('mr-det', 'Details &amp; next step', det), {
+    status: (s.fires || 0) + ' fires · ' + (s.taken || 0) + ' taken · ' + (s.varVetoTotal || 0) + ' veto · ' + (s.halts || 0) + ' halts',
+    badge: 'Counts only · Shadow',
+    badgeColor: hasAlert ? '#ef4444' : '#8b5cf6',
+  });
+}
+function vxRegimeTagsBox(d) {
+  const vx = d && d.learning && d.learning.vxRegimeTags, T = 'VX regime tags';
+  const nx = vx && vx.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(vx.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(vx.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(vx.next.ifFailed) + '</div></div>' : '';
+  if (!vx || vx.state === 'NO_DATA') {
+    const det = (vx && vx.rule ? '<div>' + monEsc(vx.rule) + '</div>' : '') + nx;
+    return monBox('vx-box', T, '<div style="font-size:12.5px;color:#f59e0b">not started (fire_vx_tags table has no data yet).</div>' + monCardDet('vx-det', 'Details &amp; next step', det), {
+      status: 'not started',
+      badge: 'Counts only · Tag logger',
+      badgeColor: '#f59e0b',
+    });
+  }
+  if (vx.state !== 'OK') return monBox('vx-box', T, '<div style="font-size:12.5px;color:#f59e0b">Unavailable: ' + monEsc(vx.error || vx.state) + '</div>', { badge: 'Unavailable', badgeColor: '#f59e0b' });
+  const tot = vx.total || 0, br = vx.byRegime || {}, bk = vx.byKind || {}, bkr = vx.byKindRegime || {};
+  const unkPct = tot > 0 ? Math.round((1000 * (vx.unknownShare || 0)) / 10) : 0;
+  const latest = vx.latestFiredAt ? String(vx.latestFiredAt).slice(0, 16) : (vx.latestTagAt ? String(vx.latestTagAt).slice(0, 19).replace('T', ' ') : 'none');
+  const REGS = [['STRESS', '#ef4444'], ['CONTANGO', '#22c55e'], ['NEUTRAL', '#3b82f6'], ['UNKNOWN', '#f59e0b']];
+  const KINDS = [['MARKET_MECHANICS', 'Market mechanics'], ['LEVEL', 'Level'], ['STRUCTURE', 'Structure'], ['OTHER', 'Other']];
+  const kpis = '<div class="mon-kpi-grid">'
+    + monKpi('Tagged (' + (vx.since || '11-22 18:00') + '+)', tot, 'latest ' + monEsc(latest))
+    + monKpi('UNKNOWN share', unkPct + '%', (vx.unknownCount || 0) + ' of ' + tot, unkPct > 20 ? '#f59e0b' : null)
+    + '</div>';
+  const regBox = '<div class="mon-sub" style="margin-bottom:6px">' + REGS.map(([r, col]) => {
+    const cnt = br[r] || 0, pct = tot > 0 ? Math.round((100 * cnt) / tot) : 0;
+    return '<div style="padding:2px 0">' + monRow('<b style="color:' + col + '">' + r + '</b>', '<b>' + cnt + '</b> <span style="color:var(--dim)">(' + pct + '%)</span>') + monProg(cnt, tot || 1, col, 4) + '</div>';
+  }).join('') + '</div>';
+  const kindBox = '<div class="mon-sub" style="margin-bottom:6px"><div style="font-size:11px;color:var(--dim);font-weight:600;margin-bottom:3px">By setup kind (counts only)</div>'
+    + KINDS.map(([k, lbl]) => {
+      const kr = bkr[k] || {}, sub = REGS.map(([rk]) => rk[0] + ':' + (kr[rk] || 0)).join(' ');
+      return monRow(lbl, '<b>' + (bk[k] || 0) + '</b> <span style="color:var(--dim);font-size:11px">(' + sub + ')</span>');
+    }).join('') + '</div>';
+  const reasons = vx.unknownReasons || [];
+  const unkBox = reasons.length ? '<div class="mon-sub"><div style="font-size:11px;color:#f59e0b;font-weight:600;margin-bottom:2px">UNKNOWN reasons</div>'
+    + monShowAll('vx-unk', reasons, 4, 'reasons', r => '<div style="font-size:12px;display:flex;justify-content:space-between;padding:2px 0;border-top:1px solid rgba(148,163,184,0.1)"><span class="mono">' + monEsc(r.reason) + '</span><b>' + r.count + '</b></div>') + '</div>' : '';
+  const det = (vx.rule ? '<div>' + monEsc(vx.rule) + '</div>' : '')
+    + (vx.latestTagAt ? '<div>Latest tagged_at: ' + monEsc(vx.latestTagAt) + '</div>' : '')
+    + nx + (vx.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
+  return monBox('vx-box', T, kpis + regBox + kindBox + unkBox + monCardDet('vx-det', 'Details &amp; next step', det), {
+    status: tot > 0 ? (tot + ' tagged · ' + unkPct + '% UNKNOWN · last ' + monEsc(latest)) : ('0 tagged since ' + monEsc(vx.since || '2026-11-22 18:00')),
+    badge: 'Counts only · Tag logger',
+    badgeColor: '#14b8a6',
   });
 }
 function modelHistoryBox(d) {
