@@ -1,9 +1,10 @@
-"""Daily cumulative simulated P&L series (REALISTIC and STRESS, 1 MNQ) for all simulable fires.
-Uses the exact same filters and blind SIM_FORWARD_TEST masking as leaderboard.py.
+"""Daily cumulative simulated P&L series (LIVE headline, plus REALISTIC fast-fill and STRESS slow-fill, 1 MNQ)
+for all simulable fires. Uses the exact same filters and blind SIM_FORWARD_TEST masking as leaderboard.py.
 
 Output: scratch/fire_sim/cum_pnl.json (compact date-aligned arrays):
+  - headline_band: 'live' (or 'realistic' if dollars_LIVE absent)
   - dates: sorted session_date list
-  - realistic / stress:
+  - live / realistic / stress:
       all: cumulative $ array across all simulable fires
       kinds: { MARKET_MECHANICS, LEVEL, STRUCTURE }
       families: { <mm_family>: [...] }
@@ -70,6 +71,8 @@ def build_cum_pnl(sim_path, out_path=None, fires_path=None):
     if len(mm_df) > 0:
         mm_df['mm_fam'] = mm_df['mm_family'].where(mm_df['mm_family'].notna(), mm_df['setup_type']).astype(str)
 
+    has_live = 'dollars_LIVE' in sdf.columns and bool(sdf['dollars_LIVE'].notna().any())
+    live = _band_payload(sdf, mm_df, dates, 'dollars_LIVE') if has_live else None
     realistic = _band_payload(sdf, mm_df, dates, 'dollars_R')
     stress_col = 'dollars_S' if 'dollars_S' in sdf.columns else 'dollars_R'
     stress = _band_payload(sdf, mm_df, dates, stress_col)
@@ -79,6 +82,7 @@ def build_cum_pnl(sim_path, out_path=None, fires_path=None):
 
     out = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+        'headline_band': 'live' if has_live else 'realistic',
         'unit': '$ cumulative, 1 MNQ',
         'dates': dates,
         'counts': {
@@ -94,6 +98,8 @@ def build_cum_pnl(sim_path, out_path=None, fires_path=None):
         'realistic': realistic,
         'stress': stress,
     }
+    if live is not None:
+        out['live'] = live
 
     if out_path:
         os.makedirs(os.path.dirname(out_path), exist_ok=True)
@@ -108,9 +114,10 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'cum_pnl.json'))
     args = ap.parse_args()
     out = build_cum_pnl(args.sim, args.out, fires_path=args.fires)
+    l_all = out['live']['all'][-1] if out.get('live') and out['live']['all'] else None
     r_all = out['realistic']['all'][-1] if out['realistic']['all'] else None
     s_all = out['stress']['all'][-1] if out['stress']['all'] else None
-    print(f"Wrote {args.out}: days={out['counts']['days']}, n_fires={out['counts']['n_fires']}, setups={out['counts']['n_setups']}, families={out['counts']['n_families']}, blind_masked={out['counts']['blind_masked']}, final_R={r_all}, final_S={s_all}")
+    print(f"Wrote {args.out}: days={out['counts']['days']}, n_fires={out['counts']['n_fires']}, setups={out['counts']['n_setups']}, families={out['counts']['n_families']}, blind_masked={out['counts']['blind_masked']}, headline={out['headline_band']}, final_LIVE={l_all}, final_R={r_all}, final_S={s_all}")
 
 
 if __name__ == '__main__':

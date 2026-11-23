@@ -5003,7 +5003,7 @@ function monPulseMatrixHtml(d) {
   const rows = [
     row('sm-box', 'Next-hr range', sm && sm.state === 'OK' ? ((sm.era?.forwardDays || 0) + '/60 fwd · ' + (sm.daily?.length || 0) + 'd') : ((sm && sm.state) || 'no data'), sm && sm.state === 'OK' ? '#a78bfa' : '#f59e0b'),
     row('h60-box', '60-min model', h60 && h60.state === 'OK' ? ((h60.sessions || 0) + 'd · ' + (h60.fires || 0) + ' fires') : ((h60 && h60.state) || 'awaiting close'), h60 && h60.state === 'OK' ? '#f59e0b' : 'var(--dim)'),
-    row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
+    row('fs-box', 'Every-fire sim', fs && fs.state === 'OK' ? ('MM ' + (fs.marketMechanics?.n_fires ?? fs.counts?.clean_simulable ?? 0) + ' · ' + (fs.headlineBand || 'REALISTIC') + ' ' + monMoney(fs.marketMechanics?.grandMean ?? fs.grandMean) + '/tr') : ((fs && fs.state) || 'no data'), fs && fs.state === 'OK' ? '#38bdf8' : '#f59e0b'),
     row('mr-box', 'Risk model (shadow)', monEsc(mrVal), mr && mr.state === 'OK' ? (((mrS.breaches || 0) > 0 || mrS.haltedFinal) ? '#ef4444' : '#a78bfa') : '#f59e0b'),
     row('vx-box', 'VX regime tags', monEsc(vxVal), vx && vx.state === 'OK' ? '#14b8a6' : '#f59e0b'),
     row('mh-box', 'Tested models', mh && (!mh.state || mh.state === 'OK') ? ((mh.charts || []).length + ' read tests') : ((mh && mh.state) || 'no data'), '#f59e0b'),
@@ -5410,7 +5410,7 @@ function capitulationShadowBox(d) {
 }
 // Every-fire tick simulation + hierarchical EB shrinkage leaderboard card (2026-11-18). Keep all computed numbers/CIs intact; fold prose & long lists.
 let fsChartMode = 'kinds';
-let fsChartBand = 'realistic';
+let fsChartBand = 'live';
 function fsSetChart(mode, band, range) {
   if (mode) fsChartMode = mode;
   if (band) fsChartBand = band;
@@ -5437,7 +5437,9 @@ function renderFsCumCanvas(d) {
 }
 function fsCumChartHtml(cumPnl) {
   if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) { lastFsChartPayload = null; return ''; }
-  const allDates = cumPnl.dates, bObj = cumPnl[fsChartBand] || cumPnl.realistic || {};
+  const hasLive = Boolean(cumPnl.live);
+  const activeBand = (fsChartBand === 'live' && !hasLive) ? 'realistic' : fsChartBand;
+  const allDates = cumPnl.dates, bObj = cumPnl[activeBand] || cumPnl.live || cumPnl.realistic || {};
   const nBack = { '1w': 5, '1m': 22, '3m': 66, 'all': allDates.length }[fsRangeFilter] || allDates.length;
   const win = sliceSeriesWindow(allDates, nBack);
   const startIdx = win.startIdx, dates = win.dates;
@@ -5507,8 +5509,9 @@ function fsCumChartHtml(cumPnl) {
     + btn('3M', fsRangeFilter === '3m', "fsSetChart(null,null,'3m')")
     + btn('All', fsRangeFilter === 'all', "fsSetChart(null,null,'all')") + '</div>'
     + '<div style="display:flex;gap:4px">'
-    + btn('REALISTIC', fsChartBand === 'realistic', "fsSetChart(null,'realistic',null)")
-    + btn('STRESS', fsChartBand === 'stress', "fsSetChart(null,'stress',null)") + '</div></div>';
+    + (hasLive ? btn('LIVE', activeBand === 'live', "fsSetChart(null,'live',null)") : '')
+    + btn('Fast fill', activeBand === 'realistic', "fsSetChart(null,'realistic',null)")
+    + btn('Slow fill', activeBand === 'stress', "fsSetChart(null,'stress',null)") + '</div></div>';
   const note = '<div style="font-size:11.5px;color:var(--dim);margin-top:4px">simulated with each fire\'s own stop / target / expiry or designed timer exit; live Sim1 forward-test fires excluded until their read</div>';
   return '<div class="mon-sub" style="margin-bottom:6px">' + ctrls + '<canvas id="fs-cum-canvas" class="equity" style="height:170px;margin:4px 0 6px"></canvas>' + legHtml + note + '</div>';
 }
@@ -5542,15 +5545,21 @@ function fireSimBoardBox(d) {
       + '<div style="position:absolute;left:calc(' + mP.toFixed(1) + '% - 2px);top:-1px;width:4px;height:8px;background:#f1f5f9;border-radius:2px"></div></div>';
   };
   const simN = c.clean_simulable != null ? c.clean_simulable : (c.clean_unmasked || 0);
+  const bandLabel = f.headlineBand || 'REALISTIC';
   const mm = f.marketMechanics, lv = f.level, st = f.structure, oth = f.other;
   const primaryTree = (mm && mm.familyTree) || f.familyTree || [];
   const primaryMean = mm ? mm.grandMean : f.grandMean;
+  const fastMean = mm ? mm.fastFillMean : f.fastFillMean;
+  const slowMean = mm ? mm.slowFillMean : f.slowFillMean;
   const primaryN = mm ? mm.n_fires : simN;
   const mmTau = fmtTau2((mm && mm.tau2) || f.tau2), lvTau = fmtTau2(lv && lv.tau2), stTau = fmtTau2(st && st.tau2), othTau = fmtTau2(oth && oth.tau2);
+  const mmMeanSub = (fastMean != null || slowMean != null)
+    ? ('fast fill ' + usd(fastMean) + ' &middot; slow fill ' + usd(slowMean))
+    : monEsc((c.session_min || '--') + '..' + (c.session_max || '--'));
   const kpis = '<div class="mon-kpi-grid">'
     + monKpi('Market mechanics', Number(primaryN).toLocaleString('en-US'), mm ? (mm.n_setups + ' setups &middot; ' + primaryTree.length + ' families') : ((f.rthCount || 0) + ' RTH &middot; ' + (f.globexCount || 0) + ' GBX'))
-    + monKpi('MM mean', usd(primaryMean), monEsc((c.session_min || '--') + '..' + (c.session_max || '--')), tone(primaryMean))
-    + monKpi('Total simulable', Number(simN).toLocaleString('en-US'), (f.rthCount || 0) + ' RTH &middot; ' + (f.globexCount || 0) + ' GBX')
+    + monKpi('MM mean (' + monEsc(bandLabel) + ')', usd(primaryMean), mmMeanSub, tone(primaryMean))
+    + monKpi('Total simulable', Number(simN).toLocaleString('en-US'), (f.rthCount || 0) + ' RTH &middot; ' + (f.globexCount || 0) + ' GBX &middot; ' + monEsc((c.session_min || '--') + '..' + (c.session_max || '--')))
     + monKpi('Blind masked', c.blind_masked || 0, (c.excluded_non_simulable || 0) + ' non-simulable')
     + (ov ? monKpi('Live gap (n=' + ov.n + ')', usd(ov.median_gap) + '/tr', g.fillAgreement ? 'fill agree ' + Math.round((g.fillAgreement.agreement_rate || 0) * 100) + '%' : '', tone(ov.median_gap)) : '')
     + '</div>';
@@ -5562,6 +5571,13 @@ function fireSimBoardBox(d) {
       const top = (fam.top || []).map(s => monEsc(s.setup_type) + (s.approximate ? ' [approx]' : '') + ' ' + usd(s.shrunk_mean) + ' ' + (ciStr(s.ci80) || '') + ' (n=' + s.n + ')').join(' &middot; ');
       const bot = (fam.bottom || []).map(s => monEsc(s.setup_type) + (s.approximate ? ' [approx]' : '') + ' ' + usd(s.shrunk_mean) + ' ' + (ciStr(s.ci80) || '') + ' (n=' + s.n + ')').join(' &middot; ');
       const rCi = ciStr(fam.raw_day_block_ci), fCi = ciStr(fam.ci80);
+      const secHtml = (fam.fastFill || fam.slowFill)
+        ? '<div style="font-size:11px;color:var(--dim);margin-top:2px">'
+          + (fam.fastFill ? 'fast fill (REALISTIC) <b style="color:' + tone(fam.fastFill.shrunk_mean) + '">' + usd(fam.fastFill.shrunk_mean) + '</b>' : '')
+          + (fam.fastFill && fam.slowFill ? ' &middot; ' : '')
+          + (fam.slowFill ? 'slow fill (STRESS) <b style="color:' + tone(fam.slowFill.shrunk_mean) + '">' + usd(fam.slowFill.shrunk_mean) + '</b>' : '')
+          + '</div>'
+        : '';
       return '<div class="mon-sub" style="padding:5px 9px;margin-bottom:4px">'
         + '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">'
         + '<span style="display:flex;align-items:center;gap:5px;min-width:0"><b style="font-size:12px">' + monEsc(name) + '</b>' + (fam.approximate ? monPill('approximate', '#f59e0b') : '') + '</span>'
@@ -5572,6 +5588,7 @@ function fireSimBoardBox(d) {
         + (fCi ? '<span style="font-size:11px;color:var(--dim)">' + fCi + '</span>' : '')
         + '</span></div>'
         + (fam.approximate && fam.approximate_reason ? '<div style="font-size:11px;color:#f59e0b;margin-top:2px">' + monEsc(fam.approximate_reason) + '</div>' : '')
+        + secHtml
         + ((top || bot) ? '<details style="margin-top:2px"><summary style="cursor:pointer;font-size:11.5px;color:var(--dim);list-style-position:inside">raw ' + usd(fam.raw_mean) + (rCi ? ' ' + rCi : '') + ' &middot; setups</summary>' + (top ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#22c55e">Top:</b> ' + top + '</div>' : '') + (bot ? '<div style="font-size:11.5px;color:var(--dim);margin-top:2px"><b style="color:#ef4444">Bottom:</b> ' + bot + '</div>' : '') + '</details>' : '')
         + '</div>';
     });
@@ -5617,7 +5634,7 @@ function fireSimBoardBox(d) {
   const nx = f.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(f.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(f.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(f.next.ifFailed) + '</div></div>' : '';
   const det = '<div>' + monEsc(f.simModelNote || "Simulated with each fire's own stop / target / expiry; breakeven moves, trails and placeholder-target setups are NOT modeled.") + '</div>' + tauSummary + approxHtml + gapFull + excl + blind + nx + (f.notes || []).map(n => '<div>' + monEsc(n) + '</div>').join('');
   return monBox('fs-box', T, kpis + chartHtml + fams + lvFold + stFold + othFold + lcFold + monCardDet('fs-det', 'Details, tau&sup2;, live gap, blind streams &amp; next step', det), {
-    status: mm ? ('Market mechanics ' + mm.n_fires + ' fires &middot; mean ' + usd(mm.grandMean)) : (Number(simN).toLocaleString('en-US') + ' fires &middot; mean ' + usd(f.grandMean)),
+    status: mm ? ('Market mechanics ' + mm.n_fires + ' fires &middot; ' + monEsc(bandLabel) + ' ' + usd(mm.grandMean)) : (Number(simN).toLocaleString('en-US') + ' fires &middot; ' + monEsc(bandLabel) + ' ' + usd(f.grandMean)),
     badge: 'Watch only',
     badgeColor: '#8b5cf6',
   });

@@ -134,7 +134,7 @@ def run_sim(
     log_look=True,
     print_globex_sample=False,
     now_utc_us=None,
-    bands=('R', 'S'),
+    bands=('R', 'S', 'LIVE'),
     live_lag_path=None,
 ):
     t0 = time.monotonic()
@@ -250,7 +250,15 @@ def run_sim(
             live_delay_s = np.nan
             if 'LIVE' in bands_norm:
                 info = lag_cls[str(r.setup_type)]
-                live_delay_s, _ = resolve_live_delay(info['family'], info['source'], live_lag)
+                if info['source'] == 'sidecar':
+                    fire_source = 'sidecar'
+                elif pd.notna(r.create_lag_min) and abs(float(r.create_lag_min)) < 1e-6:
+                    fire_source = 'now_stamped'
+                elif pd.notna(r.create_lag_min):
+                    fire_source = 'acd'
+                else:
+                    fire_source = info['source']
+                live_delay_s, _ = resolve_live_delay(info['family'], fire_source, live_lag)
                 rec['delay_s_LIVE'] = float(live_delay_s)
 
             if not valid_geom:
@@ -344,7 +352,7 @@ def main():
     ap.add_argument('--out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'fire_sim_outcomes.parquet'))
     ap.add_argument('--watermark', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'watermark.txt'))
     ap.add_argument('--backfill-from', default=None)
-    ap.add_argument('--bands', default='R,S', help='Comma-separated bands to simulate (default: R,S; opt-in: R,S,LIVE)')
+    ap.add_argument('--bands', default='R,S,LIVE', help='Comma-separated bands to simulate (default: R,S,LIVE)')
     ap.add_argument('--live-lag', default=DEFAULT_LIVE_LAG, help='Path to live_lag.json when LIVE band is enabled')
     ap.add_argument('--no-log-look', action='store_true')
     ap.add_argument('--print-globex-sample', action='store_true')

@@ -42,7 +42,7 @@ def resolve_live_delay(family, source, live_lag, min_n=10):
     eff_min_n = int(live_lag.get('minFamilyN', min_n))
     fams = live_lag.get('families', live_lag)
     entry = fams.get(family) if isinstance(fams, dict) else None
-    if isinstance(entry, dict) and entry.get('n', 0) >= eff_min_n and entry.get('p50') is not None:
+    if isinstance(entry, dict) and entry.get('n', 0) >= eff_min_n and entry.get('p50') is not None and entry.get('source') in (None, source):
         return float(entry['p50']), False
     by_src = live_lag.get('by_source', {})
     src_entry = by_src.get(source)

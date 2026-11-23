@@ -69,6 +69,7 @@ done
 $G scripts/msm/forward_h60.py --model sf --count || echo "h60 watch: --count FAILED (non-fatal)"
 # Every-fire simulation + shrinkage leaderboard (2026-11-18, user "Yes. Build it."; telemetry only). Incremental: only ended sessions after the watermark. Non-fatal.
 node scripts/fire_sim/extract_fires.mjs --from 2026-06-15 --to "$D" --out scratch/fire_sim/fires.parquet > /dev/null || echo "fire_sim: extract FAILED (non-fatal)"
+node scripts/fire_sim/live_lag.mjs > /dev/null || echo "fire_sim: live_lag FAILED (non-fatal)"
 $G scripts/fire_sim/simulate_fires.py || echo "fire_sim: simulate FAILED (non-fatal)"
 node scripts/fire_sim/load_to_db.mjs || echo "fire_sim: load FAILED (non-fatal)"
 node scripts/fire_sim/live_gap.mjs || echo "fire_sim: live_gap FAILED (non-fatal)"

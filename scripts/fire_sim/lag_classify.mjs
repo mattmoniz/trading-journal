@@ -14,9 +14,22 @@ export const SIDECAR_PREFIXES = Object.freeze([
   'STACK_VOL_BREAK_LIVE_',
 ]);
 
-export function classifyLagSource(setupType) {
+// Setups whose primary live insert stamps fired_at with NOW() rather than bar start:
+//   - GLOBEX_VWAP_FADE_ and GLOBEX_VWAP_MAGNET_ via detectGlobexSetup() (server/routes/acd.js:985-993).
+//   - RTH_VWAP_FADE_ primary winner uses firedAtTs (acd.js:6247-6268); only cluster siblings
+//     (acd.js:4270-4276) and suppressed-audit rows (acd.js:4790-4798) use NOW().
+//   - VWAP_MAGNET_ uses firedAtTs via shadowPersister.js:183-195 (never NOW()).
+export const NOW_STAMPED_PREFIXES = Object.freeze([
+  'GLOBEX_VWAP_FADE_',
+  'GLOBEX_VWAP_MAGNET_',
+]);
+
+export function classifyLagSource(setupType, { isNowStamped = null } = {}) {
   const st = String(setupType || '');
-  return SIDECAR_PREFIXES.some((p) => st.startsWith(p)) ? 'sidecar' : 'acd';
+  if (SIDECAR_PREFIXES.some((p) => st.startsWith(p))) return 'sidecar';
+  if (isNowStamped === true) return 'now_stamped';
+  if (isNowStamped === false) return 'acd';
+  return NOW_STAMPED_PREFIXES.some((p) => st.startsWith(p)) ? 'now_stamped' : 'acd';
 }
 
 export function classifyLagFamily(setupType) {
@@ -35,10 +48,10 @@ export function classifyLagFamily(setupType) {
   return st.replace(/_(LONG|SHORT)$/, '');
 }
 
-export function classifyLagSetup(setupType) {
+export function classifyLagSetup(setupType, opts = {}) {
   return {
     family: classifyLagFamily(setupType),
-    source: classifyLagSource(setupType),
+    source: classifyLagSource(setupType, opts),
   };
 }
 

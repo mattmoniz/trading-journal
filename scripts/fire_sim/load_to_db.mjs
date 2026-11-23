@@ -28,6 +28,7 @@ INSERT INTO fire_sim_outcomes (
   is_sim_forward, sim_forward_added_date, sim_exit_model, valid_geometry,
   filled_r, fill_mode_r, outcome_r, dollars_r, entry_r, exit_r, t_entry_r, t_exit_r, mae_pts_r, mfe_pts_r,
   filled_s, fill_mode_s, outcome_s, dollars_s, entry_s, exit_s, t_entry_s, t_exit_s, mae_pts_s, mfe_pts_s,
+  filled_l, fill_mode_l, outcome_l, dollars_l, entry_l, exit_l, t_entry_l, t_exit_l, mae_pts_l, mfe_pts_l,
   simulated_at
 )
 SELECT
@@ -44,6 +45,10 @@ SELECT
   NULLIF(r->>'entry_S', '')::double precision, NULLIF(r->>'exit_S', '')::double precision,
   NULLIF(r->>'t_entry_S', '')::double precision, NULLIF(r->>'t_exit_S', '')::double precision,
   NULLIF(r->>'mae_pts_S', '')::double precision, NULLIF(r->>'mfe_pts_S', '')::double precision,
+  COALESCE((r->>'filled_LIVE')::boolean, false), r->>'fill_mode_LIVE', r->>'outcome_LIVE', NULLIF(r->>'dollars_LIVE', '')::double precision,
+  NULLIF(r->>'entry_LIVE', '')::double precision, NULLIF(r->>'exit_LIVE', '')::double precision,
+  NULLIF(r->>'t_entry_LIVE', '')::double precision, NULLIF(r->>'t_exit_LIVE', '')::double precision,
+  NULLIF(r->>'mae_pts_LIVE', '')::double precision, NULLIF(r->>'mfe_pts_LIVE', '')::double precision,
   (r->>'simulated_at')::timestamptz
 FROM jsonb_array_elements($1::jsonb) AS r
 ON CONFLICT (setup_id, sim_version) DO UPDATE SET
@@ -74,6 +79,16 @@ ON CONFLICT (setup_id, sim_version) DO UPDATE SET
   t_exit_s = EXCLUDED.t_exit_s,
   mae_pts_s = EXCLUDED.mae_pts_s,
   mfe_pts_s = EXCLUDED.mfe_pts_s,
+  filled_l = EXCLUDED.filled_l,
+  fill_mode_l = EXCLUDED.fill_mode_l,
+  outcome_l = EXCLUDED.outcome_l,
+  dollars_l = EXCLUDED.dollars_l,
+  entry_l = EXCLUDED.entry_l,
+  exit_l = EXCLUDED.exit_l,
+  t_entry_l = EXCLUDED.t_entry_l,
+  t_exit_l = EXCLUDED.t_exit_l,
+  mae_pts_l = EXCLUDED.mae_pts_l,
+  mfe_pts_l = EXCLUDED.mfe_pts_l,
   simulated_at = EXCLUDED.simulated_at
 `;
 
