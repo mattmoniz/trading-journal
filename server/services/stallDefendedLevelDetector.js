@@ -69,6 +69,7 @@ import { cacheGet, cacheSet, cacheDelete } from '../lib/cache.js';
 import { getBetClass } from '../config/setupTypes.js';
 import { dropToTimeline, etNaiveTimestampToMs, bucketTo5mBars, buildRollWeekDateSet, isInNewEntryDeadZone, isInRthOpenDeadZone } from './acdShared.js';
 import { getCanonicalLiveStatus } from './setupEligibility.js';
+import { logOncePerDay } from '../lib/logOncePerDay.js';
 
 // EARNED literals below -- each was chosen from a real parameter sweep tested against
 // real-stop/target EV (not guessed), same category as majorPivotDefendedBreakDetector.js's
@@ -405,5 +406,5 @@ export async function computeStallDefendedLevelSignal(todayET) {
       }
     }
     return inserted.length ? inserted : null;
-  } catch (_) { return null; /* informational-only build, never block the response */ }
+  } catch (err) { logOncePerDay('stall-defended-level', `[stall-defended-level] detector threw: ${err?.message || err}. Logged once/day -- if this persists, STALL_DEFENDED_LEVEL_* may be silently failing to fire.`); return null; /* informational-only build, never block the response */ }
 }

@@ -88,6 +88,7 @@ import { cacheGet, cacheSet } from '../lib/cache.js';
 import { getBetClass } from '../config/setupTypes.js';
 import { dropToTimeline, etNaiveTimestampToMs, bucketTo5mBars, buildRollWeekDateSet, walkZigZagAcceptance, isInNewEntryDeadZone, isInRthOpenDeadZone } from './acdShared.js';
 import { getCanonicalLiveStatus } from './setupEligibility.js';
+import { logOncePerDay } from '../lib/logOncePerDay.js';
 
 const SWING_WIDTH = 5;
 // Light pre-filter sitting in front of the order-flow signature -- see file header for why
@@ -396,7 +397,7 @@ export async function computeMinorDefendedLevelSignal(todayET, etMin) {
       }
     }
     return inserted.length ? inserted : null;
-  } catch (_) { return null; /* new detector, never block the response */ }
+  } catch (err) { logOncePerDay('minor-defended-level', `[minor-defended-level] detector threw: ${err?.message || err}. Logged once/day -- if this persists, MINOR_DEFENDED_LEVEL_* may be silently failing to fire.`); return null; /* new detector, never block the response */ }
 }
 
 // Research access (2026-11-09 night, additive): the live exit config and stop floor, exported so the capitulation-exit replay uses the REAL values (hr-022), never a copy.

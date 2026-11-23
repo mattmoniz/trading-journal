@@ -39,18 +39,15 @@ import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
 import { getCurrentPrice } from './priceRetrieval.js';
 import { getBetClass } from '../config/setupTypes.js';
 import { dropToTimeline, isInRthOpenDeadZone } from './acdShared.js';
+import { logOncePerDay } from '../lib/logOncePerDay.js';
 
 // Once-per-ET-day error log, mirroring priceRetrieval.js's logStaleOnce() convention -- added
 // 2026-09-15 (retroactive DeepSeek review, finding A2): the whole detect-and-insert was
 // previously wrapped in an empty `catch (_) { return null }` with zero logging anywhere, so a
 // genuine bug in the INSERT itself (schema drift, a malformed calibration row) would look
 // identical to "no valid signals" -- real N stuck at 0 with no error anywhere to notice.
-let _lastMomentumChaseErrorLogDate = null;
-function logComputeErrorOnce(err) {
-  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
-  if (_lastMomentumChaseErrorLogDate === today) return;
-  _lastMomentumChaseErrorLogDate = today;
-  console.error(`[momentum-chase] computeMomentumChaseSignal threw: ${err?.message || err}. Logged once/day -- if this persists, MOMENTUM_CHASE_MEDIUM_LONG/SHORT may be silently failing to fire.`);
+function logComputeErrorOnce(err) {   // 2026-11-23: shared helper (cv-079); same once/day behaviour
+  logOncePerDay('momentum-chase', `[momentum-chase] computeMomentumChaseSignal threw: ${err?.message || err}. Logged once/day -- if this persists, MOMENTUM_CHASE_MEDIUM_LONG/SHORT may be silently failing to fire.`);
 }
 
 const MORNING_CUTOFF_MIN = 720; // 12:00 PM ET, matches every round of the backing backtest

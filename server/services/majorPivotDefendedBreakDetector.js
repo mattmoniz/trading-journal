@@ -59,6 +59,7 @@ import { cacheGet, cacheSet } from '../lib/cache.js';
 import { getBetClass } from '../config/setupTypes.js';
 import { dropToTimeline, etNaiveTimestampToMs, bucketTo5mBars, buildRollWeekDateSet, walkZigZagAcceptance, isInNewEntryDeadZone, isInRthOpenDeadZone } from './acdShared.js';
 import { getCanonicalLiveStatus } from './setupEligibility.js';
+import { logOncePerDay } from '../lib/logOncePerDay.js';
 
 const SWING_WIDTH = 5;
 const ZIGZAG_THRESHOLD = 1.5; // x ATR20 -- confirmed sweet spot, both configs peak here
@@ -358,7 +359,7 @@ export async function computeMajorPivotDefendedBreakSignal(todayET) {
       }
     }
     return inserted.length ? inserted : null;
-  } catch (_) { return null; /* informational-only build, never block the response */ }
+  } catch (err) { logOncePerDay('major-pivot-defended-break', `[major-pivot-defended-break] detector threw: ${err?.message || err}. Logged once/day -- if this persists, MAJOR_PIVOT_DEFENDED_BREAK_* may be silently failing to fire.`); return null; /* informational-only build, never block the response */ }
 }
 
 // Research access (2026-11-09 night, additive): the live session configs and session-boundary rule, exported so the capitulation-exit replay uses the REAL values (hr-022), never a copy.
