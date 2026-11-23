@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-Trading journal: React frontend (Vite, port 3000) + Express backend (port 3002) + PostgreSQL (`trading_journal` db). See `ARCHITECTURE.md` for full route/service/table inventory — this file is conventions and rules, not structure.
+Trading journal: React (Vite :3000) + Express (:3002) + PostgreSQL `trading_journal`. Structure lives in `ARCHITECTURE.md`; this file is rules.
 
 **Start of session / after a context clear: read `docs/OPEN_THREADS.md` first.** It tracks unfinished work, open proposals and stale stats, so no thread is lost to a context reset.
 
@@ -219,6 +219,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code. (cv-123)
 - Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price. (cv-124)
 - A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first. (cv-125)
+- fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9). (cv-126)
 
 ## Collaboration
 

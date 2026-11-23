@@ -129,6 +129,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-123](#cv-123) No 'ulimit -v' on Node steps (Node 18 wasm OOM, silent nightly exit 1): use --max-old-space-size. A counter stuck at 0 while its table grows: check job_timings exit_code.
 - [cv-124](#cv-124) Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price.
 - [cv-125](#cv-125) A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first.
+- [cv-126](#cv-126) fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9).
 
 ---
 
@@ -832,3 +833,9 @@ Three traps found 2026-11-22 (Claude, Sunday session), all of which produced wro
 - **A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first.**
 
 2026-11-23 (Hydrogen J32 audit, caught before deploy). Setting vacuumLiveOrders.js tracks.GBX=false makes Globex events SKIPPED_TRACK with NO active_setups row. scripts/fire_sim/extract_fires.mjs reads only active_setups (origin_status ACTIVE/SHADOW), and forward_variants.py builds the later-entry and tight-stop cohorts from that fires file; load_vacuum_skipped_db only tallies skipped events. So the pause would have silently stopped two frozen forward tests from counting Globex fires, while a code comment claimed they kept counting. Before any Sim1 pause or skip path: check every forward tracker's source (grep extract_fires.mjs / forward_variants.py), and either write a SHADOW row or feed the tracker from the event table.
+
+<a id="cv-126"></a>
+
+- **fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9).**
+
+2026-11-23 (J36/J38, found by Claude because the bar replay said +$47 / fire and the tick replay -$5 on the same trades). scripts/msm/fire_sim.py simulate_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, ...) fills IMMEDIATELY only if the arrival tick is inside [entry_lo, entry_hi] or on the favourable side; otherwise it waits for price to come back = a LIMIT order. Passing entry_lo = entry_hi = the signal close therefore simulates a limit at the signal close: breakouts that keep running never fill, and the fills that happen are the adverse pullbacks. For a market entry pass an open zone (-1e9, 1e9). J36 conclusions survived the fix; the J38 hold-to-close breakout flipped from -$23 to +$44 / fire. Whenever a bar-replay and tick-replay of the same trades disagree by more than slippage, find the cause before accepting either.
