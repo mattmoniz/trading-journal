@@ -7,6 +7,7 @@ const STEPDOWN_SQL = `
   SELECT DISTINCT ON (signal_name)
     signal_name,
     run_date::text AS run_date,
+    recommendation,
     notes
   FROM performance_audit
   WHERE signal_type = 'SIM1_STEPDOWN'
@@ -45,7 +46,7 @@ export async function sim1StepdownSummary(queryFn = query) {
 
   for (const r of rows) {
     const n = parse(r.notes);
-    const status = String(n.status || 'INSUFFICIENT');
+    const status = String(r.recommendation || n.status || 'INSUFFICIENT');   // 2026-11-23: `recommendation` is the column the live eligibility check reads (manual demotions only set it)
     if (status === 'DEMOTED') demoted.push(r.signal_name);
     else if (status === 'OK') ok += 1;
     else insufficient += 1;

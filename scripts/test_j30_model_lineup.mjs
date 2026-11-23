@@ -116,7 +116,7 @@ const byId = Object.fromEntries(pop.rows.map((r) => [r.id, r]));
 assert.equal(byId.model_r.countText, '14 fires · 1 halts');
 assert.equal(byId.head_1.chipLabel, 'TESTING 11/60');
 assert.equal(byId.head_1.countText, '11/60 fwd d · 356d total');
-assert.equal(byId.h60.chipLabel, 'PARKED');
+assert.equal(byId.h60.chipLabel, 'SHADOW');   // 2026-11-23: still counting nightly (watch-only), so SHADOW
 assert.equal(byId.h60.countText, '3d · 71 fires');
 assert.equal(byId.trun.chipLabel, 'TESTING 4/60');
 assert.equal(byId.trun.countText, '4/60 runners · 2d');

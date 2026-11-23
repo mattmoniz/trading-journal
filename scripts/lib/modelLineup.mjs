@@ -145,8 +145,8 @@ export const MODEL_LINEUP = [
     oldName: 'H60',
     group: 'Engine models',
     what: 'Blind 60-min direction fire log; P&L stays sealed',
-    lifecycle: 'PARKED',
-    asOf: '2026-11-17',
+    lifecycle: 'SHADOW',   // Claude audit 2026-11-23: the watch-only log still counts every night (Gate A failed, no decisions use it) - SHADOW, not PARKED
+    asOf: '2026-11-23',
     cardId: 'h60-box',
     statusFrom: 'msmH60Watch',
     verdictDate: '2026-11-17',

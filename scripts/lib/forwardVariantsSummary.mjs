@@ -57,5 +57,21 @@ export async function forwardVariantsSummary(filePath = DEFAULT_PATH) {
       earliestDate: trTrig.earliest_date || '2027-01-08',
       readyForRead: Boolean(trTrig.ready_for_read),
     },
+    // 2026-11-23 (Claude audit of J30): the Model Lineup needs the two newer shadow tests; COUNTS ONLY (no P&L).
+    tightStop: raw.vacuum_tight_stop ? {
+      fires: Number(raw.vacuum_tight_stop.read_trigger?.globex_fires ?? 0),
+      targetFires: Number(raw.vacuum_tight_stop.read_trigger?.target_globex_fires ?? 60),
+      nights: Number(raw.vacuum_tight_stop.read_trigger?.globex_nights ?? 0),
+      targetNights: Number(raw.vacuum_tight_stop.read_trigger?.target_globex_nights ?? 20),
+      rthFires: Number(raw.vacuum_tight_stop.read_trigger?.rth_fires ?? 0),
+      readyForRead: Boolean(raw.vacuum_tight_stop.read_trigger?.ready_for_read),
+    } : null,
+    fsrContango: raw.fsr_contango ? {
+      fires: Number(raw.fsr_contango.fires ?? 0),
+      targetFires: Number(raw.fsr_contango.read_trigger?.target_fires ?? 150),
+      days: Number(raw.fsr_contango.days ?? 0),
+      contangoTagged: Number(raw.fsr_contango.contango_tagged ?? 0),
+      unknown: Number(raw.fsr_contango.unknown ?? 0),
+    } : null,
   };
 }
