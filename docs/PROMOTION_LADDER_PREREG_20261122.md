@@ -114,3 +114,6 @@ Per `feedback_halt_vs_arm_asymmetric_permission`, risk reduction and halts are *
 
 ## Claude audit note (2026-11-22, at freeze)
 Accepted as written: P(pass) is judged against P_null(pass) from the same EvaluationAccount on zero-mean-centred day-block resamples of the same setup (replaces the bare 50 % literal, hr-003).
+
+## Amendment A1 (Claude, 2026-11-22 ~19:40 ET, before any post-freeze outcome exists)
+Tier 4 item 1, third bullet (demote when VAR_VETO ev_non_positive / shrunk_mean <= 0) is made LOG-ONLY: it is computed nightly and reported as a "would demote" list, never enforced automatically. Reason: enforced, it would immediately pull most MARKET_MECHANICS_SIM1 types off Sim1 on their historical simulated posteriors, which is the full switch-off the user and Hydrogen J11 rejected the same evening (decision sim1_mm_exemption_narrow_20261122). The user decides on that list. Also made explicit: the automatic step-down applies only to MARKET_MECHANICS_SIM1-exempt types; the 12 SIM_FORWARD_TEST (A30*) streams are excluded (blind until their own read, per this document's A30 Continuity Rule); only Sim1 fills with fired_at >= 2026-11-23 count; re-promotion is never automatic. Built as Hydrogen job J16.
