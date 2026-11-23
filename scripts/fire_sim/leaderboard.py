@@ -87,14 +87,14 @@ def per_trade_sd(df_group, col='dollars_R'):
     return float(np.std(y, ddof=1))
 
 
-def day_clustered_stats(df_group, col='dollars_R', pooled_sd=None):
+def day_clustered_stats(df_group, col='dollars_R', pooled_sd=None, filled_col='filled_R'):
     """Return (n, n_filled, days, raw_mean, day_se) for a group of fires.
     For small-day groups (days < 10), floors SE at pooled_sd / sqrt(n) so an accidental
     near-zero sample variance on n=2..5 fires never mimics high precision."""
     n = len(df_group)
     if n == 0:
         return 0, 0, 0, None, None
-    n_filled = int(df_group['filled_R'].sum()) if 'filled_R' in df_group.columns else n
+    n_filled = int(df_group[filled_col].fillna(False).astype(bool).sum()) if filled_col in df_group.columns else n
     y = df_group[col].astype(float).values
     raw_mean = float(np.mean(y))
     day_sums = df_group.assign(_dev=y - raw_mean).groupby('session_date')['_dev'].sum()
@@ -272,7 +272,7 @@ def _family_note(tau2_fam_r, hierarchy_label):
     return f'Between-family tau2 = {tau2_fam_r} > 0 ({hierarchy_label}); families shrink partially toward the grand mean.'
 
 
-def compute_market_mechanics_eb(df, live_gap=None):
+def compute_market_mechanics_eb(df, live_gap=None, col='dollars_R', filled_col='filled_R'):
     """Fit 2-level hierarchical EB shrinkage for MARKET_MECHANICS:
       kind ('MARKET_MECHANICS') -> setup_family -> setup_type (direction variant).
 
@@ -295,22 +295,22 @@ def compute_market_mechanics_eb(df, live_gap=None):
             lambda s: (cls.get(s) or {}).get('mm_family') or s
         )
 
-    pooled_sd = float(work['dollars_R'].astype(float).std(ddof=1)) if len(work) > 1 else None
+    pooled_sd = float(work[col].astype(float).std(ddof=1)) if len(work) > 1 else None
 
     # Level 1: setup_family
     fam_rows = []
     for fam, g in work.groupby('mm_family', sort=True):
-        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
-        raw_ci = day_block_ci(g, col='dollars_R')
+        n, nf, days, rmean, se = day_clustered_stats(g, col=col, pooled_sd=pooled_sd, filled_col=filled_col)
+        raw_ci = day_block_ci(g, col=col)
         row = dict(
             family=fam, setup_family=fam, n=n, n_filled=nf, days=days,
             raw_mean=rmean, raw_day_block_ci=raw_ci, day_se=se,
-            trade_sd=per_trade_sd(g),
+            trade_sd=per_trade_sd(g, col=col),
         )
         _tag_approximate_family(row, fam)
         fam_rows.append(row)
 
-    mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, work['dollars_R'].astype(float), pooled_sd)
+    mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, work[col].astype(float), pooled_sd)
 
     fam_post_map = {}
     for r in fam_rows:
@@ -320,14 +320,14 @@ def compute_market_mechanics_eb(df, live_gap=None):
     # Level 2 (leaf): (setup_family, setup_type)
     setup_rows = []
     for (fam, st), g in work.groupby(['mm_family', 'setup_type'], sort=True):
-        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
+        n, nf, days, rmean, se = day_clustered_stats(g, col=col, pooled_sd=pooled_sd, filled_col=filled_col)
         gap_adj = _pooled_gap_for_group(g, live_gap)
         pmean, pvar = fam_post_map[fam]
         row = dict(
             family=fam, setup_family=fam, bet_class=str(g['bet_class'].iloc[0]) if 'bet_class' in g.columns else fam,
             setup_type=st, kind='MARKET_MECHANICS',
             n=n, n_filled=nf, fill_rate=round(nf / n, 3) if n else 0.0, days=days,
-            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g),
+            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g, col=col),
             parent_mean=pmean, parent_var=pvar,
             pooled_gap=gap_adj,
         )
@@ -361,7 +361,7 @@ def compute_market_mechanics_eb(df, live_gap=None):
     }
 
 
-def compute_hierarchical_eb(df, live_gap=None):
+def compute_hierarchical_eb(df, live_gap=None, col='dollars_R', filled_col='filled_R'):
     """Fit 3-level hierarchical EB shrinkage: bet_class -> base_level -> setup_type.
 
     Parent posterior variance is propagated through _eb_shrink at every level so
@@ -379,20 +379,20 @@ def compute_hierarchical_eb(df, live_gap=None):
             'families': [], 'levels': [], 'setups': [],
         }
 
-    pooled_sd = float(df['dollars_R'].astype(float).std(ddof=1)) if len(df) > 1 else None
+    pooled_sd = float(df[col].astype(float).std(ddof=1)) if len(df) > 1 else None
 
     # Level 1: family (bet_class)
     fam_rows = []
     for fam, g in df.groupby('bet_class', sort=True):
-        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
-        raw_ci = day_block_ci(g, col='dollars_R')
+        n, nf, days, rmean, se = day_clustered_stats(g, col=col, pooled_sd=pooled_sd, filled_col=filled_col)
+        raw_ci = day_block_ci(g, col=col)
         fam_rows.append(dict(
             family=fam, bet_class=fam, n=n, n_filled=nf, days=days,
             raw_mean=rmean, raw_day_block_ci=raw_ci, day_se=se,
-            trade_sd=per_trade_sd(g),
+            trade_sd=per_trade_sd(g, col=col),
         ))
 
-    mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, df['dollars_R'].astype(float), pooled_sd)
+    mu0, v0, tau2_fam = _grand_mean_and_tau2(fam_rows, df[col].astype(float), pooled_sd)
 
     fam_post_map = {}
     for r in fam_rows:
@@ -402,11 +402,11 @@ def compute_hierarchical_eb(df, live_gap=None):
     # Level 2: (bet_class, base_level)
     lvl_rows = []
     for (fam, lvl), g in df.groupby(['bet_class', 'base_level'], sort=True):
-        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
+        n, nf, days, rmean, se = day_clustered_stats(g, col=col, pooled_sd=pooled_sd, filled_col=filled_col)
         pmean, pvar = fam_post_map[fam]
         lvl_rows.append(dict(
             family=fam, bet_class=fam, base_level=lvl, n=n, n_filled=nf, days=days,
-            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g),
+            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g, col=col),
             parent_mean=pmean, parent_var=pvar,
         ))
 
@@ -427,14 +427,14 @@ def compute_hierarchical_eb(df, live_gap=None):
     # Level 3: (bet_class, base_level, setup_type)
     setup_rows = []
     for (fam, lvl, st), g in df.groupby(['bet_class', 'base_level', 'setup_type'], sort=True):
-        n, nf, days, rmean, se = day_clustered_stats(g, pooled_sd=pooled_sd)
+        n, nf, days, rmean, se = day_clustered_stats(g, col=col, pooled_sd=pooled_sd, filled_col=filled_col)
         gap_adj = _pooled_gap_for_group(g, live_gap)
         kind_val = str(g['kind'].iloc[0]) if 'kind' in g.columns else None
         pmean, pvar = lvl_post_map[(fam, lvl)]
         row = dict(
             family=fam, bet_class=fam, base_level=lvl, setup_type=st, kind=kind_val,
             n=n, n_filled=nf, fill_rate=round(nf / n, 3) if n else 0.0, days=days,
-            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g),
+            raw_mean=rmean, day_se=se, trade_sd=per_trade_sd(g, col=col),
             parent_mean=pmean, parent_var=pvar,
             pooled_gap=gap_adj,
         )
@@ -580,6 +580,67 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     }
 
 
+def _node_band_snapshot(node):
+    if not node:
+        return None
+    return {
+        'shrunk_mean': node.get('shrunk_mean'),
+        'raw_mean': node.get('raw_mean'),
+        'ci80': node.get('ci80'),
+        'n_filled': node.get('n_filled'),
+    }
+
+
+def _board_band_snapshot(board, label):
+    if not board:
+        return None
+    return {
+        'label': label,
+        'grand_mean': board.get('grand_mean'),
+        'grand_se': board.get('grand_se'),
+        'tau2': board.get('tau2'),
+    }
+
+
+def _attach_secondary_bands(headline_board, r_board, s_board):
+    """Attach secondary REALISTIC ('fast fill') and STRESS ('slow fill') stats to a headline board."""
+    bands = {}
+    if r_board is not None:
+        bands['realistic'] = _board_band_snapshot(r_board, 'fast fill')
+    if s_board is not None:
+        bands['stress'] = _board_band_snapshot(s_board, 'slow fill')
+    if bands:
+        headline_board['bands'] = bands
+
+    r_fams = {f.get('family') or f.get('bet_class'): f for f in (r_board or {}).get('families', [])}
+    s_fams = {f.get('family') or f.get('bet_class'): f for f in (s_board or {}).get('families', [])}
+    for f in headline_board.get('families', []):
+        k = f.get('family') or f.get('bet_class')
+        if k in r_fams:
+            f['fast_fill'] = _node_band_snapshot(r_fams[k])
+        if k in s_fams:
+            f['slow_fill'] = _node_band_snapshot(s_fams[k])
+
+    r_lvls = {(l.get('bet_class'), l.get('base_level')): l for l in (r_board or {}).get('levels', [])}
+    s_lvls = {(l.get('bet_class'), l.get('base_level')): l for l in (s_board or {}).get('levels', [])}
+    for l in headline_board.get('levels', []):
+        k = (l.get('bet_class'), l.get('base_level'))
+        if k in r_lvls:
+            l['fast_fill'] = _node_band_snapshot(r_lvls[k])
+        if k in s_lvls:
+            l['slow_fill'] = _node_band_snapshot(s_lvls[k])
+
+    r_setups = {(s.get('bet_class'), s.get('base_level'), s.get('setup_type')): s for s in (r_board or {}).get('setups', [])}
+    s_setups = {(s.get('bet_class'), s.get('base_level'), s.get('setup_type')): s for s in (s_board or {}).get('setups', [])}
+    for s in headline_board.get('setups', []):
+        k = (s.get('bet_class'), s.get('base_level'), s.get('setup_type'))
+        if k in r_setups:
+            s['fast_fill'] = _node_band_snapshot(r_setups[k])
+        if k in s_setups:
+            s['slow_fill'] = _node_band_snapshot(s_setups[k])
+    return headline_board
+
+
 def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=None, cutoff_date=None):
     cutoff_str = _normalize_cutoff_date(cutoff_date)
     loaded = load_clean_sim_data(sim_path, fires_path=fires_path, cutoff_date=cutoff_str)
@@ -587,10 +648,65 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     clean = loaded['clean']
     blind_df = loaded['blind_df']
     unmasked_df = loaded['unmasked_df']
-    simulable_df = loaded['simulable_df']
+    simulable_df = loaded['simulable_df'].copy()
     non_simulable_df = loaded['non_simulable_df']
     cls_map = loaded['cls_map']
     registry = loaded['registry']
+
+    n_sim = int(len(simulable_df))
+    has_live_col = 'dollars_LIVE' in df.columns
+    n_live_present = int(simulable_df['dollars_LIVE'].notna().sum()) if (has_live_col and n_sim > 0) else (
+        int(df['dollars_LIVE'].notna().sum()) if (has_live_col and n_sim == 0) else 0
+    )
+    n_live_missing = max(0, n_sim - n_live_present)
+    has_stress = ('dollars_S' in df.columns) and (
+        bool(simulable_df['dollars_S'].notna().any()) if n_sim > 0 else bool(df['dollars_S'].notna().any())
+    )
+    fb_col = 'dollars_S' if has_stress else 'dollars_R'
+    fb_filled = 'filled_S' if (has_stress and 'filled_S' in df.columns) else 'filled_R'
+    fb_band_name = 'STRESS' if has_stress else 'REALISTIC'
+    fb_short = 'S' if has_stress else 'R'
+
+    if n_live_present == 0:
+        headline_band = 'STRESS (LIVE missing)' if has_stress else 'REALISTIC (LIVE, STRESS missing)'
+        headline_col, headline_filled = fb_col, fb_filled
+        headline_fallback = {
+            'band': fb_band_name,
+            'n_missing': n_sim,
+            'n_total': n_sim,
+            'reason': 'LIVE missing',
+        }
+    elif n_live_missing > 0:
+        simulable_df['_eff_dollars_LIVE'] = simulable_df['dollars_LIVE'].where(
+            simulable_df['dollars_LIVE'].notna(), simulable_df[fb_col]
+        )
+        live_filled_src = simulable_df['filled_LIVE'] if 'filled_LIVE' in simulable_df.columns else pd.Series(False, index=simulable_df.index)
+        fb_filled_src = simulable_df[fb_filled] if fb_filled in simulable_df.columns else pd.Series(False, index=simulable_df.index)
+        simulable_df['_eff_filled_LIVE'] = live_filled_src.where(simulable_df['dollars_LIVE'].notna(), fb_filled_src)
+        headline_band = f'LIVE ({n_live_missing} fallback {fb_short})'
+        headline_col, headline_filled = '_eff_dollars_LIVE', '_eff_filled_LIVE'
+        headline_fallback = {
+            'band': fb_band_name,
+            'n_missing': n_live_missing,
+            'n_total': n_sim,
+            'reason': f'partial LIVE missing; missing rows filled from {fb_band_name}',
+        }
+    else:
+        headline_band = 'LIVE'
+        headline_col, headline_filled = 'dollars_LIVE', 'filled_LIVE'
+        headline_fallback = None
+
+    def _count_blind_filled(g):
+        if len(g) == 0:
+            return 0
+        if 'dollars_LIVE' in g.columns and 'filled_LIVE' in g.columns:
+            use_live = g['dollars_LIVE'].notna()
+            fb_s = g[fb_filled] if fb_filled in g.columns else pd.Series(False, index=g.index)
+            eff = g['filled_LIVE'].where(use_live, fb_s)
+            return int(eff.fillna(False).astype(bool).sum())
+        if fb_filled in g.columns:
+            return int(g[fb_filled].fillna(False).astype(bool).sum())
+        return int(g['filled_R'].fillna(False).astype(bool).sum()) if 'filled_R' in g.columns else 0
 
     live_gap = None
     if live_gap_path and os.path.exists(live_gap_path):
@@ -609,7 +725,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             'added_date': meta.get('addedDate'),
             'read_at': int(meta.get('readAt') or 60),
             'forward_fires': int(len(g)),
-            'forward_filled': int(g['filled_R'].sum()) if len(g) > 0 else 0,
+            'forward_filled': _count_blind_filled(g),
         })
     if len(blind_df) > 0:
         for st, g in blind_df[~blind_df['setup_type'].isin(seen_blind)].groupby('setup_type', sort=True):
@@ -620,7 +736,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
                 'added_date': str(r0['sim_forward_added_date']),
                 'read_at': int(r0['sim_forward_read_at']) if pd.notna(r0['sim_forward_read_at']) else 60,
                 'forward_fires': int(len(g)),
-                'forward_filled': int(g['filled_R'].sum()),
+                'forward_filled': _count_blind_filled(g),
             })
 
     excluded_non_simulable = []
@@ -654,7 +770,16 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             })
         other_types.sort(key=lambda x: (-x['n'], x['setup_type']))
 
-    mm_board = compute_market_mechanics_eb(simulable_df[simulable_df['kind'] == 'MARKET_MECHANICS'], live_gap=live_gap)
+    def _build_slice_board(fn, sub_df):
+        head = fn(sub_df, live_gap=live_gap, col=headline_col, filled_col=headline_filled)
+        r_b = head if headline_col == 'dollars_R' else fn(sub_df, live_gap=live_gap, col='dollars_R', filled_col='filled_R')
+        s_b = (
+            fn(sub_df, live_gap=live_gap, col='dollars_S', filled_col='filled_S')
+            if has_stress else None
+        )
+        return _attach_secondary_bands(head, r_b, s_b)
+
+    mm_board = _build_slice_board(compute_market_mechanics_eb, simulable_df[simulable_df['kind'] == 'MARKET_MECHANICS'])
     approx_list = [
         {'family': f['family'], 'status': 'approximate', **APPROXIMATE_FAMILIES[f['family']]}
         for f in mm_board['families'] if f.get('approximate')
@@ -662,6 +787,8 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
 
     out = {
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
+        'headline_band': headline_band,
+        'headline_fallback': headline_fallback,
         'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model IN (STOP_TARGET_EXPIRY, TIMED_STOP_EXPIRY, TIMED_STOP_120M, TIMED_VOLBAR_30); blind SIM_FORWARD_TEST forward rows masked",
         'shrinkage_method': 'Normal-normal hierarchical EB with parent variance propagation; MARKET_MECHANICS: kind -> setup_family -> setup_type; LEVEL/STRUCTURE/OTHER: bet_class -> base_level -> setup_type; tau^2 by DerSimonian-Laird MoM >= 0; SE clustered by session_date',
         'gap_convention': 'live_gap = broker - sim (so reality ~ sim + gap); friction_adj_mean = shrunk_mean + median_gap (optional reference only)',
@@ -674,6 +801,9 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
             'blind_masked': int(len(blind_df)),
             'session_min': str(clean['session_date'].min()) if len(clean) else None,
             'session_max': str(clean['session_date'].max()) if len(clean) else None,
+            'live_present': n_live_present,
+            'live_missing': n_live_missing,
+            'live_fallback_band': headline_fallback['band'] if headline_fallback else None,
         },
         'by_kind_counts': by_kind_counts,
         'approximate_families': approx_list,
@@ -681,12 +811,12 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         'excluded_non_simulable': excluded_non_simulable,
         'blind_streams': blind_streams,
         'market_mechanics': mm_board,
-        'level': compute_hierarchical_eb(simulable_df[simulable_df['kind'] == 'LEVEL'], live_gap=live_gap),
-        'structure': compute_hierarchical_eb(simulable_df[simulable_df['kind'] == 'STRUCTURE'], live_gap=live_gap),
-        'other': compute_hierarchical_eb(other_df, live_gap=live_gap),
-        'all': compute_hierarchical_eb(simulable_df, live_gap=live_gap),
-        'rth': compute_hierarchical_eb(simulable_df[simulable_df['session'] == 'RTH'], live_gap=live_gap),
-        'globex': compute_hierarchical_eb(simulable_df[simulable_df['session'] == 'GLOBEX'], live_gap=live_gap),
+        'level': _build_slice_board(compute_hierarchical_eb, simulable_df[simulable_df['kind'] == 'LEVEL']),
+        'structure': _build_slice_board(compute_hierarchical_eb, simulable_df[simulable_df['kind'] == 'STRUCTURE']),
+        'other': _build_slice_board(compute_hierarchical_eb, other_df),
+        'all': _build_slice_board(compute_hierarchical_eb, simulable_df),
+        'rth': _build_slice_board(compute_hierarchical_eb, simulable_df[simulable_df['session'] == 'RTH']),
+        'globex': _build_slice_board(compute_hierarchical_eb, simulable_df[simulable_df['session'] == 'GLOBEX']),
     }
 
     if cutoff_str is not None:

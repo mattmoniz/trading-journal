@@ -14,7 +14,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { query } from '../../server/db.js';
 import { ENTRY_LOOKBACK_MINUTES } from '../../server/services/sierraChart/orderSweep.js';
-import { classifyLagSetup } from './lag_classify.mjs';
+import { classifyLagSetup, classifyLagSource } from './lag_classify.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -67,12 +67,16 @@ export function buildLiveLag(rows, { startDate = DEFAULT_START_DATE, asOf = null
   let excludedGtLookback = 0;
   let excludedLtZero = 0;
   let excludedInvalid = 0;
-  let keptEscalationM = 0;
+  let excludedEscalationM = 0;
 
-  const bySourceLags = { sidecar: [], acd: [] };
+  const bySourceLags = { sidecar: [], now_stamped: [], acd: [] };
   const byFamilyMeta = new Map();
 
   for (const r of rows) {
+    if (String(r.client_order_id || '').endsWith('M')) {
+      excludedEscalationM++;
+      continue;
+    }
     const lag = Number(r.lag_s);
     if (!Number.isFinite(lag)) {
       excludedInvalid++;
@@ -87,18 +91,22 @@ export function buildLiveLag(rows, { startDate = DEFAULT_START_DATE, asOf = null
       continue;
     }
 
-    const { family, source } = classifyLagSetup(r.setup_type);
-    if (String(r.client_order_id || '').endsWith('M')) keptEscalationM++;
+    const clsOpts = r.is_now_stamped == null ? {} : { isNowStamped: Boolean(r.is_now_stamped) };
+    const { family, source } = classifyLagSetup(r.setup_type, clsOpts);
+    const canonSource = classifyLagSource(r.setup_type);
 
     bySourceLags[source].push(lag);
-    if (!byFamilyMeta.has(family)) {
-      byFamilyMeta.set(family, { source, lags: [] });
+    if (source === canonSource) {
+      if (!byFamilyMeta.has(family)) {
+        byFamilyMeta.set(family, { source: canonSource, lags: [] });
+      }
+      byFamilyMeta.get(family).lags.push(lag);
     }
-    byFamilyMeta.get(family).lags.push(lag);
   }
 
   const bySource = {
     sidecar: summarizeLags(bySourceLags.sidecar),
+    now_stamped: summarizeLags(bySourceLags.now_stamped),
     acd: summarizeLags(bySourceLags.acd),
   };
 
@@ -128,11 +136,11 @@ export function buildLiveLag(rows, { startDate = DEFAULT_START_DATE, asOf = null
     minFamilyN,
     counts: {
       total_market_entries: rows.length,
-      kept: bySourceLags.sidecar.length + bySourceLags.acd.length,
+      kept: bySourceLags.sidecar.length + bySourceLags.now_stamped.length + bySourceLags.acd.length,
       excluded_gt_lookback: excludedGtLookback,
       excluded_lt_zero: excludedLtZero,
       excluded_invalid: excludedInvalid,
-      kept_escalation_m: keptEscalationM,
+      excluded_escalation_m: excludedEscalationM,
     },
     by_source: bySource,
     families,
@@ -143,12 +151,14 @@ async function main() {
   const args = parseArgs(process.argv);
 
   // Timing-only SELECT: never reads P&L, outcome, or resolution columns.
+  // Excludes limit-timeout escalations (client_order_id LIKE '%M') inside buildLiveLag() so counts.excluded_escalation_m is reported.
   const sql = `
     SELECT
       o.id AS order_id,
       o.setup_id,
       o.client_order_id,
       a.setup_type,
+      (ABS(EXTRACT(EPOCH FROM (a.created_at - a.fired_at))) < 0.01) AS is_now_stamped,
       EXTRACT(EPOCH FROM (o.submitted_at - a.fired_at))::float AS lag_s
     FROM order_placements o
     JOIN active_setups a ON a.id = o.setup_id

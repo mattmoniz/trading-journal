@@ -64,9 +64,12 @@ const ZOOM_RANGES = [
 ];
 
 function CumPnlChart({ cumPnl }) {
+  const hasLive = Boolean(cumPnl?.live);
+  const defaultBand = hasLive ? 'live' : (cumPnl?.headline_band || (cumPnl?.stress ? 'stress' : 'realistic'));
   const [mode, setMode] = useState('kinds'); // 'kinds' | 'families' | 'setups'
-  const [band, setBand] = useState('realistic'); // 'realistic' | 'stress'
+  const [band, setBand] = useState(defaultBand); // 'live' | 'realistic' | 'stress'
   const [range, setRange] = useState('all'); // '1w' | '1m' | '3m' | 'all' (in-memory only)
+  const activeBand = band === 'live' && !hasLive ? (cumPnl?.stress ? 'stress' : 'realistic') : band;
 
   const { rows, lines, legendItems, topSetups, botSetups, totalSetups, highlightSet } = useMemo(() => {
     if (!cumPnl || !Array.isArray(cumPnl.dates) || !cumPnl.dates.length) {
@@ -83,7 +86,7 @@ function CumPnlChart({ cumPnl }) {
       return arr.slice(startIdx).map((v) => Number(v ?? 0) - base);
     };
 
-    const bObj = cumPnl[band] || cumPnl.realistic || {};
+    const bObj = cumPnl[activeBand] || cumPnl.live || cumPnl.stress || cumPnl.realistic || {};
     const lastVal = (arr) => (Array.isArray(arr) && arr.length ? Number(arr[arr.length - 1]) : 0);
 
     if (mode === 'kinds') {
@@ -157,7 +160,7 @@ function CumPnlChart({ cumPnl }) {
       totalSetups: sorted.length,
       highlightSet: new Set(hiSpecs.map((s) => s.key)),
     };
-  }, [cumPnl, mode, band, range]);
+  }, [cumPnl, mode, activeBand, range]);
 
   if (!cumPnl || !rows.length) return null;
 
@@ -177,8 +180,32 @@ function CumPnlChart({ cumPnl }) {
             ))}
           </div>
           <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
-            <button type="button" onClick={() => setBand('realistic')} style={toggleBtnStyle(band === 'realistic')}>REALISTIC</button>
-            <button type="button" onClick={() => setBand('stress')} style={toggleBtnStyle(band === 'stress')}>STRESS</button>
+            {hasLive && (
+              <button
+                type="button"
+                onClick={() => setBand('live')}
+                style={toggleBtnStyle(activeBand === 'live')}
+                title="LIVE: measured family/source p50 submit lag, 1-tick slip"
+              >
+                LIVE
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => setBand('realistic')}
+              style={toggleBtnStyle(activeBand === 'realistic')}
+              title="REALISTIC (fast fill): 15s delay, 1-tick slip"
+            >
+              Fast fill
+            </button>
+            <button
+              type="button"
+              onClick={() => setBand('stress')}
+              style={toggleBtnStyle(activeBand === 'stress')}
+              title="STRESS (slow fill): 90s delay, 3/4-tick slip"
+            >
+              Slow fill
+            </button>
           </div>
         </div>
       </div>
@@ -325,6 +352,13 @@ function FamilyList({ tree, limit = 4 }) {
             {f.approximate && f.approximate_reason && (
               <div style={{ fontSize: 11.5, color: MC.amber, marginTop: 2 }}>{f.approximate_reason}</div>
             )}
+            {(f.fastFill || f.slowFill) && (
+              <div style={{ fontSize: 11, color: MC.muted, marginTop: 2, ...numStyle }}>
+                {f.fastFill && <span>fast fill (REALISTIC) <b style={{ color: tone(f.fastFill.shrunk_mean) }}>{usd(f.fastFill.shrunk_mean)}</b></span>}
+                {f.fastFill && f.slowFill && ' · '}
+                {f.slowFill && <span>slow fill (STRESS) <b style={{ color: tone(f.slowFill.shrunk_mean) }}>{usd(f.slowFill.shrunk_mean)}</b></span>}
+              </div>
+            )}
             {(f.top?.length > 0 || f.bottom?.length > 0) && (
               <details style={{ marginTop: 2 }}>
                 <summary style={{ cursor: 'pointer', fontSize: 11.5, color: MC.muted, listStylePosition: 'inside' }}>
@@ -456,8 +490,11 @@ export default function FireSimBoardSection({ board }) {
   const oth = board.other;
   const otherTypes = board.otherTypes || [];
   const approxList = board.approximateFamilies || [];
+  const bandLabel = board.headlineBand || 'STRESS (LIVE missing)';
   const primaryTree = mm?.familyTree ?? board.familyTree ?? [];
   const primaryMean = mm ? mm.grandMean : board.grandMean;
+  const fastMean = mm ? mm.fastFillMean : board.fastFillMean;
+  const slowMean = mm ? mm.slowFillMean : board.slowFillMean;
   const primaryFires = mm ? mm.n_fires : simCount;
   const mmTau = fmtTau2(mm?.tau2 || board.tau2);
   const lvTau = fmtTau2(lv?.tau2);
@@ -468,15 +505,20 @@ export default function FireSimBoardSection({ board }) {
     <div style={cardBox}>
       <CardHead
         title={title}
-        status={mm ? `Market mechanics ${mm.n_fires} fires · mean ${usd(mm.grandMean)}` : `${simCount.toLocaleString('en-US')} fires · mean ${usd(board.grandMean)}`}
+        status={mm ? `Market mechanics ${mm.n_fires} fires · ${bandLabel} ${usd(mm.grandMean)}` : `${simCount.toLocaleString('en-US')} fires · ${bandLabel} ${usd(board.grandMean)}`}
         badge="Watch only"
         badgeColor={MC.purple}
       />
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
         <KpiTile label="Market mechanics" value={primaryFires} sub={mm ? `${mm.n_setups} setups · ${primaryTree.length} families` : `${board.rthCount || 0} RTH · ${board.globexCount || 0} Globex`} />
-        <KpiTile label="MM mean" value={usd(primaryMean)} color={tone(primaryMean)} sub={`${c.session_min || '--'}..${c.session_max || '--'}`} />
-        <KpiTile label="Total simulable" value={simCount} sub={`${board.rthCount || 0} RTH · ${board.globexCount || 0} Globex`} />
+        <KpiTile
+          label={`MM mean (${bandLabel})`}
+          value={usd(primaryMean)}
+          color={tone(primaryMean)}
+          sub={fastMean != null || slowMean != null ? `fast fill ${usd(fastMean)} · slow fill ${usd(slowMean)}` : `${c.session_min || '--'}..${c.session_max || '--'}`}
+        />
+        <KpiTile label="Total simulable" value={simCount} sub={`${board.rthCount || 0} RTH · ${board.globexCount || 0} Globex · ${c.session_min || '--'}..${c.session_max || '--'}`} />
         <KpiTile label="Blind masked" value={c.blind_masked || 0} sub={`${c.excluded_non_simulable || 0} non-simulable`} />
         {g && ov && (
           <KpiTile

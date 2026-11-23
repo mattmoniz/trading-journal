@@ -68,7 +68,8 @@ function buildPulseRows(data, ms) {
   const oa = ms?.ovnArms;
 
   const fsSimN = fs?.counts?.clean_simulable ?? fs?.counts?.clean_unmasked ?? 0;
-  const fsSummary = !fs ? 'not built yet' : fs.state !== 'OK' ? (fs.error || fs.state) : (fs.marketMechanics ? `MM ${fs.marketMechanics.n_fires} fires · mean ${money(fs.marketMechanics.grandMean, 2)}` : `${fsSimN} fires · mean ${money(fs.grandMean, 2)}`);
+  const fsBand = fs?.headlineBand || 'STRESS (LIVE missing)';
+  const fsSummary = !fs ? 'not built yet' : fs.state !== 'OK' ? (fs.error || fs.state) : (fs.marketMechanics ? `MM ${fs.marketMechanics.n_fires} fires · ${fsBand} ${money(fs.marketMechanics.grandMean, 2)}` : `${fsSimN} fires · ${fsBand} ${money(fs.grandMean, 2)}`);
 
   const avDm = av?.daemon;
   const avAge = av?.generatedAt ? Math.max(0, Math.round((Date.now() - Date.parse(av.generatedAt)) / 1000)) : 0;

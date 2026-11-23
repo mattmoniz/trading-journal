@@ -24,7 +24,7 @@ from fire_sim import (
     RUNNER_PLAIN, RUNNER_SNAP, GLOBEX_CLOSE_S,
 )
 from labels_head3 import simulate_setup, _session_sec
-from simulate_fires import run_sim, parse_bands_arg, load_lag_classification
+from simulate_fires import run_sim, backfill_live_band, parse_bands_arg, load_lag_classification
 from leaderboard import (
     build_leaderboard, leaderboard_as_of, load_sim_forward_test, load_setup_classification,
     compute_hierarchical_eb, compute_market_mechanics_eb, _eb_shrink,
@@ -139,16 +139,16 @@ def test_watermark_idempotency():
         ])
         df.to_parquet(fires_p, index=False)
 
-        r1 = run_sim(fires_p, out_p, wm_p, backfill_from='2026-11-16', log_look=False)
+        r1 = run_sim(fires_p, out_p, wm_p, backfill_from='2026-11-16', log_look=False, bands=('R', 'S'))
         check('wm_r1_rows', r1['simulated_rows'] == 2 and r1['watermark'] == '2026-11-17', r1)
 
         # Incremental run should find 0 new sessions
-        r2 = run_sim(fires_p, out_p, wm_p, backfill_from=None, log_look=False)
+        r2 = run_sim(fires_p, out_p, wm_p, backfill_from=None, log_look=False, bands=('R', 'S'))
         check('wm_r2_noop', r2['simulated_rows'] == 0 and r2['watermark'] == '2026-11-17', r2)
 
         # Re-running backfill from 2026-11-16 must be idempotent (still 2 rows, identical dollars)
         d1 = pd.read_parquet(out_p)
-        r3 = run_sim(fires_p, out_p, wm_p, backfill_from='2026-11-16', log_look=False)
+        r3 = run_sim(fires_p, out_p, wm_p, backfill_from='2026-11-16', log_look=False, bands=('R', 'S'))
         d3 = pd.read_parquet(out_p)
         check('wm_r3_idemp', len(d3) == 2 and np.array_equal(d1['dollars_R'].values, d3['dollars_R'].values), r3)
 
@@ -967,30 +967,64 @@ def test_live_band_delay_fallback_and_bit_identity():
     check('parse_bands_default', parse_bands_arg('R,S') == ('R', 'S'), parse_bands_arg('R,S'))
     check('parse_bands_live', parse_bands_arg('realistic,stress,live') == ('R', 'S', 'LIVE'), parse_bands_arg('realistic,stress,live'))
 
-    # 2) Family/source classification and n < 10 fallback to source distribution
+    # 2) Family/source classification and n < 10 fallback to source distribution (incl. now_stamped)
     lag_cls = load_lag_classification([
         'VACUUM_EXP_LONG', 'AMT_TELL_SHORT', 'STACK_VOL_BREAK_LIVE_LONG',
         'STOP_SWEEP_LONG', 'OPEN_DRIVE_LONG', 'FAILED_AUCTION_LONG',
         'POC_ROTATION_JOIN_SHORT', 'TRT_LONG', 'FAILED_SWEEP_REVERSAL_LONG',
+        'GLOBEX_VWAP_FADE_SHORT', 'GLOBEX_VWAP_MAGNET_LONG', 'RTH_VWAP_FADE_LONG', 'VWAP_MAGNET_LONG',
     ])
     check('lag_cls_sidecar', lag_cls['VACUUM_EXP_LONG'] == {'family': 'VACUUM_EXP', 'source': 'sidecar'}
           and lag_cls['AMT_TELL_SHORT'] == {'family': 'AMT_TELL', 'source': 'sidecar'}
           and lag_cls['STACK_VOL_BREAK_LIVE_LONG'] == {'family': 'STACK_VOL_BREAK', 'source': 'sidecar'}, lag_cls)
+    check('lag_cls_now_vs_acd', lag_cls['GLOBEX_VWAP_FADE_SHORT'] == {'family': 'GLOBEX_VWAP', 'source': 'now_stamped'}
+          and lag_cls['GLOBEX_VWAP_MAGNET_LONG'] == {'family': 'GLOBEX_VWAP_MAGNET', 'source': 'now_stamped'}
+          and lag_cls['RTH_VWAP_FADE_LONG'] == {'family': 'RTH_VWAP', 'source': 'acd'}
+          and lag_cls['VWAP_MAGNET_LONG'] == {'family': 'VWAP_MAGNET', 'source': 'acd'}, lag_cls)
     check('lag_cls_acd', lag_cls['STOP_SWEEP_LONG'] == {'family': 'STOP_SWEEP', 'source': 'acd'}
           and lag_cls['TRT_LONG'] == {'family': 'TRT', 'source': 'acd'}
           and lag_cls['FAILED_SWEEP_REVERSAL_LONG'] == {'family': 'FAILED_SWEEP_REVERSAL', 'source': 'acd'}, lag_cls)
+
+    # 2b) live_lag.mjs excludes client_order_id LIKE '%M' and separates now_stamped from acd
+    import subprocess
+    lag_js = (
+        "import { buildLiveLag } from './scripts/fire_sim/live_lag.mjs';"
+        "const rows = ["
+        "  { client_order_id: 'E1M', setup_type: 'STOP_SWEEP_LONG', is_now_stamped: false, lag_s: 150.0 },"
+        "  { client_order_id: 'E2M', setup_type: 'OR5_HIGH_FADE_LONG', is_now_stamped: true, lag_s: 98.0 },"
+        "  { client_order_id: 'E3', setup_type: 'STOP_SWEEP_LONG', is_now_stamped: false, lag_s: 91.0 },"
+        "  { client_order_id: 'E4', setup_type: 'GLOBEX_VWAP_FADE_SHORT', is_now_stamped: true, lag_s: 0.7 },"
+        "  { client_order_id: 'E5', setup_type: 'RTH_VWAP_FADE_LONG', is_now_stamped: true, lag_s: 2.0 },"
+        "  { client_order_id: 'E6', setup_type: 'RTH_VWAP_FADE_LONG', is_now_stamped: false, lag_s: 73.0 },"
+        "  { client_order_id: 'E7', setup_type: 'STACK_VOL_BREAK_LIVE_LONG', is_now_stamped: true, lag_s: 1.0 }"
+        "];"
+        "console.log(JSON.stringify(buildLiveLag(rows)));"
+    )
+    lag_proc = subprocess.run(['node', '--input-type=module', '-e', lag_js], capture_output=True, text=True, cwd=ROOT)
+    check('live_lag_js_rc', lag_proc.returncode == 0, lag_proc.stderr)
+    lag_out = json.loads(lag_proc.stdout.strip().splitlines()[-1])
+    check('live_lag_excludes_m', lag_out['counts']['excluded_escalation_m'] == 2 and lag_out['counts']['kept'] == 5, lag_out['counts'])
+    check('live_lag_sources_split', lag_out['by_source']['acd']['n'] == 2 and lag_out['by_source']['acd']['p50'] == 82.0
+          and lag_out['by_source']['now_stamped']['n'] == 2 and lag_out['by_source']['now_stamped']['p50'] == 1.35
+          and lag_out['by_source']['sidecar']['n'] == 1 and lag_out['by_source']['sidecar']['p50'] == 1.0, lag_out['by_source'])
+    check('live_lag_rth_vwap_unpolluted', lag_out['families']['RTH_VWAP']['n'] == 1 and lag_out['families']['RTH_VWAP']['raw']['p50'] == 73.0
+          and lag_out['families']['RTH_VWAP']['source'] == 'acd' and lag_out['families']['RTH_VWAP']['p50'] == 82.0, lag_out['families']['RTH_VWAP'])
+    check('live_lag_globex_vwap_now', lag_out['families']['GLOBEX_VWAP']['source'] == 'now_stamped' and lag_out['families']['GLOBEX_VWAP']['p50'] == 1.35, lag_out['families']['GLOBEX_VWAP'])
 
     mock_lag = {
         'minFamilyN': 10,
         'by_source': {
             'sidecar': {'n': 150, 'p25': 7.5, 'p50': 11.64, 'p75': 16.0},
-            'acd': {'n': 80, 'p25': 30.0, 'p50': 90.19, 'p75': 100.0},
+            'now_stamped': {'n': 20, 'p25': 0.72, 'p50': 1.0, 'p75': 1.92},
+            'acd': {'n': 80, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18},
         },
         'families': {
             'VACUUM_EXP': {'n': 128, 'p25': 7.75, 'p50': 11.63, 'p75': 15.73, 'source': 'sidecar', 'fallback': False},
             'AMT_TELL': {'n': 5, 'p25': 7.5, 'p50': 11.64, 'p75': 16.0, 'source': 'sidecar', 'fallback': True},
-            'STOP_SWEEP': {'n': 7, 'p25': 30.0, 'p50': 90.19, 'p75': 100.0, 'source': 'acd', 'fallback': True},
+            'STOP_SWEEP': {'n': 7, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18, 'source': 'acd', 'fallback': True},
             'POC_ROTATION_JOIN': {'n': 14, 'p25': 100.0, 'p50': 110.1, 'p75': 120.0, 'source': 'acd', 'fallback': False},
+            'GLOBEX_VWAP': {'n': 9, 'p25': 0.72, 'p50': 1.0, 'p75': 1.92, 'source': 'now_stamped', 'fallback': True},
+            'RTH_VWAP': {'n': 2, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18, 'source': 'acd', 'fallback': True},
         },
     }
     d_vac, fb_vac = fills.resolve_live_delay('VACUUM_EXP', 'sidecar', mock_lag)
@@ -998,8 +1032,11 @@ def test_live_band_delay_fallback_and_bit_identity():
     d_swp, fb_swp = fills.resolve_live_delay('STOP_SWEEP', 'acd', mock_lag)
     d_fsr, fb_fsr = fills.resolve_live_delay('FAILED_SWEEP_REVERSAL', 'acd', mock_lag)
     d_poc, fb_poc = fills.resolve_live_delay('POC_ROTATION_JOIN', 'acd', mock_lag)
+    d_gvf, fb_gvf = fills.resolve_live_delay('GLOBEX_VWAP', 'now_stamped', mock_lag)
+    d_rvf, fb_rvf = fills.resolve_live_delay('RTH_VWAP', 'acd', mock_lag)
     check('live_delay_family_direct', d_vac == 11.63 and not fb_vac and d_poc == 110.1 and not fb_poc, (d_vac, fb_vac, d_poc, fb_poc))
     check('live_delay_fallback_n_lt_10', d_amt == 11.64 and fb_amt and d_swp == 90.19 and fb_swp, (d_amt, fb_amt, d_swp, fb_swp))
+    check('live_delay_now_stamped_fallback', d_gvf == 1.0 and fb_gvf and d_rvf == 90.19 and fb_rvf, (d_gvf, fb_gvf, d_rvf, fb_rvf))
     check('live_delay_fallback_missing', d_fsr == 90.19 and fb_fsr, (d_fsr, fb_fsr))
 
     # 3) Hand-traced fires where later delay changes fill and outcome
@@ -1049,15 +1086,17 @@ def test_live_band_delay_fallback_and_bit_identity():
             {**base_f, 'id': 910001, 'setup_type': 'VACUUM_EXP_LONG', 'sim_exit_model': 'TIMED_VOLBAR_30'},
             {**base_f, 'id': 910002, 'setup_type': 'AMT_TELL_LONG', 'sim_exit_model': 'TIMED_STOP_120M'},
             {**base_f, 'id': 910003, 'setup_type': 'STOP_SWEEP_LONG', 'sim_exit_model': 'STOP_TARGET_EXPIRY'},
+            {**base_f, 'id': 910004, 'setup_type': 'GLOBEX_VWAP_FADE_SHORT', 'create_lag_min': 0.0, 'session': 'GLOBEX', 'sim_exit_model': 'STOP_TARGET_EXPIRY'},
+            {**base_f, 'id': 910005, 'setup_type': 'VWAP_MAGNET_LONG', 'create_lag_min': 1.5, 'sim_exit_model': 'STOP_TARGET_EXPIRY'},
         ]).to_parquet(fires_p, index=False)
 
         run_sim(fires_p, out_rs, wm_rs, backfill_from='2026-11-16', log_look=False, bands=('R', 'S'))
-        run_sim(fires_p, out_live, wm_live, backfill_from='2026-11-16', log_look=False, bands=('R', 'S', 'LIVE'), live_lag_path=lag_p)
+        run_sim(fires_p, out_live, wm_live, backfill_from='2026-11-16', log_look=False, live_lag_path=lag_p)  # default bands=('R','S','LIVE')
         df_rs = pd.read_parquet(out_rs).sort_values('id').reset_index(drop=True)
         df_live = pd.read_parquet(out_live).sort_values('id').reset_index(drop=True)
 
         check('rs_no_live_col', 'dollars_LIVE' not in df_rs.columns and 'dollars_LIVE' in df_live.columns, df_rs.columns.tolist())
-        check('live_delays_assigned', list(df_live['delay_s_LIVE']) == [11.63, 11.64, 90.19], list(df_live['delay_s_LIVE']))
+        check('live_delays_assigned', list(df_live['delay_s_LIVE']) == [11.63, 11.64, 90.19, 1.0, 90.19], list(df_live['delay_s_LIVE']))
         for col in [c for c in df_rs.columns if c.endswith('_R') or c.endswith('_S')]:
             a = df_rs[col].values
             b = df_live[col].values
@@ -1246,6 +1285,161 @@ def test_globex_b1_b3_and_v1_v4_hand_traced():
     check('v0_stops_before_30bars', r_v0['outcome'] == 'STOP_HIT' and r_v0['t_exit'] == 3690.0 and r_v0['dollars'] == -52.0, r_v0)
     check('v1_exits_at_20bars', r_v1['outcome'] == 'TIME_EXPIRED' and r_v1['t_exit'] == 3660.0 and r_v1['exit'] == 20010.0 and r_v1['dollars'] == 18.0, r_v1)
     check('v4_survives_and_wins_30bars', r_v4['outcome'] == 'TIME_EXPIRED' and r_v4['t_exit'] == 3720.0 and r_v4['exit'] == 20015.0 and r_v4['dollars'] == 28.0, r_v4)
+def test_live_headline_and_rs_bit_identity():
+    with tempfile.TemporaryDirectory() as tmp:
+        sim_live_p = os.path.join(tmp, 'sim_live.parquet')
+        sim_rs_p = os.path.join(tmp, 'sim_rs.parquet')
+        cum_live_p = os.path.join(tmp, 'cum_live.json')
+        cum_rs_p = os.path.join(tmp, 'cum_rs.json')
+
+        base = dict(
+            fired_at='2026-11-10 10:00:00', expires_at='2026-11-10 11:00:00',
+            create_lag_min=0.2, origin_status='SHADOW',
+            is_cluster_primary=True, pass_real=True, pass_mtm=True,
+            bet_class='VALUE_FADE', strategy_family='MEAN_REVERSION', base_level='TEST',
+            direction='LONG', session='RTH', entry_kind='INSIDE',
+            is_sim_forward=False, sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            sim_exit_model='STOP_TARGET_EXPIRY', valid_geometry=True,
+            filled_R=True, filled_S=True, filled_LIVE=True,
+        )
+        rows = []
+        for i in range(10):
+            d = f'2026-11-{10 + (i % 2):02d}'
+            rows.append({**base, 'id': 10 + i, 'trade_date': d, 'session_date': d,
+                         'setup_type': 'STOP_SWEEP_LONG', 'dollars_LIVE': -12.0, 'dollars_R': 20.0, 'dollars_S': -24.0})
+            rows.append({**base, 'id': 30 + i, 'trade_date': d, 'session_date': d,
+                         'setup_type': 'VACUUM_EXP_LONG', 'sim_exit_model': 'TIMED_VOLBAR_30',
+                         'dollars_LIVE': 32.0, 'dollars_R': 30.0, 'dollars_S': 14.0})
+            rows.append({**base, 'id': 50 + i, 'trade_date': d, 'session_date': d,
+                         'setup_type': 'PD_VAH_FADE_SHORT', 'dollars_LIVE': 4.0, 'dollars_R': 6.0, 'dollars_S': -2.0})
+        # Blind SIM_FORWARD_TEST row (>= addedDate 2026-11-12) MUST remain masked across LIVE/R/S
+        rows.append({
+            **base, 'id': 999, 'trade_date': '2026-11-13', 'session_date': '2026-11-13',
+            'setup_type': 'IB_HIGH_FADE_SHORT', 'is_sim_forward': True,
+            'sim_forward_added_date': '2026-11-12', 'sim_forward_read_at': 60, 'sim_forward_prereg': 'A30',
+            'dollars_LIVE': 9999.0, 'dollars_R': 9999.0, 'dollars_S': 9999.0,
+        })
+        df_live = pd.DataFrame(rows)
+        df_rs = df_live.drop(columns=['filled_LIVE', 'dollars_LIVE'])
+        df_live.to_parquet(sim_live_p, index=False)
+        df_rs.to_parquet(sim_rs_p, index=False)
+
+        lb_live = build_leaderboard(sim_live_p)
+        lb_rs = build_leaderboard(sim_rs_p)
+        check('lb_headline_is_live', lb_live['headline_band'] == 'LIVE' and lb_rs['headline_band'] == 'STRESS (LIVE missing)', (lb_live['headline_band'], lb_rs['headline_band']))
+        check('lb_rs_fallback_is_stress', lb_rs['headline_fallback']['band'] == 'STRESS' and lb_rs['market_mechanics']['grand_mean'] == lb_rs['market_mechanics']['bands']['stress']['grand_mean'], (lb_rs['headline_fallback'], lb_rs['market_mechanics']))
+        check('lb_live_differs_from_r', lb_live['market_mechanics']['grand_mean'] != lb_rs['market_mechanics']['bands']['realistic']['grand_mean'], (lb_live['market_mechanics']['grand_mean'], lb_rs['market_mechanics']['bands']))
+        check('lb_fast_fill_matches_r_exact', lb_live['market_mechanics']['bands']['realistic']['grand_mean'] == lb_rs['market_mechanics']['bands']['realistic']['grand_mean'], (lb_live['market_mechanics']['bands'], lb_rs['market_mechanics']['bands']))
+        check('lb_slow_fill_matches_s_exact', lb_live['market_mechanics']['bands']['stress']['grand_mean'] == lb_rs['market_mechanics']['grand_mean'], lb_live['market_mechanics']['bands'])
+        for fam_l in lb_live['market_mechanics']['families']:
+            fam_r = next(x for x in lb_rs['market_mechanics']['families'] if x['family'] == fam_l['family'])
+            check(f'lb_fam_fast_fill_{fam_l["family"]}', fam_l['fast_fill']['shrunk_mean'] == fam_r['fast_fill']['shrunk_mean'] and fam_l['fast_fill']['ci80'] == fam_r['fast_fill']['ci80'], (fam_l, fam_r))
+            check(f'lb_fam_slow_fill_{fam_l["family"]}', fam_l['slow_fill']['shrunk_mean'] == fam_r['shrunk_mean'], (fam_l, fam_r))
+        check('lb_blind_still_masked', lb_live['counts']['blind_masked'] == 1 and 'IB_HIGH_FADE_SHORT' not in {s['setup_type'] for s in lb_live['all']['setups']}, lb_live['counts'])
+
+        cp_live = build_cum_pnl(sim_live_p, out_path=cum_live_p)
+        cp_rs = build_cum_pnl(sim_rs_p, out_path=cum_rs_p)
+        check('cum_headline_is_live', cp_live['headline_band'] == 'live' and 'live' in cp_live and cp_rs['headline_band'] == 'stress' and 'live' not in cp_rs and cp_rs['headline_label'] == 'STRESS (LIVE missing)', (cp_live['headline_band'], cp_rs['headline_band'], cp_rs.get('headline_label')))
+        check('cum_blind_masked_all_bands', '2026-11-13' not in cp_live['dates'] and cp_live['counts']['blind_masked'] == 1, cp_live['dates'])
+        check('cum_r_bit_identical', cp_live['realistic'] == cp_rs['realistic'], (cp_live['realistic'], cp_rs['realistic']))
+        check('cum_s_bit_identical', cp_live['stress'] == cp_rs['stress'], (cp_live['stress'], cp_rs['stress']))
+        check('cum_live_exact_final', cp_live['live']['all'][-1] == 240.0 and cp_live['realistic']['all'][-1] == 560.0 and cp_live['stress']['all'][-1] == -120.0, (cp_live['live']['all'], cp_live['realistic']['all'], cp_live['stress']['all']))
+
+        # Partial _L missing: rows lacking dollars_LIVE fall back to S and are explicitly labelled
+        sim_part_p = os.path.join(tmp, 'sim_part.parquet')
+        df_part = df_live.copy()
+        df_part['filled_LIVE'] = df_part['filled_LIVE'].astype('boolean')
+        df_part.loc[df_part['trade_date'] == '2026-11-10', 'dollars_LIVE'] = np.nan
+        df_part.loc[df_part['trade_date'] == '2026-11-10', 'filled_LIVE'] = pd.NA
+        df_part.to_parquet(sim_part_p, index=False)
+        lb_part = build_leaderboard(sim_part_p)
+        cp_part = build_cum_pnl(sim_part_p)
+        check('lb_partial_fallback_labelled', 'fallback S' in lb_part['headline_band'] and lb_part['headline_fallback']['band'] == 'STRESS' and lb_part['headline_fallback']['n_missing'] == 15, (lb_part['headline_band'], lb_part['headline_fallback']))
+        check('lb_partial_no_nan_mean', lb_part['market_mechanics']['grand_mean'] is not None and np.isfinite(lb_part['market_mechanics']['grand_mean']), lb_part['market_mechanics'])
+        check('cum_partial_fallback_labelled', cp_part['headline_band'] == 'live' and cp_part['live_fallback']['band'] == 'stress' and cp_part['live_fallback']['n_missing'] == 15, cp_part['live_fallback'])
+        # 2026-11-10 uses S (-24+14-2)*5 = -60; 2026-11-11 uses LIVE (-12+32+4)*5 = +120 -> cumulative = +60.0
+        check('cum_partial_exact_final', cp_part['live']['all'][-1] == 60.0, cp_part['live']['all'])
+
+
+def test_backfill_band_live_resumable_and_touches_only_live_cols():
+    mock_lag = {
+        'minFamilyN': 10,
+        'by_source': {
+            'sidecar': {'n': 150, 'p25': 7.5, 'p50': 11.64, 'p75': 16.0},
+            'now_stamped': {'n': 20, 'p25': 0.72, 'p50': 1.0, 'p75': 1.92},
+            'acd': {'n': 80, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18},
+        },
+        'families': {
+            'VACUUM_EXP': {'n': 128, 'p25': 7.75, 'p50': 11.63, 'p75': 15.73, 'source': 'sidecar', 'fallback': False},
+            'STOP_SWEEP': {'n': 7, 'p25': 83.75, 'p50': 90.19, 'p75': 99.18, 'source': 'acd', 'fallback': True},
+        },
+    }
+    with tempfile.TemporaryDirectory() as tmp:
+        fires_p = os.path.join(tmp, 'fires.parquet')
+        out_rs_p = os.path.join(tmp, 'out_rs.parquet')
+        out_bf_p = os.path.join(tmp, 'out_bf.parquet')
+        out_full_p = os.path.join(tmp, 'out_full.parquet')
+        wm_rs_p = os.path.join(tmp, 'wm_rs.txt')
+        wm_full_p = os.path.join(tmp, 'wm_full.txt')
+        lag_p = os.path.join(tmp, 'live_lag.json')
+        with open(lag_p, 'w') as f:
+            json.dump(mock_lag, f)
+
+        base_f = dict(
+            origin_status='SHADOW', is_cluster_primary=True, pass_real=True, pass_mtm=True,
+            bet_class='CONTINUATION_LEGACY', strategy_family='CONTINUATION', base_level='TEST',
+            direction='LONG', is_long=1, entry_zone_low=25000.0, entry_zone_high=25005.0,
+            stop_level=24980.0, t1_level=25025.0, price_at_detection=25002.0,
+            session='RTH', entry_kind='INSIDE', is_sim_forward=False,
+            sim_forward_added_date=None, sim_forward_read_at=np.nan, sim_forward_prereg=None,
+            create_lag_min=0.1,
+        )
+        pd.DataFrame([
+            {**base_f, 'id': 920001, 'trade_date': '2026-11-16', 'session_date': '2026-11-16',
+             'fired_at': '2026-11-16 10:00:00', 'expires_at': '2026-11-16 11:00:00',
+             'setup_type': 'VACUUM_EXP_LONG', 'sim_exit_model': 'TIMED_VOLBAR_30'},
+            {**base_f, 'id': 920002, 'trade_date': '2026-11-17', 'session_date': '2026-11-17',
+             'fired_at': '2026-11-17 10:00:00', 'expires_at': '2026-11-17 11:00:00',
+             'setup_type': 'STOP_SWEEP_LONG', 'sim_exit_model': 'STOP_TARGET_EXPIRY'},
+        ]).to_parquet(fires_p, index=False)
+
+        run_sim(fires_p, out_rs_p, wm_rs_p, backfill_from='2026-11-16', log_look=False, bands=('R', 'S'))
+        run_sim(fires_p, out_full_p, wm_full_p, backfill_from='2026-11-16', log_look=False, bands=('R', 'S', 'LIVE'), live_lag_path=lag_p)
+        df_rs = pd.read_parquet(out_rs_p).sort_values('id').reset_index(drop=True)
+        df_rs.to_parquet(out_bf_p, index=False)
+        df_full = pd.read_parquet(out_full_p).sort_values('id').reset_index(drop=True)
+
+        # Step 1: 1-session capped backfill -> only 2026-11-16 populated, 2026-11-17 remains NaN
+        r_step1 = backfill_live_band(fires_p, out_bf_p, live_lag_path=lag_p, log_look=False, max_sessions=1)
+        check('bf_step1_counts', r_step1['sessions'] == 1 and r_step1['backfilled_rows'] == 1 and r_step1['remaining_missing'] == 1, r_step1)
+        df_mid = pd.read_parquet(out_bf_p).sort_values('id').reset_index(drop=True)
+        check('bf_step1_partial_mask', pd.notna(df_mid.loc[0, 'dollars_LIVE']) and pd.isna(df_mid.loc[1, 'dollars_LIVE']), df_mid[['id', 'dollars_LIVE']])
+
+        # Step 2: resume backfill -> completes remaining 2026-11-17 session
+        r_step2 = backfill_live_band(fires_p, out_bf_p, live_lag_path=lag_p, log_look=False)
+        check('bf_step2_counts', r_step2['sessions'] == 1 and r_step2['backfilled_rows'] == 1 and r_step2['remaining_missing'] == 0, r_step2)
+
+        # Step 3: idempotent no-op when all rows already have LIVE
+        r_step3 = backfill_live_band(fires_p, out_bf_p, live_lag_path=lag_p, log_look=False)
+        check('bf_step3_noop', r_step3['sessions'] == 0 and r_step3['backfilled_rows'] == 0, r_step3)
+
+        df_bf = pd.read_parquet(out_bf_p).sort_values('id').reset_index(drop=True)
+        # Non-LIVE columns (R, S, simulated_at, metadata) must be bit-identical to pre-backfill out_rs
+        for col in df_rs.columns:
+            a = df_rs[col].values
+            b = df_bf[col].values
+            same = np.array_equal(a, b, equal_nan=True) if df_rs[col].dtype.kind == 'f' else (
+                np.array_equal(a, b) if df_rs[col].dtype.kind in ('i', 'b') else list(a) == list(b)
+            )
+            check(f'bf_untouched_{col}', same, (a, b))
+        # LIVE columns must match full R,S,LIVE run exactly
+        for col in [c for c in df_full.columns if c.endswith('_LIVE')]:
+            a = df_full[col].values
+            b = df_bf[col].values
+            same = np.array_equal(a, b, equal_nan=True) if df_full[col].dtype.kind == 'f' else (
+                np.array_equal(a, b) if df_full[col].dtype.kind in ('i', 'b') else list(a) == list(b)
+            )
+            check(f'bf_matches_full_{col}', same, (a, b))
 
 
 if __name__ == '__main__':
@@ -1269,4 +1463,6 @@ if __name__ == '__main__':
     test_globex_a1_vol_scaling_hand_traced()
     test_globex_a2_runner_snap_hand_traced()
     test_globex_b1_b3_and_v1_v4_hand_traced()
+    test_live_headline_and_rs_bit_identity()
+    test_backfill_band_live_resumable_and_touches_only_live_cols()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

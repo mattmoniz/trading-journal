@@ -25,6 +25,8 @@ function summarizeBoard(board) {
     ci80: s.ci80,
     pooled_gap: s.pooled_gap ?? null,
     friction_adj_mean: s.friction_adj_mean ?? null,
+    fast_fill: s.fast_fill ?? null,
+    slow_fill: s.slow_fill ?? null,
     approximate: Boolean(s.approximate),
     approximate_reason: s.approximate_reason ?? null,
   });
@@ -45,6 +47,8 @@ function summarizeBoard(board) {
       shrunk_mean: f.shrunk_mean,
       post_se: f.post_se ?? null,
       ci80: f.ci80,
+      fastFill: f.fast_fill ?? null,
+      slowFill: f.slow_fill ?? null,
       approximate: Boolean(f.approximate),
       approximate_reason: f.approximate_reason ?? null,
       parity: f.parity ?? null,
@@ -60,6 +64,9 @@ function summarizeBoard(board) {
     n_setups: board.n_setups ?? 0,
     grandMean: board.grand_mean ?? null,
     grandSe: board.grand_se ?? null,
+    bands: board.bands ?? null,
+    fastFillMean: board.bands?.realistic?.grand_mean ?? null,
+    slowFillMean: board.bands?.stress?.grand_mean ?? null,
     tau2: board.tau2 || {},
     familyNote: board.family_shrinkage_note ?? (board.tau2?.family === 0
       ? 'Families are statistically indistinguishable (tau2 = 0); nodes inherit parent SE.'
@@ -116,14 +123,18 @@ export async function fireSimSummary() {
   return {
     state: 'OK',
     generatedAt: lb.generatedAt || new Date().toISOString(),
+    headlineBand: lb.headline_band || 'STRESS (LIVE missing)',
+    headlineFallback: lb.headline_fallback ?? null,
     counts: lb.counts || {},
     byKindCounts: lb.by_kind_counts || {},
     approximateFamilies: lb.approximate_families || [],
     otherTypes: lb.other_types || [],
     tau2: allSum.tau2,
     grandMean: allSum.grandMean,
+    fastFillMean: allSum.fastFillMean,
+    slowFillMean: allSum.slowFillMean,
     familyNote: allSum.familyNote,
-    simModelNote: 'Simulated with each fire\'s own stop / target / expiry; timed-exit market families (POC_ROTATION_JOIN [approximate], IB_LOW_PNR, OVERNIGHT_ORDERFLOW_, AMT_TELL_ 120m, VACUUM_EXP_ 30x500V) use their live stop + time/bar rules; breakeven moves, trails and placeholder-target setups are NOT modeled.',
+    simModelNote: 'Headline band is LIVE (measured family/source p50 submit lag from live_lag.json, 1-tick slip/through); fast fill = REALISTIC (15s, 1-tick), slow fill = STRESS (90s, 3/4-tick). Simulated with each fire\'s own stop / target / expiry; timed-exit market families (POC_ROTATION_JOIN [approximate], IB_LOW_PNR, OVERNIGHT_ORDERFLOW_, AMT_TELL_ 120m, VACUUM_EXP_ 30x500V) use their live stop + time/bar rules; breakeven moves, trails and placeholder-target setups are NOT modeled.',
     familyTree: allSum.familyTree,
     marketMechanics: mmSum,
     level: levelSum,
@@ -150,7 +161,7 @@ export async function fireSimSummary() {
       ifFailed: 'Stays watch-only; thin setups stay shrunk toward their base level and family prior.',
     },
     notes: [
-      'Market-mechanics setups are primary; level and structure setups are secondary context; OTHER types are pending user classification. Timed-exit market families are included where parity >= 85% (REALISTIC: 15s delay, 1-tick slip, 1-tick through; MNQ $2/pt, $2 RT; RTH capped at 16:00 ET, Globex at 17:00 ET).',
+      'Market-mechanics setups are primary; level and structure setups are secondary context; OTHER types are pending user classification. Headline LIVE band uses measured live submit lag (live_lag.json) with 1-tick slip/through; REALISTIC (fast fill: 15s, 1-tick) and STRESS (slow fill: 90s, 3/4-tick) are shown as secondary columns; MNQ $2/pt, $2 RT; RTH capped at 16:00 ET, Globex at 17:00 ET.',
       'Shrinkage: MARKET_MECHANICS uses kind -> setup_family -> setup_type; LEVEL/STRUCTURE/OTHER use bet_class -> base_level -> setup_type. Posterior variance propagates parent SE (tau2 = 0 inherits parent uncertainty). Blind SIM_FORWARD_TEST forward fires show counts only.',
     ],
   };
