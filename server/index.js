@@ -124,7 +124,7 @@ import SierraWatcher from './watchers/sierraWatcher.js';
 const AI_DAILY_REVIEW_ENABLED = false;
 
 // Prospective 15-min-delayed CFE VX term-structure tagging of new active_setups rows (JOB J13, 2026-11-22).
-const VX_TAGGING = { enabled: true, addedDate: '2026-11-23' };
+const VX_TAGGING = { enabled: true, addedDate: '2026-11-22 18:00:00' };   // session-aligned: Monday 11-23's session opens Sunday 18:00 ET (Claude audit)
 
 const app = express();
 const httpServer = createServer(app);
