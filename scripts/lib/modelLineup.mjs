@@ -250,6 +250,24 @@ export const MODEL_LINEUP = [
     },
   },
   {
+    id: 'volatility_forecast_sizing',
+    plainName: 'Volatility-Forecast Sizing (shadow)',
+    oldName: 'Model R H1_MAX / IV_RIDGE_MAX (J41)',
+    group: 'Tests running in shadow',
+    what: 'Safety-first sigma floor (H1 / IV Ridge) vs EWMA',
+    lifecycle: 'SHADOW',
+    asOf: '2026-11-23',
+    cardId: null,
+    statusFrom: 'modelRForecastSizing',
+    glossaryLine: 'Compares safety-first max(EWMA, forecast) position sizing (Head 1 and pre-open IV Ridge) against EWMA baseline.',
+    docRef: 'docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md (J40 / J41)',
+    next: {
+      review: 'Blind counts from 2026-11-24; 2027-01-04 blind futility check; final paired read >= 60 sessions (~2027-02-24).',
+      ifConfirmed: 'Passes §5 criteria (Holm p<0.05 on P(breach), non-inferior P(pass), kills<=base, both halves): propose Model R sigma_eff update.',
+      ifFailed: 'Fails 2027-01-04 futility or >=60d read: keep Model R on EWMA; record underpowered vs co-025 powered null.',
+    },
+  },
+  {
     id: 'swing10',
     plainName: 'Crowded-Levels Filter',
     oldName: 'swing10',
@@ -484,6 +502,20 @@ function deriveRowState(row, out) {
           chipLabel,
           chipTone: chipToneFor(chipLabel),
           countText: `${fires}/${tgt} fires · ${days}d`,
+        };
+      }
+
+      case 'volatility_forecast_sizing': {
+        const mrfs = out.modelRForecastSizing;
+        if (!mrfs || mrfs.state !== 'OK') return fallback;
+        const sess = Number(mrfs.sessions ?? 0);
+        const tgt = Number(mrfs.targetSessions ?? 60);
+        const fires = Number(mrfs.fires ?? 0);
+        const chipLabel = `TESTING ${sess}/${tgt}`;
+        return {
+          chipLabel,
+          chipTone: chipToneFor(chipLabel),
+          countText: `${sess}/${tgt}d · ${fires} fires`,
         };
       }
 
