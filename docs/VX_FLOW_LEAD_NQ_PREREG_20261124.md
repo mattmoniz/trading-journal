@@ -35,3 +35,6 @@ Result of amendment 1 (look 512): the cell survives (+3.10 pts / SD, CI90 [0.98,
 
 ## Amendment 2 (2026-11-24, frozen BEFORE any sealed data exists on disk)
 Sealed confirm = ONE run of exactly this cell: k 15, h 30, L 15, RTH, controls nq_past + vx_chg + nq_vxwin + nq_since (`--ctl2 --window sealed`), window 2026-01-27..2026-06-14. PASS if the coefficient is > 0 with CI90 lower bound > 0 AND top-minus-bottom quintile > 0. Anything else = NOT CONFIRMED (park). Blocked: the front months for that window (VXG26..VXM26) are not on disk; the chain in the script must add them (and their expiry cutoffs) before the spend, then run end-to-end on the explore window first (cv-111).
+
+## Sealed result (look 514, 2026-11-24): NOT CONFIRMED
+VXF26..VXM26 downloaded by the user; parity re-run on explore identical (look 513). Frozen cell on 2026-01-27..06-14 (98 days, n 2,319): -0.87 pts / SD, CI90 [-2.71, 0.96], top-minus-bottom quintile -0.99, thirds +1.13 / -1.20 / -2.40. The explore lead flips sign out of sample. Parked (book-ratio test still open, after >= 20 VX depth sessions).

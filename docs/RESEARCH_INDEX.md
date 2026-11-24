@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-224 documents · 455 looks since 2026-10-25 · 1504 claims since 2026-10-25
+224 documents · 457 looks since 2026-10-25 · 1504 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1228,7 +1228,7 @@ Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24
 
 ## VX_FLOW_LEAD_NQ_PREREG_20261124
 VX aggressor-flow ratio as a lead for NQ direction (explore prereg, 2026-11-24)
-- Looks (2): #511 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24); #512 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24)
+- Looks (4): #511 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24); #512 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24); #513 vx_flow_lead_nq_20261124 (EXPLORE, 0 tests, 2026-11-24); #514 vx_flow_lead_nq_20261124 (SEALED, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above

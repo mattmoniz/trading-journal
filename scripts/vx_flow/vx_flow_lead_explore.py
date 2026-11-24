@@ -4,8 +4,9 @@ Usage: scratch/.venv/bin/python scripts/vx_flow/vx_flow_lead_explore.py [--windo
 import os, sys, json, numpy as np, pandas as pd, psycopg2
 
 DATA = '/mnt/c/SierraChart-DTC/Data'
-CHAIN = ['VXN26', 'VXQ26', 'VXU26', 'VXV26', 'VXX26', 'VXZ26', 'VXF27']
-EXPIRY_CUTOFF = {'VXN26': '2026-07-17', 'VXQ26': '2026-08-14', 'VXU26': '2026-09-11', 'VXV26': '2026-10-16', 'VXX26': '2026-11-13'}
+CHAIN = ['VXF26', 'VXG26', 'VXH26', 'VXJ26', 'VXK26', 'VXM26', 'VXN26', 'VXQ26', 'VXU26', 'VXV26', 'VXX26', 'VXZ26', 'VXF27']
+# F26..M26 added 2026-11-24 (user download); cutoff = last trade date in the .scid minus 3 days, volume cross normally rolls earlier
+EXPIRY_CUTOFF = {'VXF26': '2026-01-18', 'VXG26': '2026-02-15', 'VXH26': '2026-03-15', 'VXJ26': '2026-04-12', 'VXK26': '2026-05-16', 'VXM26': '2026-06-14', 'VXN26': '2026-07-17', 'VXQ26': '2026-08-14', 'VXU26': '2026-09-11', 'VXV26': '2026-10-16', 'VXX26': '2026-11-13'}
 WINDOWS = {'explore': ('2026-06-15', '2026-11-25'), 'sealed': ('2026-01-27', '2026-06-15')}
 REC = np.dtype([('t', '<i8'), ('o', '<f4'), ('h', '<f4'), ('l', '<f4'), ('c', '<f4'), ('nt', '<u4'), ('v', '<u4'), ('bv', '<u4'), ('av', '<u4')])
 
@@ -113,6 +114,17 @@ def main():
     vx, rolls = vx_front(); nq = nq_minutes(lo, hi)
     vx = vx[(vx.index >= lo) & (vx.index < hi)]
     res = {'window': wname, 'range': [lo, hi], 'rolls': rolls, 'cells': []}
+    if '--frozen-cell' in sys.argv:   # amendment 2: the ONE sealed run, k15 h30 L15 RTH only
+        d = build(vx, nq, 15, 30, 15, lo, hi); d = d[d['sess'] == 'RTH'].copy()
+        obs, cl, ch, p = boot(d)
+        d['q'] = pd.qcut(d['flow'], 5, labels=False)
+        tb = d[d.q == 4]['fwd'].mean() - d[d.q == 0]['fwd'].mean()
+        days = sorted(d['day'].unique()); th = np.array_split(days, 3)
+        r = {'cell': 'k15 h30 L15 RTH ctl2', 'n': len(d), 'days': len(days), 'pts_per_sd': round(obs, 3), 'ci90': [round(cl, 3), round(ch, 3)], 'p': round(p, 4),
+             'thirds': [round(fit(d[d['day'].isin(x)]), 2) for x in th], 'top_minus_bottom_quintile': round(tb, 2),
+             'quintile_means': d.groupby('q')['fwd'].mean().round(2).tolist(), 'PASS': bool(obs > 0 and cl > 0 and tb > 0)}
+        res['frozen'] = r; print(json.dumps(r))
+        out = f'reports/vx_flow_lead_nq_{wname}_frozen_2026-11-24.json'; json.dump(res, open(out, 'w'), indent=1, default=str); print('wrote', out); return
     for k, h, tier in [(15, 30, 'primary'), (5, 15, 'secondary')]:
         for L in (0, 15):
             df = build(vx, nq, k, h, L, lo, hi)
