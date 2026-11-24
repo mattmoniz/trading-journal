@@ -26,3 +26,10 @@ Descriptive: MIDDLE; by level family; 15 / 30-minute markouts; speed (points per
 
 ## Next steps (co-022)
 Any PASS -> one forward read on 2026-06-15..2026-11-23 (split at 2026-10-11, hr-061) of the passing test only, its own look; if it holds, a fade-veto / breakout context proposal for the user (Sim1 only on the user's go). No pass -> parked; RTH powered null if MDE <= $14 (co-025 count 1 of 2 for the crowded-level idea, with the 4-hour study as a related prior).
+
+## Phase 0 result (2026-11-24 ~10:59 ET, outcome-blind; scratch/crowded_level_20261124/phase0.json)
+Levels agree with level_prices on 98.6-99.8 percent of dates (PD 0.986, ON 0.996, IB 0.998). Counts: RTH FRESH 554 / MIDDLE (1 touch) 240 / CROWDED (>= 2) 177 on 521 days; GBX 198 / 51 / 35 on 276 days. RTH T1 MDE80 $15.31 > $14: GATE NOT MET as written.
+
+## Amendment A1 (written 2026-11-24 11:00 ET from `date`, after Phase 0 counts, BEFORE any outcome is computed; Claude's decision, disclosed to the user)
+Primary contrast becomes DEFENDED (count >= 1) vs FRESH (count 0): the stop-accumulation mechanism applies after any defense; >= 2 stays as a descriptive split (its own T1 / S1 printed, not counted). Expected MDE80 with J63's SDs: RTH T1 ~$11.5 (417 vs 554), GBX T3 ~$9.9 (86 vs 198). Everything else unchanged (4 counted tests, Holm 0.10, halves, flipped and pseudo-level placebos, PASS rule with 'DEFENDED real mean > 0'). Phase 0 is re-run on the amended definition (still outcome-blind) and its gate re-checked before Phase 1.
+Amended Phase 0 re-run (outcome-blind): RTH DEFENDED 417 / FRESH 554, GBX 86 / 198; MDE80 RTH T1 11.50, T2 7.62, GBX T3 9.94, T4 7.34; GATE met.

@@ -114,7 +114,8 @@ def sessions(with_outcome):
     return allev, lv_all
 
 
-def cat(c): return 'CROWDED' if c >= 2 else ('FRESH' if c == 0 else 'MIDDLE')
+CROWD_MIN = 1   # Amendment A1 (prereg): DEFENDED = >= 1 defended touch is the primary 'CROWDED'; >= 2 is descriptive
+def cat(c): return 'CROWDED' if c >= CROWD_MIN else 'FRESH'
 
 
 def validate(lv_all):
@@ -169,9 +170,11 @@ def phase1():
         crowd = lambda e: e['cat'] == 'CROWDED'; fresh = lambda e: e['cat'] == 'FRESH'
         f1 = lambda S: mean_of(S, 'real', crowd) - mean_of(S, 'real', fresh); f2 = lambda S: mean_of(S, 'S1', crowd)
         out = {'n': len(R), 'cats': dict(collections.Counter(e['cat'] for e in R))}
-        for c in ('CROWDED', 'MIDDLE', 'FRESH'):
+        for c in ('CROWDED', 'FRESH'):
             S = [e for e in R if e['cat'] == c]
             if S: out[c] = {k: round(mean_of(S, k), 2) for k in ('real', 'flip', 'S1', 'mk15', 'mk30', 'speed5')} | {'n': len(S), 'wr': round(float(np.mean([e['real'] > 0 for e in S])), 3)}
+        S2 = [e for e in R if e['count'] >= 2]
+        if S2: out['CROWDED2_descriptive'] = {'n': len(S2), 'real': round(mean_of(S2, 'real'), 2), 'S1': round(mean_of(S2, 'S1'), 2), 'minus_fresh': round(mean_of(S2, 'real') - mean_of(R, 'real', fresh), 2)}
         out['pseudo_CROWDED_S1'] = round(mean_of(Pd, 'S1', crowd), 2); out['pseudo_n'] = dict(collections.Counter(e['cat'] for e in Pd))
         for name, fn, two in ((f'T1_{tr}', f1, tr == 'GBX'), (f'T2_{tr}' if tr == 'RTH' else 'T4_GBX', f2, tr == 'GBX')):
             if name == 'T1_GBX': name = 'T3_GBX'
