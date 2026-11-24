@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-23 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-24 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-209 documents · 419 looks since 2026-10-25 · 1476 claims since 2026-10-25
+210 documents · 433 looks since 2026-10-25 · 1488 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (23 trading days, 2026-10-25..2026-11-20). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$29.48/day, day-blocked 95% CI [-$393.75, +$461.08], halves -$9.19 / +$6
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (26 trading days, 2026-10-25..2026-11-24). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$72.09/day, day-blocked 95% CI [-$321.42, +$451.46], halves +$123.75 / +
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1127,8 +1127,7 @@ Pre-Registration: New Market-Mechanics Candidates on 1-Minute NQ Bars (`J35` Des
 ## MM_SMART_GATE_PREREG_20261123
 Pre-Registration: Multi-Factor Market-Mechanics Smart Gate (`2026-11-23`)
 - Looks (1): #476 mm_smart_gate_20261123 (EXPLORE, 4 tests, 2026-11-23)
-- Claims (1):
-  - `mm_smart_gate_20261123` [not_checked / PROVISIONAL]: REGISTERED (look logged at registration, no outcome read): market-mechanics-only smart gate, prereg docs/MM_SMART_GATE_PREREG_20261123.md (Hydrogen High draft, Claude audit fixes C1-C4: day-level placebo for the dead-tape gate, ex
+- Claims: none recorded against this doc
 
 ## MM4_AND_FOLLOWUPS_2026_PREREG_20261123
 Pre-registration: MM4 2026 check + two ledger follow-ups (written 2026-11-23 before any 2026 outcome is read)
@@ -1137,13 +1136,18 @@ Pre-registration: MM4 2026 check + two ledger follow-ups (written 2026-11-23 bef
 
 ## MODEL_R_FORECAST_SIZING_PREREG_20261123
 Pre-registration: Model R Forward-Volatility Sizing Variants (`H1_MAX` & `IV_RIDGE_MAX`) vs EWMA Baseline (2026-11-23)
-- Looks (2): #474 model_r_forecast_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23); #475 model_r_forecast_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23)
+- Looks (4): #474 model_r_forecast_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23); #475 model_r_forecast_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23); #478 model_r_forecast_sizing_history_20261123 (EXPLORE, 2 tests, 2026-11-23); #479 model_r_direct_vol_sizing_20261123 (EXPLORE, 2 tests, 2026-11-23)
 - Claims (1):
   - `model_r_forecast_sizing_20261123` [not_checked / PROVISIONAL]: DESIGN look 474 (Hydrogen J40 High, no outcome read; Claude audited the design; prereg docs/MODEL_R_FORECAST_SIZING_PREREG_20261123.md). Shadow-only Model R variant: sigma_eff = max(EWMA sigma, forward forecast) (safety-first floo
 
 ## POST_STOP_COOLDOWN_PREREG_20261123
 Pre-registration: post-stop cooldown / consecutive-stop halt (written 2026-11-23, BEFORE any run)
 - Looks (1): #472 post_stop_cooldown_explore_20261123 (EXPLORE, 6 tests, 2026-11-23)
+- Claims: none recorded against this doc
+
+## DELTA_ABSORPTION_SWEEP_REVERSAL_PREREG_20261124
+Pre-registration: 500V delta-absorption sweep reversal at major structural levels (RTH Pass 1) (2026-11-24)
+- Looks (2): #489 delta_absorption_sweep_phase0_20261124 (EXPLORE, 0 tests, 2026-11-24); #490 delta_absorption_sweep_20261124 (EXPLORE, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1262,3 +1266,13 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #468 2026-11-23 `fade_vs_mm_regime_routing_20261123` (EXPLORE, 12 tests) prereg: none; script: scratch/test_fade_vs_mm_regime_routing.py; claim: none
 - #469 2026-11-23 `vacuum_exp_post_loss_brake` (EXPLORE, 6 tests) prereg: none; script: scratch/vacuum_brake_explore.py; claim: none
 - #470 2026-11-23 `vx_regime_mm_2yr_history_20261123` (EXPLORE, 3 tests) prereg: scripts/hydrogen_queue/job_J33_vx_regime_2yr_history.md; script: scripts/vx_regime_mm_2yr_history_20261123.mjs; claim: none
+- #477 2026-11-23 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #480 2026-11-23 `post_pass_growth_20261123` (EXPLORE, 0 tests) prereg: scripts/hydrogen_queue/job_J47_post_pass_growth.md; script: scripts/fire_sim/post_pass_growth.py; claim: none
+- #481 2026-11-23 `vacuum_direction_vs_magnitude_20261123` (EXPLORE, 4 tests) prereg: J48 brief: T1 Globex reversed, T2 RTH direction, T3 magnitude vs matched placebo, T4 predominant direction (60m ROC + session VWAP); script: scripts/vacuum_sim/j48_vacuum_dir_mag.py; claim: none
+- #482 2026-11-23 `vacuum_slot_rule_20261123` (EXPLORE, 2 tests) prereg: JOB J50: Arms A (live first-holds, 9116 taken), B (replace-on-opposite, close at next open + cost, enter new dir), C (every onset independent). Tests (Holm m=2): T1 B minus A in $/day (day-block B=10000, seed 20261124, halves 2023-04-10..2024-04-12 / 2024-04-15..2025-05-16); T2 $/trade of onsets A skips vs A takes. Placebo: random dir at same replacement moments. Plus Arm C $/trade and vacuum_live_events 2026-11-09..11-23 check.; script: scripts/vacuum_sim/vacuum_slot_rule.py; claim: none
+- #483 2026-11-23 `vacuum_corroboration_20261123` (EXPLORE, 5 tests) prereg: scripts/hydrogen_queue/job_J51_vacuum_corroboration.md; script: scripts/vacuum_sim/j51_vacuum_corroboration.py; claim: j51_vacuum_corroboration_20261123_explore
+- #484 2026-11-23 `vacuum_extreme_flow_20261123` (EXPLORE, 2 tests) prereg: none; script: scripts/vacuum_sim/j51_dump_tmp.py + scratch/vacuum_extreme_flow.py; claim: none
+- #485 2026-11-23 `vacuum_book_pull_seconds_20261123` (EXPLORE, 3 tests) prereg: scripts/hydrogen_queue/job_J53_book_pull_seconds.md; script: scripts/vacuum_sim/j53_book_pull_seconds.py; claim: none
+- #486 2026-11-24 `vacuum_combo_at_level_20261124` (EXPLORE, 2 tests) prereg: none; script: scratch/vacuum_combo_at_level.py; claim: none
+- #487 2026-11-24 `vacuum_iv_wave2_20261124` (EXPLORE, 4 tests) prereg: J56 brief: A1 VX CONTANGO-STRESS, A2 VIX1D/VIX>=P75 vs <P75, B1 Wave2 vs 0, B2 Wave2-Wave1 paired; Holm m=4, day-block bootstrap B=10000 seed 20261124; script: scripts/vacuum_sim/j56_iv_wave2.py; claim: none
+- #488 2026-11-24 `vacuum_zero_cross_exit_20261124` (EXPLORE, 2 tests) prereg: J58 brief: Z30 and Z60 vs A (TODAY) on 9116 unified_exit_lock onsets, Holm m=2, B=10000 seed 20261124, mirrored placebo; script: scripts/vacuum_sim/j58_zero_cross_exit.py; claim: none
