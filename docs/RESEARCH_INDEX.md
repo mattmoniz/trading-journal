@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-223 documents · 453 looks since 2026-10-25 · 1503 claims since 2026-10-25
+224 documents · 455 looks since 2026-10-25 · 1504 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1225,6 +1225,11 @@ Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24
 - Looks (1): #500 stealth_flow_20261124 (EXPLORE, 4 tests, 2026-11-24)
 - Claims (1):
   - `stealth_flow_20261124` [day_block_bootstrap_holm / REFUTED]: Stealth flow continuation (order-flow persistence B3, look 500, explore 2023-03..2025-05): trading WITH an hour of strong one-sided aggressor flow while price barely moved does not pay. RTH N 425 real -2.74 USD/trade, S1 +0.45 (CI
+
+## VX_FLOW_LEAD_NQ_PREREG_20261124
+VX aggressor-flow ratio as a lead for NQ direction (explore prereg, 2026-11-24)
+- Looks (2): #511 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24); #512 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24)
+- Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
