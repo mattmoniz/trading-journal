@@ -33,3 +33,16 @@ Levels agree with level_prices on 98.6-99.8 percent of dates (PD 0.986, ON 0.996
 ## Amendment A1 (written 2026-11-24 11:00 ET from `date`, after Phase 0 counts, BEFORE any outcome is computed; Claude's decision, disclosed to the user)
 Primary contrast becomes DEFENDED (count >= 1) vs FRESH (count 0): the stop-accumulation mechanism applies after any defense; >= 2 stays as a descriptive split (its own T1 / S1 printed, not counted). Expected MDE80 with J63's SDs: RTH T1 ~$11.5 (417 vs 554), GBX T3 ~$9.9 (86 vs 198). Everything else unchanged (4 counted tests, Holm 0.10, halves, flipped and pseudo-level placebos, PASS rule with 'DEFENDED real mean > 0'). Phase 0 is re-run on the amended definition (still outcome-blind) and its gate re-checked before Phase 1.
 Amended Phase 0 re-run (outcome-blind): RTH DEFENDED 417 / FRESH 554, GBX 86 / 198; MDE80 RTH T1 11.50, T2 7.62, GBX T3 9.94, T4 7.34; GATE met.
+
+## RESULT Phase 1 (look 498, explore; scratch/crowded_level_20261124/phase1.json)
+| Test | Estimate USD/trade | 95% CI | MDE80 | Holm p | Halves | PASS |
+|---|---|---|---|---|---|---|
+| T1_RTH defended minus fresh | -0.93 | -9.63..+7.74 | 12.42 | 0.58 | +2.67 / -5.13 | no |
+| T2_RTH defended S1 | +3.21 | -1.43..+7.90 | 6.68 | 0.27 | +4.96 / +1.21 | no |
+| T3_GBX defended minus fresh | +5.04 | -2.99..+13.34 | 12.83 | 0.45 | +3.48 / +4.68 | no |
+| **T4_GBX defended S1** | **+7.66** | **+2.70..+12.74** | 7.87 | **0.0056** | +2.08 / +12.08 | **YES** (pseudo-level S1 -0.01) |
+GBX defended (N 86, 85 days): breakout real +5.65 (median -8.03; without the 5 best days +0.33), flipped (fade) -9.68 (median -12.38, win 23 percent, without the 5 worst days -6.79; by year -2.67 / -9.66 / -18.95); fresh: real +0.61, fade -2.54. Both sides positive (long +5.71 N 50, short +5.56 N 36). Twice-or-more (N 35): real +10.83. RTH: nothing.
+Reading (Claude): the robust part is the FADE side: fading a Globex break of a prior-day high / low that was defended earlier in the session loses consistently; trading the breakout itself is carried by 5 days. A context / veto finding, not an entry.
+
+## Forward read rule (written 2026-11-24 from `date` above, BEFORE the forward run)
+Window 2026-06-15..2026-11-23 from NQ_minutes.parquet (no earlier date loaded; the first 20 sessions are ADR warm-up, so events start ~2026-07-14). Levels re-validated vs level_prices (>= 95 percent). ONE counted test: T4_GBX defended S1 one-sided > 0, PASS = p < 0.05 AND S1 > 0 in both sub-periods (before 2026-10-11 / after 2026-10-12, hr-061) AND the defended fade mean < 0. Descriptive: defended / fresh real and fade means, counts. Expected N ~25-35 defended events: an underpowered confirmation (a sign check), stated in advance.

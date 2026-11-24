@@ -7,6 +7,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..')); sys.path.
 from delta_absorption_p0 import is_inside_nq_roll_week
 OUT = os.path.join(ROOT, 'scratch', 'crowded_level_20261124'); os.makedirs(OUT, exist_ok=True)
 LO, HI, HALF_A_END, HALF_B_START = '2023-03-07', '2025-05-16', '2024-04-12', '2024-04-15'
+if os.environ.get('CL_STAGE') == 'forward':   # forward read (prereg 'Forward read rule'): no date before 2026-06-15 is loaded
+    LO, HI, HALF_A_END, HALF_B_START = '2026-06-15', '2026-11-23', '2026-10-11', '2026-10-12'
 RTH0, IB_END, RTH_END = 55800, 59400, 79200            # sec since 18:00: 09:30, 10:30, 16:00
 RTH_DEC = (56100 - 60, 76500 - 60)                      # decision = bar close 09:35..15:15 -> bar start 09:34..15:14
 GBX_DEC = (1800 - 60, 54000 - 60)                       # 18:30..09:00 closes
@@ -54,7 +56,8 @@ def sim(o, h, l, c, ei, last, s, stop_d, tgt_d):
 
 def load():
     d = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'))
-    d = d[(d.date >= LO) & (d.date <= HI)].sort_values(['date', 'sec']); return {k: g for k, g in d.groupby('date', sort=True)}
+    d = d[(d.date >= LO) & (d.date <= HI)].sort_values(['date', 'sec']); assert not ((d.date > '2025-05-16') & (d.date < '2026-06-15')).any(), 'sealed window'
+    return {k: g for k, g in d.groupby('date', sort=True)}
 
 
 def session_levels(g, prev):
@@ -219,5 +222,19 @@ def unit_tests():
     print('UNIT TESTS: ALL PASS')
 
 
+def forward():
+    assert os.environ.get('LOOK_ID') and os.environ.get('CL_STAGE') == 'forward'
+    ev, lv_all = sessions(True); val = validate(lv_all); assert min(x['agree'] for x in val.values() if x['agree'] is not None) >= 0.95, val
+    E = [e for e in ev if e['kind'] == 'real' and e['track'] == 'GBX']; rng = np.random.default_rng(SEED)
+    for e in E: e['S1'] = (e['real'] - e['flip']) / 2.0
+    D = [e for e in E if e['count'] >= 1]; F0 = [e for e in E if e['count'] == 0]
+    f = lambda S: mean_of(S, 'S1', lambda e: e['count'] >= 1); bt = boot(E, f, rng); p = float(np.mean(bt <= 0))
+    a = f([e for e in E if e['date'] <= HALF_A_END]); b = f([e for e in E if e['date'] >= HALF_B_START]); fade = mean_of(D, 'flip')
+    res = {'look_id': int(os.environ['LOOK_ID']), 'validation': val, 'n_defended': len(D), 'n_fresh': len(F0), 'T4_S1': round(f(E), 2), 'p_one': round(p, 4), 'ci95': [round(float(np.percentile(bt, 2.5)), 2), round(float(np.percentile(bt, 97.5)), 2)],
+           'mde80': round(2.802 * float(bt.std()), 2), 'before_10_11': a, 'after_10_12': b, 'defended_real': round(mean_of(D, 'real'), 2), 'defended_fade': round(fade, 2), 'fresh_real': round(mean_of(F0, 'real'), 2), 'fresh_fade': round(mean_of(F0, 'flip'), 2)}
+    res['PASS'] = bool(p < 0.05 and a > 0 and b > 0 and fade < 0)
+    json.dump(E, open(os.path.join(OUT, 'forward_events.json'), 'w')); json.dump(res, open(os.path.join(OUT, 'forward.json'), 'w'), indent=1, default=str); print(json.dumps(res, indent=1, default=str))
+
+
 if __name__ == '__main__':
-    {'test': unit_tests, 'phase0': phase0, 'phase1': phase1}[sys.argv[1]]()
+    {'test': unit_tests, 'phase0': phase0, 'phase1': phase1, 'forward': forward}[sys.argv[1]]()
