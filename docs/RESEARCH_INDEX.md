@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-211 documents · 435 looks since 2026-10-25 · 1489 claims since 2026-10-25
+212 documents · 437 looks since 2026-10-25 · 1490 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1143,6 +1143,11 @@ Pre-registration: Model R Forward-Volatility Sizing Variants (`H1_MAX` & `IV_RID
 ## POST_STOP_COOLDOWN_PREREG_20261123
 Pre-registration: post-stop cooldown / consecutive-stop halt (written 2026-11-23, BEFORE any run)
 - Looks (1): #472 post_stop_cooldown_explore_20261123 (EXPLORE, 6 tests, 2026-11-23)
+- Claims: none recorded against this doc
+
+## ABSORPTION_WARNING_LONG_FADE_SKIP_PREREG_20261124
+Pre-registration: "don't buy here" warning: skip long level fades right after a downside delta-absorption pattern (2026-11-24)
+- Looks (2): #493 absorption_warning_long_fade_skip_20261124 (EXPLORE, 1 tests, 2026-11-24); #494 absorption_warning_long_fade_skip_20261124 (FORWARD, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## DELTA_ABSORPTION_SWEEP_REVERSAL_PREREG_20261124
