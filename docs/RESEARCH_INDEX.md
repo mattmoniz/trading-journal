@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-217 documents · 444 looks since 2026-10-25 · 1496 claims since 2026-10-25
+222 documents · 451 looks since 2026-10-25 · 1502 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1150,6 +1150,19 @@ Pre-registration: "don't buy here" warning: skip long level fades right after a 
 - Looks (2): #493 absorption_warning_long_fade_skip_20261124 (EXPLORE, 1 tests, 2026-11-24); #494 absorption_warning_long_fade_skip_20261124 (FORWARD, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
+## BAR_DELTA_B1_B2_PREREG_20261124
+Pre-Registration: bar-delta models B1 (compressed breakout + delta) and B2 (absorption reversal at a VWAP extreme), directional test only
+- Looks (1): #502 bar_delta_b1b2_20261124 (EXPLORE, 8 tests, 2026-11-24)
+- Claims (2):
+  - `bar_delta_b1_20261124` [day_blocked / PROVISIONAL]: B1 compressed breakout + same-time-of-day delta z, directional test h=10 bars. EXPLORE 2023-04-10..2025-05-16, NQ 1-minute bars, MNQ cost 2.0 points round trip, day-block bootstrap 10,000, Holm 0.10 over 8 cells (look logged by th
+  - `bar_delta_b2_20261124` [day_blocked / PROVISIONAL]: B2 absorption reversal at a VWAP extreme, directional test h=15 bars. EXPLORE 2023-04-10..2025-05-16, NQ 1-minute bars, MNQ cost 2.0 points round trip, day-block bootstrap 10,000, Holm 0.10 over 8 cells (look logged by the run). N
+
+## BAR_DELTA_B2_RTH_FADE_PREREG_20261124
+Pre-Registration: B2 RTH short signal, traded as a FADE (one cell, untouched data)
+- Looks (3): #503 bar_delta_b2_rth_fade_20261124 (EXPLORE, 0 tests, 2026-11-24); #504 bar_delta_b2_rth_fade_20261124 (SEALED, 1 tests, 2026-11-24); #505 bar_delta_b2_rth_fade_20261124 (FORWARD, 0 tests, 2026-11-24)
+- Claims (1):
+  - `bar_delta_b2_rth_fade_20261124` [day_blocked / PROVISIONAL]: NOT SHOWN. B2 RTH short signal traded as a fade (long at next open, exit 15 bars, cost 2.0 pts), sealed 2025-05-17..2026-06-14 + forward 2026-06-15..2026-11-23, one counted test. POOLED N 39 on 33 days: net -0.353 ATR (-3.38 pts, 
+
 ## CROWDED_LEVEL_BREAKOUT_PREREG_20261124
 Crowded-level breakout (stop-cascade A2) prereg, written 2026-11-24 10:59 ET from `date`, BEFORE the script exists or any outcome is read
 - Looks (2): #498 crowded_level_breakout_20261124 (EXPLORE, 4 tests, 2026-11-24); #499 crowded_level_breakout_20261124 (FORWARD, 1 tests, 2026-11-24)
@@ -1177,11 +1190,29 @@ Delta effort behind a liquidity-pull move (prereg, written 2026-11-24 10:47 ET f
 - Claims (1):
   - `delta_effort_vacuum_20261124` [day_block_bootstrap_holm / REFUTED]: Delta effort (10-bar aggressor share in the move's direction, time-of-day z) does NOT split live liquidity-pull onsets on explore 2023-04..2025-05-16 (look 497): RTH N 6,832 / 492 days, Spearman +0.019 (Holm 0.36), free-running mi
 
+## POC_ESCAPE_DEPTH_PREREG_20261124
+Pre-Registration: POC escape scaled by RESTING book depth, tail events only (the user's depth idea)
+- Looks (1): #507 poc_escape_depth_20261124 (FORWARD, 6 tests, 2026-11-24)
+- Claims (1):
+  - `poc_escape_depth_20261124` [day_blocked / PROVISIONAL]: NOT SHOWN, UNDERPOWERED (MDE 15-65 pts). S = (C - bar POC)/TR_ref x median opposing top-10 resting depth / time-weighted opposing depth during the bar; 97.5/2.5 rolling tail + compaction gate; 94 depth sessions 2026-07-10..2026-11
+
+## POC_ESCAPE_RATIO_PREREG_20261124
+Pre-Registration: POC-escape ratio (the user's range-to-liquidity ratio with a directional numerator)
+- Looks (1): #506 poc_escape_ratio_20261124 (EXPLORE, 8 tests, 2026-11-24)
+- Claims (1):
+  - `poc_escape_ratio_20261124` [day_blocked / PROVISIONAL]: NOT SHOWN, powered. V = POC-escape per executed aggressor volume, 5-minute tick bars with true per-bar POC, rolling 80/20 percentile cutoffs, 15-minute hold, cost 2.0 pts, explore 2023-04-10..2025-05-16, 8 counted tests Holm 0.10 
+
 ## PROP_RISK_LAYER_TEST_PREREG_20261124
 Prop risk layer v1 TEST (prereg, written 2026-11-24 11:54 ET from `date`, BEFORE any script exists or any outcome is read)
 - Looks (1): #501 prop_risk_layer_20261124 (FORWARD, 4 tests, 2026-11-24)
 - Claims (1):
   - `prop_risk_layer_20261124` [day_block_bootstrap_holm / REFUTED]: Prop risk layer v1 (look 501): cushion-scaled daily cap f 0.25 (+ wild-day shrink, intraday kill, flat at +$3k) on 2026 non-approximate market-mechanics fires (mean -$1.62/fire): bust 78 percent -> 0 percent but pass 21.6 -> 3-4 p
+
+## SETUP_SELECTOR_WALKFORWARD_PREREG_20261124
+Pre-Registration: a model that decides which setup fires (weekly walk-forward selector), offline test on the real fire ledger
+- Looks (1): #508 setup_selector_wf_20261124 (EXPLORE, 4 tests, 2026-11-24)
+- Claims (1):
+  - `setup_selector_wf_20261124` [day_blocked / PROVISIONAL]: NOT SHOWN. Weekly walk-forward model deciding which setup fires, 17 scored weeks (2026-08-03..11-23), 8,804 real cluster-primary fires, net = actual_pnl - $2 slippage (actual_pnl already nets the $2 commission in every bet class).
 
 ## STEALTH_FLOW_CONTINUATION_PREREG_20261124
 Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24 11:06 ET from `date`, BEFORE the script exists or any outco
