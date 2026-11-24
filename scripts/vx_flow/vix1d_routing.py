@@ -28,30 +28,37 @@ def roc_against(f):
     return out
 
 def boot_days(df, fn, n=2000, seed=17):
-    g = {k: v for k, v in df.groupby('sd')}; ks = list(g); rng = np.random.default_rng(seed); obs = fn(df); bs = []
+    """Day-block bootstrap: resample session days; fn is evaluated on a weighted frame (weight = times the day was drawn)."""
+    ks = np.array(sorted(df.sd.unique())); rng = np.random.default_rng(seed); obs = fn(df); bs = []
+    day_idx = {k: i for i, k in enumerate(ks)}; di = df.sd.map(day_idx).values
     for _ in range(n):
-        v = fn(pd.concat([g[k] for k in rng.choice(ks, len(ks))]))
+        w = np.bincount(rng.integers(0, len(ks), len(ks)), minlength=len(ks))[di]
+        v = fn(df.assign(_w=w))
         if v is not None and not np.isnan(v): bs.append(v)
     bs = np.array(bs); p = max(2 * min((bs <= 0).mean(), (bs >= 0).mean()), 1 / n)
     return {'est': round(float(obs), 2), 'ci90': [round(float(np.percentile(bs, 5)), 2), round(float(np.percentile(bs, 95)), 2)], 'p': round(float(p), 4), 'days': len(ks), 'n': len(df)}
 
-def mean_or_nan(x): return x.mean() if len(x) else np.nan
+def mean_or_nan(x):
+    """Mean of x['y'] or of a Series, honouring bootstrap weights _w when present."""
+    if isinstance(x, pd.DataFrame):
+        w = x['_w'].values if '_w' in x else np.ones(len(x)); return np.sum(w * x['y'].values) / np.sum(w) if np.sum(w) > 0 else np.nan
+    return x.mean() if len(x) else np.nan
 
 def inter(df):
-    h, l = df[df.T == 'HIGH'], df[df.T == 'LOW']
-    return (mean_or_nan(h[h.fam == 'CONTINUATION'].y) - mean_or_nan(h[h.fam == 'MEAN_REVERSION'].y)) - (mean_or_nan(l[l.fam == 'CONTINUATION'].y) - mean_or_nan(l[l.fam == 'MEAN_REVERSION'].y))
+    h, l = df[df.terc == 'HIGH'], df[df.terc == 'LOW']
+    return (mean_or_nan(h[h.fam == 'CONTINUATION']) - mean_or_nan(h[h.fam == 'MEAN_REVERSION'])) - (mean_or_nan(l[l.fam == 'CONTINUATION']) - mean_or_nan(l[l.fam == 'MEAN_REVERSION']))
 
 def hl(fam):
-    return lambda df: mean_or_nan(df[(df.fam == fam) & (df.T == 'HIGH')].y) - mean_or_nan(df[(df.fam == fam) & (df.T == 'LOW')].y)
+    return lambda df: mean_or_nan(df[(df.fam == fam) & (df.terc == 'HIGH')]) - mean_or_nan(df[(df.fam == fam) & (df.terc == 'LOW')])
 
 def main():
     f = load_fires()
     D = dd.prepare(); D['r1d'] = D['VIX1D'] / D['VIX']; D['pct'] = dd.pct_trailing(D['r1d'])
-    D['T'] = np.where(D.pct >= 2 / 3, 'HIGH', np.where(D.pct < 1 / 3, 'LOW', 'MID'))
-    f = f.merge(D[['T']], left_on='sd', right_index=True, how='left').dropna(subset=['T'])
+    D['terc'] = np.where(D.pct >= 2 / 3, 'HIGH', np.where(D.pct < 1 / 3, 'LOW', 'MID'))
+    f = f.merge(D[['terc']], left_on='sd', right_index=True, how='left').dropna(subset=['terc'])
     f['fam'] = f.strategy_family; f['y'] = f.dollars_LIVE.astype(float); f['sess'] = np.where(f.session == 'RTH', 'RTH', 'GLX')
     f['roc_against'] = roc_against(f)
-    res = {'n_fires': len(f), 'counts': f.groupby(['sess', 'fam', 'T']).size().to_dict(), 'cells': []}
+    res = {'n_fires': len(f), 'counts': f.groupby(['sess', 'fam', 'terc']).size().to_dict(), 'cells': []}
     res['counts'] = {str(k): int(v) for k, v in res['counts'].items()}
     def add(name, tier, df, fn):
         r = boot_days(df, fn); r.update({'cell': name, 'tier': tier})
@@ -64,11 +71,25 @@ def main():
         add(f'{s} fade HIGH - LOW', 'primary', d, hl('MEAN_REVERSION'))
         add(f'{s} follow HIGH - LOW', 'secondary', d, hl('CONTINUATION'))
         dr = d[(d.fam == 'MEAN_REVERSION') & d.roc_against.notna()]
-        add(f'{s} fade: ROC strong against minus not (1-min proxy)', 'secondary', dr, lambda x: mean_or_nan(x[x.roc_against == 1].y) - mean_or_nan(x[x.roc_against == 0].y))
-    print('mean $ by sess/fam/T:'); print(f.groupby(['sess', 'fam', 'T']).y.agg(['size', 'mean']).round(2))
+        add(f'{s} fade: ROC strong against minus not (1-min proxy)', 'secondary', dr, lambda x: mean_or_nan(x[x.roc_against == 1]) - mean_or_nan(x[x.roc_against == 0]))
+    # Amendment 1 breakdown (pre-registered before any output): bet_class x session, >= 20 fires in both HIGH and LOW
+    for (s_, bc), d in f.groupby(['sess', 'bet_class']):
+        fam = 'CONTINUATION' if bc == 'CONTINUATION_LEGACY' else 'MEAN_REVERSION'
+        d = d[d.fam == fam]
+        nh, nl = int((d.terc == 'HIGH').sum()), int((d.terc == 'LOW').sum())
+        if nh < 20 or nl < 20: continue
+        add(f'{s_} {bc} ({fam}) HIGH - LOW', 'breakdown', d, hl(fam))
+    for t in ('HIGH', 'LOW'):
+        x = f[f.terc == t]; c = x.groupby('sd').size().sort_values(ascending=False)
+        res[f'top5_days_share_{t}'] = round(float(c.head(5).sum() / c.sum()), 3)
+    print('concentration', {k: v for k, v in res.items() if k.startswith('top5')})
+    print('mean $ by sess/fam/terc:'); print(f.groupby(['sess', 'fam', 'terc']).y.agg(['size', 'mean']).round(2))
     prim = sorted([c for c in res['cells'] if c['tier'] == 'primary'], key=lambda c: c['p'])
     for i, c in enumerate(prim): c['holm_pass'] = all(pp['p'] <= 0.10 / (len(prim) - j) for j, pp in enumerate(prim[:i + 1]))
     print('HOLM', [(c['cell'], c['est'], c['p'], c['holm_pass']) for c in prim])
+    bd = sorted([c for c in res['cells'] if c['tier'] == 'breakdown'], key=lambda c: c['p'])
+    for i, c in enumerate(bd): c['holm_pass'] = all(pp['p'] <= 0.10 / (len(bd) - j) for j, pp in enumerate(bd[:i + 1]))
+    print('BREAKDOWN HOLM', [(c['cell'], c['est'], c['p'], c['holm_pass']) for c in bd])
     json.dump(res, open('reports/vix1d_routing_fires_explore_2026-11-24.json', 'w'), indent=1, default=str)
 
 if __name__ == '__main__':

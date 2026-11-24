@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-230 documents · 468 looks since 2026-10-25 · 1513 claims since 2026-10-25
+231 documents · 471 looks since 2026-10-25 · 1514 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1236,6 +1236,11 @@ Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24
 - Claims (1):
   - `stealth_flow_20261124` [day_block_bootstrap_holm / REFUTED]: Stealth flow continuation (order-flow persistence B3, look 500, explore 2023-03..2025-05): trading WITH an hour of strong one-sided aggressor flow while price barely moved does not pay. RTH N 425 real -2.74 USD/trade, S1 +0.45 (CI
 
+## VIX1D_ROUTING_FIRES_PREREG_20261124
+Door 7: route fade vs follow fires by 0DTE demand (VIX1D / VIX), with ROC strength as a second gauge (prereg, 2026-11-24)
+- Looks (2): #526 vix1d_routing_fires_20261124 (EXPLORE, 8 tests, 2026-11-24); #528 vix1d_routing_fires_20261124 (EXPLORE, 6 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
 ## VX_BOOGIE_1A_SAMEDAY_PREREG_20261124
 Door 1a: 'ready to boogie' expansion with a SAME-DAY control and an event check (prereg, 2026-11-24)
 - Looks (1): #520 vx_boogie_1a_sameday_20261124 (EXPLORE, 6 tests, 2026-11-24)
@@ -1389,3 +1394,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #487 2026-11-24 `vacuum_iv_wave2_20261124` (EXPLORE, 4 tests) prereg: J56 brief: A1 VX CONTANGO-STRESS, A2 VIX1D/VIX>=P75 vs <P75, B1 Wave2 vs 0, B2 Wave2-Wave1 paired; Holm m=4, day-block bootstrap B=10000 seed 20261124; script: scripts/vacuum_sim/j56_iv_wave2.py; claim: none
 - #488 2026-11-24 `vacuum_zero_cross_exit_20261124` (EXPLORE, 2 tests) prereg: J58 brief: Z30 and Z60 vs A (TODAY) on 9116 unified_exit_lock onsets, Holm m=2, B=10000 seed 20261124, mirrored placebo; script: scripts/vacuum_sim/j58_zero_cross_exit.py; claim: none
 - #495 2026-11-24 `target20_losing_setups_20261124` (FORWARD, 0 tests) prereg: none; script: scripts/target20_losing_setups_20261124.mjs; claim: target20_losing_setups_20261124
+- #527 2026-11-24 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none

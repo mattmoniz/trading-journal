@@ -1,0 +1,255 @@
+{
+ "n_fires": 8913,
+ "counts": {
+  "('GLX', 'CONTINUATION', 'HIGH')": 140,
+  "('GLX', 'CONTINUATION', 'LOW')": 48,
+  "('GLX', 'CONTINUATION', 'MID')": 69,
+  "('GLX', 'MEAN_REVERSION', 'HIGH')": 730,
+  "('GLX', 'MEAN_REVERSION', 'LOW')": 457,
+  "('GLX', 'MEAN_REVERSION', 'MID')": 656,
+  "('RTH', 'CONTINUATION', 'HIGH')": 331,
+  "('RTH', 'CONTINUATION', 'LOW')": 234,
+  "('RTH', 'CONTINUATION', 'MID')": 285,
+  "('RTH', 'MEAN_REVERSION', 'HIGH')": 2752,
+  "('RTH', 'MEAN_REVERSION', 'LOW')": 1405,
+  "('RTH', 'MEAN_REVERSION', 'MID')": 1806
+ },
+ "cells": [
+  {
+   "est": 9.02,
+   "ci90": [
+    -13.35,
+    32.29
+   ],
+   "p": 0.5,
+   "days": 97,
+   "n": 6813,
+   "cell": "RTH interaction (follow-fade) HIGH minus LOW",
+   "tier": "primary",
+   "halves": [
+    0.26,
+    0.24
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": -1.49,
+   "ci90": [
+    -5.47,
+    2.16
+   ],
+   "p": 0.516,
+   "days": 97,
+   "n": 6813,
+   "cell": "RTH fade HIGH - LOW",
+   "tier": "primary",
+   "halves": [
+    0.44,
+    0.73
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 7.54,
+   "ci90": [
+    -13.57,
+    29.61
+   ],
+   "p": 0.567,
+   "days": 97,
+   "n": 6813,
+   "cell": "RTH follow HIGH - LOW",
+   "tier": "secondary",
+   "halves": [
+    0.7,
+    0.97
+   ]
+  },
+  {
+   "est": -3.24,
+   "ci90": [
+    -8.35,
+    1.66
+   ],
+   "p": 0.274,
+   "days": 97,
+   "n": 5963,
+   "cell": "RTH fade: ROC strong against minus not (1-min proxy)",
+   "tier": "secondary",
+   "halves": [
+    -7.33,
+    1.24
+   ]
+  },
+  {
+   "est": 35.99,
+   "ci90": [
+    -24.7,
+    92.63
+   ],
+   "p": 0.315,
+   "days": 95,
+   "n": 2100,
+   "cell": "GLX interaction (follow-fade) HIGH minus LOW",
+   "tier": "primary",
+   "halves": [
+    78.06,
+    89.75
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 3.86,
+   "ci90": [
+    -5.64,
+    13.5
+   ],
+   "p": 0.504,
+   "days": 95,
+   "n": 2100,
+   "cell": "GLX fade HIGH - LOW",
+   "tier": "primary",
+   "halves": [
+    -8.34,
+    13.51
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 39.85,
+   "ci90": [
+    -25.65,
+    98.94
+   ],
+   "p": 0.291,
+   "days": 95,
+   "n": 2100,
+   "cell": "GLX follow HIGH - LOW",
+   "tier": "secondary",
+   "halves": [
+    69.72,
+    103.26
+   ]
+  },
+  {
+   "est": -5.21,
+   "ci90": [
+    -16.72,
+    6.5
+   ],
+   "p": 0.456,
+   "days": 94,
+   "n": 1820,
+   "cell": "GLX fade: ROC strong against minus not (1-min proxy)",
+   "tier": "secondary",
+   "halves": [
+    -12.56,
+    7.02
+   ]
+  },
+  {
+   "est": 39.85,
+   "ci90": [
+    -22.08,
+    99.74
+   ],
+   "p": 0.265,
+   "days": 59,
+   "n": 257,
+   "cell": "GLX CONTINUATION_LEGACY (CONTINUATION) HIGH - LOW",
+   "tier": "breakdown",
+   "halves": [
+    69.72,
+    103.26
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 1.02,
+   "ci90": [
+    -9.75,
+    12.76
+   ],
+   "p": 0.876,
+   "days": 86,
+   "n": 723,
+   "cell": "GLX GLOBEX_LEVEL (MEAN_REVERSION) HIGH - LOW",
+   "tier": "breakdown",
+   "halves": [
+    -3.93,
+    11.57
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 4.63,
+   "ci90": [
+    -8.65,
+    17.85
+   ],
+   "p": 0.596,
+   "days": 88,
+   "n": 1120,
+   "cell": "GLX VALUE_FADE (MEAN_REVERSION) HIGH - LOW",
+   "tier": "breakdown",
+   "halves": [
+    -12.4,
+    13.79
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 7.54,
+   "ci90": [
+    -15.28,
+    29.13
+   ],
+   "p": 0.617,
+   "days": 90,
+   "n": 850,
+   "cell": "RTH CONTINUATION_LEGACY (CONTINUATION) HIGH - LOW",
+   "tier": "breakdown",
+   "halves": [
+    0.7,
+    0.97
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": 1.25,
+   "ci90": [
+    -8.28,
+    10.89
+   ],
+   "p": 0.898,
+   "days": 57,
+   "n": 383,
+   "cell": "RTH GLOBEX_LEVEL (MEAN_REVERSION) HIGH - LOW",
+   "tier": "breakdown",
+   "halves": [
+    7.2,
+    -5.29
+   ],
+   "holm_pass": false
+  },
+  {
+   "est": -1.73,
+   "ci90": [
+    -5.97,
+    2.15
+   ],
+   "p": 0.473,
+   "days": 97,
+   "n": 5580,
+   "cell": "RTH VALUE_FADE (MEAN_REVERSION) HIGH - LOW",
+   "tier": "breakdown",
+   "halves": [
+    -0.26,
+    1.02
+   ],
+   "holm_pass": false
+  }
+ ],
+ "top5_days_share_HIGH": 0.243,
+ "top5_days_share_LOW": 0.392
+}
