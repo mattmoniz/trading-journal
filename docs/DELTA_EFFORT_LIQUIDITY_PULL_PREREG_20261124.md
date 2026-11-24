@@ -32,3 +32,12 @@ Window 2026-06-15..2026-11-13 from the 500V bar files (dates < 2026-06-15 are NO
 
 ## What happens next (co-022)
 LEAD + forward PASS -> a written filter proposal for the live liquidity pull (skip the losing tercile), Sim1 only on the user's go. LEAD + forward fail -> parked thin with the numbers. No lead -> park; the depth-for-direction line closes, depth stays only in the H2 exit forward test (read about late February 2027).
+
+## RESULT (stage A, look 497, run 2026-11-24 ~11:00 ET by Claude; output scratch/delta_effort_20261124/explore_result.json; claim delta_effort_vacuum_20261124): NO LEAD, no stage B
+Population check: 6,832 RTH + 1,930 GBX scored + 354 dropped (no 20-session prior) = 9,116, the known locked explore population; RTH mean -4.27 USD/trade as expected.
+| Track | T1 Spearman | T2 free-running minus heavy USD/trade | MDE80 | Holm p | Halves (T2) |
+|---|---|---|---|---|---|
+| RTH | +0.019 [-0.005, +0.042] | -3.15 [-7.16, +0.63] | 0.034 / 5.55 | 0.36 / 0.36 | +2.38 / -8.33 |
+| GBX | +0.024 [-0.021, +0.067] | -9.94 [-21.9, +1.3] | 0.063 / 16.6 | 0.36 / 0.36 | -3.75 / -12.68 |
+Terciles (mean USD/trade, causal cutoffs): RTH free-running -6.19, middle -4.10, heavy -3.04; GBX -9.20 / -0.70 / +0.74 (heavy: top-5-days share 7.6, i.e. a few days). Cross-check with in-sample and raw-effort terciles: same ordering. Holds 10 / 60 bars: same picture (GBX heavy +1.57 / +4.44, not tested). Session context: with the day's aggression -4.82 vs against -3.78 (RTH), -2.04 vs -5.80 (GBX).
+Reading: the 'free-running' (vacuum) signature is, if anything, the WORST third; heavy effort leans better in both tracks, which is the order-flow-persistence prediction (b), but it is not significant and everything stays negative after costs. RTH = powered null #1 under co-025 (MDE 5.55 <= ~14); GBX parked thin. Depth-for-direction line closes; depth stays only in the H2 exit forward test (~late Feb 2027). Feeds Plan B (flow persistence, J63) as a lean only.

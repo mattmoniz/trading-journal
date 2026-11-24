@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-212 documents · 439 looks since 2026-10-25 · 1492 claims since 2026-10-25
+213 documents · 440 looks since 2026-10-25 · 1493 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1159,6 +1159,12 @@ Pre-registration: 500V delta-absorption sweep reversal at major structural level
 Pre-registration: delta-absorption sweep reversal, variant search on explore + ONE forward confirmation (2026-11-24)
 - Looks (2): #491 delta_absorption_variant_search_20261124 (EXPLORE, 192 tests, 2026-11-24); #492 delta_absorption_variant_search_20261124 (FORWARD, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
+
+## DELTA_EFFORT_LIQUIDITY_PULL_PREREG_20261124
+Delta effort behind a liquidity-pull move (prereg, written 2026-11-24 10:47 ET from `date`, BEFORE the script exists or any outcome is read)
+- Looks (1): #497 delta_effort_vacuum_20261124 (EXPLORE, 4 tests, 2026-11-24)
+- Claims (1):
+  - `delta_effort_vacuum_20261124` [day_block_bootstrap_holm / REFUTED]: Delta effort (10-bar aggressor share in the move's direction, time-of-day z) does NOT split live liquidity-pull onsets on explore 2023-04..2025-05-16 (look 497): RTH N 6,832 / 492 days, Spearman +0.019 (Holm 0.36), free-running mi
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
