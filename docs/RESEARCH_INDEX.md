@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-213 documents · 440 looks since 2026-10-25 · 1493 claims since 2026-10-25
+214 documents · 442 looks since 2026-10-25 · 1494 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1149,6 +1149,12 @@ Pre-registration: post-stop cooldown / consecutive-stop halt (written 2026-11-23
 Pre-registration: "don't buy here" warning: skip long level fades right after a downside delta-absorption pattern (2026-11-24)
 - Looks (2): #493 absorption_warning_long_fade_skip_20261124 (EXPLORE, 1 tests, 2026-11-24); #494 absorption_warning_long_fade_skip_20261124 (FORWARD, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
+
+## CROWDED_LEVEL_BREAKOUT_PREREG_20261124
+Crowded-level breakout (stop-cascade A2) prereg, written 2026-11-24 10:59 ET from `date`, BEFORE the script exists or any outcome is read
+- Looks (2): #498 crowded_level_breakout_20261124 (EXPLORE, 4 tests, 2026-11-24); #499 crowded_level_breakout_20261124 (FORWARD, 1 tests, 2026-11-24)
+- Claims (1):
+  - `crowded_level_breakout_20261124` [day_block_bootstrap_holm_forward / REFUTED]: Crowded-level breakout (Osler stop cascades; looks 498 explore / 499 forward): RTH defended vs fresh session-level breaks NOT SHOWN (T1 -0.93, T2 S1 +3.21 Holm 0.27). GBX prior-day high/low breaks after >= 1 defended touch passed 
 
 ## DELTA_ABSORPTION_SWEEP_REVERSAL_PREREG_20261124
 Pre-registration: 500V delta-absorption sweep reversal at major structural levels (RTH Pass 1) (2026-11-24)
