@@ -1,0 +1,28 @@
+# Crowded-level breakout (stop-cascade A2) prereg, written 2026-11-24 10:59 ET from `date`, BEFORE the script exists or any outcome is read
+
+Origin: user 2026-11-24 ("Stop loss cascades are interesting" ... "Yes run it"). Design: Hydrogen High J63 A2 (scratch/hydrogen_queue_reports/J63.md), audited in docs/STOP_CASCADE_AND_FLOW_PERSISTENCE_PLAN_DRAFT_20261124.md. Family `crowded_level_breakout_20261124`. Mechanism (Osler 2003 / 2005): stops pile up beyond a level the longer it is defended, so the break of a CROWDED level should run further than the break of a FRESH one. Known precedent, lowering the prior: 4-hour levels defended >= 3 bars broke no better than K = 1 levels (docs/FOUR_HOUR_DEFENDED_LEVEL_PREREG_20261026.md, NOT SHOWN); this test is intraday, session levels, touch count within the session.
+
+## Data
+scratch/msm/minutes/NQ_minutes.parquet (1-minute bars stamped at their START, sec since 18:00 ET; aggressor buy / sell). Explore sessions 2023-03-07..2025-05-16 only; sealed 2025-05-17..2026-06-14 never read. Excluded: NQ roll weeks (delta_absorption_p0.is_inside_nq_roll_week, the port of acdShared.isInsideNqRollWeek), early-close dates (scratch/early_close_dates_20261108.json), the first 20 sessions (ADR20 warm-up); GBX track and ONH / ONL also skip sessions with evening_missing.
+
+## Levels (causal, computed from the minute bars; validated against level_prices in Phase 0)
+PD_HIGH / PD_LOW = previous session's RTH (09:30-15:59 bars) high / low; ONH / ONL = current session 18:00-09:29 high / low, active from the 09:30 bar's close; IB_HIGH / IB_LOW = 09:30-10:29 high / low, active for decisions at bar closes >= 10:31. RTH track (decisions 09:35-15:15): all six. GBX track (decisions 18:30-09:00): PD_HIGH / PD_LOW only.
+Pseudo-level placebo: each real level shifted by +0.5 x ADR20 and -0.5 x ADR20 (ADR20 = mean of the prior 20 RTH high-low ranges), run through the identical state machine.
+
+## Touch / breach state machine (per level per session; bar i decision at its close)
+ATR15[i] = mean true range of bars i-14..i; tol = 0.25 x ATR15[i]; rearm = 1.0 x ATR15[i]. At activation the level is armed once price has closed outside [L - tol, L + tol]; side = which side price is on. A TOUCH starts when an armed level's band is reached by the bar's high (level above) / low (level below). From the touch: a close beyond L by more than tol on the far side = BREACH (event, the level retires for the session); a close back on the original side at distance >= rearm = DEFENDED touch (count += 1, re-armed). BREACH direction: LONG when breaking upward, SHORT when breaking downward. CROWDED = count >= 2 defended touches before the breach; FRESH = count 0; count 1 = MIDDLE (descriptive only).
+Event selection: decision-window bars only; one candidate per bar (if several levels breach on the same bar, the first in the order PD_HIGH, PD_LOW, ONH, ONL, IB_HIGH, IB_LOW); max one open position per track and a 20-minute cooldown after each entry.
+
+## Outcome
+Entry Open[i+1]; stop 1.5 x ATR15[i] from entry; target 2R; hold max 45 minutes, flat at the close of the last bar starting before 15:55 (RTH) / 09:20 (GBX); stop wins a same-bar tie; a bar opening beyond the stop fills at its open (cv-030); a target fills at its price. Net USD = side x (exit - entry) x 2 - 2.00 (1 MNQ, $2 round trip, hr-005). Flipped placebo (cv-029): the same entry, stop and target distances in the opposite direction; S1 = (real - flipped) / 2.
+
+## Phase 0 (outcome-blind; no exit simulated)
+Counts per track of CROWDED / MIDDLE / FRESH events, by level and half; level validation vs level_prices (share within 1 tick for PD_HIGH / PD_LOW / ONH / ONL / IB_HIGH / IB_LOW); MDE80 using J63's outcome SDs (RTH SD 56.62, S1 SD 49.68; GBX SD 21.49, S1 19), DEFF 1.25 RTH / 1.35 GBX. GATE: Phase 1 runs only if level agreement >= 95 percent and the RTH T1 MDE80 <= $14; otherwise park with the counts (no outcome read).
+
+## Phase 1 counted tests (Holm m = 4, alpha 0.10; day-block bootstrap B 10,000, seed 20261124)
+T1_RTH CROWDED minus FRESH real USD/trade, one-sided > 0. T2_RTH CROWDED S1, one-sided > 0. T3_GBX CROWDED minus FRESH, two-sided (hr-039). T4_GBX CROWDED S1, two-sided.
+PASS (per test) = Holm-adjusted p < 0.10, same sign in both halves (<= 2024-04-12 / >= 2024-04-15), CROWDED real mean > 0, and (T2 / T4) the real CROWDED S1 exceeds the pseudo-level CROWDED S1. MDE80 printed first.
+Descriptive: MIDDLE; by level family; 15 / 30-minute markouts; speed (points per minute over the 5 bars after the breach, A1 kept as a diagnostic); the mirror question for the fades (FRESH vs CROWDED is also 'when not to fade').
+
+## Next steps (co-022)
+Any PASS -> one forward read on 2026-06-15..2026-11-23 (split at 2026-10-11, hr-061) of the passing test only, its own look; if it holds, a fade-veto / breakout context proposal for the user (Sim1 only on the user's go). No pass -> parked; RTH powered null if MDE <= $14 (co-025 count 1 of 2 for the crowded-level idea, with the 4-hour study as a related prior).
