@@ -70,3 +70,19 @@ Expected about 200-300 signals per RTH cell. A 4-hour NQ move has a standard dev
 1. Generalize `scripts/poc_escape/build_bars_5m.py` to `--minutes {5,15,60}` (5 must reproduce the existing 5-minute files byte for byte), and build 15- and 60-minute bars for 2025-04-01..2026-06-14. Unit checks: OHLC and volume equal to the `price_bars_primary` aggregate on sample dates.
 2. `scripts/poc_escape/long_hold.py` with `--signals-only` (counts, no outcome), lookahead tests (future-poison, same-session-poison, later-sessions-removed; synthetic or no outcomes), and `--check`: a full run on the EXPLORE window logged as an EXPLORE look with tests = 0, a pipeline check only. Its numbers are not read for decisions and are printed only as a pass / fail of the pipeline (non-empty cells, no NaN).
 3. `--run`: `spendSealedLook()` first, then the report. Then `recordClaim()`, register row 157, index rebuild (co-023), and an independent SQL re-derivation of 2-3 trades (cv-020).
+
+## 9. Amendment 1 (2026-11-24, after Argon's review, BEFORE any check, signal count or outcome of this family; supersedes sections 3, 4 and 6 where they differ)
+1. **Score.** `E_VA[t] = (C[t] - POC[t]) / max(VAH[t] - VAL[t], 0.25 x TR_ref[t])`: how many value-area widths the close escaped from the bar's own volume node.
+   - Section 3's `E = (C - POC)/TR_ref` is dropped: `|C - POC|` is bounded by the bar's range, so its top 5 percent is mostly exhausted giant bars, the same bars the open-anchored control picks.
+   - The control C1 becomes `(C - O) / max(VAH - VAL, 0.25 x TR_ref)`: same denominator, open instead of POC.
+2. **Not-exhausted gate.** The bar's range ratio `(H - L) / TR_ref` must lie between the 20th and 95th percentiles of that ratio over all eligible bars of the previous 20 same-arm sessions. These are rolling percentiles instead of the fixed 0.8x / 2.2x suggested (hr-003). The same gate applies to C1.
+3. **Tail cutoffs pooled across the session.** `P_hi` / `P_lo` (15-minute: 95 / 5; 60-minute: 85 / 15) are taken over ALL eligible bars (signal-bar closes inside the cell's window) of the previous 20 same-arm sessions, not the same bar-of-session plus or minus 1. Still at least 15 prior sessions.
+4. **Counted family = 4 cells, Holm alpha 0.10:** RTH, 60-minute hold, bar {15m, 60m} x side {long, short}.
+   - Uncounted descriptive: all 240-minute cells (RTH 15m and 60m bars; Globex 60m bars) and a Globex 60-minute-bar 60-minute-hold cell (hr-002).
+   - Consequence stated now: no 4-hour result from this test can be a LEAD; at most it motivates its own prereg.
+5. **Expected N corrected.**
+   - RTH 60m bars x 240m hold has only the 10:30 and 11:30 closes, so about 65-75 signals, not 200-300.
+   - RTH 15m bars x 240m hold uses closes 09:45..11:45.
+   - The counted 60-minute-hold cells are expected at roughly 150-300 each. The script prints each MDE before its mean.
+
+Everything else (window, cost, controls, placebo, lead rules applied to the 4 counted cells, procedure) is unchanged.
