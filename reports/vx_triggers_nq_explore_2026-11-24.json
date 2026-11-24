@@ -1,0 +1,277 @@
+{
+ "window": "explore",
+ "range": [
+  "2026-06-15",
+  "2026-11-25"
+ ],
+ "cells": [
+  {
+   "test": "T1_divergence",
+   "tier": "primary",
+   "lag": 15,
+   "sess": "RTH",
+   "diverge_minus_confirm": -1.4,
+   "ci90": [
+    -13.61,
+    10.46
+   ],
+   "p": 0.826,
+   "diverge_net_mean": 0.14,
+   "diverge_net_ci90": [
+    -7.83,
+    8.15
+   ],
+   "confirm_net_mean": 1.54,
+   "diverge": {
+    "n": 271,
+    "days": 108,
+    "thirds": [
+     -5.38,
+     -7.34,
+     14.54
+    ],
+    "top5_share_of_total": 49.07
+   },
+   "n_confirm": 280,
+   "holm_pass": false
+  },
+  {
+   "test": "T2_spike_fade",
+   "tier": "primary",
+   "lag": 15,
+   "sess": "RTH",
+   "net_mean_drift_adj": -0.64,
+   "ci90": [
+    -6.26,
+    5.17
+   ],
+   "p": 0.857,
+   "net_mean_raw": -0.56,
+   "long_n": 220,
+   "short_n": 230,
+   "long_net": -7.8,
+   "short_net": 6.36,
+   "vs_nq_only": {
+    "diff": -1.55,
+    "ci90": [
+     -10.85,
+     7.77
+    ],
+    "p": 0.785,
+    "nq_only_net": 0.99,
+    "nq_only_n": 334
+   },
+   "detail": {
+    "n": 450,
+    "days": 97,
+    "thirds": [
+     8.36,
+     2.57,
+     -9.31
+    ],
+    "top5_share_of_total": null
+   },
+   "holm_pass": false
+  },
+  {
+   "test": "T1_divergence",
+   "tier": "primary",
+   "lag": 15,
+   "sess": "GLX",
+   "diverge_minus_confirm": -2.68,
+   "ci90": [
+    -7.49,
+    2.03
+   ],
+   "p": 0.36,
+   "diverge_net_mean": -3.56,
+   "diverge_net_ci90": [
+    -6.8,
+    -0.32
+   ],
+   "confirm_net_mean": -0.89,
+   "diverge": {
+    "n": 662,
+    "days": 115,
+    "thirds": [
+     -4.01,
+     -2.55,
+     -4.13
+    ],
+    "top5_share_of_total": null
+   },
+   "n_confirm": 642,
+   "holm_pass": false
+  },
+  {
+   "test": "T2_spike_fade",
+   "tier": "primary",
+   "lag": 15,
+   "sess": "GLX",
+   "net_mean_drift_adj": 0.3,
+   "ci90": [
+    -2.47,
+    3.16
+   ],
+   "p": 0.884,
+   "net_mean_raw": 0.27,
+   "long_n": 616,
+   "short_n": 524,
+   "long_net": 2.87,
+   "short_net": -2.78,
+   "vs_nq_only": {
+    "diff": 0.06,
+    "ci90": [
+     -3.4,
+     3.79
+    ],
+    "p": 0.993,
+    "nq_only_net": 0.22,
+    "nq_only_n": 835
+   },
+   "detail": {
+    "n": 1140,
+    "days": 109,
+    "thirds": [
+     -2.33,
+     -6.64,
+     7.1
+    ],
+    "top5_share_of_total": 7.25
+   },
+   "holm_pass": false
+  },
+  {
+   "test": "T1_divergence",
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "RTH",
+   "diverge_minus_confirm": 2.2,
+   "ci90": [
+    -7.03,
+    11.6
+   ],
+   "p": 0.677,
+   "diverge_net_mean": 1.84,
+   "diverge_net_ci90": [
+    -6.4,
+    9.83
+   ],
+   "confirm_net_mean": -0.36,
+   "diverge": {
+    "n": 250,
+    "days": 100,
+    "thirds": [
+     7.25,
+     -0.81,
+     -1.01
+    ],
+    "top5_share_of_total": 2.81
+   },
+   "n_confirm": 311
+  },
+  {
+   "test": "T2_spike_fade",
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "RTH",
+   "net_mean_drift_adj": -0.72,
+   "ci90": [
+    -7.58,
+    6.11
+   ],
+   "p": 0.851,
+   "net_mean_raw": -0.47,
+   "long_n": 213,
+   "short_n": 248,
+   "long_net": -3.43,
+   "short_net": 2.08,
+   "vs_nq_only": {
+    "diff": -3.67,
+    "ci90": [
+     -13.5,
+     6.08
+    ],
+    "p": 0.555,
+    "nq_only_net": 3.21,
+    "nq_only_n": 275
+   },
+   "detail": {
+    "n": 461,
+    "days": 100,
+    "thirds": [
+     -0.63,
+     -6.11,
+     3.74
+    ],
+    "top5_share_of_total": null
+   }
+  },
+  {
+   "test": "T1_divergence",
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "GLX",
+   "diverge_minus_confirm": 1.15,
+   "ci90": [
+    -2.92,
+    5.14
+   ],
+   "p": 0.652,
+   "diverge_net_mean": -1.91,
+   "diverge_net_ci90": [
+    -4.29,
+    0.46
+   ],
+   "confirm_net_mean": -3.07,
+   "diverge": {
+    "n": 656,
+    "days": 115,
+    "thirds": [
+     -2.73,
+     0.86,
+     -4.09
+    ],
+    "top5_share_of_total": null
+   },
+   "n_confirm": 825
+  },
+  {
+   "test": "T2_spike_fade",
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "GLX",
+   "net_mean_drift_adj": -0.56,
+   "ci90": [
+    -3.08,
+    1.97
+   ],
+   "p": 0.704,
+   "net_mean_raw": -0.58,
+   "long_n": 613,
+   "short_n": 532,
+   "long_net": 1.31,
+   "short_net": -2.75,
+   "vs_nq_only": {
+    "diff": 1.12,
+    "ci90": [
+     -3.41,
+     5.91
+    ],
+    "p": 0.715,
+    "nq_only_net": -1.69,
+    "nq_only_n": 705
+   },
+   "detail": {
+    "n": 1145,
+    "days": 110,
+    "thirds": [
+     -0.19,
+     -8.0,
+     4.57
+    ],
+    "top5_share_of_total": null
+   }
+  }
+ ]
+}
