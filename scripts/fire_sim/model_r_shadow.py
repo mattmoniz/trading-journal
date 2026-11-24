@@ -523,10 +523,12 @@ class EvaluationAccount:
         self.floor = self._compute_floor(self.best_eod_equity)
 
 
-def _simulate_fire_with_mtm(row, session_ticks, open_us, sess_close_s):
-    """Run fire_sim with return_mtm=True for 1 contract under REALISTIC band."""
+def _simulate_fire_with_mtm(row, session_ticks, open_us, sess_close_s, band=None):
+    """Run fire_sim with return_mtm=True for 1 contract under the given band (default REALISTIC)."""
     if session_ticks is None or len(session_ticks) == 0:
         return None
+    if band is None:
+        band = fills.REALISTIC
     sec = session_ticks['sec'].values
     px = session_ticks['price'].values
     size = session_ticks['size'].values
@@ -541,25 +543,25 @@ def _simulate_fire_with_mtm(row, session_ticks, open_us, sess_close_s):
         return FS.simulate_timed_fire(
             sec, px, t_dec, t_close, side,
             float(row.entry_zone_low), float(row.entry_zone_high),
-            float(row.stop_level), fills.REALISTIC, rth=rth, contracts=1, return_mtm=True,
+            float(row.stop_level), band, rth=rth, contracts=1, return_mtm=True,
         )
     if exit_model == 'TIMED_STOP_120M':
         return FS.simulate_timed_fire(
             sec, px, t_dec, min(t_close, t_dec + 7200.0), side,
             float(row.entry_zone_low), float(row.entry_zone_high),
-            float(row.stop_level), fills.REALISTIC, rth=rth, contracts=1, return_mtm=True,
+            float(row.stop_level), band, rth=rth, contracts=1, return_mtm=True,
         )
     if exit_model == 'TIMED_VOLBAR_30':
         return FS.simulate_volbar_timed_fire(
             sec, px, size, t_dec, t_close, side,
             float(row.entry_zone_low), float(row.entry_zone_high),
-            float(row.stop_level), fills.REALISTIC, vol_per_bar=500, hold_bars=30,
+            float(row.stop_level), band, vol_per_bar=500, hold_bars=30,
             rth=rth, contracts=1, return_mtm=True,
         )
     return FS.simulate_fire(
         sec, px, t_dec, t_close, side,
         float(row.entry_zone_low), float(row.entry_zone_high),
-        float(row.stop_level), float(row.t1_level), fills.REALISTIC,
+        float(row.stop_level), float(row.t1_level), band,
         rth=rth, contracts=1, return_mtm=True,
     )
 
