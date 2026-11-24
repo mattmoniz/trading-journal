@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-222 documents · 451 looks since 2026-10-25 · 1502 claims since 2026-10-25
+223 documents · 453 looks since 2026-10-25 · 1503 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1195,6 +1195,12 @@ Pre-Registration: POC escape scaled by RESTING book depth, tail events only (the
 - Looks (1): #507 poc_escape_depth_20261124 (FORWARD, 6 tests, 2026-11-24)
 - Claims (1):
   - `poc_escape_depth_20261124` [day_blocked / PROVISIONAL]: NOT SHOWN, UNDERPOWERED (MDE 15-65 pts). S = (C - bar POC)/TR_ref x median opposing top-10 resting depth / time-weighted opposing depth during the bar; 97.5/2.5 rolling tail + compaction gate; 94 depth sessions 2026-07-10..2026-11
+
+## POC_ESCAPE_LONG_HOLD_PREREG_20261124
+Pre-Registration: bar POC escape on 15-minute and 1-hour bars with 1- and 4-hour holds (sealed window)
+- Looks (2): #509 poc_escape_long_hold_20261124 (EXPLORE, 0 tests, 2026-11-24); #510 poc_escape_long_hold_20261124 (SEALED, 4 tests, 2026-11-24)
+- Claims (1):
+  - `poc_escape_long_hold_20261124` [day_blocked / PROVISIONAL]: NOT SHOWN on the SEALED window 2025-05-17..2026-06-14 (spent, look 510). Score = (C - bar POC) / bar value-area width, rolling not-exhausted gate, pooled rolling tail cutoffs, cost 2 pts. Counted (60m hold, Holm 0.10, all UNDERPOW
 
 ## POC_ESCAPE_RATIO_PREREG_20261124
 Pre-Registration: POC-escape ratio (the user's range-to-liquidity ratio with a directional numerator)

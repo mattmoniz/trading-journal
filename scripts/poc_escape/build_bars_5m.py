@@ -6,7 +6,10 @@ import os, sys, json, glob, argparse
 from multiprocessing import Pool
 import numpy as np, pandas as pd, pyarrow.parquet as pq
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
-SRC = os.path.join(ROOT, 'scratch', 'msm', 'ticks', 'NQ'); OUT = os.path.join(ROOT, 'scratch', 'poc_escape', 'bars5m')
+SRC = os.path.join(ROOT, 'scratch', 'msm', 'ticks', 'NQ')
+MINUTES = int(os.environ.get('POC_BAR_MINUTES', '5'))    # set by --minutes before the pool forks (prereg docs/POC_ESCAPE_LONG_HOLD_PREREG_20261124.md step 1)
+def out_dir(minutes=None): return os.path.join(ROOT, 'scratch', 'poc_escape', f'bars{minutes or MINUTES}m')
+OUT = out_dir()
 TICK = 0.25; VA_SHARE = 0.70
 
 def poc_of(prices, vols, lo, hi):
@@ -27,14 +30,23 @@ def value_area(prices, vols, poc):
         else: hi += 1; lo -= 1; acc += up + dn
     return float(p[hi]), float(p[lo])
 
-def build(date):
-    f = os.path.join(SRC, f'{date}.parquet'); out = os.path.join(OUT, f'{date}.parquet')
+def bar_start(et, minutes):
+    """Bar START per tick. 60-minute bars inside RTH (09:30-16:00) are anchored at :30 (09:30, 10:30, ...); every other bar is anchored on the clock."""
+    if minutes != 60: return et.dt.floor(f'{minutes}min')
+    m = et.dt.hour * 60 + et.dt.minute; rth = (m >= 570) & (m < 960)
+    off = pd.Timedelta(minutes=30)
+    return et.dt.floor('60min').where(~rth, (et - off).dt.floor('60min') + off)
+
+
+def build(date, minutes=None):
+    minutes = minutes or MINUTES; OUTD = out_dir(minutes)
+    f = os.path.join(SRC, f'{date}.parquet'); out = os.path.join(OUTD, f'{date}.parquet')
     if not os.path.exists(f): return date, 0, 'no ticks'
     meta = json.load(open(f.replace('.parquet', '.meta.json')))
     df = pq.read_table(f, columns=['ts_us', 'price', 'size', 'side']).to_pandas()
     if df.empty: return date, 0, 'empty'
     et = pd.to_datetime(df.ts_us, unit='us', utc=True).dt.tz_convert('America/New_York').dt.tz_localize(None)
-    df['bar'] = et.dt.floor('5min'); df['price'] = (df.price / TICK).round() * TICK
+    df['bar'] = bar_start(et, minutes); df['price'] = (df.price / TICK).round() * TICK
     df['av'] = np.where(df.side == 1, df['size'], 0); df['bv'] = np.where(df.side == -1, df['size'], 0)
     g = df.groupby('bar', sort=True)
     bars = pd.DataFrame({'o': g.price.first(), 'h': g.price.max(), 'l': g.price.min(), 'c': g.price.last(), 'v': g['size'].sum(), 'av': g.av.sum(), 'bv': g.bv.sum(), 'ntr': g.size()})
@@ -46,12 +58,12 @@ def build(date):
         poc.append(pc); vah.append(hh); val.append(ll)
     bars['poc'] = poc; bars['vah'] = vah; bars['val'] = val; bars['contract'] = meta.get('mapped_contract')
     bars = bars.reset_index(); bars['bar'] = bars.bar.dt.strftime('%Y-%m-%d %H:%M:%S')
-    os.makedirs(OUT, exist_ok=True); bars.to_parquet(out, index=False)
+    os.makedirs(OUTD, exist_ok=True); bars.to_parquet(out, index=False)
     return date, len(bars), 'ok'
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='f', required=True); ap.add_argument('--to', dest='t', required=True); ap.add_argument('--workers', type=int, default=6)
-    a = ap.parse_args()
+    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='f', required=True); ap.add_argument('--to', dest='t', required=True); ap.add_argument('--workers', type=int, default=6); ap.add_argument('--minutes', type=int, default=5)
+    a = ap.parse_args(); os.environ['POC_BAR_MINUTES'] = str(a.minutes); MINUTES = a.minutes; OUT = out_dir(a.minutes)
     dates = sorted(os.path.basename(x)[:10] for x in glob.glob(os.path.join(SRC, '*.parquet')) if a.f <= os.path.basename(x)[:10] <= a.t)
     with Pool(a.workers) as pool:
         res = pool.map(build, dates, chunksize=4)
