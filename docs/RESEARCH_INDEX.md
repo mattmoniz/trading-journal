@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-216 documents · 443 looks since 2026-10-25 · 1495 claims since 2026-10-25
+217 documents · 444 looks since 2026-10-25 · 1496 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1176,6 +1176,12 @@ Delta effort behind a liquidity-pull move (prereg, written 2026-11-24 10:47 ET f
 - Looks (1): #497 delta_effort_vacuum_20261124 (EXPLORE, 4 tests, 2026-11-24)
 - Claims (1):
   - `delta_effort_vacuum_20261124` [day_block_bootstrap_holm / REFUTED]: Delta effort (10-bar aggressor share in the move's direction, time-of-day z) does NOT split live liquidity-pull onsets on explore 2023-04..2025-05-16 (look 497): RTH N 6,832 / 492 days, Spearman +0.019 (Holm 0.36), free-running mi
+
+## PROP_RISK_LAYER_TEST_PREREG_20261124
+Prop risk layer v1 TEST (prereg, written 2026-11-24 11:54 ET from `date`, BEFORE any script exists or any outcome is read)
+- Looks (1): #501 prop_risk_layer_20261124 (FORWARD, 4 tests, 2026-11-24)
+- Claims (1):
+  - `prop_risk_layer_20261124` [day_block_bootstrap_holm / REFUTED]: Prop risk layer v1 (look 501): cushion-scaled daily cap f 0.25 (+ wild-day shrink, intraday kill, flat at +$3k) on 2026 non-approximate market-mechanics fires (mean -$1.62/fire): bust 78 percent -> 0 percent but pass 21.6 -> 3-4 p
 
 ## STEALTH_FLOW_CONTINUATION_PREREG_20261124
 Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24 11:06 ET from `date`, BEFORE the script exists or any outco
