@@ -11,7 +11,7 @@ const arg = (k) => { const i = process.argv.indexOf(k); return i > 0 ? process.a
 
 async function write(types, status, reason) {
   for (const t of types) {
-    if (SIM_FORWARD_TEST.has(t)) { console.log(`REFUSED ${t}: A30 SIM_FORWARD_TEST stream (blind until its own read)`); continue; }
+    if (SIM_FORWARD_TEST.has(t) && SIM_FORWARD_TEST.get(t).sim1 !== false) { console.log(`REFUSED ${t}: A30 SIM_FORWARD_TEST stream (blind until its own read)`); continue; }   // a stream switched off Sim1 (sim1: false, 2026-11-23) may be demoted: no P&L is read, it only closes its second route (the market-mechanics exemption)
     const notes = JSON.stringify({ source: 'manual', reason, at: new Date().toISOString() });
     await query(
       `INSERT INTO performance_audit (run_date, window_days, signal_type, signal_name, sample_size, ev_per_trade, recommendation, notes)

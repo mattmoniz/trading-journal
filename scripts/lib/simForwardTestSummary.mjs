@@ -15,6 +15,8 @@ const STREAMS = [
   ...['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', 'OPEN_DRIVE_LONG', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'VALUE_AREA_RESPONSIVE_SHORT', 'PD_SESSION_MID_FADE_SHORT_OVERNIGHT', 'CAM_S1_FADE_LONG', 'FLOOR_R3_FADE_SHORT']
     .map((t) => ({ name: t.toLowerCase().replace(/_/g, ' ').replace(/ overnight$/, ' (overnight)').replace(/^pd /, 'PD ').replace(/^cam s1/, 'Cam S1').replace(/^floor r(\d)/, 'Floor R$1').replace(/^./, (c) => c.toUpperCase()),
       types: [t], session: /OVERNIGHT/.test(t) ? 'Globex' : 'RTH', start: '2026-11-13 07:55:48', readAt: SIM_FORWARD_TEST.get(t)?.readAt })),
+  // A30e (2026-11-23, user keep-list): counted from the evening restart that loaded it; no Sim1 order of this type can exist before that restart.
+  { name: 'PD low fade short', types: ['PD_LOW_FADE_SHORT'], session: 'RTH', start: '2026-11-23 21:00:00', readAt: SIM_FORWARD_TEST.get('PD_LOW_FADE_SHORT')?.readAt },
 ];
 export const NEXT = [
   `Each stream is read ONCE at its own target (${READ_AT}; major pivot defended break short at 30, A30c) of resolved live trades with a broker fill, counted from its own start (A30/A30b 11-12 08:55, A30c/A30d 11-13 07:55 ET): positive mean, interval above zero and still positive without the 5 best days = keep on Sim1 and register for Q1 2027; otherwise back to shadow.`,

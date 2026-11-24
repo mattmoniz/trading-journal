@@ -31,3 +31,6 @@ The 20-fill threshold counts broker-FILLED entries since deploy, as scripts/lib/
 
 - Due-date flag: `flag_decision.mjs` slug `forward_test_six_week_cap_read_20270104`.
 - The 2027-01-04 step unblinds nothing: counts plus a blind futility computation that prints only CONTINUE / STOPPED (ledger look first, hr-023). Each stream unblinds once, at its original planned read.
+
+## Note 2026-11-23 ~21:10 ET (user keep-list: "Remove extras from live sim1")
+Six streams switched OFF Sim1 early (`sim1: false` in SIM_FORWARD_TEST; still in the map, so their results stay blind): FLOOR_PIVOT_FADE_SHORT_OVERNIGHT, MAJOR_PIVOT_DEFENDED_BREAK_SHORT, VALUE_AREA_RESPONSIVE_SHORT, PD_SESSION_MID_FADE_SHORT_OVERNIGHT, CAM_S1_FADE_LONG, FLOOR_R3_FADE_SHORT. They are read at the 2027-01-04 cap with the fills they have (most will be TOO RARE). Kept on Sim1: IB_HIGH_FADE_SHORT, STOP_SWEEP_LONG / SHORT, GLOBEX_VWAP_FADE_SHORT, OPEN_DRIVE_LONG, FLOOR_R1_FADE_SHORT_OVERNIGHT. Added: PD_LOW_FADE_SHORT (A30e, read at 30, counted from the 21:05 ET restart).

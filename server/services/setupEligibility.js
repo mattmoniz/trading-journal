@@ -121,15 +121,16 @@ export const SIM_FORWARD_TEST = new Map([
   ['IB_HIGH_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['STOP_SWEEP_LONG', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['STOP_SWEEP_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
-  ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
+  ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 , sim1: false}],
   ['GLOBEX_VWAP_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
-  ['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', { addedDate: '2026-11-13', prereg: 'A30c', readAt: 30 }],   // user go 2026-11-13 'make major pivot short live'
+  ['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', { addedDate: '2026-11-13', prereg: 'A30c', readAt: 30 , sim1: false}],   // user go 2026-11-13 'make major pivot short live'
   ['OPEN_DRIVE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
   ['FLOOR_R1_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['VALUE_AREA_RESPONSIVE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['PD_SESSION_MID_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['CAM_S1_FADE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
-  ['FLOOR_R3_FADE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['VALUE_AREA_RESPONSIVE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['PD_SESSION_MID_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['CAM_S1_FADE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
+  ['PD_LOW_FADE_SHORT', { addedDate: '2026-11-23', prereg: 'A30e', readAt: 30 }],   // user 2026-11-23 ~21:10 ET: keep the profitable setups on Sim1 (fire_sim LIVE shrunk +$9.90, CI80 [0.8, 19.0], n 28)
+  ['FLOOR_R3_FADE_SHORT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 , sim1: false}],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
 ]);
 // Roster-exempt ONLY on a simulated profile (2026-11-15, outside review): same DTC_AUTO_REARM_SAFE opt-in the tell / vacuum exemption uses (setupTypes.js isAmtTellSimExempt), so switching the
 // account to an evaluator or live profile drops all 12 types back behind the roster instead of letting unvalidated setups send real-money orders.
@@ -215,7 +216,9 @@ export const isMarketMechanicsSimExempt = (t) => MARKET_MECHANICS_SIM1.enabled &
   && ![...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => String(t || '').startsWith(p))
   && !_stepdownCache.demoted.has(t)
   && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
-export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// sim1: false (2026-11-23, user 'Remove extras from live sim1'): the stream stops sending Sim1 orders (roster gate applies -> SHADOW) but stays in the map, so its past
+// results stay blind in every summary (no unblinding); its read happens at the six-week cap (docs/FORWARD_TEST_SIX_WEEK_CAP_AMENDMENT_20261123.md) with the fills it has.
+export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && SIM_FORWARD_TEST.get(t).sim1 !== false && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
 let _rosterCache = { at: 0, val: null };
 export async function getLiveRoster() {
