@@ -1,0 +1,153 @@
+{
+ "window": "explore",
+ "days": 618,
+ "range": [
+  "2023-04-11",
+  "2026-11-24"
+ ],
+ "cells": [
+  {
+   "y": "o1",
+   "tier": "primary",
+   "n_days": 618,
+   "low_minus_high": -0.015,
+   "ci90": [
+    -0.21,
+    0.203
+   ],
+   "p": 0.949,
+   "thirds": [
+    0.141,
+    0.333,
+    -0.15
+   ],
+   "mean_LOW": 1.294,
+   "mean_MID": 1.128,
+   "mean_HIGH": 1.044,
+   "n_LOW": 172,
+   "n_HIGH": 285,
+   "holm_pass": false
+  },
+  {
+   "y": "o1",
+   "tier": "secondary_raw",
+   "n_days": 618,
+   "low_minus_high": 0.25,
+   "ci90": [
+    0.129,
+    0.357
+   ],
+   "p": 0.001,
+   "thirds": [
+    0.166,
+    0.4,
+    0.221
+   ],
+   "mean_LOW": 1.294,
+   "mean_MID": 1.128,
+   "mean_HIGH": 1.044,
+   "n_LOW": 172,
+   "n_HIGH": 285
+  },
+  {
+   "y": "o2",
+   "tier": "primary",
+   "n_days": 618,
+   "low_minus_high": -15.446,
+   "ci90": [
+    -49.97,
+    25.109
+   ],
+   "p": 0.523,
+   "thirds": [
+    21.06,
+    29.974,
+    -44.745
+   ],
+   "mean_LOW": 25.179,
+   "mean_MID": 16.248,
+   "mean_HIGH": 10.668,
+   "n_LOW": 172,
+   "n_HIGH": 285,
+   "holm_pass": false
+  },
+  {
+   "y": "o2",
+   "tier": "secondary_raw",
+   "n_days": 618,
+   "low_minus_high": 14.51,
+   "ci90": [
+    -10.387,
+    40.019
+   ],
+   "p": 0.321,
+   "thirds": [
+    32.565,
+    36.167,
+    -1.769
+   ],
+   "mean_LOW": 25.179,
+   "mean_MID": 16.248,
+   "mean_HIGH": 10.668,
+   "n_LOW": 172,
+   "n_HIGH": 285
+  },
+  {
+   "y": "o3",
+   "tier": "primary",
+   "n_days": 470,
+   "low_minus_high": 0.103,
+   "ci90": [
+    -0.027,
+    0.239
+   ],
+   "p": 0.221,
+   "thirds": [
+    0.146,
+    0.272,
+    -0.078
+   ],
+   "mean_LOW": 1.277,
+   "mean_MID": 1.105,
+   "mean_HIGH": 1.028,
+   "n_LOW": 133,
+   "n_HIGH": 200,
+   "holm_pass": false
+  },
+  {
+   "y": "o3",
+   "tier": "secondary_raw",
+   "n_days": 470,
+   "low_minus_high": 0.249,
+   "ci90": [
+    0.116,
+    0.375
+   ],
+   "p": 0.002,
+   "thirds": [
+    0.166,
+    0.45,
+    0.125
+   ],
+   "mean_LOW": 1.277,
+   "mean_MID": 1.105,
+   "mean_HIGH": 1.028,
+   "n_LOW": 133,
+   "n_HIGH": 200
+  },
+  {
+   "y": "o1",
+   "tier": "secondary_sign",
+   "neg_mean": 1.599,
+   "pos_mean": 1.115,
+   "n_neg": 26
+  },
+  {
+   "y": "o2",
+   "tier": "secondary_sign",
+   "neg_mean": 78.885,
+   "pos_mean": 13.406,
+   "n_neg": 26
+  }
+ ]
+}

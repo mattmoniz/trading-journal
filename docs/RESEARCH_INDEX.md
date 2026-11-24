@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-226 documents · 459 looks since 2026-10-25 · 1506 claims since 2026-10-25
+227 documents · 460 looks since 2026-10-25 · 1507 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1189,6 +1189,11 @@ Delta effort behind a liquidity-pull move (prereg, written 2026-11-24 10:47 ET f
 - Looks (1): #497 delta_effort_vacuum_20261124 (EXPLORE, 4 tests, 2026-11-24)
 - Claims (1):
   - `delta_effort_vacuum_20261124` [day_block_bootstrap_holm / REFUTED]: Delta effort (10-bar aggressor share in the move's direction, time-of-day z) does NOT split live liquidity-pull onsets on explore 2023-04..2025-05-16 (look 497): RTH N 6,832 / 492 days, Spearman +0.019 (Holm 0.36), free-running mi
+
+## GEX_REGIME_NQ_PREREG_20261124
+Dealer gamma (SqueezeMetrics GEX) as an NQ regime: expansion and trend-vs-revert (explore prereg, 2026-11-24)
+- Looks (1): #517 gex_regime_nq_20261124 (EXPLORE, 8 tests, 2026-11-24)
+- Claims: none recorded against this doc
 
 ## POC_ESCAPE_DEPTH_PREREG_20261124
 Pre-Registration: POC escape scaled by RESTING book depth, tail events only (the user's depth idea)
