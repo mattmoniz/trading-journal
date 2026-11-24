@@ -21,3 +21,5 @@ Descriptive (user's idea, not counted): STEALTH split by bar rate, FAST = pct(RV
 
 ## Next steps (co-022)
 A PASS -> one forward read 2026-06-15..2026-11-23 (split at 10-11, hr-061) of the passing test, its own look, rule written before the run; then a context proposal (stay-out of fades against stealth flow) for the user. No pass -> parked; the order-flow-persistence family (B2 saturated, B3 here) closes for direction.
+
+Phase 0 (outcome-blind, ~11:10 ET): primary parameters kept. RTH STEALTH 425 (304 days), C_ACTIVE 1,057; GBX STEALTH 1,135 (446 days), C_ACTIVE 3,070. GATE met.
