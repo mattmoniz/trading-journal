@@ -27,3 +27,5 @@ EvaluationAccount (scripts/fire_sim/model_r_shadow.py) with tick MTM paths (_sim
 
 ## Next steps (co-022)
 An arm passes -> it becomes the written risk layer for any evaluation account, plus: the live dllGate.js fixes (session day from 18:00, include open trades), forward shadow on Sim1 fires (virtual account, no order change) until the user buys an evaluation, and a re-run when the January 4 reads change the roster. No arm passes -> report which part failed (busts not cut, or pass rate hurt); the layer is redesigned only around what the January roster turns out to be.
+
+Frozen f (2026-11-24, before any 2026 outcome): explore pos_ev_4 (524 sessions, 1,384 fires, 234 loss sessions) D95 = $480.35 -> M = floor($2,000 / $480.35) = 4 -> f = 0.25 (scratch/prop_risk_layer_20261124/f_frozen.json).
