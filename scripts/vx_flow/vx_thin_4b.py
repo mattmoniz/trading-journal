@@ -103,13 +103,14 @@ def main():
                 r = boot(d, 'y30', ['thin'] + ctl); r.update(cell=f'{s} L{L} THIN_ABOVE -> 30m return', tier=tier); res['cells'].append(r); print(json.dumps(r))
                 r = boot(d, 'y30', ['thin_x_flow', 'thin'] + ctl); r.update(cell=f'{s} L{L} flow x THIN_ABOVE -> 30m return', tier=tier); res['cells'].append(r); print(json.dumps(r))
             else:
-                r = boot(d, 'o1', ['e_vx', 'dvx30', 'rnq30', 'vxlvl'], fe=True); r.update(cell=f'{s} L{L} e_vx -> next-hour range (day FE)', tier=tier); res['cells'].append(r); print(json.dumps(r))
-                ctl = ['dvx30', 'rnq30', 'vxlvl'] + (['nq_since'] if L else [])
+                # amendment 1 (J69): dvx30 / rnq30 removed, they cancel e_vx exactly
+                r = boot(d, 'o1', ['e_vx', 'vxlvl'], fe=True); r.update(cell=f'{s} L{L} e_vx -> next-hour range (day FE)', tier=tier); res['cells'].append(r); print(json.dumps(r))
+                ctl = ['vxlvl'] + (['nq_since'] if L else [])   # amendment 1 (J69)
                 r = boot(d, 'y30', ['e_vx'] + ctl); r.update(cell=f'{s} L{L} e_vx -> 30m return', tier=tier); res['cells'].append(r); print(json.dumps(r))
     prim = sorted([c for c in res['cells'] if c['tier'] == 'primary'], key=lambda c: c['p'])
     for i, c in enumerate(prim): c['holm_pass'] = all(pp['p'] <= 0.10 / (len(prim) - j) for j, pp in enumerate(prim[:i + 1]))
     print('HOLM', [(c['cell'], c['est'], c['p'], c['holm_pass']) for c in prim])
-    json.dump(res, open(f'reports/vx_{part}_{wname}_2026-11-24.json', 'w'), indent=1, default=str)
+    json.dump(res, open(f'reports/vx_{part}_{wname}{"_amend1" if part == "4B" else ""}_2026-11-24.json', 'w'), indent=1, default=str)
 
 if __name__ == '__main__':
     main()

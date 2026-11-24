@@ -33,13 +33,15 @@ def prepare():
     D = build_daily().copy()
     med = D['rng'].shift(1).rolling(20).median()
     D['o1'] = D['rng'] / med
-    D['o3'] = D['glx_before'] / D['glx_before'].shift(1).rolling(20).median()
+    D['o3'] = D['glx_before'] / D['glx_before'].shift(1).rolling(20, min_periods=10).median()   # J69 fix: one missing night no longer drops the next 20
     D['o2'] = np.sign(D['c1029'] - D['c0929']) * (D['c1559'] - D['c1029']) - 2.0
     D['oeff'] = (D['c1559'] - D['c0929']).abs() / D['rng']
     D['vol5'] = D['o1'].shift(1).rolling(5).mean()
     for k in (1, 3, 5):
         endc = D['c1559'].shift(-(k - 1)); samecon = D['con'].shift(-(k - 1)) == D['con']
-        D[f'r{k}'] = np.where(samecon, (endc - D['c0929']) / med, np.nan)
+        endd = pd.Series(D.index, index=D.index).shift(-(k - 1))
+        crosses = (D.index < SEALED[0]) & (endd >= SEALED[0])          # J69: an explore outcome may not end inside the sealed window
+        D[f'r{k}'] = np.where(samecon & ~crosses, (endc - D['c0929']) / med, np.nan)
     V = iv(); V.index = pd.to_datetime(V.index)
     prev = V.reindex(V.index.union(D.index)).ffill().shift(1).reindex(D.index)   # value of the previous available date
     # shift(1) above is on the union index; recompute strictly: last IV date < D

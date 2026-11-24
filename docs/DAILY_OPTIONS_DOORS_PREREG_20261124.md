@@ -27,3 +27,9 @@ Only door 2 survived, so the joint confirm is door 2 alone: cells r1d HIGH-LOW o
 
 ## Sealed result (look 525): door 2 CONFIRMED
 RTH range +0.310 x median (CI90 0.179..0.474, p 0.0005, 260 days, thirds +0.31 / +0.43 / +0.15); Globex night before +0.367 (0.212..0.499, p 0.0005, 218 nights). Both pass Holm.
+
+## Post-audit notes (Hydrogen J69, verified by Claude, 2026-11-24)
+- O3 bug: the trailing-20 median used min_periods = 20, so one missing Globex night (roll / holiday) dropped the next 20 nights: explore O3 used 436 of 583 nights, sealed 218 of 260. Fixed (min_periods = 10). The sealed O3 confirmation stands on the 218 nights it used; the sealed window is NOT re-read (one look per family). Explore O3 rerun with the fix + door 2 robustness controls (prior-day O1, day-of-week) logged as an explore look.
+- Door 6 boundary leak: R3 / R5 of the last explore days before 2025-05-17 used RTH closes up to 4 days inside the sealed window. Fixed (an outcome may not end inside the sealed window). Door 6 was null; no verdict changes; the touched sealed closes are noted here.
+- Program rules 6 (top-5-days share) and 8 (day-block label-permutation placebo) were NOT implemented in today's scripts. Owed for any future gatekeeper / sealed decision.
+Post-audit explore results (look 533): O3 with the fix +0.306 (CI90 0.212..0.387, 576 nights); O1 + prior-day O1 +0.235 (0.146..0.356); O1 + prior-day O1 + day-of-week +0.233 (0.136..0.357); O3 + both +0.299. Door 2 holds.

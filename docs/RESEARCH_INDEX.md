@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-232 documents · 473 looks since 2026-10-25 · 1515 claims since 2026-10-25
+232 documents · 476 looks since 2026-10-25 · 1516 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1171,7 +1171,7 @@ Crowded-level breakout (stop-cascade A2) prereg, written 2026-11-24 10:59 ET fro
 
 ## DAILY_OPTIONS_DOORS_PREREG_20261124
 Daily options doors 2, 3, 4A, 6 (prereg, 2026-11-24)
-- Looks (5): #521 iv_0dte_vix1d_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #522 opex_rolloff_nq_20261124 (EXPLORE, 5 tests, 2026-11-24); #523 vxn_vix_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #524 vix_stretch_daily_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #525 iv_0dte_vix1d_nq_20261124 (SEALED, 2 tests, 2026-11-24)
+- Looks (6): #521 iv_0dte_vix1d_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #522 opex_rolloff_nq_20261124 (EXPLORE, 5 tests, 2026-11-24); #523 vxn_vix_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #524 vix_stretch_daily_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #525 iv_0dte_vix1d_nq_20261124 (SEALED, 2 tests, 2026-11-24); #533 iv_0dte_vix1d_nq_20261124 (EXPLORE, 0 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## DEFENDED_BREAK_CONTEXT_TAG_PREREG_20261124
@@ -1243,7 +1243,7 @@ Door 7: route fade vs follow fires by 0DTE demand (VIX1D / VIX), with ROC streng
 
 ## VX_BETA_RESIDUAL_4B_PREREG_20261124
 Door 4B: VIX repricing beyond NQ's move (beta-residual VX surprise) (prereg, 2026-11-24)
-- Looks (1): #530 vx_resid_impulse_20261124 (EXPLORE, 6 tests, 2026-11-24)
+- Looks (2): #530 vx_resid_impulse_20261124 (EXPLORE, 6 tests, 2026-11-24); #532 vx_resid_impulse_20261124 (EXPLORE, 6 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## VX_BOOGIE_1A_SAMEDAY_PREREG_20261124
@@ -1399,3 +1399,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #488 2026-11-24 `vacuum_zero_cross_exit_20261124` (EXPLORE, 2 tests) prereg: J58 brief: Z30 and Z60 vs A (TODAY) on 9116 unified_exit_lock onsets, Holm m=2, B=10000 seed 20261124, mirrored placebo; script: scripts/vacuum_sim/j58_zero_cross_exit.py; claim: none
 - #495 2026-11-24 `target20_losing_setups_20261124` (FORWARD, 0 tests) prereg: none; script: scripts/target20_losing_setups_20261124.mjs; claim: target20_losing_setups_20261124
 - #527 2026-11-24 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #531 2026-11-24 `vx_nq_leadlag_descriptive_20261124` (EXPLORE, 0 tests) prereg: none; script: scratch (vx_nq_leadlag.py); claim: vx_nq_leadlag_descriptive_20261124

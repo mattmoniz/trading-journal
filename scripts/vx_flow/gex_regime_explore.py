@@ -34,7 +34,7 @@ def daily(nq):
         gl.append(x['c'].max() - x['c'].min() if len(x) > 300 and x['contract'].nunique() == 1 else np.nan)
     D['glx_rng'] = gl + [np.nan]
     D['o1'] = D['rng'] / D['rng'].shift(1).rolling(20).median()
-    D['o3'] = D['glx_rng'] / D['glx_rng'].shift(1).rolling(20).median()
+    D['o3'] = D['glx_rng'] / D['glx_rng'].shift(1).rolling(20, min_periods=10).median()   # J69 fix (see daily_doors.py)
     m1 = D['c1029'] - D['c0929']; D['o2'] = np.sign(m1) * (D['c1559'] - D['c1029']) - 2.0
     D['vol5'] = D['o1'].shift(1).rolling(5).mean()
     return D

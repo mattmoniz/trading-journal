@@ -7,3 +7,7 @@ Primaries (Holm 0.10 over 4): L15 RTH / Globex on O1 (expected > 0) and O2 (expe
 
 ## Result (look 530): NOT SHOWN
 Implementation fix before the first readable output: bootstrap days with zero weight dropped before the within-day demeaning (the first attempt crashed, no output). L15: RTH O1 (day FE) -0.003 (CI90 -0.086..0.056), O2 +0.060 (p 0.35); Globex O1 0.000, O2 -0.052 (p 0.33). Lag 0 null. None Holm. Parked.
+
+## Amendment 1 (2026-11-24, Hydrogen J69 audit, verified by Claude): the first run did NOT test the hypothesis
+e_vx = dvx30 - beta x rnq30 was regressed together with dvx30 and rnq30, which cancels e_vx (it then only measured day-to-day drift in beta). Rerun: O1 ~ e_vx + VX level (day fixed effects); O2 ~ e_vx + VX level (+ NQ return since the VX window at L15). Same windows, sessions, primaries and Holm. This is a specification-error fix, logged as its own look.
+Amendment 1 result (look 532): L15 O1 (day FE) RTH +0.011 (CI90 -0.034..0.039, p 0.70), Globex -0.008 (p 0.55); O2 RTH +0.011 (p 0.72), Globex -0.021 (p 0.41); lag 0 null. NOT SHOWN, now validly tested. (A first attempt at the rerun dropped the O1 cells because an inline comment swallowed the rest of the line; fixed before reading O1.)
