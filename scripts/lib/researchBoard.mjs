@@ -56,6 +56,7 @@ function item(o) {
 export async function researchBoard(out, { queryFn = query, registerText = null } = {}) {
   const fl = out?.vacuumLive?.forwardLabels || {}, sl = out?.vacuumLive?.structureLog || {}, sft = out?.simForwardTest || {}, cap = out?.capitulationShadow || {}, lc = out?.levelConfluence || {};
   const streams = sft.streams || [], g = sft.guard || {}, dr = sft.dayRegime || {};
+  const FROZEN_A3 = new Set(['VACUUM|GBX', 'VACUUM|RTH', 'TURN|GBX']);   // docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md amendment A3 (2026-11-24)
   let onva = null; const lct = { tell: null, days: [] };
   try {   // level-confluence tags only (no outcome); the tell cutoff is the frozen amendment A2 value of docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md, not a tunable threshold
     const cl = `(ahead_dist_adr > 0.3784 OR behind_cross_min <= 3)`;
@@ -120,8 +121,9 @@ export async function researchBoard(out, { queryFn = query, registerText = null 
       what: 'Cutoffs frozen 11-12 (amendment A2): does the tell do better firing into clear air? Read once when both groups have 20 fires on 10 days. Tags only so far, no result read.',
       parts: lct.tell ? [{ label: 'clear air', count: lct.tell.clear_n, target: 20 }, { label: 'days', count: lct.tell.clear_days, target: 10 }, { label: 'not', count: lct.tell.other_n, target: 20 }, { label: 'days', count: lct.tell.other_days, target: 10 }] : [{ count: null, target: 20 }], unit: 'fires / days' }),
     item({ color: 'yellow', name: 'Level confluence: liquidity pull and turn cutoffs', card: 'lc-box', row: 33, slugKey: 'row33_cutoffs_vac_turn', since: '2026-11-09', dueWhen: 'any', dueText: 'STEP DUE: freeze this setup and session cutoffs from the tag distribution (amendment) before any outcome is read',
-      what: 'Cutoffs wait for 10 trading days per setup and session, so one or two days cannot set them (amendment A2).',
-      parts: lct.days.map((x) => ({ label: `${x.setup.toLowerCase()} ${x.track === 'GBX' ? 'Globex' : 'RTH'}`, count: x.days, target: 10 })), unit: 'trading days' }),
+      what: 'Cutoffs wait for 10 trading days per setup and session (amendment A2). Frozen 2026-11-24 (A3): vacuum Globex + RTH, turn Globex (its read waits for 20 fires per group); only turn RTH is still counting.',
+      parts: lct.days.filter((x) => !FROZEN_A3.has(`${x.setup}|${x.track}`)).map((x) => ({ label: `${x.setup.toLowerCase()} ${x.track === 'GBX' ? 'Globex' : 'RTH'}`, count: x.days, target: 10 })), unit: 'trading days' }),
+    item({ color: 'yellow', name: 'Level confluence: liquidity pull, clear air vs not', card: 'lc-box', row: 33, slugKey: 'row33_vacuum_contrast', since: '2026-11-09', readDone: 'Read done 2026-11-24 (A3 cutoffs frozen first, look 496): NOT SHOWN in both sessions. Globex clear air +$14.35/event vs not (CI -$9.55 to +$36.92, p 0.22); RTH -$1.67 (CI -$17 to +$18). No gate.', what: 'Does the liquidity pull do better firing into clear air? Read once at the A3 frozen cutoffs.', parts: [] }),
     item({ color: 'yellow', name: 'Fade the first 5 minutes after CPI / NFP / FOMC (no orders)', card: null, row: 115, since: '2026-11-14', what: 'History: fade is positive in both periods but tiny in the 72-event explore (+1 to +5 pts) and not shown. Counts releases since 11-14; read FADE N=5 H30 once at 20 (about 3 a month). Next: NFP 12-04, FOMC 12-09, CPI 12-10.', count: rel, target: 20, unit: 'releases' }),
     item({ color: 'yellow', name: 'Liquidity pull on Sim1 (your original idea)', card: 'vl-box', row: null, since: '2026-11-09', dueWhen: 'any', readDone: 'Globex 30-taken read done 2026-11-16: NOT SHOWN either way (34 taken over 6 nights, -$13 a trade, interval -$93 to +$67; the pre-gate trades lost -$51, the gated version +$66 on only 11 trades). Decision: continue to 30 gated taken; re-read then.', what: 'Trading Sim1 orders on both sessions. The Globex track is judged at 30 taken events; since 11-12 21:17 ET Globex orders also need an open same-direction level setup (row 108) and a fire with the gap (row 111), so the read reports the gated count separately.',
       parts: [{ label: 'Globex taken', count: (out?.vacuumLive?.forward || []).find((f) => f.track === 'GBX')?.taken, target: 30 }, { label: 'taken since both gates', count: gated, target: 30 }], unit: 'taken events' }),
@@ -174,10 +176,10 @@ if (import.meta.url === `file://${process.argv[1]}` && process.argv.includes('--
   ok(!item({ parts: [{ count: 60, target: 60 }, { count: 59, target: 60 }] }).due, 'due needs every part'); ok(item({ count: 30, target: 30 }).due, 'due at target');
   ok(!item({ parts: [] }).due, 'no parts is never due');
   ok(item({ dueWhen: 'any', parts: [{ count: 20, target: 20 }, { count: 3, target: 20 }] }).due, 'dueWhen any');
-  const fq = async (sql) => ({ rows: /FROM level_confluence_tags WHERE setup IN/.test(sql) ? [{ setup: 'VACUUM', track: 'RTH', days: 10 }, { setup: 'TURN', track: 'GBX', days: 3 }] : /setup = 'TELL'/.test(sql) ? [{ clear_n: 25, clear_days: 9, other_n: 40, other_days: 11 }] : [{ n: 0 }] });
+  const fq = async (sql) => ({ rows: /FROM level_confluence_tags WHERE setup IN/.test(sql) ? [{ setup: 'VACUUM', track: 'RTH', days: 10 }, { setup: 'TURN', track: 'RTH', days: 10 }] : /setup = 'TELL'/.test(sql) ? [{ clear_n: 25, clear_days: 9, other_n: 40, other_days: 11 }] : [{ n: 0 }] });
   const b = await researchBoard({ simForwardTest: { streams: [{ name: 's', resolved_filled: 2 }], readAt: 60 } }, { queryFn: fq, registerText: md });
   ok(b.items.find((i) => i.row === 90).color === 'red' && b.items.find((i) => i.row === 79).color === 'green' && b.items.find((i) => i.row === 81).needsYou, 'board colours');
   ok(!b.items.find((i) => i.row === 48), 'a parked lead is neither red nor curated');
-  ok(b.items.find((i) => i.slugKey === 'row33_cutoffs_vac_turn').due && !b.items.find((i) => i.slugKey === 'row33_tell_contrast').due && b.counts.due >= 1, 'vacuum cutoff step due at 10 days; tell read waits for 10 clear-air days');
+  ok(b.items.find((i) => i.slugKey === 'row33_cutoffs_vac_turn').due && !b.items.find((i) => i.slugKey === 'row33_tell_contrast').due && b.counts.due >= 1, 'turn RTH cutoff step due at 10 days (A3 frozen cells excluded); tell read waits for 10 clear-air days');
   console.log(bad ? `researchBoard tests: ${bad} FAILED` : 'researchBoard tests: all pass'); process.exit(bad ? 1 : 0);
 }

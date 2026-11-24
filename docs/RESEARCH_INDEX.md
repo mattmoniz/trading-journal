@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-212 documents · 437 looks since 2026-10-25 · 1490 claims since 2026-10-25
+212 documents · 439 looks since 2026-10-25 · 1492 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -712,7 +712,7 @@ Flush: skip events whose box is too wide for the day (scale-free). PRE-REGISTRAT
 
 ## LEVEL_CONFLUENCE_TAGS_PREREG_20261109
 Level confluence as an input to the market setups: TAGGING (register row 33). REGISTERED 2026-11-09 night; tagging BUILT, counted contrasts 
-- Looks (2): #228 level_confluence_tags_20261109 (FORWARD, 0 tests, 2026-11-09); #344 level_confluence_tell_read_20261115 (FORWARD, 1 tests, 2026-11-15)
+- Looks (3): #228 level_confluence_tags_20261109 (FORWARD, 0 tests, 2026-11-09); #344 level_confluence_tell_read_20261115 (FORWARD, 1 tests, 2026-11-15); #496 level_confluence_vacuum_read_20261124 (FORWARD, 2 tests, 2026-11-24)
 - Claims (1):
   - `level_confluence_tags_20261109` [not_checked / PROVISIONAL]: Row 33 level-confluence tagging BUILT and logging (no outcome read): 117 fires tagged (tell 61 / 9 days, vacuum 47 / 2 days, turn 9 / 1 day). Counted contrasts (3, Holm 0.10, forward days only, binary tags with cutoffs derived fro
 
@@ -1286,3 +1286,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #486 2026-11-24 `vacuum_combo_at_level_20261124` (EXPLORE, 2 tests) prereg: none; script: scratch/vacuum_combo_at_level.py; claim: none
 - #487 2026-11-24 `vacuum_iv_wave2_20261124` (EXPLORE, 4 tests) prereg: J56 brief: A1 VX CONTANGO-STRESS, A2 VIX1D/VIX>=P75 vs <P75, B1 Wave2 vs 0, B2 Wave2-Wave1 paired; Holm m=4, day-block bootstrap B=10000 seed 20261124; script: scripts/vacuum_sim/j56_iv_wave2.py; claim: none
 - #488 2026-11-24 `vacuum_zero_cross_exit_20261124` (EXPLORE, 2 tests) prereg: J58 brief: Z30 and Z60 vs A (TODAY) on 9116 unified_exit_lock onsets, Holm m=2, B=10000 seed 20261124, mirrored placebo; script: scripts/vacuum_sim/j58_zero_cross_exit.py; claim: none
+- #495 2026-11-24 `target20_losing_setups_20261124` (FORWARD, 0 tests) prereg: none; script: scripts/target20_losing_setups_20261124.mjs; claim: target20_losing_setups_20261124
