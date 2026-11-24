@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-227 documents · 460 looks since 2026-10-25 · 1507 claims since 2026-10-25
+228 documents · 462 looks since 2026-10-25 · 1508 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1240,6 +1240,12 @@ Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24
 VX aggressor-flow ratio as a lead for NQ direction (explore prereg, 2026-11-24)
 - Looks (4): #511 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24); #512 vx_flow_lead_nq_20261124 (EXPLORE, 8 tests, 2026-11-24); #513 vx_flow_lead_nq_20261124 (EXPLORE, 0 tests, 2026-11-24); #514 vx_flow_lead_nq_20261124 (SEALED, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
+
+## VX_THIN_SIDE_NQ_PREREG_20261124
+VIX liquidity drying up on one side -> where NQ goes (prereg, 2026-11-24)
+- Looks (2): #518 vx_thin_side_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #519 vx_thin_side_nq_20261124 (EXPLORE, 0 tests, 2026-11-24)
+- Claims (1):
+  - `vx_thin_side_nq_20261124` [not_checked / PROVISIONAL]: PENDING, NO OUTCOME READ: VIX thin-side (directional price impact proxy, Part A; real VX book, Part B) vs NQ direction. Looks 518/519 were logged at registration; the run was paused on the user's request ("ask hydrogen how to test
 
 ## VX_TRIGGERS_NQ_PREREG_20261124
 VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
