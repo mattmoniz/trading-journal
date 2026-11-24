@@ -1,0 +1,146 @@
+{
+ "part": "5A",
+ "window": "explore",
+ "cells": [
+  {
+   "est": 0.0266,
+   "ci90": [
+    -0.0798,
+    0.1157
+   ],
+   "p": 0.7747,
+   "n": 1730,
+   "days": 115,
+   "thirds": [
+    0.0989,
+    -0.0244,
+    0.0277
+   ],
+   "cell": "RTH L15 THIN_ABOVE -> 30m return",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0245,
+   "ci90": [
+    -0.0612,
+    0.0104
+   ],
+   "p": 0.2467,
+   "n": 1730,
+   "days": 115,
+   "thirds": [
+    0.0207,
+    0.0164,
+    -0.0868
+   ],
+   "cell": "RTH L15 flow x THIN_ABOVE -> 30m return",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0083,
+   "ci90": [
+    -0.0251,
+    0.0389
+   ],
+   "p": 0.7907,
+   "n": 4197,
+   "days": 117,
+   "thirds": [
+    0.0105,
+    0.0237,
+    0.0008
+   ],
+   "cell": "GLX L15 THIN_ABOVE -> 30m return",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0031,
+   "ci90": [
+    -0.0184,
+    0.0243
+   ],
+   "p": 0.8293,
+   "n": 4197,
+   "days": 117,
+   "thirds": [
+    0.0155,
+    -0.0024,
+    -0.0021
+   ],
+   "cell": "GLX L15 flow x THIN_ABOVE -> 30m return",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0094,
+   "ci90": [
+    -0.1366,
+    0.0959
+   ],
+   "p": 0.8573,
+   "n": 1713,
+   "days": 114,
+   "thirds": [
+    -0.0814,
+    0.0415,
+    0.0316
+   ],
+   "cell": "RTH L0 THIN_ABOVE -> 30m return",
+   "tier": "secondary"
+  },
+  {
+   "est": -0.0354,
+   "ci90": [
+    -0.0742,
+    0.0034
+   ],
+   "p": 0.1373,
+   "n": 1713,
+   "days": 114,
+   "thirds": [
+    0.0046,
+    -0.0699,
+    -0.0275
+   ],
+   "cell": "RTH L0 flow x THIN_ABOVE -> 30m return",
+   "tier": "secondary"
+  },
+  {
+   "est": 0.005,
+   "ci90": [
+    -0.03,
+    0.0365
+   ],
+   "p": 0.8733,
+   "n": 4284,
+   "days": 117,
+   "thirds": [
+    0.0453,
+    0.037,
+    -0.0338
+   ],
+   "cell": "GLX L0 THIN_ABOVE -> 30m return",
+   "tier": "secondary"
+  },
+  {
+   "est": 0.0155,
+   "ci90": [
+    -0.0075,
+    0.0375
+   ],
+   "p": 0.2787,
+   "n": 4284,
+   "days": 117,
+   "thirds": [
+    0.0085,
+    0.0294,
+    0.0015
+   ],
+   "cell": "GLX L0 flow x THIN_ABOVE -> 30m return",
+   "tier": "secondary"
+  }
+ ]
+}

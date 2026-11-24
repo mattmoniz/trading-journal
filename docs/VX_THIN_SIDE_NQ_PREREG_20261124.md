@@ -18,3 +18,16 @@ FROZEN for the real test at >= 20 sessions with >= 15 RTH: the same OLS as Part 
 ## Next-step tree
 - Part A passes (Holm, thirds agree) -> frozen sealed confirm; if confirmed, Part B becomes the live-measurable version and a SHADOW gate prereg follows.
 - Part A fails -> Part B still runs at 20 sessions (the book can see pulled walls that trades cannot, J67 point 3).
+
+## Amendment 1 (2026-11-24, after Hydrogen J68 section 3 and the merged program; still NO outcome read; supersedes Part A above)
+Part A as run (`scripts/vx_flow/vx_thin_4b.py --part 5A`):
+- Impact on 1-MINUTE VX closes (no trade-to-trade bounce): up = sum of positive 1-min close changes / ask volume, down = sum of |negative| changes / bid volume, over VX bars [t-L-15, t-L-1]. THIN_ABOVE = log((up + e) / (down + e)), e = half the trailing-20-session median of (up + down) per session type (no fixed constant, hr-003).
+- Data floor: ask and bid volume each >= trailing-20-session P25 of that side's 15-min volume (data-derived) else the point is dropped.
+- Controls (row 158 ctl2 from the start): NQ return over the VX window, NQ return since, VX 15-min change, VX aggressor flow.
+- Outcome: NQ close[t-1] -> close[t+29] divided by the trailing-20-session median 30-min NQ close range (vol-normalised); raw points, thirds, top-5-days share alongside.
+- Primaries (Holm 0.10 over 4): THIN_ABOVE main effect L15 RTH / Globex (expected NEGATIVE: VIX easy to push up -> NQ down), and the INTERACTION flow x THIN_ABOVE L15 RTH / Globex (user's heatmap story: VIX buying into thin offers = swept vs into thick offers = absorbed; expected NEGATIVE). Lag 0 secondary. Extra look logged for the 2 interaction tests.
+- Sealed (2026-01-27..06-14) only through the program gatekeeper.
+Part B unchanged except: directional verdict at >= 60 forward sessions; ~20 sessions = blind plumbing + collinearity only (J68); features per program door 5B (BOOK_IMBAL_Z primary, change secondary, total depth control, wall-pull, the user's Ratio + band on the VIX book).
+
+## Part A result (looks 518, 529): NOT SHOWN
+L15 RTH THIN_ABOVE +0.027 (CI90 -0.080..0.116, p 0.77), flow x THIN -0.025 (-0.061..0.010, p 0.25); Globex THIN +0.008, flow x THIN +0.003; lag 0 null. None Holm. Part B open (blind checks ~20 sessions, verdict >= 60). Note: a later fix in the shared script (zero-weight days in the day-FE path, inf guards) does not touch the 5A path (no FE; no inf occurred, the run completed).

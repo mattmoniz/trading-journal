@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-231 documents · 471 looks since 2026-10-25 · 1514 claims since 2026-10-25
+232 documents · 473 looks since 2026-10-25 · 1515 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1241,6 +1241,11 @@ Door 7: route fade vs follow fires by 0DTE demand (VIX1D / VIX), with ROC streng
 - Looks (2): #526 vix1d_routing_fires_20261124 (EXPLORE, 8 tests, 2026-11-24); #528 vix1d_routing_fires_20261124 (EXPLORE, 6 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
+## VX_BETA_RESIDUAL_4B_PREREG_20261124
+Door 4B: VIX repricing beyond NQ's move (beta-residual VX surprise) (prereg, 2026-11-24)
+- Looks (1): #530 vx_resid_impulse_20261124 (EXPLORE, 6 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
 ## VX_BOOGIE_1A_SAMEDAY_PREREG_20261124
 Door 1a: 'ready to boogie' expansion with a SAME-DAY control and an event check (prereg, 2026-11-24)
 - Looks (1): #520 vx_boogie_1a_sameday_20261124 (EXPLORE, 6 tests, 2026-11-24)
@@ -1258,9 +1263,8 @@ VX aggressor-flow ratio as a lead for NQ direction (explore prereg, 2026-11-24)
 
 ## VX_THIN_SIDE_NQ_PREREG_20261124
 VIX liquidity drying up on one side -> where NQ goes (prereg, 2026-11-24)
-- Looks (2): #518 vx_thin_side_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #519 vx_thin_side_nq_20261124 (EXPLORE, 0 tests, 2026-11-24)
-- Claims (1):
-  - `vx_thin_side_nq_20261124` [not_checked / PROVISIONAL]: PENDING, NO OUTCOME READ: VIX thin-side (directional price impact proxy, Part A; real VX book, Part B) vs NQ direction. Looks 518/519 were logged at registration; the run was paused on the user's request ("ask hydrogen how to test
+- Looks (3): #518 vx_thin_side_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #519 vx_thin_side_nq_20261124 (EXPLORE, 0 tests, 2026-11-24); #529 vx_thin_side_nq_20261124 (EXPLORE, 2 tests, 2026-11-24)
+- Claims: none recorded against this doc
 
 ## VX_TRIGGERS_NQ_PREREG_20261124
 VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)

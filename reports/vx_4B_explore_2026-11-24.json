@@ -1,0 +1,146 @@
+{
+ "part": "4B",
+ "window": "explore",
+ "cells": [
+  {
+   "est": -0.0025,
+   "ci90": [
+    -0.0864,
+    0.0564
+   ],
+   "p": 0.8013,
+   "n": 2307,
+   "days": 117,
+   "thirds": [
+    -0.1658,
+    -0.1482,
+    0.0459
+   ],
+   "cell": "RTH L15 e_vx -> next-hour range (day FE)",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.06,
+   "ci90": [
+    -0.0423,
+    0.1813
+   ],
+   "p": 0.3547,
+   "n": 2538,
+   "days": 117,
+   "thirds": [
+    -0.1279,
+    0.2999,
+    -0.0188
+   ],
+   "cell": "RTH L15 e_vx -> 30m return",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0,
+   "ci90": [
+    -0.0517,
+    0.0526
+   ],
+   "p": 0.9747,
+   "n": 6186,
+   "days": 117,
+   "thirds": [
+    -0.0513,
+    0.2016,
+    0.0039
+   ],
+   "cell": "GLX L15 e_vx -> next-hour range (day FE)",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.052,
+   "ci90": [
+    -0.1416,
+    0.0352
+   ],
+   "p": 0.3333,
+   "n": 6186,
+   "days": 117,
+   "thirds": [
+    0.0074,
+    0.0684,
+    -0.076
+   ],
+   "cell": "GLX L15 e_vx -> 30m return",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0334,
+   "ci90": [
+    -0.0606,
+    0.1117
+   ],
+   "p": 0.6067,
+   "n": 2307,
+   "days": 117,
+   "thirds": [
+    -0.0574,
+    0.0422,
+    0.0796
+   ],
+   "cell": "RTH L0 e_vx -> next-hour range (day FE)",
+   "tier": "secondary"
+  },
+  {
+   "est": -0.0448,
+   "ci90": [
+    -0.1588,
+    0.0838
+   ],
+   "p": 0.5933,
+   "n": 2538,
+   "days": 117,
+   "thirds": [
+    -0.276,
+    0.295,
+    -0.1358
+   ],
+   "cell": "RTH L0 e_vx -> 30m return",
+   "tier": "secondary"
+  },
+  {
+   "est": 0.0314,
+   "ci90": [
+    -0.0379,
+    0.1063
+   ],
+   "p": 0.4853,
+   "n": 6187,
+   "days": 117,
+   "thirds": [
+    -0.1077,
+    0.2563,
+    0.0887
+   ],
+   "cell": "GLX L0 e_vx -> next-hour range (day FE)",
+   "tier": "secondary"
+  },
+  {
+   "est": -0.0434,
+   "ci90": [
+    -0.1286,
+    0.048
+   ],
+   "p": 0.44,
+   "n": 6301,
+   "days": 117,
+   "thirds": [
+    0.0969,
+    -0.1403,
+    -0.0159
+   ],
+   "cell": "GLX L0 e_vx -> 30m return",
+   "tier": "secondary"
+  }
+ ]
+}
