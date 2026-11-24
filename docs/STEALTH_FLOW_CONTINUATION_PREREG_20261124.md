@@ -23,3 +23,12 @@ Descriptive (user's idea, not counted): STEALTH split by bar rate, FAST = pct(RV
 A PASS -> one forward read 2026-06-15..2026-11-23 (split at 10-11, hr-061) of the passing test, its own look, rule written before the run; then a context proposal (stay-out of fades against stealth flow) for the user. No pass -> parked; the order-flow-persistence family (B2 saturated, B3 here) closes for direction.
 
 Phase 0 (outcome-blind, ~11:10 ET): primary parameters kept. RTH STEALTH 425 (304 days), C_ACTIVE 1,057; GBX STEALTH 1,135 (446 days), C_ACTIVE 3,070. GATE met.
+
+## RESULT Phase 1 (look 500, explore; scratch/stealth_flow_20261124/phase1.json): NO PASS, no forward read
+| Test | Estimate USD/trade | 95% CI | MDE80 | Holm p | Halves | PASS |
+|---|---|---|---|---|---|---|
+| T1_RTH stealth S1 | +0.45 | -3.27..+4.25 | 5.95 | 1.0 | -2.09 / +3.39 | no |
+| T2_RTH stealth minus active S1 | -1.38 | -5.59..+2.95 | 6.73 | 1.0 | -2.68 / +0.24 | no |
+| T3_GBX stealth S1 | -0.74 | -1.64..+0.14 | 1.39 | 0.30 | +0.19 / -1.69 | no |
+| T4_GBX stealth minus active S1 | -1.58 | -2.70..-0.48 | 1.79 | 0.02 | +0.09 / -3.34 | no (halves disagree) |
+Stealth trades lose: RTH real -2.74 (N 425, win 30 percent), GBX -2.96 (N 1,135); following an hour of quiet one-sided flow does not pay, and in Globex it is slightly worse than following active flow. Bar rate (user's split, descriptive): RTH FAST stealth +1.02 real / +5.95 S1 (N 103) vs NORMAL/SLOW -3.94 / -1.31 (N 322), the Dufour & Engle direction, but small N and not tested; GBX no difference (-2.68 vs -3.03). Powered nulls in both tracks (MDE 5.95 RTH, 1.39 GBX <= ~$14). The order-flow-persistence family closes for direction (B2 saturated, B3 here); the RTH fast-stealth lean is noted only.

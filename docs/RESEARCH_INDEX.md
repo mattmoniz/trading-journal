@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-214 documents · 442 looks since 2026-10-25 · 1494 claims since 2026-10-25
+215 documents · 443 looks since 2026-10-25 · 1495 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1171,6 +1171,12 @@ Delta effort behind a liquidity-pull move (prereg, written 2026-11-24 10:47 ET f
 - Looks (1): #497 delta_effort_vacuum_20261124 (EXPLORE, 4 tests, 2026-11-24)
 - Claims (1):
   - `delta_effort_vacuum_20261124` [day_block_bootstrap_holm / REFUTED]: Delta effort (10-bar aggressor share in the move's direction, time-of-day z) does NOT split live liquidity-pull onsets on explore 2023-04..2025-05-16 (look 497): RTH N 6,832 / 492 days, Spearman +0.019 (Holm 0.36), free-running mi
+
+## STEALTH_FLOW_CONTINUATION_PREREG_20261124
+Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24 11:06 ET from `date`, BEFORE the script exists or any outco
+- Looks (1): #500 stealth_flow_20261124 (EXPLORE, 4 tests, 2026-11-24)
+- Claims (1):
+  - `stealth_flow_20261124` [day_block_bootstrap_holm / REFUTED]: Stealth flow continuation (order-flow persistence B3, look 500, explore 2023-03..2025-05): trading WITH an hour of strong one-sided aggressor flow while price barely moved does not pay. RTH N 425 real -2.74 USD/trade, S1 +0.45 (CI
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
