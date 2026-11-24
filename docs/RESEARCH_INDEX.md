@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-232 documents · 476 looks since 2026-10-25 · 1516 claims since 2026-10-25
+233 documents · 478 looks since 2026-10-25 · 1517 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1235,6 +1235,11 @@ Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24
 - Looks (1): #500 stealth_flow_20261124 (EXPLORE, 4 tests, 2026-11-24)
 - Claims (1):
   - `stealth_flow_20261124` [day_block_bootstrap_holm / REFUTED]: Stealth flow continuation (order-flow persistence B3, look 500, explore 2023-03..2025-05): trading WITH an hour of strong one-sided aggressor flow while price barely moved does not pay. RTH N 425 real -2.74 USD/trade, S1 +0.45 (CI
+
+## VIX1D_EXIT_WIDTH_2C_PREREG_20261124
+Door 2C: use the confirmed VIX1D / VIX range signal for stop / target width (prereg, 2026-11-24)
+- Looks (2): #534 vix1d_exit_width_20261124 (EXPLORE, 4 tests, 2026-11-24); #535 vix1d_exit_width_20261124 (EXPLORE, 2 tests, 2026-11-24)
+- Claims: none recorded against this doc
 
 ## VIX1D_ROUTING_FIRES_PREREG_20261124
 Door 7: route fade vs follow fires by 0DTE demand (VIX1D / VIX), with ROC strength as a second gauge (prereg, 2026-11-24)

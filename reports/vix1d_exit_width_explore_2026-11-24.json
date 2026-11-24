@@ -1,0 +1,85 @@
+{
+ "n": 8613,
+ "cells": [
+  {
+   "cell": "RTH W - A0",
+   "tier": "primary",
+   "n": 6741,
+   "days": 95,
+   "mean_diff": 0.14,
+   "ci90": [
+    -0.67,
+    0.93
+   ],
+   "p": 0.7832,
+   "p_perm": 0.7756,
+   "halves": [
+    -0.02,
+    0.41
+   ],
+   "top5_share": 4.09,
+   "A0_mean": -1.73,
+   "W_mean": -1.59,
+   "by_terc": {
+    "LOW": {
+     "n": 1699,
+     "mean_diff": 0.04,
+     "m_mean": 0.818
+    },
+    "MID": {
+     "n": 2171,
+     "mean_diff": 0.29,
+     "m_mean": 0.973
+    },
+    "HIGH": {
+     "n": 2871,
+     "mean_diff": 0.08,
+     "m_mean": 1.191
+    }
+   },
+   "size_arm_mean": -1.71,
+   "holm_pass": false,
+   "PASS": false
+  },
+  {
+   "cell": "GLX W - A0",
+   "tier": "primary",
+   "n": 1872,
+   "days": 93,
+   "mean_diff": -0.53,
+   "ci90": [
+    -3.06,
+    2.05
+   ],
+   "p": 0.7116,
+   "p_perm": 0.7181,
+   "halves": [
+    -0.8,
+    0.35
+   ],
+   "top5_share": null,
+   "A0_mean": -3.17,
+   "W_mean": -3.7,
+   "by_terc": {
+    "LOW": {
+     "n": 469,
+     "mean_diff": -4.02,
+     "m_mean": 0.816
+    },
+    "MID": {
+     "n": 673,
+     "mean_diff": 1.8,
+     "m_mean": 0.916
+    },
+    "HIGH": {
+     "n": 730,
+     "mean_diff": -0.45,
+     "m_mean": 1.226
+    }
+   },
+   "size_arm_mean": -3.69,
+   "holm_pass": false,
+   "PASS": false
+  }
+ ]
+}
