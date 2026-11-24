@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-228 documents · 462 looks since 2026-10-25 · 1508 claims since 2026-10-25
+230 documents · 468 looks since 2026-10-25 · 1513 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1169,6 +1169,11 @@ Crowded-level breakout (stop-cascade A2) prereg, written 2026-11-24 10:59 ET fro
 - Claims (1):
   - `crowded_level_breakout_20261124` [day_block_bootstrap_holm_forward / REFUTED]: Crowded-level breakout (Osler stop cascades; looks 498 explore / 499 forward): RTH defended vs fresh session-level breaks NOT SHOWN (T1 -0.93, T2 S1 +3.21 Holm 0.27). GBX prior-day high/low breaks after >= 1 defended touch passed 
 
+## DAILY_OPTIONS_DOORS_PREREG_20261124
+Daily options doors 2, 3, 4A, 6 (prereg, 2026-11-24)
+- Looks (5): #521 iv_0dte_vix1d_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #522 opex_rolloff_nq_20261124 (EXPLORE, 5 tests, 2026-11-24); #523 vxn_vix_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #524 vix_stretch_daily_nq_20261124 (EXPLORE, 4 tests, 2026-11-24); #525 iv_0dte_vix1d_nq_20261124 (SEALED, 2 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
 ## DEFENDED_BREAK_CONTEXT_TAG_PREREG_20261124
 Defended-break CONTEXT TAG on Globex setup fires (prereg, written 2026-11-24 from `date` before the first tag; register row 150)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
@@ -1230,6 +1235,11 @@ Stealth flow continuation (order-flow persistence B3) prereg, written 2026-11-24
 - Looks (1): #500 stealth_flow_20261124 (EXPLORE, 4 tests, 2026-11-24)
 - Claims (1):
   - `stealth_flow_20261124` [day_block_bootstrap_holm / REFUTED]: Stealth flow continuation (order-flow persistence B3, look 500, explore 2023-03..2025-05): trading WITH an hour of strong one-sided aggressor flow while price barely moved does not pay. RTH N 425 real -2.74 USD/trade, S1 +0.45 (CI
+
+## VX_BOOGIE_1A_SAMEDAY_PREREG_20261124
+Door 1a: 'ready to boogie' expansion with a SAME-DAY control and an event check (prereg, 2026-11-24)
+- Looks (1): #520 vx_boogie_1a_sameday_20261124 (EXPLORE, 6 tests, 2026-11-24)
+- Claims: none recorded against this doc
 
 ## VX_BOOGIE_BREAKOUT_PREREG_20261124
 "Ready to boogie": VIX bid while NQ is quiet -> expansion + bracket breakout (explore prereg, 2026-11-24)

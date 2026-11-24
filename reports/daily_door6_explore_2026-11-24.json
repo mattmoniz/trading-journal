@@ -1,0 +1,100 @@
+{
+ "door": "6",
+ "window": "explore",
+ "cells": [
+  {
+   "est": -0.0659,
+   "ci90": [
+    -0.1309,
+    0.0064
+   ],
+   "p": 0.139,
+   "n_days": 618,
+   "thirds": [
+    0.0331,
+    -0.202,
+    -0.0797
+   ],
+   "cell": "stretch -> R1",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0876,
+   "ci90": [
+    -0.1102,
+    0.3125
+   ],
+   "p": 0.457,
+   "n_days": 598,
+   "thirds": [
+    0.2717,
+    -0.2581,
+    0.0561
+   ],
+   "cell": "stretch -> R3",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0841,
+   "ci90": [
+    -0.265,
+    0.4538
+   ],
+   "p": 0.679,
+   "n_days": 578,
+   "thirds": [
+    0.2903,
+    -0.5125,
+    0.1274
+   ],
+   "cell": "stretch -> R5",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.02,
+   "ci90": [
+    -0.5734,
+    0.4923
+   ],
+   "p": 0.897,
+   "n_days": 598,
+   "thirds": [
+    -0.3215,
+    0.5985,
+    -1.0722
+   ],
+   "cell": "inversion -> R3",
+   "tier": "secondary"
+  }
+ ],
+ "stretch_quintile_R3": [
+  {
+   "sq": 0,
+   "size": 124,
+   "mean": -0.051
+  },
+  {
+   "sq": 1,
+   "size": 123,
+   "mean": 0.096
+  },
+  {
+   "sq": 2,
+   "size": 124,
+   "mean": -0.212
+  },
+  {
+   "sq": 3,
+   "size": 123,
+   "mean": 0.202
+  },
+  {
+   "sq": 4,
+   "size": 124,
+   "mean": 0.147
+  }
+ ]
+}

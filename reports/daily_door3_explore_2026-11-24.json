@@ -1,0 +1,103 @@
+{
+ "door": "3",
+ "window": "explore",
+ "cells": [
+  {
+   "est": -0.0687,
+   "ci90": [
+    -0.1698,
+    0.0267
+   ],
+   "p": 0.213,
+   "n_days": 279,
+   "thirds": [
+    0.0159,
+    -0.0563,
+    -0.1824
+   ],
+   "mean_arm": 1.025,
+   "mean_ctrl": 1.148,
+   "n_arm": 84,
+   "cell": "POST - CONTROL o1",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0235,
+   "ci90": [
+    -0.084,
+    0.0414
+   ],
+   "p": 0.585,
+   "n_days": 279,
+   "thirds": [
+    0.0372,
+    -0.067,
+    -0.0427
+   ],
+   "mean_arm": 0.487,
+   "mean_ctrl": 0.508,
+   "n_arm": 84,
+   "cell": "POST - CONTROL oeff",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0645,
+   "ci90": [
+    -0.1887,
+    0.0665
+   ],
+   "p": 0.471,
+   "n_days": 381,
+   "thirds": [
+    0.09,
+    -0.0282,
+    -0.2271
+   ],
+   "mean_arm": 1.078,
+   "mean_ctrl": 1.164,
+   "n_arm": 120,
+   "cell": "PRE - CONTROL o1",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0063,
+   "ci90": [
+    -0.0522,
+    0.0692
+   ],
+   "p": 0.799,
+   "n_days": 381,
+   "thirds": [
+    0.0361,
+    -0.0349,
+    0.0178
+   ],
+   "mean_arm": 0.513,
+   "mean_ctrl": 0.507,
+   "n_arm": 120,
+   "cell": "PRE - CONTROL oeff",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0118,
+   "ci90": [
+    -0.153,
+    0.1377
+   ],
+   "p": 0.986,
+   "n_days": 196,
+   "thirds": [
+    0.0626,
+    0.0611,
+    -0.1694
+   ],
+   "n_arm": 61,
+   "cell": "VIX-expiry Tue-Wed - CONTROL o1",
+   "tier": "secondary"
+  }
+ ]
+}

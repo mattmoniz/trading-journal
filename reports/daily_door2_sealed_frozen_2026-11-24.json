@@ -1,0 +1,48 @@
+{
+ "door": "2",
+ "window": "sealed",
+ "cells": [
+  {
+   "est": 0.3095,
+   "ci90": [
+    0.1788,
+    0.4742
+   ],
+   "p": 0.0005,
+   "n_days": 260,
+   "thirds": [
+    0.3134,
+    0.4317,
+    0.1534
+   ],
+   "mean_LOW": 0.946,
+   "mean_HIGH": 1.369,
+   "n_LOW": 102,
+   "n_HIGH": 86,
+   "cell": "r1d HIGH-LOW o1",
+   "tier": "primary",
+   "holm_pass": true
+  },
+  {
+   "est": 0.3667,
+   "ci90": [
+    0.2117,
+    0.4988
+   ],
+   "p": 0.0005,
+   "n_days": 218,
+   "thirds": [
+    0.3929,
+    0.5833,
+    0.2285
+   ],
+   "mean_LOW": 0.922,
+   "mean_HIGH": 1.437,
+   "n_LOW": 82,
+   "n_HIGH": 74,
+   "cell": "r1d HIGH-LOW o3",
+   "tier": "primary",
+   "holm_pass": true
+  }
+ ]
+}

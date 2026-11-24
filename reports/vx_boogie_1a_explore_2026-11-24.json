@@ -1,0 +1,169 @@
+{
+ "window": "explore",
+ "cells": [
+  {
+   "tier": "primary",
+   "lag": 15,
+   "sess": "RTH",
+   "subset": "all_days",
+   "n_boogie": 140,
+   "n_control": 400,
+   "mean_diff": -0.056,
+   "ci90": [
+    -0.131,
+    0.013
+   ],
+   "p": 0.186,
+   "days": 83,
+   "thirds": [
+    -0.184,
+    0.076,
+    -0.062
+   ],
+   "top5_share": null,
+   "holm_pass": false,
+   "gatekeeper": false
+  },
+  {
+   "tier": "secondary",
+   "lag": 15,
+   "sess": "RTH",
+   "subset": "non_event_days",
+   "mean_diff": -0.022,
+   "ci90": [
+    -0.1,
+    0.049
+   ],
+   "p": 0.618,
+   "days": 72,
+   "thirds": [
+    -0.097,
+    0.08,
+    -0.05
+   ],
+   "top5_share": null
+  },
+  {
+   "tier": "primary",
+   "lag": 15,
+   "sess": "GLX",
+   "subset": "all_days",
+   "n_boogie": 432,
+   "n_control": 1098,
+   "mean_diff": 0.045,
+   "ci90": [
+    -0.001,
+    0.091
+   ],
+   "p": 0.107,
+   "days": 106,
+   "thirds": [
+    0.092,
+    -0.01,
+    0.051
+   ],
+   "top5_share": 0.84,
+   "holm_pass": false,
+   "gatekeeper": false
+  },
+  {
+   "tier": "secondary",
+   "lag": 15,
+   "sess": "GLX",
+   "subset": "non_event_days",
+   "mean_diff": 0.051,
+   "ci90": [
+    0.005,
+    0.099
+   ],
+   "p": 0.075,
+   "days": 92,
+   "thirds": [
+    0.103,
+    0.001,
+    0.049
+   ],
+   "top5_share": 0.85
+  },
+  {
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "RTH",
+   "subset": "all_days",
+   "n_boogie": 112,
+   "n_control": 416,
+   "mean_diff": -0.007,
+   "ci90": [
+    -0.065,
+    0.053
+   ],
+   "p": 0.881,
+   "days": 73,
+   "thirds": [
+    0.013,
+    -0.029,
+    -0.004
+   ],
+   "top5_share": null
+  },
+  {
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "RTH",
+   "subset": "non_event_days",
+   "mean_diff": -0.004,
+   "ci90": [
+    -0.071,
+    0.06
+   ],
+   "p": 0.936,
+   "days": 65,
+   "thirds": [
+    0.007,
+    -0.036,
+    0.017
+   ],
+   "top5_share": null
+  },
+  {
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "GLX",
+   "subset": "all_days",
+   "n_boogie": 394,
+   "n_control": 1147,
+   "mean_diff": 0.03,
+   "ci90": [
+    -0.016,
+    0.077
+   ],
+   "p": 0.28,
+   "days": 104,
+   "thirds": [
+    0.067,
+    0.035,
+    -0.013
+   ],
+   "top5_share": 1.2
+  },
+  {
+   "tier": "secondary",
+   "lag": 0,
+   "sess": "GLX",
+   "subset": "non_event_days",
+   "mean_diff": 0.049,
+   "ci90": [
+    -0.0,
+    0.099
+   ],
+   "p": 0.104,
+   "days": 93,
+   "thirds": [
+    0.103,
+    0.04,
+    0.003
+   ],
+   "top5_share": 0.83
+  }
+ ]
+}

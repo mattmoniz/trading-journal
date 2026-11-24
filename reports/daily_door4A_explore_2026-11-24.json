@@ -1,0 +1,90 @@
+{
+ "door": "4A",
+ "window": "explore",
+ "cells": [
+  {
+   "est": 0.0124,
+   "ci90": [
+    -0.1233,
+    0.1399
+   ],
+   "p": 0.957,
+   "n_days": 583,
+   "thirds": [
+    -0.1284,
+    0.0454,
+    0.0081
+   ],
+   "mean_LOW": 1.259,
+   "mean_HIGH": 1.127,
+   "n_LOW": 216,
+   "n_HIGH": 202,
+   "cell": "vxn HIGH-LOW o1",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.033,
+   "ci90": [
+    -0.0798,
+    0.01
+   ],
+   "p": 0.205,
+   "n_days": 583,
+   "thirds": [
+    -0.0751,
+    -0.0471,
+    0.0054
+   ],
+   "mean_LOW": 0.525,
+   "mean_HIGH": 0.497,
+   "n_LOW": 216,
+   "n_HIGH": 202,
+   "cell": "vxn HIGH-LOW oeff",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": 0.0084,
+   "ci90": [
+    -0.1864,
+    0.1631
+   ],
+   "p": 0.905,
+   "n_days": 583,
+   "thirds": [
+    0.0085,
+    0.0539,
+    -0.1024
+   ],
+   "mean_LOW": 1.252,
+   "mean_HIGH": 1.07,
+   "n_LOW": 228,
+   "n_HIGH": 208,
+   "cell": "vvix HIGH-LOW o1",
+   "tier": "primary",
+   "holm_pass": false
+  },
+  {
+   "est": -0.0331,
+   "ci90": [
+    -0.0877,
+    0.0108
+   ],
+   "p": 0.212,
+   "n_days": 583,
+   "thirds": [
+    0.0043,
+    -0.052,
+    -0.0423
+   ],
+   "mean_LOW": 0.52,
+   "mean_HIGH": 0.495,
+   "n_LOW": 228,
+   "n_HIGH": 208,
+   "cell": "vvix HIGH-LOW oeff",
+   "tier": "primary",
+   "holm_pass": false
+  }
+ ]
+}
