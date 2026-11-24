@@ -1,3 +1,4 @@
+"""Descriptive: who moves first, VX or NQ (1-min cross-correlation + timing around big NQ moves). Look 531, claim vx_nq_leadlag_descriptive_20261124."""
 import sys; sys.path.insert(0,'scripts/vx_flow'); import numpy as np, pandas as pd
 import vx_flow_lead_explore as base
 lo,hi='2026-06-15','2026-11-25'
@@ -6,8 +7,7 @@ V=vx.reindex(full); N=nq.reindex(full)
 vc=V['c'].ffill(limit=5); vs=V['sym'].ffill(limit=5); nc=N['c']; ncon=N['contract']
 dv=vc.diff().where(vs==vs.shift()); dn=nc.diff().where(ncon==ncon.shift())
 hm=full.hour*60+full.minute; sess=np.where((hm>=570)&(hm<960),'RTH',np.where((hm>=1080)|(hm<570),'GLX',None))
-import sys as _s
-if 0: print('1) Correlation of VX 1-min change at minute t with NQ 1-min change at minute t+k (negative = they move opposite, as usual)')
+print('1) Correlation of VX 1-min change at minute t with NQ 1-min change at minute t+k (negative = they move opposite, as usual)')
 print('   k<0: NQ moved BEFORE the VX move;  k>0: NQ moves AFTER the VX move')
 for s in ('RTH','GLX'):
     m=pd.Series(sess==s,index=full)
