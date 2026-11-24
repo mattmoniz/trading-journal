@@ -5749,6 +5749,28 @@ ALTER SEQUENCE public.daytype_accuracy_log_id_seq OWNED BY public.daytype_accura
 
 
 --
+-- Name: defended_break_tags; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.defended_break_tags (
+    source_id integer NOT NULL,
+    setup_type text NOT NULL,
+    origin_status text,
+    trade_date date NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    direction smallint NOT NULL,
+    status text NOT NULL,
+    relation text NOT NULL,
+    break_level text,
+    break_dir smallint,
+    break_age_min real,
+    defended_count integer,
+    code_version text NOT NULL,
+    tagged_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: developing_value_log; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13440,6 +13462,14 @@ ALTER TABLE ONLY public.daytype_accuracy_log
 
 ALTER TABLE ONLY public.daytype_accuracy_log
     ADD CONSTRAINT daytype_accuracy_log_trade_date_key UNIQUE (trade_date);
+
+
+--
+-- Name: defended_break_tags defended_break_tags_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.defended_break_tags
+    ADD CONSTRAINT defended_break_tags_pkey PRIMARY KEY (source_id);
 
 
 --

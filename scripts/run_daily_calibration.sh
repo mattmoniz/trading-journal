@@ -151,6 +151,8 @@ timed_step daily ./venv/bin/python3 scripts/structure_model/run_nightly.py
 timed_step daily /usr/bin/node scripts/capitulation_exit_shadow.mjs
 # Level-confluence tag logger (register row 33, docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md): append-only tags on every tell / vacuum / turn-signal fire; writes level_confluence_tags only, no order, no setup change.
 timed_step daily /usr/bin/node scripts/level_confluence_tags.mjs
+# Defended-break context tag (register row 150, docs/DEFENDED_BREAK_CONTEXT_TAG_PREREG_20261124.md): append-only tag on every Globex setup fire; writes defended_break_tags only, no order, no gate.
+timed_step daily /usr/bin/node scripts/defended_break_tags.mjs
 # Forward shadow logs from the Gemini Hydrogen work (docs/GEMINI_FORWARD_SHADOWS_PREREG_20261115.md, user 2026-11-15 '3. Yes'): blind counts only, written to
 # public/forward_shadow_counts.json for the research board (which raises the read-due decision). Each read is run ONCE by hand at its count (`... read`).
 timed_step daily /usr/bin/node --max-old-space-size=4096 scripts/forward/core_fade_target_forward.mjs count

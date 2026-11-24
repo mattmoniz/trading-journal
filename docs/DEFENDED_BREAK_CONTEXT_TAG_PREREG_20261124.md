@@ -1,0 +1,12 @@
+# Defended-break CONTEXT TAG on Globex setup fires (prereg, written 2026-11-24 from `date` before the first tag; register row 150)
+
+Origin: crowded-level breakout (looks 498 / 499, register row 148): fading a Globex break of a prior-day high / low that was defended earlier in the session lost on 2023-25 explore (-$9.68/trade) but WON in 2026 forward (+$16.27, N 28). The sign is unknown, so the user chose (2026-11-24, "To other setups" / "Add it") to tag EXISTING Globex setup fires instead of trading it. Forward only; no outcome is read until the read below; nothing is gated or blocked.
+
+## Tag (scripts/defended_break_tags.mjs + .py, nightly in run_daily_calibration.sh; table defended_break_tags, append-only, code_version dbt-v1)
+Every active_setups fire from 2026-11-24 18:00 ET with fired_at 18:00-09:29 ET and a _LONG / _SHORT setup type. Session = the next calendar date for fires at or after 18:00 (from fired_at, not trade_date). From the 1-minute bars closed by the fire (ts <= floor(fired_at) - 1 min, cv-118) of the session since 18:00 and the prior RTH high / low (from RTH bars), the looks 498 / 499 Level state machine finds the latest PD_HIGH / PD_LOW breach. relation = WITH / AGAINST (breach in the last 45 minutes, defended >= 1 time before it; fire direction same / opposite to the breach), FRESH_WITH / FRESH_AGAINST (breach in the last 45 minutes, never defended), NONE.
+
+## Read (one, per setup family; written now)
+Population: tagged fires passing REAL_TRADE_FILTER and is_cluster_primary, with a final actual_pnl; SIM_FORWARD_TEST setup types EXCLUDED until their own A30 read (blind streams stay blind). Family = setup_type without _LONG / _SHORT / _OVERNIGHT. A family is read once when it has >= 20 AGAINST and >= 20 WITH fires (expected first families ~Feb-Mar 2027). Descriptive read: mean USD/trade AGAINST vs WITH vs NONE, day-block bootstrap CI, both halves, FRESH_* as the control. A difference with a CI excluding 0 becomes a written skip-rule proposal for that family (its own prereg and a forward check), Sim1 only on the user's go. Hypotheses both ways are allowed (explore said fading defended breaks loses; 2026 said it wins); the read decides which, per family.
+
+## Cleanup / failure tree (co-022)
+No family reaches 20 / 20 by 2027-06-30 -> report counts and park. A family read with no difference -> that family closed. Tagger failures show in job_timings (exit code) and the board count stops moving.
