@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-210 documents · 433 looks since 2026-10-25 · 1488 claims since 2026-10-25
+211 documents · 435 looks since 2026-10-25 · 1489 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1148,6 +1148,11 @@ Pre-registration: post-stop cooldown / consecutive-stop halt (written 2026-11-23
 ## DELTA_ABSORPTION_SWEEP_REVERSAL_PREREG_20261124
 Pre-registration: 500V delta-absorption sweep reversal at major structural levels (RTH Pass 1) (2026-11-24)
 - Looks (2): #489 delta_absorption_sweep_phase0_20261124 (EXPLORE, 0 tests, 2026-11-24); #490 delta_absorption_sweep_20261124 (EXPLORE, 1 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## DELTA_ABSORPTION_VARIANT_SEARCH_PREREG_20261124
+Pre-registration: delta-absorption sweep reversal, variant search on explore + ONE forward confirmation (2026-11-24)
+- Looks (2): #491 delta_absorption_variant_search_20261124 (EXPLORE, 192 tests, 2026-11-24); #492 delta_absorption_variant_search_20261124 (FORWARD, 1 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above

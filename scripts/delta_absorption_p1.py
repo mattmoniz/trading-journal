@@ -44,12 +44,12 @@ def flat_sec(sess):
     return float(sess["close_sec"]) - 300.0
 
 
-def sim(sess, m, short, stop_dist):
+def sim(sess, m, short, stop_dist, tmult=2.0):
     """Walk bars m+1.. ; returns (pnl $, exit_idx, R)."""
     o, h, l, c, en = sess["o"], sess["h"], sess["l"], sess["c"], sess["en"]
     n = len(o); entry = float(o[m + 1]); fs = flat_sec(sess)
     stop = entry + stop_dist if short else entry - stop_dist
-    tgt = entry - 2 * stop_dist if short else entry + 2 * stop_dist
+    tgt = entry - tmult * stop_dist if short else entry + tmult * stop_dist
     ex, ei = None, None
     last = m + 1
     for i in range(m + 1, n):
@@ -72,7 +72,7 @@ def sim(sess, m, short, stop_dist):
     return pts * PPT - COMM, ei, pts / stop_dist
 
 
-def take(cands, sess, side_key):
+def take(cands, sess, side_key, tmult=2.0):
     """Apply max-1-open and 30-min cooldown per key on ENTRIES, chronological. cands carry k, m, stop_dist, short."""
     cands = sorted(cands, key=lambda t: (t["m"], t["k"], LEVEL_ORDER.get(t.get("level"), 99), t["side"]))
     out, busy_until, last = [], -1, {}
@@ -84,8 +84,8 @@ def take(cands, sess, side_key):
         if key in last and tm - last[key] < p0.COOLDOWN_SEC:
             continue
         short = t["side"] == "SHORT"
-        pnl, ei, r = sim(sess, t["m"], short, t["stop_dist_pts"])
-        bpnl, _, _ = sim(sess, t["m"], not short, t["stop_dist_pts"])  # Placebo 1: same entry WITH the pierce
+        pnl, ei, r = sim(sess, t["m"], short, t["stop_dist_pts"], tmult)
+        bpnl, _, _ = sim(sess, t["m"], not short, t["stop_dist_pts"], tmult)  # Placebo 1: same entry WITH the pierce
         last[key] = tm; busy_until = ei
         out.append({**t, "pnl": pnl, "r": r, "breakout_pnl": bpnl})
     return out
