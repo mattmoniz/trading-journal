@@ -74,6 +74,7 @@ node scripts/fire_sim/live_lag.mjs > /dev/null || echo "fire_sim: live_lag FAILE
 $G scripts/fire_sim/simulate_fires.py || echo "fire_sim: simulate FAILED (non-fatal)"
 node scripts/fire_sim/load_to_db.mjs || echo "fire_sim: load FAILED (non-fatal)"
 node scripts/fire_sim/live_gap.mjs || echo "fire_sim: live_gap FAILED (non-fatal)"
+$G scripts/fire_sim/onoff_shadow_journal.py || echo "fire_sim: onoff shadow journal FAILED (non-fatal)"   # 2026-11-24: forward SHADOW record of the day-level come-and-go switch + level lock (docs/ONOFF_SHADOW_JOURNAL_PREREG_20261125.md); no orders
 $G scripts/fire_sim/leaderboard.py || echo "fire_sim: leaderboard FAILED (non-fatal)"
 $G scripts/fire_sim/model_r_shadow.py || echo "fire_sim: model_r_shadow FAILED (non-fatal)"
 timeout 300 $G scripts/fire_sim/model_r_forecast_sizing.py --mode forward || echo "fire_sim: model_r_forecast_sizing FAILED (non-fatal)"

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-240 documents · 486 looks since 2026-10-25 · 1523 claims since 2026-10-25
+242 documents · 487 looks since 2026-10-25 · 1523 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1281,6 +1281,11 @@ VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
 - Looks (1): #515 vx_triggers_nq_20261124 (EXPLORE, 12 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
+## ENGINE_B_DAY_SWITCH_PREREG_20261125
+Engine B Day-Level Come-and-Go Switch — Offline Replay (Prereg, 2026-11-25)
+- Looks (1): #544 engine_b_day_switch_20261125 (EXPLORE, 7 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
 ## INTRADAY_BRAKES_PREREG_20261125
 The user's intraday habits as brakes, on fire_sim history (prereg, 2026-11-25)
 - Looks (1): #542 intraday_brakes_20261125 (EXPLORE, 8 tests, 2026-11-24)
@@ -1293,6 +1298,11 @@ Trade the 0DTE big-day flag: opening-range breakout on high-0DTE days (prereg, 2
 
 ## ODTE_ORB_SIM1_FORWARD_PREREG_20261125
 Sim1 frozen forward test: 0DTE 'brick by brick' opening-range breakout (prereg, 2026-11-25)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## ONOFF_SHADOW_JOURNAL_PREREG_20261125
+Forward SHADOW journal: day-level come-and-go switch + level lock (prereg, 2026-11-24 22:15 ET)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
