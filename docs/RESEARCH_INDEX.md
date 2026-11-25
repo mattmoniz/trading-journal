@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-242 documents · 488 looks since 2026-10-25 · 1525 claims since 2026-10-25
+243 documents · 489 looks since 2026-10-25 · 1526 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1284,6 +1284,11 @@ VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
 ## ENGINE_B_DAY_SWITCH_PREREG_20261125
 Engine B Day-Level Come-and-Go Switch — Offline Replay (Prereg, 2026-11-25)
 - Looks (1): #544 engine_b_day_switch_20261125 (EXPLORE, 7 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## FIRST_TWO_TELL_PREREG_DRAFT_20261125
+'First or second time' tell: does how a family's first 1-2 signals of the day end predict the rest of its day? (DRAFT prereg, 2026-11-25)
+- Looks (1): #546 first_two_tell_20261125 (EXPLORE, 7 tests, 2026-11-25)
 - Claims: none recorded against this doc
 
 ## INTRADAY_BRAKES_PREREG_20261125
