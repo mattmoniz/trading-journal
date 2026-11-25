@@ -5103,8 +5103,44 @@ const unifiedMask = () => UNIFIED_LAYER_META.reduce((m, [b]) => m | (unifiedLaye
 const unifiedTaken = (r) => (r.code & unifiedMask()) === 0;
 function toggleUnifiedLayer(b) { unifiedLayers[b] = !unifiedLayers[b]; if (monitorLast) renderModelsUnified(monitorLast); }
 function toggleUnifiedInfo() { unifiedInfoOpen = !unifiedInfoOpen; const el = document.getElementById('ua-info'); if (el) el.style.display = unifiedInfoOpen ? 'block' : 'none'; }
+// LIVE today (user 2026-11-25 "I cant see the fires live"): today's resolved real rows (ACTIVE + SHADOW cluster primaries, live P&L) through
+// today's day-switch calls. Off for the day is APPROXIMATE live: 2 closed losses, or 1 closed loss beyond that family's own P90 historical loss
+// (run-over needs the nightly scoring). Replaced by the nightly paper record tomorrow.
+function unifiedLiveToday(u) {
+  const td = u.todayDecisions || {}, states = td.states || {}, tu = u.typeUnit || {};
+  const src = Array.isArray(lastData?.setups) ? lastData.setups : [];
+  const types = u.types || [], units = u.units || [];
+  const hist = {};
+  for (const r of (u.fires || [])) if (r[4] < 0) (hist[units[r[5]]] = hist[units[r[5]]] || []).push(-r[4]);
+  const big = {};
+  for (const [k, v] of Object.entries(hist)) if (v.length >= 15) { v.sort((a, b) => a - b); big[k] = v[Math.floor(0.9 * (v.length - 1))]; }
+  const rows = src.filter(r => (r.origin_status === 'ACTIVE' || r.origin_status === 'SHADOW') && r.is_cluster_primary !== false && r.actual_pnl != null && r.resolved_at)
+    .map(r => {
+      const sess = r.is_rth ? 'RTH' : 'GLX', unit = tu[r.setup_type + '|' + sess] || null;
+      const ft = String(r.fired_at_str || '').slice(0, 16);
+      return { setup_type: r.setup_type, unit, pnl: Number(r.actual_pnl), firedAt: ft, resolvedAt: String(r.resolved_at), date: td.session || '', time: ft.slice(11, 16), realDate: ft.slice(0, 10) };
+    }).sort((a, b) => a.firedAt.localeCompare(b.firedAt));
+  const taken = {};
+  for (const r of rows) {
+    let code = 0;
+    if (!r.unit || states[r.unit] === 'BENCHED') code |= 1;
+    const prev = (taken[r.unit] || []).filter(t => t.resolvedAt.replace('T', ' ').slice(0, 16) < r.firedAt);
+    const losses = prev.filter(t => t.pnl < 0);
+    if (losses.length >= 2 || losses.some(t => big[r.unit] != null && -t.pnl > big[r.unit])) code |= 2;
+    r.code = code;
+    if (!(code & unifiedMask())) (taken[r.unit] = taken[r.unit] || []).push(r);
+  }
+  return { rows, session: td.session };
+}
 function unifiedSlice(u) {
   const types = u.types || [], units = u.units || [];
+  if (modelsRange === 'today' && u.todayDecisions && u.todayDecisions.session) {
+    const lv = unifiedLiveToday(u);
+    let rows = filterModelStreamRows(lv.rows, modelStreamFilter);
+    const blind = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return st && r.realDate >= String(st).slice(0, 10); }).length;
+    rows = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return !(st && r.realDate >= String(st).slice(0, 10)); });
+    return { rows, label: 'LIVE today ' + lv.session + ' (off-for-day approx)', intraday: true, lastDate: lv.session, blind, live: true };
+  }
   let rows = (u.fires || []).map(r => ({ date: r[0], time: r[1], setup_type: types[r[2]], code: r[3], pnl: r[4], unit: units[r[5]] }));
   rows = filterModelStreamRows(rows, modelStreamFilter);
   const dates = [...new Set((u.fires || []).map(r => r[0]))].sort();

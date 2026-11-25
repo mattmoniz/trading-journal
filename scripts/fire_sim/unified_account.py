@@ -122,7 +122,21 @@ def summarise(f, all_days):
     fs = f.sort_values(['eff_session_date', 'fired_ts', 'id'])
     fire_rows = [[str(r.eff_session_date), str(r.fired_ts)[11:16], ti[str(r.setup_type)], int((not r.day_on)) | (2 if r.off_for_day else 0) | (4 if r.p2_skip else 0), round(float(r.pnl), 1), ui[str(r.unit_dir)]]
                  for r in fs.itertuples()]
+    # Live "today" support for the Models tab card (user 2026-11-25 "I cant see the fires live"): setup_type|session -> unit, and the
+    # latest day-switch calls (decisions_by_direction.jsonl, written each morning / evening for the coming session).
+    tu = {}
+    for (t, ss), g in f.groupby([f['setup_type'].astype(str), f['sess'].astype(str)]):
+        tu[t + '|' + ss] = g['unit_dir'].astype(str).mode().iloc[0]
+    dec_path = os.path.join(ROOT, 'scratch', 'onoff_journal', 'decisions_by_direction.jsonl')
+    today_dec, today_sess = {}, None
+    if os.path.exists(dec_path):
+        recs = [json.loads(l) for l in open(dec_path) if l.strip()]
+        if recs:
+            today_sess = max(r['session_date'] for r in recs)
+            today_dec = {r['unit']: r['state'] for r in recs if r['session_date'] == today_sess}
     return {
+        'typeUnit': tu,
+        'todayDecisions': {'session': today_sess, 'states': today_dec},
         'p2Window': '2026-09-03..' + (str(f.loc[f['p2_skip'], 'eff_session_date'].max()) if f['p2_skip'].any() else ''),
         'types': types,
         'units': units,
