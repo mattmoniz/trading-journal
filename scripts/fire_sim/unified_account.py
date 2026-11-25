@@ -76,6 +76,14 @@ def build(window_end):
     f['off_for_day'] = f['id'].astype(int).isin(off_ids)
     f['decision'] = np.where(~f['day_on'], 'BENCHED_TODAY', np.where(f['off_for_day'], 'OFF_FOR_DAY', 'TAKEN'))
     f['taken'] = f['decision'] == 'TAKEN'
+    # Phase 2 per-signal skip model (shadow, walk-forward OOS 2026-09-03..; audited look 548): per-fire skip flag where scored.
+    p2 = os.path.join(ROOT, 'scratch', 'fire_sim', 'signal_skip_oos_rows.parquet')
+    f['p2_skip'] = False
+    if os.path.exists(p2):
+        import pandas as pd
+        o = pd.read_parquet(p2, columns=['id', 'skip_P2_GBM'])
+        sk = set(o.loc[o['skip_P2_GBM'].astype(bool), 'id'].astype(int))
+        f['p2_skip'] = f['id'].astype(int).isin(sk)
     f['pnl'] = f['dollars_LIVE'].astype(float)
     f['pnl_unified'] = np.where(f['taken'], f['pnl'], 0.0)
     return f, all_days
@@ -105,16 +113,17 @@ def summarise(f, all_days):
                      'allOn': round(float(g['pnl'].sum()), 2), 'unified': round(float(g['pnl_unified'].sum()), 2),
                      'days': int(g['eff_session_date'].nunique())}
     # Compact per-fire rows so the Models tab card can follow the tab's range + stream toggles (user 2026-11-25 "Can you add these toggles to it").
-    # Row: [session date, HH:MM, setup-type index, decision code (0 taken, 1 benched today, 2 off for the day), pnl, unit index]
+    # Row: [session date, HH:MM, setup-type index, decision bits (1 day-benched | 2 off-for-day | 4 phase-2 skip), pnl, unit index]
     types = sorted(f['setup_type'].astype(str).unique().tolist())
     units = sorted(f['unit_dir'].astype(str).unique().tolist())
     ti = {t: i for i, t in enumerate(types)}
     ui = {u: i for i, u in enumerate(units)}
-    code = {'TAKEN': 0, 'BENCHED_TODAY': 1, 'OFF_FOR_DAY': 2}
+    # decision bits: 1 = day switch benched, 2 = off for the day, 4 = phase 2 skip (the card ORs the bits of the models the user toggles on)
     fs = f.sort_values(['eff_session_date', 'fired_ts', 'id'])
-    fire_rows = [[str(r.eff_session_date), str(r.fired_ts)[11:16], ti[str(r.setup_type)], code[r.decision], round(float(r.pnl), 1), ui[str(r.unit_dir)]]
+    fire_rows = [[str(r.eff_session_date), str(r.fired_ts)[11:16], ti[str(r.setup_type)], int((not r.day_on)) | (2 if r.off_for_day else 0) | (4 if r.p2_skip else 0), round(float(r.pnl), 1), ui[str(r.unit_dir)]]
                  for r in fs.itertuples()]
     return {
+        'p2Window': '2026-09-03..' + (str(f.loc[f['p2_skip'], 'eff_session_date'].max()) if f['p2_skip'].any() else ''),
         'types': types,
         'units': units,
         'fires': fire_rows,
