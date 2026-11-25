@@ -1,0 +1,851 @@
+"""Engine B-ML: Walk-forward day-level regime switching model (hr-031 Phase 2a, explore only).
+
+Prereg: docs/ENGINE_B_ML_PREREG_20261125.md
+Usage:
+  scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/engine_b_ml.py
+  scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/engine_b_ml.py --shadow-next
+"""
+import argparse
+import datetime as dt
+import json
+import math
+import os
+import subprocess
+import sys
+
+import numpy as np
+import pandas as pd
+import psycopg2
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.impute import SimpleImputer
+from sklearn.linear_model import LogisticRegressionCV
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import StandardScaler
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+MAIN_ROOT = '/home/mmoniz/trading-journal'
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.join(ROOT, 'scripts', 'msm'))
+
+import first_two_tell as FT
+import intraday_brakes as ib
+import leaderboard as LB
+import onoff_shadow_journal as OSJ
+import switch_day_replay as SD
+
+WINDOW_START = '2026-07-09'
+WINDOW_END = '2026-11-24'
+SEALED_START = '2025-05-17'
+SEALED_END = '2026-06-14'
+BACKFILL_MIN = '2026-06-15'
+H1_END = '2026-10-10'
+H2_START = '2026-10-13'
+WARMUP_SESSIONS = 40
+N_PLACEBO_DRAWS = 1000
+
+FEATURE_COLS = [
+    'u_pnl_1d_z', 'u_pnl_3d_z', 'u_pnl_5d_z',
+    'u_pos_rate_10d', 'u_consec_loss_days', 'u_fire_vol_ratio',
+    'prev_sess_locked_cnt', 'prev_sess_locked_share',
+    'is_rth', 'is_long', 'is_fade', 'is_event_day', 'dow_sin', 'dow_cos',
+    'vix_level', 'vix_chg_1d', 'vix1d_vix_pct60', 'vol5_adr20',
+    'glx_range_adr20', 'open_vs_va',
+    'fade_vix_z20', 'cont_vix_z20',
+    'fade_vix1d_ratio', 'cont_vix1d_ratio',
+    'fade_prev_range', 'cont_prev_range',
+    'fade_gap', 'cont_gap',
+]
+
+
+def assert_no_sealed_dates(dates, label='dates'):
+    """Raise ValueError if any date falls in the sealed window 2025-05-17..2026-06-14."""
+    s = pd.Series(dates).astype(str)
+    bad = s[(s >= SEALED_START) & (s <= SEALED_END)]
+    if len(bad) > 0:
+        raise ValueError(f'SEALED WINDOW VIOLATION in {label}: {bad.iloc[0]} (count={len(bad)})')
+
+
+def assert_no_backfill_in_oos(oos_dates, label='OOS'):
+    """Raise ValueError if any OOS date precedes BACKFILL_MIN (2026-06-15)."""
+    s = pd.Series(oos_dates).astype(str)
+    bad = s[s < BACKFILL_MIN]
+    if len(bad) > 0:
+        raise ValueError(f'BACKFILL IN {label} VIOLATION: {bad.iloc[0]} (count={len(bad)})')
+
+
+def load_env():
+    """Load DB credentials from MAIN_ROOT/.env (or ROOT/.env)."""
+    env = dict(os.environ)
+    for base_dir in (ROOT, MAIN_ROOT):
+        p = os.path.join(base_dir, '.env')
+        if os.path.exists(p):
+            with open(p) as f:
+                for line in f:
+                    line = line.strip()
+                    if not line or line.startswith('#') or '=' not in line:
+                        continue
+                    k, v = line.split('=', 1)
+                    env.setdefault(k.strip(), v.strip().strip('"').strip("'"))
+            break
+    return env
+
+
+def load_macro_sources(bar_start='2026-06-15', bar_end='2026-12-31'):
+    """Load strictly non-sealed macro/bar/event tables from PostgreSQL (read-only SELECT)."""
+    e = load_env()
+    conn = psycopg2.connect(
+        host=e.get('DB_HOST', 'localhost'),
+        port=int(e.get('DB_PORT', 5432)),
+        dbname=e['DB_NAME'],
+        user=e['DB_USER'],
+        password=e['DB_PASSWORD'],
+    )
+    try:
+        iv_df = pd.read_sql(
+            """
+            SELECT trade_date::date AS trade_date, symbol, close::float AS close
+            FROM iv_daily_history
+            WHERE symbol IN ('VIX', 'VIX1D')
+              AND (trade_date < %s OR trade_date >= %s)
+            ORDER BY trade_date
+            """,
+            conn,
+            params=(SEALED_START, BACKFILL_MIN),
+        )
+        iv_piv = iv_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
+        iv_piv.index = pd.to_datetime(iv_piv.index)
+
+        ev_df = pd.read_sql(
+            """
+            SELECT DISTINCT event_date::date AS event_date
+            FROM event_calendar
+            WHERE event_type IN ('CPI', 'NFP', 'FOMC_DECISION')
+            """,
+            conn,
+        )
+        events = {str(d) for d in ev_df['event_date']}
+
+        va_df = pd.read_sql(
+            """
+            SELECT trade_date::date AS trade_date, vah::float AS vah, val::float AS val, poc::float AS poc
+            FROM developing_value_log
+            WHERE trade_date >= %s
+            ORDER BY trade_date
+            """,
+            conn,
+            params=(BACKFILL_MIN,),
+        )
+        va_df['trade_date'] = va_df['trade_date'].astype(str)
+
+        bars_df = pd.read_sql(
+            """
+            SELECT ts, high::float AS high, low::float AS low, close::float AS close
+            FROM price_bars_primary
+            WHERE symbol = 'NQ'
+              AND ts >= %s
+              AND ts < %s
+            ORDER BY ts
+            """,
+            conn,
+            params=(bar_start, bar_end),
+        )
+        bars_df['ts'] = pd.to_datetime(bars_df['ts'])
+    finally:
+        conn.close()
+    return {'iv': iv_piv, 'events': events, 'va': va_df, 'bars': bars_df}
+
+
+def build_macro_features_for_session(eff_session_date, sess, sources):
+    """Compute strictly causal macro/bar/event features for (eff_session_date, sess).
+
+    Causality rules:
+    - Minute bars stamped at bar START (cv-118) -> only bars with ts <= dec_t - 1 min.
+    - iv_daily_history -> only trade_date < dec_t.date() (RTH < d; GLX < d - 1).
+    - developing_value_log -> only trade_date < d.
+    """
+    d_str = str(eff_session_date)
+    dec_t = SD.decision_time_for_session(d_str, sess)
+    dec_date_str = str(dec_t.date())
+    bar_cutoff = dec_t - pd.Timedelta(minutes=1)
+
+    # 1. IV / VIX features (trade_date < dec_t.date())
+    iv = sources['iv']
+    iv_vis = iv[iv.index < pd.Timestamp(dec_date_str)]
+    vix_s = iv_vis['VIX'].dropna() if 'VIX' in iv_vis.columns else pd.Series(dtype=float)
+    vix1d_s = iv_vis['VIX1D'].dropna() if 'VIX1D' in iv_vis.columns else pd.Series(dtype=float)
+
+    vix_level = float(vix_s.iloc[-1]) if len(vix_s) >= 1 else np.nan
+    vix_chg_1d = float(vix_s.iloc[-1] - vix_s.iloc[-2]) if len(vix_s) >= 2 else np.nan
+    if len(vix_s) >= 21 and float(vix_s.iloc[-21:-1].std()) > 0:
+        vix_z20 = float((vix_s.iloc[-1] - vix_s.iloc[-21:-1].mean()) / vix_s.iloc[-21:-1].std())
+    else:
+        vix_z20 = np.nan
+
+    if len(vix1d_s) >= 1 and len(vix_s) >= 1:
+        joined = iv_vis[['VIX1D', 'VIX']].dropna()
+        if len(joined) >= 1:
+            ratios = (joined['VIX1D'] / joined['VIX']).values
+            vix1d_vix_ratio = float(ratios[-1])
+            tail = ratios[-61:-1]
+            vix1d_vix_pct60 = float((tail <= vix1d_vix_ratio).mean()) if len(tail) >= 10 else np.nan
+        else:
+            vix1d_vix_ratio = np.nan
+            vix1d_vix_pct60 = np.nan
+    else:
+        vix1d_vix_ratio = np.nan
+        vix1d_vix_pct60 = np.nan
+
+    # 2. Price bars (ts <= dec_t - 1 min)
+    bars = sources['bars']
+    b_vis = bars[bars['ts'] <= bar_cutoff]
+    prev_rth_range_adr20 = np.nan
+    vol5_adr20 = np.nan
+    glx_range_adr20 = 0.0
+    overnight_gap_adr20 = 0.0
+    open_vs_va = 0.0
+
+    if len(b_vis) > 0:
+        hm = b_vis['ts'].dt.hour * 60 + b_vis['ts'].dt.minute
+        rth_bars = b_vis[(hm >= 570) & (hm <= 959)].copy()
+        if len(rth_bars) > 0:
+            rth_bars['bdate'] = rth_bars['ts'].dt.date.astype(str)
+            # A session date's RTH is complete only if 15:59 ET <= bar_cutoff
+            max_complete_rth = (bar_cutoff - pd.Timedelta(hours=15, minutes=59)).date()
+            rth_bars = rth_bars[rth_bars['bdate'] <= str(max_complete_rth)]
+            if len(rth_bars) > 0:
+                daily_rth = rth_bars.groupby('bdate', sort=True).agg(
+                    hi=('high', 'max'),
+                    lo=('low', 'min'),
+                    cl=('close', 'last'),
+                    n=('close', 'count'),
+                )
+                daily_rth = daily_rth[daily_rth['n'] >= 60]
+                if len(daily_rth) > 0:
+                    ranges = (daily_rth['hi'] - daily_rth['lo']).values
+                    adr20 = float(np.median(ranges[-20:])) if len(ranges) >= 1 else np.nan
+                    if np.isfinite(adr20) and adr20 > 0:
+                        prev_rth_range_adr20 = float(ranges[-1] / adr20)
+                        vol5_adr20 = float(np.mean(ranges[-5:]) / adr20)
+
+                        if sess == 'RTH':
+                            glx_start = pd.Timestamp(d_str) - pd.Timedelta(hours=6)
+                            glx_bars = b_vis[(b_vis['ts'] >= glx_start) & (b_vis['ts'] <= bar_cutoff)]
+                            if len(glx_bars) > 0:
+                                glx_range_adr20 = float((glx_bars['high'].max() - glx_bars['low'].min()) / adr20)
+                                px_open = float(glx_bars['close'].iloc[-1])
+                                prev_cl = float(daily_rth['cl'].iloc[-1])
+                                overnight_gap_adr20 = float((px_open - prev_cl) / adr20)
+                                va_vis = sources['va'][sources['va']['trade_date'] < d_str]
+                                if len(va_vis) > 0:
+                                    last_va = va_vis.iloc[-1]
+                                    va_w = max(float(last_va['vah']) - float(last_va['val']), 1.0)
+                                    open_vs_va = float((px_open - float(last_va['poc'])) / va_w)
+
+    dow = pd.Timestamp(d_str).weekday()
+    return {
+        'vix_level': vix_level,
+        'vix_z20': vix_z20,
+        'vix_chg_1d': vix_chg_1d,
+        'vix1d_vix_ratio': vix1d_vix_ratio,
+        'vix1d_vix_pct60': vix1d_vix_pct60,
+        'prev_rth_range_adr20': prev_rth_range_adr20,
+        'vol5_adr20': vol5_adr20,
+        'glx_range_adr20': glx_range_adr20,
+        'overnight_gap_adr20': overnight_gap_adr20,
+        'open_vs_va': open_vs_va,
+        'dow_sin': math.sin(2.0 * math.pi * dow / 5.0),
+        'dow_cos': math.cos(2.0 * math.pi * dow / 5.0),
+        'is_event_day': 1.0 if d_str in sources['events'] else 0.0,
+    }
+
+
+def prepare_all_fires(window_end=WINDOW_END):
+    """Load clean simulable fires with direction-split unit_dir and L2 would_lock flags."""
+    SD.WINDOW_END = window_end
+    d = SD.prepare_fires()
+    assert_no_sealed_dates(d['eff_session_date'], label='fires')
+    d['dir'] = np.where(
+        d['setup_type'].astype(str).str.contains('_LONG'),
+        'LONG',
+        np.where(d['setup_type'].astype(str).str.contains('_SHORT'), 'SHORT', 'NA'),
+    )
+    d['unit_dir'] = d['switching_family'].astype(str) + '|' + d['dir'] + '|' + d['sess'].astype(str)
+    d['is_fade'] = d['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']).astype(float)
+
+    # Compute L2 would_lock per unit (switching_family|sess) for Engine A cross-link feature
+    blocked_all = np.zeros(len(d), dtype=bool)
+    for _, grp in d.groupby('unit', sort=False):
+        blk, _ = SD.apply_l2_on_unit(grp.reset_index(drop=True))
+        blocked_all[grp.index.values] = blk
+    d['l2_blocked'] = blocked_all
+    return d.sort_values(['eff_session_date', 'fired_ts', 'id'], kind='mergesort').reset_index(drop=True)
+
+
+def build_unit_day_panel(fires_df, sources):
+    """Build strictly causal (unit_dir, eff_session_date) feature + target panel."""
+    assert_no_sealed_dates(fires_df['eff_session_date'], label='panel fires')
+    df = fires_df.copy()
+    df['eff_d'] = df['eff_session_date'].astype(str)
+
+    # Precompute macro features once per (eff_d, sess)
+    macro_cache = {}
+    for (d_str, sess) in sorted({(r.eff_d, str(r.sess)) for r in df.itertuples()}):
+        macro_cache[(d_str, sess)] = build_macro_features_for_session(d_str, sess, sources)
+
+    # Precompute per-(eff_d, sess) fire stats for Engine A cross-link
+    sess_groups = {}
+    for (d_str, sess), g in df.groupby(['eff_d', 'sess'], sort=True):
+        lkeys = np.where(g['l2_blocked'].values, g['level_lock_key'].fillna('').astype(str).values, '')
+        sess_groups[(d_str, str(sess))] = (
+            g['exit_abs'].values,
+            g['l2_blocked'].values.astype(bool),
+            lkeys,
+        )
+    all_sess_keys = sorted(sess_groups.keys())
+
+    rows = []
+    for unit_dir, ug in df.groupby('unit_dir', sort=True):
+        sess = str(ug['sess'].iloc[0])
+        is_rth = 1.0 if sess == 'RTH' else 0.0
+        dir_str = str(ug['dir'].iloc[0])
+        is_long = 1.0 if dir_str == 'LONG' else 0.0
+        is_fade = float(ug['is_fade'].iloc[0])
+        is_cont = 1.0 - is_fade
+        sw_fam = str(ug['switching_family'].iloc[0])
+
+        day_list = []
+        for d_str, dg in ug.groupby('eff_d', sort=True):
+            day_list.append((
+                d_str,
+                dg['exit_abs'].values,
+                dg['y'].values.astype(float),
+                pd.Timestamp(dg['exit_abs'].max()),
+            ))
+
+        for idx, (d_str, _, y_cur, max_ex) in enumerate(day_list):
+            dec_t = SD.decision_time_for_session(d_str, sess).to_datetime64()
+
+            # Causal prior active days for this unit_dir
+            hist = []
+            for p_d, p_ex, p_y, _ in day_list[:idx]:
+                res_m = p_ex < dec_t
+                if res_m.any():
+                    hist.append((p_d, float(p_y[res_m].sum()), int(res_m.sum())))
+
+            pnls = np.array([h[1] for h in hist], dtype=float)
+            cnts = np.array([h[2] for h in hist], dtype=float)
+            sd_60 = float(pnls[-60:].std(ddof=1)) if len(pnls) >= 5 and float(pnls[-60:].std(ddof=1)) > 0 else 100.0
+
+            u_pnl_1d_z = float(pnls[-1] / sd_60) if len(pnls) >= 1 else 0.0
+            u_pnl_3d_z = float(pnls[-3:].sum() / (sd_60 * math.sqrt(min(len(pnls), 3)))) if len(pnls) >= 1 else 0.0
+            u_pnl_5d_z = float(pnls[-5:].sum() / (sd_60 * math.sqrt(min(len(pnls), 5)))) if len(pnls) >= 1 else 0.0
+            u_pos_rate_10d = float((pnls[-10:] > 0).mean()) if len(pnls) >= 1 else 0.5
+            consec = 0
+            for v in reversed(pnls):
+                if v < 0:
+                    consec += 1
+                else:
+                    break
+            avg_5 = float(cnts[-5:].mean()) if len(cnts) >= 1 else 1.0
+            avg_60 = float(cnts[-60:].mean()) if len(cnts) >= 1 else 1.0
+            u_fire_vol_ratio = avg_5 / max(avg_60, 1e-6)
+
+            # Engine A cross-link: most recent completed session (< dec_t)
+            prev_locked_cnt = 0.0
+            prev_locked_share = 0.0
+            for sk in reversed(all_sess_keys):
+                if sk[0] >= d_str:
+                    continue
+                s_ex, s_blk, s_lk = sess_groups[sk]
+                res_m = s_ex < dec_t
+                if res_m.any():
+                    blk_res = s_blk[res_m]
+                    lk_res = {k for k, b in zip(s_lk[res_m], blk_res) if b and k}
+                    prev_locked_cnt = float(len(lk_res))
+                    prev_locked_share = float(blk_res.mean())
+                    break
+
+            mac = macro_cache[(d_str, sess)]
+            vix_z = mac['vix_z20'] if np.isfinite(mac['vix_z20']) else 0.0
+            vix_r = mac['vix1d_vix_ratio'] if np.isfinite(mac['vix1d_vix_ratio']) else 1.0
+            prev_rng = mac['prev_rth_range_adr20'] if np.isfinite(mac['prev_rth_range_adr20']) else 1.0
+            gap = mac['overnight_gap_adr20']
+
+            day_pnl = float(y_cur.sum())
+            rows.append({
+                'unit_dir': unit_dir,
+                'unit': f'{sw_fam}|{sess}',
+                'switching_family': sw_fam,
+                'dir': dir_str,
+                'sess': sess,
+                'eff_session_date': d_str,
+                'n_fires': int(len(y_cur)),
+                'day_pnl': day_pnl,
+                'y_bin': int(day_pnl > 0.0),
+                'max_exit_abs': max_ex,
+                'u_pnl_1d_z': u_pnl_1d_z,
+                'u_pnl_3d_z': u_pnl_3d_z,
+                'u_pnl_5d_z': u_pnl_5d_z,
+                'u_pos_rate_10d': u_pos_rate_10d,
+                'u_consec_loss_days': float(consec),
+                'u_fire_vol_ratio': u_fire_vol_ratio,
+                'prev_sess_locked_cnt': prev_locked_cnt,
+                'prev_sess_locked_share': prev_locked_share,
+                'is_rth': is_rth,
+                'is_long': is_long,
+                'is_fade': is_fade,
+                'is_event_day': mac['is_event_day'],
+                'dow_sin': mac['dow_sin'],
+                'dow_cos': mac['dow_cos'],
+                'vix_level': mac['vix_level'],
+                'vix_chg_1d': mac['vix_chg_1d'],
+                'vix1d_vix_pct60': mac['vix1d_vix_pct60'],
+                'vol5_adr20': mac['vol5_adr20'],
+                'glx_range_adr20': mac['glx_range_adr20'],
+                'open_vs_va': mac['open_vs_va'],
+                'fade_vix_z20': is_fade * vix_z,
+                'cont_vix_z20': is_cont * vix_z,
+                'fade_vix1d_ratio': is_fade * vix_r,
+                'cont_vix1d_ratio': is_cont * vix_r,
+                'fade_prev_range': is_fade * prev_rng,
+                'cont_prev_range': is_cont * prev_rng,
+                'fade_gap': is_fade * gap,
+                'cont_gap': is_cont * gap,
+            })
+
+    panel = pd.DataFrame(rows)
+    return panel.sort_values(['eff_session_date', 'unit_dir'], kind='mergesort').reset_index(drop=True)
+
+
+def make_logistic_model():
+    return Pipeline([
+        ('imp', SimpleImputer(strategy='median')),
+        ('sc', StandardScaler()),
+        ('clf', LogisticRegressionCV(
+            Cs=[0.005, 0.01, 0.05, 0.1, 0.5],
+            cv=TimeSeriesSplit(n_splits=3),
+            l1_ratios=(0.0,),
+            max_iter=1000,
+            random_state=42,
+        )),
+    ])
+
+
+def make_gbm_model():
+    return HistGradientBoostingClassifier(
+        max_depth=2,
+        min_samples_leaf=30,
+        l2_regularization=10.0,
+        learning_rate=0.03,
+        max_iter=80,
+        random_state=42,
+    )
+
+
+def apply_hysteresis(panel_oos, p_col, lo_col, hi_col):
+    """Sequential per-unit_dir probability hysteresis: ON if p >= p_hi, BENCHED if p <= p_lo, else hold."""
+    out = np.ones(len(panel_oos), dtype=bool)
+    for _, grp in panel_oos.groupby('unit_dir', sort=False):
+        state = True
+        for idx in grp.index.values:
+            p = float(panel_oos.at[idx, p_col])
+            lo = float(panel_oos.at[idx, lo_col])
+            hi = float(panel_oos.at[idx, hi_col])
+            if p >= hi:
+                state = True
+            elif p <= lo:
+                state = False
+            out[idx] = state
+    return out
+
+
+def run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS):
+    """Weekly expanding-window walk-forward with strict training exit_abs < week_start GLX cutoff."""
+    assert_no_sealed_dates(panel['eff_session_date'], label='walk-forward panel')
+    all_dates = sorted(panel['eff_session_date'].astype(str).unique())
+    if len(all_dates) <= warmup_sessions:
+        raise ValueError(f'Not enough sessions ({len(all_dates)}) for warmup={warmup_sessions}')
+
+    oos_dates = all_dates[warmup_sessions:]
+    assert_no_backfill_in_oos(oos_dates, label='walk-forward OOS')
+
+    # Group OOS dates by ISO week
+    weeks = []
+    cur_wk = None
+    cur_list = []
+    for d in oos_dates:
+        iso = pd.Timestamp(d).isocalendar()
+        wk = (int(iso.year), int(iso.week))
+        if wk != cur_wk:
+            if cur_list:
+                weeks.append(cur_list)
+            cur_wk = wk
+            cur_list = [d]
+        else:
+            cur_list.append(d)
+    if cur_list:
+        weeks.append(cur_list)
+
+    oos_frames = []
+    last_log_model = None
+    for wk_dates in weeks:
+        wk_start = wk_dates[0]
+        train_cutoff = SD.decision_time_for_session(wk_start, 'GLX')
+        tr = panel[
+            (panel['eff_session_date'].astype(str) < wk_start)
+            & (panel['max_exit_abs'] < train_cutoff)
+        ]
+        te = panel[panel['eff_session_date'].astype(str).isin(wk_dates)].copy()
+        if len(tr) < 30 or tr['y_bin'].nunique() < 2 or len(te) == 0:
+            continue
+
+        X_tr = tr[FEATURE_COLS].values
+        y_tr = tr['y_bin'].values
+        X_te = te[FEATURE_COLS].values
+
+        m_log = make_logistic_model()
+        m_log.fit(X_tr, y_tr)
+        p_tr_log = m_log.predict_proba(X_tr)[:, 1]
+        te['p_log'] = m_log.predict_proba(X_te)[:, 1]
+        te['p_lo_log'] = float(np.quantile(p_tr_log, 0.45))
+        te['p_hi_log'] = float(np.quantile(p_tr_log, 0.55))
+
+        m_gbm = make_gbm_model()
+        m_gbm.fit(X_tr, y_tr)
+        p_tr_gbm = m_gbm.predict_proba(X_tr)[:, 1]
+        te['p_gbm'] = m_gbm.predict_proba(X_te)[:, 1]
+        te['p_lo_gbm'] = float(np.quantile(p_tr_gbm, 0.45))
+        te['p_hi_gbm'] = float(np.quantile(p_tr_gbm, 0.55))
+
+        oos_frames.append(te)
+        last_log_model = m_log
+
+    oos = pd.concat(oos_frames, ignore_index=True).sort_values(['eff_session_date', 'unit_dir']).reset_index(drop=True)
+    oos['ml_on'] = apply_hysteresis(oos, 'p_log', 'p_lo_log', 'p_hi_log')
+    oos['gbm_on'] = apply_hysteresis(oos, 'p_gbm', 'p_lo_gbm', 'p_hi_gbm')
+    return oos, last_log_model
+
+
+def compute_comparators(fires_df, oos_panel):
+    """Compute ALWAYS_ON, SIMPLE_RULE (W5/C5/U7), OFF_FOR_DAY, ML_PLUS_OFF_FOR_DAY on exact OOS rows."""
+    all_days = sorted(fires_df['eff_session_date'].astype(str).unique())
+
+    # 1. SIMPLE_RULE (W5/C5/U7) via switch_day_replay.simulate_day_switch
+    simple_map = {}
+    for udir, g in fires_df.groupby('unit_dir', sort=False):
+        day_df, _ = SD.simulate_day_switch(g.reset_index(drop=True), w_down=5, c_min=5, w_up=7, all_trading_days=all_days)
+        for r in day_df.itertuples():
+            simple_map[(udir, str(r.eff_session_date))] = bool(r.on)
+
+    # 2. OFF_FOR_DAY via first_two_tell + onoff_shadow_journal addition 2 (1 RO OR 2 losses OR 1 big loss)
+    e = FT.classify_signals_causally(FT.load_enriched_fires())
+    e['dir'] = np.where(
+        e['setup_type'].astype(str).str.contains('_LONG'),
+        'LONG',
+        np.where(e['setup_type'].astype(str).str.contains('_SHORT'), 'SHORT', 'NA'),
+    )
+    e['unit_dir'] = e['switching_family'].astype(str) + '|' + e['dir'] + '|' + e['sess'].astype(str)
+    e = e.sort_values(['eff_session_date', 'fired_ts', 'id']).reset_index(drop=True)
+    e['is_loss'] = e['sig_class_2d'].isin(['RUN_OVER', 'FAIR-FIGHT'])
+    big = np.zeros(len(e), dtype=bool)
+    for _, g in e.groupby('dist_pool'):
+        sess_sorted = sorted(g['eff_session_date'].astype(str).unique())
+        for sd_ in sess_sorted:
+            prior = g[(g['eff_session_date'].astype(str) < sd_) & g['is_loss']]['y']
+            if len(prior) < 15:
+                continue
+            thr = np.quantile(-prior.values, 0.90)
+            idx = g.index[(g['eff_session_date'].astype(str) == sd_) & g['is_loss'] & (-g['y'] > thr)]
+            big[idx] = True
+    e['big_loss'] = big
+    e['sig_class_mix'] = np.where(e['big_loss'], 'RUN_OVER', e['sig_class_2d'])
+    e['unit_session_dir'] = e['unit_dir'] + '|' + e['eff_session_date'].astype(str)
+    sim_ft = FT.simulate_unit_session_arms(e, 'unit_session_dir', sig_class_col='sig_class_mix')
+    off_day_pnl = sim_ft.groupby(['unit_dir', 'eff_session_date'], sort=False)['dollars_BASE_PLUS_RO1'].sum().to_dict()
+
+    out = oos_panel.copy()
+    out['simple_on'] = [simple_map.get((r.unit_dir, str(r.eff_session_date)), True) for r in out.itertuples()]
+    out['simple_pnl'] = np.where(out['simple_on'], out['day_pnl'], 0.0)
+    out['ml_pnl'] = np.where(out['ml_on'], out['day_pnl'], 0.0)
+    out['gbm_pnl'] = np.where(out['gbm_on'], out['day_pnl'], 0.0)
+    out['off_day_pnl'] = [float(off_day_pnl.get((r.unit_dir, str(r.eff_session_date)), r.day_pnl)) for r in out.itertuples()]
+    out['ml_plus_off_pnl'] = np.where(out['ml_on'], out['off_day_pnl'], 0.0)
+    return out
+
+
+def summarize_unit(unit_name, g, group_col='unit_dir'):
+    """Compute full comparator stats, halves, placebo pct, and three-bucket verdict for one unit."""
+    n_days = int(g['eff_session_date'].nunique())
+    n_fires = int(g['n_fires'].sum())
+    h1 = g[g['eff_session_date'].astype(str) <= H1_END]
+    h2 = g[g['eff_session_date'].astype(str) >= H2_START]
+    h1_days = int(h1['eff_session_date'].nunique())
+    h2_days = int(h2['eff_session_date'].nunique())
+
+    # Aggregate to daily series if group_col is pooled (e.g., family|sess)
+    d_agg = g.groupby('eff_session_date', sort=True).agg(
+        day_pnl=('day_pnl', 'sum'),
+        simple_pnl=('simple_pnl', 'sum'),
+        ml_pnl=('ml_pnl', 'sum'),
+        gbm_pnl=('gbm_pnl', 'sum'),
+        off_day_pnl=('off_day_pnl', 'sum'),
+        ml_plus_off_pnl=('ml_plus_off_pnl', 'sum'),
+        ml_on=('ml_on', 'mean'),
+    )
+    a0 = float(d_agg['day_pnl'].sum())
+    sim = float(d_agg['simple_pnl'].sum())
+    ml = float(d_agg['ml_pnl'].sum())
+    gbm = float(d_agg['gbm_pnl'].sum())
+    off_d = float(d_agg['off_day_pnl'].sum())
+    ml_off = float(d_agg['ml_plus_off_pnl'].sum())
+
+    a0_dd = ib._equity_stats(d_agg['day_pnl'])['max_drawdown']
+    ml_dd = ib._equity_stats(d_agg['ml_pnl'])['max_drawdown']
+    dd_red = round((a0_dd - ml_dd) / a0_dd * 100.0, 1) if a0_dd > 0 else 0.0
+
+    h1_d = round(float(h1['ml_pnl'].sum() - h1['day_pnl'].sum()), 2)
+    h2_d = round(float(h2['ml_pnl'].sum() - h2['day_pnl'].sum()), 2)
+    on_share = round(float(g['ml_on'].mean()), 2)
+
+    if group_col == 'unit_dir':
+        pct = SD.day_placebo_pct(g['day_pnl'].values, g['ml_on'].values, n_draws=N_PLACEBO_DRAWS)
+    else:
+        pct = None
+
+    if h1_days < 20 or h2_days < 20 or n_fires < 60:
+        bucket = "CAN'T TELL YET"
+    else:
+        beats_a0 = (ml > a0) or (a0 > 0 and ml >= 0.80 * a0 and dd_red >= 25.0)
+        beats_simple = ml > sim
+        beats_placebo = (pct is not None and pct >= 90.0) if group_col == 'unit_dir' else True
+        both_halves = (h1_d > 0) and (h2_d > 0)
+        bucket = 'WORKS' if (beats_a0 and beats_simple and beats_placebo and both_halves) else "DOESN'T WORK (ENOUGH DATA)"
+
+    return {
+        'unit': unit_name,
+        'n_fires': n_fires,
+        'n_days': n_days,
+        'h1_days': h1_days,
+        'h2_days': h2_days,
+        'always_on': round(a0, 2),
+        'simple_rule': round(sim, 2),
+        'ml_logistic': round(ml, 2),
+        'ml_gbm': round(gbm, 2),
+        'off_for_day': round(off_d, 2),
+        'ml_plus_off_for_day': round(ml_off, 2),
+        'delta_vs_a0': round(ml - a0, 2),
+        'delta_vs_simple': round(ml - sim, 2),
+        'halves_delta_vs_a0': [h1_d, h2_d],
+        'placebo_pct': pct,
+        'on_share': on_share,
+        'dd_red_pct': dd_red,
+        'bucket': bucket,
+    }
+
+
+def log_explore_look(tests_count):
+    """Log ONE EXPLORE look via scripts/msm/log_look.mjs in MAIN_ROOT."""
+    ref = 'engine_b_ml_20261125_explore_v1'
+    payload = {
+        'family': 'engine_b_ml_20261125',
+        'dataWindow': f'{WINDOW_START}..{WINDOW_END}',
+        'kind': 'EXPLORE',
+        'tests': int(tests_count),
+        'label': 'J86 Engine B-ML day-level walk-forward explore (L2 logistic + shallow GBM challenger)',
+        'script': 'scripts/fire_sim/engine_b_ml.py',
+        'prereg': 'docs/ENGINE_B_ML_PREREG_20261125.md',
+        'ref': ref,
+    }
+    log_js = os.path.join(MAIN_ROOT, 'scripts', 'msm', 'log_look.mjs')
+    r = subprocess.run(['node', log_js, json.dumps(payload)], capture_output=True, text=True, cwd=MAIN_ROOT)
+    if r.returncode != 0:
+        raise RuntimeError(f'log_look.mjs failed: {r.stderr or r.stdout}')
+    return json.loads(r.stdout.strip().splitlines()[-1])
+
+
+def run_shadow_next():
+    """Write next session's per-unit ML call to MAIN_ROOT/scratch/onoff_journal/ml_decisions.jsonl."""
+    today = dt.date.today().isoformat()
+    fires = prepare_all_fires(window_end=today)
+    if len(fires) == 0:
+        print('no fires')
+        return
+    last_sd = str(fires['eff_session_date'].astype(str).max())
+    target = OSJ.next_trading_day(max(last_sd, today) if dt.datetime.now().hour >= 16 else last_sd)
+    sources = load_macro_sources(bar_start=BACKFILL_MIN, bar_end=str((pd.Timestamp(target) + pd.Timedelta(days=2)).date()))
+    panel = build_unit_day_panel(fires, sources)
+
+    train_cutoff = SD.decision_time_for_session(target, 'GLX')
+    tr = panel[panel['max_exit_abs'] < train_cutoff]
+    m_log = make_logistic_model()
+    m_log.fit(tr[FEATURE_COLS].values, tr['y_bin'].values)
+    p_tr = m_log.predict_proba(tr[FEATURE_COLS].values)[:, 1]
+    p_lo = float(np.quantile(p_tr, 0.45))
+    p_hi = float(np.quantile(p_tr, 0.55))
+    # Claude audit 2026-11-25: also log the GBM challenger (the only ML arm ahead of always-on in BOTH halves in the J86 explore run)
+    m_gbm = make_gbm_model()
+    m_gbm.fit(tr[FEATURE_COLS].values, tr['y_bin'].values)
+    pg_tr = m_gbm.predict_proba(tr[FEATURE_COLS].values)[:, 1]
+    g_lo = float(np.quantile(pg_tr, 0.45))
+    g_hi = float(np.quantile(pg_tr, 0.55))
+
+    # Load rule decisions for agrees_with_rule
+    dd_path = os.path.join(MAIN_ROOT, 'scratch', 'onoff_journal', 'decisions_by_direction.jsonl')
+    rule_map = {}
+    if os.path.exists(dd_path):
+        with open(dd_path) as f:
+            for line in f:
+                if line.strip():
+                    rec = json.loads(line)
+                    rule_map[(rec['unit'], rec['session_date'])] = rec['state']
+
+    # Build dummy target rows for every active unit_dir in last 45 days (matching onoff_shadow_journal.py)
+    out_dir = os.path.join(MAIN_ROOT, 'scratch', 'onoff_journal')
+    os.makedirs(out_dir, exist_ok=True)
+    ml_path = os.path.join(out_dir, 'ml_decisions.jsonl')
+    have = OSJ.load_keys(ml_path, lambda r: (r['unit'], r['session_date']))
+
+    # Append dummy row per unit_dir and recompute causal features for target
+    dummies = []
+    cutoff_45 = str((pd.Timestamp(target) - pd.Timedelta(days=45)).date())
+    for unit_dir, g in fires.groupby('unit_dir'):
+        if len(g[g['eff_session_date'].astype(str) >= cutoff_45]) == 0 or (unit_dir, target) in have:
+            continue
+        dum = g.iloc[[-1]].copy()
+        dum['eff_session_date'] = target
+        dum['y'] = 0.0
+        dum['exit_abs'] = pd.Timestamp('2100-01-01')
+        dum['id'] = -1
+        dummies.append(dum)
+
+    if not dummies:
+        print(f'ml_decisions: 0 new rows for {target} (already written or no recent units)')
+        return
+
+    aug_fires = pd.concat([fires] + dummies, ignore_index=True)
+    aug_panel = build_unit_day_panel(aug_fires, sources)
+    target_rows = aug_panel[aug_panel['eff_session_date'].astype(str) == target].copy()
+    target_rows['p_hat'] = m_log.predict_proba(target_rows[FEATURE_COLS].values)[:, 1]
+    target_rows['p_gbm'] = m_gbm.predict_proba(target_rows[FEATURE_COLS].values)[:, 1]
+
+    # Previous ML state from prior ml_decisions.jsonl if present
+    prev_state = {}
+    prev_gbm = {}
+    if os.path.exists(ml_path):
+        with open(ml_path) as f:
+            for line in f:
+                if line.strip():
+                    rec = json.loads(line)
+                    if rec['session_date'] < target:
+                        prev_state[rec['unit']] = rec['ml_state']
+                        if rec.get('gbm_state'):
+                            prev_gbm[rec['unit']] = rec['gbm_state']
+
+    n_written = 0
+    with open(ml_path, 'a') as fh:
+        for r in target_rows.itertuples():
+            if (r.unit_dir, target) in have:
+                continue
+            p_hat = float(r.p_hat)
+            st = prev_state.get(r.unit_dir, 'ON')
+            if p_hat >= p_hi:
+                st = 'ON'
+            elif p_hat <= p_lo:
+                st = 'BENCHED'
+            pg = float(r.p_gbm)
+            gst = prev_gbm.get(r.unit_dir, 'ON')
+            if pg >= g_hi:
+                gst = 'ON'
+            elif pg <= g_lo:
+                gst = 'BENCHED'
+            rule_st = rule_map.get((r.unit_dir, target))
+            rec = {
+                'session_date': target,
+                'unit': r.unit_dir,
+                'p_hat': round(p_hat, 4),
+                'ml_state': st,
+                'rule_state': rule_st,
+                'agrees_with_rule': (st == rule_st) if rule_st is not None else None,
+                'p_lo': round(p_lo, 4),
+                'p_hi': round(p_hi, 4),
+                'model': 'ML_LOGISTIC',
+                'gbm_p_hat': round(pg, 4),
+                'gbm_state': gst,
+                'gbm_p_lo': round(g_lo, 4),
+                'gbm_p_hi': round(g_hi, 4),
+                'decided_at': dt.datetime.now().isoformat(timespec='seconds'),
+                'source': 'engine_b_ml --shadow-next (shadow; no orders)',
+            }
+            fh.write(json.dumps(rec) + '\n')
+            n_written += 1
+    print(f'ml_decisions: wrote {n_written} rows for {target} (p_lo={p_lo:.4f}, p_hi={p_hi:.4f})')
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--shadow-next', action='store_true', help='Write next session shadow ML calls to ml_decisions.jsonl')
+    args = ap.parse_args()
+    if args.shadow_next:
+        run_shadow_next()
+        return
+
+    fires = prepare_all_fires(window_end=WINDOW_END)
+    sources = load_macro_sources(bar_start=BACKFILL_MIN, bar_end='2026-12-01')
+    panel = build_unit_day_panel(fires, sources)
+
+    # Log ONE look before running OOS evaluation
+    n_units = int(panel['unit_dir'].nunique())
+    look_res = log_explore_look(tests_count=n_units * 2)
+    print(f'Logged explore look: {look_res}', flush=True)
+
+    oos, last_model = run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS)
+    oos = compute_comparators(fires, oos)
+
+    unit_dir_rows = [summarize_unit(u, g.reset_index(drop=True), 'unit_dir') for u, g in oos.groupby('unit_dir', sort=True)]
+    pooled_rows = [summarize_unit(u, g.reset_index(drop=True), 'unit') for u, g in oos.groupby('unit', sort=True)]
+
+    # Overall portfolio summary across all OOS unit_dir rows
+    overall = summarize_unit('ALL_POOLED', oos, 'unit')
+
+    # Calibration by p_hat decile
+    oos['decile'] = pd.qcut(oos['p_log'], 10, labels=False, duplicates='drop')
+    cal = []
+    for dec, g in oos.groupby('decile', sort=True):
+        cal.append({
+            'decile': int(dec),
+            'n': int(len(g)),
+            'mean_p_hat': round(float(g['p_log'].mean()), 4),
+            'emp_pos_rate': round(float(g['y_bin'].mean()), 4),
+            'mean_day_pnl': round(float(g['day_pnl'].mean()), 2),
+        })
+
+    # Logistic coefficients from final expanding fold
+    coefs = {}
+    if last_model is not None:
+        w = last_model.named_steps['clf'].coef_[0]
+        coefs = {c: round(float(v), 4) for c, v in sorted(zip(FEATURE_COLS, w), key=lambda x: -abs(x[1]))}
+
+    out_dir = os.path.join(ROOT, 'reports')
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, 'engine_b_ml_explore_2026-11-25.json')
+    payload = {
+        'prereg': 'docs/ENGINE_B_ML_PREREG_20261125.md',
+        'look': look_res,
+        'window': f'{WINDOW_START}..{WINDOW_END}',
+        'oos_window': f"{oos['eff_session_date'].min()}..{oos['eff_session_date'].max()}",
+        'n_oos_obs': int(len(oos)),
+        'overall': overall,
+        'unit_dir': unit_dir_rows,
+        'pooled_family_session': pooled_rows,
+        'calibration_deciles': cal,
+        'logistic_coefs': coefs,
+    }
+    with open(out_path, 'w') as f:
+        json.dump(payload, f, indent=2)
+    print(f'Wrote {out_path} (n_oos_obs={len(oos)}, overall={overall})')
+
+
+if __name__ == '__main__':
+    main()
