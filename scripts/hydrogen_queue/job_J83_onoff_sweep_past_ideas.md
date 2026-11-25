@@ -1,0 +1,12 @@
+(Hydrogen MEDIUM) JOB J83: re-run PAST ideas through the on/off lens (explore; ONE ledger look). Claude 2026-11-24 22:15 ET. Worktree: git worktree add ../tj-hydrogen-J83 -b hydrogen/J83-onoff-sweep ; FOREGROUND with hard timeouts; under 150 minutes. No live edits, no restart, DB read-only except the ONE look insert.
+
+User (verbatim): "of the 539 previous runs... did we shoot down something that i misinterpreted of you that actually had phenomenal data when switched on and off?" -> "Yes do it and make prudent decisions."
+Already done (do not redo): every active_setups / fire_sim setup type 2026-07-09..11-23 (reports/switch_benefit_replay_explore_2026-11-25.json, row 176; J82 day-level replay on branch hydrogen/J82-day-switch).
+
+Task:
+1. Inventory docs/IMPROVEMENT_REGISTER_20261104.md rows 1-176: list every past idea whose per-EVENT results are stored (reports/*.json, scratch/**/*.parquet|csv|jsonl, DB tables such as vacuum_live_events, amt_tell_trades, turn_signal_events, order_placements broker fills, research tables), with dates, outcome column, n events, window. Skip ideas with < 60 events or no timestamps. NEVER read outcomes dated 2025-05-17..2026-06-14 (sealed) and exclude blind A30 / ODTE_ORB rows after their addedDate.
+2. FIRST the liquidity pull: (a) live Sim1 broker fills of VACUUM_EXP_* (order_placements + active_setups, 2026-11-09..today), (b) its shadow event log vacuum_live_events (both tracks), (c) the turn signal.
+3. For each event stream: replay the per-signal rules Q10 / Q20 / HYS and the DAY-level rule of the J82 design (reuse scripts/fire_sim/switch_benefit_replay.py functions, hr-022) causally (an event counts only after it resolved), vs always-on and a random switch with the same on-share and run length (1,000 draws), halves split at the stream's own midpoint date.
+4. Log ONE look before reading outcomes: family 'onoff_sweep_past_ideas_20261125', kind EXPLORE, dataWindow 'per-stream (explore windows only)', tests = number of (stream x rule) cells, script path.
+5. Bucket each stream: WOULD HAVE BENEFITED (switched > 0 total, both halves of delta > 0, placebo >= 90th pct), DID NOT MATTER, CAN'T TELL YET. Many cells are tested: candidates only, for forward SHADOW tracking, never live on this evidence.
+Report scratch/hydrogen_queue_reports/J83.md (MAIN repo path): DONE / PARTIAL / BLOCKED, branch, plain-English 6-line summary, the inventory table, the per-stream results table (always-on, best switched, delta, halves, placebo pct, on-share), the candidate list, verbatim test output. Do not merge.
