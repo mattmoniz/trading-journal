@@ -1,7 +1,7 @@
-// Sim1 Switch Gate (JOB J89, 2026-11-25): Engine B day switch + in-day off-for-the-day live gate.
+// Sim1 Switch Gate (JOB J89 + J98, 2026-11-25): Engine B S2 rate-scaled day switch (W5/C5/U7, k=0.75, cap 15/20) + in-day off-for-the-day live gate.
 // Replaces LIVE_ROSTER / SETUP_STATUS / DOW "stay shadow" gates on Sim1 ONLY (DTC_AUTO_REARM_SAFE=true),
 // leaving all hard safety gates and all explicit exemptions untouched.
-// Frozen rules match scripts/fire_sim/unified_account.py, switch_day_replay.py, and first_two_tell.py.
+// Rules match scripts/fire_sim/unified_account.py, switch_day_replay.py (S2), onoff_shadow_journal.py, and first_two_tell.py.
 
 import fs from 'fs';
 import { fileURLToPath } from 'url';
@@ -69,6 +69,7 @@ const NON_PROMOTABLE_SHADOW_REASONS = new Set([
   'MAX_DAILY_LOSS',
   'GUARD_DLL',
   'GUARD_EVENT',
+  'GUARD_SIM1_DEMOTED',
   'GUARD_SWITCH_BENCH',
   'GUARD_SWITCH_OFFDAY',
   'GUARD_SWITCH_UNAVAILABLE',
@@ -755,7 +756,7 @@ export async function evaluateSwitchDecision(
       distPool,
       decision: 'BENCHED',
       suppressionReason: 'GUARD_SWITCH_BENCH',
-      detail: `unit ${unit} BENCHED for ${sessionDate} (${unitRow.rule || 'W5/C5/U7'})`,
+      detail: `unit ${unit} BENCHED for ${sessionDate} (${unitRow.rule || 'S2 rate-scaled W5/C5/U7 k0.75 cap 15/20'})`,
     };
   }
 

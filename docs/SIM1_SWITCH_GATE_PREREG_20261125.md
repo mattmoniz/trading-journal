@@ -8,7 +8,7 @@
 Previously on Sim1, an empty `LIVE_ROSTER` silenced ~34 of 36 setup fires to `SHADOW`, leaving only the A30* forward-test streams and `MARKET_MECHANICS_SIM1` exempt types live. J89 activates the unified paper account's causal switching rules (`scripts/fire_sim/unified_account.py`) across all non-exempt setups on Sim1 so the switch judges from every eligible setup what trades on Sim1.
 
 For a non-exempt fire, live execution on Sim1 requires ALL three conditions:
-1. **Day switch ON** (`W5/C5/U7` hysteresis by `switching_family|DIR|SESS`): the latest row for the current CME session in `scratch/onoff_journal/decisions_by_direction.jsonl` (written nightly ~17:45 ET before the 18:00 ET Globex open by `scripts/fire_sim/onoff_shadow_journal.py`) has `state = 'ON'`.
+1. **Day switch ON** (J95 `S2` rate-scaled `W5/C5/U7` hysteresis by `switching_family|DIR|SESS`, `floor_down = min(15, max(5, round(0.75 * med_5d)))`, `floor_up = min(20, max(7, round(0.75 * med_7d)))` over trailing 60 prior active days): the latest row for the current CME session in `scratch/onoff_journal/decisions_by_direction.jsonl` (written nightly ~17:45 ET before the 18:00 ET Globex open by `scripts/fire_sim/onoff_shadow_journal.py`) has `state = 'ON'`.
 2. **Not off-for-the-day:** among taken live Sim1 trades (`origin_status='ACTIVE'`, `FILLED` `ENTRY` in `order_placements`, closed prior to `fired_at`, `resolution <> 'NOT_FILLED'`) in the same `(unit, session)`, none of the stop criteria have tripped:
    - fewer than 2 resolved losses (`FAIR-FIGHT` or `RUN_OVER`), AND
    - zero `RUN_OVER` losses (`mfe_R < ro_p50_mfe_r` AND `dt_sec <= ro_p33_dt_sec` from trailing-60 `dist_pool` distributions), AND

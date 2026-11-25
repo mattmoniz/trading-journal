@@ -395,6 +395,7 @@ with open(${JSON.stringify(parityJsonPath)}, 'w') as fh:
     assert.equal(isPromotableShadowRow({ suppression_reason: 'ML_VETO_GATE', is_cluster_primary: true }), false);
     assert.equal(isPromotableShadowRow({ suppression_reason: 'NO_LIVE_PATH_HARDWIRED_SHADOW', is_cluster_primary: true }), false);
     assert.equal(isPromotableShadowRow({ suppression_reason: 'GUARD_SWITCH_BENCH', is_cluster_primary: true }), false);
+    assert.equal(isPromotableShadowRow({ suppression_reason: 'GUARD_SIM1_DEMOTED', is_cluster_primary: true }), false);
     assert.equal(isPromotableShadowRow({ suppression_reason: 'NOT_LIVE_ELIGIBLE', is_cluster_primary: false }), false);
     assert.equal(isPromotableShadowRow({ suppression_reason: null, shadow_cause: null, is_cluster_primary: true }), false);
 
@@ -426,6 +427,59 @@ with open(${JSON.stringify(parityJsonPath)}, 'w') as fh:
     __setSim1StepdownForTest(['PD_VAH_FADE_SHORT']);
     assert.equal((await passesSwitchHardSafetyGates(okRow, { refreshStepdown: false })).passed, false);
     __resetSim1StepdownForTest();
+  });
+
+  // ---- 8: S2 rate-scaled switch parity & slow-unit unbench + rule label ----
+  await check('S2 rate-scaled switch parity (switch_day_replay vs adaptive_switch) + slow-unit unbench + S2 rule label', async () => {
+    const s2Py = `
+import json, sys
+import pandas as pd
+sys.path.insert(0, ${JSON.stringify(path.join(ROOT, 'scripts', 'fire_sim'))})
+import switch_day_replay as SD
+import adaptive_switch as AS
+import engine_b_ml as EB
+
+all_f = EB.prepare_all_fires(window_end='2099-01-01')
+all_days = sorted(all_f['eff_session_date'].astype(str).unique())
+m_sd = pd.Series(False, index=all_f.index)
+for _, g in all_f.groupby('unit_dir', sort=False):
+    _, mask = SD.simulate_day_switch(
+        g.reset_index(drop=True), w_down=5, c_min=5, w_up=7, all_trading_days=all_days,
+        rate_scaled=True, k_scale=0.75, cap_at_s1=True,
+    )
+    m_sd.loc[g.index] = mask
+m_as = AS.run_s2_day_switch(all_f, all_days, k_scale=0.75, cap_at_s1=True)
+agree = int((m_sd.values == m_as).sum())
+print(json.dumps({'total': int(len(all_f)), 'agree': agree, 's2_on': int(m_as.sum())}))
+`;
+    const out = execFileSync(pyBin, ['-W', 'ignore', '-c', s2Py], { cwd: ROOT, encoding: 'utf8', timeout: 60_000 });
+    const res = JSON.parse(out.trim().split('\n').at(-1));
+    console.log(`    S2 switch parity (switch_day_replay vs adaptive_switch): ${res.agree}/${res.total} (ON=${res.s2_on})`);
+    assert.equal(res.agree, res.total, 'switch_day_replay S2 must match adaptive_switch S2 100%');
+
+    process.env.DTC_AUTO_REARM_SAFE = 'true';
+    const sessionDate = '2026-11-25';
+    const now = new Date('2026-11-25T15:30:00Z');
+    const dPath = path.join(tmpDir, 'decisions_s2.jsonl');
+    const tPath = path.join(tmpDir, 'thresholds_s2.json');
+    const ePath = path.join(tmpDir, 'errors_s2.jsonl');
+    fs.writeFileSync(
+      dPath,
+      [
+        JSON.stringify({ session_date: sessionDate, unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'BENCHED', rule: 'day_hys_scaled W5 C5 U7 k0.75 by direction' }),
+        JSON.stringify({ session_date: sessionDate, unit: 'POC_ROTATION_JOIN|SHORT|GLX', state: 'ON', rule: 'day_hys_scaled W5 C5 U7 k0.75 by direction' }),
+      ].join('\n') + '\n'
+    );
+    fs.writeFileSync(tPath, JSON.stringify({ targetSession: sessionDate, pools: { 'LEVEL|VALUE_FADE|RTH': { ro_p50_mfe_r: 0.4, ro_p33_dt_sec: 300, big_loss_usd: 110 } } }));
+    __resetSim1SwitchForTest();
+    __setSim1SwitchConfigForTest({ decisionsPath: dPath, thresholdsPath: tPath, serverErrorsPath: ePath });
+    const rBench = await evaluateSwitchDecision({ setup_type: 'PD_VAH_FADE_SHORT', is_rth: true }, { now });
+    assert.equal(rBench.allow, false);
+    assert.equal(rBench.suppressionReason, 'GUARD_SWITCH_BENCH');
+    assert.ok(rBench.detail.includes('day_hys_scaled W5 C5 U7 k0.75 by direction'), `unexpected detail: ${rBench.detail}`);
+    const rOn = await evaluateSwitchDecision({ setup_type: 'POC_ROTATION_JOIN_SHORT', is_rth: false }, { now, closedTradesByUnitSession: new Map([['2026-11-25|false', []]]) });
+    assert.equal(rOn.allow, true);
+    assert.equal(rOn.decision, 'ON');
   });
 
   console.log(`\nALL SIM1 SWITCH GATE TESTS PASSED (${passed} checks)`);

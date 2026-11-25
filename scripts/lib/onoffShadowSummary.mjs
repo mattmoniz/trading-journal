@@ -9,7 +9,7 @@ const readJsonl = async (f) => { try { return (await readFile(DIR + f, 'utf8')).
 const pretty = (u) => String(u).replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ').replace('STRUCTURE|CONTINUATION_LEGACY|', 'Continuation ').replace('STRUCTURE|VALUE_FADE|', 'Structure fades ').replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex');
 
 export const ONOFF_NEXT = {
-  review: 'Forward shadow record from 2026-11-25: each family, and each family x direction, gets an ON / BENCHED call per session (day rule W5/C5/U7, frozen); the in-day rule (1 run-over OR 2 losses OR 1 big loss -> off for the session) is tagged on every setup; every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
+  review: 'Forward shadow record from 2026-11-25: each family, and each family x direction, gets an ON / BENCHED call per session (day rule S2 rate-scaled W5/C5/U7, k=0.75, cap 15/20); the in-day rule (1 run-over OR 2 losses OR 1 big loss -> off for the session) is tagged on every setup; every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
   ifConfirmed: 'A family (or family x direction) whose ON days beat its BENCHED days AND a random switch in both halves -> the switch controls its live Sim1 orders (user go); the run-over rule for RTH level fades needs >= 20 run-over sessions per half.',
   ifFailed: 'A family whose switch does not beat random at 60 sessions stays always-on (only the step-down benches it); the rule is parked, not retired.',
 };

@@ -33,8 +33,9 @@ import subprocess
 import numpy as np
 import pandas as pd
 
-ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
-MSM_DIR = os.path.join(ROOT, 'scripts', 'msm')
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
+ROOT = REPO_ROOT
+MSM_DIR = os.path.join(REPO_ROOT, 'scripts', 'msm')
 if MSM_DIR not in sys.path:
     sys.path.insert(0, MSM_DIR)
 
@@ -62,7 +63,7 @@ def load_setup_classification(setup_types):
         "const ts = JSON.parse(process.argv[1]);"
         "console.log(JSON.stringify(Object.fromEntries(ts.map(t => [t, { kind: setupKind(t), mm_family: mmFamily(t) }]))));"
     )
-    r = subprocess.run(['node', '--input-type=module', '-e', js, json.dumps(uniq)], capture_output=True, text=True, cwd=ROOT)
+    r = subprocess.run(['node', '--input-type=module', '-e', js, json.dumps(uniq)], capture_output=True, text=True, cwd=REPO_ROOT)
     if r.returncode != 0:
         raise RuntimeError(f'Failed to load setupKind: {r.stderr or r.stdout}')
     return json.loads(r.stdout.strip().splitlines()[-1])
