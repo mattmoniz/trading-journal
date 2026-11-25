@@ -1,0 +1,8 @@
+(Hydrogen) JOB J91: READ-ONLY nightly watch while Claude is away (runs once per evening Wed 11-25..Sat 11-28). No code edits, no restarts, no DB writes, no orders. Under 25 minutes. Append to scratch/hydrogen_queue_reports/J91_watch.md a section headed with `date` output.
+Check, each with the command you ran and its result:
+1. Server: exactly ONE `node server/index.js` (`ps -ef`, hr-017); uptime; `curl -s localhost:3002/api/sierra-chart/summary` armed state.
+2. Nightly ran: `scripts/msm/nightly.sh` outputs updated today: scratch/onoff_journal/{decisions.jsonl,decisions_by_direction.jsonl,inday_rule_tags.jsonl,ml_decisions.jsonl,signal_skip_tags.jsonl,unified_account.json} (mtime + newest session_date); job_timings exit codes for today (query table job_timings if it exists).
+3. ODTE_ORB: today's active_setups rows (setup_type LIKE 'ODTE_ORB%') and their order_placements (purpose, side, order_type, status, price1, avg_fill_price); flag anything violating 2 tries / $500 cap / exactly one working stop. Counts and states only, NO P&L totals for forward tests.
+4. New lines in scratch/server_errors.jsonl and scratch/gemini_alerts.txt since the previous watch; group by type; flag anything about orders, stops, DTC, stale price feed (note the recurring ~18:00 ET 'price feed stale').
+5. Live Sim1 ACTIVE rows today by setup_type (counts only) and any row ACTIVE with an ENTRY fill but no working stop.
+End with: GREEN (nothing to do) / YELLOW (watch) / RED (needs Claude or the user; say exactly what). DB env: `set -a; . ./.env; set +a; export PGPASSWORD="$DB_PASSWORD" PGHOST="${DB_HOST:-localhost}" PGUSER="$DB_USER" PGDATABASE="$DB_NAME"`. Market calendar: Thu 11-26 closed; Fri 11-27 early close (RTH ends 13:00, ODTE entries until 12:30, flat by 12:55).
