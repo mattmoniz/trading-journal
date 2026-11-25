@@ -12,6 +12,7 @@ export const SIDECAR_PREFIXES = Object.freeze([
   'VACUUM_EXP_',
   'AMT_TELL_',
   'STACK_VOL_BREAK_LIVE_',
+  'ODTE_ORB_',
 ]);
 
 // Setups whose primary live insert stamps fired_at with NOW() rather than bar start:

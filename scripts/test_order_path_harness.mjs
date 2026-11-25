@@ -653,5 +653,274 @@ await scenario('J29 tell guard-skip + A30 isolation: tell uses virtual result (n
   }
 });
 
+// ---- ODTE_ORB (J77, hr-031 phase 2) ------------------------------------------------------------------------------------------------
+const orbMod = await imp('server/services/odteOrbOrders.js');
+const { expectedPriorTradingDate, _resetOdteOrbStateForTests, runOdteOrbOrdersOnce, expiresAtOf } = orbMod;
+
+function makeHarnessIvRows(endDate = '2026-11-24', { flagged = true } = {}) {
+  const rows = [];
+  let d = endDate;
+  for (let i = 0; i < 61; i++) {
+    // newest row (i === 0) has highest ratio if flagged, lowest if unflagged
+    const vix1d = i === 0 ? (flagged ? 22 : 12) : 16;
+    rows.push({ trade_date: d, vix1d, vix: 20 });
+    d = expectedPriorTradingDate(d);
+  }
+  return rows;
+}
+
+function makeHarnessOrBars(tradeDate, orLow = 25000, orHigh = 25050, contract = 'NQZ26') {
+  const bars = [];
+  for (let m = 30; m <= 59; m++) {
+    bars.push({
+      ts: `${tradeDate} 09:${String(m).padStart(2, '0')}:00`,
+      contract,
+      open: (orLow + orHigh) / 2,
+      high: m === 30 ? orHigh : orHigh - 5,
+      low: m === 30 ? orLow : orLow + 5,
+      close: (orLow + orHigh) / 2,
+    });
+  }
+  return bars;
+}
+
+async function withOrbEnv({ nowEt, ivRows, orBars, scanBars }, fn) {
+  const savedSim = process.env.DTC_AUTO_REARM_SAFE;
+  const savedAcct = process.env.DTC_SIM_TRADE_ACCOUNT;
+  process.env.DTC_AUTO_REARM_SAFE = 'true';
+  process.env.DTC_SIM_TRADE_ACCOUNT = 'TEST-ACCT';
+  _resetOdteOrbStateForTests({ nowEt });
+  setQueryInterceptor(async (sql, params, realQuery) => {
+    if (/FROM iv_daily_history/i.test(sql)) return { rows: ivRows };
+    if (/FROM price_bars_primary/i.test(sql)) {
+      if (/time '09:30'/.test(sql)) return { rows: orBars };
+      if (/time '10:00'/.test(sql)) return { rows: scanBars };
+      const last = scanBars[scanBars.length - 1] || orBars[orBars.length - 1];
+      return { rows: last ? [last] : [] };
+    }
+    if (/FROM (acd_daily_log|event_calendar|trade_timeline_events|volatility_regime_history)/i.test(sql) || /INSERT INTO trade_timeline_events/i.test(sql)) return { rows: [] };
+    if (/FROM active_setups[\s\S]*fired_at > \(NOW\(\)/i.test(sql)) {
+      const patched = sql.replace(/fired_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\) - interval '[^']+'/i, 'TRUE');
+      return realQuery(patched, params);
+    }
+    return realQuery(sql, params);
+  });
+  try {
+    return await fn();
+  } finally {
+    setQueryInterceptor(null);
+    _resetOdteOrbStateForTests(null);
+    if (savedSim === undefined) delete process.env.DTC_AUTO_REARM_SAFE; else process.env.DTC_AUTO_REARM_SAFE = savedSim;
+    if (savedAcct === undefined) delete process.env.DTC_SIM_TRADE_ACCOUNT; else process.env.DTC_SIM_TRADE_ACCOUNT = savedAcct;
+  }
+}
+
+async function sweepOrbEntries(fake) {
+  await sweepMod.sweepEntries(fake, {
+    isOrderEligibleFn: async () => ({ eligible: true, reason: null }),
+    evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+    eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+    entryFeedGateFn: async () => ({ ok: true }),
+    checkEntryGatesFn: async () => ({ blocked: false }),
+  });
+}
+
+await scenario('ODTE_ORB 1: Try 1 stop -> Try 2 entry -> Try 3 never fires', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    ctx.fake.lastPrice = 25060;
+    await sweepOrbEntries(ctx.fake);
+    await ctx.settle();
+    const r1 = (await query(`SELECT id, setup_type, origin_status, stop_level::float FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+    assert.ok(r1 && r1.origin_status === 'ACTIVE' && r1.stop_level === 25000);
+    assert.equal((await rows(r1.id, 'STOP')).length, 1);
+    inv(ctx.fake);
+
+    // Fill Try 1 STOP at 25000 -> broker_pnl = -122
+    ctx.fake.fillWorking(`S${r1.id}`, 25000, true);
+    await ctx.settle();
+    await query(`UPDATE active_setups SET broker_pnl = -122 WHERE id = $1`, [r1.id]);
+
+    // Try 2 breakout at 10:20 -> SHORT (-122 - 122 = -244 >= -500)
+    scanBars.push({ ts: `${tradeDate} 10:20:00`, open: 25005, high: 25010, low: 24988, close: 24990 });
+    _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:21:10` });
+    await runOdteOrbOrdersOnce();
+    ctx.fake.lastPrice = 24990;
+    await sweepOrbEntries(ctx.fake);
+    await ctx.settle();
+    const r2 = (await query(`SELECT id, setup_type, origin_status, stop_level::float FROM active_setups WHERE setup_type = 'ODTE_ORB_SHORT'`)).rows[0];
+    assert.ok(r2 && r2.origin_status === 'ACTIVE' && r2.stop_level === 25050);
+    inv(ctx.fake);
+
+    // Stop Try 2 and verify Try 3 NEVER fires
+    ctx.fake.fillWorking(`S${r2.id}`, 25050, true);
+    await ctx.settle();
+    scanBars.push({ ts: `${tradeDate} 10:35:00`, open: 25045, high: 25065, low: 25040, close: 25062 });
+    _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:36:10` });
+    await runOdteOrbOrdersOnce();
+    const allRows = (await query(`SELECT id FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows;
+    assert.equal(allRows.length, 2, 'Try 3 must never fire');
+    inv(ctx.fake);
+  });
+});
+
+await scenario('ODTE_ORB 2: $500 cap skip (SKIPPED_CAP) + wide OR > 249pt skips Try 1', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25150);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25145, high: 25165, low: 25140, close: 25160 }];
+
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    ctx.fake.lastPrice = 25160;
+    await sweepOrbEntries(ctx.fake);
+    await ctx.settle();
+    const r1 = (await query(`SELECT id FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+    ctx.fake.fillWorking(`S${r1.id}`, 25000, true);
+    await ctx.settle();
+    await query(`UPDATE active_setups SET broker_pnl = -322 WHERE id = $1`, [r1.id]);
+
+    scanBars.push({ ts: `${tradeDate} 10:20:00`, open: 25005, high: 25010, low: 24985, close: 24990 });
+    _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:21:10` });
+    await runOdteOrbOrdersOnce();
+    const r2 = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type = 'ODTE_ORB_SHORT'`)).rows[0];
+    assert.deepEqual(r2, { origin_status: 'SHADOW', suppression_reason: 'SKIPPED_CAP' });
+    assert.equal((await gates('ODTE_ORB_CAP_SKIP')).length, 1);
+    inv(ctx.fake);
+  });
+
+  // Wide OR (260 pts -> $522 risk) skips Try 1 directly
+  await resetHarnessTables(query);
+  const sentBeforeWide = ctx.fake.sent.length;
+  const wideOr = makeHarnessOrBars(tradeDate, 25000, 25260);
+  const wideScan = [{ ts: `${tradeDate} 10:05:00`, open: 25255, high: 25275, low: 25250, close: 25270 }];
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars: wideOr, scanBars: wideScan }, async () => {
+    await runOdteOrbOrdersOnce();
+    const rWide = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+    assert.deepEqual(rWide, { origin_status: 'SHADOW', suppression_reason: 'SKIPPED_CAP' });
+    assert.equal(ctx.fake.sent.length, sentBeforeWide);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('ODTE_ORB 3: timed exit at 15:55 ET (and early close 12:55 ET)', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  assert.equal(expiresAtOf('2026-11-27'), '2026-11-27 12:55:00', 'early close flatten 5 min before 13:00');
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    ctx.fake.lastPrice = 25060;
+    await sweepOrbEntries(ctx.fake);
+    await ctx.settle();
+    const r1 = (await query(`SELECT id FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+
+    // Advance to 15:55:05 ET -> syncExits resolves TIME_EXPIRED / TIMEOUT_EXIT -> sweepExits flattens
+    scanBars.push({ ts: `${tradeDate} 15:54:00`, open: 25080, high: 25090, low: 25075, close: 25085 });
+    _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 15:55:05` });
+    await runOdteOrbOrdersOnce();
+    const resRow = (await query(`SELECT status, resolution, resolution_method FROM active_setups WHERE id = $1`, [r1.id])).rows[0];
+    assert.deepEqual(resRow, { status: 'RESOLVED', resolution: 'TIME_EXPIRED', resolution_method: 'TIMEOUT_EXIT' });
+    ctx.fake.lastPrice = 25085;
+    await sweepMod.sweepRealOrders(ctx.fake);
+    await ctx.settle();
+    const exits = await rows(r1.id, 'EXIT');
+    assert.equal(exits.length, 1);
+    assert.equal(exits[0].status, 'FILLED');
+    inv(ctx.fake);
+  });
+});
+
+await scenario('ODTE_ORB 4: restart mid-trade rebuilds state from DB with zero duplicates', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    ctx.fake.lastPrice = 25060;
+    await sweepOrbEntries(ctx.fake);
+    await ctx.settle();
+    const r1 = (await query(`SELECT id FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+    const sentBefore = ctx.fake.sent.length;
+
+    // Simulate process restart while Try 1 is open
+    _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:07:10` });
+    await runOdteOrbOrdersOnce();
+    assert.equal((await query(`SELECT id FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows.length, 1);
+    assert.equal(ctx.fake.sent.length, sentBefore, 'zero duplicate orders after restart');
+
+    // Fill STOP, restart again, and enter Try 2
+    ctx.fake.fillWorking(`S${r1.id}`, 25000, true);
+    await ctx.settle();
+    scanBars.push({ ts: `${tradeDate} 10:20:00`, open: 25005, high: 25010, low: 24988, close: 24990 });
+    _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:21:10` });
+    await runOdteOrbOrdersOnce();
+    ctx.fake.lastPrice = 24990;
+    await sweepOrbEntries(ctx.fake);
+    await ctx.settle();
+    const r2 = (await query(`SELECT id, origin_status FROM active_setups WHERE setup_type = 'ODTE_ORB_SHORT'`)).rows[0];
+    assert.equal(r2.origin_status, 'ACTIVE');
+    inv(ctx.fake);
+  });
+});
+
+await scenario('ODTE_ORB 5: missing VIX1D -> no trade + alarm/SERVER_ERROR; non-flagged -> SHADOW', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+
+  // Missing 2026-11-24 row at 09:26 ET -> fail closed + alarm
+  await withOrbEnv({ nowEt: `${tradeDate} 09:26:00`, ivRows: makeHarnessIvRows('2026-11-23', { flagged: true }), orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    const alarms = (await query(`SELECT kind FROM amt_tell_alarms WHERE kind = 'ODTE_VIX1D_MISSING'`)).rows;
+    assert.equal(alarms.length, 1);
+    assert.equal((await query(`SELECT id FROM active_setups`)).rows.length, 0);
+    assert.equal(ctx.fake.sent.length, 0);
+    inv(ctx.fake);
+  });
+
+  // Non-flagged day -> SHADOW NON_FLAGGED_DAY, zero broker orders
+  await resetHarnessTables(query);
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows: makeHarnessIvRows('2026-11-24', { flagged: false }), orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    const row = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+    assert.deepEqual(row, { origin_status: 'SHADOW', suppression_reason: 'NON_FLAGGED_DAY' });
+    assert.equal(ctx.fake.sent.length, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('ODTE_ORB 6: opposite position open -> SHADOW OPPOSITE_POSITION_OPEN', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  await enterAndFill(ctx, { side: 'SELL', entryPx: 25050, stopLevel: 25070, type: 'AMT_TELL_SHORT' });
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+  const sentBefore = ctx.fake.sent.length;
+
+  await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+    await runOdteOrbOrdersOnce();
+    const row = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
+    assert.deepEqual(row, { origin_status: 'SHADOW', suppression_reason: 'OPPOSITE_POSITION_OPEN' });
+    assert.equal(ctx.fake.sent.length, sentBefore, 'no broker order sent when opposite position open');
+    inv(ctx.fake);
+  });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

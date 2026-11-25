@@ -210,6 +210,8 @@ const CONTINUATION_TYPES = new Set([
   // 2026-09-15 via a retroactive DeepSeek code review (finding B6) -- informational-only fix,
   // bet_class isn't read for live sizing on this setup today.
   'MOMENTUM_CHASE_MEDIUM_LONG', 'MOMENTUM_CHASE_MEDIUM_SHORT',
+  // ODTE_ORB_LONG/SHORT (2026-11-25, server/services/odteOrbOrders.js): 0DTE opening-range breakout continuation.
+  'ODTE_ORB_LONG', 'ODTE_ORB_SHORT',
 ]);
 const MEAN_REVERSION_OVERRIDE_TYPES = new Set([
   'FAILED_AUCTION_LONG', 'FAILED_AUCTION_SHORT',
@@ -726,7 +728,7 @@ export function resolveSetupType(rawType, lv, { sessionOpenPrice, prevRthClose }
 // and the backstop won ~1 in 5 times (7 of 36 POC_ROTATION_JOIN timeouts since 2026-09-15),
 // mislabeling real designed-exit wins as MARK_TO_MARKET -- which REAL_TRADE_FILTER excludes,
 // silently undercounting real N/EV (test_invariants.mjs check [26]).
-export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_']);
+export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_']);
 
 // AMT_TELL_LONG/SHORT (2026-10-28, Stage 2 of the live node-ladder tell detector, docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md section 11): rows written by server/services/amtTellOrders.js from
 // amt_tell_trades (V1 book, split bar reading). Explicit, sim-only exemption from the LIVE_ROSTER / SETUP_STATUS suppression sets (user authorisation 2026-10-28, decision
@@ -739,7 +741,10 @@ export const isAmtTellType = (setupType) => typeof setupType === 'string' && set
 // as ordinary active_setups rows, SIMULATED account only. Same explicit sim-only exemption as the tell (a forward test, NOT a demonstrated edge: the research has no significant result); off on any non-simulation profile.
 export const VACUUM_EXP_PREFIX = 'VACUUM_EXP_';
 export const isVacuumExpType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VACUUM_EXP_PREFIX);
-export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// ODTE_ORB_LONG/SHORT (2026-11-25, server/services/odteOrbOrders.js, docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md): Sim1-only forward experiment.
+export const ODTE_ORB_PREFIX = 'ODTE_ORB_';
+export const isOdteOrbType = (setupType) => typeof setupType === 'string' && setupType.startsWith(ODTE_ORB_PREFIX);
+export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
  * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).
@@ -748,6 +753,7 @@ export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || is
 export const MARKET_MECHANICS_PREFIXES = Object.freeze([
   'AMT_TELL_',
   'VACUUM_EXP_',
+  'ODTE_ORB_',
   'STOP_SWEEP_',
   'FAILED_SWEEP_REVERSAL_',
   'RTH_FLUSH_',

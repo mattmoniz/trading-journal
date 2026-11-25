@@ -8,7 +8,7 @@ set -a; . ./.env; set +a
 export PGPASSWORD="$DB_PASSWORD"
 P="psql -h ${DB_HOST:-localhost} -U $DB_USER -d $DB_NAME -q -v ON_ERROR_STOP=1"
 pg_dump -h "${DB_HOST:-localhost}" -U "$DB_USER" -d "$DB_NAME" -s \
-  -t order_placements -t active_setups -t gated_candidates -t order_placements_updates -t sierra_chart_reconciliation_log -t order_placements_invariant_baseline -t entry_drift_guard_log \
+  -t order_placements -t active_setups -t gated_candidates -t order_placements_updates -t sierra_chart_reconciliation_log -t order_placements_invariant_baseline -t entry_drift_guard_log -t amt_tell_alarms \
   | sed 's/public\./harness./g' > /tmp/order_path_harness_schema.sql
 $P -c "DROP SCHEMA IF EXISTS harness CASCADE; CREATE SCHEMA harness;"
 $P -f /tmp/order_path_harness_schema.sql > /dev/null

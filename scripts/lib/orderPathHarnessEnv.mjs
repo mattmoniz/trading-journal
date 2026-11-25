@@ -26,5 +26,5 @@ export async function assertIsolated() {
 }
 
 export async function resetHarnessTables(query) {
-  await query(`TRUNCATE harness.order_placements, harness.order_placements_updates, harness.order_placements_invariant_baseline, harness.gated_candidates, harness.sierra_chart_reconciliation_log, harness.active_setups, harness.entry_drift_guard_log RESTART IDENTITY CASCADE`);
+  await query(`TRUNCATE harness.order_placements, harness.order_placements_updates, harness.order_placements_invariant_baseline, harness.gated_candidates, harness.sierra_chart_reconciliation_log, harness.active_setups, harness.entry_drift_guard_log, harness.amt_tell_alarms RESTART IDENTITY CASCADE`);
 }

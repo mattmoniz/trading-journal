@@ -149,6 +149,7 @@ const MARKET_ENTRY_PREFIXES = [
   'ZONE_EDGE_FADE', 'BRACKET_BREAKOUT_',
   'VACUUM_EXP_',   // 2026-11-09: the expansion rule enters at the NEXT bar's open (market), like the tell
   'AMT_TELL_',   // 2026-10-28: the tell enters at the NEXT bar's open (market), not at a level -- a resting limit would be a different trade
+  'ODTE_ORB_',   // 2026-11-25: 0DTE ORB enters at the NEXT bar's open (market) on completed 1m close beyond OR
 ];
 export function wantsMarketEntry(row) {
   if (!MARKET_ENTRY_SETUP_TYPES.has(row.setup_type) && !MARKET_ENTRY_PREFIXES.some(p => row.setup_type.startsWith(p))) return false;

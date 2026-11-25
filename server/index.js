@@ -86,6 +86,7 @@ import { startAmtTellService } from './services/amtTellServiceManager.js';
 import { startAmtTellOrders } from './services/amtTellOrders.js';
 import { startVacuumLiveOrders } from './services/vacuumLiveOrders.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
+import { startOdteOrbOrders, expectedPriorTradingDate } from './services/odteOrbOrders.js';
 import { startTellContextService } from './services/tellContextServiceManager.js';
 import { startVxTaggingJob } from './services/vxTermStructure.js';
 import volatilityRegimeRouter from './routes/volatilityRegime.js';
@@ -805,6 +806,8 @@ httpServer.listen(PORT, () => {
   try { startVacuumLiveOrders(); } catch (err) { console.error('[vacuumLiveOrders] startVacuumLiveOrders failed:', err); }
   // Turn signal (end of the last move / start of a new one) -> Sim1 orders via ordinary active_setups rows VACUUM_EXP_TURN_* (2026-11-09, server/services/turnSignalOrders.js; kill switch TURN_ORDERS.enabled).
   try { startTurnSignalOrders(); } catch (err) { console.error('[turnSignalOrders] startTurnSignalOrders failed:', err); }
+  // 0DTE 'brick by brick' opening-range breakout (2026-11-25, server/services/odteOrbOrders.js; Sim1 only, prereg docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md).
+  try { startOdteOrbOrders(); } catch (err) { console.error('[odteOrbOrders] startOdteOrbOrders failed:', err); }
   // Tell context reader (2026-11-03, read-only, no orders): appends the value-area / LVN / shape context of every live tell fire to tell_context_fires for the Tell tab and the Monitor & Learning page.
   // Fire-and-forget; a failure only means fires are logged without context. See tellContextServiceManager.js and docs/TELL_CONTEXT_OVERLAY_SCOPE_20261103.md.
   try { startTellContextService(); } catch (err) { console.error('[tellContextServiceManager] startTellContextService failed:', err); }
@@ -823,6 +826,32 @@ httpServer.listen(PORT, () => {
   cron.schedule('30 8 * * 1-5', async () => {
     try { await runMorningBriefLogged(); }
     catch (err) { console.error('[morning_brief] Cron error:', err.message); }
+  }, { timezone: 'America/New_York' });
+
+  // Pre-market CBOE IV ingest (VIX1D / VIX prior close) — 8:45 AM ET Mon–Fri + 9:05 AM ET conditional retry
+  // (17:15 nightly runs before CBOE publishes daily CSVs; needed before 09:25 ET ODTE_ORB freshness gate)
+  const runCboeIvIngest = async (label) => {
+    await logProcess(label, async () => {
+      await execAsync('scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/ingest_cboe_iv.py --db', { cwd: process.cwd(), timeout: 120000 });
+      return { count: 1 };
+    });
+  };
+  cron.schedule('45 8 * * 1-5', async () => {
+    try { await runCboeIvIngest('CBOE_IV_INGEST_0845'); }
+    catch (err) { console.error('[cboe_iv_ingest 08:45] Cron error:', err.message); }
+  }, { timezone: 'America/New_York' });
+  cron.schedule('5 9 * * 1-5', async () => {
+    try {
+      const todayET = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+      const priorDate = expectedPriorTradingDate(todayET);
+      const r = await query(
+        `SELECT COUNT(DISTINCT symbol)::int AS cnt FROM iv_daily_history WHERE trade_date = $1 AND symbol IN ('VIX1D', 'VIX') AND close > 0`,
+        [priorDate]
+      );
+      if ((r.rows[0]?.cnt ?? 0) < 2) {
+        await runCboeIvIngest('CBOE_IV_INGEST_0905_RETRY');
+      }
+    } catch (err) { console.error('[cboe_iv_ingest 09:05] Cron error:', err.message); }
   }, { timezone: 'America/New_York' });
 
   // Auto-Import — 4:00 PM ET Mon–Fri (replaces setInterval below)
