@@ -684,6 +684,12 @@ def run_shadow_next():
     p_tr = m_log.predict_proba(tr[FEATURE_COLS].values)[:, 1]
     p_lo = float(np.quantile(p_tr, 0.45))
     p_hi = float(np.quantile(p_tr, 0.55))
+    # Claude audit 2026-11-25: also log the GBM challenger (the only ML arm ahead of always-on in BOTH halves in the J86 explore run)
+    m_gbm = make_gbm_model()
+    m_gbm.fit(tr[FEATURE_COLS].values, tr['y_bin'].values)
+    pg_tr = m_gbm.predict_proba(tr[FEATURE_COLS].values)[:, 1]
+    g_lo = float(np.quantile(pg_tr, 0.45))
+    g_hi = float(np.quantile(pg_tr, 0.55))
 
     # Load rule decisions for agrees_with_rule
     dd_path = os.path.join(MAIN_ROOT, 'scratch', 'onoff_journal', 'decisions_by_direction.jsonl')
@@ -722,9 +728,11 @@ def run_shadow_next():
     aug_panel = build_unit_day_panel(aug_fires, sources)
     target_rows = aug_panel[aug_panel['eff_session_date'].astype(str) == target].copy()
     target_rows['p_hat'] = m_log.predict_proba(target_rows[FEATURE_COLS].values)[:, 1]
+    target_rows['p_gbm'] = m_gbm.predict_proba(target_rows[FEATURE_COLS].values)[:, 1]
 
     # Previous ML state from prior ml_decisions.jsonl if present
     prev_state = {}
+    prev_gbm = {}
     if os.path.exists(ml_path):
         with open(ml_path) as f:
             for line in f:
@@ -732,6 +740,8 @@ def run_shadow_next():
                     rec = json.loads(line)
                     if rec['session_date'] < target:
                         prev_state[rec['unit']] = rec['ml_state']
+                        if rec.get('gbm_state'):
+                            prev_gbm[rec['unit']] = rec['gbm_state']
 
     n_written = 0
     with open(ml_path, 'a') as fh:
@@ -744,6 +754,12 @@ def run_shadow_next():
                 st = 'ON'
             elif p_hat <= p_lo:
                 st = 'BENCHED'
+            pg = float(r.p_gbm)
+            gst = prev_gbm.get(r.unit_dir, 'ON')
+            if pg >= g_hi:
+                gst = 'ON'
+            elif pg <= g_lo:
+                gst = 'BENCHED'
             rule_st = rule_map.get((r.unit_dir, target))
             rec = {
                 'session_date': target,
@@ -755,6 +771,10 @@ def run_shadow_next():
                 'p_lo': round(p_lo, 4),
                 'p_hi': round(p_hi, 4),
                 'model': 'ML_LOGISTIC',
+                'gbm_p_hat': round(pg, 4),
+                'gbm_state': gst,
+                'gbm_p_lo': round(g_lo, 4),
+                'gbm_p_hi': round(g_hi, 4),
                 'decided_at': dt.datetime.now().isoformat(timespec='seconds'),
                 'source': 'engine_b_ml --shadow-next (shadow; no orders)',
             }
