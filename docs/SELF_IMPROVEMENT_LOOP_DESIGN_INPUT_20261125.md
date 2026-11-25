@@ -1,0 +1,28 @@
+# Self-improvement loop: design input (2026-11-25, NOT a prereg)
+
+User asked how "AI recursive self-improvement" can drive the app toward the most profit. Claude's frame: a closed loop
+(propose -> honest test -> keep what beats the champion forward -> repeat); the danger is an automated overfitting machine.
+Argon (Gemini) critique, pasted by the user, adopted as the starting design with Claude's notes. Scope AFTER the Sunday
+2026-11-29 switch go-live; the live switch stack becomes the first champion.
+
+## Adopted (Argon)
+1. 3-tier roster assigned NIGHTLY BY RULE (not by hand-picked names): Tier 1 prop-ready (positive rolling shadow expectancy
+   AND p95 single-trade loss within the prop risk limit), Tier 2 Sim1 / big-account only (positive but losses too big for a
+   $2,000 trailing drawdown), Tier 3 shadow quarantine (benched by default; graduates only on positive shadow results).
+   Nothing is deleted (user: setups rest, they are not dead).
+2. Nightly shadow tournament in scripts/fire_sim/unified_account.py: Book 0 champion; Book 1 zero-tuition (start benched
+   until prior-window shadow > 0); Book 2 prop-sized core; Books 3-4 = the only two challenger slots. Rank by
+   Prop Score = net - 1.5 x max trailing drawdown (the 1.5 is a stated user/business choice, revisit).
+3. Score challengers ONLY on disagreed fires (paired, day-blocked). Fast kill (~10-15 disagreed fires, delta < -1.5 sigma or
+   drawdown worse by > $500); careful promote (>= 25 disagreed fires over >= 15 sessions, delta > 0, day-block CI80 > 0,
+   drawdown <= champion). Thresholds to be set in a prereg, derived from data where possible (hr-003).
+4. Weekly AI review may NOT invent rules from one week: it checks execution drift (Sim1 broker vs fire_sim), tier breaches,
+   tournament promote/kill. Complexity cap: at most 3 live gating layers (day switch, in-day brake / DLL, one regime or
+   signal veto); a new filter must beat and REPLACE a layer (one in, one out).
+
+## Claude's notes before building
+- Argon's figures (S2 + off-day + DLL -$3,135; five units -$7,069 before benching) come from J98, which is UNAUDITED
+  (finished in ~10 min); verify on Sunday before using them.
+- Tier membership must be computed by rolling rules each night; naming winners from this same history is curve fitting.
+- The $400 p95 loss limit and the 1.5 drawdown weight are business choices tied to the prop account rules; label them so.
+- Real / evaluation accounts and the sealed hold-out stay human decisions.
