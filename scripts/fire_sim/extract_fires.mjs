@@ -69,7 +69,7 @@ function entryKindFromRow(r) {
 
 function classifySimExitModel(r) {
   const st = String(r.setup_type);
-  if (st.startsWith('POC_ROTATION_JOIN') || st.startsWith('IB_LOW_PNR') || st.startsWith('OVERNIGHT_ORDERFLOW_')) {
+  if (st.startsWith('POC_ROTATION_JOIN') || st.startsWith('IB_LOW_PNR') || st.startsWith('OVERNIGHT_ORDERFLOW_') || st.startsWith('ODTE_ORB_')) {
     return 'TIMED_STOP_EXPIRY';
   }
   if (st.startsWith('AMT_TELL_')) {

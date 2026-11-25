@@ -292,11 +292,17 @@ def run_sim(
                 side = 1 if int(r.is_long) == 1 else -1
                 exit_model = rec['sim_exit_model']
 
+                st_str = str(r.setup_type)
+                if st_str.startswith('ODTE_ORB_'):
+                    entry_lo, entry_hi = -1e9, 1e9
+                else:
+                    entry_lo, entry_hi = float(r.entry_zone_low), float(r.entry_zone_high)
+
                 for tag in bands_norm:
                     band = live_band(live_delay_s) if tag == 'LIVE' else static_bands[tag]
                     res = simulate_fire_by_model(
                         sec, px, size, t_dec, t_close, side,
-                        float(r.entry_zone_low), float(r.entry_zone_high),
+                        entry_lo, entry_hi,
                         float(r.stop_level), float(r.t1_level),
                         band, exit_model, rth=rth,
                     )

@@ -50,6 +50,8 @@ const STATIC_MM_CANDIDATES = Object.freeze([
   'VACUUM_EXP_SHORT',
   'VACUUM_EXP_TURN_LONG',
   'VACUUM_EXP_TURN_SHORT',
+  'ODTE_ORB_LONG',
+  'ODTE_ORB_SHORT',
 ]);
 
 function round2(v) {

@@ -545,9 +545,11 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     ].copy()
 
     # Blind mask: any SIM_FORWARD_TEST row with trade_date >= addedDate is SEALED (counts only, zero P&L)
+    # Also blind-mask ODTE_ORB_* (prereg docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md) until read at 30 trade days or 2027-01-04.
     registry = dict(load_sim_forward_test())
     reg_added = {st: meta.get('addedDate') for st, meta in registry.items() if meta.get('addedDate')}
     reg_date_series = clean['setup_type'].astype(str).map(reg_added)
+    is_odte_orb_blind = clean['setup_type'].astype(str).str.startswith('ODTE_ORB_') & (clean['trade_date'].astype(str) >= '2026-11-25')
     is_blind = (
         (
             (clean['is_sim_forward'] == True)
@@ -558,6 +560,7 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
             reg_date_series.notna()
             & (clean['trade_date'].astype(str) >= reg_date_series.astype(str))
         )
+        | is_odte_orb_blind
     )
 
     blind_df = clean[is_blind]
@@ -730,11 +733,15 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
     if len(blind_df) > 0:
         for st, g in blind_df[~blind_df['setup_type'].isin(seen_blind)].groupby('setup_type', sort=True):
             r0 = g.iloc[0]
+            is_orb = str(st).startswith('ODTE_ORB_')
+            prereg_val = r0['sim_forward_prereg'] if 'sim_forward_prereg' in r0.index else None
+            added_val = r0['sim_forward_added_date'] if 'sim_forward_added_date' in r0.index else None
+            read_val = r0['sim_forward_read_at'] if 'sim_forward_read_at' in r0.index else None
             blind_streams.append({
                 'setup_type': st,
-                'prereg': str(r0['sim_forward_prereg']) if pd.notna(r0['sim_forward_prereg']) else None,
-                'added_date': str(r0['sim_forward_added_date']),
-                'read_at': int(r0['sim_forward_read_at']) if pd.notna(r0['sim_forward_read_at']) else 60,
+                'prereg': str(prereg_val) if pd.notna(prereg_val) else ('docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md' if is_orb else None),
+                'added_date': str(added_val) if pd.notna(added_val) else ('2026-11-25' if is_orb else None),
+                'read_at': int(read_val) if pd.notna(read_val) else (30 if is_orb else 60),
                 'forward_fires': int(len(g)),
                 'forward_filled': _count_blind_filled(g),
             })

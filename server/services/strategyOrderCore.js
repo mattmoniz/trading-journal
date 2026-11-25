@@ -28,7 +28,7 @@ export async function lastNqClose() {
  * its own stop; reconciliation.checkEntryGates still blocks opposite positions and caps the count at MAX_CONCURRENT_POSITIONS). An open position whose side is unknown counts as busy. */
 export async function isBusyAcrossFamilies(direction = null) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
-  const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
+  const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
   if (d == null) { if (a.rows.length) return true; }
   else if (a.rows.some((r) => !r.setup_type.endsWith(`_${d}`))) return true;                     // an opposite-direction (or unclassifiable) row is open
   const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE`);   // any open broker position on the account (a resolved row whose flatten is still in flight, or another setup)
