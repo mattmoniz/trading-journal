@@ -1,0 +1,74 @@
+{
+  "window": "2023-03-01..2025-05-16 + 2026-06-15..2026-11-24 (non-sealed)",
+  "exitTime": "14:30",
+  "s400": {
+    "stopDist": 400,
+    "n": 64,
+    "netUsd": 12564,
+    "meanUsd": 196.31,
+    "winRate": 53.1,
+    "worstUsd": -802,
+    "maxDdUsd": 2035.5,
+    "stoppedPct": 17.2,
+    "h1": {
+      "n": 32,
+      "netUsd": 6961,
+      "meanUsd": 217.53
+    },
+    "h2": {
+      "n": 32,
+      "netUsd": 5603,
+      "meanUsd": 175.09
+    },
+    "preSeal": {
+      "n": 17,
+      "netUsd": 786.5,
+      "meanUsd": 46.26
+    },
+    "postSeal": {
+      "n": 47,
+      "netUsd": 11777.5,
+      "meanUsd": 250.59
+    }
+  },
+  "s200": {
+    "stopDist": 200,
+    "n": 64,
+    "netUsd": 6881,
+    "meanUsd": 107.52,
+    "winRate": 42.2,
+    "worstUsd": -402,
+    "maxDdUsd": 2082.5,
+    "stoppedPct": 50,
+    "h1": {
+      "n": 32,
+      "netUsd": 4057.5,
+      "meanUsd": 126.8
+    },
+    "h2": {
+      "n": 32,
+      "netUsd": 2823.5,
+      "meanUsd": 88.23
+    },
+    "preSeal": {
+      "n": 17,
+      "netUsd": -228.5,
+      "meanUsd": -13.44
+    },
+    "postSeal": {
+      "n": 47,
+      "netUsd": 7109.5,
+      "meanUsd": 151.27
+    }
+  },
+  "diff_200_minus_400": {
+    "meanUsd": -88.8,
+    "netUsd": -5683,
+    "ci90": [
+      -194.92,
+      8.66
+    ],
+    "h1MeanUsd": -90.73,
+    "h2MeanUsd": -86.86
+  }
+}

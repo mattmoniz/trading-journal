@@ -1,0 +1,95 @@
+{
+  "window": "2023-03-01..2025-05-16 + 2026-06-15..2026-11-24 (non-sealed)",
+  "V0_DESIGNED": {
+    "flagged_days": 221,
+    "days_traded": 190,
+    "days_skipped_cap": 63,
+    "trades_taken": 230,
+    "net_usd": 1485.0,
+    "usd_per_trade": 6.46,
+    "usd_per_flagged_day": 6.72,
+    "win_rate_days": 50.5,
+    "worst_day_usd": -494.5,
+    "max_dd_usd": 3468.0,
+    "h1_usd_per_day": -8.13,
+    "h2_usd_per_day": 21.44,
+    "pre_seal": {
+      "days": 178,
+      "net_usd": 397.5,
+      "usd_per_day": 2.23
+    },
+    "post_seal": {
+      "days": 43,
+      "net_usd": 1087.5,
+      "usd_per_day": 25.29
+    }
+  },
+  "V1_MIDPOINT": {
+    "flagged_days": 221,
+    "days_traded": 214,
+    "days_skipped_cap": 19,
+    "trades_taken": 332,
+    "net_usd": -4333.0,
+    "usd_per_trade": -13.05,
+    "usd_per_flagged_day": -19.61,
+    "win_rate_days": 40.7,
+    "worst_day_usd": -497.5,
+    "max_dd_usd": 6384.25,
+    "h1_usd_per_day": -5.36,
+    "h2_usd_per_day": -33.73,
+    "pre_seal": {
+      "days": 178,
+      "net_usd": -673.75,
+      "usd_per_day": -3.79
+    },
+    "post_seal": {
+      "days": 43,
+      "net_usd": -3659.25,
+      "usd_per_day": -85.1
+    }
+  },
+  "V2_ATR_HALF": {
+    "flagged_days": 221,
+    "days_traded": 217,
+    "days_skipped_cap": 45,
+    "trades_taken": 270,
+    "net_usd": -5409.38,
+    "usd_per_trade": -20.03,
+    "usd_per_flagged_day": -24.48,
+    "win_rate_days": 43.3,
+    "worst_day_usd": -498.62,
+    "max_dd_usd": 7062.12,
+    "h1_usd_per_day": -21.39,
+    "h2_usd_per_day": -27.54,
+    "pre_seal": {
+      "days": 178,
+      "net_usd": -2323.38,
+      "usd_per_day": -13.05
+    },
+    "post_seal": {
+      "days": 43,
+      "net_usd": -3086.0,
+      "usd_per_day": -71.77
+    }
+  },
+  "V1_minus_V0": {
+    "diff_usd_per_day": -26.33,
+    "diff_net_usd": -5818.0,
+    "ci90": [
+      -55.11,
+      0.96
+    ],
+    "h1_diff": 2.77,
+    "h2_diff": -55.16
+  },
+  "V2_minus_V0": {
+    "diff_usd_per_day": -31.2,
+    "diff_net_usd": -6894.38,
+    "ci90": [
+      -56.25,
+      -6.95
+    ],
+    "h1_diff": -13.26,
+    "h2_diff": -48.98
+  }
+}
