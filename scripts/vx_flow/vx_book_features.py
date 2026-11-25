@@ -7,6 +7,8 @@ best ask (bid) never reached it during the minute (= pulled, not traded). Stub p
 Usage: scratch/.venv/bin/python -W ignore scripts/vx_flow/vx_book_features.py [--all]   (default: only depth files not yet processed)"""
 import os, sys, glob, json, numpy as np, pandas as pd
 DEPTH_DIR = '/mnt/c/SierraChart-DTC/Data/MarketDepthData'
+# 2026-11-25: the user opened the VXF27 depth chart in the OTHER Sierra install (C:\\SierraChart), so read both; file names carry the contract, no clash.
+DEPTH_DIRS = [DEPTH_DIR, '/mnt/c/SierraChart/Data/MarketDepthData']
 OUT = os.path.join(os.path.dirname(__file__), '..', '..', 'scratch', 'vx_book'); os.makedirs(OUT, exist_ok=True)
 DT = np.dtype([('t', '<i8'), ('cmd', 'u1'), ('fl', 'u1'), ('no', '<u2'), ('p', '<f4'), ('q', '<u4'), ('r', '<u4')])
 TICK = 0.05
@@ -65,7 +67,7 @@ def process(path):
 
 def main():
     done = set(os.path.basename(p).replace('.parquet', '') for p in glob.glob(os.path.join(OUT, '*.parquet')))
-    files = sorted(glob.glob(os.path.join(DEPTH_DIR, 'VX*_FUT_CFE.*.depth')))
+    files = sorted({os.path.basename(f): f for d in DEPTH_DIRS for f in glob.glob(os.path.join(d, 'VX*_FUT_CFE.*.depth'))}.values(), key=os.path.basename)
     import time
     for f in files:
         key = os.path.basename(f).replace('.depth', '')

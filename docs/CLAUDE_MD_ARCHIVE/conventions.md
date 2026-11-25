@@ -130,6 +130,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-124](#cv-124) Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price.
 - [cv-125](#cv-125) A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first.
 - [cv-126](#cv-126) fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9).
+- [cv-127](#cv-127) After a demote/pause/skip change, verify in the DB that the next event still wrote an active_setups SHADOW row; SKIPPED_DEMOTED wrote none (cv-125).
+- [cv-128](#cv-128) Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire.
 
 ---
 
@@ -839,3 +841,15 @@ Three traps found 2026-11-22 (Claude, Sunday session), all of which produced wro
 - **fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9).**
 
 2026-11-23 (J36/J38, found by Claude because the bar replay said +$47 / fire and the tick replay -$5 on the same trades). scripts/msm/fire_sim.py simulate_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, ...) fills IMMEDIATELY only if the arrival tick is inside [entry_lo, entry_hi] or on the favourable side; otherwise it waits for price to come back = a LIMIT order. Passing entry_lo = entry_hi = the signal close therefore simulates a limit at the signal close: breakouts that keep running never fill, and the fills that happen are the adverse pullbacks. For a market entry pass an open zone (-1e9, 1e9). J36 conclusions survived the fix; the J38 hold-to-close breakout flipped from -$23 to +$44 / fire. Whenever a bar-replay and tick-replay of the same trades disagree by more than slippage, find the cause before accepting either.
+
+<a id="cv-127"></a>
+
+- **After a demote/pause/skip change, verify in the DB that the next event still wrote an active_setups SHADOW row; SKIPPED_DEMOTED wrote none (cv-125).**
+
+2026-11-25: after the 11-24 manual demotion, liquidity-pull events were marked SKIPPED_DEMOTED in vacuum_live_events but strategyOrderCore.considerEventEntries wrote NO active_setups row, so ~20 fires were invisible to shadow views, fire_sim and every model; the 11-24 memory note said rows 'keep being written' without a DB check. Fix: demoted fires write a SHADOW row (suppression GUARD_SIM1_DEMOTED, demotedShadowSql). Rule: after any demote / pause / skip change, query that the next event produced an active_setups row (SHADOW) before saying records continue.
+
+<a id="cv-128"></a>
+
+- **Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire.**
+
+2026-11-25: Claude told the user the 0DTE breakout was 'skipped by the $500 cap' because price traded above the opening-range high; no 1-min bar had CLOSED beyond the range, so the close-based rule never fired. Before saying a setup fired, was skipped or would have paid, re-run its exact trigger (close vs wick, bar-start stamps cv-118) on the bars.

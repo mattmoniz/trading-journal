@@ -9,8 +9,8 @@ Trading journal: React (Vite :3000) + Express (:3002) + PostgreSQL `trading_jour
 ## Dev workflow
 
 - Start `./start.sh` (kills stale processes, starts server + client, re-creates the `pre-commit` hook symlink); stop `./stop.sh` or `fuser -k 3002/tcp`; restart `./restart.sh` (wrapper around `start.sh`).
-- Single-instance server takeover lives ONLY in `scripts/lib/server-lifecycle.sh`, sourced by `start.sh`, `restart.sh`, `stop.sh` and `scripts/dev-server-guard.sh`; never reimplement it in a new entry point. (dw-001)
-- `git commit` runs `scripts/git-hooks/pre-commit` (symlinked from `.git/hooks/`), blocking 7 hardcoded-threshold patterns (`scripts/hardcoded-threshold-patterns.sh`, shared with the Stop hook) and the CLAUDE.md cap. Exception: `ALLOW_HARDCODED=1 git commit`.
+- Server takeover lives ONLY in `scripts/lib/server-lifecycle.sh` (sourced by start/restart/stop.sh and dev-server-guard.sh); never reimplement it. (dw-001)
+- `git commit` runs `scripts/git-hooks/pre-commit`: blocks 7 hardcoded-threshold patterns (`scripts/hardcoded-threshold-patterns.sh`) and the CLAUDE.md cap; override `ALLOW_HARDCODED=1`.
 - Server only `npm run server` (`scripts/dev-server-guard.sh`: stops systemd and stale node; no nodemon, so apply `server/` edits with `./restart.sh` while flat); client only `npm run client`.
 - DB: `server/schema.sql` is a `pg_dump --schema-only` snapshot (regen command in [ARCHITECTURE.md](ARCHITECTURE.md#schema-source-of-truth)); drifts without a regen; when unsure query `information_schema`.
 
@@ -89,6 +89,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/hard_rules.md`, anchor = the id
 - A strict 'unknown broker order' halt is only usable on an account kept free of unrelated resting orders; clear clutter in Sierra, don't soften the halt. (hr-069)
 - price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates (ticks are right); validate bars by tick RTH high/low vs the DB, never by DB volume. (hr-070)
 - Before ./restart.sh check `ps -ef | grep start.sh`: a leftover supervisor from a backgrounded restart spawns a 2nd server. Kill it by PID, ./stop.sh, then one ./start.sh. (hr-071)
+- An on/off, promotion or recovery rule's count floors must scale to each unit's own fire rate; a fixed 20-fires floor starved the tell (benched 369/398 days, J94). (hr-072)
 
 ## Conventions
 
@@ -220,6 +221,8 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Judge VACUUM_EXP on broker P&L: its active_setups.actual_pnl pairs the real entry fill with the detector's exit price. (cv-124)
 - A Sim1 pause writing no active_setups row starves fire_sim forward trackers (extract_fires.mjs reads only active_setups); feed them first. (cv-125)
 - fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9). (cv-126)
+- After a demote/pause/skip change, verify in the DB that the next event still wrote an active_setups SHADOW row; SKIPPED_DEMOTED wrote none (cv-125). (cv-127)
+- Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire. (cv-128)
 
 ## Collaboration
 
@@ -259,13 +262,13 @@ Research/system index: `docs/CLAUDE_MD_ARCHIVE/where_to_look.md` (grep before bu
 - Sierra Chart DTC order placement: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); account via `config/dtc-accounts/*.env`. (wl-015)
 - Phone page: `server/public/quick-check.html` (`GET /quick-check`, Cloudflare tunnel exact-path allowlist); reads `active_setups`, not `trades`; its Monitor tab = the Monitor & Learning page (cv-110). (wl-023)
 - Level fade alpha engine (suppression, `keepLevels`, sizing): `server/routes/acd.js` ~5205-7300; sizing now `computeSizeMultiplier()` in `server/services/touchQuality.js`. (wl-024)
-- DB protocols: `docs/DB_MIGRATION_PROTOCOL.md` before any `ALTER TABLE`, bulk `UPDATE` or backfill; any script creating a `*_backup_*` table adds its entry to `docs/DB_BACKUP_CATALOG.md` in the same commit. (wl-067, wl-068)
+- DB: `docs/DB_MIGRATION_PROTOCOL.md` before ALTER / bulk UPDATE / backfill; a `*_backup_*` table gets a `docs/DB_BACKUP_CATALOG.md` entry in the same commit. (wl-067, wl-068)
 
 ## Documentation maintenance
 
-CLAUDE.md and `ARCHITECTURE.md` are the next session's handoff. When the `Stop` hook flags a structural change without a doc update, update in the SAME session (original: `docs/CLAUDE_MD_ARCHIVE/doc_maintenance.md`):
-- Route/service/DB-table or dashboard-component change -> ARCHITECTURE.md's tables; table change -> regenerate `server/schema.sql` (command in ARCHITECTURE.md). One architecture doc only, `/ARCHITECTURE.md`; never a `docs/` copy.
-- New rule -> ONE line (<=200 chars): `python3 scripts/claude_md_add_rule.py <hard_rules|conventions|collaboration> "<line>" --full <file>`. Pre-commit blocks >40 KB / 300 lines (`ALLOW_CLAUDE_MD_GROWTH=1` with a reason).
-- Results, incidents and numbers go to `scripts/record_claim.mjs`, `scripts/flag_decision.mjs`, `docs/OPEN_THREADS.md` (unfinished work, stale stats, before the session ends), not CLAUDE.md. `docs/KNOWN_ISSUES.md`: keep current.
+CLAUDE.md + `ARCHITECTURE.md` are the handoff; when the Stop hook flags a structural change, update them the SAME session (`docs/CLAUDE_MD_ARCHIVE/doc_maintenance.md`):
+- Route/service/table/dashboard change -> ARCHITECTURE.md tables; table change -> regenerate `server/schema.sql`. One architecture doc (`/ARCHITECTURE.md`), no `docs/` copy.
+- New rule -> ONE line: `python3 scripts/claude_md_add_rule.py <section> "<line>" --full <file>`; pre-commit blocks >40 KB / 300 lines.
+- Results / incidents / numbers -> `record_claim.mjs`, `flag_decision.mjs`, `docs/OPEN_THREADS.md` (before session end), never CLAUDE.md; keep `docs/KNOWN_ISSUES.md` current.
 - Point-in-time specs (`MONTE_CARLO_SPEC*.md`, `BACKTESTING_PLAYBOOK.md`, `*_parked.md`) are proposals, not live state.
-- **A change that supersedes code, data or docs cleans up what it replaces in the same session** (stale descriptions, dead constants, scratch files, superseded DB rows, reverted-change temp files); strike resolved OPEN_THREADS items with "Resolved <date>".
+- **A superseding change cleans up what it replaces the same session** (stale docs, dead constants, scratch, superseded rows); strike resolved OPEN_THREADS items "Resolved <date>".

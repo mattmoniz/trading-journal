@@ -75,6 +75,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [hr-069](#hr-069) A strict, fail-closed reconciliation halt on "any broker order unknown to this app" is only usable if the real broker account …
 - [hr-070](#hr-070) price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates (ticks are right); validate bars by tick RTH high/low vs the DB, never by DB volume. (2026-11-03)
 - [hr-071](#hr-071) Before ./restart.sh, check ps -ef | grep start.sh: a leftover supervisor from an earlier backgrounded restart respawns children and makes a 2nd server. Kill by PID, ./stop.sh, one ./start.sh. (hr-071)
+- [hr-072](#hr-072) An on/off, promotion or recovery rule's count floors must scale to each unit's own fire rate; a fixed 20-fires floor starved the tell (benched 369/398 days, J94).
 
 ---
 
@@ -458,3 +459,9 @@ Found 2026-11-03 while building the hold-out bar files: `price_bars_primary` RTH
 <a id="hr-071"></a>
 
 - **Before any `./restart.sh`, list older `start.sh` supervisors with `ps -ef | grep start.sh`: a surviving supervisor from an earlier backgrounded restart RESPAWNS its children and builds a second server chain.** Found 2026-11-09 01:46 ET: the 2026-11-08 backgrounded `./restart.sh` left its `start.sh` loop alive (pid 443747, still the "running background shell"). The next `./restart.sh` killed the old node server, the old supervisor immediately started a new `concurrently`/nodemon/node chain, and `restart.sh` started its own: two `node server/index.js` (different parents), EADDRINUSE retry loops on 3002, Vite moved to 3001. A readiness probe on `/api/sierra-chart/summary` also lied, because it matched the OLD server for the few seconds before it died, and a `grep ARMED` also matches DISARMED. Fix used: kill every `start.sh` supervisor PID by number (not `pkill -f`), `./stop.sh` (it hands 3002 back to the systemd instance), confirm no node/vite/start.sh remain and ports are free, then ONE `./start.sh` in the background (no trailing `&`), then verify exactly one `node server/index.js`, `killSwitch.armed` with `armedBy auto-rearm-on-simulation-boot`, a clean reconciliation report and `connectionHealth.live`. Extends hr-017 (that one covers the tool-timeout detach; this one covers the leftover-supervisor respawn).
+
+<a id="hr-072"></a>
+
+- **An on/off, promotion or recovery rule's count floors must scale to each unit's own fire rate; a fixed 20-fires floor starved the tell (benched 369/398 days, J94).**
+
+2026-11-25, J94 (look 549): the W5/C5/U7 day switch (switch_day_replay.simulate_day_switch) required >= 20 fires in the last 7 active days to un-bench. The AMT tell fires ~2.2/day/direction, so it reached 20 in only 9-18% of 7-day windows; once benched in 2023 it stayed benched 369/398 days and missed +$3k of 2024-25 longs (always-on +$3,400 vs switch -$1,194). Any count floor in an on/off, promotion or recovery rule must scale to the unit's own causal fire rate (J95 S2: floor = max(min, round(k * rolling-60d median fires per window))); test each such rule on the slowest unit it governs.

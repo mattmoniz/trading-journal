@@ -29,8 +29,44 @@ import first_two_tell as FT  # noqa: E402
 import engine_b_ml as EB  # noqa: E402
 
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+DATA_ROOT = ROOT if os.path.exists(os.path.join(ROOT, 'scratch', 'fire_sim')) else os.path.abspath(os.path.join(ROOT, '..', 'trading-journal'))
 OUT = os.path.join(ROOT, 'scratch', 'onoff_journal', 'unified_account.json')
 FORWARD_START = '2026-11-25'
+
+
+def load_exit_variants(fire_ids):
+    """Load causal, already-simulated Model T per-fire exit variants (no frozen forward tests, no sealed window)."""
+    import pandas as pd
+    variants = []
+    fdir = os.path.join(DATA_ROOT, 'scratch', 'fire_sim')
+    # Claude audit 2026-11-25: apply only the EXIT CHANGE (variant - the study's own baseline A0) on top of the current fire_sim LIVE $,
+    # so a simulator-version difference between the study and today's outcomes (988 fires, up to $19.5) never leaks into the chip.
+    live = pd.read_parquet(os.path.join(fdir, 'fire_sim_outcomes.parquet'), columns=['id', 'dollars_LIVE'])
+    live = {int(i): float(v) for i, v in zip(live['id'], live['dollars_LIVE'])}
+    p_2c = os.path.join(fdir, 'vix1d_exit_width_rows_amend1.parquet')
+    if os.path.exists(p_2c):
+        df = pd.read_parquet(p_2c, columns=['id', 'A0', 'W']).dropna(subset=['id', 'W', 'A0'])
+        mp = {int(r.id): round(live[int(r.id)] + float(r.W) - float(r.A0), 1) for r in df.itertuples() if int(r.id) in fire_ids and int(r.id) in live}
+        if mp:
+            variants.append({
+                'key': 'vix1d_width',
+                'label': '0DTE exit width (2C)',
+                'note': 'Stop & target width scaled by prior-close VIX1D/VIX tercile (trailing 250d, causal; history 2026-07-09..11-20 only, not updated nightly; failed its prereg: look 535)',
+                'map': mp,
+            })
+    p_2d = os.path.join(fdir, 'vix1d_target_only_rows.parquet')
+    if os.path.exists(p_2d):
+        df = pd.read_parquet(p_2d, columns=['id', 'terc', 'A0', 'TW']).dropna(subset=['id', 'TW', 'A0'])
+        df = df[df['terc'] == 'HIGH']
+        mp = {int(r.id): round(live[int(r.id)] + float(r.TW) - float(r.A0), 1) for r in df.itertuples() if int(r.id) in fire_ids and int(r.id) in live}
+        if mp:
+            variants.append({
+                'key': 'vix1d_target',
+                'label': '0DTE target widen (2D)',
+                'note': 'Target widened on high VIX1D/VIX days, designed stop kept (trailing 250d, causal; history 2026-07-09..11-20 only; failed its prereg: look 536)',
+                'map': mp,
+            })
+    return variants
 
 
 def unit_dir_of(df):
@@ -76,6 +112,14 @@ def build(window_end):
     f['off_for_day'] = f['id'].astype(int).isin(off_ids)
     f['decision'] = np.where(~f['day_on'], 'BENCHED_TODAY', np.where(f['off_for_day'], 'OFF_FOR_DAY', 'TAKEN'))
     f['taken'] = f['decision'] == 'TAKEN'
+    # Phase 2 per-signal skip model (shadow, walk-forward OOS 2026-09-03..; audited look 548): per-fire skip flag where scored.
+    p2 = os.path.join(DATA_ROOT, 'scratch', 'fire_sim', 'signal_skip_oos_rows.parquet')
+    f['p2_skip'] = False
+    if os.path.exists(p2):
+        import pandas as pd
+        o = pd.read_parquet(p2, columns=['id', 'skip_P2_GBM'])
+        sk = set(o.loc[o['skip_P2_GBM'].astype(bool), 'id'].astype(int))
+        f['p2_skip'] = f['id'].astype(int).isin(sk)
     f['pnl'] = f['dollars_LIVE'].astype(float)
     f['pnl_unified'] = np.where(f['taken'], f['pnl'], 0.0)
     return f, all_days
@@ -104,7 +148,41 @@ def summarise(f, all_days):
     tot = lambda g: {'fires': int(len(g)), 'taken': int(g['taken'].sum()),  # noqa: E731
                      'allOn': round(float(g['pnl'].sum()), 2), 'unified': round(float(g['pnl_unified'].sum()), 2),
                      'days': int(g['eff_session_date'].nunique())}
+    # Compact per-fire rows so the Models tab card can follow the tab's range + stream toggles (user 2026-11-25 "Can you add these toggles to it").
+    # Row: [session date, HH:MM, setup-type index, decision bits (1 day-benched | 2 off-for-day | 4 phase-2 skip), pnl, unit index]
+    types = sorted(f['setup_type'].astype(str).unique().tolist())
+    units = sorted(f['unit_dir'].astype(str).unique().tolist())
+    ti = {t: i for i, t in enumerate(types)}
+    ui = {u: i for i, u in enumerate(units)}
+    # decision bits: 1 = day switch benched, 2 = off for the day, 4 = phase 2 skip (the card ORs the bits of the models the user toggles on)
+    fs = f.sort_values(['eff_session_date', 'fired_ts', 'id'])
+    fire_rows = [[str(r.eff_session_date), str(r.fired_ts)[11:16], ti[str(r.setup_type)], int((not r.day_on)) | (2 if r.off_for_day else 0) | (4 if r.p2_skip else 0), round(float(r.pnl), 1), ui[str(r.unit_dir)]]
+                 for r in fs.itertuples()]
+    fids = set(fs['id'].astype(int))
+    exit_variants = load_exit_variants(fids)
+    exit_models = [{'key': v['key'], 'label': v['label'], 'note': v['note'], 'covered': len(v['map'])} for v in exit_variants]
+    exit_pnl = {v['key']: [v['map'].get(int(fid), None) for fid in fs['id']] for v in exit_variants}
+    # Live "today" support for the Models tab card (user 2026-11-25 "I cant see the fires live"): setup_type|session -> unit, and the
+    # latest day-switch calls (decisions_by_direction.jsonl, written each morning / evening for the coming session).
+    tu = {}
+    for (t, ss), g in f.groupby([f['setup_type'].astype(str), f['sess'].astype(str)]):
+        tu[t + '|' + ss] = g['unit_dir'].astype(str).mode().iloc[0]
+    dec_path = os.path.join(DATA_ROOT, 'scratch', 'onoff_journal', 'decisions_by_direction.jsonl')
+    today_dec, today_sess = {}, None
+    if os.path.exists(dec_path):
+        recs = [json.loads(l) for l in open(dec_path) if l.strip()]
+        if recs:
+            today_sess = max(r['session_date'] for r in recs)
+            today_dec = {r['unit']: r['state'] for r in recs if r['session_date'] == today_sess}
     return {
+        'typeUnit': tu,
+        'todayDecisions': {'session': today_sess, 'states': today_dec},
+        'p2Window': '2026-09-03..' + (str(f.loc[f['p2_skip'], 'eff_session_date'].max()) if f['p2_skip'].any() else ''),
+        'types': types,
+        'units': units,
+        'fires': fire_rows,
+        'exitModels': exit_models,
+        'exitPnl': exit_pnl,
         'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
         'layers': ['Day switch (W5/C5/U7, family x direction x session)',
                    'Off for the day (1 run-over OR 2 losses OR 1 big loss; closed losses only)'],
@@ -126,13 +204,14 @@ def summarise(f, all_days):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--window-end', default=(dt.date.today() + dt.timedelta(days=1)).isoformat())
+    ap.add_argument('--out', default=OUT)
     a = ap.parse_args()
     f, days = build(a.window_end)
     out = summarise(f, days)
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    with open(OUT, 'w') as fh:
-        json.dump(out, fh, indent=1)
-    print(f"unified_account: {out['window']} replay={out['replay']} forward={out['forward']} -> {OUT}")
+    os.makedirs(os.path.dirname(a.out), exist_ok=True)
+    with open(a.out, 'w') as fh:
+        json.dump(out, fh, separators=(',', ':'))
+    print(f"unified_account: {out['window']} replay={out['replay']} forward={out['forward']} -> {a.out}")
 
 
 if __name__ == '__main__':

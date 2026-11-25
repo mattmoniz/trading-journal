@@ -26,6 +26,11 @@ export async function lastNqClose() {
  * broker position is open (the original one-position-at-a-time rule). With a direction (1 / -1 / 'LONG' / 'SHORT'; user 2026-11-12: "If a trade is open and another fires in
  * the same direction ... let the second trade fire"): busy only when an ACTIVE row or an open position is in the OPPOSITE direction, so same-direction trades stack (each keeps
  * its own stop; reconciliation.checkEntryGates still blocks opposite positions and caps the count at MAX_CONCURRENT_POSITIONS). An open position whose side is unknown counts as busy. */
+/** Pure (exported for the test): turn a strategy service's ACTIVE INSERT into its SHADOW-counterfactual twin for a Sim1-demoted type; null if the shape is unexpected. */
+export function demotedShadowSql(sql) {
+  if (typeof sql !== 'string' || sql.split("'ACTIVE','ACTIVE'").length !== 2 || sql.split(',$5,NULL,').length !== 2) return null;
+  return sql.replace("'ACTIVE','ACTIVE'", "'ACTIVE','SHADOW'").replace(',$5,NULL,', ",$5,'GUARD_SIM1_DEMOTED',");
+}
 export async function isBusyAcrossFamilies(direction = null) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
   const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
@@ -122,7 +127,17 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));
       const { sql, params, setupType, entryAt, stop, t1 } = buildInsert(e, fireTags);
       // Hydrogen J24 QA finding 2 (2026-11-22): never insert an ACTIVE row for a Sim1 step-down DEMOTED type (the order would be refused and the orphan ACTIVE row would block other trades via isBusy).
-      if (getSim1StepdownState().demoted.has(setupType)) { await query(`UPDATE ${eventTable} SET order_state = 'SKIPPED_DEMOTED' WHERE id = $1 AND order_state IS NULL`, [e.id]); state.skipped++; continue; }
+      // 2026-11-25 (user: demoted liquidity pulls were invisible as shadow trades and to every model, cv-125): a DEMOTED type still gets its row,
+      // written as a SHADOW counterfactual (origin SHADOW, suppression GUARD_SIM1_DEMOTED) so it is never ordered, never counts in isBusy (origin ACTIVE only),
+      // and syncEventExits resolves it with the detector's outcome (guardShadow path). If the INSERT shape is not the expected one, fall back to the old skip.
+      if (getSim1StepdownState().demoted.has(setupType)) {
+        const shadowSql = demotedShadowSql(sql);
+        if (!shadowSql) { await query(`UPDATE ${eventTable} SET order_state = 'SKIPPED_DEMOTED' WHERE id = $1 AND order_state IS NULL`, [e.id]); state.skipped++; continue; }
+        const sIns = await query(shadowSql, params);
+        const sid = sIns.rows[0]?.id ?? (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [e.trade_date, setupType, entryAt])).rows[0]?.id;
+        await query(`UPDATE ${eventTable} SET order_state = 'SKIPPED_DEMOTED', active_setup_id = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, sid ?? null]);
+        state.skipped++; console.log(`[${logName}] ${setupType} DEMOTED -> SHADOW row setup_id=${sid} (event #${e.id})`); continue;
+      }
       const ins = await query(sql, params);
       const id = ins.rows[0]?.id ?? (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [e.trade_date, setupType, entryAt])).rows[0]?.id;
       if (!id) { await query(`UPDATE ${eventTable} SET order_state = 'SKIPPED_DUP' WHERE id = $1`, [e.id]); continue; }
