@@ -5100,9 +5100,14 @@ function onoffShadowBox(d) {
     + monKpi('Calls for ' + monEsc(o.decisionsFor), (o.onCount || 0) + ' ON / ' + (o.benchedCount || 0) + ' benched', (o.sessionsCollected || 0) + '/' + (o.sessionsNeeded || 30) + ' sessions to the read')
     + monKpi('Level lock (' + monEsc(ll.session || '-') + ')', (ll.wouldLock || 0) + ' would block', 'of ' + (ll.signals || 0) + ' signals · random arm ' + (ll.randomSkip || 0))
     + monKpi('Run-over rule (' + monEsc(ro.session || '-') + ')', (ro.wouldBench || 0) + ' would bench', (ro.runOver || 0) + ' run-over signals · ' + (ro.runOverSessions || 0) + '/' + (ro.runOverSessionsNeeded || 40) + ' run-over days')
+    + (o.inDay ? monKpi('Off-for-the-day rule (' + monEsc(o.inDay.session) + ')', (o.inDay.wouldTurnOff || 0) + ' would skip', 'of ' + (o.inDay.signals || 0) + ' signals · ' + (o.inDay.bigLoss || 0) + ' big losses · random arm ' + (o.inDay.randomSkip || 0)) : '')
     + '</div>';
+  const bd = o.byDirection;
+  const dirList = bd ? '<div style="font-size:12px;color:#94a3b8;margin-top:8px">By direction, calls for ' + monEsc(bd.decisionsFor) + ': ' + (bd.onCount || 0) + ' ON / ' + (bd.benchedCount || 0) + ' benched</div>' + (bd.units || []).map(f => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
+    + '<span style="color:var(--text)">' + monEsc(f.name) + '</span>'
+    + '<span><b style="color:' + (f.state === 'ON' ? '#22c55e' : '#94a3b8') + '">' + f.state + '</b> <span style="color:#94a3b8;font-size:12px">' + f.losingDays + '/' + f.daysSeen + ' losing days</span></span></div>').join('') : '';
   const det = (o.rule ? '<div>' + monEsc(o.rule) + '</div>' : '') + nx;
-  return monBox('oo-box', T, kpis + '<div class="mon-sub">' + fam + '</div>' + monCardDet('oo-det', 'Details &amp; next step', det), {
+  return monBox('oo-box', T, kpis + '<div class="mon-sub">' + fam + '</div>' + monCardDet('oo-det', 'Details &amp; next step', det + (dirList ? '<div class="mon-sub">' + dirList + '</div>' : '')), {
     status: (o.onCount || 0) + ' ON · ' + (o.benchedCount || 0) + ' benched · ' + (o.sessionsCollected || 0) + '/' + (o.sessionsNeeded || 30) + ' sessions',
     badge: 'Shadow · no orders',
     badgeColor: '#14b8a6',

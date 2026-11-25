@@ -8,13 +8,13 @@ const readJsonl = async (f) => { try { return (await readFile(DIR + f, 'utf8')).
 const pretty = (u) => String(u).replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ').replace('STRUCTURE|CONTINUATION_LEGACY|', 'Continuation ').replace('STRUCTURE|VALUE_FADE|', 'Structure fades ').replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex');
 
 export const ONOFF_NEXT = {
-  review: 'Forward shadow record from 2026-11-25: each family gets an ON / BENCHED call per session (day rule W5/C5/U7, frozen), every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
-  ifConfirmed: 'A family whose ON days beat its BENCHED days AND a random switch in both halves -> the switch controls its live Sim1 orders (user go); the run-over rule for RTH level fades needs >= 20 run-over sessions per half.',
+  review: 'Forward shadow record from 2026-11-25: each family, and each family x direction, gets an ON / BENCHED call per session (day rule W5/C5/U7, frozen); the in-day rule (1 run-over OR 2 losses OR 1 big loss -> off for the session) is tagged on every setup; every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
+  ifConfirmed: 'A family (or family x direction) whose ON days beat its BENCHED days AND a random switch in both halves -> the switch controls its live Sim1 orders (user go); the run-over rule for RTH level fades needs >= 20 run-over sessions per half.',
   ifFailed: 'A family whose switch does not beat random at 60 sessions stays always-on (only the step-down benches it); the rule is parked, not retired.',
 };
 
 export async function onoffShadowSummary() {
-  const [dec, lock, ft] = await Promise.all([readJsonl('decisions.jsonl'), readJsonl('level_lock_tags.jsonl'), readJsonl('first_two_tags.jsonl')]);
+  const [dec, lock, ft, dd, ib] = await Promise.all([readJsonl('decisions.jsonl'), readJsonl('level_lock_tags.jsonl'), readJsonl('first_two_tags.jsonl'), readJsonl('decisions_by_direction.jsonl'), readJsonl('inday_rule_tags.jsonl')]);
   if (!dec.length) return { state: 'NO_DATA', next: ONOFF_NEXT };
   const sessions = [...new Set(dec.map((r) => r.session_date))].sort();
   const latest = sessions[sessions.length - 1];
@@ -30,7 +30,17 @@ export async function onoffShadowSummary() {
   const ftLast = ft.length ? ft.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
   const fl = ft.filter((r) => r.session_date === ftLast);
   const roSessions = [...new Set(ft.filter((r) => r.sig_class === 'RUN_OVER').map((r) => r.session_date))].length;
+  // Addition 2 (2026-11-25): per-direction day calls + the user's in-day rule (1 run-over OR 2 losses OR 1 big loss -> off for the session)
+  const ddLast = dd.length ? dd.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
+  const byDir = dd.filter((r) => r.session_date === ddLast).map((r) => {
+    const p = r.inputs_last7_day_pnl || [];
+    return { unit: r.unit, name: pretty(r.unit), state: r.state, losingDays: p.filter((x) => x < 0).length, daysSeen: p.length };
+  }).sort((a, b) => (a.state === b.state ? a.name.localeCompare(b.name) : a.state === 'ON' ? -1 : 1));
+  const ibLast = ib.length ? ib.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
+  const il = ib.filter((r) => r.session_date === ibLast);
   return {
+    byDirection: ddLast ? { decisionsFor: ddLast, onCount: byDir.filter((t) => t.state === 'ON').length, benchedCount: byDir.filter((t) => t.state === 'BENCHED').length, units: byDir } : null,
+    inDay: ibLast ? { session: ibLast, signals: il.length, wouldTurnOff: il.filter((r) => r.would_turn_off).length, bigLoss: il.filter((r) => r.big_loss).length, randomSkip: il.filter((r) => r.random_skip).length, units: new Set(il.filter((r) => r.would_turn_off).map((r) => r.unit)).size } : null,
     state: 'OK', next: ONOFF_NEXT, decisionsFor: latest, sessionsCollected: sessions.length, sessionsNeeded: 30,
     onCount: today.filter((t) => t.state === 'ON').length, benchedCount: today.filter((t) => t.state === 'BENCHED').length, families: today,
     levelLock: { session: lockLast, signals: ll.length, wouldLock: ll.filter((r) => r.would_lock).length, randomSkip: ll.filter((r) => r.random_skip).length, totalTagged: lock.length },

@@ -84,6 +84,59 @@ def main():
     except Exception as ex:
         print('first-two tags FAILED (non-fatal):', ex)
     print(f'first-two tags: {n_ft} for {last_sd}')
+
+    # 2026-11-25 07:30 ET addition 2 (user: "lets do that [split by direction] but again if a setup is getting run through once or twice, or in a big way,
+    # we turn it off"): separate file so rows 177 / 179 stay frozen. Units = family x DIRECTION x session.
+    #  (a) day-level come-and-go call per (family, direction) for the next session (same frozen W5/C5/U7 rule);
+    #  (b) the user's in-day rule per (family, direction, session): off for the rest of the session after 1 RUN_OVER (J84 RO_2D) OR 2 losses OR 1 BIG loss
+    #      (loss larger than the trailing P90 of that pool's prior losses, causal, >= 15 prior losses), via first_two_tell's BASE_PLUS_RO1 arm with
+    #      big losses counted as run-over triggers. Tags only; no orders.
+    dd_path = os.path.join(OUT, 'decisions_by_direction.jsonl'); have_dd = load_keys(dd_path, lambda r: (r['unit'], r['session_date'])); n_dd = 0
+    d['dir'] = np.where(d['setup_type'].astype(str).str.contains('_LONG'), 'LONG', np.where(d['setup_type'].astype(str).str.contains('_SHORT'), 'SHORT', 'NA'))
+    d['unit_dir'] = d['switching_family'].astype(str) + '|' + d['dir'] + '|' + d['sess'].astype(str)
+    with open(dd_path, 'a') as fh:
+        for unit, g in d.groupby('unit_dir'):
+            recent = g[g['eff_session_date'].astype(str) >= str((pd.Timestamp(target) - pd.Timedelta(days=45)).date())]
+            if len(recent) == 0 or (unit, target) in have_dd: continue
+            dummy = g.iloc[[-1]].copy(); dummy['eff_session_date'] = target; dummy['y'] = 0.0; dummy['exit_abs'] = pd.Timestamp('2100-01-01'); dummy['id'] = -1
+            day_df, _ = SD.simulate_day_switch(pd.concat([g, dummy], ignore_index=True), w_down=W_DOWN, c_min=C_MIN, w_up=W_UP, all_trading_days=all_days)
+            st = day_df[day_df['eff_session_date'] == target]
+            if len(st) == 0: continue
+            hist = day_df[day_df['eff_session_date'] < target].tail(7)
+            fh.write(json.dumps({'session_date': target, 'unit': unit, 'state': 'ON' if bool(st['on'].iloc[0]) else 'BENCHED', 'rule': f'day_hys W{W_DOWN} C{C_MIN} U{W_UP} by direction',
+                                 'inputs_last7_day_pnl': [round(float(v), 2) for v in hist['day_pnl']], 'decided_at': dt.datetime.now().isoformat(timespec='seconds')}) + '\n'); n_dd += 1
+    ib_path = os.path.join(OUT, 'inday_rule_tags.jsonl'); have_ib = load_keys(ib_path, lambda r: r['id']); n_ib = 0
+    try:
+        e2 = FT.classify_signals_causally(FT.load_enriched_fires())
+        e2['dir'] = np.where(e2['setup_type'].astype(str).str.contains('_LONG'), 'LONG', np.where(e2['setup_type'].astype(str).str.contains('_SHORT'), 'SHORT', 'NA'))
+        e2 = e2.sort_values(['eff_session_date', 'fired_ts', 'id']).reset_index(drop=True)
+        # BIG loss: loss larger than the trailing P90 of prior losses in the same distribution pool (causal: prior sessions only, >= 15 prior losses)
+        e2['is_loss'] = e2['sig_class_2d'].isin(['RUN_OVER', 'FAIR-FIGHT'])
+        big = np.zeros(len(e2), bool)
+        for pool, g in e2.groupby('dist_pool'):
+            sess_sorted = sorted(g['eff_session_date'].astype(str).unique())
+            for sd_ in sess_sorted:
+                prior = g[(g['eff_session_date'].astype(str) < sd_) & g['is_loss']]['y']
+                if len(prior) < 15: continue
+                thr = np.quantile(-prior.values, 0.90)
+                idx = g.index[(g['eff_session_date'].astype(str) == sd_) & g['is_loss'] & (-g['y'] > thr)]
+                big[idx] = True
+        e2['big_loss'] = big
+        e2['sig_class_mix'] = np.where(e2['big_loss'], 'RUN_OVER', e2['sig_class_2d'])
+        e2['unit_session_dir'] = e2['switching_family'].astype(str) + '|' + e2['dir'] + '|' + e2['eff_session_date'].astype(str) + '|' + e2['sess'].astype(str)
+        sim = FT.simulate_unit_session_arms(e2[e2['eff_session_date'].astype(str) == last_sd].copy(), 'unit_session_dir', sig_class_col='sig_class_mix')
+        rng2 = np.random.default_rng(int(last_sd.replace('-', '')) + 7)
+        with open(ib_path, 'a') as fh:
+            for us, g in sim.groupby('unit_session_dir'):
+                k = int(g['blocked_BASE_PLUS_RO1'].sum()); rnd = np.zeros(len(g), bool)
+                if k: rnd[rng2.choice(len(g), k, replace=False)] = True
+                for (r, rs) in zip(g.itertuples(), rnd):
+                    if int(r.id) in have_ib: continue
+                    fh.write(json.dumps({'id': int(r.id), 'session_date': last_sd, 'unit': us.rsplit('|', 2)[0] + '|' + us.rsplit('|', 1)[1], 'sig_class': str(r.sig_class_2d), 'big_loss': bool(r.big_loss),
+                                         'would_turn_off': bool(r.blocked_BASE_PLUS_RO1), 'random_skip': bool(rs)}) + '\n'); n_ib += 1
+    except Exception as ex:
+        print('in-day rule tags FAILED (non-fatal):', ex)
+    print(f'by-direction decisions: {n_dd} for {target}; in-day rule tags: {n_ib} for {last_sd}')
     print(f'onoff journal: {n_dec} decisions for {target}; {n_tag} level-lock tags for {last_sd}')
 
 if __name__ == '__main__':
