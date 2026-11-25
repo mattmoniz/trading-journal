@@ -104,7 +104,20 @@ def summarise(f, all_days):
     tot = lambda g: {'fires': int(len(g)), 'taken': int(g['taken'].sum()),  # noqa: E731
                      'allOn': round(float(g['pnl'].sum()), 2), 'unified': round(float(g['pnl_unified'].sum()), 2),
                      'days': int(g['eff_session_date'].nunique())}
+    # Compact per-fire rows so the Models tab card can follow the tab's range + stream toggles (user 2026-11-25 "Can you add these toggles to it").
+    # Row: [session date, HH:MM, setup-type index, decision code (0 taken, 1 benched today, 2 off for the day), pnl, unit index]
+    types = sorted(f['setup_type'].astype(str).unique().tolist())
+    units = sorted(f['unit_dir'].astype(str).unique().tolist())
+    ti = {t: i for i, t in enumerate(types)}
+    ui = {u: i for i, u in enumerate(units)}
+    code = {'TAKEN': 0, 'BENCHED_TODAY': 1, 'OFF_FOR_DAY': 2}
+    fs = f.sort_values(['eff_session_date', 'fired_ts', 'id'])
+    fire_rows = [[str(r.eff_session_date), str(r.fired_ts)[11:16], ti[str(r.setup_type)], code[r.decision], round(float(r.pnl), 1), ui[str(r.unit_dir)]]
+                 for r in fs.itertuples()]
     return {
+        'types': types,
+        'units': units,
+        'fires': fire_rows,
         'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
         'layers': ['Day switch (W5/C5/U7, family x direction x session)',
                    'Off for the day (1 run-over OR 2 losses OR 1 big loss; closed losses only)'],
@@ -131,7 +144,7 @@ def main():
     out = summarise(f, days)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     with open(OUT, 'w') as fh:
-        json.dump(out, fh, indent=1)
+        json.dump(out, fh, separators=(',', ':'))
     print(f"unified_account: {out['window']} replay={out['replay']} forward={out['forward']} -> {OUT}")
 
 
