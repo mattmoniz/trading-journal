@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-238 documents · 484 looks since 2026-10-25 · 1521 claims since 2026-10-25
+240 documents · 486 looks since 2026-10-25 · 1523 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1281,6 +1281,11 @@ VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
 - Looks (1): #515 vx_triggers_nq_20261124 (EXPLORE, 12 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
+## INTRADAY_BRAKES_PREREG_20261125
+The user's intraday habits as brakes, on fire_sim history (prereg, 2026-11-25)
+- Looks (1): #542 intraday_brakes_20261125 (EXPLORE, 8 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
 ## ODTE_ORB_PREREG_20261125
 Trade the 0DTE big-day flag: opening-range breakout on high-0DTE days (prereg, 2026-11-25)
 - Looks (2): #540 odte_orb_20261125 (EXPLORE, 2 tests, 2026-11-24); #541 odte_orb_20261125 (EXPLORE, 2 tests, 2026-11-24)
@@ -1294,6 +1299,11 @@ Sim1 frozen forward test: 0DTE 'brick by brick' opening-range breakout (prereg, 
 ## R1_RATIO_ROC_GATE_PREREG_20261125
 R1: the user's exact 500V Ratio band (absorption wall) and ROC strength as gauges on real fires (prereg, 2026-11-25)
 - Looks (1): #537 r1_ratio_roc_gate_20261125 (EXPLORE, 8 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## SWITCH_BENEFIT_REPLAY_PREREG_20261125
+Which setups would have benefited from a quicker on / off switch? (explore prereg, 2026-11-25)
+- Looks (1): #543 switch_benefit_replay_20261125 (EXPLORE, 3 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## VX_SPIKE_ONSET_EVENT_STUDY_PREREG_20261125
