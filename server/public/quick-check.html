@@ -5100,6 +5100,7 @@ function onoffShadowBox(d) {
     + monKpi('Calls for ' + monEsc(o.decisionsFor), (o.onCount || 0) + ' ON / ' + (o.benchedCount || 0) + ' benched', (o.sessionsCollected || 0) + '/' + (o.sessionsNeeded || 30) + ' sessions to the read')
     + monKpi('Level lock (' + monEsc(ll.session || '-') + ')', (ll.wouldLock || 0) + ' would block', 'of ' + (ll.signals || 0) + ' signals · random arm ' + (ll.randomSkip || 0))
     + monKpi('Run-over rule (' + monEsc(ro.session || '-') + ')', (ro.wouldBench || 0) + ' would bench', (ro.runOver || 0) + ' run-over signals · ' + (ro.runOverSessions || 0) + '/' + (ro.runOverSessionsNeeded || 40) + ' run-over days')
+    + (o.ml ? monKpi('ML model calls (' + monEsc(o.ml.decisionsFor) + ')', (o.ml.gbmOn || 0) + ' / ' + (o.ml.units || 0) + ' ON (GBM)', 'logistic ' + (o.ml.logisticOn || 0) + ' ON · agrees with rule ' + (o.ml.agreeWithRule || 0) + ' · ' + (o.ml.sessionsCollected || 0) + '/' + (o.ml.sessionsNeeded || 40) + ' sessions') : '')
     + (o.inDay ? monKpi('Off-for-the-day rule (' + monEsc(o.inDay.session) + ')', (o.inDay.wouldTurnOff || 0) + ' would skip', 'of ' + (o.inDay.signals || 0) + ' signals · ' + (o.inDay.bigLoss || 0) + ' big losses · random arm ' + (o.inDay.randomSkip || 0)) : '')
     + '</div>';
   const bd = o.byDirection;

@@ -29,6 +29,9 @@ export default function OnOffShadowSection({ board }) {
         <KpiTile label={`Calls for ${board.decisionsFor}`} value={`${board.onCount || 0} ON / ${board.benchedCount || 0} benched`} sub={`${board.sessionsCollected || 0}/${board.sessionsNeeded || 30} sessions to the read`} />
         <KpiTile label={`Level lock (${ll.session || '-'})`} value={`${ll.wouldLock || 0} would block`} sub={`of ${ll.signals || 0} signals · random arm ${ll.randomSkip || 0}`} />
         <KpiTile label={`Run-over rule (${ro.session || '-'})`} value={`${ro.wouldBench || 0} would bench`} sub={`${ro.runOver || 0} run-over signals · ${ro.runOverSessions || 0}/${ro.runOverSessionsNeeded || 40} run-over days`} />
+        {board.ml && (
+          <KpiTile label={`ML model calls (${board.ml.decisionsFor})`} value={`${board.ml.gbmOn || 0} / ${board.ml.units || 0} ON (GBM)`} sub={`logistic ${board.ml.logisticOn || 0} ON · agrees with rule ${board.ml.agreeWithRule || 0} · ${board.ml.sessionsCollected || 0}/${board.ml.sessionsNeeded || 40} sessions`} />
+        )}
         {board.inDay && (
           <KpiTile label={`Off-for-the-day rule (${board.inDay.session})`} value={`${board.inDay.wouldTurnOff || 0} would skip`} sub={`of ${board.inDay.signals || 0} signals · ${board.inDay.bigLoss || 0} big losses · random arm ${board.inDay.randomSkip || 0}`} />
         )}

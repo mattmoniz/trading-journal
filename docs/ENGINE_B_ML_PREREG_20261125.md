@@ -73,3 +73,10 @@ All comparators evaluated on the **exact same** `(unit_dir, d)` OOS rows and `fi
 **Success rule (`WORKS`):**
 - ML beats `ALWAYS_ON` (net `$` > `ALWAYS_ON`, or preserves `>= 80%` of positive `ALWAYS_ON` net `$` with `>= 25%` max DD reduction) **AND** beats `SIMPLE_RULE` (`W5/C5/U7`) **AND** `>= 90th` percentile of `PLACEBO` **AND** positive delta vs `ALWAYS_ON` in both `H1` and `H2` (with `>= 20` OOS days in each half).
 - **Three-bucket reporting:** `WORKS`, `DOESN'T WORK (ENOUGH DATA)`, `CAN'T TELL YET` (`< 20` OOS days in either half or `< 60` OOS fires).
+
+## Claude audit + explore result (2026-11-25 08:40 ET, look 547)
+Recomputed independently: always-on -$11,812.15 on 7,165 OOS fires (2026-09-03..11-24) matches; first_two_tell population identical (0 id mismatches, 0 unit-day diffs). Added (same look, same data): random-bench placebo for the SIMPLE rule per powered unit.
+- Logistic (primary): DOESN'T WORK on this window (pooled -$1,380 vs always-on; halves +4,407 / -4,100; flat calibration 0.41 -> 0.46).
+- GBM (challenger): +$6,239 vs always-on, both halves (+4,240 / +1,786), but behind the simple rule (+$9,317) and not placebo-checked -> CAN'T TELL YET; logged forward next to logistic.
+- Simple rule W5/C5/U7: +$9,317 vs always-on (H1 +3,967, H2 +7,529) but only 1 of 8 powered units beats its random-bench placebo at the 90th pct (POC_ROTATION_JOIN|LONG|GLX 92.3); most of the gain = trading less of units that lost overall. Off-for-the-day rule: +$7,094 (H1 +534, H2 +6,714), $6,442 of it from LEVEL|VALUE_FADE|LONG|RTH.
+Forward: `--shadow-next` nightly (scripts/msm/nightly.sh) writes logistic + GBM calls to scratch/onoff_journal/ml_decisions.jsonl; read at >= 40 forward sessions against always-on, the simple rule and the placebo. Phase 2 (in-the-moment per-signal model) is the next step; its labels are the inday_rule_tags / first_two_tags records.

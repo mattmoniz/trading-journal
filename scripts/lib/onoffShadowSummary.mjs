@@ -14,7 +14,7 @@ export const ONOFF_NEXT = {
 };
 
 export async function onoffShadowSummary() {
-  const [dec, lock, ft, dd, ib] = await Promise.all([readJsonl('decisions.jsonl'), readJsonl('level_lock_tags.jsonl'), readJsonl('first_two_tags.jsonl'), readJsonl('decisions_by_direction.jsonl'), readJsonl('inday_rule_tags.jsonl')]);
+  const [dec, lock, ft, dd, ib, ml] = await Promise.all([readJsonl('decisions.jsonl'), readJsonl('level_lock_tags.jsonl'), readJsonl('first_two_tags.jsonl'), readJsonl('decisions_by_direction.jsonl'), readJsonl('inday_rule_tags.jsonl'), readJsonl('ml_decisions.jsonl')]);
   if (!dec.length) return { state: 'NO_DATA', next: ONOFF_NEXT };
   const sessions = [...new Set(dec.map((r) => r.session_date))].sort();
   const latest = sessions[sessions.length - 1];
@@ -38,7 +38,10 @@ export async function onoffShadowSummary() {
   }).sort((a, b) => (a.state === b.state ? a.name.localeCompare(b.name) : a.state === 'ON' ? -1 : 1));
   const ibLast = ib.length ? ib.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
   const il = ib.filter((r) => r.session_date === ibLast);
+  const mlLast = ml.length ? ml.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
+  const mll = ml.filter((r) => r.session_date === mlLast);
   return {
+    ml: mlLast ? { decisionsFor: mlLast, units: mll.length, logisticOn: mll.filter((r) => r.ml_state === 'ON').length, gbmOn: mll.filter((r) => r.gbm_state === 'ON').length, agreeWithRule: mll.filter((r) => r.agrees_with_rule === true).length, sessionsCollected: new Set(ml.map((r) => r.session_date)).size, sessionsNeeded: 40 } : null,
     byDirection: ddLast ? { decisionsFor: ddLast, onCount: byDir.filter((t) => t.state === 'ON').length, benchedCount: byDir.filter((t) => t.state === 'BENCHED').length, units: byDir } : null,
     inDay: ibLast ? { session: ibLast, signals: il.length, wouldTurnOff: il.filter((r) => r.would_turn_off).length, bigLoss: il.filter((r) => r.big_loss).length, randomSkip: il.filter((r) => r.random_skip).length, units: new Set(il.filter((r) => r.would_turn_off).map((r) => r.unit)).size } : null,
     state: 'OK', next: ONOFF_NEXT, decisionsFor: latest, sessionsCollected: sessions.length, sessionsNeeded: 30,
