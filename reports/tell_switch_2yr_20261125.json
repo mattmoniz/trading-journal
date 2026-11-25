@@ -1,0 +1,463 @@
+{
+  "window": {
+    "start": "2023-04-04",
+    "end": "2025-05-16",
+    "active_dates": 488,
+    "h1_end": "2024-04-08",
+    "h2_start": "2024-04-09",
+    "total_trades": 1760
+  },
+  "arms": {
+    "A0_always_on": {
+      "overall": {
+        "trades": 1760,
+        "net": 3399.5,
+        "per_trade": 1.93,
+        "trade_max_dd": 4668.5,
+        "daily_max_dd": 4668.5
+      },
+      "by_year": {
+        "2023": {
+          "trades": 560,
+          "net": -1445.5,
+          "per_trade": -2.58,
+          "trade_max_dd": 3860.5,
+          "daily_max_dd": 3777.5
+        },
+        "2024": {
+          "trades": 754,
+          "net": 1389.5,
+          "per_trade": 1.84,
+          "trade_max_dd": 2994.5,
+          "daily_max_dd": 2994.5
+        },
+        "2025": {
+          "trades": 446,
+          "net": 3455.5,
+          "per_trade": 7.75,
+          "trade_max_dd": 2386.0,
+          "daily_max_dd": 1935.0
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 776,
+          "net": -2616.5,
+          "per_trade": -3.37,
+          "trade_max_dd": 3860.5,
+          "daily_max_dd": 3777.5
+        },
+        "H2": {
+          "trades": 984,
+          "net": 6016.0,
+          "per_trade": 6.11,
+          "trade_max_dd": 2386.0,
+          "daily_max_dd": 1994.5
+        }
+      }
+    },
+    "A1_day_switch": {
+      "overall": {
+        "trades": 128,
+        "net": -1261.5,
+        "per_trade": -9.86,
+        "trade_max_dd": 2302.5,
+        "daily_max_dd": 2302.5
+      },
+      "by_year": {
+        "2023": {
+          "trades": 64,
+          "net": 213.0,
+          "per_trade": 3.33,
+          "trade_max_dd": 828.0,
+          "daily_max_dd": 828.0
+        },
+        "2024": {
+          "trades": 0,
+          "net": 0.0,
+          "per_trade": 0.0,
+          "trade_max_dd": 0.0,
+          "daily_max_dd": 0.0
+        },
+        "2025": {
+          "trades": 64,
+          "net": -1474.5,
+          "per_trade": -23.04,
+          "trade_max_dd": 1761.5,
+          "daily_max_dd": 1761.5
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 64,
+          "net": 213.0,
+          "per_trade": 3.33,
+          "trade_max_dd": 828.0,
+          "daily_max_dd": 828.0
+        },
+        "H2": {
+          "trades": 64,
+          "net": -1474.5,
+          "per_trade": -23.04,
+          "trade_max_dd": 1761.5,
+          "daily_max_dd": 1761.5
+        }
+      }
+    },
+    "A2_off_for_day": {
+      "overall": {
+        "trades": 1275,
+        "net": 535.5,
+        "per_trade": 0.42,
+        "trade_max_dd": 3852.5,
+        "daily_max_dd": 3852.5
+      },
+      "by_year": {
+        "2023": {
+          "trades": 439,
+          "net": -1306.5,
+          "per_trade": -2.98,
+          "trade_max_dd": 3539.5,
+          "daily_max_dd": 3482.5
+        },
+        "2024": {
+          "trades": 569,
+          "net": 955.0,
+          "per_trade": 1.68,
+          "trade_max_dd": 2403.5,
+          "daily_max_dd": 2386.0
+        },
+        "2025": {
+          "trades": 267,
+          "net": 887.0,
+          "per_trade": 3.32,
+          "trade_max_dd": 2260.5,
+          "daily_max_dd": 2206.5
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 609,
+          "net": -2217.0,
+          "per_trade": -3.64,
+          "trade_max_dd": 3539.5,
+          "daily_max_dd": 3482.5
+        },
+        "H2": {
+          "trades": 666,
+          "net": 2752.5,
+          "per_trade": 4.13,
+          "trade_max_dd": 3152.5,
+          "daily_max_dd": 3057.0
+        }
+      }
+    },
+    "A3_switch_plus_off": {
+      "overall": {
+        "trades": 76,
+        "net": -1194.0,
+        "per_trade": -15.71,
+        "trade_max_dd": 2266.0,
+        "daily_max_dd": 2266.0
+      },
+      "by_year": {
+        "2023": {
+          "trades": 56,
+          "net": 319.0,
+          "per_trade": 5.7,
+          "trade_max_dd": 753.0,
+          "daily_max_dd": 753.0
+        },
+        "2024": {
+          "trades": 0,
+          "net": 0.0,
+          "per_trade": 0.0,
+          "trade_max_dd": 0.0,
+          "daily_max_dd": 0.0
+        },
+        "2025": {
+          "trades": 20,
+          "net": -1513.0,
+          "per_trade": -75.65,
+          "trade_max_dd": 1800.0,
+          "daily_max_dd": 1800.0
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 56,
+          "net": 319.0,
+          "per_trade": 5.7,
+          "trade_max_dd": 753.0,
+          "daily_max_dd": 753.0
+        },
+        "H2": {
+          "trades": 20,
+          "net": -1513.0,
+          "per_trade": -75.65,
+          "trade_max_dd": 1800.0,
+          "daily_max_dd": 1800.0
+        }
+      }
+    },
+    "SHORTS_ONLY": {
+      "overall": {
+        "trades": 863,
+        "net": 355.5,
+        "per_trade": 0.41,
+        "trade_max_dd": 3337.5,
+        "daily_max_dd": 3309.5
+      },
+      "by_year": {
+        "2023": {
+          "trades": 270,
+          "net": -640.5,
+          "per_trade": -2.37,
+          "trade_max_dd": 1816.5,
+          "daily_max_dd": 1816.5
+        },
+        "2024": {
+          "trades": 383,
+          "net": -742.0,
+          "per_trade": -1.94,
+          "trade_max_dd": 2052.0,
+          "daily_max_dd": 2024.0
+        },
+        "2025": {
+          "trades": 210,
+          "net": 1738.0,
+          "per_trade": 8.28,
+          "trade_max_dd": 2303.5,
+          "daily_max_dd": 2303.5
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 392,
+          "net": -2393.0,
+          "per_trade": -6.1,
+          "trade_max_dd": 3103.0,
+          "daily_max_dd": 3103.0
+        },
+        "H2": {
+          "trades": 471,
+          "net": 2748.5,
+          "per_trade": 5.84,
+          "trade_max_dd": 2303.5,
+          "daily_max_dd": 2303.5
+        }
+      }
+    },
+    "LONGS_ONLY": {
+      "overall": {
+        "trades": 897,
+        "net": 3044.0,
+        "per_trade": 3.39,
+        "trade_max_dd": 2348.5,
+        "daily_max_dd": 2256.5
+      },
+      "by_year": {
+        "2023": {
+          "trades": 290,
+          "net": -805.0,
+          "per_trade": -2.78,
+          "trade_max_dd": 2348.5,
+          "daily_max_dd": 2256.5
+        },
+        "2024": {
+          "trades": 371,
+          "net": 2131.5,
+          "per_trade": 5.75,
+          "trade_max_dd": 1731.0,
+          "daily_max_dd": 1698.5
+        },
+        "2025": {
+          "trades": 236,
+          "net": 1717.5,
+          "per_trade": 7.28,
+          "trade_max_dd": 1345.0,
+          "daily_max_dd": 1234.5
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 384,
+          "net": -223.5,
+          "per_trade": -0.58,
+          "trade_max_dd": 2348.5,
+          "daily_max_dd": 2256.5
+        },
+        "H2": {
+          "trades": 513,
+          "net": 3267.5,
+          "per_trade": 6.37,
+          "trade_max_dd": 1396.5,
+          "daily_max_dd": 1364.0
+        }
+      }
+    },
+    "A4_slippage": {
+      "overall": {
+        "trades": 76,
+        "net": -1270.0,
+        "per_trade": -16.71,
+        "trade_max_dd": 2311.0,
+        "daily_max_dd": 2311.0
+      },
+      "by_year": {
+        "2023": {
+          "trades": 56,
+          "net": 263.0,
+          "per_trade": 4.7,
+          "trade_max_dd": 778.0,
+          "daily_max_dd": 778.0
+        },
+        "2024": {
+          "trades": 0,
+          "net": 0.0,
+          "per_trade": 0.0,
+          "trade_max_dd": 0.0,
+          "daily_max_dd": 0.0
+        },
+        "2025": {
+          "trades": 20,
+          "net": -1533.0,
+          "per_trade": -76.65,
+          "trade_max_dd": 1819.0,
+          "daily_max_dd": 1819.0
+        }
+      },
+      "by_half": {
+        "H1": {
+          "trades": 56,
+          "net": 263.0,
+          "per_trade": 4.7,
+          "trade_max_dd": 778.0,
+          "daily_max_dd": 778.0
+        },
+        "H2": {
+          "trades": 20,
+          "net": -1533.0,
+          "per_trade": -76.65,
+          "trade_max_dd": 1819.0,
+          "daily_max_dd": 1819.0
+        }
+      }
+    }
+  },
+  "per_unit": {
+    "AMT_TELL|LONG|RTH": {
+      "active_days": 398,
+      "benched_days": 369,
+      "on_days": 29,
+      "A0": {
+        "trades": 897,
+        "net": 3044.0,
+        "per_trade": 3.39,
+        "trade_max_dd": 2348.5,
+        "daily_max_dd": 2256.5
+      },
+      "A1": {
+        "trades": 82,
+        "net": -42.5,
+        "per_trade": -0.52,
+        "trade_max_dd": 1318.5,
+        "daily_max_dd": 1196.5
+      },
+      "A2": {
+        "trades": 633,
+        "net": -47.0,
+        "per_trade": -0.07,
+        "trade_max_dd": 2943.0,
+        "daily_max_dd": 2916.0
+      },
+      "A3": {
+        "trades": 46,
+        "net": -697.0,
+        "per_trade": -15.15,
+        "trade_max_dd": 1088.5,
+        "daily_max_dd": 1088.5
+      }
+    },
+    "AMT_TELL|SHORT|RTH": {
+      "active_days": 411,
+      "benched_days": 390,
+      "on_days": 21,
+      "A0": {
+        "trades": 863,
+        "net": 355.5,
+        "per_trade": 0.41,
+        "trade_max_dd": 3337.5,
+        "daily_max_dd": 3309.5
+      },
+      "A1": {
+        "trades": 46,
+        "net": -1219.0,
+        "per_trade": -26.5,
+        "trade_max_dd": 1901.0,
+        "daily_max_dd": 1901.0
+      },
+      "A2": {
+        "trades": 642,
+        "net": 582.5,
+        "per_trade": 0.91,
+        "trade_max_dd": 3961.5,
+        "daily_max_dd": 3961.5
+      },
+      "A3": {
+        "trades": 30,
+        "net": -497.0,
+        "per_trade": -16.57,
+        "trade_max_dd": 1210.0,
+        "daily_max_dd": 1210.0
+      }
+    }
+  },
+  "a3_minus_a0": {
+    "net_diff": -4593.5,
+    "ci90": [
+      -12691.92,
+      3178.8
+    ]
+  },
+  "placebo": {
+    "n_draws": 1000,
+    "a1_net": -1261.5,
+    "a1_pct": 12.5,
+    "a1_plac_p50": 157.5,
+    "a1_plac_p95": 2440.87,
+    "a3_net": -1194.0,
+    "a3_pct": 11.3,
+    "a3_plac_p50": -87.25,
+    "a3_plac_p95": 1916.55
+  },
+  "top5": {
+    "top5_gain_sum": 2480.0,
+    "total_gain": -4593.5,
+    "top5_gain_share_pct": -54.0,
+    "top5_gain_days": [
+      {
+        "date": "2025-03-12",
+        "gain": 555.0
+      },
+      {
+        "date": "2025-03-13",
+        "gain": 495.5
+      },
+      {
+        "date": "2025-04-15",
+        "gain": 490.0
+      },
+      {
+        "date": "2025-04-17",
+        "gain": 479.5
+      },
+      {
+        "date": "2025-03-14",
+        "gain": 460.0
+      }
+    ],
+    "top5_a3_sum": 1521.0,
+    "top5_a3_share_pct": -127.4
+  }
+}
