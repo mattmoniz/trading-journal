@@ -101,3 +101,12 @@ An arm is `WORKS` only if ALL 5 hold on the exact same OOS fire set:
 - `WORKS`: passes all 5 checks.
 - `DOESN'T WORK (ENOUGH DATA)`: powered (`>= 20` OOS days and `>= 20` skipped fires in each half, `>= 60` total OOS fires), fails any of checks 1–4.
 - `CAN'T TELL YET`: `< 20` OOS days or `< 20` skipped fires in either half, or `< 60` OOS fires.
+
+## Claude audit (2026-11-25, after the run)
+
+- **Bug found and fixed:** `simulate_model_plus_rule()` turned a unit off on an earlier fire's loss in FIRE order, before that loss had closed (lookahead). Fixed to use only taken fires with `exit_abs < fired_ts` (the same semantics as `first_two_tell.simulate_unit_session_arms`); new test `test_rule_reacts_only_to_closed_losses_claude_audit`; 12/12 tests pass. Re-run under the same look 548 (the ML masks do not depend on the rule; only OFF_FOR_DAY and the +RULE arms changed).
+- **Corrected comparator:** OFF_FOR_DAY +$13,867.50 -> **+$7,222.50** vs always-on (5,053 skipped; H1 +$291 / H2 +$7,086; day-matched placebo 27.7th pct), in line with J86's audited +$7,094.
+- **Independent recompute** from `scratch/fire_sim/signal_skip_oos_rows.parquet` (event-driven replay written separately): always-on -$11,812.15 on 7,165 fires / 59 days; P2_GBM net -$6,500.05 with 1,992 skipped; OFF_FOR_DAY -$4,589.65 with 5,053 blocked; P2_GBM gain $4,886.50 in LEVEL|VALUE_FADE|LONG|RTH, $425.60 elsewhere. All match.
+- **P2_GBM_NO_FAM_FEATS identical to P2_GBM:** not a bug; the skip threshold is a within-unit quantile, so a per-family constant shift cannot change which fires are skipped.
+- **Corrected stacked table:** P2_GBM+RULE +$501.60 over the rule (71.1st pct); P2_LOGISTIC_NO_RATIO+RULE +$4,068 (80.6th pct, H2 +$1,033); none >= 90th.
+- **Buckets (unchanged):** all arms DOESN'T WORK (ENOUGH DATA) on the preregistered 5 gates. Plain reading: the GBM times skips inside a family well (99.9% vs same-family-day random) but most of that is one family, and it does not add reliably on top of the off-for-the-day rule. Runs as nightly shadow tags; read at 40 forward sessions.

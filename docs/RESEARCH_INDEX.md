@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-244 documents · 490 looks since 2026-10-25 · 1526 claims since 2026-10-25
+245 documents · 491 looks since 2026-10-25 · 1528 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1320,6 +1320,12 @@ Forward SHADOW journal: day-level come-and-go switch + level lock (prereg, 2026-
 R1: the user's exact 500V Ratio band (absorption wall) and ROC strength as gauges on real fires (prereg, 2026-11-25)
 - Looks (1): #537 r1_ratio_roc_gate_20261125 (EXPLORE, 8 tests, 2026-11-24)
 - Claims: none recorded against this doc
+
+## SIGNAL_SKIP_ML_PREREG_20261125
+Signal-Skip ML Pre-Registration (J88 — `hr-031` Phase 2a, Explore Only)
+- Looks (1): #548 signal_skip_ml_20261125 (EXPLORE, 9 tests, 2026-11-25)
+- Claims (1):
+  - `signal_skip_ml_phase2_20261125` [EXPLORE / PROVISIONAL]: Phase 2 per-signal skip model (GBM, within-unit Q85): +$5,312 vs always-on on 7,165 OOS fires 2026-09-03..11-24, both halves positive, 99.9th pct vs within-family-day random timing but 86.9th vs day-matched random; 92% of the gain
 
 ## SWITCH_BENEFIT_REPLAY_PREREG_20261125
 Which setups would have benefited from a quicker on / off switch? (explore prereg, 2026-11-25)

@@ -14,8 +14,12 @@ export const ONOFF_NEXT = {
 };
 
 export async function onoffShadowSummary() {
+  // Unified paper account (2026-11-25, user asked to see the models together on one account with a P&L chart; explicit
+  // user request overrides the blind rule for THIS view only; the switch's read still happens at its preset date).
+  let unified = null;
+  try { const u = JSON.parse(await readFile(DIR + 'unified_account.json', 'utf8')); unified = { ...u, lastSession: { ...u.lastSession, rows: (u.lastSession.rows || []).map((r) => ({ ...r, name: pretty(r.unit) })) }, byFamily: (u.byFamily || []).map((r) => ({ ...r, name: pretty(r.unit) })) }; } catch (e) { if (e.code !== 'ENOENT') unified = { error: String(e.message || e) }; }
   const [dec, lock, ft, dd, ib, ml] = await Promise.all([readJsonl('decisions.jsonl'), readJsonl('level_lock_tags.jsonl'), readJsonl('first_two_tags.jsonl'), readJsonl('decisions_by_direction.jsonl'), readJsonl('inday_rule_tags.jsonl'), readJsonl('ml_decisions.jsonl')]);
-  if (!dec.length) return { state: 'NO_DATA', next: ONOFF_NEXT };
+  if (!dec.length) return { state: 'NO_DATA', next: ONOFF_NEXT, unified };
   const sessions = [...new Set(dec.map((r) => r.session_date))].sort();
   const latest = sessions[sessions.length - 1];
   const today = dec.filter((r) => r.session_date === latest).map((r) => {
@@ -44,6 +48,7 @@ export async function onoffShadowSummary() {
     ml: mlLast ? { decisionsFor: mlLast, units: mll.length, logisticOn: mll.filter((r) => r.ml_state === 'ON').length, gbmOn: mll.filter((r) => r.gbm_state === 'ON').length, agreeWithRule: mll.filter((r) => r.agrees_with_rule === true).length, sessionsCollected: new Set(ml.map((r) => r.session_date)).size, sessionsNeeded: 40 } : null,
     byDirection: ddLast ? { decisionsFor: ddLast, onCount: byDir.filter((t) => t.state === 'ON').length, benchedCount: byDir.filter((t) => t.state === 'BENCHED').length, units: byDir } : null,
     inDay: ibLast ? { session: ibLast, signals: il.length, wouldTurnOff: il.filter((r) => r.would_turn_off).length, bigLoss: il.filter((r) => r.big_loss).length, randomSkip: il.filter((r) => r.random_skip).length, units: new Set(il.filter((r) => r.would_turn_off).map((r) => r.unit)).size } : null,
+    unified,
     state: 'OK', next: ONOFF_NEXT, decisionsFor: latest, sessionsCollected: sessions.length, sessionsNeeded: 30,
     onCount: today.filter((t) => t.state === 'ON').length, benchedCount: today.filter((t) => t.state === 'BENCHED').length, families: today,
     levelLock: { session: lockLast, signals: ll.length, wouldLock: ll.filter((r) => r.would_lock).length, randomSkip: ll.filter((r) => r.random_skip).length, totalTagged: lock.length },

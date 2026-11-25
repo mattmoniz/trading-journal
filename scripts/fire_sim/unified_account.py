@@ -1,0 +1,139 @@
+#!/usr/bin/env python3
+"""Unified paper account (2026-11-25, user: "see the models' unified approach on a chart if they collectively were
+working together on a single account ... which setups make it through ... a live pnl chart").
+
+ONE account, EVERY real setup fire (fire_sim LIVE dollars, 1 MNQ, $2 round trip already in dollars_LIVE), and the
+switching layers stacked in the order they would run live:
+  1. Day switch (W5/C5/U7, per family x direction x session; switch_day_replay.simulate_day_switch) -> BENCHED today
+  2. Off-for-the-day (1 run-over OR 2 losses OR 1 big loss, only losses CLOSED before the fire;
+     first_two_tell.simulate_unit_session_arms arm BASE_PLUS_RO1, the same code the nightly shadow journal uses)
+Phase 2 per-signal skip model: audited 2026-11-25 (look 548); stacked on the off-for-the-day rule it added +$502 at the 71st pct of
+random, so it is NOT a layer; it runs in shadow (signal_skip_tags.jsonl) and joins only if it earns it forward.
+
+Reuses the audited functions (hr-022); computes nothing new about edge. History before 2026-11-25 is a REPLAY (the
+rules are causal, but they were designed after seeing part of this window); from 2026-11-25 on it is forward.
+Writes scratch/onoff_journal/unified_account.json (read by scripts/lib/onoffShadowSummary.mjs).
+"""
+import argparse
+import datetime as dt
+import json
+import os
+import sys
+
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import switch_day_replay as SD  # noqa: E402
+import first_two_tell as FT  # noqa: E402
+import engine_b_ml as EB  # noqa: E402
+
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+OUT = os.path.join(ROOT, 'scratch', 'onoff_journal', 'unified_account.json')
+FORWARD_START = '2026-11-25'
+
+
+def unit_dir_of(df):
+    d = np.where(df['setup_type'].astype(str).str.contains('_LONG'), 'LONG',
+                 np.where(df['setup_type'].astype(str).str.contains('_SHORT'), 'SHORT', 'NA'))
+    return df['switching_family'].astype(str) + '|' + d + '|' + df['sess'].astype(str)
+
+
+def build(window_end):
+    SD.WINDOW_END = window_end
+    FT.WINDOW_END = window_end
+    fires = EB.prepare_all_fires(window_end=window_end)
+    all_days = sorted(fires['eff_session_date'].astype(str).unique())
+
+    # 1. day switch per unit_dir (causal: prior days' closed fires only)
+    on_map = {}
+    for udir, g in fires.groupby('unit_dir', sort=False):
+        day_df, _ = SD.simulate_day_switch(g.reset_index(drop=True), w_down=5, c_min=5, w_up=7, all_trading_days=all_days)
+        for r in day_df.itertuples():
+            on_map[(udir, str(r.eff_session_date))] = bool(r.on)
+
+    # 2. off-for-the-day, same construction as engine_b_ml.compute_comparators / onoff_shadow_journal addition 2
+    e = FT.classify_signals_causally(FT.load_enriched_fires())
+    e['unit_dir'] = unit_dir_of(e)
+    e = e.sort_values(['eff_session_date', 'fired_ts', 'id']).reset_index(drop=True)
+    e['is_loss'] = e['sig_class_2d'].isin(['RUN_OVER', 'FAIR-FIGHT'])
+    big = np.zeros(len(e), dtype=bool)
+    for _, g in e.groupby('dist_pool'):
+        for sd_ in sorted(g['eff_session_date'].astype(str).unique()):
+            prior = g[(g['eff_session_date'].astype(str) < sd_) & g['is_loss']]['y']
+            if len(prior) < 15:
+                continue
+            thr = np.quantile(-prior.values, 0.90)
+            idx = g.index[(g['eff_session_date'].astype(str) == sd_) & g['is_loss'] & (-g['y'] > thr)]
+            big[idx] = True
+    e['sig_class_mix'] = np.where(big, 'RUN_OVER', e['sig_class_2d'])
+    e['unit_session_dir'] = e['unit_dir'] + '|' + e['eff_session_date'].astype(str)
+    sim = FT.simulate_unit_session_arms(e, 'unit_session_dir', sig_class_col='sig_class_mix')
+    off_ids = set(sim.loc[sim['blocked_BASE_PLUS_RO1'].astype(bool), 'id'].astype(int))
+
+    f = fires.copy()
+    f['day_on'] = [on_map.get((u, str(s)), True) for u, s in zip(f['unit_dir'], f['eff_session_date'])]
+    f['off_for_day'] = f['id'].astype(int).isin(off_ids)
+    f['decision'] = np.where(~f['day_on'], 'BENCHED_TODAY', np.where(f['off_for_day'], 'OFF_FOR_DAY', 'TAKEN'))
+    f['taken'] = f['decision'] == 'TAKEN'
+    f['pnl'] = f['dollars_LIVE'].astype(float)
+    f['pnl_unified'] = np.where(f['taken'], f['pnl'], 0.0)
+    return f, all_days
+
+
+def summarise(f, all_days):
+    s = f['eff_session_date'].astype(str)
+    daily = f.groupby(s).agg(all_on=('pnl', 'sum'), unified=('pnl_unified', 'sum'),
+                             fires=('id', 'size'), taken=('taken', 'sum')).reindex(all_days, fill_value=0.0)
+    curve = [{'date': d, 'allOn': round(float(a), 2), 'unified': round(float(u), 2), 'fires': int(n), 'taken': int(t)}
+             for d, a, u, n, t in zip(daily.index, daily['all_on'].cumsum(), daily['unified'].cumsum(),
+                                      daily['fires'], daily['taken'])]
+
+    def fam_table(sub):
+        rows = []
+        for udir, g in sub.groupby('unit_dir'):
+            rows.append({'unit': udir, 'fires': int(len(g)), 'taken': int(g['taken'].sum()),
+                         'pnlAllOn': round(float(g['pnl'].sum()), 2), 'pnlUnified': round(float(g['pnl_unified'].sum()), 2)})
+        return sorted(rows, key=lambda r: -r['pnlUnified'])
+
+    last = all_days[-1]
+    lf = f[s == last].sort_values('fired_ts')
+    last_rows = [{'id': int(r.id), 'time': str(r.fired_ts)[11:16], 'setup': r.setup_type, 'unit': r.unit_dir,
+                  'decision': r.decision, 'pnl': round(float(r.pnl), 2)} for r in lf.itertuples()]
+    fwd = f[s >= FORWARD_START]
+    tot = lambda g: {'fires': int(len(g)), 'taken': int(g['taken'].sum()),  # noqa: E731
+                     'allOn': round(float(g['pnl'].sum()), 2), 'unified': round(float(g['pnl_unified'].sum()), 2),
+                     'days': int(g['eff_session_date'].nunique())}
+    return {
+        'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
+        'layers': ['Day switch (W5/C5/U7, family x direction x session)',
+                   'Off for the day (1 run-over OR 2 losses OR 1 big loss; closed losses only)'],
+        'pending': ['Phase 2 per-signal skip model: audited 2026-11-25, stacked on top it added +$502 (noise level), so it runs in shadow and is not a layer yet'],
+        'forwardStart': FORWARD_START,
+        'window': f'{all_days[0]}..{last}',
+        'replay': tot(f[s < FORWARD_START]),
+        'forward': tot(fwd),
+        'curve': curve,
+        'byFamily': fam_table(f),
+        'byFamilyForward': fam_table(fwd) if len(fwd) else [],
+        'lastSession': {'date': last, 'rows': last_rows, **tot(lf)},
+        'note': 'Paper account: 1 MNQ per fire, fire_sim LIVE fills, $2 round trip included. Before '
+                f'{FORWARD_START} is a replay of rules designed on part of this window; from {FORWARD_START} it is forward. '
+                'Real cluster siblings and overlapping fires all count, so it can hold several positions at once.',
+    }
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--window-end', default=(dt.date.today() + dt.timedelta(days=1)).isoformat())
+    a = ap.parse_args()
+    f, days = build(a.window_end)
+    out = summarise(f, days)
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    with open(OUT, 'w') as fh:
+        json.dump(out, fh, indent=1)
+    print(f"unified_account: {out['window']} replay={out['replay']} forward={out['forward']} -> {OUT}")
+
+
+if __name__ == '__main__':
+    main()

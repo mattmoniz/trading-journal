@@ -5086,6 +5086,48 @@ function monShowAll(key, items, limit, noun, renderFn, emptyHtml) {
 }
 function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) return ''; return '<div class="mon-next"><div><b>Next:</b> ' + monEsc(n.review) + '</div><div><b>If it holds:</b> ' + monEsc(n.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(n.ifFailed) + '</div></div>'; }
 
+// Unified paper account (2026-11-25, user: "see the models' unified approach on a chart if they collectively were working
+// together on a single account ... which setups make it through ... a live pnl chart"). Data: scripts/fire_sim/unified_account.py
+// (nightly) via learning.onoffShadow.unified. Tolerates the field being absent (cv-112).
+function unifiedAccountBox(d) {
+  const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;
+  if (!u || u.error || !u.curve) return '';
+  const T = 'One account: all models together (paper)';
+  const money = (v) => (v >= 0 ? '+$' : '-$') + Math.abs(Math.round(v)).toLocaleString();
+  const col = (v) => (v >= 0 ? 'var(--green)' : 'var(--red)');
+  const rp = u.replay || {}, fw = u.forward || {}, ls = u.lastSession || {};
+  const kpis = '<div class="mon-kpi-grid">'
+    + monKpi('Unified (replay ' + monEsc(u.window || '') + ')', '<span style="color:' + col(rp.unified || 0) + '">' + money(rp.unified || 0) + '</span>', 'every setup always on: ' + money(rp.allOn || 0))
+    + monKpi('Forward from ' + monEsc(u.forwardStart || ''), fw.days ? '<span style="color:' + col(fw.unified || 0) + '">' + money(fw.unified) + '</span>' : 'starts tonight', fw.days ? fw.days + ' sessions, ' + fw.taken + ' of ' + fw.fires + ' fires taken' : 'first forward session writes after the nightly run')
+    + monKpi('Made it through ' + monEsc(ls.date || ''), (ls.taken || 0) + ' of ' + (ls.fires || 0), 'took ' + money(ls.unified || 0) + ' vs ' + money(ls.allOn || 0) + ' all-on')
+    + '</div>';
+  const chart = '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>';
+  const layers = '<div style="font-size:12px;color:var(--dim);margin:4px 0 6px">Layers: ' + (u.layers || []).map(monEsc).join(' &rarr; ') + (u.pending && u.pending.length ? ' &middot; <span style="color:#f59e0b">' + monEsc(u.pending.join('; ')) + '</span>' : '') + '</div>';
+  const lab = { TAKEN: ['TAKEN', '#22c55e'], BENCHED_TODAY: ['benched today', '#94a3b8'], OFF_FOR_DAY: ['off for the day', '#f59e0b'] };
+  const rows = (ls.rows || []).slice().sort((a, b) => (a.decision === 'TAKEN' ? -1 : 0) - (b.decision === 'TAKEN' ? -1 : 0)).map(r => {
+    const l = lab[r.decision] || [r.decision, '#94a3b8'];
+    return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
+      + '<span style="color:var(--text)">' + monEsc(r.time) + ' ' + monEsc(r.name) + '</span>'
+      + '<span><b style="color:' + l[1] + '">' + l[0] + '</b> <span style="color:' + col(r.pnl) + '">' + money(r.pnl) + '</span></span></div>';
+  }).join('');
+  const fams = (u.byFamily || []).map(f => '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
+    + '<span style="color:var(--text)">' + monEsc(f.name) + ' <span style="color:var(--dim);font-size:12px">' + f.taken + '/' + f.fires + ' taken</span></span>'
+    + '<span><span style="color:' + col(f.pnlUnified) + '">' + money(f.pnlUnified) + '</span> <span style="color:var(--dim);font-size:12px">all-on ' + money(f.pnlAllOn) + '</span></span></div>').join('');
+  const body = kpis + chart + layers
+    + monCardDet('ua-last', 'Which setups made it through (' + monEsc(ls.date || '') + ')', rows)
+    + monCardDet('ua-fam', 'By setup family (whole window)', fams)
+    + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + monEsc(u.note || '') + '</div>';
+  return monBox('ua-box', T, body);
+}
+function renderUnifiedAccountChart(d) {
+  const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;
+  if (!u || !u.curve || !document.getElementById('unified-account-equity')) return;
+  const c = u.curve;
+  renderUnifiedPnlChart('unified-account-equity', [
+    { label: 'Every setup, always on', values: c.map(p => p.allOn), color: '#64748b', lineWidth: 1.5 },
+    { label: 'Unified (switch + off-for-day)', values: c.map(p => p.unified), color: '#38bdf8', lineWidth: 2 },
+  ], { times: c.map(p => p.date), useTime: false, height: 190, showLegend: true });
+}
 function onoffShadowBox(d) {
   // "What's working now" (2026-11-25, user: "How do i track it"): forward SHADOW journal (rows 177 / 179). Counts and states only; no forward P&L before the read.
   const o = d && d.learning && d.learning.onoffShadow, T = "What's working now (shadow)";
@@ -5244,10 +5286,11 @@ function renderMonitor(d, err) {
     + '<summary>Tier 3 &mdash; Research Register <span class="mon-drawer-sub">' + (dueCount > 0 ? dueCount + ' due now' : 'status &amp; north star') + '</span></summary>'
     + '<div style="margin-top:10px">' + researchBoardBox(d) + '</div></details>';
 
-  el.innerHTML = (P.head || '') + dayOutlookBox(d) + onoffShadowBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
+  el.innerHTML = (P.head || '') + dayOutlookBox(d) + unifiedAccountBox(d) + onoffShadowBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
   bindLearning();
   applyMonFilter(d);
   renderLmTellChart(d);
+  renderUnifiedAccountChart(d);
   if (shadowOpen) renderFsCumCanvas(d);
 }
 async function loadMonitor(force) {
