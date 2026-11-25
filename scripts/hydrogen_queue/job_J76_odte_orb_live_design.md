@@ -1,0 +1,10 @@
+(Hydrogen HIGH) JOB J76: DESIGN + CRITIQUE of a new Sim1 live setup (order path). Claude 2026-11-25. Under 60 minutes. No worktree, no code edits: write the design report only. hr-031 phase 1 of 3 (design critique -> build + harness test -> review-only pass before a flat deploy).
+
+Frozen rules: docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md (user decisions: 2 tries, $500 daily cap). History / research: docs/ODTE_ORB_PREREG_20261125.md, scripts/vx_flow/odte_orb.py.
+
+Deliver (/home/mmoniz/trading-journal/scratch/hydrogen_queue_reports/J76.md):
+1. Integration plan modelled on server/services/vacuumLiveOrders.js (and amtTellOrders.js where it differs): new module (name, where it is started from server/index.js), how it reads the 1-min bars live (cv-099 / cv-011 / cv-118 traps: bars stamped at START, ingestion lag; never read the forming bar), how it writes active_setups rows (columns, origin_status ACTIVE, stop_level, expires_at = 15:55), entry as MARKET via the existing order path, stop order, timed exit via orderSweep / reconciliation (cv-078; never new flatten code).
+2. The FIVE cv-076 places (docs/CLAUDE_MD_ARCHIVE/conventions.md#cv-076) with exact file:line edits, plus orderEligibility roster exemption (Sim1 profile only), SIM1_STEPDOWN interaction, setupTypes.js setupKind classification, fire_sim / extract_fires feed (cv-125), VARCHAR limits (cv-071), the 2-tries + $500 cap logic (broker truth, cv-066 unique index on touch instant), restart safety (state rebuilt from DB after a restart mid-day), and the VIX1D freshness check (iv_daily_history must hold the prior close by 09:25; what the nightly ingest timing is).
+3. Harness tests to write (scripts/test_order_path_harness.mjs scenarios, cv-115): try 1 stop -> try 2 entry; cap skip; timed exit; restart mid-trade; missing VIX1D -> no trade.
+4. Risks / ways this can misfire live, ranked; anything in the frozen rules you would change (say so; the user decides).
+5. A build brief for a Hydrogen MEDIUM worker (worktree, files, tests, foreground verification with timeouts).
