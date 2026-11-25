@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-24 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-25 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-233 documents · 478 looks since 2026-10-25 · 1517 claims since 2026-10-25
+234 documents · 479 looks since 2026-10-25 · 1518 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1244,6 +1244,11 @@ Door 2C: use the confirmed VIX1D / VIX range signal for stop / target width (pre
 ## VIX1D_ROUTING_FIRES_PREREG_20261124
 Door 7: route fade vs follow fires by 0DTE demand (VIX1D / VIX), with ROC strength as a second gauge (prereg, 2026-11-24)
 - Looks (2): #526 vix1d_routing_fires_20261124 (EXPLORE, 8 tests, 2026-11-24); #528 vix1d_routing_fires_20261124 (EXPLORE, 6 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## VIX1D_TARGET_ONLY_2D_PREREG_20261124
+Door 2D: widen only the TARGET on high-0DTE days (prereg, 2026-11-24)
+- Looks (1): #536 vix1d_target_only_20261124 (EXPLORE, 6 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## VX_BETA_RESIDUAL_4B_PREREG_20261124

@@ -1,0 +1,73 @@
+{
+ "n": 8613,
+ "cells": [
+  {
+   "cell": "RTH target-only HIGH days T - A0",
+   "tier": "primary",
+   "n": 2871,
+   "days": 33,
+   "mean_diff": 0.16,
+   "ci90": [
+    -1.28,
+    1.54
+   ],
+   "p": 0.8448,
+   "p_perm_centred": 0.8876,
+   "null_mean": 0.06,
+   "halves": [
+    -0.62,
+    0.55
+   ],
+   "A0_mean_HIGH": -1.71,
+   "T_mean_HIGH": -1.55,
+   "m_HIGH_mean": 1.261,
+   "by_family": {
+    "MEAN_REVERSION": {
+     "n": 2545,
+     "mean_diff": 0.31
+    },
+    "CONTINUATION": {
+     "n": 275,
+     "mean_diff": -0.66
+    }
+   },
+   "all_days_target_widened_mean_diff": 0.08,
+   "holm_pass": false,
+   "PASS": false
+  },
+  {
+   "cell": "GLX target-only HIGH days T - A0",
+   "tier": "primary",
+   "n": 730,
+   "days": 33,
+   "mean_diff": 0.84,
+   "ci90": [
+    -2.4,
+    3.71
+   ],
+   "p": 0.6364,
+   "p_perm_centred": 0.8746,
+   "null_mean": 1.09,
+   "halves": [
+    0.56,
+    0.96
+   ],
+   "A0_mean_HIGH": 1.41,
+   "T_mean_HIGH": 2.25,
+   "m_HIGH_mean": 1.27,
+   "by_family": {
+    "MEAN_REVERSION": {
+     "n": 701,
+     "mean_diff": 0.87
+    },
+    "CONTINUATION": {
+     "n": 14,
+     "mean_diff": -3.09
+    }
+   },
+   "all_days_target_widened_mean_diff": 1.09,
+   "holm_pass": false,
+   "PASS": false
+  }
+ ]
+}
