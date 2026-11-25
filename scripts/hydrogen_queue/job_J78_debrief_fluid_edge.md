@@ -1,0 +1,29 @@
+(Hydrogen HIGH) JOB J78: DEBRIEF + APPROACH PROPOSAL (thinking job; no builds, no outcome reads). Claude 2026-11-25. Under 60 minutes. No worktree; write only the report.
+
+## Why you are getting this
+After a long day of VIX / options tests (register rows 158-174; you reviewed most of them: J67-J76), the user is frustrated with how Claude assesses edge. They asked: "Bring our conversation in my feedback to hydrogen for like a debrief and see what it has to say about maybe a way to approach this, cause I still feel like you're being a little robotic about it". Their words (verbatim):
+- "I don't know what it takes to find a winning edge, or what's required of me, so when something doesn't look good off of your back testing and you tell me it gets negative edge or barely any edge, I take that as going forward it's not worth my time, which is why we have over 540 different test scenarios ... every single angle you shoot down, so it just makes it difficult for me to lean into a certain edgeful scenario because you say it doesn't work 539 times."
+- "certain set up, certain edge does work at certain times, and then it stops working, but we should still monitor it for when it starts working again. But I don't know how to turn you off and on or turn the system off and on in a way to judge and not wither away the edge, like if it starts working, OK, let's use it for a few days. Oh, it's losing again, let's stop. Maybe eventually we can predict when it won't work and when it will work, which is where these regimes come in."
+- "I don't know how to work with you in a way that you're able to understand, hey, this doesn't have to work every time, it works now and for it probably will work for the next week or two, and then we can stop ... and then we can liven it up again. I just don't know how to get you to be a little more fluid in how you analyze and assess edge. I don't even know if that's the right way to assess edge, which is why I rely on you."
+- How they trade themselves: "I usually try to trade market levels, wait for a sign to either fade it or try to catch a bigger move, where things are building, and then just do there and then just stop for the day once I've reached a certain level of P&L. I just don't know how to trade with you on an automatic level to get you to intuitively understand take the trade, don't".
+- Latest: "maybe we shut it off for the day based on the high volatility or low volatility or it's bombed out two or three times that day, we should stop, you know, just trade the levels that paid, don't keep trading off a level".
+- Earlier today: "I think you're too rigorous with this testing"; "Claude you are so demoralizing."
+
+## What exists (read the code / docs; do not re-test)
+- Sim1 automatic step-down (scripts/sim1_stepdown.mjs; server/services/setupEligibility.js SIM1_STEPDOWN): demotes a market-mechanics type to SHADOW when its trailing 20 post-11-23 Sim1 broker fills have CI90 upper < 0; STICKY, no automatic re-promotion (manual --rearm only). Demoted types keep writing SHADOW rows (fire_sim simulates them nightly).
+- Setup selector walk-forward (register row 156, docs/SETUP_SELECTOR_WALKFORWARD_PREREG_20261124.md): weekly per-setup base-rate / ridge selection did not beat take-all; past weeks did not predict next week; hand-picked list +$8.41 / fire before picking, -$5.93 after.
+- Prop risk layer (row 151): daily caps / kills / freezes on a break-even roster: busts fell but pass rates collapsed (freezes).
+- Liquidity pull: worked live early (RTH Sim1 +$1,154 first half) then decayed (-$568), demoted 11-24 (OPEN_THREADS 11-23 entry).
+- Confirmed today: VIX1D / VIX predicts bigger NQ days (row 163); nothing directional from VIX; 0DTE 'brick by brick' ORB Sim1 forward test being built (J76 / J77; 2 tries, $500 cap).
+- Level fades (VALUE_FADE etc.) fire many times a day; live rows in active_setups; fire_sim_outcomes.parquet has per-fire simulated outcomes (LIVE band) 2026-07-09..2026-11-23.
+- Memory: the user's fatigue is 'hope-then-kill' (announce a lead, then kill it).
+
+## What to deliver (/home/mmoniz/trading-journal/scratch/hydrogen_queue_reports/J78.md)
+1. A frank debrief of how Claude has been assessing and communicating (what is right to keep, what is robotic or counterproductive), in plain English for the user (8-10 lines max at the top).
+2. A concrete design for a FLUID, trader-like on/off system the user can live with, covering at least:
+   a. Intraday: stop a setup (or a level) for the day after it fails N times today; 'trade the levels that paid, don't keep trading off a level'; a daily P&L stop (target and / or loss) like the user's own habit; a volatility gate for the day (row 163 VIX1D / VIX or realised vol) if justified.
+   b. Multi-day: come-and-go switching (benched -> live on recovering SHADOW results, live -> benched on bad live results), with hysteresis / minimum samples so it does not flap, and how fast the windows should be given the row 156 null.
+   c. How to JUDGE the switching system itself honestly without killing edges: e.g. run every setup in SHADOW always, run the switch forward on Sim1, compare 'switched portfolio' vs 'always on' vs 'never on' on live data over a fixed horizon; what counts as success.
+   d. What is cheap to test on fire_sim history first (per-day 'N losses then stop' and 'level failed twice then skip' rules are testable on the stored per-fire outcomes) vs what must be judged forward.
+3. How Claude should report results from now on (the three buckets 'works / doesn't work with enough data / can't tell yet', the 'working now / not now' status, no mid-run numbers), and what the user's role is (what they should bring, what they should NOT spend time on).
+4. A ranked, small build list (max 4 items) for the next two weeks, each with what it needs from the user.
