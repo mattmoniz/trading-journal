@@ -5116,7 +5116,10 @@ function unifiedSlice(u) {
   else if (modelsRange === 'year') { from = back(366); label = 'last year'; }
   else { label = 'all (' + (dates[0] || '') + ' to ' + last + ')'; }
   rows = rows.filter(r => (!from || r.date >= from) && (!to || r.date <= to));
-  return { rows, label, intraday: from && from === to, lastDate: to };
+  // Blind rule (same as isBlindForwardRow): a Sim1 forward-test type's fires on/after its start stay hidden until its read.
+  const blind = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return st && r.date >= String(st).slice(0, 10); }).length;
+  rows = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return !(st && r.date >= String(st).slice(0, 10)); });
+  return { rows, label, intraday: from && from === to, lastDate: to, blind };
 }
 function unifiedAccountBox(d) {
   const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;
@@ -5131,7 +5134,7 @@ function unifiedAccountBox(d) {
     return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '" onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
   }).join('') + '</div>';
   const kpis = '<div class="mon-kpi-grid">'
-    + monKpi(mask ? 'With models' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken')
+    + monKpi(mask ? 'With models' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden' : ''))
     + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label))
     + '</div>';
   const info = '<div id="ua-info" style="display:' + (unifiedInfoOpen ? 'block' : 'none') + ';font-size:12px;color:var(--dim);margin:6px 0;line-height:1.45">'
