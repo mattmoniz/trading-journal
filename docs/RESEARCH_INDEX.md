@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-234 documents · 479 looks since 2026-10-25 · 1518 claims since 2026-10-25
+235 documents · 479 looks since 2026-10-25 · 1518 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1279,6 +1279,11 @@ VIX liquidity drying up on one side -> where NQ goes (prereg, 2026-11-24)
 ## VX_TRIGGERS_NQ_PREREG_20261124
 VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
 - Looks (1): #515 vx_triggers_nq_20261124 (EXPLORE, 12 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## VX_SPIKE_ONSET_EVENT_STUDY_PREREG_20261125
+VIX spike ONSET event study: does VIX spike BEFORE NQ moves, or WHEN a move finishes? (DRAFT prereg, 2026-11-25)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
