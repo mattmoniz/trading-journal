@@ -15,6 +15,7 @@ import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
 import { fireSimSummary } from './lib/fireSimSummary.mjs';
 import { modelRShadowSummary } from './lib/modelRShadowSummary.mjs';
 import { vxRegimeTagsSummary } from './lib/vxRegimeTagsSummary.mjs';
+import { onoffShadowSummary } from './lib/onoffShadowSummary.mjs';
 import { forwardVariantsSummary } from './lib/forwardVariantsSummary.mjs';
 import { sim1StepdownSummary } from './lib/sim1StepdownSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
@@ -137,6 +138,7 @@ async function main() {
   out.levelConfluence = await levelConfluenceSummary();
   try { out.fireSimBoard = await fireSimSummary(); } catch (e) { console.error('fireSimBoard skipped:', e.message); }   // 2026-11-18 every-fire tick sim + EB shrinkage leaderboard (cv-112 tolerant)
   try { out.modelRShadow = await modelRShadowSummary(); } catch (e) { console.error('modelRShadow skipped:', e.message); }   // 2026-11-22 J17 Model R shadow sizing counts (cv-112 tolerant)
+  try { out.onoffShadow = await onoffShadowSummary(); } catch (e) { console.error('onoffShadow skipped:', e.message); }   // 2026-11-25 'what's working now' (rows 177 / 179), counts and states only
   try { out.vxRegimeTags = await vxRegimeTagsSummary(); } catch (e) { console.error('vxRegimeTags skipped:', e.message); }   // 2026-11-22 J17 fire_vx_tags counts by regime & setup kind (cv-112 tolerant)
   try { out.forwardVariants = await forwardVariantsSummary(); } catch (e) { console.error('forwardVariants skipped:', e.message); }   // 2026-11-22 J17/J15 blind counts for Later-Entry & T-run (cv-112 tolerant)
   try { out.sim1Stepdown = await sim1StepdownSummary(); } catch (e) { console.error('sim1Stepdown skipped:', e.message); }   // 2026-11-22 J17/J16 SIM1_STEPDOWN demotion status & counts (cv-112 tolerant)

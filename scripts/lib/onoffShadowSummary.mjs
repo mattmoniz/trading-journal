@@ -1,0 +1,40 @@
+// "What's working now" card (2026-11-25, user: "How do i track it"; cv-110 / cv-112). Reads the forward SHADOW journal written nightly by
+// scripts/fire_sim/onoff_shadow_journal.py (register rows 177 / 179). COUNTS AND STATES ONLY: today's ON / BENCHED call per setup family with a
+// count-based reason, level-lock and run-over tag counts, and progress toward the reads. Never shows forward P&L before the read (blind rule).
+import { readFile } from 'fs/promises';
+import { fileURLToPath } from 'url';
+const DIR = fileURLToPath(new URL('../../scratch/onoff_journal/', import.meta.url));
+const readJsonl = async (f) => { try { return (await readFile(DIR + f, 'utf8')).split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } };
+const pretty = (u) => String(u).replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ').replace('STRUCTURE|CONTINUATION_LEGACY|', 'Continuation ').replace('STRUCTURE|VALUE_FADE|', 'Structure fades ').replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex');
+
+export const ONOFF_NEXT = {
+  review: 'Forward shadow record from 2026-11-25: each family gets an ON / BENCHED call per session (day rule W5/C5/U7, frozen), every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
+  ifConfirmed: 'A family whose ON days beat its BENCHED days AND a random switch in both halves -> the switch controls its live Sim1 orders (user go); the run-over rule for RTH level fades needs >= 20 run-over sessions per half.',
+  ifFailed: 'A family whose switch does not beat random at 60 sessions stays always-on (only the step-down benches it); the rule is parked, not retired.',
+};
+
+export async function onoffShadowSummary() {
+  const [dec, lock, ft] = await Promise.all([readJsonl('decisions.jsonl'), readJsonl('level_lock_tags.jsonl'), readJsonl('first_two_tags.jsonl')]);
+  if (!dec.length) return { state: 'NO_DATA', next: ONOFF_NEXT };
+  const sessions = [...new Set(dec.map((r) => r.session_date))].sort();
+  const latest = sessions[sessions.length - 1];
+  const today = dec.filter((r) => r.session_date === latest).map((r) => {
+    const p = r.inputs_last7_day_pnl || [];
+    return { unit: r.unit, name: pretty(r.unit), state: r.state, losingDays: p.filter((x) => x < 0).length, daysSeen: p.length };
+  }).sort((a, b) => (a.state === b.state ? a.name.localeCompare(b.name) : a.state === 'ON' ? -1 : 1));
+  // flips vs the previous session
+  const prev = sessions.length > 1 ? Object.fromEntries(dec.filter((r) => r.session_date === sessions[sessions.length - 2]).map((r) => [r.unit, r.state])) : {};
+  for (const t of today) t.flipped = prev[t.unit] != null && prev[t.unit] !== t.state;
+  const lockLast = lock.length ? lock.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
+  const ll = lock.filter((r) => r.session_date === lockLast);
+  const ftLast = ft.length ? ft.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
+  const fl = ft.filter((r) => r.session_date === ftLast);
+  const roSessions = [...new Set(ft.filter((r) => r.sig_class === 'RUN_OVER').map((r) => r.session_date))].length;
+  return {
+    state: 'OK', next: ONOFF_NEXT, decisionsFor: latest, sessionsCollected: sessions.length, sessionsNeeded: 30,
+    onCount: today.filter((t) => t.state === 'ON').length, benchedCount: today.filter((t) => t.state === 'BENCHED').length, families: today,
+    levelLock: { session: lockLast, signals: ll.length, wouldLock: ll.filter((r) => r.would_lock).length, randomSkip: ll.filter((r) => r.random_skip).length, totalTagged: lock.length },
+    runOver: { session: ftLast, signals: fl.length, runOver: fl.filter((r) => r.sig_class === 'RUN_OVER').length, wouldBench: fl.filter((r) => r.block_base_plus_ro1).length, runOverSessions: roSessions, runOverSessionsNeeded: 40 },
+    rule: 'Shadow only: no orders change. Live Sim1 control comes after the build / review steps and the user go. Exempt from live control until their reads: A30 tests, 0DTE breakout, tell, liquidity pull.',
+  };
+}

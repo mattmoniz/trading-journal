@@ -5086,6 +5086,29 @@ function monShowAll(key, items, limit, noun, renderFn, emptyHtml) {
 }
 function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) return ''; return '<div class="mon-next"><div><b>Next:</b> ' + monEsc(n.review) + '</div><div><b>If it holds:</b> ' + monEsc(n.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(n.ifFailed) + '</div></div>'; }
 
+function onoffShadowBox(d) {
+  // "What's working now" (2026-11-25, user: "How do i track it"): forward SHADOW journal (rows 177 / 179). Counts and states only; no forward P&L before the read.
+  const o = d && d.learning && d.learning.onoffShadow, T = "What's working now (shadow)";
+  if (!o) return '';
+  const nx = o.next ? '<div class="mon-next"><div><b>Next:</b> ' + monEsc(o.next.review) + '</div><div><b>If it holds:</b> ' + monEsc(o.next.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(o.next.ifFailed) + '</div></div>' : '';
+  if (o.state !== 'OK') return monBox('oo-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (o.state === 'NO_DATA' ? 'not started (the nightly journal has not written yet).' : 'Unavailable: ' + monEsc(o.error || o.state)) + '</div>' + monCardDet('oo-det', 'Details &amp; next step', nx), { status: 'not started', badge: 'Shadow · no orders', badgeColor: '#f59e0b' });
+  const fam = (o.families || []).map(f => '<div style="display:flex;justify-content:space-between;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
+    + '<span style="color:var(--text)">' + monEsc(f.name) + (f.flipped ? ' <b style="color:#f59e0b">(flipped)</b>' : '') + '</span>'
+    + '<span><b style="color:' + (f.state === 'ON' ? '#22c55e' : '#94a3b8') + '">' + f.state + '</b> <span style="color:#94a3b8;font-size:12px">' + f.losingDays + '/' + f.daysSeen + ' losing days</span></span></div>').join('');
+  const ll = o.levelLock || {}, ro = o.runOver || {};
+  const kpis = '<div class="mon-kpi-grid">'
+    + monKpi('Calls for ' + monEsc(o.decisionsFor), (o.onCount || 0) + ' ON / ' + (o.benchedCount || 0) + ' benched', (o.sessionsCollected || 0) + '/' + (o.sessionsNeeded || 30) + ' sessions to the read')
+    + monKpi('Level lock (' + monEsc(ll.session || '-') + ')', (ll.wouldLock || 0) + ' would block', 'of ' + (ll.signals || 0) + ' signals · random arm ' + (ll.randomSkip || 0))
+    + monKpi('Run-over rule (' + monEsc(ro.session || '-') + ')', (ro.wouldBench || 0) + ' would bench', (ro.runOver || 0) + ' run-over signals · ' + (ro.runOverSessions || 0) + '/' + (ro.runOverSessionsNeeded || 40) + ' run-over days')
+    + '</div>';
+  const det = (o.rule ? '<div>' + monEsc(o.rule) + '</div>' : '') + nx;
+  return monBox('oo-box', T, kpis + '<div class="mon-sub">' + fam + '</div>' + monCardDet('oo-det', 'Details &amp; next step', det), {
+    status: (o.onCount || 0) + ' ON · ' + (o.benchedCount || 0) + ' benched · ' + (o.sessionsCollected || 0) + '/' + (o.sessionsNeeded || 30) + ' sessions',
+    badge: 'Shadow · no orders',
+    badgeColor: '#14b8a6',
+  });
+}
+
 function dayOutlookBox(d) {
   // Morning range readout (2026-11-24, user go; register row 163): range only, never direction. Tolerates an absent field (cv-112).
   const o = d && d.dayOutlook;
@@ -5215,7 +5238,7 @@ function renderMonitor(d, err) {
     + '<summary>Tier 3 &mdash; Research Register <span class="mon-drawer-sub">' + (dueCount > 0 ? dueCount + ' due now' : 'status &amp; north star') + '</span></summary>'
     + '<div style="margin-top:10px">' + researchBoardBox(d) + '</div></details>';
 
-  el.innerHTML = (P.head || '') + dayOutlookBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
+  el.innerHTML = (P.head || '') + dayOutlookBox(d) + onoffShadowBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
   bindLearning();
   applyMonFilter(d);
   renderLmTellChart(d);
