@@ -48,6 +48,7 @@ PY
 $G scripts/msm/tick_store.py --dates $DAYS --workers 2 --overwrite
 $G scripts/msm/tick_store.py --sym ES --dates $DAYS --workers 2 --overwrite
 $G scripts/ingest_cboe_iv.py --db || echo 'cboe iv ingest FAILED (non-fatal)'   # 2026-11-22 spec v3 section 6: CBOE daily IV closes -> iv_daily_history (prior-session closes only are used)
+$G scripts/vx_flow/vx_book_features.py || echo 'vx book features FAILED (non-fatal)'   # 2026-11-25 door 5B: outcome-blind per-minute VIX book features (scratch/vx_book/), new depth files only
 node scripts/build_nq_roll_stitches.mjs      # keep the stitch / bad-bar list current (the Dec 2026 roll) before the exclusions read it (Hydrogen)
 $G scripts/msm/validate_ticks.py --workers 2
 $G scripts/msm/build_minutes.py --workers 2

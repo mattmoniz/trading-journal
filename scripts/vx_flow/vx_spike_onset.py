@@ -9,8 +9,8 @@ LO, HI = '2026-06-15', '2026-11-25'; NPRIOR = 20; HS = (5, 15, 30, 60, 120, 240)
 rng_glob = np.random.default_rng(SEED)
 
 def win(hm, arm):
-    if arm == 'A': return np.where((hm >= 600) & (hm <= 899), 'RTH', np.where((hm >= 1110) | (hm < 509), 'GLX', None))
-    return np.where((hm >= 600) & (hm <= 839), 'RTH', np.where((hm >= 1110) | (hm < 449), 'GLX', None))
+    if arm == 'A': return np.where((hm >= 600) & (hm <= 899), 'RTH', np.where((hm >= 1110) | (hm <= 509), 'GLX', None))
+    return np.where((hm >= 600) & (hm <= 839), 'RTH', np.where((hm >= 1110) | (hm <= 449), 'GLX', None))
 
 def trailing(df, key, col, fn):
     """(key value, day) -> fn(values of col over the previous NPRIOR session days of that key); days without NPRIOR priors are absent."""
@@ -18,8 +18,9 @@ def trailing(df, key, col, fn):
     for k, g in df.groupby(key):
         days = sorted(g['day'].unique()); arr = {d: g.loc[g['day'] == d, col].values for d in days}
         for i, d in enumerate(days):
-            if i < NPRIOR: continue
-            v = np.concatenate([arr[p] for p in days[i - NPRIOR:i]]); v = v[np.isfinite(v)]
+            prior = [p for p in days[:i] if np.isfinite(arr[p]).any()][-NPRIOR:]    # amendment 1 (J74): 20 prior days that HAVE values (no partial warm-up)
+            if len(prior) < NPRIOR: continue
+            v = np.concatenate([arr[p] for p in prior]); v = v[np.isfinite(v)]
             if len(v) >= 30: out[(k, d)] = fn(v)
     return out
 
@@ -91,14 +92,14 @@ def build(L):
     C['coll'] = onset_mask(((C.z <= C.k05) & (C.z1 > C.k05) & C.dn & act).values)
     return C
 
-def dist_ok(C, mins):
-    """for each row: minutes to the nearest spike onset on the same (sess, day) >= mins."""
-    ok = np.ones(len(C), bool); on = C[C.on]
+def dist_ok(C, mins, col='on'):
+    """amendment 1 (J74): CAUSAL only - a row is excluded if an onset happened in the previous `mins` minutes (no conditioning on future onsets)."""
+    ok = np.ones(len(C), bool); on = C[C[col]]
     for (s, d), g in C.groupby(['sess', 'day']):
         ts = on[(on.sess == s) & (on.day == d)].t.values
         if len(ts) == 0: continue
-        dd = np.min(np.abs((g.t.values[:, None] - ts[None, :]) / np.timedelta64(1, 'm')), axis=1)
-        ok[C.index.get_indexer(g.index)] = dd >= mins
+        dm = (g.t.values[:, None] - ts[None, :]) / np.timedelta64(1, 'm')
+        ok[C.index.get_indexer(g.index)] = ~np.any((dm >= 0) & (dm < mins), axis=1)
     return ok
 
 def cooldown(df, mins=60):
@@ -167,7 +168,7 @@ def main():
     ev = events_days(); vt = prior_vix_terc(); res = {'cells': [], 'curves': {}}
     for L in (15, 0):
         C = build(L); C = C.reset_index(drop=True)
-        C['distA'] = dist_ok(C, 60); C['distB'] = dist_ok(C, 120)
+        C['distA'] = dist_ok(C, 60) & dist_ok(C, 60, 'coll'); C['distB'] = dist_ok(C, 120)   # amendment 1 (J74): causal; Arm A controls also clear of collapse onsets
         onl = C[C.on]; nr = np.ones(len(C), bool)
         for (s, d), g in C.groupby(['sess', 'day']):
             ts = onl[(onl.sess == s) & (onl.day == d)].t.values
@@ -195,7 +196,7 @@ def main():
         c['holm_pass'] = all(pp['p'] <= 0.10 / (len(prim) - j) for j, pp in enumerate(prim[:i + 1]))
         c['gatekeeper'] = bool(c['holm_pass'] and c['p_placebo'] <= 0.10 and all(t > 0 for t in c['thirds']) and c['top5_share'] is not None and c['top5_share'] < 0.45 and c['est'] >= 0.10)
     print('PRIMARY', [(c['cell'], c['est'], c['p'], c.get('p_placebo'), c['holm_pass'], c['gatekeeper']) for c in prim])
-    json.dump(res, open('reports/vx_spike_onset_explore_2026-11-25.json', 'w'), indent=1, default=str)
+    json.dump(res, open('reports/vx_spike_onset_explore_amend1_2026-11-25.json', 'w'), indent=1, default=str)
 
 if __name__ == '__main__':
     main()

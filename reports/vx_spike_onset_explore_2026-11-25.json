@@ -1,0 +1,330 @@
+{
+ "cells": [
+  {
+   "est": 0.0484,
+   "ci90": [
+    -0.0901,
+    0.177
+   ],
+   "p": 0.5512,
+   "days": 32,
+   "thirds": [
+    0.0969,
+    -0.0611,
+    0.1154
+   ],
+   "top5_share": 2.01,
+   "cell": "ArmA RTH L15 spike-before-move expansion (mean G15/30/60, same-day)",
+   "tier": "primary",
+   "n_onsets": 52,
+   "n_controls": 198,
+   "placebo_mean": 0.0041,
+   "p_placebo": 0.7581,
+   "onset_mean_yA": 1.036,
+   "control_mean_yA": 0.997,
+   "holm_pass": false,
+   "gatekeeper": false
+  },
+  {
+   "est": 0.0584,
+   "ci90": [
+    -0.0958,
+    0.1978
+   ],
+   "p": 0.4924,
+   "days": 29,
+   "thirds": [
+    0.1324,
+    -0.0462,
+    0.0925
+   ],
+   "top5_share": 1.84,
+   "cell": "ArmA RTH L15 non-event days",
+   "tier": "secondary"
+  },
+  {
+   "est": -0.2744,
+   "ci90": [
+    -0.5514,
+    0.0376
+   ],
+   "p": 0.139,
+   "n_onsets": 72,
+   "n_controls": 48,
+   "onset_days": 54,
+   "R_pre_mean_onset": -1.424,
+   "R_pre_mean_ctrl": -0.882,
+   "raw_pts_onset_S60": -2.2,
+   "raw_pts_ctrl_S60": 34.7,
+   "cell": "ArmB RTH L15 move-finished rebound (mean S30/60/120, long)",
+   "tier": "secondary",
+   "structural_bar": 0.25
+  },
+  {
+   "est": 0.1063,
+   "ci90": [
+    0.0315,
+    0.182
+   ],
+   "p": 0.02,
+   "days": 48,
+   "thirds": [
+    0.1383,
+    0.0442,
+    0.1364
+   ],
+   "top5_share": 0.64,
+   "cell": "Collapse RTH L15 expansion after VIX collapse onset",
+   "tier": "secondary",
+   "n_onsets": 66
+  },
+  {
+   "est": 0.0194,
+   "ci90": [
+    -0.0501,
+    0.0925
+   ],
+   "p": 0.6592,
+   "days": 71,
+   "thirds": [
+    0.0087,
+    -0.0638,
+    0.1176
+   ],
+   "top5_share": 3.35,
+   "cell": "ArmA GLX L15 spike-before-move expansion (mean G15/30/60, same-day)",
+   "tier": "primary",
+   "n_onsets": 137,
+   "n_controls": 482,
+   "placebo_mean": -0.0019,
+   "p_placebo": 0.6407,
+   "onset_mean_yA": 1.096,
+   "control_mean_yA": 0.97,
+   "holm_pass": false,
+   "gatekeeper": false
+  },
+  {
+   "est": 0.0288,
+   "ci90": [
+    -0.0482,
+    0.1063
+   ],
+   "p": 0.5592,
+   "days": 63,
+   "thirds": [
+    0.0259,
+    -0.0663,
+    0.1267
+   ],
+   "top5_share": 2.55,
+   "cell": "ArmA GLX L15 non-event days",
+   "tier": "secondary"
+  },
+  {
+   "est": -0.1773,
+   "ci90": [
+    -0.4421,
+    0.0783
+   ],
+   "p": 0.241,
+   "n_onsets": 145,
+   "n_controls": 139,
+   "onset_days": 69,
+   "R_pre_mean_onset": -1.322,
+   "R_pre_mean_ctrl": -0.794,
+   "raw_pts_onset_S60": 4.7,
+   "raw_pts_ctrl_S60": 17.9,
+   "cell": "ArmB GLX L15 move-finished rebound (mean S30/60/120, long)",
+   "tier": "secondary",
+   "structural_bar": 0.25
+  },
+  {
+   "est": 0.0003,
+   "ci90": [
+    -0.0656,
+    0.0652
+   ],
+   "p": 0.9932,
+   "days": 76,
+   "thirds": [
+    0.0599,
+    -0.026,
+    -0.0356
+   ],
+   "top5_share": 204.29,
+   "cell": "Collapse GLX L15 expansion after VIX collapse onset",
+   "tier": "secondary",
+   "n_onsets": 161
+  },
+  {
+   "est": 0.0332,
+   "ci90": [
+    -0.1265,
+    0.178
+   ],
+   "p": 0.7,
+   "days": 39,
+   "thirds": [
+    0.1586,
+    0.0931,
+    -0.1521
+   ],
+   "top5_share": 3.19,
+   "cell": "ArmA RTH L0 spike-before-move expansion (mean G15/30/60, same-day)",
+   "tier": "secondary",
+   "n_onsets": 58,
+   "n_controls": 186,
+   "placebo_mean": 0.0004,
+   "p_placebo": 0.6502,
+   "onset_mean_yA": 1.06,
+   "control_mean_yA": 0.975
+  },
+  {
+   "est": 0.0306,
+   "ci90": [
+    -0.1385,
+    0.1887
+   ],
+   "p": 0.7496,
+   "days": 36,
+   "thirds": [
+    0.1753,
+    0.0802,
+    -0.1636
+   ],
+   "top5_share": 3.75,
+   "cell": "ArmA RTH L0 non-event days",
+   "tier": "secondary"
+  },
+  {
+   "est": 0.022,
+   "ci90": [
+    -0.0363,
+    0.0779
+   ],
+   "p": 0.5172,
+   "days": 71,
+   "thirds": [
+    0.0779,
+    0.0406,
+    -0.0558
+   ],
+   "top5_share": 1.79,
+   "cell": "ArmA GLX L0 spike-before-move expansion (mean G15/30/60, same-day)",
+   "tier": "secondary",
+   "n_onsets": 142,
+   "n_controls": 512,
+   "placebo_mean": -0.0012,
+   "p_placebo": 0.6537,
+   "onset_mean_yA": 1.067,
+   "control_mean_yA": 0.981
+  },
+  {
+   "est": 0.0071,
+   "ci90": [
+    -0.0556,
+    0.0695
+   ],
+   "p": 0.8308,
+   "days": 62,
+   "thirds": [
+    0.0518,
+    0.0359,
+    -0.0701
+   ],
+   "top5_share": 6.14,
+   "cell": "ArmA GLX L0 non-event days",
+   "tier": "secondary"
+  }
+ ],
+ "curves": {
+  "ArmA_RTH": {
+   "5": {
+    "G_onset": 1.092,
+    "G_ctrl": 1.117,
+    "S_onset": 0.061,
+    "S_ctrl": -0.055,
+    "n_onset": 52
+   },
+   "15": {
+    "G_onset": 1.066,
+    "G_ctrl": 1.017,
+    "S_onset": -0.006,
+    "S_ctrl": 0.055,
+    "n_onset": 52
+   },
+   "30": {
+    "G_onset": 1.051,
+    "G_ctrl": 0.993,
+    "S_onset": 0.061,
+    "S_ctrl": 0.092,
+    "n_onset": 52
+   },
+   "60": {
+    "G_onset": 0.991,
+    "G_ctrl": 0.98,
+    "S_onset": 0.057,
+    "S_ctrl": 0.081,
+    "n_onset": 52
+   },
+   "120": {
+    "G_onset": 1.0,
+    "G_ctrl": 0.956,
+    "S_onset": 0.033,
+    "S_ctrl": -0.017,
+    "n_onset": 42
+   },
+   "240": {
+    "G_onset": 1.001,
+    "G_ctrl": 1.088,
+    "S_onset": 0.228,
+    "S_ctrl": -0.105,
+    "n_onset": 21
+   }
+  },
+  "ArmA_GLX": {
+   "5": {
+    "G_onset": 1.228,
+    "G_ctrl": 1.029,
+    "S_onset": -0.023,
+    "S_ctrl": 0.024,
+    "n_onset": 137
+   },
+   "15": {
+    "G_onset": 1.094,
+    "G_ctrl": 0.973,
+    "S_onset": -0.024,
+    "S_ctrl": 0.123,
+    "n_onset": 137
+   },
+   "30": {
+    "G_onset": 1.09,
+    "G_ctrl": 0.966,
+    "S_onset": -0.023,
+    "S_ctrl": 0.162,
+    "n_onset": 137
+   },
+   "60": {
+    "G_onset": 1.104,
+    "G_ctrl": 0.972,
+    "S_onset": -0.097,
+    "S_ctrl": 0.081,
+    "n_onset": 137
+   },
+   "120": {
+    "G_onset": 1.138,
+    "G_ctrl": 0.969,
+    "S_onset": -0.061,
+    "S_ctrl": 0.048,
+    "n_onset": 122
+   },
+   "240": {
+    "G_onset": 1.168,
+    "G_ctrl": 0.963,
+    "S_onset": -0.192,
+    "S_ctrl": 0.046,
+    "n_onset": 96
+   }
+  }
+ }
+}
