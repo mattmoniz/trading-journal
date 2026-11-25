@@ -26,3 +26,16 @@ Argon (Gemini) critique, pasted by the user, adopted as the starting design with
 - Tier membership must be computed by rolling rules each night; naming winners from this same history is curve fitting.
 - The $400 p95 loss limit and the 1.5 drawdown weight are business choices tied to the prop account rules; label them so.
 - Real / evaluation accounts and the sealed hold-out stay human decisions.
+
+## Argon follow-up (operating cycle + timeline) and Claude's resolution
+- Cycle: intraday only Book 0 (champion) sends Sim1 orders via the switch gate; every other fire writes a SHADOW row;
+  nightly batch scores Books 0-4 on the same fires (disagreed-fire delta + Prop Score); weekly: auto-kill / promote check,
+  promotions touching real / eval accounts need the user.
+- Timeline (Argon): week 1 stop the bleed; weeks 1-2 build the tournament; 3-8 weeks per challenger (slow setups 3-6 months);
+  ~1-2 genuine upgrades per quarter.
+- CHANGE (Claude): the tiered roster / zero-tuition default is NOT switched on live on Sunday. It starts as challenger
+  Books 1-2 from day one (it disagrees with the champion on many fires, esp. level fades, so a verdict comes in ~2-3 weeks);
+  choosing the quarantine from this same history would be the curve fitting the loop exists to prevent. Sunday's live
+  champion = audited S2 switch (+ off-for-the-day + DLL).
+- J98 (S2) and J100 (skip SHADOW rows) are unaudited (minutes-long Gemini runs); the tournament depends on J100, audit first.
+- Nightly scoring runs in scripts/msm/nightly.sh (unified_account.py), not the 21:45 watch job.
