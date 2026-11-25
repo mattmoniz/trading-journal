@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-236 documents · 482 looks since 2026-10-25 · 1520 claims since 2026-10-25
+237 documents · 483 looks since 2026-10-25 · 1521 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (26 trading days, 2026-10-25..2026-11-24). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$72.09/day, day-blocked 95% CI [-$321.42, +$451.46], halves +$123.75 / +
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (27 trading days, 2026-10-25..2026-11-25). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$84.72/day, day-blocked 95% CI [-$308.15, +$441.18], halves +$123.75 / +
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1279,6 +1279,11 @@ VIX liquidity drying up on one side -> where NQ goes (prereg, 2026-11-24)
 ## VX_TRIGGERS_NQ_PREREG_20261124
 VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
 - Looks (1): #515 vx_triggers_nq_20261124 (EXPLORE, 12 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## ODTE_ORB_PREREG_20261125
+Trade the 0DTE big-day flag: opening-range breakout on high-0DTE days (prereg, 2026-11-25)
+- Looks (1): #540 odte_orb_20261125 (EXPLORE, 2 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## R1_RATIO_ROC_GATE_PREREG_20261125
