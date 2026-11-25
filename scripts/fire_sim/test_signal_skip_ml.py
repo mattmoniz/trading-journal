@@ -1,4 +1,4 @@
-"""Unit and poison tests for Phase 2 signal_skip_ml.py (11 tests, zero DB/outcome reads)."""
+"""Unit and poison tests for Phase 2 signal_skip_ml.py (12 tests, zero DB/outcome reads)."""
 import datetime as dt
 import os
 import sys
@@ -254,6 +254,26 @@ class TestSignalSkipML(unittest.TestCase):
         self.assertAlmostEqual(float(out['ratio_z_all'].iloc[0]), 0.2)
         self.assertAlmostEqual(float(out['ratio_z_top10'].iloc[0]), 0.4)
         self.assertEqual(float(out['has_depth'].iloc[0]), 1.0)
+
+    def test_rule_reacts_only_to_closed_losses_claude_audit(self):
+        """OFF_FOR_DAY must not block a fire because of an earlier fire that had not CLOSED yet."""
+        T = pd.Timestamp
+        df = pd.DataFrame({
+            'id': [1, 2, 3],
+            'unit_dir': ['U|LONG|RTH'] * 3,
+            'eff_session_date': ['2026-10-01'] * 3,
+            'fired_ts': [T('2026-10-01 10:00'), T('2026-10-01 10:05'), T('2026-10-01 10:30')],
+            'exit_abs': [T('2026-10-01 10:20'), T('2026-10-01 10:25'), T('2026-10-01 10:40')],
+            'sig_class_mix': ['RUN_OVER', 'WORKED', 'WORKED'],
+            'dollars_LIVE': [-200.0, 50.0, 50.0],
+        })
+        rule, plus = ssm.simulate_model_plus_rule(df, np.zeros(3, dtype=bool))
+        # fire 2 fired at 10:05, before fire 1's loss closed at 10:20 -> must trade
+        self.assertEqual(list(rule), [False, False, True])
+        self.assertEqual(list(plus), [False, False, True])
+        # model skips fire 1 -> its loss is never taken, rule never trips
+        rule2, plus2 = ssm.simulate_model_plus_rule(df, np.array([True, False, False]))
+        self.assertEqual(list(plus2), [True, False, False])
 
 
 if __name__ == '__main__':

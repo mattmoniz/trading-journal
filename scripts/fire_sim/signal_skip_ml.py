@@ -951,37 +951,40 @@ def simulate_model_plus_rule(oos_df, model_skip_mask):
     rule_blocked = np.zeros(len(df), dtype=bool)
     plus_blocked = np.zeros(len(df), dtype=bool)
 
+    # Claude audit fix 2026-11-25: the rule may only react to losses that have CLOSED
+    # (exit_abs < this fire's fired_ts); the J88 original reacted to any earlier fire's
+    # outcome in fire order, i.e. before it resolved (lookahead, inflated OFF_FOR_DAY).
+    def _replay(idxs, skip_first):
+        blocked = {}
+        pending = []  # (exit_ns, sig_class) of fires actually taken, unresolved so far
+        off = False
+        losses = 0
+        for idx in idxs:
+            f_ns = df.at[idx, 'fired_ts'].value
+            still = []
+            for ex_ns, sc in sorted(pending):
+                if ex_ns < f_ns:
+                    if sc == 'RUN_OVER':
+                        off = True
+                    elif sc == 'FAIR-FIGHT':
+                        losses += 1
+                        if losses >= 2:
+                            off = True
+                else:
+                    still.append((ex_ns, sc))
+            pending = still
+            if off or (skip_first and df.at[idx, '_m_skip']):
+                blocked[idx] = True
+                continue
+            pending.append((df.at[idx, 'exit_abs'].value, df.at[idx, 'sig_class_mix']))
+        return blocked
+
     for (_, _), grp in df.groupby(['unit_dir', 'eff_session_date'], sort=False):
         idxs = grp.index.values
-        # 1. Standalone OFF_FOR_DAY
-        off_r = False
-        losses_r = 0
-        for idx in idxs:
-            if off_r:
-                rule_blocked[idx] = True
-                continue
-            sc = df.at[idx, 'sig_class_mix']
-            if sc == 'RUN_OVER':
-                off_r = True
-            elif sc == 'FAIR-FIGHT':
-                losses_r += 1
-                if losses_r >= 2:
-                    off_r = True
-
-        # 2. MODEL_PLUS_RULE (model-skipped fires do not advance rule counter)
-        off_p = False
-        losses_p = 0
-        for idx in idxs:
-            if df.at[idx, '_m_skip'] or off_p:
-                plus_blocked[idx] = True
-                continue
-            sc = df.at[idx, 'sig_class_mix']
-            if sc == 'RUN_OVER':
-                off_p = True
-            elif sc == 'FAIR-FIGHT':
-                losses_p += 1
-                if losses_p >= 2:
-                    off_p = True
+        for idx in _replay(idxs, False):
+            rule_blocked[idx] = True
+        for idx in _replay(idxs, True):
+            plus_blocked[idx] = True
 
     return rule_blocked, plus_blocked
 
@@ -1221,6 +1224,10 @@ def run_explore():
         ('P2_LOGISTIC_Q90_SENS', 'skip_P2_LOGISTIC_Q90'),
         ('P2_GBM_Q90_SENS', 'skip_P2_GBM_Q90'),
     ]
+    assert (oos.index.values == np.arange(len(oos))).all(), 'oos index must be 0..n-1 (positional masks)'
+    _sv = [c for c in oos.columns if c.startswith('skip_') or c.startswith('p_')] + ['id', 'eff_session_date', 'unit_dir', 'fired_ts', 'exit_abs', 'sig_class_mix', 'dollars_LIVE']
+    os.makedirs(os.path.join(ROOT, 'scratch', 'fire_sim'), exist_ok=True)
+    oos[[c for c in dict.fromkeys(_sv) if c in oos.columns]].to_parquet(os.path.join(ROOT, 'scratch', 'fire_sim', 'signal_skip_oos_rows.parquet'))  # Claude audit: keep rows for independent recompute
     main_rows, stacked_rows = evaluate_all_arms(oos, arm_cols)
     unit_rows, cal_rows = summarize_per_unit_and_calibration(oos, 'skip_P2_GBM', 'p_gbm')
 
