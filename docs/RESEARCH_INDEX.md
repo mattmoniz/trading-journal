@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-242 documents · 487 looks since 2026-10-25 · 1523 claims since 2026-10-25
+242 documents · 488 looks since 2026-10-25 · 1525 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1450,3 +1450,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #495 2026-11-24 `target20_losing_setups_20261124` (FORWARD, 0 tests) prereg: none; script: scripts/target20_losing_setups_20261124.mjs; claim: target20_losing_setups_20261124
 - #527 2026-11-24 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #531 2026-11-24 `vx_nq_leadlag_descriptive_20261124` (EXPLORE, 0 tests) prereg: none; script: scratch (vx_nq_leadlag.py); claim: vx_nq_leadlag_descriptive_20261124
+- #545 2026-11-24 `onoff_sweep_past_ideas_20261125` (EXPLORE, 180 tests) prereg: none; script: scripts/fire_sim/onoff_sweep_past_ideas.py; claim: onoff_sweep_past_ideas_20261125_j83_v1
