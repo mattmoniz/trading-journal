@@ -5100,6 +5100,7 @@ let unifiedLayers = { 1: true, 2: true, 4: false };
 let unifiedExitOn = false;
 let unifiedExitKey = '';
 let unifiedInfoOpen = false;
+let unifiedTournamentOpen = true;
 const UNIFIED_LAYER_META = [[1, 'Day switch', 'benched today'], [2, 'Off for the day', 'off for the day'], [4, 'Phase 2 skip', 'phase 2 skip']];
 const unifiedMask = () => UNIFIED_LAYER_META.reduce((m, [b]) => m | (unifiedLayers[b] ? b : 0), 0);
 const unifiedTaken = (r) => (r.code & unifiedMask()) === 0;
@@ -5112,6 +5113,7 @@ function toggleUnifiedLayer(b) { unifiedLayers[b] = !unifiedLayers[b]; if (monit
 function toggleUnifiedExit() { unifiedExitOn = !unifiedExitOn; if (monitorLast) renderModelsUnified(monitorLast); }
 function selectUnifiedExit(k) { unifiedExitKey = String(k || ''); unifiedExitOn = true; if (monitorLast) renderModelsUnified(monitorLast); }
 function toggleUnifiedInfo() { unifiedInfoOpen = !unifiedInfoOpen; const el = document.getElementById('ua-info'); if (el) el.style.display = unifiedInfoOpen ? 'block' : 'none'; }
+function toggleUnifiedTournament() { unifiedTournamentOpen = !unifiedTournamentOpen; if (monitorLast) renderModelsUnified(monitorLast); }
 // LIVE today (user 2026-11-25 "I cant see the fires live"): today's resolved real rows (ACTIVE + SHADOW cluster primaries, live P&L) through
 // today's day-switch calls. Off for the day is APPROXIMATE live: 2 closed losses, or 1 closed loss beyond that family's own P90 historical loss
 // (run-over needs the nightly scoring). Replaced by the nightly paper record tomorrow.
@@ -5193,10 +5195,15 @@ function unifiedAccountBox(d) {
   const exitChip = exitModels.length
     ? '<button type="button" id="ua-exit-chip" class="mdl-gate-pill ' + (unifiedExitOn ? 'active' : '') + '" onclick="toggleUnifiedExit()">' + (unifiedExitOn ? '&#10003; ' : '') + 'Exit model</button>' + exitSel
     : '';
+  const tourn = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.tournament;
+  const hasTourn = !!(tourn && !tourn.error && Array.isArray(tourn.books) && tourn.books.length);
+  const tournChip = hasTourn
+    ? '<button type="button" id="ua-tourn-chip" class="mdl-gate-pill ' + (unifiedTournamentOpen ? 'active' : '') + '" onclick="toggleUnifiedTournament()">' + (unifiedTournamentOpen ? '&#10003; ' : '') + 'Tournament</button>'
+    : '';
   const chips = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px;align-items:center">' + UNIFIED_LAYER_META.map(([b, name]) => {
     const on = !!unifiedLayers[b];
     return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '" onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
-  }).join('') + exitChip + '</div>'
+  }).join('') + exitChip + tournChip + '</div>'
     + (sl.exitActive ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
   const kpis = '<div class="mon-kpi-grid">'
     + monKpi(mask ? 'With models' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden' : ''))
@@ -5240,7 +5247,47 @@ function unifiedAccountBox(d) {
     + '<span><span style="color:' + col(f.p) + '">' + money(f.p) + '</span> <span style="color:var(--dim);font-size:12px">all ' + money(f.a) + '</span></span></div>').join('');
   const none = '<div style="font-size:12.5px;color:var(--dim)">No fires for this filter.</div>';
   const title = 'One account: all models together <button type="button" onclick="toggleUnifiedInfo()" style="font-size:11px;font-weight:600;color:#93c5fd;background:rgba(147,197,253,0.1);border:1px solid rgba(147,197,253,0.3);border-radius:999px;padding:1px 8px;cursor:pointer;margin-left:4px">?</button>';
-  const body = chips + kpis + info + '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>'
+  const stCol = (st) => st === 'PROMOTE_READY' ? '#22c55e' : (st === 'KILL' ? '#ef4444' : (st === 'OPEN' ? '#94a3b8' : '#38bdf8'));
+  const stLabel = (st) => st === 'PROMOTE_READY' ? 'promote-ready' : String(st || 'running').toLowerCase();
+  const tournPanel = (hasTourn && unifiedTournamentOpen) ? (() => {
+    const tc = (tourn.tiers && tourn.tiers.counts) || {};
+    const tierTxt = tc.total_units ? ('Tiers (' + monEsc(tourn.tiers.session || '') + '): T1 ' + (tc.tier1_prop_ready || 0) + ' prop &middot; T2 ' + (tc.tier2_sim1_only || 0) + ' Sim1 &middot; T3 ' + (tc.tier3_quarantine || 0) + ' quar') : '';
+    const fwdWin = tourn.forwardWindow ? monEsc(tourn.forwardWindow) : ('starts ' + monEsc(tourn.forwardStart || '2026-11-26') + ' (0 fwd sessions yet)');
+    const repWin = tourn.replayWindow ? monEsc(tourn.replayWindow) : '';
+    const bookRows = (tourn.books || []).map(b => {
+      const f = b.forward || {}, r = b.replay || null;
+      const repHint = r ? '<div style="font-size:11px;color:var(--dim)">REPLAY: ' + money(r.net || 0) + ' &middot; DD $' + Math.round(r.max_trailing_dd || 0).toLocaleString() + ' &middot; PS ' + money(r.prop_score || 0) + ' (' + (r.trades || 0) + ' tr)</div>' : '';
+      return '<tr style="border-top:1px solid rgba(148,163,184,0.12)">'
+        + '<td style="padding:4px 4px 4px 0"><b style="color:var(--text)">' + monEsc(b.book) + '</b> <span style="color:var(--dim);font-size:11.5px">' + monEsc((b.name || '').replace(/^B\d\s*/, '')) + '</span>' + repHint + '</td>'
+        + '<td style="padding:4px;text-align:right;font-variant-numeric:tabular-nums;color:' + col(f.net || 0) + '">' + money(f.net || 0) + '</td>'
+        + '<td style="padding:4px;text-align:right;font-variant-numeric:tabular-nums;color:var(--text)">$' + Math.round(f.max_trailing_dd || 0).toLocaleString() + '</td>'
+        + '<td style="padding:4px;text-align:right;font-variant-numeric:tabular-nums;color:' + col(f.prop_score || 0) + '">' + money(f.prop_score || 0) + '</td>'
+        + '<td style="padding:4px 0 4px 4px;text-align:right;color:var(--dim);font-variant-numeric:tabular-nums">' + (f.trades || 0) + '</td>'
+        + '</tr>';
+    }).join('');
+    const chalRows = (tourn.challengers || []).map(c => {
+      const f = c.forward || {}, r = c.replay || null;
+      const ciTxt = Array.isArray(f.ci80) ? (' [' + money(f.ci80[0]) + '..' + money(f.ci80[1]) + ']') : '';
+      const repTxt = r ? ('<div style="font-size:11px;color:var(--dim)">REPLAY ctx (not scored): ' + (r.n_disagreed || 0) + ' dis, ' + money(r.delta || 0) + (Array.isArray(r.ci80) ? ' [' + money(r.ci80[0]) + '..' + money(r.ci80[1]) + ']' : '') + '</div>') : '';
+      const sc = stCol(c.status);
+      return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:4px 0;border-top:1px solid rgba(148,163,184,0.12);font-size:12px">'
+        + '<div><b style="color:var(--text)">' + monEsc(c.slot) + '</b> <span style="color:var(--dim)">' + monEsc(c.name || '') + '</span>' + repTxt + '</div>'
+        + '<div style="text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums">'
+        + '<span style="color:var(--dim)">' + (f.n_disagreed || 0) + ' dis &middot; </span>'
+        + '<span style="color:' + col(f.delta || 0) + '">' + money(f.delta || 0) + monEsc(ciTxt) + '</span> '
+        + '<span style="display:inline-block;margin-left:4px;padding:1px 6px;border-radius:999px;font-size:10.5px;font-weight:700;color:' + sc + ';border:1px solid ' + sc + '55;background:' + sc + '18">' + monEsc(stLabel(c.status)) + '</span>'
+        + '</div></div>';
+    }).join('');
+    return '<div id="ua-tourn-panel" style="margin:8px 0;padding:8px 10px;border-radius:8px;border:1px solid rgba(56,189,248,0.28);background:rgba(15,23,42,0.55)">'
+      + '<div style="display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:4px">'
+      + '<span style="font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#38bdf8">Shadow Tournament (5 books &middot; no orders)</span>'
+      + '<span style="font-size:11px;color:var(--dim)">Fwd: ' + fwdWin + (repWin ? ' &middot; Replay: ' + repWin : '') + '</span></div>'
+      + (tierTxt ? '<div style="font-size:11px;color:var(--dim);margin-bottom:6px">' + tierTxt + ' &middot; 12 SIM_FORWARD_TEST masked</div>' : '')
+      + '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:var(--dim);font-size:11px;text-align:right"><th style="text-align:left;padding:2px 4px 4px 0">Book</th><th style="padding:2px 4px 4px">Fwd Net</th><th style="padding:2px 4px 4px">Max DD</th><th style="padding:2px 4px 4px">Prop Score</th><th style="padding:2px 0 4px 4px">Tr</th></tr></thead><tbody>' + bookRows + '</tbody></table>'
+      + (chalRows ? '<div style="margin-top:6px;font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Challengers vs B0 (disagreed fires, fwd only)</div>' + chalRows : '')
+      + '</div>';
+  })() : '';
+  const body = chips + kpis + info + tournPanel + '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>'
     + monCardDet('ua-last', 'Session ' + monEsc(sl.lastDate) + ': what made it through', list || none)
     + monCardDet('ua-fam', 'By family', fams || none);
   return monBox('ua-box', title, body);

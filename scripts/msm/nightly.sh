@@ -78,6 +78,7 @@ $G scripts/fire_sim/onoff_shadow_journal.py || echo "fire_sim: onoff shadow jour
 $G scripts/fire_sim/engine_b_ml.py --shadow-next || echo "fire_sim: engine B-ML shadow calls FAILED (non-fatal)"   # 2026-11-25: Engine B-ML day-level model shadow calls (logistic + GBM), docs/ENGINE_B_ML_PREREG_20261125.md; no orders
 $G scripts/fire_sim/signal_skip_ml.py --shadow-latest || echo "fire_sim: phase 2 signal-skip shadow tags FAILED (non-fatal)"   # 2026-11-25: phase 2 per-signal skip model shadow tags (docs/SIGNAL_SKIP_ML_PREREG_20261125.md); no orders
 $G scripts/fire_sim/unified_account.py || echo "fire_sim: unified paper account FAILED (non-fatal)"   # 2026-11-25: one paper account, every fire, day switch + off-for-the-day stacked (user: see the models together on one chart)
+$G scripts/fire_sim/tournament.py || echo "fire_sim: shadow tournament FAILED (non-fatal)"   # 2026-11-25: shadow-only 5-book self-improvement tournament (docs/SHADOW_TOURNAMENT_PREREG_20261125.md); no orders
 $G scripts/fire_sim/leaderboard.py || echo "fire_sim: leaderboard FAILED (non-fatal)"
 $G scripts/fire_sim/model_r_shadow.py || echo "fire_sim: model_r_shadow FAILED (non-fatal)"
 timeout 300 $G scripts/fire_sim/model_r_forecast_sizing.py --mode forward || echo "fire_sim: model_r_forecast_sizing FAILED (non-fatal)"

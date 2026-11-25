@@ -1,0 +1,26 @@
+{
+  "note": "Shadow Tournament challenger queue (docs/SHADOW_TOURNAMENT_PREREG_20261125.md). Only Claude or the user add challenger entries here; never auto-invented from recent losses. One-in-one-out: promoted challengers replace the layer named in replaces_layer (max 3 gating layers).",
+  "default_slots": {
+    "B3": {
+      "id": "e1_allclear_q060",
+      "name": "B0 + E1 All-Clear",
+      "layer_type": "env_gate",
+      "replaces_layer": "env_gate",
+      "params": {
+        "q_clear": 0.6
+      },
+      "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1)."
+    },
+    "B4": {
+      "id": "refire_cooldown_med_hold",
+      "name": "B0 + Refire Cooldown",
+      "layer_type": "refire_cooldown",
+      "replaces_layer": "refire_cooldown",
+      "params": {
+        "min_unit_samples": 10
+      },
+      "description": "Count at most 1 taken fire per unit_dir per N_u(d) minutes (N_u = causal trailing-60d median closed hold time)."
+    }
+  },
+  "queue": []
+}
