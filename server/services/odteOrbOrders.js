@@ -167,6 +167,13 @@ export function expiresAtOf(tradeDate, cfg = ODTE_ORB_ORDERS) {
   return `${tradeDate} ${hhmmss}`;
 }
 
+/** Pure: last signal-bar START time for tradeDate: min(15:30, flatten time - 25 min) (12:30 on a 13:00 early close). */
+export function lastEntryTimeOf(tradeDate, cfg = ODTE_ORB_ORDERS) {
+  const flat = expiresAtOf(tradeDate, cfg).slice(11, 16);
+  const flatMin = Number(flat.slice(0, 2)) * 60 + Number(flat.slice(3, 5));
+  return minToHhmmss(Math.min(cfg.entryEndMin, flatMin - 25));
+}
+
 /**
  * Pure: scan completed 1-min bars (ordered ts ASC) for the first close outside [orLow, orHigh].
  * Scans [10:00:00, lastEntryTime] and strictly after afterTs (for Try 2 after Try 1 stop bar).
@@ -286,6 +293,7 @@ export function decideExit(setupRow, orders, nowEt, lastBar = null) {
   }
   const exp = setupRow.expires_at ? String(setupRow.expires_at).slice(0, 19) : null;
   if (exp && String(nowEt).slice(0, 19) >= exp) {
+    if (!orders?.entryFilled) return { resolution: 'NOT_FILLED', method: 'ORB_NO_FILL', pnl: null, exitPx: null, resolvedAt: exp };   // J80 fix 3
     const exitPx = orders?.exitFilled && orders.exitAvg != null && Number.isFinite(Number(orders.exitAvg))
       ? Number(orders.exitAvg)
       : (lastBar?.close != null && Number.isFinite(Number(lastBar.close)) ? Number(lastBar.close) : null);
@@ -429,7 +437,7 @@ async function reconcile() {
   )).rows;
   for (const r of stuck) await svc.raiseAlarm('ODTE_STUCK_ACTIVE', { setup_id: r.id }, true);
 
-  await svc.checkGenericResolution('ODTE\\_ORB\\_%', 'ODTE_GENERIC_RESOLUTION');
+  await svc.checkGenericResolution('ODTE\\_ORB\\_%', 'ODTE_GENERIC_RESOLUTION', { activeOriginOnly: true });   // J80 fix 4
   await svc.checkUnflattened('ODTE\\_ORB\\_%', 'ODTE_UNFLATTENED');
   await svc.checkDoubleEntry('ODTE\\_ORB\\_%', 'ODTE_DOUBLE_ENTRY', { allowSameDirection: false });
   if (svc.state.selfPaused && !svc.state.problem) svc.state.problem = `self-paused: ${svc.state.selfPaused}`;
@@ -518,14 +526,14 @@ async function considerEntries() {
   if (todays.some((r) => r.status === 'ACTIVE' && r.origin_status === 'ACTIVE')) return;
   const openOrders = (await query(
     `SELECT 1 FROM order_placements o JOIN active_setups a ON a.id = o.setup_id
-     WHERE a.setup_type LIKE 'ODTE\\_ORB\\_%' AND (o.position_open = TRUE OR (o.purpose IN ('STOP','EXIT') AND o.status IN ('SUBMITTED','OPEN')))
+     WHERE a.setup_type LIKE 'ODTE\\_ORB\\_%' AND (o.position_open = TRUE OR (o.purpose IN ('STOP','EXIT') AND o.status IN ('PENDING_SUBMIT','SUBMITTED','ORDER_SENT','PENDING_OPEN','OPEN','PARTIALLY_FILLED','PENDING_CANCEL','PENDING_CANCEL_REPLACE')))   -- J80 fix 5
      LIMIT 1`
   )).rows;
   if (openOrders.length) return;
 
   const attempts = todays.filter((r) =>
     r.origin_status === 'ACTIVE' ||
-    ['SKIPPED_CAP', 'SIM1_STEPDOWN', 'OPPOSITE_POSITION_OPEN', 'SKIPPED_STALE', 'NON_FLAGGED_DAY', 'NON_SIM_PROFILE', 'SKIPPED_DISARMED', 'SKIPPED_DISABLED', 'SKIPPED_EVENT'].includes(r.suppression_reason)
+    ['SKIPPED_CAP', 'SIM1_STEPDOWN', 'OPPOSITE_POSITION_OPEN', 'SKIPPED_STALE', 'NON_FLAGGED_DAY', 'NON_SIM_PROFILE', 'SKIPPED_DISARMED', 'SKIPPED_DISABLED', 'SKIPPED_EVENT', 'GUARD_DLL', 'GUARD_EVENT'].includes(r.suppression_reason)   // J80 fix 5
   );
   if (attempts.length >= ODTE_ORB_ORDERS.maxTries) return;
 
@@ -538,8 +546,7 @@ async function considerEntries() {
     afterTs = [t1.resolved_at ? floorMinuteEt(t1.resolved_at) : null, floorMinuteEt(t1.fired_at)].filter(Boolean).sort().pop();
   }
 
-  const flatTime = expiresAtOf(tradeDate, ODTE_ORB_ORDERS).slice(11, 19);
-  const lastEntryTime = flatTime < '15:30:00' ? flatTime : '15:30:00';
+  const lastEntryTime = lastEntryTimeOf(tradeDate, ODTE_ORB_ORDERS);   // J80 fix 2: keep the 25-min pre-flatten buffer on early-close days
 
   const scanBars = (await query(
     `SELECT ts::text AS ts, open::float AS open, high::float AS high, low::float AS low, close::float AS close

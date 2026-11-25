@@ -65,8 +65,8 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
   }
 
   /** Generic misfire checks (same SQL as the three originals); a service composes its reconcile() from these in its own order. */
-  async function checkGenericResolution(typeLike, kind) {
-    const generic = (await query(`SELECT id, resolution, resolution_method FROM active_setups WHERE setup_type LIKE '${typeLike}' AND trade_date >= CURRENT_DATE - 1 AND status IN ('RESOLVED','EXPIRED','INVALIDATED')
+  async function checkGenericResolution(typeLike, kind, { activeOriginOnly = false } = {}) {   // activeOriginOnly (J80 fix 4): ODTE_ORB writes SHADOW rows into active_setups; a SHADOW MTM must not self-pause live entries
+    const generic = (await query(`SELECT id, resolution, resolution_method FROM active_setups WHERE setup_type LIKE '${typeLike}' AND trade_date >= CURRENT_DATE - 1 AND status IN ('RESOLVED','EXPIRED','INVALIDATED')${activeOriginOnly ? " AND origin_status = 'ACTIVE'" : ''}
                                 AND (resolution_method IN ('MARK_TO_MARKET','RECOVERY_MTM') OR resolution = 'INVALIDATED')`)).rows;
     for (const r of generic) await raiseAlarm(kind, { setup_id: r.id, resolution: r.resolution, method: r.resolution_method }, true);
   }

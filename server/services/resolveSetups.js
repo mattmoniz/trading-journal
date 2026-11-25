@@ -434,13 +434,15 @@ export async function resolveSetupsByPrice(io) {
       const stop = row.stop_level;
       if (entry == null || stop == null) continue;
       const long = row.setup_type.endsWith('_LONG'); // always false today -- SHORT only, see spec
-      const tsCmp = row.setup_type.startsWith('ODTE_ORB_') ? '>=' : '>';   // ODTE_ORB_ fired_at = signal close = entry bar start (odte_orb.py:39)
+      const isOdte = row.setup_type.startsWith('ODTE_ORB_');
+      const isOdteActive = isOdte && row.origin_status === 'ACTIVE';   // J80 fix 1: live ODTE_ORB stops are the broker's (odteOrbOrders.syncExits); a bar-walk here could false-stop on the entry bar or a gap-adjusted stop
+      const tsCmp = isOdte && !isOdteActive ? '>=' : '>';   // SHADOW ODTE_ORB_: fired_at = signal close = entry bar start (odte_orb.py parity)
       const barsSinceFired = await query(`
         SELECT ts::text as ts, high::float, low::float, close::float
         FROM price_bars_primary WHERE symbol='NQ' AND ts ${tsCmp} $1 AND ts <= $2 ORDER BY ts ASC
       `, [row.fired_at, nowEt]);
       let resolution = null, priceAtRes = null, resolvedAt = null, method = null;
-      for (const bar of barsSinceFired.rows) {
+      if (!isOdteActive) for (const bar of barsSinceFired.rows) {
         const stopHit = long ? bar.low <= stop : bar.high >= stop;
         if (stopHit) { resolution = 'STOP_HIT'; method = 'PRICE_CLEAN'; priceAtRes = stop; resolvedAt = bar.ts; break; }
       }

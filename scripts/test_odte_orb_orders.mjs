@@ -12,6 +12,7 @@ import {
   decideEntry,
   decideExit,
   expiresAtOf,
+  lastEntryTimeOf,
   buildInsert,
   RESOLVE_SQL,
 } from '../server/services/odteOrbOrders.js';
@@ -133,6 +134,18 @@ ok('expiresAtOf: normal day -> 15:55:00', () => {
 ok('expiresAtOf: early close 2026-11-27 (13:00 ET) -> 12:55:00 (5 min before close)', () => {
   assert.equal(getEarlyCloseMinute('2026-11-27'), 780);
   assert.equal(expiresAtOf('2026-11-27'), '2026-11-27 12:55:00');
+});
+ok('J80 fix 2: lastEntryTimeOf keeps a 25-min pre-flatten buffer (15:30 normal, 12:30 on the 2026-11-27 early close)', () => {
+  assert.equal(lastEntryTimeOf('2026-11-24'), '15:30:00');
+  assert.equal(lastEntryTimeOf('2026-11-27'), '12:30:00');
+  const bars = ['12:31:00', '12:54:00', '12:55:00'].map((t) => ({ ts: `2026-11-27 ${t}`, close: 30000 }));
+  assert.equal(findNextBreakoutSignal(bars, { tradeDate: '2026-11-27', orHigh: 29900, orLow: 29800, lastEntryTime: lastEntryTimeOf('2026-11-27') }), null);
+  const ok1230 = findNextBreakoutSignal([{ ts: '2026-11-27 12:30:00', close: 30000 }], { tradeDate: '2026-11-27', orHigh: 29900, orLow: 29800, lastEntryTime: lastEntryTimeOf('2026-11-27') });
+  assert.ok(ok1230 && ok1230.firedAt < expiresAtOf('2026-11-27'));
+});
+ok('J80 fix 3: decideExit on an ACTIVE row whose entry never filled -> NOT_FILLED / ORB_NO_FILL (not TIME_EXPIRED)', () => {
+  const d = decideExit({ setup_type: 'ODTE_ORB_LONG', stop_level: 29800, expires_at: '2026-11-24 15:55:00' }, { entryFilled: false }, '2026-11-24 15:55:05');
+  assert.equal(d.resolution, 'NOT_FILLED'); assert.equal(d.method, 'ORB_NO_FILL'); assert.equal(d.pnl, null);
 });
 
 // 5. findNextBreakoutSignal
