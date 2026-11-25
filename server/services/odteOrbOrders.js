@@ -628,6 +628,35 @@ async function considerEntries() {
   }
 }
 
+/**
+ * Read-only morning readout for the Monitor page (2026-11-24, user go): the SAME prior-close VIX1D / VIX percentile the live
+ * gate uses (computeDayFlag), labelled Calm (bottom third) / Normal / Wide-range (top third), plus counts only (no P&L, blind
+ * until the forward read) of today's ODTE_ORB rows. Never places or changes anything.
+ */
+export async function getDayOutlook() {
+  const { tradeDate } = nowEtParts();
+  const expectedPriorDate = expectedPriorTradingDate(tradeDate);
+  const iv = await query(
+    `SELECT trade_date::text AS trade_date,
+            MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) AS vix1d,
+            MAX(CASE WHEN symbol = 'VIX' THEN close::float END) AS vix
+     FROM iv_daily_history WHERE symbol IN ('VIX1D', 'VIX') AND trade_date <= $1
+     GROUP BY trade_date
+     HAVING MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) > 0 AND MAX(CASE WHEN symbol = 'VIX' THEN close::float END) > 0
+     ORDER BY trade_date DESC LIMIT $2`, [expectedPriorDate, ODTE_ORB_ORDERS.lookbackIvDays + 1]);
+  const f = computeDayFlag(iv.rows, expectedPriorDate, ODTE_ORB_ORDERS);
+  const rows = (await query(
+    `SELECT origin_status, COALESCE(suppression_reason, '') AS reason, COUNT(*)::int AS n FROM active_setups
+     WHERE trade_date = $1 AND setup_type LIKE 'ODTE\\_ORB\\_%' GROUP BY 1, 2`, [tradeDate])).rows;
+  const label = !f.ok ? 'UNKNOWN' : (f.pct >= ODTE_ORB_ORDERS.topThirdQuantile ? 'WIDE_RANGE' : (f.pct < 1 / 3 ? 'CALM' : 'NORMAL'));
+  return {
+    state: f.ok ? 'OK' : 'NO_DATA', tradeDate, basedOnClose: expectedPriorDate, latestDataDate: f.latestDate, label, pct: f.pct, ratio: f.ratio,
+    odteOrbArmedToday: f.ok ? f.flag === true : false,
+    odteOrbToday: { live: rows.filter((r) => r.origin_status === 'ACTIVE').reduce((a, r) => a + r.n, 0), shadow: rows.filter((r) => r.origin_status !== 'ACTIVE').reduce((a, r) => a + r.n, 0) },
+    note: 'Range only, no direction (register row 163). Wide-range = prior-close VIX1D / VIX in the top third of its last 60 days.',
+  };
+}
+
 export async function runOdteOrbOrdersOnce() { return svc.runOnce({ reconcile, syncExits, considerEntries }); }
 export function startOdteOrbOrders() { svc.start(runOdteOrbOrdersOnce); }
 export function stopOdteOrbOrders() { svc.stop(); }

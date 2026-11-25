@@ -22,6 +22,7 @@ import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
 import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
 import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
 import HealthStrip from '../components/dashboard/HealthStrip.jsx';
+import DayOutlookLine from '../components/dashboard/DayOutlookLine.jsx';
 import ModelLineupSection from '../components/dashboard/ModelLineupSection.jsx';
 
 // Learning Monitor (2026-11-03, compacted 2026-11-18 job 36b, dormant group removed job 37).
@@ -284,6 +285,7 @@ export default function LearningMonitorView() {
         {msErr && <span style={{ color: C.red }}> · Live summary error: {msErr}</span>}
       </div>
 
+      <DayOutlookLine dayOutlook={ms?.dayOutlook} />
       <HealthStrip jobHealth={ms?.jobHealth} dataGeneratedAt={data.generatedAt} msErr={msErr} />
 
       {dueCount > 0 && (

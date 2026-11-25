@@ -12,6 +12,7 @@ import { getTellContextBoard } from './tellContextSummary.js';
 import { getDayContextBoard } from './dayContextSummary.js';
 import { getOvnArmsBoard } from './ovnArmsSummary.js';
 import { buildNextSteps } from './monitorNextSteps.js';
+import { getDayOutlook } from './odteOrbOrders.js';
 import { FORWARD_FLOORS } from '../config/forwardFloors.js';
 
 const UNSEEN_DAYS_NEEDED = 20;
@@ -64,12 +65,13 @@ async function gates() {
 }
 
 export async function getMonitorSummary() {
-  const [sb, un, fw, gt, lm, tc, dc, oa, jh] = await Promise.all([safe('scoreboard', scoreboard), safe('mlUnseen', mlUnseen), safe('forwardTests', forwardTests), safe('gates', gates), learning(), safe('tellContext', getTellContextBoard), safe('dayContext', getDayContextBoard), safe('ovnArms', getOvnArmsBoard), safe('jobHealth', getJobHealth)]);
+  const [sb, un, fw, gt, lm, tc, dc, oa, jh, dol] = await Promise.all([safe('scoreboard', scoreboard), safe('mlUnseen', mlUnseen), safe('forwardTests', forwardTests), safe('gates', gates), learning(), safe('tellContext', getTellContextBoard), safe('dayContext', getDayContextBoard), safe('ovnArms', getOvnArmsBoard), safe('jobHealth', getJobHealth), safe('dayOutlook', getDayOutlook)]);
   const L = [];
+  L.push(dol.state === 'OK' ? `Day outlook: ${dol.label} (0DTE pct ${Math.round(dol.pct * 100)}, close ${dol.basedOnClose}); 0DTE breakout ${dol.odteOrbArmedToday ? 'ARMED' : 'off'} today` : `Day outlook: ${dol.state}`);
   L.push(sb.state === 'OK' ? `Roster scoreboard: ${sb.daysSoFar}/${sb.firstLookDays} days to first look; roster ${money(sb.arms?.ROSTER_LIVE?.perTrade)}/trade vs take-all ${money(sb.arms?.TAKE_ALL?.perTrade)}/trade (${sb.verdict})` : `Roster scoreboard: ${sb.state}`);
   L.push(un.state === 'OK' ? `ML unseen scorecard: ${un.latest.unseenDays}/${un.daysNeeded} unseen days, policy-minus-random ${money(un.latest.policyMinusRandom)}, pass=${un.latest.pass}` : `ML unseen scorecard: ${un.state}`);
   L.push(fw.state === 'ERROR' ? 'Forward tests: ERROR' : `Forward tests: forecast ${fw.forecast.days}/${fw.forecast.daysNeeded} days, regime ${fw.regime.realized}/${fw.regime.needed} realized outlooks, tell ${fw.tell.trades}/${fw.tell.floor} trades (${money(fw.tell.pnl)})`);
   if (gt.liveRoster) L.push(`Live roster ${gt.liveRoster.state}: ${gt.liveRoster.types.join(', ') || 'none'}; ML veto ${gt.mlVeto.enforce ? 'ENFORCING' : 'log-only'}; breakeven stop ${gt.breakevenStopLive ? 'ON' : 'off'}`);
   L.push(jh.state === 'OK' ? `Scheduled jobs: ${jh.failing.length} failing${jh.failing.length ? ' (' + jh.failing.map((j) => `${j.name} x${j.consecutiveFailures}`).join(', ') + ')' : ''}, ${jh.stuck.length} stuck, ${jh.healthy} healthy` : `Scheduled jobs: ${jh.state}`);
-  return { generatedAt: new Date().toISOString(), jobHealth: jh, scoreboard: sb, mlUnseen: un, forwardTests: fw, gates: gt, learning: lm, tellContext: tc, dayContext: dc, ovnArms: oa, nextSteps: buildNextSteps({ sb, un, fw, lm }), summary_text: L.join('\n') };
+  return { generatedAt: new Date().toISOString(), jobHealth: jh, scoreboard: sb, mlUnseen: un, forwardTests: fw, gates: gt, learning: lm, tellContext: tc, dayContext: dc, ovnArms: oa, dayOutlook: dol, nextSteps: buildNextSteps({ sb, un, fw, lm }), summary_text: L.join('\n') };
 }

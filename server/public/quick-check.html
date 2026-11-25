@@ -496,7 +496,7 @@
     <button data-ptab="timeline">Timeline</button>
     <button data-ptab="performance">Perf</button>
     <button data-ptab="ml">Models</button>
-    <button data-ptab="shadow">Shadow</button>
+    <button data-ptab="shadow">Lineup</button>
     <button data-ptab="monitor">Monitor</button>
   </div>
   <div id="shared-filter-row">
@@ -528,20 +528,7 @@
        -- see blockedReasonText()'s own header for why these are two separate views of the same
        population rather than one. -->
   <div id="tab-panel-shadow" style="display:none">
-    <div class="tab-head">
-      <h2 id="shadow-title">Shadow</h2>
-    </div>
-    <div id="shadow-body">
-      <div id="shadow-stats"></div>
-      <canvas id="shadow-equity" class="equity"></canvas>
-      <div class="shadow-filter-bar">
-        <div id="shadow-mode-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div>
-        <div id="shadow-kind-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div>
-        <div id="shadow-session-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div>
-      </div>
-      <div style="margin:0 0 10px;"><div id="shadow-reason-toggle" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;"></div></div>
-      <div id="shadow-list"><div class="loading">Loading…</div></div>
-    </div>
+    <div id="models-lineup" style="margin-bottom:14px;"></div>
   </div>
 
   <!-- POC Gate tab (2026-10-14, user request) -- the 65pt rotation-direction gate
@@ -618,7 +605,6 @@
   <div class="section-block" id="sec-ml" style="display:none">
     <h2>Models &amp; Decision Explorer</h2>
     <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">All setups that fire, accept/reject gates, and non-blind P&amp;L. Sim1 forward-test P&amp;L stays sealed until N=60.</div>
-    <div id="models-lineup" style="margin-bottom:14px;"></div>
     <div id="models-range-tabs" class="range-filter"></div>
     <div id="models-stream-tabs" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;margin-bottom:8px;"></div>
     <div id="models-range-label" class="range-label"></div>
@@ -5100,6 +5086,20 @@ function monShowAll(key, items, limit, noun, renderFn, emptyHtml) {
 }
 function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) return ''; return '<div class="mon-next"><div><b>Next:</b> ' + monEsc(n.review) + '</div><div><b>If it holds:</b> ' + monEsc(n.ifConfirmed) + '</div><div><b>If it fails:</b> ' + monEsc(n.ifFailed) + '</div></div>'; }
 
+function dayOutlookBox(d) {
+  // Morning range readout (2026-11-24, user go; register row 163): range only, never direction. Tolerates an absent field (cv-112).
+  const o = d && d.dayOutlook;
+  if (!o) return '';
+  if (o.state !== 'OK') return '<div class="mon-hchip" style="margin:6px 0;border:1px solid #f59e0b;background:#f59e0b18;font-size:13px">Day outlook: no 0DTE data yet for the prior close (' + monEsc(o.basedOnClose || '?') + ')</div>';
+  const MAP = { WIDE_RANGE: ['Wide-range day expected', '#f59e0b'], NORMAL: ['Normal day expected', '#94a3b8'], CALM: ['Calm day expected', '#38bdf8'] };
+  const m = MAP[o.label] || ['Unknown', '#94a3b8'];
+  const orb = o.odteOrbArmedToday ? '0DTE breakout ARMED today' : '0DTE breakout off today (paper only)';
+  const cnt = o.odteOrbToday ? ' &middot; today: ' + o.odteOrbToday.live + ' live / ' + o.odteOrbToday.shadow + ' paper' : '';
+  return '<div style="margin:6px 0 8px;padding:8px 10px;border-radius:8px;border:1px solid ' + m[1] + ';background:' + m[1] + '14;font-size:13px;color:var(--text)">'
+    + '<b style="color:' + m[1] + '">' + m[0] + '</b> <span style="color:#94a3b8">(0DTE demand ' + Math.round((o.pct || 0) * 100) + 'th pct, close ' + monEsc(o.basedOnClose) + ')</span><br>'
+    + '<span style="color:#cbd5e1">' + orb + cnt + '</span> <span style="color:#94a3b8;font-size:12px">&middot; range only, no direction</span></div>';
+}
+
 function healthStripBox(d) {
   const jh = d && d.jobHealth, det = jh && jh.detectors;
   const genAt = (d && d.learning && d.learning.generatedAt) || (d && d.generatedAt);
@@ -5215,7 +5215,7 @@ function renderMonitor(d, err) {
     + '<summary>Tier 3 &mdash; Research Register <span class="mon-drawer-sub">' + (dueCount > 0 ? dueCount + ' due now' : 'status &amp; north star') + '</span></summary>'
     + '<div style="margin-top:10px">' + researchBoardBox(d) + '</div></details>';
 
-  el.innerHTML = (P.head || '') + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
+  el.innerHTML = (P.head || '') + dayOutlookBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
   bindLearning();
   applyMonFilter(d);
   renderLmTellChart(d);
@@ -6524,7 +6524,7 @@ function switchPageTab(tab) {
   if (tab === 'timeline') renderTimeline();
   else if (tab === 'performance') renderPerformance();
   else if (tab === 'ml') renderMlTab();
-  else if (tab === 'shadow') renderShadowTab();
+  else if (tab === 'shadow') renderModelsLineup();
   else if (tab === 'poc') renderPocGateTab();
   else if (tab === 'monitor') loadMonitor();
   else if (tab === 'tell') loadTell(true);
