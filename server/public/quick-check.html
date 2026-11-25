@@ -5097,11 +5097,20 @@ function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) r
 // Slice of the unified account's per-fire rows that follows the Models tab toggles (range + stream; user 2026-11-25 "Can you add these toggles to it").
 // Models the user toggles on (in-memory only, cv-049): bit 1 day switch, 2 off for the day, 4 phase 2 skip model (shadow, scored from 2026-09-03).
 let unifiedLayers = { 1: true, 2: true, 4: false };
+let unifiedExitOn = false;
+let unifiedExitKey = '';
 let unifiedInfoOpen = false;
 const UNIFIED_LAYER_META = [[1, 'Day switch', 'benched today'], [2, 'Off for the day', 'off for the day'], [4, 'Phase 2 skip', 'phase 2 skip']];
 const unifiedMask = () => UNIFIED_LAYER_META.reduce((m, [b]) => m | (unifiedLayers[b] ? b : 0), 0);
 const unifiedTaken = (r) => (r.code & unifiedMask()) === 0;
+function getUnifiedExitMeta(u) {
+  const models = Array.isArray(u?.exitModels) ? u.exitModels : [];
+  const active = models.find(m => m.key === unifiedExitKey) || models[0] || null;
+  return { models, active };
+}
 function toggleUnifiedLayer(b) { unifiedLayers[b] = !unifiedLayers[b]; if (monitorLast) renderModelsUnified(monitorLast); }
+function toggleUnifiedExit() { unifiedExitOn = !unifiedExitOn; if (monitorLast) renderModelsUnified(monitorLast); }
+function selectUnifiedExit(k) { unifiedExitKey = String(k || ''); unifiedExitOn = true; if (monitorLast) renderModelsUnified(monitorLast); }
 function toggleUnifiedInfo() { unifiedInfoOpen = !unifiedInfoOpen; const el = document.getElementById('ua-info'); if (el) el.style.display = unifiedInfoOpen ? 'block' : 'none'; }
 // LIVE today (user 2026-11-25 "I cant see the fires live"): today's resolved real rows (ACTIVE + SHADOW cluster primaries, live P&L) through
 // today's day-switch calls. Off for the day is APPROXIMATE live: 2 closed losses, or 1 closed loss beyond that family's own P90 historical loss
@@ -5134,14 +5143,21 @@ function unifiedLiveToday(u) {
 }
 function unifiedSlice(u) {
   const types = u.types || [], units = u.units || [];
+  const exitMeta = getUnifiedExitMeta(u);
+  const exitActive = (unifiedExitOn && exitMeta.active) ? exitMeta.active : null;
   if (modelsRange === 'today' && u.todayDecisions && u.todayDecisions.session) {
     const lv = unifiedLiveToday(u);
     let rows = filterModelStreamRows(lv.rows, modelStreamFilter);
     const blind = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return st && r.realDate >= String(st).slice(0, 10); }).length;
     rows = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return !(st && r.realDate >= String(st).slice(0, 10)); });
-    return { rows, label: 'LIVE today ' + lv.session + ' (off-for-day approx)', intraday: true, lastDate: lv.session, blind, live: true };
+    return { rows, label: 'LIVE today ' + lv.session + ' (off-for-day approx)', intraday: true, lastDate: lv.session, blind, live: true, exitActive, exitCovered: 0, exitModels: exitMeta.models };
   }
-  let rows = (u.fires || []).map(r => ({ date: r[0], time: r[1], setup_type: types[r[2]], code: r[3], pnl: r[4], unit: units[r[5]] }));
+  const epArr = (exitActive && u.exitPnl && Array.isArray(u.exitPnl[exitActive.key])) ? u.exitPnl[exitActive.key] : null;
+  let rows = (u.fires || []).map((r, i) => {
+    const alt = epArr ? epArr[i] : null;
+    const hasAlt = alt != null && Number.isFinite(alt);
+    return { date: r[0], time: r[1], setup_type: types[r[2]], code: r[3], pnl: hasAlt ? alt : r[4], exitCovered: hasAlt, unit: units[r[5]] };
+  });
   rows = filterModelStreamRows(rows, modelStreamFilter);
   const dates = [...new Set((u.fires || []).map(r => r[0]))].sort();
   const last = dates[dates.length - 1] || '';
@@ -5157,7 +5173,8 @@ function unifiedSlice(u) {
   // Blind rule (same as isBlindForwardRow): a Sim1 forward-test type's fires on/after its start stay hidden until its read.
   const blind = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return st && r.date >= String(st).slice(0, 10); }).length;
   rows = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return !(st && r.date >= String(st).slice(0, 10)); });
-  return { rows, label, intraday: from && from === to, lastDate: to, blind };
+  const exitCovered = rows.reduce((n, r) => n + (r.exitCovered ? 1 : 0), 0);
+  return { rows, label, intraday: from && from === to, lastDate: to, blind, exitActive, exitCovered, exitModels: exitMeta.models };
 }
 function unifiedAccountBox(d) {
   const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;
@@ -5167,10 +5184,20 @@ function unifiedAccountBox(d) {
   const sl = unifiedSlice(u), rows = sl.rows, mask = unifiedMask();
   const sum = (a) => a.reduce((t, r) => t + r.pnl, 0);
   const taken = rows.filter(unifiedTaken);
-  const chips = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px">' + UNIFIED_LAYER_META.map(([b, name]) => {
+  const exitModels = sl.exitModels || [];
+  const exitSel = exitModels.length > 1
+    ? '<select id="ua-exit-select" onchange="selectUnifiedExit(this.value)" style="font-size:12px;padding:3px 6px;border-radius:999px;background:rgba(15,23,42,0.85);color:var(--text);border:1px solid rgba(148,163,184,0.35);cursor:pointer">'
+      + exitModels.map(m => '<option value="' + monEsc(m.key) + '"' + ((sl.exitActive ? sl.exitActive.key : exitModels[0].key) === m.key ? ' selected' : '') + '>' + monEsc(m.label) + '</option>').join('')
+      + '</select>'
+    : '';
+  const exitChip = exitModels.length
+    ? '<button type="button" id="ua-exit-chip" class="mdl-gate-pill ' + (unifiedExitOn ? 'active' : '') + '" onclick="toggleUnifiedExit()">' + (unifiedExitOn ? '&#10003; ' : '') + 'Exit model</button>' + exitSel
+    : '';
+  const chips = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px;align-items:center">' + UNIFIED_LAYER_META.map(([b, name]) => {
     const on = !!unifiedLayers[b];
     return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '" onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
-  }).join('') + '</div>';
+  }).join('') + exitChip + '</div>'
+    + (sl.exitActive ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
   const kpis = '<div class="mon-kpi-grid">'
     + monKpi(mask ? 'With models' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden' : ''))
     + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label))
@@ -5179,6 +5206,7 @@ function unifiedAccountBox(d) {
     + '<b>Day switch</b>: each family x direction x session is ON or benched for the day from its recent days (W5/C5/U7).<br>'
     + '<b>Off for the day</b>: 1 run-over OR 2 losses OR 1 big loss (closed trades only) turns that family off for the rest of the session.<br>'
     + '<b>Phase 2 skip</b>: per-signal model (shadow); only scored from ' + monEsc((u.p2Window || '').split('..')[0]) + '. With other models on its effect is approximate.<br>'
+    + (exitModels.length ? '<b>Exit model</b>: swaps covered fires to the selected causal Model T shadow exit variant; uncovered fires keep the designed exit.<br>' : '')
     + 'Paper account, 1 MNQ per fire, realistic fills, $2 round trip. Before ' + monEsc(u.forwardStart || '') + ' is a replay (rules designed on part of it); after is forward'
     + (u.forward && u.forward.days ? ' (' + u.forward.days + ' sessions: ' + money(u.forward.unified) + ')' : '') + '. Updates nightly; Intraday = latest completed session.</div>';
   // Real calendar date/time per fire: a session's Globex part (>= 18:00) belongs to the previous calendar day.
