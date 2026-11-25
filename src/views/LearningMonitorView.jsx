@@ -24,6 +24,7 @@ import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.j
 import HealthStrip from '../components/dashboard/HealthStrip.jsx';
 import DayOutlookLine from '../components/dashboard/DayOutlookLine.jsx';
 import OnOffShadowSection from '../components/dashboard/OnOffShadowSection.jsx';
+import UnifiedAccountSection from '../components/dashboard/UnifiedAccountSection.jsx';
 import ModelLineupSection from '../components/dashboard/ModelLineupSection.jsx';
 
 // Learning Monitor (2026-11-03, compacted 2026-11-18 job 36b, dormant group removed job 37).
@@ -287,6 +288,12 @@ export default function LearningMonitorView() {
       </div>
 
       <DayOutlookLine dayOutlook={ms?.dayOutlook} />
+      <div id="ua-box">
+        <UnifiedAccountSection
+          unified={ms?.learning?.onoffShadow?.unified}
+          sim1Switch={ms?.gates?.sim1Switch || ms?.learning?.onoffShadow?.sim1Switch}
+        />
+      </div>
       <div id="oo-box"><OnOffShadowSection board={data.onoffShadow} /></div>
       <HealthStrip jobHealth={ms?.jobHealth} dataGeneratedAt={data.generatedAt} msErr={msErr} />
 

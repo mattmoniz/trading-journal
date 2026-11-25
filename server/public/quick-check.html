@@ -1048,18 +1048,33 @@ const MODEL_BLUEPRINTS = {
 };
 
 const GATE_BUCKET_META = {
-  accepted:   { label: 'Accepted',     short: 'Accepted',      color: '#22c55e' },
-  slot:       { label: 'Slot / Risk',  short: 'Slot / Risk',   color: '#f59e0b' },
-  cooldown:   { label: 'Cooldown/Win', short: 'Cooldown/Win',  color: '#fb923c' },
-  roster:     { label: 'Roster',       short: 'Roster',        color: '#a78bfa' },
-  suppressed: { label: 'Suppressed',   short: 'Suppressed',    color: '#ef4444' },
-  eval:       { label: 'Eval / Watch', short: 'Eval / Watch',  color: '#38bdf8' },
-  sibling:    { label: 'Sibling/Dup',  short: 'Sibling/Dup',   color: '#64748b' },
-  unlogged:   { label: 'Hist Shadow',  short: 'Hist Shadow',   color: '#94a3b8' },
+  accepted:       { label: 'Accepted',               short: 'Accepted',               color: '#22c55e' },
+  switch_taken:   { label: 'Switch: taken',          short: 'Switch: taken',          color: '#10b981' },
+  exempt_fwd:     { label: 'Exempt forward test',    short: 'Exempt forward test',    color: '#06b6d4' },
+  switch_bench:   { label: 'Switch: benched today',  short: 'Switch: benched today',  color: '#94a3b8' },
+  switch_offday:  { label: 'Switch: off for the day',short: 'Switch: off for the day',color: '#f59e0b' },
+  switch_unavail: { label: 'Switch: unavailable',    short: 'Switch: unavailable',    color: '#f97316' },
+  slot:           { label: 'Slot / Risk',            short: 'Slot / Risk',            color: '#f59e0b' },
+  cooldown:       { label: 'Cooldown/Win',           short: 'Cooldown/Win',           color: '#fb923c' },
+  roster:         { label: 'Roster',                 short: 'Roster',                 color: '#a78bfa' },
+  suppressed:     { label: 'Suppressed',             short: 'Suppressed',             color: '#ef4444' },
+  eval:           { label: 'Eval / Watch',           short: 'Eval / Watch',           color: '#38bdf8' },
+  sibling:        { label: 'Sibling/Dup',            short: 'Sibling/Dup',            color: '#64748b' },
+  unlogged:       { label: 'Hist Shadow',            short: 'Hist Shadow',            color: '#94a3b8' },
 };
 
+function isExemptForwardSetupType(setupType) {
+  if (typeof setupType !== 'string' || !setupType) return false;
+  return (
+    Object.prototype.hasOwnProperty.call(SIM_FORWARD_START_BY_TYPE, setupType)
+    || setupType.startsWith('ODTE_ORB_')
+    || setupType.startsWith('AMT_TELL_')
+    || setupType.startsWith('VACUUM_EXP_')
+  );
+}
+
 function classifyModelDecision(item) {
-  if (!item) return { bucket: 'unlogged', group: 'rejected', verdictClass: 'rej', verdictBadge: '✗ UNKNOWN', shortReason: '' };
+  if (!item) return { bucket: 'eval', group: 'rejected', verdictClass: 'rej', verdictBadge: '✗ UNKNOWN', shortReason: '' };
   if (item._kind === 'vac_det') {
     const isOrderSkip = item.vacRow?.taken === true;
     return {
@@ -1086,7 +1101,7 @@ function classifyModelDecision(item) {
     const linked = Boolean(t.active_setup_id || (t.order_state && /^LINKED/.test(t.order_state)));
     if (linked) {
       return {
-        bucket: 'accepted',
+        bucket: 'exempt_fwd',
         group: 'accepted',
         verdictClass: 'acc',
         verdictBadge: '✓ ACCEPTED · LINKED TO SIM1',
@@ -1120,12 +1135,29 @@ function classifyModelDecision(item) {
   const s = item;
   if (s.origin_status === 'ACTIVE') {
     const isBlind = isBlindForwardRow(s);
-    const isFwd = Object.prototype.hasOwnProperty.call(SIM_FORWARD_START_BY_TYPE, s.setup_type);
+    const isFwd = isExemptForwardSetupType(s.setup_type);
     const sibCnt = Array.isArray(s.selected_over) ? s.selected_over.length : 0;
+    if (s.suppression_reason === 'SWITCH_PROMOTED') {
+      const verdictBadge = isBlind ? '✓ SWITCH · FWD TEST' : (s.broker_confirmed ? '✓ SWITCH · FILLED' : '✓ SWITCH · TAKEN');
+      return {
+        bucket: 'switch_taken',
+        group: 'accepted',
+        verdictClass: 'acc',
+        verdictBadge,
+        shortReason: 'Promoted from SHADOW to ACTIVE by the Sim1 switch gate (unit ON and not off-for-the-day).',
+      };
+    }
+    if (isFwd) {
+      const verdictBadge = isBlind ? '✓ EXEMPT · FWD TEST' : (s.broker_confirmed ? '✓ EXEMPT · FILLED' : '✓ EXEMPT · SIM1');
+      const shortReason = sibCnt > 0
+        ? ('Won slot over ' + sibCnt + ' sibling' + (sibCnt === 1 ? '' : 's') + ' · exempt forward test')
+        : 'Exempt forward test (A30 / ODTE_ORB / tell / liquidity pull)';
+      return { bucket: 'exempt_fwd', group: 'accepted', verdictClass: 'acc', verdictBadge, shortReason };
+    }
     const verdictBadge = isBlind ? '✓ ACCEPTED · FWD TEST' : (s.broker_confirmed ? '✓ ACCEPTED · FILLED' : '✓ ACCEPTED · SIM1');
     const shortReason = sibCnt > 0
-      ? ('Won slot over ' + sibCnt + ' sibling' + (sibCnt === 1 ? '' : 's') + (isFwd ? ' · roster-exempt fwd test' : ''))
-      : (isFwd ? 'Roster-exempt Sim1 forward test' : (s.broker_note && /^No broker order/.test(s.broker_note) ? s.broker_note : 'Passed all Sim1 eligibility & risk gates'));
+      ? ('Won slot over ' + sibCnt + ' sibling' + (sibCnt === 1 ? '' : 's'))
+      : (s.broker_note && /^No broker order/.test(s.broker_note) ? s.broker_note : 'Passed all Sim1 eligibility & risk gates');
     return { bucket: 'accepted', group: 'accepted', verdictClass: 'acc', verdictBadge, shortReason };
   }
 
@@ -1137,29 +1169,65 @@ function classifyModelDecision(item) {
       : 'Lost same-instant cluster competition to primary touch; kept for calibration credit.';
     return { bucket: 'sibling', group: 'deduped', verdictClass: 'dedup', verdictBadge, shortReason };
   }
-  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL') {
+  if (code === 'GUARD_SWITCH_BENCH' || code === 'GUARD_SWITCH_OFFDAY' || code === 'GUARD_SWITCH_UNAVAILABLE') {
+    const switchMap = {
+      GUARD_SWITCH_BENCH: {
+        bucket: 'switch_bench',
+        verdictBadge: '✗ SWITCH · BENCHED TODAY',
+        shortReason: 'The Sim1 day switch has this family x direction benched for the current session.',
+      },
+      GUARD_SWITCH_OFFDAY: {
+        bucket: 'switch_offday',
+        verdictBadge: '✗ SWITCH · OFF FOR DAY',
+        shortReason: 'The Sim1 in-day off-for-the-day rule tripped earlier in the session.',
+      },
+      GUARD_SWITCH_UNAVAILABLE: {
+        bucket: 'switch_unavail',
+        verdictBadge: '✗ SWITCH · UNAVAILABLE',
+        shortReason: 'The Sim1 switch gate decisions or thresholds were missing/stale (fail-closed).',
+      },
+    };
+    const sw = switchMap[code];
+    return { bucket: sw.bucket, group: 'rejected', verdictClass: 'rej', verdictBadge: sw.verdictBadge, shortReason: sw.shortReason };
+  }
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'OPPOSITE_POSITION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'SKIPPED_CAP' || code === 'SKIPPED_DISARMED' || code === 'SKIPPED_STALE' || code === 'NON_SIM_PROFILE' || code === 'NON_FLAGGED_DAY') {
     const badgeMap = {
       NO_ACTIVE_SLOT_PERSIST: '✗ REJECTED · SLOT BUSY',
       OPPOSITE_DIRECTION_OPEN: '✗ REJECTED · OPP OPEN',
+      OPPOSITE_POSITION_OPEN: '✗ REJECTED · OPP OPEN',
       CASCADE_BREAKER: '✗ REJECTED · BREAKER',
       MAX_DAILY_LOSS: '✗ REJECTED · DAILY LOSS',
       GUARD_DLL: '✗ REJECTED · DAILY LOSS',
+      SKIPPED_CAP: '✗ REJECTED · CAP',
+      SKIPPED_DISARMED: '✗ REJECTED · DISARMED',
+      SKIPPED_STALE: '✗ REJECTED · STALE',
+      NON_SIM_PROFILE: '✗ REJECTED · NON-SIM',
+      NON_FLAGGED_DAY: '✗ REJECTED · NON-FLAGGED',
     };
     const reasonMap = {
       NO_ACTIVE_SLOT_PERSIST: 'Another position was already open in the active slot.',
       OPPOSITE_DIRECTION_OPEN: 'Opposite-direction position was already open.',
+      OPPOSITE_POSITION_OPEN: 'Opposite-direction position was already open.',
       CASCADE_BREAKER: 'Cascade-breaker risk gate paused new entries.',
       MAX_DAILY_LOSS: 'Session daily loss limit reached.',
       GUARD_DLL: 'Session daily loss limit reached.',
+      SKIPPED_CAP: 'Session or daily order cap reached.',
+      SKIPPED_DISARMED: 'Kill switch was disarmed at order sweep.',
+      SKIPPED_STALE: 'Signal was stale at order sweep.',
+      NON_SIM_PROFILE: 'Non-Sim1 profile gate.',
+      NON_FLAGGED_DAY: 'Non-flagged day gate.',
     };
     return { bucket: 'slot', group: 'rejected', verdictClass: 'rej', verdictBadge: badgeMap[code], shortReason: reasonMap[code] };
   }
-  if (code === 'SAME_TYPE_REFIRE_COOLDOWN' || code === 'SAME_TYPE_REFIRE' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'LIVE_TIME_WINDOW' || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') {
-    const verdictBadge = code === 'LIVE_TIME_WINDOW' ? '✗ REJECTED · TIME WINDOW' : (code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') ? '✗ REJECTED · BLACKOUT' : '✗ REJECTED · COOLDOWN';
-    const shortReason = code === 'LIVE_TIME_WINDOW' ? 'Outside setup live trading time window.'
-      : (code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') ? 'Scheduled macro/news blackout window.'
+  if (code === 'SAME_TYPE_REFIRE_COOLDOWN' || code === 'SAME_TYPE_REFIRE' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'LIVE_TIME_WINDOW' || code === 'POST_RTH_DEAD_ZONE' || code === 'RTH_OPEN_DEAD_ZONE' || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT' || code === 'SKIPPED_EVENT' || code === 'STOP_DAY_CLUSTERED') {
+    const verdictBadge = (code === 'LIVE_TIME_WINDOW' || code === 'POST_RTH_DEAD_ZONE' || code === 'RTH_OPEN_DEAD_ZONE') ? '✗ REJECTED · TIME WINDOW'
+      : (code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT' || code === 'SKIPPED_EVENT') ? '✗ REJECTED · BLACKOUT'
+      : '✗ REJECTED · COOLDOWN';
+    const shortReason = (code === 'LIVE_TIME_WINDOW' || code === 'POST_RTH_DEAD_ZONE' || code === 'RTH_OPEN_DEAD_ZONE') ? 'Outside setup live trading time window.'
+      : (code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT' || code === 'SKIPPED_EVENT') ? 'Scheduled macro/news blackout window.'
       : code.startsWith('CROSS_DIRECTION_FAST_FLIP') ? 'Blocked by cross-direction fast-flip cooldown.'
       : code === 'POST_WIN_OPP_FAMILY_REV' ? 'Same-family win just closed in opposite direction.'
+      : code === 'STOP_DAY_CLUSTERED' ? 'Blocked by stop-day cluster cooldown.'
       : 'Recent same-setup refire cooldown.';
     return { bucket: 'cooldown', group: 'rejected', verdictClass: 'rej', verdictBadge, shortReason };
   }
@@ -1172,7 +1240,7 @@ function classifyModelDecision(item) {
       shortReason: code === 'LIVE_ROSTER_UNAVAILABLE' ? 'Live roster is empty (monitor-only unless Sim1-exempt).' : 'Setup type not on active live roster.',
     };
   }
-  if (code === 'SUPPRESSED_FADE' || code === 'SUPPRESSED_OTHER' || code === 'PERFORMANCE_BELOW_THRESHOLD' || code === 'STOP_NEVER_SWEPT' || code === 'UNCALIBRATED_TRAIL_VARIANT' || code === 'STOP_SWEEP_PAUSED' || code === 'SKIPPED_DISABLED' || code === 'NOT_LIVE_ELIGIBLE' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE') {
+  if (code === 'SUPPRESSED_FADE' || code === 'SUPPRESSED_OTHER' || code === 'PERFORMANCE_BELOW_THRESHOLD' || code === 'STOP_NEVER_SWEPT' || code === 'UNCALIBRATED_TRAIL_VARIANT' || code === 'STOP_SWEEP_PAUSED' || code === 'SKIPPED_DISABLED' || code === 'NOT_LIVE_ELIGIBLE' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE' || code === 'DOW_SUPPRESSED' || code === 'SIM1_STEPDOWN' || code === 'LIVE_ROSTER_DEMOTED') {
     return {
       bucket: 'suppressed',
       group: 'rejected',
@@ -1186,10 +1254,10 @@ function classifyModelDecision(item) {
     return { bucket: 'eval', group: 'rejected', verdictClass: 'rej', verdictBadge, shortReason: blockedReasonText(s).split('.')[0] + '.' };
   }
   return {
-    bucket: 'unlogged',
+    bucket: 'eval',
     group: 'rejected',
     verdictClass: 'rej',
-    verdictBadge: code === 'NO_REASON_RECORDED' ? '✗ REJECTED · HIST SHADOW' : ('✗ REJECTED · ' + code.replace(/_/g, ' ').slice(0, 18)),
+    verdictBadge: code === 'NO_REASON_RECORDED' ? '✗ SHADOW · HIST' : ('✗ REJECTED · ' + code.replace(/_/g, ' ').slice(0, 18)),
     shortReason: code === 'NO_REASON_RECORDED' ? 'Historical SHADOW primary (gate reason not backfilled in range-summary).' : blockedReasonText(s).split('.')[0] + '.',
   };
 }
@@ -1469,7 +1537,7 @@ function renderModelDecisionFunnel(feedItems) {
     ? '<div style="font-size:11.5px;color:var(--dim);margin-bottom:6px">Argon forward funnel: <b style="color:var(--text)">FFC ' + (argonFw.ffc?.n || 0) + '</b> fast-flow controls &rarr; <b style="color:#38bdf8">CAND ' + (argonFw.cand?.n || 0) + '</b> qualified reclaim setups (' + (argonFw.cand?.n_out || 0) + ' finished).</div>'
     : '';
 
-  const pillOrder = ['accepted', 'slot', 'cooldown', 'roster', 'suppressed', 'eval', 'sibling', 'unlogged'];
+  const pillOrder = ['accepted', 'switch_taken', 'exempt_fwd', 'switch_bench', 'switch_offday', 'switch_unavail', 'slot', 'cooldown', 'roster', 'suppressed', 'eval', 'sibling'];
   if (modelsGateFilter !== 'all' && !bucketStats[modelsGateFilter]) modelsGateFilter = 'all';
 
   const gatePills = ['<button type="button" class="mdl-gate-pill ' + (modelsGateFilter === 'all' ? 'active' : '') + '" onclick="setModelsGateFilter(\'all\')">All Fires (' + total + ')</button>']
@@ -3273,7 +3341,11 @@ function shortReasonText(code) {
   if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'POC_JOIN_TAB_ONLY') return 'New Eval';
   if (code === 'SAME_TYPE_REFIRE' || code === 'SAME_TYPE_REFIRE_COOLDOWN' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'LIVE_TIME_WINDOW') return 'Cooldown';
   if (code === 'EARLY_TOUCH_BACKFILL') return 'Catchup';
-  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT' || code === 'GUARD_SWITCH_BENCH' || code === 'GUARD_SWITCH_OFFDAY' || code === 'GUARD_SWITCH_UNAVAILABLE') return 'Active Slot';
+  if (code === 'SWITCH_PROMOTED') return 'Switch: taken';
+  if (code === 'GUARD_SWITCH_BENCH') return 'Switch: benched today';
+  if (code === 'GUARD_SWITCH_OFFDAY') return 'Switch: off for the day';
+  if (code === 'GUARD_SWITCH_UNAVAILABLE') return 'Switch: unavailable';
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') return 'Active Slot';
   if (code === 'NO_REASON_RECORDED') return 'Unlogged';
   return code.replace(/_/g, ' ');
 }
