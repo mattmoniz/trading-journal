@@ -1,0 +1,13 @@
+# The user's intraday habits as brakes, on fire_sim history (prereg, 2026-11-25)
+
+Family: `intraday_brakes_20261125`. Plan: docs/FLUID_EDGE_PLAN_20261125.md item 1 (Hydrogen J78 section 2a / 2d). User habits (2026-11-25): stop a setup after it 'bombed out two or three times that day'; 'trade the levels that paid, don't keep trading off a level'; stop for the day at a P&L level (TRAILING GIVEBACK, DATA-DERIVED amounts); volatility-aware day.
+
+## Data (explore only; forward Sim1 is the judge)
+scratch/fire_sim/fire_sim_outcomes.parquet via leaderboard.load_clean_sim_data (cluster primary, pass_real, lag <= 5 min, valid geometry, cv-051 out, A30 blind rows masked), LIVE band dollars, 2026-07-09..2026-11-23; session = 18:00 ET boundary (effective session date), RTH and Globex reported separately and pooled; halves H1 <= 2026-10-10, H2 >= 2026-10-13 (hr-061). Book = every clean fire taken at 1 MNQ ('always on'); secondary book = MARKET_MECHANICS fires only (Sim1-like).
+CAUSALITY: a loss / P&L only counts toward a brake once that fire's exit time (t_exit_LIVE) is BEFORE the next fire's decision time; open trades are never closed early by a brake (brakes only block NEW entries; blocked fires score $0).
+
+## Arms (fixed now)
+A0 always-on. B2 / B3: a setup_type stops for the rest of the session after 2 / 3 resolved losses that session. L2: a base_level stops after 2 resolved losses on it that session (any direction). L2P: as L2, but a level that already hit a target that session gets 1 extra loss allowed. D1: daily loss limit = trailing-60-session P5 of session P&L of the A0 book (data-derived, causal), no new entries once realized session P&L <= it. D2: trailing giveback: once realized session P&L >= trailing-60-session P75 of POSITIVE session P&Ls, floor = 65% of the session's peak realized P&L; no new entries once below the floor. V: on VIX1D / VIX top-tercile days (row 163), B3 becomes B2. COMBO: best of B2 / B3 + L2 + D1 + D2 (+ V), chosen by the rule below, reported as one extra arm.
+
+## Statistic and decision rule for wiring (explore, not proof)
+Per arm vs A0: delta net $ (day-block bootstrap 90% CI), max drawdown of the session equity curve, worst session, $ per session; RANDOM-SKIP placebo: block the same number of fires at random within each session (1,000 draws) - an arm must beat the placebo's 90th percentile on net $ OR on drawdown reduction to count. A brake is WIRE-WORTHY if (net $ >= A0 point estimate) OR (keeps >= 80% of A0's positive net $ while cutting max drawdown >= 25%), AND beats the random-skip placebo, AND both halves agree in sign of delta net $. Ledger tests: 8 arms. Results are reported in three buckets (works / doesn't work with enough data / can't tell yet).
