@@ -4479,7 +4479,7 @@ function fmtAxisTime(firedAtStr, useTime) {
   if (!firedAtStr) return '';
   const datePart = String(firedAtStr).slice(0, 10);
   const timePart = String(firedAtStr).slice(11, 16);
-  if (useTime === 'datetime' && timePart) { const dw = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(datePart + 'T12:00:00Z').getUTCDay()]; const [hh, mm] = timePart.split(':').map(Number); return dw + ' ' + (((hh + 11) % 12) + 1) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (hh < 12 ? 'a' : 'p'); }
+  if ((useTime === 'datetime' || useTime === 'datetime0') && timePart) { const [hh, mm] = timePart.split(':').map(Number); const tm = (((hh + 11) % 12) + 1) + ':' + String(mm).padStart(2, '0') + (hh < 12 ? 'a' : 'p'); if (useTime === 'datetime') return tm; const [, mo2, d2] = datePart.split('-'); return Number(mo2) + '/' + Number(d2) + ' ' + tm; }
   if (useTime && timePart) return timePart;
   const [, mo, d] = datePart.split('-');
   return (mo && d) ? (mo + '/' + d) : String(firedAtStr).slice(5, 10);
@@ -4700,6 +4700,7 @@ function renderUnifiedPnlChart(canvasId, seriesSpecs, opts) {
   for (let k = 0; k < xTickCount; k++) {
     const idx = xTickCount === 1 ? 0 : Math.round((k / (xTickCount - 1)) * (n - 1));
     const x = xAt(idx);
+    if (useTime === 'datetime' && idx === 0) { const ta = ctx.textAlign; ctx.textAlign = 'left'; ctx.fillText(fmtAxisTime(times[idx] || '', 'datetime0'), Math.max(4, padL - 30), h - 4); ctx.textAlign = ta; continue; }
     ctx.fillText(fmtAxisTime(times[idx] || '', useTime), Math.min(Math.max(x, padL + 20), w - padR - 20), h - 4);
   }
 
