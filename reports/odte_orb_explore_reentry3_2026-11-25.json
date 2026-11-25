@@ -1,0 +1,124 @@
+{
+ "window": "explore",
+ "n_days": 583,
+ "rth": {
+  "session": "rth",
+  "trade_days": 221,
+  "other_days": 362,
+  "P1_mean_net_pts": 12.63,
+  "P1_ci90": [
+   -15.78,
+   43.22
+  ],
+  "P2_diff_vs_other_days": 7.9,
+  "P2_ci90": [
+   -23.86,
+   40.52
+  ],
+  "P2_placebo_p": 0.5632,
+  "other_days_mean": 4.72,
+  "all_days_mean": 7.72,
+  "thirds_trade_days": [
+   -15.34,
+   1.51,
+   52.25
+  ],
+  "top5_share": 1.61,
+  "long_mean": 36.53,
+  "short_mean": -9.24,
+  "no_break_share": 0.014,
+  "win_rate": 0.502,
+  "PASS": false,
+  "attempts_per_trade_day": 1.45,
+  "by_attempt_mean": {
+   "1": [
+    6.17,
+    218
+   ],
+   "2": [
+    24.36,
+    82
+   ],
+   "3": [
+    -27.54,
+    20
+   ]
+  },
+  "worst_day": -699.0,
+  "cap_hit_share": 0.045,
+  "other_days_by_attempt": {
+   "1": [
+    5.68,
+    358
+   ],
+   "2": [
+    -2.99,
+    104
+   ],
+   "3": [
+    -0.62,
+    22
+   ]
+  }
+ },
+ "glx": {
+  "session": "glx",
+  "trade_days": 219,
+  "other_days": 357,
+  "P1_mean_net_pts": -2.84,
+  "P1_ci90": [
+   -24.49,
+   19.81
+  ],
+  "P2_diff_vs_other_days": -5.83,
+  "P2_ci90": [
+   -30.46,
+   18.26
+  ],
+  "P2_placebo_p": 0.6887,
+  "other_days_mean": 2.99,
+  "all_days_mean": 0.77,
+  "thirds_trade_days": [
+   -9.85,
+   30.88,
+   -29.55
+  ],
+  "top5_share": null,
+  "long_mean": 37.78,
+  "short_mean": -53.15,
+  "no_break_share": 0.009,
+  "win_rate": 0.452,
+  "PASS": false,
+  "attempts_per_trade_day": 1.86,
+  "by_attempt_mean": {
+   "1": [
+    6.82,
+    217
+   ],
+   "2": [
+    -9.32,
+    124
+   ],
+   "3": [
+    -14.13,
+    67
+   ]
+  },
+  "worst_day": -960.8,
+  "cap_hit_share": 0.201,
+  "other_days_by_attempt": {
+   "1": [
+    5.91,
+    356
+   ],
+   "2": [
+    -4.89,
+    211
+   ],
+   "3": [
+    -0.03,
+    115
+   ]
+  }
+ }
+}
