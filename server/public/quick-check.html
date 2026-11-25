@@ -4479,6 +4479,7 @@ function fmtAxisTime(firedAtStr, useTime) {
   if (!firedAtStr) return '';
   const datePart = String(firedAtStr).slice(0, 10);
   const timePart = String(firedAtStr).slice(11, 16);
+  if (useTime === 'datetime' && timePart) { const dw = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][new Date(datePart + 'T12:00:00Z').getUTCDay()]; const [hh, mm] = timePart.split(':').map(Number); return dw + ' ' + (((hh + 11) % 12) + 1) + (mm ? ':' + String(mm).padStart(2, '0') : '') + (hh < 12 ? 'a' : 'p'); }
   if (useTime && timePart) return timePart;
   const [, mo, d] = datePart.split('-');
   return (mo && d) ? (mo + '/' + d) : String(firedAtStr).slice(5, 10);
@@ -4691,7 +4692,7 @@ function renderUnifiedPnlChart(canvasId, seriesSpecs, opts) {
   }
 
   // X-axis labels (HH:MM ET for intraday/today/1d, MM/DD for multi-day)
-  const useTime = !!opts.useTime;
+  const useTime = opts.useTime === 'datetime' ? 'datetime' : !!opts.useTime;
   const xTickCount = Math.min(5, n);
   ctx.textAlign = 'center';
   ctx.fillStyle = 'rgba(148,163,184,0.75)';
@@ -5109,7 +5110,7 @@ function unifiedSlice(u) {
   const last = dates[dates.length - 1] || '';
   let from = '', to = last, label = '';
   const back = (n) => { const t = new Date(last + 'T12:00:00Z'); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); };
-  if (modelsRange === 'today') { from = last; label = 'latest session ' + last; }
+  if (modelsRange === 'today') { from = last; label = 'last completed session ' + last + ' (today is added tonight)'; }
   else if (modelsRange === '1d') { const t = (typeof modelsTargetDate === 'string' && dates.includes(modelsTargetDate)) ? modelsTargetDate : last; from = to = t; label = 'session ' + t; }
   else if (modelsRange === 'week') { from = back(7); label = 'last week'; }
   else if (modelsRange === 'month') { from = back(31); label = 'last month'; }
@@ -5193,7 +5194,10 @@ function renderUnifiedAccountChart(d) {
   const keys = [], all = [], uni = [];
   let ca = 0, cu = 0;
   if (sl.intraday) {
-    for (const r of sl.rows) { ca += r.pnl; if (unifiedTaken(r)) cu += r.pnl; keys.push(r.time); all.push(ca); uni.push(cu); }
+    for (const r of sl.rows) {
+      const t = new Date(r.date + 'T12:00:00Z'); if (r.time >= '18:00') t.setUTCDate(t.getUTCDate() - 1);
+      ca += r.pnl; if (unifiedTaken(r)) cu += r.pnl; keys.push(t.toISOString().slice(0, 10) + ' ' + r.time); all.push(ca); uni.push(cu);
+    }
   } else {
     const byDate = new Map();
     for (const r of sl.rows) { const b = byDate.get(r.date) || { a: 0, u: 0 }; b.a += r.pnl; if (unifiedTaken(r)) b.u += r.pnl; byDate.set(r.date, b); }
@@ -5202,7 +5206,7 @@ function renderUnifiedAccountChart(d) {
   renderUnifiedPnlChart('unified-account-equity', [
     { label: 'Every setup', values: all, color: '#64748b', lineWidth: 1.5 },
     { label: 'With models', values: uni, color: '#38bdf8', lineWidth: 2 },
-  ], { times: keys, useTime: false, height: 190, showLegend: true, emptyText: 'No fires for this range / setup filter' });
+  ], { times: keys, useTime: sl.intraday ? 'datetime' : false, height: 190, showLegend: true, emptyText: 'No fires for this range / setup filter' });
 }
 function onoffShadowBox(d) {
   // "What's working now" (2026-11-25, user: "How do i track it"): forward SHADOW journal (rows 177 / 179). Counts and states only; no forward P&L before the read.
