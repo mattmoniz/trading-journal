@@ -18,7 +18,9 @@ def vx_minutes(sym):
     g = df.groupby('m').agg(c=('c', 'last'), v=('v', 'sum'), bv=('bv', 'sum'), av=('av', 'sum'))
     return g
 
-def vx_front():
+def vx_front(confirm_days=1):
+    """confirm_days=1 reproduces rows 158-169. confirm_days=2 (2026-11-25, J69): the next contract must out-trade the current one on 2 consecutive RTH days
+    (or the expiry cutoff is reached); avoids the one-day holiday flip VXN26 -> VXQ26 on 2026-06-19 (Juneteenth)."""
     per = {s: vx_minutes(s) for s in CHAIN}
     # causal roll: RTH volume on completed day d decides front from 18:00 ET on d
     rth = {}
@@ -27,13 +29,14 @@ def vx_front():
         r = g[(hm >= 570) & (hm < 960)]
         rth[s] = r.groupby(r.index.date)['v'].sum()
     dates = sorted(set().union(*[set(x.index) for x in rth.values()]))
-    k, rolls = 0, []
+    k, rolls, streak = 0, [], 0
     for d in dates:
         if k + 1 >= len(CHAIN): break
         cur, nxt = CHAIN[k], CHAIN[k + 1]
         vc, vn = rth[cur].get(d, 0), rth[nxt].get(d, 0)
-        if (vn > vc and vn > 0) or str(d) >= EXPIRY_CUTOFF.get(cur, '2099'):
-            rolls.append((pd.Timestamp(f'{d} 18:00'), k + 1)); k += 1
+        streak = streak + 1 if (vn > vc and vn > 0) else 0
+        if streak >= confirm_days or str(d) >= EXPIRY_CUTOFF.get(cur, '2099'):
+            rolls.append((pd.Timestamp(f'{d} 18:00'), k + 1)); k += 1; streak = 0
     parts, start, idx = [], pd.Timestamp('2000-01-01'), 0
     for ts, ni in rolls + [(pd.Timestamp('2100-01-01'), None)]:
         g = per[CHAIN[idx]]; parts.append(g[(g.index >= start) & (g.index < ts)].assign(sym=CHAIN[idx]))
