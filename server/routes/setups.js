@@ -25,7 +25,7 @@ import { getAmtTellStatus } from '../services/amtTellServiceManager.js';
 import { getAmtTellSummary } from '../services/amtTellSummary.js';
 import { getAmtTellOrdersStatus } from '../services/amtTellOrders.js';
 import { getVacuumChartSummary } from '../services/vacuumChartSummary.js';
-import { FEED_WARN_MINUTES } from '../services/feedFreshness.js';
+import { FEED_WARN_MINUTES, evaluatePriceBarsFreshness, fetchRollingStaleThreshold } from '../services/feedFreshness.js';
 import { getBootSelfTestState } from '../services/sierraChart/bootSelfTest.js';
 
 const router = express.Router();
@@ -107,14 +107,10 @@ router.get('/setups/live-flags', async (req, res) => {
     const lastBar = r.rows[0]?.last_bar;
     if (lastBar) {
       priceBarsLastBar = lastBar;
-      priceBarsStaleMinutes = Math.round((Date.now() - etNaiveTimestampToMs(lastBar)) / 60000);
-      // Only flag during hours fresh bars should actually exist -- never during the real
-      // Globex weekly close/daily maintenance gap (isGlobexWeekClosed, the same CME-week
-      // schedule server/index.js's own autonomous poller already gates on).
-      const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
-      if (!isGlobexWeekClosed(nowET) && priceBarsStaleMinutes > PRICE_BARS_STALE_MINUTES) {
-        priceBarsStale = true;
-      }
+      const thresholdMinutes = await fetchRollingStaleThreshold(query, PRICE_BARS_STALE_MINUTES);
+      const freshness = evaluatePriceBarsFreshness({ lastBarTs: lastBar, thresholdMinutes });
+      priceBarsStaleMinutes = freshness.staleMinutes;
+      priceBarsStale = freshness.stale;
     }
   } catch (e) {
     // Fail visible, not silent -- same convention as the sierraArmed check's own catch

@@ -20,14 +20,17 @@
  */
 import { query } from '../server/db.js';
 import pool from '../server/db.js';
-import { isGlobexWeekClosed } from '../server/routes/acd.js';
-import { etNaiveTimestampToMs } from '../server/services/acdShared.js';
+import { getMarketStatus } from '../server/services/marketCalendar.js';
+import {
+  evaluatePriceBarsFreshness,
+  fetchRollingStaleThreshold,
+  getEtClockParts,
+} from '../server/services/feedFreshness.js';
 import fs from 'fs';
 import path from 'path';
-import { fileURLToPath } from 'url';
+import { fileURLToPath, pathToFileURL } from 'url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const STALE_MINUTES = 10; // matches server/routes/setups.js's PRICE_BARS_STALE_MINUTES
 
 function logAlert(message) {
   const filePath = path.join(__dirname, '../scratch/server_errors.jsonl');
@@ -37,28 +40,60 @@ function logAlert(message) {
   } catch (_) { /* best-effort, matches recordError()'s own silent-catch convention */ }
 }
 
-async function run() {
-  // ts is naive ET wall-clock (timestamp without time zone) -- must go through
-  // etNaiveTimestampToMs() before comparing to Date.now(), same fix as setups.js's
-  // live-flags endpoint. A raw new Date(lastBar) vs new Date(nowUtc) diff reads every
-  // fresh bar as ~4-5h stale (EDT/EST-dependent) -- caught 2026-10-11 before this ever ran
-  // unattended in cron.
-  const r = await query(`SELECT MAX(ts)::text AS last_bar FROM price_bars_primary WHERE symbol='NQ'`);
-  const lastBar = r.rows[0]?.last_bar;
-  if (!lastBar) {
-    await pool.end();
-    return;
-  }
-  const staleMinutes = Math.round((Date.now() - etNaiveTimestampToMs(lastBar)) / 60000);
-  const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
-  if (!isGlobexWeekClosed(nowET) && staleMinutes > STALE_MINUTES) {
-    console.error(`PRICE_BARS_STALE: last NQ bar ${staleMinutes}min old (${lastBar})`);
-    logAlert(`Price bar feed stale: last NQ bar is ${staleMinutes} minutes old (${lastBar}) during active Globex hours. Check SIERRA_DATA_PATH's configured export file and whether Sierra Chart is still writing to it.`);
-  }
-  await pool.end();
+async function resolveCalendarStatus(dateStr, queryFn) {
+  const staticStatus = getMarketStatus(dateStr);
+  if (staticStatus) return staticStatus;
+  try {
+    const { rows } = await queryFn(
+      `SELECT event_type FROM event_calendar WHERE event_date = $1::date AND event_type IN ('EARLY_CLOSE', 'HOLIDAY_SHORT') LIMIT 1`,
+      [dateStr]
+    );
+    const ev = rows[0]?.event_type;
+    if (ev === 'EARLY_CLOSE' || ev === 'HOLIDAY_SHORT') {
+      return { type: 'EARLY_CLOSE', name: ev, rthCloseEtMin: 780 };
+    }
+  } catch (_) { /* best-effort fallback to static calendar */ }
+  return null;
 }
 
-run().catch(e => {
-  console.error('[check_price_bars_freshness] ERROR:', e.message);
-  process.exit(1);
-});
+export async function checkFreshness({
+  queryFn = query,
+  nowMs = Date.now(),
+  logAlertFn = logAlert,
+  marketStatus,
+} = {}) {
+  const r = await queryFn(`SELECT MAX(ts)::text AS last_bar FROM price_bars_primary WHERE symbol='NQ'`);
+  const lastBar = r.rows[0]?.last_bar;
+  if (!lastBar) return { skipped: true, reason: 'NO_BARS' };
+
+  const { dateStr } = getEtClockParts(nowMs);
+  const resolvedStatus = marketStatus !== undefined ? marketStatus : await resolveCalendarStatus(dateStr, queryFn);
+  const thresholdMinutes = await fetchRollingStaleThreshold(queryFn);
+  const result = evaluatePriceBarsFreshness({
+    lastBarTs: lastBar,
+    nowMs,
+    marketStatus: resolvedStatus,
+    thresholdMinutes,
+  });
+
+  if (result.stale) {
+    console.error(`PRICE_BARS_STALE: last NQ bar ${result.staleMinutes}min old (${lastBar}, threshold=${result.thresholdMinutes}min)`);
+    logAlertFn(`Price bar feed stale: last NQ bar is ${result.staleMinutes} minutes old (${lastBar}, threshold ${result.thresholdMinutes}m) during active Globex hours. Check SIERRA_DATA_PATH's configured export file and whether Sierra Chart is still writing to it.`);
+  }
+  return { ...result, lastBar };
+}
+
+async function run() {
+  try {
+    await checkFreshness();
+  } finally {
+    await pool.end();
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  run().catch(e => {
+    console.error('[check_price_bars_freshness] ERROR:', e.message);
+    process.exit(1);
+  });
+}
