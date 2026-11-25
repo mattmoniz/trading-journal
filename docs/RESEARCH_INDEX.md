@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-245 documents · 491 looks since 2026-10-25 · 1528 claims since 2026-10-25
+246 documents · 491 looks since 2026-10-25 · 1528 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1326,6 +1326,11 @@ Signal-Skip ML Pre-Registration (J88 — `hr-031` Phase 2a, Explore Only)
 - Looks (1): #548 signal_skip_ml_20261125 (EXPLORE, 9 tests, 2026-11-25)
 - Claims (1):
   - `signal_skip_ml_phase2_20261125` [EXPLORE / PROVISIONAL]: Phase 2 per-signal skip model (GBM, within-unit Q85): +$5,312 vs always-on on 7,165 OOS fires 2026-09-03..11-24, both halves positive, 99.9th pct vs within-family-day random timing but 86.9th vs day-matched random; 92% of the gain
+
+## SIM1_SWITCH_GATE_PREREG_20261125
+Pre-registration: Sim1 Switch Gate (Engine B day switch + off-for-the-day live)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## SWITCH_BENEFIT_REPLAY_PREREG_20261125
 Which setups would have benefited from a quicker on / off switch? (explore prereg, 2026-11-25)

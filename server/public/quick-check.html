@@ -3230,6 +3230,10 @@ function blockedReasonText(s) {
     GUARD_DLL: 'The daily loss limit was reached at order sweep, so this signal was converted to a shadow counterfactual.',
     EVENT_BLACKOUT: 'A scheduled macro/news blackout window was active, holding this signal in shadow.',
     GUARD_EVENT: 'A scheduled macro/news blackout window was active at order sweep, converting this signal to a shadow counterfactual.',
+    GUARD_SWITCH_BENCH: 'The Sim1 day switch has this family x direction benched for the current session, so this signal was converted to a shadow counterfactual.',
+    GUARD_SWITCH_OFFDAY: 'The Sim1 in-day off-for-the-day rule tripped for this family x direction earlier in the session (1 run-over/big loss or 2 losses), holding this signal in shadow.',
+    GUARD_SWITCH_UNAVAILABLE: 'The Sim1 switch gate decisions or thresholds were missing/stale for this session or unit (fail-closed), holding this signal in shadow.',
+    SWITCH_PROMOTED: 'Promoted from SHADOW to ACTIVE by the Sim1 switch gate (unit ON and not off-for-the-day).',
   };
   if (reason && MAP[reason]) return MAP[reason];
   if (reason) return 'Blocked (' + reason + ') -- reason not yet mapped to plain English here.';
@@ -3268,7 +3272,7 @@ function shortReasonText(code) {
   if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'POC_JOIN_TAB_ONLY') return 'New Eval';
   if (code === 'SAME_TYPE_REFIRE' || code === 'SAME_TYPE_REFIRE_COOLDOWN' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'LIVE_TIME_WINDOW') return 'Cooldown';
   if (code === 'EARLY_TOUCH_BACKFILL') return 'Catchup';
-  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') return 'Active Slot';
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT' || code === 'GUARD_SWITCH_BENCH' || code === 'GUARD_SWITCH_OFFDAY' || code === 'GUARD_SWITCH_UNAVAILABLE') return 'Active Slot';
   if (code === 'NO_REASON_RECORDED') return 'Unlogged';
   return code.replace(/_/g, ' ');
 }
@@ -5105,6 +5109,10 @@ function unifiedAccountBox(d) {
     + '</div>';
   const chart = '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>';
   const layers = '<div style="font-size:12px;color:var(--dim);margin:4px 0 6px">Layers: ' + (u.layers || []).map(monEsc).join(' &rarr; ') + (u.pending && u.pending.length ? ' &middot; <span style="color:#f59e0b">' + monEsc(u.pending.join('; ')) + '</span>' : '') + '</div>';
+  const sw = (d && d.gates && d.gates.sim1Switch) || (d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.sim1Switch) || u.sim1Switch;
+  const swLine = sw && sw.active
+    ? '<div style="font-size:12px;color:#22c55e;margin:2px 0 6px">Switch gate LIVE on Sim1 since ' + monEsc(sw.since || '') + ': ' + (sw.promoted || 0) + ' promoted / ' + (sw.benched || 0) + ' benched today</div>'
+    : '';
   const lab = { TAKEN: ['TAKEN', '#22c55e'], BENCHED_TODAY: ['benched today', '#94a3b8'], OFF_FOR_DAY: ['off for the day', '#f59e0b'] };
   const rows = (ls.rows || []).slice().sort((a, b) => (a.decision === 'TAKEN' ? -1 : 0) - (b.decision === 'TAKEN' ? -1 : 0)).map(r => {
     const l = lab[r.decision] || [r.decision, '#94a3b8'];
@@ -5115,7 +5123,7 @@ function unifiedAccountBox(d) {
   const fams = (u.byFamily || []).map(f => '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
     + '<span style="color:var(--text)">' + monEsc(f.name) + ' <span style="color:var(--dim);font-size:12px">' + f.taken + '/' + f.fires + ' taken</span></span>'
     + '<span><span style="color:' + col(f.pnlUnified) + '">' + money(f.pnlUnified) + '</span> <span style="color:var(--dim);font-size:12px">all-on ' + money(f.pnlAllOn) + '</span></span></div>').join('');
-  const body = kpis + chart + layers
+  const body = kpis + chart + layers + swLine
     + monCardDet('ua-last', 'Which setups made it through (' + monEsc(ls.date || '') + ')', rows)
     + monCardDet('ua-fam', 'By setup family (whole window)', fams)
     + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + monEsc(u.note || '') + '</div>';

@@ -14,6 +14,7 @@ import { getOvnArmsBoard } from './ovnArmsSummary.js';
 import { buildNextSteps } from './monitorNextSteps.js';
 import { getDayOutlook } from './odteOrbOrders.js';
 import { FORWARD_FLOORS } from '../config/forwardFloors.js';
+import { getSim1SwitchTodaySummary } from './sierraChart/sim1SwitchGate.js';
 
 const UNSEEN_DAYS_NEEDED = 20;
 // Learning Monitor series (2026-11-03): written nightly by scripts/learning_monitor_build.mjs (read-only research data: arms, fired vs skipped, ML verdicts, delay, pass race, bot decisions).
@@ -58,20 +59,23 @@ async function forwardTests() {
 }
 
 async function gates() {
-  const roster = await getLiveRoster();
+  const [roster, sim1Switch] = await Promise.all([getLiveRoster(), getSim1SwitchTodaySummary()]);
   const cron = (await query(`SELECT status, started_at::text t FROM process_log WHERE process_name='COMPUTE_LEVELS_OVERNIGHT_FINAL' ORDER BY started_at DESC LIMIT 1`)).rows[0] || null;
   return { liveRoster: { enabled: LIVE_ROSTER_GATE.enabled, state: roster.state, types: [...roster.types], runDate: roster.runDate, ageDays: roster.ageDays ?? null },
+    sim1Switch,
     mlVeto: { enabled: ML_VETO_GATE.enabled, enforce: ML_VETO_GATE.enforce }, breakevenStopLive: BREAKEVEN_STOP_LIVE.enabled, t1FloorShadow: T1_FLOOR_SHADOW.enabled, overnightLevelsCron: cron };
 }
 
 export async function getMonitorSummary() {
   const [sb, un, fw, gt, lm, tc, dc, oa, jh, dol] = await Promise.all([safe('scoreboard', scoreboard), safe('mlUnseen', mlUnseen), safe('forwardTests', forwardTests), safe('gates', gates), learning(), safe('tellContext', getTellContextBoard), safe('dayContext', getDayContextBoard), safe('ovnArms', getOvnArmsBoard), safe('jobHealth', getJobHealth), safe('dayOutlook', getDayOutlook)]);
+  if (lm && lm.onoffShadow && gt?.sim1Switch) lm.onoffShadow.sim1Switch = gt.sim1Switch;
   const L = [];
   L.push(dol.state === 'OK' ? `Day outlook: ${dol.label} (0DTE pct ${Math.round(dol.pct * 100)}, close ${dol.basedOnClose}); 0DTE breakout ${dol.odteOrbArmedToday ? 'ARMED' : 'off'} today` : `Day outlook: ${dol.state}`);
   L.push(sb.state === 'OK' ? `Roster scoreboard: ${sb.daysSoFar}/${sb.firstLookDays} days to first look; roster ${money(sb.arms?.ROSTER_LIVE?.perTrade)}/trade vs take-all ${money(sb.arms?.TAKE_ALL?.perTrade)}/trade (${sb.verdict})` : `Roster scoreboard: ${sb.state}`);
   L.push(un.state === 'OK' ? `ML unseen scorecard: ${un.latest.unseenDays}/${un.daysNeeded} unseen days, policy-minus-random ${money(un.latest.policyMinusRandom)}, pass=${un.latest.pass}` : `ML unseen scorecard: ${un.state}`);
   L.push(fw.state === 'ERROR' ? 'Forward tests: ERROR' : `Forward tests: forecast ${fw.forecast.days}/${fw.forecast.daysNeeded} days, regime ${fw.regime.realized}/${fw.regime.needed} realized outlooks, tell ${fw.tell.trades}/${fw.tell.floor} trades (${money(fw.tell.pnl)})`);
   if (gt.liveRoster) L.push(`Live roster ${gt.liveRoster.state}: ${gt.liveRoster.types.join(', ') || 'none'}; ML veto ${gt.mlVeto.enforce ? 'ENFORCING' : 'log-only'}; breakeven stop ${gt.breakevenStopLive ? 'ON' : 'off'}`);
+  if (gt.sim1Switch?.active) L.push(`Switch gate LIVE on Sim1 since ${gt.sim1Switch.since}: ${gt.sim1Switch.promoted} promoted / ${gt.sim1Switch.benched} benched today`);
   L.push(jh.state === 'OK' ? `Scheduled jobs: ${jh.failing.length} failing${jh.failing.length ? ' (' + jh.failing.map((j) => `${j.name} x${j.consecutiveFailures}`).join(', ') + ')' : ''}, ${jh.stuck.length} stuck, ${jh.healthy} healthy` : `Scheduled jobs: ${jh.state}`);
   return { generatedAt: new Date().toISOString(), jobHealth: jh, scoreboard: sb, mlUnseen: un, forwardTests: fw, gates: gt, learning: lm, tellContext: tc, dayContext: dc, ovnArms: oa, dayOutlook: dol, nextSteps: buildNextSteps({ sb, un, fw, lm }), summary_text: L.join('\n') };
 }

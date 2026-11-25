@@ -922,5 +922,233 @@ await scenario('ODTE_ORB 6: opposite position open -> SHADOW OPPOSITE_POSITION_O
   });
 });
 
+// ---- Sim1 Switch Gate (JOB J89, 2026-11-25) ---------------------------------------------------------------------------------
+const swMod = await imp('server/services/sierraChart/sim1SwitchGate.js');
+const eligMod = await imp('server/services/setupEligibility.js');
+const fsNode = await import('node:fs');
+const osNode = await import('node:os');
+
+async function withSwitchHarness({ sim1 = true, now = new Date('2026-11-25T15:30:00Z'), decisions = [], thresholds = null }, fn) {
+  const savedSim = process.env.DTC_AUTO_REARM_SAFE;
+  const savedGbx = process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+  if (sim1) process.env.DTC_AUTO_REARM_SAFE = 'true';
+  else delete process.env.DTC_AUTO_REARM_SAFE;
+  process.env.DTC_GLOBEX_TRADE_ACCOUNT = 'TEST-ACCT';
+
+  const dir = fsNode.default.mkdtempSync(path.join(osNode.default.tmpdir(), 'harness-j89-'));
+  const dPath = path.join(dir, 'decisions_by_direction.jsonl');
+  const tPath = path.join(dir, 'sim1_switch_thresholds.json');
+  const ePath = path.join(dir, 'server_errors.jsonl');
+
+  if (decisions != null) {
+    fsNode.default.writeFileSync(dPath, decisions.map((x) => JSON.stringify(x)).join('\n') + (decisions.length ? '\n' : ''));
+  }
+  if (thresholds != null) {
+    fsNode.default.writeFileSync(tPath, JSON.stringify(thresholds));
+  }
+
+  swMod.__resetSim1SwitchForTest();
+  swMod.__setSim1SwitchConfigForTest({ decisionsPath: dPath, thresholdsPath: tPath, serverErrorsPath: ePath });
+  eligMod.__setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: '2026-11-25', ageDays: 0 });
+  eligMod.__setSim1StepdownForTest([]);
+  setQueryInterceptor(async (sql, params, realQuery) => {
+    if (/FROM (performance_audit|setup_types)/i.test(sql)) return { rows: [] };
+    if (/FROM active_setups[\s\S]*fired_at > NOW\(\) - make_interval/i.test(sql)) {
+      const patched = sql.replace(/(?:[a-z]+\.)?fired_at > NOW\(\) - make_interval\([^)]+\)/gi, () => '($1::int IS NOT NULL OR TRUE)');
+      return realQuery(patched, params);
+    }
+    return realQuery(sql, params);
+  });
+
+  try {
+    return await fn({ now, dir, dPath, tPath, ePath });
+  } finally {
+    setQueryInterceptor(null);
+    swMod.__resetSim1SwitchForTest();
+    eligMod.__resetSim1StepdownForTest();
+    if (savedSim === undefined) delete process.env.DTC_AUTO_REARM_SAFE;
+    else process.env.DTC_AUTO_REARM_SAFE = savedSim;
+    if (savedGbx === undefined) delete process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+    else process.env.DTC_GLOBEX_TRADE_ACCOUNT = savedGbx;
+    fsNode.default.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+async function seedSwitchSetup({ setupType, originStatus = 'ACTIVE', status = originStatus, suppressionReason = null, stopLevel = 30030, entryLevel = 30000, t1Level = 29970, firedAt = '2026-11-25 10:20:00' }) {
+  const r = await query(`
+    INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, suppression_reason, is_cluster_primary, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection)
+    VALUES ('2026-11-25', $1, $5::timestamp, '2026-11-25 16:00:00'::timestamp, $2, $3, $4, true, $6, $6, $7, $8, $6)
+    RETURNING id
+  `, [setupType, status, originStatus, suppressionReason, firedAt, entryLevel, stopLevel, t1Level]);
+  return r.rows[0].id;
+}
+
+const DEFAULT_SWITCH_THR = {
+  targetSession: '2026-11-25',
+  pools: {
+    'LEVEL|VALUE_FADE|RTH': { ro_p50_mfe_r: 0.45, ro_p33_dt_sec: 300, big_loss_usd: 150 },
+    'MARKET_MECHANICS|RTH': { ro_p50_mfe_r: 0.45, ro_p33_dt_sec: 300, big_loss_usd: 150 },
+  },
+};
+
+function runSwitchSweep(ctx, now) {
+  return sweepMod.sweepEntries(ctx.fake, {
+    evaluateDailyLossLimitFn: async () => ({ blocked: false, reason: 'within limit' }),
+    eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+    entryFeedGateFn: async () => ({ ok: true }),
+    checkEntryGatesFn: async () => ({ blocked: false }),
+    now,
+  });
+}
+
+await scenario('J89 1: benched unit ACTIVE row -> GUARD_SWITCH_BENCH SHADOW, no order', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const dec = [{ session_date: '2026-11-25', unit: 'OPEN_DRIVE|SHORT|RTH', state: 'BENCHED', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    const id = await seedSwitchSetup({ setupType: 'OPEN_DRIVE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await runSwitchSweep(ctx, now);
+    assert.equal((await rows(id, 'ENTRY')).length, 0, 'no ENTRY placed');
+    assert.equal(ctx.fake.sent.length, 0, 'no broker order sent');
+    const st = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0];
+    assert.deepEqual(st, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_SWITCH_BENCH' });
+    assert.ok((await gates('SIERRA_ENTRY_SKIP')).length >= 1 && (await gates('SIM1_SWITCH_GATE')).length >= 1);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J89 2: ON unit SHADOW row -> promoted -> entry + one stop placed', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    const id = await seedSwitchSetup({ setupType: 'PD_VAH_FADE_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await runSwitchSweep(ctx, now);
+    await ctx.settle();
+    const st = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0];
+    assert.deepEqual(st, { origin_status: 'ACTIVE', status: 'ACTIVE', suppression_reason: 'SWITCH_PROMOTED' });
+    assert.equal((await rows(id, 'ENTRY')).length, 1, 'ENTRY order placed');
+    ctx.fake.fillWorking(`E${id}`, 30000, true);
+    await ctx.settle();
+    assert.equal((await rows(id, 'STOP')).length, 1, 'one protective STOP placed');
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J89 3: 2 closed losses in unit -> next fire GUARD_SWITCH_OFFDAY', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    // Seed 2 FAIR-FIGHT resolved taken trades (mfe_points=20/30=0.67 >= 0.45 so not RUN_OVER, -62 <= 150 not big loss)
+    for (const [k, type] of [[1, 'PD_VAH_FADE_SHORT'], [2, 'OR5_HIGH_FADE_SHORT']]) {
+      const lr = await query(`
+        INSERT INTO active_setups (trade_date, setup_type, fired_at, resolved_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection, mfe_points, resolution, broker_pnl)
+        VALUES ('2026-11-25', $1, '2026-11-25 10:00:00'::timestamp + ($2 * interval '5 minutes'), '2026-11-25 10:03:00'::timestamp + ($2 * interval '5 minutes'), '2026-11-25 16:00:00', 'RESOLVED', 'ACTIVE', 30000, 30000, 30030, 29970, 30000, 20, 'STOP_HIT', -62)
+        RETURNING id
+      `, [type, k]);
+      const lid = lr.rows[0].id;
+      await query(`
+        INSERT INTO order_placements (setup_id, purpose, client_order_id, symbol, exchange, side, order_type, quantity, trade_account, status, filled_quantity, position_open, submitted_at)
+        VALUES ($1, 'ENTRY', $2, 'MNQZ26.CME', '', 'SELL', 'LIMIT', 1, 'TEST-ACCT', 'FILLED', 1, FALSE, '2026-11-25 10:00:01'::timestamp + ($3 * interval '5 minutes'))
+      `, [lid, `E${lid}`, k]);
+    }
+
+    const activeId = await seedSwitchSetup({ setupType: 'PD_POC_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const shadowId = await seedSwitchSetup({ setupType: 'IB_MID_FADE_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await runSwitchSweep(ctx, now);
+    assert.equal(ctx.fake.sent.length, 0, 'no broker orders after 2 unit losses');
+    const rA = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [activeId])).rows[0];
+    const rS = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [shadowId])).rows[0];
+    assert.deepEqual(rA, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_SWITCH_OFFDAY' });
+    assert.deepEqual(rS, { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' });
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J89 4: A30 / ODTE_ORB / AMT_TELL / VACUUM_EXP untouched by switch (even with BENCHED / missing decisions)', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  ctx.fake.lastPrice = 30000;
+  // Deliberately BENCHED decisions for every unit: exempt setups must still be untouched.
+  const dec = [
+    { session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'BENCHED', rule: 'W5 C5 U7' },
+    { session_date: '2026-11-25', unit: 'ODTE_ORB|LONG|RTH', state: 'BENCHED', rule: 'W5 C5 U7' },
+    { session_date: '2026-11-25', unit: 'AMT_TELL|LONG|RTH', state: 'BENCHED', rule: 'W5 C5 U7' },
+    { session_date: '2026-11-25', unit: 'VACUUM_EXP|SHORT|RTH', state: 'BENCHED', rule: 'W5 C5 U7' },
+  ];
+  const sweepExempt = (now) => sweepMod.sweepEntries(ctx.fake, {
+    isOrderEligibleFn: async (st) => ({ eligible: st !== 'VACUUM_EXP_SHORT', reason: null }),
+    evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+    eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+    entryFeedGateFn: async () => ({ ok: true }),
+    checkEntryGatesFn: async () => ({ blocked: false }),
+    evaluateEntryDriftGuardFn: async () => ({ action: 'PLACE', reason: 'harness', r: 1, cut: 1.5 }),
+    now,
+  });
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    // 4a: A30 ACTIVE + VACUUM_EXP SHADOW
+    const a30Id = await seedSwitchSetup({ setupType: 'IB_HIGH_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const vacShadowId = await seedSwitchSetup({ setupType: 'VACUUM_EXP_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await sweepExempt(now);
+    await ctx.settle();
+    assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id=$1`, [a30Id])).rows[0], { origin_status: 'ACTIVE', suppression_reason: null });
+    assert.equal((await rows(a30Id, 'ENTRY')).length, 1, 'A30 ACTIVE placed ENTRY');
+    assert.deepEqual((await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [vacShadowId])).rows[0], { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' }, 'VACUUM_EXP SHADOW never promoted');
+    assert.equal((await rows(vacShadowId, 'ENTRY')).length, 0);
+    inv(ctx.fake);
+
+    // 4b: ODTE_ORB ACTIVE (fresh slot)
+    await resetHarnessTables(query);
+    ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.position = 0;
+    const orbId = await seedSwitchSetup({ setupType: 'ODTE_ORB_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 29970, entryLevel: 30000, t1Level: 30050 });
+    await sweepExempt(now);
+    await ctx.settle();
+    assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id=$1`, [orbId])).rows[0], { origin_status: 'ACTIVE', suppression_reason: null });
+    assert.equal((await rows(orbId, 'ENTRY')).length, 1, 'ODTE_ORB ACTIVE placed ENTRY');
+    assert.equal((await rows(orbId, 'STOP')).length, 1, 'ODTE_ORB placed STOP');
+    inv(ctx.fake);
+
+    // 4c: AMT_TELL ACTIVE (fresh slot)
+    await resetHarnessTables(query);
+    ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.position = 0;
+    const tellId = await seedSwitchSetup({ setupType: 'AMT_TELL_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 29970, entryLevel: 30000, t1Level: 35000 });
+    await sweepExempt(now);
+    await ctx.settle();
+    assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id=$1`, [tellId])).rows[0], { origin_status: 'ACTIVE', suppression_reason: null });
+    assert.equal((await rows(tellId, 'ENTRY')).length, 1, 'AMT_TELL ACTIVE placed ENTRY');
+    assert.equal((await rows(tellId, 'STOP')).length, 1, 'AMT_TELL placed STOP');
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J89 5: evaluator profile (DTC_AUTO_REARM_SAFE unset) -> no promotion at all', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ sim1: false, decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    const id = await seedSwitchSetup({ setupType: 'PD_VAH_FADE_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await runSwitchSweep(ctx, now);
+    const st = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0];
+    assert.deepEqual(st, { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' });
+    assert.equal(ctx.fake.sent.length, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J89 6: stale decisions file -> nothing promoted, ACTIVE closed, alarm written once', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const staleDec = [{ session_date: '2026-11-24', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ decisions: staleDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now, ePath }) => {
+    const shadowId = await seedSwitchSetup({ setupType: 'PD_VAH_FADE_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const activeId = await seedSwitchSetup({ setupType: 'OPEN_DRIVE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await runSwitchSweep(ctx, now);
+    await runSwitchSweep(ctx, now); // repeat sweep to verify single alarm per session
+    const rS = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [shadowId])).rows[0];
+    const rA = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [activeId])).rows[0];
+    assert.deepEqual(rS, { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' });
+    assert.deepEqual(rA, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: 'GUARD_SWITCH_UNAVAILABLE' });
+    assert.equal(ctx.fake.sent.length, 0);
+    const lines = fsNode.default.readFileSync(ePath, 'utf8').trim().split('\n').filter(Boolean);
+    assert.equal(lines.length, 1, 'SERVER_ERROR written once per session across repeated sweeps');
+    inv(ctx.fake);
+  });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

@@ -58,14 +58,8 @@ def load_setup_classification(setup_types):
     if not uniq:
         return {}
     js = (
-        "import { MARKET_MECHANICS_PREFIXES, setupKind } from './server/config/setupTypes.js';"
+        "import { mmFamily, setupKind } from './server/config/setupTypes.js';"
         "const ts = JSON.parse(process.argv[1]);"
-        "function mmFamily(t) {"
-        "  const p = MARKET_MECHANICS_PREFIXES.find(x => t.startsWith(x));"
-        "  if (p) return p.slice(0, -1);"
-        "  if (t.includes('_SWEEP_REVERSAL_')) return 'SWEEP_REVERSAL_OVERNIGHT';"
-        "  return null;"
-        "}"
         "console.log(JSON.stringify(Object.fromEntries(ts.map(t => [t, { kind: setupKind(t), mm_family: mmFamily(t) }]))));"
     )
     r = subprocess.run(['node', '--input-type=module', '-e', js, json.dumps(uniq)], capture_output=True, text=True, cwd=ROOT)

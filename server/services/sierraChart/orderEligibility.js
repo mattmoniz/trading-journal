@@ -31,8 +31,15 @@
 
 import path from 'path';
 import { query } from '../../db.js';
-import { computeSuppressionSets } from '../setupEligibility.js';
+import {
+  CAPITAL_EXPOSURE_OVERRIDE,
+  MARKET_MECHANICS_SIM1_EXCLUDED,
+  computeSuppressionSets,
+  getSim1StepdownState,
+  refreshSim1StepdownCache,
+} from '../setupEligibility.js';
 import { KillSwitch } from './killSwitch.js';
+import { isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
 export const KILL_SWITCH_STATE_PATH = path.join(process.cwd(), 'scratch', 'sierra_chart_kill_switch.json');
 export const killSwitch = new KillSwitch({ stateFilePath: KILL_SWITCH_STATE_PATH });
@@ -65,15 +72,28 @@ export async function isOrderEligible(setupType, setupId) {
     return { eligible: false, reason: 'kill switch not armed' };
   }
 
-  const { suppressedSetups, dowSuppressToday, rosterBlocked } = await computeSuppressionSets(todayEtDowInt());
-  if (rosterBlocked?.has(setupType)) {
-    return { eligible: false, reason: `${setupType} is not on the LIVE_ROSTER (or the roster is unavailable)` };
-  }
-  if (suppressedSetups.has(setupType)) {
-    return { eligible: false, reason: `SETUP_STATUS suppresses ${setupType} (SUPPRESS or THIN_N)` };
-  }
-  if (dowSuppressToday.has(setupType)) {
-    return { eligible: false, reason: `SETUP_STATUS_DOW suppresses ${setupType} today` };
+  if (isSim1SwitchActive() && !isSim1SwitchExempt(setupType)) {
+    if ([...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => String(setupType || '').startsWith(p))) {
+      return { eligible: false, reason: `${setupType} is in MARKET_MECHANICS_SIM1_EXCLUDED` };
+    }
+    if (CAPITAL_EXPOSURE_OVERRIDE.has(setupType)) {
+      return { eligible: false, reason: `${setupType} blocked by CAPITAL_EXPOSURE_OVERRIDE (${CAPITAL_EXPOSURE_OVERRIDE.get(setupType).reason})` };
+    }
+    await refreshSim1StepdownCache();
+    if (getSim1StepdownState().demoted.has(setupType)) {
+      return { eligible: false, reason: `SIM1_STEPDOWN demoted ${setupType}` };
+    }
+  } else {
+    const { suppressedSetups, dowSuppressToday, rosterBlocked } = await computeSuppressionSets(todayEtDowInt());
+    if (rosterBlocked?.has(setupType)) {
+      return { eligible: false, reason: `${setupType} is not on the LIVE_ROSTER (or the roster is unavailable)` };
+    }
+    if (suppressedSetups.has(setupType)) {
+      return { eligible: false, reason: `SETUP_STATUS suppresses ${setupType} (SUPPRESS or THIN_N)` };
+    }
+    if (dowSuppressToday.has(setupType)) {
+      return { eligible: false, reason: `SETUP_STATUS_DOW suppresses ${setupType} today` };
+    }
   }
 
   if (setupId != null) {

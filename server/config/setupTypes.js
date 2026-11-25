@@ -774,6 +774,14 @@ export const MARKET_MECHANICS_PREFIXES = Object.freeze([
   'VALUE_AREA_RESPONSIVE_',
 ]);
 
+export const mmFamily = (setupType) => {
+  if (typeof setupType !== 'string' || !setupType) return null;
+  const p = MARKET_MECHANICS_PREFIXES.find((x) => setupType.startsWith(x));
+  if (p) return p.slice(0, -1);
+  if (setupType.includes('_SWEEP_REVERSAL_')) return 'SWEEP_REVERSAL_OVERNIGHT';
+  return null;
+};
+
 export const setupKind = (setupType) => {
   if (typeof setupType !== 'string' || !setupType) return 'OTHER';
   if (MARKET_MECHANICS_PREFIXES.some((p) => setupType.startsWith(p)) || setupType.includes('_SWEEP_REVERSAL_')) {

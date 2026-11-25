@@ -25,6 +25,53 @@ def load_keys(path, keyf):
     if not os.path.exists(path): return set()
     return {keyf(json.loads(l)) for l in open(path) if l.strip()}
 
+def compute_switch_thresholds(e2, target, trail_sessions=FT.TRAILING_SESSIONS, min_prior_losses=FT.MIN_PRIOR_LOSSES):
+    """Export per-dist_pool trailing-60 RUN_OVER cutoffs and all-prior P90 big-loss $ thresholds for session `target`."""
+    hist_df = e2[e2['eff_session_date'].astype(str) < str(target)].copy()
+    all_sess = sorted(hist_df['eff_session_date'].astype(str).unique().tolist())
+    trail_set = set(all_sess[-trail_sessions:])
+    pools = {}
+    for pool, g in hist_df.groupby('dist_pool'):
+        g_loss = g[g['base_class'] == 'LOSS']
+        g_trail = g_loss[g_loss['eff_session_date'].astype(str).isin(trail_set)]
+        loss_mfes = pd.to_numeric(g_trail['mfe_R'], errors='coerce').dropna().values.astype(float)
+        stop_dts = pd.to_numeric(
+            g_trail.loc[g_trail['outcome_LIVE'].astype(str) == 'STOP_HIT', 'dt_sec'],
+            errors='coerce',
+        ).dropna().values.astype(float)
+        ro_p50_mfe_r = round(float(np.percentile(loss_mfes, 50)), 6) if len(loss_mfes) >= min_prior_losses else None
+        ro_p33_dt_sec = round(float(np.percentile(stop_dts, 33)), 3) if (len(loss_mfes) >= min_prior_losses and len(stop_dts) >= 1) else None
+        prior_losses = g[g['sig_class_2d'].isin(['RUN_OVER', 'FAIR-FIGHT'])]['y'].astype(float).values
+        big_loss_usd = round(float(np.quantile(-prior_losses, 0.90)), 4) if len(prior_losses) >= min_prior_losses else None
+        pools[str(pool)] = {
+            'ro_p50_mfe_r': ro_p50_mfe_r,
+            'ro_p33_dt_sec': ro_p33_dt_sec,
+            'n_losses_trail': int(len(loss_mfes)),
+            'n_stops_trail': int(len(stop_dts)),
+            'big_loss_usd': big_loss_usd,
+            'n_losses_all_prior': int(len(prior_losses)),
+        }
+    return {
+        'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
+        'targetSession': str(target),
+        'trailSessions': int(trail_sessions),
+        'minPriorLosses': int(min_prior_losses),
+        'rule': 'RO_2D (mfe_R < ro_p50_mfe_r and dt_sec <= ro_p33_dt_sec) OR big_loss (-pnl > big_loss_usd); min 15 prior losses',
+        'pools': pools,
+    }
+
+
+def export_switch_thresholds(e2, target, out_path=None):
+    out_path = out_path or os.path.join(OUT, 'sim1_switch_thresholds.json')
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    payload = compute_switch_thresholds(e2, target)
+    tmp = f'{out_path}.tmp'
+    with open(tmp, 'w') as fh:
+        json.dump(payload, fh, indent=2)
+    os.replace(tmp, out_path)
+    return out_path, payload
+
+
 def main():
     today = dt.date.today().isoformat()
     SD.WINDOW_END = today
@@ -122,6 +169,8 @@ def main():
                 idx = g.index[(g['eff_session_date'].astype(str) == sd_) & g['is_loss'] & (-g['y'] > thr)]
                 big[idx] = True
         e2['big_loss'] = big
+        thr_path, thr_payload = export_switch_thresholds(e2, target)
+        print(f'sim1 switch thresholds: {len(thr_payload["pools"])} pools for {target} -> {thr_path}')
         e2['sig_class_mix'] = np.where(e2['big_loss'], 'RUN_OVER', e2['sig_class_2d'])
         e2['unit_session_dir'] = e2['switching_family'].astype(str) + '|' + e2['dir'] + '|' + e2['eff_session_date'].astype(str) + '|' + e2['sess'].astype(str)
         sim = FT.simulate_unit_session_arms(e2[e2['eff_session_date'].astype(str) == last_sd].copy(), 'unit_session_dir', sig_class_col='sig_class_mix')
