@@ -18,3 +18,8 @@ Blind running record on the Monitor page (counts only until the read). Read at 3
 - Cap wording made explicit: a try whose stop distance from the signal close x $2 / pt would take the day past -$500 is skipped, including try 1 when the opening range is wider than ~249 pts.
 - Try 2 is live only after a LIVE (origin_status ACTIVE) try 1 was stopped; a paper try 1 (e.g. server down) cannot unlock a live try 2.
 - fired_at = the signal bar's CLOSE time (bar start + 1 min, cv-118), max age 150 s inside orderSweep's 180 s window; opposite-direction positions from other Sim1 setups -> SHADOW row (no order); ODTE_ORB P&L masked on Monitor artifacts until the read (blind).
+
+## Amendment 2 (2026-11-25, Claude audit of the J77 build; documents behaviour, no rule change)
+- The house-wide event blackout (eventBlackout.js, CPI / NFP / FOMC windows) applies: a breakout inside a blackout window is logged SHADOW 'SKIPPED_EVENT' and COUNTS as that try (as do SKIPPED_DISARMED / SKIPPED_STALE / SIM1_STEPDOWN / OPPOSITE_POSITION_OPEN / SKIPPED_CAP); after a non-live try 1, no live try 2 (amendment 1).
+- Stop-hit resolution on ACTIVE rows can come from either the broker stop fill (odteOrbOrders syncExits) or the resolver's bar-walk backstop (same pattern as the tell and the liquidity pull); sweepExits flattens via the existing broker-truth path.
+- Claude audit: module read line by line against the rules; unit tests 34 / 34 and order-path harness 41 / 41 (6 ODTE scenarios) re-run by Claude in the worktree; test_invariants failures are all pre-existing on main (157 vs 155 lines; [26] mapping and [27] regex staleness), none introduced.
