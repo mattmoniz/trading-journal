@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-253 documents · 498 looks since 2026-10-25 · 1534 claims since 2026-10-25
+254 documents · 498 looks since 2026-10-25 · 1534 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1309,6 +1309,11 @@ Environment "All-Clear" Check & Probation Re-Entry — Pre-Registration (2026-11
 ## INTRADAY_BRAKES_PREREG_20261125
 The user's intraday habits as brakes, on fire_sim history (prereg, 2026-11-25)
 - Looks (1): #542 intraday_brakes_20261125 (EXPLORE, 8 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## MSM_HEAD2_FORWARD_SHADOW_PREREG_20261125
+Pre-registration (2026-11-25, FROZEN before any `2026-11-18+` outcome read): MSM Head 2 Forward Shadow — Self-Retraining Order-Book Tape Sig
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## ODTE_ORB_PREREG_20261125

@@ -34,7 +34,7 @@ const glossaryByPlain = new Map(glossaryEntries.map((e) => [e.plainName, e]));
 
 // 1. Glossary sync: every registry row must match docs/MODEL_NAMES_GLOSSARY.md exact plainName + oldName,
 //    and every glossary table entry must be accounted for by MODEL_LINEUP or GLOSSARY_NON_LINEUP_NAMES.
-assert.equal(MODEL_LINEUP.length, 17, 'expected 17 lineup rows');
+assert.equal(MODEL_LINEUP.length, 18, 'expected 18 lineup rows');
 const lineupNames = new Set(MODEL_LINEUP.map((r) => r.plainName));
 assert.equal(lineupNames.size, MODEL_LINEUP.length, 'lineup plainNames must be unique');
 
@@ -65,7 +65,7 @@ for (const g of glossaryEntries) {
 // 2. Absent keys (cv-112): never throws, statusFrom-backed rows say "not started".
 const emptyEmpty = buildModelLineup({});
 assert.equal(emptyEmpty.state, 'OK');
-assert.equal(emptyEmpty.rows.length, 17);
+assert.equal(emptyEmpty.rows.length, 18);
 for (const r of emptyEmpty.rows) {
   if (r.statusFrom) {
     assert.equal(r.countText, 'not started', `expected "not started" when ${r.statusFrom} absent on ${r.id}`);
@@ -73,7 +73,7 @@ for (const r of emptyEmpty.rows) {
 }
 const nullRes = buildModelLineup(null);
 assert.equal(nullRes.state, 'OK');
-assert.equal(nullRes.rows.length, 17);
+assert.equal(nullRes.rows.length, 18);
 
 // 3. Throwing getters / malformed sub-objects -> handled by try/catch without throwing
 const throwingOut = {
@@ -91,6 +91,7 @@ const pop = buildModelLineup({
   structureModel: { state: 'OK', era: { forwardDays: 11 }, daily: new Array(356).fill({}) },
   modelHistory: { charts: [{ title: 'Head 3 take / skip', verdict: 'NOT PASSED' }] },
   msmH60Watch: { state: 'OK', sessions: 3, fires: 71 },
+  msmHead2Forward: { state: 'OK', sessions: 8, targetSessions: 60, predictions: 36360, refitGen: 1, learningCurveStatus: 'gen 1 (refit @5d, next @10d)' },
   forwardVariants: {
     state: 'OK',
     trun: { activatedRunners: 4, targetActivatedRunners: 60, days: 2, fires: 15 },
@@ -120,6 +121,8 @@ assert.equal(byId.head_1.chipLabel, 'TESTING 11/60');
 assert.equal(byId.head_1.countText, '11/60 fwd d · 356d total');
 assert.equal(byId.h60.chipLabel, 'SHADOW');   // 2026-11-23: still counting nightly (watch-only), so SHADOW
 assert.equal(byId.h60.countText, '3d · 71 fires');
+assert.equal(byId.head_2_forward.chipLabel, 'TESTING 8/60');
+assert.equal(byId.head_2_forward.countText, '8/60d · gen 1 · 36360 pts');
 assert.equal(byId.trun.chipLabel, 'TESTING 4/60');
 assert.equal(byId.trun.countText, '4/60 runners · 2d');
 assert.equal(byId.later_entry.chipLabel, 'TESTING 2/60');
@@ -144,4 +147,4 @@ for (const forbidden of ['actual_pnl', 'cushion_before', 'ci80', 'ci90', 'grandM
   assert.ok(!serialized.includes(forbidden), `lineup JSON must not contain ${forbidden}`);
 }
 
-console.log('ALL J30 MODEL LINEUP TESTS PASSED (17 rows matched glossary + blind checks green)');
+console.log('ALL J30 MODEL LINEUP TESTS PASSED (18 rows matched glossary + blind checks green)');

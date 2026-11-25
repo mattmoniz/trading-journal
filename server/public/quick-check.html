@@ -609,6 +609,7 @@
     <div id="models-stream-tabs" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;margin-bottom:8px;"></div>
     <div id="models-range-label" class="range-label"></div>
     <div id="models-unified" style="margin-bottom:14px;"></div>
+    <div id="models-head2-forward" style="margin-bottom:10px;"></div>
 
     <div id="models-decision-funnel" style="margin-bottom:12px;"></div>
 
@@ -5372,12 +5373,41 @@ function unifiedAccountBox(d) {
     + monCardDet('ua-fam', 'By family', fams || none);
   return monBox('ua-box', title, body);
 }
+function renderModelsHead2Forward(d) {
+  // J104 Head 2 forward shadow status line on the Models tab: counts + learning-curve status only, no P&L until the read; tolerates absence (cv-112).
+  const host = document.getElementById('models-head2-forward');
+  if (!host) return;
+  const h2 = d && d.learning && d.learning.msmHead2Forward;
+  if (!h2 || (h2.state !== 'OK' && h2.state !== 'NO_DATA')) {
+    host.innerHTML = '';
+    return;
+  }
+  if (h2.state === 'NO_DATA') {
+    host.innerHTML = '<div id="h2fwd-line" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:8px;border:1px solid rgba(148,163,184,0.2);background:rgba(15,23,42,0.45);font-size:12px;color:var(--dim)">'
+      + '<span><b style="color:var(--text)">Order-Book Tape (Self-Retraining Shadow)</b> &middot; not started yet</span>'
+      + '<span style="color:#a78bfa">Shadow &middot; P&amp;L blind until read</span></div>';
+    return;
+  }
+  const sess = Number(h2.sessions || 0);
+  const tgt = Number(h2.targetSessions || 60);
+  const preds = Number(h2.predictions || 0).toLocaleString();
+  const lc = String(h2.learningCurveStatus || ('gen ' + Number(h2.refitGen || 0)));
+  const last = h2.lastSession ? ' &middot; last ' + monEsc(h2.lastSession) : '';
+  host.innerHTML = '<div id="h2fwd-line" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;padding:7px 11px;border-radius:8px;border:1px solid rgba(139,92,246,0.3);background:rgba(15,23,42,0.55);font-size:12px;color:var(--dim)">'
+    + '<span><b style="color:var(--text)">Order-Book Tape (Self-Retraining Shadow)</b> &middot; '
+    + '<span class="mono" style="color:#cbd5e1">' + sess + '/' + tgt + 'd</span> &middot; '
+    + '<span class="mono">' + preds + '</span> pts &middot; '
+    + '<span style="color:#c4b5fd">' + monEsc(lc) + '</span>' + last + '</span>'
+    + '<span style="color:#f59e0b;font-weight:600">Shadow &middot; P&amp;L blind until read</span></div>';
+}
 function renderModelsUnified(d) {
   // 2026-11-25 user: "On the models tab. Have it there" -- the unified paper account lives at the top of the Models tab.
   const host = document.getElementById('models-unified');
-  if (!host) return;
-  host.innerHTML = unifiedAccountBox(d);
-  renderUnifiedAccountChart(d);
+  if (host) {
+    host.innerHTML = unifiedAccountBox(d);
+    renderUnifiedAccountChart(d);
+  }
+  renderModelsHead2Forward(d);
 }
 function renderUnifiedAccountChart(d) {
   const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;

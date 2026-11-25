@@ -16,6 +16,7 @@ Naming rule (2026-11-23, user: "I just wanna be able to know what they are when 
 |---|---|---|
 | **Move-Size Forecast** | Head 1 (structure model) | Forecasts how big the next hour's move will be (not its direction). Works. |
 | **Direction Guess (failed)** | Head 2 (Stage 1a depth, Stage 2 ticks) | Tried to predict direction from order flow / ticks. Failed; parked. |
+| **Order-Book Tape (Self-Retraining Shadow)** | Head 2 Forward (J104) | Self-retraining order-book OFI + micro-price divergence forward shadow (`2026-11-18+`, counts + refit status only). |
 | **Skip-Bad-Trades Filter (failed)** | Head 3 | ML gate that skips weak fires. Failed its dev gate; parked. |
 | **60-Min Move Watch** | H60 | The blind 60-minute-ahead watch log (counts only, no P&L shown). |
 | **Market-State Engine** | MSM | The whole family above plus its live sidecar. |

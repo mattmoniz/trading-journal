@@ -120,6 +120,24 @@ export const MODEL_LINEUP = [
     },
   },
   {
+    id: 'head_2_forward',
+    plainName: 'Order-Book Tape (Self-Retraining Shadow)',
+    oldName: 'Head 2 Forward (J104)',
+    group: 'Tests running in shadow',
+    what: 'Self-retraining order-book OFI + micro-price forward shadow',
+    lifecycle: 'SHADOW',
+    asOf: '2026-11-25',
+    cardId: null,
+    statusFrom: 'msmHead2Forward',
+    glossaryLine: 'Scores 5 s RTH order-book OFI + micro-price divergence at 15 s delay, retraining weekly on 2026-11-18+ sessions only (counts & generation status only until read).',
+    docRef: 'docs/MSM_HEAD2_FORWARD_SHADOW_PREREG_20261125.md',
+    next: {
+      review: 'Counts + refit generation status only until >= 60 clean forward sessions (or 2027-01-06 6-week cap blind futility check).',
+      ifConfirmed: 'Day-block IC CI > 0 AND cost-aware 1-MNQ LIVE-band P&L > 0 in both halves: frozen-parameter follow-up review.',
+      ifFailed: 'Powered null #2 under co-025 (MDE <= 0.015 ADR20): retires Head 2 touch-book OFI / micro-price family (user revives only).',
+    },
+  },
+  {
     id: 'head_3',
     plainName: 'Skip-Bad-Trades Filter (failed)',
     oldName: 'Head 3',
@@ -426,6 +444,20 @@ function deriveRowState(row, out) {
           chipLabel: baseChip,
           chipTone: chipToneFor(baseChip),
           countText: `${Number(h60.sessions || 0)}d · ${Number(h60.fires || 0)} fires`,
+        };
+      }
+
+      case 'head_2_forward': {
+        const h2 = out.msmHead2Forward;
+        if (!h2 || h2.state !== 'OK') return fallback;
+        const sess = Number(h2.sessions ?? 0);
+        const tgt = Number(h2.targetSessions ?? 60);
+        const gen = Number(h2.refitGen ?? 0);
+        const chipLabel = `TESTING ${sess}/${tgt}`;
+        return {
+          chipLabel,
+          chipTone: chipToneFor(chipLabel),
+          countText: `${sess}/${tgt}d · gen ${gen} · ${Number(h2.predictions ?? 0)} pts`,
         };
       }
 
