@@ -5143,21 +5143,39 @@ function unifiedAccountBox(d) {
     + '<b>Phase 2 skip</b>: per-signal model (shadow); only scored from ' + monEsc((u.p2Window || '').split('..')[0]) + '. With other models on its effect is approximate.<br>'
     + 'Paper account, 1 MNQ per fire, realistic fills, $2 round trip. Before ' + monEsc(u.forwardStart || '') + ' is a replay (rules designed on part of it); after is forward'
     + (u.forward && u.forward.days ? ' (' + u.forward.days + ' sessions: ' + money(u.forward.unified) + ')' : '') + '. Updates nightly; Intraday = latest completed session.</div>';
-  const lastRows = rows.filter(r => r.date === sl.lastDate).sort((a, b) => (unifiedTaken(b) - unifiedTaken(a)) || a.time.localeCompare(b.time));
-  const why = (r) => { const m = UNIFIED_LAYER_META.find(([b]) => (r.code & mask & b)); return m ? [m[2], '#94a3b8'] : ['TAKEN', '#22c55e']; };
-  const list = lastRows.map(r => { const w = why(r); return '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
-    + '<span style="color:var(--text)">' + monEsc(r.time) + ' ' + monEsc(String(r.setup_type).replace(/_/g, ' ')) + '</span>'
-    + '<span><b style="color:' + w[1] + '">' + w[0] + '</b> <span style="color:' + col(r.pnl) + '">' + money(r.pnl) + '</span></span></div>'; }).join('');
+  // Real calendar date/time per fire: a session's Globex part (>= 18:00) belongs to the previous calendar day.
+  const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  const stamp = (r) => {
+    const t = new Date(r.date + 'T12:00:00Z'); if (r.time >= '18:00') t.setUTCDate(t.getUTCDate() - 1);
+    const [h, m] = r.time.split(':').map(Number), h12 = ((h + 11) % 12) + 1;
+    return DOW[t.getUTCDay()] + ' ' + (t.getUTCMonth() + 1) + '/' + t.getUTCDate() + ' ' + h12 + ':' + String(m).padStart(2, '0') + (h < 12 ? 'a' : 'p');
+  };
+  const order = (r) => (r.time >= '18:00' ? '0' : '1') + r.time;
+  const nice = (t) => String(t).toLowerCase().replace(/_/g, ' ').replace(/\b(pd|pw|poc|vah|val|or5|or10|ib|vwap|amt|glx|rth|ovn|mm|r1|s1|s3|ms2|wpp|odte|orb)\b/g, (x) => x.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
+  const lastRows = rows.filter(r => r.date === sl.lastDate).sort((a, b) => order(a).localeCompare(order(b)));
+  const groups = [['TAKEN', '#22c55e', r => unifiedTaken(r)]].concat(UNIFIED_LAYER_META.map(([b, , label]) => [label, '#94a3b8', r => !unifiedTaken(r) && UNIFIED_LAYER_META.find(([bb]) => r.code & mask & bb)[0] === b]));
+  const row = (r) => '<div style="display:grid;grid-template-columns:108px 1fr auto;gap:6px;align-items:baseline;padding:4px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
+    + '<span style="color:var(--dim);font-size:12px;white-space:nowrap">' + stamp(r) + '</span>'
+    + '<span style="color:var(--text)">' + monEsc(nice(r.setup_type)) + '</span>'
+    + '<span style="color:' + col(r.pnl) + ';font-variant-numeric:tabular-nums">' + money(r.pnl) + '</span></div>';
+  const list = groups.map(([label, color, pick], gi) => {
+    const g = lastRows.filter(pick); if (!g.length) return '';
+    const head = '<span style="color:' + color + '">' + label + ' &middot; ' + g.length + '</span><span style="color:' + col(sum(g)) + '">' + money(sum(g)) + '</span>';
+    const hs = 'display:flex;justify-content:space-between;margin:10px 0 2px;font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;cursor:pointer';
+    if (gi === 0) return '<div style="' + hs + '">' + head + '</div>' + g.map(row).join('');
+    const key = 'ua-grp-' + gi, op = monOpenDets.has(key) ? ' open' : '';
+    return '<details data-det="' + key + '" ontoggle="monTrackDet(this)"' + op + '><summary style="' + hs + ';list-style:none">' + head + '</summary>' + g.map(row).join('') + '</details>';
+  }).join('');
   const fam = {};
   for (const r of rows) { const f = fam[r.unit] || (fam[r.unit] = { n: 0, t: 0, a: 0, p: 0 }); f.n++; f.a += r.pnl; if (unifiedTaken(r)) { f.t++; f.p += r.pnl; } }
   const pretty = (x) => String(x).replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ').replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex');
   const fams = Object.entries(fam).sort((a, b) => b[1].p - a[1].p).map(([k, f]) => '<div style="display:flex;justify-content:space-between;gap:8px;padding:3px 0;border-top:1px solid rgba(148,163,184,0.1);font-size:13px">'
-    + '<span style="color:var(--text)">' + monEsc(pretty(k)) + ' <span style="color:var(--dim);font-size:12px">' + f.t + '/' + f.n + '</span></span>'
+    + '<span style="color:var(--text)">' + monEsc(nice(pretty(k))) + ' <span style="color:var(--dim);font-size:12px">' + f.t + '/' + f.n + '</span></span>'
     + '<span><span style="color:' + col(f.p) + '">' + money(f.p) + '</span> <span style="color:var(--dim);font-size:12px">all ' + money(f.a) + '</span></span></div>').join('');
   const none = '<div style="font-size:12.5px;color:var(--dim)">No fires for this filter.</div>';
   const title = 'One account: all models together <button type="button" onclick="toggleUnifiedInfo()" style="font-size:11px;font-weight:600;color:#93c5fd;background:rgba(147,197,253,0.1);border:1px solid rgba(147,197,253,0.3);border-radius:999px;padding:1px 8px;cursor:pointer;margin-left:4px">?</button>';
   const body = chips + kpis + info + '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>'
-    + monCardDet('ua-last', 'Made it through (' + monEsc(sl.lastDate) + ')', list || none)
+    + monCardDet('ua-last', 'Session ' + monEsc(sl.lastDate) + ': what made it through', list || none)
     + monCardDet('ua-fam', 'By family', fams || none);
   return monBox('ua-box', title, body);
 }
