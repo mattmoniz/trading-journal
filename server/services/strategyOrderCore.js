@@ -26,10 +26,17 @@ export async function lastNqClose() {
  * broker position is open (the original one-position-at-a-time rule). With a direction (1 / -1 / 'LONG' / 'SHORT'; user 2026-11-12: "If a trade is open and another fires in
  * the same direction ... let the second trade fire"): busy only when an ACTIVE row or an open position is in the OPPOSITE direction, so same-direction trades stack (each keeps
  * its own stop; reconciliation.checkEntryGates still blocks opposite positions and caps the count at MAX_CONCURRENT_POSITIONS). An open position whose side is unknown counts as busy. */
+/** Pure (exported for the test): turn a strategy service's ACTIVE INSERT into its SHADOW-counterfactual twin with suppression_reason = GUARD_<STATE>; null if the shape is unexpected. */
+export function guardShadowSql(sql, state) {
+  if (typeof sql !== 'string' || typeof state !== 'string' || !state) return null;
+  if (sql.split("'ACTIVE','ACTIVE'").length !== 2 || sql.split(',$5,NULL,').length !== 2) return null;
+  const reason = state.startsWith('GUARD_') ? state : `GUARD_${state}`;
+  if (!/^[A-Z0-9_]+$/.test(reason)) return null;
+  return sql.replace("'ACTIVE','ACTIVE'", "'ACTIVE','SHADOW'").replace(',$5,NULL,', `,$5,'${reason}',`);
+}
 /** Pure (exported for the test): turn a strategy service's ACTIVE INSERT into its SHADOW-counterfactual twin for a Sim1-demoted type; null if the shape is unexpected. */
 export function demotedShadowSql(sql) {
-  if (typeof sql !== 'string' || sql.split("'ACTIVE','ACTIVE'").length !== 2 || sql.split(',$5,NULL,').length !== 2) return null;
-  return sql.replace("'ACTIVE','ACTIVE'", "'ACTIVE','SHADOW'").replace(',$5,NULL,', ",$5,'GUARD_SIM1_DEMOTED',");
+  return guardShadowSql(sql, 'SIM1_DEMOTED');
 }
 export async function isBusyAcrossFamilies(direction = null) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
@@ -123,7 +130,21 @@ export function createStrategyService({ logName, cfg, pauseKindSql, statusExtra 
       const decision = off ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
         : evb?.blocked ? { action: 'SKIP', state: 'SKIPPED_EVENT' }
         : decideEntry(e, { ageSec: e.age_sec, busy: await isBusy(e.direction), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), ...(ctxExtra ? await ctxExtra(e) : {}) });   // 2026-11-12: the event's direction (same-direction stacking)
-      if (decision.action === 'SKIP') { await query(`UPDATE ${eventTable} SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state]); state.skipped++; continue; }
+      if (decision.action === 'SKIP') {
+        const validGeom = (Number(e.direction) === 1 || Number(e.direction) === -1) && Number(e.etr) > 0 && Number.isFinite(Number(e.signal_close));
+        if (validGeom && decision.state !== 'SKIPPED_NOSTOP' && decision.state !== 'SKIPPED_NOTTAKEN') {
+          const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));
+          const { sql, params, setupType, entryAt } = buildInsert(e, fireTags);
+          const shadowSql = guardShadowSql(sql, decision.state);
+          if (shadowSql) {
+            const sIns = await query(shadowSql, params);
+            const sid = sIns.rows[0]?.id ?? (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [e.trade_date, setupType, entryAt])).rows[0]?.id;
+            await query(`UPDATE ${eventTable} SET order_state = $2, active_setup_id = $3 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state, sid ?? null]);
+            state.skipped++; console.log(`[${logName}] ${setupType} ${decision.state} -> SHADOW row setup_id=${sid} (event #${e.id})`); continue;
+          }
+        }
+        await query(`UPDATE ${eventTable} SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [e.id, decision.state]); state.skipped++; continue;
+      }
       const fireTags = await computeFireTags(e.trade_date, e.track === 'RTH' ? 'RTH' : 'GLOBEX', etMinOf(e.fired_at));
       const { sql, params, setupType, entryAt, stop, t1 } = buildInsert(e, fireTags);
       // Hydrogen J24 QA finding 2 (2026-11-22): never insert an ACTIVE row for a Sim1 step-down DEMOTED type (the order would be refused and the orphan ACTIVE row would block other trades via isBusy).

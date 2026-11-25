@@ -2,6 +2,7 @@
 // transaction ALWAYS rolled back (a committed ACTIVE row would be swept into a real simulated order), (3) the registry/resolver/eligibility/entry-prefix wiring. Usage: node scripts/test_vacuum_live_orders.mjs
 import assert from 'node:assert/strict';
 import { decideEntry, decideExit, buildInsert, expiresAtOf, stopOf, RESOLVE_SQL, VACUUM_EXP_ORDERS, openLevelCtx, OPEN_LEVEL_SQL, gapCtx, GAP_SQL, gapFlags, logGapContext } from '../server/services/vacuumLiveOrders.js';
+import { guardShadowSql } from '../server/services/strategyOrderCore.js';
 import { query } from '../server/db.js';
 import { getClient } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
@@ -72,6 +73,35 @@ const saved = process.env.DTC_AUTO_REARM_SAFE;
 process.env.DTC_AUTO_REARM_SAFE = 'true'; ok('exempt on a simulation-safe profile', () => assert.equal(isAmtTellSimExempt('VACUUM_EXP_LONG'), true));
 process.env.DTC_AUTO_REARM_SAFE = 'false'; ok('NOT exempt on any other profile', () => assert.equal(isAmtTellSimExempt('VACUUM_EXP_LONG'), false));
 ok('other setup types are never exempt; isVacuumExpType is exact', () => { process.env.DTC_AUTO_REARM_SAFE = 'true'; assert.equal(isAmtTellSimExempt('PD_VAH_FADE_SHORT'), false); assert.equal(isVacuumExpType('VACUUM_EXP_SHORT'), true); assert.equal(isVacuumExpType('XVACUUM_EXP_'), false); });
+ok('guardShadowSql: all considerEventEntries skip states produce SHADOW + GUARD_<STATE> and reject bad shapes', () => {
+  const b = buildInsert(ev(), null);
+  for (const st of ['SKIPPED_BUSY', 'SKIPPED_PRICE', 'SKIPPED_STALE', 'SKIPPED_NOLEVEL', 'SKIPPED_EVENT', 'SKIPPED_DISABLED', 'SKIPPED_DISARMED']) {
+    const s = guardShadowSql(b.sql, st);
+    assert.ok(s && s.includes("'ACTIVE','SHADOW'") && s.includes(`'GUARD_${st}'`), st);
+    assert.ok(st.length <= 24, `${st} fits vacuum_live_events.order_state VARCHAR(24)`);
+  }
+  assert.equal(guardShadowSql('SELECT 1', 'SKIPPED_BUSY'), null);
+  assert.equal(guardShadowSql(b.sql, 'bad;sql'), null);
+});
+{
+  const cDry = await getClient();
+  try {
+    await cDry.query('BEGIN');
+    const skipStates = ['SKIPPED_BUSY', 'SKIPPED_PRICE', 'SKIPPED_STALE', 'SKIPPED_NOLEVEL', 'SKIPPED_EVENT', 'SKIPPED_DISABLED'];
+    for (let i = 0; i < skipStates.length; i++) {
+      const st = skipStates[i];
+      const e = ev({ track: 'GBX', direction: 1, trade_date: '2026-11-05', fired_at: `2026-11-05 03:20:${String(10 + i).padStart(2, '0')}` });
+      const tags = await computeFireTags(e.trade_date, 'GLOBEX', 200);
+      const b = buildInsert(e, tags);
+      const sIns = await cDry.query(guardShadowSql(b.sql, st), b.params);
+      assert.equal(sIns.rows.length, 1);
+      const sRow = (await cDry.query(`SELECT status, origin_status, suppression_reason FROM active_setups WHERE id=$1`, [sIns.rows[0].id])).rows[0];
+      assert.deepEqual(sRow, { status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: `GUARD_${st}` });
+      assert.equal((await cDry.query(RESOLVE_SQL, [sIns.rows[0].id, 'TIME_EXPIRED', 'VAC_HOLD30', 20, 27013, '2026-11-05 03:50:00'])).rows.length, 1);
+    }
+    n += 1; console.log(`ok real-schema dry run: all ${skipStates.length} vacuum considerEventEntries skip states insert SHADOW + resolve`);
+  } finally { await cDry.query('ROLLBACK'); cDry.release(); }
+}
 process.env.DTC_AUTO_REARM_SAFE = 'true';
 const sets = await computeSuppressionSets(1);
 n++; assert.ok(!sets.suppressedSetups.has('VACUUM_EXP_LONG') && !sets.rosterBlocked.has('VACUUM_EXP_LONG') && !sets.dowSuppressToday.has('VACUUM_EXP_SHORT')); console.log('ok suppression sets never contain VACUUM_EXP_*');
