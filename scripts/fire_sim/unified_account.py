@@ -39,27 +39,31 @@ def load_exit_variants(fire_ids):
     import pandas as pd
     variants = []
     fdir = os.path.join(DATA_ROOT, 'scratch', 'fire_sim')
+    # Claude audit 2026-11-25: apply only the EXIT CHANGE (variant - the study's own baseline A0) on top of the current fire_sim LIVE $,
+    # so a simulator-version difference between the study and today's outcomes (988 fires, up to $19.5) never leaks into the chip.
+    live = pd.read_parquet(os.path.join(fdir, 'fire_sim_outcomes.parquet'), columns=['id', 'dollars_LIVE'])
+    live = {int(i): float(v) for i, v in zip(live['id'], live['dollars_LIVE'])}
     p_2c = os.path.join(fdir, 'vix1d_exit_width_rows_amend1.parquet')
     if os.path.exists(p_2c):
-        df = pd.read_parquet(p_2c, columns=['id', 'W']).dropna(subset=['id', 'W'])
-        mp = {int(r.id): round(float(r.W), 1) for r in df.itertuples() if int(r.id) in fire_ids}
+        df = pd.read_parquet(p_2c, columns=['id', 'A0', 'W']).dropna(subset=['id', 'W', 'A0'])
+        mp = {int(r.id): round(live[int(r.id)] + float(r.W) - float(r.A0), 1) for r in df.itertuples() if int(r.id) in fire_ids and int(r.id) in live}
         if mp:
             variants.append({
                 'key': 'vix1d_width',
                 'label': '0DTE exit width (2C)',
-                'note': 'Stop & target width scaled by prior-close VIX1D/VIX tercile (trailing 250d, causal; 2026-07-09..11-20)',
+                'note': 'Stop & target width scaled by prior-close VIX1D/VIX tercile (trailing 250d, causal; history 2026-07-09..11-20 only, not updated nightly; failed its prereg: look 535)',
                 'map': mp,
             })
     p_2d = os.path.join(fdir, 'vix1d_target_only_rows.parquet')
     if os.path.exists(p_2d):
-        df = pd.read_parquet(p_2d, columns=['id', 'terc', 'TW']).dropna(subset=['id', 'TW'])
+        df = pd.read_parquet(p_2d, columns=['id', 'terc', 'A0', 'TW']).dropna(subset=['id', 'TW', 'A0'])
         df = df[df['terc'] == 'HIGH']
-        mp = {int(r.id): round(float(r.TW), 1) for r in df.itertuples() if int(r.id) in fire_ids}
+        mp = {int(r.id): round(live[int(r.id)] + float(r.TW) - float(r.A0), 1) for r in df.itertuples() if int(r.id) in fire_ids and int(r.id) in live}
         if mp:
             variants.append({
                 'key': 'vix1d_target',
                 'label': '0DTE target widen (2D)',
-                'note': 'Target widened on high VIX1D/VIX days, designed stop kept (trailing 250d, causal; 2026-07-09..11-20)',
+                'note': 'Target widened on high VIX1D/VIX days, designed stop kept (trailing 250d, causal; history 2026-07-09..11-20 only; failed its prereg: look 536)',
                 'map': mp,
             })
     return variants
