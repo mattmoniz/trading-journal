@@ -1,0 +1,169 @@
+{
+ "sessions": 65,
+ "n": 4626,
+ "cells": [
+  {
+   "est": -0.11,
+   "ci90": [
+    -8.23,
+    8.09
+   ],
+   "p": 0.9673,
+   "thirds": [
+    -19.74,
+    13.33,
+    -6.73
+   ],
+   "days": 64,
+   "cell": "RTH fades: WALL (ETR_LOW + ROC controls)",
+   "tier": "primary",
+   "n": 3107,
+   "n_flag": 405,
+   "mean_flag": -0.27,
+   "mean_other": -0.67,
+   "holm_pass": false
+  },
+  {
+   "est": -1.12,
+   "ci90": [
+    -12.0,
+    9.66
+   ],
+   "p": 0.8373,
+   "thirds": [
+    -4.06,
+    -8.19,
+    9.34
+   ],
+   "days": 64,
+   "cell": "RTH fades: ROC_AGAINST (WALL + ETR controls)",
+   "tier": "secondary",
+   "n": 3107,
+   "n_flag": 157,
+   "mean_flag": -1.71,
+   "mean_other": -0.56
+  },
+  {
+   "est": 0.41,
+   "ci90": [
+    -5.91,
+    6.65
+   ],
+   "p": 0.9013,
+   "thirds": [
+    -27.66,
+    7.55,
+    1.16
+   ],
+   "days": 64,
+   "cell": "RTH fades: WALL without ETR control",
+   "tier": "secondary",
+   "n": 3107,
+   "n_flag": 405,
+   "mean_flag": -0.27,
+   "mean_other": -0.67
+  },
+  {
+   "est": -7.53,
+   "ci90": [
+    -33.64,
+    18.92
+   ],
+   "p": 0.666,
+   "thirds": [
+    16.41,
+    -60.16,
+    0.62
+   ],
+   "days": 57,
+   "cell": "RTH follow: WALL (+ controls)",
+   "tier": "secondary",
+   "n": 528,
+   "n_flag": 60,
+   "mean_flag": -9.48,
+   "mean_other": -10.67
+  },
+  {
+   "est": 13.09,
+   "ci90": [
+    -16.42,
+    44.41
+   ],
+   "p": 0.4733,
+   "thirds": [
+    77.48,
+    -6.98,
+    20.27
+   ],
+   "days": 61,
+   "cell": "GLX fades: WALL (ETR_LOW + ROC controls)",
+   "tier": "primary",
+   "n": 899,
+   "n_flag": 37,
+   "mean_flag": 9.53,
+   "mean_other": -6.24,
+   "holm_pass": false
+  },
+  {
+   "est": 8.2,
+   "ci90": [
+    -7.47,
+    23.87
+   ],
+   "p": 0.3973,
+   "thirds": [
+    81.8,
+    3.01,
+    6.75
+   ],
+   "days": 61,
+   "cell": "GLX fades: ROC_AGAINST (WALL + ETR controls)",
+   "tier": "secondary",
+   "n": 899,
+   "n_flag": 70,
+   "mean_flag": 1.53,
+   "mean_other": -6.19
+  },
+  {
+   "est": 15.77,
+   "ci90": [
+    -3.86,
+    35.95
+   ],
+   "p": 0.1847,
+   "thirds": [
+    33.81,
+    6.69,
+    15.57
+   ],
+   "days": 61,
+   "cell": "GLX fades: WALL without ETR control",
+   "tier": "secondary",
+   "n": 899,
+   "n_flag": 37,
+   "mean_flag": 9.53,
+   "mean_other": -6.24
+  },
+  {
+   "est": -59.72,
+   "ci90": [
+    -77.64,
+    -20.07
+   ],
+   "p": 0.0003,
+   "thirds": [
+    null,
+    null,
+    null
+   ],
+   "days": 27,
+   "cell": "GLX follow: WALL (+ controls)",
+   "tier": "secondary",
+   "n": 92,
+   "n_flag": 3,
+   "mean_flag": -38.33,
+   "mean_other": 16.22,
+   "note": "flag group < 20 fires: directional only (hr-008)"
+  }
+ ]
+}
