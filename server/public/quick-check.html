@@ -605,6 +605,7 @@
   <div class="section-block" id="sec-ml" style="display:none">
     <h2>Models &amp; Decision Explorer</h2>
     <div style="font-size:11px;color:var(--dim);margin-bottom:8px;">All setups that fire, accept/reject gates, and non-blind P&amp;L. Sim1 forward-test P&amp;L stays sealed until N=60.</div>
+    <div id="models-unified" style="margin-bottom:14px;"></div>
     <div id="models-range-tabs" class="range-filter"></div>
     <div id="models-stream-tabs" class="perf-toggle" style="flex-wrap:wrap;border-radius:6px;margin-bottom:8px;"></div>
     <div id="models-range-label" class="range-label"></div>
@@ -1262,6 +1263,7 @@ async function loadModelsRange(range) {
       renderModelsLineup();
     }
     if (tellData) modelsTellCache = tellData;
+    renderModelsUnified(monitorLast);
 
     const todayRows = Array.isArray(lastData?.setups) ? lastData.setups : [];
     const todayById = new Map(todayRows.map(s => [s.id, s]));
@@ -5119,6 +5121,13 @@ function unifiedAccountBox(d) {
     + '<div style="font-size:11.5px;color:var(--dim);margin-top:6px">' + monEsc(u.note || '') + '</div>';
   return monBox('ua-box', T, body);
 }
+function renderModelsUnified(d) {
+  // 2026-11-25 user: "On the models tab. Have it there" -- the unified paper account lives at the top of the Models tab.
+  const host = document.getElementById('models-unified');
+  if (!host) return;
+  host.innerHTML = unifiedAccountBox(d);
+  renderUnifiedAccountChart(d);
+}
 function renderUnifiedAccountChart(d) {
   const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;
   if (!u || !u.curve || !document.getElementById('unified-account-equity')) return;
@@ -5286,11 +5295,10 @@ function renderMonitor(d, err) {
     + '<summary>Tier 3 &mdash; Research Register <span class="mon-drawer-sub">' + (dueCount > 0 ? dueCount + ' due now' : 'status &amp; north star') + '</span></summary>'
     + '<div style="margin-top:10px">' + researchBoardBox(d) + '</div></details>';
 
-  el.innerHTML = (P.head || '') + dayOutlookBox(d) + unifiedAccountBox(d) + onoffShadowBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
+  el.innerHTML = (P.head || '') + dayOutlookBox(d) + onoffShadowBox(d) + healthStripBox(d) + dueBanner + (P.notice || '') + nowGroup + pulseBand + monPulseMatrixHtml(d) + shadowDrawer + regDrawer + foot;
   bindLearning();
   applyMonFilter(d);
   renderLmTellChart(d);
-  renderUnifiedAccountChart(d);
   if (shadowOpen) renderFsCumCanvas(d);
 }
 async function loadMonitor(force) {
