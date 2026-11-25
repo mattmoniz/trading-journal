@@ -11,3 +11,10 @@ Owner decision: user 2026-11-25 "Lets wire it in" + choices: 2 tries per day, $5
 
 ## Read (forward only)
 Blind running record on the Monitor page (counts only until the read). Read at 30 trade DAYS or the six-week cap 2027-01-04 (docs/FORWARD_TEST_SIX_WEEK_CAP_AMENDMENT_20261123.md), whichever first: broker-truth $ per trade day, by try number, worst day, vs the same rule's paper result on non-flagged days (logged in SHADOW, no orders). Keep on Sim1 if $ / trade day > 0 with the 2nd-try pattern present; otherwise remove (step-down applies too). No prop / real-money use without a separate user decision.
+
+## Amendment 1 (2026-11-25, after Hydrogen J76 design critique; Claude decisions on plumbing, no change to the user's rules)
+- Early-close days flatten 5 minutes before the early close (marketCalendar getEarlyCloseMinute), not at 15:55 (2026-11-27 is an early close).
+- The VIX1D / VIX prior close is fetched by a pre-market CBOE ingest at 08:45 ET with a 09:05 retry (the 17:15 nightly runs before CBOE posts); the 09:25 freshness gate uses the expected prior trading date from the market calendar (holidays).
+- Cap wording made explicit: a try whose stop distance from the signal close x $2 / pt would take the day past -$500 is skipped, including try 1 when the opening range is wider than ~249 pts.
+- Try 2 is live only after a LIVE (origin_status ACTIVE) try 1 was stopped; a paper try 1 (e.g. server down) cannot unlock a live try 2.
+- fired_at = the signal bar's CLOSE time (bar start + 1 min, cv-118), max age 150 s inside orderSweep's 180 s window; opposite-direction positions from other Sim1 setups -> SHADOW row (no order); ODTE_ORB P&L masked on Monitor artifacts until the read (blind).
