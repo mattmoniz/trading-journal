@@ -1150,5 +1150,67 @@ await scenario('J89 6: stale decisions file -> nothing promoted, ACTIVE closed, 
   });
 });
 
+await scenario('J89 7: review fixes — broker-closed STOP counts for OFFDAY, expired SHADOW skipped, opposite-dir ACTIVE blocks SHADOW promotion', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const dec = [
+    { session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' },
+    { session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|LONG|RTH', state: 'ON', rule: 'W5 C5 U7' },
+  ];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    // Seed 1 resolved loss + 1 broker-closed STOP loss whose active_setups row is still status='ACTIVE' (resolved_at IS NULL)
+    const lr1 = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, resolved_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection, mfe_points, resolution, broker_pnl)
+      VALUES ('2026-11-25', 'PD_VAH_FADE_SHORT', '2026-11-25 10:00:00', '2026-11-25 10:03:00', '2026-11-25 16:00:00', 'RESOLVED', 'ACTIVE', 30000, 30000, 30030, 29970, 30000, 20, 'STOP_HIT', -62)
+      RETURNING id
+    `);
+    await query(`
+      INSERT INTO order_placements (setup_id, purpose, client_order_id, symbol, exchange, side, order_type, quantity, trade_account, status, filled_quantity, position_open, submitted_at)
+      VALUES ($1, 'ENTRY', $2, 'MNQZ26.CME', '', 'SELL', 'LIMIT', 1, 'TEST-ACCT', 'FILLED', 1, FALSE, '2026-11-25 10:00:01')
+    `, [lr1.rows[0].id, `E${lr1.rows[0].id}`]);
+
+    const lr2 = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, resolved_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection, broker_pnl)
+      VALUES ('2026-11-25', 'OR5_HIGH_FADE_SHORT', '2026-11-25 10:05:00', NULL, '2026-11-25 16:00:00', 'ACTIVE', 'ACTIVE', 30000, 30000, 30030, 29970, 30000, -62)
+      RETURNING id
+    `);
+    const lid2 = lr2.rows[0].id;
+    await query(`
+      INSERT INTO order_placements (setup_id, purpose, client_order_id, symbol, exchange, side, order_type, quantity, trade_account, status, filled_quantity, position_open, submitted_at)
+      VALUES ($1, 'ENTRY', $2, 'MNQZ26.CME', '', 'SELL', 'LIMIT', 1, 'TEST-ACCT', 'FILLED', 1, FALSE, '2026-11-25 10:05:01'),
+             ($1, 'STOP', $3, 'MNQZ26.CME', '', 'BUY', 'STOP', 1, 'TEST-ACCT', 'FILLED', 1, FALSE, '2026-11-25 10:05:02')
+    `, [lid2, `E${lid2}`, `S${lid2}`]);
+    await query(`UPDATE order_placements SET last_update_at = '2026-11-25 10:08:00'::timestamp WHERE setup_id = $1 AND purpose = 'STOP'`, [lid2]);
+
+    // 7a: 3rd SHORT fire -> blocked by OFF_DAY because broker-closed STOP counted
+    const shortId = await seedSwitchSetup({ setupType: 'PD_POC_FADE_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    // 7b: LONG SHADOW fire whose expires_at is already <= now -> must stay SHADOW
+    const expRes = await query(`
+      INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, suppression_reason, is_cluster_primary, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection)
+      VALUES ('2026-11-25', 'PD_VAL_FADE_LONG', '2026-11-25 10:20:00', '2026-11-25 10:21:00', 'SHADOW', 'SHADOW', 'NOT_LIVE_ELIGIBLE', true, 30000, 30000, 29970, 30030, 30000)
+      RETURNING id
+    `);
+    const expId = expRes.rows[0].id;
+    // 7c: Unfilled ACTIVE SHORT (exempt A30) blocks opposite-direction LONG SHADOW via isOppositeDirectionOpen
+    await seedSwitchSetup({ setupType: 'IB_HIGH_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const oppLongId = await seedSwitchSetup({ setupType: 'OR5_LOW_FADE_LONG', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 29970, entryLevel: 30000, t1Level: 30030 });
+
+    await sweepMod.sweepEntries(ctx.fake, {
+      isOrderEligibleFn: async () => ({ eligible: true, reason: null }),
+      evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+      eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+      entryFeedGateFn: async () => ({ ok: true }),
+      checkEntryGatesFn: async () => ({ blocked: false }),
+      now,
+    });
+    const stShort = (await query(`SELECT origin_status, status FROM active_setups WHERE id=$1`, [shortId])).rows[0];
+    const stExp = (await query(`SELECT origin_status, status FROM active_setups WHERE id=$1`, [expId])).rows[0];
+    const stOpp = (await query(`SELECT origin_status, status FROM active_setups WHERE id=$1`, [oppLongId])).rows[0];
+    assert.deepEqual(stShort, { origin_status: 'SHADOW', status: 'SHADOW' }, 'broker-closed STOP triggers OFF_DAY');
+    assert.deepEqual(stExp, { origin_status: 'SHADOW', status: 'SHADOW' }, 'expired SHADOW row not promoted');
+    assert.deepEqual(stOpp, { origin_status: 'SHADOW', status: 'SHADOW' }, 'opposite unfilled ACTIVE blocks SHADOW promotion');
+    inv(ctx.fake);
+  });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

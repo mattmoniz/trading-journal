@@ -487,7 +487,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
   const rows = await query(`
     SELECT id, setup_type, entry_zone_low, entry_zone_high, stop_level, t1_level, trade_date, is_rth,
            origin_status, status, suppression_reason, is_cluster_primary, resolution, resolution_method,
-           price_at_detection, resolved_at, fired_at::text as fired_at
+           price_at_detection, resolved_at, fired_at::text as fired_at, expires_at::text as expires_at
     FROM active_setups
     WHERE origin_status = 'ACTIVE' AND status = 'ACTIVE'
       AND fired_at > NOW() - make_interval(mins => $1)
@@ -496,7 +496,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
   const switchActive = isSim1SwitchActive();
   const shadowRows = switchActive ? await query(`
     SELECT a.id, a.setup_type, a.entry_zone_low, a.entry_zone_high, a.stop_level, a.t1_level,
-           a.trade_date, a.is_rth, a.fired_at::text AS fired_at,
+           a.trade_date, a.is_rth, a.fired_at::text AS fired_at, a.expires_at::text AS expires_at,
            a.origin_status, a.status, a.suppression_reason, a.is_cluster_primary,
            a.resolution, a.resolution_method, a.price_at_detection, a.resolved_at,
            (SELECT gc.gate_reason FROM gated_candidates gc
@@ -507,6 +507,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
     FROM active_setups a
     WHERE a.origin_status = 'SHADOW'
       AND a.resolved_at IS NULL
+      AND (a.expires_at IS NULL OR a.expires_at > (NOW() AT TIME ZONE 'America/New_York'))
       AND COALESCE(a.is_cluster_primary, true) = true
       AND COALESCE(a.resolution_method, '') <> 'BACKFILL'
       AND a.fired_at > NOW() - make_interval(secs => $1)
@@ -576,7 +577,7 @@ export async function sweepEntries(dtcClient, opts = {}) {
     try {
       if (isSim1SwitchExempt(row.setup_type)) continue;
       if (!isPromotableShadowRow(row)) continue;
-      const hard = await passesSwitchHardGatesFn(row, { now });
+      const hard = await passesSwitchHardGatesFn(row, { now, checkLiveRiskGates: true });
       if (!hard.passed) {
         await recordSwitchGateDecision(row, 'SKIP_HARD_GATE', hard.reason);
         continue;

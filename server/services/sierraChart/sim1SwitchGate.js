@@ -18,7 +18,15 @@ import {
 } from '../../config/setupTypes.js';
 import { etDateOf, shiftDays } from '../../lib/dateMath.js';
 import { etNaiveTimestampToMs, isInNewEntryDeadZone, isInRthOpenDeadZone } from '../acdShared.js';
+import {
+  isCrossDirectionFastFlip,
+  isOppositeDirectionOpen,
+  isPostWinOppositeFamilyBlocked,
+  isSameSetupRefireBlocked,
+  postWinFamilyOf,
+} from '../acdRiskGates.js';
 import { getMarketStatus } from '../marketCalendar.js';
+import { evaluateOpeningDrive } from '../openingDriveGate.js';
 import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
@@ -311,7 +319,7 @@ export function loadSwitchThresholds(
   if (!parsed || typeof parsed !== 'object' || !parsed.pools || typeof parsed.pools !== 'object') {
     return { ok: false, reason: 'THRESHOLDS_MALFORMED', pools: null, detail: 'missing pools object' };
   }
-  if (parsed.targetSession && parsed.targetSession !== sessionDate && !parsed.bySession?.[sessionDate]) {
+  if ((!parsed.targetSession || parsed.targetSession !== sessionDate) && !parsed.bySession?.[sessionDate]) {
     return {
       ok: false,
       reason: 'THRESHOLDS_STALE_SESSION',
@@ -521,9 +529,15 @@ async function fillMissingMfeFromBars(trades, queryFn) {
 export async function fetchSessionClosedTakenTrades(sessionDate, isRth, { queryFn = query } = {}) {
   const sessStart = sessionWindowStartEt(sessionDate, Boolean(isRth));
   const res = await queryFn(
-    `SELECT a.id, a.setup_type, a.is_rth, a.fired_at::text AS fired_at, a.resolved_at::text AS resolved_at,
+    `SELECT a.id, a.setup_type, a.is_rth, a.fired_at::text AS fired_at,
+            COALESCE(a.resolved_at, x.last_update_at)::text AS resolved_at,
             a.resolution_bar_time::text AS resolution_bar_time,
-            a.status, a.resolution, a.resolution_method,
+            a.status,
+            COALESCE(a.resolution,
+              CASE WHEN x.purpose = 'STOP' THEN 'STOP_HIT'
+                   WHEN x.purpose = 'TARGET' THEN 'TARGET_HIT'
+                   ELSE 'TIME_EXPIRED' END) AS resolution,
+            a.resolution_method,
             a.entry_zone_low::float AS entry_zone_low, a.entry_zone_high::float AS entry_zone_high,
             a.stop_level::float AS stop_level, a.price_at_detection::float AS price_at_detection,
             a.mfe_points::float AS mfe_points,
@@ -532,13 +546,24 @@ export async function fetchSessionClosedTakenTrades(sessionDate, isRth, { queryF
             e.created_at::text AS entry_created_at
      FROM active_setups a
      JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY' AND e.status = 'FILLED'
+     LEFT JOIN LATERAL (
+       SELECT xl.id, xl.purpose, xl.last_update_at
+       FROM order_placements xl
+       WHERE xl.setup_id = a.id
+         AND xl.purpose IN ('STOP', 'EXIT', 'TARGET')
+         AND xl.status = 'FILLED'
+       ORDER BY xl.id DESC LIMIT 1
+     ) x ON TRUE
      WHERE a.origin_status = 'ACTIVE'
-       AND a.status IN ('RESOLVED', 'EXPIRED')
-       AND a.resolved_at IS NOT NULL
+       AND (
+         (a.status IN ('RESOLVED', 'EXPIRED') AND a.resolved_at IS NOT NULL)
+         OR (e.position_open = FALSE AND x.id IS NOT NULL)
+       )
+       AND COALESCE(a.resolved_at, x.last_update_at) IS NOT NULL
        AND COALESCE(a.resolution, '') <> 'NOT_FILLED'
        AND a.fired_at >= $1::timestamp
        AND COALESCE(a.is_rth, false) = $2
-     ORDER BY a.resolved_at ASC, a.id ASC`,
+     ORDER BY COALESCE(a.resolved_at, x.last_update_at) ASC, a.id ASC`,
     [sessStart, Boolean(isRth)]
   );
   const rows = res.rows || [];
@@ -568,12 +593,21 @@ export function isPromotableShadowRow(row) {
 }
 
 /** Check static safety & geometry gates that the switch gate must NEVER bypass. */
-export async function passesSwitchHardSafetyGates(row, { now = new Date(), refreshStepdown = true } = {}) {
+export async function passesSwitchHardSafetyGates(row, { now = new Date(), refreshStepdown = true, checkLiveRiskGates = false } = {}) {
   if (!row) return { passed: false, reason: 'missing row' };
   if (row.is_cluster_primary === false) return { passed: false, reason: 'cluster non-primary' };
+  if (row.origin_status && row.origin_status !== 'ACTIVE' && row.origin_status !== 'SHADOW') {
+    return { passed: false, reason: `invalid origin_status=${row.origin_status}` };
+  }
   if (row.resolution === 'BACKFILL' || row.resolution_method === 'BACKFILL') return { passed: false, reason: 'backfill row' };
   if (row.resolved_at != null || (row.status && row.status !== 'ACTIVE' && row.status !== 'SHADOW')) {
     return { passed: false, reason: `row already ${row.status || 'resolved'}` };
+  }
+  if (row.expires_at != null) {
+    const expMs = etNaiveTimestampToMs(String(row.expires_at));
+    if (Number.isFinite(expMs) && expMs <= now.getTime()) {
+      return { passed: false, reason: 'row expired' };
+    }
   }
   if (row.entry_zone_low == null || !Number.isFinite(Number(row.entry_zone_low))) {
     return { passed: false, reason: 'missing entry_zone_low' };
@@ -583,6 +617,11 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
   }
   const direction = resolveDirection(row);
   if (!direction) return { passed: false, reason: 'direction unresolvable' };
+  const ezl = Number(row.entry_zone_low);
+  const sl = Number(row.stop_level);
+  if ((direction === 'LONG' && sl >= ezl) || (direction === 'SHORT' && sl <= ezl)) {
+    return { passed: false, reason: 'invalid stop/entry geometry' };
+  }
 
   if ([...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => row.setup_type.startsWith(p))) {
     return { passed: false, reason: `${row.setup_type} is in MARKET_MECHANICS_SIM1_EXCLUDED` };
@@ -596,16 +635,39 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
   }
   const { hour, minute } = etWallParts(now);
   const nowEtMin = hour * 60 + minute;
-  if (isLiveTimeWindowBlocked(row.setup_type, nowEtMin)) {
-    return { passed: false, reason: 'LIVE_TIME_WINDOW' };
-  }
-
+  let firedEtMin = null;
   if (row.fired_at) {
     const m = String(row.fired_at).match(/(\d{2}):(\d{2})/);
     if (m) {
-      const firedEtMin = Number(m[1]) * 60 + Number(m[2]);
+      firedEtMin = Number(m[1]) * 60 + Number(m[2]);
       if (isInNewEntryDeadZone(firedEtMin)) return { passed: false, reason: 'POST_RTH_DEAD_ZONE' };
       if (isInRthOpenDeadZone(firedEtMin)) return { passed: false, reason: 'RTH_OPEN_DEAD_ZONE' };
+    }
+  }
+  if (isLiveTimeWindowBlocked(row.setup_type, firedEtMin ?? nowEtMin) || isLiveTimeWindowBlocked(row.setup_type, nowEtMin)) {
+    return { passed: false, reason: 'LIVE_TIME_WINDOW' };
+  }
+
+  // Enforce upstream risk-discipline gates on SHADOW -> ACTIVE promotion (empty LIVE_ROSTER
+  // causes shadowPersister / detectGlobexSetup / detectors to mask or skip these at insert time).
+  if (checkLiveRiskGates) {
+    const tradeDateStr = row.trade_date ? String(row.trade_date).slice(0, 10) : etDateOf(now);
+    const levelBase = row.setup_type.replace(/_(LONG|SHORT)$/, '');
+    const flipMin = await isCrossDirectionFastFlip(tradeDateStr, levelBase, direction);
+    if (flipMin) return { passed: false, reason: `CROSS_DIRECTION_FAST_FLIP_${flipMin}min` };
+    if (await isPostWinOppositeFamilyBlocked(tradeDateStr, postWinFamilyOf(row.setup_type), direction)) {
+      return { passed: false, reason: 'POST_WIN_OPP_FAMILY_REV' };
+    }
+    if (await isOppositeDirectionOpen(direction)) {
+      return { passed: false, reason: 'OPPOSITE_DIRECTION_OPEN' };
+    }
+    const sess = row.is_rth === false ? 'GLOBEX' : 'RTH';
+    if (await isSameSetupRefireBlocked(tradeDateStr, row.setup_type, sess)) {
+      return { passed: false, reason: 'SAME_TYPE_REFIRE' };
+    }
+    if (row.is_rth !== false && firedEtMin != null) {
+      const od = await evaluateOpeningDrive(direction, tradeDateStr, firedEtMin);
+      if (od.blocked) return { passed: false, reason: 'OPENING_DRIVE_COUNTER' };
     }
   }
   return { passed: true, reason: null };

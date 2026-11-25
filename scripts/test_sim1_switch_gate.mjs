@@ -298,7 +298,7 @@ with open(${JSON.stringify(parityJsonPath)}, 'w') as fh:
     assert.equal(loadSwitchState({ now }).ok, false);
     assert.equal(countErrors(), 1);
 
-    // 5d: missing thresholds -> fail closed
+    // 5d: missing thresholds OR missing targetSession -> fail closed
     __resetSim1SwitchForTest();
     fs.rmSync(ePath, { force: true });
     fs.writeFileSync(dPath, `${JSON.stringify({ session_date: sessionDate, unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON' })}\n`);
@@ -307,6 +307,12 @@ with open(${JSON.stringify(parityJsonPath)}, 'w') as fh:
     r = await evaluateSwitchDecision({ setup_type: 'PD_VAH_FADE_SHORT', is_rth: true }, { now });
     assert.equal(r.allow, false);
     assert.equal(r.suppressionReason, 'GUARD_SWITCH_UNAVAILABLE');
+    assert.equal(countErrors(), 1);
+    __resetSim1SwitchForTest();
+    fs.rmSync(ePath, { force: true });
+    fs.writeFileSync(tPath, JSON.stringify({ pools: { 'LEVEL|VALUE_FADE|RTH': { ro_p50_mfe_r: 0.4, ro_p33_dt_sec: 300, big_loss_usd: 110 } } }));
+    __setSim1SwitchConfigForTest({ decisionsPath: dPath, thresholdsPath: tPath, serverErrorsPath: ePath });
+    assert.equal(loadSwitchState({ now }).ok, false);
     assert.equal(countErrors(), 1);
 
     // 5e: valid decisions/thresholds, but unit missing from today's decisions OR completely unmapped setup -> fail closed
@@ -411,6 +417,11 @@ with open(${JSON.stringify(parityJsonPath)}, 'w') as fh:
     assert.equal((await passesSwitchHardSafetyGates({ ...okRow, setup_type: 'GLOBEX_VWAP_FADE_LONG', stop_level: 24970, t1_level: 25030 }, { refreshStepdown: false })).passed, false);
     assert.equal((await passesSwitchHardSafetyGates({ ...okRow, fired_at: '2026-11-25 09:32:00' }, { refreshStepdown: false })).passed, false); // RTH open dead zone
     assert.equal((await passesSwitchHardSafetyGates({ ...okRow, fired_at: '2026-11-25 16:30:00' }, { refreshStepdown: false })).passed, false); // post-RTH dead zone
+    assert.equal((await passesSwitchHardSafetyGates({ ...okRow, expires_at: '2026-11-25 10:15:30' }, { now: new Date('2026-11-25T15:16:00Z'), refreshStepdown: false })).passed, false); // expired
+    assert.equal((await passesSwitchHardSafetyGates({ ...okRow, expires_at: '2026-11-25 16:00:00' }, { now: new Date('2026-11-25T15:16:00Z'), refreshStepdown: false })).passed, true); // unexpired
+    assert.equal((await passesSwitchHardSafetyGates({ ...okRow, origin_status: 'BACKFILL' }, { now: new Date('2026-11-25T15:16:00Z'), refreshStepdown: false })).passed, false);
+    assert.equal((await passesSwitchHardSafetyGates({ ...okRow, stop_level: 24995 }, { now: new Date('2026-11-25T15:16:00Z'), refreshStepdown: false })).passed, false); // stop on wrong side of entry
+    assert.equal((await passesSwitchHardSafetyGates({ ...okRow, setup_type: 'PD_VAL_FADE_LONG', stop_level: 24970, t1_level: 25030, fired_at: '2026-11-25 15:59:00' }, { now: new Date('2026-11-25T21:00:30Z'), refreshStepdown: false })).passed, false); // fired_at in LIVE_TIME_WINDOW even if sweep at 16:00:30
 
     __setSim1StepdownForTest(['PD_VAH_FADE_SHORT']);
     assert.equal((await passesSwitchHardSafetyGates(okRow, { refreshStepdown: false })).passed, false);
