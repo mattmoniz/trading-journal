@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-236 documents · 481 looks since 2026-10-25 · 1519 claims since 2026-10-25
+236 documents · 482 looks since 2026-10-25 · 1520 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1288,7 +1288,7 @@ R1: the user's exact 500V Ratio band (absorption wall) and ROC strength as gauge
 
 ## VX_SPIKE_ONSET_EVENT_STUDY_PREREG_20261125
 VIX spike ONSET event study: does VIX spike BEFORE NQ moves, or WHEN a move finishes? (DRAFT prereg, 2026-11-25)
-- Looks (1): #538 vx_spike_onset_20261125 (EXPLORE, 10 tests, 2026-11-24)
+- Looks (2): #538 vx_spike_onset_20261125 (EXPLORE, 10 tests, 2026-11-24); #539 vx_spike_onset_20261125 (EXPLORE, 2 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
