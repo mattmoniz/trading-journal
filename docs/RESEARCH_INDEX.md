@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-245 documents · 491 looks since 2026-10-25 · 1528 claims since 2026-10-25
+248 documents · 494 looks since 2026-10-25 · 1531 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1281,6 +1281,11 @@ VIX triggers for NQ: divergence and spike fade (explore prereg, 2026-11-24)
 - Looks (1): #515 vx_triggers_nq_20261124 (EXPLORE, 12 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
+## ADAPTIVE_SWITCH_PREREG_20261125
+Adaptive Per-Trade On/Off Switch — Pre-Registration (2026-11-25)
+- Looks (1): #550 adaptive_switch_20261125 (EXPLORE, 148 tests, 2026-11-25)
+- Claims: none recorded against this doc
+
 ## ENGINE_B_DAY_SWITCH_PREREG_20261125
 Engine B Day-Level Come-and-Go Switch — Offline Replay (Prereg, 2026-11-25)
 - Looks (1): #544 engine_b_day_switch_20261125 (EXPLORE, 7 tests, 2026-11-24)
@@ -1289,6 +1294,11 @@ Engine B Day-Level Come-and-Go Switch — Offline Replay (Prereg, 2026-11-25)
 ## ENGINE_B_ML_PREREG_20261125
 Engine B-ML Pre-Registration (J86 — `hr-031` Phase 2a, Explore Only)
 - Looks (1): #547 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-25)
+- Claims: none recorded against this doc
+
+## ENV_ALLCLEAR_PREREG_20261125
+Environment "All-Clear" Check & Probation Re-Entry — Pre-Registration (2026-11-25)
+- Looks (1): #551 env_allclear_20261125 (EXPLORE, 60 tests, 2026-11-25)
 - Claims: none recorded against this doc
 
 ## FIRST_TWO_TELL_PREREG_DRAFT_20261125
@@ -1330,6 +1340,11 @@ Signal-Skip ML Pre-Registration (J88 — `hr-031` Phase 2a, Explore Only)
 ## SWITCH_BENEFIT_REPLAY_PREREG_20261125
 Which setups would have benefited from a quicker on / off switch? (explore prereg, 2026-11-25)
 - Looks (1): #543 switch_benefit_replay_20261125 (EXPLORE, 3 tests, 2026-11-24)
+- Claims: none recorded against this doc
+
+## TELL_SWITCH_2YR_PREREG_20261125
+Tell Switch 2-Year Explore Backtest — Pre-Registration (2026-11-25)
+- Looks (1): #549 tell_switch_2yr_20261125 (EXPLORE, 5 tests, 2026-11-25)
 - Claims: none recorded against this doc
 
 ## VX_SPIKE_ONSET_EVENT_STUDY_PREREG_20261125
