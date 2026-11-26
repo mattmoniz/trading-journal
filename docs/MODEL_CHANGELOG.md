@@ -15,10 +15,10 @@ same commit as any status change.
 | 2026-11-25 | $1,000 daily loss limit (DLL) | LIVE (pre-existing guard) | part of champion B0 | dllGate.js |
 | 2026-11-26 | Champion WITHOUT off-for-the-day | CHALLENGER B3 (forward from 11-27) | replay -$1,021 vs champion on 1,574 disagreed fires (CI80 -4,849..+2,781) | tournament B3 |
 | 2026-11-26 | Refire cooldown (1 taken fire per unit per median hold time) | CHALLENGER B4 | replay -$814 on 245 disagreed fires (CI80 straddles 0); motivated by the 27x FAILED_AUCTION_LONG burst | tournament B4 |
-| 2026-11-25 | Environment all-clear E1 (wait for suitable conditions before turning back on) | QUEUED (next free slot) | J96: tell +$600 (CI>0), all setups +$643 (CI straddles 0), 63-79th pct | env_allclear.py |
+| 2026-11-25 | Environment all-clear E1 (wait for suitable conditions before turning back on) | CHALLENGER B5 (slow slot) | J96: tell +$600 (CI>0), all setups +$643 (CI straddles 0), 63-79th pct | env_allclear.py, tournament B5 |
 | 2026-11-26 | Zero-tuition start (bench until shadow proves it) | SHADOW book B1 | replay -$4,228, DD $6,298 (lower DD, lower net) | tournament B1 |
-| 2026-11-26 | Prop-sized core ($400 p95 single-loss cap, business choice) | SHADOW book B2 | replay -$3,188, DD $6,298 | tournament B2 |
-| 2026-11-25 | Phase 2 per-signal skip model (GBM) | SHADOW (chip on card; live scoring not built) | J88: +$5,312 vs always-on but +$502 stacked on off-for-day (71st pct) | signal_skip_ml.py |
+| 2026-11-26 | Prop-sized core ($400 p95 single-loss cap, business choice) | CHALLENGER B2 (fast slot) | replay -$3,187, DD $6,298 (promoted from benchmark to challenger slot per J105/J106) | tournament B2 |
+| 2026-11-25 | Phase 2 per-signal skip model (GBM) | QUEUED (after B2/B3/B4/B5) | J88: +$5,312 vs always-on but +$502 stacked on off-for-day (71st pct); tags in signal_skip_tags.jsonl | signal_skip_ml.py, tournament_queue.json |
 | 2026-11-25 | Day-level ML (logistic / GBM) | SHADOW | J86: logistic doesn't work; GBM +$6,239, behind the simple rule | engine_b_ml.py |
 | 2026-11-25 | Exit model: VIX1D/VIX exit width (2C), target widen (2D) | SHADOW chip (history only) | both failed prereg (looks 535/536); +$819 / +$447 on paper | unified card Exit model |
 | 2026-11-25 | Probation re-entry (comeback in best conditions only) | PARKED | J96: worse than plain comeback on both datasets (-$1,038 tell, -$1,062 all) | env_allclear.py E4 |
@@ -28,4 +28,5 @@ same commit as any status change.
 | 2026-11-26 | ODTE tighter stop on wide days (midpoint / half-ATR) | REJECTED (keep designed stop + $500 cap) | J102: designed +$1,485 vs -$4,333 / -$5,409 on 221 flagged days | odteOrbOrders.js |
 | 2026-11-26 | Overnight orderflow 200-pt ($400) stop | REJECTED (keep 400-pt; Tier 2 Sim1-only) | J102: +$6,881 vs +$12,564, same DD | overnightOrderflowEntryDetector.js |
 | 2026-11-25 | Head 2 order-book tape (self-retraining) | SHADOW forward (read ~60 sessions) | Stage 1a powered null #1; 2nd null retires | head2_forward.py |
-| 2026-11-26 | Bar-duration + large-trade inputs | QUEUED (build next) | idea from the user 2026-11-26 | OPEN_THREADS |
+| 2026-11-26 | Bar-duration + large-trade inputs | QUEUED (placeholder, not built) | idea from the user 2026-11-26 | OPEN_THREADS, tournament_queue.json |
+| 2026-11-26 | Tournament v2 (Amendment 1): B0 Sim1 parity (AMT_TELL exempt, VACUUM_EXP demoted), reason codes + cascades, B_ALLON/B_RAND/B_PROP_EVAL, 4 slots, jackknife + Holm + >=10 dis days | CHALLENGER / SHADOW | J105/J106 before 1st forward session; unified_account.py = B0 | tournament.py, SHADOW_TOURNAMENT_PREREG_20261125.md |

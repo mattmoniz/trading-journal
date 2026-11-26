@@ -88,3 +88,36 @@ At each session boundary `dec_t(target, sess)` using strictly closed fires `exit
   - `n_disagreed >= 25` AND `n_forward_sessions >= 15` AND `n_disagreed_sessions >= 2` AND `delta > 0` AND `ci80[0] > 0` AND `dd_challenger <= dd_champion`.
   - Action: Flag `PROMOTE_READY` on the card and report. When promoted (via one-in-one-out `apply_promotion`), the challenger replaces the champion layer named in `replaces_layer` (respecting `MAX_GATING_LAYERS = 3`), logs the promotion history, resets the forward disagreed-fire clock for the new champion baseline, and frees the slot for the next queued challenger.
 - **Verdict Buckets:** `RUNNING`, `KILL`, `PROMOTE_READY` (plus `OPEN` if a freed slot awaits a queued idea).
+
+---
+
+## Amendment 1 (2026-11-26, before the first forward session — JOB J106)
+
+Because **0 forward sessions** have been scored yet (forward clock starts `2026-11-26` / first live-scored session `2026-11-27`), the J105 critique improvements take effect prior to the first forward outcome read:
+
+1. **`B0` Champion Live Sim1 Parity (and shared rule for `B1..B5` except the layer each changes):**
+   - `AMT_TELL_*` is **exempt** from the day switch, off-for-the-day, prop risk cap, env gate, refire cooldown, and signal skip, firing by its own frozen rules (`EXEMPT_FROZEN`) while remaining subject to the `$1,000` intraday DLL (`DLL_1K`, contributing realized P&L to session DLL).
+   - `VACUUM_EXP_*` and `VACUUM_EXP_TURN_*` are **NOT taken** (`DEMOTED`, mirroring Sim1 demotion); they remain in the candidate pool as shadow-scored fires for other books only if a book explicitly enables `allow_demoted=True` (default `False`).
+   - `ODTE_ORB_*` (>= `2026-11-25`) and the 12 `SIM_FORWARD_TEST` streams (>= `addedDate`) remain blind-masked (`MASKED_BLIND`).
+   - `scripts/fire_sim/unified_account.py` uses `B0` (`tournament.simulate_book` with `DEFAULT_CHAMPION_SPEC`) as its single source of truth (`hr-022`), so the unified paper account includes `$1,000` DLL, `AMT_TELL_*` exemption, and `VACUUM_EXP_*` demotion identically.
+
+2. **Per-Fire Deciding-Layer Reason Codes & Cascade Flag:**
+   - `simulate_book(..., return_reasons=True)` emits the deciding-layer code per fire: `TAKEN`, `EXEMPT_FROZEN`, `MASKED_BLIND`, `DEMOTED`, `ZERO_TUITION_BENCH`, `DAY_BENCHED`, `E1_WAIT`, `PROP_RISK_CAP`, `OFF_FOR_DAY`, `REFIRE_COOLDOWN`, `SIGNAL_SKIP_P2`, `DLL_1K`.
+   - Each disagreed fire (`B1..B5` vs `B0`) records `cascade = True` when the book's own direct rule did not differ on that fire (i.e., `DLL_1K` or `OFF_FOR_DAY` differed solely because prior fires in the same session changed session P&L or loss counters).
+   - Reasoning displays neutral `$ delta vs B0`, per-unit totals, per-reason totals, per-day deltas, and running cumulative delta — **never** per-trade "right/wrong" checkmarks. Compact dictionary encoding in `tournament.json` inlines only the last `20` forward sessions of fire rows; older forward sessions and all of `REPLAY` store summaries only (`REPLAY` never emits a fire list).
+
+3. **Tightened Promotion Threshold, Jackknife & Holm Control:**
+   - `PROMOTE_MIN_DISAGREED_SESSIONS` raised from `2` to **`10`** (`n_disagreed_sessions >= 10`).
+   - Existing thresholds retained: `n_disagreed >= 25`, `n_sessions >= 15`, `delta > 0`, `ci80[0] > 0`, `dd_challenger <= dd_champion`.
+   - Added **jackknife check**: dropping the single largest positive disagreed day must leave `jackknife_delta > 0`.
+   - Added **Holm-Bonferroni step-down** across all concurrent active challenger slots at one-sided family-wise `alpha = 0.10` using the bootstrap one-sided p-value `p_boot = (1 + count(boot_sums <= 0)) / (N_BOOT + 1)`.
+
+4. **Reality-Check Benchmark Books (Never Promoted):**
+   - `B_ALLON`: every candidate fire taken (`allow_demoted=True`, `exempt_frozen=False`, no switch/off-day) with `$1,000` DLL applied.
+   - `B_RAND`: matched-rate random placebo matching `B0`'s per-unit take counts across `200` deterministic seeds (`RAND_SEED = 20261126`), reporting median and `P10..P90` band + `B0` percentile vs random.
+   - `B_PROP_EVAL`: `B0` under the `$2,000` EOD trailing drawdown / `$3,000` profit target prop evaluation rules (`reference_prop_account_rules_20261102`: floor `min(1000, best_eod - 2000)`, intraday adverse check `realized - mae_dollars <= floor`), counting `busts`, `passes`, `days_to_bust`, `days_to_pass`, and `current_cushion`.
+
+5. **4 Challenger Slots (2 Fast-Clock, 2 Slow-Clock) & Queue:**
+   - **Fast-clock slots:** `B2` (`b2_prop_core`: `s2_zero_tuition` + `$400` causal p95 cap, promoted from benchmark to challenger slot) and `B3` (`no_offday_s2`: Champion without off-for-the-day).
+   - **Slow-clock slots:** `B4` (`refire_cooldown_med_hold`: Refire Cooldown) and `B5` (`e1_allclear_q060`: E1 All-Clear `q_clear=0.60`).
+   - **Queue (`scripts/fire_sim/tournament_queue.json`):** `phase2_signal_skip_gbm` (`signal_skip` using `signal_skip_oos_rows.parquet` in replay and `signal_skip_tags.jsonl` forward) and placeholder `bar_duration_large_trade` (not built yet; skipped until implemented).
