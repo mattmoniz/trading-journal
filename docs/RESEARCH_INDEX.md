@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-257 documents · 502 looks since 2026-10-25 · 1536 claims since 2026-10-25
+258 documents · 504 looks since 2026-10-25 · 1537 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1391,9 +1391,15 @@ Pre-Registration: 500V Bar-Duration & Large-Trade Features + Tournament Stress G
 - Claims (1):
   - `bar_duration_large_trade_20261126` [checked / PROVISIONAL]: J107 500V bar-duration + P99 large-trade stress gate (explore look 556, sealed untouched). P1 Unified Pool on Champion B0 (2026-07-09..11-25, 9,759 fires): PRIMARY dur_z<=-1.5 & accel3<0 DOESNT WORK on level fades (-$1,233.85, 57 
 
+## FLIP_AND_STALE_EXIT_PREREG_20261126
+Pre-Registration: Flip-on-Opposite-Fire & Stale-Trade Time-Stop Exits (J110)
+- Looks (1): #561 flip_stale_exit_20261126 (EXPLORE, 9 tests, 2026-11-26)
+- Claims (1):
+  - `flip_stale_exit_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J110 explore (look 561, 2026-07-09..11-25, 9759 clean fires, B0 parity 0 mismatches on 1221 tr / -$5153.70, AMT_TELL 65 tr -$321.50 isolated): Test 1 Flip DOESNT WORK on all 3 rules (F1 -$3396.90 1.0th pct vs placebo +$4013.45; F2
+
 ## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
 Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
-- Looks (2): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26)
+- Looks (3): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26)
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
