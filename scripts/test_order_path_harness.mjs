@@ -703,6 +703,10 @@ async function withOrbEnv({ nowEt, ivRows, orBars, scanBars }, fn) {
       const patched = sql.replace(/fired_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\) - interval '[^']+'/i, 'TRUE');
       return realQuery(patched, params);
     }
+    // Claude audit 2026-11-26: the stuck-ACTIVE check compares expires_at with the DB's REAL clock; scenarios pin 2026-11-25, so after 11-25 16:00 every
+    // seeded row looked stuck and the service self-paused (ODTE_STUCK_ACTIVE). Neutralise only that clause in the harness; live code unchanged.
+    if (/expires_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\)/.test(sql)) return realQuery(sql.replace(/\(?(?:[a-z]+\.)?expires_at IS NULL OR (?:[a-z]+\.)?expires_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\)\)?/gi, 'TRUE').replace(/(?:[a-z]+\.)?fired_at > NOW\(\) - make_interval\([^)]+\)/gi, '($1::int IS NOT NULL OR TRUE)'), params);
+    if (/expires_at < NOW\(\)::timestamp - interval '3 minutes'/.test(sql)) return realQuery(sql.replace(/AND expires_at IS NOT NULL AND expires_at < NOW\(\)::timestamp - interval '3 minutes'/, 'AND FALSE'), params);
     return realQuery(sql, params);
   });
   try {
@@ -954,7 +958,10 @@ async function withSwitchHarness({ sim1 = true, now = new Date('2026-11-25T15:30
   setQueryInterceptor(async (sql, params, realQuery) => {
     if (/FROM (performance_audit|setup_types)/i.test(sql)) return { rows: [] };
     if (/FROM active_setups[\s\S]*fired_at > NOW\(\) - make_interval/i.test(sql)) {
-      const patched = sql.replace(/(?:[a-z]+\.)?fired_at > NOW\(\) - make_interval\([^)]+\)/gi, () => '($1::int IS NOT NULL OR TRUE)');
+      const patched = sql.replace(/(?:[a-z]+\.)?fired_at > NOW\(\) - make_interval\([^)]+\)/gi, () => '($1::int IS NOT NULL OR TRUE)')
+        // Claude audit 2026-11-26: the promotion query's expiry clause reads the DB's REAL clock while scenarios pin a fake clock; neutralise it here
+        // (isPromotableShadowRow re-checks expires_at against the injected `now`, so expiry is still tested). Without this the J89 scenarios pass only before 2026-11-25 16:00.
+        .replace(/\(?(?:[a-z]+\.)?expires_at IS NULL OR (?:[a-z]+\.)?expires_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\)\)?/gi, 'TRUE');
       return realQuery(patched, params);
     }
     return realQuery(sql, params);
