@@ -707,6 +707,13 @@ async function withOrbEnv({ nowEt, ivRows, orBars, scanBars }, fn) {
     // seeded row looked stuck and the service self-paused (ODTE_STUCK_ACTIVE). Neutralise only that clause in the harness; live code unchanged.
     if (/expires_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\)/.test(sql)) return realQuery(sql.replace(/\(?(?:[a-z]+\.)?expires_at IS NULL OR (?:[a-z]+\.)?expires_at > \(NOW\(\) AT TIME ZONE 'America\/New_York'\)\)?/gi, 'TRUE').replace(/(?:[a-z]+\.)?fired_at > NOW\(\) - make_interval\([^)]+\)/gi, '($1::int IS NOT NULL OR TRUE)'), params);
     if (/expires_at < NOW\(\)::timestamp - interval '3 minutes'/.test(sql)) return realQuery(sql.replace(/AND expires_at IS NOT NULL AND expires_at < NOW\(\)::timestamp - interval '3 minutes'/, 'AND FALSE'), params);
+    // Claude 2026-11-26 (clock rot): sweepEntries' ACTIVE candidate query keeps rows fired within the last
+    // ENTRY_LOOKBACK_MINUTES of the DB's REAL clock; these scenarios pin 2026-11-25, so once that date passed every
+    // seeded row fell outside the window and no entry was placed (ODTE_ORB 1-4 passed 11-24, failed from 11-25 on).
+    // Neutralise only that clause (keeps the $1 param bound); the "too old" visibility query is left as is. Live code unchanged.
+    if (/FROM active_setups\s+WHERE origin_status = 'ACTIVE' AND status = 'ACTIVE'\s+AND fired_at > NOW\(\) - make_interval\(mins => \$1\)/.test(sql)) {
+      return realQuery(sql.replace(/AND fired_at > NOW\(\) - make_interval\(mins => \$1\)/, 'AND ($1::int IS NOT NULL OR TRUE)'), params);
+    }
     return realQuery(sql, params);
   });
   try {
@@ -717,6 +724,13 @@ async function withOrbEnv({ nowEt, ivRows, orBars, scanBars }, fn) {
     if (savedSim === undefined) delete process.env.DTC_AUTO_REARM_SAFE; else process.env.DTC_AUTO_REARM_SAFE = savedSim;
     if (savedAcct === undefined) delete process.env.DTC_SIM_TRADE_ACCOUNT; else process.env.DTC_SIM_TRADE_ACCOUNT = savedAcct;
   }
+}
+
+// Claude 2026-11-26 (clock rot): the fake broker stamps a fill with the REAL clock, and odteOrbOrders takes Try 1's stop
+// time (order last_update_at) as the point after which Try 2 may break out. Scenarios pin 2026-11-25, so once that date
+// passed the real stamp fell after every scripted bar and Try 2 never fired. Pin the stop fill to the scenario clock.
+async function pinStopFillTime(setupId, ts) {
+  await query(`UPDATE order_placements SET last_update_at = $2::timestamp WHERE setup_id = $1 AND purpose = 'STOP'`, [setupId, ts]);
 }
 
 async function sweepOrbEntries(fake) {
@@ -749,6 +763,7 @@ await scenario('ODTE_ORB 1: Try 1 stop -> Try 2 entry -> Try 3 never fires', asy
     // Fill Try 1 STOP at 25000 -> broker_pnl = -122
     ctx.fake.fillWorking(`S${r1.id}`, 25000, true);
     await ctx.settle();
+    await pinStopFillTime(r1.id, `${tradeDate} 10:15:00`);
     await query(`UPDATE active_setups SET broker_pnl = -122 WHERE id = $1`, [r1.id]);
 
     // Try 2 breakout at 10:20 -> SHORT (-122 - 122 = -244 >= -500)
@@ -765,6 +780,7 @@ await scenario('ODTE_ORB 1: Try 1 stop -> Try 2 entry -> Try 3 never fires', asy
     // Stop Try 2 and verify Try 3 NEVER fires
     ctx.fake.fillWorking(`S${r2.id}`, 25050, true);
     await ctx.settle();
+    await pinStopFillTime(r2.id, `${tradeDate} 10:30:00`);
     scanBars.push({ ts: `${tradeDate} 10:35:00`, open: 25045, high: 25065, low: 25040, close: 25062 });
     _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:36:10` });
     await runOdteOrbOrdersOnce();
@@ -789,6 +805,7 @@ await scenario('ODTE_ORB 2: $500 cap skip (SKIPPED_CAP) + wide OR > 249pt skips 
     const r1 = (await query(`SELECT id FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows[0];
     ctx.fake.fillWorking(`S${r1.id}`, 25000, true);
     await ctx.settle();
+    await pinStopFillTime(r1.id, `${tradeDate} 10:15:00`);
     await query(`UPDATE active_setups SET broker_pnl = -322 WHERE id = $1`, [r1.id]);
 
     scanBars.push({ ts: `${tradeDate} 10:20:00`, open: 25005, high: 25010, low: 24985, close: 24990 });
@@ -869,6 +886,7 @@ await scenario('ODTE_ORB 4: restart mid-trade rebuilds state from DB with zero d
     // Fill STOP, restart again, and enter Try 2
     ctx.fake.fillWorking(`S${r1.id}`, 25000, true);
     await ctx.settle();
+    await pinStopFillTime(r1.id, `${tradeDate} 10:15:00`);
     scanBars.push({ ts: `${tradeDate} 10:20:00`, open: 25005, high: 25010, low: 24988, close: 24990 });
     _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:21:10` });
     await runOdteOrbOrdersOnce();
