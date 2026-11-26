@@ -5174,6 +5174,8 @@ function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) r
 // Slice of the unified account's per-fire rows that follows the Models tab toggles (range + stream; user 2026-11-25 "Can you add these toggles to it").
 // Models the user toggles on (in-memory only, cv-049): bit 1 day switch, 2 off for the day, 4 phase 2 skip model (shadow, scored from 2026-09-03).
 let unifiedLayers = { 1: true, 2: true, 4: false };
+// 2026-11-26 user: layers integrated into the LIVE model are always on and lose their chip; anything still being tested stays a toggle.
+const UNIFIED_LIVE_LAYERS = [1, 2];
 let unifiedExitOn = false;
 let unifiedExitKey = '';
 let unifiedInfoOpen = false;
@@ -5186,7 +5188,7 @@ function getUnifiedExitMeta(u) {
   const active = models.find(m => m.key === unifiedExitKey) || models[0] || null;
   return { models, active };
 }
-function toggleUnifiedLayer(b) { unifiedLayers[b] = !unifiedLayers[b]; if (monitorLast) renderModelsUnified(monitorLast); }
+function toggleUnifiedLayer(b) { if (UNIFIED_LIVE_LAYERS.includes(b)) return; unifiedLayers[b] = !unifiedLayers[b]; if (monitorLast) renderModelsUnified(monitorLast); }
 function toggleUnifiedExit() { unifiedExitOn = !unifiedExitOn; if (monitorLast) renderModelsUnified(monitorLast); }
 function selectUnifiedExit(k) { unifiedExitKey = String(k || ''); unifiedExitOn = true; if (monitorLast) renderModelsUnified(monitorLast); }
 function toggleUnifiedInfo() { unifiedInfoOpen = !unifiedInfoOpen; const el = document.getElementById('ua-info'); if (el) el.style.display = unifiedInfoOpen ? 'block' : 'none'; }
@@ -5277,7 +5279,7 @@ function unifiedAccountBox(d) {
   const tournChip = hasTourn
     ? '<button type="button" id="ua-tourn-chip" class="mdl-gate-pill ' + (unifiedTournamentOpen ? 'active' : '') + '" onclick="toggleUnifiedTournament()">' + (unifiedTournamentOpen ? '&#10003; ' : '') + 'Tournament</button>'
     : '';
-  const chips = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px;align-items:center">' + UNIFIED_LAYER_META.map(([b, name]) => {
+  const chips = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px;align-items:center">' + UNIFIED_LAYER_META.filter(([b]) => !UNIFIED_LIVE_LAYERS.includes(b)).map(([b, name]) => {
     const on = !!unifiedLayers[b];
     return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '" onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
   }).join('') + exitChip + tournChip + '</div>'
@@ -5364,6 +5366,7 @@ function unifiedAccountBox(d) {
       + '<span style="font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#38bdf8">Shadow Tournament (5 books &middot; no orders)</span>'
       + '<span style="font-size:11px;color:var(--dim)">Fwd: ' + fwdWin + (repWin ? ' &middot; Replay: ' + repWin : '') + '</span></div>'
       + (tierTxt ? '<div style="font-size:11px;color:var(--dim);margin-bottom:6px">' + tierTxt + ' &middot; 12 SIM_FORWARD_TEST masked</div>' : '')
+      + '<canvas id="ua-tourn-chart" class="equity" style="margin:4px 0 8px"></canvas>'
       + '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:var(--dim);font-size:11px;text-align:right"><th style="text-align:left;padding:2px 4px 4px 0">Book</th><th style="padding:2px 4px 4px">Fwd Net</th><th style="padding:2px 4px 4px">Max DD</th><th style="padding:2px 4px 4px">Prop Score</th><th style="padding:2px 0 4px 4px">Tr</th></tr></thead><tbody>' + bookRows + '</tbody></table>'
       + (chalRows ? '<div style="margin-top:6px;font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Challengers vs B0 (disagreed fires, fwd only)</div>' + chalRows : '')
       + '</div>';
@@ -5400,12 +5403,26 @@ function renderModelsHead2Forward(d) {
     + '<span style="color:#c4b5fd">' + monEsc(lc) + '</span>' + last + '</span>'
     + '<span style="color:#f59e0b;font-weight:600">Shadow &middot; P&amp;L blind until read</span></div>';
 }
+// Tournament books chart (user 2026-11-26: "add charts for the competition models the same way so i can watch them"): one line per book,
+// cumulative $ by session (replay + forward), same renderer as the unified chart.
+const TOURN_COLORS = { B0: '#38bdf8', B1: '#f59e0b', B2: '#22c55e', B3: '#e879f9', B4: '#94a3b8' };
+function renderTournamentChart(d) {
+  const t = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.tournament;
+  if (!t || !Array.isArray(t.books) || !document.getElementById('ua-tourn-chart')) return;
+  const books = t.books.map(b => ({ b, pts: [].concat((b.replay && b.replay.curve) || [], ((b.forward && b.forward.curve) || []).map(([dd, v]) => [dd, v + (((b.replay && b.replay.curve) || []).slice(-1)[0] || [0, 0])[1]])) }));
+  const dates = (books.find(x => x.pts.length) || { pts: [] }).pts.map(p => p[0]);
+  const series = books.filter(x => x.pts.length === dates.length && dates.length >= 2).map(x => ({
+    label: x.b.book + (x.b.role === 'champion' ? ' champion' : ''), values: x.pts.map(p => p[1]), color: TOURN_COLORS[x.b.book] || '#64748b', lineWidth: x.b.book === 'B0' ? 2.2 : 1.5,
+  }));
+  renderUnifiedPnlChart('ua-tourn-chart', series, { times: dates, useTime: false, height: 200, showLegend: true, emptyText: 'Tournament curves appear after the nightly run' });
+}
 function renderModelsUnified(d) {
   // 2026-11-25 user: "On the models tab. Have it there" -- the unified paper account lives at the top of the Models tab.
   const host = document.getElementById('models-unified');
   if (host) {
     host.innerHTML = unifiedAccountBox(d);
     renderUnifiedAccountChart(d);
+    renderTournamentChart(d);
   }
   renderModelsHead2Forward(d);
 }

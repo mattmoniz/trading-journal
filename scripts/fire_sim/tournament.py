@@ -560,6 +560,8 @@ def compute_book_metrics(df, mask):
         'trades': int(m.sum()),
         'fires': int(len(df)),
         'sessions': int(len(daily)),
+        # 2026-11-26 (user: chart the competition books like the unified chart): cumulative daily $ per session
+        'curve': [[str(k), round(float(v), 2)] for k, v in daily.cumsum().items()],
     }
 
 

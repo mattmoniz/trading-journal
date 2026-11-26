@@ -36,7 +36,7 @@ import {
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
 
-export const SIM1_SWITCH_GATE = { enabled: true, addedDate: '2026-11-25' };
+export const SIM1_SWITCH_GATE = { enabled: true, addedDate: '2026-11-26' };   // live since the 2026-11-26 ~09:33 ET restart
 
 export const DEFAULT_DECISIONS_PATH = fileURLToPath(
   new URL('../../../scratch/onoff_journal/decisions_by_direction.jsonl', import.meta.url)
@@ -811,10 +811,7 @@ export async function getSim1SwitchTodaySummary({ queryFn = query, now = new Dat
          COUNT(*) FILTER (WHERE suppression_reason = 'SWITCH_PROMOTED')::int AS promoted,
          COUNT(*) FILTER (WHERE suppression_reason IN ('GUARD_SWITCH_BENCH','GUARD_SWITCH_OFFDAY','GUARD_SWITCH_UNAVAILABLE'))::int AS benched
        FROM active_setups
-       WHERE (
-         (COALESCE(is_rth, false) = true AND fired_at >= $1::timestamp)
-         OR (COALESCE(is_rth, false) = false AND fired_at >= $2::timestamp)
-       )`,
+       WHERE fired_at >= LEAST($1::timestamp, $2::timestamp)`,   // 2026-11-26: whole session from its Globex open (a holiday-morning RTH fire was missed)
       [startRth, startGlx]
     );
     return {
