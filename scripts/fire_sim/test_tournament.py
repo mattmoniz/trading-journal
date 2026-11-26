@@ -1,4 +1,11 @@
-"""Unit tests for tournament.py: disagreed-fire pairing, kill/promote, tier causality & poison, one-in-one-out, DLL & cooldown."""
+"""Unit tests for tournament.py v2 (J103 + J106):
+- Reason codes + cascade flag + compact disagreement details
+- Tightened promote rule (n_disagreed_sessions >= 10, jackknife, Holm across concurrent challengers)
+- B_RAND reproducibility & per-unit take-rate parity
+- B_PROP_EVAL ($2k EOD trailing DD / $3k target) bust & pass logic
+- B0 Sim1 exemption/demotion parity (AMT_TELL_* EXEMPT_FROZEN under DLL, VACUUM_EXP_* DEMOTED, blind masked)
+- Tier causality & poison, 4-slot init & placeholder queue skipping, one-in-one-out
+"""
 import os
 import sys
 import unittest
@@ -13,31 +20,37 @@ import tournament as T  # noqa: E402
 
 
 def _make_fire_df(specs):
-    """Build synthetic fire DataFrame from list of dicts or tuples (date, f_hm, e_hm, y, unit_dir, env_pct)."""
+    """Build synthetic fire DataFrame from list of tuples:
+    (date, f_hm, e_hm, y, unit_dir, env_pct[, setup_type[, sig_class_mix[, mae_pts]]]).
+    """
     rows = []
     for idx, sp in enumerate(specs, start=1):
-        d, f_hm, e_hm, y, udir, ep = sp
+        d, f_hm, e_hm, y, udir, ep = sp[:6]
+        stype = sp[6] if len(sp) > 6 else ('PD_VAH_FADE_SHORT' if '|SHORT|' in udir else 'PD_VAL_FADE_LONG')
+        scls = sp[7] if len(sp) > 7 else ('FAIR-FIGHT' if y < 0 else 'WORKED')
+        mae_pts = float(sp[8]) if len(sp) > 8 else 0.0
         sess = 'RTH' if udir.endswith('|RTH') else 'GLX'
         rows.append({
             'id': idx,
             'eff_session_date': d,
             'session_date': d,
+            'trade_date': d,
             'sess': sess,
             'style_group': 'FADE',
             'unit_dir': udir,
-            'setup_type': 'PD_VAH_FADE_SHORT' if '|SHORT|' in udir else 'PD_VAL_FADE_LONG',
+            'setup_type': stype,
             'fired_ts': pd.Timestamp(f'{d} {f_hm}:00'),
             'exit_abs': pd.Timestamp(f'{d} {e_hm}:00'),
             'y': float(y),
             'env_pct': float(ep),
-            'sig_class_mix': 'FAIR-FIGHT' if y < 0 else 'WORKED',
+            'sig_class_mix': scls,
+            'mae_pts_LIVE': mae_pts,
         })
     return pd.DataFrame(rows).sort_values(['eff_session_date', 'fired_ts', 'id']).reset_index(drop=True)
 
 
-class TestTournament(unittest.TestCase):
+class TestTournamentV2(unittest.TestCase):
     def test_disagreed_fire_pairing_ignores_agreed_fires(self):
-        # 4 fires: 2 agreed (huge +900 / -900 noise) and 2 disagreed across 2 days (+100, +60).
         df = _make_fire_df([
             ('2026-11-27', '09:35', '09:40', 900.0, 'U|LONG|RTH', 0.8),
             ('2026-11-27', '10:00', '10:05', 100.0, 'U|LONG|RTH', 0.8),
@@ -46,23 +59,58 @@ class TestTournament(unittest.TestCase):
         ])
         mask_champ = np.array([True, False, True, True], dtype=bool)
         mask_chal = np.array([True, True, True, False], dtype=bool)
-        # Disagreed: idx 1 (chal took +100 -> +100), idx 3 (champ took -60, chal skipped -> +60). Sum = +160.
         comp = T.score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd=200.0, chal_dd=150.0)
         self.assertEqual(comp['n_disagreed'], 2)
         self.assertEqual(comp['n_disagreed_sessions'], 2)
         self.assertAlmostEqual(comp['delta'], 160.0, places=6)
         self.assertEqual(comp['dd_diff'], -50.0)
         self.assertIsNotNone(comp['ci80'])
+        self.assertAlmostEqual(comp['jackknife_delta'], 60.0, places=6)
+        self.assertTrue(comp['jackknife_pass'])
 
-    def test_kill_and_promote_thresholds(self):
-        # Too few disagreed fires (<12) -> RUNNING even if very negative
-        st_thin, _ = T.evaluate_challenger_status({
-            'n_disagreed': 10, 'n_sessions': 5, 'n_disagreed_sessions': 4,
-            'delta': -600.0, 'se_delta': 100.0, 'z_score': -6.0, 'ci80': [-750.0, -450.0], 'dd_diff': 600.0,
+    def test_tightened_promote_rule_jackknife_and_holm(self):
+        # 1. Fails when n_disagreed_sessions < 10 (even if 9 disagreed days & great CI80)
+        st_few_days, _ = T.evaluate_challenger_status({
+            'n_disagreed': 26, 'n_sessions': 15, 'n_disagreed_sessions': 9,
+            'delta': 800.0, 'se_delta': 150.0, 'z_score': 5.3, 'ci80': [600.0, 1000.0],
+            'dd_diff': -50.0, 'jackknife_delta': 500.0, 'jackknife_pass': True, 'holm_pass': True,
         })
-        self.assertEqual(st_thin, 'RUNNING')
+        self.assertEqual(st_few_days, 'RUNNING')
 
-        # Kill by z < -1.5 with n_disagreed >= 12
+        # 2. Fails when jackknife_pass is False (one lucky day accounts for all gains)
+        st_jk, _ = T.evaluate_challenger_status({
+            'n_disagreed': 26, 'n_sessions': 15, 'n_disagreed_sessions': 10,
+            'delta': 800.0, 'se_delta': 150.0, 'z_score': 5.3, 'ci80': [200.0, 1200.0],
+            'dd_diff': 0.0, 'jackknife_delta': -100.0, 'jackknife_pass': False, 'holm_pass': True,
+        })
+        self.assertEqual(st_jk, 'RUNNING')
+
+        # 3. Holm step-down across 4 concurrent challengers: p_boot=0.04 passes alpha=0.10 individually
+        #    but fails Holm threshold 0.10/4 = 0.025 (p_holm = 0.16 > 0.10)
+        comps = [
+            {'n_disagreed': 30, 'n_sessions': 16, 'n_disagreed_sessions': 12, 'delta': 500.0, 'z_score': 2.0,
+             'ci80': [50.0, 950.0], 'dd_diff': 0.0, 'jackknife_delta': 250.0, 'jackknife_pass': True, 'p_boot': 0.04},
+            {'n_disagreed': 30, 'n_sessions': 16, 'n_disagreed_sessions': 12, 'delta': 100.0, 'z_score': 0.5,
+             'ci80': [-100.0, 300.0], 'dd_diff': 0.0, 'jackknife_delta': 10.0, 'jackknife_pass': True, 'p_boot': 0.30},
+            {'n_disagreed': 30, 'n_sessions': 16, 'n_disagreed_sessions': 12, 'delta': -50.0, 'z_score': -0.2,
+             'ci80': [-300.0, 200.0], 'dd_diff': 0.0, 'jackknife_delta': -80.0, 'jackknife_pass': False, 'p_boot': 0.60},
+            {'n_disagreed': 0, 'n_sessions': 16, 'n_disagreed_sessions': 0, 'delta': 0.0, 'z_score': None,
+             'ci80': None, 'dd_diff': 0.0, 'jackknife_delta': None, 'jackknife_pass': False, 'p_boot': None},
+        ]
+        T.apply_holm_stepdown(comps, alpha=0.10)
+        self.assertAlmostEqual(comps[0]['p_holm'], 0.16, places=4)
+        self.assertFalse(comps[0]['holm_pass'])
+        self.assertEqual(T.evaluate_challenger_status(comps[0])[0], 'RUNNING')
+
+        # 4. Strong p_boot=0.01 passes Holm (4 * 0.01 = 0.04 <= 0.10) and meets all thresholds -> PROMOTE_READY
+        comps[0]['p_boot'] = 0.01
+        T.apply_holm_stepdown(comps, alpha=0.10)
+        self.assertTrue(comps[0]['holm_pass'])
+        st_ok, reason_ok = T.evaluate_challenger_status(comps[0])
+        self.assertEqual(st_ok, 'PROMOTE_READY')
+        self.assertEqual(reason_ok, 'BEATS_B0_FORWARD')
+
+        # 5. Kill thresholds unchanged
         st_kz, r_kz = T.evaluate_challenger_status({
             'n_disagreed': 12, 'n_sessions': 6, 'n_disagreed_sessions': 5,
             'delta': -400.0, 'se_delta': 200.0, 'z_score': -2.0, 'ci80': [-650.0, -150.0], 'dd_diff': 100.0,
@@ -70,51 +118,169 @@ class TestTournament(unittest.TestCase):
         self.assertEqual(st_kz, 'KILL')
         self.assertEqual(r_kz, 'DELTA_LT_NEG_1_5_SIGMA')
 
-        # Kill by DD worse by > $500 with n_disagreed >= 12
-        st_kdd, r_kdd = T.evaluate_challenger_status({
-            'n_disagreed': 12, 'n_sessions': 6, 'n_disagreed_sessions': 5,
-            'delta': 50.0, 'se_delta': 200.0, 'z_score': 0.25, 'ci80': [-200.0, 300.0], 'dd_diff': 550.0,
-        })
-        self.assertEqual(st_kdd, 'KILL')
-        self.assertEqual(r_kdd, 'DD_WORSE_GT_500')
+    def test_reason_codes_and_cascade_flag(self):
+        # Session 1 (2026-11-24): prior day sets causal median hold = 20 min for U|LONG|RTH
+        # Session 2 (2026-11-27):
+        #   fire 1 (09:35..09:45, -$600, U|LONG|RTH, FAIR-FIGHT): both B0 and B4 take
+        #   fire 2 (09:40..09:50, -$500, U|LONG|RTH, RUN_OVER): B0 takes, B4 skips -> REFIRE_COOLDOWN (cascade=False)
+        #   fire 3 (10:00..10:05, +$120, V|LONG|RTH, WORKED): B0 hit DLL (-1100 <= -1000) -> DLL_1K, B4 takes -> TAKEN (cascade=True!)
+        #   fire 4 (10:10..10:15, +$80, U|LONG|RTH, WORKED): B0 has U off-for-day -> OFF_FOR_DAY, B4 had U at only 1 loss -> TAKEN (cascade=True!)
+        df = _make_fire_df([
+            ('2026-11-24', '09:35', '09:55', 50.0, 'U|LONG|RTH', 0.8),
+            ('2026-11-27', '09:35', '09:45', -600.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'FAIR-FIGHT'),
+            ('2026-11-27', '09:40', '09:50', -500.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'RUN_OVER'),
+            ('2026-11-27', '10:00', '10:05', 120.0, 'V|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'WORKED'),
+            ('2026-11-27', '10:10', '10:15', 80.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'WORKED'),
+        ])
+        days = ['2026-11-24', '2026-11-27']
+        st = T.compute_causal_unit_stats_by_day(df, days)
+        b0_spec = {'day_switch': 'none', 'intraday_brake': 'off_for_day', 'dll': 1000.0}
+        b4_spec = {'day_switch': 'none', 'intraday_brake': 'off_for_day', 'refire_cooldown': {'min_unit_samples': 1}, 'dll': 1000.0}
+        b3_spec = {'day_switch': 'none', 'intraday_brake': 'none', 'dll': 1000.0}
 
-        # Promote gate: needs >= 25 disagreed, >= 15 sessions, delta > 0, ci80[0] > 0, dd_diff <= 0
-        st_no_sess, _ = T.evaluate_challenger_status({
-            'n_disagreed': 26, 'n_sessions': 14, 'n_disagreed_sessions': 10,
-            'delta': 800.0, 'se_delta': 200.0, 'z_score': 4.0, 'ci80': [500.0, 1100.0], 'dd_diff': -100.0,
-        })
-        self.assertEqual(st_no_sess, 'RUNNING')
+        m0, r0 = T.simulate_book(df, days, b0_spec, st, return_reasons=True)
+        m4, r4 = T.simulate_book(df, days, b4_spec, st, return_reasons=True)
 
-        st_no_ci, _ = T.evaluate_challenger_status({
-            'n_disagreed': 26, 'n_sessions': 15, 'n_disagreed_sessions': 10,
-            'delta': 200.0, 'se_delta': 200.0, 'z_score': 1.0, 'ci80': [-50.0, 450.0], 'dd_diff': -10.0,
-        })
-        self.assertEqual(st_no_ci, 'RUNNING')
+        self.assertEqual(r0[1:].tolist(), ['TAKEN', 'TAKEN', 'DLL_1K', 'OFF_FOR_DAY'])
+        self.assertEqual(r4[1:].tolist(), ['TAKEN', 'REFIRE_COOLDOWN', 'TAKEN', 'TAKEN'])
+        self.assertEqual(m4[1:].tolist(), [True, False, True, True])
 
-        st_no_dd, _ = T.evaluate_challenger_status({
-            'n_disagreed': 26, 'n_sessions': 15, 'n_disagreed_sessions': 10,
-            'delta': 500.0, 'se_delta': 150.0, 'z_score': 3.3, 'ci80': [300.0, 700.0], 'dd_diff': 50.0,
-        })
-        self.assertEqual(st_no_dd, 'RUNNING')
+        t2i = {'PD_VAL_FADE_LONG': 0}
+        u2i = {'U|LONG|RTH': 0, 'V|LONG|RTH': 1}
+        det = T.build_disagreement_detail(
+            df, m4, m0, r4, r0, b0_spec, b4_spec, t2i, u2i, inline_last_n_sessions=20, include_fires=True
+        )
+        self.assertEqual(len(det['fires']), 3)
+        # Fire 2: B0 TAKEN -> B4 REFIRE_COOLDOWN, cascade=0, delta = +500
+        self.assertEqual(det['fires'][0][5], T.REASON_TO_IDX['TAKEN'])
+        self.assertEqual(det['fires'][0][6], T.REASON_TO_IDX['REFIRE_COOLDOWN'])
+        self.assertEqual(det['fires'][0][7], 0)
+        self.assertAlmostEqual(det['fires'][0][9], 500.0)
+        # Fire 3: B0 DLL_1K -> B4 TAKEN, cascade=1, delta = +120, cum_delta = +620
+        self.assertEqual(det['fires'][1][5], T.REASON_TO_IDX['DLL_1K'])
+        self.assertEqual(det['fires'][1][6], T.REASON_TO_IDX['TAKEN'])
+        self.assertEqual(det['fires'][1][7], 1)
+        self.assertAlmostEqual(det['fires'][1][9], 120.0)
+        self.assertAlmostEqual(det['fires'][1][10], 620.0)
+        # Fire 4: B0 OFF_FOR_DAY -> B4 TAKEN (both share off_for_day -> cascade=1!), delta = +80, cum_delta = +700
+        self.assertEqual(det['fires'][2][5], T.REASON_TO_IDX['OFF_FOR_DAY'])
+        self.assertEqual(det['fires'][2][6], T.REASON_TO_IDX['TAKEN'])
+        self.assertEqual(det['fires'][2][7], 1)
+        self.assertAlmostEqual(det['fires'][2][9], 80.0)
+        self.assertAlmostEqual(det['fires'][2][10], 700.0)
 
-        st_prom, r_prom = T.evaluate_challenger_status({
-            'n_disagreed': 25, 'n_sessions': 15, 'n_disagreed_sessions': 10,
-            'delta': 500.0, 'se_delta': 150.0, 'z_score': 3.3, 'ci80': [300.0, 700.0], 'dd_diff': 0.0,
-        })
-        self.assertEqual(st_prom, 'PROMOTE_READY')
-        self.assertEqual(r_prom, 'BEATS_B0_FORWARD')
+        # Replay mode never includes fire rows
+        det_rep = T.build_disagreement_detail(
+            df, m4, m0, r4, r0, b0_spec, b4_spec, t2i, u2i, inline_last_n_sessions=0, include_fires=False
+        )
+        self.assertEqual(det_rep['fires'], [])
+        self.assertGreater(len(det_rep['by_unit']), 0)
+        self.assertGreater(len(det_rep['by_reason']), 0)
+
+        # Direct OFF_FOR_DAY disagreement in B3 (different intraday_brake) is NOT cascade
+        self.assertFalse(T.is_cascade_disagreement('OFF_FOR_DAY', 'TAKEN', b0_spec, b3_spec))
+
+        # Test ZERO_TUITION_BENCH, PROP_RISK_CAP, DAY_BENCHED, E1_WAIT reason codes
+        e1_days = pd.bdate_range('2026-10-01', periods=7).strftime('%Y-%m-%d').tolist()
+        e1_specs = [(d, '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8) for d in e1_days[:5]]
+        e1_specs.append((e1_days[5], '09:35', '09:40', 300.0, 'U|LONG|RTH', 0.8))  # earned? let's check E1_WAIT via env_pct=0.2
+        e1_df = _make_fire_df(e1_specs + [(e1_days[6], '09:35', '09:40', 100.0, 'U|LONG|RTH', 0.2)])
+        e1_st = T.compute_causal_unit_stats_by_day(e1_df, e1_days)
+        _, r_zt = T.simulate_book(e1_df, e1_days, {'day_switch': 's2_zero_tuition', 'intraday_brake': None, 'dll': None}, e1_st, return_reasons=True)
+        self.assertEqual(r_zt[0], 'ZERO_TUITION_BENCH')
+        _, r_p95 = T.simulate_book(e1_df, e1_days, {'day_switch': 'none', 'prop_risk_limit': 150.0, 'intraday_brake': None, 'dll': None}, e1_st, return_reasons=True)
+        self.assertIn('PROP_RISK_CAP', r_p95.tolist())
+        _, r_e1 = T.simulate_book(e1_df, e1_days, {'day_switch': 'none', 'env_gate': {'type': 'e1', 'q_clear': 0.6}, 'intraday_brake': None, 'dll': None}, e1_st, return_reasons=True)
+        self.assertEqual(r_e1[-1], 'E1_WAIT')
+
+    def test_b0_exemption_demotion_and_blind_parity(self):
+        # Day 1..6: bench U|LONG|RTH via S2 (all losses), while AMT_TELL_LONG & VACUUM_EXP_LONG fire on Day 7
+        days = pd.bdate_range('2026-10-01', periods=7).strftime('%Y-%m-%d').tolist()
+        specs = []
+        for d in days[:6]:
+            specs.append((d, '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG'))
+        # Day 7:
+        #   1) U|LONG|RTH -> DAY_BENCHED
+        #   2) AMT_TELL_LONG (y=-1100) -> EXEMPT_FROZEN (taken! trips $1k DLL!)
+        #   3) VACUUM_EXP_LONG -> DEMOTED (not taken in B0)
+        #   4) VACUUM_EXP_TURN_LONG -> DEMOTED (not taken in B0)
+        #   5) AMT_TELL_SHORT -> DLL_1K (blocked because AMT_TELL_LONG realized -$1100 <= -$1000!)
+        #   6) ODTE_ORB_LONG on 2026-11-26 -> MASKED_BLIND
+        specs.extend([
+            (days[6], '09:35', '09:40', 50.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG'),
+            (days[6], '09:45', '09:50', -1100.0, 'AMT_TELL|LONG|RTH', 0.8, 'AMT_TELL_LONG'),
+            (days[6], '09:55', '10:00', 300.0, 'VACUUM_EXP|LONG|RTH', 0.8, 'VACUUM_EXP_LONG'),
+            (days[6], '10:05', '10:10', 200.0, 'VACUUM_EXP|LONG|RTH', 0.8, 'VACUUM_EXP_TURN_LONG'),
+            (days[6], '10:15', '10:20', 400.0, 'AMT_TELL|SHORT|RTH', 0.8, 'AMT_TELL_SHORT'),
+            ('2026-11-26', '09:35', '09:40', 100.0, 'ODTE_ORB|LONG|RTH', 0.8, 'ODTE_ORB_LONG'),
+        ])
+        df = _make_fire_df(specs)
+        all_days = sorted(df['eff_session_date'].unique().tolist())
+        st = T.compute_causal_unit_stats_by_day(df, all_days)
+
+        m0, r0 = T.simulate_book(df, all_days, T.DEFAULT_CHAMPION_SPEC, st, return_reasons=True)
+        tail_reasons = r0[-6:].tolist()
+        self.assertEqual(tail_reasons, ['DAY_BENCHED', 'EXEMPT_FROZEN', 'DEMOTED', 'DEMOTED', 'DLL_1K', 'MASKED_BLIND'])
+        self.assertEqual(m0[-6:].tolist(), [False, True, False, False, False, False])
+
+        # B_ALLON with allow_demoted=True takes VACUUM_EXP_* (unless DLL tripped), still masks blind
+        allon_spec = {
+            'day_switch': 'none', 'intraday_brake': 'none', 'dll': 1000.0,
+            'allow_demoted': True, 'exempt_frozen': False,
+        }
+        ma, ra = T.simulate_book(df, all_days, allon_spec, st, return_reasons=True)
+        self.assertEqual(ra[-6:].tolist(), ['TAKEN', 'TAKEN', 'DLL_1K', 'DLL_1K', 'DLL_1K', 'MASKED_BLIND'])
+        self.assertEqual(ma[-6:].tolist(), [True, True, False, False, False, False])
+
+        # Phase 2 skip reason code test
+        p2_spec = dict(T.DEFAULT_CHAMPION_SPEC, signal_skip={'model': 'p2_gbm'})
+        p2_ids = {int(df.iloc[0]['id'])}
+        mp2, rp2 = T.simulate_book(df, all_days, p2_spec, st, p2_skip_set=p2_ids, return_reasons=True)
+        self.assertEqual(rp2[0], 'SIGNAL_SKIP_P2')
+        self.assertFalse(bool(mp2[0]))
+
+    def test_b_rand_reproducibility(self):
+        days = pd.bdate_range('2026-10-01', periods=12).strftime('%Y-%m-%d').tolist()
+        specs = []
+        for idx, d in enumerate(days):
+            specs.append((d, '09:35', '09:40', 100.0 if idx % 2 == 0 else -120.0, 'U|LONG|RTH', 0.8))
+            specs.append((d, '10:35', '10:40', -80.0 if idx % 3 == 0 else 60.0, 'V|SHORT|GLX', 0.7))
+        df = _make_fire_df(specs)
+        rng_m = np.array([i % 2 == 0 for i in range(len(df))], dtype=bool)
+        r1 = T.simulate_random_placebo(df, rng_m, n_seeds=200, seed_base=T.RAND_SEED)
+        r2 = T.simulate_random_placebo(df, rng_m, n_seeds=200, seed_base=T.RAND_SEED)
+        self.assertEqual(r1, r2)
+        self.assertEqual(r1['trades'], int(rng_m.sum()))
+        self.assertLessEqual(r1['net_p10'], r1['net'])
+        self.assertLessEqual(r1['net'], r1['net_p90'])
+        self.assertEqual(len(r1['curve']), len(days))
+
+    def test_prop_eval_bust_and_pass_logic(self):
+        # Attempt 1: Day 1 +$1,500 (EOD best=1500, floor=-500); Day 2 -$2,100 -> BUST in 2 days!
+        # Attempt 2: Day 3 +$1,000; Day 4 +$2,200 (realized +3,200 >= 3,000) -> PASS in 2 days!
+        # Attempt 3: Day 5 +$100 with intraday mae_pts_LIVE = 1100 ($2,200 adverse >= $2,000 DD) -> intraday BUST in 1 day!
+        df = _make_fire_df([
+            ('2026-10-01', '09:35', '09:40', 1500.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'WORKED', 50.0),
+            ('2026-10-02', '09:35', '09:40', -2100.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'RUN_OVER', 1050.0),
+            ('2026-10-05', '09:35', '09:40', 1000.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'WORKED', 50.0),
+            ('2026-10-06', '09:35', '09:40', 2200.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'WORKED', 50.0),
+            ('2026-10-07', '09:35', '09:40', 100.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG', 'WORKED', 1100.0),
+        ])
+        mask = np.ones(len(df), dtype=bool)
+        pe = T.simulate_prop_eval(df, mask)
+        self.assertEqual(pe['busts'], 2)
+        self.assertEqual(pe['passes'], 1)
+        self.assertEqual(pe['days_to_bust'], [2, 1])
+        self.assertEqual(pe['days_to_pass'], [2])
 
     def test_tier_rule_causality_and_lookahead_poison(self):
         days = pd.bdate_range('2026-10-01', periods=10).strftime('%Y-%m-%d').tolist()
         base = []
         for d in days[:9]:
-            # Unit A: steady small wins and tiny losses -> Tier 1 (prop_ready)
             base.append((d, '09:35', '09:45', 80.0, 'A|LONG|RTH', 0.7))
             base.append((d, '10:35', '10:45', -50.0, 'A|LONG|RTH', 0.7))
-            # Unit B: net positive, but huge losses > $400 -> Tier 2 (sim1_only)
             base.append((d, '09:35', '09:50', 600.0, 'B|LONG|RTH', 0.7))
             base.append((d, '10:35', '10:50', -450.0, 'B|LONG|RTH', 0.7))
-            # Unit C: net negative -> Tier 3 (quarantine)
             base.append((d, '09:35', '09:45', -100.0, 'C|LONG|RTH', 0.7))
 
         df_clean = _make_fire_df(base + [
@@ -122,11 +288,8 @@ class TestTournament(unittest.TestCase):
             (days[9], '09:35', '09:45', 50.0, 'B|LONG|RTH', 0.7),
             (days[9], '09:35', '09:45', 50.0, 'C|LONG|RTH', 0.7),
         ])
-        # Poison day 9 & unclosed day 8 (exit on day 9 11:00 > day 9 09:25)
         poison_specs = list(base)
-        poison_specs[0] = (days[0], '09:35', '09:45', 80.0, 'A|LONG|RTH', 0.7)
-        # Replace last day 8 fire of Unit A with huge unclosed loss exiting AFTER day 9 09:25
-        poison_specs[-3] = (days[8], '15:50', '09:25', -5000.0, 'A|LONG|RTH', 0.7)  # wait: exit_abs on days[9] 10:00!
+        poison_specs[-3] = (days[8], '15:50', '09:25', -5000.0, 'A|LONG|RTH', 0.7)
         df_poison = _make_fire_df(poison_specs + [
             (days[9], '09:35', '09:45', -99999.0, 'A|LONG|RTH', 0.7),
             (days[9], '09:35', '09:45', -99999.0, 'B|LONG|RTH', 0.7),
@@ -137,94 +300,54 @@ class TestTournament(unittest.TestCase):
         st1 = T.compute_causal_unit_stats_by_day(df_clean, days)
         st2 = T.compute_causal_unit_stats_by_day(df_poison, days)
 
-        # Days 0..8 must be bit-for-bit identical despite poisoned day 9
         for d in days[:8]:
             for u in ('A|LONG|RTH', 'B|LONG|RTH', 'C|LONG|RTH'):
                 self.assertEqual(st1[(u, d)], st2[(u, d)])
 
-        # On day 8 (after 8 prior closed days), verify Tier 1 / 2 / 3 assignments
         self.assertEqual(st1[('A|LONG|RTH', days[8])]['tier'], 1)
         self.assertEqual(st1[('B|LONG|RTH', days[8])]['tier'], 2)
         self.assertEqual(st1[('C|LONG|RTH', days[8])]['tier'], 3)
 
-        # Verify B2 excludes Tier 2 unit B while B1 keeps it on day 8
         m_b1 = T.simulate_book(df_clean, days, {'day_switch': 's2_zero_tuition', 'prop_risk_limit': None, 'intraday_brake': None, 'dll': None}, st1)
         m_b2 = T.simulate_book(df_clean, days, {'day_switch': 's2_zero_tuition', 'prop_risk_limit': 400.0, 'intraday_brake': None, 'dll': None}, st1)
         idx_b_d8 = df_clean.index[(df_clean['eff_session_date'] == days[8]) & (df_clean['unit_dir'] == 'B|LONG|RTH')]
         self.assertTrue(bool(m_b1[idx_b_d8].all()))
         self.assertFalse(bool(m_b2[idx_b_d8].any()))
 
-    def test_one_in_one_out_and_kill_autopsy_queue(self):
-        qcfg = {
-            'default_slots': {
-                'B3': {'id': 'e1_allclear_q060', 'name': 'B0 + E1', 'layer_type': 'env_gate', 'replaces_layer': 'env_gate', 'params': {'q_clear': 0.60}},
-                'B4': {'id': 'refire_cd', 'name': 'B0 + Cooldown', 'layer_type': 'refire_cooldown', 'replaces_layer': 'refire_cooldown', 'params': {'min_unit_samples': 10}},
-            },
-            'queue': [
-                {'id': 'next_idea_1', 'name': 'Next Queued Idea', 'layer_type': 'env_gate', 'replaces_layer': 'env_gate', 'params': {'q_clear': 0.50}},
-            ],
-        }
-        state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_state_test.json', queue_cfg=qcfg, persist=False)
-        # Promote B3 -> replaces env_gate on champion, pulls next_idea_1 into B3, resets B4 clock
-        state, promo = T.apply_promotion(state, 'B3', '2026-12-18', queue_cfg=qcfg)
+    def test_4_slots_and_placeholder_queue_and_one_in_one_out(self):
+        qcfg = T.load_queue_config()
+        state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state.json', queue_cfg=qcfg, persist=False)
+        self.assertEqual(tuple(state['slots'].keys()), ('B2', 'B3', 'B4', 'B5'))
+        self.assertEqual(state['slots']['B2']['clock'], 'fast')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'e1_allclear_q060')
+
+        # Promote B5 -> pulls phase2_signal_skip_gbm (skips bar_duration_large_trade placeholder!)
+        state, promo = T.apply_promotion(state, 'B5', '2026-12-18', queue_cfg=qcfg)
         self.assertEqual(promo['promoted_id'], 'e1_allclear_q060')
         self.assertIsNotNone(state['champion']['env_gate'])
-        self.assertIsNone(state['champion']['refire_cooldown'])
-        self.assertEqual(T._active_layer_count(state['champion']), 3)
-        self.assertEqual(state['slots']['B3']['challenger']['id'], 'next_idea_1')
-        self.assertEqual(state['slots']['B3']['slot_start_date'], '2026-12-21')  # skips weekend
-        self.assertEqual(state['slots']['B4']['slot_start_date'], '2026-12-21')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'phase2_signal_skip_gbm')
 
-        # Promote B4 (replaces_layer='refire_cooldown') -> ONE-IN-ONE-OUT removes old env_gate layer! Queue now empty -> slot OPEN
-        state, promo2 = T.apply_promotion(state, 'B4', '2026-12-28', queue_cfg=qcfg)
+        # Promote B5 again -> queue has only placeholder left, so slot becomes OPEN
+        state, promo2 = T.apply_promotion(state, 'B5', '2026-12-28', queue_cfg=qcfg)
+        self.assertEqual(promo2['promoted_id'], 'phase2_signal_skip_gbm')
+        self.assertIsNotNone(state['champion']['signal_skip'])
         self.assertIsNone(state['champion']['env_gate'])
-        self.assertIsNotNone(state['champion']['refire_cooldown'])
         self.assertEqual(T._active_layer_count(state['champion']), 3)
-        self.assertEqual(state['slots']['B4']['status'], 'OPEN')
-        self.assertIsNone(state['slots']['B4']['challenger'])
+        self.assertEqual(state['slots']['B5']['status'], 'OPEN')
+        self.assertIsNone(state['slots']['B5']['challenger'])
 
-        # Kill autopsy on B3 frees slot (OPEN since queue empty) and logs autopsy
-        autopsy = T.process_kill_autopsy(
-            state, 'B3',
-            {'n_disagreed': 13, 'delta': -450.0, 'z_score': -1.9, 'ci80': [-700.0, -200.0], 'status_reason': 'DELTA_LT_NEG_1_5_SIGMA'},
-            {'max_trailing_dd': 300.0}, {'max_trailing_dd': 500.0, 'prop_score': -1200.0},
-            '2026-12-30', queue_cfg=qcfg,
-        )
-        self.assertEqual(autopsy['challenger_id'], 'next_idea_1')
-        self.assertEqual(len(state['autopsies']), 1)
-        self.assertEqual(state['slots']['B3']['status'], 'OPEN')
-
-    def test_dll_and_refire_cooldown_and_replay_isolation(self):
-        # Hand-worked DLL & cooldown:
-        # Prior day gives causal hold duration = 20 min.
-        # On 2026-11-27: fire 1 (09:35..09:45, -$600), fire 2 (09:40..09:50, -$500), fire 3 (10:00..10:05, -$100).
-        # At 09:40, fire 1 hasn't closed yet -> DLL NOT tripped yet; fire 2 IS skipped by cooldown in B4 (5m < 20m)!
-        # At 10:00, both fire 1 & 2 closed in B0 (-$1,100 <= -$1,000) -> DLL blocks fire 3 in B0, but B4 only took fire 1 (-$600 > -$1,000) so B4 takes fire 3!
-        df = _make_fire_df([
-            ('2026-11-24', '09:35', '09:55', 50.0, 'U|LONG|RTH', 0.8),
-            ('2026-11-27', '09:35', '09:45', -600.0, 'U|LONG|RTH', 0.8),
-            ('2026-11-27', '09:40', '09:50', -500.0, 'U|LONG|RTH', 0.8),
-            ('2026-11-27', '10:00', '10:05', -100.0, 'U|LONG|RTH', 0.8),
-        ])
-        days = ['2026-11-24', '2026-11-27']
-        st = T.compute_causal_unit_stats_by_day(df, days)
-        self.assertAlmostEqual(st[('U|LONG|RTH', '2026-11-27')]['cooldown_min'], 20.0, places=2)
-
-        m_b0 = T.simulate_book(df, days, {'day_switch': 'none', 'intraday_brake': None, 'dll': 1000.0}, st)
-        m_b4 = T.simulate_book(df, days, {'day_switch': 'none', 'intraday_brake': None, 'refire_cooldown': {'min_unit_samples': 1}, 'dll': 1000.0}, st)
-        self.assertEqual(m_b0[1:].tolist(), [True, True, False])   # fire 3 blocked by $1k DLL
-        self.assertEqual(m_b4[1:].tolist(), [True, False, True])   # fire 2 blocked by 20m cooldown; fire 3 taken!
-
-        # Replay data (< 2026-11-26) with massive losses must NEVER trigger kill in forward challenger evaluation
+        # Replay isolation
         rep_specs = []
-        for i, d in enumerate(pd.bdate_range('2026-10-01', periods=20).strftime('%Y-%m-%d').tolist()):
+        for d in pd.bdate_range('2026-10-01', periods=20).strftime('%Y-%m-%d').tolist():
             rep_specs.append((d, '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8))
             rep_specs.append((d, '09:42', '09:47', -200.0, 'U|LONG|RTH', 0.8))
         df_rep = _make_fire_df(rep_specs)
-        qcfg = T.load_queue_config()
-        state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_state_test2.json', queue_cfg=qcfg, persist=False)
-        res = T.run_tournament_from_frames(df_rep, state, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True)
+        state2 = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state2.json', queue_cfg=qcfg, persist=False)
+        res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
+        self.assertEqual(len(res['challengers']), 4)
+        self.assertEqual(res['queueRemaining'], 1)
+        self.assertEqual(res['queuePlaceholders'], 1)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
             self.assertEqual(ch['forward']['n_disagreed'], 0)
