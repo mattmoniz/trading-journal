@@ -1412,6 +1412,10 @@ def run_synthetic_mode(mode, seeds_spec, n_days=30):
 # ---------------------------------------------------------------------------
 def run_nightly(paths):
     """Non-fatal nightly sequence: build features -> step-by-step chronological (join prior -> score -> refit) -> blind counts."""
+    # Claude 2026-11-26: the first run on main crashed writing forward_inventory.json because out_dir did not exist yet
+    # (the worktree had it); create the output dirs up front so a fresh checkout never fails silently every night (hr-001).
+    os.makedirs(paths['out_dir'], exist_ok=True)
+    os.makedirs(paths['models_dir'], exist_ok=True)
     now_et = datetime.datetime.now(ET)
     today_et = now_et.date().isoformat()
     cand = list_candidate_forward_dates(paths)
