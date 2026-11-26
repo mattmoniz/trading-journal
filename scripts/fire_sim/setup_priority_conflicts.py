@@ -268,6 +268,16 @@ def load_postgres_context(window_start=WINDOW_START, window_end=WINDOW_END):
             conn,
             params=(EB.SEALED_START, EB.BACKFILL_MIN),
         )
+        iv_v2_df = pd.read_sql(
+            """
+            SELECT trade_date::date AS trade_date, symbol, close::float AS close
+            FROM iv_daily_history
+            WHERE symbol IN ('VIX', 'VIX1D')
+              AND close > 0
+            ORDER BY trade_date
+            """,
+            conn,
+        )
         bars_df = pd.read_sql(
             """
             SELECT ts, high::float AS high, low::float AS low, close::float AS close
@@ -286,12 +296,15 @@ def load_postgres_context(window_start=WINDOW_START, window_end=WINDOW_END):
     bars_df['ts'] = pd.to_datetime(bars_df['ts'])
     iv_piv = iv_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
     iv_piv.index = pd.to_datetime(iv_piv.index)
+    iv_v2_piv = iv_v2_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
+    iv_v2_piv.index = pd.to_datetime(iv_v2_piv.index)
     return {
         'active_setups': as_df,
         'gated_candidates': gc_df,
         'order_placements': op_df,
         'acd_daily_log': acd_df,
         'iv': iv_piv,
+        'iv_v2': iv_v2_piv,
         'bars': bars_df,
     }
 
@@ -1273,6 +1286,29 @@ def assign_causal_situations(df, pg_ctx, bar_idx):
                 vix1d_pct_map[(d, sess)] = bucket
     work['vix1d_vix_pct'] = [vix1d_pct_map.get((d, s), 'UNKNOWN') for d, s in zip(work['eff_d'], work['sess'])]
 
+    # v2 Prior-close VIX1D/VIX percentile (strictly trade_date < eff_session_date;
+    # strict-less 60-day pct matching odteOrbOrders.computeDayFlag)
+    iv_v2 = pg_ctx.get('iv_v2', iv)
+    vix1d_pct_v2_map = {}
+    if 'VIX1D' in iv_v2.columns and 'VIX' in iv_v2.columns and len(iv_v2) > 0:
+        joined_v2 = iv_v2[['VIX1D', 'VIX']].dropna()
+        joined_v2 = joined_v2[(joined_v2['VIX1D'] > 0) & (joined_v2['VIX'] > 0)]
+        if len(joined_v2) >= 61:
+            ratios_v2 = (joined_v2['VIX1D'] / joined_v2['VIX']).astype(float)
+            idx_str_v2 = pd.to_datetime(ratios_v2.index).strftime('%Y-%m-%d').values
+            vals_v2 = ratios_v2.values
+            for d in sorted(work['eff_d'].unique()):
+                pos = int(np.searchsorted(idx_str_v2, d, side='left'))
+                if pos >= 61:
+                    cur = vals_v2[pos - 1]
+                    tail = vals_v2[pos - 61:pos - 1]
+                    pct = float(np.mean(tail < cur))
+                    bucket = 'LOW_LT33' if pct < (1.0 / 3.0) else ('MID_33_67' if pct < (2.0 / 3.0) else 'HIGH_GT67')
+                else:
+                    bucket = 'UNKNOWN'
+                vix1d_pct_v2_map[d] = bucket
+    work['vix1d_vix_pct_v2'] = [vix1d_pct_v2_map.get(d, 'UNKNOWN') for d in work['eff_d']]
+
     # Causal intraday range_so_far_z (ts < floor_minute(fired_ts) vs trailing 20 sessions at same minute-of-session)
     bars = pg_ctx['bars'].copy()
     bars['eff_d'] = [ib.effective_session_date(str(ts)) for ts in bars['ts']]
@@ -1443,7 +1479,7 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
         unit_rows.append(sc)
     unit_rows.sort(key=lambda r: -r['net'])
 
-    sit_dims = ['session', 'tod_bucket', 'range_so_far_z', 'vix1d_vix_pct', 'prior_day_type']
+    sit_dims = ['session', 'tod_bucket', 'range_so_far_z', 'vix1d_vix_pct_v2', 'prior_day_type']
     work = prim_sit_df.copy()
     work['session'] = work['sess']
 

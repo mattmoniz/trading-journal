@@ -1,5 +1,7 @@
 """Unit tests for env_allclear.py: strict causality, lookahead poison, E1/E2/E4 state machines."""
+import json
 import os
+import subprocess
 import sys
 import unittest
 
@@ -7,10 +9,14 @@ import numpy as np
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+MAIN_ROOT = '/home/mmoniz/trading-journal'
 sys.path.insert(0, HERE)
 
 import adaptive_switch as AS  # noqa: E402
+import engine_b_ml as EB  # noqa: E402
 import env_allclear as EA  # noqa: E402
+import tournament as T  # noqa: E402
 
 
 def _make_unit_df(specs, sess='RTH'):
@@ -149,6 +155,88 @@ class TestEnvAllClear(unittest.TestCase):
         self.assertTrue(bool(m_b[-2]))
         self.assertFalse(bool(m_b[-1]))
         self.assertEqual(eps_b[0]['outcome'], 'FAILED_STREAK')
+
+    def test_v2_alignment_and_env_allclear_uses_v2_j111(self):
+        # Verify build_env_features emits both legacy and v2 IV features, and v2 uses D-1 close for GLX & RTH (Friday for Monday GLX)
+        dates = pd.date_range('2026-06-01', '2026-09-16', freq='B')
+        vix = np.full(len(dates), 20.0)
+        vix1d = np.linspace(12.0, 18.0, len(dates))
+        d_map = {str(d.date()): i for i, d in enumerate(dates)}
+        # Make Friday 09-11 high ratio, Monday 09-14 low ratio, Tuesday 09-15 extreme ratio (must not leak into 09-15)
+        vix1d[d_map['2026-09-10']] = 10.0
+        vix1d[d_map['2026-09-11']] = 25.0  # ratio 1.25 -> high=1.0
+        vix1d[d_map['2026-09-14']] = 11.0  # ratio 0.55 -> high=0.0
+        vix1d[d_map['2026-09-15']] = 40.0  # future close, must not leak into 2026-09-15
+        iv = pd.DataFrame({'VIX': vix, 'VIX1D': vix1d}, index=dates)
+
+        bar_rows = []
+        for d in dates[-15:]:
+            ds = str(d.date())
+            for hm in list(range(570, 630)) + [959]:
+                bar_rows.append({'ts': pd.Timestamp(ds) + pd.Timedelta(minutes=hm), 'open': 20000.0, 'high': 20020.0, 'low': 19980.0, 'close': 20000.0, 'num_trades': 100.0, 'volume': 200.0})
+            for hm in (120, 564, 1140):
+                bar_rows.append({'ts': pd.Timestamp(ds) + pd.Timedelta(minutes=hm), 'open': 20000.0, 'high': 20010.0, 'low': 19990.0, 'close': 20000.0, 'num_trades': 50.0, 'volume': 100.0})
+        va = pd.DataFrame({'trade_date': [str(d.date()) for d in dates], 'vah': 20050.0, 'val': 19950.0, 'poc': 20000.0})
+        sources = {'iv': iv, 'events': set(), 'va': va, 'bars': pd.DataFrame(bar_rows).sort_values('ts').reset_index(drop=True)}
+
+        df = pd.DataFrame([
+            {'id': 1, 'eff_session_date': '2026-09-14', 'sess': 'GLX', 'unit_dir': 'U|LONG|GLX', 'style_group': 'FADE', 'fired_ts': pd.Timestamp('2026-09-13 20:00:00'), 'exit_abs': pd.Timestamp('2026-09-13 20:10:00'), 'y': 10.0},
+            {'id': 2, 'eff_session_date': '2026-09-15', 'sess': 'GLX', 'unit_dir': 'U|LONG|GLX', 'style_group': 'FADE', 'fired_ts': pd.Timestamp('2026-09-14 20:00:00'), 'exit_abs': pd.Timestamp('2026-09-14 20:10:00'), 'y': 10.0},
+            {'id': 3, 'eff_session_date': '2026-09-15', 'sess': 'RTH', 'unit_dir': 'U|LONG|RTH', 'style_group': 'FADE', 'fired_ts': pd.Timestamp('2026-09-15 10:00:00'), 'exit_abs': pd.Timestamp('2026-09-15 10:10:00'), 'y': 10.0},
+        ])
+        env_df = EA.build_env_features(df, sources)
+        # Monday GLX (id=1) uses Friday 09-11 close -> vix1d_high_v2=1.0 (not Thursday 09-10 or Monday 09-14)
+        self.assertEqual(float(env_df.loc[env_df['id'] == 1, 'vix1d_high_v2'].iloc[0]), 1.0)
+        self.assertEqual(float(env_df.loc[env_df['id'] == 1, 'vix1d_high'].iloc[0]), 1.0)
+        # Tuesday GLX (id=2) uses Monday 09-14 close -> vix1d_high_v2=0.0 (legacy saw Friday 09-11 -> 1.0)
+        self.assertEqual(float(env_df.loc[env_df['id'] == 2, 'vix1d_high_v2'].iloc[0]), 0.0)
+        self.assertEqual(float(env_df.loc[env_df['id'] == 2, 'vix1d_high'].iloc[0]), 1.0)
+        # Tuesday RTH (id=3) uses Monday 09-14 close -> vix1d_high_v2=0.0
+        self.assertEqual(float(env_df.loc[env_df['id'] == 3, 'vix1d_high_v2'].iloc[0]), 0.0)
+        self.assertEqual(EA.ENV_FEAT_COLS_V2[:2], ['vix1d_vix_z60_v2', 'vix1d_high_v2'])
+
+    def test_v2_invariant_matches_tournament_and_odte_20260709_20261127(self):
+        """Rule 3 invariant: re-derive v2 across 2026-07-09..2026-11-27 and assert 0 mismatches vs tournament & odteOrbOrders."""
+        sess_dates = pd.bdate_range('2026-07-09', '2026-11-27').strftime('%Y-%m-%d').tolist()
+        src = EB.load_macro_sources(bar_start='2026-06-15', bar_end='2026-11-28')
+        t_flags = T.vix1d_high_latest_by_session(sess_dates)
+
+        # Also check env_allclear.build_env_features vix1d_high_v2 on synthetic RTH & GLX fires for every session
+        ea_src = EA.load_env_sources(bar_start='2026-06-15', bar_end='2026-11-28')
+        rows = []
+        fid = 1
+        for d in sess_dates:
+            rows.append({'id': fid, 'eff_session_date': d, 'sess': 'GLX', 'fired_ts': pd.Timestamp(d) - pd.Timedelta(hours=4)})
+            fid += 1
+            rows.append({'id': fid, 'eff_session_date': d, 'sess': 'RTH', 'fired_ts': pd.Timestamp(d) + pd.Timedelta(hours=10)})
+            fid += 1
+        env_df = EA.build_env_features(pd.DataFrame(rows), ea_src)
+
+        node_cwd = ROOT if os.path.exists(os.path.join(ROOT, 'node_modules')) else MAIN_ROOT
+        js_code = (
+            'import { computeDayFlag, expectedPriorTradingDate } from "./server/services/odteOrbOrders.js";'
+            'import { query } from "./server/db.js";'
+            'const res = await query("SELECT trade_date::text AS trade_date, MAX(CASE WHEN symbol=\'VIX1D\' THEN close::float END) AS vix1d, MAX(CASE WHEN symbol=\'VIX\' THEN close::float END) AS vix FROM iv_daily_history WHERE symbol IN (\'VIX1D\',\'VIX\') GROUP BY 1 HAVING MAX(CASE WHEN symbol=\'VIX1D\' THEN close END)>0 AND MAX(CASE WHEN symbol=\'VIX\' THEN close END)>0 ORDER BY 1");'
+            'const sess = JSON.parse(process.argv[1]);'
+            'const out = {};'
+            'for (const d of sess) out[d] = computeDayFlag(res.rows, expectedPriorTradingDate(d));'
+            'console.log(JSON.stringify(out)); process.exit(0);'
+        )
+        p = subprocess.run(['node', '--input-type=module', '-e', js_code, json.dumps(sess_dates)], capture_output=True, text=True, cwd=node_cwd)
+        self.assertEqual(p.returncode, 0, msg=p.stderr)
+        od_out = json.loads(p.stdout.strip().splitlines()[-1])
+
+        mismatches = []
+        for idx_d, (d, tf) in enumerate(zip(sess_dates, t_flags)):
+            m_glx = EB.build_macro_features_for_session(d, 'GLX', src)['vix1d_high_v2']
+            m_rth = EB.build_macro_features_for_session(d, 'RTH', src)['vix1d_high_v2']
+            ea_glx = float(env_df.iloc[2 * idx_d]['vix1d_high_v2'])
+            ea_rth = float(env_df.iloc[2 * idx_d + 1]['vix1d_high_v2'])
+            od = od_out[d]
+            od_flag = 1.0 if (od['ok'] and od['flag']) else 0.0
+            if not (od['ok'] and m_glx == m_rth == ea_glx == ea_rth == float(tf) == od_flag):
+                mismatches.append((d, m_glx, m_rth, ea_glx, ea_rth, float(tf), od_flag, od['ok']))
+        self.assertEqual(len(mismatches), 0, msg=f'Mismatches found: {mismatches}')
 
 
 if __name__ == '__main__':
