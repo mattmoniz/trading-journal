@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-259 documents · 506 looks since 2026-10-25 · 1538 claims since 2026-10-25
+261 documents · 509 looks since 2026-10-25 · 1539 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1403,6 +1403,11 @@ Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & 
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
+## SIGMA_TIME_EXIT_PREREG_20261126
+Pre-Registration: Triggered Standard-Deviation Time Exits (`sigma` of Hold Time & Volatility Clock) (J115)
+- Looks (1): #565 sigma_time_exit_20261126 (EXPLORE, 14 tests, 2026-11-26)
+- Claims: none recorded against this doc
+
 ## TELL_BAR_SPEED_SKIP_FORWARD_PREREG_20261126
 Pre-registration: AMT tell bar-speed skip, forward shadow log (2026-11-26)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
@@ -1413,6 +1418,11 @@ Pre-Registration: Time-in-Trade Deep Dive — Causal Landmark Analysis (J113)
 - Looks (1): #563 time_in_trade_20261126 (EXPLORE, 14 tests, 2026-11-26)
 - Claims (1):
   - `time_in_trade_20261126` [checked / PROVISIONAL]: J113 explore landmark study (2026-07-09..2026-11-25, B0 N=1,114 non-tell filled, 0 parity mismatches, AMT_TELL 64 isolated): RTH holding past 120m is negative (-36.47 USD/tr, N=46, CI80 [-61.45,-9.46]), GLX flat (-2.16 USD/tr); Q3
+
+## TIME60_NO_PROGRESS_FORWARD_PREREG_20261126
+Pre-registration: 60-minute "no progress" exit, forward read (2026-11-26)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
@@ -1545,3 +1555,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #531 2026-11-24 `vx_nq_leadlag_descriptive_20261124` (EXPLORE, 0 tests) prereg: none; script: scratch (vx_nq_leadlag.py); claim: vx_nq_leadlag_descriptive_20261124
 - #545 2026-11-24 `onoff_sweep_past_ideas_20261125` (EXPLORE, 180 tests) prereg: none; script: scripts/fire_sim/onoff_sweep_past_ideas.py; claim: onoff_sweep_past_ideas_20261125_j83_v1
 - #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #564 2026-11-26 `phase2_skip_v2_20261126` (EXPLORE, 9 tests) prereg: docs/PHASE2_SKIP_V2_PREREG_20261126.md; script: scripts/fire_sim/signal_skip_ml_v2.py; claim: phase2_skip_v2_20261126_explore
+- #566 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
