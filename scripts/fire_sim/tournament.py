@@ -41,13 +41,14 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
 MAIN_ROOT = '/home/mmoniz/trading-journal'
-DATA_ROOT = ROOT if os.path.exists(os.path.join(ROOT, 'scratch', 'fire_sim')) else MAIN_ROOT
+DATA_ROOT = ROOT if os.path.exists(os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet')) else MAIN_ROOT
 
 for _p in (HERE, os.path.join(ROOT, 'scripts', 'msm')):
     if _p not in sys.path:
         sys.path.insert(0, _p)
 
 import adaptive_switch as AS  # noqa: E402
+import bar_duration_features as BDF  # noqa: E402
 import engine_b_ml as EB  # noqa: E402
 import env_allclear as EA  # noqa: E402
 import first_two_tell as FT  # noqa: E402
@@ -103,6 +104,7 @@ REASON_CODES = [
     'DEMOTED',
     'MASKED_BLIND',
     'SIGNAL_SKIP_P2',
+    'SIGNAL_SKIP_BAR_DUR',
 ]
 REASON_TO_IDX = {r: i for i, r in enumerate(REASON_CODES)}
 
@@ -218,7 +220,9 @@ def build_challenger_book_spec(champion_spec, challenger_cfg):
     elif replaces == 'signal_skip':
         spec['env_gate'] = None
         spec['refire_cooldown'] = None
-        spec['signal_skip'] = {'model': str(params.get('model', 'p2_gbm'))}
+        ss_cfg = dict(params)
+        ss_cfg['model'] = str(ss_cfg.get('model', 'p2_gbm'))
+        spec['signal_skip'] = ss_cfg
     elif replaces == 'day_switch':
         spec['day_switch'] = params.get('day_switch', 's2')
         spec['prop_risk_limit'] = float(params['prop_risk_limit']) if params.get('prop_risk_limit') is not None else None
@@ -684,6 +688,7 @@ def simulate_book(
     unit_stats,
     sig_class_map=None,
     p2_skip_set=None,
+    bar_dur_skip_set=None,
     blind_mask=None,
     return_reasons=False,
 ):
@@ -714,8 +719,15 @@ def simulate_book(
 
     use_offday = spec.get('intraday_brake') == 'off_for_day'
     cd_cfg = spec.get('refire_cooldown')
-    use_p2 = bool(spec.get('signal_skip') and spec['signal_skip'].get('model') == 'p2_gbm')
+    ss_cfg = spec.get('signal_skip') or {}
+    ss_model = ss_cfg.get('model') if spec.get('signal_skip') else None
+    use_p2 = (ss_model == 'p2_gbm')
     p2_ids = p2_skip_set if p2_skip_set is not None else set()
+    use_bar_dur = (ss_model == 'bar_duration_stress')
+    if use_bar_dur:
+        bd_ids = bar_dur_skip_set if bar_dur_skip_set is not None else BDF.load_bar_duration_skip_set(df, ss_cfg)
+    else:
+        bd_ids = set()
     dll = float(spec['dll']) if spec.get('dll') is not None else None
     allow_demoted = bool(spec.get('allow_demoted', False))
     exempt_frozen = bool(spec.get('exempt_frozen', True))
@@ -818,6 +830,10 @@ def simulate_book(
 
             if use_p2 and int(ids[i]) in p2_ids:
                 reasons[i] = 'SIGNAL_SKIP_P2'
+                continue
+
+            if use_bar_dur and int(ids[i]) in bd_ids:
+                reasons[i] = 'SIGNAL_SKIP_BAR_DUR'
                 continue
 
             if dll is not None and sess_realized <= -dll:
@@ -1356,6 +1372,7 @@ def run_tournament_from_frames(
     state,
     sig_class_map=None,
     p2_skip_set=None,
+    bar_dur_skip_set=None,
     queue_cfg=None,
     forward_start=FORWARD_START,
     apply_kills=True,
@@ -1427,6 +1444,7 @@ def run_tournament_from_frames(
             m_b, r_b = simulate_book(
                 work, all_days, bspec, unit_stats,
                 sig_class_map=sig_class_map, p2_skip_set=p2_skip_set,
+                bar_dur_skip_set=bar_dur_skip_set,
                 blind_mask=blind_mask, return_reasons=True,
             )
             masks[bkey] = m_b

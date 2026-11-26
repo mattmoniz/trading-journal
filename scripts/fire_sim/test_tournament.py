@@ -321,18 +321,25 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(state['slots']['B2']['clock'], 'fast')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'e1_allclear_q060')
 
-        # Promote B5 -> pulls phase2_signal_skip_gbm (skips bar_duration_large_trade placeholder!)
+        # Promote B5 -> pulls phase2_signal_skip_gbm
         state, promo = T.apply_promotion(state, 'B5', '2026-12-18', queue_cfg=qcfg)
         self.assertEqual(promo['promoted_id'], 'e1_allclear_q060')
         self.assertIsNotNone(state['champion']['env_gate'])
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'phase2_signal_skip_gbm')
 
-        # Promote B5 again -> queue has only placeholder left, so slot becomes OPEN
+        # Promote B5 again -> pulls bar_duration_large_trade (now implemented!)
         state, promo2 = T.apply_promotion(state, 'B5', '2026-12-28', queue_cfg=qcfg)
         self.assertEqual(promo2['promoted_id'], 'phase2_signal_skip_gbm')
         self.assertIsNotNone(state['champion']['signal_skip'])
         self.assertIsNone(state['champion']['env_gate'])
         self.assertEqual(T._active_layer_count(state['champion']), 3)
+        self.assertEqual(state['slots']['B5']['status'], 'RUNNING')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'bar_duration_large_trade')
+
+        # Promote B5 a 3rd time -> queue exhausted, so slot becomes OPEN
+        state, promo3 = T.apply_promotion(state, 'B5', '2027-01-08', queue_cfg=qcfg)
+        self.assertEqual(promo3['promoted_id'], 'bar_duration_large_trade')
+        self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
         self.assertEqual(state['slots']['B5']['status'], 'OPEN')
         self.assertIsNone(state['slots']['B5']['challenger'])
 
@@ -346,11 +353,34 @@ class TestTournamentV2(unittest.TestCase):
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
         self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 1)
-        self.assertEqual(res['queuePlaceholders'], 1)
+        self.assertEqual(res['queueRemaining'], 2)
+        self.assertEqual(res['queuePlaceholders'], 0)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
             self.assertEqual(ch['forward']['n_disagreed'], 0)
+
+    def test_bar_duration_stress_challenger_reason_and_exemption(self):
+        df = _make_fire_df([
+            ('2026-11-27', '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG'),
+            ('2026-11-27', '10:00', '10:05', 150.0, 'AMT_TELL|LONG|RTH', 0.8, 'AMT_TELL_LONG'),
+        ])
+        df['dur_min30_z'] = [-2.0, -2.0]
+        df['big_print_share5_z'] = [1.5, 1.5]
+        df['dur_z'] = [-1.8, -1.8]
+        df['dur_accel_3'] = [-0.5, -0.5]
+        df['dur_accel_6'] = [-0.5, -0.5]
+        df['big_print_share15_z'] = [1.5, 1.5]
+        qcfg = T.load_queue_config()
+        bd_cfg = next(q for q in qcfg['queue'] if q['id'] == 'bar_duration_large_trade')
+        spec = T.build_challenger_book_spec(T.DEFAULT_CHAMPION_SPEC, bd_cfg)
+        self.assertEqual(spec['signal_skip']['model'], 'bar_duration_stress')
+        st = T.compute_causal_unit_stats_by_day(df, ['2026-11-27'])
+        m, r = T.simulate_book(df, ['2026-11-27'], spec, st, return_reasons=True)
+        # First row is a FADE skipped by SIGNAL_SKIP_BAR_DUR; second row is AMT_TELL_LONG (EXEMPT_FROZEN)
+        self.assertFalse(bool(m[0]))
+        self.assertEqual(r[0], 'SIGNAL_SKIP_BAR_DUR')
+        self.assertTrue(bool(m[1]))
+        self.assertEqual(r[1], 'EXEMPT_FROZEN')
 
 
 if __name__ == '__main__':

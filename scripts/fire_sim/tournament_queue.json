@@ -76,10 +76,17 @@
       "layer_type": "signal_skip",
       "replaces_layer": "signal_skip",
       "clock": "fast",
-      "implemented": false,
-      "status": "PLACEHOLDER_NOT_BUILT",
-      "params": {},
-      "description": "Placeholder (NOT BUILT YET): causal 500V bar-duration acceleration + large-print share gate from user 2026-11-26 idea. Requires offline prereg & causal feature pipeline before activation."
+      "implemented": true,
+      "status": "QUEUED",
+      "params": {
+        "model": "bar_duration_stress",
+        "speed_col": "dur_min30_z",
+        "k_fast": 1.5,
+        "accel_mode": "none",
+        "bp_mode": "bp5_ge_1",
+        "fades_only": true
+      },
+      "description": "Causal 500V bar-duration + P99 large-print share fade skip (J107 WF H1->H2 pick: skip FADE when dur_min30_z <= -1.5 & big_print_share5_z >= 1.0, trailing-20d 15m TOD RTH/GLX separate; replay +$317 on B0 CI80 [-$78, +$722], 85th pct, thin H2 N=6). Uses scratch/fire_sim/bar_duration_features.parquet."
     }
   ]
 }
