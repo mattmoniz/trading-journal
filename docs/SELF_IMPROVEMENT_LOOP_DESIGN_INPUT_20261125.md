@@ -39,3 +39,12 @@ Argon (Gemini) critique, pasted by the user, adopted as the starting design with
   champion = audited S2 switch (+ off-for-the-day + DLL).
 - J98 (S2) and J100 (skip SHADOW rows) are unaudited (minutes-long Gemini runs); the tournament depends on J100, audit first.
 - Nightly scoring runs in scripts/msm/nightly.sh (unified_account.py), not the 21:45 watch job.
+
+## Argon: keep the home runs (2026-11-26)
+- Prop Score already favors asymmetric 1-MNQ winners (big net, small drawdown) and penalizes wide-stop gambling.
+- Challengers should target "small loss, big runner" levers: regime / time filters (VIX1D/VIX, VX1/VX2) and trend-ride exits on
+  convex setups (ODTE_ORB to 15:55, AMT_TELL, OPEN_DRIVE).
+- "House money" gear (Phase A: 1 MNQ Tier 1 only on a fresh $2k-DD prop account; Phase B: after a +$2-3k cushion, unlock Tier 2 or
+  1 -> 2 MNQ) = a USER decision about real/prop risk and contract size (cv-064: the user trades exactly 1 MNQ today); the loop
+  must never scale size on its own.
+- Note: ODTE_ORB_LONG 2026-11-25 +$1,101.50 was a SHADOW row (cap-skipped, 450-pt OR), not a traded result.
