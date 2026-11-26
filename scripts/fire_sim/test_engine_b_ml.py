@@ -88,13 +88,68 @@ class TestEngineBML(unittest.TestCase):
         self.assertNotEqual(f_clean['glx_range_adr20'], f_vis['glx_range_adr20'])
 
     def test_lookahead_poison_iv_same_day_glx(self):
-        """For GLX on eff_session_date=d (dec_t = (d-1) 17:55 ET), iv_daily_history of (d-1) must NOT leak."""
+        """For GLX on eff_session_date=d (dec_t = (d-1) 17:55 ET), legacy iv_daily_history of (d-1) stays unchanged."""
         src = _make_sources()
         f_clean = eml.build_macro_features_for_session('2026-09-15', 'GLX', src)
         src_p = {k: (v.copy() if hasattr(v, 'copy') else v) for k, v in src.items()}
         src_p['iv'].loc[pd.Timestamp('2026-09-14'), 'VIX'] = 99.0
         f_poison = eml.build_macro_features_for_session('2026-09-15', 'GLX', src_p)
         self.assertEqual(f_clean['vix_level'], f_poison['vix_level'])
+
+    def test_v2_iv_alignment_glx_rth_weekend_and_strict_less(self):
+        """v2 IV features use latest close strictly < eff_session_date (known by 18:00 ET GLX open) & strict-less 60d pct."""
+        dates = pd.date_range('2026-06-01', '2026-09-16', freq='B')
+        vix = np.full(len(dates), 20.0)
+        vix1d = np.full(len(dates), 16.0)
+        # Set distinguishable closes on Thu 09-10, Fri 09-11, Mon 09-14, Tue 09-15
+        date_to_idx = {str(d.date()): i for i, d in enumerate(dates)}
+        vix[date_to_idx['2026-09-10']] = 18.0
+        vix[date_to_idx['2026-09-11']] = 19.0
+        vix[date_to_idx['2026-09-14']] = 21.0
+        vix[date_to_idx['2026-09-15']] = 25.0
+        # Build 60d tie test for 2026-09-15 (prior close = 2026-09-14):
+        # 39 strictly smaller (14.0/20=0.70) and 21 tied at 16.0/20=0.80 -> strict-less = 39/60 = 0.65 (< 2/3 -> flag 0)
+        mon_idx = date_to_idx['2026-09-14']
+        vix1d[mon_idx - 60:mon_idx - 21] = 14.0
+        vix1d[mon_idx - 21:mon_idx + 1] = 16.0
+        vix[mon_idx] = 20.0  # ratio on 2026-09-14 = 16/20 = 0.80; keep 21.0? Use distinct VIX=20.0, VIX1D=16.0 vs Fri 19.0
+        vix[mon_idx] = 20.0
+        vix1d[mon_idx] = 16.0
+
+        iv = pd.DataFrame({'VIX': vix, 'VIX1D': vix1d}, index=dates)
+        src = _make_sources()
+        src['iv'] = iv
+
+        # 1. Globex fire on evening of D-1 (2026-09-14, session 2026-09-15): v2 uses 2026-09-14 close; legacy stays on 2026-09-11
+        f_glx_tue = eml.build_macro_features_for_session('2026-09-15', 'GLX', src)
+        self.assertEqual(f_glx_tue['vix_level_v2'], 20.0)
+        self.assertEqual(f_glx_tue['vix_level'], 19.0)
+        self.assertAlmostEqual(f_glx_tue['vix1d_vix_pct60_v2'], 39.0 / 60.0, places=6)
+        self.assertEqual(f_glx_tue['vix1d_high_v2'], 0.0)  # strict-less: 39/60 = 0.65 < 2/3 (<= would be 1.0)
+
+        # Poisoning 2026-09-15 (session D close) must NOT alter (2026-09-15, GLX) v2 features
+        src_p = dict(src, iv=iv.copy())
+        src_p['iv'].loc[pd.Timestamp('2026-09-15'), 'VIX'] = 99.0
+        f_glx_tue_p = eml.build_macro_features_for_session('2026-09-15', 'GLX', src_p)
+        self.assertEqual(f_glx_tue['vix_level_v2'], f_glx_tue_p['vix_level_v2'])
+
+        # 2. RTH fire on D (2026-09-15) uses D-1 (2026-09-14) close
+        f_rth_tue = eml.build_macro_features_for_session('2026-09-15', 'RTH', src)
+        self.assertEqual(f_rth_tue['vix_level_v2'], 20.0)
+        self.assertEqual(f_rth_tue['vix_level'], 20.0)
+
+        # 3. Monday Globex after weekend (Sunday 2026-09-13 evening, session 2026-09-14) uses Friday 2026-09-11 close
+        # (Note: dec_t.date() = Sunday 09-13, so legacy < 09-13 also sees Friday 09-11; neither sees Monday 09-14 or Thursday 09-10)
+        f_glx_mon = eml.build_macro_features_for_session('2026-09-14', 'GLX', src)
+        self.assertEqual(f_glx_mon['vix_level_v2'], 19.0)  # Friday 09-11
+        self.assertEqual(f_glx_mon['vix_level'], 19.0)     # legacy also sees Friday 09-11 because dec_date is Sunday
+
+        # 4. Strictly greater ratio (60/60 = 1.0 >= 2/3) flips vix1d_high_v2 to 1.0
+        src_hi = dict(src, iv=iv.copy())
+        src_hi['iv'].loc[pd.Timestamp('2026-09-14'), 'VIX1D'] = 18.0  # ratio 0.90 > all 60 prior closes (incl Thu 16/18=0.889)
+        f_glx_hi = eml.build_macro_features_for_session('2026-09-15', 'GLX', src_hi)
+        self.assertAlmostEqual(f_glx_hi['vix1d_vix_pct60_v2'], 1.0, places=6)
+        self.assertEqual(f_glx_hi['vix1d_high_v2'], 1.0)
 
     def test_sealed_date_block(self):
         """Any date inside 2025-05-17..2026-06-14 must raise ValueError."""

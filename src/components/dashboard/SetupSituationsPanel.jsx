@@ -8,7 +8,7 @@ import { MC, cardBox, smallText, CardHead, numStyle } from './MonitorPrimitives.
 
 const DIM_LABEL = {
   session: 'Session', tod_bucket: 'Time of day', range_so_far_z: 'Range so far vs usual',
-  vix1d_vix_pct: 'VIX1D/VIX (prior close)', prior_day_type: 'Prior day type',
+  vix1d_vix_pct: 'VIX1D/VIX (prior close)', vix1d_vix_pct_v2: 'VIX1D/VIX (prior close)', prior_day_type: 'Prior day type',
 };
 // KEEP IN SYNC with quick-check.html SS_VALUE_LABEL.
 const VALUE_LABEL = {

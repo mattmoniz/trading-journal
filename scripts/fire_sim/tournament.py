@@ -738,7 +738,7 @@ def simulate_book(
         # Regime stand-down (Claude 2026-11-26, J108 audit lead): no NEW non-exempt fire when the latest prior close's
         # VIX1D/VIX sits in the top third of its 60 prior closes. Applied on top of ANY day switch (J109 fix: it was
         # silently dropped when combined with tier_select).
-        col = 'vix1d_high_latest' if 'vix1d_high_latest' in df.columns else 'vix1d_high'
+        col = 'vix1d_high_latest' if 'vix1d_high_latest' in df.columns else ('vix1d_high_v2' if 'vix1d_high_v2' in df.columns else 'vix1d_high')
         hi = (pd.to_numeric(df[col], errors='coerce').fillna(0.0).values >= 1.0) if col in df.columns else np.zeros(len(df), dtype=bool)
         day_reasons = np.where(day_mask & hi, 'REGIME_STANDDOWN', day_reasons).astype(object)
         day_mask = day_mask & ~hi
@@ -1835,6 +1835,7 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
     sc_df = EA.compute_causal_env_scores(fires, env_df)
     fires['env_pct'] = sc_df['env_pct'].values
     fires['vix1d_high'] = env_df['vix1d_high'].values if 'vix1d_high' in env_df.columns else 0.0
+    fires['vix1d_high_v2'] = env_df['vix1d_high_v2'].values if 'vix1d_high_v2' in env_df.columns else 0.0
     fires['vix1d_high_latest'] = vix1d_high_latest_by_session(fires['eff_session_date'])
 
     sig_class_map = build_sig_class_mix_map(fires)

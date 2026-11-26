@@ -41,6 +41,17 @@ ENV_FEAT_COLS = [
     'rv_15m_sigma',
 ]
 
+ENV_FEAT_COLS_V2 = [
+    'vix1d_vix_z60_v2',
+    'vix1d_high_v2',
+    'prev_rth_range_z60',
+    'overnight_range_z60',
+    'open_abs_va_dist_z60',
+    'open_outside_va',
+    'or_exp_z60',
+    'rv_15m_sigma',
+]
+
 E1_GRID = [{'q_clear': q} for q in (0.33, 0.50, 0.60, 0.67)]
 E2_GRID = [
     {'q_clear': q, 'delta_w': dw}
@@ -125,6 +136,19 @@ def load_env_sources(bar_start, bar_end):
         iv_piv = iv_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
         iv_piv.index = pd.to_datetime(iv_piv.index)
 
+        iv_v2_df = pd.read_sql(
+            """
+            SELECT trade_date::date AS trade_date, symbol, close::float AS close
+            FROM iv_daily_history
+            WHERE symbol IN ('VIX', 'VIX1D')
+              AND close > 0
+            ORDER BY trade_date
+            """,
+            conn,
+        )
+        iv_v2_piv = iv_v2_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
+        iv_v2_piv.index = pd.to_datetime(iv_v2_piv.index)
+
         ev_df = pd.read_sql(
             """
             SELECT DISTINCT event_date::date AS event_date
@@ -169,7 +193,7 @@ def load_env_sources(bar_start, bar_end):
 
     EB.assert_no_sealed_dates(bars_df['ts'].dt.date.astype(str), label='env bars')
     EB.assert_no_sealed_dates(va_df['trade_date'], label='env va')
-    return {'iv': iv_piv, 'events': events, 'va': va_df, 'bars': bars_df}
+    return {'iv': iv_piv, 'iv_v2': iv_v2_piv, 'events': events, 'va': va_df, 'bars': bars_df}
 
 
 # ---------------------------------------------------------------------------
@@ -309,6 +333,8 @@ def build_env_features(df, sources):
             'va': sources['va'],
             'bars': bars_full.iloc[i0:i1],
         }
+        if 'iv_v2' in sources:
+            src_win['iv_v2'] = sources['iv_v2']
         macro_raw[(d_str, s_val)] = EB.build_macro_features_for_session(d_str, s_val, src_win)
 
     # Build session-level causal z-scores per session type (RTH & GLX separate)
@@ -317,6 +343,7 @@ def build_env_features(df, sources):
     for s_val in ('RTH', 'GLX'):
         s_dates = sorted({d for (d, s) in sess_keys if s == s_val})
         hist_vixr = []
+        hist_vixr_v2 = []
         hist_prev_rng = []
         hist_glx_rng = []
         hist_va_abs = []
@@ -324,6 +351,7 @@ def build_env_features(df, sources):
             mac = macro_raw[(d_str, s_val)]
             vixr = mac['vix1d_vix_ratio']
             vix_pct = mac['vix1d_vix_pct60']
+            vixr_v2 = mac['vix1d_vix_ratio_v2']
             prev_rng = mac['prev_rth_range_adr20']
             glx_rng = mac['glx_range_adr20']
 
@@ -351,6 +379,8 @@ def build_env_features(df, sources):
             macro_z[(d_str, s_val)] = {
                 'vix1d_vix_z60': _causal_z_from_history(hist_vixr, vixr),
                 'vix1d_high': 1.0 if (np.isfinite(vix_pct) and vix_pct >= (2.0 / 3.0)) else 0.0,
+                'vix1d_vix_z60_v2': _causal_z_from_history(hist_vixr_v2, vixr_v2),
+                'vix1d_high_v2': float(mac['vix1d_high_v2']),
                 'prev_rth_range_z60': _causal_z_from_history(hist_prev_rng, prev_rng),
                 'rth_glx_range_z60': _causal_z_from_history(hist_glx_rng, glx_rng) if s_val == 'RTH' else 0.0,
                 'open_abs_va_dist_z60': _causal_z_from_history(hist_va_abs, va_abs),
@@ -359,6 +389,8 @@ def build_env_features(df, sources):
 
             if np.isfinite(vixr):
                 hist_vixr.append(float(vixr))
+            if np.isfinite(vixr_v2):
+                hist_vixr_v2.append(float(vixr_v2))
             if np.isfinite(prev_rng):
                 hist_prev_rng.append(float(prev_rng))
             if s_val == 'RTH' and np.isfinite(glx_rng):
@@ -407,6 +439,8 @@ def build_env_features(df, sources):
             'tod_bucket': int(tod_b),
             'vix1d_vix_z60': mz['vix1d_vix_z60'],
             'vix1d_high': mz['vix1d_high'],
+            'vix1d_vix_z60_v2': mz['vix1d_vix_z60_v2'],
+            'vix1d_high_v2': mz['vix1d_high_v2'],
             'prev_rth_range_z60': mz['prev_rth_range_z60'],
             'overnight_range_z60': on_rng_z,
             'open_abs_va_dist_z60': mz['open_abs_va_dist_z60'],
@@ -434,13 +468,17 @@ def _solve_ridge(X, r, lam, beta_prior=None):
     return np.linalg.solve(A, b)
 
 
-def compute_causal_env_scores(df, env_df, lam_grp=100.0, lam_unit=50.0, tod_m_grp=30.0, tod_m_unit=20.0):
+def compute_causal_env_scores(df, env_df, lam_grp=100.0, lam_unit=50.0, tod_m_grp=30.0, tod_m_unit=20.0, feat_cols=None):
     """Compute strictly causal per-unit environment score, expected $/tr, and percentile rank.
 
     Updated at every session boundary dec_t(d, sess) using ONLY closed trades with exit_abs < dec_t.
+    Defaults to ENV_FEAT_COLS_V2 when v2 columns are present in env_df, falling back to ENV_FEAT_COLS.
     """
     n_rows = len(df)
-    Z = env_df[ENV_FEAT_COLS].values.astype(float)
+    cols = list(feat_cols) if feat_cols is not None else (
+        ENV_FEAT_COLS_V2 if all(c in env_df.columns for c in ENV_FEAT_COLS_V2) else ENV_FEAT_COLS
+    )
+    Z = env_df[cols].values.astype(float)
     Z = np.where(np.isfinite(Z), Z, 0.0)
     d_feat = Z.shape[1]
 
@@ -1191,7 +1229,7 @@ def run_dataset_experiment(ds, sources):
             'n_test': int(len(test_idx)),
             'n_units': int(df['unit_dir'].nunique()),
         },
-        'env_features': ENV_FEAT_COLS,
+        'env_features': ENV_FEAT_COLS_V2 if all(c in env_df.columns for c in ENV_FEAT_COLS_V2) else ENV_FEAT_COLS,
         'train_selected': {
             'E0_base': default_s2,
             'E1': E1_GRID[best_e1_tr],

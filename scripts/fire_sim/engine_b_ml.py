@@ -117,6 +117,20 @@ def load_macro_sources(bar_start='2026-06-15', bar_end='2026-12-31'):
         iv_piv = iv_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
         iv_piv.index = pd.to_datetime(iv_piv.index)
 
+        # Uninterrupted IV history (market index closes only, zero outcomes) for v2 60-day lookback
+        iv_v2_df = pd.read_sql(
+            """
+            SELECT trade_date::date AS trade_date, symbol, close::float AS close
+            FROM iv_daily_history
+            WHERE symbol IN ('VIX', 'VIX1D')
+              AND close > 0
+            ORDER BY trade_date
+            """,
+            conn,
+        )
+        iv_v2_piv = iv_v2_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
+        iv_v2_piv.index = pd.to_datetime(iv_v2_piv.index)
+
         ev_df = pd.read_sql(
             """
             SELECT DISTINCT event_date::date AS event_date
@@ -154,7 +168,7 @@ def load_macro_sources(bar_start='2026-06-15', bar_end='2026-12-31'):
         bars_df['ts'] = pd.to_datetime(bars_df['ts'])
     finally:
         conn.close()
-    return {'iv': iv_piv, 'events': events, 'va': va_df, 'bars': bars_df}
+    return {'iv': iv_piv, 'iv_v2': iv_v2_piv, 'events': events, 'va': va_df, 'bars': bars_df}
 
 
 def build_macro_features_for_session(eff_session_date, sess, sources):
@@ -162,15 +176,17 @@ def build_macro_features_for_session(eff_session_date, sess, sources):
 
     Causality rules:
     - Minute bars stamped at bar START (cv-118) -> only bars with ts <= dec_t - 1 min.
-    - iv_daily_history -> only trade_date < dec_t.date() (RTH < d; GLX < d - 1).
+    - Legacy IV features (unchanged for frozen models): iv_daily_history < dec_t.date() (RTH < d; GLX < d - 1).
+    - v2 IV features (hr-040): iv_daily_history < eff_session_date (16:15 ET close is known by 18:00 ET GLX open),
+      with strict-less 60-day pct matching odteOrbOrders.computeDayFlag.
     - developing_value_log -> only trade_date < d.
     """
-    d_str = str(eff_session_date)
+    d_str = str(eff_session_date)[:10]
     dec_t = SD.decision_time_for_session(d_str, sess)
     dec_date_str = str(dec_t.date())
     bar_cutoff = dec_t - pd.Timedelta(minutes=1)
 
-    # 1. IV / VIX features (trade_date < dec_t.date())
+    # 1. Legacy IV / VIX features (trade_date < dec_t.date() — kept unchanged for frozen models)
     iv = sources['iv']
     iv_vis = iv[iv.index < pd.Timestamp(dec_date_str)]
     vix_s = iv_vis['VIX'].dropna() if 'VIX' in iv_vis.columns else pd.Series(dtype=float)
@@ -196,6 +212,41 @@ def build_macro_features_for_session(eff_session_date, sess, sources):
     else:
         vix1d_vix_ratio = np.nan
         vix1d_vix_pct60 = np.nan
+
+    # 1b. v2 IV / VIX features (trade_date < eff_session_date; strict-less 60-day pct matching odteOrbOrders)
+    iv_v2 = sources.get('iv_v2', iv)
+    iv_vis_v2 = iv_v2[iv_v2.index < pd.Timestamp(d_str)]
+    vix_s_v2 = iv_vis_v2['VIX'].dropna() if 'VIX' in iv_vis_v2.columns else pd.Series(dtype=float)
+    vix_s_v2 = vix_s_v2[vix_s_v2 > 0]
+
+    vix_level_v2 = float(vix_s_v2.iloc[-1]) if len(vix_s_v2) >= 1 else np.nan
+    vix_chg_1d_v2 = float(vix_s_v2.iloc[-1] - vix_s_v2.iloc[-2]) if len(vix_s_v2) >= 2 else np.nan
+    if len(vix_s_v2) >= 21 and float(vix_s_v2.iloc[-21:-1].std()) > 0:
+        vix_z20_v2 = float((vix_s_v2.iloc[-1] - vix_s_v2.iloc[-21:-1].mean()) / vix_s_v2.iloc[-21:-1].std())
+    else:
+        vix_z20_v2 = np.nan
+
+    if 'VIX1D' in iv_vis_v2.columns and 'VIX' in iv_vis_v2.columns:
+        joined_v2 = iv_vis_v2[['VIX1D', 'VIX']].dropna()
+        joined_v2 = joined_v2[(joined_v2['VIX1D'] > 0) & (joined_v2['VIX'] > 0)]
+        if len(joined_v2) >= 1:
+            ratios_v2 = (joined_v2['VIX1D'] / joined_v2['VIX']).values
+            vix1d_vix_ratio_v2 = float(ratios_v2[-1])
+            if len(ratios_v2) >= 61:
+                tail_v2 = ratios_v2[-61:-1]
+                vix1d_vix_pct60_v2 = float((tail_v2 < vix1d_vix_ratio_v2).mean())
+                vix1d_high_v2 = 1.0 if vix1d_vix_pct60_v2 >= (2.0 / 3.0) else 0.0
+            else:
+                vix1d_vix_pct60_v2 = np.nan
+                vix1d_high_v2 = 0.0
+        else:
+            vix1d_vix_ratio_v2 = np.nan
+            vix1d_vix_pct60_v2 = np.nan
+            vix1d_high_v2 = 0.0
+    else:
+        vix1d_vix_ratio_v2 = np.nan
+        vix1d_vix_pct60_v2 = np.nan
+        vix1d_high_v2 = 0.0
 
     # 2. Price bars (ts <= dec_t - 1 min)
     bars = sources['bars']
@@ -250,6 +301,12 @@ def build_macro_features_for_session(eff_session_date, sess, sources):
         'vix_chg_1d': vix_chg_1d,
         'vix1d_vix_ratio': vix1d_vix_ratio,
         'vix1d_vix_pct60': vix1d_vix_pct60,
+        'vix_level_v2': vix_level_v2,
+        'vix_z20_v2': vix_z20_v2,
+        'vix_chg_1d_v2': vix_chg_1d_v2,
+        'vix1d_vix_ratio_v2': vix1d_vix_ratio_v2,
+        'vix1d_vix_pct60_v2': vix1d_vix_pct60_v2,
+        'vix1d_high_v2': vix1d_high_v2,
         'prev_rth_range_adr20': prev_rth_range_adr20,
         'vol5_adr20': vol5_adr20,
         'glx_range_adr20': glx_range_adr20,

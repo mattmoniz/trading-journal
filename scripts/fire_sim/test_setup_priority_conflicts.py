@@ -251,6 +251,45 @@ class TestSetupPriorityConflicts(unittest.TestCase):
         self.assertEqual(res2['prior_day_type'].iloc[0], 'TREND')
         self.assertEqual(res1['range_so_far_z'].iloc[0], res2['range_so_far_z'].iloc[0])
 
+    def test_part_c_vix1d_vix_pct_v2_alignment_and_strict_less(self):
+        # Verify vix1d_vix_pct_v2 uses latest close strictly < eff_session_date (Monday GLX -> Friday; Tue GLX -> Monday; Tue RTH -> Monday)
+        # while legacy vix1d_vix_pct stays unchanged.
+        dates = pd.date_range('2026-06-01', '2026-09-16', freq='B')
+        vix = np.full(len(dates), 20.0)
+        vix1d = np.linspace(12.0, 17.0, len(dates))
+        d_map = {str(d.date()): i for i, d in enumerate(dates)}
+        vix1d[d_map['2026-09-10']] = 10.0  # Thu: LOW_LT33
+        vix1d[d_map['2026-09-11']] = 25.0  # Fri: HIGH_GT67
+        vix1d[d_map['2026-09-14']] = 10.0  # Mon: LOW_LT33
+        vix1d[d_map['2026-09-15']] = 30.0  # Tue close (must never leak into Tue)
+        iv = pd.DataFrame({'VIX': vix, 'VIX1D': vix1d}, index=dates)
+
+        bars_df = pd.DataFrame([
+            {'ts': pd.Timestamp('2026-09-14 09:30:00'), 'high': 5010.0, 'low': 5000.0, 'close': 5005.0},
+            {'ts': pd.Timestamp('2026-09-15 09:30:00'), 'high': 5010.0, 'low': 5000.0, 'close': 5005.0},
+        ])
+        pg_ctx = {
+            'acd_daily_log': pd.DataFrame([{'trade_date': '2026-09-11', 'day_type': 'BALANCE'}]),
+            'iv': iv,
+            'iv_v2': iv,
+            'bars': bars_df,
+        }
+        fire_df = pd.DataFrame([
+            {'id': 1, 'eff_session_date': '2026-09-14', 'fired_ts': pd.Timestamp('2026-09-13 20:00:00'), 'sess': 'GLX', 'is_rth': False},
+            {'id': 2, 'eff_session_date': '2026-09-15', 'fired_ts': pd.Timestamp('2026-09-14 20:00:00'), 'sess': 'GLX', 'is_rth': False},
+            {'id': 3, 'eff_session_date': '2026-09-15', 'fired_ts': pd.Timestamp('2026-09-15 10:00:00'), 'sess': 'RTH', 'is_rth': True},
+        ])
+        res = SPC.assign_causal_situations(fire_df, pg_ctx, SPC._build_bar_lookup(bars_df))
+        # Monday GLX (id=1): v2 sees Friday 09-11 -> HIGH_GT67 (dec_d is Sunday 09-13 so legacy also sees Friday 09-11)
+        self.assertEqual(res.loc[res['id'] == 1, 'vix1d_vix_pct_v2'].iloc[0], 'HIGH_GT67')
+        self.assertEqual(res.loc[res['id'] == 1, 'vix1d_vix_pct'].iloc[0], 'HIGH_GT67')
+        # Tuesday GLX (id=2): v2 sees Monday 09-14 -> LOW_LT33; legacy saw Friday 09-11 -> HIGH_GT67
+        self.assertEqual(res.loc[res['id'] == 2, 'vix1d_vix_pct_v2'].iloc[0], 'LOW_LT33')
+        self.assertEqual(res.loc[res['id'] == 2, 'vix1d_vix_pct'].iloc[0], 'HIGH_GT67')
+        # Tuesday RTH (id=3): both see Monday 09-14 -> LOW_LT33
+        self.assertEqual(res.loc[res['id'] == 3, 'vix1d_vix_pct_v2'].iloc[0], 'LOW_LT33')
+        self.assertEqual(res.loc[res['id'] == 3, 'vix1d_vix_pct'].iloc[0], 'LOW_LT33')
+
 
 if __name__ == '__main__':
     unittest.main()
