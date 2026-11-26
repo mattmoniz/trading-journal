@@ -28,7 +28,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'jh-box': 'jobHealth (the card renders its own Next lines from the jobHealth payload, server/services/jobHealth.js nextSteps; docs/FABLE_AUDIT_REVIEW_20261110.md BUILD LOG holds the same tree)',
   'fs-box': 'fireSimBoard (the card renders its own Next lines from the fireSimBoard payload, scripts/lib/fireSimSummary.mjs: watch only, promotion to orders needs a pre-registered rule; ARCHITECTURE every-fire simulation row)',
   'mr-box': 'modelRShadow (the card renders its own Next lines from the modelRShadow payload, scripts/lib/modelRShadowSummary.mjs: counts only, R1 prereg after forward fires accrue; MODEL_SPEC_V3 section 5.5)',
-  'ua-box': 'onoffShadow.unified (scripts/fire_sim/unified_account.py; next steps = the switch layers own reads: shadow journal rows 177 / 179, Engine B-ML row 180, phase 2 row 181; the card is a combined view, not its own test)',
+  'ua-box': 'onoffShadow.unified + onoffShadow.tournament (scripts/fire_sim/unified_account.py, scripts/fire_sim/tournament.py; next steps = switch layers rows 177/179/180/181 + tournament row 185)',
   'oo-box': 'onoffShadow (the card renders its own Next lines from the onoffShadow payload, scripts/lib/onoffShadowSummary.mjs: shadow journal rows 177 / 179, counts and states only until the read)',
   'vx-box': 'vxRegimeTags (the card renders its own Next lines from the vxRegimeTags payload, scripts/lib/vxRegimeTagsSummary.mjs: outcome-blind counts only since 2026-11-22 18:00, regime splits require a separate frozen prereg)',
   'mh-box': 'history of already-read tests, verdicts final; next steps live on the result docs',

@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-25 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-26 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-249 documents · 494 looks since 2026-10-25 · 1531 claims since 2026-10-25
+251 documents · 498 looks since 2026-10-25 · 1534 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (27 trading days, 2026-10-25..2026-11-25). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$84.72/day, day-blocked 95% CI [-$308.15, +$441.18], halves +$123.75 / +
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (28 trading days, 2026-10-25..2026-11-26). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$4.65/day, day-blocked 95% CI [-$379.62, +$368.72], halves +$155.21 / -$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1331,6 +1331,17 @@ R1: the user's exact 500V Ratio band (absorption wall) and ROC strength as gauge
 - Looks (1): #537 r1_ratio_roc_gate_20261125 (EXPLORE, 8 tests, 2026-11-24)
 - Claims: none recorded against this doc
 
+## SELF_IMPROVEMENT_LOOP_DESIGN_INPUT_20261125
+Self-improvement loop: design input (2026-11-25, NOT a prereg)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## SHADOW_TOURNAMENT_PREREG_20261125
+Shadow Self-Improvement Tournament ("The Tournament") — Pre-Registration (2026-11-25)
+- Looks (1): #554 shadow_tournament_20261125 (EXPLORE, 4 tests, 2026-11-25)
+- Claims (1):
+  - `shadow_tournament_20261125` [not_checked / PROVISIONAL]: Shadow-only 5-book self-improvement tournament (J103, Row 185, prereg docs/SHADOW_TOURNAMENT_PREREG_20261125.md): B0 Champion (S2 k=0.75 cap 15/20 + off-for-day + $1,000 DLL), B1 Zero-tuition, B2 Prop-sized ($400 causal p95 loss c
+
 ## SIGNAL_SKIP_ML_PREREG_20261125
 Signal-Skip ML Pre-Registration (J88 — `hr-031` Phase 2a, Explore Only)
 - Looks (1): #548 signal_skip_ml_20261125 (EXPLORE, 9 tests, 2026-11-25)
@@ -1487,3 +1498,6 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #527 2026-11-24 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #531 2026-11-24 `vx_nq_leadlag_descriptive_20261124` (EXPLORE, 0 tests) prereg: none; script: scratch (vx_nq_leadlag.py); claim: vx_nq_leadlag_descriptive_20261124
 - #545 2026-11-24 `onoff_sweep_past_ideas_20261125` (EXPLORE, 180 tests) prereg: none; script: scripts/fire_sim/onoff_sweep_past_ideas.py; claim: onoff_sweep_past_ideas_20261125_j83_v1
+- #552 2026-11-25 `overnight_orderflow_stop_200pt` (EXPLORE, 1 tests) prereg: docs/OVN_ORDERFLOW_200PT_STOP_PREREG_20261125.md; script: scripts/test_ovn_orderflow_200pt_stop.mjs; claim: j102_ovn_orderflow_200pt_stop_20261125
+- #553 2026-11-25 `odte_orb_wide_stop` (EXPLORE, 2 tests) prereg: docs/ODTE_ORB_WIDE_STOP_PREREG_20261125.md; script: scripts/vx_flow/odte_orb_stop_test.py; claim: j102_odte_orb_wide_stop_20261125
+- #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
