@@ -14,6 +14,12 @@ import { buildInsert, decideExit } from '../server/services/vacuumLiveOrders.js'
 import { etMinOf, guardShadowSql } from '../server/services/strategyOrderCore.js';
 
 const SINCE_ET = '2026-11-24 12:05:00';
+// --apply (Claude 2026-11-26): write the SHADOW rows (+ link the event) in ONE transaction; resolution is left to the live
+// strategyOrderCore.syncEventExits guardShadow path (same code as new demoted fires). Default stays read-only.
+const APPLY = process.argv.includes('--apply');
+const { getClient } = await import('../server/db.js');
+const client = APPLY ? await getClient() : null;
+if (APPLY) await client.query('BEGIN');
 
 const rows = (await query(`
   SELECT v.id, v.trade_date::text AS trade_date, v.track, v.direction, v.taken,
@@ -37,7 +43,7 @@ let ready = 0;
 let missingOutcome = 0;
 let alreadyLinked = 0;
 
-console.log(`DRY RUN (read-only): vacuum_live_events SKIPPED_DEMOTED since ${SINCE_ET} — found ${rows.length} rows`);
+console.log(`${APPLY ? 'APPLY' : 'DRY RUN (read-only)'}: vacuum_live_events SKIPPED_DEMOTED since ${SINCE_ET} — found ${rows.length} rows`);
 
 for (const e of rows) {
   const hasOutcomes = e.fwd30 != null && e.net_stop25 != null && e.outcome_at != null;
@@ -57,6 +63,14 @@ for (const e of rows) {
   if (!shadowSql) throw new Error(`guardShadowSql failed for event_id=${e.id}`);
   const d = decideExit(e, { entryFilled: false, avgFill: null, stopFilled: false, guardShadow: true });
   ready++;
+  if (APPLY) {
+    const { params } = buildInsert(e, fireTags);
+    const ins = await client.query(shadowSql, params);
+    const sid = ins.rows[0]?.id;
+    if (!sid) { console.log(`SKIP_CONFLICT event_id=${e.id} (idx_as_unique_setup: another open ${setupType} row that day)`); ready--; continue; }
+    await client.query(`UPDATE vacuum_live_events SET active_setup_id = $2 WHERE id = $1 AND active_setup_id IS NULL`, [e.id, sid]);
+    console.log(`INSERTED event_id=${e.id} -> active_setups.id=${sid}`);
+  }
   console.log(
     `WOULD_INSERT event_id=${e.id} setup_type=${setupType} trade_date=${e.trade_date} fired_at="${e.fired_at}" ` +
     `expires_at="${expiresAt}" origin=SHADOW suppression_reason=GUARD_SIM1_DEMOTED ` +
@@ -64,5 +78,6 @@ for (const e of rows) {
   );
 }
 
-console.log(`SUMMARY total=${rows.length} would_backfill=${ready} already_linked=${alreadyLinked} missing_outcome=${missingOutcome}`);
+if (APPLY) { await client.query('COMMIT'); client.release(); }
+console.log(`${APPLY ? 'APPLIED' : 'DRY'} SUMMARY total=${rows.length} would_backfill=${ready} already_linked=${alreadyLinked} missing_outcome=${missingOutcome}`);
 process.exit(0);
