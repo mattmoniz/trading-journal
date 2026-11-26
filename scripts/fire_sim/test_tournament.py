@@ -248,10 +248,10 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(rp2v2[1], 'SIGNAL_SKIP_P2')
         self.assertFalse(bool(mp2v2[1]))
 
-        # Verify queue entry uses model p2_gbm_v2 and remains implemented: false
+        # Queue entry uses model p2_gbm_v2; unblocked (implemented: true) after Claude's J114 audit 2026-11-26
         qcfg = T.load_queue_config()
         p2_q = next(q for q in qcfg['queue'] if q['id'] == 'phase2_signal_skip_gbm')
-        self.assertFalse(p2_q['implemented'])
+        self.assertTrue(p2_q['implemented'])
         self.assertEqual(p2_q['params']['model'], 'p2_gbm_v2')
 
     def test_b_rand_reproducibility(self):
@@ -392,13 +392,19 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'tier_select_slow_units')
 
-        # Promote tier_select -> day switch replaced; phase2 is blocked (implemented: false) and E1 parked -> slot OPEN
+        # Promote tier_select -> day switch replaced; pulls phase2 (p2_gbm_v2, unblocked after the J114 audit)
         state, promo3 = T.apply_promotion(state, 'B5', '2027-01-08', queue_cfg=qcfg)
         self.assertEqual(promo3['promoted_id'], 'tier_select_slow_units')
         self.assertEqual(state['champion']['day_switch'], 'tier_select')
-        # complexity cap: env_gate / refire_cooldown / signal_skip share ONE layer, so bar_duration (signal_skip) replaced the stand-down
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'phase2_signal_skip_gbm')
+
+        # Promote phase2 v2 -> signal_skip = p2_gbm_v2; queue exhausted (E1 parked) -> slot OPEN
+        state, promo4 = T.apply_promotion(state, 'B5', '2027-01-20', queue_cfg=qcfg)
+        self.assertEqual(promo4['promoted_id'], 'phase2_signal_skip_gbm')
+        self.assertEqual(state['champion']['signal_skip']['model'], 'p2_gbm_v2')
+        # complexity cap: env_gate / refire_cooldown / signal_skip share ONE layer, so each later filter replaced the earlier one
         self.assertIsNone(state['champion']['env_gate'])
-        self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
+        self.assertEqual(state['champion']['signal_skip']['model'], 'p2_gbm_v2')
         self.assertEqual(state['slots']['B5']['status'], 'OPEN')
         self.assertIsNone(state['slots']['B5']['challenger'])
 
@@ -412,8 +418,8 @@ class TestTournamentV2(unittest.TestCase):
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
         self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 2)  # tier_select + bar_duration (Amendment 6; phase2 blocked, E1 parked)
-        self.assertEqual(res['queuePlaceholders'], 1)   # phase2 blocked until its v2 refit (Amendment 6)
+        self.assertEqual(res['queueRemaining'], 3)  # tier_select + phase2 v2 + bar_duration (E1 parked)
+        self.assertEqual(res['queuePlaceholders'], 0)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
             self.assertEqual(ch['forward']['n_disagreed'], 0)
