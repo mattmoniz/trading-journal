@@ -11876,6 +11876,70 @@ ALTER SEQUENCE public.vol_backtest_cache_id_seq OWNED BY public.vol_backtest_cac
 
 
 --
+-- Name: vol_clock_shadow_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vol_clock_shadow_events (
+    id bigint NOT NULL,
+    setup_id integer NOT NULL,
+    order_placement_id integer,
+    position_slot smallint,
+    setup_type character varying(60) NOT NULL,
+    unit_dir character varying(80) NOT NULL,
+    session_date date NOT NULL,
+    session_track character varying(4) NOT NULL,
+    direction smallint NOT NULL,
+    fill_ts timestamp without time zone NOT NULL,
+    fill_price numeric(12,4) NOT NULL,
+    stop_level numeric(12,4) NOT NULL,
+    risk_pts numeric(10,4) NOT NULL,
+    state character varying(20) NOT NULL,
+    decision_minute timestamp without time zone NOT NULL,
+    last_bar_ts timestamp without time zone,
+    crossing_bar_ts timestamp without time zone,
+    price_at_decision numeric(12,4),
+    s_pts double precision,
+    d_pts double precision,
+    m_min integer,
+    denom_src character varying(16),
+    denom_n integer,
+    sigma_elapsed double precision,
+    mfe_pts double precision,
+    mfe_r double precision,
+    elapsed_min double precision,
+    stale_minutes double precision,
+    decision_latency_sec double precision,
+    reason character varying(64),
+    rule_name character varying(24) DEFAULT 'B_K20_M010'::character varying NOT NULL,
+    code_version character varying(32) NOT NULL,
+    observed_at timestamp without time zone DEFAULT now() NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT vol_clock_shadow_events_direction_check CHECK ((direction = ANY (ARRAY['-1'::integer, 1]))),
+    CONSTRAINT vol_clock_shadow_events_session_track_check CHECK (((session_track)::text = ANY ((ARRAY['RTH'::character varying, 'GLX'::character varying])::text[]))),
+    CONSTRAINT vol_clock_shadow_events_state_check CHECK (((state)::text = ANY ((ARRAY['NOT_YET'::character varying, 'WOULD_CLOSE'::character varying, 'NO_DENOM'::character varying, 'STALE'::character varying, 'NO_RISK'::character varying, 'MISSED_WHILE_STALE'::character varying, 'CLOSED_BY_SYSTEM'::character varying])::text[])))
+);
+
+
+--
+-- Name: vol_clock_shadow_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.vol_clock_shadow_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: vol_clock_shadow_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.vol_clock_shadow_events_id_seq OWNED BY public.vol_clock_shadow_events.id;
+
+
+--
 -- Name: volume_at_price_30m; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13024,6 +13088,13 @@ ALTER TABLE ONLY public.value_area_regime_snapshots ALTER COLUMN id SET DEFAULT 
 --
 
 ALTER TABLE ONLY public.vol_backtest_cache ALTER COLUMN id SET DEFAULT nextval('public.vol_backtest_cache_id_seq'::regclass);
+
+
+--
+-- Name: vol_clock_shadow_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_clock_shadow_events ALTER COLUMN id SET DEFAULT nextval('public.vol_clock_shadow_events_id_seq'::regclass);
 
 
 --
@@ -14849,6 +14920,14 @@ ALTER TABLE ONLY public.vol_backtest_cache
 
 
 --
+-- Name: vol_clock_shadow_events vol_clock_shadow_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_clock_shadow_events
+    ADD CONSTRAINT vol_clock_shadow_events_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: volume_at_price_30m_ba_days volume_at_price_30m_ba_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15759,6 +15838,48 @@ CREATE INDEX idx_urc_session ON public.user_regime_calls USING btree (session_ke
 --
 
 CREATE INDEX idx_vars_date ON public.value_area_regime_snapshots USING btree (snapshot_date);
+
+
+--
+-- Name: idx_vcse_one_closed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_vcse_one_closed ON public.vol_clock_shadow_events USING btree (setup_id) WHERE ((state)::text = 'CLOSED_BY_SYSTEM'::text);
+
+
+--
+-- Name: idx_vcse_one_missed_while_stale; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_vcse_one_missed_while_stale ON public.vol_clock_shadow_events USING btree (setup_id) WHERE ((state)::text = 'MISSED_WHILE_STALE'::text);
+
+
+--
+-- Name: idx_vcse_one_would_close; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_vcse_one_would_close ON public.vol_clock_shadow_events USING btree (setup_id) WHERE ((state)::text = 'WOULD_CLOSE'::text);
+
+
+--
+-- Name: idx_vcse_session_state; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_vcse_session_state ON public.vol_clock_shadow_events USING btree (session_date, state);
+
+
+--
+-- Name: idx_vcse_setup_min_state; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX idx_vcse_setup_min_state ON public.vol_clock_shadow_events USING btree (setup_id, decision_minute, state);
+
+
+--
+-- Name: idx_vcse_setup_observed; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_vcse_setup_observed ON public.vol_clock_shadow_events USING btree (setup_id, decision_minute DESC, id DESC);
 
 
 --
@@ -19743,6 +19864,22 @@ ALTER TABLE ONLY public.trades
 
 ALTER TABLE ONLY public.vacuum_forward_labels
     ADD CONSTRAINT vacuum_forward_labels_event_id_fkey FOREIGN KEY (event_id) REFERENCES public.vacuum_live_events(id);
+
+
+--
+-- Name: vol_clock_shadow_events vol_clock_shadow_events_order_placement_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_clock_shadow_events
+    ADD CONSTRAINT vol_clock_shadow_events_order_placement_id_fkey FOREIGN KEY (order_placement_id) REFERENCES public.order_placements(id) ON DELETE RESTRICT;
+
+
+--
+-- Name: vol_clock_shadow_events vol_clock_shadow_events_setup_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_clock_shadow_events
+    ADD CONSTRAINT vol_clock_shadow_events_setup_id_fkey FOREIGN KEY (setup_id) REFERENCES public.active_setups(id) ON DELETE RESTRICT;
 
 
 --
