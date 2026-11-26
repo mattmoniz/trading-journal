@@ -1,0 +1,31 @@
+# Model changelog: every modification, its status and its evidence
+
+User 2026-11-26: "lets keep track of all these modifications and use them when [they] help". One row per modification to the
+trading model (live switch stack on Sim1 + the shadow tournament). The tournament (scripts/fire_sim/tournament.py,
+docs/SHADOW_TOURNAMENT_PREREG_20261125.md) is the mechanism that USES a modification when it helps: a challenger replaces
+the champion's layer only after it beats it on forward disagreed fires; a decaying champion layer is replaced the same way.
+Status: LIVE (in the Sim1 champion) | CHALLENGER (tournament slot, forward-scored) | QUEUED (waits for a free slot) |
+SHADOW (runs, not a layer) | PARKED (failed, may return) | REJECTED (tested, kept the current rule). Update this file in the
+same commit as any status change.
+
+| Date | Modification | Status | Evidence (replay is context only) | Where |
+|---|---|---|---|---|
+| 2026-11-26 | Day switch, S2 rate-scaled floors (k 0.75, cap 15/20) | LIVE | J95/J98: replay -$3,657 vs old W5/C5/U7 -$7,354 vs always-on -$17,980; 58.6th pct vs random (can't tell yet) | sim1SwitchGate.js, switch_day_replay.py |
+| 2026-11-25 | Off for the day (1 run-over / 2 losses / 1 big loss, closed losses only) | LIVE + tested by challenger B3 | with $1k DLL: -$3,066 vs -$4,087 without, DD $10.5k vs $12.7k; without DLL a wash (39 vs 37 days) | sim1SwitchGate.js, first_two_tell.py |
+| 2026-11-25 | $1,000 daily loss limit (DLL) | LIVE (pre-existing guard) | part of champion B0 | dllGate.js |
+| 2026-11-26 | Champion WITHOUT off-for-the-day | CHALLENGER B3 (forward from 11-27) | replay -$1,021 vs champion on 1,574 disagreed fires (CI80 -4,849..+2,781) | tournament B3 |
+| 2026-11-26 | Refire cooldown (1 taken fire per unit per median hold time) | CHALLENGER B4 | replay -$814 on 245 disagreed fires (CI80 straddles 0); motivated by the 27x FAILED_AUCTION_LONG burst | tournament B4 |
+| 2026-11-25 | Environment all-clear E1 (wait for suitable conditions before turning back on) | QUEUED (next free slot) | J96: tell +$600 (CI>0), all setups +$643 (CI straddles 0), 63-79th pct | env_allclear.py |
+| 2026-11-26 | Zero-tuition start (bench until shadow proves it) | SHADOW book B1 | replay -$4,228, DD $6,298 (lower DD, lower net) | tournament B1 |
+| 2026-11-26 | Prop-sized core ($400 p95 single-loss cap, business choice) | SHADOW book B2 | replay -$3,188, DD $6,298 | tournament B2 |
+| 2026-11-25 | Phase 2 per-signal skip model (GBM) | SHADOW (chip on card; live scoring not built) | J88: +$5,312 vs always-on but +$502 stacked on off-for-day (71st pct) | signal_skip_ml.py |
+| 2026-11-25 | Day-level ML (logistic / GBM) | SHADOW | J86: logistic doesn't work; GBM +$6,239, behind the simple rule | engine_b_ml.py |
+| 2026-11-25 | Exit model: VIX1D/VIX exit width (2C), target widen (2D) | SHADOW chip (history only) | both failed prereg (looks 535/536); +$819 / +$447 on paper | unified card Exit model |
+| 2026-11-25 | Probation re-entry (comeback in best conditions only) | PARKED | J96: worse than plain comeback on both datasets (-$1,038 tell, -$1,062 all) | env_allclear.py E4 |
+| 2026-11-25 | Faster forgiveness in good environments (E2) | PARKED | J96: -$2,770 vs E0 on all setups | env_allclear.py E2 |
+| 2026-11-25 | Per-trade Bayes / Thompson / CUSUM switches | PARKED | J95: whipsaw, 0.6-22.5th pct vs random | adaptive_switch.py |
+| 2026-11-25 | Tell under the switch | REJECTED (tell keeps frozen rules; read at 150 trades / 30 days) | J94: switch starved the tell; tell always-on +$3,400 over 2023-25 | amtTellOrders.js |
+| 2026-11-26 | ODTE tighter stop on wide days (midpoint / half-ATR) | REJECTED (keep designed stop + $500 cap) | J102: designed +$1,485 vs -$4,333 / -$5,409 on 221 flagged days | odteOrbOrders.js |
+| 2026-11-26 | Overnight orderflow 200-pt ($400) stop | REJECTED (keep 400-pt; Tier 2 Sim1-only) | J102: +$6,881 vs +$12,564, same DD | overnightOrderflowEntryDetector.js |
+| 2026-11-25 | Head 2 order-book tape (self-retraining) | SHADOW forward (read ~60 sessions) | Stage 1a powered null #1; 2nd null retires | head2_forward.py |
+| 2026-11-26 | Bar-duration + large-trade inputs | QUEUED (build next) | idea from the user 2026-11-26 | OPEN_THREADS |
