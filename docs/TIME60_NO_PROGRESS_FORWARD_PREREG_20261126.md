@@ -25,3 +25,11 @@ tests = 1) BEFORE computing P&L.
 - NOT SHOWN: anything else; report the realized MDE. Park with a next step (co-025); one more read at 80 exits only if the MDE was
   larger than the explore effect (+$80/exit).
 - Power note: ~0.3 exits/session on explore -> ~40 exits takes roughly 6 months; a null at 40 is weak evidence, report it that way.
+
+## Amendment 1 (2026-11-26 ~18:00 ET, before the first forward session): add the volatility-clock rules from J115
+
+User idea 2026-11-26: "it might need to be a triggered standard deviation time." J115 (look 565, register row 194, docs/SIGMA_TIME_EXIT_PREREG_20261126.md) tested it; the volatility clock beat the fixed 60 minutes on the same history:
+- B_K20_M010 (PRIMARY): exit when the market has moved >= 2.0 'normal trade lifetimes' of 1-minute path length since entry (sigma_elapsed = S(t) / D(u,d), scripts/fire_sim/sigma_time_engine.py) AND the trade's best favourable move < 0.10 x risk. History 2026-07-09..11-25: 45 exits, +$4,280 vs B0 (H1 +$1,872 / H2 +$2,408, H2 93.5th pct vs matched random exits), max DD -$3,611 beating 200/200 random-exit DD draws, RTH +$1,494 / GLX +$2,786, 9 winners cut (-$1,753) vs 36 losers saved (+$6,181). CAN'T TELL YET (H2 exits 16 < 20; Holm 0.71 over 14 tests).
+- B_K10_M010 (secondary): sigma_elapsed >= 1.0, same traction condition (78 exits, +$3,891, H2 95th pct).
+- CAVEAT recorded up front: the 0.10 x risk traction condition was chosen in J113 on the SAME history, so J115's second half is not fully independent of that choice. Only the forward read counts.
+Read: same date / trigger as above, ONE FORWARD look with tests = 3 (L60_NO_FAV_010, B_K20_M010, B_K10_M010), Holm across the 3; same PASS rule per rule, plus head-to-head on shared exits. Before ANY live or Sim1 use of a passing rule: an independent recompute of its forward numbers (not the J115 engine), then the user's go.
