@@ -73,6 +73,7 @@ $G scripts/msm/head2_forward.py --nightly || echo "head2_forward: FAILED (non-fa
 # Every-fire simulation + shrinkage leaderboard (2026-11-18, user "Yes. Build it."; telemetry only). Incremental: only ended sessions after the watermark. Non-fatal.
 node scripts/fire_sim/extract_fires.mjs --from 2026-06-15 --to "$D" --out scratch/fire_sim/fires.parquet > /dev/null || echo "fire_sim: extract FAILED (non-fatal)"
 $G scripts/fire_sim/bar_duration_features.py --nightly || echo "fire_sim: bar_duration_features FAILED (non-fatal)"   # 2026-11-26 (J107): incremental causal 500V bar-duration + P99 large-trade features per fire
+$G scripts/amt_tell_live/bar_speed_shadow_tag.py --nightly || echo "tell_bar_speed: FAILED (non-fatal)"   # 2026-11-26 user go: log-only tell bar-speed skip tags (prereg docs/TELL_BAR_SPEED_SKIP_FORWARD_PREREG_20261126.md)
 node scripts/fire_sim/live_lag.mjs > /dev/null || echo "fire_sim: live_lag FAILED (non-fatal)"
 $G scripts/fire_sim/simulate_fires.py || echo "fire_sim: simulate FAILED (non-fatal)"
 node scripts/fire_sim/load_to_db.mjs || echo "fire_sim: load FAILED (non-fatal)"
