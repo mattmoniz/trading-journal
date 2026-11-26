@@ -34,8 +34,18 @@ import { resolveMnqFrontMonthSymbolFromEnv } from './contractSymbol.js';
 import { resolveDirection } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
 import { guardApplies, evaluateEntryDriftGuard } from '../entryDriftGuard.js';
+import {
+  evaluateSwitchDecision,
+  isPromotableShadowRow,
+  isSim1SwitchActive,
+  isSim1SwitchExempt,
+  loadSwitchState,
+  passesSwitchHardSafetyGates,
+} from './sim1SwitchGate.js';
 
 export const ENTRY_LOOKBACK_MINUTES = 3; // don't backfill an entry for an old row a deploy/restart happens to see fresh
+export const SWEEP_CADENCE_SECONDS = 15; // matches the 15s detection/sweep poll loop in acd.js
+export const SHADOW_PROMOTE_LOOKBACK_SECONDS = ENTRY_LOOKBACK_MINUTES * 60; // 12 polls (180s) matching ENTRY_LOOKBACK_MINUTES
 const DIRECTION_TO_SIDE = { LONG: 'BUY', SHORT: 'SELL' };
 // Entry fill-timeout escalation (2026-10-12, user decision -- see
 // placeMarketEscalationEntryOrder()'s own header in reconciliation.js for the full
@@ -269,31 +279,243 @@ export async function applyDriftSkip(row, g, queryFn = query) {
                  WHERE id = $1 AND status = 'ACTIVE' AND resolved_at IS NULL`, [row.id]);
 }
 
+const SWITCH_GATE_LOG_SQL = `
+  INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
+  SELECT COALESCE($3::date, CURRENT_DATE), $1::varchar, 'SIM1_SWITCH_GATE', $2::text
+  WHERE NOT EXISTS (
+    SELECT 1 FROM gated_candidates
+    WHERE gate_name = 'SIM1_SWITCH_GATE' AND setup_type = $1::varchar AND gate_reason = $2::text
+      AND evaluated_at > NOW() - interval '5 minutes'
+  )
+`;
+
+async function recordSwitchGateDecision(row, tag, reason, queryFn = query) {
+  const msg = `setup_id=${row.id} ${tag} ${reason || ''}`.trim().slice(0, 500);
+  const tradeDate = row.trade_date ? String(row.trade_date).slice(0, 10) : null;
+  await queryFn(SWITCH_GATE_LOG_SQL, [row.setup_type, msg, tradeDate]).catch((err) =>
+    console.error('[sierraChart.orderSweep] failed to persist switch gate log:', err.message)
+  );
+}
+
+/**
+ * Atomic SHADOW -> ACTIVE promotion for the Sim1 Switch Gate (JOB J89):
+ * mirror of convertGuardSkipToShadow. Marks origin_status='ACTIVE', status='ACTIVE',
+ * suppression_reason='SWITCH_PROMOTED' in one transaction so promoted rows behave identically
+ * to native ACTIVE rows across reconciliation, protection, resolver, and expiry, while remaining queryable.
+ */
+export async function convertShadowToActive(row, { skipReason, getClientFn = getClient } = {}) {
+  const client = await getClientFn();
+  try {
+    await client.query('BEGIN');
+    const upd = await client.query(`
+      UPDATE active_setups
+      SET origin_status = 'ACTIVE',
+          status = 'ACTIVE',
+          suppression_reason = 'SWITCH_PROMOTED',
+          updated_at = NOW()
+      WHERE id = $1
+        AND origin_status = 'SHADOW'
+        AND status IN ('SHADOW', 'ACTIVE')
+        AND resolved_at IS NULL
+        AND (is_cluster_primary IS NULL OR is_cluster_primary = true)
+        AND NOT EXISTS (
+          SELECT 1 FROM order_placements o WHERE o.setup_id = active_setups.id AND o.purpose = 'ENTRY'
+        )
+        AND NOT EXISTS (
+          SELECT 1 FROM active_setups o2
+          WHERE o2.id <> active_setups.id
+            AND o2.trade_date = active_setups.trade_date
+            AND o2.setup_type = active_setups.setup_type
+            AND o2.status = 'ACTIVE'
+        )
+      RETURNING id
+    `, [row.id]);
+    const promoted = upd.rows.length > 0;
+    if (promoted) {
+      const logMsg = `setup_id=${row.id} PROMOTE ${skipReason || ''}`.trim().slice(0, 500);
+      const tradeDate = row.trade_date ? String(row.trade_date).slice(0, 10) : null;
+      await client.query(SWITCH_GATE_LOG_SQL, [row.setup_type, logMsg, tradeDate]);
+    }
+    await client.query('COMMIT');
+    return { promoted };
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    if (err?.code === '23505') return { promoted: false, reason: 'slot occupied' };
+    console.error(`[sierraChart.orderSweep] failed to promote shadow setup_id=${row.id}:`, err.message);
+    return { promoted: false, error: err.message };
+  } finally {
+    client.release();
+  }
+}
+
+/** Shared pre-order validation + optional pre-placement promotion + bracket/limit/market order submit. */
+async function processEntryCandidate(dtcClient, row, deps) {
+  const {
+    isPromotedShadow,
+    feed,
+    isOrderEligibleFn,
+    evaluateDailyLossLimitFn,
+    eventBlackoutNowFn,
+    recordWouldBlockFn,
+    checkEntryGatesFn,
+    evaluateEntryDriftGuardFn,
+    convertGuardSkipFn,
+    convertShadowToActiveFn,
+    switchDecision,
+    skipDriftWait,
+  } = deps;
+  void skipDriftWait;
+
+  const direction = resolveDirection(row);
+  // F09 (Fable audit, 2026-11-10): no literal account fallback.
+  const tradeAccount = selectTradeAccount({ isRth: row.is_rth, rthAccount: dtcClient.tradeAccount, globexAccount: process.env.DTC_GLOBEX_TRADE_ACCOUNT || null });
+  if (!tradeAccount) {
+    console.error(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): trade account unresolved (${row.is_rth === false ? 'DTC_GLOBEX_TRADE_ACCOUNT unset' : 'the DTC client has no logon account'}) -- no order sent.`);
+    await recordEntrySkip(row, 'trade account unresolved (no order sent)');
+    return;
+  }
+  if (!direction) {
+    console.error(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): direction unresolvable (name/price disagreement or missing levels) -- skipping entry, not guessing.`);
+    await recordEntrySkip(row, 'direction unresolvable');
+    return;
+  }
+  const side = DIRECTION_TO_SIDE[direction];
+  const elig = await isOrderEligibleFn(row.setup_type, row.id);
+  if (!elig.eligible) {
+    await recordEntrySkip(row, elig.reason);
+    return;
+  }
+  const dll = await evaluateDailyLossLimitFn(tradeAccount);
+  if (dll.blocked) {
+    console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked by daily loss limit -- ${dll.reason}`);
+    if (!isPromotedShadow) {
+      await convertGuardSkipFn(row, { suppressionReason: 'GUARD_DLL', skipReason: `daily loss limit: ${dll.reason}` });
+    } else {
+      await recordEntrySkip(row, `daily loss limit blocked promotion: ${dll.reason}`);
+    }
+    return;
+  }
+  const evb = await eventBlackoutNowFn();
+  if (evb.wouldBlock) await recordWouldBlockFn(row.setup_type, evb.reason);
+  if (evb.blocked) {
+    console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked, ${evb.reason}`);
+    if (!isPromotedShadow) {
+      await convertGuardSkipFn(row, { suppressionReason: 'GUARD_EVENT', skipReason: `event blackout: ${evb.reason}`.slice(0, 200) });
+    } else {
+      await recordEntrySkip(row, `event blackout blocked promotion: ${evb.reason}`);
+    }
+    return;
+  }
+  if (feed && !feed.ok && wantsMarketEntry(row)) {
+    console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): ${feed.reason}`);
+    await recordEntrySkip(row, feed.reason);
+    return;
+  }
+  const gate = await checkEntryGatesFn(side);
+  if (gate.blocked) {
+    console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked -- ${gate.reason}.`);
+    await recordEntrySkip(row, gate.reason);
+    return;
+  }
+  if (row.entry_zone_low == null) {
+    console.error(`[sierraChart.orderSweep] setup_id=${row.id}: no entry_zone_low, cannot place LIMIT entry -- skipping.`);
+    await recordEntrySkip(row, 'no entry_zone_low');
+    return;
+  }
+
+  // Promote SHADOW -> ACTIVE only after every hard gate has passed, so a blocked shadow stays SHADOW.
+  if (isPromotedShadow) {
+    const prom = await convertShadowToActiveFn(row, { skipReason: switchDecision?.detail || 'ON' });
+    if (!prom.promoted) return;
+  }
+
+  const contract = resolveMnqFrontMonthSymbolFromEnv(row.trade_date);
+  const useBracket = process.env.SIERRA_USE_OCO_BRACKET === 'true' && Number.isFinite(Number(row.stop_level)) && Number.isFinite(Number(row.t1_level));
+  let result;
+  if (useBracket) {
+    result = await placeBracketEntryOrder(dtcClient, {
+      setupId: row.id,
+      entryPrice: Number(row.entry_zone_low),
+      stopPrice: Number(row.stop_level),
+      targetPrice: Number(row.t1_level),
+      symbol: contract.orderSymbol,
+      exchange: '',
+      side,
+      quantity: 1,
+      tradeAccount,
+      environmentService: dtcClient.lastKnownService ?? null,
+    });
+    if (result) console.log(`[sierraChart.orderSweep] placed BRACKET ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+  } else {
+    const marketEntry = wantsMarketEntry(row);
+    if (marketEntry && guardApplies(row.setup_type)) {
+      const g = await evaluateEntryDriftGuardFn(row, direction);
+      if (g.action === 'SKIP') { await applyDriftSkip(row, g); return; }
+    }
+    result = await placeEntryOrder(dtcClient, {
+      setupId: row.id,
+      entryPrice: Number(row.entry_zone_low),
+      marketEntry,
+      freeFormText: `${row.setup_type} #${row.id} ${String(row.fired_at || '').slice(11, 19)}`,
+      symbol: contract.orderSymbol,
+      exchange: '', // exchange is embedded in the symbol string -- see contractSymbol.js's doc comment
+      side,
+      quantity: 1, // this app trades exactly 1 MNQ contract, never more -- see CLAUDE.md's contract_size memory
+      tradeAccount,
+      environmentService: dtcClient.lastKnownService ?? null,
+    });
+    if (result) console.log(`[sierraChart.orderSweep] placed ${marketEntry ? 'MARKET' : 'LIMIT'} ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+  }
+}
+
 export async function sweepEntries(dtcClient, opts = {}) {
   const {
     isOrderEligibleFn = isOrderEligible,
     evaluateDailyLossLimitFn = evaluateDailyLossLimit,
     eventBlackoutNowFn = eventBlackoutNow,
     recordWouldBlockFn = recordWouldBlock,
-    entryFeedGateFn = entryFeedGate,
+    entryFeedGateFn = () => entryFeedGate(),
     checkEntryGatesFn = checkEntryGates,
     evaluateEntryDriftGuardFn = evaluateEntryDriftGuard,
     convertGuardSkipFn = convertGuardSkipToShadow,
+    convertShadowToActiveFn = convertShadowToActive,
+    evaluateSwitchFn = evaluateSwitchDecision,
+    loadSwitchStateFn = loadSwitchState,
+    passesSwitchHardGatesFn = passesSwitchHardSafetyGates,
+    now = new Date(),
   } = opts;
   const rows = await query(`
-    SELECT id, setup_type, entry_zone_low, stop_level, t1_level, trade_date, is_rth,
-           fired_at::text as fired_at
+    SELECT id, setup_type, entry_zone_low, entry_zone_high, stop_level, t1_level, trade_date, is_rth,
+           origin_status, status, suppression_reason, is_cluster_primary, resolution, resolution_method,
+           price_at_detection, resolved_at, fired_at::text as fired_at, expires_at::text as expires_at
     FROM active_setups
     WHERE origin_status = 'ACTIVE' AND status = 'ACTIVE'
       AND fired_at > NOW() - make_interval(mins => $1)
       AND NOT EXISTS (SELECT 1 FROM order_placements WHERE setup_id = active_setups.id AND purpose = 'ENTRY')
   `, [ENTRY_LOOKBACK_MINUTES]);
-  // Visibility for a live row that is simply too OLD to enter (2026-10-18: POC_ROTATION_JOIN_LONG 136052 was
-  // inserted 9 minutes after its fire time -- bar/ingest lag or a restart -- so the query above never saw it
-  // and NOTHING recorded why it got no order). Logged as a skip so quick-check's broker note says so.
-  // 2026-10-19: no longer requires status = 'ACTIVE'. Setup 136052 (the 18:33 Sunday signal) was inserted 8.6 minutes late and
-  // expired 27 seconds later, so it was already EXPIRED when this ran and got no note at all. Also writes ONE note per row
-  // (it used to re-write the same note every 5 minutes for an hour), and skips a row that already has any entry-skip note.
+  const switchActive = isSim1SwitchActive();
+  const shadowRows = switchActive ? await query(`
+    SELECT a.id, a.setup_type, a.entry_zone_low, a.entry_zone_high, a.stop_level, a.t1_level,
+           a.trade_date, a.is_rth, a.fired_at::text AS fired_at, a.expires_at::text AS expires_at,
+           a.origin_status, a.status, a.suppression_reason, a.is_cluster_primary,
+           a.resolution, a.resolution_method, a.price_at_detection, a.resolved_at,
+           (SELECT gc.gate_reason FROM gated_candidates gc
+            WHERE gc.gate_name = 'SHADOW_CAUSE'
+              AND gc.setup_type = a.setup_type
+              AND gc.gate_reason LIKE 'setup_id=' || a.id || ' %'
+            ORDER BY gc.evaluated_at DESC, gc.id DESC LIMIT 1) AS shadow_cause
+    FROM active_setups a
+    WHERE a.origin_status = 'SHADOW'
+      AND a.resolved_at IS NULL
+      AND (a.expires_at IS NULL OR a.expires_at > (NOW() AT TIME ZONE 'America/New_York'))
+      AND COALESCE(a.is_cluster_primary, true) = true
+      AND COALESCE(a.resolution_method, '') <> 'BACKFILL'
+      AND a.fired_at > NOW() - make_interval(secs => $1)
+      AND (a.suppression_reason IS NULL OR a.suppression_reason NOT LIKE 'GUARD\\_%')
+      AND NOT EXISTS (SELECT 1 FROM order_placements o WHERE o.setup_id = a.id AND o.purpose = 'ENTRY')
+    ORDER BY a.fired_at ASC, a.id ASC
+  `, [SHADOW_PROMOTE_LOOKBACK_SECONDS]) : { rows: [] };
+  // Visibility for a live row that is simply too OLD to enter (2026-10-18)
   const tooOld = await query(`
     SELECT id, setup_type, ROUND(EXTRACT(EPOCH FROM (created_at - fired_at)) / 60)::int AS inserted_late_min
     FROM active_setups
@@ -307,91 +529,79 @@ export async function sweepEntries(dtcClient, opts = {}) {
     if (has.rows.length) continue;
     await recordEntrySkip(r, `signal older than the ${ENTRY_LOOKBACK_MINUTES}-minute entry window (row was written ${r.inserted_late_min} min after its signal time, e.g. a restart or a bar delay) -- not entered`);
   }
-  // G0 entry freshness gate (2026-11-02, DeepSeek-reviewed): a MARKET entry is sent on whatever the price feed last said, so
-  // refuse NEW market entries when the NQ feed is stale or its age is unknown. Read once per sweep, outside the per-row
-  // try/catch, and it cannot throw (fails closed inside). Resting LIMIT entries at frozen levels do not depend on feed
-  // freshness and are not gated; exits, stops and the escalate path (which already fails closed) are never touched here.
-  const feed = rows.rows.some((r) => wantsMarketEntry(r)) ? await entryFeedGateFn() : null;
+  const allCandidates = [...rows.rows, ...shadowRows.rows];
+  // G0 entry freshness gate (2026-11-02, DeepSeek-reviewed): read once per sweep across both ACTIVE and promotable SHADOW rows.
+  const feed = allCandidates.some((r) => wantsMarketEntry(r)) ? await entryFeedGateFn() : null;
+
+  let switchState = null;
+  const closedTradesByUnitSession = new Map();
+  const hasNonExempt = switchActive && allCandidates.some((r) => !isSim1SwitchExempt(r.setup_type));
+  if (hasNonExempt) {
+    switchState = loadSwitchStateFn({ now });
+  }
+
   for (const row of rows.rows) {
     try {
-      const direction = resolveDirection(row);
-      // F09 (Fable audit, 2026-11-10): no literal account fallback. An unset DTC_GLOBEX_TRADE_ACCOUNT used to route Globex orders to
-      // the invented account 'Sim2'; now an unresolved account means no order, with a queryable skip row (fail closed).
-      const tradeAccount = selectTradeAccount({ isRth: row.is_rth, rthAccount: dtcClient.tradeAccount, globexAccount: process.env.DTC_GLOBEX_TRADE_ACCOUNT || null });
-      if (!tradeAccount) { console.error(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): trade account unresolved (${row.is_rth === false ? 'DTC_GLOBEX_TRADE_ACCOUNT unset' : 'the DTC client has no logon account'}) -- no order sent.`); await recordEntrySkip(row, 'trade account unresolved (no order sent)'); continue; }
-      if (!direction) { console.error(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): direction unresolvable (name/price disagreement or missing levels) -- skipping entry, not guessing.`); await recordEntrySkip(row, 'direction unresolvable'); continue; }
-      const side = DIRECTION_TO_SIDE[direction]; // computed early -- needed by checkEntryGates() below
-      const elig = await isOrderEligibleFn(row.setup_type, row.id);
-      if (!elig.eligible) { await recordEntrySkip(row, elig.reason); continue; } // not an error -- most rows will legitimately be ineligible (kill switch off, suppressed, etc.)
-      // Daily loss limit (item 7). Fails closed when DTC_DLL_LIMIT_USD is unset.
-      const dll = await evaluateDailyLossLimitFn(tradeAccount);
-      if (dll.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked by daily loss limit -- ${dll.reason}`); await convertGuardSkipFn(row, { suppressionReason: 'GUARD_DLL', skipReason: `daily loss limit: ${dll.reason}` }); continue; }
-      // Scheduled-release blackout (2026-11-15, user): no NEW entry inside the measured volatility window around today's CPI / NFP / FOMC (server/services/eventBlackout.js).
-      const evb = await eventBlackoutNowFn(); if (evb.wouldBlock) await recordWouldBlockFn(row.setup_type, evb.reason); if (evb.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked, ${evb.reason}`); await convertGuardSkipFn(row, { suppressionReason: 'GUARD_EVENT', skipReason: `event blackout: ${evb.reason}`.slice(0, 200) }); continue; }
-      if (feed && !feed.ok && wantsMarketEntry(row)) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): ${feed.reason}`); await recordEntrySkip(row, feed.reason); continue; }
-      // Multi-position-stacking build (2026-10-13, DeepSeek-reviewed, user cap override to 10
-      // -- replaces the old strict singleton check, see reconciliation.js's checkEntryGates()
-      // header for the full design). This app-level check is just a fast path with a readable
-      // skip reason; the real guarantee against overflow is idx_order_placements_position_slot.
-      const gate = await checkEntryGatesFn(side);
-      if (gate.blocked) { console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked -- ${gate.reason}.`); await recordEntrySkip(row, gate.reason); continue; }
-      if (row.entry_zone_low == null) { console.error(`[sierraChart.orderSweep] setup_id=${row.id}: no entry_zone_low, cannot place LIMIT entry -- skipping.`); await recordEntrySkip(row, 'no entry_zone_low'); continue; }
-      const contract = resolveMnqFrontMonthSymbolFromEnv(row.trade_date);
-      // Native-OCO bracket (2026-10-07 build): off by default (SIERRA_USE_OCO_BRACKET unset).
-      // The stop+target link has not round-tripped a fill against a venue that actually rests
-      // orders -- Sim1 fills at market, so it can confirm the broker accepts/links the three
-      // orders but not that the server-side cancel-the-sibling-on-fill behavior engages. Flip
-      // this on only after a deliberate, deliberately-unfillable bracket test, per the plan
-      // discussed 2026-10-07. Falls back to the existing standalone-STOP path (placeEntryOrder,
-      // then placeStopOrder on fill confirmation) whenever the flag is off or either level is
-      // missing, so this is purely additive -- no change to today's default behavior.
-      //
-      // wantsMarketEntry() is deliberately NOT consulted on this branch (DeepSeek code
-      // review, Q5#3) -- a bracket PARENT order can't itself be MARKET (per Sierra's own
-      // bracket procedure, see placeBracketEntryOrder's header), so if this flag is ever
-      // flipped on, the 4 MARKET_ENTRY_SETUP_TYPES would silently revert to LIMIT with no
-      // freeFormText label. Not a bug today (the flag is off by default), but worth
-      // knowing before enabling OCO brackets while this market-entry change is also live.
-      const useBracket = process.env.SIERRA_USE_OCO_BRACKET === 'true' && Number.isFinite(Number(row.stop_level)) && Number.isFinite(Number(row.t1_level));
-      let result;
-      if (useBracket) {
-        result = await placeBracketEntryOrder(dtcClient, {
-          setupId: row.id,
-          entryPrice: Number(row.entry_zone_low),
-          stopPrice: Number(row.stop_level),
-          targetPrice: Number(row.t1_level),
-          symbol: contract.orderSymbol,
-          exchange: '',
-          side,
-          quantity: 1,
-          tradeAccount,
-          environmentService: dtcClient.lastKnownService ?? null,
-        });
-        if (result) console.log(`[sierraChart.orderSweep] placed BRACKET ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
-      } else {
-        const marketEntry = wantsMarketEntry(row);
-        // Entry drift guard (work plan step 2, docs/ENTRY_DRIFT_GUARD_PREREG_20261112.md): tell / liquidity pull / turn MARKET entries only. LOG_ONLY (the default)
-        // writes entry_drift_guard_log and always lets the order go; ENFORCE (needs the user's go) sends no order beyond the rolling cut or without a fresh price.
-        if (marketEntry && guardApplies(row.setup_type)) {
-          const g = await evaluateEntryDriftGuardFn(row, direction);
-          if (g.action === 'SKIP') { await applyDriftSkip(row, g); continue; }
+      let switchDecision = null;
+      if (switchActive && !isSim1SwitchExempt(row.setup_type)) {
+        switchDecision = await evaluateSwitchFn(row, { switchState, closedTradesByUnitSession, now });
+        if (!switchDecision.allow) {
+          await recordSwitchGateDecision(row, `CLOSE_${switchDecision.suppressionReason}`, `${switchDecision.decision}: ${switchDecision.detail}`);
+          await convertGuardSkipFn(row, {
+            suppressionReason: switchDecision.suppressionReason,
+            skipReason: switchDecision.detail,
+          });
+          continue;
         }
-        result = await placeEntryOrder(dtcClient, {
-          setupId: row.id,
-          entryPrice: Number(row.entry_zone_low),
-          marketEntry,
-          freeFormText: `${row.setup_type} #${row.id} ${String(row.fired_at || '').slice(11, 19)}`,
-          symbol: contract.orderSymbol,
-          exchange: '', // exchange is embedded in the symbol string -- see contractSymbol.js's doc comment
-          side,
-          quantity: 1, // this app trades exactly 1 MNQ contract, never more -- see CLAUDE.md's contract_size memory
-          tradeAccount,
-          environmentService: dtcClient.lastKnownService ?? null,
-        });
-        if (result) console.log(`[sierraChart.orderSweep] placed ${marketEntry ? 'MARKET' : 'LIMIT'} ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+        await recordSwitchGateDecision(row, 'ALLOW_ACTIVE', switchDecision.detail);
       }
+      await processEntryCandidate(dtcClient, row, {
+        isPromotedShadow: false,
+        feed,
+        isOrderEligibleFn,
+        evaluateDailyLossLimitFn,
+        eventBlackoutNowFn,
+        recordWouldBlockFn,
+        checkEntryGatesFn,
+        evaluateEntryDriftGuardFn,
+        convertGuardSkipFn,
+        convertShadowToActiveFn,
+        switchDecision,
+      });
     } catch (err) {
       console.error(`[sierraChart.orderSweep] entry placement threw for setup_id=${row.id} (${row.setup_type}):`, err);
+    }
+  }
+
+  for (const row of shadowRows.rows) {
+    try {
+      if (isSim1SwitchExempt(row.setup_type)) continue;
+      if (!isPromotableShadowRow(row)) continue;
+      const hard = await passesSwitchHardGatesFn(row, { now, checkLiveRiskGates: true });
+      if (!hard.passed) {
+        await recordSwitchGateDecision(row, 'SKIP_HARD_GATE', hard.reason);
+        continue;
+      }
+      const switchDecision = await evaluateSwitchFn(row, { switchState, closedTradesByUnitSession, now });
+      if (!switchDecision.allow) {
+        await recordSwitchGateDecision(row, `BLOCK_SHADOW_${switchDecision.suppressionReason}`, `${switchDecision.decision}: ${switchDecision.detail}`);
+        continue;
+      }
+      await processEntryCandidate(dtcClient, row, {
+        isPromotedShadow: true,
+        feed,
+        isOrderEligibleFn,
+        evaluateDailyLossLimitFn,
+        eventBlackoutNowFn,
+        recordWouldBlockFn,
+        checkEntryGatesFn,
+        evaluateEntryDriftGuardFn,
+        convertGuardSkipFn,
+        convertShadowToActiveFn,
+        switchDecision,
+      });
+    } catch (err) {
+      console.error(`[sierraChart.orderSweep] shadow promotion/entry threw for setup_id=${row.id} (${row.setup_type}):`, err);
     }
   }
 }

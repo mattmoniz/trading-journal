@@ -160,20 +160,7 @@ def run_s1_day_switch(df, all_days):
     return taken
 
 
-def _causal_scaled_floor(hist_counts, window_len, k_scale, cap_val=None):
-    """Compute causal rate-scaled fire floor from trailing up-to-60 prior active days."""
-    tail60 = hist_counts[-60:]
-    if not tail60:
-        return window_len
-    if len(tail60) >= window_len:
-        roll_sums = [sum(tail60[j:j + window_len]) for j in range(len(tail60) - window_len + 1)]
-        med = float(np.median(roll_sums))
-    else:
-        med = float(window_len) * float(np.median(tail60))
-    fl = max(window_len, int(round(k_scale * med)))
-    if cap_val is not None:
-        fl = min(cap_val, fl)
-    return fl
+_causal_scaled_floor = SD.causal_scaled_floor
 
 
 def simulate_rate_scaled_unit(
@@ -191,6 +178,18 @@ def simulate_rate_scaled_unit(
     Optional day_schedule: dict eff_session_date -> {'k_scale': ..., 'cap_at_s1': ...}
     for walk-forward weekly refit while preserving exact state carryover across days.
     """
+    if day_schedule is None:
+        _, mask = SD.simulate_day_switch(
+            unit_df,
+            w_down=w_down,
+            c_min=c_min,
+            w_up=w_up,
+            all_trading_days=all_days,
+            rate_scaled=True,
+            k_scale=k_scale,
+            cap_at_s1=cap_at_s1,
+        )
+        return mask
     if len(unit_df) == 0:
         return np.zeros(0, dtype=bool)
 

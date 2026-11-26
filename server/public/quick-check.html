@@ -3231,6 +3231,10 @@ function blockedReasonText(s) {
     GUARD_DLL: 'The daily loss limit was reached at order sweep, so this signal was converted to a shadow counterfactual.',
     EVENT_BLACKOUT: 'A scheduled macro/news blackout window was active, holding this signal in shadow.',
     GUARD_EVENT: 'A scheduled macro/news blackout window was active at order sweep, converting this signal to a shadow counterfactual.',
+    GUARD_SWITCH_BENCH: 'The Sim1 day switch has this family x direction benched for the current session, so this signal was converted to a shadow counterfactual.',
+    GUARD_SWITCH_OFFDAY: 'The Sim1 in-day off-for-the-day rule tripped for this family x direction earlier in the session (1 run-over/big loss or 2 losses), holding this signal in shadow.',
+    GUARD_SWITCH_UNAVAILABLE: 'The Sim1 switch gate decisions or thresholds were missing/stale for this session or unit (fail-closed), holding this signal in shadow.',
+    SWITCH_PROMOTED: 'Promoted from SHADOW to ACTIVE by the Sim1 switch gate (unit ON and not off-for-the-day).',
   };
   if (reason && MAP[reason]) return MAP[reason];
   if (reason) return 'Blocked (' + reason + ') -- reason not yet mapped to plain English here.';
@@ -3269,7 +3273,7 @@ function shortReasonText(code) {
   if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'ML_VETO_GATE_WINDOW' || code === 'ML_VETO_GATE' || code === 'ROTATION_DIRECTION_CONFLICT' || code === 'OPENING_DRIVE_COUNTER_TRADE' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'POC_JOIN_TAB_ONLY') return 'New Eval';
   if (code === 'SAME_TYPE_REFIRE' || code === 'SAME_TYPE_REFIRE_COOLDOWN' || code.startsWith('CROSS_DIRECTION_FAST_FLIP') || code === 'POST_WIN_OPP_FAMILY_REV' || code === 'LIVE_TIME_WINDOW') return 'Cooldown';
   if (code === 'EARLY_TOUCH_BACKFILL') return 'Catchup';
-  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') return 'Active Slot';
+  if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT' || code === 'GUARD_SWITCH_BENCH' || code === 'GUARD_SWITCH_OFFDAY' || code === 'GUARD_SWITCH_UNAVAILABLE') return 'Active Slot';
   if (code === 'NO_REASON_RECORDED') return 'Unlogged';
   return code.replace(/_/g, ' ');
 }
@@ -5202,8 +5206,12 @@ function unifiedAccountBox(d) {
     + monKpi(mask ? 'With models' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden' : ''))
     + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label))
     + '</div>';
+  const sw = (d && d.gates && d.gates.sim1Switch) || (d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.sim1Switch) || u.sim1Switch;
+  const swLine = sw && sw.active
+    ? '<div style="font-size:12px;color:#22c55e;margin:2px 0 6px">Switch gate LIVE on Sim1 since ' + monEsc(sw.since || '') + ': ' + (sw.promoted || 0) + ' promoted / ' + (sw.benched || 0) + ' benched today</div>'
+    : '';
   const info = '<div id="ua-info" style="display:' + (unifiedInfoOpen ? 'block' : 'none') + ';font-size:12px;color:var(--dim);margin:6px 0;line-height:1.45">'
-    + '<b>Day switch</b>: each family x direction x session is ON or benched for the day from its recent days (W5/C5/U7).<br>'
+    + '<b>Day switch</b>: each family x direction x session is ON or benched for the day from its recent days (S2 rate-scaled W5/C5/U7, k=0.75, cap 15/20).<br>'
     + '<b>Off for the day</b>: 1 run-over OR 2 losses OR 1 big loss (closed trades only) turns that family off for the rest of the session.<br>'
     + '<b>Phase 2 skip</b>: per-signal model (shadow); only scored from ' + monEsc((u.p2Window || '').split('..')[0]) + '. With other models on its effect is approximate.<br>'
     + (exitModels.length ? '<b>Exit model</b>: swaps covered fires to the selected causal Model T shadow exit variant; uncovered fires keep the designed exit.<br>' : '')
@@ -5240,7 +5248,7 @@ function unifiedAccountBox(d) {
     + '<span><span style="color:' + col(f.p) + '">' + money(f.p) + '</span> <span style="color:var(--dim);font-size:12px">all ' + money(f.a) + '</span></span></div>').join('');
   const none = '<div style="font-size:12.5px;color:var(--dim)">No fires for this filter.</div>';
   const title = 'One account: all models together <button type="button" onclick="toggleUnifiedInfo()" style="font-size:11px;font-weight:600;color:#93c5fd;background:rgba(147,197,253,0.1);border:1px solid rgba(147,197,253,0.3);border-radius:999px;padding:1px 8px;cursor:pointer;margin-left:4px">?</button>';
-  const body = chips + kpis + info + '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>'
+  const body = chips + kpis + swLine + info + '<canvas id="unified-account-equity" class="equity" style="margin-top:8px"></canvas>'
     + monCardDet('ua-last', 'Session ' + monEsc(sl.lastDate) + ': what made it through', list || none)
     + monCardDet('ua-fam', 'By family', fams || none);
   return monBox('ua-box', title, body);

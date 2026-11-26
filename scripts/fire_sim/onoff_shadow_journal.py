@@ -15,6 +15,7 @@ import first_two_tell as FT
 OUT = os.path.join(ROOT, 'scratch', 'onoff_journal'); os.makedirs(OUT, exist_ok=True)
 HOLIDAYS = {'2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15'}
 W_DOWN, C_MIN, W_UP = 5, 5, 7
+K_SCALE, CAP_AT_S1 = SD.S2_K_SCALE, SD.S2_CAP_AT_S1
 
 def next_trading_day(after):
     d = pd.Timestamp(after) + pd.Timedelta(days=1)
@@ -24,6 +25,53 @@ def next_trading_day(after):
 def load_keys(path, keyf):
     if not os.path.exists(path): return set()
     return {keyf(json.loads(l)) for l in open(path) if l.strip()}
+
+def compute_switch_thresholds(e2, target, trail_sessions=FT.TRAILING_SESSIONS, min_prior_losses=FT.MIN_PRIOR_LOSSES):
+    """Export per-dist_pool trailing-60 RUN_OVER cutoffs and all-prior P90 big-loss $ thresholds for session `target`."""
+    hist_df = e2[e2['eff_session_date'].astype(str) < str(target)].copy()
+    all_sess = sorted(hist_df['eff_session_date'].astype(str).unique().tolist())
+    trail_set = set(all_sess[-trail_sessions:])
+    pools = {}
+    for pool, g in hist_df.groupby('dist_pool'):
+        g_loss = g[g['base_class'] == 'LOSS']
+        g_trail = g_loss[g_loss['eff_session_date'].astype(str).isin(trail_set)]
+        loss_mfes = pd.to_numeric(g_trail['mfe_R'], errors='coerce').dropna().values.astype(float)
+        stop_dts = pd.to_numeric(
+            g_trail.loc[g_trail['outcome_LIVE'].astype(str) == 'STOP_HIT', 'dt_sec'],
+            errors='coerce',
+        ).dropna().values.astype(float)
+        ro_p50_mfe_r = round(float(np.percentile(loss_mfes, 50)), 6) if len(loss_mfes) >= min_prior_losses else None
+        ro_p33_dt_sec = round(float(np.percentile(stop_dts, 33)), 3) if (len(loss_mfes) >= min_prior_losses and len(stop_dts) >= 1) else None
+        prior_losses = g[g['sig_class_2d'].isin(['RUN_OVER', 'FAIR-FIGHT'])]['y'].astype(float).values
+        big_loss_usd = round(float(np.quantile(-prior_losses, 0.90)), 4) if len(prior_losses) >= min_prior_losses else None
+        pools[str(pool)] = {
+            'ro_p50_mfe_r': ro_p50_mfe_r,
+            'ro_p33_dt_sec': ro_p33_dt_sec,
+            'n_losses_trail': int(len(loss_mfes)),
+            'n_stops_trail': int(len(stop_dts)),
+            'big_loss_usd': big_loss_usd,
+            'n_losses_all_prior': int(len(prior_losses)),
+        }
+    return {
+        'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
+        'targetSession': str(target),
+        'trailSessions': int(trail_sessions),
+        'minPriorLosses': int(min_prior_losses),
+        'rule': 'RO_2D (mfe_R < ro_p50_mfe_r and dt_sec <= ro_p33_dt_sec) OR big_loss (-pnl > big_loss_usd); min 15 prior losses',
+        'pools': pools,
+    }
+
+
+def export_switch_thresholds(e2, target, out_path=None):
+    out_path = out_path or os.path.join(OUT, 'sim1_switch_thresholds.json')
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    payload = compute_switch_thresholds(e2, target)
+    tmp = f'{out_path}.tmp'
+    with open(tmp, 'w') as fh:
+        json.dump(payload, fh, indent=2)
+    os.replace(tmp, out_path)
+    return out_path, payload
+
 
 def main():
     today = dt.date.today().isoformat()
@@ -42,11 +90,15 @@ def main():
             dummy = g.iloc[[-1]].copy(); dummy['eff_session_date'] = target; dummy['y'] = 0.0
             dummy['exit_abs'] = pd.Timestamp('2100-01-01'); dummy['id'] = -1
             gg = pd.concat([g, dummy], ignore_index=True)
-            day_df, _ = SD.simulate_day_switch(gg, w_down=W_DOWN, c_min=C_MIN, w_up=W_UP, all_trading_days=all_days)
+            day_df, _ = SD.simulate_day_switch(
+                gg, w_down=W_DOWN, c_min=C_MIN, w_up=W_UP, all_trading_days=all_days,
+                rate_scaled=True, k_scale=K_SCALE, cap_at_s1=CAP_AT_S1,
+            )
             st = day_df[day_df['eff_session_date'] == target]
             if len(st) == 0: continue
             hist = day_df[day_df['eff_session_date'] < target].tail(7)
-            rec = {'session_date': target, 'unit': unit, 'state': 'ON' if bool(st['on'].iloc[0]) else 'BENCHED', 'rule': f'day_hys W{W_DOWN} C{C_MIN} U{W_UP}',
+            rec = {'session_date': target, 'unit': unit, 'state': 'ON' if bool(st['on'].iloc[0]) else 'BENCHED',
+                   'rule': f'day_hys_scaled W{W_DOWN} C{C_MIN} U{W_UP} k{K_SCALE}',
                    'inputs_last7_day_pnl': [round(float(x), 2) for x in hist['day_pnl']], 'inputs_last7_dates': list(hist['eff_session_date']),
                    'decided_at': dt.datetime.now().isoformat(timespec='seconds'), 'source': 'fire_sim LIVE band (shadow; no orders)'}
             fh.write(json.dumps(rec) + '\n'); n_dec += 1
@@ -87,7 +139,7 @@ def main():
 
     # 2026-11-25 07:30 ET addition 2 (user: "lets do that [split by direction] but again if a setup is getting run through once or twice, or in a big way,
     # we turn it off"): separate file so rows 177 / 179 stay frozen. Units = family x DIRECTION x session.
-    #  (a) day-level come-and-go call per (family, direction) for the next session (same frozen W5/C5/U7 rule);
+    #  (a) day-level come-and-go call per (family, direction) for the next session (J95 S2 rate-scaled W5/C5/U7, k=0.75, capped 15/20);
     #  (b) the user's in-day rule per (family, direction, session): off for the rest of the session after 1 RUN_OVER (J84 RO_2D) OR 2 losses OR 1 BIG loss
     #      (loss larger than the trailing P90 of that pool's prior losses, causal, >= 15 prior losses), via first_two_tell's BASE_PLUS_RO1 arm with
     #      big losses counted as run-over triggers. Tags only; no orders.
@@ -99,11 +151,16 @@ def main():
             recent = g[g['eff_session_date'].astype(str) >= str((pd.Timestamp(target) - pd.Timedelta(days=45)).date())]
             if len(recent) == 0 or (unit, target) in have_dd: continue
             dummy = g.iloc[[-1]].copy(); dummy['eff_session_date'] = target; dummy['y'] = 0.0; dummy['exit_abs'] = pd.Timestamp('2100-01-01'); dummy['id'] = -1
-            day_df, _ = SD.simulate_day_switch(pd.concat([g, dummy], ignore_index=True), w_down=W_DOWN, c_min=C_MIN, w_up=W_UP, all_trading_days=all_days)
+            day_df, _ = SD.simulate_day_switch(
+                pd.concat([g, dummy], ignore_index=True),
+                w_down=W_DOWN, c_min=C_MIN, w_up=W_UP, all_trading_days=all_days,
+                rate_scaled=True, k_scale=K_SCALE, cap_at_s1=CAP_AT_S1,
+            )
             st = day_df[day_df['eff_session_date'] == target]
             if len(st) == 0: continue
             hist = day_df[day_df['eff_session_date'] < target].tail(7)
-            fh.write(json.dumps({'session_date': target, 'unit': unit, 'state': 'ON' if bool(st['on'].iloc[0]) else 'BENCHED', 'rule': f'day_hys W{W_DOWN} C{C_MIN} U{W_UP} by direction',
+            fh.write(json.dumps({'session_date': target, 'unit': unit, 'state': 'ON' if bool(st['on'].iloc[0]) else 'BENCHED',
+                                 'rule': f'day_hys_scaled W{W_DOWN} C{C_MIN} U{W_UP} k{K_SCALE} by direction',
                                  'inputs_last7_day_pnl': [round(float(v), 2) for v in hist['day_pnl']], 'decided_at': dt.datetime.now().isoformat(timespec='seconds')}) + '\n'); n_dd += 1
     ib_path = os.path.join(OUT, 'inday_rule_tags.jsonl'); have_ib = load_keys(ib_path, lambda r: r['id']); n_ib = 0
     try:
@@ -122,6 +179,8 @@ def main():
                 idx = g.index[(g['eff_session_date'].astype(str) == sd_) & g['is_loss'] & (-g['y'] > thr)]
                 big[idx] = True
         e2['big_loss'] = big
+        thr_path, thr_payload = export_switch_thresholds(e2, target)
+        print(f'sim1 switch thresholds: {len(thr_payload["pools"])} pools for {target} -> {thr_path}')
         e2['sig_class_mix'] = np.where(e2['big_loss'], 'RUN_OVER', e2['sig_class_2d'])
         e2['unit_session_dir'] = e2['switching_family'].astype(str) + '|' + e2['dir'] + '|' + e2['eff_session_date'].astype(str) + '|' + e2['sess'].astype(str)
         sim = FT.simulate_unit_session_arms(e2[e2['eff_session_date'].astype(str) == last_sd].copy(), 'unit_session_dir', sig_class_col='sig_class_mix')

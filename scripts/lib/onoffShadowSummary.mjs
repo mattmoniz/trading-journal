@@ -3,12 +3,13 @@
 // count-based reason, level-lock and run-over tag counts, and progress toward the reads. Never shows forward P&L before the read (blind rule).
 import { readFile } from 'fs/promises';
 import { fileURLToPath } from 'url';
+import { getSim1SwitchTodaySummary } from '../../server/services/sierraChart/sim1SwitchGate.js';
 const DIR = fileURLToPath(new URL('../../scratch/onoff_journal/', import.meta.url));
 const readJsonl = async (f) => { try { return (await readFile(DIR + f, 'utf8')).split('\n').filter(Boolean).map((l) => JSON.parse(l)); } catch (e) { if (e.code === 'ENOENT') return []; throw e; } };
 const pretty = (u) => String(u).replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ').replace('STRUCTURE|CONTINUATION_LEGACY|', 'Continuation ').replace('STRUCTURE|VALUE_FADE|', 'Structure fades ').replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex');
 
 export const ONOFF_NEXT = {
-  review: 'Forward shadow record from 2026-11-25: each family, and each family x direction, gets an ON / BENCHED call per session (day rule W5/C5/U7, frozen); the in-day rule (1 run-over OR 2 losses OR 1 big loss -> off for the session) is tagged on every setup; every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
+  review: 'Forward shadow record from 2026-11-25: each family, and each family x direction, gets an ON / BENCHED call per session (day rule S2 rate-scaled W5/C5/U7, k=0.75, cap 15/20); the in-day rule (1 run-over OR 2 losses OR 1 big loss -> off for the session) is tagged on every setup; every signal gets level-lock and run-over tags with a random-skip comparison. Read at 30 sessions (~2027-01-08) and 60.',
   ifConfirmed: 'A family (or family x direction) whose ON days beat its BENCHED days AND a random switch in both halves -> the switch controls its live Sim1 orders (user go); the run-over rule for RTH level fades needs >= 20 run-over sessions per half.',
   ifFailed: 'A family whose switch does not beat random at 60 sessions stays always-on (only the step-down benches it); the rule is parked, not retired.',
 };
@@ -44,8 +45,11 @@ export async function onoffShadowSummary() {
   const il = ib.filter((r) => r.session_date === ibLast);
   const mlLast = ml.length ? ml.reduce((m, r) => (r.session_date > m ? r.session_date : m), '') : null;
   const mll = ml.filter((r) => r.session_date === mlLast);
+  let sim1Switch = null;
+  try { sim1Switch = await getSim1SwitchTodaySummary(); } catch (_) { sim1Switch = null; }
   return {
     ml: mlLast ? { decisionsFor: mlLast, units: mll.length, logisticOn: mll.filter((r) => r.ml_state === 'ON').length, gbmOn: mll.filter((r) => r.gbm_state === 'ON').length, agreeWithRule: mll.filter((r) => r.agrees_with_rule === true).length, sessionsCollected: new Set(ml.map((r) => r.session_date)).size, sessionsNeeded: 40 } : null,
+    sim1Switch,
     byDirection: ddLast ? { decisionsFor: ddLast, onCount: byDir.filter((t) => t.state === 'ON').length, benchedCount: byDir.filter((t) => t.state === 'BENCHED').length, units: byDir } : null,
     inDay: ibLast ? { session: ibLast, signals: il.length, wouldTurnOff: il.filter((r) => r.would_turn_off).length, bigLoss: il.filter((r) => r.big_loss).length, randomSkip: il.filter((r) => r.random_skip).length, units: new Set(il.filter((r) => r.would_turn_off).map((r) => r.unit)).size } : null,
     unified,

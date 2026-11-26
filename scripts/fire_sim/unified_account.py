@@ -4,7 +4,7 @@ working together on a single account ... which setups make it through ... a live
 
 ONE account, EVERY real setup fire (fire_sim LIVE dollars, 1 MNQ, $2 round trip already in dollars_LIVE), and the
 switching layers stacked in the order they would run live:
-  1. Day switch (W5/C5/U7, per family x direction x session; switch_day_replay.simulate_day_switch) -> BENCHED today
+  1. Day switch (S2 rate-scaled W5/C5/U7 k=0.75 cap 15/20, per family x direction x session; switch_day_replay.simulate_day_switch) -> BENCHED today
   2. Off-for-the-day (1 run-over OR 2 losses OR 1 big loss, only losses CLOSED before the fire;
      first_two_tell.simulate_unit_session_arms arm BASE_PLUS_RO1, the same code the nightly shadow journal uses)
 Phase 2 per-signal skip model: audited 2026-11-25 (look 548); stacked on the off-for-the-day rule it added +$502 at the 71st pct of
@@ -81,10 +81,19 @@ def build(window_end):
     fires = EB.prepare_all_fires(window_end=window_end)
     all_days = sorted(fires['eff_session_date'].astype(str).unique())
 
-    # 1. day switch per unit_dir (causal: prior days' closed fires only)
+    # 1. day switch per unit_dir (S2 rate-scaled, causal: prior days' closed fires only)
     on_map = {}
     for udir, g in fires.groupby('unit_dir', sort=False):
-        day_df, _ = SD.simulate_day_switch(g.reset_index(drop=True), w_down=5, c_min=5, w_up=7, all_trading_days=all_days)
+        day_df, _ = SD.simulate_day_switch(
+            g.reset_index(drop=True),
+            w_down=5,
+            c_min=5,
+            w_up=7,
+            all_trading_days=all_days,
+            rate_scaled=True,
+            k_scale=SD.S2_K_SCALE,
+            cap_at_s1=SD.S2_CAP_AT_S1,
+        )
         for r in day_df.itertuples():
             on_map[(udir, str(r.eff_session_date))] = bool(r.on)
 
@@ -184,7 +193,7 @@ def summarise(f, all_days):
         'exitModels': exit_models,
         'exitPnl': exit_pnl,
         'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
-        'layers': ['Day switch (W5/C5/U7, family x direction x session)',
+        'layers': [f'Day switch (S2 rate-scaled W5/C5/U7 k={SD.S2_K_SCALE} cap 15/20, family x direction x session)',
                    'Off for the day (1 run-over OR 2 losses OR 1 big loss; closed losses only)'],
         'pending': ['Phase 2 per-signal skip model: audited 2026-11-25, stacked on top it added +$502 (noise level), so it runs in shadow and is not a layer yet'],
         'forwardStart': FORWARD_START,

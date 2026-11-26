@@ -28,6 +28,8 @@ WINDOW_END = '2026-11-23'
 H1_END = '2026-10-10'
 H2_START = '2026-10-13'
 Z80 = 1.2815515655446004
+S2_K_SCALE = 0.75
+S2_CAP_AT_S1 = True
 
 HYSTERESIS_GRID = [
     ('DAY_HYS_W5_C5_U5', 5, 5, 5),
@@ -121,11 +123,38 @@ def decision_time_for_session(eff_session_date, sess):
     return sd - pd.Timedelta(hours=6, minutes=5)
 
 
-def simulate_day_switch(unit_df, w_down=5, c_min=5, w_up=7, all_trading_days=None):
+def causal_scaled_floor(hist_counts, window_len, k_scale=S2_K_SCALE, cap_val=None):
+    """Compute causal rate-scaled fire floor from trailing up-to-60 prior active days (J95 S2)."""
+    tail60 = hist_counts[-60:]
+    if not tail60:
+        return window_len
+    if len(tail60) >= window_len:
+        roll_sums = [sum(tail60[j:j + window_len]) for j in range(len(tail60) - window_len + 1)]
+        med = float(np.median(roll_sums))
+    else:
+        med = float(window_len) * float(np.median(tail60))
+    fl = max(window_len, int(round(k_scale * med)))
+    if cap_val is not None:
+        fl = min(cap_val, fl)
+    return fl
+
+
+def simulate_day_switch(
+    unit_df,
+    w_down=5,
+    c_min=5,
+    w_up=7,
+    all_trading_days=None,
+    rate_scaled=False,
+    k_scale=S2_K_SCALE,
+    cap_at_s1=S2_CAP_AT_S1,
+):
     """Run strictly causal day-level hysteresis on a single (unit, sess) DataFrame.
 
     Only prior active days d_prev < d whose fires have exit_abs < decision_time(d, sess)
-    enter the trailing window. Returns (day_df, fire_on_mask) where day_df has one row per
+    enter the trailing window. When rate_scaled=True (J95 S2), floors scale causally to the
+    trailing-60-day median rolling fire rate (capped at S1 15/20 when cap_at_s1=True).
+    Returns (day_df, fire_on_mask) where day_df has one row per
     active day: [eff_session_date, day_pnl, n_fires, on, switched_pnl].
     """
     if len(unit_df) == 0:
@@ -163,13 +192,21 @@ def simulate_day_switch(unit_df, w_down=5, c_min=5, w_up=7, all_trading_days=Non
             if n_res > 0:
                 hist.append((d_prev, float(y_arr[resolved_mask].sum()), n_res))
 
+        if rate_scaled:
+            hist_counts = [x[2] for x in hist]
+            floor_down = causal_scaled_floor(hist_counts, w_down, k_scale, cap_val=15 if cap_at_s1 else None)
+            floor_up = causal_scaled_floor(hist_counts, w_up, k_scale, cap_val=20 if cap_at_s1 else None)
+        else:
+            floor_down = 15
+            floor_up = 20
+
         if on:
             if len(hist) >= w_down:
                 tail = hist[-w_down:]
                 tot_fires = sum(x[2] for x in tail)
                 pnls = np.array([x[1] for x in tail], dtype=float)
                 cond_a = False
-                if tot_fires >= 15 and pnls.sum() < 0:
+                if tot_fires >= floor_down and pnls.sum() < 0:
                     losing_frac = float((pnls < 0).mean())
                     sd_w = float(pnls.std(ddof=1)) if len(pnls) > 1 else 0.0
                     ci80_ub = float(pnls.mean() + Z80 * sd_w / math.sqrt(len(pnls)))
@@ -198,7 +235,7 @@ def simulate_day_switch(unit_df, w_down=5, c_min=5, w_up=7, all_trading_days=Non
                 sd_w = float(pnls.std(ddof=1)) if len(pnls) > 1 else 0.0
                 ci80_lb = float(pnls.mean() - Z80 * sd_w / math.sqrt(len(pnls)))
                 if (
-                    tot_fires >= 20
+                    tot_fires >= floor_up
                     and pnls.mean() > 0
                     and ci80_lb > 0
                     and pnls[:half].sum() > 0
