@@ -1219,5 +1219,94 @@ await scenario('J89 7: review fixes — broker-closed STOP counts for OFFDAY, ex
   });
 });
 
+await scenario('J100 amtTellOrders skips -> SHADOW row (GUARD_<STATE>), no broker order, isBusy ignores, one-working-stop invariant', async (ctx) => {
+  const { buildInsert: buildTellInsert, decideExit: decideTellExit } = await imp('server/services/amtTellOrders.js');
+  const { guardShadowSql, isBusyAcrossFamilies } = await imp('server/services/strategyOrderCore.js');
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+
+  const skipCases = [
+    ['SKIPPED_DEMOTED', 'SIM1_DEMOTED', 'GUARD_SIM1_DEMOTED'],
+    ['SKIPPED_BUSY', 'SKIPPED_BUSY', 'GUARD_SKIPPED_BUSY'],
+    ['SKIPPED_STALE', 'SKIPPED_STALE', 'GUARD_SKIPPED_STALE'],
+    ['SKIPPED_PRICE', 'SKIPPED_PRICE', 'GUARD_SKIPPED_PRICE'],
+    ['SKIPPED_LIQ', 'SKIPPED_LIQ', 'GUARD_SKIPPED_LIQ'],
+    ['SKIPPED_DISARMED', 'SKIPPED_DISARMED', 'GUARD_SKIPPED_DISARMED'],
+    ['SKIPPED_DISABLED', 'SKIPPED_DISABLED', 'GUARD_SKIPPED_DISABLED'],
+    ['SKIPPED_LONG_OFF', 'SKIPPED_LONG_OFF', 'GUARD_SKIPPED_LONG_OFF'],
+  ];
+
+  const shadowIds = [];
+  for (let i = 0; i < skipCases.length; i++) {
+    const [, stateArg, expectedReason] = skipCases[i];
+    const td = `2026-11-${String(10 + i).padStart(2, '0')}`;
+    const b = buildTellInsert({
+      trade_date: td, direction: 1,
+      entry_at: `${td} 10:15:10`, entry_price: 30000, stop_price: 29990,
+    }, null);
+    const shadowSql = guardShadowSql(b.sql, stateArg);
+    assert.ok(shadowSql, `guardShadowSql produced SQL for ${stateArg}`);
+    const ins = await query(shadowSql, b.params);
+    assert.equal(ins.rows.length, 1);
+    const sid = ins.rows[0].id;
+    shadowIds.push(sid);
+    const row = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id = $1`, [sid])).rows[0];
+    assert.deepEqual(row, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: expectedReason });
+  }
+
+  // Sweep must NEVER order any SHADOW row
+  await sweepMod.sweepEntries(ctx.fake, { ...sweepOpts(), isOrderEligibleFn: async () => ({ eligible: true, reason: null }) });
+  await ctx.settle();
+  assert.equal(ctx.fake.sent.length, 0, 'no broker order sent for any SHADOW skip row');
+  for (const sid of shadowIds) assert.equal((await rows(sid, 'ENTRY')).length, 0);
+
+  // isBusyAcrossFamilies must ignore SHADOW rows
+  assert.equal(await isBusyAcrossFamilies(), false, 'SHADOW rows never count in isBusy');
+
+  // An ACTIVE row alongside SHADOW skip rows still enters, fills, and maintains one-working-stop invariant
+  const activeId = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990, type: 'AMT_TELL_SHORT' });
+  assert.equal((await rows(activeId, 'STOP')).length, 1);
+  inv(ctx.fake);
+
+  // GuardShadow counterfactual exit resolves via virtual detector outcome (never TELL_NO_FILL)
+  const d = decideTellExit({ exit_reason: 'FADE', net_dollars: 84, entry_price: 30000, exit_points: 43, direction: 1 }, { entryFilled: false, avgFill: null, stopFilled: false, guardShadow: true });
+  assert.deepEqual(d, { resolution: 'TIME_EXPIRED', method: 'TELL_FADE', pnl: 84 });
+});
+
+await scenario('J100 strategyOrderCore skips (vacuum/turn) -> SHADOW row (GUARD_<STATE>), no broker order, isBusy ignores, one-working-stop invariant', async (ctx) => {
+  const { buildInsert: buildVacInsert, decideExit: decideVacExit } = await imp('server/services/vacuumLiveOrders.js');
+  const { buildInsert: buildTurnInsert, decideExit: decideTurnExit } = await imp('server/services/turnSignalOrders.js');
+  const { guardShadowSql, isBusyAcrossFamilies } = await imp('server/services/strategyOrderCore.js');
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+
+  const vacSkips = ['SKIPPED_BUSY', 'SKIPPED_PRICE', 'SKIPPED_STALE', 'SKIPPED_NOLEVEL', 'SKIPPED_EVENT', 'SKIPPED_DISABLED'];
+  for (let i = 0; i < vacSkips.length; i++) {
+    const st = vacSkips[i];
+    const td = `2026-11-${String(10 + i).padStart(2, '0')}`;
+    const b = buildVacInsert({ trade_date: td, track: 'GBX', direction: 1, fired_at: `${td} 03:10:20`, signal_close: 30000, etr: 4 }, null);
+    const ins = await query(guardShadowSql(b.sql, st), b.params);
+    assert.equal(ins.rows.length, 1);
+    const row = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id = $1`, [ins.rows[0].id])).rows[0];
+    assert.deepEqual(row, { origin_status: 'SHADOW', status: 'ACTIVE', suppression_reason: `GUARD_${st}` });
+  }
+  const turnB = buildTurnInsert({ trade_date: '2026-11-25', track: 'RTH', direction: -1, fired_at: '2026-11-25 10:20:05', signal_close: 30000, etr: 4 }, null);
+  const turnIns = await query(guardShadowSql(turnB.sql, 'SKIPPED_BUSY'), turnB.params);
+  assert.equal(turnIns.rows.length, 1);
+  assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id = $1`, [turnIns.rows[0].id])).rows[0], { origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_BUSY' });
+
+  await sweepMod.sweepEntries(ctx.fake, { ...sweepOpts(), isOrderEligibleFn: async () => ({ eligible: true, reason: null }) });
+  await ctx.settle();
+  assert.equal(ctx.fake.sent.length, 0, 'no broker order sent for vacuum/turn SHADOW skip rows');
+  assert.equal(await isBusyAcrossFamilies(), false, 'SHADOW rows never count in isBusyAcrossFamilies');
+
+  // Coexisting ACTIVE entry still fills and holds one-working-stop invariant
+  await enterAndFill(ctx, { side: 'SELL', entryPx: 30000, stopLevel: 30010, type: 'VACUUM_EXP_SHORT' });
+  inv(ctx.fake);
+
+  const dv = decideVacExit({ direction: 1, entry_open: 30000, fwd30: 12, net_nostop: 10, net_stop25: 10, exit_note: 'hold' }, { entryFilled: false, guardShadow: true });
+  assert.deepEqual(dv, { resolution: 'TIME_EXPIRED', method: 'VAC_HOLD30', pnl: 20, exitPx: 30012 });
+  const dt = decideTurnExit({ direction: -1, entry_open: 30000, fwd30: 12, net_nostop: 10, net_stop25: 10, exit_note: 'hold' }, { entryFilled: false, guardShadow: true });
+  assert.deepEqual(dt, { resolution: 'TIME_EXPIRED', method: 'TURN_HOLD30', pnl: 20, exitPx: 29988 });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

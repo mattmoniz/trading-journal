@@ -2,6 +2,7 @@
 // ALWAYS rolled back (a committed ACTIVE row would be swept into a real simulated order), (3) the resolver/eligibility/entry-prefix wiring. Usage: node scripts/test_amt_tell_orders.mjs
 import assert from 'node:assert/strict';
 import { decideEntry, decideExit, buildInsert, RESOLVE_SQL, AMT_TELL_ORDERS, chooseBook, effectiveTrade, orderStateOf } from '../server/services/amtTellOrders.js';
+import { guardShadowSql } from '../server/services/strategyOrderCore.js';
 import { getClient } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
 import { wantsMarketEntry } from '../server/services/sierraChart/orderSweep.js';
@@ -119,6 +120,33 @@ try {
   const r2 = await client.query(RESOLVE_SQL, [id, 'STOP_HIT', 'TELL_STOP', -22, 29840, '2026-10-29 12:55:00']); assert.equal(r2.rows.length, 0);   // an already-resolved row is never re-resolved
   const fin = (await client.query(`SELECT status, resolution, resolution_method, actual_pnl::float FROM active_setups WHERE id=$1`, [id])).rows[0]; assert.deepEqual(fin, { status: 'RESOLVED', resolution: 'TIME_EXPIRED', resolution_method: 'TELL_FADE', actual_pnl: 152 });
   n += 3; console.log('ok real-schema dry run: insert, dedup, resolve, no double-resolve');
+
+  // J100 rolled-back dry INSERTs for every amtTellOrders skip state -> SHADOW row with GUARD_<STATE>
+  const skipStates = [
+    ['SKIPPED_DEMOTED', 'SIM1_DEMOTED', 'GUARD_SIM1_DEMOTED'],
+    ['SKIPPED_BUSY', 'SKIPPED_BUSY', 'GUARD_SKIPPED_BUSY'],
+    ['SKIPPED_STALE', 'SKIPPED_STALE', 'GUARD_SKIPPED_STALE'],
+    ['SKIPPED_PRICE', 'SKIPPED_PRICE', 'GUARD_SKIPPED_PRICE'],
+    ['SKIPPED_LIQ', 'SKIPPED_LIQ', 'GUARD_SKIPPED_LIQ'],
+    ['SKIPPED_DISARMED', 'SKIPPED_DISARMED', 'GUARD_SKIPPED_DISARMED'],
+    ['SKIPPED_DISABLED', 'SKIPPED_DISABLED', 'GUARD_SKIPPED_DISABLED'],
+    ['SKIPPED_LONG_OFF', 'SKIPPED_LONG_OFF', 'GUARD_SKIPPED_LONG_OFF'],
+  ];
+  for (let i = 0; i < skipStates.length; i++) {
+    const [orderState, reasonArg, expectedReason] = skipStates[i];
+    assert.ok(orderState.length <= 16, `${orderState} fits amt_tell_trades.order_state VARCHAR(16)`);
+    const ts = `2026-10-29 10:15:${String(10 + i).padStart(2, '0')}`;
+    const bSkip = buildInsert({ ...t, entry_at: ts }, tags);
+    const sSql = guardShadowSql(bSkip.sql, reasonArg);
+    assert.ok(sSql, `guardShadowSql valid for ${reasonArg}`);
+    const sIns = await client.query(sSql, bSkip.params);
+    assert.equal(sIns.rows.length, 1);
+    const sRow = (await client.query(`SELECT status, origin_status, suppression_reason FROM active_setups WHERE id=$1`, [sIns.rows[0].id])).rows[0];
+    assert.deepEqual(sRow, { status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: expectedReason });
+    const sr = await client.query(RESOLVE_SQL, [sIns.rows[0].id, 'TIME_EXPIRED', 'TELL_FADE', 42, 29871.5, '2026-10-29 11:00:00']);
+    assert.equal(sr.rows.length, 1);
+  }
+  n += 1; console.log(`ok real-schema dry run: all ${skipStates.length} amtTellOrders skip states insert SHADOW + resolve`);
 } finally { await client.query('ROLLBACK'); client.release(); }
 // exercise every query of one service pass (entries, exits, the stuck and stale checks) against the real schema, but ONLY when it has nothing to act on (no eligible tell rows, no active tell setups): a parse/plan check, no orders possible
 { const c = await getClient(); try {

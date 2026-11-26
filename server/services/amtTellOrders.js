@@ -15,7 +15,7 @@ import { dropToTimeline } from './acdShared.js';
 import { getBetClass } from '../config/setupTypes.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
-import { createStrategyService, RESOLVE_SQL, etMinOf, lastNqClose } from './strategyOrderCore.js';
+import { createStrategyService, RESOLVE_SQL, etMinOf, lastNqClose, guardShadowSql } from './strategyOrderCore.js';
 import { getTellContextStatus } from './tellContextServiceManager.js';
 import { getRthLiquidation, startDayStateRefresher } from './dayStateService.js';
 import { getSim1StepdownState } from './setupEligibility.js';
@@ -142,6 +142,28 @@ async function loadOverride(t) {
 async function flipsToday(tradeDate) { return (await query(`SELECT count(*)::int AS n FROM amt_tell_trades WHERE trade_date = $1 AND order_state = 'LINKED_C'`, [tradeDate])).rows[0].n; }
 async function parityBad(tradeDate) { return (await query(`SELECT count(*)::int AS n FROM tell_shadow_trades WHERE trade_date = $1 AND book = 'A' AND parity_ok = false`, [tradeDate])).rows[0].n > 0; }
 
+async function insertShadowForSkip(t, eff, skipState, suppressionReason) {
+  const validGeom = (Number(eff.direction) === 1 || Number(eff.direction) === -1) && Number.isFinite(Number(eff.entry_price)) && Number.isFinite(Number(eff.stop_price));
+  if (!validGeom) {
+    await query(`UPDATE amt_tell_trades SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [t.id, skipState]);
+    state.skipped++;
+    return;
+  }
+  const fireTags = await computeFireTags(t.trade_date, 'RTH', etMinOf(t.entry_at));
+  const { sql, params, setupType, entryAt } = buildInsert(eff, fireTags);
+  const shadowSql = guardShadowSql(sql, suppressionReason);
+  if (!shadowSql) {
+    await query(`UPDATE amt_tell_trades SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [t.id, skipState]);
+    state.skipped++;
+    return;
+  }
+  const sIns = await query(shadowSql, params);
+  const sid = sIns.rows[0]?.id ?? (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [t.trade_date, setupType, entryAt])).rows[0]?.id;
+  await query(`UPDATE amt_tell_trades SET order_state = $2, active_setup_id = $3 WHERE id = $1 AND order_state IS NULL`, [t.id, skipState, sid ?? null]);
+  state.skipped++;
+  console.log(`[amtTellOrders] ${setupType} ${skipState} -> SHADOW row setup_id=${sid} (tell #${t.id})`);
+}
+
 async function considerEntries() {
   const rows = (await query(`
     SELECT t.id, t.trade_date::text AS trade_date, t.direction, t.status, t.entry_idx, t.entry_at::text AS entry_at, t.entry_price::float AS entry_price, t.stop_price::float AS stop_price, t.risk_points::float AS risk_points, t.fired_at::text AS fired_at, (EXTRACT(EPOCH FROM (localtimestamp - t.fired_at)) * 1000)::float AS age_ms
@@ -165,12 +187,16 @@ async function considerEntries() {
       ? { action: 'SKIP', state: 'SKIPPED_DISABLED' }
       : decideEntry(eff, { nBars: info.nBars, busy: await isBusy(), lastClose: await lastNqClose(), armed: killSwitch.isArmed(), dayGate: AMT_TELL_ORDERS.dayStateGate?.enabled ? await getRthLiquidation().catch(() => null) : null, longPaused: AMT_TELL_ORDERS.longOrdersPaused?.enabled === true });
     if (decision.action === 'SKIP') {
-      await query(`UPDATE amt_tell_trades SET order_state = $2 WHERE id = $1 AND order_state IS NULL`, [t.id, decision.state]); state.skipped++; continue;
+      await insertShadowForSkip(t, eff, decision.state, decision.state);
+      continue;
     }
     const fireTags = await computeFireTags(t.trade_date, 'RTH', etMinOf(t.entry_at));
     const { sql, params, setupType, entryAt, expiresAt, t1 } = buildInsert(eff, fireTags);
     // Hydrogen J24 QA finding 2 (2026-11-22): a Sim1 step-down DEMOTED type (direction after any flip) never gets an ACTIVE row (orphan rows block other trades via isBusy).
-    if (getSim1StepdownState().demoted.has(setupType)) { await query(`UPDATE amt_tell_trades SET order_state = 'SKIPPED_DEMOTED' WHERE id = $1 AND order_state IS NULL`, [t.id]); state.skipped++; continue; }
+    if (getSim1StepdownState().demoted.has(setupType)) {
+      await insertShadowForSkip(t, eff, 'SKIPPED_DEMOTED', 'SIM1_DEMOTED');
+      continue;
+    }
     const ins = await query(sql, params);
     let id = ins.rows[0]?.id;
     if (!id) id = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [t.trade_date, setupType, entryAt])).rows[0]?.id;   // a crash between insert and link: re-link, never duplicate

@@ -2,6 +2,7 @@
 // transaction ALWAYS rolled back (a committed ACTIVE row would be swept into a real simulated order), (3) the registry/resolver/eligibility/entry-prefix wiring. Usage: node scripts/test_turn_signal_orders.mjs
 import assert from 'node:assert/strict';
 import { decideEntry, decideExit, buildInsert, expiresAtOf, stopOf, RESOLVE_SQL, TURN_ORDERS } from '../server/services/turnSignalOrders.js';
+import { guardShadowSql } from '../server/services/strategyOrderCore.js';
 import { getClient } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
 import { wantsMarketEntry } from '../server/services/sierraChart/orderSweep.js';
@@ -77,7 +78,13 @@ try {
     assert.equal((await client.query(b.sql, b.params)).rows.length, 0);   // the touch-instant dedup makes a repeat a no-op
     assert.equal((await client.query(RESOLVE_SQL, [id, 'TIME_EXPIRED', 'TURN_HOLD30', 20, 27013, '2026-11-05 03:40:00'])).rows.length, 1);
     assert.equal((await client.query(RESOLVE_SQL, [id, 'STOP_HIT', 'TURN_STOP', -27, 26976, '2026-11-05 03:41:00'])).rows.length, 0);   // never re-resolved
-    n += 1; console.log(`ok real-schema dry run ${track}: insert (${row.setup_type}, stop ${row.stop_level}, expires ${row.expires_at}), dedup, resolve, no double-resolve`);
+    const bSkip = buildInsert({ ...e, fired_at: `2026-11-05 ${track === 'GBX' ? '03:15:04' : '10:15:04'}` }, tags);
+    const sIns = await client.query(guardShadowSql(bSkip.sql, 'SKIPPED_BUSY'), bSkip.params);
+    assert.equal(sIns.rows.length, 1);
+    const sRow = (await client.query(`SELECT status, origin_status, suppression_reason FROM active_setups WHERE id=$1`, [sIns.rows[0].id])).rows[0];
+    assert.deepEqual(sRow, { status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_BUSY' });
+    assert.equal((await client.query(RESOLVE_SQL, [sIns.rows[0].id, 'TIME_EXPIRED', 'TURN_HOLD30', 20, 27013, '2026-11-05 03:55:00'])).rows.length, 1);
+    n += 1; console.log(`ok real-schema dry run ${track}: insert (${row.setup_type}, stop ${row.stop_level}, expires ${row.expires_at}), dedup, resolve, no double-resolve, + SHADOW skip`);
   }
 } finally { await client.query('ROLLBACK'); client.release(); }
 // every query of the service's reconcile/exit/entry passes, read-only parse+plan check against the real schema
