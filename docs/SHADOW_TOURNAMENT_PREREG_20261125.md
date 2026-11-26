@@ -121,3 +121,8 @@ Because **0 forward sessions** have been scored yet (forward clock starts `2026-
    - **Fast-clock slots:** `B2` (`b2_prop_core`: `s2_zero_tuition` + `$400` causal p95 cap, promoted from benchmark to challenger slot) and `B3` (`no_offday_s2`: Champion without off-for-the-day).
    - **Slow-clock slots:** `B4` (`refire_cooldown_med_hold`: Refire Cooldown) and `B5` (`e1_allclear_q060`: E1 All-Clear `q_clear=0.60`).
    - **Queue (`scripts/fire_sim/tournament_queue.json`):** `phase2_signal_skip_gbm` (`signal_skip` using `signal_skip_oos_rows.parquet` in replay and `signal_skip_tags.jsonl` forward) and placeholder `bar_duration_large_trade` (not built yet; skipped until implemented).
+
+## Amendment 2 (2026-11-26, still before the first forward session; Claude, J106 audit)
+
+- `B_RAND` now randomizes by DAY, not by fire: per unit it keeps B0's number of ON days and per-day take counts and draws the ON days at random from the unit's fire-days (first k fires of each drawn day). Reason: B0 decides by day, so the fire-level band was too narrow (B0 1.5th pct fire-level vs 4.0th day-level, replay 2026-07-09..11-25).
+- New queued challenger `tier_select_slow_units` (layer day_switch, fast clock): unit ON for a session iff its causal trailing-window tier (shadow net > 0 with the rate-scaled floor, `compute_causal_unit_stats_by_day`) is 1 or 2; no day-by-day timing. Replay context only (not scored): +$2,405.8 vs B0 on 1,198 disagreed fires / 99 days, jackknife +$773.8, chronological thirds +$1,139 / +$553 / +$713. It enters a slot only through the normal queue; promotion only on the forward rules of Amendment 1.

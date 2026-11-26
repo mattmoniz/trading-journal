@@ -71,6 +71,18 @@
       "description": "Per-fire causal Phase 2 GBM skip (PRIMARY_Q=0.85, J88). Replay masks from scratch/fire_sim/signal_skip_oos_rows.parquet (skip_P2_GBM); forward masks from scratch/onoff_journal/signal_skip_tags.jsonl (would_skip_gbm)."
     },
     {
+      "id": "tier_select_slow_units",
+      "name": "B0 with slow setup choice (no day timing)",
+      "layer_type": "day_switch",
+      "replaces_layer": "day_switch",
+      "clock": "fast",
+      "implemented": true,
+      "params": {
+        "day_switch": "tier_select"
+      },
+      "description": "Replaces S2's day-by-day on/off with the causal trailing-window tier (unit ON while its 60-day shadow net > 0 with the rate-scaled floor). Added by Claude 2026-11-26 after the J106 audit: B0 sat at the 2.8th pct of a day-level matched placebo, i.e. its unit choice helps but its day timing hurts (claim b0_s2_day_timing_worse_than_matched_random_replay)."
+    },
+    {
       "id": "bar_duration_large_trade",
       "name": "B0 + Bar-Duration & Large-Trade Gate",
       "layer_type": "signal_skip",

@@ -699,7 +699,21 @@ def simulate_book(
 
     ds_mode = spec.get('day_switch', 's2')
     env_gate = spec.get('env_gate')
-    day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, env_gate)
+    if ds_mode == 'tier_select':
+        # Slow unit selection without day-by-day timing (Claude 2026-11-26, J106 audit finding:
+        # B0's day timing sat at the 2.8th pct of a day-level matched placebo). A unit is ON for a
+        # session when its causal trailing-window tier (compute_causal_unit_stats_by_day: shadow
+        # net > 0 with the rate-scaled floor) is 1 or 2; reuses the tier machinery (cv-079).
+        udirs_t = df['unit_dir'].astype(str).values
+        dates_t = df['eff_session_date'].astype(str).values
+        day_mask = np.array([
+            int((unit_stats.get((udirs_t[i], dates_t[i])) or {}).get('tier', 3)) <= 2
+            for i in range(len(df))
+        ], dtype=bool)
+        day_reasons = np.full(len(df), 'TAKEN', dtype=object)
+        day_reasons[~day_mask] = 'DAY_BENCHED'
+    else:
+        day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, env_gate)
 
     prop_lim = spec.get('prop_risk_limit')
     prop_blocked = np.zeros(n, dtype=bool)
@@ -860,7 +874,7 @@ def compute_book_metrics(df, mask):
 
 
 def simulate_random_placebo(df, mask_b0, n_seeds=N_RAND_SEEDS, seed_base=RAND_SEED):
-    """Matched-rate random placebo matching B0's per-unit take count across 200 seeds."""
+    """Day-level matched placebo: per unit, B0's ON-day count and per-day take counts on random fire-days (200 seeds)."""
     if len(df) == 0:
         return {
             'net': 0.0, 'net_p10': 0.0, 'net_p90': 0.0,
@@ -879,12 +893,22 @@ def simulate_random_placebo(df, mask_b0, n_seeds=N_RAND_SEEDS, seed_base=RAND_SE
     day_codes = np.array([day_map[d] for d in dates], dtype=np.int64)
     n_days = len(uniq_days)
 
+    # Day-level matched placebo (Claude 2026-11-26 audit): B0 decides by DAY, so a fire-level
+    # shuffle gives a band that is too narrow. Per unit keep B0's number of ON days and its
+    # per-day take counts; draw the ON days at random from the unit's fire-days and take the
+    # first k fires of each drawn day (off-day / DLL truncate from the start of a day too).
     udirs = df['unit_dir'].astype(str).values
     unit_groups = []
     for u in sorted(set(udirs.tolist())):
         idxs = np.flatnonzero(udirs == u)
-        k_u = int(m0[idxs].sum())
-        unit_groups.append((idxs, k_u))
+        if int(m0[idxs].sum()) == 0:
+            continue
+        u_days = day_codes[idxs]
+        fire_days = np.unique(u_days)
+        on_days = np.unique(u_days[m0[idxs]])
+        ks = np.array([int((m0[idxs] & (u_days == dc)).sum()) for dc in on_days], dtype=np.int64)
+        by_day = {int(dc): idxs[u_days == dc] for dc in fire_days}
+        unit_groups.append((fire_days, ks, by_day))
 
     nets = np.zeros(n_seeds, dtype=float)
     dds = np.zeros(n_seeds, dtype=float)
@@ -894,13 +918,10 @@ def simulate_random_placebo(df, mask_b0, n_seeds=N_RAND_SEEDS, seed_base=RAND_SE
     for s in range(n_seeds):
         rng = np.random.default_rng(int(seed_base) + s)
         m = np.zeros(len(df), dtype=bool)
-        for idxs, k_u in unit_groups:
-            if k_u <= 0:
-                continue
-            if k_u >= len(idxs):
-                m[idxs] = True
-            else:
-                m[rng.choice(idxs, size=k_u, replace=False)] = True
+        for fire_days, ks, by_day in unit_groups:
+            pick = rng.choice(fire_days, size=len(ks), replace=False)
+            for dc, k in zip(pick, rng.permutation(ks)):
+                m[by_day[int(dc)][:int(k)]] = True
         daily_s = np.bincount(day_codes, weights=np.where(m, ys, 0.0), minlength=n_days)
         cum_s = np.cumsum(daily_s)
         peaks = np.maximum.accumulate(np.insert(cum_s, 0, 0.0))[1:]

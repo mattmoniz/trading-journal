@@ -21,6 +21,7 @@ bm=T.compute_blind_mask(work)
 specs={'B0':dict(T.DEFAULT_CHAMPION_SPEC)}
 specs['B1']=dict(specs['B0'],day_switch='s2_zero_tuition')
 specs['B3']=dict(specs['B0'],intraday_brake='none')
+specs['TIER']=dict(specs['B0'],day_switch='tier_select')
 specs['ALLON']=dict(specs['B0'],day_switch='none',intraday_brake='none',allow_demoted=True,exempt_frozen=False)
 rep=(work['eff_session_date'].astype(str)<'2026-11-27').values
 M={};R={}
@@ -29,26 +30,12 @@ for k,s in specs.items():
 y=work['y'].values; u=work['unit_dir'].astype(str).values; stp=work['setup_type'].astype(str).values
 for k in M: print(k,'trades',int(M[k][rep].sum()),'net',round(y[rep&M[k]].sum(),2))
 print('B1 vs B3 same mask?', np.array_equal(M['B1'],M['B3']), 'overlap', int((M['B1']&M['B3']&rep).sum()))
-# analytic expectation of matched-rate random
-m0=M['B0']&rep; tot=0; rows=[]
-for uu in np.unique(u[rep]):
-    idx=rep&(u==uu); n=idx.sum(); k=(m0&idx).sum()
-    if k==0: continue
-    exp=k/n*y[idx].sum(); act=y[m0&idx].sum(); tot+=exp
-    rows.append((uu,int(n),int(k),round(exp,1),round(act,1),round(act-exp,1)))
-print('analytic E[rand] replay =',round(tot,1),' B0 =',round(y[m0].sum(),1))
-df=pd.DataFrame(rows,columns=['unit','n','k','exp','act','diff']).sort_values('diff')
-print(df.head(12).to_string()); print(df.tail(6).to_string())
 
-tell=pd.Series(stp).str.startswith('AMT_TELL_').values
-print('tell taken', int((m0&tell).sum()),'of',int((rep&tell).sum()),'$',round(y[m0&tell].sum(),1),'| non-tell B0 $',round(y[m0&~tell].sum(),1))
-print(pd.Series(R['B0'][rep]).value_counts().to_string())
-b1o=M['B1']&~M['B3']&rep; b3o=M['B3']&~M['B1']&rep
-print('B1-only',int(b1o.sum()),round(y[b1o].sum(),2),' B3-only',int(b3o.sum()),round(y[b3o].sum(),2))
-
-c1=pd.Series(np.where(M['B1']&rep,y,0)).groupby(d if 'd' in dir() else work['eff_session_date'].astype(str).values).sum().cumsum()
-c3=pd.Series(np.where(M['B3']&rep,y,0)).groupby(work['eff_session_date'].astype(str).values).sum().cumsum()
-dd=pd.DataFrame({'B1':c1,'B3':c3}); dd['diff']=dd.B1-dd.B3
-print(dd.iloc[::10].round(1).to_string()); print(dd.tail(4).round(1).to_string())
-print('days where cum equal:', int((dd['diff'].abs()<0.01).sum()), 'of', len(dd))
-print('y dup check: n unique ids', work['id'].nunique(), 'rows', len(work))
+m0=M['B0']&rep
+r=T.simulate_random_placebo(work[rep].reset_index(drop=True), m0[rep])
+print('B_RAND day-level: median',r['net'],'P10/P90',r['net_p10'],r['net_p90'],'B0 pct',r['b0_net_pct'])
+mt=M['TIER']&rep; print('TIER vs B0 disagreed', int((mt!=m0).sum()), 'delta', round(y[mt].sum()-y[m0].sum(),1))
+ds=pd.Series(np.where(mt,y,0)-np.where(m0,y,0)).groupby(work['eff_session_date'].astype(str).values).sum()
+ds=ds[ds!=0]; print('dis days',len(ds),'best day',round(ds.max(),1),'jackknife',round(ds.sum()-ds.max(),1))
+# chronological thirds
+for part in np.array_split(ds.index.values,3): print(' third',part[0],part[-1],round(ds.loc[part].sum(),1))

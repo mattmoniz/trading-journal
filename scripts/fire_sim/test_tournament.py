@@ -327,12 +327,18 @@ class TestTournamentV2(unittest.TestCase):
         self.assertIsNotNone(state['champion']['env_gate'])
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'phase2_signal_skip_gbm')
 
-        # Promote B5 again -> queue has only placeholder left, so slot becomes OPEN
+        # Promote B5 again -> pulls tier_select_slow_units (Amendment 2 queue entry)
         state, promo2 = T.apply_promotion(state, 'B5', '2026-12-28', queue_cfg=qcfg)
         self.assertEqual(promo2['promoted_id'], 'phase2_signal_skip_gbm')
         self.assertIsNotNone(state['champion']['signal_skip'])
         self.assertIsNone(state['champion']['env_gate'])
         self.assertEqual(T._active_layer_count(state['champion']), 3)
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'tier_select_slow_units')
+
+        # Promote B5 a third time -> day_switch replaced by tier_select; only placeholder left -> OPEN
+        state, promo3 = T.apply_promotion(state, 'B5', '2027-01-08', queue_cfg=qcfg)
+        self.assertEqual(promo3['promoted_id'], 'tier_select_slow_units')
+        self.assertEqual(state['champion']['day_switch'], 'tier_select')
         self.assertEqual(state['slots']['B5']['status'], 'OPEN')
         self.assertIsNone(state['slots']['B5']['challenger'])
 
@@ -346,7 +352,7 @@ class TestTournamentV2(unittest.TestCase):
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
         self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 1)
+        self.assertEqual(res['queueRemaining'], 2)  # phase2 + tier_select (Amendment 2)
         self.assertEqual(res['queuePlaceholders'], 1)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
