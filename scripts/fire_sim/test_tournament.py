@@ -333,18 +333,18 @@ class TestTournamentV2(unittest.TestCase):
         state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state.json', queue_cfg=qcfg, persist=False)
         self.assertEqual(tuple(state['slots'].keys()), ('B2', 'B3', 'B4', 'B5'))
         self.assertEqual(state['slots']['B2']['clock'], 'fast')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'vix1d_regime_standdown')   # Amendment 4
+
+        # Promote the stand-down -> env_gate = regime stand-down; pulls e1 (moved back to the queue front)
+        state, promo = T.apply_promotion(state, 'B5', '2026-12-18', queue_cfg=qcfg)
+        self.assertEqual(promo['promoted_id'], 'vix1d_regime_standdown')
+        self.assertEqual(state['champion']['env_gate'], {'type': 'vix1d_standdown'})
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'e1_allclear_q060')
 
-        # Promote B5 -> pulls vix1d_regime_standdown (Amendment 3, first in queue)
-        state, promo = T.apply_promotion(state, 'B5', '2026-12-18', queue_cfg=qcfg)
-        self.assertEqual(promo['promoted_id'], 'e1_allclear_q060')
-        self.assertIsNotNone(state['champion']['env_gate'])
-        self.assertEqual(state['slots']['B5']['challenger']['id'], 'vix1d_regime_standdown')
-
-        # Promote the stand-down -> replaces the env_gate layer (E1 out, regime stand-down in); pulls phase2
+        # Promote E1 -> replaces the env_gate layer with E1; pulls phase2
         state, promo1b = T.apply_promotion(state, 'B5', '2026-12-22', queue_cfg=qcfg)
-        self.assertEqual(promo1b['promoted_id'], 'vix1d_regime_standdown')
-        self.assertEqual(state['champion']['env_gate'], {'type': 'vix1d_standdown'})
+        self.assertEqual(promo1b['promoted_id'], 'e1_allclear_q060')
+        self.assertEqual(state['champion']['env_gate']['type'], 'e1')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'phase2_signal_skip_gbm')
 
         # Promote B5 again -> pulls tier_select_slow_units (Amendment 2 queue entry)
@@ -379,7 +379,7 @@ class TestTournamentV2(unittest.TestCase):
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
         self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 4)  # vix stand-down + phase2 + tier_select + bar_duration
+        self.assertEqual(res['queueRemaining'], 4)  # e1 + phase2 + tier_select + bar_duration (Amendment 4)
         self.assertEqual(res['queuePlaceholders'], 0)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')

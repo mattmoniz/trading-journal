@@ -45,30 +45,30 @@
       "description": "Count at most 1 taken fire per unit_dir per N_u(d) minutes (N_u = causal trailing-60d median closed hold time; slow-clock slot)."
     },
     "B5": {
+      "id": "vix1d_regime_standdown",
+      "name": "B0 + stand down on high VIX1D/VIX days",
+      "layer_type": "env_gate",
+      "replaces_layer": "env_gate",
+      "clock": "slow",
+      "params": {
+        "env_type": "vix1d_standdown"
+      },
+      "description": "No new non-exempt fire on sessions whose latest prior close has VIX1D/VIX in the top third of its trailing 60 closes (same flag as ODTE's wide-range day). From the J108 audit: B0 lost -$4,327 on 474 trades on those days vs -$827 on 747 otherwise; replay ctx +$3,932 vs B0 (jackknife +$2,541, CI80 [-1,975, +9,683], thirds -56/+3,196/+792). Lead only (prereg Amendment 3). In slot B5 from 2026-11-27 (user go 2026-11-26, Amendment 4).",
+      "slot_start_date": "2026-11-27"
+    }
+  },
+  "queue": [
+    {
       "id": "e1_allclear_q060",
       "name": "B0 + E1 All-Clear",
       "layer_type": "env_gate",
       "replaces_layer": "env_gate",
       "clock": "slow",
-      "slot_start_date": "2026-11-26",
       "params": {
         "q_clear": 0.6
       },
-      "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1; slow-clock slot)."
-    }
-  },
-  "queue": [
-    {
-      "id": "vix1d_regime_standdown",
-      "name": "B0 + stand down on high VIX1D/VIX days",
-      "layer_type": "env_gate",
-      "replaces_layer": "env_gate",
-      "clock": "fast",
-      "implemented": true,
-      "params": {
-        "env_type": "vix1d_standdown"
-      },
-      "description": "No new non-exempt fire on sessions whose latest prior close has VIX1D/VIX in the top third of its trailing 60 closes (same flag as ODTE's wide-range day). From the J108 audit: B0 lost -$4,327 on 474 trades on those days vs -$827 on 747 otherwise; replay ctx +$3,932 vs B0 (jackknife +$2,541, CI80 [-1,975, +9,683], thirds -56/+3,196/+792). Lead only (prereg Amendment 3)."
+      "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1; slow-clock slot). Moved out of slot B5 on 2026-11-26 (user go, Amendment 4) for the VIX1D/VIX stand-down; first in queue.",
+      "implemented": true
     },
     {
       "id": "phase2_signal_skip_gbm",
