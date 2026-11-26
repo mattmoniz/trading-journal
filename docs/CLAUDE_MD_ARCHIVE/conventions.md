@@ -132,6 +132,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-126](#cv-126) fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9).
 - [cv-127](#cv-127) After a demote/pause/skip change, verify in the DB that the next event still wrote an active_setups SHADOW row; SKIPPED_DEMOTED wrote none (cv-125).
 - [cv-128](#cv-128) Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire.
+- [cv-129](#cv-129) A UI blind-test list is only a fallback: cards merge unified_account.json blindTypes (from setupEligibility.js); a hardcoded copy missed the 13th stream.
+- [cv-130](#cv-130) Shared JSON writers (learning_monitor.json) merge only their own keys into the CURRENT file (monitorFileMerge.mjs); whole-file rewrites lost keys.
 
 ---
 
@@ -853,3 +855,17 @@ Three traps found 2026-11-22 (Claude, Sunday session), all of which produced wro
 - **Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire.**
 
 2026-11-25: Claude told the user the 0DTE breakout was 'skipped by the $500 cap' because price traded above the opening-range high; no 1-min bar had CLOSED beyond the range, so the close-based rule never fired. Before saying a setup fired, was skipped or would have paid, re-run its exact trigger (close vs wick, bar-start stamps cv-118) on the bars.
+
+<a id="cv-129"></a>
+
+- **A UI blind-test list is only a fallback: cards merge unified_account.json blindTypes (from setupEligibility.js); a hardcoded copy missed the 13th stream.**
+
+Incident 2026-11-26 (J109 review): `PD_LOW_FADE_SHORT` was added to `server/services/setupEligibility.js` SIM_FORWARD_TEST on 2026-11-23 as the 13th blind forward-test stream, but the phone page (`SIM_FORWARD_START_BY_TYPE` in quick-check.html) and the app card (`UnifiedAccountSection.jsx`) still hardcoded the older 12. The tournament masked it correctly (it loads the list from setupEligibility.js), but any of its fires would have shown P&L on both cards; 4 SHADOW fires may have been visible in the timeline / explorer before the fix.
+Rule: a UI-side blind list is only a fallback. The source of truth is setupEligibility.js SIM_FORWARD_TEST (+ ODTE_ORB from 2026-11-25); `scripts/fire_sim/unified_account.py` emits it as `blindTypes` and both cards merge it (`unifiedIsBlind`, `isBlindRow`). When adding a blind stream, check every consumer (`grep -rn SIM_FORWARD_START_BY_TYPE src server/public scripts/lib`).
+
+<a id="cv-130"></a>
+
+- **Shared JSON writers (learning_monitor.json) merge only their own keys into the CURRENT file (monitorFileMerge.mjs); whole-file rewrites lost keys.**
+
+Incident 2026-11-26: the per-minute refreshers (`scripts/argon_vacuum_live/refresh_monitor.mjs`, `scripts/refresh_capitulation_monitor.mjs`) read the whole `public/learning_monitor.json`, spent seconds computing, then wrote their stale copy back; a `learning_monitor_build.mjs` run in between lost its new keys within a minute (a new `setupSituations` key vanished). The nightly build was exposed to the same race.
+Rule: any writer of a shared JSON file that other writers also update must compute first and then merge into the CURRENT file right before the atomic rename, setting only its own keys: use `scripts/lib/monitorFileMerge.mjs` `mergeIntoMonitorFile()`. Never read-modify-write the whole file across an await.

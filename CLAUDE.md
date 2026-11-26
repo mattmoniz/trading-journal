@@ -97,7 +97,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 
 - A real row resting on a basis live wouldn't accept (stale price, fill past order expiry) gets a `*_basis` boolean excluded in REAL_TRADE_FILTER; never delete the row. (cv-001)
 - R-multiple (MFE/risk) only means something when stop and target are a calibrated pair (e.g. OPTIMAL_STOP); meaningless when each is anchored to its own structural level. (cv-002)
-- Two resolvers on different timers race at the same expiry; a setup with its own exit branch in `resolveSetupsByPrice()` must be excluded from the `expireStaleSetups()` backstop for a grace window. (cv-003)
+- Two resolvers race at the same expiry: a setup with its own `resolveSetupsByPrice()` exit branch is excluded from the `expireStaleSetups()` backstop for a grace window. (cv-003)
 - A `setup_type` without `_OVERNIGHT` is not guaranteed RTH-only (e.g. PD_VAH fires in both); split by the `is_rth` column. (cv-004)
 - When matching a real event to a bar-derived level touch, record every touch episode in a session, not just the first. (cv-005)
 - A script that retrains on a sliding window and re-checks significance daily is optional stopping, even if each check is honest. (cv-006)
@@ -159,10 +159,10 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - DAY_TYPE_MANAGED types (IB_BULLISH/IB_BEARISH) staying off SUPPRESS may rest on one borderline bucket; re-read the bucket breakdown, not the headline recommendation. (cv-062)
 - The trade-brief block later overwrites `active.sizeMultiplier` (post-loss protection), clobbering the level-fade IIFE's ~20-factor value; check the order before adding a sizing factor. (cv-063)
 - `sizeMultiplier` (0.10-1.5x) turned into a contract count needs a real floor at zero, not `Math.max(1, ...)`; the user trades exactly 1 MNQ. (cv-064)
-- New setup checklist (also for auditing live ones): run `backtest_setup_status.mjs` + `update_optimal_stops.mjs`; N<20 means SHADOW only; no literal stop/target/WR in `acd.js`; more steps in archive. (cv-065)
+- New/audited setup: run `backtest_setup_status.mjs` + `update_optimal_stops.mjs`; N<20 = SHADOW only; no literal stop/target/WR in `acd.js`. (cv-065)
 - `existingSetup` only stops two simultaneously OPEN rows; the unique index `idx_as_unique_touch_instant` blocks re-inserting the same touch instant after the first resolves. (cv-066)
-- `backtest_unified.js` `detectLevelFades()` used a blanket 10:30-noon window that doesn't match live (first touch 9:34AM-4PM); only same-day-forming levels keep it, and walk-forward checks were added. (cv-067)
-- A `backtest_unified.js` detector matching live's trigger and geometry can still differ (even in sign) from real SETUP_STATUS; check `acd.js` priority-selection candidates before blaming it on a bug. (cv-068)
+- `backtest_unified.js` `detectLevelFades()`'s old 10:30-noon window didn't match live (9:34AM-4PM); only same-day-forming levels keep it. (cv-067)
+- A `backtest_unified.js` detector matching live can still differ (even in sign) from real SETUP_STATUS; check `acd.js` priority-selection candidates first. (cv-068)
 - Any path that terminally closes an `active_setups` row must compute a real `actual_pnl` in the same transaction; don't rely on a separate expiry job to fix it. (cv-069)
 - A record whose entry price differs from its trigger price needs an explicit did-it-fill check before scoring; stop/target checks alone let price jump past both. (cv-070)
 - A string written to a short VARCHAR(N) column (`resolution_method` 20, `status` 10, `origin_status` 12, `signal_type` 30) must fit; an overflow throws and crashes the whole poll's row loop. (cv-071)
@@ -187,7 +187,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - `acd.js` block scoping: `liveStats` is `let` inside the level-fade block; anything outside that block (`candidates`, the cand loop) can't see it. (cv-090)
 - `/api/acd/setup-detection` has several early-return branches (Globex, 5-6PM, RTH-main) each building its own `res.json`; add any new response field to every branch. (cv-091)
 - `getCanonicalLiveStatus()`/`isLiveEligible()` honor `SUPPRESS_ALL_DISABLED` and call dead setups fine; for recommendation or ranking use `computeSuppressionSets()` instead. (cv-092)
-- An eligibility flag set at INSERT (`breakeven_stop_eligible` etc.) may be overridden by a later check in the pipeline; trace every runtime condition before saying a mechanism is or isn't engaging. (cv-093)
+- An INSERT-time eligibility flag (`breakeven_stop_eligible` etc.) can be overridden later; trace every runtime condition first. (cv-093)
 - Level-to-level relationship research needs a same-side control on top of a distance control; a level that 'predicts' many targets is usually a volatility marker. (cv-094)
 - ESLint `no-undef` misses a missing ES module export; after an extraction verify each exported name with a real `import()` in node, not just lint. (cv-095)
 - `getCached()` returns `null` on a miss, never `undefined`; check `cached != null`, never `cached !== undefined`. (cv-096)
@@ -223,6 +223,8 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - fire_sim entry_lo == entry_hi is a LIMIT order; a market entry needs (-1e9, 1e9). (cv-126)
 - After a demote/pause/skip change, verify in the DB that the next event still wrote an active_setups SHADOW row; SKIPPED_DEMOTED wrote none (cv-125). (cv-127)
 - Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire. (cv-128)
+- A UI blind-test list is only a fallback: cards merge unified_account.json blindTypes (from setupEligibility.js); a hardcoded copy missed the 13th stream. (cv-129)
+- Shared JSON writers (learning_monitor.json) merge only their own keys into the CURRENT file (monitorFileMerge.mjs); whole-file rewrites lost keys. (cv-130)
 
 ## Collaboration
 
@@ -251,7 +253,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 - A background `./start.sh` left running after the session ends becomes an orphan supervisor that can silently take the app down; stop it before ending the session. (co-021)
 - Every monitor/forward test/study ships a written next-step tree (confirm/fail/continue) on its card and a failure autopsy in the improvement register; 'not shown' alone is not closure. (co-022)
 - Register every test/variant at its START: prereg, ledger look, claim, register row (next test + retire rule), index rebuild; Stop hook runs check_research_organized.mjs. (co-023)
-- Unsolicited edge search runs as a quarterly queue (docs/CANDIDATE_QUEUE.md): max 8 candidates, charged to the ledger at registration, Holm 0.10, judged on forward days only; explore results are leads. (co-024)
+- Unsolicited edge search = quarterly queue (docs/CANDIDATE_QUEUE.md): max 8, ledger-charged at registration, Holm 0.10, judged on forward days only. (co-024)
 - Never retire an idea on an estimate or prior; park it with a next step. ONE exception: 2 pre-registered nulls, each MDE <= 0.015 ADR20 (~7 pt), retire it (only the user revives). (co-025)
 - Don't probe a repo script with --help: many ignore unknown flags and run for real (sim1_stepdown.mjs wrote rows); read argv first. (co-026)
 
@@ -259,7 +261,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 
 Research/system index: `docs/CLAUDE_MD_ARCHIVE/where_to_look.md` (grep before building); check `docs/OPEN_THREADS.md` + `node scripts/flag_decision.mjs --list` first. Entry points:
 
-- Sierra Chart DTC order placement: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); account via `config/dtc-accounts/*.env`. (wl-015)
+- Sierra DTC orders: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); accounts `config/dtc-accounts/*.env`. (wl-015)
 - Phone page: `server/public/quick-check.html` (`GET /quick-check`, Cloudflare tunnel exact-path allowlist); reads `active_setups`, not `trades`; its Monitor tab = the Monitor & Learning page (cv-110). (wl-023)
 - Level fade alpha engine (suppression, `keepLevels`, sizing): `server/routes/acd.js` ~5205-7300; sizing now `computeSizeMultiplier()` in `server/services/touchQuality.js`. (wl-024)
 - DB: `docs/DB_MIGRATION_PROTOCOL.md` before ALTER / bulk UPDATE / backfill; a `*_backup_*` table gets a `docs/DB_BACKUP_CATALOG.md` entry in the same commit. (wl-067, wl-068)
