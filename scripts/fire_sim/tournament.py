@@ -162,17 +162,30 @@ def compute_blind_mask(df, registry=None):
     return mask
 
 
-def load_p2_skip_set():
+def load_p2_skip_set(version='v1'):
     """Load causal Phase 2 GBM skip fire IDs from replay OOS parquet + forward shadow tags JSONL."""
+    if version not in ('v1', 'v2'):
+        raise ValueError(f'Unknown p2 skip version: {version}')
     skip_ids = set()
-    p_oos = SD.resolve_data_path('scratch/fire_sim/signal_skip_oos_rows.parquet')
+    if version == 'v2':
+        pq_rel = 'scratch/fire_sim/signal_skip_oos_rows_v2.parquet'
+        tag_rel = 'scratch/onoff_journal/signal_skip_tags_v2.jsonl'
+        pq_col_candidates = ('skip_P2_GBM_V2', 'skip_P2_GBM')
+    else:
+        pq_rel = 'scratch/fire_sim/signal_skip_oos_rows.parquet'
+        tag_rel = 'scratch/onoff_journal/signal_skip_tags.jsonl'
+        pq_col_candidates = ('skip_P2_GBM',)
+
+    p_oos = SD.resolve_data_path(pq_rel)
     if os.path.exists(p_oos):
-        o = pd.read_parquet(p_oos, columns=['id', 'skip_P2_GBM'])
-        skip_ids.update(int(x) for x in o.loc[o['skip_P2_GBM'].astype(bool), 'id'])
+        o = pd.read_parquet(p_oos)
+        col = next((c for c in pq_col_candidates if c in o.columns), None)
+        if col is not None and 'id' in o.columns:
+            skip_ids.update(int(x) for x in o.loc[o[col].astype(bool), 'id'])
     seen_paths = set()
     for p_tags in (
-        os.path.join(ROOT, 'scratch', 'onoff_journal', 'signal_skip_tags.jsonl'),
-        SD.resolve_data_path('scratch/onoff_journal/signal_skip_tags.jsonl'),
+        os.path.join(ROOT, tag_rel),
+        SD.resolve_data_path(tag_rel),
     ):
         ap = os.path.abspath(p_tags)
         if ap in seen_paths or not os.path.exists(ap):
@@ -694,6 +707,7 @@ def simulate_book(
     unit_stats,
     sig_class_map=None,
     p2_skip_set=None,
+    p2_v2_skip_set=None,
     bar_dur_skip_set=None,
     blind_mask=None,
     return_reasons=False,
@@ -758,8 +772,11 @@ def simulate_book(
     cd_cfg = spec.get('refire_cooldown')
     ss_cfg = spec.get('signal_skip') or {}
     ss_model = ss_cfg.get('model') if spec.get('signal_skip') else None
-    use_p2 = (ss_model == 'p2_gbm')
-    p2_ids = p2_skip_set if p2_skip_set is not None else set()
+    use_p2 = (ss_model in ('p2_gbm', 'p2_gbm_v2'))
+    if ss_model == 'p2_gbm_v2':
+        p2_ids = p2_v2_skip_set if p2_v2_skip_set is not None else set()
+    else:
+        p2_ids = p2_skip_set if p2_skip_set is not None else set()
     use_bar_dur = (ss_model == 'bar_duration_stress')
     if use_bar_dur:
         bd_ids = bar_dur_skip_set if bar_dur_skip_set is not None else BDF.load_bar_duration_skip_set(df, ss_cfg)
@@ -1435,6 +1452,7 @@ def run_tournament_from_frames(
     state,
     sig_class_map=None,
     p2_skip_set=None,
+    p2_v2_skip_set=None,
     bar_dur_skip_set=None,
     queue_cfg=None,
     forward_start=FORWARD_START,
@@ -1507,6 +1525,7 @@ def run_tournament_from_frames(
             m_b, r_b = simulate_book(
                 work, all_days, bspec, unit_stats,
                 sig_class_map=sig_class_map, p2_skip_set=p2_skip_set,
+                p2_v2_skip_set=p2_v2_skip_set,
                 bar_dur_skip_set=bar_dur_skip_set,
                 blind_mask=blind_mask, return_reasons=True,
             )
@@ -1839,7 +1858,8 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
     fires['vix1d_high_latest'] = vix1d_high_latest_by_session(fires['eff_session_date'])
 
     sig_class_map = build_sig_class_mix_map(fires)
-    p2_skip_set = load_p2_skip_set()
+    p2_skip_set = load_p2_skip_set(version='v1')
+    p2_v2_skip_set = load_p2_skip_set(version='v2')
     queue_cfg = load_queue_config(queue_path)
     state = init_or_load_state(state_path, queue_cfg=queue_cfg, persist=True)
 
@@ -1848,6 +1868,7 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
         state,
         sig_class_map=sig_class_map,
         p2_skip_set=p2_skip_set,
+        p2_v2_skip_set=p2_v2_skip_set,
         queue_cfg=queue_cfg,
         forward_start=FORWARD_START,
         apply_kills=True,

@@ -232,12 +232,27 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(ra[-6:].tolist(), ['TAKEN', 'TAKEN', 'DLL_1K', 'DLL_1K', 'DLL_1K', 'MASKED_BLIND'])
         self.assertEqual(ma[-6:].tolist(), [True, True, False, False, False, False])
 
-        # Phase 2 skip reason code test
+        # Phase 2 skip reason code test (v1 and v2 isolation)
         p2_spec = dict(T.DEFAULT_CHAMPION_SPEC, signal_skip={'model': 'p2_gbm'})
         p2_ids = {int(df.iloc[0]['id'])}
         mp2, rp2 = T.simulate_book(df, all_days, p2_spec, st, p2_skip_set=p2_ids, return_reasons=True)
         self.assertEqual(rp2[0], 'SIGNAL_SKIP_P2')
         self.assertFalse(bool(mp2[0]))
+
+        p2_v2_spec = dict(T.DEFAULT_CHAMPION_SPEC, signal_skip={'model': 'p2_gbm_v2'})
+        p2_v2_ids = {int(df.iloc[1]['id'])}
+        mp2v2, rp2v2 = T.simulate_book(
+            df, all_days, p2_v2_spec, st, p2_skip_set=p2_ids, p2_v2_skip_set=p2_v2_ids, return_reasons=True
+        )
+        self.assertTrue(bool(mp2v2[0]))
+        self.assertEqual(rp2v2[1], 'SIGNAL_SKIP_P2')
+        self.assertFalse(bool(mp2v2[1]))
+
+        # Verify queue entry uses model p2_gbm_v2 and remains implemented: false
+        qcfg = T.load_queue_config()
+        p2_q = next(q for q in qcfg['queue'] if q['id'] == 'phase2_signal_skip_gbm')
+        self.assertFalse(p2_q['implemented'])
+        self.assertEqual(p2_q['params']['model'], 'p2_gbm_v2')
 
     def test_b_rand_reproducibility(self):
         days = pd.bdate_range('2026-10-01', periods=12).strftime('%Y-%m-%d').tolist()
