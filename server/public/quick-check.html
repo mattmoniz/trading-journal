@@ -5271,6 +5271,13 @@ function unifiedLiveToday(u) {
   }
   return { rows, session: td.session };
 }
+// Blind rule for the unified card = scripts/fire_sim/tournament.py compute_blind_mask (all origins, not just real rows):
+// the 12 Sim1 forward-test types from their start, and ODTE_ORB_* from 2026-11-25 (fixed 2026-11-26: intraday leaked ODTE).
+function unifiedIsBlind(setupType, dateStr) {
+  const st = SIM_FORWARD_START_BY_TYPE[setupType];
+  if (st && String(dateStr || '') >= String(st).slice(0, 10)) return true;
+  return String(setupType || '').startsWith('ODTE_ORB_') && String(dateStr || '') >= '2026-11-25';
+}
 function unifiedSlice(u) {
   const types = u.types || [], units = u.units || [], reasons = Array.isArray(u.reasons) ? u.reasons : [];
   const exitMeta = getUnifiedExitMeta(u);
@@ -5278,16 +5285,17 @@ function unifiedSlice(u) {
   if (modelsRange === 'today' && u.todayDecisions && u.todayDecisions.session) {
     const lv = unifiedLiveToday(u);
     let rows = filterModelStreamRows(lv.rows, modelStreamFilter);
-    const blind = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return st && r.realDate >= String(st).slice(0, 10); }).length;
-    rows = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return !(st && r.realDate >= String(st).slice(0, 10)); });
-    return { rows, label: 'LIVE today ' + lv.session + ' (off-for-day approx)', intraday: true, lastDate: lv.session, blind, live: true, exitActive, exitCovered: 0, exitModels: exitMeta.models };
+    const blind = rows.filter(r => unifiedIsBlind(r.setup_type, r.realDate)).length;
+    rows = rows.filter(r => !unifiedIsBlind(r.setup_type, r.realDate));
+    // Phase 2 skip is scored overnight and the exit variants are history only, so neither can act on live fires.
+    return { rows, label: 'LIVE today ' + lv.session + ' (off-for-day approx)', intraday: true, lastDate: lv.session, blind, live: true, exitActive, exitCovered: 0, exitModels: exitMeta.models, p2Cover: 0, exitCoverAny: 0 };
   }
   const epArr = (exitActive && u.exitPnl && Array.isArray(u.exitPnl[exitActive.key])) ? u.exitPnl[exitActive.key] : null;
   let rows = (u.fires || []).map((r, i) => {
     const alt = epArr ? epArr[i] : null;
     const hasAlt = alt != null && Number.isFinite(alt);
     const b0Reason = (r[6] != null && reasons[r[6]]) ? reasons[r[6]] : null;
-    return { date: r[0], time: r[1], setup_type: types[r[2]], code: r[3], pnl: hasAlt ? alt : r[4], exitCovered: hasAlt, unit: units[r[5]], b0Reason };
+    return { idx: i, date: r[0], time: r[1], setup_type: types[r[2]], code: r[3], pnl: hasAlt ? alt : r[4], exitCovered: hasAlt, unit: units[r[5]], b0Reason };
   });
   rows = filterModelStreamRows(rows, modelStreamFilter);
   const dates = [...new Set((u.fires || []).map(r => r[0]))].sort();
@@ -5302,10 +5310,15 @@ function unifiedSlice(u) {
   else { label = 'all (' + (dates[0] || '') + ' to ' + last + ')'; }
   rows = rows.filter(r => (!from || r.date >= from) && (!to || r.date <= to));
   // Blind rule (same as isBlindForwardRow): a Sim1 forward-test type's fires on/after its start stay hidden until its read.
-  const blind = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return st && r.date >= String(st).slice(0, 10); }).length;
-  rows = rows.filter(r => { const st = SIM_FORWARD_START_BY_TYPE[r.setup_type]; return !(st && r.date >= String(st).slice(0, 10)); });
+  const blind = rows.filter(r => unifiedIsBlind(r.setup_type, r.date)).length;
+  rows = rows.filter(r => !unifiedIsBlind(r.setup_type, r.date));
   const exitCovered = rows.reduce((n, r) => n + (r.exitCovered ? 1 : 0), 0);
-  return { rows, label, intraday: from && from === to, lastDate: to, blind, exitActive, exitCovered, exitModels: exitMeta.models };
+  // Coverage in THIS slice, whether or not the chip is on: a chip with nothing to act on is shown disabled with the reason.
+  const selArr = (exitMeta.active && u.exitPnl && Array.isArray(u.exitPnl[exitMeta.active.key])) ? u.exitPnl[exitMeta.active.key] : null;
+  const exitCoverAny = selArr ? rows.filter(r => selArr[r.idx] != null && Number.isFinite(selArr[r.idx])).length : 0;
+  const [p2s, p2e] = String(u.p2Window || '').split('..');
+  const p2Cover = p2s ? rows.filter(r => r.date >= p2s && (!p2e || r.date <= p2e)).length : 0;
+  return { rows, label, intraday: from && from === to, lastDate: to, blind, exitActive, exitCovered, exitModels: exitMeta.models, p2Cover, exitCoverAny };
 }
 function unifiedAccountBox(d) {
   const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;
@@ -5321,21 +5334,30 @@ function unifiedAccountBox(d) {
       + exitModels.map(m => '<option value="' + monEsc(m.key) + '"' + ((sl.exitActive ? sl.exitActive.key : exitModels[0].key) === m.key ? ' selected' : '') + '>' + monEsc(m.label) + '</option>').join('')
       + '</select>'
     : '';
+  const offStyle = ' disabled style="opacity:0.45;cursor:not-allowed"';
+  const exitNone = exitModels.length && !sl.exitCoverAny;
   const exitChip = exitModels.length
-    ? '<button type="button" id="ua-exit-chip" class="mdl-gate-pill ' + (unifiedExitOn ? 'active' : '') + '" onclick="toggleUnifiedExit()">' + (unifiedExitOn ? '&#10003; ' : '') + 'Exit model</button>' + exitSel
+    ? '<button type="button" id="ua-exit-chip" class="mdl-gate-pill ' + (unifiedExitOn && !exitNone ? 'active' : '') + '"' + (exitNone ? offStyle : '') + ' onclick="toggleUnifiedExit()">' + (unifiedExitOn && !exitNone ? '&#10003; ' : '') + 'Exit model</button>' + exitSel
     : '';
+  const p2None = !sl.p2Cover;
+  const p2Range = String(u.p2Window || '').replace('..', ' to ');
+  const noneNotes = [];
+  if (p2None) noneNotes.push('Phase 2 skip: no scores in this range (scored overnight, ' + monEsc(p2Range || 'none yet') + ')');
+  if (exitNone) noneNotes.push('Exit model: no exit variant for these fires (history 07-09 to 11-20 only)');
   const tourn = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.tournament;
   const hasTourn = !!(tourn && !tourn.error && Array.isArray(tourn.books) && tourn.books.length);
   const tournChip = hasTourn
-    ? '<button type="button" id="ua-tourn-chip" class="mdl-gate-pill ' + (unifiedTournamentOpen ? 'active' : '') + '" onclick="toggleUnifiedTournament()">' + (unifiedTournamentOpen ? '&#10003; ' : '') + 'Tournament</button>'
+    ? '<button type="button" id="ua-tourn-chip" class="mdl-gate-pill" style="border-style:dashed" title="Shows or hides the tournament panel below; does not change the account" onclick="toggleUnifiedTournament()">' + (unifiedTournamentOpen ? '&#9662; Hide tournament' : '&#9656; Show tournament') + '</button>'
     : '';
   const chips = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:2px 0 8px;align-items:center">' + UNIFIED_LAYER_META.filter(([b]) => !UNIFIED_LIVE_LAYERS.includes(b)).map(([b, name]) => {
-    const on = !!unifiedLayers[b];
-    return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '" onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
+    const none = b === 4 && p2None;
+    const on = !!unifiedLayers[b] && !none;
+    return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '"' + (none ? offStyle : '') + ' onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
   }).join('') + exitChip + tournChip + '</div>'
+    + (noneNotes.length ? '<div id="ua-chip-none" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">' + noneNotes.join(' &middot; ') + '</div>' : '')
     + (sl.exitActive ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
   const kpis = '<div class="mon-kpi-grid">'
-    + monKpi(mask ? 'With models (= B0)' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden' : ''))
+    + monKpi(mask ? 'With models (= B0)' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden (real + shadow)' : ''))
     + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label))
     + '</div>';
   const sw = (d && d.gates && d.gates.sim1Switch) || (d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.sim1Switch) || u.sim1Switch;

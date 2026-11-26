@@ -76,6 +76,14 @@ function classifySetupKind(setupType) {
   return 'OTHER';
 }
 
+// Blind rule = scripts/fire_sim/tournament.py compute_blind_mask: the 12 Sim1 forward-test types from their
+// start (all origins) and ODTE_ORB_* from 2026-11-25. KEEP IN SYNC with quick-check.html unifiedIsBlind().
+function isBlindRow(setupType, dateStr) {
+  const st = SIM_FORWARD_START_BY_TYPE[setupType];
+  if (st && String(dateStr || '') >= String(st).slice(0, 10)) return true;
+  return String(setupType || '').startsWith('ODTE_ORB_') && String(dateStr || '') >= '2026-11-25';
+}
+
 function filterModelStreamRows(rows, stream) {
   if (stream === 'sim1' || stream === 'all') return rows;
   if (stream === 'sft') return rows.filter((s) => Object.prototype.hasOwnProperty.call(SIM_FORWARD_START_BY_TYPE, s.setup_type));
@@ -146,6 +154,9 @@ const prettyUnit = (x) => String(x || '')
   .replace(/_/g, ' ')
   .replace(/\bGLX\b/, 'Globex');
 
+const disabledChip = { opacity: 0.45, cursor: 'not-allowed' };
+const exitModelCount = (sl) => (Array.isArray(sl?.exitModels) ? sl.exitModels.length : 0);
+
 const chipStyle = (active) => ({
   fontSize: 12,
   fontWeight: 600,
@@ -196,6 +207,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
       const alt = epArr ? epArr[i] : null;
       const hasAlt = alt != null && Number.isFinite(alt);
       return {
+        idx: i,
         b0Reason: (r[6] != null && reasonDict[r[6]]) ? reasonDict[r[6]] : null,
         date: r[0],
         time: r[1],
@@ -237,15 +249,15 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
     }
 
     rows = rows.filter((r) => (!from || r.date >= from) && (!to || r.date <= to));
-    const blind = rows.filter((r) => {
-      const st = SIM_FORWARD_START_BY_TYPE[r.setup_type];
-      return st && r.date >= String(st).slice(0, 10);
-    }).length;
-    rows = rows.filter((r) => {
-      const st = SIM_FORWARD_START_BY_TYPE[r.setup_type];
-      return !(st && r.date >= String(st).slice(0, 10));
-    });
+    const blind = rows.filter((r) => isBlindRow(r.setup_type, r.date)).length;
+    rows = rows.filter((r) => !isBlindRow(r.setup_type, r.date));
     const exitCovered = rows.reduce((n, r) => n + (r.exitCovered ? 1 : 0), 0);
+    // Coverage in this slice whether or not the chip is on (a chip with nothing to act on is shown disabled).
+    const selExit = exitModels.find((m) => m.key === exitKey) || exitModels[0] || null;
+    const selArr = selExit && unified.exitPnl && Array.isArray(unified.exitPnl[selExit.key]) ? unified.exitPnl[selExit.key] : null;
+    const exitCoverAny = selArr ? rows.filter((r) => selArr[r.idx] != null && Number.isFinite(selArr[r.idx])).length : 0;
+    const [p2s, p2e] = String(unified.p2Window || '').split('..');
+    const p2Cover = p2s ? rows.filter((r) => r.date >= p2s && (!p2e || r.date <= p2e)).length : 0;
     return {
       rows,
       label,
@@ -255,6 +267,8 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
       exitModels,
       activeExit,
       exitCovered,
+      exitCoverAny,
+      p2Cover,
       fallbackCurve: null,
     };
   }, [unified, exitOn, exitKey, range, stream]);
@@ -300,6 +314,8 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
   const takenPnl = slice?.fallbackCurve ? (unified.replay?.unified || 0) : sumPnl(taken);
   const allPnl = slice?.fallbackCurve ? (unified.replay?.allOn || 0) : sumPnl(rows);
   const sw = sim1Switch || unified.sim1Switch;
+  const p2None = !slice?.fallbackCurve && !slice?.p2Cover;
+  const exitNone = exitModelCount(slice) > 0 && !slice?.fallbackCurve && !slice?.exitCoverAny;
   const exitModels = slice?.exitModels || [];
   const activeExit = slice?.activeExit || null;
 
@@ -357,13 +373,15 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
       {/* Layer + Exit model chips */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '2px 0 8px', alignItems: 'center' }}>
         {UNIFIED_LAYER_META.filter(([b]) => !UNIFIED_LIVE_LAYERS.includes(b)).map(([b, name]) => {
-          const on = Boolean(layers[b]);
+          const none = b === 4 && p2None;
+          const on = Boolean(layers[b]) && !none;
           return (
             <button
               key={b}
               type="button"
+              disabled={none}
               onClick={() => setLayers((prev) => ({ ...prev, [b]: !prev[b] }))}
-              style={chipStyle(on)}
+              style={{ ...chipStyle(on), ...(none ? disabledChip : {}) }}
             >
               {on ? '✓ ' : ''}{name}
             </button>
@@ -372,10 +390,11 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
         {exitModels.length > 0 && (
           <button
             type="button"
+            disabled={exitNone}
             onClick={() => setExitOn((x) => !x)}
-            style={chipStyle(exitOn)}
+            style={{ ...chipStyle(exitOn && !exitNone), ...(exitNone ? disabledChip : {}) }}
           >
-            {exitOn ? '✓ ' : ''}Exit model
+            {exitOn && !exitNone ? '✓ ' : ''}Exit model
           </button>
         )}
         {exitModels.length > 1 && (
@@ -402,6 +421,15 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
           </select>
         )}
       </div>
+
+      {(p2None || exitNone) && (
+        <div style={{ fontSize: 11.5, color: MC.muted, margin: '-4px 0 6px' }}>
+          {[
+            p2None ? `Phase 2 skip: no scores in this range (scored overnight, ${String(unified.p2Window || 'none yet').replace('..', ' to ')})` : null,
+            exitNone ? 'Exit model: no exit variant for these fires (history 07-09 to 11-20 only)' : null,
+          ].filter(Boolean).join(' · ')}
+        </div>
+      )}
 
       {activeExit && (
         <div style={{ fontSize: 11.5, color: MC.muted, margin: '-4px 0 6px' }}>
@@ -459,7 +487,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
           label={mask ? 'With models' : 'No models on'}
           value={money(takenPnl)}
           color={takenPnl >= 0 ? MC.green : MC.red}
-          sub={`${taken.length} of ${rows.length} fires taken${slice?.blind ? ` · 🔒 ${slice.blind} blind fwd hidden` : ''}`}
+          sub={`${taken.length} of ${rows.length} fires taken${slice?.blind ? ` · 🔒 ${slice.blind} blind fwd hidden (real + shadow)` : ''}`}
         />
         <KpiTile
           label="Every setup"
