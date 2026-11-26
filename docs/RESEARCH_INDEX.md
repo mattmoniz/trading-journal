@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-258 documents · 504 looks since 2026-10-25 · 1537 claims since 2026-10-25
+259 documents · 506 looks since 2026-10-25 · 1538 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1399,7 +1399,7 @@ Pre-Registration: Flip-on-Opposite-Fire & Stale-Trade Time-Stop Exits (J110)
 
 ## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
 Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
-- Looks (3): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26)
+- Looks (4): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26)
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
@@ -1407,6 +1407,12 @@ Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & 
 Pre-registration: AMT tell bar-speed skip, forward shadow log (2026-11-26)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
+
+## TIME_IN_TRADE_PREREG_20261126
+Pre-Registration: Time-in-Trade Deep Dive — Causal Landmark Analysis (J113)
+- Looks (1): #563 time_in_trade_20261126 (EXPLORE, 14 tests, 2026-11-26)
+- Claims (1):
+  - `time_in_trade_20261126` [checked / PROVISIONAL]: J113 explore landmark study (2026-07-09..2026-11-25, B0 N=1,114 non-tell filled, 0 parity mismatches, AMT_TELL 64 isolated): RTH holding past 120m is negative (-36.47 USD/tr, N=46, CI80 [-61.45,-9.46]), GLX flat (-2.16 USD/tr); Q3
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
