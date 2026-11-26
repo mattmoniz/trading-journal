@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-254 documents · 498 looks since 2026-10-25 · 1534 claims since 2026-10-25
+255 documents · 499 looks since 2026-10-25 · 1535 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1384,6 +1384,12 @@ Tell Switch 2-Year Explore Backtest — Pre-Registration (2026-11-25)
 VIX spike ONSET event study: does VIX spike BEFORE NQ moves, or WHEN a move finishes? (DRAFT prereg, 2026-11-25)
 - Looks (2): #538 vx_spike_onset_20261125 (EXPLORE, 10 tests, 2026-11-24); #539 vx_spike_onset_20261125 (EXPLORE, 2 tests, 2026-11-24)
 - Claims: none recorded against this doc
+
+## BAR_DURATION_FEATURES_PREREG_20261126
+Pre-Registration: 500V Bar-Duration & Large-Trade Features + Tournament Stress Gate (J107)
+- Looks (1): #556 bar_duration_20261126 (EXPLORE, 1 tests, 2026-11-26)
+- Claims (1):
+  - `bar_duration_large_trade_20261126` [checked / PROVISIONAL]: J107 500V bar-duration + P99 large-trade stress gate (explore look 556, sealed untouched). P1 Unified Pool on Champion B0 (2026-07-09..11-25, 9,759 fires): PRIMARY dur_z<=-1.5 & accel3<0 DOESNT WORK on level fades (-$1,233.85, 57 
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
