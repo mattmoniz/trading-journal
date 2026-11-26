@@ -19,3 +19,11 @@ User: "lets do that [split by direction] but again if a setup is getting run thr
 - `decisions_by_direction.jsonl`: the same frozen day rule (W5/C5/U7) per unit = switching_family x LONG/SHORT x session; next-session ON / BENCHED call.
 - `inday_rule_tags.jsonl`: every clean fire of the last completed session, all families, unit = family x direction x session. Causal class from first_two_tell (J84 spec, RO_2D). BIG loss = a loss larger than the 90th percentile of that dist_pool's losses from PRIOR sessions (needs >= 15 prior losses; causal). A big loss counts as a run-over. `would_turn_off` = blocked by BASE_PLUS_RO1 (off for the rest of the session after 1 run-over / big loss OR 2 losses in that unit). `random_skip` = seeded random skip of the same count per unit-session (placebo).
 - Read with row 177 at 30 / 60 sessions: mean $ of would_turn_off fires vs random_skip fires vs the rest, both halves; three buckets. Note at registration: on 2026-11-24 the rule would have skipped 121 of 159 signals, so it is aggressive; it is judged against the random arm before any live use.
+
+## Amendment 3 (2026-11-26, Claude; user go for the Sim1 switch 2026-11-25 "Yea add the switch")
+From session 2026-11-27 the journal's day rule is the J95 winner S2 (W5/C5/U7 with fire-count floors scaled to each unit's own
+rolling-60d fire rate, k = 0.75, capped at 15/20; switch_day_replay.simulate_day_switch rate_scaled=True), the SAME rule the live
+Sim1 switch gate and the unified paper account use (one implementation, hr-022). Reason: J94 (look 549) showed the fixed floors
+starve slow units (the tell benched 369/398 days). The 2026-11-25 calls stay as written under W5/C5/U7 (2 sessions); the 11-27
+W5 rows written 11-25 evening were replaced before that session opened (backup in the session scratchpad). Reads count S2 sessions
+from 2026-11-27.
