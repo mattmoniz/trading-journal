@@ -364,36 +364,25 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(state['slots']['B2']['clock'], 'fast')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'vix1d_regime_standdown')   # Amendment 4
 
-        # Promote the stand-down -> env_gate = regime stand-down; pulls e1 (moved back to the queue front)
+        # Amendment 6 queue: tier_select (fast), phase2 (blocked until v2 refit), bar_duration (slow); E1 parked.
+        # Promote the stand-down (slow slot) -> pulls the slow-clock bar_duration first
         state, promo = T.apply_promotion(state, 'B5', '2026-12-18', queue_cfg=qcfg)
         self.assertEqual(promo['promoted_id'], 'vix1d_regime_standdown')
         self.assertEqual(state['champion']['env_gate'], {'type': 'vix1d_standdown'})
-        self.assertEqual(state['slots']['B5']['challenger']['id'], 'e1_allclear_q060')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'bar_duration_large_trade')
 
-        # Promote E1 -> replaces the env_gate layer with E1; pulls phase2
-        state, promo1b = T.apply_promotion(state, 'B5', '2026-12-22', queue_cfg=qcfg)
-        self.assertEqual(promo1b['promoted_id'], 'e1_allclear_q060')
-        self.assertEqual(state['champion']['env_gate']['type'], 'e1')
-        self.assertEqual(state['slots']['B5']['challenger']['id'], 'phase2_signal_skip_gbm')
-
-        # Promote B5 again -> pulls tier_select_slow_units (Amendment 2 queue entry)
+        # Promote bar_duration -> signal_skip layer; next pull falls back to the first implemented item (tier_select)
         state, promo2 = T.apply_promotion(state, 'B5', '2026-12-28', queue_cfg=qcfg)
-        self.assertEqual(promo2['promoted_id'], 'phase2_signal_skip_gbm')
-        self.assertIsNotNone(state['champion']['signal_skip'])
-        self.assertIsNone(state['champion']['env_gate'])
-        self.assertEqual(T._active_layer_count(state['champion']), 3)
+        self.assertEqual(promo2['promoted_id'], 'bar_duration_large_trade')
+        self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'tier_select_slow_units')
 
-        # Promote B5 a third time -> day_switch replaced by tier_select; pulls bar_duration_large_trade (J107)
+        # Promote tier_select -> day switch replaced; phase2 is blocked (implemented: false) and E1 parked -> slot OPEN
         state, promo3 = T.apply_promotion(state, 'B5', '2027-01-08', queue_cfg=qcfg)
         self.assertEqual(promo3['promoted_id'], 'tier_select_slow_units')
         self.assertEqual(state['champion']['day_switch'], 'tier_select')
-        self.assertEqual(state['slots']['B5']['status'], 'RUNNING')
-        self.assertEqual(state['slots']['B5']['challenger']['id'], 'bar_duration_large_trade')
-
-        # Promote B5 a 4th time -> queue exhausted, so slot becomes OPEN
-        state, promo4 = T.apply_promotion(state, 'B5', '2027-01-20', queue_cfg=qcfg)
-        self.assertEqual(promo4['promoted_id'], 'bar_duration_large_trade')
+        # complexity cap: env_gate / refire_cooldown / signal_skip share ONE layer, so bar_duration (signal_skip) replaced the stand-down
+        self.assertIsNone(state['champion']['env_gate'])
         self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
         self.assertEqual(state['slots']['B5']['status'], 'OPEN')
         self.assertIsNone(state['slots']['B5']['challenger'])
@@ -408,8 +397,8 @@ class TestTournamentV2(unittest.TestCase):
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
         self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 4)  # e1 + phase2 + tier_select + bar_duration (Amendment 4)
-        self.assertEqual(res['queuePlaceholders'], 0)
+        self.assertEqual(res['queueRemaining'], 2)  # tier_select + bar_duration (Amendment 6; phase2 blocked, E1 parked)
+        self.assertEqual(res['queuePlaceholders'], 1)   # phase2 blocked until its v2 refit (Amendment 6)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
             self.assertEqual(ch['forward']['n_disagreed'], 0)
