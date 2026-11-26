@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-251 documents · 498 looks since 2026-10-25 · 1534 claims since 2026-10-25
+253 documents · 498 looks since 2026-10-25 · 1534 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1321,10 +1321,22 @@ Sim1 frozen forward test: 0DTE 'brick by brick' opening-range breakout (prereg, 
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
+## ODTE_ORB_WIDE_STOP_PREREG_20261125
+Preregistration: ODTE_ORB Wide-Range Stop Comparison (EXPLORE)
+- Looks (1): #553 odte_orb_wide_stop (EXPLORE, 2 tests, 2026-11-25)
+- Claims (1):
+  - `odte_orb_wide_stop_20261125` [day_blocked / PROVISIONAL]: EXPLORE (look 553, non-sealed 2023-03-01..2025-05-16 + 2026-06-15..2026-11-24, N=221 flagged days, 1 MNQ $2/pt $2 RT comm, $500 daily cap, max 2 tries): V0 Designed (other side of OR): 190d traded, 63 cap skips, 230 tr, net +$1,48
+
 ## ONOFF_SHADOW_JOURNAL_PREREG_20261125
 Forward SHADOW journal: day-level come-and-go switch + level lock (prereg, 2026-11-24 22:15 ET)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
+
+## OVN_ORDERFLOW_200PT_STOP_PREREG_20261125
+Preregistration: OVERNIGHT_ORDERFLOW_* 200-pt ($400) vs 400-pt ($800) Stop (EXPLORE)
+- Looks (1): #552 overnight_orderflow_stop_200pt (EXPLORE, 1 tests, 2026-11-25)
+- Claims (1):
+  - `ovn_orderflow_200pt_stop_20261125` [day_blocked / PROVISIONAL]: EXPLORE (look 552, non-sealed 2023-03-01..2025-05-16 + 2026-06-15..2026-11-24, N=64, 1 MNQ $2/pt $2 RT comm, exit 14:30 ET): 200-pt ($400) stop vs calibrated 400-pt ($800) stop. 400pt: net +$12,564 (+$196.31/tr, WR 53.1%, worst -$
 
 ## R1_RATIO_ROC_GATE_PREREG_20261125
 R1: the user's exact 500V Ratio band (absorption wall) and ROC strength as gauges on real fires (prereg, 2026-11-25)
@@ -1498,6 +1510,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #527 2026-11-24 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #531 2026-11-24 `vx_nq_leadlag_descriptive_20261124` (EXPLORE, 0 tests) prereg: none; script: scratch (vx_nq_leadlag.py); claim: vx_nq_leadlag_descriptive_20261124
 - #545 2026-11-24 `onoff_sweep_past_ideas_20261125` (EXPLORE, 180 tests) prereg: none; script: scripts/fire_sim/onoff_sweep_past_ideas.py; claim: onoff_sweep_past_ideas_20261125_j83_v1
-- #552 2026-11-25 `overnight_orderflow_stop_200pt` (EXPLORE, 1 tests) prereg: docs/OVN_ORDERFLOW_200PT_STOP_PREREG_20261125.md; script: scripts/test_ovn_orderflow_200pt_stop.mjs; claim: j102_ovn_orderflow_200pt_stop_20261125
-- #553 2026-11-25 `odte_orb_wide_stop` (EXPLORE, 2 tests) prereg: docs/ODTE_ORB_WIDE_STOP_PREREG_20261125.md; script: scripts/vx_flow/odte_orb_stop_test.py; claim: j102_odte_orb_wide_stop_20261125
 - #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none

@@ -2,7 +2,7 @@
 """Shadow Self-Improvement Tournament ("The Tournament", JOB J103).
 
 Prereg: docs/SHADOW_TOURNAMENT_PREREG_20261125.md
-Family: shadow_tournament_20261125 (Register Row 185)
+Family: shadow_tournament_20261125 (Register row 187)
 Scope: STRICTLY SHADOW-ONLY. Controls zero live or Sim1 orders.
 
 Evaluates 5 books on the exact same clean candidate fire pool as unified_account.py:

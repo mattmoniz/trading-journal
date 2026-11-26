@@ -2,7 +2,7 @@
 
 - **Job:** J103
 - **Family:** `shadow_tournament_20261125`
-- **Register:** Row 185 (`docs/IMPROVEMENT_REGISTER_20261104.md`)
+- **Register:** row 187 (`docs/IMPROVEMENT_REGISTER_20261104.md`)
 - **Design Input:** `docs/SELF_IMPROVEMENT_LOOP_DESIGN_INPUT_20261125.md`
 - **Script:** `scripts/fire_sim/tournament.py` (nightly after `unified_account.py` in `scripts/msm/nightly.sh`)
 - **Outputs:** `scratch/onoff_journal/tournament.json`, `scratch/onoff_journal/tournament_state.json`, challenger queue `scripts/fire_sim/tournament_queue.json`
