@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-256 documents · 499 looks since 2026-10-25 · 1535 claims since 2026-10-25
+257 documents · 501 looks since 2026-10-25 · 1536 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1387,9 +1387,15 @@ VIX spike ONSET event study: does VIX spike BEFORE NQ moves, or WHEN a move fini
 
 ## BAR_DURATION_FEATURES_PREREG_20261126
 Pre-Registration: 500V Bar-Duration & Large-Trade Features + Tournament Stress Gate (J107)
-- Looks (1): #556 bar_duration_20261126 (EXPLORE, 1 tests, 2026-11-26)
+- Looks (2): #556 bar_duration_20261126 (EXPLORE, 1 tests, 2026-11-26); #557 bar_duration_20261126 (EXPLORE, 2 tests, 2026-11-26)
 - Claims (1):
   - `bar_duration_large_trade_20261126` [checked / PROVISIONAL]: J107 500V bar-duration + P99 large-trade stress gate (explore look 556, sealed untouched). P1 Unified Pool on Champion B0 (2026-07-09..11-25, 9,759 fires): PRIMARY dur_z<=-1.5 & accel3<0 DOESNT WORK on level fades (-$1,233.85, 57 
+
+## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
+Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
+- Looks (1): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26)
+- Claims (1):
+  - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
 ## TELL_BAR_SPEED_SKIP_FORWARD_PREREG_20261126
 Pre-registration: AMT tell bar-speed skip, forward shadow log (2026-11-26)
