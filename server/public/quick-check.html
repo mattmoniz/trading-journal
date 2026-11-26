@@ -5579,6 +5579,7 @@ function unifiedAccountBox(d) {
       + '<span style="font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#38bdf8">Shadow Tournament v2 (' + (tourn.books || []).length + ' books &middot; no orders)</span>'
       + '<span style="font-size:11px;color:var(--dim)">Fwd: ' + fwdWin + (repWin ? ' &middot; Replay: ' + repWin : '') + '</span></div>'
       + '<div style="font-size:11px;color:var(--dim);margin-bottom:6px">' + (tierTxt ? tierTxt + ' &middot; ' : '') + '12 SIM_FORWARD_TEST + 0DTE masked &middot; B0 mirrors Sim1 (AMT_TELL exempt, VACUUM_EXP demoted)</div>'
+      + '<div id="ua-tourn-range" style="font-size:11.5px;color:var(--dim);margin:4px 0 0"></div>'
       + '<canvas id="ua-tourn-chart" class="equity" style="margin:4px 0 8px"></canvas>'
       + '<table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="color:var(--dim);font-size:11px;text-align:right"><th style="text-align:left;padding:2px 4px 4px 0">Book</th><th style="padding:2px 4px 4px">Fwd Net</th><th style="padding:2px 4px 4px">Max DD</th><th style="padding:2px 4px 4px">Prop Score</th><th style="padding:2px 4px 4px">Tr</th><th style="padding:2px 0 4px 4px">Eval / Band</th></tr></thead><tbody>' + bookRows + '</tbody></table>'
       + (chalRows ? '<div style="margin-top:6px;font-size:11px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:.04em">Challengers vs B0 (4 slots: 2 fast / 2 slow &middot; fwd only)</div>' + chalRows : '')
@@ -5632,6 +5633,31 @@ const TOURN_COLORS = {
 function renderTournamentChart(d) {
   const t = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.tournament;
   if (!t || !Array.isArray(t.books) || !document.getElementById('ua-tourn-chart')) return;
+  const cap = document.getElementById('ua-tourn-range');
+  const setCap = (txt) => { if (cap) cap.textContent = txt; };
+  // 2026-11-26 user: the tournament chart follows the Models tab range tabs (Intraday / 1D / 1W / 1M / 1Y / All).
+  // Books are scored nightly, so Intraday and 1D show a completed session from the fire tape (per-fire book masks,
+  // last 31 sessions); 1W+ slice the daily curves and start every book at $0 on the window's first day.
+  if (modelsRange === 'today' || modelsRange === '1d') {
+    const tape = t.fireTape || {};
+    const tdates = Array.isArray(tape.dates) ? tape.dates : [], tbooks = Array.isArray(tape.books) ? tape.books : [], trows = Array.isArray(tape.rows) ? tape.rows : [];
+    if (!tdates.length) { setCap(''); renderUnifiedPnlChart('ua-tourn-chart', [], { times: [], useTime: false, height: 220, emptyText: 'Per-fire book data appears after the nightly run' }); return; }
+    const want = (modelsRange === '1d' && typeof modelsTargetDate === 'string' && tdates.includes(modelsTargetDate)) ? modelsTargetDate : tdates[tdates.length - 1];
+    const di = tdates.indexOf(want);
+    const rows = trows.filter(r => r[0] === di);
+    const keys = rows.map(r => { const tt = new Date(want + 'T12:00:00Z'); if (r[1] >= '18:00') tt.setUTCDate(tt.getUTCDate() - 1); return tt.toISOString().slice(0, 10) + ' ' + r[1]; });
+    const series = tbooks.map((bk, k) => {
+      const meta = t.books.find(b => b.book === bk) || {};
+      const isChamp = bk === 'B0', isBench = meta.role === 'benchmark';
+      let c = 0; const values = rows.map(r => { if ((r[3] >> k) & 1) c += r[2]; return c; });
+      const sp = { label: bk + (isChamp ? ' champion' : ''), values, color: TOURN_COLORS[bk] || '#64748b', lineWidth: isChamp ? 2.8 : (isBench ? 1.1 : 1.7) };
+      if (isBench && bk !== 'B1') sp.dash = [4, 3];
+      return sp;
+    });
+    setCap((modelsRange === 'today' ? 'Intraday: books are scored nightly, so this is the last completed session ' : 'Session ') + want + ' · each book from $0 · B_RAND / B_PROP_EVAL are daily-only');
+    renderUnifiedPnlChart('ua-tourn-chart', rows.length >= 2 ? series : [], { times: keys, useTime: 'datetime', height: 220, showLegend: true, emptyText: 'No book took a fire in session ' + want });
+    return;
+  }
   const stitchCurve = (b, field) => {
     const rep = (b.replay && Array.isArray(b.replay[field])) ? b.replay[field] : [];
     const fwd = (b.forward && Array.isArray(b.forward[field])) ? b.forward[field] : [];
@@ -5640,26 +5666,36 @@ function renderTournamentChart(d) {
   };
   const books = t.books.map(b => ({ b, pts: stitchCurve(b, 'curve'), p10: stitchCurve(b, 'curve_p10'), p90: stitchCurve(b, 'curve_p90') }));
   const b0Entry = books.find(x => x.b.book === 'B0') || books.find(x => x.pts.length);
-  const dates = (b0Entry ? b0Entry.pts : []).map(p => p[0]);
+  const allDates = (b0Entry ? b0Entry.pts : []).map(p => p[0]);
+  const last = allDates[allDates.length - 1] || '';
+  const back = (n) => { const tt = new Date(last + 'T12:00:00Z'); tt.setUTCDate(tt.getUTCDate() - n); return tt.toISOString().slice(0, 10); };
+  const from = modelsRange === 'week' ? back(7) : modelsRange === 'month' ? back(31) : modelsRange === 'year' ? back(366) : '';
+  let start = from ? allDates.findIndex(dd => dd >= from) : 0;
+  if (start < 0) start = allDates.length;
+  const dates = allDates.slice(start);
+  // Rebase: each book starts at $0 on the window's first day (B_PROP_EVAL is its own resetting eval balance, kept as is).
+  const rebase = (pts, b) => { if (!from || b.book === 'B_PROP_EVAL') return pts.slice(start).map(p => p[1]); const base = start > 0 ? pts[start - 1][1] : 0; return pts.slice(start).map(p => p[1] - base); };
   const repLen = (b0Entry && b0Entry.b.replay && Array.isArray(b0Entry.b.replay.curve)) ? b0Entry.b.replay.curve.length : 0;
   const fwdLen = (b0Entry && b0Entry.b.forward && Array.isArray(b0Entry.b.forward.curve)) ? b0Entry.b.forward.curve.length : 0;
-  const series = books.filter(x => x.pts.length === dates.length && dates.length >= 2).map(x => {
+  const series = books.filter(x => x.pts.length === allDates.length && dates.length >= 2).map(x => {
     const isChamp = x.b.book === 'B0' || x.b.role === 'champion';
     const isBench = x.b.role === 'benchmark';
     const sp = {
       label: x.b.book + (isChamp ? ' champion' : (x.b.book === 'B_RAND' ? ' med (P10-90)' : '')),
-      values: x.pts.map(p => p[1]),
+      values: rebase(x.pts, x.b),
       color: TOURN_COLORS[x.b.book] || '#64748b',
       lineWidth: isChamp ? 2.8 : (isBench ? 1.1 : 1.7),
     };
     if (isBench) sp.dash = x.b.book === 'B_PROP_EVAL' ? [2, 2] : [4, 3];
-    if (x.b.book === 'B_RAND' && x.p10.length === dates.length && x.p90.length === dates.length) {
-      sp.band = { lo: x.p10.map(p => p[1]), hi: x.p90.map(p => p[1]), fill: 'rgba(148,163,184,0.12)' };
+    if (x.b.book === 'B_RAND' && x.p10.length === allDates.length && x.p90.length === allDates.length) {
+      sp.band = { lo: rebase(x.p10, x.b), hi: rebase(x.p90, x.b), fill: 'rgba(148,163,184,0.12)' };
     }
     return sp;
   });
-  const boundary = (repLen > 0 && fwdLen > 0) ? { index: repLen, label: 'FWD ' + (t.forwardStart || '2026-11-26'), color: '#f59e0b' } : null;
-  renderUnifiedPnlChart('ua-tourn-chart', series, { times: dates, useTime: false, height: 220, showLegend: true, boundary, emptyText: 'Tournament curves appear after the nightly run' });
+  const bIdx = repLen - start;
+  const boundary = (repLen > 0 && fwdLen > 0 && bIdx > 0 && bIdx < dates.length) ? { index: bIdx, label: 'FWD ' + (t.forwardStart || '2026-11-26'), color: '#f59e0b' } : null;
+  setCap(from ? ('From ' + (dates[0] || from) + ' to ' + last + ' · each book from $0 at the start') : ('All: ' + (allDates[0] || '') + ' to ' + last));
+  renderUnifiedPnlChart('ua-tourn-chart', series, { times: dates, useTime: false, height: 220, showLegend: true, boundary, emptyText: 'Not enough sessions in this range' });
 }
 function renderModelsUnified(d) {
   // 2026-11-25 user: "On the models tab. Have it there" -- the unified paper account lives at the top of the Models tab.

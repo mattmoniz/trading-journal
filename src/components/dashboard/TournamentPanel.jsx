@@ -29,17 +29,50 @@ const BOOK_COLORS = {
   B_ALLON: '#94a3b8', B_RAND: '#cbd5e1', B_PROP_EVAL: '#64748b',
 };
 
-function buildChart(books) {
-  const byDate = {};
-  for (const b of books) {
-    for (const [d, v] of (b.replay?.curve || [])) {
-      (byDate[d] = byDate[d] || { date: d })[b.book] = v;
-    }
-    for (const [d, v] of (b.forward?.curve || [])) {
-      (byDate[d] = byDate[d] || { date: d })[b.book] = v;
-    }
+// Same range rules as quick-check.html renderTournamentChart (KEEP IN SYNC): 1D = per-fire curves of the last
+// completed session from tournament.fireTape (books are scored nightly); 1W / 1M / 1Y = daily curves sliced to the
+// window with every book starting at $0 (B_PROP_EVAL is its own resetting eval balance, kept as is); All = full curves.
+function stitch(b, field) {
+  const rep = Array.isArray(b.replay?.[field]) ? b.replay[field] : [];
+  const fwd = Array.isArray(b.forward?.[field]) ? b.forward[field] : [];
+  const off = b.book === 'B_PROP_EVAL' ? 0 : (rep.length ? rep[rep.length - 1][1] : 0);
+  return rep.concat(fwd.map(([d, v]) => [d, v + off]));
+}
+
+function buildChart(tournament, books, range) {
+  if (range === '1d') {
+    const tape = tournament.fireTape || {};
+    const dates = Array.isArray(tape.dates) ? tape.dates : [];
+    const tb = Array.isArray(tape.books) ? tape.books : [];
+    if (!dates.length) return { data: [], keys: [], caption: '' };
+    const di = dates.length - 1;
+    const day = dates[di];
+    const cum = tb.map(() => 0);
+    const data = (tape.rows || []).filter((r) => r[0] === di).map((r) => {
+      const row = { date: r[1] };
+      tb.forEach((bk, k) => { if ((r[3] >> k) & 1) cum[k] += r[2]; row[bk] = cum[k]; });
+      return row;
+    });
+    return { data, keys: tb, caption: `Session ${day} (books are scored nightly) · each book from $0 · B_RAND / B_PROP_EVAL are daily-only` };
   }
-  return Object.values(byDate).sort((a, b) => a.date.localeCompare(b.date));
+  const pts = books.map((b) => ({ b, pts: stitch(b, 'curve') }));
+  const b0 = pts.find((x) => x.b.book === 'B0') || pts.find((x) => x.pts.length);
+  const allDates = b0 ? b0.pts.map((p) => p[0]) : [];
+  const last = allDates[allDates.length - 1] || '';
+  const back = (n) => { const t = new Date(`${last}T12:00:00Z`); t.setUTCDate(t.getUTCDate() - n); return t.toISOString().slice(0, 10); };
+  const from = range === 'week' ? back(7) : range === 'month' ? back(31) : range === 'year' ? back(366) : '';
+  let start = from ? allDates.findIndex((d) => d >= from) : 0;
+  if (start < 0) start = allDates.length;
+  const data = allDates.slice(start).map((d) => ({ date: d }));
+  const keys = [];
+  for (const { b, pts: p } of pts) {
+    if (p.length !== allDates.length) continue;
+    keys.push(b.book);
+    const base = (from && start > 0 && b.book !== 'B_PROP_EVAL') ? p[start - 1][1] : 0;
+    data.forEach((row, i) => { row[b.book] = p[start + i][1] - base; });
+  }
+  const caption = from ? `From ${data[0]?.date || from} to ${last} · each book from $0 at the start` : `All: ${allDates[0] || ''} to ${last}`;
+  return { data, keys, caption };
 }
 
 function benchmarkExtra(b) {
@@ -53,7 +86,7 @@ function benchmarkExtra(b) {
   return null;
 }
 
-export default function TournamentPanel({ tournament }) {
+export default function TournamentPanel({ tournament, range = 'all' }) {
   if (!tournament) return null;
   if (tournament.error) {
     return <div style={{ ...smallText, color: MC.red }}>Tournament file error: {tournament.error}</div>;
@@ -63,7 +96,7 @@ export default function TournamentPanel({ tournament }) {
   const queueItems = Array.isArray(tournament.queueItems) ? tournament.queueItems : [];
   const promotions = Array.isArray(tournament.promotions) ? tournament.promotions : [];
   const autopsies = Array.isArray(tournament.autopsies) ? tournament.autopsies : [];
-  const chart = buildChart(books);
+  const { data: chart, keys: chartKeys, caption } = buildChart(tournament, books, range);
   const fwdLabel = tournament.forwardWindow
     ? `forward ${tournament.forwardWindow}`
     : `forward starts ${tournament.forwardStart || ''} (no forward sessions yet)`;
@@ -74,7 +107,8 @@ export default function TournamentPanel({ tournament }) {
         Replay {tournament.replayWindow || ''} · {fwdLabel}. Only forward sessions can promote a challenger; replay is context.
       </div>
 
-      {chart.length > 0 && (
+      {caption && <div style={{ ...smallText, fontSize: 11.5 }}>{caption}</div>}
+      {chart.length > 1 && (
         <div style={{ width: '100%', height: 220 }}>
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chart} margin={{ top: 6, right: 12, left: 4, bottom: 2 }}>
@@ -88,8 +122,8 @@ export default function TournamentPanel({ tournament }) {
               />
               <Legend wrapperStyle={{ fontSize: 11 }} />
               <ReferenceLine y={0} stroke={MC.muted} strokeDasharray="3 3" />
-              {tournament.forwardStart && <ReferenceLine x={tournament.forwardStart} stroke="#f59e0b" strokeDasharray="4 4" />}
-              {books.map((b) => (
+              {tournament.forwardStart && range !== '1d' && <ReferenceLine x={tournament.forwardStart} stroke="#f59e0b" strokeDasharray="4 4" />}
+              {books.filter((b) => chartKeys.includes(b.book)).map((b) => (
                 <Line
                   key={b.book}
                   type="monotone"

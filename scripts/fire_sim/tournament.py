@@ -89,6 +89,7 @@ N_RAND_SEEDS = 200
 RAND_SEED = 20261126
 INLINE_FORWARD_FIRE_SESSIONS = 20
 ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5')
+FIRE_TAPE_SESSIONS = 31  # sessions of per-fire book masks kept for the card's 1D / Intraday view
 STATE_VERSION = 2
 
 REASON_CODES = [
@@ -1666,9 +1667,30 @@ def run_tournament_from_frames(
     q_impl = [q for q in q_waiting if q.get('implemented', True) is not False and q.get('status') != 'PLACEHOLDER_NOT_BUILT']
     q_place = [q for q in q_waiting if q not in q_impl]
 
+    # Fire tape (2026-11-26, user: the tournament chart should follow the Models tab's 1D / Intraday range
+    # tabs too): every fire of the last FIRE_TAPE_SESSIONS sessions that at least one per-fire book took,
+    # as [dateIdx, 'HH:MM' (fired, ET), $ LIVE, bookMask]; bit k = tape['books'][k] took it. Same masks as
+    # the book curves (no second implementation). B_RAND / B_PROP_EVAL are daily-only (placebo median /
+    # resetting eval account), so they stay out of the tape.
+    tape_books = [k for k in ('B0', 'B1', *ACTIVE_SLOTS, 'B_ALLON') if masks.get(k) is not None]
+    tape_days = all_days[-FIRE_TAPE_SESSIONS:]
+    tape_day_idx = {d: i for i, d in enumerate(tape_days)}
+    tape_rows = []
+    if tape_books and tape_days:
+        bit_masks = np.zeros(len(work), dtype=np.int64)
+        for k_i, bk in enumerate(tape_books):
+            bit_masks |= (np.asarray(masks[bk], dtype=bool).astype(np.int64) << k_i)
+        w_dates = work['eff_session_date'].astype(str).values
+        w_times = work['fired_ts'].astype(str).str.slice(11, 16).values
+        w_y = work['y'].values.astype(float)
+        for i in np.flatnonzero((bit_masks > 0) & np.isin(w_dates, tape_days)):
+            tape_rows.append([tape_day_idx[w_dates[i]], str(w_times[i]), round(float(w_y[i]), 2), int(bit_masks[i])])
+    fire_tape = {'books': tape_books, 'dates': tape_days, 'rows': tape_rows}
+
     return {
         'version': STATE_VERSION,
         'generatedAt': dt.datetime.now().isoformat(timespec='seconds'),
+        'fireTape': fire_tape,
         'prereg': 'docs/SHADOW_TOURNAMENT_PREREG_20261125.md',
         'forwardStart': forward_start,
         'replayWindow': f"{all_days[0]}..{df_rep['eff_session_date'].max()}" if len(df_rep) else None,

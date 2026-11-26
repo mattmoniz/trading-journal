@@ -604,7 +604,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
         </DetailsToggle>
       )}
 
-      <TournamentPanel tournament={tournament} />
+      <TournamentPanel tournament={tournament} range={range} />
 
       {unified.note && (
         <div style={{ ...smallText, fontSize: 11.5, marginTop: 6 }}>{unified.note}</div>
