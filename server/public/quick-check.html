@@ -5358,7 +5358,7 @@ function unifiedAccountBox(d) {
     + (sl.exitActive ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
   const kpis = '<div class="mon-kpi-grid">'
     + monKpi(mask ? 'With models (= B0)' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden (real + shadow)' : ''))
-    + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label))
+    + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label) + '<br><span style="font-size:11px">one row per touch (no cluster siblings), blind fwd hidden, model P&amp;L (not broker fills)</span>')
     + '</div>';
   const sw = (d && d.gates && d.gates.sim1Switch) || (d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.sim1Switch) || u.sim1Switch;
   const swLine = sw && sw.active

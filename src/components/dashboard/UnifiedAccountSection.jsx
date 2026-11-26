@@ -493,7 +493,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
           label="Every setup"
           value={money(allPnl)}
           color={allPnl >= 0 ? MC.green : MC.red}
-          sub={slice?.label || ''}
+          sub={`${slice?.label || ''} · one row per touch (no cluster siblings), blind fwd hidden, model P&L (not broker fills)`}
         />
       </div>
 
