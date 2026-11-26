@@ -15114,7 +15114,7 @@ CREATE INDEX idx_as_trade_date ON public.active_setups USING btree (trade_date);
 -- Name: idx_as_unique_setup; Type: INDEX; Schema: public; Owner: -
 --
 
-CREATE UNIQUE INDEX idx_as_unique_setup ON public.active_setups USING btree (trade_date, setup_type, COALESCE(status, ''::character varying)) WHERE ((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'SHADOW'::character varying])::text[]));
+CREATE UNIQUE INDEX idx_as_unique_setup ON public.active_setups USING btree (trade_date, setup_type, COALESCE(status, ''::character varying)) WHERE (((status)::text = ANY ((ARRAY['ACTIVE'::character varying, 'SHADOW'::character varying])::text[])) AND (NOT (((origin_status)::text = 'SHADOW'::text) AND (COALESCE(suppression_reason, ''::text) ~~ 'GUARD\_%'::text))));
 
 
 --
