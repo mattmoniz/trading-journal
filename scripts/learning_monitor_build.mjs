@@ -12,6 +12,7 @@ import { simForwardTestSummary } from './lib/simForwardTestSummary.mjs';
 import { capitulationShadowSummary } from './lib/capitulationShadowSummary.mjs';
 import { msmH60WatchSummary } from './lib/msmH60WatchSummary.mjs';
 import { msmHead2ForwardSummary } from './lib/msmHead2ForwardSummary.mjs';
+import { setupSituationsSummary } from './lib/setupSituationsSummary.mjs';
 import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
 import { fireSimSummary } from './lib/fireSimSummary.mjs';
 import { modelRShadowSummary } from './lib/modelRShadowSummary.mjs';
@@ -137,6 +138,7 @@ async function main() {
   out.capitulationShadow = await capitulationShadowSummary();
   try { out.msmH60Watch = await msmH60WatchSummary(); } catch (e) { console.error('msmH60Watch skipped:', e.message); }   // 2026-11-18 60-min model watch-only log (fires only, P&L sealed; cv-112 tolerant)
   try { out.msmHead2Forward = await msmHead2ForwardSummary(); } catch (e) { console.error('msmHead2Forward skipped:', e.message); }   // 2026-11-25 J104 Head 2 self-retraining forward shadow (counts + learning-curve status only; cv-112 tolerant)
+  try { out.setupSituations = setupSituationsSummary(); } catch (e) { console.error('setupSituations skipped:', e.message); }   // 2026-11-26 J108 Part C setup scorecard by situation for the Models card (weekly refresh; cv-112 tolerant)
   out.levelConfluence = await levelConfluenceSummary();
   try { out.fireSimBoard = await fireSimSummary(); } catch (e) { console.error('fireSimBoard skipped:', e.message); }   // 2026-11-18 every-fire tick sim + EB shrinkage leaderboard (cv-112 tolerant)
   try { out.modelRShadow = await modelRShadowSummary(); } catch (e) { console.error('modelRShadow skipped:', e.message); }   // 2026-11-22 J17 Model R shadow sizing counts (cv-112 tolerant)

@@ -514,6 +514,9 @@ run node scripts/ml_unseen_scorecard.mjs
 
 # Forecast learning loop (2026-11-02, docs/FORECAST_SERVICE_20261102.md): counts until the first look at 40 complete forward trading days, then one non-overlapping look per 20 days (challenger vs champion vs PERSIST, promotion rule, decay alarm). Shadow only.
 run /bin/bash scripts/amt_context/forecast_loop_weekly.sh
+# Setup situations scorecard for the Models card (J108 Part C, user 2026-11-26). Ledger look first (hr-023), then rerun to the _latest file.
+run /usr/bin/node scripts/msm/log_look.mjs '{"family":"setup_priority_20261126","dataWindow":"2026-07-09..latest fire_sim LIVE (weekly scorecard refresh)","kind":"EXPLORE","tests":1,"label":"weekly setup situations scorecard refresh","script":"scripts/fire_sim/setup_priority_conflicts.py","prereg":"docs/SETUP_PRIORITY_CONFLICTS_PREREG_20261126.md"}'
+run scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/setup_priority_conflicts.py --window-end "$(date +%F)" --out-json reports/setup_priority_conflicts_latest.json
 
 if [ ${#FAILED_STEPS[@]} -gt 0 ]; then
   echo "=== ${#FAILED_STEPS[@]} step(s) failed:"

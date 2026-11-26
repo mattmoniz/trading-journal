@@ -610,6 +610,7 @@
     <div id="models-range-label" class="range-label"></div>
     <div id="models-unified" style="margin-bottom:14px;"></div>
     <div id="models-head2-forward" style="margin-bottom:10px;"></div>
+    <div id="models-setup-situations" style="margin-bottom:14px;"></div>
 
     <div id="models-decision-funnel" style="margin-bottom:12px;"></div>
 
@@ -739,6 +740,7 @@ const SIM_FORWARD_START_BY_TYPE = {
   PD_SESSION_MID_FADE_SHORT_OVERNIGHT: '2026-11-13 07:55:48',
   CAM_S1_FADE_LONG: '2026-11-13 07:55:48',
   FLOOR_R3_FADE_SHORT: '2026-11-13 07:55:48',
+  PD_LOW_FADE_SHORT: '2026-11-23 00:00:00',   // A30e, 13th stream (J109 2026-11-26: was missing)
 };
 function isBlindForwardRow(s) {
   if (!s || s.origin_status !== 'ACTIVE') return false;
@@ -5273,12 +5275,14 @@ function unifiedLiveToday(u) {
 }
 // Blind rule for the unified card = scripts/fire_sim/tournament.py compute_blind_mask (all origins, not just real rows):
 // the 12 Sim1 forward-test types from their start, and ODTE_ORB_* from 2026-11-25 (fixed 2026-11-26: intraday leaked ODTE).
+let unifiedBlindTypes = {};   // from unified_account.json blindTypes (single source: setupEligibility.js), merged with the page map
 function unifiedIsBlind(setupType, dateStr) {
-  const st = SIM_FORWARD_START_BY_TYPE[setupType];
+  const st = SIM_FORWARD_START_BY_TYPE[setupType] || unifiedBlindTypes[setupType];
   if (st && String(dateStr || '') >= String(st).slice(0, 10)) return true;
   return String(setupType || '').startsWith('ODTE_ORB_') && String(dateStr || '') >= '2026-11-25';
 }
 function unifiedSlice(u) {
+  unifiedBlindTypes = (u && u.blindTypes) || {};
   const types = u.types || [], units = u.units || [], reasons = Array.isArray(u.reasons) ? u.reasons : [];
   const exitMeta = getUnifiedExitMeta(u);
   const exitActive = (unifiedExitOn && exitMeta.active) ? exitMeta.active : null;
@@ -5355,7 +5359,7 @@ function unifiedAccountBox(d) {
     return '<button type="button" class="mdl-gate-pill ' + (on ? 'active' : '') + '"' + (none ? offStyle : '') + ' onclick="toggleUnifiedLayer(' + b + ')">' + (on ? '&#10003; ' : '') + name + '</button>';
   }).join('') + exitChip + tournChip + '</div>'
     + (noneNotes.length ? '<div id="ua-chip-none" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">' + noneNotes.join(' &middot; ') + '</div>' : '')
-    + (sl.exitActive ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
+    + (sl.exitActive && !exitNone ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
   const kpis = '<div class="mon-kpi-grid">'
     + monKpi(mask ? 'With models (= B0)' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden (real + shadow)' : ''))
     + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label) + '<br><span style="font-size:11px">one row per touch (no cluster siblings), blind fwd hidden, model P&amp;L (not broker fills)</span>')
@@ -5697,6 +5701,60 @@ function renderTournamentChart(d) {
   setCap(from ? ('From ' + (dates[0] || from) + ' to ' + last + ' · each book from $0 at the start') : ('All: ' + (allDates[0] || '') + ' to ' + last));
   renderUnifiedPnlChart('ua-tourn-chart', series, { times: dates, useTime: false, height: 220, showLegend: true, boundary, emptyText: 'Not enough sessions in this range' });
 }
+// Setups by situation (2026-11-26, user: "compare setups ... best setups and situations when setups fire"; J108 Part C).
+// History of EVERY fire (not only what the model took), realistic fills; blind forward-test fires hidden upstream; weekly refresh.
+let ssView = 'unit', ssSess = 'all', ssSort = 'net';
+// KEEP IN SYNC with src/components/dashboard/SetupSituationsPanel.jsx SS_VALUE_LABEL (codes from scripts/fire_sim/setup_priority_conflicts.py).
+const SS_VALUE_LABEL = { HIGH_GT67: 'high (top third of 60 days)', MID_33_67: 'middle third', LOW_LT33: 'low (bottom third)', HIGH_GT_P05: 'bigger than usual (> +0.5 sigma)', NORMAL: 'usual', LOW_LT_N05: 'smaller than usual (< -0.5 sigma)',
+  GLX_ASIA: 'Globex Asia', GLX_EUROPE: 'Globex Europe', GLX_PRE_RTH: 'Globex pre-open', RTH_OPEN_IB: 'RTH open / first hour', RTH_MID_AM: 'RTH late morning', RTH_MIDDAY: 'RTH midday', RTH_PM: 'RTH afternoon',
+  BALANCE: 'balance day', TREND: 'trend day', TURBULENT: 'turbulent day', GLX: 'Globex', RTH: 'RTH' };
+const SS_DIM_LABEL = { session: 'Session', tod_bucket: 'Time of day', range_so_far_z: 'Range so far vs usual', vix1d_vix_pct: 'VIX1D/VIX (prior close)', prior_day_type: 'Prior day type' };
+function ssSet(k, v) { if (k === 'view') ssView = v; else if (k === 'sess') ssSess = v; else ssSort = v; if (monitorLast) renderSetupSituations(monitorLast); }
+function renderSetupSituations(d) {
+  const host = document.getElementById('models-setup-situations');
+  if (!host) return;
+  const ss = d && d.learning && d.learning.setupSituations;
+  if (!ss || ss.state !== 'OK') { host.innerHTML = ''; return; }
+  const money = (v) => v == null ? '—' : (v >= 0 ? '+$' : '-$') + Math.abs(Math.round(v)).toLocaleString();
+  const col = (v) => (v == null ? 'var(--dim)' : v >= 0 ? 'var(--green)' : 'var(--red)');
+  const pretty = (x) => String(x || '').replace('LEVEL|VALUE_FADE|', 'Level fades ').replace('LEVEL|GLOBEX_LEVEL|', 'Globex level fades ').replace(/\|/g, ' ').replace(/_/g, ' ').replace(/\bGLX\b/, 'Globex').toLowerCase().replace(/^./, (c) => c.toUpperCase());
+  const sessOf = (r) => r.sess || (String(r.unit || '').endsWith('|GLX') ? 'GLX' : (String(r.unit || '').endsWith('|RTH') ? 'RTH' : ''));
+  const badge = (v) => v === 'CONSISTENT_GAIN' ? '<span style="font-size:10.5px;color:#22c55e;border:1px solid #22c55e55;border-radius:4px;padding:0 4px">steady gain</span>'
+    : v === 'CONSISTENT_LOSS' ? '<span style="font-size:10.5px;color:#ef4444;border:1px solid #ef444455;border-radius:4px;padding:0 4px">steady loss</span>'
+    : '<span style="font-size:10.5px;color:var(--dim);border:1px solid rgba(148,163,184,0.3);border-radius:4px;padding:0 4px">mixed</span>';
+  let rows = (ssView === 'unit' ? ss.units : ss.setups).filter((r) => ssSess === 'all' || sessOf(r) === ssSess);
+  const key = { net: (r) => r.net, per: (r) => r.perTrade, risk: (r) => -(r.p95Loss || 0), steady: (r) => (r.verdict === 'CONSISTENT_GAIN' ? 2 : r.verdict === 'MIXED' ? 1 : 0) * 1e6 + r.net }[ssSort];
+  rows = rows.slice().sort((a, b) => key(b) - key(a));
+  const btn = (k, v, lab, cur) => '<button type="button" class="mdl-gate-pill ' + (cur === v ? 'active' : '') + '" onclick="ssSet(\'' + k + '\',\'' + v + '\')">' + lab + '</button>';
+  const ctrl = '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px">'
+    + btn('view', 'unit', 'Families', ssView) + btn('view', 'setup', 'Setups', ssView) + '<span style="width:8px"></span>'
+    + btn('sess', 'all', 'All', ssSess) + btn('sess', 'RTH', 'RTH', ssSess) + btn('sess', 'GLX', 'Globex', ssSess) + '<span style="width:8px"></span>'
+    + btn('sort', 'net', 'Sort $', ssSort) + btn('sort', 'per', '$/trade', ssSort) + btn('sort', 'steady', 'Steady first', ssSort) + btn('sort', 'risk', 'Lowest risk', ssSort) + '</div>';
+  const line = (r) => '<div style="display:grid;grid-template-columns:1fr auto;gap:6px;font-size:13px">'
+    + '<span style="color:var(--text)">' + monEsc(ssView === 'unit' ? pretty(r.unit) : pretty(r.setup) + (r.sess ? ' (' + r.sess + ')' : '')) + ' ' + badge(r.verdict) + (r.propRisk ? ' <span title="95th-percentile loss above $400" style="font-size:10.5px;color:#f59e0b">big-loss risk</span>' : '') + '</span>'
+    + '<span style="color:' + col(r.net) + ';font-variant-numeric:tabular-nums">' + money(r.net) + '</span></div>'
+    + '<div style="font-size:11.5px;color:var(--dim);font-variant-numeric:tabular-nums">' + r.n + ' trades / ' + r.days + ' days · ' + money(r.perTrade) + '/trade · win ' + Math.round(r.winPct) + '% · avg win ' + money(r.avgWin) + ' / loss ' + money(r.avgLoss) + ' · worst ' + money(r.worst) + ' · 95% loss ' + money(-(r.p95Loss || 0)) + ' · ' + Math.round(r.holdMin || 0) + ' min</div>';
+  const cellsFor = (unit) => {
+    const cs = (ss.cells || []).filter((c) => c.unit === unit);
+    if (!cs.length) return '<div style="font-size:12px;color:var(--dim);padding:4px 0 4px 8px">No situation with 20+ trades yet.</div>';
+    const byDim = {};
+    for (const c of cs) (byDim[c.dim] = byDim[c.dim] || []).push(c);
+    return Object.entries(byDim).map(([dim, list]) => '<div style="padding:4px 0 2px 8px"><div style="font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--dim)">' + monEsc(SS_DIM_LABEL[dim] || dim) + '</div>'
+      + list.sort((a, b) => b.net - a.net).map((c) => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:1px 0"><span>' + monEsc(SS_VALUE_LABEL[c.value] || String(c.value).replace(/_/g, ' ').toLowerCase()) + ' ' + badge(c.verdict) + ' <span style="color:var(--dim);font-size:11.5px">' + c.n + ' tr · ' + money(c.perTrade) + '/tr · win ' + Math.round(c.winPct) + '%</span></span><span style="color:' + col(c.net) + ';font-variant-numeric:tabular-nums">' + money(c.net) + '</span></div>').join('')
+      + '</div>').join('');
+  };
+  const list = rows.length ? rows.map((r, i) => {
+    if (ssView !== 'unit') return '<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,0.1)">' + line(r) + '</div>';
+    const k = 'ss-u-' + r.unit, op = monOpenDets.has(k) ? ' open' : '';
+    return '<details data-det="' + monEsc(k) + '" ontoggle="monTrackDet(this)"' + op + ' style="padding:5px 0;border-top:1px solid rgba(148,163,184,0.1)"><summary style="list-style:none;cursor:pointer">' + line(r) + '</summary>' + cellsFor(r.unit) + '</details>';
+  }).join('') : '<div style="font-size:12.5px;color:var(--dim)">No setups with 20+ trades for this filter.</div>';
+  const asOf = String(ss.generatedAt || '').slice(0, 10), win = Array.isArray(ss.window) ? ss.window.join(' to ') : String(ss.window || '').replace('..', ' to ');
+  host.innerHTML = '<div class="mon-card" style="padding:12px 14px;border:1px solid rgba(148,163,184,0.18);border-radius:10px;background:rgba(15,23,42,0.55)">'
+    + '<div style="font-weight:700;font-size:15px;margin-bottom:2px">Setups by situation</div>'
+    + '<div style="font-size:11.5px;color:var(--dim);margin-bottom:4px">Every fire, realistic fills, ' + monEsc(win) + ' · updated ' + monEsc(asOf) + ' (weekly) · tap a family for its situations</div>'
+    + ctrl + list
+    + '<div style="font-size:11px;color:var(--dim);margin-top:8px">' + monEsc(ss.note || '') + '</div></div>';
+}
 function renderModelsUnified(d) {
   // 2026-11-25 user: "On the models tab. Have it there" -- the unified paper account lives at the top of the Models tab.
   const host = document.getElementById('models-unified');
@@ -5706,6 +5764,7 @@ function renderModelsUnified(d) {
     renderTournamentChart(d);
   }
   renderModelsHead2Forward(d);
+  renderSetupSituations(d);
 }
 function renderUnifiedAccountChart(d) {
   const u = d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.unified;

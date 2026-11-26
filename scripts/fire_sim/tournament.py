@@ -710,6 +710,7 @@ def simulate_book(
 
     ds_mode = spec.get('day_switch', 's2')
     env_gate = spec.get('env_gate')
+    is_vx = bool(env_gate and env_gate.get('type') == 'vix1d_standdown')
     if ds_mode == 'tier_select':
         # Slow unit selection without day-by-day timing (Claude 2026-11-26, J106 audit finding:
         # B0's day timing sat at the 2.8th pct of a day-level matched placebo). A unit is ON for a
@@ -723,16 +724,24 @@ def simulate_book(
         ], dtype=bool)
         day_reasons = np.full(len(df), 'TAKEN', dtype=object)
         day_reasons[~day_mask] = 'DAY_BENCHED'
-    elif env_gate and env_gate.get('type') == 'vix1d_standdown':
-        # Regime stand-down (Claude 2026-11-26, J108 audit lead): no NEW non-exempt fire when the prior close's
-        # VIX1D/VIX sits in the top third of its trailing 60 days (env_allclear 'vix1d_high', causal). Day switch unchanged.
-        day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, None)
+        if env_gate and env_gate.get('type') == 'e1':
+            # J109 fix: E1 used to be dropped silently under tier_select. tier_select has no BENCHED -> ON transition for
+            # E1 to delay, so E1 applies as a plain per-fire all-clear requirement (env_pct >= q_clear) on ON units.
+            q_clear = float(env_gate.get('q_clear', E1_Q_CLEAR))
+            ep = pd.to_numeric(df['env_pct'], errors='coerce').fillna(0.0).values if 'env_pct' in df.columns else np.ones(len(df))
+            wait = day_mask & (ep < q_clear)
+            day_reasons = np.where(wait, 'E1_WAIT', day_reasons).astype(object)
+            day_mask = day_mask & ~wait
+    else:
+        day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, None if is_vx else env_gate)
+    if is_vx:
+        # Regime stand-down (Claude 2026-11-26, J108 audit lead): no NEW non-exempt fire when the latest prior close's
+        # VIX1D/VIX sits in the top third of its 60 prior closes. Applied on top of ANY day switch (J109 fix: it was
+        # silently dropped when combined with tier_select).
         col = 'vix1d_high_latest' if 'vix1d_high_latest' in df.columns else 'vix1d_high'
         hi = (pd.to_numeric(df[col], errors='coerce').fillna(0.0).values >= 1.0) if col in df.columns else np.zeros(len(df), dtype=bool)
         day_reasons = np.where(day_mask & hi, 'REGIME_STANDDOWN', day_reasons).astype(object)
         day_mask = day_mask & ~hi
-    else:
-        day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, env_gate)
 
     prop_lim = spec.get('prop_risk_limit')
     prop_blocked = np.zeros(n, dtype=bool)
@@ -940,6 +949,7 @@ def simulate_random_placebo(df, mask_b0, n_seeds=N_RAND_SEEDS, seed_base=RAND_SE
         by_day = {int(dc): idxs[u_days == dc] for dc in fire_days}
         unit_groups.append((fire_days, ks, by_day))
 
+    counts = np.zeros(n_seeds, dtype=np.int64)
     nets = np.zeros(n_seeds, dtype=float)
     dds = np.zeros(n_seeds, dtype=float)
     pss = np.zeros(n_seeds, dtype=float)
@@ -949,9 +959,26 @@ def simulate_random_placebo(df, mask_b0, n_seeds=N_RAND_SEEDS, seed_base=RAND_SE
         rng = np.random.default_rng(int(seed_base) + s)
         m = np.zeros(len(df), dtype=bool)
         for fire_days, ks, by_day in unit_groups:
-            pick = rng.choice(fire_days, size=len(ks), replace=False)
-            for dc, k in zip(pick, rng.permutation(ks)):
-                m[by_day[int(dc)][:int(k)]] = True
+            # J109 fix: a drawn day with fewer fires than its take count used to be truncated silently (placebo took
+            # ~17% fewer trades than B0). The shortfall now carries to other random days so the count matches B0.
+            perm = rng.permutation(fire_days)
+            used = {}
+            deficit = 0
+            for dc, k in zip(perm[:len(ks)], rng.permutation(ks)):
+                t = min(int(k), len(by_day[int(dc)]))
+                used[int(dc)] = t
+                deficit += int(k) - t
+            for dc in perm:
+                if deficit <= 0:
+                    break
+                room = len(by_day[int(dc)]) - used.get(int(dc), 0)
+                if room > 0:
+                    add = min(room, deficit)
+                    used[int(dc)] = used.get(int(dc), 0) + add
+                    deficit -= add
+            for dc, t in used.items():
+                m[by_day[dc][:t]] = True
+        counts[s] = int(m.sum())
         daily_s = np.bincount(day_codes, weights=np.where(m, ys, 0.0), minlength=n_days)
         cum_s = np.cumsum(daily_s)
         peaks = np.maximum.accumulate(np.insert(cum_s, 0, 0.0))[1:]
@@ -983,7 +1010,8 @@ def simulate_random_placebo(df, mask_b0, n_seeds=N_RAND_SEEDS, seed_base=RAND_SE
         'prop_score': round(float(np.median(pss)), 2),
         'prop_score_p10': round(float(np.percentile(pss, 10.0)), 2),
         'prop_score_p90': round(float(np.percentile(pss, 90.0)), 2),
-        'trades': int(m0.sum()),
+        'trades': int(np.median(counts)) if n_seeds else int(m0.sum()),
+        'trades_b0': int(m0.sum()),
         'fires': int(len(df)),
         'sessions': n_days,
         'seeds': int(n_seeds),

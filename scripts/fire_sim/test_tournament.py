@@ -328,6 +328,35 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(list(m), [False, True])
         self.assertEqual(r[0], 'REGIME_STANDDOWN')
 
+    def test_tier_select_keeps_env_gates_j109(self):
+        df = _make_fire_df([('2026-11-27', '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8)])
+        days = ['2026-11-27']
+        st = {('U|LONG|RTH', '2026-11-27'): {'tier': 1, 'p95_loss': 0.0, 'cooldown_min': 0.0}}
+        base = dict(T.DEFAULT_CHAMPION_SPEC, day_switch='tier_select', intraday_brake='none', dll=None)
+        df['vix1d_high_latest'] = [1.0]
+        m, r = T.simulate_book(df, days, dict(base, env_gate={'type': 'vix1d_standdown'}), st, return_reasons=True)
+        self.assertEqual((bool(m[0]), r[0]), (False, 'REGIME_STANDDOWN'))
+        df['vix1d_high_latest'] = [0.0]
+        df['env_pct'] = [0.2]
+        m, r = T.simulate_book(df, days, dict(base, env_gate={'type': 'e1', 'q_clear': 0.6}), st, return_reasons=True)
+        self.assertEqual((bool(m[0]), r[0]), (False, 'E1_WAIT'))
+        df['env_pct'] = [0.9]
+        m, r = T.simulate_book(df, days, dict(base, env_gate={'type': 'e1', 'q_clear': 0.6}), st, return_reasons=True)
+        self.assertTrue(bool(m[0]))
+
+    def test_b_rand_matches_b0_trade_count_j109(self):
+        specs = []
+        for i, d in enumerate(pd.bdate_range('2026-10-01', periods=10).strftime('%Y-%m-%d')):
+            n = 1 if i % 2 else 5   # uneven fires per day: truncation used to drop trades
+            for j in range(n):
+                specs.append((d, f'10:{10 + j:02d}', f'10:{15 + j:02d}', 10.0 * (j + 1), 'U|LONG|RTH', 0.8))
+        df = _make_fire_df(specs)
+        m0 = np.zeros(len(df), dtype=bool)
+        first_day = df['eff_session_date'].astype(str).values == df['eff_session_date'].astype(str).iloc[0]
+        m0[first_day] = True   # B0 takes all 5 fires of one day
+        out = T.simulate_random_placebo(df, m0, n_seeds=50, seed_base=7)
+        self.assertEqual(out['trades'], int(m0.sum()))
+
     def test_4_slots_and_placeholder_queue_and_one_in_one_out(self):
         qcfg = T.load_queue_config()
         state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state.json', queue_cfg=qcfg, persist=False)

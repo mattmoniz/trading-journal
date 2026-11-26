@@ -60,3 +60,7 @@ outcomes (`net_dollars` of the same `amt_tell_trades` rows).
   amendment and a SHADOW-first week).
 - NOT SHOWN with MDE > explore effect -> keep logging to a second read at 80 flagged fires (pre-registered here).
 - NOT SHOWN with MDE <= explore effect -> park; failure autopsy in the improvement register.
+
+## Clarification (2026-11-26, before the first forward session; J109 review finding 4)
+
+When two consecutive split bars share the same end second (one print split across bars), the shared feature function picks the LAST of them at that second as "the last closed bar", which can be a zero-duration split artifact (seen in 1 of 23 live bar files, 2 pairs). The 2-year explore result (J107 P2) was computed by the SAME function with the SAME cutoff, so the forward log keeps this behaviour unchanged for parity: the forward test must replicate exactly the rule that was tested. Logged here so a read cannot be second-guessed for it.

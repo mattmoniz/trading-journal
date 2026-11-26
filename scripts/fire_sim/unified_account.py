@@ -185,6 +185,10 @@ def summarise(f, all_days):
     return {
         'typeUnit': tu,
         'todayDecisions': {'session': today_sess, 'states': today_dec},
+        # Blind forward-test start dates for the cards (single source: setupEligibility.js SIM_FORWARD_TEST + ODTE_ORB), so a newly added
+        # stream is masked without a page edit (J109 finding 2026-11-26: PD_LOW_FADE_SHORT, the 13th, was missing from both cards).
+        'blindTypes': {**{st: str(meta.get('addedDate'))[:10] for st, meta in dict(T.LB.load_sim_forward_test()).items() if isinstance(meta, dict) and meta.get('addedDate')},
+                       'ODTE_ORB_LONG': '2026-11-25', 'ODTE_ORB_SHORT': '2026-11-25'},
         'p2Window': '2026-09-03..' + (str(f.loc[f['p2_skip'], 'eff_session_date'].max()) if f['p2_skip'].any() else ''),
         'types': types,
         'units': units,

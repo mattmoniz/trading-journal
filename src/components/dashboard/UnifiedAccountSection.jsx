@@ -37,6 +37,7 @@ const SIM_FORWARD_START_BY_TYPE = {
   PD_SESSION_MID_FADE_SHORT_OVERNIGHT: '2026-11-13 07:55:48',
   CAM_S1_FADE_LONG: '2026-11-13 07:55:48',
   FLOOR_R3_FADE_SHORT: '2026-11-13 07:55:48',
+  PD_LOW_FADE_SHORT: '2026-11-23 00:00:00', // A30e, 13th stream (J109 2026-11-26: was missing)
 };
 
 const MARKET_MECHANICS_PREFIXES = [
@@ -78,8 +79,8 @@ function classifySetupKind(setupType) {
 
 // Blind rule = scripts/fire_sim/tournament.py compute_blind_mask: the 12 Sim1 forward-test types from their
 // start (all origins) and ODTE_ORB_* from 2026-11-25. KEEP IN SYNC with quick-check.html unifiedIsBlind().
-function isBlindRow(setupType, dateStr) {
-  const st = SIM_FORWARD_START_BY_TYPE[setupType];
+function isBlindRow(setupType, dateStr, extra = {}) {
+  const st = SIM_FORWARD_START_BY_TYPE[setupType] || extra[setupType];
   if (st && String(dateStr || '') >= String(st).slice(0, 10)) return true;
   return String(setupType || '').startsWith('ODTE_ORB_') && String(dateStr || '') >= '2026-11-25';
 }
@@ -249,8 +250,8 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
     }
 
     rows = rows.filter((r) => (!from || r.date >= from) && (!to || r.date <= to));
-    const blind = rows.filter((r) => isBlindRow(r.setup_type, r.date)).length;
-    rows = rows.filter((r) => !isBlindRow(r.setup_type, r.date));
+    const blind = rows.filter((r) => isBlindRow(r.setup_type, r.date, unified.blindTypes || {})).length;
+    rows = rows.filter((r) => !isBlindRow(r.setup_type, r.date, unified.blindTypes || {}));
     const exitCovered = rows.reduce((n, r) => n + (r.exitCovered ? 1 : 0), 0);
     // Coverage in this slice whether or not the chip is on (a chip with nothing to act on is shown disabled).
     const selExit = exitModels.find((m) => m.key === exitKey) || exitModels[0] || null;
@@ -431,7 +432,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
         </div>
       )}
 
-      {activeExit && (
+      {activeExit && !exitNone && (
         <div style={{ fontSize: 11.5, color: MC.muted, margin: '-4px 0 6px' }}>
           exit variant covers {slice.exitCovered} of {rows.length} fires · {activeExit.label}
         </div>
