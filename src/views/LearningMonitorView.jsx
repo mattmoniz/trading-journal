@@ -292,6 +292,7 @@ export default function LearningMonitorView() {
         <UnifiedAccountSection
           unified={ms?.learning?.onoffShadow?.unified}
           sim1Switch={ms?.gates?.sim1Switch || ms?.learning?.onoffShadow?.sim1Switch}
+          tournament={ms?.learning?.onoffShadow?.tournament}
         />
       </div>
       <div id="oo-box"><OnOffShadowSection board={data.onoffShadow} /></div>

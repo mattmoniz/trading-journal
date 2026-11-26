@@ -11,6 +11,7 @@ import {
   ReferenceLine,
 } from 'recharts';
 import { MC, cardBox, smallText, CardHead, KpiTile, DetailsToggle, numStyle } from './MonitorPrimitives.jsx';
+import TournamentPanel from './TournamentPanel.jsx';
 
 // Unified paper account card (J92/J99, 2026-11-25; cv-049/cv-052/cv-110/cv-112).
 // Matches quick-check.html unifiedAccountBox: layer chips, exit model toggle/select,
@@ -89,11 +90,16 @@ function filterModelStreamRows(rows, stream) {
   return rows;
 }
 
+// KEEP IN SYNC with server/public/quick-check.html UNIFIED_LAYER_META / UNIFIED_LIVE_LAYERS (J106 B0 Sim1 parity).
 const UNIFIED_LAYER_META = [
-  [1, 'Day switch', 'benched today'],
-  [2, 'Off for the day', 'off for the day'],
-  [4, 'Phase 2 skip', 'phase 2 skip'],
+  [1, 'Day switch', 'DAY_BENCHED'],
+  [2, 'Off for the day', 'OFF_FOR_DAY'],
+  [4, 'Phase 2 skip', 'SIGNAL_SKIP_P2'],
+  [8, '$1k DLL', 'DLL_1K'],
+  [16, 'Demoted', 'DEMOTED'],
 ];
+// Layers in the LIVE Sim1 model are always on and have no chip (user 2026-11-26); tested layers stay toggles.
+const UNIFIED_LIVE_LAYERS = [1, 8, 16];
 
 const RANGE_OPTIONS = [
   ['1d', '1D'],
@@ -151,8 +157,8 @@ const chipStyle = (active) => ({
   color: active ? '#e0f2fe' : MC.muted,
 });
 
-export default function UnifiedAccountSection({ unified, sim1Switch }) {
-  const [layers, setLayers] = useState({ 1: true, 2: true, 4: false });
+export default function UnifiedAccountSection({ unified, sim1Switch, tournament }) {
+  const [layers, setLayers] = useState({ 1: true, 2: true, 4: false, 8: true, 16: true });
   const [exitOn, setExitOn] = useState(false);
   const [exitKey, setExitKey] = useState('');
   const [range, setRange] = useState('all');
@@ -185,10 +191,12 @@ export default function UnifiedAccountSection({ unified, sim1Switch }) {
       };
     }
 
+    const reasonDict = Array.isArray(unified.reasons) ? unified.reasons : [];
     let rows = unified.fires.map((r, i) => {
       const alt = epArr ? epArr[i] : null;
       const hasAlt = alt != null && Number.isFinite(alt);
       return {
+        b0Reason: (r[6] != null && reasonDict[r[6]]) ? reasonDict[r[6]] : null,
         date: r[0],
         time: r[1],
         setup_type: types[r[2]],
@@ -348,7 +356,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch }) {
 
       {/* Layer + Exit model chips */}
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, margin: '2px 0 8px', alignItems: 'center' }}>
-        {UNIFIED_LAYER_META.map(([b, name]) => {
+        {UNIFIED_LAYER_META.filter(([b]) => !UNIFIED_LIVE_LAYERS.includes(b)).map(([b, name]) => {
           const on = Boolean(layers[b]);
           return (
             <button
@@ -470,6 +478,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch }) {
       {infoOpen && (
         <div style={{ fontSize: 12, color: MC.muted, margin: '6px 0', lineHeight: 1.45 }}>
           <b>Day switch</b>: each family x direction x session is ON or benched for the day from its recent days (S2 rate-scaled W5/C5/U7, k=0.75, cap 15/20).<br />
+          <b>Always on (live Sim1)</b>: Day switch, $1k daily loss limit, demoted liquidity pulls not taken; AMT tell fires follow their own frozen rules (EXEMPT_FROZEN) under the $1k limit.<br />
           <b>Off for the day</b>: 1 run-over OR 2 losses OR 1 big loss (closed trades only) turns that family off for the rest of the session.<br />
           <b>Phase 2 skip</b>: per-signal model (shadow); only scored from {(unified.p2Window || '').split('..')[0]}. With other models on its effect is approximate.<br />
           {exitModels.length > 0 && (
@@ -519,7 +528,14 @@ export default function UnifiedAccountSection({ unified, sim1Switch }) {
                 style={{ display: 'grid', gridTemplateColumns: '108px 1fr auto', gap: 6, alignItems: 'baseline', padding: '4px 0', borderTop: '1px solid rgba(148,163,184,0.1)', fontSize: 13, ...numStyle }}
               >
                 <span style={{ color: MC.muted, fontSize: 12, whiteSpace: 'nowrap' }}>{stampRow(r)}</span>
-                <span style={{ color: MC.text }}>{niceType(r.setup_type)}</span>
+                <span style={{ color: MC.text }}>
+                  {niceType(r.setup_type)}
+                  {r.b0Reason && (
+                    <span style={{ marginLeft: 6, fontSize: 10.5, fontWeight: 600, color: r.b0Reason === 'TAKEN' ? MC.green : (r.b0Reason === 'EXEMPT_FROZEN' ? '#93c5fd' : MC.muted), border: '1px solid rgba(148,163,184,0.3)', borderRadius: 4, padding: '0 4px' }}>
+                      {r.b0Reason}
+                    </span>
+                  )}
+                </span>
                 <span style={{ color: r.pnl >= 0 ? MC.green : MC.red }}>{money(r.pnl)}</span>
               </div>
             ));
@@ -559,6 +575,8 @@ export default function UnifiedAccountSection({ unified, sim1Switch }) {
           ))}
         </DetailsToggle>
       )}
+
+      <TournamentPanel tournament={tournament} />
 
       {unified.note && (
         <div style={{ ...smallText, fontSize: 11.5, marginTop: 6 }}>{unified.note}</div>
