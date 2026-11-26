@@ -72,15 +72,15 @@
     },
     {
       "id": "phase2_signal_skip_gbm",
-      "name": "B0 + Phase 2 Signal Skip (GBM)",
+      "name": "B0 + Phase 2 Signal Skip (GBM v2)",
       "layer_type": "signal_skip",
       "replaces_layer": "signal_skip",
       "clock": "fast",
       "implemented": false,
       "params": {
-        "model": "p2_gbm"
+        "model": "p2_gbm_v2"
       },
-      "description": "Per-fire causal Phase 2 GBM skip (PRIMARY_Q=0.85, J88). Replay masks from scratch/fire_sim/signal_skip_oos_rows.parquet (skip_P2_GBM); forward masks from scratch/onoff_journal/signal_skip_tags.jsonl (would_skip_gbm). BLOCKED 2026-11-26 until refit on v2 VIX features (J111); re-enable (implemented: true) after the refit.",
+      "description": "Per-fire causal Phase 2 GBM v2 skip on corrected _v2 VIX inputs (PRIMARY_Q=0.85, J114). Replay masks from scratch/fire_sim/signal_skip_oos_rows_v2.parquet (skip_P2_GBM_V2); forward masks from scratch/onoff_journal/signal_skip_tags_v2.jsonl (would_skip_gbm). Wired in tournament.py; implemented kept false pending Claude audit.",
       "status": "BLOCKED_REFIT_V2"
     },
     {
