@@ -59,6 +59,18 @@
   },
   "queue": [
     {
+      "id": "vix1d_regime_standdown",
+      "name": "B0 + stand down on high VIX1D/VIX days",
+      "layer_type": "env_gate",
+      "replaces_layer": "env_gate",
+      "clock": "fast",
+      "implemented": true,
+      "params": {
+        "env_type": "vix1d_standdown"
+      },
+      "description": "No new non-exempt fire on sessions whose latest prior close has VIX1D/VIX in the top third of its trailing 60 closes (same flag as ODTE's wide-range day). From the J108 audit: B0 lost -$4,327 on 474 trades on those days vs -$827 on 747 otherwise; replay ctx +$3,932 vs B0 (jackknife +$2,541, CI80 [-1,975, +9,683], thirds -56/+3,196/+792). Lead only (prereg Amendment 3)."
+    },
+    {
       "id": "phase2_signal_skip_gbm",
       "name": "B0 + Phase 2 Signal Skip (GBM)",
       "layer_type": "signal_skip",

@@ -36,6 +36,7 @@ import sys
 from collections import defaultdict
 
 import numpy as np
+import psycopg2
 import pandas as pd
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -106,6 +107,7 @@ REASON_CODES = [
     'MASKED_BLIND',
     'SIGNAL_SKIP_P2',
     'SIGNAL_SKIP_BAR_DUR',
+    'REGIME_STANDDOWN',
 ]
 REASON_TO_IDX = {r: i for i, r in enumerate(REASON_CODES)}
 
@@ -213,7 +215,10 @@ def build_challenger_book_spec(champion_spec, challenger_cfg):
     if replaces == 'env_gate':
         spec['refire_cooldown'] = None
         spec['signal_skip'] = None
-        spec['env_gate'] = {'type': 'e1', 'q_clear': float(params.get('q_clear', E1_Q_CLEAR))}
+        if params.get('env_type') == 'vix1d_standdown':
+            spec['env_gate'] = {'type': 'vix1d_standdown'}
+        else:
+            spec['env_gate'] = {'type': 'e1', 'q_clear': float(params.get('q_clear', E1_Q_CLEAR))}
     elif replaces == 'refire_cooldown':
         spec['env_gate'] = None
         spec['signal_skip'] = None
@@ -718,6 +723,14 @@ def simulate_book(
         ], dtype=bool)
         day_reasons = np.full(len(df), 'TAKEN', dtype=object)
         day_reasons[~day_mask] = 'DAY_BENCHED'
+    elif env_gate and env_gate.get('type') == 'vix1d_standdown':
+        # Regime stand-down (Claude 2026-11-26, J108 audit lead): no NEW non-exempt fire when the prior close's
+        # VIX1D/VIX sits in the top third of its trailing 60 days (env_allclear 'vix1d_high', causal). Day switch unchanged.
+        day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, None)
+        col = 'vix1d_high_latest' if 'vix1d_high_latest' in df.columns else 'vix1d_high'
+        hi = (pd.to_numeric(df[col], errors='coerce').fillna(0.0).values >= 1.0) if col in df.columns else np.zeros(len(df), dtype=bool)
+        day_reasons = np.where(day_mask & hi, 'REGIME_STANDDOWN', day_reasons).astype(object)
+        day_mask = day_mask & ~hi
     else:
         day_mask, day_reasons = _compute_day_gate_and_reasons(df, all_days, ds_mode, env_gate)
 
@@ -1748,6 +1761,35 @@ def run_tournament_from_frames(
     }
 
 
+def vix1d_high_latest_by_session(eff_dates):
+    """1.0 when the latest close BEFORE the session date (the close known at that session's 18:00 open) has VIX1D/VIX
+    above >= 2/3 of its 60 strictly prior closes; same window and strict-less rule as odteOrbOrders.computeDayFlag.
+    env_allclear's 'vix1d_high' uses a one-day-older close for Globex fires (dec date = calendar day of the fire), so the
+    regime stand-down challenger uses this instead (Claude 2026-11-26 audit)."""
+    e = EB.load_env()
+    conn = psycopg2.connect(host=e.get('DB_HOST', 'localhost'), port=int(e.get('DB_PORT', 5432)),
+                            dbname=e['DB_NAME'], user=e['DB_USER'], password=e['DB_PASSWORD'])
+    try:
+        cur = conn.cursor()
+        cur.execute("""SELECT trade_date::text,
+                              MAX(CASE WHEN symbol = 'VIX1D' THEN close END)::float,
+                              MAX(CASE WHEN symbol = 'VIX' THEN close END)::float
+                       FROM iv_daily_history WHERE symbol IN ('VIX1D', 'VIX') GROUP BY 1
+                       HAVING MAX(CASE WHEN symbol = 'VIX1D' THEN close END) > 0 AND MAX(CASE WHEN symbol = 'VIX' THEN close END) > 0
+                       ORDER BY 1""")
+        rows = cur.fetchall()
+    finally:
+        conn.close()
+    dates = [r[0] for r in rows]
+    ratios = np.array([r[1] / r[2] for r in rows], dtype=float)
+    flag_by_close = {dates[i]: (1.0 if i >= 60 and float((ratios[i - 60:i] < ratios[i]).mean()) >= 2.0 / 3.0 else 0.0) for i in range(len(dates))}
+    out = {}
+    for d in pd.Series(eff_dates).astype(str).str.slice(0, 10).unique():
+        k = int(np.searchsorted(dates, d, side='left')) - 1
+        out[d] = flag_by_close.get(dates[k], 0.0) if k >= 0 else 0.0
+    return pd.Series(eff_dates).astype(str).str.slice(0, 10).map(out).fillna(0.0).values
+
+
 def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE_PATH):
     SD.WINDOW_END = window_end
     FT.WINDOW_END = window_end
@@ -1764,6 +1806,8 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
     env_df = EA.build_env_features(fires, sources)
     sc_df = EA.compute_causal_env_scores(fires, env_df)
     fires['env_pct'] = sc_df['env_pct'].values
+    fires['vix1d_high'] = env_df['vix1d_high'].values if 'vix1d_high' in env_df.columns else 0.0
+    fires['vix1d_high_latest'] = vix1d_high_latest_by_session(fires['eff_session_date'])
 
     sig_class_map = build_sig_class_mix_map(fires)
     p2_skip_set = load_p2_skip_set()
