@@ -1,0 +1,16 @@
+[Unit]
+Description=Volatility-clock (B_K20_M010) live log-only shadow watcher (scripts/vol_clock_live/watcher.py). Observes open Sim1 trades and logs state transitions to vol_clock_shadow_events; never places, changes, or cancels orders.
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mmoniz/trading-journal
+ExecStart=/home/mmoniz/trading-journal/scripts/msm/guard.sh 1500 /home/mmoniz/trading-journal/scratch/.venv/bin/python -W ignore /home/mmoniz/trading-journal/scripts/vol_clock_live/watcher.py
+StandardOutput=append:/home/mmoniz/trading-journal/scratch/vol_clock_live/watcher.log
+StandardError=append:/home/mmoniz/trading-journal/scratch/vol_clock_live/watcher.log
+Restart=on-failure
+RestartSec=30
+Nice=5
+
+[Install]
+WantedBy=default.target

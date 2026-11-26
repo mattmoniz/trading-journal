@@ -3,6 +3,7 @@
 // for ~32 hours. Read-only: HTTP GET of each daemon's own /health on localhost plus file timestamps; never starts, stops or changes anything.
 import fs from 'fs';
 import path from 'path';
+import { getMarketStatus } from './marketCalendar.js';
 
 const ROOT = process.cwd();
 const ET = 'America/New_York';
@@ -25,13 +26,41 @@ export function classifyDaemon(h, { expectRunning = true } = {}) {
   return { state: 'OK', detail: `${h.state || 'running'}${h.session ? ` · session ${h.session}` : ''}` };
 }
 
+/** Pure: classify vol_clock_live heartbeat (missing/stale > 3 min during an active session = DOWN/RED). */
+export function classifyVolClockHeartbeat(hb, ageMin, { duringSession = true, maxAgeMin = 3 } = {}) {
+  if (!duringSession) {
+    if (hb && ageMin != null && ageMin <= maxAgeMin) {
+      return { state: 'IDLE', detail: `idle (${hb.state || 'off hours'})` };
+    }
+    return { state: 'IDLE', detail: 'off hours' };
+  }
+  if (!hb || ageMin == null || !Number.isFinite(ageMin) || ageMin > maxAgeMin) {
+    const why = ageMin == null || !Number.isFinite(ageMin)
+      ? 'heartbeat missing'
+      : `heartbeat stale ${ageMin.toFixed(1)} min (> ${maxAgeMin} min)`;
+    return { state: 'DOWN', detail: why };
+  }
+  if (hb.ok === false || ((hb.errors ?? 0) > 0 && hb.lastError)) {
+    return { state: 'WARN', detail: `errors ${hb.errors}: ${String(hb.lastError).slice(0, 80)}` };
+  }
+  if (hb.state === 'STALE') {
+    return { state: 'WARN', detail: `bars stale (${hb.barAgeMin ?? '?'} min)` };
+  }
+  return { state: 'OK', detail: `${hb.state || 'LIVE'} · ${hb.openWatched ?? 0} open · ${hb.wouldClose ?? 0} would-close` };
+}
+
 const fileAgeMin = (p) => { try { return (Date.now() - fs.statSync(p).mtimeMs) / 60000; } catch { return null; } };
+const readJsonFile = (p) => { try { return JSON.parse(fs.readFileSync(p, 'utf8')); } catch { return null; } };
 
 let cache = null;
-export async function getDetectorHealth() {
-  if (cache && Date.now() - cache.at < 30000) return cache.value;
-  const now = etParts(); const weekday = !['Sat', 'Sun'].includes(now.wd);
+export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } = {}) {
+  const useCache = rootDir === ROOT && nowMs >= Date.now() - 1000;
+  if (useCache && cache && Date.now() - cache.at < 30000) return cache.value;
+  const now = etParts(new Date(nowMs)); const weekday = !['Sat', 'Sun'].includes(now.wd);
   const marketWeek = !(now.wd === 'Sat' || (now.wd === 'Fri' && now.mins >= 17 * 60) || (now.wd === 'Sun' && now.mins < 18 * 60));
+  const dailyGap = now.mins >= 17 * 60 && now.mins < 18 * 60;
+  const holiday = now.mins < 18 * 60 && getMarketStatus(now.date)?.type === 'HOLIDAY';
+  const volClockSession = marketWeek && !dailyGap && !holiday;
   const rthWindow = weekday && now.mins >= 9 * 60 + 31 && now.mins <= 15 * 60;
   const [vac, argon, tell] = await Promise.all([getJson('http://127.0.0.1:8906/health'), getJson('http://127.0.0.1:8905/health'), getJson('http://127.0.0.1:8898/health')]);
   const items = [
@@ -39,20 +68,30 @@ export async function getDetectorHealth() {
     { key: 'argon', name: 'Argon pullback detector', ...classifyDaemon(argon, { expectRunning: marketWeek }), fix: 'scripts/argon_vacuum_live/run.sh start' },
     { key: 'tell', name: 'AMT tell sidecar', ...classifyDaemon(tell, { expectRunning: marketWeek }), fix: 'restarts with the server' },
   ];
+  // Vol-clock shadow watcher (J117): heartbeat file written every 60s; missing > 3 min during a session = DOWN (RED).
+  const vcPath = path.join(rootDir, 'scratch', 'vol_clock_live', 'heartbeat.json');
+  const vcHb = readJsonFile(vcPath);
+  const vcAgeMin = vcHb?.epochMs != null ? (nowMs - Number(vcHb.epochMs)) / 60000 : fileAgeMin(vcPath);
+  items.push({
+    key: 'volClock',
+    name: 'Vol-clock watcher (shadow)',
+    ...classifyVolClockHeartbeat(vcHb, vcAgeMin, { duringSession: volClockSession }),
+    fix: 'systemctl --user start vol-clock-watcher.service',
+  });
   // MSM Head 1 live sidecar: systemd timer 09:31-15:00; judged by its own log for today.
   // judged by its per-minute output file (scratch/msm/live/<date>.jsonl); under systemd its text log goes to the journal, not sidecar_<date>.log
   // (FIX 2026-11-18 11:00 ET: the old check read sidecar_<date>.log and showed a false DOWN while the sidecar wrote every minute)
-  const sc = path.join(ROOT, 'scratch', 'msm', 'live', `${now.date}.jsonl`); const scAge = fileAgeMin(sc);
+  const sc = path.join(rootDir, 'scratch', 'msm', 'live', `${now.date}.jsonl`); const scAge = fileAgeMin(sc);
   items.push({ key: 'msmSidecar', name: 'Market-state sidecar', fix: 'systemctl --user start msm-sidecar.service',
     ...(rthWindow ? (scAge != null && scAge < 10 ? { state: 'OK', detail: `forecast written ${Math.round(scAge)} min ago` } : { state: 'DOWN', detail: scAge == null ? 'no forecast file for today' : `no forecast for ${Math.round(scAge)} min` })
       : { state: 'IDLE', detail: 'runs 09:31-15:00 ET on weekdays' }) });
   // MSM nightly: last_done should be the latest weekday whose 17:15 run has passed.
-  let lastDone = null; try { lastDone = fs.readFileSync(path.join(ROOT, 'scratch', 'msm', 'nightly', 'last_done'), 'utf8').trim(); } catch { /* missing */ }
+  let lastDone = null; try { lastDone = fs.readFileSync(path.join(rootDir, 'scratch', 'msm', 'nightly', 'last_done'), 'utf8').trim(); } catch { /* missing */ }
   const expect = (() => { const d = new Date(`${now.date}T12:00:00Z`); const ok = weekday && now.mins >= 17 * 60 + 45; if (!ok) d.setUTCDate(d.getUTCDate() - 1);
     while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
   items.push({ key: 'msmNightly', name: 'Nightly market-state update', fix: 'scripts/msm/nightly.sh (systemd msm-nightly.timer 17:15 ET)',
     ...(lastDone && lastDone >= expect ? { state: 'OK', detail: `last done ${lastDone}` } : { state: 'DOWN', detail: `last done ${lastDone || 'never'}, expected ${expect}` }) });
-  const value = { state: 'OK', checkedAt: new Date().toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
-  cache = { at: Date.now(), value };
+  const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
+  if (useCache) cache = { at: Date.now(), value };
   return value;
 }
