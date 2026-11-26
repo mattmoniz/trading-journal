@@ -40,13 +40,16 @@ export function classifyVolClockHeartbeat(hb, ageMin, { duringSession = true, ma
       : `heartbeat stale ${ageMin.toFixed(1)} min (> ${maxAgeMin} min)`;
     return { state: 'DOWN', detail: why };
   }
-  if (hb.ok === false || ((hb.errors ?? 0) > 0 && hb.lastError)) {
-    return { state: 'WARN', detail: `errors ${hb.errors}: ${String(hb.lastError).slice(0, 80)}` };
+  if (hb.ok === false || (hb.consecutiveErrors ?? 0) > 0) {
+    const errCount = hb.errors ?? hb.consecutiveErrors ?? 1;
+    const at = hb.lastErrorTs ? ` @ ${String(hb.lastErrorTs).slice(11, 19)}` : '';
+    return { state: 'WARN', detail: `errors ${errCount}${at}: ${String(hb.lastError || 'cycle error').slice(0, 80)}` };
   }
   if (hb.state === 'STALE') {
     return { state: 'WARN', detail: `bars stale (${hb.barAgeMin ?? '?'} min)` };
   }
-  return { state: 'OK', detail: `${hb.state || 'LIVE'} · ${hb.openWatched ?? 0} open · ${hb.wouldClose ?? 0} would-close` };
+  const recentErr = (hb.errors ?? 0) > 0 ? ` · ${hb.errors} err (10m)` : '';
+  return { state: 'OK', detail: `${hb.state || 'LIVE'} · ${hb.openWatched ?? 0} open · ${hb.wouldClose ?? 0} would-close${recentErr}` };
 }
 
 const fileAgeMin = (p) => { try { return (Date.now() - fs.statSync(p).mtimeMs) / 60000; } catch { return null; } };

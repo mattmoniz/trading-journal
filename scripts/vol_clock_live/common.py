@@ -143,7 +143,7 @@ class SetupClassifier:
 
     def _fetch_from_node(self, setup_types):
         js = (
-            "import { getBetClass, inferDirection, isAmtTellType, isOdteOrbType, isVacuumExpType, mmFamily, setupKind } "
+            "import { CONTEXTUAL_DIRECTION_TYPES, getBetClass, inferDirection, isAmtTellType, isOdteOrbType, isVacuumExpType, mmFamily, setupKind } "
             "from './server/config/setupTypes.js';"
             "import { SIM_FORWARD_TEST } from './server/services/setupEligibility.js';"
             "const ts = JSON.parse(process.argv[1]);"
@@ -161,6 +161,7 @@ class SetupClassifier:
             "  return [t, {"
             "    kind, mm_family: mm, bet_class: bc, switching_family: sw,"
             "    direction: inferDirection(t),"
+            "    is_contextual: CONTEXTUAL_DIRECTION_TYPES.has(t),"
             "    unit_dir_tag: t.includes('_LONG') ? 'LONG' : (t.includes('_SHORT') ? 'SHORT' : 'NA'),"
             "    excluded: excl !== null, exclusion_reason: excl"
             "  }];"
@@ -183,11 +184,18 @@ class SetupClassifier:
             self._fetch_from_node([st])
         return self._cache[st]
 
-    def unit_dir_for(self, setup_type, is_rth):
-        """Return unit_dir string matching tournament.py / engine_b_ml.py (switching_family|DIR|SESS)."""
+    def unit_dir_for(self, setup_type, is_rth, direction=None):
+        """Return unit_dir string matching tournament.py / engine_b_ml.py (switching_family|DIR|SESS).
+
+        For CONTEXTUAL_DIRECTION_TYPES (e.g. ZONE_EDGE_FADE), resolve the direction tag from
+        the trade's order/price direction so the unit key matches the publisher.
+        """
         meta = self.classify(setup_type)
         sess = 'RTH' if bool(is_rth) else 'GLX'
-        return f"{meta['switching_family']}|{meta['unit_dir_tag']}|{sess}"
+        dir_tag = meta['unit_dir_tag']
+        if meta.get('is_contextual') and direction in ('LONG', 'SHORT', 1, -1):
+            dir_tag = 'LONG' if direction in ('LONG', 1) else 'SHORT'
+        return f"{meta['switching_family']}|{dir_tag}|{sess}"
 
 
 def load_market_statuses(dates):

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Live LOG-ONLY volatility-clock (B_K20_M010) shadow watcher daemon (J117).
+"""Live LOG-ONLY volatility-clock (B_K20_M010) shadow watcher daemon (J117/J121).
 
 Watches open Sim1 trades (active_setups origin_status='ACTIVE', status='ACTIVE' with
-a FILLED/PARTIALLY_FILLED ENTRY in order_placements) every 60s aligned to ~6s after
-each minute close (cv-011). Evaluates B_K20_M010:
+a filled ENTRY in order_placements where filled_quantity > 0 and position_open = TRUE)
+every 15s and evaluates each trade when the latest closed 1-min bar advances (cv-011).
+Evaluates B_K20_M010:
   sigma_elapsed(t) = S(t) / D(u, d) >= 2.0 AND R_mfe(t) < 0.10 -> 'WOULD_CLOSE'
 strictly reusing J115's functions from scripts/fire_sim/sigma_time_engine.py (hr-022).
 
@@ -41,11 +42,13 @@ import common as VC  # noqa: E402
 import flip_stale_engine as FSE  # noqa: E402
 import sigma_time_engine as STE  # noqa: E402
 
-CODE_VERSION = 'vol_clock_live_v1_20261126'
+CODE_VERSION = 'vol_clock_live_v2_20261126'
 RULE_NAME = 'B_K20_M010'
 K_THRESH = 2.0
 MFE_MAX_R = 0.10
 MAX_STALE_MIN = 2.0
+POLL_SEC = 15
+ERROR_WINDOW_SEC = 600
 FORWARD_START = '2026-11-27'
 TARGET_EXITS = 40
 PREREG_PATH = 'docs/TIME60_NO_PROGRESS_FORWARD_PREREG_20261126.md'
@@ -56,7 +59,15 @@ HEARTBEAT_PATH = os.path.join(STORE_DIR, 'heartbeat.json')
 STATE_CACHE_PATH = os.path.join(STORE_DIR, 'monitor_state.json')
 COUNTS_PATH = os.path.join(ROOT, 'public', 'forward_shadow_counts.json')
 
-VALID_STATES = ('NOT_YET', 'WOULD_CLOSE', 'NO_DENOM', 'STALE', 'CLOSED_BY_SYSTEM')
+VALID_STATES = (
+    'NOT_YET',
+    'WOULD_CLOSE',
+    'NO_DENOM',
+    'STALE',
+    'NO_RISK',
+    'MISSED_WHILE_STALE',
+    'CLOSED_BY_SYSTEM',
+)
 
 
 def log(*args):
@@ -147,7 +158,6 @@ def evaluate_open_trade(
         }
 
     is_rth = bool(trade['is_rth'])
-    unit_dir = classifier.unit_dir_for(setup_type, is_rth)
     session_track = 'RTH' if is_rth else 'GLX'
     dir_str = meta.get('direction')
     side_from_name = 1 if dir_str == 'LONG' else (-1 if dir_str == 'SHORT' else None)
@@ -156,8 +166,24 @@ def evaluate_open_trade(
 
     fill_ts = _to_naive_et(trade.get('fill_ts'))
     fill_px = trade.get('avg_fill_price')
-    stop_level = trade.get('stop_level')
+    setup_stop = trade.get('stop_level')
+    order_stop = trade.get('stop_order_price')
     t1_level = trade.get('t1_level')
+
+    def _finite_float(v):
+        if v is None:
+            return None
+        try:
+            f = float(v)
+        except (TypeError, ValueError):
+            return None
+        return f if math.isfinite(f) else None
+
+    fill_px_f = _finite_float(fill_px)
+    setup_stop_f = _finite_float(setup_stop)
+    order_stop_f = _finite_float(order_stop)
+    t1_f = _finite_float(t1_level)
+    ref_stop_f = setup_stop_f if setup_stop_f is not None else order_stop_f
 
     if side_from_name is not None and side_from_order is not None and side_from_name != side_from_order:
         side = None
@@ -165,42 +191,51 @@ def evaluate_open_trade(
         side = side_from_name
     elif side_from_order is not None:
         side = side_from_order
-    elif t1_level is not None and stop_level is not None and math.isfinite(float(t1_level)) and math.isfinite(float(stop_level)):
-        side = 1 if float(t1_level) > float(stop_level) else -1
+    elif t1_f is not None and ref_stop_f is not None:
+        side = 1 if t1_f > ref_stop_f else -1
     else:
         side = None
 
-    if (
-        side is None
-        or fill_ts is None
-        or fill_px is None
-        or stop_level is None
-        or not math.isfinite(float(fill_px))
-        or not math.isfinite(float(stop_level))
-    ):
+    unit_dir = classifier.unit_dir_for(setup_type, is_rth, direction=side)
+
+    # Risk basis (J121 #1): if entry fills past active_setups.stop_level, use the live protective STOP
+    # order price (purpose='STOP') and only fall back to stop_level when no STOP row exists.
+    eff_stop = setup_stop_f if setup_stop_f is not None else order_stop_f
+    if side is not None and fill_px_f is not None and eff_stop is not None:
+        risk_pts = float(side) * (fill_px_f - eff_stop)
+        if risk_pts <= 0.0 and order_stop_f is not None:
+            eff_stop = order_stop_f
+            risk_pts = float(side) * (fill_px_f - eff_stop)
+    else:
+        risk_pts = None
+
+    now_naive = _to_naive_et(now_et)
+    decision_minute = floor_minute_et(now_naive)
+
+    if side is None or fill_ts is None or fill_px_f is None or eff_stop is None:
         return {
             'state': 'NOT_YET',
             'reason': 'INVALID_TRADE_FIELDS',
             'unit_dir': unit_dir,
             'session_track': session_track,
             'direction': side,
+            'decision_minute': decision_minute,
         }
 
-    fill_px = float(fill_px)
-    stop_level = float(stop_level)
-    risk_pts = float(side) * (fill_px - stop_level)
-    if not math.isfinite(risk_pts) or risk_pts <= 0.0:
+    if risk_pts is None or not math.isfinite(risk_pts) or risk_pts <= 0.0:
         return {
-            'state': 'NOT_YET',
+            'state': 'NO_RISK',
             'reason': 'NON_POSITIVE_RISK',
             'unit_dir': unit_dir,
             'session_track': session_track,
             'direction': side,
-            'risk_pts': risk_pts,
+            'stop_level': eff_stop,
+            'risk_pts': float(risk_pts) if (risk_pts is not None and math.isfinite(risk_pts)) else 0.0,
+            'decision_minute': decision_minute,
         }
 
-    now_naive = _to_naive_et(now_et)
-    decision_minute = floor_minute_et(now_naive)
+    fill_px = fill_px_f
+    stop_level = eff_stop
 
     fresh, latest_bar_ts, bar_age_min, cutoff = check_freshness(bars_df, now_naive, max_stale_min=max_stale_min)
     if not fresh:
@@ -210,6 +245,7 @@ def evaluate_open_trade(
             'unit_dir': unit_dir,
             'session_track': session_track,
             'direction': side,
+            'stop_level': stop_level,
             'risk_pts': risk_pts,
             'decision_minute': decision_minute,
             'last_bar_ts': latest_bar_ts,
@@ -224,6 +260,7 @@ def evaluate_open_trade(
             'unit_dir': unit_dir,
             'session_track': session_track,
             'direction': side,
+            'stop_level': stop_level,
             'risk_pts': risk_pts,
             'decision_minute': decision_minute,
             'last_bar_ts': latest_bar_ts,
@@ -239,6 +276,7 @@ def evaluate_open_trade(
             'unit_dir': unit_dir,
             'session_track': session_track,
             'direction': side,
+            'stop_level': stop_level,
             'risk_pts': risk_pts,
             'decision_minute': decision_minute,
             'last_bar_ts': latest_bar_ts,
@@ -280,28 +318,55 @@ def evaluate_open_trade(
     cr = crossings.get(float(k_thresh))
     if cr is not None and math.isfinite(cr['r_mfe']) and cr['r_mfe'] < float(mfe_max_r):
         crossing_bar_ns = int(cr['t_ns']) - FSE.NS_PER_MIN
-        c_pos = int(np.searchsorted(ts_arr, crossing_bar_ns, side='left'))
-        px_dec = float(bar_idx['close'][c_pos]) if (0 <= c_pos < len(ts_arr) and ts_arr[c_pos] == crossing_bar_ns) else cur_mfe['px']
+        crossing_bar_ts = pd.Timestamp(crossing_bar_ns, unit='ns').to_pydatetime().replace(tzinfo=None)
+        if crossing_bar_ts == latest_bar_ts:
+            c_pos = int(np.searchsorted(ts_arr, crossing_bar_ns, side='left'))
+            px_dec = float(bar_idx['close'][c_pos]) if (0 <= c_pos < len(ts_arr) and ts_arr[c_pos] == crossing_bar_ns) else cur_mfe['px']
+            return {
+                'state': 'WOULD_CLOSE',
+                'reason': 'SIGMA_GE_2_NO_PROGRESS',
+                'unit_dir': unit_dir,
+                'session_track': session_track,
+                'direction': side,
+                'stop_level': stop_level,
+                'risk_pts': risk_pts,
+                'decision_minute': decision_minute,
+                'last_bar_ts': latest_bar_ts,
+                'crossing_bar_ts': crossing_bar_ts,
+                'price_at_decision': px_dec,
+                's_pts': float(cr['s_pts']),
+                'd_pts': float(cr['d_pts']),
+                'm_min': m_min,
+                'denom_src': denom_src,
+                'denom_n': denom_n,
+                'sigma_elapsed': float(cr['sigma_elapsed']),
+                'mfe_pts': float(cr['mfe_pts']),
+                'mfe_r': float(cr['r_mfe']),
+                'elapsed_min': float(cr['elapsed_min']),
+                'stale_minutes': bar_age_min,
+            }
+        # J121 #2: first crossing happened during an earlier STALE spell or downtime -> never log WOULD_CLOSE
         return {
-            'state': 'WOULD_CLOSE',
-            'reason': 'SIGMA_GE_2_NO_PROGRESS',
+            'state': 'MISSED_WHILE_STALE',
+            'reason': 'CROSSING_BEFORE_LATEST_BAR',
             'unit_dir': unit_dir,
             'session_track': session_track,
             'direction': side,
+            'stop_level': stop_level,
             'risk_pts': risk_pts,
             'decision_minute': decision_minute,
             'last_bar_ts': latest_bar_ts,
-            'crossing_bar_ts': pd.Timestamp(crossing_bar_ns, unit='ns').to_pydatetime().replace(tzinfo=None),
-            'price_at_decision': px_dec,
-            's_pts': float(cr['s_pts']),
-            'd_pts': float(cr['d_pts']),
+            'crossing_bar_ts': crossing_bar_ts,
+            'price_at_decision': cur_mfe['px'],
+            's_pts': s_cur,
+            'd_pts': d_pts,
             'm_min': m_min,
             'denom_src': denom_src,
             'denom_n': denom_n,
-            'sigma_elapsed': float(cr['sigma_elapsed']),
-            'mfe_pts': float(cr['mfe_pts']),
-            'mfe_r': float(cr['r_mfe']),
-            'elapsed_min': float(cr['elapsed_min']),
+            'sigma_elapsed': sigma_cur,
+            'mfe_pts': None if not math.isfinite(cur_mfe['mfe_pts']) else float(cur_mfe['mfe_pts']),
+            'mfe_r': None if not math.isfinite(cur_mfe['r_mfe']) else float(cur_mfe['r_mfe']),
+            'elapsed_min': float(cur_mfe['elapsed_min']),
             'stale_minutes': bar_age_min,
         }
 
@@ -311,6 +376,7 @@ def evaluate_open_trade(
         'unit_dir': unit_dir,
         'session_track': session_track,
         'direction': side,
+        'stop_level': stop_level,
         'risk_pts': risk_pts,
         'decision_minute': decision_minute,
         'last_bar_ts': latest_bar_ts,
@@ -358,13 +424,50 @@ class VolClockWatcher:
 
         self.last_state = {}
         self.would_close_seen = set()
+        self.missed_while_stale_seen = set()
         self.closed_seen = set()
         self.watched_meta = {}
+        self.last_eval_bar_ts = {}
+        self.event_latencies_sec = []
         self.stale_minutes_seen = set()
+        self.recent_error_epochs = []
+        self.total_errors = 0
+        self.consecutive_errors = 0
         self.errors = 0
         self.last_error = None
+        self.last_error_ts = None
+        self.last_error_epoch_ms = None
         self._running = True
         self._load_local_state_cache()
+
+    def _ref_epoch_ms(self, now_et=None):
+        if now_et is not None:
+            if now_et.tzinfo is None:
+                now_et = now_et.replace(tzinfo=VC.ET)
+            return int(now_et.timestamp() * 1000)
+        return int(time.time() * 1000)
+
+    def _prune_recent_errors(self, ref_ms):
+        cutoff_ms = int(ref_ms) - ERROR_WINDOW_SEC * 1000
+        self.recent_error_epochs = [t for t in self.recent_error_epochs if t >= cutoff_ms]
+        self.errors = len(self.recent_error_epochs)
+
+    def record_error(self, ex, now_et=None):
+        """Record a cycle error into the 10-minute recent error window."""
+        now_et = now_et or dt.datetime.now(VC.ET)
+        ref_ms = self._ref_epoch_ms(now_et)
+        self.total_errors += 1
+        self.consecutive_errors += 1
+        self.last_error = f'{type(ex).__name__}: {ex}'
+        self.last_error_ts = now_et.isoformat(timespec='seconds')
+        self.last_error_epoch_ms = ref_ms
+        self.recent_error_epochs.append(ref_ms)
+        self._prune_recent_errors(ref_ms)
+
+    def _median_decision_latency(self):
+        if not self.event_latencies_sec:
+            return None
+        return round(float(np.median(self.event_latencies_sec)), 3)
 
     def _load_local_state_cache(self):
         try:
@@ -448,15 +551,30 @@ class VolClockWatcher:
                 """
                 SELECT DISTINCT setup_id, state
                 FROM vol_clock_shadow_events
-                WHERE state IN ('WOULD_CLOSE', 'CLOSED_BY_SYSTEM')
+                WHERE state IN ('WOULD_CLOSE', 'MISSED_WHILE_STALE', 'CLOSED_BY_SYSTEM')
                 """
             )
             for sid, st in cur.fetchall():
                 sid = int(sid)
                 if st == 'WOULD_CLOSE':
                     self.would_close_seen.add(sid)
+                elif st == 'MISSED_WHILE_STALE':
+                    self.missed_while_stale_seen.add(sid)
                 elif st == 'CLOSED_BY_SYSTEM':
                     self.closed_seen.add(sid)
+
+            cur.execute(
+                """
+                SELECT decision_latency_sec::float
+                FROM vol_clock_shadow_events
+                WHERE decision_latency_sec IS NOT NULL
+                  AND state <> 'STALE'
+                ORDER BY id DESC
+                LIMIT 500
+                """
+            )
+            lat_rows = [float(r[0]) for r in cur.fetchall() if r[0] is not None and math.isfinite(float(r[0]))]
+            self.event_latencies_sec = list(reversed(lat_rows))
 
     def fetch_open_sim1_trades(self):
         """Query open Sim1 trades (outcome-blind: no actual_pnl / broker_pnl / resolution)."""
@@ -477,15 +595,29 @@ class VolClockWatcher:
                   e.filled_quantity,
                   e.avg_fill_price::float AS avg_fill_price,
                   e.last_update_at AS fill_ts,
-                  e.position_slot
+                  e.position_slot,
+                  st.stop_order_price,
+                  st.stop_order_status
                 FROM active_setups a
                 JOIN order_placements e
                   ON e.setup_id = a.id
                  AND e.purpose = 'ENTRY'
+                LEFT JOIN LATERAL (
+                  SELECT s.price1::float AS stop_order_price, s.status AS stop_order_status
+                  FROM order_placements s
+                  WHERE s.setup_id = a.id
+                    AND s.purpose = 'STOP'
+                    AND s.status IN (
+                      'PENDING_SUBMIT', 'SUBMITTED', 'ORDER_SENT', 'PENDING_OPEN',
+                      'OPEN', 'PARTIALLY_FILLED', 'PENDING_CHILD', 'PENDING_CANCEL_REPLACE', 'FILLED'
+                    )
+                    AND s.price1 IS NOT NULL
+                  ORDER BY s.id DESC
+                  LIMIT 1
+                ) st ON TRUE
                 WHERE a.origin_status = 'ACTIVE'
                   AND a.status = 'ACTIVE'
                   AND a.resolved_at IS NULL
-                  AND e.status IN ('FILLED', 'PARTIALLY_FILLED')
                   AND COALESCE(e.filled_quantity, 0) > 0
                   AND COALESCE(e.position_open, TRUE) = TRUE
                 ORDER BY a.fired_at, a.id
@@ -545,6 +677,11 @@ class VolClockWatcher:
         """Append one state-transition row into vol_clock_shadow_events (idempotent)."""
         if self.dry_run:
             return
+        latency_sec = row.get('decision_latency_sec')
+        if latency_sec is None and row.get('last_bar_ts') is not None and row.get('observed_at') is not None:
+            obs = _to_naive_et(row['observed_at'])
+            lbt = _to_naive_et(row['last_bar_ts'])
+            latency_sec = round((obs - (lbt + dt.timedelta(minutes=1))).total_seconds(), 3)
         with self.db().cursor() as cur:
             cur.execute(
                 """
@@ -553,9 +690,9 @@ class VolClockWatcher:
                   session_date, session_track, direction, fill_ts, fill_price, stop_level, risk_pts,
                   state, decision_minute, last_bar_ts, crossing_bar_ts, price_at_decision,
                   s_pts, d_pts, m_min, denom_src, denom_n, sigma_elapsed, mfe_pts, mfe_r,
-                  elapsed_min, stale_minutes, reason, rule_name, code_version, observed_at
+                  elapsed_min, stale_minutes, decision_latency_sec, reason, rule_name, code_version, observed_at
                 ) VALUES (
-                  %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
+                  %s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s
                 )
                 ON CONFLICT DO NOTHING
                 """,
@@ -587,6 +724,7 @@ class VolClockWatcher:
                     row.get('mfe_r'),
                     row.get('elapsed_min'),
                     row.get('stale_minutes'),
+                    latency_sec,
                     row.get('reason')[:64] if row.get('reason') else None,
                     RULE_NAME,
                     CODE_VERSION,
@@ -600,7 +738,9 @@ class VolClockWatcher:
             return {
                 'trades_watched': len(self.watched_meta),
                 'would_close': len(self.would_close_seen),
+                'missed_while_stale': len(self.missed_while_stale_seen),
                 'no_denom_count': sum(1 for v in self.last_state.values() if v == 'NO_DENOM'),
+                'no_risk_count': sum(1 for v in self.last_state.values() if v == 'NO_RISK'),
                 'sessions': len({m['session_date'] for m in self.watched_meta.values() if m.get('session_date')}),
             }
         with self.db().cursor() as cur:
@@ -610,10 +750,12 @@ class VolClockWatcher:
                   COUNT(DISTINCT setup_id) FILTER (WHERE session_date >= %s)::int AS trades_watched,
                   COUNT(*) FILTER (WHERE session_date >= %s AND state = 'WOULD_CLOSE')::int AS would_close,
                   COUNT(DISTINCT setup_id) FILTER (WHERE session_date >= %s AND state = 'NO_DENOM')::int AS no_denom_count,
-                  COUNT(DISTINCT session_date) FILTER (WHERE session_date >= %s)::int AS sessions
+                  COUNT(DISTINCT session_date) FILTER (WHERE session_date >= %s)::int AS sessions,
+                  COUNT(*) FILTER (WHERE session_date >= %s AND state = 'MISSED_WHILE_STALE')::int AS missed_while_stale,
+                  COUNT(DISTINCT setup_id) FILTER (WHERE session_date >= %s AND state = 'NO_RISK')::int AS no_risk_count
                 FROM vol_clock_shadow_events
                 """,
-                (FORWARD_START, FORWARD_START, FORWARD_START, FORWARD_START),
+                (FORWARD_START, FORWARD_START, FORWARD_START, FORWARD_START, FORWARD_START, FORWARD_START),
             )
             r = cur.fetchone()
         return {
@@ -621,13 +763,18 @@ class VolClockWatcher:
             'would_close': int(r[1] or 0),
             'no_denom_count': int(r[2] or 0),
             'sessions': int(r[3] or 0),
+            'missed_while_stale': int(r[4] or 0),
+            'no_risk_count': int(r[5] or 0),
         }
 
     def run_cycle(self, now_et=None):
-        """Execute one 60s watcher evaluation cycle; return summary dict."""
+        """Execute one watcher evaluation cycle (15s poll, event-driven on bar advance); return summary dict."""
         now_et = now_et or dt.datetime.now(VC.ET)
         now_naive = _to_naive_et(now_et)
         decision_minute = floor_minute_et(now_naive)
+        ref_ms = self._ref_epoch_ms(now_et)
+        self.consecutive_errors = 0
+        self._prune_recent_errors(ref_ms)
         sess_state, sess_reason = self.calendar.session_state(now_et)
         session_date = self.calendar.expected_session_date(now_et)
 
@@ -663,6 +810,7 @@ class VolClockWatcher:
                         })
                     self.last_state[sid] = 'CLOSED_BY_SYSTEM'
                     self.closed_seen.add(sid)
+                    self.last_eval_bar_ts.pop(sid, None)
 
         # If off-hours / maintenance gap AND zero open trades, skip bar query & record idle heartbeat
         if sess_state != 'LIVE' and len(eligible_trades) == 0:
@@ -676,13 +824,21 @@ class VolClockWatcher:
                 'epochMs': int(time.time() * 1000),
                 'pid': os.getpid(),
                 'openWatched': 0,
+                'evaluatedWatched': 0,
+                'noRiskCount': 0,
                 'tradesWatched': counts['trades_watched'],
                 'wouldClose': counts['would_close'],
+                'missedWhileStale': counts['missed_while_stale'],
                 'staleMinutes': len(self.stale_minutes_seen),
                 'lastBarTs': None,
                 'barAgeMin': None,
+                'medianDecisionLatencySec': self._median_decision_latency(),
                 'errors': self.errors,
+                'errorWindowMin': ERROR_WINDOW_SEC // 60,
+                'consecutiveErrors': self.consecutive_errors,
+                'totalErrors': self.total_errors,
                 'lastError': self.last_error,
+                'lastErrorTs': self.last_error_ts,
             }
             VC.atomic_write_json(self.heartbeat_path, hb)
             self._write_counts_file(counts, hb)
@@ -708,15 +864,33 @@ class VolClockWatcher:
 
         denoms = load_denoms_file(self.denoms_path)
 
+        evaluated_open = 0
+        no_risk_open = 0
         for trade in eligible_trades:
             sid = int(trade['setup_id'])
             prev_st = self.last_state.get(sid)
 
-            # Restart/duplicate safety: once WOULD_CLOSE is logged, keep it sticky until CLOSED_BY_SYSTEM
+            # Restart/duplicate safety: WOULD_CLOSE and MISSED_WHILE_STALE stay sticky until CLOSED_BY_SYSTEM
             if sid in self.would_close_seen or prev_st == 'WOULD_CLOSE':
                 self.last_state[sid] = 'WOULD_CLOSE'
+                evaluated_open += 1
+                continue
+            if sid in self.missed_while_stale_seen or prev_st == 'MISSED_WHILE_STALE':
+                self.last_state[sid] = 'MISSED_WHILE_STALE'
+                evaluated_open += 1
                 continue
             if sid in self.closed_seen or prev_st == 'CLOSED_BY_SYSTEM':
+                continue
+
+            # Event-driven evaluation (J121 #3): once evaluated on latest_bar_ts, skip re-evaluating
+            # until the latest closed bar advances (still re-check NO_RISK or STALE transitions).
+            if (
+                fresh
+                and latest_bar_ts is not None
+                and prev_st in ('NOT_YET', 'NO_DENOM')
+                and self.last_eval_bar_ts.get(sid) == latest_bar_ts
+            ):
+                evaluated_open += 1
                 continue
 
             res = evaluate_open_trade(
@@ -731,9 +905,33 @@ class VolClockWatcher:
             new_st = res['state']
             if new_st == 'EXCLUDED' or new_st not in VALID_STATES:
                 continue
+            if res.get('direction') is None or res.get('reason') == 'INVALID_TRADE_FIELDS':
+                continue
 
-            # Only emit state transitions (or first NOT_YET/WOULD_CLOSE/STALE/NO_DENOM)
-            if new_st != prev_st and res.get('direction') is not None and res.get('risk_pts', 0) > 0:
+            # J121 #5: never insert STALE rows outside LIVE sessions (EARLY_CLOSE, GAP, weekends, holidays)
+            if new_st == 'STALE' and sess_state != 'LIVE':
+                evaluated_open += 1
+                self.last_eval_bar_ts.pop(sid, None)
+                continue
+
+            if new_st == 'NO_RISK':
+                no_risk_open += 1
+                self.last_eval_bar_ts.pop(sid, None)
+            else:
+                evaluated_open += 1
+                if fresh and latest_bar_ts is not None:
+                    self.last_eval_bar_ts[sid] = latest_bar_ts
+                else:
+                    self.last_eval_bar_ts.pop(sid, None)
+
+            # Only emit state transitions
+            if new_st != prev_st:
+                eff_stop = float(res.get('stop_level') if res.get('stop_level') is not None else trade['stop_level'])
+                latency_sec = (
+                    round((now_naive - (res['last_bar_ts'] + dt.timedelta(minutes=1))).total_seconds(), 3)
+                    if res.get('last_bar_ts') is not None
+                    else None
+                )
                 meta_row = {
                     'setup_id': sid,
                     'order_placement_id': trade.get('order_placement_id'),
@@ -745,7 +943,7 @@ class VolClockWatcher:
                     'direction': res['direction'],
                     'fill_ts': _to_naive_et(trade['fill_ts']),
                     'avg_fill_price': float(trade['avg_fill_price']),
-                    'stop_level': float(trade['stop_level']),
+                    'stop_level': eff_stop,
                     'risk_pts': float(res['risk_pts']),
                 }
                 self.watched_meta[sid] = meta_row
@@ -767,9 +965,13 @@ class VolClockWatcher:
                     'mfe_r': res.get('mfe_r'),
                     'elapsed_min': res.get('elapsed_min'),
                     'stale_minutes': res.get('stale_minutes'),
+                    'decision_latency_sec': latency_sec,
                     'reason': res.get('reason'),
                     'observed_at': now_naive,
                 })
+                if latency_sec is not None and new_st != 'STALE':
+                    self.event_latencies_sec.append(float(latency_sec))
+                    self.event_latencies_sec = self.event_latencies_sec[-500:]
                 self.last_state[sid] = new_st
                 if new_st == 'WOULD_CLOSE':
                     self.would_close_seen.add(sid)
@@ -778,11 +980,18 @@ class VolClockWatcher:
                         f"sigma={res['sigma_elapsed']:.2f} (S={res['s_pts']:.2f}/D={res['d_pts']:.2f}) "
                         f"mfe_r={res['mfe_r']:.3f} elapsed={res['elapsed_min']:.1f}m"
                     )
+                elif new_st == 'MISSED_WHILE_STALE':
+                    self.missed_while_stale_seen.add(sid)
+                    log(
+                        f"MISSED_WHILE_STALE setup_id={sid} ({trade['setup_type']} {res['unit_dir']}) "
+                        f"crossing_bar={res.get('crossing_bar_ts')} cur_mfe_r={res.get('mfe_r')}"
+                    )
                 else:
                     log(f"STATE {sid} ({trade['setup_type']}): {prev_st} -> {new_st} ({res.get('reason')})")
 
         counts = self.query_blind_counts()
-        state_lbl = 'LIVE' if fresh else 'STALE'
+        state_lbl = ('LIVE' if fresh else 'STALE') if sess_state == 'LIVE' else sess_state
+        open_watched = evaluated_open + no_risk_open
         hb = {
             'ok': True,
             'state': state_lbl,
@@ -790,14 +999,22 @@ class VolClockWatcher:
             'ts': now_et.isoformat(timespec='seconds'),
             'epochMs': int(time.time() * 1000),
             'pid': os.getpid(),
-            'openWatched': len(eligible_trades),
+            'openWatched': open_watched,
+            'evaluatedWatched': evaluated_open,
+            'noRiskCount': no_risk_open,
             'tradesWatched': counts['trades_watched'],
             'wouldClose': counts['would_close'],
+            'missedWhileStale': counts['missed_while_stale'],
             'staleMinutes': len(self.stale_minutes_seen),
             'lastBarTs': latest_bar_ts.isoformat(timespec='seconds') if latest_bar_ts else None,
             'barAgeMin': bar_age_min,
+            'medianDecisionLatencySec': self._median_decision_latency(),
             'errors': self.errors,
+            'errorWindowMin': ERROR_WINDOW_SEC // 60,
+            'consecutiveErrors': self.consecutive_errors,
+            'totalErrors': self.total_errors,
             'lastError': self.last_error,
+            'lastErrorTs': self.last_error_ts,
         }
         VC.atomic_write_json(self.heartbeat_path, hb)
         self._write_counts_file(counts, hb)
@@ -812,8 +1029,11 @@ class VolClockWatcher:
             'trades_watched': int(counts['trades_watched']),
             'open_watched': int(hb['openWatched']),
             'would_close': int(counts['would_close']),
+            'missed_while_stale': int(counts.get('missed_while_stale', 0)),
             'stale_minutes': int(hb['staleMinutes']),
             'no_denom_count': int(counts['no_denom_count']),
+            'no_risk_count': int(hb.get('noRiskCount', 0)),
+            'median_decision_latency_sec': hb.get('medianDecisionLatencySec'),
             'sessions': int(counts['sessions']),
             'target_exits': TARGET_EXITS,
             'last_heartbeat': hb['ts'],
@@ -822,7 +1042,7 @@ class VolClockWatcher:
         }
         VC.merge_forward_shadow_counts(self.counts_path, 'volClockLive', block)
 
-    def run_forever(self, offset_sec=6):
+    def run_forever(self, poll_sec=POLL_SEC):
         os.makedirs(STORE_DIR, exist_ok=True)
         lock_fh = open(os.path.join(STORE_DIR, '.lock'), 'w')
         try:
@@ -833,7 +1053,8 @@ class VolClockWatcher:
 
         self.ensure_table_exists()
         self.hydrate_from_db()
-        log(f'started pid={os.getpid()} hydrated={len(self.last_state)} would_close={len(self.would_close_seen)}')
+        poll_sec = max(1, int(poll_sec))
+        log(f'started pid={os.getpid()} poll_sec={poll_sec} hydrated={len(self.last_state)} would_close={len(self.would_close_seen)}')
 
         def _stop(_sig, _frm):
             self._running = False
@@ -845,8 +1066,7 @@ class VolClockWatcher:
             try:
                 self.run_cycle()
             except Exception as ex:
-                self.errors += 1
-                self.last_error = f'{type(ex).__name__}: {ex}'
+                self.record_error(ex)
                 log('CYCLE_ERROR', traceback.format_exc()[-400:])
                 self._reset_conn()
                 try:
@@ -857,15 +1077,19 @@ class VolClockWatcher:
                         'epochMs': int(time.time() * 1000),
                         'pid': os.getpid(),
                         'errors': self.errors,
+                        'errorWindowMin': ERROR_WINDOW_SEC // 60,
+                        'consecutiveErrors': self.consecutive_errors,
+                        'totalErrors': self.total_errors,
                         'lastError': self.last_error,
+                        'lastErrorTs': self.last_error_ts,
                     })
                 except Exception:
                     pass
 
-            # Align next wake to `offset_sec` seconds past the next minute boundary (cv-011)
+            # Poll every `poll_sec` seconds (15s default, event-driven on latest bar advancing)
             now_s = time.time()
-            next_min = (int(now_s) // 60 + 1) * 60 + int(offset_sec)
-            sleep_s = max(1.0, next_min - now_s)
+            next_tick = (int(now_s) // poll_sec + 1) * poll_sec
+            sleep_s = max(1.0, next_tick - now_s)
             end_at = time.monotonic() + sleep_s
             while self._running and time.monotonic() < end_at:
                 time.sleep(min(1.0, max(0.1, end_at - time.monotonic())))
@@ -876,7 +1100,8 @@ def main():
     ap = argparse.ArgumentParser(description='Live log-only volatility-clock (B_K20_M010) shadow watcher.')
     ap.add_argument('--once', action='store_true', help='Run a single cycle and exit')
     ap.add_argument('--dry-run', action='store_true', help='Do not write to vol_clock_shadow_events')
-    ap.add_argument('--offset-sec', type=int, default=6, help='Seconds after minute boundary to evaluate (cv-011)')
+    ap.add_argument('--poll-sec', type=int, default=POLL_SEC, help='Polling interval in seconds (default: 15)')
+    ap.add_argument('--offset-sec', type=int, default=None, help='Deprecated alias (ignored; polling is every --poll-sec)')
     ap.add_argument('--denoms', default=DENOMS_PATH, help='Path to vol_clock_denoms.json')
     ap.add_argument('--heartbeat', default=HEARTBEAT_PATH, help='Path to heartbeat JSON')
     ap.add_argument('--counts', default=COUNTS_PATH, help='Path to forward_shadow_counts.json')
@@ -895,7 +1120,7 @@ def main():
         hb = w.run_cycle()
         print(json.dumps(hb, indent=2))
         return 0
-    return w.run_forever(offset_sec=args.offset_sec)
+    return w.run_forever(poll_sec=args.poll_sec)
 
 
 if __name__ == '__main__':

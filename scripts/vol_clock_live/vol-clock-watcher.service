@@ -5,6 +5,7 @@ After=network.target
 [Service]
 Type=simple
 WorkingDirectory=/home/mmoniz/trading-journal
+ExecStartPre=/bin/mkdir -p /home/mmoniz/trading-journal/scratch/vol_clock_live
 ExecStart=/home/mmoniz/trading-journal/scripts/msm/guard.sh 1500 /home/mmoniz/trading-journal/scratch/.venv/bin/python -W ignore /home/mmoniz/trading-journal/scripts/vol_clock_live/watcher.py
 StandardOutput=append:/home/mmoniz/trading-journal/scratch/vol_clock_live/watcher.log
 StandardError=append:/home/mmoniz/trading-journal/scratch/vol_clock_live/watcher.log

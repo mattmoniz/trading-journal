@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS public.vol_clock_shadow_events (
   fill_price NUMERIC(12, 4) NOT NULL,
   stop_level NUMERIC(12, 4) NOT NULL,
   risk_pts NUMERIC(10, 4) NOT NULL,
-  state VARCHAR(20) NOT NULL CHECK (state IN ('NOT_YET', 'WOULD_CLOSE', 'NO_DENOM', 'STALE', 'CLOSED_BY_SYSTEM')),
+  state VARCHAR(20) NOT NULL CHECK (state IN ('NOT_YET', 'WOULD_CLOSE', 'NO_DENOM', 'STALE', 'NO_RISK', 'MISSED_WHILE_STALE', 'CLOSED_BY_SYSTEM')),
   decision_minute TIMESTAMP WITHOUT TIME ZONE NOT NULL,
   last_bar_ts TIMESTAMP WITHOUT TIME ZONE,
   crossing_bar_ts TIMESTAMP WITHOUT TIME ZONE,
@@ -33,6 +33,7 @@ CREATE TABLE IF NOT EXISTS public.vol_clock_shadow_events (
   mfe_r DOUBLE PRECISION,
   elapsed_min DOUBLE PRECISION,
   stale_minutes DOUBLE PRECISION,
+  decision_latency_sec DOUBLE PRECISION,
   reason VARCHAR(64),
   rule_name VARCHAR(24) NOT NULL DEFAULT 'B_K20_M010',
   code_version VARCHAR(32) NOT NULL,
@@ -50,9 +51,15 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_vcse_one_would_close
   ON public.vol_clock_shadow_events (setup_id)
   WHERE state = 'WOULD_CLOSE';
 
+CREATE UNIQUE INDEX IF NOT EXISTS idx_vcse_one_missed_while_stale
+  ON public.vol_clock_shadow_events (setup_id)
+  WHERE state = 'MISSED_WHILE_STALE';
+
 CREATE UNIQUE INDEX IF NOT EXISTS idx_vcse_one_closed
   ON public.vol_clock_shadow_events (setup_id)
   WHERE state = 'CLOSED_BY_SYSTEM';
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_vcse_setup_min_state
   ON public.vol_clock_shadow_events (setup_id, decision_minute, state);
+
+GRANT SELECT ON public.vol_clock_shadow_events TO gemini_readonly;
