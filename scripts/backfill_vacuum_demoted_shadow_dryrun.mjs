@@ -6,7 +6,12 @@
  * (fwd30, net_stop25, outcome_at) are present. Performs ZERO database writes.
  *
  * Usage:
- *   node scripts/backfill_vacuum_demoted_shadow_dryrun.mjs
+ *   node scripts/backfill_vacuum_demoted_shadow_dryrun.mjs [--apply]
+ *   AFTER --apply (rows dated on already-simulated sessions): re-extract WITH the nightly dates and re-simulate those sessions,
+ *   or fire_sim / every model never sees them (simulate_fires.py only scores sessions after its watermark; extract_fires.mjs
+ *   defaults --to 2026-11-17 when called bare):
+ *     node scripts/fire_sim/extract_fires.mjs --from 2026-06-15 --to <today> --out scratch/fire_sim/fires.parquet
+ *     scratch/.venv/bin/python scripts/fire_sim/simulate_fires.py --backfill-from <first backfilled session> --no-log-look
  */
 import { query } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
