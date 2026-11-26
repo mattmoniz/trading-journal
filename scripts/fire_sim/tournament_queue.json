@@ -2,14 +2,14 @@
   "note": "Shadow Tournament challenger queue (docs/SHADOW_TOURNAMENT_PREREG_20261125.md). Only Claude or the user add challenger entries here; never auto-invented from recent losses. One-in-one-out: promoted challengers replace the layer named in replaces_layer (max 3 gating layers).",
   "default_slots": {
     "B3": {
-      "id": "e1_allclear_q060",
-      "name": "B0 + E1 All-Clear",
-      "layer_type": "env_gate",
-      "replaces_layer": "env_gate",
+      "id": "no_offday_s2",
+      "name": "B0 without Off-for-the-day",
+      "layer_type": "intraday_brake",
+      "replaces_layer": "intraday_brake",
       "params": {
-        "q_clear": 0.6
+        "intraday_brake": "none"
       },
-      "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1)."
+      "description": "Same as the champion but WITHOUT the off-for-the-day brake (user 2026-11-26 'Does off for the day hurt the model?': replay switch-only -$3,328 vs switch+off-day -$3,570; helped Jul-Sep, hurt Oct-Nov; 39 vs 37 days). Forward decides; slot set before any forward session (clock starts 2026-11-27)."
     },
     "B4": {
       "id": "refire_cooldown_med_hold",
@@ -22,5 +22,16 @@
       "description": "Count at most 1 taken fire per unit_dir per N_u(d) minutes (N_u = causal trailing-60d median closed hold time)."
     }
   },
-  "queue": []
+  "queue": [
+    {
+      "id": "e1_allclear_q060",
+      "name": "B0 + E1 All-Clear",
+      "layer_type": "env_gate",
+      "replaces_layer": "env_gate",
+      "params": {
+        "q_clear": 0.6
+      },
+      "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1)."
+    }
+  ]
 }

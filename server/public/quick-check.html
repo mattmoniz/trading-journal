@@ -5175,7 +5175,7 @@ function nxt(d, key) { const n = d && d.nextSteps && d.nextSteps[key]; if (!n) r
 // Models the user toggles on (in-memory only, cv-049): bit 1 day switch, 2 off for the day, 4 phase 2 skip model (shadow, scored from 2026-09-03).
 let unifiedLayers = { 1: true, 2: true, 4: false };
 // 2026-11-26 user: layers integrated into the LIVE model are always on and lose their chip; anything still being tested stays a toggle.
-const UNIFIED_LIVE_LAYERS = [1, 2];
+const UNIFIED_LIVE_LAYERS = [1];   // 2026-11-26: off-for-the-day is back to a toggle while tournament B3 tests the champion without it
 let unifiedExitOn = false;
 let unifiedExitKey = '';
 let unifiedInfoOpen = false;
