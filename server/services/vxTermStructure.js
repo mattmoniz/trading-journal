@@ -152,8 +152,15 @@ export function computeCfeExpiryDate(year, month) {
   const thirdFri = firstFri + 14;
   let thirdFriStr = `${nextYear}-${String(nextMonth).padStart(2, '0')}-${String(thirdFri).padStart(2, '0')}`;
   const goodFriday = shiftDays(easterSundayUtc(nextYear), -2);
-  if (thirdFriStr === goodFriday) thirdFriStr = shiftDays(thirdFriStr, -1);
-  return shiftDays(thirdFriStr, -30);
+  // CFE rule: a holiday on that Friday moves the reference to the business day before it, and a holiday on the
+  // resulting expiry day moves expiry to the business day before. Juneteenth (Jun 19, a CFE holiday since 2022) is the
+  // only fixed-date holiday that can fall on either day (3rd Friday is the 15th-21st; expiry = that minus 30 days).
+  // Verified against data by Hydrogen J34: VXM24 expired 2024-06-18 (Wed 06-19 holiday), VXK26 2026-05-19 (Fri 2026-06-19 holiday).
+  const isJuneteenth = (d) => d.slice(5) === '06-19' && Number(d.slice(0, 4)) >= 2022;
+  if (thirdFriStr === goodFriday || isJuneteenth(thirdFriStr)) thirdFriStr = shiftDays(thirdFriStr, -1);
+  let expiry = shiftDays(thirdFriStr, -30);
+  if (isJuneteenth(expiry)) expiry = shiftDays(expiry, -1);
+  return expiry;
 }
 
 /** Friday preceding CFE expiry week (expiry - 5 days), matching EXPIRY_CUTOFF in scratch/build_vx_1m_cache_20261119.py:11-17. */

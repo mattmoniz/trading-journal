@@ -111,6 +111,10 @@ await test('1. CFE expiry calendar & contract parsing match real 2026-2027 sched
   assert.equal(computeCfeExpiryDate(2026, 12), '2026-12-16'); // VXZ26
   assert.equal(getRollCutoffDate(2026, 12), '2026-12-11');
   assert.equal(computeCfeExpiryDate(2027, 1), '2027-01-20');  // VXF27
+  assert.equal(computeCfeExpiryDate(2024, 6), '2024-06-18');  // VXM24: Wed 06-19 Juneteenth -> Tue (Hydrogen J34, real data)
+  assert.equal(computeCfeExpiryDate(2026, 5), '2026-05-19');  // VXK26: 3rd Fri 2026-06-19 Juneteenth -> Thu 06-18 - 30 (J34)
+  assert.equal(computeCfeExpiryDate(2021, 6), '2021-06-16');  // pre-2022: Juneteenth not yet a CFE holiday, plain rule
+  assert.equal(computeCfeExpiryDate(2025, 6), '2025-06-18');  // VXM25: normal Wednesday
   assert.equal(getRollCutoffDate(2027, 1), '2027-01-15');
 
   const p = parseVxSymbol('VXF27_FUT_CFE.scid');
