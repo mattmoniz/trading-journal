@@ -257,7 +257,7 @@ def day_blocked_stats(dates, vals, n_boot=N_BOOT, seed=BOOT_SEED):
 # Causal Pre-Decision Features (Strictly < eff_session_date & < floor_min(fired_ts))
 # ---------------------------------------------------------------------------
 
-def load_causal_context_tables():
+def load_causal_context_tables(sealed_confirm=False):
     """Load read-only IV (VIX1D, VIX), acd_daily_log (non-sealed), and non-sealed 1m NQ bars."""
     conn = _pg_connect()
     try:
@@ -298,6 +298,21 @@ def load_causal_context_tables():
             ORDER BY ts ASC
             """,
             conn,
+        ) if not sealed_confirm else pd.read_sql(
+            # SEALED CONFIRMATION ONLY (docs/PROFIT_CAPTURE_PREREG_20261127.md Amendment 4): the caller must have
+            # spent the sealed look via spendSealedLook() first; bars of the sealed window only.
+            """
+            SELECT ts, open::float AS open, high::float AS high, low::float AS low,
+                   close::float AS close,
+                   COALESCE(bid_volume, 0)::float AS bid_volume,
+                   COALESCE(ask_volume, 0)::float AS ask_volume
+            FROM price_bars_primary
+            WHERE symbol = 'NQ'
+              AND ts >= '2025-05-16 18:00:00'
+              AND ts < '2026-06-14 18:00:00'
+            ORDER BY ts ASC
+            """,
+            conn,
         )
     finally:
         conn.close()
@@ -310,8 +325,11 @@ def load_causal_context_tables():
     shift_days = np.where(hm_b >= 1080, np.where(dow_b == 4, 3, 1), np.where(dow_b == 6, 1, np.where(dow_b == 5, 2, 0)))
     bars_df['eff_d'] = (bars_df['ts'] + pd.to_timedelta(shift_days, unit='D')).dt.date.astype(str)
     # Remove any stray sealed eff_d if any exist
-    bars_df = bars_df[~((bars_df['eff_d'] >= SEALED_START) & (bars_df['eff_d'] <= SEALED_END))].reset_index(drop=True)
-    assert_non_sealed_and_pre_forward(bars_df['eff_d'], label='context_bars_eff_d')
+    if sealed_confirm:
+        bars_df = bars_df[(bars_df['eff_d'] >= SEALED_START) & (bars_df['eff_d'] <= SEALED_END)].reset_index(drop=True)
+    else:
+        bars_df = bars_df[~((bars_df['eff_d'] >= SEALED_START) & (bars_df['eff_d'] <= SEALED_END))].reset_index(drop=True)
+        assert_non_sealed_and_pre_forward(bars_df['eff_d'], label='context_bars_eff_d')
     assert_non_sealed_and_pre_forward(acd_df['trade_date'], label='acd_daily_log')
 
     iv_piv = iv_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
@@ -438,7 +456,7 @@ def attach_causal_conditions(df, lookups, fired_col='fired_ts', eff_col='eff_ses
 # Extended Non-Sealed Bar-History Detector Reconstruction (J102 / live contract)
 # ---------------------------------------------------------------------------
 
-def reconstruct_non_sealed_ovn_orderflow(ctx, lookups, end_date=WINDOW_END):
+def reconstruct_non_sealed_ovn_orderflow(ctx, lookups, end_date=WINDOW_END, sealed_confirm=False):
     """Reconstruct qualifying OVERNIGHT_ORDERFLOW nights across non-sealed 2023-03-01..2025-05-16 + 2026-06-15..end_date.
 
     Matches scripts/test_ovn_orderflow_200pt_stop.mjs (J102) & overnightOrderflowEntryDetector.js:
@@ -467,7 +485,10 @@ def reconstruct_non_sealed_ovn_orderflow(ctx, lookups, end_date=WINDOW_END):
 
     rows = []
     for t_day in sorted(idx_by_day.keys()):
-        if t_day < '2023-03-01' or t_day > end_date or (SEALED_START <= t_day <= SEALED_END) or t_day in excluded:
+        if sealed_confirm:
+            if not (SEALED_START <= t_day <= SEALED_END) or t_day in excluded:
+                continue
+        elif t_day < '2023-03-01' or t_day > end_date or (SEALED_START <= t_day <= SEALED_END) or t_day in excluded:
             continue
         idxs = idx_by_day[t_day]
         rth_idxs = [i for i in idxs if iso_dates[i] == t_day and 570 <= hm_arr[i] < 960]
@@ -556,7 +577,7 @@ def reconstruct_non_sealed_ovn_orderflow(ctx, lookups, end_date=WINDOW_END):
         })
 
     rdf = pd.DataFrame(rows).sort_values('eff_session_date').reset_index(drop=True)
-    if len(rdf) > 0:
+    if len(rdf) > 0 and not sealed_confirm:
         assert_non_sealed_and_pre_forward(rdf['eff_session_date'], label='reconstructed_ovn_of')
         rdf = attach_causal_conditions(rdf, lookups, fired_col='fired_ts', eff_col='eff_session_date')
     return rdf
