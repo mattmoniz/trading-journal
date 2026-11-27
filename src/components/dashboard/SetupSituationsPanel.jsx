@@ -9,11 +9,16 @@ import { MC, cardBox, smallText, CardHead, numStyle } from './MonitorPrimitives.
 const DIM_LABEL = {
   session: 'Session', tod_bucket: 'Time of day', range_so_far_z: 'Range so far vs usual',
   vix1d_vix_pct: 'VIX1D/VIX (prior close)', vix1d_vix_pct_v2: 'VIX1D/VIX (prior close)', prior_day_type: 'Prior day type',
+  bar_speed: 'Bar speed (500V)', bar_accel: 'Bar acceleration (500V)', velocity_30m_z: '30m price velocity', volume_rel_z: 'Session participation (trades)',
 };
 // KEEP IN SYNC with quick-check.html SS_VALUE_LABEL.
 const VALUE_LABEL = {
   HIGH_GT67: 'high (top third of 60 days)', MID_33_67: 'middle third', LOW_LT33: 'low (bottom third)',
   HIGH_GT_P05: 'bigger than usual (> +0.5 sigma)', NORMAL: 'usual', LOW_LT_N05: 'smaller than usual (< -0.5 sigma)',
+  FAST_LE_N1: 'fast bar (<= -1 sigma)', NORMAL_1SD: 'usual bar speed (-1 to +1 sigma)', SLOW_GE_P1: 'slow bar (>= +1 sigma)',
+  SPEEDING_UP: 'speeding up (faster than 3 bars ago)', SLOWING_DOWN: 'slowing down (slower than 3 bars ago)',
+  VEL_LOW_LT_N05: 'slow 30m path (< -0.5 sigma)', VEL_NORMAL: 'usual 30m path (-0.5 to +0.5 sigma)', VEL_HIGH_GT_P05: 'fast 30m path (> +0.5 sigma)',
+  VOL_LOW_LT_N05: 'low participation (< -0.5 sigma)', VOL_NORMAL: 'normal participation (-0.5 to +0.5 sigma)', VOL_HIGH_GT_P05: 'high participation (> +0.5 sigma)',
   GLX_ASIA: 'Globex Asia', GLX_EUROPE: 'Globex Europe', GLX_PRE_RTH: 'Globex pre-open', RTH_OPEN_IB: 'RTH open / first hour',
   RTH_MID_AM: 'RTH late morning', RTH_MIDDAY: 'RTH midday', RTH_PM: 'RTH afternoon',
   BALANCE: 'balance day', TREND: 'trend day', TURBULENT: 'turbulent day', GLX: 'Globex', RTH: 'RTH',
