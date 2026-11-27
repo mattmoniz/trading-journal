@@ -43,3 +43,10 @@ Read: same date / trigger as above, ONE FORWARD look with tests = 3 (L60_NO_FAV_
 ## Amendment 3 (2026-11-26 ~20:25 ET, before the first forward session): read trigger made exact
 - The early-read trigger counts forward exits of the PRIMARY rule B_K20_M010 on the B0 book (tournament DEFAULT_CHAMPION_SPEC replay over 2026-11-27 onward, AMT_TELL excluded), counted from prices only (no P&L). Checks: on the first trading day of each month. Read when that count reaches 40, or on 2027-05-28 at the latest; all three rules are read together at that single look.
 - Expected timing from the history rate (45 exits in 100 sessions = ~0.45 per session): ~89 sessions -> roughly late March / early April 2027.
+
+## Amendment 4 (2026-11-26 ~20:45 ET, before the first forward session; user chose "Fast check on all fires")
+FAST CHECK (secondary, mechanism check; does not replace the primary read):
+- Population: EVERY eligible fire (non-blind, non-demoted, filled, AMT_TELL excluded), each fire scored on its own (no book / position interaction), rule B_K20_M010 only, via scripts/fire_sim/vol_clock_all_fires_20261126.py with the window set to 2026-11-27 .. read date (same engine as J115, hr-022).
+- History context (look 570, 2026-07-09..11-25): 9,244 eligible fires, 130 exits (1.30 per session), +$2,886 vs holding (+$22.20 per exit, CI80 [-$198, +$5,738]), H1 +$690 / H2 +$2,196, Globex +$3,254 on 18 exits, RTH -$368 on 112; worst RTH STRUCTURE continuation (-$1,612 on 24) and OPEN_DRIVE (-$640 on 3).
+- Trigger: 40 forward exits (counted weekly from prices only) -> expected ~31 sessions, about early-to-mid January 2027.
+- Verdict at the fast read: MECHANISM HOLDS = delta vs holding > 0 AND >= 80th pct vs a matched-count random close at matched sigma-time moments (200 seeds) AND positive after dropping the best day; report RTH / Globex and per family (descriptive). MECHANISM HOLDS -> the user may choose a Sim1 trial before the primary read (after hr-031 review steps); otherwise the primary read decides. Its p-value is recorded in docs/forward_portfolio_results.json.
