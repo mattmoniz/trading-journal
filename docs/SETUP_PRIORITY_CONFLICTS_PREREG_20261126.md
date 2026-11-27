@@ -103,3 +103,49 @@ Two distinct blocking mechanisms exist in the live codebase:
   - Hostile RTH regime: `vix1d_vix_pct = HIGH_GT67` (`-$9,865.30`, `N=2,102`, `-$4.69/tr`, `CI80 [-$7.25, -$2.23]`, `3rds=True`), `RTH_PM` (`-$4,502.00`, `N=1,693`).
   - Consistent positive units/cells (`CI80 > 0`, `3rds=True`): `LEVEL|GLOBEX_LEVEL|LONG|RTH` (`+$1,563.00`, `N=233`), `STOP_SWEEP|LONG|RTH` (`+$661.50`, `N=62`), `LEVEL|VALUE_FADE|SHORT|GLX` on `HIGH_GT_P05` (`+$2,376.25`, `N=202`), `LEVEL|VALUE_FADE|LONG|GLX` on `TREND` prior day (`+$2,081.00`, `N=91`). Prop `p95 > $400` flags: `C_PAIRED_SHORT` (`$513`), `RTH_FLUSH_LONG` (`$492`), `GLOBEX_FLUSH|LONG|GLX` (`$565`), `GLOBEX_FLUSH|SHORT|GLX` (`$402`).
 
+---
+
+## 8. Extension (J123, Pre-Registered 2026-11-26 BEFORE Reading Outcomes): Market-Mechanics Dimensions in Part C Scorecard
+
+**Branch:** `hydrogen/J123-mechanics-map`  
+**Family:** `setup_priority_20261126` (`1` `EXPLORE` look, `tests = 4` for the 4 new dimensions)  
+**Scope:** Descriptive map only on `2026-07-09..2026-11-26` (nothing on/after `2026-11-27`; sealed `2025-05-17..2026-06-14` never read; blind forward-test fires masked via `tournament.compute_blind_mask`). Any cell or pattern surfaced here is strictly a **LEAD** for a separate pre-registered forward test, never a live rule change.
+
+### New Causal Market-Mechanics Dimensions (`cv-118`, RTH & GLX separate `hr-002`/`hr-039`, matched frequency `cv-028`)
+All 4 dimensions are evaluated at `t_cut = floor_min(fired_ts) - 1 min` (strictly pre-decision; no bar or tick at/after `floor_min(fired_ts)` is visible) and normalized vs strictly prior sessions (`< eff_session_date`):
+
+1. **`bar_speed` (500-contract bar duration sigma):**
+   - Source: `dur_z` from `scratch/fire_sim/bar_duration_features.parquet` (J107, `strict_less_than_bar_end=True`, normalized against trailing 20 prior non-sealed sessions at the same `(sess, 15-min tod_bucket)`).
+   - Buckets: `FAST_LE_N1` (`dur_z <= -1.0`), `NORMAL_1SD` (`-1.0 < dur_z < 1.0`), `SLOW_GE_P1` (`dur_z >= 1.0`), `UNKNOWN` (missing/NaN).
+2. **`bar_accel` (500-contract bar acceleration sign):**
+   - Source: `dur_accel_3 = log(dur[k]) - log(dur[k - 3])` from `bar_duration_features.parquet`.
+   - Buckets: `SPEEDING_UP` (`dur_accel_3 < 0`, bar duration shortening), `SLOWING_DOWN` (`dur_accel_3 > 0`, bar duration lengthening), `UNKNOWN` (missing or exact `0`).
+3. **`velocity_30m_z` (30-minute 1-min path length vs trailing 20-session median, in sigma):**
+   - Source: `sigma_time_engine.build_vol_clock_bar_index` (`hr-022`), summing consecutive 1-min `|close - prev_close|` moves over `[m_cut - 29, m_cut]` (`ts <= floor_min(fired_ts) - 1 min`, skipping maintenance/gap boundaries where `dt != 60s`).
+   - Normalization: `(S_30 - median(trailing 20 prior sessions at exact same sess_min)) / std(trailing 20 prior sessions, ddof=1)` (requires `>= 10` finite prior sessions and `sd > 0`).
+   - Buckets: `VEL_LOW_LT_N05` (`z < -0.5`), `VEL_NORMAL` (`-0.5 <= z <= 0.5`), `VEL_HIGH_GT_P05` (`z > 0.5`), `UNKNOWN`.
+4. **`volume_rel_z` (relative session trade participation vs trailing 20-day average):**
+   - Source: `num_trades` (`hr-070`, never `price_bars_primary` volume) cumulative from session track start (`09:30 ET` / `sess_min=930` for RTH; `18:00 ET` / `sess_min=0` for GLX) through `m_cut` (`ts <= floor_min(fired_ts) - 1 min`).
+   - Baseline mirrors `server/services/acdLiveCalibration.js#getOrVolBaseline20d` exactly: trailing 20 strictly prior sessions' average cumulative sum over the exact same intraday window `[sess_open, m_cut]` (`rvol = cur / mean_20d`), bucketed by sigma `(cur - mean_20d) / std_20d` (identical to `(rvol - 1.0) / std(rvol_20d)`). Requires `>= 10` finite prior sessions, `mean_20d > 0`, `std_20d > 0`.
+   - Buckets: `VOL_LOW_LT_N05` (`z < -0.5`), `VOL_NORMAL` (`-0.5 <= z <= 0.5`), `VOL_HIGH_GT_P05` (`z > 0.5`), `UNKNOWN`.
+
+### Sample Floor, Verdict Labelling & Multiplicity Reporting
+- **Floor (`hr-008`):** `N >= 20` fires required in every reported `(unit_dir, dim, value)` and `(setup_type, sess, dim, value)` cell (`UNKNOWN` excluded).
+- **Verdict labels (matching `scripts/lib/setupSituationsSummary.mjs`):**
+  - `CONSISTENT_GAIN` ("makes money"): cluster-collapsed day-blocked `ci80_mean[0] > 0` AND `thirds_same_sign == True` (all chronological thirds `T1/T2/T3` with `N >= 5` have positive mean).
+  - `CONSISTENT_LOSS` ("keep out"): cluster-collapsed day-blocked `ci80_mean[1] < 0` AND `thirds_same_sign == True` (all thirds with `N >= 5` have negative mean).
+  - `MIXED`: all other cells (`CI80` straddles `0` or sign flips across thirds).
+- **Day clustering & multiplicity:** Report `top5_abs_day_share` and `multiple_comparison_counts` (total candidate cells evaluated vs `N >= 20` cells across all 9 dimensions and across the 4 new mechanics dimensions).
+
+### RESULT (J123, Look `#573`, `reports/setup_priority_conflicts_latest.json`)
+
+- **Population (`2026-07-09..2026-11-26`):** `12,662` clean simulable `ACTIVE + SHADOW` fires (`9,802` primary, `2,860` siblings; `182` blind-masked rows excluded; `0` sealed dates; nothing on/after `2026-11-27`).
+- **Multiplicity:** `1,295` total `(unit_dir, dim, value)` cells evaluated (`479` with `N >= 20`) across all `9` dimensions, including `578` cells evaluated (`214` with `N >= 20`) across the `4` new mechanics dimensions (`bar_speed`: `53`, `bar_accel`: `49`, `velocity_30m_z`: `52`, `volume_rel_z`: `60` at `N >= 20`). Across those `214` new `N >= 20` cells: `14` are `CONSISTENT_GAIN`, `30` are `CONSISTENT_LOSS`, and `170` are `MIXED`.
+- **Headline RTH vs GLX Mechanics Findings:**
+  - **`bar_speed` (`dur_z`) in RTH is strictly monotonic:** `FAST_LE_N1` (`dur_z <= -1`, `N=876`) loses **`-$6,998.30`** (`-$7.99/tr`, `33.0%` win, `CI80 [-$11.55, -$4.32]`, `3rds=True`); `NORMAL_1SD` (`N=5,945`) loses `-$9,819.80` (`-$1.65/tr`, `3rds=True`); `SLOW_GE_P1` (`dur_z >= +1`, `N=780`) **MAKES `+$3,232.75`** (`+$4.14/tr`, `43.7%` win, `CI80 [+$0.69, +$7.76]`, `top5=0.210`, `3rds=True`).
+  - **`velocity_30m_z` & `volume_rel_z`:** Slow 30m path (`VEL_LOW_LT_N05`) loses steadily in RTH (`N=1,103`, `-$6,260.75`, `-$5.68/tr`, `CI80 [-$7.96, -$3.34]`, `3rds=True`) and directionally in GLX (`N=286`, `-$1,883.45`, `-$6.59/tr`). Low session participation (`VOL_LOW_LT_N05`) loses steadily in both GLX (`N=423`, `-$4,336.70`, `-$10.25/tr`, `CI80 [-$16.11, -$2.90]`, `3rds=True`) and RTH (`N=1,039`, `-$3,147.25`, `-$3.03/tr`, `CI80 [-$5.46, -$1.08]`, `3rds=True`), whereas high participation (`VOL_HIGH_GT_P05`) is where `LEVEL|VALUE_FADE|SHORT` makes money in both RTH (`N=1,249`, `+$3,348.50`, `+$2.68/tr`, `CI80 [+$0.06, +$5.68]`, `3rds=True`) and GLX (`N=285`, `+$2,801.50`, `+$9.83/tr`, `CI80 [+$0.98, +$19.27]`, `3rds=True`).
+  - **`bar_accel`:** `SPEEDING_UP` (`dur_accel_3 < 0`) loses steadily in RTH overall (`N=3,360`, `-$10,691.80`, `-$3.18/tr`, `3rds=True`) while `LEVEL|VALUE_FADE|LONG|GLX` makes money when `SPEEDING_UP` (`N=253`, `+$2,180.00`, `+$8.62/tr`, `3rds=True`). `LEVEL|GLOBEX_LEVEL|LONG|RTH` makes money on `SLOWING_DOWN` (`N=145`, `+$1,861.50`, `+$12.84/tr`, `3rds=True`) and `SLOW_GE_P1` (`N=25`, `+$402.00`, `+$16.08/tr`) and loses on `FAST_LE_N1` (`N=27`, `-$590.00`, `-$21.85/tr`, `3rds=True`).
+- **Actionability:** Descriptive leads only (`co-023`). Any promotion requires a separate frozen forward preregistration.
+
+
+

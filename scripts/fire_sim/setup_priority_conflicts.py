@@ -35,6 +35,7 @@ for _p in (HERE, os.path.join(ROOT, 'scripts', 'msm')):
 import engine_b_ml as EB  # noqa: E402
 import intraday_brakes as ib  # noqa: E402
 import leaderboard as LB  # noqa: E402
+import sigma_time_engine as STE  # noqa: E402
 import switch_day_replay as SD  # noqa: E402
 import tournament as T  # noqa: E402
 
@@ -280,7 +281,8 @@ def load_postgres_context(window_start=WINDOW_START, window_end=WINDOW_END):
         )
         bars_df = pd.read_sql(
             """
-            SELECT ts, high::float AS high, low::float AS low, close::float AS close
+            SELECT ts, high::float AS high, low::float AS low, close::float AS close,
+                   num_trades::float AS num_trades
             FROM price_bars_primary
             WHERE symbol = 'NQ'
               AND ts >= %s
@@ -288,7 +290,7 @@ def load_postgres_context(window_start=WINDOW_START, window_end=WINDOW_END):
             ORDER BY ts
             """,
             conn,
-            params=(EB.BACKFILL_MIN, '2026-11-26 23:59:59'),
+            params=(EB.BACKFILL_MIN, f'{window_end} 23:59:59'),
         )
     finally:
         conn.close()
@@ -1231,6 +1233,127 @@ def run_part_b_sims(prim_df, pg_ctx, bar_idx, n_placebo_seeds=N_PLACEBO_SEEDS, s
 # PART C: Setup Scorecard by Causal Situation
 # ---------------------------------------------------------------------------
 
+def build_velocity_30m_grids(bars_df):
+    """Build per-session 1440-min 30m path-length grids using sigma_time_engine.build_vol_clock_bar_index.
+
+    S_30(m) sums consecutive 1-min |close-to-close| moves over [max(0, m-29), m] within each session.
+    """
+    if bars_df is None or len(bars_df) == 0:
+        return {}
+    bars_s = bars_df.sort_values('ts', kind='mergesort').reset_index(drop=True)
+    bidx = STE.build_vol_clock_bar_index(bars_s)
+    bars_s = bars_s.copy()
+    bars_s['ts'] = pd.to_datetime(bars_s['ts'])
+    bars_s['abs_move'] = bidx['abs_move']
+    bars_s['eff_d'] = [ib.effective_session_date(str(ts)) for ts in bars_s['ts']]
+    sd_b = pd.to_datetime(bars_s['eff_d'])
+    bars_s['sess_sec'] = (bars_s['ts'] - (sd_b - pd.Timedelta(hours=6))).dt.total_seconds()
+    bars_s = bars_s[(bars_s['sess_sec'] >= 0) & (bars_s['sess_sec'] < 86400)].copy()
+    bars_s['sess_min'] = (bars_s['sess_sec'] // 60).astype(int)
+
+    s30_grids = {}
+    for d, bg in bars_s.groupby('eff_d', sort=True):
+        am_g = np.zeros(1440, dtype=float)
+        pres = np.zeros(1440, dtype=bool)
+        mins = np.clip(bg['sess_min'].values, 0, 1439)
+        am_g[mins] = bg['abs_move'].values
+        pres[mins] = True
+        cs_am = np.r_[0.0, np.cumsum(am_g)]
+        s30 = np.full(1440, np.nan, dtype=float)
+        for m in range(1440):
+            if pres[m]:
+                lo_m = max(0, m - 29)
+                s30[m] = cs_am[m + 1] - cs_am[lo_m]
+        s30_grids[str(d)] = pd.Series(s30).ffill().values
+    return s30_grids
+
+
+def build_participation_grids(bars_df, metric_col='num_trades'):
+    """Build per-session cumulative participation grids for RTH ([930,1319]) and GLX ([0,929]) separately.
+
+    Mirrors server/services/acdLiveCalibration.js getOrVolBaseline20d: cumulative participation from
+    the session track start up to minute m, compared against trailing 20 prior sessions over the exact
+    same intraday window.
+    """
+    if bars_df is None or len(bars_df) == 0 or metric_col not in bars_df.columns:
+        return {}, {}
+    bars_s = bars_df.sort_values('ts', kind='mergesort').copy()
+    bars_s['ts'] = pd.to_datetime(bars_s['ts'])
+    bars_s['eff_d'] = [ib.effective_session_date(str(ts)) for ts in bars_s['ts']]
+    sd_b = pd.to_datetime(bars_s['eff_d'])
+    bars_s['sess_sec'] = (bars_s['ts'] - (sd_b - pd.Timedelta(hours=6))).dt.total_seconds()
+    bars_s = bars_s[(bars_s['sess_sec'] >= 0) & (bars_s['sess_sec'] < 86400)].copy()
+    bars_s['sess_min'] = (bars_s['sess_sec'] // 60).astype(int)
+
+    rth_grids, glx_grids = {}, {}
+    for d, bg in bars_s.groupby('eff_d', sort=True):
+        nt_g = np.zeros(1440, dtype=float)
+        pres = np.zeros(1440, dtype=bool)
+        mins = np.clip(bg['sess_min'].values, 0, 1439)
+        vals = pd.to_numeric(bg[metric_col], errors='coerce').fillna(0.0).values.astype(float)
+        nt_g[mins] = vals
+        pres[mins] = True
+
+        rth_c = np.full(1440, np.nan, dtype=float)
+        if pres[930:1320].any():
+            rth_c[930:1320] = np.cumsum(nt_g[930:1320])
+            first_r = int(np.flatnonzero(pres[930:1320])[0])
+            rth_c[930:930 + first_r] = np.nan
+        rth_grids[str(d)] = rth_c
+
+        glx_c = np.full(1440, np.nan, dtype=float)
+        if pres[0:930].any():
+            glx_c[0:930] = np.cumsum(nt_g[0:930])
+            first_g = int(np.flatnonzero(pres[0:930])[0])
+            glx_c[0:first_g] = np.nan
+        glx_grids[str(d)] = glx_c
+    return rth_grids, glx_grids
+
+
+def compute_window_baseline_20d(bars_df, target_date, et_min_start, et_min_end, metric_col='bid_ask_vol', lookback=20, require_window_dates=False):
+    """Exact Python mirror of acdLiveCalibration.js getOrVolBaseline20d for verification & testing.
+
+    When require_window_dates=False (exact SQL match to getOrVolBaseline20d): takes the latest
+    `lookback` strictly prior calendar dates (`ts.date < target_date`) in `bars_df`, sums
+    `metric_col` across `et_min_start <= et_min <= et_min_end` per date, and returns the mean.
+    When require_window_dates=True: takes the latest `lookback` prior dates that actually have
+    bars in that intraday window (matching 20 trading-session lookback).
+    """
+    if bars_df is None or len(bars_df) == 0:
+        return None
+    b = bars_df.copy()
+    b['ts'] = pd.to_datetime(b['ts'])
+    b['dt'] = b['ts'].dt.strftime('%Y-%m-%d')
+    b['et_min'] = b['ts'].dt.hour * 60 + b['ts'].dt.minute
+    in_win = b[(b['et_min'] >= et_min_start) & (b['et_min'] <= et_min_end)]
+    date_pool = in_win['dt'].unique() if require_window_dates else b['dt'].unique()
+    prior_dates = sorted({d for d in date_pool if d < str(target_date)})[-lookback:]
+    if not prior_dates:
+        return None
+    sub = in_win[in_win['dt'].isin(prior_dates)].copy()
+    if len(sub) == 0:
+        return None
+    if metric_col == 'bid_ask_vol':
+        sub['_val'] = (
+            pd.to_numeric(sub['bid_volume'], errors='coerce').fillna(0.0)
+            + pd.to_numeric(sub['ask_volume'], errors='coerce').fillna(0.0)
+        )
+    else:
+        sub['_val'] = pd.to_numeric(sub[metric_col], errors='coerce').fillna(0.0)
+    per_day = sub.groupby('dt', sort=True)['_val'].sum()
+    return float(per_day.mean()) if len(per_day) > 0 else None
+
+
+def _load_bar_dur_df(pg_ctx):
+    """Load bar_duration_features (J107) from pg_ctx override or parquet via resolve_data_path."""
+    if pg_ctx and 'bar_dur_df' in pg_ctx and pg_ctx['bar_dur_df'] is not None:
+        return pg_ctx['bar_dur_df']
+    bp = SD.resolve_data_path('scratch/fire_sim/bar_duration_features.parquet')
+    if os.path.exists(bp):
+        return pd.read_parquet(bp, columns=['id', 'dur_z', 'dur_accel_3']).drop_duplicates(subset=['id'], keep='last')
+    return None
+
+
 def assign_causal_situations(df, pg_ctx, bar_idx):
     """Assign strictly causal situation buckets (ts < floor_minute(fired_ts); prior-close IV; prior day_type)."""
     work = df.copy()
@@ -1309,8 +1432,9 @@ def assign_causal_situations(df, pg_ctx, bar_idx):
                 vix1d_pct_v2_map[d] = bucket
     work['vix1d_vix_pct_v2'] = [vix1d_pct_v2_map.get(d, 'UNKNOWN') for d in work['eff_d']]
 
-    # Causal intraday range_so_far_z (ts < floor_minute(fired_ts) vs trailing 20 sessions at same minute-of-session)
+    # Causal intraday range_so_far_z, velocity_30m_z, volume_rel_z (ts < floor_minute(fired_ts) vs trailing 20 sessions)
     bars = pg_ctx['bars'].copy()
+    bars['ts'] = pd.to_datetime(bars['ts'])
     bars['eff_d'] = [ib.effective_session_date(str(ts)) for ts in bars['ts']]
     sd_b = pd.to_datetime(bars['eff_d'])
     bars['sess_sec'] = (bars['ts'] - (sd_b - pd.Timedelta(hours=6))).dt.total_seconds()
@@ -1332,42 +1456,120 @@ def assign_causal_situations(df, pg_ctx, bar_idx):
         s_grid = pd.Series(grid).ffill().values
         sess_cum[d] = (mins, rng_arr, s_grid)
 
+    s30_grids = build_velocity_30m_grids(bars)
+    rth_trd_grids, glx_trd_grids = build_participation_grids(bars, metric_col='num_trades')
+
     all_bar_days = sorted(sess_cum.keys())
     day_pos = {d: idx for idx, d in enumerate(all_bar_days)}
 
     rng_buckets = []
+    vel_buckets = []
+    vol_buckets = []
     for r in work.itertuples():
         d = r.eff_d
         if d not in sess_cum:
             rng_buckets.append('UNKNOWN')
+            vel_buckets.append('UNKNOWN')
+            vol_buckets.append('UNKNOWN')
             continue
         sd_dt = pd.Timestamp(d)
         t_floor = pd.Timestamp(r.fired_ts).floor('min')
         s_min_cut = int((t_floor - (sd_dt - pd.Timedelta(hours=6))).total_seconds() // 60) - 1
         if s_min_cut < 0:
             rng_buckets.append('UNKNOWN')
+            vel_buckets.append('UNKNOWN')
+            vol_buckets.append('UNKNOWN')
             continue
         s_min_cut = min(s_min_cut, 1439)
+        idx_d = day_pos[d]
+        prev_days = all_bar_days[max(0, idx_d - 20):idx_d]
+
+        # 1) range_so_far_z
         _, _, g_cur = sess_cum[d]
         cur_rng = g_cur[s_min_cut]
         if not np.isfinite(cur_rng):
             rng_buckets.append('UNKNOWN')
-            continue
-        idx_d = day_pos[d]
-        prev_days = all_bar_days[max(0, idx_d - 20):idx_d]
-        hist_vals = [sess_cum[pd_][2][s_min_cut] for pd_ in prev_days if np.isfinite(sess_cum[pd_][2][s_min_cut])]
-        if len(hist_vals) < 10:
-            rng_buckets.append('UNKNOWN')
-            continue
-        mu = float(np.mean(hist_vals))
-        sd_v = float(np.std(hist_vals, ddof=1))
-        if sd_v <= 0:
-            rng_buckets.append('UNKNOWN')
-            continue
-        z = (cur_rng - mu) / sd_v
-        rng_buckets.append('LOW_LT_N05' if z < -0.5 else ('NORMAL' if z <= 0.5 else 'HIGH_GT_P05'))
+        else:
+            hist_vals = [sess_cum[pd_][2][s_min_cut] for pd_ in prev_days if np.isfinite(sess_cum[pd_][2][s_min_cut])]
+            if len(hist_vals) < 10:
+                rng_buckets.append('UNKNOWN')
+            else:
+                mu = float(np.mean(hist_vals))
+                sd_v = float(np.std(hist_vals, ddof=1))
+                if sd_v <= 0:
+                    rng_buckets.append('UNKNOWN')
+                else:
+                    z = (cur_rng - mu) / sd_v
+                    rng_buckets.append('LOW_LT_N05' if z < -0.5 else ('NORMAL' if z <= 0.5 else 'HIGH_GT_P05'))
+
+        # 2) velocity_30m_z: 30m path length (STE S definition) vs trailing 20-session median, as sigma
+        g_vel = s30_grids.get(d)
+        cur_vel = g_vel[s_min_cut] if g_vel is not None else np.nan
+        if not np.isfinite(cur_vel):
+            vel_buckets.append('UNKNOWN')
+        else:
+            h_vel = [s30_grids[pd_][s_min_cut] for pd_ in prev_days if pd_ in s30_grids and np.isfinite(s30_grids[pd_][s_min_cut])]
+            if len(h_vel) < 10:
+                vel_buckets.append('UNKNOWN')
+            else:
+                med_v = float(np.median(h_vel))
+                sd_vel = float(np.std(h_vel, ddof=1))
+                if sd_vel <= 0:
+                    vel_buckets.append('UNKNOWN')
+                else:
+                    zv = (cur_vel - med_v) / sd_vel
+                    vel_buckets.append('VEL_LOW_LT_N05' if zv < -0.5 else ('VEL_NORMAL' if zv <= 0.5 else 'VEL_HIGH_GT_P05'))
+
+        # 3) volume_rel_z: cumulative num_trades so far in session (RTH/GLX separate) vs trailing 20d avg (mirroring getOrVolBaseline20d)
+        t_grid_map = rth_trd_grids if str(r.sess) == 'RTH' else glx_trd_grids
+        g_vol = t_grid_map.get(d)
+        cur_vol = g_vol[s_min_cut] if g_vol is not None else np.nan
+        if not np.isfinite(cur_vol):
+            vol_buckets.append('UNKNOWN')
+        else:
+            h_vol = [t_grid_map[pd_][s_min_cut] for pd_ in prev_days if pd_ in t_grid_map and np.isfinite(t_grid_map[pd_][s_min_cut])]
+            if len(h_vol) < 10:
+                vol_buckets.append('UNKNOWN')
+            else:
+                avg_v = float(np.mean(h_vol))
+                sd_vol = float(np.std(h_vol, ddof=1))
+                if avg_v <= 0 or sd_vol <= 0:
+                    vol_buckets.append('UNKNOWN')
+                else:
+                    # Relative participation rvol = cur_vol / avg_v; sigma distance equals (cur_vol - avg_v) / sd_vol
+                    zvol = (cur_vol - avg_v) / sd_vol
+                    vol_buckets.append('VOL_LOW_LT_N05' if zvol < -0.5 else ('VOL_NORMAL' if zvol <= 0.5 else 'VOL_HIGH_GT_P05'))
 
     work['range_so_far_z'] = rng_buckets
+    work['velocity_30m_z'] = vel_buckets
+    work['volume_rel_z'] = vol_buckets
+
+    # 4 & 5) J107 500V bar_speed (dur_z) and bar_accel (dur_accel_3 sign), joined strictly by fire id
+    if 'dur_z' not in work.columns or 'dur_accel_3' not in work.columns:
+        bdf = _load_bar_dur_df(pg_ctx)
+        if bdf is not None and len(bdf) > 0 and 'id' in work.columns:
+            cols_to_add = [c for c in ('dur_z', 'dur_accel_3') if c not in work.columns and c in bdf.columns]
+            if cols_to_add:
+                work = work.merge(bdf[['id'] + cols_to_add], on='id', how='left')
+
+    if 'dur_z' in work.columns:
+        dz = pd.to_numeric(work['dur_z'], errors='coerce').values.astype(float)
+        work['bar_speed'] = [
+            'UNKNOWN' if not np.isfinite(v) else ('FAST_LE_N1' if v <= -1.0 else ('SLOW_GE_P1' if v >= 1.0 else 'NORMAL_1SD'))
+            for v in dz
+        ]
+    else:
+        work['bar_speed'] = 'UNKNOWN'
+
+    if 'dur_accel_3' in work.columns:
+        da = pd.to_numeric(work['dur_accel_3'], errors='coerce').values.astype(float)
+        work['bar_accel'] = [
+            'UNKNOWN' if (not np.isfinite(v) or v == 0.0) else ('SPEEDING_UP' if v < 0.0 else 'SLOWING_DOWN')
+            for v in da
+        ]
+    else:
+        work['bar_accel'] = 'UNKNOWN'
+
     return work
 
 
@@ -1479,15 +1681,41 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
         unit_rows.append(sc)
     unit_rows.sort(key=lambda r: -r['net'])
 
-    sit_dims = ['session', 'tod_bucket', 'range_so_far_z', 'vix1d_vix_pct_v2', 'prior_day_type']
+    sit_dims = [
+        'session',
+        'tod_bucket',
+        'range_so_far_z',
+        'vix1d_vix_pct_v2',
+        'prior_day_type',
+        'bar_speed',
+        'bar_accel',
+        'velocity_30m_z',
+        'volume_rel_z',
+    ]
+    new_mechanics_dims = {'bar_speed', 'bar_accel', 'velocity_30m_z', 'volume_rel_z'}
     work = prim_sit_df.copy()
     work['session'] = work['sess']
 
     unit_situation_cells = []
     setup_situation_cells = []
     dim_summaries = {}
+    mc_counts = {
+        'total_unit_cells_tested': 0,
+        'total_unit_cells_n_ge_20': 0,
+        'total_setup_cells_tested': 0,
+        'total_setup_cells_n_ge_20': 0,
+        'new_mechanics_unit_cells_tested': 0,
+        'new_mechanics_unit_cells_n_ge_20': 0,
+        'new_mechanics_setup_cells_tested': 0,
+        'new_mechanics_setup_cells_n_ge_20': 0,
+        'by_dim': {},
+    }
 
     for dim in sit_dims:
+        dim_unit_tested = 0
+        dim_unit_ge20 = 0
+        dim_setup_tested = 0
+        dim_setup_ge20 = 0
         dim_rows = []
         for (sess_v, sit_v), g in work.groupby(['sess', dim], sort=True):
             if str(sit_v) == 'UNKNOWN' or len(g) < min_n:
@@ -1499,8 +1727,12 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
         dim_summaries[dim] = dim_rows
 
         for (udir, sit_v), g in work.groupby(['unit_dir', dim], sort=True):
-            if str(sit_v) == 'UNKNOWN' or len(g) < min_n:
+            if str(sit_v) == 'UNKNOWN':
                 continue
+            dim_unit_tested += 1
+            if len(g) < min_n:
+                continue
+            dim_unit_ge20 += 1
             sc = _scorecard_stats(g, all_days, thirds, collapse_clusters=True, seed=seed + 3000 + len(unit_situation_cells))
             sc['unit_dir'] = str(udir)
             sc['dim'] = dim
@@ -1508,14 +1740,34 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
             unit_situation_cells.append(sc)
 
         for (st, sess_v, sit_v), g in work.groupby(['setup_type', 'sess', dim], sort=True):
-            if str(sit_v) == 'UNKNOWN' or len(g) < min_n:
+            if str(sit_v) == 'UNKNOWN':
                 continue
+            dim_setup_tested += 1
+            if len(g) < min_n:
+                continue
+            dim_setup_ge20 += 1
             sc = _scorecard_stats(g, all_days, thirds, collapse_clusters=True, seed=seed + 5000 + len(setup_situation_cells))
             sc['setup_type'] = str(st)
             sc['sess'] = str(sess_v)
             sc['dim'] = dim
             sc['value'] = str(sit_v)
             setup_situation_cells.append(sc)
+
+        mc_counts['total_unit_cells_tested'] += dim_unit_tested
+        mc_counts['total_unit_cells_n_ge_20'] += dim_unit_ge20
+        mc_counts['total_setup_cells_tested'] += dim_setup_tested
+        mc_counts['total_setup_cells_n_ge_20'] += dim_setup_ge20
+        if dim in new_mechanics_dims:
+            mc_counts['new_mechanics_unit_cells_tested'] += dim_unit_tested
+            mc_counts['new_mechanics_unit_cells_n_ge_20'] += dim_unit_ge20
+            mc_counts['new_mechanics_setup_cells_tested'] += dim_setup_tested
+            mc_counts['new_mechanics_setup_cells_n_ge_20'] += dim_setup_ge20
+        mc_counts['by_dim'][dim] = {
+            'unit_cells_tested': dim_unit_tested,
+            'unit_cells_n_ge_20': dim_unit_ge20,
+            'setup_cells_tested': dim_setup_tested,
+            'setup_cells_n_ge_20': dim_setup_ge20,
+        }
 
     unit_situation_cells.sort(key=lambda r: -(r['dollars_per_trade'] if r['dollars_per_trade'] is not None else -1e9))
     setup_situation_cells.sort(key=lambda r: -(r['dollars_per_trade'] if r['dollars_per_trade'] is not None else -1e9))
@@ -1531,6 +1783,7 @@ def run_part_c_scorecard(prim_sit_df, min_n=MIN_CELL_N, seed=BASE_SEED):
         'dimension_summaries': dim_summaries,
         'unit_situation_cells': unit_situation_cells,
         'setup_situation_cells': setup_situation_cells,
+        'multiple_comparison_counts': mc_counts,
     }
 
 

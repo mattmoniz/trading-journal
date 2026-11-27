@@ -8,6 +8,7 @@
 """
 import os
 import sys
+import tempfile
 import unittest
 
 import numpy as np
@@ -16,6 +17,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 
+import bar_duration_features as BDF  # noqa: E402
 import setup_priority_conflicts as SPC  # noqa: E402
 import tournament as T  # noqa: E402
 
@@ -289,6 +291,183 @@ class TestSetupPriorityConflicts(unittest.TestCase):
         # Tuesday RTH (id=3): both see Monday 09-14 -> LOW_LT33
         self.assertEqual(res.loc[res['id'] == 3, 'vix1d_vix_pct_v2'].iloc[0], 'LOW_LT33')
         self.assertEqual(res.loc[res['id'] == 3, 'vix1d_vix_pct'].iloc[0], 'LOW_LT33')
+
+    def test_mechanics_dims_lookahead_poison_and_prior_only_boundaries(self):
+        # 15 prior sessions (08-03..08-21 weekdays) + target session (08-24) + future session (08-25)
+        days = [d.strftime('%Y-%m-%d') for d in pd.bdate_range('2026-08-03', '2026-08-25')]
+        target_d = days[-2]
+        future_d = days[-1]
+
+        bar_rows = []
+        acd_rows = []
+        for idx_d, d in enumerate(days):
+            acd_rows.append({'trade_date': d, 'day_type': 'BALANCE'})
+            prev_d = (pd.Timestamp(d) - pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+            # Add Globex bar at 09:00..09:29 and RTH bars 09:30..10:15
+            px = 5000.0
+            for m in range(540, 616):
+                hh, mm = divmod(m, 60)
+                step = 1.0 + (idx_d % 4) * 0.5
+                if d == target_d and m >= 600:
+                    step = 0.25  # quiet at/after 10:00 in baseline
+                px = px + step * (1 if m % 2 == 0 else -1)
+                nt = 100.0 + (idx_d % 5) * 20.0
+                if d == target_d and m < 570:
+                    nt = 5000.0  # huge GLX num_trades must NOT leak into RTH volume_rel_z
+                bar_rows.append({
+                    'ts': pd.Timestamp(f'{d} {hh:02d}:{mm:02d}:00'),
+                    'high': px + 2.0,
+                    'low': px - 2.0,
+                    'close': px,
+                    'num_trades': nt,
+                })
+
+        bars_base = pd.DataFrame(bar_rows)
+        # Future poison: bars >= 10:00 on target_d AND all bars on future_d get huge price jumps & num_trades
+        bars_pois = bars_base.copy()
+        m_cut_ts = pd.Timestamp(f'{target_d} 10:00:00')
+        m_at_after = (bars_pois['ts'] >= m_cut_ts) & (bars_pois['ts'].dt.strftime('%Y-%m-%d') == target_d)
+        bars_pois.loc[m_at_after, 'close'] += 500.0
+        bars_pois.loc[m_at_after, 'high'] += 500.0
+        bars_pois.loc[m_at_after, 'num_trades'] = 999999.0
+        m_fut = bars_pois['ts'].dt.strftime('%Y-%m-%d') == future_d
+        bars_pois.loc[m_fut, 'close'] += 2000.0
+        bars_pois.loc[m_fut, 'num_trades'] = 999999.0
+
+        # Also test J107 bar_speed / bar_accel causality directly via BDF.compute_features_for_events on synthetic 500V bar files
+        with tempfile.TemporaryDirectory() as tmpdir:
+            for idx_d, d in enumerate(days):
+                # Synthetic 500V bar file matching build_volbars_500 tab format (12 cols; col 1=start_s, col 2=end_s, col 11=completed)
+                rows_500v = []
+                # RTH starts at 55800s; 10:00 ET is 57600s
+                t_s = 55800.0
+                for b_i in range(20):
+                    dur_b = 10.0 + (idx_d % 4) * 5.0 + (b_i % 3) * 2.0
+                    en_s = t_s + dur_b
+                    if d == target_d and b_i >= 10:
+                        # Place these bars strictly >= 57600s (at/after 10:00 ET fire minute)
+                        t_s = max(t_s, 57600.0)
+                        en_s = t_s + 0.05  # ultra-fast poison bar at/after 10:00
+                    rows_500v.append([b_i, t_s, en_s, 5000, 5005, 4995, 5002, 500, 250, 250, 100, 1])
+                    t_s = en_s
+                np.savetxt(os.path.join(tmpdir, f'{d}.500V.txt'), np.array(rows_500v), delimiter='\t', fmt='%.4f')
+
+            # Poison future session 500V file AND target session bars >= 57600s
+            ev_df = pd.DataFrame([{
+                'id': 1,
+                'eff_session_date': target_d,
+                't_dec_sec': 57600.0,  # 10:00:00 ET
+            }])
+            bdf_base = BDF.compute_features_for_events(
+                ev_df, session_dates=days, extra_bar_dirs=(tmpdir,), cache_dir=None, strict_less_than_bar_end=True
+            )
+
+            # Mutate target_d bars >= 57600s and future_d file completely
+            arr_t = np.loadtxt(os.path.join(tmpdir, f'{target_d}.500V.txt'), delimiter='\t', ndmin=2)
+            arr_t[arr_t[:, 2] >= 57600.0, 2] += 100.0
+            np.savetxt(os.path.join(tmpdir, f'{target_d}.500V.txt'), arr_t, delimiter='\t', fmt='%.4f')
+            arr_f = np.loadtxt(os.path.join(tmpdir, f'{future_d}.500V.txt'), delimiter='\t', ndmin=2)
+            arr_f[:, 2] = arr_f[:, 1] + 0.01
+            np.savetxt(os.path.join(tmpdir, f'{future_d}.500V.txt'), arr_f, delimiter='\t', fmt='%.4f')
+
+            bdf_pois = BDF.compute_features_for_events(
+                ev_df, session_dates=days, extra_bar_dirs=(tmpdir,), cache_dir=None, strict_less_than_bar_end=True
+            )
+            self.assertAlmostEqual(float(bdf_base['dur_z'].iloc[0]), float(bdf_pois['dur_z'].iloc[0]), places=9)
+            self.assertAlmostEqual(float(bdf_base['dur_accel_3'].iloc[0]), float(bdf_pois['dur_accel_3'].iloc[0]), places=9)
+
+        fire_df = pd.DataFrame([{
+            'id': 1,
+            'eff_session_date': target_d,
+            'fired_ts': pd.Timestamp(f'{target_d} 10:00:30'),
+            'sess': 'RTH',
+            'is_rth': True,
+        }])
+        ctx_base = {
+            'acd_daily_log': pd.DataFrame(acd_rows),
+            'iv': pd.DataFrame(columns=['VIX', 'VIX1D']),
+            'bars': bars_base,
+            'bar_dur_df': bdf_base[['id', 'dur_z', 'dur_accel_3']],
+        }
+        ctx_pois = {
+            'acd_daily_log': pd.DataFrame(acd_rows),
+            'iv': pd.DataFrame(columns=['VIX', 'VIX1D']),
+            'bars': bars_pois,
+            'bar_dur_df': bdf_pois[['id', 'dur_z', 'dur_accel_3']],
+        }
+        res_base = SPC.assign_causal_situations(fire_df, ctx_base, SPC._build_bar_lookup(bars_base))
+        res_pois = SPC.assign_causal_situations(fire_df, ctx_pois, SPC._build_bar_lookup(bars_pois))
+
+        for col in ('bar_speed', 'bar_accel', 'velocity_30m_z', 'volume_rel_z', 'range_so_far_z'):
+            self.assertNotEqual(res_base[col].iloc[0], 'UNKNOWN', msg=f'{col} unexpectedly UNKNOWN')
+            self.assertEqual(res_base[col].iloc[0], res_pois[col].iloc[0], msg=f'Lookahead leaked into {col}')
+
+        # Verify bucket boundary invariance: removing future_d entirely produces the exact same buckets on target_d
+        ctx_no_fut = {
+            'acd_daily_log': pd.DataFrame(acd_rows[:-1]),
+            'iv': pd.DataFrame(columns=['VIX', 'VIX1D']),
+            'bars': bars_base[bars_base['ts'].dt.strftime('%Y-%m-%d') < future_d].copy(),
+            'bar_dur_df': bdf_base[['id', 'dur_z', 'dur_accel_3']],
+        }
+        res_no_fut = SPC.assign_causal_situations(fire_df, ctx_no_fut, SPC._build_bar_lookup(ctx_no_fut['bars']))
+        for col in ('bar_speed', 'bar_accel', 'velocity_30m_z', 'volume_rel_z'):
+            self.assertEqual(res_base[col].iloc[0], res_no_fut[col].iloc[0], msg=f'Future session altered {col}')
+
+    def test_volume_baseline_matches_app_getOrVolBaseline20d_on_3_sessions(self):
+        # Mirror server/services/acdLiveCalibration.js getOrVolBaseline20d exactly on 3 sample sessions
+        sample_dates = ['2026-09-15', '2026-10-15', '2026-11-12']
+        conn = SPC._pg_connect()
+        try:
+            bars_df = pd.read_sql(
+                """
+                SELECT ts, num_trades::float AS num_trades,
+                       bid_volume::float AS bid_volume, ask_volume::float AS ask_volume
+                FROM price_bars_primary
+                WHERE symbol = 'NQ'
+                  AND ts >= '2026-07-01'
+                  AND ts <= '2026-11-15 23:59:59'
+                ORDER BY ts
+                """,
+                conn,
+            )
+            cur = conn.cursor()
+            for d in sample_dates:
+                # Exact SQL from server/services/acdLiveCalibration.js getOrVolBaseline20d
+                cur.execute(
+                    """
+                    WITH dates AS (
+                      SELECT DISTINCT ts::date as dt FROM price_bars_primary
+                      WHERE symbol='NQ' AND ts::date < %s
+                      ORDER BY dt DESC LIMIT 20
+                    )
+                    SELECT AVG(daily_vol) as avg_or_vol FROM (
+                      SELECT ts::date as dt, SUM(COALESCE(bid_volume,0) + COALESCE(ask_volume,0)) as daily_vol
+                      FROM price_bars_primary
+                      WHERE symbol='NQ' AND ts::date IN (SELECT dt FROM dates)
+                        AND EXTRACT(hour FROM ts)*60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 584
+                      GROUP BY ts::date
+                    ) per_day
+                    """,
+                    (d,),
+                )
+                sql_val = float(cur.fetchone()[0])
+                py_val = SPC.compute_window_baseline_20d(bars_df, d, 570, 584, metric_col='bid_ask_vol', lookback=20)
+                self.assertIsNotNone(py_val)
+                self.assertAlmostEqual(py_val, sql_val, places=4, msg=f'Mismatch vs getOrVolBaseline20d on {d}')
+
+                # Also verify our num_trades RTH cumulative grid at 09:44 ET (sess_min=944, et_min=584)
+                # matches compute_window_baseline_20d(..., metric_col='num_trades', require_window_dates=True)
+                rth_g, _ = SPC.build_participation_grids(bars_df, metric_col='num_trades')
+                all_d = sorted([dt_k for dt_k, arr in rth_g.items() if np.isfinite(arr[944])])
+                idx_d = all_d.index(d)
+                prior_20 = [rth_g[pd_][944] for pd_ in all_d[max(0, idx_d - 20):idx_d]]
+                grid_avg = float(np.mean(prior_20))
+                win_avg = SPC.compute_window_baseline_20d(
+                    bars_df, d, 570, 584, metric_col='num_trades', lookback=20, require_window_dates=True
+                )
+                self.assertAlmostEqual(grid_avg, win_avg, places=4, msg=f'Grid num_trades mismatch on {d}')
+        finally:
+            conn.close()
 
 
 if __name__ == '__main__':
