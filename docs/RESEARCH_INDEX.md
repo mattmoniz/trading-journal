@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-269 documents · 524 looks since 2026-10-25 · 1548 claims since 2026-10-25
+270 documents · 528 looks since 2026-10-25 · 1548 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1293,7 +1293,7 @@ Engine B Day-Level Come-and-Go Switch — Offline Replay (Prereg, 2026-11-25)
 
 ## ENGINE_B_ML_PREREG_20261125
 Engine B-ML Pre-Registration (J86 — `hr-031` Phase 2a, Explore Only)
-- Looks (2): #547 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-25); #582 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-27)
+- Looks (3): #547 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-25); #582 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-27); #583 engine_b_ml_20261125 (EXPLORE, 1 tests, 2026-11-27)
 - Claims (1):
   - `engine_b_ml_v2_20261127` [clean / PROVISIONAL]: J132 Engine B-ML v2 refit on J111 _v2 VIX inputs & corrected SIM_FIDELITY labels (look #582, family engine_b_ml_20261125, prereg docs/ENGINE_B_ML_PREREG_20261125.md Amendment A4, register row 204): OOS 2026-09-03..2026-11-24 (59d,
 
@@ -1472,6 +1472,11 @@ Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 - Claims (1):
   - `mechanics_leads_c2_low_part_vel_fade_skip_20261127` [day_block_bootstrap / PROVISIONAL]: Replay vs B0 (corrected sim): skipping FADE fires when session participation or 30-min velocity is >0.5 sigma below its trailing norm adds +$1,758 on 266 disagreed fires (CI80 [+88, +3,377], jackknife +1,331, Holm p 0.36). Skippin
 
+## VX_500V_EXTREME_PREREG_20261127
+VX 500V extreme (ROC band break + bar-duration extreme, + book Ratio forward) as an NQ exit / trigger: prereg DRAFT (2026-11-27)
+- Looks (1): #586 vx_500v_extreme_20261127 (EXPLORE, 8 tests, 2026-11-27)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1607,3 +1612,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #567 2026-11-26 `ovn_orderflow_review_20261126` (EXPLORE, 4 tests) prereg: scripts/hydrogen_queue/job_J119_overnight_orderflow_review.md; script: scratch adhoc ovn_review.py (Claude); claim: none
 - #575 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #581 2026-11-27 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #584 2026-11-27 `j128_market_entry_collar` (EXPLORE, 12 tests) prereg: scratch/hydrogen_queue_reports/J128.md; script: scripts/fire_sim/j131_collar_lag_reestimate.py; claim: none
+- #585 2026-11-27 `tell_long_pause_review_20261127` (FORWARD, 2 tests) prereg: none (descriptive review; any rule change needs its own prereg + combined B0 replay); script: inline audit queries (Claude); claim: none

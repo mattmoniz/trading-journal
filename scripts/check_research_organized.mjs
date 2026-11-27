@@ -34,6 +34,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'mh-box': 'history of already-read tests, verdicts final; next steps live on the result docs',
   'h60-box': 'msmH60Watch (the card renders its own Next lines from the msmH60Watch payload, scripts/lib/msmH60WatchSummary.mjs; docs/MSM_H60_SCALEFREE_GATEA_RESULT_20261117.md Option 5)',
   'sft-box': 'simForwardTest (the card renders its own Next lines from the payload, scripts/lib/simForwardTestSummary.mjs; prereg A30, register rows 75 and 85)',
+  'sft-h-box': 'simForwardTest summary line on Health & Execution (J134); its next-step tree is the full sft-box card on Models -> Now, which it links to',
   've-box': 'virtualEval (the card renders its own Next lines from the virtualEval payload, scripts/lib/virtualEvalAccount.mjs; work plan step 9, prereg A25)',
   'el-box': 'execLedger (the card renders its own Next lines from the execLedger payload, scripts/lib/execLedgerSummary.mjs; docs/STRATEGY_REVIEW_V31_ANSWER_20261111.md work plan step 1)',
   'vl-box': 'vacuumLive (the card renders its own Next lines from the vacuumLive payload, scripts/lib/vacuumLiveSummary.mjs; candidate queue Q4-5 holds the same tree)',
