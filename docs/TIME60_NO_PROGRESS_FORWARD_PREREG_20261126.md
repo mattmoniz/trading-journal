@@ -39,3 +39,7 @@ Read: same date / trigger as above, ONE FORWARD look with tests = 3 (L60_NO_FAV_
 - The read reports the volatility-clock rules PER SETUP FAMILY and per session (RTH / Globex): exits, winners cut, losers saved, $ effect. This split is DESCRIPTIVE; families with fewer than 20 forward exits are labelled "too few to judge".
 - Watched in advance because history pointed to it (J116 recheck, 2026-07-09..11-25): OPEN_DRIVE (3 exits, -$641, 2 winners cut: a momentum setup that can need time after the open). A family exemption (e.g. momentum setups designed to wait) may only be adopted from FORWARD data, by a later pre-registered amendment, never from this history.
 - The Monitor keeps showing counts only (blind) until the read.
+
+## Amendment 3 (2026-11-26 ~20:25 ET, before the first forward session): read trigger made exact
+- The early-read trigger counts forward exits of the PRIMARY rule B_K20_M010 on the B0 book (tournament DEFAULT_CHAMPION_SPEC replay over 2026-11-27 onward, AMT_TELL excluded), counted from prices only (no P&L). Checks: on the first trading day of each month. Read when that count reaches 40, or on 2027-05-28 at the latest; all three rules are read together at that single look.
+- Expected timing from the history rate (45 exits in 100 sessions = ~0.45 per session): ~89 sessions -> roughly late March / early April 2027.
