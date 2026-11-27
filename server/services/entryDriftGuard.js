@@ -15,7 +15,8 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const SEED_FILE = path.join(HERE, '..', 'config', 'entryDriftGuardSeed.json');
 export const GUARD_PREFIXES = ['AMT_TELL_', 'VACUUM_EXP_', 'STOP_SWEEP_'];   // STOP_SWEEP_ added 2026-11-12 (A30 Sim1 forward test, market entries)   // the tell, the liquidity pull and the turn signal (VACUUM_EXP_TURN_*): the three services on strategyOrderCore.js
 export const TICK = 0.25;
-const HEALTH_URL = process.env.ENTRY_GUARD_PRICE_URL || 'http://127.0.0.1:8906/health';   // the liquidity pull detector reads the .scid tick file live; its health carries the last trade
+const DEFAULT_HEALTH_URL = 'http://127.0.0.1:8906/health';   // the liquidity pull detector reads the .scid tick file live; its health carries the last trade
+export function healthUrl() { return process.env.ENTRY_GUARD_PRICE_URL || DEFAULT_HEALTH_URL; }
 
 export const guardApplies = (setupType) => GUARD_PREFIXES.some((p) => String(setupType || '').startsWith(p));
 export function guardMode() { return process.env.ENTRY_DRIFT_GUARD_MODE === 'ENFORCE' ? 'ENFORCE' : 'LOG_ONLY'; }
@@ -45,7 +46,7 @@ export function guardDecision({ r, history, q, window }) {
 
 /** Fresh = the detector is LIVE and its last trade is at or after the signal's fire time (a price seen after the signal); anything else fails closed. */
 export function priceFreshness(health, firedAt) {
-  if (!health || health.state !== 'LIVE' || typeof health.lastPrice !== 'number' || !(health.lastPrice > 0) || !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/.test(String(health.lastTick || ''))) return { ok: false, why: 'detector health unreadable, not LIVE, or no last trade yet' };   // null -> Number(null) = 0 and 'None' must not pass
+  if (!health || health.state !== 'LIVE' || typeof health.lastPrice !== 'number' || !Number.isFinite(health.lastPrice) || !(health.lastPrice > 0) || !/^\d{4}-\d{2}-\d{2}[ T]\d{2}:\d{2}:\d{2}/.test(String(health.lastTick || ''))) return { ok: false, why: 'detector health unreadable, not LIVE, or no last trade yet' };   // null -> Number(null) = 0 and 'None' must not pass
   if (String(health.lastTick).replace('T', ' ') < String(firedAt).replace('T', ' ').slice(0, 23)) return { ok: false, why: `last trade ${health.lastTick} is older than the signal ${firedAt}` };
   return { ok: true, why: null };
 }
@@ -56,7 +57,7 @@ export function loadSeed() {
   return seedCache;   // { q, window, r: [...] , source }
 }
 
-export async function fetchLastTrade(url = HEALTH_URL) {
+export async function fetchLastTrade(url = healthUrl()) {
   try {
     const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 1500);
     const res = await fetch(url, { signal: ctl.signal, cache: 'no-store' }); clearTimeout(t);

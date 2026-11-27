@@ -54,6 +54,10 @@ import { raiseBrokerAttention } from './brokerAttention.js';
 import { estimateFlatCloseRange, recordFlatCloseEstimate } from './brokerPnlResolver.js';
 
 export function entryClientOrderId(setupId) { return `E${setupId}`; }
+// Durable marker for a collared market entry (J131): submitted as LIMIT at lastPrice +/- K ticks.
+// Does NOT end in 'M', so 90 s escalation, missingOrderAutoResolve, and lifecycle health checks treat it
+// identically to an ordinary LIMIT entry, while J122/J128 analyses can filter `client_order_id LIKE '%C'`.
+export function collaredEntryClientOrderId(setupId) { return `E${setupId}C`; }
 export function exitClientOrderId(setupId) { return `X${setupId}-${Date.now()}`; }
 export function stopClientOrderId(setupId) { return `S${setupId}`; }
 export function targetClientOrderId(setupId) { return `T${setupId}`; }
@@ -232,12 +236,20 @@ async function submitAndRecord(dtcClient, id, { symbol, exchange, side, orderTyp
  * dtcClient.submitOrder() for identifying the order directly in Sierra Chart's own UI --
  * no effect on fill behavior, price, or order type.
  *
+ * collaredMarketEntry (J131, 2026-11-27): when true (and marketEntry is false), marks the
+ * ENTRY client_order_id with a 'C' suffix (`E<setupId>C`) so J122/J128 analyses and
+ * order_placements/order_placements_updates queries can distinguish a collared market entry
+ * (submitted as LIMIT at lastPrice +/- K ticks) from an ordinary resting LIMIT (`E<setupId>`)
+ * and a timeout-escalated MARKET resubmit (`E<setupId>M`).
+ *
  * Returns { id, clientOrderId } on success, or null if an entry order for this setupId
  * already exists (the idempotency short-circuit -- NOT an error).
  */
-export async function placeEntryOrder(dtcClient, { entryPrice, marketEntry = false, freeFormText, ...params }) {
+export async function placeEntryOrder(dtcClient, { entryPrice, marketEntry = false, collaredMarketEntry = false, freeFormText, ...params }) {
   if (!Number.isFinite(entryPrice)) throw new Error('placeEntryOrder(): entryPrice is required (used for bookkeeping even when marketEntry is true).');
-  const clientOrderId = entryClientOrderId(params.setupId);
+  const clientOrderId = collaredMarketEntry && !marketEntry
+    ? collaredEntryClientOrderId(params.setupId)
+    : entryClientOrderId(params.setupId);
   const dbPrice1 = marketEntry ? null : entryPrice; // null = "no limit price", never 0 -- see header comment
   const wirePrice1 = marketEntry ? 0 : entryPrice;
   const fullParams = { ...params, orderType: marketEntry ? 'MARKET' : 'LIMIT', price1: dbPrice1, freeFormText };
