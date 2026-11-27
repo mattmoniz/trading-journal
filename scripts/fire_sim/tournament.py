@@ -107,6 +107,7 @@ REASON_CODES = [
     'MASKED_BLIND',
     'SIGNAL_SKIP_P2',
     'SIGNAL_SKIP_BAR_DUR',
+    'SIGNAL_SKIP_MECH',
     'REGIME_STANDDOWN',
 ]
 REASON_TO_IDX = {r: i for i, r in enumerate(REASON_CODES)}
@@ -700,6 +701,33 @@ def build_sig_class_mix_map(fires_df=None):
     return dict(zip(e['id'].astype(int), e['sig_class_mix'].astype(str)))
 
 
+MECHANICS_DIMS_PATH = os.path.join(ROOT, 'scratch', 'fire_sim', 'mechanics_dims.parquet')
+
+
+def load_mechanics_dims_skip_set(df, cfg, path=None):
+    """C2 (prereg docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md): skip a FADE fire when ANY listed causal bucket matches
+    (cfg['skip_if'] = {dim: [bucket, ...]}), joined by fire id (cv-023). Missing file / fire / UNKNOWN bucket = never skip."""
+    fp = path or MECHANICS_DIMS_PATH
+    if len(df) == 0 or not os.path.exists(fp):
+        return set()
+    dims = pd.read_parquet(fp).drop_duplicates(subset=['id'], keep='last')
+    keep = [c for c in ('id', 'style_group', 'bet_class') if c in df.columns]
+    m = df[keep].merge(dims, on='id', how='inner')
+    hit = np.zeros(len(m), dtype=bool)
+    for dim, vals in (cfg.get('skip_if') or {}).items():
+        if dim in m.columns:
+            hit |= m[dim].astype(str).isin([str(v) for v in vals]).values
+    if cfg.get('fades_only', True):
+        if 'style_group' in m.columns:
+            hit &= (m['style_group'].astype(str).values == 'FADE')
+        else:
+            hit &= m['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']).values
+    ses = str(cfg.get('session', 'all')).upper()
+    if ses in ('RTH', 'GLX') and 'sess' in m.columns:
+        hit &= (m['sess'].astype(str).str.upper().replace({'GLOBEX': 'GLX'}).values == ses)
+    return {int(i) for i in m.loc[hit, 'id'].tolist()}
+
+
 def simulate_book(
     df,
     all_days,
@@ -777,9 +805,11 @@ def simulate_book(
         p2_ids = p2_v2_skip_set if p2_v2_skip_set is not None else set()
     else:
         p2_ids = p2_skip_set if p2_skip_set is not None else set()
-    use_bar_dur = (ss_model == 'bar_duration_stress')
-    if use_bar_dur:
+    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims'))
+    if ss_model == 'bar_duration_stress':
         bd_ids = bar_dur_skip_set if bar_dur_skip_set is not None else BDF.load_bar_duration_skip_set(df, ss_cfg)
+    elif ss_model == 'mechanics_dims':
+        bd_ids = load_mechanics_dims_skip_set(df, ss_cfg)   # 2026-11-27, prereg docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md (C2)
     else:
         bd_ids = set()
     dll = float(spec['dll']) if spec.get('dll') is not None else None
@@ -887,7 +917,7 @@ def simulate_book(
                 continue
 
             if use_bar_dur and int(ids[i]) in bd_ids:
-                reasons[i] = 'SIGNAL_SKIP_BAR_DUR'
+                reasons[i] = 'SIGNAL_SKIP_MECH' if ss_model == 'mechanics_dims' else 'SIGNAL_SKIP_BAR_DUR'
                 continue
 
             if dll is not None and sess_realized <= -dll:

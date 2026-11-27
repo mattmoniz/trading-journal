@@ -1792,6 +1792,8 @@ def main():
     ap.add_argument('--out-json', default=os.path.join(ROOT, 'reports', 'setup_priority_conflicts_2026-11-26.json'))
     ap.add_argument('--window-start', default=WINDOW_START)
     ap.add_argument('--window-end', default=WINDOW_END)
+    ap.add_argument('--dims-only', action='store_true', help='Write per-fire causal mechanics buckets (no outcome evaluation) and exit')
+    ap.add_argument('--dims-out', default=os.path.join(ROOT, 'scratch', 'fire_sim', 'mechanics_dims.parquet'))
     args = ap.parse_args()
 
     print('Loading clean simulable fires (2026-07-09..2026-11-25, blind-masked)...')
@@ -1801,6 +1803,21 @@ def main():
     bar_idx = _build_bar_lookup(pg_ctx['bars'])
 
     print(f"Loaded {len(all_df)} clean simulable fires (primary={meta['primary_rows']}, sibling={meta['sibling_rows']}, blind_dropped={meta['blind_masked_dropped']})")
+
+    if args.dims_only:
+        # 2026-11-27 (prereg docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md): per-fire causal buckets for the tournament's
+        # mechanics_dims signal-skip model. Features only (all computed from data before each fire, cv-118); no outcome is evaluated.
+        prim = all_df[all_df['is_cluster_primary'] == True].copy().reset_index(drop=True)
+        sit = assign_causal_situations(prim, pg_ctx, bar_idx)
+        cols = [c for c in ('id', 'sess', 'eff_session_date', 'bar_speed', 'bar_accel', 'velocity_30m_z', 'volume_rel_z', 'range_so_far_z') if c in sit.columns]
+        out = sit[cols].copy()
+        out['eff_session_date'] = out['eff_session_date'].astype(str) if 'eff_session_date' in out.columns else None
+        os.makedirs(os.path.dirname(args.dims_out), exist_ok=True)
+        tmp = args.dims_out + '.tmp'
+        out.to_parquet(tmp, index=False)
+        os.replace(tmp, args.dims_out)
+        print(f'wrote {len(out)} fires x {len(cols)} cols -> {args.dims_out}')
+        return
 
     # Part A
     cluster_df = build_cluster_table(all_df)

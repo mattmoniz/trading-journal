@@ -581,6 +581,7 @@ DEFAULT_STRESS_GATE_PARAMS = {
     'accel_mode': 'none',
     'bp_mode': 'bp5_ge_1',
     'fades_only': True,
+    'session': 'all',   # 2026-11-27: 'RTH' / 'GLX' / 'all' (J123 lead: fast 500V bars hurt RTH fades; Globex differs, hr-039)
 }
 
 
@@ -634,6 +635,14 @@ def evaluate_stress_gate(df, params=None):
         elif 'bet_class' in df.columns:
             m &= df['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']).values
 
+    ses = str(cfg.get('session', 'all')).upper()
+    if ses in ('RTH', 'GLX'):
+        col = 'sess' if 'sess' in df.columns else ('session' if 'session' in df.columns else None)
+        if col is None:
+            return np.zeros(n, dtype=bool)   # cannot tell the session: never skip
+        sv = df[col].astype(str).str.upper().replace({'GLOBEX': 'GLX'}).values
+        m &= (sv == ses)
+
     return m
 
 
@@ -654,7 +663,7 @@ def load_bar_duration_skip_set(fires_df, params=None, feat_path=None):
         merged = fires_df
     else:
         feats = pd.read_parquet(fp, columns=['id'] + FEATURE_COLS).drop_duplicates(subset=['id'], keep='last')
-        keep_cols = [c for c in ('id', 'style_group', 'bet_class') if c in fires_df.columns]
+        keep_cols = [c for c in ('id', 'style_group', 'bet_class', 'sess', 'session') if c in fires_df.columns]
         merged = fires_df[keep_cols].merge(feats, on='id', how='left')
 
     sk = evaluate_stress_gate(merged, params=params)

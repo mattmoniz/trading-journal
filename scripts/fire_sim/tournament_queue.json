@@ -1,120 +1,143 @@
 {
-  "note": "Shadow Tournament v2 challenger slots & queue (docs/SHADOW_TOURNAMENT_PREREG_20261125.md Amendment 1). Only Claude or the user add challenger entries here; never auto-invented from recent losses. One-in-one-out: promoted challengers replace the layer named in replaces_layer (max 3 gating layers).",
-  "slot_clocks": {
-    "B2": "fast",
-    "B3": "fast",
-    "B4": "slow",
-    "B5": "slow"
+ "note": "Shadow Tournament v2 challenger slots & queue (docs/SHADOW_TOURNAMENT_PREREG_20261125.md Amendment 1). Only Claude or the user add challenger entries here; never auto-invented from recent losses. One-in-one-out: promoted challengers replace the layer named in replaces_layer (max 3 gating layers).",
+ "slot_clocks": {
+  "B2": "fast",
+  "B3": "fast",
+  "B4": "slow",
+  "B5": "slow"
+ },
+ "default_slots": {
+  "B2": {
+   "id": "b2_prop_core",
+   "name": "B2 Prop Core ($400 cap)",
+   "layer_type": "day_switch",
+   "replaces_layer": "day_switch",
+   "clock": "fast",
+   "slot_start_date": "2026-11-26",
+   "params": {
+    "day_switch": "s2_zero_tuition",
+    "prop_risk_limit": 400.0
+   },
+   "description": "Zero-tuition start (bench until causal prior-window shadow P&L > 0) minus units whose causal trailing-60d p95 single-trade loss exceeds $400 (fast-clock slot)."
   },
-  "default_slots": {
-    "B2": {
-      "id": "b2_prop_core",
-      "name": "B2 Prop Core ($400 cap)",
-      "layer_type": "day_switch",
-      "replaces_layer": "day_switch",
-      "clock": "fast",
-      "slot_start_date": "2026-11-26",
-      "params": {
-        "day_switch": "s2_zero_tuition",
-        "prop_risk_limit": 400.0
-      },
-      "description": "Zero-tuition start (bench until causal prior-window shadow P&L > 0) minus units whose causal trailing-60d p95 single-trade loss exceeds $400 (fast-clock slot)."
-    },
-    "B3": {
-      "id": "no_offday_s2",
-      "name": "B0 without Off-for-the-day",
-      "layer_type": "intraday_brake",
-      "replaces_layer": "intraday_brake",
-      "clock": "fast",
-      "slot_start_date": "2026-11-27",
-      "params": {
-        "intraday_brake": "none"
-      },
-      "description": "Same as the champion but WITHOUT the off-for-the-day brake (user 2026-11-26 'Does off for the day hurt the model?'; fast-clock slot, clock starts 2026-11-27)."
-    },
-    "B4": {
-      "id": "refire_cooldown_med_hold",
-      "name": "B0 + Refire Cooldown",
-      "layer_type": "refire_cooldown",
-      "replaces_layer": "refire_cooldown",
-      "clock": "slow",
-      "slot_start_date": "2026-11-26",
-      "params": {
-        "min_unit_samples": 10
-      },
-      "description": "Count at most 1 taken fire per unit_dir per N_u(d) minutes (N_u = causal trailing-60d median closed hold time; slow-clock slot)."
-    },
-    "B5": {
-      "id": "vix1d_regime_standdown",
-      "name": "B0 + stand down on high VIX1D/VIX days",
-      "layer_type": "env_gate",
-      "replaces_layer": "env_gate",
-      "clock": "slow",
-      "params": {
-        "env_type": "vix1d_standdown"
-      },
-      "description": "No new non-exempt fire on sessions whose latest prior close has VIX1D/VIX in the top third of its trailing 60 closes (same flag as ODTE's wide-range day). From the J108 audit: B0 lost -$4,327 on 474 trades on those days vs -$827 on 747 otherwise; replay ctx +$3,932 vs B0 (jackknife +$2,541, CI80 [-1,975, +9,683], thirds -56/+3,196/+792). Lead only (prereg Amendment 3). In slot B5 from 2026-11-27 (user go 2026-11-26, Amendment 4).",
-      "slot_start_date": "2026-11-27"
-    }
+  "B3": {
+   "id": "no_offday_s2",
+   "name": "B0 without Off-for-the-day",
+   "layer_type": "intraday_brake",
+   "replaces_layer": "intraday_brake",
+   "clock": "fast",
+   "slot_start_date": "2026-11-27",
+   "params": {
+    "intraday_brake": "none"
+   },
+   "description": "Same as the champion but WITHOUT the off-for-the-day brake (user 2026-11-26 'Does off for the day hurt the model?'; fast-clock slot, clock starts 2026-11-27)."
   },
-  "queue": [
-    {
-      "id": "tier_select_slow_units",
-      "name": "B0 with slow setup choice (no day timing)",
-      "layer_type": "day_switch",
-      "replaces_layer": "day_switch",
-      "clock": "fast",
-      "implemented": true,
-      "params": {
-        "day_switch": "tier_select"
-      },
-      "description": "Replaces S2's day-by-day on/off with the causal trailing-window tier (unit ON while its 60-day shadow net > 0 with the rate-scaled floor). Added by Claude 2026-11-26 after the J106 audit: B0 sat at the 2.8th pct of a day-level matched placebo, i.e. its unit choice helps but its day timing hurts (claim b0_s2_day_timing_worse_than_matched_random_replay)."
+  "B4": {
+   "id": "refire_cooldown_med_hold",
+   "name": "B0 + Refire Cooldown",
+   "layer_type": "refire_cooldown",
+   "replaces_layer": "refire_cooldown",
+   "clock": "slow",
+   "slot_start_date": "2026-11-26",
+   "params": {
+    "min_unit_samples": 10
+   },
+   "description": "Count at most 1 taken fire per unit_dir per N_u(d) minutes (N_u = causal trailing-60d median closed hold time; slow-clock slot)."
+  },
+  "B5": {
+   "id": "vix1d_regime_standdown",
+   "name": "B0 + stand down on high VIX1D/VIX days",
+   "layer_type": "env_gate",
+   "replaces_layer": "env_gate",
+   "clock": "slow",
+   "params": {
+    "env_type": "vix1d_standdown"
+   },
+   "description": "No new non-exempt fire on sessions whose latest prior close has VIX1D/VIX in the top third of its trailing 60 closes (same flag as ODTE's wide-range day). From the J108 audit: B0 lost -$4,327 on 474 trades on those days vs -$827 on 747 otherwise; replay ctx +$3,932 vs B0 (jackknife +$2,541, CI80 [-1,975, +9,683], thirds -56/+3,196/+792). Lead only (prereg Amendment 3). In slot B5 from 2026-11-27 (user go 2026-11-26, Amendment 4).",
+   "slot_start_date": "2026-11-27"
+  }
+ },
+ "queue": [
+  {
+   "id": "tier_select_slow_units",
+   "name": "B0 with slow setup choice (no day timing)",
+   "layer_type": "day_switch",
+   "replaces_layer": "day_switch",
+   "clock": "fast",
+   "implemented": true,
+   "params": {
+    "day_switch": "tier_select"
+   },
+   "description": "Replaces S2's day-by-day on/off with the causal trailing-window tier (unit ON while its 60-day shadow net > 0 with the rate-scaled floor). Added by Claude 2026-11-26 after the J106 audit: B0 sat at the 2.8th pct of a day-level matched placebo, i.e. its unit choice helps but its day timing hurts (claim b0_s2_day_timing_worse_than_matched_random_replay)."
+  },
+  {
+   "id": "phase2_signal_skip_gbm",
+   "name": "B0 + Phase 2 Signal Skip (GBM v2)",
+   "layer_type": "signal_skip",
+   "replaces_layer": "signal_skip",
+   "clock": "fast",
+   "implemented": true,
+   "params": {
+    "model": "p2_gbm_v2"
+   },
+   "description": "Per-fire causal Phase 2 GBM v2 skip on corrected _v2 VIX inputs (PRIMARY_Q=0.85, J114). Replay masks from scratch/fire_sim/signal_skip_oos_rows_v2.parquet (skip_P2_GBM_V2); forward masks from scratch/onoff_journal/signal_skip_tags_v2.jsonl (would_skip_gbm). Wired in tournament.py; implemented kept false pending Claude audit. UNBLOCKED 2026-11-26 after Claude audit of J114: p2_gbm_v2 on corrected VIX inputs, no worse than legacy (95.3% agreement; B0 v2-v1 -$172, CI80 [-744, +415], noise).",
+   "status": "QUEUED"
+  },
+  {
+   "id": "bar_duration_large_trade",
+   "name": "B0 + Bar-Duration & Large-Trade Gate",
+   "layer_type": "signal_skip",
+   "replaces_layer": "signal_skip",
+   "clock": "slow",
+   "implemented": true,
+   "status": "QUEUED",
+   "params": {
+    "model": "bar_duration_stress",
+    "speed_col": "dur_min30_z",
+    "k_fast": 1.5,
+    "accel_mode": "none",
+    "bp_mode": "bp5_ge_1",
+    "fades_only": true
+   },
+   "description": "Causal 500V bar-duration + P99 large-print share fade skip (J107 WF H1->H2 pick: skip FADE when dur_min30_z <= -1.5 & big_print_share5_z >= 1.0, trailing-20d 15m TOD RTH/GLX separate; replay +$317 on B0 CI80 [-$78, +$722], 85th pct, thin H2 N=6). Uses scratch/fire_sim/bar_duration_features.parquet. Clock relabelled slow 2026-11-26 (J112: 0.24 disagreed fires/day)."
+  },
+  {
+   "id": "low_participation_velocity_fade_skip",
+   "name": "B0 + skip fades in low participation / low velocity",
+   "layer_type": "signal_skip",
+   "replaces_layer": "signal_skip",
+   "clock": "slow",
+   "implemented": true,
+   "status": "QUEUED",
+   "params": {
+    "model": "mechanics_dims",
+    "skip_if": {
+     "volume_rel_z": [
+      "VOL_LOW_LT_N05"
+     ],
+     "velocity_30m_z": [
+      "VEL_LOW_LT_N05"
+     ]
     },
-    {
-      "id": "phase2_signal_skip_gbm",
-      "name": "B0 + Phase 2 Signal Skip (GBM v2)",
-      "layer_type": "signal_skip",
-      "replaces_layer": "signal_skip",
-      "clock": "fast",
-      "implemented": true,
-      "params": {
-        "model": "p2_gbm_v2"
-      },
-      "description": "Per-fire causal Phase 2 GBM v2 skip on corrected _v2 VIX inputs (PRIMARY_Q=0.85, J114). Replay masks from scratch/fire_sim/signal_skip_oos_rows_v2.parquet (skip_P2_GBM_V2); forward masks from scratch/onoff_journal/signal_skip_tags_v2.jsonl (would_skip_gbm). Wired in tournament.py; implemented kept false pending Claude audit. UNBLOCKED 2026-11-26 after Claude audit of J114: p2_gbm_v2 on corrected VIX inputs, no worse than legacy (95.3% agreement; B0 v2-v1 -$172, CI80 [-744, +415], noise).",
-      "status": "QUEUED"
-    },
-    {
-      "id": "bar_duration_large_trade",
-      "name": "B0 + Bar-Duration & Large-Trade Gate",
-      "layer_type": "signal_skip",
-      "replaces_layer": "signal_skip",
-      "clock": "slow",
-      "implemented": true,
-      "status": "QUEUED",
-      "params": {
-        "model": "bar_duration_stress",
-        "speed_col": "dur_min30_z",
-        "k_fast": 1.5,
-        "accel_mode": "none",
-        "bp_mode": "bp5_ge_1",
-        "fades_only": true
-      },
-      "description": "Causal 500V bar-duration + P99 large-print share fade skip (J107 WF H1->H2 pick: skip FADE when dur_min30_z <= -1.5 & big_print_share5_z >= 1.0, trailing-20d 15m TOD RTH/GLX separate; replay +$317 on B0 CI80 [-$78, +$722], 85th pct, thin H2 N=6). Uses scratch/fire_sim/bar_duration_features.parquet. Clock relabelled slow 2026-11-26 (J112: 0.24 disagreed fires/day)."
-    }
-  ],
-  "parked": [
-    {
-      "id": "e1_allclear_q060",
-      "name": "B0 + E1 All-Clear",
-      "layer_type": "env_gate",
-      "replaces_layer": "env_gate",
-      "clock": "slow",
-      "params": {
-        "q_clear": 0.6
-      },
-      "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1; slow-clock slot). Moved out of slot B5 on 2026-11-26 (user go, Amendment 4) for the VIX1D/VIX stand-down; first in queue. PARKED 2026-11-26 (user go, Amendment 6, J112): v2 replay -$767 vs B0, CI80 [-1,418, -162]; revisit only after the planned E1 v2 volatility-feature rebuild.",
-      "implemented": false,
-      "status": "PARKED"
-    }
-  ]
+    "fades_only": true,
+    "session": "all"
+   },
+   "description": "C2 (docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md, look 578): skip a FADE fire when session participation so far (num_trades vs trailing 20 sessions, same window) or the 30-min 1-minute path length is more than 0.5 sigma BELOW its trailing norm (J123 causal buckets, scratch/fire_sim/mechanics_dims.parquet, built nightly). Replay vs B0 on the corrected sim: +$1,758 on 266 disagreed fires, CI80 [+$88, +$3,377], jackknife +$1,331, Holm p 0.36. Replay is context only; promotion needs forward disagreed sessions. Added by Claude 2026-11-27 (user go 'lets do 5-8')."
+  }
+ ],
+ "parked": [
+  {
+   "id": "e1_allclear_q060",
+   "name": "B0 + E1 All-Clear",
+   "layer_type": "env_gate",
+   "replaces_layer": "env_gate",
+   "clock": "slow",
+   "params": {
+    "q_clear": 0.6
+   },
+   "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1; slow-clock slot). Moved out of slot B5 on 2026-11-26 (user go, Amendment 4) for the VIX1D/VIX stand-down; first in queue. PARKED 2026-11-26 (user go, Amendment 6, J112): v2 replay -$767 vs B0, CI80 [-1,418, -162]; revisit only after the planned E1 v2 volatility-feature rebuild.",
+   "implemented": false,
+   "status": "PARKED"
+  }
+ ]
 }

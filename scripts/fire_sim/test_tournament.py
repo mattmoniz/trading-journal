@@ -386,10 +386,16 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(state['champion']['env_gate'], {'type': 'vix1d_standdown'})
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'bar_duration_large_trade')
 
-        # Promote bar_duration -> signal_skip layer; next pull falls back to the first implemented item (tier_select)
+        # Promote bar_duration -> signal_skip layer; next slow-clock pull = C2 mechanics_dims (Amendment 8, 2026-11-27)
         state, promo2 = T.apply_promotion(state, 'B5', '2026-12-28', queue_cfg=qcfg)
         self.assertEqual(promo2['promoted_id'], 'bar_duration_large_trade')
         self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 'low_participation_velocity_fade_skip')
+
+        # Promote C2 -> replaces the signal_skip layer (one-in-one-out); next pull falls back to the first implemented item (tier_select)
+        state, promo2b = T.apply_promotion(state, 'B5', '2027-01-04', queue_cfg=qcfg)
+        self.assertEqual(promo2b['promoted_id'], 'low_participation_velocity_fade_skip')
+        self.assertEqual(state['champion']['signal_skip']['model'], 'mechanics_dims')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'tier_select_slow_units')
 
         # Promote tier_select -> day switch replaced; pulls phase2 (p2_gbm_v2, unblocked after the J114 audit)
@@ -418,7 +424,7 @@ class TestTournamentV2(unittest.TestCase):
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
         self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 3)  # tier_select + phase2 v2 + bar_duration (E1 parked)
+        self.assertEqual(res['queueRemaining'], 4)  # tier_select + phase2 v2 + bar_duration + C2 mechanics_dims (Amendment 8; E1 parked)
         self.assertEqual(res['queuePlaceholders'], 0)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
@@ -446,6 +452,29 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(r[0], 'SIGNAL_SKIP_BAR_DUR')
         self.assertTrue(bool(m[1]))
         self.assertEqual(r[1], 'EXEMPT_FROZEN')
+
+
+class TestMechanicsLeads20261127(unittest.TestCase):
+    def test_mechanics_dims_skip_set_and_bar_dur_session_filter(self):
+        """C2 mechanics_dims skip set (prereg docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md) and the bar-duration gate's session filter."""
+        import tempfile
+        import bar_duration_features as BDF
+        fires = pd.DataFrame({'id': [1, 2, 3, 4, 5], 'style_group': ['FADE', 'FADE', 'CONT', 'FADE', 'FADE']})
+        dims = pd.DataFrame({'id': [1, 2, 3, 4], 'sess': ['RTH', 'GLX', 'RTH', 'RTH'],
+                             'volume_rel_z': ['VOL_LOW_LT_N05', 'VOL_NORMAL', 'VOL_LOW_LT_N05', 'UNKNOWN'],
+                             'velocity_30m_z': ['VEL_NORMAL', 'VEL_LOW_LT_N05', 'VEL_LOW_LT_N05', 'VEL_NORMAL']})
+        with tempfile.TemporaryDirectory() as td:
+            fp = os.path.join(td, 'd.parquet'); dims.to_parquet(fp, index=False)
+            cfg = {'skip_if': {'volume_rel_z': ['VOL_LOW_LT_N05'], 'velocity_30m_z': ['VEL_LOW_LT_N05']}, 'fades_only': True}
+            assert T.load_mechanics_dims_skip_set(fires, cfg, path=fp) == {1, 2}            # 3 = CONT, 4 = UNKNOWN, 5 = no dims row
+            assert T.load_mechanics_dims_skip_set(fires, dict(cfg, session='RTH'), path=fp) == {1}
+            assert T.load_mechanics_dims_skip_set(fires, cfg, path=os.path.join(td, 'missing.parquet')) == set()
+        df = pd.DataFrame({'dur_z': [-1.2, -1.2, -0.5], 'style_group': ['FADE', 'FADE', 'FADE'], 'sess': ['RTH', 'GLX', 'RTH']})
+        p = {'speed_col': 'dur_z', 'k_fast': 1.0, 'bp_mode': 'none', 'accel_mode': 'none', 'fades_only': True}
+        assert list(BDF.evaluate_stress_gate(df, dict(p, session='RTH'))) == [True, False, False]
+        assert list(BDF.evaluate_stress_gate(df, dict(p, session='GLX'))) == [False, True, False]
+        assert list(BDF.evaluate_stress_gate(df, p)) == [True, True, False]                 # default 'all' unchanged
+        assert list(BDF.evaluate_stress_gate(df.drop(columns=['sess']), dict(p, session='RTH'))) == [False, False, False]
 
 
 if __name__ == '__main__':

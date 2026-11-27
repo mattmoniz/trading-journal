@@ -158,3 +158,13 @@ Because **0 forward sessions** have been scored yet (forward clock starts `2026-
 
 - `phase2_signal_skip_gbm` re-enabled in the queue (implemented: true) with `params.model = p2_gbm_v2`: a SEPARATE v2 model on the corrected VIX inputs (J111), legacy model and its nightly shadow log untouched. J114: legacy parity exact on skip flags; v2 agrees with legacy on 95.3% of OOS fires; on the B0 book v2 minus v1 = -$172 (CI80 [-$744, +$415]) = noise; VIX inputs carry ~0 GBM importance. Queue: tier_select -> phase2 (v2) -> bar_duration; E1 parked.
 - Fact recorded: the forward clock counted 2026-11-26 (Thanksgiving abbreviated session) as the first forward session for slots whose slot_start_date is 2026-11-26 (B0 baseline, B2, B4); B3 and B5 start 2026-11-27, as set in Amendment 4.
+
+## Amendment 8 (2026-11-27, Claude; user go "lets do 5-8")
+Queue: appended `low_participation_velocity_fade_skip` (C2, signal_skip model `mechanics_dims`, slow clock), from
+docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md (look 578; replay vs B0 on the corrected simulator +$1,758, CI80
+[+$88, +$3,377], jackknife +$1,331, Holm p 0.36; replay is context only). Its per-fire causal buckets are built nightly
+(setup_priority_conflicts.py --dims-only -> scratch/fire_sim/mechanics_dims.parquet). Order for the slow clock is now
+bar_duration -> C2 -> (fallback) tier_select -> phase2. C1 (RTH fast-bar fade skip) was tested and PARKED (-$141 on B0).
+Also 2026-11-26/27: the simulator was corrected (market entries fill at market, commit 508b71df); every replay number in
+earlier amendments was computed on the old simulator and is superseded by the nightly rebuild.
+

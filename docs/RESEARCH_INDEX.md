@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-268 documents · 519 looks since 2026-10-25 · 1546 claims since 2026-10-25
+269 documents · 521 looks since 2026-10-25 · 1547 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1428,7 +1428,7 @@ Phase 2 Signal-Skip Model `v2` (Corrected VIX Inputs) — Pre-Registration (2026
 
 ## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
 Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
-- Looks (5): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26)
+- Looks (6): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27)
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
@@ -1464,6 +1464,12 @@ Pre-Registration: Can the Volatility Clock Replace or Widen the Stop? (J126)
 - Looks (1): #571 sigma_time_exit_20261126 (EXPLORE, 7 tests, 2026-11-26)
 - Claims (1):
   - `vol_clock_vs_stop_20261126` [day_block_bootstrap / PROVISIONAL]: EXPLORE DONE (J126, Look #571, 2026-07-09..2026-11-25, B0 1221 tr / 1156 non-TELL, 0 parity mismatches, AMT_TELL N=65 isolated): 0/7 WORKS; the volatility clock CANNOT safely replace or widen the stop (keep B_K20_M010 as 3rd exit 
+
+## MECHANICS_LEADS_TOURNAMENT_PREREG_20261127
+Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
+- Looks (1): #578 mechanics_leads_20261127 (EXPLORE, 3 tests, 2026-11-27)
+- Claims (1):
+  - `mechanics_leads_c2_low_part_vel_fade_skip_20261127` [day_block_bootstrap / PROVISIONAL]: Replay vs B0 (corrected sim): skipping FADE fires when session participation or 30-min velocity is >0.5 sigma below its trailing norm adds +$1,758 on 266 disagreed fires (CI80 [+88, +3,377], jackknife +1,331, Holm p 0.36). Skippin
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
