@@ -58,6 +58,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 |---|---|---|
 | Level lock (Engine A / L2: stop trading a level after it is blown through) | further fires at a broken level | SHADOW journal + random-skip arm (from 2026-11-24); no live server code found 2026-11-27 |
 | Tell bar-speed skip | tell fires on a fast, speeding-up 500V bar | SHADOW tag from 2026-11-27 (row 190) |
+| High VIX1D/VIX stand-down (B5) | every new non-exempt fire on sessions after a top-third VIX1D/VIX close (same flag as the live ODTE stand-down) | CHALLENGER (slow slot B5) scored forward from 2026-11-27; replay +$3,932 vs B0 but CI80 [-1,975, +9,683] crosses zero (claim b0_loses_on_high_vix1d_vix_days_replay) |
 | C2 mechanics skip | fades when participation / 30-min velocity is >0.5 sigma below norm | QUEUED in the tournament |
 | Engine B-ML v2 day switch | ML version of the day switch | SHADOW forward logging from 2026-11-27 (J132) |
 
