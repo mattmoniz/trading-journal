@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-267 documents · 519 looks since 2026-10-25 · 1546 claims since 2026-10-25
+268 documents · 519 looks since 2026-10-25 · 1546 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1391,6 +1391,12 @@ Pre-Registration: 500V Bar-Duration & Large-Trade Features + Tournament Stress G
 - Claims (1):
   - `bar_duration_large_trade_20261126` [checked / PROVISIONAL]: J107 500V bar-duration + P99 large-trade stress gate (explore look 556, sealed untouched). P1 Unified Pool on Champion B0 (2026-07-09..11-25, 9,759 fires): PRIMARY dur_z<=-1.5 & accel3<0 DOESNT WORK on level fades (-$1,233.85, 57 
 
+## BOOK_REFILL_PREREG_20261126
+Pre-registration (2026-11-26, FROZEN before any outcome read): Order-Book Resilience — Refill Speed After Sweeps (Explore, User-Directed)
+- Looks (1): #574 book_refill_20261126 (EXPLORE, 14 tests, 2026-11-26)
+- Claims (1):
+  - `book_refill_20261126` [day_block_bootstrap / PROVISIONAL]: EXPLORE (J124, 87 clean depth-era sessions 2026-07-10..2026-11-16, look #574, 14 Holm tests): 0/14 cells cleared LEAD bar (NOT_SHOWN). Q0: RTH refills in 21-22 ms med (5.9-6.0% >5s) vs Globex 48-50 ms med (12.3% >5s), zero bid/ask
+
 ## FLIP_AND_STALE_EXIT_PREREG_20261126
 Pre-Registration: Flip-on-Opposite-Fire & Stale-Trade Time-Stop Exits (J110)
 - Looks (1): #561 flip_stale_exit_20261126 (EXPLORE, 9 tests, 2026-11-26)
@@ -1592,5 +1598,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #566 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #567 2026-11-26 `ovn_orderflow_review_20261126` (EXPLORE, 4 tests) prereg: scripts/hydrogen_queue/job_J119_overnight_orderflow_review.md; script: scratch adhoc ovn_review.py (Claude); claim: none
-- #574 2026-11-26 `book_refill_20261126` (EXPLORE, 14 tests) prereg: docs/BOOK_REFILL_PREREG_20261126.md; script: scripts/book_refill/analyze_book_refill.py; claim: book_refill_20261126_explore_v1
 - #575 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
