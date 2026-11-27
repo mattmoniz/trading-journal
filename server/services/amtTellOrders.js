@@ -29,7 +29,8 @@ import { getSim1StepdownState } from './setupEligibility.js';
 // order sweep at once instead of waiting up to 15 s for the next server poll (J128: AMT_TELL paid -$2.09/trade in that wait,
 // p=0.048, N=64; an immediate sweep was worth ~+$2.65/trade on history). Uses the coalescing sweepRealOrders lock, so it can
 // never run concurrently with the poll's sweep. VACUUM_EXP deliberately does NOT get this (its wait helped it, J128).
-export const AMT_TELL_ORDERS = { enabled: true, immediateSweep: false,   // RESUMED 2026-11-18 ~11:20 ET (user: "Can you turn on the tell trade so that the model picks it up")
+export const AMT_TELL_ORDERS = { enabled: true, immediateSweep: true,   // ON 2026-11-27 ~09:00 ET (user go after Hydrogen J130 SHIP)
+    // RESUMED 2026-11-18 ~11:20 ET (user: "Can you turn on the tell trade so that the model picks it up")
   barRule: 'split', book: 'V1', pollMs: 5000, t1PlaceholderDist: 5000, expiresAtET: '15:57:00',
   override: { enabled: true, flip: true, edgeStop: false, waitMs: 20000, maxFlipsPerDay: 2 },
   // Day-state gate (2026-11-09, user: yes to option A; docs/WORKPLAN_20261109.md items F/G): no LONG order while the RTH day state is a LIQUIDATION (dayState.js, replayed over 2023-2026). The

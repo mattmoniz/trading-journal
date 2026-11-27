@@ -1416,9 +1416,9 @@ await scenario('J129 L5: a pass that throws releases the lock and the next call 
   } finally { sweepMod._setSweepTestHooks({}); }
 });
 
-await scenario('J128 2: tell immediateSweep is off by default, requests one sweep, never throws', async () => {
+await scenario('J128 2: tell immediateSweep is ON (user go 11-27), requests one sweep, never throws', async () => {
   const tell = await imp('server/services/amtTellOrders.js');
-  assert.equal(tell.AMT_TELL_ORDERS.immediateSweep, false, 'shipped OFF until review + the user go');
+  assert.equal(tell.AMT_TELL_ORDERS.immediateSweep, true, 'ON since 2026-11-27 (user go after J130 SHIP)');
   let calls = 0;
   await tell.requestImmediateSweep(1, { sweepFn: async () => { calls++; }, clientFn: () => ({}) });
   assert.equal(calls, 1);
