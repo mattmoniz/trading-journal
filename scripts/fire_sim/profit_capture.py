@@ -258,8 +258,9 @@ def day_blocked_stats(dates, vals, n_boot=N_BOOT, seed=SEED_A):
     boot_day = day_sums[idx].mean(axis=1)
     boot_cnt = np.maximum(1.0, day_cnts[idx].sum(axis=1))
     boot_tr = day_sums[idx].sum(axis=1) / boot_cnt
-    p_pos = float((1 + (boot_day > 0).sum()) / (n_boot + 1))
-    p_neg = float((1 + (boot_day < 0).sum()) / (n_boot + 1))
+    # J150 fix (2026-11-27): ties at 0 belong to BOTH tails; strict >/< gave p_two=0.001 to zero-delta / sparse cells.
+    p_pos = float((1 + (boot_day >= 0).sum()) / (n_boot + 1))
+    p_neg = float((1 + (boot_day <= 0).sum()) / (n_boot + 1))
     p_two = min(1.0, 2.0 * min(p_pos, p_neg))
     return {
         'n_trades': n_trades,
