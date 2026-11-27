@@ -10,38 +10,69 @@ EXPIRY_CUTOFF = {'VXF26': '2026-01-18', 'VXG26': '2026-02-15', 'VXH26': '2026-03
 WINDOWS = {'explore': ('2026-06-15', '2026-11-25'), 'sealed': ('2026-01-27', '2026-06-15')}
 REC = np.dtype([('t', '<i8'), ('o', '<f4'), ('h', '<f4'), ('l', '<f4'), ('c', '<f4'), ('nt', '<u4'), ('v', '<u4'), ('bv', '<u4'), ('av', '<u4')])
 
-def vx_minutes(sym):
-    a = np.memmap(f'{DATA}/{sym}_FUT_CFE.scid', dtype=REC, mode='r', offset=56)
-    a = a[(a['c'] > 0) & (a['c'] < 200)]
-    ts = pd.to_datetime(a['t'] // 1_000_000, unit='s', origin=pd.Timestamp('1899-12-30')).tz_localize('UTC').tz_convert('America/New_York').tz_localize(None)
-    df = pd.DataFrame({'m': ts.floor('min'), 'c': a['c'].astype(float), 'v': a['v'].astype(np.int64), 'bv': a['bv'].astype(np.int64), 'av': a['av'].astype(np.int64)})
-    g = df.groupby('m').agg(c=('c', 'last'), v=('v', 'sum'), bv=('bv', 'sum'), av=('av', 'sum'))
-    return g
+def iter_scid_chunks(path, chunk_recs=500_000):
+    """Yield valid VX .scid record chunks without loading the whole file into memory (hr-028)."""
+    with open(path, 'rb') as f:
+        f.seek(56)
+        while True:
+            a = np.fromfile(f, dtype=REC, count=chunk_recs)
+            if len(a) == 0:
+                break
+            yield a[(a['c'] > 0) & (a['c'] < 200)]
 
-def vx_front(confirm_days=1):
-    """confirm_days=1 reproduces rows 158-169. confirm_days=2 (2026-11-25, J69): the next contract must out-trade the current one on 2 consecutive RTH days
-    (or the expiry cutoff is reached); avoids the one-day holiday flip VXN26 -> VXQ26 on 2026-06-19 (Juneteenth)."""
-    per = {s: vx_minutes(s) for s in CHAIN}
-    # causal roll: RTH volume on completed day d decides front from 18:00 ET on d
+
+def vx_minutes(sym):
+    parts = []
+    for a in iter_scid_chunks(f'{DATA}/{sym}_FUT_CFE.scid'):
+        if len(a) == 0:
+            continue
+        ts = pd.to_datetime(a['t'] // 1_000_000, unit='s', origin=pd.Timestamp('1899-12-30')).tz_localize('UTC').tz_convert('America/New_York').tz_localize(None)
+        df = pd.DataFrame({'m': ts.floor('min'), 'c': a['c'].astype(float), 'v': a['v'].astype(np.int64), 'bv': a['bv'].astype(np.int64), 'av': a['av'].astype(np.int64)})
+        parts.append(df.groupby('m').agg(c=('c', 'last'), v=('v', 'sum'), bv=('bv', 'sum'), av=('av', 'sum')))
+    if not parts:
+        return pd.DataFrame(columns=['c', 'v', 'bv', 'av'])
+    return pd.concat(parts).groupby(level=0).agg(c=('c', 'last'), v=('v', 'sum'), bv=('bv', 'sum'), av=('av', 'sum'))
+
+
+def vx_front_schedule(confirm_days=2, chain=CHAIN):
+    """Return (per_sym_minutes, rolls_ts_idx, rolls_readable) for front-month VX contract.
+
+    confirm_days=2 (2026-11-25, J69/J135): the next contract must out-trade the current one on 2 consecutive RTH days
+    (or the expiry cutoff is reached); avoids the one-day holiday flip VXN26 -> VXQ26 on 2026-06-19 (Juneteenth).
+    """
+    per = {s: vx_minutes(s) for s in chain}
     rth = {}
     for s, g in per.items():
+        if len(g) == 0:
+            rth[s] = pd.Series(dtype=np.int64)
+            continue
         hm = g.index.hour * 60 + g.index.minute
         r = g[(hm >= 570) & (hm < 960)]
         rth[s] = r.groupby(r.index.date)['v'].sum()
     dates = sorted(set().union(*[set(x.index) for x in rth.values()]))
     k, rolls, streak = 0, [], 0
     for d in dates:
-        if k + 1 >= len(CHAIN): break
-        cur, nxt = CHAIN[k], CHAIN[k + 1]
+        if k + 1 >= len(chain):
+            break
+        cur, nxt = chain[k], chain[k + 1]
         vc, vn = rth[cur].get(d, 0), rth[nxt].get(d, 0)
         streak = streak + 1 if (vn > vc and vn > 0) else 0
         if streak >= confirm_days or str(d) >= EXPIRY_CUTOFF.get(cur, '2099'):
-            rolls.append((pd.Timestamp(f'{d} 18:00'), k + 1)); k += 1; streak = 0
+            rolls.append((pd.Timestamp(f'{d} 18:00'), k + 1))
+            k += 1
+            streak = 0
+    return per, rolls, [(str(t), chain[i]) for t, i in rolls]
+
+
+def vx_front(confirm_days=1):
+    """confirm_days=1 reproduces rows 158-169. confirm_days=2 uses vx_front_schedule."""
+    per, rolls, readable = vx_front_schedule(confirm_days=confirm_days)
     parts, start, idx = [], pd.Timestamp('2000-01-01'), 0
     for ts, ni in rolls + [(pd.Timestamp('2100-01-01'), None)]:
-        g = per[CHAIN[idx]]; parts.append(g[(g.index >= start) & (g.index < ts)].assign(sym=CHAIN[idx]))
+        g = per[CHAIN[idx]]
+        parts.append(g[(g.index >= start) & (g.index < ts)].assign(sym=CHAIN[idx]))
         start, idx = ts, (ni if ni is not None else idx)
-    return pd.concat(parts), [(str(t), CHAIN[i]) for t, i in rolls]
+    return pd.concat(parts), readable
 
 def env():
     e = {}
