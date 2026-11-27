@@ -1326,6 +1326,96 @@ await scenario('J100 strategyOrderCore skips (vacuum/turn) -> SHADOW row (GUARD_
   assert.deepEqual(dt, { resolution: 'TIME_EXPIRED', method: 'TURN_HOLD30', pnl: 20, exitPx: 29988 });
 });
 
+// ---- J129 lock v2 (each scenario reproduces one J129 finding against the fixed lock; test hooks: injectable clock + pass fn) ----
+function sweepLab() {
+  let t = 1_000_000; const passes = []; const gates = [];
+  const passFn = (client) => { const g = {}; g.p = new Promise((r) => { g.release = r; }); passes.push({ client, at: t }); gates.push(g); return g.p; };
+  sweepMod._setSweepTestHooks({ clock: () => t, passFn });
+  return { passes, gates, adv: (ms) => { t += ms; }, flush: () => new Promise((r) => setImmediate(r)) };
+}
+
+await scenario('J129 L1: overlapping calls coalesce into one follow-up pass that uses the NEWEST client (1D)', async () => {
+  const L = sweepLab();
+  try {
+    const p1 = sweepMod.sweepRealOrders('c1');
+    const p2 = sweepMod.sweepRealOrders('c2');
+    const p3 = sweepMod.sweepRealOrders('c3');
+    await L.flush(); assert.equal(L.passes.length, 1);
+    L.gates[0].release(); await L.flush(); await L.flush();
+    assert.equal(L.passes.length, 2, 'exactly one follow-up pass');
+    assert.equal(L.passes[1].client, 'c3', 'follow-up uses the newest client');
+    L.gates[1].release();
+    assert.deepEqual(await Promise.all([p1, p2, p3]), [{ timedOut: false }, { timedOut: false }, { timedOut: false }]);
+    assert.equal(sweepMod.isSweepInFlight(), false);
+  } finally { sweepMod._setSweepTestHooks({}); }
+});
+
+await scenario('J129 L2: a superseded stalled run cannot steal the newer run follow-up (1A)', async () => {
+  const L = sweepLab();
+  try {
+    sweepMod.sweepRealOrders('A');                       // run A pass 1 hangs
+    await L.flush();
+    L.adv(sweepMod.SWEEP_STALL_MS + 1);
+    sweepMod.sweepRealOrders('B');                       // supersedes A: run B pass 1
+    await L.flush(); assert.equal(L.passes.length, 2);
+    sweepMod.sweepRealOrders('B2');                      // a tell insert during B: sets B's follow-up
+    L.gates[0].release(); await L.flush(); await L.flush();   // A wakes: must NOT run a pass
+    assert.equal(L.passes.length, 2, 'superseded run A did not loop');
+    L.gates[1].release(); await L.flush(); await L.flush();
+    assert.equal(L.passes.length, 3, 'run B ran its follow-up');
+    assert.equal(L.passes[2].client, 'B2');
+    L.gates[2].release(); await L.flush(); await L.flush();
+    assert.equal(sweepMod.isSweepInFlight(), false);
+  } finally { sweepMod._setSweepTestHooks({}); }
+});
+
+await scenario('J129 L3: a caller that joins a HUNG sweep is released at the bound (1C, no setupDetectionInFlight deadlock)', async () => {
+  const L = sweepLab();
+  try {
+    const starter = sweepMod.sweepRealOrders('A', { timeoutMs: 40 });   // pass hangs forever (never released)
+    await L.flush();
+    L.adv(5000);
+    const joiner = sweepMod.sweepRealOrders('poll', { timeoutMs: 40 });
+    const t0 = Date.now();
+    assert.deepEqual(await joiner, { timedOut: true }, 'joiner moves on instead of waiting forever');
+    assert.deepEqual(await starter, { timedOut: true }, 'the starter is bounded too');
+    assert.ok(Date.now() - t0 < 2000);
+    L.adv(sweepMod.SWEEP_STALL_MS);
+    const fresh = sweepMod.sweepRealOrders('poll2', { timeoutMs: 40 });  // past the bound: a fresh sweep starts
+    await L.flush(); assert.equal(L.passes.length, 2);
+    L.gates[1].release();
+    assert.deepEqual(await fresh, { timedOut: false });
+  } finally { sweepMod._setSweepTestHooks({}); }
+});
+
+await scenario('J129 L4: the stall clock restarts per pass, so a healthy 2-pass run is not called stalled (1B)', async () => {
+  const L = sweepLab();
+  try {
+    sweepMod.sweepRealOrders('c1'); await L.flush();
+    L.adv(10000); sweepMod.sweepRealOrders('c2');        // follow-up requested
+    L.adv(35000); L.gates[0].release(); await L.flush(); await L.flush();   // pass 1 took 45 s; pass 2 starts now
+    assert.equal(L.passes.length, 2);
+    L.adv(16000);                                        // 61 s after the run began, 16 s into pass 2
+    sweepMod.sweepRealOrders('c3'); await L.flush();
+    assert.equal(L.passes.length, 2, 'coalesced into the healthy run, no SWEEP_STALLED fresh sweep');
+    L.gates[1].release(); await L.flush(); await L.flush();
+    assert.equal(L.passes.length, 3, 'one more follow-up for c3');
+    L.gates[2].release(); await L.flush(); await L.flush();
+    assert.equal(sweepMod.isSweepInFlight(), false);
+  } finally { sweepMod._setSweepTestHooks({}); }
+});
+
+await scenario('J129 L5: a pass that throws releases the lock and the next call runs', async () => {
+  let n = 0;
+  sweepMod._setSweepTestHooks({ passFn: async () => { n++; if (n === 1) throw new Error('boom'); } });
+  try {
+    assert.deepEqual(await sweepMod.sweepRealOrders('x'), { timedOut: false });
+    assert.equal(sweepMod.isSweepInFlight(), false);
+    await sweepMod.sweepRealOrders('y');
+    assert.equal(n, 2);
+  } finally { sweepMod._setSweepTestHooks({}); }
+});
+
 await scenario('J128 2: tell immediateSweep is off by default, requests one sweep, never throws', async () => {
   const tell = await imp('server/services/amtTellOrders.js');
   assert.equal(tell.AMT_TELL_ORDERS.immediateSweep, false, 'shipped OFF until review + the user go');

@@ -184,14 +184,62 @@ export function wantsMarketEntry(row) {
  * continues to the next row (a single bad row must never block the rest of the poll, and
  * must never silently disappear either -- see the loud-logging note below).
  */
-// 2026-11-27: a coalescing lock was built here (J128 lead 2) and WITHDRAWN before going live: Hydrogen J129 reproduced a lost
-// rerun across a stalled run (1A) and callers that joined a hung sweep within the stall bound still waiting forever, which would
-// deadlock acd.js setupDetectionInFlight (1C). Back to the original concurrent behaviour (duplicate orders stay blocked by the
-// one-entry / one-live-exit indexes) until a per-run-state + timed-wrapper version passes its own review. See OPEN_THREADS.
-/** Test hook kept for the harness: there is no sweep lock now, so nothing is ever 'in flight' from the lock's point of view. */
-export function isSweepInFlight() { return false; }
-export async function sweepRealOrders(dtcClient) {
-  return sweepRealOrdersOnce(dtcClient);
+// Coalescing sweep lock, v2 (2026-11-27; v1 withdrawn after Hydrogen J129 reproduced four flaws, each fixed here):
+//  - one sweep at a time; requests during a run fold into ONE follow-up pass of that run (cv-046 / cv-122 pattern);
+//  - 1A: the follow-up flag lives on the RUN, and a superseded run never loops, so it cannot steal a newer run's follow-up;
+//  - 1B: the stall clock restarts at every pass, so a healthy multi-pass run is not mistaken for a stall;
+//  - 1C: EVERY caller's wait is bounded (SWEEP_STALL_MS): past it the caller gets { timedOut: true } and moves on, so a hung
+//        pass can never wedge acd.js setupDetectionInFlight or the 15 s poll; a run older than the bound is superseded by a fresh one;
+//  - 1D: the follow-up pass uses the newest DTC client any joiner passed (a reconnect replaces the client object).
+// Duplicate ORDERS were and are blocked by the one-entry-per-setup / one-live-exit indexes; the lock removes interleaving.
+// Plumbing bound, not a trading threshold (same exception as FEED_BLOCK_MINUTES).
+export const SWEEP_STALL_MS = 60000;
+let sweepClock = () => Date.now();
+let sweepPassFn = null;   // test hook: replaces sweepRealOrdersOnce
+let currentSweep = null;  // { promise, passStartedAt, rerun, client, superseded }
+export function _setSweepTestHooks({ clock = null, passFn = null } = {}) { sweepClock = clock || (() => Date.now()); sweepPassFn = passFn; currentSweep = null; }
+export function isSweepInFlight() { return currentSweep !== null; }
+
+function boundedWait(promise, timeoutMs) {
+  let timer;
+  const timeout = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      console.error(`[sierraChart.orderSweep] SWEEP_WAIT_TIMEOUT: a sweep did not finish within ${Math.round(timeoutMs / 1000)} s; the caller moves on (the sweep keeps running).`);
+      resolve({ timedOut: true });
+    }, timeoutMs);
+    if (typeof timer?.unref === 'function') timer.unref();
+  });
+  return Promise.race([promise.then(() => ({ timedOut: false })), timeout]).finally(() => clearTimeout(timer));
+}
+
+export function sweepRealOrders(dtcClient, { timeoutMs = SWEEP_STALL_MS } = {}) {
+  const now = sweepClock();
+  const cur = currentSweep;
+  if (cur && now - cur.passStartedAt <= SWEEP_STALL_MS) {
+    cur.rerun = true;
+    if (dtcClient) cur.client = dtcClient;                   // 1D: the follow-up uses the newest client
+    return boundedWait(cur.promise, timeoutMs);
+  }
+  if (cur) {
+    cur.superseded = true;                                   // 1A: it finishes its current pass, then stops
+    console.error(`[sierraChart.orderSweep] SWEEP_STALLED: current pass running ${Math.round((now - cur.passStartedAt) / 1000)} s (> ${SWEEP_STALL_MS / 1000} s); starting a fresh sweep so exits and protection keep running.`);
+  }
+  const run = { promise: null, passStartedAt: now, rerun: false, client: dtcClient, superseded: false };
+  run.promise = (async () => {
+    try {
+      do {
+        run.rerun = false;
+        run.passStartedAt = sweepClock();                    // 1B
+        await (sweepPassFn || sweepRealOrdersOnce)(run.client);
+      } while (run.rerun && !run.superseded);
+    } catch (err) {
+      console.error('[sierraChart.orderSweep] sweep pass threw:', err);
+    } finally {
+      if (currentSweep === run) currentSweep = null;         // a superseded run settling late never clears a newer lock
+    }
+  })();
+  currentSweep = run;
+  return boundedWait(run.promise, timeoutMs);               // 1C: the starter is bounded too
 }
 
 async function sweepRealOrdersOnce(dtcClient) {
