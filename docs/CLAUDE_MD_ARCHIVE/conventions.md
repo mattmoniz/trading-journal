@@ -714,6 +714,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 
 <a id="cv-110"></a>
 
+> **UPDATED 2026-11-27 (J134, user request for a phone-readable layout):** the one Monitor & Learning page is now two tabs. **Models** (sub-tabs Now / Tournament / Fires / History) holds every model, tournament, scoreboard and forward count; **Health & Execution** (Now / Jobs / Execution / Research) holds detector and job health, execution delay and ledger, day outlook, tell alarms and the research register. Parked or failed research goes in the one collapsed Parked research list (ParkedResearchSection.jsx), not on the main scroll. Cards: one title, one headline number or status pill, detail behind a tap ((i) sheet / InfoBottomSheet.jsx). Never add a top-level tab.
+
 - **New monitors, scoreboards, learning arms, bots and forward tests go in the one Monitor & Learning page (phone Monitor tab, app Learning view) as a new section, not a new tab or menu entry. (cv-110)**
 
 One home for monitoring and learning displays (user directive 2026-11-03: "anything we do like this going forward goes in this section"; said after seeing five separate hamburger entries and two tabs for one idea, "there is a lot everywhere").

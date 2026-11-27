@@ -205,7 +205,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - A 'grep every call site' sweep must be repo-wide (`grep -rn ... .`); directory-scoped sweeps missed `server/routes/sierraChart.js` twice. (cv-107)
 - A prop-firm evaluation account does not carry retail CME margin; never judge its margin figures against generic CME numbers, ask the user what they actually see. (cv-108)
 - The Claude Code sandbox classifier also blocks ARMING the kill switch; if denied, stop, don't retry another way, report what's verified and hand the arm step to the user. (cv-109)
-- New monitors, scoreboards, learning arms, bots and forward tests go in the one Monitor & Learning page (phone Monitor tab, app Learning view) as a new section, not a new tab or menu entry. (cv-110)
+- New scoreboards, forward tests and tournament arms go in Models; health, jobs, execution and research go in Health & Execution (phone + app). Never a new top-level tab. (cv-110)
 - Sealed-look wrapper: after any script edit run phase 2 end-to-end on explore rows as a separate passing command BEFORE the spend; never chain the check and the sealed run. (cv-111)
 - A page/dev-server edit goes live instantly but the API only after a restart: every new summary field a page reads must tolerate being absent; test against the RUNNING server. (cv-112)
 - A shadow.py --once-date dry-out replay skips already-stored events, so before/after parity on a stored date compares 0 to 0 (vacuous); use unit tests, a scratch table, or post-restart checks. (cv-113)
@@ -263,7 +263,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 Research/system index: `docs/CLAUDE_MD_ARCHIVE/where_to_look.md` (grep before building); check `docs/OPEN_THREADS.md` + `node scripts/flag_decision.mjs --list` first. Entry points:
 
 - Sierra DTC orders: `server/services/sierraChart/` (dtcClient, orderSweep, reconciliation, connectionManager, orderEligibility kill switch); accounts `config/dtc-accounts/*.env`. (wl-015)
-- Phone page: `server/public/quick-check.html` (`GET /quick-check`, Cloudflare tunnel exact-path allowlist); reads `active_setups`, not `trades`; its Monitor tab = the Monitor & Learning page (cv-110). (wl-023)
+- Phone page: `server/public/quick-check.html` (`GET /quick-check`, Cloudflare tunnel exact-path allowlist); reads `active_setups`, not `trades`; its Models + Health tabs (cv-110). (wl-023)
 - Level fade alpha engine (suppression, `keepLevels`, sizing): `server/routes/acd.js` ~5205-7300; sizing now `computeSizeMultiplier()` in `server/services/touchQuality.js`. (wl-024)
 - DB: `docs/DB_MIGRATION_PROTOCOL.md` before ALTER / bulk UPDATE / backfill; a `*_backup_*` table gets a `docs/DB_BACKUP_CATALOG.md` entry in the same commit. (wl-067, wl-068)
 
