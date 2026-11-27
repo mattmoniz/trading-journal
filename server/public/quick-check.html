@@ -5223,54 +5223,23 @@ function toggleUnifiedExit() { unifiedExitOn = !unifiedExitOn; if (monitorLast) 
 function selectUnifiedExit(k) { unifiedExitKey = String(k || ''); unifiedExitOn = true; if (monitorLast) renderModelsUnified(monitorLast); }
 function toggleUnifiedInfo() { unifiedInfoOpen = !unifiedInfoOpen; const el = document.getElementById('ua-info'); if (el) el.style.display = unifiedInfoOpen ? 'block' : 'none'; }
 function toggleUnifiedTournament() { unifiedTournamentOpen = !unifiedTournamentOpen; if (monitorLast) renderModelsUnified(monitorLast); }
-// LIVE today (user 2026-11-25 "I cant see the fires live"): today's resolved real rows (ACTIVE + SHADOW cluster primaries, live P&L) through
-// B0 Sim1-parity rules (AMT_TELL_* exempt under $1k DLL, VACUUM_EXP_* demoted, approximate off-for-the-day). Replaced by nightly record tomorrow.
+// LIVE today (user 2026-11-25 "I cant see the fires live"). CHANGED 2026-11-27 (user: the card was "always seemingly wrong"; it showed
+// -$301 while Sim1 really made +$59): the blue line now shows Sim1's REAL decisions and P&L for today -- a fire counts as taken iff it is
+// an ACTIVE row (the same rule the decisions section uses for 'Accepted'), priced by pnlOf() (broker P&L when it went to the broker).
+// The old version re-applied B0's rules with an approximate off-for-the-day (every red trade = a loss; live counts a trade that ran
+// >= 1R first as WORKED) and counted shadow-only setups as taken. The grey line stays every candidate fire (ACTIVE + SHADOW). The exact
+// B0 replay of today still arrives with the nightly rebuild (1D and longer ranges).
 function unifiedLiveToday(u) {
-  const td = u.todayDecisions || {}, states = td.states || {}, tu = u.typeUnit || {};
+  const td = u.todayDecisions || {}, tu = u.typeUnit || {};
   const src = Array.isArray(lastData?.setups) ? lastData.setups : [];
-  const units = u.units || [];
-  const hist = {};
-  for (const r of (u.fires || [])) if (r[4] < 0) (hist[units[r[5]]] = hist[units[r[5]]] || []).push(-r[4]);
-  const big = {};
-  for (const [k, v] of Object.entries(hist)) if (v.length >= 15) { v.sort((a, b) => a - b); big[k] = v[Math.floor(0.9 * (v.length - 1))]; }
-  const rows = src.filter(r => (r.origin_status === 'ACTIVE' || r.origin_status === 'SHADOW') && r.is_cluster_primary !== false && r.actual_pnl != null && r.resolved_at)
+  const rows = src.filter(r => (r.origin_status === 'ACTIVE' || r.origin_status === 'SHADOW') && r.is_cluster_primary !== false && pnlOf(r) != null && r.resolved_at)
     .map(r => {
       const sess = r.is_rth ? 'RTH' : 'GLX', unit = tu[r.setup_type + '|' + sess] || null;
       const ft = String(r.fired_at_str || '').slice(0, 16);
-      return { setup_type: r.setup_type, unit, pnl: Number(r.actual_pnl), firedAt: ft, resolvedAt: String(r.resolved_at), date: td.session || '', time: ft.slice(11, 16), realDate: ft.slice(0, 10) };
+      const real = r.origin_status === 'ACTIVE';
+      return { setup_type: r.setup_type, unit, pnl: pnlOf(r), firedAt: ft, resolvedAt: String(r.resolved_at), date: td.session || '', time: ft.slice(11, 16), realDate: ft.slice(0, 10),
+               code: real ? 0 : 1, b0Reason: real ? 'SIM1_TAKEN' : 'NOT_TAKEN_BY_SIM1' };   // bit 1 is a permanent layer, so the chips cannot flip it
     }).sort((a, b) => a.firedAt.localeCompare(b.firedAt));
-  const taken = {};
-  const allTaken = [];
-  for (const r of rows) {
-    const st = String(r.setup_type || '');
-    const sessRealized = allTaken.filter(t => t.resolvedAt.replace('T', ' ').slice(0, 16) < r.firedAt).reduce((s, t) => s + t.pnl, 0);
-    let code = 0;
-    let b0Reason = 'TAKEN';
-    if (st.startsWith('VACUUM_EXP_')) {
-      code |= 16; b0Reason = 'DEMOTED';
-    } else if (st.startsWith('AMT_TELL_')) {
-      if (sessRealized <= -1000) { code |= 8; b0Reason = 'DLL_1K'; }
-      else b0Reason = 'EXEMPT_FROZEN';
-    } else {
-      if (!r.unit || states[r.unit] === 'BENCHED') { code |= 1; b0Reason = 'DAY_BENCHED'; }
-      const prev = (taken[r.unit] || []).filter(t => t.resolvedAt.replace('T', ' ').slice(0, 16) < r.firedAt);
-      const losses = prev.filter(t => t.pnl < 0);
-      if (losses.length >= 2 || losses.some(t => big[r.unit] != null && -t.pnl > big[r.unit])) {
-        code |= 2;
-        if (b0Reason === 'TAKEN') b0Reason = 'OFF_FOR_DAY';
-      }
-      if (sessRealized <= -1000) {
-        code |= 8;
-        if (b0Reason === 'TAKEN') b0Reason = 'DLL_1K';
-      }
-    }
-    r.code = code;
-    r.b0Reason = b0Reason;
-    if (!(code & unifiedMask())) {
-      if (!st.startsWith('AMT_TELL_')) (taken[r.unit] = taken[r.unit] || []).push(r);
-      allTaken.push(r);
-    }
-  }
   return { rows, session: td.session };
 }
 // Blind rule for the unified card = scripts/fire_sim/tournament.py compute_blind_mask (all origins, not just real rows):
@@ -5292,7 +5261,7 @@ function unifiedSlice(u) {
     const blind = rows.filter(r => unifiedIsBlind(r.setup_type, r.realDate)).length;
     rows = rows.filter(r => !unifiedIsBlind(r.setup_type, r.realDate));
     // Phase 2 skip is scored overnight and the exit variants are history only, so neither can act on live fires.
-    return { rows, label: 'LIVE today ' + lv.session + ' (off-for-day approx)', intraday: true, lastDate: lv.session, blind, live: true, exitActive, exitCovered: 0, exitModels: exitMeta.models, p2Cover: 0, exitCoverAny: 0 };
+    return { rows, label: 'LIVE today ' + lv.session + ' (blue = Sim1 real trades, broker P&L)', intraday: true, lastDate: lv.session, blind, live: true, exitActive, exitCovered: 0, exitModels: exitMeta.models, p2Cover: 0, exitCoverAny: 0 };
   }
   const epArr = (exitActive && u.exitPnl && Array.isArray(u.exitPnl[exitActive.key])) ? u.exitPnl[exitActive.key] : null;
   let rows = (u.fires || []).map((r, i) => {
@@ -5361,8 +5330,8 @@ function unifiedAccountBox(d) {
     + (noneNotes.length ? '<div id="ua-chip-none" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">' + noneNotes.join(' &middot; ') + '</div>' : '')
     + (sl.exitActive && !exitNone ? '<div id="ua-exit-cov" style="font-size:11.5px;color:var(--dim);margin:-4px 0 6px">exit variant covers ' + sl.exitCovered + ' of ' + rows.length + ' fires &middot; ' + monEsc(sl.exitActive.label) + '</div>' : '');
   const kpis = '<div class="mon-kpi-grid">'
-    + monKpi(mask ? 'With models (= B0)' : 'No models on', '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden (real + shadow)' : ''))
-    + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label) + '<br><span style="font-size:11px">one row per touch (no cluster siblings), blind fwd hidden, model P&amp;L (not broker fills)</span>')
+    + monKpi(sl.live ? 'Sim1 real today' : (mask ? 'With models (= B0)' : 'No models on'), '<span style="color:' + col(sum(taken)) + '">' + money(sum(taken)) + '</span>', taken.length + ' of ' + rows.length + ' fires taken' + (sl.blind ? ' &middot; &#128274; ' + sl.blind + ' blind fwd hidden (real + shadow)' : ''))
+    + monKpi('Every setup', '<span style="color:' + col(sum(rows)) + '">' + money(sum(rows)) + '</span>', monEsc(sl.label) + '<br><span style="font-size:11px">one row per touch (no cluster siblings), blind fwd hidden, ' + (sl.live ? 'broker P&amp;L for Sim1 trades, model P&amp;L for the rest' : 'model P&amp;L (not broker fills)') + '</span>')
     + '</div>';
   const sw = (d && d.gates && d.gates.sim1Switch) || (d && d.learning && d.learning.onoffShadow && d.learning.onoffShadow.sim1Switch) || u.sim1Switch;
   const swLine = sw && sw.active
@@ -5385,9 +5354,11 @@ function unifiedAccountBox(d) {
   };
   const order = (r) => (r.time >= '18:00' ? '0' : '1') + r.time;
   const nice = (t) => String(t).toLowerCase().replace(/_/g, ' ').replace(/\b(pd|pw|poc|vah|val|or5|or10|ib|vwap|amt|glx|rth|ovn|mm|r1|s1|s3|ms2|wpp|odte|orb)\b/g, (x) => x.toUpperCase()).replace(/^./, (c) => c.toUpperCase());
-  const reasonCol = (rc) => rc === 'TAKEN' ? '#22c55e' : (rc === 'EXEMPT_FROZEN' ? '#38bdf8' : (rc === 'DLL_1K' ? '#ef4444' : (rc === 'OFF_FOR_DAY' ? '#f59e0b' : '#94a3b8')));
+  const reasonCol = (rc) => (rc === 'TAKEN' || rc === 'SIM1_TAKEN') ? '#22c55e' : (rc === 'EXEMPT_FROZEN' ? '#38bdf8' : (rc === 'DLL_1K' ? '#ef4444' : (rc === 'OFF_FOR_DAY' ? '#f59e0b' : '#94a3b8')));
   const lastRows = rows.filter(r => r.date === sl.lastDate).sort((a, b) => order(a).localeCompare(order(b)));
-  const groups = [['TAKEN', '#22c55e', r => unifiedTaken(r)]].concat(UNIFIED_LAYER_META.map(([b, , label]) => [label, '#94a3b8', r => !unifiedTaken(r) && UNIFIED_LAYER_META.find(([bb]) => r.code & mask & bb)[0] === b]));
+  const groups = sl.live
+    ? [['Sim1 took', '#22c55e', r => unifiedTaken(r)], ['Not taken by Sim1', '#94a3b8', r => !unifiedTaken(r)]]   // today: real decisions (2026-11-27)
+    : [['TAKEN', '#22c55e', r => unifiedTaken(r)]].concat(UNIFIED_LAYER_META.map(([b, , label]) => [label, '#94a3b8', r => !unifiedTaken(r) && UNIFIED_LAYER_META.find(([bb]) => r.code & mask & bb)[0] === b]));
   const row = (r) => {
     const rc = r.b0Reason || (unifiedTaken(r) ? 'TAKEN' : ((UNIFIED_LAYER_META.find(([bb]) => r.code & mask & bb) || [, , 'SKIPPED'])[2]));
     const rcBadge = '<span class="mono" style="font-size:10.5px;padding:1px 5px;border-radius:4px;color:' + reasonCol(rc) + ';border:1px solid ' + reasonCol(rc) + '44;background:' + reasonCol(rc) + '14;white-space:nowrap">' + monEsc(rc) + '</span>';
@@ -5789,7 +5760,7 @@ function renderUnifiedAccountChart(d) {
   }
   renderUnifiedPnlChart('unified-account-equity', [
     { label: 'Every setup', values: all, color: '#64748b', lineWidth: 1.5 },
-    { label: 'With models', values: uni, color: '#38bdf8', lineWidth: 2 },
+    { label: sl.live ? 'Sim1 real' : 'With models', values: uni, color: '#38bdf8', lineWidth: 2 },
   ], { times: keys, useTime: sl.intraday ? 'datetime' : false, height: 190, showLegend: true, emptyText: 'No fires for this range / setup filter' });
 }
 function onoffShadowBox(d) {
