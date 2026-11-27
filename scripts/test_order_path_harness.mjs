@@ -6,6 +6,10 @@ import assert from 'node:assert/strict';
 import path from 'node:path';
 import { REPO, SANDBOX_DIR, assertIsolated, resetHarnessTables } from './lib/orderPathHarnessEnv.mjs';
 import { FakeDtc, protectionInvariant } from './lib/fakeDtc.mjs';
+// Hermetic price source (2026-11-27, collar ON by default): never let a scenario read the LIVE :8906 detector price.
+// A dead port makes the collar and drift guard see 'no price' and fail open to plain MARKET, as before the collar;
+// collar scenarios point ENTRY_GUARD_PRICE_URL at their own local server or inject fetchLastTradeFn.
+if (!process.env.ENTRY_GUARD_PRICE_URL) process.env.ENTRY_GUARD_PRICE_URL = 'http://127.0.0.1:9/health';
 
 const { query } = await assertIsolated();
 const imp = (p) => import(path.join(REPO, p));
@@ -1460,11 +1464,11 @@ function collarSweepOpts(overrides = {}) {
 }
 
 await scenario('J131 1: pure computeMarketEntryCollar — tick rounding, BUY/SELL symmetry, freshness gates', async () => {
-  assert.equal(sweepMod.MARKET_ENTRY_COLLAR, false, 'shipped OFF by default');
+  assert.equal(sweepMod.MARKET_ENTRY_COLLAR, true, 'ON by default since 2026-11-27 (user go)');
   assert.equal(sweepMod.MARKET_ENTRY_COLLAR_TICKS, 8, 'K=8 ticks per J128');
   const savedEnv = process.env.MARKET_ENTRY_COLLAR;
   delete process.env.MARKET_ENTRY_COLLAR;
-  assert.equal(sweepMod.isMarketEntryCollarEnabled(), false);
+  assert.equal(sweepMod.isMarketEntryCollarEnabled(), true);
   process.env.MARKET_ENTRY_COLLAR = 'true';
   assert.equal(sweepMod.isMarketEntryCollarEnabled(), true);
   process.env.MARKET_ENTRY_COLLAR = 'false';
@@ -1498,7 +1502,7 @@ await scenario('J131 2: collar OFF -> byte-for-byte identical order params & DB 
   ctx.fake.tradeAccount = 'TEST-ACCT';
   ctx.fake.lastPrice = 30004;
   const saved = process.env.MARKET_ENTRY_COLLAR;
-  delete process.env.MARKET_ENTRY_COLLAR;
+  process.env.MARKET_ENTRY_COLLAR = 'false';   // the off switch (env) must restore today's exact behaviour
   try {
     let fetchCalls = 0;
     const s = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });

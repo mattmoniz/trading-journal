@@ -173,7 +173,7 @@ export function wantsMarketEntry(row) {
 // J128 (N=281 post-2026-10-19 Sim1 MARKET_DIRECT): 21% of market fills slipped >8 ticks (up to 84 ticks);
 // a marketable-LIMIT collar K=8 ticks (2.00 pt) through last trade filled 281/281 (100.0%) and saved
 // +$1.25/trade (p=0.002) by capping fat-tail crossing spikes without losing forward-test N.
-export const MARKET_ENTRY_COLLAR = false;
+export const MARKET_ENTRY_COLLAR = true;   // ON 2026-11-27 (user go after J131 build + J133 review + fixes); env MARKET_ENTRY_COLLAR=false turns it off
 export const MARKET_ENTRY_COLLAR_TICKS = 8; // J128: K = 8 ticks = 2.00 pt (100% fill rate, +$1.25/trade)
 // Plumbing freshness bounds for :8906/health (.scid tailer, ~1 s poll lag): fail open to plain MARKET
 // if the last trade is older than 5 s vs wall clock (frozen export/sidecar) or >2 s in the future.

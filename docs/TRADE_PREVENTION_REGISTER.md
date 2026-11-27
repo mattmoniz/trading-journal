@@ -31,7 +31,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 | Auto-demote losers (Sim1 step-down) | demoted setup types (`SIM1_STEPDOWN`, `orderEligibility.js`) | LIVE |
 | Market-mechanics exclusions / capital-exposure overrides | listed types (`MARKET_MECHANICS_SIM1_EXCLUDED`, `CAPITAL_EXPOSURE_OVERRIDE`) | LIVE |
 | Risk-discipline hard gates | cross-direction fast flip, post-win opposite-family reversal, opposite direction already open, same-type refire, opening-drive counter, live time windows | LIVE |
-| Exemptions | AMT_TELL is exempt from the switch (J94); frozen forward-test streams keep their own rules | LIVE |
+| Exemptions | AMT_TELL is exempt from the switch (J94; user confirmed 2026-11-27: stays exempt; retest tell-under-S2 vs exempt on the combined replay at the tell's 150-trade read); frozen forward-test streams keep their own rules | LIVE |
 
 ### C. Order time (`orderSweep.processEntryCandidate`, in this order)
 | Gate | What it blocks | Status |
@@ -42,7 +42,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 | Entry feed freshness (G0) | market entries when the price feed is stale | LIVE |
 | Capacity and direction (`checkEntryGates`) | over 10 concurrent positions; opposite-direction stacking | LIVE |
 | Entry drift guard | market entries whose price drifted past the cut before submit | **LOG_ONLY** (read 1 FAILED 2026-11-15; user 2026-11-27: keep logging) |
-| Market-entry collar | not a block: caps the fill 2 pt through the last trade, falls back to MARKET | BUILT, **OFF** (awaiting user go) |
+| Market-entry collar | not a block: caps the fill 2 pt through the last trade, falls back to MARKET | **LIVE 2026-11-27** (user go). Combined check: runs after every other gate and removed 0 of 288 trades in the J131/J133 replay (0 misses at K=8), so it cannot undo another gate; its only neighbour is the drift guard (LOG_ONLY, shares its price read). Watch: non-fill / 90 s escalation count, `client_order_id LIKE 'E%C'`. |
 
 ### D. Strategy-specific skips
 | Gate | What it blocks | Status |
