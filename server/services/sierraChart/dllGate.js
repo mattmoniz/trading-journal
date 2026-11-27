@@ -14,6 +14,18 @@
 // blocking outright: known P&L minus that worst case must still be inside the limit. Callers that
 // don't pass `unknownWorstCaseLoss` keep the old behavior (any unknown blocks).
 import { LIVE_INSTRUMENT } from '../../config/instruments.js';
+import { expectedSwitchSessionDate, sessionWindowStartEt } from './sim1SwitchGate.js';
+
+// CHANGED 2026-11-26 (Claude, J122 finding; user go "finish what's left"): the day used to be the CALENDAR date
+// (a.trade_date = CURRENT_DATE). From 18:00 ET the CME session is the NEXT trading day, and this codebase stamps
+// Globex fires with that next trade_date, so the evening gate summed the PREVIOUS session (2026-11-16 19:05-23:14:
+// known -546 + one unresolved worst case -701 blocked 8 Globex entries) while the new session's own trades were
+// not counted until midnight. The window is now the current CME session: entries submitted since 18:00 ET of the
+// previous trading day (sim1SwitchGate session helpers, holiday-aware via marketCalendar). This matches the B0 /
+// tournament book, which already resets its $1k limit per session (tournament.simulate_book).
+export function dllSessionWindowStart(now = new Date()) {
+  return sessionWindowStartEt(expectedSwitchSessionDate(now), false);
+}
 
 // The wording of the "cannot compute a worst case" block. brokerAttention.js matches on this exact text to raise the
 // ENTRIES_BLOCKED_BY_DATA_GAP banner, so it is one shared constant (DeepSeek review 2026-10-19, finding 4: a wording edit here
@@ -71,20 +83,20 @@ export const DLL_ROW_SQL = `
     FROM active_setups a
     JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY' AND e.status = 'FILLED' AND e.trade_account = $1
     CROSS JOIN slip
-    WHERE a.trade_date = CURRENT_DATE AND a.origin_status = 'ACTIVE'
+    WHERE a.origin_status = 'ACTIVE' AND COALESCE(e.submitted_at, e.created_at) >= $3::timestamp
   `;
 
 // Wiring (2026-10-07, item 7). The limit comes from DTC_DLL_LIMIT_USD, not account_settings: no
 // row exists for the Sierra trade accounts, and this gate is real-order-only. Fails CLOSED when
 // the variable is unset or not positive, since an unknown limit must not allow a real entry.
 // Realized P&L is the sum of broker_pnl for today's filled entries on this trade account.
-export async function evaluateDailyLossLimit(tradeAccount) {
-  const { query } = await import('../../db.js');
+export async function evaluateDailyLossLimit(tradeAccount, { now = new Date(), queryFn = null } = {}) {
+  const query = queryFn || (await import('../../db.js')).query;
   const limit = Number(process.env.DTC_DLL_LIMIT_USD);
   if (!Number.isFinite(limit) || limit <= 0) {
     return { blocked: true, reason: 'DTC_DLL_LIMIT_USD is not set to a positive number -- entries blocked until configured' };
   }
-  const r = await query(DLL_ROW_SQL, [tradeAccount, LIVE_INSTRUMENT.dollarsPerPoint]);
+  const r = await query(DLL_ROW_SQL, [tradeAccount, LIVE_INSTRUMENT.dollarsPerPoint, dllSessionWindowStart(now)]);
   const row = r.rows[0];
   // A trade with no stop on record has no computable worst case -> fall back to the old fail-closed block.
   const worst = row.unknown_no_stop > 0 ? null : row.unknown_worst;
