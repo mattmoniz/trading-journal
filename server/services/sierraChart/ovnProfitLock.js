@@ -19,12 +19,14 @@ import { etNaiveTimestampToMs } from '../acdShared.js';
 import { fetchLastTrade } from '../entryDriftGuard.js';
 import { feedAgeMinutes, isPriceFeedExpectedOpen } from '../feedFreshness.js';
 import { sendAlert } from '../alertNotifier.js';
-import { MNQ_TICK, toTickPrice } from './priceMultiplier.js';
+import { MNQ_TICK, getPriceMultiplier, toTickPrice } from './priceMultiplier.js';
 import { killSwitch } from './orderEligibility.js';
 import {
   EXIT_LIVE_STATUSES,
+  getBrokerSnapshot,
   placeExitOrder,
   persistExitGate,
+  scaleReportedPrice1,
 } from './reconciliation.js';
 import {
   STOP_WORKING_STATUSES,
@@ -42,6 +44,40 @@ export const OVN_LOCK_STALE_BAR_MINUTES = 5;
 export const OVN_LOCK_LIVE_PRICE_MAX_AGE_MS = 5000;
 export const OVN_LOCK_LIVE_PRICE_FUTURE_SKEW_MS = 2000;
 export const OVN_LOCK_BUFFER_TICKS = 1;
+export const OVN_LOCK_MOVE_BACKOFF_BASE_MS = 30000;
+export const OVN_LOCK_MAX_MOVE_RESENDS = 3;
+export const OVN_LOCK_SNAPSHOT_CONFIRM_INTERVAL_MS = 15000;
+
+// Durable first-FILLED transition timestamp from order_placements_updates (never last_update_at, which fillPriceRepair updates)
+const ENTRY_FILL_TS_SQL = `(
+  SELECT u.received_at
+  FROM order_placements_updates u
+  WHERE u.client_order_id = e.client_order_id
+    AND (
+      u.raw_message->>'OrderStatus' = '7'
+      OR (
+        u.raw_message->>'OrderStatus' IN ('8', '9')
+        AND (u.raw_message->>'FilledQuantity') ~ '^[0-9]+(\\.[0-9]+)?$'
+        AND (u.raw_message->>'FilledQuantity')::numeric > 0
+        AND (u.raw_message->>'FilledQuantity')::numeric < 1e300
+        AND (
+          u.raw_message->>'RemainingQuantity' = '0'
+          OR (
+            (
+              u.raw_message->>'RemainingQuantity' IS NULL
+              OR ABS((CASE WHEN (u.raw_message->>'RemainingQuantity') ~ '^-?[0-9]+(\\.[0-9]+)?([eE][+-]?[0-9]+)?$' THEN (u.raw_message->>'RemainingQuantity')::double precision ELSE 1e308 END)) >= 1e300
+            )
+            AND (u.raw_message->>'FilledQuantity')::numeric >= COALESCE(
+              CASE WHEN (u.raw_message->>'OrderQuantity') ~ '^[0-9]+(\\.[0-9]+)?$' THEN (u.raw_message->>'OrderQuantity')::numeric ELSE NULL END,
+              e.quantity
+            )
+          )
+        )
+      )
+    )
+  ORDER BY u.id ASC
+  LIMIT 1
+)`;
 
 // One-line config change (R5): OVERNIGHT_ORDERFLOW_LONG stays demoted per J119/S2; add 'LONG' here if/when re-enabled.
 export const OVN_LOCK_ALLOWED_DIRECTIONS = new Set(['SHORT']);
@@ -194,10 +230,17 @@ function formatEtNaiveNow(nowMs = Date.now()) {
   return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}`;
 }
 
-// Deduped in-memory episode alarms (reset via _resetOvnLockAlarmsForTests)
+// Deduped in-memory episode alarms and per-setup runtime state (reset via _resetOvnLockAlarmsForTests)
 const episodeLogOnce = new Set();
+const skippedDisagreeBars = new Map(); // setupId -> Set<barTs>
+const stopMoveBackoff = new Map();     // setupId -> { workingStopId, targetPrice, attempts, lastAttemptAtMs }
+const pendingConfirmAt = new Map();    // stopOrderId -> epoch ms
+
 export function _resetOvnLockAlarmsForTests() {
   episodeLogOnce.clear();
+  skippedDisagreeBars.clear();
+  stopMoveBackoff.clear();
+  pendingConfirmAt.clear();
 }
 
 async function logEpisodeOnce(key, setupId, eventType, payload, queryFn = query) {
@@ -295,7 +338,12 @@ export async function resolveOvnSetupFromBrokerStopFill(setupId, { stopAvgFillPr
   const lockState = await getOvnLockState(setupId, queryFn);
   const lockArmed = Boolean(lockState && (lockState.triggered_at != null || lockState.lock_stop_price != null));
   const brokerPnl = s.broker_pnl != null && Number.isFinite(s.broker_pnl) ? Math.round(s.broker_pnl * 100) / 100 : null;
-  const resolution = lockArmed && (brokerPnl ?? 0) > 0 ? 'TARGET_HIT' : 'STOP_HIT';
+  // J151 Note (cv-069): if broker_pnl is still NULL (e.g. multiplier timed out at stop fill), leave the row ACTIVE
+  // for fillPriceRepair / brokerPnlResolver rather than resolving with actual_pnl = NULL and wrong resolution.
+  if (brokerPnl == null) {
+    return { resolved: false, reason: 'broker_pnl null -- deferred to repair path' };
+  }
+  const resolution = lockArmed && brokerPnl > 0 ? 'TARGET_HIT' : 'STOP_HIT';
   const method = lockArmed ? 'PROFIT_LOCK' : 'PRICE_CLEAN';
   const resolvedAt = fillTimeEt || formatEtNaiveNow();
 
@@ -376,11 +424,11 @@ export async function triggerCv030Exit({
 async function loadOvnOrderBundle(setupId, queryFn = query) {
   const [eQ, stQ, exQ, tgQ, suQ] = await Promise.all([
     queryFn(`
-      SELECT id, setup_id, side, status, filled_quantity, position_open,
-             avg_fill_price::float AS avg_fill_price,
-             symbol, exchange, trade_account, environment_service,
-             COALESCE(last_update_at, submitted_at)::text AS entry_ts
-      FROM order_placements WHERE setup_id = $1 AND purpose = 'ENTRY' ORDER BY id DESC LIMIT 1
+      SELECT e.id, e.setup_id, e.side, e.status, e.filled_quantity, e.position_open,
+             e.avg_fill_price::float AS avg_fill_price,
+             e.symbol, e.exchange, e.trade_account, e.environment_service,
+             COALESCE(${ENTRY_FILL_TS_SQL}, e.submitted_at)::text AS entry_ts
+      FROM order_placements e WHERE e.setup_id = $1 AND e.purpose = 'ENTRY' ORDER BY e.id DESC LIMIT 1
     `, [setupId]),
     queryFn(`
       SELECT id, client_order_id, server_order_id, status, price1::float AS price1, quantity, trade_account
@@ -576,6 +624,80 @@ async function moveWorkingStop(dtcClient, { setupId, workingStop, lockStopPrice,
   return { action: 'CANCEL_SENT', clientOrderId: workingStop.client_order_id, price1: lockStopPrice };
 }
 
+async function confirmPendingCancelReplace(dtcClient, row, pendingStop, queryFn, nowMs, confirmIntervalMs, forceSnapshotConfirm = false) {
+  if (!pendingStop || pendingStop.status !== 'PENDING_CANCEL_REPLACE') return pendingStop;
+  const rawLast = pendingStop.raw_last_order_update && typeof pendingStop.raw_last_order_update === 'object'
+    ? pendingStop.raw_last_order_update
+    : null;
+  const tryApplyRawPrice = async (rawPx, sourceLabel) => {
+    if (!Number.isFinite(rawPx) || !(rawPx > 0)) return false;
+    const mult = await getPriceMultiplier(dtcClient, row.symbol).catch(() => null);
+    const scaled = scaleReportedPrice1(rawPx, pendingStop.price1, mult);
+    if (!scaled.ok) return false;
+    const upd = await queryFn(`
+      UPDATE order_placements
+      SET status = 'OPEN', price1 = $2, reject_reason = NULL, last_update_at = NOW()
+      WHERE id = $1 AND status = 'PENDING_CANCEL_REPLACE'
+      RETURNING price1::float AS price1
+    `, [pendingStop.id, scaled.price1]);
+    if (upd.rows.length > 0) {
+      const prevPx = pendingStop.price1;
+      pendingStop.status = 'OPEN';
+      pendingStop.price1 = upd.rows[0].price1;
+      const lk = await getOvnLockState(row.setup_id, queryFn).catch(() => null);
+      if (lk) {
+        await appendOvnLockEvent({
+          setupId: row.setup_id,
+          eventType: 'STOP_MOVED',
+          peakFavPts: lk.peak_fav_pts,
+          lockStopPrice: pendingStop.price1,
+          prevStopPrice: prevPx,
+          reason: `CANCEL_REPLACE confirmed via ${sourceLabel} (${pendingStop.client_order_id}): ${prevPx} -> ${pendingStop.price1}`,
+        }, queryFn);
+      }
+      return true;
+    }
+    return false;
+  };
+
+  if (rawLast && (rawLast.OrderUpdateReason === 7 || (rawLast.OrderUpdateReason === 1 && rawLast.OrderStatus === 4))) {
+    const rawPx = Number(rawLast.Price1);
+    if (await tryApplyRawPrice(rawPx, `cached-reason-${rawLast.OrderUpdateReason}`)) return pendingStop;
+  }
+
+  const lastConfirm = pendingConfirmAt.get(pendingStop.id) ?? 0;
+  if (dtcClient?.isLoggedOn && (forceSnapshotConfirm || nowMs - lastConfirm >= confirmIntervalMs)) {
+    const snap = await getBrokerSnapshot(dtcClient, { collectWindowMs: 1500, tradeAccount: pendingStop.trade_account || undefined }).catch(() => ({ failed: true, openOrders: [] }));
+    if (!snap.failed) {
+      const match = snap.openOrders.find(
+        (o) => o.ClientOrderID === pendingStop.client_order_id || (pendingStop.server_order_id && o.ServerOrderID === pendingStop.server_order_id)
+      );
+      if (match) {
+        const applied = await tryApplyRawPrice(Number(match.Price1), 'broker-snapshot');
+        if (applied) pendingConfirmAt.delete(pendingStop.id);
+        else {
+          const mult = await getPriceMultiplier(dtcClient, row.symbol).catch(() => null);
+          if (mult != null) pendingConfirmAt.set(pendingStop.id, nowMs);
+        }
+      } else {
+        pendingConfirmAt.set(pendingStop.id, nowMs);
+        const recheck = await queryFn(`SELECT status FROM order_placements WHERE id = $1`, [pendingStop.id]);
+        if (recheck.rows[0]?.status === 'PENDING_CANCEL_REPLACE') {
+          await queryFn(
+            `UPDATE order_placements SET status = 'CANCELED', reject_reason = 'cancel-replace not at broker on confirm', last_update_at = NOW()
+             WHERE id = $1 AND status = 'PENDING_CANCEL_REPLACE'`,
+            [pendingStop.id]
+          );
+          pendingStop.status = 'CANCELED';
+        }
+      }
+    }
+  }
+  return pendingStop;
+}
+
+const heldDisagreeBars = new Map(); // setupId -> Set<barTs>
+
 /**
  * Periodic evaluation pass called from sweepRealOrdersOnce() (15s poll, no new timer).
  * Gated ONLY on dtcClient.isLive(), isOvnProfitLockEnabled(), and a filled open OVN position
@@ -593,6 +715,10 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
     useCancelReplace = useCancelReplaceForOvnLock(),
     staleBarMinutes = OVN_LOCK_STALE_BAR_MINUTES,
     sendAlertFn = sendAlert,
+    moveBackoffBaseMs = OVN_LOCK_MOVE_BACKOFF_BASE_MS,
+    maxMoveResends = OVN_LOCK_MAX_MOVE_RESENDS,
+    snapshotConfirmIntervalMs = OVN_LOCK_SNAPSHOT_CONFIRM_INTERVAL_MS,
+    forceSnapshotConfirm = false,
   } = opts;
 
   const candidatesQ = await queryFn(`
@@ -602,7 +728,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
            e.id AS entry_order_id, e.side AS entry_side, e.status AS entry_status,
            e.filled_quantity, e.position_open, e.avg_fill_price::float AS avg_fill_price,
            e.symbol, e.exchange, e.trade_account, e.environment_service,
-           COALESCE(e.last_update_at, e.submitted_at)::text AS entry_ts
+           COALESCE(${ENTRY_FILL_TS_SQL}, e.submitted_at, a.fired_at)::text AS entry_ts
     FROM active_setups a
     JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY'
     WHERE a.setup_type LIKE 'OVERNIGHT\\_ORDERFLOW\\_%'
@@ -651,7 +777,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       }
 
       const [stopsQ, exitsQ, targetsQ] = await Promise.all([
-        queryFn(`SELECT id, client_order_id, server_order_id, status, price1::float AS price1, trade_account FROM order_placements WHERE setup_id = $1 AND purpose = 'STOP' ORDER BY id`, [setupId]),
+        queryFn(`SELECT id, client_order_id, server_order_id, status, price1::float AS price1, trade_account, raw_last_order_update FROM order_placements WHERE setup_id = $1 AND purpose = 'STOP' ORDER BY id`, [setupId]),
         queryFn(`SELECT id, status FROM order_placements WHERE setup_id = $1 AND purpose = 'EXIT' ORDER BY id`, [setupId]),
         queryFn(`SELECT id, status FROM order_placements WHERE setup_id = $1 AND purpose = 'TARGET' ORDER BY id`, [setupId]),
       ]);
@@ -665,11 +791,18 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         continue;
       }
 
-      const workingStop = [...stops].reverse().find((s) => STOP_WORKING_STATUSES.includes(s.status) || s.status === 'PENDING_CANCEL') || null;
-      if (workingStop && (workingStop.status === 'PENDING_CANCEL' || workingStop.status === 'PENDING_CANCEL_REPLACE')) {
-        results.push({ setupId, action: `DEFER_${workingStop.status}` });
+      // F1: one stop move in flight -- confirm PENDING_CANCEL_REPLACE via cached reason=7 / broker snapshot when ready
+      for (const s of stops) {
+        if (s.status === 'PENDING_CANCEL_REPLACE') {
+          await confirmPendingCancelReplace(dtcClient, row, s, queryFn, nowMs, snapshotConfirmIntervalMs, forceSnapshotConfirm);
+        }
+      }
+      const pendingMoveStop = [...stops].reverse().find((s) => s.status === 'PENDING_CANCEL' || s.status === 'PENDING_CANCEL_REPLACE') || null;
+      if (pendingMoveStop) {
+        results.push({ setupId, action: `DEFER_${pendingMoveStop.status}` });
         continue;
       }
+      const workingStop = [...stops].reverse().find((s) => STOP_WORKING_STATUSES.includes(s.status)) || null;
 
       const lockState = await getOvnLockState(setupId, queryFn);
       const entryMinuteTs = `${String(row.entry_ts || row.fired_at).slice(0, 16)}:00`;
@@ -729,7 +862,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       let newlyTriggeredAt = null;
       let lastSaneBar = latestFeedBar;
 
-      // Walk newly completed bars (skip if single/final bar disagrees sharply with fresh live price)
+      // Walk newly completed bars (check EVERY bar for live/neighbour disagreement, F2)
       const saneBars = [];
       for (const b of bars) {
         if (!isBarOhlcSane(b)) {
@@ -745,21 +878,61 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       }
 
       if (saneBars.length > 0) {
-        const newestBar = saneBars[saneBars.length - 1];
-        lastSaneBar = newestBar;
         const health = await getLiveHealth();
         const live = isLivePriceFresh(health, nowMs);
-        if (live.ok && isLiveBarDisagreement({ livePrice: live.livePrice, barClose: newestBar.close, riskPts, direction, avgFillPrice: row.avg_fill_price })) {
-          await logEpisodeOnce(`disagree|${setupId}|${newestBar.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
-            barTs: newestBar.ts,
-            livePrice: live.livePrice,
-            reason: `live price ${live.livePrice} disagrees sharply with latest bar close ${newestBar.close} (diff=${Math.abs(live.livePrice - newestBar.close).toFixed(2)}, risk=${riskPts.toFixed(2)}) -- holding 1 poll`,
-          }, queryFn);
-          results.push({ setupId, action: 'HOLD_LIVE_BAR_DISAGREE' });
-          continue;
-        }
+        if (!skippedDisagreeBars.has(setupId)) skippedDisagreeBars.set(setupId, new Set());
+        if (!heldDisagreeBars.has(setupId)) heldDisagreeBars.set(setupId, new Set());
+        const skippedSet = skippedDisagreeBars.get(setupId);
+        const heldSet = heldDisagreeBars.get(setupId);
 
-        for (const b of saneBars) {
+        let walkedCount = 0;
+        let heldNewest = false;
+        for (let i = 0; i < saneBars.length; i++) {
+          const b = saneBars[i];
+          if (skippedSet.has(b.ts)) continue;
+
+          const disagreesWithLive = live.ok && isLiveBarDisagreement({
+            livePrice: live.livePrice,
+            barClose: b.close,
+            riskPts,
+            direction,
+            avgFillPrice: row.avg_fill_price,
+          });
+          const prevBar = i > 0 ? saneBars[i - 1] : null;
+          const nextBar = i < saneBars.length - 1 ? saneBars[i + 1] : null;
+          const isIsolatedNeighbourSpike = Boolean(
+            prevBar && nextBar
+            && Math.abs(b.close - prevBar.close) > 0.5 * riskPts
+            && Math.abs(b.close - nextBar.close) > 0.5 * riskPts
+            && Math.abs(nextBar.close - prevBar.close) <= 0.5 * riskPts
+          );
+          const wasHeldAndContradicted = Boolean(
+            !live.ok && heldSet.has(b.ts) && nextBar && Math.abs(b.close - nextBar.close) > 0.5 * riskPts
+          );
+
+          if ((disagreesWithLive && i < saneBars.length - 1) || isIsolatedNeighbourSpike || wasHeldAndContradicted) {
+            skippedSet.add(b.ts);
+            heldSet.delete(b.ts);
+            await logEpisodeOnce(`disagree_skip|${setupId}|${b.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
+              barTs: b.ts,
+              livePrice: live.ok ? live.livePrice : null,
+              reason: `bar ${b.ts} close=${b.close} disagreed with ${disagreesWithLive ? `live=${live.livePrice}` : 'neighbours'} -- skipped permanently`,
+            }, queryFn);
+            continue;
+          }
+
+          if (disagreesWithLive && i === saneBars.length - 1) {
+            heldSet.add(b.ts);
+            await logEpisodeOnce(`disagree|${setupId}|${b.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
+              barTs: b.ts,
+              livePrice: live.livePrice,
+              reason: `live price ${live.livePrice} disagrees sharply with latest bar close ${b.close} (diff=${Math.abs(live.livePrice - b.close).toFixed(2)}, risk=${riskPts.toFixed(2)}) -- holding 1 poll`,
+            }, queryFn);
+            heldNewest = true;
+            break;
+          }
+
+          heldSet.delete(b.ts);
           const step = computeLockStep({
             direction,
             avgFillPrice: row.avg_fill_price,
@@ -776,26 +949,35 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
           triggeredAt = step.triggeredAt;
           lockStopPrice = step.lockStopPrice;
           lastBarTs = b.ts;
+          lastSaneBar = b;
+          walkedCount++;
         }
 
-        await upsertOvnLockState({
-          setupId,
-          direction,
-          peakFavPts,
-          triggeredAt,
-          lockStopPrice,
-          lastBarTs,
-        }, queryFn);
-
-        if (newlyTriggeredAt) {
-          await appendOvnLockEvent({
+        if (walkedCount > 0) {
+          await upsertOvnLockState({
             setupId,
-            eventType: 'TRIGGERED',
+            direction,
             peakFavPts,
+            triggeredAt,
             lockStopPrice,
-            barTs: newlyTriggeredAt,
-            reason: `profit lock triggered: peak=${peakFavPts.toFixed(2)}pt >= 1.5*${riskPts.toFixed(2)}pt, lock=${lockStopPrice}`,
+            lastBarTs,
           }, queryFn);
+
+          if (newlyTriggeredAt) {
+            await appendOvnLockEvent({
+              setupId,
+              eventType: 'TRIGGERED',
+              peakFavPts,
+              lockStopPrice,
+              barTs: newlyTriggeredAt,
+              reason: `profit lock triggered: peak=${peakFavPts.toFixed(2)}pt >= 1.5*${riskPts.toFixed(2)}pt, lock=${lockStopPrice}`,
+            }, queryFn);
+          }
+        }
+
+        if (heldNewest) {
+          results.push({ setupId, action: 'HOLD_LIVE_BAR_DISAGREE' });
+          continue;
         }
       }
 
@@ -811,6 +993,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       );
 
       if (stopAlreadyTighterOrEqual) {
+        stopMoveBackoff.delete(setupId);
         results.push({ setupId, action: 'NOOP_AT_LOCK', lockStopPrice, peakFavPts });
         continue;
       }
@@ -881,6 +1064,34 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         continue;
       }
 
+      // F1: Bound re-sends with exponential back-off on repeated unconfirmed/rejected moves for the same workingStop
+      let prevAttempts = 0;
+      const prevMove = stopMoveBackoff.get(setupId);
+      if (prevMove && prevMove.workingStopId === workingStop.id) {
+        const prevSucceeded = prevMove.targetPrice !== lockStopPrice
+          && Number.isFinite(currentStopPx)
+          && (direction === 'LONG' ? currentStopPx >= prevMove.targetPrice : currentStopPx <= prevMove.targetPrice);
+        if (prevSucceeded) {
+          stopMoveBackoff.delete(setupId);
+        } else {
+          prevAttempts = prevMove.attempts;
+          if (prevAttempts >= maxMoveResends) {
+            await logEpisodeOnce(`move_max_retries|${setupId}|${workingStop.id}`, setupId, 'STOP_MOVE_MAX_RETRIES', {
+              lockStopPrice,
+              prevStopPrice: currentStopPx,
+              reason: `stop move on ${workingStop.client_order_id} reached max resends (${maxMoveResends}) without confirmed price1 update; stopping re-sends`,
+            }, queryFn);
+            results.push({ setupId, action: 'NOOP_MOVE_MAX_RETRIES', attempts: prevAttempts, lockStopPrice });
+            continue;
+          }
+          const delayMs = moveBackoffBaseMs * Math.pow(2, prevAttempts - 1);
+          if (nowMs - prevMove.lastAttemptAtMs < delayMs) {
+            results.push({ setupId, action: 'DEFER_MOVE_BACKOFF', attempts: prevAttempts, lockStopPrice });
+            continue;
+          }
+        }
+      }
+
       const mv = await moveWorkingStop(dtcClient, {
         setupId,
         workingStop,
@@ -889,6 +1100,14 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         useCancelReplace,
         queryFn,
       });
+      if (mv.action === 'CANCEL_REPLACE_SENT' || mv.action === 'CANCEL_SENT' || mv.action === 'MOVE_THROW') {
+        stopMoveBackoff.set(setupId, {
+          workingStopId: workingStop.id,
+          targetPrice: lockStopPrice,
+          attempts: prevAttempts + 1,
+          lastAttemptAtMs: nowMs,
+        });
+      }
       results.push({ setupId, ...mv });
     } catch (err) {
       console.error(`[ovnProfitLock] setup_id=${setupId} failed:`, err.message);

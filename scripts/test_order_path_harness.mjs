@@ -1723,6 +1723,9 @@ await scenario('J131 6: AMT_TELL immediateSweep end-to-end with collar ON + loca
 // ---- J146: Live Sim1 OVN Profit Lock + OVN SHORT re-add ---------------------------------------------------------------------------
 const ovnLock = await imp('server/services/sierraChart/ovnProfitLock.js');
 const { isOrderEligible } = await imp('server/services/sierraChart/orderEligibility.js');
+const { _resetPriceMultiplierCacheForTests } = await imp('server/services/sierraChart/priceMultiplier.js');
+const { repairNullFillPrices } = await imp('server/services/sierraChart/fillPriceRepair.js');
+const { validateVerifyPrice } = await imp('scripts/verify_sim1_cancel_replace.mjs');
 
 async function seedOvnSetup({ setupType = 'OVERNIGHT_ORDERFLOW_SHORT', entryLevel = 26000, stopLevel = 26400, t1Level = 24500, originStatus = 'ACTIVE', firedOffsetMin = 60, expiresOffsetMin = 600 } = {}) {
   const r = await query(`
@@ -2245,6 +2248,351 @@ await scenario('J146 13: non-OVN open trade (AMT_TELL_SHORT) untouched + 14:30 t
     await ctx.settle();
     inv(ctx.fake);
   });
+});
+
+// ---- J151: F1–F4 and J149 Review Note Fixes -------------------------------------------------------------------------------------
+
+await scenario('J151 F1a: OrderUpdateReason=7 with multiplier unavailable never stores unscaled Price1, keeps pending, confirms on retry', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'true' }, async () => {
+    _resetPriceMultiplierCacheForTests();
+    const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+
+    // Simulate multiplier becoming unavailable right when OrderUpdateReason=7 arrives with x100 Price1 (2547500)
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = null;
+    ctx.fake.rejectNext.push((p) => (p.action === 'CANCEL_REPLACE' ? 'COMPLETE_RAW_SCALED' : undefined));
+
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(etBarTs(-2), 25300)] };
+      return realQuery(sql, params);
+    });
+    try {
+      const r1 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25310) });
+      assert.equal(r1.results[0].action, 'CANCEL_REPLACE_SENT');
+      await ctx.settle();
+
+      const stopsAfter1 = await rows(s.id, 'STOP');
+      assert.equal(stopsAfter1[0].price1, 26400, 'must NOT store unscaled 2547500; old price1 preserved');
+      assert.equal(stopsAfter1[0].status, 'PENDING_CANCEL_REPLACE', 'move kept pending until multiplier available');
+
+      // Subsequent poll while multiplier still unavailable must NOT resend CANCEL_REPLACE in a loop
+      const crCountBefore = ctx.fake.cancelReplaces.length;
+      const r2 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25310) });
+      assert.equal(r2.results[0].action, 'DEFER_PENDING_CANCEL_REPLACE');
+      assert.equal(ctx.fake.cancelReplaces.length, crCountBefore, 'zero duplicate cancel-replace resends');
+
+      // Now multiplier recovers (0.01) -> retry confirms from cached reason=7 / snapshot without resending CANCEL_REPLACE!
+      _resetPriceMultiplierCacheForTests();
+      ctx.fake.multiplier = 0.01;
+      const r3 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25310) });
+      assert.equal(r3.results[0].action, 'NOOP_AT_LOCK');
+      assert.equal(ctx.fake.cancelReplaces.length, crCountBefore, 'resolved via retry/snapshot with 0 extra CANCEL_REPLACE');
+      const stopsAfter3 = await rows(s.id, 'STOP');
+      assert.equal(stopsAfter3[0].status, 'OPEN');
+      assert.equal(stopsAfter3[0].price1, 25475);
+    } finally {
+      setQueryInterceptor(null);
+      _resetPriceMultiplierCacheForTests();
+    }
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J151 F1b: OrderUpdateReason=7 with Price1<=0 preserves price1 (never null) and bounds re-sends with back-off', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'true' }, async () => {
+    const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+    // Force broker snapshot Price1=0 too so snapshot confirm also sees 0
+    ctx.fake.behaviours.push((p) => (p.action === 'CANCEL_REPLACE' ? 'COMPLETE_ZERO_PRICE' : undefined));
+    const origReqOpen = ctx.fake.requestOpenOrders.bind(ctx.fake);
+    ctx.fake.requestOpenOrders = () => {
+      ctx.fake.requestsOpenOrders++;
+      setImmediate(() => {
+        for (const o of ctx.fake.book.values()) ctx.fake.emit('orderUpdate', ctx.fake._msg(o, 4, { OrderUpdateReason: 1, Price1: 0 }));
+        ctx.fake.emit('orderUpdate', { Type: 301, OrderUpdateReason: 1, ServerOrderID: '', ClientOrderID: '', NoOrders: 1, OrderStatus: 0 });
+      });
+    };
+
+    const baseNow = Date.now();
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(etBarTs(-1), 25300)] };
+      return realQuery(sql, params);
+    });
+    try {
+      const liveAt = (t) => ({ state: 'LIVE', lastPrice: 25310, lastTick: fmtEtText(t - 300) });
+      // Attempt 1
+      const r1 = await ovnLock.sweepOvnProfitLock(ctx.fake, { nowMs: baseNow, fetchLastTradeFn: async () => liveAt(baseNow), moveBackoffBaseMs: 30000, maxMoveResends: 2 });
+      assert.equal(r1.results[0].action, 'CANCEL_REPLACE_SENT');
+      await ctx.settle();
+      const st1 = (await rows(s.id, 'STOP'))[0];
+      assert.equal(st1.price1, 26400, 'Price1<=0 must preserve old price1 (not null or 0)');
+
+      // Immediate poll (within 30s back-off) -> deferred by back-off
+      const rBackoff = await ovnLock.sweepOvnProfitLock(ctx.fake, { nowMs: baseNow + 15000, fetchLastTradeFn: async () => liveAt(baseNow + 15000), moveBackoffBaseMs: 30000, maxMoveResends: 2 });
+      assert.equal(rBackoff.results[0].action, 'DEFER_MOVE_BACKOFF');
+      assert.equal(ctx.fake.cancelReplaces.length, 1);
+
+      // Past 30s back-off -> Attempt 2
+      const r2 = await ovnLock.sweepOvnProfitLock(ctx.fake, { nowMs: baseNow + 31000, fetchLastTradeFn: async () => liveAt(baseNow + 31000), moveBackoffBaseMs: 30000, maxMoveResends: 2 });
+      assert.equal(r2.results[0].action, 'CANCEL_REPLACE_SENT');
+      await ctx.settle();
+      assert.equal(ctx.fake.cancelReplaces.length, 2);
+
+      // Past 60s back-off -> capped at maxMoveResends=2 -> NOOP_MOVE_MAX_RETRIES (never loops!)
+      const rCap = await ovnLock.sweepOvnProfitLock(ctx.fake, { nowMs: baseNow + 200000, fetchLastTradeFn: async () => liveAt(baseNow + 200000), moveBackoffBaseMs: 30000, maxMoveResends: 2 });
+      assert.equal(rCap.results[0].action, 'NOOP_MOVE_MAX_RETRIES');
+      assert.equal(ctx.fake.cancelReplaces.length, 2);
+    } finally {
+      setQueryInterceptor(null);
+      ctx.fake.requestOpenOrders = origReqOpen;
+    }
+    // Pure scaleReportedPrice1 checks
+    assert.deepEqual(rec.scaleReportedPrice1(2547500, 26400, null), { ok: false, price1: null, reason: 'multiplier_unavailable' });
+    assert.deepEqual(rec.scaleReportedPrice1(0, 26400, 0.01), { ok: false, price1: null, reason: 'non_positive_price1' });
+    assert.deepEqual(rec.scaleReportedPrice1(2547500, 26400, 0.01), { ok: true, price1: 25475, reason: null });
+    assert.deepEqual(rec.scaleReportedPrice1(25475, 26400, 0.01), { ok: true, price1: 25475, reason: null });
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J151 F2: spike bar B0 then normal B1 one minute later -> B0 skipped permanently, NO lock, NO exit', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+    const tB0 = etBarTs(-2);
+    const tB1 = etBarTs(-1);
+
+    // Poll 1: spike bar B0 (25200, +800pt) disagrees with live 25990 -> holds
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(tB0, 25200)] };
+      return realQuery(sql, params);
+    });
+    try {
+      const r1 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25990) });
+      assert.equal(r1.results[0].action, 'HOLD_LIVE_BAR_DISAGREE');
+      assert.equal(await ovnLock.isOvnLockArmed(s.id), false);
+    } finally { setQueryInterceptor(null); }
+
+    // Poll 2 (1 min later): barsQ returns [B0 (25200), B1 (25985)] while live is 25985.
+    // Every bar in batch is checked -> B0 is skipped permanently (logged + alarm) and NEVER arms lock or fires cv-030!
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(tB0, 25200), makeBar(tB1, 25985)] };
+      return realQuery(sql, params);
+    });
+    try {
+      const r2 = await ovnLock.sweepOvnProfitLock(ctx.fake, {
+        fetchLastTradeFn: async () => liveHealth(25985),
+        runExitSweep: true,
+      });
+      assert.equal(r2.results[0].action, 'NOOP_NOT_TRIGGERED');
+    } finally { setQueryInterceptor(null); }
+
+    assert.equal(await ovnLock.isOvnLockArmed(s.id), false, 'spike B0 must never arm lock');
+    assert.equal(ctx.fake.cancels.length, 0, 'no stop move sent');
+    assert.equal((await rows(s.id, 'EXIT')).length, 0, 'no cv-030 exit sent');
+    assert.equal(ctx.fake.workingStops('BUY')[0].price1, 26400);
+    const lk = await ovnLock.getOvnLockState(s.id);
+    assert.equal(lk.peak_fav_pts, 15, 'only normal B1 (26000-25985=15) walked');
+    assert.equal(lk.lock_stop_price, null);
+    assert.ok((await gates('OVN_LOCK_LIVE_BAR_DISAGREE')).length >= 1, 'disagree alarm persisted');
+    const evs = (await query(`SELECT event_type FROM ovn_profit_lock_events WHERE setup_id=$1 AND event_type='LIVE_BAR_DISAGREE'`, [s.id])).rows;
+    assert.ok(evs.length >= 2, 'hold and permanent skip events logged');
+
+    // Interior spike in batch without live price -> also skipped via neighbour check
+    await resetHarnessTables(query);
+    ovnLock._resetOvnLockAlarmsForTests();
+    ctx.fake = new FakeDtc();
+    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    const s2 = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+    const t0 = etBarTs(-3), t1 = etBarTs(-2), t2 = etBarTs(-1);
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(t0, 25990), makeBar(t1, 25200), makeBar(t2, 25985)] };
+      return realQuery(sql, params);
+    });
+    try {
+      const rBatch = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => null });
+      assert.equal(rBatch.results[0].action, 'NOOP_NOT_TRIGGERED');
+    } finally { setQueryInterceptor(null); }
+    assert.equal(await ovnLock.isOvnLockArmed(s2.id), false);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J151 F3: fillPriceRepair sets last_update_at later -> bar-walk uses durable fill time, no bars skipped', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = null; // multiplier unavailable at entry fill time -> avg_fill_price stays NULL
+    const s = await seedOvnSetup({ setupType: 'OVERNIGHT_ORDERFLOW_SHORT', entryLevel: 26000, stopLevel: 26400, firedOffsetMin: 60 });
+    await rec.placeEntryOrder(ctx.fake, { setupId: s.id, entryPrice: 26000, side: 'SELL', quantity: 1, ...ACCT });
+    await ctx.settle();
+    ctx.fake.fillWorking(`E${s.id}`, 26000, true);
+    await ctx.settle();
+
+    assert.equal((await query(`SELECT avg_fill_price FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [s.id])).rows[0].avg_fill_price, null);
+
+    // Backdate entry submission and the FILLED order_placements_updates row to 10 minutes ago
+    await query(`UPDATE order_placements SET submitted_at = (NOW() AT TIME ZONE 'America/New_York') - interval '10 minutes', last_update_at = (NOW() AT TIME ZONE 'America/New_York') - interval '10 minutes' WHERE setup_id=$1 AND purpose='ENTRY'`, [s.id]);
+    await query(`UPDATE order_placements_updates SET received_at = (NOW() AT TIME ZONE 'America/New_York') - interval '10 minutes' WHERE client_order_id = $1`, [`E${s.id}`]);
+
+    // Now fillPriceRepair repairs avg_fill_price at NOW(), updating order_placements.last_update_at = now()!
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = 1;
+    const rep = await repairNullFillPrices(ctx.fake);
+    assert.equal(rep.repaired, 1);
+
+    const t5 = etBarTs(-5);
+    const t1 = etBarTs(-1);
+    const allBars = [makeBar(t5, 25300), makeBar(t1, 25320)];
+    // Enforce the SQL $1 (entryMinuteTs) filter in the mock, just like PostgreSQL!
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) {
+        if (params && params.length >= 1) {
+          const entryMin = String(params[0]).slice(0, 19);
+          return { rows: allBars.filter((b) => b.ts >= entryMin) };
+        }
+        return { rows: [allBars[allBars.length - 1]] };
+      }
+      return realQuery(sql, params);
+    });
+    try {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25310) });
+      assert.equal(r.results[0].action, 'CANCEL_SENT');
+      await ctx.settle();
+    } finally { setQueryInterceptor(null); }
+
+    const lk = await ovnLock.getOvnLockState(s.id);
+    assert.ok(lk && lk.peak_fav_pts === 700, 'bar at t-5m between fill (t-10m) and repair (t0) must NOT be skipped');
+    assert.equal(lk.lock_stop_price, 25475);
+  });
+});
+
+await scenario('J151 F4: OFF-path / NON-OVN setup behavior is unchanged (PENDING_CANCEL -> no halt, no exit defer, reconcile clean)', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false' }, async () => {
+    // 1) NON-OVN setup whose stop is stuck PENDING_CANCEL after a failed exit -> old UNPROTECTED behaviour, NO flattenAndHalt!
+    const id = await enterAndFill(ctx, { type: 'HARNESS_TEST', side: 'BUY', entryPx: 30000, stopLevel: 29990 });
+    await query(`UPDATE order_placements SET status = 'PENDING_CANCEL' WHERE setup_id = $1 AND purpose = 'STOP'`, [id]);
+    await query(`INSERT INTO order_placements (setup_id, purpose, client_order_id, symbol, exchange, side, order_type, quantity, trade_account, status)
+                 VALUES ($1, 'EXIT', $2, 'MNQZ26.CME', '', 'SELL', 'MARKET', 1, 'TEST-ACCT', 'REJECTED')`, [id, `X${id}-fail`]);
+    await backdate(id, 90);
+
+    // Pure classifyProtection: PENDING_CANCEL without active OVN move -> UNPROTECTED (old behaviour)
+    assert.equal(prot.classifyProtection({ entry: { filled_quantity: 1, position_open: true }, stops: [{ status: 'PENDING_CANCEL' }], exits: [{ status: 'REJECTED' }], targets: [] }), 'UNPROTECTED');
+    assert.equal(prot.classifyProtection({ entry: { filled_quantity: 1, position_open: true }, stops: [{ status: 'PENDING_CANCEL' }], exits: [], targets: [], ovnLockMoveActive: true }), 'STOP_CANCELING');
+
+    // runProtectionSweep (within verify interval, now=1000) must NOT flattenAndHalt (STOP_RACE_LOST on unique live stop index, kill switch remains ARMED)
+    const sw = await prot.runProtectionSweep(ctx.fake, { ...sweepOpts(), now: () => 1000 });
+    assert.equal(sw.results[0].action, 'STOP_RACE_LOST');
+    assert.equal(realSwitch.isArmed(), true, 'non-OVN stuck PENDING_CANCEL must NOT halt kill switch');
+    assert.equal((await gates('SIERRA_UNPROTECTED_FLATTEN')).length, 0);
+
+    // 2) Reconciliation report with PENDING_CANCEL on NON-OVN setup -> no unknownToApp halt
+    const recRes = await rec.runReconciliation(ctx.fake, realSwitch, ACCT.symbol, 'LOGON');
+    assert.equal(recRes.reconciliationReport.unknownToApp.length, 0);
+    assert.equal(recRes.reconciliationReport.clean, true);
+    assert.equal(realSwitch.isArmed(), true);
+
+    // 3) Exit placement on NON-OVN setup with STOP PENDING_CANCEL is NOT deferred
+    const ex = await rec.placeExitOrder(ctx.fake, { setupId: id, ...ACCT });
+    assert.notEqual(ex.action, 'DEFERRED_STOP_MOVE_PENDING');
+    assert.equal(ex.action, 'FLATTENED');
+    await ctx.settle();
+
+    // 4) Even with OVN_PROFIT_LOCK=true, a NON-OVN setup with PENDING_CANCEL is still NOT deferred / NOT STOP_CANCELING!
+    await resetHarnessTables(query);
+    prot._resetProtectionSweepStateForTests();
+    ctx.fake.book.clear();
+    ctx.fake.setPosition(0);
+    ctx.fake.sent.length = 0;
+    ctx.fake.cancels.length = 0;
+    await withOvnEnv({ OVN_PROFIT_LOCK: 'true' }, async () => {
+      const id2 = await enterAndFill(ctx, { type: 'AMT_TELL_SHORT', side: 'SELL', entryPx: 30000, stopLevel: 30020 });
+      await query(`UPDATE order_placements SET status = 'PENDING_CANCEL' WHERE setup_id = $1 AND purpose = 'STOP'`, [id2]);
+      await backdate(id2, 90);
+      const sw2 = await prot.runProtectionSweep(ctx.fake, { ...sweepOpts(), now: () => 1000 });
+      assert.equal(sw2.results[0].action, 'STOP_RACE_LOST');
+      assert.equal(realSwitch.isArmed(), true, 'non-OVN setup even when flag ON uses old behaviour');
+      const ex2 = await rec.placeExitOrder(ctx.fake, { setupId: id2, ...ACCT });
+      assert.equal(ex2.action, 'FLATTENED', 'non-OVN setup never gets DEFERRED_STOP_MOVE_PENDING');
+      await ctx.settle();
+    });
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J151 Notes: broker_pnl NULL stop fill deferred to fillPriceRepair; reason=10 dead snapshot repairs immediately; verify price guard', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    // Note 1: Locked STOP fills while multiplier is NULL -> broker_pnl NULL -> row stays ACTIVE (not NULL actual_pnl), then fillPriceRepair resolves + syncs actual_pnl
+    const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(etBarTs(-2), 25300)] };
+      return realQuery(sql, params);
+    });
+    try {
+      await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25310) });
+      await ctx.settle();
+    } finally { setQueryInterceptor(null); }
+
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = null;
+    ctx.fake.fillWorking(`S${s.id}R1`, 25475, true);
+    await ctx.settle();
+
+    // broker_pnl is NULL -> must NOT resolve with actual_pnl=NULL and wrong STOP_HIT
+    const asBeforeRepair = (await query(`SELECT status, resolution, actual_pnl FROM active_setups WHERE id = $1`, [s.id])).rows[0];
+    assert.equal(asBeforeRepair.status, 'ACTIVE');
+    assert.equal(asBeforeRepair.actual_pnl, null);
+
+    // resolveSetupsByPrice must leave it ACTIVE for repair (not overwrite with TIME_EXPIRED)
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '5 seconds' WHERE id = $1`, [s.id]);
+    await withSyntheticBars([makeBar(etBarTs(-1), 25460)], async () => {
+      await resolveSetupsByPrice(null);
+    });
+    assert.equal((await query(`SELECT status FROM active_setups WHERE id = $1`, [s.id])).rows[0].status, 'ACTIVE');
+
+    // Now fillPriceRepair restores STOP avg_fill_price -> computes broker_pnl=1048 -> resolves PROFIT_LOCK/TARGET_HIT with actual_pnl=1048!
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = 1;
+    const rep = await repairNullFillPrices(ctx.fake);
+    assert.equal(rep.repaired, 1);
+    const asAfterRepair = (await query(`SELECT status, resolution, resolution_method, broker_pnl::float AS broker_pnl, actual_pnl::float AS actual_pnl FROM active_setups WHERE id = $1`, [s.id])).rows[0];
+    assert.equal(asAfterRepair.status, 'RESOLVED');
+    assert.equal(asAfterRepair.resolution, 'TARGET_HIT');
+    assert.equal(asAfterRepair.resolution_method, 'PROFIT_LOCK');
+    assert.equal(asAfterRepair.broker_pnl, 1048);
+    assert.equal(asAfterRepair.actual_pnl, 1048);
+    inv(ctx.fake);
+  });
+
+  // Note 2: OrderUpdateReason=10 with snapshotConfirmedDead=true -> repairProtection runs immediately
+  await resetHarnessTables(query);
+  ctx.fake = new FakeDtc();
+  const pending2 = [];
+  ctx.fake.on('orderUpdate', (m) => { pending2.push(rec.handleOrderUpdate(m, ctx.fake).catch((e) => console.error('  handler error:', e.message))); });
+  const settle2 = async (ms = 60) => { for (let i = 0; i < 30; i++) { const n = pending2.length; await Promise.all(pending2); await new Promise((r) => setTimeout(r, ms)); if (pending2.length === n) break; } };
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'true' }, async () => {
+    const s2 = await seedOvnSetup({ setupType: 'OVERNIGHT_ORDERFLOW_SHORT', entryLevel: 26000, stopLevel: 26400 });
+    await rec.placeEntryOrder(ctx.fake, { setupId: s2.id, entryPrice: 26000, side: 'SELL', quantity: 1, ...ACCT });
+    await settle2();
+    ctx.fake.fillWorking(`E${s2.id}`, 26000, true);
+    await settle2();
+    await query(`INSERT INTO ovn_profit_lock_state (setup_id, peak_fav_pts, triggered_at, lock_stop_price, last_bar_ts) VALUES ($1, 700, NOW()::timestamp, 25475, NOW()::timestamp)`, [s2.id]);
+    const stopRow = (await rows(s2.id, 'STOP'))[0];
+    // Vanish stop from broker book, then emit OrderUpdateReason=10 OrderStatus=9 -> snapshotConfirmedDead=true -> immediate repair at 25475!
+    ctx.fake.vanish(stopRow.client_order_id);
+    ctx.fake.cancelReplaceOrder({ serverOrderId: '9999', clientOrderId: stopRow.client_order_id, price1: 25475, quantity: 0, tradeAccount: ACCT.tradeAccount });
+    await settle2();
+    const stops2 = await rows(s2.id, 'STOP');
+    assert.equal(stops2.length, 2, 'repairProtection ran immediately without waiting for protection sweep');
+    assert.equal(stops2[0].status, 'REJECTED');
+    assert.equal(stops2[1].client_order_id, `S${s2.id}R1`);
+    assert.equal(stops2[1].status, 'OPEN');
+    assert.equal(stops2[1].price1, 25475);
+    inv(ctx.fake);
+  });
+
+  // Note 3: verify_sim1_cancel_replace.mjs price guard rejects marketable or <2000pt prices
+  assert.equal(validateVerifyPrice({ price1: 10000, lastPrice: 25000 }).ok, true);
+  assert.throws(() => validateVerifyPrice({ price1: 25000, lastPrice: 25000 }), /Refusing marketable/);
+  assert.throws(() => validateVerifyPrice({ price1: 23000, lastPrice: 25000 }), /< required 2000pt/);
+  assert.throws(() => validateVerifyPrice({ price1: 10000, lastPrice: null }), /last trade price unavailable/);
 });
 
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);

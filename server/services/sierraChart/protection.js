@@ -13,6 +13,7 @@
 //    from the number of existing STOP rows, so two racing callers collide on the unique client id and one of them gets null.
 import { query } from '../../db.js';
 import { placeStopOrder, placeExitOrder, persistExitGate, getBrokerSnapshot, extractPositionForSymbol, brokerExitDecision, EXIT_LIVE_STATUSES } from './reconciliation.js';
+import { isOvnProfitLockEnabled } from './ovnProfitLock.js';
 
 // A stop row in any of these is working (or about to be). CANCELED / REJECTED / ERROR are dead; PENDING_CANCEL is on its way to dead.
 export const STOP_WORKING_STATUSES = ['PENDING_SUBMIT', 'SUBMITTED', 'ORDER_SENT', 'PENDING_OPEN', 'OPEN', 'PARTIALLY_FILLED', 'PENDING_CHILD', 'PENDING_CANCEL_REPLACE'];
@@ -50,12 +51,19 @@ export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx }) {
  *   PROTECTED    a working stop row exists
  *   UNPROTECTED  filled, open, nothing working: needs a stop (or, after the deadline, a flatten)
  */
-export function classifyProtection({ entry, stops, exits, targets }) {
+export function isOvnLockMoveActiveForState({ stops = [], lockState = null } = {}) {
+  if (!isOvnProfitLockEnabled()) return false;
+  const hasLockState = Boolean(lockState && (lockState.triggered_at != null || lockState.lock_stop_price != null));
+  const hasCancelReplace = stops.some((s) => s.status === 'PENDING_CANCEL_REPLACE');
+  return hasLockState || hasCancelReplace;
+}
+
+export function classifyProtection({ entry, stops, exits, targets, ovnLockMoveActive = false }) {
   if (!entry || !(entry.filled_quantity > 0) || !entry.position_open) return 'NOT_OPEN';
   if (stops.some((s) => s.status === 'FILLED') || targets.some((t) => t.status === 'FILLED')) return 'CLOSED';
   if (exits.some((x) => EXIT_LIVE_STATUSES.includes(x.status))) return 'EXITING';
   if (stops.some((s) => STOP_WORKING_STATUSES.includes(s.status))) return 'PROTECTED';
-  if (stops.some((s) => s.status === 'PENDING_CANCEL')) return 'STOP_CANCELING';
+  if (ovnLockMoveActive && stops.some((s) => s.status === 'PENDING_CANCEL')) return 'STOP_CANCELING';
   return 'UNPROTECTED';
 }
 
@@ -143,7 +151,7 @@ export function resolveEffectiveStopPrice({ entrySide, stopLevel, entryLevel, fi
  */
 export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAlert, reason = 'sweep', attempts = 3, retryDelayMs = 1000, skipBrokerCheck = false, verifyWindowMs = 1500, ignoreDeadline = false } = {}) {
   let state = await loadState(setupId);
-  const cls = classifyProtection(state);
+  let cls = classifyProtection({ ...state, ovnLockMoveActive: isOvnLockMoveActiveForState(state) });
   if (cls !== 'UNPROTECTED') return { action: `NOOP:${cls}` };
   const e = state.entry;
   const unprotectedForMs = state.stops.length === 0 ? e.age_ms : Math.min(e.age_ms, Math.min(...state.stops.map((s) => s.age_ms)));
@@ -154,7 +162,7 @@ export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAler
     stopLevel: state.setup?.stop_level,
     entryLevel: state.setup?.entry_zone_low,
     fillPx: e.avg_fill_price,
-    lockStopPrice: state.lockState?.lock_stop_price ?? null,
+    lockStopPrice: isOvnProfitLockEnabled() ? (state.lockState?.lock_stop_price ?? null) : null,
   });
   if (stopPrice == null) {
     return { ...(await flattenAndHalt(dtcClient, state, `filled entry has no stop level (${reason})`, { killSwitch, sendAlert })), why: 'NO_STOP_LEVEL' };
@@ -179,7 +187,7 @@ export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAler
 
   let lastErr = null;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) { await new Promise((r) => setTimeout(r, retryDelayMs)); state = await loadState(setupId); if (classifyProtection(state) !== 'UNPROTECTED') return { action: `NOOP:${classifyProtection(state)}` }; }
+    if (i > 0) { await new Promise((r) => setTimeout(r, retryDelayMs)); state = await loadState(setupId); cls = classifyProtection({ ...state, ovnLockMoveActive: isOvnLockMoveActiveForState(state) }); if (cls !== 'UNPROTECTED') return { action: `NOOP:${cls}` }; }
     const clientOrderId = nextStopClientOrderId(setupId, state.stops);
     try {
       if (adjusted && i === 0) await persistExitGate(setupId, 'SIERRA_STOP_ADJUSTED', `fill ${fillPx} past planned stop ${plannedStop}; stop placed at ${stopPrice} (risk distance ${dist}pt kept)`);
@@ -227,7 +235,8 @@ export async function runProtectionSweep(dtcClient, { killSwitch, sendAlert, now
   for (const { setup_id: setupId } of open.rows) {
     try {
       let state = await loadState(setupId);
-      let cls = classifyProtection(state);
+      let ovnMoveActive = isOvnLockMoveActiveForState(state);
+      let cls = classifyProtection({ ...state, ovnLockMoveActive: ovnMoveActive });
       if (cls === 'PROTECTED' && brokerOpenOrders) {
         const stop = [...state.stops].reverse().find((s) => STOP_WORKING_STATUSES.includes(s.status));
         const atBroker = brokerOpenOrders.some((o) => o.ClientOrderID === stop.client_order_id || (stop.server_order_id && o.ServerOrderID === stop.server_order_id));
@@ -237,7 +246,7 @@ export async function runProtectionSweep(dtcClient, { killSwitch, sendAlert, now
           if (b.known && b.ok) {
             await raise(setupId, 'SIERRA_STOP_LOST', `stop ${stop.client_order_id} (${stop.status}) is not in the broker's open orders while the broker holds the position; marking it CANCELED (a late FILLED can still correct it) and replacing it`, sendAlert);
             await query(`UPDATE order_placements SET status = 'CANCELED', reject_reason = 'not at broker (protection sweep)', last_update_at = now() WHERE id = $1 AND status = $2`, [stop.id, stop.status]);
-            state = await loadState(setupId); cls = classifyProtection(state);
+            state = await loadState(setupId); ovnMoveActive = isOvnLockMoveActiveForState(state); cls = classifyProtection({ ...state, ovnLockMoveActive: ovnMoveActive });
           }
         }
       }

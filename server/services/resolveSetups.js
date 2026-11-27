@@ -486,6 +486,8 @@ export async function resolveSetupsByPrice(io) {
             count++;
             continue;
           }
+          // Broker STOP already filled, but broker_pnl is still NULL (waiting on fillPriceRepair); do not overwrite with TIME_EXPIRED / -400pt STOP_HIT.
+          continue;
         }
         lockArmed = await isOvnLockArmed(row.id);
       }

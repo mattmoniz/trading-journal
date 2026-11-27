@@ -112,6 +112,14 @@ export class FakeDtc extends EventEmitter {
     }
     o.price1 = price1;
     if (quantity > 0) o.quantity = quantity;
+    if (rule === 'COMPLETE_RAW_SCALED') {
+      this._emitSoon(this._msg(o, STATUS.OPEN, { OrderUpdateReason: 7, Price1: Math.round(o.price1 * 100) }));
+      return;
+    }
+    if (rule === 'COMPLETE_ZERO_PRICE') {
+      this._emitSoon(this._msg(o, STATUS.OPEN, { OrderUpdateReason: 7, Price1: 0 }));
+      return;
+    }
     this._emitSoon(this._msg(o, STATUS.OPEN, { OrderUpdateReason: 7, Price1: o.price1 }));
   }
   // Fill an order at the broker (updates the position) and optionally tell the app.

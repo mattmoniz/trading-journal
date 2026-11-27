@@ -18,10 +18,46 @@
  *   6. Immediately cancels the test order and verifies terminal CANCELED before disconnecting.
  */
 import dotenv from 'dotenv';
+import pool, { query } from '../server/db.js';
 import { DtcClient, ORDER_STATUS, ORDER_UPDATE_REASON } from '../server/services/sierraChart/dtcClient.js';
 import { resolveMnqFrontMonthSymbolFromEnv } from '../server/services/sierraChart/contractSymbol.js';
+import { fetchLastTrade } from '../server/services/entryDriftGuard.js';
 
 dotenv.config();
+
+export const MIN_NON_MARKETABLE_DISTANCE_PTS = 2000;
+
+export function validateVerifyPrice({ price1, lastPrice, minDistance = MIN_NON_MARKETABLE_DISTANCE_PTS }) {
+  if (!Number.isFinite(price1) || price1 <= 0) {
+    throw new Error(`Invalid --price ${price1}`);
+  }
+  if (!Number.isFinite(lastPrice) || lastPrice <= 0) {
+    throw new Error(`Refusing --confirm: last trade price unavailable (${lastPrice}); cannot verify --price is >= ${minDistance} pt away from market.`);
+  }
+  const distInitial = lastPrice - price1;
+  const distModified = lastPrice - (price1 + 1.0);
+  if (distInitial < minDistance || distModified < minDistance) {
+    throw new Error(
+      `Refusing marketable/near-market BUY LIMIT --price ${price1} (modify ${price1 + 1.0}): last trade is ${lastPrice} (distance=${distModified.toFixed(2)}pt < required ${minDistance}pt below market).`
+    );
+  }
+  return { ok: true, distInitial, distModified };
+}
+
+async function resolveLastTradePrice() {
+  const health = await fetchLastTrade().catch(() => null);
+  if (health?.state === 'LIVE' && Number.isFinite(Number(health.lastPrice)) && Number(health.lastPrice) > 0) {
+    return Number(health.lastPrice);
+  }
+  try {
+    const r = await query(`SELECT close::float AS close FROM price_bars_primary WHERE symbol = 'NQ' ORDER BY ts DESC LIMIT 1`);
+    const c = r.rows[0]?.close;
+    if (Number.isFinite(c) && c > 0) return c;
+  } finally {
+    await pool.end().catch(() => {});
+  }
+  return null;
+}
 
 function arg(name, fallback = null) {
   const idx = process.argv.indexOf(name);
@@ -44,6 +80,8 @@ async function main() {
   const symbol = arg('--symbol', resolveMnqFrontMonthSymbolFromEnv(today).orderSymbol);
   const price1 = Number(arg('--price', '10000'));
   if (!Number.isFinite(price1) || price1 <= 0) throw new Error('Invalid --price');
+  const lastPrice = await resolveLastTradePrice();
+  validateVerifyPrice({ price1, lastPrice });
 
   const client = new DtcClient({
     host,
@@ -61,7 +99,9 @@ async function main() {
   const cid = `VERIFY-CR-${Date.now()}`;
   const updates = [];
   let serverOrderId = null;
+  let orderTerminal = false;
   let stage = 'WAIT_OPEN';
+  let cleanupPromise = null;
 
   const waitUntil = (pred, timeoutMs, label) => new Promise((resolve, reject) => {
     const t = setTimeout(() => {
@@ -81,6 +121,9 @@ async function main() {
         InfoText: m.InfoText,
       }));
       if (m.ServerOrderID) serverOrderId = m.ServerOrderID;
+      if (m.OrderStatus === ORDER_STATUS.CANCELED || m.OrderStatus === ORDER_STATUS.REJECTED || m.OrderStatus === ORDER_STATUS.FILLED) {
+        orderTerminal = true;
+      }
       if (pred(m)) {
         clearTimeout(t);
         client.off('orderUpdate', onUpd);
@@ -89,6 +132,31 @@ async function main() {
     };
     client.on('orderUpdate', onUpd);
   });
+
+  const cleanup = async (why) => {
+    if (cleanupPromise) return cleanupPromise;
+    cleanupPromise = (async () => {
+      if (serverOrderId && !orderTerminal && client.isLoggedOn) {
+        stage = `WAIT_CANCEL_${why}`;
+        const cancelWait = waitUntil(
+          (m) => m.OrderStatus === ORDER_STATUS.CANCELED || m.OrderStatus === ORDER_STATUS.REJECTED,
+          10000,
+          'CANCELED'
+        ).catch(() => null);
+        try { client.cancelOrder({ serverOrderId, clientOrderId: cid }); } catch (_) {}
+        await cancelWait;
+      }
+      try { client.disconnect(`verify ${why}`); } catch (_) {}
+    })();
+    return cleanupPromise;
+  };
+
+  const onSig = (sig) => {
+    console.error(`[verify_sim1_cancel_replace] caught ${sig}, cleaning up...`);
+    cleanup(sig).finally(() => process.exit(1));
+  };
+  process.once('SIGINT', onSig);
+  process.once('SIGTERM', onSig);
 
   await client.connect();
   await new Promise((resolve, reject) => {
@@ -101,7 +169,7 @@ async function main() {
   });
 
   try {
-    console.log(`Submitting BUY LIMIT ${symbol} @ ${price1} on ${tradeAccount} cid=${cid}`);
+    console.log(`Submitting BUY LIMIT ${symbol} @ ${price1} (lastTrade=${lastPrice}) on ${tradeAccount} cid=${cid}`);
     const openWait = waitUntil((m) => m.OrderStatus === ORDER_STATUS.OPEN && !!m.ServerOrderID, 10000, 'OPEN');
     client.submitOrder({
       symbol,
@@ -136,14 +204,12 @@ async function main() {
     const crRes = await crWait;
     console.log('CancelReplace verdict:', crRes.OrderUpdateReason === 7 ? 'COMPLETE (7)' : `REJECTED (${crRes.OrderUpdateReason})`);
   } finally {
-    if (serverOrderId) {
-      stage = 'WAIT_CANCEL';
-      const cancelWait = waitUntil((m) => m.OrderStatus === ORDER_STATUS.CANCELED || m.OrderStatus === ORDER_STATUS.REJECTED, 10000, 'CANCELED').catch(() => null);
-      client.cancelOrder({ serverOrderId, clientOrderId: cid });
-      await cancelWait;
-    }
-    client.disconnect('verify complete');
+    process.off('SIGINT', onSig);
+    process.off('SIGTERM', onSig);
+    await cleanup('complete');
   }
 }
 
-main().catch((err) => { console.error(err); process.exit(1); });
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => { console.error(err); process.exit(1); });
+}
