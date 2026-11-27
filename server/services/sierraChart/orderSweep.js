@@ -36,6 +36,7 @@ import { resolveDirection } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
 import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness } from '../entryDriftGuard.js';
 import { etNaiveTimestampToMs } from '../acdShared.js';
+import { isEarlyCloseEntryBlocked, isEarlyCloseFlattenEnabled } from '../earlyCloseFlatten.js';
 import { MNQ_TICK, toTickPrice } from './priceMultiplier.js';
 import {
   evaluateSwitchDecision,
@@ -700,6 +701,14 @@ export async function sweepEntries(dtcClient, opts = {}) {
     switchState = loadSwitchStateFn({ now });
   }
 
+  const earlyBlock = isEarlyCloseEntryBlocked(now);
+  if (earlyBlock.blocked) {
+    for (const row of rows.rows) {
+      await recordEntrySkip(row, earlyBlock.reason);
+    }
+    return;
+  }
+
   for (const row of rows.rows) {
     try {
       let switchDecision = null;
@@ -783,7 +792,8 @@ export async function sweepEntries(dtcClient, opts = {}) {
  * whose terminal-state lattice already protects FILLED as absorbing even if a fill races
  * a cancel request) ever sets status='CANCELED', and only then does step 2 resubmit.
  */
-async function escalateUnfilledEntriesToMarket(dtcClient) {
+export async function escalateUnfilledEntriesToMarket(dtcClient, opts = {}) {
+  if (isEarlyCloseEntryBlocked(opts.now || new Date()).blocked) return;
   // Step 1: cancel the ORIGINAL LIMIT entry (client_order_id has no trailing 'M' -- an
   // already-escalated resubmit's id always ends in 'M', entryClientOrderId()'s never does
   // since setupId is always numeric, so this LIKE pattern cleanly separates the two without
@@ -878,7 +888,7 @@ async function escalateUnfilledEntriesToMarket(dtcClient) {
   }
 }
 
-async function sweepExits(dtcClient) {
+export async function sweepExits(dtcClient) {
   // Reuse the entry's own recorded symbol/exchange/trade_account/environment_service
   // (FIXED 2026-10-13, DeepSeek code review of the same-day stacking build, Q2): this
   // used to hardcode `tradeAccount: dtcClient.tradeAccount` (the RTH account) and re-derive
@@ -893,7 +903,7 @@ async function sweepExits(dtcClient) {
   // (its own header comment: "these were already correctly decided once, at the original
   // submission" -- reuse, don't re-derive).
   const rows = await query(`
-    SELECT a.id, a.setup_type, e.symbol, e.exchange, e.trade_account, e.environment_service
+    SELECT a.id, a.setup_type, a.resolution_method, e.symbol, e.exchange, e.trade_account, e.environment_service
     FROM active_setups a
     JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY'
     WHERE a.origin_status = 'ACTIVE' AND a.status IN ('RESOLVED','EXPIRED')
@@ -914,12 +924,15 @@ async function sweepExits(dtcClient) {
   `);
   for (const row of rows.rows) {
     try {
+      const ignorePendingStopMove = isEarlyCloseFlattenEnabled()
+        && (row.resolution_method === 'EARLY_CLOSE_FLAT' || row.resolution_method === 'EARLY_CLOSE_UNFILLED');
       const result = await placeExitOrder(dtcClient, {
         setupId: row.id,
         symbol: row.symbol,
         exchange: row.exchange,
         tradeAccount: row.trade_account,
         environmentService: row.environment_service,
+        ignorePendingStopMove,
       });
       // FLATTENED/CANCELED_UNFILLED_ENTRY/ALREADY_EXITING/NOTHING_TO_DO are all
       // legitimate outcomes -- only a thrown error is worth logging loudly here.

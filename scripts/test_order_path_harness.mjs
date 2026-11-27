@@ -2595,5 +2595,212 @@ await scenario('J151 Notes: broker_pnl NULL stop fill deferred to fillPriceRepai
   assert.throws(() => validateVerifyPrice({ price1: 10000, lastPrice: null }), /last trade price unavailable/);
 });
 
+// ---- J157: Early-close flatten & entry cutoff (Amendment 1, J156 Q5 1-8) ----------------------------------------------------------
+const mcal = await imp('server/services/marketCalendar.js');
+const ecf = await imp('server/services/earlyCloseFlatten.js');
+const swGate = await imp('server/services/sierraChart/sim1SwitchGate.js');
+const stratCore = await imp('server/services/strategyOrderCore.js');
+
+async function withEarlyCloseEnv(val, fn) {
+  const prev = process.env.EARLY_CLOSE_FLATTEN;
+  if (val === undefined) delete process.env.EARLY_CLOSE_FLATTEN;
+  else process.env.EARLY_CLOSE_FLATTEN = val;
+  try { return await fn(); } finally {
+    if (prev === undefined) delete process.env.EARLY_CLOSE_FLATTEN;
+    else process.env.EARLY_CLOSE_FLATTEN = prev;
+  }
+}
+
+await scenario('J157 1: calendar matrix (2026-12-24, 2026-07-03, 2026-09-07, 2026-07-02 normal, 2026-12-25 closed, normal weekday, 2027)', async () => {
+  assert.equal(mcal.ENTRY_CUTOFF_BEFORE_CME_CLOSE_MIN, 15);
+  assert.equal(mcal.PRE_FLATTEN_BEFORE_CME_CLOSE_MIN, 5);
+  assert.deepEqual(mcal.getSessionCloseInfo('2026-12-24'), { rthCloseEtMin: 780, cmeCloseEtMin: 795, kind: 'EQUITY_EARLY' });
+  assert.equal(mcal.entryCutoffEtMin('2026-12-24'), 780);
+  assert.equal(mcal.flattenEtMin('2026-12-24'), 790);
+
+  assert.deepEqual(mcal.getSessionCloseInfo('2026-07-03'), { rthCloseEtMin: null, cmeCloseEtMin: 780, kind: 'CME_HOLIDAY_HALT' });
+  assert.equal(mcal.entryCutoffEtMin('2026-07-03'), 765);
+  assert.equal(mcal.flattenEtMin('2026-07-03'), 775);
+
+  assert.deepEqual(mcal.getSessionCloseInfo('2026-09-07'), { rthCloseEtMin: null, cmeCloseEtMin: 780, kind: 'CME_HOLIDAY_HALT' });
+  assert.equal(mcal.entryCutoffEtMin('2026-09-07'), 765);
+  assert.equal(mcal.flattenEtMin('2026-09-07'), 775);
+
+  assert.deepEqual(mcal.getSessionCloseInfo('2026-07-02'), { rthCloseEtMin: 960, cmeCloseEtMin: 1020, kind: 'NORMAL' });
+  assert.equal(mcal.entryCutoffEtMin('2026-07-02'), null);
+  assert.equal(mcal.flattenEtMin('2026-07-02'), null);
+  assert.equal(mcal.getEarlyCloseMinute('2026-07-02'), null);
+
+  assert.deepEqual(mcal.getSessionCloseInfo('2026-12-25'), { rthCloseEtMin: null, cmeCloseEtMin: null, kind: 'FULL_CLOSED' });
+  assert.equal(mcal.entryCutoffEtMin('2026-12-25'), null);
+  assert.equal(mcal.flattenEtMin('2026-12-25'), null);
+
+  assert.deepEqual(mcal.getSessionCloseInfo('2026-11-25'), { rthCloseEtMin: 960, cmeCloseEtMin: 1020, kind: 'NORMAL' });
+  assert.equal(mcal.entryCutoffEtMin('2026-11-25'), null);
+  assert.equal(mcal.flattenEtMin('2026-11-25'), null);
+
+  // 2027 dates
+  assert.deepEqual(mcal.getSessionCloseInfo('2027-07-02'), { rthCloseEtMin: 960, cmeCloseEtMin: 1020, kind: 'NORMAL' });
+  assert.deepEqual(mcal.getSessionCloseInfo('2027-07-05'), { rthCloseEtMin: null, cmeCloseEtMin: 780, kind: 'CME_HOLIDAY_HALT' });
+  assert.deepEqual(mcal.getSessionCloseInfo('2027-11-26'), { rthCloseEtMin: 780, cmeCloseEtMin: 795, kind: 'EQUITY_EARLY' });
+  assert.deepEqual(mcal.getSessionCloseInfo('2027-12-24'), { rthCloseEtMin: null, cmeCloseEtMin: null, kind: 'FULL_CLOSED' });
+
+  // Backward compatibility of getEarlyCloseMinute
+  assert.equal(mcal.getEarlyCloseMinute('2026-11-27'), 780);
+  assert.equal(mcal.getEarlyCloseMinute('2026-12-24'), 780);
+  assert.equal(mcal.getEarlyCloseMinute('2026-07-03'), null);
+});
+
+await scenario('J157 2: entry cutoff gate (flag OFF vs ON, normal vs early close, sweepEntries + sim1SwitchGate + strategyOrderCore)', async (ctx) => {
+  const earlyLate = new Date('2026-12-24T13:05:00-05:00');
+  const normalLate = new Date('2026-11-25T13:05:00-05:00');
+  const haltLate = new Date('2026-07-03T12:45:00-04:00');
+
+  // Flag OFF (default): never blocks
+  await withEarlyCloseEnv(undefined, async () => {
+    assert.equal(ecf.isEarlyCloseEntryBlocked(earlyLate).blocked, false);
+    const res = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:10:00-05:00') });
+    assert.equal(res.skipped, 'disabled');
+  });
+
+  // Flag ON: normal day 13:05 proceeds; early-close 13:05 & halt 12:45 block
+  await withEarlyCloseEnv('true', async () => {
+    assert.equal(ecf.isEarlyCloseEntryBlocked(normalLate).blocked, false);
+    assert.equal(ecf.isEarlyCloseEntryBlocked(earlyLate).blocked, true);
+    assert.equal(ecf.isEarlyCloseEntryBlocked(haltLate).blocked, true);
+
+    const gNorm = await swGate.passesSwitchHardSafetyGates({ setup_type: 'PD_VAH_FADE_SHORT', entry_zone_low: 30000, entry_zone_high: 30000, stop_level: 30020, t1_level: 29960, fired_at: '2026-11-25 13:05:00' }, { now: normalLate, refreshStepdown: false, checkLiveRiskGates: false });
+    assert.equal(gNorm.passed, true, `unexpected block: ${gNorm.reason}`);
+
+    const gEarly = await swGate.passesSwitchHardSafetyGates({ setup_type: 'PD_VAH_FADE_SHORT', entry_zone_low: 30000, entry_zone_high: 30000, stop_level: 30020, t1_level: 29960, fired_at: '2026-12-24 13:05:00' }, { now: earlyLate, refreshStepdown: false, checkLiveRiskGates: false });
+    assert.equal(gEarly.passed, false);
+    assert.equal(gEarly.reason, 'EARLY_CLOSE_ENTRY_CUTOFF');
+
+    // sweepEntries blocks ACTIVE row at 13:05 on 2026-12-24 and places 0 orders
+    const id = await seedSetup({ type: 'PD_VAH_FADE_SHORT', entryLevel: 30000, stopLevel: 30020 });
+    await query(`UPDATE active_setups SET origin_status = 'ACTIVE', status = 'ACTIVE' WHERE id = $1`, [id]);
+    await sweepMod.sweepEntries(ctx.fake, { now: earlyLate, checkEntryGatesFn: async () => ({ blocked: false }), evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }) });
+    await ctx.settle();
+    assert.equal((await rows(id, 'ENTRY')).length, 0);
+    assert.equal((await gates('SIERRA_ENTRY_SKIP')).length, 1);
+  });
+  inv(ctx.fake);
+});
+
+await scenario('J157 3: filled open Sim1 position flattened at flattenEtMin with zero post-close bars', async (ctx) => {
+  await withEarlyCloseEnv('true', async () => {
+    const id = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990, type: 'PD_VAL_FADE_LONG' });
+    await query(`UPDATE active_setups SET trade_date = '2026-12-24', origin_status = 'ACTIVE', status = 'ACTIVE' WHERE id = $1`, [id]);
+
+    const pf = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:10:00-05:00'), currentPrice: 30015, dropToTimelineFn: async () => {} });
+    assert.equal(pf.flattened, 1);
+    assert.equal(pf.canceled, 0);
+
+    const asRow = (await query(`SELECT status, resolution, resolution_method, actual_pnl::float AS actual_pnl, price_at_resolution::float AS price_at_resolution FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.equal(asRow.status, 'RESOLVED');
+    assert.equal(asRow.resolution, 'TIME_EXPIRED');
+    assert.equal(asRow.resolution_method, 'EARLY_CLOSE_FLAT');
+    assert.equal(asRow.actual_pnl, 28); // (30015 - 30000) * $2 - $2 commission
+    assert.equal(asRow.price_at_resolution, 30015);
+
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle();
+
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    assert.equal((await rows(id, 'EXIT')).length, 1);
+    assert.equal((await rows(id, 'EXIT'))[0].status, 'FILLED');
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J157 4: resting unfilled LIMIT + unfilled cluster sibling cleanup (cv-070)', async (ctx) => {
+  await withEarlyCloseEnv('true', async () => {
+    const id1 = await seedSetup({ type: 'PD_VAL_FADE_LONG', entryLevel: 29950, stopLevel: 29940 });
+    await query(`UPDATE active_setups SET trade_date = '2026-12-24', origin_status = 'ACTIVE', status = 'ACTIVE' WHERE id = $1`, [id1]);
+    await rec.placeEntryOrder(ctx.fake, { setupId: id1, entryPrice: 29950, side: 'BUY', quantity: 1, ...ACCT });
+    await ctx.settle();
+
+    const id2 = await seedSetup({ type: 'CAM_S3_FADE_LONG', entryLevel: 29940, stopLevel: 29930 });
+    await query(`UPDATE active_setups SET trade_date = '2026-12-24', origin_status = 'ACTIVE', status = 'ACTIVE', is_cluster_primary = false WHERE id = $1`, [id2]);
+
+    const pf = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:10:00-05:00'), currentPrice: 30000, dropToTimelineFn: async () => {} });
+    assert.equal(pf.flattened, 0);
+    assert.equal(pf.canceled, 2);
+
+    for (const id of [id1, id2]) {
+      const asRow = (await query(`SELECT status, resolution, resolution_method, actual_pnl FROM active_setups WHERE id = $1`, [id])).rows[0];
+      assert.equal(asRow.status, 'EXPIRED');
+      assert.equal(asRow.resolution, 'NOT_FILLED');
+      assert.equal(asRow.resolution_method, 'EARLY_CLOSE_UNFILLED');
+      assert.equal(asRow.actual_pnl, null);
+    }
+
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle();
+    assert.equal((await rows(id1, 'ENTRY'))[0].status, 'CANCELED');
+    assert.equal(ctx.fake.book.size, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J157 5: EARLY_CLOSE_FLAT / EARLY_CLOSE_UNFILLED never trip strategyOrderCore.checkGenericResolution', async (ctx) => {
+  await withEarlyCloseEnv('true', async () => {
+    const id1 = await enterAndFill(ctx, { side: 'SELL', entryPx: 30000, stopLevel: 30020, type: 'AMT_TELL_SHORT' });
+    await query(`UPDATE active_setups SET trade_date = CURRENT_DATE, origin_status = 'ACTIVE', status = 'ACTIVE' WHERE id = $1`, [id1]);
+    await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:10:00-05:00'), currentPrice: 29990, dropToTimelineFn: async () => {} });
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle();
+
+    const svc = stratCore.createStrategyService({
+      logName: 'harness-amt',
+      cfg: { enabled: true, pollMs: 5000 },
+      pauseKindSql: "kind LIKE 'AMT\\_%'",
+    });
+    await svc.checkGenericResolution('AMT\\_TELL\\_%', 'AMT_GENERIC_RESOLUTION', { activeOriginOnly: true });
+    assert.equal(svc.state.selfPaused, null);
+    const alarms = (await query(`SELECT kind FROM amt_tell_alarms WHERE kind = 'AMT_GENERIC_RESOLUTION'`)).rows;
+    assert.equal(alarms.length, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J157 6 & 7: OVN_PROFIT_LOCK freeze at flattenEtMin-2, pending-stop-move override, and weekend idempotency', async (ctx) => {
+  await withEarlyCloseEnv('true', async () => {
+    assert.equal(ecf.isOvnLockFrozenForEarlyClose(new Date('2026-12-24T13:07:00-05:00')), false);
+    assert.equal(ecf.isOvnLockFrozenForEarlyClose(new Date('2026-12-24T13:08:00-05:00')), true);
+
+    await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'true' }, async () => {
+      const frozenRes = await ovnLock.sweepOvnProfitLock(ctx.fake, { nowMs: new Date('2026-12-24T13:08:00-05:00').getTime() });
+      assert.equal(frozenRes.skipped, 'early_close_freeze');
+
+      const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+      await query(`UPDATE active_setups SET trade_date = '2026-12-24' WHERE id = $1`, [s.id]);
+      await query(`UPDATE order_placements SET status = 'PENDING_CANCEL_REPLACE' WHERE setup_id = $1 AND purpose = 'STOP'`, [s.id]);
+
+      const pf = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:10:00-05:00'), currentPrice: 25800, dropToTimelineFn: async () => {} });
+      assert.equal(pf.flattened, 1);
+
+      await sweepMod.sweepExits(ctx.fake);
+      await ctx.settle();
+
+      assert.equal(ctx.fake.position, 0);
+      assert.equal(realSwitch.isArmed(), true, 'kill switch stays armed');
+      assert.equal((await rows(s.id, 'EXIT')).length, 1);
+      assert.equal((await rows(s.id, 'EXIT'))[0].status, 'FILLED');
+
+      // Scenario 7: idempotent across subsequent polls through weekend
+      for (const ts of ['2026-12-24T13:12:00-05:00', '2026-12-24T13:15:00-05:00', '2026-12-26T10:00:00-05:00']) {
+        const pfAgain = await ecf.preFlattenForEarlyClose(null, { now: new Date(ts), currentPrice: 25800 });
+        assert.equal(pfAgain.flattened || 0, 0);
+        await sweepMod.sweepExits(ctx.fake);
+        await ctx.settle();
+      }
+      assert.equal((await rows(s.id, 'EXIT')).length, 1, 'no duplicate EXIT across weekend polls');
+    });
+    inv(ctx.fake);
+  });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

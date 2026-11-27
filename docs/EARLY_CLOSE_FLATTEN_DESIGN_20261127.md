@@ -25,3 +25,13 @@ Accepted design (supersedes draft items 1-5 where they differ):
 6. Layer 2 (later, parity): sessionBoundary / acdShared / detector expires_at caps / amtTellOrders 15:57 / SHADOW resolution policy (still the user's half-day question).
 7. Harness: J156 Q5 scenarios 1-8 (scripts/test_order_path_harness.mjs), each ending with the one-working-stop invariant (cv-115); golden replay 0 diffs on normal days (cv-117).
 Build = J157 (Hydrogen MEDIUM, worktree), then a review-only Hydrogen HIGH pass (hr-031), then the user's go.
+
+## Build status (J157, 2026-11-27)
+- **Branch:** `hydrogen/J157-early-close` (Layer 1 only, shipped **OFF** behind `EARLY_CLOSE_FLATTEN=false` default).
+- **Implemented:**
+  - `server/services/marketCalendar.js`: `getSessionCloseInfo(date)`, `ENTRY_CUTOFF_BEFORE_CME_CLOSE_MIN = 15`, `PRE_FLATTEN_BEFORE_CME_CLOSE_MIN = 5`, `entryCutoffEtMin(date)`, `flattenEtMin(date)`; removed wrong `'2026-07-02'` early close, classified CME `13:00` holiday halts vs full closures, added 2027 dates.
+  - `server/services/earlyCloseFlatten.js` + `resolverPhase.js`: central wall-clock `preFlattenForEarlyClose(io)` (`EARLY_CLOSE_FLAT` with real `actual_pnl` in transaction for filled rows; `EXPIRED / NOT_FILLED / EARLY_CLOSE_UNFILLED` for unfilled / unfilled siblings).
+  - `server/services/sierraChart/orderSweep.js`: `sweepExits()` passes `ignorePendingStopMove: true` for `EARLY_CLOSE_FLAT` / `EARLY_CLOSE_UNFILLED`; `sweepEntries()` and `escalateUnfilledEntriesToMarket()` enforce `entryCutoffEtMin`.
+  - `server/services/sierraChart/ovnProfitLock.js`: freezes new stop moves from `flattenEtMin - 2`.
+  - `server/services/sierraChart/sim1SwitchGate.js` & `server/services/strategyOrderCore.js`: enforce `entryCutoffEtMin`; `checkGenericResolution` verified not to trip on `EARLY_CLOSE_FLAT` / `EARLY_CLOSE_UNFILLED`.
+- **Pending:** Layer 2 parity (`sessionBoundary`, `acdShared`, detector `expires_at` caps, `SHADOW` resolution policy), Hydrogen HIGH review, and user go before enabling `EARLY_CLOSE_FLATTEN=true`.

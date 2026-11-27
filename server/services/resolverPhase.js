@@ -10,6 +10,7 @@ import { expireStaleSetups, structurallyInvalidateSetups } from './setupExpiry.j
 import { sweepRealOrders } from './sierraChart/orderSweep.js';
 import { autoResolveMissingOrders, autoResolveDeadCanceledEntries } from './missingOrderAutoResolve.js';
 import { closeOnRotationFlip } from './rotationFlipClose.js';
+import { preFlattenForEarlyClose } from './earlyCloseFlatten.js';
 import { getClient as getSierraChartClient } from './sierraChart/connectionManager.js';
 
 /** Runs every resolver / shadow-completion / order pass of one detection poll, in the original order. io = the socket.io server (or the replay stub). */
@@ -70,6 +71,9 @@ export async function runResolverPhase(io) {
   // full incident -- that setup sat stuck ~11.5 hours before being found and manually
   // resolved; this makes it automatic going forward.
   await autoResolveDeadCanceledEntries().catch((err) => console.error('[acd.js] autoResolveDeadCanceledEntries threw unexpectedly:', err));
+  // Central wall-clock pre-flatten on early-close / CME-halt days (JOB J157, behind EARLY_CLOSE_FLATTEN=true).
+  // Runs right before sweepRealOrders() so sweepExits() flattens filled rows and cancels resting entries in the same poll.
+  await preFlattenForEarlyClose(io).catch((err) => console.error('[earlyCloseFlatten] preFlattenForEarlyClose threw:', err));
   // Real Sierra Chart order placement (2026-09-29) -- the ONE call site wiring this
   // app's real DTC order-placement side effects to the simulated detection/resolution
   // logic above. Deliberately last, deliberately a single centralized sweep rather

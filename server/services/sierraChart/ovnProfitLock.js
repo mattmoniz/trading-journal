@@ -18,6 +18,7 @@ import { LIVE_INSTRUMENT } from '../../config/instruments.js';
 import { etNaiveTimestampToMs } from '../acdShared.js';
 import { fetchLastTrade } from '../entryDriftGuard.js';
 import { feedAgeMinutes, isPriceFeedExpectedOpen } from '../feedFreshness.js';
+import { isOvnLockFrozenForEarlyClose } from '../earlyCloseFlatten.js';
 import { sendAlert } from '../alertNotifier.js';
 import { MNQ_TICK, getPriceMultiplier, toTickPrice } from './priceMultiplier.js';
 import { killSwitch } from './orderEligibility.js';
@@ -720,6 +721,10 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
     snapshotConfirmIntervalMs = OVN_LOCK_SNAPSHOT_CONFIRM_INTERVAL_MS,
     forceSnapshotConfirm = false,
   } = opts;
+
+  if (isOvnLockFrozenForEarlyClose(new Date(nowMs))) {
+    return { skipped: 'early_close_freeze', checked: 0, results: [] };
+  }
 
   const candidatesQ = await queryFn(`
     SELECT a.id AS setup_id, a.setup_type, a.trade_date::text AS trade_date,
