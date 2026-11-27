@@ -7525,6 +7525,58 @@ CREATE TABLE public.overnight_checkpoint_stats (
 
 
 --
+-- Name: ovn_profit_lock_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ovn_profit_lock_events (
+    id integer NOT NULL,
+    setup_id integer NOT NULL,
+    event_type character varying(40) NOT NULL,
+    peak_fav_pts numeric,
+    lock_stop_price numeric,
+    prev_stop_price numeric,
+    bar_ts timestamp without time zone,
+    live_price numeric,
+    reason text,
+    created_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: ovn_profit_lock_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.ovn_profit_lock_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: ovn_profit_lock_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.ovn_profit_lock_events_id_seq OWNED BY public.ovn_profit_lock_events.id;
+
+
+--
+-- Name: ovn_profit_lock_state; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.ovn_profit_lock_state (
+    setup_id integer NOT NULL,
+    peak_fav_pts numeric DEFAULT 0 NOT NULL,
+    triggered_at timestamp without time zone,
+    lock_stop_price numeric,
+    last_bar_ts timestamp without time zone,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: pattern_discoveries; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12832,6 +12884,13 @@ ALTER TABLE ONLY public.order_placements_updates ALTER COLUMN id SET DEFAULT nex
 
 
 --
+-- Name: ovn_profit_lock_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ovn_profit_lock_events ALTER COLUMN id SET DEFAULT nextval('public.ovn_profit_lock_events_id_seq'::regclass);
+
+
+--
 -- Name: pattern_discoveries id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13885,6 +13944,22 @@ ALTER TABLE ONLY public.order_placements_updates
 
 ALTER TABLE ONLY public.overnight_checkpoint_stats
     ADD CONSTRAINT overnight_checkpoint_stats_pkey PRIMARY KEY (trade_date, checkpoint_min);
+
+
+--
+-- Name: ovn_profit_lock_events ovn_profit_lock_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ovn_profit_lock_events
+    ADD CONSTRAINT ovn_profit_lock_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: ovn_profit_lock_state ovn_profit_lock_state_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.ovn_profit_lock_state
+    ADD CONSTRAINT ovn_profit_lock_state_pkey PRIMARY KEY (setup_id);
 
 
 --
@@ -15467,6 +15542,13 @@ CREATE INDEX idx_order_placements_setup_id ON public.order_placements USING btre
 --
 
 CREATE INDEX idx_order_placements_updates_client_order_id ON public.order_placements_updates USING btree (client_order_id);
+
+
+--
+-- Name: idx_ovn_profit_lock_events_setup; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_ovn_profit_lock_events_setup ON public.ovn_profit_lock_events USING btree (setup_id, id);
 
 
 --
