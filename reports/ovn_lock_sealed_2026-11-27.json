@@ -1,0 +1,384 @@
+{
+  "label": "SEALED_2025-05-17..2026-06-14",
+  "look_id": 600,
+  "nights": 30,
+  "primary": {
+    "rule": "k=1.5_f=0.75",
+    "k": 1.5,
+    "f": 0.75,
+    "n_filled": 30,
+    "n_triggered": 4,
+    "base_total": 8436.5,
+    "lock_total": 9534.5,
+    "delta_total": 1098.0,
+    "delta_mean_all": 36.6,
+    "delta_mean_triggered": 274.5,
+    "ci80_trade": [
+      0.0,
+      73.2
+    ],
+    "ci95_trade": [
+      0.0,
+      98.82
+    ],
+    "p_two": 0.001,
+    "p_rand_post_trigger": 0.2,
+    "splits": {
+      "POST_SEAL": {
+        "n": 30,
+        "n_trig": 4,
+        "delta_total": 1098.0,
+        "delta_mean": 36.6,
+        "ci80_trade": [
+          0.0,
+          73.2
+        ]
+      }
+    }
+  },
+  "secondary": {
+    "k=1.5_f=0.5": {
+      "rule": "k=1.5_f=0.5",
+      "k": 1.5,
+      "f": 0.5,
+      "n_filled": 30,
+      "n_triggered": 4,
+      "base_total": 8436.5,
+      "lock_total": 8533.0,
+      "delta_total": 96.5,
+      "delta_mean_all": 3.22,
+      "delta_mean_triggered": 24.12,
+      "ci80_trade": [
+        -0.83,
+        7.27
+      ],
+      "ci95_trade": [
+        -1.25,
+        10.9
+      ],
+      "p_two": 0.4868,
+      "p_rand_post_trigger": 0.965,
+      "splits": {
+        "POST_SEAL": {
+          "n": 30,
+          "n_trig": 4,
+          "delta_total": 96.5,
+          "delta_mean": 3.22,
+          "ci80_trade": [
+            -0.83,
+            7.27
+          ]
+        }
+      }
+    },
+    "k=2.0_f=0.75": {
+      "rule": "k=2.0_f=0.75",
+      "k": 2.0,
+      "f": 0.75,
+      "n_filled": 30,
+      "n_triggered": 1,
+      "base_total": 8436.5,
+      "lock_total": 9205.0,
+      "delta_total": 768.5,
+      "delta_mean_all": 25.62,
+      "delta_mean_triggered": 768.5,
+      "ci80_trade": [
+        0.0,
+        51.23
+      ],
+      "ci95_trade": [
+        0.0,
+        76.85
+      ],
+      "p_two": 0.001,
+      "p_rand_post_trigger": 0.31,
+      "splits": {
+        "POST_SEAL": {
+          "n": 30,
+          "n_trig": 1,
+          "delta_total": 768.5,
+          "delta_mean": 25.62,
+          "ci80_trade": [
+            0.0,
+            51.23
+          ]
+        }
+      }
+    }
+  },
+  "dir_placebo": null,
+  "jackknife_drop_best_trade": 329.5,
+  "verdict": "INCONCLUSIVE",
+  "per_trade": [
+    {
+      "date": "2025-10-13",
+      "side": "LONG",
+      "filled": true,
+      "hold": 343.0,
+      "lock": 343.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2025-11-07",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 591.5,
+      "lock": 591.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2025-11-19",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -802.5,
+      "lock": -802.5,
+      "triggered": false,
+      "outcome": "STOP_HIT"
+    },
+    {
+      "date": "2025-11-21",
+      "side": "LONG",
+      "filled": true,
+      "hold": 819.0,
+      "lock": 819.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-01-29",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 695.5,
+      "lock": 1025.0,
+      "triggered": true,
+      "outcome": "LOCK_STOP_HIT"
+    },
+    {
+      "date": "2026-01-30",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 283.0,
+      "lock": 283.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-02-02",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -803.0,
+      "lock": -803.0,
+      "triggered": false,
+      "outcome": "STOP_HIT"
+    },
+    {
+      "date": "2026-02-05",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 491.0,
+      "lock": 491.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-02-06",
+      "side": "LONG",
+      "filled": true,
+      "hold": 1296.0,
+      "lock": 1296.0,
+      "triggered": true,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-02",
+      "side": "LONG",
+      "filled": true,
+      "hold": 638.5,
+      "lock": 638.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-04",
+      "side": "LONG",
+      "filled": true,
+      "hold": 1205.0,
+      "lock": 1205.0,
+      "triggered": true,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-09",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -802.5,
+      "lock": -802.5,
+      "triggered": false,
+      "outcome": "STOP_HIT"
+    },
+    {
+      "date": "2026-03-10",
+      "side": "LONG",
+      "filled": true,
+      "hold": 352.0,
+      "lock": 352.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-23",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -807.5,
+      "lock": -807.5,
+      "triggered": false,
+      "outcome": "STOP_HIT"
+    },
+    {
+      "date": "2026-03-24",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 31.0,
+      "lock": 31.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-25",
+      "side": "LONG",
+      "filled": true,
+      "hold": 60.5,
+      "lock": 60.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-30",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 280.0,
+      "lock": 280.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-03-31",
+      "side": "LONG",
+      "filled": true,
+      "hold": 1010.5,
+      "lock": 1010.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-04-02",
+      "side": "LONG",
+      "filled": true,
+      "hold": 569.0,
+      "lock": 569.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-04-08",
+      "side": "LONG",
+      "filled": true,
+      "hold": -100.5,
+      "lock": -100.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-04-20",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -112.5,
+      "lock": -112.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-04-30",
+      "side": "LONG",
+      "filled": true,
+      "hold": 302.5,
+      "lock": 302.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-05-06",
+      "side": "LONG",
+      "filled": true,
+      "hold": 639.0,
+      "lock": 639.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-05-18",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 323.5,
+      "lock": 323.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-05-19",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -68.5,
+      "lock": -68.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-05-20",
+      "side": "LONG",
+      "filled": true,
+      "hold": 812.5,
+      "lock": 812.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-06-04",
+      "side": "SHORT",
+      "filled": true,
+      "hold": -213.5,
+      "lock": -213.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-06-08",
+      "side": "LONG",
+      "filled": true,
+      "hold": 754.5,
+      "lock": 754.5,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    },
+    {
+      "date": "2026-06-09",
+      "side": "SHORT",
+      "filled": true,
+      "hold": 1210.5,
+      "lock": 1979.0,
+      "triggered": true,
+      "outcome": "LOCK_STOP_HIT"
+    },
+    {
+      "date": "2026-06-10",
+      "side": "LONG",
+      "filled": true,
+      "hold": -561.0,
+      "lock": -561.0,
+      "triggered": false,
+      "outcome": "TIME_EXPIRED"
+    }
+  ]
+}
