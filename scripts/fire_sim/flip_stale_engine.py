@@ -309,6 +309,7 @@ def prepare_fire_records(df, tick_cache):
         e_lo, e_hi = entry_bounds_for_row(r)   # MARKET-entry fires get an open zone (2026-11-26 sim-fidelity fix; was ODTE_ORB_ only)
 
         side = 1 if int(r.is_long) == 1 else -1
+        st_str = str(r.setup_type)
         records[idx] = {
             'idx': idx,
             'id': int(r.id),
