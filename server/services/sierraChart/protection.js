@@ -13,6 +13,7 @@
 //    from the number of existing STOP rows, so two racing callers collide on the unique client id and one of them gets null.
 import { query } from '../../db.js';
 import { placeStopOrder, placeExitOrder, persistExitGate, getBrokerSnapshot, extractPositionForSymbol, brokerExitDecision, EXIT_LIVE_STATUSES } from './reconciliation.js';
+import { isOvnProfitLockEnabled } from './ovnProfitLock.js';
 
 // A stop row in any of these is working (or about to be). CANCELED / REJECTED / ERROR are dead; PENDING_CANCEL is on its way to dead.
 export const STOP_WORKING_STATUSES = ['PENDING_SUBMIT', 'SUBMITTED', 'ORDER_SENT', 'PENDING_OPEN', 'OPEN', 'PARTIALLY_FILLED', 'PENDING_CHILD', 'PENDING_CANCEL_REPLACE'];
@@ -50,11 +51,19 @@ export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx }) {
  *   PROTECTED    a working stop row exists
  *   UNPROTECTED  filled, open, nothing working: needs a stop (or, after the deadline, a flatten)
  */
-export function classifyProtection({ entry, stops, exits, targets }) {
+export function isOvnLockMoveActiveForState({ stops = [], lockState = null } = {}) {
+  if (!isOvnProfitLockEnabled()) return false;
+  const hasLockState = Boolean(lockState && (lockState.triggered_at != null || lockState.lock_stop_price != null));
+  const hasCancelReplace = stops.some((s) => s.status === 'PENDING_CANCEL_REPLACE');
+  return hasLockState || hasCancelReplace;
+}
+
+export function classifyProtection({ entry, stops, exits, targets, ovnLockMoveActive = false }) {
   if (!entry || !(entry.filled_quantity > 0) || !entry.position_open) return 'NOT_OPEN';
   if (stops.some((s) => s.status === 'FILLED') || targets.some((t) => t.status === 'FILLED')) return 'CLOSED';
   if (exits.some((x) => EXIT_LIVE_STATUSES.includes(x.status))) return 'EXITING';
   if (stops.some((s) => STOP_WORKING_STATUSES.includes(s.status))) return 'PROTECTED';
+  if (ovnLockMoveActive && stops.some((s) => s.status === 'PENDING_CANCEL')) return 'STOP_CANCELING';
   return 'UNPROTECTED';
 }
 
@@ -64,7 +73,7 @@ export function nextStopClientOrderId(setupId, existingStopRows) {
 }
 
 async function loadState(setupId) {
-  const [e, st, ex, tg, su] = await Promise.all([
+  const [e, st, ex, tg, su, lk] = await Promise.all([
     query(`SELECT id, setup_id, side, symbol, exchange, trade_account, environment_service, filled_quantity, position_open, status,
                   avg_fill_price::float AS avg_fill_price, COALESCE(last_update_at, submitted_at) AS last_touch,
                   (EXTRACT(EPOCH FROM (now() - COALESCE(last_update_at, submitted_at))) * 1000)::float AS age_ms
@@ -75,8 +84,10 @@ async function loadState(setupId) {
     query(`SELECT id, status, client_order_id FROM order_placements WHERE setup_id = $1 AND purpose = 'EXIT' ORDER BY id`, [setupId]),
     query(`SELECT id, status FROM order_placements WHERE setup_id = $1 AND purpose = 'TARGET' ORDER BY id`, [setupId]),
     query(`SELECT stop_level::float AS stop_level, entry_zone_low::float AS entry_zone_low, setup_type FROM active_setups WHERE id = $1`, [setupId]),
+    query(`SELECT lock_stop_price::float AS lock_stop_price, triggered_at FROM ovn_profit_lock_state WHERE setup_id = $1`, [setupId])
+      .catch((err) => (err?.code === '42P01' ? { rows: [] } : Promise.reject(err))),
   ]);
-  return { entry: e.rows[0] || null, stops: st.rows, exits: ex.rows, targets: tg.rows, setup: su.rows[0] || null };
+  return { entry: e.rows[0] || null, stops: st.rows, exits: ex.rows, targets: tg.rows, setup: su.rows[0] || null, lockState: lk.rows[0] || null };
 }
 
 const alertSeen = new Map();
@@ -109,13 +120,26 @@ export async function flattenAndHalt(dtcClient, state, why, { killSwitch, sendAl
   catch (err) { console.error('[sierraChart.protection] could not halt the kill switch:', err.message); }
   await raise(e.setup_id, 'SIERRA_UNPROTECTED_FLATTEN', `${why} -- kill switch HALTED, flattening at market`, sendAlert);
   try {
-    const r = await placeExitOrder(dtcClient, { setupId: e.setup_id, symbol: e.symbol, exchange: e.exchange, tradeAccount: e.trade_account, environmentService: e.environment_service });
+    const r = await placeExitOrder(dtcClient, { setupId: e.setup_id, symbol: e.symbol, exchange: e.exchange, tradeAccount: e.trade_account, environmentService: e.environment_service, ignorePendingStopMove: true });
     console.error(`[sierraChart.protection] setup_id=${e.setup_id}: flatten result ${JSON.stringify(r)}`);
     return { action: 'FLATTEN_REQUESTED', exit: r };
   } catch (err) {
     await raise(e.setup_id, 'SIERRA_FLATTEN_FAILED', `flatten threw: ${err.message}`, sendAlert);
     return { action: 'FLATTEN_FAILED', error: err.message };
   }
+}
+
+/**
+ * Compute the effective protective stop level, honoring any ratcheted OVN profit lock stop (never loosening back to initial stop_level, J145 Finding 1).
+ */
+export function resolveEffectiveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, lockStopPrice }) {
+  const base = resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx });
+  if (lockStopPrice == null || !Number.isFinite(Number(lockStopPrice))) return base;
+  const lk = Number(lockStopPrice);
+  if (base.stopPrice == null) return { stopPrice: lk, adjusted: false };
+  const isLong = entrySide === 'BUY';
+  const effective = isLong ? Math.max(base.stopPrice, lk) : Math.min(base.stopPrice, lk);
+  return { ...base, stopPrice: effective };
 }
 
 /**
@@ -127,13 +151,19 @@ export async function flattenAndHalt(dtcClient, state, why, { killSwitch, sendAl
  */
 export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAlert, reason = 'sweep', attempts = 3, retryDelayMs = 1000, skipBrokerCheck = false, verifyWindowMs = 1500, ignoreDeadline = false } = {}) {
   let state = await loadState(setupId);
-  const cls = classifyProtection(state);
+  let cls = classifyProtection({ ...state, ovnLockMoveActive: isOvnLockMoveActiveForState(state) });
   if (cls !== 'UNPROTECTED') return { action: `NOOP:${cls}` };
   const e = state.entry;
   const unprotectedForMs = state.stops.length === 0 ? e.age_ms : Math.min(e.age_ms, Math.min(...state.stops.map((s) => s.age_ms)));
   const pastDeadline = !ignoreDeadline && unprotectedForMs >= PROTECTION_FLATTEN_DEADLINE_MS;
 
-  const { stopPrice, adjusted, dist, plannedStop, fillPx } = resolveStopPrice({ entrySide: e.side, stopLevel: state.setup?.stop_level, entryLevel: state.setup?.entry_zone_low, fillPx: e.avg_fill_price });
+  const { stopPrice, adjusted, dist, plannedStop, fillPx } = resolveEffectiveStopPrice({
+    entrySide: e.side,
+    stopLevel: state.setup?.stop_level,
+    entryLevel: state.setup?.entry_zone_low,
+    fillPx: e.avg_fill_price,
+    lockStopPrice: isOvnProfitLockEnabled() ? (state.lockState?.lock_stop_price ?? null) : null,
+  });
   if (stopPrice == null) {
     return { ...(await flattenAndHalt(dtcClient, state, `filled entry has no stop level (${reason})`, { killSwitch, sendAlert })), why: 'NO_STOP_LEVEL' };
   }
@@ -157,7 +187,7 @@ export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAler
 
   let lastErr = null;
   for (let i = 0; i < attempts; i++) {
-    if (i > 0) { await new Promise((r) => setTimeout(r, retryDelayMs)); state = await loadState(setupId); if (classifyProtection(state) !== 'UNPROTECTED') return { action: `NOOP:${classifyProtection(state)}` }; }
+    if (i > 0) { await new Promise((r) => setTimeout(r, retryDelayMs)); state = await loadState(setupId); cls = classifyProtection({ ...state, ovnLockMoveActive: isOvnLockMoveActiveForState(state) }); if (cls !== 'UNPROTECTED') return { action: `NOOP:${cls}` }; }
     const clientOrderId = nextStopClientOrderId(setupId, state.stops);
     try {
       if (adjusted && i === 0) await persistExitGate(setupId, 'SIERRA_STOP_ADJUSTED', `fill ${fillPx} past planned stop ${plannedStop}; stop placed at ${stopPrice} (risk distance ${dist}pt kept)`);
@@ -205,7 +235,8 @@ export async function runProtectionSweep(dtcClient, { killSwitch, sendAlert, now
   for (const { setup_id: setupId } of open.rows) {
     try {
       let state = await loadState(setupId);
-      let cls = classifyProtection(state);
+      let ovnMoveActive = isOvnLockMoveActiveForState(state);
+      let cls = classifyProtection({ ...state, ovnLockMoveActive: ovnMoveActive });
       if (cls === 'PROTECTED' && brokerOpenOrders) {
         const stop = [...state.stops].reverse().find((s) => STOP_WORKING_STATUSES.includes(s.status));
         const atBroker = brokerOpenOrders.some((o) => o.ClientOrderID === stop.client_order_id || (stop.server_order_id && o.ServerOrderID === stop.server_order_id));
@@ -215,12 +246,19 @@ export async function runProtectionSweep(dtcClient, { killSwitch, sendAlert, now
           if (b.known && b.ok) {
             await raise(setupId, 'SIERRA_STOP_LOST', `stop ${stop.client_order_id} (${stop.status}) is not in the broker's open orders while the broker holds the position; marking it CANCELED (a late FILLED can still correct it) and replacing it`, sendAlert);
             await query(`UPDATE order_placements SET status = 'CANCELED', reject_reason = 'not at broker (protection sweep)', last_update_at = now() WHERE id = $1 AND status = $2`, [stop.id, stop.status]);
-            state = await loadState(setupId); cls = classifyProtection(state);
+            state = await loadState(setupId); ovnMoveActive = isOvnLockMoveActiveForState(state); cls = classifyProtection({ ...state, ovnLockMoveActive: ovnMoveActive });
           }
         }
       }
       if (cls === 'UNPROTECTED') results.push({ setupId, ...(await ensureProtected(dtcClient, setupId, { killSwitch, sendAlert, reason: 'sweep' })) });
-      else results.push({ setupId, action: `NOOP:${cls}` });
+      else if (cls === 'STOP_CANCELING') {
+        const pendingCancel = [...state.stops].reverse().find((s) => s.status === 'PENDING_CANCEL');
+        if (pendingCancel && pendingCancel.age_ms >= PROTECTION_FLATTEN_DEADLINE_MS) {
+          results.push({ setupId, ...(await flattenAndHalt(dtcClient, state, `stop cancel hung > ${Math.round(pendingCancel.age_ms / 1000)}s`, { killSwitch, sendAlert })) });
+        } else {
+          results.push({ setupId, action: 'NOOP:STOP_CANCELING' });
+        }
+      } else results.push({ setupId, action: `NOOP:${cls}` });
     } catch (err) {
       console.error(`[sierraChart.protection] sweep failed for setup_id=${setupId}:`, err.message);
       results.push({ setupId, action: 'ERROR', error: err.message });

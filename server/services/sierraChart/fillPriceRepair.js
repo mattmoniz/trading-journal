@@ -64,7 +64,31 @@ export async function repairNullFillPrices(dtcClient, db = { query }) {
       out.repaired++;
       console.log(`[sierraChart.fillRepair] repaired ${o.purpose} setup_id=${o.setup_id}: raw=${fill.rawAvg} x multiplier=${mult} -> ${converted.toFixed(2)}`);
       // A repaired exit/entry may complete the round trip; the writer needs both prices and never guesses.
-      await recordBrokerPnlForSetup(o.setup_id, db).catch((e) => console.error(`[sierraChart.fillRepair] broker P&L write failed for setup_id=${o.setup_id}:`, e.message));
+      const pnlRes = await recordBrokerPnlForSetup(o.setup_id, db).catch((e) => {
+        console.error(`[sierraChart.fillRepair] broker P&L write failed for setup_id=${o.setup_id}:`, e.message);
+        return { written: false };
+      });
+      if (pnlRes?.written) {
+        await db.query(
+          `UPDATE active_setups
+           SET actual_pnl = broker_pnl,
+               resolution = CASE WHEN resolution_method = 'PROFIT_LOCK' THEN CASE WHEN broker_pnl > 0 THEN 'TARGET_HIT' ELSE 'STOP_HIT' END ELSE resolution END,
+               updated_at = NOW()
+           WHERE id = $1 AND resolution_method = 'PROFIT_LOCK' AND broker_pnl IS NOT NULL`,
+          [o.setup_id]
+        ).catch(() => {});
+        try {
+          const { resolveOvnSetupFromBrokerStopFill, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
+          if (isOvnProfitLockEnabled()) {
+            await resolveOvnSetupFromBrokerStopFill(o.setup_id, {
+              stopAvgFillPrice: o.purpose === 'STOP' ? converted : null,
+              queryFn: db.query,
+            });
+          }
+        } catch (e) {
+          console.error(`[sierraChart.fillRepair] OVN stop-fill sync failed for setup_id=${o.setup_id}:`, e.message);
+        }
+      }
     } catch (e) {
       out.stillNull++;
       console.error(`[sierraChart.fillRepair] order ${o.id} failed:`, e.message);

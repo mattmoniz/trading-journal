@@ -22,9 +22,11 @@ export async function assertIsolated() {
   if (s.s !== 'harness' || s.sp !== 'harness') throw new Error(`ISOLATION FAILED: current_schema=${s.s} search_path=${s.sp}; refusing to run`);
   const { KILL_SWITCH_STATE_PATH } = await import(path.join(REPO, 'server/services/sierraChart/orderEligibility.js'));
   if (!KILL_SWITCH_STATE_PATH.startsWith(SANDBOX_DIR)) throw new Error(`ISOLATION FAILED: kill switch path ${KILL_SWITCH_STATE_PATH} is outside the sandbox`);
+  const { OVN_PROFIT_LOCK_MIGRATION_SQL } = await import(path.join(REPO, 'scripts/migrate_ovn_profit_lock_20261127.mjs'));
+  await query(OVN_PROFIT_LOCK_MIGRATION_SQL);
   return { query, KILL_SWITCH_STATE_PATH };
 }
 
 export async function resetHarnessTables(query) {
-  await query(`TRUNCATE harness.order_placements, harness.order_placements_updates, harness.order_placements_invariant_baseline, harness.gated_candidates, harness.sierra_chart_reconciliation_log, harness.active_setups, harness.entry_drift_guard_log, harness.amt_tell_alarms RESTART IDENTITY CASCADE`);
+  await query(`TRUNCATE harness.order_placements, harness.order_placements_updates, harness.order_placements_invariant_baseline, harness.gated_candidates, harness.sierra_chart_reconciliation_log, harness.active_setups, harness.entry_drift_guard_log, harness.amt_tell_alarms, harness.ovn_profit_lock_state, harness.ovn_profit_lock_events RESTART IDENTITY CASCADE`);
 }

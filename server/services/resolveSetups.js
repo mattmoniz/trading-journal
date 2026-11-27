@@ -24,6 +24,7 @@ import { stepStepTrail } from './stepTrailWalker.js';
 import { stepT1FloorRunner, t1FloorPnlFromResolution } from './t1FloorRunnerWalker.js';
 import { getCurrentPrice } from './priceRetrieval.js';
 import { MAX_CHASE_DISTANCE_POINTS } from './sierraChart/orderSweep.js';
+import { isOvnProfitLockEnabled, isOvnLockArmed, resolveOvnSetupFromBrokerStopFill } from './sierraChart/ovnProfitLock.js';
 import { stepBreakevenStop } from './breakevenStopWalker.js';
 import { detectPostEntryExitSignals } from '../../scripts/pilot_exits_extended.mjs';
 import { getCached, setCached, getGlobalCalib, DAY_CACHE_TTL, getTouchQualityCalib, getTouchQualityBaseline, dropToTimeline } from './acdShared.js';
@@ -472,12 +473,30 @@ export async function resolveSetupsByPrice(io) {
       const stop = row.stop_level;
       if (entry == null || stop == null) continue;
       const long = row.setup_type.endsWith('_LONG');
+      let lockArmed = false;
+      if (isOvnProfitLockEnabled() && row.origin_status === 'ACTIVE' && statusMatch === 'ACTIVE') {
+        const filledStopQ = await query(
+          `SELECT avg_fill_price::float AS avg_fill_price FROM order_placements WHERE setup_id = $1 AND purpose = 'STOP' AND status = 'FILLED' ORDER BY id DESC LIMIT 1`,
+          [row.id]
+        );
+        if (filledStopQ.rows.length > 0) {
+          const rFill = await resolveOvnSetupFromBrokerStopFill(row.id, { stopAvgFillPrice: filledStopQ.rows[0].avg_fill_price });
+          if (rFill.resolved) {
+            if (io) io.emit('setup-resolved', { setupId: row.id, setupType: row.setup_type, resolution: rFill.row?.resolution || 'STOP_HIT' });
+            count++;
+            continue;
+          }
+          // Broker STOP already filled, but broker_pnl is still NULL (waiting on fillPriceRepair); do not overwrite with TIME_EXPIRED / -400pt STOP_HIT.
+          continue;
+        }
+        lockArmed = await isOvnLockArmed(row.id);
+      }
       const barsSinceFired = await query(`
         SELECT ts::text as ts, high::float, low::float, close::float
         FROM price_bars_primary WHERE symbol='NQ' AND ts > $1 AND ts <= $2 ORDER BY ts ASC
       `, [row.fired_at, nowEt]);
       let resolution = null, priceAtRes = null, resolvedAt = null, method = null;
-      for (const bar of barsSinceFired.rows) {
+      if (!lockArmed) for (const bar of barsSinceFired.rows) {
         const stopHit = long ? bar.low <= stop : bar.high >= stop;
         if (stopHit) { resolution = 'STOP_HIT'; method = 'PRICE_CLEAN'; priceAtRes = stop; resolvedAt = bar.ts; break; }
       }

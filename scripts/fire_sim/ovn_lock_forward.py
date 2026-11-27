@@ -136,7 +136,13 @@ def evaluate_ovn_lock_trade(row, tick_df, band=None):
     side = 1 if 'LONG' in st.upper() else -1
 
     fired_dt = _to_et_datetime(row['fired_at'])
-    exit_dt = _to_et_datetime(row.get('resolved_at') or row.get('expires_at'))
+    live_locked = str(row.get('resolution_method') or '').upper() == 'PROFIT_LOCK'
+    # R3 (J145 Finding 3): for PROFIT_LOCK-managed rows, never compare lock against early resolved_at;
+    # simulate the hold baseline up to expires_at (14:30 ET) and mark live_locked=True.
+    exit_dt = _to_et_datetime(
+        (row.get('expires_at') or row.get('resolved_at')) if live_locked
+        else (row.get('resolved_at') or row.get('expires_at'))
+    )
     if fired_dt is None or exit_dt is None:
         return None
 
@@ -180,7 +186,7 @@ def evaluate_ovn_lock_trade(row, tick_df, band=None):
     trigger_time = _session_sec_to_iso(t_trig_sec, trade_date) if triggered else None
     would_be_exit_time = _session_sec_to_iso(lock_res.get('t_exit'), trade_date)
 
-    actual_hold = row.get('actual_hold_dollars')
+    actual_hold = None if live_locked else row.get('actual_hold_dollars')
     actual_hold_dollars = round(float(actual_hold), 2) if actual_hold is not None else None
 
     return {
@@ -196,6 +202,7 @@ def evaluate_ovn_lock_trade(row, tick_df, band=None):
         'trigger_pts': round(trigger_pts, 2),
         'fired_at': fired_dt.isoformat(timespec='seconds'),
         'exit_time': exit_dt.isoformat(timespec='seconds'),
+        'live_locked': live_locked,
         'triggered': triggered,
         'trigger_time': trigger_time,
         'peak_pts': peak_pts,
@@ -291,7 +298,7 @@ def fetch_ovn_forward_rows(conn, forward_start=FORWARD_START):
     cur.execute(
         """
         SELECT id, trade_date::text, setup_type, origin_status, status,
-               fired_at, expires_at, resolved_at,
+               fired_at, expires_at, resolved_at, resolution_method,
                entry_zone_low::float, entry_zone_high::float,
                price_at_detection::float, stop_level::float,
                is_cluster_primary,
@@ -308,7 +315,7 @@ def fetch_ovn_forward_rows(conn, forward_start=FORWARD_START):
     )
     cols = [
         'setup_id', 'trade_date', 'setup_type', 'origin_status', 'status',
-        'fired_at', 'expires_at', 'resolved_at',
+        'fired_at', 'expires_at', 'resolved_at', 'resolution_method',
         'entry_zone_low', 'entry_zone_high',
         'price_at_detection', 'stop_level',
         'is_cluster_primary', 'broker_pnl', 'actual_pnl',
@@ -347,7 +354,9 @@ def fetch_ovn_forward_rows(conn, forward_start=FORWARD_START):
             entry_src = 'ROW_ENTRY'
         if entry_px is None or r['stop_level'] is None:
             continue
-        actual_hold = r['broker_pnl'] if r['origin_status'] == 'ACTIVE' and r['broker_pnl'] is not None else r['actual_pnl']
+        actual_hold = None if str(r.get('resolution_method') or '').upper() == 'PROFIT_LOCK' else (
+            r['broker_pnl'] if r['origin_status'] == 'ACTIVE' and r['broker_pnl'] is not None else r['actual_pnl']
+        )
         out.append({
             'setup_id': sid,
             'trade_date': r['trade_date'],
@@ -357,6 +366,7 @@ def fetch_ovn_forward_rows(conn, forward_start=FORWARD_START):
             'fired_at': r['fired_at'],
             'expires_at': r['expires_at'],
             'resolved_at': r['resolved_at'],
+            'resolution_method': r.get('resolution_method'),
             'entry_price': float(entry_px),
             'entry_source': entry_src,
             'stop_level': float(r['stop_level']),

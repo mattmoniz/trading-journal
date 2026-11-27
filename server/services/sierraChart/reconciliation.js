@@ -589,6 +589,23 @@ async function retireExit(dtcClient, params, reason, brokerQty, stopStatus, targ
  *   { action: 'ALREADY_EXITING' }
  *   { action: 'NOTHING_TO_DO' }
  */
+export function hasPendingMoveStatus(status) {
+  return status === 'PENDING_CANCEL' || status === 'PENDING_CANCEL_REPLACE';
+}
+
+export async function isOvnStopMovePending(setupId, stopStatus) {
+  if (!stopStatus || !hasPendingMoveStatus(stopStatus.status)) return false;
+  try {
+    const { isOvnProfitLockEnabled, getOvnLockState } = await import('./ovnProfitLock.js');
+    if (!isOvnProfitLockEnabled()) return false;
+    if (stopStatus.status === 'PENDING_CANCEL_REPLACE') return true;
+    const lk = await getOvnLockState(setupId).catch(() => null);
+    return Boolean(lk && (lk.triggered_at != null || lk.lock_stop_price != null));
+  } catch {
+    return false;
+  }
+}
+
 export async function placeExitOrder(dtcClient, params) {
   // The real, static broker-side STOP (docs/OPEN_THREADS.md's 2026-09-29 "Item 2") may
   // already have closed this position for real, before this app's own simulated
@@ -598,6 +615,9 @@ export async function placeExitOrder(dtcClient, params) {
   // stop that outlives the position it protected is a naked order waiting to fire later.
   const stopStatus = await getStopStatus(params.setupId);
   if (stopStatus?.status === 'FILLED') return { action: 'ALREADY_CLOSED_BY_STOP' };
+  if (!params.ignorePendingStopMove && await isOvnStopMovePending(params.setupId, stopStatus)) {
+    return { action: 'DEFERRED_STOP_MOVE_PENDING', status: stopStatus.status };
+  }
   // Same check for a native-OCO TARGET leg (2026-10-07, OCO build) -- a position can now
   // close for real via either protective leg, not just the stop.
   const targetStatus = await getLegStatus(params.setupId, 'TARGET');
@@ -804,6 +824,35 @@ async function repairProtection(dtcClient, setupId, reason, opts) {
   }
 }
 
+/**
+ * Scale a broker-reported Price1 using the symbol's real DisplayPriceMultiplier.
+ * Never falls back to an unscaled raw value when multiplier is unavailable.
+ */
+export function scaleReportedPrice1(rawPrice1, currentPrice1, mult) {
+  if (rawPrice1 == null || !Number.isFinite(rawPrice1) || !(rawPrice1 > 0)) {
+    return { ok: false, price1: null, reason: 'non_positive_price1' };
+  }
+  if (mult == null || !Number.isFinite(mult)) {
+    return { ok: false, price1: null, reason: 'multiplier_unavailable' };
+  }
+  if (mult !== 1 && Number.isFinite(currentPrice1) && currentPrice1 > 0) {
+    const scaled = rawPrice1 * mult;
+    const chosen = Math.abs(scaled - currentPrice1) < Math.abs(rawPrice1 - currentPrice1) ? scaled : rawPrice1;
+    const tickPx = toTickPrice(chosen);
+    return tickPx != null && tickPx > 0 ? { ok: true, price1: tickPx, reason: null } : { ok: false, price1: null, reason: 'conversion_failed' };
+  }
+  const converted = toTickPrice(applyPriceMultiplier(rawPrice1, mult));
+  return converted != null && converted > 0 ? { ok: true, price1: converted, reason: null } : { ok: false, price1: null, reason: 'conversion_failed' };
+}
+
+async function resolveReportedOrderPrice1(dtcClient, row, rawPrice1) {
+  if (rawPrice1 == null || !Number.isFinite(rawPrice1) || !(rawPrice1 > 0)) {
+    return { ok: false, price1: null, reason: 'non_positive_price1' };
+  }
+  const mult = await getPriceMultiplier(dtcClient, row.symbol).catch(() => null);
+  return scaleReportedPrice1(rawPrice1, row.price1, mult);
+}
+
 async function applyOrderUpdate(msg, dtcClient) {
   const clientOrderId = msg.ClientOrderID;
   if (!clientOrderId) {
@@ -824,7 +873,7 @@ async function applyOrderUpdate(msg, dtcClient) {
 
   const existingQ = await query(
     `SELECT id, setup_id, purpose, symbol, exchange, side, status, quantity, filled_quantity, latest_transaction_time,
-       trade_account, environment_service, order_type, price1::float AS price1
+       trade_account, environment_service, order_type, price1::float AS price1, server_order_id
      FROM order_placements WHERE client_order_id = $1`,
     [clientOrderId]
   );
@@ -846,19 +895,108 @@ async function applyOrderUpdate(msg, dtcClient) {
       .catch((e) => console.error('[sierraChart.reconciliation] could not persist ACCOUNT_LABEL_MISMATCH gate row:', e.message));
   }
 
-  const incomingStatus = effectiveIncomingStatus(msg, row.quantity);
+  let incomingStatus = effectiveIncomingStatus(msg, row.quantity);
+  const updateReason = msg.OrderUpdateReason;
   const incomingTs = Number.isFinite(msg.LatestTransactionDateTime) ? msg.LatestTransactionDateTime : null;
+
+  // J146 R1: Handle OrderUpdateReason=10 (ORDER_CANCEL_REPLACE_REJECTED) safely.
+  // Sierra DTC docs / Rithmic can emit OrderStatus=9 (REJECTED) or 4 (OPEN) with reason=10 while the
+  // original stop remains working at the broker. NEVER mark a still-working stop REJECTED; confirm via snapshot.
+  let cancelReplaceRejectNote = null;
+  let cancelReplaceSnapshotDead = false;
+  if (updateReason === 10 && (incomingStatus === 'REJECTED' || incomingStatus === 'CANCELED')) {
+    let stillOpenAtBroker = false;
+    let snapshotConfirmedDead = false;
+    if (dtcClient?.isLoggedOn) {
+      try {
+        const snap = await getBrokerSnapshot(dtcClient, { collectWindowMs: 1500, tradeAccount: row.trade_account || undefined });
+        if (!snap.failed) {
+          stillOpenAtBroker = snap.openOrders.some(
+            (o) => o.ClientOrderID === clientOrderId || (row.server_order_id && o.ServerOrderID === row.server_order_id)
+          );
+          snapshotConfirmedDead = !stillOpenAtBroker;
+        }
+      } catch (_) {}
+    }
+    cancelReplaceSnapshotDead = snapshotConfirmedDead;
+    if (!snapshotConfirmedDead) {
+      incomingStatus = 'OPEN';
+      cancelReplaceRejectNote = msg.InfoText || 'ORDER_CANCEL_REPLACE_REJECTED (old stop still working)';
+      await persistExitGate(row.setup_id, 'SIERRA_STOP_MOVE_REJECTED', `${clientOrderId}: cancel-replace rejected (${msg.InfoText || 'no reason'}); keeping existing stop working at ${row.price1}`);
+      console.error(`[sierraChart.reconciliation] setup_id=${row.setup_id} (${clientOrderId}): cancel-replace rejected (reason=10, broker_open=${stillOpenAtBroker}) -- old stop preserved as OPEN at ${row.price1}.`);
+    }
+  } else if (updateReason === 10) {
+    cancelReplaceRejectNote = msg.InfoText || 'ORDER_CANCEL_REPLACE_REJECTED';
+    await persistExitGate(row.setup_id, 'SIERRA_STOP_MOVE_REJECTED', `${clientOrderId}: cancel-replace rejected (${msg.InfoText || 'no reason'}); status=${incomingStatus}`);
+    console.error(`[sierraChart.reconciliation] setup_id=${row.setup_id} (${clientOrderId}): cancel-replace rejected (reason=10, status=${incomingStatus}) -- old stop preserved.`);
+  }
+
+  // J151 F1: Handle OrderUpdateReason=7 (and reason=1 open-order replay while PENDING_CANCEL_REPLACE).
+  // Never store an unscaled Price1: if multiplier is unavailable, keep old price1 AND keep PENDING_CANCEL_REPLACE
+  // so broker snapshot / retry resolves it without resending CANCEL_REPLACE in a loop.
+  let updatedPrice1 = null;
+  let unscaledPrice1Pending = false;
+  const shouldResolvePrice1 = updateReason === 7 || (updateReason === 1 && row.status === 'PENDING_CANCEL_REPLACE' && incomingStatus === 'OPEN');
+  if (shouldResolvePrice1) {
+    let rawPrice1 = realNumberOrNull(msg.Price1);
+    let resolvedPx = await resolveReportedOrderPrice1(dtcClient, row, rawPrice1);
+    if (!resolvedPx.ok && resolvedPx.reason === 'non_positive_price1' && dtcClient?.isLoggedOn) {
+      try {
+        const snap = await getBrokerSnapshot(dtcClient, { collectWindowMs: 1500, tradeAccount: row.trade_account || undefined });
+        if (!snap.failed) {
+          const match = snap.openOrders.find(
+            (o) => o.ClientOrderID === clientOrderId || (row.server_order_id && o.ServerOrderID === row.server_order_id)
+          );
+          const snapRaw = realNumberOrNull(match?.Price1);
+          if (snapRaw != null && snapRaw > 0) {
+            rawPrice1 = snapRaw;
+            resolvedPx = await resolveReportedOrderPrice1(dtcClient, row, snapRaw);
+          }
+        }
+      } catch (_) {}
+    }
+    if (resolvedPx.ok) {
+      updatedPrice1 = resolvedPx.price1;
+    } else if (resolvedPx.reason === 'multiplier_unavailable') {
+      unscaledPrice1Pending = true;
+      if (row.status === 'PENDING_CANCEL_REPLACE' || incomingStatus === 'OPEN') {
+        incomingStatus = 'PENDING_CANCEL_REPLACE';
+      }
+      console.error(`[sierraChart.reconciliation] no price multiplier known for ${row.symbol} on reason=${updateReason} (${clientOrderId}) -- keeping old price1=${row.price1} and keeping PENDING_CANCEL_REPLACE for snapshot/retry confirmation.`);
+    } else if (resolvedPx.reason === 'non_positive_price1') {
+      console.error(`[sierraChart.reconciliation] reason=${updateReason} (${clientOrderId}) reported non-positive Price1=${msg.Price1} -- preserving existing price1=${row.price1}.`);
+    }
+  }
+
   const applyStatus = shouldApplyStatus(row.status, incomingStatus, row.latest_transaction_time, incomingTs);
 
   const newStatus = applyStatus ? incomingStatus : row.status;
   const incomingFilled = realNumberOrNull(msg.FilledQuantity);
   const roundedIncomingFilled = incomingFilled != null ? Math.round(incomingFilled) : null;
   const newTs = applyStatus && incomingTs != null ? incomingTs : row.latest_transaction_time;
-  const rejectReason = applyStatus && incomingStatus === 'REJECTED' ? (msg.InfoText || 'rejected, no reason given') : null;
+  const rejectReason = applyStatus && incomingStatus === 'REJECTED'
+    ? (msg.InfoText || 'rejected, no reason given')
+    : (cancelReplaceRejectNote ?? null);
   // A late FILLED correcting a stale REJECTED/CANCELED must clear the now-wrong reject
   // reason -- otherwise a real fill keeps showing a stale "rejected" explanation forever
-  // (DeepSeek review minor finding).
-  const clearRejectReason = applyStatus && incomingStatus === 'FILLED';
+  // (DeepSeek review minor finding). Also clear on successful ORDER_CANCEL_REPLACE_COMPLETE (7).
+  const clearRejectReason = applyStatus && (incomingStatus === 'FILLED' || (updateReason === 7 && !unscaledPrice1Pending));
+
+  if (!applyStatus) updatedPrice1 = null;
+  // Never leave price1 null on a STOP row if Price1<=0 and row.price1 was somehow null
+  let fallbackPrice1 = null;
+  if (updatedPrice1 == null && row.price1 == null && row.purpose === 'STOP' && shouldResolvePrice1) {
+    const fbQ = await query(
+      `SELECT COALESCE(l.lock_stop_price, a.stop_level)::float AS px
+       FROM active_setups a
+       LEFT JOIN ovn_profit_lock_state l ON l.setup_id = a.id
+       WHERE a.id = $1`,
+      [row.setup_id]
+    ).catch(() => ({ rows: [] }));
+    const fbPx = fbQ.rows[0]?.px;
+    if (Number.isFinite(fbPx) && fbPx > 0) fallbackPrice1 = fbPx;
+  }
+  const effectiveUpdatedPrice1 = updatedPrice1 ?? fallbackPrice1;
 
   let avgFillPrice = null;
   const rawAvgFill = realNumberOrNull(msg.AverageFillPrice);
@@ -869,11 +1007,12 @@ async function applyOrderUpdate(msg, dtcClient) {
       // Structural sanity (2026-10-05): refuse to store a fill that violates its own order
       // type's price rule. The raw broker message is still in raw_last_order_update, so
       // nothing is lost; only the converted number is withheld. Status is not changed here.
-      const check = classifyFill({ orderType: row.order_type, side: row.side, price1: row.price1, fillPrice: converted, infoText: msg.InfoText });
+      const effectiveOrderPrice1 = updatedPrice1 ?? row.price1;
+      const check = classifyFill({ orderType: row.order_type, side: row.side, price1: effectiveOrderPrice1, fillPrice: converted, infoText: msg.InfoText });
       if (check.status !== 'REFUSED') {
         avgFillPrice = converted;
         if (check.status === 'MARKET_EXECUTION') console.error(`[sierraChart.reconciliation] FLAG market execution for ${row.purpose} setup_id=${row.setup_id} (${clientOrderId}): ${check.reason}. Stored at the broker's quoted price.`);
-        console.log(`[sierraChart.reconciliation] fill ${row.purpose} setup_id=${row.setup_id}: raw=${rawAvgFill} x multiplier=${mult} -> ${converted.toFixed(2)} (${row.order_type} ${row.side} px1=${row.price1})`);
+        console.log(`[sierraChart.reconciliation] fill ${row.purpose} setup_id=${row.setup_id}: raw=${rawAvgFill} x multiplier=${mult} -> ${converted.toFixed(2)} (${row.order_type} ${row.side} px1=${effectiveOrderPrice1})`);
       } else {
         console.error(`[sierraChart.reconciliation] REFUSED avg_fill_price for ${row.purpose} setup_id=${row.setup_id} (${clientOrderId}): ${check.reason}. raw=${rawAvgFill} multiplier=${mult} symbol=${row.symbol}. Stored NULL; raw message kept in raw_last_order_update.`);
       }
@@ -901,9 +1040,46 @@ async function applyOrderUpdate(msg, dtcClient) {
       raw_last_order_update = $7,
       latest_transaction_time = $8,
       position_open = CASE WHEN $10 THEN FALSE ELSE position_open END,
+      price1 = COALESCE($11, price1),
       last_update_at = now()
     WHERE id = $1
-  `, [row.id, newStatus, msg.ServerOrderID || null, roundedIncomingFilled, avgFillPrice, rejectReason, JSON.stringify(msg), newTs, clearRejectReason, releasesPositionSlot]);
+  `, [row.id, newStatus, msg.ServerOrderID || null, roundedIncomingFilled, avgFillPrice, rejectReason, JSON.stringify(msg), newTs, clearRejectReason, releasesPositionSlot, effectiveUpdatedPrice1]);
+
+  if (shouldResolvePrice1 && applyStatus && updatedPrice1 != null) {
+    try {
+      const { appendOvnLockEvent, getOvnLockState, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
+      if (isOvnProfitLockEnabled()) {
+        const lk = await getOvnLockState(row.setup_id).catch(() => null);
+        if (lk) {
+          await appendOvnLockEvent({
+            setupId: row.setup_id,
+            eventType: 'STOP_MOVED',
+            peakFavPts: lk.peak_fav_pts,
+            lockStopPrice: updatedPrice1,
+            prevStopPrice: row.price1,
+            reason: `CANCEL_REPLACE complete (reason=${updateReason}, ${clientOrderId}): ${row.price1} -> ${updatedPrice1}`,
+          });
+        }
+      }
+    } catch (_) {}
+  } else if (updateReason === 10) {
+    try {
+      const { appendOvnLockEvent, getOvnLockState, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
+      if (isOvnProfitLockEnabled()) {
+        const lk = await getOvnLockState(row.setup_id).catch(() => null);
+        if (lk) {
+          await appendOvnLockEvent({
+            setupId: row.setup_id,
+            eventType: 'STOP_MOVE_REJECTED',
+            peakFavPts: lk.peak_fav_pts,
+            lockStopPrice: lk.lock_stop_price,
+            prevStopPrice: row.price1,
+            reason: cancelReplaceRejectNote || 'ORDER_CANCEL_REPLACE_REJECTED',
+          });
+        }
+      }
+    } catch (_) {}
+  }
 
   // Fill verification (2026-10-06, flag-only: never halts). After a real FILLED, compare what we
   // stored against what the broker's own message said, and log the result. A mismatch is logged
@@ -941,6 +1117,40 @@ async function applyOrderUpdate(msg, dtcClient) {
       console.error(`[sierraChart.reconciliation] failed to release position_open for setup_id=${row.setup_id} after ${row.purpose} fill -- the singleton slot may be stuck, investigate directly:`, err.message);
     } finally {
       client.release();
+    }
+    if (row.purpose === 'STOP') {
+      try {
+        const { resolveOvnSetupFromBrokerStopFill, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
+        if (isOvnProfitLockEnabled()) {
+          await resolveOvnSetupFromBrokerStopFill(row.setup_id, { stopAvgFillPrice: avgFillPrice ?? row.price1 });
+        }
+      } catch (err) {
+        console.error(`[sierraChart.reconciliation] OVN profit lock stop-fill resolution failed for setup_id=${row.setup_id}:`, err.message);
+      }
+    } else if (row.purpose === 'EXIT') {
+      await query(
+        `UPDATE active_setups SET actual_pnl = broker_pnl, updated_at = NOW()
+         WHERE id = $1 AND resolution_method = 'PROFIT_LOCK' AND broker_pnl IS NOT NULL`,
+        [row.setup_id]
+      ).catch(() => {});
+    }
+  }
+
+  // J151 Note: OrderUpdateReason=10 with snapshotConfirmedDead=true -> repair protection immediately (no 20s wait).
+  if (row.purpose === 'STOP' && updateReason === 10 && cancelReplaceSnapshotDead && applyStatus && (newStatus === 'REJECTED' || newStatus === 'CANCELED')) {
+    await repairProtection(dtcClient, row.setup_id, 'cancel-replace-rejected-dead', {});
+  }
+
+  // J146 R1: Strictly sequenced CANCEL-then-NEW fallback for OVN profit lock stop moves.
+  // Only submit S<id>R<n> once the old STOP reaches terminal CANCELED (never if FILLED).
+  if (row.purpose === 'STOP' && applyStatus && newStatus === 'CANCELED') {
+    try {
+      const { completePendingOvnStopMove, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
+      if (isOvnProfitLockEnabled()) {
+        await completePendingOvnStopMove(dtcClient, row.setup_id);
+      }
+    } catch (err) {
+      console.error(`[sierraChart.reconciliation] OVN profit lock stop-cancel follow-up failed for setup_id=${row.setup_id}:`, err.message);
     }
   }
 
@@ -1426,7 +1636,8 @@ async function buildReconciliationReport(brokerOpenOrders, brokerPositions) {
   const appOpenEntries = await query(`
     SELECT id, setup_id, client_order_id, server_order_id, status, filled_quantity, symbol, side
     FROM order_placements
-    WHERE status IN ('SUBMITTED','ORDER_SENT','PENDING_OPEN','OPEN','PARTIALLY_FILLED')
+    WHERE status IN ('SUBMITTED','ORDER_SENT','PENDING_OPEN','OPEN','PARTIALLY_FILLED','PENDING_CANCEL','PENDING_CANCEL_REPLACE')
+       OR (status = 'PENDING_SUBMIT' AND (server_order_id IS NOT NULL OR COALESCE(last_update_at, submitted_at) > now() - interval '60 seconds'))
   `);
   const brokerServerIds = new Set(brokerOpenOrders.map((o) => o.ServerOrderID).filter(Boolean));
   const brokerClientIds = new Set(brokerOpenOrders.map((o) => o.ClientOrderID).filter(Boolean));
