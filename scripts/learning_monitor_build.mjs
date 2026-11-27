@@ -20,6 +20,7 @@ import { modelRShadowSummary } from './lib/modelRShadowSummary.mjs';
 import { vxRegimeTagsSummary } from './lib/vxRegimeTagsSummary.mjs';
 import { onoffShadowSummary } from './lib/onoffShadowSummary.mjs';
 import { forwardVariantsSummary } from './lib/forwardVariantsSummary.mjs';
+import { ovnLockForwardSummary } from './lib/ovnLockForwardSummary.mjs';
 import { sim1StepdownSummary } from './lib/sim1StepdownSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
 import { buildModelLineup } from './lib/modelLineup.mjs';
@@ -146,6 +147,7 @@ async function main() {
   try { out.onoffShadow = await onoffShadowSummary(); } catch (e) { console.error('onoffShadow skipped:', e.message); }   // 2026-11-25 'what's working now' (rows 177 / 179), counts and states only
   try { out.vxRegimeTags = await vxRegimeTagsSummary(); } catch (e) { console.error('vxRegimeTags skipped:', e.message); }   // 2026-11-22 J17 fire_vx_tags counts by regime & setup kind (cv-112 tolerant)
   try { out.forwardVariants = await forwardVariantsSummary(); } catch (e) { console.error('forwardVariants skipped:', e.message); }   // 2026-11-22 J17/J15 blind counts for Later-Entry & T-run (cv-112 tolerant)
+  try { out.ovnLockForward = await ovnLockForwardSummary(); } catch (e) { console.error('ovnLockForward skipped:', e.message); }   // 2026-11-27 J140 OVN immediate profit-lock forward tracker (cv-112 tolerant)
   try { out.sim1Stepdown = await sim1StepdownSummary(); } catch (e) { console.error('sim1Stepdown skipped:', e.message); }   // 2026-11-22 J17/J16 SIM1_STEPDOWN demotion status & counts (cv-112 tolerant)
   try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
   try { out.forwardPortfolio = forwardPortfolio(out.researchBoard); } catch (e) { console.error('forwardPortfolio skipped:', e.message); }   // 2026-11-26 portfolio false-discovery check across all forward tests (counts only)

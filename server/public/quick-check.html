@@ -690,6 +690,7 @@
       <div id="models-structure" style="margin-bottom:10px;"></div>
       <div id="models-vx" style="margin-bottom:10px;"></div>
       <div id="models-history" style="margin-bottom:10px;"></div>
+      <div id="models-ovnlock" style="margin-bottom:10px;"></div>
       <div id="models-tellshadow" style="margin-bottom:10px;"></div>
       <div id="models-parked" style="margin-bottom:10px;"></div>
     </div>
@@ -5773,6 +5774,8 @@ function renderModelsUnified(d) {
   if (vxEl) vxEl.innerHTML = d ? vxRegimeTagsBox(d) : '';
   const mhEl = $('models-history');
   if (mhEl) mhEl.innerHTML = d ? modelHistoryBox(d) : '';
+  const olEl = $('models-ovnlock');
+  if (olEl) olEl.innerHTML = d ? ovnLockForwardBox(d) : '';
   const twEl = $('models-tellshadow');
   if (twEl) twEl.innerHTML = d ? tellShadowBox(d) : '';
   const pkEl = $('models-parked');
@@ -5947,6 +5950,8 @@ function renderModelsUnified(d) {
   if (vxEl) vxEl.innerHTML = d ? vxRegimeTagsBox(d) : '';
   const mhEl = $('models-history');
   if (mhEl) mhEl.innerHTML = d ? modelHistoryBox(d) : '';
+  const olEl = $('models-ovnlock');
+  if (olEl) olEl.innerHTML = d ? ovnLockForwardBox(d) : '';
   const twEl = $('models-tellshadow');
   if (twEl) twEl.innerHTML = d ? tellShadowBox(d) : '';
   const pkEl = $('models-parked');
@@ -6422,7 +6427,7 @@ const RB_ROUTE_MAP = {
   'ua-box': ['ml', 'now'], 'oo-box': ['ml', 'now'], 'sft-box': ['ml', 'now'], 'mr-box': ['ml', 'now'],
   'ua-tourn-box': ['ml', 'tournament'], 'fs-box': ['ml', 'tournament'],
   'models-decision-funnel': ['ml', 'fires'], 'models-decision-feed': ['ml', 'fires'],
-  'sm-box': ['ml', 'history'], 'vx-box': ['ml', 'history'], 'mh-box': ['ml', 'history'], 'tw-box': ['ml', 'history'],
+  'sm-box': ['ml', 'history'], 'vx-box': ['ml', 'history'], 'mh-box': ['ml', 'history'], 'ovnlock-box': ['ml', 'history'], 'tw-box': ['ml', 'history'],
   'hs-box': ['monitor', 'now'], 'do-box': ['monitor', 'now'], 'vl-box': ['monitor', 'now'], 'tell-h-box': ['monitor', 'now'], 'sft-h-box': ['monitor', 'now'], 'health-due-banner': ['monitor', 'now'],
   'jh-box': ['monitor', 'jobs'],
   'lm-delay': ['monitor', 'execution'], 'el-box': ['monitor', 'execution'], 've-box': ['monitor', 'execution'], 'dc-box': ['monitor', 'execution'],
@@ -6929,6 +6934,45 @@ function modelHistoryBox(d) {
     badge: 'Read history · ' + charts.length + ' tests',
     badgeColor: '#f59e0b',
     infoKey: 'mh-info',
+  });
+}
+function ovnLockForwardBox(d) {
+  const ol = d && d.learning && d.learning.ovnLockForward;
+  const T = 'OVN Profit Lock (Forward)';
+  const nTrig = Number((ol && ol.nTriggered) || 0);
+  const goal = Number((ol && ol.finalTarget) || 20);
+  const interim = Number((ol && ol.interimTarget) || 10);
+  const nFires = Number((ol && ol.nFires) || 0);
+  const delta = Number((ol && ol.cumDeltaDollars) || 0);
+  const hasData = ol && ol.state === 'OK';
+  const dStr = (delta < 0 ? '-$' : '+$') + Math.abs(delta).toFixed(0);
+  const dCol = delta > 0 ? '#22c55e' : (delta < 0 ? '#ef4444' : '#94a3b8');
+  const badge = (ol && ol.finalReadReady) ? 'Read due (20)' : ((ol && ol.interimReadReady) ? 'Interim due (10)' : (nTrig + '/' + goal + ' triggered'));
+  const badgeCol = (ol && ol.finalReadReady) ? '#22c55e' : ((ol && ol.interimReadReady) ? '#f59e0b' : '#3b82f6');
+  const nx = (ol && ol.next) || {};
+  const ruleTxt = nx.rule || 'Immediate trail on OVERNIGHT_ORDERFLOW_* (ACTIVE + SHADOW, primary cluster, fired >= 2026-11-28): trigger at 1.5x planned risk (floor 10 pt), lock 75% of peak open profit, floor-preserving ratchet (cv-035), causal 1-min checkpoints (cv-118), cv-030 gap fills.';
+  const revTxt = nx.review || ('Log-only shadow (row 207, J140). Interim check at ' + interim + ' triggered; final read at ' + goal + ' triggered.');
+  const okTxt = nx.ifConfirmed || 'Positive delta beating post-trigger random-exit placebo (p <= 0.10) at 20 triggered -> ask user go before live stop-lock wiring.';
+  const failTxt = nx.ifFailed || 'Delta <= 0 or fails placebo (p > 0.10) at 20 triggered -> park (co-025).';
+  monInfoRegistry.set('ovnlock-info', {
+    title: T,
+    subtitle: 'Register row 207 · J140 log-only shadow',
+    body: '<div><b>Frozen rule (J138):</b> ' + monEsc(ruleTxt) + '</div>'
+      + '<div style="margin-top:6px"><b>Read schedule:</b> ' + monEsc(revTxt) + '</div>'
+      + '<div style="margin-top:6px;color:#22c55e"><b>If confirmed:</b> ' + monEsc(okTxt) + '</div>'
+      + '<div style="margin-top:4px;color:#ef4444"><b>If failed:</b> ' + monEsc(failTxt) + '</div>',
+  });
+  const body = '<div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-bottom:6px">'
+    + '<div style="font-size:15px;font-weight:700">' + nTrig + ' / ' + goal + ' <span style="font-size:12px;font-weight:500;color:var(--dim)">triggered</span></div>'
+    + '<div style="font-size:15px;font-weight:700;color:' + dCol + '">' + monEsc(dStr) + ' <span style="font-size:11.5px;font-weight:500;color:var(--dim)">cum delta</span></div>'
+    + '</div>'
+    + monProg(nTrig, goal || 1, badgeCol, 5)
+    + (!hasData ? '<div style="font-size:12px;color:#f59e0b;margin-top:6px">No forward OVN lock file yet (fills at nightly build; 0/' + goal + ' triggered).</div>' : '');
+  return monBox('ovnlock-box', T, body, {
+    badge,
+    badgeColor: badgeCol,
+    subline: hasData ? (nFires + ' fires since ' + monEsc(ol.forwardStart || '2026-11-28')) : 'Log-only shadow · awaiting fires',
+    infoKey: 'ovnlock-info',
   });
 }
 function rotationRows(r) {
