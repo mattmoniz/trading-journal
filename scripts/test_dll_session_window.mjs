@@ -46,4 +46,18 @@ assert.equal(d3.blocked, true, 'a new-session loss past the limit blocks at once
 
 // 4) Weekend: Monday morning still sees Sunday evening's trades (window from Friday 18:00).
 assert.equal(dllSessionWindowStart(new Date('2026-11-30T10:00:00-05:00')), '2026-11-27 18:00:00');
+// 5) J127 finding 1 (holidays): CME trades a short session on NYSE holidays, so the window must NOT skip them.
+assert.equal(dllSessionWindowStart(new Date('2026-11-26T21:05:00-05:00')), '2026-11-26 18:00:00', 'Thanksgiving evening = new 11-27 session');
+assert.equal(dllSessionWindowStart(new Date('2026-11-27T10:00:00-05:00')), '2026-11-26 18:00:00', 'Black Friday RTH');
+assert.equal(dllSessionWindowStart(new Date('2026-11-26T10:00:00-05:00')), '2026-11-25 18:00:00', 'Thanksgiving morning session');
+assert.equal(dllSessionWindowStart(new Date('2026-07-06T10:00:00-04:00')), '2026-07-03 18:00:00', 'Monday after observed July 3');
+assert.equal(dllSessionWindowStart(new Date('2026-11-29T18:05:00-05:00')), '2026-11-27 18:00:00', 'Sunday open');
+assert.equal(dllSessionWindowStart(new Date('2026-11-27T17:30:00-05:00')), '2026-11-26 18:00:00', '17:00-18:00 gap stays in the closing session');
+assert.equal(dllSessionWindowStart(new Date('2026-03-09T09:00:00-04:00')), '2026-03-06 18:00:00', 'DST spring Monday');
+assert.equal(dllSessionWindowStart(new Date('2026-11-02T19:00:00-05:00')), '2026-11-02 18:00:00', 'DST fall Monday evening');
+// 6) J127 findings 2-3 (fail-closed SQL): closed-in-session trades, partial fills, broker-flat positions still ACTIVE.
+assert.match(DLL_ROW_SQL, /a\.resolved_at >= \$3::timestamp/, 'a trade closed in this session counts');
+assert.match(DLL_ROW_SQL, /e\.filled_quantity > 0/, 'partial fills count as filled');
+assert.match(DLL_ROW_SQL, /a\.status <> 'ACTIVE' OR e\.position_open = FALSE/, 'broker-flat with no P&L counts as unknown');
+assert.doesNotMatch(DLL_ROW_SQL, /AND a\.status <> 'ACTIVE'(?! OR)/, 'no bare status-only unknown filter left');
 console.log('DLL session-window tests ok');

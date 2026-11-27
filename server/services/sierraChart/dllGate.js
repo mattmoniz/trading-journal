@@ -14,17 +14,23 @@
 // blocking outright: known P&L minus that worst case must still be inside the limit. Callers that
 // don't pass `unknownWorstCaseLoss` keep the old behavior (any unknown blocks).
 import { LIVE_INSTRUMENT } from '../../config/instruments.js';
-import { expectedSwitchSessionDate, sessionWindowStartEt } from './sim1SwitchGate.js';
+import { cmeSessionStartEt } from '../../lib/dateMath.js';
 
 // CHANGED 2026-11-26 (Claude, J122 finding; user go "finish what's left"): the day used to be the CALENDAR date
 // (a.trade_date = CURRENT_DATE). From 18:00 ET the CME session is the NEXT trading day, and this codebase stamps
 // Globex fires with that next trade_date, so the evening gate summed the PREVIOUS session (2026-11-16 19:05-23:14:
 // known -546 + one unresolved worst case -701 blocked 8 Globex entries) while the new session's own trades were
 // not counted until midnight. The window is now the current CME session: entries submitted since 18:00 ET of the
-// previous trading day (sim1SwitchGate session helpers, holiday-aware via marketCalendar). This matches the B0 /
-// tournament book, which already resets its $1k limit per session (tournament.simulate_book).
+// previous weekday. This matches the B0 / tournament book, which already resets its $1k limit per session (tournament.simulate_book).
+// FIXED same evening (Hydrogen J127 review, REPRODUCED): the first version used sim1SwitchGate's holiday-aware session helpers, and
+// marketCalendar lists NYSE holidays where CME still trades (Thanksgiving to 13:00, reopening 18:00), so on 2026-11-26 21:05 the window
+// started 11-25 18:00 and netted Thanksgiving's +$180 against the 11-27 session (fail-OPEN by $180; a losing holiday would have blocked
+// ~46 h). Now cmeSessionStartEt(): weekends only. Also (J127 findings 2-3, fail-closed): a trade ENTERED in the prior session but CLOSED
+// in this one counts here (resolved_at in window, entry within 4 days); a partial fill (filled_quantity > 0, status CANCELED /
+// PARTIALLY_FILLED) counts as filled; a broker-flat position (entry position_open = FALSE) with no broker_pnl counts as unknown even
+// while active_setups.status is still ACTIVE (setup 168474 sat ACTIVE ~39 min after its retireExit on 11-16).
 export function dllSessionWindowStart(now = new Date()) {
-  return sessionWindowStartEt(expectedSwitchSessionDate(now), false);
+  return cmeSessionStartEt(now);
 }
 
 // The wording of the "cannot compute a worst case" block. brokerAttention.js matches on this exact text to raise the
@@ -67,29 +73,31 @@ export const DLL_ROW_SQL = `
         AND x.created_at > NOW() - interval '30 days'
     )
     SELECT COALESCE(SUM(a.broker_pnl), 0)::float AS realized,
-           COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND a.status <> 'ACTIVE')::int AS unknown,
+           COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE))::int AS unknown,
            COALESCE(SUM((ABS(COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) - a.stop_level)
                          + CASE WHEN e.avg_fill_price IS NULL THEN slip.p ELSE 0 END)
                         * GREATEST(COALESCE(e.filled_quantity, 0), 1) * $2)
-             FILTER (WHERE a.broker_pnl IS NULL AND a.status <> 'ACTIVE' AND a.stop_level IS NOT NULL
+             FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE) AND a.stop_level IS NOT NULL
                      AND COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) IS NOT NULL), 0)::float AS unknown_worst,
            -- A trade with no stop OR no entry price of any kind has no computable worst case (ABS(NULL - x) is NULL and
            -- SUM would silently drop it as $0 risk -- DeepSeek review finding 1), so it falls back to block-everything.
            -- NULLIF(price1, 0): an escalated MARKET entry stores price1 = 0 (reconciliation.js), which is "no price", not price zero.
-           COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND a.status <> 'ACTIVE'
+           COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE)
                      AND (a.stop_level IS NULL OR COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) IS NULL))::int AS unknown_no_stop,
-           COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND a.status <> 'ACTIVE' AND e.avg_fill_price IS NULL)::int AS unknown_price_estimated,
-           COALESCE(ARRAY_AGG(a.id) FILTER (WHERE a.broker_pnl IS NULL AND a.status <> 'ACTIVE'), '{}') AS unknown_ids
+           COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE) AND e.avg_fill_price IS NULL)::int AS unknown_price_estimated,
+           COALESCE(ARRAY_AGG(a.id) FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE)), '{}') AS unknown_ids
     FROM active_setups a
-    JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY' AND e.status = 'FILLED' AND e.trade_account = $1
+    JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY' AND (e.status = 'FILLED' OR e.filled_quantity > 0) AND e.trade_account = $1
     CROSS JOIN slip
-    WHERE a.origin_status = 'ACTIVE' AND COALESCE(e.submitted_at, e.created_at) >= $3::timestamp
+    WHERE a.origin_status = 'ACTIVE'
+      AND (COALESCE(e.submitted_at, e.created_at) >= $3::timestamp
+           OR (a.resolved_at >= $3::timestamp AND COALESCE(e.submitted_at, e.created_at) >= $3::timestamp - interval '4 days'))
   `;
 
 // Wiring (2026-10-07, item 7). The limit comes from DTC_DLL_LIMIT_USD, not account_settings: no
 // row exists for the Sierra trade accounts, and this gate is real-order-only. Fails CLOSED when
 // the variable is unset or not positive, since an unknown limit must not allow a real entry.
-// Realized P&L is the sum of broker_pnl for today's filled entries on this trade account.
+// Realized P&L is the sum of broker_pnl for this CME session's filled entries (and trades closed in it) on this trade account.
 export async function evaluateDailyLossLimit(tradeAccount, { now = new Date(), queryFn = null } = {}) {
   const query = queryFn || (await import('../../db.js')).query;
   const limit = Number(process.env.DTC_DLL_LIMIT_USD);

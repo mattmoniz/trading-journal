@@ -22,3 +22,17 @@ export function shiftDays(dateStr, n) {
   d.setUTCDate(d.getUTCDate() + n);
   return d.toISOString().slice(0, 10);
 }
+
+// Start of the CURRENT CME Globex session as a naive New York wall-clock timestamp 'YYYY-MM-DD 18:00:00' (2026-11-26, J127 finding 1).
+// The session opens 18:00 ET on the prior weekday; Friday 18:00 through Sunday 18:00 has no trading, so a weekend instant (and Monday's
+// session) maps to Friday 18:00. Deliberately NOT holiday-aware: marketCalendar.js lists NYSE equity holidays, but CME NQ trades a
+// shortened session on most of them (Thanksgiving to 13:00, reopening 18:00), so skipping a holiday merged two CME sessions. This is the
+// same boundary as the fire_sim eff_session_date / tournament.simulate_book per-session reset.
+export function cmeSessionStartEt(instant = new Date()) {
+  const hour = Number(new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', hour: '2-digit', hourCycle: 'h23' }).format(new Date(instant)));
+  let d = hour >= 18 ? etDateOf(instant) : shiftDays(etDateOf(instant), -1);
+  const dow = new Date(`${d}T12:00:00Z`).getUTCDay();
+  if (dow === 6) d = shiftDays(d, -1);
+  else if (dow === 0) d = shiftDays(d, -2);
+  return `${d} 18:00:00`;
+}
