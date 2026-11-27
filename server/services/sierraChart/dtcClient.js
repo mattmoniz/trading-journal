@@ -547,4 +547,39 @@ export class DtcClient extends EventEmitter {
       ClientOrderID: clientOrderId,
     });
   }
+
+  /**
+   * Modify a still-working order in place via CANCEL_REPLACE_ORDER (Type 204).
+   * Fields and semantics verified against:
+   *   - /mnt/c/SierraChart/DTC/DTCProtocol.h (#L126 CANCEL_REPLACE_ORDER = 204,
+   *     #L1887-L1934 struct s_CancelReplaceOrder, #L407-L419 OrderUpdateReasonEnum:
+   *     ORDER_CANCEL_REPLACE_COMPLETE = 7, ORDER_CANCEL_REPLACE_REJECTED = 10)
+   *   - Sierra Chart DTC docs (DTCMessages_TradingRelatedMessages.php):
+   *     identifies the working order by ServerOrderID + ClientOrderID (ClientOrderID stays
+   *     unchanged across a successful replace; Quantity=0 leaves quantity unchanged).
+   *
+   * { serverOrderId, clientOrderId, price1, price2 = 0, quantity = 0, price1IsSet = 1, price2IsSet = 0, timeInForce, tradeAccount }
+   */
+  cancelReplaceOrder({ serverOrderId, clientOrderId, price1, price2 = 0, quantity = 0, price1IsSet = 1, price2IsSet = 0, timeInForce, tradeAccount }) {
+    if (!this._loggedOn) throw new Error('DtcClient.cancelReplaceOrder(): not logged on.');
+    if (!serverOrderId) throw new Error('DtcClient.cancelReplaceOrder(): serverOrderId is required.');
+    if (!clientOrderId) throw new Error('DtcClient.cancelReplaceOrder(): clientOrderId is required.');
+    if (price1IsSet && !Number.isFinite(price1)) throw new Error('DtcClient.cancelReplaceOrder(): price1 must be finite when price1IsSet is set.');
+    const msg = {
+      Type: MSG_TYPE.CANCEL_REPLACE_ORDER,
+      ServerOrderID: serverOrderId,
+      ClientOrderID: clientOrderId,
+      Price1: price1,
+      Price2: price2,
+      Quantity: quantity,
+      Price1IsSet: price1IsSet ? 1 : 0,
+      Price2IsSet: price2IsSet ? 1 : 0,
+      TradeAccount: tradeAccount || this._tradeAccount,
+    };
+    if (timeInForce) {
+      if (!TIME_IN_FORCE[timeInForce]) throw new Error(`DtcClient.cancelReplaceOrder(): invalid timeInForce "${timeInForce}"`);
+      msg.TimeInForce = TIME_IN_FORCE[timeInForce];
+    }
+    this._send(msg);
+  }
 }

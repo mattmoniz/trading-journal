@@ -187,6 +187,47 @@ class TestOvnLockForward(unittest.TestCase):
             self.assertFalse(data['interim_read_ready'])
             self.assertFalse(data['final_read_ready'])
 
+    def test_profit_lock_row_simulates_to_expires_at_and_marks_live_locked(self):
+        """R3: PROFIT_LOCK-managed rows must simulate baseline to expires_at (14:30) and set live_locked=True."""
+        trade_date = '2026-11-30'
+        t_dec = OLF._dt_to_session_sec(OLF._to_et_datetime('2026-11-29 23:59:00'), trade_date)
+        # Early lock exit at 08:15 (+80 pt = +$158), while holding to 14:30 (expires_at) gives back to +10 pt (+$18).
+        t_early = OLF._dt_to_session_sec(OLF._to_et_datetime('2026-11-30 08:15:00'), trade_date)
+        t_exp = OLF._dt_to_session_sec(OLF._to_et_datetime('2026-11-30 14:30:00'), trade_date)
+        secs = [t_dec, t_dec + 60, t_dec + 120, t_early, t_exp]
+        # SHORT: entry 26000, stop 26040 (risk=40, trigger=60 -> 25940).
+        # At t_dec+60: 25920 (+80 pt >= 60 -> lock at 26000 - 0.75*80 = 25940).
+        # At t_dec+120: 25945 -> LOCK_STOP_HIT at 25945 (+55 pt = +$108).
+        # At 14:30: price bounced to 25990 (+10 pt = +$18).
+        px = [26000.0, 25920.0, 25945.0, 25950.0, 25990.0]
+        row = _make_row(
+            setup_id=2002,
+            trade_date=trade_date,
+            setup_type='OVERNIGHT_ORDERFLOW_SHORT',
+            origin_status='ACTIVE',
+            fired_at='2026-11-29 23:59:00',
+            resolved_at='2026-11-30 08:15:00',
+            entry_price=26000.0,
+            stop_level=26040.0,
+        )
+        row['expires_at'] = '2026-11-30 14:30:00'
+        row['resolution_method'] = 'PROFIT_LOCK'
+        row['actual_hold_dollars'] = 108.0
+
+        res = OLF.evaluate_ovn_lock_trade(row, _make_ticks(secs, px), band=FILLS.live_band(0.0))
+        self.assertIsNotNone(res)
+        self.assertTrue(res['live_locked'])
+        self.assertEqual(res['exit_time'], '2026-11-30T14:30:00-05:00')
+        self.assertIsNone(res['actual_hold_dollars'])
+        self.assertEqual(res['sim_hold_dollars'], 17.0)
+        self.assertGreater(res['delta_dollars'], 0.0)
+
+        # Non-PROFIT_LOCK row still uses live_locked=False and preserves actual_hold_dollars
+        row_shadow = dict(row, setup_id=2003, origin_status='SHADOW', resolution_method='TIMEOUT_EXIT', resolved_at='2026-11-30 14:30:00')
+        res_shadow = OLF.evaluate_ovn_lock_trade(row_shadow, _make_ticks(secs, px), band=FILLS.live_band(0.0))
+        self.assertFalse(res_shadow['live_locked'])
+        self.assertEqual(res_shadow['actual_hold_dollars'], 108.0)
+
 
 if __name__ == '__main__':
     unittest.main()

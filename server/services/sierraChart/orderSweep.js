@@ -29,6 +29,7 @@ import { evaluateDailyLossLimit } from './dllGate.js';
 import { eventBlackoutNow, recordWouldBlock } from '../eventBlackout.js';
 import { sweepUnknownPnl } from './brokerPnlResolver.js';
 import { repairNullFillPrices } from './fillPriceRepair.js';
+import { sweepOvnProfitLock } from './ovnProfitLock.js';
 import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEscalationEntryOrder, checkEntryGates } from './reconciliation.js';
 import { resolveMnqFrontMonthSymbolFromEnv } from './contractSymbol.js';
 import { resolveDirection } from '../../config/setupTypes.js';
@@ -311,6 +312,7 @@ async function sweepRealOrdersOnce(dtcClient) {
   if (!dtcClient || !dtcClient.isLive()) return; // not connected/logged-on/live -- nothing to do this poll
   // Before entries, so the daily-loss gate sees a repaired entry price instead of an unpriced fill.
   await repairNullFillPrices(dtcClient).catch((err) => console.error('[sierraChart.orderSweep] fill-price repair failed:', err));
+  await sweepOvnProfitLock(dtcClient, { runExitSweep: false }).catch((err) => console.error('[sierraChart.orderSweep] OVN profit lock sweep failed:', err));
   await sweepEntries(dtcClient).catch((err) => console.error('[sierraChart.orderSweep] entry sweep failed:', err));
   await escalateUnfilledEntriesToMarket(dtcClient).catch((err) => console.error('[sierraChart.orderSweep] entry fill-timeout escalation failed:', err));
   await sweepExits(dtcClient).catch((err) => console.error('[sierraChart.orderSweep] exit sweep failed:', err));

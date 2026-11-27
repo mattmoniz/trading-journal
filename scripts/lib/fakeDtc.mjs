@@ -5,7 +5,18 @@
 // Chart). Every order_update it emits has the field shapes of the recorded real messages (see the 2026-11-09 cancel-reject message).
 import { EventEmitter } from 'node:events';
 
-export const STATUS = { ORDER_SENT: 1, PENDING_OPEN: 2, PENDING_CHILD: 3, OPEN: 4, FILLED: 7, CANCELED: 8, REJECTED: 9, PARTIALLY_FILLED: 10 };
+export const STATUS = {
+  ORDER_SENT: 1,
+  PENDING_OPEN: 2,
+  PENDING_CHILD: 3,
+  OPEN: 4,
+  PENDING_CANCEL_REPLACE: 5,
+  PENDING_CANCEL: 6,
+  FILLED: 7,
+  CANCELED: 8,
+  REJECTED: 9,
+  PARTIALLY_FILLED: 10,
+};
 const TYPE = { 1: 'MARKET', 2: 'LIMIT', 3: 'STOP' };
 
 export class FakeDtc extends EventEmitter {
@@ -17,9 +28,10 @@ export class FakeDtc extends EventEmitter {
     this.book = new Map();            // clientOrderId -> working order
     this.sent = [];                   // every submitOrder call, in order
     this.cancels = [];                // every cancelOrder call
+    this.cancelReplaces = [];         // every cancelReplaceOrder call
     this.position = 0;                // signed net, per this single account
     this.nextServerId = 1000;
-    this.rejectNext = [];             // predicates: (p) => 'REJECT' | 'THROW' | undefined, consumed in order of match
+    this.rejectNext = [];             // predicates: (p) => 'REJECT' | 'THROW' | ... | undefined, consumed in order of match
     this.behaviours = [];             // persistent predicates, same contract
     this.silentFills = false;         // when true, market orders fill at the broker but emit NO update (a dropped fill message)
     this.requestsOpenOrders = 0; this.requestsPositions = 0;
@@ -31,6 +43,7 @@ export class FakeDtc extends EventEmitter {
     return {
       Type: 301, TradeAccount: this.tradeAccount, Symbol: this.bareSymbol, Exchange: '', ClientOrderID: order.clientOrderId, ServerOrderID: order.serverId,
       OrderStatus: status, OrderUpdateReason: 3, BuySell: order.side === 'BUY' ? 1 : 2, OrderType: order.typeNum, OrderQuantity: order.quantity,
+      Price1: order.price1 ?? 0,
       FilledQuantity: order.filled || 0, RemainingQuantity: order.quantity - (order.filled || 0), AverageFillPrice: order.avgFill ?? 1.7976931348623157e308,
       LatestTransactionDateTime: this._clock = (this._clock || 1794240000) + 1, InfoText: '', ...extra,
     };
@@ -57,8 +70,49 @@ export class FakeDtc extends EventEmitter {
     this.cancels.push({ serverOrderId, clientOrderId });
     const o = [...this.book.values()].find((x) => x.serverId === String(serverOrderId) || x.clientOrderId === clientOrderId);
     if (!o) return;
+    const rule = this._consumeRule({ action: 'CANCEL', ...o });
+    if (rule === 'THROW') throw new Error('fake: cancel failed');
+    if (rule === 'DELAY_CANCEL') return; // leaves order open at broker until test triggers confirmCancel/fillWorking
+    if (rule === 'FILL_ON_CANCEL') {
+      this._fill(o, o.price1, false);
+      this._emitSoon(this._msg(o, STATUS.CANCELED, { OrderUpdateReason: 9, InfoText: 'fake: cancel rejected, order already filled' }));
+      return;
+    }
     this.book.delete(o.clientOrderId);
     this._emitSoon(this._msg(o, STATUS.CANCELED, { OrderUpdateReason: 6 }));
+  }
+  confirmCancel(clientOrderId) {
+    const o = this.book.get(clientOrderId);
+    if (!o) throw new Error(`fake: no working order ${clientOrderId} to confirmCancel`);
+    this.book.delete(o.clientOrderId);
+    this._emitSoon(this._msg(o, STATUS.CANCELED, { OrderUpdateReason: 6 }));
+  }
+  cancelReplaceOrder({ serverOrderId, clientOrderId, price1, price2 = 0, quantity = 0, tradeAccount }) {
+    this.cancelReplaces.push({ serverOrderId, clientOrderId, price1, price2, quantity, tradeAccount });
+    const o = [...this.book.values()].find((x) => x.serverId === String(serverOrderId) || x.clientOrderId === clientOrderId);
+    const rule = this._consumeRule({ action: 'CANCEL_REPLACE', orderType: o?.orderType, serverOrderId, clientOrderId, price1, price2, quantity });
+    if (rule === 'THROW') throw new Error('fake: cancelReplace failed');
+    if (!o) {
+      this._emitSoon({
+        Type: 301, TradeAccount: this.tradeAccount, Symbol: this.bareSymbol, Exchange: '',
+        ClientOrderID: clientOrderId, ServerOrderID: String(serverOrderId || ''),
+        OrderStatus: STATUS.REJECTED, OrderUpdateReason: 10, InfoText: 'fake: Order with ServerOrderID does not exist',
+        LatestTransactionDateTime: this._clock = (this._clock || 1794240000) + 1,
+      });
+      return;
+    }
+    if (rule === 'REJECT' || rule === 'REJECT_KEEP_OPEN') {
+      // Broker rejects modify with OrderStatus=9 and OrderUpdateReason=10 while old order stays working in book
+      this._emitSoon(this._msg(o, STATUS.REJECTED, { OrderUpdateReason: 10, InfoText: 'fake: cancel-replace rejected' }));
+      return;
+    }
+    if (rule === 'REJECT_OPEN_STATUS') {
+      this._emitSoon(this._msg(o, STATUS.OPEN, { OrderUpdateReason: 10, InfoText: 'fake: cancel-replace rejected (still open)' }));
+      return;
+    }
+    o.price1 = price1;
+    if (quantity > 0) o.quantity = quantity;
+    this._emitSoon(this._msg(o, STATUS.OPEN, { OrderUpdateReason: 7, Price1: o.price1 }));
   }
   // Fill an order at the broker (updates the position) and optionally tell the app.
   _fill(order, price, emit = true) {

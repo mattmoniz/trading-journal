@@ -1,0 +1,149 @@
+#!/usr/bin/env node
+/**
+ * One-order Sim1 verification of DTC CANCEL_REPLACE_ORDER (Type 204) before enabling
+ * OVN_PROFIT_LOCK_USE_CANCEL_REPLACE=true (JOB J146, R1 / hr-027).
+ *
+ * DO NOT run automatically in tests or CI. Run manually by Claude/user at deploy with
+ * Sim1 active and the market open:
+ *   set -a; . config/dtc-accounts/sim1.env; set +a
+ *   node scripts/verify_sim1_cancel_replace.mjs --confirm [--symbol MNQZ6.CME] [--price 10000]
+ *
+ * What it does:
+ *   1. Connects an isolated DtcClient using DTC_HOST/DTC_PORT/DTC_USERNAME/DTC_PASSWORD/DTC_TRADE_ACCOUNT.
+ *      (Attaches client.on('error', ...) per docs/SIERRA_CHART_NOTES.md so Type=600 doesn't throw.)
+ *   2. Submits ONE harmless far-away BUY LIMIT order (default price far below market, e.g. 10000.00, qty=1, DAY).
+ *   3. Waits for ORDER_UPDATE OPEN + ServerOrderID.
+ *   4. Calls dtcClient.cancelReplaceOrder() to move Price1 up by +1.00 pt (still far below market).
+ *   5. Logs the raw ORDER_UPDATE responses (OrderUpdateReason=7 COMPLETE or 10 REJECTED, OrderStatus, Price1).
+ *   6. Immediately cancels the test order and verifies terminal CANCELED before disconnecting.
+ */
+import dotenv from 'dotenv';
+import { DtcClient, ORDER_STATUS, ORDER_UPDATE_REASON } from '../server/services/sierraChart/dtcClient.js';
+import { resolveMnqFrontMonthSymbolFromEnv } from '../server/services/sierraChart/contractSymbol.js';
+
+dotenv.config();
+
+function arg(name, fallback = null) {
+  const idx = process.argv.indexOf(name);
+  return idx > 0 && process.argv[idx + 1] ? process.argv[idx + 1] : fallback;
+}
+
+async function main() {
+  if (!process.argv.includes('--confirm')) {
+    console.log('Dry guard: pass --confirm to send ONE harmless far-away BUY LIMIT order on Sim1, cancel-replace +1.00pt, and cancel.');
+    console.log('Required env: DTC_HOST, DTC_PORT, DTC_TRADE_ACCOUNT (load config/dtc-accounts/sim1.env).');
+    process.exit(0);
+  }
+  const host = process.env.DTC_HOST;
+  const port = process.env.DTC_PORT ? parseInt(process.env.DTC_PORT, 10) : null;
+  const tradeAccount = process.env.DTC_TRADE_ACCOUNT || '';
+  if (!host || !port || !tradeAccount) {
+    throw new Error('DTC_HOST, DTC_PORT, and DTC_TRADE_ACCOUNT must be set (e.g. source config/dtc-accounts/sim1.env).');
+  }
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' });
+  const symbol = arg('--symbol', resolveMnqFrontMonthSymbolFromEnv(today).orderSymbol);
+  const price1 = Number(arg('--price', '10000'));
+  if (!Number.isFinite(price1) || price1 <= 0) throw new Error('Invalid --price');
+
+  const client = new DtcClient({
+    host,
+    port,
+    username: process.env.DTC_USERNAME || '',
+    password: process.env.DTC_PASSWORD || '',
+    tradeAccount,
+    clientName: 'j146-cancel-replace-verify',
+  });
+  client.on('error', (err) => {
+    if (/Type=600/.test(err.message)) return;
+    console.error('[dtcClient error]', err.message);
+  });
+
+  const cid = `VERIFY-CR-${Date.now()}`;
+  const updates = [];
+  let serverOrderId = null;
+  let stage = 'WAIT_OPEN';
+
+  const waitUntil = (pred, timeoutMs, label) => new Promise((resolve, reject) => {
+    const t = setTimeout(() => {
+      client.off('orderUpdate', onUpd);
+      reject(new Error(`Timeout waiting for ${label}`));
+    }, timeoutMs);
+    const onUpd = (m) => {
+      if (m.ClientOrderID !== cid) return;
+      updates.push(m);
+      console.log('[ORDER_UPDATE]', JSON.stringify({
+        stage,
+        ClientOrderID: m.ClientOrderID,
+        ServerOrderID: m.ServerOrderID,
+        OrderStatus: m.OrderStatus,
+        OrderUpdateReason: m.OrderUpdateReason,
+        Price1: m.Price1,
+        InfoText: m.InfoText,
+      }));
+      if (m.ServerOrderID) serverOrderId = m.ServerOrderID;
+      if (pred(m)) {
+        clearTimeout(t);
+        client.off('orderUpdate', onUpd);
+        resolve(m);
+      }
+    };
+    client.on('orderUpdate', onUpd);
+  });
+
+  await client.connect();
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error('Logon timeout')), 10000);
+    client.once('logon', (m) => {
+      clearTimeout(t);
+      if (m.Result !== 1) reject(new Error(`Logon failed: ${m.ResultText}`));
+      else resolve(m);
+    });
+  });
+
+  try {
+    console.log(`Submitting BUY LIMIT ${symbol} @ ${price1} on ${tradeAccount} cid=${cid}`);
+    const openWait = waitUntil((m) => m.OrderStatus === ORDER_STATUS.OPEN && !!m.ServerOrderID, 10000, 'OPEN');
+    client.submitOrder({
+      symbol,
+      exchange: '',
+      side: 'BUY',
+      orderType: 'LIMIT',
+      quantity: 1,
+      price1,
+      timeInForce: 'DAY',
+      clientOrderId: cid,
+      tradeAccount,
+      freeFormText: 'J146 CR VERIFY',
+    });
+    await openWait;
+
+    stage = 'WAIT_CANCEL_REPLACE';
+    const newPrice = price1 + 1.0;
+    console.log(`Sending cancelReplaceOrder -> Price1=${newPrice} ServerOrderID=${serverOrderId}`);
+    const crWait = waitUntil(
+      (m) => m.OrderUpdateReason === ORDER_UPDATE_REASON.ORDER_CANCEL_REPLACE_COMPLETE
+        || m.OrderUpdateReason === ORDER_UPDATE_REASON.ORDER_CANCEL_REPLACE_REJECTED,
+      10000,
+      'CANCEL_REPLACE result'
+    );
+    client.cancelReplaceOrder({
+      serverOrderId,
+      clientOrderId: cid,
+      price1: newPrice,
+      quantity: 0,
+      tradeAccount,
+    });
+    const crRes = await crWait;
+    console.log('CancelReplace verdict:', crRes.OrderUpdateReason === 7 ? 'COMPLETE (7)' : `REJECTED (${crRes.OrderUpdateReason})`);
+  } finally {
+    if (serverOrderId) {
+      stage = 'WAIT_CANCEL';
+      const cancelWait = waitUntil((m) => m.OrderStatus === ORDER_STATUS.CANCELED || m.OrderStatus === ORDER_STATUS.REJECTED, 10000, 'CANCELED').catch(() => null);
+      client.cancelOrder({ serverOrderId, clientOrderId: cid });
+      await cancelWait;
+    }
+    client.disconnect('verify complete');
+  }
+}
+
+main().catch((err) => { console.error(err); process.exit(1); });
