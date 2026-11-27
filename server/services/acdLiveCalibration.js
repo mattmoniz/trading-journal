@@ -23,15 +23,20 @@ export async function getOrVolBaseline20d(tradeDate) {
   const cached = getCached(tradeDate, 'orVolBaseline20d', DAY_CACHE_TTL);
   if (cached != null) return cached;
   const res = await query(`
+    -- FIXED 2026-11-27 (J123 finding): the 20 dates were any calendar dates with bars, so Sundays (Globex-only, no 09:30-09:44 bars)
+    -- took ~3 of the 20 slots and the mean used ~17 days. Dates now come from the OR window itself (a true 20 sessions), and both
+    -- ts bounds are given (cv-009: price_bars_primary is a VIEW; the upper-bound-only form took ~1.2 s vs ~0.15 s).
+    -- Effect at the change: 2026-11-27 baseline 63,721 (n=17) -> 62,595 (n=20), about -2%.
     WITH dates AS (
       SELECT DISTINCT ts::date as dt FROM price_bars_primary
-      WHERE symbol='NQ' AND ts::date < $1
+      WHERE symbol='NQ' AND ts >= ($1::date - 60) AND ts < $1::date
+        AND EXTRACT(hour FROM ts)*60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 584
       ORDER BY dt DESC LIMIT 20
     )
     SELECT AVG(daily_vol) as avg_or_vol FROM (
       SELECT ts::date as dt, SUM(COALESCE(bid_volume,0) + COALESCE(ask_volume,0)) as daily_vol
       FROM price_bars_primary
-      WHERE symbol='NQ' AND ts::date IN (SELECT dt FROM dates)
+      WHERE symbol='NQ' AND ts >= ($1::date - 60) AND ts < $1::date AND ts::date IN (SELECT dt FROM dates)
         AND EXTRACT(hour FROM ts)*60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 584
       GROUP BY ts::date
     ) per_day

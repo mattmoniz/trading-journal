@@ -9,6 +9,7 @@
 import os
 import sys
 import tempfile
+import subprocess
 import unittest
 
 import numpy as np
@@ -432,26 +433,12 @@ class TestSetupPriorityConflicts(unittest.TestCase):
             )
             cur = conn.cursor()
             for d in sample_dates:
-                # Exact SQL from server/services/acdLiveCalibration.js getOrVolBaseline20d
-                cur.execute(
-                    """
-                    WITH dates AS (
-                      SELECT DISTINCT ts::date as dt FROM price_bars_primary
-                      WHERE symbol='NQ' AND ts::date < %s
-                      ORDER BY dt DESC LIMIT 20
-                    )
-                    SELECT AVG(daily_vol) as avg_or_vol FROM (
-                      SELECT ts::date as dt, SUM(COALESCE(bid_volume,0) + COALESCE(ask_volume,0)) as daily_vol
-                      FROM price_bars_primary
-                      WHERE symbol='NQ' AND ts::date IN (SELECT dt FROM dates)
-                        AND EXTRACT(hour FROM ts)*60 + EXTRACT(minute FROM ts) BETWEEN 570 AND 584
-                      GROUP BY ts::date
-                    ) per_day
-                    """,
-                    (d,),
-                )
-                sql_val = float(cur.fetchone()[0])
-                py_val = SPC.compute_window_baseline_20d(bars_df, d, 570, 584, metric_col='bid_ask_vol', lookback=20)
+                # The REAL live function (hr-022), not a hand-copied SQL string: a copy kept passing after the live query changed (2026-11-27).
+                out = subprocess.run(['node', '-e', "import('./server/services/acdLiveCalibration.js').then(async m => { console.log('VAL=' + await m.getOrVolBaseline20d(process.argv[1])); process.exit(0); })", d],
+                                     cwd=SPC.ROOT, capture_output=True, text=True, timeout=60)
+                sql_val = float([ln for ln in out.stdout.splitlines() if ln.startswith('VAL=')][0][4:])
+                # live function since 2026-11-27 = the latest 20 prior sessions WITH opening-window bars (require_window_dates=True)
+                py_val = SPC.compute_window_baseline_20d(bars_df, d, 570, 584, metric_col='bid_ask_vol', lookback=20, require_window_dates=True)
                 self.assertIsNotNone(py_val)
                 self.assertAlmostEqual(py_val, sql_val, places=4, msg=f'Mismatch vs getOrVolBaseline20d on {d}')
 

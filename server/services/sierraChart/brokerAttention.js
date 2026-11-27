@@ -32,7 +32,7 @@ const KINDS = {
   ENTRIES_BLOCKED_BY_DATA_GAP: {
     title: 'New entries are being refused by the daily-loss check because trade data is missing -- NOT because the loss limit was reached',
     steps: [
-      'Real losses are not the cause. The check cannot confirm today\'s P&L because a trade is missing a price or broker P&L.',
+      'Real losses are not the cause. The check cannot confirm this session\'s P&L because a trade is missing a price or broker P&L.',
       'Tell Claude "entries blocked by data gap" -- it will find the trade and repair it. Nothing needs to be done in Sierra Chart.',
     ],
   },
