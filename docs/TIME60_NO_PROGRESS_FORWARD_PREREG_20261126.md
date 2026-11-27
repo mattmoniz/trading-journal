@@ -33,3 +33,9 @@ User idea 2026-11-26: "it might need to be a triggered standard deviation time."
 - B_K10_M010 (secondary): sigma_elapsed >= 1.0, same traction condition (78 exits, +$3,891, H2 95th pct).
 - CAVEAT recorded up front: the 0.10 x risk traction condition was chosen in J113 on the SAME history, so J115's second half is not fully independent of that choice. Only the forward read counts.
 Read: same date / trigger as above, ONE FORWARD look with tests = 3 (L60_NO_FAV_010, B_K20_M010, B_K10_M010), Holm across the 3; same PASS rule per rule, plus head-to-head on shared exits. Before ANY live or Sim1 use of a passing rule: an independent recompute of its forward numbers (not the J115 engine), then the user's go.
+
+## Amendment 2 (2026-11-26 ~20:20 ET, before the first forward session; user: "I want to keep an eye on it against all setups as we go")
+- The rule stays applied to ALL eligible setups (no family exemptions now).
+- The read reports the volatility-clock rules PER SETUP FAMILY and per session (RTH / Globex): exits, winners cut, losers saved, $ effect. This split is DESCRIPTIVE; families with fewer than 20 forward exits are labelled "too few to judge".
+- Watched in advance because history pointed to it (J116 recheck, 2026-07-09..11-25): OPEN_DRIVE (3 exits, -$641, 2 winners cut: a momentum setup that can need time after the open). A family exemption (e.g. momentum setups designed to wait) may only be adopted from FORWARD data, by a later pre-registered amendment, never from this history.
+- The Monitor keeps showing counts only (blind) until the read.
