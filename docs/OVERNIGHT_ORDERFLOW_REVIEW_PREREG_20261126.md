@@ -89,3 +89,21 @@ Re-derive from raw data and recompute each result with all `OVERNIGHT_ORDERFLOW_
 
 ## Execution note (2026-11-26, Claude)
 Hydrogen ran out of quota after writing this prereg (J119 exit 3). Claude ran the core of it directly (co-010): look 567, script scripts/fire_sim/review_ovn_orderflow_20261126.py, claim ovn_orderflow_review_20261126; attribution questions (Q3) were answered by J120. Result: only 15 fires since 2026-07-09, so every cell is far below N=20; see OPEN_THREADS 2026-11-26 ~19:00.
+
+---
+
+## 5. Appended Full Review Results (2026-11-26, Hydrogen J119 Completion — Look `#569`)
+
+*(Register note: row `196` was assigned to NQ/ES Lead-Lag; J119 is logged at Register row `197`.)*
+
+- **Q1 (`2026-07-09..2026-11-25`, `fire_sim` `LIVE`):** Verified Claude's `15` fires (`0` `ACTIVE`, `15` `SHADOW`, `0` broker fills; `14` `B0`-taken `+$623.50`, `1` `DAY_BENCHED` `-$803.00` on `2026-11-24`). `LONG` (`N=7`): `-$3,193.00` (`B0` `6`: `-$2,390.00`); `SHORT` (`N=8`): `+$3,013.50`; `actual_pnl` `-$348.50` (`-$23.23/tr`), `dollars_R` `-$258.50`. Stop `400` pts (`$800` = `40%` of `$2k` prop DD; `2026-10-26` carried `700` pts = `$1,400` pre-cap); median hold `811m` overlapping median `7` (max `19`) `B0` trades; top-5 abs share `56.1%`; `2026-11-26` extra non-blind fire (`id=185499`, `LONG`): `-$354.50` `LIVE`.
+- **Q2 Extended Non-Sealed History (`2023-03-01..2025-05-16` `N=17` + `2026-06-15..2026-11-25` `N=48`, total `N=65`):**
+  - Pooled (`1`-tick slip): `+$11,598.50` (`+$178.44/tr`, `53.8%` WR, `p=0.032`; `J102` `+$12,335.00`). Concentrated in `2026` (`N=48 >= 20`: `+$11,171.50` = `+$232.74/tr`, `58.3%` WR, `p=0.018`) vs `pre-seal` (`N=17 < 20`: `+$427.00` = `+$25.12/tr`, `41.2%` WR).
+  - `N >= 20` cells: **`NON_HIGH_VIX` (`N=23`, `+$8,040.00` = `+$349.57/tr`, `65.2%` WR, `CI80 [+$145.08, +$551.48]`, `p=0.007`)** vs `HIGH_VIX` (`N=42`, `+$3,558.50` = `+$84.73/tr`, `47.6%` WR, `p=0.237`); **`SHORT` (`N=34`, `+$8,302.50` = `+$244.19/tr`, `p=0.044`)** vs **`LONG` (`N=31`, `+$3,296.00` = `+$106.32/tr`, `p=0.212`)**; **`SHORT|HIGH_VIX` (`N=21`, `+$2,991.00` = `+$142.43/tr`)** vs **`LONG|HIGH_VIX` (`N=21`, `+$567.50` = `+$27.02/tr`, `pre +$1,504` / `post -$936.50`)**; **`BALANCE` prior day (`N=33`, `+$33.24/tr`)**; **`HIGH_GT_P05` range (`N=31`, `+$138.98/tr`)** vs **`NORMAL` (`N=20`, `+$55.88/tr`)**. Notable `THIN N < 20` leads: `TREND` prior day (`N=18`, `+$509.17/tr`, `77.8%` WR, `p=0.0035`), `MID_33_67` VIX (`N=18`, `+$434.42/tr`, `72.2%` WR, `p=0.0035`), `Wed` (`N=9`, `-$351.56/tr`).
+- **Q3 Exact Attribution:** Fully reconciled with `J120` (`B0` `-$5,153.70` -> ex-OVN `-$5,817.20`, high-VIX loss `-$4,327.05 -> -$1,862.05`, `B5` delta `+$3,932.05 -> +$1,467.05`; `T1_q75` Cas Nov `-$3,457.80 -> -$1,202.30`; `B_K20_M010` OVN net `+$2,156.50` (`52.6%` Fixed / `54.0%` Cas), ex-OVN `H2` `+$78.50` / `+$280.50`).
+- **Q4 Prop Sizing & Candidate Rules (`R1..R3`, Holm `alpha=0.10`, lead-only):**
+  - `B0` `simulate_prop_eval`: `8` busts / `2` passes (`1,000`-seed bootstrap `first_attempt P(bust)=81.7%`).
+  - `R1_EXCLUDE_OVN_OF_PROP`: **`DOESN'T WORK`** on `B0` EV (`delta -$663.50`, `17.5th` pct placebo, `p_holm=0.52`, `6b/0p`, bootstrap first-attempt `P(bust)=88.6%`). Tier 2 `sim1_only` already keeps `SHORT` out of `B2` (`p95_loss $804 > $400`), while `LONG` is already Tier 3 `quarantine`.
+  - `R2_SKIP_OVN_OF_HIGH_VIX`: **`CAN'T TELL YET`** (`B0` replay `dis=37`, `delta +$2,465.00`, `CI80 [-$1,531, +$6,492]`, `p_holm=0.40`, `5b/1p`, `P(bust)=82.4%`; **failed on `N=65` reconstruction**: `-$3,558.50` slip / `-$4,317.50` J102).
+  - `R3_SKIP_OVN_OF_LONG_HIGH_VIX`: **`CAN'T TELL YET`** (`B0` replay `dis=18 < 20`, `H1=0 / H2=+$2,868.50`, `CI80 [+$1,643, +$4,093]`, `p_holm=0.0225`, `96th` OVN placebo, `7b/2p`, `P(bust)=79.7%`; on `N=65` reconstruction `LONG|HIGH_VIX` was `+$567.50` `+$27/tr` — `pre +$1,504 / post -$936.50`).
+  - **Bottom Line:** Keeping `OVERNIGHT_ORDERFLOW` as-is (`SHADOW` live, Tier 2 `sim1_only` / Tier 3 `quarantine`, `B5` forward stand-down on `HIGH` VIX1D/VIX) does NOT hurt the app; no live changes needed.
