@@ -58,6 +58,17 @@ FEATURE_COLS = [
     'fade_gap', 'cont_gap',
 ]
 
+VIX_V1_TO_V2 = {
+    'vix_level': 'vix_level_v2',
+    'vix_chg_1d': 'vix_chg_1d_v2',
+    'vix1d_vix_pct60': 'vix1d_vix_pct60_v2',
+    'fade_vix_z20': 'fade_vix_z20_v2',
+    'cont_vix_z20': 'cont_vix_z20_v2',
+    'fade_vix1d_ratio': 'fade_vix1d_ratio_v2',
+    'cont_vix1d_ratio': 'cont_vix1d_ratio_v2',
+}
+FEATURE_COLS_V2 = [VIX_V1_TO_V2.get(c, c) for c in FEATURE_COLS]
+
 
 def assert_no_sealed_dates(dates, label='dates'):
     """Raise ValueError if any date falls in the sealed window 2025-05-17..2026-06-14."""
@@ -319,10 +330,17 @@ def build_macro_features_for_session(eff_session_date, sess, sources):
 
 
 def prepare_all_fires(window_end=WINDOW_END):
-    """Load clean simulable fires with direction-split unit_dir and L2 would_lock flags."""
+    """Load clean simulable fires with direction-split unit_dir, blind masking, and L2 would_lock flags."""
+    import tournament as T
+
     SD.WINDOW_END = window_end
     d = SD.prepare_fires()
     assert_no_sealed_dates(d['eff_session_date'], label='fires')
+    bmask = T.compute_blind_mask(d)
+    if bmask.any():
+        d = d[~bmask].reset_index(drop=True)
+    if T.compute_blind_mask(d).any():
+        raise ValueError('BLIND FORWARD TEST VIOLATION in prepare_all_fires')
     d['dir'] = np.where(
         d['setup_type'].astype(str).str.contains('_LONG'),
         'LONG',
@@ -427,6 +445,8 @@ def build_unit_day_panel(fires_df, sources):
             mac = macro_cache[(d_str, sess)]
             vix_z = mac['vix_z20'] if np.isfinite(mac['vix_z20']) else 0.0
             vix_r = mac['vix1d_vix_ratio'] if np.isfinite(mac['vix1d_vix_ratio']) else 1.0
+            vix_z_v2 = mac['vix_z20_v2'] if np.isfinite(mac['vix_z20_v2']) else 0.0
+            vix_r_v2 = mac['vix1d_vix_ratio_v2'] if np.isfinite(mac['vix1d_vix_ratio_v2']) else 1.0
             prev_rng = mac['prev_rth_range_adr20'] if np.isfinite(mac['prev_rth_range_adr20']) else 1.0
             gap = mac['overnight_gap_adr20']
 
@@ -459,6 +479,9 @@ def build_unit_day_panel(fires_df, sources):
                 'vix_level': mac['vix_level'],
                 'vix_chg_1d': mac['vix_chg_1d'],
                 'vix1d_vix_pct60': mac['vix1d_vix_pct60'],
+                'vix_level_v2': mac['vix_level_v2'],
+                'vix_chg_1d_v2': mac['vix_chg_1d_v2'],
+                'vix1d_vix_pct60_v2': mac['vix1d_vix_pct60_v2'],
                 'vol5_adr20': mac['vol5_adr20'],
                 'glx_range_adr20': mac['glx_range_adr20'],
                 'open_vs_va': mac['open_vs_va'],
@@ -466,6 +489,10 @@ def build_unit_day_panel(fires_df, sources):
                 'cont_vix_z20': is_cont * vix_z,
                 'fade_vix1d_ratio': is_fade * vix_r,
                 'cont_vix1d_ratio': is_cont * vix_r,
+                'fade_vix_z20_v2': is_fade * vix_z_v2,
+                'cont_vix_z20_v2': is_cont * vix_z_v2,
+                'fade_vix1d_ratio_v2': is_fade * vix_r_v2,
+                'cont_vix1d_ratio_v2': is_cont * vix_r_v2,
                 'fade_prev_range': is_fade * prev_rng,
                 'cont_prev_range': is_cont * prev_rng,
                 'fade_gap': is_fade * gap,
@@ -518,8 +545,9 @@ def apply_hysteresis(panel_oos, p_col, lo_col, hi_col):
     return out
 
 
-def run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS):
+def run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS, feature_cols=None):
     """Weekly expanding-window walk-forward with strict training exit_abs < week_start GLX cutoff."""
+    fcols = list(feature_cols) if feature_cols is not None else FEATURE_COLS
     assert_no_sealed_dates(panel['eff_session_date'], label='walk-forward panel')
     all_dates = sorted(panel['eff_session_date'].astype(str).unique())
     if len(all_dates) <= warmup_sessions:
@@ -558,9 +586,9 @@ def run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS):
         if len(tr) < 30 or tr['y_bin'].nunique() < 2 or len(te) == 0:
             continue
 
-        X_tr = tr[FEATURE_COLS].values
+        X_tr = tr[fcols].values
         y_tr = tr['y_bin'].values
-        X_te = te[FEATURE_COLS].values
+        X_te = te[fcols].values
 
         m_log = make_logistic_model()
         m_log.fit(X_tr, y_tr)
@@ -702,17 +730,21 @@ def summarize_unit(unit_name, g, group_col='unit_dir'):
     }
 
 
-def log_explore_look(tests_count):
+def log_explore_look(
+    tests_count,
+    ref='engine_b_ml_20261125_explore_v1',
+    label='J86 Engine B-ML day-level walk-forward explore (L2 logistic + shallow GBM challenger)',
+    prereg='docs/ENGINE_B_ML_PREREG_20261125.md',
+):
     """Log ONE EXPLORE look via scripts/msm/log_look.mjs in MAIN_ROOT."""
-    ref = 'engine_b_ml_20261125_explore_v1'
     payload = {
         'family': 'engine_b_ml_20261125',
         'dataWindow': f'{WINDOW_START}..{WINDOW_END}',
         'kind': 'EXPLORE',
         'tests': int(tests_count),
-        'label': 'J86 Engine B-ML day-level walk-forward explore (L2 logistic + shallow GBM challenger)',
+        'label': label,
         'script': 'scripts/fire_sim/engine_b_ml.py',
-        'prereg': 'docs/ENGINE_B_ML_PREREG_20261125.md',
+        'prereg': prereg,
         'ref': ref,
     }
     log_js = os.path.join(MAIN_ROOT, 'scripts', 'msm', 'log_look.mjs')
@@ -722,8 +754,323 @@ def log_explore_look(tests_count):
     return json.loads(r.stdout.strip().splitlines()[-1])
 
 
-def run_shadow_next():
-    """Write next session's per-unit ML call to MAIN_ROOT/scratch/onoff_journal/ml_decisions.jsonl."""
+def day_blocked_ci_and_jackknife(dates, delta_vals, n_boot=2000, seed=42):
+    """Compute day-clustered sum delta, day-blocked CI80/CI95, p_boot, and leave-best-day-out jackknife."""
+    s = pd.Series(np.asarray(delta_vals, dtype=float)).groupby(pd.Series(dates).astype(str).values, sort=True).sum()
+    day_d = s.values.astype(float)
+    g_days = int(len(day_d))
+    tot = float(day_d.sum())
+    if g_days == 0:
+        return {'n_days': 0, 'delta': 0.0, 'ci80': None, 'ci95': None, 'p_boot': None, 'jackknife_delta': None}
+    best_idx = int(np.argmax(day_d))
+    best_day_date = str(s.index[best_idx])
+    best_day_delta = float(day_d[best_idx])
+    jk = float(tot - best_day_delta) if g_days >= 2 else None
+    if g_days >= 2:
+        rng = np.random.default_rng(seed)
+        idx = rng.integers(0, g_days, size=(n_boot, g_days))
+        boots = day_d[idx].sum(axis=1)
+        ci80 = [round(float(x), 2) for x in np.percentile(boots, [10.0, 90.0])]
+        ci95 = [round(float(x), 2) for x in np.percentile(boots, [2.5, 97.5])]
+        p_boot = round(float((1 + np.sum(boots <= 0.0)) / (n_boot + 1)), 4)
+    else:
+        ci80, ci95, p_boot = None, None, None
+    return {
+        'n_days': g_days,
+        'delta': round(tot, 2),
+        'ci80': ci80,
+        'ci95': ci95,
+        'p_boot': p_boot,
+        'jackknife_delta': round(jk, 2) if jk is not None else None,
+        'best_day_date': best_day_date,
+        'best_day_delta': round(best_day_delta, 2),
+    }
+
+
+def _summarize_arm(name, pnl_arr, on_arr, oos_df, placebo_draws=N_PLACEBO_DRAWS):
+    """Summarize an arm across ALL_POOLED, H1, H2, DD, day-blocked CI/JK vs ALWAYS_ON and vs SIMPLE_RULE."""
+    dates = oos_df['eff_session_date'].astype(str).values
+    a0_arr = oos_df['day_pnl'].values.astype(float)
+    sim_arr = oos_df['simple_pnl'].values.astype(float)
+    h1_m = dates <= H1_END
+    h2_m = dates >= H2_START
+
+    d_df = pd.DataFrame({'d': dates, 'pnl': pnl_arr, 'a0': a0_arr, 'sim': sim_arr})
+    d_agg = d_df.groupby('d', sort=True).sum()
+    net = float(d_agg['pnl'].sum())
+    a0 = float(d_agg['a0'].sum())
+    sim = float(d_agg['sim'].sum())
+    a0_dd = ib._equity_stats(d_agg['a0'])['max_drawdown']
+    arm_dd = ib._equity_stats(d_agg['pnl'])['max_drawdown']
+    dd_red = round((a0_dd - arm_dd) / a0_dd * 100.0, 1) if a0_dd > 0 else 0.0
+
+    h1_d_a0 = round(float(pnl_arr[h1_m].sum() - a0_arr[h1_m].sum()), 2)
+    h2_d_a0 = round(float(pnl_arr[h2_m].sum() - a0_arr[h2_m].sum()), 2)
+    h1_d_sim = round(float(pnl_arr[h1_m].sum() - sim_arr[h1_m].sum()), 2)
+    h2_d_sim = round(float(pnl_arr[h2_m].sum() - sim_arr[h2_m].sum()), 2)
+
+    ci_a0 = day_blocked_ci_and_jackknife(dates, pnl_arr - a0_arr)
+    ci_sim = day_blocked_ci_and_jackknife(dates, pnl_arr - sim_arr)
+    on_share = round(float(np.mean(on_arr)), 3) if on_arr is not None else 1.0
+
+    # Unit-day placebo count: how many powered unit_dir (n_fires >= 60, h1>=20, h2>=20) beat 90th pct
+    powered_total = 0
+    powered_90 = 0
+    if on_arr is not None:
+        tmp = oos_df[['unit_dir', 'eff_session_date', 'n_fires', 'day_pnl']].copy()
+        tmp['on'] = np.asarray(on_arr, dtype=bool)
+        for _, ug in tmp.groupby('unit_dir', sort=False):
+            ud = ug['eff_session_date'].astype(str)
+            if (ud <= H1_END).sum() >= 20 and (ud >= H2_START).sum() >= 20 and int(ug['n_fires'].sum()) >= 60:
+                powered_total += 1
+                pct = SD.day_placebo_pct(ug['day_pnl'].values, ug['on'].values, n_draws=placebo_draws)
+                if pct is not None and pct >= 90.0:
+                    powered_90 += 1
+
+    return {
+        'arm': name,
+        'net': round(net, 2),
+        'max_dd': round(arm_dd, 2),
+        'dd_red_vs_a0_pct': dd_red,
+        'on_share': on_share,
+        'delta_vs_a0': round(net - a0, 2),
+        'h1_delta_vs_a0': h1_d_a0,
+        'h2_delta_vs_a0': h2_d_a0,
+        'ci_vs_a0': ci_a0,
+        'delta_vs_simple': round(net - sim, 2),
+        'h1_delta_vs_simple': h1_d_sim,
+        'h2_delta_vs_simple': h2_d_sim,
+        'ci_vs_simple': ci_sim,
+        'powered_units_p90': f'{powered_90}/{powered_total}',
+    }
+
+
+def compare_to_b0_day_switch(fires_df, oos_v2):
+    """Compare ML v2/v1 & SIMPLE_RULE to tournament B0 day switch (s2) on the exact same OOS population."""
+    import adaptive_switch as AS
+    import tournament as T
+
+    all_days = sorted(fires_df['eff_session_date'].astype(str).unique())
+    oos_dates = sorted(oos_v2['eff_session_date'].astype(str).unique())
+    oos_f = fires_df[fires_df['eff_session_date'].astype(str).isin(oos_dates)].copy().reset_index(drop=True)
+
+    # 1. Standalone day-switch layer comparison on exact OOS fires (no intraday brake / DLL)
+    s2_all_mask = AS.run_s2_day_switch(fires_df, all_days, k_scale=T.S2_K_SCALE, cap_at_s1=T.S2_CAP_AT_S1)
+    s2_map = {}
+    for udir, d_str, m in zip(fires_df['unit_dir'].astype(str), fires_df['eff_session_date'].astype(str), s2_all_mask):
+        s2_map[(udir, d_str)] = bool(m)
+
+    b0_ds_on = np.array([s2_map[(r.unit_dir, str(r.eff_session_date))] for r in oos_v2.itertuples()], dtype=bool)
+    b0_ds_pnl = np.where(b0_ds_on, oos_v2['day_pnl'].values.astype(float), 0.0)
+
+    # 2. Full B0 book replay on OOS fires vs B0 with day_switch replaced by ML_GBM_V2 / ML_LOGISTIC_V2 / ML_GBM_V1 / SIMPLE_RULE
+    unit_stats = T.compute_causal_unit_stats_by_day(fires_df, all_days=all_days)
+    sig_class_map = T.build_sig_class_mix_map(fires_df)
+    bmask_oos = T.compute_blind_mask(oos_f)
+
+    # Precompute B0 baseline on oos_f (using full fires_df s2 state carried into OOS, then simulate_book on oos_f)
+    b0_spec = dict(T.DEFAULT_CHAMPION_SPEC)
+    b0_taken = T.simulate_book(
+        oos_f, all_days, b0_spec, unit_stats,
+        sig_class_map=sig_class_map, blind_mask=bmask_oos,
+    )
+    b0_y = np.where(b0_taken, oos_f['y'].values.astype(float), 0.0)
+    b0_dd = ib._equity_stats(pd.Series(b0_y).groupby(oos_f['eff_session_date'].astype(str)).sum())['max_drawdown']
+
+    def _replay_book_with_day_map(label, on_col):
+        on_map = {(r.unit_dir, str(r.eff_session_date)): bool(getattr(r, on_col)) for r in oos_v2.itertuples()}
+        is_ex = np.array([T.is_exempt_frozen_setup(st) for st in oos_f['setup_type']], dtype=bool)
+        day_ok = np.array([on_map.get((r.unit_dir, str(r.eff_session_date)), True) for r in oos_f.itertuples()], dtype=bool)
+        elig = day_ok | is_ex
+        spec_no_ds = dict(b0_spec, day_switch='none')
+        sub_taken = np.zeros(len(oos_f), dtype=bool)
+        if elig.any():
+            sub_df = oos_f[elig].copy().reset_index(drop=True)
+            sub_m = T.simulate_book(
+                sub_df, all_days, spec_no_ds, unit_stats,
+                sig_class_map=sig_class_map, blind_mask=T.compute_blind_mask(sub_df),
+            )
+            sub_taken[elig] = sub_m
+        sub_y = np.where(sub_taken, oos_f['y'].values.astype(float), 0.0)
+        sub_dd = ib._equity_stats(pd.Series(sub_y).groupby(oos_f['eff_session_date'].astype(str)).sum())['max_drawdown']
+        sc = T.score_challenger_vs_champion(oos_f, sub_taken, b0_taken, b0_dd, sub_dd)
+        h1_f = oos_f['eff_session_date'].astype(str).values <= H1_END
+        h2_f = oos_f['eff_session_date'].astype(str).values >= H2_START
+        return {
+            'arm': label,
+            'net': round(float(sub_y.sum()), 2),
+            'max_dd': round(float(sub_dd), 2),
+            'b0_net': round(float(b0_y.sum()), 2),
+            'b0_max_dd': round(float(b0_dd), 2),
+            'h1_delta_vs_b0': round(float(sub_y[h1_f].sum() - b0_y[h1_f].sum()), 2),
+            'h2_delta_vs_b0': round(float(sub_y[h2_f].sum() - b0_y[h2_f].sum()), 2),
+            'vs_b0': sc,
+        }
+
+    # Also score B0 (exact S2 via simulate_book) vs standalone S2 day switch
+    b0_s2_standalone = _summarize_arm('B0_DAY_SWITCH_S2', b0_ds_pnl, b0_ds_on, oos_v2)
+    book_comparisons = [
+        _replay_book_with_day_map('B0_WITH_ML_GBM_V2', 'gbm_v2_on'),
+        _replay_book_with_day_map('B0_WITH_ML_LOGISTIC_V2', 'log_v2_on'),
+        _replay_book_with_day_map('B0_WITH_ML_GBM_V1', 'gbm_on'),
+        _replay_book_with_day_map('B0_WITH_SIMPLE_RULE', 'simple_on'),
+    ]
+    return {
+        'b0_day_switch_standalone': b0_s2_standalone,
+        'b0_ds_on': b0_ds_on,
+        'b0_ds_pnl': b0_ds_pnl,
+        'book_comparisons': book_comparisons,
+    }
+
+
+def run_explore_v2(look_id=None):
+    """J132: Refit Engine B-ML on v2 VIX inputs & corrected simulator labels, compare against frozen v1, simple rule, placebo, and B0."""
+    fires = prepare_all_fires(window_end=WINDOW_END)
+    if (fires['eff_session_date'].astype(str) >= '2026-11-27').any():
+        raise ValueError('DATE GUARD VIOLATION: fires >= 2026-11-27')
+    sources = load_macro_sources(bar_start=BACKFILL_MIN, bar_end='2026-12-01')
+    panel = build_unit_day_panel(fires, sources)
+
+    n_units = int(panel['unit_dir'].nunique())
+    if look_id is not None:
+        look_res = {'id': int(look_id)}
+    else:
+        look_res = log_explore_look(
+            tests_count=n_units * 2,
+            ref='engine_b_ml_20261125_v2_explore',
+            label='J132 Engine B-ML v2 refit on v2 VIX + corrected simulator labels (L2 logistic + shallow GBM)',
+            prereg='docs/ENGINE_B_ML_PREREG_20261125.md#amendment-a4-j132--v2-vix-inputs--corrected-simulator-labels-2026-11-27',
+        )
+    print(f'Logged explore look: {look_res}', flush=True)
+
+    oos_v1, last_log_v1 = run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS, feature_cols=FEATURE_COLS)
+    oos_v2, last_log_v2 = run_walk_forward(panel, warmup_sessions=WARMUP_SESSIONS, feature_cols=FEATURE_COLS_V2)
+
+    # Verify identical OOS rows
+    if len(oos_v1) != len(oos_v2) or not (oos_v1['unit_dir'].values == oos_v2['unit_dir'].values).all() or not (oos_v1['eff_session_date'].values == oos_v2['eff_session_date'].values).all():
+        raise RuntimeError('OOS row mismatch between v1 and v2 walk-forward!')
+
+    oos = compute_comparators(fires, oos_v1)
+    oos['p_log_v2'] = oos_v2['p_log'].values
+    oos['p_gbm_v2'] = oos_v2['p_gbm'].values
+    oos['log_v2_on'] = oos_v2['ml_on'].values
+    oos['gbm_v2_on'] = oos_v2['gbm_on'].values
+    oos['log_v2_pnl'] = np.where(oos['log_v2_on'], oos['day_pnl'], 0.0)
+    oos['gbm_v2_pnl'] = np.where(oos['gbm_v2_on'], oos['day_pnl'], 0.0)
+    oos['gbm_v2_plus_off_pnl'] = np.where(oos['gbm_v2_on'], oos['off_day_pnl'], 0.0)
+    oos['log_v2_plus_off_pnl'] = np.where(oos['log_v2_on'], oos['off_day_pnl'], 0.0)
+
+    b0_cmp = compare_to_b0_day_switch(fires, oos)
+    oos['b0_ds_on'] = b0_cmp['b0_ds_on']
+    oos['b0_ds_pnl'] = b0_cmp['b0_ds_pnl']
+
+    arms = [
+        _summarize_arm('ALWAYS_ON', oos['day_pnl'].values, np.ones(len(oos), dtype=bool), oos),
+        _summarize_arm('SIMPLE_RULE_W5C5U7', oos['simple_pnl'].values, oos['simple_on'].values, oos),
+        b0_cmp['b0_day_switch_standalone'],
+        _summarize_arm('ML_LOGISTIC_V1_FROZEN', oos['ml_pnl'].values, oos['ml_on'].values, oos),
+        _summarize_arm('ML_GBM_V1_FROZEN', oos['gbm_pnl'].values, oos['gbm_on'].values, oos),
+        _summarize_arm('ML_LOGISTIC_V2', oos['log_v2_pnl'].values, oos['log_v2_on'].values, oos),
+        _summarize_arm('ML_GBM_V2', oos['gbm_v2_pnl'].values, oos['gbm_v2_on'].values, oos),
+        _summarize_arm('OFF_FOR_DAY', oos['off_day_pnl'].values, None, oos),
+        _summarize_arm('ML_GBM_V2_PLUS_OFF_FOR_DAY', oos['gbm_v2_plus_off_pnl'].values, oos['gbm_v2_on'].values, oos),
+        _summarize_arm('ML_LOG_V2_PLUS_OFF_FOR_DAY', oos['log_v2_plus_off_pnl'].values, oos['log_v2_on'].values, oos),
+    ]
+
+    # Agreement & paired v2 vs v1 / v2 vs B0_DS
+    dates = oos['eff_session_date'].astype(str).values
+    paired = {
+        'gbm_v2_vs_gbm_v1': day_blocked_ci_and_jackknife(dates, oos['gbm_v2_pnl'].values - oos['gbm_pnl'].values),
+        'log_v2_vs_log_v1': day_blocked_ci_and_jackknife(dates, oos['log_v2_pnl'].values - oos['ml_pnl'].values),
+        'gbm_v2_vs_b0_ds': day_blocked_ci_and_jackknife(dates, oos['gbm_v2_pnl'].values - oos['b0_ds_pnl'].values),
+        'log_v2_vs_b0_ds': day_blocked_ci_and_jackknife(dates, oos['log_v2_pnl'].values - oos['b0_ds_pnl'].values),
+        'gbm_agreement_v1_v2': round(float((oos['gbm_on'].values == oos['gbm_v2_on'].values).mean()), 4),
+        'log_agreement_v1_v2': round(float((oos['ml_on'].values == oos['log_v2_on'].values).mean()), 4),
+    }
+
+    # Unit-dir breakdown for GBM_V2
+    unit_dir_rows = []
+    for u, g in oos.groupby('unit_dir', sort=True):
+        g = g.reset_index(drop=True)
+        ud = g['eff_session_date'].astype(str)
+        h1_m = ud <= H1_END
+        h2_m = ud >= H2_START
+        a0 = float(g['day_pnl'].sum())
+        sim = float(g['simple_pnl'].sum())
+        gv2 = float(g['gbm_v2_pnl'].sum())
+        gv1 = float(g['gbm_pnl'].sum())
+        pct = SD.day_placebo_pct(g['day_pnl'].values, g['gbm_v2_on'].values, n_draws=N_PLACEBO_DRAWS)
+        unit_dir_rows.append({
+            'unit_dir': u,
+            'n_fires': int(g['n_fires'].sum()),
+            'n_days': int(g['eff_session_date'].nunique()),
+            'h1_days': int(h1_m.sum()),
+            'h2_days': int(h2_m.sum()),
+            'always_on': round(a0, 2),
+            'simple_rule': round(sim, 2),
+            'ml_gbm_v1': round(gv1, 2),
+            'ml_gbm_v2': round(gv2, 2),
+            'delta_vs_a0': round(gv2 - a0, 2),
+            'delta_vs_simple': round(gv2 - sim, 2),
+            'h1_delta_vs_a0': round(float(g.loc[h1_m, 'gbm_v2_pnl'].sum() - g.loc[h1_m, 'day_pnl'].sum()), 2),
+            'h2_delta_vs_a0': round(float(g.loc[h2_m, 'gbm_v2_pnl'].sum() - g.loc[h2_m, 'day_pnl'].sum()), 2),
+            'placebo_pct': pct,
+            'on_share': round(float(g['gbm_v2_on'].mean()), 2),
+        })
+
+    # Calibration deciles for p_gbm_v2 and p_log_v2
+    def _cal(col):
+        dec_s = pd.qcut(oos[col], 10, labels=False, duplicates='drop')
+        res = []
+        for dec, g in oos.groupby(dec_s, sort=True):
+            res.append({
+                'decile': int(dec),
+                'n': int(len(g)),
+                'mean_p_hat': round(float(g[col].mean()), 4),
+                'emp_pos_rate': round(float(g['y_bin'].mean()), 4),
+                'mean_day_pnl': round(float(g['day_pnl'].mean()), 2),
+            })
+        return res
+
+    coefs_v2 = {}
+    if last_log_v2 is not None:
+        w = last_log_v2.named_steps['clf'].coef_[0]
+        coefs_v2 = {c: round(float(v), 4) for c, v in sorted(zip(FEATURE_COLS_V2, w), key=lambda x: -abs(x[1]))}
+
+    out_dir = os.path.join(ROOT, 'reports')
+    os.makedirs(out_dir, exist_ok=True)
+    out_path = os.path.join(out_dir, 'engine_b_ml_v2_explore_2026-11-27.json')
+    payload = {
+        'prereg': 'docs/ENGINE_B_ML_PREREG_20261125.md#amendment-a4-j132--v2-vix-inputs--corrected-simulator-labels-2026-11-27',
+        'look': look_res,
+        'window': f'{WINDOW_START}..{WINDOW_END}',
+        'oos_window': f"{oos['eff_session_date'].min()}..{oos['eff_session_date'].max()}",
+        'n_oos_sessions': int(oos['eff_session_date'].nunique()),
+        'n_oos_obs': int(len(oos)),
+        'n_oos_fires': int(oos['n_fires'].sum()),
+        'arms': arms,
+        'paired': paired,
+        'b0_book_comparisons': b0_cmp['book_comparisons'],
+        'unit_dir_gbm_v2': unit_dir_rows,
+        'calibration_gbm_v2': _cal('p_gbm_v2'),
+        'calibration_log_v2': _cal('p_log_v2'),
+        'logistic_v2_coefs': coefs_v2,
+    }
+    with open(out_path, 'w') as f:
+        json.dump(payload, f, indent=2)
+    print(f'Wrote {out_path} (sessions={payload["n_oos_sessions"]}, obs={payload["n_oos_obs"]}, fires={payload["n_oos_fires"]})')
+    for a in arms:
+        print(
+            f"  {a['arm']:26s} | net=${a['net']:+9.2f} | dA0=${a['delta_vs_a0']:+8.2f} "
+            f"(H1=${a['h1_delta_vs_a0']:+7.2f}, H2=${a['h2_delta_vs_a0']:+7.2f}) | "
+            f"dSim=${a['delta_vs_simple']:+8.2f} (H1=${a['h1_delta_vs_simple']:+7.2f}, H2=${a['h2_delta_vs_simple']:+7.2f}) | "
+            f"on={a['on_share']:.2f} | p90={a['powered_units_p90']}"
+        )
+    return payload
+
+
+def run_shadow_next(ml_path=None):
+    """Write next session's per-unit ML call (frozen v1 + new v2 keys) to ml_decisions.jsonl."""
     today = dt.date.today().isoformat()
     fires = prepare_all_fires(window_end=today)
     if len(fires) == 0:
@@ -748,6 +1095,19 @@ def run_shadow_next():
     g_lo = float(np.quantile(pg_tr, 0.45))
     g_hi = float(np.quantile(pg_tr, 0.55))
 
+    # J132 v2 models (new keys only; never overwrite frozen v1 models)
+    m_log_v2 = make_logistic_model()
+    m_log_v2.fit(tr[FEATURE_COLS_V2].values, tr['y_bin'].values)
+    p_tr_v2 = m_log_v2.predict_proba(tr[FEATURE_COLS_V2].values)[:, 1]
+    p_lo_v2 = float(np.quantile(p_tr_v2, 0.45))
+    p_hi_v2 = float(np.quantile(p_tr_v2, 0.55))
+
+    m_gbm_v2 = make_gbm_model()
+    m_gbm_v2.fit(tr[FEATURE_COLS_V2].values, tr['y_bin'].values)
+    pg_tr_v2 = m_gbm_v2.predict_proba(tr[FEATURE_COLS_V2].values)[:, 1]
+    g_lo_v2 = float(np.quantile(pg_tr_v2, 0.45))
+    g_hi_v2 = float(np.quantile(pg_tr_v2, 0.55))
+
     # Load rule decisions for agrees_with_rule
     dd_path = os.path.join(MAIN_ROOT, 'scratch', 'onoff_journal', 'decisions_by_direction.jsonl')
     rule_map = {}
@@ -759,9 +1119,12 @@ def run_shadow_next():
                     rule_map[(rec['unit'], rec['session_date'])] = rec['state']
 
     # Build dummy target rows for every active unit_dir in last 45 days (matching onoff_shadow_journal.py)
-    out_dir = os.path.join(MAIN_ROOT, 'scratch', 'onoff_journal')
-    os.makedirs(out_dir, exist_ok=True)
-    ml_path = os.path.join(out_dir, 'ml_decisions.jsonl')
+    if ml_path is None:
+        out_dir = os.path.join(MAIN_ROOT, 'scratch', 'onoff_journal')
+        os.makedirs(out_dir, exist_ok=True)
+        ml_path = os.path.join(out_dir, 'ml_decisions.jsonl')
+    else:
+        os.makedirs(os.path.dirname(os.path.abspath(ml_path)), exist_ok=True)
     have = OSJ.load_keys(ml_path, lambda r: (r['unit'], r['session_date']))
 
     # Append dummy row per unit_dir and recompute causal features for target
@@ -786,10 +1149,14 @@ def run_shadow_next():
     target_rows = aug_panel[aug_panel['eff_session_date'].astype(str) == target].copy()
     target_rows['p_hat'] = m_log.predict_proba(target_rows[FEATURE_COLS].values)[:, 1]
     target_rows['p_gbm'] = m_gbm.predict_proba(target_rows[FEATURE_COLS].values)[:, 1]
+    target_rows['p_hat_v2'] = m_log_v2.predict_proba(target_rows[FEATURE_COLS_V2].values)[:, 1]
+    target_rows['p_gbm_v2'] = m_gbm_v2.predict_proba(target_rows[FEATURE_COLS_V2].values)[:, 1]
 
     # Previous ML state from prior ml_decisions.jsonl if present
     prev_state = {}
     prev_gbm = {}
+    prev_log_v2 = {}
+    prev_gbm_v2 = {}
     if os.path.exists(ml_path):
         with open(ml_path) as f:
             for line in f:
@@ -799,6 +1166,10 @@ def run_shadow_next():
                         prev_state[rec['unit']] = rec['ml_state']
                         if rec.get('gbm_state'):
                             prev_gbm[rec['unit']] = rec['gbm_state']
+                        if rec.get('log_v2_state'):
+                            prev_log_v2[rec['unit']] = rec['log_v2_state']
+                        if rec.get('gbm_v2_state'):
+                            prev_gbm_v2[rec['unit']] = rec['gbm_v2_state']
 
     n_written = 0
     with open(ml_path, 'a') as fh:
@@ -817,6 +1188,18 @@ def run_shadow_next():
                 gst = 'ON'
             elif pg <= g_lo:
                 gst = 'BENCHED'
+            p_v2 = float(r.p_hat_v2)
+            st_v2 = prev_log_v2.get(r.unit_dir, 'ON')
+            if p_v2 >= p_hi_v2:
+                st_v2 = 'ON'
+            elif p_v2 <= p_lo_v2:
+                st_v2 = 'BENCHED'
+            pg_v2 = float(r.p_gbm_v2)
+            gst_v2 = prev_gbm_v2.get(r.unit_dir, 'ON')
+            if pg_v2 >= g_hi_v2:
+                gst_v2 = 'ON'
+            elif pg_v2 <= g_lo_v2:
+                gst_v2 = 'BENCHED'
             rule_st = rule_map.get((r.unit_dir, target))
             rec = {
                 'session_date': target,
@@ -832,6 +1215,15 @@ def run_shadow_next():
                 'gbm_state': gst,
                 'gbm_p_lo': round(g_lo, 4),
                 'gbm_p_hi': round(g_hi, 4),
+                'log_v2_p_hat': round(p_v2, 4),
+                'log_v2_state': st_v2,
+                'log_v2_p_lo': round(p_lo_v2, 4),
+                'log_v2_p_hi': round(p_hi_v2, 4),
+                'gbm_v2_p_hat': round(pg_v2, 4),
+                'gbm_v2_state': gst_v2,
+                'gbm_v2_p_lo': round(g_lo_v2, 4),
+                'gbm_v2_p_hi': round(g_hi_v2, 4),
+                'vix_version': 'v2',
                 'decided_at': dt.datetime.now().isoformat(timespec='seconds'),
                 'source': 'engine_b_ml --shadow-next (shadow; no orders)',
             }
@@ -843,9 +1235,14 @@ def run_shadow_next():
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--shadow-next', action='store_true', help='Write next session shadow ML calls to ml_decisions.jsonl')
+    ap.add_argument('--run-explore-v2', action='store_true', help='J132: run v2 VIX + corrected sim explore and compare vs v1/simple/placebo/B0')
+    ap.add_argument('--look-id', type=int, default=None, help='Reuse an already-logged look id for this run')
     args = ap.parse_args()
     if args.shadow_next:
         run_shadow_next()
+        return
+    if args.run_explore_v2:
+        run_explore_v2(look_id=args.look_id)
         return
 
     fires = prepare_all_fires(window_end=WINDOW_END)
