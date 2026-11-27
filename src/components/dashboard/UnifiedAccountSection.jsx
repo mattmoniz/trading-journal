@@ -169,7 +169,7 @@ const chipStyle = (active) => ({
   color: active ? '#e0f2fe' : MC.muted,
 });
 
-export default function UnifiedAccountSection({ unified, sim1Switch, tournament }) {
+export default function UnifiedAccountSection({ unified, sim1Switch, tournament, hideTournament = false }) {
   const [layers, setLayers] = useState({ 1: true, 2: true, 4: false, 8: true, 16: true });
   const [exitOn, setExitOn] = useState(false);
   const [exitKey, setExitKey] = useState('');
@@ -531,7 +531,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
             />
             <Legend wrapperStyle={{ fontSize: 12 }} />
             <ReferenceLine y={0} stroke={MC.muted} strokeDasharray="3 3" />
-            <Line type="monotone" dataKey="allOn" name="Every setup" stroke="#64748b" strokeWidth={1.5} dot={false} isAnimationActive={false} />
+            <Line type="monotone" dataKey="allOn" name="Every setup" stroke="#94a3b8" strokeWidth={1.5} dot={false} isAnimationActive={false} />
             <Line type="monotone" dataKey="unified" name="With models" stroke="#38bdf8" strokeWidth={2} dot={false} isAnimationActive={false} />
           </LineChart>
         </ResponsiveContainer>
@@ -605,7 +605,7 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament 
         </DetailsToggle>
       )}
 
-      <TournamentPanel tournament={tournament} range={range} />
+      {!hideTournament && <TournamentPanel tournament={tournament} range={range} />}
 
       {unified.note && (
         <div style={{ ...smallText, fontSize: 11.5, marginTop: 6 }}>{unified.note}</div>
