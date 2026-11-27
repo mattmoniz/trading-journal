@@ -15,6 +15,7 @@ import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx
 import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
 import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
 import ModelHistorySection from '../components/dashboard/ModelHistorySection.jsx';
+import OvnLockForwardSection from '../components/dashboard/OvnLockForwardSection.jsx';
 import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
 import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
 import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
@@ -41,6 +42,7 @@ const CARD_ROUTE_MAP = {
   'ss-box': ['models', 'fires'],
   'vx-box': ['models', 'history'],
   'mh-box': ['models', 'history'],
+  'ovnlock-box': ['models', 'history'],
   'tw-box': ['models', 'history'],
   'hs-box': ['health', 'now'],
   'do-box': ['health', 'now'],
@@ -406,6 +408,7 @@ export default function LearningMonitorView() {
         <div style={{ display: modelsSub === 'history' ? 'block' : 'none' }}>
           <div id="vx-box"><VxRegimeTagsSection board={lm?.vxRegimeTags} /></div>
           <div id="mh-box"><ModelHistorySection board={lm?.modelHistory} /></div>
+          <div id="ovnlock-box"><OvnLockForwardSection board={lm?.ovnLockForward} /></div>
           <div id="tw-box"><TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} /></div>
         </div>
       </div>

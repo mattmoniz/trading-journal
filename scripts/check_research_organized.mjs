@@ -47,6 +47,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'ua-tourn-box': 'onoffShadow.tournament (split out of ua-box by J134; next steps = tournament row 187 + the tournament queue in scripts/fire_sim/tournament.py)',
   'do-box': 'not a monitor: the morning day-outlook readout (VIX1D/VIX flag, register row 163); its decisions live in the ODTE / B5 rows',
   'parked-box': 'not a monitor: a list of parked research; each line links to its register row, which holds the reopen trigger (co-025)',
+  'ovnlock-box': 'ovnLockForward (J140 compact card on Models -> History; its (i) sheet holds the frozen J138 rule and the row 207 next-step tree from scripts/lib/ovnLockForwardSummary.mjs)',
   'dc-levels': 'details of dc-box', 'oa-nights': 'details of oa-box', 'tell-alarms': 'Tell tab: integrity alarms, an alert not a test', 'tell-status': 'Tell tab: detector status, not a test',
 };
 const page = await read('server/public/quick-check.html');
