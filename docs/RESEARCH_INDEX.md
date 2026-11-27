@@ -1474,8 +1474,8 @@ Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 
 ## PROFIT_CAPTURE_PREREG_20261127
 Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setups: prereg DRAFT (2026-11-27)
-- Looks (2): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27)
-- Claims: none recorded against this doc
+- Looks (5): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #594 long_hold_profit_lock_20261127 (EXPLORE, 60 tests, 2026-11-27)
+- Claims: `slow_day_lock_20261127`, `long_hold_profit_lock_20261127`
 
 ## VX_500V_EXTREME_PREREG_20261127
 VX 500V extreme (ROC band break + bar-duration extreme, + book Ratio forward) as an NQ exit / trigger: prereg DRAFT (2026-11-27)

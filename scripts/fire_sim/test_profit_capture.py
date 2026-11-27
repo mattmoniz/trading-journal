@@ -163,6 +163,104 @@ class TestProfitCapture(unittest.TestCase):
         self.assertAlmostEqual(ra['t_exit'], rb['t_exit'])
         self.assertAlmostEqual(ra['dollars'], rb['dollars'])
 
+    def test_delayed_trail_never_moves_stop_during_30m_delay(self):
+        # Long entry 100.0, stop 80.0, trigger 20.0, f=0.50, delay=1800s.
+        # At t=60s: px=130 (+30 >= 20 -> t_trigger=60s; immediate lock would be 115).
+        # At t=600s (inside 30m delay): px=110 (< 115, > 80) -> must NOT stop out!
+        # At t=1860s (t_trigger + 1800s): px=140 (peak=40) -> lock arms at 120.
+        # At t=1900s: px=119 (< 120) -> LOCK_STOP_HIT at 1900s.
+        sec = np.array([1.0, 60.0, 600.0, 1860.0, 1900.0, 2000.0])
+        px = np.array([100.0, 130.0, 110.0, 140.0, 119.0, 160.0])
+        band = FILLS.live_band(0.0)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 3000.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='DELAYED_TRAIL', delay_s=1800.0,
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_trigger'], 60.0)
+        self.assertAlmostEqual(res['t_exit'], 1900.0)
+        self.assertTrue(res['lock_armed'])
+
+    def test_delayed_trail_s2_breakeven_floor_during_delay(self):
+        # Same setup, dips to 100.5 (< entry + 1.0 = 101.0) at t=600s during 30m delay.
+        # Primary DELAYED_TRAIL survives; s2 (be_floor_during_delay=True) stops out at t=600s.
+        sec = np.array([1.0, 60.0, 600.0, 1860.0, 2000.0])
+        px = np.array([100.0, 130.0, 100.5, 140.0, 150.0])
+        band = FILLS.live_band(0.0)
+        r_pri = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 3000.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='DELAYED_TRAIL', delay_s=1800.0,
+            be_floor_during_delay=False,
+        )
+        r_s2 = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 3000.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='DELAYED_TRAIL', delay_s=1800.0,
+            be_floor_during_delay=True,
+        )
+        self.assertEqual(r_pri['outcome'], 'TIME_EXPIRED')
+        self.assertEqual(r_s2['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(r_s2['t_exit'], 600.0)
+        self.assertFalse(r_s2['lock_armed'])
+
+    def test_delayed_trail_lock_never_loosens_cv035(self):
+        # At t=60s: px=130 -> trigger. At t=1860s: px=140 -> lock arms at 120.
+        # At t=1920s: px=125 (< peak 40) -> lock stays 120. At t=1950s: px=119 -> LOCK_STOP_HIT.
+        sec = np.array([1.0, 60.0, 1860.0, 1920.0, 1950.0, 2000.0])
+        px = np.array([100.0, 130.0, 140.0, 125.0, 119.0, 150.0])
+        band = FILLS.live_band(0.0)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 3000.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='DELAYED_TRAIL', delay_s=1800.0,
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_exit'], 1950.0)
+
+    def test_delayed_trail_gap_past_lock_fills_next_tick_cv030(self):
+        # At t=60s: px=130 -> trigger. At t=1860s: px=140 -> lock arms at 120.
+        # At t=1861s: gaps to 105 (< 120) -> fills at 105 - slip!
+        sec = np.array([1.0, 60.0, 1860.0, 1861.0, 2000.0])
+        px = np.array([100.0, 130.0, 140.0, 105.0, 130.0])
+        band = FILLS.live_band(0.0)
+        slip = band.slip(True)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 3000.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='DELAYED_TRAIL', delay_s=1800.0,
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_exit'], 1861.0)
+        self.assertAlmostEqual(res['exit'], 105.0 - slip)
+
+    def test_delayed_trail_fixed_target_exits_at_t1_if_hit_first(self):
+        # Fixed target t1=135.0. Trigger=20.0 hit at t=60s (px=130).
+        # At t=120s (inside 30m delay): px=136 (>= t1 + thr) -> must exit at TARGET_HIT (135.0)!
+        sec = np.array([1.0, 60.0, 120.0, 1860.0, 2000.0])
+        px = np.array([100.0, 130.0, 136.0, 150.0, 160.0])
+        band = FILLS.live_band(0.0)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 3000.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='DELAYED_TRAIL', delay_s=1800.0, t1=135.0,
+        )
+        self.assertEqual(res['outcome'], 'TARGET_HIT')
+        self.assertAlmostEqual(res['t_exit'], 120.0)
+        self.assertAlmostEqual(res['exit'], 135.0)
+
+    def test_delayed_trail_poison_future_bar_and_entry_parity(self):
+        sec = np.array([1.0, 5.0, 60.0, 1860.0, 1900.0, 2000.0])
+        px_a = np.array([100.0, 99.5, 130.0, 140.0, 119.0, 160.0])
+        px_b = np.array([100.0, 99.5, 130.0, 140.0, 119.0, 9999.0])
+        band = FILLS.live_band(0.0)
+        r0 = PC.simulate_timed_profit_lock(sec, px_a, 0.0, 3000.0, 1, 99.0, 101.0, 80.0, band, rth=True, mode='BASELINE')
+        r1 = PC.simulate_timed_profit_lock(sec, px_a, 0.0, 3000.0, 1, 99.0, 101.0, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='TRAIL_LOCK')
+        ra = PC.simulate_timed_profit_lock(sec, px_a, 0.0, 3000.0, 1, 99.0, 101.0, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='DELAYED_TRAIL', delay_s=1800.0)
+        rb = PC.simulate_timed_profit_lock(sec, px_b, 0.0, 3000.0, 1, 99.0, 101.0, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='DELAYED_TRAIL', delay_s=1800.0)
+        rs2 = PC.simulate_timed_profit_lock(sec, px_a, 0.0, 3000.0, 1, 99.0, 101.0, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='DELAYED_TRAIL', delay_s=1800.0, be_floor_during_delay=True)
+        for r in (r1, ra, rb, rs2):
+            self.assertAlmostEqual(r0['entry'], r['entry'])
+            self.assertAlmostEqual(r0['t_entry'], r['t_entry'])
+        self.assertAlmostEqual(ra['t_trigger'], rb['t_trigger'])
+        self.assertAlmostEqual(ra['t_exit'], rb['t_exit'])
+        self.assertAlmostEqual(ra['dollars'], rb['dollars'])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
