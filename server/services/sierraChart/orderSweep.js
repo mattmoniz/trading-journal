@@ -184,7 +184,32 @@ export function wantsMarketEntry(row) {
  * continues to the next row (a single bad row must never block the rest of the poll, and
  * must never silently disappear either -- see the loud-logging note below).
  */
-export async function sweepRealOrders(dtcClient) {
+// Coalescing lock (2026-11-27, J128 lead 2; cv-046 / cv-122 pattern). Before this, the 15 s server poll, the end-of-pass
+// sweep in acd.js and any event-driven request could run sweepRealOrders concurrently; the one-entry-per-setup and
+// one-live-exit indexes stopped duplicate ORDERS, but escalation / exit steps could still interleave. Now: one sweep at a
+// time; a request that arrives while one runs is folded into ONE follow-up sweep that starts after it (so a row inserted
+// mid-sweep is never missed and requests never pile up). The in-flight promise is stored BEFORE it can settle (cv-122).
+let sweepInFlight = null;
+let sweepRerunRequested = false;
+export function sweepRealOrders(dtcClient) {
+  if (sweepInFlight) { sweepRerunRequested = true; return sweepInFlight; }
+  const run = (async () => {
+    try {
+      do {
+        sweepRerunRequested = false;
+        await sweepRealOrdersOnce(dtcClient);
+      } while (sweepRerunRequested);
+    } finally {
+      sweepInFlight = null;
+    }
+  })();
+  sweepInFlight = run;
+  return run;
+}
+/** Test hook: whether a sweep is running now. */
+export function isSweepInFlight() { return sweepInFlight !== null; }
+
+async function sweepRealOrdersOnce(dtcClient) {
   // DB-only (needs no broker connection), so it runs even when the DTC link is down.
   await sweepUnknownPnl().catch((err) => console.error('[sierraChart.orderSweep] unknown-P&L sweep failed:', err));
   if (!dtcClient || !dtcClient.isLive()) return; // not connected/logged-on/live -- nothing to do this poll

@@ -1326,5 +1326,38 @@ await scenario('J100 strategyOrderCore skips (vacuum/turn) -> SHADOW row (GUARD_
   assert.deepEqual(dt, { resolution: 'TIME_EXPIRED', method: 'TURN_HOLD30', pnl: 20, exitPx: 29988 });
 });
 
+await scenario('J128 1: sweepRealOrders coalesces overlapping calls (one at a time, one folded rerun)', async () => {
+  let liveChecks = 0;
+  const slowFake = { isLive() { liveChecks++; return false; } };   // not live: each pass does the DB-only unknown-P&L sweep, then checks isLive once
+  assert.equal(sweepMod.isSweepInFlight(), false);
+  const p1 = sweepMod.sweepRealOrders(slowFake);
+  const p2 = sweepMod.sweepRealOrders(slowFake);
+  const p3 = sweepMod.sweepRealOrders(slowFake);
+  assert.equal(p1, p2, 'second call returns the in-flight promise');
+  assert.equal(p2, p3, 'third call returns the in-flight promise');
+  assert.equal(sweepMod.isSweepInFlight(), true);
+  await p1;
+  assert.equal(liveChecks, 2, 'exactly two passes: the first plus ONE folded rerun for the two overlapping requests');
+  assert.equal(sweepMod.isSweepInFlight(), false, 'lock released after the run');
+  await sweepMod.sweepRealOrders(slowFake);
+  assert.equal(liveChecks, 3, 'a later call runs a fresh single pass');
+});
+
+await scenario('J128 2: tell immediateSweep is off by default, requests one coalesced sweep, never throws', async () => {
+  const tell = await imp('server/services/amtTellOrders.js');
+  assert.equal(tell.AMT_TELL_ORDERS.immediateSweep, false, 'shipped OFF until review + the user go');
+  let calls = 0;
+  await tell.requestImmediateSweep(1, { sweepFn: async () => { calls++; }, clientFn: () => ({}) });
+  assert.equal(calls, 1);
+  await tell.requestImmediateSweep(2, { sweepFn: async () => { throw new Error('boom'); }, clientFn: () => ({}) });   // swallowed: the next poll places the order
+  let liveChecks = 0;
+  const fake = { isLive() { liveChecks++; return false; } };
+  const poll = sweepMod.sweepRealOrders(fake);                                   // a poll sweep is running ...
+  await tell.requestImmediateSweep(3, { sweepFn: sweepMod.sweepRealOrders, clientFn: () => fake });   // ... the tell's request folds into it
+  await poll;
+  assert.equal(liveChecks, 2, 'the request became one rerun after the running sweep, not a concurrent sweep');
+  assert.equal(sweepMod.isSweepInFlight(), false);
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

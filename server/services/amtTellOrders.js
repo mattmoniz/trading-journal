@@ -25,7 +25,11 @@ import { getSim1StepdownState } from './setupEligibility.js';
 // own order goes out. maxFlipsPerDay and the parity check are automatic stops; the first 5 live flips are a checkpoint for the user (docs/OPEN_THREADS.md).
 // PAUSED UNTIL FURTHER NOTICE (user, 2026-11-10 ~11:40 ET: "pause it until further notice"): enabled:false = the kill switch, no new tell orders; the detector, the shadow books and the exit management of any open row keep running. To resume: set true,
 // delete the manual-pause row in amt_tell_alarms (kind AMT_STUCK_ACTIVE, detail manual_pause) and restart the server (the restart disarms the Sierra switch: re-arm only on the user's go). Logged as OPEN_DECISION amt_tell_orders_paused_20261110.
-export const AMT_TELL_ORDERS = { enabled: true,   // RESUMED 2026-11-18 ~11:20 ET (user: "Can you turn on the tell trade so that the model picks it up")
+// immediateSweep (2026-11-27, J128 lead 2, OFF until review + the user's go): after a live tell row is inserted, request one
+// order sweep at once instead of waiting up to 15 s for the next server poll (J128: AMT_TELL paid -$2.09/trade in that wait,
+// p=0.048, N=64; an immediate sweep was worth ~+$2.65/trade on history). Uses the coalescing sweepRealOrders lock, so it can
+// never run concurrently with the poll's sweep. VACUUM_EXP deliberately does NOT get this (its wait helped it, J128).
+export const AMT_TELL_ORDERS = { enabled: true, immediateSweep: false,   // RESUMED 2026-11-18 ~11:20 ET (user: "Can you turn on the tell trade so that the model picks it up")
   barRule: 'split', book: 'V1', pollMs: 5000, t1PlaceholderDist: 5000, expiresAtET: '15:57:00',
   override: { enabled: true, flip: true, edgeStop: false, waitMs: 20000, maxFlipsPerDay: 2 },
   // Day-state gate (2026-11-09, user: yes to option A; docs/WORKPLAN_20261109.md items F/G): no LONG order while the RTH day state is a LIQUIDATION (dayState.js, replayed over 2023-2026). The
@@ -61,6 +65,15 @@ export function decideEntry(t, ctx) {
 }
 
 /** Pure: how to resolve the active_setups row of a CLOSED tell. orders = { entryFilled, stopFilled, guardShadow? } from order_placements (broker truth) + row origin. */
+/** Fire-and-forget: one coalesced order sweep right after a live tell row exists (immediateSweep flag). Never throws. */
+export function requestImmediateSweep(setupId, { sweepFn = null, clientFn = null } = {}) {
+  return (async () => {
+    const sweep = sweepFn || (await import('./sierraChart/orderSweep.js')).sweepRealOrders;
+    const client = clientFn ? clientFn() : (await import('./sierraChart/connectionManager.js')).getClient();
+    await sweep(client);
+  })().catch((err) => console.error(`[amtTellOrders] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
+}
+
 export function decideExit(t, orders) {
   if (!orders.entryFilled && !orders.guardShadow) return { resolution: 'NOT_FILLED', method: 'TELL_NO_FILL', pnl: null };      // the trade never opened: sweepExits cancels any resting entry, no phantom P&L
   let [resolution, method] = SIM_TO_RESOLUTION[t.exit_reason] || ['TIME_EXPIRED', 'TELL_EOD'];
@@ -202,6 +215,7 @@ async function considerEntries() {
     if (!id) id = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND setup_type = $2 AND fired_at = $3`, [t.trade_date, setupType, entryAt])).rows[0]?.id;   // a crash between insert and link: re-link, never duplicate
     if (!id) { await query(`UPDATE amt_tell_trades SET order_state = 'SKIPPED_DUP' WHERE id = $1`, [t.id]); continue; }
     await query(`UPDATE amt_tell_trades SET active_setup_id = $2, order_state = $3 WHERE id = $1 AND active_setup_id IS NULL`, [t.id, id, orderStateOf(choice.book)]);
+    if (AMT_TELL_ORDERS.immediateSweep) requestImmediateSweep(id);
     state.linked++; console.log(`[amtTellOrders] ${setupType} setup_id=${id} entry ${eff.entry_price} stop ${eff.stop_price} (tell #${t.id}, bar ${t.entry_idx}, book ${choice.book}${choice.book === 'A' ? '' : ' OVERRIDE'})`);
     try { await dropToTimeline({ id, trade_date: t.trade_date, setup_type: setupType, fired_at: entryAt, entry_zone_low: eff.entry_price, stop_level: eff.stop_price, t1_level: t1, t1_label: 'NO_TARGET', resolution: null, historical_win_rate: null, historical_sessions: null, expires_at: expiresAt }); } catch (_) { /* display only */ }
   }
