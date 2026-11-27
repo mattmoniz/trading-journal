@@ -664,11 +664,15 @@ def enrich_intents(intents, paired, fs):
     m_fill = df['exec_state'] == 'FILLED'
     df.loc[m_fill & (df['placed_order_type'] == 'MARKET') & (~df['client_order_id'].astype(str).str.endswith('M')), 'exec_substate'] = 'MARKET_DIRECT'
     df.loc[m_fill & (df['placed_order_type'] == 'LIMIT'), 'exec_substate'] = 'LIMIT_DIRECT'
+    # J131/J133: a collared market entry is a LIMIT marked E<id>C; keep it apart from ordinary resting limits.
+    # (If it escalates at 90 s its client_order_id becomes E<id>M; the collar marker then survives only in order_placements_updates.)
+    df.loc[m_fill & (df['placed_order_type'] == 'LIMIT') & df['client_order_id'].astype(str).str.endswith('C'), 'exec_substate'] = 'MARKET_COLLAR'
     df.loc[m_fill & df['client_order_id'].astype(str).str.endswith('M'), 'exec_substate'] = 'LIMIT_ESCALATED_MARKET'
     df.loc[m_fill & (df['order_status'] == 'CANCELED'), 'exec_substate'] = 'FILLED_STATUS_CANCELED_ANOMALY'
 
     m_unfill = df['exec_state'] == 'PLACED_UNFILLED'
     df.loc[m_unfill & (df['placed_order_type'] == 'LIMIT'), 'exec_substate'] = 'LIMIT_CANCELED_UNFILLED'
+    df.loc[m_unfill & (df['placed_order_type'] == 'LIMIT') & df['client_order_id'].astype(str).str.endswith('C'), 'exec_substate'] = 'MARKET_COLLAR_UNFILLED'
     df.loc[m_unfill & (df['placed_order_type'] == 'MARKET'), 'exec_substate'] = 'MARKET_UNFILLED'
 
     m_not = df['exec_state'] == 'NOT_PLACED'

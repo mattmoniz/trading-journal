@@ -573,9 +573,11 @@ async function processEntryCandidate(dtcClient, row, deps) {
     if (result) console.log(`[sierraChart.orderSweep] placed BRACKET ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
   } else {
     const marketEntry = wantsMarketEntry(row);
+    let guardHealth;   // undefined = the guard did not run; null = it ran but could not read :8906/health
     if (marketEntry && guardApplies(row.setup_type)) {
       const g = await evaluateEntryDriftGuardFn(row, direction);
       if (g.action === 'SKIP') { await applyDriftSkip(row, g); return; }
+      if (g && 'health' in g) guardHealth = g.health;
     }
     let effectiveMarketEntry = marketEntry;
     let effectiveEntryPrice = Number(row.entry_zone_low);
@@ -583,7 +585,8 @@ async function processEntryCandidate(dtcClient, row, deps) {
     let freeFormText = `${row.setup_type} #${row.id} ${String(row.fired_at || '').slice(11, 19)}`;
     let collarInfo = null;
     if (marketEntry && collarEnabled) {
-      const health = await fetchLastTradeFn().catch(() => null);
+      // J133: reuse the drift guard's own :8906/health read (one fetch, one tick for both; a hung health endpoint costs <=1.5 s, not 3 s).
+      const health = guardHealth !== undefined ? guardHealth : await fetchLastTradeFn().catch(() => null);
       const nowMs = typeof collarNowMs === 'function' ? collarNowMs() : Number(collarNowMs);
       const collar = computeMarketEntryCollar({ health, firedAt: row.fired_at, side, nowMs, collarTicks });
       if (collar.useCollar) {

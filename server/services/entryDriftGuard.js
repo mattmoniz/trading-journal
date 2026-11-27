@@ -70,11 +70,12 @@ export async function fetchLastTrade(url = healthUrl()) {
  * Returns { action: 'PLACE' | 'SKIP', reason, r, cut, mode }.
  */
 export async function evaluateEntryDriftGuard(row, direction, { queryFn = query, fetchFn = fetchLastTrade, mode = guardMode(), seed = null } = {}) {
+  let health;   // undefined until fetched (the collar then fetches itself); returned so the J131 market-entry collar reuses this read instead of fetching :8906/health again (J133)
   try {
     const S = seed || loadSeed();
     const hist = (await queryFn(`SELECT r FROM entry_drift_guard_log WHERE r IS NOT NULL ORDER BY checked_at DESC, id DESC LIMIT $1`, [S.window])).rows.map((x) => Number(x.r)).reverse();
     const history = [...S.r, ...hist].slice(-S.window);
-    const health = await fetchFn();
+    health = await fetchFn();
     const fresh = priceFreshness(health, row.fired_at);
     const r = fresh.ok ? riskInflation({ direction, refPx: health.lastPrice, modelPx: row.entry_zone_low, stopPx: row.stop_level }) : null;
     const dec = guardDecision({ r, history, q: S.q, window: S.window });
@@ -83,9 +84,9 @@ export async function evaluateEntryDriftGuard(row, direction, { queryFn = query,
                    VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
       [row.id, row.setup_type, mode, fresh.ok ? Number(health.lastPrice) : null, health?.lastTick ?? null, Number(row.entry_zone_low), Number(row.stop_level), r, dec.cut, S.q, dec.histN, dec.wouldSkip, !fresh.ok, reason, fresh.why]);
     const skip = mode === 'ENFORCE' && dec.wouldSkip;
-    return { action: skip ? 'SKIP' : 'PLACE', reason, r, cut: dec.cut, mode };
+    return { action: skip ? 'SKIP' : 'PLACE', reason, r, cut: dec.cut, mode, health };
   } catch (err) {
     console.error('[entryDriftGuard] evaluation failed:', err.message);
-    return { action: mode === 'ENFORCE' ? 'SKIP' : 'PLACE', reason: `DRIFT_GUARD_ERROR ${err.message}`.slice(0, 200), r: null, cut: null, mode };
+    return { action: mode === 'ENFORCE' ? 'SKIP' : 'PLACE', reason: `DRIFT_GUARD_ERROR ${err.message}`.slice(0, 200), r: null, cut: null, mode, health };
   }
 }

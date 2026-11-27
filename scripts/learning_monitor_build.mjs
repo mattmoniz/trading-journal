@@ -121,7 +121,7 @@ async function main() {
   const race = Object.fromEntries(['ROSTER_LIVE', 'ROSTER_WOULD_BE'].map((k) => [k, passRace(series[k].map((d) => ({ date: d.date, pnl: d.pnlHaircut })))]));
   const passProb = Object.fromEntries(['ROSTER_LIVE', 'ROSTER_WOULD_BE'].map((k) => [k, passProbability(series[k].map((d) => d.pnlHaircut))]));
   const dl = (await query(`SELECT o.submitted_at::date::text d, count(*)::int n, percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (o.submitted_at - s.fired_at)))::float med, percentile_cont(0.9) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (o.submitted_at - s.fired_at)))::float p90
-    FROM order_placements o JOIN active_setups s ON s.id = o.setup_id WHERE o.purpose='ENTRY' AND o.order_type='MARKET' AND o.submitted_at >= '2026-10-05' AND EXTRACT(EPOCH FROM (o.submitted_at - s.fired_at)) BETWEEN 0 AND 3600 GROUP BY 1 ORDER BY 1`)).rows;
+    FROM order_placements o JOIN active_setups s ON s.id = o.setup_id WHERE o.purpose='ENTRY' AND (o.order_type='MARKET' OR o.client_order_id LIKE 'E%C') AND o.submitted_at >= '2026-10-05' AND EXTRACT(EPOCH FROM (o.submitted_at - s.fired_at)) BETWEEN 0 AND 3600 GROUP BY 1 ORDER BY 1`)).rows;
   const bk = (await query(`SELECT count(*)::int n, count(DISTINCT fired_at::date)::int days, min(fired_at::date)::text first, max(fired_at::date)::text last, COALESCE(sum(broker_pnl),0)::float pnl FROM active_setups WHERE origin_status='ACTIVE' AND broker_pnl IS NOT NULL`)).rows[0];
   const sbr = (await query(`SELECT notes FROM performance_audit WHERE signal_type='ROSTER_SCOREBOARD' AND signal_name='CURRENT' ORDER BY run_date DESC, id DESC LIMIT 1`)).rows[0];
   const sb = sbr ? parse(sbr.notes) : null;

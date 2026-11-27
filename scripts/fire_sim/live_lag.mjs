@@ -163,7 +163,7 @@ async function main() {
     FROM order_placements o
     JOIN active_setups a ON a.id = o.setup_id
     WHERE o.purpose = 'ENTRY'
-      AND o.order_type = 'MARKET'
+      AND (o.order_type = 'MARKET' OR o.client_order_id LIKE 'E%C')   -- J131 collared market entries are LIMIT orders marked E<id>C (J133)
       AND o.filled_quantity > 0
       AND o.submitted_at >= $1::timestamp
       AND ($2::timestamp IS NULL OR o.submitted_at < $2::timestamp)
