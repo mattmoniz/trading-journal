@@ -87,9 +87,10 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/hard_rules.md`, anchor = the id
 - Never apply async status updates last-write-wins: terminal states (FILLED) are absorbing and monotonic fields only increase. (hr-067)
 - Keep the full event history (append-only log) for any state derived from an external event stream; a last-message column can't be repaired later. (hr-068)
 - A strict 'unknown broker order' halt is only usable on an account kept free of unrelated resting orders; clear clutter in Sierra, don't soften the halt. (hr-069)
-- price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates (ticks are right); validate bars by tick RTH high/low vs the DB, never by DB volume. (hr-070)
-- Before ./restart.sh check `ps -ef | grep start.sh`: a leftover supervisor from a backgrounded restart spawns a 2nd server. Kill it by PID, ./stop.sh, then one ./start.sh. (hr-071)
-- An on/off, promotion or recovery rule's count floors must scale to each unit's own fire rate; a fixed 20-fires floor starved the tell (benched 369/398 days, J94). (hr-072)
+- price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates; validate bars by tick RTH high/low, never by DB volume. (hr-070)
+- Before ./restart.sh check `ps -ef | grep start.sh`: a leftover supervisor spawns a 2nd server; kill it by PID, ./stop.sh, then one ./start.sh. (hr-071)
+- On/off, promotion or recovery count floors must scale to each unit's own fire rate; a fixed 20-fire floor starved the tell (J94). (hr-072)
+- Trade-prevention gates are ONE family: before changing any, read docs/TRADE_PREVENTION_REGISTER.md and judge it on the combined B0 replay (overlap, order, starvation). (hr-073)
 
 ## Conventions
 
@@ -131,7 +132,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - A negative verdict on a runner/winner-extension finding must cite a specific tested mechanism failure with a number, not analogy to another pipeline. (cv-034)
 - A runner test that can realize less than the trade's banked outcome tests 'gamble the win'; a floor-preserving variant (stop snaps to the secured level) is a separate test. (cv-035)
 - When writing a 'corrected' backtest, diff its candidate-selection logic line by line against the original; a rewrite can silently drop a filter the original had. (cv-036)
-- A two-part shadow tracker (inline + completion pass) copied from a sibling must start its completion bar-walk where the NEW step function's semantics begin, not where the sibling's did. (cv-037)
+- A two-part shadow tracker copied from a sibling must start its completion bar-walk where the NEW step function's semantics begin. (cv-037)
 - Benchmarking bundle size across git worktrees: never symlink `node_modules`; the shared `.vite` cache can contaminate another commit's build output. (cv-038)
 - A percentile bucket boundary (`pct >= t` vs `pct >= t && pct < 1.0`) can split one bucket into two different subpopulations when the reference sample is small. (cv-039)
 - Verify a rebuilt derived table against the convention its source code really uses, not the one you assume (33 of 40 dates looked wrong in `level_prices` but were correct). (cv-040)
@@ -172,7 +173,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Rigor diagnostics are standing: day-clustering (top-5-dates % of N) plus 3-way chronological sign stability run weekly in all 4 pipelines; informational, they do not feed SUPPRESS/PROMOTE. (cv-075)
 - A new setup type writing `active_setups` outside `acd.js` must be wired into FIVE places (resolver, expiry invalidation, timeout prefixes, ...) or generic machinery closes it on its own clock. (cv-076)
 - Share modules instead of reimplementing: rigor/replication diagnostics live in `server/services/rigorDiagnostics.js` (`computeRigor()`/`computeReplication()`); import them. (cv-077)
-- Never write new real-order code for an early-close idea; just mark the row RESOLVED/EXPIRED and let `sweepExits()`/`placeExitOrder()` flatten it with their broker-truth guard. (cv-078)
+- Never write new real-order code for an early-close idea; mark the row RESOLVED/EXPIRED and let `sweepExits()` flatten it. (cv-078)
 - Extract reusable functions and fix duplication on sight, in the same session; a standing practice (user, 2026-09-07), not something to be asked for. (cv-079)
 - When `server/public/*.html` and a React component duplicate a named color/threshold token, verify the NAME resolves to the same value on both sides, not just a coincidental hex. (cv-080)
 - All level-fade suppression flows through `backtest_setup_status.mjs` to `performance_audit` SETUP_STATUS; never hardcode a suppress or day-of-week skip list in `acd.js` (see PROMOTE_ALL_MODE). (cv-081)

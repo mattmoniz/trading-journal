@@ -76,6 +76,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [hr-070](#hr-070) price_bars_primary RTH volume is ~2.7x inflated on some mid-2025 dates (ticks are right); validate bars by tick RTH high/low vs the DB, never by DB volume. (2026-11-03)
 - [hr-071](#hr-071) Before ./restart.sh, check ps -ef | grep start.sh: a leftover supervisor from an earlier backgrounded restart respawns children and makes a 2nd server. Kill by PID, ./stop.sh, one ./start.sh. (hr-071)
 - [hr-072](#hr-072) An on/off, promotion or recovery rule's count floors must scale to each unit's own fire rate; a fixed 20-fires floor starved the tell (benched 369/398 days, J94).
+- [hr-073](#hr-073) Trade-prevention gates are ONE family: before changing any, read docs/TRADE_PREVENTION_REGISTER.md and judge it on the combined B0 replay (overlap, order, starvation).
 
 ---
 
@@ -465,3 +466,9 @@ Found 2026-11-03 while building the hold-out bar files: `price_bars_primary` RTH
 - **An on/off, promotion or recovery rule's count floors must scale to each unit's own fire rate; a fixed 20-fires floor starved the tell (benched 369/398 days, J94).**
 
 2026-11-25, J94 (look 549): the W5/C5/U7 day switch (switch_day_replay.simulate_day_switch) required >= 20 fires in the last 7 active days to un-bench. The AMT tell fires ~2.2/day/direction, so it reached 20 in only 9-18% of 7-day windows; once benched in 2023 it stayed benched 369/398 days and missed +$3k of 2024-25 longs (always-on +$3,400 vs switch -$1,194). Any count floor in an on/off, promotion or recovery rule must scale to the unit's own causal fire rate (J95 S2: floor = max(min, round(k * rolling-60d median fires per window))); test each such rule on the slowest unit it governs.
+
+<a id="hr-073"></a>
+
+- **Trade-prevention gates are ONE family: before changing any, read docs/TRADE_PREVENTION_REGISTER.md and judge it on the combined B0 replay (overlap, order, starvation).**
+
+User directive 2026-11-27: every mechanism that stops, benches, skips or delays a trade (dead zones, suppression, day switch, off-for-the-day, auto-demote, DLL, drift guard, collar, level lock, tell skips, stand-downs) is ONE family. The user's concern: fixing one quietly undoes another, and judging a change alone is myopic. Before changing any of them: read docs/TRADE_PREVENTION_REGISTER.md, list every other gate that sees the same candidates, judge the change on the combined B0 Sim1-parity replay with all live gates in place (with vs without, report overlap with what other gates already removed, net P&L / drawdown / trade count), check order/precedence (hr-064) and starvation (hr-072; J94 the day switch starved the tell), and update the register in the same commit.

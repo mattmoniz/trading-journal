@@ -1,0 +1,67 @@
+# Trade-prevention register (one family, judged together)
+
+Started 2026-11-27 on the user's instruction: every mechanism that stops, benches, skips or delays a trade is ONE family. A change to any one of them is judged with all the others in place, so fixing one cannot quietly undo another. User, 2026-11-27: "I don't want to implement one thing, think it's fine, but we're being myopic in how we're assessing the implications of the decision."
+
+## The rule for any change in this family
+
+1. **Read this register first.** List every other gate that sees the same candidates (same setup family, same session, same time of day).
+2. **Judge the change on the combined book, not alone.** Re-run the B0 Sim1-parity replay (`scripts/fire_sim/unified_account.py`, the tournament's champion) with every LIVE gate below in place, once with the change and once without. Report what the change removes or adds AND which of those trades another gate already removed (overlap), plus the net effect on P&L, drawdown and trade count.
+3. **Check order and precedence** (hr-064, hr-065): a later block silently wins over an earlier allow. Say where in the order the change sits.
+4. **Check starvation:** count floors must scale with each unit's own fire rate (hr-072). A gate stacked on other gates can bench a stream for good (J94: the day switch starved the tell, so the tell was exempted).
+5. **Update this register in the same commit**, and log the change in `docs/MODEL_CHANGELOG.md`.
+
+## Evaluation order (live, Sim1), as of 2026-11-27
+
+Verified in code on 2026-11-27 unless marked (doc).
+
+### A. At signal time (the detector decides whether the row is written ACTIVE or SHADOW)
+| Gate | Where | What it blocks | Status |
+|---|---|---|---|
+| Dead zones: RTH open 9:30-9:34:59, no new entries 16:00-18:00, Globex first 30 min, WEEKLY_OPEN Sunday-Monday window | `acd.js`, `acdShared.js` (cv-055..058) | any new entry in those windows | LIVE |
+| Setup suppression / SHADOW lists | `backtest_setup_status.mjs` -> `performance_audit` SETUP_STATUS (cv-081) | setup types that lost in calibration | LIVE (on Sim1 the switch layer below replaces most of it) |
+| ML live veto | `mlLiveVetoGate.js` | candidates the frozen ML verdict rejects | RETIRED 2026-11-15 (`ML_VETO_GATE = { enabled: false }`; its TAKE picks lost money) |
+| Opening-drive counter-trade gate | `openingDriveGate.js` | 9:31-10:00 fades against a big opening drive | LIVE force-SHADOW (frozen p70) |
+| Entry lookback window | `orderSweep.js` `ENTRY_LOOKBACK_MINUTES` | rows written too long after their signal (restart, bar delay) | LIVE |
+
+### B. Sim1 switch layer (decides which rows may trade today), `server/services/sierraChart/sim1SwitchGate.js`
+| Gate | What it blocks | Status |
+|---|---|---|
+| Day switch S2 (W5/C5/U7, k 0.75, cap 15/20) | benches a family x direction x session for the day (`GUARD_SWITCH_BENCH`) | LIVE since 2026-11-26 |
+| Off for the day | after 2 losses, or a run-over / big loss, in the first 2 resolved signals of a unit-session (`GUARD_SWITCH_OFFDAY`) | LIVE since 2026-11-25 |
+| Auto-demote losers (Sim1 step-down) | demoted setup types (`SIM1_STEPDOWN`, `orderEligibility.js`) | LIVE |
+| Market-mechanics exclusions / capital-exposure overrides | listed types (`MARKET_MECHANICS_SIM1_EXCLUDED`, `CAPITAL_EXPOSURE_OVERRIDE`) | LIVE |
+| Risk-discipline hard gates | cross-direction fast flip, post-win opposite-family reversal, opposite direction already open, same-type refire, opening-drive counter, live time windows | LIVE |
+| Exemptions | AMT_TELL is exempt from the switch (J94); frozen forward-test streams keep their own rules | LIVE |
+
+### C. Order time (`orderSweep.processEntryCandidate`, in this order)
+| Gate | What it blocks | Status |
+|---|---|---|
+| Kill switch / order eligibility | everything when disarmed; demoted types | LIVE |
+| Daily loss limit ($1k, CME-session window) | new entries after realized loss (`GUARD_DLL`) | LIVE (session window since 2026-11-26) |
+| Event blackout | entries around scheduled events (`GUARD_EVENT`) | LIVE |
+| Entry feed freshness (G0) | market entries when the price feed is stale | LIVE |
+| Capacity and direction (`checkEntryGates`) | over 10 concurrent positions; opposite-direction stacking | LIVE |
+| Entry drift guard | market entries whose price drifted past the cut before submit | **LOG_ONLY** (read 1 FAILED 2026-11-15; user 2026-11-27: keep logging) |
+| Market-entry collar | not a block: caps the fill 2 pt through the last trade, falls back to MARKET | BUILT, **OFF** (awaiting user go) |
+
+### D. Strategy-specific skips
+| Gate | What it blocks | Status |
+|---|---|---|
+| Tell order skips (`amtTellOrders.js`) | SKIPPED_LONG_OFF, _DEMOTED, _BUSY, _PRICE, _STALE, _WINDOW, _DUP, _LIQ, _DISARMED, _DISABLED, _BOOKDONE | LIVE |
+| Tell flip override | trades the opposite side on AGAINST fires, max 2 flips/day | LIVE (user kept it 2026-11-27; review at 20 flips) |
+| ODTE_ORB B5 stand-down | no ODTE trade on high VIX1D/VIX days | LIVE |
+| Liquidity pull | demoted to SHADOW, no orders | user 2026-11-24 |
+
+### E. Shadow / forward-only (log what they WOULD block; not live yet)
+| Candidate | Would block | Status |
+|---|---|---|
+| Level lock (Engine A / L2: stop trading a level after it is blown through) | further fires at a broken level | SHADOW journal + random-skip arm (from 2026-11-24); no live server code found 2026-11-27 |
+| Tell bar-speed skip | tell fires on a fast, speeding-up 500V bar | SHADOW tag from 2026-11-27 (row 190) |
+| C2 mechanics skip | fades when participation / 30-min velocity is >0.5 sigma below norm | QUEUED in the tournament |
+| Engine B-ML v2 day switch | ML version of the day switch | SHADOW forward logging from 2026-11-27 (J132) |
+
+## Known interactions (add every new one here)
+- **Day switch vs tell (J94):** the switch starved the tell (benched most days), so the tell was exempted and keeps its own frozen rules.
+- **Off-for-the-day vs DLL:** with the $1k DLL, off-for-the-day helped (-$3,066 vs -$4,087); without the DLL it was a wash. The two overlap.
+- **Drift guard vs collar:** both target entry slippage. The guard checks BEFORE submit (missed the large misses, which happen after submit); the collar caps the fill itself. The collar now reuses the guard's price read (J133). Enforcing the guard on top of the collar would block trades whose risk the collar already caps.
+- **Order matters (hr-064):** a later force-SHADOW or pause silently wins over an earlier allow.
