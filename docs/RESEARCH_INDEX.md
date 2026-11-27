@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-270 documents · 529 looks since 2026-10-25 · 1549 claims since 2026-10-25
+271 documents · 532 looks since 2026-10-25 · 1549 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1472,6 +1472,11 @@ Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 - Claims (1):
   - `mechanics_leads_c2_low_part_vel_fade_skip_20261127` [day_block_bootstrap / PROVISIONAL]: Replay vs B0 (corrected sim): skipping FADE fires when session participation or 30-min velocity is >0.5 sigma below its trailing norm adds +$1,758 on 266 disagreed fires (CI80 [+88, +3,377], jackknife +1,331, Holm p 0.36). Skippin
 
+## PROFIT_CAPTURE_PREREG_20261127
+Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setups: prereg DRAFT (2026-11-27)
+- Looks (2): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27)
+- Claims: none recorded against this doc
+
 ## VX_500V_EXTREME_PREREG_20261127
 VX 500V extreme (ROC band break + bar-duration extreme, + book Ratio forward) as an NQ exit / trigger: prereg DRAFT (2026-11-27)
 - Looks (2): #586 vx_500v_extreme_20261127 (EXPLORE, 8 tests, 2026-11-27); #587 vx_500v_extreme_20261127 (EXPLORE, 40 tests, 2026-11-27)
@@ -1614,3 +1619,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #581 2026-11-27 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #584 2026-11-27 `j128_market_entry_collar` (EXPLORE, 12 tests) prereg: scratch/hydrogen_queue_reports/J128.md; script: scripts/fire_sim/j131_collar_lag_reestimate.py; claim: none
 - #585 2026-11-27 `tell_long_pause_review_20261127` (FORWARD, 2 tests) prereg: none (descriptive review; any rule change needs its own prereg + combined B0 replay); script: inline audit queries (Claude); claim: none
+- #588 2026-11-27 `profit_capture_ideas_20261127` (EXPLORE, 1 tests) prereg: none yet (descriptive; any rule gets a prereg + combined B0 replay, hr-073); script: inline audit query (Claude); claim: none
