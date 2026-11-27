@@ -1,0 +1,168 @@
+#!/usr/bin/env python3
+"""Unit tests for scripts/fire_sim/profit_capture.py (run BEFORE outcomes).
+
+Covers:
+  1. Causal trigger (only strictly prior sessions used for P75 daily peak).
+  2. Slow-day flags strictly prior-close (v2 VIX1D/VIX alignment + marketCalendar).
+  3. Lock stop never loosens (cv-035 floor-preserving ratchet).
+  4. Gap past the lock fills at next bar open / first tick after checkpoint (cv-030).
+  5. Entry parity (_resolve_entry identical between BASELINE and TRAIL_LOCK).
+  6. AMT_TELL exempt from slow-day day lock (still subject to DLL_1K).
+  7. Poison test (future bar/tick shifted -> zero decision changes before that bar).
+"""
+import os
+import sys
+import unittest
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
+for _p in (HERE, os.path.join(ROOT, 'scripts', 'msm')):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import fills as FILLS  # noqa: E402
+import profit_capture as PC  # noqa: E402
+
+
+class TestProfitCapture(unittest.TestCase):
+    def test_causal_trigger_only_prior_sessions(self):
+        days = [f'2026-01-{i:02d}' for i in range(1, 30)]
+        peaks = {d: 100.0 for d in days}
+        for d in days[18:24]:
+            peaks[d] = 200.0
+        # Poison day 25 (index 24) with a huge peak; days <= 25 must NOT see it
+        peaks[days[24]] = 5000.0
+        t1 = PC.compute_causal_peak_thresholds(days, peaks, min_history=20, window=60)
+        self.assertIsNone(t1[days[19]]['p75'])  # only 19 prior days
+        self.assertLess(t1[days[24]]['p75'], 200.0)       # day 25 unaffected by its own peak
+        self.assertAlmostEqual(t1[days[25]]['p75'], 200.0) # day 26 sees day 25's peak pushing p75 to 200.0
+
+    def test_slow_day_market_calendar_export(self):
+        slow_b, details = PC.load_market_calendar_slow_b('2026-07-01', '2026-11-26')
+        # 2026-09-07 is Labor Day -> 2026-09-04 (Fri before) and 2026-09-08 (Tue after)
+        self.assertIn('2026-09-04', slow_b)
+        self.assertIn('2026-09-08', slow_b)
+        # 2026-11-26 is Thanksgiving -> 2026-11-25 (Wed before)
+        self.assertIn('2026-11-25', slow_b)
+        # Normal day not in slow_b
+        self.assertNotIn('2026-10-14', slow_b)
+
+    def test_lock_stop_never_loosens_cv035(self):
+        # Long entry at 100.0, stop at 80.0 (risk=20).
+        # At t=60s: price=130 (+30 -> peak=30 >= trigger 20) -> lock_stop = 100 + 0.5*30 = 115.
+        # At t=120s: price=122 (+22 < peak 30) -> lock_stop must STAY 115 (not drop to 111).
+        # At t=130s: price=116 (> 111, > 115) -> still open.
+        # At t=140s: price=114 (< 115) -> must stop out at 114 (LOCK_STOP_HIT), NOT stay open!
+        sec = np.array([1.0, 10.0, 60.0, 120.0, 130.0, 140.0, 180.0])
+        px = np.array([100.0, 100.0, 130.0, 122.0, 116.0, 114.0, 150.0])
+        band = FILLS.live_band(0.0)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='TRAIL_LOCK',
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_exit'], 140.0)
+        self.assertTrue(res['triggered'])
+
+    def test_gap_past_lock_fills_at_next_bar_open_cv030(self):
+        # Long entry at 100.0, stop=80.0, trigger=20.0, f=0.50.
+        # At t=60s: price=140 (+40) -> lock_stop = 120.
+        # Next tick at t=61s gaps straight to 105 (< 120) -> must fill at 105 - slip, NOT 120!
+        sec = np.array([1.0, 60.0, 61.0, 120.0])
+        px = np.array([100.0, 140.0, 105.0, 130.0])
+        band = FILLS.live_band(0.0)
+        slip = band.slip(True)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='TRAIL_LOCK',
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_exit'], 61.0)
+        self.assertAlmostEqual(res['exit'], 105.0 - slip)
+
+    def test_entry_parity_baseline_vs_lock(self):
+        sec = np.array([1.0, 5.0, 60.0, 120.0, 180.0])
+        px = np.array([100.0, 99.5, 125.0, 110.0, 105.0])
+        band = FILLS.live_band(0.0)
+        r0 = PC.simulate_timed_profit_lock(sec, px, 0.0, 300.0, 1, 99.0, 101.0, 80.0, band, rth=True, mode='BASELINE')
+        r1 = PC.simulate_timed_profit_lock(sec, px, 0.0, 300.0, 1, 99.0, 101.0, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='TRAIL_LOCK')
+        self.assertAlmostEqual(r0['entry'], r1['entry'])
+        self.assertAlmostEqual(r0['t_entry'], r1['t_entry'])
+        self.assertEqual(r0['fill_mode'], r1['fill_mode'])
+
+    def test_amt_tell_exempt_from_slow_day_lock(self):
+        # Synthetic 2-trade slow day: trade 0 wins +500 (>= thr 300 -> locks day),
+        # trade 1 is AMT_TELL_LONG (must still be taken!), trade 2 is normal setup (must be blocked by SLOW_DAY_LOCK).
+        d = '2026-09-04'
+        fires = pd.DataFrame([
+            {
+                'id': 1, 'eff_session_date': d, 'session_date': d, 'session': 'RTH', 'sess': 'RTH',
+                'setup_type': 'POC_ROTATION_JOIN_LONG', 'switching_family': 'POC', 'unit_dir': 'POC|LONG|RTH',
+                'is_long': 1, 'fired_at': f'{d} 09:35:00-04:00', 'fired_ts': pd.Timestamp(f'{d} 09:35:00-04:00'),
+                'expires_at': f'{d} 11:00:00-04:00', 'exit_abs': pd.Timestamp(f'{d} 09:45:00-04:00'),
+                'filled_LIVE': True, 't_entry_LIVE': 56100.0, 't_exit_LIVE': 56700.0,
+                'entry_LIVE': 20000.0, 'entry_zone_low': 19995.0, 'entry_zone_high': 20005.0,
+                'stop_level': 19980.0, 't1_level': 20250.0, 'delay_s_LIVE': 15.0,
+                'sim_exit_model': 'TIMED_STOP_EXPIRY', 'dollars_LIVE': 500.0, 'y': 500.0,
+                'outcome_LIVE': 'TIME_EXPIRED', 'bet_class': 'CONTINUATION',
+            },
+            {
+                'id': 2, 'eff_session_date': d, 'session_date': d, 'session': 'RTH', 'sess': 'RTH',
+                'setup_type': 'AMT_TELL_LONG', 'switching_family': 'AMT_TELL', 'unit_dir': 'AMT_TELL|LONG|RTH',
+                'is_long': 1, 'fired_at': f'{d} 10:00:00-04:00', 'fired_ts': pd.Timestamp(f'{d} 10:00:00-04:00'),
+                'expires_at': f'{d} 11:00:00-04:00', 'exit_abs': pd.Timestamp(f'{d} 10:15:00-04:00'),
+                'filled_LIVE': True, 't_entry_LIVE': 57600.0, 't_exit_LIVE': 58500.0,
+                'entry_LIVE': 20050.0, 'entry_zone_low': 20045.0, 'entry_zone_high': 20055.0,
+                'stop_level': 20030.0, 't1_level': 20100.0, 'delay_s_LIVE': 15.0,
+                'sim_exit_model': 'STOP_TARGET_EXPIRY', 'dollars_LIVE': 100.0, 'y': 100.0,
+                'outcome_LIVE': 'TARGET_HIT', 'bet_class': 'CONTINUATION',
+            },
+            {
+                'id': 3, 'eff_session_date': d, 'session_date': d, 'session': 'RTH', 'sess': 'RTH',
+                'setup_type': 'POC_ROTATION_JOIN_SHORT', 'switching_family': 'POC', 'unit_dir': 'POC|SHORT|RTH',
+                'is_long': 0, 'fired_at': f'{d} 10:05:00-04:00', 'fired_ts': pd.Timestamp(f'{d} 10:05:00-04:00'),
+                'expires_at': f'{d} 11:00:00-04:00', 'exit_abs': pd.Timestamp(f'{d} 10:20:00-04:00'),
+                'filled_LIVE': True, 't_entry_LIVE': 57900.0, 't_exit_LIVE': 58800.0,
+                'entry_LIVE': 20060.0, 'entry_zone_low': 20055.0, 'entry_zone_high': 20065.0,
+                'stop_level': 20080.0, 't1_level': 20000.0, 'delay_s_LIVE': 15.0,
+                'sim_exit_model': 'TIMED_STOP_EXPIRY', 'dollars_LIVE': -200.0, 'y': -200.0,
+                'outcome_LIVE': 'STOP_HIT', 'bet_class': 'CONTINUATION',
+            },
+        ])
+        # Mock unit_stats & blind_mask & sig_class_map
+        us = {('POC|LONG|RTH', d): {'tier': 1, 'p95_loss': 100.0}, ('POC|SHORT|RTH', d): {'tier': 1, 'p95_loss': 100.0}}
+        bm = np.zeros(3, dtype=bool)
+        scm = {1: 'NEUTRAL', 2: 'NEUTRAL', 3: 'NEUTRAL'}
+        thresh = {d: {'p75': 300.0}}
+        # Pass empty tick_cache loader so no disk read is needed
+        tc = PC.FSE.TickSessionCache(loader_fn=lambda _: None)
+        recs = PC.FSE.prepare_fire_records(fires, tc)
+        res = PC.simulate_part_a_book(
+            fires, [d], us, bm, scm, {d}, thresh, quant='p75', arm='STOP_NEW_ONLY',
+            tick_cache=tc, records=recs,
+        )
+        self.assertTrue(res['taken'][0])
+        self.assertTrue(res['taken'][1])
+        self.assertEqual(res['reasons'][1], 'EXEMPT_FROZEN')
+        self.assertFalse(res['taken'][2])
+        self.assertEqual(res['reasons'][2], 'SLOW_DAY_LOCK')
+
+    def test_poison_future_bar_shifted_no_decision_change(self):
+        # Shifting ticks AFTER t_exit_1 (e.g. t >= 150s) must NOT change entry, t_trigger, or exit at t=140s.
+        sec = np.array([1.0, 60.0, 120.0, 140.0, 180.0, 240.0])
+        px_a = np.array([100.0, 130.0, 122.0, 114.0, 150.0, 160.0])
+        px_b = np.array([100.0, 130.0, 122.0, 114.0, 9999.0, 1.0])
+        band = FILLS.live_band(0.0)
+        ra = PC.simulate_timed_profit_lock(sec, px_a, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='TRAIL_LOCK')
+        rb = PC.simulate_timed_profit_lock(sec, px_b, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band, rth=True, trigger_pts=20.0, lock_frac=0.5, mode='TRAIL_LOCK')
+        self.assertAlmostEqual(ra['entry'], rb['entry'])
+        self.assertAlmostEqual(ra['t_trigger'], rb['t_trigger'])
+        self.assertAlmostEqual(ra['t_exit'], rb['t_exit'])
+        self.assertAlmostEqual(ra['dollars'], rb['dollars'])
+
+
+if __name__ == '__main__':
+    unittest.main(verbosity=2)
