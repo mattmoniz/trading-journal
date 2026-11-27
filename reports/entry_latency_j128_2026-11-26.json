@@ -1,0 +1,8470 @@
+{
+  "generated_at": "2026-11-27T02:24:55+00:00",
+  "window": "2026-10-19..2026-11-26",
+  "cohort": {
+    "post_oct19_non_blind_active": 568,
+    "market_direct_total": 293,
+    "market_direct_shared_closed": 281,
+    "market_direct_unpaired_or_not_in_fs": 12,
+    "escalated_m_shared_closed": 24,
+    "blind_rows_excluded": 83
+  },
+  "overall_market_direct": {
+    "n": 281,
+    "days": 24,
+    "thin": false,
+    "timings": {
+      "s2c_s": {
+        "p50": 5.84,
+        "p90": 74.81,
+        "mean": 18.63
+      },
+      "eff_s2c_s": {
+        "p50": 5.61,
+        "p90": 15.31,
+        "mean": 6.89
+      },
+      "c2s_s": {
+        "p50": 5.38,
+        "p90": 14.4,
+        "mean": 7.37
+      },
+      "s2ack_s": {
+        "p50": 0.07,
+        "p90": 0.3,
+        "mean": 0.15
+      },
+      "s2fill_s": {
+        "p50": 0.71,
+        "p90": 1.35,
+        "mean": 0.75
+      }
+    },
+    "drifts": {
+      "mod_to_fire_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -482.17,
+        "mean": -1.72,
+        "median": 0.0,
+        "ci80": [
+          -3.17,
+          -0.54
+        ],
+        "ci95": [
+          -4.07,
+          -0.08
+        ],
+        "p_two_sided": 0.036
+      },
+      "mod_to_eff_fire_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -262.67,
+        "mean": -0.93,
+        "median": 0.0,
+        "ci80": [
+          -2.56,
+          0.46
+        ],
+        "ci95": [
+          -3.7,
+          0.77
+        ],
+        "p_two_sided": 0.561
+      },
+      "fire_to_cre_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": 212.0,
+        "mean": 0.75,
+        "median": 0.0,
+        "ci80": [
+          -1.03,
+          2.39
+        ],
+        "ci95": [
+          -2.07,
+          3.25
+        ],
+        "p_two_sided": 0.584
+      },
+      "eff_fire_to_cre_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -7.5,
+        "mean": -0.03,
+        "median": 0.0,
+        "ci80": [
+          -2.1,
+          1.82
+        ],
+        "ci95": [
+          -3.24,
+          2.84
+        ],
+        "p_two_sided": 0.954
+      },
+      "cre_to_sub_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": 52.5,
+        "mean": 0.19,
+        "median": 0.0,
+        "ci80": [
+          -0.98,
+          1.4
+        ],
+        "ci95": [
+          -1.62,
+          2.06
+        ],
+        "p_two_sided": 0.825
+      },
+      "sub_to_upd_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -41.0,
+        "mean": -0.15,
+        "median": 0.0,
+        "ci80": [
+          -0.66,
+          0.32
+        ],
+        "ci95": [
+          -0.9,
+          0.57
+        ],
+        "p_two_sided": 0.646
+      },
+      "upd_to_brk_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -282.0,
+        "mean": -1.0,
+        "median": -0.5,
+        "ci80": [
+          -1.33,
+          -0.64
+        ],
+        "ci95": [
+          -1.51,
+          -0.44
+        ],
+        "p_two_sided": 0.002
+      },
+      "sub_to_brk_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -323.0,
+        "mean": -1.15,
+        "median": -0.5,
+        "ci80": [
+          -1.69,
+          -0.65
+        ],
+        "ci95": [
+          -2.0,
+          -0.34
+        ],
+        "p_two_sided": 0.006
+      },
+      "mod_to_brk_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -540.67,
+        "mean": -1.92,
+        "median": -1.0,
+        "ci80": [
+          -4.24,
+          0.27
+        ],
+        "ci95": [
+          -5.66,
+          1.32
+        ],
+        "p_two_sided": 0.258
+      },
+      "c1_R_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -3004.64,
+        "mean": -10.69,
+        "median": -6.5,
+        "ci80": [
+          -12.7,
+          -8.84
+        ],
+        "ci95": [
+          -14.08,
+          -8.07
+        ],
+        "p_two_sided": 0.0
+      },
+      "sim_vs_mod_usd": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -2463.97,
+        "mean": -8.77,
+        "median": 0.0,
+        "ci80": [
+          -9.93,
+          -7.58
+        ],
+        "ci95": [
+          -10.59,
+          -6.96
+        ],
+        "p_two_sided": 0.0
+      }
+    },
+    "closure_max_abs_err": 0.0
+  },
+  "crossing_ticks_distribution": {
+    "n": 281,
+    "p10": -14.0,
+    "p25": -4.0,
+    "p50": 1.0,
+    "p75": 6.0,
+    "p90": 19.0,
+    "p95": 31.0,
+    "max": 84.0,
+    "frac_gt_2_ticks": 0.4164,
+    "frac_gt_4_ticks": 0.3452,
+    "frac_gt_8_ticks": 0.21
+  },
+  "by_source_kind": {
+    "acd": {
+      "n": 55,
+      "days": 7,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 75.13,
+          "p90": 115.98,
+          "mean": 73.45
+        },
+        "eff_s2c_s": {
+          "p50": 15.13,
+          "p90": 55.98,
+          "mean": 13.45
+        },
+        "c2s_s": {
+          "p50": 12.32,
+          "p90": 17.29,
+          "mean": 10.94
+        },
+        "s2ack_s": {
+          "p50": 0.06,
+          "p90": 0.21,
+          "mean": 0.1
+        },
+        "s2fill_s": {
+          "p50": 0.3,
+          "p90": 0.97,
+          "mean": 0.54
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -475.17,
+          "mean": -8.64,
+          "median": -0.5,
+          "ci80": [
+            -19.3,
+            -3.04
+          ],
+          "ci95": [
+            -30.47,
+            -1.03
+          ],
+          "p_two_sided": 0.02
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -255.67,
+          "mean": -4.65,
+          "median": 0.0,
+          "ci80": [
+            -12.28,
+            2.44
+          ],
+          "ci95": [
+            -17.35,
+            4.24
+          ],
+          "p_two_sided": 0.519
+        },
+        "fire_to_cre_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": 300.0,
+          "mean": 5.45,
+          "median": 1.5,
+          "ci80": [
+            1.56,
+            10.67
+          ],
+          "ci95": [
+            -0.38,
+            14.69
+          ],
+          "p_two_sided": 0.077
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": 80.5,
+          "mean": 1.46,
+          "median": 3.5,
+          "ci80": [
+            -8.63,
+            7.0
+          ],
+          "ci95": [
+            -19.97,
+            9.11
+          ],
+          "p_two_sided": 0.785
+        },
+        "cre_to_sub_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -5.0,
+          "mean": -0.09,
+          "median": 0.0,
+          "ci80": [
+            -2.7,
+            3.09
+          ],
+          "ci95": [
+            -4.34,
+            6.27
+          ],
+          "p_two_sided": 0.993
+        },
+        "sub_to_upd_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": 4.0,
+          "mean": 0.07,
+          "median": 0.0,
+          "ci80": [
+            -0.37,
+            0.32
+          ],
+          "ci95": [
+            -0.78,
+            0.41
+          ],
+          "p_two_sided": 0.779
+        },
+        "upd_to_brk_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -47.0,
+          "mean": -0.85,
+          "median": -0.5,
+          "ci80": [
+            -1.79,
+            -0.05
+          ],
+          "ci95": [
+            -2.47,
+            0.34
+          ],
+          "p_two_sided": 0.169
+        },
+        "sub_to_brk_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -43.0,
+          "mean": -0.78,
+          "median": -0.5,
+          "ci80": [
+            -1.84,
+            -0.01
+          ],
+          "ci95": [
+            -2.72,
+            0.33
+          ],
+          "p_two_sided": 0.2
+        },
+        "mod_to_brk_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -223.17,
+          "mean": -4.06,
+          "median": 0.47,
+          "ci80": [
+            -16.7,
+            4.9
+          ],
+          "ci95": [
+            -29.72,
+            8.51
+          ],
+          "p_two_sided": 0.603
+        },
+        "c1_R_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -673.14,
+          "mean": -12.24,
+          "median": -6.5,
+          "ci80": [
+            -21.79,
+            -5.86
+          ],
+          "ci95": [
+            -33.41,
+            -3.65
+          ],
+          "p_two_sided": 0.004
+        },
+        "sim_vs_mod_usd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": -449.97,
+          "mean": -8.18,
+          "median": 0.0,
+          "ci80": [
+            -12.48,
+            -3.26
+          ],
+          "ci95": [
+            -15.03,
+            -1.97
+          ],
+          "p_two_sided": 0.009
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "now_stamped": {
+      "n": 6,
+      "days": 3,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "eff_s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "c2s_s": {
+          "p50": 0.71,
+          "p90": 1.0,
+          "mean": 0.65
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.14,
+          "mean": 0.08
+        },
+        "s2fill_s": {
+          "p50": 0.21,
+          "p90": 0.87,
+          "mean": 0.41
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": -44.5,
+          "mean": -7.42,
+          "median": -7.75,
+          "ci80": [
+            -9.14,
+            -5.0
+          ],
+          "ci95": [
+            -9.33,
+            -4.25
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": -44.5,
+          "mean": -7.42,
+          "median": -7.75,
+          "ci80": [
+            -9.14,
+            -5.0
+          ],
+          "ci95": [
+            -9.33,
+            -4.25
+          ],
+          "p_two_sided": 0.0
+        },
+        "fire_to_cre_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "cre_to_sub_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.08,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.14
+          ],
+          "ci95": [
+            0.0,
+            0.17
+          ],
+          "p_two_sided": 0.579
+        },
+        "sub_to_upd_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.08,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.14
+          ],
+          "ci95": [
+            0.0,
+            0.17
+          ],
+          "p_two_sided": 0.579
+        },
+        "upd_to_brk_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": -1.0,
+          "mean": -0.17,
+          "median": 0.25,
+          "ci80": [
+            -1.2,
+            0.57
+          ],
+          "ci95": [
+            -1.5,
+            0.67
+          ],
+          "p_two_sided": 0.835
+        },
+        "sub_to_brk_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": -0.5,
+          "mean": -0.08,
+          "median": 0.25,
+          "ci80": [
+            -1.2,
+            0.71
+          ],
+          "ci95": [
+            -1.5,
+            0.83
+          ],
+          "p_two_sided": 0.835
+        },
+        "mod_to_brk_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": -44.5,
+          "mean": -7.42,
+          "median": -6.75,
+          "ci80": [
+            -8.29,
+            -6.2
+          ],
+          "ci95": [
+            -8.33,
+            -5.75
+          ],
+          "p_two_sided": 0.0
+        },
+        "c1_R_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": -44.5,
+          "mean": -7.42,
+          "median": -6.75,
+          "ci80": [
+            -8.29,
+            -6.2
+          ],
+          "ci95": [
+            -8.33,
+            -5.75
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "sidecar": {
+      "n": 220,
+      "days": 22,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 5.13,
+          "p90": 9.58,
+          "mean": 5.43
+        },
+        "eff_s2c_s": {
+          "p50": 5.13,
+          "p90": 9.58,
+          "mean": 5.43
+        },
+        "c2s_s": {
+          "p50": 5.27,
+          "p90": 12.45,
+          "mean": 6.66
+        },
+        "s2ack_s": {
+          "p50": 0.08,
+          "p90": 0.32,
+          "mean": 0.17
+        },
+        "s2fill_s": {
+          "p50": 0.84,
+          "p90": 1.38,
+          "mean": 0.81
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": 37.5,
+          "mean": 0.17,
+          "median": 0.0,
+          "ci80": [
+            -0.04,
+            0.41
+          ],
+          "ci95": [
+            -0.18,
+            0.55
+          ],
+          "p_two_sided": 0.313
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": 37.5,
+          "mean": 0.17,
+          "median": 0.0,
+          "ci80": [
+            -0.04,
+            0.41
+          ],
+          "ci95": [
+            -0.18,
+            0.55
+          ],
+          "p_two_sided": 0.313
+        },
+        "fire_to_cre_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -88.0,
+          "mean": -0.4,
+          "median": 0.0,
+          "ci80": [
+            -2.46,
+            1.36
+          ],
+          "ci95": [
+            -3.76,
+            2.11
+          ],
+          "p_two_sided": 0.791
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -88.0,
+          "mean": -0.4,
+          "median": 0.0,
+          "ci80": [
+            -2.46,
+            1.36
+          ],
+          "ci95": [
+            -3.76,
+            2.11
+          ],
+          "p_two_sided": 0.791
+        },
+        "cre_to_sub_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": 57.0,
+          "mean": 0.26,
+          "median": -0.5,
+          "ci80": [
+            -1.2,
+            1.68
+          ],
+          "ci95": [
+            -1.95,
+            2.45
+          ],
+          "p_two_sided": 0.814
+        },
+        "sub_to_upd_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -45.5,
+          "mean": -0.21,
+          "median": 0.0,
+          "ci80": [
+            -0.83,
+            0.38
+          ],
+          "ci95": [
+            -1.14,
+            0.69
+          ],
+          "p_two_sided": 0.618
+        },
+        "upd_to_brk_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -234.0,
+          "mean": -1.06,
+          "median": -0.5,
+          "ci80": [
+            -1.48,
+            -0.61
+          ],
+          "ci95": [
+            -1.68,
+            -0.38
+          ],
+          "p_two_sided": 0.003
+        },
+        "sub_to_brk_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -279.5,
+          "mean": -1.27,
+          "median": -0.5,
+          "ci80": [
+            -1.94,
+            -0.63
+          ],
+          "ci95": [
+            -2.32,
+            -0.25
+          ],
+          "p_two_sided": 0.011
+        },
+        "mod_to_brk_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -273.0,
+          "mean": -1.24,
+          "median": -0.5,
+          "ci80": [
+            -3.47,
+            0.61
+          ],
+          "ci95": [
+            -5.03,
+            1.49
+          ],
+          "p_two_sided": 0.41
+        },
+        "c1_R_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -2287.0,
+          "mean": -10.4,
+          "median": -6.25,
+          "ci80": [
+            -12.78,
+            -8.45
+          ],
+          "ci95": [
+            -14.54,
+            -7.69
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": -2014.0,
+          "mean": -9.15,
+          "median": 0.0,
+          "ci80": [
+            -10.06,
+            -8.21
+          ],
+          "ci95": [
+            -10.56,
+            -7.71
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    }
+  },
+  "by_session": {
+    "GLOBEX": {
+      "n": 36,
+      "days": 11,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 4.93,
+          "p90": 110.27,
+          "mean": 29.62
+        },
+        "eff_s2c_s": {
+          "p50": 4.26,
+          "p90": 50.27,
+          "mean": 14.62
+        },
+        "c2s_s": {
+          "p50": 1.64,
+          "p90": 15.95,
+          "mean": 6.48
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.25,
+          "mean": 0.11
+        },
+        "s2fill_s": {
+          "p50": 0.49,
+          "p90": 1.02,
+          "mean": 0.54
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -46.5,
+          "mean": -1.29,
+          "median": 0.0,
+          "ci80": [
+            -2.51,
+            -0.25
+          ],
+          "ci95": [
+            -3.38,
+            0.09
+          ],
+          "p_two_sided": 0.078
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -176.0,
+          "mean": -4.89,
+          "median": 0.0,
+          "ci80": [
+            -9.48,
+            -1.17
+          ],
+          "ci95": [
+            -12.08,
+            -0.42
+          ],
+          "p_two_sided": 0.022
+        },
+        "fire_to_cre_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -47.0,
+          "mean": -1.31,
+          "median": 0.0,
+          "ci80": [
+            -4.12,
+            1.26
+          ],
+          "ci95": [
+            -5.67,
+            2.38
+          ],
+          "p_two_sided": 0.574
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": 82.5,
+          "mean": 2.29,
+          "median": 2.25,
+          "ci80": [
+            0.23,
+            4.67
+          ],
+          "ci95": [
+            -0.86,
+            5.92
+          ],
+          "p_two_sided": 0.154
+        },
+        "cre_to_sub_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": 63.5,
+          "mean": 1.76,
+          "median": 0.0,
+          "ci80": [
+            -0.62,
+            3.91
+          ],
+          "ci95": [
+            -1.05,
+            5.3
+          ],
+          "p_two_sided": 0.576
+        },
+        "sub_to_upd_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -13.0,
+          "mean": -0.36,
+          "median": 0.0,
+          "ci80": [
+            -0.65,
+            0.0
+          ],
+          "ci95": [
+            -0.79,
+            0.17
+          ],
+          "p_two_sided": 0.201
+        },
+        "upd_to_brk_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -43.5,
+          "mean": -1.21,
+          "median": -0.25,
+          "ci80": [
+            -1.78,
+            -0.68
+          ],
+          "ci95": [
+            -2.03,
+            -0.42
+          ],
+          "p_two_sided": 0.002
+        },
+        "sub_to_brk_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -56.5,
+          "mean": -1.57,
+          "median": -1.0,
+          "ci80": [
+            -2.04,
+            -1.04
+          ],
+          "ci95": [
+            -2.33,
+            -0.71
+          ],
+          "p_two_sided": 0.002
+        },
+        "mod_to_brk_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -86.5,
+          "mean": -2.4,
+          "median": -2.5,
+          "ci80": [
+            -6.35,
+            0.9
+          ],
+          "ci95": [
+            -8.22,
+            2.48
+          ],
+          "p_two_sided": 0.348
+        },
+        "c1_R_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -173.0,
+          "mean": -4.81,
+          "median": -5.0,
+          "ci80": [
+            -7.82,
+            -2.21
+          ],
+          "ci95": [
+            -9.45,
+            -1.18
+          ],
+          "p_two_sided": 0.003
+        },
+        "sim_vs_mod_usd": {
+          "n": 36,
+          "days": 11,
+          "thin": false,
+          "sum": -86.5,
+          "mean": -2.4,
+          "median": 0.0,
+          "ci80": [
+            -3.48,
+            -1.12
+          ],
+          "ci95": [
+            -4.1,
+            -0.69
+          ],
+          "p_two_sided": 0.001
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "RTH": {
+      "n": 245,
+      "days": 24,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 5.86,
+          "p90": 74.0,
+          "mean": 17.02
+        },
+        "eff_s2c_s": {
+          "p50": 5.67,
+          "p90": 14.93,
+          "mean": 5.75
+        },
+        "c2s_s": {
+          "p50": 7.25,
+          "p90": 13.75,
+          "mean": 7.5
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.3,
+          "mean": 0.16
+        },
+        "s2fill_s": {
+          "p50": 0.72,
+          "p90": 1.38,
+          "mean": 0.78
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -435.67,
+          "mean": -1.78,
+          "median": 0.0,
+          "ci80": [
+            -3.45,
+            -0.44
+          ],
+          "ci95": [
+            -4.54,
+            0.11
+          ],
+          "p_two_sided": 0.076
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -86.67,
+          "mean": -0.35,
+          "median": 0.0,
+          "ci80": [
+            -1.66,
+            0.73
+          ],
+          "ci95": [
+            -2.46,
+            1.17
+          ],
+          "p_two_sided": 0.789
+        },
+        "fire_to_cre_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": 259.0,
+          "mean": 1.06,
+          "median": 0.0,
+          "ci80": [
+            -0.97,
+            2.97
+          ],
+          "ci95": [
+            -2.22,
+            4.13
+          ],
+          "p_two_sided": 0.502
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -90.0,
+          "mean": -0.37,
+          "median": 0.0,
+          "ci80": [
+            -2.62,
+            1.78
+          ],
+          "ci95": [
+            -3.97,
+            2.93
+          ],
+          "p_two_sided": 0.805
+        },
+        "cre_to_sub_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -11.0,
+          "mean": -0.04,
+          "median": -0.5,
+          "ci80": [
+            -1.27,
+            1.28
+          ],
+          "ci95": [
+            -1.97,
+            2.02
+          ],
+          "p_two_sided": 0.988
+        },
+        "sub_to_upd_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -28.0,
+          "mean": -0.11,
+          "median": 0.0,
+          "ci80": [
+            -0.7,
+            0.4
+          ],
+          "ci95": [
+            -0.96,
+            0.67
+          ],
+          "p_two_sided": 0.732
+        },
+        "upd_to_brk_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -238.5,
+          "mean": -0.97,
+          "median": -0.5,
+          "ci80": [
+            -1.35,
+            -0.55
+          ],
+          "ci95": [
+            -1.56,
+            -0.32
+          ],
+          "p_two_sided": 0.003
+        },
+        "sub_to_brk_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -266.5,
+          "mean": -1.09,
+          "median": -0.5,
+          "ci80": [
+            -1.7,
+            -0.53
+          ],
+          "ci95": [
+            -2.05,
+            -0.2
+          ],
+          "p_two_sided": 0.016
+        },
+        "mod_to_brk_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -454.17,
+          "mean": -1.85,
+          "median": -0.5,
+          "ci80": [
+            -4.27,
+            0.44
+          ],
+          "ci95": [
+            -5.78,
+            1.67
+          ],
+          "p_two_sided": 0.292
+        },
+        "c1_R_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -2831.64,
+          "mean": -11.56,
+          "median": -7.0,
+          "ci80": [
+            -13.63,
+            -9.7
+          ],
+          "ci95": [
+            -14.95,
+            -8.87
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 245,
+          "days": 24,
+          "thin": false,
+          "sum": -2377.47,
+          "mean": -9.7,
+          "median": 0.0,
+          "ci80": [
+            -10.87,
+            -8.48
+          ],
+          "ci95": [
+            -11.55,
+            -7.86
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    }
+  },
+  "by_family": {
+    "AMT_TELL": {
+      "n": 64,
+      "days": 14,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 7.35,
+          "p90": 12.82,
+          "mean": 7.73
+        },
+        "eff_s2c_s": {
+          "p50": 7.35,
+          "p90": 12.82,
+          "mean": 7.73
+        },
+        "c2s_s": {
+          "p50": 5.27,
+          "p90": 11.97,
+          "mean": 6.14
+        },
+        "s2ack_s": {
+          "p50": 0.06,
+          "p90": 0.21,
+          "mean": 0.12
+        },
+        "s2fill_s": {
+          "p50": 0.83,
+          "p90": 1.43,
+          "mean": 0.9
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": 32.0,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci80": [
+            0.5,
+            0.5
+          ],
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": 32.0,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci80": [
+            0.5,
+            0.5
+          ],
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "p_two_sided": 0.0
+        },
+        "fire_to_cre_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -269.5,
+          "mean": -4.21,
+          "median": -1.75,
+          "ci80": [
+            -7.93,
+            -0.21
+          ],
+          "ci95": [
+            -9.99,
+            1.5
+          ],
+          "p_two_sided": 0.178
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -269.5,
+          "mean": -4.21,
+          "median": -1.75,
+          "ci80": [
+            -7.93,
+            -0.21
+          ],
+          "ci95": [
+            -9.99,
+            1.5
+          ],
+          "p_two_sided": 0.178
+        },
+        "cre_to_sub_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -133.5,
+          "mean": -2.09,
+          "median": -1.25,
+          "ci80": [
+            -3.47,
+            -0.71
+          ],
+          "ci95": [
+            -4.27,
+            -0.03
+          ],
+          "p_two_sided": 0.048
+        },
+        "sub_to_upd_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -16.5,
+          "mean": -0.26,
+          "median": 0.25,
+          "ci80": [
+            -1.19,
+            0.69
+          ],
+          "ci95": [
+            -1.74,
+            1.21
+          ],
+          "p_two_sided": 0.683
+        },
+        "upd_to_brk_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -79.5,
+          "mean": -1.24,
+          "median": -1.75,
+          "ci80": [
+            -1.88,
+            -0.56
+          ],
+          "ci95": [
+            -2.18,
+            -0.24
+          ],
+          "p_two_sided": 0.013
+        },
+        "sub_to_brk_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -96.0,
+          "mean": -1.5,
+          "median": -0.75,
+          "ci80": [
+            -2.55,
+            -0.42
+          ],
+          "ci95": [
+            -3.17,
+            0.06
+          ],
+          "p_two_sided": 0.063
+        },
+        "mod_to_brk_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -467.0,
+          "mean": -7.3,
+          "median": -2.0,
+          "ci80": [
+            -11.58,
+            -2.95
+          ],
+          "ci95": [
+            -13.9,
+            -1.16
+          ],
+          "p_two_sided": 0.012
+        },
+        "c1_R_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -956.0,
+          "mean": -14.94,
+          "median": -7.25,
+          "ci80": [
+            -20.34,
+            -9.19
+          ],
+          "ci95": [
+            -23.18,
+            -7.77
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": -489.0,
+          "mean": -7.64,
+          "median": 0.0,
+          "ci80": [
+            -9.35,
+            -5.57
+          ],
+          "ci95": [
+            -10.29,
+            -4.61
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "A_DOWN_WEAK": {
+      "n": 2,
+      "days": 1,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 77.78,
+          "p90": 80.3,
+          "mean": 77.78
+        },
+        "eff_s2c_s": {
+          "p50": 17.78,
+          "p90": 20.3,
+          "mean": 17.78
+        },
+        "c2s_s": {
+          "p50": 11.75,
+          "p90": 12.2,
+          "mean": 11.75
+        },
+        "s2ack_s": {
+          "p50": 0.19,
+          "p90": 0.3,
+          "mean": 0.19
+        },
+        "s2fill_s": {
+          "p50": 0.63,
+          "p90": 0.96,
+          "mean": 0.63
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -3.0,
+          "mean": -1.5,
+          "median": -1.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "fire_to_cre_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -3.0,
+          "mean": -1.5,
+          "median": -1.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -6.0,
+          "mean": -3.0,
+          "median": -3.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "cre_to_sub_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -4.0,
+          "mean": -2.0,
+          "median": -2.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_upd_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": 1.5,
+          "mean": 0.75,
+          "median": 0.75,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "upd_to_brk_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -2.5,
+          "mean": -1.25,
+          "median": -1.25,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_brk_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -1.0,
+          "mean": -0.5,
+          "median": -0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_brk_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -11.0,
+          "mean": -5.5,
+          "median": -5.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "c1_R_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -18.5,
+          "mean": -9.25,
+          "median": -9.25,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sim_vs_mod_usd": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -7.5,
+          "mean": -3.75,
+          "median": -3.75,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "A_UP_STRONG": {
+      "n": 1,
+      "days": 1,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 75.13,
+          "p90": 75.13,
+          "mean": 75.13
+        },
+        "eff_s2c_s": {
+          "p50": 15.13,
+          "p90": 15.13,
+          "mean": 15.13
+        },
+        "c2s_s": {
+          "p50": 11.85,
+          "p90": 11.85,
+          "mean": 11.85
+        },
+        "s2ack_s": {
+          "p50": 0.11,
+          "p90": 0.11,
+          "mean": 0.11
+        },
+        "s2fill_s": {
+          "p50": 0.19,
+          "p90": 0.19,
+          "mean": 0.19
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 40.5,
+          "mean": 40.5,
+          "median": 40.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -0.5,
+          "mean": -0.5,
+          "median": -0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "fire_to_cre_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -7.5,
+          "mean": -7.5,
+          "median": -7.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 33.5,
+          "mean": 33.5,
+          "median": 33.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "cre_to_sub_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 8.0,
+          "mean": 8.0,
+          "median": 8.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_upd_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "upd_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 11.0,
+          "mean": 11.0,
+          "median": 11.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 11.0,
+          "mean": 11.0,
+          "median": 11.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 52.0,
+          "mean": 52.0,
+          "median": 52.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "c1_R_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -2.5,
+          "mean": -2.5,
+          "median": -2.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sim_vs_mod_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -54.5,
+          "mean": -54.5,
+          "median": -54.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "C_PAIRED": {
+      "n": 4,
+      "days": 3,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 75.45,
+          "p90": 79.8,
+          "mean": 76.74
+        },
+        "eff_s2c_s": {
+          "p50": 15.45,
+          "p90": 19.8,
+          "mean": 16.74
+        },
+        "c2s_s": {
+          "p50": 11.58,
+          "p90": 14.98,
+          "mean": 12.53
+        },
+        "s2ack_s": {
+          "p50": 0.1,
+          "p90": 0.22,
+          "mean": 0.12
+        },
+        "s2fill_s": {
+          "p50": 0.79,
+          "p90": 0.97,
+          "mean": 0.71
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 20.0,
+          "mean": 5.0,
+          "median": -1.5,
+          "ci80": [
+            -9.5,
+            21.17
+          ],
+          "ci95": [
+            -17.5,
+            40.5
+          ],
+          "p_two_sided": 0.605
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": -1.0,
+          "mean": -0.25,
+          "median": -0.5,
+          "ci80": [
+            -0.5,
+            -0.1
+          ],
+          "ci95": [
+            -0.5,
+            0.0
+          ],
+          "p_two_sided": 0.075
+        },
+        "fire_to_cre_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 5.5,
+          "mean": 1.38,
+          "median": 2.5,
+          "ci80": [
+            -0.38,
+            3.67
+          ],
+          "ci95": [
+            -1.0,
+            6.0
+          ],
+          "p_two_sided": 0.504
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 26.5,
+          "mean": 6.62,
+          "median": -1.25,
+          "ci80": [
+            -6.12,
+            23.0
+          ],
+          "ci95": [
+            -11.0,
+            40.0
+          ],
+          "p_two_sided": 0.605
+        },
+        "cre_to_sub_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 7.5,
+          "mean": 1.88,
+          "median": 0.25,
+          "ci80": [
+            -2.7,
+            9.5
+          ],
+          "ci95": [
+            -3.75,
+            13.5
+          ],
+          "p_two_sided": 0.714
+        },
+        "sub_to_upd_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 2.5,
+          "mean": 0.62,
+          "median": 0.5,
+          "ci80": [
+            -1.5,
+            2.75
+          ],
+          "ci95": [
+            -3.5,
+            5.0
+          ],
+          "p_two_sided": 0.739
+        },
+        "upd_to_brk_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 3.5,
+          "mean": 0.88,
+          "median": 0.0,
+          "ci80": [
+            -0.9,
+            3.83
+          ],
+          "ci95": [
+            -1.0,
+            6.0
+          ],
+          "p_two_sided": 0.605
+        },
+        "sub_to_brk_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 6.0,
+          "mean": 1.5,
+          "median": -0.5,
+          "ci80": [
+            -2.25,
+            6.0
+          ],
+          "ci95": [
+            -4.0,
+            11.0
+          ],
+          "p_two_sided": 0.605
+        },
+        "mod_to_brk_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": 39.0,
+          "mean": 9.75,
+          "median": -3.25,
+          "ci80": [
+            -4.8,
+            34.0
+          ],
+          "ci95": [
+            -5.5,
+            52.0
+          ],
+          "p_two_sided": 0.605
+        },
+        "c1_R_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": -23.0,
+          "mean": -5.75,
+          "median": -4.5,
+          "ci80": [
+            -7.9,
+            -2.17
+          ],
+          "ci95": [
+            -9.25,
+            -2.0
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 4,
+          "days": 3,
+          "thin": true,
+          "sum": -62.0,
+          "mean": -15.5,
+          "median": -3.75,
+          "ci80": [
+            -36.33,
+            -1.88
+          ],
+          "ci95": [
+            -54.5,
+            0.0
+          ],
+          "p_two_sided": 0.085
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "FAILED_AUCTION": {
+      "n": 9,
+      "days": 1,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 77.84,
+          "p90": 86.73,
+          "mean": 80.35
+        },
+        "eff_s2c_s": {
+          "p50": 17.84,
+          "p90": 26.73,
+          "mean": 20.35
+        },
+        "c2s_s": {
+          "p50": 14.5,
+          "p90": 15.8,
+          "mean": 14.06
+        },
+        "s2ack_s": {
+          "p50": 0.04,
+          "p90": 0.18,
+          "mean": 0.07
+        },
+        "s2fill_s": {
+          "p50": 0.17,
+          "p90": 0.72,
+          "mean": 0.29
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": 61.5,
+          "mean": 6.83,
+          "median": -6.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": 5.0,
+          "mean": 0.56,
+          "median": 1.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "fire_to_cre_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": 13.0,
+          "mean": 1.44,
+          "median": 18.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": 69.5,
+          "mean": 7.72,
+          "median": 5.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "cre_to_sub_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": 30.0,
+          "mean": 3.33,
+          "median": 4.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_upd_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": -2.0,
+          "mean": -0.22,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "upd_to_brk_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": -2.0,
+          "mean": -0.22,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_brk_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": -4.0,
+          "mean": -0.44,
+          "median": 0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_brk_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": 100.5,
+          "mean": 11.17,
+          "median": 14.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "c1_R_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": -44.0,
+          "mean": -4.89,
+          "median": 9.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sim_vs_mod_usd": {
+          "n": 9,
+          "days": 1,
+          "thin": true,
+          "sum": -144.5,
+          "mean": -16.06,
+          "median": -2.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "GLOBEX_VWAP": {
+      "n": 3,
+      "days": 2,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "eff_s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "c2s_s": {
+          "p50": 0.24,
+          "p90": 0.6,
+          "mean": 0.39
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.14,
+          "mean": 0.1
+        },
+        "s2fill_s": {
+          "p50": 0.19,
+          "p90": 0.22,
+          "mean": 0.18
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -16.5,
+          "mean": -5.5,
+          "median": -8.0,
+          "ci80": [
+            -8.0,
+            -4.25
+          ],
+          "ci95": [
+            -8.0,
+            -4.25
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -16.5,
+          "mean": -5.5,
+          "median": -8.0,
+          "ci80": [
+            -8.0,
+            -4.25
+          ],
+          "ci95": [
+            -8.0,
+            -4.25
+          ],
+          "p_two_sided": 0.0
+        },
+        "fire_to_cre_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "cre_to_sub_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "sub_to_upd_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "upd_to_brk_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -3.0,
+          "mean": -1.0,
+          "median": 0.0,
+          "ci80": [
+            -1.5,
+            0.0
+          ],
+          "ci95": [
+            -1.5,
+            0.0
+          ],
+          "p_two_sided": 0.515
+        },
+        "sub_to_brk_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -3.0,
+          "mean": -1.0,
+          "median": 0.0,
+          "ci80": [
+            -1.5,
+            0.0
+          ],
+          "ci95": [
+            -1.5,
+            0.0
+          ],
+          "p_two_sided": 0.515
+        },
+        "mod_to_brk_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -19.5,
+          "mean": -6.5,
+          "median": -7.5,
+          "ci80": [
+            -8.0,
+            -5.75
+          ],
+          "ci95": [
+            -8.0,
+            -5.75
+          ],
+          "p_two_sided": 0.0
+        },
+        "c1_R_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -19.5,
+          "mean": -6.5,
+          "median": -7.5,
+          "ci80": [
+            -8.0,
+            -5.75
+          ],
+          "ci95": [
+            -8.0,
+            -5.75
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "GLOBEX_VWAP_MAGNET": {
+      "n": 3,
+      "days": 1,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "eff_s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "c2s_s": {
+          "p50": 0.81,
+          "p90": 1.12,
+          "mean": 0.91
+        },
+        "s2ack_s": {
+          "p50": 0.05,
+          "p90": 0.12,
+          "mean": 0.06
+        },
+        "s2fill_s": {
+          "p50": 0.78,
+          "p90": 0.92,
+          "mean": 0.64
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": -28.0,
+          "mean": -9.33,
+          "median": -7.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": -28.0,
+          "mean": -9.33,
+          "median": -7.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "fire_to_cre_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "cre_to_sub_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.17,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_upd_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.17,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "upd_to_brk_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 2.0,
+          "mean": 0.67,
+          "median": 0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_brk_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 2.5,
+          "mean": 0.83,
+          "median": 0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_brk_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": -25.0,
+          "mean": -8.33,
+          "median": -6.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "c1_R_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": -25.0,
+          "mean": -8.33,
+          "median": -6.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sim_vs_mod_usd": {
+          "n": 3,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "MAJOR_PIVOT_DEFENDED_BREAK": {
+      "n": 3,
+      "days": 3,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 31.08,
+          "p90": 39.42,
+          "mean": 29.06
+        },
+        "eff_s2c_s": {
+          "p50": -28.92,
+          "p90": -20.58,
+          "mean": -30.94
+        },
+        "c2s_s": {
+          "p50": 0.09,
+          "p90": 0.89,
+          "mean": 0.42
+        },
+        "s2ack_s": {
+          "p50": 0.02,
+          "p90": 0.09,
+          "mean": 0.05
+        },
+        "s2fill_s": {
+          "p50": 0.63,
+          "p90": 0.85,
+          "mean": 0.56
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": 1.5,
+          "mean": 0.5,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            1.0
+          ],
+          "ci95": [
+            0.0,
+            1.5
+          ],
+          "p_two_sided": 0.605
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": 7.0,
+          "mean": 2.33,
+          "median": 6.0,
+          "ci80": [
+            -17.0,
+            21.67
+          ],
+          "ci95": [
+            -28.5,
+            29.5
+          ],
+          "p_two_sided": 0.734
+        },
+        "fire_to_cre_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -7.5,
+          "mean": -2.5,
+          "median": -8.5,
+          "ci80": [
+            -21.83,
+            16.83
+          ],
+          "ci95": [
+            -28.5,
+            29.5
+          ],
+          "p_two_sided": 0.73
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -13.0,
+          "mean": -4.33,
+          "median": 0.0,
+          "ci80": [
+            -9.67,
+            1.0
+          ],
+          "ci95": [
+            -14.5,
+            1.5
+          ],
+          "p_two_sided": 0.579
+        },
+        "cre_to_sub_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -8.0,
+          "mean": -2.67,
+          "median": 0.0,
+          "ci80": [
+            -5.33,
+            0.0
+          ],
+          "ci95": [
+            -8.0,
+            0.0
+          ],
+          "p_two_sided": 0.605
+        },
+        "sub_to_upd_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": 10.5,
+          "mean": 3.5,
+          "median": 2.0,
+          "ci80": [
+            0.0,
+            7.0
+          ],
+          "ci95": [
+            -1.0,
+            9.5
+          ],
+          "p_two_sided": 0.304
+        },
+        "upd_to_brk_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -15.5,
+          "mean": -5.17,
+          "median": -7.0,
+          "ci80": [
+            -8.0,
+            -2.33
+          ],
+          "ci95": [
+            -8.5,
+            0.0
+          ],
+          "p_two_sided": 0.075
+        },
+        "sub_to_brk_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -5.0,
+          "mean": -1.67,
+          "median": -1.0,
+          "ci80": [
+            -3.67,
+            0.33
+          ],
+          "ci95": [
+            -5.0,
+            1.0
+          ],
+          "p_two_sided": 0.29
+        },
+        "mod_to_brk_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -19.0,
+          "mean": -6.33,
+          "median": -13.5,
+          "ci80": [
+            -24.17,
+            11.5
+          ],
+          "ci95": [
+            -29.5,
+            24.0
+          ],
+          "p_two_sided": 0.521
+        },
+        "c1_R_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -37.5,
+          "mean": -12.5,
+          "median": -13.5,
+          "ci80": [
+            -24.17,
+            -0.83
+          ],
+          "ci95": [
+            -29.5,
+            5.5
+          ],
+          "p_two_sided": 0.094
+        },
+        "sim_vs_mod_usd": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": -18.5,
+          "mean": -6.17,
+          "median": 0.0,
+          "ci80": [
+            -12.33,
+            0.0
+          ],
+          "ci95": [
+            -18.5,
+            0.0
+          ],
+          "p_two_sided": 0.605
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "OPENING_DRIVE_15MIN": {
+      "n": 1,
+      "days": 1,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 75.17,
+          "p90": 75.17,
+          "mean": 75.17
+        },
+        "eff_s2c_s": {
+          "p50": 15.17,
+          "p90": 15.17,
+          "mean": 15.17
+        },
+        "c2s_s": {
+          "p50": 13.43,
+          "p90": 13.43,
+          "mean": 13.43
+        },
+        "s2ack_s": {
+          "p50": 0.13,
+          "p90": 0.13,
+          "mean": 0.13
+        },
+        "s2fill_s": {
+          "p50": 0.18,
+          "p90": 0.18,
+          "mean": 0.18
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 36.0,
+          "mean": 36.0,
+          "median": 36.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "fire_to_cre_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -28.0,
+          "mean": -28.0,
+          "median": -28.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 8.0,
+          "mean": 8.0,
+          "median": 8.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "cre_to_sub_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -5.0,
+          "mean": -5.0,
+          "median": -5.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_upd_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -2.5,
+          "mean": -2.5,
+          "median": -2.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "upd_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -2.5,
+          "mean": -2.5,
+          "median": -2.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "c1_R_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -26.0,
+          "mean": -26.0,
+          "median": -26.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sim_vs_mod_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -26.5,
+          "mean": -26.5,
+          "median": -26.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "OPEN_DRIVE": {
+      "n": 5,
+      "days": 3,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 73.35,
+          "p90": 74.08,
+          "mean": 72.01
+        },
+        "eff_s2c_s": {
+          "p50": 13.35,
+          "p90": 14.08,
+          "mean": 12.01
+        },
+        "c2s_s": {
+          "p50": 15.74,
+          "p90": 32.89,
+          "mean": 20.92
+        },
+        "s2ack_s": {
+          "p50": 0.01,
+          "p90": 0.11,
+          "mean": 0.04
+        },
+        "s2fill_s": {
+          "p50": 0.15,
+          "p90": 1.42,
+          "mean": 0.59
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -336.0,
+          "mean": -67.2,
+          "median": -37.5,
+          "ci80": [
+            -149.17,
+            -32.07
+          ],
+          "ci95": [
+            -157.5,
+            -15.33
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -1.0,
+          "mean": -0.2,
+          "median": -0.5,
+          "ci80": [
+            -0.83,
+            0.07
+          ],
+          "ci95": [
+            -1.0,
+            0.17
+          ],
+          "p_two_sided": 0.518
+        },
+        "fire_to_cre_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": 121.5,
+          "mean": 24.3,
+          "median": 22.0,
+          "ci80": [
+            -12.4,
+            69.33
+          ],
+          "ci95": [
+            -53.0,
+            130.5
+          ],
+          "p_two_sided": 0.301
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -213.5,
+          "mean": -42.7,
+          "median": -15.5,
+          "ci80": [
+            -132.0,
+            -4.43
+          ],
+          "ci95": [
+            -185.0,
+            -0.83
+          ],
+          "p_two_sided": 0.0
+        },
+        "cre_to_sub_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -25.0,
+          "mean": -5.0,
+          "median": -16.0,
+          "ci80": [
+            -28.3,
+            25.67
+          ],
+          "ci95": [
+            -52.0,
+            64.5
+          ],
+          "p_two_sided": 0.521
+        },
+        "sub_to_upd_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -13.5,
+          "mean": -2.7,
+          "median": -0.5,
+          "ci80": [
+            -6.33,
+            -0.8
+          ],
+          "ci95": [
+            -9.5,
+            0.0
+          ],
+          "p_two_sided": 0.085
+        },
+        "upd_to_brk_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -9.0,
+          "mean": -1.8,
+          "median": 0.5,
+          "ci80": [
+            -8.33,
+            3.7
+          ],
+          "ci95": [
+            -17.5,
+            10.0
+          ],
+          "p_two_sided": 0.735
+        },
+        "sub_to_brk_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -22.5,
+          "mean": -4.5,
+          "median": 0.0,
+          "ci80": [
+            -11.5,
+            -0.9
+          ],
+          "ci95": [
+            -17.5,
+            0.5
+          ],
+          "p_two_sided": 0.094
+        },
+        "mod_to_brk_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -262.0,
+          "mean": -52.4,
+          "median": -11.5,
+          "ci80": [
+            -157.33,
+            6.2
+          ],
+          "ci95": [
+            -255.0,
+            38.0
+          ],
+          "p_two_sided": 0.29
+        },
+        "c1_R_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -276.5,
+          "mean": -55.3,
+          "median": -16.5,
+          "ci80": [
+            -157.33,
+            3.3
+          ],
+          "ci95": [
+            -255.0,
+            38.0
+          ],
+          "p_two_sided": 0.29
+        },
+        "sim_vs_mod_usd": {
+          "n": 5,
+          "days": 3,
+          "thin": true,
+          "sum": -14.5,
+          "mean": -2.9,
+          "median": 0.0,
+          "ci80": [
+            -4.14,
+            0.0
+          ],
+          "ci95": [
+            -4.83,
+            0.0
+          ],
+          "p_two_sided": 0.619
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "POC_ROTATION_JOIN": {
+      "n": 14,
+      "days": 3,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 107.52,
+          "p90": 122.53,
+          "mean": 103.67
+        },
+        "eff_s2c_s": {
+          "p50": 47.52,
+          "p90": 62.53,
+          "mean": 43.67
+        },
+        "c2s_s": {
+          "p50": 0.99,
+          "p90": 17.36,
+          "mean": 7.08
+        },
+        "s2ack_s": {
+          "p50": 0.11,
+          "p90": 0.2,
+          "mean": 0.1
+        },
+        "s2fill_s": {
+          "p50": 0.26,
+          "p90": 0.81,
+          "mean": 0.4
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -2.0,
+          "mean": -0.14,
+          "median": 0.0,
+          "ci80": [
+            -0.44,
+            0.25
+          ],
+          "ci95": [
+            -0.67,
+            0.25
+          ],
+          "p_two_sided": 0.579
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -130.5,
+          "mean": -9.32,
+          "median": -1.25,
+          "ci80": [
+            -20.39,
+            1.75
+          ],
+          "ci95": [
+            -30.12,
+            8.62
+          ],
+          "p_two_sided": 0.304
+        },
+        "fire_to_cre_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -64.5,
+          "mean": -4.61,
+          "median": 2.5,
+          "ci80": [
+            -10.89,
+            1.68
+          ],
+          "ci95": [
+            -17.12,
+            4.88
+          ],
+          "p_two_sided": 0.304
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": 64.0,
+          "mean": 4.57,
+          "median": 7.75,
+          "ci80": [
+            -0.21,
+            9.36
+          ],
+          "ci95": [
+            -3.5,
+            13.25
+          ],
+          "p_two_sided": 0.304
+        },
+        "cre_to_sub_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": 12.5,
+          "mean": 0.89,
+          "median": 0.0,
+          "ci80": [
+            -3.79,
+            4.41
+          ],
+          "ci95": [
+            -5.62,
+            5.92
+          ],
+          "p_two_sided": 0.808
+        },
+        "sub_to_upd_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": 5.5,
+          "mean": 0.39,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.92
+          ],
+          "ci95": [
+            -0.25,
+            1.0
+          ],
+          "p_two_sided": 0.294
+        },
+        "upd_to_brk_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -10.0,
+          "mean": -0.71,
+          "median": -0.5,
+          "ci80": [
+            -2.07,
+            0.64
+          ],
+          "ci95": [
+            -2.75,
+            2.0
+          ],
+          "p_two_sided": 0.518
+        },
+        "sub_to_brk_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -4.5,
+          "mean": -0.32,
+          "median": -0.5,
+          "ci80": [
+            -1.75,
+            1.33
+          ],
+          "ci95": [
+            -2.0,
+            3.0
+          ],
+          "p_two_sided": 0.518
+        },
+        "mod_to_brk_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -58.5,
+          "mean": -4.18,
+          "median": 2.5,
+          "ci80": [
+            -11.83,
+            1.96
+          ],
+          "ci95": [
+            -19.0,
+            2.5
+          ],
+          "p_two_sided": 0.605
+        },
+        "c1_R_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -104.5,
+          "mean": -7.46,
+          "median": -6.25,
+          "ci80": [
+            -14.29,
+            -2.34
+          ],
+          "ci95": [
+            -18.88,
+            -1.42
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": -46.0,
+          "mean": -3.29,
+          "median": 0.0,
+          "ci80": [
+            -5.5,
+            -1.07
+          ],
+          "ci95": [
+            -7.62,
+            0.12
+          ],
+          "p_two_sided": 0.094
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "RTH_VWAP": {
+      "n": 8,
+      "days": 5,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 0.0,
+          "p90": 72.74,
+          "mean": 18.23
+        },
+        "eff_s2c_s": {
+          "p50": -60.0,
+          "p90": 12.74,
+          "mean": -41.77
+        },
+        "c2s_s": {
+          "p50": 1.53,
+          "p90": 3.12,
+          "mean": 1.81
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.36,
+          "mean": 0.13
+        },
+        "s2fill_s": {
+          "p50": 0.65,
+          "p90": 0.86,
+          "mean": 0.59
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": -110.17,
+          "mean": -13.77,
+          "median": -20.81,
+          "ci80": [
+            -29.59,
+            1.43
+          ],
+          "ci95": [
+            -34.81,
+            10.7
+          ],
+          "p_two_sided": 0.277
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": -134.17,
+          "mean": -16.77,
+          "median": 0.0,
+          "ci80": [
+            -38.08,
+            6.37
+          ],
+          "ci95": [
+            -52.9,
+            12.29
+          ],
+          "p_two_sided": 0.516
+        },
+        "fire_to_cre_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": 2.5,
+          "mean": 0.31,
+          "median": 0.0,
+          "ci80": [
+            -19.91,
+            22.75
+          ],
+          "ci95": [
+            -29.5,
+            30.33
+          ],
+          "p_two_sided": 0.844
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": 26.5,
+          "mean": 3.31,
+          "median": -3.25,
+          "ci80": [
+            -16.14,
+            20.94
+          ],
+          "ci95": [
+            -27.07,
+            31.9
+          ],
+          "p_two_sided": 0.859
+        },
+        "cre_to_sub_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": 2.0,
+          "mean": 0.25,
+          "median": 0.0,
+          "ci80": [
+            -1.5,
+            2.5
+          ],
+          "ci95": [
+            -2.17,
+            4.5
+          ],
+          "p_two_sided": 0.895
+        },
+        "sub_to_upd_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": 2.0,
+          "mean": 0.25,
+          "median": 0.5,
+          "ci80": [
+            -0.94,
+            1.39
+          ],
+          "ci95": [
+            -1.5,
+            2.58
+          ],
+          "p_two_sided": 0.77
+        },
+        "upd_to_brk_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": 3.5,
+          "mean": 0.44,
+          "median": -1.0,
+          "ci80": [
+            -0.71,
+            1.56
+          ],
+          "ci95": [
+            -1.43,
+            2.06
+          ],
+          "p_two_sided": 0.722
+        },
+        "sub_to_brk_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": 5.5,
+          "mean": 0.69,
+          "median": 0.25,
+          "ci80": [
+            0.06,
+            1.31
+          ],
+          "ci95": [
+            -0.33,
+            1.43
+          ],
+          "p_two_sided": 0.187
+        },
+        "mod_to_brk_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": -100.17,
+          "mean": -12.52,
+          "median": -16.34,
+          "ci80": [
+            -20.77,
+            -3.25
+          ],
+          "ci95": [
+            -25.42,
+            1.6
+          ],
+          "p_two_sided": 0.111
+        },
+        "c1_R_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": -172.14,
+          "mean": -21.52,
+          "median": -23.21,
+          "ci80": [
+            -32.01,
+            -11.03
+          ],
+          "ci95": [
+            -35.79,
+            -4.51
+          ],
+          "p_two_sided": 0.01
+        },
+        "sim_vs_mod_usd": {
+          "n": 8,
+          "days": 5,
+          "thin": true,
+          "sum": -71.97,
+          "mean": -9.0,
+          "median": -0.0,
+          "ci80": [
+            -15.37,
+            -2.79
+          ],
+          "ci95": [
+            -19.13,
+            -1.0
+          ],
+          "p_two_sided": 0.026
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "STACK_VOL_BREAK": {
+      "n": 13,
+      "days": 4,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "eff_s2c_s": {
+          "p50": 0.0,
+          "p90": 0.0,
+          "mean": 0.0
+        },
+        "c2s_s": {
+          "p50": 1.0,
+          "p90": 15.43,
+          "mean": 4.78
+        },
+        "s2ack_s": {
+          "p50": 0.05,
+          "p90": 0.43,
+          "mean": 0.21
+        },
+        "s2fill_s": {
+          "p50": 1.02,
+          "p90": 1.23,
+          "mean": 0.69
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": 5.5,
+          "mean": 0.42,
+          "median": 4.0,
+          "ci80": [
+            -2.93,
+            4.33
+          ],
+          "ci95": [
+            -4.84,
+            11.67
+          ],
+          "p_two_sided": 0.888
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": 5.5,
+          "mean": 0.42,
+          "median": 4.0,
+          "ci80": [
+            -2.93,
+            4.33
+          ],
+          "ci95": [
+            -4.84,
+            11.67
+          ],
+          "p_two_sided": 0.888
+        },
+        "fire_to_cre_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "cre_to_sub_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -19.5,
+          "mean": -1.5,
+          "median": 0.5,
+          "ci80": [
+            -4.38,
+            0.46
+          ],
+          "ci95": [
+            -6.67,
+            1.5
+          ],
+          "p_two_sided": 0.383
+        },
+        "sub_to_upd_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -24.0,
+          "mean": -1.85,
+          "median": -4.0,
+          "ci80": [
+            -2.82,
+            0.79
+          ],
+          "ci95": [
+            -3.13,
+            2.5
+          ],
+          "p_two_sided": 0.258
+        },
+        "upd_to_brk_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -37.0,
+          "mean": -2.85,
+          "median": 0.5,
+          "ci80": [
+            -4.12,
+            -0.44
+          ],
+          "ci95": [
+            -4.39,
+            0.5
+          ],
+          "p_two_sided": 0.13
+        },
+        "sub_to_brk_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -61.0,
+          "mean": -4.69,
+          "median": -0.5,
+          "ci80": [
+            -6.62,
+            -0.07
+          ],
+          "ci95": [
+            -7.52,
+            1.7
+          ],
+          "p_two_sided": 0.112
+        },
+        "mod_to_brk_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -75.0,
+          "mean": -5.77,
+          "median": -1.5,
+          "ci80": [
+            -8.37,
+            1.29
+          ],
+          "ci95": [
+            -8.8,
+            6.25
+          ],
+          "p_two_sided": 0.206
+        },
+        "c1_R_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -194.5,
+          "mean": -14.96,
+          "median": -8.0,
+          "ci80": [
+            -17.67,
+            -8.88
+          ],
+          "ci95": [
+            -18.43,
+            -5.67
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": -119.5,
+          "mean": -9.19,
+          "median": 0.0,
+          "ci80": [
+            -12.25,
+            -6.44
+          ],
+          "ci95": [
+            -16.5,
+            -3.93
+          ],
+          "p_two_sided": 0.007
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "TRT": {
+      "n": 7,
+      "days": 2,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 82.2,
+          "p90": 101.7,
+          "mean": 83.58
+        },
+        "eff_s2c_s": {
+          "p50": 22.2,
+          "p90": 41.7,
+          "mean": 23.58
+        },
+        "c2s_s": {
+          "p50": 13.89,
+          "p90": 37.79,
+          "mean": 20.59
+        },
+        "s2ack_s": {
+          "p50": 0.06,
+          "p90": 0.28,
+          "mean": 0.13
+        },
+        "s2fill_s": {
+          "p50": 0.94,
+          "p90": 1.92,
+          "mean": 1.03
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": -143.5,
+          "mean": -20.5,
+          "median": -18.5,
+          "ci80": [
+            -21.62,
+            -19.0
+          ],
+          "ci95": [
+            -21.62,
+            -19.0
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.07,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.12
+          ],
+          "ci95": [
+            0.0,
+            0.12
+          ],
+          "p_two_sided": 0.512
+        },
+        "fire_to_cre_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": 235.5,
+          "mean": 33.64,
+          "median": 19.5,
+          "ci80": [
+            19.0,
+            44.62
+          ],
+          "ci95": [
+            19.0,
+            44.62
+          ],
+          "p_two_sided": 0.0
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": 91.5,
+          "mean": 13.07,
+          "median": 6.0,
+          "ci80": [
+            0.0,
+            22.88
+          ],
+          "ci95": [
+            0.0,
+            22.88
+          ],
+          "p_two_sided": 0.512
+        },
+        "cre_to_sub_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": -27.5,
+          "mean": -3.93,
+          "median": -4.5,
+          "ci80": [
+            -5.0,
+            -3.12
+          ],
+          "ci95": [
+            -5.0,
+            -3.12
+          ],
+          "p_two_sided": 0.0
+        },
+        "sub_to_upd_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": 0.5,
+          "mean": 0.07,
+          "median": -1.0,
+          "ci80": [
+            -3.33,
+            2.62
+          ],
+          "ci95": [
+            -3.33,
+            2.62
+          ],
+          "p_two_sided": 0.512
+        },
+        "upd_to_brk_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": -28.0,
+          "mean": -4.0,
+          "median": -2.5,
+          "ci80": [
+            -6.0,
+            -1.33
+          ],
+          "ci95": [
+            -6.0,
+            -1.33
+          ],
+          "p_two_sided": 0.0
+        },
+        "sub_to_brk_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": -27.5,
+          "mean": -3.93,
+          "median": -2.5,
+          "ci80": [
+            -4.67,
+            -3.38
+          ],
+          "ci95": [
+            -4.67,
+            -3.38
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_brk_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": 37.0,
+          "mean": 5.29,
+          "median": 3.5,
+          "ci80": [
+            -9.67,
+            16.5
+          ],
+          "ci95": [
+            -9.67,
+            16.5
+          ],
+          "p_two_sided": 0.512
+        },
+        "c1_R_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": 33.0,
+          "mean": 4.71,
+          "median": 1.5,
+          "ci80": [
+            -11.17,
+            16.62
+          ],
+          "ci95": [
+            -11.17,
+            16.62
+          ],
+          "p_two_sided": 0.512
+        },
+        "sim_vs_mod_usd": {
+          "n": 7,
+          "days": 2,
+          "thin": true,
+          "sum": -4.0,
+          "mean": -0.57,
+          "median": 0.0,
+          "ci80": [
+            -1.5,
+            0.12
+          ],
+          "ci95": [
+            -1.5,
+            0.12
+          ],
+          "p_two_sided": 0.515
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "VACUUM_EXP": {
+      "n": 143,
+      "days": 11,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 4.72,
+          "p90": 8.08,
+          "mean": 4.9
+        },
+        "eff_s2c_s": {
+          "p50": 4.72,
+          "p90": 8.08,
+          "mean": 4.9
+        },
+        "c2s_s": {
+          "p50": 5.3,
+          "p90": 12.41,
+          "mean": 7.07
+        },
+        "s2ack_s": {
+          "p50": 0.08,
+          "p90": 0.33,
+          "mean": 0.18
+        },
+        "s2fill_s": {
+          "p50": 0.86,
+          "p90": 1.34,
+          "mean": 0.78
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "fire_to_cre_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 181.5,
+          "mean": 1.27,
+          "median": 1.0,
+          "ci80": [
+            -0.96,
+            3.06
+          ],
+          "ci95": [
+            -2.25,
+            3.92
+          ],
+          "p_two_sided": 0.429
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 181.5,
+          "mean": 1.27,
+          "median": 1.0,
+          "ci80": [
+            -0.96,
+            3.06
+          ],
+          "ci95": [
+            -2.25,
+            3.92
+          ],
+          "p_two_sided": 0.429
+        },
+        "cre_to_sub_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 210.0,
+          "mean": 1.47,
+          "median": 0.0,
+          "ci80": [
+            -0.6,
+            3.81
+          ],
+          "ci95": [
+            -1.91,
+            5.05
+          ],
+          "p_two_sided": 0.38
+        },
+        "sub_to_upd_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": -5.0,
+          "mean": -0.03,
+          "median": 0.0,
+          "ci80": [
+            -1.07,
+            1.05
+          ],
+          "ci95": [
+            -1.55,
+            1.66
+          ],
+          "p_two_sided": 0.93
+        },
+        "upd_to_brk_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": -117.5,
+          "mean": -0.82,
+          "median": -0.5,
+          "ci80": [
+            -1.31,
+            -0.33
+          ],
+          "ci95": [
+            -1.54,
+            0.05
+          ],
+          "p_two_sided": 0.057
+        },
+        "sub_to_brk_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": -122.5,
+          "mean": -0.86,
+          "median": -0.5,
+          "ci80": [
+            -2.05,
+            0.33
+          ],
+          "ci95": [
+            -2.6,
+            0.98
+          ],
+          "p_two_sided": 0.341
+        },
+        "mod_to_brk_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 269.0,
+          "mean": 1.88,
+          "median": 0.0,
+          "ci80": [
+            -0.01,
+            3.7
+          ],
+          "ci95": [
+            -0.93,
+            4.56
+          ],
+          "p_two_sided": 0.205
+        },
+        "c1_R_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": -1136.5,
+          "mean": -7.95,
+          "median": -6.0,
+          "ci80": [
+            -9.51,
+            -6.65
+          ],
+          "ci95": [
+            -10.27,
+            -6.02
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": -1405.5,
+          "mean": -9.83,
+          "median": -3.5,
+          "ci80": [
+            -11.16,
+            -8.76
+          ],
+          "ci95": [
+            -11.9,
+            -8.29
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "ZONE_EDGE_FADE": {
+      "n": 1,
+      "days": 1,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 74.35,
+          "p90": 74.35,
+          "mean": 74.35
+        },
+        "eff_s2c_s": {
+          "p50": 14.35,
+          "p90": 14.35,
+          "mean": 14.35
+        },
+        "c2s_s": {
+          "p50": 12.8,
+          "p90": 12.8,
+          "mean": 12.8
+        },
+        "s2ack_s": {
+          "p50": 0.12,
+          "p90": 0.12,
+          "mean": 0.12
+        },
+        "s2fill_s": {
+          "p50": 0.23,
+          "p90": 0.23,
+          "mean": 0.23
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -40.0,
+          "mean": -40.0,
+          "median": -40.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -1.0,
+          "mean": -1.0,
+          "median": -1.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "fire_to_cre_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 32.5,
+          "mean": 32.5,
+          "median": 32.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -6.5,
+          "mean": -6.5,
+          "median": -6.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "cre_to_sub_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 4.5,
+          "mean": 4.5,
+          "median": 4.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_upd_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -0.5,
+          "mean": -0.5,
+          "median": -0.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "upd_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 2.0,
+          "mean": 2.0,
+          "median": 2.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sub_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 1.5,
+          "mean": 1.5,
+          "median": 1.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "mod_to_brk_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -1.5,
+          "mean": -1.5,
+          "median": -1.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "c1_R_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": -1.5,
+          "mean": -1.5,
+          "median": -1.5,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "sim_vs_mod_usd": {
+          "n": 1,
+          "days": 1,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        }
+      },
+      "closure_max_abs_err": 0.0
+    }
+  },
+  "by_fill_mode_R": {
+    "IMMEDIATE": {
+      "n": 4,
+      "days": 4,
+      "thin": true,
+      "timings": {
+        "s2c_s": {
+          "p50": 103.14,
+          "p90": 135.03,
+          "mean": 88.13
+        },
+        "eff_s2c_s": {
+          "p50": 43.14,
+          "p90": 75.03,
+          "mean": 43.13
+        },
+        "c2s_s": {
+          "p50": 13.84,
+          "p90": 16.42,
+          "mean": 13.62
+        },
+        "s2ack_s": {
+          "p50": 0.08,
+          "p90": 0.13,
+          "mean": 0.08
+        },
+        "s2fill_s": {
+          "p50": 0.7,
+          "p90": 0.89,
+          "mean": 0.64
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": -17.5,
+          "mean": -4.38,
+          "median": -0.25,
+          "ci80": [
+            -9.38,
+            0.5
+          ],
+          "ci95": [
+            -13.88,
+            1.0
+          ],
+          "p_two_sided": 0.487
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": -10.0,
+          "mean": -2.5,
+          "median": 0.5,
+          "ci80": [
+            -6.0,
+            1.0
+          ],
+          "ci95": [
+            -9.12,
+            1.25
+          ],
+          "p_two_sided": 0.636
+        },
+        "fire_to_cre_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 132.0,
+          "mean": 33.0,
+          "median": 5.5,
+          "ci80": [
+            3.0,
+            63.0
+          ],
+          "ci95": [
+            1.38,
+            91.38
+          ],
+          "p_two_sided": 0.0
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 124.5,
+          "mean": 31.12,
+          "median": 11.5,
+          "ci80": [
+            6.0,
+            56.25
+          ],
+          "ci95": [
+            3.75,
+            77.5
+          ],
+          "p_two_sided": 0.0
+        },
+        "cre_to_sub_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": -11.0,
+          "mean": -2.75,
+          "median": -2.0,
+          "ci80": [
+            -4.5,
+            -1.12
+          ],
+          "ci95": [
+            -5.62,
+            -0.75
+          ],
+          "p_two_sided": 0.007
+        },
+        "sub_to_upd_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 3.5,
+          "mean": 0.88,
+          "median": 0.75,
+          "ci80": [
+            0.38,
+            1.38
+          ],
+          "ci95": [
+            0.0,
+            1.75
+          ],
+          "p_two_sided": 0.135
+        },
+        "upd_to_brk_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": -18.5,
+          "mean": -4.62,
+          "median": -0.75,
+          "ci80": [
+            -9.12,
+            -0.12
+          ],
+          "ci95": [
+            -13.12,
+            0.25
+          ],
+          "p_two_sided": 0.134
+        },
+        "sub_to_brk_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": -15.0,
+          "mean": -3.75,
+          "median": -0.5,
+          "ci80": [
+            -8.25,
+            0.75
+          ],
+          "ci95": [
+            -11.88,
+            1.25
+          ],
+          "p_two_sided": 0.386
+        },
+        "mod_to_brk_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 88.5,
+          "mean": 22.12,
+          "median": 6.0,
+          "ci80": [
+            1.75,
+            42.5
+          ],
+          "ci95": [
+            -0.88,
+            60.25
+          ],
+          "p_two_sided": 0.059
+        },
+        "c1_R_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 90.5,
+          "mean": 22.62,
+          "median": 6.5,
+          "ci80": [
+            2.25,
+            43.0
+          ],
+          "ci95": [
+            -0.38,
+            60.75
+          ],
+          "p_two_sided": 0.059
+        },
+        "sim_vs_mod_usd": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 2.0,
+          "mean": 0.5,
+          "median": 0.5,
+          "ci80": [
+            0.5,
+            0.5
+          ],
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "IMMEDIATE_IMPROVED": {
+      "n": 134,
+      "days": 20,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 5.53,
+          "p90": 74.98,
+          "mean": 16.93
+        },
+        "eff_s2c_s": {
+          "p50": 5.37,
+          "p90": 15.27,
+          "mean": 6.63
+        },
+        "c2s_s": {
+          "p50": 5.37,
+          "p90": 13.22,
+          "mean": 6.96
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.28,
+          "mean": 0.11
+        },
+        "s2fill_s": {
+          "p50": 0.61,
+          "p90": 1.31,
+          "mean": 0.68
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 449.97,
+          "mean": 3.36,
+          "median": 0.0,
+          "ci80": [
+            0.91,
+            6.26
+          ],
+          "ci95": [
+            0.42,
+            8.32
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 160.47,
+          "mean": 1.2,
+          "median": 0.0,
+          "ci80": [
+            0.64,
+            1.83
+          ],
+          "ci95": [
+            0.39,
+            2.17
+          ],
+          "p_two_sided": 0.0
+        },
+        "fire_to_cre_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 710.5,
+          "mean": 5.3,
+          "median": 4.5,
+          "ci80": [
+            2.43,
+            7.69
+          ],
+          "ci95": [
+            0.82,
+            8.85
+          ],
+          "p_two_sided": 0.025
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 1000.0,
+          "mean": 7.46,
+          "median": 5.0,
+          "ci80": [
+            5.57,
+            9.19
+          ],
+          "ci95": [
+            4.48,
+            10.05
+          ],
+          "p_two_sided": 0.0
+        },
+        "cre_to_sub_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 572.0,
+          "mean": 4.27,
+          "median": 0.25,
+          "ci80": [
+            2.6,
+            6.1
+          ],
+          "ci95": [
+            1.8,
+            7.29
+          ],
+          "p_two_sided": 0.0
+        },
+        "sub_to_upd_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": -4.0,
+          "mean": -0.03,
+          "median": 0.0,
+          "ci80": [
+            -0.94,
+            0.84
+          ],
+          "ci95": [
+            -1.4,
+            1.35
+          ],
+          "p_two_sided": 0.919
+        },
+        "upd_to_brk_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 15.0,
+          "mean": 0.11,
+          "median": 0.0,
+          "ci80": [
+            -0.29,
+            0.57
+          ],
+          "ci95": [
+            -0.48,
+            0.85
+          ],
+          "p_two_sided": 0.704
+        },
+        "sub_to_brk_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 11.0,
+          "mean": 0.08,
+          "median": 0.5,
+          "ci80": [
+            -0.84,
+            1.01
+          ],
+          "ci95": [
+            -1.32,
+            1.42
+          ],
+          "p_two_sided": 0.902
+        },
+        "mod_to_brk_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": 1743.47,
+          "mean": 13.01,
+          "median": 8.25,
+          "ci80": [
+            10.8,
+            15.19
+          ],
+          "ci95": [
+            9.7,
+            16.4
+          ],
+          "p_two_sided": 0.0
+        },
+        "c1_R_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": -722.5,
+          "mean": -5.39,
+          "median": -3.0,
+          "ci80": [
+            -6.82,
+            -4.22
+          ],
+          "ci95": [
+            -7.73,
+            -3.73
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 134,
+          "days": 20,
+          "thin": false,
+          "sum": -2465.97,
+          "mean": -18.4,
+          "median": -13.5,
+          "ci80": [
+            -20.8,
+            -16.29
+          ],
+          "ci95": [
+            -22.08,
+            -15.29
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    },
+    "LIMIT": {
+      "n": 143,
+      "days": 24,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 6.03,
+          "p90": 73.47,
+          "mean": 18.28
+        },
+        "eff_s2c_s": {
+          "p50": 5.83,
+          "p90": 14.73,
+          "mean": 6.12
+        },
+        "c2s_s": {
+          "p50": 5.3,
+          "p90": 14.74,
+          "mean": 7.59
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.32,
+          "mean": 0.19
+        },
+        "s2fill_s": {
+          "p50": 0.78,
+          "p90": 1.39,
+          "mean": 0.82
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -914.64,
+          "mean": -6.4,
+          "median": 0.0,
+          "ci80": [
+            -9.3,
+            -3.81
+          ],
+          "ci95": [
+            -11.07,
+            -2.68
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -413.14,
+          "mean": -2.89,
+          "median": 0.0,
+          "ci80": [
+            -5.62,
+            -0.15
+          ],
+          "ci95": [
+            -7.51,
+            0.3
+          ],
+          "p_two_sided": 0.148
+        },
+        "fire_to_cre_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -630.5,
+          "mean": -4.41,
+          "median": -1.5,
+          "ci80": [
+            -8.27,
+            -0.32
+          ],
+          "ci95": [
+            -10.39,
+            2.05
+          ],
+          "p_two_sided": 0.178
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -1132.0,
+          "mean": -7.92,
+          "median": -3.0,
+          "ci80": [
+            -11.89,
+            -4.26
+          ],
+          "ci95": [
+            -14.06,
+            -2.4
+          ],
+          "p_two_sided": 0.004
+        },
+        "cre_to_sub_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -508.5,
+          "mean": -3.56,
+          "median": -1.0,
+          "ci80": [
+            -5.19,
+            -1.9
+          ],
+          "ci95": [
+            -6.03,
+            -1.12
+          ],
+          "p_two_sided": 0.005
+        },
+        "sub_to_upd_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -40.5,
+          "mean": -0.28,
+          "median": 0.0,
+          "ci80": [
+            -0.84,
+            0.21
+          ],
+          "ci95": [
+            -1.19,
+            0.48
+          ],
+          "p_two_sided": 0.489
+        },
+        "upd_to_brk_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -278.5,
+          "mean": -1.95,
+          "median": -1.5,
+          "ci80": [
+            -2.46,
+            -1.43
+          ],
+          "ci95": [
+            -2.76,
+            -1.18
+          ],
+          "p_two_sided": 0.0
+        },
+        "sub_to_brk_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -319.0,
+          "mean": -2.23,
+          "median": -1.0,
+          "ci80": [
+            -2.78,
+            -1.72
+          ],
+          "ci95": [
+            -3.07,
+            -1.46
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_brk_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -2372.64,
+          "mean": -16.59,
+          "median": -10.5,
+          "ci80": [
+            -20.5,
+            -12.75
+          ],
+          "ci95": [
+            -22.78,
+            -10.82
+          ],
+          "p_two_sided": 0.0
+        },
+        "c1_R_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": -2372.64,
+          "mean": -16.59,
+          "median": -10.5,
+          "ci80": [
+            -20.5,
+            -12.75
+          ],
+          "ci95": [
+            -22.78,
+            -10.82
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 143,
+          "days": 24,
+          "thin": false,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            -0.0,
+            0.0
+          ],
+          "ci95": [
+            -0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        }
+      },
+      "closure_max_abs_err": 0.0
+    }
+  },
+  "proposals": {
+    "P1_event_driven_submission": {
+      "all_market_direct": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": 51.5,
+        "mean": 0.18,
+        "median": 0.0,
+        "ci80": [
+          -1.08,
+          1.43
+        ],
+        "ci95": [
+          -1.81,
+          2.03
+        ],
+        "p_two_sided": 0.854
+      },
+      "cre_to_sub_raw_all": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": 52.5,
+        "mean": 0.19,
+        "median": 0.0,
+        "ci80": [
+          -0.98,
+          1.4
+        ],
+        "ci95": [
+          -1.62,
+          2.06
+        ],
+        "p_two_sided": 0.825
+      },
+      "by_source": {
+        "acd": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": 14.0,
+          "mean": 0.25,
+          "median": 0.0,
+          "ci80": [
+            -3.05,
+            2.96
+          ],
+          "ci95": [
+            -6.41,
+            4.73
+          ],
+          "p_two_sided": 0.932
+        },
+        "now_stamped": {
+          "n": 6,
+          "days": 3,
+          "thin": true,
+          "sum": 0.0,
+          "mean": 0.0,
+          "median": 0.0,
+          "ci80": [
+            0.0,
+            0.0
+          ],
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "p_two_sided": 1.0
+        },
+        "sidecar": {
+          "n": 220,
+          "days": 22,
+          "thin": false,
+          "sum": 37.5,
+          "mean": 0.17,
+          "median": 0.25,
+          "ci80": [
+            -1.31,
+            1.73
+          ],
+          "ci95": [
+            -2.16,
+            2.57
+          ],
+          "p_two_sided": 0.87
+        }
+      },
+      "non_vacuum_exp": {
+        "n": 138,
+        "days": 19,
+        "thin": false,
+        "sum": 192.5,
+        "mean": 1.39,
+        "median": 0.0,
+        "ci80": [
+          0.11,
+          2.71
+        ],
+        "ci95": [
+          -0.56,
+          3.53
+        ],
+        "p_two_sided": 0.165
+      },
+      "amt_tell_only": {
+        "n": 64,
+        "days": 14,
+        "thin": false,
+        "sum": 169.5,
+        "mean": 2.65,
+        "median": 0.5,
+        "ci80": [
+          0.95,
+          4.36
+        ],
+        "ci95": [
+          0.05,
+          5.42
+        ],
+        "p_two_sided": 0.048
+      }
+    },
+    "P2_shorter_sweep_cadence": {
+      "poll_2s_all": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -24.5,
+        "mean": -0.09,
+        "median": 0.0,
+        "ci80": [
+          -1.27,
+          1.04
+        ],
+        "ci95": [
+          -1.98,
+          1.63
+        ],
+        "p_two_sided": 0.91
+      },
+      "poll_3s_all": {
+        "n": 281,
+        "days": 24,
+        "thin": false,
+        "sum": -329.5,
+        "mean": -1.17,
+        "median": 0.0,
+        "ci80": [
+          -2.41,
+          0.02
+        ],
+        "ci95": [
+          -3.11,
+          0.67
+        ],
+        "p_two_sided": 0.203
+      },
+      "poll_2s_amt_tell": {
+        "n": 64,
+        "days": 14,
+        "thin": false,
+        "sum": 120.5,
+        "mean": 1.88,
+        "median": 0.25,
+        "ci80": [
+          0.81,
+          2.98
+        ],
+        "ci95": [
+          0.24,
+          3.67
+        ],
+        "p_two_sided": 0.019
+      },
+      "poll_3s_amt_tell": {
+        "n": 64,
+        "days": 14,
+        "thin": false,
+        "sum": 17.5,
+        "mean": 0.27,
+        "median": 0.0,
+        "ci80": [
+          -0.98,
+          1.7
+        ],
+        "ci95": [
+          -1.53,
+          2.48
+        ],
+        "p_two_sided": 0.83
+      }
+    },
+    "P3_marketable_limit": {
+      "k0_w15_t1": {
+        "k_ticks": 0,
+        "window_s": 15,
+        "through_ticks": 1,
+        "fill_rate": 0.911,
+        "n_filled": 256,
+        "n_missed": 25,
+        "entry_saved_on_filled": {
+          "n": 256,
+          "days": 24,
+          "thin": false,
+          "sum": 466.5,
+          "mean": 1.82,
+          "median": 1.5,
+          "ci80": [
+            1.37,
+            2.29
+          ],
+          "ci95": [
+            1.11,
+            2.57
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 25,
+          "days": 14,
+          "thin": false,
+          "sum": -290.0,
+          "mean": -11.6,
+          "median": -10.5,
+          "ci80": [
+            -39.76,
+            12.51
+          ],
+          "ci95": [
+            -52.33,
+            24.87
+          ],
+          "p_two_sided": 0.536
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 756.5,
+          "mean": 2.69,
+          "median": 1.5,
+          "ci80": [
+            0.51,
+            5.06
+          ],
+          "ci95": [
+            -0.95,
+            6.18
+          ],
+          "p_two_sided": 0.127
+        }
+      },
+      "k0_w15_t0": {
+        "k_ticks": 0,
+        "window_s": 15,
+        "through_ticks": 0,
+        "fill_rate": 0.9431,
+        "n_filled": 265,
+        "n_missed": 16,
+        "entry_saved_on_filled": {
+          "n": 265,
+          "days": 24,
+          "thin": false,
+          "sum": 445.0,
+          "mean": 1.68,
+          "median": 1.0,
+          "ci80": [
+            1.24,
+            2.17
+          ],
+          "ci95": [
+            0.97,
+            2.45
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 16,
+          "days": 11,
+          "thin": true,
+          "sum": -139.0,
+          "mean": -8.69,
+          "median": -5.75,
+          "ci80": [
+            -35.79,
+            16.71
+          ],
+          "ci95": [
+            -49.07,
+            32.13
+          ],
+          "p_two_sided": 0.647
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 584.0,
+          "mean": 2.08,
+          "median": 1.0,
+          "ci80": [
+            0.6,
+            3.72
+          ],
+          "ci95": [
+            -0.34,
+            4.47
+          ],
+          "p_two_sided": 0.088
+        }
+      },
+      "k0_w90_t1": {
+        "k_ticks": 0,
+        "window_s": 90,
+        "through_ticks": 1,
+        "fill_rate": 0.9609,
+        "n_filled": 270,
+        "n_missed": 11,
+        "entry_saved_on_filled": {
+          "n": 270,
+          "days": 24,
+          "thin": false,
+          "sum": 589.5,
+          "mean": 2.18,
+          "median": 1.5,
+          "ci80": [
+            1.66,
+            2.7
+          ],
+          "ci95": [
+            1.4,
+            2.99
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 11,
+          "days": 9,
+          "thin": true,
+          "sum": 3.5,
+          "mean": 0.32,
+          "median": -6.0,
+          "ci80": [
+            -36.01,
+            27.41
+          ],
+          "ci95": [
+            -55.28,
+            40.74
+          ],
+          "p_two_sided": 0.988
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 586.0,
+          "mean": 2.09,
+          "median": 1.5,
+          "ci80": [
+            0.86,
+            3.47
+          ],
+          "ci95": [
+            0.2,
+            4.11
+          ],
+          "p_two_sided": 0.028
+        }
+      },
+      "k0_w90_t0": {
+        "k_ticks": 0,
+        "window_s": 90,
+        "through_ticks": 0,
+        "fill_rate": 0.9786,
+        "n_filled": 275,
+        "n_missed": 6,
+        "entry_saved_on_filled": {
+          "n": 275,
+          "days": 24,
+          "thin": false,
+          "sum": 545.5,
+          "mean": 1.98,
+          "median": 1.0,
+          "ci80": [
+            1.48,
+            2.5
+          ],
+          "ci95": [
+            1.18,
+            2.81
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 6,
+          "days": 5,
+          "thin": true,
+          "sum": 35.0,
+          "mean": 5.83,
+          "median": -5.75,
+          "ci80": [
+            -53.7,
+            48.36
+          ],
+          "ci95": [
+            -72.1,
+            68.69
+          ],
+          "p_two_sided": 0.991
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 510.5,
+          "mean": 1.82,
+          "median": 1.0,
+          "ci80": [
+            0.71,
+            3.02
+          ],
+          "ci95": [
+            -0.02,
+            3.5
+          ],
+          "p_two_sided": 0.054
+        }
+      },
+      "k1_w15_t1": {
+        "k_ticks": 1,
+        "window_s": 15,
+        "through_ticks": 1,
+        "fill_rate": 0.9431,
+        "n_filled": 265,
+        "n_missed": 16,
+        "entry_saved_on_filled": {
+          "n": 265,
+          "days": 24,
+          "thin": false,
+          "sum": 445.0,
+          "mean": 1.68,
+          "median": 1.0,
+          "ci80": [
+            1.24,
+            2.17
+          ],
+          "ci95": [
+            0.97,
+            2.45
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 16,
+          "days": 11,
+          "thin": true,
+          "sum": -139.0,
+          "mean": -8.69,
+          "median": -5.75,
+          "ci80": [
+            -35.79,
+            16.71
+          ],
+          "ci95": [
+            -49.07,
+            32.13
+          ],
+          "p_two_sided": 0.647
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 584.0,
+          "mean": 2.08,
+          "median": 1.0,
+          "ci80": [
+            0.6,
+            3.72
+          ],
+          "ci95": [
+            -0.34,
+            4.47
+          ],
+          "p_two_sided": 0.088
+        }
+      },
+      "k1_w15_t0": {
+        "k_ticks": 1,
+        "window_s": 15,
+        "through_ticks": 0,
+        "fill_rate": 0.9537,
+        "n_filled": 268,
+        "n_missed": 13,
+        "entry_saved_on_filled": {
+          "n": 268,
+          "days": 24,
+          "thin": false,
+          "sum": 381.0,
+          "mean": 1.42,
+          "median": 0.5,
+          "ci80": [
+            0.98,
+            1.91
+          ],
+          "ci95": [
+            0.7,
+            2.21
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 13,
+          "days": 8,
+          "thin": true,
+          "sum": 39.5,
+          "mean": 3.04,
+          "median": 5.0,
+          "ci80": [
+            -27.52,
+            33.43
+          ],
+          "ci95": [
+            -45.32,
+            49.31
+          ],
+          "p_two_sided": 0.952
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 341.5,
+          "mean": 1.22,
+          "median": 0.5,
+          "ci80": [
+            -0.15,
+            2.75
+          ],
+          "ci95": [
+            -1.05,
+            3.53
+          ],
+          "p_two_sided": 0.265
+        }
+      },
+      "k1_w90_t1": {
+        "k_ticks": 1,
+        "window_s": 90,
+        "through_ticks": 1,
+        "fill_rate": 0.9786,
+        "n_filled": 275,
+        "n_missed": 6,
+        "entry_saved_on_filled": {
+          "n": 275,
+          "days": 24,
+          "thin": false,
+          "sum": 545.5,
+          "mean": 1.98,
+          "median": 1.0,
+          "ci80": [
+            1.48,
+            2.5
+          ],
+          "ci95": [
+            1.18,
+            2.81
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 6,
+          "days": 5,
+          "thin": true,
+          "sum": 35.0,
+          "mean": 5.83,
+          "median": -5.75,
+          "ci80": [
+            -53.7,
+            48.36
+          ],
+          "ci95": [
+            -72.1,
+            68.69
+          ],
+          "p_two_sided": 0.991
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 510.5,
+          "mean": 1.82,
+          "median": 1.0,
+          "ci80": [
+            0.71,
+            3.02
+          ],
+          "ci95": [
+            -0.02,
+            3.5
+          ],
+          "p_two_sided": 0.054
+        }
+      },
+      "k1_w90_t0": {
+        "k_ticks": 1,
+        "window_s": 90,
+        "through_ticks": 0,
+        "fill_rate": 0.9822,
+        "n_filled": 276,
+        "n_missed": 5,
+        "entry_saved_on_filled": {
+          "n": 276,
+          "days": 24,
+          "thin": false,
+          "sum": 464.5,
+          "mean": 1.68,
+          "median": 1.0,
+          "ci80": [
+            1.19,
+            2.19
+          ],
+          "ci95": [
+            0.9,
+            2.5
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 5,
+          "days": 4,
+          "thin": true,
+          "sum": 96.0,
+          "mean": 19.2,
+          "median": -5.5,
+          "ci80": [
+            -51.88,
+            66.58
+          ],
+          "ci95": [
+            -74.88,
+            87.21
+          ],
+          "p_two_sided": 0.686
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 368.5,
+          "mean": 1.31,
+          "median": 1.0,
+          "ci80": [
+            0.28,
+            2.42
+          ],
+          "ci95": [
+            -0.41,
+            2.86
+          ],
+          "p_two_sided": 0.127
+        }
+      },
+      "k2_w15_t1": {
+        "k_ticks": 2,
+        "window_s": 15,
+        "through_ticks": 1,
+        "fill_rate": 0.9537,
+        "n_filled": 268,
+        "n_missed": 13,
+        "entry_saved_on_filled": {
+          "n": 268,
+          "days": 24,
+          "thin": false,
+          "sum": 381.0,
+          "mean": 1.42,
+          "median": 0.5,
+          "ci80": [
+            0.98,
+            1.91
+          ],
+          "ci95": [
+            0.7,
+            2.21
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 13,
+          "days": 8,
+          "thin": true,
+          "sum": 39.5,
+          "mean": 3.04,
+          "median": 5.0,
+          "ci80": [
+            -27.52,
+            33.43
+          ],
+          "ci95": [
+            -45.32,
+            49.31
+          ],
+          "p_two_sided": 0.952
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 341.5,
+          "mean": 1.22,
+          "median": 0.5,
+          "ci80": [
+            -0.15,
+            2.75
+          ],
+          "ci95": [
+            -1.05,
+            3.53
+          ],
+          "p_two_sided": 0.265
+        }
+      },
+      "k2_w15_t0": {
+        "k_ticks": 2,
+        "window_s": 15,
+        "through_ticks": 0,
+        "fill_rate": 0.9609,
+        "n_filled": 270,
+        "n_missed": 11,
+        "entry_saved_on_filled": {
+          "n": 270,
+          "days": 24,
+          "thin": false,
+          "sum": 365.0,
+          "mean": 1.35,
+          "median": 0.5,
+          "ci80": [
+            0.89,
+            1.85
+          ],
+          "ci95": [
+            0.64,
+            2.12
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 11,
+          "days": 8,
+          "thin": true,
+          "sum": -20.0,
+          "mean": -1.82,
+          "median": -5.5,
+          "ci80": [
+            -33.11,
+            32.61
+          ],
+          "ci95": [
+            -49.73,
+            51.69
+          ],
+          "p_two_sided": 0.882
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 385.0,
+          "mean": 1.37,
+          "median": 0.5,
+          "ci80": [
+            0.11,
+            2.75
+          ],
+          "ci95": [
+            -0.54,
+            3.47
+          ],
+          "p_two_sided": 0.153
+        }
+      },
+      "k2_w90_t1": {
+        "k_ticks": 2,
+        "window_s": 90,
+        "through_ticks": 1,
+        "fill_rate": 0.9822,
+        "n_filled": 276,
+        "n_missed": 5,
+        "entry_saved_on_filled": {
+          "n": 276,
+          "days": 24,
+          "thin": false,
+          "sum": 464.5,
+          "mean": 1.68,
+          "median": 1.0,
+          "ci80": [
+            1.19,
+            2.19
+          ],
+          "ci95": [
+            0.9,
+            2.5
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 5,
+          "days": 4,
+          "thin": true,
+          "sum": 96.0,
+          "mean": 19.2,
+          "median": -5.5,
+          "ci80": [
+            -51.88,
+            66.58
+          ],
+          "ci95": [
+            -74.88,
+            87.21
+          ],
+          "p_two_sided": 0.686
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 368.5,
+          "mean": 1.31,
+          "median": 1.0,
+          "ci80": [
+            0.28,
+            2.42
+          ],
+          "ci95": [
+            -0.41,
+            2.86
+          ],
+          "p_two_sided": 0.127
+        }
+      },
+      "k2_w90_t0": {
+        "k_ticks": 2,
+        "window_s": 90,
+        "through_ticks": 0,
+        "fill_rate": 0.9858,
+        "n_filled": 277,
+        "n_missed": 4,
+        "entry_saved_on_filled": {
+          "n": 277,
+          "days": 24,
+          "thin": false,
+          "sum": 441.5,
+          "mean": 1.59,
+          "median": 0.5,
+          "ci80": [
+            1.12,
+            2.11
+          ],
+          "ci95": [
+            0.79,
+            2.4
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 41.5,
+          "mean": 10.38,
+          "median": -5.75,
+          "ci80": [
+            -51.88,
+            72.62
+          ],
+          "ci95": [
+            -74.88,
+            111.75
+          ],
+          "p_two_sided": 0.879
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 400.0,
+          "mean": 1.42,
+          "median": 0.5,
+          "ci80": [
+            0.62,
+            2.31
+          ],
+          "ci95": [
+            0.13,
+            2.74
+          ],
+          "p_two_sided": 0.04
+        }
+      },
+      "k4_w15_t1": {
+        "k_ticks": 4,
+        "window_s": 15,
+        "through_ticks": 1,
+        "fill_rate": 0.9715,
+        "n_filled": 273,
+        "n_missed": 8,
+        "entry_saved_on_filled": {
+          "n": 273,
+          "days": 24,
+          "thin": false,
+          "sum": 364.5,
+          "mean": 1.34,
+          "median": 0.5,
+          "ci80": [
+            0.84,
+            1.87
+          ],
+          "ci95": [
+            0.58,
+            2.16
+          ],
+          "p_two_sided": 0.002
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 8,
+          "days": 6,
+          "thin": true,
+          "sum": 72.0,
+          "mean": 9.0,
+          "median": 26.75,
+          "ci80": [
+            -33.81,
+            55.0
+          ],
+          "ci95": [
+            -55.02,
+            81.71
+          ],
+          "p_two_sided": 0.849
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 292.5,
+          "mean": 1.04,
+          "median": 0.5,
+          "ci80": [
+            -0.06,
+            2.25
+          ],
+          "ci95": [
+            -0.72,
+            2.82
+          ],
+          "p_two_sided": 0.222
+        }
+      },
+      "k4_w15_t0": {
+        "k_ticks": 4,
+        "window_s": 15,
+        "through_ticks": 0,
+        "fill_rate": 0.9751,
+        "n_filled": 274,
+        "n_missed": 7,
+        "entry_saved_on_filled": {
+          "n": 274,
+          "days": 24,
+          "thin": false,
+          "sum": 332.0,
+          "mean": 1.21,
+          "median": 0.5,
+          "ci80": [
+            0.73,
+            1.75
+          ],
+          "ci95": [
+            0.47,
+            2.03
+          ],
+          "p_two_sided": 0.003
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 7,
+          "days": 5,
+          "thin": true,
+          "sum": 170.0,
+          "mean": 24.29,
+          "median": 59.0,
+          "ci80": [
+            -15.07,
+            76.42
+          ],
+          "ci95": [
+            -38.06,
+            104.7
+          ],
+          "p_two_sided": 0.435
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 162.0,
+          "mean": 0.58,
+          "median": 0.5,
+          "ci80": [
+            -0.43,
+            1.69
+          ],
+          "ci95": [
+            -1.0,
+            2.26
+          ],
+          "p_two_sided": 0.48
+        }
+      },
+      "k4_w90_t1": {
+        "k_ticks": 4,
+        "window_s": 90,
+        "through_ticks": 1,
+        "fill_rate": 0.9893,
+        "n_filled": 278,
+        "n_missed": 3,
+        "entry_saved_on_filled": {
+          "n": 278,
+          "days": 24,
+          "thin": false,
+          "sum": 408.5,
+          "mean": 1.47,
+          "median": 0.5,
+          "ci80": [
+            0.99,
+            1.98
+          ],
+          "ci95": [
+            0.7,
+            2.28
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 3,
+          "days": 3,
+          "thin": true,
+          "sum": 47.5,
+          "mean": 15.83,
+          "median": -5.5,
+          "ci80": [
+            -67.17,
+            98.83
+          ],
+          "ci95": [
+            -98.0,
+            151.0
+          ],
+          "p_two_sided": 0.81
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 361.0,
+          "mean": 1.28,
+          "median": 0.5,
+          "ci80": [
+            0.49,
+            2.17
+          ],
+          "ci95": [
+            0.01,
+            2.58
+          ],
+          "p_two_sided": 0.048
+        }
+      },
+      "k4_w90_t0": {
+        "k_ticks": 4,
+        "window_s": 90,
+        "through_ticks": 0,
+        "fill_rate": 0.9929,
+        "n_filled": 279,
+        "n_missed": 2,
+        "entry_saved_on_filled": {
+          "n": 279,
+          "days": 24,
+          "thin": false,
+          "sum": 375.0,
+          "mean": 1.34,
+          "median": 0.5,
+          "ci80": [
+            0.87,
+            1.85
+          ],
+          "ci95": [
+            0.59,
+            2.14
+          ],
+          "p_two_sided": 0.001
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 2,
+          "days": 2,
+          "thin": true,
+          "sum": 145.5,
+          "mean": 72.75,
+          "median": 72.75,
+          "ci80": [
+            -5.5,
+            151.0
+          ],
+          "ci95": [
+            -5.5,
+            151.0
+          ],
+          "p_two_sided": 0.512
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 229.5,
+          "mean": 0.82,
+          "median": 0.5,
+          "ci80": [
+            0.11,
+            1.57
+          ],
+          "ci95": [
+            -0.35,
+            1.95
+          ],
+          "p_two_sided": 0.149
+        }
+      },
+      "k8_w15_t1": {
+        "k_ticks": 8,
+        "window_s": 15,
+        "through_ticks": 1,
+        "fill_rate": 0.9893,
+        "n_filled": 278,
+        "n_missed": 3,
+        "entry_saved_on_filled": {
+          "n": 278,
+          "days": 24,
+          "thin": false,
+          "sum": 322.5,
+          "mean": 1.16,
+          "median": 0.5,
+          "ci80": [
+            0.68,
+            1.69
+          ],
+          "ci95": [
+            0.42,
+            1.97
+          ],
+          "p_two_sided": 0.004
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 3,
+          "days": 2,
+          "thin": true,
+          "sum": -148.0,
+          "mean": -49.33,
+          "median": -10.5,
+          "ci80": [
+            -68.75,
+            -10.5
+          ],
+          "ci95": [
+            -68.75,
+            -10.5
+          ],
+          "p_two_sided": 0.0
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 470.5,
+          "mean": 1.67,
+          "median": 0.5,
+          "ci80": [
+            1.02,
+            2.37
+          ],
+          "ci95": [
+            0.68,
+            2.81
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "k8_w15_t0": {
+        "k_ticks": 8,
+        "window_s": 15,
+        "through_ticks": 0,
+        "fill_rate": 0.9929,
+        "n_filled": 279,
+        "n_missed": 2,
+        "entry_saved_on_filled": {
+          "n": 279,
+          "days": 24,
+          "thin": false,
+          "sum": 333.0,
+          "mean": 1.19,
+          "median": 0.5,
+          "ci80": [
+            0.72,
+            1.71
+          ],
+          "ci95": [
+            0.46,
+            1.99
+          ],
+          "p_two_sided": 0.002
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 2,
+          "days": 2,
+          "thin": true,
+          "sum": -220.5,
+          "mean": -110.25,
+          "median": -110.25,
+          "ci80": [
+            -210.0,
+            -10.5
+          ],
+          "ci95": [
+            -210.0,
+            -10.5
+          ],
+          "p_two_sided": 0.0
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 553.5,
+          "mean": 1.97,
+          "median": 0.5,
+          "ci80": [
+            1.01,
+            3.01
+          ],
+          "ci95": [
+            0.68,
+            3.69
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "k8_w90_t1": {
+        "k_ticks": 8,
+        "window_s": 90,
+        "through_ticks": 1,
+        "fill_rate": 1.0,
+        "n_filled": 281,
+        "n_missed": 0,
+        "entry_saved_on_filled": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 351.0,
+          "mean": 1.25,
+          "median": 0.5,
+          "ci80": [
+            0.78,
+            1.76
+          ],
+          "ci95": [
+            0.49,
+            2.04
+          ],
+          "p_two_sided": 0.002
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 0,
+          "days": 0,
+          "thin": true,
+          "sum": 0.0,
+          "mean": null,
+          "median": null,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 351.0,
+          "mean": 1.25,
+          "median": 0.5,
+          "ci80": [
+            0.78,
+            1.76
+          ],
+          "ci95": [
+            0.49,
+            2.04
+          ],
+          "p_two_sided": 0.002
+        }
+      },
+      "k8_w90_t0": {
+        "k_ticks": 8,
+        "window_s": 90,
+        "through_ticks": 0,
+        "fill_rate": 1.0,
+        "n_filled": 281,
+        "n_missed": 0,
+        "entry_saved_on_filled": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 338.5,
+          "mean": 1.2,
+          "median": 0.5,
+          "ci80": [
+            0.74,
+            1.72
+          ],
+          "ci95": [
+            0.45,
+            1.99
+          ],
+          "p_two_sided": 0.002
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 0,
+          "days": 0,
+          "thin": true,
+          "sum": 0.0,
+          "mean": null,
+          "median": null,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 338.5,
+          "mean": 1.2,
+          "median": 0.5,
+          "ci80": [
+            0.74,
+            1.72
+          ],
+          "ci95": [
+            0.45,
+            1.99
+          ],
+          "p_two_sided": 0.002
+        }
+      }
+    },
+    "P4_es_lead_lag": {
+      "unthresholded_splits": {
+        "1s": {
+          "ES_WITH_entry": {
+            "n": 98,
+            "sub_to_brk": {
+              "n": 98,
+              "days": 24,
+              "thin": false,
+              "sum": -210.5,
+              "mean": -2.15,
+              "median": -0.5,
+              "ci80": [
+                -2.84,
+                -1.55
+              ],
+              "ci95": [
+                -3.2,
+                -1.18
+              ],
+              "p_two_sided": 0.0
+            },
+            "mod_to_brk": {
+              "n": 98,
+              "days": 24,
+              "thin": false,
+              "sum": -884.5,
+              "mean": -9.03,
+              "median": -2.75,
+              "ci80": [
+                -13.46,
+                -4.81
+              ],
+              "ci95": [
+                -16.05,
+                -2.81
+              ],
+              "p_two_sided": 0.003
+            },
+            "broker_dollars": {
+              "n": 98,
+              "days": 24,
+              "thin": false,
+              "sum": -652.0,
+              "mean": -6.65,
+              "median": -46.5,
+              "ci80": [
+                -25.43,
+                11.35
+              ],
+              "ci95": [
+                -36.41,
+                20.65
+              ],
+              "p_two_sided": 0.634
+            }
+          },
+          "ES_FLAT": {
+            "n": 96,
+            "sub_to_brk": {
+              "n": 96,
+              "days": 20,
+              "thin": false,
+              "sum": -62.5,
+              "mean": -0.65,
+              "median": -0.5,
+              "ci80": [
+                -1.62,
+                0.22
+              ],
+              "ci95": [
+                -2.18,
+                0.61
+              ],
+              "p_two_sided": 0.361
+            },
+            "mod_to_brk": {
+              "n": 96,
+              "days": 20,
+              "thin": false,
+              "sum": -105.43,
+              "mean": -1.1,
+              "median": -1.75,
+              "ci80": [
+                -4.77,
+                2.53
+              ],
+              "ci95": [
+                -6.48,
+                4.35
+              ],
+              "p_two_sided": 0.705
+            },
+            "broker_dollars": {
+              "n": 96,
+              "days": 20,
+              "thin": false,
+              "sum": -1780.5,
+              "mean": -18.55,
+              "median": -26.0,
+              "ci80": [
+                -33.13,
+                -3.2
+              ],
+              "ci95": [
+                -40.2,
+                5.03
+              ],
+              "p_two_sided": 0.117
+            }
+          },
+          "ES_OPPOSITE_entry": {
+            "n": 87,
+            "sub_to_brk": {
+              "n": 87,
+              "days": 21,
+              "thin": false,
+              "sum": -50.0,
+              "mean": -0.57,
+              "median": -0.5,
+              "ci80": [
+                -2.03,
+                0.58
+              ],
+              "ci95": [
+                -2.69,
+                1.22
+              ],
+              "p_two_sided": 0.539
+            },
+            "mod_to_brk": {
+              "n": 87,
+              "days": 21,
+              "thin": false,
+              "sum": 449.26,
+              "mean": 5.16,
+              "median": 3.5,
+              "ci80": [
+                -0.73,
+                9.72
+              ],
+              "ci95": [
+                -4.31,
+                11.71
+              ],
+              "p_two_sided": 0.257
+            },
+            "broker_dollars": {
+              "n": 87,
+              "days": 21,
+              "thin": false,
+              "sum": -552.5,
+              "mean": -6.35,
+              "median": -50.0,
+              "ci80": [
+                -24.49,
+                13.59
+              ],
+              "ci95": [
+                -34.42,
+                24.91
+              ],
+              "p_two_sided": 0.67
+            }
+          }
+        },
+        "3s": {
+          "ES_WITH_entry": {
+            "n": 117,
+            "sub_to_brk": {
+              "n": 117,
+              "days": 24,
+              "thin": false,
+              "sum": -170.5,
+              "mean": -1.46,
+              "median": 0.0,
+              "ci80": [
+                -2.12,
+                -0.73
+              ],
+              "ci95": [
+                -2.45,
+                -0.27
+              ],
+              "p_two_sided": 0.023
+            },
+            "mod_to_brk": {
+              "n": 117,
+              "days": 24,
+              "thin": false,
+              "sum": -787.64,
+              "mean": -6.73,
+              "median": -6.5,
+              "ci80": [
+                -9.12,
+                -3.9
+              ],
+              "ci95": [
+                -10.27,
+                -2.38
+              ],
+              "p_two_sided": 0.004
+            },
+            "broker_dollars": {
+              "n": 117,
+              "days": 24,
+              "thin": false,
+              "sum": -2949.0,
+              "mean": -25.21,
+              "median": -48.0,
+              "ci80": [
+                -35.78,
+                -15.02
+              ],
+              "ci95": [
+                -41.98,
+                -8.05
+              ],
+              "p_two_sided": 0.003
+            }
+          },
+          "ES_FLAT": {
+            "n": 53,
+            "sub_to_brk": {
+              "n": 53,
+              "days": 18,
+              "thin": false,
+              "sum": -60.0,
+              "mean": -1.13,
+              "median": -0.5,
+              "ci80": [
+                -2.35,
+                -0.09
+              ],
+              "ci95": [
+                -3.08,
+                0.44
+              ],
+              "p_two_sided": 0.168
+            },
+            "mod_to_brk": {
+              "n": 53,
+              "days": 18,
+              "thin": false,
+              "sum": -223.0,
+              "mean": -4.21,
+              "median": -0.5,
+              "ci80": [
+                -12.52,
+                3.04
+              ],
+              "ci95": [
+                -17.51,
+                6.24
+              ],
+              "p_two_sided": 0.483
+            },
+            "broker_dollars": {
+              "n": 53,
+              "days": 18,
+              "thin": false,
+              "sum": -880.0,
+              "mean": -16.6,
+              "median": -43.5,
+              "ci80": [
+                -40.16,
+                9.35
+              ],
+              "ci95": [
+                -52.4,
+                26.96
+              ],
+              "p_two_sided": 0.388
+            }
+          },
+          "ES_OPPOSITE_entry": {
+            "n": 111,
+            "sub_to_brk": {
+              "n": 111,
+              "days": 20,
+              "thin": false,
+              "sum": -92.5,
+              "mean": -0.83,
+              "median": -0.5,
+              "ci80": [
+                -2.03,
+                0.24
+              ],
+              "ci95": [
+                -2.56,
+                0.75
+              ],
+              "p_two_sided": 0.347
+            },
+            "mod_to_brk": {
+              "n": 111,
+              "days": 20,
+              "thin": false,
+              "sum": 469.97,
+              "mean": 4.23,
+              "median": 3.5,
+              "ci80": [
+                -0.32,
+                7.71
+              ],
+              "ci95": [
+                -2.77,
+                9.36
+              ],
+              "p_two_sided": 0.226
+            },
+            "broker_dollars": {
+              "n": 111,
+              "days": 20,
+              "thin": false,
+              "sum": 844.0,
+              "mean": 7.6,
+              "median": -25.0,
+              "ci80": [
+                -1.75,
+                17.55
+              ],
+              "ci95": [
+                -6.77,
+                23.25
+              ],
+              "p_two_sided": 0.304
+            }
+          }
+        },
+        "5s": {
+          "ES_WITH_entry": {
+            "n": 130,
+            "sub_to_brk": {
+              "n": 130,
+              "days": 23,
+              "thin": false,
+              "sum": -211.5,
+              "mean": -1.63,
+              "median": -1.0,
+              "ci80": [
+                -2.38,
+                -0.86
+              ],
+              "ci95": [
+                -2.77,
+                -0.43
+              ],
+              "p_two_sided": 0.016
+            },
+            "mod_to_brk": {
+              "n": 130,
+              "days": 23,
+              "thin": false,
+              "sum": -1392.73,
+              "mean": -10.71,
+              "median": -8.0,
+              "ci80": [
+                -12.92,
+                -8.38
+              ],
+              "ci95": [
+                -14.22,
+                -7.13
+              ],
+              "p_two_sided": 0.0
+            },
+            "broker_dollars": {
+              "n": 130,
+              "days": 23,
+              "thin": false,
+              "sum": -1781.5,
+              "mean": -13.7,
+              "median": -50.0,
+              "ci80": [
+                -26.49,
+                0.66
+              ],
+              "ci95": [
+                -32.65,
+                8.72
+              ],
+              "p_two_sided": 0.225
+            }
+          },
+          "ES_FLAT": {
+            "n": 46,
+            "sub_to_brk": {
+              "n": 46,
+              "days": 18,
+              "thin": false,
+              "sum": -14.0,
+              "mean": -0.3,
+              "median": 0.25,
+              "ci80": [
+                -1.46,
+                0.89
+              ],
+              "ci95": [
+                -2.17,
+                1.41
+              ],
+              "p_two_sided": 0.789
+            },
+            "mod_to_brk": {
+              "n": 46,
+              "days": 18,
+              "thin": false,
+              "sum": 96.82,
+              "mean": 2.1,
+              "median": 1.0,
+              "ci80": [
+                -1.52,
+                6.06
+              ],
+              "ci95": [
+                -2.82,
+                8.15
+              ],
+              "p_two_sided": 0.489
+            },
+            "broker_dollars": {
+              "n": 46,
+              "days": 18,
+              "thin": false,
+              "sum": -1085.5,
+              "mean": -23.6,
+              "median": -40.25,
+              "ci80": [
+                -52.1,
+                1.23
+              ],
+              "ci95": [
+                -67.94,
+                13.59
+              ],
+              "p_two_sided": 0.227
+            }
+          },
+          "ES_OPPOSITE_entry": {
+            "n": 105,
+            "sub_to_brk": {
+              "n": 105,
+              "days": 22,
+              "thin": false,
+              "sum": -97.5,
+              "mean": -0.93,
+              "median": 0.0,
+              "ci80": [
+                -2.19,
+                0.23
+              ],
+              "ci95": [
+                -2.83,
+                0.77
+              ],
+              "p_two_sided": 0.295
+            },
+            "mod_to_brk": {
+              "n": 105,
+              "days": 22,
+              "thin": false,
+              "sum": 755.24,
+              "mean": 7.19,
+              "median": 8.5,
+              "ci80": [
+                2.64,
+                11.56
+              ],
+              "ci95": [
+                0.11,
+                13.63
+              ],
+              "p_two_sided": 0.048
+            },
+            "broker_dollars": {
+              "n": 105,
+              "days": 22,
+              "thin": false,
+              "sum": -118.0,
+              "mean": -1.12,
+              "median": -29.5,
+              "ci80": [
+                -19.9,
+                19.06
+              ],
+              "ci95": [
+                -29.49,
+                28.98
+              ],
+              "p_two_sided": 0.927
+            }
+          }
+        }
+      },
+      "causal_rolling_rules": {
+        "ES_moved_WITH_entry_3s_q75": {
+          "n_flagged": 59,
+          "flagged_sub_to_brk_usd": {
+            "n": 59,
+            "days": 22,
+            "thin": false,
+            "sum": -118.0,
+            "mean": -2.0,
+            "median": 0.0,
+            "ci80": [
+              -3.36,
+              -0.49
+            ],
+            "ci95": [
+              -4.08,
+              0.22
+            ],
+            "p_two_sided": 0.092
+          },
+          "unflagged_sub_to_brk_usd": {
+            "n": 222,
+            "days": 24,
+            "thin": false,
+            "sum": -205.0,
+            "mean": -0.92,
+            "median": -0.5,
+            "ci80": [
+              -1.64,
+              -0.31
+            ],
+            "ci95": [
+              -2.03,
+              -0.04
+            ],
+            "p_two_sided": 0.036
+          },
+          "flagged_broker_pnl": {
+            "n": 59,
+            "days": 22,
+            "thin": false,
+            "sum": -1832.0,
+            "mean": -31.05,
+            "median": -61.5,
+            "ci80": [
+              -50.3,
+              -10.72
+            ],
+            "ci95": [
+              -58.18,
+              1.92
+            ],
+            "p_two_sided": 0.066
+          },
+          "skip_rule_net_delta_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 1832.0,
+            "mean": 6.52,
+            "median": 0.0,
+            "ci80": [
+              1.86,
+              11.4
+            ],
+            "ci95": [
+              -0.69,
+              13.86
+            ],
+            "p_two_sided": 0.079
+          },
+          "delay5s_entry_save_flagged": {
+            "n": 59,
+            "days": 22,
+            "thin": false,
+            "sum": -23.0,
+            "mean": -0.39,
+            "median": 1.5,
+            "ci80": [
+              -4.11,
+              2.93
+            ],
+            "ci95": [
+              -5.72,
+              4.55
+            ],
+            "p_two_sided": 0.844
+          },
+          "delay5s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -23.0,
+            "mean": -0.08,
+            "median": 0.0,
+            "ci80": [
+              -0.88,
+              0.61
+            ],
+            "ci95": [
+              -1.32,
+              0.93
+            ],
+            "p_two_sided": 0.883
+          },
+          "delay15s_entry_save_flagged": {
+            "n": 59,
+            "days": 22,
+            "thin": false,
+            "sum": 33.0,
+            "mean": 0.56,
+            "median": -0.5,
+            "ci80": [
+              -4.09,
+              5.19
+            ],
+            "ci95": [
+              -6.56,
+              8.13
+            ],
+            "p_two_sided": 0.866
+          },
+          "delay15s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 33.0,
+            "mean": 0.12,
+            "median": 0.0,
+            "ci80": [
+              -0.82,
+              1.04
+            ],
+            "ci95": [
+              -1.29,
+              1.53
+            ],
+            "p_two_sided": 0.898
+          }
+        },
+        "ES_moved_WITH_entry_3s_q85": {
+          "n_flagged": 40,
+          "flagged_sub_to_brk_usd": {
+            "n": 40,
+            "days": 19,
+            "thin": false,
+            "sum": -59.5,
+            "mean": -1.49,
+            "median": 0.5,
+            "ci80": [
+              -3.29,
+              0.39
+            ],
+            "ci95": [
+              -4.19,
+              1.4
+            ],
+            "p_two_sided": 0.295
+          },
+          "unflagged_sub_to_brk_usd": {
+            "n": 241,
+            "days": 24,
+            "thin": false,
+            "sum": -263.5,
+            "mean": -1.09,
+            "median": -0.5,
+            "ci80": [
+              -1.76,
+              -0.49
+            ],
+            "ci95": [
+              -2.17,
+              -0.2
+            ],
+            "p_two_sided": 0.019
+          },
+          "flagged_broker_pnl": {
+            "n": 40,
+            "days": 19,
+            "thin": false,
+            "sum": -1209.5,
+            "mean": -30.24,
+            "median": -66.75,
+            "ci80": [
+              -51.11,
+              -5.31
+            ],
+            "ci95": [
+              -60.44,
+              7.73
+            ],
+            "p_two_sided": 0.123
+          },
+          "skip_rule_net_delta_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 1209.5,
+            "mean": 4.3,
+            "median": 0.0,
+            "ci80": [
+              0.91,
+              7.9
+            ],
+            "ci95": [
+              -0.97,
+              9.6
+            ],
+            "p_two_sided": 0.111
+          },
+          "delay5s_entry_save_flagged": {
+            "n": 40,
+            "days": 19,
+            "thin": false,
+            "sum": -33.0,
+            "mean": -0.82,
+            "median": 0.5,
+            "ci80": [
+              -5.53,
+              3.33
+            ],
+            "ci95": [
+              -8.49,
+              5.74
+            ],
+            "p_two_sided": 0.805
+          },
+          "delay5s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -33.0,
+            "mean": -0.12,
+            "median": 0.0,
+            "ci80": [
+              -0.8,
+              0.48
+            ],
+            "ci95": [
+              -1.2,
+              0.79
+            ],
+            "p_two_sided": 0.787
+          },
+          "delay15s_entry_save_flagged": {
+            "n": 40,
+            "days": 19,
+            "thin": false,
+            "sum": 53.0,
+            "mean": 1.32,
+            "median": 2.75,
+            "ci80": [
+              -3.71,
+              6.35
+            ],
+            "ci95": [
+              -6.0,
+              9.45
+            ],
+            "p_two_sided": 0.741
+          },
+          "delay15s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 53.0,
+            "mean": 0.19,
+            "median": 0.0,
+            "ci80": [
+              -0.53,
+              0.86
+            ],
+            "ci95": [
+              -0.85,
+              1.29
+            ],
+            "p_two_sided": 0.771
+          }
+        },
+        "ES_moved_WITH_entry_5s_q75": {
+          "n_flagged": 61,
+          "flagged_sub_to_brk_usd": {
+            "n": 61,
+            "days": 21,
+            "thin": false,
+            "sum": -76.5,
+            "mean": -1.25,
+            "median": 0.0,
+            "ci80": [
+              -2.32,
+              -0.19
+            ],
+            "ci95": [
+              -2.84,
+              0.39
+            ],
+            "p_two_sided": 0.116
+          },
+          "unflagged_sub_to_brk_usd": {
+            "n": 220,
+            "days": 24,
+            "thin": false,
+            "sum": -246.5,
+            "mean": -1.12,
+            "median": -0.5,
+            "ci80": [
+              -1.81,
+              -0.49
+            ],
+            "ci95": [
+              -2.19,
+              -0.17
+            ],
+            "p_two_sided": 0.025
+          },
+          "flagged_broker_pnl": {
+            "n": 61,
+            "days": 21,
+            "thin": false,
+            "sum": -1015.5,
+            "mean": -16.65,
+            "median": -61.0,
+            "ci80": [
+              -41.21,
+              11.37
+            ],
+            "ci95": [
+              -54.0,
+              28.99
+            ],
+            "p_two_sided": 0.436
+          },
+          "skip_rule_net_delta_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 1015.5,
+            "mean": 3.61,
+            "median": 0.0,
+            "ci80": [
+              -2.09,
+              9.08
+            ],
+            "ci95": [
+              -5.98,
+              11.77
+            ],
+            "p_two_sided": 0.436
+          },
+          "delay5s_entry_save_flagged": {
+            "n": 61,
+            "days": 21,
+            "thin": false,
+            "sum": 57.5,
+            "mean": 0.94,
+            "median": 1.0,
+            "ci80": [
+              -1.18,
+              3.06
+            ],
+            "ci95": [
+              -2.41,
+              4.35
+            ],
+            "p_two_sided": 0.571
+          },
+          "delay5s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 57.5,
+            "mean": 0.2,
+            "median": 0.0,
+            "ci80": [
+              -0.26,
+              0.64
+            ],
+            "ci95": [
+              -0.49,
+              0.91
+            ],
+            "p_two_sided": 0.599
+          },
+          "delay15s_entry_save_flagged": {
+            "n": 61,
+            "days": 21,
+            "thin": false,
+            "sum": -146.5,
+            "mean": -2.4,
+            "median": -2.0,
+            "ci80": [
+              -6.6,
+              1.95
+            ],
+            "ci95": [
+              -8.69,
+              4.48
+            ],
+            "p_two_sided": 0.472
+          },
+          "delay15s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -146.5,
+            "mean": -0.52,
+            "median": 0.0,
+            "ci80": [
+              -1.46,
+              0.37
+            ],
+            "ci95": [
+              -1.95,
+              0.88
+            ],
+            "p_two_sided": 0.448
+          }
+        },
+        "ES_moved_WITH_entry_5s_q85": {
+          "n_flagged": 34,
+          "flagged_sub_to_brk_usd": {
+            "n": 34,
+            "days": 16,
+            "thin": false,
+            "sum": -36.0,
+            "mean": -1.06,
+            "median": 0.0,
+            "ci80": [
+              -2.97,
+              0.65
+            ],
+            "ci95": [
+              -3.97,
+              1.44
+            ],
+            "p_two_sided": 0.463
+          },
+          "unflagged_sub_to_brk_usd": {
+            "n": 247,
+            "days": 24,
+            "thin": false,
+            "sum": -287.0,
+            "mean": -1.16,
+            "median": -0.5,
+            "ci80": [
+              -1.81,
+              -0.58
+            ],
+            "ci95": [
+              -2.16,
+              -0.27
+            ],
+            "p_two_sided": 0.011
+          },
+          "flagged_broker_pnl": {
+            "n": 34,
+            "days": 16,
+            "thin": false,
+            "sum": -742.5,
+            "mean": -21.84,
+            "median": -61.25,
+            "ci80": [
+              -51.35,
+              7.69
+            ],
+            "ci95": [
+              -62.83,
+              25.01
+            ],
+            "p_two_sided": 0.324
+          },
+          "skip_rule_net_delta_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 742.5,
+            "mean": 2.64,
+            "median": 0.0,
+            "ci80": [
+              -1.05,
+              6.38
+            ],
+            "ci95": [
+              -3.32,
+              8.14
+            ],
+            "p_two_sided": 0.338
+          },
+          "delay5s_entry_save_flagged": {
+            "n": 34,
+            "days": 16,
+            "thin": false,
+            "sum": 87.5,
+            "mean": 2.57,
+            "median": 2.75,
+            "ci80": [
+              -0.47,
+              5.67
+            ],
+            "ci95": [
+              -2.08,
+              7.74
+            ],
+            "p_two_sided": 0.301
+          },
+          "delay5s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 87.5,
+            "mean": 0.31,
+            "median": 0.0,
+            "ci80": [
+              -0.06,
+              0.66
+            ],
+            "ci95": [
+              -0.23,
+              0.91
+            ],
+            "p_two_sided": 0.295
+          },
+          "delay15s_entry_save_flagged": {
+            "n": 34,
+            "days": 16,
+            "thin": false,
+            "sum": -90.5,
+            "mean": -2.66,
+            "median": -3.25,
+            "ci80": [
+              -8.04,
+              3.67
+            ],
+            "ci95": [
+              -10.62,
+              7.74
+            ],
+            "p_two_sided": 0.579
+          },
+          "delay15s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -90.5,
+            "mean": -0.32,
+            "median": 0.0,
+            "ci80": [
+              -1.1,
+              0.37
+            ],
+            "ci95": [
+              -1.46,
+              0.73
+            ],
+            "p_two_sided": 0.559
+          }
+        },
+        "ES_NQ_catchup_gap_5s_q75": {
+          "n_flagged": 69,
+          "flagged_sub_to_brk_usd": {
+            "n": 69,
+            "days": 22,
+            "thin": false,
+            "sum": -52.5,
+            "mean": -0.76,
+            "median": 0.0,
+            "ci80": [
+              -1.6,
+              0.13
+            ],
+            "ci95": [
+              -1.97,
+              0.77
+            ],
+            "p_two_sided": 0.279
+          },
+          "unflagged_sub_to_brk_usd": {
+            "n": 212,
+            "days": 24,
+            "thin": false,
+            "sum": -270.5,
+            "mean": -1.28,
+            "median": -0.5,
+            "ci80": [
+              -1.97,
+              -0.62
+            ],
+            "ci95": [
+              -2.37,
+              -0.26
+            ],
+            "p_two_sided": 0.014
+          },
+          "flagged_broker_pnl": {
+            "n": 69,
+            "days": 22,
+            "thin": false,
+            "sum": -1966.0,
+            "mean": -28.49,
+            "median": -57.0,
+            "ci80": [
+              -44.01,
+              -9.33
+            ],
+            "ci95": [
+              -51.21,
+              4.02
+            ],
+            "p_two_sided": 0.068
+          },
+          "skip_rule_net_delta_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 1966.0,
+            "mean": 7.0,
+            "median": 0.0,
+            "ci80": [
+              1.86,
+              10.95
+            ],
+            "ci95": [
+              -1.1,
+              12.86
+            ],
+            "p_two_sided": 0.088
+          },
+          "delay5s_entry_save_flagged": {
+            "n": 69,
+            "days": 22,
+            "thin": false,
+            "sum": -66.5,
+            "mean": -0.96,
+            "median": -2.5,
+            "ci80": [
+              -3.44,
+              1.27
+            ],
+            "ci95": [
+              -4.61,
+              2.57
+            ],
+            "p_two_sided": 0.584
+          },
+          "delay5s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -66.5,
+            "mean": -0.24,
+            "median": 0.0,
+            "ci80": [
+              -0.82,
+              0.35
+            ],
+            "ci95": [
+              -1.13,
+              0.64
+            ],
+            "p_two_sided": 0.613
+          },
+          "delay15s_entry_save_flagged": {
+            "n": 69,
+            "days": 22,
+            "thin": false,
+            "sum": -393.5,
+            "mean": -5.7,
+            "median": -3.0,
+            "ci80": [
+              -10.2,
+              -1.66
+            ],
+            "ci95": [
+              -12.9,
+              0.7
+            ],
+            "p_two_sided": 0.078
+          },
+          "delay15s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -393.5,
+            "mean": -1.4,
+            "median": 0.0,
+            "ci80": [
+              -2.51,
+              -0.33
+            ],
+            "ci95": [
+              -3.18,
+              0.18
+            ],
+            "p_two_sided": 0.082
+          }
+        },
+        "ES_NQ_catchup_gap_5s_q85": {
+          "n_flagged": 44,
+          "flagged_sub_to_brk_usd": {
+            "n": 44,
+            "days": 18,
+            "thin": false,
+            "sum": 14.5,
+            "mean": 0.33,
+            "median": 1.0,
+            "ci80": [
+              -0.98,
+              1.56
+            ],
+            "ci95": [
+              -1.69,
+              2.23
+            ],
+            "p_two_sided": 0.772
+          },
+          "unflagged_sub_to_brk_usd": {
+            "n": 237,
+            "days": 24,
+            "thin": false,
+            "sum": -337.5,
+            "mean": -1.42,
+            "median": -0.5,
+            "ci80": [
+              -2.08,
+              -0.83
+            ],
+            "ci95": [
+              -2.47,
+              -0.46
+            ],
+            "p_two_sided": 0.004
+          },
+          "flagged_broker_pnl": {
+            "n": 44,
+            "days": 18,
+            "thin": false,
+            "sum": -1325.0,
+            "mean": -30.11,
+            "median": -74.75,
+            "ci80": [
+              -48.79,
+              -7.65
+            ],
+            "ci95": [
+              -57.77,
+              5.78
+            ],
+            "p_two_sided": 0.088
+          },
+          "skip_rule_net_delta_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 1325.0,
+            "mean": 4.72,
+            "median": 0.0,
+            "ci80": [
+              0.88,
+              7.74
+            ],
+            "ci95": [
+              -1.53,
+              9.32
+            ],
+            "p_two_sided": 0.134
+          },
+          "delay5s_entry_save_flagged": {
+            "n": 44,
+            "days": 18,
+            "thin": false,
+            "sum": 27.5,
+            "mean": 0.62,
+            "median": -0.5,
+            "ci80": [
+              -1.9,
+              3.0
+            ],
+            "ci95": [
+              -3.22,
+              4.51
+            ],
+            "p_two_sided": 0.765
+          },
+          "delay5s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": 27.5,
+            "mean": 0.1,
+            "median": 0.0,
+            "ci80": [
+              -0.29,
+              0.5
+            ],
+            "ci95": [
+              -0.47,
+              0.71
+            ],
+            "p_two_sided": 0.765
+          },
+          "delay15s_entry_save_flagged": {
+            "n": 44,
+            "days": 18,
+            "thin": false,
+            "sum": -300.0,
+            "mean": -6.82,
+            "median": -3.25,
+            "ci80": [
+              -11.67,
+              -1.33
+            ],
+            "ci95": [
+              -14.35,
+              1.17
+            ],
+            "p_two_sided": 0.096
+          },
+          "delay15s_entry_save_all": {
+            "n": 281,
+            "days": 24,
+            "thin": false,
+            "sum": -300.0,
+            "mean": -1.07,
+            "median": 0.0,
+            "ci80": [
+              -1.97,
+              -0.22
+            ],
+            "ci95": [
+              -2.45,
+              0.19
+            ],
+            "p_two_sided": 0.106
+          }
+        }
+      }
+    },
+    "P5_selective_limit_routing": {
+      "ALL_MARKET_DIRECT": {
+        "n": 281,
+        "thin": false,
+        "mode_counts": {
+          "LIMIT": 254,
+          "UNFILLED": 17,
+          "T1_MISSED": 5,
+          "ESCALATED_MARKET": 4,
+          "STOP_INVALIDATED": 1
+        },
+        "fill_rate_thr1": 0.9181,
+        "fill_rate_touch0": 0.9181,
+        "entry_saved_on_filled": {
+          "n": 258,
+          "days": 24,
+          "thin": false,
+          "sum": 2214.5,
+          "mean": 8.58,
+          "median": 3.5,
+          "ci80": [
+            6.86,
+            10.55
+          ],
+          "ci95": [
+            6.19,
+            11.92
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 23,
+          "days": 12,
+          "thin": false,
+          "sum": -661.0,
+          "mean": -28.74,
+          "median": -22.0,
+          "ci80": [
+            -75.32,
+            14.36
+          ],
+          "ci95": [
+            -105.1,
+            51.09
+          ],
+          "p_two_sided": 0.379
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 281,
+          "days": 24,
+          "thin": false,
+          "sum": 2875.5,
+          "mean": 10.23,
+          "median": 4.0,
+          "ci80": [
+            5.91,
+            13.95
+          ],
+          "ci95": [
+            3.2,
+            16.13
+          ],
+          "p_two_sided": 0.004
+        }
+      },
+      "VACUUM_EXP": {
+        "n": 143,
+        "thin": false,
+        "mode_counts": {
+          "LIMIT": 137,
+          "UNFILLED": 4,
+          "ESCALATED_MARKET": 1,
+          "STOP_INVALIDATED": 1
+        },
+        "fill_rate_thr1": 0.965,
+        "fill_rate_touch0": 0.965,
+        "entry_saved_on_filled": {
+          "n": 138,
+          "days": 11,
+          "thin": false,
+          "sum": 1067.5,
+          "mean": 7.74,
+          "median": 3.75,
+          "ci80": [
+            6.45,
+            9.27
+          ],
+          "ci95": [
+            5.82,
+            10.07
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 5,
+          "days": 4,
+          "thin": true,
+          "sum": -473.0,
+          "mean": -94.6,
+          "median": -84.5,
+          "ci80": [
+            -127.0,
+            -73.0
+          ],
+          "ci95": [
+            -135.88,
+            -67.36
+          ],
+          "p_two_sided": 0.0
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 143,
+          "days": 11,
+          "thin": false,
+          "sum": 1540.5,
+          "mean": 10.77,
+          "median": 4.5,
+          "ci80": [
+            9.39,
+            12.29
+          ],
+          "ci95": [
+            8.73,
+            13.03
+          ],
+          "p_two_sided": 0.0
+        }
+      },
+      "AMT_TELL": {
+        "n": 64,
+        "thin": false,
+        "mode_counts": {
+          "LIMIT": 59,
+          "UNFILLED": 4,
+          "ESCALATED_MARKET": 1
+        },
+        "fill_rate_thr1": 0.9375,
+        "fill_rate_touch0": 0.9375,
+        "entry_saved_on_filled": {
+          "n": 60,
+          "days": 14,
+          "thin": false,
+          "sum": 875.0,
+          "mean": 14.58,
+          "median": 6.25,
+          "ci80": [
+            8.47,
+            20.62
+          ],
+          "ci95": [
+            6.88,
+            23.88
+          ],
+          "p_two_sided": 0.0
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 4,
+          "days": 4,
+          "thin": true,
+          "sum": 419.5,
+          "mean": 104.88,
+          "median": -13.25,
+          "ci80": [
+            -43.38,
+            253.12
+          ],
+          "ci95": [
+            -56.25,
+            384.12
+          ],
+          "p_two_sided": 0.636
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 64,
+          "days": 14,
+          "thin": false,
+          "sum": 455.5,
+          "mean": 7.12,
+          "median": 6.25,
+          "ci80": [
+            -8.5,
+            17.69
+          ],
+          "ci95": [
+            -18.37,
+            22.35
+          ],
+          "p_two_sided": 0.483
+        }
+      },
+      "acd_all": {
+        "n": 55,
+        "thin": false,
+        "mode_counts": {
+          "LIMIT": 43,
+          "UNFILLED": 6,
+          "T1_MISSED": 5,
+          "ESCALATED_MARKET": 1
+        },
+        "fill_rate_thr1": 0.8,
+        "fill_rate_touch0": 0.8,
+        "entry_saved_on_filled": {
+          "n": 44,
+          "days": 6,
+          "thin": false,
+          "sum": 181.0,
+          "mean": 4.11,
+          "median": 1.5,
+          "ci80": [
+            1.54,
+            7.92
+          ],
+          "ci95": [
+            0.39,
+            9.95
+          ],
+          "p_two_sided": 0.023
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 11,
+          "days": 6,
+          "thin": true,
+          "sum": -665.0,
+          "mean": -60.45,
+          "median": -10.5,
+          "ci80": [
+            -149.38,
+            -16.83
+          ],
+          "ci95": [
+            -218.43,
+            -11.14
+          ],
+          "p_two_sided": 0.002
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 55,
+          "days": 7,
+          "thin": false,
+          "sum": 846.0,
+          "mean": 15.38,
+          "median": 2.0,
+          "ci80": [
+            5.33,
+            32.64
+          ],
+          "ci95": [
+            3.09,
+            55.87
+          ],
+          "p_two_sided": 0.001
+        }
+      },
+      "POC_ROTATION_JOIN": {
+        "n": 14,
+        "thin": true,
+        "mode_counts": {
+          "LIMIT": 14
+        },
+        "fill_rate_thr1": 1.0,
+        "fill_rate_touch0": 1.0,
+        "entry_saved_on_filled": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": 104.0,
+          "mean": 7.43,
+          "median": 0.25,
+          "ci80": [
+            1.21,
+            13.64
+          ],
+          "ci95": [
+            -0.88,
+            20.88
+          ],
+          "p_two_sided": 0.075
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 0,
+          "days": 0,
+          "thin": true,
+          "sum": 0.0,
+          "mean": null,
+          "median": null,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 14,
+          "days": 3,
+          "thin": true,
+          "sum": 104.0,
+          "mean": 7.43,
+          "median": 0.25,
+          "ci80": [
+            1.21,
+            13.64
+          ],
+          "ci95": [
+            -0.88,
+            20.88
+          ],
+          "p_two_sided": 0.075
+        }
+      },
+      "STACK_VOL_BREAK": {
+        "n": 13,
+        "thin": true,
+        "mode_counts": {
+          "LIMIT": 10,
+          "UNFILLED": 2,
+          "ESCALATED_MARKET": 1
+        },
+        "fill_rate_thr1": 0.8462,
+        "fill_rate_touch0": 0.8462,
+        "entry_saved_on_filled": {
+          "n": 11,
+          "days": 4,
+          "thin": true,
+          "sum": 54.5,
+          "mean": 4.95,
+          "median": 1.5,
+          "ci80": [
+            1.83,
+            9.44
+          ],
+          "ci95": [
+            0.75,
+            10.8
+          ],
+          "p_two_sided": 0.007
+        },
+        "missed_trades_actual_broker_pnl": {
+          "n": 2,
+          "days": 1,
+          "thin": true,
+          "sum": -8.0,
+          "mean": -4.0,
+          "median": -4.0,
+          "ci80": null,
+          "ci95": null,
+          "p_two_sided": null
+        },
+        "net_total_pnl_delta_per_intent": {
+          "n": 13,
+          "days": 4,
+          "thin": true,
+          "sum": 62.5,
+          "mean": 4.81,
+          "median": 1.5,
+          "ci80": [
+            2.23,
+            9.44
+          ],
+          "ci95": [
+            1.56,
+            10.8
+          ],
+          "p_two_sided": 0.007
+        }
+      }
+    },
+    "escalated_m_context": {
+      "n": 24,
+      "days": 5,
+      "thin": false,
+      "timings": {
+        "s2c_s": {
+          "p50": 0.0,
+          "p90": 80.11,
+          "mean": 19.85
+        },
+        "eff_s2c_s": {
+          "p50": -60.0,
+          "p90": 20.11,
+          "mean": -40.15
+        },
+        "c2s_s": {
+          "p50": 118.45,
+          "p90": 374.63,
+          "mean": 227.32
+        },
+        "s2ack_s": {
+          "p50": 0.07,
+          "p90": 0.53,
+          "mean": 0.17
+        },
+        "s2fill_s": {
+          "p50": 0.75,
+          "p90": 1.38,
+          "mean": 0.68
+        }
+      },
+      "drifts": {
+        "mod_to_fire_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -297.0,
+          "mean": -12.38,
+          "median": -14.0,
+          "ci80": [
+            -14.38,
+            -10.29
+          ],
+          "ci95": [
+            -15.1,
+            -9.32
+          ],
+          "p_two_sided": 0.0
+        },
+        "mod_to_eff_fire_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -428.5,
+          "mean": -17.85,
+          "median": -14.5,
+          "ci80": [
+            -24.67,
+            -11.34
+          ],
+          "ci95": [
+            -28.74,
+            -9.82
+          ],
+          "p_two_sided": 0.0
+        },
+        "fire_to_cre_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": 19.0,
+          "mean": 0.79,
+          "median": 0.0,
+          "ci80": [
+            -1.59,
+            3.17
+          ],
+          "ci95": [
+            -2.84,
+            3.89
+          ],
+          "p_two_sided": 0.608
+        },
+        "eff_fire_to_cre_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": 150.5,
+          "mean": 6.27,
+          "median": -0.5,
+          "ci80": [
+            0.3,
+            12.83
+          ],
+          "ci95": [
+            -0.77,
+            16.58
+          ],
+          "p_two_sided": 0.12
+        },
+        "cre_to_sub_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -188.5,
+          "mean": -7.85,
+          "median": -6.25,
+          "ci80": [
+            -12.97,
+            -2.1
+          ],
+          "ci95": [
+            -14.87,
+            -0.29
+          ],
+          "p_two_sided": 0.038
+        },
+        "sub_to_upd_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": 12.0,
+          "mean": 0.5,
+          "median": 0.0,
+          "ci80": [
+            0.19,
+            0.76
+          ],
+          "ci95": [
+            0.0,
+            0.79
+          ],
+          "p_two_sided": 0.052
+        },
+        "upd_to_brk_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -4.0,
+          "mean": -0.17,
+          "median": -0.5,
+          "ci80": [
+            -0.55,
+            0.47
+          ],
+          "ci95": [
+            -0.72,
+            1.12
+          ],
+          "p_two_sided": 0.677
+        },
+        "sub_to_brk_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": 8.0,
+          "mean": 0.33,
+          "median": 0.75,
+          "ci80": [
+            0.03,
+            0.81
+          ],
+          "ci95": [
+            -0.14,
+            1.31
+          ],
+          "p_two_sided": 0.162
+        },
+        "mod_to_brk_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -458.5,
+          "mean": -19.1,
+          "median": -15.5,
+          "ci80": [
+            -24.94,
+            -13.15
+          ],
+          "ci95": [
+            -27.12,
+            -11.95
+          ],
+          "p_two_sided": 0.0
+        },
+        "c1_R_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -481.0,
+          "mean": -20.04,
+          "median": -15.5,
+          "ci80": [
+            -26.19,
+            -13.9
+          ],
+          "ci95": [
+            -28.49,
+            -12.95
+          ],
+          "p_two_sided": 0.0
+        },
+        "sim_vs_mod_usd": {
+          "n": 24,
+          "days": 5,
+          "thin": false,
+          "sum": -22.5,
+          "mean": -0.94,
+          "median": 0.0,
+          "ci80": [
+            -1.39,
+            -0.41
+          ],
+          "ci95": [
+            -1.56,
+            0.0
+          ],
+          "p_two_sided": 0.143
+        }
+      },
+      "closure_max_abs_err": 0.0
+    }
+  }
+}
