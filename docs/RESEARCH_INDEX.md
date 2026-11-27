@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-264 documents · 514 looks since 2026-10-25 · 1541 claims since 2026-10-25
+265 documents · 515 looks since 2026-10-25 · 1542 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1441,6 +1441,12 @@ Pre-registration: 60-minute "no progress" exit, forward read (2026-11-26)
 - Looks (1): #570 sigma_time_exit_20261126 (EXPLORE, 1 tests, 2026-11-26)
 - Claims: none recorded against this doc
 
+## VOL_CLOCK_VS_STOP_PREREG_20261126
+Pre-Registration: Can the Volatility Clock Replace or Widen the Stop? (J126)
+- Looks (1): #571 sigma_time_exit_20261126 (EXPLORE, 7 tests, 2026-11-26)
+- Claims (1):
+  - `vol_clock_vs_stop_20261126` [day_block_bootstrap / PROVISIONAL]: EXPLORE DONE (J126, Look #571, 2026-07-09..2026-11-25, B0 1221 tr / 1156 non-TELL, 0 parity mismatches, AMT_TELL N=65 isolated): 0/7 WORKS; the volatility clock CANNOT safely replace or widen the stop (keep B_K20_M010 as 3rd exit 
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1574,4 +1580,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #566 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #567 2026-11-26 `ovn_orderflow_review_20261126` (EXPLORE, 4 tests) prereg: scripts/hydrogen_queue/job_J119_overnight_orderflow_review.md; script: scratch adhoc ovn_review.py (Claude); claim: none
-- #571 2026-11-26 `sigma_time_exit_20261126` (EXPLORE, 7 tests) prereg: docs/VOL_CLOCK_VS_STOP_PREREG_20261126.md; script: scripts/fire_sim/vol_clock_vs_stop_20261126.py; claim: vol_clock_vs_stop_20261126
+- #572 2026-11-26 `missed_fill_gap_20261126` (EXPLORE, 5 tests) prereg: docs/MISSED_FILL_GAP_PREREG_20261126.md; script: scripts/fire_sim/missed_fill_gap.py; claim: missed_fill_gap_20261126_j122

@@ -1,0 +1,2734 @@
+{
+  "generated_at": "2026-11-26T20:39:25",
+  "window": "2026-07-09..2026-11-25",
+  "prereg": "docs/VOL_CLOCK_VS_STOP_PREREG_20261126.md",
+  "look_family": "sigma_time_exit_20261126",
+  "look_id": 571,
+  "arm_order": [
+    "A0",
+    "A1",
+    "A2",
+    "A2b",
+    "A3_15X",
+    "A3_20X",
+    "A4_K10",
+    "A4_K20"
+  ],
+  "parity": {
+    "b0_mismatches": 0,
+    "b0_trades": 1221,
+    "b0_non_tell_trades": 1156,
+    "clean_pool_rows": 9759,
+    "sessions": 100,
+    "j115_a1_cascade_exits": 45,
+    "j115_a1_cascade_delta": 4280.0,
+    "j115_a1_cascade_dd_diff": -3611.0,
+    "j116_a1_fixed_exits": 45,
+    "j116_a1_fixed_delta": 4461.5
+  },
+  "fixed_b0": {
+    "arms": {
+      "A0": {
+        "code": "A0",
+        "label": "Current (1x stop + target + expiry)",
+        "trades": 1156,
+        "net": -4832.2,
+        "delta_vs_a0": 0.0,
+        "delta_vs_a1": -4461.5,
+        "max_trailing_dd": 10247.75,
+        "dd_diff_vs_a0": 0.0,
+        "worst_trade": {
+          "pnl": -804.5,
+          "id": 176969,
+          "eff_d": "2026-11-23",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_SHORT",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 231.9,
+        "tail": {
+          "p95_loss": 231.9,
+          "p95_all_loss": 177.12,
+          "p99_loss": 704.68,
+          "loss_gt_500": 8,
+          "loss_gt_1000": 0,
+          "worst_trade": {
+            "pnl": -804.5,
+            "id": 176969,
+            "eff_d": "2026-11-23",
+            "sess": "GLX",
+            "setup_type": "OVERNIGHT_ORDERFLOW_SHORT",
+            "outcome": "STOP_HIT"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 0.0,
+          "stop_delta_h1": 0.0,
+          "stop_delta_h2": 0.0,
+          "clock_delta_all": 0.0,
+          "clock_delta_h1": 0.0,
+          "clock_delta_h2": 0.0,
+          "monthly_delta_vs_a0": {
+            "2026-07": 0.0,
+            "2026-08": 0.0,
+            "2026-09": 0.0,
+            "2026-10": 0.0,
+            "2026-11": 0.0
+          },
+          "max_mae_usd": 906.5,
+          "mae_gt_1000": 0,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": -2351.2,
+          "max_trailing_dd": 2169.0,
+          "prop_score": -5604.7,
+          "trades": 1135,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 6,
+          "passes": 0,
+          "days_to_bust": [
+            23,
+            8,
+            14,
+            17,
+            12,
+            15
+          ],
+          "days_to_pass": [],
+          "avg_days_to_bust": 14.8,
+          "avg_days_to_pass": null,
+          "current_equity": 2204.5,
+          "current_floor": 905.0,
+          "current_cushion": 1299.5
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 0,
+          "a0_winners_hurt_cost": 0.0,
+          "a0_winners_turned_loss_n": 0,
+          "a0_losers_helped_n": 0,
+          "a0_losers_helped_gain": 0.0,
+          "a0_losers_turned_win_n": 0,
+          "a0_losers_worsened_n": 0,
+          "a0_losers_worsened_cost": 0.0
+        },
+        "clock_stats": {
+          "total": 0,
+          "h1": 0,
+          "h2": 0,
+          "winners_cut": 0,
+          "losers_saved": 0,
+          "delta_vs_preclock": 0.0
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 422,
+          "STOP_HIT": 570,
+          "TIME_EXPIRED": 122,
+          "UNFILLED": 42
+        },
+        "all": {
+          "n_disagreed_days": 0,
+          "n_sessions": 100,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "h1": {
+          "n_disagreed_days": 0,
+          "n_sessions": 67,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 0,
+          "n_sessions": 32,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "rth": {
+          "n_disagreed_days": 0,
+          "n_sessions": 98,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "glx": {
+          "n_disagreed_days": 0,
+          "n_sessions": 97,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "placebo": null,
+        "n_changed_h2": 0,
+        "p_holm_7": null,
+        "verdict_h2": "BASELINE"
+      },
+      "A1": {
+        "code": "A1",
+        "label": "Current + clock (B_K20_M010 add-on)",
+        "trades": 1156,
+        "net": -370.7,
+        "delta_vs_a0": 4461.5,
+        "delta_vs_a1": 0.0,
+        "max_trailing_dd": 6697.15,
+        "dd_diff_vs_a0": -3550.6,
+        "worst_trade": {
+          "pnl": -788.5,
+          "id": 158797,
+          "eff_d": "2026-11-10",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 192.5,
+        "tail": {
+          "p95_loss": 192.5,
+          "p95_all_loss": 168.62,
+          "p99_loss": 359.45,
+          "loss_gt_500": 2,
+          "loss_gt_1000": 0,
+          "worst_trade": {
+            "pnl": -788.5,
+            "id": 158797,
+            "eff_d": "2026-11-10",
+            "sess": "GLX",
+            "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+            "outcome": "STOP_HIT"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 0.0,
+          "stop_delta_h1": 0.0,
+          "stop_delta_h2": 0.0,
+          "clock_delta_all": 4461.5,
+          "clock_delta_h1": 2011.5,
+          "clock_delta_h2": 2450.0,
+          "monthly_delta_vs_a0": {
+            "2026-07": 710.5,
+            "2026-08": 177.0,
+            "2026-09": 1011.0,
+            "2026-10": 1397.5,
+            "2026-11": 1165.5
+          },
+          "max_mae_usd": 786.0,
+          "mae_gt_1000": 0,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": 2034.3,
+          "max_trailing_dd": 2331.35,
+          "prop_score": -1462.72,
+          "trades": 1122,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 5,
+          "passes": 2,
+          "days_to_bust": [
+            30,
+            7,
+            25,
+            13,
+            3
+          ],
+          "days_to_pass": [
+            11,
+            8
+          ],
+          "avg_days_to_bust": 15.6,
+          "avg_days_to_pass": 9.5,
+          "current_equity": -292.0,
+          "current_floor": -2000.0,
+          "current_cushion": 1708.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 8,
+          "a0_winners_hurt_cost": 1767.5,
+          "a0_winners_turned_loss_n": 8,
+          "a0_losers_helped_n": 33,
+          "a0_losers_helped_gain": 6410.5,
+          "a0_losers_turned_win_n": 2,
+          "a0_losers_worsened_n": 3,
+          "a0_losers_worsened_cost": 196.0
+        },
+        "clock_stats": {
+          "total": 45,
+          "h1": 29,
+          "h2": 16,
+          "winners_cut": 9,
+          "losers_saved": 36,
+          "delta_vs_preclock": 4461.5
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 416,
+          "STOP_HIT": 549,
+          "TIME_EXPIRED": 104,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 45
+        },
+        "all": {
+          "n_disagreed_days": 36,
+          "n_sessions": 100,
+          "delta": 4461.5,
+          "se_delta": 1593.82,
+          "z_score": 2.799,
+          "ci80": [
+            2496.75,
+            6524.3
+          ],
+          "ci95": [
+            1533.83,
+            7662.07
+          ],
+          "p_boot": 0.001,
+          "jackknife_delta": 3772.0,
+          "best_day_date": "2026-11-13",
+          "best_day_delta": 689.5,
+          "jackknife_pass": true
+        },
+        "h1": {
+          "n_disagreed_days": 24,
+          "n_sessions": 67,
+          "delta": 2011.5,
+          "se_delta": 654.15,
+          "z_score": 3.075,
+          "ci80": [
+            1176.45,
+            2822.55
+          ],
+          "ci95": [
+            761.65,
+            3202.01
+          ],
+          "p_boot": 0.001,
+          "jackknife_delta": 1636.0,
+          "best_day_date": "2026-09-28",
+          "best_day_delta": 375.5,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 12,
+          "n_sessions": 32,
+          "delta": 2450.0,
+          "se_delta": 1456.18,
+          "z_score": 1.682,
+          "ci80": [
+            562.15,
+            4185.35
+          ],
+          "ci95": [
+            -511.68,
+            5023.57
+          ],
+          "p_boot": 0.0515,
+          "jackknife_delta": 1760.5,
+          "best_day_date": "2026-11-13",
+          "best_day_delta": 689.5,
+          "jackknife_pass": true
+        },
+        "rth": {
+          "n_disagreed_days": 26,
+          "n_sessions": 98,
+          "delta": 1581.5,
+          "se_delta": 971.75,
+          "z_score": 1.627,
+          "ci80": [
+            393.6,
+            2868.2
+          ],
+          "ci95": [
+            -198.65,
+            3487.8
+          ],
+          "p_boot": 0.0435,
+          "jackknife_delta": 959.5,
+          "best_day_date": "2026-10-19",
+          "best_day_delta": 622.0,
+          "jackknife_pass": true
+        },
+        "glx": {
+          "n_disagreed_days": 14,
+          "n_sessions": 97,
+          "delta": 2880.0,
+          "se_delta": 1395.68,
+          "z_score": 2.064,
+          "ci80": [
+            1187.4,
+            4645.5
+          ],
+          "ci95": [
+            186.29,
+            5395.16
+          ],
+          "p_boot": 0.0175,
+          "jackknife_delta": 2190.5,
+          "best_day_date": "2026-11-13",
+          "best_day_delta": 689.5,
+          "jackknife_pass": true
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": 2450.0,
+          "rule_all_delta_vs_prestop": 4461.5,
+          "h2_median_delta": 131.2,
+          "h2_rule_pct": 95.0,
+          "all_median_delta": 519.85,
+          "all_rule_pct": 98.0,
+          "all_median_dd_diff": -983.48,
+          "all_dd_better_pct": 99.0
+        },
+        "n_changed_h2": 16,
+        "p_holm_7": 0.3605,
+        "verdict_h2": "CAN'T TELL YET"
+      },
+      "A2": {
+        "code": "A2",
+        "label": "NO STOP (target + expiry + clock only)",
+        "trades": 1156,
+        "net": 15876.55,
+        "delta_vs_a0": 20708.75,
+        "delta_vs_a1": 16247.25,
+        "max_trailing_dd": 7102.0,
+        "dd_diff_vs_a0": -3145.75,
+        "worst_trade": {
+          "pnl": -2280.5,
+          "id": 176195,
+          "eff_d": "2026-11-20",
+          "sess": "RTH",
+          "setup_type": "GLOBEX_VWAP_FADE_LONG",
+          "outcome": "TIME_EXPIRED"
+        },
+        "p95_loss": 572.2,
+        "tail": {
+          "p95_loss": 572.2,
+          "p95_all_loss": 294.5,
+          "p99_loss": 1189.64,
+          "loss_gt_500": 27,
+          "loss_gt_1000": 6,
+          "worst_trade": {
+            "pnl": -2280.5,
+            "id": 176195,
+            "eff_d": "2026-11-20",
+            "sess": "RTH",
+            "setup_type": "GLOBEX_VWAP_FADE_LONG",
+            "outcome": "TIME_EXPIRED"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 17952.25,
+          "stop_delta_h1": 18155.75,
+          "stop_delta_h2": -272.5,
+          "clock_delta_all": 2756.5,
+          "clock_delta_h1": -1387.0,
+          "clock_delta_h2": 4143.5,
+          "monthly_delta_vs_a0": {
+            "2026-07": 3806.85,
+            "2026-08": 3147.5,
+            "2026-09": 5421.9,
+            "2026-10": 10375.0,
+            "2026-11": -2042.5
+          },
+          "max_mae_usd": 2591.5,
+          "mae_gt_1000": 12,
+          "mae_gt_2000": 1
+        },
+        "prop_eval": {
+          "net": 21965.55,
+          "max_trailing_dd": 3580.5,
+          "prop_score": 16594.8,
+          "trades": 1071,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 8,
+          "passes": 7,
+          "days_to_bust": [
+            10,
+            12,
+            9,
+            13,
+            2,
+            2,
+            6,
+            1
+          ],
+          "days_to_pass": [
+            4,
+            11,
+            12,
+            6,
+            5,
+            3,
+            1
+          ],
+          "avg_days_to_bust": 6.9,
+          "avg_days_to_pass": 6.0,
+          "current_equity": 2073.0,
+          "current_floor": 73.0,
+          "current_cushion": 2000.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 8,
+          "a0_winners_hurt_cost": 1767.5,
+          "a0_winners_turned_loss_n": 8,
+          "a0_losers_helped_n": 380,
+          "a0_losers_helped_gain": 61944.75,
+          "a0_losers_turned_win_n": 278,
+          "a0_losers_worsened_n": 204,
+          "a0_losers_worsened_cost": 39483.0
+        },
+        "clock_stats": {
+          "total": 119,
+          "h1": 78,
+          "h2": 41,
+          "winners_cut": 55,
+          "losers_saved": 64,
+          "delta_vs_preclock": 2756.5
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 644,
+          "TIME_EXPIRED": 351,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 119
+        },
+        "all": {
+          "n_disagreed_days": 95,
+          "n_sessions": 100,
+          "delta": 20708.75,
+          "se_delta": 8087.64,
+          "z_score": 2.561,
+          "ci80": [
+            10565.4,
+            30525.27
+          ],
+          "ci95": [
+            4542.6,
+            35614.93
+          ],
+          "p_boot": 0.006,
+          "jackknife_delta": 18354.75,
+          "best_day_date": "2026-10-08",
+          "best_day_delta": 2354.0,
+          "jackknife_pass": true
+        },
+        "h1": {
+          "n_disagreed_days": 65,
+          "n_sessions": 67,
+          "delta": 16768.75,
+          "se_delta": 4942.01,
+          "z_score": 3.393,
+          "ci80": [
+            10350.79,
+            23048.22
+          ],
+          "ci95": [
+            6967.75,
+            26418.51
+          ],
+          "p_boot": 0.0005,
+          "jackknife_delta": 14414.75,
+          "best_day_date": "2026-10-08",
+          "best_day_delta": 2354.0,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 3871.0,
+          "se_delta": 6463.84,
+          "z_score": 0.599,
+          "ci80": [
+            -4590.9,
+            11551.1
+          ],
+          "ci95": [
+            -9736.11,
+            14845.09
+          ],
+          "p_boot": 0.2674,
+          "jackknife_delta": 1836.5,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2034.5,
+          "jackknife_pass": true
+        },
+        "rth": {
+          "n_disagreed_days": 86,
+          "n_sessions": 98,
+          "delta": 9266.5,
+          "se_delta": 7054.3,
+          "z_score": 1.314,
+          "ci80": [
+            -286.05,
+            17796.75
+          ],
+          "ci95": [
+            -5934.64,
+            22209.86
+          ],
+          "p_boot": 0.1054,
+          "jackknife_delta": 6896.5,
+          "best_day_date": "2026-10-08",
+          "best_day_delta": 2370.0,
+          "jackknife_pass": true
+        },
+        "glx": {
+          "n_disagreed_days": 80,
+          "n_sessions": 97,
+          "delta": 11442.25,
+          "se_delta": 4962.98,
+          "z_score": 2.306,
+          "ci80": [
+            5177.38,
+            17968.21
+          ],
+          "ci95": [
+            1650.47,
+            21365.14
+          ],
+          "p_boot": 0.012,
+          "jackknife_delta": 9065.25,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2377.0,
+          "jackknife_pass": true
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": 4143.5,
+          "rule_all_delta_vs_prestop": 2756.5,
+          "h2_median_delta": 46.35,
+          "h2_rule_pct": 91.5,
+          "all_median_delta": -1958.7,
+          "all_rule_pct": 92.5,
+          "all_median_dd_diff": -919.5,
+          "all_dd_better_pct": 59.5
+        },
+        "n_changed_h2": 187,
+        "p_holm_7": 0.8022,
+        "verdict_h2": "CAN'T TELL YET"
+      },
+      "A2b": {
+        "code": "A2b",
+        "label": "NO STOP + 3x backstop + target + expiry + clock",
+        "trades": 1156,
+        "net": 3385.35,
+        "delta_vs_a0": 8217.55,
+        "delta_vs_a1": 3756.05,
+        "max_trailing_dd": 6134.0,
+        "dd_diff_vs_a0": -4113.75,
+        "worst_trade": {
+          "pnl": -1492.5,
+          "id": 156622,
+          "eff_d": "2026-11-06",
+          "sess": "GLX",
+          "setup_type": "GLOBEX_FLUSH_SHORT",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 398.5,
+        "tail": {
+          "p95_loss": 398.5,
+          "p95_all_loss": 251.62,
+          "p99_loss": 543.5,
+          "loss_gt_500": 12,
+          "loss_gt_1000": 2,
+          "worst_trade": {
+            "pnl": -1492.5,
+            "id": 156622,
+            "eff_d": "2026-11-06",
+            "sess": "GLX",
+            "setup_type": "GLOBEX_FLUSH_SHORT",
+            "outcome": "STOP_HIT"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 2839.05,
+          "stop_delta_h1": 883.65,
+          "stop_delta_h2": 2209.4,
+          "clock_delta_all": 5378.5,
+          "clock_delta_h1": 2833.0,
+          "clock_delta_h2": 2545.5,
+          "monthly_delta_vs_a0": {
+            "2026-07": 339.25,
+            "2026-08": 1491.0,
+            "2026-09": 618.9,
+            "2026-10": 5871.0,
+            "2026-11": -102.6
+          },
+          "max_mae_usd": 1549.0,
+          "mae_gt_1000": 2,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": 8564.85,
+          "max_trailing_dd": 2650.6,
+          "prop_score": 4588.95,
+          "trades": 1129,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 8,
+          "passes": 3,
+          "days_to_bust": [
+            33,
+            4,
+            21,
+            5,
+            4,
+            1,
+            2,
+            7
+          ],
+          "days_to_pass": [
+            7,
+            10,
+            2
+          ],
+          "avg_days_to_bust": 9.6,
+          "avg_days_to_pass": 6.3,
+          "current_equity": 2160.9,
+          "current_floor": 160.9,
+          "current_cushion": 2000.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 8,
+          "a0_winners_hurt_cost": 1767.5,
+          "a0_winners_turned_loss_n": 8,
+          "a0_losers_helped_n": 257,
+          "a0_losers_helped_gain": 42910.05,
+          "a0_losers_turned_win_n": 161,
+          "a0_losers_worsened_n": 301,
+          "a0_losers_worsened_cost": 32939.5
+        },
+        "clock_stats": {
+          "total": 89,
+          "h1": 69,
+          "h2": 20,
+          "winners_cut": 31,
+          "losers_saved": 58,
+          "delta_vs_preclock": 5378.5
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 543,
+          "STOP_HIT": 260,
+          "TIME_EXPIRED": 222,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 89
+        },
+        "all": {
+          "n_disagreed_days": 94,
+          "n_sessions": 100,
+          "delta": 8217.55,
+          "se_delta": 5247.24,
+          "z_score": 1.566,
+          "ci80": [
+            1534.94,
+            14787.29
+          ],
+          "ci95": [
+            -1702.68,
+            18884.87
+          ],
+          "p_boot": 0.054,
+          "jackknife_delta": 5388.55,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2829.0,
+          "jackknife_pass": true
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": 3716.65,
+          "se_delta": 2897.79,
+          "z_score": 1.283,
+          "ci80": [
+            -23.29,
+            7424.47
+          ],
+          "ci95": [
+            -2377.12,
+            9212.65
+          ],
+          "p_boot": 0.1014,
+          "jackknife_delta": 2853.15,
+          "best_day_date": "2026-10-06",
+          "best_day_delta": 863.5,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 4754.9,
+          "se_delta": 4393.01,
+          "z_score": 1.082,
+          "ci80": [
+            -488.84,
+            10364.6
+          ],
+          "ci95": [
+            -2893.61,
+            13653.62
+          ],
+          "p_boot": 0.1329,
+          "jackknife_delta": 1925.9,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2829.0,
+          "jackknife_pass": true
+        },
+        "rth": {
+          "n_disagreed_days": 85,
+          "n_sessions": 98,
+          "delta": 2770.5,
+          "se_delta": 3246.43,
+          "z_score": 0.853,
+          "ci80": [
+            -1255.95,
+            7164.8
+          ],
+          "ci95": [
+            -3844.4,
+            9095.76
+          ],
+          "p_boot": 0.1809,
+          "jackknife_delta": 1907.0,
+          "best_day_date": "2026-10-06",
+          "best_day_delta": 863.5,
+          "jackknife_pass": true
+        },
+        "glx": {
+          "n_disagreed_days": 80,
+          "n_sessions": 97,
+          "delta": 5447.05,
+          "se_delta": 4461.63,
+          "z_score": 1.221,
+          "ci80": [
+            -16.57,
+            11200.3
+          ],
+          "ci95": [
+            -2760.07,
+            14364.29
+          ],
+          "p_boot": 0.1019,
+          "jackknife_delta": 2749.05,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2698.0,
+          "jackknife_pass": true
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": 2545.5,
+          "rule_all_delta_vs_prestop": 5378.5,
+          "h2_median_delta": -461.5,
+          "h2_rule_pct": 95.5,
+          "all_median_delta": -208.85,
+          "all_rule_pct": 99.5,
+          "all_median_dd_diff": -769.4,
+          "all_dd_better_pct": 98.0
+        },
+        "n_changed_h2": 177,
+        "p_holm_7": 0.6645,
+        "verdict_h2": "CAN'T TELL YET"
+      },
+      "A3_15X": {
+        "code": "A3_15X",
+        "label": "Wider stop 1.5x + target + expiry + clock",
+        "trades": 1156,
+        "net": 166.05,
+        "delta_vs_a0": 4998.25,
+        "delta_vs_a1": 536.75,
+        "max_trailing_dd": 9023.9,
+        "dd_diff_vs_a0": -1223.85,
+        "worst_trade": {
+          "pnl": -1169.0,
+          "id": 174251,
+          "eff_d": "2026-11-19",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 277.22,
+        "tail": {
+          "p95_loss": 277.22,
+          "p95_all_loss": 217.38,
+          "p99_loss": 447.01,
+          "loss_gt_500": 4,
+          "loss_gt_1000": 1,
+          "worst_trade": {
+            "pnl": -1169.0,
+            "id": 174251,
+            "eff_d": "2026-11-19",
+            "sess": "GLX",
+            "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+            "outcome": "STOP_HIT"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 493.75,
+          "stop_delta_h1": -3050.75,
+          "stop_delta_h2": 3559.5,
+          "clock_delta_all": 4504.5,
+          "clock_delta_h1": 3086.5,
+          "clock_delta_h2": 1418.0,
+          "monthly_delta_vs_a0": {
+            "2026-07": 145.75,
+            "2026-08": 1032.5,
+            "2026-09": -665.5,
+            "2026-10": 3591.5,
+            "2026-11": 894.0
+          },
+          "max_mae_usd": 1166.5,
+          "mae_gt_1000": 1,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": 1035.05,
+          "max_trailing_dd": 2257.5,
+          "prop_score": -2351.2,
+          "trades": 1094,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 8,
+          "passes": 2,
+          "days_to_bust": [
+            30,
+            6,
+            10,
+            14,
+            7,
+            5,
+            3,
+            8
+          ],
+          "days_to_pass": [
+            3,
+            11
+          ],
+          "avg_days_to_bust": 10.4,
+          "avg_days_to_pass": 7.0,
+          "current_equity": 419.5,
+          "current_floor": -1580.5,
+          "current_cushion": 2000.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 8,
+          "a0_winners_hurt_cost": 1767.5,
+          "a0_winners_turned_loss_n": 8,
+          "a0_losers_helped_n": 144,
+          "a0_losers_helped_gain": 23191.25,
+          "a0_losers_turned_win_n": 74,
+          "a0_losers_worsened_n": 415,
+          "a0_losers_worsened_cost": 16440.0
+        },
+        "clock_stats": {
+          "total": 67,
+          "h1": 49,
+          "h2": 18,
+          "winners_cut": 17,
+          "losers_saved": 50,
+          "delta_vs_preclock": 4504.5
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 474,
+          "STOP_HIT": 430,
+          "TIME_EXPIRED": 143,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 67
+        },
+        "all": {
+          "n_disagreed_days": 94,
+          "n_sessions": 100,
+          "delta": 4998.25,
+          "se_delta": 4141.05,
+          "z_score": 1.207,
+          "ci80": [
+            -68.1,
+            10161.48
+          ],
+          "ci95": [
+            -2078.75,
+            13308.28
+          ],
+          "p_boot": 0.1059,
+          "jackknife_delta": 1963.75,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 3034.5,
+          "jackknife_pass": true
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": 35.75,
+          "se_delta": 1781.44,
+          "z_score": 0.02,
+          "ci80": [
+            -2254.05,
+            2236.88
+          ],
+          "ci95": [
+            -3472.84,
+            3349.41
+          ],
+          "p_boot": 0.4898,
+          "jackknife_delta": -665.0,
+          "best_day_date": "2026-07-24",
+          "best_day_delta": 700.75,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 4977.5,
+          "se_delta": 3704.93,
+          "z_score": 1.343,
+          "ci80": [
+            539.8,
+            9503.75
+          ],
+          "ci95": [
+            -1229.85,
+            12807.0
+          ],
+          "p_boot": 0.0715,
+          "jackknife_delta": 1943.0,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 3034.5,
+          "jackknife_pass": true
+        },
+        "rth": {
+          "n_disagreed_days": 84,
+          "n_sessions": 98,
+          "delta": -486.0,
+          "se_delta": 2033.05,
+          "z_score": -0.239,
+          "ci80": [
+            -3093.85,
+            2249.35
+          ],
+          "ci95": [
+            -4355.24,
+            3735.71
+          ],
+          "p_boot": 0.6102,
+          "jackknife_delta": -1330.0,
+          "best_day_date": "2026-10-19",
+          "best_day_delta": 844.0,
+          "jackknife_pass": false
+        },
+        "glx": {
+          "n_disagreed_days": 80,
+          "n_sessions": 97,
+          "delta": 5484.25,
+          "se_delta": 3507.06,
+          "z_score": 1.564,
+          "ci80": [
+            1435.5,
+            10248.65
+          ],
+          "ci95": [
+            -453.99,
+            13329.09
+          ],
+          "p_boot": 0.033,
+          "jackknife_delta": 2667.75,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2816.5,
+          "jackknife_pass": true
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": 1418.0,
+          "rule_all_delta_vs_prestop": 4504.5,
+          "h2_median_delta": -574.55,
+          "h2_rule_pct": 85.0,
+          "all_median_delta": 336.25,
+          "all_rule_pct": 99.5,
+          "all_median_dd_diff": -922.38,
+          "all_dd_better_pct": 97.0
+        },
+        "n_changed_h2": 177,
+        "p_holm_7": 0.429,
+        "verdict_h2": "CAN'T TELL YET"
+      },
+      "A3_20X": {
+        "code": "A3_20X",
+        "label": "Wider stop 2.0x + target + expiry + clock",
+        "trades": 1156,
+        "net": 2078.45,
+        "delta_vs_a0": 6910.65,
+        "delta_vs_a1": 2449.15,
+        "max_trailing_dd": 6763.5,
+        "dd_diff_vs_a0": -3484.25,
+        "worst_trade": {
+          "pnl": -1226.5,
+          "id": 174251,
+          "eff_d": "2026-11-19",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+          "outcome": "TIME_EXPIRED"
+        },
+        "p95_loss": 334.62,
+        "tail": {
+          "p95_loss": 334.62,
+          "p95_all_loss": 217.38,
+          "p99_loss": 519.68,
+          "loss_gt_500": 6,
+          "loss_gt_1000": 1,
+          "worst_trade": {
+            "pnl": -1226.5,
+            "id": 174251,
+            "eff_d": "2026-11-19",
+            "sess": "GLX",
+            "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+            "outcome": "TIME_EXPIRED"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 1835.15,
+          "stop_delta_h1": -1086.35,
+          "stop_delta_h2": 3065.0,
+          "clock_delta_all": 5075.5,
+          "clock_delta_h1": 3530.5,
+          "clock_delta_h2": 1545.0,
+          "monthly_delta_vs_a0": {
+            "2026-07": 492.75,
+            "2026-08": 1537.5,
+            "2026-09": 619.9,
+            "2026-10": 5374.5,
+            "2026-11": -1114.0
+          },
+          "max_mae_usd": 1549.0,
+          "mae_gt_1000": 1,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": 3811.45,
+          "max_trailing_dd": 2294.0,
+          "prop_score": 370.45,
+          "trades": 1117,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 8,
+          "passes": 2,
+          "days_to_bust": [
+            31,
+            6,
+            22,
+            6,
+            4,
+            3,
+            7,
+            4
+          ],
+          "days_to_pass": [
+            5,
+            12
+          ],
+          "avg_days_to_bust": 10.4,
+          "avg_days_to_pass": 8.5,
+          "current_equity": 0.0,
+          "current_floor": -2000.0,
+          "current_cushion": 2000.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 8,
+          "a0_winners_hurt_cost": 1767.5,
+          "a0_winners_turned_loss_n": 8,
+          "a0_losers_helped_n": 197,
+          "a0_losers_helped_gain": 33651.15,
+          "a0_losers_turned_win_n": 116,
+          "a0_losers_worsened_n": 361,
+          "a0_losers_worsened_cost": 24987.5
+        },
+        "clock_stats": {
+          "total": 79,
+          "h1": 61,
+          "h2": 18,
+          "winners_cut": 23,
+          "losers_saved": 56,
+          "delta_vs_preclock": 5075.5
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 506,
+          "STOP_HIT": 355,
+          "TIME_EXPIRED": 174,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 79
+        },
+        "all": {
+          "n_disagreed_days": 94,
+          "n_sessions": 100,
+          "delta": 6910.65,
+          "se_delta": 4801.18,
+          "z_score": 1.439,
+          "ci80": [
+            1062.6,
+            12856.5
+          ],
+          "ci95": [
+            -1676.18,
+            16523.33
+          ],
+          "p_boot": 0.062,
+          "jackknife_delta": 3944.65,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2966.0,
+          "jackknife_pass": true
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": 2444.15,
+          "se_delta": 2261.71,
+          "z_score": 1.081,
+          "ci80": [
+            -442.75,
+            5255.75
+          ],
+          "ci95": [
+            -1753.41,
+            6821.9
+          ],
+          "p_boot": 0.1434,
+          "jackknife_delta": 1689.25,
+          "best_day_date": "2026-09-10",
+          "best_day_delta": 754.9,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 4610.0,
+          "se_delta": 4249.07,
+          "z_score": 1.085,
+          "ci80": [
+            -791.05,
+            10191.35
+          ],
+          "ci95": [
+            -3254.2,
+            13804.41
+          ],
+          "p_boot": 0.1519,
+          "jackknife_delta": 1644.0,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2966.0,
+          "jackknife_pass": true
+        },
+        "rth": {
+          "n_disagreed_days": 85,
+          "n_sessions": 98,
+          "delta": 1193.0,
+          "se_delta": 2507.04,
+          "z_score": 0.476,
+          "ci80": [
+            -1971.75,
+            4555.1
+          ],
+          "ci95": [
+            -3683.65,
+            6549.0
+          ],
+          "p_boot": 0.3143,
+          "jackknife_delta": 415.0,
+          "best_day_date": "2026-10-19",
+          "best_day_delta": 778.0,
+          "jackknife_pass": true
+        },
+        "glx": {
+          "n_disagreed_days": 80,
+          "n_sessions": 97,
+          "delta": 5717.65,
+          "se_delta": 4202.8,
+          "z_score": 1.36,
+          "ci80": [
+            356.8,
+            11163.23
+          ],
+          "ci95": [
+            -1639.14,
+            14767.97
+          ],
+          "p_boot": 0.079,
+          "jackknife_delta": 2940.65,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 2777.0,
+          "jackknife_pass": true
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": 1545.0,
+          "rule_all_delta_vs_prestop": 5075.5,
+          "h2_median_delta": -346.65,
+          "h2_rule_pct": 82.5,
+          "all_median_delta": 654.15,
+          "all_rule_pct": 100.0,
+          "all_median_dd_diff": -843.75,
+          "all_dd_better_pct": 100.0
+        },
+        "n_changed_h2": 177,
+        "p_holm_7": 0.6645,
+        "verdict_h2": "CAN'T TELL YET"
+      },
+      "A4_K10": {
+        "code": "A4_K10",
+        "label": "Clock as stop (sigma>=1.0 & open<=-0.5R) + 3x backstop",
+        "trades": 1156,
+        "net": -8416.2,
+        "delta_vs_a0": -3584.0,
+        "delta_vs_a1": -8045.5,
+        "max_trailing_dd": 10520.95,
+        "dd_diff_vs_a0": 273.2,
+        "worst_trade": {
+          "pnl": -707.5,
+          "id": 143880,
+          "eff_d": "2026-10-26",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_SHORT",
+          "outcome": "CLOCK_EXIT"
+        },
+        "p95_loss": 233.95,
+        "tail": {
+          "p95_loss": 233.95,
+          "p95_all_loss": 183.0,
+          "p99_loss": 423.26,
+          "loss_gt_500": 2,
+          "loss_gt_1000": 0,
+          "worst_trade": {
+            "pnl": -707.5,
+            "id": 143880,
+            "eff_d": "2026-10-26",
+            "sess": "GLX",
+            "setup_type": "OVERNIGHT_ORDERFLOW_SHORT",
+            "outcome": "CLOCK_EXIT"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 2839.05,
+          "stop_delta_h1": 883.65,
+          "stop_delta_h2": 2209.4,
+          "clock_delta_all": -6423.05,
+          "clock_delta_h1": -332.15,
+          "clock_delta_h2": -5481.9,
+          "monthly_delta_vs_a0": {
+            "2026-07": -845.5,
+            "2026-08": 889.0,
+            "2026-09": 589.0,
+            "2026-10": 310.0,
+            "2026-11": -4526.5
+          },
+          "max_mae_usd": 728.0,
+          "mae_gt_1000": 0,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": -8386.7,
+          "max_trailing_dd": 2307.5,
+          "prop_score": -11847.95,
+          "trades": 1106,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 8,
+          "passes": 0,
+          "days_to_bust": [
+            24,
+            12,
+            11,
+            15,
+            13,
+            12,
+            10,
+            2
+          ],
+          "days_to_pass": [],
+          "avg_days_to_bust": 12.4,
+          "avg_days_to_pass": null,
+          "current_equity": 954.5,
+          "current_floor": -1045.5,
+          "current_cushion": 2000.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 54,
+          "a0_winners_hurt_cost": 13451.0,
+          "a0_winners_turned_loss_n": 51,
+          "a0_losers_helped_n": 345,
+          "a0_losers_helped_gain": 21466.0,
+          "a0_losers_turned_win_n": 53,
+          "a0_losers_worsened_n": 218,
+          "a0_losers_worsened_cost": 11599.0
+        },
+        "clock_stats": {
+          "total": 480,
+          "h1": 362,
+          "h2": 111,
+          "winners_cut": 188,
+          "losers_saved": 292,
+          "delta_vs_preclock": -6423.05
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 424,
+          "STOP_HIT": 113,
+          "TIME_EXPIRED": 97,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 480
+        },
+        "all": {
+          "n_disagreed_days": 94,
+          "n_sessions": 100,
+          "delta": -3584.0,
+          "se_delta": 4520.39,
+          "z_score": -0.793,
+          "ci80": [
+            -9410.95,
+            1963.0
+          ],
+          "ci95": [
+            -12851.02,
+            4302.1
+          ],
+          "p_boot": 0.7966,
+          "jackknife_delta": -4255.0,
+          "best_day_date": "2026-11-10",
+          "best_day_delta": 671.0,
+          "jackknife_pass": false
+        },
+        "h1": {
+          "n_disagreed_days": 63,
+          "n_sessions": 67,
+          "delta": 551.5,
+          "se_delta": 1498.91,
+          "z_score": 0.368,
+          "ci80": [
+            -1409.85,
+            2322.45
+          ],
+          "ci95": [
+            -2522.51,
+            3237.6
+          ],
+          "p_boot": 0.3548,
+          "jackknife_delta": 216.0,
+          "best_day_date": "2026-08-19",
+          "best_day_delta": 335.5,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 30,
+          "n_sessions": 32,
+          "delta": -3272.5,
+          "se_delta": 4197.97,
+          "z_score": -0.78,
+          "ci80": [
+            -8812.25,
+            1660.95
+          ],
+          "ci95": [
+            -12542.01,
+            3684.24
+          ],
+          "p_boot": 0.7871,
+          "jackknife_delta": -3943.5,
+          "best_day_date": "2026-11-10",
+          "best_day_delta": 671.0,
+          "jackknife_pass": false
+        },
+        "rth": {
+          "n_disagreed_days": 86,
+          "n_sessions": 98,
+          "delta": -3671.0,
+          "se_delta": 2139.57,
+          "z_score": -1.716,
+          "ci80": [
+            -6311.65,
+            -977.5
+          ],
+          "ci95": [
+            -7891.52,
+            408.05
+          ],
+          "p_boot": 0.961,
+          "jackknife_delta": -4307.5,
+          "best_day_date": "2026-10-30",
+          "best_day_delta": 636.5,
+          "jackknife_pass": false
+        },
+        "glx": {
+          "n_disagreed_days": 84,
+          "n_sessions": 97,
+          "delta": 87.0,
+          "se_delta": 3965.06,
+          "z_score": 0.022,
+          "ci80": [
+            -5002.15,
+            4792.85
+          ],
+          "ci95": [
+            -9423.59,
+            6389.75
+          ],
+          "p_boot": 0.4368,
+          "jackknife_delta": -474.0,
+          "best_day_date": "2026-11-10",
+          "best_day_delta": 561.0,
+          "jackknife_pass": false
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": -5481.9,
+          "rule_all_delta_vs_prestop": -6423.05,
+          "h2_median_delta": -2633.65,
+          "h2_rule_pct": 13.5,
+          "all_median_delta": 158.05,
+          "all_rule_pct": 2.0,
+          "all_median_dd_diff": -3245.43,
+          "all_dd_better_pct": 2.0
+        },
+        "n_changed_h2": 187,
+        "p_holm_7": 1.0,
+        "verdict_h2": "DOESN'T WORK"
+      },
+      "A4_K20": {
+        "code": "A4_K20",
+        "label": "Clock as stop (sigma>=2.0 & open<=-0.5R) + 3x backstop",
+        "trades": 1156,
+        "net": -9638.2,
+        "delta_vs_a0": -4806.0,
+        "delta_vs_a1": -9267.5,
+        "max_trailing_dd": 11511.45,
+        "dd_diff_vs_a0": 1263.7,
+        "worst_trade": {
+          "pnl": -786.0,
+          "id": 156622,
+          "eff_d": "2026-11-06",
+          "sess": "GLX",
+          "setup_type": "GLOBEX_FLUSH_SHORT",
+          "outcome": "CLOCK_EXIT"
+        },
+        "p95_loss": 272.5,
+        "tail": {
+          "p95_loss": 272.5,
+          "p95_all_loss": 201.25,
+          "p99_loss": 424.06,
+          "loss_gt_500": 2,
+          "loss_gt_1000": 0,
+          "worst_trade": {
+            "pnl": -786.0,
+            "id": 156622,
+            "eff_d": "2026-11-06",
+            "sess": "GLX",
+            "setup_type": "GLOBEX_FLUSH_SHORT",
+            "outcome": "CLOCK_EXIT"
+          }
+        },
+        "decomp": {
+          "stop_delta_all": 2839.05,
+          "stop_delta_h1": 883.65,
+          "stop_delta_h2": 2209.4,
+          "clock_delta_all": -7645.05,
+          "clock_delta_h1": -902.65,
+          "clock_delta_h2": -6061.9,
+          "monthly_delta_vs_a0": {
+            "2026-07": -985.0,
+            "2026-08": 57.5,
+            "2026-09": 831.0,
+            "2026-10": 513.0,
+            "2026-11": -5222.5
+          },
+          "max_mae_usd": 975.5,
+          "mae_gt_1000": 0,
+          "mae_gt_2000": 0
+        },
+        "prop_eval": {
+          "net": -9967.2,
+          "max_trailing_dd": 2383.5,
+          "prop_score": -13542.45,
+          "trades": 1117,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 9,
+          "passes": 0,
+          "days_to_bust": [
+            24,
+            12,
+            10,
+            17,
+            11,
+            13,
+            4,
+            6,
+            2
+          ],
+          "days_to_pass": [],
+          "avg_days_to_bust": 11.0,
+          "avg_days_to_pass": null,
+          "current_equity": 843.5,
+          "current_floor": -1156.5,
+          "current_cushion": 2000.0
+        },
+        "trade_changes_vs_a0": {
+          "a0_winners_hurt_n": 36,
+          "a0_winners_hurt_cost": 11467.0,
+          "a0_winners_turned_loss_n": 35,
+          "a0_losers_helped_n": 324,
+          "a0_losers_helped_gain": 22790.0,
+          "a0_losers_turned_win_n": 69,
+          "a0_losers_worsened_n": 239,
+          "a0_losers_worsened_cost": 16129.0
+        },
+        "clock_stats": {
+          "total": 396,
+          "h1": 300,
+          "h2": 89,
+          "winners_cut": 151,
+          "losers_saved": 245,
+          "delta_vs_preclock": -7645.05
+        },
+        "outcome_mix": {
+          "TARGET_HIT": 453,
+          "STOP_HIT": 148,
+          "TIME_EXPIRED": 117,
+          "UNFILLED": 42,
+          "CLOCK_EXIT": 396
+        },
+        "all": {
+          "n_disagreed_days": 94,
+          "n_sessions": 100,
+          "delta": -4806.0,
+          "se_delta": 4648.73,
+          "z_score": -1.034,
+          "ci80": [
+            -10633.5,
+            846.0
+          ],
+          "ci95": [
+            -14755.83,
+            3309.54
+          ],
+          "p_boot": 0.8541,
+          "jackknife_delta": -5378.0,
+          "best_day_date": "2026-10-30",
+          "best_day_delta": 572.0,
+          "jackknife_pass": false
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": -19.0,
+          "se_delta": 1812.82,
+          "z_score": -0.01,
+          "ci80": [
+            -2194.0,
+            2139.5
+          ],
+          "ci95": [
+            -3616.03,
+            3279.12
+          ],
+          "p_boot": 0.4968,
+          "jackknife_delta": -518.0,
+          "best_day_date": "2026-09-30",
+          "best_day_delta": 499.0,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": -3852.5,
+          "se_delta": 4196.88,
+          "z_score": -0.918,
+          "ci80": [
+            -9051.9,
+            1030.6
+          ],
+          "ci95": [
+            -12629.99,
+            2711.67
+          ],
+          "p_boot": 0.8206,
+          "jackknife_delta": -4424.5,
+          "best_day_date": "2026-10-30",
+          "best_day_delta": 572.0,
+          "jackknife_pass": false
+        },
+        "rth": {
+          "n_disagreed_days": 85,
+          "n_sessions": 98,
+          "delta": -4598.5,
+          "se_delta": 2215.85,
+          "z_score": -2.075,
+          "ci80": [
+            -7336.35,
+            -1779.75
+          ],
+          "ci95": [
+            -8961.66,
+            -348.68
+          ],
+          "p_boot": 0.9825,
+          "jackknife_delta": -5235.0,
+          "best_day_date": "2026-10-30",
+          "best_day_delta": 636.5,
+          "jackknife_pass": false
+        },
+        "glx": {
+          "n_disagreed_days": 82,
+          "n_sessions": 97,
+          "delta": -207.5,
+          "se_delta": 4071.22,
+          "z_score": -0.051,
+          "ci80": [
+            -5490.05,
+            4444.95
+          ],
+          "ci95": [
+            -9284.56,
+            6096.06
+          ],
+          "p_boot": 0.4608,
+          "jackknife_delta": -707.0,
+          "best_day_date": "2026-11-04",
+          "best_day_delta": 499.5,
+          "jackknife_pass": false
+        },
+        "placebo": {
+          "seeds": 200,
+          "rule_h2_delta_vs_prestop": -6061.9,
+          "rule_all_delta_vs_prestop": -7645.05,
+          "h2_median_delta": -3689.65,
+          "h2_rule_pct": 22.0,
+          "all_median_delta": -1322.55,
+          "all_rule_pct": 1.5,
+          "all_median_dd_diff": -2517.3,
+          "all_dd_better_pct": 2.0
+        },
+        "n_changed_h2": 182,
+        "p_holm_7": 1.0,
+        "verdict_h2": "DOESN'T WORK"
+      }
+    }
+  },
+  "cascade_b0": {
+    "arms": {
+      "A0": {
+        "code": "A0",
+        "trades": 1156,
+        "net": -4832.2,
+        "delta_vs_a0": 0.0,
+        "max_trailing_dd": 10247.75,
+        "dd_diff_vs_a0": 0.0,
+        "worst_trade": {
+          "pnl": -804.5,
+          "id": 176969,
+          "eff_d": "2026-11-23",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_SHORT",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 231.9,
+        "prop_eval": {
+          "net": -2351.2,
+          "max_trailing_dd": 2169.0,
+          "prop_score": -5604.7,
+          "trades": 1135,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 6,
+          "passes": 0,
+          "days_to_bust": [
+            23,
+            8,
+            14,
+            17,
+            12,
+            15
+          ],
+          "days_to_pass": [],
+          "avg_days_to_bust": 14.8,
+          "avg_days_to_pass": null,
+          "current_equity": 2204.5,
+          "current_floor": 905.0,
+          "current_cushion": 1299.5
+        },
+        "h1": {
+          "n_disagreed_days": 0,
+          "n_sessions": 67,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 0,
+          "n_sessions": 32,
+          "delta": 0.0,
+          "se_delta": null,
+          "z_score": null,
+          "ci80": null,
+          "ci95": null,
+          "p_boot": null,
+          "jackknife_delta": null,
+          "best_day_date": null,
+          "best_day_delta": null,
+          "jackknife_pass": false
+        },
+        "clock_exits": 0
+      },
+      "A1": {
+        "code": "A1",
+        "trades": 1152,
+        "net": -552.2,
+        "delta_vs_a0": 4280.0,
+        "max_trailing_dd": 6836.65,
+        "dd_diff_vs_a0": -3411.1,
+        "worst_trade": {
+          "pnl": -788.5,
+          "id": 158797,
+          "eff_d": "2026-11-10",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 193.25,
+        "prop_eval": {
+          "net": 1702.3,
+          "max_trailing_dd": 2258.85,
+          "prop_score": -1685.97,
+          "trades": 1120,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 5,
+          "passes": 2,
+          "days_to_bust": [
+            30,
+            7,
+            25,
+            13,
+            3
+          ],
+          "days_to_pass": [
+            11,
+            8
+          ],
+          "avg_days_to_bust": 15.6,
+          "avg_days_to_pass": 9.5,
+          "current_equity": -357.0,
+          "current_floor": -2000.0,
+          "current_cushion": 1643.0
+        },
+        "h1": {
+          "n_disagreed_days": 24,
+          "n_sessions": 67,
+          "delta": 1872.0,
+          "se_delta": 653.09,
+          "z_score": 2.866,
+          "ci80": [
+            1059.85,
+            2738.3
+          ],
+          "ci95": [
+            625.19,
+            3095.56
+          ],
+          "p_boot": 0.003,
+          "jackknife_delta": 1496.5,
+          "best_day_date": "2026-09-28",
+          "best_day_delta": 375.5,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 12,
+          "n_sessions": 32,
+          "delta": 2408.0,
+          "se_delta": 1471.48,
+          "z_score": 1.636,
+          "ci80": [
+            453.75,
+            4275.55
+          ],
+          "ci95": [
+            -678.58,
+            5152.34
+          ],
+          "p_boot": 0.0595,
+          "jackknife_delta": 1669.0,
+          "best_day_date": "2026-10-19",
+          "best_day_delta": 739.0,
+          "jackknife_pass": true
+        },
+        "clock_exits": 45
+      },
+      "A2": {
+        "code": "A2",
+        "trades": 2041,
+        "net": 17056.25,
+        "delta_vs_a0": 21888.45,
+        "max_trailing_dd": 6953.0,
+        "dd_diff_vs_a0": -3294.75,
+        "worst_trade": {
+          "pnl": -2280.5,
+          "id": 176195,
+          "eff_d": "2026-11-20",
+          "sess": "RTH",
+          "setup_type": "GLOBEX_VWAP_FADE_LONG",
+          "outcome": "TIME_EXPIRED"
+        },
+        "p95_loss": 579.75,
+        "prop_eval": {
+          "net": 26547.75,
+          "max_trailing_dd": 4752.5,
+          "prop_score": 19419.0,
+          "trades": 1754,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 9,
+          "passes": 10,
+          "days_to_bust": [
+            7,
+            15,
+            4,
+            4,
+            4,
+            5,
+            2,
+            2,
+            1
+          ],
+          "days_to_pass": [
+            4,
+            11,
+            4,
+            11,
+            6,
+            9,
+            2,
+            2,
+            4,
+            3
+          ],
+          "avg_days_to_bust": 4.9,
+          "avg_days_to_pass": 5.6,
+          "current_equity": 0.0,
+          "current_floor": -2000.0,
+          "current_cushion": 2000.0
+        },
+        "h1": {
+          "n_disagreed_days": 65,
+          "n_sessions": 67,
+          "delta": 11746.75,
+          "se_delta": 8022.52,
+          "z_score": 1.464,
+          "ci80": [
+            1325.39,
+            21631.7
+          ],
+          "ci95": [
+            -4010.62,
+            26951.33
+          ],
+          "p_boot": 0.0755,
+          "jackknife_delta": 9262.25,
+          "best_day_date": "2026-10-02",
+          "best_day_delta": 2484.5,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 10304.2,
+          "se_delta": 9919.14,
+          "z_score": 1.039,
+          "ci80": [
+            -2743.55,
+            22348.98
+          ],
+          "ci95": [
+            -9056.93,
+            27771.87
+          ],
+          "p_boot": 0.1494,
+          "jackknife_delta": 6598.2,
+          "best_day_date": "2026-11-25",
+          "best_day_delta": 3706.0,
+          "jackknife_pass": true
+        },
+        "clock_exits": 202
+      },
+      "A2b": {
+        "code": "A2b",
+        "trades": 1420,
+        "net": 2583.85,
+        "delta_vs_a0": 7416.05,
+        "max_trailing_dd": 7729.5,
+        "dd_diff_vs_a0": -2518.25,
+        "worst_trade": {
+          "pnl": -1492.5,
+          "id": 156622,
+          "eff_d": "2026-11-06",
+          "sess": "GLX",
+          "setup_type": "GLOBEX_FLUSH_SHORT",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 347.12,
+        "prop_eval": {
+          "net": 4721.85,
+          "max_trailing_dd": 2626.7,
+          "prop_score": 781.8,
+          "trades": 1302,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 7,
+          "passes": 3,
+          "days_to_bust": [
+            16,
+            5,
+            22,
+            4,
+            2,
+            5,
+            8
+          ],
+          "days_to_pass": [
+            15,
+            10,
+            10
+          ],
+          "avg_days_to_bust": 8.9,
+          "avg_days_to_pass": 11.7,
+          "current_equity": 1100.4,
+          "current_floor": -899.6,
+          "current_cushion": 2000.0
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": 1965.65,
+          "se_delta": 4042.55,
+          "z_score": 0.486,
+          "ci80": [
+            -3000.14,
+            7094.22
+          ],
+          "ci95": [
+            -6095.91,
+            10215.88
+          ],
+          "p_boot": 0.3033,
+          "jackknife_delta": 554.15,
+          "best_day_date": "2026-08-20",
+          "best_day_delta": 1411.5,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 6026.4,
+          "se_delta": 5275.49,
+          "z_score": 1.142,
+          "ci80": [
+            -536.32,
+            12640.28
+          ],
+          "ci95": [
+            -3575.62,
+            16645.74
+          ],
+          "p_boot": 0.1234,
+          "jackknife_delta": 2105.4,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 3921.0,
+          "jackknife_pass": true
+        },
+        "clock_exits": 113
+      },
+      "A3_15X": {
+        "code": "A3_15X",
+        "trades": 1254,
+        "net": 24.55,
+        "delta_vs_a0": 4856.75,
+        "max_trailing_dd": 9122.4,
+        "dd_diff_vs_a0": -1125.35,
+        "worst_trade": {
+          "pnl": -1169.0,
+          "id": 174251,
+          "eff_d": "2026-11-19",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 274.9,
+        "prop_eval": {
+          "net": -84.45,
+          "max_trailing_dd": 2257.5,
+          "prop_score": -3470.7,
+          "trades": 1203,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 7,
+          "passes": 2,
+          "days_to_bust": [
+            30,
+            5,
+            11,
+            13,
+            4,
+            3,
+            8
+          ],
+          "days_to_pass": [
+            11,
+            12
+          ],
+          "avg_days_to_bust": 10.6,
+          "avg_days_to_pass": 11.5,
+          "current_equity": -415.0,
+          "current_floor": -2000.0,
+          "current_cushion": 1585.0
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": 36.75,
+          "se_delta": 2275.37,
+          "z_score": 0.016,
+          "ci80": [
+            -3027.45,
+            2885.03
+          ],
+          "ci95": [
+            -4398.37,
+            4448.92
+          ],
+          "p_boot": 0.5117,
+          "jackknife_delta": -996.75,
+          "best_day_date": "2026-10-02",
+          "best_day_delta": 1033.5,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 4835.0,
+          "se_delta": 4849.47,
+          "z_score": 0.997,
+          "ci80": [
+            -996.95,
+            11205.1
+          ],
+          "ci95": [
+            -2881.6,
+            15379.01
+          ],
+          "p_boot": 0.1579,
+          "jackknife_delta": 508.0,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 4327.0,
+          "jackknife_pass": true
+        },
+        "clock_exits": 71
+      },
+      "A3_20X": {
+        "code": "A3_20X",
+        "trades": 1333,
+        "net": 1695.95,
+        "delta_vs_a0": 6528.15,
+        "max_trailing_dd": 7351.5,
+        "dd_diff_vs_a0": -2896.25,
+        "worst_trade": {
+          "pnl": -1226.5,
+          "id": 174251,
+          "eff_d": "2026-11-19",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_LONG",
+          "outcome": "TIME_EXPIRED"
+        },
+        "p95_loss": 333.1,
+        "prop_eval": {
+          "net": 752.45,
+          "max_trailing_dd": 2365.2,
+          "prop_score": -2795.35,
+          "trades": 1284,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 8,
+          "passes": 2,
+          "days_to_bust": [
+            28,
+            8,
+            21,
+            6,
+            4,
+            3,
+            8,
+            3
+          ],
+          "days_to_pass": [
+            7,
+            12
+          ],
+          "avg_days_to_bust": 10.1,
+          "avg_days_to_pass": 9.5,
+          "current_equity": 0.0,
+          "current_floor": -2000.0,
+          "current_cushion": 2000.0
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": 2105.15,
+          "se_delta": 3244.55,
+          "z_score": 0.649,
+          "ci80": [
+            -2144.96,
+            5935.21
+          ],
+          "ci95": [
+            -4165.12,
+            8134.99
+          ],
+          "p_boot": 0.2564,
+          "jackknife_delta": 1107.15,
+          "best_day_date": "2026-08-20",
+          "best_day_delta": 998.0,
+          "jackknife_pass": true
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": 4771.0,
+          "se_delta": 5123.17,
+          "z_score": 0.931,
+          "ci80": [
+            -1301.65,
+            11198.65
+          ],
+          "ci95": [
+            -3847.28,
+            14765.66
+          ],
+          "p_boot": 0.1679,
+          "jackknife_delta": 581.0,
+          "best_day_date": "2026-10-14",
+          "best_day_delta": 4190.0,
+          "jackknife_pass": true
+        },
+        "clock_exits": 88
+      },
+      "A4_K10": {
+        "code": "A4_K10",
+        "trades": 1241,
+        "net": -9251.2,
+        "delta_vs_a0": -4419.0,
+        "max_trailing_dd": 11544.95,
+        "dd_diff_vs_a0": 1297.2,
+        "worst_trade": {
+          "pnl": -707.5,
+          "id": 143880,
+          "eff_d": "2026-10-26",
+          "sess": "GLX",
+          "setup_type": "OVERNIGHT_ORDERFLOW_SHORT",
+          "outcome": "TIME_EXPIRED"
+        },
+        "p95_loss": 231.0,
+        "prop_eval": {
+          "net": -10613.7,
+          "max_trailing_dd": 2253.5,
+          "prop_score": -13993.95,
+          "trades": 1189,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 9,
+          "passes": 0,
+          "days_to_bust": [
+            24,
+            9,
+            11,
+            17,
+            11,
+            3,
+            13,
+            9,
+            2
+          ],
+          "days_to_pass": [],
+          "avg_days_to_bust": 11.0,
+          "avg_days_to_pass": null,
+          "current_equity": 869.5,
+          "current_floor": -1130.5,
+          "current_cushion": 2000.0
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": -399.5,
+          "se_delta": 1669.23,
+          "z_score": -0.239,
+          "ci80": [
+            -2410.3,
+            1695.05
+          ],
+          "ci95": [
+            -3610.14,
+            2812.86
+          ],
+          "p_boot": 0.5827,
+          "jackknife_delta": -869.5,
+          "best_day_date": "2026-07-10",
+          "best_day_delta": 470.0,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 30,
+          "n_sessions": 32,
+          "delta": -3156.5,
+          "se_delta": 4208.63,
+          "z_score": -0.75,
+          "ci80": [
+            -8768.0,
+            1975.35
+          ],
+          "ci95": [
+            -12142.26,
+            3971.05
+          ],
+          "p_boot": 0.7501,
+          "jackknife_delta": -4045.0,
+          "best_day_date": "2026-11-10",
+          "best_day_delta": 888.5,
+          "jackknife_pass": false
+        },
+        "clock_exits": 509
+      },
+      "A4_K20": {
+        "code": "A4_K20",
+        "trades": 1279,
+        "net": -11630.2,
+        "delta_vs_a0": -6798.0,
+        "max_trailing_dd": 13345.45,
+        "dd_diff_vs_a0": 3097.7,
+        "worst_trade": {
+          "pnl": -786.0,
+          "id": 156622,
+          "eff_d": "2026-11-06",
+          "sess": "GLX",
+          "setup_type": "GLOBEX_FLUSH_SHORT",
+          "outcome": "STOP_HIT"
+        },
+        "p95_loss": 266.5,
+        "prop_eval": {
+          "net": -11061.7,
+          "max_trailing_dd": 2655.5,
+          "prop_score": -15044.95,
+          "trades": 1227,
+          "fires": 9759,
+          "sessions": 100,
+          "busts": 10,
+          "passes": 0,
+          "days_to_bust": [
+            24,
+            9,
+            4,
+            9,
+            16,
+            12,
+            13,
+            4,
+            6,
+            2
+          ],
+          "days_to_pass": [],
+          "avg_days_to_bust": 9.9,
+          "avg_days_to_pass": null,
+          "current_equity": 376.5,
+          "current_floor": -1623.5,
+          "current_cushion": 2000.0
+        },
+        "h1": {
+          "n_disagreed_days": 64,
+          "n_sessions": 67,
+          "delta": -1575.5,
+          "se_delta": 2009.23,
+          "z_score": -0.784,
+          "ci80": [
+            -4089.85,
+            931.3
+          ],
+          "ci95": [
+            -5662.9,
+            2209.22
+          ],
+          "p_boot": 0.7891,
+          "jackknife_delta": -2163.0,
+          "best_day_date": "2026-09-30",
+          "best_day_delta": 587.5,
+          "jackknife_pass": false
+        },
+        "h2": {
+          "n_disagreed_days": 29,
+          "n_sessions": 32,
+          "delta": -4240.0,
+          "se_delta": 4117.84,
+          "z_score": -1.03,
+          "ci80": [
+            -9877.3,
+            639.7
+          ],
+          "ci95": [
+            -13593.73,
+            2598.57
+          ],
+          "p_boot": 0.8481,
+          "jackknife_delta": -5165.5,
+          "best_day_date": "2026-11-19",
+          "best_day_delta": 925.5,
+          "jackknife_pass": false
+        },
+        "clock_exits": 445
+      }
+    }
+  },
+  "walk_forward": {
+    "WF_A3_H1_PICK": {
+      "picked_code": "A3_20X",
+      "candidates": [
+        "A3_15X",
+        "A3_20X"
+      ],
+      "h1_delta": 2444.15,
+      "h2_delta": 4610.0,
+      "h2_ci80": [
+        -791.05,
+        10191.35
+      ],
+      "h2_jackknife_delta": 1644.0,
+      "verdict_h2": "CAN'T TELL YET"
+    },
+    "WF_A4_H1_PICK": {
+      "picked_code": "A4_K10",
+      "candidates": [
+        "A4_K10",
+        "A4_K20"
+      ],
+      "h1_delta": 551.5,
+      "h2_delta": -3272.5,
+      "h2_ci80": [
+        -8812.25,
+        1660.95
+      ],
+      "h2_jackknife_delta": -3943.5,
+      "verdict_h2": "DOESN'T WORK"
+    },
+    "WF_STOP_MOD_H1_PICK": {
+      "picked_code": "A2",
+      "candidates": [
+        "A2",
+        "A2b",
+        "A3_15X",
+        "A3_20X",
+        "A4_K10",
+        "A4_K20"
+      ],
+      "h1_delta": 16768.75,
+      "h2_delta": 3871.0,
+      "h2_ci80": [
+        -4590.9,
+        11551.1
+      ],
+      "h2_jackknife_delta": 1836.5,
+      "verdict_h2": "CAN'T TELL YET"
+    },
+    "WF_ALL_H1_PICK": {
+      "picked_code": "A2",
+      "candidates": [
+        "A1",
+        "A2",
+        "A2b",
+        "A3_15X",
+        "A3_20X",
+        "A4_K10",
+        "A4_K20"
+      ],
+      "h1_delta": 16768.75,
+      "h2_delta": 3871.0,
+      "h2_ci80": [
+        -4590.9,
+        11551.1
+      ],
+      "h2_jackknife_delta": 1836.5,
+      "verdict_h2": "CAN'T TELL YET"
+    }
+  },
+  "family_breakdown_ge20": [
+    {
+      "family": "LEVEL|VALUE_FADE",
+      "n": 368,
+      "a0_net": -3385.5,
+      "deltas": {
+        "A1": 251.0,
+        "A2": 9573.85,
+        "A2b": 768.25,
+        "A3_15X": -1025.75,
+        "A3_20X": -820.75,
+        "A4_K10": 121.5,
+        "A4_K20": 33.0
+      }
+    },
+    {
+      "family": "LEVEL|GLOBEX_LEVEL",
+      "n": 208,
+      "a0_net": -74.9,
+      "deltas": {
+        "A1": -139.5,
+        "A2": -1518.9,
+        "A2b": -493.5,
+        "A3_15X": 796.0,
+        "A3_20X": 727.0,
+        "A4_K10": 499.5,
+        "A4_K20": 18.0
+      }
+    },
+    {
+      "family": "STOP_SWEEP",
+      "n": 103,
+      "a0_net": 1052.0,
+      "deltas": {
+        "A1": 32.5,
+        "A2": 61.0,
+        "A2b": 19.0,
+        "A3_15X": 254.5,
+        "A3_20X": 143.0,
+        "A4_K10": 178.5,
+        "A4_K20": 296.0
+      }
+    },
+    {
+      "family": "POC_ROTATION_JOIN",
+      "n": 88,
+      "a0_net": 298.5,
+      "deltas": {
+        "A1": 0.0,
+        "A2": 3015.5,
+        "A2b": 1881.0,
+        "A3_15X": 1824.0,
+        "A3_20X": 2637.5,
+        "A4_K10": -142.5,
+        "A4_K20": -302.5
+      }
+    },
+    {
+      "family": "STRUCTURE|CONTINUATION_LEGACY",
+      "n": 64,
+      "a0_net": -895.5,
+      "deltas": {
+        "A1": 532.0,
+        "A2": 2738.5,
+        "A2b": 1059.0,
+        "A3_15X": 884.0,
+        "A3_20X": 808.5,
+        "A4_K10": -950.5,
+        "A4_K20": -1174.5
+      }
+    },
+    {
+      "family": "STACK_VOL_BREAK",
+      "n": 47,
+      "a0_net": -286.0,
+      "deltas": {
+        "A1": 141.5,
+        "A2": -2497.5,
+        "A2b": -257.5,
+        "A3_15X": 287.5,
+        "A3_20X": 182.0,
+        "A4_K10": -487.0,
+        "A4_K20": -544.0
+      }
+    },
+    {
+      "family": "STRUCTURE|VALUE_FADE",
+      "n": 40,
+      "a0_net": 1415.0,
+      "deltas": {
+        "A1": 457.0,
+        "A2": 457.0,
+        "A2b": 457.0,
+        "A3_15X": 457.0,
+        "A3_20X": 457.0,
+        "A4_K10": -53.0,
+        "A4_K20": -53.0
+      }
+    },
+    {
+      "family": "OPEN_DRIVE",
+      "n": 26,
+      "a0_net": 1580.0,
+      "deltas": {
+        "A1": -640.5,
+        "A2": -217.5,
+        "A2b": -217.5,
+        "A3_15X": -192.5,
+        "A3_20X": -217.5,
+        "A4_K10": -1160.0,
+        "A4_K20": -1277.0
+      }
+    },
+    {
+      "family": "VALUE_AREA_RESPONSIVE",
+      "n": 25,
+      "a0_net": 387.5,
+      "deltas": {
+        "A1": 0.0,
+        "A2": 316.5,
+        "A2b": -471.5,
+        "A3_15X": -262.5,
+        "A3_20X": -372.0,
+        "A4_K10": -285.5,
+        "A4_K20": -38.5
+      }
+    },
+    {
+      "family": "FAILED_SWEEP_REVERSAL",
+      "n": 24,
+      "a0_net": -1708.0,
+      "deltas": {
+        "A1": 31.0,
+        "A2": 1084.5,
+        "A2b": 408.0,
+        "A3_15X": -803.5,
+        "A3_20X": 17.5,
+        "A4_K10": 725.0,
+        "A4_K20": 212.0
+      }
+    },
+    {
+      "family": "RTH_FLUSH",
+      "n": 24,
+      "a0_net": 594.2,
+      "deltas": {
+        "A1": 438.0,
+        "A2": 30.5,
+        "A2b": 30.5,
+        "A3_15X": 102.0,
+        "A3_20X": 23.0,
+        "A4_K10": -763.5,
+        "A4_K20": -983.5
+      }
+    },
+    {
+      "family": "GLOBEX_FLUSH",
+      "n": 23,
+      "a0_net": -746.5,
+      "deltas": {
+        "A1": 503.5,
+        "A2": 1705.3,
+        "A2b": 1338.3,
+        "A3_15X": -289.5,
+        "A3_20X": 169.4,
+        "A4_K10": 767.5,
+        "A4_K20": 568.0
+      }
+    },
+    {
+      "family": "MAJOR_PIVOT_DEFENDED_BREAK",
+      "n": 20,
+      "a0_net": -1102.0,
+      "deltas": {
+        "A1": 590.0,
+        "A2": 556.0,
+        "A2b": 656.5,
+        "A3_15X": 408.0,
+        "A3_20X": 426.5,
+        "A4_K10": -454.5,
+        "A4_K20": -69.0
+      }
+    }
+  ],
+  "amt_tell_separate": {
+    "n": 65,
+    "frozen_net": -321.5,
+    "frozen_worst": -330.0,
+    "frozen_p95_loss": 293.72,
+    "arms": {
+      "A1": {
+        "net": -65.0,
+        "delta_vs_a0": 256.5,
+        "worst": -330.0,
+        "clock_exits": 3
+      },
+      "A2": {
+        "net": -9914.5,
+        "delta_vs_a0": -9593.0,
+        "worst": -1081.5,
+        "clock_exits": 11
+      },
+      "A2b": {
+        "net": -3537.5,
+        "delta_vs_a0": -3216.0,
+        "worst": -818.5,
+        "clock_exits": 6
+      },
+      "A3_15X": {
+        "net": -1125.5,
+        "delta_vs_a0": -804.0,
+        "worst": -494.0,
+        "clock_exits": 3
+      },
+      "A3_20X": {
+        "net": -2607.5,
+        "delta_vs_a0": -2286.0,
+        "worst": -657.5,
+        "clock_exits": 3
+      },
+      "A4_K10": {
+        "net": -1372.5,
+        "delta_vs_a0": -1051.0,
+        "worst": -314.5,
+        "clock_exits": 30
+      },
+      "A4_K20": {
+        "net": -1348.5,
+        "delta_vs_a0": -1027.0,
+        "worst": -314.5,
+        "clock_exits": 23
+      }
+    }
+  }
+}
