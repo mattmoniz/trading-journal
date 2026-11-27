@@ -49,6 +49,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 |---|---|---|
 | Tell order skips (`amtTellOrders.js`) | SKIPPED_LONG_OFF, _DEMOTED, _BUSY, _PRICE, _STALE, _WINDOW, _DUP, _LIQ, _DISARMED, _DISABLED, _BOOKDONE | LIVE |
 | Tell flip override | trades the opposite side on AGAINST fires, max 2 flips/day | LIVE (user kept it 2026-11-27; review at 20 flips) |
+| Tell LONG pause | tell long orders (`SKIPPED_LONG_OFF`); checked on the direction AFTER any flip, so a flipped long still trades as a short | LIVE since 2026-11-22 (user go). Review 2026-11-27 (look 585, split V1 book): longs before the pause -$4,719 on 89 (8 wins, -$53/trade); since the pause -$610 on 17 (1 win, the +$1,011 that was flipped anyway); shorts +$2,013 on 47 before. The shadow day switch and the B-ML GBM both BENCHED tell longs on both sessions they scored (11-25, 11-27). |
 | ODTE_ORB B5 stand-down | no ODTE trade on high VIX1D/VIX days | LIVE |
 | Liquidity pull | demoted to SHADOW, no orders | user 2026-11-24 |
 
@@ -64,4 +65,5 @@ Verified in code on 2026-11-27 unless marked (doc).
 - **Day switch vs tell (J94):** the switch starved the tell (benched most days), so the tell was exempted and keeps its own frozen rules.
 - **Off-for-the-day vs DLL:** with the $1k DLL, off-for-the-day helped (-$3,066 vs -$4,087); without the DLL it was a wash. The two overlap.
 - **Drift guard vs collar:** both target entry slippage. The guard checks BEFORE submit (missed the large misses, which happen after submit); the collar caps the fill itself. The collar now reuses the guard's price read (J133). Enforcing the guard on top of the collar would block trades whose risk the collar already caps.
+- **Tell long pause vs flip override:** the pause reads the direction after the flip, so the flip can turn a paused long fire into a traded short (3 of the 17 post-pause long fires were flipped and traded). Changing either one changes what the other lets through.
 - **Order matters (hr-064):** a later force-SHADOW or pause silently wins over an earlier allow.
