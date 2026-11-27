@@ -13,6 +13,7 @@ import { capitulationShadowSummary } from './lib/capitulationShadowSummary.mjs';
 import { msmH60WatchSummary } from './lib/msmH60WatchSummary.mjs';
 import { msmHead2ForwardSummary } from './lib/msmHead2ForwardSummary.mjs';
 import { setupSituationsSummary } from './lib/setupSituationsSummary.mjs';
+import { forwardPortfolio } from './lib/forwardPortfolio.mjs';
 import { levelConfluenceSummary } from './lib/levelConfluenceSummary.mjs';
 import { fireSimSummary } from './lib/fireSimSummary.mjs';
 import { modelRShadowSummary } from './lib/modelRShadowSummary.mjs';
@@ -147,6 +148,7 @@ async function main() {
   try { out.forwardVariants = await forwardVariantsSummary(); } catch (e) { console.error('forwardVariants skipped:', e.message); }   // 2026-11-22 J17/J15 blind counts for Later-Entry & T-run (cv-112 tolerant)
   try { out.sim1Stepdown = await sim1StepdownSummary(); } catch (e) { console.error('sim1Stepdown skipped:', e.message); }   // 2026-11-22 J17/J16 SIM1_STEPDOWN demotion status & counts (cv-112 tolerant)
   try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
+  try { out.forwardPortfolio = forwardPortfolio(out.researchBoard); } catch (e) { console.error('forwardPortfolio skipped:', e.message); }   // 2026-11-26 portfolio false-discovery check across all forward tests (counts only)
   try { out.structureModel = JSON.parse(fs.readFileSync(new URL('../public/structure_model.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.structureModel = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // the shadow next-hour range model's history (scripts/structure_model/build_payload.py): a separate file so this build never recomputes it
   try { out.modelHistory = JSON.parse(fs.readFileSync(new URL('../public/model_history.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.modelHistory = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // history of already-read model tests (scripts/msm/model_history.py), cv-112 tolerant
   try { out.modelLineup = buildModelLineup(out); } catch (e) { console.error('modelLineup skipped:', e.message); }     // 2026-11-23 J30 Model Lineup (counts only, single source of truth scripts/lib/modelLineup.mjs, cv-112 tolerant)

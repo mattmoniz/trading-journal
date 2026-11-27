@@ -63,7 +63,7 @@ function Item({ i, onGo }) {
   );
 }
 
-export default function ResearchBoardSection({ board, filter, setFilter, onGo }) {
+export default function ResearchBoardSection({ board, filter, setFilter, onGo, portfolio }) {
   if (!board || board.state !== 'OK') {
     return <div style={cardBox}><div style={{ fontSize: 15, fontWeight: 700, marginBottom: 4 }}>What is showing promise</div><div style={{ fontSize: 13, color: MC.amber }}>{board ? `Unavailable: ${board.error || board.state}` : 'No board yet (it fills at the next monitor build).'}</div></div>;
   }
@@ -95,6 +95,12 @@ export default function ResearchBoardSection({ board, filter, setFilter, onGo })
         <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>{chip('all', 'All')}{chip('green', `Green ${c.green || 0}`)}{chip('yellow', `Yellow ${c.yellow || 0}`)}{chip('red', `Red ${c.red || 0}`)}</div>
       </div>
 
+      {portfolio && portfolio.state === 'OK' && (
+        <div style={{ fontSize: 12, color: MC.muted, margin: '0 0 8px', padding: '6px 8px', borderRadius: 8, background: 'rgba(56,189,248,0.07)', border: '1px solid rgba(56,189,248,0.2)' }}>
+          <b style={{ color: '#7dd3fc' }}>{portfolio.active} forward tests running</b>
+          {` · at a 10% bar about ${portfolio.luckyPassesAt10pct} could pass by luck, so a pass must also survive a false-discovery check across all reads this quarter (${portfolio.quarter}: ${portfolio.readsThisQuarter} read, ${(portfolio.promotable || []).length} promotable)`}
+        </div>
+      )}
       {board.northStar && (
         <div style={{ ...subBox, marginBottom: 8, padding: '7px 10px' }}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 5 }}>

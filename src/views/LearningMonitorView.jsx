@@ -483,7 +483,7 @@ export default function LearningMonitorView() {
           </span>
         </summary>
         <div style={{ marginTop: 12 }}>
-          <ResearchBoardSection board={data.researchBoard} filter={filter} setFilter={setFilter} onGo={goCard} />
+          <ResearchBoardSection board={data.researchBoard} filter={filter} setFilter={setFilter} onGo={goCard} portfolio={data.forwardPortfolio} />
         </div>
       </details>
     </div>
