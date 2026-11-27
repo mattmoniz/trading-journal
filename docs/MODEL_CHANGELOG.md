@@ -10,6 +10,7 @@ same commit as any status change.
 
 | Date | Modification | Status | Evidence (replay is context only) | Where |
 |---|---|---|---|---|
+| 2026-11-26 | $1k daily loss limit counts the current CME session (18:00 ET start), not the calendar day | COMMITTED, live after J127 review + flat restart | J122: 8 Globex entries wrongly blocked 11-16 evening; test_dll_session_window.mjs + harness 50/50 | server/services/sierraChart/dllGate.js |
 | 2026-11-26 | Day switch, S2 rate-scaled floors (k 0.75, cap 15/20) | LIVE | J95/J98: replay -$3,657 vs old W5/C5/U7 -$7,354 vs always-on -$17,980; 58.6th pct vs random (can't tell yet) | sim1SwitchGate.js, switch_day_replay.py |
 | 2026-11-25 | Off for the day (1 run-over / 2 losses / 1 big loss, closed losses only) | LIVE + tested by challenger B3 | with $1k DLL: -$3,066 vs -$4,087 without, DD $10.5k vs $12.7k; without DLL a wash (39 vs 37 days) | sim1SwitchGate.js, first_two_tell.py |
 | 2026-11-25 | $1,000 daily loss limit (DLL) | LIVE (pre-existing guard) | part of champion B0 | dllGate.js |
