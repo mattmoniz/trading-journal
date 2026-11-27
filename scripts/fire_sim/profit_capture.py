@@ -318,6 +318,8 @@ def simulate_timed_profit_lock(
     be_floor_during_delay=False,
     sigma_m=None,
     d_pts=None,
+    post_t1_override=False,
+    t1_floor=False,
 ):
     """Simulate a TIMED_STOP_EXPIRY or STOP_TARGET_EXPIRY fire on session ticks (sec, px) with optional causal profit lock.
 
@@ -353,7 +355,7 @@ def simulate_timed_profit_lock(
             or (float(sigma_m) > 0.0 and (d_pts is None or not math.isfinite(float(d_pts)) or float(d_pts) <= 0.0))
         )
     )
-    if mode == 'BASELINE' or (mode in ('TRAIL_LOCK', 'DELAYED_TRAIL', 'SIGMA_DELAYED_TRAIL') and (trigger_pts is None or lock_frac is None)) or sigma_invalid:
+    if mode == 'BASELINE' or (mode in ('TRAIL_LOCK', 'DELAYED_TRAIL', 'SIGMA_DELAYED_TRAIL') and (not post_t1_override and (trigger_pts is None or lock_frac is None))) or (post_t1_override and (not has_t1 or lock_frac is None)) or sigma_invalid:
         w = px[i_fill + 1:iend]
         s_hit = np.flatnonzero(w <= stop) if side > 0 else np.flatnonzero(w >= stop)
         if has_t1:
@@ -433,6 +435,7 @@ def simulate_timed_profit_lock(
     triggered = False
     lock_armed = False
     be_armed = False
+    t1_reached = False
     t_trigger = float('nan')
     t_arm = float('nan')
     peak_fav_pts = 0.0
@@ -442,32 +445,55 @@ def simulate_timed_profit_lock(
     be_px = entry + side * (FILLS.COMMISSION_RT / FILLS.DOLLARS_PER_POINT)
 
     def _check_segment(seg_start, seg_end):
-        if seg_end <= seg_start:
-            return None
-        w = px[seg_start:seg_end]
-        s_hit = np.flatnonzero(w <= active_stop) if side > 0 else np.flatnonzero(w >= active_stop)
-        if has_t1:
-            t_hit = np.flatnonzero(w >= t1_val + thr) if side > 0 else np.flatnonzero(w <= t1_val - thr)
-        else:
-            t_hit = np.empty(0, dtype=np.int64)
-        fs = int(s_hit[0]) if len(s_hit) else None
-        ft = int(t_hit[0]) if len(t_hit) else None
-        if fs is not None and (ft is None or fs <= ft):
-            j = seg_start + fs
-            exit_px = float(px[j]) - side * slip
-            outcome = 'LOCK_STOP_HIT' if (lock_armed or be_armed) else 'STOP_HIT'
-            return MFS._finalize_fill(
-                sec, px, i_fill, j, side, entry, exit_px, fill_mode, outcome,
-                contracts=contracts,
-                extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
-            )
-        if ft is not None:
-            j = seg_start + ft
-            return MFS._finalize_fill(
-                sec, px, i_fill, j, side, entry, t1_val, fill_mode, 'TARGET_HIT',
-                contracts=contracts,
-                extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
-            )
+        nonlocal active_stop, triggered, lock_armed, t1_reached, t_trigger, t_arm, peak_fav_pts
+        pos = seg_start
+        while pos < seg_end:
+            w = px[pos:seg_end]
+            s_hit = np.flatnonzero(w <= active_stop) if side > 0 else np.flatnonzero(w >= active_stop)
+            if has_t1 and (not t1_reached):
+                t_hit = np.flatnonzero(w >= t1_val + thr) if side > 0 else np.flatnonzero(w <= t1_val - thr)
+            else:
+                t_hit = np.empty(0, dtype=np.int64)
+            fs = int(s_hit[0]) if len(s_hit) else None
+            ft = int(t_hit[0]) if len(t_hit) else None
+            if fs is not None and (ft is None or fs <= ft):
+                j = pos + fs
+                exit_px = float(px[j]) - side * slip
+                outcome = 'LOCK_STOP_HIT' if (lock_armed or be_armed) else 'STOP_HIT'
+                return MFS._finalize_fill(
+                    sec, px, i_fill, j, side, entry, exit_px, fill_mode, outcome,
+                    contracts=contracts,
+                    extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed, 't1_reached': t1_reached},
+                )
+            if ft is not None:
+                j = pos + ft
+                if not post_t1_override:
+                    return MFS._finalize_fill(
+                        sec, px, i_fill, j, side, entry, t1_val, fill_mode, 'TARGET_HIT',
+                        contracts=contracts,
+                        extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed, 't1_reached': True},
+                    )
+                # Wave Ride post-t1 override: arm trailing lock at t1 touch, never before!
+                t1_reached = True
+                triggered = True
+                lock_armed = True
+                t_trigger = float(sec[j])
+                t_arm = float(sec[j])
+                t1_dist = side * (t1_val - entry)
+                fav_j = side * (float(px[j]) - entry)
+                peak_fav_pts = max(peak_fav_pts, t1_dist, fav_j)
+                lock_px = entry + side * (float(lock_frac) * peak_fav_pts)
+                if t1_floor:
+                    lock_px = max(lock_px, t1_val) if side > 0 else min(lock_px, t1_val)
+                if side > 0:
+                    if lock_px > active_stop:
+                        active_stop = lock_px
+                else:
+                    if lock_px < active_stop:
+                        active_stop = lock_px
+                pos = j + 1
+                continue
+            break
         return None
 
     for c in ckpts:
@@ -484,46 +510,60 @@ def simulate_timed_profit_lock(
         if idx_last >= i_fill:
             close_c = float(px[idx_last])
             fav_c = side * (close_c - entry)
-            if fav_c > peak_fav_pts:
-                peak_fav_pts = fav_c
-            if peak_fav_pts >= float(trigger_pts):
-                just_triggered = False
-                if not triggered:
-                    triggered = True
-                    t_trigger = float(c)
-                    just_triggered = True
-                    s_since_trig = 0.0
-                    prev_close_c = close_c
-                elif prev_close_c is not None:
-                    s_since_trig += abs(close_c - prev_close_c)
-                    prev_close_c = close_c
-
-                if mode == 'SIGMA_DELAYED_TRAIL':
-                    if float(sigma_m) <= 0.0:
-                        arm_ok = True
-                    else:
-                        sigma_elapsed = s_since_trig / float(d_pts)
-                        arm_ok = lock_armed or (sigma_elapsed >= float(sigma_m) - 1e-12)
-                else:
-                    arm_ok = float(c) >= t_trigger + eff_delay_s - 1e-9
-
-                if arm_ok:
-                    if not lock_armed:
-                        lock_armed = True
-                        t_arm = float(c)
+            if post_t1_override:
+                if t1_reached:
+                    if fav_c > peak_fav_pts:
+                        peak_fav_pts = fav_c
                     lock_px = entry + side * (float(lock_frac) * peak_fav_pts)
-                    # Floor-preserving ratchet (cv-035): never loosen active_stop
+                    if t1_floor:
+                        lock_px = max(lock_px, t1_val) if side > 0 else min(lock_px, t1_val)
                     if side > 0:
                         if lock_px > active_stop:
                             active_stop = lock_px
                     else:
                         if lock_px < active_stop:
                             active_stop = lock_px
-                elif be_floor_during_delay and (not just_triggered or mode == 'DELAYED_TRAIL'):
-                    # s2 sensitivity: breakeven floor during delay window (entry + costs)
-                    if (side > 0 and be_px > active_stop) or (side < 0 and be_px < active_stop):
-                        active_stop = be_px
-                        be_armed = True
+            else:
+                if fav_c > peak_fav_pts:
+                    peak_fav_pts = fav_c
+                if peak_fav_pts >= float(trigger_pts):
+                    just_triggered = False
+                    if not triggered:
+                        triggered = True
+                        t_trigger = float(c)
+                        just_triggered = True
+                        s_since_trig = 0.0
+                        prev_close_c = close_c
+                    elif prev_close_c is not None:
+                        s_since_trig += abs(close_c - prev_close_c)
+                        prev_close_c = close_c
+
+                    if mode == 'SIGMA_DELAYED_TRAIL':
+                        if float(sigma_m) <= 0.0:
+                            arm_ok = True
+                        else:
+                            sigma_elapsed = s_since_trig / float(d_pts)
+                            arm_ok = lock_armed or (sigma_elapsed >= float(sigma_m) - 1e-12)
+                    else:
+                        arm_ok = float(c) >= t_trigger + eff_delay_s - 1e-9
+
+                    if arm_ok:
+                        if not lock_armed:
+                            lock_armed = True
+                            t_arm = float(c)
+                        lock_px = entry + side * (float(lock_frac) * peak_fav_pts)
+                        # Floor-preserving ratchet (cv-035): never loosen active_stop
+                        if side > 0:
+                            if lock_px > active_stop:
+                                active_stop = lock_px
+                        else:
+                            if lock_px < active_stop:
+                                active_stop = lock_px
+                    elif be_floor_during_delay and (not just_triggered or mode == 'DELAYED_TRAIL'):
+                        # s2 sensitivity: breakeven floor during delay window (entry + costs)
+                        if (side > 0 and be_px > active_stop) or (side < 0 and be_px < active_stop):
+                            active_stop = be_px
+                            be_armed = True
 
     # Final segment from last checkpoint to iend
     if cur_i < iend:
