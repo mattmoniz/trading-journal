@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-264 documents · 514 looks since 2026-10-25 · 1541 claims since 2026-10-25
+265 documents · 515 looks since 2026-10-25 · 1543 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1396,6 +1396,12 @@ Pre-Registration: Flip-on-Opposite-Fire & Stale-Trade Time-Stop Exits (J110)
 - Looks (1): #561 flip_stale_exit_20261126 (EXPLORE, 9 tests, 2026-11-26)
 - Claims (1):
   - `flip_stale_exit_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J110 explore (look 561, 2026-07-09..11-25, 9759 clean fires, B0 parity 0 mismatches on 1221 tr / -$5153.70, AMT_TELL 65 tr -$321.50 isolated): Test 1 Flip DOESNT WORK on all 3 rules (F1 -$3396.90 1.0th pct vs placebo +$4013.45; F2
+
+## MISSED_FILL_GAP_PREREG_20261126
+Pre-Registration: The Missed-Fill Gap & Implementation Shortfall on Sim1 (J122)
+- Looks (1): #572 missed_fill_gap_20261126 (EXPLORE, 5 tests, 2026-11-26)
+- Claims (1):
+  - `missed_fill_gap_20261126` [checked_day_block_bootstrap / PROVISIONAL]: EXPLORE (2026-10-12..2026-11-26, 914 Sim1 ACTIVE intents: 831 non-blind, 83 blind masked for $; look #572): Headline 66.4% broker fill rate (607/914) splits sharply across the 2026-10-18/19 fixes: 2026-10-12..18 filled 11.8% (31/2
 
 ## NQ_ES_LEAD_LAG_PREREG_20261126
 Pre-registration: does ES lead NQ second by second? (2026-11-26, user-directed search)
