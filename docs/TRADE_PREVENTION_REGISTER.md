@@ -31,6 +31,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 | Auto-demote losers (Sim1 step-down) | demoted setup types (`SIM1_STEPDOWN`, `orderEligibility.js`) | LIVE |
 | Market-mechanics exclusions / capital-exposure overrides | listed types (`MARKET_MECHANICS_SIM1_EXCLUDED`, `CAPITAL_EXPOSURE_OVERRIDE`) | LIVE |
 | Risk-discipline hard gates | cross-direction fast flip, post-win opposite-family reversal, opposite direction already open, same-type refire, opening-drive counter, live time windows | LIVE |
+| B0 replay parity | the champion replay demotes OVERNIGHT_ORDERFLOW_LONG and runs OVERNIGHT_ORDERFLOW_SHORT through the live lock (b0_live_parity.py) so the B0 card mirrors live Sim1 | LIVE 2026-11-27 (replay only; guard test_b0_live_parity.py checks the constants vs ovnProfitLock.js) |
 | Exemptions | AMT_TELL is exempt from the switch (J94; user confirmed 2026-11-27: stays exempt; retest tell-under-S2 vs exempt on the combined replay at the tell's 150-trade read); frozen forward-test streams keep their own rules | LIVE |
 
 ### C. Order time (`orderSweep.processEntryCandidate`, in this order)

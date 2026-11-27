@@ -136,7 +136,10 @@ def is_exempt_frozen_setup(setup_type):
 
 
 def is_demoted_setup(setup_type):
-    return str(setup_type or '').startswith('VACUUM_EXP_')
+    # VACUUM_EXP_*: demoted on Sim1 2026-11-24. OVERNIGHT_ORDERFLOW_LONG: demoted on Sim1 (user removal 2026-11-23; SHORT
+    # re-added 2026-11-27 with the profit lock, see b0_live_parity.py). B0 mirrors live Sim1 over the whole replay window.
+    st = str(setup_type or '')
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG')
 
 
 def compute_blind_mask(df, registry=None):
@@ -1873,6 +1876,9 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
     fires = EB.prepare_all_fires(window_end=window_end)
     EB.assert_no_sealed_dates(fires['eff_session_date'], label='tournament fires')
     fires['y'] = fires['dollars_LIVE'].astype(float).fillna(0.0)
+    # Live Sim1 parity (2026-11-27): OVERNIGHT_ORDERFLOW_SHORT exits through the live profit lock (b0_live_parity.py).
+    import b0_live_parity as BLP
+    fires, _ovn_lock_report = BLP.apply_ovn_profit_lock(fires)
     fires['style_group'] = np.where(
         fires['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']), 'FADE', 'CONT'
     )

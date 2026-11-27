@@ -1339,6 +1339,40 @@ def reconstruct_price_scaled_ovn(ctx, lookups, end_date=WINDOW_END):
     return rdf
 
 
+def build_firesim_timed_specs(sub):
+    """fire_sim TIMED_STOP_EXPIRY rows -> simulate_timed_profit_lock specs (J138; shared with b0_live_parity.py, hr-022)."""
+    specs = []
+    for r in sub.itertuples():
+        d = str(r.session_date)
+        open_us = store.session_open_utc_us(d)
+        t_dec_s = FSE._ts_to_session_sec(r.fired_at, open_us)
+        t_exp_s = FSE._ts_to_session_sec(r.expires_at, open_us) if pd.notna(r.expires_at) else MFS.session_close_sec(d)
+        rth = str(r.session) == 'RTH'
+        t_close_s = min(t_exp_s, float(store.RTH_CLOSE_S)) if rth else min(t_exp_s, float(MFS.session_close_sec(d)))
+        e_lo, e_hi = FSE.entry_bounds_for_row(r)
+        side = 1 if int(r.is_long) == 1 else -1
+        delay_s = float(r.delay_s_LIVE) if pd.notna(r.delay_s_LIVE) else 15.0
+        risk_pts = abs(float(r.entry_LIVE) - float(r.stop_level))
+        specs.append({
+            'fire_id': int(r.id),
+            'fire_idx': int(r.Index),
+            'session_date': d,
+            'eff_d': str(r.eff_session_date),
+            't_dec': t_dec_s,
+            't_close': t_close_s,
+            'side': side,
+            'entry_lo': e_lo,
+            'entry_hi': e_hi,
+            'entry_px_raw': float(r.entry_LIVE),
+            'stop': float(r.stop_level),
+            'delay_s': delay_s,
+            'rth': rth,
+            'risk_pts': risk_pts,
+            'era': 'H1' if str(r.eff_session_date) <= H1_END else 'H2',
+        })
+    return specs
+
+
 def run_part_b_population(pop_name, trades_spec, adr_map, sorted_adr_dates, run_placebos=True):
     """Evaluate Part B (k, f) grid + ADR20 arm (if applicable) + controls on a tick-level population."""
     # trades_spec: list of dicts with session_date, eff_d, t_dec, t_close, side, entry_lo, entry_hi, stop, delay_s, rth, risk_pts, era
@@ -1567,37 +1601,7 @@ def run_part_b(data):
     hold_min = (pd.to_datetime(fires['expires_at'], format='mixed', errors='coerce') - pd.to_datetime(fires['fired_at'], format='mixed', errors='coerce')).dt.total_seconds().fillna(0.0) / 60.0
     timed_mask = (fires['sim_exit_model'].astype(str) == 'TIMED_STOP_EXPIRY') & (~data['bm']) & (fires['filled_LIVE'] == True) & (hold_min >= 60.0)
 
-    def _build_fs_specs(sub):
-        specs = []
-        for r in sub.itertuples():
-            d = str(r.session_date)
-            open_us = store.session_open_utc_us(d)
-            t_dec_s = FSE._ts_to_session_sec(r.fired_at, open_us)
-            t_exp_s = FSE._ts_to_session_sec(r.expires_at, open_us) if pd.notna(r.expires_at) else MFS.session_close_sec(d)
-            rth = str(r.session) == 'RTH'
-            t_close_s = min(t_exp_s, float(store.RTH_CLOSE_S)) if rth else min(t_exp_s, float(MFS.session_close_sec(d)))
-            e_lo, e_hi = FSE.entry_bounds_for_row(r)
-            side = 1 if int(r.is_long) == 1 else -1
-            delay_s = float(r.delay_s_LIVE) if pd.notna(r.delay_s_LIVE) else 15.0
-            risk_pts = abs(float(r.entry_LIVE) - float(r.stop_level))
-            specs.append({
-                'fire_id': int(r.id),
-                'fire_idx': int(r.Index),
-                'session_date': d,
-                'eff_d': str(r.eff_session_date),
-                't_dec': t_dec_s,
-                't_close': t_close_s,
-                'side': side,
-                'entry_lo': e_lo,
-                'entry_hi': e_hi,
-                'entry_px_raw': float(r.entry_LIVE),
-                'stop': float(r.stop_level),
-                'delay_s': delay_s,
-                'rth': rth,
-                'risk_pts': risk_pts,
-                'era': 'H1' if str(r.eff_session_date) <= H1_END else 'H2',
-            })
-        return specs
+    _build_fs_specs = build_firesim_timed_specs
 
     fs_ovn = fires[timed_mask & fires['setup_type'].astype(str).str.startswith('OVERNIGHT_ORDERFLOW_')]
     fs_poc = fires[timed_mask & fires['setup_type'].astype(str).str.startswith('POC_ROTATION_JOIN_')]
