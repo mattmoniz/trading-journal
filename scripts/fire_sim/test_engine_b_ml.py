@@ -60,7 +60,7 @@ def _make_synthetic_panel(n_days=55):
                 'y_bin': int(pnl > 0),
                 'max_exit_abs': pd.Timestamp(d) + pd.Timedelta(hours=11),
             }
-            for c in eml.FEATURE_COLS:
+            for c in set(eml.FEATURE_COLS) | set(eml.FEATURE_COLS_V2):
                 rec[c] = float(rng.normal(0.0, 1.0))
             rows.append(rec)
     return pd.DataFrame(rows)
@@ -180,6 +180,99 @@ class TestEngineBML(unittest.TestCase):
         oos2, _ = eml.run_walk_forward(panel_p, warmup_sessions=40)
         # First OOS week predictions must still run and exclude the unclosed row from training
         self.assertGreater(len(oos2), 0)
+
+    def test_v2_panel_lookahead_strictly_before_eff_session_date(self):
+        """build_unit_day_panel v2 features must ignore iv_v2 rows on or after eff_session_date."""
+        src = _make_sources()
+        src['iv_v2'] = src['iv'].copy()
+        fires = pd.DataFrame([
+            {
+                'id': 1, 'setup_type': 'VALUE_FADE_LONG', 'switching_family': 'LEVEL|VALUE_FADE',
+                'unit': 'LEVEL|VALUE_FADE|RTH', 'unit_dir': 'LEVEL|VALUE_FADE|LONG|RTH',
+                'dir': 'LONG', 'sess': 'RTH', 'is_fade': 1.0, 'l2_blocked': False,
+                'level_lock_key': '', 'eff_session_date': '2026-09-15',
+                'fired_ts': pd.Timestamp('2026-09-15 10:00:00'),
+                'exit_abs': pd.Timestamp('2026-09-15 10:15:00'), 'y': 25.0,
+            },
+            {
+                'id': 2, 'setup_type': 'VALUE_FADE_LONG', 'switching_family': 'LEVEL|VALUE_FADE',
+                'unit': 'LEVEL|VALUE_FADE|GLX', 'unit_dir': 'LEVEL|VALUE_FADE|LONG|GLX',
+                'dir': 'LONG', 'sess': 'GLX', 'is_fade': 1.0, 'l2_blocked': False,
+                'level_lock_key': '', 'eff_session_date': '2026-09-15',
+                'fired_ts': pd.Timestamp('2026-09-14 20:00:00'),
+                'exit_abs': pd.Timestamp('2026-09-14 20:15:00'), 'y': -10.0,
+            },
+        ])
+        p_clean = eml.build_unit_day_panel(fires, src)
+
+        # Poison eff_session_date (2026-09-15) and future (2026-09-16) IV closes
+        src_p = {k: (v.copy() if hasattr(v, 'copy') else v) for k, v in src.items()}
+        src_p['iv_v2'].loc[pd.Timestamp('2026-09-15'), ['VIX', 'VIX1D']] = [99.0, 99.0]
+        src_p['iv_v2'].loc[pd.Timestamp('2026-09-16'), ['VIX', 'VIX1D']] = [88.0, 88.0]
+        p_poison = eml.build_unit_day_panel(fires, src_p)
+
+        for col in eml.FEATURE_COLS_V2:
+            np.testing.assert_allclose(
+                p_clean[col].values, p_poison[col].values, equal_nan=True,
+                err_msg=f'Lookahead leak in v2 column {col}',
+            )
+
+    def test_walk_forward_v2_runs(self):
+        """run_walk_forward with FEATURE_COLS_V2 produces OOS predictions and hysteresis flags."""
+        panel = _make_synthetic_panel(n_days=55)
+        oos_v2, last_log = eml.run_walk_forward(panel, warmup_sessions=40, feature_cols=eml.FEATURE_COLS_V2)
+        self.assertGreater(len(oos_v2), 0)
+        self.assertIsNotNone(last_log)
+        for col in ('p_log', 'p_gbm', 'ml_on', 'gbm_on'):
+            self.assertIn(col, oos_v2.columns)
+
+    def test_shadow_next_writes_v1_and_v2_keys(self):
+        """run_shadow_next preserves frozen v1 keys and appends new v2 keys to a temp jsonl."""
+        import json
+        import tempfile
+        from unittest import mock
+
+        dates = [str(d.date()) for d in pd.date_range('2026-07-09', periods=45, freq='B')]
+        rng = np.random.default_rng(11)
+        f_rows = []
+        fid = 1
+        for d in dates:
+            for udir, fam, dr, sess, st in [
+                ('LEVEL|VALUE_FADE|LONG|RTH', 'LEVEL|VALUE_FADE', 'LONG', 'RTH', 'VALUE_FADE_LONG'),
+                ('LEVEL|VALUE_FADE|SHORT|RTH', 'LEVEL|VALUE_FADE', 'SHORT', 'RTH', 'VALUE_FADE_SHORT'),
+            ]:
+                f_rows.append({
+                    'id': fid, 'setup_type': st, 'switching_family': fam,
+                    'unit': f'{fam}|{sess}', 'unit_dir': udir, 'dir': dr, 'sess': sess,
+                    'is_fade': 1.0, 'l2_blocked': False, 'level_lock_key': '',
+                    'eff_session_date': d,
+                    'fired_ts': pd.Timestamp(d) + pd.Timedelta(hours=10),
+                    'exit_abs': pd.Timestamp(d) + pd.Timedelta(hours=11),
+                    'y': float(rng.normal(10.0, 80.0)),
+                })
+                fid += 1
+        fires_df = pd.DataFrame(f_rows)
+        src = _make_sources()
+        iv_dates = pd.date_range('2026-03-01', '2026-09-30', freq='B')
+        src['iv_v2'] = pd.DataFrame(
+            {'VIX': np.linspace(15.0, 22.0, len(iv_dates)), 'VIX1D': np.linspace(12.0, 20.0, len(iv_dates))},
+            index=iv_dates,
+        )
+
+        with tempfile.TemporaryDirectory() as tmpdir:
+            tmp_ml = os.path.join(tmpdir, 'ml_decisions.jsonl')
+            with mock.patch.object(eml, 'prepare_all_fires', return_value=fires_df), \
+                 mock.patch.object(eml, 'load_macro_sources', return_value=src):
+                eml.run_shadow_next(ml_path=tmp_ml)
+            self.assertTrue(os.path.exists(tmp_ml))
+            with open(tmp_ml) as fh:
+                recs = [json.loads(line) for line in fh if line.strip()]
+            self.assertEqual(len(recs), 2)
+            for r in recs:
+                for k in ('p_hat', 'ml_state', 'gbm_p_hat', 'gbm_state',
+                          'log_v2_p_hat', 'log_v2_state', 'gbm_v2_p_hat', 'gbm_v2_state', 'vix_version'):
+                    self.assertIn(k, r)
+                self.assertEqual(r['vix_version'], 'v2')
 
 
 if __name__ == '__main__':

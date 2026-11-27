@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-269 documents · 521 looks since 2026-10-25 · 1547 claims since 2026-10-25
+269 documents · 524 looks since 2026-10-25 · 1548 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1293,8 +1293,9 @@ Engine B Day-Level Come-and-Go Switch — Offline Replay (Prereg, 2026-11-25)
 
 ## ENGINE_B_ML_PREREG_20261125
 Engine B-ML Pre-Registration (J86 — `hr-031` Phase 2a, Explore Only)
-- Looks (1): #547 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-25)
-- Claims: none recorded against this doc
+- Looks (2): #547 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-25); #582 engine_b_ml_20261125 (EXPLORE, 118 tests, 2026-11-27)
+- Claims (1):
+  - `engine_b_ml_v2_20261127` [clean / PROVISIONAL]: J132 Engine B-ML v2 refit on J111 _v2 VIX inputs & corrected SIM_FIDELITY labels (look #582, family engine_b_ml_20261125, prereg docs/ENGINE_B_ML_PREREG_20261125.md Amendment A4, register row 204): OOS 2026-09-03..2026-11-24 (59d,
 
 ## ENV_ALLCLEAR_PREREG_20261125
 Environment "All-Clear" Check & Probation Re-Entry — Pre-Registration (2026-11-25)
@@ -1439,7 +1440,7 @@ Pre-Registration: Triggered Standard-Deviation Time Exits (`sigma` of Hold Time 
 
 ## SITUATION_DISCOVERY_PREREG_20261126
 Pre-Registration: Data-Driven Market-Mechanics Situation Discovery (Explore, User-Directed Search — J125)
-- Looks (1): #576 situation_discovery_20261126 (EXPLORE, 44 tests, 2026-11-26)
+- Looks (2): #576 situation_discovery_20261126 (EXPLORE, 44 tests, 2026-11-26); #580 situation_discovery_20261126 (EXPLORE, 1 tests, 2026-11-27)
 - Claims (1):
   - `situation_discovery_20261126` [day_block_bootstrap / PROVISIONAL]: EXPLORE DONE (J125, Look #576, 820150 causal minute states 2023-04-04..2025-05-16 + 2026-07-09..2026-11-25): outcome-blind DISCOVERY clustering selected RTH KMeans K=6 (ARI 0.6886) and GLX KMeans K=5 (ARI 0.9418). CONFIRM Part (a)
 
@@ -1605,3 +1606,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #566 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #567 2026-11-26 `ovn_orderflow_review_20261126` (EXPLORE, 4 tests) prereg: scripts/hydrogen_queue/job_J119_overnight_orderflow_review.md; script: scratch adhoc ovn_review.py (Claude); claim: none
 - #575 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #581 2026-11-27 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none

@@ -80,3 +80,24 @@ Recomputed independently: always-on -$11,812.15 on 7,165 OOS fires (2026-09-03..
 - GBM (challenger): +$6,239 vs always-on, both halves (+4,240 / +1,786), but behind the simple rule (+$9,317) and not placebo-checked -> CAN'T TELL YET; logged forward next to logistic.
 - Simple rule W5/C5/U7: +$9,317 vs always-on (H1 +3,967, H2 +7,529) but only 1 of 8 powered units beats its random-bench placebo at the 90th pct (POC_ROTATION_JOIN|LONG|GLX 92.3); most of the gain = trading less of units that lost overall. Off-for-the-day rule: +$7,094 (H1 +534, H2 +6,714), $6,442 of it from LEVEL|VALUE_FADE|LONG|RTH.
 Forward: `--shadow-next` nightly (scripts/msm/nightly.sh) writes logistic + GBM calls to scratch/onoff_journal/ml_decisions.jsonl; read at >= 40 forward sessions against always-on, the simple rule and the placebo. Phase 2 (in-the-moment per-signal model) is the next step; its labels are the inday_rule_tags / first_two_tags records.
+
+---
+
+## Amendment A4 (J132 — v2 VIX Inputs & Corrected Simulator Labels, 2026-11-27)
+**Pre-registered BEFORE reading any rebuilt `fire_sim_outcomes.parquet` labels on this branch (`hydrogen/J132-bml-v2`).**
+
+1. **Why refit:**
+   - **J111 v2 VIX alignment (`hr-040`):** Legacy Globex features used `iv_daily_history.trade_date < dec_t.date()` (stale close on 88.8% of Globex sessions). `build_macro_features_for_session()` already computes causal `_v2` IV features (`trade_date < eff_session_date`, uninterrupted 60-day strict-less percentile).
+   - **2026-11-26/27 `SIM_FIDELITY` fix (`scripts/fire_sim/simulate_fires.py`):** Market-entry fires now fill at market on arrival and `AMT_TELL` exits on `TELL_DETECTOR_EXIT`, rebuilding `fire_sim_outcomes.parquet` and changing outcome labels.
+2. **What changes:**
+   - Swap ONLY the 5 legacy VIX-derived inputs in `FEATURE_COLS` to their causal `_v2` counterparts: `vix_level -> vix_level_v2`, `vix_chg_1d -> vix_chg_1d_v2`, `vix1d_vix_pct60 -> vix1d_vix_pct60_v2`, `vix_z20 -> vix_z20_v2` (in `fade_vix_z20`, `cont_vix_z20`), and `vix1d_vix_ratio -> vix1d_vix_ratio_v2` (in `fade_vix1d_ratio`, `cont_vix1d_ratio`).
+   - Train new model versions `ML_LOGISTIC_V2` and `ML_GBM_V2` on the rebuilt `fire_sim_outcomes.parquet` labels.
+3. **What stays identical:**
+   - Exact same 28-feature architecture, same model classes (`LogisticRegressionCV` L2, `HistGradientBoostingClassifier` shallow `max_depth=2`), same weekly expanding-window walk-forward (`2026-07-09..2026-11-24`, `WARMUP_SESSIONS = 40`, `H1 <= 2026-10-10`, `H2 >= 2026-10-13`), same `(45th, 55th)` training-fold hysteresis, same sealed (`2025-05-17..2026-06-14`) & blind (`tournament.compute_blind_mask`) exclusions, and nothing on/after `2026-11-27`.
+4. **Comparison set & diagnostics:**
+   - Evaluate on the exact same OOS `(unit_dir, d)` rows: `ALWAYS_ON`, `SIMPLE_RULE` (`W5/C5/U7`), `PLACEBO` (1,000 Markov run-length-matched draws), frozen `ML_LOGISTIC_V1` & `ML_GBM_V1` re-scored on the corrected labels, `OFF_FOR_DAY` / `ML_PLUS_OFF_FOR_DAY`, and the tournament's `B0` day switch (`s2` rate-scaled day switch `AS.run_s2_day_switch` and `B0` book replay on the same OOS population).
+   - Report `H1 -> H2` halves, day-blocked bootstrap `CI80` / `CI95`, and leave-best-day-out jackknife.
+5. **Shadow & tournament queue rules:**
+   - Frozen legacy shadow models (`ML_LOGISTIC`, `ML_GBM`) and their `ml_decisions.jsonl` keys are NEVER overwritten.
+   - New v2 shadow calls are appended in `--shadow-next` behind new keys (`gbm_v2_*`, `log_v2_*`, `vix_version: "v2"`).
+   - If `ML_GBM_V2` beats `SIMPLE_RULE` in BOTH halves (`H1` and `H2`), add a `tournament_queue.json` candidate entry with `implemented: false` (Claude decides).
