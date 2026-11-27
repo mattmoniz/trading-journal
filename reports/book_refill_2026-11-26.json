@@ -1,0 +1,1249 @@
+{
+  "generated_at": "2026-11-27T02:48:53+00:00",
+  "elapsed_s": 77.2,
+  "look": {
+    "id": 574,
+    "family": "book_refill_20261126",
+    "window_kind": "EXPLORE",
+    "tests": 14
+  },
+  "prereg": "docs/BOOK_REFILL_PREREG_20261126.md",
+  "sample": {
+    "era": "2026-07-10..2026-11-16",
+    "n_sessions": 87,
+    "discovery_h1": "2026-07-10..2026-09-10 (42 sessions)",
+    "confirm_h2": "2026-09-11..2026-11-16 (45 sessions)",
+    "sealed_excluded": "2025-05-17..2026-06-14",
+    "forward_excluded": ">= 2026-11-17"
+  },
+  "primary_cells": [
+    {
+      "name": "Q0_asymmetry_bid_minus_ask_RTH",
+      "group": "Q0_asymmetry",
+      "session": "RTH",
+      "full": {
+        "days": 87,
+        "n_a": 676207,
+        "n_b": 680209,
+        "mean_day": 0.0084,
+        "se_day": 0.0061,
+        "ci95": [
+          -0.0034,
+          0.0208
+        ],
+        "p_two": 0.169
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 676207,
+        "n_b": 680209,
+        "mean_day": 0.0084,
+        "se_day": 0.0071,
+        "ci95": [
+          -0.0054,
+          0.0223
+        ],
+        "p_two": 0.245
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 308299,
+        "n_b": 311360,
+        "mean_day": 0.0141,
+        "se_day": 0.0085,
+        "ci95": [
+          -0.0026,
+          0.0309
+        ],
+        "p_two": 0.097
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 367908,
+        "n_b": 368849,
+        "mean_day": 0.003,
+        "se_day": 0.0091,
+        "ci95": [
+          -0.0141,
+          0.0202
+        ],
+        "p_two": 0.767
+      },
+      "placebo_p1_random_ts": null,
+      "placebo_p2_tod_perm": null,
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q0_asymmetry_bid_minus_ask_Globex",
+      "group": "Q0_asymmetry",
+      "session": "Globex",
+      "full": {
+        "days": 87,
+        "n_a": 298420,
+        "n_b": 300061,
+        "mean_day": -0.0032,
+        "se_day": 0.0104,
+        "ci95": [
+          -0.0231,
+          0.0175
+        ],
+        "p_two": 0.76
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 298420,
+        "n_b": 300061,
+        "mean_day": -0.0032,
+        "se_day": 0.0119,
+        "ci95": [
+          -0.0276,
+          0.0196
+        ],
+        "p_two": 0.746
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 125204,
+        "n_b": 125524,
+        "mean_day": -0.0122,
+        "se_day": 0.0147,
+        "ci95": [
+          -0.0406,
+          0.0179
+        ],
+        "p_two": 0.423
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 173216,
+        "n_b": 174537,
+        "mean_day": 0.0052,
+        "se_day": 0.0148,
+        "ci95": [
+          -0.0235,
+          0.0336
+        ],
+        "p_two": 0.754
+      },
+      "placebo_p1_random_ts": null,
+      "placebo_p2_tod_perm": null,
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": false,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_a_cont_30s_slow_minus_fast_RTH",
+      "group": "Q_a_continuation",
+      "session": "RTH",
+      "full": {
+        "days": 87,
+        "n_a": 328029,
+        "n_b": 371890,
+        "mean_day": -0.044,
+        "se_day": 0.0242,
+        "ci95": [
+          -0.0924,
+          0.0025
+        ],
+        "p_two": 0.065
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 328029,
+        "n_b": 371890,
+        "mean_day": -0.044,
+        "se_day": 0.0233,
+        "ci95": [
+          -0.0859,
+          0.0047
+        ],
+        "p_two": 0.069
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 156182,
+        "n_b": 165814,
+        "mean_day": -0.0508,
+        "se_day": 0.0369,
+        "ci95": [
+          -0.1231,
+          0.0214
+        ],
+        "p_two": 0.171
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 171847,
+        "n_b": 206076,
+        "mean_day": -0.0377,
+        "se_day": 0.0306,
+        "ci95": [
+          -0.0972,
+          0.0227
+        ],
+        "p_two": 0.242
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": -0.0016,
+        "placebo_p95": 0.0311,
+        "obs_pct": 3.0,
+        "obs_abs_pct": 94.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": 0.0024,
+        "placebo_p95": 0.0362,
+        "obs_pct": 2.0,
+        "obs_abs_pct": 94.0
+      },
+      "p_holm": 0.78,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_a_cont_30s_slow_minus_fast_Globex",
+      "group": "Q_a_continuation",
+      "session": "Globex",
+      "full": {
+        "days": 87,
+        "n_a": 130890,
+        "n_b": 154410,
+        "mean_day": -0.02,
+        "se_day": 0.0246,
+        "ci95": [
+          -0.0673,
+          0.03
+        ],
+        "p_two": 0.412
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 130890,
+        "n_b": 154410,
+        "mean_day": -0.02,
+        "se_day": 0.0305,
+        "ci95": [
+          -0.077,
+          0.0416
+        ],
+        "p_two": 0.477
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 53389,
+        "n_b": 65528,
+        "mean_day": -0.0198,
+        "se_day": 0.0396,
+        "ci95": [
+          -0.098,
+          0.0586
+        ],
+        "p_two": 0.633
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 77501,
+        "n_b": 88882,
+        "mean_day": -0.0203,
+        "se_day": 0.028,
+        "ci95": [
+          -0.0744,
+          0.033
+        ],
+        "p_two": 0.443
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": 0.0018,
+        "placebo_p95": 0.0366,
+        "obs_pct": 16.0,
+        "obs_abs_pct": 63.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": -0.0036,
+        "placebo_p95": 0.037,
+        "obs_pct": 23.0,
+        "obs_abs_pct": 59.0
+      },
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_a_cont_120s_slow_minus_fast_RTH",
+      "group": "Q_a_continuation",
+      "session": "RTH",
+      "full": {
+        "days": 87,
+        "n_a": 325915,
+        "n_b": 369947,
+        "mean_day": -0.0809,
+        "se_day": 0.0471,
+        "ci95": [
+          -0.1743,
+          0.0119
+        ],
+        "p_two": 0.097
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 325915,
+        "n_b": 369947,
+        "mean_day": -0.0809,
+        "se_day": 0.0478,
+        "ci95": [
+          -0.1785,
+          0.0097
+        ],
+        "p_two": 0.073
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 155192,
+        "n_b": 164861,
+        "mean_day": -0.1098,
+        "se_day": 0.0725,
+        "ci95": [
+          -0.251,
+          0.0263
+        ],
+        "p_two": 0.131
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 170723,
+        "n_b": 205086,
+        "mean_day": -0.054,
+        "se_day": 0.0569,
+        "ci95": [
+          -0.1643,
+          0.0562
+        ],
+        "p_two": 0.357
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": -0.0077,
+        "placebo_p95": 0.0578,
+        "obs_pct": 7.0,
+        "obs_abs_pct": 92.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": 0.0193,
+        "placebo_p95": 0.1099,
+        "obs_pct": 1.0,
+        "obs_abs_pct": 89.0
+      },
+      "p_holm": 0.97,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_a_cont_120s_slow_minus_fast_Globex",
+      "group": "Q_a_continuation",
+      "session": "Globex",
+      "full": {
+        "days": 87,
+        "n_a": 130039,
+        "n_b": 153401,
+        "mean_day": -0.0269,
+        "se_day": 0.0432,
+        "ci95": [
+          -0.1105,
+          0.058
+        ],
+        "p_two": 0.531
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 130039,
+        "n_b": 153401,
+        "mean_day": -0.0269,
+        "se_day": 0.0461,
+        "ci95": [
+          -0.1129,
+          0.0665
+        ],
+        "p_two": 0.569
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 52990,
+        "n_b": 65073,
+        "mean_day": -0.0524,
+        "se_day": 0.0626,
+        "ci95": [
+          -0.1773,
+          0.0683
+        ],
+        "p_two": 0.413
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 77049,
+        "n_b": 88328,
+        "mean_day": -0.0032,
+        "se_day": 0.0601,
+        "ci95": [
+          -0.12,
+          0.1136
+        ],
+        "p_two": 0.92
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": -0.0002,
+        "placebo_p95": 0.0555,
+        "obs_pct": 29.0,
+        "obs_abs_pct": 41.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": -0.0071,
+        "placebo_p95": 0.0644,
+        "obs_pct": 34.0,
+        "obs_abs_pct": 43.0
+      },
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_a_cont_300s_slow_minus_fast_RTH",
+      "group": "Q_a_continuation",
+      "session": "RTH",
+      "full": {
+        "days": 87,
+        "n_a": 322619,
+        "n_b": 366319,
+        "mean_day": -0.1381,
+        "se_day": 0.0745,
+        "ci95": [
+          -0.2836,
+          0.0091
+        ],
+        "p_two": 0.069
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 322619,
+        "n_b": 366319,
+        "mean_day": -0.1381,
+        "se_day": 0.0792,
+        "ci95": [
+          -0.2943,
+          0.0133
+        ],
+        "p_two": 0.075
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 153597,
+        "n_b": 163212,
+        "mean_day": -0.1838,
+        "se_day": 0.1056,
+        "ci95": [
+          -0.3876,
+          0.0206
+        ],
+        "p_two": 0.081
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 169022,
+        "n_b": 203107,
+        "mean_day": -0.0955,
+        "se_day": 0.1037,
+        "ci95": [
+          -0.2919,
+          0.1089
+        ],
+        "p_two": 0.343
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": -0.0289,
+        "placebo_p95": 0.0651,
+        "obs_pct": 6.0,
+        "obs_abs_pct": 94.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": 0.0237,
+        "placebo_p95": 0.1662,
+        "obs_pct": 3.0,
+        "obs_abs_pct": 86.0
+      },
+      "p_holm": 0.78,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_a_cont_300s_slow_minus_fast_Globex",
+      "group": "Q_a_continuation",
+      "session": "Globex",
+      "full": {
+        "days": 87,
+        "n_a": 128482,
+        "n_b": 151720,
+        "mean_day": -0.0758,
+        "se_day": 0.0804,
+        "ci95": [
+          -0.2339,
+          0.0804
+        ],
+        "p_two": 0.316
+      },
+      "block5": {
+        "days": 87,
+        "n_a": 128482,
+        "n_b": 151720,
+        "mean_day": -0.0758,
+        "se_day": 0.0797,
+        "ci95": [
+          -0.2223,
+          0.084
+        ],
+        "p_two": 0.337
+      },
+      "discovery_h1": {
+        "days": 42,
+        "n_a": 52258,
+        "n_b": 64345,
+        "mean_day": -0.2023,
+        "se_day": 0.1204,
+        "ci95": [
+          -0.4323,
+          0.0405
+        ],
+        "p_two": 0.095
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 76224,
+        "n_b": 87375,
+        "mean_day": 0.0423,
+        "se_day": 0.1057,
+        "ci95": [
+          -0.1703,
+          0.253
+        ],
+        "p_two": 0.707
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": 0.0038,
+        "placebo_p95": 0.0972,
+        "obs_pct": 9.0,
+        "obs_abs_pct": 80.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": -0.0088,
+        "placebo_p95": 0.1064,
+        "obs_pct": 19.0,
+        "obs_abs_pct": 71.0
+      },
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": false,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_b_range_15m_excess_slow_minus_fast_RTH",
+      "group": "Q_b_range_15m",
+      "session": "RTH",
+      "full": {
+        "days": 86,
+        "n_a": 310718,
+        "n_b": 352610,
+        "mean_day": -0.5875,
+        "se_day": 0.3022,
+        "ci95": [
+          -1.2664,
+          -0.0823
+        ],
+        "p_two": 0.012
+      },
+      "block5": {
+        "days": 86,
+        "n_a": 310718,
+        "n_b": 352610,
+        "mean_day": -0.5875,
+        "se_day": 0.3207,
+        "ci95": [
+          -1.2674,
+          -0.0175
+        ],
+        "p_two": 0.046
+      },
+      "discovery_h1": {
+        "days": 41,
+        "n_a": 146325,
+        "n_b": 155332,
+        "mean_day": 0.0263,
+        "se_day": 0.2092,
+        "ci95": [
+          -0.3785,
+          0.446
+        ],
+        "p_two": 0.935
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 164393,
+        "n_b": 197278,
+        "mean_day": -1.1468,
+        "se_day": 0.5328,
+        "ci95": [
+          -2.3235,
+          -0.2871
+        ],
+        "p_two": 0.002
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": -0.0044,
+        "placebo_p95": 0.1415,
+        "obs_pct": 0.0,
+        "obs_abs_pct": 100.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": -0.506,
+        "placebo_p95": -0.4113,
+        "obs_pct": 12.0,
+        "obs_abs_pct": 88.0
+      },
+      "p_holm": 0.168,
+      "n_ge_20": true,
+      "same_sign_halves": false,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_b_range_15m_excess_slow_minus_fast_Globex",
+      "group": "Q_b_range_15m",
+      "session": "Globex",
+      "full": {
+        "days": 86,
+        "n_a": 123840,
+        "n_b": 146390,
+        "mean_day": 0.5159,
+        "se_day": 0.2496,
+        "ci95": [
+          0.0646,
+          1.0219
+        ],
+        "p_two": 0.031
+      },
+      "block5": {
+        "days": 86,
+        "n_a": 123840,
+        "n_b": 146390,
+        "mean_day": 0.5159,
+        "se_day": 0.2305,
+        "ci95": [
+          0.1046,
+          1.0209
+        ],
+        "p_two": 0.011
+      },
+      "discovery_h1": {
+        "days": 41,
+        "n_a": 49496,
+        "n_b": 61308,
+        "mean_day": 0.1897,
+        "se_day": 0.1875,
+        "ci95": [
+          -0.1625,
+          0.5751
+        ],
+        "p_two": 0.32
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 74344,
+        "n_b": 85082,
+        "mean_day": 0.8131,
+        "se_day": 0.4345,
+        "ci95": [
+          -0.0055,
+          1.6559
+        ],
+        "p_two": 0.056
+      },
+      "placebo_p1_random_ts": {
+        "placebo_mean": -0.0023,
+        "placebo_p95": 0.1063,
+        "obs_pct": 100.0,
+        "obs_abs_pct": 100.0
+      },
+      "placebo_p2_tod_perm": {
+        "placebo_mean": 0.387,
+        "placebo_p95": 0.4887,
+        "obs_pct": 96.0,
+        "obs_abs_pct": 96.0
+      },
+      "p_holm": 0.403,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_c_setups_2m_with_sweep_slow_minus_fast_RTH",
+      "group": "Q_c_setups_2m",
+      "session": "RTH",
+      "full": {
+        "days": 79,
+        "n_a": 672,
+        "n_b": 832,
+        "mean_day": -0.3968,
+        "se_day": 6.3592,
+        "ci95": [
+          -13.3205,
+          12.3482
+        ],
+        "p_two": 0.977
+      },
+      "block5": {
+        "days": 79,
+        "n_a": 672,
+        "n_b": 832,
+        "mean_day": -0.3968,
+        "se_day": 7.118,
+        "ci95": [
+          -14.1359,
+          13.1635
+        ],
+        "p_two": 0.918
+      },
+      "discovery_h1": {
+        "days": 34,
+        "n_a": 231,
+        "n_b": 227,
+        "mean_day": 3.3651,
+        "se_day": 10.2983,
+        "ci95": [
+          -16.6822,
+          22.9326
+        ],
+        "p_two": 0.742
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 441,
+        "n_b": 605,
+        "mean_day": -3.2392,
+        "se_day": 8.2096,
+        "ci95": [
+          -20.6804,
+          11.8104
+        ],
+        "p_two": 0.677
+      },
+      "placebo_p1_random_ts": null,
+      "placebo_p2_tod_perm": null,
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": false,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_c_setups_2m_with_sweep_slow_minus_fast_Globex",
+      "group": "Q_c_setups_2m",
+      "session": "Globex",
+      "full": {
+        "days": 58,
+        "n_a": 239,
+        "n_b": 248,
+        "mean_day": 2.4332,
+        "se_day": 14.2751,
+        "ci95": [
+          -25.7778,
+          29.8059
+        ],
+        "p_two": 0.869
+      },
+      "block5": {
+        "days": 58,
+        "n_a": 239,
+        "n_b": 248,
+        "mean_day": 2.4332,
+        "se_day": 14.0814,
+        "ci95": [
+          -23.9603,
+          30.7725
+        ],
+        "p_two": 0.892
+      },
+      "discovery_h1": {
+        "days": 17,
+        "n_a": 49,
+        "n_b": 65,
+        "mean_day": -1.4096,
+        "se_day": 25.3688,
+        "ci95": [
+          -50.3589,
+          49.3047
+        ],
+        "p_two": 0.956
+      },
+      "confirm_h2": {
+        "days": 41,
+        "n_a": 190,
+        "n_b": 183,
+        "mean_day": 4.0266,
+        "se_day": 17.1554,
+        "ci95": [
+          -28.3929,
+          37.6662
+        ],
+        "p_two": 0.809
+      },
+      "placebo_p1_random_ts": null,
+      "placebo_p2_tod_perm": null,
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": false,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_c_setups_2m_against_sweep_slow_minus_fast_RTH",
+      "group": "Q_c_setups_2m",
+      "session": "RTH",
+      "full": {
+        "days": 81,
+        "n_a": 767,
+        "n_b": 837,
+        "mean_day": -9.7214,
+        "se_day": 7.0054,
+        "ci95": [
+          -23.5027,
+          3.4299
+        ],
+        "p_two": 0.173
+      },
+      "block5": {
+        "days": 81,
+        "n_a": 767,
+        "n_b": 837,
+        "mean_day": -9.7214,
+        "se_day": 7.4538,
+        "ci95": [
+          -25.9429,
+          3.25
+        ],
+        "p_two": 0.14
+      },
+      "discovery_h1": {
+        "days": 37,
+        "n_a": 273,
+        "n_b": 261,
+        "mean_day": -19.939,
+        "se_day": 13.0572,
+        "ci95": [
+          -45.6107,
+          4.7234
+        ],
+        "p_two": 0.121
+      },
+      "confirm_h2": {
+        "days": 44,
+        "n_a": 494,
+        "n_b": 576,
+        "mean_day": -1.1293,
+        "se_day": 6.7555,
+        "ci95": [
+          -14.1347,
+          12.47
+        ],
+        "p_two": 0.9
+      },
+      "placebo_p1_random_ts": null,
+      "placebo_p2_tod_perm": null,
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": true,
+      "verdict": "NOT_SHOWN"
+    },
+    {
+      "name": "Q_c_setups_2m_against_sweep_slow_minus_fast_Globex",
+      "group": "Q_c_setups_2m",
+      "session": "Globex",
+      "full": {
+        "days": 65,
+        "n_a": 247,
+        "n_b": 295,
+        "mean_day": 6.3818,
+        "se_day": 11.8586,
+        "ci95": [
+          -16.3861,
+          29.5464
+        ],
+        "p_two": 0.592
+      },
+      "block5": {
+        "days": 65,
+        "n_a": 247,
+        "n_b": 295,
+        "mean_day": 6.3818,
+        "se_day": 10.3227,
+        "ci95": [
+          -14.9999,
+          25.324
+        ],
+        "p_two": 0.511
+      },
+      "discovery_h1": {
+        "days": 20,
+        "n_a": 62,
+        "n_b": 84,
+        "mean_day": 21.365,
+        "se_day": 22.8277,
+        "ci95": [
+          -21.9477,
+          65.1257
+        ],
+        "p_two": 0.349
+      },
+      "confirm_h2": {
+        "days": 45,
+        "n_a": 185,
+        "n_b": 211,
+        "mean_day": -0.2774,
+        "se_day": 14.3152,
+        "ci95": [
+          -28.0396,
+          27.7252
+        ],
+        "p_two": 1.0
+      },
+      "placebo_p1_random_ts": null,
+      "placebo_p2_tod_perm": null,
+      "p_holm": 1.0,
+      "n_ge_20": true,
+      "same_sign_halves": false,
+      "verdict": "NOT_SHOWN"
+    }
+  ],
+  "diagnostics": {
+    "Q0_asymmetry_details": {
+      "RTH": {
+        "days": 87,
+        "n_bid_sweeps": 676207,
+        "n_ask_sweeps": 680209,
+        "median_of_daily_med_bid_s": 0.022,
+        "median_of_daily_med_ask_s": 0.021,
+        "mean_bid_censored_5s_pct": 5.92,
+        "mean_ask_censored_5s_pct": 5.98,
+        "pair_bid_minus_ask_logms": {
+          "days": 87,
+          "n_a": 676207,
+          "n_b": 680209,
+          "mean_day": 0.0087,
+          "se_day": 0.0064,
+          "ci95": [
+            -0.0037,
+            0.0211
+          ],
+          "p_two": 0.178
+        }
+      },
+      "Globex": {
+        "days": 87,
+        "n_bid_sweeps": 298420,
+        "n_ask_sweeps": 300061,
+        "median_of_daily_med_bid_s": 0.05,
+        "median_of_daily_med_ask_s": 0.0475,
+        "mean_bid_censored_5s_pct": 12.31,
+        "mean_ask_censored_5s_pct": 12.27,
+        "pair_bid_minus_ask_logms": {
+          "days": 87,
+          "n_a": 298420,
+          "n_b": 300061,
+          "mean_day": -0.0063,
+          "se_day": 0.0101,
+          "ci95": [
+            -0.0259,
+            0.014
+          ],
+          "p_two": 0.548
+        }
+      }
+    },
+    "Q_a_controls_and_heavy": {
+      "RTH_30s": {
+        "resid_on_r_during": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0169,
+          "se_day": 0.0239,
+          "ci95": [
+            -0.0647,
+            0.0286
+          ],
+          "p_two": 0.492
+        },
+        "heavy_sweeps_only": {
+          "days": 87,
+          "n_a": 70636,
+          "n_b": 50949,
+          "mean_day": 0.0074,
+          "se_day": 0.0707,
+          "ci95": [
+            -0.1285,
+            0.148
+          ],
+          "p_two": 0.932
+        },
+        "spearman_z_vs_cont": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0019,
+          "se_day": 0.0009,
+          "ci95": [
+            -0.0038,
+            -0.0002
+          ],
+          "p_two": 0.036
+        }
+      },
+      "Globex_30s": {
+        "resid_on_r_during": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": 0.0122,
+          "se_day": 0.0265,
+          "ci95": [
+            -0.0404,
+            0.0614
+          ],
+          "p_two": 0.644
+        },
+        "heavy_sweeps_only": {
+          "days": 87,
+          "n_a": 26306,
+          "n_b": 20261,
+          "mean_day": -0.0233,
+          "se_day": 0.0615,
+          "ci95": [
+            -0.1379,
+            0.1014
+          ],
+          "p_two": 0.708
+        },
+        "spearman_z_vs_cont": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0027,
+          "se_day": 0.0014,
+          "ci95": [
+            -0.0055,
+            -0.0001
+          ],
+          "p_two": 0.045
+        }
+      },
+      "RTH_120s": {
+        "resid_on_r_during": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0472,
+          "se_day": 0.0454,
+          "ci95": [
+            -0.1355,
+            0.0418
+          ],
+          "p_two": 0.306
+        },
+        "heavy_sweeps_only": {
+          "days": 87,
+          "n_a": 70020,
+          "n_b": 50602,
+          "mean_day": -0.2412,
+          "se_day": 0.1335,
+          "ci95": [
+            -0.5022,
+            0.0185
+          ],
+          "p_two": 0.068
+        },
+        "spearman_z_vs_cont": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0018,
+          "se_day": 0.0008,
+          "ci95": [
+            -0.0034,
+            -0.0001
+          ],
+          "p_two": 0.032
+        }
+      },
+      "Globex_120s": {
+        "resid_on_r_during": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": 0.0155,
+          "se_day": 0.0454,
+          "ci95": [
+            -0.0744,
+            0.1003
+          ],
+          "p_two": 0.748
+        },
+        "heavy_sweeps_only": {
+          "days": 87,
+          "n_a": 26115,
+          "n_b": 20130,
+          "mean_day": -0.0288,
+          "se_day": 0.1263,
+          "ci95": [
+            -0.2788,
+            0.2145
+          ],
+          "p_two": 0.846
+        },
+        "spearman_z_vs_cont": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0007,
+          "se_day": 0.0012,
+          "ci95": [
+            -0.0031,
+            0.0017
+          ],
+          "p_two": 0.598
+        }
+      },
+      "RTH_300s": {
+        "resid_on_r_during": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0978,
+          "se_day": 0.0746,
+          "ci95": [
+            -0.2433,
+            0.0478
+          ],
+          "p_two": 0.191
+        },
+        "heavy_sweeps_only": {
+          "days": 87,
+          "n_a": 69321,
+          "n_b": 50113,
+          "mean_day": -0.2882,
+          "se_day": 0.1865,
+          "ci95": [
+            -0.6557,
+            0.0664
+          ],
+          "p_two": 0.113
+        },
+        "spearman_z_vs_cont": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0019,
+          "se_day": 0.0008,
+          "ci95": [
+            -0.0034,
+            -0.0002
+          ],
+          "p_two": 0.026
+        }
+      },
+      "Globex_300s": {
+        "resid_on_r_during": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0313,
+          "se_day": 0.0833,
+          "ci95": [
+            -0.2009,
+            0.1256
+          ],
+          "p_two": 0.694
+        },
+        "heavy_sweeps_only": {
+          "days": 87,
+          "n_a": 25806,
+          "n_b": 19914,
+          "mean_day": -0.1355,
+          "se_day": 0.1767,
+          "ci95": [
+            -0.4789,
+            0.1969
+          ],
+          "p_two": 0.442
+        },
+        "spearman_z_vs_cont": {
+          "days": 87,
+          "n_a": 87,
+          "n_b": 87,
+          "mean_day": -0.0013,
+          "se_day": 0.0014,
+          "ci95": [
+            -0.004,
+            0.0015
+          ],
+          "p_two": 0.345
+        }
+      }
+    },
+    "Q_c_setup_details": {
+      "with_sweep_RTH": {
+        "n_total_matched": 3047,
+        "n_slow": 680,
+        "n_fast": 837,
+        "slow_pooled_mean_usd": -1.29,
+        "fast_pooled_mean_usd": -0.79,
+        "slow_active_n": 116,
+        "fast_active_n": 101,
+        "slow_wr_pct": 42.2,
+        "fast_wr_pct": 39.8
+      },
+      "with_sweep_Globex": {
+        "n_total_matched": 986,
+        "n_slow": 258,
+        "n_fast": 270,
+        "slow_pooled_mean_usd": 0.62,
+        "fast_pooled_mean_usd": -5.8,
+        "slow_active_n": 72,
+        "fast_active_n": 47,
+        "slow_wr_pct": 41.5,
+        "fast_wr_pct": 37.8
+      },
+      "against_sweep_RTH": {
+        "n_total_matched": 3067,
+        "n_slow": 774,
+        "n_fast": 838,
+        "slow_pooled_mean_usd": -3.97,
+        "fast_pooled_mean_usd": -0.04,
+        "slow_active_n": 116,
+        "fast_active_n": 133,
+        "slow_wr_pct": 40.7,
+        "fast_wr_pct": 40.9
+      },
+      "against_sweep_Globex": {
+        "n_total_matched": 970,
+        "n_slow": 250,
+        "n_fast": 305,
+        "slow_pooled_mean_usd": -4.45,
+        "fast_pooled_mean_usd": -3.33,
+        "slow_active_n": 49,
+        "fast_active_n": 64,
+        "slow_wr_pct": 38.8,
+        "fast_wr_pct": 42.0
+      }
+    }
+  }
+}
