@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-26 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-27 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-262 documents · 509 looks since 2026-10-25 · 1540 claims since 2026-10-25
+264 documents · 514 looks since 2026-10-25 · 1541 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (28 trading days, 2026-10-25..2026-11-26). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$4.65/day, day-blocked 95% CI [-$379.62, +$368.72], halves +$155.21 / -$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (29 trading days, 2026-10-25..2026-11-27). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$11.18/day, day-blocked 95% CI [-$398.05, +$361.31], halves +$155.21 / -
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1397,6 +1397,17 @@ Pre-Registration: Flip-on-Opposite-Fire & Stale-Trade Time-Stop Exits (J110)
 - Claims (1):
   - `flip_stale_exit_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J110 explore (look 561, 2026-07-09..11-25, 9759 clean fires, B0 parity 0 mismatches on 1221 tr / -$5153.70, AMT_TELL 65 tr -$321.50 isolated): Test 1 Flip DOESNT WORK on all 3 rules (F1 -$3396.90 1.0th pct vs placebo +$4013.45; F2
 
+## NQ_ES_LEAD_LAG_PREREG_20261126
+Pre-registration: does ES lead NQ second by second? (2026-11-26, user-directed search)
+- Looks (1): #568 nq_es_lead_lag_20261126 (EXPLORE, 8 tests, 2026-11-26)
+- Claims: none recorded against this doc
+
+## OVERNIGHT_ORDERFLOW_REVIEW_PREREG_20261126
+Pre-Registration: Focused Review of `OVERNIGHT_ORDERFLOW` (J119)
+- Looks (1): #569 ovn_orderflow_review_20261126 (EXPLORE, 8 tests, 2026-11-26)
+- Claims (1):
+  - `ovn_orderflow_review_20261126` [day_blocked / PROVISIONAL]: OVERNIGHT_ORDERFLOW_* J119 full review (looks 567 & 569, row 197): fire_sim 2026-07-09..11-25 has 15 SHADOW fires (-$179.50 LIVE; B0 14 +$623.50; LONG -$3,193 vs SHORT +$3,013.50; 400pt/$800 stop = 40% of $2k prop DD; B0 LONG alre
+
 ## PHASE2_SKIP_V2_PREREG_20261126
 Phase 2 Signal-Skip Model `v2` (Corrected VIX Inputs) — Pre-Registration (2026-11-26)
 - Looks (1): #564 phase2_skip_v2_20261126 (EXPLORE, 9 tests, 2026-11-26)
@@ -1427,7 +1438,7 @@ Pre-Registration: Time-in-Trade Deep Dive — Causal Landmark Analysis (J113)
 
 ## TIME60_NO_PROGRESS_FORWARD_PREREG_20261126
 Pre-registration: 60-minute "no progress" exit, forward read (2026-11-26)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #570 sigma_time_exit_20261126 (EXPLORE, 1 tests, 2026-11-26)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1562,3 +1573,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #545 2026-11-24 `onoff_sweep_past_ideas_20261125` (EXPLORE, 180 tests) prereg: none; script: scripts/fire_sim/onoff_sweep_past_ideas.py; claim: onoff_sweep_past_ideas_20261125_j83_v1
 - #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #566 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #567 2026-11-26 `ovn_orderflow_review_20261126` (EXPLORE, 4 tests) prereg: scripts/hydrogen_queue/job_J119_overnight_orderflow_review.md; script: scratch adhoc ovn_review.py (Claude); claim: none
+- #571 2026-11-26 `sigma_time_exit_20261126` (EXPLORE, 7 tests) prereg: docs/VOL_CLOCK_VS_STOP_PREREG_20261126.md; script: scripts/fire_sim/vol_clock_vs_stop_20261126.py; claim: vol_clock_vs_stop_20261126
