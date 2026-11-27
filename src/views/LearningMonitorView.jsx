@@ -1,231 +1,171 @@
 import React, { useEffect, useMemo, useState, useCallback, useRef } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, Legend, CartesianGrid, ReferenceLine } from 'recharts';
 import { API_URL } from '../constants/api.js';
-import { MC, cardBox, subBox, smallText, CardHead, SectionBand, ProgressBar, DetailsToggle, Pill, numStyle } from '../components/dashboard/MonitorPrimitives.jsx';
-import DayContextSection from '../components/dashboard/DayContextSection.jsx';
+import { MC, cardBox, smallText, CardHead, DetailsToggle, numStyle } from '../components/dashboard/MonitorPrimitives.jsx';
 import NextSteps from '../components/dashboard/NextSteps.jsx';
-import ArgonShadowSection from '../components/dashboard/ArgonShadowSection.jsx';
-import VacuumLiveSection from '../components/dashboard/VacuumLiveSection.jsx';
-import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
-import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
-import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
-import CapitulationShadowSection from '../components/dashboard/CapitulationShadowSection.jsx';
-import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
-import ModelRShadowSection from '../components/dashboard/ModelRShadowSection.jsx';
-import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
-import ModelHistorySection from '../components/dashboard/ModelHistorySection.jsx';
-import MsmH60WatchSection from '../components/dashboard/MsmH60WatchSection.jsx';
-import LevelConfluenceSection from '../components/dashboard/LevelConfluenceSection.jsx';
-import OvnArmsSection from '../components/dashboard/OvnArmsSection.jsx';
-import TellContextSection from '../components/dashboard/TellContextSection.jsx';
-import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
-import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
-import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
 import HealthStrip from '../components/dashboard/HealthStrip.jsx';
 import DayOutlookLine from '../components/dashboard/DayOutlookLine.jsx';
-import OnOffShadowSection from '../components/dashboard/OnOffShadowSection.jsx';
 import UnifiedAccountSection from '../components/dashboard/UnifiedAccountSection.jsx';
-import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
 import ModelLineupSection from '../components/dashboard/ModelLineupSection.jsx';
+import OnOffShadowSection from '../components/dashboard/OnOffShadowSection.jsx';
+import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
+import ModelRShadowSection from '../components/dashboard/ModelRShadowSection.jsx';
+import TournamentPanel from '../components/dashboard/TournamentPanel.jsx';
+import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
+import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
+import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
+import ModelHistorySection from '../components/dashboard/ModelHistorySection.jsx';
+import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
+import JobHealthSection from '../components/dashboard/JobHealthSection.jsx';
+import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
+import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
+import DayContextSection from '../components/dashboard/DayContextSection.jsx';
+import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
+import InfoBottomSheet from '../components/dashboard/InfoBottomSheet.jsx';
+import ParkedResearchSection, { PARKED_RESEARCH_ITEMS, renderParkedSheetBody } from '../components/dashboard/ParkedResearchSection.jsx';
+import { VacuumLiveSummaryCard, TellHealthSummaryCard, SimForwardSummaryCard } from '../components/dashboard/HealthSummaryCards.jsx';
 
-// Learning Monitor (2026-11-03, compacted 2026-11-18 job 36b, dormant group removed job 37).
-// Read-only. All P&L is MODEL P&L from bars unless labelled broker.
 const C = { blue: MC.blue, purple: MC.purple, green: MC.green, red: MC.red, amber: MC.amber, muted: MC.muted, grid: MC.grid };
-const money = (v, d = 0) => (v == null ? '--' : `${v < 0 ? '-' : '+'}$${Math.abs(v).toFixed(d)}`);
-
-function Card({ title, status, children, note, next, badge, badgeColor }) {
-  const steps = (next || []).filter(([, n]) => n);
-  return (
-    <div style={cardBox}>
-      <CardHead title={title} status={status} badge={badge} badgeColor={badgeColor} />
-      {children}
-      {(note || steps.length > 0) && (
-        <DetailsToggle label="Details & next step">
-          {note && <div style={smallText}>{note}</div>}
-          {steps.map(([label, n]) => <NextSteps key={label} n={n} label={steps.length > 1 ? label : null} />)}
-        </DetailsToggle>
-      )}
-    </div>
-  );
-}
+const money = (v, d = 0) => (v == null ? '--' : `${v < 0 ? '-' : '+'}$${Math.abs(Number(v)).toFixed(d)}`);
 
 const tip = { contentStyle: { background: '#0f172a', border: '1px solid #334155', fontSize: 12 }, labelStyle: { color: '#e2e8f0' } };
 const axis = { stroke: C.muted, tick: { fontSize: 11, fill: C.muted } };
-const SHADOW_CARD_IDS = ['fs-box', 'mr-box', 'vx-box', 'mh-box', 'h60-box', 'av-box', 'cs-box', 'lc-box', 'tc-box', 'tw-box', 'dc-box', 'oa-box'];
-const EXEC_CARD_IDS = ['el-box', 'lm-delay', 'jh-box'];
 
-function mergeCum(series, arms, key) {
-  const dates = [...new Set(arms.flatMap((a) => (series[a] || []).map((d) => d.date)))].sort(); const last = {};
-  return dates.map((date) => { const row = { date }; arms.forEach((a) => { const hit = (series[a] || []).find((d) => d.date === date); if (hit) last[a] = hit[key]; row[a] = last[a] ?? 0; }); return row; });
-}
+const CARD_ROUTE_MAP = {
+  'ua-box': ['models', 'now'],
+  'oo-box': ['models', 'now'],
+  'sft-box': ['models', 'now'],
+  'mr-box': ['models', 'now'],
+  'ua-tourn-box': ['models', 'tournament'],
+  'fs-box': ['models', 'tournament'],
+  'ss-box': ['models', 'fires'],
+  'vx-box': ['models', 'history'],
+  'mh-box': ['models', 'history'],
+  'tw-box': ['models', 'history'],
+  'hs-box': ['health', 'now'],
+  'do-box': ['health', 'now'],
+  'vl-box': ['health', 'now'],
+  'tell-h-box': ['health', 'now'],
+  'sft-h-box': ['health', 'now'],
+  'jh-box': ['health', 'jobs'],
+  'lm-delay': ['health', 'execution'],
+  'el-box': ['health', 'execution'],
+  've-box': ['health', 'execution'],
+  'dc-box': ['health', 'execution'],
+  'rb-box': ['health', 'research'],
+  'parked-box': ['health', 'research'],
+};
 
-function buildPulseRows(data, ms) {
-  const fs = data.fireSimBoard;
-  const mr = data.modelRShadow;
-  const vx = data.vxRegimeTags;
-  const mh = data.modelHistory;
-  const h60 = data.msmH60Watch;
-  const av = data.argonShadow;
-  const cs = data.capitulationShadow;
-  const lc = data.levelConfluence;
-  const tc = ms?.tellContext;
-  const dc = ms?.dayContext;
-  const oa = ms?.ovnArms;
+const segBarWrap = {
+  position: 'sticky',
+  top: 0,
+  zIndex: 25,
+  background: 'rgba(11, 17, 32, 0.94)',
+  backdropFilter: 'blur(8px)',
+  padding: '6px 0 8px',
+  marginBottom: 8,
+  borderBottom: '1px solid rgba(148, 163, 184, 0.14)',
+};
 
-  const fsSimN = fs?.counts?.clean_simulable ?? fs?.counts?.clean_unmasked ?? 0;
-  const fsBand = fs?.headlineBand || 'STRESS (LIVE missing)';
-  const fsSummary = !fs ? 'not built yet' : fs.state !== 'OK' ? (fs.error || fs.state) : (fs.marketMechanics ? `MM ${fs.marketMechanics.n_fires} fires · ${fsBand} ${money(fs.marketMechanics.grandMean, 2)}` : `${fsSimN} fires · ${fsBand} ${money(fs.grandMean, 2)}`);
+const segBtnStyle = (active) => ({
+  flex: '1 1 0',
+  minHeight: 44,
+  padding: '6px 10px',
+  borderRadius: 9,
+  border: active ? '1px solid rgba(56, 189, 248, 0.5)' : '1px solid transparent',
+  background: active ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
+  color: active ? '#e0f2fe' : MC.light,
+  fontSize: 13,
+  fontWeight: active ? 700 : 600,
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+  textAlign: 'center',
+});
 
-  const avDm = av?.daemon;
-  const avAge = av?.generatedAt ? Math.max(0, Math.round((Date.now() - Date.parse(av.generatedAt)) / 1000)) : 0;
-  const avHb = avDm && avDm.heartbeatAgeSec != null ? avDm.heartbeatAgeSec + avAge : null;
-  const avLive = avDm && avHb != null && avHb < 180 && avDm.state === 'LIVE';
-  const avCol = !av || av.state !== 'OK' ? C.amber : (avLive ? C.green : (avHb != null && avHb < 900 ? C.amber : C.red));
+const glanceChipStyle = {
+  minHeight: 44,
+  padding: '6px 12px',
+  borderRadius: 999,
+  border: '1px solid rgba(148, 163, 184, 0.25)',
+  background: 'rgba(15, 23, 42, 0.78)',
+  color: MC.text,
+  fontSize: 12.5,
+  fontWeight: 600,
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 7,
+  cursor: 'pointer',
+  ...numStyle,
+};
 
-  const lcTags = (lc?.setups || []).reduce((a, s) => a + (s.n || 0), 0);
-  const mrS = mr?.summary || {};
-  const mrSummary = !mr || mr.state === 'NO_DATA'
-    ? 'not started'
-    : mr.state !== 'OK'
-      ? (mr.error || mr.state)
-      : `${mrS.fires ?? 0} fires · ${mrS.varVetoTotal ?? 0} veto · ${mrS.halts ?? 0} halts`;
-  const vxTotal = vx?.total ?? 0;
-  const vxUnkPct = vxTotal > 0 ? Math.round((100 * (vx?.unknownCount || 0)) / vxTotal) : 0;
-  const vxSummary = !vx || vx.state === 'NO_DATA'
-    ? 'not started'
-    : vx.state !== 'OK'
-      ? (vx.error || vx.state)
-      : `${vxTotal} tagged · ${vxUnkPct}% UNKNOWN`;
-
-  return [
-    {
-      id: 'fs-box',
-      name: 'All-Setups Scoreboard',
-      summary: fsSummary,
-      badge: !fs || fs.state !== 'OK' ? 'Pending' : 'Watch only',
-      color: !fs || fs.state !== 'OK' ? C.amber : C.purple,
-    },
-    {
-      id: 'mr-box',
-      name: 'Position Size & Halts (shadow)',
-      summary: mrSummary,
-      badge: !mr || mr.state !== 'OK' ? 'Not started' : 'Counts only',
-      color: !mr || mr.state !== 'OK' ? C.amber : ((mrS.breaches || 0) > 0 || mrS.haltedFinal ? C.red : C.purple),
-    },
-    {
-      id: 'vx-box',
-      name: 'VX Calm/Stress Tags',
-      summary: vxSummary,
-      badge: !vx || vx.state !== 'OK' ? 'Not started' : 'Counts only',
-      color: !vx || vx.state !== 'OK' ? C.amber : MC.teal,
-    },
-    {
-      id: 'mh-box',
-      name: 'Past Model Tests',
-      summary: !mh ? 'not built yet' : (mh.state && mh.state !== 'OK' ? (mh.error || mh.state) : `${(mh.charts || []).length} read tests`),
-      badge: !mh || (mh.state && mh.state !== 'OK') ? 'Pending' : 'Read history',
-      color: C.amber,
-    },
-    {
-      id: 'h60-box',
-      name: '60-minute model',
-      summary: !h60 ? 'not built yet' : (h60.state === 'OK' ? `${h60.sessions}d · ${h60.fires} fires (${h60.long}▲ / ${h60.short}▼)` : 'UNPROVEN · awaiting close'),
-      badge: 'P&L sealed',
-      color: C.amber,
-    },
-    {
-      id: 'av-box',
-      name: 'Argon vacuum pullback',
-      summary: !av ? 'no shadow data yet' : (av.state !== 'OK' ? (av.error || av.state) : `Setup ${av.forward?.cand?.n || 0} (${av.forward?.cand?.days || 0}d) · Ctrl ${av.forward?.ffc?.n || 0}`),
-      badge: !av || av.state !== 'OK' ? 'Pending' : (avDm ? avDm.state : 'NO HEARTBEAT'),
-      color: avCol,
-    },
-    {
-      id: 'cs-box',
-      name: 'Capitulation exit overlay',
-      summary: !cs ? 'no overlay data yet' : (cs.state !== 'OK' ? (cs.error || cs.state) : `${cs.totals?.sig || 0} signalled of ${cs.totals?.fwd || 0} fwd`),
-      badge: !cs || cs.state !== 'OK' ? 'Pending' : 'Shadow',
-      color: !cs || cs.state !== 'OK' ? C.amber : C.green,
-    },
-    {
-      id: 'lc-box',
-      name: 'Level confluence tags',
-      summary: !lc ? 'no confluence data yet' : (lc.state !== 'OK' ? (lc.error || lc.state) : `${lcTags} tagged (floor ${lc.floor})`),
-      badge: !lc || lc.state !== 'OK' ? 'Pending' : 'Tag logger',
-      color: !lc || lc.state !== 'OK' ? C.amber : C.purple,
-    },
-    {
-      id: 'tc-box',
-      name: 'Tell context',
-      summary: !tc ? 'awaiting summary' : (tc.state !== 'OK' ? (tc.error || tc.state) : `${tc.span?.rows || 0} fires · ${tc.span?.days || 0}d`),
-      badge: !tc || tc.state !== 'OK' ? 'Pending' : (tc.reader?.childAlive ? 'Reader running' : 'Shadow'),
-      color: !tc || tc.state !== 'OK' ? C.amber : (tc.reader?.problem ? C.amber : (tc.reader?.childAlive ? C.green : C.muted)),
-    },
-    {
-      id: 'tw-box',
-      name: 'Watcher & shadow books',
-      summary: !tc || tc.state !== 'OK' || !tc.shadow ? 'not reported' : `${tc.watcher?.current || 'no data yet'} · ${tc.shadow.control?.fires || 0} fires`,
-      badge: 'Shadow books',
-      color: !tc || tc.state !== 'OK' || !tc.shadow ? C.muted : C.purple,
-    },
-    {
-      id: 'dc-box',
-      name: 'Day context',
-      summary: !dc ? 'awaiting summary' : (dc.state !== 'OK' ? (dc.error || dc.state) : `ADR ${dc.adr != null ? Math.round(Number(dc.adr)) : 'n/a'} pts · ${dc.unfilledTotal ?? 0} unfilled`),
-      badge: !dc || dc.state !== 'OK' ? 'Pending' : (dc.stale ? 'STALE' : (dc.price != null ? Number(dc.price).toFixed(2) : 'OK')),
-      color: !dc || dc.state !== 'OK' || dc.stale ? C.amber : C.blue,
-    },
-    {
-      id: 'oa-box',
-      name: 'Overnight order-flow race',
-      summary: !oa ? 'awaiting summary' : (oa.state !== 'OK' ? (oa.error || oa.state) : `Research ${oa.research?.completeNights || 0}/15 · Live ${oa.live?.completeNights || 0}`),
-      badge: !oa || oa.state !== 'OK' ? 'Pending' : 'Shadow race',
-      color: !oa || oa.state !== 'OK' ? C.amber : C.purple,
-    },
-  ];
-}
+const dotStyle = (color) => ({
+  width: 8,
+  height: 8,
+  borderRadius: '50%',
+  background: color,
+  flexShrink: 0,
+});
 
 export default function LearningMonitorView() {
-  const [data, setData] = useState(null); const [ms, setMs] = useState(null); const [err, setErr] = useState(null); const [msErr, setMsErr] = useState(null); const [hc, setHc] = useState(true);
-  const [filter, setFilter] = useState('all');   // in-memory only, 'all' on every load (cv-049)
-  const shadowRef = useRef(null);
-  const execRef = useRef(null);
-  const researchRef = useRef(null);
+  const [data, setData] = useState(null);
+  const [ms, setMs] = useState(null);
+  const [tellStatus, setTellStatus] = useState(null);
+  const [err, setErr] = useState(null);
+  const [msErr, setMsErr] = useState(null);
+
+  // Two-tab architecture + sub-tabs, in-memory only (defaults cleanly, cv-049)
+  const [mainTab, setMainTab] = useState('models');
+  const [modelsSub, setModelsSub] = useState('now');
+  const [healthSub, setHealthSub] = useState('now');
+  const [tournRange, setTournRange] = useState('all');
+  const [filter, setFilter] = useState('all');
+  const [sheet, setSheet] = useState(null);
+
+  const rootRef = useRef(null);
 
   const load = useCallback(() => {
-    setErr(null); setMsErr(null);
-    fetch(`/learning_monitor.json?t=${Date.now()}`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`learning_monitor.json ${r.status}`); return r.json(); }).then(setData).catch((e) => setErr(e.message));
-    fetch(`${API_URL}/setups/monitor-summary`, { cache: 'no-store' }).then((r) => { if (!r.ok) throw new Error(`monitor-summary ${r.status}`); return r.json(); }).then(setMs).catch((e) => setMsErr(e.message));
+    setErr(null);
+    setMsErr(null);
+    fetch(`/learning_monitor.json?t=${Date.now()}`, { cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`learning_monitor.json ${r.status}`);
+        return r.json();
+      })
+      .then(setData)
+      .catch((e) => setErr(e.message));
+
+    fetch(`${API_URL}/setups/monitor-summary`, { cache: 'no-store' })
+      .then((r) => {
+        if (!r.ok) throw new Error(`monitor-summary ${r.status}`);
+        return r.json();
+      })
+      .then(setMs)
+      .catch((e) => setMsErr(e.message));
+
+    fetch(`${API_URL}/setups/amt-tell`, { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => { if (d) setTellStatus(d); })
+      .catch(() => {});
   }, []);
+
   useEffect(() => { load(); }, [load]);
 
-  const key = hc ? 'cumHaircut' : 'cum';
-  const tellRows = useMemo(() => (data ? mergeCum(data.series || {}, ['AMT_TELL_STAGE2'], key) : []), [data, key]);
-  const keep = useMemo(() => new Set((data?.researchBoard?.items || []).filter((i) => i.card && i.color === filter).map((i) => i.card)), [data, filter]);
-  const latestDelay = (data?.delay || []).slice(-1)[0];
-
-  useEffect(() => {
-    if (filter !== 'all' && shadowRef.current && SHADOW_CARD_IDS.some((id) => keep.has(id))) {
-      shadowRef.current.open = true;
+  const goCard = useCallback((id) => {
+    const parked = PARKED_RESEARCH_ITEMS.find((p) => p.id === id);
+    if (parked) {
+      setSheet({
+        title: parked.name,
+        subtitle: 'Parked research (off main scroll)',
+        body: renderParkedSheetBody(parked, data, ms),
+      });
+      return;
     }
-  }, [filter, keep]);
-
-  useEffect(() => {
-    const execAlert = (latestDelay?.median > 15 || latestDelay?.p90 > 90 || (ms?.jobHealth?.failing?.length || 0) > 0 || (ms?.jobHealth?.stuck?.length || 0) > 0);
-    const filterMatch = filter !== 'all' && EXEC_CARD_IDS.some((id) => keep.has(id));
-    if (execRef.current && (execAlert || filterMatch)) {
-      execRef.current.open = true;
+    const dest = CARD_ROUTE_MAP[id];
+    if (dest) {
+      setMainTab(dest[0]);
+      if (dest[0] === 'models') setModelsSub(dest[1]);
+      else setHealthSub(dest[1]);
     }
-  }, [latestDelay, ms, filter, keep]);
-
-  useEffect(() => {
-    const dueCount = data?.researchBoard?.counts?.due || 0;
-    if (researchRef.current && (filter !== 'all' || dueCount > 0)) {
-      researchRef.current.open = true;
-    }
-  }, [filter, data]);
-
-  const goCard = (id) => {
     setFilter('all');
     setTimeout(() => {
       const el = document.getElementById(id);
@@ -236,256 +176,372 @@ export default function LearningMonitorView() {
         p = p.parentElement;
       }
       el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    }, 50);
-  };
+    }, 60);
+  }, [data, ms]);
 
-  const show = (id, node) => <div id={id || undefined} style={filter === 'all' || keep.has(id) ? undefined : { display: 'none' }}>{node}</div>;
-  if (err) return <div style={{ padding: 24, color: C.red }}>Learning Monitor data is missing: {err}. Run <code>node scripts/learning_monitor_build.mjs</code>.</div>;
-  if (!data) return <div style={{ padding: 40, color: 'var(--text-muted)' }}>Loading…</div>;
+  const lm = data || ms?.learning || null;
+  const unified = ms?.learning?.onoffShadow?.unified;
+  const tournament = ms?.learning?.onoffShadow?.tournament;
+  const sim1Switch = ms?.gates?.sim1Switch || ms?.learning?.onoffShadow?.sim1Switch;
 
-  const age = Math.round((Date.now() - new Date(data.generatedAt).getTime()) / 3600000);
-  const tellFw = ms?.forwardTests?.tell; const fcFw = ms?.forwardTests?.forecast; const rgFw = ms?.forwardTests?.regime;
+  const latestDelay = (lm?.delay || []).slice(-1)[0];
   const delayBadgeColor = !latestDelay ? C.muted : latestDelay.median <= 15 ? C.green : latestDelay.median <= 90 ? C.amber : C.red;
 
-  const rbCounts = data.researchBoard?.counts || {};
-  const dueCount = rbCounts.due || 0;
-  const dueItems = (data.researchBoard?.items || []).filter((x) => x.due);
+  const rbCounts = lm?.researchBoard?.counts || {};
+  const dueItems = useMemo(() => (lm?.researchBoard?.items || []).filter((x) => x.due), [lm]);
+  const upcoming14 = useMemo(() => {
+    const horizon = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+    return (lm?.researchBoard?.items || []).filter((x) => !x.due && x.estDate && x.estDate <= horizon && x.card === 'lc-box');
+  }, [lm]);
+  const bannerItems = [...dueItems, ...upcoming14];
 
-  const failingN = ms?.jobHealth?.failing?.length || 0;
-  const stuckN = ms?.jobHealth?.stuck?.length || 0;
-  const jobsBad = failingN + stuckN;
-  const execAlert = (latestDelay?.median > 15 || latestDelay?.p90 > 90 || jobsBad > 0);
-  const jobsStatusText = !ms?.jobHealth
-    ? 'loading'
-    : ms.jobHealth.state !== 'OK'
-      ? ms.jobHealth.state
-      : jobsBad > 0
-        ? `${failingN} fail, ${stuckN} stuck`
-        : `${ms.jobHealth.jobsTracked ?? 0} ok`;
-  const execSummary = `Delay Med ${latestDelay ? `${latestDelay.median}s` : 'n/a'} / p90 ${latestDelay ? `${latestDelay.p90}s` : 'n/a'} · Tell ${data.execLedger?.tell?.n ?? 0} · Pull ${data.execLedger?.vacuum?.n ?? 0} · Jobs ${jobsStatusText}`;
-  const pulseRows = buildPulseRows(data, ms);
+  const badJobs = (ms?.jobHealth?.failing?.length || 0) + (ms?.jobHealth?.stuck?.length || 0);
+  const detDown = (ms?.jobHealth?.detectors?.items || []).filter((i) => i.state === 'DOWN').length;
+  const tellAlarms = (tellStatus?.alarms || []).length;
+
+  const sftStreams = lm?.simForwardTest?.streams || [];
+  const sftClosed = sftStreams.reduce((a, s) => a + (s.resolved_filled || 0), 0);
+  const topStream = useMemo(
+    () => sftStreams.slice().sort((a, b) => ((b.resolved_filled || 0) / (b.readAt || 60)) - ((a.resolved_filled || 0) / (a.readAt || 60)))[0],
+    [sftStreams],
+  );
+
+  const oo = lm?.onoffShadow;
+  const lastNet = unified?.lastSession?.unified;
+  const tournChals = (tournament?.challengers || []).length;
+
+  if (err && !lm && !msErr) {
+    return (
+      <div style={{ padding: 24, color: C.red }}>
+        Monitor data failed to load ({err}).{' '}
+        <button type="button" onClick={load} style={{ color: '#60a5fa', background: 'none', border: '1px solid #60a5fa', borderRadius: 6, padding: '3px 10px', cursor: 'pointer' }}>
+          Retry
+        </button>
+      </div>
+    );
+  }
+  if (!lm && !ms && !msErr && !err) {
+    return <div style={{ padding: 40, color: MC.muted }}>Loading Models &amp; Health…</div>;
+  }
 
   return (
-    <div style={{ padding: '16px 20px 32px', maxWidth: 1200, margin: '0 auto' }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
-        <h2 style={{ margin: 0, fontSize: 21, fontWeight: 700, color: MC.text, letterSpacing: '-0.02em' }}>Learning Monitor</h2>
-        <div style={{ display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
-          <label style={{ fontSize: 12.5, color: MC.light, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-            <input type="checkbox" checked={hc} onChange={(e) => setHc(e.target.checked)} />
-            after ${data.haircutUsd}/tr slippage
-          </label>
+    <div ref={rootRef} style={{ padding: '14px 16px 36px', maxWidth: 1160, margin: '0 auto' }}>
+      {/* Top 2-tab switcher: Models | Health & Execution */}
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10, marginBottom: 10 }}>
+        <div
+          role="tablist"
+          aria-label="Models and Health views"
+          style={{
+            display: 'flex',
+            gap: 4,
+            background: 'rgba(15, 23, 42, 0.85)',
+            border: '1px solid rgba(148, 163, 184, 0.22)',
+            borderRadius: 12,
+            padding: 4,
+            flex: '1 1 280px',
+            maxWidth: 420,
+          }}
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mainTab === 'models'}
+            onClick={() => setMainTab('models')}
+            style={segBtnStyle(mainTab === 'models')}
+          >
+            Models
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mainTab === 'health'}
+            onClick={() => setMainTab('health')}
+            style={segBtnStyle(mainTab === 'health')}
+          >
+            Health &amp; Execution
+          </button>
+        </div>
+
+        <button
+          type="button"
+          aria-label="Refresh Models and Health"
+          onClick={load}
+          style={{
+            minHeight: 44,
+            fontSize: 12.5,
+            fontWeight: 600,
+            padding: '6px 14px',
+            borderRadius: 9,
+            border: '1px solid rgba(148, 163, 184, 0.35)',
+            background: 'rgba(26, 31, 58, 0.85)',
+            color: MC.text,
+            cursor: 'pointer',
+          }}
+        >
+          Refresh
+        </button>
+      </div>
+
+      {(err || msErr) && (
+        <div
+          style={{
+            ...cardBox,
+            borderColor: 'rgba(239, 68, 68, 0.55)',
+            background: 'rgba(239, 68, 68, 0.1)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            gap: 10,
+            flexWrap: 'wrap',
+          }}
+        >
+          <span style={{ fontSize: 13, fontWeight: 700, color: '#f87171' }}>
+            Data error: {[err, msErr].filter(Boolean).join(' · ')}
+          </span>
           <button
             type="button"
             onClick={load}
-            style={{ fontSize: 12.5, fontWeight: 600, padding: '5px 12px', borderRadius: 8, border: '1px solid rgba(148, 163, 184, 0.35)', background: 'rgba(26, 31, 58, 0.8)', color: MC.text, cursor: 'pointer' }}
+            style={{
+              minHeight: 40,
+              padding: '4px 12px',
+              borderRadius: 8,
+              border: '1px solid rgba(248, 113, 113, 0.45)',
+              background: 'rgba(239, 68, 68, 0.18)',
+              color: MC.text,
+              fontSize: 12.5,
+              fontWeight: 700,
+              cursor: 'pointer',
+            }}
           >
-            Refresh
+            Retry
           </button>
-        </div>
-      </div>
-      <div style={{ fontSize: 12, color: MC.muted, margin: '4px 0 8px' }}>
-        Built {age < 1 ? '<1h' : `${age}h`} ago (nightly) · Model P&amp;L unless labelled broker · Window {(data.scoreboardStart || '').slice(0, 10)}+
-        {msErr && <span style={{ color: C.red }}> · Live summary error: {msErr}</span>}
-      </div>
-
-      <DayOutlookLine dayOutlook={ms?.dayOutlook} />
-      <div id="ua-box">
-        <UnifiedAccountSection
-          unified={ms?.learning?.onoffShadow?.unified}
-          sim1Switch={ms?.gates?.sim1Switch || ms?.learning?.onoffShadow?.sim1Switch}
-          tournament={ms?.learning?.onoffShadow?.tournament}
-        />
-      </div>
-      <div id="ss-box"><SetupSituationsPanel ss={ms?.learning?.setupSituations} /></div>
-      <div id="oo-box"><OnOffShadowSection board={data.onoffShadow} /></div>
-      <HealthStrip jobHealth={ms?.jobHealth} dataGeneratedAt={data.generatedAt} msErr={msErr} />
-
-      {dueCount > 0 && (
-        <div style={{ fontSize: 13, color: MC.red, fontWeight: 700, margin: '0 0 12px', padding: '9px 12px', borderRadius: 10, background: 'rgba(239, 68, 68, 0.12)', border: '1px solid rgba(239, 68, 68, 0.4)' }}>
-          <div>{dueCount} read{dueCount > 1 ? 's or steps' : ' or step'} due now:</div>
-          {dueItems.map((x, k) => (
-            <div key={k} style={{ fontWeight: 600, marginLeft: 8, marginTop: 4, display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', color: MC.text }}>
-              <span>▸ {x.name}</span>
-              {x.dueText && <span style={{ fontSize: 12, color: MC.red, fontWeight: 500 }}>({x.dueText})</span>}
-              {x.card && (
-                <button
-                  type="button"
-                  onClick={() => goCard(x.card)}
-                  style={{ fontSize: 11.5, fontWeight: 600, color: '#60a5fa', background: 'rgba(96, 165, 250, 0.12)', border: '1px solid rgba(96, 165, 250, 0.35)', borderRadius: 999, cursor: 'pointer', padding: '1px 8px' }}
-                >
-                  card ↓
-                </button>
-              )}
-            </div>
-          ))}
         </div>
       )}
 
-      <ModelLineupSection board={data.modelLineup} fallbackData={data} onGo={goCard} />
-
-      <SectionBand title="Now" sub="active Sim1 engines & forward-test counts" accent={C.blue} />
-      {show('ve-box', <VirtualEvalSection board={data.virtualEval} />)}
-      {show('vl-box', <VacuumLiveSection board={data.vacuumLive} />)}
-      {show('lm-bots', (
-        <Card
-          next={[['AMT tell Stage 2', ms?.nextSteps?.tell], ['Forecast service', ms?.nextSteps?.forecast], ['Regime gauge', ms?.nextSteps?.regime]]}
-          title="AMT tell Stage 2 & forecast"
-          status={tellFw && fcFw ? `${tellFw.trades}/${tellFw.floor} tr · ${fcFw.days}/${fcFw.daysNeeded}d` : undefined}
-          badge="Sim orders · running"
-          badgeColor={C.green}
-          note="AMT tell Stage 2 is trading Sim1 (rules frozen until 150 trades); the forecast service and regime gauge count toward their pre-registered reads."
-        >
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: 6, marginBottom: 8 }}>
-            <div style={{ ...subBox, padding: '6px 10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 600, marginBottom: 4, ...numStyle }}>
-                <span style={{ color: C.green }}>AMT tell Stage 2</span>
-                <span>{tellFw ? `${tellFw.trades}/${tellFw.floor}` : '…'}</span>
-              </div>
-              {tellFw && <ProgressBar value={tellFw.trades} max={tellFw.floor || 150} color={C.green} height={4} />}
-              <div style={{ fontSize: 11.5, color: C.muted, marginTop: 3, ...numStyle }}>
-                {tellFw ? `${tellFw.days}d · ${money(tellFw.pnl, 0)}` : 'loading…'}
-              </div>
-            </div>
-            <div style={{ ...subBox, padding: '6px 10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 600, marginBottom: 4, ...numStyle }}>
-                <span style={{ color: MC.text }}>Forecast service</span>
-                <span>{fcFw ? `${fcFw.days}/${fcFw.daysNeeded}d` : '…'}</span>
-              </div>
-              {fcFw && <ProgressBar value={fcFw.days} max={fcFw.daysNeeded || 40} height={4} />}
-              <div style={{ fontSize: 11.5, color: C.muted, marginTop: 3, ...numStyle }}>
-                {fcFw ? `${fcFw.points} pts logged` : 'loading…'}
-              </div>
-            </div>
-            <div style={{ ...subBox, padding: '6px 10px' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12.5, fontWeight: 600, marginBottom: 4, ...numStyle }}>
-                <span style={{ color: MC.text }}>Regime gauge</span>
-                <span>{rgFw ? `${rgFw.realized}/${rgFw.needed}` : '…'}</span>
-              </div>
-              {rgFw && <ProgressBar value={rgFw.realized} max={rgFw.needed || 30} height={4} />}
-              <div style={{ fontSize: 11.5, color: C.muted, marginTop: 3, ...numStyle }}>
-                {rgFw ? `${rgFw.outlooks ?? 0} outlooks` : 'loading…'}
-              </div>
-            </div>
+      {/* ============ MODELS TAB ============ */}
+      <div style={{ display: mainTab === 'models' ? 'block' : 'none' }}>
+        <div style={segBarWrap}>
+          <div style={{ display: 'flex', gap: 4, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(148, 163, 184, 0.22)', borderRadius: 11, padding: 4 }}>
+            {[['now', 'Now'], ['tournament', 'Tournament'], ['fires', 'Fires'], ['history', 'History']].map(([k, lbl]) => (
+              <button key={k} type="button" onClick={() => setModelsSub(k)} style={segBtnStyle(modelsSub === k)}>
+                {lbl}
+              </button>
+            ))}
           </div>
-          <ResponsiveContainer width="100%" height={95}>
-            <LineChart data={tellRows}>
-              <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
-              <XAxis dataKey="date" {...axis} />
-              <YAxis {...axis} width={44} />
-              <Tooltip {...tip} formatter={(v) => money(v)} />
-              <ReferenceLine y={0} stroke={C.muted} />
-              <Line type="linear" dataKey="AMT_TELL_STAGE2" name="Tell cumulative" stroke={C.green} strokeWidth={2} dot={false} />
-            </LineChart>
-          </ResponsiveContainer>
-        </Card>
-      ))}
-      {show('sft-box', <SimForwardTestSection board={data.simForwardTest} forwardVariants={data.forwardVariants} sim1Stepdown={data.sim1Stepdown} />)}
+        </div>
 
-      <details ref={execRef} style={{ ...cardBox, borderLeft: `3px solid ${execAlert ? C.red : C.green}`, marginTop: 14 }}>
-        <summary style={{ cursor: 'pointer', fontSize: 14.5, fontWeight: 700, color: MC.text, listStylePosition: 'inside' }}>
-          Execution health
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: execAlert ? C.amber : C.muted, marginLeft: 10, ...numStyle }}>
-            {execSummary}
-          </span>
-        </summary>
-        <div style={{ marginTop: 12 }}>
-          {show('el-box', <ExecLedgerSection board={data.execLedger} />)}
-          {show('lm-delay', (
-            <Card
-              next={[['Delay', ms?.nextSteps?.delay]]}
+        {/* Status-first glance chips */}
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          <button type="button" onClick={() => goCard('ua-box')} style={glanceChipStyle}>
+            <span style={dotStyle(lastNet == null ? C.blue : lastNet >= 0 ? C.green : C.red)} />
+            <span>B0 / Sim1 {lastNet != null ? money(lastNet) : '--'}</span>
+          </button>
+          <button type="button" onClick={() => goCard('oo-box')} style={glanceChipStyle}>
+            <span style={dotStyle(MC.teal)} />
+            <span>Switch {oo?.state === 'OK' ? `${oo.onCount || 0} ON / ${oo.benchedCount || 0} off` : '--'}</span>
+          </button>
+          <button type="button" onClick={() => goCard('sft-box')} style={glanceChipStyle}>
+            <span style={dotStyle(C.blue)} />
+            <span>Next: {topStream ? `${topStream.resolved_filled}/${topStream.readAt || 60}` : 'Fwd'} ({sftClosed} cls)</span>
+          </button>
+          <button type="button" onClick={() => setModelsSub('tournament')} style={glanceChipStyle}>
+            <span style={dotStyle(C.purple)} />
+            <span>Tournament ({tournChals} chals)</span>
+          </button>
+        </div>
+
+        <div style={{ display: modelsSub === 'now' ? 'block' : 'none' }}>
+          <div id="ua-box">
+            <UnifiedAccountSection unified={unified} sim1Switch={sim1Switch} tournament={tournament} hideTournament />
+          </div>
+          <ModelLineupSection board={lm?.modelLineup} fallbackData={lm} onGo={goCard} />
+          <div id="oo-box"><OnOffShadowSection board={lm?.onoffShadow} /></div>
+          <div id="sft-box">
+            <SimForwardTestSection board={lm?.simForwardTest} forwardVariants={lm?.forwardVariants} sim1Stepdown={lm?.sim1Stepdown} />
+          </div>
+          <div id="mr-box"><ModelRShadowSection board={lm?.modelRShadow} /></div>
+        </div>
+
+        <div style={{ display: modelsSub === 'tournament' ? 'block' : 'none' }}>
+          <div id="ua-tourn-box" style={cardBox}>
+            <CardHead
+              title="Shadow Tournament"
+              status={`${tournChals} challengers vs B0`}
+              badge="Live replay + fwd"
+              badgeColor={C.purple}
+              right={(
+                <div style={{ display: 'flex', gap: 4 }}>
+                  {[['week', '1W'], ['month', '1M'], ['all', 'All']].map(([k, l]) => (
+                    <button
+                      key={k}
+                      type="button"
+                      onClick={() => setTournRange(k)}
+                      style={{
+                        minHeight: 36,
+                        padding: '2px 10px',
+                        borderRadius: 8,
+                        border: tournRange === k ? '1px solid #38bdf8' : '1px solid rgba(148, 163, 184, 0.25)',
+                        background: tournRange === k ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
+                        color: tournRange === k ? '#e0f2fe' : MC.muted,
+                        fontSize: 12,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      {l}
+                    </button>
+                  ))}
+                </div>
+              )}
+            />
+            <TournamentPanel tournament={tournament} range={tournRange} />
+          </div>
+          <div id="fs-box"><FireSimBoardSection board={lm?.fireSimBoard} /></div>
+        </div>
+
+        <div style={{ display: modelsSub === 'fires' ? 'block' : 'none' }}>
+          <div id="ss-box"><SetupSituationsPanel ss={ms?.learning?.setupSituations} /></div>
+        </div>
+
+        <div style={{ display: modelsSub === 'history' ? 'block' : 'none' }}>
+          <div id="vx-box"><VxRegimeTagsSection board={lm?.vxRegimeTags} /></div>
+          <div id="mh-box"><ModelHistorySection board={lm?.modelHistory} /></div>
+          <div id="tw-box"><TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} /></div>
+        </div>
+      </div>
+
+      {/* ============ HEALTH & EXECUTION TAB ============ */}
+      <div style={{ display: mainTab === 'health' ? 'block' : 'none' }}>
+        <div style={segBarWrap}>
+          <div style={{ display: 'flex', gap: 4, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(148, 163, 184, 0.22)', borderRadius: 11, padding: 4 }}>
+            {[['now', 'Now'], ['jobs', 'Jobs'], ['execution', 'Execution'], ['research', 'Research']].map(([k, lbl]) => (
+              <button key={k} type="button" onClick={() => setHealthSub(k)} style={segBtnStyle(healthSub === k)}>
+                {lbl}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, marginBottom: 12 }}>
+          <button type="button" onClick={() => goCard('hs-box')} style={glanceChipStyle}>
+            <span style={dotStyle(detDown ? C.red : C.green)} />
+            <span>{detDown ? `${detDown} down` : 'Detectors OK'}</span>
+          </button>
+          <button type="button" onClick={() => setHealthSub('jobs')} style={glanceChipStyle}>
+            <span style={dotStyle(badJobs ? C.red : C.green)} />
+            <span>Jobs {badJobs ? `${badJobs} issue` : 'OK'}</span>
+          </button>
+          <button type="button" onClick={() => setHealthSub('execution')} style={glanceChipStyle}>
+            <span style={dotStyle(latestDelay?.median > 15 ? C.amber : C.blue)} />
+            <span>Delay {latestDelay ? `${latestDelay.median}s` : 'n/a'}</span>
+          </button>
+          <button type="button" onClick={() => setHealthSub('research')} style={glanceChipStyle}>
+            <span style={dotStyle((rbCounts.due || 0) > 0 ? C.red : MC.muted)} />
+            <span>Research ({rbCounts.due || 0} due)</span>
+          </button>
+        </div>
+
+        <div style={{ display: healthSub === 'now' ? 'block' : 'none' }}>
+          {bannerItems.length > 0 && (
+            <div style={{ ...cardBox, borderColor: 'rgba(239, 68, 68, 0.5)', background: 'rgba(239, 68, 68, 0.1)' }}>
+              <div style={{ fontSize: 13, color: C.red, fontWeight: 700, marginBottom: 4 }}>
+                {dueItems.length} due now{upcoming14.length ? ` · ${upcoming14.length} due <=14d` : ''}
+              </div>
+              {bannerItems.map((x, k) => (
+                <div key={k} style={{ fontSize: 13, fontWeight: 600, marginTop: 4, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, color: MC.text }}>
+                  <span>
+                    &#9656; {x.name}
+                    {x.estDate && !x.due && <span style={{ color: C.amber }}> ({x.estDate.slice(5)})</span>}
+                  </span>
+                  {x.card && (
+                    <button
+                      type="button"
+                      onClick={() => goCard(x.card)}
+                      style={{ minHeight: 36, fontSize: 12, fontWeight: 600, color: '#60a5fa', background: 'rgba(96, 165, 250, 0.12)', border: '1px solid rgba(96, 165, 250, 0.35)', borderRadius: 999, cursor: 'pointer', padding: '2px 10px' }}
+                    >
+                      Open &rarr;
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div id="hs-box"><HealthStrip jobHealth={ms?.jobHealth} dataGeneratedAt={lm?.generatedAt} msErr={msErr} /></div>
+          <div id="do-box"><DayOutlookLine dayOutlook={ms?.dayOutlook} /></div>
+          <VacuumLiveSummaryCard v={lm?.vacuumLive} onInfo={setSheet} />
+          <TellHealthSummaryCard tellStatus={tellStatus} tellFw={ms?.forwardTests?.tell} msNext={ms?.nextSteps} onInfo={setSheet} />
+          <SimForwardSummaryCard
+            simForwardTest={lm?.simForwardTest}
+            sim1Stepdown={lm?.sim1Stepdown}
+            onOpenModels={() => { setMainTab('models'); setModelsSub('now'); setTimeout(() => goCard('sft-box'), 40); }}
+          />
+          {tellAlarms > 0 && (
+            <div style={{ fontSize: 12, color: C.amber, marginTop: 4 }}>
+              Note: {tellAlarms} active AMT Tell alarm{tellAlarms > 1 ? 's' : ''} in last 48h.
+            </div>
+          )}
+        </div>
+
+        <div style={{ display: healthSub === 'jobs' ? 'block' : 'none' }}>
+          <div id="jh-box"><JobHealthSection board={ms?.jobHealth} /></div>
+        </div>
+
+        <div style={{ display: healthSub === 'execution' ? 'block' : 'none' }}>
+          <div id="lm-delay" style={cardBox}>
+            <CardHead
               title="Signal-to-order delay"
               status={latestDelay ? `Med ${latestDelay.median}s · p90 ${latestDelay.p90}s` : undefined}
               badge="Target 15 s"
               badgeColor={delayBadgeColor}
-              note="Median and 90th percentile seconds from signal to order (market entries). Realistic assumption 15 s, stress 90 s (docs/FILL_MODEL_SCOPE_20261103.md). Delay costs ~2.9 pt drift at 15 s in RTH, ~5.8 at 60 s."
-            >
-              <ResponsiveContainer width="100%" height={165}>
-                <LineChart data={data.delay}>
-                  <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
-                  <XAxis dataKey="date" {...axis} />
-                  <YAxis {...axis} width={36} />
-                  <Tooltip {...tip} />
-                  <Legend />
-                  <ReferenceLine y={15} stroke={C.green} strokeDasharray="4 4" label={{ value: '15s', fill: C.green, fontSize: 11 }} />
-                  <ReferenceLine y={90} stroke={C.red} strokeDasharray="4 4" label={{ value: '90s', fill: C.red, fontSize: 11 }} />
-                  <Line type="linear" dataKey="median" name="Median s" stroke={C.blue} strokeWidth={2} />
-                  <Line type="linear" dataKey="p90" name="p90 s" stroke={C.amber} strokeWidth={2} />
-                </LineChart>
-              </ResponsiveContainer>
-            </Card>
-          ))}
-          {show('jh-box', <JobHealthSection board={ms?.jobHealth} />)}
+            />
+            <ResponsiveContainer width="100%" height={155}>
+              <LineChart data={lm?.delay || []}>
+                <CartesianGrid stroke={C.grid} strokeDasharray="3 3" />
+                <XAxis dataKey="date" {...axis} />
+                <YAxis {...axis} width={36} />
+                <Tooltip {...tip} />
+                <Legend />
+                <ReferenceLine y={15} stroke={C.green} strokeDasharray="4 4" label={{ value: '15s', fill: C.green, fontSize: 11 }} />
+                <ReferenceLine y={90} stroke={C.red} strokeDasharray="4 4" label={{ value: '90s', fill: C.red, fontSize: 11 }} />
+                <Line type="linear" dataKey="median" name="Median s" stroke={C.blue} strokeWidth={2} />
+                <Line type="linear" dataKey="p90" name="p90 s" stroke={C.amber} strokeWidth={2} />
+              </LineChart>
+            </ResponsiveContainer>
+            <DetailsToggle label="Details & next step">
+              <div style={smallText}>
+                Seconds from signal to Sim1 order (market entries). Realistic target 15s (~2.9 pt RTH drift), stress threshold 90s.
+              </div>
+              {ms?.nextSteps?.delay && <NextSteps n={ms.nextSteps.delay} />}
+            </DetailsToggle>
+          </div>
+          <div id="el-box"><ExecLedgerSection board={lm?.execLedger} /></div>
+          <div id="ve-box"><VirtualEvalSection board={lm?.virtualEval} /></div>
+          <div id="dc-box"><DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} /></div>
         </div>
-      </details>
 
-      <SectionBand title="Background pulse" sub="1-line health & progress across all 12 folded monitors (click any row to inspect)" accent={C.purple} />
-      <div style={{ ...cardBox, padding: '8px 12px', marginBottom: 10 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-          {pulseRows.map((row, idx) => (
-            <button
-              key={row.id}
-              type="button"
-              onClick={() => goCard(row.id)}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                gap: 10,
-                width: '100%',
-                textAlign: 'left',
-                padding: '6px 8px',
-                borderRadius: 6,
-                border: 'none',
-                borderTop: idx > 0 ? '1px solid rgba(148, 163, 184, 0.1)' : 'none',
-                background: 'rgba(11, 17, 32, 0.35)',
-                color: MC.text,
-                cursor: 'pointer',
-                flexWrap: 'wrap',
-                ...numStyle,
-              }}
-            >
-              <span style={{ fontSize: 13, fontWeight: 600, minWidth: 185, color: MC.text }}>{row.name}</span>
-              <span style={{ fontSize: 12.5, color: MC.light, flex: '1 1 200px' }}>{row.summary}</span>
-              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, marginLeft: 'auto' }}>
-                <Pill color={row.color}>{row.badge}</Pill>
-                <span style={{ fontSize: 11.5, color: '#60a5fa', fontWeight: 600 }}>open ↓</span>
-              </span>
-            </button>
-          ))}
+        <div style={{ display: healthSub === 'research' ? 'block' : 'none' }}>
+          <div id="rb-box">
+            <ResearchBoardSection board={lm?.researchBoard} filter={filter} setFilter={setFilter} onGo={goCard} portfolio={lm?.forwardPortfolio} />
+          </div>
+          <ParkedResearchSection
+            onOpenItem={(item) => setSheet({
+              title: item.name,
+              subtitle: 'Parked research (off main scroll)',
+              body: renderParkedSheetBody(item, lm, ms),
+            })}
+          />
         </div>
       </div>
 
-      <details ref={shadowRef} style={{ ...cardBox, borderLeft: `3px solid ${C.purple}` }}>
-        <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700, color: MC.text, listStylePosition: 'inside' }}>
-          Shadow &amp; background monitors <span style={{ fontSize: 12.5, fontWeight: 400, color: C.muted, marginLeft: 6 }}>12 folded detail cards</span>
-        </summary>
-        <div style={{ marginTop: 12 }}>
-          {show('fs-box', <FireSimBoardSection board={data.fireSimBoard} />)}
-          {show('mr-box', <ModelRShadowSection board={data.modelRShadow} />)}
-          {show('vx-box', <VxRegimeTagsSection board={data.vxRegimeTags} />)}
-          {show('mh-box', <ModelHistorySection board={data.modelHistory} />)}
-          {show('h60-box', <MsmH60WatchSection board={data.msmH60Watch} />)}
-          {show('av-box', <ArgonShadowSection board={data.argonShadow} />)}
-          {show('cs-box', <CapitulationShadowSection board={data.capitulationShadow} />)}
-          {show('lc-box', <LevelConfluenceSection board={data.levelConfluence} />)}
-          {show('tc-box', <TellContextSection board={ms?.tellContext} next={ms?.nextSteps?.tellContext} />)}
-          {show('tw-box', <TellShadowSection board={ms?.tellContext} next={ms?.nextSteps?.tellShadow} />)}
-          {show('dc-box', <DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} />)}
-          {show('oa-box', <OvnArmsSection board={ms?.ovnArms} />)}
-        </div>
-      </details>
-
-      <details ref={researchRef} style={{ ...cardBox, borderLeft: `3px solid ${dueCount > 0 ? C.red : C.blue}` }}>
-        <summary style={{ cursor: 'pointer', fontSize: 15, fontWeight: 700, color: MC.text, listStylePosition: 'inside' }}>
-          Research register
-          <span style={{ fontSize: 12.5, fontWeight: 500, color: dueCount > 0 ? C.red : C.muted, marginLeft: 8, ...numStyle }}>
-            {rbCounts.green || 0} Green · {rbCounts.yellow || 0} Yellow · {rbCounts.red || 0} Red · {dueCount} Due
-          </span>
-        </summary>
-        <div style={{ marginTop: 12 }}>
-          <ResearchBoardSection board={data.researchBoard} filter={filter} setFilter={setFilter} onGo={goCard} portfolio={data.forwardPortfolio} />
-        </div>
-      </details>
+      <InfoBottomSheet
+        open={Boolean(sheet)}
+        title={sheet?.title}
+        subtitle={sheet?.subtitle}
+        onClose={() => setSheet(null)}
+      >
+        {sheet?.body}
+      </InfoBottomSheet>
     </div>
   );
 }
