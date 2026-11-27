@@ -184,37 +184,15 @@ export function wantsMarketEntry(row) {
  * continues to the next row (a single bad row must never block the rest of the poll, and
  * must never silently disappear either -- see the loud-logging note below).
  */
-// Coalescing lock (2026-11-27, J128 lead 2; cv-046 / cv-122 pattern). Before this, the 15 s server poll, the end-of-pass
-// sweep in acd.js and any event-driven request could run sweepRealOrders concurrently; the one-entry-per-setup and
-// one-live-exit indexes stopped duplicate ORDERS, but escalation / exit steps could still interleave. Now: one sweep at a
-// time; a request that arrives while one runs is folded into ONE follow-up sweep that starts after it (so a row inserted
-// mid-sweep is never missed and requests never pile up). The in-flight promise is stored BEFORE it can settle (cv-122).
-// Hang bound: a sweep stuck on a broker call that never settles must not block every later sweep (exits / protection
-// included) forever. Past SWEEP_STALL_MS the lock is bypassed with a loud log (the old behaviour: concurrent sweeps, which
-// the one-entry / one-live-exit indexes keep safe). Plumbing bound, not a trading threshold (same exception as FEED_BLOCK_MINUTES).
-export const SWEEP_STALL_MS = 60000;
-let sweepInFlight = null;
-let sweepStartedAt = 0;
-let sweepRerunRequested = false;
-export function sweepRealOrders(dtcClient, { nowMs = Date.now() } = {}) {
-  if (sweepInFlight && nowMs - sweepStartedAt <= SWEEP_STALL_MS) { sweepRerunRequested = true; return sweepInFlight; }
-  if (sweepInFlight) console.error(`[sierraChart.orderSweep] SWEEP_STALLED: previous sweep running ${Math.round((nowMs - sweepStartedAt) / 1000)} s (> ${SWEEP_STALL_MS / 1000} s); starting a new sweep anyway so exits and protection keep running.`);
-  sweepStartedAt = nowMs;
-  const run = (async () => {
-    try {
-      do {
-        sweepRerunRequested = false;
-        await sweepRealOrdersOnce(dtcClient);
-      } while (sweepRerunRequested);
-    } finally {
-      if (sweepInFlight === run) sweepInFlight = null;   // a stalled run that finally settles must not clear a newer run's lock
-    }
-  })();
-  sweepInFlight = run;
-  return run;
+// 2026-11-27: a coalescing lock was built here (J128 lead 2) and WITHDRAWN before going live: Hydrogen J129 reproduced a lost
+// rerun across a stalled run (1A) and callers that joined a hung sweep within the stall bound still waiting forever, which would
+// deadlock acd.js setupDetectionInFlight (1C). Back to the original concurrent behaviour (duplicate orders stay blocked by the
+// one-entry / one-live-exit indexes) until a per-run-state + timed-wrapper version passes its own review. See OPEN_THREADS.
+/** Test hook kept for the harness: there is no sweep lock now, so nothing is ever 'in flight' from the lock's point of view. */
+export function isSweepInFlight() { return false; }
+export async function sweepRealOrders(dtcClient) {
+  return sweepRealOrdersOnce(dtcClient);
 }
-/** Test hook: whether a sweep is running now. */
-export function isSweepInFlight() { return sweepInFlight !== null; }
 
 async function sweepRealOrdersOnce(dtcClient) {
   // DB-only (needs no broker connection), so it runs even when the DTC link is down.

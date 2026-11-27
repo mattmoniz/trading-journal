@@ -1326,59 +1326,13 @@ await scenario('J100 strategyOrderCore skips (vacuum/turn) -> SHADOW row (GUARD_
   assert.deepEqual(dt, { resolution: 'TIME_EXPIRED', method: 'TURN_HOLD30', pnl: 20, exitPx: 29988 });
 });
 
-await scenario('J128 1: sweepRealOrders coalesces overlapping calls (one at a time, one folded rerun)', async () => {
-  let liveChecks = 0;
-  const slowFake = { isLive() { liveChecks++; return false; } };   // not live: each pass does the DB-only unknown-P&L sweep, then checks isLive once
-  assert.equal(sweepMod.isSweepInFlight(), false);
-  const p1 = sweepMod.sweepRealOrders(slowFake);
-  const p2 = sweepMod.sweepRealOrders(slowFake);
-  const p3 = sweepMod.sweepRealOrders(slowFake);
-  assert.equal(p1, p2, 'second call returns the in-flight promise');
-  assert.equal(p2, p3, 'third call returns the in-flight promise');
-  assert.equal(sweepMod.isSweepInFlight(), true);
-  await p1;
-  assert.equal(liveChecks, 2, 'exactly two passes: the first plus ONE folded rerun for the two overlapping requests');
-  assert.equal(sweepMod.isSweepInFlight(), false, 'lock released after the run');
-  await sweepMod.sweepRealOrders(slowFake);
-  assert.equal(liveChecks, 3, 'a later call runs a fresh single pass');
-});
-
-await scenario('J128 3: a stalled sweep does not block later sweeps forever (60 s bound)', async () => {
-  let release;
-  const hang = new Promise((r) => { release = r; });
-  // What this tests: the lock's TIME BOUND. The first sweep is still in flight (not yet settled) when the later calls arrive, and the
-  // clock is injected, so 'stalled' means 'older than SWEEP_STALL_MS'. A truly hanging broker call is not emulated (no hook inside the pass).
-  let firstPassChecks = 0, laterChecks = 0;
-  const stalled = { get isLive() { firstPassChecks++; return () => false; } };
-  const later = { isLive() { laterChecks++; return false; } };
-  const t0 = Date.now();
-  const p1 = sweepMod.sweepRealOrders(stalled, { nowMs: t0 });
-  const gate = sweepMod.sweepRealOrders(later, { nowMs: t0 + 30000 });
-  assert.equal(gate, p1, 'within the bound: the request coalesces into the running sweep');
-  const p3 = sweepMod.sweepRealOrders(later, { nowMs: t0 + sweepMod.SWEEP_STALL_MS + 1 });
-  assert.notEqual(p3, p1, 'past the bound: a fresh sweep starts instead of waiting forever');
-  await p3;
-  assert.ok(laterChecks >= 1, 'the fresh sweep actually ran');
-  release();
-  await p1;
-  assert.equal(sweepMod.isSweepInFlight(), false, 'the stale run settling later does not leave the lock held');
-  void hang; void firstPassChecks;
-});
-
-await scenario('J128 2: tell immediateSweep is off by default, requests one coalesced sweep, never throws', async () => {
+await scenario('J128 2: tell immediateSweep is off by default, requests one sweep, never throws', async () => {
   const tell = await imp('server/services/amtTellOrders.js');
   assert.equal(tell.AMT_TELL_ORDERS.immediateSweep, false, 'shipped OFF until review + the user go');
   let calls = 0;
   await tell.requestImmediateSweep(1, { sweepFn: async () => { calls++; }, clientFn: () => ({}) });
   assert.equal(calls, 1);
   await tell.requestImmediateSweep(2, { sweepFn: async () => { throw new Error('boom'); }, clientFn: () => ({}) });   // swallowed: the next poll places the order
-  let liveChecks = 0;
-  const fake = { isLive() { liveChecks++; return false; } };
-  const poll = sweepMod.sweepRealOrders(fake);                                   // a poll sweep is running ...
-  await tell.requestImmediateSweep(3, { sweepFn: sweepMod.sweepRealOrders, clientFn: () => fake });   // ... the tell's request folds into it
-  await poll;
-  assert.equal(liveChecks, 2, 'the request became one rerun after the running sweep, not a concurrent sweep');
-  assert.equal(sweepMod.isSweepInFlight(), false);
 });
 
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
