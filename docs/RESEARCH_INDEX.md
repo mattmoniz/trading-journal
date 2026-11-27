@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-273 documents · 552 looks since 2026-10-25 · 1552 claims since 2026-10-25
+274 documents · 554 looks since 2026-10-25 · 1553 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1466,6 +1466,11 @@ Pre-Registration: Can the Volatility Clock Replace or Widen the Stop? (J126)
 - Claims (1):
   - `vol_clock_vs_stop_20261126` [day_block_bootstrap / PROVISIONAL]: EXPLORE DONE (J126, Look #571, 2026-07-09..2026-11-25, B0 1221 tr / 1156 non-TELL, 0 parity mismatches, AMT_TELL N=65 isolated): 0/7 WORKS; the volatility clock CANNOT safely replace or widen the stop (keep B_K20_M010 as 3rd exit 
 
+## EARLY_CLOSE_FLATTEN_DESIGN_20261127
+Early-close flatten: design DRAFT (2026-11-27; HIGH decision early_close_session_end_not_flattened; must ship before the 2026-12-24 early cl
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## MECHANICS_LEADS_TOURNAMENT_PREREG_20261127
 Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 - Looks (1): #578 mechanics_leads_20261127 (EXPLORE, 3 tests, 2026-11-27)
@@ -1474,14 +1479,14 @@ Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 
 ## PROFIT_CAPTURE_PREREG_20261127
 Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setups: prereg DRAFT (2026-11-27)
-- Looks (17): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #593 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #595 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #596 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #597 long_hold_profit_lock_20261127 (EXPLORE, 4 tests, 2026-11-27); #598 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #599 long_hold_profit_lock_20261127 (EXPLORE, 24 tests, 2026-11-27); #600 long_hold_profit_lock_sealed_20261127 (SEALED, 1 tests, 2026-11-27); #601 long_hold_profit_lock_20261127 (EXPLORE, 64 tests, 2026-11-27); #602 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #603 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #606 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #607 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #610 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27)
+- Looks (18): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #593 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #595 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #596 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #597 long_hold_profit_lock_20261127 (EXPLORE, 4 tests, 2026-11-27); #598 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #599 long_hold_profit_lock_20261127 (EXPLORE, 24 tests, 2026-11-27); #600 long_hold_profit_lock_sealed_20261127 (SEALED, 1 tests, 2026-11-27); #601 long_hold_profit_lock_20261127 (EXPLORE, 64 tests, 2026-11-27); #602 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #603 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #606 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #607 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #610 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #611 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27)
 - Claims (2):
   - `slow_day_lock_20261127` [checked_underpowered_parked / PROVISIONAL]: EXPLORE SCREEN (J138, 2026-07-09..2026-11-25, look #591, row 206): CANT TELL YET -> PARKED (co-025). On 24 eligible slow days (MDE $799.40/trig day): A1 STOP_NEW_ONLY P75 (N_acted=5<20) +$414.00 vs B0 (H1 +$198.50, H2 $0.00, pass_
   - `long_hold_profit_lock_20261127` [checked_explore_shadow_eligible / PROVISIONAL]: EXPLORE DONE (J138 #592, J139 #594, J141 #597; 2023-03-07..2025-05-16 + 2026-06-15..2026-11-25, row 207): CANT TELL YET on OVN immediate k=1.5 f=0.75 (+,256.50, p_rand_post=0.015, p_rand_dir=0.045, N_trig=13<20); DOESNT WORK on PO
 
 ## SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127
 Setup capture report card + big-move-day factors + "arming" rules: prereg DRAFT (2026-11-27)
-- Looks (1): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27)
+- Looks (2): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27)
 - Claims: none recorded against this doc
 
 ## VX_500V_EXTREME_PREREG_20261127
