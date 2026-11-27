@@ -377,6 +377,8 @@ def simulate_session(
     stale_q=None,
     random_stale_x=None,
     random_flip_spec=None,
+    max_concurrent=None,
+    override_exits=None,
 ):
     """Simulate a single session slice [start_i, end_i) causally."""
     m = end_i - start_i
@@ -400,6 +402,10 @@ def simulate_session(
         'later_losers_saved_gain': 0.0,
         'hold_min_saved_total': 0.0,
         'multi_open_opp_flips': 0,
+        'max_total_open': 0,
+        'max_same_dir': 0,
+        'busy_opposite_blocks': 0,
+        'max_concurrent_blocks': 0,
     }
 
     cur_d = records[start_i]['eff_d']
@@ -522,6 +528,11 @@ def simulate_session(
             enter_i = False
         elif no_opp_stacking and has_any_open_opp:
             reasons[loc] = 'BUSY_OPPOSITE'
+            stats['busy_opposite_blocks'] += 1
+            enter_i = False
+        elif max_concurrent is not None and len([ot for ot in open_non_tell if ot['filled'] and not ot['exit_pending'] and ot['et_entry_ns'] <= t_f < ot['et_exit_ns']]) >= int(max_concurrent):
+            reasons[loc] = 'MAX_CONCURRENT_10'
+            stats['max_concurrent_blocks'] += 1
             enter_i = False
         else:
             enter_i = True
@@ -571,6 +582,11 @@ def simulate_session(
         bk_ex_i = rec['orig_book_exit_ns']
         modified_i = False
         x_used = None
+
+        if override_exits is not None and i in override_exits:
+            oy, o_et_ex, o_bk_ex, o_mod = override_exits[i]
+            if o_mod:
+                y_i, et_ex_i, bk_ex_i, modified_i = float(oy), int(o_et_ex), int(o_bk_ex), True
 
         if mode in ('T1', 'T2') and rec['filled']:
             if random_stale_x is not None:
@@ -646,6 +662,13 @@ def simulate_session(
             'exit_pending': False,
             'modified': modified_i,
         })
+        if rec['filled']:
+            act_open = [ot for ot in open_non_tell if ot['filled'] and not ot['exit_pending'] and ot['et_entry_ns'] <= t_f < ot['et_exit_ns']]
+            if len(act_open) > stats['max_total_open']:
+                stats['max_total_open'] = len(act_open)
+            same_d = sum(1 for ot in act_open if ot['dir_sign'] == rec['dir_sign'])
+            if same_d > stats['max_same_dir']:
+                stats['max_same_dir'] = same_d
 
     return taken, eff_pnl, reasons, eff_exit_et, events, stats
 
@@ -685,6 +708,8 @@ def simulate_book_with_exits(
     stale_variant=None,
     random_stale_x=None,
     random_flip_spec=None,
+    max_concurrent=None,
+    override_exits=None,
 ):
     """Run causal book over df with exact B0 semantics + Test 1 (flip) or Test 2 (stale exit)."""
     n = len(records)
@@ -705,6 +730,10 @@ def simulate_book_with_exits(
         'later_losers_saved_gain': 0.0,
         'hold_min_saved_total': 0.0,
         'multi_open_opp_flips': 0,
+        'max_total_open': 0,
+        'max_same_dir': 0,
+        'busy_opposite_blocks': 0,
+        'max_concurrent_blocks': 0,
     }
 
     for _, s_i, e_i in session_slices(records):
@@ -715,6 +744,8 @@ def simulate_book_with_exits(
             no_opp_stacking=no_opp_stacking, stale_x_map=stale_x_map,
             stale_q=stale_q, random_stale_x=random_stale_x,
             random_flip_spec=random_flip_spec,
+            max_concurrent=max_concurrent,
+            override_exits=override_exits,
         )
         taken[s_i:e_i] = tk
         eff_pnl[s_i:e_i] = ep
@@ -722,7 +753,10 @@ def simulate_book_with_exits(
         eff_exit_et[s_i:e_i] = ex_et
         events.extend(ev)
         for k in stats:
-            stats[k] += st[k]
+            if k in ('max_total_open', 'max_same_dir'):
+                stats[k] = max(stats[k], st[k])
+            else:
+                stats[k] += st[k]
 
     return {
         'taken': taken,
