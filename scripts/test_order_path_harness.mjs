@@ -2765,6 +2765,35 @@ await scenario('J157 5: EARLY_CLOSE_FLAT / EARLY_CLOSE_UNFILLED never trip strat
   });
 });
 
+await scenario('J157 8 (Claude audit): windows END at the 18:00 Globex reopen; a filled cluster sibling is flattened with real P&L', async (ctx) => {
+  await withEarlyCloseEnv('true', async () => {
+    // CME holiday halt 2026-09-07 (Labor Day): 12:50 blocked, 18:05 the reopened evening session trades normally
+    assert.equal(ecf.isEarlyCloseEntryBlocked(new Date('2026-09-07T12:50:00-04:00')).blocked, true);
+    assert.equal(ecf.isEarlyCloseEntryBlocked(new Date('2026-09-07T18:05:00-04:00')).blocked, false);
+    assert.equal(ecf.isEarlyCloseEntryBlocked(new Date('2026-09-07T23:30:00-04:00')).blocked, false);
+    assert.equal(ecf.isOvnLockFrozenForEarlyClose(new Date('2026-09-07T12:54:00-04:00')), true);
+    assert.equal(ecf.isOvnLockFrozenForEarlyClose(new Date('2026-09-07T18:05:00-04:00')), false);
+    const ev = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-09-07T18:05:00-04:00'), currentPrice: 30000, dropToTimelineFn: async () => {} });
+    assert.equal(ev.skipped, 'not_flatten_window');
+
+    // Filled NON-primary cluster sibling: its own entry traded, so it is a real position
+    const id = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990, type: 'PD_VAL_FADE_LONG' });
+    await query(`UPDATE active_setups SET trade_date = '2026-12-24', origin_status = 'ACTIVE', status = 'ACTIVE', is_cluster_primary = false WHERE id = $1`, [id]);
+    const pf = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:10:00-05:00'), currentPrice: 30010, dropToTimelineFn: async () => {} });
+    assert.equal(pf.flattened, 1);
+    assert.equal(pf.canceled, 0);
+    const r = (await query(`SELECT status, resolution_method, actual_pnl::float AS actual_pnl FROM active_setups WHERE id = $1`, [id])).rows[0];
+    assert.equal(r.status, 'RESOLVED');
+    assert.equal(r.resolution_method, 'EARLY_CLOSE_FLAT');
+    assert.equal(r.actual_pnl, 18); // (30010 - 30000) * $2 - $2
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle();
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+  });
+});
+
 await scenario('J157 6 & 7: OVN_PROFIT_LOCK freeze at flattenEtMin-2, pending-stop-move override, and weekend idempotency', async (ctx) => {
   await withEarlyCloseEnv('true', async () => {
     assert.equal(ecf.isOvnLockFrozenForEarlyClose(new Date('2026-12-24T13:07:00-05:00')), false);

@@ -6,6 +6,15 @@ import { resolveDirection } from '../config/setupTypes.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { dropToTimeline } from './acdShared.js';
 
+// Globex reopens at 18:00 ET on the same calendar date after a weekday CME holiday halt (e.g. MLK Day 13:00 halt,
+// 18:00 reopen for the next session) and after a weekday equity early close (e.g. 2024-07-03). Every early-close
+// window (entry cutoff, pre-flatten, OVN lock freeze) therefore ENDS at the reopen: the evening session is a new
+// session and trades normally (Claude audit of J157, 2026-11-27).
+export const GLOBEX_REOPEN_ET_MIN = 18 * 60;
+function inEarlyCloseWindow(etMin, startMin) {
+  return startMin != null && etMin >= startMin && etMin < GLOBEX_REOPEN_ET_MIN;
+}
+
 export function isEarlyCloseFlattenEnabled() {
   return process.env.EARLY_CLOSE_FLATTEN === 'true';
 }
@@ -43,7 +52,7 @@ export function isEarlyCloseEntryBlocked(now = new Date()) {
   }
   const { dateStr, etMin } = etDateAndMin(now);
   const cutoffMin = entryCutoffEtMin(dateStr);
-  if (cutoffMin != null && etMin >= cutoffMin) {
+  if (inEarlyCloseWindow(etMin, cutoffMin)) {
     return { blocked: true, reason: 'EARLY_CLOSE_ENTRY_CUTOFF', cutoffMin, dateStr, etMin };
   }
   return { blocked: false, reason: null, cutoffMin, dateStr, etMin };
@@ -56,13 +65,13 @@ export function isOvnLockFrozenForEarlyClose(now = new Date()) {
   if (!isEarlyCloseFlattenEnabled()) return false;
   const { dateStr, etMin } = etDateAndMin(now);
   const flatMin = flattenEtMin(dateStr);
-  return flatMin != null && etMin >= flatMin - 2;
+  return flatMin != null && inEarlyCloseWindow(etMin, flatMin - 2);
 }
 
 /**
  * Central wall-clock pre-flatten (resolverPhase.js, right before sweepRealOrders):
  * When EARLY_CLOSE_FLATTEN=true and etMin >= flattenEtMin(today):
- *   - Filled ACTIVE Sim1 row (position_open=TRUE, filled_quantity>0, is_cluster_primary!==false)
+ *   - Filled ACTIVE Sim1 row (its own ENTRY position_open=TRUE, filled_quantity>0; cluster siblings included)
  *     -> RESOLVED / TIME_EXPIRED / EARLY_CLOSE_FLAT with real actual_pnl in the same transaction (cv-069).
  *   - Unfilled ACTIVE Sim1 row or unfilled cluster sibling
  *     -> EXPIRED / NOT_FILLED / EARLY_CLOSE_UNFILLED with actual_pnl = NULL; sweepExits() cancels resting entry.
@@ -80,7 +89,7 @@ export async function preFlattenForEarlyClose(io, opts = {}) {
 
   const { dateStr, etMin } = etDateAndMin(now);
   const flatMin = flattenEtMin(dateStr);
-  if (flatMin == null || etMin < flatMin) {
+  if (!inEarlyCloseWindow(etMin, flatMin)) {
     return { skipped: 'not_flatten_window', dateStr, etMin, flatMin };
   }
 
@@ -134,8 +143,7 @@ export async function preFlattenForEarlyClose(io, opts = {}) {
         entryRow
         && Number(entryRow.filled_quantity) > 0
         && entryRow.position_open === true
-        && locked.is_cluster_primary !== false
-      );
+      );   // a cluster sibling whose OWN entry filled is a real position (cv-042): flatten it with a real actual_pnl (cv-069)
 
       if (isFilled) {
         const direction = resolveDirection(locked) || (entryRow.side === 'BUY' ? 'LONG' : 'SHORT');
