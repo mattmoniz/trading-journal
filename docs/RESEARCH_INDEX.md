@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-271 documents · 541 looks since 2026-10-25 · 1551 claims since 2026-10-25
+271 documents · 542 looks since 2026-10-25 · 1551 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1474,7 +1474,7 @@ Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 
 ## PROFIT_CAPTURE_PREREG_20261127
 Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setups: prereg DRAFT (2026-11-27)
-- Looks (10): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #593 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #595 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #596 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #597 long_hold_profit_lock_20261127 (EXPLORE, 4 tests, 2026-11-27); #598 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #599 long_hold_profit_lock_20261127 (EXPLORE, 24 tests, 2026-11-27)
+- Looks (11): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #593 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #595 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #596 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #597 long_hold_profit_lock_20261127 (EXPLORE, 4 tests, 2026-11-27); #598 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #599 long_hold_profit_lock_20261127 (EXPLORE, 24 tests, 2026-11-27); #600 long_hold_profit_lock_sealed_20261127 (SEALED, 1 tests, 2026-11-27)
 - Claims (2):
   - `slow_day_lock_20261127` [checked_underpowered_parked / PROVISIONAL]: EXPLORE SCREEN (J138, 2026-07-09..2026-11-25, look #591, row 206): CANT TELL YET -> PARKED (co-025). On 24 eligible slow days (MDE $799.40/trig day): A1 STOP_NEW_ONLY P75 (N_acted=5<20) +$414.00 vs B0 (H1 +$198.50, H2 $0.00, pass_
   - `long_hold_profit_lock_20261127` [checked_explore_shadow_eligible / PROVISIONAL]: EXPLORE DONE (J138 #592, J139 #594, J141 #597; 2023-03-07..2025-05-16 + 2026-06-15..2026-11-25, row 207): CANT TELL YET on OVN immediate k=1.5 f=0.75 (+,256.50, p_rand_post=0.015, p_rand_dir=0.045, N_trig=13<20); DOESNT WORK on PO

@@ -2872,6 +2872,349 @@ def run_j141(data, pops):
     }
 
 
+def available_non_sealed_tick_dates():
+    """Return sorted list of NQ tick session dates excluding sealed window and >= FORWARD_CUTOFF."""
+    nq_dir = os.path.join(store.TICKS, 'NQ')
+    dates = []
+    if os.path.isdir(nq_dir):
+        for fn in os.listdir(nq_dir):
+            if fn.endswith('.parquet'):
+                d = fn[:-8]
+                if not (SEALED_START <= d <= SEALED_END) and d < FORWARD_CUTOFF:
+                    dates.append(d)
+    dates.sort()
+    return dates
+
+
+def load_j142_events(events_path=None):
+    """Load exported MAJOR_PIVOT_DEFENDED_BREAK events and assert zero sealed/post-cutoff dates."""
+    if events_path is None:
+        events_path = os.path.join(ROOT, 'reports', 'major_pivot_j142_events.json')
+    with open(events_path, 'r', encoding='utf-8') as fh:
+        payload = json.load(fh)
+    events = payload['events']
+    assert_non_sealed_and_pre_forward([e['date'] for e in events], label='j142_events_date')
+    assert_non_sealed_and_pre_forward([e['entry_time'][:10] for e in events], label='j142_events_entry')
+    return payload
+
+
+def load_j142_tick_span(entry_time_str, hold_min, avail_dates=None):
+    """Load tick arrays (sec, px, t_dec, t_close) across 1-2 non-sealed CME sessions for an uncapped hold."""
+    if avail_dates is None:
+        avail_dates = available_non_sealed_tick_dates()
+    dt_entry = dt.datetime.strptime(entry_time_str, '%Y-%m-%d %H:%M:%S').replace(tzinfo=store.ET)
+    t_dec_us = int(dt_entry.timestamp() * 1_000_000)
+    t_close_us = t_dec_us + int(hold_min) * 60 * 1_000_000
+
+    span_dates = []
+    for d in avail_dates:
+        o_us = store.session_open_utc_us(d)
+        c_us = store.session_close_utc_us(d)
+        if c_us >= t_dec_us and o_us <= t_close_us:
+            span_dates.append(d)
+    if not span_dates:
+        return None
+    assert_non_sealed_and_pre_forward(span_dates, label='j142_tick_span')
+
+    open0_us = store.session_open_utc_us(span_dates[0])
+    parts = []
+    for d in span_dates:
+        tsess = store.load_session(d, 'NQ')
+        if tsess is None or len(tsess) == 0:
+            continue
+        sub = tsess[(tsess['ts_us'] >= t_dec_us - 60_000_000) & (tsess['ts_us'] <= t_close_us + 60_000_000)]
+        if len(sub) > 0:
+            parts.append(sub[['ts_us', 'price']])
+    if not parts:
+        return None
+    cat = pd.concat(parts, ignore_index=True).sort_values('ts_us', kind='mergesort')
+    sec = ((cat['ts_us'].to_numpy(dtype=np.int64) - open0_us) / 1e6).astype(float)
+    px = cat['price'].to_numpy(dtype=float)
+    t_dec = (t_dec_us - open0_us) / 1e6
+    t_close = (t_close_us - open0_us) / 1e6
+    return {
+        'sec': sec,
+        'px': px,
+        't_dec': float(t_dec),
+        't_close': float(t_close),
+        'span_dates': span_dates,
+    }
+
+
+def compute_j142_blind_counts(events, adr_map, sorted_adr_dates, avail_dates=None):
+    """Outcome-blind trigger counts per session and k (never reads stop/target/P&L)."""
+    if avail_dates is None:
+        avail_dates = available_non_sealed_tick_dates()
+    counts = {}
+    for sess_name in ('RTH', 'GLOBEX'):
+        sub = [e for e in events if e['session'] == sess_name]
+        by_k = {str(k): 0 for k in PART_B_K_GRID}
+        elig = 0
+        for e in sub:
+            if float(e['risk_pts']) < MIN_RISK_PTS:
+                continue
+            sp = load_j142_tick_span(e['entry_time'], e['live_hold_min'], avail_dates=avail_dates)
+            if sp is None:
+                continue
+            sec, px, t_dec, t_close = sp['sec'], sp['px'], sp['t_dec'], sp['t_close']
+            ie = int(np.searchsorted(sec, t_dec, side='left'))
+            iend = int(np.searchsorted(sec, t_close, side='left'))
+            if ie >= len(sec) or ie >= iend:
+                continue
+            elig += 1
+            entry_px = float(px[ie])
+            side = int(e['side'])
+            # Causal 1-min bar-close path up to t_close (no stop/target check)
+            k0 = math.floor(float(sec[ie]) / 60.0) + 1
+            k1 = math.floor(min(t_close, float(sec[min(iend, len(px) - 1)])) / 60.0)
+            if k1 < k0:
+                continue
+            ckpts = np.arange(k0, k1 + 1, dtype=np.int64) * 60.0
+            c_idxs = np.clip(np.searchsorted(sec, ckpts, side='right') - 1, ie, len(px) - 1)
+            max_fav = float((side * (px[c_idxs] - entry_px)).max())
+            adr = adr20_for_session(adr_map, sorted_adr_dates, e['date'])
+            floor_pts = ADR_FLOOR_MULT * adr if np.isfinite(adr) else 0.0
+            for k in PART_B_K_GRID:
+                trig_pts = max(k * float(e['risk_pts']), floor_pts)
+                if max_fav >= trig_pts:
+                    by_k[str(k)] += 1
+        counts[sess_name] = {'n_events': len(sub), 'n_eligible': elig, 'triggers_by_k': by_k}
+    return counts
+
+
+def eval_j142_session(session_name, sess_events, adr_map, sorted_adr_dates, avail_dates=None, run_placebos=True):
+    """Evaluate BASELINE, IMMEDIATE (B6), and DELAYED_30M (B8) on one MAJOR_PIVOT_DEFENDED_BREAK session."""
+    if avail_dates is None:
+        avail_dates = available_non_sealed_tick_dates()
+    rth = (session_name == 'RTH')
+    band = FILLS.live_band(0.0)
+    slip = band.slip(rth)
+
+    arm_defs = [
+        ('IMMEDIATE', 'TRAIL_LOCK', 0.0),
+        ('DELAYED_30M', 'DELAYED_TRAIL', J139_DELAY_S),
+    ]
+    results = {'BASELINE': [None] * len(sess_events)}
+    for aname, _, _ in arm_defs:
+        for k in PART_B_K_GRID:
+            for f in PART_B_F_GRID:
+                results[(aname, k, f)] = [None] * len(sess_events)
+
+    spans = [None] * len(sess_events)
+    for idx, e in enumerate(sess_events):
+        sp = load_j142_tick_span(e['entry_time'], e['live_hold_min'], avail_dates=avail_dates)
+        if sp is None:
+            continue
+        spans[idx] = sp
+        sec, px, t_dec, t_close = sp['sec'], sp['px'], sp['t_dec'], sp['t_close']
+        r0 = simulate_timed_profit_lock(
+            sec, px, t_dec, t_close, int(e['side']),
+            -1e9, 1e9, float(e['stop']), band,
+            rth=rth, mode='BASELINE', t1=float(e['target']),
+        )
+        results['BASELINE'][idx] = r0
+        adr = adr20_for_session(adr_map, sorted_adr_dates, e['date'])
+        floor_pts = ADR_FLOOR_MULT * adr if np.isfinite(adr) else 0.0
+        for aname, mode, d_s in arm_defs:
+            for k in PART_B_K_GRID:
+                trig_pts = max(k * float(e['risk_pts']), floor_pts)
+                m_eff = 'BASELINE' if float(e['risk_pts']) < MIN_RISK_PTS else mode
+                for f in PART_B_F_GRID:
+                    rc = simulate_timed_profit_lock(
+                        sec, px, t_dec, t_close, int(e['side']),
+                        -1e9, 1e9, float(e['stop']), band,
+                        rth=rth, trigger_pts=trig_pts, lock_frac=f,
+                        mode=m_eff, risk_pts=float(e['risk_pts']),
+                        t1=float(e['target']), delay_s=d_s,
+                    )
+                    if r0['filled'] and rc['filled']:
+                        assert abs(rc['entry'] - r0['entry']) < 1e-9, f'Entry parity violation in J142 {session_name}'
+                    results[(aname, k, f)][idx] = rc
+
+    base_res = results['BASELINE']
+    valid_idx = [i for i, r in enumerate(base_res) if r is not None and r['filled']]
+    dates_v = [sess_events[i]['date'] for i in valid_idx]
+    eras_v = [sess_events[i]['era'] for i in valid_idx]
+    base_y = np.array([base_res[i]['dollars'] for i in valid_idx], dtype=float)
+    half_n = len(valid_idx) // 2
+
+    def _summarize_cell(key, res_list):
+        y_c = np.array([res_list[i]['dollars'] for i in valid_idx], dtype=float)
+        trig_c = np.array([bool(res_list[i]['triggered']) for i in valid_idx], dtype=bool)
+        d_y = y_c - base_y
+        st_all = day_blocked_stats(dates_v, d_y, seed=SEED_B)
+
+        if len(d_y) > 1:
+            jk_trade_min = round(float(d_y.sum() - d_y[int(np.argmax(d_y))]), 2)
+            day_sums_jk = pd.Series(d_y).groupby(dates_v).sum()
+            jk_day_min = round(float(d_y.sum() - day_sums_jk.max()), 2) if len(day_sums_jk) > 1 else round(float(d_y.sum()), 2)
+        else:
+            jk_trade_min = round(float(d_y.sum()), 2)
+            jk_day_min = round(float(d_y.sum()), 2)
+
+        halves = {
+            'H1': {'n': half_n, 'n_trig': int(trig_c[:half_n].sum()), 'delta_total': round(float(d_y[:half_n].sum()), 2)},
+            'H2': {'n': len(valid_idx) - half_n, 'n_trig': int(trig_c[half_n:].sum()), 'delta_total': round(float(d_y[half_n:].sum()), 2)},
+        }
+        eras = {}
+        for era_name in ('PRE_SEAL', 'POST_SEAL'):
+            emask = np.array([er == era_name for er in eras_v])
+            if emask.any():
+                eras[era_name] = {
+                    'n': int(emask.sum()),
+                    'n_trig': int((trig_c & emask).sum()),
+                    'delta_total': round(float(d_y[emask].sum()), 2),
+                    'delta_mean': round(float(d_y[emask].mean()), 2),
+                }
+
+        p_rand_exit = None
+        if run_placebos and trig_c.sum() > 0:
+            rng = np.random.default_rng(SEED_B + (1 if session_name == 'RTH' else 2))
+            rand_totals = np.zeros(N_PLACEBO_B, dtype=float)
+            for ii, idx_ev in enumerate(valid_idx):
+                if not trig_c[ii]:
+                    continue
+                sp = spans[idx_ev]
+                sec, px = sp['sec'], sp['px']
+                t0 = float(res_list[idx_ev]['t_trigger'])
+                t1_ex = float(base_res[idx_ev]['t_exit'])
+                if t1_ex <= t0:
+                    continue
+                side = int(sess_events[idx_ev]['side'])
+                ent_px = float(base_res[idx_ev]['entry'])
+                y0 = float(base_res[idx_ev]['dollars'])
+                ts_rand = rng.uniform(t0, t1_ex, size=N_PLACEBO_B)
+                idxs_r = np.clip(np.searchsorted(sec, ts_rand, side='left'), 0, len(px) - 1)
+                ex_pxs = px[idxs_r] - side * slip
+                y_rands = (ex_pxs - ent_px) * side * FILLS.DOLLARS_PER_POINT - FILLS.COMMISSION_RT
+                rand_totals += (y_rands - y0)
+            p_rand_exit = round(float((rand_totals >= float(d_y.sum())).mean()), 4)
+
+        return {
+            'session': session_name,
+            'arm': key[0], 'k': key[1], 'f': key[2],
+            'rule': f'{key[0]}_k={key[1]}_f={key[2]}',
+            'n_filled': len(valid_idx),
+            'n_triggered': int(trig_c.sum()),
+            'base_total': round(float(base_y.sum()), 2),
+            'lock_total': round(float(y_c.sum()), 2),
+            'delta_total': round(float(d_y.sum()), 2),
+            'delta_mean_all': st_all['mean_per_trade'],
+            'delta_mean_triggered': round(float(d_y[trig_c].mean()), 2) if trig_c.sum() > 0 else 0.0,
+            'ci80_trade': st_all['ci80_trade'],
+            'ci95_trade': st_all['ci95_trade'],
+            'p_two': st_all['p_two'],
+            'jk_trade_min': jk_trade_min,
+            'jk_day_min': jk_day_min,
+            'halves': halves,
+            'eras': eras,
+            'p_rand_post_trigger': p_rand_exit,
+        }
+
+    cells = []
+    for aname, _, _ in arm_defs:
+        for k in PART_B_K_GRID:
+            for f in PART_B_F_GRID:
+                cells.append(_summarize_cell((aname, k, f), results[(aname, k, f)]))
+
+    dir_placebos = {}
+    if run_placebos and len(valid_idx) > 0:
+        for aname, mode, d_s in arm_defs:
+            arm_cells = [c for c in cells if c['arm'] == aname]
+            best_c = max(arm_cells, key=lambda c: c['delta_total'])
+            if best_c['n_triggered'] <= 0:
+                continue
+            rng = np.random.default_rng(SEED_B + 142 + (10 if aname == 'IMMEDIATE' else 20) + (1 if rth else 2))
+            dir_deltas = np.zeros(N_PLACEBO_B, dtype=float)
+            bk, bf = best_c['k'], best_c['f']
+            for idx_ev in valid_idx:
+                e = sess_events[idx_ev]
+                sp = spans[idx_ev]
+                sec, px, t_dec, t_close = sp['sec'], sp['px'], sp['t_dec'], sp['t_close']
+                adr = adr20_for_session(adr_map, sorted_adr_dates, e['date'])
+                trig_pts = max(bk * float(e['risk_pts']), ADR_FLOOR_MULT * adr if np.isfinite(adr) else 0.0)
+                t1_dist = abs(float(e['target']) - float(e['entry_price']))
+                for b_i in range(N_PLACEBO_B):
+                    s_rand = 1 if rng.random() < 0.5 else -1
+                    stop_r = float(e['entry_price']) - s_rand * float(e['risk_pts'])
+                    t1_r = float(e['entry_price']) + s_rand * t1_dist
+                    r0 = simulate_timed_profit_lock(sec, px, t_dec, t_close, s_rand, -1e9, 1e9, stop_r, band, rth=rth, mode='BASELINE', t1=t1_r)
+                    r1 = simulate_timed_profit_lock(sec, px, t_dec, t_close, s_rand, -1e9, 1e9, stop_r, band, rth=rth, trigger_pts=trig_pts, lock_frac=bf, mode=mode, t1=t1_r, delay_s=d_s)
+                    if r0['filled'] and r1['filled']:
+                        dir_deltas[b_i] += (float(r1['dollars']) - float(r0['dollars']))
+            dir_placebos[aname] = {
+                'rule': best_c['rule'],
+                'delta_total': best_c['delta_total'],
+                'n_draws': N_PLACEBO_B,
+                'mean_rand_dir_delta': round(float(dir_deltas.mean()), 2),
+                'p_obs_beats_rand_dir': round(float((dir_deltas >= best_c['delta_total']).mean()), 4),
+            }
+
+    return {
+        'session': session_name,
+        'n_events': len(sess_events),
+        'n_filled': len(valid_idx),
+        'base_total': round(float(base_y.sum()), 2),
+        'base_mean': round(float(base_y.mean()), 2) if len(base_y) else 0.0,
+        'cells': cells,
+        'dir_placebos': dir_placebos,
+    }
+
+
+def run_j142(data, payload):
+    """Run full J142 Amendment 5 (B11) evaluation across RTH & GLOBEX and Holm over family."""
+    events = payload['events']
+    avail = available_non_sealed_tick_dates()
+    adr_map = data['adr_map']
+    sorted_adr = data['sorted_adr_dates']
+
+    rth_res = eval_j142_session('RTH', [e for e in events if e['session'] == 'RTH'], adr_map, sorted_adr, avail_dates=avail, run_placebos=True)
+    glx_res = eval_j142_session('GLOBEX', [e for e in events if e['session'] == 'GLOBEX'], adr_map, sorted_adr, avail_dates=avail, run_placebos=True)
+
+    j142_cells = rth_res['cells'] + glx_res['cells']
+    p_j142 = [c['p_two'] for c in j142_cells]
+    holm_j142 = holm_adjust(p_j142)
+    for c, hp in zip(j142_cells, holm_j142):
+        c['holm_p_j142'] = hp
+
+    # Combined Holm across long_hold_profit_lock_20261127 (J138 22 + J139 60 + J142 24)
+    prior_p = []
+    j138_path = os.path.join(ROOT, 'reports', 'profit_capture_2026-11-27.json')
+    if os.path.exists(j138_path):
+        j138 = json.load(open(j138_path))
+        pb = j138.get('part_b', {})
+        for k in ('j119_ovn', 'firesim_ovn', 'firesim_poc'):
+            for c in pb.get(k, {}).get('cells', []):
+                prior_p.append(float(c['p_two']))
+        for c in pb.get('firesim_ovn_adr20', {}).get('cells', []):
+            prior_p.append(float(c['p_two']))
+        for c in pb.get('b2_landmark_insample', {}).values():
+            if isinstance(c, dict) and 'p_two' in c:
+                prior_p.append(float(c['p_two']))
+    j139_path = os.path.join(ROOT, 'reports', 'profit_capture_j139_2026-11-27.json')
+    if os.path.exists(j139_path):
+        j139 = json.load(open(j139_path))
+        for pname, pres in j139.get('results', {}).get('populations', {}).items():
+            if pres.get('meta', {}).get('counted'):
+                for c in pres.get('delayed_30m_cells', []):
+                    prior_p.append(float(c['p_two']))
+
+    all_p = prior_p + p_j142
+    holm_all = holm_adjust(all_p)
+    for c, hp in zip(j142_cells, holm_all[len(prior_p):]):
+        c['holm_p_family'] = hp
+
+    return {
+        'RTH': rth_res,
+        'GLOBEX': glx_res,
+        'j142_counted_tests': len(j142_cells),
+        'prior_family_tests': len(prior_p),
+        'total_family_tests': len(all_p),
+        'holm_min_j142': min(holm_j142) if holm_j142 else 1.0,
+        'holm_min_family': min(holm_all) if holm_all else 1.0,
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--parity', action='store_true')
@@ -2883,9 +3226,35 @@ def main():
     ap.add_argument('--run-j139', action='store_true')
     ap.add_argument('--j141-counts', action='store_true')
     ap.add_argument('--run-j141', action='store_true')
+    ap.add_argument('--j142-counts', action='store_true')
+    ap.add_argument('--run-j142', action='store_true')
     args = ap.parse_args()
 
     data = load_all_context(WINDOW_END)
+
+    if args.j142_counts or args.run_j142:
+        payload = load_j142_events()
+        counts = compute_j142_blind_counts(payload['events'], data['adr_map'], data['sorted_adr_dates'])
+        if args.j142_counts:
+            print('=== J142 STEP 1 & STEP 3: POPULATION & OUTCOME-BLIND COUNTS ===')
+            print(json.dumps({
+                'by_year_session': payload['by_year_session'],
+                'parity_vs_active_setups': payload['parity_vs_active_setups'],
+                'blind_counts': counts,
+            }, indent=2))
+            return
+        j142_out = {
+            'by_year_session': payload['by_year_session'],
+            'parity_vs_active_setups': payload['parity_vs_active_setups'],
+            'blind_counts': counts,
+            'results': run_j142(data, payload),
+        }
+        os.makedirs(os.path.join(ROOT, 'reports'), exist_ok=True)
+        out_path = os.path.join(ROOT, 'reports', 'profit_capture_j142_2026-11-27.json')
+        with open(out_path, 'w', encoding='utf-8') as fh:
+            json.dump(j142_out, fh, indent=2)
+        print(f'Wrote {out_path}')
+        return
 
     if args.j141_counts or args.run_j141:
         pops = build_j141_populations(data)

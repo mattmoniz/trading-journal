@@ -1,0 +1,1599 @@
+{
+  "by_year_session": {
+    "2023": {
+      "RTH": 20,
+      "GLOBEX": 7,
+      "RTH_DZ": 1,
+      "TOTAL": 27
+    },
+    "2024": {
+      "RTH": 35,
+      "GLOBEX": 12,
+      "RTH_DZ": 3,
+      "TOTAL": 47
+    },
+    "2025": {
+      "RTH": 10,
+      "GLOBEX": 9,
+      "RTH_DZ": 0,
+      "TOTAL": 19
+    },
+    "2026": {
+      "RTH": 15,
+      "GLOBEX": 4,
+      "RTH_DZ": 0,
+      "TOTAL": 19
+    }
+  },
+  "parity_vs_active_setups": {
+    "window": "2026-09-22..2026-11-25",
+    "live_rows": 37,
+    "replay_non_dz_rows": 10,
+    "matched": 5,
+    "in_live_only": [
+      {
+        "key": "2026-09-22 10:05:00|LONG",
+        "id": 124666,
+        "entry": 30925.25
+      },
+      {
+        "key": "2026-09-28 10:50:00|SHORT",
+        "id": 127155,
+        "entry": 30383.25
+      },
+      {
+        "key": "2026-10-02 09:10:00|LONG",
+        "id": 129966,
+        "entry": 31165.75
+      },
+      {
+        "key": "2026-10-02 10:25:00|LONG",
+        "id": 130098,
+        "entry": 31265.5
+      },
+      {
+        "key": "2026-10-05 13:55:00|LONG",
+        "id": 131175,
+        "entry": 31297.75
+      },
+      {
+        "key": "2026-10-14 09:05:00|SHORT",
+        "id": 134856,
+        "entry": 30573.5
+      },
+      {
+        "key": "2026-10-16 12:55:00|SHORT",
+        "id": 135786,
+        "entry": 29587
+      },
+      {
+        "key": "2026-10-19 10:25:00|LONG",
+        "id": 136183,
+        "entry": 29849.5
+      },
+      {
+        "key": "2026-10-19 11:25:00|LONG",
+        "id": 136299,
+        "entry": 29947.25
+      },
+      {
+        "key": "2026-10-22 05:10:00|SHORT",
+        "id": 140521,
+        "entry": 29434.5
+      },
+      {
+        "key": "2026-10-27 23:25:00|LONG",
+        "id": 147054,
+        "entry": 29915
+      },
+      {
+        "key": "2026-10-29 18:45:00|SHORT",
+        "id": 150697,
+        "entry": 29057.25
+      },
+      {
+        "key": "2026-11-03 01:15:00|SHORT",
+        "id": 153089,
+        "entry": 28077.75
+      },
+      {
+        "key": "2026-11-03 20:20:00|SHORT",
+        "id": 154741,
+        "entry": 27891
+      },
+      {
+        "key": "2026-11-06 04:40:00|LONG",
+        "id": 156639,
+        "entry": 27219.5
+      },
+      {
+        "key": "2026-11-10 22:25:00|LONG",
+        "id": 160210,
+        "entry": 28170
+      },
+      {
+        "key": "2026-11-11 01:00:00|LONG",
+        "id": 160435,
+        "entry": 28244.5
+      },
+      {
+        "key": "2026-11-11 03:45:00|LONG",
+        "id": 160658,
+        "entry": 28304.5
+      },
+      {
+        "key": "2026-11-11 06:25:00|LONG",
+        "id": 160738,
+        "entry": 28368
+      },
+      {
+        "key": "2026-11-16 01:25:00|SHORT",
+        "id": 168157,
+        "entry": 27665.5
+      },
+      {
+        "key": "2026-11-16 07:35:00|SHORT",
+        "id": 168235,
+        "entry": 27621.75
+      },
+      {
+        "key": "2026-11-16 10:15:00|SHORT",
+        "id": 168474,
+        "entry": 27438.25
+      },
+      {
+        "key": "2026-11-19 06:00:00|LONG",
+        "id": 174257,
+        "entry": 27758.75
+      },
+      {
+        "key": "2026-11-19 15:15:00|SHORT",
+        "id": 175613,
+        "entry": 26603.75
+      },
+      {
+        "key": "2026-11-20 04:45:00|SHORT",
+        "id": 176007,
+        "entry": 26177
+      },
+      {
+        "key": "2026-11-20 08:45:00|SHORT",
+        "id": 176073,
+        "entry": 26060.75
+      },
+      {
+        "key": "2026-11-20 10:55:00|SHORT",
+        "id": 176385,
+        "entry": 25941.75
+      },
+      {
+        "key": "2026-11-20 15:40:00|SHORT",
+        "id": 176778,
+        "entry": 25184.25
+      },
+      {
+        "key": "2026-11-24 21:55:00|SHORT",
+        "id": 181736,
+        "entry": 25937.5
+      },
+      {
+        "key": "2026-11-25 02:25:00|SHORT",
+        "id": 181870,
+        "entry": 25742.75
+      },
+      {
+        "key": "2026-11-25 07:10:00|SHORT",
+        "id": 182020,
+        "entry": 25485.25
+      },
+      {
+        "key": "2026-11-25 19:30:00|LONG",
+        "id": 185273,
+        "entry": 26215
+      }
+    ],
+    "in_replay_only": [
+      {
+        "key": "2026-10-02 09:15:00|LONG",
+        "session": "RTH",
+        "entry": 31165.75
+      },
+      {
+        "key": "2026-10-12 20:45:00|SHORT",
+        "session": "GLOBEX",
+        "entry": 30723.25
+      },
+      {
+        "key": "2026-10-14 10:15:00|SHORT",
+        "session": "RTH",
+        "entry": 30491.5
+      },
+      {
+        "key": "2026-10-14 11:50:00|SHORT",
+        "session": "RTH",
+        "entry": 30325
+      },
+      {
+        "key": "2026-10-16 13:00:00|SHORT",
+        "session": "RTH",
+        "entry": 29614.25
+      }
+    ],
+    "entry_diffs": 0,
+    "stop_diffs": 0,
+    "target_diffs": 0
+  },
+  "blind_counts": {
+    "RTH": {
+      "n_events": 80,
+      "n_eligible": 80,
+      "triggers_by_k": {
+        "1.0": 35,
+        "1.5": 25,
+        "2.0": 16
+      }
+    },
+    "GLOBEX": {
+      "n_events": 32,
+      "n_eligible": 32,
+      "triggers_by_k": {
+        "1.0": 15,
+        "1.5": 6,
+        "2.0": 4
+      }
+    }
+  },
+  "results": {
+    "RTH": {
+      "session": "RTH",
+      "n_events": 80,
+      "n_filled": 80,
+      "base_total": 6168.0,
+      "base_mean": 77.1,
+      "cells": [
+        {
+          "session": "RTH",
+          "arm": "IMMEDIATE",
+          "k": 1.0,
+          "f": 0.5,
+          "rule": "IMMEDIATE_k=1.0_f=0.5",
+          "n_filled": 80,
+          "n_triggered": 29,
+          "base_total": 6168.0,
+          "lock_total": 3446.0,
+          "delta_total": -2722.0,
+          "delta_mean_all": -34.02,
+          "delta_mean_triggered": -93.86,
+          "ci80_trade": [
+            -55.76,
+            -12.91
+          ],
+          "ci95_trade": [
+            -71.39,
+            -1.91
+          ],
+          "p_two": 0.033,
+          "jk_trade_min": -3059.5,
+          "jk_day_min": -3059.5,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 9,
+              "delta_total": -235.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 20,
+              "delta_total": -2487.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 19,
+              "delta_total": -1147.5,
+              "delta_mean": -17.65
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 10,
+              "delta_total": -1574.5,
+              "delta_mean": -104.97
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.462,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "IMMEDIATE",
+          "k": 1.0,
+          "f": 0.75,
+          "rule": "IMMEDIATE_k=1.0_f=0.75",
+          "n_filled": 80,
+          "n_triggered": 29,
+          "base_total": 6168.0,
+          "lock_total": 3071.0,
+          "delta_total": -3097.0,
+          "delta_mean_all": -38.71,
+          "delta_mean_triggered": -106.79,
+          "ci80_trade": [
+            -71.69,
+            -9.83
+          ],
+          "ci95_trade": [
+            -92.25,
+            1.16
+          ],
+          "p_two": 0.06,
+          "jk_trade_min": -3484.5,
+          "jk_day_min": -3484.5,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 9,
+              "delta_total": -335.5
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 20,
+              "delta_total": -2761.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 19,
+              "delta_total": -1120.0,
+              "delta_mean": -17.23
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 10,
+              "delta_total": -1977.0,
+              "delta_mean": -131.8
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.6,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "IMMEDIATE",
+          "k": 1.5,
+          "f": 0.5,
+          "rule": "IMMEDIATE_k=1.5_f=0.5",
+          "n_filled": 80,
+          "n_triggered": 20,
+          "base_total": 6168.0,
+          "lock_total": 4454.5,
+          "delta_total": -1713.5,
+          "delta_mean_all": -21.42,
+          "delta_mean_triggered": -85.67,
+          "ci80_trade": [
+            -36.58,
+            -7.36
+          ],
+          "ci95_trade": [
+            -45.88,
+            -2.48
+          ],
+          "p_two": 0.022,
+          "jk_trade_min": -1922.5,
+          "jk_day_min": -1922.5,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 7,
+              "delta_total": -44.5
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 13,
+              "delta_total": -1669.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 14,
+              "delta_total": -638.5,
+              "delta_mean": -9.82
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 6,
+              "delta_total": -1075.0,
+              "delta_mean": -71.67
+            }
+          },
+          "p_rand_post_trigger": 0.9,
+          "holm_p_j142": 0.357,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "IMMEDIATE",
+          "k": 1.5,
+          "f": 0.75,
+          "rule": "IMMEDIATE_k=1.5_f=0.75",
+          "n_filled": 80,
+          "n_triggered": 20,
+          "base_total": 6168.0,
+          "lock_total": 3547.0,
+          "delta_total": -2621.0,
+          "delta_mean_all": -32.76,
+          "delta_mean_triggered": -131.05,
+          "ci80_trade": [
+            -58.77,
+            -9.44
+          ],
+          "ci95_trade": [
+            -73.43,
+            -2.46
+          ],
+          "p_two": 0.029,
+          "jk_trade_min": -2865.0,
+          "jk_day_min": -2865.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 7,
+              "delta_total": -171.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 13,
+              "delta_total": -2450.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 14,
+              "delta_total": -527.5,
+              "delta_mean": -8.12
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 6,
+              "delta_total": -2093.5,
+              "delta_mean": -139.57
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.435,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "IMMEDIATE",
+          "k": 2.0,
+          "f": 0.5,
+          "rule": "IMMEDIATE_k=2.0_f=0.5",
+          "n_filled": 80,
+          "n_triggered": 14,
+          "base_total": 6168.0,
+          "lock_total": 5808.0,
+          "delta_total": -360.0,
+          "delta_mean_all": -4.5,
+          "delta_mean_triggered": -25.71,
+          "ci80_trade": [
+            -10.62,
+            2.48
+          ],
+          "ci95_trade": [
+            -14.93,
+            5.26
+          ],
+          "p_two": 0.4008,
+          "jk_trade_min": -569.0,
+          "jk_day_min": -569.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 4,
+              "delta_total": -3.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 10,
+              "delta_total": -357.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 9,
+              "delta_total": -100.0,
+              "delta_mean": -1.54
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 5,
+              "delta_total": -260.0,
+              "delta_mean": -17.33
+            }
+          },
+          "p_rand_post_trigger": 0.12,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "IMMEDIATE",
+          "k": 2.0,
+          "f": 0.75,
+          "rule": "IMMEDIATE_k=2.0_f=0.75",
+          "n_filled": 80,
+          "n_triggered": 14,
+          "base_total": 6168.0,
+          "lock_total": 4510.0,
+          "delta_total": -1658.0,
+          "delta_mean_all": -20.73,
+          "delta_mean_triggered": -118.43,
+          "ci80_trade": [
+            -40.36,
+            -3.3
+          ],
+          "ci95_trade": [
+            -52.61,
+            2.55
+          ],
+          "p_two": 0.1069,
+          "jk_trade_min": -1920.0,
+          "jk_day_min": -1920.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 4,
+              "delta_total": -23.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 10,
+              "delta_total": -1635.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 9,
+              "delta_total": -64.5,
+              "delta_mean": -0.99
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 5,
+              "delta_total": -1593.5,
+              "delta_mean": -106.23
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.8552,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "DELAYED_30M",
+          "k": 1.0,
+          "f": 0.5,
+          "rule": "DELAYED_30M_k=1.0_f=0.5",
+          "n_filled": 80,
+          "n_triggered": 29,
+          "base_total": 6168.0,
+          "lock_total": 3558.5,
+          "delta_total": -2609.5,
+          "delta_mean_all": -32.62,
+          "delta_mean_triggered": -89.98,
+          "ci80_trade": [
+            -53.76,
+            -12.11
+          ],
+          "ci95_trade": [
+            -69.9,
+            -2.2
+          ],
+          "p_two": 0.034,
+          "jk_trade_min": -2873.0,
+          "jk_day_min": -2873.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 9,
+              "delta_total": -235.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 20,
+              "delta_total": -2374.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 19,
+              "delta_total": -931.5,
+              "delta_mean": -14.33
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 10,
+              "delta_total": -1678.0,
+              "delta_mean": -111.87
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.462,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "DELAYED_30M",
+          "k": 1.0,
+          "f": 0.75,
+          "rule": "DELAYED_30M_k=1.0_f=0.75",
+          "n_filled": 80,
+          "n_triggered": 29,
+          "base_total": 6168.0,
+          "lock_total": 2866.0,
+          "delta_total": -3302.0,
+          "delta_mean_all": -41.27,
+          "delta_mean_triggered": -113.86,
+          "ci80_trade": [
+            -73.49,
+            -12.27
+          ],
+          "ci95_trade": [
+            -92.98,
+            -1.13
+          ],
+          "p_two": 0.045,
+          "jk_trade_min": -3565.5,
+          "jk_day_min": -3565.5,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 9,
+              "delta_total": -328.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 20,
+              "delta_total": -2974.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 19,
+              "delta_total": -1117.5,
+              "delta_mean": -17.19
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 10,
+              "delta_total": -2184.5,
+              "delta_mean": -145.63
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.495,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "DELAYED_30M",
+          "k": 1.5,
+          "f": 0.5,
+          "rule": "DELAYED_30M_k=1.5_f=0.5",
+          "n_filled": 80,
+          "n_triggered": 20,
+          "base_total": 6168.0,
+          "lock_total": 4440.5,
+          "delta_total": -1727.5,
+          "delta_mean_all": -21.59,
+          "delta_mean_triggered": -86.38,
+          "ci80_trade": [
+            -36.78,
+            -7.58
+          ],
+          "ci95_trade": [
+            -46.37,
+            -2.57
+          ],
+          "p_two": 0.019,
+          "jk_trade_min": -1913.0,
+          "jk_day_min": -1913.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 7,
+              "delta_total": -44.5
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 13,
+              "delta_total": -1683.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 14,
+              "delta_total": -696.5,
+              "delta_mean": -10.72
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 6,
+              "delta_total": -1031.0,
+              "delta_mean": -68.73
+            }
+          },
+          "p_rand_post_trigger": 0.905,
+          "holm_p_j142": 0.342,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "DELAYED_30M",
+          "k": 1.5,
+          "f": 0.75,
+          "rule": "DELAYED_30M_k=1.5_f=0.75",
+          "n_filled": 80,
+          "n_triggered": 20,
+          "base_total": 6168.0,
+          "lock_total": 3333.5,
+          "delta_total": -2834.5,
+          "delta_mean_all": -35.43,
+          "delta_mean_triggered": -141.72,
+          "ci80_trade": [
+            -61.59,
+            -12.16
+          ],
+          "ci95_trade": [
+            -77.46,
+            -4.69
+          ],
+          "p_two": 0.012,
+          "jk_trade_min": -3020.0,
+          "jk_day_min": -3020.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 7,
+              "delta_total": -131.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 13,
+              "delta_total": -2703.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 14,
+              "delta_total": -658.5,
+              "delta_mean": -10.13
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 6,
+              "delta_total": -2176.0,
+              "delta_mean": -145.07
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.228,
+          "holm_p_family": 0.72
+        },
+        {
+          "session": "RTH",
+          "arm": "DELAYED_30M",
+          "k": 2.0,
+          "f": 0.5,
+          "rule": "DELAYED_30M_k=2.0_f=0.5",
+          "n_filled": 80,
+          "n_triggered": 14,
+          "base_total": 6168.0,
+          "lock_total": 5903.5,
+          "delta_total": -264.5,
+          "delta_mean_all": -3.31,
+          "delta_mean_triggered": -18.89,
+          "ci80_trade": [
+            -8.84,
+            1.79
+          ],
+          "ci95_trade": [
+            -12.43,
+            3.48
+          ],
+          "p_two": 0.4688,
+          "jk_trade_min": -395.5,
+          "jk_day_min": -395.5,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 4,
+              "delta_total": -3.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 10,
+              "delta_total": -261.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 9,
+              "delta_total": 21.0,
+              "delta_mean": 0.32
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 5,
+              "delta_total": -285.5,
+              "delta_mean": -19.03
+            }
+          },
+          "p_rand_post_trigger": 0.075,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "RTH",
+          "arm": "DELAYED_30M",
+          "k": 2.0,
+          "f": 0.75,
+          "rule": "DELAYED_30M_k=2.0_f=0.75",
+          "n_filled": 80,
+          "n_triggered": 14,
+          "base_total": 6168.0,
+          "lock_total": 4133.0,
+          "delta_total": -2035.0,
+          "delta_mean_all": -25.44,
+          "delta_mean_triggered": -145.36,
+          "ci80_trade": [
+            -45.53,
+            -7.75
+          ],
+          "ci95_trade": [
+            -57.75,
+            -2.01
+          ],
+          "p_two": 0.021,
+          "jk_trade_min": -2166.0,
+          "jk_day_min": -2166.0,
+          "halves": {
+            "H1": {
+              "n": 40,
+              "n_trig": 4,
+              "delta_total": -23.0
+            },
+            "H2": {
+              "n": 40,
+              "n_trig": 10,
+              "delta_total": -2012.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 65,
+              "n_trig": 9,
+              "delta_total": -210.0,
+              "delta_mean": -3.23
+            },
+            "POST_SEAL": {
+              "n": 15,
+              "n_trig": 5,
+              "delta_total": -1825.0,
+              "delta_mean": -121.67
+            }
+          },
+          "p_rand_post_trigger": 1.0,
+          "holm_p_j142": 0.357,
+          "holm_p_family": 1.0
+        }
+      ],
+      "dir_placebos": {
+        "IMMEDIATE": {
+          "rule": "IMMEDIATE_k=2.0_f=0.5",
+          "delta_total": -360.0,
+          "n_draws": 200,
+          "mean_rand_dir_delta": -123.74,
+          "p_obs_beats_rand_dir": 0.855
+        },
+        "DELAYED_30M": {
+          "rule": "DELAYED_30M_k=2.0_f=0.5",
+          "delta_total": -264.5,
+          "n_draws": 200,
+          "mean_rand_dir_delta": -34.13,
+          "p_obs_beats_rand_dir": 0.86
+        }
+      }
+    },
+    "GLOBEX": {
+      "session": "GLOBEX",
+      "n_events": 32,
+      "n_filled": 32,
+      "base_total": 113.0,
+      "base_mean": 3.53,
+      "cells": [
+        {
+          "session": "GLOBEX",
+          "arm": "IMMEDIATE",
+          "k": 1.0,
+          "f": 0.5,
+          "rule": "IMMEDIATE_k=1.0_f=0.5",
+          "n_filled": 32,
+          "n_triggered": 13,
+          "base_total": 113.0,
+          "lock_total": 392.5,
+          "delta_total": 279.5,
+          "delta_mean_all": 8.73,
+          "delta_mean_triggered": 21.5,
+          "ci80_trade": [
+            -23.36,
+            43.97
+          ],
+          "ci95_trade": [
+            -35.05,
+            65.6
+          ],
+          "p_two": 0.8136,
+          "jk_trade_min": -119.5,
+          "jk_day_min": -518.5,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 4,
+              "delta_total": 20.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 9,
+              "delta_total": 259.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 11,
+              "delta_total": 533.0,
+              "delta_mean": 19.04
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 2,
+              "delta_total": -253.5,
+              "delta_mean": -63.38
+            }
+          },
+          "p_rand_post_trigger": 0.79,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "IMMEDIATE",
+          "k": 1.0,
+          "f": 0.75,
+          "rule": "IMMEDIATE_k=1.0_f=0.75",
+          "n_filled": 32,
+          "n_triggered": 13,
+          "base_total": 113.0,
+          "lock_total": 535.5,
+          "delta_total": 422.5,
+          "delta_mean_all": 13.2,
+          "delta_mean_triggered": 32.5,
+          "ci80_trade": [
+            -24.26,
+            54.6
+          ],
+          "ci95_trade": [
+            -34.93,
+            81.9
+          ],
+          "p_two": 0.7716,
+          "jk_trade_min": -71.0,
+          "jk_day_min": -564.5,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 4,
+              "delta_total": -62.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 9,
+              "delta_total": 484.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 11,
+              "delta_total": 582.0,
+              "delta_mean": 20.79
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 2,
+              "delta_total": -159.5,
+              "delta_mean": -39.88
+            }
+          },
+          "p_rand_post_trigger": 0.66,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "IMMEDIATE",
+          "k": 1.5,
+          "f": 0.5,
+          "rule": "IMMEDIATE_k=1.5_f=0.5",
+          "n_filled": 32,
+          "n_triggered": 5,
+          "base_total": 113.0,
+          "lock_total": -118.0,
+          "delta_total": -231.0,
+          "delta_mean_all": -7.22,
+          "delta_mean_triggered": -46.2,
+          "ci80_trade": [
+            -16.5,
+            0.72
+          ],
+          "ci95_trade": [
+            -25.1,
+            1.82
+          ],
+          "p_two": 0.4638,
+          "jk_trade_min": -251.0,
+          "jk_day_min": -251.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": 20.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 3,
+              "delta_total": -251.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": -231.0,
+              "delta_mean": -8.25
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 1,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.63,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "IMMEDIATE",
+          "k": 1.5,
+          "f": 0.75,
+          "rule": "IMMEDIATE_k=1.5_f=0.75",
+          "n_filled": 32,
+          "n_triggered": 5,
+          "base_total": 113.0,
+          "lock_total": -362.5,
+          "delta_total": -475.5,
+          "delta_mean_all": -14.86,
+          "delta_mean_triggered": -95.1,
+          "ci80_trade": [
+            -26.13,
+            -4.41
+          ],
+          "ci95_trade": [
+            -34.42,
+            -0.44
+          ],
+          "p_two": 0.035,
+          "jk_trade_min": -514.0,
+          "jk_day_min": -514.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": -13.5
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 3,
+              "delta_total": -462.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": -373.0,
+              "delta_mean": -13.32
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 1,
+              "delta_total": -102.5,
+              "delta_mean": -25.62
+            }
+          },
+          "p_rand_post_trigger": 0.99,
+          "holm_p_j142": 0.462,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "IMMEDIATE",
+          "k": 2.0,
+          "f": 0.5,
+          "rule": "IMMEDIATE_k=2.0_f=0.5",
+          "n_filled": 32,
+          "n_triggered": 4,
+          "base_total": 113.0,
+          "lock_total": 133.0,
+          "delta_total": 20.0,
+          "delta_mean_all": 0.62,
+          "delta_mean_triggered": 5.0,
+          "ci80_trade": [
+            0.0,
+            1.38
+          ],
+          "ci95_trade": [
+            0.0,
+            2.07
+          ],
+          "p_two": 0.001,
+          "jk_trade_min": 0.0,
+          "jk_day_min": 0.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": 20.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": 0.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": 20.0,
+              "delta_mean": 0.71
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 0,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.025,
+          "holm_p_j142": 0.024,
+          "holm_p_family": 0.084
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "IMMEDIATE",
+          "k": 2.0,
+          "f": 0.75,
+          "rule": "IMMEDIATE_k=2.0_f=0.75",
+          "n_filled": 32,
+          "n_triggered": 4,
+          "base_total": 113.0,
+          "lock_total": -185.5,
+          "delta_total": -298.5,
+          "delta_mean_all": -9.33,
+          "delta_mean_triggered": -74.62,
+          "ci80_trade": [
+            -17.69,
+            -1.62
+          ],
+          "ci95_trade": [
+            -23.04,
+            1.17
+          ],
+          "p_two": 0.09,
+          "jk_trade_min": -337.0,
+          "jk_day_min": -337.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": -13.5
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": -285.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": -298.5,
+              "delta_mean": -10.66
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 0,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.965,
+          "holm_p_j142": 0.81,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "DELAYED_30M",
+          "k": 1.0,
+          "f": 0.5,
+          "rule": "DELAYED_30M_k=1.0_f=0.5",
+          "n_filled": 32,
+          "n_triggered": 13,
+          "base_total": 113.0,
+          "lock_total": 654.5,
+          "delta_total": 541.5,
+          "delta_mean_all": 16.92,
+          "delta_mean_triggered": 41.65,
+          "ci80_trade": [
+            -12.77,
+            49.7
+          ],
+          "ci95_trade": [
+            -22.16,
+            70.25
+          ],
+          "p_two": 0.6847,
+          "jk_trade_min": 142.5,
+          "jk_day_min": -256.5,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 4,
+              "delta_total": 20.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 9,
+              "delta_total": 521.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 11,
+              "delta_total": 795.0,
+              "delta_mean": 28.39
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 2,
+              "delta_total": -253.5,
+              "delta_mean": -63.38
+            }
+          },
+          "p_rand_post_trigger": 0.54,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "DELAYED_30M",
+          "k": 1.0,
+          "f": 0.75,
+          "rule": "DELAYED_30M_k=1.0_f=0.75",
+          "n_filled": 32,
+          "n_triggered": 13,
+          "base_total": 113.0,
+          "lock_total": 634.5,
+          "delta_total": 521.5,
+          "delta_mean_all": 16.3,
+          "delta_mean_triggered": 40.12,
+          "ci80_trade": [
+            -20.79,
+            57.01
+          ],
+          "ci95_trade": [
+            -29.27,
+            83.95
+          ],
+          "p_two": 0.7306,
+          "jk_trade_min": 21.0,
+          "jk_day_min": -479.5,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 4,
+              "delta_total": -13.5
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 9,
+              "delta_total": 535.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 11,
+              "delta_total": 696.0,
+              "delta_mean": 24.86
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 2,
+              "delta_total": -174.5,
+              "delta_mean": -43.62
+            }
+          },
+          "p_rand_post_trigger": 0.57,
+          "holm_p_j142": 1.0,
+          "holm_p_family": 1.0
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "DELAYED_30M",
+          "k": 1.5,
+          "f": 0.5,
+          "rule": "DELAYED_30M_k=1.5_f=0.5",
+          "n_filled": 32,
+          "n_triggered": 5,
+          "base_total": 113.0,
+          "lock_total": 113.0,
+          "delta_total": 0.0,
+          "delta_mean_all": 0.0,
+          "delta_mean_triggered": 0.0,
+          "ci80_trade": [
+            0.0,
+            0.0
+          ],
+          "ci95_trade": [
+            0.0,
+            0.0
+          ],
+          "p_two": 0.001,
+          "jk_trade_min": 0.0,
+          "jk_day_min": 0.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": 0.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 3,
+              "delta_total": 0.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 1,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.01,
+          "holm_p_j142": 0.024,
+          "holm_p_family": 0.084
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "DELAYED_30M",
+          "k": 1.5,
+          "f": 0.75,
+          "rule": "DELAYED_30M_k=1.5_f=0.75",
+          "n_filled": 32,
+          "n_triggered": 5,
+          "base_total": 113.0,
+          "lock_total": -225.5,
+          "delta_total": -338.5,
+          "delta_mean_all": -10.58,
+          "delta_mean_triggered": -67.7,
+          "ci80_trade": [
+            -18.81,
+            -3.34
+          ],
+          "ci95_trade": [
+            -24.18,
+            0.0
+          ],
+          "p_two": 0.001,
+          "jk_trade_min": -338.5,
+          "jk_day_min": -338.5,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": -53.5
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 3,
+              "delta_total": -285.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": -338.5,
+              "delta_mean": -12.09
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 1,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.885,
+          "holm_p_j142": 0.024,
+          "holm_p_family": 0.084
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "DELAYED_30M",
+          "k": 2.0,
+          "f": 0.5,
+          "rule": "DELAYED_30M_k=2.0_f=0.5",
+          "n_filled": 32,
+          "n_triggered": 4,
+          "base_total": 113.0,
+          "lock_total": 113.0,
+          "delta_total": 0.0,
+          "delta_mean_all": 0.0,
+          "delta_mean_triggered": 0.0,
+          "ci80_trade": [
+            0.0,
+            0.0
+          ],
+          "ci95_trade": [
+            0.0,
+            0.0
+          ],
+          "p_two": 0.001,
+          "jk_trade_min": 0.0,
+          "jk_day_min": 0.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": 0.0
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": 0.0
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 0,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.04,
+          "holm_p_j142": 0.024,
+          "holm_p_family": 0.084
+        },
+        {
+          "session": "GLOBEX",
+          "arm": "DELAYED_30M",
+          "k": 2.0,
+          "f": 0.75,
+          "rule": "DELAYED_30M_k=2.0_f=0.75",
+          "n_filled": 32,
+          "n_triggered": 4,
+          "base_total": 113.0,
+          "lock_total": -184.0,
+          "delta_total": -297.0,
+          "delta_mean_all": -9.28,
+          "delta_mean_triggered": -74.25,
+          "ci80_trade": [
+            -17.09,
+            -1.47
+          ],
+          "ci95_trade": [
+            -22.19,
+            0.0
+          ],
+          "p_two": 0.001,
+          "jk_trade_min": -297.0,
+          "jk_day_min": -297.0,
+          "halves": {
+            "H1": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": -23.5
+            },
+            "H2": {
+              "n": 16,
+              "n_trig": 2,
+              "delta_total": -273.5
+            }
+          },
+          "eras": {
+            "PRE_SEAL": {
+              "n": 28,
+              "n_trig": 4,
+              "delta_total": -297.0,
+              "delta_mean": -10.61
+            },
+            "POST_SEAL": {
+              "n": 4,
+              "n_trig": 0,
+              "delta_total": 0.0,
+              "delta_mean": 0.0
+            }
+          },
+          "p_rand_post_trigger": 0.965,
+          "holm_p_j142": 0.024,
+          "holm_p_family": 0.084
+        }
+      ],
+      "dir_placebos": {
+        "IMMEDIATE": {
+          "rule": "IMMEDIATE_k=1.0_f=0.75",
+          "delta_total": 422.5,
+          "n_draws": 200,
+          "mean_rand_dir_delta": 585.26,
+          "p_obs_beats_rand_dir": 0.65
+        },
+        "DELAYED_30M": {
+          "rule": "DELAYED_30M_k=1.0_f=0.5",
+          "delta_total": 541.5,
+          "n_draws": 200,
+          "mean_rand_dir_delta": 502.71,
+          "p_obs_beats_rand_dir": 0.42
+        }
+      }
+    },
+    "j142_counted_tests": 24,
+    "prior_family_tests": 60,
+    "total_family_tests": 84,
+    "holm_min_j142": 0.024,
+    "holm_min_family": 0.084
+  }
+}

@@ -338,6 +338,53 @@ class TestProfitCapture(unittest.TestCase):
         self.assertAlmostEqual(r_imm['t_exit'], r_m0['t_exit'])
         self.assertAlmostEqual(r_imm['dollars'], r_m0['dollars'])
 
+    def test_j142_hold_parity_vs_bar_hold_within_slippage(self):
+        # Verify simulate_timed_profit_lock(BASELINE, t1=target) matches bar-hold P&L within 2*slip.
+        sec = np.array([1.0, 60.0, 120.0, 180.0, 240.0])
+        px = np.array([100.0, 105.0, 112.0, 108.0, 115.0])
+        band = FILLS.live_band(0.0)
+        slip = band.slip(True)
+        # Case 1: TIME_EXPIRED
+        r_time = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band, rth=True, mode='BASELINE', t1=150.0,
+        )
+        bar_hold_pnl = (115.0 - 100.0) * FILLS.DOLLARS_PER_POINT - FILLS.COMMISSION_RT
+        self.assertEqual(r_time['outcome'], 'TIME_EXPIRED')
+        self.assertLessEqual(abs(r_time['dollars'] - bar_hold_pnl), 2.0 * slip * FILLS.DOLLARS_PER_POINT + 1e-6)
+        # Case 2: TARGET_HIT
+        r_tgt = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band, rth=True, mode='BASELINE', t1=111.0,
+        )
+        bar_tgt_pnl = (111.0 - 100.0) * FILLS.DOLLARS_PER_POINT - FILLS.COMMISSION_RT
+        self.assertEqual(r_tgt['outcome'], 'TARGET_HIT')
+        self.assertLessEqual(abs(r_tgt['dollars'] - bar_tgt_pnl), slip * FILLS.DOLLARS_PER_POINT + 1e-6)
+
+    def test_j142_trail_lock_with_t1_never_loosens_and_poison_safe(self):
+        sec = np.array([1.0, 60.0, 120.0, 130.0, 140.0, 180.0])
+        px_a = np.array([100.0, 130.0, 122.0, 116.0, 114.0, 160.0])
+        px_b = np.array([100.0, 130.0, 122.0, 116.0, 114.0, 9999.0])
+        band = FILLS.live_band(0.0)
+        ra = PC.simulate_timed_profit_lock(
+            sec, px_a, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='TRAIL_LOCK', t1=150.0,
+        )
+        rb = PC.simulate_timed_profit_lock(
+            sec, px_b, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='TRAIL_LOCK', t1=150.0,
+        )
+        self.assertEqual(ra['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(ra['t_exit'], 140.0)
+        self.assertAlmostEqual(ra['dollars'], rb['dollars'])
+        self.assertAlmostEqual(ra['t_exit'], rb['t_exit'])
+
+    def test_j142_sealed_window_rejected(self):
+        with self.assertRaises(Exception):
+            PC.assert_non_sealed_and_pre_forward(['2025-05-17'], label='test_sealed')
+        with self.assertRaises(Exception):
+            PC.assert_non_sealed_and_pre_forward(['2026-06-14'], label='test_sealed_end')
+        with self.assertRaises(Exception):
+            PC.assert_non_sealed_and_pre_forward(['2026-11-27'], label='test_forward')
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)
