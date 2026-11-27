@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-266 documents · 516 looks since 2026-10-25 · 1543 claims since 2026-10-25
+267 documents · 519 looks since 2026-10-25 · 1546 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1431,6 +1431,12 @@ Pre-Registration: Triggered Standard-Deviation Time Exits (`sigma` of Hold Time 
 - Looks (1): #565 sigma_time_exit_20261126 (EXPLORE, 14 tests, 2026-11-26)
 - Claims: none recorded against this doc
 
+## SITUATION_DISCOVERY_PREREG_20261126
+Pre-Registration: Data-Driven Market-Mechanics Situation Discovery (Explore, User-Directed Search — J125)
+- Looks (1): #576 situation_discovery_20261126 (EXPLORE, 44 tests, 2026-11-26)
+- Claims (1):
+  - `situation_discovery_20261126` [day_block_bootstrap / PROVISIONAL]: EXPLORE DONE (J125, Look #576, 820150 causal minute states 2023-04-04..2025-05-16 + 2026-07-09..2026-11-25): outcome-blind DISCOVERY clustering selected RTH KMeans K=6 (ARI 0.6886) and GLX KMeans K=5 (ARI 0.9418). CONFIRM Part (a)
+
 ## TELL_BAR_SPEED_SKIP_FORWARD_PREREG_20261126
 Pre-registration: AMT tell bar-speed skip, forward shadow log (2026-11-26)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
@@ -1586,3 +1592,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #555 2026-11-25 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #566 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #567 2026-11-26 `ovn_orderflow_review_20261126` (EXPLORE, 4 tests) prereg: scripts/hydrogen_queue/job_J119_overnight_orderflow_review.md; script: scratch adhoc ovn_review.py (Claude); claim: none
+- #574 2026-11-26 `book_refill_20261126` (EXPLORE, 14 tests) prereg: docs/BOOK_REFILL_PREREG_20261126.md; script: scripts/book_refill/analyze_book_refill.py; claim: book_refill_20261126_explore_v1
+- #575 2026-11-26 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
