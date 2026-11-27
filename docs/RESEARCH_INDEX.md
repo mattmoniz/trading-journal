@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-271 documents · 532 looks since 2026-10-25 · 1549 claims since 2026-10-25
+271 documents · 541 looks since 2026-10-25 · 1551 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1474,8 +1474,10 @@ Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 
 ## PROFIT_CAPTURE_PREREG_20261127
 Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setups: prereg DRAFT (2026-11-27)
-- Looks (5): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #594 long_hold_profit_lock_20261127 (EXPLORE, 60 tests, 2026-11-27)
-- Claims: `slow_day_lock_20261127`, `long_hold_profit_lock_20261127`
+- Looks (10): #589 slow_day_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #590 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #591 slow_day_lock_20261127 (EXPLORE, 2 tests, 2026-11-27); #592 long_hold_profit_lock_20261127 (EXPLORE, 22 tests, 2026-11-27); #593 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #595 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #596 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #597 long_hold_profit_lock_20261127 (EXPLORE, 4 tests, 2026-11-27); #598 long_hold_profit_lock_20261127 (EXPLORE, 1 tests, 2026-11-27); #599 long_hold_profit_lock_20261127 (EXPLORE, 24 tests, 2026-11-27)
+- Claims (2):
+  - `slow_day_lock_20261127` [checked_underpowered_parked / PROVISIONAL]: EXPLORE SCREEN (J138, 2026-07-09..2026-11-25, look #591, row 206): CANT TELL YET -> PARKED (co-025). On 24 eligible slow days (MDE $799.40/trig day): A1 STOP_NEW_ONLY P75 (N_acted=5<20) +$414.00 vs B0 (H1 +$198.50, H2 $0.00, pass_
+  - `long_hold_profit_lock_20261127` [checked_explore_shadow_eligible / PROVISIONAL]: EXPLORE DONE (J138 #592, J139 #594, J141 #597; 2023-03-07..2025-05-16 + 2026-06-15..2026-11-25, row 207): CANT TELL YET on OVN immediate k=1.5 f=0.75 (+,256.50, p_rand_post=0.015, p_rand_dir=0.045, N_trig=13<20); DOESNT WORK on PO
 
 ## VX_500V_EXTREME_PREREG_20261127
 VX 500V extreme (ROC band break + bar-duration extreme, + book Ratio forward) as an NQ exit / trigger: prereg DRAFT (2026-11-27)
@@ -1620,3 +1622,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #584 2026-11-27 `j128_market_entry_collar` (EXPLORE, 12 tests) prereg: scratch/hydrogen_queue_reports/J128.md; script: scripts/fire_sim/j131_collar_lag_reestimate.py; claim: none
 - #585 2026-11-27 `tell_long_pause_review_20261127` (FORWARD, 2 tests) prereg: none (descriptive review; any rule change needs its own prereg + combined B0 replay); script: inline audit queries (Claude); claim: none
 - #588 2026-11-27 `profit_capture_ideas_20261127` (EXPLORE, 1 tests) prereg: none yet (descriptive; any rule gets a prereg + combined B0 replay, hr-073); script: inline audit query (Claude); claim: none
+- #594 2026-11-27 `long_hold_profit_lock_20261127` (EXPLORE, 60 tests) prereg: none; script: scripts/fire_sim/profit_capture.py --run-j139; claim: none

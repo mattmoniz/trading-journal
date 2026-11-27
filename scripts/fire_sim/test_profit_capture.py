@@ -261,6 +261,83 @@ class TestProfitCapture(unittest.TestCase):
         self.assertAlmostEqual(ra['t_exit'], rb['t_exit'])
         self.assertAlmostEqual(ra['dollars'], rb['dollars'])
 
+    def test_sigma_delayed_arming_never_earlier_than_sigma_condition(self):
+        # Long entry 100.0, stop 80.0, trigger 20.0, f=0.50, d_pts=10.0, sigma_m=0.50 (needs S >= 5.0 pts).
+        # t=60s: px=130 -> triggers (S=0.0, prev_close=130).
+        # t=120s: px=127 -> |127-130|=3.0 -> S=3.0, sigma=0.30 < 0.50 -> NOT armed yet!
+        # t=150s: px=105 (< 115 immediate lock, > 80 stop) -> must NOT stop out because not armed yet!
+        # t=180s: px=130 -> |130-127|=3.0 -> S=6.0, sigma=0.60 >= 0.50 -> ARMS at t=180s (peak=30, lock=115)!
+        # t=200s: px=114 (< 115) -> LOCK_STOP_HIT at t=200s.
+        sec = np.array([1.0, 60.0, 120.0, 150.0, 180.0, 200.0, 240.0])
+        px = np.array([100.0, 130.0, 127.0, 105.0, 130.0, 114.0, 150.0])
+        band = FILLS.live_band(0.0)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='SIGMA_DELAYED_TRAIL',
+            sigma_m=0.50, d_pts=10.0,
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_trigger'], 60.0)
+        self.assertAlmostEqual(res['t_arm'], 180.0)
+        self.assertAlmostEqual(res['t_exit'], 200.0)
+        self.assertTrue(res['lock_armed'])
+
+    def test_sigma_delayed_lock_never_loosens_cv035(self):
+        # t=60s: px=130 (trigger, peak=30). t=120s: px=135 (S=5 >= 0.5*10 -> arms at 120s, peak=35, lock=117.5).
+        # t=180s: px=125 (< peak 35 -> lock stays 117.5, does NOT loosen to 112.5).
+        # t=200s: px=116 (< 117.5, > 112.5) -> LOCK_STOP_HIT at 200s.
+        sec = np.array([1.0, 60.0, 120.0, 180.0, 200.0, 240.0])
+        px = np.array([100.0, 130.0, 135.0, 125.0, 116.0, 150.0])
+        band = FILLS.live_band(0.0)
+        res = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='SIGMA_DELAYED_TRAIL',
+            sigma_m=0.50, d_pts=10.0,
+        )
+        self.assertEqual(res['outcome'], 'LOCK_STOP_HIT')
+        self.assertAlmostEqual(res['t_arm'], 120.0)
+        self.assertAlmostEqual(res['t_exit'], 200.0)
+
+    def test_sigma_delayed_poison_future_bar(self):
+        # Shifting ticks AFTER exit at t=200s must not change t_trigger, t_arm, t_exit, or dollars.
+        sec = np.array([1.0, 60.0, 120.0, 180.0, 200.0, 240.0, 300.0])
+        px_a = np.array([100.0, 130.0, 127.0, 130.0, 114.0, 150.0, 160.0])
+        px_b = np.array([100.0, 130.0, 127.0, 130.0, 114.0, 9999.0, 1.0])
+        band = FILLS.live_band(0.0)
+        ra = PC.simulate_timed_profit_lock(
+            sec, px_a, 0.0, 360.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='SIGMA_DELAYED_TRAIL',
+            sigma_m=0.50, d_pts=10.0,
+        )
+        rb = PC.simulate_timed_profit_lock(
+            sec, px_b, 0.0, 360.0, 1, -1e9, 1e9, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='SIGMA_DELAYED_TRAIL',
+            sigma_m=0.50, d_pts=10.0,
+        )
+        self.assertAlmostEqual(ra['t_trigger'], rb['t_trigger'])
+        self.assertAlmostEqual(ra['t_arm'], rb['t_arm'])
+        self.assertAlmostEqual(ra['t_exit'], rb['t_exit'])
+        self.assertAlmostEqual(ra['dollars'], rb['dollars'])
+
+    def test_sigma_delayed_m0_parity_with_immediate_trail(self):
+        sec = np.array([1.0, 5.0, 60.0, 120.0, 140.0, 180.0])
+        px = np.array([100.0, 99.5, 130.0, 122.0, 114.0, 150.0])
+        band = FILLS.live_band(0.0)
+        r_imm = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, 99.0, 101.0, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='TRAIL_LOCK',
+        )
+        r_m0 = PC.simulate_timed_profit_lock(
+            sec, px, 0.0, 300.0, 1, 99.0, 101.0, 80.0, band,
+            rth=True, trigger_pts=20.0, lock_frac=0.50, mode='SIGMA_DELAYED_TRAIL',
+            sigma_m=0.0, d_pts=10.0,
+        )
+        self.assertEqual(r_imm['outcome'], r_m0['outcome'])
+        self.assertAlmostEqual(r_imm['entry'], r_m0['entry'])
+        self.assertAlmostEqual(r_imm['t_trigger'], r_m0['t_trigger'])
+        self.assertAlmostEqual(r_imm['t_exit'], r_m0['t_exit'])
+        self.assertAlmostEqual(r_imm['dollars'], r_m0['dollars'])
+
 
 if __name__ == '__main__':
     unittest.main(verbosity=2)

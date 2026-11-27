@@ -52,6 +52,7 @@ import fills as FILLS  # noqa: E402
 import fire_sim as MFS  # noqa: E402
 import flip_stale_engine as FSE  # noqa: E402
 import ovn_orderflow_full_review as OVN  # noqa: E402
+import sigma_time_engine as STE  # noqa: E402
 import simulate_fires as SF  # noqa: E402
 import switch_day_replay as SD  # noqa: E402
 import tournament as T  # noqa: E402
@@ -315,6 +316,8 @@ def simulate_timed_profit_lock(
     t1=None,
     delay_s=0.0,
     be_floor_during_delay=False,
+    sigma_m=None,
+    d_pts=None,
 ):
     """Simulate a TIMED_STOP_EXPIRY or STOP_TARGET_EXPIRY fire on session ticks (sec, px) with optional causal profit lock.
 
@@ -329,16 +332,28 @@ def simulate_timed_profit_lock(
         During [t_trigger, t_trigger + delay_s), stop is unchanged unless be_floor_during_delay=True (s2),
         which raises active_stop to entry + side * (COMMISSION_RT / DOLLARS_PER_POINT).
         At c >= t_trigger + delay_s, lock_stop = entry + side * (lock_frac * peak_fav_pts) arms and ratchets.
+      - 'SIGMA_DELAYED_TRAIL': J141 Amendment 3 (B10). Same trigger and floor-preserving lock as B6/B8,
+        but arms when sigma_elapsed since trigger >= sigma_m, where sigma_elapsed = S / d_pts and S is
+        the cumulative sum of |1-min close-to-close moves| strictly before each checkpoint (cv-118).
+        When sigma_m == 0, arms immediately at t_trigger (parity with TRAIL_LOCK).
       - 'LANDMARK_CLOSE': J113-style close at t_entry + landmark_s if causal 1-min open gain >= landmark_min_r * risk_pts.
     """
     ent = MFS._resolve_entry(sec, px, t_dec, t_close, side, entry_lo, entry_hi, band, rth)
     if ent is None:
-        return MFS._unfilled(extra={'triggered': False, 't_trigger': float('nan'), 'peak_fav_pts': 0.0, 'lock_armed': False})
+        return MFS._unfilled(extra={'triggered': False, 't_trigger': float('nan'), 't_arm': float('nan'), 'peak_fav_pts': 0.0, 'lock_armed': False})
     i_fill, iend, entry, fill_mode, slip, thr = ent
     has_t1 = t1 is not None and np.isfinite(float(t1))
     t1_val = float(t1) if has_t1 else None
 
-    if mode == 'BASELINE' or (mode in ('TRAIL_LOCK', 'DELAYED_TRAIL') and (trigger_pts is None or lock_frac is None)):
+    sigma_invalid = (
+        mode == 'SIGMA_DELAYED_TRAIL'
+        and (
+            sigma_m is None
+            or not math.isfinite(float(sigma_m))
+            or (float(sigma_m) > 0.0 and (d_pts is None or not math.isfinite(float(d_pts)) or float(d_pts) <= 0.0))
+        )
+    )
+    if mode == 'BASELINE' or (mode in ('TRAIL_LOCK', 'DELAYED_TRAIL', 'SIGMA_DELAYED_TRAIL') and (trigger_pts is None or lock_frac is None)) or sigma_invalid:
         w = px[i_fill + 1:iend]
         s_hit = np.flatnonzero(w <= stop) if side > 0 else np.flatnonzero(w >= stop)
         if has_t1:
@@ -362,7 +377,7 @@ def simulate_timed_profit_lock(
         return MFS._finalize_fill(
             sec, px, i_fill, j, side, entry, exit_px, fill_mode, outcome,
             contracts=contracts,
-            extra={'triggered': False, 't_trigger': float('nan'), 'peak_fav_pts': 0.0, 'lock_armed': False},
+            extra={'triggered': False, 't_trigger': float('nan'), 't_arm': float('nan'), 'peak_fav_pts': 0.0, 'lock_armed': False},
         )
 
     if mode == 'LANDMARK_CLOSE':
@@ -406,7 +421,7 @@ def simulate_timed_profit_lock(
             contracts=contracts, extra={'triggered': False, 't_trigger': float('nan'), 'peak_fav_pts': 0.0},
         )
 
-    # TRAIL_LOCK / DELAYED_TRAIL: causal 1-min checkpoints
+    # TRAIL_LOCK / DELAYED_TRAIL / SIGMA_DELAYED_TRAIL: causal 1-min checkpoints
     eff_delay_s = float(delay_s) if mode == 'DELAYED_TRAIL' else 0.0
     t_fill = float(sec[i_fill])
     t_end_eff = float(sec[min(iend, len(px) - 1)]) if iend > i_fill else t_fill
@@ -419,7 +434,10 @@ def simulate_timed_profit_lock(
     lock_armed = False
     be_armed = False
     t_trigger = float('nan')
+    t_arm = float('nan')
     peak_fav_pts = 0.0
+    s_since_trig = 0.0
+    prev_close_c = None
     cur_i = i_fill + 1
     be_px = entry + side * (FILLS.COMMISSION_RT / FILLS.DOLLARS_PER_POINT)
 
@@ -441,14 +459,14 @@ def simulate_timed_profit_lock(
             return MFS._finalize_fill(
                 sec, px, i_fill, j, side, entry, exit_px, fill_mode, outcome,
                 contracts=contracts,
-                extra={'triggered': triggered, 't_trigger': t_trigger, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
+                extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
             )
         if ft is not None:
             j = seg_start + ft
             return MFS._finalize_fill(
                 sec, px, i_fill, j, side, entry, t1_val, fill_mode, 'TARGET_HIT',
                 contracts=contracts,
-                extra={'triggered': triggered, 't_trigger': t_trigger, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
+                extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
             )
         return None
 
@@ -461,18 +479,38 @@ def simulate_timed_profit_lock(
                 return hit_res
             cur_i = i_ck
 
-        # Evaluate causal 1-min close at checkpoint c (using last tick <= c)
+        # Evaluate causal 1-min close at checkpoint c (using last tick <= c, strictly before next bar)
         idx_last = i_ck - 1
         if idx_last >= i_fill:
-            fav_c = side * (float(px[idx_last]) - entry)
+            close_c = float(px[idx_last])
+            fav_c = side * (close_c - entry)
             if fav_c > peak_fav_pts:
                 peak_fav_pts = fav_c
             if peak_fav_pts >= float(trigger_pts):
+                just_triggered = False
                 if not triggered:
                     triggered = True
                     t_trigger = float(c)
-                if float(c) >= t_trigger + eff_delay_s - 1e-9:
-                    lock_armed = True
+                    just_triggered = True
+                    s_since_trig = 0.0
+                    prev_close_c = close_c
+                elif prev_close_c is not None:
+                    s_since_trig += abs(close_c - prev_close_c)
+                    prev_close_c = close_c
+
+                if mode == 'SIGMA_DELAYED_TRAIL':
+                    if float(sigma_m) <= 0.0:
+                        arm_ok = True
+                    else:
+                        sigma_elapsed = s_since_trig / float(d_pts)
+                        arm_ok = lock_armed or (sigma_elapsed >= float(sigma_m) - 1e-12)
+                else:
+                    arm_ok = float(c) >= t_trigger + eff_delay_s - 1e-9
+
+                if arm_ok:
+                    if not lock_armed:
+                        lock_armed = True
+                        t_arm = float(c)
                     lock_px = entry + side * (float(lock_frac) * peak_fav_pts)
                     # Floor-preserving ratchet (cv-035): never loosen active_stop
                     if side > 0:
@@ -481,7 +519,7 @@ def simulate_timed_profit_lock(
                     else:
                         if lock_px < active_stop:
                             active_stop = lock_px
-                elif be_floor_during_delay:
+                elif be_floor_during_delay and (not just_triggered or mode == 'DELAYED_TRAIL'):
                     # s2 sensitivity: breakeven floor during delay window (entry + costs)
                     if (side > 0 and be_px > active_stop) or (side < 0 and be_px < active_stop):
                         active_stop = be_px
@@ -498,7 +536,7 @@ def simulate_timed_profit_lock(
     return MFS._finalize_fill(
         sec, px, i_fill, j, side, entry, exit_px, fill_mode, 'TIME_EXPIRED',
         contracts=contracts,
-        extra={'triggered': triggered, 't_trigger': t_trigger, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
+        extra={'triggered': triggered, 't_trigger': t_trigger, 't_arm': t_arm, 'peak_fav_pts': peak_fav_pts, 'lock_armed': lock_armed},
     )
 
 
@@ -2342,6 +2380,498 @@ def run_j139(data, pops):
     }
 
 
+# ---------------------------------------------------------------------------
+# J141 Amendment 3: B10 Sigma-Clock Delayed Trail
+# ---------------------------------------------------------------------------
+
+J141_M_GRID = (0.25, 0.50)
+J141_K = 1.5
+J141_F_GRID = (0.50, 0.75)
+
+
+def compute_j141_sigma_denoms(data, ovn_rec):
+    """Compute causal D(u, d) for J119 OVN (prior OVN nights only) and fire_sim OVN via sigma_time_engine."""
+    bar_idx = STE.build_vol_clock_bar_index(data['ctx']['bars'])
+    tick_cache = FSE.TickSessionCache()
+
+    # 1. J119 OVN causal D(u, d) from prior J119 OVN nights only
+    j119_base = build_j119_tick_baseline(ovn_rec)
+    j119_rows = []
+    for r in j119_base.itertuples():
+        d = str(r.eff_session_date)
+        open_us = store.session_open_utc_us(d)
+        t_ent = float(r.tick_t_entry)
+        t_ex = float(r.tick_t_exit)
+        side = int(r.dir_sign)
+        udir = 'OVERNIGHT_ORDERFLOW|LONG|GLX' if side > 0 else 'OVERNIGHT_ORDERFLOW|SHORT|GLX'
+        j119_rows.append({
+            'eff_session_date': d,
+            'session_date': d,
+            'sess': 'GLX',
+            'style_group': 'OVERNIGHT_ORDERFLOW',
+            'unit_dir': udir,
+            'filled_LIVE': bool(r.tick_filled),
+            't_entry_LIVE': t_ent,
+            't_exit_LIVE': t_ex,
+            'fired_ts': pd.Timestamp(FSE.sec_to_et_ns(open_us, t_ent)),
+            'exit_abs': pd.Timestamp(FSE.sec_to_et_ns(open_us, t_ex)),
+        })
+    j119_df = pd.DataFrame(j119_rows)
+    j119_days = sorted(j119_df['eff_session_date'].astype(str).unique().tolist())
+    j119_denom_raw = STE.compute_causal_vol_clock_denom_by_day(j119_df, j119_days, tick_cache, bar_idx)
+
+    # 2. fire_sim OVN causal D(u, d) from full fire_sim universe via sigma_time_engine
+    fs_denom_raw = STE.compute_causal_vol_clock_denom_by_day(data['fires'], data['all_days'], tick_cache, bar_idx)
+    return j119_denom_raw, fs_denom_raw
+
+
+def build_j141_populations(data):
+    """Build PRIMARY_J119_OVN and PRIMARY_FIRESIM_OVN specs with causal D(u, d) from sigma_time_engine."""
+    ovn_rec = OVN.reconstruct_non_sealed_ovn_orderflow(data['ctx'], data['lookups'], end_date=WINDOW_END)
+    j119_denom_raw, fs_denom_raw = compute_j141_sigma_denoms(data, ovn_rec)
+
+    j119_specs = []
+    for r in ovn_rec.itertuples():
+        d = str(r.eff_session_date)
+        side = int(r.dir_sign)
+        udir = 'OVERNIGHT_ORDERFLOW|LONG|GLX' if side > 0 else 'OVERNIGHT_ORDERFLOW|SHORT|GLX'
+        d_info = j119_denom_raw.get((udir, d), {})
+        j119_specs.append({
+            'session_date': d,
+            'eff_d': d,
+            't_dec': 6.0 * 3600.0,
+            't_close': 20.5 * 3600.0,
+            'side': side,
+            'entry_lo': -1e9,
+            'entry_hi': 1e9,
+            'entry_px_raw': float(r.entry_px),
+            'stop': float(r.entry_px) + side * FILLS.TICK - side * OVN.STOP_PTS_CALIBRATED,
+            'delay_s': 0.0,
+            'rth': False,
+            'risk_pts': OVN.STOP_PTS_CALIBRATED,
+            'era': str(r.era),
+            'unit_dir': udir,
+            'd_pts': d_info.get('d_pts'),
+            'd_src': d_info.get('src'),
+            'd_n_unit': d_info.get('n_unit', 0),
+        })
+
+    fires = data['fires']
+    hold_min = (
+        pd.to_datetime(fires['expires_at'], format='mixed', errors='coerce')
+        - pd.to_datetime(fires['fired_at'], format='mixed', errors='coerce')
+    ).dt.total_seconds().fillna(0.0) / 60.0
+    timed_mask = (
+        (fires['sim_exit_model'].astype(str) == 'TIMED_STOP_EXPIRY')
+        & (~data['bm'])
+        & (fires['filled_LIVE'] == True)
+        & (hold_min >= 60.0)
+    )
+    fs_ovn = fires[timed_mask & fires['setup_type'].astype(str).str.startswith('OVERNIGHT_ORDERFLOW_')]
+    fs_specs = []
+    for r in fs_ovn.itertuples():
+        d = str(r.session_date)
+        eff_d = str(r.eff_session_date)
+        open_us = store.session_open_utc_us(d)
+        t_dec_s = FSE._ts_to_session_sec(r.fired_at, open_us)
+        t_exp_s = FSE._ts_to_session_sec(r.expires_at, open_us) if pd.notna(r.expires_at) else MFS.session_close_sec(d)
+        t_close_s = min(t_exp_s, float(MFS.session_close_sec(d)))
+        e_lo, e_hi = FSE.entry_bounds_for_row(r)
+        side = 1 if int(r.is_long) == 1 else -1
+        delay_s = float(r.delay_s_LIVE) if pd.notna(r.delay_s_LIVE) else 15.0
+        risk_pts = abs(float(r.entry_LIVE) - float(r.stop_level))
+        udir = str(r.unit_dir)
+        d_info = fs_denom_raw.get((udir, eff_d), {})
+        fs_specs.append({
+            'fire_id': int(r.id),
+            'fire_idx': int(r.Index),
+            'session_date': d,
+            'eff_d': eff_d,
+            't_dec': t_dec_s,
+            't_close': t_close_s,
+            'side': side,
+            'entry_lo': e_lo,
+            'entry_hi': e_hi,
+            'entry_px_raw': float(r.entry_LIVE),
+            'stop': float(r.stop_level),
+            'delay_s': delay_s,
+            'rth': False,
+            'risk_pts': risk_pts,
+            'era': 'H1' if eff_d <= H1_END else 'H2',
+            'unit_dir': udir,
+            'd_pts': d_info.get('d_pts'),
+            'd_src': d_info.get('src'),
+            'd_n_unit': d_info.get('n_unit', 0),
+        })
+
+    return {
+        'PRIMARY_J119_OVN': j119_specs,
+        'PRIMARY_FIRESIM_OVN': fs_specs,
+    }
+
+
+def compute_j141_blind_counts(data, pops):
+    """Step 3: outcome-blind causal D(u, d) availability and trigger counts before outcomes."""
+    out = {}
+    adr_map = data['adr_map']
+    sorted_adr = data['sorted_adr_dates']
+    for pop_name, specs in pops.items():
+        d_vals = [float(tr['d_pts']) for tr in specs if tr['d_pts'] is not None]
+        n_trig_k15 = 0
+        for tr in specs:
+            tsess = store.load_session(tr['session_date'], 'NQ')
+            if tsess is None or len(tsess) == 0:
+                continue
+            sec, px = tsess['sec'].values, tsess['price'].values
+            band = FILLS.live_band(tr['delay_s'])
+            adr = adr20_for_session(adr_map, sorted_adr, tr['eff_d'])
+            trig_pts = max(J141_K * tr['risk_pts'], ADR_FLOOR_MULT * adr if np.isfinite(adr) else 0.0)
+            res = simulate_timed_profit_lock(
+                sec, px, tr['t_dec'], tr['t_close'], tr['side'],
+                tr['entry_lo'], tr['entry_hi'], tr['stop'], band,
+                rth=tr['rth'], trigger_pts=trig_pts, lock_frac=0.50, mode='TRAIL_LOCK',
+            )
+            if res['filled'] and res['triggered']:
+                n_trig_k15 += 1
+        out[pop_name] = {
+            'n_specs': len(specs),
+            'n_with_causal_d': len(d_vals),
+            'd_pts_median': round(float(np.median(d_vals)), 2) if d_vals else None,
+            'd_pts_min': round(float(np.min(d_vals)), 2) if d_vals else None,
+            'd_pts_max': round(float(np.max(d_vals)), 2) if d_vals else None,
+            'n_triggered_k15': n_trig_k15,
+        }
+    return out
+
+
+def eval_j141_population(pop_name, specs, adr_map, sorted_adr_dates, run_placebos=True):
+    """Evaluate BASELINE, IMMEDIATE (B6), DELAYED_30M (B8), and SIGMA_DELAYED (B10) on OVN."""
+    band_cache = {}
+    by_sess = defaultdict(list)
+    for idx, tr in enumerate(specs):
+        by_sess[tr['session_date']].append((idx, tr))
+
+    results = {'BASELINE': [None] * len(specs)}
+    for f in J141_F_GRID:
+        results[('IMMEDIATE', f)] = [None] * len(specs)
+        results[('DELAYED_30M', f)] = [None] * len(specs)
+        results[('SIGMA_M0_PARITY', f)] = [None] * len(specs)
+        for m in J141_M_GRID:
+            results[('SIGMA_DELAYED', m, f)] = [None] * len(specs)
+
+    for sess_d, items in sorted(by_sess.items()):
+        tsess = store.load_session(sess_d, 'NQ')
+        if tsess is None or len(tsess) == 0:
+            continue
+        sec, px = tsess['sec'].values, tsess['price'].values
+        for idx, tr in items:
+            band = band_cache.setdefault(tr['delay_s'], FILLS.live_band(tr['delay_s']))
+            r0 = simulate_timed_profit_lock(
+                sec, px, tr['t_dec'], tr['t_close'], tr['side'],
+                tr['entry_lo'], tr['entry_hi'], tr['stop'], band,
+                rth=tr['rth'], mode='BASELINE',
+            )
+            results['BASELINE'][idx] = r0
+            adr = adr20_for_session(adr_map, sorted_adr_dates, tr['eff_d'])
+            floor_pts = ADR_FLOOR_MULT * adr if np.isfinite(adr) else 0.0
+            trig_pts = max(J141_K * tr['risk_pts'], floor_pts)
+            for f in J141_F_GRID:
+                r_imm = simulate_timed_profit_lock(
+                    sec, px, tr['t_dec'], tr['t_close'], tr['side'],
+                    tr['entry_lo'], tr['entry_hi'], tr['stop'], band,
+                    rth=tr['rth'], trigger_pts=trig_pts, lock_frac=f, mode='TRAIL_LOCK',
+                )
+                r_d30 = simulate_timed_profit_lock(
+                    sec, px, tr['t_dec'], tr['t_close'], tr['side'],
+                    tr['entry_lo'], tr['entry_hi'], tr['stop'], band,
+                    rth=tr['rth'], trigger_pts=trig_pts, lock_frac=f, mode='DELAYED_TRAIL', delay_s=J139_DELAY_S,
+                )
+                r_m0 = simulate_timed_profit_lock(
+                    sec, px, tr['t_dec'], tr['t_close'], tr['side'],
+                    tr['entry_lo'], tr['entry_hi'], tr['stop'], band,
+                    rth=tr['rth'], trigger_pts=trig_pts, lock_frac=f, mode='SIGMA_DELAYED_TRAIL',
+                    sigma_m=0.0, d_pts=tr['d_pts'],
+                )
+                if r0['filled']:
+                    for rc in (r_imm, r_d30, r_m0):
+                        assert abs(rc['entry'] - r0['entry']) < 1e-9, f'Entry parity violation in {pop_name}'
+                    assert abs(r_m0['dollars'] - r_imm['dollars']) < 1e-9, f'm=0 parity violation in {pop_name}'
+                results[('IMMEDIATE', f)][idx] = r_imm
+                results[('DELAYED_30M', f)][idx] = r_d30
+                results[('SIGMA_M0_PARITY', f)][idx] = r_m0
+                for m in J141_M_GRID:
+                    r_sig = simulate_timed_profit_lock(
+                        sec, px, tr['t_dec'], tr['t_close'], tr['side'],
+                        tr['entry_lo'], tr['entry_hi'], tr['stop'], band,
+                        rth=tr['rth'], trigger_pts=trig_pts, lock_frac=f, mode='SIGMA_DELAYED_TRAIL',
+                        sigma_m=m, d_pts=tr['d_pts'],
+                    )
+                    if r0['filled']:
+                        assert abs(r_sig['entry'] - r0['entry']) < 1e-9, f'Entry parity violation in {pop_name}'
+                    results[('SIGMA_DELAYED', m, f)][idx] = r_sig
+
+    base_res = results['BASELINE']
+    valid_idx = [i for i, r in enumerate(base_res) if r is not None and r['filled']]
+    dates_v = [specs[i]['eff_d'] for i in valid_idx]
+    eras_v = [specs[i]['era'] for i in valid_idx]
+    base_y = np.array([base_res[i]['dollars'] for i in valid_idx], dtype=float)
+
+    def _summarize(label, res_list, do_rand_post=False):
+        y_c = np.array([res_list[i]['dollars'] for i in valid_idx], dtype=float)
+        trig_c = np.array([bool(res_list[i]['triggered']) for i in valid_idx], dtype=bool)
+        armed_c = np.array([bool(res_list[i].get('lock_armed', False)) for i in valid_idx], dtype=bool)
+        waits_min = [
+            (float(res_list[i]['t_arm']) - float(res_list[i]['t_trigger'])) / 60.0
+            for i in valid_idx
+            if res_list[i]['triggered'] and res_list[i].get('lock_armed') and math.isfinite(float(res_list[i].get('t_arm', float('nan'))))
+        ]
+        d_y = y_c - base_y
+        st_all = day_blocked_stats(dates_v, d_y, seed=SEED_B)
+        if len(d_y) > 1:
+            jk_trade_min = round(float(d_y.sum() - d_y[int(np.argmax(d_y))]), 2)
+            day_sums_jk = pd.Series(d_y).groupby(dates_v).sum()
+            jk_day_min = round(float(d_y.sum() - day_sums_jk.max()), 2) if len(day_sums_jk) > 1 else round(float(d_y.sum()), 2)
+        else:
+            jk_trade_min = round(float(d_y.sum()), 2)
+            jk_day_min = round(float(d_y.sum()), 2)
+
+        splits = {}
+        for era_name in sorted(set(eras_v)):
+            emask = np.array([e == era_name for e in eras_v])
+            if emask.any():
+                splits[era_name] = {
+                    'n': int(emask.sum()),
+                    'n_trig': int((trig_c & emask).sum()),
+                    'n_armed': int((armed_c & emask).sum()),
+                    'delta_total': round(float(d_y[emask].sum()), 2),
+                    'delta_mean': round(float(d_y[emask].mean()), 2),
+                }
+
+        p_rand_exit = None
+        if do_rand_post and trig_c.sum() > 0:
+            rng = np.random.default_rng(SEED_B)
+            trig_indices = [valid_idx[ii] for ii in range(len(valid_idx)) if trig_c[ii]]
+            by_s_trig = defaultdict(list)
+            for ii_t in trig_indices:
+                by_s_trig[specs[ii_t]['session_date']].append(ii_t)
+            rand_totals = np.zeros(N_PLACEBO_B, dtype=float)
+            for sd_t, idxs_t in sorted(by_s_trig.items()):
+                tsess = store.load_session(sd_t, 'NQ')
+                sec_s, px_s = tsess['sec'].values, tsess['price'].values
+                for ii_t in idxs_t:
+                    tr = specs[ii_t]
+                    t0 = float(res_list[ii_t]['t_trigger'])
+                    t1_ex = float(base_res[ii_t]['t_exit'])
+                    if t1_ex <= t0:
+                        continue
+                    band = band_cache[tr['delay_s']]
+                    slip = band.slip(tr['rth'])
+                    ent_px = float(base_res[ii_t]['entry'])
+                    y0 = float(base_res[ii_t]['dollars'])
+                    ts_rand = rng.uniform(t0, t1_ex, size=N_PLACEBO_B)
+                    idxs_r = np.clip(np.searchsorted(sec_s, ts_rand, side='left'), 0, len(px_s) - 1)
+                    ex_pxs = px_s[idxs_r] - tr['side'] * slip
+                    y_rands = (ex_pxs - ent_px) * tr['side'] * FILLS.DOLLARS_PER_POINT - FILLS.COMMISSION_RT
+                    rand_totals += (y_rands - y0)
+            p_rand_exit = round(float((rand_totals >= float(d_y.sum())).mean()), 4)
+
+        return {
+            'rule': label,
+            'n_filled': len(valid_idx),
+            'n_triggered': int(trig_c.sum()),
+            'n_armed': int(armed_c.sum()),
+            'wait_min_median': round(float(np.median(waits_min)), 1) if waits_min else None,
+            'wait_min_iqr': [round(float(np.percentile(waits_min, 25)), 1), round(float(np.percentile(waits_min, 75)), 1)] if waits_min else None,
+            'wait_min_range': [round(float(np.min(waits_min)), 1), round(float(np.max(waits_min)), 1)] if waits_min else None,
+            'base_total': round(float(base_y.sum()), 2),
+            'lock_total': round(float(y_c.sum()), 2),
+            'delta_total': round(float(d_y.sum()), 2),
+            'delta_mean_all': st_all['mean_per_trade'],
+            'delta_mean_triggered': round(float(d_y[trig_c].mean()), 2) if trig_c.sum() > 0 else 0.0,
+            'ci80_trade': st_all['ci80_trade'],
+            'ci95_trade': st_all['ci95_trade'],
+            'p_two': st_all['p_two'],
+            'jk_trade_min': jk_trade_min,
+            'jk_day_min': jk_day_min,
+            'p_rand_post_trigger': p_rand_exit,
+            'splits': splits,
+        }
+
+    imm_cells = [_summarize(f'IMMEDIATE_k={J141_K}_f={f}', results[('IMMEDIATE', f)], do_rand_post=run_placebos) for f in J141_F_GRID]
+    d30_cells = [_summarize(f'DELAYED_30M_k={J141_K}_f={f}', results[('DELAYED_30M', f)], do_rand_post=run_placebos) for f in J141_F_GRID]
+    sigma_cells = []
+    for m in J141_M_GRID:
+        for f in J141_F_GRID:
+            c = _summarize(f'SIGMA_m={m}_k={J141_K}_f={f}', results[('SIGMA_DELAYED', m, f)], do_rand_post=run_placebos)
+            c['m'] = m
+            c['k'] = J141_K
+            c['f'] = f
+            imm_ref = next(x for x in imm_cells if x['rule'].endswith(f'_f={f}'))
+            d30_ref = next(x for x in d30_cells if x['rule'].endswith(f'_f={f}'))
+            c['sigma_minus_immediate'] = round(c['delta_total'] - imm_ref['delta_total'], 2)
+            c['sigma_minus_delayed_30m'] = round(c['delta_total'] - d30_ref['delta_total'], 2)
+            sigma_cells.append(c)
+
+    # Randomized-direction placebo (200 seeds, cv-029) on best SIGMA_DELAYED cell
+    dir_placebo = None
+    if run_placebos and len(valid_idx) > 0:
+        best_s = max(sigma_cells, key=lambda c: c['delta_total'])
+        if best_s['n_triggered'] > 0:
+            rng = np.random.default_rng(SEED_B + 141)
+            dir_deltas = np.zeros(N_PLACEBO_B, dtype=float)
+            for sess_d, items in sorted(by_sess.items()):
+                tsess = store.load_session(sess_d, 'NQ')
+                if tsess is None or len(tsess) == 0:
+                    continue
+                sec_s, px_s = tsess['sec'].values, tsess['price'].values
+                for idx, tr in items:
+                    if idx not in valid_idx or tr['risk_pts'] < MIN_RISK_PTS:
+                        continue
+                    band = band_cache[tr['delay_s']]
+                    adr = adr20_for_session(adr_map, sorted_adr_dates, tr['eff_d'])
+                    trig_pts = max(J141_K * tr['risk_pts'], ADR_FLOOR_MULT * adr if np.isfinite(adr) else 0.0)
+                    for b_i in range(N_PLACEBO_B):
+                        s_rand = 1 if rng.random() < 0.5 else -1
+                        stop_r = float(tr['entry_px_raw']) + s_rand * FILLS.TICK - s_rand * tr['risk_pts']
+                        r0 = simulate_timed_profit_lock(sec_s, px_s, tr['t_dec'], tr['t_close'], s_rand, tr['entry_lo'], tr['entry_hi'], stop_r, band, rth=tr['rth'], mode='BASELINE')
+                        r1 = simulate_timed_profit_lock(
+                            sec_s, px_s, tr['t_dec'], tr['t_close'], s_rand, tr['entry_lo'], tr['entry_hi'], stop_r, band,
+                            rth=tr['rth'], trigger_pts=trig_pts, lock_frac=best_s['f'], mode='SIGMA_DELAYED_TRAIL',
+                            sigma_m=best_s['m'], d_pts=tr['d_pts'],
+                        )
+                        if r0['filled'] and r1['filled']:
+                            dir_deltas[b_i] += (float(r1['dollars']) - float(r0['dollars']))
+            dir_placebo = {
+                'rule': best_s['rule'],
+                'n_draws': N_PLACEBO_B,
+                'mean_rand_dir_delta': round(float(dir_deltas.mean()), 2),
+                'p_obs_beats_rand_dir': round(float((dir_deltas >= best_s['delta_total']).mean()), 4),
+            }
+
+    return {
+        'population': pop_name,
+        'n_filled': len(valid_idx),
+        'base_total': round(float(base_y.sum()), 2),
+        'immediate_cells': imm_cells,
+        'delayed_30m_cells': d30_cells,
+        'sigma_delayed_cells': sigma_cells,
+        'dir_placebo': dir_placebo,
+        '_sigma_results': {(m, f): results[('SIGMA_DELAYED', m, f)] for m in J141_M_GRID for f in J141_F_GRID},
+    }
+
+
+def run_j141(data, pops):
+    """Run J141 Amendment 3 (B10 sigma-clock delayed trail) on J119 OVN + fire_sim OVN + B0 cascade."""
+    adr_map = data['adr_map']
+    sorted_adr = data['sorted_adr_dates']
+
+    res_j119 = eval_j141_population('PRIMARY_J119_OVN', pops['PRIMARY_J119_OVN'], adr_map, sorted_adr, run_placebos=True)
+    res_fs = eval_j141_population('PRIMARY_FIRESIM_OVN', pops['PRIMARY_FIRESIM_OVN'], adr_map, sorted_adr, run_placebos=True)
+
+    # Holm over the 4 counted SIGMA_DELAYED cells on PRIMARY_J119_OVN (and 8 across both OVN pops)
+    j119_p = [c['p_two'] for c in res_j119['sigma_delayed_cells']]
+    j119_holm = holm_adjust(j119_p)
+    for c, hp in zip(res_j119['sigma_delayed_cells'], j119_holm):
+        c['holm_p_4cells'] = round(float(hp), 4)
+
+    all_p = j119_p + [c['p_two'] for c in res_fs['sigma_delayed_cells']]
+    all_holm = holm_adjust(all_p)
+    for c, hp in zip(res_fs['sigma_delayed_cells'], all_holm[4:]):
+        c['holm_p_8cells'] = round(float(hp), 4)
+
+    # Combined B0 cascade (hr-073) for PRIMARY_FIRESIM_OVN SIGMA_DELAYED cells
+    fires = data['fires']
+    all_days = data['all_days']
+    bm = data['bm']
+    scm = data['scm']
+    tc = FSE.TickSessionCache()
+    records = FSE.prepare_fire_records(fires, tc)
+    day_mask, day_reasons = T._compute_day_gate_and_reasons(fires, all_days, 's2', None)
+    prop_lim = T.DEFAULT_CHAMPION_SPEC.get('prop_risk_limit')
+    if prop_lim is not None:
+        udirs = fires['unit_dir'].astype(str).values
+        dates_f = fires['eff_session_date'].astype(str).values
+        for i in range(len(fires)):
+            st = data['us'].get((udirs[i], dates_f[i]))
+            if st and st['p95_loss'] > float(prop_lim) and day_mask[i]:
+                day_mask[i] = False
+                day_reasons[i] = 'PROP_RISK_CAP'
+    sig_cls = [scm.get(int(fid), 'NEUTRAL') for fid in fires['id'].astype(int).values]
+
+    def _run_b0_ov(ov_map):
+        mod_records = []
+        for rec in records:
+            r_copy = dict(rec)
+            if rec['id'] in ov_map:
+                ny, net_ns = ov_map[rec['id']]
+                r_copy['orig_y'] = ny
+                r_copy['et_exit_ns'] = net_ns
+                r_copy['orig_book_exit_ns'] = net_ns
+            mod_records.append(r_copy)
+        n = len(mod_records)
+        epnl = np.zeros(n, dtype=float)
+        tk = np.zeros(n, dtype=bool)
+        s_i = 0
+        while s_i < n:
+            d = mod_records[s_i]['eff_d']
+            e_i = s_i + 1
+            while e_i < n and mod_records[e_i]['eff_d'] == d:
+                e_i += 1
+            t_s, p_s, _, _, _, _ = FSE.simulate_session(
+                mod_records, s_i, e_i, day_mask, day_reasons, bm, sig_cls,
+                tc, None, mode='BASELINE',
+                use_offday=True, allow_demoted=False, exempt_frozen=True,
+                dll=T.DAILY_LOSS_LIMIT_USD,
+            )
+            tk[s_i:e_i] = t_s
+            epnl[s_i:e_i] = p_s
+            s_i = e_i
+        return tk, epnl
+
+    tk0, epnl0 = _run_b0_ov({})
+    b0_base_total = round(float(epnl0[tk0].sum()), 2)
+    b0_daily = pd.Series(epnl0).groupby(fires['eff_session_date'].astype(str)).sum().reindex(all_days, fill_value=0.0)
+    b0_base_pr = PR.race(b0_daily.values, n_paths=10000, horizon_days=250, block_days=5, floor=PR.ACCOUNT_FLOOR, target=PR.ACCOUNT_TARGET, seed=SEED_B)
+
+    cascades = []
+    fs_specs = pops['PRIMARY_FIRESIM_OVN']
+    sigma_res_map = res_fs.pop('_sigma_results')
+    res_j119.pop('_sigma_results', None)
+    for m in J141_M_GRID:
+        for f in J141_F_GRID:
+            res_list = sigma_res_map[(m, f)]
+            ov_map = {}
+            for idx_s, tr in enumerate(fs_specs):
+                r_s = res_list[idx_s]
+                if r_s is not None and r_s['filled'] and r_s['outcome'] == 'LOCK_STOP_HIT':
+                    open_us = store.session_open_utc_us(tr['session_date'])
+                    ov_map[int(tr['fire_id'])] = (
+                        float(r_s['dollars']),
+                        FSE.sec_to_et_ns(open_us, float(r_s['t_exit'])),
+                    )
+            tk_c, epnl_c = _run_b0_ov(ov_map)
+            c_tot = round(float(epnl_c[tk_c].sum()), 2)
+            daily_c = pd.Series(epnl_c).groupby(fires['eff_session_date'].astype(str)).sum().reindex(all_days, fill_value=0.0)
+            pr_c = PR.race(daily_c.values, n_paths=10000, horizon_days=250, block_days=5, floor=PR.ACCOUNT_FLOOR, target=PR.ACCOUNT_TARGET, seed=SEED_B)
+            cascades.append({
+                'rule': f'SIGMA_m={m}_k={J141_K}_f={f}',
+                'n_exits_changed': len(ov_map),
+                'b0_total': b0_base_total,
+                'cascade_total': c_tot,
+                'delta_b0': round(c_tot - b0_base_total, 2),
+                'pass_race_base': round(b0_base_pr['p_pass'], 4),
+                'pass_race_cascade': round(pr_c['p_pass'], 4),
+            })
+
+    return {
+        'PRIMARY_J119_OVN': res_j119,
+        'PRIMARY_FIRESIM_OVN': res_fs,
+        'b0_cascades': cascades,
+        'holm_min_4cells_j119': round(float(min(j119_holm)), 4),
+        'holm_min_8cells_both': round(float(min(all_holm)), 4),
+    }
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--parity', action='store_true')
@@ -2351,9 +2881,26 @@ def main():
     ap.add_argument('--all', action='store_true')
     ap.add_argument('--j139-counts', action='store_true')
     ap.add_argument('--run-j139', action='store_true')
+    ap.add_argument('--j141-counts', action='store_true')
+    ap.add_argument('--run-j141', action='store_true')
     args = ap.parse_args()
 
     data = load_all_context(WINDOW_END)
+
+    if args.j141_counts or args.run_j141:
+        pops = build_j141_populations(data)
+        pre = compute_j141_blind_counts(data, pops)
+        if args.j141_counts:
+            print('=== J141 STEP 3: CAUSAL D(u,d) & BLIND TRIGGER COUNTS ===')
+            print(json.dumps(pre, indent=2))
+            return
+        j141_out = {'pre_outcome': pre, 'results': run_j141(data, pops)}
+        os.makedirs(os.path.join(ROOT, 'reports'), exist_ok=True)
+        out_path = os.path.join(ROOT, 'reports', 'profit_capture_j141_2026-11-27.json')
+        with open(out_path, 'w', encoding='utf-8') as fh:
+            json.dump(j141_out, fh, indent=2)
+        print(f'Wrote {out_path}')
+        return
 
     if args.j139_counts or args.run_j139:
         pops = build_j139_populations(data)
