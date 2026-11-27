@@ -30,7 +30,7 @@ if not os.path.exists(store.TICKS) and os.path.exists(os.path.join(DATA_ROOT, 's
     store.TICKS = os.path.join(DATA_ROOT, 'scratch', 'msm', 'ticks')
 
 from fills import DOLLARS_PER_POINT, live_band  # noqa: E402
-from simulate_fires import _ts_to_session_sec, simulate_fire_by_model  # noqa: E402
+from simulate_fires import _ts_to_session_sec, simulate_fire_by_model, entry_bounds_for_row  # noqa: E402
 import switch_day_replay as SD  # noqa: E402
 import tournament as T  # noqa: E402
 
@@ -306,12 +306,7 @@ def prepare_fire_records(df, tick_cache):
         et_entry_ns = sec_to_et_ns(open_us, t_ent_s) if (filled and math.isfinite(t_ent_s)) else fired_ns
         et_exit_ns = sec_to_et_ns(open_us, t_ex_s) if (filled and math.isfinite(t_ex_s)) else fired_ns
 
-        st_str = str(r.setup_type)
-        if st_str.startswith('ODTE_ORB_'):
-            e_lo, e_hi = -1e9, 1e9
-        else:
-            e_lo = float(r.entry_zone_low)
-            e_hi = float(r.entry_zone_high)
+        e_lo, e_hi = entry_bounds_for_row(r)   # MARKET-entry fires get an open zone (2026-11-26 sim-fidelity fix; was ODTE_ORB_ only)
 
         side = 1 if int(r.is_long) == 1 else -1
         records[idx] = {

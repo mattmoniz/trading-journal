@@ -597,7 +597,7 @@ def select_later_entry_cohort(setup_type, session, sim_exit_model):
     st = str(setup_type)
     ses = str(session)
     model = str(sim_exit_model)
-    if st in AMT_TELL_SETUP_TYPES and ses == 'RTH' and model == 'TIMED_STOP_120M':
+    if st in AMT_TELL_SETUP_TYPES and ses == 'RTH' and model in ('TIMED_STOP_120M', 'TELL_DETECTOR_EXIT'):   # renamed 2026-11-26 (sim-fidelity fix)
         return 'AMT_TELL'
     if st in VACUUM_EXP_SETUP_TYPES and ses in ('RTH', 'GLOBEX') and model == 'TIMED_VOLBAR_30':
         return 'VACUUM_EXP'

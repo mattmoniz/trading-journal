@@ -255,7 +255,8 @@ def test_blind_mask_and_shrinkage():
         setup_names = {s['setup_type'] for s in lb['all']['setups']}
         check('blind_excluded_from_setups', 'IB_HIGH_FADE_SHORT' not in setup_names, setup_names)
         reg_names = {st for st, _ in load_sim_forward_test()}
-        check('blind_12_streams_always', len(reg_names) == 12 and len(lb['blind_streams']) == 12, len(lb['blind_streams']))
+        # was a literal 12; the registry grew to 13 (cv-129). Compare against the live SIM_FORWARD_TEST registry, never a hand-typed count.
+        check('blind_streams_always_match_registry', len(reg_names) >= 12 and len(lb['blind_streams']) == len(reg_names), (len(lb['blind_streams']), len(reg_names)))
         by_blind = {b['setup_type']: b for b in lb['blind_streams']}
         check('blind_all_names_present', set(by_blind.keys()) == reg_names, set(by_blind.keys()) ^ reg_names)
         check('blind_counts_only_5_and_0', by_blind['IB_HIGH_FADE_SHORT']['forward_fires'] == 5 and by_blind['STOP_SWEEP_LONG']['forward_fires'] == 0, by_blind)
@@ -1442,6 +1443,37 @@ def test_backfill_band_live_resumable_and_touches_only_live_cols():
             check(f'bf_matches_full_{col}', same, (a, b))
 
 
+def test_market_entry_and_tell_detector_exit_20261126():
+    """2026-11-26 sim-fidelity fix: (1) a MARKET-entry fire fills at the arrival tick even when price ran away from its zone
+    (the old LIMIT treatment waited for a free pullback or skipped the trade); (2) TELL_DETECTOR_EXIT exits at the tell's own decision time."""
+    from simulate_fires import entry_bounds, simulate_fire_by_model, MARKET_OPEN_ZONE
+    check('entry_bounds_limit', entry_bounds('PD_VAH_FADE_SHORT', 100.0, 101.0, 0) == (100.0, 101.0))
+    check('entry_bounds_market', entry_bounds('AMT_TELL_SHORT', 100.0, 101.0, 1) == MARKET_OPEN_ZONE)
+    check('entry_bounds_odte', entry_bounds('ODTE_ORB_LONG', 100.0, 101.0, None) == MARKET_OPEN_ZONE)
+    check('entry_bounds_nan_flag', entry_bounds('X_LONG', 100.0, 101.0, float('nan')) == (100.0, 101.0))
+    sec = np.arange(0.0, 20000.0, 10.0)
+    # SHORT at zone 20000; price runs DOWN (favorable... no: away for a LONG). Use a LONG at 20000 whose price is 20010 at arrival and never returns.
+    p = np.full(len(sec), 20010.0)
+    p[sec >= 9000.0] = 20060.0
+    lim = simulate_fire_by_model(sec, p, np.ones(len(sec)), 1000.0, 15000.0, +1, 20000.0, 20000.0, 19950.0, 25000.0, ZERO, 'TIMED_STOP_EXPIRY', rth=True)
+    check('limit_never_returns_unfilled', not lim['filled'], lim)
+    mkt = simulate_fire_by_model(sec, p, np.ones(len(sec)), 1000.0, 15000.0, +1, *MARKET_OPEN_ZONE, 19950.0, 25000.0, ZERO, 'TIMED_STOP_EXPIRY', rth=True)
+    check('market_fills_at_arrival', mkt['filled'] and mkt['entry'] == 20010.0 and mkt['t_entry'] == 1000.0, mkt)
+    # Tell exit: decision at 5000 s -> exits at 5000 (price 20010) even though it would run to 20060 later; None -> runs to t_close
+    te = simulate_fire_by_model(sec, p, np.ones(len(sec)), 1000.0, 15000.0, +1, *MARKET_OPEN_ZONE, 19950.0, 25000.0, ZERO, 'TELL_DETECTOR_EXIT', rth=True, tell_exit_s=5000.0)
+    check('tell_exit_at_decision', te['filled'] and te['t_exit'] == 5000.0 and te['exit'] == 20010.0, te)
+    tn = simulate_fire_by_model(sec, p, np.ones(len(sec)), 1000.0, 15000.0, +1, *MARKET_OPEN_ZONE, 19950.0, 25000.0, ZERO, 'TELL_DETECTOR_EXIT', rth=True, tell_exit_s=None)
+    check('tell_exit_unknown_falls_back_to_expiry', tn['filled'] and tn['t_exit'] == 15000.0 and tn['exit'] == 20060.0, tn)
+    # held past 120 min after a break (the case the old flat 120-min model cut): decision at 12000 s, > t_dec + 7200
+    tl = simulate_fire_by_model(sec, p, np.ones(len(sec)), 1000.0, 15000.0, +1, *MARKET_OPEN_ZONE, 19950.0, 25000.0, ZERO, 'TELL_DETECTOR_EXIT', rth=True, tell_exit_s=12000.0)
+    old = simulate_fire_by_model(sec, p, np.ones(len(sec)), 1000.0, 15000.0, +1, *MARKET_OPEN_ZONE, 19950.0, 25000.0, ZERO, 'TIMED_STOP_120M', rth=True)
+    check('tell_holds_past_120m', tl['exit'] == 20060.0 and old['t_exit'] == 8200.0, (tl, old))
+    # stop still wins before the decision
+    ps = p.copy(); ps[(sec >= 3000.0) & (sec < 3010.0)] = 19940.0
+    st = simulate_fire_by_model(sec, ps, np.ones(len(sec)), 1000.0, 15000.0, +1, *MARKET_OPEN_ZONE, 19950.0, 25000.0, ZERO, 'TELL_DETECTOR_EXIT', rth=True, tell_exit_s=12000.0)
+    check('tell_stop_before_decision', st['outcome'] == 'STOP_HIT' and st['t_exit'] == 3000.0, st)
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -1465,4 +1497,5 @@ if __name__ == '__main__':
     test_globex_b1_b3_and_v1_v4_hand_traced()
     test_live_headline_and_rs_bit_identity()
     test_backfill_band_live_resumable_and_touches_only_live_cols()
+    test_market_entry_and_tell_detector_exit_20261126()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

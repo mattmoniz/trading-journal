@@ -50,6 +50,7 @@ import events as EV
 import features_2g as F2G
 import fire_sim as FS
 import leaderboard as LB
+from simulate_fires import entry_bounds_for_row, tell_exit_for_row   # 2026-11-26 sim-fidelity fix (market entries, tell exits)
 
 if not os.path.exists(os.path.join(ROOT, 'node_modules')) and os.path.exists(os.path.join(DATA_ROOT, 'node_modules')):
     LB.ROOT = DATA_ROOT
@@ -538,29 +539,38 @@ def _simulate_fire_with_mtm(row, session_ticks, open_us, sess_close_s, band=None
     t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
     side = 1 if int(row.is_long) == 1 else -1
     exit_model = str(getattr(row, 'sim_exit_model', 'STOP_TARGET_EXPIRY'))
+    e_lo, e_hi = entry_bounds_for_row(row)
+
+    if exit_model == 'TELL_DETECTOR_EXIT':
+        te = tell_exit_for_row(row, open_us)
+        t_end = t_close if te is None else max(t_dec, min(t_close, te))
+        return FS.simulate_timed_fire(
+            sec, px, t_dec, t_end, side, e_lo, e_hi,
+            float(row.stop_level), band, rth=rth, contracts=1, return_mtm=True,
+        )
 
     if exit_model == 'TIMED_STOP_EXPIRY':
         return FS.simulate_timed_fire(
             sec, px, t_dec, t_close, side,
-            float(row.entry_zone_low), float(row.entry_zone_high),
+            e_lo, e_hi,
             float(row.stop_level), band, rth=rth, contracts=1, return_mtm=True,
         )
     if exit_model == 'TIMED_STOP_120M':
         return FS.simulate_timed_fire(
             sec, px, t_dec, min(t_close, t_dec + 7200.0), side,
-            float(row.entry_zone_low), float(row.entry_zone_high),
+            e_lo, e_hi,
             float(row.stop_level), band, rth=rth, contracts=1, return_mtm=True,
         )
     if exit_model == 'TIMED_VOLBAR_30':
         return FS.simulate_volbar_timed_fire(
             sec, px, size, t_dec, t_close, side,
-            float(row.entry_zone_low), float(row.entry_zone_high),
+            e_lo, e_hi,
             float(row.stop_level), band, vol_per_bar=500, hold_bars=30,
             rth=rth, contracts=1, return_mtm=True,
         )
     return FS.simulate_fire(
         sec, px, t_dec, t_close, side,
-        float(row.entry_zone_low), float(row.entry_zone_high),
+        e_lo, e_hi,
         float(row.stop_level), float(row.t1_level), band,
         rth=rth, contracts=1, return_mtm=True,
     )

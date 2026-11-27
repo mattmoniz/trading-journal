@@ -18,6 +18,8 @@ import { REAL_TRADE_FILTER, MTM_CLAUSE } from '../backtest_setup_status.mjs';
 import { getBetClass, inferStrategyFamily, resolveDirection, setupKind } from '../../server/config/setupTypes.js';
 import { stripToBaseLevel } from '../../server/config/setupDefinitions.js';
 import { SIM_FORWARD_TEST } from '../../server/services/setupEligibility.js';
+// 2026-11-26 sim-fidelity fix (J128 + user 'fix the simulator'): which fires live sends at MARKET comes from the REAL function (hr-022), not a copied list.
+import { wantsMarketEntry } from '../../server/services/sierraChart/orderSweep.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(HERE, '..', '..');
@@ -73,7 +75,10 @@ function classifySimExitModel(r) {
     return 'TIMED_STOP_EXPIRY';
   }
   if (st.startsWith('AMT_TELL_')) {
-    return 'TIMED_STOP_120M';
+    // 2026-11-26: was TIMED_STOP_120M (a flat 120-min exit), which is not the live rule: the tell exits on its detector's own decision
+    // (fade after the break / 120-min NO-BREAK timeout / 15:55 flatten), held to the close after a break. TELL_DETECTOR_EXIT exits at
+    // tell_exit_at (the decision bar of the book the live order followed, amtTellOrders.syncExits parity), stop from the tick path.
+    return 'TELL_DETECTOR_EXIT';
   }
   if (st.startsWith('VACUUM_EXP_')) {
     return 'TIMED_VOLBAR_30';
@@ -131,7 +136,8 @@ async function main() {
       entry_zone_high::float AS entry_zone_high,
       stop_level::float AS stop_level,
       t1_level::float AS t1_level,
-      price_at_detection::float AS price_at_detection
+      price_at_detection::float AS price_at_detection,
+      is_rth
     FROM active_setups
     WHERE trade_date BETWEEN $1 AND $2
       AND origin_status IN ('ACTIVE', 'SHADOW')
@@ -139,6 +145,23 @@ async function main() {
   `;
 
   const { rows } = await pool.query(sql, [args.from, args.to]);
+  // Tell exit DECISION time (a rule output like expires_at, no P&L), from the book the live order followed (amtTellOrders.syncExits):
+  // LINKED_C / LINKED_B -> that shadow book's close time (updated_at, as live uses), else the V1 trade's exit bar start.
+  // Fail-soft: if this role cannot read the tell tables, tell rows keep the old TIMED_STOP_120M model (no regression) and we say so.
+  const tellExit = new Map();
+  let tellExitAvailable = true;
+  try {
+    const t = await pool.query(`
+      SELECT t.active_setup_id AS id,
+             (CASE WHEN t.order_state IN ('LINKED_C', 'LINKED_B')
+                   THEN (SELECT sh.updated_at FROM tell_shadow_trades sh WHERE sh.tell_trade_id = t.id AND sh.book = RIGHT(t.order_state, 1) AND sh.status = 'CLOSED')
+                   WHEN t.status = 'CLOSED' THEN t.exit_bar_start END)::text AS tell_exit_at
+      FROM amt_tell_trades t WHERE t.active_setup_id IS NOT NULL AND t.trade_date BETWEEN $1 AND $2`, [args.from, args.to]);
+    for (const x of t.rows) tellExit.set(Number(x.id), x.tell_exit_at);
+  } catch (e) {
+    tellExitAvailable = false;
+    console.error(`[extract_fires] WARNING: cannot read tell exit decisions (${e.message}); AMT_TELL rows keep TIMED_STOP_120M. Fix: GRANT SELECT ON public.amt_tell_trades, public.tell_shadow_trades TO gemini_readonly`);
+  }
   await pool.end();
 
   const outRows = [];
@@ -179,7 +202,9 @@ async function main() {
       sim_forward_added_date: sft ? sft.addedDate : null,
       sim_forward_read_at: sft ? sft.readAt : null,
       sim_forward_prereg: sft ? sft.prereg : null,
-      sim_exit_model: classifySimExitModel(r),
+      sim_exit_model: (String(r.setup_type).startsWith('AMT_TELL_') && !tellExitAvailable) ? 'TIMED_STOP_120M' : classifySimExitModel(r),
+      wants_market_entry: wantsMarketEntry({ setup_type: r.setup_type, is_rth: r.is_rth }) ? 1 : 0,
+      tell_exit_at: tellExit.get(Number(r.id)) ?? null,
     });
   }
 
@@ -191,6 +216,7 @@ async function main() {
     'direction', 'is_long', 'entry_zone_low', 'entry_zone_high', 'stop_level', 't1_level',
     'price_at_detection', 'session', 'entry_kind', 'is_sim_forward',
     'sim_forward_added_date', 'sim_forward_read_at', 'sim_forward_prereg', 'sim_exit_model',
+    'wants_market_entry', 'tell_exit_at',
   ];
 
   for (const c of cols) {
@@ -211,7 +237,7 @@ async function main() {
   execFileSync(pyBin, [
     '-c',
     `import os, sys, pandas as pd
-df = pd.read_csv(sys.argv[1], dtype={'trade_date': str, 'session_date': str, 'fired_at': str, 'expires_at': str, 'sim_forward_added_date': str, 'sim_forward_prereg': str})
+df = pd.read_csv(sys.argv[1], dtype={'trade_date': str, 'session_date': str, 'fired_at': str, 'expires_at': str, 'sim_forward_added_date': str, 'sim_forward_prereg': str, 'tell_exit_at': str})
 tmp = sys.argv[2] + '.tmp'
 df.to_parquet(tmp, index=False)
 os.replace(tmp, sys.argv[2])`,
@@ -247,7 +273,7 @@ os.replace(tmp, sys.argv[2])`,
   }, null, 2));
 }
 
-main().catch((err) => {
+main().then(() => process.exit(0)).catch((err) => {   // explicit exit: the wantsMarketEntry import loads server modules that may hold handles
   console.error(err);
   process.exit(1);
 });

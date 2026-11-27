@@ -42,7 +42,7 @@ if MSM_DIR not in sys.path:
 import store
 
 Z_80 = 1.2815515655446004
-SIMULABLE_MODELS = {'STOP_TARGET_EXPIRY', 'TIMED_STOP_EXPIRY', 'TIMED_STOP_120M', 'TIMED_VOLBAR_30'}
+SIMULABLE_MODELS = {'STOP_TARGET_EXPIRY', 'TIMED_STOP_EXPIRY', 'TIMED_STOP_120M', 'TIMED_VOLBAR_30', 'TELL_DETECTOR_EXIT'}   # TELL_DETECTOR_EXIT: 2026-11-26 sim-fidelity fix
 
 APPROXIMATE_FAMILIES = {
     'POC_ROTATION_JOIN': {
@@ -791,7 +791,7 @@ def build_leaderboard(sim_path, live_gap_path=None, out_path=None, fires_path=No
         'generatedAt': datetime.datetime.now(datetime.timezone.utc).isoformat(timespec='seconds'),
         'headline_band': headline_band,
         'headline_fallback': headline_fallback,
-        'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model IN (STOP_TARGET_EXPIRY, TIMED_STOP_EXPIRY, TIMED_STOP_120M, TIMED_VOLBAR_30); blind SIM_FORWARD_TEST forward rows masked",
+        'filter': "is_cluster_primary AND REAL_TRADE_FILTER AND create_lag_min <= 5m AND valid_geometry AND sim_exit_model IN (STOP_TARGET_EXPIRY, TIMED_STOP_EXPIRY, TELL_DETECTOR_EXIT, TIMED_STOP_120M, TIMED_VOLBAR_30); blind SIM_FORWARD_TEST forward rows masked",
         'shrinkage_method': 'Normal-normal hierarchical EB with parent variance propagation; MARKET_MECHANICS: kind -> setup_family -> setup_type; LEVEL/STRUCTURE/OTHER: bet_class -> base_level -> setup_type; tau^2 by DerSimonian-Laird MoM >= 0; SE clustered by session_date',
         'gap_convention': 'live_gap = broker - sim (so reality ~ sim + gap); friction_adj_mean = shrunk_mean + median_gap (optional reference only)',
         'counts': {

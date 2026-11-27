@@ -32,6 +32,65 @@ SEALED_START = '2025-05-17'
 SEALED_END = '2026-06-14'
 BACKFILL_MIN = '2026-06-15'
 DEFAULT_LIVE_LAG = os.path.join(ROOT, 'scratch', 'fire_sim', 'live_lag.json')
+# 2026-11-26 sim-fidelity fix (J128 finding + user "fix the simulator"): rows are overwritten in place under the same SIM_VERSION (the outcomes
+# parquet and the DB table fire_sim_outcomes are keyed by (id, sim_version); a bump would double every fire). SIM_FIDELITY marks which rules priced a row.
+#  (1) MARKET entries: a fire live sends at MARKET (orderSweep.wantsMarketEntry, carried as fires.wants_market_entry) fills at the arrival tick + slip,
+#      not as a resting LIMIT that waits for a free pullback (J128: 82% of the -$10.69/trade 'market slippage' was this modelling gap).
+#  (2) AMT_TELL exits: TELL_DETECTOR_EXIT exits at the tell detector's own decision time (fires.tell_exit_at; fade / 120-min no-break / 15:55),
+#      not a flat 120 minutes that cut the trades the tell holds after a break (11-25: sim -$453 vs real +$155).
+SIM_FIDELITY = 'mkt_entry+tell_exit_20261126'
+MARKET_OPEN_ZONE = (-1e9, 1e9)   # cv-126: an open zone = a MARKET fill at the arrival tick
+
+
+def entry_bounds(setup_type, entry_zone_low, entry_zone_high, wants_market_entry=None):
+    """Entry zone the simulator should use: open (MARKET) for ODTE_ORB_ and any fire live sends at MARKET, else the fire's own zone."""
+    if str(setup_type).startswith('ODTE_ORB_'):
+        return MARKET_OPEN_ZONE
+    if wants_market_entry is not None and not (isinstance(wants_market_entry, float) and np.isnan(wants_market_entry)) and bool(int(wants_market_entry)):
+        return MARKET_OPEN_ZONE
+    return float(entry_zone_low), float(entry_zone_high)
+
+
+_FIRE_FLAGS = None
+
+
+def fire_flags(fires_path=None):
+    """{id: (wants_market_entry, tell_exit_at)} from fires.parquet, loaded once: for consumers whose rows do not carry the columns."""
+    global _FIRE_FLAGS
+    if _FIRE_FLAGS is None:
+        fp = fires_path or os.path.join(ROOT, 'scratch', 'fire_sim', 'fires.parquet')
+        import pyarrow.parquet as pq
+        cols = [c for c in ('id', 'wants_market_entry', 'tell_exit_at') if c in pq.read_schema(fp).names] if os.path.exists(fp) else []
+        if 'wants_market_entry' not in cols:
+            raise RuntimeError(f'{fp} has no wants_market_entry column: re-run scripts/fire_sim/extract_fires.mjs (2026-11-26 sim-fidelity fix)')
+        f = pd.read_parquet(fp, columns=cols).drop_duplicates(subset=['id'])
+        te = f['tell_exit_at'] if 'tell_exit_at' in f.columns else pd.Series([None] * len(f))
+        _FIRE_FLAGS = {int(i): (w, t) for i, w, t in zip(f['id'], f['wants_market_entry'], te)}
+    return _FIRE_FLAGS
+
+
+def entry_bounds_for_row(row):
+    """entry_bounds() for any row with id / setup_type / entry_zone_low / entry_zone_high; the market flag comes from the row or fires.parquet."""
+    g = (lambda k: row.get(k)) if hasattr(row, 'get') else (lambda k: getattr(row, k, None))
+    w = g('wants_market_entry')
+    if w is None or (isinstance(w, float) and np.isnan(w)):
+        w = fire_flags().get(int(g('id')), (None, None))[0]
+    return entry_bounds(g('setup_type'), g('entry_zone_low'), g('entry_zone_high'), w)
+
+
+def tell_exit_for_row(row, open_us):
+    g = (lambda k: row.get(k)) if hasattr(row, 'get') else (lambda k: getattr(row, k, None))
+    t = g('tell_exit_at')
+    if t is None or (isinstance(t, float) and np.isnan(t)):
+        t = fire_flags().get(int(g('id')), (None, None))[1]
+    return tell_exit_session_sec(t, open_us)
+
+
+def tell_exit_session_sec(tell_exit_at, open_us):
+    """Session-seconds of the tell detector's exit decision, or None when unknown (open / unlinked row -> falls back to the row's expiry)."""
+    if tell_exit_at is None or (isinstance(tell_exit_at, float) and np.isnan(tell_exit_at)) or str(tell_exit_at) in ('', 'nan', 'None', 'NaT'):
+        return None
+    return _ts_to_session_sec(str(tell_exit_at), open_us)
 
 BAND_ALIASES = {
     'R': 'R',
@@ -76,8 +135,11 @@ def load_lag_classification(setup_types):
     return json.loads(r.stdout.strip().splitlines()[-1])
 
 
-def simulate_fire_by_model(sec, px, size, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, band, exit_model, rth=True):
+def simulate_fire_by_model(sec, px, size, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, band, exit_model, rth=True, tell_exit_s=None):
     """Dispatch a single fire to the appropriate fire_sim engine for its sim_exit_model."""
+    if exit_model == 'TELL_DETECTOR_EXIT':
+        t_end = t_close if tell_exit_s is None else max(t_dec, min(t_close, float(tell_exit_s)))
+        return simulate_timed_fire(sec, px, t_dec, t_end, side, entry_lo, entry_hi, stop, band, rth=rth)
     if exit_model == 'TIMED_STOP_EXPIRY':
         return simulate_timed_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, stop, band, rth=rth)
     if exit_model == 'TIMED_STOP_120M':
@@ -264,6 +326,7 @@ def run_sim(
                 'sim_exit_model': str(r.sim_exit_model) if hasattr(r, 'sim_exit_model') and pd.notna(r.sim_exit_model) else 'STOP_TARGET_EXPIRY',
                 'valid_geometry': bool(valid_geom),
                 'sim_version': SIM_VERSION,
+                'sim_fidelity': SIM_FIDELITY,
                 'simulated_at': now_iso,
             }
 
@@ -292,11 +355,8 @@ def run_sim(
                 side = 1 if int(r.is_long) == 1 else -1
                 exit_model = rec['sim_exit_model']
 
-                st_str = str(r.setup_type)
-                if st_str.startswith('ODTE_ORB_'):
-                    entry_lo, entry_hi = -1e9, 1e9
-                else:
-                    entry_lo, entry_hi = float(r.entry_zone_low), float(r.entry_zone_high)
+                entry_lo, entry_hi = entry_bounds(r.setup_type, r.entry_zone_low, r.entry_zone_high, getattr(r, 'wants_market_entry', None))
+                tell_exit_s = tell_exit_session_sec(getattr(r, 'tell_exit_at', None), open_us)
 
                 for tag in bands_norm:
                     band = live_band(live_delay_s) if tag == 'LIVE' else static_bands[tag]
@@ -304,7 +364,7 @@ def run_sim(
                         sec, px, size, t_dec, t_close, side,
                         entry_lo, entry_hi,
                         float(r.stop_level), float(r.t1_level),
-                        band, exit_model, rth=rth,
+                        band, exit_model, rth=rth, tell_exit_s=tell_exit_s,
                     )
                     rec[f'filled_{tag}'] = bool(res['filled'])
                     rec[f'fill_mode_{tag}'] = res['fill_mode']
@@ -502,11 +562,13 @@ def backfill_live_band(
                 t_close = min(t_exp, float(store.RTH_CLOSE_S)) if rth else min(t_exp, float(sess_close_s))
                 side = 1 if int(f_row['is_long']) == 1 else -1
                 exit_model = str(row['sim_exit_model']) if pd.notna(row['sim_exit_model']) else 'STOP_TARGET_EXPIRY'
+                b_lo, b_hi = entry_bounds(row['setup_type'], f_row['entry_zone_low'], f_row['entry_zone_high'], f_row.get('wants_market_entry'))
                 res = simulate_fire_by_model(
                     sec, px, size, t_dec, t_close, side,
-                    float(f_row['entry_zone_low']), float(f_row['entry_zone_high']),
+                    b_lo, b_hi,
                     float(f_row['stop_level']), float(f_row['t1_level']),
                     live_band(live_delay_s), exit_model, rth=rth,
+                    tell_exit_s=tell_exit_session_sec(f_row.get('tell_exit_at'), open_us),
                 )
                 df_out.at[row_idx, 'filled_LIVE'] = bool(res['filled'])
                 df_out.at[row_idx, 'fill_mode_LIVE'] = res['fill_mode']
