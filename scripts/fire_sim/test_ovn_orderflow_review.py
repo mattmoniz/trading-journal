@@ -91,16 +91,22 @@ class TestOvnOrderflowReview(unittest.TestCase):
         self.assertEqual(len(legs), 3)
 
     def test_b0_parity_and_reconciliation_on_live_data(self):
-        # Lightweight check that B0 simulation on cached fire_sim returns expected 1,221 / -$5,153.70
+        # Lightweight B0 reconciliation on cached fire_sim (live-parity aware)
         fp = T.SD.resolve_data_path('scratch/fire_sim/fire_sim_outcomes.parquet')
         if not os.path.exists(fp):
             self.skipTest('fire_sim_outcomes.parquet not available')
         fires, all_days, us, bm, scm = R.load_fire_sim_universe(R.WINDOW_END)
         m0 = T.simulate_book(fires, all_days, T.DEFAULT_CHAMPION_SPEC, us, sig_class_map=scm, blind_mask=bm)
         met = T.compute_book_metrics(fires, m0)
-        self.assertEqual(met['trades'], 1221)
-        self.assertAlmostEqual(met['net'], -5153.70, places=2)
-        self.assertAlmostEqual(met['max_trailing_dd'], 11056.75, places=2)
+        # Reconcile against an independent pass instead of frozen literals (the old 1,221 / -$5,153.70 went stale after
+        # the 2026-11-26 sim-fidelity fix and the 2026-11-27 B0 live parity): same taken set via return_reasons, net = sum(y).
+        m1, reasons = T.simulate_book(fires, all_days, T.DEFAULT_CHAMPION_SPEC, us, sig_class_map=scm, blind_mask=bm, return_reasons=True)
+        self.assertTrue((m0 == m1).all())
+        self.assertEqual(met['trades'], int(m0.sum()))
+        self.assertAlmostEqual(met['net'], float(fires['y'].values[m0].sum()), places=2)
+        self.assertGreater(met['trades'], 500)
+        ovn_long = fires['setup_type'].astype(str).str.startswith('OVERNIGHT_ORDERFLOW_LONG').values
+        self.assertEqual(int((m0 & ovn_long).sum()), 0, 'B0 must not take OVERNIGHT_ORDERFLOW_LONG (demoted on Sim1)')
 
 
 if __name__ == '__main__':

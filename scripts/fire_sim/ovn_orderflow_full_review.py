@@ -337,6 +337,21 @@ def load_causal_context_tables(sealed_confirm=False):
     return {'iv_v2': iv_piv, 'acd': acd_df, 'bars': bars_df}
 
 
+def vix1d_vix_tercile_v2(iv_dates, ratios, eff_d):
+    """Causal v2 VIX1D/VIX state for a session: latest close strictly BEFORE eff_d vs its 60 strictly prior closes.
+    Shared by build_causal_lookup_maps (research) and scripts/fire_sim/ovn_lock_forward.py (forward tracker), hr-022."""
+    d = str(eff_d)[:10]
+    pos = int(np.searchsorted(iv_dates, d, side='left'))
+    if pos < 61:
+        return {'vix1d_vix_ratio_v2': None, 'vix1d_vix_pct60_v2': None, 'vix1d_vix_tercile_v2': 'UNKNOWN', 'vix1d_high_v2': 0.0}
+    cur = float(ratios[pos - 1])
+    tail = ratios[pos - 61:pos - 1]
+    pct = float(np.mean(tail < cur))
+    terc = 'LOW_LT33' if pct < (1.0 / 3.0) else ('MID_33_67' if pct < (2.0 / 3.0) else 'HIGH_GT67')
+    hi = 1.0 if pct >= (2.0 / 3.0) else 0.0
+    return {'vix1d_vix_ratio_v2': round(cur, 4), 'vix1d_vix_pct60_v2': round(pct, 4), 'vix1d_vix_tercile_v2': terc, 'vix1d_high_v2': hi}
+
+
 def build_causal_lookup_maps(ctx):
     """Build strictly causal v2 VIX1D/VIX terciles, prior day_type, and per-era 20d range-so-far z."""
     iv_v2 = ctx['iv_v2']
@@ -346,16 +361,7 @@ def build_causal_lookup_maps(ctx):
     ratios = (joined['VIX1D'] / joined['VIX']).values.astype(float)
 
     def vix_info_for_session(eff_d):
-        d = str(eff_d)[:10]
-        pos = int(np.searchsorted(iv_dates, d, side='left'))
-        if pos < 61:
-            return {'vix1d_vix_ratio_v2': None, 'vix1d_vix_pct60_v2': None, 'vix1d_vix_tercile_v2': 'UNKNOWN', 'vix1d_high_v2': 0.0}
-        cur = float(ratios[pos - 1])
-        tail = ratios[pos - 61:pos - 1]
-        pct = float(np.mean(tail < cur))
-        terc = 'LOW_LT33' if pct < (1.0 / 3.0) else ('MID_33_67' if pct < (2.0 / 3.0) else 'HIGH_GT67')
-        hi = 1.0 if pct >= (2.0 / 3.0) else 0.0
-        return {'vix1d_vix_ratio_v2': round(cur, 4), 'vix1d_vix_pct60_v2': round(pct, 4), 'vix1d_vix_tercile_v2': terc, 'vix1d_high_v2': hi}
+        return vix1d_vix_tercile_v2(iv_dates, ratios, eff_d)
 
     acd = ctx['acd'].sort_values('trade_date')
     acd_dates = acd['trade_date'].values

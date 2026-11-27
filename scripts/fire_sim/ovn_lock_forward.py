@@ -46,6 +46,7 @@ SEALED_END = '2026-06-14'
 TRIGGER_R = 1.5
 RISK_FLOOR_PTS = float(PC.MIN_RISK_PTS)  # 10.0 pt
 LOCK_FRAC = 0.75
+LOCK_FRAC_ALT = 0.50  # logged alongside (J150: f=0.50 matched or beat f=0.75 on recent data; live uses 0.75)
 INTERIM_TARGET = 10
 FINAL_TARGET = 20
 
@@ -64,6 +65,9 @@ OWN_KEYS = (
     'final_read_ready',
     'updated_at',
     'trades',
+    'cum_delta_f050_dollars',
+    'context_schema',
+    'by_vix1d_vix_tercile',
 )
 
 
@@ -171,6 +175,11 @@ def evaluate_ovn_lock_trade(row, tick_df, band=None):
         rth=False, trigger_pts=trigger_pts, lock_frac=LOCK_FRAC, mode='TRAIL_LOCK',
     )
 
+    lock50_res = PC.simulate_timed_profit_lock(
+        sec, px, t_dec, t_close, side, -1e9, 1e9, stop_level, band,
+        rth=False, trigger_pts=trigger_pts, lock_frac=LOCK_FRAC_ALT, mode='TRAIL_LOCK',
+    )
+
     if not lock_res.get('filled') or not base_res.get('filled'):
         return None
 
@@ -214,6 +223,9 @@ def evaluate_ovn_lock_trade(row, tick_df, band=None):
         'sim_hold_dollars': sim_hold_dollars,
         'actual_hold_dollars': actual_hold_dollars,
         'delta_dollars': delta_dollars,
+        'lock_f050_dollars': round(float(lock50_res['dollars']), 2) if lock50_res.get('filled') else None,
+        'delta_f050_dollars': (round(float(lock50_res['dollars']) - sim_hold_dollars, 2)
+                               if lock50_res.get('filled') and bool(lock50_res.get('triggered', False)) else 0.0),
     }
 
 
@@ -230,7 +242,8 @@ def _atomic_merge_write(out_path, new_payload):
         except Exception:
             payload = {}
     for k in OWN_KEYS:
-        payload[k] = new_payload[k]
+        if k in new_payload:
+            payload[k] = new_payload[k]
 
     def _writer(tmp_path):
         with open(tmp_path, 'w') as f:
@@ -261,6 +274,7 @@ def run_forward(rows, tick_loader=None, forward_start=FORWARD_START, out_path=DE
     n_fires = len(trades)
     n_triggered = sum(1 for t in trades if t['triggered'])
     cum_delta = round(sum(t['delta_dollars'] for t in trades), 2)
+    cum_delta_f050 = round(sum(float(t.get('delta_f050_dollars') or 0.0) for t in trades), 2)
 
     payload = {
         'schema_version': 1,
@@ -279,6 +293,7 @@ def run_forward(rows, tick_loader=None, forward_start=FORWARD_START, out_path=DE
         'n_fires': n_fires,
         'n_triggered': n_triggered,
         'cum_delta_dollars': cum_delta,
+        'cum_delta_f050_dollars': cum_delta_f050,
         'interim_target': INTERIM_TARGET,
         'final_target': FINAL_TARGET,
         'interim_read_ready': bool(n_triggered >= INTERIM_TARGET),
@@ -375,6 +390,110 @@ def fetch_ovn_forward_rows(conn, forward_start=FORWARD_START):
     return out
 
 
+
+# ---------------------------------------------------------------------------
+# Context covariates per trade (2026-11-27, docs/PROFIT_CAPTURE_PREREG_20261127.md Amendment 7 + addenda):
+# prior-close VIX1D/VIX tercile (v2, shared function), VX term-structure regime (fire_vx_tags), overnight relative
+# volume (18:00-00:00 vs the prior 20 sessions), and 500V bar rate in the 15 min before the trigger normalized to the
+# same clock window on the prior 20 sessions. All causal (known at entry / at the trigger). Descriptive tracking only.
+# ---------------------------------------------------------------------------
+CTX_LOOKBACK_SESSIONS = 20
+BAR_VOL = 500.0
+
+
+def _median_ratio(cur, hist):
+    hist = [h for h in hist if h is not None and h > 0]
+    if cur is None or len(hist) < 5:
+        return None
+    med = float(np.median(hist))
+    return round(float(cur) / med, 3) if med > 0 else None
+
+
+def overnight_rvol(bars, trade_date):
+    """bars: DataFrame ts (naive ET), vol. Volume 18:00 (prior evening) -> 00:00 of trade_date vs the prior 20 sessions."""
+    import pandas as pd
+    def win(d):
+        d0 = pd.Timestamp(d)
+        m = (bars['ts'] >= d0 - pd.Timedelta(hours=6)) & (bars['ts'] < d0)
+        v = float(bars.loc[m, 'vol'].sum())
+        return v if m.any() else None
+    days = sorted({str(t)[:10] for t in bars['ts'] if str(t)[:10] < str(trade_date)[:10]})
+    days = [d for d in days if pd.Timestamp(d).dayofweek < 5][-CTX_LOOKBACK_SESSIONS:]
+    return _median_ratio(win(trade_date), [win(d) for d in days])
+
+
+def trigger_bar_rate_ratio(bars, trigger_iso):
+    """500V bars/min over the 15 completed minutes before the trigger vs the same clock window on the prior 20 sessions."""
+    import pandas as pd
+    if not trigger_iso:
+        return None
+    t = pd.Timestamp(str(trigger_iso)[:19]).floor('min')
+    def win(day_shift_ts):
+        m = (bars['ts'] >= day_shift_ts - pd.Timedelta(minutes=15)) & (bars['ts'] < day_shift_ts)
+        return float(bars.loc[m, 'vol'].sum()) / BAR_VOL / 15.0 if m.any() else None
+    prior = []
+    for k in range(1, 40):
+        if len(prior) >= CTX_LOOKBACK_SESSIONS:
+            break
+        ts_k = t - pd.Timedelta(days=k)
+        if ts_k.dayofweek >= 5:
+            continue
+        prior.append(win(ts_k))
+    return _median_ratio(win(t), prior)
+
+
+def attach_context(payload, conn):
+    """Add context covariates to payload['trades'] (in place) and a by-tercile summary. Read-only SELECTs."""
+    import pandas as pd
+    import ovn_orderflow_full_review as OVNR
+    trades = payload.get('trades') or []
+    payload['context_schema'] = 1
+    if not trades:
+        payload['by_vix1d_vix_tercile'] = {}
+        return payload
+    cur = conn.cursor()
+    cur.execute("""SELECT trade_date::text,
+                          MAX(CASE WHEN symbol = 'VIX1D' THEN close END)::float,
+                          MAX(CASE WHEN symbol = 'VIX' THEN close END)::float
+                   FROM iv_daily_history WHERE symbol IN ('VIX1D', 'VIX') GROUP BY 1
+                   HAVING MAX(CASE WHEN symbol = 'VIX1D' THEN close END) > 0 AND MAX(CASE WHEN symbol = 'VIX' THEN close END) > 0
+                   ORDER BY 1""")
+    iv = cur.fetchall()
+    iv_dates = np.array([r[0] for r in iv])
+    ratios = np.array([r[1] / r[2] for r in iv], dtype=float)
+    ids = [int(t['setup_id']) for t in trades]
+    vx = {}
+    try:
+        cur.execute("SELECT setup_id, regime FROM fire_vx_tags WHERE setup_id = ANY(%s)", (ids,))
+        vx = {int(a): (str(b).upper() if b else 'UNKNOWN') for a, b in cur.fetchall()}
+    except Exception:
+        conn.rollback()
+    tds = sorted({t['trade_date'] for t in trades})
+    lo = (pd.Timestamp(tds[0]) - pd.Timedelta(days=45)).strftime('%Y-%m-%d')
+    hi = (pd.Timestamp(tds[-1]) + pd.Timedelta(days=1)).strftime('%Y-%m-%d')
+    cur.execute("""SELECT ts, (COALESCE(bid_volume, 0) + COALESCE(ask_volume, 0))::float
+                   FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= %s::timestamp AND ts < %s::timestamp
+                   ORDER BY ts""", (lo, hi))   # both bounds (cv-009)
+    bars = pd.DataFrame(cur.fetchall(), columns=['ts', 'vol'])
+    bars['ts'] = pd.to_datetime(bars['ts'])
+    for t in trades:
+        info = OVNR.vix1d_vix_tercile_v2(iv_dates, ratios, t['trade_date'])
+        t['vix1d_vix_tercile_v2'] = info['vix1d_vix_tercile_v2']
+        t['vix1d_vix_pct60_v2'] = info['vix1d_vix_pct60_v2']
+        t['vx_regime'] = vx.get(int(t['setup_id']), 'UNKNOWN')
+        t['ovn_rvol'] = overnight_rvol(bars, t['trade_date'])
+        t['trigger_bar_rate_ratio'] = trigger_bar_rate_ratio(bars, t.get('trigger_time')) if t.get('triggered') else None
+    by = {}
+    for t in trades:
+        k = t['vix1d_vix_tercile_v2']
+        b = by.setdefault(k, {'n_fires': 0, 'n_triggered': 0, 'cum_delta_dollars': 0.0, 'cum_delta_f050_dollars': 0.0})
+        b['n_fires'] += 1
+        b['n_triggered'] += int(bool(t['triggered']))
+        b['cum_delta_dollars'] = round(b['cum_delta_dollars'] + float(t['delta_dollars']), 2)
+        b['cum_delta_f050_dollars'] = round(b['cum_delta_f050_dollars'] + float(t.get('delta_f050_dollars') or 0.0), 2)
+    payload['by_vix1d_vix_tercile'] = by
+    return payload
+
 def main():
     ap = argparse.ArgumentParser(description='Nightly log-only forward tracker for OVN profit lock (J140).')
     ap.add_argument('--from-date', default=FORWARD_START)
@@ -385,10 +504,11 @@ def main():
     conn = get_connection()
     try:
         rows = fetch_ovn_forward_rows(conn, forward_start=args.from_date)
+        payload = run_forward(rows, forward_start=args.from_date, out_path=None)
+        attach_context(payload, conn)
     finally:
         conn.close()
-
-    payload = run_forward(rows, forward_start=args.from_date, out_path=args.out)
+    _atomic_merge_write(args.out, payload)
     print(
         f"ovn_lock_forward: fires={payload['n_fires']} triggered={payload['n_triggered']}/{payload['final_target']} "
         f"cum_delta=${payload['cum_delta_dollars']:+.2f} interim_ready={payload['interim_read_ready']} "

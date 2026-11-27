@@ -231,3 +231,36 @@ class TestOvnLockForward(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestOvnLockForwardContext(unittest.TestCase):
+    """2026-11-27 context covariates (Amendment 7 addenda): causal windows on synthetic bars."""
+
+    def _bars(self):
+        import pandas as pd
+        rows = []
+        # 30 weekdays of 1-min bars, constant 100 contracts/min, except the target day: 200/min overnight, 300/min pre-trigger
+        days = pd.bdate_range('2026-10-01', '2026-11-12')
+        for d in days:
+            for m in range(0, 24 * 60):
+                ts = pd.Timestamp(d) + pd.Timedelta(minutes=m) - pd.Timedelta(hours=6)
+                v = 100.0
+                if d == days[-1] and ts < pd.Timestamp(d):
+                    v = 200.0
+                if d == days[-1] and pd.Timestamp(d) + pd.Timedelta(hours=9, minutes=45) <= ts < pd.Timestamp(d) + pd.Timedelta(hours=10):
+                    v = 300.0
+                rows.append((ts, v))
+        return pd.DataFrame(rows, columns=['ts', 'vol']), str(days[-1].date())
+
+    def test_overnight_rvol_uses_prior_sessions_only(self):
+        bars, td = self._bars()
+        self.assertAlmostEqual(OLF.overnight_rvol(bars, td), 2.0, places=3)
+
+    def test_trigger_bar_rate_ratio_same_clock_window(self):
+        bars, td = self._bars()
+        self.assertAlmostEqual(OLF.trigger_bar_rate_ratio(bars, f'{td}T10:00:00'), 3.0, places=3)
+        self.assertIsNone(OLF.trigger_bar_rate_ratio(bars, None))
+
+    def test_alt_lock_constant(self):
+        self.assertEqual(OLF.LOCK_FRAC, 0.75)
+        self.assertEqual(OLF.LOCK_FRAC_ALT, 0.50)
