@@ -1343,6 +1343,28 @@ await scenario('J128 1: sweepRealOrders coalesces overlapping calls (one at a ti
   assert.equal(liveChecks, 3, 'a later call runs a fresh single pass');
 });
 
+await scenario('J128 3: a stalled sweep does not block later sweeps forever (60 s bound)', async () => {
+  let release;
+  const hang = new Promise((r) => { release = r; });
+  // What this tests: the lock's TIME BOUND. The first sweep is still in flight (not yet settled) when the later calls arrive, and the
+  // clock is injected, so 'stalled' means 'older than SWEEP_STALL_MS'. A truly hanging broker call is not emulated (no hook inside the pass).
+  let firstPassChecks = 0, laterChecks = 0;
+  const stalled = { get isLive() { firstPassChecks++; return () => false; } };
+  const later = { isLive() { laterChecks++; return false; } };
+  const t0 = Date.now();
+  const p1 = sweepMod.sweepRealOrders(stalled, { nowMs: t0 });
+  const gate = sweepMod.sweepRealOrders(later, { nowMs: t0 + 30000 });
+  assert.equal(gate, p1, 'within the bound: the request coalesces into the running sweep');
+  const p3 = sweepMod.sweepRealOrders(later, { nowMs: t0 + sweepMod.SWEEP_STALL_MS + 1 });
+  assert.notEqual(p3, p1, 'past the bound: a fresh sweep starts instead of waiting forever');
+  await p3;
+  assert.ok(laterChecks >= 1, 'the fresh sweep actually ran');
+  release();
+  await p1;
+  assert.equal(sweepMod.isSweepInFlight(), false, 'the stale run settling later does not leave the lock held');
+  void hang; void firstPassChecks;
+});
+
 await scenario('J128 2: tell immediateSweep is off by default, requests one coalesced sweep, never throws', async () => {
   const tell = await imp('server/services/amtTellOrders.js');
   assert.equal(tell.AMT_TELL_ORDERS.immediateSweep, false, 'shipped OFF until review + the user go');

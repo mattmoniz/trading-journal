@@ -189,10 +189,17 @@ export function wantsMarketEntry(row) {
 // one-live-exit indexes stopped duplicate ORDERS, but escalation / exit steps could still interleave. Now: one sweep at a
 // time; a request that arrives while one runs is folded into ONE follow-up sweep that starts after it (so a row inserted
 // mid-sweep is never missed and requests never pile up). The in-flight promise is stored BEFORE it can settle (cv-122).
+// Hang bound: a sweep stuck on a broker call that never settles must not block every later sweep (exits / protection
+// included) forever. Past SWEEP_STALL_MS the lock is bypassed with a loud log (the old behaviour: concurrent sweeps, which
+// the one-entry / one-live-exit indexes keep safe). Plumbing bound, not a trading threshold (same exception as FEED_BLOCK_MINUTES).
+export const SWEEP_STALL_MS = 60000;
 let sweepInFlight = null;
+let sweepStartedAt = 0;
 let sweepRerunRequested = false;
-export function sweepRealOrders(dtcClient) {
-  if (sweepInFlight) { sweepRerunRequested = true; return sweepInFlight; }
+export function sweepRealOrders(dtcClient, { nowMs = Date.now() } = {}) {
+  if (sweepInFlight && nowMs - sweepStartedAt <= SWEEP_STALL_MS) { sweepRerunRequested = true; return sweepInFlight; }
+  if (sweepInFlight) console.error(`[sierraChart.orderSweep] SWEEP_STALLED: previous sweep running ${Math.round((nowMs - sweepStartedAt) / 1000)} s (> ${SWEEP_STALL_MS / 1000} s); starting a new sweep anyway so exits and protection keep running.`);
+  sweepStartedAt = nowMs;
   const run = (async () => {
     try {
       do {
@@ -200,7 +207,7 @@ export function sweepRealOrders(dtcClient) {
         await sweepRealOrdersOnce(dtcClient);
       } while (sweepRerunRequested);
     } finally {
-      sweepInFlight = null;
+      if (sweepInFlight === run) sweepInFlight = null;   // a stalled run that finally settles must not clear a newer run's lock
     }
   })();
   sweepInFlight = run;
