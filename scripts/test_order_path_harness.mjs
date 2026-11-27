@@ -1425,5 +1425,296 @@ await scenario('J128 2: tell immediateSweep is ON (user go 11-27), requests one 
   await tell.requestImmediateSweep(2, { sweepFn: async () => { throw new Error('boom'); }, clientFn: () => ({}) });   // swallowed: the next poll places the order
 });
 
+// ---- J131: Marketable-LIMIT collar for market entries (shipped OFF) ---------------------------------------------------------------
+const { etNaiveTimestampToMs } = await imp('server/services/acdShared.js');
+const fmtEtText = (ms) => {
+  const d = new Date(ms);
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23',
+  }).formatToParts(d).reduce((a, p) => { a[p.type] = p.value; return a; }, {});
+  const frac = String(d.getUTCMilliseconds()).padStart(3, '0') + '000';
+  return `${parts.year}-${parts.month}-${parts.day} ${parts.hour}:${parts.minute}:${parts.second}.${frac}`;
+};
+
+async function seedMarketSetup({ setupType = 'VACUUM_EXP_LONG', entryLevel = 30000, stopLevel = 29990, t1Level = 30030, firedOffsetSec = 5 } = {}) {
+  const r = await query(`
+    INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level, price_at_detection)
+    VALUES (CURRENT_DATE, $1, (NOW() AT TIME ZONE 'America/New_York') - make_interval(secs => $5),
+            (NOW() AT TIME ZONE 'America/New_York') + interval '2 hours', 'ACTIVE', 'ACTIVE', $2, $2, $3, $4, $2)
+    RETURNING id, setup_type, fired_at::text AS fired_at
+  `, [setupType, entryLevel, stopLevel, t1Level, firedOffsetSec]);
+  return r.rows[0];
+}
+
+function collarSweepOpts(overrides = {}) {
+  return {
+    isOrderEligibleFn: async () => ({ eligible: true, reason: null }),
+    evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+    eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+    entryFeedGateFn: async () => ({ ok: true }),
+    checkEntryGatesFn: async () => ({ blocked: false }),
+    evaluateEntryDriftGuardFn: async () => ({ action: 'PLACE', reason: 'LOG_ONLY', r: 1.0, cut: 1.3 }),
+    ...overrides,
+  };
+}
+
+await scenario('J131 1: pure computeMarketEntryCollar — tick rounding, BUY/SELL symmetry, freshness gates', async () => {
+  assert.equal(sweepMod.MARKET_ENTRY_COLLAR, false, 'shipped OFF by default');
+  assert.equal(sweepMod.MARKET_ENTRY_COLLAR_TICKS, 8, 'K=8 ticks per J128');
+  const savedEnv = process.env.MARKET_ENTRY_COLLAR;
+  delete process.env.MARKET_ENTRY_COLLAR;
+  assert.equal(sweepMod.isMarketEntryCollarEnabled(), false);
+  process.env.MARKET_ENTRY_COLLAR = 'true';
+  assert.equal(sweepMod.isMarketEntryCollarEnabled(), true);
+  process.env.MARKET_ENTRY_COLLAR = 'false';
+  assert.equal(sweepMod.isMarketEntryCollarEnabled(), false);
+  if (savedEnv === undefined) delete process.env.MARKET_ENTRY_COLLAR; else process.env.MARKET_ENTRY_COLLAR = savedEnv;
+
+  const firedAt = '2026-11-27 10:00:00.000';
+  const nowMs = etNaiveTimestampToMs('2026-11-27 10:00:02') + 250;
+  const freshTick = '2026-11-27 10:00:01.500000';
+
+  // Tick rounding + BUY/SELL symmetry
+  const buyExact = sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000.25, lastTick: freshTick }, firedAt, side: 'BUY', nowMs });
+  assert.equal(buyExact.useCollar, true); assert.equal(buyExact.limitPrice, 30002.25);
+  const sellExact = sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000.25, lastTick: freshTick }, firedAt, side: 'SELL', nowMs });
+  assert.equal(sellExact.useCollar, true); assert.equal(sellExact.limitPrice, 29998.25);
+
+  const buyRound = sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000.10, lastTick: freshTick }, firedAt, side: 'BUY', nowMs });
+  assert.equal(buyRound.useCollar, true); assert.equal(buyRound.limitPrice, 30002.00, '30000.10 + 2.00 rounds to 30002.00');
+  const sellRound = sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000.37, lastTick: freshTick }, firedAt, side: 'SELL', nowMs });
+  assert.equal(sellRound.useCollar, true); assert.equal(sellRound.limitPrice, 29998.25, '30000.37 - 2.00 rounds to 29998.25');
+
+  // Missing / stale / future / pre-signal -> fail open to MARKET
+  assert.equal(sweepMod.computeMarketEntryCollar({ health: null, firedAt, side: 'BUY', nowMs }).useCollar, false);
+  assert.equal(sweepMod.computeMarketEntryCollar({ health: { state: 'IDLE', lastPrice: 30000, lastTick: freshTick }, firedAt, side: 'BUY', nowMs }).useCollar, false);
+  assert.equal(sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000, lastTick: '2026-11-27 09:59:59.500' }, firedAt, side: 'BUY', nowMs }).useCollar, false, 'pre-signal tick fails open');
+  assert.equal(sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000, lastTick: '2026-11-27 09:59:56.000' }, firedAt: '2026-11-27 09:59:50', side: 'BUY', nowMs }).useCollar, false, '>5s wall-clock stale fails open');
+  assert.equal(sweepMod.computeMarketEntryCollar({ health: { state: 'LIVE', lastPrice: 30000, lastTick: '2026-11-27 10:00:10.000' }, firedAt, side: 'BUY', nowMs }).useCollar, false, '>2s future skew fails open');
+});
+
+await scenario('J131 2: collar OFF -> byte-for-byte identical order params & DB row to today', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  ctx.fake.lastPrice = 30004;
+  const saved = process.env.MARKET_ENTRY_COLLAR;
+  delete process.env.MARKET_ENTRY_COLLAR;
+  try {
+    let fetchCalls = 0;
+    const s = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });
+    await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({
+      fetchLastTradeFn: async () => { fetchCalls++; return { state: 'LIVE', lastPrice: 30004, lastTick: fmtEtText(Date.now()) }; },
+    }));
+    await ctx.settle();
+    assert.equal(fetchCalls, 0, 'collar OFF never hits health endpoint');
+    const sentEntry = ctx.fake.sent.find((o) => o.clientOrderId === `E${s.id}`);
+    assert.ok(sentEntry, 'plain E<id> clientOrderId');
+    assert.equal(sentEntry.orderType, 'MARKET');
+    assert.equal(sentEntry.price1, 0, 'MARKET wire price1=0');
+    assert.equal(sentEntry.freeFormText, `VACUUM_EXP_LONG #${s.id} ${s.fired_at.slice(11, 19)}`);
+    const dbE = (await query(`SELECT client_order_id, order_type, price1::float AS price1, status FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [s.id])).rows[0];
+    assert.deepEqual(dbE, { client_order_id: `E${s.id}`, order_type: 'LIMIT'.replace('LIMIT', 'MARKET'), price1: null, status: 'FILLED' });
+    inv(ctx.fake);
+  } finally {
+    if (saved === undefined) delete process.env.MARKET_ENTRY_COLLAR; else process.env.MARKET_ENTRY_COLLAR = saved;
+  }
+});
+
+await scenario('J131 3: collar ON fresh price (BUY & SELL symmetry) -> LIMIT at last +/- 8 ticks, E<id>C marker, fills, stop placed', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const nowMs = Date.now();
+  const sBuy = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });
+  await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({
+    collarEnabled: true,
+    collarNowMs: nowMs,
+    fetchLastTradeFn: async () => ({ state: 'LIVE', lastPrice: 30003.50, lastTick: fmtEtText(nowMs - 500) }),
+  }));
+  await ctx.settle();
+
+  const buyOrder = ctx.fake.sent.find((o) => o.clientOrderId === `E${sBuy.id}C`);
+  assert.ok(buyOrder, 'BUY collared entry uses E<id>C');
+  assert.equal(buyOrder.orderType, 'LIMIT');
+  assert.equal(buyOrder.side, 'BUY');
+  assert.equal(buyOrder.price1, 30005.50, 'BUY limit = 30003.50 + 8*0.25 = 30005.50');
+  assert.match(buyOrder.freeFormText, /^COLLAR VACUUM_EXP_LONG/);
+  const dbBuy = (await query(`SELECT client_order_id, order_type, price1::float AS price1, status FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [sBuy.id])).rows[0];
+  assert.deepEqual(dbBuy, { client_order_id: `E${sBuy.id}C`, order_type: 'LIMIT', price1: 30005.50, status: 'OPEN' });
+
+  ctx.fake.fillWorking(`E${sBuy.id}C`, 30003.75, true);
+  await ctx.settle();
+  assert.equal((await rows(sBuy.id, 'ENTRY'))[0].status, 'FILLED');
+  const buyStops = await rows(sBuy.id, 'STOP');
+  assert.equal(buyStops.length, 1); assert.equal(buyStops[0].side, 'SELL'); assert.equal(buyStops[0].price1, 29990);
+  inv(ctx.fake);
+
+  // Close BUY via stop and test SELL symmetry
+  ctx.fake.fillWorking(`S${sBuy.id}`, 29990, true);
+  await ctx.settle();
+  await resetHarnessTables(query);
+  ctx.fake.sent.length = 0;
+
+  const nowSell = Date.now();
+  const sSell = await seedMarketSetup({ setupType: 'VACUUM_EXP_SHORT', entryLevel: 30000, stopLevel: 30010, t1Level: 29970 });
+  await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({
+    collarEnabled: true,
+    collarNowMs: nowSell,
+    fetchLastTradeFn: async () => ({ state: 'LIVE', lastPrice: 29997.75, lastTick: fmtEtText(nowSell - 400) }),
+  }));
+  await ctx.settle();
+
+  const sellOrder = ctx.fake.sent.find((o) => o.clientOrderId === `E${sSell.id}C`);
+  assert.ok(sellOrder, 'SELL collared entry uses E<id>C');
+  assert.equal(sellOrder.orderType, 'LIMIT');
+  assert.equal(sellOrder.side, 'SELL');
+  assert.equal(sellOrder.price1, 29995.75, 'SELL limit = 29997.75 - 8*0.25 = 29995.75');
+  ctx.fake.fillWorking(`E${sSell.id}C`, 29997.50, true);
+  await ctx.settle();
+  const sellStops = await rows(sSell.id, 'STOP');
+  assert.equal(sellStops.length, 1); assert.equal(sellStops[0].side, 'BUY'); assert.equal(sellStops[0].price1, 30010);
+  inv(ctx.fake);
+});
+
+await scenario('J131 4: collar ON stale/missing price -> falls open to plain MARKET, fills, stop placed', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  ctx.fake.lastPrice = 30006;
+  const nowMs = Date.now();
+  const s1 = await seedMarketSetup({ setupType: 'STOP_SWEEP_LONG', entryLevel: 30000, stopLevel: 29990 });
+  await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({
+    collarEnabled: true,
+    collarNowMs: nowMs,
+    fetchLastTradeFn: async () => null, // missing health
+  }));
+  await ctx.settle();
+  const o1 = ctx.fake.sent.find((o) => o.clientOrderId === `E${s1.id}`);
+  assert.ok(o1); assert.equal(o1.orderType, 'MARKET'); assert.equal(o1.price1, 0);
+  assert.equal((await rows(s1.id, 'STOP')).length, 1);
+  inv(ctx.fake);
+
+  ctx.fake.fillWorking(`S${s1.id}`, 29990, true); await ctx.settle();
+  await resetHarnessTables(query); ctx.fake.sent.length = 0;
+
+  const s2 = await seedMarketSetup({ setupType: 'STOP_SWEEP_SHORT', entryLevel: 30000, stopLevel: 30010, t1Level: 29970, firedOffsetSec: 20 });
+  ctx.fake.lastPrice = 29994;
+  await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({
+    collarEnabled: true,
+    collarNowMs: nowMs,
+    fetchLastTradeFn: async () => ({ state: 'LIVE', lastPrice: 29995, lastTick: fmtEtText(nowMs - 8000) }), // >5s stale
+  }));
+  await ctx.settle();
+  const o2 = ctx.fake.sent.find((o) => o.clientOrderId === `E${s2.id}`);
+  assert.ok(o2); assert.equal(o2.orderType, 'MARKET'); assert.equal(o2.price1, 0);
+  assert.equal((await rows(s2.id, 'STOP')).length, 1);
+  inv(ctx.fake);
+});
+
+await scenario('J131 5: collar ON + price runs away -> rests, escalates at 90 s within 8 pt chase guard, or stays resting beyond 8 pt', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const nowMs = Date.now();
+  const sEsc = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });
+  await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({
+    collarEnabled: true,
+    collarNowMs: nowMs,
+    fetchLastTradeFn: async () => ({ state: 'LIVE', lastPrice: 30000, lastTick: fmtEtText(nowMs - 300) }),
+  }));
+  await ctx.settle();
+  // Collar limit is 30002.00; price ran away -> unfilled & resting OPEN
+  assert.equal((await rows(sEsc.id, 'ENTRY'))[0].status, 'OPEN');
+  assert.equal(ctx.fake.workingOrders().length, 1);
+
+  // Backdate > 90s; currentPrice = 30012 (> 8 pts above 30002) -> chase guard leaves E<id>C resting!
+  await backdate(sEsc.id, 95);
+  const barTsNow = fmtEtText(Date.now()).slice(0, 19);
+  setQueryInterceptor(async (sql, params, realQuery) => {
+    if (/FROM price_bars_primary/i.test(sql)) return { rows: [{ ts: barTsNow, close: 30012 }] };
+    return realQuery(sql, params);
+  });
+  try {
+    await sweepMod.sweepRealOrders(ctx.fake);
+    await ctx.settle();
+    assert.equal(ctx.fake.cancels.length, 0, 'beyond 8 pt chase guard: no cancel sent');
+    assert.equal((await rows(sEsc.id, 'ENTRY'))[0].status, 'OPEN');
+    assert.equal((await rows(sEsc.id, 'ENTRY'))[0].client_order_id, `E${sEsc.id}C`);
+  } finally {
+    setQueryInterceptor(null);
+  }
+
+  // Now price pulls back inside 8 pt chase guard (30006 -> +4 pts above 30002) -> cancels E<id>C, resubmits E<id>M MARKET
+  setQueryInterceptor(async (sql, params, realQuery) => {
+    if (/FROM price_bars_primary/i.test(sql)) return { rows: [{ ts: barTsNow, close: 30006 }] };
+    return realQuery(sql, params);
+  });
+  try {
+    ctx.fake.lastPrice = 30006;
+    await sweepMod.sweepRealOrders(ctx.fake); // Step 1 cancels E<id>C -> FakeDtc emits CANCELED
+    await ctx.settle();
+    assert.equal(ctx.fake.cancels.length, 1, 'cancel sent for E<id>C within 8 pt');
+    assert.equal((await rows(sEsc.id, 'ENTRY'))[0].status, 'CANCELED');
+
+    await sweepMod.sweepRealOrders(ctx.fake); // Step 2 sees CANCELED + NOT LIKE '%M' -> resubmits E<id>M MARKET
+    await ctx.settle();
+    const eRow = (await rows(sEsc.id, 'ENTRY'))[0];
+    assert.equal(eRow.client_order_id, `E${sEsc.id}M`);
+    assert.equal(eRow.status, 'FILLED');
+    assert.equal((await rows(sEsc.id, 'STOP')).length, 1);
+    inv(ctx.fake);
+  } finally {
+    setQueryInterceptor(null);
+  }
+});
+
+await scenario('J131 6: AMT_TELL immediateSweep end-to-end with collar ON + local health HTTP server', async (ctx) => {
+  const http = await import('node:http');
+  const tell = await imp('server/services/amtTellOrders.js');
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+
+  let healthPayload = { state: 'LIVE', lastPrice: 30010.00, lastTick: fmtEtText(Date.now() - 300) };
+  const srv = http.default.createServer((req, res) => {
+    res.writeHead(200, { 'Content-Type': 'application/json' });
+    res.end(JSON.stringify(healthPayload));
+  });
+  await new Promise((resolve) => srv.listen(0, '127.0.0.1', resolve));
+  const port = srv.address().port;
+
+  const savedCollar = process.env.MARKET_ENTRY_COLLAR;
+  const savedUrl = process.env.ENTRY_GUARD_PRICE_URL;
+  const savedSim = process.env.DTC_AUTO_REARM_SAFE;
+  const savedGbx = process.env.DTC_GLOBEX_TRADE_ACCOUNT;
+  process.env.MARKET_ENTRY_COLLAR = 'true';
+  process.env.ENTRY_GUARD_PRICE_URL = `http://127.0.0.1:${port}/health`;
+  process.env.DTC_AUTO_REARM_SAFE = 'true';
+  process.env.DTC_GLOBEX_TRADE_ACCOUNT = 'TEST-ACCT';
+
+  try {
+    const s = await seedMarketSetup({ setupType: 'AMT_TELL_SHORT', entryLevel: 30010.00, stopLevel: 30030.00, t1Level: 25010.00, firedOffsetSec: 3 });
+    setQueryInterceptor(async (sql, params, realQuery) => {
+      if (/FROM (performance_audit|setup_types)/i.test(sql)) return { rows: [] };
+      if (/FROM price_bars_primary/i.test(sql)) return { rows: [{ ts: fmtEtText(Date.now() - 60000).slice(0, 19), close: 30010 }] };
+      return realQuery(sql, params);
+    });
+    await tell.requestImmediateSweep(s.id, { clientFn: () => ctx.fake });
+    await ctx.settle();
+
+    const sent = ctx.fake.sent.find((o) => o.clientOrderId === `E${s.id}C`);
+    assert.ok(sent, 'immediateSweep with collar ON submitted collared E<id>C');
+    assert.equal(sent.orderType, 'LIMIT');
+    assert.equal(sent.side, 'SELL');
+    assert.equal(sent.price1, 30008.00, '30010.00 - 8*0.25 = 30008.00');
+    const lg = await guardLog(s.id);
+    assert.equal(lg.length, 1, 'entry_drift_guard_log still recorded unchanged');
+
+    ctx.fake.fillWorking(`E${s.id}C`, 30009.75, true);
+    await ctx.settle();
+    assert.equal((await rows(s.id, 'STOP')).length, 1);
+    inv(ctx.fake);
+  } finally {
+    setQueryInterceptor(null);
+    srv.close();
+    if (savedCollar === undefined) delete process.env.MARKET_ENTRY_COLLAR; else process.env.MARKET_ENTRY_COLLAR = savedCollar;
+    if (savedUrl === undefined) delete process.env.ENTRY_GUARD_PRICE_URL; else process.env.ENTRY_GUARD_PRICE_URL = savedUrl;
+    if (savedSim === undefined) delete process.env.DTC_AUTO_REARM_SAFE; else process.env.DTC_AUTO_REARM_SAFE = savedSim;
+    if (savedGbx === undefined) delete process.env.DTC_GLOBEX_TRADE_ACCOUNT; else process.env.DTC_GLOBEX_TRADE_ACCOUNT = savedGbx;
+  }
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

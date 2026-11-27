@@ -33,7 +33,9 @@ import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEsc
 import { resolveMnqFrontMonthSymbolFromEnv } from './contractSymbol.js';
 import { resolveDirection } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
-import { guardApplies, evaluateEntryDriftGuard } from '../entryDriftGuard.js';
+import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness } from '../entryDriftGuard.js';
+import { etNaiveTimestampToMs } from '../acdShared.js';
+import { MNQ_TICK, toTickPrice } from './priceMultiplier.js';
 import {
   evaluateSwitchDecision,
   isPromotableShadowRow,
@@ -165,6 +167,67 @@ export function wantsMarketEntry(row) {
   if (!MARKET_ENTRY_SETUP_TYPES.has(row.setup_type) && !MARKET_ENTRY_PREFIXES.some(p => row.setup_type.startsWith(p))) return false;
   if (row.setup_type.startsWith('GLOBEX_VWAP_FADE_') && row.is_rth === true) return false; // the fixed-entry RTH-hours copy, not the moving-reference Globex-hours one
   return true;
+}
+
+// Marketable-LIMIT collar for market entries (JOB J131, default OFF until audit + review + user go).
+// J128 (N=281 post-2026-10-19 Sim1 MARKET_DIRECT): 21% of market fills slipped >8 ticks (up to 84 ticks);
+// a marketable-LIMIT collar K=8 ticks (2.00 pt) through last trade filled 281/281 (100.0%) and saved
+// +$1.25/trade (p=0.002) by capping fat-tail crossing spikes without losing forward-test N.
+export const MARKET_ENTRY_COLLAR = false;
+export const MARKET_ENTRY_COLLAR_TICKS = 8; // J128: K = 8 ticks = 2.00 pt (100% fill rate, +$1.25/trade)
+// Plumbing freshness bounds for :8906/health (.scid tailer, ~1 s poll lag): fail open to plain MARKET
+// if the last trade is older than 5 s vs wall clock (frozen export/sidecar) or >2 s in the future.
+export const COLLAR_PRICE_MAX_AGE_MS = 5000;
+export const COLLAR_FUTURE_SKEW_MS = 2000;
+
+export function isMarketEntryCollarEnabled() {
+  if (process.env.MARKET_ENTRY_COLLAR === 'true') return true;
+  if (process.env.MARKET_ENTRY_COLLAR === 'false') return false;
+  return MARKET_ENTRY_COLLAR;
+}
+
+/**
+ * Compute a tick-rounded marketable-LIMIT collar price from the live last trade (:8906/health).
+ * Reuses entryDriftGuard.priceFreshness() for LIVE/lastPrice/lastTick >= fired_at and also bounds
+ * |now - lastTick| so a frozen sidecar fails open to plain MARKET rather than submitting a stale limit.
+ */
+export function computeMarketEntryCollar({
+  health,
+  firedAt,
+  side,
+  nowMs = Date.now(),
+  maxAgeMs = COLLAR_PRICE_MAX_AGE_MS,
+  futureSkewMs = COLLAR_FUTURE_SKEW_MS,
+  collarTicks = MARKET_ENTRY_COLLAR_TICKS,
+}) {
+  const dir = side === 'BUY' ? 1 : side === 'SELL' ? -1 : 0;
+  if (!dir) return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: null, ticks: collarTicks, why: `invalid side "${side}"` };
+  const pf = priceFreshness(health, firedAt);
+  if (!pf.ok) return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: null, ticks: collarTicks, why: pf.why };
+  const lastPrice = Number(health.lastPrice);
+  if (!Number.isFinite(lastPrice) || !(lastPrice > 0)) {
+    return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: null, ticks: collarTicks, why: 'lastPrice is not a finite positive number' };
+  }
+  const tickStr = String(health.lastTick);
+  const baseMs = etNaiveTimestampToMs(tickStr);
+  const fracMatch = tickStr.match(/\.\d+/);
+  const fracMs = fracMatch ? Math.round(Number(fracMatch[0]) * 1000) : 0;
+  const tickMs = baseMs + fracMs;
+  if (!Number.isFinite(tickMs) || !Number.isFinite(nowMs)) {
+    return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: null, ticks: collarTicks, why: `unparseable lastTick "${tickStr}"` };
+  }
+  const ageMs = nowMs - tickMs;
+  if (ageMs < -futureSkewMs) {
+    return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: ageMs, ticks: collarTicks, why: `last trade ${tickStr} is ${(-ageMs / 1000).toFixed(1)}s in the future` };
+  }
+  if (ageMs > maxAgeMs) {
+    return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: ageMs, ticks: collarTicks, why: `last trade ${tickStr} is ${(ageMs / 1000).toFixed(1)}s old (limit ${(maxAgeMs / 1000).toFixed(1)}s)` };
+  }
+  const limitPrice = toTickPrice(lastPrice + dir * collarTicks * MNQ_TICK);
+  if (!Number.isFinite(limitPrice) || !(limitPrice > 0)) {
+    return { useCollar: false, limitPrice: null, lastPrice: null, tickAgeMs: ageMs, ticks: collarTicks, why: 'computed collar limit price is invalid' };
+  }
+  return { useCollar: true, limitPrice, lastPrice, tickAgeMs: ageMs, ticks: collarTicks, why: null };
 }
 // Structural-advantage confound (DeepSeek code review, 2026-10-13, Q5#2 -- already
 // documented as a general risk in resolveSetups.js's own OPEN_DECISION
@@ -417,6 +480,10 @@ async function processEntryCandidate(dtcClient, row, deps) {
     recordWouldBlockFn,
     checkEntryGatesFn,
     evaluateEntryDriftGuardFn,
+    fetchLastTradeFn,
+    collarEnabled,
+    collarTicks,
+    collarNowMs,
     convertGuardSkipFn,
     convertShadowToActiveFn,
     switchDecision,
@@ -510,11 +577,31 @@ async function processEntryCandidate(dtcClient, row, deps) {
       const g = await evaluateEntryDriftGuardFn(row, direction);
       if (g.action === 'SKIP') { await applyDriftSkip(row, g); return; }
     }
+    let effectiveMarketEntry = marketEntry;
+    let effectiveEntryPrice = Number(row.entry_zone_low);
+    let collaredMarketEntry = false;
+    let freeFormText = `${row.setup_type} #${row.id} ${String(row.fired_at || '').slice(11, 19)}`;
+    let collarInfo = null;
+    if (marketEntry && collarEnabled) {
+      const health = await fetchLastTradeFn().catch(() => null);
+      const nowMs = typeof collarNowMs === 'function' ? collarNowMs() : Number(collarNowMs);
+      const collar = computeMarketEntryCollar({ health, firedAt: row.fired_at, side, nowMs, collarTicks });
+      if (collar.useCollar) {
+        effectiveMarketEntry = false;
+        effectiveEntryPrice = collar.limitPrice;
+        collaredMarketEntry = true;
+        collarInfo = collar;
+        freeFormText = `COLLAR ${freeFormText}`;
+      } else {
+        console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): market-entry collar fallback to MARKET -- ${collar.why}`);
+      }
+    }
     result = await placeEntryOrder(dtcClient, {
       setupId: row.id,
-      entryPrice: Number(row.entry_zone_low),
-      marketEntry,
-      freeFormText: `${row.setup_type} #${row.id} ${String(row.fired_at || '').slice(11, 19)}`,
+      entryPrice: effectiveEntryPrice,
+      marketEntry: effectiveMarketEntry,
+      collaredMarketEntry,
+      freeFormText,
       symbol: contract.orderSymbol,
       exchange: '', // exchange is embedded in the symbol string -- see contractSymbol.js's doc comment
       side,
@@ -522,7 +609,13 @@ async function processEntryCandidate(dtcClient, row, deps) {
       tradeAccount,
       environmentService: dtcClient.lastKnownService ?? null,
     });
-    if (result) console.log(`[sierraChart.orderSweep] placed ${marketEntry ? 'MARKET' : 'LIMIT'} ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+    if (result) {
+      if (collaredMarketEntry) {
+        console.log(`[sierraChart.orderSweep] placed COLLARED LIMIT ENTRY for setup_id=${row.id} (${row.setup_type}): last=${collarInfo.lastPrice} limit=${effectiveEntryPrice} (${side} ${collarInfo.ticks}t): ${JSON.stringify(result)}`);
+      } else {
+        console.log(`[sierraChart.orderSweep] placed ${effectiveMarketEntry ? 'MARKET' : 'LIMIT'} ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+      }
+    }
   }
 }
 
@@ -535,6 +628,10 @@ export async function sweepEntries(dtcClient, opts = {}) {
     entryFeedGateFn = () => entryFeedGate(),
     checkEntryGatesFn = checkEntryGates,
     evaluateEntryDriftGuardFn = evaluateEntryDriftGuard,
+    fetchLastTradeFn = fetchLastTrade,
+    collarEnabled = isMarketEntryCollarEnabled(),
+    collarTicks = MARKET_ENTRY_COLLAR_TICKS,
+    collarNowMs = () => Date.now(),
     convertGuardSkipFn = convertGuardSkipToShadow,
     convertShadowToActiveFn = convertShadowToActive,
     evaluateSwitchFn = evaluateSwitchDecision,
@@ -622,6 +719,10 @@ export async function sweepEntries(dtcClient, opts = {}) {
         recordWouldBlockFn,
         checkEntryGatesFn,
         evaluateEntryDriftGuardFn,
+        fetchLastTradeFn,
+        collarEnabled,
+        collarTicks,
+        collarNowMs,
         convertGuardSkipFn,
         convertShadowToActiveFn,
         switchDecision,
@@ -654,6 +755,10 @@ export async function sweepEntries(dtcClient, opts = {}) {
         recordWouldBlockFn,
         checkEntryGatesFn,
         evaluateEntryDriftGuardFn,
+        fetchLastTradeFn,
+        collarEnabled,
+        collarTicks,
+        collarNowMs,
         convertGuardSkipFn,
         convertShadowToActiveFn,
         switchDecision,
