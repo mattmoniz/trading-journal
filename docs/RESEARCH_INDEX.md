@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-274 documents · 556 looks since 2026-10-25 · 1553 claims since 2026-10-25
+275 documents · 563 looks since 2026-10-25 · 1554 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (29 trading days, 2026-10-25..2026-11-27). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$11.18/day, day-blocked 95% CI [-$398.05, +$361.31], halves +$155.21 / -
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (29 trading days, 2026-10-25..2026-11-27). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$18.86/day, day-blocked 95% CI [-$438.07, +$351.25], halves +$155.21 / -
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1471,6 +1471,11 @@ Early-close flatten: design DRAFT (2026-11-27; HIGH decision early_close_session
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
+## L1_EXPANSION_FADE_GATE_DESIGN_20261127
+L1 live gate on Sim1: no level fades while price holds outside value (design, 2026-11-27 ~20:45 ET)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## MECHANICS_LEADS_TOURNAMENT_PREREG_20261127
 Mechanics leads -> tournament challengers (pre-registration, 2026-11-27)
 - Looks (1): #578 mechanics_leads_20261127 (EXPLORE, 3 tests, 2026-11-27)
@@ -1486,7 +1491,7 @@ Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setu
 
 ## SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127
 Setup capture report card + big-move-day factors + "arming" rules: prereg DRAFT (2026-11-27)
-- Looks (4): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27)
+- Looks (10): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #615 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #616 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #617 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #618 setup_capture_big_day_20261127 (EXPLORE, 2 tests, 2026-11-27); #619 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #620 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27)
 - Claims: none recorded against this doc
 
 ## VX_500V_EXTREME_PREREG_20261127
@@ -1639,3 +1644,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #588 2026-11-27 `profit_capture_ideas_20261127` (EXPLORE, 1 tests) prereg: none yet (descriptive; any rule gets a prereg + combined B0 replay, hr-073); script: inline audit query (Claude); claim: none
 - #594 2026-11-27 `long_hold_profit_lock_20261127` (EXPLORE, 60 tests) prereg: none; script: scripts/fire_sim/profit_capture.py --run-j139; claim: none
 - #609 2026-11-27 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #621 2026-11-27 `opus_edge_review_20261127` (EXPLORE, 60 tests) prereg: none (exploration; proposals only); script: /tmp/claude-1000/opus_edge/; claim: none
