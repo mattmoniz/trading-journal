@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-275 documents · 563 looks since 2026-10-25 · 1554 claims since 2026-10-25
+276 documents · 566 looks since 2026-10-25 · 1556 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1491,7 +1491,7 @@ Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setu
 
 ## SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127
 Setup capture report card + big-move-day factors + "arming" rules: prereg DRAFT (2026-11-27)
-- Looks (10): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #615 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #616 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #617 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #618 setup_capture_big_day_20261127 (EXPLORE, 2 tests, 2026-11-27); #619 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #620 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27)
+- Looks (12): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #615 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #616 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #617 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #618 setup_capture_big_day_20261127 (EXPLORE, 2 tests, 2026-11-27); #619 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #620 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #622 setup_capture_big_day_20261127 (EXPLORE, 4 tests, 2026-11-27); #623 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27)
 - Claims: none recorded against this doc
 
 ## VX_500V_EXTREME_PREREG_20261127
@@ -1502,6 +1502,11 @@ VX 500V extreme (ROC band break + bar-duration extreme, + book Ratio forward) as
 ## WAVE_RIDE_PREREG_20261127
 Wave ride: when a large move is flagged underway, same-direction trades from OTHER setups ride it (one-time target override) - prereg DRAFT 
 - Looks (2): #604 wave_ride_20261127 (EXPLORE, 1 tests, 2026-11-27); #605 wave_ride_20261127 (EXPLORE, 12 tests, 2026-11-27)
+- Claims: none recorded against this doc
+
+## TELL_BALANCE_ONLY_PREREG_20261128
+Tell only in BALANCE: confirmation prereg (2026-11-28, frozen before any read of the confirmation sample)
+- Looks (1): #624 tell_balance_only_20261128 (EXPLORE, 1 tests, 2026-11-28)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1644,4 +1649,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #588 2026-11-27 `profit_capture_ideas_20261127` (EXPLORE, 1 tests) prereg: none yet (descriptive; any rule gets a prereg + combined B0 replay, hr-073); script: inline audit query (Claude); claim: none
 - #594 2026-11-27 `long_hold_profit_lock_20261127` (EXPLORE, 60 tests) prereg: none; script: scripts/fire_sim/profit_capture.py --run-j139; claim: none
 - #609 2026-11-27 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
-- #621 2026-11-27 `opus_edge_review_20261127` (EXPLORE, 60 tests) prereg: none (exploration; proposals only); script: /tmp/claude-1000/opus_edge/; claim: none
+- #621 2026-11-27 `opus_edge_review_20261127` (EXPLORE, 110 tests) prereg: none (exploration; proposals only); script: /tmp/claude-1000/opus_edge/; claim: none
