@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-27 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-28 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-274 documents · 554 looks since 2026-10-25 · 1553 claims since 2026-10-25
+274 documents · 556 looks since 2026-10-25 · 1553 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1486,7 +1486,7 @@ Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setu
 
 ## SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127
 Setup capture report card + big-move-day factors + "arming" rules: prereg DRAFT (2026-11-27)
-- Looks (2): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27)
+- Looks (4): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27)
 - Claims: none recorded against this doc
 
 ## VX_500V_EXTREME_PREREG_20261127

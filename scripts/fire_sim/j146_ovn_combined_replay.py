@@ -123,13 +123,14 @@ def simulate_arm(
     }
 
 
-def main():
-    data = PC.load_all_context(window_end=WINDOW_END)
+def build_live_like_context(window_end=WINDOW_END):
+    """Shared (J146 verified engine): fires, FSE records, S2 day gate (+ prop risk cap), sig classes, OVN SHORT lock overrides.
+    Used by j146 main and by setup_capture_arming (J159, hr-022)."""
+    data = PC.load_all_context(window_end=window_end)
     fires = data['fires']
     all_days = data['all_days']
     tick_cache = FSE.TickSessionCache()
     records = FSE.prepare_fire_records(fires, tick_cache)
-
     day_mask, day_reasons = T._compute_day_gate_and_reasons(fires, all_days, 's2', None)
     prop_lim = T.DEFAULT_CHAMPION_SPEC.get('prop_risk_limit')
     if prop_lim is not None:
@@ -186,6 +187,16 @@ def main():
             'peak_fav_pts': round(float(r_lock.get('peak_fav_pts', 0.0)), 2),
         })
 
+    return {'data': data, 'fires': fires, 'all_days': all_days, 'tick_cache': tick_cache, 'records': records,
+            'day_mask': day_mask, 'day_reasons': day_reasons, 'sig_cls': sig_cls,
+            'ovn_override_map': ovn_override_map, 'ovn_per_trade': ovn_per_trade}
+
+
+def main():
+    C = build_live_like_context(WINDOW_END)
+    data, fires, all_days, tick_cache, records = C['data'], C['fires'], C['all_days'], C['tick_cache'], C['records']
+    day_mask, day_reasons, sig_cls = C['day_mask'], C['day_reasons'], C['sig_cls']
+    ovn_override_map, ovn_per_trade = C['ovn_override_map'], C['ovn_per_trade']
     out = {'window': f'{all_days[0]}..{all_days[-1]}', 'n_days': len(all_days), 'n_ovn_short_fires': len(ovn_per_trade), 'ovn_short_trades': ovn_per_trade, 'modes': {}}
     for no_opp in (False, True):
         mode_key = 'no_opp_stacking' if no_opp else 'standard_b0'

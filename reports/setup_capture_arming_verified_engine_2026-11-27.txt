@@ -1,0 +1,13 @@
+exit 0
+[BASELINE B0 LIVE-LIKE] book_pnl=-1519.95, max_dd=11037.60, n_trades=890
+  ARM_A | N_rem=1392 N_act=68 | base=-1519.95 arm=-1133.95 delta=+386.00 | CI95=[-227.09, 950.89] | H1=+69.50 H2=+316.50 | drop_best=+205.50 | plac_p=0.0650 holm_p=0.1950 | always_on=-2643.25 | FAIL
+  ARM_B | N_rem=2922 N_act=74 | base=-1519.95 arm=-2774.45 delta=-1254.50 | CI95=[-4649.68, 1064.35] | H1=-448.00 H2=-806.50 | drop_best=-1676.50 | plac_p=0.4300 holm_p=0.5600 | always_on=-3020.00 | FAIL
+  ARM_C | N_rem=108 N_act=34 | base=-1519.95 arm=-138.95 delta=+1381.00 | CI95=[197.96, 3062.32] | H1=+1418.00 H2=-37.00 | drop_best=+537.50 | plac_p=0.2800 holm_p=0.5600 | always_on=+2795.30 | INCONCLUSIVE (N_acted<40)
+  A_all_exp_fades    | N_rem=2381 N_act=152 | delta=+1319.50 | H1=+447.50 H2=+872.00
+  A_active_only      | N_rem=142 N_act=8 | delta=-323.00 | H1=-20.00 H2=-303.00
+  A_rth_only         | N_rem=926 N_act=37 | delta=+67.50 | H1=-165.50 H2=+233.00
+  A_glx_only         | N_rem=466 N_act=31 | delta=+318.50 | H1=+235.00 H2=+83.50
+  A_with_exp_fades   | N_rem=982 N_act=84 | delta=-306.00 | H1=-839.50 H2=+533.50
+Wrote /home/mmoniz/tj-hydrogen-J159/reports/setup_capture_arming_2026-11-27.json
+
+[exited with code 0]

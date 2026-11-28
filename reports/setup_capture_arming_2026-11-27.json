@@ -1,0 +1,532 @@
+{
+  "window": "2026-07-09..2026-11-25",
+  "n_days": 100,
+  "n_fires": 9759,
+  "n_blind_masked": 0,
+  "t0_model": {
+    "features": [
+      "vix1d_vix_pct_v2",
+      "ovn_rvol_z"
+    ],
+    "target": "log_rth_norm",
+    "means": {
+      "vix1d_vix_pct_v2": 0.47938034200491625,
+      "ovn_rvol_z": -0.009864950054459488
+    },
+    "stds": {
+      "vix1d_vix_pct_v2": 0.307414693368999,
+      "ovn_rvol_z": 1.176726026255405
+    },
+    "beta": [
+      0.02491606396884409,
+      0.05896886791609016,
+      0.12353018482580126
+    ],
+    "q33": -0.05005763378158057,
+    "q67": 0.08446301079262679,
+    "n_disc": 312
+  },
+  "t1_model": {
+    "features": [
+      "vix1d_vix_pct_v2",
+      "ovn_rvol_z",
+      "or_size_adr",
+      "early_rvol_z"
+    ],
+    "target": "log_post10_norm",
+    "means": {
+      "vix1d_vix_pct_v2": 0.47938034200491625,
+      "ovn_rvol_z": -0.009864950054459488,
+      "or_size_adr": 0.4600725766598347,
+      "early_rvol_z": 0.07840653324577336
+    },
+    "stds": {
+      "vix1d_vix_pct_v2": 0.307414693368999,
+      "ovn_rvol_z": 1.176726026255405,
+      "or_size_adr": 0.16720719917028248,
+      "early_rvol_z": 1.164971718542213
+    },
+    "beta": [
+      -0.08762314631446412,
+      0.05716989149293446,
+      0.11699890226948038,
+      0.046681934652728234,
+      -0.011019230160570728
+    ],
+    "q33": -0.16344535295032514,
+    "q67": -0.019618418707129655,
+    "n_disc": 312
+  },
+  "baseline": {
+    "book_pnl": -1519.95,
+    "max_dd": 11037.6,
+    "n_trades": 890,
+    "j146_ref_pnl": -1519.95,
+    "diff_vs_j146": 0.0
+  },
+  "primaries": [
+    {
+      "arm": "ARM_A",
+      "n_removed": 1331,
+      "n_acted": 58,
+      "base_pnl": -1519.95,
+      "arm_pnl": -1166.95,
+      "delta_pnl": 353.0,
+      "base_dd": 11037.6,
+      "arm_dd": 10618.1,
+      "delta_dd": -419.5,
+      "arm_trades": 830,
+      "ci_95": [
+        -222.5,
+        887.6
+      ],
+      "delta_h1": -50.0,
+      "delta_h2": 403.0,
+      "delta_drop_best": 172.5,
+      "always_on_pnl": -4163.2,
+      "always_on_delta": -2643.25,
+      "placebo_p": 0.045,
+      "placebo_mean": -1259.23,
+      "top10_removed": [
+        {
+          "id": 139183,
+          "eff_session_date": "2026-10-21",
+          "session": "GLOBEX",
+          "setup_type": "WPP_FADE_SHORT_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": 199.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 135060,
+          "eff_session_date": "2026-10-14",
+          "session": "RTH",
+          "setup_type": "WS2_FADE_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -197.5,
+          "base_taken": false,
+          "base_reason": "OFF_FOR_DAY"
+        },
+        {
+          "id": 143862,
+          "eff_session_date": "2026-10-26",
+          "session": "GLOBEX",
+          "setup_type": "FLOOR_PIVOT_FADE_SHORT_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": 195.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 110832,
+          "eff_session_date": "2026-09-01",
+          "session": "GLOBEX",
+          "setup_type": "WEEKLY_OPEN_FADE_SHORT_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": 194.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 155027,
+          "eff_session_date": "2026-11-04",
+          "session": "GLOBEX",
+          "setup_type": "FLOOR_R1_FADE_SHORT_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": 194.0,
+          "base_taken": false,
+          "base_reason": "OFF_FOR_DAY"
+        },
+        {
+          "id": 156253,
+          "eff_session_date": "2026-11-05",
+          "session": "GLOBEX",
+          "setup_type": "FLOOR_S1_FADE_LONG_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": 191.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 112350,
+          "eff_session_date": "2026-09-03",
+          "session": "GLOBEX",
+          "setup_type": "PM_VAL_FADE_SHORT_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": 190.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 111543,
+          "eff_session_date": "2026-09-02",
+          "session": "GLOBEX",
+          "setup_type": "PW_VAL_FADE_LONG_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": 189.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 112349,
+          "eff_session_date": "2026-09-03",
+          "session": "GLOBEX",
+          "setup_type": "PW_POC_FADE_SHORT_OVERNIGHT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": 189.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 81000,
+          "eff_session_date": "2026-07-30",
+          "session": "RTH",
+          "setup_type": "PD_HIGH_FADE_SHORT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": -188.5,
+          "base_taken": false,
+          "base_reason": "OFF_FOR_DAY"
+        }
+      ],
+      "holm_p": 0.135,
+      "verdict": "FAIL"
+    },
+    {
+      "arm": "ARM_B",
+      "n_removed": 2922,
+      "n_acted": 74,
+      "base_pnl": -1519.95,
+      "arm_pnl": -2774.45,
+      "delta_pnl": -1254.5,
+      "base_dd": 11037.6,
+      "arm_dd": 10479.6,
+      "delta_dd": -558.0,
+      "arm_trades": 816,
+      "ci_95": [
+        -4649.68,
+        1064.35
+      ],
+      "delta_h1": -448.0,
+      "delta_h2": -806.5,
+      "delta_drop_best": -1676.5,
+      "always_on_pnl": -4539.95,
+      "always_on_delta": -3020.0,
+      "placebo_p": 0.43,
+      "placebo_mean": -1440.96,
+      "top10_removed": [
+        {
+          "id": 182961,
+          "eff_session_date": "2026-11-25",
+          "session": "RTH",
+          "setup_type": "TRT_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": 1309.0,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 136444,
+          "eff_session_date": "2026-10-19",
+          "session": "RTH",
+          "setup_type": "TRT_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -293.0,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 81051,
+          "eff_session_date": "2026-07-30",
+          "session": "RTH",
+          "setup_type": "PW_LOW_FADE_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -263.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 177220,
+          "eff_session_date": "2026-11-23",
+          "session": "RTH",
+          "setup_type": "TRT_LONG_V2",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -244.0,
+          "base_taken": false,
+          "base_reason": "DLL_1K"
+        },
+        {
+          "id": 136411,
+          "eff_session_date": "2026-10-19",
+          "session": "RTH",
+          "setup_type": "TRT_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -207.5,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 167850,
+          "eff_session_date": "2026-11-13",
+          "session": "RTH",
+          "setup_type": "MONTHLY_VWAP_FADE_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": 203.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 135060,
+          "eff_session_date": "2026-10-14",
+          "session": "RTH",
+          "setup_type": "WS2_FADE_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -197.5,
+          "base_taken": false,
+          "base_reason": "OFF_FOR_DAY"
+        },
+        {
+          "id": 83306,
+          "eff_session_date": "2026-07-31",
+          "session": "RTH",
+          "setup_type": "3M_VAL_FADE_SHORT",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": -1,
+          "y": -187.0,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 167543,
+          "eff_session_date": "2026-11-13",
+          "session": "RTH",
+          "setup_type": "5D_OR_MID_FADE_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": 186.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 129440,
+          "eff_session_date": "2026-10-01",
+          "session": "RTH",
+          "setup_type": "PD2_VAH_FADE_LONG",
+          "bet_class": "VALUE_FADE",
+          "dir_sign": 1,
+          "y": -185.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        }
+      ],
+      "holm_p": 0.56,
+      "verdict": "FAIL"
+    },
+    {
+      "arm": "ARM_C",
+      "n_removed": 108,
+      "n_acted": 34,
+      "base_pnl": -1519.95,
+      "arm_pnl": -138.95,
+      "delta_pnl": 1381.0,
+      "base_dd": 11037.6,
+      "arm_dd": 9752.1,
+      "delta_dd": -1285.5,
+      "arm_trades": 865,
+      "ci_95": [
+        197.96,
+        3062.32
+      ],
+      "delta_h1": 1418.0,
+      "delta_h2": -37.0,
+      "delta_drop_best": 537.5,
+      "always_on_pnl": 1275.35,
+      "always_on_delta": 2795.3,
+      "placebo_p": 0.28,
+      "placebo_mean": 805.54,
+      "top10_removed": [
+        {
+          "id": 121883,
+          "eff_session_date": "2026-09-15",
+          "session": "RTH",
+          "setup_type": "OPEN_DRIVE_LONG",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": 1,
+          "y": -532.5,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 108668,
+          "eff_session_date": "2026-08-28",
+          "session": "RTH",
+          "setup_type": "RTH_FLUSH_LONG",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": 1,
+          "y": -392.0,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 131946,
+          "eff_session_date": "2026-10-07",
+          "session": "RTH",
+          "setup_type": "STACK_VOL_BREAK_LIVE_SHORT",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": -1,
+          "y": -321.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 91917,
+          "eff_session_date": "2026-08-11",
+          "session": "RTH",
+          "setup_type": "C_PAIRED_SHORT",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": -1,
+          "y": 312.0,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 121863,
+          "eff_session_date": "2026-09-15",
+          "session": "RTH",
+          "setup_type": "POC_ROTATION_JOIN_LONG",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": 1,
+          "y": -311.0,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 108741,
+          "eff_session_date": "2026-08-28",
+          "session": "RTH",
+          "setup_type": "C_PAIRED_LONG",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": 1,
+          "y": -240.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 98430,
+          "eff_session_date": "2026-08-17",
+          "session": "RTH",
+          "setup_type": "C_PAIRED_SHORT",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": -1,
+          "y": 233.5,
+          "base_taken": false,
+          "base_reason": "DAY_BENCHED"
+        },
+        {
+          "id": 58687,
+          "eff_session_date": "2026-07-16",
+          "session": "RTH",
+          "setup_type": "C_PAIRED_SHORT",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": -1,
+          "y": 211.5,
+          "base_taken": true,
+          "base_reason": "TAKEN"
+        },
+        {
+          "id": 66304,
+          "eff_session_date": "2026-07-22",
+          "session": "RTH",
+          "setup_type": "C_PAIRED_LONG",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": 1,
+          "y": -198.5,
+          "base_taken": false,
+          "base_reason": "BUSY_OPPOSITE"
+        },
+        {
+          "id": 66251,
+          "eff_session_date": "2026-07-22",
+          "session": "RTH",
+          "setup_type": "C_STANDALONE_UP",
+          "bet_class": "CONTINUATION_LEGACY",
+          "dir_sign": 1,
+          "y": -184.5,
+          "base_taken": false,
+          "base_reason": "BUSY_OPPOSITE"
+        }
+      ],
+      "holm_p": 0.56,
+      "verdict": "INCONCLUSIVE (N_acted<40)"
+    }
+  ],
+  "secondaries": [
+    {
+      "variant": "A_all_exp_fades",
+      "n_removed": 2234,
+      "n_acted": 138,
+      "arm_pnl": -273.95,
+      "delta_pnl": 1246.0,
+      "delta_h1": 151.0,
+      "delta_h2": 1095.0,
+      "arm_dd": 9476.1
+    },
+    {
+      "variant": "A_active_only",
+      "n_removed": 140,
+      "n_acted": 8,
+      "arm_pnl": -1842.95,
+      "delta_pnl": -323.0,
+      "delta_h1": -20.0,
+      "delta_h2": -303.0,
+      "arm_dd": 11210.6
+    },
+    {
+      "variant": "A_rth_only",
+      "n_removed": 865,
+      "n_acted": 27,
+      "arm_pnl": -1485.45,
+      "delta_pnl": 34.5,
+      "delta_h1": -285.0,
+      "delta_h2": 319.5,
+      "arm_dd": 11034.6
+    },
+    {
+      "variant": "A_glx_only",
+      "n_removed": 466,
+      "n_acted": 31,
+      "arm_pnl": -1201.45,
+      "delta_pnl": 318.5,
+      "delta_h1": 235.0,
+      "delta_h2": 83.5,
+      "arm_dd": 10621.1
+    },
+    {
+      "variant": "A_with_exp_fades",
+      "n_removed": 903,
+      "n_acted": 80,
+      "arm_pnl": -1766.45,
+      "delta_pnl": -246.5,
+      "delta_h1": -938.5,
+      "delta_h2": 692.0,
+      "arm_dd": 10859.6
+    }
+  ]
+}
