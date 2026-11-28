@@ -109,6 +109,10 @@ REASON_CODES = [
     'SIGNAL_SKIP_BAR_DUR',
     'SIGNAL_SKIP_MECH',
     'REGIME_STANDDOWN',
+    'BUSY_OPPOSITE',          # appended 2026-11-28 (card on the verified live-like engine); never reorder
+    'GUARD_EXPANSION_FADE',   # live L1 gate
+    'ARM_STAND_DOWN',
+    'MAX_CONCURRENT_10',
 ]
 REASON_TO_IDX = {r: i for i, r in enumerate(REASON_CODES)}
 

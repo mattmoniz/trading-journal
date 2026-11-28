@@ -593,13 +593,17 @@ def reconstruct_non_sealed_ovn_orderflow(ctx, lookups, end_date=WINDOW_END, seal
 # Q1: Profile on 2026-07-09..2026-11-25 fire_sim + active_setups (+ 11-26 note)
 # ---------------------------------------------------------------------------
 
-def load_fire_sim_universe(window_end=WINDOW_END):
-    """Load exact tournament universe up to window_end (07-09..11-25), matching review_ovn_orderflow_20261126.py."""
+def load_fire_sim_universe(window_end=WINDOW_END, allow_forward=False):
+    """Load exact tournament universe up to window_end (07-09..11-25), matching review_ovn_orderflow_20261126.py.
+    allow_forward=True (the B0 card only, never research): forward dates allowed, the sealed window still refused."""
     SD.WINDOW_END = window_end
     T.SD.WINDOW_END = window_end
     T.FT.WINDOW_END = window_end
     fires = EB.prepare_all_fires(window_end=window_end)
-    assert_non_sealed_and_pre_forward(fires['eff_session_date'], label='prepare_all_fires')
+    if allow_forward:
+        EB.assert_no_sealed_dates(fires['eff_session_date'], label='prepare_all_fires (card)')
+    else:
+        assert_non_sealed_and_pre_forward(fires['eff_session_date'], label='prepare_all_fires')
     fires['y'] = fires['dollars_LIVE'].astype(float).fillna(0.0)
     fires['style_group'] = np.where(fires['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']), 'FADE', 'CONT')
     fires = fires.sort_values(['eff_session_date', 'fired_ts', 'id'], kind='mergesort').reset_index(drop=True)

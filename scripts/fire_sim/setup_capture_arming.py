@@ -204,15 +204,7 @@ def run_b0_livelike(fires, all_days, unit_stats, sig_class_map, blind_mask, stan
     version removed fires before a re-implemented no-opp in tournament.simulate_book (363 vs 297 BUSY_OPPOSITE; baseline
     -1,210.70 vs the verified -1,519.95)."""
     C = _LIVE
-    dm = np.array(C['day_mask'], dtype=bool).copy()
-    dr = np.array(C['day_reasons'], dtype=object).copy()
-    if stand_down_mask is not None:
-        sd = np.asarray(stand_down_mask, dtype=bool)
-        hit = sd & dm
-        dm[hit] = False
-        dr[hit] = 'ARM_STAND_DOWN'
-    a = J146.simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
-                          demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True)
+    a = J146.run_live_like_book(C, stand_down_mask=stand_down_mask)
     daily = pd.Series(a['eff_pnl']).groupby(C['fires']['eff_session_date'].astype(str).values).sum().reindex(all_days, fill_value=0.0)
     return {
         'book_pnl': float(daily.sum()),

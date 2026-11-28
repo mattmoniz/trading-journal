@@ -41,6 +41,11 @@ import profit_capture as PC  # noqa: E402
 import tournament as T  # noqa: E402
 
 WINDOW_END = '2026-11-25'
+
+
+def SD_resolve(rel):
+    import switch_day_replay as _SD
+    return _SD.resolve_data_path(rel)
 TRIGGER_R = 1.5
 LOCK_FRAC = 0.75
 SEED = 20261127
@@ -125,10 +130,20 @@ def simulate_arm(
 
 def build_live_like_context(window_end=WINDOW_END):
     """Shared (J146 verified engine): fires, FSE records, S2 day gate (+ prop risk cap), sig classes, OVN SHORT lock overrides.
-    Used by j146 main and by setup_capture_arming (J159, hr-022)."""
+    Used by j146 main and by setup_capture_arming (J159, hr-022). Research path: forward dates refused."""
     data = PC.load_all_context(window_end=window_end)
+    return live_like_context_from_universe(data)
+
+
+def live_like_context_from_universe(data):
+    """The same live-like context from an already-loaded universe dict {fires, all_days, us, bm, scm} (the B0 card loads it
+    with forward dates allowed). OVN SHORT nights without tick data yet keep their stored outcome (no lock override)."""
     fires = data['fires']
     all_days = data['all_days']
+    if 't1_level' not in fires.columns:
+        fp = SD_resolve('scratch/fire_sim/fires.parquet')
+        fires = fires.merge(pd.read_parquet(fp, columns=['id', 't1_level']).drop_duplicates(subset=['id']), on='id', how='left')
+        data['fires'] = fires
     tick_cache = FSE.TickSessionCache()
     records = FSE.prepare_fire_records(fires, tick_cache)
     day_mask, day_reasons = T._compute_day_gate_and_reasons(fires, all_days, 's2', None)
@@ -159,6 +174,8 @@ def build_live_like_context(window_end=WINDOW_END):
         delay_s = float(r.delay_s_LIVE) if pd.notna(r.delay_s_LIVE) else 15.0
         risk_pts = max(abs(float(r.entry_LIVE) - float(r.stop_level)), float(PC.MIN_RISK_PTS))
         tsess = store.load_session(d, 'NQ')
+        if tsess is None or len(tsess) == 0:
+            continue   # forward night whose ticks are not on disk yet: keep the stored outcome
         sec, px = tsess['sec'].values, tsess['price'].values
         band = FILLS.live_band(delay_s)
 
@@ -190,6 +207,20 @@ def build_live_like_context(window_end=WINDOW_END):
     return {'data': data, 'fires': fires, 'all_days': all_days, 'tick_cache': tick_cache, 'records': records,
             'day_mask': day_mask, 'day_reasons': day_reasons, 'sig_cls': sig_cls,
             'ovn_override_map': ovn_override_map, 'ovn_per_trade': ovn_per_trade}
+
+
+def run_live_like_book(C, stand_down_mask=None, stand_down_reason='ARM_STAND_DOWN'):
+    """B0 exactly as Sim1 trades it (S2 day gate, off-for-the-day, $1k DLL, no opposite-direction stacking, OVN SHORT
+    profit lock, OVN LONG demoted). A stand-down is a GATE like every live gate (hr-073): the fire stays in the candidate
+    set and is refused an order. Shared by setup_capture_arming and the B0 card (unified_account.py)."""
+    dm = np.array(C['day_mask'], dtype=bool).copy()
+    dr = np.array(C['day_reasons'], dtype=object).copy()
+    if stand_down_mask is not None:
+        hit = np.asarray(stand_down_mask, dtype=bool) & dm
+        dm[hit] = False
+        dr[hit] = stand_down_reason
+    return simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
+                        demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True)
 
 
 def main():
