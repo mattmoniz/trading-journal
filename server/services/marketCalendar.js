@@ -19,7 +19,7 @@ const FULL_CLOSED_HOLIDAYS = new Set([
   '2026-04-03', // Good Friday
   '2026-12-25', // Christmas
 
-  // 2027
+  // 2027 -- UNVERIFIED (CME holiday-calendar fetch timed out 2026-11-27; decision early_close_calendar_2027_unverified, hr-027)
   '2027-01-01', // New Year's Day
   '2027-03-26', // Good Friday
   '2027-12-24', // Christmas (observed — Dec 25 is Saturday)
@@ -55,7 +55,7 @@ const CME_HOLIDAY_HALTS = new Set([
   '2026-09-07', // Labor Day
   '2026-11-26', // Thanksgiving
 
-  // 2027
+  // 2027 -- UNVERIFIED (CME holiday-calendar fetch timed out 2026-11-27; decision early_close_calendar_2027_unverified, hr-027)
   '2027-01-18', // MLK Day
   '2027-02-15', // Presidents' Day
   '2027-05-31', // Memorial Day
@@ -84,7 +84,7 @@ const EARLY_CLOSES = new Map([
   ['2026-11-27', 'day after Thanksgiving'],
   ['2026-12-24', 'Christmas Eve'],
 
-  // 2027
+  // 2027 -- UNVERIFIED (CME holiday-calendar fetch timed out 2026-11-27; decision early_close_calendar_2027_unverified, hr-027)
   ['2027-11-26', 'day after Thanksgiving'],
 ]);
 

@@ -1130,7 +1130,7 @@ async function applyOrderUpdate(msg, dtcClient) {
     } else if (row.purpose === 'EXIT') {
       await query(
         `UPDATE active_setups SET actual_pnl = broker_pnl, updated_at = NOW()
-         WHERE id = $1 AND resolution_method = 'PROFIT_LOCK' AND broker_pnl IS NOT NULL`,
+         WHERE id = $1 AND resolution_method IN ('PROFIT_LOCK', 'EARLY_CLOSE_FLAT') AND broker_pnl IS NOT NULL`,   // EARLY_CLOSE_FLAT: J158 (real exit fill over the bar-close estimate)
         [row.setup_id]
       ).catch(() => {});
     }

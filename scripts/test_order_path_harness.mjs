@@ -2776,6 +2776,17 @@ await scenario('J157 8 (Claude audit): windows END at the 18:00 Globex reopen; a
     const ev = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-09-07T18:05:00-04:00'), currentPrice: 30000, dropToTimelineFn: async () => {} });
     assert.equal(ev.skipped, 'not_flatten_window');
 
+    // J158 should-fix 2: a row inserted after the 13:00 cutoff (no ENTRY order) closes as EARLY_CLOSE_UNFILLED at 13:05, not via a 3-min PRIMARY_UNFILLED alert
+    const late = await seedSetup({ type: 'PD_VAH_FADE_SHORT', entryLevel: 30000, stopLevel: 30020 });
+    await query(`UPDATE active_setups SET trade_date = '2026-12-24', origin_status = 'ACTIVE', status = 'ACTIVE' WHERE id = $1`, [late]);
+    const cw = await ecf.preFlattenForEarlyClose(null, { now: new Date('2026-12-24T13:05:00-05:00'), dropToTimelineFn: async () => {} });
+    assert.equal(cw.skipped, 'cutoff_window');
+    assert.equal(cw.expiredNoOrder, 1);
+    const lr = (await query(`SELECT status, resolution_method, actual_pnl FROM active_setups WHERE id = $1`, [late])).rows[0];
+    assert.equal(lr.status, 'EXPIRED');
+    assert.equal(lr.resolution_method, 'EARLY_CLOSE_UNFILLED');
+    assert.equal(lr.actual_pnl, null);
+
     // Filled NON-primary cluster sibling: its own entry traded, so it is a real position
     const id = await enterAndFill(ctx, { side: 'BUY', entryPx: 30000, stopLevel: 29990, type: 'PD_VAL_FADE_LONG' });
     await query(`UPDATE active_setups SET trade_date = '2026-12-24', origin_status = 'ACTIVE', status = 'ACTIVE', is_cluster_primary = false WHERE id = $1`, [id]);

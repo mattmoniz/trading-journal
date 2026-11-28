@@ -89,6 +89,23 @@ export async function preFlattenForEarlyClose(io, opts = {}) {
 
   const { dateStr, etMin } = etDateAndMin(now);
   const flatMin = flattenEtMin(dateStr);
+  // Entry-cutoff window (J158 should-fix 2): a row inserted after the cutoff never gets an ENTRY order (sweepEntries skips it),
+  // so close it here as EARLY_CLOSE_UNFILLED instead of letting autoResolveMissingOrders() raise a false SERVER_ERROR 3 min later.
+  // Rows whose entry was already sent before the cutoff are left for the flatten step below.
+  const cutMin = entryCutoffEtMin(dateStr);
+  if (inEarlyCloseWindow(etMin, cutMin) && !inEarlyCloseWindow(etMin, flatMin)) {
+    const r = await queryFn(`
+      UPDATE active_setups a
+      SET status = 'EXPIRED', resolution = 'NOT_FILLED', resolution_method = 'EARLY_CLOSE_UNFILLED',
+          actual_pnl = NULL, resolved_at = NOW()::timestamp, updated_at = NOW()
+      WHERE a.origin_status = 'ACTIVE' AND a.status = 'ACTIVE' AND a.resolved_at IS NULL
+        AND (a.trade_date IS NULL OR a.trade_date <= $1::date)
+        AND NOT EXISTS (SELECT 1 FROM order_placements e WHERE e.setup_id = a.id AND e.purpose = 'ENTRY')
+      RETURNING a.id, a.setup_type
+    `, [dateStr]);
+    for (const row of r.rows) console.log(`[earlyCloseFlatten] setup_id=${row.id} (${row.setup_type}) inserted after the entry cutoff -> EXPIRED NOT_FILLED/EARLY_CLOSE_UNFILLED`);
+    return { skipped: 'cutoff_window', expiredNoOrder: r.rows.length, dateStr, etMin, flatMin };
+  }
   if (!inEarlyCloseWindow(etMin, flatMin)) {
     return { skipped: 'not_flatten_window', dateStr, etMin, flatMin };
   }
@@ -111,7 +128,9 @@ export async function preFlattenForEarlyClose(io, opts = {}) {
 
   let currentPrice = overridePrice;
   if (currentPrice == null) {
-    const pq = await queryFn(`SELECT close::float AS close FROM price_bars_primary WHERE symbol = 'NQ' ORDER BY ts DESC LIMIT 1`).catch(() => ({ rows: [] }));
+    // Fresh, bounded read (hr-014, cv-009; same window as strategyOrderCore.lastNqClose): no fresh bar -> actual_pnl NULL,
+    // filled later from broker_pnl by reconciliation's EXIT-fill sync (never a fabricated entry-price P&L).
+    const pq = await queryFn(`SELECT close::float AS close FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= NOW()::timestamp - interval '10 minutes' AND ts <= NOW()::timestamp ORDER BY ts DESC LIMIT 1`).catch(() => ({ rows: [] }));
     currentPrice = pq.rows[0]?.close ?? null;
   }
 
@@ -151,7 +170,7 @@ export async function preFlattenForEarlyClose(io, opts = {}) {
         const entryPx = Number.isFinite(entryRow.avg_fill_price) && entryRow.avg_fill_price > 0
           ? entryRow.avg_fill_price
           : (locked.entry_zone_high ?? locked.entry_zone_low);
-        const exitPx = currentPrice ?? entryPx;
+        const exitPx = currentPrice ?? null;
         const pnl = (entryPx != null && exitPx != null)
           ? Math.round(((isLong ? (exitPx - entryPx) : (entryPx - exitPx))
             * LIVE_INSTRUMENT.dollarsPerPoint - LIVE_INSTRUMENT.commissionPerRoundTrip) * 100) / 100
