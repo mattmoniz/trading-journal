@@ -1,0 +1,13 @@
+(Hydrogen HIGH) JOB J158: REVIEW-ONLY pass (hr-031 phase 3) of branch hydrogen/J157-early-close (worktree ../tj-hydrogen-J157; commits 1210ac68 build + 0663bf58 Claude audit fixes) against docs/EARLY_CLOSE_FLATTEN_DESIGN_20261127.md Amendment 1 and your own critique scratch/hydrogen_queue_reports/J156.md. NO code edits, no commits, no restarts, no DB writes, no orders. Read-only SQL allowed.
+
+Claude's audit already found and fixed: (a) every window (entry cutoff, pre-flatten, OVN lock freeze) ran to midnight, which would have blocked and expired the evening Globex session that reopens 18:00 the same date after a weekday CME holiday halt; now each window ends at GLOBEX_REOPEN_ET_MIN = 1080; (b) a filled non-primary cluster sibling was closed NOT_FILLED with NULL P&L; now flattened. Harness 88/88, golden replay identical to main, flag OFF default.
+
+Answer, with file:line evidence:
+1. With EARLY_CLOSE_FLATTEN=false, is every changed path byte-identical in behaviour to main? (list each changed call site)
+2. With it true on 2026-12-24 (Thu, equity early close, CME 13:15; Christmas Fri closed; reopen Sun 18:00): trace a filled ACTIVE tell / vacuum / level fade / OVN short (with a pending lock stop move) / ODTE row from 13:10 through Sunday 18:00. Exactly one MARKET exit each? working stop cancelled? no protection halt? kill switch stays armed? Does ODTE's own 12:55 exit and vacuum/turn 13:10 exit collide with the central 13:10 pre-flatten (double exit, or a race in the same poll)?
+3. Unfilled rows: is the resting E<id> / E<id>C entry actually cancelled at the broker by sweepExits for EXPIRED/EARLY_CLOSE_UNFILLED rows? (trace the SELECT in sweepExits: does it pick up EXPIRED status?) Partial fills?
+4. actual_pnl from the latest price_bars_primary close: freshness (hr-014, cv-011)? Is it later replaced by the real broker fill like other resolutions (cv-124)? Is that acceptable or should it use the exit fill?
+5. Entry gate coverage: any live entry path that bypasses sweepEntries / sim1SwitchGate / strategyOrderCore (amtTellOrders, odteOrbOrders, vacuumLiveOrders, turnSignalOrders, OVN, escalation)? grep repo-wide (cv-107).
+6. Calendar: are the 2026 kinds right (compare price_bars_primary last-bar times on 2024-2026 holiday / half days)? The 2027 dates were NOT fetched from CME (hr-027): list which 2027 classifications are uncertain (e.g. 2027-12-24 observed Christmas, Good Friday 2027-03-26) so Claude can verify them from the CME holiday calendar.
+7. Anything else that blocks shipping before 2026-12-24.
+Verdict: SHIP / SHIP WITH FIXES (list must-fix vs should-fix) / DO NOT SHIP. Under 90 minutes. Report scratch/hydrogen_queue_reports/J158.md, plain-English summary first.
