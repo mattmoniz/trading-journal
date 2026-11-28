@@ -125,9 +125,10 @@ class TestSetupCaptureLanding(unittest.TestCase):
         self.assertEqual(res3['land_struct'], 'BELOW_FLOOR')
 
     def test_early_close_and_sealed_guard(self):
-        ec = SCL.load_early_close_map('2026-06-01', '2026-11-26')
-        self.assertEqual(ec.get('2026-07-02'), 780)
-        end_ec = SCL.session_end_unix_sec('2026-07-02', 'RTH', ec)
+        ec = SCL.load_early_close_map('2026-06-01', '2026-11-30')
+        self.assertIsNone(ec.get('2026-07-02'))   # J157 calendar fix: NQ traded a full day on 2026-07-02 (not an early close)
+        self.assertEqual(ec.get('2026-11-27'), 780)
+        end_ec = SCL.session_end_unix_sec('2026-11-27', 'RTH', ec)
         end_reg = SCL.session_end_unix_sec('2026-07-01', 'RTH', ec)
         self.assertEqual(dt.datetime.fromtimestamp(end_ec, tz=SCL.ET).hour, 13)
         self.assertEqual(dt.datetime.fromtimestamp(end_reg, tz=SCL.ET).hour, 16)

@@ -36,10 +36,11 @@ import profit_capture as PC  # noqa: E402
 import setup_capture_landing as SCL  # noqa: E402
 import switch_day_replay as SD  # noqa: E402
 import tournament as T  # noqa: E402
+import j146_ovn_combined_replay as J146  # noqa: E402   (verified FSE live-like engine, hr-022; Claude audit 2026-11-27)
 
 ET = ZoneInfo('America/New_York')
 WINDOW_END = '2026-11-25'
-N_PLACEBO = 200
+N_PLACEBO = int(os.environ.get('J159_N_PLACEBO', '200'))
 N_BOOT = 1000
 BLOCK_DAYS = 5
 SEED = 20261127
@@ -175,38 +176,34 @@ def tag_fires_causal(fires, ctx, t0_t1_scored_days):
     return out
 
 
-def run_b0_livelike(fires, all_days, unit_stats, sig_class_map, blind_mask, stand_down_mask=None):
-    """Run B0 live-like book (no_opp_stacking=True) after removing stand_down_mask fires (hr-073)."""
-    if stand_down_mask is not None:
-        keep = ~np.asarray(stand_down_mask, dtype=bool)
-        sub = fires.loc[keep].reset_index(drop=True)
-        bmask = np.asarray(blind_mask, dtype=bool)[keep]
-    else:
-        sub = fires
-        bmask = np.asarray(blind_mask, dtype=bool)
+_LIVE = {}   # set in main(): the shared J146 live-like context (verified engine)
 
-    taken, reasons = T.simulate_book(
-        sub,
-        all_days,
-        T.DEFAULT_CHAMPION_SPEC,
-        unit_stats,
-        sig_class_map=sig_class_map,
-        blind_mask=bmask,
-        return_reasons=True,
-        no_opp_stacking=True,
-    )
-    pnl = np.where(taken, sub['y'].to_numpy(dtype=float), 0.0)
-    daily = pd.Series(pnl).groupby(sub['eff_session_date'].astype(str)).sum().reindex(all_days, fill_value=0.0)
-    eq = np.cumsum(daily.to_numpy(dtype=float))
-    peak = np.maximum.accumulate(np.concatenate([[0.0], eq]))[1:]
-    dd = float(np.max(peak - eq)) if len(eq) else 0.0
+
+def run_b0_livelike(fires, all_days, unit_stats, sig_class_map, blind_mask, stand_down_mask=None):
+    """B0 live-like book on the VERIFIED engine (flip_stale_engine via j146.simulate_arm: S2 day gate, off-for-the-day,
+    $1k DLL, no opposite-direction stacking, OVN SHORT profit lock, OVN LONG demoted). A stand-down is a GATE, exactly like
+    every live trade-prevention gate (hr-073): the fire stays in the candidate set (its shadow outcome still feeds the
+    switch / off-for-the-day history) and is refused an order (reason ARM_STAND_DOWN). Claude audit 2026-11-27: J159's first
+    version removed fires before a re-implemented no-opp in tournament.simulate_book (363 vs 297 BUSY_OPPOSITE; baseline
+    -1,210.70 vs the verified -1,519.95)."""
+    C = _LIVE
+    dm = np.array(C['day_mask'], dtype=bool).copy()
+    dr = np.array(C['day_reasons'], dtype=object).copy()
+    if stand_down_mask is not None:
+        sd = np.asarray(stand_down_mask, dtype=bool)
+        hit = sd & dm
+        dm[hit] = False
+        dr[hit] = 'ARM_STAND_DOWN'
+    a = J146.simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
+                          demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True)
+    daily = pd.Series(a['eff_pnl']).groupby(C['fires']['eff_session_date'].astype(str).values).sum().reindex(all_days, fill_value=0.0)
     return {
         'book_pnl': float(daily.sum()),
-        'max_dd': dd,
-        'n_trades': int(taken.sum()),
+        'max_dd': float(a['summary']['max_drawdown']),
+        'n_trades': int(a['taken'].sum()),
         'daily': daily,
-        'taken': taken,
-        'reasons': reasons,
+        'taken': np.asarray(a['taken'], dtype=bool),
+        'reasons': np.asarray(a['reasons'], dtype=object),
     }
 
 
@@ -373,17 +370,23 @@ def main():
     print(f'T0 DISCOVERY terciles: q33={models["t0"]["q33"]:.4f}, q67={models["t0"]["q67"]:.4f} (n={models["t0"]["n_disc"]})')
     print(f'T1 DISCOVERY terciles: q33={models["t1"]["q33"]:.4f}, q67={models["t1"]["q67"]:.4f} (n={models["t1"]["n_disc"]})')
 
-    fires = EB.prepare_all_fires(window_end=WINDOW_END)
-    SCL.assert_non_sealed_and_pre_cutoff(fires['eff_session_date'], 'prepare_all_fires')
-    fires['y'] = fires['dollars_LIVE'].astype(float).fillna(0.0)
-    fires, ovn_rep = BLP.apply_ovn_profit_lock(fires)
-    fires = fires.sort_values(['eff_session_date', 'fired_ts', 'id'], kind='mergesort').reset_index(drop=True)
-    fires = tag_fires_causal(fires, ctx, scored_days)
-
-    all_days = sorted(fires['eff_session_date'].astype(str).unique().tolist())
-    blind_mask = T.compute_blind_mask(fires)
-    unit_stats = T.compute_causal_unit_stats_by_day(fires, all_days, prop_risk_limit=T.PROP_RISK_LIMIT_USD)
-    sig_class_map = T.build_sig_class_mix_map(fires)
+    C = J146.build_live_like_context(WINDOW_END)
+    _LIVE.update(C)
+    fires = C['fires']
+    SCL.assert_non_sealed_and_pre_cutoff(fires['eff_session_date'], 'live_like_context')
+    if 'y' not in fires.columns:
+        fires['y'] = fires['dollars_LIVE'].astype(float).fillna(0.0)
+    for fid, (ny, _ns, _o) in C['ovn_override_map'].items():   # report-only y for the top-10 tables
+        fires.loc[fires['id'].astype(int) == int(fid), 'y'] = ny
+    tagged = tag_fires_causal(fires, ctx, scored_days)
+    assert (tagged['id'].values == fires['id'].values).all(), 'tagging must keep record order'
+    fires = tagged
+    C['fires'] = fires
+    ovn_rep = {'n_candidates': len(C['ovn_override_map']), 'changed': [], 'delta_total': 0.0}
+    all_days = C['all_days']
+    blind_mask = C['data']['bm']
+    unit_stats = C['data']['us']
+    sig_class_map = C['data']['scm']
 
     base_res = run_b0_livelike(fires, all_days, unit_stats, sig_class_map, blind_mask)
     print(f'\n[BASELINE B0 LIVE-LIKE] book_pnl={base_res["book_pnl"]:+.2f}, max_dd={base_res["max_dd"]:.2f}, n_trades={base_res["n_trades"]}')
