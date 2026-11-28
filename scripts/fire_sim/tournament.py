@@ -143,7 +143,8 @@ def is_demoted_setup(setup_type):
     # VACUUM_EXP_*: demoted on Sim1 2026-11-24. OVERNIGHT_ORDERFLOW_LONG: demoted on Sim1 (user removal 2026-11-23; SHORT
     # re-added 2026-11-27 with the profit lock, see b0_live_parity.py). B0 mirrors live Sim1 over the whole replay window.
     st = str(setup_type or '')
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG')
+    # AMT_TELL_LONG: live tell LONG orders paused since 2026-11-22 (amtTellOrders.js longOrdersPaused; Opus 3-day review E2, verified look 622).
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG')
 
 
 def compute_blind_mask(df, registry=None):

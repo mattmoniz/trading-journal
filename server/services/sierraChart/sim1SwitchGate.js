@@ -818,7 +818,7 @@ export async function evaluateSwitchDecision(
     distPool,
     decision: 'ON',
     suppressionReason: null,
-    detail: `unit ${unit} ON (${offRes.losses} prior losses today)${l1.regime ? `; ${l1.detail}` : ''}`,
+    detail: `unit ${unit} ON (${offRes.losses} prior losses today)${(l1.regime || String(l1.detail || '').startsWith('fail-open')) ? `; L1 ${l1.detail}` : ''}`,   // Opus review M1: fail-opens visible in gated_candidates
   };
 }
 

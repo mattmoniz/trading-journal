@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """B0 card == Sim1 (user 2026-11-27): the card's per-fire bits, with every LIVE layer on (the UI default), must give
 exactly the verified live-like engine's taken set and book; on 2026-07-09..2026-11-25 the book must equal the J146
-live-like current-with-lock figure (-1,519.95), and with the L1 gate on the look-620 L1 book (-273.95).
+live-like book with tell longs paused (+857.55, look 622), and with the live L1 gate (Globex) +2,017.55 (look 623).
 Run: scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/test_unified_account_bits.py"""
 import os
 import sys
@@ -30,7 +30,7 @@ def check(l1):
 
 
 b0, u0 = check(False)
-assert abs(b0 - (-1519.95)) < 0.01 and abs(u0 - (-1519.95)) < 0.01, b0
+assert abs(b0 - 857.55) < 0.01 and abs(u0 - 857.55) < 0.01, b0   # tell longs demoted (live pause), look 622
 b1, u1 = check(True)
-assert abs(b1 - (-273.95)) < 0.01 and abs(u1 - (-273.95)) < 0.01, b1
+assert abs(b1 - 2017.55) < 0.01 and abs(u1 - 2017.55) < 0.01, b1   # + live L1 (Globex only), look 623
 print('UNIFIED ACCOUNT BITS OK: card == verified live-like engine, with and without L1')

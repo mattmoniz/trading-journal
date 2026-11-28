@@ -112,7 +112,7 @@ def build(window_end):
         ds = pd.DataFrame({'eff_session_date': sorted(fires['eff_session_date'].astype(str).unique()),
                            't0_pred': np.nan, 't0_tercile': np.nan, 't1_pred': np.nan, 't1_tercile': np.nan})
         tagged = SCA.tag_fires_causal(fires, ctx, ds)
-        l1_mask = SCA.lead_l1_stand_down(tagged)
+        l1_mask = SCA.live_l1_gate_stand_down(tagged)   # the live gate: L1 on GLOBEX fires only
     a = J146.run_live_like_book(C, stand_down_mask=l1_mask, stand_down_reason='GUARD_EXPANSION_FADE')
 
     f = fires.copy()

@@ -20,9 +20,14 @@ export function isExpansionFadeGateEnabled() {
 
 export function isExpansionFadeEligible(row) {
   if (!row || !row.setup_type) return false;
+  // GLOBEX only (2026-11-27, Opus 3-day review E4 verified look 622): L1's gain is a Globex effect (Globex-only +$1,160,
+  // both halves +; RTH-only +$86, H1 -306.50). The full both-session L1 stays a forward-tracked lead (prereg Amendments 4-5).
+  if (row.is_rth !== false) return false;
   return L1_BET_CLASSES.has(getBetClass(row.setup_type)) && classifySimExitModel(row) === 'STOP_TARGET_EXPIRY';
 }
 
+const BREAKER_MS = 30 * 1000;   // Opus review should-fix: after a failure, fail open at once for 30 s instead of waiting on a dead sidecar per fade
+let breakerUntilMs = 0;
 const cache = new Map();   // key `${session}|${fired_at minute}` -> regime answer (a minute's regime never changes once its bars are complete)
 let lastAlarmMs = 0;
 
@@ -35,12 +40,13 @@ export async function fetchRegime(row, { fetchFn = globalThis.fetch, port = REGI
   const session = sessionOf(row);
   const key = `${session}|${firedMin}`;
   if (cache.has(key)) return cache.get(key);
+  if (Date.now() < breakerUntilMs) return { ok: false, error: 'circuit open (recent sidecar failure)' };
   const url = `http://127.0.0.1:${port}/regime?fired_at=${encodeURIComponent(String(row.fired_at))}&session=${session}`;
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeoutMs);
   try {
     const res = await fetchFn(url, { signal: ctrl.signal });
-    if (!res.ok) return { ok: false, error: `HTTP ${res.status}` };
+    if (!res.ok) { breakerUntilMs = Date.now() + BREAKER_MS; return { ok: false, error: `HTTP ${res.status}` }; }
     const body = await res.json();
     if (!body || !body.ok) return { ok: false, error: body?.error || 'bad body' };
     if (body.fresh === true) {
@@ -49,6 +55,7 @@ export async function fetchRegime(row, { fetchFn = globalThis.fetch, port = REGI
     }
     return body;
   } catch (err) {
+    breakerUntilMs = Date.now() + BREAKER_MS;
     return { ok: false, error: err.name === 'AbortError' ? 'timeout' : err.message };
   } finally {
     clearTimeout(t);
@@ -74,4 +81,4 @@ export async function evaluateExpansionFadeGate(row, { fetchRegimeFn = fetchRegi
   return { blocked: false, reason: null, regime: r.regime, detail: `va_ib ${r.sub}` };
 }
 
-export function _resetExpansionFadeGateForTests() { cache.clear(); lastAlarmMs = 0; }
+export function _resetExpansionFadeGateForTests() { cache.clear(); lastAlarmMs = 0; breakerUntilMs = 0; }

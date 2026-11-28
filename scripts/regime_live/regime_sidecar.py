@@ -49,7 +49,8 @@ def _connect():
     import psycopg2
     e = _env()
     return psycopg2.connect(host=e.get('DB_HOST', 'localhost'), port=int(e.get('DB_PORT', 5432)),
-                            dbname=e['DB_NAME'], user=e['DB_USER'], password=e['DB_PASSWORD'])
+                            dbname=e['DB_NAME'], user=e['DB_USER'], password=e['DB_PASSWORD'],
+                            connect_timeout=3, options='-c statement_timeout=3000')   # Opus review should-fix
 
 
 def eff_session_date(ts):

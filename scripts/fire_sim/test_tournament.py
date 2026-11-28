@@ -201,14 +201,14 @@ class TestTournamentV2(unittest.TestCase):
             specs.append((d, '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG'))
         # Day 7:
         #   1) U|LONG|RTH -> DAY_BENCHED
-        #   2) AMT_TELL_LONG (y=-1100) -> EXEMPT_FROZEN (taken! trips $1k DLL!)
+        #   2) AMT_TELL_SHORT (y=-1100) -> EXEMPT_FROZEN (taken! trips $1k DLL!)
         #   3) VACUUM_EXP_LONG -> DEMOTED (not taken in B0)
         #   4) VACUUM_EXP_TURN_LONG -> DEMOTED (not taken in B0)
-        #   5) AMT_TELL_SHORT -> DLL_1K (blocked because AMT_TELL_LONG realized -$1100 <= -$1000!)
+        #   5) AMT_TELL_SHORT -> DLL_1K (blocked because the first tell realized -$1100 <= -$1000!)
         #   6) ODTE_ORB_LONG on 2026-11-26 -> MASKED_BLIND
         specs.extend([
             (days[6], '09:35', '09:40', 50.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG'),
-            (days[6], '09:45', '09:50', -1100.0, 'AMT_TELL|LONG|RTH', 0.8, 'AMT_TELL_LONG'),
+            (days[6], '09:45', '09:50', -1100.0, 'AMT_TELL|SHORT|RTH', 0.8, 'AMT_TELL_SHORT'),   # (was AMT_TELL_LONG: tell LONG orders paused live since 2026-11-22 -> demoted)
             (days[6], '09:55', '10:00', 300.0, 'VACUUM_EXP|LONG|RTH', 0.8, 'VACUUM_EXP_LONG'),
             (days[6], '10:05', '10:10', 200.0, 'VACUUM_EXP|LONG|RTH', 0.8, 'VACUUM_EXP_TURN_LONG'),
             (days[6], '10:15', '10:20', 400.0, 'AMT_TELL|SHORT|RTH', 0.8, 'AMT_TELL_SHORT'),
@@ -222,6 +222,8 @@ class TestTournamentV2(unittest.TestCase):
         tail_reasons = r0[-6:].tolist()
         self.assertEqual(tail_reasons, ['DAY_BENCHED', 'EXEMPT_FROZEN', 'DEMOTED', 'DEMOTED', 'DLL_1K', 'MASKED_BLIND'])
         self.assertEqual(m0[-6:].tolist(), [False, True, False, False, False, False])
+        self.assertTrue(T.is_demoted_setup('AMT_TELL_LONG'))   # live tell LONG pause parity (Opus 3-day review E2)
+        self.assertFalse(T.is_demoted_setup('AMT_TELL_SHORT'))
 
         # B_ALLON with allow_demoted=True takes VACUUM_EXP_* (unless DLL tripped), still masks blind
         allon_spec = {
@@ -433,7 +435,7 @@ class TestTournamentV2(unittest.TestCase):
     def test_bar_duration_stress_challenger_reason_and_exemption(self):
         df = _make_fire_df([
             ('2026-11-27', '09:35', '09:40', -200.0, 'U|LONG|RTH', 0.8, 'PD_VAL_FADE_LONG'),
-            ('2026-11-27', '10:00', '10:05', 150.0, 'AMT_TELL|LONG|RTH', 0.8, 'AMT_TELL_LONG'),
+            ('2026-11-27', '10:00', '10:05', 150.0, 'AMT_TELL|SHORT|RTH', 0.8, 'AMT_TELL_SHORT'),
         ])
         df['dur_min30_z'] = [-2.0, -2.0]
         df['big_print_share5_z'] = [1.5, 1.5]
@@ -447,7 +449,7 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(spec['signal_skip']['model'], 'bar_duration_stress')
         st = T.compute_causal_unit_stats_by_day(df, ['2026-11-27'])
         m, r = T.simulate_book(df, ['2026-11-27'], spec, st, return_reasons=True)
-        # First row is a FADE skipped by SIGNAL_SKIP_BAR_DUR; second row is AMT_TELL_LONG (EXEMPT_FROZEN)
+        # First row is a FADE skipped by SIGNAL_SKIP_BAR_DUR; second row is AMT_TELL_SHORT (EXEMPT_FROZEN)
         self.assertFalse(bool(m[0]))
         self.assertEqual(r[0], 'SIGNAL_SKIP_BAR_DUR')
         self.assertTrue(bool(m[1]))
