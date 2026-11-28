@@ -204,5 +204,26 @@ class TestRegimeForward(unittest.TestCase):
             self.assertEqual(p3['n_fires'], 1)
 
 
+class TestLeadsL1L2(unittest.TestCase):
+    """Prereg Amendment 4 leads: shared predicates (replay, forward tracker, live-gate parity) + L2 per-setup summary."""
+
+    def test_predicates(self):
+        df = pd.DataFrame({'bet_class': ['VALUE_FADE', 'GLOBEX_LEVEL', 'VALUE_FADE', 'CONTINUATION_LEGACY', 'CONTINUATION_LEGACY', 'VALUE_FADE'],
+                           'sim_exit_model': ['STOP_TARGET_EXPIRY'] * 5 + ['PLACEHOLDER_TARGET'],
+                           'va_ib_regime': ['EXPANSION', 'EXPANSION', 'BALANCE', 'EXPANSION', 'BALANCE', 'EXPANSION'],
+                           'session': ['RTH', 'GLOBEX', 'RTH', 'RTH', 'GLOBEX', 'RTH']})
+        self.assertEqual(list(SCA.lead_l1_stand_down(df)), [True, True, False, False, False, False])
+        self.assertEqual(list(SCA.lead_l2_stand_down(df)), [False, False, False, True, False, False])
+
+    def test_summary_by_setup_type(self):
+        import regime_forward as RF
+        recs = [{'would_stand_down_L2': True, 'setup_type': 'X', 'dollars_LIVE': -10.0},
+                {'would_stand_down_L2': True, 'setup_type': 'X', 'dollars_LIVE': None},
+                {'would_stand_down_L1': True, 'dollars_LIVE': 5.0}]
+        a = RF.summarize_forward_records(recs)
+        self.assertEqual(a['L2']['by_setup_type']['X'], {'n': 2, 'n_with_outcome': 1, 'realized_usd': -10.0})
+        self.assertEqual(a['L1']['realized_would_stand_down_usd'], 5.0)
+
+
 if __name__ == '__main__':
     unittest.main()

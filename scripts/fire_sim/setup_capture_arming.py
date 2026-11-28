@@ -91,6 +91,21 @@ def arm_c_stand_down(df):
     ).to_numpy(dtype=bool)
 
 
+def lead_l1_stand_down(df):
+    """Prereg Amendment 4 lead L1 (and the live Sim1 gate GUARD_EXPANSION_FADE): every VALUE_FADE / GLOBEX_LEVEL
+    STOP_TARGET_EXPIRY fire while va_ib = EXPANSION, either direction. One predicate for the replay, the forward
+    tracker and the B0 card (hr-022)."""
+    bc = df['bet_class'].astype(str)
+    em = df['sim_exit_model'].astype(str)
+    return (bc.isin(['VALUE_FADE', 'GLOBEX_LEVEL']) & (em == 'STOP_TARGET_EXPIRY')
+            & (df['va_ib_regime'].astype(str) == 'EXPANSION')).to_numpy(dtype=bool)
+
+
+def lead_l2_stand_down(df):
+    """Prereg Amendment 4 lead L2: every RTH CONTINUATION_LEGACY fire (forward-tracked only, not live)."""
+    return ((df['session'].astype(str) == 'RTH') & (df['bet_class'].astype(str) == 'CONTINUATION_LEGACY')).to_numpy(dtype=bool)
+
+
 def arm_a_always_on_mask(df):
     bc = df['bet_class'].astype(str)
     em = df['sim_exit_model'].astype(str)
@@ -481,7 +496,7 @@ def main():
 
     # Secondary variants (reported, not counted)
     sec_defs = {
-        'A_all_exp_fades': (f_bc.isin(['VALUE_FADE', 'GLOBEX_LEVEL']) & (f_em == 'STOP_TARGET_EXPIRY') & (fires['va_ib_regime'] == 'EXPANSION')).to_numpy(dtype=bool),
+        'A_all_exp_fades': lead_l1_stand_down(fires),   # = lead L1 (Amendment 4)
         'A_active_only': m_a & (fires['origin_status'].astype(str) == 'ACTIVE').to_numpy(dtype=bool),
         'A_rth_only': m_a & (fires['session'].astype(str) == 'RTH').to_numpy(dtype=bool),
         'A_glx_only': m_a & (fires['session'].astype(str) == 'GLOBEX').to_numpy(dtype=bool),

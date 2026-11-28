@@ -127,6 +127,8 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
     sd_a = SCA.arm_a_stand_down(tagged)
     sd_b = SCA.arm_b_stand_down(tagged)
     sd_c = SCA.arm_c_stand_down(tagged)
+    sd_l1 = SCA.lead_l1_stand_down(tagged)   # Amendment 4 lead L1 (also the live Sim1 gate)
+    sd_l2 = SCA.lead_l2_stand_down(tagged)   # Amendment 4 lead L2 (forward-tracked only)
 
     out_map = {}
     if outcomes_df is not None and len(outcomes_df) > 0:
@@ -147,6 +149,10 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
             arms.append('B')
         if sd_c[i]:
             arms.append('C')
+        if sd_l1[i]:
+            arms.append('L1')
+        if sd_l2[i]:
+            arms.append('L2')
         if r.va_ib_regime == 'MISSING':
             dve = 'MISSING'
         elif r.va_ib_regime != 'EXPANSION':
@@ -180,6 +186,8 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
             'would_stand_down_A': bool(sd_a[i]),
             'would_stand_down_B': bool(sd_b[i]),
             'would_stand_down_C': bool(sd_c[i]),
+            'would_stand_down_L1': bool(sd_l1[i]),
+            'would_stand_down_L2': bool(sd_l2[i]),
             'arms_triggered': arms,
             'filled_LIVE': om.get('filled_LIVE'),
             'outcome_LIVE': om.get('outcome_LIVE'),
@@ -191,7 +199,8 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
 def summarize_forward_records(records):
     """Compute per-arm running counts and realized $ of would-stand-down vs kept fires."""
     arms = {}
-    for arm_key, flag_key in (('A', 'would_stand_down_A'), ('B', 'would_stand_down_B'), ('C', 'would_stand_down_C')):
+    for arm_key, flag_key in (('A', 'would_stand_down_A'), ('B', 'would_stand_down_B'), ('C', 'would_stand_down_C'),
+                              ('L1', 'would_stand_down_L1'), ('L2', 'would_stand_down_L2')):
         sd_recs = [r for r in records if r.get(flag_key)]
         kept_recs = [r for r in records if not r.get(flag_key)]
         sd_out = [r['dollars_LIVE'] for r in sd_recs if r.get('dollars_LIVE') is not None]
@@ -204,6 +213,16 @@ def summarize_forward_records(records):
             'realized_would_stand_down_usd': round(float(sum(sd_out)), 2),
             'realized_kept_usd': round(float(sum(kept_out)), 2),
         }
+    # L2 per setup_type (Amendment 4): which continuation setups carry or drag the lead
+    by_type = {}
+    for r in records:
+        if r.get('would_stand_down_L2'):
+            t = by_type.setdefault(r.get('setup_type') or '?', {'n': 0, 'n_with_outcome': 0, 'realized_usd': 0.0})
+            t['n'] += 1
+            if r.get('dollars_LIVE') is not None:
+                t['n_with_outcome'] += 1
+                t['realized_usd'] = round(t['realized_usd'] + float(r['dollars_LIVE']), 2)
+    arms['L2']['by_setup_type'] = by_type
     return arms
 
 
