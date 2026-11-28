@@ -94,5 +94,6 @@ $G scripts/vol_clock_live/publish_denoms.py || echo "vol_clock_live: publish_den
 scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/forward_variants.py || echo "fire_sim: forward_variants FAILED (non-fatal)"
 timeout 300 scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/msm/noise_band_hold_forward.py || echo "noise_band_hold_forward FAILED (non-fatal)"
 $G scripts/fire_sim/ovn_lock_forward.py || echo "fire_sim: ovn_lock_forward FAILED (non-fatal)"
+$G scripts/fire_sim/regime_forward.py || echo "fire_sim: regime_forward FAILED (non-fatal)"
 echo "$D" > scratch/msm/nightly/last_done.tmp && mv scratch/msm/nightly/last_done.tmp scratch/msm/nightly/last_done
 echo "=== done $(TZ=America/New_York date +%T) ==="

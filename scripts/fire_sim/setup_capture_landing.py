@@ -64,15 +64,16 @@ N_BOOT = 1000
 BLOCK_DAYS = 5
 
 
-def assert_non_sealed_and_pre_cutoff(dates, label='dates'):
-    """Raise ValueError if any date is in sealed window or >= 2026-11-27."""
+def assert_non_sealed_and_pre_cutoff(dates, label='dates', forward_cutoff=FORWARD_CUTOFF):
+    """Raise ValueError if any date is in sealed window or >= forward_cutoff (when set)."""
     s = pd.Series(list(dates)).astype(str).str.slice(0, 10)
     bad_seal = s[(s >= SEALED_START) & (s <= SEALED_END)]
     if len(bad_seal) > 0:
         raise ValueError(f'SEALED WINDOW VIOLATION in {label}: {bad_seal.iloc[0]} (n={len(bad_seal)})')
-    bad_fwd = s[s >= FORWARD_CUTOFF]
-    if len(bad_fwd) > 0:
-        raise ValueError(f'FORWARD CUTOFF VIOLATION in {label}: {bad_fwd.iloc[0]} (n={len(bad_fwd)})')
+    if forward_cutoff is not None:
+        bad_fwd = s[s >= forward_cutoff]
+        if len(bad_fwd) > 0:
+            raise ValueError(f'FORWARD CUTOFF VIOLATION in {label}: {bad_fwd.iloc[0]} (n={len(bad_fwd)})')
 
 
 def _pg_connect():
@@ -108,8 +109,10 @@ def load_early_close_map(start_date='2023-01-01', end_date='2026-11-26'):
     return {k: int(v) for k, v in json.loads(res.stdout.strip()).items()}
 
 
-def load_causal_tables():
+def load_causal_tables(forward_cutoff=FORWARD_CUTOFF):
     """Load non-sealed bars, developing_value_log, acd_daily_log, iv_daily_history, event_calendar."""
+    fc_limit = forward_cutoff if forward_cutoff is not None else '2099-12-31'
+    bar_ts_limit = '2026-11-26 18:00:00' if forward_cutoff == FORWARD_CUTOFF else f'{fc_limit} 18:00:00'
     conn = _pg_connect()
     try:
         va_df = pd.read_sql(
@@ -124,7 +127,7 @@ def load_causal_tables():
             ORDER BY trade_date
             """,
             conn,
-            params=(SEALED_START, '2026-06-15', FORWARD_CUTOFF),
+            params=(SEALED_START, '2026-06-15', fc_limit),
         )
         acd_df = pd.read_sql(
             """
@@ -135,7 +138,7 @@ def load_causal_tables():
             ORDER BY trade_date
             """,
             conn,
-            params=(SEALED_START, '2026-06-15', FORWARD_CUTOFF),
+            params=(SEALED_START, '2026-06-15', fc_limit),
         )
         iv_df = pd.read_sql(
             """
@@ -147,7 +150,7 @@ def load_causal_tables():
             ORDER BY trade_date
             """,
             conn,
-            params=(FORWARD_CUTOFF,),
+            params=(fc_limit,),
         )
         ev_df = pd.read_sql(
             """
@@ -157,7 +160,7 @@ def load_causal_tables():
             ORDER BY event_date
             """,
             conn,
-            params=(FORWARD_CUTOFF,),
+            params=(fc_limit,),
         )
         bars_df = pd.read_sql(
             """
@@ -167,17 +170,18 @@ def load_causal_tables():
             FROM price_bars_primary
             WHERE symbol = 'NQ'
               AND ts >= '2023-03-01 00:00:00'
-              AND ts < '2026-11-26 18:00:00'
+              AND ts < %s
               AND (ts < '2025-05-16 18:00:00' OR ts >= '2026-06-14 18:00:00')
             ORDER BY ts ASC
             """,
             conn,
+            params=(bar_ts_limit,),
         )
     finally:
         conn.close()
 
-    assert_non_sealed_and_pre_cutoff(va_df['trade_date'], 'developing_value_log')
-    assert_non_sealed_and_pre_cutoff(acd_df['trade_date'], 'acd_daily_log')
+    assert_non_sealed_and_pre_cutoff(va_df['trade_date'], 'developing_value_log', forward_cutoff=forward_cutoff)
+    assert_non_sealed_and_pre_cutoff(acd_df['trade_date'], 'acd_daily_log', forward_cutoff=forward_cutoff)
 
     bars_df['ts'] = pd.to_datetime(bars_df['ts'])
     bars_df = bars_df.drop_duplicates(subset=['ts'], keep='last').sort_values('ts').reset_index(drop=True)
@@ -192,8 +196,9 @@ def load_causal_tables():
     bars_df['eff_d'] = (ts_et + pd.to_timedelta(shift_days, unit='D')).dt.date.astype(str)
     bars_df['et_min'] = hm_b.astype(np.int32)
     bars_df = bars_df[~((bars_df['eff_d'] >= SEALED_START) & (bars_df['eff_d'] <= SEALED_END))].reset_index(drop=True)
-    bars_df = bars_df[bars_df['eff_d'] < FORWARD_CUTOFF].reset_index(drop=True)
-    assert_non_sealed_and_pre_cutoff(bars_df['eff_d'], 'bars_eff_d')
+    if forward_cutoff is not None:
+        bars_df = bars_df[bars_df['eff_d'] < forward_cutoff].reset_index(drop=True)
+    assert_non_sealed_and_pre_cutoff(bars_df['eff_d'], 'bars_eff_d', forward_cutoff=forward_cutoff)
 
     # Index bars by eff_d
     bars_by_day = {}
@@ -223,7 +228,8 @@ def load_causal_tables():
         }
 
     iv_piv = iv_df.pivot(index='trade_date', columns='symbol', values='close').sort_index()
-    early_close_map = load_early_close_map('2023-01-01', '2026-11-26')
+    ec_end = '2026-11-26' if forward_cutoff == FORWARD_CUTOFF else '2027-12-31'
+    early_close_map = load_early_close_map('2023-01-01', ec_end)
 
     ev_map = defaultdict(set)
     for r in ev_df.itertuples():
@@ -730,10 +736,10 @@ def _block_boot_delta(y, p0, p1, dates, metric='r2', n_boot=N_BOOT, seed=BOOT_SE
     return obs, ci_lo, ci_hi, p_val
 
 
-def run_part2(ctx):
-    """Step 4: Part 2 day-predictor nested tests beyond VIX1D/VIX."""
-    print('=== PART 2: CAUSAL PREDICTORS OF BIG DAYS & EXPANSION DAYS ===')
-    causal = compute_session_stats_and_causal_adr(ctx['bars_by_day'], ctx['early_close_map'])
+def build_part2_day_factors(ctx, causal=None):
+    """Build causal Part 2 day-level factor DataFrame (reused by Part 2, Part 3 arming, and regime_forward)."""
+    if causal is None:
+        causal = compute_session_stats_and_causal_adr(ctx['bars_by_day'], ctx['early_close_map'])
     sorted_va_dates = sorted(ctx['va_map'].keys())
 
     mf_path = os.path.join(DATA_ROOT, 'scratch', 'situation_discovery', 'minute_features.parquet')
@@ -776,7 +782,6 @@ def run_part2(ctx):
 
         # Day-level va_ib expansion label (did RTH achieve va_ib == EXPANSION at any minute in RTH / post-10:00?)
         m_rth = (em >= 570) & (em < 960)
-        ts_rth = b['ts_sec'][m_rth]
         em_rth = em[m_rth]
         cl_rth = cl[m_rth]
         hi_rth = hi[m_rth]
@@ -848,9 +853,118 @@ def run_part2(ctx):
 
     df = pd.DataFrame(records).sort_values('eff_session_date').reset_index(drop=True)
     disc = df[df['split'] == 'DISCOVERY'].copy()
-    conf = df[df['split'] != 'DISCOVERY'].copy()
     q67_rth = float(np.quantile(disc['rth_norm'], 2.0 / 3.0))
     df['is_big_rth'] = (df['rth_norm'] >= q67_rth).astype(int)
+    return df
+
+
+def _fit_ols_standardized(disc_df, features, target):
+    """Fit OLS on DISCOVERY rows only with DISCOVERY-only standardization and tercile cut points."""
+    sub = disc_df[list(features) + [target]].dropna()
+    if len(sub) < 20:
+        raise ValueError(f'Insufficient DISCOVERY rows ({len(sub)}) for {target}')
+    means = {f: float(sub[f].mean()) for f in features}
+    stds = {f: max(float(sub[f].std()), 1e-8) for f in features}
+    X = np.column_stack([np.ones(len(sub))] + [(sub[f].to_numpy(dtype=float) - means[f]) / stds[f] for f in features])
+    y = sub[target].to_numpy(dtype=float)
+    beta = np.linalg.lstsq(X, y, rcond=None)[0]
+    preds = X @ beta
+    q33, q67 = float(np.quantile(preds, 1.0 / 3.0)), float(np.quantile(preds, 2.0 / 3.0))
+    return {
+        'features': list(features),
+        'target': target,
+        'means': means,
+        'stds': stds,
+        'beta': [float(b) for b in beta],
+        'q33': q33,
+        'q67': q67,
+        'n_disc': int(len(sub)),
+    }
+
+
+def _predict_ols_tercile(df, model):
+    """Score rows using a frozen DISCOVERY-fit OLS model and DISCOVERY tercile cut points."""
+    feats = model['features']
+    n = len(df)
+    preds = np.full(n, np.nan, dtype=float)
+    terc = np.full(n, np.nan, dtype=float)
+    ok = np.ones(n, dtype=bool)
+    for f in feats:
+        ok &= pd.to_numeric(df[f], errors='coerce').notna().to_numpy()
+    if ok.any():
+        cols = [np.ones(int(ok.sum()))]
+        for f in feats:
+            vals = pd.to_numeric(df.loc[ok, f], errors='coerce').to_numpy(dtype=float)
+            cols.append((vals - model['means'][f]) / model['stds'][f])
+        X = np.column_stack(cols)
+        p = X @ np.asarray(model['beta'], dtype=float)
+        preds[ok] = p
+        t = np.where(p <= model['q33'], 1.0, np.where(p >= model['q67'], 3.0, 2.0))
+        terc[ok] = t
+    return preds, terc
+
+
+def fit_t0_t1_models(day_df):
+    """Fit Amendment 3 T0 and T1 OLS models + tercile cut points on DISCOVERY days only."""
+    disc = day_df[day_df['split'] == 'DISCOVERY'].copy()
+    m_t0 = _fit_ols_standardized(disc, ('vix1d_vix_pct_v2', 'ovn_rvol_z'), 'log_rth_norm')
+    m_t1 = _fit_ols_standardized(disc, ('vix1d_vix_pct_v2', 'ovn_rvol_z', 'or_size_adr', 'early_rvol_z'), 'log_post10_norm')
+    return {'t0': m_t0, 't1': m_t1}
+
+
+def score_t0_t1_days(day_df, models):
+    """Return copy of day_df with t0_pred, t0_tercile, t1_pred, t1_tercile."""
+    out = day_df.copy()
+    p0, t0 = _predict_ols_tercile(out, models['t0'])
+    p1, t1 = _predict_ols_tercile(out, models['t1'])
+    out['t0_pred'] = p0
+    out['t0_tercile'] = t0
+    out['t1_pred'] = p1
+    out['t1_tercile'] = t1
+    return out
+
+
+def compute_vix1d_vix_pct_v2_map(iv_piv):
+    """Compute strict-less 60-day prior-close VIX1D/VIX percentile per trade_date."""
+    if iv_piv is None or 'VIX1D' not in iv_piv.columns or 'VIX' not in iv_piv.columns:
+        return {}
+    joined = iv_piv[['VIX1D', 'VIX']].dropna()
+    ratios = (joined['VIX1D'] / joined['VIX']).astype(float)
+    dates = np.array(ratios.index, dtype=str)
+    vals = ratios.values
+    out = {}
+    for i, d_str in enumerate(dates):
+        if i >= 61:
+            cur = vals[i - 1]
+            tail = vals[i - 61:i - 1]
+            out[d_str] = float(np.mean(tail < cur))
+    return out
+
+
+def compute_session_rvol_z_map(bars_by_day, cutoff_min, lookback=20):
+    """Causal log1p(cum_vol) z-score up to cutoff_min (e.g. 570 for <09:30, 600 for <10:00) over prior sessions."""
+    sorted_days = sorted(bars_by_day.keys())
+    hist = []
+    out = {}
+    for d in sorted_days:
+        b = bars_by_day[d]
+        em = b['et_min']
+        m = (em >= 1080) | (em < cutoff_min)
+        lv = float(np.log1p(max(0.0, float(b['vol'][m].sum())))) if m.sum() > 0 else np.nan
+        if len(hist) >= 10 and np.isfinite(lv):
+            arr = np.asarray(hist[-lookback:], dtype=float)
+            sd = float(np.std(arr, ddof=1))
+            if sd > 1e-6:
+                out[d] = float(np.clip((lv - float(np.mean(arr))) / sd, -6.0, 6.0))
+        if np.isfinite(lv):
+            hist.append(lv)
+    return out
+
+
+def run_part2(ctx):
+    """Step 4: Part 2 day-predictor nested tests beyond VIX1D/VIX."""
+    print('=== PART 2: CAUSAL PREDICTORS OF BIG DAYS & EXPANSION DAYS ===')
+    df = build_part2_day_factors(ctx)
     disc = df[df['split'] == 'DISCOVERY'].copy()
     conf = df[df['split'] != 'DISCOVERY'].copy()
 

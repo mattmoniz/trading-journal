@@ -742,6 +742,7 @@ def simulate_book(
     bar_dur_skip_set=None,
     blind_mask=None,
     return_reasons=False,
+    no_opp_stacking=False,
 ):
     """Run one tournament book causally across df (sorted by eff_session_date, fired_ts, id).
 
@@ -824,9 +825,25 @@ def simulate_book(
     dates = df['eff_session_date'].astype(str).values
     udirs = df['unit_dir'].astype(str).values
     stypes = df['setup_type'].astype(str).values if 'setup_type' in df.columns else np.full(n, '', dtype=object)
+    use_no_opp = bool(no_opp_stacking or spec.get('no_opp_stacking', False))
     fired_ns = pd.to_datetime(df['fired_ts']).values.astype('datetime64[ns]').astype(np.int64)
     exit_ns = pd.to_datetime(df['exit_abs']).values.astype('datetime64[ns]').astype(np.int64)
     ys = df['y'].values.astype(float)
+    if use_no_opp:
+        filled_arr = df['filled_LIVE'].fillna(True).astype(bool).values if 'filled_LIVE' in df.columns else np.ones(n, dtype=bool)
+        if 'dir' in df.columns:
+            _d_raw = df['dir'].astype(str).str.upper()
+            _d_num = pd.to_numeric(df['dir'], errors='coerce')
+            dir_arr = np.where((_d_raw == 'SHORT') | (_d_num < 0), -1, np.where((_d_raw == 'LONG') | (_d_num > 0), 1, 0))
+        elif 'is_long' in df.columns:
+            dir_arr = np.where(df['is_long'].fillna(True).astype(bool).values, 1, -1)
+        else:
+            dir_arr = np.ones(n, dtype=int)
+        if 't_entry_LIVE' in df.columns:
+            _ent = pd.to_datetime(df['t_entry_LIVE'], errors='coerce').fillna(pd.to_datetime(df['fired_ts']))
+            entry_ns_arr = _ent.values.astype('datetime64[ns]').astype(np.int64)
+        else:
+            entry_ns_arr = fired_ns
 
     sig_cls = [
         (sig_class_map.get(int(fid), 'NEUTRAL') if sig_class_map else 'NEUTRAL')
@@ -850,6 +867,7 @@ def simulate_book(
         unit_pending = defaultdict(list)
         unit_resolved = defaultdict(list)
         last_taken_ns = {}
+        open_non_tell = []
 
         for i in range(start_i, end_i):
             t_f = int(fired_ns[i])
@@ -859,6 +877,9 @@ def simulate_book(
             while sess_heap and sess_heap[0][0] < t_f:
                 _, _, p_pnl = heapq.heappop(sess_heap)
                 sess_realized += p_pnl
+
+            if use_no_opp and open_non_tell:
+                open_non_tell = [ot for ot in open_non_tell if ot[1] > t_f]
 
             if use_offday and unit_pending[u]:
                 still, newly = [], []
@@ -923,6 +944,10 @@ def simulate_book(
                 reasons[i] = 'SIGNAL_SKIP_MECH' if ss_model == 'mechanics_dims' else 'SIGNAL_SKIP_BAR_DUR'
                 continue
 
+            if use_no_opp and any(ot[0] <= t_f < ot[1] and ot[2] == -dir_arr[i] for ot in open_non_tell):
+                reasons[i] = 'BUSY_OPPOSITE'
+                continue
+
             if dll is not None and sess_realized <= -dll:
                 reasons[i] = 'DLL_1K'
                 continue
@@ -931,6 +956,8 @@ def simulate_book(
             reasons[i] = 'TAKEN'
             last_taken_ns[u] = t_f
             heapq.heappush(sess_heap, (int(exit_ns[i]), int(ids[i]), float(ys[i])))
+            if use_no_opp and filled_arr[i]:
+                open_non_tell.append((int(entry_ns_arr[i]), int(exit_ns[i]), int(dir_arr[i])))
             if use_offday:
                 unit_pending[u].append((int(exit_ns[i]), int(ids[i]), sig_cls[i]))
 
