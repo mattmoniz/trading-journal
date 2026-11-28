@@ -517,7 +517,11 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament,
             <><b>Exit model</b>: swaps covered fires to the selected causal Model T shadow exit variant; uncovered fires keep the designed exit.<br /></>
           )}
           Paper account, 1 MNQ per fire, realistic fills, $2 round trip. Before {unified.forwardStart || ''} is a replay (rules designed on part of it); after is forward
-          {unified.forward?.days ? ` (${unified.forward.days} sessions: ${money(unified.forward.unified)})` : ''}. Updates nightly.
+          {unified.forward?.days ? ` (${unified.forward.days} sessions: ${money(unified.forward.unified)})` : ''}. Updates nightly.<br />
+          <b>Also live</b>: no opposite-direction stacking; tell LONG orders paused; {unified.l1Gate ? 'no Globex level fades while price holds outside value (L1).' : 'L1 gate off.'}<br />
+          {unified.upDown?.all?.n_days ? (
+            <><b>Market direction check</b>: up days {money(unified.upDown.all.up_total)}, down days {money(unified.upDown.all.down_total)}; with NQ's direction taken out {money(unified.upDown.all.beta_adjusted_total)}. A real edge should make money on both.</>
+          ) : null}
         </div>
       )}
 

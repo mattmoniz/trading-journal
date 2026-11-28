@@ -104,11 +104,13 @@ def build(window_end):
     fires = C['fires']
     l1_on = _live_flag('SIM1_EXPANSION_FADE_GATE')
     l1_mask = None
+    import pandas as pd
+    import setup_capture_landing as SCL
+    import beta_split as BS
+    ctx = SCL.load_causal_tables(forward_cutoff=None)
+    nq_moves = BS.nq_session_moves(ctx['bars_by_day'])   # E1 up/down-day split for the card
     if l1_on:
-        import pandas as pd
-        import setup_capture_landing as SCL
         import setup_capture_arming as SCA
-        ctx = SCL.load_causal_tables(forward_cutoff=None)
         ds = pd.DataFrame({'eff_session_date': sorted(fires['eff_session_date'].astype(str).unique()),
                            't0_pred': np.nan, 't0_tercile': np.nan, 't1_pred': np.nan, 't1_tercile': np.nan})
         tagged = SCA.tag_fires_causal(fires, ctx, ds)
@@ -134,6 +136,7 @@ def build(window_end):
     f['pnl_unified'] = np.where(f['taken'], np.asarray(a['eff_pnl'], dtype=float), 0.0)
     f.attrs['b0_engine'] = 'verified live-like (j146/flip_stale_engine)'
     f.attrs['l1_gate'] = bool(l1_on)
+    f.attrs['nq_moves'] = nq_moves
     return f, all_days
 
 
@@ -152,6 +155,11 @@ def decision_bits(reason, p2_skip):
     if r not in TAKEN_REASONS and r not in ('DAY_BENCHED', 'OFF_FOR_DAY', 'DLL_1K', 'DEMOTED', 'BUSY_OPPOSITE', 'GUARD_EXPANSION_FADE'):
         b |= 128
     return b
+
+
+def _BS():
+    import beta_split as BS
+    return BS
 
 
 def summarise(f, all_days):
@@ -231,6 +239,9 @@ def summarise(f, all_days):
         'b0Parity': True,
         'b0Engine': f.attrs.get('b0_engine'),
         'l1Gate': f.attrs.get('l1_gate'),
+        # E1 (Opus 3-day review): how much of the book is market direction. Replay window and forward apart.
+        'upDown': {'replay': _BS().up_down_split(daily['unified'][[d < FORWARD_START for d in daily.index]], f.attrs.get('nq_moves', {})),
+                   'all': _BS().up_down_split(daily['unified'], f.attrs.get('nq_moves', {}))},
         'fires': fire_rows,
         'exitModels': exit_models,
         'exitPnl': exit_pnl,

@@ -36,7 +36,8 @@ import profit_capture as PC  # noqa: E402
 import setup_capture_landing as SCL  # noqa: E402
 import switch_day_replay as SD  # noqa: E402
 import tournament as T  # noqa: E402
-import j146_ovn_combined_replay as J146  # noqa: E402   (verified FSE live-like engine, hr-022; Claude audit 2026-11-27)
+import j146_ovn_combined_replay as J146  # noqa: E402
+import beta_split as BS  # noqa: E402   (E1 up/down-day split on every arm)   (verified FSE live-like engine, hr-022; Claude audit 2026-11-27)
 
 ET = ZoneInfo('America/New_York')
 WINDOW_END = '2026-11-25'
@@ -350,6 +351,7 @@ def evaluate_arm(
 
     n_removed = int(sd_mask.sum())
     n_acted = int((sd_mask & base_res['taken']).sum())
+    ud = BS.up_down_split(pd.Series(diff_daily, index=all_days), _LIVE.get('nq_moves', {}))   # E1: the arm's DELTA by up / down day
 
     # 200 day-block label-permutation placebos
     rng = np.random.default_rng(seed)
@@ -387,6 +389,8 @@ def evaluate_arm(
         'placebo_p': round(placebo_p, 4),
         'placebo_mean': round(float(np.mean(plac_deltas)), 2),
         'top10_removed': top10,
+        'up_down_delta': ud,
+        'passes_both_directions': BS.passes_both_directions(ud),
     }
 
 
@@ -409,6 +413,7 @@ def main():
     for fid, (ny, _ns, _o) in C['ovn_override_map'].items():   # report-only y for the top-10 tables
         fires.loc[fires['id'].astype(int) == int(fid), 'y'] = ny
     tagged = tag_fires_causal(fires, ctx, scored_days)
+    _LIVE['nq_moves'] = BS.nq_session_moves(ctx['bars_by_day'])   # _LIVE is a copy of C taken above
     assert (tagged['id'].values == fires['id'].values).all(), 'tagging must keep record order'
     fires = tagged
     C['fires'] = fires

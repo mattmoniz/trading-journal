@@ -5522,7 +5522,10 @@ function unifiedAccountBox(d) {
       + '<b>Off for the day</b>: 1 run-over OR 2 losses OR 1 big loss.<br>'
       + '<b>Phase 2 skip</b>: per-signal shadow model (' + monEsc(p2Range || 'none') + ').<br>'
       + 'Paper account, 1 MNQ, realistic fills, $2 round trip.'
-      + (u.forward && u.forward.days ? ' Forward ' + u.forward.days + 'd: ' + money(u.forward.unified) + '.' : '') + '</div>',
+      + (u.forward && u.forward.days ? ' Forward ' + u.forward.days + 'd: ' + money(u.forward.unified) + '.' : '')
+      + '<br><br><b>Also live</b>: no opposite-direction stacking; tell LONG orders paused; ' + (u.l1Gate ? 'no Globex level fades while price holds outside value (L1).' : 'L1 gate off.')
+      + ((u.upDown && u.upDown.all && u.upDown.all.n_days) ? '<br><b>Market direction check</b>: up days ' + money(u.upDown.all.up_total) + ', down days ' + money(u.upDown.all.down_total) + '; with NQ\'s direction taken out ' + money(u.upDown.all.beta_adjusted_total) + '. A real edge should make money on both.' : '')
+      + '</div>',
   });
 
   const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
