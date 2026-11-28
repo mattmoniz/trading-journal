@@ -25,6 +25,7 @@ import {
   evaluateOffForDay,
   evaluateSwitchDecision,
   expectedSwitchSessionDate,
+  sessionWindowStartEt,
   isPromotableShadowRow,
   isSim1Profile,
   isSim1SwitchActive,
@@ -224,7 +225,13 @@ with open(${JSON.stringify(parityJsonPath)}, 'w') as fh:
     assert.equal(expectedSwitchSessionDate(new Date('2026-11-24T15:30:00Z')), '2026-11-24'); // Tue 10:30 ET -> Tue
     assert.equal(expectedSwitchSessionDate(new Date('2026-11-24T23:10:00Z')), '2026-11-25'); // Tue 18:10 ET -> Wed
     assert.equal(expectedSwitchSessionDate(new Date('2026-11-23T00:10:00Z')), '2026-11-23'); // Sun 19:10 ET -> Mon
-    assert.equal(expectedSwitchSessionDate(new Date('2026-11-25T23:30:00Z')), '2026-11-27'); // Wed 18:30 ET skips Thanksgiving Thu -> Fri
+    assert.equal(expectedSwitchSessionDate(new Date('2026-11-25T23:30:00Z')), '2026-11-26'); // Wed 18:30 ET -> Thanksgiving halt session is its own day (half-day policy 2026-11-27)
+    assert.equal(expectedSwitchSessionDate(new Date('2026-11-26T15:00:00Z')), '2026-11-26'); // Thu 10:00 ET inside the holiday session
+    assert.equal(expectedSwitchSessionDate(new Date('2026-11-26T23:30:00Z')), '2026-11-27'); // Thu 18:30 ET reopen -> Fri
+    assert.equal(expectedSwitchSessionDate(new Date('2026-12-24T23:30:00Z')), '2026-12-28'); // Thu 18:30 ET before Christmas (closed) -> Mon
+    assert.equal(sessionWindowStartEt('2026-11-27', false), '2026-11-26 18:00:00');
+    assert.equal(sessionWindowStartEt('2026-11-26', false), '2026-11-25 18:00:00');
+    assert.equal(sessionWindowStartEt('2026-09-08', false), '2026-09-07 18:00:00');
   });
 
   // ---- 4: Profile guard, kill switch, exemptions ----

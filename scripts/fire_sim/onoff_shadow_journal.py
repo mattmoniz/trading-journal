@@ -13,7 +13,16 @@ sys.path.insert(0, HERE); sys.path.insert(0, os.path.join(ROOT, 'scripts', 'msm'
 import switch_day_replay as SD
 import first_two_tell as FT
 OUT = os.path.join(ROOT, 'scratch', 'onoff_journal'); os.makedirs(OUT, exist_ok=True)
-HOLIDAYS = {'2026-11-26', '2026-12-25', '2027-01-01', '2027-01-18', '2027-02-15'}
+# Half-day policy (2026-11-27): skip only dates with NO Globex session; one source of truth = server/services/marketCalendar.js
+# (sim1SwitchGate.isTradingSessionDate reads the same list). The old hardcoded set skipped CME holiday halt sessions and
+# disagreed with the live calendar (e.g. it lacked 2026-09-07 / 2026-07-03).
+def _load_full_closed():
+    import subprocess
+    cal = 'file://' + os.path.join(ROOT, 'server', 'services', 'marketCalendar.js')
+    js = f"import({json.dumps(cal)}).then(m => console.log(JSON.stringify(m.fullClosedDates())))"
+    out = subprocess.run(['node', '-e', js], capture_output=True, text=True, timeout=60, check=True).stdout
+    return set(json.loads(out))
+HOLIDAYS = _load_full_closed()
 W_DOWN, C_MIN, W_UP = 5, 5, 7
 K_SCALE, CAP_AT_S1 = SD.S2_K_SCALE, SD.S2_CAP_AT_S1
 

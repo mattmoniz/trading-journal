@@ -25,7 +25,7 @@ import {
   isSameSetupRefireBlocked,
   postWinFamilyOf,
 } from '../acdRiskGates.js';
-import { getMarketStatus } from '../marketCalendar.js';
+import { getSessionCloseInfo } from '../marketCalendar.js';
 import { isEarlyCloseEntryBlocked } from '../earlyCloseFlatten.js';
 import { evaluateOpeningDrive } from '../openingDriveGate.js';
 import {
@@ -191,7 +191,10 @@ function isWeekendDate(dateStr) {
 
 export function isTradingSessionDate(dateStr) {
   if (!dateStr || isWeekendDate(dateStr)) return false;
-  return getMarketStatus(dateStr)?.type !== 'HOLIDAY';
+  // Half-day policy (user go 2026-11-27): every CME session is its own switch day, like the replay (fire_sim session_date),
+  // the DLL window (cmeSessionStartEt) and active_setups.trade_date. A CME holiday halt (Thanksgiving, MLK... Globex 18:00 -> 13:00)
+  // is a session; only FULL_CLOSED dates (no Globex at all) are skipped.
+  return getSessionCloseInfo(dateStr).kind !== 'FULL_CLOSED';
 }
 
 export function nextSwitchTradingDay(dateStr) {

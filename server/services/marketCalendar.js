@@ -102,6 +102,11 @@ const HOLIDAY_NAMES = new Map([
   ['12-24', 'Christmas (observed)'], ['12-25', 'Christmas'],
 ]);
 
+/** Dates with NO CME Globex session at all (sorted). Shared source for the Python switch-decision producer (half-day policy 2026-11-27). */
+export function fullClosedDates() {
+  return [...FULL_CLOSED_HOLIDAYS].sort();
+}
+
 export const ENTRY_CUTOFF_BEFORE_CME_CLOSE_MIN = 15;
 export const PRE_FLATTEN_BEFORE_CME_CLOSE_MIN = 5;
 
