@@ -26,6 +26,7 @@ import {
   postWinFamilyOf,
 } from '../acdRiskGates.js';
 import { getSessionCloseInfo } from '../marketCalendar.js';
+import { evaluateExpansionFadeGate } from '../expansionFadeGate.js';
 import { isEarlyCloseEntryBlocked } from '../earlyCloseFlatten.js';
 import { evaluateOpeningDrive } from '../openingDriveGate.js';
 import {
@@ -74,6 +75,7 @@ const NON_PROMOTABLE_SHADOW_REASONS = new Set([
   'GUARD_SWITCH_BENCH',
   'GUARD_SWITCH_OFFDAY',
   'GUARD_SWITCH_UNAVAILABLE',
+  'GUARD_EXPANSION_FADE',
   'EVENT_BLACKOUT',
   'NON_FLAGGED_DAY',
   'NON_SIM_PROFILE',
@@ -692,6 +694,7 @@ export async function evaluateSwitchDecision(
     closedTradesByUnitSession = null,
     now = new Date(),
     queryFn = query,
+    expansionFadeGateFn = evaluateExpansionFadeGate,
   } = {}
 ) {
   if (!isSim1SwitchActive()) {
@@ -795,13 +798,27 @@ export async function evaluateSwitchDecision(
     };
   }
 
+  // L1 (2026-11-27, user go): no level fades while price holds outside value (va_ib EXPANSION). Behind
+  // SIM1_EXPANSION_FADE_GATE (default off); fail-open; see server/services/expansionFadeGate.js.
+  const l1 = await expansionFadeGateFn(row);
+  if (l1.blocked) {
+    return {
+      allow: false,
+      unit,
+      distPool,
+      decision: 'EXPANSION_FADE',
+      suppressionReason: l1.reason,
+      detail: `unit ${unit} ON but L1 expansion-fade gate: ${l1.detail}`,
+    };
+  }
+
   return {
     allow: true,
     unit,
     distPool,
     decision: 'ON',
     suppressionReason: null,
-    detail: `unit ${unit} ON (${offRes.losses} prior losses today)`,
+    detail: `unit ${unit} ON (${offRes.losses} prior losses today)${(l1.regime || String(l1.detail || '').startsWith('fail-open')) ? `; L1 ${l1.detail}` : ''}`,   // Opus review M1: fail-opens visible in gated_candidates
   };
 }
 

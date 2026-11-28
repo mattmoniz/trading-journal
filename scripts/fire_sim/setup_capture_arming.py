@@ -101,6 +101,12 @@ def lead_l1_stand_down(df):
             & (df['va_ib_regime'].astype(str) == 'EXPANSION')).to_numpy(dtype=bool)
 
 
+def live_l1_gate_stand_down(df):
+    """The LIVE Sim1 L1 gate (GUARD_EXPANSION_FADE): lead L1 restricted to GLOBEX fires (Amendment 5; Opus review E4).
+    Mirrors server/services/expansionFadeGate.js isExpansionFadeEligible (is_rth === false)."""
+    return lead_l1_stand_down(df) & (df['session'].astype(str) != 'RTH').to_numpy(dtype=bool)
+
+
 def lead_l2_stand_down(df):
     """Prereg Amendment 4 lead L2: every RTH CONTINUATION_LEGACY fire (forward-tracked only, not live)."""
     return ((df['session'].astype(str) == 'RTH') & (df['bet_class'].astype(str) == 'CONTINUATION_LEGACY')).to_numpy(dtype=bool)
@@ -190,6 +196,12 @@ def tag_fires_causal(fires, ctx, t0_t1_scored_days):
     out['t0_tercile'] = out['eff_session_date'].astype(str).map(day_lut['t0_tercile'])
     out['t1_pred'] = out['eff_session_date'].astype(str).map(day_lut['t1_pred'])
     out['t1_tercile'] = out['eff_session_date'].astype(str).map(day_lut['t1_tercile'])
+    # Strict intraday causality (Opus 3-day review E5): T0 is known from 09:30 ET, T1 from 10:00 ET, and only for RTH fires
+    # (a Globex fire precedes its session's 09:30), so blank them elsewhere. Moved here from regime_forward.py.
+    _rth = out['session'].astype(str) == 'RTH'
+    _em = pd.to_numeric(out['et_min'], errors='coerce').fillna(-1)
+    out.loc[~(_rth & (_em >= 570)), ['t0_pred', 't0_tercile']] = np.nan
+    out.loc[~(_rth & (_em >= 600)), ['t1_pred', 't1_tercile']] = np.nan
     return out
 
 
@@ -204,15 +216,7 @@ def run_b0_livelike(fires, all_days, unit_stats, sig_class_map, blind_mask, stan
     version removed fires before a re-implemented no-opp in tournament.simulate_book (363 vs 297 BUSY_OPPOSITE; baseline
     -1,210.70 vs the verified -1,519.95)."""
     C = _LIVE
-    dm = np.array(C['day_mask'], dtype=bool).copy()
-    dr = np.array(C['day_reasons'], dtype=object).copy()
-    if stand_down_mask is not None:
-        sd = np.asarray(stand_down_mask, dtype=bool)
-        hit = sd & dm
-        dm[hit] = False
-        dr[hit] = 'ARM_STAND_DOWN'
-    a = J146.simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
-                          demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True)
+    a = J146.run_live_like_book(C, stand_down_mask=stand_down_mask)
     daily = pd.Series(a['eff_pnl']).groupby(C['fires']['eff_session_date'].astype(str).values).sum().reindex(all_days, fill_value=0.0)
     return {
         'book_pnl': float(daily.sum()),

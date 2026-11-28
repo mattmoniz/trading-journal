@@ -74,49 +74,84 @@ def unit_dir_of(df):
     return df['switching_family'].astype(str) + '|' + d + '|' + df['sess'].astype(str)
 
 
+def _live_flag(name):
+    """A live .env flag (the B0 card mirrors exactly what Sim1 runs). Process env wins, else the repo .env."""
+    v = os.environ.get(name)
+    if v is None:
+        try:
+            with open(os.path.join(ROOT, '.env'), encoding='utf-8') as fh:
+                for line in fh:
+                    if line.strip().startswith(name + '='):
+                        v = line.split('=', 1)[1].strip().strip('"').strip("'")
+        except OSError:
+            v = None
+    return str(v).lower() == 'true'
+
+
 def build(window_end):
+    """B0 = exactly what Sim1 trades (user 2026-11-27: one account = the best current model live, chart == Sim1).
+    Since 2026-11-28 on the VERIFIED live-like engine (j146 / flip_stale_engine: S2 day switch, off-for-the-day, $1k DLL,
+    NO opposite-direction stacking, OVN SHORT profit lock, OVN LONG + VACUUM_EXP demoted) and, when the live flag
+    SIM1_EXPANSION_FADE_GATE is on, the L1 gate (shared predicate setup_capture_arming.lead_l1_stand_down, reason
+    GUARD_EXPANSION_FADE). The old tournament.simulate_book path lacked the opposite-direction block (card -$4,918 vs
+    verified -$1,519.95 on 07-09..11-25)."""
     SD.WINDOW_END = window_end
     FT.WINDOW_END = window_end
-    fires = EB.prepare_all_fires(window_end=window_end)
-    EB.assert_no_sealed_dates(fires['eff_session_date'], label='unified_account fires')
-    fires['y'] = fires['dollars_LIVE'].astype(float).fillna(0.0)
-    # Live Sim1 parity (2026-11-27): OVERNIGHT_ORDERFLOW_SHORT exits through the live profit lock (b0_live_parity.py);
-    # OVERNIGHT_ORDERFLOW_LONG is demoted in tournament.is_demoted_setup().
-    import b0_live_parity as BLP
-    fires, _ovn_lock_report = BLP.apply_ovn_profit_lock(fires)
-    fires['style_group'] = np.where(
-        fires['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']), 'FADE', 'CONT'
-    )
-    fires = fires.sort_values(['eff_session_date', 'fired_ts', 'id'], kind='mergesort').reset_index(drop=True)
-    all_days = sorted(fires['eff_session_date'].astype(str).unique())
-
-    unit_stats = T.compute_causal_unit_stats_by_day(fires, all_days, prop_risk_limit=T.PROP_RISK_LIMIT_USD)
-    sig_class_map = T.build_sig_class_mix_map(fires)
-
-    b0_taken, b0_reasons = T.simulate_book(
-        fires,
-        all_days,
-        T.DEFAULT_CHAMPION_SPEC,
-        unit_stats,
-        sig_class_map=sig_class_map,
-        return_reasons=True,
-    )
+    import ovn_orderflow_full_review as OVN
+    import j146_ovn_combined_replay as J146
+    fires, all_days, us, bm, scm = OVN.load_fire_sim_universe(window_end=window_end, allow_forward=True)
+    C = J146.live_like_context_from_universe({'fires': fires, 'all_days': all_days, 'us': us, 'bm': bm, 'scm': scm})
+    fires = C['fires']
+    l1_on = _live_flag('SIM1_EXPANSION_FADE_GATE')
+    l1_mask = None
+    if l1_on:
+        import pandas as pd
+        import setup_capture_landing as SCL
+        import setup_capture_arming as SCA
+        ctx = SCL.load_causal_tables(forward_cutoff=None)
+        ds = pd.DataFrame({'eff_session_date': sorted(fires['eff_session_date'].astype(str).unique()),
+                           't0_pred': np.nan, 't0_tercile': np.nan, 't1_pred': np.nan, 't1_tercile': np.nan})
+        tagged = SCA.tag_fires_causal(fires, ctx, ds)
+        l1_mask = SCA.live_l1_gate_stand_down(tagged)   # the live gate: L1 on GLOBEX fires only
+    a = J146.run_live_like_book(C, stand_down_mask=l1_mask, stand_down_reason='GUARD_EXPANSION_FADE')
 
     f = fires.copy()
-    f['b0_reason'] = b0_reasons
+    lock_y = {int(k): float(v[0]) for k, v in C['ovn_override_map'].items()}
+    f['pnl'] = [lock_y.get(int(i), float(y) if y == y else 0.0) for i, y in zip(f['id'].values, f['dollars_LIVE'].astype(float).values)]
+    f['b0_reason'] = a['reasons']
+    f['taken'] = np.asarray(a['taken'], dtype=bool)
     f['day_on'] = f['b0_reason'] != 'DAY_BENCHED'
     f['off_for_day'] = f['b0_reason'] == 'OFF_FOR_DAY'
     f['dll_1k'] = f['b0_reason'] == 'DLL_1K'
     f['demoted'] = f['b0_reason'] == 'DEMOTED'
     f['decision'] = f['b0_reason']
-    f['taken'] = b0_taken
+    if 'style_group' not in f.columns:
+        f['style_group'] = np.where(f['bet_class'].astype(str).isin(['VALUE_FADE', 'GLOBEX_LEVEL']), 'FADE', 'CONT')
 
     # Phase 2 per-signal skip model (shadow, walk-forward OOS + forward shadow tags)
     p2_ids = T.load_p2_skip_set()
     f['p2_skip'] = f['id'].astype(int).isin(p2_ids)
-    f['pnl'] = f['dollars_LIVE'].astype(float)
-    f['pnl_unified'] = np.where(f['taken'], f['pnl'], 0.0)
+    f['pnl_unified'] = np.where(f['taken'], np.asarray(a['eff_pnl'], dtype=float), 0.0)
+    f.attrs['b0_engine'] = 'verified live-like (j146/flip_stale_engine)'
+    f.attrs['l1_gate'] = bool(l1_on)
     return f, all_days
+
+
+TAKEN_REASONS = ('TAKEN', 'EXEMPT_FROZEN')
+
+
+def decision_bits(reason, p2_skip):
+    """Per-fire layer bits for the card's client-side 'taken' (KEEP IN SYNC with UNIFIED_LAYER_META in
+    src/components/dashboard/UnifiedAccountSection.jsx and server/public/quick-check.html):
+    1 DAY_BENCHED, 2 OFF_FOR_DAY, 4 Phase-2 skip (tested layer), 8 DLL_1K, 16 DEMOTED, 32 BUSY_OPPOSITE (live opposite-position
+    block), 64 GUARD_EXPANSION_FADE (live L1 gate), 128 any other live block (PROP_RISK_CAP, MASKED_BLIND, ...). With every
+    live layer on, the card's taken set == the verified live-like engine's taken set (checked by test_unified_account_bits)."""
+    r = str(reason)
+    b = (1 if r == 'DAY_BENCHED' else 0) | (2 if r == 'OFF_FOR_DAY' else 0) | (4 if p2_skip else 0) | (8 if r == 'DLL_1K' else 0) \
+        | (16 if r == 'DEMOTED' else 0) | (32 if r == 'BUSY_OPPOSITE' else 0) | (64 if r == 'GUARD_EXPANSION_FADE' else 0)
+    if r not in TAKEN_REASONS and r not in ('DAY_BENCHED', 'OFF_FOR_DAY', 'DLL_1K', 'DEMOTED', 'BUSY_OPPOSITE', 'GUARD_EXPANSION_FADE'):
+        b |= 128
+    return b
 
 
 def summarise(f, all_days):
@@ -153,18 +188,14 @@ def summarise(f, all_days):
     units = sorted(f['unit_dir'].astype(str).unique().tolist())
     ti = {t: i for i, t in enumerate(types)}
     ui = {u: i for i, u in enumerate(units)}
-    # decision bits: 1 = DAY_BENCHED, 2 = OFF_FOR_DAY, 4 = P2 skip, 8 = DLL_1K, 16 = DEMOTED
+    # decision bits: see decision_bits() (KEEP IN SYNC with UNIFIED_LAYER_META in UnifiedAccountSection.jsx and quick-check.html)
     fs = f.sort_values(['eff_session_date', 'fired_ts', 'id'])
     fire_rows = [
         [
             str(r.eff_session_date),
             str(r.fired_ts)[11:16],
             ti[str(r.setup_type)],
-            (1 if r.b0_reason == 'DAY_BENCHED' else 0)
-            | (2 if r.b0_reason == 'OFF_FOR_DAY' else 0)
-            | (4 if r.p2_skip else 0)
-            | (8 if r.b0_reason == 'DLL_1K' else 0)
-            | (16 if r.b0_reason == 'DEMOTED' else 0),
+            decision_bits(r.b0_reason, r.p2_skip),
             round(float(r.pnl), 1),
             ui[str(r.unit_dir)],
             int(T.REASON_TO_IDX.get(str(r.b0_reason), 0)),
@@ -198,6 +229,8 @@ def summarise(f, all_days):
         'units': units,
         'reasons': T.REASON_CODES,
         'b0Parity': True,
+        'b0Engine': f.attrs.get('b0_engine'),
+        'l1Gate': f.attrs.get('l1_gate'),
         'fires': fire_rows,
         'exitModels': exit_models,
         'exitPnl': exit_pnl,
@@ -207,6 +240,8 @@ def summarise(f, all_days):
             'Off for the day (1 run-over OR 2 losses OR 1 big loss; closed losses only)',
             '$1,000 intraday daily loss limit (DLL_1K)',
             'Sim1 exemptions/demotions: AMT_TELL_* EXEMPT_FROZEN (under DLL); VACUUM_EXP_* DEMOTED',
+            'No opposite-direction stacking (live checkEntryGates): BUSY_OPPOSITE',
+            'L1 no level fades while price holds outside value (GUARD_EXPANSION_FADE) when SIM1_EXPANSION_FADE_GATE is on',
         ],
         'pending': ['Phase 2 per-signal skip model: audited 2026-11-25, stacked on top it added +$502 (noise level), queued in tournament'],
         'forwardStart': FORWARD_START,

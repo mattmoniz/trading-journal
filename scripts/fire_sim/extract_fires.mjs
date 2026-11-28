@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import pg from 'pg';
 import { REAL_TRADE_FILTER, MTM_CLAUSE } from '../backtest_setup_status.mjs';
 import { getBetClass, inferStrategyFamily, resolveDirection, setupKind } from '../../server/config/setupTypes.js';
+import { classifySimExitModel } from '../../server/lib/simExitModel.js';
 import { stripToBaseLevel } from '../../server/config/setupDefinitions.js';
 import { SIM_FORWARD_TEST } from '../../server/services/setupEligibility.js';
 // 2026-11-26 sim-fidelity fix (J128 + user 'fix the simulator'): which fires live sends at MARKET comes from the REAL function (hr-022), not a copied list.
@@ -69,30 +70,7 @@ function entryKindFromRow(r) {
   return r.price_at_detection >= r.entry_zone_low && r.price_at_detection <= r.entry_zone_high ? 'INSIDE' : 'OUTSIDE';
 }
 
-function classifySimExitModel(r) {
-  const st = String(r.setup_type);
-  if (st.startsWith('POC_ROTATION_JOIN') || st.startsWith('IB_LOW_PNR') || st.startsWith('OVERNIGHT_ORDERFLOW_') || st.startsWith('ODTE_ORB_')) {
-    return 'TIMED_STOP_EXPIRY';
-  }
-  if (st.startsWith('AMT_TELL_')) {
-    // 2026-11-26: was TIMED_STOP_120M (a flat 120-min exit), which is not the live rule: the tell exits on its detector's own decision
-    // (fade after the break / 120-min NO-BREAK timeout / 15:55 flatten), held to the close after a break. TELL_DETECTOR_EXIT exits at
-    // tell_exit_at (the decision bar of the book the live order followed, amtTellOrders.syncExits parity), stop from the tick path.
-    return 'TELL_DETECTOR_EXIT';
-  }
-  if (st.startsWith('VACUUM_EXP_')) {
-    return 'TIMED_VOLBAR_30';
-  }
-  const entryRef = (r.price_at_detection != null && Number.isFinite(r.price_at_detection))
-    ? r.price_at_detection
-    : (r.entry_zone_low != null && r.entry_zone_high != null && Number.isFinite(r.entry_zone_low) && Number.isFinite(r.entry_zone_high))
-      ? (r.entry_zone_low + r.entry_zone_high) / 2.0
-      : null;
-  if (r.t1_level != null && Number.isFinite(r.t1_level) && entryRef != null && Math.abs(r.t1_level - entryRef) >= 1000) {
-    return 'PLACEHOLDER_TARGET';
-  }
-  return 'STOP_TARGET_EXPIRY';
-}
+// classifySimExitModel moved to server/lib/simExitModel.js (shared with the live L1 gate, 2026-11-27).
 
 function csvEscape(v) {
   if (v === null || v === undefined) return '';

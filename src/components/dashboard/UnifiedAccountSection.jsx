@@ -106,9 +106,12 @@ const UNIFIED_LAYER_META = [
   [4, 'Phase 2 skip', 'SIGNAL_SKIP_P2'],
   [8, '$1k DLL', 'DLL_1K'],
   [16, 'Demoted', 'DEMOTED'],
+  [32, 'Opposite position open', 'BUSY_OPPOSITE'],
+  [64, 'No fades in expansion (L1)', 'GUARD_EXPANSION_FADE'],
+  [128, 'Other live gates', 'OTHER'],
 ];
 // Layers in the LIVE Sim1 model are always on and have no chip (user 2026-11-26); tested layers stay toggles.
-const UNIFIED_LIVE_LAYERS = [1, 8, 16];
+const UNIFIED_LIVE_LAYERS = [1, 8, 16, 32, 64, 128];
 
 const RANGE_OPTIONS = [
   ['1d', '1D'],
@@ -170,7 +173,7 @@ const chipStyle = (active) => ({
 });
 
 export default function UnifiedAccountSection({ unified, sim1Switch, tournament, hideTournament = false }) {
-  const [layers, setLayers] = useState({ 1: true, 2: true, 4: false, 8: true, 16: true });
+  const [layers, setLayers] = useState({ 1: true, 2: true, 4: false, 8: true, 16: true, 32: true, 64: true, 128: true });
   const [exitOn, setExitOn] = useState(false);
   const [exitKey, setExitKey] = useState('');
   const [range, setRange] = useState('all');

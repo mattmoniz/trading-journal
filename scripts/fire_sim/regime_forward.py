@@ -116,13 +116,7 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
     day_scores = compute_forward_day_scores(ctx, models, df['eff_session_date'].tolist())
     tagged = SCA.tag_fires_causal(df.reset_index(drop=True), ctx, day_scores)
 
-    # Enforce strict intraday causality on T0 (known from 09:30 ET) and T1 (known from 10:00 ET)
-    is_rth = tagged['session'].astype(str) == 'RTH'
-    et_m = pd.to_numeric(tagged['et_min'], errors='coerce').fillna(-1)
-    t0_ok = is_rth & (et_m >= 570)
-    t1_ok = is_rth & (et_m >= 600)
-    tagged.loc[~t0_ok, ['t0_pred', 't0_tercile']] = np.nan
-    tagged.loc[~t1_ok, ['t1_pred', 't1_tercile']] = np.nan
+    # strict intraday T0/T1 causality is enforced inside SCA.tag_fires_causal (Opus 3-day review E5)
 
     sd_a = SCA.arm_a_stand_down(tagged)
     sd_b = SCA.arm_b_stand_down(tagged)

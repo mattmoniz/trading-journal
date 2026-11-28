@@ -5374,9 +5374,9 @@ function renderModelsErrorBanner() {
 // (nightly) via learning.onoffShadow.unified. Tolerates the field being absent (cv-112).
 // Slice of the unified account's per-fire rows that follows the Models tab toggles (range + stream; user 2026-11-25 "Can you add these toggles to it").
 // Models the user toggles on (in-memory only, cv-049): bit 1 day switch, 2 off for the day, 4 phase 2 skip model (shadow, scored from 2026-09-03).
-let unifiedLayers = { 1: true, 2: true, 4: false, 8: true, 16: true };
+let unifiedLayers = { 1: true, 2: true, 4: false, 8: true, 16: true, 32: true, 64: true, 128: true };
 // 2026-11-26 user: layers integrated into the LIVE model are always on and lose their chip; anything still being tested stays a toggle.
-const UNIFIED_LIVE_LAYERS = [1, 8, 16];   // B0 live-parity base: Day switch (1) + $1k DLL (8) + Demoted (16); Off-for-the-day (2) & Phase 2 skip (4) stay toggles
+const UNIFIED_LIVE_LAYERS = [1, 8, 16, 32, 64, 128];   // B0 live-parity base: Day switch (1) + $1k DLL (8) + Demoted (16) + opposite-position block (32) + L1 (64) + other live gates (128); Off-for-the-day (2) & Phase 2 skip (4) stay toggles
 let unifiedExitOn = false;
 let unifiedExitKey = '';
 let unifiedInfoOpen = false;
@@ -5387,6 +5387,9 @@ const UNIFIED_LAYER_META = [
   [4, 'Phase 2 skip', 'SIGNAL_SKIP_P2'],
   [8, '$1k DLL', 'DLL_1K'],
   [16, 'Demoted', 'DEMOTED'],
+  [32, 'Opposite position open', 'BUSY_OPPOSITE'],
+  [64, 'No fades in expansion (L1)', 'GUARD_EXPANSION_FADE'],
+  [128, 'Other live gates', 'OTHER'],
 ];
 const unifiedMask = () => UNIFIED_LAYER_META.reduce((m, [b]) => m | (unifiedLayers[b] ? b : 0), 0);
 const unifiedTaken = (r) => (r.code & unifiedMask()) === 0;
