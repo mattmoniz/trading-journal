@@ -26,6 +26,7 @@ import {
   postWinFamilyOf,
 } from '../acdRiskGates.js';
 import { getMarketStatus } from '../marketCalendar.js';
+import { isEarlyCloseEntryBlocked } from '../earlyCloseFlatten.js';
 import { evaluateOpeningDrive } from '../openingDriveGate.js';
 import {
   CAPITAL_EXPOSURE_OVERRIDE,
@@ -636,6 +637,8 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
   }
   const { hour, minute } = etWallParts(now);
   const nowEtMin = hour * 60 + minute;
+  const earlyCloseGate = isEarlyCloseEntryBlocked(now);
+  if (earlyCloseGate.blocked) return { passed: false, reason: earlyCloseGate.reason };
   let firedEtMin = null;
   if (row.fired_at) {
     const m = String(row.fired_at).match(/(\d{2}):(\d{2})/);

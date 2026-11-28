@@ -22,6 +22,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 | ML live veto | `mlLiveVetoGate.js` | candidates the frozen ML verdict rejects | RETIRED 2026-11-15 (`ML_VETO_GATE = { enabled: false }`; its TAKE picks lost money) |
 | Opening-drive counter-trade gate | `openingDriveGate.js` | 9:31-10:00 fades against a big opening drive | LIVE force-SHADOW (frozen p70) |
 | Entry lookback window | `orderSweep.js` `ENTRY_LOOKBACK_MINUTES` | rows written too long after their signal (restart, bar delay) | LIVE |
+| Early-close entry cutoff | `earlyCloseFlatten.js` (`entryCutoffEtMin`: `cmeCloseEtMin - 15` = 13:00 on `EQUITY_EARLY`, 12:45 on `CME_HOLIDAY_HALT`) enforced at `orderSweep.sweepEntries`, `orderSweep.escalateUnfilledEntriesToMarket`, `sim1SwitchGate.passesSwitchHardSafetyGates`, `strategyOrderCore.considerEventEntries` | new Sim1 entries and limit-to-market escalations from `entryCutoffEtMin` through close | **BUILT OFF** (`EARLY_CLOSE_FLATTEN=false` default; J157). Precedence: runs before `processEntryCandidate` / `switch` / `decideEntry`; overlaps `ODTE_ORB` (12:30 cutoff), `AMT_TELL` (14:30 capped), and `PD_VAL_FADE_LONG` (13:00–16:00). Zero effect on normal days or when flag is OFF. |
 
 ### B. Sim1 switch layer (decides which rows may trade today), `server/services/sierraChart/sim1SwitchGate.js`
 | Gate | What it blocks | Status |
