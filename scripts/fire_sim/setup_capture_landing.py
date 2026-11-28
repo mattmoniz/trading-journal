@@ -46,6 +46,7 @@ import ovn_orderflow_full_review as OVN  # noqa: E402
 import profit_capture as PC  # noqa: E402
 import switch_day_replay as SD  # noqa: E402
 import tournament as T  # noqa: E402
+from va_ib_regime import annotate_bars_eff_day, bars_dict_by_eff_day, compute_causal_va_ib, get_prior_va, va_map_from_df  # noqa: E402,F401  (one implementation, shared with the live L1 sidecar)
 
 ET = ZoneInfo('America/New_York')
 SEALED_START = '2025-05-17'
@@ -183,42 +184,15 @@ def load_causal_tables(forward_cutoff=FORWARD_CUTOFF):
     assert_non_sealed_and_pre_cutoff(va_df['trade_date'], 'developing_value_log', forward_cutoff=forward_cutoff)
     assert_non_sealed_and_pre_cutoff(acd_df['trade_date'], 'acd_daily_log', forward_cutoff=forward_cutoff)
 
-    bars_df['ts'] = pd.to_datetime(bars_df['ts'])
-    bars_df = bars_df.drop_duplicates(subset=['ts'], keep='last').sort_values('ts').reset_index(drop=True)
-    if bars_df['ts'].dt.tz is None:
-        ts_et = bars_df['ts'].dt.tz_localize(ET, ambiguous='infer', nonexistent='shift_forward')
-    else:
-        ts_et = bars_df['ts'].dt.tz_convert(ET)
-    bars_df['ts_sec'] = (ts_et.dt.as_unit('ns').astype('int64') // 1_000_000_000).astype(np.int64)
-    hm_b = ts_et.dt.hour * 60 + ts_et.dt.minute
-    dow_b = ts_et.dt.dayofweek
-    shift_days = np.where(hm_b >= 1080, np.where(dow_b == 4, 3, 1), np.where(dow_b == 6, 1, np.where(dow_b == 5, 2, 0)))
-    bars_df['eff_d'] = (ts_et + pd.to_timedelta(shift_days, unit='D')).dt.date.astype(str)
-    bars_df['et_min'] = hm_b.astype(np.int32)
+    bars_df = annotate_bars_eff_day(bars_df)
     bars_df = bars_df[~((bars_df['eff_d'] >= SEALED_START) & (bars_df['eff_d'] <= SEALED_END))].reset_index(drop=True)
     if forward_cutoff is not None:
         bars_df = bars_df[bars_df['eff_d'] < forward_cutoff].reset_index(drop=True)
     assert_non_sealed_and_pre_cutoff(bars_df['eff_d'], 'bars_eff_d', forward_cutoff=forward_cutoff)
 
-    # Index bars by eff_d
-    bars_by_day = {}
-    for d, g in bars_df.groupby('eff_d', sort=True):
-        bars_by_day[d] = {
-            'ts_sec': g['ts_sec'].to_numpy(dtype=np.int64),
-            'et_min': g['et_min'].to_numpy(dtype=np.int32),
-            'open': g['open'].to_numpy(dtype=np.float64),
-            'high': g['high'].to_numpy(dtype=np.float64),
-            'low': g['low'].to_numpy(dtype=np.float64),
-            'close': g['close'].to_numpy(dtype=np.float64),
-            'vol': g['vol'].to_numpy(dtype=np.float64),
-        }
+    bars_by_day = bars_dict_by_eff_day(bars_df)   # AFTER the sealed / forward filters
 
-    va_map = {}
-    for r in va_df.itertuples():
-        va_map[str(r.trade_date)] = {
-            'poc': float(r.poc), 'vah': float(r.vah), 'val': float(r.val),
-            'pdh': float(r.session_high), 'pdl': float(r.session_low), 'pdc': float(r.session_close),
-        }
+    va_map = va_map_from_df(va_df)
 
     acd_map = {}
     for r in acd_df.itertuples():
@@ -298,85 +272,6 @@ def compute_session_stats_and_causal_adr(bars_by_day, early_close_map):
         if d in glx_atr15_med:
             glx_atr_hist.append(glx_atr15_med[d])
     return causal
-
-
-def get_prior_va(va_map, sorted_va_dates, eff_d):
-    """Return strictly prior session's developing_value_log row (trade_date < eff_d)."""
-    idx = int(np.searchsorted(sorted_va_dates, eff_d, side='left')) - 1
-    if idx < 0:
-        return None
-    return va_map[sorted_va_dates[idx]]
-
-
-def compute_causal_va_ib(day_bars, prior_va, t_cut_sec, session_name, consec_n=15):
-    """Causal va_ib regime using ONLY bars with ts_sec < t_cut_sec (floor_min(fired_at)).
-
-    Returns (regime, sub_tag, meta_dict):
-      - regime: 'EXPANSION' | 'BALANCE' | 'MISSING'
-      - sub_tag: 'EXPANSION_UP' | 'EXPANSION_DN' | 'IN_PDVA_BALANCE' | 'SHIFTED_OR_CONTAINED_BALANCE' | 'MISSING'
-    """
-    if day_bars is None or prior_va is None:
-        return 'MISSING', 'MISSING', {}
-
-    ts_sec = day_bars['ts_sec']
-    m = ts_sec < t_cut_sec
-    if m.sum() == 0:
-        return 'BALANCE', 'IN_PDVA_BALANCE', {}
-
-    em = day_bars['et_min'][m]
-    cl = day_bars['close'][m]
-    hi = day_bars['high'][m]
-    lo = day_bars['low'][m]
-
-    if session_name == 'RTH':
-        ms = (em >= 570) & (em < 1080)   # RTH-date bars only (Opus audit MF-2): the eff_d array starts with the prior evening's 18:00-23:59 bars (et_min >= 1080)
-    else:
-        ms = (em >= 1080) | (em < 570)
-    if ms.sum() == 0:
-        return 'BALANCE', 'IN_PDVA_BALANCE', {}
-
-    cl_s = cl[ms]
-    em_s = em[ms]
-    last_close = float(cl_s[-1])
-    last_em = int(em_s[-1])
-    pd_val, pd_vah = float(prior_va['val']), float(prior_va['vah'])
-
-    # Consecutive closes outside [pd_val, pd_vah] up to t_cut_sec
-    consec_above = 0
-    for c in cl_s[::-1]:
-        if c > pd_vah:
-            consec_above += 1
-        else:
-            break
-    consec_below = 0
-    for c in cl_s[::-1]:
-        if c < pd_val:
-            consec_below += 1
-        else:
-            break
-
-    ib_high, ib_low = np.nan, np.nan
-    if session_name == 'RTH' and last_em >= 630:
-        m_ib = (em >= 570) & (em < 630)
-        if m_ib.sum() > 0:
-            ib_high = float(hi[m_ib].max())
-            ib_low = float(lo[m_ib].min())
-
-    # Causal va_ib rule (Amendment 2)
-    is_exp_up = consec_above >= consec_n
-    is_exp_dn = consec_below >= consec_n
-    if session_name == 'RTH' and last_em >= 630 and not np.isnan(ib_high):
-        is_exp_up = is_exp_up and (last_close > ib_high)
-        is_exp_dn = is_exp_dn and (last_close < ib_low)
-
-    if is_exp_up:
-        return 'EXPANSION', 'EXPANSION_UP', {'ib_high': ib_high, 'ib_low': ib_low, 'consec_above': consec_above, 'consec_below': consec_below}
-    if is_exp_dn:
-        return 'EXPANSION', 'EXPANSION_DN', {'ib_high': ib_high, 'ib_low': ib_low, 'consec_above': consec_above, 'consec_below': consec_below}
-
-    inside_pdva = (pd_val <= last_close <= pd_vah)
-    sub_tag = 'IN_PDVA_BALANCE' if inside_pdva else 'SHIFTED_OR_CONTAINED_BALANCE'
-    return 'BALANCE', sub_tag, {'ib_high': ib_high, 'ib_low': ib_low, 'consec_above': consec_above, 'consec_below': consec_below}
 
 
 def compute_landing_and_return(

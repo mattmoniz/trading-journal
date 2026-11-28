@@ -4,7 +4,7 @@
 // value area; after 10:30 also beyond the IB in that direction). Prereg docs/SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127.md
 // Amendment 4 L1; design docs/L1_EXPANSION_FADE_GATE_DESIGN_20261127.md; trade-prevention family (hr-073).
 // ONE implementation of the regime (hr-022): the Python research function setup_capture_landing.compute_causal_va_ib,
-// served by scripts/regime_live/sidecar.py (port REGIME_SIDECAR_PORT). FAIL-OPEN: no answer / stale bars -> the trade
+// served by scripts/regime_live/regime_sidecar.py (port REGIME_SIDECAR_PORT). FAIL-OPEN: no answer / stale bars -> the trade
 // goes ahead (this gate is an improvement, not a safety stop) and one alarm per hour is logged.
 import { getBetClass } from '../config/setupTypes.js';
 import { classifySimExitModel } from '../lib/simExitModel.js';
