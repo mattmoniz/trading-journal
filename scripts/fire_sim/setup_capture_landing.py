@@ -329,7 +329,7 @@ def compute_causal_va_ib(day_bars, prior_va, t_cut_sec, session_name, consec_n=1
     lo = day_bars['low'][m]
 
     if session_name == 'RTH':
-        ms = em >= 570
+        ms = (em >= 570) & (em < 1080)   # RTH-date bars only (Opus audit MF-2): the eff_d array starts with the prior evening's 18:00-23:59 bars (et_min >= 1080)
     else:
         ms = (em >= 1080) | (em < 570)
     if ms.sum() == 0:
@@ -921,43 +921,6 @@ def score_t0_t1_days(day_df, models):
     out['t0_tercile'] = t0
     out['t1_pred'] = p1
     out['t1_tercile'] = t1
-    return out
-
-
-def compute_vix1d_vix_pct_v2_map(iv_piv):
-    """Compute strict-less 60-day prior-close VIX1D/VIX percentile per trade_date."""
-    if iv_piv is None or 'VIX1D' not in iv_piv.columns or 'VIX' not in iv_piv.columns:
-        return {}
-    joined = iv_piv[['VIX1D', 'VIX']].dropna()
-    ratios = (joined['VIX1D'] / joined['VIX']).astype(float)
-    dates = np.array(ratios.index, dtype=str)
-    vals = ratios.values
-    out = {}
-    for i, d_str in enumerate(dates):
-        if i >= 61:
-            cur = vals[i - 1]
-            tail = vals[i - 61:i - 1]
-            out[d_str] = float(np.mean(tail < cur))
-    return out
-
-
-def compute_session_rvol_z_map(bars_by_day, cutoff_min, lookback=20):
-    """Causal log1p(cum_vol) z-score up to cutoff_min (e.g. 570 for <09:30, 600 for <10:00) over prior sessions."""
-    sorted_days = sorted(bars_by_day.keys())
-    hist = []
-    out = {}
-    for d in sorted_days:
-        b = bars_by_day[d]
-        em = b['et_min']
-        m = (em >= 1080) | (em < cutoff_min)
-        lv = float(np.log1p(max(0.0, float(b['vol'][m].sum())))) if m.sum() > 0 else np.nan
-        if len(hist) >= 10 and np.isfinite(lv):
-            arr = np.asarray(hist[-lookback:], dtype=float)
-            sd = float(np.std(arr, ddof=1))
-            if sd > 1e-6:
-                out[d] = float(np.clip((lv - float(np.mean(arr))) / sd, -6.0, 6.0))
-        if np.isfinite(lv):
-            hist.append(lv)
     return out
 
 

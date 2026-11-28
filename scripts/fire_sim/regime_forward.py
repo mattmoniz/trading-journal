@@ -48,12 +48,29 @@ def compute_forward_day_scores(ctx, models, target_dates):
     """Causally score T0 (<09:30 ET) and T1 (<10:00 ET) for forward dates using DISCOVERY-frozen models."""
     bars_by_day = ctx['bars_by_day']
     causal = SCL.compute_session_stats_and_causal_adr(bars_by_day, ctx['early_close_map'])
-    vix_map = SCL.compute_vix1d_vix_pct_v2_map(ctx['iv_piv'])
-    ovn_rvol_map = SCL.compute_session_rvol_z_map(bars_by_day, 570)
-    early_rvol_map = SCL.compute_session_rvol_z_map(bars_by_day, 600)
+    # Same feature producer the DISCOVERY models were fit on (J125 minute_features, hr-022; Opus audit MF-3): sess_min 929 = T0, 959 = T1
+    import store
+    _sd = os.path.join(ROOT, 'scripts', 'situation_discovery')
+    if _sd not in sys.path:
+        sys.path.insert(0, _sd)
+    import build_minute_states as BMS
+    t_days = sorted(set(str(x)[:10] for x in target_dates))
+    if not t_days:
+        return pd.DataFrame(columns=['eff_session_date', 't0_pred', 't0_tercile', 't1_pred', 't1_tercile'])
+    BMS.MAX_DATE = max(BMS.MAX_DATE, t_days[-1])   # its post-cutoff guard reads this module global at call time
+    hist_start = (dt.date.fromisoformat(t_days[0]) - dt.timedelta(days=45)).isoformat()
+    iv_dates, iv_vals = BMS.load_vix1d_vix_pct_v2_map()
+    mf, _skipped = BMS.process_block(store.trading_days(hist_start, t_days[-1]), t_days[0], iv_dates, iv_vals, 'REGIME_FORWARD')
+    t0s = mf[mf['sess_min'] == 929].drop_duplicates('eff_session_date').set_index('eff_session_date') if len(mf) else pd.DataFrame(columns=['vix1d_vix_pct_v2', 'volume_rel_z'])
+    t1s = mf[mf['sess_min'] == 959].drop_duplicates('eff_session_date').set_index('eff_session_date') if len(mf) else pd.DataFrame(columns=['volume_rel_z'])
+    vix_map = t0s['vix1d_vix_pct_v2'].to_dict()
+    ovn_rvol_map = t0s['volume_rel_z'].to_dict()
+    early_rvol_map = t1s['volume_rel_z'].to_dict()
 
     rows = []
-    for d in sorted(set(str(x)[:10] for x in target_dates)):
+    for d in t_days:
+        if d in ctx['early_close_map']:   # build_part2_day_factors never scores early-close days
+            continue
         c = causal.get(d, {})
         adr_rth = c.get('adr20_rth', np.nan)
         b = bars_by_day.get(d)

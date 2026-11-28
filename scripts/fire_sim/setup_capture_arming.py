@@ -130,7 +130,9 @@ def tag_fires_causal(fires, ctx, t0_t1_scored_days):
     t_cut_sec_arr = (fired_sec // 60) * 60
     et_min_arr = (fired_et.dt.hour * 60 + fired_et.dt.minute).to_numpy(dtype=np.int32)
 
-    if 'dir' in out.columns:
+    if 'is_long' in out.columns and out['is_long'].notna().all():   # Opus audit SF-1: is_long is what the engine trades; 26 fires have dir='NA'
+        dir_arr = np.where(out['is_long'].astype(float).to_numpy() > 0.5, 1, -1)
+    elif 'dir' in out.columns:
         _d_raw = out['dir'].astype(str).str.upper()
         _d_num = pd.to_numeric(out['dir'], errors='coerce')
         dir_arr = np.where((_d_raw == 'SHORT') | (_d_num < 0), -1, np.where((_d_raw == 'LONG') | (_d_num > 0), 1, 0))
@@ -183,7 +185,7 @@ def run_b0_livelike(fires, all_days, unit_stats, sig_class_map, blind_mask, stan
     """B0 live-like book on the VERIFIED engine (flip_stale_engine via j146.simulate_arm: S2 day gate, off-for-the-day,
     $1k DLL, no opposite-direction stacking, OVN SHORT profit lock, OVN LONG demoted). A stand-down is a GATE, exactly like
     every live trade-prevention gate (hr-073): the fire stays in the candidate set (its shadow outcome still feeds the
-    switch / off-for-the-day history) and is refused an order (reason ARM_STAND_DOWN). Claude audit 2026-11-27: J159's first
+    S2 day switch, but NOT off-for-the-day, which counts taken trades only, same as live) and is refused an order (reason ARM_STAND_DOWN). Claude audit 2026-11-27: J159's first
     version removed fires before a re-implemented no-opp in tournament.simulate_book (363 vs 297 BUSY_OPPOSITE; baseline
     -1,210.70 vs the verified -1,519.95)."""
     C = _LIVE
@@ -248,13 +250,13 @@ def build_day_minute_regime_lut(ctx, all_days):
         # Compute causal va_ib state at each bar for RTH and GLX
         # Store (et_min, reg_rth, ed_rth, reg_glx, ed_glx)
         # Fast linear pass for RTH & GLX separately
-        m_rth = em >= 570
+        m_rth = (em >= 570) & (em < 1080)   # RTH-date bars only (Opus audit MF-2): eff_d arrays start with the prior evening's 18:00-23:59 bars
         m_glx = (em >= 1080) | (em < 570)
         reg_rth, ed_rth = _fast_regime_series(em[m_rth], cl[m_rth], hi[m_rth], lo[m_rth], pva, is_rth=True)
         reg_glx, ed_glx = _fast_regime_series(em[m_glx], cl[m_glx], hi[m_glx], lo[m_glx], pva, is_rth=False)
         lut[d] = {
-            'RTH': (em[m_rth], reg_rth, ed_rth),
-            'GLOBEX': (em[m_glx], reg_glx, ed_glx),
+            'RTH': (_session_order_min(em[m_rth], 'RTH'), reg_rth, ed_rth),
+            'GLOBEX': (_session_order_min(em[m_glx], 'GLOBEX'), reg_glx, ed_glx),
         }
     return lut
 
@@ -290,6 +292,15 @@ def _fast_regime_series(em_s, cl_s, hi_s, lo_s, pva, is_rth, consec_n=15):
             regs[j] = 'EXPANSION'
             eds[j] = -1
     return regs, eds
+
+
+def _session_order_min(em, session_name):
+    """Minutes since the session's own start, monotonic within a session (et_min wraps at midnight; RTH arrays may start
+    with the prior evening). Opus audit MF-1: the placebo's searchsorted needs a sorted key."""
+    em = np.asarray(em, dtype=np.int64)
+    if session_name == 'RTH':
+        return np.where(em >= 1080, em - 2520, em - 570)
+    return np.where(em >= 1080, em - 1080, em + 360)
 
 
 def evaluate_arm(
@@ -401,6 +412,7 @@ def main():
     f_dates = fires['eff_session_date'].astype(str).tolist()
     f_sess = fires['session'].astype(str).tolist()
     f_etm = fires['et_min'].to_numpy(dtype=np.int32)
+    f_so = np.array([_session_order_min([m], s)[0] for m, s in zip(f_etm, f_sess)], dtype=np.int64)
     f_dir = fires['dir_sign'].to_numpy(dtype=int)
     f_bc = fires['bet_class'].astype(str)
     f_em = fires['sim_exit_model'].astype(str)
@@ -409,8 +421,9 @@ def main():
     elig_b = ((fires['session'].astype(str) == 'RTH') & (f_bc == 'VALUE_FADE') & (fires['et_min'] >= 600)).to_numpy(dtype=bool)
     elig_c = ((fires['session'].astype(str) == 'RTH') & (f_bc == 'CONTINUATION_LEGACY')).to_numpy(dtype=bool)
 
-    def _placebo_a(rng):
-        dmap = day_block_permute_map(all_days, BLOCK_DAYS, rng)
+    def _placebo_a(rng, dmap=None):
+        if dmap is None:
+            dmap = day_block_permute_map(all_days, BLOCK_DAYS, rng)
         out = np.zeros(len(fires), dtype=bool)
         for i in np.flatnonzero(elig_a):
             don = dmap[f_dates[i]]
@@ -421,7 +434,7 @@ def main():
             if len(em_s) == 0:
                 continue
             # Strictly prior bar in donor session
-            pos = int(np.searchsorted(em_s, f_etm[i], side='left')) - 1
+            pos = int(np.searchsorted(em_s, f_so[i], side='left')) - 1
             if pos >= 0 and regs[pos] == 'EXPANSION' and f_dir[i] == -int(eds[pos]):
                 out[i] = True
         return out
@@ -439,6 +452,7 @@ def main():
     m_a = arm_a_stand_down(fires)
     m_b = arm_b_stand_down(fires)
     m_c = arm_c_stand_down(fires)
+    assert (_placebo_a(None, {d: d for d in all_days}) == m_a).all(), 'placebo A with the identity day map must reproduce the real arm (Opus audit MF-1)'
 
     res_a = evaluate_arm('ARM_A', m_a, arm_a_always_on_mask(fires), fires, all_days, unit_stats, sig_class_map, blind_mask, base_res, _placebo_a, seed=SEED + 1)
     res_b = evaluate_arm('ARM_B', m_b, arm_b_always_on_mask(fires), fires, all_days, unit_stats, sig_class_map, blind_mask, base_res, _placebo_b, seed=SEED + 2)

@@ -59,6 +59,23 @@ class TestSetupCaptureLanding(unittest.TestCase):
         self.assertEqual(reg_poison, reg_clean)
         self.assertEqual(sub_poison, sub_clean)
 
+    def test_rth_regime_ignores_prior_evening_globex_closes(self):
+        """Opus audit MF-2: an eff_d bar array starts with the prior evening's 18:00-23:59 bars (et_min >= 1080).
+        Those must NOT count toward the RTH consecutive-close run: 5 RTH closes above VAH at 09:35 is BALANCE."""
+        prior_va = {'val': 19990.0, 'vah': 20010.0, 'poc': 20000.0, 'pdh': 20030.0, 'pdl': 19970.0, 'pdc': 20005.0}
+        t0 = 1_800_000_000
+        ev_min = list(range(1080, 1440))          # prior evening 18:00-23:59, all closes ABOVE VAH
+        on_min = list(range(0, 570))              # overnight 00:00-09:29, inside value
+        rth_min = list(range(570, 575))           # 09:30-09:34, above VAH
+        em = np.array(ev_min + on_min + rth_min, dtype=np.int32)
+        close = np.array([20020.0] * len(ev_min) + [20000.0] * len(on_min) + [20020.0] * len(rth_min))
+        b = {'ts_sec': np.array([t0 + i * 60 for i in range(len(em))], dtype=np.int64), 'et_min': em,
+             'open': close.copy(), 'high': close + 1.0, 'low': close - 1.0, 'close': close, 'vol': np.ones(len(em))}
+        t_cut = int(b['ts_sec'][-1]) + 60          # 09:35
+        reg, _sub, meta = SCL.compute_causal_va_ib(b, prior_va, t_cut, 'RTH')
+        self.assertEqual(reg, 'BALANCE')
+        self.assertEqual(meta['consec_above'], 5)
+
     def test_prior_va_from_prior_session_only(self):
         va_map = {
             '2026-10-14': {'val': 19900.0, 'vah': 19950.0, 'poc': 19925.0, 'pdh': 19960.0, 'pdl': 19890.0, 'pdc': 19940.0},
