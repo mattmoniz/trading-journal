@@ -15,3 +15,7 @@ PRIMARY (frozen): gap = mean(EXPANSION) - mean(BALANCE) > 0 AND standing down BA
 ## Next steps
 PASS -> propose to the user an ODTE regime gate on Sim1 (live via the existing regime sidecar; combined B0 replay first, hr-073; up/down-day check). FAIL -> park with the number (cv-034). INCONCLUSIVE -> forward tag only (regime_forward.py already tags every fire).
 How it could fail: few ODTE days in the sealed year (only top-third VIX1D/VIX days arm it); the regime and the OR breakout overlap (a breakout often creates the expansion).
+
+## Deviations and review (added 2026-11-29 after the sealed read)
+- cv-111 deviation: `profit_capture.py` was edited after spendSealedLook (19:12:39Z) and the explore-check was not re-run before the sealed run; the first sealed run crashed before any outcome was computed, and the J162 re-run of both commands reproduces byte-identical output.
+- J162 (Opus xhigh, look 630): the frozen PASS rule (point estimates, no CI) false-passes 38% with zero true effect at N 40/48 (explore SD $400/trade, cv-120); sealed gap z ~1.24 (one-sided p ~0.11). Read: same direction, not significant. Explore mechanism: EXPANSION breaks back toward value +204.62/trade (N 36) vs with the expansion +6.37 (N 84), so the edge looks responsive, not initiative.

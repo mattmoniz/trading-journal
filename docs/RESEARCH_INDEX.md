@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-279 documents · 574 looks since 2026-10-25 · 1560 claims since 2026-10-25
+279 documents · 576 looks since 2026-10-25 · 1560 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1491,7 +1491,7 @@ Profit capture: (A) day lock on slow days, (B) per-trade lock for long-hold setu
 
 ## SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127
 Setup capture report card + big-move-day factors + "arming" rules: prereg DRAFT (2026-11-27)
-- Looks (12): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #615 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #616 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #617 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #618 setup_capture_big_day_20261127 (EXPLORE, 2 tests, 2026-11-27); #619 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #620 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #622 setup_capture_big_day_20261127 (EXPLORE, 4 tests, 2026-11-27); #623 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27)
+- Looks (13): #608 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #612 setup_capture_big_day_20261127 (EXPLORE, 32 tests, 2026-11-27); #613 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #614 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #615 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #616 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #617 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #618 setup_capture_big_day_20261127 (EXPLORE, 2 tests, 2026-11-27); #619 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #620 setup_capture_big_day_20261127 (EXPLORE, 3 tests, 2026-11-27); #622 setup_capture_big_day_20261127 (EXPLORE, 4 tests, 2026-11-27); #623 setup_capture_big_day_20261127 (EXPLORE, 1 tests, 2026-11-27); #633 setup_capture_landing_20261127 (EXPLORE, 1 tests, 2026-11-29)
 - Claims: none recorded against this doc
 
 ## VX_500V_EXTREME_PREREG_20261127
@@ -1511,7 +1511,7 @@ Tell only in BALANCE: confirmation prereg (2026-11-28, frozen before any read of
 
 ## ODTE_EXPANSION_ONLY_PREREG_20261129
 ODTE_ORB only in EXPANSION: sealed confirmation prereg (2026-11-29, frozen before any sealed read)
-- Looks (3): #626 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #628 odte_expansion_only_20261129 (SEALED, 1 tests, 2026-11-29); #631 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29)
+- Looks (4): #626 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #628 odte_expansion_only_20261129 (SEALED, 1 tests, 2026-11-29); #631 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #634 odte_gate_review_20261129 (EXPLORE, 1 tests, 2026-11-29)
 - Claims: none recorded against this doc
 
 ## OVN_BY_REGIME_FORWARD_PREREG_20261129
