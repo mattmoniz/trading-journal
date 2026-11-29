@@ -279,6 +279,14 @@ def main():
     with open(a.out, 'w') as fh:
         json.dump(out, fh, separators=(',', ':'))
     print(f"unified_account: {out['window']} replay={out['replay']} forward={out['forward']} -> {a.out}")
+    if os.path.abspath(a.out) == os.path.abspath(OUT):
+        # 2026-11-29: also refresh the card's copy in public/learning_monitor.json (only the nightly did; the phone card showed a
+        # stale weekday snapshot all weekend). Never fails this run.
+        import subprocess
+        try:
+            subprocess.run(['node', os.path.join(ROOT, 'scripts', 'refresh_onoff_monitor.mjs')], cwd=ROOT, timeout=120, check=False)
+        except Exception as e:  # noqa: BLE001
+            print(f'unified_account: monitor refresh skipped: {e}')
 
 
 if __name__ == '__main__':
