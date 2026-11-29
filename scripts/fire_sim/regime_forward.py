@@ -123,6 +123,7 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
     sd_c = SCA.arm_c_stand_down(tagged)
     sd_l1 = SCA.lead_l1_stand_down(tagged)   # Amendment 4 lead L1 (also the live Sim1 gate)
     sd_l2 = SCA.lead_l2_stand_down(tagged)   # Amendment 4 lead L2 (forward-tracked only)
+    sd_rt = SCA.router_stand_down(tagged)    # regime router (b)+(c), docs/REGIME_ROUTER_PREREG_20261129.md
 
     out_map = {}
     if outcomes_df is not None and len(outcomes_df) > 0:
@@ -147,6 +148,8 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
             arms.append('L1')
         if sd_l2[i]:
             arms.append('L2')
+        if sd_rt[i]:
+            arms.append('ROUTER')
         if r.va_ib_regime == 'MISSING':
             dve = 'MISSING'
         elif r.va_ib_regime != 'EXPANSION':
@@ -182,6 +185,7 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
             'would_stand_down_C': bool(sd_c[i]),
             'would_stand_down_L1': bool(sd_l1[i]),
             'would_stand_down_L2': bool(sd_l2[i]),
+            'would_stand_down_ROUTER': bool(sd_rt[i]),
             'arms_triggered': arms,
             'filled_LIVE': om.get('filled_LIVE'),
             'outcome_LIVE': om.get('outcome_LIVE'),
@@ -194,7 +198,7 @@ def summarize_forward_records(records):
     """Compute per-arm running counts and realized $ of would-stand-down vs kept fires."""
     arms = {}
     for arm_key, flag_key in (('A', 'would_stand_down_A'), ('B', 'would_stand_down_B'), ('C', 'would_stand_down_C'),
-                              ('L1', 'would_stand_down_L1'), ('L2', 'would_stand_down_L2')):
+                              ('L1', 'would_stand_down_L1'), ('L2', 'would_stand_down_L2'), ('ROUTER', 'would_stand_down_ROUTER')):
         sd_recs = [r for r in records if r.get(flag_key)]
         kept_recs = [r for r in records if not r.get(flag_key)]
         sd_out = [r['dollars_LIVE'] for r in sd_recs if r.get('dollars_LIVE') is not None]

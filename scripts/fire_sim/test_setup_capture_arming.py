@@ -214,6 +214,8 @@ class TestLeadsL1L2(unittest.TestCase):
                            'session': ['RTH', 'GLOBEX', 'RTH', 'RTH', 'GLOBEX', 'RTH']})
         self.assertEqual(list(SCA.lead_l1_stand_down(df)), [True, True, False, False, False, False])
         self.assertEqual(list(SCA.lead_l2_stand_down(df)), [False, False, False, True, False, False])
+        # router (b)+(c): Globex continuation always out; RTH continuation only kept in EXPANSION
+        self.assertEqual(list(SCA.router_stand_down(df)), [False, False, False, False, True, False])
 
     def test_summary_by_setup_type(self):
         import regime_forward as RF

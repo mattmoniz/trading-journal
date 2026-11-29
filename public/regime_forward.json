@@ -2,7 +2,7 @@
   "schema_version": 1,
   "prereg": "docs/SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127.md",
   "forward_start": "2026-11-27",
-  "updated_at": "2026-11-27T23:02:33-05:00",
+  "updated_at": "2026-11-29T14:11:07-05:00",
   "discovery_cutpoints": {
     "t0_q33": -0.050058,
     "t0_q67": 0.084463,
@@ -74,6 +74,14 @@
           "realized_usd": 143.0
         }
       }
+    },
+    "ROUTER": {
+      "n_would_stand_down": 7,
+      "n_kept": 120,
+      "n_sd_with_outcome": 7,
+      "n_kept_with_outcome": 120,
+      "realized_would_stand_down_usd": 471.5,
+      "realized_kept_usd": -624.5
     }
   },
   "fires": [
@@ -100,6 +108,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -131,6 +140,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -162,6 +172,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -192,6 +203,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -220,6 +232,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -248,6 +261,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -276,6 +290,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -304,6 +319,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -332,6 +348,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -360,6 +377,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -388,6 +406,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -416,7 +435,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
-      "arms_triggered": [],
+      "would_stand_down_ROUTER": true,
+      "arms_triggered": [
+        "ROUTER"
+      ],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
       "dollars_LIVE": 385.5
@@ -444,6 +466,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -475,6 +498,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -505,6 +529,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -535,6 +560,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -563,6 +589,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -591,6 +618,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -619,6 +647,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -647,6 +676,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -678,6 +708,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -706,6 +737,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -736,7 +768,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
-      "arms_triggered": [],
+      "would_stand_down_ROUTER": true,
+      "arms_triggered": [
+        "ROUTER"
+      ],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
       "dollars_LIVE": 202.0
@@ -764,6 +799,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -792,6 +828,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -820,7 +857,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
-      "arms_triggered": [],
+      "would_stand_down_ROUTER": true,
+      "arms_triggered": [
+        "ROUTER"
+      ],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
       "dollars_LIVE": -33.0
@@ -848,7 +888,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
-      "arms_triggered": [],
+      "would_stand_down_ROUTER": true,
+      "arms_triggered": [
+        "ROUTER"
+      ],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
       "dollars_LIVE": 41.0
@@ -876,6 +919,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -906,6 +950,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -936,6 +981,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -966,6 +1012,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -996,7 +1043,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
-      "arms_triggered": [],
+      "would_stand_down_ROUTER": true,
+      "arms_triggered": [
+        "ROUTER"
+      ],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
       "dollars_LIVE": -42.5
@@ -1024,6 +1074,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -1054,6 +1105,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -1084,6 +1136,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -1114,6 +1167,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -1142,6 +1196,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1170,6 +1225,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1198,6 +1254,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1226,6 +1283,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1254,6 +1312,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1282,6 +1341,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1310,6 +1370,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1338,6 +1399,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1366,6 +1428,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1394,6 +1457,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1422,6 +1486,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1450,6 +1515,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1478,6 +1544,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1506,6 +1573,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1534,6 +1602,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1562,6 +1631,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1590,6 +1660,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1618,6 +1689,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1646,6 +1718,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1674,6 +1747,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1702,6 +1776,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1730,6 +1805,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1758,6 +1834,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1786,6 +1863,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1814,6 +1892,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1842,6 +1921,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1870,6 +1950,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1898,6 +1979,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -1926,6 +2008,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -1954,6 +2037,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -1982,6 +2066,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2010,6 +2095,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -2038,6 +2124,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -2066,6 +2153,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2094,6 +2182,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2122,6 +2211,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2150,6 +2240,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": false,
       "outcome_LIVE": "UNFILLED",
@@ -2178,6 +2269,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -2206,6 +2298,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": false,
       "outcome_LIVE": "UNFILLED",
@@ -2234,6 +2327,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -2262,6 +2356,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -2290,6 +2385,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2318,6 +2414,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2346,6 +2443,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -2374,6 +2472,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2402,6 +2501,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2430,6 +2530,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -2458,6 +2559,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2486,6 +2588,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2514,6 +2617,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2542,6 +2646,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -2570,6 +2675,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2598,6 +2704,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -2629,6 +2736,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -2659,6 +2767,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2687,6 +2796,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2715,6 +2825,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2743,6 +2854,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -2771,8 +2883,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": true,
+      "would_stand_down_ROUTER": true,
       "arms_triggered": [
-        "L2"
+        "L2",
+        "ROUTER"
       ],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2801,6 +2915,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -2829,6 +2944,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": true,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L2"
       ],
@@ -2859,6 +2975,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2887,6 +3004,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -2915,8 +3033,10 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": true,
+      "would_stand_down_ROUTER": true,
       "arms_triggered": [
-        "L2"
+        "L2",
+        "ROUTER"
       ],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2945,6 +3065,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -2973,6 +3094,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -3001,6 +3123,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3029,6 +3152,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3057,6 +3181,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -3087,6 +3212,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -3115,6 +3241,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -3143,6 +3270,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -3174,6 +3302,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -3205,6 +3334,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": true,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L2"
       ],
@@ -3235,6 +3365,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3263,6 +3394,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -3293,6 +3425,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": true,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L2"
       ],
@@ -3323,6 +3456,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TARGET_HIT",
@@ -3351,6 +3485,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -3382,6 +3517,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3410,6 +3546,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L1"
       ],
@@ -3440,6 +3577,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3468,6 +3606,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": true,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "L2"
       ],
@@ -3498,6 +3637,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3526,6 +3666,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -3554,6 +3695,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -3585,6 +3727,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -3616,6 +3759,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "TIME_EXPIRED",
@@ -3644,6 +3788,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": true,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [
         "A",
         "L1"
@@ -3675,6 +3820,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",
@@ -3703,6 +3849,7 @@
       "would_stand_down_C": false,
       "would_stand_down_L1": false,
       "would_stand_down_L2": false,
+      "would_stand_down_ROUTER": false,
       "arms_triggered": [],
       "filled_LIVE": true,
       "outcome_LIVE": "STOP_HIT",

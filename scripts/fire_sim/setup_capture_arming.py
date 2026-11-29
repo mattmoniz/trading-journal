@@ -108,6 +108,15 @@ def live_l1_gate_stand_down(df):
     return lead_l1_stand_down(df) & (df['session'].astype(str) != 'RTH').to_numpy(dtype=bool)
 
 
+def router_stand_down(df):
+    """Regime router parts (b)+(c) (docs/REGIME_ROUTER_PREREG_20261129.md, forward-only): no GLOBEX CONTINUATION_LEGACY,
+    and RTH CONTINUATION_LEGACY only in EXPANSION. Part (a) = the live L1 gate (live_l1_gate_stand_down)."""
+    cont = df['bet_class'].astype(str) == 'CONTINUATION_LEGACY'
+    rth = df['session'].astype(str) == 'RTH'
+    exp_ = df['va_ib_regime'].astype(str) == 'EXPANSION'
+    return (cont & (~rth | ~exp_)).to_numpy(dtype=bool)
+
+
 def lead_l2_stand_down(df):
     """Prereg Amendment 4 lead L2: every RTH CONTINUATION_LEGACY fire (forward-tracked only, not live)."""
     return ((df['session'].astype(str) == 'RTH') & (df['bet_class'].astype(str) == 'CONTINUATION_LEGACY')).to_numpy(dtype=bool)
