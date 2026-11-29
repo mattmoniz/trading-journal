@@ -104,8 +104,13 @@ def lead_l1_stand_down(df):
 
 def live_l1_gate_stand_down(df):
     """The LIVE Sim1 L1 gate (GUARD_EXPANSION_FADE): lead L1 restricted to GLOBEX fires (Amendment 5; Opus review E4).
-    Mirrors server/services/expansionFadeGate.js isExpansionFadeEligible (is_rth === false)."""
-    return lead_l1_stand_down(df) & (df['session'].astype(str) != 'RTH').to_numpy(dtype=bool)
+    Mirrors server/services/expansionFadeGate.js isExpansionFadeEligible (is_rth === false). SIM_FORWARD_TEST setups are
+    EXEMPT live (sim1SwitchGate.isSim1SwitchExempt skips the whole switch, L1 included), so they are exempt here too
+    (J162 should-fix 2026-11-29: the replay gated them; card == Sim1)."""
+    import leaderboard as LB
+    exempt = set(dict(LB.load_sim_forward_test()).keys())
+    not_exempt = ~df['setup_type'].astype(str).isin(exempt).to_numpy(dtype=bool)
+    return lead_l1_stand_down(df) & (df['session'].astype(str) != 'RTH').to_numpy(dtype=bool) & not_exempt
 
 
 def live_odte_gate_stand_down(df):

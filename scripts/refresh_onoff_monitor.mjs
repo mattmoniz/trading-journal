@@ -10,5 +10,5 @@ if (!fs.existsSync(FILE)) { console.error('no learning_monitor.json yet'); proce
 const cur = await mergeIntoMonitorFile(FILE, { onoffShadow: await onoffShadowSummary() }, 'onoff');
 if (!cur) process.exit(0);
 const u = cur.onoffShadow && cur.onoffShadow.unified;
-console.log('onoffShadow refreshed', cur.onoffShadow.state, u ? JSON.stringify({ window: u.window, replay: u.replay, forward: u.forward }).slice(0, 300) : 'no unified');
+console.log('onoffShadow refreshed', cur.onoffShadow?.state, u ? JSON.stringify({ window: u.window, replay: u.replay, forward: u.forward }).slice(0, 300) : 'no unified');
 process.exit(0);

@@ -186,6 +186,8 @@ def load_p2_skip_set(version='v1'):
         pq_col_candidates = ('skip_P2_GBM',)
 
     p_oos = SD.resolve_data_path(pq_rel)
+    if not os.path.exists(p_oos):
+        print(f'tournament.load_p2_skip_set: WARNING {pq_rel} missing; only forward tags feed the {version} skip set', file=sys.stderr)   # J162
     if os.path.exists(p_oos):
         o = pd.read_parquet(p_oos)
         col = next((c for c in pq_col_candidates if c in o.columns), None)

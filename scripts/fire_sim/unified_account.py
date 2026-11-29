@@ -263,7 +263,7 @@ def summarise(f, all_days):
         'byFamily': fam_table(f),
         'byFamilyForward': fam_table(fwd) if len(fwd) else [],
         'lastSession': {'date': last, 'rows': last_rows, **tot(lf)},
-        'note': 'Paper account = Tournament B0 Champion (1 MNQ per fire, fire_sim LIVE fills, $2 round trip, $1k DLL, AMT_TELL_* exempt, VACUUM_EXP_* demoted). '
+        'note': 'Paper account = today\'s live Sim1 rules replayed over the whole window (L1 included before it went live on 2026-11-27 23:46; 1 MNQ per fire, fire_sim LIVE fills, $2 round trip, $1k DLL, AMT_TELL_* exempt, VACUUM_EXP_* demoted). '
                 f'Before {FORWARD_START} is a replay; from {FORWARD_START} it is forward.',
     }
 

@@ -109,6 +109,10 @@ def main():
     for cfg in q.get('queue', []):
         entries.append((f'QUEUED {cfg["name"] if "name" in cfg else cfg["id"]}', T.build_challenger_book_spec(champ, cfg)))
     for name, spec in entries:
+        if (spec.get('signal_skip') or {}).get('model') == 'p2_gbm_v2' and not p2v2:
+            # J162 should-fix: an empty v2 skip set means the v2 replay parquet is missing, not 'no skips' (silent dead end)
+            out['books'].append({'book': name, 'not_rescorable': 'Phase-2 v2 skip set empty: scratch/fire_sim/signal_skip_oos_rows_v2.parquet missing'})
+            continue
         if spec.get('refire_cooldown'):
             out['books'].append({'book': name, 'not_rescorable': 'refire cooldown has no verified-engine equivalent (intraday per-unit state)'})
             continue

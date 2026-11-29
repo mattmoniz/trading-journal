@@ -96,7 +96,15 @@ def regime_at(conn, fired_at, session):
     t_cut_sec = int(pd.Timestamp(t_cut).tz_localize(V.ET, ambiguous=True, nonexistent='shift_forward').timestamp())
     reg, sub, meta = V.compute_causal_va_ib(by_day.get(eff_d), pva, t_cut_sec, 'RTH' if session == 'RTH' else 'GLOBEX')
     ed = 1 if sub == 'EXPANSION_UP' else (-1 if sub == 'EXPANSION_DN' else 0)
-    return {'ok': True, 'fresh': bool(fresh) and reg != 'MISSING', 'regime': reg, 'sub': sub, 'exp_dir': ed,
+    # J162 should-fix (2026-11-29): a late 16:05 developing_value_log job must not silently gate against a two-session-old
+    # value area. The prior VA must be the latest earlier session that has RTH bars in this window; otherwise fresh=false
+    # (the Node gates then FAIL OPEN with their alarm).
+    va_stale = False
+    prior_rth = [d for d, b in by_day.items()
+                 if d < eff_d and b is not None and bool(((b['et_min'] >= 570) & (b['et_min'] < 960)).any())]
+    if prior_rth and pva is not None and dates and dates[-1] < max(prior_rth):
+        va_stale = True
+    return {'ok': True, 'fresh': bool(fresh) and reg != 'MISSING' and not va_stale, 'va_stale': va_stale, 'regime': reg, 'sub': sub, 'exp_dir': ed,
             'consec_above': int(meta.get('consec_above', 0) or 0), 'consec_below': int(meta.get('consec_below', 0) or 0),
             'eff_d': eff_d, 'prior_va_date': dates[-1] if dates else None, 'last_bar_ts': str(last) if last is not None else None}
 

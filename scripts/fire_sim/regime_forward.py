@@ -208,7 +208,13 @@ def summarize_forward_records(records):
         kept_recs = [r for r in records if not r.get(flag_key)]
         sd_out = [r['dollars_LIVE'] for r in sd_recs if r.get('dollars_LIVE') is not None]
         kept_out = [r['dollars_LIVE'] for r in kept_recs if r.get('dollars_LIVE') is not None]
+        acted = [r for r in sd_recs if r.get('origin_status') == 'ACTIVE']   # J162: a real Sim1 order (= B0 forward) the arm would have refused
+        acted_out = [r['dollars_LIVE'] for r in acted if r.get('dollars_LIVE') is not None]
         arms[arm_key] = {
+            'n_acted_would_stand_down': len(acted),
+            'realized_acted_would_stand_down_usd': round(float(sum(acted_out)), 2),
+            'acted_note': ('live gate: its refused rows are SHADOW, so acted counts only orders it let through (should be 0)'
+                           if arm_key in ('L1', 'ODTE_GATE') else 'acted = Sim1 ACTIVE order the arm would have refused (read trigger)'),
             'n_would_stand_down': len(sd_recs),
             'n_kept': len(kept_recs),
             'n_sd_with_outcome': len(sd_out),
