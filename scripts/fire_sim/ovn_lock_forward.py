@@ -68,6 +68,7 @@ OWN_KEYS = (
     'cum_delta_f050_dollars',
     'context_schema',
     'by_vix1d_vix_tercile',
+    'by_va_ib_regime',
 )
 
 
@@ -450,6 +451,7 @@ def attach_context(payload, conn):
     payload['context_schema'] = 1
     if not trades:
         payload['by_vix1d_vix_tercile'] = {}
+        payload['by_va_ib_regime'] = {}
         return payload
     cur = conn.cursor()
     cur.execute("""SELECT trade_date::text,
@@ -492,6 +494,42 @@ def attach_context(payload, conn):
         b['cum_delta_dollars'] = round(b['cum_delta_dollars'] + float(t['delta_dollars']), 2)
         b['cum_delta_f050_dollars'] = round(b['cum_delta_f050_dollars'] + float(t.get('delta_f050_dollars') or 0.0), 2)
     payload['by_vix1d_vix_tercile'] = by
+    attach_regime(payload, conn)
+    return payload
+
+
+def attach_regime(payload, conn):
+    """Opus 3-day review lead #5 (OVN by overnight regime, 2026-11-29): the causal va_ib regime at the fire (~00:00) and at
+    the lock trigger, from the LIVE sidecar function regime_sidecar.regime_at (one implementation, hr-022; bars ts < floor(t),
+    cv-118). Frozen forward read at 20 OVN nights: EXPANSION nights' mean vs BALANCE nights' mean, per direction
+    (lock_dollars = the live rule). Log-only; never changes an order."""
+    sys.path.insert(0, os.path.join(ROOT, 'scripts', 'regime_live'))
+    import regime_sidecar as RS
+    by = {}
+    for t in payload.get('trades') or []:
+        for key, ts in (('va_ib_at_fire', t.get('fired_at')), ('va_ib_at_trigger', t.get('trigger_time'))):
+            if not ts:
+                t[key] = None
+                continue
+            try:
+                r = RS.regime_at(conn, ts, 'GLOBEX')
+                t[key] = r.get('regime') if r.get('fresh') else 'MISSING'
+                if key == 'va_ib_at_fire':
+                    t['va_ib_sub_at_fire'] = r.get('sub')
+            except Exception as e:  # noqa: BLE001
+                conn.rollback()
+                t[key] = 'MISSING'
+                print(f'ovn_lock_forward: regime lookup failed for {t.get("setup_id")} {key}: {e}')
+        k = f"{t.get('side')}|{t.get('va_ib_at_fire')}"
+        b = by.setdefault(k, {'n_fires': 0, 'n_with_lock_dollars': 0, 'cum_lock_dollars': 0.0, 'cum_sim_hold_dollars': 0.0})
+        b['n_fires'] += 1
+        if t.get('lock_dollars') is not None:
+            b['n_with_lock_dollars'] += 1
+            b['cum_lock_dollars'] = round(b['cum_lock_dollars'] + float(t['lock_dollars']), 2)
+        if t.get('sim_hold_dollars') is not None:
+            b['cum_sim_hold_dollars'] = round(b['cum_sim_hold_dollars'] + float(t['sim_hold_dollars']), 2)
+    payload['by_va_ib_regime'] = by
+    payload['context_schema'] = 2
     return payload
 
 def main():

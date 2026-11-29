@@ -124,6 +124,7 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
     sd_l1 = SCA.lead_l1_stand_down(tagged)   # Amendment 4 lead L1 (also the live Sim1 gate)
     sd_l2 = SCA.lead_l2_stand_down(tagged)   # Amendment 4 lead L2 (forward-tracked only)
     sd_rt = SCA.router_stand_down(tagged)    # regime router (b)+(c), docs/REGIME_ROUTER_PREREG_20261129.md
+    sd_od = SCA.live_odte_gate_stand_down(tagged)   # live ODTE regime gate (2026-11-29, user go): ODTE in BALANCE
 
     out_map = {}
     if outcomes_df is not None and len(outcomes_df) > 0:
@@ -150,6 +151,8 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
             arms.append('L2')
         if sd_rt[i]:
             arms.append('ROUTER')
+        if sd_od[i]:
+            arms.append('ODTE_GATE')
         if r.va_ib_regime == 'MISSING':
             dve = 'MISSING'
         elif r.va_ib_regime != 'EXPANSION':
@@ -186,6 +189,7 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
             'would_stand_down_L1': bool(sd_l1[i]),
             'would_stand_down_L2': bool(sd_l2[i]),
             'would_stand_down_ROUTER': bool(sd_rt[i]),
+            'would_stand_down_ODTE_GATE': bool(sd_od[i]),
             'arms_triggered': arms,
             'filled_LIVE': om.get('filled_LIVE'),
             'outcome_LIVE': om.get('outcome_LIVE'),
@@ -198,7 +202,8 @@ def summarize_forward_records(records):
     """Compute per-arm running counts and realized $ of would-stand-down vs kept fires."""
     arms = {}
     for arm_key, flag_key in (('A', 'would_stand_down_A'), ('B', 'would_stand_down_B'), ('C', 'would_stand_down_C'),
-                              ('L1', 'would_stand_down_L1'), ('L2', 'would_stand_down_L2'), ('ROUTER', 'would_stand_down_ROUTER')):
+                              ('L1', 'would_stand_down_L1'), ('L2', 'would_stand_down_L2'), ('ROUTER', 'would_stand_down_ROUTER'),
+                              ('ODTE_GATE', 'would_stand_down_ODTE_GATE')):
         sd_recs = [r for r in records if r.get(flag_key)]
         kept_recs = [r for r in records if not r.get(flag_key)]
         sd_out = [r['dollars_LIVE'] for r in sd_recs if r.get('dollars_LIVE') is not None]
