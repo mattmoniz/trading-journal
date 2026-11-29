@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-278 documents · 570 looks since 2026-10-25 · 1558 claims since 2026-10-25
+278 documents · 570 looks since 2026-10-25 · 1559 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1517,7 +1517,8 @@ ODTE_ORB only in EXPANSION: sealed confirmation prereg (2026-11-29, frozen befor
 ## REGIME_ROUTER_PREREG_20261129
 Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
 - Looks (1): #627 regime_router_20261129 (EXPLORE, 1 tests, 2026-11-29)
-- Claims: none recorded against this doc
+- Claims (1):
+  - `regime_router_20261129` [forward_registered / PROVISIONAL]: Regime router (prereg docs/REGIME_ROUTER_PREREG_20261129.md, row 212) registered FORWARD-only 2026-11-29: post hoc +4,608 on the verified 2026-07-09..11-25 book (Opus, cannot confirm itself). Forward tags (ROUTER arm) in public/re
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
