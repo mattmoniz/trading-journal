@@ -13,3 +13,6 @@ Where they go (shadow only, docs/MODEL_CHANGELOG.md line each):
 - Engine B-ML: the inputs as features in the GBM (walk-forward, causal), logged forward in ml_decisions.jsonl next to the current keys.
 Adoption: only where an arm or feature wins on FORWARD days (from 2026-11-30) at the six-week read (2027-01-08); no Sim1 change without the user's go.
 Next-step tree (co-022): win both forward halves -> propose to the user for Sim1 shadow-to-live; mixed -> keep logging to 12 weeks; loses -> park with the number (cv-034).
+
+## Status 2026-11-29 (Claude)
+J160 v1 run (look 629): prior-session regime as an Engine B-ML day-switch input HURT (GBM v3 -4,520.50 vs v2 on 60 OOS days, both halves, both market directions). Parked (claim j160_regime_ml_20261129). The regime is used where it is causal and tested: at the fire (live L1 Globex gate; ODTE-in-expansion sealed PASS, row 211; router forward, row 212). The tournament still scores with simulate_book; moving the nightly tournament onto the verified engine (E3 follow-up) comes before any new tournament arm.

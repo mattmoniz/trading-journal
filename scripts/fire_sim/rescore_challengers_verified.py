@@ -34,6 +34,22 @@ def book(C, day_gate, skip_mask, use_offday):
     return daily, int(np.asarray(a['taken']).sum()), float(a['summary']['max_drawdown'])
 
 
+def ml_day_gate(C, on_map, oos_days):
+    """An ML day map {(unit_dir, eff_d): on} replaces B0's S2 day switch on its out-of-sample days (B0's gate elsewhere).
+    Shared by the E3 re-score and J160 (scripts/fire_sim/j160_regime_ml.py)."""
+    f = C['fires']
+    oos = set(oos_days)
+    udirs, dates = f['unit_dir'].astype(str).values, f['eff_session_date'].astype(str).values
+    dm = np.asarray(C['day_mask'], dtype=bool).copy()
+    dr = np.asarray(C['day_reasons'], dtype=object).copy()
+    for i in range(len(f)):
+        if dates[i] in oos:
+            on = on_map.get((udirs[i], dates[i]), True)
+            dm[i] = on
+            dr[i] = 'TAKEN' if on else 'ML_BENCHED'
+    return dm, dr
+
+
 def spec_gate(C, spec, p2v1, p2v2):
     f, days, us = C['fires'], C['all_days'], C['data']['us']
     dm, dr, prop = T.compute_book_day_gate(f, days, spec, us)
@@ -109,16 +125,7 @@ def main():
     oos_v2, _ = EB.run_walk_forward(panel, warmup_sessions=EB.WARMUP_SESSIONS, feature_cols=EB.FEATURE_COLS_V2)
     on_map = {(r.unit_dir, str(r.eff_session_date)): bool(r.gbm_on) for r in oos_v2.itertuples()}
     oos_days = sorted(set(str(x) for x in oos_v2['eff_session_date']))
-    udirs, dates = f['unit_dir'].astype(str).values, f['eff_session_date'].astype(str).values
-    dm = np.asarray(C['day_mask'], dtype=bool).copy()
-    dr = np.asarray(C['day_reasons'], dtype=object).copy()
-    for i in range(len(f)):
-        k = (udirs[i], dates[i])
-        if dates[i] in oos_days:
-            on = on_map.get(k, True)
-            dm[i] = on
-            dr[i] = 'TAKEN' if on else 'ML_BENCHED'
-    daily, taken, dd = book(C, (dm, dr), None, True)
+    daily, taken, dd = book(C, ml_day_gate(C, on_map, oos_days), None, True)
     mask = pd.Series([d in set(oos_days) for d in days], index=days)
     out['books'].append(summarize('Engine B-ML GBM v2 (day switch replaced on its OOS days)', daily, base_daily, taken, dd, moves, days_mask=mask.values))
     print(json.dumps(out['books'][-1]), flush=True)
