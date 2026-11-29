@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-278 documents · 571 looks since 2026-10-25 · 1560 claims since 2026-10-25
+279 documents · 574 looks since 2026-10-25 · 1560 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1511,7 +1511,12 @@ Tell only in BALANCE: confirmation prereg (2026-11-28, frozen before any read of
 
 ## ODTE_EXPANSION_ONLY_PREREG_20261129
 ODTE_ORB only in EXPANSION: sealed confirmation prereg (2026-11-29, frozen before any sealed read)
-- Looks (2): #626 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #628 odte_expansion_only_20261129 (SEALED, 1 tests, 2026-11-29)
+- Looks (3): #626 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #628 odte_expansion_only_20261129 (SEALED, 1 tests, 2026-11-29); #631 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29)
+- Claims: none recorded against this doc
+
+## OVN_BY_REGIME_FORWARD_PREREG_20261129
+OVN orderflow by overnight regime: FORWARD-only prereg (2026-11-29, frozen)
+- Looks (1): #632 ovn_by_regime_20261129 (EXPLORE, 1 tests, 2026-11-29)
 - Claims: none recorded against this doc
 
 ## REGIME_ROUTER_PREREG_20261129
@@ -1662,3 +1667,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #609 2026-11-27 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #621 2026-11-27 `opus_edge_review_20261127` (EXPLORE, 110 tests) prereg: none (exploration; proposals only); script: /tmp/claude-1000/opus_edge/; claim: none
 - #629 2026-11-29 `j160_regime_ml_20261129` (EXPLORE, 2 tests) prereg: docs/J160_REGIME_MODEL_INPUTS_PLAN_20261127.md; script: scripts/fire_sim/j160_regime_ml.py; claim: none
+- #630 2026-11-29 `j162_review_20261129` (EXPLORE, 16 tests) prereg: scripts/hydrogen_queue/job_J162_review_queue_20261129.md; script: scripts/fire_sim/* (re-run) + scratchpad checks; claim: none
