@@ -93,6 +93,22 @@ def compute_forward_day_scores(ctx, models, target_dates):
     return SCL.score_t0_t1_days(df, models)
 
 
+def load_odte_guard_ids():
+    """ids of active_setups rows the live ODTE regime gate refused; None if the DB is unreadable (read-only SELECT)."""
+    try:
+        from ml_meta_labeling.db import get_connection
+        conn = get_connection()
+        try:
+            cur = conn.cursor()
+            cur.execute("SELECT id FROM active_setups WHERE setup_type LIKE 'ODTE\\_ORB\\_%%' AND suppression_reason = 'GUARD_ODTE_BALANCE'")
+            return {int(r[0]) for r in cur.fetchall()}
+        finally:
+            conn.close()
+    except Exception as e:  # noqa: BLE001
+        print(f'[regime_forward] ODTE guard ids unavailable ({e}); using the regime predicate')
+        return None
+
+
 def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
     """Tag forward fires (>= 2026-11-27) with causal va_ib, T0/T1 terciles, Arm A/B/C flags, and outcomes."""
     if len(fires_df) == 0:
@@ -124,7 +140,11 @@ def tag_forward_fires(fires_df, ctx, models, outcomes_df=None):
     sd_l1 = SCA.lead_l1_stand_down(tagged)   # Amendment 4 lead L1 (also the live Sim1 gate)
     sd_l2 = SCA.lead_l2_stand_down(tagged)   # Amendment 4 lead L2 (forward-tracked only)
     sd_rt = SCA.router_stand_down(tagged)    # regime router (b)+(c), docs/REGIME_ROUTER_PREREG_20261129.md
-    sd_od = SCA.live_odte_gate_stand_down(tagged)   # live ODTE regime gate (2026-11-29, user go): ODTE in BALANCE
+    # live ODTE regime gate (2026-11-29, user go): the rows it ACTUALLY refused (suppression_reason GUARD_ODTE_BALANCE), not every
+    # BALANCE ODTE fire (Opus review S1: non-flagged days and over-cap skips never reach the gate). Falls back to the predicate.
+    guard_ids = load_odte_guard_ids()
+    sd_od = (tagged['id'].astype(int).isin(guard_ids).to_numpy(dtype=bool) if guard_ids is not None
+             else SCA.live_odte_gate_stand_down(tagged))
 
     out_map = {}
     if outcomes_df is not None and len(outcomes_df) > 0:

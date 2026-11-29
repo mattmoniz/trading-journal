@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-279 documents · 576 looks since 2026-10-25 · 1560 claims since 2026-10-25
+279 documents · 576 looks since 2026-10-25 · 1565 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1517,7 +1517,8 @@ ODTE_ORB only in EXPANSION: sealed confirmation prereg (2026-11-29, frozen befor
 ## OVN_BY_REGIME_FORWARD_PREREG_20261129
 OVN orderflow by overnight regime: FORWARD-only prereg (2026-11-29, frozen)
 - Looks (1): #632 ovn_by_regime_20261129 (EXPLORE, 1 tests, 2026-11-29)
-- Claims: none recorded against this doc
+- Claims (1):
+  - `ovn_by_regime_20261129` [forward_registered / PROVISIONAL]: OVN orderflow by overnight va_ib regime (prereg docs/OVN_BY_REGIME_FORWARD_PREREG_20261129.md, row 213) registered FORWARD-only 2026-11-29 (look 632): post hoc J119 EXPANSION +273 (38) vs BALANCE +44.9 (27)/trade, cannot confirm i
 
 ## REGIME_ROUTER_PREREG_20261129
 Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
