@@ -71,6 +71,7 @@ def simulate_arm(
     demote_short=True,
     ovn_override_map=None,
     no_opp_stacking=False,
+    use_offday=True,
 ):
     mod_records = []
     for rec in records:
@@ -98,7 +99,7 @@ def simulate_arm(
         tk, ep, rs, ex_et, _, _ = FSE.simulate_session(
             mod_records, s_i, e_i, day_mask, day_reasons, bm, sig_cls,
             tick_cache, None, mode='BASELINE',
-            use_offday=True, allow_demoted=False, exempt_frozen=True,
+            use_offday=use_offday, allow_demoted=False, exempt_frozen=True,
             dll=T.DAILY_LOSS_LIMIT_USD,
             no_opp_stacking=no_opp_stacking,
         )
@@ -209,18 +210,21 @@ def live_like_context_from_universe(data):
             'ovn_override_map': ovn_override_map, 'ovn_per_trade': ovn_per_trade}
 
 
-def run_live_like_book(C, stand_down_mask=None, stand_down_reason='ARM_STAND_DOWN'):
+def run_live_like_book(C, stand_down_mask=None, stand_down_reason='ARM_STAND_DOWN', day_gate=None, use_offday=True):
     """B0 exactly as Sim1 trades it (S2 day gate, off-for-the-day, $1k DLL, no opposite-direction stacking, OVN SHORT
     profit lock, OVN LONG demoted). A stand-down is a GATE like every live gate (hr-073): the fire stays in the candidate
-    set and is refused an order. Shared by setup_capture_arming and the B0 card (unified_account.py)."""
-    dm = np.array(C['day_mask'], dtype=bool).copy()
-    dr = np.array(C['day_reasons'], dtype=object).copy()
+    set and is refused an order. Shared by setup_capture_arming, the B0 card (unified_account.py) and the tournament
+    re-score (rescore_challengers_verified.py): day_gate=(mask, reasons) replaces B0's S2 day gate (a challenger's own day
+    switch); use_offday=False drops off-for-the-day (the B3 challenger)."""
+    dm = np.array(C['day_mask'] if day_gate is None else day_gate[0], dtype=bool).copy()
+    dr = np.array(C['day_reasons'] if day_gate is None else day_gate[1], dtype=object).copy()
     if stand_down_mask is not None:
         hit = np.asarray(stand_down_mask, dtype=bool) & dm
         dm[hit] = False
         dr[hit] = stand_down_reason
     return simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
-                        demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True)
+                        demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True,
+                        use_offday=use_offday)
 
 
 def main():

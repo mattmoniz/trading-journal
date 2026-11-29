@@ -1,0 +1,242 @@
+{
+  "look_id": 625,
+  "window": "2026-07-09..2026-11-25",
+  "b0": {
+    "net": 857.55,
+    "trades": 842,
+    "max_dd": 10715.1,
+    "up_down": {
+      "n_days": 100,
+      "corr": -0.55,
+      "beta_usd_per_pt": -0.7757,
+      "up_days": 46,
+      "up_total": -7171.7,
+      "down_days": 54,
+      "down_total": 8029.25,
+      "nq_net_pts": -3928.25,
+      "beta_adjusted_total": -2189.56
+    }
+  },
+  "books": [
+    {
+      "book": "B1 zero-tuition (benchmark)",
+      "net": -2303.7,
+      "b0_net": 857.55,
+      "delta": -3161.25,
+      "h1": 325.45,
+      "h2": -3486.7,
+      "drop_best_day": -4656.75,
+      "trades": 539,
+      "max_dd": 7458.6,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.439,
+        "beta_usd_per_pt": 0.4344,
+        "up_days": 46,
+        "up_total": -970.5,
+        "down_days": 54,
+        "down_total": -2190.75,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": -1454.96
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "B2 B2 Prop Core ($400 cap)",
+      "net": -2258.8,
+      "b0_net": 857.55,
+      "delta": -3116.35,
+      "h1": 325.45,
+      "h2": -3441.8,
+      "drop_best_day": -4611.85,
+      "trades": 531,
+      "max_dd": 6374.4,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.414,
+        "beta_usd_per_pt": 0.4729,
+        "up_days": 46,
+        "up_total": 327.7,
+        "down_days": 54,
+        "down_total": -3444.05,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": -1258.51
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "B3 B0 without Off-for-the-day",
+      "net": 1275.05,
+      "b0_net": 857.55,
+      "delta": 417.5,
+      "h1": -806.0,
+      "h2": 1223.5,
+      "drop_best_day": -1080.5,
+      "trades": 1431,
+      "max_dd": 10610.5,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": -0.165,
+        "beta_usd_per_pt": -0.1001,
+        "up_days": 46,
+        "up_total": -772.0,
+        "down_days": 54,
+        "down_total": 1189.5,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": 24.39
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "B4 B0 + Refire Cooldown",
+      "not_rescorable": "refire cooldown has no verified-engine equivalent (intraday per-unit state)"
+    },
+    {
+      "book": "B5 B0 + stand down on high VIX1D/VIX days",
+      "net": 2649.1,
+      "b0_net": 857.55,
+      "delta": 1791.55,
+      "h1": -26.85,
+      "h2": 1818.4,
+      "drop_best_day": 228.05,
+      "trades": 537,
+      "max_dd": 6428.8,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.383,
+        "beta_usd_per_pt": 0.3596,
+        "up_days": 46,
+        "up_total": 6755.95,
+        "down_days": 54,
+        "down_total": -4964.4,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": 3204.28
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "QUEUED B0 with slow setup choice (no day timing)",
+      "net": -317.4,
+      "b0_net": 857.55,
+      "delta": -1174.95,
+      "h1": -441.05,
+      "h2": -733.9,
+      "drop_best_day": -2587.95,
+      "trades": 889,
+      "max_dd": 6766.0,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.21,
+        "beta_usd_per_pt": 0.2164,
+        "up_days": 46,
+        "up_total": -604.75,
+        "down_days": 54,
+        "down_total": -570.2,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": -324.92
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "QUEUED B0 + Phase 2 Signal Skip (GBM v2)",
+      "net": 857.55,
+      "b0_net": 857.55,
+      "delta": 0.0,
+      "h1": 0.0,
+      "h2": 0.0,
+      "drop_best_day": 0.0,
+      "trades": 842,
+      "max_dd": 10715.1,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.0,
+        "beta_usd_per_pt": 0.0,
+        "up_days": 46,
+        "up_total": 0.0,
+        "down_days": 54,
+        "down_total": 0.0,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": 0.0
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "QUEUED B0 + Bar-Duration & Large-Trade Gate",
+      "net": 1274.05,
+      "b0_net": 857.55,
+      "delta": 416.5,
+      "h1": 344.5,
+      "h2": 72.0,
+      "drop_best_day": 152.5,
+      "trades": 837,
+      "max_dd": 10238.6,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.039,
+        "beta_usd_per_pt": 0.0029,
+        "up_days": 46,
+        "up_total": 287.0,
+        "down_days": 54,
+        "down_total": 129.5,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": 427.79
+      },
+      "passes_both_directions": true
+    },
+    {
+      "book": "QUEUED B0 + skip fades in low participation / low velocity",
+      "net": 0.55,
+      "b0_net": 857.55,
+      "delta": -857.0,
+      "h1": 162.5,
+      "h2": -1019.5,
+      "drop_best_day": -1268.0,
+      "trades": 714,
+      "max_dd": 10538.6,
+      "days": 100,
+      "up_down_delta": {
+        "n_days": 100,
+        "corr": 0.19,
+        "beta_usd_per_pt": 0.0501,
+        "up_days": 46,
+        "up_total": -848.75,
+        "down_days": 54,
+        "down_total": -8.25,
+        "nq_net_pts": -3928.25,
+        "beta_adjusted_total": -660.13
+      },
+      "passes_both_directions": false
+    },
+    {
+      "book": "Engine B-ML GBM v2 (day switch replaced on its OOS days)",
+      "net": 3022.3,
+      "b0_net": 2408.7,
+      "delta": 613.6,
+      "h1": -518.5,
+      "h2": 1132.1,
+      "drop_best_day": -1340.4,
+      "trades": 1399,
+      "max_dd": 9161.5,
+      "days": 60,
+      "up_down_delta": {
+        "n_days": 60,
+        "corr": 0.438,
+        "beta_usd_per_pt": 0.6886,
+        "up_days": 30,
+        "up_total": 2135.2,
+        "down_days": 30,
+        "down_total": -1521.6,
+        "nq_net_pts": -3297.25,
+        "beta_adjusted_total": 2884.1
+      },
+      "passes_both_directions": false
+    }
+  ]
+}
