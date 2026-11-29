@@ -39,13 +39,19 @@ try {
     assert.equal((await evaluateOdteRegimeGate(sig, { fetchRegimeFn: async () => { throw new Error('boom'); }, logFn, nowMs: 1e12 + 2000 })).blocked, false);
     assert.equal(logs.length, 1);
   });
-  await check('decideEntry: regimeBlocked -> SHADOW GUARD_ODTE_BALANCE; otherwise ACTIVE; non-flagged day / stale keep precedence', () => {
+  await check('decideEntry: regimeBlocked -> SHADOW GUARD_ODTE_BALANCE; otherwise ACTIVE; every other skip reason keeps precedence', () => {
     assert.deepEqual(decideEntry(sig, { ...ctxLive, regimeBlocked: true }), { action: 'SHADOW', suppressionReason: 'GUARD_ODTE_BALANCE' });
     assert.equal(decideEntry(sig, { ...ctxLive, regimeBlocked: false }).action, 'ACTIVE');
     assert.equal(decideEntry(sig, ctxLive).action, 'ACTIVE');
     assert.equal(decideEntry(sig, { ...ctxLive, dayFlag: false, regimeBlocked: true }).suppressionReason, 'NON_FLAGGED_DAY');
     assert.equal(decideEntry(sig, { ...ctxLive, ageSec: 9999, regimeBlocked: true }).suppressionReason, 'SKIPPED_STALE');
     assert.equal(decideEntry(sig, { ...ctxLive, capState: { pendingPnl: true }, regimeBlocked: true }).action, 'WAIT');
+    // Opus review M1: every other skip reason wins over the regime gate (it is the last check before ACTIVE)
+    assert.equal(decideEntry(sig, { ...ctxLive, capState: { ok: true, capExceeded: true }, regimeBlocked: true }).suppressionReason, 'SKIPPED_CAP');
+    assert.equal(decideEntry(sig, { ...ctxLive, armed: false, regimeBlocked: true }).suppressionReason, 'SKIPPED_DISARMED');
+    assert.equal(decideEntry(sig, { ...ctxLive, stepdownDemoted: true, regimeBlocked: true }).suppressionReason, 'SIM1_STEPDOWN');
+    assert.equal(decideEntry(sig, { ...ctxLive, busyOpposite: true, regimeBlocked: true }).suppressionReason, 'OPPOSITE_POSITION_OPEN');
+    assert.equal(decideEntry(sig, { ...ctxLive, disabled: true, regimeBlocked: true }).suppressionReason, 'SKIPPED_DISABLED');
   });
   console.log(`\n${passed} passed`);
 } finally {

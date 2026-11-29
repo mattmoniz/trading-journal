@@ -26,7 +26,7 @@ export async function evaluateOdteRegimeGate(signal, { fetchRegimeFn = fetchRegi
       lastAlarmMs = nowMs;
       logFn(`[odteRegimeGate] FAIL-OPEN for ${signal.setupType} at ${signal.firedAt}: regime unavailable (${r?.error || (r && r.fresh !== true ? 'stale bars' : 'no answer')}); order allowed`);
     }
-    return { blocked: false, reason: null, regime: null, detail: `fail-open: ${r?.error || 'stale'}` };
+    return { blocked: false, failOpen: true, reason: null, regime: null, detail: `fail-open: ${r?.error || 'stale'}` };
   }
   const detail = `va_ib ${r.sub} (closes outside prior value above ${r.consec_above} / below ${r.consec_below})`;
   if (r.regime === 'BALANCE') return { blocked: true, reason: ODTE_REGIME_SUPPRESSION_REASON, regime: r.regime, detail };

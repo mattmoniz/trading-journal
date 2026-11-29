@@ -1104,6 +1104,7 @@ const GATE_BUCKET_META = {
   switch_bench:   { label: 'Switch: benched today',  short: 'Switch: benched today',  color: '#94a3b8' },
   switch_offday:  { label: 'Switch: off for the day',short: 'Switch: off for the day',color: '#f59e0b' },
   switch_unavail: { label: 'Switch: unavailable',    short: 'Switch: unavailable',    color: '#f97316' },
+  regime:         { label: 'Regime gate',            short: 'Regime gate',            color: '#c084fc' },
   slot:           { label: 'Slot / Risk',            short: 'Slot / Risk',            color: '#f59e0b' },
   cooldown:       { label: 'Cooldown/Win',           short: 'Cooldown/Win',           color: '#fb923c' },
   roster:         { label: 'Roster',                 short: 'Roster',                 color: '#a78bfa' },
@@ -1218,6 +1219,12 @@ function classifyModelDecision(item) {
       : code === 'CLUSTER_ALREADY_FIRED' ? 'This exact level already fired once today.'
       : 'Lost same-instant cluster competition to primary touch; kept for calibration credit.';
     return { bucket: 'sibling', group: 'deduped', verdictClass: 'dedup', verdictBadge, shortReason };
+  }
+  // 2026-11-29 (Opus review S6): the two va_ib regime gates (L1 Globex expansion-fade, ODTE only in EXPANSION)
+  if (code === 'GUARD_EXPANSION_FADE' || code === 'GUARD_ODTE_BALANCE') {
+    return code === 'GUARD_EXPANSION_FADE'
+      ? { bucket: 'regime', group: 'rejected', verdictClass: 'rej', verdictBadge: '✗ REGIME · FADE IN EXPANSION', shortReason: 'Globex level fade refused: price is holding outside prior value (expansion).' }
+      : { bucket: 'regime', group: 'rejected', verdictClass: 'rej', verdictBadge: '✗ REGIME · ODTE IN BALANCE', shortReason: 'ODTE breakout refused: the market is in balance (ODTE trades only in expansion); still scored.' };
   }
   if (code === 'GUARD_SWITCH_BENCH' || code === 'GUARD_SWITCH_OFFDAY' || code === 'GUARD_SWITCH_UNAVAILABLE') {
     const switchMap = {
@@ -1602,7 +1609,7 @@ function renderModelDecisionFunnel(feedItems) {
     ? '<div style="font-size:11.5px;color:var(--dim);margin-bottom:6px">Argon forward funnel: <b style="color:var(--text)">FFC ' + (argonFw.ffc?.n || 0) + '</b> fast-flow controls &rarr; <b style="color:#38bdf8">CAND ' + (argonFw.cand?.n || 0) + '</b> qualified reclaim setups (' + (argonFw.cand?.n_out || 0) + ' finished).</div>'
     : '';
 
-  const pillOrder = ['accepted', 'switch_taken', 'exempt_fwd', 'switch_bench', 'switch_offday', 'switch_unavail', 'slot', 'cooldown', 'roster', 'suppressed', 'eval', 'sibling'];
+  const pillOrder = ['accepted', 'switch_taken', 'exempt_fwd', 'switch_bench', 'switch_offday', 'switch_unavail', 'regime', 'slot', 'cooldown', 'roster', 'suppressed', 'eval', 'sibling'];
   if (modelsGateFilter !== 'all' && !bucketStats[modelsGateFilter]) modelsGateFilter = 'all';
 
   const gatePills = ['<button type="button" class="mdl-gate-pill ' + (modelsGateFilter === 'all' ? 'active' : '') + '" onclick="setModelsGateFilter(\'all\')">All Fires (' + total + ')</button>']
@@ -3398,6 +3405,8 @@ function blockedReasonText(s) {
     GUARD_SWITCH_OFFDAY: 'The Sim1 in-day off-for-the-day rule tripped for this family x direction earlier in the session (1 run-over/big loss or 2 losses), holding this signal in shadow.',
     GUARD_SWITCH_UNAVAILABLE: 'The Sim1 switch gate decisions or thresholds were missing/stale for this session or unit (fail-closed), holding this signal in shadow.',
     SWITCH_PROMOTED: 'Promoted from SHADOW to ACTIVE by the Sim1 switch gate (unit ON and not off-for-the-day).',
+    GUARD_EXPANSION_FADE: 'L1 regime gate: a Globex level fade while price held outside the prior value area (va_ib EXPANSION), so no Sim1 order; the outcome is still scored.',
+    GUARD_ODTE_BALANCE: 'ODTE regime gate: the opening-range breakout fired while the market was in balance (va_ib BALANCE); ODTE trades only in expansion, so no Sim1 order; the outcome is still scored.',
   };
   if (reason && MAP[reason]) return MAP[reason];
   if (reason) return 'Blocked (' + reason + ') -- reason not yet mapped to plain English here.';
@@ -3440,6 +3449,8 @@ function shortReasonText(code) {
   if (code === 'GUARD_SWITCH_BENCH') return 'Switch: benched today';
   if (code === 'GUARD_SWITCH_OFFDAY') return 'Switch: off for the day';
   if (code === 'GUARD_SWITCH_UNAVAILABLE') return 'Switch: unavailable';
+  if (code === 'GUARD_EXPANSION_FADE') return 'Regime: fade in expansion';
+  if (code === 'GUARD_ODTE_BALANCE') return 'Regime: ODTE in balance';
   if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') return 'Active Slot';
   if (code === 'NO_REASON_RECORDED') return 'Unlogged';
   return code.replace(/_/g, ' ');

@@ -20,6 +20,7 @@ import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
 import { getSim1StepdownState } from './setupEligibility.js';
 import { createStrategyService, etMinOf, RESOLVE_SQL } from './strategyOrderCore.js';
 import { evaluateOdteRegimeGate, ODTE_REGIME_SUPPRESSION_REASON } from './odteRegimeGate.js';
+const ODTE_REGIME_RETRY_SEC = 60;   // < maxAgeSec 150, so a failed-open order is still fresh
 
 export { RESOLVE_SQL };
 
@@ -260,8 +261,6 @@ export function decideEntry(signal, ctx, cfg = ODTE_ORB_ORDERS) {
     return { action: 'SHADOW', suppressionReason: 'SKIPPED_STALE' };
   }
   if (ctx.capState?.pendingPnl) return { action: 'WAIT', suppressionReason: null };
-  // 2026-11-29 user go: ODTE only in va_ib EXPANSION (odteRegimeGate.js; behind ODTE_EXPANSION_ONLY_GATE, fail-open)
-  if (ctx.regimeBlocked) return { action: 'SHADOW', suppressionReason: 'GUARD_ODTE_BALANCE' };
   if (ctx.capState?.capExceeded) return { action: 'SHADOW', suppressionReason: 'SKIPPED_CAP' };
   if (!ctx.simProfile) return { action: 'SHADOW', suppressionReason: 'NON_SIM_PROFILE' };
   if (ctx.stepdownDemoted) return { action: 'SHADOW', suppressionReason: 'SIM1_STEPDOWN' };
@@ -269,6 +268,9 @@ export function decideEntry(signal, ctx, cfg = ODTE_ORB_ORDERS) {
   if (ctx.eventBlackout) return { action: 'SHADOW', suppressionReason: 'SKIPPED_EVENT' };
   if (ctx.armed === false) return { action: 'SHADOW', suppressionReason: 'SKIPPED_DISARMED' };
   if (ctx.disabled) return { action: 'SHADOW', suppressionReason: 'SKIPPED_DISABLED' };
+  // 2026-11-29 user go: ODTE only in va_ib EXPANSION (odteRegimeGate.js; behind ODTE_EXPANSION_ONLY_GATE, fail-open).
+  // LAST check before ACTIVE (Opus review M1): the gate is credited only with trades no other gate had already removed.
+  if (ctx.regimeBlocked) return { action: 'SHADOW', suppressionReason: 'GUARD_ODTE_BALANCE' };
   return { action: 'ACTIVE', suppressionReason: null };
 }
 
@@ -583,6 +585,9 @@ async function considerEntries() {
   if (evb?.wouldBlock) await recordWouldBlock(sig.setupType, evb.reason);
   const busyOpposite = gate.flag ? await isBusyOpposite(sig.direction) : false;
   const regime = (gate.flag && !off) ? await evaluateOdteRegimeGate(sig) : { blocked: false, detail: 'not evaluated' };
+  // Opus review S2: a sidecar hiccup must not send the day's only signal live ungated: retry on the next polls (every
+  // pollMs) while the signal is young, then fail open (logged below). Nothing is inserted while waiting.
+  if (regime.failOpen && ageSec < ODTE_REGIME_RETRY_SEC) return;
 
   const decision = decideEntry(sig, {
     dayFlag: gate.flag,
@@ -613,6 +618,13 @@ async function considerEntries() {
 
   if (decision.action === 'ACTIVE') {
     svc.state.linked++;
+    if (regime.failOpen) {
+      await query(
+        `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
+         VALUES ($1, $2, 'ODTE_REGIME_GATE_FAIL_OPEN', $3)`,
+        [tradeDate, sig.setupType, `setup_id=${id} ${regime.detail}; order sent ungated after ${ODTE_REGIME_RETRY_SEC}s of retries`]
+      ).catch(() => {});
+    }
     console.log(`[odteOrbOrders] ${sig.setupType} setup_id=${id} entry~${sig.signalClose} stop=${sig.stop} age=${ageSec}s`);
     try {
       await dropToTimeline({

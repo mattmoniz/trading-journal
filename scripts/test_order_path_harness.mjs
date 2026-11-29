@@ -948,6 +948,82 @@ await scenario('ODTE_ORB 6: opposite position open -> SHADOW OPPOSITE_POSITION_O
   });
 });
 
+// ---- ODTE regime gate (2026-11-29, Opus review S5): considerEntries with ODTE_EXPANSION_ONLY_GATE=true --------------------
+async function withRegimeStub(answer, fn) {
+  const efg = await imp('server/services/expansionFadeGate.js');
+  const org = await imp('server/services/odteRegimeGate.js');
+  efg._resetExpansionFadeGateForTests(); org._resetOdteRegimeGateForTests();
+  const savedFetch = globalThis.fetch;
+  const savedFlag = process.env.ODTE_EXPANSION_ONLY_GATE;
+  let calls = 0;
+  process.env.ODTE_EXPANSION_ONLY_GATE = 'true';
+  globalThis.fetch = async (url, opts) => {
+    if (String(url).includes('/regime?')) {
+      calls++;
+      if (answer === 'DOWN') throw new Error('connect ECONNREFUSED (harness sidecar down)');
+      return { ok: true, json: async () => answer };
+    }
+    return savedFetch(url, opts);
+  };
+  try { await fn(() => calls); } finally {
+    globalThis.fetch = savedFetch;
+    if (savedFlag === undefined) delete process.env.ODTE_EXPANSION_ONLY_GATE; else process.env.ODTE_EXPANSION_ONLY_GATE = savedFlag;
+    efg._resetExpansionFadeGateForTests(); org._resetOdteRegimeGateForTests();
+  }
+}
+
+await scenario('ODTE_ORB 7: regime gate ON + BALANCE -> SHADOW GUARD_ODTE_BALANCE, 0 orders, 1 gated row, no new row next poll', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+  const sentBefore = ctx.fake.sent.length;
+  await withRegimeStub({ ok: true, fresh: true, regime: 'BALANCE', sub: 'IN_PDVA_BALANCE', consec_above: 0, consec_below: 0 }, async (calls) => {
+    await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+      await runOdteOrbOrdersOnce();
+      ctx.fake.lastPrice = 25060;
+      await sweepOrbEntries(ctx.fake);
+      await ctx.settle();
+      const r = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows;
+      assert.deepEqual(r, [{ origin_status: 'SHADOW', suppression_reason: 'GUARD_ODTE_BALANCE' }]);
+      assert.equal(ctx.fake.sent.length, sentBefore, 'no broker order for a BALANCE ODTE signal');
+      assert.equal((await gates('ODTE_REGIME_GATE')).length, 1);
+      assert.ok(calls() >= 1, 'the sidecar was asked');
+      _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:07:10` });
+      await runOdteOrbOrdersOnce();
+      assert.equal((await query(`SELECT id FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows.length, 1, 'refused Try 1 is not re-inserted');
+      inv(ctx.fake);
+    });
+  });
+});
+
+await scenario('ODTE_ORB 8: regime gate ON + sidecar DOWN -> waits while young, then FAIL-OPEN ACTIVE + order + FAIL_OPEN gated row', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+  await withRegimeStub('DOWN', async () => {
+    await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+      await runOdteOrbOrdersOnce();   // signal 10 s old: retry later, insert nothing
+      assert.equal((await query(`SELECT id FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows.length, 0, 'no row while retrying');
+      const efg = await imp('server/services/expansionFadeGate.js');
+      efg._resetExpansionFadeGateForTests();   // clear the 30 s breaker so the next poll asks again
+      _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:07:15` });   // 75 s old: past the 60 s retry window
+      await runOdteOrbOrdersOnce();
+      ctx.fake.lastPrice = 25060;
+      await sweepOrbEntries(ctx.fake);
+      await ctx.settle();
+      const r = (await query(`SELECT id, origin_status FROM active_setups WHERE setup_type = 'ODTE_ORB_LONG'`)).rows;
+      assert.equal(r.length, 1); assert.equal(r[0].origin_status, 'ACTIVE');
+      assert.equal((await rows(r[0].id, 'ENTRY')).length, 1, 'fail-open sends the entry');
+      assert.equal((await gates('ODTE_REGIME_GATE_FAIL_OPEN')).length, 1);
+      inv(ctx.fake);
+    });
+  });
+});
+
 // ---- Sim1 Switch Gate (JOB J89, 2026-11-25) ---------------------------------------------------------------------------------
 const swMod = await imp('server/services/sierraChart/sim1SwitchGate.js');
 const eligMod = await imp('server/services/setupEligibility.js');
