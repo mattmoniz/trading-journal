@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-28 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-29 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-276 documents · 566 looks since 2026-10-25 · 1556 claims since 2026-10-25
+278 documents · 570 looks since 2026-10-25 · 1558 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1356,7 +1356,7 @@ Self-improvement loop: design input (2026-11-25, NOT a prereg)
 
 ## SHADOW_TOURNAMENT_PREREG_20261125
 Shadow Self-Improvement Tournament ("The Tournament") — Pre-Registration (2026-11-25)
-- Looks (1): #554 shadow_tournament_20261125 (EXPLORE, 4 tests, 2026-11-25)
+- Looks (2): #554 shadow_tournament_20261125 (EXPLORE, 4 tests, 2026-11-25); #625 tournament_rescore_verified_20261129 (EXPLORE, 9 tests, 2026-11-29)
 - Claims (1):
   - `shadow_tournament_20261125` [not_checked / PROVISIONAL]: Shadow-only 5-book self-improvement tournament (J103, Row 185, prereg docs/SHADOW_TOURNAMENT_PREREG_20261125.md): B0 Champion (S2 k=0.75 cap 15/20 + off-for-day + $1,000 DLL), B1 Zero-tuition, B2 Prop-sized ($400 causal p95 loss c
 
@@ -1507,6 +1507,16 @@ Wave ride: when a large move is flagged underway, same-direction trades from OTH
 ## TELL_BALANCE_ONLY_PREREG_20261128
 Tell only in BALANCE: confirmation prereg (2026-11-28, frozen before any read of the confirmation sample)
 - Looks (1): #624 tell_balance_only_20261128 (EXPLORE, 1 tests, 2026-11-28)
+- Claims: none recorded against this doc
+
+## ODTE_EXPANSION_ONLY_PREREG_20261129
+ODTE_ORB only in EXPANSION: sealed confirmation prereg (2026-11-29, frozen before any sealed read)
+- Looks (2): #626 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #628 odte_expansion_only_20261129 (SEALED, 1 tests, 2026-11-29)
+- Claims: none recorded against this doc
+
+## REGIME_ROUTER_PREREG_20261129
+Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
+- Looks (1): #627 regime_router_20261129 (EXPLORE, 1 tests, 2026-11-29)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above

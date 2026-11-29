@@ -1807,8 +1807,9 @@ OVN_DESIGNED_HOLD_MIN = 871.0
 J139_DELAY_S = 1800.0  # 30 minutes (user's primary B8)
 
 
-def reconstruct_odte_orb_specs(end_date=WINDOW_END):
+def reconstruct_odte_orb_specs(end_date=WINDOW_END, sealed_only=False):
     """Reconstruct ODTE_ORB on non-sealed tick history (2023-03-07..2025-05-16 + 2026-06-15..end_date).
+    sealed_only=True (ONLY after spendSealedLook, docs/ODTE_EXPANSION_ONLY_PREREG_20261129.md): the sealed window instead.
 
     Causal signal: prior-close VIX1D/VIX >= 2/3 of trailing 60 closes.
     RTH OR = 09:30..10:00 ET; 1st 1m close breakout in 10:00..15:30 ET; stop = opposite OR bound; exit 15:55 ET.
@@ -1853,7 +1854,7 @@ def reconstruct_odte_orb_specs(end_date=WINDOW_END):
         d = dates[i]
         if d < '2023-03-07' or d > end_date:
             continue
-        if SEALED_START <= d <= SEALED_END:
+        if (SEALED_START <= d <= SEALED_END) != bool(sealed_only):
             continue
         if not flag_by_close.get(dates[i - 1], False):
             continue
@@ -1903,7 +1904,10 @@ def reconstruct_odte_orb_specs(end_date=WINDOW_END):
             'era': 'PRE_SEAL' if d < SEALED_START else 'POST_SEAL',
             'hold_min': (t_exit - t_dec) / 60.0,
         })
-    assert_non_sealed_and_pre_forward([s['eff_d'] for s in specs], label='odte_orb_specs')
+    if sealed_only:
+        assert all(SEALED_START <= s['eff_d'] <= SEALED_END for s in specs), 'sealed_only must stay inside the sealed window'
+    else:
+        assert_non_sealed_and_pre_forward([s['eff_d'] for s in specs], label='odte_orb_specs')
     return specs
 
 

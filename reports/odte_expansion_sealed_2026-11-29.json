@@ -1,0 +1,26 @@
+{
+  "n": 88,
+  "exp_n": 40,
+  "exp_mean": 65.03,
+  "bal_n": 48,
+  "bal_mean": -41.43,
+  "gap": 106.45,
+  "stand_down_balance_delta": 1988.5,
+  "by_side": {
+    "-1": {
+      "EXPANSION": 80.0,
+      "BALANCE": -26.77
+    },
+    "1": {
+      "EXPANSION": 56.04,
+      "BALANCE": -51.89
+    }
+  },
+  "window": "2025-06-06..2026-06-12",
+  "halves_gap": {
+    "H1": 28.61,
+    "H2": 204.91
+  },
+  "look_id": 628,
+  "verdict": "PASS"
+}
