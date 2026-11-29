@@ -108,6 +108,14 @@ def live_l1_gate_stand_down(df):
     return lead_l1_stand_down(df) & (df['session'].astype(str) != 'RTH').to_numpy(dtype=bool)
 
 
+def live_odte_gate_stand_down(df):
+    """The LIVE Sim1 ODTE regime gate (GUARD_ODTE_BALANCE, user go 2026-11-29; sealed PASS look 628, register row 211):
+    ODTE_ORB_* only in va_ib EXPANSION. Stands down ODTE fires tagged BALANCE; MISSING regime = fail-open (trade goes ahead).
+    Mirrors server/services/odteRegimeGate.js."""
+    odte = df['setup_type'].astype(str).str.startswith('ODTE_ORB_')
+    return (odte & (df['va_ib_regime'].astype(str) == 'BALANCE')).to_numpy(dtype=bool)
+
+
 def router_stand_down(df):
     """Regime router parts (b)+(c) (docs/REGIME_ROUTER_PREREG_20261129.md, forward-only): no GLOBEX CONTINUATION_LEGACY,
     and RTH CONTINUATION_LEGACY only in EXPANSION. Part (a) = the live L1 gate (live_l1_gate_stand_down)."""

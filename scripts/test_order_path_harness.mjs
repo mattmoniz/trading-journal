@@ -1963,7 +1963,11 @@ await scenario('J146 7: stale bar feed (>5 min) -> no move, alarm logged once; N
   await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
     // 7a: Stale bar (>5 min old while feed open) -> no move
     const s1 = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
-    const midDayMs = etNaiveTimestampToMs(`${new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })} 11:00:00`);
+    // 2026-11-29: the clock must be a time the feed is EXPECTED OPEN (isPriceFeedExpectedOpen), else the stale branch is
+    // skipped by design and the test failed every Sat/Sun/holiday ('DEFER_NO_FRESH_PRICE'). Walk back to the latest open weekday 11:00.
+    let midDayMs = etNaiveTimestampToMs(`${new Date().toLocaleDateString('en-CA', { timeZone: 'America/New_York' })} 11:00:00`);
+    const { isPriceFeedExpectedOpen } = await import('../server/services/feedFreshness.js');   // lazy: never load server modules before the harness env (top imports)
+    for (let i = 0; i < 10 && !isPriceFeedExpectedOpen(midDayMs).open; i++) midDayMs -= 24 * 3600 * 1000;
     const staleTs = fmtEtText(midDayMs - 10 * 60000).slice(0, 19);
     setQueryInterceptor(async (sql, params, realQuery) => {
       if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(staleTs, 25100)] };

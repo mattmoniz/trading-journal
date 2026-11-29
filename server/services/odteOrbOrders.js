@@ -19,6 +19,7 @@ import { killSwitch } from './sierraChart/orderEligibility.js';
 import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
 import { getSim1StepdownState } from './setupEligibility.js';
 import { createStrategyService, etMinOf, RESOLVE_SQL } from './strategyOrderCore.js';
+import { evaluateOdteRegimeGate, ODTE_REGIME_SUPPRESSION_REASON } from './odteRegimeGate.js';
 
 export { RESOLVE_SQL };
 
@@ -259,6 +260,8 @@ export function decideEntry(signal, ctx, cfg = ODTE_ORB_ORDERS) {
     return { action: 'SHADOW', suppressionReason: 'SKIPPED_STALE' };
   }
   if (ctx.capState?.pendingPnl) return { action: 'WAIT', suppressionReason: null };
+  // 2026-11-29 user go: ODTE only in va_ib EXPANSION (odteRegimeGate.js; behind ODTE_EXPANSION_ONLY_GATE, fail-open)
+  if (ctx.regimeBlocked) return { action: 'SHADOW', suppressionReason: 'GUARD_ODTE_BALANCE' };
   if (ctx.capState?.capExceeded) return { action: 'SHADOW', suppressionReason: 'SKIPPED_CAP' };
   if (!ctx.simProfile) return { action: 'SHADOW', suppressionReason: 'NON_SIM_PROFILE' };
   if (ctx.stepdownDemoted) return { action: 'SHADOW', suppressionReason: 'SIM1_STEPDOWN' };
@@ -533,7 +536,7 @@ async function considerEntries() {
 
   const attempts = todays.filter((r) =>
     r.origin_status === 'ACTIVE' ||
-    ['SKIPPED_CAP', 'SIM1_STEPDOWN', 'OPPOSITE_POSITION_OPEN', 'SKIPPED_STALE', 'NON_FLAGGED_DAY', 'NON_SIM_PROFILE', 'SKIPPED_DISARMED', 'SKIPPED_DISABLED', 'SKIPPED_EVENT', 'GUARD_DLL', 'GUARD_EVENT'].includes(r.suppression_reason)   // J80 fix 5
+    ['SKIPPED_CAP', 'SIM1_STEPDOWN', 'OPPOSITE_POSITION_OPEN', 'SKIPPED_STALE', 'NON_FLAGGED_DAY', 'NON_SIM_PROFILE', 'SKIPPED_DISARMED', 'SKIPPED_DISABLED', 'SKIPPED_EVENT', 'GUARD_DLL', 'GUARD_EVENT', ODTE_REGIME_SUPPRESSION_REASON].includes(r.suppression_reason)   // J80 fix 5; a regime-refused Try 1 counts (Try 2 stays live-only after a LIVE Try 1 stop)
   );
   if (attempts.length >= ODTE_ORB_ORDERS.maxTries) return;
 
@@ -579,6 +582,7 @@ async function considerEntries() {
   const evb = (off || !gate.flag) ? null : await eventBlackoutNow();
   if (evb?.wouldBlock) await recordWouldBlock(sig.setupType, evb.reason);
   const busyOpposite = gate.flag ? await isBusyOpposite(sig.direction) : false;
+  const regime = (gate.flag && !off) ? await evaluateOdteRegimeGate(sig) : { blocked: false, detail: 'not evaluated' };
 
   const decision = decideEntry(sig, {
     dayFlag: gate.flag,
@@ -587,6 +591,7 @@ async function considerEntries() {
     simProfile,
     stepdownDemoted,
     busyOpposite,
+    regimeBlocked: Boolean(regime.blocked),
     eventBlackout: Boolean(evb?.blocked),
     armed: killSwitch.isArmed(),
     disabled: Boolean(off),
@@ -618,6 +623,14 @@ async function considerEntries() {
     } catch { /* display only */ }
   } else {
     svc.state.skipped++;
+    if (decision.suppressionReason === ODTE_REGIME_SUPPRESSION_REASON) {
+      console.log(`[odteOrbOrders] ${sig.setupType} setup_id=${id} SHADOW: ${regime.detail}`);
+      await query(
+        `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
+         VALUES ($1, $2, 'ODTE_REGIME_GATE', $3)`,
+        [tradeDate, sig.setupType, `setup_id=${id} ${regime.detail}`]
+      ).catch(() => {});
+    }
     if (decision.suppressionReason === 'SKIPPED_CAP') {
       await query(
         `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)

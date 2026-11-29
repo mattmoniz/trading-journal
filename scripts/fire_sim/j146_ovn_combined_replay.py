@@ -221,7 +221,8 @@ def run_live_like_book(C, stand_down_mask=None, stand_down_reason='ARM_STAND_DOW
     if stand_down_mask is not None:
         hit = np.asarray(stand_down_mask, dtype=bool) & dm
         dm[hit] = False
-        dr[hit] = stand_down_reason
+        # stand_down_reason: one string, or a per-fire array when several gates stand down at once (L1 + ODTE regime gate)
+        dr[hit] = np.asarray(stand_down_reason, dtype=object)[hit] if not isinstance(stand_down_reason, str) else stand_down_reason
     return simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
                         demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True,
                         use_offday=use_offday)

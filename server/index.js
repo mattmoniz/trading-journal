@@ -812,8 +812,8 @@ httpServer.listen(PORT, () => {
   // Tell context reader (2026-11-03, read-only, no orders): appends the value-area / LVN / shape context of every live tell fire to tell_context_fires for the Tell tab and the Monitor & Learning page.
   // Fire-and-forget; a failure only means fires are logged without context. See tellContextServiceManager.js and docs/TELL_CONTEXT_OVERLAY_SCOPE_20261103.md.
   try { startTellContextService(); } catch (err) { console.error('[tellContextServiceManager] startTellContextService failed:', err); }
-  // L1 Sim1 gate regime sidecar (only when SIM1_EXPANSION_FADE_GATE=true; the gate fails open if it is down). See regimeServiceManager.js.
-  try { if (startRegimeService()) console.log('[regimeServiceManager] regime sidecar started (L1 expansion-fade gate ON)'); } catch (err) { console.error('[regimeServiceManager] startRegimeService failed:', err); }
+  // Regime sidecar for the L1 Sim1 gate and the ODTE regime gate (only when SIM1_EXPANSION_FADE_GATE or ODTE_EXPANSION_ONLY_GATE is true; both fail open if it is down). See regimeServiceManager.js.
+  try { if (startRegimeService()) console.log('[regimeServiceManager] regime sidecar started (L1 and/or ODTE regime gate ON)'); } catch (err) { console.error('[regimeServiceManager] startRegimeService failed:', err); }
 
   // Prospective CFE VX term-structure tagging (2026-11-22, JOB J13, outcome-blind): tags every active_setups row from VX_TAGGING.addedDate into fire_vx_tags every 60s; never touches active_setups or orders.
   if (VX_TAGGING.enabled) {

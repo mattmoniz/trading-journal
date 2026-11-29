@@ -1,0 +1,17 @@
+{
+ "look_id": 631,
+ "window": "2026-07-09..2026-11-27",
+ "days": 102,
+ "b0_live_now": 1883.55,
+ "b0_with_odte_gate": 1883.55,
+ "delta": 0.0,
+ "odte_by_regime": [],
+ "stood_down_odte": 0,
+ "stood_down_odte_that_b0_took": 0,
+ "delta_H1": 0.0,
+ "delta_H2": 0.0,
+ "delta_up_days": 0.0,
+ "delta_down_days": 0.0,
+ "knock_on_fires": 0,
+ "knock_on_pnl": 0.0
+}
