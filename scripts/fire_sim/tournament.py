@@ -736,28 +736,11 @@ def load_mechanics_dims_skip_set(df, cfg, path=None):
     return {int(i) for i in m.loc[hit, 'id'].tolist()}
 
 
-def simulate_book(
-    df,
-    all_days,
-    spec,
-    unit_stats,
-    sig_class_map=None,
-    p2_skip_set=None,
-    p2_v2_skip_set=None,
-    bar_dur_skip_set=None,
-    blind_mask=None,
-    return_reasons=False,
-):
-    """Run one tournament book causally across df (sorted by eff_session_date, fired_ts, id).
-
-    When return_reasons=False (backward-compatible), returns boolean taken mask.
-    When return_reasons=True, returns (taken_mask, reasons_array) with per-fire deciding-layer code.
-    """
+def compute_book_day_gate(df, all_days, spec, unit_stats):
+    """Pre-trade DAY gate of a book spec (day switch s2 / tier_select / zero-tuition, E1 all-clear, VIX1D/VIX stand-down,
+    prop-risk cap). Returns (day_mask, day_reasons, prop_blocked). Shared by simulate_book and the verified-engine re-score
+    (scripts/fire_sim/rescore_challengers_verified.py, Opus 3-day review E3; cv-079 / hr-022). Pure lift from simulate_book."""
     n = len(df)
-    if n == 0:
-        empty_m = np.zeros(0, dtype=bool)
-        return (empty_m, np.empty(0, dtype=object)) if return_reasons else empty_m
-
     ds_mode = spec.get('day_switch', 's2')
     env_gate = spec.get('env_gate')
     is_vx = bool(env_gate and env_gate.get('type') == 'vix1d_standdown')
@@ -804,8 +787,11 @@ def simulate_book(
             if st and st['p95_loss'] > lim_f:
                 prop_blocked[i] = True
 
-    use_offday = spec.get('intraday_brake') == 'off_for_day'
-    cd_cfg = spec.get('refire_cooldown')
+    return day_mask, day_reasons, prop_blocked
+
+
+def compute_book_skip_ids(df, spec, p2_skip_set=None, p2_v2_skip_set=None, bar_dur_skip_set=None):
+    """Per-fire SIGNAL-SKIP sets of a book spec. Returns (use_p2, p2_ids, use_bar_dur, bd_ids, ss_model). Pure lift from simulate_book."""
     ss_cfg = spec.get('signal_skip') or {}
     ss_model = ss_cfg.get('model') if spec.get('signal_skip') else None
     use_p2 = (ss_model in ('p2_gbm', 'p2_gbm_v2'))
@@ -820,6 +806,36 @@ def simulate_book(
         bd_ids = load_mechanics_dims_skip_set(df, ss_cfg)   # 2026-11-27, prereg docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md (C2)
     else:
         bd_ids = set()
+    return use_p2, p2_ids, use_bar_dur, bd_ids, ss_model
+
+
+def simulate_book(
+    df,
+    all_days,
+    spec,
+    unit_stats,
+    sig_class_map=None,
+    p2_skip_set=None,
+    p2_v2_skip_set=None,
+    bar_dur_skip_set=None,
+    blind_mask=None,
+    return_reasons=False,
+):
+    """Run one tournament book causally across df (sorted by eff_session_date, fired_ts, id).
+
+    When return_reasons=False (backward-compatible), returns boolean taken mask.
+    When return_reasons=True, returns (taken_mask, reasons_array) with per-fire deciding-layer code.
+    """
+    n = len(df)
+    if n == 0:
+        empty_m = np.zeros(0, dtype=bool)
+        return (empty_m, np.empty(0, dtype=object)) if return_reasons else empty_m
+
+    day_mask, day_reasons, prop_blocked = compute_book_day_gate(df, all_days, spec, unit_stats)
+
+    use_offday = spec.get('intraday_brake') == 'off_for_day'
+    cd_cfg = spec.get('refire_cooldown')
+    use_p2, p2_ids, use_bar_dur, bd_ids, ss_model = compute_book_skip_ids(df, spec, p2_skip_set, p2_v2_skip_set, bar_dur_skip_set)
     dll = float(spec['dll']) if spec.get('dll') is not None else None
     allow_demoted = bool(spec.get('allow_demoted', False))
     exempt_frozen = bool(spec.get('exempt_frozen', True))
