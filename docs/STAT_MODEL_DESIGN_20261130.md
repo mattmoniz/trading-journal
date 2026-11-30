@@ -166,3 +166,16 @@ Review: `scratch/stat_model/opus_review3_design_20261130.md`. Claims checked aga
 - Fires per state level per family, from Layer A run on 2016-22 bars.
 
 **Order now:** download -> causal roll + tick store + bars -> the two no-outcome checks -> hypothesis log frozen (incl. the arm (i)/(ii)/(iii) test) -> B0 backward run with the three arms -> state engine -> regression core -> broad screen -> forward shadow.
+
+## 10. Revision 2: the model fires on its own (user direction 2026-11-30)
+
+User: "I'm expecting this thing to fire on its own, unrelated to setups, unless you mean other setups that the model makes on its own."
+
+So the **primary product is the model's own signals**, not today's setups:
+
+- **Signal generation is the model's job.** Layer A (live state + order flow) feeds a signal layer that decides, each minute, whether there is a trade (long / short / none) and how it is managed (stop and horizon in ADR units, from the tested rule family). Candidate signals come from the model itself: the broad-screen survivors (section 4 / 9.4), the order-flow triggers, and the hierarchical regression scoring the state directly. A "setup" here means a rule the model found and proved, not one written by hand.
+- **Today's B0 setups become a benchmark and, at most, an input.** They are the yardstick: the model must beat B0 on the forward hold-out. "A B0 setup just fired here" may be used as one more state feature if it adds information. They are not the model's trade list. Arm 1 (gate over B0's pool) is demoted to a diagnostic. Arm 2 (the model's own signals) is the model.
+- **The user's reads** (grind-up, defended IB edge on balance days, busy morning -> bottom -> grind, falling-VIX calm) are hypotheses the model tests and may adopt as its own signals, not hand-wired rules.
+- **"Keep what works" in section 9.3 refers to mechanics only:** how two simultaneous signals are resolved (one position; the tested priority unless a better one is proven) and no per-trade on/off flipping. It does not mean keeping today's setups.
+- **The honest prior, stated:** setup-free direction models were tried here on about two years of data and did not pass (D-RTH Gate A, D-GLX sealed look 650, MSM H60 Gate A, row 218). Ten years of ticks with order flow, a live state engine and cost-aware rules is a fairer, stronger test, not a guaranteed win. The model reports what it finds either way.
+- **Order of work unchanged at the start** (data -> two no-outcome checks -> frozen hypothesis log). The B0 backward run stays as a quick benchmark answer ("how would today's Sim1 have done since 2016"), not as the model's base.
