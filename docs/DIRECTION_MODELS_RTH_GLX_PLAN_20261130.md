@@ -63,8 +63,15 @@ barrier H (labels.trade_label, shared fill model). "Predicted dollars > 0" (v1) 
   touched the window (7 direction-type), and C8 / C9 were motivated by sealed results (looks 525, 628). Spending it is
   fair for a FIXED pure direction score; a pass is only ~45-65 percent likely to be real, so a registered forward
   confirmation is required before Sim1.
-- ES gap 2025-12-22..~2026-02-11 (13 percent of the sealed year): rule to register (repair ES, or exclude, or report
-  separately). developing_value_log audited against a tick-store value area before any counted run (hr-054, cv-040).
+- ES gap (scratch/msm/dir/es_missing_sealed.txt: 43 tick-file dates 2025-12-21..2026-03-01 without ES; explore has none):
+  RULE (proposed for the prereg): sessions without ES ticks are EXCLUDED from Gate S's primary and reported separately
+  with C6 = NaN (the model never saw NaN C6 in training).
+- developing_value_log AUDIT DONE 2026-11-30 (scripts/msm/audit_value_area.py, same convention as computeProfile, on the
+  tick-store bars): 819 of 827 sessions match to the tick (median difference 0). 8 differ by 96-276 points, all contract
+  mismatches at the June rolls: 2024-06-18 (the tick store flips back to NQM4 for one day) and 2025-06-05..06-13 (the
+  tick store is on NQU5 from 06-05, the DB continuous series until 06-16 on NQM5). RULE: sessions whose PRIOR-day DB value
+  area mismatches the tick-store one by > 5 points are excluded (scratch/msm/dir/va_mismatch_prior_sessions.txt:
+  2024-06-19, 2025-06-06, 06-09, 06-10, 06-11, 06-12, 06-13, 06-16).
 
 ## 6. Gates (critique "Revised gate list"; to be frozen in the prereg)
 
