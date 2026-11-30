@@ -114,11 +114,11 @@ def main():
         mn = mn[(mn.date >= '2026-06-15') & (mn.date <= EXPLORE_TO) & (mn.sec >= RTH0) & (mn.sec < RTH1)]
         close_rth = mn.groupby('date').c.last()
         open_rth = mn[mn.sec == RTH0].set_index('date').o
-        cmap = mn.set_index(['date', 'sec']).c
         for df in (hold, hold_c):
             px_end = df.date.map(close_rth).to_numpy(float)
             t60 = np.minimum(df['T'].to_numpy(np.int64) + 3600, RTH1) - 60
-            px60 = np.array([cmap.get((d, int(s)), np.nan) for d, s in zip(df.date, t60)])
+            bydate = {d: (g.sec.to_numpy(), g.c.to_numpy(float)) for d, g in mn.groupby('date')}
+            px60 = np.array([bydate[d][1][np.searchsorted(bydate[d][0], s, 'right') - 1] for d, s in zip(df.date, t60)])   # last close at or before
             df['M'] = df.side * (px_end - df.px_T) / df.u_T
             df['M60'] = df.side * (px60 - df.px_T) / df.u_T
             df['up_day'] = (df.date.map(close_rth) > df.date.map(open_rth)).to_numpy()
