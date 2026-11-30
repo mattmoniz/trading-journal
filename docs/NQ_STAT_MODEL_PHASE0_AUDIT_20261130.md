@@ -1,0 +1,99 @@
+# NQ Statistical Model — Phase 0 Audit & Plan (2026-11-30)
+
+**Spec:** [docs/NQ_TRADING_SPEC.md](NQ_TRADING_SPEC.md) (designed by Opus High, brackets filled 2026-11-30).
+**Status:** 🛑 Phase 0 checkpoint. Nothing is built yet. Waiting for the user's approval of §6.
+**Working name:** Statistical Edge Model (code folder `scripts/stat_model/`).
+
+## 1. Decisions already made (user, 2026-11-30)
+
+| Topic | Decision |
+|---|---|
+| Data split | Discover + walk-forward on ~2016 to 2022-12-13 (never mined here). 2022-12-14 to freeze = second out-of-sample check, labeled SEEN (about 660 research looks already). Blind hold-out = forward sessions after the freeze (the Phase 7 paper period). |
+| Sessions | RTH and Globex, tested separately (hr-002, hr-039). |
+| Sizing | Gate only, max 1 MNQ. Kelly + drawdown scaler computed and logged, never applied above 1 MNQ. |
+| Relation to Sim1 | Parallel challenger in shadow. Sim1 orders only after it beats B0 and the user says go. |
+| Trade frequency | No quota or cap. It fires as much or as little as the probabilities say. |
+| Daily loss stop | Derived by `scripts/lib/pass_race.py` (best pass odds for $2k trailing / $3k target). |
+| Losing-streak pause | None; the posterior update and change-point alarm handle it. |
+
+## 2. Current architecture (what the spec calls "the app")
+
+| Layer | Where it lives today |
+|---|---|
+| Data ingestion | Sierra `.scid` tick to 1-min `price_bars_YYYY_MM` partitions (`server/services/priceBarService.js`); NQ from 2022-12-14, ES from 2023-02-23 (`price_bars_es`). Contract calendar `price_bars_contract_calendar`; research stitches `scripts/lib/nqRollStitch.mjs` / `nq_roll_stitch.py`. |
+| Signal generation | Mostly inside the `/api/acd/setup-detection` route (`server/routes/acd.js`, polled every 15 s), plus standalone detectors and Python sidecars (AMT tell, vacuum, ODTE ORB, grind-up shadow). |
+| Execution | Sierra DTC (`server/services/sierraChart/`): kill switch, order eligibility, sweep, reconciliation, protection; test harness `scripts/test_order_path_harness.mjs`. |
+| Risk checks | Trade-prevention gates (one family, `docs/TRADE_PREVENTION_REGISTER.md`), DLL, Sim1 switch gate, prop pass race. |
+| Logging | `active_setups`, `order_placements(_updates)`, `performance_audit`, `research_looks`, `RESEARCH_CLAIM`, `docs/MODEL_CHANGELOG.md`. |
+
+## 3. Existing setups and where their parameters came from
+
+- 233 `setup_type`s fired ACTIVE/SHADOW in the 30 days to 2026-11-30 (level fades, VWAP family, AMT tell, vacuum, POC rotation, failed auction, bracket breakout, ODTE ORB, grind-up).
+- Stops/targets come from `update_optimal_stops.mjs` (OPTIMAL_STOP) and suppression from `backtest_setup_status.mjs` (SETUP_STATUS). Both are calibrated on 2023-2026 data, mostly synthetic BACKFILL rows (hr-006).
+- So every current parameter was chosen on the SEEN window. Under the spec they are hypotheses with no head start (§11).
+
+## 4. Spec vs what exists
+
+| Spec item | Status | Existing piece / gap |
+|---|---|---|
+| 10-year bar store (NQ, ES, VX) | **Missing** | Download running; no store before 2022-12 for NQ |
+| Roll stitching, back-adjusted signals, raw $ P&L | Partial | `nq_roll_stitch.py` (stitch + bad-bar dates); back-adjustment not built |
+| DST-safe timezone + unit test | Partial | Conventions exist (cv-073/074/116); no DST test for the new store |
+| Holiday / early-close calendar back to 2016 | **Missing** | `marketCalendar.js` covers 2024-2026 only |
+| Event calendar (CPI, NFP, FOMC) back to 2016 | **Missing** | `event_calendar` covers 2023-2026; `event_window_profile` measures blackout windows |
+| Cost model | Have | fire_sim bands: REALISTIC (15 s, 1 tick), STRESS (90 s, 3-4 ticks); $1/side MNQ |
+| Event-driven replay, same code as live | **Missing for this model** | Golden replay only re-runs recorded passes; old BACKFILL rows came from separate rewritten scripts |
+| Triple-barrier labels | Partial | JS `mlExtendedLabelWalker.js`; need a Python version on the new store |
+| Random-entry baseline | Partial | Placebo practice exists (cv-029); no shared module |
+| Look ledger, sealed hold-out, claims | Have | `look_ledger.mjs` (`spendSealedLook`), `recordClaim()` |
+| Day-blocked CIs, Holm, rigor checks | Have | `rigorDiagnostics.js`, `dayBlockedBootstrapCI()` |
+| Benjamini-Hochberg FDR | **Missing** | |
+| Romano-Wolf stepdown / Hansen SPA | **Missing** | |
+| PBO via CSCV, deflated Sharpe | **Missing** | |
+| Hierarchical Beta-Binomial buckets, time decay, P(edge>0) gate | **Missing** | Closest relatives: fire_sim shrinkage leaderboard, `adaptive_switch.py` |
+| Thompson re-enable, CUSUM change-point | Partial | CUSUM mentioned once; Bayes switching in fire_sim |
+| Loss-label classifier (5 labels) | **Missing** | |
+| Live vs backtest daily reconciliation | Partial | `attest_live_day.py` (live attestation) |
+| Circuit breakers, kill switch | Have | Kill switch, DLL; daily stop to be derived via pass race |
+| Config file with every threshold | **Missing** | |
+| Daily summary + CHANGELOG | Partial | `MODEL_CHANGELOG.md`; no model-specific daily summary |
+
+## 5. Risks found
+
+1. **Same-code requirement.** Today's detectors live inside an Express route that reads tables starting in 2023, so they can't run on 2016 bars. **Plan:** the new model gets its own pure signal library, used unchanged for backtest, shadow and (later) live. Existing setups enter it as rewritten triggers. Each rewrite must pass a parity test against the real live rows from 2023-2026 (hr-022, cv-031), with mismatches fixed or reported per setup.
+2. **Price scale.** NQ was ~4,000-16,000 in the discovery years vs ~27,000 now. Every threshold is in ATR/ADR units or rolling percentiles (hr-003).
+3. **Volume quality.** Some mid-2025 RTH volume is ~2.7x inflated (hr-070), and the older history comes from Sierra's own download. Volume features get a per-contract consistency check before use.
+4. **VIX history.** VX futures are downloading (back to ~2016-2017). VIX1D started in 2023, so the 1-day VIX signal can't be tested on discovery years; VX front-month is the stand-in, checked against VIX1D on the overlap.
+5. **Memory.** One NQ contract `.scid` is ~350 MB; ingest streams in chunks (hr-028), never whole-file.
+6. **Gate family.** When the model reaches Sim1, its take/skip decision is a trade-prevention gate and is judged on the combined B0 replay (hr-073).
+7. **Strict bar.** t ≥ 3 + FDR + Romano-Wolf + PBO < 0.20 + forward hold-out will reject most ideas. A short survivor list is an answer, not a failure. Ideas that miss are parked with a next step, not retired (co-025).
+8. **Calendars.** FOMC/CPI/NFP and CME holiday dates for 2016-2022 must come from official sources (Fed, BLS, CME), fetched, not typed from memory (hr-027).
+
+## 6. Build plan (file level, stops at every 🛑)
+
+**Step 0: register and get a critique (before code).** Register row + prereg stub (co-023). Opus xhigh design critique of the spec + this plan (hr-031). Fix real findings. `MODEL_CHANGELOG.md` entry.
+
+**Phase 1a: data.**
+- `scripts/stat_model/ingest_scid.py`: stream each `.scid` to 1-min parquet per contract (OHLC, volume, bid/ask volume, trade count), chunked.
+- `scripts/stat_model/stitch.py`: reuse `nq_roll_stitch.py`; back-adjusted series for signals, raw series for $.
+- `scripts/stat_model/calendars.py`: extend holidays/early closes and CPI/NFP/FOMC to 2016 from fetched official lists.
+- Tests: DST alignment (9:30 ET across every DST switch), and an overlap check of the new store vs `price_bars_primary` 2022-12 to now (by tick range, not DB volume, hr-070).
+
+**Phase 1b: engine.**
+- `config/stat_model.yaml`: every threshold in the spec, no magic numbers in code.
+- `scripts/stat_model/events.py`: pure trigger library (spec §4.2 hypotheses + existing setups + the user's reads), each a frozen formula.
+- `scripts/stat_model/barrier.py`: triple-barrier outcomes using the fire_sim fill bands, news blackout enforced.
+- `scripts/stat_model/stats.py`: random-entry baseline, permutation p, BH-FDR, Romano-Wolf, SPA, PBO/CSCV, deflated Sharpe, day-blocked CIs. Each method cites its paper in the docstring (spec §11).
+- Unit tests for each statistic against known textbook cases.
+
+**Phase 2: discovery 🛑.** Hypothesis log frozen before any run (`docs/STAT_MODEL_HYPOTHESIS_LOG.md`), a look logged per run, RTH and Globex separately, walk-forward on 2016-2022, then the SEEN check on 2023-2026. Deliverable: edge report for every hypothesis, pass or fail, with the total variant count.
+
+**Phase 3 (optional) 🛑.** Meta-label filter, only if Phase 2 accepts edges.
+
+**Phases 4-5.** `bayes_buckets.py` (hierarchy, time decay, P(edge>0) gate), `loss_labels.py`, then a date-ordered replay of 2023-2026 through the full stack, adaptive vs static, journaled as `source=replay`. Live shadow: a sidecar writing its own table (no orders, nothing in `active_setups`).
+
+**Phases 6-7 🛑.** Circuit breakers (pass-race daily stop, news rule, kill switch), then forward paper period = blind hold-out, judged against B0. Sim1 orders only on the user's go.
+
+## 7. Pending on the user
+
+- Approve §6 (or change it). After approval: Step 0, then Phase 1a once the NQ/ES download finishes.
