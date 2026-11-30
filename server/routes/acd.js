@@ -413,10 +413,13 @@ async function detectGlobexSetup(sessionDate, io) {
     // open" was the user's own framing, and this window is short/cheap enough that losing 30
     // minutes of SHADOW research data isn't worth the added complexity of threading a partial
     // gate through every candidate source in this function.
-    {
-      const nowET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
-      if (nowET.getHours() === 18 && nowET.getMinutes() < 30) return null;
-    }
+    // RECORD-ONLY since 2026-11-29 (user go; decision globex_open_window_no_shadow_rows_20261129, cv-056): the window still
+    // blocks every row and order exactly as before, but instead of returning before any candidate is evaluated, candidates
+    // run through the normal gates and the would-be fire is written to gated_candidates (gate GLOBEX_OPEN_WINDOW, once per
+    // trade_date + setup_type) right before the INSERT below, then skipped. gated_candidates feeds no live path (switch,
+    // dedup, fire_sim), so live behaviour is unchanged; the rows make the rule re-checkable (hr-001).
+    const _openWinET = new Date(new Date().toLocaleString('en-US', { timeZone: 'America/New_York' }));
+    const inGlobexOpenWindow = _openWinET.getHours() === 18 && _openWinET.getMinutes() < 30;
     const [priceRow, pdRow, auditRow, widerLevelsRow, widerOptRow, pairAuditRow, recentBarsRow] = await Promise.all([
       getLatestBars('NQ', { limit: 1, columns: 'close::float as price' }, 'detectGlobexSetup').then(rows => ({ rows })),
       query(`SELECT vah::float, val::float, poc::float FROM developing_value_log ORDER BY trade_date DESC LIMIT 1`),
@@ -932,6 +935,19 @@ async function detectGlobexSetup(sessionDate, io) {
       // size_multiplier now fed by the pair-bonus check above (2026-07-27, resolves
       // OPEN_DECISION globex_confluence_pair_bonus_needs_sizing_mechanism) — informational
       // only, same as RTH, since this app has no broker execution capability.
+      if (inGlobexOpenWindow) {   // cv-056 record-only branch (see the top of this function): no row, no order
+        try {
+          const dupWin = await query(
+            `SELECT 1 FROM gated_candidates WHERE trade_date=$1 AND setup_type=$2 AND gate_name='GLOBEX_OPEN_WINDOW' LIMIT 1`,
+            [sessionDate, c.type]);
+          if (!dupWin.rows.length) {
+            await logGatedCandidate({ tradeDate: sessionDate, setupType: c.type, gateName: 'GLOBEX_OPEN_WINDOW',
+              gateReason: `cv-056 6:00-6:29 PM ET window, record only (no row, no order); dir=${c.dir} live_status=${live.status} level=${c.name}`,
+              entry, stop, target });
+          }
+        } catch (_) { /* informational only */ }
+        continue;
+      }
       const regimeStamp = computeRegimeStamp(entry, await getValueAreaRegimeMap(sessionDate));
       const fireTags = await computeFireTags(sessionDate, 'GLOBEX', etNow.getHours() * 60 + etNow.getMinutes());
       const vaOverlapStreak = await getVaOverlapStreak(sessionDate);
