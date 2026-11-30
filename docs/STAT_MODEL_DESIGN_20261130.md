@@ -133,3 +133,36 @@ Rotation-direction gate (3.5-year replay not supported); ML meta-label take / sk
 ## 8. What this design deliberately leaves out (for now)
 
 Order-book depth (only ~100 recorded sessions, no 2016-22 history); the adaptive meta-machinery beyond section 5; any change to live Sim1. The model runs as a shadow challenger until it beats B0 on the forward hold-out and the user says go.
+
+## 9. Revision 1 after the Opus xhigh design review (2026-11-30): verdict BUILD, with five changes
+
+Review: `scratch/stat_model/opus_review3_design_20261130.md`. Claims checked against the register by Claude (hr-034): row 184 (causal hierarchical EB score over VIX1D/VIX, prior range, overnight range, open vs value / OR expansion, 15-min RV, time of day: E1 CAN'T TELL YET); row 191 (CAUSAL_MEAN_60D conflict pick at the 46.5th percentile vs random; live acd.js pick above the 90th); row 183 (per-trade Bayes / Thompson / CUSUM switches below placebo); row 156 (past setup results do not predict next week); row 176 (only day-level streaks). All confirmed.
+
+**The honest prior.** Routing setups by market state is the idea this app has tested most and confirmed least: one sealed pass (ODTE only in expansion, row 211) against about ten nulls (rows 4, 14, 93, 113, 122, 140, 162, 167, 173, 174, 189, 206, 209 Part 3; and rows 57, 76: the library picks volatility, not direction). So "state adds value" becomes the model's FIRST pre-registered test, and the model falls back to setup-level estimates if state adds nothing.
+
+1. **Decision core = hierarchical regression on continuous state** (replaces the 18-cell lookup in section 3). Net R ~ setup effect + slopes on speed-surprise, expected size, shape, pressure and time-of-day window, with slopes partially pooled within each family; day-collapsed. It uses every trade and brings Pressure and Context in (the section 1 claim that they "enter through shrinkage" was wrong). The 3 × 3 × 2 cells stay as the reporting view. Three arms on the same walk-forward: (i) setup only, (ii) + time of day and session, (iii) + state. State earns its place only if (iii) beats (ii).
+2. **Layer A fixes.**
+   - **Speed** = surprise: realized ÷ (time-of-day curve × today's size forecast), with the clock reference pooled ±15 min or as a smoothed curve, and release days excluded from the references.
+   - **Expected size** revision is a frozen per-minute regression of log(final range) on log(pre-open forecast) and log(range so far), fit on discovery, with persistence + clock (row 4) as the baseline to beat.
+   - **One input set across eras** (VIX / VIX9D / VXN / VVIX in both history and live); VIX1D is tested as an add-on on SEEN only (cv-031).
+   - **Shape** gets a "not formed yet" level before the IB completes, hysteresis at the IB edge, and a Globex definition, with the Globex phase clocked from the London open.
+   - **Inputs** from row 209 Parts 1-2 (`ovn_rvol_z`, `or_size_adr`, `early_rvol_z`) are added to the size revision.
+   - **A golden parity test** checks the state vector, live sidecar vs replay.
+3. **Keep what already works.** The conflict pick stays the live acd.js priority unless the μ pick beats it on discovery (row 191). The learning loop is static by default with a long half-life; only the day-level bench / return (S2, row 176) is tested. Per-trade switches are not rebuilt (row 183).
+4. **Broad screen, tightened.**
+   - One pre-registered horizon (30 min) and one signed test per cell.
+   - One sample per state entry or per day, not per minute (overlapping windows inflate N about 60×).
+   - Cells = one dimension × time-of-day window only, capped at 150 per session (300 total).
+   - Scored as a tradeable rule net of today's cost; survivors go straight to SEEN and forward.
+   - It explicitly re-opens the setup-free direction question (rows 57, 218), with few hits expected.
+5. **Inventory fixes.**
+   - Row 184 goes to the top of 7a as the closest prior test.
+   - The routing nulls above are listed as the prior against state routing.
+   - The ML filter in section 3 is justified only by the 10-year sample, which no earlier ML test had.
+   - VX flow leading NQ (row 158) and the day-level S2 switch get fresh 10-year tests; row 113 stays parked (powered null).
+
+**Two checks before any look (no outcome data):**
+- Costs vs stop size: cost in R = 1.5 pt ÷ each family's median stop today. A 10-pt stop pays 0.15 R, near the detection limit.
+- Fires per state level per family, from Layer A run on 2016-22 bars.
+
+**Order now:** download -> causal roll + tick store + bars -> the two no-outcome checks -> hypothesis log frozen (incl. the arm (i)/(ii)/(iii) test) -> B0 backward run with the three arms -> state engine -> regression core -> broad screen -> forward shadow.
