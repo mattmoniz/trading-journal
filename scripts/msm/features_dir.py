@@ -16,9 +16,11 @@ Usage: scratch/.venv/bin/python scripts/msm/features_dir.py --session RTH [--tag
 """
 import argparse
 import collections
+import datetime
 import math
 import os
 import sys
+from zoneinfo import ZoneInfo
 
 import numpy as np
 import pandas as pd
@@ -29,6 +31,7 @@ sys.path.insert(0, os.path.join(HERE, '..', 'fire_sim'))
 sys.path.insert(0, os.path.join(HERE, '..', 'ml_meta_labeling'))
 import store  # noqa: E402
 import va_ib_regime as VA  # noqa: E402
+import features_2g as F2G  # noqa: E402
 from db import get_connection  # noqa: E402
 
 ROOT = store.ROOT
@@ -294,6 +297,18 @@ def c11_features(us, dec_sec, session, u, prev_rth_close):
     return {'c11_vr120': vr, 'c11_first30': f30}
 
 
+def c12_features(T, dec_sec):
+    """C12 Globex clocks (Opus critique S6), all UNSIGNED: minutes from the nearest Tokyo cash open (09:00 JST = 00:00 UTC,
+    no DST) and from the nearest European cash open (09:00 Europe/Berlin, DST-aware; the US / EU DST mismatch weeks move
+    it by an hour in ET), each in [-720, 720); and the features_2g segment id (early / asia / london / pre_rth, hr-022)."""
+    utc = datetime.datetime.fromtimestamp(int(T), datetime.timezone.utc)
+    m_tk = utc.hour * 60 + utc.minute
+    eu = utc.astimezone(ZoneInfo('Europe/Berlin'))
+    m_eu = eu.hour * 60 + eu.minute - 540
+    wrap = lambda m: float(((m + 720) % 1440) - 720)
+    return {'c12_tokyo_rel': wrap(m_tk), 'c12_eu_rel': wrap(m_eu), 'c12_seg': float(F2G.segment_of(dec_sec)[0])}
+
+
 def build(events, session, tag):
     mn, sig, era_to = load_inputs(tag)
     ev = events.reset_index(drop=True)
@@ -323,7 +338,7 @@ def build(events, session, tag):
             us = mb[mb.sec + 60 <= r.dec_sec]
             u = float(r.sigma * np.sqrt(60) * r.close) if 'sigma' in g.columns else np.nan
             row = {'date': d, 'dec_sec': r.dec_sec, **vix[d], **state_features(bars, pva, d, r.dec_sec, session), **sw[i],
-                   **c11_features(us, r.dec_sec, session, u, pc)}
+                   **c11_features(us, r.dec_sec, session, u, pc), **c12_features(store.session_open_utc_us(d) // 1_000_000 + r.dec_sec, r.dec_sec)}
             rows.append(row)
     return pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec'])   # a CUSUM and a RANDOM event can share a minute: features are per minute
 

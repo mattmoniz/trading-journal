@@ -47,7 +47,7 @@ NEW_RTH = NEW_BOTH + ['c9_ib_break', 'c11_first30'] + IX_RTH
 GLX_BASE = ['p_r5', 'p_r30', 'p_r120', 'p_pos1', 'p_pos5', 'p_pos20', 'p_poson', 'p_eff30', 'p_eff120', 'v_sigfast_ratio', 'v_garch',
             'v_onrng_adr', 'f_imb1', 'f_imb5', 'f_imb30', 'f_vpin', 'f_kyle30_sf', 'f_kyle120_sf', 'f_hawkes10', 'f_hawkes60', 's_pdh',
             's_pdl', 's_pdc', 's_pvah', 's_pval', 's_ppoc', 's_onh', 's_onl', 's_onvwap', 's_pwh', 's_pwl', 's_touched', 'g_london',
-            'g_min', 'n_to_next', 'n_fomc_day', 'e_r5', 'e_r30', 'e_imb30', 'e_div5', 'e_div30']
+            'g_min', 'n_to_next', 'n_fomc_day', 'e_r5', 'e_r30', 'e_imb30', 'e_div5', 'e_div30', 'c12_tokyo_rel', 'c12_eu_rel', 'c12_seg']
 MOM_GLX = ['p_r5', 'p_r30', 'p_r120', 'v_sigfast_ratio', 'g_min']
 
 
@@ -56,7 +56,7 @@ def extend_mirror_map():
     add = lambda lst, cols: lst.extend(c for c in cols if c not in lst)
     add(EH.NEG, C9_NEG + C10_NEG + IX_BOTH + IX_RTH + ['c9_ib_break', 'c11_first30', 's_onvwap'])
     add(EH.ONE_MINUS, ['p_poson'])
-    add(EH.UNSIGNED, C8 + C9_UNS + C10_UNS + ['c11_vr120', 'v_onrng_adr', 'g_london', 'g_min'])
+    add(EH.UNSIGNED, C8 + C9_UNS + C10_UNS + ['c11_vr120', 'v_onrng_adr', 'g_london', 'g_min', 'c12_tokyo_rel', 'c12_eu_rel', 'c12_seg'])
     for p in C10_PAIRS:
         if p not in EH.PAIRS:
             EH.PAIRS.append(p)
@@ -117,6 +117,14 @@ def load_frame(model):
         mom = MOM_GLX
     del mn
     gc.collect()
+    # data exclusions fixed before any label read (design v2 section 5): prior-day VA contract mismatch (both models);
+    # Globex: roll / H-L / contract / holiday-adjacent flags from audit_globex_hl.py
+    excl = set(open(os.path.join(OUT, 'va_mismatch_prior_sessions.txt')).read().split())
+    if model == 'GLX':
+        excl |= set(pd.read_csv(os.path.join(OUT, 'globex_exclusions.csv')).date)
+    n0 = df.date.nunique()
+    df = df[~df.date.isin(excl)]
+    EH.say(f'excluded {n0 - df.date.nunique()} sessions by the data rules')
     df = add_interactions(df, model == 'RTH')
     assert not df.duplicated(['date', 'dec_sec', 'kind']).any(), 'duplicate events after the feature merge'
     return df, lib, mom, moves
