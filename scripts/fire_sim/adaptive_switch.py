@@ -172,6 +172,7 @@ def simulate_rate_scaled_unit(
     c_min=5,
     w_up=7,
     day_schedule=None,
+    no_earnback_days=None,
 ):
     """Strictly causal S2 rate-scaled day switch on a single unit_dir DataFrame.
 
@@ -188,6 +189,7 @@ def simulate_rate_scaled_unit(
             rate_scaled=True,
             k_scale=k_scale,
             cap_at_s1=cap_at_s1,
+            no_earnback_days=no_earnback_days,
         )
         return mask
     if len(unit_df) == 0:
@@ -274,15 +276,17 @@ def simulate_rate_scaled_unit(
     return unit_df['eff_session_date'].astype(str).map(day_on_map).values.astype(bool)
 
 
-def run_s2_day_switch(df, all_days, k_scale=0.75, cap_at_s1=False, day_schedule=None):
+def run_s2_day_switch(df, all_days, k_scale=0.75, cap_at_s1=False, day_schedule=None, no_earnback=None):
+    """no_earnback: optional {unit_dir: set(eff dates)} (bench locked on those dates); None = the live S2."""
     taken = np.ones(len(df), dtype=bool)
-    for _, g in df.groupby('unit_dir', sort=False):
+    for u, g in df.groupby('unit_dir', sort=False):
         mask = simulate_rate_scaled_unit(
             g.reset_index(drop=True),
             all_days=all_days,
             k_scale=k_scale,
             cap_at_s1=cap_at_s1,
             day_schedule=day_schedule,
+            no_earnback_days=(no_earnback or {}).get(u) if no_earnback is not None else None,
         )
         taken[g.index.values] = mask
     return taken

@@ -123,6 +123,19 @@
     "session": "all"
    },
    "description": "C2 (docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md, look 578): skip a FADE fire when session participation so far (num_trades vs trailing 20 sessions, same window) or the 30-min 1-minute path length is more than 0.5 sigma BELOW its trailing norm (J123 causal buckets, scratch/fire_sim/mechanics_dims.parquet, built nightly). Replay vs B0 on the corrected sim: +$1,758 on 266 disagreed fires, CI80 [+$88, +$3,377], jackknife +$1,331, Holm p 0.36. Replay is context only; promotion needs forward disagreed sessions. Added by Claude 2026-11-27 (user go 'lets do 5-8')."
+  },
+  {
+   "id": "s2_no_earnback_lowrate",
+   "name": "B0 with no switch earn-back for low-rate units",
+   "layer_type": "day_switch",
+   "replaces_layer": "day_switch",
+   "clock": "slow",
+   "implemented": true,
+   "status": "QUEUED",
+   "params": {
+    "day_switch": "s2_no_earnback_lowrate"
+   },
+   "description": "S2 unchanged, except a unit benched while it is a causal low-rate unit (trailing-60-day fire count in the bottom third of active units) stays benched (no earn-back). Leads looks 637 / 642 (post hoc); forward-only judgement with the E1 up/down rule. Prereg docs/S2_NO_EARNBACK_LOWRATE_PREREG_20261130.md, register row 217. Added by Claude 2026-11-30."
   }
  ],
  "parked": [

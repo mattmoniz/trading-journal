@@ -581,6 +581,29 @@ def simulate_zero_tuition_unit(unit_df, all_days, k_scale=S2_K_SCALE, cap_at_s1=
     return on_arr, d_series.map(day_grad_map).values.astype(bool)
 
 
+def causal_low_rate_days(df, all_days, window=60, q=1.0 / 3.0):
+    """{unit_dir: set(eff dates)} on which the unit is a LOW-RATE unit: its fire count over the `window` trading days
+    strictly before the date is in the bottom third (<= the q-quantile) of the counts of all units with >= 1 fire in that
+    window (a rolling cross-unit distribution, hr-003; docs/S2_NO_EARNBACK_LOWRATE_PREREG_20261130.md). Causal: only fires
+    on earlier dates are counted."""
+    days = sorted(set(all_days) | set(df['eff_session_date'].astype(str)))
+    di = {d: i for i, d in enumerate(days)}
+    cnt = pd.crosstab(df['unit_dir'].astype(str), df['eff_session_date'].astype(str).map(di)).reindex(columns=range(len(days)), fill_value=0)
+    M = cnt.values.astype(float)
+    C = np.concatenate([np.zeros((M.shape[0], 1)), np.cumsum(M, axis=1)], axis=1)
+    out = {u: set() for u in cnt.index}
+    for j, d in enumerate(days):
+        lo = max(0, j - window)
+        trail = C[:, j] - C[:, lo]
+        act = trail > 0
+        if act.sum() < 3:
+            continue
+        thr = np.quantile(trail[act], q)
+        for ui in np.flatnonzero(act & (trail <= thr)):
+            out[cnt.index[ui]].add(d)
+    return out
+
+
 def _compute_day_gate_and_reasons(df, all_days, ds_mode, env_gate):
     """Compute pre-open + env_gate boolean mask and exact block reason ('DAY_BENCHED', 'ZERO_TUITION_BENCH', 'E1_WAIT')."""
     n = len(df)
@@ -674,6 +697,9 @@ def _compute_day_gate_and_reasons(df, all_days, ds_mode, env_gate):
 
     if ds_mode == 's2':
         day_mask = AS.run_s2_day_switch(df, all_days, k_scale=S2_K_SCALE, cap_at_s1=S2_CAP_AT_S1)
+        day_reasons[~day_mask] = 'DAY_BENCHED'
+    elif ds_mode == 's2_no_earnback_lowrate':
+        day_mask = AS.run_s2_day_switch(df, all_days, k_scale=S2_K_SCALE, cap_at_s1=S2_CAP_AT_S1, no_earnback=causal_low_rate_days(df, all_days))
         day_reasons[~day_mask] = 'DAY_BENCHED'
     elif ds_mode == 's2_zero_tuition':
         day_mask = np.zeros(n, dtype=bool)

@@ -148,8 +148,12 @@ def simulate_day_switch(
     rate_scaled=False,
     k_scale=S2_K_SCALE,
     cap_at_s1=S2_CAP_AT_S1,
+    no_earnback_days=None,
 ):
     """Run strictly causal day-level hysteresis on a single (unit, sess) DataFrame.
+    no_earnback_days (default None = unchanged): eff dates on which a bench is LOCKED (no earn-back for the rest of the run);
+    the 's2_no_earnback_lowrate' tournament challenger passes the dates the unit was a causal low-rate unit
+    (docs/S2_NO_EARNBACK_LOWRATE_PREREG_20261130.md).
 
     Only prior active days d_prev < d whose fires have exit_abs < decision_time(d, sess)
     enter the trailing window. When rate_scaled=True (J95 S2), floors scale causally to the
@@ -176,6 +180,7 @@ def simulate_day_switch(
     on = True
     bench_day = None
     bench_active_len = 0
+    bench_locked = False
     day_rows = []
     day_on_map = {}
 
@@ -224,6 +229,9 @@ def simulate_day_switch(
                     on = False
                     bench_day = d
                     bench_active_len = len(hist)
+                    bench_locked = bool(no_earnback_days is not None and d in no_earnback_days)
+        elif bench_locked:
+            pass
         else:
             trading_days_since = di[d] - di[bench_day]
             active_days_since = len(hist) - bench_active_len

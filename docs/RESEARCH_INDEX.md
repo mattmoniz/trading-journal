@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-282 documents · 585 looks since 2026-10-25 · 1572 claims since 2026-10-25
+284 documents · 587 looks since 2026-10-25 · 1684 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1542,6 +1542,17 @@ Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
 - Claims (1):
   - `regime_router_20261129` [forward_registered / PROVISIONAL]: Regime router (prereg docs/REGIME_ROUTER_PREREG_20261129.md, row 212) registered FORWARD-only 2026-11-29: post hoc +4,608 on the verified 2026-07-09..11-25 book (Opus, cannot confirm itself). Forward tags (ROUTER arm) in public/re
 
+## DIRECTION_MODELS_PREREG_20261130
+Pre-registration DRAFT (NOT FROZEN): setup-free direction models D-RTH and D-GLX (2026-11-30)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## S2_NO_EARNBACK_LOWRATE_PREREG_20261130
+Pre-registration (2026-11-30, FROZEN at registration): "no S2 earn-back for low-rate units" tournament challenger
+- Looks (1): #645 s2_no_earnback_lowrate_20261130 (FORWARD, 1 tests, 2026-11-30)
+- Claims (1):
+  - `s2_no_earnback_lowrate_20261130` [not_checked / PROVISIONAL]: REGISTERED (look 645, forward-only): tournament challenger s2_no_earnback_lowrate = live S2 except a unit benched while a causal low-rate unit (trailing-60-day fire count in the bottom third of active units) stays benched. Basis: 
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1689,3 +1700,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #639 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 6 tests) prereg: none; script: scratch/b0_beta_rederive_20261129.py; claim: b0_short_beta_rederive_20261129
 - #640 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 2 tests) prereg: none; script: scratch/rescore_live_changes_updown_20261129.py; claim: live_changes_updown_split_20261129
 - #641 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 6 tests) prereg: none; script: scratch/direction_neutral_arms_20261129.py; claim: direction_neutral_arms_20261129
+- #644 2026-11-30 `card_blind_occupancy_parity_20261130` (FORWARD, 0 tests) prereg: none; script: scratch/blind_occupancy_parity_20261130.py; claim: none
