@@ -6322,6 +6322,58 @@ ALTER SEQUENCE public.gated_candidates_id_seq OWNED BY public.gated_candidates.i
 
 
 --
+-- Name: grind_live_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grind_live_events (
+    id bigint NOT NULL,
+    trade_date date NOT NULL,
+    t_sec integer NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    code character varying(8),
+    px_t numeric(10,2) NOT NULL,
+    swing_close numeric(10,2),
+    swing_wick numeric(10,2) NOT NULL,
+    prev_swing numeric(10,2),
+    u_t numeric(9,3),
+    sigma double precision,
+    k smallint,
+    htf boolean,
+    depth numeric(7,4),
+    quiet boolean,
+    decision_hash character varying(16) NOT NULL,
+    detected_at timestamp without time zone NOT NULL,
+    late_sec numeric(9,1),
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone,
+    rth_close numeric(10,2),
+    m_day numeric(9,4),
+    usd_no_stop numeric(9,2),
+    outcome_at timestamp without time zone
+);
+
+
+--
+-- Name: grind_live_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.grind_live_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: grind_live_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.grind_live_events_id_seq OWNED BY public.grind_live_events.id;
+
+
+--
 -- Name: import_log; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12786,6 +12838,13 @@ ALTER TABLE ONLY public.gated_candidates ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: grind_live_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grind_live_events ALTER COLUMN id SET DEFAULT nextval('public.grind_live_events_id_seq'::regclass);
+
+
+--
 -- Name: import_log id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13736,6 +13795,22 @@ ALTER TABLE ONLY public.forecast_tags
 
 ALTER TABLE ONLY public.gated_candidates
     ADD CONSTRAINT gated_candidates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grind_live_events grind_live_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grind_live_events
+    ADD CONSTRAINT grind_live_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: grind_live_events grind_live_events_trade_date_t_sec_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grind_live_events
+    ADD CONSTRAINT grind_live_events_trade_date_t_sec_key UNIQUE (trade_date, t_sec);
 
 
 --
@@ -15409,6 +15484,13 @@ CREATE INDEX idx_gated_candidates_trade_date ON public.gated_candidates USING bt
 --
 
 CREATE INDEX idx_gated_candidates_type_gate ON public.gated_candidates USING btree (setup_type, gate_name);
+
+
+--
+-- Name: idx_gle_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_gle_date ON public.grind_live_events USING btree (trade_date);
 
 
 --

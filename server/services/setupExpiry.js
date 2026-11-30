@@ -215,7 +215,7 @@ export async function structurallyInvalidateSetups(io) {
   let count = 0;
   for (const row of activeWithTime.rows) {
     // AMT_TELL_ rows trade THROUGH the opening-range break by design (the V1 rule's exits are the detector's, written by amtTellOrders.js): the universal OR-break rule below would invalidate them on exactly that break.
-    if (row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_')) continue;
+    if (row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_')) continue;   // GRIND_UP_ (2026-11-30): SHADOW only, never reaches this ACTIVE-only loop; skipped explicitly (cv-076)
     if (isSimForwardTest(row.setup_type)) continue;   // A30c (2026-11-12): the Sim1 forward-test types resolve by stop / target / expiry exactly as their SHADOW record did (that record never faced this ACTIVE-only check)
     if (row.setup_type.startsWith('POC_ROTATION_JOIN_') || row.setup_type.startsWith('IB_LOW_PNR_') || row.setup_type.startsWith('OVERNIGHT_ORDERFLOW_')) continue;   // J89 (2026-11-25): timed / session-close MTM types resolve without OR-break invalidation
     const isBracket = row.setup_type.includes('BRACKET_BREAKOUT');

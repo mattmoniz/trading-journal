@@ -1306,8 +1306,8 @@ function classifyModelDecision(item) {
       shortReason: blockedReasonText(s).split('.')[0] + '.',
     };
   }
-  if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'POC_JOIN_TAB_ONLY' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW') {
-    const verdictBadge = code === 'POC_JOIN_TAB_ONLY' ? '✗ SHADOW · POC TAB' : code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' ? '✗ SHADOW · NO LIVE PATH' : '✗ REJECTED · UNDER EVAL';
+  if (code === 'NEW_SIGNAL_UNDER_LIVE_EVALUATION' || code === 'POC_JOIN_TAB_ONLY' || code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' || code === 'GUARD_SHADOW_ONLY') {   // GUARD_SHADOW_ONLY: grind-up research rows (2026-11-30)
+    const verdictBadge = code === 'POC_JOIN_TAB_ONLY' ? '✗ SHADOW · POC TAB' : code === 'NO_LIVE_PATH_HARDWIRED_SHADOW' ? '✗ SHADOW · NO LIVE PATH' : code === 'GUARD_SHADOW_ONLY' ? '✗ SHADOW · RESEARCH ONLY' : '✗ REJECTED · UNDER EVAL';
     return { bucket: 'eval', group: 'rejected', verdictClass: 'rej', verdictBadge, shortReason: blockedReasonText(s).split('.')[0] + '.' };
   }
   return {

@@ -728,7 +728,7 @@ export function resolveSetupType(rawType, lv, { sessionOpenPrice, prevRthClose }
 // and the backstop won ~1 in 5 times (7 of 36 POC_ROTATION_JOIN timeouts since 2026-09-15),
 // mislabeling real designed-exit wins as MARK_TO_MARKET -- which REAL_TRADE_FILTER excludes,
 // silently undercounting real N/EV (test_invariants.mjs check [26]).
-export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_']);
+export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_']);
 
 // AMT_TELL_LONG/SHORT (2026-10-28, Stage 2 of the live node-ladder tell detector, docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md section 11): rows written by server/services/amtTellOrders.js from
 // amt_tell_trades (V1 book, split bar reading). Explicit, sim-only exemption from the LIVE_ROSTER / SETUP_STATUS suppression sets (user authorisation 2026-10-28, decision
@@ -744,6 +744,11 @@ export const isVacuumExpType = (setupType) => typeof setupType === 'string' && s
 // ODTE_ORB_LONG/SHORT (2026-11-25, server/services/odteOrbOrders.js, docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md): Sim1-only forward experiment.
 export const ODTE_ORB_PREFIX = 'ODTE_ORB_';
 export const isOdteOrbType = (setupType) => typeof setupType === 'string' && setupType.startsWith(ODTE_ORB_PREFIX);
+// GRIND_UP_LONG (2026-11-30, server/services/grindUpShadow.js, docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md): SHADOW-ONLY research candidate, NEVER an order. isOrderEligible
+// refuses it explicitly (setupEligibility.js), its rows carry suppression_reason GUARD_SHADOW_ONLY (excluded from the switch gate's SHADOW -> ACTIVE promotion) and it is
+// demoted in the tournament / B0 parity; NOT in isAmtTellSimExempt on purpose.
+export const GRIND_UP_PREFIX = 'GRIND_UP_';
+export const isGrindUpType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GRIND_UP_PREFIX);
 export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**

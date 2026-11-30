@@ -1,0 +1,16 @@
+[Unit]
+Description=Grind-up live detector (SHADOW only, scripts/grind_up/grind_live.py): logs GRIND_UP_LONG events to grind_live_events; server/services/grindUpShadow.js writes SHADOW rows. Never places orders. Added 2026-11-30.
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mmoniz/trading-journal
+ExecStart=/home/mmoniz/trading-journal/scratch/.venv/bin/python -I scripts/grind_up/grind_live.py --port 8908
+StandardOutput=append:/home/mmoniz/trading-journal/scratch/grind_up/live.log
+StandardError=append:/home/mmoniz/trading-journal/scratch/grind_up/live.log
+Restart=on-failure
+RestartSec=30
+Nice=5
+
+[Install]
+WantedBy=default.target

@@ -65,12 +65,18 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
   const holiday = now.mins < 18 * 60 && getMarketStatus(now.date)?.type === 'HOLIDAY';
   const volClockSession = marketWeek && !dailyGap && !holiday;
   const rthWindow = weekday && now.mins >= 9 * 60 + 31 && now.mins <= 15 * 60;
-  const [vac, argon, tell] = await Promise.all([getJson('http://127.0.0.1:8906/health'), getJson('http://127.0.0.1:8905/health'), getJson('http://127.0.0.1:8898/health')]);
+  const [vac, argon, tell, grind] = await Promise.all([getJson('http://127.0.0.1:8906/health'), getJson('http://127.0.0.1:8905/health'), getJson('http://127.0.0.1:8898/health'), getJson('http://127.0.0.1:8908/health')]);
   const items = [
     { key: 'vacuum', name: 'Liquidity pull detector', ...classifyDaemon(vac, { expectRunning: marketWeek }), fix: 'scripts/vacuum_live/run.sh start' },
     { key: 'argon', name: 'Argon pullback detector', ...classifyDaemon(argon, { expectRunning: marketWeek }), fix: 'scripts/argon_vacuum_live/run.sh start' },
     { key: 'tell', name: 'AMT tell sidecar', ...classifyDaemon(tell, { expectRunning: marketWeek }), fix: 'restarts with the server' },
+    { key: 'grindUp', name: 'Grind-up detector (shadow)', ...classifyDaemon(grind, { expectRunning: marketWeek }), fix: 'systemctl --user start grind-live.service' },   // 2026-11-30, scripts/grind_up/grind_live.py
   ];
+  // Grind-up SHADOW detector nightly audit (2026-11-30): live decisions vs a replay on the stored ticks (scripts/grind_up/grind_live.py --audit, run by msm nightly).
+  const ga = readJsonFile(path.join(rootDir, 'scratch', 'grind_up', 'audit_latest.json'));
+  items.push({ key: 'grindAudit', name: 'Grind-up live = replay (nightly audit)', fix: 'scripts/grind_up/grind_live.py --audit <date>; see grind_live_days.audit_detail',
+    ...(ga == null ? { state: 'IDLE', detail: 'no audit yet' } : ga.audit_ok ? { state: 'OK', detail: `${ga.date}: ${ga.live_events ?? 0} live = ${ga.replay_events ?? 0} replay` }
+      : { state: 'WARN', detail: `${ga.date}: live ${ga.live_events} vs replay ${ga.replay_events} (mismatch)` }) });
   // Vol-clock shadow watcher (J117): heartbeat file written every 60s; missing > 3 min during a session = DOWN (RED).
   const vcPath = path.join(rootDir, 'scratch', 'vol_clock_live', 'heartbeat.json');
   const vcHb = readJsonFile(vcPath);

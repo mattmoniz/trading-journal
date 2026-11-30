@@ -59,6 +59,14 @@ $G scripts/msm/features.py
 $G scripts/msm/features2.py --workers 2
 $G scripts/msm/update_labels.py
 $G scripts/msm/policy_state.py --to "$D"
+# Grind-up SHADOW detector audit (2026-11-30, docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md; design review): each new session's LIVE decisions (grind_live_events)
+# must equal a replay of that session on the stored ticks with the same code. Writes grind_live_days.audit_ok and scratch/grind_up/audit_latest.json (detectorHealth WARN
+# on a mismatch). Non-fatal: never blocks the nightly or last_done.
+for dd in $DAYS; do
+  [ "$(date -d "$dd" +%u)" -ge 6 ] && continue
+  [[ "$dd" < 2026-11-30 ]] && continue
+  $G scripts/grind_up/grind_live.py --audit "$dd" || echo "grind audit: $dd MISMATCH or FAILED (non-fatal; see grind_live_days.audit_ok)"
+done
 # 60-minute model WATCH-ONLY log (2026-11-18; user 2026-11-17 "Yes log", "Fires are fine"; docs/MSM_H60_SCALEFREE_GATEA_RESULT_20261117.md Option 5):
 # score each new weekday session with the frozen scale-free model, then write BLIND counts + recent fires (no outcome, no P&L, never --label, never orders).
 # Non-fatal: a failure here is logged and never blocks the nightly or last_done.

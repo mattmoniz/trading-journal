@@ -4,7 +4,7 @@
 // scripts/fire_sim/extract_fires.mjs on 2026-11-27. (scripts/fire_sim/live_gap.mjs keeps its own, different taxonomy.)
 export function classifySimExitModel(r) {
   const st = String(r.setup_type);
-  if (st.startsWith('POC_ROTATION_JOIN') || st.startsWith('IB_LOW_PNR') || st.startsWith('OVERNIGHT_ORDERFLOW_') || st.startsWith('ODTE_ORB_')) {
+  if (st.startsWith('POC_ROTATION_JOIN') || st.startsWith('IB_LOW_PNR') || st.startsWith('OVERNIGHT_ORDERFLOW_') || st.startsWith('ODTE_ORB_') || st.startsWith('GRIND_UP_')) {   // GRIND_UP_ (2026-11-30): catastrophic stop + 15:55 timeout
     return 'TIMED_STOP_EXPIRY';
   }
   if (st.startsWith('AMT_TELL_')) {

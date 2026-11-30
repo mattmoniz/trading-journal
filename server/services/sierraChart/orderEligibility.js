@@ -38,6 +38,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
+import { isGrindUpType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -68,6 +69,11 @@ function todayEtDowInt() {
  *      caller doesn't waste a DTC round-trip on something the DB would reject anyway)
  */
 export async function isOrderEligible(setupType, setupId) {
+  // GRIND_UP_ (2026-11-30): SHADOW-only research candidate (server/services/grindUpShadow.js); refused explicitly, never by the accident of a missing status row (cv-076 item 5).
+  if (isGrindUpType(setupType)) {
+    return { eligible: false, reason: `${setupType} is SHADOW-only research (grindUpShadow.js); never an order` };
+  }
+
   if (!killSwitch.isArmed()) {
     return { eligible: false, reason: 'kill switch not armed' };
   }

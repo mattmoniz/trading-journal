@@ -145,7 +145,9 @@ def is_demoted_setup(setup_type):
     # re-added 2026-11-27 with the profit lock, see b0_live_parity.py). B0 mirrors live Sim1 over the whole replay window.
     st = str(setup_type or '')
     # AMT_TELL_LONG: live tell LONG orders paused since 2026-11-22 (amtTellOrders.js longOrdersPaused; Opus 3-day review E2, verified look 622).
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG')
+    # GRIND_UP_*: SHADOW-only research candidate (2026-11-30, server/services/grindUpShadow.js); Sim1 never trades it, so B0 must not either. The model uses it only
+    # through a tournament challenger that lifts this demotion for GRIND_UP_ alone (docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md).
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_')
 
 
 def compute_blind_mask(df, registry=None):

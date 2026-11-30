@@ -556,6 +556,7 @@ def load_data():
                 OR a.suppression_reason LIKE 'SKIPPED\\_%%'
                 OR a.suppression_reason = 'SWITCH_PROMOTED'
               )
+              AND a.setup_type NOT LIKE 'GRIND\\_UP\\_%%'   -- 2026-11-30: SHADOW-only research rows (GUARD_SHADOW_ONLY) are never Sim1 entry intents
             ORDER BY a.fired_at, a.id
         """
         intents = pd.read_sql_query(intents_sql, conn, params=(WINDOW_START, WINDOW_END))

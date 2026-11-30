@@ -136,6 +136,21 @@
     "day_switch": "s2_no_earnback_lowrate"
    },
    "description": "S2 unchanged, except a unit benched while it is a causal low-rate unit (trailing-60-day fire count in the bottom third of active units) stays benched (no earn-back). Leads looks 637 / 642 (post hoc); forward-only judgement with the E1 up/down rule. Prereg docs/S2_NO_EARNBACK_LOWRATE_PREREG_20261130.md, register row 217. Added by Claude 2026-11-30."
+  },
+  {
+   "id": "grind_up_candidate",
+   "name": "B0 + GRIND_UP_LONG (lift the shadow demotion for this one type)",
+   "layer_type": "candidate_add",
+   "replaces_layer": "candidate_add",
+   "clock": "slow",
+   "implemented": false,
+   "params": {
+    "allow_types": [
+     "GRIND_UP_LONG"
+    ]
+   },
+   "description": "Adds the GRIND_UP_LONG SHADOW candidates (server/services/grindUpShadow.js, 2026-11-30) to B0's candidate set: tournament.is_demoted_setup keeps them out of B0 so B0 mirrors Sim1; this challenger lifts that demotion for GRIND_UP_ only and is scored forward on disagreed fires under the usual promote rule (incl. passes_both_directions). Research: looks 651 / 656 (+0.226 / +0.201 U, not passed at the CI bar). implemented=false until the engine supports a candidate_add layer (allow_demoted for listed types only); no forward rows exist before 2026-11-30.",
+   "status": "QUEUED"
   }
  ],
  "parked": [

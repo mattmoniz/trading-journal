@@ -230,6 +230,7 @@ export async function isPostWinOppositeFamilyBlocked(tradeDate, family, dir) {
     WHERE trade_date = $1 AND fired_at > $2 AND origin_status IN ('ACTIVE','SHADOW')
       AND regexp_replace(setup_type, '_(TRAIL|GAP_UP|GAP_DOWN|OVERNIGHT)$', '') ~ '_(LONG|SHORT)$'
       AND regexp_replace(regexp_replace(setup_type, '_(TRAIL|GAP_UP|GAP_DOWN|OVERNIGHT)$', ''), '_(LONG|SHORT)$', '') != $3
+      AND setup_type NOT LIKE 'GRIND\\_UP\\_%'   -- 2026-11-30: SHADOW-only research rows (grindUpShadow.js) must not reset a live gate (Sim1 unchanged)
     LIMIT 1
   `, [tradeDate, winResolvedAt, family]).catch(() => ({ rows: [] }));
   return resetQ.rows.length === 0; // still blocked if nothing else real has fired since the win
@@ -444,6 +445,7 @@ export async function isSameSetupRefireBlocked(tradeDate, setupType, session) {
     SELECT 1 FROM active_setups
     WHERE setup_type != $1 AND ${SAME_TYPE_REFIRE_REAL_TRADE_FILTER}
       AND fired_at > $2
+      AND setup_type NOT LIKE 'GRIND\\_UP\\_%'   -- 2026-11-30: SHADOW-only research rows (grindUpShadow.js) must not reset a live gate (Sim1 unchanged)
     LIMIT 1
   `, [setupType, lastQ.rows[0].resolved_at]).catch(() => ({ rows: [] }));
   return resetQ.rows.length === 0;
