@@ -67,6 +67,14 @@ for dd in $DAYS; do
   [[ "$dd" < 2026-11-30 ]] && continue
   $G scripts/grind_up/grind_live.py --audit "$dd" || echo "grind audit: $dd MISMATCH or FAILED (non-fatal; see grind_live_days.audit_ok)"
 done
+# Tell + trade-flow call FORWARD log (2026-11-30, user "1 and 2 yes do both"; docs/TRADE_FLOW_CUE_FORWARD_PREREG_20261130.md): the pause window is built once through
+# today, then every new weekday since the last run is logged into tell_flow_calls (watch-only, counts only until the frozen reads). Non-fatal.
+$G scripts/trade_flow_cue/forward_log.py --day "$D" --build-pauses || echo "tell flow log: $D FAILED (non-fatal)"
+for dd in $DAYS; do
+  [ "$(date -d "$dd" +%u)" -ge 6 ] && continue
+  [[ "$dd" < 2026-12-01 || "$dd" == "$D" ]] && continue
+  $G scripts/trade_flow_cue/forward_log.py --day "$dd" || echo "tell flow log: $dd FAILED (non-fatal)"
+done
 # 60-minute model WATCH-ONLY log (2026-11-18; user 2026-11-17 "Yes log", "Fires are fine"; docs/MSM_H60_SCALEFREE_GATEA_RESULT_20261117.md Option 5):
 # score each new weekday session with the frozen scale-free model, then write BLIND counts + recent fires (no outcome, no P&L, never --label, never orders).
 # Non-fatal: a failure here is logged and never blocks the nightly or last_done.

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-293 documents · 602 looks since 2026-10-25 · 1698 claims since 2026-10-25
+294 documents · 602 looks since 2026-10-25 · 1698 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1592,6 +1592,11 @@ Pre-registration (2026-11-30, FROZEN at registration): "no S2 earn-back for low-
 - Looks (1): #645 s2_no_earnback_lowrate_20261130 (FORWARD, 1 tests, 2026-11-30)
 - Claims (1):
   - `s2_no_earnback_lowrate_20261130` [not_checked / PROVISIONAL]: REGISTERED (look 645, forward-only): tournament challenger s2_no_earnback_lowrate = live S2 except a unit benched while a causal low-rate unit (trailing-60-day fire count in the bottom third of active units) stays benched. Basis: 
+
+## TRADE_FLOW_CUE_FORWARD_PREREG_20261130
+Pre-registration (FORWARD; written 2026-11-30 before any forward session): the tell + trade-flow call on live tell fires
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## TRADE_FLOW_CUE_PREREG_20261130
 Pre-registration (EXPLORE; written 2026-11-30 before any cue outcome is read): the tell / long pull as the cue, the trade-flow wake-up in th

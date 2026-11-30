@@ -109,13 +109,15 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--from', dest='d0', default='2023-03-07')
     ap.add_argument('--to', dest='d1', default='2025-05-16')
+    ap.add_argument('--sigma', default='sigma_sealed.parquet')    # sigma_live.parquet (nightly; identical on the overlap) for dates after 2026-06-12
+    ap.add_argument('--out', default=None)                    # 2026-11-30: the tell-flow forward log writes a fixed path nightly
     a = ap.parse_args()
     mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'), columns=['date', 'sec', 'h', 'l', 'c', 'code'])
     mn = mn[mn.date <= a.d1].sort_values(['date', 'sec'], kind='mergesort').reset_index(drop=True)
     opens = {d: store.session_open_utc_us(d) // 1_000_000 for d in mn.date.unique()}
     mn['t_start'] = mn.date.map(opens).astype(np.int64) + mn.sec.astype(np.int64)
     mn = mn.sort_values('t_start', kind='mergesort').reset_index(drop=True)
-    sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'sigma_sealed.parquet'), columns=['date', 'sec', 'sigma'])
+    sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', a.sigma), columns=['date', 'sec', 'sigma'])
     sig = mn[['date', 'sec']].merge(sg, on=['date', 'sec'], how='left')['sigma'].to_numpy(float)
     ev = find_pauses(mn, sig)
     ev = ev[(ev.date >= a.d0) & (ev.date <= a.d1)].reset_index(drop=True)
@@ -140,7 +142,7 @@ def main():
     F = pd.DataFrame(feats).set_index('idx')
     ev = ev.join(F)
     os.makedirs(OUT, exist_ok=True)
-    p = os.path.join(OUT, f'events_{a.d0}_{a.d1}.parquet')
+    p = a.out or os.path.join(OUT, f'events_{a.d0}_{a.d1}.parquet')
     store.atomic_write(p, lambda t: ev.to_parquet(t, index=False))
     print(len(ev), 'pauses ->', p)
     print(ev.groupby('side').agg(n=('P', 'size'), sessions=('date', 'nunique'), depth_med=('depth', 'median')).to_string())
