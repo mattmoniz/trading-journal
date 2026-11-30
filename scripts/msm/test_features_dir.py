@@ -81,5 +81,47 @@ class TestPrefix(unittest.TestCase):
         self.assertEqual(f['c8_vix'], vs[k])
 
 
+class TestGlobexPrefix(unittest.TestCase):
+    def test_glx_rows_no_lookahead(self):
+        """Every Globex C1-C6 value with the session's NQ and ES ticks cut at the decision time equals the full build."""
+        import features_glx as FG
+        full = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'features', 'dir_glx.parquet'))
+        jobs = FG.build_jobs('')
+        rng = np.random.default_rng(1131)
+        pick = [jobs[i] for i in rng.choice(len(jobs), size=12, replace=False)]
+        real_load = store.load_session
+        bad, n = [], 0
+        try:
+            for d, evs, ctx in pick:
+                for ev in [evs[j] for j in rng.choice(len(evs), size=min(3, len(evs)), replace=False)]:
+                    t = ev[0]
+
+                    def cut(dd, sym='NQ', _d=d, _t=t):
+                        s = real_load(dd, sym)
+                        if s is None or dd != _d:
+                            return s
+                        out = s[s.sec < _t].copy()
+                        out.attrs = dict(s.attrs)
+                        return out
+                    FG.store.load_session = cut
+                    rows = FG.rows_for((d, [ev], ctx))
+                    FG.store.load_session = real_load
+                    if not rows:
+                        continue
+                    r = rows[0]
+                    ref = full[(full.date == d) & (full.dec_sec == t)].iloc[0]
+                    n += 1
+                    for c, v in r.items():
+                        if c in ('date', 'dec_sec'):
+                            continue
+                        w = ref[c]
+                        if not ((v != v and w != w) or abs(float(v) - float(w)) < 1e-9):
+                            bad.append((d, t, c, v, w))
+        finally:
+            FG.store.load_session = real_load
+        self.assertGreater(n, 20)
+        self.assertEqual(bad, [], f'{len(bad)} mismatches, first: {bad[:3]}')
+
+
 if __name__ == '__main__':
     unittest.main()
