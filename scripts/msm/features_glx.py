@@ -168,7 +168,7 @@ def build_jobs(tag=''):
         if not same(pw.index):
             pw = pw.iloc[0:0]
         vprev = [x for x in va if x[0] < d]
-        gprev = [x for x in garch if x[0] <= d]
+        gprev = [x for x in garch if x[0] < d]    # Globex: row d is written live only at 20:20 ET (cron 20 20 * * 1-5), after part of the night; use the prior row (Opus review SF-1, cv-031)
         prev = dates[max(0, i - 20):i]
         tot_v = [mn[mn.date == x].v.sum() for x in prev]
         h5, l5 = (P.rth_h.iloc[-5:].max(), P.rth_l.iloc[-5:].min()) if same(P.index[-5:]) else (np.nan, np.nan)

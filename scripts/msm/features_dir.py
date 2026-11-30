@@ -74,10 +74,11 @@ def vix_features(dates, vix, lag=1):
     """Per session date d: values from the lag-th trade_date strictly before d (lag 1 = the prior trading day's close).
     RTH uses lag 1 (that close is ingested ~08:45 ET, before the 09:35 first decision); Globex uses lag 2 because the
     prior close is not yet in iv_daily_history at 18:30 ET live (ingested_at checked 2026-11-29: next morning 08:45),
-    so research sees what live sees (cv-031). Forms are percentiles / z-scores over the trailing 60 rows of a
+    so research sees what live sees (cv-031). Live: if the 08:45 load is late, the value is NaN (no fallback). Forms are percentiles / z-scores over the trailing 60 rows of a
     date-aligned table (the raw level would act as a calendar index; Opus critique S15). VIX / VIX1D are S&P measures;
     VXN is the Nasdaq-100 one."""
     tab = pd.DataFrame({s: pd.Series(vix[s][1], index=vix[s][0]) for s in VIX_SYMS}).sort_index()
+    tab = tab.dropna()   # only dates where all five symbols exist: VIX-only market-holiday rows must not count as a lag row (Opus review SF-2)
     idx = np.array(tab.index)
     r1 = (tab['VIX1D'] / tab['VIX']).to_numpy()
     lv = np.log(tab['VIX'].to_numpy())
