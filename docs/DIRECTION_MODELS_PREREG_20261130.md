@@ -33,6 +33,17 @@ Monthly expanding walk-forward (test months from 2023-09, >= 60 training dates),
 hybrid), mirror augmentation, antisymmetric score / inner-OOF scale; fire long at >= the rolling P90 of the prior 60
 dates' CUSUM scores, short at <= P10. Models: M_full (the library) and M_mom (momentum + clock) alongside.
 
+## 5a. Synthetic harness record (2026-11-30, no label read; scratch/msm/dir/harness_noise_seeds_20261130.log)
+
+Noise (11 draws per model: default + seeds 1-10): the 95 percent CI of u-S1 excluded 0 in 1 of 11 for each of RTH
+M_full, RTH M_mom, GLX M_full, GLX M_mom (design bar: >= 9 of 10 cover 0; PASS). One-sided p < 0.05 on noise: M_full
+3 of 22 (RTH default p 0.004 and seed 7 p 0.033; GLX seed 10 p 0.010): binomial P(>= 3 | 22, 0.05) ~ 0.10, so within
+chance but possibly slightly anti-conservative -> Gate S significance uses the day-level sign-flip placebo (section 8),
+with the bootstrap p reported. Planted signal: recovered with its sign by M_full in both models (final configuration
+re-run: scratch/msm/dir/harness_planted_final_20261130.log); in RTH the planted input (c10_r0.5_leg) is collinear with
+momentum, so M_mom recovers it too (the planted check does not separate new inputs from momentum in RTH; it does in
+Globex: M_full +0.20 vs M_mom +0.07).
+
 ## 5. Statistics
 
 S1 = mean of side x D / 2 over fires, D = (dL - dS) / (2u) (risk units), uniqueness-weighted, 1-day block bootstrap
@@ -59,8 +70,8 @@ explore.
 
 Window per section 9 choice 1. The same monthly walk-forward continued through the window (training on earlier months
 of the window is part of the same single look). Sessions without ES ticks (scratch/msm/dir/es_missing_sealed.txt) are
-excluded from the primary and reported separately. PASS iff: S1 > 0 with one-sided p < 0.05 (Holm across D-RTH and
-D-GLX if both spend); S3 REALISTIC > 0; S1 > 0 in both halves and on up and down sessions; S1 > 0 without the 5 best
+excluded from the primary and reported separately. PASS iff: S1 > 0 with one-sided p < 0.05 from a day-level sign-flip placebo of D (Rademacher, >= 500 draws
+on the frozen walk-forward predictions; Holm across D-RTH and D-GLX if both spend; bootstrap p reported); S3 REALISTIC > 0; S1 > 0 in both halves and on up and down sessions; S1 > 0 without the 5 best
 days. Then a registered forward confirmation (harm-only at 60 sessions, decision at 120-250), hr-031, the user's go.
 
 ## 9. Open choices (user)
