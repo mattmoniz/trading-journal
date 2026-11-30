@@ -1,0 +1,111 @@
+{
+ "arms": [
+  {
+   "arm": "B0 (live today)",
+   "net": 857.55,
+   "trades": 842,
+   "max_dd": 10715.1,
+   "up_days": -7171.7,
+   "down_days": 8029.25,
+   "corr_nq": -0.55,
+   "dir_adjusted": -2189.56,
+   "vs_B0": 0.0,
+   "vs_B0_up": 0.0,
+   "vs_B0_down": 0.0,
+   "aug_sep": -6748.0,
+   "oct_nov": 5210.0
+  },
+  {
+   "arm": "A1 tell LONG unpaused (tell still exempt)",
+   "net": -1519.95,
+   "trades": 890,
+   "max_dd": 11037.6,
+   "up_days": -6975.2,
+   "down_days": 5455.25,
+   "corr_nq": -0.497,
+   "dir_adjusted": -4021.32,
+   "vs_B0": -2377.5,
+   "vs_B0_up": 196.5,
+   "vs_B0_down": -2574.0,
+   "aug_sep": -6748.0,
+   "oct_nov": 2832.0
+  },
+  {
+   "arm": "A2 tell both dirs under the day switch",
+   "net": 458.55,
+   "trades": 846,
+   "max_dd": 11108.1,
+   "up_days": -6969.2,
+   "down_days": 7427.75,
+   "corr_nq": -0.544,
+   "dir_adjusted": -2520.55,
+   "vs_B0": -399.0,
+   "vs_B0_up": 202.5,
+   "vs_B0_down": -601.5,
+   "aug_sep": -6748.0,
+   "oct_nov": 4811.0
+  },
+  {
+   "arm": "A3 OVN LONG back (under switch)",
+   "net": -1769.45,
+   "trades": 844,
+   "max_dd": 10715.1,
+   "up_days": -7744.7,
+   "down_days": 5975.25,
+   "corr_nq": -0.546,
+   "dir_adjusted": -4809.89,
+   "vs_B0": -2627.0,
+   "vs_B0_up": -573.0,
+   "vs_B0_down": -2054.0,
+   "aug_sep": -6748.0,
+   "oct_nov": 2583.0
+  },
+  {
+   "arm": "A4 A1 + A3",
+   "net": -4146.95,
+   "trades": 892,
+   "max_dd": 11037.6,
+   "up_days": -7548.2,
+   "down_days": 3401.25,
+   "corr_nq": -0.488,
+   "dir_adjusted": -6641.64,
+   "vs_B0": -5004.5,
+   "vs_B0_up": -376.5,
+   "vs_B0_down": -4628.0,
+   "aug_sep": -6748.0,
+   "oct_nov": 205.0
+  },
+  {
+   "arm": "A5 A2 + A3 (fully direction-neutral)",
+   "net": -4233.95,
+   "trades": 834,
+   "max_dd": 11108.1,
+   "up_days": -7958.7,
+   "down_days": 3724.75,
+   "corr_nq": -0.514,
+   "dir_adjusted": -7114.73,
+   "vs_B0": -5091.5,
+   "vs_B0_up": -787.0,
+   "vs_B0_down": -4304.5,
+   "aug_sep": -6748.0,
+   "oct_nov": 118.0
+  }
+ ],
+ "switch_lag": {
+  "bench_to_back_on_sessions": {
+   "n": 15,
+   "median": 29.0,
+   "p25": 9.0,
+   "p75": 46.0
+  },
+  "active_days_benched_before_back_on": {
+   "median": 14.0
+  },
+  "on_to_bench_sessions": {
+   "n": 46,
+   "median": 14.0,
+   "p25": 8.25,
+   "p75": 20.75
+  }
+ }
+}
