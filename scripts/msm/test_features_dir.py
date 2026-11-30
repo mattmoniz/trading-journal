@@ -32,14 +32,15 @@ class TestZigzag(unittest.TestCase):
         snap = z.snapshot(105.5, 1.0, 11 * 60)
         self.assertAlmostEqual(snap['dist_sh'], 0.5)
         self.assertIsNone(z.psh)
-        self.assertTrue(np.isnan(snap['hh']))   # only one confirmed high so far
-        self.assertEqual(snap['ll'], 0.0)   # 101 is a HIGHER low than 100
+        self.assertTrue(np.isnan(snap['hhll']))   # only one confirmed high so far, so hh is undefined
+        self.assertAlmostEqual(snap['dd_leg'], -0.5)   # 105.5 vs the up leg's running max 106
+        self.assertAlmostEqual(snap['leg'], 4.5)       # 105.5 vs the last confirmed swing (low 101)
 
 
 class TestPrefix(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.ev = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'events', 'events_rth.parquet'), columns=['date', 'dec_sec'])
+        cls.ev = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'events', 'events_rth.parquet'), columns=['date', 'dec_sec', 'sigma', 'close'])
         cls.full = pd.read_parquet(os.path.join(store.ROOT, 'scratch', 'msm', 'features', 'dir_new_rth.parquet'))
         cls.mn, cls.sig, cls.era_to = FD.load_inputs('')
 
@@ -49,7 +50,9 @@ class TestPrefix(unittest.TestCase):
         va_map = FD.load_va_map(self.era_to)
         va_dates = sorted(va_map)
         cols_sw = [c for c in self.full.columns if c.startswith('c10_')]
-        cols_st = [c for c in self.full.columns if c.startswith('c9_')]
+        cols_st = [c for c in self.full.columns if c.startswith(('c9_', 'c11_'))]
+        last_rth = self.mn[(self.mn.sec >= store.RTH_OPEN_S) & (self.mn.sec < store.RTH_CLOSE_S)].groupby('date').agg(c=('c', 'last'), code=('code', 'first'))
+        dl = list(last_rth.index)
         bad = []
         for i in idx:
             d, dec = self.ev.date.iloc[i], int(self.ev.dec_sec.iloc[i])
@@ -60,6 +63,10 @@ class TestPrefix(unittest.TestCase):
             sw = FD.swing_features(mn_p, sig_p, np.array([T]), np.array([0]))[0]
             bars = FD.day_bars_from_minutes(mn_p[mn_p.date == d].sort_values('sec'), d)
             st = FD.state_features(bars, FD.VA.get_prior_va(va_map, va_dates, d), d, dec, 'RTH')
+            k = dl.index(d)
+            pc = float(last_rth.c.iloc[k - 1]) if k >= 1 and last_rth.code.iloc[k - 1] == last_rth.code.iloc[k] else np.nan
+            u = float(self.ev.sigma.iloc[i] * np.sqrt(60) * self.ev.close.iloc[i])
+            st.update(FD.c11_features(mn_p[mn_p.date == d].sort_values('sec'), dec, 'RTH', u, pc))
             row = self.full[(self.full.date == d) & (self.full.dec_sec == self.ev.dec_sec.iloc[i])].iloc[0]
             for c in cols_sw:
                 a, b = sw[c], row[c]
@@ -75,10 +82,11 @@ class TestPrefix(unittest.TestCase):
         vix = FD.load_vix(self.era_to)
         ds, vs = vix['VIX']
         d = '2024-08-06'   # the day after the 2024-08-05 VIX spike: must read 08-05's close, not 08-06's
-        f = FD.vix_features([d], vix)[d]
-        k = int(np.searchsorted(ds, d, side='left')) - 1
-        self.assertEqual(ds[k], '2024-08-05')
-        self.assertEqual(f['c8_vix'], vs[k])
+        tab = pd.DataFrame({s: pd.Series(vix[s][1], index=vix[s][0]) for s in FD.VIX_SYMS}).sort_index()
+        f1 = FD.vix_features([d], vix, lag=1)[d]
+        f2 = FD.vix_features([d], vix, lag=2)[d]
+        self.assertAlmostEqual(f1['c8_vix9d_vix'], tab.loc['2024-08-05', 'VIX9D'] / tab.loc['2024-08-05', 'VIX'])   # RTH: prior day
+        self.assertAlmostEqual(f2['c8_vix9d_vix'], tab.loc['2024-08-02', 'VIX9D'] / tab.loc['2024-08-02', 'VIX'])   # Globex: one more session back
 
 
 class TestGlobexPrefix(unittest.TestCase):
