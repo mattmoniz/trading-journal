@@ -1,8 +1,10 @@
-# Pre-registration DRAFT (NOT FROZEN): setup-free direction models D-RTH and D-GLX (2026-11-30)
+# Pre-registration (FROZEN 2026-11-30): setup-free direction models D-RTH and D-GLX (2026-11-30)
 
-Status: DRAFT. Code review done (scratch/opus_review_direction_build.md: inputs causal by 2,420 scramble checks, mirror
-classes exact by 2,574 reflection checks; MF-1 / MF-2 and SF-1..SF-7 applied in eval_dir v2, commit b2e15961). Frozen only
-after (a) the v2 harness passes (section 5a), (b) the user's two choices (section 9). Freezing = `eval_dir.py --freeze`
+Status: FROZEN 2026-11-30 after the user's choices (section 9: Gate S on the sealed year alone; no drift arm). The hashes
+of this file, the code and the inputs are in scratch/msm/dir/prereg_freeze.json; results go to OPEN_THREADS, the claims
+and the register row, never into this file (an edit here voids the counted mode). Code review done (scratch/opus_review_direction_build.md: inputs causal by 2,420 scramble checks, mirror
+classes exact by 2,574 reflection checks; MF-1 / MF-2 and SF-1..SF-7 applied in eval_dir v2, commit b2e15961). Both freeze
+conditions are met: (a) the v2 harness passed (section 5a), (b) the user's two choices (section 9). Freezing = `eval_dir.py --freeze`
 writes scratch/msm/dir/prereg_freeze.json with the sha256 of this prereg, the git commit, every code file the run uses
 and every explore input file; sealed inputs are added by `--freeze-add sealed` after the frozen code builds them. The
 counted mode verifies all of them and a clean scripts/msm before it logs the look, and refuses otherwise. No outcome label of either model
@@ -85,7 +87,7 @@ and with s_pdc equal those of the Gate A walk-forward scores on explore.
 
 ## 8. Gate S (the decisive single spend; only for a model that passed A and B)
 
-Window per section 9 choice 1. The same monthly walk-forward continued through the window (training on earlier months
+Window: the sealed year 2025-05-17..2026-06-14 alone (section 9 choice 1). The same monthly walk-forward continued through the window (training on earlier months
 of the window is part of the same single look). Sessions whose ES ticks are missing (RTH: the session's own ES file;
 Globex: also the evening file) are excluded from training AND evaluation (C6 would be NaN, never seen in training;
 eval_dir.es_missing_sessions; explore has none; the sealed tick-file list is scratch/msm/dir/es_missing_sealed.txt). PASS iff: S1 > 0 with one-sided p < 0.05 from the day-level sign-flip placebo (each fire day's a_d multiplied by an
@@ -93,13 +95,32 @@ independent Rademacher sign, 10,000 draws, seed 642, p = (1 + #{S1* >= S1}) / 10
 Holm across D-RTH and D-GLX if both spend, `eval_dir.py --holm`; bootstrap p and 5-day block CI reported); S3 REALISTIC > 0; S1 > 0 in both halves and on up and down sessions; S1 > 0 without the 5 best
 days. Then a registered forward confirmation (harm-only at 60 sessions, decision at 120-250), hr-031, the user's go.
 
-## 9. Open choices (user)
+## 9. User choices (resolved 2026-11-30)
 
-1. Gate S window: the sealed year 2025-05-17..2026-06-14 alone, OR the sealed year + the first 120 forward sessions
-   (from 2026-11-18) in one registered read.
-2. Overnight drift arm (clock x sign of the prior RTH return, no mirror; judged on S2 vs the causal long share): yes / no.
-   (The critique's A6 is this arm. It is opt-in because it takes direction from a prior return, which the user has said
-   they distrust for direction; it is not built unless the user says yes.)
+1. Gate S window: **the sealed year 2025-05-17..2026-06-14 alone** (user: "Just do the reserve year"). Not chosen: the
+   sealed year + the first 120 forward sessions. Stated power cost (rough, scaled from the v2 weak-planted harness:
+   4 of 5 detected on 433 explore walk-forward sessions): ~239 usable sealed RTH sessions (269 minus 30 ES-missing) give
+   roughly a 6-in-10 chance to detect an edge of the weak-planted size, vs ~7 in 10 with the forward sessions added. A
+   Gate S fail is therefore "not shown at this power", parked, and re-testable on forward sessions under a new prereg.
+   The forward sessions from 2026-11-18 remain the forward confirmation after a Gate S pass.
+2. Overnight drift arm: **no** (opt-in, not chosen; not built). The Holm family stays D-RTH + D-GLX.
+
+## 9a. Changes after the v2 harness, before the freeze (commit 939be65a; no label read)
+
+- The sealed RTH frame's Hawkes / KDE input was a 2025-05-19..2026-11-17 live file (no explore dates, so the sealed
+  walk-forward could not train on explore rows; 233 sealed-window events missing). Now: the explore file + a
+  sealed-window build of the same features_h2.py (a rebuilt explore week matched the stored file exactly, 193 of 193
+  rows, 43 columns). The explore frame is unchanged (20,257 rows, 501 sessions, re-checked).
+- The freeze now pins every module the run imports and every input builder (adds eval_head1, features, features2,
+  features_h2, features_2g, labels_h2, deflated_sharpe), and the clean check covers all of them.
+- Sealed inputs built outcome-blind by that code (scratch/msm/dir/build_sealed_20261130.log); on every explore date the
+  seven sealed-tag files equal the explore files row for row and value for value (causal). Sealed DRY of the counted path
+  on synthetic labels (2026-11-30 07:15-07:25): RTH 28,638 / 28,638 rows joined, 713 sessions (28 excluded); GLX
+  53,787 / 53,787, 707 sessions (83 excluded); walk-forward through 2026-06; every Gate S field computed.
+- ES gap: ES ticks are missing 2025-12-21..2026-02-28 except 2026-01-21 / 01-30 (the ESH26 contract is absent from the
+  Sierra data folder), so those sessions drop under the section 8 rule (GLX has no January 2026 session). Contingency,
+  stated now: if ESH26 ticks are added BEFORE `--freeze-add sealed`, the sealed inputs are rebuilt outcome-blind and
+  those sessions count under the same rule; after `--freeze-add sealed` nothing changes.
 
 ## 10. Ledger, claims, register (co-023; filled at the freeze)
 
