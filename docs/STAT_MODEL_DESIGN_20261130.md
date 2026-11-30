@@ -179,3 +179,29 @@ So the **primary product is the model's own signals**, not today's setups:
 - **"Keep what works" in section 9.3 refers to mechanics only:** how two simultaneous signals are resolved (one position; the tested priority unless a better one is proven) and no per-trade on/off flipping. It does not mean keeping today's setups.
 - **The honest prior, stated:** setup-free direction models were tried here on about two years of data and did not pass (D-RTH Gate A, D-GLX sealed look 650, MSM H60 Gate A, row 218). Ten years of ticks with order flow, a live state engine and cost-aware rules is a fairer, stronger test, not a guaranteed win. The model reports what it finds either way.
 - **Order of work unchanged at the start** (data -> two no-outcome checks -> frozen hypothesis log). The B0 backward run stays as a quick benchmark answer ("how would today's Sim1 have done since 2016"), not as the model's base.
+
+## 11. Revision 3: the core engine, as the literature builds it (user direction 2026-11-30)
+
+User: "I just want a model that fires on statistics, just like the financial literature suggests ... with no sight towards the rest of the models ... shoot and fire, stop, use all the math behind it to make decisions, make its own decision tree based on how it builds."
+
+**Standalone.** The model is independent of every other model in this app. It takes nothing from B0, the setups, or the other gates. Other models appear only at the very end, as a scoreboard comparison on the forward hold-out.
+
+**The engine (López de Prado 2018, *Advances in Financial Machine Learning*, chs. 2-7; the spec's Appendix B.7):**
+
+1. **When to look (event sampling).** The model does not evaluate every minute blindly. A symmetric CUSUM filter on price, in ADR units, raises an event when the market has moved enough to matter (AFML ch. 2.5). It does the same for an order-flow imbalance event and a state change (speed surprise, shape flip). Each event is a decision point.
+2. **What it sees (features).** At each event: the full Layer A state (speed surprise, expected size and its live revision, shape incl. "not formed yet", pressure from aggressor delta and large trades, ES vs NQ, VIX-family readings, news distance, session phase, distance to levels in ADR units). All are causal, scale-free and computed identically in history and live.
+3. **What it learns (labels).** For every event, both directions get triple-barrier labels: profit barrier, stop barrier and time barrier, in ADR units (AFML ch. 3). Fills are simulated on ticks from bar close, net of today's cost. A small pre-registered menu of barrier widths and horizons (e.g. 3 × 3) lets the model learn which trade shape fits which state.
+4. **How it decides (its own decision tree).** Gradient-boosted decision trees learn from those features the expected net R of going long, going short, or doing nothing, per barrier shape. The trees ARE the model's decision tree: it builds its own splits ("if speed surprise is high, shape is expanding up and buyers are pressing, then long with the wide barrier"). A plain logistic / linear model is fit alongside as the literature's simple baseline; the trees must beat it.
+5. **How it fires.** At an event, it fires the direction and barrier shape with the highest expected net R, if the out-of-sample-calibrated probability that it beats zero clears the threshold (section 3, chosen by the pass race). The stop and target are the barriers it chose. One position at a time, 1 MNQ, with the hard limits always on.
+6. **How it is kept honest (AFML chs. 7, 8, 11-14):**
+   - purged and embargoed walk-forward cross-validation, so no label leaks across the train / test boundary;
+   - sample weights for overlapping labels (AFML ch. 4);
+   - feature importance (MDA / SHAP), so we can see what it learned;
+   - probability of backtest overfitting and deflated Sharpe, reported;
+   - walk-forward 2016-22, then SEEN 2023-26, then the blind forward hold-out;
+   - beats the same-direction random baseline, a direction placebo and the linear baseline.
+7. **How it keeps learning.** It retrains on a fixed schedule (pre-registered, e.g. monthly, expanding window). Each retrain is a new frozen version, shadow-scored before it replaces the old one (no optional stopping, cv-006).
+
+**Where everything else in this design fits:** Layer A = the feature set (item 2). The broad screen and the user's reads become features or event types the trees can use, not hand-wired rules. The hierarchical regression (section 9.1) becomes the linear baseline (item 4). Today's setups are not used. The honest prior (ML meta-labels and direction models did not pass here on ~2 years) is a reason for the purged walk-forward, not a reason to hold back.
+
+**Order of work:** download -> causal roll + tick store + bars -> the two no-outcome checks (cost vs barrier width, events per year per session) -> features + events + triple-barrier labels built and parity-tested -> prereg frozen (features, barrier menu, CV scheme, threshold rule) -> train / walk-forward -> results page -> forward shadow.
