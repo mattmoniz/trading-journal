@@ -1,8 +1,9 @@
 """Globex trade labels for D-GLX (docs/DIRECTION_MODELS_RTH_GLX_PLAN_20261130.md section 5). Same code as every msm label
-(labels.trade_label / labels.excursions, hr-022) with rth=False (Globex slippage band in fills.Band), H = 60 only,
+(labels.trade_label / labels.excursions, hr-022) with rth=False (Globex slippage band in fills.Band), H 120 (primary) and 60,
 stop 1u, targets k in labels.TARGETS, both sides, REALISTIC and STRESS. u = sigma_t x sqrt(60) x close.
 Sessions with the evening missing or after a contract roll are SKIPPED (no label rows); a window that would pass the
-session close is impossible by construction (decisions end 08:20, barrier 09:20).
+session close is impossible by construction (decisions end 06:25, barrier 08:25). u{H} (points) is stored so S1 can be
+measured in risk units (Opus critique M5).
 Building labels is not reading them: this prints counts only. Every script that READS these columns logs a ledger
 look first (hr-023).
 Usage: scratch/.venv/bin/python scripts/msm/labels_glx.py [--tag ''] [--workers 4] -> scratch/msm/dir/labels_glx{tag}.parquet"""
@@ -20,7 +21,7 @@ import store  # noqa: E402
 from fills import REALISTIC, STRESS  # noqa: E402
 from labels import TARGETS, excursions, trade_label  # noqa: E402
 
-H = 60
+HS = (120, 60)   # 120 = D-GLX primary (Opus critique S4), 60 reported for comparability with D-RTH
 SIDES = ((1, 'L'), (-1, 'S'))
 
 
@@ -33,17 +34,19 @@ def labels_for(args):
     out = []
     for t, kind, sigma, close in evs:
         row = dict(date=d, dec_sec=t, kind=kind)
-        u = sigma * np.sqrt(H) * close
-        for band in (REALISTIC, STRESS):
-            for k in TARGETS:
-                for side, nm in SIDES:
-                    r = trade_label(sec, px, t, H, u, side, k, band, False)
-                    c = f'{band.name[0]}{H}_{int(k)}{nm}'
-                    row['d_' + c] = r['dollars'] if r else np.nan
-                    row['o_' + c] = r['outcome'] if r else np.nan
-        for side, nm in SIDES:
-            e = excursions(sec, px, t, H, u, side, REALISTIC)
-            row[f'mfe_{H}{nm}'], row[f'mae_{H}{nm}'] = e if e else (np.nan, np.nan)
+        for H in HS:
+            u = sigma * np.sqrt(H) * close
+            row[f'u{H}'] = u
+            for band in (REALISTIC, STRESS):
+                for k in TARGETS:
+                    for side, nm in SIDES:
+                        r = trade_label(sec, px, t, H, u, side, k, band, False)
+                        c = f'{band.name[0]}{H}_{int(k)}{nm}'
+                        row['d_' + c] = r['dollars'] if r else np.nan
+                        row['o_' + c] = r['outcome'] if r else np.nan
+            for side, nm in SIDES:
+                e = excursions(sec, px, t, H, u, side, REALISTIC)
+                row[f'mfe_{H}{nm}'], row[f'mae_{H}{nm}'] = e if e else (np.nan, np.nan)
         out.append(row)
     return out
 
