@@ -151,7 +151,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - New `acd.js` logic goes to `server/services/`, not inline (user directive 2026-09-05 after acd.js crept past 14,000 lines). (cv-053)
 - Monolith files get an automatic non-blocking nudge (`.claude/hooks/post-edit-filesize.sh`, median+MAD against sibling files), not a fixed line limit. (cv-054)
 - WEEKLY_OPEN no-trade window: `detectGlobexSetup()` nulls `WEEKLY_OPEN` from Sunday 6PM ET level-set until Monday 9:30AM ET RTH open (user rule 2026-09-08). (cv-055)
-- Globex no-trade-at-open window: `detectGlobexSetup()` returns null for the first 30 minutes (6:00-6:29:59 PM ET) after the 6PM open, every day. (cv-056)
+- Globex 6:00-6:29:59 PM ET no-trade window covers `detectGlobexSetup()` level fades ONLY; standalone detectors are exempt on purpose (2026-11-29). (cv-056)
 - RTH-open dead zone 9:30:00-9:34:59 ET: `isInRthOpenDeadZone()` (`acdShared.js`) blocks new entries (user directive 2026-09-25; those fires were -$20 to -$34/trade). (cv-057)
 - No-new-entries dead zone 4:00-6:00 PM ET: `runSetupDetection()` skips every new RTH candidate insert at every insert site, so no row is written. (cv-058)
 - Server-autonomous detection: `server/index.js` polls `/api/acd/setup-detection` every 15s across the full Globex week (excluding the 5-6PM ET gap), independent of any open browser. (cv-059)

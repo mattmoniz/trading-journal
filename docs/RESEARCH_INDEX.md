@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-281 documents · 579 looks since 2026-10-25 · 1567 claims since 2026-10-25
+281 documents · 580 looks since 2026-10-25 · 1568 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1680,3 +1680,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #621 2026-11-27 `opus_edge_review_20261127` (EXPLORE, 110 tests) prereg: none (exploration; proposals only); script: /tmp/claude-1000/opus_edge/; claim: none
 - #629 2026-11-29 `j160_regime_ml_20261129` (EXPLORE, 2 tests) prereg: docs/J160_REGIME_MODEL_INPUTS_PLAN_20261127.md; script: scripts/fire_sim/j160_regime_ml.py; claim: none
 - #630 2026-11-29 `j162_review_20261129` (EXPLORE, 16 tests) prereg: scripts/hydrogen_queue/job_J162_review_queue_20261129.md; script: scripts/fire_sim/* (re-run) + scratchpad checks; claim: none
+- #638 2026-11-29 `globex_open_window_recheck_20261129` (EXPLORE, 1 tests) prereg: docs/CLAUDE_MD_ARCHIVE/conventions.md#cv-056; script: inline psql + scratchpad open_window_ci.py; claim: none
