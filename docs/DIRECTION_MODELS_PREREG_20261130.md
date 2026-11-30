@@ -51,6 +51,12 @@ v2 (after eval_dir v2; scratch/msm/dir/harness_v2_20261130.log): DRY run of the 
 real schema; PATH NULL (a per-session minute random walk with the real sigma path, D at the real event times, so the
 real window overlap is kept), 10 seeds per model, requirement >= 9 of 10 CIs cover 0 (cv-120); WEAK planted (0.06 x the
 input, near the MDE), 5 seeds per model, reported as the power of Gate A; planted and iid noise re-run on the final build.
+v2 RESULT (2026-11-30 05:15-06:46): DRY counted path joined 20,257 / 20,257 RTH and 37,771 / 37,771 GLX rows (29 GLX
+sessions excluded by the data rules), every gate field computed. PATH NULL: M_full CI excluded 0 in 0 of 10 (RTH) and
+1 of 10 (GLX) -> PASS (>= 9 of 10); M_mom (reference arm) 2 of 10 / 1 of 10. WEAK planted (u-S1 ~0.03-0.05): M_full
+detected 4 of 5 (RTH) and 5 of 5 (GLX), i.e. power ~0.8-1.0 at that size on explore (in RTH M_mom also detects it: the
+planted input is collinear with momentum). Sign-flip p tracks the bootstrap p in every draw. Planted / iid noise on
+the final build: recovered / covered. HARNESS PASSED; the remaining freeze blockers are the user's two choices.
 
 ## 5. Statistics
 
