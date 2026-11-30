@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-281 documents · 580 looks since 2026-10-25 · 1568 claims since 2026-10-25
+282 documents · 584 looks since 2026-10-25 · 1572 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1531,6 +1531,11 @@ OVN orderflow by overnight regime: FORWARD-only prereg (2026-11-29, frozen)
 - Claims (1):
   - `ovn_by_regime_20261129` [forward_registered / PROVISIONAL]: OVN orderflow by overnight va_ib regime (prereg docs/OVN_BY_REGIME_FORWARD_PREREG_20261129.md, row 213) registered FORWARD-only 2026-11-29 (look 632): post hoc J119 EXPANSION +273 (38) vs BALANCE +44.9 (27)/trade, cannot confirm i
 
+## REGIME_REENTRY_PREREG_20261129
+Regime re-entry for the S2 day switch: pre-registration (2026-11-29)
+- Looks (1): #642 regime_reentry_20261129 (EXPLORE, 3 tests, 2026-11-29)
+- Claims: none recorded against this doc
+
 ## REGIME_ROUTER_PREREG_20261129
 Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
 - Looks (1): #627 regime_router_20261129 (EXPLORE, 1 tests, 2026-11-29)
@@ -1681,3 +1686,6 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #629 2026-11-29 `j160_regime_ml_20261129` (EXPLORE, 2 tests) prereg: docs/J160_REGIME_MODEL_INPUTS_PLAN_20261127.md; script: scripts/fire_sim/j160_regime_ml.py; claim: none
 - #630 2026-11-29 `j162_review_20261129` (EXPLORE, 16 tests) prereg: scripts/hydrogen_queue/job_J162_review_queue_20261129.md; script: scripts/fire_sim/* (re-run) + scratchpad checks; claim: none
 - #638 2026-11-29 `globex_open_window_recheck_20261129` (EXPLORE, 1 tests) prereg: docs/CLAUDE_MD_ARCHIVE/conventions.md#cv-056; script: inline psql + scratchpad open_window_ci.py; claim: none
+- #639 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 6 tests) prereg: none; script: scratch/b0_beta_rederive_20261129.py; claim: b0_short_beta_rederive_20261129
+- #640 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 2 tests) prereg: none; script: scratch/rescore_live_changes_updown_20261129.py; claim: live_changes_updown_split_20261129
+- #641 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 6 tests) prereg: none; script: scratch/direction_neutral_arms_20261129.py; claim: direction_neutral_arms_20261129
