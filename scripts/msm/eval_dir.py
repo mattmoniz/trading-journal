@@ -99,9 +99,12 @@ PLANT = {'RTH': 'c10_r0.5_leg', 'GLX': 'c9_fdiff30'}             # harness: a NE
 PLANT_COEF = {'planted': 0.3, 'weak': 0.06}                       # weak ~ the explore MDE scale (Opus review SF-3b)
 N_FLIP = 10000
 N_TRIALS_PRIOR = 120                                              # cumulative explore 60-min direction trials before this family (critique S11)
-CODE_FILES = ['scripts/msm/eval_dir.py', 'scripts/msm/eval_head2.py', 'scripts/msm/cv.py', 'scripts/msm/labels.py', 'scripts/msm/fills.py',
-              'scripts/msm/features_dir.py', 'scripts/msm/features_glx.py', 'scripts/msm/events.py', 'scripts/msm/events_glx.py',
-              'scripts/msm/seasonal_u.py', 'scripts/msm/labels_glx.py', 'scripts/msm/store.py', 'scripts/fire_sim/va_ib_regime.py']
+CODE_FILES = ['scripts/msm/eval_dir.py', 'scripts/msm/eval_head2.py', 'scripts/msm/eval_head1.py', 'scripts/msm/cv.py', 'scripts/msm/labels.py',
+              'scripts/msm/fills.py', 'scripts/msm/features.py', 'scripts/msm/features2.py', 'scripts/msm/features_h2.py',
+              'scripts/msm/features_2g.py', 'scripts/msm/features_dir.py', 'scripts/msm/features_glx.py', 'scripts/msm/events.py',
+              'scripts/msm/events_glx.py', 'scripts/msm/seasonal_u.py', 'scripts/msm/labels_glx.py', 'scripts/msm/labels_h2.py',
+              'scripts/msm/store.py', 'scripts/fire_sim/va_ib_regime.py', 'scripts/ml_meta_labeling/deflated_sharpe.py']
+# every module the run imports AND every builder of an input file (features2 / features_h2 / labels_h2 build the RTH inputs)
 
 
 def _p(*a):
@@ -113,8 +116,9 @@ def input_files(model, window):
     if model == 'RTH':
         fs = [_p('scratch', 'msm', 'events', f'events_rth{t}.parquet'), _p('scratch', 'msm', 'features', f'head1_rth{t}.parquet'),
               _p('scratch', 'msm', 'features', f'step2_rth{t}.parquet'), _p('scratch', 'msm', 'features', f'step2_sf_rth{t}.parquet'),
-              _p('scratch', 'msm', 'head2', 'features_h2_sf_rth.parquet' if not t else 'features_h2_sf_rth_live_2025-05-17_2026-11-17.parquet'),
-              _p('scratch', 'msm', 'features', f'dir_new_rth{t}.parquet')]
+              _p('scratch', 'msm', 'features', f'dir_new_rth{t}.parquet'), _p('scratch', 'msm', 'head2', 'features_h2_sf_rth.parquet')]
+        if t:   # the sealed walk-forward trains on explore rows too: explore Hawkes / KDE file + the sealed-window build of the SAME code
+            fs.append(_p('scratch', 'msm', 'head2', 'features_h2_sf_rth_sealed_2025-05-17_2026-06-14.parquet'))
         lab = _p('scratch', 'msm', 'head2', f'labels_h2_rth{t}.parquet')
     else:
         fs = [_p('scratch', 'msm', 'events', f'events_glx{t}.parquet'), _p('scratch', 'msm', 'features', f'dir_glx{t}.parquet'),
@@ -148,8 +152,9 @@ def load_frame(model, window):
         ev = ev[(ev.date >= '2023-03-07') & (ev.date <= W['era_to'])]
         bad, unsafe, roll, thin = E1.exclusions(mn)
         ev = ev[~ev.date.isin(bad | unsafe | roll | thin)]
-        f1, f2, f2sf, fh = (pd.read_parquet(f) for f in fs[1:5])
-        fn = pd.read_parquet(fs[5]).drop_duplicates(['date', 'dec_sec'])
+        f1, f2, f2sf = (pd.read_parquet(f) for f in fs[1:4])
+        fn = pd.read_parquet(fs[4]).drop_duplicates(['date', 'dec_sec'])
+        fh = pd.concat([pd.read_parquet(f) for f in fs[5:-1]], ignore_index=True)   # Hawkes / KDE: explore (+ sealed window)
         df = ev[['date', 'dec_sec', 'kind', 'sigma', 'close']].merge(f1, on=['date', 'dec_sec', 'kind']).merge(f2, on=['date', 'dec_sec']) \
             .merge(f2sf, on=['date', 'dec_sec']).merge(fh.drop_duplicates(['date', 'dec_sec']), on=['date', 'dec_sec']).merge(fn, on=['date', 'dec_sec'])
         lib, mom = [c for c in EH.FLOW_ES_SF] + NEW_RTH, EH.MOM
@@ -293,7 +298,7 @@ def _rel(path):
 
 
 def msm_clean():
-    return subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', 'scripts/msm', 'scripts/fire_sim/va_ib_regime.py'], cwd=ROOT).returncode == 0
+    return subprocess.run(['git', 'diff', '--quiet', 'HEAD', '--', 'scripts/msm'] + CODE_FILES, cwd=ROOT).returncode == 0
 
 
 def write_freeze(prereg, add_window=None):
