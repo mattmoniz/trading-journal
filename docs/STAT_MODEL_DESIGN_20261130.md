@@ -1,0 +1,135 @@
+# Statistical Edge Model — Design (2026-11-30)
+
+Spec `docs/NQ_TRADING_SPEC.md` · plan + revisions `docs/NQ_STAT_MODEL_PHASE0_AUDIT_20261130.md` (sections 6, 8, 9) · register row 226.
+Status: DESIGN, for Opus xhigh review before code. Nothing here is live.
+
+## 0. In plain words
+
+The model does four things, all the time, in RTH and Globex:
+
+1. **Reads the market as it is, live.** Every minute it answers: how fast is it moving compared with normal for this time of day? How big is today likely to be? Is it balancing or expanding, and which way? Who is pushing (buyers or sellers, NQ or ES)? Is news near? A fast day is recognized while it is fast, not after the close.
+2. **Watches for setups.** A setup is a defined trigger: today's Sim1 families, plus whatever survives the broad screen and the order-flow tests.
+3. **Decides each fire by the odds in the current state.** When a setup fires, it looks up how that setup has done in states like this one (10 years, shrunk toward its overall record so thin cells do not swing it), subtracts today's costs, and decides take or paper. The same fade can be a take on a slow balance day and a paper trade on a fast expansion day.
+4. **Keeps learning.** Every finished trade, real or paper, updates those odds. An edge that breaks gets benched automatically, and comes back when its paper record recovers.
+
+Every past idea in this app that was worth something has a defined place in it (section 7).
+
+## 1. Layer A: the live Market State Engine
+
+Runs every minute (bar close, cv-118), RTH and Globex, from ticks and minute bars. Every reading is **relative to the recent past**: a percentile against a rolling window of the same time of day (hr-003; memory "watcher readings relative to the recent past"). There are no fixed point thresholds, so 2016 (NQ ~5,000) and today (~27,000) read alike.
+
+| State dimension | What it measures (live) | Inputs | Evidence from this app |
+|---|---|---|---|
+| **Speed** (fast / normal / slow, right now) | realized range and volume of the last 5 / 15 / 30 min vs the same clock time over the prior 20-60 sessions | minute bars, ticks | volatility clock (row 194/198, live watcher J117); MSM Head 1 activity passed its sealed look (activity, not direction) |
+| **Expected day size** (set before the open, revised live) | expected RTH range from VIX1D/VIX, VIX trend, overnight range and rotation count, gap; revised by the IB range and range-so-far vs the expectation | daily VIX family (scratch/iv), overnight bars | CONFIRMED: VIX1D/VIX top tercile -> RTH range +25% explore / +31% sealed; CONFIRMED: overnight rotation count predicts RTH range (weekly recalibrated); IB range predicts the remainder; forecast arc: persistence + clock is the baseline to beat |
+| **Shape** (balance or expansion, which side) | open inside / outside overnight value; IB extension; one-time-framing; higher-low grind in a quiet tape | profile (computeProfile convention), swing structure | CONFIRMED: ODTE ORB only works in EXPANSION (sealed pass); lead: open outside overnight value = trend day (row 94); grind-up leaning, replicated on ES (rows 221-225); watcher DRIVE state at 11:00 vs final shape (lead) |
+| **Pressure** (who is pushing) | aggressor delta over 1 / 5 / 15 min as a percentile; delta vs price divergence; large-trade share; ES vs NQ move | ticks (buyer / seller side recorded 100% back to 2016, checked) | lead: ES's past move predicts NQ's next move at 1 s (row 196); pause anatomy fingerprint found (row 222); trade-flow cue leaning (row 223) |
+| **Context** | minutes to / from CPI, NFP, FOMC; session phase (Globex thirds, RTH open / lunch / close); distance to key levels in ADR units | calendars (2016-22 file + event_calendar), level computations | measured news windows (event_window_profile); levels are context, not setups (user 2026-11-18; CONFIRMED: named levels show no reaction beyond placebo levels) |
+
+Output each minute: a state vector, plus a plain label for the screen, e.g. `FAST · EXPANDING UP · buyers · CPI +12 min`. Every dimension is also logged with every fire (the spec's "decision snapshot"), whether used or not.
+
+**State buckets for decisions** are deliberately coarse, to keep enough trades per cell: speed (3) × shape (balance / expanding with / expanding against the trade's side) × session (RTH / Globex). Other dimensions enter through shrinkage or the later ML filter, not as more slices. These bucket dimensions are fixed **now**, before any discovery run, to avoid choosing them after seeing results.
+
+## 2. Layer B: the setup library (candidates)
+
+- **B0 families** (what Sim1 trades now): level fades (OR / IB / PD / VWAP), AMT tell, liquidity pull (vacuum), ODTE ORB, overnight order flow, Globex flush, stop sweep / failed sweep. Each is rewritten as a pure trigger and checked against live pre-gate triggers on 2023-26 (roll day ±1 excluded).
+- **Broad-screen survivors** (section 4): setup-free state -> forward-move cells that pass.
+- **Order-flow triggers** testable on 10 years: delta divergence at extremes, absorption (large opposite flow, price holds), stealth flow, pause-resume fingerprint.
+- **The user's reads**, as written hypotheses: grind-up; defended IB edge on balance days; busy morning -> bottom -> grind; falling-VIX calm = up.
+
+Each trigger is frozen as a formula before its first test. Families are pre-registered as primary × session × side.
+
+## 3. Layer C: the decision at each fire
+
+For setup `s` firing in state `x`:
+
+1. **Expected net R.** `mu(s, x)` = empirical-Bayes posterior mean of per-trade net R in that state cell, shrunk toward the setup's all-state mean, which in turn shrinks toward the family mean. Normal-normal model on net R (it models wins, losses and their sizes together, not a win rate alone). Day-blocked: same-day trades are collapsed to one observation per cell-day before estimation (cv-025); the parent excludes the cell itself (leave-one-out).
+2. **Uncertainty.** `P(edge > 0)` from the posterior, including uncertainty in costs.
+3. **Take or paper.** Take if `P(edge > 0) >= c`; otherwise paper. One threshold `c`, chosen by the pass-race simulation on the walk-forward and frozen before the SEEN replay. At 1 MNQ there is no half size.
+4. **Conflicts.** One position at a time (as live). When two fires coincide, the higher `mu` wins; the loser is papered.
+5. **Hard limits always on:** derived daily stop, news-window entry block, kill switch, stop on every trade, no new entries 16:00-18:00 ET.
+
+The fast / slow day answer comes from here: the state is live, so as a day turns fast and expanding, `mu` for fades in that state drops and they are papered from that minute, while breakout-type setups gain.
+
+**Later, only if something has passed:** an ML filter (gradient boosting on the full decision snapshot) that may override take / paper, adopted only if it beats the posterior out of sample.
+
+## 4. The broad screen (discovery of things nobody thought to test)
+
+On 2016-2022 only: for every coarse state cell (the section 1 dimensions at their coarse levels, plus time-of-day windows), measure the forward 15 / 30 / 60-min move in ADR units, long and short, against the same-direction random-time baseline. The number of cells is fixed in advance. Cells that pass BH-FDR become candidate setups ("in state X, go with / fade for N minutes") and must then pass the SEEN window and the forward hold-out like everything else.
+
+## 5. Learning loop
+
+- Every finished trade (real or paper) updates its cells nightly, using time decay with a half-life derived on the walk-forward, not hand-set.
+- **Change-point alarm:** one alarm per setup with a calibrated false-alarm rate. A break benches the setup to paper; it returns when its paper posterior crosses `c` again. Shadow outcomes are free, so no exploration bonus is needed.
+- Labels apply to every trade (win or loss): execution slippage vs model, state at entry vs 30 min later. Bad-execution trades of either sign feed the cost model, not the edge estimate.
+- Monthly re-discovery is informational only (cv-006); changes go through a pre-registered test.
+
+## 6. Testing (from plan revision 2, unchanged)
+
+Discovery 2016-22 walk-forward -> SEEN 2023 to the trigger freeze (rebuilt from .scid, labeled seen) -> forward blind hold-out from the day after the trigger freeze. Gates: BH (q 0.10) across families, then Romano-Wolf within a family, on daily net R with a block bootstrap (3-10 days); out-of-sample mean > 0; beats the same-direction random baseline and the direction placebo; no year above half the P&L. Fills on ticks with the fire_sim bands from bar close (STRESS until the sidecar's latency is measured). First result: B0's frozen roster on 2016-22.
+
+The live comparison with Sim1 is non-inferiority with stated power, run as shadow arms: Arm 1 = this decision layer over B0's ported candidates; Arm 2 = the full model.
+
+## 7. Every past idea, and its place in this model
+
+Sources: all 225 rows of `docs/IMPROVEMENT_REGISTER_20261104.md` and the `RESEARCH_CLAIM` ledger (read 2026-11-30). "Worth considering" = confirmed, a lead, leaning, or a powered-null whose mechanism still makes sense as an input. Most ideas here were tested on 2023-26 only, so they get a fresh, fair test on 2016-22: a past NOT SHOWN on two years is not a verdict on ten.
+
+### 7a. Inputs to the live Market State Engine (Layer A)
+
+| Idea (register row / claim) | Past result | Role here |
+|---|---|---|
+| VIX1D/VIX -> bigger day (`iv_0dte_vix1d_nq_20261124`, rows 163/170/171) | CONFIRMED (+25% explore, +31% sealed RTH range) | Expected day size (VIX1D 2022+; VIX9D / VIX / VXN term-structure stand-ins for 2016-22, checked on the overlap) |
+| Overnight rotation count -> RTH range (`overnight_rotation_count_predicts_rth_range`) | CONFIRMED, weekly recalibrated | Expected day size |
+| Overnight range / busy overnight -> RTH range (lead), IB range -> remainder | leads | Expected day size, live revision |
+| Volatility clock (rows 194, 198; J117 watcher) | live log-only; exits: don't replace the stop | Speed |
+| MSM Head 1 activity (sealed pass) | activity yes, direction no | Speed (activity forecast) |
+| Balance vs expansion, va_ib regime (rows 210-212) | CONFIRMED for ODTE (row 211); tell-only-in-balance failed confirmation | Shape |
+| Open outside overnight value = trend day (row 94) | LEAD, forward log live | Shape |
+| Watcher drive state at 11:00 vs final day shape | LEAD (descriptive) | Shape |
+| Grind-up, quiet tape higher lows (rows 221, 224, 225) | leaning; ES replicates; VIX-down split p 0.007 on ES | Shape + setup (7b) |
+| Opening gap and level-map density as a day regime (row 89) | WATCHING | Context |
+| Scheduled release days (rows 112, 115; event_window_profile) | measured windows; follow / fade after release: forward count | Context + news block |
+| NQ / ES second-by-second lead-lag (row 196) | LEAD (timing) | Pressure |
+| Time-of-day continuation vs reversal map (row 59) | OPEN | Context (session phase) |
+| Market-mechanics situation clusters (rows 200, 201) | 11 stable clusters found | Cross-check for the state buckets |
+| Day-level on / off ML (rows 180, 204) | CAN'T TELL YET (GBM lead) | Later ML filter input, not a gate |
+
+### 7b. Setup candidates (Layer B), each gets the 10-year test
+
+| Idea | Past result | Role here |
+|---|---|---|
+| ODTE ORB (rows 174, 186, 211, 214) | only in expansion: sealed PASS | B0 family; expansion state built in |
+| AMT tell (rows 1, 10-12, 46-48, 51, 62) | live, LONG paused; direction knowledge in doubt | B0 family, judged per state |
+| Liquidity pull / vacuum (rows 19-20, 28-29, 34-36, 65-111, 143, 147) | many variants NOT SHOWN; Globex level-gate live | B0 family; variants NOT re-run (7d) |
+| Overnight order flow (rows 98, 99, 185, 197, 213) | can't tell yet / regime split registered | B0 family; overnight regime = state |
+| Globex flush (row 215) | LEAD | B0 family |
+| Stop sweep, failed sweep reversal (rows 80, 85, 136) | WATCHING / registered | B0 family |
+| Level fades OR / IB / PD / VWAP (rows 8, 22, 116-119, 126) | 3.5-year replay at today's stops NEGATIVE; named levels no reaction beyond placebo | B0 family for Arm 1 only; levels mainly as context |
+| Open-noise-band breakout held to the close (row 139) | LEAD, forward tracker | Setup candidate |
+| Grind-up long (rows 221-225) | leaning, replicated on ES | Setup candidate (user read) |
+| Defended IB edge on balance days (row 83), poor highs / lows (row 82), overnight / IB breakout that builds (row 81) | CANDIDATE, never run | Setup candidates (user reads) |
+| Pause anatomy / trade-flow cue (rows 222, 223) | fingerprint found; leaning | Order-flow setup candidates |
+| Delta absorption at levels (rows 144-146), stealth flow (row 149), crowded-level breakout (row 148) | thin / powered nulls on 2 years | Order-flow candidates, one fresh 10-year test each |
+| Capitulation at a defended level, bounce vs resume (rows 42-44) | PARKED (null Monte Carlo passed; sealed not confirmed) | Candidate, one fresh test |
+| End-of-day continuation 15:30-15:55 (row 55), opening-drive continuation (row 63), intraday momentum (spec) | PARKED / literature | Candidates |
+| Session hand-offs (row 64), overnight breakout fade / continuation (rows 86, 88) | NOT SHOWN / sign flips | Candidates only through the broad screen |
+
+### 7c. Exits, sizing and gates (used later, after an edge passes)
+
+| Idea | Past result | Role here |
+|---|---|---|
+| Exits are not the edge; long holds win (rows 45, 192-194, 207) | standing finding | Each setup keeps one designed exit; exit research deferred |
+| Capitulation as an exit (row 30) | shadow logging | Deferred |
+| Fixed 20-pt target on losing setups (`target20_losing_setups`) | CONFIRMED on its sample | Re-checked in ADR units only if a setup passes |
+| Same-direction fire-density throttle (`same_direction_throttle_stage1`) | confirmed at stage 1 | Conflict rule input (section 3.4) |
+| Post-stop cooldown / halt (row 137) | powered null | NOT used (matches the user's "no streak pause") |
+| Prop pass race, stay at 1 MNQ (rows 78, 142, 151) | done | Derived daily stop; 1 MNQ cap |
+| Regime router, B0 tournament (rows 187, 212) | running / registered | The comparison frame for Arms 1 and 2 |
+
+### 7d. Tested enough to not repeat as-is (recorded, not retired)
+
+Rotation-direction gate (3.5-year replay not supported); ML meta-label take / skip on setups (several nulls; MSM Head 3 not passed); setup-free direction models (D-RTH Gate A not passed, D-GLX sealed not passed); ROC as a direction signal (user distrust, row 106 null); order-book-only direction (MSM Head 2, book refill row 202); liquidity-pull parameter sweeps (rows 102, 105-107); VX flow leading NQ (sealed not confirmed); dealer-wall grid (row 120). These stay parked (co-025); the broad screen may still surface a mechanism they share, which is then a new pre-registered idea.
+
+## 8. What this design deliberately leaves out (for now)
+
+Order-book depth (only ~100 recorded sessions, no 2016-22 history); the adaptive meta-machinery beyond section 5; any change to live Sim1. The model runs as a shadow challenger until it beats B0 on the forward hold-out and the user says go.
