@@ -82,8 +82,8 @@ the RTH close is beyond the price at T in the event's direction; the day label (
   version (M60), the close-based sensitivity, mean M of all strict holds.
 - Resolution, measured before the read (DRY, random-walk outcomes at each event's own remaining-time scale):
   378 strict holds with depth, 91 sessions, 327 ranked (bottom 117 / middle 105 / top 105); bootstrap SE of diff
-  0.195 U, so the minimum detectable difference at 80 percent power is about 0.49 U (U = one hour's typical move, about
-  60-70 NQ points lately); placebo 95th percentile on noise 0.37 U. A smaller real effect will read as "not shown".
+  0.195 U, so the minimum detectable difference at 80 percent power is about 0.49 U (U = one hour's typical move at the
+  event: median 82 NQ points over the explore events, 55-128 by month); placebo 95th percentile on noise 0.37 U. A smaller real effect will read as "not shown".
   (The placebo path's own k = 0 G differs from the stored G by at most 0.0025 in log size, from forward-filling
   seconds with no book update; immaterial.)
 - Next steps exactly as section 6; a lead also needs a forward prereg on 2026-11-18+ sessions (53 strict-or-close holds
