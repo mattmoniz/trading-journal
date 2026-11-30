@@ -91,14 +91,29 @@ class GrindWalker:
         return rows
 
 
-def load_minutes(to):
-    """NQ 1-minute bars through `to`, in time order over all sessions, with the epoch start of each bar and the stored msm sigma."""
-    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'), columns=['date', 'sec', 'h', 'l', 'c', 'code'])
+def load_minutes(to, sym='NQ'):
+    """1-minute bars of `sym` (NQ / ES msm minute layers) through `to`, in time order over all sessions, with the epoch start of each bar."""
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', f'{sym}_minutes.parquet'), columns=['date', 'sec', 'h', 'l', 'c', 'code'])
     mn = mn[mn.date <= to].sort_values(['date', 'sec'], kind='mergesort').reset_index(drop=True)
     opens = {d: store.session_open_utc_us(d) // 1_000_000 for d in mn.date.unique()}
     mn['t_start'] = mn.date.map(opens).astype(np.int64) + mn.sec.astype(np.int64)
     mn = mn.sort_values('t_start', kind='mergesort').reset_index(drop=True)
     return mn
+
+
+def events_from(mn, sig):
+    """Every 10:00-15:00 swing confirmation of one instrument's 1-minute bars (load_minutes order) with its quiet flag: the batch rule, shared by
+    main() (NQ) and scripts/grind_up/es_context.py (ES) so both run the identical code (hr-022)."""
+    W = GrindWalker()
+    rows = []
+    for date, sec, c, h, l, code, s, ts in zip(mn.date.to_numpy(object), mn.sec.to_numpy(np.int64), mn.c.to_numpy(float), mn.h.to_numpy(float),
+                                               mn.l.to_numpy(float), mn.code.to_numpy(object), sig, mn.t_start.to_numpy(np.int64)):
+        rows.extend(W.step(date, int(sec), float(c), float(h), float(l), code, float(s), int(ts)))
+    ev = pd.DataFrame(rows)
+    ev = ev[(ev['T'] >= T_FROM) & (ev['T'] <= T_TO)].reset_index(drop=True)
+    q = quiet_table(mn, sig)
+    q['T'] = q.sec + 60
+    return ev.merge(q[['date', 'T', 'quiet']], on=['date', 'T'], how='left')
 
 
 def main():
@@ -110,16 +125,7 @@ def main():
     mn = load_minutes(a.to)
     sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', a.sigma), columns=['date', 'sec', 'sigma'])
     sig = mn[['date', 'sec']].merge(sg, on=['date', 'sec'], how='left')['sigma'].to_numpy(float)
-    W = GrindWalker()
-    rows = []
-    for date, sec, c, h, l, code, s, ts in zip(mn.date.to_numpy(object), mn.sec.to_numpy(np.int64), mn.c.to_numpy(float), mn.h.to_numpy(float),
-                                               mn.l.to_numpy(float), mn.code.to_numpy(object), sig, mn.t_start.to_numpy(np.int64)):
-        rows.extend(W.step(date, int(sec), float(c), float(h), float(l), code, float(s), int(ts)))
-    ev = pd.DataFrame(rows)
-    ev = ev[(ev['T'] >= T_FROM) & (ev['T'] <= T_TO)].reset_index(drop=True)
-    q = quiet_table(mn, sig)
-    q['T'] = q.sec + 60
-    ev = ev.merge(q[['date', 'T', 'quiet']], on=['date', 'T'], how='left')
+    ev = events_from(mn, sig)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     p = a.out
     store.atomic_write(p, lambda t: ev.to_parquet(t, index=False))

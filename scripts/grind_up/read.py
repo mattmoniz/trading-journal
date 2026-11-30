@@ -52,12 +52,12 @@ def log_look(window, D0, D1, repro=False):
     return json.loads(r.stdout.strip().splitlines()[-1])['id']
 
 
-def attach_outcomes(ev, D0, D1):
+def attach_outcomes(ev, D0, D1, sym='NQ', sigma_df=None):
     """The counted outcome columns (m_day, m60, same-clock baselines base_day / base60 over ALL RTH sessions of [D0, D1], usd_day, px_check),
     shared with scripts/grind_up/vix_exit_read.py (hr-022). Reads prices after T: call only after the ledger look."""
-    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'), columns=['date', 'sec', 'c'])
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', f'{sym}_minutes.parquet'), columns=['date', 'sec', 'c'])
     mn = mn[(mn.date >= D0) & (mn.date <= D1) & (mn.sec >= RTH0) & (mn.sec < RTH1)]
-    sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'sigma_sealed.parquet'), columns=['date', 'sec', 'sigma'])
+    sg = sigma_df if sigma_df is not None else pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'sigma_sealed.parquet'), columns=['date', 'sec', 'sigma'])   # ES: es_context.py passes its own
     mn = mn.merge(sg, on=['date', 'sec'], how='left')
     pv = mn.pivot_table(index='date', columns='sec', values='c').sort_index().ffill(axis=1)
     pu = (mn.assign(u=mn.c * mn.sigma * np.sqrt(60)).pivot_table(index='date', columns='sec', values='u').sort_index().ffill(axis=1))
