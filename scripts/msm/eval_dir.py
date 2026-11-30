@@ -102,7 +102,7 @@ def load_frame(model):
         f2 = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_rth.parquet'))
         f2sf = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'step2_sf_rth.parquet'))
         fh = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'head2', 'features_h2_sf_rth.parquet'))
-        fn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_new_rth.parquet'))
+        fn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_new_rth.parquet')).drop_duplicates(['date', 'dec_sec'])
         df = ev[['date', 'dec_sec', 'kind', 'sigma', 'close']].merge(f1, on=['date', 'dec_sec', 'kind']).merge(f2, on=['date', 'dec_sec']) \
             .merge(f2sf, on=['date', 'dec_sec']).merge(fh, on=['date', 'dec_sec']).merge(fn, on=['date', 'dec_sec'])
         lib = [c for c in EH.FLOW_ES_SF] + NEW_RTH
@@ -110,8 +110,8 @@ def load_frame(model):
     else:
         ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'events_glx.parquet'))
         ev = ev[(ev.date >= '2023-03-07') & (ev.date <= '2025-05-16') & ~ev.evening_missing & ~ev.roll_session]
-        fg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_glx.parquet'))
-        fn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_new_glx.parquet'))
+        fg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_glx.parquet')).drop_duplicates(['date', 'dec_sec'])
+        fn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_new_glx.parquet')).drop_duplicates(['date', 'dec_sec'])
         df = ev[['date', 'dec_sec', 'kind', 'sigma', 'close']].merge(fg, on=['date', 'dec_sec']).merge(fn, on=['date', 'dec_sec'])
         lib = GLX_BASE + NEW_BOTH
         mom = MOM_GLX
@@ -120,3 +120,107 @@ def load_frame(model):
     df = add_interactions(df, model == 'RTH')
     assert not df.duplicated(['date', 'dec_sec', 'kind']).any(), 'duplicate events after the feature merge'
     return df, lib, mom, moves
+
+
+CELLS = {'RTH': [(60, 3), (60, 2)], 'GLX': [(120, 2), (60, 3)]}   # first = primary (design v2 section 2)
+PLANT = {'RTH': 'c10_r0.5_leg', 'GLX': 'c9_fdiff30'}             # harness: a NEW input, so M_full must recover it and M_mom should not
+
+
+def u_col(df, model, H):
+    if model == 'GLX' and f'u{H}' in df.columns:
+        return df[f'u{H}'].values
+    return (df['sigma'] * np.sqrt(H) * df['close']).values      # labels.py / labels_h2: u = sigma_t x sqrt(H) x close (points)
+
+
+def synth(X, mode, rng, model):
+    """Synthetic outcomes (no label read): Sigma ~ N(-4, 100) USD, D_u ~ N(0, 1.2) (+ 0.3 x clipped z of a new input when
+    planted); dL - dS = 2 u D_u so that D = (dL - dS) / (2 u) recovers D_u exactly."""
+    u = X['u'].values
+    sig = rng.normal(-4, 100, len(X))
+    d = rng.normal(0, 1.2, len(X))
+    if mode == 'planted':
+        z = X[PLANT[model]].values.astype(float)
+        z = np.clip((z - np.nanmean(z)) / np.nanstd(z), -3, 3)
+        d = d + 0.3 * np.nan_to_num(z)
+    return sig / 2 + d * u, sig / 2 - d * u
+
+
+def extra_stats(D, side, moves, eval_dates, nb):
+    """Session-own up / down split of u-S1 and u-S1 without the 5 best days (design v2 section 6)."""
+    f = side != 0
+    if f.sum() < 10:
+        return {}
+    Df, s = D[f], side[f]
+    x1, w, dts = s * Df.D.values / 2, Df.w.values, Df.date.values
+    up = np.array([moves.get(d, 0.0) > 0 for d in dts])
+    o = {'S1_up_sessions': EH.boot_mean(dts[up], x1[up], w[up], 2000)[:2] if up.sum() > 10 else None,
+         'S1_down_sessions': EH.boot_mean(dts[~up], x1[~up], w[~up], 2000)[:2] if (~up).sum() > 10 else None}
+    day = pd.Series(x1 * w).groupby(dts).sum()
+    keep = ~pd.Series(dts).isin(set(day.nlargest(5).index)).values
+    o['S1_without_top5_days'] = EH.boot_mean(dts[keep], x1[keep], w[keep], 2000)[0]
+    return o
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--model', choices=['RTH', 'GLX'], required=True)
+    ap.add_argument('--synthetic', choices=['noise', 'planted'])
+    ap.add_argument('--seed', type=int, default=None)
+    ap.add_argument('--nb', type=int, default=4000)
+    ap.add_argument('--cells', choices=['primary', 'all'], default='primary')
+    A = ap.parse_args()
+    if not A.synthetic:
+        if not os.path.exists(FREEZE):
+            sys.exit('COUNTED MODE REFUSED: no frozen prereg (scratch/msm/dir/prereg_freeze.json). Synthetic harness only until then.')
+        fz = json.load(open(FREEZE))
+        if hashlib.sha256(open(fz['prereg'], 'rb').read()).hexdigest() != fz['prereg_sha256']:
+            sys.exit('prereg changed since the freeze: stopping')
+        sys.exit('counted mode: wire the ledger look + label join when the prereg is frozen (not before)')
+    os.makedirs(OUT, exist_ok=True)
+    extend_mirror_map()
+    df, lib, mom, moves = load_frame(A.model)
+    check_classes(lib)
+    EH.MOM = mom                                   # the hybrid base list fit_fold / refit_like read at call time
+    rng = np.random.default_rng(cv.SEED if A.seed is None else A.seed)
+    tag = f'{A.model}_synthetic_{A.synthetic}' + (f'_seed{A.seed}' if A.seed is not None else '')
+    EH.say('eval_dir', tag, datetime.datetime.now().isoformat(timespec='seconds'), 'rows', len(df), df.groupby('kind').size().to_dict(),
+           'dates', df.date.nunique(), 'library', len(lib))
+    res = {'mode': A.synthetic, 'model': A.model, 'seed': A.seed, 'library': lib, 'cells': {}}
+    for H, k in (CELLS[A.model] if A.cells == 'all' else CELLS[A.model][:1]):
+        key = f'H{H}_k{k}'
+        pops = {}
+        for kind in ('CUSUM', 'RANDOM'):
+            X = df[df.kind == kind].sort_values(['date', 'dec_sec']).reset_index(drop=True)
+            X['u'] = u_col(X, A.model, H)
+            X['dL'], X['dS'] = synth(X, A.synthetic, rng, A.model)
+            X['sL'], X['sS'] = X.dL - 4, X.dS - 4
+            X = X[np.isfinite(X.u) & (X.u > 0)].dropna(subset=['dL', 'dS']).reset_index(drop=True)
+            X['D'] = (X.dL - X.dS) / (2 * X.u)
+            X['w'] = cv.uniqueness(X, H)
+            pops[kind] = X
+        D, R = pops['CUSUM'], pops['RANDOM']
+        EH.antisymmetry_check(D, cols=lib)
+        models = {'M_mom': (mom, False), 'M_full': (lib, False)}
+        P = EH.run_wf(D, R, models)
+        cres = {}
+        for m in models:
+            th = EH.thresholds(D, P[m][0])
+            evd = sorted(d for d, t in th.items() if np.isfinite(t[0]))
+            side = EH.fires(D, P[m][0], th)
+            st = EH.stats(D, side, P[m][0], H, A.nb, evd)
+            st.pop('pnl_by_day', None)
+            st.update(extra_stats(D, side, moves, evd, A.nb))
+            st['classes'] = P[m][2]
+            cres[m] = st
+            if 'S1' in st:
+                EH.say(f"  {key} {m}: fires {st['n_fires']} long {st['long_share']:.2f} | u-S1 {st['S1']['mean']:+.4f} "
+                       f"{np.round(st['S1']['ci95'], 4)} p {st['S1']['p']:.4f} | halves {np.round(st['S1']['halves'], 4)} | "
+                       f"S3 USD {st['S3']['mean']:+.2f} | up {st.get('S1_up_sessions')} down {st.get('S1_down_sessions')}")
+        res['cells'][key] = cres
+        pd.DataFrame({'date': D.date, 'dec_sec': D.dec_sec, **{f'wf_{m}': P[m][0] for m in P}}).to_parquet(os.path.join(OUT, f'oof_{tag}_{key}.parquet'))
+    json.dump(res, open(os.path.join(OUT, f'results_{tag}.json'), 'w'), indent=1, default=float)
+    open(os.path.join(OUT, f'output_{tag}.txt'), 'w').write('\n'.join(EH.LOG) + '\n')
+
+
+if __name__ == '__main__':
+    main()

@@ -325,7 +325,7 @@ def build(events, session, tag):
             row = {'date': d, 'dec_sec': r.dec_sec, **vix[d], **state_features(bars, pva, d, r.dec_sec, session), **sw[i],
                    **c11_features(us, r.dec_sec, session, u, pc)}
             rows.append(row)
-    return pd.DataFrame(rows)
+    return pd.DataFrame(rows).drop_duplicates(['date', 'dec_sec'])   # a CUSUM and a RANDOM event can share a minute: features are per minute
 
 
 def main():
