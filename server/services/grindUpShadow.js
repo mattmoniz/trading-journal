@@ -17,7 +17,7 @@ import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
 import { getBetClass, GRIND_UP_PREFIX } from '../config/setupTypes.js';
 import { getEarlyCloseMinute } from './marketCalendar.js';
 
-export const GRIND_UP_SHADOW = { enabled: true, pollMs: 5000, t1PlaceholderDist: 5000, tick: 0.25, catStopU: 4, maxAgeSec: 150 };
+export const GRIND_UP_SHADOW = { enabled: true, pollMs: 5000, t1PlaceholderDist: 5000, tick: 0.25, catStopU: 4, maxAgeSec: 150, maxPriceGapU: 0.5 };
 export const GRIND_SETUP_TYPE = `${GRIND_UP_PREFIX}LONG`;
 export const GRIND_SUPPRESSION = 'GUARD_SHADOW_ONLY';
 const etMinOf = (ts) => Number(String(ts).slice(11, 13)) * 60 + Number(String(ts).slice(14, 16));
@@ -42,6 +42,16 @@ export function buildInsert(e, fireTags = null, cfg = GRIND_UP_SHADOW) {
   return { sql, params, entry, stop, t1, expiresAt };
 }
 
+/** Pure: an event at or after the hard exit (a 13:10-13:15 event on an early close) has no trade to simulate (final review should-fix 9). */
+export function isAfterExit(e) { return String(e.fired_at).slice(0, 19) >= expiresAtOf(e); }
+
+/** Pure: the detector's price at T must agree with the bar series the resolver walks (price_bars_primary close of the bar ending at T) within maxPriceGapU x U:
+ * a wrong-contract price on a roll day would otherwise put a calendar-spread error into the row (final review must-fix 2 backstop). null close = cannot verify = skip. */
+export function priceMismatch(e, barClose, cfg = GRIND_UP_SHADOW) {
+  if (barClose == null || !Number.isFinite(Number(barClose))) return true;
+  return Math.abs(Number(e.px_t) - Number(barClose)) > cfg.maxPriceGapU * Number(e.u_t);
+}
+
 /** Pure: an event detected, or reaching this service, more than maxAgeSec after its bar closed was not available live in time. */
 export function isLate(e, cfg = GRIND_UP_SHADOW) {
   if (e.late_sec == null || e.age_sec == null) return true;                                   // unknown timing: treat as late (fail closed)
@@ -58,10 +68,15 @@ export async function runGrindUpShadowOnce() {
     const rows = (await query(`SELECT id, trade_date::text AS trade_date, fired_at::text AS fired_at, px_t::float AS px_t, swing_wick::float AS swing_wick, u_t::float AS u_t,
              (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec
       FROM grind_live_events WHERE setup_id IS NULL AND link_status IS NULL AND trade_date >= CURRENT_DATE - 1 ORDER BY fired_at, id`)).rows;
+    // events the service never reached in time (older than yesterday, e.g. the server was down) keep a trace instead of a silent NULL (final review note)
+    await query(`UPDATE grind_live_events SET link_status = 'SKIPPED_LATE' WHERE setup_id IS NULL AND link_status IS NULL AND trade_date < CURRENT_DATE - 1`);
     for (const e of rows) {
       const existing = (await query(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, GRIND_SETUP_TYPE])).rows[0];
       if (existing) { await query(`UPDATE grind_live_events SET setup_id = $2, link_status = 'LINKED', linked_at = NOW() WHERE id = $1 AND setup_id IS NULL`, [e.id, existing.id]); state.linked++; continue; }
       if (isLate(e)) { await query(`UPDATE grind_live_events SET link_status = 'SKIPPED_LATE' WHERE id = $1 AND link_status IS NULL`, [e.id]); state.skipped++; continue; }
+      if (isAfterExit(e)) { await query(`UPDATE grind_live_events SET link_status = 'SKIPPED_AFTER_EXIT' WHERE id = $1 AND link_status IS NULL`, [e.id]); state.skipped++; continue; }
+      const bar = (await query(`SELECT close::float AS c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= $1::timestamp - interval '1 minute' AND ts < $1::timestamp ORDER BY ts DESC LIMIT 1`, [e.fired_at])).rows[0];
+      if (priceMismatch(e, bar?.c)) { await query(`UPDATE grind_live_events SET link_status = 'SKIPPED_PRICE_CHECK' WHERE id = $1 AND link_status IS NULL`, [e.id]); state.skipped++; console.warn(`[grindUpShadow] event #${e.id} px_t ${e.px_t} vs bar close ${bar?.c}: SKIPPED_PRICE_CHECK`); continue; }
       const fireTags = await computeFireTags(e.trade_date, 'RTH', etMinOf(e.fired_at));
       const ins = buildInsert(e, fireTags);
       if (!ins) { await query(`UPDATE grind_live_events SET link_status = 'SKIPPED_GEOMETRY' WHERE id = $1 AND link_status IS NULL`, [e.id]); state.skipped++; continue; }

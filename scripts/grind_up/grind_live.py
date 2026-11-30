@@ -167,6 +167,7 @@ def fill_outcomes(conn, d, session):
         for eid, t_sec, wick in cur.fetchall():
             w = rth[(rth.sec >= t_sec) & (rth.sec < store.RTH_CLOSE_S - 300)]
             lo = float(w.l.min()) if len(w) else None
+            # $2 / point and $2 round trip: server/config/instruments.js LIVE_INSTRUMENT (MNQ), checked 2026-11-30 (hr-005)
             cur.execute("""UPDATE grind_live_events SET rth_close = %s, m_day = (%s - px_t) / NULLIF(u_t, 0), usd_no_stop = (%s - px_t) * 2.0 - 2.0, outcome_at = %s,
                            min_low_to_close = %s, wick_stop_hit = %s WHERE id = %s AND outcome_at IS NULL""",
                         (close, close, close, now, lo, None if lo is None else bool(lo <= wick - 0.25), eid))
@@ -201,64 +202,146 @@ class Health(BaseHTTPRequestHandler):
         pass
 
 
+CONTRACT_MAP = os.path.join(ROOT, 'scratch', 'contract_by_date_20261020.json')     # the nightly's contract map (RTH majority per weekday; the tick store's CAL)
+SETTLE_MAX_S = 20                     # evaluate a minute without a later tick once this many seconds have passed (a quiet minute is closed anyway)
+STALE_RETRY_S = 600
+
+
+def contract_now(conn, d):
+    """Today's NQ contract from TODAY's RTH bars so far: the same rule as the nightly contract map (scripts/msm/nightly.sh, RTH majority), re-checked every minute
+    so a roll day never runs on the old contract's file (design review must-fix 2). Both bounds on the view (cv-009)."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT contract, count(*) FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= %s::date + time '09:30' AND ts < %s::date + time '16:00' "
+                    "GROUP BY 1 ORDER BY 2 DESC LIMIT 1", (d, d))
+        r = cur.fetchone()
+    conn.commit()
+    return r[0] if r else None
+
+
+def evening_other_contract(d, contract):
+    """store.load_session's roll rule: the evening part (calendar day d-1, sec < 21600) is dropped when d-1 is a trading day whose mapped contract differs
+    (a mid-week roll). A Sunday / holiday evening is mapped to the next trading day's contract by the tick store, so it is always kept."""
+    prev = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat()
+    try:
+        m = json.load(open(CONTRACT_MAP))
+    except (OSError, ValueError):
+        return False
+    return bool(contract and m.get(prev) and m[prev] != contract)
+
+
+def session_like_store(SC, d, contract):
+    """The live session shaped like the batch's store.load_session: the incremental .scid tail, minus the evening on a mid-week roll."""
+    s = SC.live_session(d, contract)
+    if s is None or not len(s) or not evening_other_contract(d, contract):
+        return s
+    t = s[s.sec >= 21600].copy()
+    t.attrs = dict(s.attrs)
+    t.attrs.update(evening_missing=True, evening_other_contract=True)
+    return t
+
+
+def backfill_outcomes(conn, before):
+    """Fill the tested-rule outcome of earlier days whose live run missed it (service down at 16:05): from the tick store once the nightly has built the day."""
+    with conn.cursor() as cur:
+        cur.execute("SELECT DISTINCT trade_date::text FROM grind_live_events WHERE outcome_at IS NULL AND trade_date < %s ORDER BY 1", (before,))
+        days = [r[0] for r in cur.fetchall()]
+    conn.commit()
+    n = 0
+    for x in days:
+        sess = store.load_session(x)
+        if sess is not None and len(sess):
+            n += fill_outcomes(conn, x, sess)
+    return n
+
+
 def live(port):
-    import sidecar as SC                                   # scripts/msm/sidecar.py: front_contracts, live_session (the incremental .scid tail)
+    import sidecar as SC                                   # scripts/msm/sidecar.py: live_session (the incremental .scid tail; its cache SC.TAILS is per file path)
     from ml_meta_labeling.db import get_connection
     threading.Thread(target=lambda: HTTPServer(('127.0.0.1', port), Health).serve_forever(), daemon=True).start()
-    day, conn, filled, minutes, contract = None, None, set(), 0, None
+    day, conn, filled, minutes, contract, loaded_at, last_state = None, None, set(), 0, None, 0.0, None
+
+    def mark(state, **f):
+        nonlocal last_state
+        if state != last_state or state == 'DETECTING' or f.get('last_error'):
+            day_status(conn, day.d, state, minutes=minutes, events=len(day.emitted), **f)
+            last_state = state
+
     while True:
         try:
             now = datetime.datetime.now(store.ET)
             d = now.date().isoformat()
             sod = now.hour * 3600 + now.minute * 60 + now.second
             if not store.trading_days(d, d):
-                STATUS.update(ok=True, state='NO_SESSION_TODAY', trade_date=d)
+                STATUS.update(ok=True, state='NO_SESSION_TODAY', trade_date=d, lastError=None)
                 time.sleep(30)
                 continue
             if conn is None or conn.closed:
                 conn = get_connection()
-            if day is None or day.d != d:
-                STATUS.update(state='LOADING_HISTORY', trade_date=d, events=0, inserted=0)
-                day = DayState(d)
-                contract = SC.front_contracts(d).get('NQ')
-                minutes = 0
-                STATUS.update(history_last=day.history_last, contract=contract, walk_from=day.walk_from)
-                log(f'day {d}: history through {day.history_last} (walked from {day.walk_from}), contract {contract}, stale={day.stale}')
-                day_status(conn, d, 'STALE_HISTORY' if day.stale else 'LOADED', history_last=day.history_last, contract=contract)
+            if day is None or day.d != d or (day.stale and time.time() - loaded_at > STALE_RETRY_S):
+                new_day = day is None or day.d != d
+                STATUS.update(state='LOADING_HISTORY', trade_date=d)
+                day, loaded_at = DayState(d), time.time()
+                SC.TAILS.clear()                                # a tail is fixed to its first trade date: never reuse yesterday's (review must-fix 1)
+                with conn.cursor() as cur:                      # a mid-day restart: the day's decisions and minute count so far
+                    cur.execute("SELECT t_sec, decision_hash FROM grind_live_events WHERE trade_date = %s", (d,))
+                    day.emitted = {int(a): b for a, b in cur.fetchall()}
+                    cur.execute("SELECT minutes_evaluated FROM grind_live_days WHERE trade_date = %s", (d,))
+                    r = cur.fetchone()
+                conn.commit()
+                if new_day:
+                    minutes, last_state = (r[0] if r else 0), None
+                    STATUS.update(events=len(day.emitted), inserted=0)
+                    n = backfill_outcomes(conn, d)
+                    if n:
+                        log(f'backfilled outcomes for {n} earlier events')
+                STATUS.update(history_last=day.history_last, walk_from=day.walk_from)
+                log(f'day {d}: history through {day.history_last} (walked from {day.walk_from}), stale={day.stale}, events so far {len(day.emitted)}')
+                mark('STALE_HISTORY' if day.stale else 'LOADED', history_last=day.history_last)
             t = int((sod - SETTLE_S) // 60) * 60 + 21600       # the last minute boundary at least SETTLE_S ago, in msm seconds
+            now_msm = sod + 21600
             if day.stale:
-                STATUS.update(ok=False, state='STALE_HISTORY')
+                STATUS.update(ok=False, state='STALE_HISTORY', lastError='STALE_HISTORY: NQ_minutes / sigma_live not through the previous session')
             elif GB.T_FROM <= t <= GB.T_TO + 59 and t == STATUS['last_t']:
                 pass                                            # this minute is done; keep the DETECTING status until the next boundary
             elif GB.T_FROM <= t <= GB.T_TO + 59:
-                session = SC.live_session(d, contract) if contract else None
+                c_now = contract_now(conn, d)
+                if c_now != contract:
+                    log(f'contract {contract} -> {c_now}')
+                    contract = c_now
+                    SC.TAILS.clear()
+                    STATUS.update(contract=contract)
+                session = session_like_store(SC, d, contract) if contract else None
                 if session is None or not len(session):
-                    STATUS.update(ok=False, state='NO_TICKS')
-                    day_status(conn, d, 'NO_TICKS', minutes=minutes, events=len(day.emitted))
+                    STATUS.update(ok=False, state='NO_TICKS', lastError='NO_TICKS: no live ticks for ' + str(contract))
+                    mark('NO_TICKS')
+                elif float(session.sec.iloc[-1]) < t and now_msm < t + SETTLE_MAX_S:
+                    pass                                        # no tick after the boundary yet: the last bar may still be open (review should-fix 5); retry next poll
                 else:
                     t0 = time.time()
                     rows, grind = day.evaluate(session, t)
                     new = [r for r in grind if int(r['T']) not in day.emitted]
-                    n = insert_events(conn, d, new, now) if new else 0
+                    det = datetime.datetime.now(store.ET)       # detected after the evaluation, so late_sec includes it
+                    n = insert_events(conn, d, new, det) if new else 0
                     for r in new:
                         day.emitted[int(r['T'])] = decision_hash(d, r)
                     minutes += 1
                     last_tick = float(session.sec.iloc[-1])
                     STATUS.update(ok=True, state='DETECTING', last_t=t, last_eval=now.strftime('%H:%M:%S'), eval_s=round(time.time() - t0, 2),
-                                  confirmations_today=len(rows), events=len(day.emitted), inserted=STATUS['inserted'] + n,
-                                  last_tick_age_s=round(sod + 21600 - last_tick, 1), tickStale=bool(sod + 21600 - last_tick > 120), lastError=None)
-                    day_status(conn, d, 'DETECTING', minutes=minutes, events=len(day.emitted), last_eval=now.replace(tzinfo=None))
+                                  confirmations_today=len(rows), events=len(day.emitted), inserted=STATUS['inserted'] + n, contract=contract,
+                                  evening_dropped=bool(session.attrs.get('evening_other_contract')), last_tick_age_s=round(now_msm - last_tick, 1),
+                                  tickStale=bool(now_msm - last_tick > 120 and t < store.RTH_CLOSE_S - 300), lastError=None)
+                    mark('DETECTING', last_eval=now.replace(tzinfo=None))
             elif t > GB.T_TO + 59:
-                if d not in filled and sod + 21600 >= store.RTH_CLOSE_S + 300 and contract:
-                    session = SC.live_session(d, contract)
+                if d not in filled and now_msm >= store.RTH_CLOSE_S + 300 and contract:
+                    session = session_like_store(SC, d, contract)
                     if session is not None and len(session):
                         n = fill_outcomes(conn, d, session)
                         filled.add(d)
-                        day_status(conn, d, 'DONE', minutes=minutes, events=len(day.emitted))
+                        mark('DONE')
                         log(f'{d}: outcomes filled for {n} events')
-                STATUS.update(ok=True, state='AFTER_WINDOW')
+                STATUS.update(ok=True, state='AFTER_WINDOW', lastError=None)
             else:
-                STATUS.update(ok=True, state='BEFORE_WINDOW')
+                STATUS.update(ok=True, state='BEFORE_WINDOW', lastError=None)
         except Exception as e:
             STATUS.update(ok=False, errors=STATUS['errors'] + 1, lastError=repr(e)[:300])
             log('ERROR', repr(e)[:300])
@@ -282,9 +365,10 @@ def replay(d, batch_path, every, source='store'):
     day = DayState(d)
     if source == 'scid':
         import sidecar as SC
+        from ml_meta_labeling.db import get_connection
         SC.TAILS.clear()                                      # the tail cache is keyed by file path only: never reuse another date's tail
-        contract = SC.front_contracts(d).get('NQ')
-        session = SC.live_session(d, contract)
+        contract = contract_now(get_connection(), d)          # the live service's own contract rule (today's RTH majority)
+        session = session_like_store(SC, d, contract)         # and its own mid-week-roll evening rule
     else:
         contract, session = None, store.load_session(d)
     emitted, changed = {}, 0
@@ -335,6 +419,8 @@ def audit(d):
                        ON CONFLICT (trade_date) DO UPDATE SET audit_ok = EXCLUDED.audit_ok, audit_detail = EXCLUDED.audit_detail, updated_at = NOW()""",
                     (d, ok, json.dumps(detail)))
     conn.commit()
+    filled_n = fill_outcomes(conn, d, session)        # the tested-rule outcome, if the live run missed it (review should-fix 6)
+    detail['outcomes_backfilled'] = filled_n
     out = dict(date=d, audit_ok=ok, checked_at=datetime.datetime.now(store.ET).strftime('%Y-%m-%d %H:%M:%S'), **detail)
     store.atomic_write(os.path.join(ROOT, 'scratch', 'grind_up', 'audit_latest.json'), lambda t: json.dump(out, open(t, 'w')))   # read by server/services/detectorHealth.js
     print(json.dumps(out), flush=True)

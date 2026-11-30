@@ -4,6 +4,8 @@
 import fs from 'fs';
 import path from 'path';
 import { getMarketStatus } from './marketCalendar.js';
+import { query } from '../db.js';
+import { getGrindUpShadowStatus } from './grindUpShadow.js';
 
 const ROOT = process.cwd();
 const ET = 'America/New_York';
@@ -72,11 +74,6 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
     { key: 'tell', name: 'AMT tell sidecar', ...classifyDaemon(tell, { expectRunning: marketWeek }), fix: 'restarts with the server' },
     { key: 'grindUp', name: 'Grind-up detector (shadow)', ...classifyDaemon(grind, { expectRunning: marketWeek }), fix: 'systemctl --user start grind-live.service' },   // 2026-11-30, scripts/grind_up/grind_live.py
   ];
-  // Grind-up SHADOW detector nightly audit (2026-11-30): live decisions vs a replay on the stored ticks (scripts/grind_up/grind_live.py --audit, run by msm nightly).
-  const ga = readJsonFile(path.join(rootDir, 'scratch', 'grind_up', 'audit_latest.json'));
-  items.push({ key: 'grindAudit', name: 'Grind-up live = replay (nightly audit)', fix: 'scripts/grind_up/grind_live.py --audit <date>; see grind_live_days.audit_detail',
-    ...(ga == null ? { state: 'IDLE', detail: 'no audit yet' } : ga.audit_ok ? { state: 'OK', detail: `${ga.date}: ${ga.live_events ?? 0} live = ${ga.replay_events ?? 0} replay` }
-      : { state: 'WARN', detail: `${ga.date}: live ${ga.live_events} vs replay ${ga.replay_events} (mismatch)` }) });
   // Vol-clock shadow watcher (J117): heartbeat file written every 60s; missing > 3 min during a session = DOWN (RED).
   const vcPath = path.join(rootDir, 'scratch', 'vol_clock_live', 'heartbeat.json');
   const vcHb = readJsonFile(vcPath);
@@ -100,6 +97,24 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
     while ([0, 6].includes(d.getUTCDay())) d.setUTCDate(d.getUTCDate() - 1); return d.toISOString().slice(0, 10); })();
   items.push({ key: 'msmNightly', name: 'Nightly market-state update', fix: 'scripts/msm/nightly.sh (systemd msm-nightly.timer 17:15 ET)',
     ...(lastDone && lastDone >= expect ? { state: 'OK', detail: `last done ${lastDone}` } : { state: 'DOWN', detail: `last done ${lastDone || 'never'}, expected ${expect}` }) });
+  // Grind-up SHADOW (2026-11-30, final review): (1) the nightly audit (live decisions = a replay of the stored ticks) must be FRESH and OK; (2) the server service must turn
+  // each live event into its SHADOW row within a minute (a failing INSERT would otherwise silently become SKIPPED_LATE).
+  const ga = readJsonFile(path.join(rootDir, 'scratch', 'grind_up', 'audit_latest.json'));
+  items.push({ key: 'grindAudit', name: 'Grind-up live = replay (nightly audit)', fix: 'scripts/grind_up/grind_live.py --audit <date>; see grind_live_days.audit_detail',
+    ...(ga == null ? { state: 'IDLE', detail: 'no audit yet' }
+      : !ga.audit_ok ? { state: 'WARN', detail: `${ga.date}: live ${ga.live_events} vs replay ${ga.replay_events} (mismatch)` }
+      : ga.date < expect ? { state: 'WARN', detail: `last audit ${ga.date}, expected ${expect} (did the nightly audit run?)` }
+      : { state: 'OK', detail: `${ga.date}: ${ga.live_events ?? 0} live = ${ga.replay_events ?? 0} replay` }) });
+  if (rootDir === ROOT) {
+    let stuck = null;
+    try { stuck = (await query(`SELECT count(*)::int AS n FROM grind_live_events WHERE trade_date = CURRENT_DATE AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0; } catch { stuck = null; }
+    const gs = getGrindUpShadowStatus();
+    items.push({ key: 'grindShadow', name: 'Grind-up shadow rows (server)', fix: 'server log [grindUpShadow]; restarts with the server',
+      ...(stuck == null ? { state: 'WARN', detail: 'cannot read grind_live_events' }
+        : stuck > 0 ? { state: 'WARN', detail: `${stuck} event(s) today not turned into SHADOW rows after 60 s` }
+        : gs.lastError ? { state: 'WARN', detail: `last run failed: ${String(gs.lastError).slice(0, 80)}` }
+        : { state: 'OK', detail: `runs ${gs.runs}, linked ${gs.linked}, skipped ${gs.skipped}` }) });
+  }
   const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
   if (useCache) cache = { at: Date.now(), value };
   return value;

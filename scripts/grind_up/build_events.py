@@ -39,8 +39,8 @@ def quiet_table(mn, sig):
 
 
 class GrindWalker:
-    """The builder's bar loop as a reusable state machine, so the batch build and the live detector (scripts/grind_up/live.py)
-    run the SAME code (hr-022). step() takes one 1-minute bar (bars in time order over ALL sessions) and returns the swing
+    """The builder's bar loop as a reusable state machine, so the batch build and the live detector
+    run the SAME code (hr-022; live: scripts/grind_up/grind_live.py). step() takes one 1-minute bar (bars in time order over ALL sessions) and returns the swing
     confirmations it makes (each with k, strict, htf, depth). State: the r 0.5 / r 1.5 zigzags, the higher-low / lower-high
     counters, the contract code (reset on a change) and every walked bar's wick (for the strict-wick test)."""
 

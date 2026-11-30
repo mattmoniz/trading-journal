@@ -745,7 +745,7 @@ export const isVacuumExpType = (setupType) => typeof setupType === 'string' && s
 export const ODTE_ORB_PREFIX = 'ODTE_ORB_';
 export const isOdteOrbType = (setupType) => typeof setupType === 'string' && setupType.startsWith(ODTE_ORB_PREFIX);
 // GRIND_UP_LONG (2026-11-30, server/services/grindUpShadow.js, docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md): SHADOW-ONLY research candidate, NEVER an order. isOrderEligible
-// refuses it explicitly (setupEligibility.js), its rows carry suppression_reason GUARD_SHADOW_ONLY (excluded from the switch gate's SHADOW -> ACTIVE promotion) and it is
+// refuses it explicitly (sierraChart/orderEligibility.js), its rows carry suppression_reason GUARD_SHADOW_ONLY (excluded from the switch gate's SHADOW -> ACTIVE promotion) and it is
 // demoted in the tournament / B0 parity; NOT in isAmtTellSimExempt on purpose.
 export const GRIND_UP_PREFIX = 'GRIND_UP_';
 export const isGrindUpType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GRIND_UP_PREFIX);

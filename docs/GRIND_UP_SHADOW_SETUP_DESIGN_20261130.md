@@ -21,7 +21,7 @@ becomes one active_setups row GRIND_UP_LONG, origin_status SHADOW, so it joins t
 1. Detector (Python, parity by construction, hr-022): the builder's loop is refactored into a reusable walker
    (scripts/grind_up/build_events.py `GrindWalker.step()` + `quiet_table`); the batch main() and the live sidecar both call it.
    The refactor must reproduce scratch/grind_up/events.parquet exactly (all columns, all rows).
-2. Live sidecar scripts/grind_up/live.py (systemd user unit grind-live.service, like vacuum-live.service; health on a local
+2. Live sidecar scripts/grind_up/grind_live.py (systemd user unit grind-live.service, like vacuum-live.service; health on a local
    port): history = NQ_minutes.parquet + sigma_live.parquet (both rebuilt nightly by scripts/msm/nightly.sh) through the
    previous session, walked once per day; today = minute bars from the live Sierra .scid ticks with the tick store's own
    reader (as scripts/msm/sidecar.py), sigma from events.sigma_series over the last 2 history sessions + today (EWMA span 30

@@ -434,7 +434,7 @@ export async function resolveSetupsByPrice(io) {
     if (row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_')) {   // GRIND_UP_ (2026-11-30, SHADOW only, grindUpShadow.js): fired_at = the entry bar's start, so its bar is walked ('>=')   // VACUUM_EXP_ (2026-11-09) / ODTE_ORB_ (2026-11-25): same bar-walk stop + TIMEOUT_EXIT backstop at expires_at
       const stop = row.stop_level;
       if (entry == null || stop == null) continue;
-      const long = row.setup_type.endsWith('_LONG'); // always false today -- SHORT only, see spec
+      const long = row.setup_type.endsWith('_LONG'); // IB_LOW_PNR is SHORT only; AMT_TELL_ / VACUUM_EXP_ / ODTE_ORB_ both sides; GRIND_UP_LONG long
       const isOdte = row.setup_type.startsWith('ODTE_ORB_');
       const isOdteActive = isOdte && row.origin_status === 'ACTIVE';   // J80 fix 1: live ODTE_ORB stops are the broker's (odteOrbOrders.syncExits); a bar-walk here could false-stop on the entry bar or a gap-adjusted stop
       const tsCmp = (isOdte && !isOdteActive) || row.setup_type.startsWith('GRIND_UP_') ? '>=' : '>';   // SHADOW ODTE_ORB_: fired_at = signal close = entry bar start (odte_orb.py parity)
