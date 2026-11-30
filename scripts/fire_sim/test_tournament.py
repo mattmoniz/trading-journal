@@ -68,6 +68,22 @@ class TestTournamentV2(unittest.TestCase):
         self.assertAlmostEqual(comp['jackknife_delta'], 60.0, places=6)
         self.assertTrue(comp['jackknife_pass'])
 
+    def test_direction_split_on_disagreed_delta(self):
+        # challenger skips a -$300 fire on an up day and a +$200 fire on a down day: delta up +300, down -200 -> fails
+        df = _make_fire_df([
+            ('2026-11-23', '09:35', '09:40', -300.0, 'U|LONG|RTH', 0.8),
+            ('2026-11-24', '09:35', '09:40', 200.0, 'U|LONG|RTH', 0.8),
+            ('2026-11-25', '09:35', '09:40', 50.0, 'U|LONG|RTH', 0.8),
+            ('2026-11-27', '09:35', '09:40', 10.0, 'U|LONG|RTH', 0.8),
+        ])
+        champ = np.array([True, True, True, True]); chal = np.array([False, False, True, True])
+        moves = {'2026-11-23': 120.0, '2026-11-24': -80.0, '2026-11-25': 30.0, '2026-11-27': -10.0}
+        comp = T.score_challenger_vs_champion(df, chal, champ, 0.0, 0.0, nq_moves=moves)
+        self.assertEqual(comp['up_down_delta']['up_total'], 300.0)
+        self.assertEqual(comp['up_down_delta']['down_total'], -200.0)
+        self.assertFalse(comp['passes_both_directions'])
+        self.assertIsNone(T.score_challenger_vs_champion(df, chal, champ, 0.0, 0.0)['passes_both_directions'])
+
     def test_tightened_promote_rule_jackknife_and_holm(self):
         # 1. Fails when n_disagreed_sessions < 10 (even if 9 disagreed days & great CI80)
         st_few_days, _ = T.evaluate_challenger_status({
@@ -106,6 +122,12 @@ class TestTournamentV2(unittest.TestCase):
         comps[0]['p_boot'] = 0.01
         T.apply_holm_stepdown(comps, alpha=0.10)
         self.assertTrue(comps[0]['holm_pass'])
+        # 4b. E1 direction check (decision alpha_gate_up_down_split_20261127): no split -> not promoted; one side <= 0 -> not promoted
+        comps[0]['passes_both_directions'] = None
+        self.assertEqual(T.evaluate_challenger_status(comps[0]), ('RUNNING', 'DIRECTION_CHECK_MISSING'))
+        comps[0]['passes_both_directions'] = False
+        self.assertEqual(T.evaluate_challenger_status(comps[0]), ('RUNNING', 'FAILS_UP_OR_DOWN_DAYS'))
+        comps[0]['passes_both_directions'] = True
         st_ok, reason_ok = T.evaluate_challenger_status(comps[0])
         self.assertEqual(st_ok, 'PROMOTE_READY')
         self.assertEqual(reason_ok, 'BEATS_B0_FORWARD')

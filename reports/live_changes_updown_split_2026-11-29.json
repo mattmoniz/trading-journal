@@ -1,0 +1,52 @@
+{
+ "B0": {
+  "book_pnl": 857.55,
+  "max_drawdown": 10715.1,
+  "n_trades": 842,
+  "pass_race_p_pass": 0.255,
+  "pass_race_p_bust": 0.745,
+  "split": {
+   "n_days": 100,
+   "corr": -0.55,
+   "beta_usd_per_pt": -0.7757,
+   "up_days": 46,
+   "up_total": -7171.7,
+   "down_days": 54,
+   "down_total": 8029.25,
+   "nq_net_pts": -3928.25,
+   "beta_adjusted_total": -2189.56
+  }
+ },
+ "OVN_SHORT_demoted (undo re-add)": {
+  "arm_book": -2280.45,
+  "change_value": 3138.0,
+  "split_of_change": {
+   "n_days": 100,
+   "corr": -0.571,
+   "beta_usd_per_pt": -0.4,
+   "up_days": 46,
+   "up_total": -2469.0,
+   "down_days": 54,
+   "down_total": 5607.0,
+   "nq_net_pts": -3928.25,
+   "beta_adjusted_total": 1566.6
+  },
+  "passes_both_directions": false
+ },
+ "tell LONG un-paused (undo pause)": {
+  "arm_book": -1519.95,
+  "change_value": 2377.5,
+  "split_of_change": {
+   "n_days": 100,
+   "corr": -0.503,
+   "beta_usd_per_pt": -0.1389,
+   "up_days": 46,
+   "up_total": -196.5,
+   "down_days": 54,
+   "down_total": 2574.0,
+   "nq_net_pts": -3928.25,
+   "beta_adjusted_total": 1831.76
+  },
+  "passes_both_directions": false
+ }
+}

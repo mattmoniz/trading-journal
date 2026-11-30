@@ -49,6 +49,7 @@ for _p in (HERE, os.path.join(ROOT, 'scripts', 'msm')):
         sys.path.insert(0, _p)
 
 import adaptive_switch as AS  # noqa: E402
+import beta_split as BS  # noqa: E402   (E1 direction check on every promotion, decision alpha_gate_up_down_split_20261127)
 import bar_duration_features as BDF  # noqa: E402
 import engine_b_ml as EB  # noqa: E402
 import env_allclear as EA  # noqa: E402
@@ -1221,8 +1222,10 @@ def is_cascade_disagreement(reason_champ, reason_chal, champ_spec, chal_spec):
     return False
 
 
-def score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd, chal_dd, n_boot=N_BOOT, seed=BOOT_SEED):
-    """Paired delta ONLY on disagreed fires, day-clustered SE/z-score, day-block CI80, jackknife, and p_boot."""
+def score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd, chal_dd, n_boot=N_BOOT, seed=BOOT_SEED, nq_moves=None):
+    """Paired delta ONLY on disagreed fires, day-clustered SE/z-score, day-block CI80, jackknife, and p_boot.
+    nq_moves ({eff_d: NQ session points}, beta_split.nq_session_moves): adds up_down_delta + passes_both_directions (E1);
+    None leaves passes_both_directions None, which evaluate_challenger_status treats as not yet checked (no PROMOTE)."""
     dd_diff = round(float(chal_dd - champ_dd), 2)
     if len(df) == 0:
         return {
@@ -1230,7 +1233,7 @@ def score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd, chal_dd, n
             'delta': 0.0, 'se_delta': None, 'z_score': None, 'ci80': None,
             'p_boot': None, 'p_holm': None, 'holm_pass': False,
             'jackknife_delta': None, 'best_day_delta': None, 'best_day_date': None, 'jackknife_pass': False,
-            'dd_diff': dd_diff,
+            'dd_diff': dd_diff, 'up_down_delta': None, 'passes_both_directions': None,
         }
     m0 = np.asarray(mask_champ, dtype=bool)
     mk = np.asarray(mask_chal, dtype=bool)
@@ -1243,7 +1246,7 @@ def score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd, chal_dd, n
             'delta': 0.0, 'se_delta': None, 'z_score': None, 'ci80': None,
             'p_boot': None, 'p_holm': None, 'holm_pass': False,
             'jackknife_delta': None, 'best_day_delta': None, 'best_day_date': None, 'jackknife_pass': False,
-            'dd_diff': dd_diff,
+            'dd_diff': dd_diff, 'up_down_delta': None, 'passes_both_directions': None,
         }
 
     y_dis = df['y'].values.astype(float)[dis]
@@ -1274,6 +1277,12 @@ def score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd, chal_dd, n
         jackknife_pass = False
         se_out, z_score, ci80, p_boot = None, None, None, None
 
+    ud, both = None, None
+    if nq_moves is not None:
+        all_sess = sorted(df['eff_session_date'].astype(str).unique().tolist())
+        ud = BS.up_down_split(day_series.reindex(all_sess, fill_value=0.0), nq_moves)
+        both = BS.passes_both_directions(ud) if ud.get('n_days', 0) >= 3 else None
+
     return {
         'n_disagreed': n_dis,
         'n_disagreed_sessions': g_days,
@@ -1290,6 +1299,8 @@ def score_challenger_vs_champion(df, mask_chal, mask_champ, champ_dd, chal_dd, n
         'best_day_date': best_day_date,
         'jackknife_pass': jackknife_pass,
         'dd_diff': dd_diff,
+        'up_down_delta': ud,
+        'passes_both_directions': both,
     }
 
 
@@ -1337,6 +1348,12 @@ def evaluate_challenger_status(comp):
         and jk_pass
         and holm_pass
     ):
+        # E1 (decision alpha_gate_up_down_split_20261127): the forward delta must be positive on up days AND down days.
+        both = comp.get('passes_both_directions')
+        if both is None:
+            return 'RUNNING', 'DIRECTION_CHECK_MISSING'
+        if not both:
+            return 'RUNNING', 'FAILS_UP_OR_DOWN_DAYS'
         return 'PROMOTE_READY', 'BEATS_B0_FORWARD'
 
     return 'RUNNING', None
@@ -1514,6 +1531,7 @@ def run_tournament_from_frames(
     forward_start=FORWARD_START,
     apply_kills=True,
     n_rand_seeds=N_RAND_SEEDS,
+    nq_moves=None,
 ):
     """Pure end-to-end tournament v2 computation on prepared fires DataFrame (unit-testable without DB)."""
     work = df.sort_values(['eff_session_date', 'fired_ts', 'id'], kind='mergesort').reset_index(drop=True)
@@ -1630,8 +1648,8 @@ def run_tournament_from_frames(
         if bkey == 'B1':
             b0_fwd = compute_book_metrics(df_fwd, masks['B0'][fwd_idx])
             b0_rep = compute_book_metrics(df_rep, masks['B0'][rep_idx])
-            b1_fwd_comp = score_challenger_vs_champion(df_fwd, m_all[fwd_idx], masks['B0'][fwd_idx], b0_fwd['max_trailing_dd'], fwd_m['max_trailing_dd'])
-            b1_rep_comp = score_challenger_vs_champion(df_rep, m_all[rep_idx], masks['B0'][rep_idx], b0_rep['max_trailing_dd'], rep_m['max_trailing_dd'])
+            b1_fwd_comp = score_challenger_vs_champion(df_fwd, m_all[fwd_idx], masks['B0'][fwd_idx], b0_fwd['max_trailing_dd'], fwd_m['max_trailing_dd'], nq_moves=nq_moves)
+            b1_rep_comp = score_challenger_vs_champion(df_rep, m_all[rep_idx], masks['B0'][rep_idx], b0_rep['max_trailing_dd'], rep_m['max_trailing_dd'], nq_moves=nq_moves)
             b1_fwd_comp['detail'] = build_disagreement_detail(
                 df_fwd, m_all[fwd_idx], masks['B0'][fwd_idx],
                 reasons['B1'][fwd_idx], reasons['B0'][fwd_idx],
@@ -1705,7 +1723,7 @@ def run_tournament_from_frames(
         sf_bk_m = compute_book_metrics(df_slot_fwd, mk_sf)
 
         fwd_comp = score_challenger_vs_champion(
-            df_slot_fwd, mk_sf, m0_sf, sf_b0_m['max_trailing_dd'], sf_bk_m['max_trailing_dd']
+            df_slot_fwd, mk_sf, m0_sf, sf_b0_m['max_trailing_dd'], sf_bk_m['max_trailing_dd'], nq_moves=nq_moves
         )
         fwd_comp['detail'] = build_disagreement_detail(
             df_slot_fwd, mk_sf, m0_sf, rk_sf, r0_sf,
@@ -1716,7 +1734,7 @@ def run_tournament_from_frames(
         bk_rep = next(b['replay'] for b in books_out if b['book'] == slot)
         rep_comp = score_challenger_vs_champion(
             df_rep, masks[slot][rep_idx], masks['B0'][rep_idx],
-            champ_rep['max_trailing_dd'], bk_rep['max_trailing_dd']
+            champ_rep['max_trailing_dd'], bk_rep['max_trailing_dd'], nq_moves=nq_moves
         )
         rep_comp['detail'] = build_disagreement_detail(
             df_rep, masks[slot][rep_idx], masks['B0'][rep_idx],
@@ -1921,6 +1939,8 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
     p2_v2_skip_set = load_p2_skip_set(version='v2')
     queue_cfg = load_queue_config(queue_path)
     state = init_or_load_state(state_path, queue_cfg=queue_cfg, persist=True)
+    import setup_capture_landing as SCL
+    nq_moves = BS.nq_session_moves(SCL.load_causal_tables(forward_cutoff=None)['bars_by_day'])   # E1 split, same source as the B0 card
 
     result = run_tournament_from_frames(
         fires,
@@ -1931,6 +1951,7 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
         queue_cfg=queue_cfg,
         forward_start=FORWARD_START,
         apply_kills=True,
+        nq_moves=nq_moves,
     )
     save_state(state, state_path)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
