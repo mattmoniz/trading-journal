@@ -52,6 +52,42 @@ def log_look(window, D0, D1, repro=False):
     return json.loads(r.stdout.strip().splitlines()[-1])['id']
 
 
+def attach_outcomes(ev, D0, D1):
+    """The counted outcome columns (m_day, m60, same-clock baselines base_day / base60 over ALL RTH sessions of [D0, D1], usd_day, px_check),
+    shared with scripts/grind_up/vix_exit_read.py (hr-022). Reads prices after T: call only after the ledger look."""
+    mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'), columns=['date', 'sec', 'c'])
+    mn = mn[(mn.date >= D0) & (mn.date <= D1) & (mn.sec >= RTH0) & (mn.sec < RTH1)]
+    sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'sigma_sealed.parquet'), columns=['date', 'sec', 'sigma'])
+    mn = mn.merge(sg, on=['date', 'sec'], how='left')
+    pv = mn.pivot_table(index='date', columns='sec', values='c').sort_index().ffill(axis=1)
+    pu = (mn.assign(u=mn.c * mn.sigma * np.sqrt(60)).pivot_table(index='date', columns='sec', values='u').sort_index().ffill(axis=1))
+    close = pv.iloc[:, -1]
+    secs = pv.columns.to_numpy()
+    # same-clock baselines: mean over ALL explore sessions of the long move from the close of the bar ending at T
+    mday = (pv.rsub(close, axis=0)) / pu                                          # (RTH close - close at t) / U_t
+    sh = pv.shift(-60, axis=1)
+    sh.iloc[:, -60:] = np.repeat(close.to_numpy()[:, None], 60, axis=1)           # capped at the RTH close
+    m60 = (sh - pv) / pu
+    base_day, base60 = mday.mean(axis=0), m60.mean(axis=0)
+    col = {s: j for j, s in enumerate(secs)}
+    j = ev['T'].map(lambda T: col.get(int(T) - 60)).to_numpy()
+    r = ev.date.map({d: i for i, d in enumerate(pv.index)}).to_numpy()
+    okj = ~pd.isna(j) & ~pd.isna(r)
+    jj, rr = j[okj].astype(int), r[okj].astype(int)
+    cT = np.full(len(ev), np.nan)
+    cT[okj] = pv.to_numpy()[rr, jj]
+    c60 = np.full(len(ev), np.nan)
+    c60[okj] = sh.to_numpy()[rr, jj]
+    cday = ev.date.map(close).to_numpy(float)
+    ev['m_day'] = (cday - cT) / ev.u_T
+    ev['m60'] = (c60 - cT) / ev.u_T
+    ev['base_day'] = (ev['T'] - 60).map(base_day).to_numpy(float)           # same-clock baseline at the confirming bar
+    ev['base60'] = (ev['T'] - 60).map(base60).to_numpy(float)
+    ev['usd_day'] = cday - cT
+    ev['px_check'] = np.abs(cT - ev.px_T)
+    return ev
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry', action='store_true')
@@ -75,36 +111,7 @@ def main():
         ev['usd_day'] = ev.m_day * ev.u_T
     else:
         look = log_look(A.window, D0, D1, A.repro)
-        mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'), columns=['date', 'sec', 'c'])
-        mn = mn[(mn.date >= D0) & (mn.date <= D1) & (mn.sec >= RTH0) & (mn.sec < RTH1)]
-        sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'sigma_sealed.parquet'), columns=['date', 'sec', 'sigma'])
-        mn = mn.merge(sg, on=['date', 'sec'], how='left')
-        pv = mn.pivot_table(index='date', columns='sec', values='c').sort_index().ffill(axis=1)
-        pu = (mn.assign(u=mn.c * mn.sigma * np.sqrt(60)).pivot_table(index='date', columns='sec', values='u').sort_index().ffill(axis=1))
-        close = pv.iloc[:, -1]
-        secs = pv.columns.to_numpy()
-        # same-clock baselines: mean over ALL explore sessions of the long move from the close of the bar ending at T
-        mday = (pv.rsub(close, axis=0)) / pu                                          # (RTH close - close at t) / U_t
-        sh = pv.shift(-60, axis=1)
-        sh.iloc[:, -60:] = np.repeat(close.to_numpy()[:, None], 60, axis=1)           # capped at the RTH close
-        m60 = (sh - pv) / pu
-        base_day, base60 = mday.mean(axis=0), m60.mean(axis=0)
-        col = {s: j for j, s in enumerate(secs)}
-        j = ev['T'].map(lambda T: col.get(int(T) - 60)).to_numpy()
-        r = ev.date.map({d: i for i, d in enumerate(pv.index)}).to_numpy()
-        okj = ~pd.isna(j) & ~pd.isna(r)
-        jj, rr = j[okj].astype(int), r[okj].astype(int)
-        cT = np.full(len(ev), np.nan)
-        cT[okj] = pv.to_numpy()[rr, jj]
-        c60 = np.full(len(ev), np.nan)
-        c60[okj] = sh.to_numpy()[rr, jj]
-        cday = ev.date.map(close).to_numpy(float)
-        ev['m_day'] = (cday - cT) / ev.u_T
-        ev['m60'] = (c60 - cT) / ev.u_T
-        ev['base_day'] = (ev['T'] - 60).map(base_day).to_numpy(float)           # same-clock baseline at the confirming bar
-        ev['base60'] = (ev['T'] - 60).map(base60).to_numpy(float)
-        ev['usd_day'] = cday - cT
-        ev['px_check'] = np.abs(cT - ev.px_T)
+        ev = attach_outcomes(ev, D0, D1)
     s = ev.side.to_numpy(float)
     ev['ex_day'] = s * (ev.m_day - ev.base_day)            # side-adjusted excess (long: +; mirror shorts: -)
     ev['ex60'] = s * (ev.m60 - ev.base60)
