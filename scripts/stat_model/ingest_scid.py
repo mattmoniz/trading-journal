@@ -21,6 +21,10 @@ Bar rules:
 Memory: the file is memory-mapped and processed in fixed chunks (hr-028); minute aggregates are
 combined across chunk boundaries.
 
+Deviation from the reviewer's 'extend tick_store' (hr-035, 2026-11-30): scripts/msm/tick_store.py is a per-date TICK store keyed
+to the DB contract calendar (2023+) and reads record by record; this module produces 1-minute BARS for 2016+ in bulk.
+Both share scid_reader's format constants.
+
 Usage: python3 -I scripts/stat_model/ingest_scid.py <file.scid> [...] [--out DIR] [--force]
 """
 import argparse
@@ -88,17 +92,24 @@ def chunk_minutes(rec, scale):
     is_first = np.abs(o - FIRST_SUB_TRADE) < SENTINEL_TOL
     is_last = np.abs(o - LAST_SUB_TRADE) < SENTINEL_TOL
     is_single = o == 0.0
-    unknown = int((~(is_first | is_last | is_single)).sum())
+    # 'other' = Open holds a real price: either an old-format single trade (o == h == l == c, seen on a few
+    # 2017-2018 NQ days) or a time-aggregated bar record (e.g. VXK21_FUT_CFE.scid is 1-minute bars). Both
+    # carry true O/H/L/C in their fields, so they are used as-is; tick records use Close only (High/Low = ask/bid).
+    is_other = ~(is_first | is_last | is_single)
+    unknown = int(is_other.sum())
     # orphan LAST = a LAST whose previous record is not a FIRST (counts as its own trade)
     prev_first = np.concatenate(([False], is_first[:-1]))
     orphan_last = is_last & ~prev_first
-    logical = (is_single | is_first | orphan_last).astype(np.int64)
+    logical = (is_single | is_first | orphan_last).astype(np.int64) + np.where(is_other, rec['nt'], 0).astype(np.int64)
     minute = (rec['dt'] - EPOCH_SHIFT_US) // 60_000_000
-    px = rec['c'].astype(np.float64) / scale
-    df = pd.DataFrame({'m': minute, 'px': px, 'tv': rec['tv'].astype(np.int64), 'bv': rec['bv'].astype(np.int64),
+    c = rec['c'].astype(np.float64) / scale
+    po = np.where(is_other, rec['o'].astype(np.float64) / scale, c)
+    ph = np.where(is_other, rec['h'].astype(np.float64) / scale, c)
+    pl = np.where(is_other, rec['l'].astype(np.float64) / scale, c)
+    df = pd.DataFrame({'m': minute, 'po': po, 'ph': ph, 'pl': pl, 'px': c, 'tv': rec['tv'].astype(np.int64), 'bv': rec['bv'].astype(np.int64),
                        'av': rec['av'].astype(np.int64), 'lg': logical, 'rec': 1})
     g = df.groupby('m', sort=True)
-    out = pd.DataFrame({'open': g['px'].first(), 'high': g['px'].max(), 'low': g['px'].min(), 'close': g['px'].last(),
+    out = pd.DataFrame({'open': g['po'].first(), 'high': g['ph'].max(), 'low': g['pl'].min(), 'close': g['px'].last(),
                         'volume': g['tv'].sum(), 'bid_volume': g['bv'].sum(), 'ask_volume': g['av'].sum(),
                         'trades': g['lg'].sum(), 'records': g['rec'].sum()})
     return out, unknown
@@ -151,7 +162,7 @@ def ingest(path, out_dir, force=False):
     os.replace(tmp, dst)
     meta = {'contract': contract, 'root': root, 'status': 'OK', 'records': int(len(recs)), 'bars': int(len(bars)),
             'first_utc': str(bars.index[0]), 'last_utc': str(bars.index[-1]), 'price_scale': scale,
-            'unknown_open_records': unknown, 'non_monotonic_sampled': non_monotonic,
+            'non_tick_records': unknown, 'non_monotonic_sampled': non_monotonic,
             'src_size': os.path.getsize(path), 'src_mtime': int(os.path.getmtime(path)), 'seconds': round(time.time() - t0, 1)}
     json.dump(meta, open(meta_path, 'w'), indent=1)
     return meta

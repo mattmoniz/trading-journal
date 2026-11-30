@@ -97,3 +97,22 @@
 ## 7. Pending on the user
 
 - Approve §6 (or change it). After approval: Step 0, then Phase 1a once the NQ/ES download finishes.
+
+## 8. Revision 1 after the Opus xhigh critique (2026-11-30)
+
+Critique: `scratch/stat_model/opus_critique_stat_model_20261130.md`. Claims checked by Claude before adopting (hr-034): VXK21 is 1-minute bars (confirmed: 66,509 of 66,509 records); a few 2017-2018 NQ days use an old single-trade format (confirmed, o = h = l = c, now handled); daily VIX / VXN / VIX9D / VVIX cover 2016+ in `scratch/iv/` (confirmed; VIX1D from 2022-05); NQ bars of 2025-05-29..08-20 were repaired in the DB (KNOWN_ISSUES #8), so the SEEN window is rebuilt from `.scid`, not the DB. The ingest still matches `price_bars_primary` exactly on NQZ24 (90,605 bars) after the fix.
+
+**Adopted (must fix before engine code):**
+1. **Acceptance bar, restructured.** One frozen primary variant per hypothesis (parameter neighbours are robustness checks, not candidates), so every discovery day is out-of-sample for it. Testing is hierarchical: Benjamini-Hochberg (q 0.10) across hypotheses, then Romano-Wolf within a selected hypothesis, both on DAILY net R with a stationary block bootstrap (trades on one day are not independent). t >= 3 stays as the headline bar. PBO, deflated Sharpe, profit factor and the OOS/IS ratio become report-only (PBO punishes exactly the smooth neighbourhoods the ±20% robustness rule rewards). Each statistic names its sample.
+2. **Costs in today's terms.** Outcomes labelled in gross R; today's MNQ cost (1 pt round trip + slippage band) applied in R at deployment scale; tolerances in ADR units; the pass race in today's dollars. Otherwise 2016 (NQ ~5,000) is charged ~10x today's cost per R.
+3. **Fill timing.** Decision time = bar CLOSE (ts + 60 s, cv-118) + latency; LIVE and STRESS bands from `fire_sim`, reused, not copied; stops beyond a gap fill at the market (cv-030); a test pins the bar-close rule.
+4. **No back-adjustment.** Each contract file already holds its own months of history: signals use the raw contract, with a causal roll rule (switch on the prior day's volume leader). The SEEN 2023-26 window is rebuilt from `.scid`.
+5. **Baselines.** Random-time entries with the SAME direction mix, plus a direction placebo (cv-029), so long ideas get no credit for the 2016-21 bull drift.
+6. **Scope: two challenger arms, B0 families only.** Arm 1 = the model's take / skip gate over B0's own candidate pool (same candidates as every other model, user rule 11-25). Arm 2 = the full model with its own setup library. Only B0's setup families are ported (not all 233 types); parity is checked on pre-gate triggers (skipped fires write no `active_setups` row, so post-gate parity is biased).
+7. **Forward hold-out starts early.** Sealed forward logging starts as soon as the trigger library is frozen, so blind days accrue during discovery; the forward decision rule is written down before it starts; a co-024 deviation note records that this user-requested build is outside the 8-per-quarter candidate queue.
+
+**Adopted, later (before Phase 4):** empirical-Bayes posterior on net R (normal-normal) replacing the win-rate-only Beta model, with k / half-life / gate threshold derived, a leave-one-out parent and cluster siblings collapsed; "Thompson" step dropped (shadow outcomes are free); one change-point alarm with a calibrated false-alarm rate; loss labels applied symmetrically to every trade; hr-073 register entries; Appendix B citation fixes.
+
+**First quick result (new, cheap):** run B0's current roster with its frozen parameters on 2016-2022 as a backward out-of-sample test. It answers "would today's model have worked back then?" before any new discovery.
+
+**Power, stated up front:** at t >= 3 and about one fire a day over ~1,500 discovery days, the smallest edge reliably detectable is roughly 0.13 R per trade (~$12 per MNQ trade at today's volatility). Smaller real edges will read as "not shown", which is a parked lead, not a dead idea (co-025).
