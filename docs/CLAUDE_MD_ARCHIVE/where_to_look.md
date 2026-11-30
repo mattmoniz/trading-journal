@@ -131,6 +131,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-125](#wl-125) ML model input trim (2026-10-20): `scripts/ml_meta_labeling/dataset.py` `TRIMMED_COLS` (session cumulative delta, nl30) are excluded from …
 - [wl-126](#wl-126) Sierra .depth reading: price scale varies per file (x100 legacy vs real points in DTC files) and a day can hold the back-month book: use scripts/depth_absorption/depth_reader.py + a contract check.
 - [wl-127](#wl-127) Long-running daemons run as systemd user services (Restart=on-failure, enabled) with a /health heartbeat read by server/services/detectorHealth.js; never only setsid nohup.
+- [wl-128](#wl-128) Live .scid readers: sidecar.live_session's TAILS cache is per file and fixed to its first trade date; long-running callers clear it on a new day / contract (grind_live.py)
 
 ---
 
@@ -842,3 +843,9 @@ How to apply: never divide .depth prices by a constant; reuse detect_price_scale
 Any long-running daemon (detector, sidecar, watcher) must run as a systemd USER service with Restart=on-failure and be enabled, never only via `setsid nohup` / a hand-run start script, and it must report a heartbeat the Monitor health strip reads.
 Incident 2026-11-16..18: the liquidity-pull detector (scripts/vacuum_live/shadow.py, which feeds VACUUM_EXP and turn-signal Sim1 orders) and the Argon shadow detector were started by hand; both died on 2026-11-16 ~23:10 ET and nothing restarted or flagged them for ~32 hours (all of 2026-11-17 missed). Fixed: ~/.config/systemd/user/vacuum-live.service and argon-shadow.service (Restart=on-failure, RestartSec 30, enabled), run.sh wrappers delegate to systemctl, server/services/detectorHealth.js polls each daemon's /health and the page shows DOWN in red with the fix command.
 How to apply: for a new daemon, write the unit next to the existing ones (msm-sidecar / vacuum-live), add it to detectorHealth.js, and have the user run `systemctl --user enable` if the sandbox refuses it.
+
+<a id="wl-128"></a>
+
+- **Live .scid readers: sidecar.live_session's TAILS cache is per file and fixed to its first trade date; long-running callers clear it on a new day / contract (grind_live.py)**
+
+Found 2026-11-30 by the Opus xhigh final review of the grind-up live detector (scripts/grind_up/grind_live.py): `scripts/msm/sidecar.py` `live_session(d, contract)` keeps an incremental `.scid` reader per FILE PATH in the module dict `TAILS`, and each `LiveTail` is fixed to its first trade date's two calendar days ([d-1, d]); once the file reaches the next day `refresh()` returns early forever. A long-running caller that serves more than one trade date MUST clear `SC.TAILS` on a new trade date and on a contract change (the msm sidecar restarts daily via its timer, which hid this). Without it the detector sees only yesterday's evening from day 2 on: no events, a stale-feed warning, and a failing nightly audit. Also pick the contract from TODAY's RTH bars (the nightly contract map's own rule), re-checked during the day, not `front_contracts()` at 00:00 (a 2-day bar count that picks the OLD contract on a roll day).

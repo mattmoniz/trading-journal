@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-284 documents · 587 looks since 2026-10-25 · 1684 claims since 2026-10-25
+292 documents · 600 looks since 2026-10-25 · 1696 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1429,7 +1429,7 @@ Phase 2 Signal-Skip Model `v2` (Corrected VIX Inputs) — Pre-Registration (2026
 
 ## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
 Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
-- Looks (6): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27)
+- Looks (7): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27); #653 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-30)
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
@@ -1542,9 +1542,44 @@ Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
 - Claims (1):
   - `regime_router_20261129` [forward_registered / PROVISIONAL]: Regime router (prereg docs/REGIME_ROUTER_PREREG_20261129.md, row 212) registered FORWARD-only 2026-11-29: post hoc +4,608 on the verified 2026-07-09..11-25 book (Opus, cannot confirm itself). Forward tags (ROUTER arm) in public/re
 
-## DIRECTION_MODELS_PREREG_20261130
-Pre-registration DRAFT (NOT FROZEN): setup-free direction models D-RTH and D-GLX (2026-11-30)
+## DEPTH_HELD_LOW_TELL_CUE_PREREG_20261130
+Pre-registration (EXPLORE; written 2026-11-30 before any tell outcome is read): the tell as the cue, the order book + the held low as the si
 - Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## DEPTH_HELD_LOW_UPDAY_DESIGN_20261130
+Pre-registration (EXPLORE, FROZEN 2026-11-30 before any outcome read): buy orders that show up and stop price short of the last low — does t
+- Looks (1): #647 depth_held_low_20261130 (EXPLORE, 1 tests, 2026-11-30)
+- Claims: none recorded against this doc
+
+## DIRECTION_MODELS_PREREG_20261130
+Pre-registration (FROZEN 2026-11-30): setup-free direction models D-RTH and D-GLX (2026-11-30)
+- Looks (4): #646 direction_rth_20261130 (EXPLORE, 1 tests, 2026-11-30); #648 direction_glx_20261130 (EXPLORE, 1 tests, 2026-11-30); #649 direction_glx_gateb_fit_20261130 (EXPLORE, 0 tests, 2026-11-30); #650 direction_glx_sealed_20261130 (SEALED, 1 tests, 2026-11-30)
+- Claims: none recorded against this doc
+
+## GRIND_UP_FORWARD_PREREG_20261130
+Pre-registration (FORWARD; written 2026-11-30 before any forward outcome exists): the grind-up rule on live sessions
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## GRIND_UP_PREREG_20261130
+Pre-registration (EXPLORE; written 2026-11-30 before any outcome is read): the grind up — long at a defended higher low inside a slow up-tre
+- Looks (3): #651 grind_up_20261130 (EXPLORE, 1 tests, 2026-11-30); #655 grind_up_20261130 (EXPLORE, 0 tests, 2026-11-30); #656 grind_up_20261130 (SEALED, 1 tests, 2026-11-30)
+- Claims: none recorded against this doc
+
+## GRIND_UP_SHADOW_SETUP_DESIGN_20261130
+Design (hr-031 phase 1): GRIND_UP_LONG as a SHADOW setup that the model can use
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## GRIND_UP_VIX_EXIT_PREREG_20261130
+Pre-registration (EXPLORE, leads only; written 2026-11-30 before these outcomes are read): grind-up x VIX state, and how to exit a grind
+- Looks (2): #657 grind_up_vix_20261130 (EXPLORE, 4 tests, 2026-11-30); #658 grind_up_exit_20261130 (EXPLORE, 3 tests, 2026-11-30)
+- Claims: none recorded against this doc
+
+## PAUSE_ANATOMY_PREREG_20261130
+Pre-registration (EXPLORE; written 2026-11-30 before any outcome is read): the pause in an up-trend — what the order flow does when a pullba
+- Looks (1): #652 pause_anatomy_20261130 (EXPLORE, 8 tests, 2026-11-30)
 - Claims: none recorded against this doc
 
 ## S2_NO_EARNBACK_LOWRATE_PREREG_20261130
@@ -1552,6 +1587,11 @@ Pre-registration (2026-11-30, FROZEN at registration): "no S2 earn-back for low-
 - Looks (1): #645 s2_no_earnback_lowrate_20261130 (FORWARD, 1 tests, 2026-11-30)
 - Claims (1):
   - `s2_no_earnback_lowrate_20261130` [not_checked / PROVISIONAL]: REGISTERED (look 645, forward-only): tournament challenger s2_no_earnback_lowrate = live S2 except a unit benched while a causal low-rate unit (trailing-60-day fire count in the bottom third of active units) stays benched. Basis: 
+
+## TRADE_FLOW_CUE_PREREG_20261130
+Pre-registration (EXPLORE; written 2026-11-30 before any cue outcome is read): the tell / long pull as the cue, the trade-flow wake-up in th
+- Looks (1): #654 trade_flow_cue_20261130 (EXPLORE, 2 tests, 2026-11-30)
+- Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
