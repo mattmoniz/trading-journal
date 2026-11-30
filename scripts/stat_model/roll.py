@@ -1,0 +1,93 @@
+"""Statistical Edge Model, Phase 1a: causal front-month roll and the stitched 1-minute series per root.
+
+Plan: docs/NQ_STAT_MODEL_PHASE0_AUDIT_20261130.md section 9 item 5 (Opus final review):
+  * Trade date: a Globex session runs 18:00 ET to 17:00 ET the next day and belongs to that next day.
+  * Front month for trade date D = the contract with the most volume over the PRIOR full session (D-1),
+    LATCHED: once the front moves to a later contract it never moves back. The very first session uses
+    its own prior session if available, else the earliest-expiring contract with data.
+  * No back-adjustment: prices stay raw per contract (section 8 item 4). The stitched series carries a
+    `contract` column and a `roll` flag on the first session of each new contract, so anything that
+    spans a roll can be excluded or handled.
+Reads scratch/stat_model/bars_1m/<contract>.parquet (scripts/stat_model/ingest_scid.py).
+Writes scratch/stat_model/roll_<ROOT>.parquet (trade_date -> contract, prior-session volumes) and
+       scratch/stat_model/stitched_1m_<ROOT>.parquet (front-month minute bars, ts_utc index, trade_date, contract, roll).
+Usage: python3 -I scripts/stat_model/roll.py --root NQ [--root ES]
+"""
+import argparse
+import glob
+import json
+import os
+
+import pandas as pd
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+BARS = os.path.join(REPO, 'scratch', 'stat_model', 'bars_1m')
+OUT = os.path.join(REPO, 'scratch', 'stat_model')
+MONTH_CODE = {'H': 3, 'M': 6, 'U': 9, 'Z': 12}
+
+
+def expiry_key(contract, root):
+    code = contract[len(root)]
+    yy = int(contract[len(root) + 1:])
+    return (2000 + yy, MONTH_CODE[code])
+
+
+def load_root(root):
+    files = sorted(f for f in glob.glob(os.path.join(BARS, f'{root}*.parquet'))
+                   if os.path.basename(f)[len(root)] in MONTH_CODE and os.path.basename(f)[len(root) + 1:-8].isdigit())
+    frames = []
+    for f in files:
+        df = pd.read_parquet(f, columns=['contract', 'open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume', 'trades'])
+        et = df.index.tz_convert('America/New_York')
+        df['trade_date'] = (et + pd.Timedelta(hours=6)).tz_localize(None).normalize()
+        frames.append(df)
+    return pd.concat(frames)
+
+
+def build(root):
+    bars = load_root(root)
+    vol = bars.groupby(['trade_date', 'contract'])['volume'].sum().unstack(fill_value=0)
+    dates = sorted(vol.index)
+    contracts = sorted(vol.columns, key=lambda c: expiry_key(c, root))
+    order = {c: i for i, c in enumerate(contracts)}
+    rows, front = [], None
+    for i, d in enumerate(dates):
+        prior = vol.loc[dates[i - 1]] if i > 0 else vol.loc[d]
+        leader = prior.idxmax() if prior.max() > 0 else None
+        if front is None:
+            front = leader if leader is not None else contracts[0]
+        elif leader is not None and order[leader] > order[front]:
+            front = leader  # latched: only ever moves forward
+        # the front contract must actually have bars on D; if it has none (data gap), keep the row but flag it
+        has = vol.loc[d].get(front, 0) > 0
+        rows.append({'trade_date': d, 'contract': front, 'front_has_bars': bool(has),
+                     'prior_leader': leader, 'prior_front_vol': int(prior.get(front, 0)), 'prior_leader_vol': int(prior.max())})
+    cal = pd.DataFrame(rows)
+    # Data-quality guard (not a trading threshold): a missing contract file makes the latch fall through to a
+    # thin back month (seen 2026-11-30: ESH26 absent -> ESM26 used Jan-Mar 2026). Flag a session whose front
+    # traded under a quarter of the median front volume of the prior 20 sessions; downstream excludes it.
+    front_vol = pd.Series([int(vol.loc[d].get(c, 0)) for d, c in zip(cal.trade_date, cal.contract)])
+    ref = front_vol.shift(1).rolling(20, min_periods=5).median()
+    cal['thin_front'] = (front_vol < 0.25 * ref).fillna(False).values
+    cal['roll'] = cal['contract'].ne(cal['contract'].shift())
+    cal.loc[cal.index[0], 'roll'] = False
+    cal.to_parquet(os.path.join(OUT, f'roll_{root}.parquet'), index=False)
+    key = cal[['trade_date', 'contract', 'roll']]
+    st = bars.reset_index().merge(key, on=['trade_date', 'contract'], how='inner').set_index('ts_utc').sort_index()
+    st.to_parquet(os.path.join(OUT, f'stitched_1m_{root}.parquet'))
+    summary = {'root': root, 'sessions': len(cal), 'first': str(cal.trade_date.min().date()), 'last': str(cal.trade_date.max().date()),
+               'rolls': int(cal.roll.sum()), 'thin_front_sessions': int(cal.thin_front.sum()), 'sessions_without_front_bars': int((~cal.front_has_bars).sum()), 'stitched_bars': len(st),
+               'duplicate_ts': int(st.index.duplicated().sum())}
+    json.dump(summary, open(os.path.join(OUT, f'roll_{root}.summary.json'), 'w'), indent=1)
+    return summary
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--root', action='append', required=True)
+    for r in ap.parse_args().root:
+        print(json.dumps(build(r)), flush=True)
+
+
+if __name__ == '__main__':
+    main()
