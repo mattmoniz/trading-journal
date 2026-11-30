@@ -1,8 +1,11 @@
 # Pre-registration DRAFT (NOT FROZEN): setup-free direction models D-RTH and D-GLX (2026-11-30)
 
-Status: DRAFT. Frozen only after (a) the Opus xhigh code review of the build, (b) the synthetic harness passes at the
-designed alpha (cv-120), (c) the user's two choices in section 9. Freezing = sha256 written to
-scratch/msm/dir/prereg_freeze.json; eval_dir.py refuses its counted mode until then. No outcome label of either model
+Status: DRAFT. Code review done (scratch/opus_review_direction_build.md: inputs causal by 2,420 scramble checks, mirror
+classes exact by 2,574 reflection checks; MF-1 / MF-2 and SF-1..SF-7 applied in eval_dir v2, commit b2e15961). Frozen only
+after (a) the v2 harness passes (section 5a), (b) the user's two choices (section 9). Freezing = `eval_dir.py --freeze`
+writes scratch/msm/dir/prereg_freeze.json with the sha256 of this prereg, the git commit, every code file the run uses
+and every explore input file; sealed inputs are added by `--freeze-add sealed` after the frozen code builds them. The
+counted mode verifies all of them and a clean scripts/msm before it logs the look, and refuses otherwise. No outcome label of either model
 has been read by anyone (labels_h2_rth / labels_glx were built by scripts that print counts only).
 Design: docs/DIRECTION_MODELS_RTH_GLX_PLAN_20261130.md v2; critique scratch/opus_critique_direction_models.md.
 
@@ -23,9 +26,13 @@ well enough to trade after costs?
 
 ## 3. Inputs (frozen lists: eval_dir.py at the freeze commit)
 
-D-RTH 106 columns = eval_head2 FLOW_ES_SF + C8 VIX (lag 1) + C9 + C10 + C11 + 4 interactions; D-GLX 74 columns =
-features_glx C1-C6 + C8 (lag 2) + C9 + C10 + C11 vr + C12 clocks + 2 interactions. Every column has a mirror class
-(asserted). Causality: prefix tests (scripts/msm/test_features_dir.py) pass for C8-C11 RTH and Globex C1-C6.
+D-RTH = eval_head2 FLOW_ES_SF + C8 VIX (lag 1) + C9 + C10 + C11 + 4 interactions (the RTH last-hour flag is dec_sec >=
+14:45 ET); D-GLX = features_glx C1-C6 (GARCH row lagged one session: the dated row is written live at 20:20) + C8 (lag 2)
++ C9 + C10 + C11 vr + C12 clocks + 2 interactions. The exact lists are eval_dir.py at the freeze commit (the run prints
+the counts). VIX rows are taken only from dates where all five symbols exist; live, a late 08:45 VIX load gives NaN (no
+fallback). Every column has a mirror class (asserted). Causality: prefix tests (scripts/msm/test_features_dir.py: C8-C11
+RTH, Globex C1-C6) plus the reviewer's future-scramble tests (C8-C12 both sessions, Globex C1-C6, the seasonal factor:
+0 of 2,420 values changed).
 
 ## 4. Procedure (eval_dir.py; the eval_head2 machinery)
 
@@ -33,21 +40,23 @@ Monthly expanding walk-forward (test months from 2023-09, >= 60 training dates),
 hybrid), mirror augmentation, antisymmetric score / inner-OOF scale; fire long at >= the rolling P90 of the prior 60
 dates' CUSUM scores, short at <= P10. Models: M_full (the library) and M_mom (momentum + clock) alongside.
 
-## 5a. Synthetic harness record (2026-11-30, no label read; scratch/msm/dir/harness_noise_seeds_20261130.log)
+## 5a. Synthetic harness record (no label read)
 
-Noise (11 draws per model: default + seeds 1-10): the 95 percent CI of u-S1 excluded 0 in 1 of 11 for each of RTH
-M_full, RTH M_mom, GLX M_full, GLX M_mom (design bar: >= 9 of 10 cover 0; PASS). One-sided p < 0.05 on noise: M_full
-3 of 22 (RTH default p 0.004 and seed 7 p 0.033; GLX seed 10 p 0.010): binomial P(>= 3 | 22, 0.05) ~ 0.10, so within
-chance but possibly slightly anti-conservative -> Gate S significance uses the day-level sign-flip placebo (section 8),
-with the bootstrap p reported. Planted signal: recovered with its sign by M_full in both models (final configuration
-re-run: scratch/msm/dir/harness_planted_final_20261130.log); in RTH the planted input (c10_r0.5_leg) is collinear with
-momentum, so M_mom recovers it too (the planted check does not separate new inputs from momentum in RTH; it does in
-Globex: M_full +0.20 vs M_mom +0.07).
+v1 (2026-11-30 early, scratch/msm/dir/harness_noise_seeds_20261130.log; seeds at 2,000 bootstrap draws, defaults at 4,000):
+iid noise, 95 percent CI of u-S1 excluded 0 in 1 of 11 draws for RTH M_full / M_mom and 1 of 10 current-build draws for
+GLX (the GLX default draw ran on an older build). One-sided p < 0.05: M_full 3 of 22, M_mom 2 of 22. The reviewer
+recomputed the exact null on all 42 draws: bootstrap SE = 0.975 x the exact SE, nominal 0.05 runs at ~0.054 (not
+anti-conservative). Planted (0.3 x a new input, ~10x any plausible edge): recovered by M_full in both models.
+v2 (after eval_dir v2; scratch/msm/dir/harness_v2_20261130.log): DRY run of the counted path on synthetic labels with the
+real schema; PATH NULL (a per-session minute random walk with the real sigma path, D at the real event times, so the
+real window overlap is kept), 10 seeds per model, requirement >= 9 of 10 CIs cover 0 (cv-120); WEAK planted (0.06 x the
+input, near the MDE), 5 seeds per model, reported as the power of Gate A; planted and iid noise re-run on the final build.
 
 ## 5. Statistics
 
-S1 = mean of side x D / 2 over fires, D = (dL - dS) / (2u) (risk units), uniqueness-weighted, 1-day block bootstrap
-(valid under the walk-forward martingale-difference argument, eval_head2 A1). S3 = USD P&L per fire, REALISTIC (STRESS
+S1 = sum_d a_d / sum_d b_d over fire days d, a_d = sum over the day's fires of w x side x D / 2, b_d = sum of w;
+D = (dL - dS) / (2u) (risk units), w = cv.uniqueness. CI: 1-day block bootstrap (valid under the walk-forward
+martingale-difference argument, eval_head2 A1); 5-day block CI reported. S3 = USD P&L per fire, REALISTIC (STRESS
 reported). Up / down sessions by the session's own move (RTH 09:30-16:00; Globex 18:00-09:30).
 
 ## 6. Gate A (explore walk-forward screen; one EXPLORE look per model)
@@ -60,18 +69,22 @@ times for RTH next-hour direction: looks 176, 412, 414, 576); D-GLX Gate A carri
 Reported: 5 / 10-day block CIs, S1 without the 5 best days, top-5 share, M_mom, monthly fire rate and score SD, DSR at
 the cumulative trial count (~120 + this family), per-segment results (Globex).
 
-## 7. Gate B (feature-only, no labels; before any sealed spend)
+## 7. Gate B (feature-only on the sealed year; before any sealed spend; `eval_dir.py --gate-b`)
 
-Score the sealed-year and forward features with the explore-fitted procedure: median monthly normalised-score SD within
-0.8-1.3 of explore's; fire rate 0.10-0.32 in >= 75 percent of months; score Spearman signs vs p_r120 and s_pdc as on
-explore.
+M_full of the primary cell refit on ALL explore CUSUM events (one fit_fold, the same inner-CV class pick; an EXPLORE look
+with tests 0, family direction_*_gateb_fit) scores the sealed-year CUSUM features; no sealed label is opened. PASS iff:
+median monthly score SD / the Gate A walk-forward M_full median monthly score SD is within 0.8-1.3; the fire rate under
+the rolling P10 / P90 rule is within 0.10-0.32 in >= 75 percent of months; the signs of the score's Spearman with p_r120
+and with s_pdc equal those of the Gate A walk-forward scores on explore.
 
 ## 8. Gate S (the decisive single spend; only for a model that passed A and B)
 
 Window per section 9 choice 1. The same monthly walk-forward continued through the window (training on earlier months
-of the window is part of the same single look). Sessions without ES ticks (scratch/msm/dir/es_missing_sealed.txt) are
-excluded from the primary and reported separately. PASS iff: S1 > 0 with one-sided p < 0.05 from a day-level sign-flip placebo of D (Rademacher, >= 500 draws
-on the frozen walk-forward predictions; Holm across D-RTH and D-GLX if both spend; bootstrap p reported); S3 REALISTIC > 0; S1 > 0 in both halves and on up and down sessions; S1 > 0 without the 5 best
+of the window is part of the same single look). Sessions whose ES ticks are missing (RTH: the session's own ES file;
+Globex: also the evening file) are excluded from training AND evaluation (C6 would be NaN, never seen in training;
+eval_dir.es_missing_sessions; explore has none; the sealed tick-file list is scratch/msm/dir/es_missing_sealed.txt). PASS iff: S1 > 0 with one-sided p < 0.05 from the day-level sign-flip placebo (each fire day's a_d multiplied by an
+independent Rademacher sign, 10,000 draws, seed 642, p = (1 + #{S1* >= S1}) / 10,001, on the walk-forward predictions;
+Holm across D-RTH and D-GLX if both spend, `eval_dir.py --holm`; bootstrap p and 5-day block CI reported); S3 REALISTIC > 0; S1 > 0 in both halves and on up and down sessions; S1 > 0 without the 5 best
 days. Then a registered forward confirmation (harm-only at 60 sessions, decision at 120-250), hr-031, the user's go.
 
 ## 9. Open choices (user)
@@ -79,6 +92,8 @@ days. Then a registered forward confirmation (harm-only at 60 sessions, decision
 1. Gate S window: the sealed year 2025-05-17..2026-06-14 alone, OR the sealed year + the first 120 forward sessions
    (from 2026-11-18) in one registered read.
 2. Overnight drift arm (clock x sign of the prior RTH return, no mirror; judged on S2 vs the causal long share): yes / no.
+   (The critique's A6 is this arm. It is opt-in because it takes direction from a prior return, which the user has said
+   they distrust for direction; it is not built unless the user says yes.)
 
 ## 10. Ledger, claims, register (co-023; filled at the freeze)
 
