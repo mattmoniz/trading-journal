@@ -124,6 +124,30 @@ def placebo_labels(fires, labels, rng):
     return out
 
 
+def donor_labels(tagged, lut, dmap):
+    """House donor-day placebo (setup_capture_arming.build_day_minute_regime_lut + day_block_permute_map, hr-022; Opus
+    review S1/M1): each fire takes the regime of its donor day's path at the same session minute (last bar strictly
+    before). Keeps within-day persistence, time of day and the coupling across units. Returns (reg2, reg3)."""
+    n = len(tagged)
+    r2 = np.full(n, 'MISSING', dtype=object)
+    r3 = np.full(n, 'MISSING', dtype=object)
+    dts = tagged['eff_session_date'].astype(str).values
+    ss = tagged['session'].astype(str).values
+    so = np.array([SCA._session_order_min([m], s)[0] for m, s in zip(tagged['et_min'].to_numpy(np.int32), ss)], dtype=np.int64)
+    for i in range(n):
+        entry = lut.get(dmap.get(dts[i], dts[i]))
+        if not isinstance(entry, dict) or ss[i] not in entry:
+            continue
+        em_s, regs, eds = entry[ss[i]]
+        pos = int(np.searchsorted(em_s, so[i], side='left')) - 1 if len(em_s) else -1
+        if pos < 0:
+            r2[i], r3[i] = 'BALANCE', 'BALANCE'
+            continue
+        r2[i] = regs[pos]
+        r3[i] = ('EXPANSION_UP' if eds[pos] > 0 else 'EXPANSION_DN') if regs[pos] == 'EXPANSION' else regs[pos]
+    return r2, r3
+
+
 def daily(C, a):
     return pd.Series(a['eff_pnl']).groupby(C['fires']['eff_session_date'].astype(str).values).sum().reindex(C['all_days'], fill_value=0.0)
 
@@ -140,9 +164,10 @@ def block_boot(delta_daily, seed=642, n=10000):
     return [round(float(np.percentile(sums, 10)), 2), round(float(np.percentile(sums, 90)), 2)], round(float((1 + (sums <= 0).sum()) / (n + 1)), 4)
 
 
-def churn_and_lag(fires, mask, base_mask, days):
+def churn_and_lag(fires, mask, base_mask, days, taken=None):
     f = pd.DataFrame({'u': fires['unit_dir'].astype(str).values, 'd': fires['eff_session_date'].astype(str).values,
                       'on': np.asarray(mask, dtype=bool)})
+    f['tk'] = np.asarray(mask if taken is None else taken, dtype=bool)   # lag = first TAKEN fire (prereg; Opus review S3)
     trans = 0
     for _, g in f.groupby('u', sort=False):
         s = g.groupby('d')['on'].max().sort_index().astype(int).values
@@ -152,13 +177,13 @@ def churn_and_lag(fires, mask, base_mask, days):
     for u, (_, eps) in bench_episodes(fires, base_mask).items():
         g = f[f.u == u]
         for start, ep_days in eps:
-            ons = g[(g.d.isin(ep_days)) & g.on]['d']
+            ons = g[(g.d.isin(ep_days)) & g.tk]['d']
             if len(ons):
                 lags.append(pos[ons.min()] - pos[start])
     return trans, (float(np.median(lags)) if lags else None), len(lags)
 
 
-def scenario(C, tagged, a, a0, moves, rate, days):
+def scenario(C, tagged, a, a0, moves, rate, days, own_y=None, on_arm=None, on_b0=None):
     """Per-fire delta attribution (arm eff_pnl - B0 eff_pnl) by scenario, plus day-level checks."""
     fires = C['fires']
     dpf = np.asarray(a['eff_pnl'], dtype=float) - np.asarray(a0['eff_pnl'], dtype=float)
@@ -175,7 +200,14 @@ def scenario(C, tagged, a, a0, moves, rate, days):
     r0 = pd.Series(a0['reasons']).value_counts()
     r1 = pd.Series(a['reasons']).value_counts()
     rmix = {k: int(r1.get(k, 0) - r0.get(k, 0)) for k in sorted(set(r0.index) | set(r1.index)) if r1.get(k, 0) != r0.get(k, 0)}
-    return {
+    split = {}
+    if own_y is not None:
+        add, drop = on_arm & ~on_b0, on_b0 & ~on_arm
+        st = float(own_y[add].sum() - own_y[drop].sum())
+        split = {'standalone_delta': round(st, 2), 'cascade_delta': round(float(dd.sum()) - st, 2),
+                 'fires_switched_on': int(add.sum()), 'fires_switched_off': int(drop.sum())}
+    top10 = dd.sort_values(ascending=False).index[:10]
+    return {**split, 'delta_without_top10_days': round(float(dd.drop(top10).sum()), 2),
         'delta': round(float(dd.sum()), 2), 'net': a['summary']['book_pnl'], 'trades': a['summary']['n_trades'],
         'max_dd': a['summary']['max_drawdown'], 'ci80': ci80, 'p_boot': p,
         'up_days_delta': ud.get('up_total'), 'down_days_delta': ud.get('down_total'),
@@ -241,15 +273,27 @@ def main():
     out = {'prereg': 'docs/REGIME_REENTRY_PREREG_20261129.md', 'look': 642, 'window': f'{days[0]}..{days[-1]}',
            'B0': {**{k: v for k, v in a0['summary'].items() if k != 'reason_counts'},
                   'split': BS.up_down_split(daily(C, a0), moves)}, 'arms': {}}
-    t_b0, lag_b0, nlag_b0 = churn_and_lag(fires, m0, base, days)
+    t_b0, lag_b0, nlag_b0 = churn_and_lag(fires, m0, base, days, taken=a0['taken'])
+    # own P&L per fire (OVN SHORT through the live lock) for the standalone / cascade split (Opus review M2)
+    yy = (fires['y'] if 'y' in fires.columns else fires['dollars_LIVE']).astype(float).fillna(0.0).to_numpy().copy()
+    lock = {int(k): float(v[0]) for k, v in C['ovn_override_map'].items()}
+    ids = fires['id'].astype(int).to_numpy()
+    for j in np.flatnonzero(np.isin(ids, list(lock))):
+        yy[j] = lock[int(ids[j])]
+    # fires that can never trade whatever the switch says (demoted, exempt tell, blind) are left out of the split
+    never = np.array([bool(r['is_demoted']) or bool(r['is_exempt_tell']) for r in C['records']]) | np.asarray(C['data']['bm'], dtype=bool)
+    l1b = np.asarray(l1, dtype=bool) | never
+    on_b0 = m0 & ~l1b
+    out['post_hoc_arms'] = ['C4_switch_RTH_only_post_hoc', 'V7_model_decides_direction']   # Opus review S4
     out['B0']['switch_transitions'], out['B0']['reentry_lag_median'], out['B0']['reentry_episodes'] = t_b0, lag_b0, nlag_b0
     books = {}
     for k, m in masks.items():
         mm, rr = prop_cap(C, m)
         a = run_book(C, l1, mm, rr)
         books[k] = a
-        res = scenario(C, tagged, a, a0, moves, rate, days)
-        res['switch_transitions'], res['reentry_lag_median'], res['reentry_episodes'] = churn_and_lag(fires, mm, base, days)
+        res = scenario(C, tagged, a, a0, moves, rate, days, own_y=yy, on_arm=mm & ~l1b, on_b0=on_b0)
+        res['post_hoc'] = k.endswith('post_hoc')
+        res['switch_transitions'], res['reentry_lag_median'], res['reentry_episodes'] = churn_and_lag(fires, mm, base, days, taken=a['taken'])
         out['arms'][k] = res
         print(f'{k}: delta {res["delta"]} up {res["up_days_delta"]} down {res["down_days_delta"]} h1 {res["h1_delta"]} h2 {res["h2_delta"]} lag {res["reentry_lag_median"]}  [{time.time()-t0:.0f}s]')
 
@@ -265,15 +309,18 @@ def main():
     mm, rr = prop_cap(C, masks['V3_per_regime_direction_switch'])
     a7 = run_book(C, l1, mm, rr, records=recs, demote_long=False)
     out['arms']['V7_model_decides_direction'] = scenario(C, tagged, a7, a0, moves, rate, days)
+    out['arms']['V7_model_decides_direction']['post_hoc'] = True
     print(f'V7: delta {out["arms"]["V7_model_decides_direction"]["delta"]}  [{time.time()-t0:.0f}s]')
 
     # C2 placebo: day-level label shuffle, same arm construction, seeds
     rng = np.random.default_rng(642)
+    lut = SCA.build_day_minute_regime_lut(ctx, days)
+    i2, i3 = donor_labels(tagged, lut, {d: d for d in days})
+    assert (i2 == reg2).all() and (i3 == reg3).all(), "donor placebo with the identity map must reproduce the real labels"
     plac = {'V1_regime_change_reentry': [], 'V2_per_regime_switch': [], 'V3_per_regime_direction_switch': []}
     d0 = daily(C, a0)
     for s in range(a_.seeds):
-        p2 = placebo_labels(fires, reg2, rng)
-        p3 = np.where(p2 == 'EXPANSION', placebo_labels(fires, reg3, rng), p2)   # direction label drawn among shuffled expansion fires
+        p2, p3 = donor_labels(tagged, lut, SCA.day_block_permute_map(days, SCA.BLOCK_DAYS, rng))
         for k, m in (('V1_regime_change_reentry', regime_change_reentry(fires, base, p2)),
                      ('V2_per_regime_switch', cell_switch(fires, days, p2)),
                      ('V3_per_regime_direction_switch', cell_switch(fires, days, p3))):
@@ -289,12 +336,14 @@ def main():
         run_max = max(run_max, min(1.0, (len(ps) - rank) * p))
         out['arms'][k]['p_holm'] = round(run_max, 4)
     c1 = out['arms']['C1_speed_only']['delta']
+    c3 = out['arms']['C3_no_switch']['delta']
     for k in conf:
         r = out['arms'][k]
         p90 = float(np.percentile(plac[k], 90)) if plac[k] else None
         r['placebo'] = {'n': len(plac[k]), 'p50': float(np.median(plac[k])) if plac[k] else None, 'p90': p90,
                         'pct_rank': float((np.asarray(plac[k]) < r['delta']).mean() * 100) if plac[k] else None}
         checks = {'delta_gt_0': r['delta'] > 0, 'beats_C1_speed_only': r['delta'] > c1,
+                  'beats_C3_no_switch': r['delta'] > c3,   # lag-matched speed control (Opus review S2)
                   'beats_placebo_p90': p90 is not None and r['delta'] > p90,
                   'up_and_down_days_gt_0': (r['up_days_delta'] or 0) > 0 and (r['down_days_delta'] or 0) > 0,
                   'both_halves_gt_0': r['h1_delta'] > 0 and r['h2_delta'] > 0,

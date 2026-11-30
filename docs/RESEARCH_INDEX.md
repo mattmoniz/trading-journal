@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-282 documents · 584 looks since 2026-10-25 · 1572 claims since 2026-10-25
+282 documents · 585 looks since 2026-10-25 · 1572 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1533,7 +1533,7 @@ OVN orderflow by overnight regime: FORWARD-only prereg (2026-11-29, frozen)
 
 ## REGIME_REENTRY_PREREG_20261129
 Regime re-entry for the S2 day switch: pre-registration (2026-11-29)
-- Looks (1): #642 regime_reentry_20261129 (EXPLORE, 3 tests, 2026-11-29)
+- Looks (2): #642 regime_reentry_20261129 (EXPLORE, 3 tests, 2026-11-29); #643 regime_reentry_20261129 (EXPLORE, 2 tests, 2026-11-29)
 - Claims: none recorded against this doc
 
 ## REGIME_ROUTER_PREREG_20261129
