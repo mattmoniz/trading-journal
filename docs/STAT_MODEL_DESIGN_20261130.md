@@ -132,7 +132,7 @@ Rotation-direction gate (3.5-year replay not supported); ML meta-label take / sk
 
 ## 8. What this design deliberately leaves out (for now)
 
-Order-book depth (only ~100 recorded sessions, no 2016-22 history); the adaptive meta-machinery beyond section 5; any change to live Sim1. The model runs as a shadow challenger until it beats B0 on the forward hold-out and the user says go.
+Order-book depth (only ~100 recorded sessions, no 2016-22 history); headline / social-media news feeds (deferred by the user 2026-11-30: no affordable 10-year history to train on; the market's reaction to news is already in the features; revisit with a news-sentiment service only if headline shocks prove to be where the model struggles); the adaptive meta-machinery beyond section 5; any change to live Sim1. The model runs as a shadow challenger until it beats B0 on the forward hold-out and the user says go.
 
 ## 9. Revision 1 after the Opus xhigh design review (2026-11-30): verdict BUILD, with five changes
 
