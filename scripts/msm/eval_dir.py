@@ -113,6 +113,8 @@ def load_frame(model):
         fg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_glx.parquet')).drop_duplicates(['date', 'dec_sec'])
         fn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'features', 'dir_new_glx.parquet')).drop_duplicates(['date', 'dec_sec'])
         df = ev[['date', 'dec_sec', 'kind', 'sigma', 'close']].merge(fg, on=['date', 'dec_sec']).merge(fn, on=['date', 'dec_sec'])
+        uu = pd.read_parquet(os.path.join(OUT, 'u_glx.parquet'))          # seasonal barrier units, no outcome (labels_glx.py)
+        df = df.merge(uu, on=['date', 'dec_sec', 'kind'], how='inner')
         lib = GLX_BASE + NEW_BOTH
         mom = MOM_GLX
     del mn
