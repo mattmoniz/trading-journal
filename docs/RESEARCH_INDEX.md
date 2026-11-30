@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-29 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-11-30 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-279 documents · 576 looks since 2026-10-25 · 1565 claims since 2026-10-25
+280 documents · 577 looks since 2026-10-25 · 1566 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1513,6 +1513,12 @@ Tell only in BALANCE: confirmation prereg (2026-11-28, frozen before any read of
 ODTE_ORB only in EXPANSION: sealed confirmation prereg (2026-11-29, frozen before any sealed read)
 - Looks (4): #626 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #628 odte_expansion_only_20261129 (SEALED, 1 tests, 2026-11-29); #631 odte_expansion_only_20261129 (EXPLORE, 1 tests, 2026-11-29); #634 odte_gate_review_20261129 (EXPLORE, 1 tests, 2026-11-29)
 - Claims: none recorded against this doc
+
+## ODTE_RESPONSIVE_FORWARD_PREREG_20261129
+Responsive ODTE: FORWARD-only prereg (2026-11-29, frozen)
+- Looks (1): #635 odte_responsive_20261129 (EXPLORE, 1 tests, 2026-11-29)
+- Claims (1):
+  - `odte_responsive_20261129` [forward_registered / PROVISIONAL]: Responsive ODTE (row 214, prereg docs/ODTE_RESPONSIVE_FORWARD_PREREG_20261129.md) registered FORWARD-only 2026-11-29 (look 635): post hoc explore EXPANSION breaks AGAINST the expansion +204.62/trade (N 36) vs WITH +6.37 (N 84). Re
 
 ## OVN_BY_REGIME_FORWARD_PREREG_20261129
 OVN orderflow by overnight regime: FORWARD-only prereg (2026-11-29, frozen)

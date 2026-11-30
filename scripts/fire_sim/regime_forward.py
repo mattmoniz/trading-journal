@@ -252,6 +252,18 @@ def summarize_forward_records(records):
                 t['n_with_outcome'] += 1
                 t['realized_usd'] = round(t['realized_usd'] + float(r['dollars_LIVE']), 2)
     arms['L2']['by_setup_type'] = by_type
+    # Responsive ODTE (2026-11-29, register row 214, docs/ODTE_RESPONSIVE_FORWARD_PREREG_20261129.md): ODTE_ORB by direction vs
+    # the va_ib expansion (AGAINST = a break back toward prior value after the open held outside it). Counts + realized $ only.
+    odte = {}
+    for r in records:
+        if str(r.get('setup_type') or '').startswith('ODTE_ORB_'):
+            k = r.get('direction_vs_expansion') or 'MISSING'
+            b = odte.setdefault(k, {'n': 0, 'n_with_outcome': 0, 'realized_usd': 0.0})
+            b['n'] += 1
+            if r.get('dollars_LIVE') is not None:
+                b['n_with_outcome'] += 1
+                b['realized_usd'] = round(b['realized_usd'] + float(r['dollars_LIVE']), 2)
+    arms['ODTE_BY_DIRECTION_VS_EXPANSION'] = odte
     return arms
 
 
