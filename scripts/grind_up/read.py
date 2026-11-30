@@ -1,7 +1,10 @@
 """Grind-up explore read (docs/GRIND_UP_PREREG_20261130.md sections 4-5). Counted mode logs the ledger look FIRST (hr-023),
 then reads prices after T. --dry draws random-walk outcomes at each entry's own remaining-time scale (no price after T,
 no look) to check the path and state the resolution.
-Usage: scratch/.venv/bin/python scripts/grind_up/read.py [--dry] [--seed 1]"""
+--window sealed (user go 2026-11-30, docs/GRIND_UP_SEALED_SPEND_20261130.md): the ONE sealed spend (spendSealedLook), the same
+statistic, lead rule and code on 2025-05-17..2026-06-14; the same-clock baseline from that window's sessions (same method, same
+pass, hr-041). --repro: the explore counted path re-run (0-test look) that must reproduce look 651 before the spend (cv-111).
+Usage: scratch/.venv/bin/python scripts/grind_up/read.py [--dry] [--seed 1] [--window explore|sealed] [--repro]"""
 import argparse
 import json
 import os
@@ -17,7 +20,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'msm'))
 import store  # noqa: E402
 
 PREREG = 'docs/GRIND_UP_PREREG_20261130.md'
-D0, D1 = '2023-03-07', '2025-05-16'
+WINDOWS = {'explore': ('2023-03-07', '2025-05-16'), 'sealed': ('2025-05-17', '2026-06-14')}
 NB, SEED = 5000, 642
 RTH0, RTH1 = store.RTH_OPEN_S, store.RTH_CLOSE_S
 
@@ -34,10 +37,15 @@ def boot(v, day, rng, nb=NB):
                 se=float(bs.std()), p_le0=float((bs <= 0).mean()))
 
 
-def log_look():
-    o = dict(family='grind_up_20261130', dataWindow=f'{D0}..{D1} (explore, RTH 1-minute bars)', kind='EXPLORE', tests=1,
-             label='Grind up: long at the 2nd+ strict higher low in a quiet tape vs the same-clock long baseline',
-             script='scripts/grind_up/read.py', prereg=PREREG)
+def log_look(window, D0, D1, repro=False):
+    lab = 'Grind up: long at the 2nd+ strict higher low in a quiet tape vs the same-clock long baseline'
+    if window == 'sealed':
+        o = dict(family='grind_up_20261130', dataWindow=f'{D0}..{D1} (sealed, RTH 1-minute bars)', kind='SEALED', tests=1,
+                 label=lab + ' (the ONE sealed spend, user go 2026-11-30)', script='scripts/grind_up/read.py', prereg=PREREG)
+    else:
+        o = dict(family='grind_up_20261130', dataWindow=f'{D0}..{D1} (explore, RTH 1-minute bars)', kind='EXPLORE', tests=0 if repro else 1,
+                 label=(lab + ': reproduction of look 651 with the sealed-window code (cv-111), no new test') if repro else lab,
+                 script='scripts/grind_up/read.py', prereg=PREREG)
     r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(o)], capture_output=True, text=True, cwd=ROOT)
     if r.returncode != 0:
         sys.exit('LOOK NOT LOGGED: ' + r.stderr)
@@ -48,7 +56,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--window', choices=sorted(WINDOWS), default='explore')
+    ap.add_argument('--repro', action='store_true')
     A = ap.parse_args()
+    if A.repro and (A.window != 'explore' or A.dry):
+        sys.exit('--repro is the explore counted path only')
+    D0, D1 = WINDOWS[A.window]
     ev = pd.read_parquet(os.path.join(ROOT, 'scratch', 'grind_up', 'events.parquet'))
     ev = ev[(ev.date >= D0) & (ev.date <= D1) & ev.quiet.notna()].reset_index(drop=True)
     ev['quiet'] = ev.quiet.astype(bool)
@@ -61,7 +74,7 @@ def main():
         ev['base60'] = 0.0
         ev['usd_day'] = ev.m_day * ev.u_T
     else:
-        look = log_look()
+        look = log_look(A.window, D0, D1, A.repro)
         mn = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'minutes', 'NQ_minutes.parquet'), columns=['date', 'sec', 'c'])
         mn = mn[(mn.date >= D0) & (mn.date <= D1) & (mn.sec >= RTH0) & (mn.sec < RTH1)]
         sg = pd.read_parquet(os.path.join(ROOT, 'scratch', 'msm', 'events', 'sigma_sealed.parquet'), columns=['date', 'sec', 'sigma'])
@@ -98,7 +111,7 @@ def main():
     day = ev.date.to_numpy(object)
     L = (ev.side == 1).to_numpy()
     grind = L & (ev.k >= 2).to_numpy() & ev.quiet.to_numpy()
-    res = dict(mode='DRY' if A.dry else 'COUNTED', look=look, n_long_confirmations=int(L.sum()), n_grind=int(grind.sum()),
+    res = dict(mode='DRY' if A.dry else 'COUNTED', window=A.window, look=look, n_long_confirmations=int(L.sum()), n_grind=int(grind.sum()),
                grind_sessions=int(ev.date[grind].nunique()))
     if not A.dry:
         res['price_check_max_abs'] = float(np.nanmax(ev.px_check.to_numpy()))
@@ -127,7 +140,8 @@ def main():
     res['entries_per_grind_session'] = float(grind.sum() / max(1, len(gd)))
     pc = res['PRIMARY_excess_day']
     res['lead'] = bool(pc.get('n', 0) >= 5 and pc['ci95'][0] > 0 and min(res['halves']) > 0 and res['usd_per_entry_rest_of_day'] > 0)
-    out = os.path.join(ROOT, 'scratch', 'grind_up', f"read_{res['mode']}{'_seed' + str(A.seed) if A.dry else ''}.json")
+    tag = ('' if A.window == 'explore' else '_' + A.window) + ('_repro' if A.repro else '')
+    out = os.path.join(ROOT, 'scratch', 'grind_up', f"read_{res['mode']}{tag}{'_seed' + str(A.seed) if A.dry else ''}.json")
     json.dump(res, open(out, 'w'), indent=1, default=float)
     print(json.dumps(res, indent=1, default=float))
 
