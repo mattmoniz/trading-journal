@@ -10,3 +10,6 @@ Found post hoc on the same 2026-07-09..11-25 window it was scored on (Opus: +$4,
 
 ## Forward read (frozen)
 From session 2026-11-30, scripts/fire_sim/regime_forward.py tags every fire with the router's would-stand-down flag (parts b and c; part a is live). Read at 2027-01-08 (six-week cap) or 40 acted stand-downs: book delta vs B0 on forward days only on the verified engine, both forward halves AND both market directions (beta_split) positive = PASS -> propose to the user for Sim1 (combined replay, hr-073). Otherwise park with the number.
+
+## Amendment 1 (2026-11-29 ~19:45 ET, before any forward outcome; J162 should-fix 2, row 215)
+The forward read must also print a leave-one-setup-out line with GLOBEX_FLUSH_SHORT exempt from the router. Post hoc on 07-09..11-25 (look 636): router (a+b+c) +4,772.90 vs L1-off B0; with GLOBEX_FLUSH_SHORT exempt +3,119.50 (H2 +759.20, CI [-1,913, +7,963]). The flush short's share was S2 switch timing, not the setup (all 16 fires +265). If the forward gain is mostly that one setup, judge it as "GLOBEX_FLUSH_SHORT off", not as the router.

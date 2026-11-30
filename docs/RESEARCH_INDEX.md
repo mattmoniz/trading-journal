@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-280 documents · 577 looks since 2026-10-25 · 1566 claims since 2026-10-25
+281 documents · 579 looks since 2026-10-25 · 1567 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1507,6 +1507,11 @@ Wave ride: when a large move is flagged underway, same-direction trades from OTH
 ## TELL_BALANCE_ONLY_PREREG_20261128
 Tell only in BALANCE: confirmation prereg (2026-11-28, frozen before any read of the confirmation sample)
 - Looks (1): #624 tell_balance_only_20261128 (EXPLORE, 1 tests, 2026-11-28)
+- Claims: none recorded against this doc
+
+## GLOBEX_FLUSH_SHORT_REVIEW_PREREG_20261129
+GLOBEX_FLUSH_SHORT single-setup review on the verified engine (2026-11-29, frozen before the run)
+- Looks (2): #636 globex_flush_short_review_20261129 (EXPLORE, 1 tests, 2026-11-29); #637 globex_flush_short_review_20261129 (EXPLORE, 1 tests, 2026-11-29)
 - Claims: none recorded against this doc
 
 ## ODTE_EXPANSION_ONLY_PREREG_20261129
