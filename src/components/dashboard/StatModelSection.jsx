@@ -38,7 +38,7 @@ function v2Line(x, name) {
 function cmpRows(list, on) {
   const shown = list.filter(x => on.has(x.id) && !x.disabled && (x.weekly || []).length);
   const dates = [...new Set(shown.flatMap(x => x.weekly.map(r => r.date)))].sort();
-  const idx = Object.fromEntries(shown.map(x => [x.id, new Map(x.weekly.map(r => [r.date, r.cumR]))]));
+  const idx = Object.fromEntries(shown.map(x => [x.id, new Map(x.weekly.map(r => [r.date, r.cumUsd]))]));
   const cur = {};
   return dates.map(date => {
     const r = { date };
@@ -97,7 +97,7 @@ export default function StatModelSection({ board }) {
       : [{ k: 'cumR', c: '#38bdf8', n: 'Model (net R)' }, { k: 'cumRth', c: '#22c55e', n: 'RTH', w: 1.2 }, { k: 'cumGlobex', c: '#a78bfa', n: 'Globex', w: 1.2 },
          { k: 'cumRandom', c: '#94a3b8', n: 'Random time, same direction', d: '4 3', w: 1.2 }, { k: 'cumPlacebo', c: '#f87171', n: 'Same trades flipped', d: '2 3', w: 1.2 }];
   const data = view === 'CMP' ? rowsCmp : view === 'V2' ? rowsV2 : view === 'B0' ? rowsB0 : board.weekly || [];
-  const fmt3 = v => (v == null ? '' : `${v >= 0 ? '+' : ''}${Number(v).toFixed(3)}`);
+  const fmtUsd = v => (v == null ? '' : `${v < 0 ? '-$' : '+$'}${Math.abs(Number(v)).toFixed(2)}`);
   return (
     <div style={cardBox}>
       <CardHead title={title} badge={board.dry ? 'DRY' : 'research'} badgeColor={MC.blue} />
@@ -146,7 +146,7 @@ export default function StatModelSection({ board }) {
       </div>
       {view === 'CMP' && (
         <div style={{ marginTop: 6 }}>
-          <div style={{ ...smallText, color: '#94a3b8' }}>Cumulative net R, each model in its own risk unit (v1 = its fitted bracket, v2 = 0.40 x ADR), stress fills. Click a model to show or hide its line; grey ones have not been run yet.</div>
+          <div style={{ ...smallText, color: '#94a3b8' }}>Cumulative dollars of a 1-MNQ trade at stress fills (one unit for every model; R differs by model). History is out of sample but already read; only the forward shadow is new data. Click a model to show or hide its line; grey ones have not been run yet.</div>
           {cmpList.map(x => {
             const dis = !!x.disabled, act = cmpOn.has(x.id) && !dis, c = cmpColor[x.id];
             return (
@@ -155,7 +155,7 @@ export default function StatModelSection({ board }) {
                          cursor: dis ? 'not-allowed' : 'pointer', border: `1px solid ${act ? c : '#334155'}`, background: act ? '#1e293b' : 'transparent', color: dis ? '#64748b' : '#e2e8f0' }}>
                 <span style={{ width: 10, height: 10, borderRadius: 2, flex: 'none', background: dis ? '#475569' : act ? c : 'transparent', border: `1px solid ${dis ? '#475569' : c}` }} />
                 <span style={{ flex: 1 }}><b>{x.name}</b>{' '}
-                  <span style={{ color: '#94a3b8' }}>{dis ? `(${x.disabled})` : `${x.n} trades, ${fmt3(x.meanR)} R/trade`}</span></span>
+                  <span style={{ color: '#94a3b8' }}>{dis ? `(${x.disabled})` : `${x.n} trades, ${fmtUsd(x.meanUsd)}/trade`}</span></span>
                 <span style={{ color: '#94a3b8', fontSize: 11.5 }}>{x.status}</span>
               </button>
             );

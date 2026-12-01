@@ -1,11 +1,15 @@
-"""T1 REASSESS PART 1 (docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md, register row 229): does a losing start carry information about the rest of
-the session? A BAD START = the first k trades of a session (k = 2 primary; 1 and 3 reported) all lost (R < 0). LATER trades = every trade after the
-k-th in that session (trades are sequential: one position at a time). H1 (stop helps): later trades after a bad start minus later trades without
-one. H2 (switch helps): the FLIPPED later trades after a bad start (same entry time, opposite side, same fills), and the same flip in sessions
-without a bad start as the control.
-Populations (never pooled): P1 v1 walk-forward OOS trades (trades_discovery + trades_seen) per (trade_date, session); P2 v2 ES / NQ trades per
-trade_date (Globex); P3 (descriptive, H1 only) the real setup fires B0 took 2026-07-09..2026-11-30 per session (blind streams: counts only).
-Usage: scratch/.venv/bin/python scripts/stat_model/next_tests/t1_reassess.py [--dry]   (--dry: no look logged, no outcome summary printed)"""
+"""T1 REASSESS PART 1 (docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md section T1 + Amendment 1; register row 229): does a losing start carry
+information about the rest of the session?
+PRIMARY population: v2 ES and NQ (sessions = root x trade_date; ES and NQ resampled together by trade date). A BAD START = the session's first k
+v2 trades (k = 2 primary) all lost (STRESS net R < 0). LATER = every later threshold CROSSING (|s| >= thr in the saved walk-forward preds) whose
+decision time is at or after the k-th trade's exit, scored on both sides from labels_v2 (train_v2.load_labels: STRESS net R at the 250-session ADR).
+Estimators are session-weighted; 5-day moving-block bootstraps over trade dates.
+  primary (Holm key 'primary'): mean FLIPPED later R after a bad start minus mean FLIPPED later R without one (one-sided > 0)
+  switch_beats_stop: mean FLIPPED later R after a bad start > 0 (with its 90% bound); halves 2020-2022 / 2023-2026 must agree
+  reported: H1 (later R, bad minus no bad), R minus hour-matched random (S1), trailing 5-session model R as a covariate (S2), k = 1 / 3.
+REPLICATION: v1 OOS trades (later TRADES), fold '2018' excluded by fold, 16:00-17:00 ET trades dropped, R and usd_today; and again without trades
+whose booked outcome shows the old fill-beyond-barrier defect (TARGET_HIT at a loss / STOP_HIT at a gain; S3).
+Usage: scratch/.venv/bin/python scripts/stat_model/next_tests/t1_reassess.py [--dry]   (--dry: structure only, reads no outcome)"""
 import argparse
 import json
 import os
@@ -14,101 +18,176 @@ import sys
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+sys.path.insert(0, os.path.dirname(HERE))
 import common as C  # noqa: E402
+import train_v2 as V  # noqa: E402
 
 K_PRIMARY = 2
+CUT = '2023-01-01'
+SELFTEST = None          # --selftest: every outcome is permuted (labels in 5-day blocks via train_v2.shuffle_labels, trade R across trades); no look
 
 
-def tag_sessions(T, k, group_cols, r_col):
-    """Adds pos (order in the session), bad (the session's first k trades all lost), later (pos >= k)."""
-    T = T.sort_values(group_cols + ['decision_ts']).copy()
-    T['pos'] = T.groupby(group_cols).cumcount()
-    first = T[T.pos < k]
-    nfirst = first.groupby(group_cols)[r_col].agg(['size', lambda x: bool((x < 0).all())])
-    nfirst.columns = ['n_first', 'all_lost']
-    key = T[group_cols].astype(str).agg('|'.join, axis=1)
-    nk = nfirst.reset_index()[group_cols].astype(str).agg('|'.join, axis=1)
-    bad = set(nk[((nfirst.n_first == k) & nfirst.all_lost).to_numpy()])
-    T['bad'] = key.isin(bad)
-    T['later'] = T.pos >= k
-    return T
+def v2_root(root, k, L, F, label_cols=True):
+    """Later crossings of one root with bad-start flags. Returns (crossings, sessions)."""
+    tag = 'ES_skill' if root == 'ES' else 'NQ_describe'
+    T = pd.read_parquet(os.path.join(C.SM, f'v2_trades_{tag}.parquet'))
+    P = pd.read_parquet(os.path.join(C.SM, f'v2_preds_{tag}.parquet'))
+    S = L[L.band == 'STRESS'].set_index(['eid', 'side'])
+    T['t_exit_us'] = S.t_exit_us.reindex(list(zip(T.eid, T.side))).to_numpy()
+    if SELFTEST is not None:
+        T['R_STRESS'] = np.random.default_rng(SELFTEST).permutation(T.R_STRESS.to_numpy())
+    T['td'] = pd.to_datetime(T.trade_date).dt.strftime('%Y-%m-%d')
+    T = T.sort_values('decision_ts')
+    T['pos'] = T.groupby('td').cumcount()
+    g = T[T.pos < k].groupby('td')
+    sess = pd.DataFrame({'n_first': g.size(), 'all_lost': g.R_STRESS.apply(lambda x: bool((x < 0).all())) if label_cols else False,
+                         'kth_exit': g.t_exit_us.max()})
+    sess = sess[sess.n_first == k]
+    sess['bad'] = sess.all_lost
+    P = P[P.s.abs() >= P.thr].copy()
+    P['td'] = pd.to_datetime(P.trade_date).dt.strftime('%Y-%m-%d')
+    P['dec_us'] = P.decision_ts.dt.tz_convert('UTC').dt.as_unit('us').astype('int64')
+    P = P.merge(sess[['kth_exit', 'bad']], left_on='td', right_index=True, how='inner')
+    P = P[P.dec_us >= P.kth_exit].copy()                                     # causal: only after the k-th trade has exited (S12)
+    P['side'] = np.where(P.s >= 0, 1, -1)
+    P['root'] = root
+    P['unit'] = root + '|' + P.td
+    return P, sess
 
 
-def analyse(T, group_cols, r_col, flip_col, day_col='trade_date', k=K_PRIMARY):
-    X = tag_sessions(T, k, group_cols, r_col)
-    L = X[X.later]
-    a, b = L[L.bad], L[~L.bad]
-    out = dict(k=k, sessions=int(X.groupby(group_cols).ngroups), sessions_bad=int(X[X.bad].groupby(group_cols).ngroups),
-               later_after_bad=len(a), later_no_bad=len(b))
-    out['H1_later_bad_minus_nobad'] = C.diff_block(a[r_col], a[day_col], b[r_col], b[day_col])
-    out['later_bad_mean'] = C.day_block(a[r_col], a[day_col])
-    out['later_nobad_mean'] = C.day_block(b[r_col], b[day_col])
-    if flip_col:
-        out['H2_flipped_later_after_bad'] = C.day_block(a[flip_col], a[day_col])
-        out['H2_flipped_later_no_bad'] = C.day_block(b[flip_col], b[day_col])
-        out['H2_flip_bad_minus_flip_nobad'] = C.diff_block(a[flip_col], a[day_col], b[flip_col], b[day_col])
-        out['H2_halves'] = C.halves(a, flip_col, day_col)
-        out['H2_top5_day_share'] = C.top5_share(a, flip_col, day_col)
-    out['H1_halves_bad'] = C.halves(a, r_col, day_col)
+def trailing_model_r(root):
+    tag = 'ES_skill' if root == 'ES' else 'NQ_describe'
+    T = pd.read_parquet(os.path.join(C.SM, f'v2_trades_{tag}.parquet'))
+    d = T.groupby(pd.to_datetime(T.trade_date).dt.strftime('%Y-%m-%d')).R_STRESS.mean().sort_index()
+    return d.rolling(5, min_periods=3).mean().shift(1)                   # prior 5 trading sessions with trades, causal
+
+
+def score(P, L, F):
+    """Both-side STRESS labels + hour-matched random baselines for the chosen and the flipped side (train_v2.add_baselines, hr-022)."""
+    S0 = L[L.band == 'STRESS'].set_index(['eid', 'side']).R
+    have = S0.reindex(list(zip(P.eid, P.side))).notna().to_numpy() & S0.reindex(list(zip(P.eid, -P.side))).notna().to_numpy()
+    P = P[have].reset_index(drop=True)                                     # both sides labelled: each crossing's own label is in its pool
+    X = P[['eid', 'side', 'trade_date', 'decision_ts']].copy()
+    X = V.add_baselines(X, L, F)                                            # R_random_hour for the chosen side, R_flipped
+    Y = V.add_baselines(X[['eid', 'trade_date', 'decision_ts']].assign(side=-X.side), L, F)
+    S = L[L.band == 'STRESS'].set_index(['eid', 'side']).R
+    P = P.copy()
+    P['R'] = S.reindex(list(zip(P.eid, P.side))).to_numpy()
+    P['R_flip'] = S.reindex(list(zip(P.eid, -P.side))).to_numpy()
+    P['R_rand'] = X.R_random_hour.to_numpy()
+    P['R_flip_rand'] = Y.R_random_hour.to_numpy()
+    return P.dropna(subset=['R', 'R_flip'])
+
+
+def contrast(P, col):
+    b, nb = P[P.bad], P[~P.bad]
+    return C.diff_ci((b[col], b.td, b.unit), (nb[col], nb.td, nb.unit))
+
+
+def covariate_coef(P, trail, n=C.N_BOOT, seed=C.SEED):
+    """S2: session-level OLS of the session's mean flipped later R on [1, bad, trailing 5-session model R]; block bootstrap of the 'bad' coefficient."""
+    s = P.groupby('unit').agg(y=('R_flip', 'mean'), bad=('bad', 'first'), td=('td', 'first'), root=('root', 'first'))
+    s['trail'] = [trail[r].get(t, np.nan) for r, t in zip(s.root, s.td)]
+    s = s.dropna()
+    if len(s) < 30:
+        return dict(n=len(s), coef=np.nan)
+    X = np.column_stack([np.ones(len(s)), s.bad.astype(float), s.trail]); y = s.y.to_numpy()
+    coef = float(np.linalg.lstsq(X, y, rcond=None)[0][1])
+    days = np.array(sorted(s.td.unique())); di = {d: i for i, d in enumerate(days)}; k = s.td.map(di).to_numpy()
+    rows_by_day = [np.flatnonzero(k == i) for i in range(len(days))]
+    idx = C._block_index(len(days), n, C.BLOCK, np.random.default_rng(seed))
+    boots = []
+    for r in idx[:2000]:
+        rows = np.concatenate([rows_by_day[i] for i in r])
+        try:
+            boots.append(np.linalg.lstsq(X[rows], y[rows], rcond=None)[0][1])
+        except np.linalg.LinAlgError:
+            pass
+    boots = np.array(boots)
+    return dict(n=int(len(s)), coef_bad=coef, **C._p_and_bounds(boots, coef))
+
+
+def v1_replication(k=K_PRIMARY):
+    T = pd.concat([pd.read_parquet(os.path.join(C.SM, f)) for f in ('trades_discovery.parquet', 'trades_seen.parquet')], ignore_index=True)
+    T = T[T.fold.astype(str) != '2018'].copy()
+    et = T.decision_ts.dt.tz_convert('America/New_York')
+    T = T[~((et.dt.hour == 16))].copy()                                     # 16:00-17:00 ET: truncated labels (S3)
+    T['td'] = pd.to_datetime(T.trade_date).dt.strftime('%Y-%m-%d')
+    out = {}
+    for name, X in (('all', T), ('no_fill_beyond_barrier', T[~(((T.outcome == 'TARGET_HIT') & (T.R < 0)) | ((T.outcome == 'STOP_HIT') & (T.R > 0)))])):
+        X = X.sort_values('decision_ts').copy()
+        X['unit'] = X.session + '|' + X.td
+        X['pos'] = X.groupby('unit').cumcount()
+        first = X[X.pos < k].groupby('unit').R.agg(['size', lambda x: bool((x < 0).all())])
+        first.columns = ['n', 'lost']
+        bad = set(first[(first.n == k) & first.lost].index); have = set(first[first.n == k].index)
+        L = X[(X.pos >= k) & X.unit.isin(have)].copy(); L['bad'] = L.unit.isin(bad)
+        out[name] = dict(sessions_k=len(have), sessions_bad=len(bad), later=len(L),
+                         primary_like=contrast(L.rename(columns={'R_placebo': 'R_flip'}), 'R_flip'),
+                         switch_beats_stop=C.mean_ci(L[L.bad].R_placebo, L[L.bad].td, L[L.bad].unit),
+                         H1=contrast(L, 'R'), H1_usd=contrast(L, 'usd_today'),
+                         halves_flip_bad=C.halves_cal(L[L.bad], 'R_placebo', '2022-12-14', 'td', units='unit'))
     return out
 
 
-def load_p1():
-    T = pd.concat([pd.read_parquet(os.path.join(C.SM, f)) for f in ('trades_discovery.parquet', 'trades_seen.parquet')], ignore_index=True)
-    T['trade_date'] = pd.to_datetime(T.trade_date).dt.strftime('%Y-%m-%d')
-    return T
-
-
-def load_p2(root):
-    f = 'v2_trades_ES_skill.parquet' if root == 'ES' else 'v2_trades_NQ_describe.parquet'
-    T = pd.read_parquet(os.path.join(C.SM, f))
-    T['trade_date'] = pd.to_datetime(T.trade_date).dt.strftime('%Y-%m-%d')
-    T['session'] = 'GLOBEX'
-    return T
-
-
-def load_p3():
-    """B0's taken fires, per fire LIVE dollars, from the card's own engine (unified_account.build; hr-022)."""
-    sys.path.insert(0, os.path.join(C.ROOT, 'scripts', 'fire_sim'))
-    import unified_account as UA
-    f, _ = UA.build('2026-12-01')
-    t = f[f['taken'].astype(bool)].copy()
-    blind = json.load(open(os.path.join(C.ROOT, 'scratch', 'onoff_journal', 'unified_account.json'))).get('blindTypes', {})
-    t['blind'] = [st in blind and str(d) >= blind[st] for st, d in zip(t.setup_type, t.eff_session_date)]
-    t['trade_date'] = t.eff_session_date.astype(str)
-    t['decision_ts'] = pd.to_datetime(t.fired_at)
-    t['R'] = t.pnl.astype(float)
-    return t
-
-
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--dry', action='store_true'); a = ap.parse_args()
-    p1, es, nq = load_p1(), load_p2('ES'), load_p2('NQ')
-    print('P1 trades', len(p1), 'sessions', p1.groupby(['trade_date', 'session']).ngroups, '| P2 ES', len(es), 'NQ', len(nq))
+    global SELFTEST
+    ap = argparse.ArgumentParser(); ap.add_argument('--dry', action='store_true'); ap.add_argument('--selftest', type=int, default=None); a = ap.parse_args()
+    SELFTEST = a.selftest
+    if SELFTEST is not None:
+        _ll = V.load_labels
+        def _shuf(root, ev, adr_c, pu):
+            Ls = V.shuffle_labels(_ll(root, ev, adr_c, pu), data[root][1], 0.0, SELFTEST)
+            Ls = Ls.drop(columns=[c for c in ('decision_ts', 'trade_date') if c in Ls.columns]).merge(ev[['eid', 'trade_date', 'decision_ts']], on='eid')
+            return Ls[Ls.trade_date <= V.FREEZE].reset_index(drop=True)
+        V.load_labels = _shuf
+    data = {}
+    for root in ('ES', 'NQ'):
+        ev, F = V.load(root)
+        data[root] = (ev, F)
+        if a.dry:
+            P = pd.read_parquet(os.path.join(C.SM, 'v2_preds_ES_skill.parquet' if root == 'ES' else 'v2_preds_NQ_describe.parquet'))
+            T = pd.read_parquet(os.path.join(C.SM, 'v2_trades_ES_skill.parquet' if root == 'ES' else 'v2_trades_NQ_describe.parquet'))
+            n_k = int((T.groupby('trade_date').size() >= K_PRIMARY).sum())
+            print(root, 'sessions with >= k trades', n_k, '| crossings', int((P.s.abs() >= P.thr).sum()))
     if a.dry:
-        for name, T, g, r in (('P1', p1, ['trade_date', 'session'], 'R'), ('ES', es, ['trade_date'], 'R_STRESS'), ('NQ', nq, ['trade_date'], 'R_STRESS')):
-            X = tag_sessions(T.assign(_z=-1.0), K_PRIMARY, g, '_z')                       # structure only: every trade 'lost' -> max possible bad sessions
-            print(name, 'sessions with >= 3 trades', int((X.groupby(g).size() > K_PRIMARY).sum()))
         return
-    look = C.log_look('T1', 'reassess part 1: losing start vs rest of session (v1 OOS, v2 ES/NQ, B0 fires)', '2017-12-14..2026-11-30', tests=1)
-    res = dict(look=look, generated_at=pd.Timestamp.now(tz='America/New_York').isoformat(timespec='seconds'))
-    res['P1'] = {f'k{k}': analyse(p1, ['trade_date', 'session'], 'R', 'R_placebo', k=k) for k in (1, 2, 3)}
-    res['P1_by_session'] = {s: analyse(p1[p1.session == s], ['trade_date', 'session'], 'R', 'R_placebo') for s in ('RTH', 'GLOBEX')}
-    res['P1_no2018'] = analyse(p1[~p1.trade_date.str.startswith('2018')], ['trade_date', 'session'], 'R', 'R_placebo')
-    res['P2_ES'] = {f'k{k}': analyse(es, ['trade_date'], 'R_STRESS', 'R_flipped', k=k) for k in (1, 2, 3)}
-    res['P2_NQ'] = {f'k{k}': analyse(nq, ['trade_date'], 'R_STRESS', 'R_flipped', k=k) for k in (1, 2, 3)}
-    try:
-        p3 = load_p3()
-        vis = p3[~p3.blind]
-        res['P3_B0_fires'] = dict(fires=len(p3), blind_fires_counts_only=int(p3.blind.sum()),
-                                  visible=analyse(vis, ['trade_date', 'session'], 'R', None))
-    except Exception as e:
-        res['P3_B0_fires'] = dict(error=repr(e)[:300])
+    look = None if SELFTEST is not None else C.log_look('T1', 'reassess part 1 (Amendment 1): v2 ES+NQ later crossings after a losing start; v1 replication', '2019-12-14..2026-11-30', tests=1)
+    res = dict(look=look, generated_at=pd.Timestamp.now(tz='America/New_York').isoformat(timespec='seconds'), k_primary=K_PRIMARY)
+    trail = {r: trailing_model_r(r) for r in ('ES', 'NQ')}
+    for k in (1, 2, 3):
+        parts, sess_n = [], {}
+        for root in ('ES', 'NQ'):
+            ev, F = data[root]
+            L = V.load_labels(root, ev, V.adr_cost(ev), V.POINT_USD[root])
+            P, sess = v2_root(root, k, L, F)
+            sess_n[root] = dict(sessions_k=len(sess), sessions_bad=int(sess.bad.sum()))
+            parts.append(score(P, L, F))
+        P = pd.concat(parts, ignore_index=True)
+        b = P[P.bad]
+        r = dict(sessions=sess_n, later_crossings=len(P), later_after_bad=len(b),
+                 primary=contrast(P, 'R_flip'),
+                 switch_beats_stop=C.mean_ci(b.R_flip, b.td, b.unit),
+                 H1_later_R=contrast(P, 'R'),
+                 S1_flip_minus_random=contrast(P.assign(x=P.R_flip - P.R_flip_rand), 'x'),
+                 S1_R_minus_random=contrast(P.assign(x=P.R - P.R_rand), 'x'),
+                 halves_flip_bad=C.halves_cal(b, 'R_flip', CUT, 'td', units='unit'),
+                 halves_contrast={h: contrast(x, 'R_flip')['diff'] for h, x in (('first', P[P.td < CUT]), ('second', P[P.td >= CUT]))},
+                 by_root={rt: contrast(P[P.root == rt], 'R_flip') for rt in ('ES', 'NQ')},
+                 S2_bad_coef_with_trailing_R=covariate_coef(P, trail))
+        res[f'k{k}'] = r
+        if k == K_PRIMARY:
+            res['primary'] = r['primary']
+    res['v1_replication'] = v1_replication() if SELFTEST is None else 'skipped in selftest'
+    p = res['primary']
+    res['verdict'] = dict(information_p=p['p'], switch_mean=res[f'k{K_PRIMARY}']['switch_beats_stop']['mean'],
+                          halves=res[f'k{K_PRIMARY}']['halves_flip_bad'], note='PASS also needs Holm (family.py), switch mean > 0 and both halves > 0')
     os.makedirs(C.OUT, exist_ok=True)
-    p = os.path.join(C.OUT, 't1_reassess.json')
-    json.dump(res, open(p, 'w'), indent=1, default=float)
-    print('wrote', p, 'look', look)
+    out = os.path.join(C.OUT, 't1_reassess.json' if SELFTEST is None else f't1_selftest_{SELFTEST}.json')
+    json.dump(res, open(out, 'w'), indent=1, default=float)
+    print('wrote', out, 'look', look)
 
 
 if __name__ == '__main__':

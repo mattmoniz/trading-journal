@@ -6311,13 +6311,13 @@ function stmCompare(m) {
   const col = {}; list.forEach((x, i) => { col[x.id] = STM_CMP_COLORS[i % STM_CMP_COLORS.length]; });
   const on = list.filter(x => stmCmpOn.has(x.id) && !x.disabled && (x.weekly || []).length);
   const dates = [...new Set(on.flatMap(x => x.weekly.map(r => r.date)))].sort();
-  const idx = {}; on.forEach(x => { idx[x.id] = new Map(x.weekly.map(r => [r.date, r.cumR])); });
+  const idx = {}; on.forEach(x => { idx[x.id] = new Map(x.weekly.map(r => [r.date, r.cumUsd])); });
   const last = {}, first = {}; on.forEach(x => { first[x.id] = x.weekly[0].date; last[x.id] = x.weekly[x.weekly.length - 1].date; });
   const cur = {};
   const rows = dates.map(date => { const r = { date }; on.forEach(x => { if (idx[x.id].has(date)) cur[x.id] = idx[x.id].get(date); r[x.id] = (date >= first[x.id] && date <= last[x.id]) ? cur[x.id] : null; }); return r; });
   const chart = on.length ? lmLines(rows, on.map(x => ({ k: x.id, color: col[x.id], label: x.name })), [], { h: 200, lab: d => String(d).slice(0, 4), noLegend: true })
     : '<div class="mon-small" style="margin:8px 0">Every line is switched off: tap a model below to show it.</div>';
-  const fmt = v => v == null ? '' : (v >= 0 ? '+' : '') + Number(v).toFixed(3);
+  const fmt = v => v == null ? '' : (v < 0 ? '-$' : '+$') + Math.abs(Number(v)).toFixed(2);
   const chips = list.map(x => {
     const act = stmCmpOn.has(x.id) && !x.disabled, dis = !!x.disabled;
     return '<button type="button"' + (dis ? ' disabled title="' + monEsc(x.disabled) + '"' : ' onclick="stmCmpToggle(\'' + x.id + '\')"')
@@ -6325,10 +6325,10 @@ function stmCompare(m) {
       + 'border:1px solid ' + (act ? col[x.id] : '#334155') + ';background:' + (act ? '#1e293b' : 'transparent') + ';color:' + (dis ? '#64748b' : '#e2e8f0') + '">'
       + '<span style="width:10px;height:10px;border-radius:2px;flex:none;background:' + (dis ? '#475569' : (act ? col[x.id] : 'transparent')) + ';border:1px solid ' + (dis ? '#475569' : col[x.id]) + '"></span>'
       + '<span style="flex:1"><b>' + monEsc(x.name) + '</b>' + (dis ? ' <span style="color:#94a3b8">(' + monEsc(x.disabled) + ')</span>'
-        : ' <span style="color:#94a3b8">' + x.n + ' trades, ' + fmt(x.meanR) + ' R/trade</span>') + '</span>'
+        : ' <span style="color:#94a3b8">' + x.n + ' trades, ' + fmt(x.meanUsd) + '/trade</span>') + '</span>'
       + '<span style="color:#94a3b8;font-size:11px">' + monEsc(x.status) + '</span></button>';
   }).join('');
-  return chart + '<div style="font-size:11.5px;color:#94a3b8;margin:4px 0">Cumulative net R, each model in its own risk unit (v1 = its fitted bracket, v2 = 0.40 x ADR), stress fills. Tap a model to show or hide its line; grey ones have not been run yet.</div>' + chips;
+  return chart + '<div style="font-size:11.5px;color:#94a3b8;margin:4px 0">Cumulative dollars of a 1-MNQ trade at stress fills (one unit for every model; R differs by model). History is out of sample but already read; only the forward shadow is new data. Tap a model to show or hide its line; grey ones have not been run yet.</div>' + chips;
 }
 function stmSet(v) {
   stmView = v;

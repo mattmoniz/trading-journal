@@ -35,6 +35,22 @@ N_RANDOM = 200
 LGB = dict(objective='regression', learning_rate=0.03, num_leaves=15, min_child_samples=300, subsample=0.7, subsample_freq=1,
            colsample_bytree=0.7, reg_lambda=5.0, n_estimators=400, random_state=SEED, verbose=-1, n_jobs=6)   # MF1: fixed 400, no early stopping
 EXCLUDE = {'eid', 'decision_ts', 'trade_date', 'session', 'adr20', 'vx_front', 'vx_second'}
+# VARIANTS (2026-12-01, docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md Amendment 1 M6 / M15): T3 (other bracket) and T8 (RTH) reuse this pipeline with
+# ONE parameter set. With no tag everything below is exactly v2 (the forward shadow imports this module). Any change needs a tag, the outputs then
+# carry the tag and no v2 file name can be written.
+VARIANT = {'tag': None, 'h': 120, 'session': 'GLOBEX', 'labels_tag': None, 'family': FAMILY, 'prereg': PREREG}
+NEXT_FAMILY, NEXT_PREREG = 'stat_model_next_20261201', 'docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md'
+RTH_FIRST_MIN, RTH_LAST_MIN = 9 * 60 + 35, 14 * 60          # T8: no decision before 09:35:00 ET (cv-057), none after 14:00 ET (Amendment 1 S7)
+
+
+def set_variant(tag, w=None, h=None, session=None, labels_tag=None):
+    global W
+    changed = (w is not None and w != W) or (h is not None and h != 120) or (session not in (None, 'GLOBEX')) or bool(labels_tag)
+    if changed and not tag:
+        sys.exit('a v2 variant needs --tag (never write v2 file names)')
+    if tag:
+        VARIANT.update(tag=tag, h=h or 120, session=session or 'GLOBEX', labels_tag=labels_tag, family=NEXT_FAMILY, prereg=NEXT_PREREG)
+        W = w if w is not None else W
 BANDS = {'STRESS': fills.STRESS, 'REALISTIC': fills.REALISTIC}
 
 
@@ -47,6 +63,8 @@ def folds():
 
 
 def feature_list_path(root):
+    if VARIANT['session'] == 'RTH':
+        return os.path.join(SM, f'feature_list_v2_{root}_RTH_frozen.json')
     return os.path.join(SM, f'feature_list_v2_{root}_frozen.json')
 
 
@@ -61,6 +79,9 @@ def load(root):
     F = fb.merge(ft, on='eid', how='left')
     em = F.decision_ts.dt.tz_convert('America/New_York')
     em = em.dt.hour * 60 + em.dt.minute
+    if VARIANT['session'] == 'RTH':
+        F = F[(F.session == 'RTH') & (F.trade_date <= FREEZE) & ((em >= RTH_FIRST_MIN) & (em < RTH_LAST_MIN)).to_numpy()].reset_index(drop=True)
+        return ev, F
     F = F[(F.session == 'GLOBEX') & (F.trade_date <= FREEZE) & ~((em >= 960) & (em < 1020)).to_numpy()].reset_index(drop=True)   # no 16:00-17:00 (cv-058)
     return ev, F
 
@@ -71,7 +92,13 @@ def adr_cost(ev):
 
 
 def load_labels(root, ev, adr_c, point_usd=2.0):
-    L = pd.read_parquet(os.path.join(SM, f'labels_v2_{root}.parquet'))
+    lt = VARIANT['labels_tag']
+    L = pd.read_parquet(os.path.join(SM, f'labels_v2_{root}' + (f'_{lt}' if lt else '') + '.parquet'))
+    for c, want in (('w_adr', W), ('h_min', VARIANT['h']), ('session', VARIANT['session'])):
+        if c in L.columns and not (L[c] == want).all():
+            sys.exit(f'label file shape {c} != {want}: wrong label file for this variant')
+    if lt and not {'w_adr', 'h_min', 'session'} <= set(L.columns):
+        sys.exit('a tagged label file must carry w_adr / h_min / session columns')
     L = L.merge(ev[['eid', 'adr20', 'trade_date', 'decision_ts']], on='eid', how='inner')
     L = L[L.trade_date <= FREEZE].reset_index(drop=True)
     width = W * L.adr20
@@ -79,7 +106,7 @@ def load_labels(root, ev, adr_c, point_usd=2.0):
     c = np.zeros(len(L))
     for b, band in BANDS.items():
         m = (L.band == b).to_numpy()
-        c[m] = LB.cost_pts(L.outcome.to_numpy()[m], False, band) - fills.COMMISSION_RT / 2.0 + fills.COMMISSION_RT / point_usd   # commission in this root's points
+        c[m] = LB.cost_pts(L.outcome.to_numpy()[m], VARIANT['session'] == 'RTH', band) - fills.COMMISSION_RT / 2.0 + fills.COMMISSION_RT / point_usd   # commission in this root's points
     L['R'] = L.R_gross - c / (W * adr_c)                                   # net R at the 250-session ADR (primary)
     L['R_hist'] = (L.gross_pts.astype(float) - c) / width
     return L
@@ -125,9 +152,11 @@ def shuffle_labels(L, F, plant=0.0, seed=SEED):
 
 
 def log_look(root, phase, window):
-    payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': 2 if phase == 'skill' else 0,
-               'label': f'Stat model v2 {root} Globex wide-shape, phase {phase} ({"skill test" if phase == "skill" else "description, NQ spent"})',
-               'script': 'scripts/stat_model/train_v2.py', 'prereg': PREREG,
+    vt = VARIANT['tag']
+    payload = {'family': VARIANT['family'], 'dataWindow': window, 'kind': 'EXPLORE', 'tests': (1 if vt else 2) if phase == 'skill' else 0,
+               'label': (f'Stat model v2 VARIANT {vt} (W {W}, H {VARIANT["h"]}, {VARIANT["session"]}) {root}, phase {phase}' if vt else
+                         f'Stat model v2 {root} Globex wide-shape, phase {phase} ({"skill test" if phase == "skill" else "description, NQ spent"})'),
+               'script': 'scripts/stat_model/train_v2.py', 'prereg': VARIANT['prereg'],
                'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()}   # MF5
     r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
@@ -263,6 +292,11 @@ def rank_ic(P, L, cells, n=10000, block=5, seed=SEED):
     return ic, float((np.sum(bm >= daily.mean()) + 1) / (n + 1))
 
 
+def cells_hour(P):
+    """ET-hour-only cells (prereg Amendment 2 of v2: month x hour cells are look-ahead biased toward faders). Used by every tagged variant."""
+    return P.decision_ts.dt.tz_convert('America/New_York').dt.hour.astype(str).to_numpy()
+
+
 def cells_month_hour(P):
     et = P.decision_ts.dt.tz_convert('America/New_York')
     return (et.dt.strftime('%Y-%m') + '_' + et.dt.hour.astype(str)).to_numpy()
@@ -301,7 +335,13 @@ def main():
     ap.add_argument('--plant', type=float, default=0.03)
     ap.add_argument('--freeze', action='store_true')
     ap.add_argument('--seed', type=int, default=SEED)
+    ap.add_argument('--tag', default=None, help='variant tag (T3 / T8 of docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md); required for any change below')
+    ap.add_argument('--w', type=float, default=None, help='bracket width in ADR20 (v2 0.40)')
+    ap.add_argument('--h', type=int, default=None, help='time barrier minutes (v2 120)')
+    ap.add_argument('--session', choices=['GLOBEX', 'RTH'], default=None)
+    ap.add_argument('--labels-tag', default=None, help='labels_v2_<root>_<labels-tag>.parquet')
     a = ap.parse_args()
+    set_variant(a.tag, a.w, a.h, a.session, a.labels_tag)
     ev, F = load(a.root)
     cols = [c for c in F.columns if c not in EXCLUDE]
     if a.freeze:
@@ -315,14 +355,17 @@ def main():
         sys.exit('give --phase or --dry')
     if a.dry and a.root != 'NQ':
         sys.exit('DRY runs only on NQ (spent); ES labels stay unread until the skill look')
+    tagged = VARIANT['tag'] is not None
     fl = folds()
     window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} Globex out-of-sample'
     look = None if a.dry else log_look(a.root, a.phase, window)
     adr_c = adr_cost(ev)
     L = load_labels(a.root, ev, adr_c, POINT_USD[a.root])
+    if tagged:
+        L = L[L.eid.isin(F.eid)].reset_index(drop=True)                 # baselines' random pools from the same eligible events (M15)
     if a.dry:
         L = shuffle_labels(L, F, plant=(a.plant if a.dry == 'plant' else 0.0), seed=a.seed)
-    Lw = L[L.band == 'STRESS'].assign(session='GLOBEX', w_adr=W, h_min=120).reset_index(drop=True)
+    Lw = L[L.band == 'STRESS'].assign(session=VARIANT['session'], w_adr=W, h_min=VARIANT['h']).reset_index(drop=True)
     uw = T1.uniqueness(Lw)
     wts = {s: pd.Series(uw[(Lw.side == s).to_numpy()], index=Lw.eid[Lw.side == s].to_numpy()) for s in (1, -1)}
     P, I = run_folds(F, L, cols, wts)
@@ -335,6 +378,9 @@ def main():
            'crossings': int((P.s.abs() >= P.thr).sum()), 'trades_by_fold': T.fold.value_counts().sort_index().to_dict(),
            'top_features': I.groupby('feature').gain.mean().sort_values(ascending=False).head(15).round(1).to_dict()}
     res['ic_month_hour'], res['p_gateA'] = rank_ic(P, L, cells_month_hour(P))
+    if tagged:                                                            # variants use the unbiased ET-hour cells for Gate A (M15)
+        res['ic_hour'], res['p_gateA'] = rank_ic(P, L, cells_hour(P))
+        res['variant'] = dict(VARIANT, w=W)
     res['ic_within_session'], res['p_ic_within_session'] = rank_ic(P, L, P.trade_date.astype(str).to_numpy())
     res['ic_pooled'], res['p_ic_pooled'] = rank_ic(P, L, np.zeros(len(P)))
     res['p_gateB'] = res['p_vs_random_hour']
@@ -342,9 +388,18 @@ def main():
     res['gateB'] = bool(res['p_gateB'] < 0.10)
     res['PASS'] = bool(res['gateA'] and res['gateB'])
     tag = f'{a.root}_{a.phase}' if not a.dry else f'{a.root}_dry_{a.dry}_{a.plant if a.dry == "plant" else 0}_s{a.seed}'
-    T.to_parquet(os.path.join(SM, f'v2_trades_{tag}.parquet'), index=False)
-    P.to_parquet(os.path.join(SM, f'v2_preds_{tag}.parquet'), index=False)
-    out = os.path.join(ROOT, 'reports', f'stat_model_v2_{tag}.json') if not a.dry else os.path.join(SM, f'stat_model_v2_{tag}.json')
+    if tagged:
+        tag = f'{VARIANT["tag"]}_{tag}'
+        d = os.path.join(SM, 'next_tests'); os.makedirs(d, exist_ok=True)
+        tp, pp = os.path.join(d, f'v2var_trades_{tag}.parquet'), os.path.join(d, f'v2var_preds_{tag}.parquet')
+        out = os.path.join(d, f'v2var_{tag}.json')
+    else:
+        tp, pp = os.path.join(SM, f'v2_trades_{tag}.parquet'), os.path.join(SM, f'v2_preds_{tag}.parquet')
+        out = os.path.join(ROOT, 'reports', f'stat_model_v2_{tag}.json') if not a.dry else os.path.join(SM, f'stat_model_v2_{tag}.json')
+    if tagged and any(os.path.basename(x).startswith(('v2_trades_', 'v2_preds_', 'stat_model_v2_')) for x in (tp, pp, out)):
+        sys.exit('refusing to write a v2 file name from a variant run')
+    T.to_parquet(tp, index=False)
+    P.to_parquet(pp, index=False)
     json.dump(res, open(out, 'w'), indent=1, default=float)
     print(json.dumps({k: res[k] for k in ('look_id', 'PASS', 'ic_month_hour', 'p_gateA', 'p_gateB', 'gain_vs_random_hour', 'p_vs_flipped', 'crossings')}, default=float))
     print(json.dumps(res['summary'], default=float))

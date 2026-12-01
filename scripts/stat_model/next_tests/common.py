@@ -1,5 +1,7 @@
-"""Shared helpers for the six next tests of the Statistical Edge Model (docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md, family stat_model_next_20261201).
-Ledger looks go through scripts/msm/log_look.mjs (hr-023) BEFORE any outcome column is read; CIs are day-block bootstraps over trade_date."""
+"""Shared helpers for the next tests of the Statistical Edge Model (docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md + Amendment 1, family
+stat_model_next_20261201). Ledger looks (kind EXPLORE: spent data) go through scripts/msm/log_look.mjs (hr-023) BEFORE any outcome column is read.
+Statistics (Amendment 1): moving-block bootstraps over the sorted trade dates (5-day blocks; T5 uses 20), centred one-sided p for "> 0";
+estimators may be UNIT-weighted (e.g. each session's mean first, then the mean over sessions); halves are fixed calendar splits."""
 import json
 import os
 import subprocess
@@ -15,69 +17,133 @@ FAMILY = 'stat_model_next_20261201'
 PREREG = 'docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md'
 SEED = 1201
 N_BOOT = 5000
+BLOCK = 5
 
 
-def log_look(test, label, window, tests=1, dry=False):
-    """Log one ledger look for `test` (T1..T6) before reading outcomes; returns the look id (None on --dry)."""
-    if dry:
-        return None
+def log_look(test, label, window, tests=1, extra=None):
+    """Log one EXPLORE ledger look for `test` before reading outcomes; returns the look id."""
     payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': tests, 'label': f'{test}: {label}',
-               'script': os.path.relpath(sys.argv[0], ROOT), 'prereg': PREREG,
+               'script': os.path.relpath(os.path.abspath(sys.argv[0]), ROOT), 'prereg': PREREG,
                'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()}
+    if extra:
+        payload.update(extra)
     r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f'look not logged: {r.stderr}')
     return json.loads(r.stdout.strip().splitlines()[-1])['id']
 
 
-def day_block(values, days, n=N_BOOT, seed=SEED, stat='mean'):
-    """Day-block bootstrap of a per-row quantity: resample whole days with replacement. Returns (point, lo90_one_sided, p_one_sided_gt0, lo95, hi95)."""
-    v = pd.Series(np.asarray(values, float)); d = pd.Series(np.asarray(days))
-    ok = v.notna().to_numpy(); v, d = v[ok].to_numpy(), d[ok].to_numpy()
-    if len(v) == 0:
-        return dict(n=0, mean=np.nan, lo90=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, days=0)
-    u, inv = np.unique(d, return_inverse=True)
-    s = np.bincount(inv, weights=v); c = np.bincount(inv)
-    rng = np.random.default_rng(seed)
-    pick = rng.integers(0, len(u), size=(n, len(u)))
-    boots = s[pick].sum(1) / c[pick].sum(1)
-    m = float(v.mean())
-    p = float(np.mean((boots - m) >= m))                                   # one-sided p for mean > 0: bootstrap centred under the null
-    return dict(n=int(len(v)), days=int(len(u)), mean=m, lo90=float(np.quantile(boots, 0.10)), p=p,
-                lo95=float(np.quantile(boots, 0.025)), hi95=float(np.quantile(boots, 0.975)))
+def _unit_frame(values, days, units=None):
+    """Rows -> one row per unit (unit mean) with its day; without units every row is its own unit."""
+    d = pd.DataFrame({'v': np.asarray(values, float), 'day': pd.to_datetime(pd.Series(np.asarray(days))).dt.strftime('%Y-%m-%d').to_numpy()})
+    if units is not None:
+        d['u'] = np.asarray(units).astype(str)
+        d = d.dropna(subset=['v']).groupby('u', sort=False).agg(v=('v', 'mean'), day=('day', 'first')).reset_index(drop=True)
+    return d.dropna(subset=['v'])
 
 
-def diff_block(a_vals, a_days, b_vals, b_days, n=N_BOOT, seed=SEED):
-    """Mean(a) - mean(b) for two row sets sharing a day universe: days resampled jointly. One-sided p for diff > 0 (centred)."""
-    A = pd.DataFrame({'v': np.asarray(a_vals, float), 'd': np.asarray(a_days)}).dropna()
-    B = pd.DataFrame({'v': np.asarray(b_vals, float), 'd': np.asarray(b_days)}).dropna()
-    u = np.unique(np.concatenate([A.d.to_numpy(), B.d.to_numpy()]))
-    ix = {x: i for i, x in enumerate(u)}
-    sa = np.bincount(A.d.map(ix), weights=A.v, minlength=len(u)); ca = np.bincount(A.d.map(ix), minlength=len(u))
-    sb = np.bincount(B.d.map(ix), weights=B.v, minlength=len(u)); cb = np.bincount(B.d.map(ix), minlength=len(u))
-    rng = np.random.default_rng(seed); pick = rng.integers(0, len(u), size=(n, len(u)))
-    with np.errstate(invalid='ignore', divide='ignore'):
-        boots = sa[pick].sum(1) / ca[pick].sum(1) - sb[pick].sum(1) / cb[pick].sum(1)
-    obs = float(A.v.mean() - B.v.mean())
+def _block_index(n_days, n, block, rng):
+    nb = int(np.ceil(n_days / block))
+    starts = rng.integers(0, max(1, n_days - block + 1), size=(n, nb))
+    return ((starts[:, :, None] + np.arange(block)).reshape(n, -1)[:, :n_days]) % n_days
+
+
+def _sums(frames, day_list):
+    ix = {x: i for i, x in enumerate(day_list)}
+    out = []
+    for f in frames:
+        k = f.day.map(ix).to_numpy()
+        out.append((np.bincount(k, weights=f.v.to_numpy(), minlength=len(day_list)), np.bincount(k, minlength=len(day_list)).astype(float)))
+    return out
+
+
+def _p_and_bounds(boots, obs):
     boots = boots[np.isfinite(boots)]
-    return dict(diff=obs, n_a=len(A), n_b=len(B), lo90=float(np.quantile(boots, 0.10)), lo95=float(np.quantile(boots, 0.025)),
-                hi95=float(np.quantile(boots, 0.975)), p=float(np.mean((boots - obs) >= obs)))
+    return dict(lo90=float(np.quantile(boots, 0.10)), lo95=float(np.quantile(boots, 0.025)), hi95=float(np.quantile(boots, 0.975)),
+                p=float((np.sum((boots - obs) >= obs) + 1) / (len(boots) + 1)))
 
 
-def halves(df, col, date_col='trade_date'):
-    d = df.sort_values(date_col); cut = d[date_col].iloc[len(d) // 2] if len(d) else None
-    a, b = d[d[date_col] < cut], d[d[date_col] >= cut]
-    return dict(first=float(a[col].mean()) if len(a) else np.nan, second=float(b[col].mean()) if len(b) else np.nan, cut=str(cut)[:10])
+def mean_ci(values, days, units=None, block=BLOCK, n=N_BOOT, seed=SEED):
+    """Mean (unit-weighted if units given) with a moving-block bootstrap over sorted days; one-sided p for mean > 0."""
+    f = _unit_frame(values, days, units)
+    if len(f) == 0:
+        return dict(n=0, mean=np.nan, p=np.nan)
+    dl = np.array(sorted(f.day.unique()))
+    (s, c), = _sums([f], dl)
+    idx = _block_index(len(dl), n, block, np.random.default_rng(seed))
+    with np.errstate(invalid='ignore', divide='ignore'):
+        boots = s[idx].sum(1) / c[idx].sum(1)
+    obs = float(f.v.mean())
+    return dict(n=int(len(f)), days=int(len(dl)), mean=obs, **_p_and_bounds(boots, obs))
+
+
+def diff_ci(a, b, block=BLOCK, n=N_BOOT, seed=SEED):
+    """a, b = (values, days, units or None). mean(a) - mean(b), both unit-weighted, days resampled jointly in moving blocks; one-sided p > 0."""
+    fa, fb = _unit_frame(*a), _unit_frame(*b)
+    if len(fa) == 0 or len(fb) == 0:
+        return dict(diff=np.nan, p=np.nan, n_a=len(fa), n_b=len(fb))
+    dl = np.array(sorted(set(fa.day) | set(fb.day)))
+    (sa, ca), (sb, cb) = _sums([fa, fb], dl)
+    idx = _block_index(len(dl), n, block, np.random.default_rng(seed))
+    with np.errstate(invalid='ignore', divide='ignore'):
+        boots = sa[idx].sum(1) / ca[idx].sum(1) - sb[idx].sum(1) / cb[idx].sum(1)
+    obs = float(fa.v.mean() - fb.v.mean())
+    return dict(diff=obs, n_a=int(len(fa)), n_b=int(len(fb)), mean_a=float(fa.v.mean()), mean_b=float(fb.v.mean()), **_p_and_bounds(boots, obs))
+
+
+def halves_cal(df, col, cut, date_col='trade_date', units=None):
+    """Fixed calendar halves: mean (unit-weighted if `units` names a column) before `cut` and from `cut` on."""
+    d = pd.to_datetime(df[date_col])
+    out = {}
+    for name, m in (('first', d < pd.Timestamp(cut)), ('second', d >= pd.Timestamp(cut))):
+        x = df[m.to_numpy()]
+        if units:
+            x = x.groupby(units)[col].mean()
+        else:
+            x = x[col]
+        out[name] = float(x.mean()) if len(x) else np.nan
+        out[f'n_{name}'] = int(len(x))
+    out['cut'] = cut
+    return out
 
 
 def top5_share(df, col, date_col='trade_date'):
-    s = df.groupby(date_col)[col].sum(); tot = s.sum()
+    s = df.groupby(date_col)[col].sum()
     return float(s.abs().sort_values(ascending=False).head(5).sum() / s.abs().sum()) if len(s) and s.abs().sum() else np.nan
 
 
 def holm(pvals, alpha=0.10):
-    """Holm step-down: dict name -> (p, adjusted p, reject)."""
-    items = sorted(pvals.items(), key=lambda kv: kv[1]); m = len(items); out = {}; run = 0.0
+    """Holm step-down: dict name -> (p, adjusted p, reject). A missing p (None / NaN) counts as 1 (Amendment 1, M14)."""
+    clean = {k: (1.0 if v is None or not np.isfinite(v) else float(v)) for k, v in pvals.items()}
+    items = sorted(clean.items(), key=lambda kv: kv[1]); m = len(items); out = {}; run = 0.0
     for i, (k, p) in enumerate(items):
         adj = min(1.0, max(run, (m - i) * p)); run = adj; out[k] = (p, adj, adj < alpha)
     return out
+
+
+def write_series(mid, name, status, dates, usd_vals, note):
+    """Add / replace one line of the comparison chart (dollars per 1 MNQ-equivalent at STRESS, Amendment 1 S14) in next_tests/compare_series.json."""
+    p = os.path.join(OUT, 'compare_series.json')
+    cur = json.load(open(p)) if os.path.exists(p) else {}
+    v = np.asarray(usd_vals, float)
+    wk = pd.to_datetime(pd.Series(dates)).dt.to_period('W-FRI').dt.end_time.dt.strftime('%Y-%m-%d')
+    g = pd.DataFrame({'date': wk.to_numpy(), 'v': v}).groupby('date', sort=True).v.sum().cumsum()
+    cur[mid] = {'id': mid, 'name': name, 'status': status, 'n': int(len(v)), 'meanUsd': round(float(v.mean()), 2) if len(v) else None,
+                'totalUsd': round(float(v.sum()), 0) if len(v) else None, 'note': note,
+                'weekly': [{'date': d, 'cumUsd': round(float(x), 0)} for d, x in g.items()]}
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(cur, open(p, 'w'), indent=1)
+
+
+_NQ_ADR = None
+
+
+def mnq_usd_per_R(w):
+    """Dollars of ONE R for a 1-MNQ trade with bracket width w x ADR20: w x NQ's 250-session median ADR20 (train_v2.adr_cost) x $2 / point.
+    The comparison chart's unit for every model (Amendment 1 S14); R itself differs by model (width, instrument)."""
+    global _NQ_ADR
+    if _NQ_ADR is None:
+        sys.path.insert(0, os.path.join(ROOT, 'scripts', 'stat_model'))
+        import train_v2 as V
+        _NQ_ADR = V.adr_cost(pd.read_parquet(os.path.join(SM, 'events_NQ.parquet')))
+    return float(w) * _NQ_ADR * 2.0

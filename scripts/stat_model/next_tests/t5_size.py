@@ -2,12 +2,16 @@
 Target per v2 Globex event: log( (max high - min low of the 1-minute bars that START at or after the decision time and before decision + 120 min) / ADR20 ),
 bars from stitched_1m_<root>.parquet (cv-118: the bar starting at decision_ts opens after the decision); a window that leaves the event's trade date or
 contract, or has fewer than 60 bars, is dropped.
-Baseline (persistence + clock), per fold an OLS of the log target on:
+Baselines (Amendment 1, M8): REFERENCE = per-fold OLS on x1, x2 (reported only); STRONG (the one to beat) = per-fold OLS on x1, x2, log rv_15,
+log rv_60, log range_sess_adr, log vix (prior close), a CPI / NFP / FOMC release within the next 120 minutes, and session-phase dummies, where
   x1 = log of the median, over the PRIOR 20 sessions (at least 10 present: half-day tolerant, cv-134), of the same target at the same session minute
        (minutes since 18:00 ET);
   x2 = log(range of the last 60 bars before the decision / ADR20) minus the log of ITS same-minute prior-20-session median.
-Model: LightGBM regression (train_v2.LGB settings, 400 trees) on the frozen v2 feature list, train_v2's walk-forward folds, trained only on events whose
-target window ended before the fold start. Primary (ES): mean over days of (baseline squared error - model squared error), day-block one-sided > 0.
+Model: LightGBM regression (train_v2.LGB settings, 400 trees) on the frozen v2 feature list PLUS x1, x2 (nested), train_v2's walk-forward folds,
+trained only on events whose target window ended before the fold start.
+PRIMARY (ES, Holm key 'primary'): Diebold-Mariano on the daily mean loss difference (strong baseline SE minus model SE) with a Newey-West HAC
+variance (lag 20 trading days), one-sided > 0. PASS also needs a relative MSE reduction >= 2 percent, a rank-IC gain >= 0.01, and both holding in
+both calendar halves (2020-2022 / 2023-2026).
 Usage: scratch/.venv/bin/python scripts/stat_model/next_tests/t5_size.py --root ES|NQ [--dry]   (--dry: target coverage only, prints no outcome summary)"""
 import argparse
 import json
@@ -77,6 +81,7 @@ def build_targets(root, ev):
 
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--root', required=True, choices=['ES', 'NQ']); ap.add_argument('--dry', action='store_true')
+    ap.add_argument('--selftest', type=int, default=None, help='permute the target across events (no look, output t5_selftest_<root>.json)')
     a = ap.parse_args()
     ev, F = V.load(a.root)
     cols = [c for c in F.columns if c not in V.EXCLUDE]
@@ -84,7 +89,8 @@ def main():
         sys.exit('v2 feature columns differ from the frozen list')
     fl = V.folds()
     window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} Globex out-of-sample'
-    if not a.dry:
+    look = None
+    if not a.dry and a.selftest is None:
         look = C.log_look('T5', f'C: next-120-min range / ADR20 forecast vs persistence + clock, {a.root}', window, tests=1 if a.root == 'ES' else 0)
     Y = build_targets(a.root, ev)
     D = F.merge(Y, on='eid', how='inner')
@@ -93,7 +99,16 @@ def main():
     if a.dry:
         return
     D = D[ok].reset_index(drop=True)
+    if a.selftest is not None:
+        D['y'] = np.random.default_rng(a.selftest).permutation(D.y.to_numpy())
     import lightgbm as lgb
+    lg = lambda x: np.log(np.maximum(np.asarray(x, float), 1e-6))
+    rel = np.zeros(len(D), bool)
+    for c in ('min_to_cpi', 'min_to_nfp', 'min_to_fomc'):
+        rel |= ((D[c] >= 0) & (D[c] <= 120)).to_numpy()
+    ph = pd.get_dummies(D.phase.astype(int), prefix='ph', drop_first=True).to_numpy(float)
+    XREF = np.column_stack([np.ones(len(D)), D.x1, D.x2])
+    XSTRONG = np.column_stack([XREF, lg(D.rv_15), lg(D.rv_60), lg(D.range_sess_adr), lg(D.vix), rel.astype(float), ph])
     sessions = np.array(sorted(F.trade_date.unique()))
     parts = []
     for name, s0, e0 in fl:
@@ -106,30 +121,46 @@ def main():
         te = ((D.trade_date >= s0) & (D.trade_date <= e0)).to_numpy()
         if not te.any():
             continue
-        m = lgb.LGBMRegressor(**V.LGB).fit(D.loc[tr, cols], D.y[tr])
-        Xb = np.column_stack([np.ones(tr.sum()), D.x1[tr], D.x2[tr]])
-        beta = np.linalg.lstsq(Xb, D.y[tr].to_numpy(), rcond=None)[0]
+        mcols = cols + ['x1', 'x2']
+        m = lgb.LGBMRegressor(**V.LGB).fit(D.loc[tr, mcols], D.y[tr])
         Q = D.loc[te, ['eid', 'trade_date', 'y']].copy()
-        Q['pred_model'] = m.predict(D.loc[te, cols])
-        Q['pred_base'] = np.column_stack([np.ones(te.sum()), D.x1[te], D.x2[te]]) @ beta
+        Q['pred_model'] = m.predict(D.loc[te, mcols])
+        for nm, XB in (('pred_ref', XREF), ('pred_base', XSTRONG)):
+            beta = np.linalg.lstsq(XB[tr], D.y[tr].to_numpy(), rcond=None)[0]
+            Q[nm] = XB[te] @ beta
         Q['fold'] = name
         parts.append(Q)
-        print(f'  fold {name}: train {int(tr.sum())}, test {int(te.sum())}, baseline beta {np.round(beta, 3).tolist()}', flush=True)
+        print(f'  fold {name}: train {int(tr.sum())}, test {int(te.sum())}', flush=True)
     Q = pd.concat(parts, ignore_index=True)
-    Q['se_model'], Q['se_base'] = (Q.y - Q.pred_model) ** 2, (Q.y - Q.pred_base) ** 2
+    Q['se_model'], Q['se_base'], Q['se_ref'] = (Q.y - Q.pred_model) ** 2, (Q.y - Q.pred_base) ** 2, (Q.y - Q.pred_ref) ** 2
     Q['gain'] = Q.se_base - Q.se_model
-    from scipy.stats import spearmanr
+    from scipy.stats import spearmanr, norm
 
-    def r2(p):
-        return float(1 - ((Q.y - Q[p]) ** 2).sum() / ((Q.y - Q.y.mean()) ** 2).sum())
+    def dm(q):
+        d = q.groupby('trade_date').gain.mean().sort_index().to_numpy()
+        n, mu = len(d), d.mean(); e = d - mu; L_ = 20
+        v = e @ e / n + 2 * sum((1 - l / (L_ + 1)) * (e[l:] @ e[:-l]) / n for l in range(1, L_ + 1))
+        z = mu / np.sqrt(v / n)
+        return dict(days=n, mean_daily_gain=float(mu), z=float(z), p=float(1 - norm.cdf(z)))
+
+    def block(q):
+        rel_mse = float(1 - q.se_model.mean() / q.se_base.mean())
+        ic_m, ic_b = spearmanr(q.y, q.pred_model).correlation, spearmanr(q.y, q.pred_base).correlation
+        return dict(n=len(q), rel_mse_reduction=rel_mse, ic_model=float(ic_m), ic_base=float(ic_b), ic_gain=float(ic_m - ic_b),
+                    rel_mse_vs_ref=float(1 - q.se_model.mean() / q.se_ref.mean()), ic_ref=float(spearmanr(q.y, q.pred_ref).correlation))
+    d0 = pd.to_datetime(Q.trade_date)
+    halves = {h: block(Q[m_]) for h, m_ in (('2020_2022', d0 < '2023-01-01'), ('2023_2026', d0 >= '2023-01-01'))}
+    allb = block(Q)
+    crit = dict(rel_mse_ge_2pct=all(h['rel_mse_reduction'] >= 0.02 for h in [allb] + list(halves.values())),
+                ic_gain_ge_001=all(h['ic_gain'] >= 0.01 for h in [allb] + list(halves.values())))
     res = dict(look=look, root=a.root, window=window, events=len(Q), days=int(Q.trade_date.nunique()),
-               primary_gain_se=C.day_block(Q.gain, Q.trade_date), halves=C.halves(Q, 'gain'),
-               r2_model=r2('pred_model'), r2_base=r2('pred_base'),
-               ic_model=float(spearmanr(Q.y, Q.pred_model).correlation), ic_base=float(spearmanr(Q.y, Q.pred_base).correlation),
-               by_fold={k: dict(n=len(g), gain=float(g.gain.mean())) for k, g in Q.groupby('fold')})
+               primary=dm(Q), all=allb, halves=halves, criteria=crit,
+               block20_gain=C.mean_ci(Q.groupby('trade_date').gain.mean(), Q.groupby('trade_date').gain.mean().index, block=20),
+               by_fold={k: block(g) for k, g in Q.groupby('fold')})
     os.makedirs(C.OUT, exist_ok=True)
-    Q.to_parquet(os.path.join(C.OUT, f't5_preds_{a.root}.parquet'), index=False)
-    p = os.path.join(C.OUT, f't5_size_{a.root}.json')
+    if a.selftest is None:
+        Q.to_parquet(os.path.join(C.OUT, f't5_preds_{a.root}.parquet'), index=False)
+    p = os.path.join(C.OUT, f't5_size_{a.root}.json' if a.selftest is None else f't5_selftest_{a.root}.json')
     json.dump(res, open(p, 'w'), indent=1, default=float)
     print('wrote', p, 'look', look)
 
