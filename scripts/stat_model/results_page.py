@@ -92,7 +92,60 @@ def build(tag):
     }
     card['costNote'], card['forwardNote'] = notes(T, reps)
     card['v2'] = v2_block()
+    card['compare'] = compare_block(T)
     return card
+
+
+def _cum_weekly(dates, vals):
+    wk = pd.to_datetime(pd.Series(dates)).dt.to_period('W-FRI').dt.end_time.dt.strftime('%Y-%m-%d')
+    g = pd.DataFrame({'date': wk.to_numpy(), 'R': np.asarray(vals, float)}).groupby('date', sort=True).R.sum().cumsum()
+    return [{'date': d, 'cumR': round(float(v), 2)} for d, v in g.items()]
+
+
+# Model comparison view (user 2026-12-01: "a chart with all the models as we go ... toggle certain ones on and off"). One line per model / arm in
+# its OWN net-R unit (each model's risk unit differs: v1 = its fitted shape, v2 = 0.40 ADR); a test not run yet is listed with the reason, never drawn.
+NEXT_TESTS = [('t1', 'Reassess after a losing start (T1)', 229), ('t2_05', 'v2 top 5% only (T2)', 230), ('t2_10', 'v2 top 10% only (T2)', 230),
+              ('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3)', 231), ('t4', 'v2 as judge of setup fires (T4)', 232),
+              ('t5', 'Move-size forecast (T5)', 233), ('t6', 'v2 + how today went (T6)', 234), ('t7', 'v2 minus one input group (T7)', 235),
+              ('t8', 'v2 on RTH (T8)', 236)]
+
+
+def compare_block(T1v):
+    """Series for the comparison chart: v1 (all / RTH / Globex), v2 ES and NQ (STRESS net R), the v2 forward shadow, then the next tests
+    (docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md) as they are read. Written only from files the tests themselves wrote."""
+    out = []
+
+    def add(mid, name, status, dates, vals, note):
+        v = np.asarray(vals, float)
+        out.append({'id': mid, 'name': name, 'status': status, 'n': int(len(v)), 'meanR': round(float(v.mean()), 4) if len(v) else None,
+                    'totalR': round(float(v.sum()), 2) if len(v) else None, 'note': note, 'weekly': _cum_weekly(dates, v) if len(v) else []})
+    if T1v is not None:
+        add('v1', 'v1 (RTH + Globex)', 'NOT PASSED', T1v.trade_date, T1v.R, 'row 226: 10-year walk-forward, scored from 2017-12-14')
+        for s_, nm in (('RTH', 'v1 RTH only'), ('GLOBEX', 'v1 Globex only')):
+            t = T1v[T1v.session == s_]
+            add('v1_' + s_.lower(), nm, 'NOT PASSED', t.trade_date, t.R, 'part of v1')
+    for key, tag, nm, st in (('v2_es', 'ES_skill', 'v2 ES (the skill test)', 'SKILL PASS, ~0 after cost'),
+                             ('v2_nq', 'NQ_describe', 'v2 NQ (description)', 'DESCRIPTION')):
+        tp = os.path.join(SM, f'v2_trades_{tag}.parquet')
+        if os.path.exists(tp):
+            T = pd.read_parquet(tp).sort_values('decision_ts')
+            add(key, nm, st, T.trade_date, T.R_STRESS, 'row 228: Globex, STRESS fills, scored from 2019-12-14')
+    fwd = os.path.join(SM, 'forward', 'forward_log.parquet')
+    T = pd.read_parquet(fwd) if os.path.exists(fwd) else None
+    T = T[T.fired & T.R_STRESS.notna()] if T is not None and len(T) else None
+    if T is not None and len(T):
+        add('v2_fwd', 'v2 NQ forward shadow', 'RUNNING', T.trade_date, T.R_STRESS, 'no orders; nightly since 2026-12-01')
+    else:
+        out.append({'id': 'v2_fwd', 'name': 'v2 NQ forward shadow', 'status': 'RUNNING', 'n': 0, 'weekly': [],
+                    'disabled': 'no forward trade yet (first nightly run 2026-12-01 16:20 ET)'})
+    nt = os.path.join(SM, 'next_tests', 'compare_series.json')         # written by the next-test scripts after each read
+    done = json.load(open(nt)) if os.path.exists(nt) else {}
+    for mid, nm, row in NEXT_TESTS:
+        if mid in done:
+            out.append(done[mid])
+        else:
+            out.append({'id': mid, 'name': nm, 'status': 'NOT RUN', 'n': 0, 'weekly': [], 'disabled': f'not run yet (register row {row})'})
+    return out
 
 
 def v2_block():
