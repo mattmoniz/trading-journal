@@ -188,3 +188,17 @@ higher-timeframe question (slow multi-day plants 1/5): the HTF inputs stay in th
 "which way is the bigger picture leaning" edge is removed from the score. That question gets its OWN pre-registered day-level test
 (row 238, written next), judged in days rather than trades. If round 2 fails, no historical ES look; v3 goes to the forward test (7 F) with
 its measured detectable size.
+
+## 9. Pre-ES input bug fixes (2026-12-01 ~19:10 ET, written BEFORE any re-verification run; no ES outcome read)
+
+Found by Gemini Neon, verified by Claude and the Opus xhigh build review (scratchpad opus_review_v3_build_and_htf.md, Part C). Decided on
+CORRECTNESS, not on NQ results (Gemini's "NQ improved" numbers are not a reason and are disregarded). Input-value bugs on ~3-4% of events:
+- gap_adr and open_vs_prior_value lack the same-contract mask on roll days; vwap_sess_slope_15 lacks a same-session/contract mask;
+- min_to_halt ignores early closes before 2021-06-28;
+- COT: reports dated 2023-01-31..2023-03-14 (ION incident) were released late (CFTC special announcements: 2/24, 3/3, 3/8, 3/10, 3/14, 3/16,
+  3/21); availability uses those actual release dates (per-report overrides).
+Fixes go into a v3-ONLY features file (features_bars_<root>_v3.parquet; v2's frozen inputs and its forward shadow are untouched); same 149
+columns. Also: eid / decision_ts alignment asserts for tick features and labels; forward history 122 sessions; parity on pred_long/pred_short.
+RE-VERIFICATION (not a third round): DRY round 2 re-run on the fixed inputs with the SAME seeds 326-350 and the same acceptance rule.
+FALLBACK fixed now: if the re-run does not ACCEPT, the ES look uses the ORIGINAL (pre-fix) inputs that passed round 2, and the fixes apply
+only to the forward test. The ES look runs before any v3 forward model is saved.
