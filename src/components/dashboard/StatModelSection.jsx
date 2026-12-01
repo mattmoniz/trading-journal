@@ -89,6 +89,11 @@ export default function StatModelSection({ board }) {
       </div>
       {view === 'V2' && (
         <div style={{ marginBottom: 6 }}>
+          {board.v2?.forward && (
+            <div style={smallText}><b>NQ forward shadow (no orders) since {board.v2.forward.forward_start}:</b> {board.v2.forward.sessions} sessions, {board.v2.forward.trades} trades
+              {board.v2.forward.trades ? `, mean ${board.v2.forward.mean_R_STRESS >= 0 ? '+' : ''}${board.v2.forward.mean_R_STRESS.toFixed(3)} R (stress fills)` : ''}
+              {board.v2.forward.kill ? ' — KILL RULE HIT' : ''}. Read after 2 years; kill at 100 trades if mean &lt; -0.10 R.</div>
+          )}
           {v2Line(board.v2?.es, 'ES skill test (passed)')}
           {v2Line(board.v2?.nq, 'NQ description')}
           <div style={{ ...smallText, color: '#94a3b8' }}>{board.v2?.note}</div>

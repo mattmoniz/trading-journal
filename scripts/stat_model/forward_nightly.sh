@@ -1,0 +1,36 @@
+#!/bin/bash
+# Statistical Edge Model v2 NQ FORWARD SHADOW, nightly (prereg docs/STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130.md Revision 1 MF6). NO ORDERS, research only.
+# Runs after the RTH close (weekdays 16:20 ET, before msm-nightly at 17:15): refresh the 1-minute bars of every contract Sierra is still writing
+# (snapshot copies, never the live files in place), causal rolls, events, v2 bar features, the stat-model tick store for the last calendar days,
+# then score the completed Globex sessions (forward_shadow.py) and republish the Models > History card. On Dec 14 the forward model is retrained first.
+set -u -o pipefail
+cd /home/mmoniz/trading-journal
+PY="nice -n 10 scratch/.venv/bin/python"
+SM=scratch/stat_model
+LOG=$SM/forward/nightly.log
+mkdir -p $SM/forward $SM/snap
+exec >> "$LOG" 2>&1
+echo "=== $(date '+%F %T %Z') stat-model forward nightly"
+D=/mnt/c/SierraChart-DTC/Data
+# 0. daily VIX family (prior closes) and the weekly CFTC TFF report, refreshed BEFORE features so forward rows never forward-fill a stale value
+timeout 600 $PY scripts/ingest_cboe_iv.py --db | tail -1 || echo "cboe iv ingest FAILED"
+timeout 600 $PY scripts/stat_model/fetch_cot.py | tail -1 || echo "cot fetch FAILED"
+# 1. contracts Sierra wrote in the last 3 days (front + next of NQ / ES / ZN, VX months): snapshot, then ingest (ingest skips files < 120 s old)
+for f in $(find "$D" -maxdepth 1 -mtime -3 \( -name 'NQ[HMUZ][0-9][0-9].scid' -o -name 'ES[HMUZ][0-9][0-9].scid' -o -name 'ZN[HMUZ][0-9][0-9].scid' -o -name 'VX[FGHJKMNQUVXZ][0-9][0-9]_FUT_CFE.scid' \)); do
+  b=$(basename "$f"); cp "$f" "$SM/snap/$b" && touch -d '10 minutes ago' "$SM/snap/$b"
+  timeout 900 python3 -I scripts/stat_model/ingest_scid.py "$SM/snap/$b" | cut -c1-200 || echo "ingest $b FAILED"
+done
+# 2. rolls, events, v2 bar features (full rebuild: deterministic, causal)
+timeout 900 python3 -I scripts/stat_model/roll.py --root NQ --root ES --root ZN | cut -c1-200 || { echo "roll FAILED"; exit 1; }
+timeout 900 $PY scripts/stat_model/events.py --root NQ || { echo "events FAILED"; exit 1; }
+timeout 1800 $PY scripts/stat_model/features_bars.py --root NQ > /dev/null || { echo "features_bars FAILED"; exit 1; }
+# 3. stat-model NQ tick store: rewrite the last 3 calendar days (evening ticks complete the previous day's file) and add any new ones
+FROM=$(date -d '3 days ago' +%F); TO=$(date +%F)
+timeout 1800 $PY scripts/msm/tick_store.py --sym NQ --contracts roll --from "$FROM" --to "$TO" --workers 3 --overwrite | tail -2
+# 4. Dec 14: retrain the forward model for the new window (walk-forward rule)
+W=$($PY -c "import sys; sys.path.insert(0,'scripts/stat_model'); import forward_shadow as F, pandas as pd; print(F.window_for(pd.Timestamp.now(tz='America/New_York').tz_localize(None)))" 2>/dev/null)
+[ -f "$SM/forward/model_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model.py || { echo "forward_model FAILED"; exit 1; }
+# 5. score completed sessions, then the card
+timeout 1800 $PY scripts/stat_model/forward_shadow.py | tail -3 || echo "forward_shadow FAILED"
+timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card publish FAILED"
+echo "=== done $(date '+%T')"

@@ -113,6 +113,9 @@ def v2_block():
                     'trades_per_year': r['summary']['trades_per_year'], 'mean_R_stress': r['summary']['STRESS']['mean_R'],
                     'mean_R_realistic': r['summary']['REALISTIC']['mean_R'], 'by_year_R': r['summary']['by_year_R_STRESS'],
                     'weekly': [{'date': d, 'cumR': round(float(x.R), 2), 'cumRandom': round(float(x.rand), 2), 'cumRealistic': round(float(x.Rr), 2)} for d, x in g.iterrows()]}
+    fs = os.path.join(SM, 'forward', 'forward_summary.json')
+    if os.path.exists(fs):
+        out['forward'] = json.load(open(fs))
     if out:
         out['note'] = ('v2 = Globex only, one wide bracket (0.40 x ADR, 120 min, placed from the fill). ES is the pre-registered skill test (passed both gates). '
                        'The NQ line is a description, not a test: v2 was designed after seeing NQ. Next: an NQ forward shadow, no orders; '
