@@ -142,7 +142,11 @@ def simulate_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, b
     if ent is None:
         return _unfilled(return_mtm=return_mtm)
     i_fill, iend, entry, fill_mode, slip, thr = ent
+    return _bracket_exit(sec, px, i_fill, iend, entry, fill_mode, slip, thr, side, stop, t1, contracts, return_mtm)
 
+
+def _bracket_exit(sec, px, i_fill, iend, entry, fill_mode, slip, thr, side, stop, t1, contracts=1, return_mtm=False):
+    """Stop / target / time exit after a fill (shared by simulate_fire and simulate_fire_anchored)."""
     w = px[i_fill + 1:iend]
     if side > 0:
         s_hit = np.flatnonzero(w <= stop)
@@ -168,6 +172,18 @@ def simulate_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, b
         outcome = 'TIME_EXPIRED'
 
     return _finalize_fill(sec, px, i_fill, j, side, entry, exit_px, fill_mode, outcome, contracts=contracts, return_mtm=return_mtm)
+
+
+def simulate_fire_anchored(sec, px, t_dec, t_close, side, stop_dist, tgt_dist, band, rth=True, contracts=1, return_mtm=False):
+    """A MARKET entry whose bracket is placed relative to the fill print (the price the market order traded at, before slippage):
+    stop = fill - side x stop_dist, target = fill + side x tgt_dist. Used by the Statistical Edge Model (Opus xhigh review 2026-11-30 must-fix 3):
+    with decision-price barriers a delayed fill can land beyond the target and simulate_fire books that target hit as a loss (KNOWN_ISSUES)."""
+    ent = _resolve_entry(sec, px, t_dec, t_close, side, -1e9, 1e9, band, rth)
+    if ent is None:
+        return _unfilled(return_mtm=return_mtm)
+    i_fill, iend, entry, fill_mode, slip, thr = ent
+    ref = float(px[i_fill])
+    return _bracket_exit(sec, px, i_fill, iend, entry, fill_mode, slip, thr, side, ref - side * stop_dist, ref + side * tgt_dist, contracts, return_mtm)
 
 
 def simulate_runner_fire(
