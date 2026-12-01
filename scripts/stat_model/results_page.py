@@ -16,6 +16,11 @@ import pandas as pd
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SM = os.path.join(ROOT, 'scratch', 'stat_model')
+NEXT_STEPS = [   # docs/STAT_MODEL_ENGINE_PREREG_20261130.md section 9 (co-022: every card carries its next-step tree)
+    'PASS and 2023-26 confirms: that session goes to the forward shadow (same code live, parity test), judged against B0 on the sealed forward window; no orders without the user\'s go.',
+    'PASS but 2023-26 does not confirm: parked; report which years and what changed; next = REALISTIC fills and feature-family ablations under a new prereg.',
+    'NOT PASSED: parked per session with its numbers (never retired on one read); next = ES lead-lag tick features, a meta-labelling variant, another event threshold, each a new prereg.',
+]
 
 
 def load_phase(phase, tag):
@@ -83,6 +88,7 @@ def build(tag):
         'pbo': {ph: (r or {}).get('pbo') for ph, r in reps.items()},
         'topFeatures': ((reps.get('discovery') or {}).get('top_features') or [])[:12],
         'lookIds': {ph: (r or {}).get('look_id') for ph, r in reps.items()},
+        'next': NEXT_STEPS,
     }
     return card
 

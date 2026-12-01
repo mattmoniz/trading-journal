@@ -1,8 +1,8 @@
-# Research index (generated 2026-11-30 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-12-01 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-295 documents · 602 looks since 2026-10-25 · 1699 claims since 2026-10-25
+297 documents · 604 looks since 2026-10-25 · 1701 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (29 trading days, 2026-10-25..2026-11-27). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$18.86/day, day-blocked 95% CI [-$438.07, +$351.25], halves +$155.21 / -
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (32 trading days, 2026-10-25..2026-12-01). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$0.92/day, day-blocked 95% CI [-$401.36, +$353.50], halves +$23.94 / -$2
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1542,6 +1542,12 @@ Balance / expansion router: FORWARD-only prereg (2026-11-29, frozen)
 - Claims (1):
   - `regime_router_20261129` [forward_registered / PROVISIONAL]: Regime router (prereg docs/REGIME_ROUTER_PREREG_20261129.md, row 212) registered FORWARD-only 2026-11-29: post hoc +4,608 on the verified 2026-07-09..11-25 book (Opus, cannot confirm itself). Forward tags (ROUTER arm) in public/re
 
+## CALM_GRIND_BALANCE_EDGE_GATE_PREREG_20261130
+Pre-registration: no shorts into a calm grind-up, and the balance-day defended-IB-edge side filter (combined B0 book, hr-073)
+- Looks (1): #662 calm_grind_balance_gate_20261130 (EXPLORE, 3 tests, 2026-11-30)
+- Claims (1):
+  - `calm_grind_balance_gate_registered_20261130` [not_checked / PROVISIONAL]: REGISTERED, NOTHING READ. User-approved gate test #3 (2026-11-30): G1 = no RTH shorts while a calm NQ grind-up (k >= 2 higher lows, quiet, unbroken) runs on a VIX-trend-down day; G2 = on a BALANCE day after 10:30 no shorts within 
+
 ## DEPTH_HELD_LOW_TELL_CUE_PREREG_20261130
 Pre-registration (EXPLORE; written 2026-11-30 before any tell outcome is read): the tell as the cue, the order book + the held low as the si
 - Looks: none logged against this doc (design/scope, or run under another prereg)
@@ -1595,6 +1601,11 @@ Pre-registration (2026-11-30, FROZEN at registration): "no S2 earn-back for low-
 
 ## STAT_MODEL_DESIGN_20261130
 Statistical Edge Model — Design (2026-11-30)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## STAT_MODEL_ENGINE_PREREG_20261130
+Pre-registration: Statistical Edge Model engine (register row 226), walk-forward 2016-2026
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
@@ -1756,3 +1767,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #640 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 2 tests) prereg: none; script: scratch/rescore_live_changes_updown_20261129.py; claim: live_changes_updown_split_20261129
 - #641 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 6 tests) prereg: none; script: scratch/direction_neutral_arms_20261129.py; claim: direction_neutral_arms_20261129
 - #644 2026-11-30 `card_blind_occupancy_parity_20261130` (FORWARD, 0 tests) prereg: none; script: scratch/blind_occupancy_parity_20261130.py; claim: none
+- #661 2026-11-30 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none

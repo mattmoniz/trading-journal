@@ -95,6 +95,11 @@ export default function StatModelSection({ board }) {
           </tbody>
         </table>
       </div>
+      {(board.next || []).length > 0 && (
+        <div style={{ ...smallText, marginTop: 6 }}><b>Next:</b>
+          <ul style={{ margin: '2px 0 0 16px', padding: 0 }}>{board.next.map(x => <li key={x}>{x}</li>)}</ul>
+        </div>
+      )}
       <div style={{ ...smallText, color: '#94a3b8', marginTop: 6 }}>
         Every trade is out of sample: each year is predicted by trees trained only on earlier years (2016-17 training only). Costs and size are
         today's (1 MNQ, STRESS fills on ticks). One position at a time; no daily stop yet. The sealed forward test starts 2026-12-01.

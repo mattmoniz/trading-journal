@@ -29,8 +29,10 @@ def check(sym):
             bars[c] = pd.read_parquet(os.path.join(SM, 'bars_1m', f'{c}.parquet'))
         t = pd.read_parquet(os.path.join(tdir, f'{d}.parquet'))
         t['minute'] = pd.to_datetime(t.ts_us // 60_000_000 * 60_000_000, unit='us', utc=True)
+        t['bsz'] = t['size'].where(t.side == 1, 0)
+        t['ssz'] = t['size'].where(t.side == -1, 0)
         g = t.groupby('minute').agg(o=('price', 'first'), h=('price', 'max'), l=('price', 'min'), c=('price', 'last'), v=('size', 'sum'),
-                                    bv=('size', lambda s: s[t.loc[s.index, 'side'] == 1].sum()), sv=('size', lambda s: s[t.loc[s.index, 'side'] == -1].sum()))
+                                    bv=('bsz', 'sum'), sv=('ssz', 'sum'))
         b = bars[c].reindex(g.index)
         miss = int(b.close.isna().sum())
         bb = b.dropna(subset=['close'])

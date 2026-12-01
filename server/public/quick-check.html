@@ -6335,6 +6335,7 @@ function statModelBox(d) {
     + '<div>' + t.trades + ' trades out of sample (2018 to now), ' + fR(t.R) + ' = ' + f$(t.usd) + ' at today\'s size; win rate ' + Math.round((t.win_rate || 0) * 100) + '%. Last 90 days: ' + l9.trades + ' trades, ' + f$(l9.usd || 0) + '.</div>'
     + '</div><div class="seg-bar" style="margin:8px 0">' + chip('R', 'Net R') + chip('USD', 'Dollars') + chip('B0', 'Since Jul vs B0') + '</div>' + chart
     + '<div style="overflow-x:auto;margin-top:8px"><table class="agg" style="width:100%;font-size:12px"><thead><tr><th>Year</th><th>Window</th><th class="num">Trades</th><th class="num">Net R</th><th class="num">$ today</th><th class="num">RTH</th><th class="num">Globex</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+    + ((m.next || []).length ? '<div style="font-size:12px;margin-top:6px"><b>Next:</b><ul style="margin:2px 0 0 16px;padding:0">' + m.next.map(x => '<li>' + monEsc(x) + '</li>').join('') + '</ul></div>' : '')
     + '<div style="font-size:11.5px;color:#94a3b8;margin-top:6px">Every trade is out of sample: each year is predicted by trees trained only on earlier years (2016-17 training only). Costs and size are today\'s (1 MNQ, STRESS fills on ticks). One position at a time; no daily stop yet. The sealed forward test starts 2026-12-01. What it leans on most: ' + feats + '.</div>';
   return monBox('stm-box', T, inner, { badge: m.dry ? 'DRY' : 'research', badgeColor: '#94a3b8' });
 }
