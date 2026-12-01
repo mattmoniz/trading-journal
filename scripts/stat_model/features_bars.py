@@ -229,7 +229,12 @@ def load_calendar():
     cur = get_connection().cursor()
     cur.execute("SELECT event_date::text, event_type, event_time_et::text FROM event_calendar WHERE event_type IN ('CPI','NFP','FOMC_DECISION','FOMC_UNSCHED')")
     b = pd.DataFrame(cur.fetchall(), columns=['event_date', 'event_type', 'event_time_et'])
-    cal = pd.concat([a[['event_date', 'event_type', 'event_time_et']], b[b.event_date > '2022-12-31']], ignore_index=True)
+    # Opus final review MF-E: event_calendar (DB) ends 2026-12-10 and nothing adds future dates; official 2027 BLS / Fed dates (fetched 2026-12-01)
+    # fill in only AFTER the DB's last date, so the DB wins once the 2027 rows are loaded there (flag event_calendar_2027_dates_20261201).
+    c = pd.read_csv(os.path.join(ROOT, 'scripts', 'stat_model', 'data', 'event_calendar_2027.csv'))
+    c = c[c.event_date > b.event_date.max()]
+    cal = pd.concat([a[['event_date', 'event_type', 'event_time_et']], b[b.event_date > '2022-12-31'], c[['event_date', 'event_type', 'event_time_et']]],
+                    ignore_index=True)
     cal['ts'] = pd.to_datetime(cal.event_date + ' ' + cal.event_time_et.str.slice(0, 5)).dt.tz_localize(ET).dt.tz_convert('UTC')
     cal['kind'] = cal.event_type.str.replace('_DECISION', '').str.replace('_UNSCHED', '')
     return cal.sort_values('ts')

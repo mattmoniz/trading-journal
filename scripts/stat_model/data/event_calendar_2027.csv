@@ -1,0 +1,33 @@
+event_date,event_type,event_time_et,ref,source
+2027-01-08,NFP,08:30,Dec 2026,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-01-13,CPI,08:30,Dec 2026,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-01-27,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-02-05,NFP,08:30,Jan 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-02-11,CPI,08:30,Jan 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-03-05,NFP,08:30,Feb 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-03-10,CPI,08:30,Feb 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-03-17,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-04-02,NFP,08:30,Mar 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-04-13,CPI,08:30,Mar 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-04-28,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-05-07,NFP,08:30,Apr 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-05-12,CPI,08:30,Apr 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-06-04,NFP,08:30,May 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-06-09,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-06-10,CPI,08:30,May 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-07-02,NFP,08:30,Jun 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-07-14,CPI,08:30,Jun 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-07-28,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-08-06,NFP,08:30,Jul 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-08-11,CPI,08:30,Jul 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-09-03,NFP,08:30,Aug 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-09-14,CPI,08:30,Aug 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-09-15,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-10-08,NFP,08:30,Sep 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-10-14,CPI,08:30,Sep 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-10-27,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention; page annotates Oct 26-27 "Monetary Policy Strategy Meeting" (decision not verified)
+2027-11-05,NFP,08:30,Oct 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-11-10,CPI,08:30,Oct 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-11-17,FOMC_DECISION,14:00,,federalreserve.gov/monetarypolicy/fomccalendars.htm (updated 2026-11-18) fetched 2026-12-01: second day of the meeting; tentative until confirmed at the prior meeting; 14:00 ET = house convention
+2027-12-03,NFP,08:30,Nov 2027,bls.gov/schedule/news_release/empsit.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)
+2027-12-10,CPI,08:30,Nov 2027,bls.gov/schedule/news_release/cpi.htm fetched 2026-12-01 (page time 08:30 AM; BLS: dates can change)

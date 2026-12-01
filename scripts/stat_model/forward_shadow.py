@@ -180,6 +180,16 @@ def data_health(now=None):
     c = pd.read_parquet(os.path.join(V.SM, 'cot_tff_2016_2026.parquet'), columns=['as_of_date']).as_of_date.max()
     if (now - pd.Timestamp(c)).days > 10:
         w.append(f'COT newest report {c} is {(now - pd.Timestamp(c)).days} days old')
+    try:                                                                            # MF-E: scheduled releases must be known 45 days ahead
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('sm_fb', os.path.join(HERE, 'features_bars.py'))
+        fbm = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(fbm)
+        hz = fbm.load_calendar().ts.max().tz_convert(ET).tz_localize(None).normalize()
+        if hz < now + pd.Timedelta(days=45):
+            w.append(f'event calendar ends {hz.date()} (load the next year of BLS / Fed dates)')
+    except Exception as e:
+        w.append(f'event calendar check failed ({type(e).__name__})')
     q = min(m for m in (3, 6, 9, 12, 15) if m >= now.month)                       # this quarter's contract month (15 = next March)
     nq = q + 3
     ny = now.year + (nq - 1) // 12

@@ -24,7 +24,7 @@ Older resolved/superseded threads are periodically moved to [OPEN_THREADS_ARCHIV
   - **ES at stress.** ES is -0.043 R/trade at STRESS fills (reliably negative); skill, not profit.
   - **PENDING ON THE USER:**
     - (1) Add NQH27, ESH27 and VXG27 in Sierra before ~12-09 (flag sierra_add_nqh27_esh27_vxg27_20261201, HIGH). Without them the forward goes blind at the roll, and VX features go NaN from 12-16.
-    - (2) OK to load the official 2027 BLS/FOMC dates into event_calendar (flag event_calendar_2027_dates_20261201). The table ends 12-10, and the live eventBlackout reads it.
+    - (2) OK to load the official 2027 BLS/FOMC dates into event_calendar (flag event_calendar_2027_dates_20261201). The table ends 12-10, and the live eventBlackout reads it. READY 03:50: dates fetched from bls.gov and federalreserve.gov (32 rows, weekdays checked). The stat model already reads them from scripts/stat_model/data/event_calendar_2027.csv (history identical). Live insert on the user's go: `node scripts/load_event_calendar_2027.mjs --apply`. data_health now warns when the calendar is within 45 days of its end.
   - **OPEN (mine):**
     - Before 2027-12-14, extend labels_v2 past train_v2.FREEZE; otherwise the 2028 retrain adds nothing (S1c).
     - A 2-year read must report with/without sessions scored under warnings (Amendment 2 rule 5).
