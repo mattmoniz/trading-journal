@@ -226,3 +226,12 @@ v1 fold 2018 and T2 are flagged.
 
 **Run order.** Code changes, then an Opus xhigh REVIEW-ONLY pass of the revised code (user: "have Opus extra critique and review them before running
 the test. All of them"), then: T1 -> T2 (descriptive) -> T4 -> T5 -> T3 -> T7 -> T8 (DRY first) -> T6 (only if T1 rejects).
+
+## Addendum D (2026-12-01 ~11:00 ET, user, before any outcome was read): year-by-year view and a decay check, REPORTED ONLY
+
+User: "Will you be comparing things like year 1 to year 8?" Every test's output adds (no gate changes; nothing below enters the Holm family):
+- a per-test-year table of its main quantity (T1: the information contrast and the flipped later mean per year; T2 / T3 / T8: mean STRESS net R
+  per year; T4: per month (five months only); T5: relative MSE reduction and IC gain per fold; T7: per-year IC gains, already in);
+- a DECAY check: the slope of the yearly values on the year index (OLS, years equally weighted) with a 90 percent bound from the same
+  5-day-block bootstrap where the test has one, otherwise reported as a point estimate; a negative slope whose bound excludes 0 is flagged
+  'fading' on the card next to the line.

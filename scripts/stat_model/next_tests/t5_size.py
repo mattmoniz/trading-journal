@@ -157,6 +157,8 @@ def main():
                primary=dm(Q), all=allb, halves=halves, criteria=crit,
                block20_gain=C.mean_ci(Q.groupby('trade_date').gain.mean(), Q.groupby('trade_date').gain.mean().index, block=20),
                by_fold={k: block(g) for k, g in Q.groupby('fold')})
+    yrs = sorted(res['by_fold']); vals = [res['by_fold'][k]['rel_mse_reduction'] for k in yrs]
+    res['decay'] = dict(slope_rel_mse_per_year=float(np.polyfit(np.arange(len(vals)) - (len(vals) - 1) / 2, vals, 1)[0]) if len(vals) >= 3 else None)
     os.makedirs(C.OUT, exist_ok=True)
     if a.selftest is None:
         Q.to_parquet(os.path.join(C.OUT, f't5_preds_{a.root}.parquet'), index=False)

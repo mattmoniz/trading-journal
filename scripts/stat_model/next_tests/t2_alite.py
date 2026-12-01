@@ -74,7 +74,7 @@ def main():
                                   vs_random_hour=C.mean_ci(T.R_STRESS - T.R_random_hour, T.trade_date),
                                   p_gateB_v2method=V.block_p(T, 'R_STRESS', 'R_random_hour'),
                                   halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), top5_day_share=C.top5_share(T, 'R_STRESS'),
-                                  crossing_rate_by_fold=crossings_by_fold)
+                                  crossing_rate_by_fold=crossings_by_fold, by_year=C.by_year(T, 'R_STRESS'))
         if tag != '15':
             C.write_series(f't2_{tag}', f'v2 top {int(tag)}% only (T2, descriptive)', 'DESCRIPTIVE', T.trade_date,
                            T.R_STRESS * C.mnq_usd_per_R(V.W),

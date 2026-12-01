@@ -147,3 +147,17 @@ def mnq_usd_per_R(w):
         import train_v2 as V
         _NQ_ADR = V.adr_cost(pd.read_parquet(os.path.join(SM, 'events_NQ.parquet')))
     return float(w) * _NQ_ADR * 2.0
+
+
+def by_year(df, col, date_col='trade_date', units=None):
+    """Addendum D: mean of `col` per calendar year (unit-weighted if `units` names a column) and the OLS slope on the year index (decay check)."""
+    d = df.copy(); d['_y'] = pd.to_datetime(d[date_col]).dt.year
+    if units:
+        d = d.groupby(units).agg(v=(col, 'mean'), _y=('_y', 'first'))
+    else:
+        d = d.rename(columns={col: 'v'})
+    t = d.groupby('_y').v.agg(['mean', 'size'])
+    years = t.index.to_numpy(float)
+    slope = float(np.polyfit(years - years.mean(), t['mean'].to_numpy(), 1)[0]) if len(t) >= 3 else np.nan
+    return dict(by_year={int(k): dict(mean=float(r['mean']), n=int(r['size'])) for k, r in t.iterrows()}, slope_per_year=slope,
+                fading=bool(np.isfinite(slope) and slope < 0))

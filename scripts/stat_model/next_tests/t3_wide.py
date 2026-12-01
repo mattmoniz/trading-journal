@@ -51,7 +51,8 @@ def summarise():
     res = dict(look_es=rep.get('look_id'), primary=C.mean_ci(T.R_STRESS, T.trade_date), realistic=C.mean_ci(T.R_REALISTIC, T.trade_date),
                halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), p_gateB=rep.get('p_gateB'), ic_hour=rep.get('ic_hour'), p_gateA_hour=rep.get('p_gateA'),
                trades=len(T), pnl_share_exits_after_0930=float(T.R_STRESS[after930].sum() / T.R_STRESS.abs().sum()) if len(T) else None,
-               exits_after_0930=int(after930.sum()), note='ES at 0.40/120 was read on the same price paths: not fresh')
+               exits_after_0930=int(after930.sum()), note='ES at 0.40/120 was read on the same price paths: not fresh',
+               by_year=C.by_year(T, 'R_STRESS'))
     json.dump(res, open(os.path.join(C.OUT, 't3_wide_ES.json'), 'w'), indent=1, default=float)
     C.write_series('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3, ES)', 'READ', T.trade_date, T.R_STRESS * C.mnq_usd_per_R(W), 'ES trades, STRESS, $ per MNQ-equivalent')
     print(json.dumps({k: res[k] for k in ('primary', 'halves', 'p_gateB', 'trades')}, default=float))
