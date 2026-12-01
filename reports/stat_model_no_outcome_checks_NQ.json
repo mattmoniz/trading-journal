@@ -1,0 +1,474 @@
+{
+ "root": "NQ",
+ "sessions": 2497,
+ "first": "2016-10-07",
+ "last": "2026-09-14",
+ "adr20_today_pts": 383.7,
+ "adr20_median_by_year_pts": {
+  "2016": 54.8,
+  "2017": 51.0,
+  "2018": 116.5,
+  "2019": 110.8,
+  "2020": 252.0,
+  "2021": 211.4,
+  "2022": 367.9,
+  "2023": 240.5,
+  "2024": 280.2,
+  "2025": 388.2,
+  "2026": 508.9
+ },
+ "rt_cost_points": {
+  "REALISTIC": {
+   "rth": 1.5,
+   "globex": 1.5
+  },
+  "STRESS": {
+   "rth": 2.5,
+   "globex": 3.0
+  }
+ },
+ "cost_vs_width": [
+  {
+   "width_adr": 0.05,
+   "width_pts_today": 19.2,
+   "REALISTIC_rth_cost_R_today": 0.0782,
+   "REALISTIC_rth_cost_R_by_year": {
+    "2016": 0.5478,
+    "2017": 0.5879,
+    "2018": 0.2574,
+    "2019": 0.2708,
+    "2020": 0.119,
+    "2021": 0.1419,
+    "2022": 0.0815,
+    "2023": 0.1247,
+    "2024": 0.1071,
+    "2025": 0.0773,
+    "2026": 0.059
+   },
+   "REALISTIC_globex_cost_R_today": 0.0782,
+   "REALISTIC_globex_cost_R_by_year": {
+    "2016": 0.5478,
+    "2017": 0.5879,
+    "2018": 0.2574,
+    "2019": 0.2708,
+    "2020": 0.119,
+    "2021": 0.1419,
+    "2022": 0.0815,
+    "2023": 0.1247,
+    "2024": 0.1071,
+    "2025": 0.0773,
+    "2026": 0.059
+   },
+   "STRESS_rth_cost_R_today": 0.1303,
+   "STRESS_rth_cost_R_by_year": {
+    "2016": 0.913,
+    "2017": 0.9799,
+    "2018": 0.429,
+    "2019": 0.4513,
+    "2020": 0.1984,
+    "2021": 0.2366,
+    "2022": 0.1359,
+    "2023": 0.2079,
+    "2024": 0.1785,
+    "2025": 0.1288,
+    "2026": 0.0983
+   },
+   "STRESS_globex_cost_R_today": 0.1564,
+   "STRESS_globex_cost_R_by_year": {
+    "2016": 1.0956,
+    "2017": 1.1759,
+    "2018": 0.5148,
+    "2019": 0.5415,
+    "2020": 0.2381,
+    "2021": 0.2839,
+    "2022": 0.1631,
+    "2023": 0.2495,
+    "2024": 0.2142,
+    "2025": 0.1545,
+    "2026": 0.1179
+   }
+  },
+  {
+   "width_adr": 0.1,
+   "width_pts_today": 38.4,
+   "REALISTIC_rth_cost_R_today": 0.0391,
+   "REALISTIC_rth_cost_R_by_year": {
+    "2016": 0.2739,
+    "2017": 0.294,
+    "2018": 0.1287,
+    "2019": 0.1354,
+    "2020": 0.0595,
+    "2021": 0.071,
+    "2022": 0.0408,
+    "2023": 0.0624,
+    "2024": 0.0535,
+    "2025": 0.0386,
+    "2026": 0.0295
+   },
+   "REALISTIC_globex_cost_R_today": 0.0391,
+   "REALISTIC_globex_cost_R_by_year": {
+    "2016": 0.2739,
+    "2017": 0.294,
+    "2018": 0.1287,
+    "2019": 0.1354,
+    "2020": 0.0595,
+    "2021": 0.071,
+    "2022": 0.0408,
+    "2023": 0.0624,
+    "2024": 0.0535,
+    "2025": 0.0386,
+    "2026": 0.0295
+   },
+   "STRESS_rth_cost_R_today": 0.0652,
+   "STRESS_rth_cost_R_by_year": {
+    "2016": 0.4565,
+    "2017": 0.49,
+    "2018": 0.2145,
+    "2019": 0.2256,
+    "2020": 0.0992,
+    "2021": 0.1183,
+    "2022": 0.068,
+    "2023": 0.104,
+    "2024": 0.0892,
+    "2025": 0.0644,
+    "2026": 0.0491
+   },
+   "STRESS_globex_cost_R_today": 0.0782,
+   "STRESS_globex_cost_R_by_year": {
+    "2016": 0.5478,
+    "2017": 0.5879,
+    "2018": 0.2574,
+    "2019": 0.2708,
+    "2020": 0.119,
+    "2021": 0.1419,
+    "2022": 0.0815,
+    "2023": 0.1247,
+    "2024": 0.1071,
+    "2025": 0.0773,
+    "2026": 0.059
+   }
+  },
+  {
+   "width_adr": 0.2,
+   "width_pts_today": 76.7,
+   "REALISTIC_rth_cost_R_today": 0.0195,
+   "REALISTIC_rth_cost_R_by_year": {
+    "2016": 0.137,
+    "2017": 0.147,
+    "2018": 0.0644,
+    "2019": 0.0677,
+    "2020": 0.0298,
+    "2021": 0.0355,
+    "2022": 0.0204,
+    "2023": 0.0312,
+    "2024": 0.0268,
+    "2025": 0.0193,
+    "2026": 0.0147
+   },
+   "REALISTIC_globex_cost_R_today": 0.0195,
+   "REALISTIC_globex_cost_R_by_year": {
+    "2016": 0.137,
+    "2017": 0.147,
+    "2018": 0.0644,
+    "2019": 0.0677,
+    "2020": 0.0298,
+    "2021": 0.0355,
+    "2022": 0.0204,
+    "2023": 0.0312,
+    "2024": 0.0268,
+    "2025": 0.0193,
+    "2026": 0.0147
+   },
+   "STRESS_rth_cost_R_today": 0.0326,
+   "STRESS_rth_cost_R_by_year": {
+    "2016": 0.2283,
+    "2017": 0.245,
+    "2018": 0.1073,
+    "2019": 0.1128,
+    "2020": 0.0496,
+    "2021": 0.0591,
+    "2022": 0.034,
+    "2023": 0.052,
+    "2024": 0.0446,
+    "2025": 0.0322,
+    "2026": 0.0246
+   },
+   "STRESS_globex_cost_R_today": 0.0391,
+   "STRESS_globex_cost_R_by_year": {
+    "2016": 0.2739,
+    "2017": 0.294,
+    "2018": 0.1287,
+    "2019": 0.1354,
+    "2020": 0.0595,
+    "2021": 0.071,
+    "2022": 0.0408,
+    "2023": 0.0624,
+    "2024": 0.0535,
+    "2025": 0.0386,
+    "2026": 0.0295
+   }
+  },
+  {
+   "width_adr": 0.4,
+   "width_pts_today": 153.5,
+   "REALISTIC_rth_cost_R_today": 0.0098,
+   "REALISTIC_rth_cost_R_by_year": {
+    "2016": 0.0685,
+    "2017": 0.0735,
+    "2018": 0.0322,
+    "2019": 0.0338,
+    "2020": 0.0149,
+    "2021": 0.0177,
+    "2022": 0.0102,
+    "2023": 0.0156,
+    "2024": 0.0134,
+    "2025": 0.0097,
+    "2026": 0.0074
+   },
+   "REALISTIC_globex_cost_R_today": 0.0098,
+   "REALISTIC_globex_cost_R_by_year": {
+    "2016": 0.0685,
+    "2017": 0.0735,
+    "2018": 0.0322,
+    "2019": 0.0338,
+    "2020": 0.0149,
+    "2021": 0.0177,
+    "2022": 0.0102,
+    "2023": 0.0156,
+    "2024": 0.0134,
+    "2025": 0.0097,
+    "2026": 0.0074
+   },
+   "STRESS_rth_cost_R_today": 0.0163,
+   "STRESS_rth_cost_R_by_year": {
+    "2016": 0.1141,
+    "2017": 0.1225,
+    "2018": 0.0536,
+    "2019": 0.0564,
+    "2020": 0.0248,
+    "2021": 0.0296,
+    "2022": 0.017,
+    "2023": 0.026,
+    "2024": 0.0223,
+    "2025": 0.0161,
+    "2026": 0.0123
+   },
+   "STRESS_globex_cost_R_today": 0.0195,
+   "STRESS_globex_cost_R_by_year": {
+    "2016": 0.137,
+    "2017": 0.147,
+    "2018": 0.0644,
+    "2019": 0.0677,
+    "2020": 0.0298,
+    "2021": 0.0355,
+    "2022": 0.0204,
+    "2023": 0.0312,
+    "2024": 0.0268,
+    "2025": 0.0193,
+    "2026": 0.0147
+   }
+  }
+ ],
+ "cusum_events": [
+  {
+   "h_adr": 0.025,
+   "total_events": 715628,
+   "by_year": {
+    "2016": {
+     "rth_per_session": 132.9,
+     "globex_per_session": 130.8
+    },
+    "2017": {
+     "rth_per_session": 143.1,
+     "globex_per_session": 134.7
+    },
+    "2018": {
+     "rth_per_session": 155.0,
+     "globex_per_session": 147.9
+    },
+    "2019": {
+     "rth_per_session": 125.1,
+     "globex_per_session": 142.1
+    },
+    "2020": {
+     "rth_per_session": 138.4,
+     "globex_per_session": 164.9
+    },
+    "2021": {
+     "rth_per_session": 142.8,
+     "globex_per_session": 149.9
+    },
+    "2022": {
+     "rth_per_session": 143.4,
+     "globex_per_session": 137.1
+    },
+    "2023": {
+     "rth_per_session": 151.5,
+     "globex_per_session": 126.8
+    },
+    "2024": {
+     "rth_per_session": 146.6,
+     "globex_per_session": 136.8
+    },
+    "2025": {
+     "rth_per_session": 136.9,
+     "globex_per_session": 144.0
+    },
+    "2026": {
+     "rth_per_session": 134.5,
+     "globex_per_session": 177.5
+    }
+   }
+  },
+  {
+   "h_adr": 0.05,
+   "total_events": 317221,
+   "by_year": {
+    "2016": {
+     "rth_per_session": 66.3,
+     "globex_per_session": 53.3
+    },
+    "2017": {
+     "rth_per_session": 70.7,
+     "globex_per_session": 50.3
+    },
+    "2018": {
+     "rth_per_session": 79.7,
+     "globex_per_session": 58.2
+    },
+    "2019": {
+     "rth_per_session": 60.1,
+     "globex_per_session": 54.8
+    },
+    "2020": {
+     "rth_per_session": 70.3,
+     "globex_per_session": 67.9
+    },
+    "2021": {
+     "rth_per_session": 72.3,
+     "globex_per_session": 58.6
+    },
+    "2022": {
+     "rth_per_session": 69.9,
+     "globex_per_session": 52.3
+    },
+    "2023": {
+     "rth_per_session": 73.9,
+     "globex_per_session": 47.6
+    },
+    "2024": {
+     "rth_per_session": 72.5,
+     "globex_per_session": 53.1
+    },
+    "2025": {
+     "rth_per_session": 68.3,
+     "globex_per_session": 57.3
+    },
+    "2026": {
+     "rth_per_session": 66.2,
+     "globex_per_session": 71.3
+    }
+   }
+  },
+  {
+   "h_adr": 0.1,
+   "total_events": 118872,
+   "by_year": {
+    "2016": {
+     "rth_per_session": 26.5,
+     "globex_per_session": 19.2
+    },
+    "2017": {
+     "rth_per_session": 28.6,
+     "globex_per_session": 16.2
+    },
+    "2018": {
+     "rth_per_session": 33.1,
+     "globex_per_session": 19.8
+    },
+    "2019": {
+     "rth_per_session": 23.8,
+     "globex_per_session": 18.3
+    },
+    "2020": {
+     "rth_per_session": 29.0,
+     "globex_per_session": 24.1
+    },
+    "2021": {
+     "rth_per_session": 30.2,
+     "globex_per_session": 20.0
+    },
+    "2022": {
+     "rth_per_session": 28.1,
+     "globex_per_session": 17.2
+    },
+    "2023": {
+     "rth_per_session": 29.4,
+     "globex_per_session": 15.5
+    },
+    "2024": {
+     "rth_per_session": 28.8,
+     "globex_per_session": 17.5
+    },
+    "2025": {
+     "rth_per_session": 27.8,
+     "globex_per_session": 19.3
+    },
+    "2026": {
+     "rth_per_session": 26.9,
+     "globex_per_session": 24.0
+    }
+   }
+  },
+  {
+   "h_adr": 0.2,
+   "total_events": 38734,
+   "by_year": {
+    "2016": {
+     "rth_per_session": 9.4,
+     "globex_per_session": 6.2
+    },
+    "2017": {
+     "rth_per_session": 9.9,
+     "globex_per_session": 4.6
+    },
+    "2018": {
+     "rth_per_session": 11.5,
+     "globex_per_session": 6.0
+    },
+    "2019": {
+     "rth_per_session": 8.2,
+     "globex_per_session": 5.5
+    },
+    "2020": {
+     "rth_per_session": 10.2,
+     "globex_per_session": 7.3
+    },
+    "2021": {
+     "rth_per_session": 10.6,
+     "globex_per_session": 5.9
+    },
+    "2022": {
+     "rth_per_session": 9.6,
+     "globex_per_session": 4.9
+    },
+    "2023": {
+     "rth_per_session": 9.9,
+     "globex_per_session": 4.5
+    },
+    "2024": {
+     "rth_per_session": 9.9,
+     "globex_per_session": 5.2
+    },
+    "2025": {
+     "rth_per_session": 9.6,
+     "globex_per_session": 5.7
+    },
+    "2026": {
+     "rth_per_session": 9.2,
+     "globex_per_session": 7.2
+    }
+   }
+  }
+ ]
+}
