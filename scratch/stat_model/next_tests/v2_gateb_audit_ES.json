@@ -1,0 +1,20 @@
+{
+ "trades": 1546,
+ "mean_R_stress": -0.042569805383373766,
+ "gain_month_pool": 0.03324563991712618,
+ "p_month_pool": 0.0156984301569843,
+ "gain_forward_pool": 0.022329664669867903,
+ "p_forward_pool": 0.0963903609639036,
+ "gain_far_pool": 0.020583212903892065,
+ "p_far_pool": 0.10668933106689331,
+ "pool_mean_month": -0.07581544530049994,
+ "pool_mean_forward": -0.06489947005324168,
+ "pool_mean_far": -0.06315301828726583,
+ "halves_forward": {
+  "first": 0.00651672542725004,
+  "n_first": 652,
+  "second": 0.03386214384904783,
+  "n_second": 894,
+  "cut": "2023-01-01"
+ }
+}
