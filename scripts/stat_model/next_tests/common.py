@@ -161,3 +161,42 @@ def by_year(df, col, date_col='trade_date', units=None):
     slope = float(np.polyfit(years - years.mean(), t['mean'].to_numpy(), 1)[0]) if len(t) >= 3 else np.nan
     return dict(by_year={int(k): dict(mean=float(r['mean']), n=int(r['size'])) for k, r in t.iterrows()}, slope_per_year=slope,
                 fading=bool(np.isfinite(slope) and slope < 0))
+
+
+def bh_q(pvals):
+    p = np.asarray(pvals, float); n = np.isfinite(p).sum(); q = np.full(len(p), np.nan)
+    if n == 0:
+        return q
+    idx = np.where(np.isfinite(p))[0]; order = idx[np.argsort(p[idx])]
+    ranked = p[order] * n / (np.arange(n) + 1)
+    q[order] = np.minimum.accumulate(ranked[::-1])[::-1].clip(max=1)
+    return q
+
+
+def slice_table(T, col, F=None, train_end=None, date_col='trade_date', ts_col='decision_ts'):
+    """Addendum E (reported only): mean / N / one-sided block p / BH q of `col` by hour, dow, week of month, month, and terciles of rv_60,
+    vb_speed_5_20, rvol_60 (cut points from rows dated < train_end: causal). F = event features indexed by eid (needs an 'eid' column in T)."""
+    d = T.copy()
+    ts = pd.to_datetime(d[ts_col]); ts = ts.dt.tz_convert('America/New_York') if ts.dt.tz is not None else ts.dt.tz_localize('UTC').dt.tz_convert('America/New_York')
+    dt = pd.to_datetime(d[date_col])
+    dims = {'hour_et': ts.dt.hour.to_numpy(), 'dow': dt.dt.day_name().str.slice(0, 3).to_numpy(),
+            'week_of_month': np.minimum((dt.dt.day.to_numpy() - 1) // 7 + 1, 4), 'month': dt.dt.month.to_numpy()}
+    if F is not None and 'eid' in d.columns:
+        for c in ('rv_60', 'vb_speed_5_20', 'rvol_60'):
+            if c in F.columns:
+                x = F.set_index('eid')[c].reindex(d.eid).to_numpy()
+                ref = F[pd.to_datetime(F.trade_date) < pd.Timestamp(train_end)][c].dropna() if train_end else F[c].dropna()
+                lo, hi = np.quantile(ref, [1 / 3, 2 / 3]) if len(ref) else (np.nan, np.nan)
+                dims[c + '_tercile'] = np.where(np.isnan(x), 'na', np.where(x < lo, 'low', np.where(x < hi, 'mid', 'high')))
+    rows = []
+    for dim, v in dims.items():
+        for lev in pd.unique(v):
+            m = v == lev
+            if m.sum() < 20:
+                continue
+            r = mean_ci(d[col].to_numpy()[m], d[date_col].to_numpy()[m], n=2000)
+            rows.append(dict(dim=dim, level=str(lev), n=int(m.sum()), mean=r['mean'], p=r['p']))
+    q = bh_q([r['p'] for r in rows])
+    for r, qq in zip(rows, q):
+        r['q'] = float(qq)
+    return dict(cells=rows, n_cells=len(rows), expected_chance_cells_p10=round(0.10 * len(rows), 1))

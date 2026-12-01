@@ -57,6 +57,9 @@ def summarise():
                stress=C.mean_ci(T.R_STRESS, T.trade_date), realistic=C.mean_ci(T.R_REALISTIC, T.trade_date),
                halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), trades=len(T), by_year=C.by_year(T, 'R_STRESS'),
                hour13=dict(n=int((et.dt.hour == 13).sum()), mean_R=float(T.R_STRESS[(et.dt.hour == 13).to_numpy()].mean()) if (et.dt.hour == 13).any() else None))
+    sys.path.insert(0, os.path.dirname(HERE)); import train_v2 as V
+    V.set_variant(TAG, session='RTH', labels_tag=LT)
+    res['slices'] = C.slice_table(T, 'R_STRESS', V.load('ES')[1], '2019-12-14')          # Addendum E (reported only)
     json.dump(res, open(os.path.join(C.OUT, 't8_rth_ES.json'), 'w'), indent=1, default=float)
     C.write_series('t8', 'v2 on RTH (T8, ES)', 'READ', T.trade_date, T.R_STRESS * C.mnq_usd_per_R(0.40), 'ES RTH trades, STRESS, $ per MNQ-equivalent')
     print(json.dumps(res['primary'], default=float))

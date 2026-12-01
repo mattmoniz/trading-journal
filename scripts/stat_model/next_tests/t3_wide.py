@@ -53,6 +53,8 @@ def summarise():
                trades=len(T), pnl_share_exits_after_0930=float(T.R_STRESS[after930].sum() / T.R_STRESS.abs().sum()) if len(T) else None,
                exits_after_0930=int(after930.sum()), note='ES at 0.40/120 was read on the same price paths: not fresh',
                by_year=C.by_year(T, 'R_STRESS'))
+    sys.path.insert(0, os.path.dirname(HERE)); import train_v2 as V
+    res['slices'] = C.slice_table(T, 'R_STRESS', V.load('ES')[1], '2019-12-14')          # Addendum E (reported only)
     json.dump(res, open(os.path.join(C.OUT, 't3_wide_ES.json'), 'w'), indent=1, default=float)
     C.write_series('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3, ES)', 'READ', T.trade_date, T.R_STRESS * C.mnq_usd_per_R(W), 'ES trades, STRESS, $ per MNQ-equivalent')
     print(json.dumps({k: res[k] for k in ('primary', 'halves', 'p_gateB', 'trades')}, default=float))

@@ -177,7 +177,8 @@ def main():
                  halves_contrast={h: contrast(x, 'R_flip')['diff'] for h, x in (('first', P[P.td < CUT]), ('second', P[P.td >= CUT]))},
                  by_root={rt: contrast(P[P.root == rt], 'R_flip') for rt in ('ES', 'NQ')},
                  S2_bad_coef_with_trailing_R=covariate_coef(P, trail),
-                 by_year_flip_after_bad=C.by_year(b, 'R_flip', 'td', units='unit'),                       # Addendum D (reported only)
+                 by_year_flip_after_bad=C.by_year(b, 'R_flip', 'td', units='unit'),
+                 slices_flip_after_bad=C.slice_table(b.assign(trade_date=b.td), 'R_flip') if k == K_PRIMARY else None,   # Addendum E                       # Addendum D (reported only)
                  by_year_contrast={int(y): contrast(P[pd.to_datetime(P.td).dt.year == y], 'R_flip')['diff'] for y in sorted(pd.to_datetime(P.td).dt.year.unique())})
         res[f'k{k}'] = r
         if k == K_PRIMARY:

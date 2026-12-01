@@ -235,3 +235,13 @@ User: "Will you be comparing things like year 1 to year 8?" Every test's output 
 - a DECAY check: the slope of the yearly values on the year index (OLS, years equally weighted) with a 90 percent bound from the same
   5-day-block bootstrap where the test has one, otherwise reported as a point estimate; a negative slope whose bound excludes 0 is flagged
   'fading' on the card next to the line.
+
+## Addendum E (2026-12-01 ~11:15 ET, user, before any outcome was read): "where does the edge live" slice tables, REPORTED ONLY
+
+User: "comparing fluctuations in price vs pace vs volume vs volatility vs time of day vs day of week vs week of month vs month of year". For
+every trading arm read in this family (v2 ES / NQ as references, T2, T3, T8; T1 for its flipped later trades) a slice table of mean STRESS net R
+and N by: ET hour of the decision; day of week; week of month (day 1-7 / 8-14 / 15-21 / 22+); month of year; and terciles (cut on the
+TRAINING years' distribution of the same input, causal) of rv_60 (volatility), vb_speed_5_20 (pace) and rvol_60 (volume). Each slice cell gets a
+one-sided block-bootstrap p and a Benjamini-Hochberg q over ALL cells of that arm's table; the table states the expected number of chance cells.
+Nothing here gates anything or enters the Holm family; a slice that looks strong becomes a NEW pre-registered forward check, never a rule taken
+from history (month of year has about 10 occurrences per month in 10 years and is shown for description only).
