@@ -1,6 +1,7 @@
 # DRAFT pre-registration: Statistical Edge Model v3, ONE all-hours model (written 2026-12-01 ~13:30 ET, before any v3 outcome exists)
 
-Status: DRAFT for the user's OK and an Opus xhigh critique; nothing is built or run on outcomes until both. Register row 237, family
+Status: DRAFT. User OK given 2026-12-01 ("You have my ok"); Opus xhigh critique pending; nothing is run on outcomes until the critique's
+findings are applied and this file is frozen. Register row 237, family
 `stat_edge_model_v3_20261201`.
 
 User, 2026-12-01: "I want this model to consider both [RTH and Globex]"; "I want the market to dictate when this thing fires, not my setups";
@@ -87,3 +88,81 @@ Dec 14 to Dec 13 with a 3-year burn-in (first test year 2019-12-14), purge and e
   below -0.10 R; any Sim1 use only through hr-031, hr-073 and the user's go.
 - Skill without profit (Gate A / B pass, net <= 0) -> v3 + the size forecast as a sizing / bracket layer (the T5 lead), tested separately.
 - FAIL -> park with the DRY and ES numbers (co-025); the rolling-input arm and the no-clock arm say what to try next.
+
+## 7. Critique amendments (2026-12-01 ~15:00 ET, Opus xhigh critique `opus_critique_v3_prereg.md` in the session scratchpad; BINDING, they supersede the text above wherever they conflict; still before any v3 outcome)
+
+Claude verified the two largest findings independently before adopting them (cv-020): (i) on a driftless random walk with zero edge
+(own script, 2 + 4 seeds), a "fade the 20-day range position" score "beat" the same-calendar-month random pool by +0.019 to +0.029 R
+while a forward pool gave +0.002 / -0.002 R; (ii) the bars have NO trading in 16:15-16:29 ET on weekdays before trade date 2021-06-28
+(3 NQ / 7 ES sessions with any bar there, vs 1,352 after).
+
+**A. Gate B (MF1).** Gate B = fired trades beat a FORWARD random pool: per trade, the mean STRESS net R of all events with the same ET hour
+and side whose decision is more than 120 min after the trade's decision and within the next 63 sessions (if fewer than 50, add events more
+than 61 sessions before). One-sided, 5-day blocks, p < 0.10. The v2 calendar-month pool and a far pool are REPORTED, never gate. Before the
+DRY, a random-walk check (synthetic) runs fade / momentum / noise scores through v3's fire rule and this Gate B over 10 seeds; accepted only
+if |mean(gain - own mean R)| < 0.004 R and within 2 SE of 0 for every score. Every timing read (forward too) uses this pool.
+
+**B. Freshness and PASS (MF2, S10).** In ES's test window 35,008 of 87,453 events (40 percent) are v2's population (outcomes read by looks
+665, 667, 675, 679, 684; 683 at 0.80/240; 677 size). The other 52,445 (FRESH: day session + 16:00-17:00 decisions, split by v2's own
+population rule) were touched only by look 687 (direction-free). The split only labels which outcomes are fresh; it never decides firing.
+The ES look is kind EXPLORE (tests = 2). v3 ES PASS ("worth a forward test", never "confirmed") = all-hours Gate A p < 0.05 AND all-hours
+Gate B p < 0.10 AND fresh-events Gate A IC > 0 AND fresh-events Gate B gain > 0; a pass whose fresh part is <= 0 is NOT SHOWN ("carried by
+already-read data"). Reported: the share of the Gate B gain from v2-population trades. Confirmation is forward only.
+
+**C. Holm (MF3).** Holm over {v3, T5A}, m = 2, alpha 0.10. v3's p = max(all-hours Gate A p, Gate B p) (both must hold); PASS also needs
+Gate A p < 0.05 alone and B's fresh conditions. T5A's p = DM-HAC (lag 20) on ES FRESH day-session events with a full 120-min window only
+(T5's already-read Globex PASS would decide an all-hours T5A by construction); T5A PASS = T5's criteria on those events (>= 2 percent MSE,
+>= 0.01 IC gain, both calendar halves). All-hours and Globex numbers reported. T5A's permutation selftest runs on NQ and ES day-session
+events before the ES look.
+
+**D. DRY (MF4).** On NQ (spent), before the ES look. Shuffle: labels move between permuted 5-day blocks WITHIN the same ET hour, both sides
+together. Acceptance (v2's rule): 10 shuffles (fresh seeds) and 5 plants at +0.03 R on sign(delta_15); ACCEPT iff <= 2 of 10 shuffles and
+>= 4 of 5 plants pass both all-hours gates (Gate B per A). Reported only: 5 plants at +0.05 R; 5 SLOW plants at +0.03 R on sign(htf_ret_5d);
+the fresh-events statistics; between-session share of var(score) for full and no-HTF models; fire share by ET hour in shuffles vs plants.
+The A random-walk check passes first. Expected P(ACCEPT) about 15-60 percent: a first failure is not a surprise. At most 2 DRY rounds;
+round 2 may change only items from E, chosen and written here before it runs, fresh seeds. If round 2 fails: no historical ES look; v3
+goes straight to the forward test (F) with its measured detectable size stated.
+
+**E. If the DRY fails (MF6; replaces the 4b redesign sentence).** Round 2 may use only, in order: (1) the market-state score of G as the
+firing score if not already used, else raw |s|; (2) subtract from s the running mean of s over the events of the previous 1,380 traded
+minutes, excluding the current event (causal). If (2) is used, v3's gates do not answer the higher-timeframe question (its signal is mostly
+day-level); that gets its own prereg. Gate A always uses ET-hour cells; within-session and month x hour cells are never used (random walk:
++0.30..+0.35 and +0.06..+0.10 IC with zero edge).
+
+**F. Forward (S5).** ES AND NQ all-hours forward shadows, no orders, scored from the first session after the freeze. Kill check at 100 trades
+per root: mean net R < -0.10. ONE read at 2 years: forward Gate A IC > 0 at p < 0.05 on each root AND the 90 percent lower bound of NQ mean
+net R > -0.03; forward Gate B (pool A) reported. The comparison chart decides nothing in between (cv-006).
+
+**G. Firing score (S2).** Under no edge a tree's prediction spread grows with label spread (day session ~1.4x overnight), so a raw pooled
+top-15 percent would hand fires to the noisier hours. The firing score is z = s / (trailing-60-session sd of s among events in the same
+rv_60 decile; deciles cut on training years): a market-state scale, no clock. Raw pooled |s| is reported as an arm, with fire shares by ET
+hour (real run and DRY shuffles).
+
+**H. Halts (MF5; supersedes "the only stops are 17:00-18:00 and the weekend" in sections 1, 2, 4b).** CME equity futures also halted
+16:15-16:30 ET every weekday until trade date 2021-06-28, at 13:00 / 13:15 ET on holiday and early-close sessions, and at 09:30 on
+2018-12-05 and 09:15 on 2021-04-02. `halt_calendar.csv`, built from these rules and asserted against the bars, lists every halt. A label is
+cut at the FIRST halt after its fill (last trade before it + 1 s), never holds through one, and stores the cap used. New causal input:
+minutes to the next scheduled halt (public in advance). CUSUM resets and ADR20 are anchored at the 18:00 reopen: a market boundary, not a
+clock cut-off (N7).
+
+**I. Arms (MF7).** Computed on NQ only (spent), before the ES look, as diagnostics; they never select anything for ES; a v4 chosen from them
+is judged on forward data only. (a) no-HTF: without the htf_* inputs, and a second version also without d_week_open, d_month_open, d_pw_high,
+d_pw_low; (b) no-clock: without msess, min_since_rth_open, dow, phase (stated: the session stays visible through the day-session-only
+inputs' missingness and the same-minute ratios); (c) rolling-only: without the session-anchored inputs (list frozen with the feature list).
+
+**J. Inputs (S3, S4).** The HTF group is frozen by name at freeze time from `features_htf.py`. htf_ret_4h_z and htf_ret_1d_z are dropped
+(rank-identical to htf_ret_4h / htf_ret_1d). The section 3 rolling inputs ARE built (roll_*: 240-min VWAP z, 60 / 240-min delta, 240-min
+high / low distance and minutes since). The 3- to 20-day inputs are 84-98 percent day-constant, so the between-session share of var(score)
+is expected above v2's 0.62-0.69. Roll back-adjustment keeps the real halt / weekend gap at a roll (offset measured between the two contracts
+at the same minute from bars_1m), not zeroed.
+
+**K. Hygiene and reporting (S6-S9, N3-N4).** v3 looks log family `stat_edge_model_v3_20261201` and this prereg (train_v2 variant mode fixed
+to take them); --freeze writes this prereg; ALL branches in feature_list_path / load / labels_v2.build (session = ALL); the features_htf merge
+asserts decision_ts alignment. Entry slip by entry time, exit slip by exit time. Reported separately: 16:00-17:00 decisions (untradeable live,
+cv-058; composition changed 2021-06-28), 18:00-18:05, 08:30-08:35, 09:30-09:35, 14:00 on FOMC days; decisions at exactly 17:00 are
+unlabelled; each fold's warm-up threshold. co-025: a v3 FAIL counts as a powered null only if the DRY was ACCEPTED at +0.03 R; a result
+resting on the fresh events alone (MDE ~0.06-0.08 R) does not.
+
+**L. v2 audit first (S1).** v2's ES Gate B (+0.033 R, p 0.016, look 665) used the month pool and v2 is a partial fader. It is re-scored
+with pool A on the spent v2 ES trades, post hoc, logged tests = 0, before v3's ES look; the result goes on register row 228 and the chart
+note, whatever it shows.
