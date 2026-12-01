@@ -106,7 +106,8 @@ def _cum_weekly(dates, vals):
 # Model comparison view (user 2026-12-01: "a chart with all the models as we go ... toggle certain ones on and off"). Unit (Amendment 1 S14 of
 # docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md): DOLLARS of a 1-MNQ trade at STRESS fills, because R differs by model (width, instrument):
 # v1 = its own usd_today; v2 and its variants = R x width x NQ's 250-session ADR x $2. A test not run yet is a disabled chip with the reason.
-NEXT_TESTS = [('t2_05', 'v2 top 5% only (T2, descriptive)', 230), ('t2_10', 'v2 top 10% only (T2, descriptive)', 230),
+NEXT_TESTS = [('t2_ES_05', 'v2 ES top 5% only (T2, descriptive)', 230), ('t2_ES_10', 'v2 ES top 10% only (T2, descriptive)', 230),
+              ('t2_NQ_05', 'v2 NQ top 5% only (T2, descriptive)', 230), ('t2_NQ_10', 'v2 NQ top 10% only (T2, descriptive)', 230),
               ('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3)', 231), ('t6', 'v2 + how today went (T6)', 234), ('t7', 'v2 minus one input group (T7)', 235),
               ('t8', 'v2 on RTH (T8)', 236)]
 

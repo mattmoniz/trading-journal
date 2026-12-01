@@ -79,7 +79,7 @@ def main():
                                   crossing_rate_by_fold=crossings_by_fold, by_year=C.by_year(T, 'R_STRESS', group_col='fold'),
                                   slices=C.slice_table(T, 'R_STRESS', F, '2019-12-14'))
         if tag != '15':
-            C.write_series(f't2_{tag}', f'v2 top {int(tag)}% only (T2, descriptive)', 'DESCRIPTIVE', T.trade_date,
+            C.write_series(f't2_{a.root}_{tag}', f'v2 {a.root} top {int(tag)}% only (T2, descriptive)', 'DESCRIPTIVE', T.trade_date,
                            T.R_STRESS * C.mnq_usd_per_R(V.W),
                            f'{a.root}: not a test (partly seen: v2 published its score deciles); the forward arm judges it')
     p = os.path.join(C.OUT, f't2_alite_{a.root}.json')
