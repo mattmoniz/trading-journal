@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-298 documents · 611 looks since 2026-10-25 · 1705 claims since 2026-10-25
+299 documents · 616 looks since 2026-10-25 · 1705 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1625,6 +1625,11 @@ Pre-registration (EXPLORE; written 2026-11-30 before any cue outcome is read): t
 - Looks (1): #654 trade_flow_cue_20261130 (EXPLORE, 2 tests, 2026-11-30)
 - Claims: none recorded against this doc
 
+## STAT_MODEL_NEXT_TESTS_PREREG_20261201
+Pre-registration: six next tests for the Statistical Edge Model (written 2026-12-01 ~08:30 ET, before any outcome of these tests was read)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -1774,3 +1779,8 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #641 2026-11-29 `b0_beta_rederive_20261129` (EXPLORE, 6 tests) prereg: none; script: scratch/direction_neutral_arms_20261129.py; claim: direction_neutral_arms_20261129
 - #644 2026-11-30 `card_blind_occupancy_parity_20261130` (FORWARD, 0 tests) prereg: none; script: scratch/blind_occupancy_parity_20261130.py; claim: none
 - #661 2026-11-30 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #670 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #671 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #672 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #673 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #674 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none

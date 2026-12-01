@@ -2,7 +2,8 @@
 symmetric stop / target at W = 0.40 x ADR20 placed from the FILL print (fire_sim.simulate_fire_anchored, Opus review M3), time barrier 120 minutes
 after the decision (capped at the 17:00 close). Two bands in the same pass (hr-041): STRESS and REALISTIC, each simulated with its own delay and
 trade-through at ZERO slippage (gross); the band's cost is added per outcome by labels.cost_pts at read time (one formula, S8).
-BLIND BUILD: prints fill counts only. Usage: scratch/.venv/bin/python scripts/stat_model/labels_v2.py --root ES [--workers 5] [--dates ...]"""
+BLIND BUILD: prints fill counts only. Usage: scratch/.venv/bin/python scripts/stat_model/labels_v2.py --root ES [--workers 5] [--dates ...]
+[--w-adr 0.80 --h-min 240 --tag w080h240] (2026-12-01, T3 of docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md: other shapes to a tagged file)."""
 import argparse
 import os
 import sys
@@ -49,7 +50,7 @@ def label_session(args):
     return d, rows
 
 
-def build(root, workers, dates=None):
+def build(root, workers, dates=None, tag=None):
     global SYM
     SYM = root
     ev = pd.read_parquet(os.path.join(LB.SM, f'events_{root}.parquet'))
@@ -67,7 +68,7 @@ def build(root, workers, dates=None):
     L = pd.DataFrame(out, columns=['eid', 'side', 'band', 'outcome', 'gross_pts', 't_entry_us', 't_exit_us', 'mfe_pts', 'mae_pts'])
     for c, t in (('eid', 'int32'), ('side', 'int8'), ('gross_pts', 'float32'), ('mfe_pts', 'float32'), ('mae_pts', 'float32')):
         L[c] = L[c].astype(t)
-    name = f'labels_v2_{root}.parquet' if not dates else f'labels_v2_{root}_test.parquet'
+    name = f'labels_v2_{root}' + (f'_{tag}' if tag else '') + ('_test' if dates else '') + '.parquet'
     store.atomic_write(os.path.join(LB.SM, name), lambda t: L.to_parquet(t, index=False))
     return L, missing, ev
 
@@ -77,8 +78,18 @@ if __name__ == '__main__':
     ap.add_argument('--root', default='NQ')
     ap.add_argument('--workers', type=int, default=5)
     ap.add_argument('--dates', nargs='*')
+    ap.add_argument('--w-adr', type=float, default=None, help='bracket width in ADR20 (default 0.40 = v2); with --h-min and --tag for other shapes')
+    ap.add_argument('--h-min', type=int, default=None, help='time barrier in minutes (default 120 = v2)')
+    ap.add_argument('--tag', default=None, help='output labels_v2_<root>_<tag>.parquet (required when the shape differs from v2)')
     a = ap.parse_args()
+    if (a.w_adr is not None or a.h_min is not None) and not a.tag:
+        sys.exit('a non-v2 shape needs --tag (never overwrite labels_v2_<root>.parquet)')
+    if a.w_adr is not None:
+        W_ADR = a.w_adr                                                  # module globals, inherited by the forked workers
+    if a.h_min is not None:
+        H_MIN = a.h_min
     store.TICKS = LB.store.TICKS
-    L, missing, ev = build(a.root, a.workers, a.dates)
+    print('shape W_ADR', W_ADR, 'H_MIN', H_MIN, 'tag', a.tag, flush=True)
+    L, missing, ev = build(a.root, a.workers, a.dates, a.tag)
     print('labels', len(L), 'for', L.eid.nunique(), 'of', len(ev), 'Globex events; sessions without ticks', len(missing), missing[:8])
     print('per band', L.band.value_counts().to_dict())          # fill counts only (blind build)
