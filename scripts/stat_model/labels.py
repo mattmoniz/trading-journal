@@ -33,9 +33,11 @@ MAX_ENTRY_GAP_S = 300.0                                     # data-availability 
 
 
 def cost_pts(outcome, rth, band=BAND):
-    """Round-trip cost in points for one label under `band` (commission + entry slip + exit slip unless a target limit fill)."""
-    exit_slip = 0.0 if outcome == 'TARGET_HIT' else band.slip(rth)
-    return fills.COMMISSION_RT / 2.0 + band.slip(rth) + exit_slip
+    """Round-trip cost in points per label under `band`: commission + entry slip + exit slip unless the exit was the target limit.
+    Vectorised (outcome / rth may be arrays); the ONE cost formula of the stat model (Opus review S8)."""
+    outcome = np.asarray(outcome)
+    slip = np.where(np.asarray(rth), band.slip(True), band.slip(False))
+    return fills.COMMISSION_RT / 2.0 + slip + np.where(outcome == 'TARGET_HIT', 0.0, slip)
 
 
 def label_session(args):

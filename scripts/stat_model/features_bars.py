@@ -105,11 +105,11 @@ def prior_rth_levels(st):
     for d, g in st[st.rth].groupby('trade_date'):
         prof = compute_profile(g.high.to_numpy(float), g.low.to_numpy(float), g.volume.to_numpy(float))
         ib = g[g.etmin < 630]
-        rows[d] = dict(rth_high=g.high.max(), rth_low=g.low.min(), rth_close=g.close.iloc[-1], rth_open=g.open.iloc[0],
+        rows[d] = dict(rth_contract=g.contract.iloc[-1], rth_high=g.high.max(), rth_low=g.low.min(), rth_close=g.close.iloc[-1], rth_open=g.open.iloc[0],
                        poc=prof[0] if prof else np.nan, vah=prof[1] if prof else np.nan, val=prof[2] if prof else np.nan,
                        ib_high=ib.high.max() if len(ib) >= 55 else np.nan, ib_low=ib.low.min() if len(ib) >= 55 else np.nan)
     lv = pd.DataFrame.from_dict(rows, orient='index').sort_index()
-    prior = lv[['rth_high', 'rth_low', 'rth_close', 'poc', 'vah', 'val']].shift(1).add_prefix('pd_')
+    prior = lv[['rth_contract', 'rth_high', 'rth_low', 'rth_close', 'poc', 'vah', 'val']].shift(1).add_prefix('pd_')
     return prior.join(lv[['rth_open', 'ib_high', 'ib_low']])
 
 
@@ -129,8 +129,9 @@ def f_levels(st):
     a, c = st.adr20, st.close
     lv = prior_rth_levels(st)
     L = st[['trade_date']].join(lv, on='trade_date')
+    same_pd = (L.pd_rth_contract == st.contract).to_numpy()            # M5 (Opus review): a level from another contract is NaN (roll gap)
     for k in ('pd_rth_high', 'pd_rth_low', 'pd_rth_close', 'pd_poc', 'pd_vah', 'pd_val'):
-        f[f'd_{k}'] = (c - L[k]) / a
+        f[f'd_{k}'] = ((c - L[k]) / a).where(same_pd)
     after_ib = st.etmin >= 630
     f['d_ib_high'] = ((c - L.ib_high) / a).where(after_ib & st.rth)
     f['d_ib_low'] = ((c - L.ib_low) / a).where(after_ib & st.rth)
@@ -163,11 +164,14 @@ def f_levels(st):
     mo = td.dt.to_period('M')
     wopen = st.open.groupby(wk).transform('first')
     mopen = st.open.groupby(mo).transform('first')
-    f['d_week_open'] = (c - wopen) / a
-    f['d_month_open'] = (c - mopen) / a
-    whl = st.groupby(wk).agg(h=('high', 'max'), l=('low', 'min')).shift(1)
-    f['d_pw_high'] = (c - wk.map(whl.h).to_numpy()) / a
-    f['d_pw_low'] = (c - wk.map(whl.l).to_numpy()) / a
+    wct = st.contract.groupby(wk).transform('first')
+    mct = st.contract.groupby(mo).transform('first')
+    f['d_week_open'] = ((c - wopen) / a).where(wct == st.contract)      # M5: NaN when the week / month opened on another contract
+    f['d_month_open'] = ((c - mopen) / a).where(mct == st.contract)
+    whl = st.groupby(wk).agg(h=('high', 'max'), l=('low', 'min'), c0=('contract', 'first'), n=('contract', 'nunique')).shift(1)
+    pw_ok = (wk.map(whl.c0).to_numpy() == st.contract.to_numpy()) & (wk.map(whl.n).to_numpy() == 1)
+    f['d_pw_high'] = ((c - wk.map(whl.h).to_numpy()) / a).where(pw_ok)
+    f['d_pw_low'] = ((c - wk.map(whl.l).to_numpy()) / a).where(pw_ok)
     f['d_round_100'] = ((c - (c / 100).round() * 100) / a)
     lvl = f[[k for k in f.columns if k.startswith('d_') and k not in ('d_round_100', 'd_sess_open', 'd_rth_open')]]
     f['confluence_005'] = (lvl.abs() < 0.05).sum(axis=1)
@@ -243,14 +247,17 @@ def f_calendar(ev):
     cal = load_calendar()
     t = ev.decision_ts.dt.tz_convert('UTC').dt.as_unit('ns').astype('int64').to_numpy()          # ns since epoch (tz-aware -> int, no object arrays)
     cap = 2880.0
+    sched = cal.event_type != 'FOMC_UNSCHED'                           # M6 (Opus review): an unscheduled action is unknown before it happens
     for k in ('CPI', 'NFP', 'FOMC'):
         ts = np.sort(cal.ts[cal.kind == k].dt.tz_convert('UTC').dt.as_unit('ns').astype('int64').to_numpy())
+        tss = np.sort(cal.ts[(cal.kind == k) & sched].dt.tz_convert('UTC').dt.as_unit('ns').astype('int64').to_numpy())
         i = np.searchsorted(ts, t, side='left')
-        nxt = np.where(i < len(ts), (ts[np.minimum(i, len(ts) - 1)] - t) / 6e10, cap)
+        j = np.searchsorted(tss, t, side='left')
+        nxt = np.where(j < len(tss), (tss[np.minimum(j, len(tss) - 1)] - t) / 6e10, cap)
         prv = np.where(i > 0, (t - ts[np.maximum(i - 1, 0)]) / 6e10, cap)
         f[f'min_to_{k.lower()}'] = np.minimum(nxt, cap)
         f[f'min_since_{k.lower()}'] = np.minimum(prv, cap)
-        days = set(cal.event_date[cal.kind == k])
+        days = set(cal.event_date[(cal.kind == k) & sched])
         f[f'{k.lower()}_day'] = ev.trade_date.dt.strftime('%Y-%m-%d').isin(days).astype(int)
     td = ev.trade_date
     tf = td.map(lambda d: third_friday(d.year, d.month))
@@ -280,30 +287,44 @@ def other_root_minutes(root):
     return f
 
 
+VX_MONTHS = {c: i + 1 for i, c in enumerate('FGHJKMNQUVXZ')}
+
+
+def vx_expiry(code):
+    """CBOE VX final settlement: the Wednesday 30 days before the third Friday of the FOLLOWING month (public schedule; exchange-holiday shifts ignored).
+    Replaces the last-bar-date proxy, which made still-trading contracts expire 'today' (front / second could swap, Opus review S2)."""
+    m, y = VX_MONTHS[code[2]], 2000 + int(code[3:5])
+    ny, nm = (y + 1, 1) if m == 12 else (y, m + 1)
+    return (third_friday(ny, nm) - pd.Timedelta(days=30)).normalize()
+
+
 def vx_term_structure():
-    """Per minute: VX front and second contract (nearest expiries after the trade date; expiry = the contract's last bar date, a public schedule),
-    their last closes (forward-filled within 30 minutes), spread and slope (contango > 0)."""
+    """Per minute: VX front and second contract (the two nearest expiries after the trade date), their last closes (forward-filled within 30
+    minutes), spread and slope (contango > 0), and the front's 15-MINUTE change (time-based, NaN across a front-contract switch)."""
     frames = []
     for p in glob.glob(os.path.join(SM, 'bars_1m', 'VX*_FUT_CFE.parquet')):
         b = pd.read_parquet(p, columns=['close'])
         b['c'] = os.path.basename(p).split('_')[0]
         frames.append(b)
     vx = pd.concat(frames)
-    exp = vx.groupby('c').apply(lambda g: g.index.max().tz_convert(ET).normalize().tz_localize(None))
+    exp = pd.Series({c: vx_expiry(c) for c in vx.c.unique()})
     wide = vx.reset_index().pivot_table(index='ts_utc', columns='c', values='close', aggfunc='last').sort_index().ffill(limit=30)
     td = (wide.index.tz_convert(ET).tz_localize(None) + pd.Timedelta(hours=6)).normalize()
     order = exp.sort_values()
-    f1 = np.full(len(wide), np.nan); f2 = np.full(len(wide), np.nan)
+    f1 = np.full(len(wide), np.nan); f2 = np.full(len(wide), np.nan); fn = np.full(len(wide), '', dtype=object)
     names = list(order.index); ex = order.to_numpy()
-    for j, d in enumerate(np.unique(td)):
+    for d in np.unique(td):
         live = [n for n, e in zip(names, ex) if e > d][:2]
         rows = np.where(td == d)[0]
         if len(live) == 2 and live[0] in wide and live[1] in wide:
-            f1[rows] = wide[live[0]].to_numpy()[rows]; f2[rows] = wide[live[1]].to_numpy()[rows]
+            f1[rows] = wide[live[0]].to_numpy()[rows]; f2[rows] = wide[live[1]].to_numpy()[rows]; fn[rows] = live[0]
     out = pd.DataFrame({'vx_front': f1, 'vx_second': f2}, index=wide.index)
     out['vx_spread'] = out.vx_second - out.vx_front
     out['vx_slope'] = out.vx_spread / out.vx_front
-    out['vx_front_chg_15'] = out.vx_front - out.vx_front.shift(15)
+    prev_t = out.index - pd.Timedelta(minutes=15)
+    prev_v = out.vx_front.reindex(prev_t).to_numpy()
+    prev_n = pd.Series(fn, index=out.index).reindex(prev_t).to_numpy()
+    out['vx_front_chg_15'] = np.where(prev_n == fn, out.vx_front.to_numpy() - prev_v, np.nan)
     return out
 
 
@@ -343,11 +364,16 @@ def f_cot(ev):
             g[f'{k}_pct'] = g[k].rolling(156, min_periods=52).apply(lambda x: (x[:-1] < x[-1]).mean(), raw=True)
         g['lev_chg'] = g.lev.diff()
         g['avail'] = pd.to_datetime(g.available_from_et)
-        g = g.sort_values('avail')
+        g['asof'] = pd.to_datetime(g.as_of_date)
+        g = g.sort_values(['avail', 'asof'], kind='mergesort')
+        g = g[g.asof >= g.asof.cummax()]                                # S1 (Opus review): a stale backlog report never replaces a newer one
         m = pd.merge_asof(pd.DataFrame({'t': t.values, 'i': np.arange(len(t))}).sort_values('t'), g[['avail', 'lev', 'lev_pct', 'am_pct', 'dl_pct', 'lev_chg']],
                           left_on='t', right_on='avail', direction='backward').sort_values('i')
         for k in ('lev', 'lev_pct', 'am_pct', 'dl_pct', 'lev_chg'):
             out[f'cot_{tag}_{k}'] = m[k].to_numpy()
+    d = ev.trade_date.reset_index(drop=True)
+    shut = ((d >= '2018-12-22') & (d <= '2019-03-22')) | ((d >= '2025-10-01') & (d <= '2026-01-13'))   # S1: shutdown + 8 weeks, catch-up dates not fetched
+    out.loc[shut.to_numpy(), :] = np.nan
     return out
 
 
@@ -362,7 +388,7 @@ def at(frame, ts, tol_min=0):
     return m.drop(columns=['ts', 'fts'])
 
 
-def build(root):
+def build(root, tag='v2'):
     ev = pd.read_parquet(os.path.join(SM, f'events_{root}.parquet'))
     ts = pd.DatetimeIndex(ev.bar_ts)
     st = load_stitched(root)
@@ -372,23 +398,24 @@ def build(root):
         print('  family', fn.__name__, 'done', flush=True)
     nq_r1 = (st.dclose / st.adr20).rename('_r1')
     del st
-    for other in ('ES', 'ZN'):
+    xidx = 'ES' if root == 'NQ' else 'NQ'                              # the other equity index; bonds are always ZN
+    for other in (xidx, 'ZN'):
         o = other_root_minutes(other)
         r1 = o.pop(f'_{other}_r1')
         parts.append(at(o, ts, tol_min=5).astype('float32'))
-        if other == 'ES':
+        if other == xidx:
             j = pd.concat([nq_r1, r1], axis=1, join='inner')
-            corr = j.iloc[:, 0].rolling(60, min_periods=30).corr(j.iloc[:, 1]).rename('nq_es_corr_60')
+            corr = j.iloc[:, 0].rolling(60, min_periods=30).corr(j.iloc[:, 1]).rename('self_x_corr_60')
             parts.append(at(corr.to_frame(), ts, tol_min=5).astype('float32'))
         print('  cross', other, 'done', flush=True)
     parts.append(at(vx_term_structure(), ts, tol_min=30).astype('float32'))
     F = pd.concat(parts, axis=1)
-    F['nq_minus_es_sess'] = F.d_sess_open - F.ES_ret_sess
+    F['self_minus_x_sess'] = F.d_sess_open - F[f'{xidx}_ret_sess']
     vixd = f_vix_daily(ev.trade_date)
     F = F.join(vixd, on='trade_date')
     F['vx_basis'] = F.vx_front - F.vix
     F = pd.concat([F, f_calendar(ev).reset_index(drop=True), f_cot(ev).reset_index(drop=True)], axis=1)
-    F.to_parquet(os.path.join(SM, f'features_bars_{root}.parquet'), index=False)
+    F.to_parquet(os.path.join(SM, f'features_bars_{root}_{tag}.parquet'), index=False)
     return F
 
 

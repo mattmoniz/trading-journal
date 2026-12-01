@@ -1,0 +1,84 @@
+"""Statistical Edge Model v2 labels (docs/STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130.md section 3): GLOBEX events only, both directions, ONE shape:
+symmetric stop / target at W = 0.40 x ADR20 placed from the FILL print (fire_sim.simulate_fire_anchored, Opus review M3), time barrier 120 minutes
+after the decision (capped at the 17:00 close). Two bands in the same pass (hr-041): STRESS and REALISTIC, each simulated with its own delay and
+trade-through at ZERO slippage (gross); the band's cost is added per outcome by labels.cost_pts at read time (one formula, S8).
+BLIND BUILD: prints fill counts only. Usage: scratch/.venv/bin/python scripts/stat_model/labels_v2.py --root ES [--workers 5] [--dates ...]"""
+import argparse
+import os
+import sys
+from multiprocessing import Pool
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import labels as LB  # noqa: E402  (store path, TICK, MAX_ENTRY_GAP_S, cost_pts)
+from labels import store, fills  # noqa: E402
+from fire_sim import simulate_fire_anchored  # noqa: E402
+
+W_ADR, H_MIN = 0.40, 120
+BANDS = {'STRESS': fills.STRESS, 'REALISTIC': fills.REALISTIC}
+GROSS = {k: fills.Band(f'{k}_GROSS', b.delay_s, 0, 0, b.through_ticks) for k, b in BANDS.items()}
+SYM = 'NQ'
+
+
+def label_session(args):
+    d, ev = args
+    s = store.load_session(d, SYM)
+    if s is None or len(s) == 0:
+        return d, None
+    sec, px = s.sec.to_numpy(float), s.price.to_numpy(float)
+    open_us = store.session_open_utc_us(d)
+    t_close = (store.session_close_utc_us(d) - open_us) / 1e6
+    rows = []
+    for r in ev.itertuples():
+        t_dec = (r.decision_ts.value // 1000 - open_us) / 1e6
+        dist = round(W_ADR * r.adr20 / fills.TICK) * fills.TICK
+        for bname, band in GROSS.items():
+            t_ent = t_dec + band.delay_s
+            ie = int(np.searchsorted(sec, t_ent, side='left'))
+            if ie >= len(sec) or sec[ie] - t_ent > LB.MAX_ENTRY_GAP_S:
+                continue
+            for side in (1, -1):
+                out = simulate_fire_anchored(sec, px, t_dec, min(t_close, t_dec + 60.0 * H_MIN), side, dist, dist, band, rth=False)
+                if not out['filled']:
+                    continue
+                rows.append((r.eid, side, bname, out['outcome'], side * (out['exit'] - out['entry']),
+                             open_us + round(out['t_entry'] * 1e6), open_us + round(out['t_exit'] * 1e6), out['mfe_pts'], out['mae_pts']))
+    return d, rows
+
+
+def build(root, workers, dates=None):
+    global SYM
+    SYM = root
+    ev = pd.read_parquet(os.path.join(LB.SM, f'events_{root}.parquet'))
+    ev['eid'] = np.arange(len(ev))
+    ev = ev[ev.session == 'GLOBEX']
+    ev['d'] = ev.trade_date.dt.strftime('%Y-%m-%d')
+    if dates:
+        ev = ev[ev.d.isin(dates)]
+    out, missing = [], []
+    with Pool(workers) as pool:
+        for n, (d, rows) in enumerate(pool.imap_unordered(label_session, [(d, g) for d, g in ev.groupby('d')], chunksize=4), 1):
+            (missing.append(d) if rows is None else out.extend(rows))
+            if n % 300 == 0:
+                print(n, 'sessions', flush=True)
+    L = pd.DataFrame(out, columns=['eid', 'side', 'band', 'outcome', 'gross_pts', 't_entry_us', 't_exit_us', 'mfe_pts', 'mae_pts'])
+    for c, t in (('eid', 'int32'), ('side', 'int8'), ('gross_pts', 'float32'), ('mfe_pts', 'float32'), ('mae_pts', 'float32')):
+        L[c] = L[c].astype(t)
+    name = f'labels_v2_{root}.parquet' if not dates else f'labels_v2_{root}_test.parquet'
+    store.atomic_write(os.path.join(LB.SM, name), lambda t: L.to_parquet(t, index=False))
+    return L, missing, ev
+
+
+if __name__ == '__main__':
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--root', default='NQ')
+    ap.add_argument('--workers', type=int, default=5)
+    ap.add_argument('--dates', nargs='*')
+    a = ap.parse_args()
+    store.TICKS = LB.store.TICKS
+    L, missing, ev = build(a.root, a.workers, a.dates)
+    print('labels', len(L), 'for', L.eid.nunique(), 'of', len(ev), 'Globex events; sessions without ticks', len(missing), missing[:8])
+    print('per band', L.band.value_counts().to_dict())          # fill counts only (blind build)
