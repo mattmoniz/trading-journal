@@ -14,6 +14,7 @@ import TournamentPanel from '../components/dashboard/TournamentPanel.jsx';
 import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
 import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
 import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
+import StatModelSection from '../components/dashboard/StatModelSection.jsx';
 import ModelHistorySection from '../components/dashboard/ModelHistorySection.jsx';
 import OvnLockForwardSection from '../components/dashboard/OvnLockForwardSection.jsx';
 import TellShadowSection from '../components/dashboard/TellShadowSection.jsx';
@@ -40,6 +41,7 @@ const CARD_ROUTE_MAP = {
   'ua-tourn-box': ['models', 'tournament'],
   'fs-box': ['models', 'tournament'],
   'ss-box': ['models', 'fires'],
+  'stm-box': ['models', 'history'],
   'vx-box': ['models', 'history'],
   'mh-box': ['models', 'history'],
   'ovnlock-box': ['models', 'history'],
@@ -406,6 +408,7 @@ export default function LearningMonitorView() {
         </div>
 
         <div style={{ display: modelsSub === 'history' ? 'block' : 'none' }}>
+          <div id="stm-box"><StatModelSection board={lm?.statModel} /></div>
           <div id="vx-box"><VxRegimeTagsSection board={lm?.vxRegimeTags} /></div>
           <div id="mh-box"><ModelHistorySection board={lm?.modelHistory} /></div>
           <div id="ovnlock-box"><OvnLockForwardSection board={lm?.ovnLockForward} /></div>
