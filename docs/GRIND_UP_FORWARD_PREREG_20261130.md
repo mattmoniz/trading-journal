@@ -42,3 +42,21 @@ wick-stop variant (wick_stop_hit), 60-minute excess, events per session, top-5-d
 Expected rate about 0.7 events per session, lower until late January (the quiet reference has no 13:00-15:00 flag for 20
 sessions after the 11-27 and 12-24 half days). At SE about 0.2 U for 120 events, the decision read detects about 0.26 U at
 80 percent power (one-sided 90 percent): roughly the research size. Live detector started 2026-11-30 10:21 ET.
+
+## Amendment 1 (2026-12-01 07:10 ET, the user's go on flag grind_quiet_early_close_bug_fix_20261130; appended, the text above is unchanged)
+
+Written before any forward outcome was read: the forward log had 0 events (11-30: 0 live, 0 replay, audit ok), no forward look exists.
+
+- **Quiet flag fixed.** `build_events.quiet_table` required all 20 prior sessions to have a sigma at the same minute (`min_periods=20`), so
+  every half day (no 13:00-15:00 minutes) blanked the afternoon quiet flag for the next 20 sessions. Measured outcome-blind on 829 sessions
+  (2023-03..2026-06): no flag on 22.3% of traded 10:00-15:00 minutes and 50.4% of 13:00-15:00 minutes. The rule is now `min_periods=10`
+  (at least 10 of the 20 prior sessions): 1.2% / 1.2% (the remainder is the first 20 sessions of history). The fewest sessions with
+  13:00-15:00 values in any 20-session window is 13, so 10 never blanks the flag after a half day. The median itself, the 20-session
+  window and every other part of the rule are unchanged. Section 5's "lower until late January" no longer holds.
+- **Population restarts.** The forward population is every grind_live_events row from **2026-12-01** on (the live detector was restarted
+  on the fixed code at 07:05:47 ET, before the 10:00 window; the nightly audit replays with the same code). 11-30 is excluded: its live decision was 0 events, but its one k >= 2 candidate (13:19) had no quiet flag, so under the fixed rule it might have been an entry; it is left out rather than re-decided after the fact (its outcome was not looked at).
+- **Not comparable without saying so.** The explore (look 651) and sealed (look 656) numbers were computed under the old flag, which dropped
+  about half of afternoon entries. The reported-only inverse-variance pool in section 3 therefore mixes two definitions; it is reported with
+  that note, and the forward DECISION READ (forward rows only) is unaffected. `scripts/grind_up/es_context.py` (row 225, ES) shares the
+  function: any re-run after today uses the fixed flag and must say so.
+- Reads, thresholds, statistic and next-step tree: unchanged.
