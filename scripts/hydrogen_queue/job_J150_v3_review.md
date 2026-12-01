@@ -1,0 +1,23 @@
+(Hydrogen HIGH) J150: REVIEW-ONLY audit of Claude's Statistical Edge Model v3 work (2026-12-01) and of HOW Claude is handling the incoming changes (Gemini Neon's Patches 1-8, Opus xhigh review). The user asked for this ("Have hydrogen high review your work too. And how you handle these changes").
+
+THIS JOB IS REVIEW ONLY: no worktree needed, make NO code or doc edits anywhere, no commits. Write only your report. Read-only DB SELECTs allowed.
+HARD RULES (on top of COMMON): do NOT read any ES outcome for v3 (no ES labels' outcome/R columns from labels_v2_ES_all_w040h120.parquet, no scratch/stat_model/v3/*ES* results; ES's one v3 look has not been spent). NQ is spent development data: you may run code on NQ. Do not write into scratch/stat_model/ (use scratch/hydrogen_queue_reports/J150_work/ for any scratch). Another reviewer (Opus xhigh) is working in parallel; do not duplicate a full line-by-line code review: your angle is PROCESS + STATISTICAL JUDGMENT + a second opinion on the riskiest code.
+
+READ FIRST:
+- docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md (all sections, especially 7 critique amendments and 8 round-2 choice)
+- docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md Addenda F-G; docs/STAT_MODEL_HTF_DIRECTION_PREREG_20261201.md (row 238 DRAFT)
+- git log --since "2026-12-01 12:00" --stat (every commit Claude made today) and the diffs of: scripts/stat_model/{halt_calendar.py, labels_v2.py, features_htf.py, train_v3.py, t5a_size.py, forward_model_v3.py, forward_shadow_v3.py, forward_nightly.sh, v3_round2_probe.py}, scripts/stat_model/next_tests/{v2_gateb_audit.py, t5_size.py}
+- Gemini Neon's package: scratch/antigravity_response.md, reports/v3_proposed_patches_2026-12-01.md and its reports reports/{stat_model_full_audit,v3_pre_es_review,v3_nq_diagnostics,htf_prereg_proposed_revision}_2026-12-01.md
+- docs/OPEN_THREADS.md (top), CLAUDE.md rules hr-020/023/031/034/035, cv-006/020/118, co-025
+- Outputs: scratch/stat_model/v3/{dry.json, dry_round2.json, round2_probe.json, rwcheck.json, v3_NQ_describe_*.json, t5a_*NQ*.json, t5a_selftest_ES.json}, scratch/stat_model/next_tests/v2_gateb_audit_ES.json
+
+QUESTIONS (answer each with evidence, file:line where relevant):
+1. Forking paths / garden of forking paths: Claude changed design AFTER seeing synthetic DRY results (round-2 choice by a probe on round-1 seeds; section 8). Was that within the pre-registered rules (7 D/7 E)? Did anything else change after NQ outcomes were seen (NQ describe/arms were run by Gemini before the ES look) that could bias the ES look? Is the decision to keep the 'full' arm for ES (not the better-looking no_htf arm) correctly enforced in code?
+2. The round-2 DRY shuffle seed 327 showed Gate B +0.029 R (p 0.0008) on shuffled labels (Gate A failed so not a PASS). Claude's random-walk checks of the demean rule show no bias (+/-0.0004 no drift, +/-0.0025 with drift). Is that enough? What else could make shuffled labels look tradeable (label structure kept by the within-hour 5-day-block shuffle, one-position rule, side drift)?
+3. Gemini's Patches 2-4 change INPUT features after the freeze and after the accepted DRY (gap_adr roll mask, COT 2023 delay, min_to_halt early-close). How should they be handled: apply before the ES look with a prereg amendment and a same-seed DRY re-verification? Keep v2's frozen inputs untouched (v2's forward shadow reads features_bars_<root>_v2.parquet)? Give your recommended procedure.
+4. Ledger discipline: Gemini's 4 scratch scripts read NQ labels without logging (Claude logged catch-up look 701). Any other unlogged outcome reads by Claude or Gemini today? (Check research_looks since 2026-12-01 12:00 vs scripts run.) Any ES outcome touched by anyone?
+5. Statistical judgment: is the ES look as now designed (prereg 7 B: EXPLORE, fresh-part conditions, forward-pool Gate B, Holm m=2 with T5A on fresh day-session events) a fair, powered test? What is the realistic chance it passes, and what result would be informative either way?
+6. Process: list anything Claude did today that was sloppy, rushed, or inconsistent with the repo rules (examples to check: launching background jobs with a trailing &, missing register row 237 until late, editing train_v3 while DRY runs were in flight, the nightly python3 -I failure introduced or pre-existing?). Be blunt.
+7. Gemini's revised HTF prereg (reports/htf_prereg_proposed_revision_2026-12-01.md): is it better than Claude's draft? Main risks.
+
+OUTPUT: scratch/hydrogen_queue_reports/J150.md — first line DONE / PARTIAL / BLOCKED; then sections Q1..Q7, each with a verdict (OK / CONCERN / MUST-FIX), the evidence, and the exact recommended action. End with a ranked list of the top 5 actions for Claude before the ES look.
