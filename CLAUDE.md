@@ -252,7 +252,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 - `invoke_deepseek.sh` refuses to run in DeepSeek's peak-pricing windows (exit 3); set `DEEPSEEK_ALLOW_PEAK=1` only when the user says to pay for an immediate run. (co-014)
 - A long DeepSeek answer can be partly overwritten when its chunked `cat >>` writes collide with the wrapper's stream; exit 0 hides it, so check the response has all sections. (co-015)
 - `invoke_gemini.sh` exit code says nothing about content (truncated or corrupt output exits 0); always read the file and re-run its saved scripts yourself. (co-016)
-- Gemini does DB mining and real N/WR/EV claims (still audited, 2 corrections then Claude takes over); DeepSeek does design critique and code review via `invoke_deepseek.sh`. (co-017)
+- Split by strength: Claude codes, debugs, interprets, decides; Hydrogen runs long batches/rebuilds/replays/UI checks; Neon hard reasoning only; Opus xhigh final review. (co-017)
 - Never combine a trailing `&` with Bash `run_in_background: true`; the harness loses the real process and reports 'completed' while work continues. (co-018)
 - `invoke_gemini.sh` must keep its `cd "$REPO"` / `--add-dir` lines, else `agy` wastes time on a filesystem-wide `find /` scan. (co-019)
 - `scratch/claude_request.md` has no versioning; read it before any Write, since a staged task (e.g. one waiting on quota) may be sitting there. (co-020)

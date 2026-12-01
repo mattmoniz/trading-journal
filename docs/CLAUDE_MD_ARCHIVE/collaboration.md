@@ -126,6 +126,18 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 
 <a id="co-017"></a>
 
+**UPDATED 2026-12-01 (supersedes the older Gemini/DeepSeek split below, kept as history):**
+
+User, 2026-12-01 ~18:50 ET, after Claude's 5-hour limit ran out mid-build and a Hydrogen job spent ~20 min on setup Claude does in under 10:
+"I'd rather use you for your strengths and then pass to hydrogen for its strengths" ... "Rule going forward".
+- Claude: design, writing patches and code, debugging, interpreting results, decisions, ledger discipline, and any one-time / irreversible step (a sealed or one-time look, a live change).
+- Hydrogen (scripts/hydrogen_queue/run_job.sh, own worktree branch): the long mechanical work: batch trainings, DRY batches, feature rebuilds, reruns, replays and parity runs, Playwright / UI click checks. HIGH tier for audits and critique, Medium for runs.
+- Gemini Neon: hard reasoning only (it drains the Gemini account fast); never menial tasks.
+- Opus xhigh agent: the final reviewer before any one-time look or live change.
+Claude audits every Gemini output (hr-034) before merging. Supersedes the 12-01 ~18:10 "Hydrogen does most of the work" instruction.
+
+**Earlier text:**
+
 - **Gemini vs DeepSeek division of labor.** Gemini owns heavy DB mining/analysis (combinatorial sweeps, backtests over real trade/bar data, anything where the output is a real N/WR/EV claim) — it has `gemini_readonly` DB access, and this is still subject to the standing "audit all Gemini output" rule and the 2-corrections-then-Claude-takes-over rule. DeepSeek owns design critique + code review, via `cline` (`scripts/invoke_deepseek.sh`) — grounded in real code, willing to disagree with the framing it's handed. **Do NOT dispatch full backtest/mining-script authorship to DeepSeek** — that overlap already went wrong once (a "$61,960/29x-return" claim that blew the account once real bugs were fixed). DeepSeek gets the same 2-correction-attempts discipline as Gemini, and its own self-audit of its own work is NOT a substitute for independent review even when explicitly prompted to be skeptical. For anything high-stakes — a live-code change, or a design that will gate/size a real trade — get the OTHER model's genuinely independent (blind) read before trusting either one's solo output. `deepseek_readonly` DB access is proposed but blocked on Postgres superuser setup; revisit if DeepSeek design work keeps hitting "can't verify this without real data" gaps. See [docs/COLLABORATION_DETAIL.md#gemini-vs-deepseek-division-of-labor](../../docs/COLLABORATION_DETAIL.md#gemini-vs-deepseek-division-of-labor) for the incidents behind each clause (the Grind Detector self-audit miss, the walk-forward script that blew the account).
 
 
