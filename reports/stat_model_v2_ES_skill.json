@@ -1,0 +1,99 @@
+{
+ "look_id": 665,
+ "root": "ES",
+ "phase": "skill",
+ "dry": null,
+ "plant": 0.0,
+ "window": "2019-12-14..2026-11-30 ES Globex out-of-sample",
+ "prereg": "docs/STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130.md",
+ "adr_cost": 85.6,
+ "summary": {
+  "trades": 1546,
+  "oos_sessions": 1748,
+  "trades_per_year": 222.9,
+  "STRESS": {
+   "mean_R": -0.0426,
+   "total_R": -65.81,
+   "mean_R_hist_cost": -0.072,
+   "win_rate": 0.478,
+   "p_mean": 0.9936006399360064
+  },
+  "REALISTIC": {
+   "mean_R": 0.0015,
+   "total_R": 2.34,
+   "mean_R_hist_cost": -0.0097,
+   "win_rate": 0.5207,
+   "p_mean": 0.47005299470052997
+  },
+  "by_year_R_STRESS": {
+   "2020": -28.29,
+   "2021": 1.73,
+   "2022": -4.2,
+   "2023": -15.96,
+   "2024": -7.03,
+   "2025": -3.89,
+   "2026": -8.17
+  },
+  "by_side_R_STRESS": {
+   "-1": -53.17,
+   "1": -12.64
+  },
+  "mean_R_random_hour": -0.0758,
+  "mean_R_random_day": -0.0904,
+  "mean_R_flipped": -0.0953
+ },
+ "p_vs_random_hour": 0.0156984301569843,
+ "p_vs_flipped": 0.05799420057994201,
+ "p_vs_random_day": 0.00029997000299970003,
+ "deciles_STRESS": {
+  "0": -0.0686,
+  "1": -0.0588,
+  "2": -0.0656,
+  "3": -0.0586,
+  "4": -0.0678,
+  "5": -0.0669,
+  "6": -0.0775,
+  "7": -0.037,
+  "8": -0.0345,
+  "9": -0.0009
+ },
+ "gain_vs_random_hour": 0.03324563991712618,
+ "gain_vs_flipped": 0.05274900799495863,
+ "crossings": 5182,
+ "trades_by_fold": {
+  "2020": 277,
+  "2021": 206,
+  "2022": 166,
+  "2023": 238,
+  "2024": 186,
+  "2025": 199,
+  "2026": 274
+ },
+ "top_features": {
+  "msess": 321.4,
+  "min_since_high": 196.9,
+  "range_sess_adr": 142.9,
+  "va_width_prior_adr": 141.2,
+  "rv_sess": 139.4,
+  "adr_regime": 138.0,
+  "vix_chg1": 125.3,
+  "min_since_low": 122.2,
+  "vix_chg5": 115.1,
+  "d_pw_low": 108.1,
+  "d_week_open": 106.6,
+  "ZN_ret_sess": 106.3,
+  "d_pw_high": 105.5,
+  "vix_vxn": 104.1,
+  "d_pd_rth_low": 102.9
+ },
+ "ic_month_hour": 0.05664898071386657,
+ "p_gateA": 9.999000099990002e-05,
+ "ic_within_session": 0.14023191344276914,
+ "p_ic_within_session": 9.999000099990002e-05,
+ "ic_pooled": 0.04256630251927053,
+ "p_ic_pooled": 0.0016998300169983002,
+ "p_gateB": 0.0156984301569843,
+ "gateA": true,
+ "gateB": true,
+ "PASS": true
+}
