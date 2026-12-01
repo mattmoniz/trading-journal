@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-299 documents · 616 looks since 2026-10-25 · 1705 claims since 2026-10-25
+301 documents · 634 looks since 2026-10-25 · 1713 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1625,9 +1625,25 @@ Pre-registration (EXPLORE; written 2026-11-30 before any cue outcome is read): t
 - Looks (1): #654 trade_flow_cue_20261130 (EXPLORE, 2 tests, 2026-11-30)
 - Claims: none recorded against this doc
 
+## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
+DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
 Pre-registration: six next tests for the Statistical Edge Model (written 2026-12-01 ~08:30 ET, before any outcome of these tests was read)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (15): #675 stat_model_next_20261201 (EXPLORE, 1 tests, 2026-12-01); #676 stat_model_next_20261201 (EXPLORE, 1 tests, 2026-12-01); #677 stat_model_next_20261201 (EXPLORE, 1 tests, 2026-12-01); #678 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #679 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #680 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #681 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #682 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #683 stat_model_next_20261201 (EXPLORE, 1 tests, 2026-12-01); #684 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #685 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #686 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #687 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #688 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01); #689 stat_model_next_20261201 (EXPLORE, 0 tests, 2026-12-01)
+- Claims (6):
+  - `stat_model_reassess_after_losing_start_20261201` [day_block_5d_holm_family / NOT_SHOWN]: T1 (row 229, look 675): after v2's first two trades of a Globex session both lose (161 sessions, ES 91 + NQ 70), switching to the opposite side for the rest of the session does NOT help: flipped later signals average -0.192 R (90%
+  - `stat_model_v2_judge_globex_fires_20261201` [day_block_5d_stratified / NOT_SHOWN]: T4 (row 232, look 676): v2's walk-forward score as a judge of the B0-universe Globex setup fires 2026-07-09..11-30 (1,194 scored fires, 620 AGREE / 574 DISAGREE, 45 setup x direction strata with both): stratified AGREE minus DISAG
+  - `stat_model_move_size_forecast_20261201` [dm_hac20_both_halves_holm / PROVISIONAL]: T5 (row 233, looks 677 ES / 678 NQ): a LightGBM forecast of the next 120-minute range / ADR20 at v2's Globex events beats a STRONG linear baseline (persistence + clock + realised vol + VIX + release-in-window + session phase; the 
+  - `stat_model_v2_stricter_fire_rate_20261201` [descriptive_out_of_holm / NOT_SHOWN]: T2 (row 230, looks 679 ES / 680 NQ; DESCRIPTIVE, partly seen): v2 retrained with exact parity (ES s corr 1.0; NQ 0.993) firing only on its strongest scores. ES (the honest test): 5% -0.036 R/trade at STRESS (521 trades), 10% -0.02
+  - `stat_model_v2_bigger_moves_globex_20261201` [day_block_5d_holm_family / NOT_SHOWN]: T3 (row 231, look 683 ES; NQ description look before it): v2 retrained on a 0.80 ADR20 / 240-min bracket (Globex; 91% of labels end on the clock, both sides pooled). ES (the test): -0.028 R/trade at STRESS (959 trades, 95% CI -0.0
+  - `stat_model_t8_rth_only_underpowered_20261201` [dry_run_synthetic / NOT_SHOWN]: v2 design on RTH-only events (09:35-14:00 ET decisions) cannot detect a planted +0.03 R edge: NQ DRY 0/5 plants, 0/10 shuffles pass. Opus xhigh review: no pipeline bug; power problem (per-trade sd 0.64 R vs 0.46 Globex, ~1,250 vs 
+
+## STAT_MODEL_V3_ALL_HOURS_PREREG_20261201
+DRAFT pre-registration: Statistical Edge Model v3, ONE all-hours model (written 2026-12-01 ~13:30 ET, before any v3 outcome exists)
+- Looks (3): #690 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #691 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #692 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
