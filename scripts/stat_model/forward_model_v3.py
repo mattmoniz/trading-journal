@@ -51,15 +51,24 @@ def build(root, name=None):
     par = {'events': 0, 'note': 'no walk-forward predictions for this window/root yet'}
     pp = os.path.join(V3.OUT, f'v3_preds_{root}_{"describe" if root == "NQ" else "skill"}_full.parquet')
     if os.path.exists(pp):
-        D = pd.read_parquet(pp)
-        D = D[D.fold == name]
+        P = pd.read_parquet(pp)
+        check = name if (P.fold == name).any() else str(P.fold.astype(int).max())
+        D = P[P.fold == check]
         if len(D):
+            cm = models if check == name else FM.train_window(*FM.window_for(pd.Timestamp(f'{int(check) - 1}-12-14'))[:2], F, L, cols, wts)
             X = F.set_index('eid').loc[D.eid, cols]
-            s = (models[1].predict(X) - models[-1].predict(X)) / 2.0
-            par = {'events': int(len(D)), 's_corr': float(np.corrcoef(s, D.s.to_numpy())[0, 1]),
-                   'side_agree': float((np.sign(s) == np.sign(D.s.to_numpy())).mean()), 'max_abs_diff_s': float(np.abs(s - D.s.to_numpy()).max())}
+            pl, ps = cm[1].predict(X), cm[-1].predict(X)
+            s = (pl - ps) / 2.0
+            ref = D.s_raw.to_numpy() if 's_raw' in D.columns else D.s.to_numpy()
+            par = {'check_window': check, 'events': int(len(D)),
+                   's_corr': float(np.corrcoef(s, ref)[0, 1]),
+                   'side_agree': float((np.sign(s) == np.sign(ref)).mean()),
+                   'max_abs_diff_s_raw': float(np.abs(s - ref).max())}
+            if 'pred_long' in D.columns and 'pred_short' in D.columns:
+                par['max_abs_diff_pred_long'] = float(np.abs(pl - D.pred_long.to_numpy()).max())
+                par['max_abs_diff_pred_short'] = float(np.abs(ps - D.pred_short.to_numpy()).max())
             if not (par['s_corr'] >= PARITY_CORR and par['side_agree'] >= PARITY_SIDE):
-                sys.exit(f'PARITY FAILED {root} {name}: {par}; no model saved')
+                sys.exit(f'PARITY FAILED {root} {name} (checked {check}): {par}; no model saved')
     rv_train = F[F.trade_date < s0].rv_60.to_numpy(float)
     meta = dict(root=root, window=name, test_start=str(s0.date()), test_end=str(e0.date()), features=cols, adr_cost=adr_c,
                 rv_cuts=[float(x) for x in np.nanquantile(rv_train, np.linspace(0.1, 0.9, 9))], fire_rule=fire_rule(), parity=par,
@@ -67,9 +76,12 @@ def build(root, name=None):
     os.makedirs(FWD, exist_ok=True)
     for sd, tag in ((1, 'long'), (-1, 'short')):
         p = os.path.join(FWD, f'model_{root}_{name}_{tag}.txt')
+        assert not os.path.islink(p), f'refusing to write through symlink: {p}'
         models[sd].booster_.save_model(p + '.tmp')
         os.replace(p + '.tmp', p)
-    json.dump(meta, open(os.path.join(FWD, f'meta_{root}_{name}.json'), 'w'), indent=1, default=str)
+    meta_p = os.path.join(FWD, f'meta_{root}_{name}.json')
+    assert not os.path.islink(meta_p), f'refusing to write through symlink: {meta_p}'
+    json.dump(meta, open(meta_p, 'w'), indent=1, default=str)
     print(json.dumps({k: meta[k] for k in ('root', 'window', 'test_start', 'fire_rule', 'parity')}, default=str))
 
 
