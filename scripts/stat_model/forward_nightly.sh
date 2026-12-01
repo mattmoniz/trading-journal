@@ -20,10 +20,10 @@ timeout 600 $PY scripts/stat_model/fetch_cot.py | tail -3 || echo "cot fetch FAI
 # 1. contracts Sierra wrote in the last 6 hours (the live ones) (front + next of NQ / ES / ZN, VX months): snapshot, then ingest (ingest skips files < 120 s old)
 for f in $(find "$D" -maxdepth 1 -mmin -360 \( -name 'NQ[HMUZ][0-9][0-9].scid' -o -name 'ES[HMUZ][0-9][0-9].scid' -o -name 'ZN[HMUZ][0-9][0-9].scid' -o -name 'VX[FGHJKMNQUVXZ][0-9][0-9]_FUT_CFE.scid' \)); do
   b=$(basename "$f"); cp "$f" "$SM/snap/$b" && touch -d '10 minutes ago' "$SM/snap/$b"
-  timeout 900 python3 -I scripts/stat_model/ingest_scid.py "$SM/snap/$b" | cut -c1-200 || echo "ingest $b FAILED"
+  timeout 900 $PY -I scripts/stat_model/ingest_scid.py "$SM/snap/$b" | cut -c1-200 || echo "ingest $b FAILED"
 done
 # 2. rolls, events, v2 bar features (full rebuild: deterministic, causal)
-timeout 900 python3 -I scripts/stat_model/roll.py --root NQ --root ES --root ZN | cut -c1-200 || { echo "roll FAILED"; exit 1; }
+timeout 900 $PY -I scripts/stat_model/roll.py --root NQ --root ES --root ZN | cut -c1-200 || { echo "roll FAILED"; exit 1; }
 timeout 900 $PY scripts/stat_model/events.py --root NQ || { echo "events FAILED"; exit 1; }
 timeout 1800 $PY scripts/stat_model/features_bars.py --root NQ > /dev/null || { echo "features_bars FAILED"; exit 1; }
 # 3. stat-model NQ tick store: rewrite the last 3 calendar days (evening ticks complete the previous day's file) and add any new ones
