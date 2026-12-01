@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-298 documents · 609 looks since 2026-10-25 · 1705 claims since 2026-10-25
+298 documents · 611 looks since 2026-10-25 · 1705 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1565,7 +1565,7 @@ Pre-registration (FROZEN 2026-11-30): setup-free direction models D-RTH and D-GL
 
 ## GRIND_UP_ES_CONTEXT_PREREG_20261130
 Pre-registration (EXPLORE; written 2026-11-30 before these outcomes are read): grind up on ES, and the overnight / busy-morning context
-- Looks (2): #659 grind_up_es_20261130 (EXPLORE, 1 tests, 2026-11-30); #660 grind_up_context_20261130 (EXPLORE, 4 tests, 2026-11-30)
+- Looks (4): #659 grind_up_es_20261130 (EXPLORE, 1 tests, 2026-11-30); #660 grind_up_context_20261130 (EXPLORE, 4 tests, 2026-11-30); #668 grind_up_es_20261130 (EXPLORE, 1 tests, 2026-12-01); #669 grind_up_context_20261130 (EXPLORE, 4 tests, 2026-12-01)
 - Claims: none recorded against this doc
 
 ## GRIND_UP_FORWARD_PREREG_20261130

@@ -5,7 +5,9 @@ also considering overnight in this and rvol (for busier mornings)").
 - Context flags (causal at T >= 10:00), per instrument from its own bars: O1 overnight up, O2 overnight low still holding at T, R1 busy morning
   (09:30-09:59 volume above the prior-20-session median), R2 wide morning (09:30-09:59 range in U above the prior-20-session median).
 Modes: --build (blind: counts, flag base rates; no price after T), --dry (random outcomes), default COUNTED (ledger looks first).
-Usage: scratch/.venv/bin/python scripts/grind_up/es_context.py [--build | --dry [--seed 1]]"""
+--correction TAG: a data-correction re-run (2026-12-01: ES Jan-Mar 2026 rebuilt from ESH26, the real front month, instead of the thin ESM6 back
+month): new ledger looks labelled CORRECTION, output es_context_COUNTED_<TAG>.json (the original result file is kept).
+Usage: scratch/.venv/bin/python scripts/grind_up/es_context.py [--build | --dry [--seed 1] | --correction TAG]"""
 import argparse
 import importlib.util
 import json
@@ -150,7 +152,9 @@ def main():
     ap.add_argument('--build', action='store_true')
     ap.add_argument('--dry', action='store_true')
     ap.add_argument('--seed', type=int, default=1)
+    ap.add_argument('--correction', default=None)
     A = ap.parse_args()
+    cpre = f'CORRECTION re-run ({A.correction}, ES Jan-Mar 2026 now ESH26 front month): ' if A.correction else ''
     res = dict(mode='BUILD' if A.build else 'DRY' if A.dry else 'COUNTED')
     res['sigma_method_check_vs_stored_NQ'] = check_sigma_method()
     if res['sigma_method_check_vs_stored_NQ']['max_rel'] > 1e-9:
@@ -183,9 +187,9 @@ def main():
         res['looks'] = None
     else:
         res['looks'] = dict(es=log_look('grind_up_es_20261130', 1, f'{ES_D0}..{ES_D1} (ES 1-minute bars, RTH entries; the grind rule never run on ES)',
-                                        'Grind up on ES: the frozen NQ rule on ES bars vs the ES same-clock long baseline'),
+                                        cpre + 'Grind up on ES: the frozen NQ rule on ES bars vs the ES same-clock long baseline'),
                             context=log_look('grind_up_context_20261130', 4, '2023-03-07..2026-06-12 NQ grind entries (already read: leads) + ES entries (reported)',
-                                             'Grind up x overnight (up night, overnight low holding) and busy morning (volume, range)'))
+                                             cpre + 'Grind up x overnight (up night, overnight low holding) and busy morning (volume, range)'))
         parts = []
         for era, (d0, d1) in NQ_WIN.items():
             g = RD.attach_outcomes(NQ[NQ.era == era].copy(), d0, d1)
@@ -194,7 +198,7 @@ def main():
             parts.append(g)
         NQ = pd.concat(parts).sort_index()
         if not all(res[f'repro_nq_{e}']['match'] for e in NQ_WIN):
-            json.dump(res, open(os.path.join(OUT, 'es_context_COUNTED.json'), 'w'), indent=1, default=float)
+            json.dump(res, open(os.path.join(OUT, f"es_context_COUNTED{'_' + A.correction if A.correction else ''}.json"), 'w'), indent=1, default=float)
             sys.exit('REPRO MISMATCH: outcome code does not reproduce looks 651 / 656; nothing reported')
         ES = RD.attach_outcomes(ES, ES_D0, ES_D1, sym='ES', sigma_df=sg_es)
         ES['ex'] = ES.m_day - ES.base_day
@@ -220,7 +224,7 @@ def main():
         C[f]['es_diff'] = E[f]['diff']
         C[f]['lead'] = bool(C[f]['p_holm'] < 0.05 and C[f]['diff'] > 0 and min(C[f]['by_era'].values()) > 0 and E[f]['diff'] > 0)
     res['CONTEXT_nq_with_es'] = C
-    out = os.path.join(OUT, f"es_context_{res['mode']}{'_seed' + str(A.seed) if A.dry else ''}.json")
+    out = os.path.join(OUT, f"es_context_{res['mode']}{'_seed' + str(A.seed) if A.dry else ''}{'_' + A.correction if A.correction else ''}.json")
     json.dump(res, open(out, 'w'), indent=1, default=float)
     print(json.dumps(res, indent=1, default=float))
 

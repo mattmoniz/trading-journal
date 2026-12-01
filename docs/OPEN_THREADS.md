@@ -1,6 +1,17 @@
 # Open Threads / Pending Work
 
 Older resolved/superseded threads are periodically moved to [OPEN_THREADS_ARCHIVE.md](OPEN_THREADS_ARCHIVE.md) (via `node scripts/archive_open_threads.mjs --apply`) to keep this file's per-session read cost down — nothing is deleted, just relocated. Still-pending items are backed by `OPEN_DECISION`/`RESEARCH_CLAIM` rows regardless, so archiving here never buries anything. Since 2026-09-07 this also applies per-bullet inside evergreen sections ("30-day shadow validation", "Pending decisions") — not just whole dated sections.## 2026-10-19 (15:15 ET): A2 range rewrites committed, deploy pending after the 16:05 index; page-load baseline; broker-stop gap found
+- **2026-12-01 ~03:52 ET ES DATA REPAIR + ROW 225 CORRECTION (user asleep: 'don't wait for me, keep working').**
+  - **ESH26 now in the DB and msm stores.** `price_bars_es` had no ESH6, so Jan-Mar 2026 was the thin ESM6 back month.
+    - Built 113,243 ESH6 bars from ESH26.scid. OHLC, volume, bid and ask are identical on every minute to the stat model's independent ingest.
+    - Inserted only; `es_front_calendar` rebuilt with a backup and a DB_BACKUP_CATALOG entry. 91 dates moved to ESH6.
+    - The calendar now agrees with the stat model's causal roll on every session except roll days (same-day vs prior-day leader, by design) and early March 2023.
+  - **msm ES tick store** (12-14..03-16, 79 dates) and **ES_minutes** rebuilt: 33 to 63 sessions in the window, identical outside it. The tonight's msm nightly would have rebuilt the minutes the same way.
+  - **Row 225 re-checked** as a correction (looks 668/669, original files kept):
+    - ES grind +0.126 U on 608 entries (CI -0.13..+0.36), down from +0.175 on 561. Both halves are positive now.
+    - VIX-down split +0.82 (p 0.003).
+    - Context unchanged; verdict unchanged. Claims grind_up_es_20261130 / grind_up_context_20261130 updated.
+  - **Also seen:** hydrogen-watch.service fails on Gemini quota (429, resets ~12-03 10:00 ET). My wake-up health checks cover its job until then.
 - **2026-12-01 ~03:36 ET OPUS FINAL REVIEW (v2 + forward) APPLIED (report: scratchpad opus_final_review_v2_forward.md).**
   - **ES PASS holds.** Gate B was re-derived, p 0.012-0.016.
   - **MF-A, Gate A cells (audit look 667; prereg Amendment 2).** Month x hour cells are look-ahead-biased: a pure random walk gives +0.10.
