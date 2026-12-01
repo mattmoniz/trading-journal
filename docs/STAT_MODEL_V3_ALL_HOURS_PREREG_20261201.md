@@ -33,6 +33,17 @@ overnight slippage otherwise), STRESS and REALISTIC as v2. Labels built blind (`
 - NEW rolling inputs, so the model is never forced to think in sessions: rolling 60 / 240-minute range / ADR20, distance to a rolling 240-minute
   volume-weighted price (z-score), rolling 60 / 240-minute aggressor delta, rolling 240-minute high / low distance, minutes since the rolling
   240-minute high / low. Causal (bars with ts <= decision - 1 min, cv-118).
+- NEW higher-timeframe inputs (user, 2026-12-01: "consider multiple days on a bigger time frame ... like a four hour timeframe ... how the
+  market has moved, where it is today, is it getting ready to move in a different direction"). v2's 123 inputs see only today, the prior day,
+  the prior week's high / low and the week / month open; nothing describes the multi-day trend. Added, all ROLLING (windows end at the decision
+  minute, never clock-aligned 4-hour bars), in ADR20 units, causal as above:
+  - trend: return over the last 4 h, 1, 3, 5 and 20 trading days; slope of a rolling 20-day volume-weighted price; up / down closes in a row
+    of rolling 4-hour bars;
+  - structure: the last 6 rolling 4-hour bars making higher highs / higher lows or lower highs / lower lows (counts), and where price sits in
+    the 5-day and 20-day high-low range (0 = at the low, 1 = at the high), minutes since the 5-day / 20-day high and low;
+  - stretch (ready to turn?): distance from the 20-day volume-weighted price (z-score); 4-hour and 1-day move versus its own 60-day spread;
+  - coiling (ready to move?): 5-day range / 20-day range, and the last 4-hour range / the 60-day median 4-hour range.
+  An arm WITHOUT this group is reported next to the full model (does the bigger picture help?), descriptive, not gating.
 - Clock inputs (minutes into the trading day, phase, weekday) stay as INPUTS the model may weigh, never as filters; an arm without them is
   reported (does the model need the clock at all?).
 - Feature list frozen before any training.
@@ -42,6 +53,22 @@ overnight slippage otherwise), STRESS and REALISTIC as v2. Labels built blind (`
 Two LightGBM regressors (long, short) on gross R, 400 trees, v2's settings; score s = (pred_long - pred_short) / 2; it fires on the top 15 percent
 of |s| over the trailing 60 trading days of ALL hours pooled (no per-hour or per-session threshold); one position at a time; walk-forward folds
 Dec 14 to Dec 13 with a 3-year burn-in (first test year 2019-12-14), purge and embargo as v2.
+
+## 4b. Build choices fixed before the DRY (from the Opus xhigh RTH review, 2026-12-01 ~14:00 ET; next-tests Addendum G)
+
+- Events: a new `ALL` session in train_v2 keeps every CUSUM event, including 16:00-17:00 ET; no 09:35 / 14:00 limits.
+- Label cap: each day's actual last trade before the CME halt + 1 s (generalising `rth_close_s`), NOT a nominal 17:00 (an early-halt day
+  would otherwise run hours past the last trade). New `ALL` session column, asserted by `load_labels`.
+- Costs: entry slippage by each fill's own time (day-session band 09:30-16:00 ET, overnight otherwise); exit slippage by the exit's time.
+- Inputs: a new frozen ALL feature list. The nine day-session-only inputs (opening range, RTH open, RTH VWAP ...) are missing overnight and
+  stay missing (the trees handle it); the clock inputs stay, with the no-clock arm reported.
+- Firing threshold: ONE pooled top-15 percent over all hours (scores are in R units, so hours with bigger expected moves may earn more
+  fires: that is the market deciding). The fire share by ET hour is reported.
+- Gate A: ET-hour cells (as v2). The RTH review found day-constant inputs add day-level noise that dilutes this gate; the pooled all-hours
+  sample has about 2.3x the RTH-only events, which the DRY must show is enough. If the DRY fails, the first redesign candidate is removing
+  the day-level part of the score before the threshold (review option c), with a fresh DRY.
+- Forward: an all-hours forward population of its own (the v2 forward shadow is Globex-only) with a parity replay before it starts.
+- Live dead zones (09:30-09:35, 16:00-18:00 no new entries) do not apply to the research model; they are the user's call if v3 ever trades.
 
 ## 5. The tests (ES = the honest skill test; NQ = description)
 

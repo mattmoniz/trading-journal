@@ -26,7 +26,7 @@ PY = os.path.join(C.ROOT, 'scratch', '.venv', 'bin', 'python')
 
 
 def precheck():
-    C.log_look('T3', 'precheck: direction-free outcome-type mix of the 0.80/240 labels (both sides pooled)', '2016-10..2026-11-30', tests=0)
+    C.log_look('T3R' if SESSION == 'RTH' else 'T3', f'precheck: direction-free outcome-type mix of the {LT} labels (both sides pooled)', '2016-10..2026-11-30', tests=0)
     for root in ('NQ', 'ES'):
         L = pd.read_parquet(os.path.join(C.SM, f'labels_v2_{root}_{LT}.parquet'), columns=['band', 'outcome', 'w_adr', 'h_min', 'session'])
         s = L[L.band == 'STRESS']
@@ -74,6 +74,10 @@ def main():
     if a.precheck:
         precheck()
     if a.run:
+        if SESSION == 'RTH':   # Addendum G / review MF1: no ES RTH look without an accepted RTH DRY (T3R is closed as underpowered)
+            d = os.path.join(C.OUT, 't8_dry.json')
+            if not (os.path.exists(d) and json.load(open(d)).get('ACCEPT')):
+                sys.exit('T3R: no accepted RTH DRY (Addendum G: T3R closed as underpowered / superseded by v3): no ES look')
         train('NQ', 'describe')
         train('ES', 'skill')
         summarise()

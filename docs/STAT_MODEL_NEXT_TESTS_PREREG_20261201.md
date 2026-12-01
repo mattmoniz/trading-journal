@@ -276,3 +276,17 @@ to dictate when this thing fires, not my setups." (CLAUDE.md hr-002: every new s
 - Holm family grows to m = 8 (T1, T3, T3R, T4, T5, T5R, T7, T8); keys `t3_wide_rth_ES.json: primary.p`, `t5_size_ES_RTH.json: primary.p`.
   Already-read T1 / T4 / T5 results are re-adjusted at m = 8 (T5's p < 0.0001 is unaffected).
 - The comparison chart shows each model's Globex and RTH lines separately.
+
+## Addendum G (2026-12-01 ~14:00 ET, before any ES RTH outcome was read): the RTH-only arms T8, T3R and T5R close WITHOUT an ES look
+
+Opus xhigh review of the RTH additions (scratchpad `opus_review_rth_additions.md`; it read synthetic DRY outputs and one direction-free
+count of RTH exits at the 16:00 cap, logged as a T3R look) found no pipeline bug. The T8 DRY failed (0/5 plants) on POWER: RTH 120-min
+windows hit the bracket more often (per-trade sd 0.64 R vs 0.46 R Globex), one position at a time in a 4.4-hour window halves the trades
+(~1,250 vs ~2,350), and day-constant inputs add day-level noise to the score. Planted signal / noise per run is about 0.8 (Globex ~2.1).
+The smallest edge RTH-only could detect is about +0.07-0.08 R. T3R (0.80 ADR / 240 min held to the close) has even less power.
+The user's direction since Addendum F is ONE all-hours model with no session cut-offs (`docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md`,
+row 237), which pools RTH and Globex events and so recovers the power.
+- T8, T3R and T5R are CLOSED as UNDERPOWERED / SUPERSEDED by v3 (row 237), with no ES RTH look spent. Their Holm keys stay at p = 1
+  (m = 8 unchanged; conservative). T5R's question (size forecast in the day session) is answered inside v3's T5A, whose slice table reports
+  the day-session hours.
+- `t3_wide.py --rth --run` is now refused in code unless an RTH DRY was accepted (review MF1), so no ES RTH look can be spent by accident.
