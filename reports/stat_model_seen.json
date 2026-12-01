@@ -1,0 +1,288 @@
+{
+ "look_id": 664,
+ "phase": "seen",
+ "window": "2022-12-14..2026-11-30 NQ out-of-sample (seen)",
+ "prereg": "docs/STAT_MODEL_ENGINE_PREREG_20261130.md",
+ "adr_today": 816.7,
+ "tau_tree": {
+  "RTH": 0.2,
+  "GLOBEX": 0.1
+ },
+ "tau_linear": {
+  "RTH": 0.2,
+  "GLOBEX": 0.2
+ },
+ "tau_nested_tree": null,
+ "tau_nested_linear": null,
+ "summary": {
+  "RTH": {
+   "trades": 90,
+   "trades_per_year": 22.8,
+   "mean_R": 0.0438,
+   "total_R": 3.94,
+   "win_rate": 0.4889,
+   "profit_factor": 1.175,
+   "t_daily": 0.7,
+   "usd_today_total": 880.0,
+   "usd_hist_total": 405.0,
+   "mean_R_hist_cost": 0.0234,
+   "max_dd_usd_today": 1362.0,
+   "worst_day_usd_today": -927.0,
+   "by_year_R": {
+    "2022": -1.58,
+    "2023": 2.03,
+    "2024": 0.99,
+    "2025": 0.8,
+    "2026": 1.7
+   },
+   "max_year_share": 0.515,
+   "by_side_R": {
+    "-1": 1.08,
+    "1": 2.86
+   },
+   "by_shape_trades": {
+    "0.10000000149011612/30.0": 8,
+    "0.10000000149011612/60.0": 2,
+    "0.20000000298023224/30.0": 26,
+    "0.20000000298023224/60.0": 3,
+    "0.4000000059604645/30.0": 44,
+    "0.4000000059604645/60.0": 7
+   },
+   "mean_R_random_baseline": -0.0298,
+   "mean_R_placebo": -0.0729
+  },
+  "GLOBEX": {
+   "trades": 628,
+   "trades_per_year": 159.4,
+   "mean_R": 0.0076,
+   "total_R": 4.79,
+   "win_rate": 0.5111,
+   "profit_factor": 1.028,
+   "t_daily": 0.32,
+   "usd_today_total": 54.0,
+   "usd_hist_total": -1669.0,
+   "mean_R_hist_cost": -0.022,
+   "max_dd_usd_today": 5743.0,
+   "worst_day_usd_today": -1125.0,
+   "by_year_R": {
+    "2022": 2.97,
+    "2023": 6.24,
+    "2024": -6.81,
+    "2025": -3.65,
+    "2026": 6.04
+   },
+   "max_year_share": 1.303,
+   "by_side_R": {
+    "-1": 6.02,
+    "1": -1.23
+   },
+   "by_shape_trades": {
+    "0.10000000149011612/30.0": 175,
+    "0.10000000149011612/60.0": 9,
+    "0.10000000149011612/120.0": 67,
+    "0.20000000298023224/30.0": 133,
+    "0.20000000298023224/60.0": 1,
+    "0.20000000298023224/120.0": 9,
+    "0.4000000059604645/30.0": 203,
+    "0.4000000059604645/60.0": 7,
+    "0.4000000059604645/120.0": 24
+   },
+   "mean_R_random_baseline": -0.0285,
+   "mean_R_placebo": -0.0646
+  },
+  "ALL": {
+   "trades": 718,
+   "trades_per_year": 182.2,
+   "mean_R": 0.0122,
+   "total_R": 8.73,
+   "win_rate": 0.5084,
+   "profit_factor": 1.045,
+   "t_daily": 0.56,
+   "usd_today_total": 934.0,
+   "usd_hist_total": -1264.0,
+   "mean_R_hist_cost": -0.0163,
+   "max_dd_usd_today": 6179.0,
+   "worst_day_usd_today": -1125.0,
+   "by_year_R": {
+    "2022": 1.4,
+    "2023": 8.27,
+    "2024": -5.82,
+    "2025": -2.85,
+    "2026": 7.73
+   },
+   "max_year_share": 0.947,
+   "by_side_R": {
+    "-1": 7.1,
+    "1": 1.63
+   },
+   "by_shape_trades": {
+    "0.10000000149011612/30.0": 183,
+    "0.10000000149011612/60.0": 11,
+    "0.10000000149011612/120.0": 67,
+    "0.20000000298023224/30.0": 159,
+    "0.20000000298023224/60.0": 4,
+    "0.20000000298023224/120.0": 9,
+    "0.4000000059604645/30.0": 247,
+    "0.4000000059604645/60.0": 14,
+    "0.4000000059604645/120.0": 24
+   },
+   "mean_R_random_baseline": -0.0287,
+   "mean_R_placebo": -0.0657
+  }
+ },
+ "linear_total_R": {
+  "RTH": -4.82,
+  "GLOBEX": 1.46
+ },
+ "gates": {
+  "RTH": {
+   "p_mean": 0.23017698230176983,
+   "p_mean_block3": 0.23257674232576742,
+   "p_mean_block10": 0.20907909209079092,
+   "p_vs_random": 0.11577684463107378,
+   "p_vs_placebo": 0.1765646870625875,
+   "mean_R": 0.0437822836575673,
+   "max_year_share": 0.515,
+   "trees_minus_linear_R": 8.757370993265475,
+   "deflated_sharpe_prob": 0.04879069813673577,
+   "bh_pass": false,
+   "SEEN_CONFIRMS": false
+  },
+  "GLOBEX": {
+   "p_mean": 0.38316168383161686,
+   "p_mean_block3": 0.38886111388861117,
+   "p_mean_block10": 0.38266173382661733,
+   "p_vs_random": 0.05898820235952809,
+   "p_vs_placebo": 0.060387922415516895,
+   "mean_R": 0.007624867715398014,
+   "max_year_share": 1.303,
+   "trees_minus_linear_R": 3.325248884338132,
+   "deflated_sharpe_prob": 0.018748625208986677,
+   "bh_pass": false,
+   "SEEN_CONFIRMS": true
+  }
+ },
+ "pbo": 0.7623154623154623,
+ "top_features": [
+  [
+   "w_adr",
+   0.01219
+  ],
+  [
+   "ES_ret_sess",
+   0.00535
+  ],
+  [
+   "vix_vxn",
+   0.00503
+  ],
+  [
+   "ZN_ret_sess",
+   0.00464
+  ],
+  [
+   "cusum_side",
+   0.00444
+  ],
+  [
+   "min_since_low",
+   0.00437
+  ],
+  [
+   "cum_delta_sess",
+   0.00427
+  ],
+  [
+   "va_width_prior_adr",
+   0.00417
+  ],
+  [
+   "adr_regime",
+   0.00414
+  ],
+  [
+   "ZN_ret_60",
+   0.00411
+  ],
+  [
+   "d_pd_rth_close",
+   0.00406
+  ],
+  [
+   "vx_front_chg_15",
+   0.00367
+  ],
+  [
+   "d_vwap_sess",
+   0.00347
+  ],
+  [
+   "cot_nq_dl_pct",
+   0.00343
+  ],
+  [
+   "vx_basis",
+   0.00323
+  ],
+  [
+   "cot_vx_am_pct",
+   0.00315
+  ],
+  [
+   "ZN_ret_15",
+   0.00315
+  ],
+  [
+   "d_week_open",
+   0.0031
+  ],
+  [
+   "vx_spread",
+   0.0031
+  ],
+  [
+   "d_pd_rth_high",
+   0.0031
+  ],
+  [
+   "vix_pct_252",
+   0.00308
+  ],
+  [
+   "d_sess_low",
+   0.00301
+  ],
+  [
+   "d_month_open",
+   0.00293
+  ],
+  [
+   "delta_5",
+   0.00292
+  ],
+  [
+   "ret_15_adr",
+   0.0029
+  ],
+  [
+   "d_pw_low",
+   0.00287
+  ],
+  [
+   "cot_nq_lev_chg",
+   0.00281
+  ],
+  [
+   "delta_60",
+   0.00272
+  ],
+  [
+   "d_sess_open",
+   0.00257
+  ],
+  [
+   "vix_chg1",
+   0.00256
+  ]
+ ]
+}
