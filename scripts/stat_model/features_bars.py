@@ -364,9 +364,9 @@ def f_cot(ev):
             g[f'{k}_pct'] = g[k].rolling(156, min_periods=52).apply(lambda x: (x[:-1] < x[-1]).mean(), raw=True)
         g['lev_chg'] = g.lev.diff()
         g['avail'] = pd.to_datetime(g.available_from_et)
-        g['asof'] = pd.to_datetime(g.as_of_date)
-        g = g.sort_values(['avail', 'asof'], kind='mergesort')
-        g = g[g.asof >= g.asof.cummax()]                                # S1 (Opus review): a stale backlog report never replaces a newer one
+        g['asof_dt'] = pd.to_datetime(g.as_of_date)
+        g = g.sort_values(['avail', 'asof_dt'], kind='mergesort')
+        g = g[g['asof_dt'] >= g['asof_dt'].cummax()]                              # S1 (Opus review): a stale backlog report never replaces a newer one
         m = pd.merge_asof(pd.DataFrame({'t': t.values, 'i': np.arange(len(t))}).sort_values('t'), g[['avail', 'lev', 'lev_pct', 'am_pct', 'dl_pct', 'lev_chg']],
                           left_on='t', right_on='avail', direction='backward').sort_values('i')
         for k in ('lev', 'lev_pct', 'am_pct', 'dl_pct', 'lev_chg'):
