@@ -22,10 +22,13 @@ for f in $(find "$D" -maxdepth 1 -mmin -360 \( -name 'NQ[HMUZ][0-9][0-9].scid' -
   b=$(basename "$f"); cp "$f" "$SM/snap/$b" && touch -d '10 minutes ago' "$SM/snap/$b"
   timeout 900 $PY -I scripts/stat_model/ingest_scid.py "$SM/snap/$b" | cut -c1-200 || echo "ingest $b FAILED"
 done
-# 2. rolls, events, v2 bar features (full rebuild: deterministic, causal)
+# 2. rolls, events, v2 bar features + NQ v3 bar/htf features (full rebuild: deterministic, causal)
 timeout 900 $PY -I scripts/stat_model/roll.py --root NQ --root ES --root ZN | cut -c1-200 || { echo "roll FAILED"; exit 1; }
 timeout 900 $PY scripts/stat_model/events.py --root NQ || { echo "events FAILED"; exit 1; }
 timeout 1800 $PY scripts/stat_model/features_bars.py --root NQ > /dev/null || { echo "features_bars FAILED"; exit 1; }
+timeout 600 $PY scripts/stat_model/features_v3_fix.py --root NQ | tail -1 || echo "v3 features_v3_fix NQ FAILED"
+timeout 600 $PY scripts/stat_model/halt_calendar.py --write --root NQ | head -1 || echo "v3 halt calendar NQ FAILED"
+timeout 1800 $PY scripts/stat_model/features_htf.py --root NQ | head -1 | cut -c1-200 || echo "v3 features_htf NQ FAILED"
 # 3. stat-model NQ tick store: rewrite the last 3 calendar days (evening ticks complete the previous day's file) and add any new ones
 FROM=$(date -d '3 days ago' +%F); TO=$(date +%F)
 timeout 1800 $PY scripts/msm/tick_store.py --sym NQ --contracts roll --from "$FROM" --to "$TO" --workers 3 --overwrite | tail -2
@@ -41,11 +44,10 @@ timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "
 if ls $SM/v3/forward/model_NQ_*_long.txt >/dev/null 2>&1; then
   timeout 900 $PY scripts/stat_model/events.py --root ES || echo "v3 events ES FAILED"
   timeout 1800 $PY scripts/stat_model/features_bars.py --root ES > /dev/null || echo "v3 features_bars ES FAILED"
+  timeout 600 $PY scripts/stat_model/features_v3_fix.py --root ES | tail -1 || echo "v3 features_v3_fix ES FAILED"
   timeout 1800 $PY scripts/msm/tick_store.py --sym ES --contracts roll --from "$FROM" --to "$TO" --workers 3 --overwrite | tail -1
-  for R in NQ ES; do
-    timeout 600 $PY scripts/stat_model/halt_calendar.py --write --root $R | head -1 || echo "v3 halt calendar $R FAILED"
-    timeout 1800 $PY scripts/stat_model/features_htf.py --root $R | head -1 | cut -c1-200 || echo "v3 features_htf $R FAILED"
-  done
+  timeout 600 $PY scripts/stat_model/halt_calendar.py --write --root ES | head -1 || echo "v3 halt calendar ES FAILED"
+  timeout 1800 $PY scripts/stat_model/features_htf.py --root ES | head -1 | cut -c1-200 || echo "v3 features_htf ES FAILED"
   for R in NQ ES; do
     [ -f "$SM/v3/forward/model_${R}_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model_v3.py --root $R || echo "v3 forward_model $R FAILED"
   done
