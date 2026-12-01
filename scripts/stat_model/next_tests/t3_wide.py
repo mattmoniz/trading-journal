@@ -21,6 +21,7 @@ sys.path.insert(0, HERE)
 import common as C  # noqa: E402
 
 TAG, W, H, LT = 't3', 0.80, 240, 'w080h240'
+SESSION = 'GLOBEX'                                                     # --rth switches to T3R (Addendum F): tag t3r, labels rth_w080h240
 PY = os.path.join(C.ROOT, 'scratch', '.venv', 'bin', 'python')
 
 
@@ -35,7 +36,7 @@ def precheck():
 
 def train(root, phase):
     cmd = [PY, os.path.join(C.ROOT, 'scripts', 'stat_model', 'train_v2.py'), '--root', root, '--phase', phase, '--tag', TAG, '--w', str(W),
-           '--h', str(H), '--labels-tag', LT]
+           '--h', str(H), '--labels-tag', LT, '--session', SESSION]
     r = subprocess.run(cmd, cwd=C.ROOT, capture_output=True, text=True)
     print(r.stdout[-1500:], r.stderr[-800:] if r.returncode else '')
     if r.returncode:
@@ -55,14 +56,21 @@ def summarise():
                exits_after_0930=int(after930.sum()), note='ES at 0.40/120 was read on the same price paths: not fresh',
                by_year=C.by_year(T, 'R_STRESS', group_col='fold'), primary_20d=C.mean_ci(T.R_STRESS, T.trade_date, block=20))
     sys.path.insert(0, os.path.dirname(HERE)); import train_v2 as V
+    if SESSION == 'RTH':
+        V.set_variant(TAG, w=W, h=H, session='RTH', labels_tag=LT)
     res['slices'] = C.slice_table(T, 'R_STRESS', V.load('ES')[1], '2019-12-14')          # Addendum E (reported only)
-    json.dump(res, open(os.path.join(C.OUT, 't3_wide_ES.json'), 'w'), indent=1, default=float)
-    C.write_series('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3, ES)', 'READ', T.trade_date, T.R_STRESS * C.mnq_usd_per_R(W), 'ES trades, STRESS, $ per MNQ-equivalent')
+    json.dump(res, open(os.path.join(C.OUT, 't3_wide_rth_ES.json' if SESSION == 'RTH' else 't3_wide_ES.json'), 'w'), indent=1, default=float)
+    C.write_series(TAG, f'v2 bigger moves 0.80 ADR / 240 min ({"T3R, RTH" if SESSION == "RTH" else "T3, Globex"}, ES)', 'READ', T.trade_date, T.R_STRESS * C.mnq_usd_per_R(W),
+                   'ES trades, STRESS, $ per MNQ-equivalent')
     print(json.dumps({k: res[k] for k in ('primary', 'halves', 'p_gateB', 'trades')}, default=float))
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('--precheck', action='store_true'); ap.add_argument('--run', action='store_true'); a = ap.parse_args()
+    global TAG, LT, SESSION
+    ap = argparse.ArgumentParser(); ap.add_argument('--precheck', action='store_true'); ap.add_argument('--run', action='store_true')
+    ap.add_argument('--rth', action='store_true', help='T3R (Addendum F): RTH events, labels_v2_<root>_rth_w080h240, tag t3r'); a = ap.parse_args()
+    if a.rth:
+        TAG, LT, SESSION = 't3r', 'rth_w080h240', 'RTH'
     if a.precheck:
         precheck()
     if a.run:

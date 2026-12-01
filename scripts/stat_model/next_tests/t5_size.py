@@ -82,16 +82,20 @@ def build_targets(root, ev):
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--root', required=True, choices=['ES', 'NQ']); ap.add_argument('--dry', action='store_true')
     ap.add_argument('--selftest', type=int, default=None, help='permute the target across events (no look, output t5_selftest_<root>.json)')
+    ap.add_argument('--session', choices=['GLOBEX', 'RTH'], default='GLOBEX', help='RTH = T5R (Addendum F): train_v2 RTH variant events + frozen RTH list')
     a = ap.parse_args()
+    if a.session == 'RTH':
+        V.set_variant('t5r', session='RTH', labels_tag='rth')         # events / feature list only; T5 reads no v2 labels
+    sfx = '_RTH' if a.session == 'RTH' else ''
     ev, F = V.load(a.root)
     cols = [c for c in F.columns if c not in V.EXCLUDE]
     if json.load(open(V.feature_list_path(a.root)))['columns'] != cols:
         sys.exit('v2 feature columns differ from the frozen list')
     fl = V.folds()
-    window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} Globex out-of-sample'
+    window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} {a.session} out-of-sample'
     look = None
     if not a.dry and a.selftest is None:
-        look = C.log_look('T5', f'C: next-120-min range / ADR20 forecast vs persistence + clock, {a.root}', window, tests=1 if a.root == 'ES' else 0)
+        look = C.log_look('T5R' if sfx else 'T5', f'C: next-120-min range / ADR20 forecast vs a strong baseline, {a.root} {a.session}', window, tests=1 if a.root == 'ES' else 0)
     Y = build_targets(a.root, ev)
     D = F.merge(Y, on='eid', how='inner')
     ok = np.isfinite(D.y) & np.isfinite(D.x1) & np.isfinite(D.x2)
@@ -161,8 +165,8 @@ def main():
     res['decay'] = dict(slope_rel_mse_per_year=float(np.polyfit(np.arange(len(vals)) - (len(vals) - 1) / 2, vals, 1)[0]) if len(vals) >= 3 else None)
     os.makedirs(C.OUT, exist_ok=True)
     if a.selftest is None:
-        Q.to_parquet(os.path.join(C.OUT, f't5_preds_{a.root}.parquet'), index=False)
-    p = os.path.join(C.OUT, f't5_size_{a.root}.json' if a.selftest is None else f't5_selftest_{a.root}.json')
+        Q.to_parquet(os.path.join(C.OUT, f't5_preds_{a.root}{sfx}.parquet'), index=False)
+    p = os.path.join(C.OUT, f't5_size_{a.root}{sfx}.json' if a.selftest is None else f't5_selftest_{a.root}{sfx}.json')
     json.dump(res, open(p, 'w'), indent=1, default=float)
     print('wrote', p, 'look', look)
 

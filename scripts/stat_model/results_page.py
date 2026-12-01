@@ -108,7 +108,7 @@ def _cum_weekly(dates, vals):
 # v1 = its own usd_today; v2 and its variants = R x width x NQ's 250-session ADR x $2. A test not run yet is a disabled chip with the reason.
 NEXT_TESTS = [('t2_ES_05', 'v2 ES top 5% only (T2, descriptive)', 230), ('t2_ES_10', 'v2 ES top 10% only (T2, descriptive)', 230),
               ('t2_NQ_05', 'v2 NQ top 5% only (T2, descriptive)', 230), ('t2_NQ_10', 'v2 NQ top 10% only (T2, descriptive)', 230),
-              ('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3)', 231), ('t6', 'v2 + how today went (T6)', 234), ('t7', 'v2 minus one input group (T7)', 235),
+              ('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3, Globex)', 231), ('t3r', 'v2 bigger moves 0.80 ADR / 240 min (T3R, RTH)', 231), ('t6', 'v2 + how today went (T6)', 234), ('t7', 'v2 minus one input group (T7)', 235),
               ('t8', 'v2 on RTH (T8)', 236)]
 
 

@@ -259,3 +259,20 @@ is reported beside T1's switch test and T3's primary; T1 reports its primary spl
 T4 reports fill rates and the filled-only stratified difference and a monthly table; T3's precheck logs a tests=0 look; train_v2 refuses a
 tagged non-v2 shape without `--labels-tag` and refuses to re-freeze the v2 list; slice tables assert eid / decision alignment; T7 reports the
 paired mean-R change (single seed); the T7 group map and selection files are force-added to git (scratch/ is ignored).
+
+## Addendum F (2026-12-01 ~10:20 ET, user, before any RTH outcome was read): BOTH sessions for every model test; no setup-dependent tests
+
+User: "why are we only looking at Globex and not RTH? ... I want this model to consider both" and "why are we looking at setups? I want the market
+to dictate when this thing fires, not my setups." (CLAUDE.md hr-002: every new signal is evaluated for RTH AND Globex.)
+- The stat model fires from the MARKET only (its own CUSUM events + score); no further test in this family uses setup fires. T4 (the only
+  setup-dependent test) is read and closed (NOT SHOWN).
+- RTH arms, each built exactly as its Globex arm with train_v2's RTH variant mode (decisions 09:35-14:00 ET, labels capped at the actual RTH close,
+  RTH slippage, its own frozen RTH feature list from T8's --freeze, ET-hour Gate A, 3-year burn-in):
+  - **T8** v2 on RTH (already registered; runs next).
+  - **T5R** the move-size forecast on RTH events (same target / baselines / criteria as T5; ES primary; DM-HAC p).
+  - **T3R** bigger moves on RTH: W 0.80 ADR20, H 240 min capped at the actual close (in practice hold toward the close), blind labels
+    `labels_v2_<root>_rth_w080h240.parquet`; ES primary as T3.
+  - T2-style stricter fire rates on RTH are reported descriptively from T8's retrain (out of the family, like T2).
+- Holm family grows to m = 8 (T1, T3, T3R, T4, T5, T5R, T7, T8); keys `t3_wide_rth_ES.json: primary.p`, `t5_size_ES_RTH.json: primary.p`.
+  Already-read T1 / T4 / T5 results are re-adjusted at m = 8 (T5's p < 0.0001 is unaffected).
+- The comparison chart shows each model's Globex and RTH lines separately.
