@@ -15,6 +15,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import labels as LB  # noqa: E402  (store path, TICK, MAX_ENTRY_GAP_S, cost_pts)
+import halt_calendar as HC  # noqa: E402  (v3 ALL mode: the ONE halt rule, docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md 7 H)
 from labels import store, fills  # noqa: E402
 from fire_sim import simulate_fire_anchored  # noqa: E402
 
@@ -54,12 +55,20 @@ def label_session(args):
     open_us = store.session_open_utc_us(d)
     t_close = (store.session_close_utc_us(d) - open_us) / 1e6
     rth = session == 'RTH'
+    allh = session == 'ALL'
     if rth:
         t_close = rth_close_s(d, open_us, sec)
+    if allh:
+        caps = HC.halt_caps_s(d, open_us, sec)
+        s930, s1600 = HC._et_s(d, 9, 30, open_us), HC._et_s(d, 16, 0, open_us)
     rows = []
     for r in ev.itertuples():
         t_dec = (r.decision_ts.value // 1000 - open_us) / 1e6
         dist = round(w_adr * r.adr20 / fills.TICK) * fills.TICK
+        if allh:                                          # v3: cut at the FIRST halt after the decision (16:15 pre-2021-06-28, early close, session end)
+            t_close = HC.first_cap_after(caps, t_dec)
+            if t_close is None:
+                continue
         if t_dec >= t_close:
             continue
         for bname, band in GROSS.items():
@@ -68,11 +77,18 @@ def label_session(args):
             if ie >= len(sec) or sec[ie] - t_ent > LB.MAX_ENTRY_GAP_S:
                 continue
             for side in (1, -1):
-                out = simulate_fire_anchored(sec, px, t_dec, min(t_close, t_dec + 60.0 * h_min), side, dist, dist, band, rth=rth)
+                rth_e = (s930 <= t_ent < s1600) if allh else rth          # gross labels: slippage 0, so this only records the band
+                # fire_sim's time exit trades at the FIRST tick at/after t_end; at a halt that is the reopen print (a gap fill, 7 H). In ALL mode
+                # t_end = the cap - 1 s = the last trade before the halt, so a halt-capped label exits on that trade (fire_sim itself unchanged).
+                t_end = min(t_close - 1.0, t_dec + 60.0 * h_min) if allh else min(t_close, t_dec + 60.0 * h_min)
+                out = simulate_fire_anchored(sec, px, t_dec, t_end, side, dist, dist, band, rth=rth_e)
                 if not out['filled']:
                     continue
-                rows.append((r.eid, side, bname, out['outcome'], side * (out['exit'] - out['entry']),
-                             open_us + round(out['t_entry'] * 1e6), open_us + round(out['t_exit'] * 1e6), out['mfe_pts'], out['mae_pts']))
+                row = (r.eid, side, bname, out['outcome'], side * (out['exit'] - out['entry']),
+                       open_us + round(out['t_entry'] * 1e6), open_us + round(out['t_exit'] * 1e6), out['mfe_pts'], out['mae_pts'])
+                if allh:                                  # S8: entry slip by the fill's time, exit slip by the exit's time (read time); the cap used (7 H)
+                    row += (bool(s930 <= out['t_entry'] < s1600), bool(s930 <= out['t_exit'] < s1600), open_us + round(t_close * 1e6))
+                rows.append(row)
     return d, rows
 
 
@@ -80,7 +96,8 @@ def build(root, workers, dates=None, tag=None, w=W_ADR, h=H_MIN, session='GLOBEX
     shape = {'w': w, 'h': h, 'session': session, 'sym': root}
     ev = pd.read_parquet(os.path.join(LB.SM, f'events_{root}.parquet'))
     ev['eid'] = np.arange(len(ev))
-    ev = ev[ev.session == session]
+    if session != 'ALL':
+        ev = ev[ev.session == session]
     ev['d'] = ev.trade_date.dt.strftime('%Y-%m-%d')
     if dates:
         ev = ev[ev.d.isin(dates)]
@@ -90,7 +107,8 @@ def build(root, workers, dates=None, tag=None, w=W_ADR, h=H_MIN, session='GLOBEX
             (missing.append(d) if rows is None else out.extend(rows))
             if n % 300 == 0:
                 print(n, 'sessions', flush=True)
-    L = pd.DataFrame(out, columns=['eid', 'side', 'band', 'outcome', 'gross_pts', 't_entry_us', 't_exit_us', 'mfe_pts', 'mae_pts'])
+    cols = ['eid', 'side', 'band', 'outcome', 'gross_pts', 't_entry_us', 't_exit_us', 'mfe_pts', 'mae_pts']
+    L = pd.DataFrame(out, columns=cols + (['rth_entry', 'rth_exit', 'cap_us'] if session == 'ALL' else []))
     for c, t in (('eid', 'int32'), ('side', 'int8'), ('gross_pts', 'float32'), ('mfe_pts', 'float32'), ('mae_pts', 'float32')):
         L[c] = L[c].astype(t)
     if tag:                                                          # tagged files carry their shape; train_v2 asserts it (M6)
@@ -108,7 +126,8 @@ if __name__ == '__main__':
     ap.add_argument('--w-adr', type=float, default=None, help='bracket width in ADR20 (default 0.40 = v2); with --h-min and --tag for other shapes')
     ap.add_argument('--h-min', type=int, default=None, help='time barrier in minutes (default 120 = v2)')
     ap.add_argument('--tag', default=None, help='output labels_v2_<root>_<tag>.parquet (required when the shape differs from v2)')
-    ap.add_argument('--session', choices=['GLOBEX', 'RTH'], default='GLOBEX', help='RTH (T8): RTH events, cap at the actual RTH close, RTH slippage')
+    ap.add_argument('--session', choices=['GLOBEX', 'RTH', 'ALL'], default='GLOBEX',
+                    help='RTH (T8): RTH events, cap at the actual RTH close; ALL (v3): every event, cut at the first halt (halt_calendar.py)')
     a = ap.parse_args()
     if (a.w_adr is not None or a.h_min is not None or a.session != 'GLOBEX') and not a.tag:
         sys.exit('a non-v2 shape needs --tag (never overwrite labels_v2_<root>.parquet)')
