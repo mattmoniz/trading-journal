@@ -41,7 +41,11 @@ def rth_close_s(d, open_us, sec):
 
 
 def label_session(args):
-    d, ev, shape = args                                   # shape in the task tuple (Amendment 1 M6: never module globals)
+    if len(args) == 2:                                    # the v2 forward shadow's call (forward_shadow.py: LV.SYM = 'NQ'; label_session((d, evd))): v2's shape
+        d, ev = args
+        shape = {'w': W_ADR, 'h': H_MIN, 'session': 'GLOBEX', 'sym': SYM}
+    else:
+        d, ev, shape = args                               # shape in the task tuple (Amendment 1 M6: never module globals)
     w_adr, h_min, session = shape['w'], shape['h'], shape['session']
     s = store.load_session(d, shape['sym'])
     if s is None or len(s) == 0:

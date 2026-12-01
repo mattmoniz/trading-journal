@@ -149,18 +149,39 @@ def mnq_usd_per_R(w):
     return float(w) * _NQ_ADR * 2.0
 
 
-def by_year(df, col, date_col='trade_date', units=None):
-    """Addendum D: mean of `col` per calendar year (unit-weighted if `units` names a column) and the OLS slope on the year index (decay check)."""
-    d = df.copy(); d['_y'] = pd.to_datetime(d[date_col]).dt.year
+def by_year(df, col, date_col='trade_date', units=None, group_col=None, min_n=20, n=2000, seed=SEED, block=BLOCK):
+    """Addendum D (reported only): mean of `col` per test year (group_col, e.g. 'fold'; else calendar year), groups with < min_n rows (units)
+    skipped, and the OLS slope of the yearly means on the year index with a moving-block bootstrap over days (Amendment-1 code review MF4).
+    fading = the 90% UPPER bound of the slope is below 0."""
+    d = df.copy()
+    d['_g'] = d[group_col].astype(str) if group_col else pd.to_datetime(d[date_col]).dt.year.astype(str)
+    d['_day'] = pd.to_datetime(d[date_col]).dt.strftime('%Y-%m-%d')
     if units:
-        d = d.groupby(units).agg(v=(col, 'mean'), _y=('_y', 'first'))
+        d = d.groupby(units).agg(v=(col, 'mean'), _g=('_g', 'first'), _day=('_day', 'first')).reset_index(drop=True)
     else:
-        d = d.rename(columns={col: 'v'})
-    t = d.groupby('_y').v.agg(['mean', 'size'])
-    years = t.index.to_numpy(float)
-    slope = float(np.polyfit(years - years.mean(), t['mean'].to_numpy(), 1)[0]) if len(t) >= 3 else np.nan
-    return dict(by_year={int(k): dict(mean=float(r['mean']), n=int(r['size'])) for k, r in t.iterrows()}, slope_per_year=slope,
-                fading=bool(np.isfinite(slope) and slope < 0))
+        d = d.rename(columns={col: 'v'})[['v', '_g', '_day']]
+    d = d.dropna(subset=['v'])
+    cnt = d.groupby('_g').size(); keep = sorted(cnt[cnt >= min_n].index)
+    d = d[d._g.isin(keep)]
+    out = dict(by_year={g: dict(mean=float(d[d._g == g].v.mean()), n=int((d._g == g).sum())) for g in keep}, years=len(keep))
+    if len(keep) < 3:
+        return dict(out, slope_per_year=None, fading=False, note='fewer than 3 years with >= %d rows' % min_n)
+    days = np.array(sorted(d._day.unique())); di = {x: i for i, x in enumerate(days)}; gi = {g: i for i, g in enumerate(keep)}
+    S = np.zeros((len(keep), len(days))); N = np.zeros_like(S)
+    np.add.at(S, (d._g.map(gi).to_numpy(), d._day.map(di).to_numpy()), d.v.to_numpy()); np.add.at(N, (d._g.map(gi).to_numpy(), d._day.map(di).to_numpy()), 1)
+    x = np.arange(len(keep)) - (len(keep) - 1) / 2
+
+    def slope(s_, n_):
+        with np.errstate(invalid='ignore', divide='ignore'):
+            m = s_ / n_
+        ok = np.isfinite(m)
+        return float(np.polyfit(x[ok], m[ok], 1)[0]) if ok.sum() >= 3 else np.nan
+    obs = slope(S.sum(1), N.sum(1))
+    idx = _block_index(len(days), n, block, np.random.default_rng(seed))
+    boots = np.array([slope(S[:, r].sum(1), N[:, r].sum(1)) for r in idx]); boots = boots[np.isfinite(boots)]
+    hi90 = float(np.quantile(boots, 0.90)) if len(boots) else np.nan
+    return dict(out, slope_per_year=obs, slope_hi90=hi90, slope_lo90=float(np.quantile(boots, 0.10)) if len(boots) else np.nan,
+                fading=bool(np.isfinite(hi90) and hi90 < 0))
 
 
 def bh_q(pvals):
@@ -182,6 +203,11 @@ def slice_table(T, col, F=None, train_end=None, date_col='trade_date', ts_col='d
     dims = {'hour_et': ts.dt.hour.to_numpy(), 'dow': dt.dt.day_name().str.slice(0, 3).to_numpy(),
             'week_of_month': np.minimum((dt.dt.day.to_numpy() - 1) // 7 + 1, 4), 'month': dt.dt.month.to_numpy()}
     if F is not None and 'eid' in d.columns:
+        Fd = F.set_index('eid').decision_ts.reindex(d.eid)
+        td = pd.to_datetime(d[ts_col]); td = td.dt.tz_convert('UTC') if td.dt.tz is not None else td.dt.tz_localize('UTC')
+        ok = Fd.notna().to_numpy()
+        if ok.sum() == 0 or (Fd[ok].dt.tz_convert('UTC').to_numpy() != td[ok].to_numpy()).any() or ok.mean() < 0.95:
+            raise ValueError('slice_table: T.eid does not match F (wrong root or variant): eid / decision_ts misaligned')
         for c in ('rv_60', 'vb_speed_5_20', 'rvol_60'):
             if c in F.columns:
                 x = F.set_index('eid')[c].reindex(d.eid).to_numpy()
