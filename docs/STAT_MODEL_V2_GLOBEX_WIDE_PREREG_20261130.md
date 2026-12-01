@@ -113,3 +113,93 @@ Out-of-sample ES Globex trades, scored per band in net R at ES's own ADR_COST.
 ## 7. Review
 
 Opus xhigh critiques this prereg before the DRY and before the ES look (hr-031). Its must-fix items are applied, or rebutted in an amendment, before freezing.
+
+## Revision 1 (2026-12-01 ~01:30 ET, BEFORE the DRY batch and before any ES label is read): the Opus xhigh critique's MUST-FIX applied
+
+Critique: `scratch/.../opus_critique_v2_prereg.md` (7 MUST-FIX, 9 SHOULD-FIX, a 26-row subtle-decisions table). My own first DRY (shuffle, and a +0.03 plant, 01:15) had already shown the problem independently: early stopping kept 1-61 trees, and the model fired about 30 times a year. Where this section conflicts with sections 1-7, **this section wins.**
+
+### MF1: model and firing
+
+- **Trees:** 400, fixed. No early stopping.
+- **Score:** s = (pred_long - pred_short) / 2. Side = sign(s).
+- **Firing:** an event fires when |s| is at or above the 0.85 quantile (r = 0.15) of |s| over a trailing window, then the one-position rule applies. No label is used.
+  - **Trailing window:** every Globex event of the 60 sessions before the current session, plus the earlier events of the current session, all scored by the SAME fold model.
+  - **Fold start:** the window reaches back into the last 60 training sessions.
+  - **Minimum:** at least 200 events in the window, otherwise no fire.
+- **Rates:** realised rates are reported, never tuned.
+
+### MF2: what the firing rate means
+
+Share r = 0.15 of events cross the threshold. After the one-position rule, expect about 200-300 trades per year, about 1,500-2,100 out-of-sample trades in total. Crossings are not trades.
+
+### MF3: gates (replaces section 5's gates; the look logs tests = 2)
+
+Both gates must hold, on the STRESS band.
+
+1. **Gate A: ranking skill on every out-of-sample ES Globex event, one-sided p < 0.05.**
+   - Rank s, and the realised STRESS gross long R, within each (calendar month x ET hour) cell, as percentile ranks.
+   - Subtract each cell's mean rank: a_i, b_i.
+   - IC = sum(a_i x b_i) / sqrt(sum a^2 x sum b^2).
+   - p: take the per-session contributions x_d, centre them, and resample in 5-day blocks (10,000 times, seed 20261130). p = (1 + #{boot mean >= IC}) / 10,001.
+2. **Gate B: the trade rule realises it, one-sided p < 0.10.**
+   - Fired trades: mean(R_trade - R_random_hour) > 0.
+   - R_random_hour is the mean STRESS net R of 200 random events from the same calendar month, ET hour and side.
+   - Day-block bootstrap of the daily sums (5-day blocks, 10,000 resamples).
+
+**Reported, not gating:**
+- the flipped trade (a duplicate of gate 1 with symmetric fill-anchored barriers, correlation -0.998) and same-day random
+- the within-session and pooled IC
+- deciles of |s| on all events
+- crossings and trades by fold
+- hour buckets, long / short, per year, both bands
+- the historical-cost R
+
+### MF4: DRY (NQ only, the same `train_v2.py` path, only the label source switched)
+
+- **Shuffle:** NQ v2 Globex labels move between sessions in 5-day blocks, with both sides of an event together.
+- **Plant (symmetric):** +a R to the side chosen by sign(delta_15), -a R to the other side. Events with delta_15 = 0 or NaN get no plant.
+- **Runs:**
+  - 10 null shuffles (seeds 1-10)
+  - 5 runs at a = 0.03 (seeds 11-15)
+  - 5 runs at a = 0.015 (seeds 16-20)
+- **Accept the pipeline only if:**
+  - PASS (both gates) in at most 2 of the 10 null runs (P(3 or more | alpha 0.05) = 1.2%, cv-120)
+  - AND PASS in at least 4 of the 5 runs at a = 0.03
+- **Boundary:** a = 0.015 is reported as the detection boundary.
+- **No re-tuning:** never raise a after a miss. If the DRY fails, the ES look does not happen; a design change comes first, as a new revision.
+
+### MF5: order
+
+1. DRY accepted and recorded here.
+2. ES feature list frozen (`train_v2.py --root ES --freeze`). The git commit of `scripts/stat_model/` and `scripts/msm/fire_sim.py` goes into the look payload.
+3. ONE ES look.
+4. `recordClaim()` with the result and the next step.
+5. Only then the NQ description.
+
+No ES re-run: a later fix is a new, reported look, and the first result stays on record.
+
+### MF6: section 6 (NQ forward shadow, only if ES passes), replaced
+
+- **What runs:** the NQ v2 model, retrained each Dec 14, scored live by a sidecar on the same code after a parity test. No orders.
+- **Bands:** LIVE band once the sidecar's own lag is measured, STRESS until then.
+- **Kill check:** stop at 100 trades if mean net R < -0.10 (about a 7% false-kill rate).
+- **Full read at 2 years:**
+  - (i) forward Gate A IC > 0 at p < 0.05 (powered for IC >= 0.035), AND
+  - (ii) the 90% lower bound of mean net R > -0.03.
+- **Plainly:** forward P&L cannot confirm a ~0.02 R edge on one instrument (that would need about 5,000 trades). The forward read shows whether the skill persists and rules out a disaster. It is longer than the six-week Sim1 cap, which does not bind because it places no orders.
+
+### MF7: next-step tree
+
+| ES result | Next step |
+|---|---|
+| A and B pass | NQ forward shadow (MF6) |
+| A passes, B fails | The skill is real but the trade rule does not realise it: a new prereg on the trade rule, judged on forward days only |
+| B passes alone | Parked: a trade-rule result without ranking skill is not trusted |
+| Both fail | The NQ lead is parked as NQ-specific (co-025: parked, not retired). Next step: a one-year, no-order NQ forward IC read |
+
+The claim must say that ES and NQ trade the same nights and that the ES model uses NQ features. An ES result therefore rules out NQ-specific quirks, not lucky nights.
+
+### SHOULD-FIX applied
+
+- **ES costs:** 1 MES ($5 per point, $2 round trip assumed; MES is not in `instruments.js`, hr-005). ES net R is reported, never gated.
+- **Population:** decision times 16:00-17:00 ET are dropped (cv-058; their labels are truncated).

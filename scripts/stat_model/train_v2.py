@@ -27,11 +27,13 @@ FAMILY = 'stat_edge_model_v2_20261130'
 FREEZE = pd.Timestamp('2026-11-30')
 W = 0.40
 FIRST_TEST = 2019                       # first test window 2019-12-14 .. 2020-12-13: >= 3 years of training (burn-in, Opus item 7)
-TRADES_PER_YEAR = 150
+FIRE_RATE = 0.15                        # MF1/MF2 (Opus v2 critique): fire on the top 15% of |s| over the trailing 60 sessions of the same model
+TRAIL_SESSIONS = 60
+POINT_USD = {'NQ': 2.0, 'ES': 5.0}      # 1 MNQ / 1 MES (ES net R is reported only; MES is not in server/config/instruments.js, hr-005)
 SEED = 20261130
 N_RANDOM = 200
 LGB = dict(objective='regression', learning_rate=0.03, num_leaves=15, min_child_samples=300, subsample=0.7, subsample_freq=1,
-           colsample_bytree=0.7, reg_lambda=5.0, n_estimators=800, random_state=SEED, verbose=-1, n_jobs=6)
+           colsample_bytree=0.7, reg_lambda=5.0, n_estimators=400, random_state=SEED, verbose=-1, n_jobs=6)   # MF1: fixed 400, no early stopping
 EXCLUDE = {'eid', 'decision_ts', 'trade_date', 'session', 'adr20', 'vx_front', 'vx_second'}
 BANDS = {'STRESS': fills.STRESS, 'REALISTIC': fills.REALISTIC}
 
@@ -57,7 +59,9 @@ def load(root):
     fb['eid'] = ev.eid.values
     ft = pd.read_parquet(os.path.join(SM, f'features_ticks_{root}.parquet'))
     F = fb.merge(ft, on='eid', how='left')
-    F = F[(F.session == 'GLOBEX') & (F.trade_date <= FREEZE)].reset_index(drop=True)
+    em = F.decision_ts.dt.tz_convert('America/New_York')
+    em = em.dt.hour * 60 + em.dt.minute
+    F = F[(F.session == 'GLOBEX') & (F.trade_date <= FREEZE) & ~((em >= 960) & (em < 1020)).to_numpy()].reset_index(drop=True)   # no 16:00-17:00 (cv-058)
     return ev, F
 
 
@@ -66,7 +70,7 @@ def adr_cost(ev):
     return float(a.iloc[-250:].median())                                 # M2: 250-session median, not the last 20
 
 
-def load_labels(root, ev, adr_c):
+def load_labels(root, ev, adr_c, point_usd=2.0):
     L = pd.read_parquet(os.path.join(SM, f'labels_v2_{root}.parquet'))
     L = L.merge(ev[['eid', 'adr20', 'trade_date', 'decision_ts']], on='eid', how='inner')
     L = L[L.trade_date <= FREEZE].reset_index(drop=True)
@@ -75,7 +79,7 @@ def load_labels(root, ev, adr_c):
     c = np.zeros(len(L))
     for b, band in BANDS.items():
         m = (L.band == b).to_numpy()
-        c[m] = LB.cost_pts(L.outcome.to_numpy()[m], False, band)
+        c[m] = LB.cost_pts(L.outcome.to_numpy()[m], False, band) - fills.COMMISSION_RT / 2.0 + fills.COMMISSION_RT / point_usd   # commission in this root's points
     L['R'] = L.R_gross - c / (W * adr_c)                                   # net R at the 250-session ADR (primary)
     L['R_hist'] = (L.gross_pts.astype(float) - c) / width
     return L
@@ -113,7 +117,7 @@ def shuffle_labels(L, F, plant=0.0, seed=SEED):
     if plant:
         d15 = F.set_index('eid').delta_15
         fav = np.sign(d15.reindex(X.eid).to_numpy())
-        add = plant * (fav == X.side.to_numpy())
+        add = plant * np.where(fav == X.side.to_numpy(), 1.0, -1.0) * (fav != 0)     # MF4: symmetric (+a favoured side, -a the other)
         X['R_gross'] = X.R_gross + add
         X['R'] = X.R + add
         X['R_hist'] = X.R_hist + add
@@ -131,44 +135,14 @@ def log_look(root, phase, window):
 
 
 # ---------- fitting ----------
-def fit_side(X, y, w, t_dec, t_exit):
-    """LightGBM with early stopping on the last 20% (by decision time) of the training rows; training rows whose label ends at or after the
-    validation start are purged. Returns (model, best_iteration)."""
-    import lightgbm as lgb
-    cut = np.quantile(t_dec, 0.8)
-    va = t_dec >= cut
-    tr = (~va) & (t_exit < cut)
-    m = lgb.LGBMRegressor(**LGB).fit(X[tr], y[tr], sample_weight=w[tr], eval_set=[(X[va], y[va])], eval_sample_weight=[w[va]],
-                                     callbacks=[lgb.early_stopping(50, verbose=False)])
-    return m, max(1, int(m.best_iteration_ or LGB['n_estimators']))
-
-
-def oof_threshold(Xs, ys, ws, t_dec, t_exit, n_iter, q):
-    """S3: the q-quantile of out-of-fold predictions of max(long, short) over the training window: 4 contiguous time blocks, each predicted by
-    models trained on the other blocks with labels overlapping the block purged."""
-    import lightgbm as lgb
-    edges = np.quantile(t_dec, [0, 0.25, 0.5, 0.75, 1.0])
-    best = np.full(len(t_dec), -np.inf)
-    for k in range(4):
-        lo, hi = edges[k], edges[k + 1]
-        blk = (t_dec >= lo) & ((t_dec < hi) if k < 3 else (t_dec <= hi))
-        tr = ~blk & ((t_exit < lo) | (t_dec > hi))
-        for s in (1, -1):
-            p = dict(LGB, n_estimators=n_iter[s])
-            m = lgb.LGBMRegressor(**p).fit(Xs[s][tr], ys[s][tr], sample_weight=ws[s][tr])
-            best[blk] = np.maximum(best[blk], m.predict(Xs[s][blk]))
-    return float(np.quantile(best[np.isfinite(best)], q))
-
-
 def run_folds(F, L, cols, wts):
-    """Out-of-sample predictions (long and short) for every Globex test event, plus the fold threshold."""
+    """Out-of-sample s = (pred_long - pred_short) / 2 for every test event, plus the same fold model's scores on the last TRAIL_SESSIONS training
+    sessions (warm-up for the rolling firing threshold, MF1). Purge on label end, one-session embargo, fixed 400 trees per side."""
+    import lightgbm as lgb
     t_dec_all = F.decision_ts.dt.tz_convert('UTC').dt.as_unit('us').astype('int64').to_numpy()
-    lab = {s: L[(L.band == 'STRESS') & (L.side == s)].set_index('eid') for s in (1, -1)}
-    pred = {1: np.full(len(F), np.nan), -1: np.full(len(F), np.nan)}
-    thr = np.full(len(F), np.nan)
-    fold_of = np.empty(len(F), dtype=object)
-    imp = []
+    lab = {s_: L[(L.band == 'STRESS') & (L.side == s_)].set_index('eid') for s_ in (1, -1)}
     sessions = np.array(sorted(F.trade_date.unique()))
+    parts, imp = [], []
     for name, s0, e0 in folds():
         i_s = int(np.searchsorted(sessions, np.datetime64(s0), side='left'))
         if i_s == 0:
@@ -176,31 +150,38 @@ def run_folds(F, L, cols, wts):
         emb = sessions[i_s - 1]
         s_us = int(pd.Timestamp(s0).tz_localize('America/New_York').tz_convert('UTC').value // 1000) - 6 * 3600 * 1_000_000
         te = ((F.trade_date >= s0) & (F.trade_date <= e0)).to_numpy()
+        warm = ((F.trade_date >= sessions[max(0, i_s - 1 - TRAIL_SESSIONS)]) & (F.trade_date < emb)).to_numpy()
         if not te.any():
             continue
-        Xs, ys, ws, tds, txs, its, models = {}, {}, {}, {}, {}, {}, {}
-        for s in (1, -1):
-            ok = F.eid.isin(lab[s].index).to_numpy() & (F.trade_date < emb).to_numpy()
-            ex = lab[s].reindex(F.eid).t_exit_us.to_numpy()
+        pr = {}
+        for sd in (1, -1):
+            ok = F.eid.isin(lab[sd].index).to_numpy() & (F.trade_date < emb).to_numpy()
+            ex = lab[sd].reindex(F.eid).t_exit_us.to_numpy()
             ok &= ex < s_us
-            Xs[s], ys[s] = F.loc[ok, cols].reset_index(drop=True), lab[s].reindex(F.eid[ok]).R_gross.to_numpy()
-            ws[s], tds[s], txs[s] = wts[s].reindex(F.eid[ok]).to_numpy(), t_dec_all[ok], ex[ok]
-            models[s], its[s] = fit_side(Xs[s], ys[s], ws[s], tds[s], txs[s])
-            pred[s][te] = models[s].predict(F.loc[te, cols])
-            for c, g in zip(cols, models[s].booster_.feature_importance('gain')):
-                imp.append((name, s, c, float(g)))
-        # threshold on the common training rows (events with both sides labelled)
-        common = np.intersect1d(tds[1], tds[-1])
-        sel = {s: np.isin(tds[s], common) for s in (1, -1)}
-        n_years = len(np.unique(F.trade_date[(F.trade_date < emb).to_numpy()])) / 252
-        q = 1 - TRADES_PER_YEAR / (len(common) / max(n_years, 1e-9))
-        thr[te] = oof_threshold({s: Xs[s][sel[s]].reset_index(drop=True) for s in (1, -1)}, {s: ys[s][sel[s]] for s in (1, -1)},
-                                {s: ws[s][sel[s]] for s in (1, -1)}, tds[1][sel[1]], np.maximum(txs[1][sel[1]], txs[-1][sel[-1]]), its, q)
-        fold_of[te] = name
-        print(f'  fold {name}: train {len(common)} events ({n_years:.1f} y), q {q:.4f}, iters L{its[1]} S{its[-1]}, test {int(te.sum())}', flush=True)
-    P = F[['eid', 'trade_date', 'decision_ts']].copy()
-    P['pred_long'], P['pred_short'], P['thr'], P['fold'] = pred[1], pred[-1], thr, fold_of
-    return P[P.fold.notna()].reset_index(drop=True), pd.DataFrame(imp, columns=['fold', 'side', 'feature', 'gain'])
+            m = lgb.LGBMRegressor(**LGB).fit(F.loc[ok, cols], lab[sd].reindex(F.eid[ok]).R_gross.to_numpy(), sample_weight=wts[sd].reindex(F.eid[ok]).to_numpy())
+            pr[sd] = m.predict(F.loc[te | warm, cols])
+            for c, g in zip(cols, m.booster_.feature_importance('gain')):
+                imp.append((name, sd, c, float(g)))
+        Q = F.loc[te | warm, ['eid', 'trade_date', 'decision_ts']].copy()
+        Q['pred_long'], Q['pred_short'] = pr[1], pr[-1]
+        Q['s'] = (Q.pred_long - Q.pred_short) / 2.0
+        Q['fold'], Q['is_test'] = name, te[te | warm]
+        Q['thr'] = rolling_threshold(Q, sessions)
+        parts.append(Q[Q.is_test])
+        print(f'  fold {name}: train {int(ok.sum())} events, test {int(te.sum())}, crossings {int((Q[Q.is_test].s.abs() >= Q[Q.is_test].thr).sum())}', flush=True)
+    P = pd.concat(parts, ignore_index=True)
+    return P, pd.DataFrame(imp, columns=['fold', 'side', 'feature', 'gain'])
+
+
+def rolling_threshold(Q, sessions):
+    """For each event: the (1 - FIRE_RATE) quantile of |s| over the trailing TRAIL_SESSIONS sessions plus the earlier events of its own session,
+    all scored by the same fold model (warm-up = the last training sessions). Uses no label."""
+    Q = Q.sort_values('decision_ts')
+    a = Q.s.abs().to_numpy()
+    sidx = np.searchsorted(np.asarray(sessions, dtype='datetime64[ns]'), Q.trade_date.to_numpy().astype('datetime64[ns]'))
+    lo = np.searchsorted(sidx, sidx - TRAIL_SESSIONS, side='left')
+    thr = np.array([np.quantile(a[lo[i]:i], 1 - FIRE_RATE) if i - lo[i] >= 200 else np.nan for i in range(len(a))])
+    return pd.Series(thr, index=Q.index)                       # aligned by index on assignment
 
 
 # ---------- firing, baselines, gates ----------
@@ -208,12 +189,12 @@ def fire(P, L):
     """At each event the side with the higher prediction is the candidate; it fires if >= the fold threshold; one position at a time (Globex only)."""
     S = L[L.band == 'STRESS'].set_index(['eid', 'side'])
     P = P.sort_values('decision_ts').reset_index(drop=True)
-    side = np.where(P.pred_long >= P.pred_short, 1, -1)
-    best = np.maximum(P.pred_long, P.pred_short).to_numpy()
+    side = np.where(P.s >= 0, 1, -1)
+    best = P.s.abs().to_numpy()
     dec = P.decision_ts.dt.tz_convert('UTC').dt.as_unit('us').astype('int64').to_numpy()
     rows, busy = [], -1
     for i in range(len(P)):
-        if dec[i] < busy or not best[i] >= P.thr.iat[i]:
+        if dec[i] < busy or not best[i] >= P.thr.iat[i]:      # NaN threshold (too little history) never fires
             continue
         k = (int(P.eid.iat[i]), int(side[i]))
         if k not in S.index:
@@ -262,19 +243,43 @@ def block_p(T, col_a, col_b, n=10000, block=5, seed=SEED):
     return float((np.sum(boots >= d.mean()) + 1) / (n + 1))
 
 
+def rank_ic(P, L, cells, n=10000, block=5, seed=SEED):
+    """Gate A (MF3): rank IC of s vs STRESS GROSS long R over ALL out-of-sample events, ranks taken and demeaned within `cells`; one-sided p from a
+    5-day block bootstrap of per-session contributions (the Opus v2 critique's calibrated statistic, scratchpad opus_v2/b6_rates_ic.py)."""
+    y = L[(L.band == 'STRESS') & (L.side == 1)].set_index('eid').R_gross.reindex(P.eid).to_numpy()
+    ok = np.isfinite(y) & np.isfinite(P.s.to_numpy())
+    s_, y_, g_sess, g = P.s.to_numpy()[ok], y[ok], P.trade_date.to_numpy()[ok], np.asarray(cells)[ok]
+    a = pd.Series(s_).groupby(g).rank(pct=True); b = pd.Series(y_).groupby(g).rank(pct=True)
+    a = a - a.groupby(g).transform('mean'); b = b - b.groupby(g).transform('mean')
+    xp = a * b
+    den = np.sqrt((a * a).sum() * (b * b).sum())
+    ic = float(xp.sum() / den)
+    daily = (xp.groupby(g_sess).sum() / den * len(np.unique(g_sess))).sort_index().to_numpy()
+    rng = np.random.default_rng(seed)
+    m = len(daily); k = int(np.ceil(m / block)); dc = daily - daily.mean()
+    st = rng.integers(0, m - block + 1, size=(n, k)); idx = (st[:, :, None] + np.arange(block)).reshape(n, -1)[:, :m]
+    bm = dc[idx].mean(1)
+    return ic, float((np.sum(bm >= daily.mean()) + 1) / (n + 1))
+
+
+def cells_month_hour(P):
+    et = P.decision_ts.dt.tz_convert('America/New_York')
+    return (et.dt.strftime('%Y-%m') + '_' + et.dt.hour.astype(str)).to_numpy()
+
+
 def deciles(P, L):
-    """All out-of-sample events: realised STRESS net R of the predicted-better side, by decile of that prediction (report)."""
+    """All out-of-sample events: realised STRESS net R of the preferred side (sign of s), by decile of |s| (report)."""
     S = L[L.band == 'STRESS'].set_index(['eid', 'side']).R
-    side = np.where(P.pred_long >= P.pred_short, 1, -1)
+    side = np.where(P.s >= 0, 1, -1)
     r = S.reindex(list(zip(P.eid, side))).to_numpy()
-    b = np.maximum(P.pred_long, P.pred_short).to_numpy()
+    b = P.s.abs().to_numpy()
     ok = np.isfinite(r)
     q = pd.qcut(b[ok], 10, labels=False, duplicates='drop')
     return {int(k): round(float(v), 4) for k, v in pd.Series(r[ok]).groupby(q).mean().items()}
 
 
-def summary(T):
-    out = {'trades': int(len(T)), 'trades_per_year': round(len(T) / max(1e-9, T.trade_date.nunique() / 252), 1) if len(T) else 0}
+def summary(T, n_sessions):
+    out = {'trades': int(len(T)), 'oos_sessions': int(n_sessions), 'trades_per_year': round(len(T) / max(1e-9, n_sessions / 252), 1)}
     for b in BANDS:
         x = T[f'R_{b}']
         out[b] = {'mean_R': round(float(x.mean()), 4), 'total_R': round(float(x.sum()), 2), 'mean_R_hist_cost': round(float(T[f'Rh_{b}'].mean()), 4),
@@ -294,6 +299,7 @@ def main():
     ap.add_argument('--dry', choices=['shuffle', 'plant'])
     ap.add_argument('--plant', type=float, default=0.03)
     ap.add_argument('--freeze', action='store_true')
+    ap.add_argument('--seed', type=int, default=SEED)
     a = ap.parse_args()
     ev, F = load(a.root)
     cols = [c for c in F.columns if c not in EXCLUDE]
@@ -312,26 +318,34 @@ def main():
     window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} Globex out-of-sample'
     look = None if a.dry else log_look(a.root, a.phase, window)
     adr_c = adr_cost(ev)
-    L = load_labels(a.root, ev, adr_c)
+    L = load_labels(a.root, ev, adr_c, POINT_USD[a.root])
     if a.dry:
-        L = shuffle_labels(L, F, plant=(a.plant if a.dry == 'plant' else 0.0))
+        L = shuffle_labels(L, F, plant=(a.plant if a.dry == 'plant' else 0.0), seed=a.seed)
     Lw = L[L.band == 'STRESS'].assign(session='GLOBEX', w_adr=W, h_min=120).reset_index(drop=True)
     uw = T1.uniqueness(Lw)
     wts = {s: pd.Series(uw[(Lw.side == s).to_numpy()], index=Lw.eid[Lw.side == s].to_numpy()) for s in (1, -1)}
     P, I = run_folds(F, L, cols, wts)
     T = add_baselines(fire(P, L), L, F)
     res = {'look_id': look, 'root': a.root, 'phase': a.phase, 'dry': a.dry, 'plant': a.plant if a.dry == 'plant' else 0.0, 'window': window,
-           'prereg': PREREG, 'adr_cost': round(adr_c, 1), 'summary': summary(T),
+           'prereg': PREREG, 'adr_cost': round(adr_c, 1), 'summary': summary(T, P.trade_date.nunique()),
            'p_vs_random_hour': block_p(T, 'R_STRESS', 'R_random_hour'), 'p_vs_flipped': block_p(T, 'R_STRESS', 'R_flipped'),
            'p_vs_random_day': block_p(T, 'R_STRESS', 'R_random_day'), 'deciles_STRESS': deciles(P, L),
+           'gain_vs_random_hour': float((T.R_STRESS - T.R_random_hour).mean()), 'gain_vs_flipped': float((T.R_STRESS - T.R_flipped).mean()),
+           'crossings': int((P.s.abs() >= P.thr).sum()), 'trades_by_fold': T.fold.value_counts().sort_index().to_dict(),
            'top_features': I.groupby('feature').gain.mean().sort_values(ascending=False).head(15).round(1).to_dict()}
-    res['PASS'] = bool(res['p_vs_random_hour'] < 0.05 and res['p_vs_flipped'] < 0.05)
-    tag = f'{a.root}_{a.phase}' if not a.dry else f'{a.root}_dry_{a.dry}'
+    res['ic_month_hour'], res['p_gateA'] = rank_ic(P, L, cells_month_hour(P))
+    res['ic_within_session'], res['p_ic_within_session'] = rank_ic(P, L, P.trade_date.astype(str).to_numpy())
+    res['ic_pooled'], res['p_ic_pooled'] = rank_ic(P, L, np.zeros(len(P)))
+    res['p_gateB'] = res['p_vs_random_hour']
+    res['gateA'] = bool(res['p_gateA'] < 0.05)
+    res['gateB'] = bool(res['p_gateB'] < 0.10)
+    res['PASS'] = bool(res['gateA'] and res['gateB'])
+    tag = f'{a.root}_{a.phase}' if not a.dry else f'{a.root}_dry_{a.dry}_{a.plant if a.dry == "plant" else 0}_s{a.seed}'
     T.to_parquet(os.path.join(SM, f'v2_trades_{tag}.parquet'), index=False)
     P.to_parquet(os.path.join(SM, f'v2_preds_{tag}.parquet'), index=False)
     out = os.path.join(ROOT, 'reports', f'stat_model_v2_{tag}.json') if not a.dry else os.path.join(SM, f'stat_model_v2_{tag}.json')
     json.dump(res, open(out, 'w'), indent=1, default=float)
-    print(json.dumps({k: res[k] for k in ('look_id', 'PASS', 'p_vs_random_hour', 'p_vs_flipped', 'p_vs_random_day')}, default=float))
+    print(json.dumps({k: res[k] for k in ('look_id', 'PASS', 'ic_month_hour', 'p_gateA', 'p_gateB', 'gain_vs_random_hour', 'p_vs_flipped', 'crossings')}, default=float))
     print(json.dumps(res['summary'], default=float))
 
 
