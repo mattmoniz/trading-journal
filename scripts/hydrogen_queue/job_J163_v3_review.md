@@ -1,7 +1,7 @@
-(Hydrogen HIGH) J150: REVIEW-ONLY audit of Claude's Statistical Edge Model v3 work (2026-12-01) and of HOW Claude is handling the incoming changes (Gemini Neon's Patches 1-8, Opus xhigh review). The user asked for this ("Have hydrogen high review your work too. And how you handle these changes").
+(Hydrogen HIGH) J163: REVIEW-ONLY audit of Claude's Statistical Edge Model v3 work (2026-12-01) and of HOW Claude is handling the incoming changes (Gemini Neon's Patches 1-8, Opus xhigh review). The user asked for this ("Have hydrogen high review your work too. And how you handle these changes").
 
 THIS JOB IS REVIEW ONLY: no worktree needed, make NO code or doc edits anywhere, no commits. Write only your report. Read-only DB SELECTs allowed.
-HARD RULES (on top of COMMON): do NOT read any ES outcome for v3 (no ES labels' outcome/R columns from labels_v2_ES_all_w040h120.parquet, no scratch/stat_model/v3/*ES* results; ES's one v3 look has not been spent). NQ is spent development data: you may run code on NQ. Do not write into scratch/stat_model/ (use scratch/hydrogen_queue_reports/J150_work/ for any scratch). Another reviewer (Opus xhigh) is working in parallel; do not duplicate a full line-by-line code review: your angle is PROCESS + STATISTICAL JUDGMENT + a second opinion on the riskiest code.
+HARD RULES (on top of COMMON): do NOT read any ES outcome for v3 (no ES labels' outcome/R columns from labels_v2_ES_all_w040h120.parquet, no scratch/stat_model/v3/*ES* results; ES's one v3 look has not been spent). NQ is spent development data: you may run code on NQ. Do not write into scratch/stat_model/ (use scratch/hydrogen_queue_reports/J163_work/ for any scratch). Another reviewer (Opus xhigh) is working in parallel; do not duplicate a full line-by-line code review: your angle is PROCESS + STATISTICAL JUDGMENT + a second opinion on the riskiest code.
 
 READ FIRST:
 - docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md (all sections, especially 7 critique amendments and 8 round-2 choice)
@@ -20,4 +20,4 @@ QUESTIONS (answer each with evidence, file:line where relevant):
 6. Process: list anything Claude did today that was sloppy, rushed, or inconsistent with the repo rules (examples to check: launching background jobs with a trailing &, missing register row 237 until late, editing train_v3 while DRY runs were in flight, the nightly python3 -I failure introduced or pre-existing?). Be blunt.
 7. Gemini's revised HTF prereg (reports/htf_prereg_proposed_revision_2026-12-01.md): is it better than Claude's draft? Main risks.
 
-OUTPUT: scratch/hydrogen_queue_reports/J150.md — first line DONE / PARTIAL / BLOCKED; then sections Q1..Q7, each with a verdict (OK / CONCERN / MUST-FIX), the evidence, and the exact recommended action. End with a ranked list of the top 5 actions for Claude before the ES look.
+OUTPUT: scratch/hydrogen_queue_reports/J163.md — first line DONE / PARTIAL / BLOCKED; then sections Q1..Q7, each with a verdict (OK / CONCERN / MUST-FIX), the evidence, and the exact recommended action. End with a ranked list of the top 5 actions for Claude before the ES look.
