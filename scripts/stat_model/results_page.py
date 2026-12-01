@@ -16,10 +16,10 @@ import pandas as pd
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SM = os.path.join(ROOT, 'scratch', 'stat_model')
-NEXT_STEPS = [   # co-022 next-step tree; prereg section 9 branch taken = NOT PASSED, refined by the Opus xhigh build review (2026-11-30)
-    'Result: NOT PASSED in both sessions (looks 663 / 664); parked, not retired. Lead: Globex picks direction better than random and than the flipped trade in both windows, but the edge is about the size of the cost.',
-    'Fixing the 6 review findings first: tie-break picked the narrowest / costliest shape; a fill-rule bug booked some target hits as losses; spike ADR used for cost; level features read the old contract after a roll; unscheduled FOMC lookahead; card wording.',
-    'Next test (new prereg, Opus critique first): Globex only, one wide shape (0.40 ADR, 120 min, barriers anchored to the fill), 1-year median ADR; judged first on ES Globex 2018-26 (never read); NQ forward shadow (no orders) only if ES passes.',
+NEXT_STEPS = [   # co-022 next-step tree (row 226 -> row 228)
+    'v1 (all shapes, both sessions): NOT PASSED (looks 663 / 664), parked. Its lead (Globex direction skill) was turned into v2 after an Opus xhigh build review fixed 6 problems.',
+    'v2 (Globex, one wide bracket): the pre-registered ES skill test PASSED both gates (look 665: ranking skill IC +0.057, p < 0.001; trades beat random timing by +0.033 R, p 0.016). ES and NQ share the same nights, so this rules out an NQ-only quirk, not lucky nights.',
+    'Next: an NQ forward shadow, no orders: score every new Globex session with the frozen model; kill at 100 trades if mean net R < -0.10; full read after 2 years (forward ranking skill p < 0.05 and the 90% lower bound of net R > -0.03). Any live use needs the user\'s go.',
 ]
 
 
@@ -91,7 +91,33 @@ def build(tag):
         'next': NEXT_STEPS,
     }
     card['costNote'], card['forwardNote'] = notes(T, reps)
+    card['v2'] = v2_block()
     return card
+
+
+def v2_block():
+    """Row 228 (v2: Globex, one wide shape): the ES skill test (look 665, the pre-registered test) and the NQ description (look 666, NOT a test:
+    v2 was designed after seeing NQ). Weekly cumulative STRESS net R and the hour-matched random baseline of the same trades."""
+    out = {}
+    for key, tag in (('es', 'ES_skill'), ('nq', 'NQ_describe')):
+        tp = os.path.join(SM, f'v2_trades_{tag}.parquet')
+        rp = os.path.join(ROOT, 'reports', f'stat_model_v2_{tag}.json')
+        if not (os.path.exists(tp) and os.path.exists(rp)):
+            continue
+        T = pd.read_parquet(tp).sort_values('decision_ts')
+        r = json.load(open(rp))
+        wk = pd.to_datetime(T.trade_date).dt.to_period('W-FRI').dt.end_time.dt.strftime('%Y-%m-%d')
+        g = pd.DataFrame({'date': wk, 'R': T.R_STRESS, 'rand': T.R_random_hour, 'Rr': T.R_REALISTIC}).groupby('date', sort=True).sum().cumsum()
+        out[key] = {'look': r['look_id'], 'test': key == 'es', 'PASS': r['PASS'], 'ic': round(r['ic_month_hour'], 4), 'p_gateA': r['p_gateA'],
+                    'p_gateB': r['p_gateB'], 'gain_vs_random': round(r['gain_vs_random_hour'], 4), 'trades': r['summary']['trades'],
+                    'trades_per_year': r['summary']['trades_per_year'], 'mean_R_stress': r['summary']['STRESS']['mean_R'],
+                    'mean_R_realistic': r['summary']['REALISTIC']['mean_R'], 'by_year_R': r['summary']['by_year_R_STRESS'],
+                    'weekly': [{'date': d, 'cumR': round(float(x.R), 2), 'cumRandom': round(float(x.rand), 2), 'cumRealistic': round(float(x.Rr), 2)} for d, x in g.iterrows()]}
+    if out:
+        out['note'] = ('v2 = Globex only, one wide bracket (0.40 x ADR, 120 min, placed from the fill). ES is the pre-registered skill test (passed both gates). '
+                       'The NQ line is a description, not a test: v2 was designed after seeing NQ. Next: an NQ forward shadow, no orders; '
+                       'kill at 100 trades if mean net R < -0.10, full read after 2 years.')
+    return out
 
 
 def notes(T, reps):

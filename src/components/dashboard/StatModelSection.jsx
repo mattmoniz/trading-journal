@@ -4,7 +4,7 @@ import { MC, cardBox, smallText, CardHead } from './MonitorPrimitives.jsx';
 
 // Statistical Edge Model (register row 226, docs/STAT_MODEL_ENGINE_PREREG_20261130.md): 10-year out-of-sample walk-forward.
 // Data: learning_monitor.json `statModel`, written by scripts/stat_model/results_page.py (same card as quick-check.html statModelBox).
-const VIEWS = [['R', 'Net R'], ['USD', 'Dollars'], ['B0', 'Since Jul vs B0']];
+const VIEWS = [['R', 'Net R'], ['USD', 'Dollars'], ['B0', 'Since Jul vs B0'], ['V2', 'v2 Globex']];
 const fUsd = v => (v < 0 ? '-$' : '$') + Math.abs(Math.round(v || 0)).toLocaleString();
 const fR = v => `${v >= 0 ? '+' : ''}${Number(v || 0).toFixed(1)} R`;
 
@@ -12,6 +12,24 @@ function verdict(g, s) {
   const a = g?.discovery?.[s] || {}, b = g?.seen?.[s] || {};
   if (a.PASS !== true) return a.PASS === false ? 'not passed' : 'n/a';
   return 'passed' + (b.SEEN_CONFIRMS === true ? ', 2023-26 confirms' : b.SEEN_CONFIRMS === false ? ', 2023-26 does not confirm' : '');
+}
+
+function v2Rows(m) {
+  const v2 = m.v2 || {}, es = (v2.es || {}).weekly || [], nq = (v2.nq || {}).weekly || [];
+  const dates = [...new Set(es.map(r => r.date).concat(nq.map(r => r.date)))].sort();
+  const a = {};
+  return dates.map(date => {
+    const e = es.find(x => x.date === date), q = nq.find(x => x.date === date);
+    if (e) { a.esR = e.cumR; a.esRand = e.cumRandom; }
+    if (q) { a.nqR = q.cumR; a.nqRand = q.cumRandom; }
+    return { date, ...a };
+  });
+}
+
+function v2Line(x, name) {
+  if (!x || !x.trades) return null;
+  const sg = v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}`;
+  return <div style={smallText}><b>{name}:</b> {x.trades} trades, ranking skill IC {x.ic.toFixed(3)} (p {x.p_gateA < 0.001 ? '<0.001' : x.p_gateA.toFixed(3)}), beats random timing by {sg(x.gain_vs_random)} R (p {x.p_gateB.toFixed(3)}); net {sg(x.mean_R_stress)} R/trade at stress fills, {sg(x.mean_R_realistic)} realistic.</div>;
 }
 
 function b0Rows(m) {
@@ -34,6 +52,7 @@ export default function StatModelSection({ board }) {
   const [view, setView] = useState('R');
   const title = 'Statistical Edge Model (10-year walk-forward)';
   const rowsB0 = useMemo(() => (board && board.state === 'OK' ? b0Rows(board) : []), [board]);
+  const rowsV2 = useMemo(() => (board && board.state === 'OK' ? v2Rows(board) : []), [board]);
   if (!board || board.state !== 'OK') {
     return (
       <div style={cardBox}>
@@ -43,13 +62,16 @@ export default function StatModelSection({ board }) {
     );
   }
   const t = board.totals || {}, l9 = board.last90 || {};
-  const lines = view === 'B0'
+  const lines = view === 'V2'
+    ? [{ k: 'nqR', c: '#38bdf8', n: 'NQ v2 (description, not a test)' }, { k: 'nqRand', c: '#38bdf8', n: 'NQ random timing', d: '4 3', w: 1.2 },
+       { k: 'esR', c: '#22c55e', n: 'ES v2 (the skill test)' }, { k: 'esRand', c: '#22c55e', n: 'ES random timing', d: '4 3', w: 1.2 }]
+    : view === 'B0'
     ? [{ k: 'model', c: '#38bdf8', n: "Stat model ($, today's size)" }, { k: 'b0', c: '#f59e0b', n: 'B0 = what Sim1 trades ($)' }]
     : view === 'USD'
       ? [{ k: 'cumUsd', c: '#38bdf8', n: "Model, $ at today's size (1 MNQ)" }]
       : [{ k: 'cumR', c: '#38bdf8', n: 'Model (net R)' }, { k: 'cumRth', c: '#22c55e', n: 'RTH', w: 1.2 }, { k: 'cumGlobex', c: '#a78bfa', n: 'Globex', w: 1.2 },
          { k: 'cumRandom', c: '#94a3b8', n: 'Random time, same direction', d: '4 3', w: 1.2 }, { k: 'cumPlacebo', c: '#f87171', n: 'Same trades flipped', d: '2 3', w: 1.2 }];
-  const data = view === 'B0' ? rowsB0 : board.weekly || [];
+  const data = view === 'V2' ? rowsV2 : view === 'B0' ? rowsB0 : board.weekly || [];
   return (
     <div style={cardBox}>
       <CardHead title={title} badge={board.dry ? 'DRY' : 'research'} badgeColor={MC.blue} />
@@ -65,6 +87,13 @@ export default function StatModelSection({ board }) {
                      background: view === k ? '#1e3a5f' : 'transparent', color: view === k ? '#e2e8f0' : '#94a3b8' }}>{lbl}</button>
         ))}
       </div>
+      {view === 'V2' && (
+        <div style={{ marginBottom: 6 }}>
+          {v2Line(board.v2?.es, 'ES skill test (passed)')}
+          {v2Line(board.v2?.nq, 'NQ description')}
+          <div style={{ ...smallText, color: '#94a3b8' }}>{board.v2?.note}</div>
+        </div>
+      )}
       <div style={{ width: '100%', height: 260 }}>
         <ResponsiveContainer>
           <LineChart data={data} margin={{ top: 6, right: 12, left: 4, bottom: 4 }}>
