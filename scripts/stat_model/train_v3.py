@@ -46,7 +46,7 @@ SESSION_ANCHORED = ['rv_sess', 'range_sess_adr', 'rvol_sess', 'cum_delta_sess', 
                     'd_vwap_rth', 'z_vwap_rth', 'va_width_prior_adr', 'ext_beyond_ib', 'NQ_ret_sess', 'ES_ret_sess', 'ZN_ret_sess',
                     'self_minus_x_sess', 'msess', 'min_since_rth_open', 'phase', 'd_week_open', 'd_month_open', 'd_pw_high', 'd_pw_low']
 EXCLUDE = V.EXCLUDE | {'v2pop', 'bar_ts'}
-STATE = {'arm': 'full', 'rv': None}
+STATE = {'arm': 'full', 'rv': None, 'cuts': None, 'rule': 'ms_z', 'pos': None}
 
 
 def feature_list_path(root):
@@ -68,8 +68,26 @@ def load(root):
     em = F.decision_ts.dt.tz_convert('America/New_York')
     em = (em.dt.hour * 60 + em.dt.minute).to_numpy()
     F['v2pop'] = ((F.session == 'GLOBEX').to_numpy() & ~((em >= 960) & (em < 1020)))
+    STATE['pos'] = bar_positions(root, ev)
     F = F[(F.trade_date <= V.FREEZE)].reset_index(drop=True)
     return ev, F
+
+
+def bar_positions(root, ev):
+    """eid -> position of the event's bar in the stitched 1-minute series (traded minutes; for the 7 E / section 8 day-level demeaning)."""
+    st = pd.read_parquet(os.path.join(V.SM, f'stitched_1m_{root}.parquet'), columns=['close'])
+    return pd.Series(np.searchsorted(st.index.values, pd.DatetimeIndex(ev.bar_ts).values), index=ev.eid.values)
+
+
+def demean_s(Q):
+    """Section 8 (round 2 = 7 E option 2): s minus the mean s of the EARLIER events within the previous 1,380 traded minutes (causal; the
+    event itself excluded). Q sorted by decision_ts; returns the new s array."""
+    p = STATE['pos'].reindex(Q.eid).to_numpy()
+    cs = np.concatenate([[0.0], np.cumsum(Q.s.to_numpy(float))])
+    lo = np.searchsorted(p, p - 1380, side='left')
+    i = np.arange(len(Q))
+    n = i - lo
+    return Q.s.to_numpy(float) - np.where(n > 0, (cs[i] - cs[lo]) / np.maximum(n, 1), 0.0)
 
 
 def columns(F):
@@ -151,12 +169,19 @@ def ms_threshold(Q, sessions):
     """Threshold in s units per event so that |s| >= thr  <=>  |z| >= the trailing 85th percentile of |z|, z = s / sd_k(t): sd of s over the
     earlier events of the same rv_60 decile k in the trailing 60 sessions (>= 30 of them); deciles cut on rv_60 of the fold's training years.
     Uses no label. --arm raw_s falls back to v2's raw |s| rule."""
+    if STATE['rule'] == 'demean':                           # section 8: the caller's frame gets the demeaned s (fired, Gate A, logged)
+        order = Q.sort_values('decision_ts').index
+        Q.loc[order, 's_raw'] = Q.loc[order, 's']
+        Q.loc[order, 's'] = demean_s(Q.loc[order])
     if STATE['arm'] == 'raw_s':
         return RAW_THR(Q, sessions)
     Q = Q.sort_values('decision_ts')
-    start = Q.loc[Q.is_test, 'trade_date'].min()
-    tr = STATE['rvF']
-    cuts = np.nanquantile(tr[tr.trade_date < start].rv_60.to_numpy(float), np.linspace(0.1, 0.9, 9))
+    if STATE.get('cuts') is not None:                       # the forward shadow passes its window's saved training-year cuts
+        cuts = STATE['cuts']
+    else:
+        start = Q.loc[Q.is_test, 'trade_date'].min()
+        tr = STATE['rvF']
+        cuts = np.nanquantile(tr[tr.trade_date < start].rv_60.to_numpy(float), np.linspace(0.1, 0.9, 9))
     rv = STATE['rv'].reindex(Q.eid).to_numpy(float)
     dec = np.where(np.isfinite(rv), np.searchsorted(cuts, rv, side='right'), -1)
     s = Q.s.to_numpy(float)
@@ -249,7 +274,7 @@ def run(root, F, L, tag):
     wts = {s_: pd.Series(uw[(Lw.side == s_).to_numpy()], index=Lw.eid[Lw.side == s_].to_numpy()) for s_ in (1, -1)}
     P, I = V.run_folds(F, L, cols, wts)
     T, r = evaluate(P, L, F, V.fire(P, L))
-    r.update(root=root, tag=tag, arm=STATE['arm'], n_features=len(cols), fresh_split=FRESH_SPLIT, prereg=PREREG,
+    r.update(root=root, tag=tag, arm=STATE['arm'], fire_rule=STATE['rule'], n_features=len(cols), fresh_split=FRESH_SPLIT, prereg=PREREG,
              top_features=I.groupby('feature').gain.mean().sort_values(ascending=False).head(20).round(1).to_dict(),
              warmup_thr_first60_vs_rest={f: [float(np.nanmean(g.thr.iloc[:int(len(g) * 60 / max(1, g.trade_date.nunique()))])), float(np.nanmean(g.thr))]
                                          for f, g in P.sort_values('decision_ts').groupby('fold')})
@@ -319,21 +344,26 @@ def freeze():
         print(root, len(cols), 'v3 columns frozen ->', p)
 
 
+DRY_PLAN_R2 = ([('shuffle', 0.0, 'delta_15', s) for s in range(326, 336)] + [('plant', 0.03, 'delta_15', s) for s in range(336, 341)] +
+               [('plant05', 0.05, 'delta_15', s) for s in range(341, 346)] + [('slowplant', 0.03, 'htf_ret_5d', s) for s in range(346, 351)])
 DRY_PLAN = ([('shuffle', 0.0, 'delta_15', s) for s in range(301, 311)] + [('plant', 0.03, 'delta_15', s) for s in range(311, 316)] +
             [('plant05', 0.05, 'delta_15', s) for s in range(316, 321)] + [('slowplant', 0.03, 'htf_ret_5d', s) for s in range(321, 326)])
 
 
-def dry_all():
-    """7 D on NQ (spent): ACCEPT iff <= 2 of 10 shuffles and >= 4 of 5 +0.03 delta_15 plants pass both all-hours gates; the rest reported."""
+def dry_all(rnd=1):
+    """7 D on NQ (spent): ACCEPT iff <= 2 of 10 shuffles and >= 4 of 5 +0.03 delta_15 plants pass both all-hours gates; the rest reported.
+    Round 2 (section 8): fresh seeds, rule 'demean'; writes dry_round2.json."""
     rw = json.load(open(os.path.join(OUT, 'rwcheck.json'))) if os.path.exists(os.path.join(OUT, 'rwcheck.json')) else {}
     if not rw.get('ACCEPT'):
         sys.exit('7 A: the random-walk check of the fire rule + Gate B has not passed: no DRY')
-    look = log_look('NQ', 'DRY batch (shuffled / planted labels, synthetic outcomes)', 0)
+    if rnd == 2:
+        STATE['rule'] = 'demean'
+    look = log_look('NQ', f'DRY round {rnd} batch (shuffled / planted labels, synthetic outcomes, rule {STATE["rule"]})', 0)
     ev, F = load('NQ')
     L0 = load_labels('NQ', ev, V.adr_cost(ev))
     runs = {}
-    for kind, plant, rule, seed in DRY_PLAN:
-        tag = f'NQ_dry_{kind}_s{seed}'
+    for kind, plant, rule, seed in (DRY_PLAN_R2 if rnd == 2 else DRY_PLAN):
+        tag = f'NQ_dry{"_r2" if rnd == 2 else ""}_{kind}_s{seed}'
         if os.path.exists(os.path.join(OUT, f'v3_{tag}.json')):
             r = json.load(open(os.path.join(OUT, f'v3_{tag}.json')))
         else:
@@ -344,8 +374,10 @@ def dry_all():
         print(tag, {k: runs[tag][k] for k in ('PASS', 'p_gateA', 'p_gateB', 'trades')}, flush=True)
     n = lambda k: sum(v['PASS'] for v in runs.values() if v['kind'] == k)
     res = dict(look=look, runs=runs, shuffles_pass=n('shuffle'), plants_pass=n('plant'), plants05_pass=n('plant05'), slow_pass=n('slowplant'),
-               ACCEPT=bool(n('shuffle') <= 2 and n('plant') >= 4), round=1)
-    json.dump(res, open(os.path.join(OUT, 'dry.json'), 'w'), indent=1, default=float)
+               ACCEPT=bool(n('shuffle') <= 2 and n('plant') >= 4), round=rnd, rule=STATE['rule'])
+    json.dump(res, open(os.path.join(OUT, 'dry.json' if rnd == 1 else 'dry_round2.json'), 'w'), indent=1, default=float)
+    if rnd == 2:
+        json.dump(dict(rule='demean', round2_accepted=res['ACCEPT'], source='prereg section 8: round 2 rule, kept for the forward test either way'), open(os.path.join(OUT, 'fire_rule.json'), 'w'))
     print({k: res[k] for k in ('shuffles_pass', 'plants_pass', 'plants05_pass', 'slow_pass', 'ACCEPT')})
 
 
@@ -355,18 +387,23 @@ def main():
     ap.add_argument('--arm', default='full', choices=['full', 'no_htf', 'no_htf_v2md', 'no_clock', 'rolling_only', 'raw_s'])
     for f in ('freeze', 'rwcheck', 'dryall'):
         ap.add_argument(f'--{f}', action='store_true')
+    ap.add_argument('--round', type=int, default=1)
     a = ap.parse_args()
     STATE['arm'] = a.arm
+    fr = os.path.join(OUT, 'fire_rule.json')
+    if os.path.exists(fr):
+        STATE['rule'] = json.load(open(fr))['rule']                     # section 8: the firing rule the DRY settled on
     if a.freeze:
         return freeze()
     if a.rwcheck:
         return rwcheck()
     if a.dryall:
-        return dry_all()
+        return dry_all(a.round)
     if a.phase == 'skill':
         if a.root != 'ES' or a.arm != 'full':
             sys.exit('the skill look is ES, full model only (arms are NQ only, 7 I)')
-        d = json.load(open(os.path.join(OUT, 'dry.json'))) if os.path.exists(os.path.join(OUT, 'dry.json')) else {}
+        dp = os.path.join(OUT, 'dry_round2.json') if os.path.exists(os.path.join(OUT, 'dry_round2.json')) else os.path.join(OUT, 'dry.json')
+        d = json.load(open(dp)) if os.path.exists(dp) else {}
         if not d.get('ACCEPT'):
             sys.exit('7 D: the NQ DRY is not ACCEPTED: no ES look (round 2 or the forward test, per the prereg)')
     if a.phase == 'describe' and a.root != 'NQ':

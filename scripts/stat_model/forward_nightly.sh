@@ -35,4 +35,20 @@ W=$($PY -c "import sys; sys.path.insert(0,'scripts/stat_model'); import forward_
 # 5. score completed sessions, then the card
 timeout 1800 $PY scripts/stat_model/forward_shadow.py | grep -E "DATA WARNING|EID DRIFT|events, fired|^\{" | cut -c1-600 || echo "forward_shadow FAILED"
 timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card publish FAILED"
+# 6. v3 ALL-HOURS forward shadow, NQ + ES (docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md 7 F; NO ORDERS). Failures here never stop v2 above.
+#    ES inputs (events, v2 bar features, tick store), the halt calendar and the higher-timeframe inputs for both roots, then the saved window model
+#    (retrained on Dec 14, forward_model_v3.py) and the scorer, which only scores sessions completed before today (all-hours sessions end at 17:00).
+if ls $SM/v3/forward/model_NQ_*_long.txt >/dev/null 2>&1; then
+  timeout 900 $PY scripts/stat_model/events.py --root ES || echo "v3 events ES FAILED"
+  timeout 1800 $PY scripts/stat_model/features_bars.py --root ES > /dev/null || echo "v3 features_bars ES FAILED"
+  timeout 1800 $PY scripts/msm/tick_store.py --sym ES --contracts roll --from "$FROM" --to "$TO" --workers 3 --overwrite | tail -1
+  for R in NQ ES; do
+    timeout 600 $PY scripts/stat_model/halt_calendar.py --write --root $R | head -1 || echo "v3 halt calendar $R FAILED"
+    timeout 1800 $PY scripts/stat_model/features_htf.py --root $R | head -1 | cut -c1-200 || echo "v3 features_htf $R FAILED"
+  done
+  for R in NQ ES; do
+    [ -f "$SM/v3/forward/model_${R}_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model_v3.py --root $R || echo "v3 forward_model $R FAILED"
+  done
+  timeout 3600 $PY scripts/stat_model/forward_shadow_v3.py | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "v3 forward_shadow FAILED"
+fi
 echo "=== done $(date '+%T')"
