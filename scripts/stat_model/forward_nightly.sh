@@ -15,8 +15,8 @@ D=/mnt/c/SierraChart-DTC/Data
 # 0. daily VIX family (prior closes) and the weekly CFTC TFF report, refreshed BEFORE features so forward rows never forward-fill a stale value
 timeout 600 $PY scripts/ingest_cboe_iv.py --db | tail -1 || echo "cboe iv ingest FAILED"
 timeout 600 $PY scripts/stat_model/fetch_cot.py | tail -1 || echo "cot fetch FAILED"
-# 1. contracts Sierra wrote in the last 3 days (front + next of NQ / ES / ZN, VX months): snapshot, then ingest (ingest skips files < 120 s old)
-for f in $(find "$D" -maxdepth 1 -mtime -3 \( -name 'NQ[HMUZ][0-9][0-9].scid' -o -name 'ES[HMUZ][0-9][0-9].scid' -o -name 'ZN[HMUZ][0-9][0-9].scid' -o -name 'VX[FGHJKMNQUVXZ][0-9][0-9]_FUT_CFE.scid' \)); do
+# 1. contracts Sierra wrote in the last 6 hours (the live ones) (front + next of NQ / ES / ZN, VX months): snapshot, then ingest (ingest skips files < 120 s old)
+for f in $(find "$D" -maxdepth 1 -mmin -360 \( -name 'NQ[HMUZ][0-9][0-9].scid' -o -name 'ES[HMUZ][0-9][0-9].scid' -o -name 'ZN[HMUZ][0-9][0-9].scid' -o -name 'VX[FGHJKMNQUVXZ][0-9][0-9]_FUT_CFE.scid' \)); do
   b=$(basename "$f"); cp "$f" "$SM/snap/$b" && touch -d '10 minutes ago' "$SM/snap/$b"
   timeout 900 python3 -I scripts/stat_model/ingest_scid.py "$SM/snap/$b" | cut -c1-200 || echo "ingest $b FAILED"
 done

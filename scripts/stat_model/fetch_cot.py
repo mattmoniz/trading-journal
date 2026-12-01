@@ -31,6 +31,10 @@ def download(year):
     with open(p + '.tmp', 'wb') as fh:
         fh.write(data)
     os.replace(p + '.tmp', p)
+    return extract(p, year)
+
+
+def extract(p, year):
     d = os.path.join(RAW, 'extracted', str(year))
     os.makedirs(d, exist_ok=True)
     with zipfile.ZipFile(p) as z:
@@ -78,7 +82,13 @@ def main():
         return
     now = pd.Timestamp.now(tz='America/New_York')
     for y in sorted({now.year, (now - pd.Timedelta(days=21)).year}):
-        print('downloaded', download(y))
+        try:
+            print('downloaded', download(y))
+        except Exception as e:                                         # the CFTC site refuses this script (HTTP 403, 2026-12-01): use a hand-saved zip
+            p = os.path.join(RAW, f'fut_fin_txt_{y}.zip')
+            print(f'download of {y} refused ({e}); using the zip on disk' + ('' if os.path.exists(p) else ' (none: save it from cftc.gov into cot_raw/)'))
+            if os.path.exists(p):
+                extract(p, y)
     new = rebuild(list(old.columns))
     new.to_parquet(OUT + '.tmp', index=False)
     os.replace(OUT + '.tmp', OUT)
