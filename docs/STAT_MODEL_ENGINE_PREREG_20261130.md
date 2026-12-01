@@ -116,3 +116,14 @@ Plus the label shape (`w_adr`, `h_min`) as two inputs. The frozen column list is
 On the user's instruction (2026-11-30: "after you've built everything make sure you build the chart and then have opus extra check everything"), the Opus xhigh review of the whole build comes after the results page is built. Three Opus design reviews preceded the build (`scratch/stat_model/opus_*`).
 
 A bug found by that review is fixed and re-run as a new, reported look.
+
+## Amendment 1 (2026-11-30 ~21:30 ET, before any real label was read)
+
+**What the DRY run showed:** on pure-noise outcomes (`STAT_DRY=noise`, `scratch/stat_model/dry_noise.log`) the gates failed as they should, but RTH came out at p = 0.065 (vs random 0.054). Section 6 chose tau on the same discovery years that the gates judge, so the best of 36 tau pairs was selected on the judged data and noise looked slightly good. PBO 0.73 and deflated Sharpe 0.17 flagged it; the gates should not depend on catching that.
+
+**Change:**
+- The discovery out-of-sample trades are simulated with tau chosen NESTED. Each test year uses the tau that the section 6 rule picks on the earlier out-of-sample years only. The first year (2018) has no earlier year and uses 0.05 R for both sessions, the middle of the grid.
+- The gates of section 7 are computed on these nested trades. The trees and the linear baseline are treated alike.
+- The tau carried to SEEN is still the section 6 rule applied to all discovery years.
+
+Nothing else changes.

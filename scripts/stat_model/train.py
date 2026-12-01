@@ -168,7 +168,7 @@ def run_folds(D, cols, wts, which):
                 lm = linear_model().fit(Xtr, ytr, rd__sample_weight=wtr)
                 pl[m_te] = lm.predict(Xte)
                 fold_of[m_te] = name
-                k = min(20000, int(m_te.sum()))
+                k = min(3000, int(m_te.sum()))
                 sub = Xte.sample(k, random_state=SEED) if k < m_te.sum() else Xte
                 contrib = np.abs(g.predict(sub, pred_contrib=True)[:, :-1]).mean(axis=0)
                 gain = g.booster_.feature_importance('gain')
@@ -212,6 +212,25 @@ def pick_tau(B, col, years):
             if best is None or key > best[0]:
                 best = (key, {'RTH': tr, 'GLOBEX': tg})
     return best[1]
+
+
+TAU_FIRST = {'RTH': 0.05, 'GLOBEX': 0.05}       # the first out-of-sample year has no earlier year to choose from: the grid middle
+
+
+def simulate_nested(B, col):
+    """Amendment 1: out-of-sample firing with tau chosen per fold from the EARLIER folds only (no selection on the judged year)."""
+    parts, used = [], {}
+    names = [f for f in sorted(B.fold.dropna().unique())]
+    for i, f in enumerate(names):
+        prior = B[B.fold.isin(names[:i])]
+        if i == 0 or len(prior) == 0:
+            tau = dict(TAU_FIRST)
+        else:
+            yrs = prior.trade_date.nunique() / 252
+            tau = pick_tau(prior, col, yrs)
+        used[f] = tau
+        parts.append(simulate(B[B.fold == f], tau, col))
+    return pd.concat(parts, ignore_index=True), used
 
 
 # ---------- statistics ----------
@@ -339,23 +358,33 @@ def main():
     window = f'{fl[0][2].date()}..{fl[-1][3].date()} NQ out-of-sample ({a.phase})'
     dry = os.environ.get('STAT_DRY')
     look = None if dry else log_look(a.phase, window)                  # before any label is read (hr-023); DRY reads none
+    import time
+    t0 = time.time()
     adr_t = adr_today(ev)
     L = load_labels(ev, adr_t)
+    print(f'labels {len(L)} rows ({time.time() - t0:.0f} s)', flush=True)
     w = uniqueness(L)
+    print(f'uniqueness done ({time.time() - t0:.0f} s)', flush=True)
     D = design(L, F, cols)
     del L
+    print(f'design {D.shape} ({time.time() - t0:.0f} s)', flush=True)
     P, I = run_folds(D, cols, w, a.phase)
     days = sorted(P.trade_date.unique())
     years = len(days) / 252
     if a.phase == 'discovery':
-        tau_t = pick_tau(best_per_event(P, 'pred_tree'), 'pred_tree', years)
+        # Amendment 1 (DRY noise run, before any real read): tau is chosen NESTED, each out-of-sample year using only earlier years
+        Tt, nested_t = simulate_nested(best_per_event(P, 'pred_tree'), 'pred_tree')
+        TL, nested_l = simulate_nested(best_per_event(P, 'pred_lin'), 'pred_lin')
+        tau_t = pick_tau(best_per_event(P, 'pred_tree'), 'pred_tree', years)       # from ALL discovery years: frozen for SEEN
         tau_l = pick_tau(best_per_event(P, 'pred_lin'), 'pred_lin', years)
     else:
         prev = json.load(open(os.path.join(ROOT, 'reports', 'stat_model_discovery.json')))
         tau_t, tau_l = prev['tau_tree'], prev['tau_linear']
-    T = add_baselines(simulate(best_per_event(P, 'pred_tree'), tau_t, 'pred_tree'), P)
-    TL = simulate(best_per_event(P, 'pred_lin'), tau_l, 'pred_lin')
-    res = {'look_id': look, 'phase': a.phase, 'window': window, 'prereg': PREREG, 'adr_today': round(adr_t, 1), 'tau_tree': tau_t, 'tau_linear': tau_l,
+        nested_t = nested_l = None
+        Tt = simulate(best_per_event(P, 'pred_tree'), tau_t, 'pred_tree')
+        TL = simulate(best_per_event(P, 'pred_lin'), tau_l, 'pred_lin')
+    T = add_baselines(Tt, P)
+    res = {'look_id': look, 'phase': a.phase, 'window': window, 'prereg': PREREG, 'adr_today': round(adr_t, 1), 'tau_tree': tau_t, 'tau_linear': tau_l, 'tau_nested_tree': nested_t, 'tau_nested_linear': nested_l,
            'summary': summarise(T, days, 'trees'), 'linear_total_R': {s: round(float(TL[TL.session == s].R.sum()), 2) for s in ('RTH', 'GLOBEX')}}
     gates = {}
     for s in ('RTH', 'GLOBEX'):
