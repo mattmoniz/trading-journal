@@ -69,13 +69,21 @@ def build(root):
     front_vol = pd.Series([int(vol.loc[d].get(c, 0)) for d, c in zip(cal.trade_date, cal.contract)])
     ref = front_vol.shift(1).rolling(20, min_periods=5).median()
     cal['thin_front'] = (front_vol < 0.25 * ref).fillna(False).values
+    # Data coverage (2026-11-30): the download starts at the Z16 contract, so before it becomes the real front (Sep 2016 for NQ / ES, end of Aug for ZN)
+    # the latch can only pick a thin back month. Coverage starts at the first session on which the FIRST contract trades at least half of its own median
+    # session volume while it is front. Availability only (which sessions have front-month data), never a trading input; sessions before it are dropped.
+    first = cal.contract.iloc[0]
+    fv = front_vol[cal.contract.values == first]
+    covered_from = cal.trade_date[(cal.contract == first).values & (front_vol >= 0.5 * fv.median()).values].min()
+    cal = cal[cal.trade_date >= covered_from].reset_index(drop=True)
+    front_vol = front_vol.iloc[len(front_vol) - len(cal):].reset_index(drop=True)
     cal['roll'] = cal['contract'].ne(cal['contract'].shift())
     cal.loc[cal.index[0], 'roll'] = False
     cal.to_parquet(os.path.join(OUT, f'roll_{root}.parquet'), index=False)
     key = cal[['trade_date', 'contract', 'roll']]
     st = bars.reset_index().merge(key, on=['trade_date', 'contract'], how='inner').set_index('ts_utc').sort_index()
     st.to_parquet(os.path.join(OUT, f'stitched_1m_{root}.parquet'))
-    summary = {'root': root, 'sessions': len(cal), 'first': str(cal.trade_date.min().date()), 'last': str(cal.trade_date.max().date()),
+    summary = {'root': root, 'covered_from': str(covered_from.date()), 'sessions': len(cal), 'first': str(cal.trade_date.min().date()), 'last': str(cal.trade_date.max().date()),
                'rolls': int(cal.roll.sum()), 'thin_front_sessions': int(cal.thin_front.sum()), 'sessions_without_front_bars': int((~cal.front_has_bars).sum()), 'stitched_bars': len(st),
                'duplicate_ts': int(st.index.duplicated().sum())}
     json.dump(summary, open(os.path.join(OUT, f'roll_{root}.summary.json'), 'w'), indent=1)

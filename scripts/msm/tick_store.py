@@ -3,7 +3,7 @@ Reads each date with the SAME contract / layout / price-scale logic as the exist
 and streams record by record (hr-028: never a whole .scid in memory). Reads NO outcome of any kind.
 Output: scratch/msm/ticks/NQ/<date>.parquet  columns ts_us (int64, UTC microseconds since the Unix epoch), price (float64), size (int32), side (int8: +1 buyer aggressor, -1 seller, 0 unknown), nsub (int16, merged sub-trades)
         scratch/msm/ticks/NQ/<date>.meta.json   contract code, file, layout, n_trades, volume, RTH volume (09:30-16:00 ET), unknown-side share, backwards timestamps, first / last ts
-Usage: scratch/.venv/bin/python scripts/msm/tick_store.py [--sym NQ|ES] [--from 2023-03-07] [--to 2026-11-13] [--workers 8] [--dates d1 d2 ...]"""
+Usage: scratch/.venv/bin/python scripts/msm/tick_store.py [--sym NQ|ES] [--from 2023-03-07] [--to 2026-11-13] [--workers 8] [--dates d1 d2 ...] [--contracts cal|roll]"""
 import os, sys, json, argparse, datetime, array
 from multiprocessing import Pool
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '..', '..'))
@@ -11,7 +11,12 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tick_microstructure'))
 import extract_cells_20261020 as X          # CAL (contract by date), candidate_codes, scid_paths, iter_day, _sniff_layout
 import pyarrow as pa, pyarrow.parquet as pq
 SYM = os.environ.get('MSM_SYM', 'NQ')            # NQ (default) or ES; set by --sym before the worker pool forks
-OUT = os.path.join(ROOT, 'scratch', 'msm', 'ticks', SYM)
+# MSM_CONTRACTS=roll (--contracts roll; Statistical Edge Model, docs/NQ_STAT_MODEL_PHASE0_AUDIT_20261130.md section 9 item 1): the contract of each date comes
+# from the causal latched roll (scripts/stat_model/roll.py -> scratch/stat_model/roll_<SYM>.parquet, full 2-digit names such as NQZ16), the file is exactly
+# /mnt/c/SierraChart-DTC/Data/<contract>.scid (no neighbouring-quarter fallback, and never X.scid_paths: its 1-digit codes make NQZ16 and NQZ26 the same name),
+# and the store goes to scratch/stat_model/ticks/<SYM>. Default (cal) is unchanged.
+ROLL = os.environ.get('MSM_CONTRACTS', 'cal') == 'roll'
+OUT = os.path.join(ROOT, 'scratch', 'stat_model', 'ticks', SYM) if ROLL else os.path.join(ROOT, 'scratch', 'msm', 'ticks', SYM)
 EPOCH = datetime.datetime(1970, 1, 1, tzinfo=datetime.timezone.utc)
 # The calendar X.CAL lists trading days (Mon-Fri) only; the Globex session of a trading day starts at 18:00 ET of the PREVIOUS calendar day, so a Sunday (or a holiday) evening is
 # stored as its own calendar date with the contract of the next trading day.
@@ -34,8 +39,27 @@ if SYM == 'ES':
             if _r: CONTRACT[_d] = _r[0]
 
 
+if ROLL:
+    import pandas as _pd
+    _r = _pd.read_parquet(os.path.join(ROOT, 'scratch', 'stat_model', f'roll_{SYM}.parquet'), columns=['trade_date', 'contract'])
+    _roll = {d.date().isoformat(): c for d, c in zip(_r.trade_date, _r.contract)}
+    CONTRACT = {}
+    for _d in sorted(_roll):          # same calendar convention as above: a trade date maps to its own contract, a non-trade evening before it to the next trade date's
+        CONTRACT[_d] = _roll[_d]
+        _p = (datetime.date.fromisoformat(_d) - datetime.timedelta(days=1)).isoformat()
+        if _p not in _roll: CONTRACT[_p] = _roll[_d]
+
+
 def candidates(mapped):
+    if ROLL: return [mapped]
     return X.candidate_codes(mapped) if SYM == 'NQ' else [mapped]
+
+
+def paths_for(code):
+    if ROLL:
+        p = f'/mnt/c/SierraChart-DTC/Data/{code}.scid'
+        return [p] if os.path.exists(p) else []
+    return X.scid_paths(code)
 SIDE = {'BUY': 1, 'SELL': -1}
 
 
@@ -68,7 +92,7 @@ def work(d):
     if d not in CONTRACT: return d, 'SKIP no contract mapping (holiday / weekend without an evening session)'
     dd = datetime.date.fromisoformat(d); mapped = CONTRACT[d]; tried = []
     for k, code in enumerate(candidates(mapped)):
-        for p in X.scid_paths(code):
+        for p in paths_for(code):
             try: lay = X._sniff_layout(p, dd)
             except Exception as e: tried.append((p, 'error ' + str(e)[:80])); continue
             if lay in ('empty', 'other'): tried.append((p, lay)); continue
@@ -85,9 +109,10 @@ def work(d):
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*'); ap.add_argument('--sym', default='NQ'); ap.add_argument('--overwrite', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('--from', dest='a', default='2023-03-07'); ap.add_argument('--to', dest='b', default='2026-11-13'); ap.add_argument('--workers', type=int, default=8); ap.add_argument('--dates', nargs='*'); ap.add_argument('--sym', default='NQ'); ap.add_argument('--overwrite', action='store_true'); ap.add_argument('--contracts', choices=['cal', 'roll'], default='cal')
     A = ap.parse_args()
-    if A.sym != SYM: os.environ['MSM_SYM'] = A.sym; os.execv(sys.executable, [sys.executable] + sys.argv)     # re-exec so the module-level SYM / OUT / CONTRACT are built for that symbol
+    if A.sym != SYM or (A.contracts == 'roll') != ROLL:     # re-exec so the module-level SYM / OUT / CONTRACT are built for that symbol and contract source
+        os.environ['MSM_SYM'] = A.sym; os.environ['MSM_CONTRACTS'] = A.contracts; os.execv(sys.executable, [sys.executable] + sys.argv)
     os.makedirs(OUT, exist_ok=True); OVERWRITE = A.overwrite      # --overwrite re-extracts a day (e.g. a file written before its evening ticks existed)
     dates = A.dates or [d for d in sorted(CONTRACT) if A.a <= d <= A.b]
     n = 0
