@@ -3,7 +3,7 @@ events through train_v2's TAGGED variant mode (session RTH: decisions 09:35-14:0
 labels_v2 --session RTH: cap at the actual RTH close, early closes included, RTH slippage; RTH cost_pts; ET-hour Gate A; random pools from the
 same eligible events). Steps, in this order:
   --freeze   freeze the RTH feature lists (feature_list_v2_<root>_RTH_frozen.json), no label read
-  --dry      NQ RTH DRY (spent data): 1 shuffle + 2 plants at +0.03 R; ACCEPT iff the shuffle does NOT pass both gates and both plants DO
+  --dry      NQ RTH DRY (spent data): 10 shuffles + 5 plants at +0.03 R; ACCEPT iff <= 2 of 10 shuffles and >= 4 of 5 plants pass both gates (v2's rule)
   --run      NQ RTH description, then the ONE ES RTH skill look (train_v2 logs each look first), then this summary:
              PRIMARY (Holm key 'primary'): p = max(Gate A hour-cell p, Gate B p) (intersection-union: PASS needs both, as v2 did);
              reported: net R at STRESS and REALISTIC, halves, trades, hour 13 separately.
@@ -35,13 +35,13 @@ def tv2(args):
 
 def dry():
     out = {}
-    for kind, plant, seed in (('shuffle', 0.0, 1), ('plant', 0.03, 2), ('plant', 0.03, 3)):
+    for kind, plant, seed in [('shuffle', 0.0, s) for s in range(1, 11)] + [('plant', 0.03, s) for s in range(11, 16)]:   # v2's DRY rule (code review)
         tv2(['--root', 'NQ', '--dry', kind, '--plant', str(plant), '--seed', str(seed)])
         tg = f'{TAG}_NQ_dry_{kind}_{plant if kind == "plant" else 0}_s{seed}'
         r = json.load(open(os.path.join(C.OUT, f'v2var_{tg}.json')))
         out[tg] = dict(p_gateA_hour=r.get('p_gateA'), p_gateB=r.get('p_gateB'), PASS=bool(r.get('p_gateA', 1) < 0.05 and r.get('p_gateB', 1) < 0.10))
-    shuffle_ok = not out[f'{TAG}_NQ_dry_shuffle_0_s1']['PASS']
-    plants_ok = all(v['PASS'] for k, v in out.items() if 'plant' in k)
+    shuffle_ok = sum(v['PASS'] for k, v in out.items() if 'shuffle' in k) <= 2
+    plants_ok = sum(v['PASS'] for k, v in out.items() if 'plant' in k) >= 4
     res = dict(runs=out, ACCEPT=bool(shuffle_ok and plants_ok))
     json.dump(res, open(os.path.join(C.OUT, 't8_dry.json'), 'w'), indent=1, default=float)
     print(json.dumps(res, default=float))
@@ -55,7 +55,7 @@ def summarise():
     res = dict(look_es=rep.get('look_id'), primary=dict(p=max(pa, pb) if pa is not None and pb is not None else None, p_gateA_hour=pa, p_gateB=pb,
                                                          ic_hour=rep.get('ic_hour')),
                stress=C.mean_ci(T.R_STRESS, T.trade_date), realistic=C.mean_ci(T.R_REALISTIC, T.trade_date),
-               halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), trades=len(T), by_year=C.by_year(T, 'R_STRESS'),
+               halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), trades=len(T), by_year=C.by_year(T, 'R_STRESS', group_col='fold'),
                hour13=dict(n=int((et.dt.hour == 13).sum()), mean_R=float(T.R_STRESS[(et.dt.hour == 13).to_numpy()].mean()) if (et.dt.hour == 13).any() else None))
     sys.path.insert(0, os.path.dirname(HERE)); import train_v2 as V
     V.set_variant(TAG, session='RTH', labels_tag=LT)

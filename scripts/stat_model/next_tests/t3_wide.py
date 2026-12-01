@@ -25,6 +25,7 @@ PY = os.path.join(C.ROOT, 'scratch', '.venv', 'bin', 'python')
 
 
 def precheck():
+    C.log_look('T3', 'precheck: direction-free outcome-type mix of the 0.80/240 labels (both sides pooled)', '2016-10..2026-11-30', tests=0)
     for root in ('NQ', 'ES'):
         L = pd.read_parquet(os.path.join(C.SM, f'labels_v2_{root}_{LT}.parquet'), columns=['band', 'outcome', 'w_adr', 'h_min', 'session'])
         s = L[L.band == 'STRESS']
@@ -52,7 +53,7 @@ def summarise():
                halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), p_gateB=rep.get('p_gateB'), ic_hour=rep.get('ic_hour'), p_gateA_hour=rep.get('p_gateA'),
                trades=len(T), pnl_share_exits_after_0930=float(T.R_STRESS[after930].sum() / T.R_STRESS.abs().sum()) if len(T) else None,
                exits_after_0930=int(after930.sum()), note='ES at 0.40/120 was read on the same price paths: not fresh',
-               by_year=C.by_year(T, 'R_STRESS'))
+               by_year=C.by_year(T, 'R_STRESS', group_col='fold'), primary_20d=C.mean_ci(T.R_STRESS, T.trade_date, block=20))
     sys.path.insert(0, os.path.dirname(HERE)); import train_v2 as V
     res['slices'] = C.slice_table(T, 'R_STRESS', V.load('ES')[1], '2019-12-14')          # Addendum E (reported only)
     json.dump(res, open(os.path.join(C.OUT, 't3_wide_ES.json'), 'w'), indent=1, default=float)

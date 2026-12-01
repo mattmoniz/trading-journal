@@ -27,6 +27,21 @@ def main():
     pv = {t: get(fn, path) for t, (fn, path) in KEYS.items()}
     h = C.holm(pv, 0.10)
     out = {t: dict(p=h[t][0], p_holm=h[t][1], reject=h[t][2], present=pv[t] is not None) for t in KEYS}
+    # MF3 (Opus code review): a Holm reject is necessary, not sufficient; each test's own pre-registered conditions are checked here.
+    t1 = json.load(open(os.path.join(C.OUT, 't1_reassess.json'))) if out['T1']['present'] else {}
+    k2 = t1.get('k2', {})
+    h1 = k2.get('halves_flip_bad', {})
+    out['T1']['PASS'] = bool(out['T1']['reject'] and (k2.get('switch_beats_stop', {}).get('mean') or -1) > 0 and (h1.get('first') or -1) > 0 and (h1.get('second') or -1) > 0)
+    t3 = json.load(open(os.path.join(C.OUT, 't3_wide_ES.json'))) if out['T3']['present'] else {}
+    h3 = t3.get('halves', {})
+    out['T3']['PASS'] = bool(out['T3']['reject'] and (h3.get('first') or -1) > 0 and (h3.get('second') or -1) > 0 and (t3.get('p_gateB') or 1) < 0.10)
+    out['T4']['PASS'] = bool(out['T4']['reject'])                              # earns an after-the-fact forward tag only
+    t5 = json.load(open(os.path.join(C.OUT, 't5_size_ES.json'))) if out['T5']['present'] else {}
+    out['T5']['PASS'] = bool(out['T5']['reject'] and all((t5.get('criteria') or {'x': False}).values()))
+    out['T7']['PASS'] = bool(out['T7']['reject'])
+    t8 = json.load(open(os.path.join(C.OUT, 't8_rth_ES.json'))) if out['T8']['present'] else {}
+    p8 = t8.get('primary', {})
+    out['T8']['PASS'] = bool(out['T8']['reject'] and (p8.get('p_gateA_hour') or 1) < 0.05 and (p8.get('p_gateB') or 1) < 0.10)
     t1 = out['T1']
     out['T6_gate'] = dict(open=bool(t1['reject']), alpha=0.10 if t1['reject'] else None,
                           note='T6 runs only if T1 rejects; then it is tested at alpha 0.10 (fixed sequence)')

@@ -60,7 +60,9 @@ def main():
     par = dict(events=len(P), matched=len(m), s_corr=float(np.corrcoef(m.s, m.s_v2)[0, 1]), s_max_abs_diff=float((m.s - m.s_v2).abs().max()),
                side_agree=float((np.sign(m.s) == np.sign(m.s_v2)).mean()), crossings={r: int((P.s.abs() >= P[f'thr_{int(round(r * 100)):02d}']).sum()) for r in RATES})
     print('parity vs saved v2 preds:', json.dumps(par, default=float))
-    if not (par['s_corr'] >= 0.99 and par['side_agree'] >= 0.95 and par['matched'] >= 0.99 * par['events']):   # Amendment 1 M5 parity gate
+    tol = (0.99, 0.95) if a.root == 'ES' else (0.95, 0.85)     # NQ: v2's documented retrain tolerance (the 12-01 02:13 re-ingest moved ~22 NQ rows)
+    par['gate'] = tol
+    if not (par['s_corr'] >= tol[0] and par['side_agree'] >= tol[1] and par['matched'] >= 0.99 * par['events']):   # Amendment 1 M5 parity gate
         json.dump(dict(look=look, root=a.root, parity=par, halted='parity gate failed: no trade computed'), open(os.path.join(C.OUT, f't2_alite_{a.root}.json'), 'w'), indent=1, default=float)
         sys.exit('T2 HALT: retrained v2 does not reproduce the saved v2 scores (corr >= 0.99, side >= 0.95)')
     res = dict(look=look, root=a.root, window=window, parity=par)
@@ -74,7 +76,7 @@ def main():
                                   vs_random_hour=C.mean_ci(T.R_STRESS - T.R_random_hour, T.trade_date),
                                   p_gateB_v2method=V.block_p(T, 'R_STRESS', 'R_random_hour'),
                                   halves=C.halves_cal(T, 'R_STRESS', '2023-01-01'), top5_day_share=C.top5_share(T, 'R_STRESS'),
-                                  crossing_rate_by_fold=crossings_by_fold, by_year=C.by_year(T, 'R_STRESS'),
+                                  crossing_rate_by_fold=crossings_by_fold, by_year=C.by_year(T, 'R_STRESS', group_col='fold'),
                                   slices=C.slice_table(T, 'R_STRESS', F, '2019-12-14'))
         if tag != '15':
             C.write_series(f't2_{tag}', f'v2 top {int(tag)}% only (T2, descriptive)', 'DESCRIPTIVE', T.trade_date,

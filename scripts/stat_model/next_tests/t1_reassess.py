@@ -60,6 +60,8 @@ def v2_root(root, k, L, F, label_cols=True):
 def trailing_model_r(root):
     tag = 'ES_skill' if root == 'ES' else 'NQ_describe'
     T = pd.read_parquet(os.path.join(C.SM, f'v2_trades_{tag}.parquet'))
+    if SELFTEST is not None:
+        T['R_STRESS'] = np.random.default_rng(SELFTEST + 1).permutation(T.R_STRESS.to_numpy())
     d = T.groupby(pd.to_datetime(T.trade_date).dt.strftime('%Y-%m-%d')).R_STRESS.mean().sort_index()
     return d.rolling(5, min_periods=3).mean().shift(1)                   # prior 5 trading sessions with trades, causal
 
@@ -76,6 +78,8 @@ def score(P, L, F):
     P = P.copy()
     P['R'] = S.reindex(list(zip(P.eid, P.side))).to_numpy()
     P['R_flip'] = S.reindex(list(zip(P.eid, -P.side))).to_numpy()
+    G = L[L.band == 'STRESS'].set_index(['eid', 'side']).R_gross
+    P['R_flip_gross'] = G.reindex(list(zip(P.eid, -P.side))).to_numpy()
     P['R_rand'] = X.R_random_hour.to_numpy()
     P['R_flip_rand'] = Y.R_random_hour.to_numpy()
     return P.dropna(subset=['R', 'R_flip'])
@@ -170,6 +174,8 @@ def main():
         r = dict(sessions=sess_n, later_crossings=len(P), later_after_bad=len(b),
                  primary=contrast(P, 'R_flip'),
                  switch_beats_stop=C.mean_ci(b.R_flip, b.td, b.unit),
+                 switch_beats_stop_20d=C.mean_ci(b.R_flip, b.td, b.unit, block=20),
+                 primary_direction_part=contrast(P, 'R_flip_gross'), primary_cost_part=contrast(P.assign(x=P.R_flip - P.R_flip_gross), 'x'),
                  H1_later_R=contrast(P, 'R'),
                  S1_flip_minus_random=contrast(P.assign(x=P.R_flip - P.R_flip_rand), 'x'),
                  S1_R_minus_random=contrast(P.assign(x=P.R - P.R_rand), 'x'),
@@ -177,9 +183,11 @@ def main():
                  halves_contrast={h: contrast(x, 'R_flip')['diff'] for h, x in (('first', P[P.td < CUT]), ('second', P[P.td >= CUT]))},
                  by_root={rt: contrast(P[P.root == rt], 'R_flip') for rt in ('ES', 'NQ')},
                  S2_bad_coef_with_trailing_R=covariate_coef(P, trail),
-                 by_year_flip_after_bad=C.by_year(b, 'R_flip', 'td', units='unit'),
+                 by_year_flip_after_bad=C.by_year(b, 'R_flip', 'td', units='unit', group_col='fold'),
                  slices_flip_after_bad=C.slice_table(b.assign(trade_date=b.td), 'R_flip') if k == K_PRIMARY else None,   # Addendum E                       # Addendum D (reported only)
                  by_year_contrast={int(y): contrast(P[pd.to_datetime(P.td).dt.year == y], 'R_flip')['diff'] for y in sorted(pd.to_datetime(P.td).dt.year.unique())})
+        yc = r['by_year_contrast']; ys = np.array(sorted(yc)); vs = np.array([yc[y] for y in ys]); ok = np.isfinite(vs)
+        r['by_year_contrast_slope_point'] = float(np.polyfit(ys[ok] - ys[ok].mean(), vs[ok], 1)[0]) if ok.sum() >= 3 else None   # point only (Addendum D)
         res[f'k{k}'] = r
         if k == K_PRIMARY:
             res['primary'] = r['primary']

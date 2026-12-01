@@ -97,6 +97,9 @@ def main():
                family_share={str(k): dict(agree=int(((v.strategy_family == k) & (v.agree == 1)).sum()), disagree=int(((v.strategy_family == k) & (v.agree == 0)).sum()))
                              for k in v.strategy_family.dropna().unique()},
                halves_hr061={h: stratified(x)['diff'] for h, x in (('to_1010', v[v.sd <= '2026-10-10']), ('from_1013', v[v.sd >= '2026-10-13']))},
+               fill_rate={'agree': float(A.filled_LIVE.fillna(False).astype(bool).mean()), 'disagree': float(D.filled_LIVE.fillna(False).astype(bool).mean())},
+               filled_only=stratified(v[v.filled_LIVE.fillna(False).astype(bool)]),
+               by_month={mo: stratified(g)['diff'] for mo, g in v.groupby(v.sd.str.slice(0, 7)) if g.agree.nunique() == 2},
                monthly_mix={str(k): g.setup_type.value_counts().head(5).to_dict() for k, g in v.groupby(v.sd.str.slice(0, 7))})
     os.makedirs(C.OUT, exist_ok=True)
     out = os.path.join(C.OUT, 't4_judge.json')

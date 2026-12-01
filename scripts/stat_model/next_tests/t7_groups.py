@@ -90,6 +90,20 @@ def paired(Pa, Pb, y):
     return dict(ic_a=ia, ic_b=ib, gain=ia - ib, lo90=r['lo90'], p=r['p'], by_year=years)
 
 
+def r_change(F, L, cols_abl, cols_full, wts):
+    """Reported only (prereg T7): mean STRESS net R of the fired trades, ablated minus full, both single-seed (101) with their own thresholds."""
+    keep = V.LGB['random_state']; out = {}
+    try:
+        V.LGB['random_state'] = 101
+        for k, cc in (('abl', cols_abl), ('full', cols_full)):
+            P, _ = V.run_folds(F, L, cc, wts)
+            T = V.fire(P, L); out[k] = float(T.R_STRESS.mean()) if len(T) else np.nan; out[k + '_n'] = len(T)
+    finally:
+        V.LGB['random_state'] = keep
+    out['diff'] = out['abl'] - out['full']
+    return out
+
+
 def nq():
     ev, F, cols, groups = setup('NQ')
     look = C.log_look('T7', 'group ablation on NQ (spent): 10 groups x 3 seeds, full x 6 seeds (noise floor)', '2019-12-14..2026-11-30 NQ Globex', tests=0)
@@ -113,6 +127,7 @@ def nq():
     for g, names in groups.items():
         arm = run_arm(F, L, [c for c in cols if c not in names], wts, SEEDS_A)
         r = paired(arm, full_a, y)
+        r['mean_R_change_seed101'] = r_change(F, L, [c for c in cols if c not in names], cols, wts)
         pos_years = sum(1 for v in r['by_year'].values() if np.sign(v) == np.sign(r['gain']) and v != 0)
         r['candidate'] = bool(r['lo90'] > 0 and r['gain'] > floor and pos_years >= 5)
         r['same_sign_years'] = pos_years
@@ -122,7 +137,7 @@ def nq():
     pick = max(cands, key=cands.get) if cands else None
     json.dump(res, open(os.path.join(C.OUT, 't7_nq.json'), 'w'), indent=1, default=float)
     json.dump(dict(pick=pick, candidates=cands, rule='Amendment 1 M11', nq_look=look), open(SEL, 'w'), indent=1)
-    print('PICK', pick, '-> commit', SEL, 'before --es')
+    print('PICK', pick, '-> commit it BEFORE --es (scratch/ is gitignored): git add -f', os.path.relpath(SEL, C.ROOT), 'scratch/stat_model/next_tests/t7_groups.json')
 
 
 def shap(root):
@@ -138,22 +153,25 @@ def shap(root):
             stash.append((X.index.to_numpy(), super().predict(X, pred_contrib=True)))
             return super().predict(X, *a, **k)
     lightgbm.LGBMRegressor = Rec
-    keep = V.LGB['random_state']; V.LGB['random_state'] = 101
     try:
-        P, _ = V.run_folds(F, L, cols, wts)
+        P, _ = V.run_folds(F, L, cols, wts)                                  # v2's own seed, so the parity gate can hold
     finally:
-        lightgbm.LGBMRegressor = base; V.LGB['random_state'] = keep
+        lightgbm.LGBMRegressor = base
     saved = pd.read_parquet(os.path.join(C.SM, 'v2_preds_ES_skill.parquet' if root == 'ES' else 'v2_preds_NQ_describe.parquet'))
     mm = P.merge(saved[['eid', 's']], on='eid', suffixes=('', '_v2'))
     parity = dict(corr=float(np.corrcoef(mm.s, mm.s_v2)[0, 1]), side_agree=float((np.sign(mm.s) == np.sign(mm.s_v2)).mean()))
-    phi = {}
-    for i in range(0, len(stash), 2):                                        # run_folds fits side +1 then side -1 per fold
+    phi, base_s = {}, {}
+    for i in range(0, len(stash), 2):                                        # run_folds fits side +1 then side -1 per fold, folds in order
         (ix, cl), (_, cs) = stash[i], stash[i + 1]
-        ps = (cl[:, :-1] - cs[:, :-1]) / 2.0
+        ps = (cl[:, :-1] - cs[:, :-1]) / 2.0; bs = (cl[:, -1] - cs[:, -1]) / 2.0
         for j, e in enumerate(F.eid.to_numpy()[ix]):
-            phi[e] = ps[j]
+            if e not in phi:                                                 # MF2: a warm-up row is an EARLIER fold's test event: keep that fold's
+                phi[e], base_s[e] = ps[j], bs[j]                             # out-of-sample attribution, never a later in-sample one
     eids = P.eid.to_numpy()
     M = np.vstack([phi[e] for e in eids]); col_ix = {c: i for i, c in enumerate(cols)}
+    add_err = float(np.max(np.abs(M.sum(1) + np.array([base_s[e] for e in eids]) - P.s.to_numpy())))
+    if add_err > 1e-6:
+        sys.exit(f'SHAP additivity failed (max |sum phi_s + base - s| = {add_err}): attributions are not of the scored model')
     G = pd.DataFrame({g: np.abs(M[:, [col_ix[n] for n in names]].sum(1)) for g, names in groups.items()})
     G['fold'] = P.fold.astype(str).to_numpy(); G['fired'] = (P.s.abs() >= P.thr).to_numpy()
 
@@ -164,7 +182,7 @@ def shap(root):
     stab = {g: dict(mean_share=float(sh[g].mean()), min_over_mean=float(sh[g].min() / sh[g].mean()), years_top3=int((sh.rank(1, ascending=False)[g] <= 3).sum()))
             for g in groups}
     gphi = pd.DataFrame({g: M[:, [col_ix[n] for n in names]].sum(1) for g, names in groups.items()})
-    res = dict(look=look, root=root, parity_vs_saved_v2=parity, shares_by_year=sh.round(4).to_dict(), shares_fired_by_year=shf.round(4).to_dict(),
+    res = dict(look=look, root=root, parity_vs_saved_v2=parity, additivity_max_err=add_err, shares_by_year=sh.round(4).to_dict(), shares_fired_by_year=shf.round(4).to_dict(),
                stability=stab, group_phi_corr=gphi.corr().round(3).to_dict(), note='reliance, not skill: SHAP never nominates a drop (M13 d)')
     json.dump(res, open(os.path.join(C.OUT, f't7_shap_{root}.json'), 'w'), indent=1, default=float)
     print(json.dumps(dict(parity=parity, mean_shares={g: round(v['mean_share'], 3) for g, v in stab.items()}), default=float))

@@ -93,6 +93,8 @@ def adr_cost(ev):
 
 def load_labels(root, ev, adr_c, point_usd=2.0):
     lt = VARIANT['labels_tag']
+    if VARIANT['tag'] and not lt and (W != 0.40 or VARIANT['h'] != 120 or VARIANT['session'] != 'GLOBEX'):
+        sys.exit('a tagged variant with a non-v2 shape needs --labels-tag (would silently read the 0.40/120 Globex labels)')
     L = pd.read_parquet(os.path.join(SM, f'labels_v2_{root}' + (f'_{lt}' if lt else '') + '.parquet'))
     for c, want in (('w_adr', W), ('h_min', VARIANT['h']), ('session', VARIANT['session'])):
         if c in L.columns and not (L[c] == want).all():
@@ -344,6 +346,8 @@ def main():
     set_variant(a.tag, a.w, a.h, a.session, a.labels_tag)
     ev, F = load(a.root)
     cols = [c for c in F.columns if c not in EXCLUDE]
+    if a.freeze and VARIANT['tag'] and VARIANT['session'] == 'GLOBEX':
+        sys.exit('a tagged Globex variant uses the frozen v2 list: never re-freeze it')
     if a.freeze:
         json.dump({'prereg': PREREG, 'root': a.root, 'columns': cols}, open(feature_list_path(a.root), 'w'), indent=1)
         print(len(cols), 'v2 feature columns frozen for', a.root)
@@ -357,7 +361,7 @@ def main():
         sys.exit('DRY runs only on NQ (spent); ES labels stay unread until the skill look')
     tagged = VARIANT['tag'] is not None
     fl = folds()
-    window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} Globex out-of-sample'
+    window = f'{fl[0][1].date()}..{fl[-1][2].date()} {a.root} {"RTH" if VARIANT["session"] == "RTH" else "Globex"} out-of-sample'
     look = None if a.dry else log_look(a.root, a.phase, window)
     adr_c = adr_cost(ev)
     L = load_labels(a.root, ev, adr_c, POINT_USD[a.root])

@@ -245,3 +245,17 @@ TRAINING years' distribution of the same input, causal) of rv_60 (volatility), v
 one-sided block-bootstrap p and a Benjamini-Hochberg q over ALL cells of that arm's table; the table states the expected number of chance cells.
 Nothing here gates anything or enters the Holm family; a slice that looks strong becomes a NEW pre-registered forward check, never a rule taken
 from history (month of year has about 10 occurrences per month in 10 years and is shown for description only).
+
+## Amendment 2 (2026-12-01 ~09:45 ET): the Opus xhigh CODE review applied (before any real run)
+
+Report: scratchpad `opus_code_review_next_tests.md` (4 must-fixes, all applied). MF1: `labels_v2.label_session` again accepts the forward shadow's
+2-argument call with v2's shape (the 3-argument change would have crashed stat-forward); replay parity 2026-09-01..11-19: 97 / 97 trades,
+R difference 0. MF2: T7 SHAP keeps each event's out-of-sample fold attribution only and asserts additivity (sum phi_s + base = s); v2's own seed.
+MF3: `family.py` sets PASS per test with every pre-registered condition (a Holm reject is necessary, not sufficient); T8's PASS needs Gate A
+p < 0.05 itself. MF4: the Addendum D 'fading' flag needs the 90 percent block-bootstrap UPPER bound of the slope below 0 (null rate 5 percent),
+years = test folds, folds with < 20 rows skipped. Decisions on the should-fixes: T2 NQ parity gate = v2's documented retrain tolerance
+(corr >= 0.95, side >= 0.85; ES keeps 0.99 / 0.95); T8 DRY = v2's own rule (10 shuffles, <= 2 pass; 5 plants at +0.03, >= 4 pass); a 20-day-block p
+is reported beside T1's switch test and T3's primary; T1 reports its primary split into a direction part (gross flipped R) and a cost part;
+T4 reports fill rates and the filled-only stratified difference and a monthly table; T3's precheck logs a tests=0 look; train_v2 refuses a
+tagged non-v2 shape without `--labels-tag` and refuses to re-freeze the v2 list; slice tables assert eid / decision alignment; T7 reports the
+paired mean-R change (single seed); the T7 group map and selection files are force-added to git (scratch/ is ignored).
