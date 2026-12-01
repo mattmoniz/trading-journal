@@ -88,14 +88,21 @@ def load_labels(root, ev, adr_c):
             sys.exit(f'label file {c} != {want}: not the v3 all-hours labels')
     L = L.merge(ev[['eid', 'adr20', 'trade_date', 'decision_ts']], on='eid', how='inner')
     L = L[L.trade_date <= V.FREEZE].reset_index(drop=True)
+    return net_R(L, root, adr_c)
+
+
+def net_R(L, root, adr_c):
+    """THE v3 cost formula (training and the forward shadow): entry slip by the fill's time, exit slip by the exit's time (7 K / S8), commission in
+    this root's points; R at the 250-session ADR (primary) and R_hist at the event's own ADR20. L needs adr20, gross_pts, outcome, band, rth_*."""
+    L = L.copy()
     width = V.W * L.adr20
     L['R_gross'] = L.gross_pts.astype(float) / width
     c = np.zeros(len(L))
     for b, band in V.BANDS.items():
         m = (L.band == b).to_numpy()
-        se = np.where(L.rth_entry.to_numpy()[m], band.slip(True), band.slip(False))
-        sx = np.where(L.rth_exit.to_numpy()[m], band.slip(True), band.slip(False))
-        c[m] = se + np.where(L.outcome.to_numpy()[m] == 'TARGET_HIT', 0.0, sx) + fills.COMMISSION_RT / V.POINT_USD[root]   # 7 K / S8
+        se = np.where(L.rth_entry.to_numpy(bool)[m], band.slip(True), band.slip(False))
+        sx = np.where(L.rth_exit.to_numpy(bool)[m], band.slip(True), band.slip(False))
+        c[m] = se + np.where(L.outcome.to_numpy()[m] == 'TARGET_HIT', 0.0, sx) + fills.COMMISSION_RT / V.POINT_USD[root]
     L['R'] = L.R_gross - c / (V.W * adr_c)
     L['R_hist'] = (L.gross_pts.astype(float) - c) / width
     return L
