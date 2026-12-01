@@ -215,3 +215,39 @@ Shuffled NQ v2 Globex labels, `train_v2.py --dry`, result files `scratch/stat_mo
 | Plant +0.015 R, 5 runs (the boundary) | 0 of 5 | Gate A p < 0.05 in 4 of 5; Gate B (the trade rule) did not realise it |
 
 Realised rate: 301-353 trades per year in every run.
+
+## Amendment 2 (2026-12-01 03:35 EST, after the Opus xhigh final review, BEFORE any forward session is scored or read)
+
+Nothing above is edited. This amendment changes the FORWARD read definition and records errata. It changes no past verdict.
+
+1. **Gate A cells (MF-A).**
+   - **Finding.** Ranking within calendar-month × ET-hour cells subtracts a cell mean that includes later events of the same month. Their prices already contain the current event's 2-hour outcome, so a score that fades distance from highs or levels gets IC > 0 by construction.
+     - Measured on a pure random walk: month × hour IC +0.097 to +0.110, against hour-only −0.003 to +0.023 (Opus c3: +0.085 to +0.099 on shuffled real returns).
+     - v2 is such a fader: Spearman of s with distance from highs or levels is −0.16 to −0.34.
+   - **Audit (look 667, post-hoc, spent data):**
+
+     | | Pre-registered month × hour IC | Hour-only cells IC |
+     |---|---|---|
+     | ES | 0.0566 | 0.0454 (p 0.001) |
+     | NQ | 0.0460 | 0.0370 |
+
+     The ES PASS stands: hour-only Gate A has p 0.001, and Gate B carries no such bias.
+   - **From now on, Gate A, and the forward 2-year read in MF6, use rank IC with ET-hour-only cells** and the same 5-day block bootstrap of per-session contributions (`forward_shadow.forward_ic`). `ic_within_session` is dropped as biased.
+2. **Erratum (DRY boundary).** At +0.015 R, Gate A had p < 0.05 in **3** of 5 runs (seeds 17, 19, 20), not 4. The acceptance rule was applied correctly.
+3. **Erratum (MF6 band).** The forward shadow is a nightly batch (weekdays 16:20 ET), not a live sidecar. Its R is STRESS (primary) and REALISTIC for the whole forward test; no LIVE band.
+4. **Forward input parity (MF-B, MF-C, S2–S5).** History is byte-identical (2,551 VIX dates; COT rebuild identical, with the API matching all 3,445 zip rows).
+   - **VIX:** CBOE has no same-day row at 16:20, so a trade date past the file's last row gets that file's last close.
+   - **COT:** reports newer than the saved CFTC zip come from the CFTC public reporting API, added only after a parity check against the zip history.
+   - **Tick gaps:** a session with less than 90% STRESS-label coverage is retried for 3 days, then scored with `low_label_cover`. Roll-week Tuesdays are naturally 46–89% covered (26 of 1,749 walk-forward sessions).
+   - **One-position rule:** it uses only earlier sessions' trades.
+   - **Audit trail:** every scored event's feature vector is kept (`forward/features_fwd.parquet`).
+   - **Replay parity after these changes:** 97/97 trades, R identical (09-01 to 11-19).
+5. **Data warnings.** The nightly prints DATA WARNING lines and the card shows them for: a stale VIX file, COT more than 10 days old, a missing next NQ/ES/ZN quarterly or next two VX monthly Sierra file, and low label coverage.
+   - The 2-year read reports results with and without the sessions scored while a VIX, COT or contract warning was active.
+   - The verdict uses all sessions unless a warning lasted more than 5 sessions in a row. Those runs are excluded and listed.
+6. **Retrain (S1).**
+   - The Dec-14 retrain checks the training path by retraining the latest walk-forward window. The check passes at s correlation ≥ 0.95 and side agreement ≥ 0.85; the exact difference is always reported.
+   - Why a tolerance: the 12-01 02:13 re-ingest changed `avg_trade_size_15_rel` on about 22 of 39,970 training rows, boosting diverges from tree ~90, and a retrain gives correlation 0.987 / side 94.4%. On the 22:31 inputs it was exact.
+   - Model files are written only after the check passes.
+   - Known limit: training is capped at `train_v2.FREEZE` (labels end 2026-11-27). The 2027 window model is therefore effectively the fixed model. Labels must be extended past FREEZE before the 2027-12-14 retrain, or that retrain adds nothing (tracked in OPEN_THREADS).
+7. **ES net.** ES skill is not profit: −0.043 R/trade at STRESS fills (−65.8 R over 1,546 trades), +0.002 at REALISTIC.

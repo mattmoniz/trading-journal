@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-298 documents · 606 looks since 2026-10-25 · 1704 claims since 2026-10-25
+298 documents · 609 looks since 2026-10-25 · 1705 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1611,7 +1611,7 @@ Pre-registration: Statistical Edge Model engine (register row 226), walk-forward
 
 ## STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130
 Pre-registration: Statistical Edge Model v2, Globex only, one wide shape, skill confirmed on ES first
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (3): #665 stat_edge_model_v2_20261130 (EXPLORE, 2 tests, 2026-12-01); #666 stat_edge_model_v2_20261130 (EXPLORE, 0 tests, 2026-12-01); #667 stat_edge_model_v2_20261130 (EXPLORE, 0 tests, 2026-12-01)
 - Claims (1):
   - `stat_edge_model_v2_registered_20261130` [not_checked / PROVISIONAL]: REGISTERED, NOTHING READ. v2 of row 226 after its NOT PASSED read and the Opus xhigh build review: Globex only, one shape (0.40 ADR, 120 min, bracket from the fill), fixes M1-M6 / S1-S11, ADR = 250-session median, firing-rate thre
 

@@ -29,7 +29,8 @@ function v2Rows(m) {
 function v2Line(x, name) {
   if (!x || !x.trades) return null;
   const sg = v => `${v >= 0 ? '+' : ''}${v.toFixed(3)}`;
-  return <div style={smallText}><b>{name}:</b> {x.trades} trades, ranking skill IC {x.ic.toFixed(3)} (p {x.p_gateA < 0.001 ? '<0.001' : x.p_gateA.toFixed(3)}), beats random timing by {sg(x.gain_vs_random)} R (p {x.p_gateB.toFixed(3)}); net {sg(x.mean_R_stress)} R/trade at stress fills, {sg(x.mean_R_realistic)} realistic.</div>;
+  const pf = v => (v == null ? '' : ` (p ${v < 0.001 ? '<0.001' : v.toFixed(3)})`);
+  return <div style={smallText}><b>{name}:</b> {x.trades} trades, ranking skill IC {x.ic.toFixed(3)}{x.ic_cells === 'hour' ? ' (hour cells)' : ''}{pf(x.p_gateA)}, beats random timing by {sg(x.gain_vs_random)} R{pf(x.p_gateB)}; net {sg(x.mean_R_stress)} R/trade at stress fills, {sg(x.mean_R_realistic)} realistic.</div>;
 }
 
 function b0Rows(m) {
@@ -92,7 +93,10 @@ export default function StatModelSection({ board }) {
           {board.v2?.forward && (
             <div style={smallText}><b>NQ forward shadow (no orders) since {board.v2.forward.forward_start}:</b> {board.v2.forward.sessions} sessions, {board.v2.forward.trades} trades
               {board.v2.forward.trades ? `, mean ${board.v2.forward.mean_R_STRESS >= 0 ? '+' : ''}${board.v2.forward.mean_R_STRESS.toFixed(3)} R (stress fills)` : ''}
-              {board.v2.forward.kill ? ' — KILL RULE HIT' : ''}. Read after 2 years; kill at 100 trades if mean &lt; -0.10 R.</div>
+              {board.v2.forward.kill ? ' — KILL RULE HIT' : ''}. Read after 2 years; kill at 100 trades if mean &lt; -0.10 R.
+              {(board.v2.forward.data_warnings || []).length > 0 && (
+                <div style={{ color: '#fbbf24' }}>Data warning: {board.v2.forward.data_warnings.join('; ')}</div>
+              )}</div>
           )}
           {v2Line(board.v2?.es, 'ES skill test (passed)')}
           {v2Line(board.v2?.nq, 'NQ description')}

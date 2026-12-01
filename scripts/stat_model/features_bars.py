@@ -346,7 +346,14 @@ def f_vix_daily(trade_dates):
     out['vvix'] = df.VVIX
     prior = out.shift(1)                                              # known before the trade date's session: the PRIOR close
     idx = pd.DatetimeIndex(sorted(set(trade_dates)))
-    return prior.reindex(prior.index.union(idx)).ffill().reindex(idx)
+    res = prior.reindex(prior.index.union(idx)).ffill().reindex(idx)
+    # MF-B (Opus final review 2026-12-01): CBOE publishes trade date d's row only after the 16:20 forward run, so for a d past the file's last
+    # date the shift(1)+ffill above would hand d the close from TWO rows back. The close known before d is the file's last close (history,
+    # where d always has its own row, is unchanged).
+    late = idx > out.index.max()
+    if late.any():
+        res.loc[late] = out.ffill().iloc[-1].values
+    return res
 
 
 # ---------- positioning (CFTC TFF) ----------

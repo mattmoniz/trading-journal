@@ -12,9 +12,11 @@ mkdir -p $SM/forward $SM/snap
 exec >> "$LOG" 2>&1
 echo "=== $(date '+%F %T %Z') stat-model forward nightly"
 D=/mnt/c/SierraChart-DTC/Data
-# 0. daily VIX family (prior closes) and the weekly CFTC TFF report, refreshed BEFORE features so forward rows never forward-fill a stale value
+# 0. daily VIX family (prior closes) and the weekly CFTC TFF report, refreshed BEFORE features. CBOE has NOT published today's row at 16:20, so
+#    features_bars.f_vix_daily gives a trade date past the file's last row that file's last close (Opus final review MF-B); COT reports newer than the
+#    saved zip come from the CFTC public reporting API after a parity check (MF-C). forward_shadow prints DATA WARNING lines for stale inputs.
 timeout 600 $PY scripts/ingest_cboe_iv.py --db | tail -1 || echo "cboe iv ingest FAILED"
-timeout 600 $PY scripts/stat_model/fetch_cot.py | tail -1 || echo "cot fetch FAILED"
+timeout 600 $PY scripts/stat_model/fetch_cot.py | tail -3 || echo "cot fetch FAILED"
 # 1. contracts Sierra wrote in the last 6 hours (the live ones) (front + next of NQ / ES / ZN, VX months): snapshot, then ingest (ingest skips files < 120 s old)
 for f in $(find "$D" -maxdepth 1 -mmin -360 \( -name 'NQ[HMUZ][0-9][0-9].scid' -o -name 'ES[HMUZ][0-9][0-9].scid' -o -name 'ZN[HMUZ][0-9][0-9].scid' -o -name 'VX[FGHJKMNQUVXZ][0-9][0-9]_FUT_CFE.scid' \)); do
   b=$(basename "$f"); cp "$f" "$SM/snap/$b" && touch -d '10 minutes ago' "$SM/snap/$b"
@@ -31,6 +33,6 @@ timeout 1800 $PY scripts/msm/tick_store.py --sym NQ --contracts roll --from "$FR
 W=$($PY -c "import sys; sys.path.insert(0,'scripts/stat_model'); import forward_shadow as F, pandas as pd; print(F.window_for(pd.Timestamp.now(tz='America/New_York').tz_localize(None)))" 2>/dev/null)
 [ -f "$SM/forward/model_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model.py || { echo "forward_model FAILED"; exit 1; }
 # 5. score completed sessions, then the card
-timeout 1800 $PY scripts/stat_model/forward_shadow.py | tail -3 || echo "forward_shadow FAILED"
+timeout 1800 $PY scripts/stat_model/forward_shadow.py | grep -E "DATA WARNING|EID DRIFT|events, fired|^\{" | cut -c1-600 || echo "forward_shadow FAILED"
 timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card publish FAILED"
 echo "=== done $(date '+%T')"

@@ -1,0 +1,11 @@
+{
+ "look_id": 667,
+ "what": "Audit of looks 665 (ES skill) / 666 (NQ description): Gate A rank IC re-scored with ET-hour-only cells (Opus final review MF-A). Post-hoc, re-reads spent data, not a new test.",
+ "why": "Ranking within calendar-month x hour cells subtracts a cell mean that includes LATER events of the month, whose prices already contain the current event's 2-hour outcome. A level-fading score then gets IC > 0 by construction: on a pure Gaussian random walk with s = -(distance from the month open) the month x hour IC was +0.097..+0.110 vs hour-only -0.003..+0.023 (3 reps, scratchpad t_mfa.py; Opus c3 got +0.085..+0.099 on shuffled real returns). The v2 model leans against distance from session / prior-day / prior-week highs (Spearman -0.16..-0.34, Opus c2).",
+ "ES": {"ic_month_hour_preregistered": 0.05665, "p_month_hour": 0.00025, "ic_hour_cells": 0.04539, "p_hour_cells": 0.0010, "PASS_unchanged": true},
+ "NQ": {"ic_month_hour": 0.04598, "ic_hour_cells": 0.03701, "p_hour_cells_description_only": 0.0012},
+ "ic_within_session": "dropped: session demeaning has the same, stronger look-ahead (0.14 reported)",
+ "gateB": "unaffected (trade R vs hour-matched random pool; no cell centring on later prices). ES +0.0337 R, p 0.012-0.016 across 5/10/20-day blocks (Opus c1).",
+ "method": "train_v2.rank_ic with cells = ET hour, 4,000 day-block (5-day) bootstrap draws",
+ "generated": "2026-12-01"
+}
