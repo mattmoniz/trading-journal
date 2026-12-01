@@ -1,7 +1,8 @@
 # DRAFT pre-registration: Statistical Edge Model v3, ONE all-hours model (written 2026-12-01 ~13:30 ET, before any v3 outcome exists)
 
-Status: DRAFT. User OK given 2026-12-01 ("You have my ok"); Opus xhigh critique pending; nothing is run on outcomes until the critique's
-findings are applied and this file is frozen. Register row 237, family
+Status: FROZEN 2026-12-01 (user OK "You have my ok"; Opus xhigh critique applied as section 7). Inputs frozen: 149 columns per root
+(123 v2 + 19 htf_* + 6 roll_* + min_to_halt), scratch/stat_model/feature_list_v3_<root>_frozen.json; code scripts/stat_model/train_v3.py;
+7 A random-walk check ACCEPT (scratch/stat_model/v3/rwcheck.json). Amendments from here are appended, never edited in. Register row 237, family
 `stat_edge_model_v3_20261201`.
 
 User, 2026-12-01: "I want this model to consider both [RTH and Globex]"; "I want the market to dictate when this thing fires, not my setups";
