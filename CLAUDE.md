@@ -8,11 +8,11 @@ Trading journal: React (Vite :3000) + Express (:3002) + PostgreSQL `trading_jour
 
 ## Dev workflow
 
-- Start `./start.sh` (kills stale processes, starts server + client, re-creates the `pre-commit` hook symlink); stop `./stop.sh` or `fuser -k 3002/tcp`; restart `./restart.sh` (wrapper around `start.sh`).
+- Start `./start.sh` (kills stale processes, starts server + client, relinks the pre-commit hook); stop `./stop.sh` or `fuser -k 3002/tcp`; restart `./restart.sh`.
 - Server takeover lives ONLY in `scripts/lib/server-lifecycle.sh` (sourced by start/restart/stop.sh and dev-server-guard.sh); never reimplement it. (dw-001)
 - `git commit` runs `scripts/git-hooks/pre-commit`: blocks 7 hardcoded-threshold patterns (`scripts/hardcoded-threshold-patterns.sh`) and the CLAUDE.md cap; override `ALLOW_HARDCODED=1`.
-- Server only `npm run server` (`scripts/dev-server-guard.sh`: stops systemd and stale node; no nodemon, so apply `server/` edits with `./restart.sh` while flat); client only `npm run client`.
-- DB: `server/schema.sql` is a `pg_dump --schema-only` snapshot (regen command in [ARCHITECTURE.md](ARCHITECTURE.md#schema-source-of-truth)); drifts without a regen; when unsure query `information_schema`.
+- Server only `npm run server` (`scripts/dev-server-guard.sh` stops systemd and stale node; no nodemon: apply `server/` edits with `./restart.sh` while flat); client only `npm run client`.
+- DB: `server/schema.sql` is a `pg_dump --schema-only` snapshot (regen in [ARCHITECTURE.md](ARCHITECTURE.md#schema-source-of-truth)); it drifts, so check `information_schema`.
 
 ## Hard rules
 
@@ -47,7 +47,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/hard_rules.md`, anchor = the id
 - Do not guess third-party tool behavior (especially Sierra Chart); fetch the documentation or ask. (hr-027)
 - Process large files and tables in chunks or streams (a 1 GB .scid in memory killed a run and froze WSL); filter by date first. (hr-028)
 - Never write a file over 400 lines in one Write call; Write the first section, then append with `cat >>`. (hr-029)
-- Argon is a thinker, not a worker: design critique, interpretation, prereg and code review only; Claude does all data pulls, counts, replays and scripts and puts audited numbers in the brief. (hr-030)
+- Argon is a thinker (critique, interpretation, prereg, code review), not a worker; Claude does all data pulls, counts, replays and scripts. (hr-030)
 - Higher-stakes or live-wiring work gets three phases: design critique, the analysis, then a review-only pass before shipping. (hr-031)
 - Default for research: Gemini/DeepSeek critique the idea, mine, and review code; Claude audits every output and decides. (hr-032)
 - Gemini gets two correction attempts on wrong output; after the second wrong answer Claude does the task directly. (hr-033)
@@ -156,9 +156,9 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - No-new-entries dead zone 4:00-6:00 PM ET: `runSetupDetection()` skips every new RTH candidate insert at every insert site, so no row is written. (cv-058)
 - Server-autonomous detection: `server/index.js` polls `/api/acd/setup-detection` every 15s across the full Globex week (excluding the 5-6PM ET gap), independent of any open browser. (cv-059)
 - Level fade detection gate in `acd.js` is `allRthBarsRow.rows.length >= 3` (not 60); IB-specific levels self-gate via `etMinNow >= 630`; don't restore the 60-bar gate. (cv-060)
-- `sizeMultiplier` is an IIFE inside `levelScalpSetup` in `acd.js`; a new factor needs N>=20 research, an entry in the IIFE, `AlphaEngineOverview.jsx` updated, and a note in OPEN_THREADS. (cv-061)
+- `sizeMultiplier` (IIFE in `acd.js` `levelScalpSetup`): a new factor needs N>=20 research, an IIFE entry, `AlphaEngineOverview.jsx` and an OPEN_THREADS note. (cv-061)
 - DAY_TYPE_MANAGED types (IB_BULLISH/IB_BEARISH) staying off SUPPRESS may rest on one borderline bucket; re-read the bucket breakdown, not the headline recommendation. (cv-062)
-- The trade-brief block later overwrites `active.sizeMultiplier` (post-loss protection), clobbering the level-fade IIFE's ~20-factor value; check the order before adding a sizing factor. (cv-063)
+- The trade-brief block later overwrites `active.sizeMultiplier` (post-loss protection), clobbering the IIFE value; check the order before adding a factor. (cv-063)
 - `sizeMultiplier` (0.10-1.5x) turned into a contract count needs a real floor at zero, not `Math.max(1, ...)`; the user trades exactly 1 MNQ. (cv-064)
 - New/audited setup: run `backtest_setup_status.mjs` + `update_optimal_stops.mjs`; N<20 = SHADOW only; no literal stop/target/WR in `acd.js`. (cv-065)
 - `existingSetup` only stops two simultaneously OPEN rows; the unique index `idx_as_unique_touch_instant` blocks re-inserting the same touch instant after the first resolves. (cv-066)
@@ -166,24 +166,24 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - A `backtest_unified.js` detector matching live can still differ (even in sign) from real SETUP_STATUS; check `acd.js` priority-selection candidates first. (cv-068)
 - Any path that terminally closes an `active_setups` row must compute a real `actual_pnl` in the same transaction; don't rely on a separate expiry job to fix it. (cv-069)
 - A record whose entry price differs from its trigger price needs an explicit did-it-fill check before scoring; stop/target checks alone let price jump past both. (cv-070)
-- A string written to a short VARCHAR(N) column (`resolution_method` 20, `status` 10, `origin_status` 12, `signal_type` 30) must fit; an overflow throws and crashes the whole poll's row loop. (cv-071)
+- Strings for short VARCHAR columns (`resolution_method` 20, `status` 10, `origin_status` 12, `signal_type` 30) must fit; an overflow crashes the poll's row loop. (cv-071)
 - A hardcoded `SHADOW_SETUP_TYPES`-style list is the same anti-pattern as a hardcoded suppression list; read `getShadowSetupTypes()` (fresh `performance_audit` query) instead. (cv-072)
 - Trading-day dates come from SQL `CURRENT_DATE` (DB is America/New_York), never JS `new Date().toISOString()`, which is UTC and a day ahead after 8PM ET. (cv-073)
 - Never parse a naive timestamp string with `new Date(str).toISOString()`; it depends on the process timezone. Use the archive's guess-a-UTC-instant-then-correct pattern. (cv-074)
-- Rigor diagnostics are standing: day-clustering (top-5-dates % of N) plus 3-way chronological sign stability run weekly in all 4 pipelines; informational, they do not feed SUPPRESS/PROMOTE. (cv-075)
-- A new setup type writing `active_setups` outside `acd.js` must be wired into FIVE places (resolver, expiry invalidation, timeout prefixes, ...) or generic machinery closes it on its own clock. (cv-076)
+- Rigor diagnostics (top-5-day share, 3-way chronological sign) run weekly in all 4 pipelines; informational only, never SUPPRESS/PROMOTE. (cv-075)
+- A setup type written outside `acd.js` must be wired into FIVE places (resolver, expiry, timeout prefixes, ...) or generic machinery closes it on its own clock. (cv-076)
 - Share modules instead of reimplementing: rigor/replication diagnostics live in `server/services/rigorDiagnostics.js` (`computeRigor()`/`computeReplication()`); import them. (cv-077)
 - Never write new real-order code for an early-close idea; mark the row RESOLVED/EXPIRED and let `sweepExits()` flatten it. (cv-078)
 - Extract reusable functions and fix duplication on sight, in the same session; a standing practice (user, 2026-09-07), not something to be asked for. (cv-079)
 - When `server/public/*.html` and a React component duplicate a named color/threshold token, verify the NAME resolves to the same value on both sides, not just a coincidental hex. (cv-080)
-- All level-fade suppression flows through `backtest_setup_status.mjs` to `performance_audit` SETUP_STATUS; never hardcode a suppress or day-of-week skip list in `acd.js` (see PROMOTE_ALL_MODE). (cv-081)
+- Level-fade suppression flows only through `backtest_setup_status.mjs` -> SETUP_STATUS; never hardcode a suppress / day-of-week list in `acd.js`. (cv-081)
 - PROMOTE recovery detection requires at least `PROMOTE_MIN_REAL_N = 5` non-BACKFILL trades and a real_n >= 20 on the all-time check, else THIN_N. (cv-082)
-- A classifier inferring from `setup_type` NAME alone is wrong when two code paths insert the same name in different contexts (RTH vs Globex); give distinct names or have the producer assert it. (cv-083)
+- Don't infer context from a `setup_type` NAME when two paths insert the same name (RTH vs Globex); use distinct names or have the producer assert it. (cv-083)
 - A regex `setup_type` grouping (e.g. `^(.+)_FADE_(LONG|SHORT)$`) silently drops setup types with a different suffix (MAGNET, `_OVERNIGHT`); check what the regex excludes. (cv-084)
 - An unconditional `resolveSetupType()` diversion freezes the base type's own population; check `CONDITIONAL_VARIANTS` and pool base+variant before grouping by raw `setup_type`. (cv-085)
-- Conditional variant checklist: override in `resolveSetupType()`, its own backtest script in the weekly run, a `CONDITIONAL_VARIANTS` entry, and `AlphaEngineOverview.jsx` updated; more in archive. (cv-086)
+- Conditional variant checklist: `resolveSetupType()` override, own weekly backtest script, `CONDITIONAL_VARIANTS` entry, `AlphaEngineOverview.jsx` update. (cv-086)
 - A trade-brief `targetLabel`/description is a claim about execution; verify it against the real wiring (e.g. 'half off at T1' with no runner/extend entry was never enforced). (cv-087)
-- `antigravityEdges.js` `getLiveEdgesContext()` destructures a 20-entry `Promise.all` by position; adding or removing a query shifts every later variable to the wrong one with no error. (cv-088)
+- `antigravityEdges.js` `getLiveEdgesContext()` destructures a 20-entry `Promise.all` by position; adding/removing a query silently shifts every later variable. (cv-088)
 - A setup type that fires only via the `shadowCandidates` loop skips all three existing dedup mechanisms and `timelineEvents`; it needs its own fire-once gate. (cv-089)
 - `acd.js` block scoping: `liveStats` is `let` inside the level-fade block; anything outside that block (`candidates`, the cand loop) can't see it. (cv-090)
 - `/api/acd/setup-detection` has several early-return branches (Globex, 5-6PM, RTH-main) each building its own `res.json`; add any new response field to every branch. (cv-091)
@@ -196,10 +196,10 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - A zone, streak or other stateful tracker must be walked over ONE continuous bar sequence, not rebuilt inside a per-trade_date loop (that caps history at one day). (cv-098)
 - `allRthBarsRow.rows` freezes at the 4PM RTH close; never use it for anything needing bars through right now. (cv-099)
 - A time-window gate must test the candidate row's own `fired_at` (the triggering bar's time), not the poll's wall-clock `etMin`, when `fired_at` is not `NOW()`. (cv-100)
-- The Stop hook's pattern A-E alert scans whole files and repeats every turn on a false positive; fix the shared pattern file with a `git blame`-verified exclude and re-test a true positive. (cv-101)
+- The Stop hook's pattern A-E alert repeats on a false positive; fix the shared pattern file with a `git blame`-verified exclude, re-test a true positive. (cv-101)
 - A server restart disarms the Sierra switch (fail-closed); warn first, re-arm only on the user's go (sim profiles with `DTC_AUTO_REARM_SAFE` auto-rearm), check `/api/sierra-chart/summary`. (cv-102)
 - A status banner must show a failed check visibly, never hide on error; a polled endpoint must also be in the `~/.cloudflared/config.yml` allowlist. (cv-103)
-- A broker fill price must be validated against its order type before storing (a limit can't fill on the wrong side, a stop can't fill short of its trigger); `fillPriceSanity()` does this. (cv-104)
+- Validate a broker fill price against its order type before storing (no limit fill on the wrong side, no stop fill short of its trigger): `fillPriceSanity()`. (cv-104)
 - DTC order submission needs `Symbol` and `Exchange` as separate wire fields, never `"MNQZ6.CME"` with an empty Exchange (Sim1 filled instantly at market; the evaluator rejected it). (cv-105)
 - The Trading Evaluator backend wants a 2-digit contract year (`MNQZ26`); Rithmic/Sim1 wants 1-digit (`MNQZ6`). Use `resolveMnqFrontMonthSymbolFromEnv()`. (cv-106)
 - A 'grep every call site' sweep must be repo-wide (`grep -rn ... .`); directory-scoped sweeps missed `server/routes/sierraChart.js` twice. (cv-107)
@@ -208,7 +208,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - New scoreboards, forward tests and tournament arms go in Models; health, jobs, execution and research go in Health & Execution (phone + app). Never a new top-level tab. (cv-110)
 - Sealed-look wrapper: after any script edit run phase 2 end-to-end on explore rows as a separate passing command BEFORE the spend; never chain the check and the sealed run. (cv-111)
 - A page/dev-server edit goes live instantly but the API only after a restart: every new summary field a page reads must tolerate being absent; test against the RUNNING server. (cv-112)
-- A shadow.py --once-date dry-out replay skips already-stored events, so before/after parity on a stored date compares 0 to 0 (vacuous); use unit tests, a scratch table, or post-restart checks. (cv-113)
+- A shadow.py --once-date replay skips stored events, so parity on a stored date compares 0 to 0; use unit tests, a scratch table or post-restart checks. (cv-113)
 - A hand-moved stop on a system-managed tell row leaves active_setups ACTIVE (stale stop_level) and blocks vacuum orders via isBusy(); resolve with the real fill, MANUAL_STOP. (cv-114)
 - Test order-path changes with scripts/test_order_path_harness.mjs (fake DTC + scratch schema 'harness'), never live tables; every scenario ends with the one-working-stop invariant. (cv-115)
 - Trading-day dates use etToday()/etDateOf()/shiftDays() (server/lib/dateMath.js), not toISOString().slice(0,10); per-day bar filters use dayEq() range form, not ts::date = $1. (cv-116)
@@ -226,6 +226,11 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire. (cv-128)
 - A UI blind-test list is only a fallback: cards merge unified_account.json blindTypes (from setupEligibility.js); a hardcoded copy missed the 13th stream. (cv-129)
 - Shared JSON writers (learning_monitor.json) merge only their own keys into the CURRENT file (monitorFileMerge.mjs); whole-file rewrites lost keys. (cv-130)
+- A SHADOW-only service type needs SHADOW status+origin, a `GUARD_*` reason, an `isOrderEligible` refusal first, B0 demotion. (cv-131)
+- Multi-day callers of `sidecar.live_session` must clear `TAILS` on a new date or contract (a tail is fixed to its first day). (cv-132)
+- Sierra 1-digit-year names collide (NQZ16 = NQZ26) in `scid_paths`/`code_of`; pre-2020 history needs exact names (`tick_store.py --contracts roll`). (cv-133)
+- A same-minute rolling reference with `min_periods=N` goes NaN for N sessions after a half day; use a NaN-tolerant min_periods. (cv-134)
+- pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first. (cv-135)
 
 ## Collaboration
 
@@ -252,7 +257,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 - `invoke_gemini.sh` must keep its `cd "$REPO"` / `--add-dir` lines, else `agy` wastes time on a filesystem-wide `find /` scan. (co-019)
 - `scratch/claude_request.md` has no versioning; read it before any Write, since a staged task (e.g. one waiting on quota) may be sitting there. (co-020)
 - A background `./start.sh` left running after the session ends becomes an orphan supervisor that can silently take the app down; stop it before ending the session. (co-021)
-- Every monitor/forward test/study ships a written next-step tree (confirm/fail/continue) on its card and a failure autopsy in the improvement register; 'not shown' alone is not closure. (co-022)
+- Every monitor/forward test/study ships a next-step tree (confirm/fail/continue) on its card and a failure autopsy in the register. (co-022)
 - Register every test/variant at its START: prereg, ledger look, claim, register row (next test + retire rule), index rebuild; Stop hook runs check_research_organized.mjs. (co-023)
 - Unsolicited edge search = quarterly queue (docs/CANDIDATE_QUEUE.md): max 8, ledger-charged at registration, Holm 0.10, judged on forward days only. (co-024)
 - Never retire an idea on an estimate or prior; park it with a next step. ONE exception: 2 pre-registered nulls, each MDE <= 0.015 ADR20 (~7 pt), retire it (only the user revives). (co-025)

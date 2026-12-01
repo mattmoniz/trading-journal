@@ -134,6 +134,11 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-128](#cv-128) Before saying a setup fired, was skipped or would have paid, re-run its exact trigger on the bars (close vs wick); an OR wick is not an ODTE_ORB fire.
 - [cv-129](#cv-129) A UI blind-test list is only a fallback: cards merge unified_account.json blindTypes (from setupEligibility.js); a hardcoded copy missed the 13th stream.
 - [cv-130](#cv-130) Shared JSON writers (learning_monitor.json) merge only their own keys into the CURRENT file (monitorFileMerge.mjs); whole-file rewrites lost keys.
+- [cv-131](#cv-131) A SHADOW-only service type needs SHADOW status+origin, a `GUARD_*` reason, an `isOrderEligible` refusal first, B0 demotion. (cv-131)
+- [cv-132](#cv-132) Multi-day callers of `sidecar.live_session` must clear `TAILS` on a new date or contract (a tail is fixed to its first day).
+- [cv-133](#cv-133) Sierra 1-digit-year names collide (NQZ16 = NQZ26) in `scid_paths`/`code_of`; pre-2020 history needs exact names (`tick_store.py --contracts roll`).
+- [cv-134](#cv-134) A same-minute rolling reference with `min_periods=N` goes NaN for N sessions after a half day; use a NaN-tolerant min_periods.
+- [cv-135](#cv-135) pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first.
 
 ---
 
@@ -873,3 +878,38 @@ Rule: a UI-side blind list is only a fallback. The source of truth is setupEligi
 
 Incident 2026-11-26: the per-minute refreshers (`scripts/argon_vacuum_live/refresh_monitor.mjs`, `scripts/refresh_capitulation_monitor.mjs`) read the whole `public/learning_monitor.json`, spent seconds computing, then wrote their stale copy back; a `learning_monitor_build.mjs` run in between lost its new keys within a minute (a new `setupSituations` key vanished). The nightly build was exposed to the same race.
 Rule: any writer of a shared JSON file that other writers also update must compute first and then merge into the CURRENT file right before the atomic rename, setting only its own keys: use `scripts/lib/monitorFileMerge.mjs` `mergeIntoMonitorFile()`. Never read-modify-write the whole file across an await.
+
+<a id="cv-131"></a>
+
+- **A SHADOW-only service type needs SHADOW status+origin, a `GUARD_*` reason, an `isOrderEligible` refusal first, B0 demotion. (cv-131)**
+
+A setup type that must log SHADOW rows only (never an order) needs four independent guards, each in its own layer (GRIND_UP_LONG, 2026-11-30, server/services/grindUpShadow.js):
+1. insert with status 'SHADOW' AND origin_status 'SHADOW' (orderSweep's entry sweep takes origin ACTIVE + status ACTIVE rows only);
+2. a `GUARD_*` suppression_reason (GUARD_SHADOW_ONLY): the Sim1 switch gate's SHADOW -> ACTIVE promotion query skips GUARD_% rows;
+3. an explicit refusal FIRST in `isOrderEligible` (server/services/sierraChart/orderEligibility.js), before any other eligibility logic;
+4. demotion in the tournament / B0 parity (`tournament.py is_demoted_setup`), so the B0 card still equals what Sim1 trades.
+Any one alone leaves a path to a real order (a promotion, an override, a later refactor). Check all four when adding the next SHADOW-only service type.
+
+<a id="cv-132"></a>
+
+- **Multi-day callers of `sidecar.live_session` must clear `TAILS` on a new date or contract (a tail is fixed to its first day).**
+
+`scripts/msm/sidecar.py` `live_session()` caches an incremental .scid tail in the module-level dict `TAILS`, keyed by FILE PATH only, and each LiveTail is fixed to the trade date it was created for. A long-running caller that spans days (grind_live.py, 2026-11-30 design review must-fix 1) would keep reading yesterday's session from the same contract file. Clear `SC.TAILS` whenever the trade date or the contract changes (grind_live.py does it at the day roll, on a contract change and before a re-bootstrap).
+
+<a id="cv-133"></a>
+
+- **Sierra 1-digit-year names collide (NQZ16 = NQZ26) in `scid_paths`/`code_of`; pre-2020 history needs exact names (`tick_store.py --contracts roll`).**
+
+`extract_cells_20261020.scid_paths` / `code_of` build Sierra file names with a 1-digit year (NQZ6), so NQZ16 and NQZ26 resolve to the SAME name. Any history before 2020 (the 10-year stat-model data) must use the exact 2-digit file names: `scripts/msm/tick_store.py --contracts roll` (causal roll map with full contract codes). Found while building the stat-model tick store, 2026-11-30.
+
+<a id="cv-134"></a>
+
+- **A same-minute rolling reference with `min_periods=N` goes NaN for N sessions after a half day; use a NaN-tolerant min_periods.**
+
+A same-clock-minute rolling reference (a date x minute pivot, then `rolling(N, min_periods=N)` down the dates) goes NaN for the next N sessions at every minute a half day lacks (no 13:00-15:00 minutes after an early close). Grind-up quiet flag (2026-11-30, build_events.quiet_table, min_periods=20): no flag on 50.4% of 13:00-15:00 minutes over 829 sessions, silently dropping about half the afternoon entries. Use a NaN-tolerant `min_periods` (fixed 2026-12-01 to 10 of 20: 1.2%) and measure the no-flag share before trusting such a reference.
+
+<a id="cv-135"></a>
+
+- **pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first.**
+
+pandas: `.astype('int64')` on a tz-aware datetime column returns that column's OWN unit (often microseconds after a parquet round trip), not nanoseconds. Call `.dt.as_unit('ns')` first (or compare units explicitly). The stat model's calendar features came out 1000x too small from this (2026-11-30).
