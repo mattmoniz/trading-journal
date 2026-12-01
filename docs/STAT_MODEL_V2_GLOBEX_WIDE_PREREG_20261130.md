@@ -203,3 +203,15 @@ The claim must say that ES and NQ trade the same nights and that the ES model us
 
 - **ES costs:** 1 MES ($5 per point, $2 round trip assumed; MES is not in `instruments.js`, hr-005). ES net R is reported, never gated.
 - **Population:** decision times 16:00-17:00 ET are dropped (cv-058; their labels are truncated).
+
+### DRY result (MF4), 2026-12-01 02:05 ET: pipeline ACCEPTED
+
+Shuffled NQ v2 Globex labels, `train_v2.py --dry`, result files `scratch/stat_model/stat_model_v2_NQ_dry_*_s*.json`.
+
+| Runs | PASS | Notes |
+|---|---|---|
+| Null, 10 runs | 0 of 10 | the rule allowed at most 2 |
+| Plant +0.03 R, 5 runs | 4 of 5 | the rule required at least 4. IC +0.017 to +0.041; Gate A p <= 0.016 in all 5; Gate B p 0.003-0.118 |
+| Plant +0.015 R, 5 runs (the boundary) | 0 of 5 | Gate A p < 0.05 in 4 of 5; Gate B (the trade rule) did not realise it |
+
+Realised rate: 301-353 trades per year in every run.

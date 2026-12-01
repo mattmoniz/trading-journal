@@ -127,7 +127,8 @@ def shuffle_labels(L, F, plant=0.0, seed=SEED):
 def log_look(root, phase, window):
     payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': 2 if phase == 'skill' else 0,
                'label': f'Stat model v2 {root} Globex wide-shape, phase {phase} ({"skill test" if phase == "skill" else "description, NQ spent"})',
-               'script': 'scripts/stat_model/train_v2.py', 'prereg': PREREG}
+               'script': 'scripts/stat_model/train_v2.py', 'prereg': PREREG,
+               'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=ROOT, capture_output=True, text=True).stdout.strip()}   # MF5
     r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit(f'look not logged: {r.stderr}')
