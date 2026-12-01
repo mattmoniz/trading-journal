@@ -167,3 +167,24 @@ resting on the fresh events alone (MDE ~0.06-0.08 R) does not.
 **L. v2 audit first (S1).** v2's ES Gate B (+0.033 R, p 0.016, look 665) used the month pool and v2 is a partial fader. It is re-scored
 with pool A on the spent v2 ES trades, post hoc, logged tests = 0, before v3's ES look; the result goes on register row 228 and the chart
 note, whatever it shows.
+
+## 8. DRY round 1 result and the round-2 choice (2026-12-01 ~14:40 ET, BEFORE round 2 runs; no real outcome statistic was read)
+
+Round 1 (NQ, synthetic labels; scratch/stat_model/v3/dry.json): shuffles 0/10 pass, +0.03 R plants on sign(delta_15) 3/5 (needed 4), reported
++0.05 R plants 5/5, slow +0.03 R plants on sign(htf_ret_5d) 3/5. NOT ACCEPTED. Every plant passed Gate A (p 0.0001); the two failures were Gate B
+(p 0.15 / 0.17: planted capture +0.009 R vs noise ~0.01 R).
+Probe (scripts/stat_model/v3_round2_probe.py, round2_probe.json): round 1's saved scores re-fired under each 7 E option (no retraining,
+thresholds from test rows only, the round-1 rule re-scored the same way for reference):
+
+| option | shuffles pass | +0.03 plants pass | slow plants pass |
+|---|---|---|---|
+| round-1 rule (reference) | 0/10 | 4/5 | 3/5 |
+| (1) raw pooled abs(s) | 0/10 | 3/5 | 3/5 |
+| (2) s minus the running mean of s over the previous 1,380 traded minutes | 0/10 | 5/5 | 1/5 |
+
+**Round 2 = option (2) (day-level demeaning), with the market-state threshold of 7 G on the demeaned score.** Fresh seeds 326-350, same
+plan (10 shuffles, 5 + 5 + 5 plants), same acceptance rule. Stated cost, as 7 E requires: with (2), v3's gates no longer answer the
+higher-timeframe question (slow multi-day plants 1/5): the HTF inputs stay in the model and may shape intraday timing, but a day-level
+"which way is the bigger picture leaning" edge is removed from the score. That question gets its OWN pre-registered day-level test
+(row 238, written next), judged in days rather than trades. If round 2 fails, no historical ES look; v3 goes to the forward test (7 F) with
+its measured detectable size.
