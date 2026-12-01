@@ -106,10 +106,14 @@ def _cum_weekly(dates, vals):
 # Model comparison view (user 2026-12-01: "a chart with all the models as we go ... toggle certain ones on and off"). Unit (Amendment 1 S14 of
 # docs/STAT_MODEL_NEXT_TESTS_PREREG_20261201.md): DOLLARS of a 1-MNQ trade at STRESS fills, because R differs by model (width, instrument):
 # v1 = its own usd_today; v2 and its variants = R x width x NQ's 250-session ADR x $2. A test not run yet is a disabled chip with the reason.
-NEXT_TESTS = [('t2_ES_05', 'v2 ES top 5% only (T2, descriptive)', 230), ('t2_ES_10', 'v2 ES top 10% only (T2, descriptive)', 230),
-              ('t2_NQ_05', 'v2 NQ top 5% only (T2, descriptive)', 230), ('t2_NQ_10', 'v2 NQ top 10% only (T2, descriptive)', 230),
-              ('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3, Globex)', 231), ('t3r', 'v2 bigger moves 0.80 ADR / 240 min (T3R, RTH)', 231), ('t6', 'v2 + how today went (T6)', 234), ('t7', 'v2 minus one input group (T7)', 235),
-              ('t8', 'v2 on RTH (T8)', 236)]
+NEXT_TESTS = [('t2_ES_05', 'v2 ES top 5% only (T2, descriptive)', 230, None), ('t2_ES_10', 'v2 ES top 10% only (T2, descriptive)', 230, None),
+              ('t2_NQ_05', 'v2 NQ top 5% only (T2, descriptive)', 230, None), ('t2_NQ_10', 'v2 NQ top 10% only (T2, descriptive)', 230, None),
+              ('t3', 'v2 bigger moves 0.80 ADR / 240 min (T3, Globex)', 231, None),
+              ('t3r', 'v2 bigger moves 0.80 ADR / 240 min (T3R, RTH)', 231, 'closed without a look: RTH-only is underpowered (next-tests Addendum G)'),
+              ('t6', 'v2 + how today went (T6)', 234, 'not run: T1 did not reject, so the fixed sequence stops (Amendment 1 M9)'),
+              ('t7', 'v2 minus one input group (T7)', 235, 'no input group qualified to drop (look 686): no ES confirmation run'),
+              ('t8', 'v2 on RTH (T8)', 236, 'closed without a look: RTH-only DRY could not see +0.03 R (Addendum G)'),
+              ('v3_NQ', 'v3 all hours, NQ (description, spent data)', 237, None), ('v3_ES', 'v3 all hours, ES (the one look)', 237, None)]
 
 
 def compare_block(T1v):
@@ -145,11 +149,12 @@ def compare_block(T1v):
                     'disabled': 'no forward trade yet (first nightly run 2026-12-01 16:20 ET)'})
     nt = os.path.join(SM, 'next_tests', 'compare_series.json')         # written by the next-test scripts after each read
     done = json.load(open(nt)) if os.path.exists(nt) else {}
-    for mid, nm, row in NEXT_TESTS:
+    for mid, nm, row, closed in NEXT_TESTS:
         if mid in done:
             out.append(done[mid])
         else:
-            out.append({'id': mid, 'name': nm, 'status': 'NOT RUN', 'n': 0, 'weekly': [], 'disabled': f'not run yet (register row {row})'})
+            out.append({'id': mid, 'name': nm, 'status': 'CLOSED' if closed else 'NOT RUN', 'n': 0, 'weekly': [],
+                        'disabled': closed or f'not run yet (register row {row})'})
     return out
 
 

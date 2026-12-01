@@ -416,6 +416,11 @@ def main():
     r = run(a.root, F, L, f'{a.root}_{a.phase}_{a.arm}')
     r['look'] = look
     json.dump(r, open(os.path.join(OUT, f'v3_{a.root}_{a.phase}_{a.arm}.json'), 'w'), indent=1, default=float)
+    if a.arm == 'full':                                                  # the comparison chart (results_page NEXT_TESTS ids v3_NQ / v3_ES)
+        sys.path.insert(0, os.path.join(HERE, 'next_tests')); import common as C
+        T = pd.read_parquet(os.path.join(OUT, f'v3_trades_{a.root}_{a.phase}_full.parquet'))
+        C.write_series(f'v3_{a.root}', f'v3 all hours, {a.root} ({"description, spent data" if a.root == "NQ" else "the one look"})', 'READ',
+                       T.trade_date, T.R_STRESS * C.mnq_usd_per_R(V.W), f'{a.root} trades, STRESS, $ per MNQ-equivalent; rule {STATE["rule"]}')
     print(json.dumps({k: r[k] for k in ('PASS_v3', 'PASS_allhours', 'ic_hour', 'p_gateA', 'gain_fwd', 'p_gateB', 'ic_hour_fresh', 'gain_fwd_fresh')}, default=float))
 
 
