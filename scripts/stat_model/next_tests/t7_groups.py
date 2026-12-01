@@ -111,7 +111,7 @@ def nq():
     y = L[(L.band == 'STRESS') & (L.side == 1)].set_index('eid').R_gross
     full_seeds = {sd: run_arm(F, L, cols, wts, (sd,)) for sd in SEEDS_A + SEEDS_B}
     b0 = full_seeds[SEEDS_A[0]]
-    full_a = b0[['eid', 'trade_date', 'decision_ts', 'fold', 'thr']].assign(
+    full_a = b0[['eid', 'trade_date', 'decision_ts', 'fold']].assign(
         s=np.mean([full_seeds[sd].set_index('eid').s.reindex(b0.eid).to_numpy() for sd in SEEDS_A], 0))
     noise = []
     six = SEEDS_A + SEEDS_B
