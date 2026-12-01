@@ -1474,6 +1474,43 @@ def test_market_entry_and_tell_detector_exit_20261126():
     check('tell_stop_before_decision', st['outcome'] == 'STOP_HIT' and st['t_exit'] == 3000.0, st)
 
 
+def test_marketable_target_20261201():
+    """Fix 2026-12-01 (flag fire_sim_marketable_target_fix_20261130): a fill already at/through t1 gets NO target exit (live
+    resolveSetupsByPrice skips a filled row whose t1 is not ahead of the real fill), only the stop or the clock; before, the engine
+    booked t1 on the next print, a loss behind the entry. Hand-traced, 1-tick slip, 30 s delay, t_close 15000 s."""
+    from fire_sim import simulate_fire_anchored
+    B = fills.Band('T', 30.0, 1, 1, 1)
+    sec = np.arange(0.0, 20000.0, 10.0); base = np.full(len(sec), 20000.0); t_dec, t_close = 1000.0, 15000.0
+    # 1) LONG: price runs to 20012 before the 1030 s fill (entry 20012.25 >= t1 20010) -> target dead -> clock exit 20011.75 at 15000 s
+    p = base.copy(); p[sec >= 1010.0] = 20012.0
+    r = simulate_fire(sec, p, t_dec, t_close, +1, -1e9, 1e9, 19990.0, 20010.0, B, rth=True)
+    check('dead_long_time_exit', r['outcome'] == 'TIME_EXPIRED' and r['entry'] == 20012.25 and r['exit'] == 20011.75 and r['dollars'] == -3.0 and r['t_exit'] == 15000.0, r)
+    # 2) LONG: market exactly at t1, entry 20010.25 (fill incl. slip, what live compares) -> dead; later print through t1 ignored
+    p2 = base.copy(); p2[sec >= 1010.0] = 20010.0; p2[sec >= 5000.0] = 20020.0
+    r2 = simulate_fire(sec, p2, t_dec, t_close, +1, -1e9, 1e9, 19990.0, 20010.0, B, rth=True)
+    check('dead_long_ignores_later_touch', r2['outcome'] == 'TIME_EXPIRED' and r2['exit'] == 20019.75 and r2['dollars'] == 17.0, r2)
+    # 3) LONG not through t1 (fill 20005.25, t1 touched later) -> unchanged: books t1 at the later print
+    p3 = base.copy(); p3[sec >= 1010.0] = 20005.0; p3[sec >= 3000.0] = 20010.25
+    r3 = simulate_fire(sec, p3, t_dec, t_close, +1, -1e9, 1e9, 19990.0, 20010.0, B, rth=True)
+    check('alive_target_unchanged', r3['outcome'] == 'TARGET_HIT' and r3['exit'] == 20010.0 and r3['t_exit'] == 3000.0 and r3['dollars'] == 7.5, r3)
+    # 4) SHORT mirror: fill 19987.75 <= t1 19990 -> dead -> clock exit 19988.25
+    p4 = base.copy(); p4[sec >= 1010.0] = 19988.0
+    r4 = simulate_fire(sec, p4, t_dec, t_close, -1, -1e9, 1e9, 20010.0, 19990.0, B, rth=True)
+    check('dead_short_time_exit', r4['outcome'] == 'TIME_EXPIRED' and r4['entry'] == 19987.75 and r4['exit'] == 19988.25 and r4['dollars'] == -3.0, r4)
+    # 5) dead target, then the stop trades -> STOP_HIT (the broker stop still rests)
+    p5 = p.copy(); p5[sec >= 6000.0] = 19985.0
+    r5 = simulate_fire(sec, p5, t_dec, t_close, +1, -1e9, 1e9, 19990.0, 20010.0, B, rth=True)
+    check('dead_then_stop', r5['outcome'] == 'STOP_HIT' and r5['t_exit'] == 6000.0 and r5['exit'] == 19984.75, r5)
+    # 6) runner: no target touch exists, the predicate is never called, clock exit
+    seen = []
+    r6 = simulate_runner_fire(sec, p, t_dec, t_close, +1, -1e9, 1e9, 19990.0, 20010.0, B, lambda *a: seen.append(1) or True, variant=RUNNER_PLAIN)
+    check('dead_runner_no_predicate', r6['outcome'] == 'TIME_EXPIRED' and not r6['runner_activated'] and not seen, r6)
+    # 7) fill-anchored barriers (stat model): target = fill print + 10 > fill + slip, never dead -> a later touch books it
+    p7 = base.copy(); p7[sec >= 1010.0] = 20012.0; p7[sec >= 4000.0] = 20022.25
+    r7 = simulate_fire_anchored(sec, p7, t_dec, t_close, +1, 10.0, 10.0, B, rth=True)
+    check('anchored_unaffected', r7['outcome'] == 'TARGET_HIT' and r7['exit'] == 20022.0 and r7['t_exit'] == 4000.0, r7)
+
+
 if __name__ == '__main__':
     test_globex_hand_traced()
     test_labels_head3_bit_identical()
@@ -1498,4 +1535,5 @@ if __name__ == '__main__':
     test_live_headline_and_rs_bit_identity()
     test_backfill_band_live_resumable_and_touches_only_live_cols()
     test_market_entry_and_tell_detector_exit_20261126()
+    test_marketable_target_20261201()
     print(f'ALL {ok} FIRE_SIM TESTS PASSED')

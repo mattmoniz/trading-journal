@@ -38,7 +38,12 @@ DEFAULT_LIVE_LAG = os.path.join(ROOT, 'scratch', 'fire_sim', 'live_lag.json')
 #      not as a resting LIMIT that waits for a free pullback (J128: 82% of the -$10.69/trade 'market slippage' was this modelling gap).
 #  (2) AMT_TELL exits: TELL_DETECTOR_EXIT exits at the tell detector's own decision time (fires.tell_exit_at; fade / 120-min no-break / 15:55),
 #      not a flat 120 minutes that cut the trades the tell holds after a break (11-25: sim -$453 vs real +$155).
-SIM_FIDELITY = 'mkt_entry+tell_exit_20261126'
+#  (3) TARGET ALREADY THROUGH AT THE FILL (2026-12-01, user go, flag fire_sim_marketable_target_fix_20261130): live has no resting target order;
+#      resolveSetupsByPrice compares t1 with the REAL fill and skips the row when the fill is at/through t1, so only the stop or the clock closes
+#      it (fire_sim._target_dead_at_fill). Before: t1 booked on the next print, a loss behind the entry (LIVE 73 fires, -$3,591). Applied with each
+#      fire's STORED delay_s_LIVE (no re-estimated delays). Pre-fix outcomes: scratch/fire_sim/fire_sim_outcomes_pre_mkt_target_20261201.parquet;
+#      'exit at once' alternative (a possible LIVE change, not live behaviour): fire_sim_outcomes_variant_instant_exit_20261201.parquet.
+SIM_FIDELITY = 'mkt_entry+tell_exit_20261126+dead_target_20261201'
 MARKET_OPEN_ZONE = (-1e9, 1e9)   # cv-126: an open zone = a MARKET fill at the arrival tick
 
 

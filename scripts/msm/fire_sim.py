@@ -145,6 +145,17 @@ def simulate_fire(sec, px, t_dec, t_close, side, entry_lo, entry_hi, stop, t1, b
     return _bracket_exit(sec, px, i_fill, iend, entry, fill_mode, slip, thr, side, stop, t1, contracts, return_mtm)
 
 
+def _target_dead_at_fill(entry, side, t1):
+    """True when the fill price is already at or through the target. Live has NO resting target order (order_placements holds only
+    ENTRY / STOP / EXIT rows); a target is a price check in resolveSetupsByPrice, which for a filled row compares t1 with the REAL fill
+    (entry = avg_fill_price, server/services/resolveSetups.js ~372) and SKIPS the row when `long && t1 <= entry` / `!long && t1 >= entry`
+    (~588). So such a trade never takes a target exit: only the broker stop or the clock closes it (real cases: 177031 OPEN_DRIVE_SHORT
+    2026-11-23 filled 86 pts through t1, held to the 16:00 time exit, broker -$462; 136370, 188209 closed by other exits, none TARGET_HIT).
+    Fix 2026-12-01 (user go, flag fire_sim_marketable_target_fix_20261130): before it, the engine booked t1 on the next print through it,
+    a loss behind the entry (LIVE band 73 fires, -$3,591). Exiting at once instead would be a LIVE change (flag, not modelled here)."""
+    return side * (float(entry) - float(t1)) >= 0
+
+
 def _bracket_exit(sec, px, i_fill, iend, entry, fill_mode, slip, thr, side, stop, t1, contracts=1, return_mtm=False):
     """Stop / target / time exit after a fill (shared by simulate_fire and simulate_fire_anchored)."""
     w = px[i_fill + 1:iend]
@@ -154,6 +165,8 @@ def _bracket_exit(sec, px, i_fill, iend, entry, fill_mode, slip, thr, side, stop
     else:
         s_hit = np.flatnonzero(w >= stop)
         t_hit = np.flatnonzero(w <= t1 - thr)
+    if _target_dead_at_fill(entry, side, t1):          # live skips the target check for a fill already through t1: stop or clock only
+        t_hit = t_hit[:0]
 
     fs = int(s_hit[0]) if len(s_hit) else None
     ft = int(t_hit[0]) if len(t_hit) else None
@@ -217,7 +230,6 @@ def simulate_runner_fire(
     if ent is None:
         return _unfilled(return_mtm=return_mtm, extra=base_extra)
     i_fill, iend, entry, fill_mode, slip, thr = ent
-
     w = px[i_fill + 1:iend]
     if side > 0:
         s_hit = np.flatnonzero(w <= stop)
@@ -225,6 +237,8 @@ def simulate_runner_fire(
     else:
         s_hit = np.flatnonzero(w >= stop)
         t_hit = np.flatnonzero(w <= t1 - thr)
+    if _target_dead_at_fill(entry, side, t1):          # no target touch exists for the runner predicate either: stop or clock only
+        t_hit = t_hit[:0]
 
     fs = int(s_hit[0]) if len(s_hit) else None
     ft = int(t_hit[0]) if len(t_hit) else None

@@ -2,6 +2,7 @@
 """B0 card == Sim1 (user 2026-11-27): the card's per-fire bits, with every LIVE layer on (the UI default), must give
 exactly the verified live-like engine's taken set and book; on 2026-07-09..2026-11-25 the book must equal the J146
 live-like book with tell longs paused (+857.55, look 622), and with the live L1 gate (Globex; SIM_FORWARD_TEST exempt as live, J162) +2,182.05 (was +2,017.55, look 623).
+Since the 2026-12-01 fill fix (a fill already through t1 gets no target exit, as live): -1,592.95 / -268.45.
 Run: scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/fire_sim/test_unified_account_bits.py"""
 import os
 import sys
@@ -30,7 +31,7 @@ def check(l1):
 
 
 b0, u0 = check(False)
-assert abs(b0 - 857.55) < 0.01 and abs(u0 - 857.55) < 0.01, b0   # tell longs demoted (live pause), look 622
+assert abs(b0 - -1592.95) < 0.01 and abs(u0 - -1592.95) < 0.01, b0   # was +857.55 (look 622); 2026-12-01 dead-target fill fix (looks 673/674, flag fire_sim_marketable_target_fix_20261130)
 b1, u1 = check(True)
-assert abs(b1 - 2182.05) < 0.01 and abs(u1 - 2182.05) < 0.01, b1   # + live L1 (Globex only, SIM_FORWARD_TEST exempt like live; J162 +1,324.50), was 2,017.55 look 623
+assert abs(b1 - -268.45) < 0.01 and abs(u1 - -268.45) < 0.01, b1   # + live L1 (J162 +1,324.50); was 2,182.05 before the 2026-12-01 dead-target fill fix (2,017.55 look 623)
 print('UNIFIED ACCOUNT BITS OK: card == verified live-like engine, with and without L1')
