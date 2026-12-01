@@ -20,6 +20,15 @@ fire_rule.json,t5a_selftest_NQ.json,t5a_selftest_ES.json,v3_preds_NQ_describe_fu
 worktree's scratch/stat_model/v3/ as regular files (copies, not links). If any other input is missing, report it as BLOCKED rather than
 reading it from the main tree with a write path.
 
+DECISIONS ALREADY MADE (prereg section 9, committed 16bb0978; Opus APPLY LIST): (a) add eid/decision_ts alignment asserts for tick features
+and labels in train_v3.load / load_labels (a per-band entry-lag assert: label t_entry_us minus decision_ts within the band's delay + gap);
+(b) Patch 6 parity compares pred_long and pred_short (not s); (c) Patch 7 lookback = 122 sessions (2 x 60 + 2); judge replay parity only on
+sessions after the first 61 of a fold; (d) COT 2023: per-report availability overrides with the CFTC's actual release dates (reports dated
+2023-01-31..2023-03-14 released 2023-02-24, 03-03, 03-08, 03-10, 03-14, 03-16, 03-21: map each report to its date per the Opus report Part C),
+applied in the v3-only features path, NOT as a mask and NOT in fetch_cot.py's v2 path; (e) add a small Holm script for {v3, T5A}
+(scripts/stat_model/v3_family.py: m = 2, alpha 0.10, v3 p = max(Gate A p, Gate B p), T5A p = fresh day-session DM p; PASS conditions per 7 B / 7 C);
+(f) DRY round-2 re-verification uses the SAME seeds 326-350; do NOT save any forward model into the main tree.
+
 STEPS
 1. Patch 1 (t5a_size.py reads dry_round2.json first; log_look gets a script= argument, train_v3.log_look takes script=).
 2. Patch 4 (features_htf.min_to_halt: early-close days before 2021-06-28 use the earlier of 16:15 and the early close).
@@ -28,10 +37,10 @@ STEPS
    vwap_sess_slope_15 same-session+contract mask and the 2023 ION COT delay mask (dates per the APPLY LIST), writing
    features_bars_<root>_v3.parquet; tag 'v2' must stay byte-identical (prove it: rebuild features_bars_NQ_v2 into a temp path and compare to
    the main-tree file for rows <= 2026-11-30). Point train_v3.load, forward_shadow_v3.inputs and forward_nightly.sh step 6 at the _v3 file.
-   Patch 3 (fetch_cot SHUTDOWNS) ONLY if the APPLY LIST says so and only in a v3-gated way.
-5. Patches 6 + 7 (forward_model_v3 parity vs s_raw; forward_shadow_v3: 2 x TRAIL_SESSIONS + 1 lookback, EID DRIFT check, data_health
+   Do NOT apply Gemini's Patch 3 (replaced by decision d).
+5. Patches 6 + 7 as amended by decisions (b) and (c) (forward_shadow_v3: 122-session lookback, EID DRIFT check, data_health
    DATA WARNINGs, eid-based tick merge).
-6. Prereg: append section 9 to docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md: the pre-ES bug fixes (what, why, decided on correctness not on
+6. Prereg: section 9 is ALREADY written by Claude; do not edit it. (Was: append section 9 to docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md: the pre-ES bug fixes (what, why, decided on correctness not on
    NQ results), the _v3 features file, and that DRY round 2 is RE-VERIFIED on the fixed inputs (not a third round).
 7. Rebuild in your worktree: features_bars_{NQ,ES}_v3, features_htf_{NQ,ES} (feature computation reads no outcome). Assert alignment with
    events_<root>. Re-freeze NOT needed (same 149 columns): assert the column list equals feature_list_v3_<root>_frozen.json.
