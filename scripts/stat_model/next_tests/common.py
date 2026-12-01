@@ -156,12 +156,13 @@ def by_year(df, col, date_col='trade_date', units=None, group_col=None, min_n=20
     d = df.copy()
     d['_g'] = d[group_col].astype(str) if group_col else pd.to_datetime(d[date_col]).dt.year.astype(str)
     d['_day'] = pd.to_datetime(d[date_col]).dt.strftime('%Y-%m-%d')
+    raw_cnt = d.groupby('_g').size()                                      # min_n counts ROWS (Addendum D), before collapsing to units
     if units:
         d = d.groupby(units).agg(v=(col, 'mean'), _g=('_g', 'first'), _day=('_day', 'first')).reset_index(drop=True)
     else:
         d = d.rename(columns={col: 'v'})[['v', '_g', '_day']]
     d = d.dropna(subset=['v'])
-    cnt = d.groupby('_g').size(); keep = sorted(cnt[cnt >= min_n].index)
+    keep = sorted(g for g in raw_cnt[raw_cnt >= min_n].index if g in set(d._g))
     d = d[d._g.isin(keep)]
     out = dict(by_year={g: dict(mean=float(d[d._g == g].v.mean()), n=int((d._g == g).sum())) for g in keep}, years=len(keep))
     if len(keep) < 3:
