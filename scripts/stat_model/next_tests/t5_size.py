@@ -79,6 +79,24 @@ def build_targets(root, ev):
     return m[['eid', 'y', 'x1', 'x2', 't_end_us']]
 
 
+def dm(q):
+    """Diebold-Mariano on the daily mean loss difference (gain = strong-baseline SE - model SE), Newey-West HAC lag 20, one-sided > 0."""
+    from scipy.stats import norm
+    d = q.groupby('trade_date').gain.mean().sort_index().to_numpy()
+    n, mu = len(d), d.mean(); e = d - mu; L_ = 20
+    v = e @ e / n + 2 * sum((1 - l / (L_ + 1)) * (e[l:] @ e[:-l]) / n for l in range(1, L_ + 1))
+    z = mu / np.sqrt(v / n)
+    return dict(days=n, mean_daily_gain=float(mu), z=float(z), p=float(1 - norm.cdf(z)))
+
+
+def block(q):
+    from scipy.stats import spearmanr
+    rel_mse = float(1 - q.se_model.mean() / q.se_base.mean())
+    ic_m, ic_b = spearmanr(q.y, q.pred_model).correlation, spearmanr(q.y, q.pred_base).correlation
+    return dict(n=len(q), rel_mse_reduction=rel_mse, ic_model=float(ic_m), ic_base=float(ic_b), ic_gain=float(ic_m - ic_b),
+                rel_mse_vs_ref=float(1 - q.se_model.mean() / q.se_ref.mean()), ic_ref=float(spearmanr(q.y, q.pred_ref).correlation))
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--root', required=True, choices=['ES', 'NQ']); ap.add_argument('--dry', action='store_true')
     ap.add_argument('--selftest', type=int, default=None, help='permute the target across events (no look, output t5_selftest_<root>.json)')
@@ -138,20 +156,6 @@ def main():
     Q = pd.concat(parts, ignore_index=True)
     Q['se_model'], Q['se_base'], Q['se_ref'] = (Q.y - Q.pred_model) ** 2, (Q.y - Q.pred_base) ** 2, (Q.y - Q.pred_ref) ** 2
     Q['gain'] = Q.se_base - Q.se_model
-    from scipy.stats import spearmanr, norm
-
-    def dm(q):
-        d = q.groupby('trade_date').gain.mean().sort_index().to_numpy()
-        n, mu = len(d), d.mean(); e = d - mu; L_ = 20
-        v = e @ e / n + 2 * sum((1 - l / (L_ + 1)) * (e[l:] @ e[:-l]) / n for l in range(1, L_ + 1))
-        z = mu / np.sqrt(v / n)
-        return dict(days=n, mean_daily_gain=float(mu), z=float(z), p=float(1 - norm.cdf(z)))
-
-    def block(q):
-        rel_mse = float(1 - q.se_model.mean() / q.se_base.mean())
-        ic_m, ic_b = spearmanr(q.y, q.pred_model).correlation, spearmanr(q.y, q.pred_base).correlation
-        return dict(n=len(q), rel_mse_reduction=rel_mse, ic_model=float(ic_m), ic_base=float(ic_b), ic_gain=float(ic_m - ic_b),
-                    rel_mse_vs_ref=float(1 - q.se_model.mean() / q.se_ref.mean()), ic_ref=float(spearmanr(q.y, q.pred_ref).correlation))
     d0 = pd.to_datetime(Q.trade_date)
     halves = {h: block(Q[m_]) for h, m_ in (('2020_2022', d0 < '2023-01-01'), ('2023_2026', d0 >= '2023-01-01'))}
     allb = block(Q)
