@@ -10,9 +10,8 @@ const fR = v => `${v >= 0 ? '+' : ''}${Number(v || 0).toFixed(1)} R`;
 
 function verdict(g, s) {
   const a = g?.discovery?.[s] || {}, b = g?.seen?.[s] || {};
-  const p = a.PASS === true ? 'passed' : a.PASS === false ? 'not passed' : 'n/a';
-  const c = b.SEEN_CONFIRMS === true ? ', 2023-26 confirms' : b.SEEN_CONFIRMS === false ? ', 2023-26 does not confirm' : '';
-  return p + c;
+  if (a.PASS !== true) return a.PASS === false ? 'not passed' : 'n/a';
+  return 'passed' + (b.SEEN_CONFIRMS === true ? ', 2023-26 confirms' : b.SEEN_CONFIRMS === false ? ', 2023-26 does not confirm' : '');
 }
 
 function b0Rows(m) {
@@ -101,8 +100,8 @@ export default function StatModelSection({ board }) {
         </div>
       )}
       <div style={{ ...smallText, color: '#94a3b8', marginTop: 6 }}>
-        Every trade is out of sample: each year is predicted by trees trained only on earlier years (2016-17 training only). Costs and size are
-        today's (1 MNQ, STRESS fills on ticks). One position at a time; no daily stop yet. The sealed forward test starts 2026-12-01.
+        Every trade is out of sample: each year is predicted by trees trained only on earlier years (2016-17 training only). Size 1 MNQ,
+        STRESS fills on ticks, one position at a time, no daily stop. {board.costNote} {board.forwardNote}
         What it leans on most: {(board.topFeatures || []).slice(0, 8).map(x => x[0]).join(', ')}.
       </div>
     </div>

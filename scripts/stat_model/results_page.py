@@ -16,10 +16,10 @@ import pandas as pd
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 SM = os.path.join(ROOT, 'scratch', 'stat_model')
-NEXT_STEPS = [   # docs/STAT_MODEL_ENGINE_PREREG_20261130.md section 9 (co-022: every card carries its next-step tree)
-    'PASS and 2023-26 confirms: that session goes to the forward shadow (same code live, parity test), judged against B0 on the sealed forward window; no orders without the user\'s go.',
-    'PASS but 2023-26 does not confirm: parked; report which years and what changed; next = REALISTIC fills and feature-family ablations under a new prereg.',
-    'NOT PASSED: parked per session with its numbers (never retired on one read); next = ES lead-lag tick features, a meta-labelling variant, another event threshold, each a new prereg.',
+NEXT_STEPS = [   # co-022 next-step tree; prereg section 9 branch taken = NOT PASSED, refined by the Opus xhigh build review (2026-11-30)
+    'Result: NOT PASSED in both sessions (looks 663 / 664); parked, not retired. Lead: Globex picks direction better than random and than the flipped trade in both windows, but the edge is about the size of the cost.',
+    'Fixing the 6 review findings first: tie-break picked the narrowest / costliest shape; a fill-rule bug booked some target hits as losses; spike ADR used for cost; level features read the old contract after a roll; unscheduled FOMC lookahead; card wording.',
+    'Next test (new prereg, Opus critique first): Globex only, one wide shape (0.40 ADR, 120 min, barriers anchored to the fill), 1-year median ADR; judged first on ES Globex 2018-26 (never read); NQ forward shadow (no orders) only if ES passes.',
 ]
 
 
@@ -90,7 +90,30 @@ def build(tag):
         'lookIds': {ph: (r or {}).get('look_id') for ph, r in reps.items()},
         'next': NEXT_STEPS,
     }
+    card['costNote'], card['forwardNote'] = notes(T, reps)
     return card
+
+
+def notes(T, reps):
+    """Opus xhigh review 2026-11-30 (must-fix 2, 4): disclose that 'today's cost' rests on a volatility-spike ADR, and never claim a forward test that
+    the prereg did not grant (only a session that PASSED discovery and is confirmed on SEEN goes forward)."""
+    import sys
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import train as TR
+    ev = pd.read_parquet(os.path.join(SM, 'events_NQ.parquet'))
+    a = ev[ev.trade_date <= TR.FREEZE].groupby('trade_date').adr20.first()
+    adr_t = float((reps.get('discovery') or {}).get('adr_today') or a.iloc[-20:].median())
+    med = float(a.iloc[-250:].median())
+    c = TR.cost_pts(T.outcome.to_numpy(), (T.session == 'RTH').to_numpy())
+    w = T.w_adr.astype(float).to_numpy()
+    r_med = float((T.R.to_numpy() + c / (w * adr_t) - c / (w * med)).sum())
+    cost = (f"Costs are charged at today's ADR ({adr_t:.0f} pts = the last 20 sessions, a volatility spike); at the 1-year median ADR "
+            f"({med:.0f} pts) the same trades total {r_med:+.0f} R instead of {float(T.R.sum()):+.0f} R.")
+    g = reps.get('discovery', {}) or {}
+    gs = reps.get('seen', {}) or {}
+    go = [s for s in ('RTH', 'GLOBEX') if ((g.get('gates') or {}).get(s) or {}).get('PASS') and ((gs.get('gates') or {}).get(s) or {}).get('SEEN_CONFIRMS')]
+    fwd = ('Forward shadow test for: ' + ', '.join(go) + ' (no orders).') if go else 'Nothing passed, so nothing goes to a forward test under this prereg.'
+    return cost, fwd
 
 
 def publish(card):
