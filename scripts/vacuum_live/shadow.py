@@ -234,7 +234,7 @@ class Live:
         cuts = {tr: self.ext_cut(tr) for tr in ('RTH', 'GBX')}; lock = {'GBX': -1, 'RTH': -1}; new = 0
         for e in evs:
             a, tr, dr, kd = e['a'], e['track'], e['dir'], e['kind']; k = a - n0
-            qual = TS.qualifies(e, cuts[tr][0]) and (tr == 'RTH' or en[a] >= 1800.0); taken = False
+            qual = bool(TS.qualifies(e, cuts[tr][0]) and (tr == 'RTH' or en[a] >= 1800.0)); taken = False      # bool(): a Globex qualify gave np.bool_ and crashed the decision hash json.dumps (fixed 2026-12-02, user go)
             if qual and a >= lock[tr]: taken = True; lock[tr] = a + HOLD
             key = (tr, k, kd, dr); hsh = hashlib.sha1(json.dumps([self.d, tr, k, kd, dr, round(float(c[a]), 2), qual, taken]).encode()).hexdigest()[:16]
             if key in self.tstored:
