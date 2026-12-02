@@ -140,6 +140,7 @@ def run(root, start, end, log_path, live):
 
         if need_idx:
             h_need = hist.iloc[need_idx]
+            TK, _ = FSV3.fill_ticks(root, h_need, TK, pd.DataFrame(columns=['decision_ts'] + FT.COLS))   # MF2 (v3 persists the same rows)
             Hn = Xts.loc[h_need.decision_ts].join(TK, how='left')
             Hn['x1'] = x12['x1'].reindex(h_need.eid).to_numpy(float)
             Hn['x2'] = x12['x2'].reindex(h_need.eid).to_numpy(float)

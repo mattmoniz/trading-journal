@@ -37,9 +37,12 @@ FROM=$(date -d '3 days ago' +%F); TO=$(date +%F)
 timeout 1800 $PY scripts/msm/tick_store.py --sym NQ --contracts roll --from "$FROM" --to "$TO" --workers 3 --overwrite | tail -2
 # 4. Dec 14: retrain the forward model for the new window (walk-forward rule)
 W=$($PY -c "import sys; sys.path.insert(0,'scripts/stat_model'); import forward_shadow as F, pandas as pd; print(F.window_for(pd.Timestamp.now(tz='America/New_York').tz_localize(None)))" 2>/dev/null)
-[ -f "$SM/forward/model_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model.py || { echo "forward_model FAILED"; exit 1; }
+[ -n "$W" ] || { echo "window lookup FAILED: model steps skipped"; W=none; }
+# Opus final review (2026-12-02): a v2 retrain failure skips v2 scoring only; it no longer exits and silently skips steps 6-10 every night.
+V2OK=1
+[ -f "$SM/forward/model_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model.py || { echo "forward_model FAILED: v2 scoring skipped tonight"; V2OK=0; }
 # 5. score completed sessions, then the card
-timeout 1800 $PY scripts/stat_model/forward_shadow.py | grep -E "DATA WARNING|EID DRIFT|events, fired|^\{" | cut -c1-600 || echo "forward_shadow FAILED"
+[ "$V2OK" = 1 ] && timeout 1800 $PY scripts/stat_model/forward_shadow.py | grep -E "DATA WARNING|EID DRIFT|events, fired|^\{" | cut -c1-600 || echo "forward_shadow FAILED"
 timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card publish FAILED"
 # 6. v3 ALL-HOURS forward shadow, NQ + ES (docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md 7 F; NO ORDERS). Failures here never stop v2 above.
 #    ES inputs (events, v2 bar features, tick store), the halt calendar and the higher-timeframe inputs for both roots, then the saved window model

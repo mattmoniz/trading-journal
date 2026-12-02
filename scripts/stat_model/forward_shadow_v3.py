@@ -90,6 +90,23 @@ def run_stream(dec_us, s, thr, keep_mask, stress_exits, side_override=None, busy
     return fired, t_exit, busy
 
 
+def fill_ticks(root, hist, TK, tk_fwd):
+    """Opus final review MF2 (2026-12-02): tick features for EVERY session of the trailing window, not only the session being scored. A
+    session missing from the tick table (the gap day between the history store and the forward cache, or a skipped session) is computed with
+    FT.session_features and added to TK and tk_fwd (persisted by the caller). Then every event of the window must be present."""
+    miss = hist[~hist.decision_ts.isin(TK.index)]
+    for td, evd in miss.groupby('trade_date'):
+        FT.SYM = root
+        tk_s = pd.DataFrame(FT.session_features((pd.Timestamp(td).strftime('%Y-%m-%d'), evd)), columns=['eid'] + FT.COLS)
+        tkn = tk_s.merge(evd[['eid', 'decision_ts']], on='eid', how='inner').drop(columns='eid')
+        TK = pd.concat([TK.reset_index(), tkn], ignore_index=True).drop_duplicates('decision_ts', keep='last').set_index('decision_ts').astype('float32')
+        tk_fwd = pd.concat([tk_fwd, tkn], ignore_index=True).drop_duplicates('decision_ts', keep='last')
+        print(f'  {root} {pd.Timestamp(td).date()}: tick features filled for {len(tkn)} trailing-window events', flush=True)
+    gone = int((~hist.decision_ts.isin(TK.index)).sum())
+    assert gone == 0, f'{root}: {gone} trailing-window events still have no tick features'
+    return TK, tk_fwd
+
+
 def run(root, start, end, log_path, live):
     ev, X = inputs(root)
     V3.STATE['pos'] = V3.bar_positions(root, ev)
@@ -114,7 +131,9 @@ def run(root, start, end, log_path, live):
     labels_path = os.path.join(os.path.dirname(log_path), f'{root}_{"forward" if live else "replay"}_labels.parquet')
     labels_df = pd.read_parquet(labels_path) if os.path.exists(labels_path) else pd.DataFrame()
     done = set(log.trade_date.astype(str)) if len(log) else set()
-    busy = int(log.loc[log.fired, 't_exit_us'].max()) if len(log) and log.fired.any() else -1
+    # Opus final review MF1 (v2's S5): a session's position can be blocked only by fires of EARLIER sessions (labels are cut at the first halt,
+    # so no position crosses a session); a late-scored (skipped, retried) session must not be blocked by later sessions' exits.
+    fired_exits = [(str(t), float(x)) for t, x in zip(log.trade_date, log.t_exit_us) if np.isfinite(x)] if len(log) and log.fired.any() else []
     sessions_all = np.array(sorted(ev.trade_date.unique()))
     todo = [d for d in sessions_all if start <= d <= end and str(pd.Timestamp(d).date()) not in done]
     new, new_labs, skipped = [], [], []
@@ -156,6 +175,7 @@ def run(root, start, end, log_path, live):
         tk_fwd = pd.concat([tk_fwd, tkn], ignore_index=True).drop_duplicates('decision_ts', keep='last')
         i = int(np.searchsorted(sessions_all, np.datetime64(d)))
         hist = ev[(ev.trade_date >= sessions_all[max(0, i - 2 * V.TRAIL_SESSIONS - 2)]) & (ev.trade_date <= d)]
+        TK, tk_fwd = fill_ticks(root, hist, TK, tk_fwd)
         H = Xts.loc[hist.decision_ts].join(TK, how='left')
         s = (M[1].predict(H[cols]) - M[-1].predict(H[cols])) / 2.0
         Q = pd.DataFrame({'eid': hist.eid.to_numpy(), 'trade_date': hist.trade_date.to_numpy(), 'decision_ts': hist.decision_ts.to_numpy(), 's': s,
@@ -178,8 +198,9 @@ def run(root, start, end, log_path, live):
         dec_arr = pd.DatetimeIndex(Qd.decision_ts).as_unit('us').asi8
         fired_arr, t_exit_arr, busy = run_stream(
             dec_arr, Qd.s.to_numpy(float), Qd.thr.to_numpy(float),
-            np.ones(len(Qd), dtype=bool), stress_exits, busy_init=busy,
+            np.ones(len(Qd), dtype=bool), stress_exits, busy_init=int(max([x for td, x in fired_exits if td < ds] + [-1])),
         )
+        fired_exits += [(ds, float(x)) for x, f_ in zip(t_exit_arr, fired_arr) if f_]
         nf = int(fired_arr.sum())
         for idx_q, e in enumerate(Qd.itertuples()):
             side = 1 if e.s >= 0 else -1
