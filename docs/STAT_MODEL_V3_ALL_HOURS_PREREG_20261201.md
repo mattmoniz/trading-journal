@@ -208,3 +208,13 @@ review, verdict MERGE AS IS). Same-seed DRY round 2 on the FIXED inputs (look 70
 slow 0/5 -> ACCEPT (scratch/stat_model/v3/dry_round2_reverify_fixed_inputs.json); random-walk check under demean ACCEPT in 4 synthetic set-ups
 (rwcheck_demean.json). So the fallback is NOT used: the ES look uses the FIXED inputs (features_bars_ES_v3 sha256 fc667fb4..., features_htf_ES
 36da9c47...). Main-tree rebuilds byte-identical to the reviewed files; outcome-free alignment preflight passed for NQ and ES.
+
+## 10. Forward read: what it REPORTS (appended 2026-12-01 19:37 EST, after the ES look 709, BEFORE any forward session is scored; Opus xhigh result review S7)
+The 7 F forward read (NQ primary, ES reported; 2-year read, kill at 100 trades < -0.10 R) is unchanged: its gate is the whole fired
+population. The ES look's post-hoc slices (looks 712/713) are leads to REPORT, never filters, never gates, never a reason to stop early
+(cv-006). The forward read will report, beside the primary:
+  (a) timing gain and net R by session index within the model window: sessions 1-60 / 61-120 / 121+ after each Dec 14 retrain;
+  (b) the live-tradeable subset: minus 09:30-09:35 ET (cv-057) and 16:00-18:00 ET (cv-058);
+  (c) ET hours 08:00-11:59 vs all other hours;
+  (d) the Addendum E slice table (weekday, week of month, month, volatility / pace / volume terciles), which was NOT produced for look 709.
+The combination with the size forecast (section 6 "skill without profit" branch) is a SEPARATE forward-only prereg with its own register row.

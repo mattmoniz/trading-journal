@@ -16,11 +16,11 @@ import numpy as np
 import pandas as pd
 
 ET = zoneinfo.ZoneInfo('America/New_York')
-OLD_HALT_END = datetime.date(2021, 6, 28)
+OLD_HALT_END = datetime.date(2021, 6, 28)                                            # first trade date WITHOUT the 16:15-16:30 halt
 # Opus J164 M1: a session ending early is a SCHEDULED close only at the exchange's published early-close times (last 1-minute bar start):
 # 12:59 / 13:00 / 13:14 ET holiday closes, 09:14 ET (Good Friday NFP mornings), 09:29 ET (national days of mourning 2018-12-05, 2025-01-09).
 # Any other early end (an outage, or today's incomplete bar file) is SHORT_UNSCHEDULED: not a halt the market announced in advance.
-SCHEDULED_EARLY_LAST_BAR = {'12:59', '13:00', '13:14', '09:14', '09:29'}            # first trade date WITHOUT the 16:15-16:30 halt
+SCHEDULED_EARLY_LAST_BAR = {'12:59', '13:00', '13:14', '09:14', '09:29'}
 SM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'scratch', 'stat_model')
 
 

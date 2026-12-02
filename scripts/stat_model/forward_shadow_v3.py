@@ -10,6 +10,7 @@ Appends scratch/stat_model/v3/forward/<ROOT>_forward_log.parquet (every event; f
 <ROOT>_forward_summary.json: counts, mean net R, the kill check (100 trades, mean net R < -0.10) and, from 60 sessions, the forward Gate A IC
 (ET-hour cells). Forward Gate B (forward pool) is computed only at the 2-year read (it needs later events). Nothing is decided in between (cv-006).
 A session whose STRESS labels cover < 90 percent of its events is skipped and retried for RETRY_DAYS, then scored with low_label_cover = True.
+Likewise an unscheduled short session (not a published early close) is skipped for RETRY_DAYS, then scored with short_session = True.
 --replay ROOT FROM TO: the same logic over already-read history into a scratch log (parity against the v3 walk-forward trades).
 Usage: scratch/.venv/bin/python scripts/stat_model/forward_shadow_v3.py [--root NQ|ES] | --replay NQ 2026-06-01 2026-11-27"""
 import argparse
@@ -95,7 +96,8 @@ def run(root, start, end, log_path, live):
         d = pd.Timestamp(d); ds = d.strftime('%Y-%m-%d')
         evd = ev[ev.trade_date == d]
         last_et = end_by_td.get(ds)
-        if live and last_et is not None and str(last_et) < '16:58' and ds not in sched_early:
+        short = bool(last_et is not None and str(last_et) < '16:58' and ds not in sched_early)   # Opus S5: flagged in the log row when scored
+        if live and short:
             print(f'  DATA WARNING {root} {ds}: unscheduled short session (last bar {last_et} ET < 16:58): session SKIPPED', flush=True)
             if (pd.Timestamp.now(tz=ET).tz_localize(None).normalize() - d).days < RETRY_DAYS:
                 skipped.append(ds); continue
@@ -144,7 +146,7 @@ def run(root, start, end, log_path, live):
             side = 1 if e.s >= 0 else -1
             dec = int(pd.Timestamp(e.decision_ts).value // 1000)
             row = dict(trade_date=ds, decision_ts=e.decision_ts, eid=int(e.eid), s=float(e.s), thr=float(e.thr), side=side, fired=False, window=name,
-                       fire_rule=meta['fire_rule'], t_exit_us=np.nan, low_label_cover=bool(low))
+                       fire_rule=meta['fire_rule'], t_exit_us=np.nan, low_label_cover=bool(low), short_session=short)
             if dec >= busy and np.isfinite(e.thr) and abs(e.s) >= e.thr and len(S) and (e.eid, side) in S.index:
                 row['fired'] = True; nf += 1
                 busy = int(S.loc[(e.eid, side)].t_exit_us); row['t_exit_us'] = busy

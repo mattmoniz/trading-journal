@@ -12,6 +12,9 @@ v3 (row 237) had to remove the day-level part of its score to pass its DRY (prer
 missed 2 times in 5; without it, a planted multi-day edge is found only 1 time in 5. A bigger-picture lean is a slow, day-level signal: its
 evidence comes in DAYS, not in the 40-50 overlapping trades a day v3 takes. So it gets its own test, built for slow signals, judged in days.
 
+
+> **Prior ES reads of this question (Opus v3 result review S4, 2026-12-01):** ES's day-level signal has already been read twice: look 709 (v3 fit with the HTF inputs on ES outcomes, s_raw saved) and look 712 (the UN-demeaned v3 score's hour-cell IC on ES: +0.031, p 0.0015, vs +0.020 demeaned). Any ES result of this test is EXPLORE at best; the judging read must be forward data. To be folded into the rework.
+
 ## 1. Decision points (market-driven, no clock cut-off)
 
 Every 240 TRADED minutes (4 hours of trading; halts and weekends skipped), counted from the first bar of the data, i.e. rolling 4-hour blocks

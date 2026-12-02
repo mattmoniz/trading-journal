@@ -155,6 +155,10 @@ def compare_block(T1v):
         else:
             out.append({'id': mid, 'name': nm, 'status': 'CLOSED' if closed else 'NOT RUN', 'n': 0, 'weekly': [],
                         'disabled': closed or f'not run yet (register row {row})'})
+    es_cost = 'ES lines include ES costs (~4x MNQ in R per trade): read them as skill, not as MNQ P&L'   # Opus v3 ES review S3
+    for o in out:
+        if o.get('n') and (o['id'] == 'v2_es' or o['id'].endswith('_ES')) and es_cost not in (o.get('note') or ''):
+            o['note'] = ((o.get('note') or '') + '; ' + es_cost).lstrip('; ')
     return out
 
 

@@ -297,7 +297,7 @@ def run(root, F, L, tag):
     T, r = evaluate(P, L, F, V.fire(P, L))
     r.update(root=root, tag=tag, arm=STATE['arm'], fire_rule=STATE['rule'], n_features=len(cols), fresh_split=FRESH_SPLIT, prereg=PREREG,
              top_features=I.groupby('feature').gain.mean().sort_values(ascending=False).head(20).round(1).to_dict(),
-             warmup_thr_first60_vs_rest={f: [float(np.nanmean(g.thr.iloc[:int(len(g) * 60 / max(1, g.trade_date.nunique()))])), float(np.nanmean(g.thr))]
+             warmup_thr_first60_vs_fold_mean={f: [float(np.nanmean(g.thr.iloc[:int(len(g) * 60 / max(1, g.trade_date.nunique()))])), float(np.nanmean(g.thr))]
                                          for f, g in P.sort_values('decision_ts').groupby('fold')})
     os.makedirs(OUT, exist_ok=True)
     for fn in (f'v3_trades_{tag}.parquet', f'v3_preds_{tag}.parquet', f'v3_{tag}.json'):

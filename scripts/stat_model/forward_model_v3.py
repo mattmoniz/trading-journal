@@ -43,8 +43,7 @@ def build(root, name=None):
         name, s0, e0 = FM.window_for(pd.Timestamp.now(tz='America/New_York').tz_localize(None).normalize())
     else:
         name, s0, e0 = FM.window_for(pd.Timestamp(f'{int(name) - 1}-12-14'))
-    if root == 'ES':
-        V3.log_look('ES', f'forward model training, window {name} (fit only, no statistic)', 0)
+    V3.log_look(root, f'forward model training, window {name} (fit only, no statistic)', 0)   # Opus S6: NQ fits read NQ labels too (hr-023)
     adr_c = V.adr_cost(ev)
     L = V3.load_labels(root, ev, adr_c)
     Lw = L[L.band == 'STRESS'].reset_index(drop=True)
@@ -55,8 +54,10 @@ def build(root, name=None):
     pp = os.path.join(V3.OUT, f'v3_preds_{root}_{"describe" if root == "NQ" else "skill"}_full.parquet')
     if os.path.exists(pp):
         P = pd.read_parquet(pp)
-        check = name if (P.fold == name).any() else str(P.fold.astype(int).max())
-        D = P[P.fold == check]
+        check = name if (P.fold.astype(str) == str(name)).any() else str(P.fold.astype(int).max())
+        D = P[P.fold.astype(str) == str(check)]
+        if not len(D):                                                         # Opus S6: fail closed, never save an unchecked model
+            sys.exit(f'PARITY NOT CHECKED {root} {name}: {pp} exists but has no rows for fold {check}; no model saved')
         if len(D):
             cm = models if check == name else FM.train_window(*FM.window_for(pd.Timestamp(f'{int(check) - 1}-12-14'))[:2], F, L, cols, wts)
             X = F.set_index('eid').loc[D.eid, cols]
