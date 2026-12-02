@@ -1,6 +1,7 @@
 # Join a confirmed move when there is room left: pre-registration (row 250)
 
-Status: DRAFT 2026-12-02, amended after the J196 design critique (AMEND; section 10), before any outcome of this rule was computed or read.
+Status: DRAFT v3 2026-12-02 ~18:50 (J196 + J197 + the Opus xhigh redesign, section 11; SECTION 11 OVERRIDES sections 3-5 where they differ).
+No outcome of this rule computed or read.
 Freezes after the build review (section 9).
 Family: `join_confirmed_move_20261202`. Claim: `join_confirmed_move_20261202`.
 User (2026-12-02): "I have no idea how to trade with this. Like, when, what's the trigger?", "do I wait for the move to become apparent and
@@ -91,3 +92,28 @@ build -> FREEZE -> ONE discovery look.
 - 2026-12-02 J197 (review-only pass of the build, FIX, applied): looks filed under this row's own family / script / prereg (they would have
   gone to row 249's family); 2025-01-09 (closed 09:30, 09:29 EARLY_CLOSE row) has no RTH part; bars grouped once per part for the
   simulator (no numerical change; synthetic checks identical). Freeze waits for the user-requested Opus xhigh review of the day.
+
+## 11. Redesign v3 (Opus xhigh review 2026-12-02, section C; applied before any outcome; overrides sections 3-5 where they differ)
+Why: outcome-blind counts showed F1 takes 99.6% (RTH) / 99.4% (Globex) of U's trades and F2 89% / 99% (price sits at the edge at a break,
+so p ~ 0.99): six Holm tests were U counted three times. 42% of RTH / 22% of Globex "breaks" were wicks that closed back inside, not the
+user's "wait for the move to become apparent". 31% of RTH breaks were the 10:00 opening-range bar, a window ODTE_ORB already read for
+2023-24. And bar-open entries ignore the measured live lag (cv-121).
+- Break (PRIMARY): a 1-minute bar that CLOSES beyond the high (low) of all earlier bars of the part (house ODTE_ORB / cv-128 rule).
+  RTH break bars from 10:30 ET (bar start >= 10:30); Globex from 18:30. All other eligibility as section 3 (scheduled ends, 120 min left,
+  same-part T5A point <= 120 min old for pred_pts; one population = the first such break per part-day).
+- Entry (tick-resolved, `scratch/stat_model/ticks/<root>/<date>.parquet`): the first trade at or after the break bar's close + 12 s (the
+  measured p50 lag of a tick-level live detector, `scratch/fire_sim/live_lag.json` sidecar family) priced 1 tick worse (REALISTIC);
+  LAG90: the first trade at or after close + 90 s (a minute-bar detector's lag) priced 1 tick worse; STRESS: the +12 s entry with
+  3 / 4 ticks (RTH / Globex) on entry and exit. Stop, time exit and costs as section 3; the bar walk starts at the bar containing the entry
+  tick (the stop can trigger on that bar only by ticks after the entry: checked on the bar's high / low conservatively, i.e. if the entry
+  bar's range reaches the stop the trade is stopped).
+- Tests: Holm m = 2: U_RTH and U_GLOBEX, mean net $ / trade (REALISTIC) > 0, one-sided, 5-day blocks. SURVIVOR also needs: both halves
+  > 0, ES same part > 0, STRESS > 0, LAG90 > 0, above the random-direction placebo p95, n >= 100.
+- The user's filters become DESCRIPTIVE (no test): U's mean $ by tercile of (a) the break probability from the latest point at least
+  30 minutes BEFORE the break ("a break was expected"), (b) room left / pred_pts, (c) the T5A size percentile vs the usual for that time;
+  any tercile pattern that looks useful is a new prereg for the forward log, never a claim here.
+- Reported: 2021-22 RTH separately (fresh for this kind of rule; 2023-24 RTH overlaps what ODTE_ORB read), wick-break version (the old
+  rule) as a descriptive contrast, exit mix, per year.
+- Hold-out 2025-01..2026-11 as section 2 (EXPLORE, survivors only, frozen model; only matters for the descriptive terciles).
+- MDE stated in $ and ADR20 units; a null earns no co-025 credit unless MDE <= 0.015 ADR20.
+- Next: Hydrogen High review-only of the v3 build -> freeze -> ONE discovery look (tests = 2).
