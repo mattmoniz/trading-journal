@@ -79,3 +79,13 @@ until their own unblinding (their outcomes are left out of this read, and they a
   - ONE-sided, H1: BIG < QUIET; p < 0.05; Holm (m = 2) with this row's primary.
 - If it holds: a forward-only prereg of ONE stand-down rule (skip CONTINUATION fires in BIG moments), judged on the combined B0 replay with
   every live gate (hr-073), then hr-031 and the user's go. If not: the lead is closed.
+
+## 6. Section 5 data mapping and power (appended 2026-12-02 07:08 EST, before any forward read; Hydrogen High J173; BINDING)
+- Population mapping: setup_fire_tags.parquet stores bet_class, not strategy_family. The section-5 read rebuilds strategy_family with the SAME
+  mapping unified_account.build uses (setupTypes.js via the fire_sim universe; tags' bet_class 'CONTINUATION_LEGACY' is not the family
+  name). It joins tags to that universe by active_setups.id and applies row 241's drops: DEMOTED, 16:00-17:59 ET, 09:30:00-09:34:59 ET,
+  blind streams.
+- Label: pct_hour is NOT stored in the tags. At the read it is recomputed from the as-of forecasts (t5a_preds_NQ for the pre-forward
+  reference + <root>_t5a_forecast.parquet forward), exactly as row 241 section 7 C. The tags' pooled pct60 is not used for section 5.
+- Power, stated now: on 101 historical sessions the CONTINUATION slice had SE $12.41 and MDE $36.90 per fire. With about 125 forward
+  sessions by 2027-06-01 the MDE stays about $34-38, larger than the historical -$31.8. A non-rejection is NOT a powered null (co-025).
