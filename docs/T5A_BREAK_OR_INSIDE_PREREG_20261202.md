@@ -95,3 +95,18 @@ Review-only pass (hr-031) on this document and on the script's --dry output (cou
   shares; st sorted + one-contract-per-part assert + atomic output write; BSS / AUC + the USEFUL floor; the T1 / T2 / T3 decision tree;
   the chip rules (section 10). Script re-run --dry: identical counts (NQ 61,709 / ES 61,998); synthetic end-to-end run on noise forecasts:
   null p-values spread 0.10-0.99 for T1 over 5 seeds.
+
+## 11. Result (look 787, 2026-12-02, EXPLORE; `scratch/stat_model/next_tests/t5a_break_inside.json`)
+Test points 2021-26 with >= 2 h left in the part: NQ 52,122 (base break rate 73.5%), ES 52,157 (74.4%).
+
+| Test | NQ Brier gain | skill | p (Holm) | halves | ES gain | Verdict |
+|---|---|---|---|---|---|---|
+| T1 B vs A (does the 2h forecast help?) | 0.0063 | 4.8% | < 0.001 | + / + | 0.0065 | PASS, USEFUL |
+| T2 B vs A_base (beyond the simple forecast?) | 0.0008 | 0.66% | 0.058 | + / + | 0.0012 | PASS, not useful (< 1%) |
+| T3 C vs B (range used vs usual adds?) | 0.0000 | 0.0% | 0.42 | - / + | 0.0000 | FAIL |
+
+- T1 positive in every test year 2021-26 on both roots, RTH (0.0062) and Globex (0.0065) alike; AUC 0.858 -> 0.871 (ES 0.843 -> 0.858).
+- Calibration of B (NQ deciles, predicted -> actual): 0.26 -> 0.23, 0.42 -> 0.40, 0.54 -> 0.52, 0.65 -> 0.63, 0.77 -> 0.77, then 0.87-1.00 matching.
+- Direction (descriptive): the nearer edge breaks first 86% (RTH) / 91% (Globex); both edges inside 2 h 15% (RTH) / 5% (Globex).
+- Verdict: SHOWN ON HISTORY (explore). Per section 7: the chip ships with B (the card states the simple size forecast does nearly as
+  well, so no credit to the ML); C is left out; frozen B + forward log; ONE forward read at 1,000 live points.
