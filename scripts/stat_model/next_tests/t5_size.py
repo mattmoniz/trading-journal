@@ -30,9 +30,12 @@ import train_v2 as V  # noqa: E402
 H_FWD, H_BACK, MIN_BARS, REF_SESS, REF_MIN = 120, 60, 60, 20, 10
 
 
-def minute_grid(root, min_date=None, max_date=None):
+def minute_grid(root, min_date=None, max_date=None, bars_df=None):
     """Dense per-bar forward-120 / back-60 ranges inside each (trade_date, contract), keyed by session minute (minutes since 18:00 ET)."""
-    b = pd.read_parquet(os.path.join(C.SM, f'stitched_1m_{root}.parquet'), columns=['contract', 'high', 'low', 'trade_date'])
+    if bars_df is None:
+        b = pd.read_parquet(os.path.join(C.SM, f'stitched_1m_{root}.parquet'), columns=['contract', 'high', 'low', 'trade_date'])
+    else:
+        b = bars_df[['contract', 'high', 'low', 'trade_date']].copy()
     if min_date is not None:
         b = b[b.trade_date >= pd.Timestamp(min_date)]
     if max_date is not None:
@@ -74,8 +77,8 @@ def ref_median(G, col):
     return med.stack(future_stack=True).rename(f'{col}_ref').reset_index()
 
 
-def _build_grid_features(root, ev, include_y=True, min_date=None, max_date=None):
-    G = minute_grid(root, min_date=min_date, max_date=max_date)
+def _build_grid_features(root, ev, include_y=True, min_date=None, max_date=None, bars_df=None):
+    G = minute_grid(root, min_date=min_date, max_date=max_date, bars_df=bars_df)
     if not include_y and max_date is not None:
         G.loc[G.trade_date >= pd.Timestamp(max_date), 'fwd'] = np.nan
     adr = ev.drop_duplicates('trade_date').set_index('trade_date').adr20
@@ -96,9 +99,9 @@ def _build_grid_features(root, ev, include_y=True, min_date=None, max_date=None)
     return m[['eid', 'x1', 'x2']]
 
 
-def build_causal_x1_x2(root, ev, min_date=None, max_date=None):
+def build_causal_x1_x2(root, ev, min_date=None, max_date=None, bars_df=None):
     """Causal x1, x2 from the minute grid without computing or returning the future-range target y."""
-    return _build_grid_features(root, ev, include_y=False, min_date=min_date, max_date=max_date)
+    return _build_grid_features(root, ev, include_y=False, min_date=min_date, max_date=max_date, bars_df=bars_df)
 
 
 def build_targets(root, ev):

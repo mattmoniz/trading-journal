@@ -1,0 +1,16 @@
+[Unit]
+Description=T5A Move-Size Forecast live scorer for NQ (read-only, scripts/stat_model/t5a_live.py): writes scratch/stat_model/v3/live/NQ_t5a_live.json; never places orders.
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mmoniz/trading-journal
+ExecStart=/home/mmoniz/trading-journal/scratch/.venv/bin/python -I scripts/stat_model/t5a_live.py --port 8909
+StandardOutput=append:/home/mmoniz/trading-journal/scratch/stat_model/v3/live/t5a_live.log
+StandardError=append:/home/mmoniz/trading-journal/scratch/stat_model/v3/live/t5a_live.log
+Restart=on-failure
+RestartSec=30
+Nice=5
+
+[Install]
+WantedBy=default.target
