@@ -148,3 +148,10 @@ nl30 uses today's end-of-day score (sim_universe 295/410). All confirmed. Adopte
   kill: CUSUM on d_t / sigma_hist, h_kill = the stationary-bootstrap 95th percentile at W 20, no auto-restart).
 - NOT adopted: J179 s9 item 5 (an Opus xhigh check); the user put Opus extra on hold 2026-12-02. The final gate is Claude's audit plus a
   Hydrogen High review-only pass of the build (section 7 item 4).
+
+## 10. Amendment C: the dollar input (2026-12-02 ~09:40 EST, before freeze, no outcomes seen)
+- DX futures (ICE) are not available on the user's Sierra feed (Sierra no longer carries ICE real-time / intraday data; no DX files on
+  disk). DX therefore FAILS its coverage gate, and per B7 the reserve 6E substitutes: Arm 11 becomes F2_6E = sign(+6E 1-day return),
+  rising euro = falling dollar = BULL; Arm 12's vote uses F2_6E in DX's place; Arm 17 unchanged otherwise.
+- The USDX spot index exists in Sierra (FX Indexes) but its intraday history depth is unknown; the user chose not to download it, and
+  6E's daily returns move close to the inverse of the dollar index (EUR is ~58% of its weight), so USDX would add little. Not used.
