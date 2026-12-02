@@ -61,7 +61,14 @@ def minute_grid(root, min_date=None, max_date=None):
 
 def ref_median(G, col):
     """Per (trade_date, smin): median of `col` at the same session minute over the prior REF_SESS sessions (>= REF_MIN present), causal."""
-    pv = G.pivot_table(index='trade_date', columns='smin', values=col, aggfunc='first', dropna=False).sort_index()
+    pv = G.pivot_table(index='trade_date', columns='smin', values=col, aggfunc='first').sort_index()
+    # Causal forward path (J166 audit): a session whose `col` is all NaN (the masked current session) is dropped by pivot_table; re-append
+    # ONLY dates after the last kept one, so it still gets its reference. History is untouched: all-NaN sessions in the middle stay out of the
+    # rolling window exactly as when t5a_preds_* were made (dropna=False shifted that window and broke parity, max |d pred| 0.15).
+    tail = pd.DatetimeIndex(sorted(set(pd.DatetimeIndex(G.trade_date.unique())) - set(pv.index)))
+    tail = tail[tail > pv.index.max()] if len(pv) else tail
+    if len(tail):
+        pv = pv.reindex(pv.index.append(tail).rename('trade_date'))
     med = pv.rolling(REF_SESS, min_periods=REF_MIN).median().shift(1)
     return med.stack(future_stack=True).rename(f'{col}_ref').reset_index()
 
