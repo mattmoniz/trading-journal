@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-307 documents · 713 looks since 2026-10-25 · 1718 claims since 2026-10-25
+308 documents · 713 looks since 2026-10-25 · 1719 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1670,6 +1670,12 @@ Passing a $2,000-trailing evaluation with B0: which simple risk rule gives the b
 Edge Factory: a perpetual, honest loop that finds, rides and retires edges (design, register row 244)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
+
+## EDGE_FACTORY_RETRO_PREREG_20261202
+Edge Factory 10-year retro test: pre-registration (row 245)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims (1):
+  - `edge_factory_retro_10y_20261202` [not_checked / PROVISIONAL]: Edge Factory 10-year retro (row 245): does any pre-registered market-state rule (F1 what's paying, F2 cross-market incl. RTY/6E, F3 setup tape, combined, direct direction calls) beat S2, Always-On and market-direction benchmarks w
 
 ## SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202
 Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical test (register row 241)
