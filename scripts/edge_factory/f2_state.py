@@ -473,10 +473,12 @@ def compute_f2t_session_series(
     y_naive = np.zeros(n, dtype=float)
 
     for i in range(n):
-        # Strictly prior resolved targets whose window ended <= decision_ts[i]
+        # Strictly prior resolved targets whose window ended <= decision_ts[i].
+        # J181 fix 1: centre over NON-ZERO asym sessions only, the same population y_t scores
+        # (asym == 0 days score 0), else p0 * (p+ - p-) of the bull drift stays uncentred.
         resolved_idx = [
             j for j in range(max(0, i - centre_window), i)
-            if np.isfinite(asym[j]) and end_ns[j] <= dec_ns[i]
+            if np.isfinite(asym[j]) and asym[j] != 0.0 and end_ns[j] <= dec_ns[i]
         ]
         if len(resolved_idx) >= min_periods:
             mu_val = float(np.mean(asym[resolved_idx]))

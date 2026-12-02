@@ -629,6 +629,18 @@ def compute_benchmarks(fires_df, f2_df, f2_aligned, st_nq=None, nq_moves=None):
     elif nq_moves is not None:
         rth_pts = {str(k): float(v) for k, v in nq_moves.items()}
 
+    # J181 fix 2: Globex session [18:00..09:29 ET) moves (pts) per trade_date, so F2T_GLX's up / down
+    # split is judged on Globex moves, never RTH ones (hr-002, hr-039). Synthetic fallback: rth_pts.
+    glx_pts = {}
+    if st_nq is not None and len(st_nq):
+        glx = st_nq[(etm >= 1080) | (etm < 570)].copy()
+        glx['d_str'] = pd.DatetimeIndex(glx['trade_date']).strftime('%Y-%m-%d')
+        for d_s, g in glx.groupby('d_str', sort=True):
+            if len(g):
+                glx_pts[d_s] = float(g['close'].iloc[-1] - g['open'].iloc[0])
+    else:
+        glx_pts = dict(rth_pts)
+
     # B_TREND: prior session direction -> take only fires matching prior session sign
     sorted_rth_days = sorted(rth_pts)
     prior_dir_by_day = {}
@@ -658,6 +670,7 @@ def compute_benchmarks(fires_df, f2_df, f2_aligned, st_nq=None, nq_moves=None):
         'b_htf_mask': b_htf_mask,
         'b_long_mask': b_long_mask,
         'rth_pts': rth_pts,
+        'glx_pts': glx_pts,
     }
 
 
@@ -725,8 +738,13 @@ def _compute_conditional_tags(fires_df, f2_df, st_nq=None, target_dates=None):
     preds_p = os.path.join(FB.SM, 'htf_dir', 'preds_NQ.parquet')
     if os.path.exists(preds_p):
         try:
-            pr = pd.read_parquet(preds_p, columns=['trade_date', 's_lean'])
+            pr = pd.read_parquet(preds_p, columns=['decision_ts', 'trade_date', 's_lean'])
             pr['d_str'] = pd.to_datetime(pr['trade_date']).dt.strftime('%Y-%m-%d')
+            # J181 fix 3 (cv-118): only blocks decided at or before that session's 09:30 ET open, so the
+            # 10:00 / 14:00 ET blocks never leak onto morning RTH fires.
+            open_utc = (pd.to_datetime(pr['d_str']) + pd.Timedelta(minutes=570)).dt.tz_localize(F2.ET).dt.tz_convert('UTC')
+            dts = pd.to_datetime(pr['decision_ts'], utc=True)
+            pr = pr[dts.dt.as_unit('ns') <= open_utc.dt.as_unit('ns')].assign(_ts=dts).sort_values('_ts')
             s_lean_by_day = pr.groupby('d_str')['s_lean'].last().to_dict()
         except Exception:
             s_lean_by_day = {}
@@ -1454,7 +1472,7 @@ def run_screen(
             ser = f2t_series.get(aid)
             if ser is None:
                 continue
-            r = _score_f2t_arm_on_window(arm, w_days, ser, bench_bundle['rth_pts'], placebo_info=placebo.get(aid))
+            r = _score_f2t_arm_on_window(arm, w_days, ser, bench_bundle['glx_pts' if arm.get('kind') == 'OPEN_1755' else 'rth_pts'], placebo_info=placebo.get(aid))
         else:
             w_key = w_start
             if w_key not in s2_cal_cache:
@@ -1561,7 +1579,7 @@ def run_confirm(
             ser = f2t_series.get(aid)
             if ser is None:
                 continue
-            r = _score_f2t_arm_on_window(arm, cnf_days, ser, bench_bundle['rth_pts'], placebo_info=None)
+            r = _score_f2t_arm_on_window(arm, cnf_days, ser, bench_bundle['glx_pts' if arm.get('kind') == 'OPEN_1755' else 'rth_pts'], placebo_info=None)
         else:
             r = _score_setup_arm_on_window(
                 arm, cnf_days, fires_df, f2_df, masks_bundle, bench_bundle, cond_df,
@@ -1668,7 +1686,7 @@ def compute_pre_freeze_mde(n_screen=1550, n_rty_screen=1340, n_confirm=970, fire
     diff_proxy_sd_usd = daily_proxy_sd_usd * math.sqrt(0.15)
 
     out = {'df': df_t, 'G': RETRO_JK_G, 'power': 0.80, 'alpha_family': 0.10, 'nominal_diff_sd_usd_proxy': round(diff_proxy_sd_usd, 2), 'cells': []}
-    for fam, m, n_scr in (('A', 13, n_screen), ('B', 4, n_rty_screen), ('C', 2, n_screen)):
+    for fam, m, n_scr in (('A', 13, n_screen), ('B', 4, n_rty_screen), ('C', 2, n_rty_screen)):
         t_scr = float(scipy_stats.t.ppf(1.0 - 0.10 / m, df=df_t))
         mde_sig_scr = (t_scr + t_80) / math.sqrt(n_scr)
         # At confirm, worst-case Holm rank-1 over |S|<=4 or |S|=1
@@ -1985,7 +2003,7 @@ def main():
     ap.add_argument('--synthetic-check', action='store_true', help='End-to-end synthetic check (zero ledger writes)')
     ap.add_argument('--prereg', default=DEFAULT_PREREG, help='Path to frozen prereg markdown')
     ap.add_argument('--survivors', default=None, help='Path to committed survivor manifest JSON for --run-confirm')
-    ap.add_argument('--survivors-out', default=os.path.join(WORK_DIR, 'retro_survivors.json'))
+    ap.add_argument('--survivors-out', default=os.path.join(ROOT, 'reports', 'edge_factory_retro_survivors_20261202.json'))
     ap.add_argument('--i-am-claude', action='store_true', help='Required confirmation flag for ledgered looks')
     ap.add_argument('--include-coil-surge', action='store_true', help='Sensitivity only: include detectCoilSurge (primary excludes it)')
     ap.add_argument('--out', default=None)
@@ -2017,6 +2035,8 @@ def main():
         return
 
     if a.run_screen:
+        if a.include_coil_surge:
+            raise RuntimeError('Refusing: --include-coil-surge is a sensitivity run and must never spend the primary Look 1 ref (J181)')
         st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
         # Check coverage gate first (zero outcomes) to determine Family B arms
         fires_det, _ = build_simulated_universe(st_nq, resolve_outcomes=False, start_date=SCREEN_START, end_date=CONFIRM_END, exclude_coil_surge=exclude_coil)
@@ -2027,6 +2047,8 @@ def main():
         e6_ok = bool(cov_gate.get('6E', {}).get('gate_pass', False))
         fx_mode = 'DX' if dx_ok else ('6E' if e6_ok else 'DX')
         arms = default_grid_arms(include_rty=rty_ok, include_fx=(dx_ok or e6_ok), fx_mode=fx_mode)
+        # J181 fix 4: rebuild F2 with the gate-chosen fx_mode so sig_fx always matches the arm's name
+        f2_df = F2.build_f2_state(start_date=SCREEN_START, end_date=CONFIRM_END, st_nq=st_nq, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode=fx_mode)
 
         look_meta = guard_and_log_one_shot_look(
             i_am_claude=a.i_am_claude,
@@ -2041,8 +2063,9 @@ def main():
         )
         fires, _ = build_simulated_universe(st_nq, resolve_outcomes=True, start_date=SCREEN_START, end_date=SCREEN_END, exclude_coil_surge=exclude_coil)
         f2_scr = f2_df[pd.to_datetime(f2_df['trade_date']).dt.strftime('%Y-%m-%d') <= SCREEN_END].copy()
-        f2_tgt = F2.compute_f2_targets(st_nq, f2_scr)
-        res = run_screen(fires, f2_scr, f2_tgt, st_nq=st_nq, arms=arms)
+        st_nq_scr = st_nq[pd.DatetimeIndex(st_nq['trade_date']).strftime('%Y-%m-%d') <= SCREEN_END]  # J181: no 2023+ NQ bars in memory for outcomes
+        f2_tgt = F2.compute_f2_targets(st_nq_scr, f2_scr)
+        res = run_screen(fires, f2_scr, f2_tgt, st_nq=st_nq_scr, arms=arms)
         res['look'] = look_meta
 
         manifest = {
@@ -2073,6 +2096,8 @@ def main():
         return
 
     if a.run_confirm:
+        if a.include_coil_surge:
+            raise RuntimeError('Refusing: --include-coil-surge must never spend the primary Look 2 ref (J181)')
         if not a.survivors or not os.path.exists(a.survivors):
             raise RuntimeError(f'Refusing --run-confirm: missing --survivors manifest {a.survivors}')
         with open(a.survivors, 'r', encoding='utf-8') as fh:
@@ -2099,7 +2124,7 @@ def main():
         )
         st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
         fires, _ = build_simulated_universe(st_nq, resolve_outcomes=True, start_date=SCREEN_START, end_date=CONFIRM_END, exclude_coil_surge=exclude_coil)
-        f2_df = F2.build_f2_state(start_date=SCREEN_START, end_date=CONFIRM_END, st_nq=st_nq, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars)
+        f2_df = F2.build_f2_state(start_date=SCREEN_START, end_date=CONFIRM_END, st_nq=st_nq, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode=manifest.get('fx_mode', 'DX'))
         f2_tgt = F2.compute_f2_targets(st_nq, f2_df)
         res = run_confirm(fires, f2_df, f2_tgt, survivors=survivors, st_nq=st_nq, arms=arms)
         res['look'] = look_meta
