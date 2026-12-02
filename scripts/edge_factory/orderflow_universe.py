@@ -448,6 +448,7 @@ def attach_real_outcomes(
     look_logged=False,
     allow_sealed=False,
     data_root=DATA_ROOT,
+    bars_dir=None,
 ):
     """Attach real trade.simulate / shadow.calc_outcome + tick-resolved STRESS fills.
 
@@ -480,7 +481,7 @@ def attach_real_outcomes(
     vac_v2 = vac_shadow.v2
 
     T_mod = tell_core.T
-    bars_dir = os.path.join(data_root, 'scratch', 'volbars500_10y')
+    bars_dir = bars_dir or os.path.join(data_root, 'scratch', 'volbars500_10y')
     ticks_dir = os.path.join(data_root, 'scratch', 'stat_model', 'ticks', 'NQ')
     lags = load_live_lags()
 

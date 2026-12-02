@@ -256,3 +256,97 @@ def build_f1_macro_masks(fires_df, unit_col='unit_dir', variant='RIDE', lookback
         res['date'] = u_days
         unit_logs[u] = res
     return mask, unit_logs
+
+
+def run_f1_zero_unit(pnls, sigma_unit, h_stop, h_start, lookback=10):
+    """Causal per-fire one-sided CUSUM against ZERO for one unit (prereg row 251).
+
+    Standardizes each fire's net P&L by the outcome-blind scale sigma_unit:
+      z_i = pnl_i / sigma_unit
+    Stops when c_neg >= h_stop; restarts when c_pos >= h_start and trailing `lookback`
+    fires have positive mean P&L (same symmetric restart rule as F1 RIDE).
+    Decision at fire i uses strictly prior fires [0 .. i-1] (zero lookahead).
+    """
+    p = np.asarray(pnls, dtype=np.float64)
+    n = len(p)
+    on_arr = np.ones(n, dtype=bool)
+    after_arr = np.ones(n, dtype=bool)
+    z_arr = np.full(n, np.nan)
+    c_neg_arr = np.zeros(n, dtype=np.float64)
+    c_pos_arr = np.zeros(n, dtype=np.float64)
+    stop_trig = np.zeros(n, dtype=bool)
+    restart_trig = np.zeros(n, dtype=bool)
+
+    sd = float(sigma_unit)
+    if not np.isfinite(sd) or sd <= EPS:
+        sd = 1.0
+
+    state_on = True
+    c_neg = 0.0
+    c_pos = 0.0
+
+    for i in range(n):
+        on_arr[i] = state_on
+        c_neg_arr[i] = c_neg
+        c_pos_arr[i] = c_pos
+
+        if np.isfinite(p[i]):
+            z_i = p[i] / sd
+            z_arr[i] = z_i
+            c_neg = max(0.0, c_neg - z_i)
+            c_pos = max(0.0, c_pos + z_i)
+
+            if state_on:
+                if np.isfinite(h_stop) and c_neg >= float(h_stop):
+                    state_on = False
+                    c_neg = 0.0
+                    c_pos = 0.0
+                    stop_trig[i] = True
+            else:
+                trail_ok = (i + 1 >= lookback) and (float(np.mean(p[i + 1 - lookback:i + 1])) > 0.0)
+                if np.isfinite(h_start) and c_pos >= float(h_start) and trail_ok:
+                    state_on = True
+                    c_neg = 0.0
+                    c_pos = 0.0
+                    restart_trig[i] = True
+        after_arr[i] = state_on
+
+    return pd.DataFrame({
+        'on': on_arr,
+        'state_after': after_arr,
+        'z_obs': z_arr,
+        'c_neg': c_neg_arr,
+        'c_pos': c_pos_arr,
+        'h_stop': np.full(n, float(h_stop)),
+        'h_start': np.full(n, float(h_start)),
+        'stop_triggered': stop_trig,
+        'restart_triggered': restart_trig,
+    })
+
+
+def build_f1_zero_masks(fires_df, calib, unit_col='unit_dir'):
+    """Compute causal per-fire boolean ON mask for F1_ZERO using calibrated thresholds."""
+    n = len(fires_df)
+    if n == 0:
+        return np.zeros(0, dtype=bool), {}
+    units = fires_df[unit_col].astype(str).to_numpy()
+    pnls = fires_df['pnl'].to_numpy(float)
+    dates = fires_df['date'].astype(str).to_numpy()
+    h_stop = float(calib['h_stop'])
+    h_start = float(calib['h_start'])
+    lookback = int(calib.get('lookback', 10))
+    sigma_map = calib.get('sigma_blind', {})
+    default_sd = float(np.median(list(sigma_map.values()))) if sigma_map else 50.0
+
+    mask = np.ones(n, dtype=bool)
+    unit_logs = {}
+    for u in sorted(pd.unique(units)):
+        u_idx = np.flatnonzero(units == u)
+        sd = float(sigma_map.get(u, default_sd))
+        res = run_f1_zero_unit(pnls[u_idx], sd, h_stop=h_stop, h_start=h_start, lookback=lookback)
+        mask[u_idx] = res['on'].to_numpy(bool)
+        res['date'] = dates[u_idx]
+        if 'fire_utc' in fires_df.columns:
+            res['fire_utc'] = fires_df['fire_utc'].iloc[u_idx].to_numpy()
+        unit_logs[u] = res
+    return mask, unit_logs
