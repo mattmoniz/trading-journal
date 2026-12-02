@@ -1,0 +1,105 @@
+// Leads to watch (user 2026-12-02: "What else has looked promising ... That's what I wanna watch, sort of keep an eye on").
+// A short curated list of the promising leads (memory project_leads_map_tie_in_20261202), each with its research status, its live /
+// forward COUNTS (never P&L: forward reads stay blind until their pre-registered read, hr-019 / cv-006) and the date or count of its next
+// read. Built nightly into public/learning_monitor.json .leadsWatch by scripts/learning_monitor_build.mjs, rendered at the top of the
+// phone page's Health > Research section. Every part fails soft (a missing source shows "no data", never a guessed number).
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
+import { query } from '../../server/db.js';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch { return null; } };
+
+function findById(obj, id, depth = 0) {             // the tournament nests its books; find the entry with this id anywhere inside
+  if (!obj || typeof obj !== 'object' || depth > 8) return null;
+  if (!Array.isArray(obj) && obj.id === id) return obj;
+  for (const v of Object.values(obj)) { const r = findById(v, id, depth + 1); if (r) return r; }
+  return null;
+}
+
+// V1 "VIX down-trend" exactly as scripts/grind_up/vix_exit_read.py vix_flags (register row 224): the prior close below the mean of the
+// last 5 closes (that close included), known before the session.
+async function vixDownByDate(dates, queryFn) {
+  if (!dates.length) return {};
+  const r = await queryFn(`SELECT trade_date::text AS d, close::float AS c FROM iv_daily_history WHERE symbol = 'VIX' AND close > 0
+                           AND trade_date >= $1::date - 20 AND trade_date < $2 ORDER BY trade_date`, [dates[0], dates[dates.length - 1]]);
+  const rows = r.rows, out = {};
+  for (const d of dates) {
+    const prior = rows.filter((x) => x.d < d);
+    if (prior.length < 5) { out[d] = null; continue; }
+    const last5 = prior.slice(-5), prev = last5[4].c, mean = last5.reduce((a, x) => a + x.c, 0) / 5;
+    out[d] = prev < mean;
+  }
+  return out;
+}
+
+export async function leadsWatch(out, { queryFn = query } = {}) {
+  const leads = [];
+  const safe = async (fn) => { try { return await fn(); } catch (e) { return { error: e.message }; } };
+
+  // 1. VIX1D / VIX -> bigger day (CONFIRMED, row 163) + the tournament challenger that stands B0 down on high-ratio days
+  const ch = findById(out?.onoffShadow?.tournament, 'vix1d_regime_standdown');
+  leads.push({ key: 'vix1d', status: 'PROVEN', row: 163, name: 'Big-day flag: 0DTE demand (VIX1D / VIX)',
+    what: 'High prior-close VIX1D / VIX = a clearly bigger NQ range (confirmed on the sealed year). Size only, no direction. Shown live as the 0DTE Day / Tomorrow chips; arms the 0DTE breakout.',
+    counts: [{ label: 'B0 + stand down on high-ratio days (tournament challenger): sessions', count: ch?.forward?.sessions ?? null },
+      { label: 'its trades', count: ch?.forward?.trades ?? null }],
+    next: 'Tournament promote rule (slow clock); P&L hidden until then' });
+
+  // 2. T5A 2-hour move size (rows 233 / 240): the live scorer's state
+  const t5 = readJson('scratch/stat_model/v3/live/NQ_t5a_live.json');
+  leads.push({ key: 't5a', status: 'PROVEN', row: 240, name: 'Next-2-hours move size (T5 forecast)',
+    what: 'Beats a strong baseline at forecasting how big the next 2 hours will be. Not direction, no profit on its own, does not pick winning setup fires (row 241). Shown live as the 2H Move chip.',
+    counts: [{ label: 'live forecasts today', count: t5?.events ? t5.events.length : null }],
+    live: t5 ? (t5.state === 'OK' && t5.latest ? `latest ~${Math.round(t5.latest.pred_pts)} pts (${Math.round((t5.latest.pct60 ?? 0) * 100)}th pct)` : t5.state) : 'scorer not running',
+    next: 'Used as a regime input in the next pre-registered tests' });
+
+  // 3 + 4. Grind-up long (SHADOW) and the falling-VIX split, counts only
+  const g = await safe(async () => {
+    const r = await queryFn(`SELECT trade_date::text AS d, COUNT(*)::int AS n FROM active_setups WHERE setup_type = 'GRIND_UP_LONG'
+                             AND trade_date >= '2026-11-30' GROUP BY 1 ORDER BY 1`);
+    const days = r.rows.map((x) => x.d), down = await vixDownByDate(days, queryFn);
+    const total = r.rows.reduce((a, x) => a + x.n, 0);
+    const onDown = r.rows.reduce((a, x) => a + (down[x.d] === true ? x.n : 0), 0);
+    const onUp = r.rows.reduce((a, x) => a + (down[x.d] === false ? x.n : 0), 0);
+    return { total, onDown, onUp };
+  });
+  leads.push({ key: 'grind', status: 'WATCHING', row: 221, name: 'Grind-up long (your idea, SHADOW)',
+    what: 'Held up on the sealed year; the 10-year history (row 247) was only weakly positive, so the live record decides. No Sim1 orders.',
+    counts: [{ label: 'live fires since 2026-11-30', count: g.total ?? null, target: 120 }],
+    next: 'Harm check at 60 fires; read at 120 fires or 2027-05-30, whichever first' });
+  leads.push({ key: 'grind_vix', status: 'LEAD', row: 224, name: 'Grind-up on falling-VIX days (your "falling VIX = calm = up")',
+    what: 'Pointed the right way in both history windows, just short of the strict bar. Read on the live grind fires with the same VIX definition.',
+    counts: [{ label: 'grind fires on falling-VIX days', count: g.onDown ?? null }, { label: 'on rising-VIX days', count: g.onUp ?? null }],
+    next: 'Reported with the grind-up read' });
+
+  // 5. v2 Globex timing (forward shadow), counts only
+  const v2 = readJson('scratch/stat_model/forward/forward_summary.json');
+  leads.push({ key: 'v2', status: 'WATCHING', row: 228, name: 'Stat model v2: Globex timing (forward shadow)',
+    what: 'Borderline positive on ES history. Logged forward on new sessions only, no orders.',
+    counts: [{ label: 'forward sessions', count: v2?.sessions ?? null }, { label: 'forward trades', count: v2?.trades ?? null, target: 100 }],
+    next: 'Kill check at 100 trades; full read after 2 years' });
+
+  // 6. Failed sweep reversal contango skip (row 136), counts only
+  const fc = out?.forwardVariants?.fsrContango;
+  leads.push({ key: 'fsr_contango', status: 'WATCHING', row: 136, name: 'Skip failed-sweep reversals in VX contango (forward shadow)',
+    what: 'The one properly powered VX finding: those fires did poorly in contango. A skip rule is logged forward, no orders.',
+    counts: [{ label: 'forward fires', count: fc?.fires ?? null, target: fc?.targetFires ?? 150 }],
+    next: `Read at ${fc?.targetFires ?? 150} fires` });
+
+  // 7. Higher-timeframe lean (row 238): forward summary once written
+  const htf = readJson('scratch/stat_model/htf_dir/forward/NQ_forward_summary.json');
+  leads.push({ key: 'htf', status: 'CONTEXT', row: 238, name: 'Bigger-picture lean (4-hour / multi-day inputs)',
+    what: 'Small positive on NQ history, did not pass on ES. Context only.',
+    counts: [{ label: 'forward sessions', count: htf?.sessions ?? null }],
+    live: htf ? null : 'no forward summary written yet',
+    next: 'Context for the next tests; no read scheduled' });
+
+  // 8. ES agreement at NQ floor turns: no forward log exists (hr-001: flagged here, not hidden)
+  leads.push({ key: 'es_floor', status: 'CONTEXT', row: null, name: 'ES agreeing at NQ floor turns',
+    what: 'Pointed the right way, interval still touches zero. Context only.',
+    counts: [], live: 'no forward log yet: needs one before it can be watched',
+    next: 'Add a forward log, or fold into the next pre-registered regime test' });
+
+  return { state: 'OK', generatedAt: new Date().toISOString(), leads };
+}

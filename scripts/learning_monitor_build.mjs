@@ -23,6 +23,7 @@ import { forwardVariantsSummary } from './lib/forwardVariantsSummary.mjs';
 import { ovnLockForwardSummary } from './lib/ovnLockForwardSummary.mjs';
 import { sim1StepdownSummary } from './lib/sim1StepdownSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
+import { leadsWatch } from './lib/leadsWatch.mjs';
 import { buildModelLineup } from './lib/modelLineup.mjs';
 import fs from 'fs';
 import { query } from '../server/db.js';
@@ -149,6 +150,7 @@ async function main() {
   try { out.forwardVariants = await forwardVariantsSummary(); } catch (e) { console.error('forwardVariants skipped:', e.message); }   // 2026-11-22 J17/J15 blind counts for Later-Entry & T-run (cv-112 tolerant)
   try { out.ovnLockForward = await ovnLockForwardSummary(); } catch (e) { console.error('ovnLockForward skipped:', e.message); }   // 2026-11-27 J140 OVN immediate profit-lock forward tracker (cv-112 tolerant)
   try { out.sim1Stepdown = await sim1StepdownSummary(); } catch (e) { console.error('sim1Stepdown skipped:', e.message); }   // 2026-11-22 J17/J16 SIM1_STEPDOWN demotion status & counts (cv-112 tolerant)
+  try { out.leadsWatch = await leadsWatch(out); } catch (e) { console.error('leadsWatch skipped:', e.message); }   // 2026-12-02 user: the promising leads to keep an eye on (counts only, scripts/lib/leadsWatch.mjs)
   try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
   try { out.forwardPortfolio = forwardPortfolio(out.researchBoard); } catch (e) { console.error('forwardPortfolio skipped:', e.message); }   // 2026-11-26 portfolio false-discovery check across all forward tests (counts only)
   try { out.structureModel = JSON.parse(fs.readFileSync(new URL('../public/structure_model.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.structureModel = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // the shadow next-hour range model's history (scripts/structure_model/build_payload.py): a separate file so this build never recomputes it

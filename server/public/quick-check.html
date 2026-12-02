@@ -6328,7 +6328,7 @@ function renderMonitor(d, err) {
     + (P.delay || '') + execLedgerBox(d) + virtualEvalBox(d) + dayContextBox(d)
     + '</div>';
   const resSub = '<div id="health-sub-research"' + (healthSubTab === 'research' ? '' : ' style="display:none"') + '>'
-    + researchBoardBox(d) + parkedResearchHtml()
+    + leadsWatchBox(d) + researchBoardBox(d) + parkedResearchHtml()
     + '</div>';
 
   const foot = '<div style="font-size:11.5px;color:var(--muted);margin-top:6px">Updated ' + monEsc(String(d.generatedAt || '').slice(11, 19)) + ' UTC</div>';
@@ -6605,6 +6605,26 @@ function rbItem(i) {
     + (i.what || i.row || i.estDate ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);list-style-position:inside">' + (i.estDate && !i.due ? 'ready ~' + monEsc(i.estDate.slice(5)) + ' · ' : '') + 'details' + (i.row ? ' (row ' + i.row + ')' : '') + '</summary><div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.45">' + infoText + '</div></details>' : '')
     + '</div>';
 }
+// Leads to watch (user 2026-12-02): the promising leads with status, live COUNTS only (no P&L before a read) and the next read.
+// Data: learning_monitor.json .leadsWatch (scripts/lib/leadsWatch.mjs, nightly).
+function leadsWatchBox(d) {
+  const L = d && d.learning && d.learning.leadsWatch, T = 'Leads to watch';
+  if (!L || L.state !== 'OK') return monBox('lw-box', T, '<div style="font-size:12.5px;color:#94a3b8">Fills at the next nightly build.</div>');
+  const COL = { PROVEN: '#22c55e', WATCHING: '#38bdf8', LEAD: '#f59e0b', CONTEXT: '#94a3b8' };
+  const h = L.leads.map(l => {
+    const cnt = (l.counts || []).map(c => monEsc(c.label) + ': <b>' + (c.count == null ? '—' : monEsc(c.count)) + (c.target ? ' / ' + monEsc(c.target) : '') + '</b>').join(' · ');
+    return '<div style="padding:8px 0;border-top:1px solid rgba(148,163,184,0.15)">'
+      + '<div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + monPill(monEsc(l.status), COL[l.status] || '#94a3b8')
+      + '<span style="font-size:13.5px;font-weight:700;color:#e2e8f0">' + monEsc(l.name) + '</span>'
+      + (l.row ? '<span style="font-size:11px;color:#94a3b8">row ' + monEsc(l.row) + '</span>' : '') + '</div>'
+      + '<div style="font-size:12.5px;color:#cbd5e1;margin-top:4px;line-height:1.45">' + monEsc(l.what) + '</div>'
+      + (cnt ? '<div style="font-size:12.5px;color:#cbd5e1;margin-top:3px">' + cnt + '</div>' : '')
+      + (l.live ? '<div style="font-size:12px;color:#f59e0b;margin-top:2px">' + monEsc(l.live) + '</div>' : '')
+      + '<div style="font-size:12px;color:#94a3b8;margin-top:2px">Next: ' + monEsc(l.next) + '</div></div>';
+  }).join('');
+  return monBox('lw-box', T, h, { subline: 'Counts only; results stay hidden until each pre-registered read.' });
+}
+
 function researchBoardBox(d) {
   const b = d && d.learning && d.learning.researchBoard, T = 'Active Research Register';
   if (!b || b.state !== 'OK') return monBox('rb-box', T, '<div style="font-size:12.5px;color:#f59e0b">' + (!b ? 'No board yet (fills at next build).' : 'Unavailable: ' + monEsc(b.error || b.state)) + '</div>');
@@ -6647,7 +6667,7 @@ const RB_ROUTE_MAP = {
   'hs-box': ['monitor', 'now'], 'do-box': ['monitor', 'now'], 'vl-box': ['monitor', 'now'], 'tell-h-box': ['monitor', 'now'], 'sft-h-box': ['monitor', 'now'], 'health-due-banner': ['monitor', 'now'],
   'jh-box': ['monitor', 'jobs'],
   'lm-delay': ['monitor', 'execution'], 'el-box': ['monitor', 'execution'], 've-box': ['monitor', 'execution'], 'dc-box': ['monitor', 'execution'],
-  'rb-box': ['monitor', 'research'], 'parked-box': ['monitor', 'research'],
+  'rb-box': ['monitor', 'research'], 'parked-box': ['monitor', 'research'], 'lw-box': ['monitor', 'research'],
 };
 function rbGo(id) {
   if (PARKED_RESEARCH_ITEMS.some(x => x.id === id)) {
