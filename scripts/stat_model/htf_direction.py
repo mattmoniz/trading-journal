@@ -430,6 +430,81 @@ def dry(root, rnd=1):
     print('DRY', root, 'round', rnd, '| shuffles passing', n_sh, '/ 10 | +0.10 plants passing', n_pl, '/ 5 | MDE', mde, '| ACCEPT', res['ACCEPT'])
 
 
+# ---------------------------------------------------------------- the look (prereg 5): ES = EXPLORE (tests 1 + 5 family); NQ = description
+def _by(daily, key):
+    return {str(k): dict(days=int(len(g)), mean=float(g.mean()), p=_block_boot_p(g.to_numpy(), n=2000)) for k, g in daily.groupby(key)}
+
+
+def tradable(P, Y, B, root):
+    """Report only: one position a day at the day's FIRST block, side sign(s_lean), held 1,380 traded bars; points = y x ADR20.
+    Costs per round trip: REALISTIC 1 tick each side, STRESS 2 ticks each side, plus commission (MNQ $2; ES shown in MES-equivalent $)."""
+    tick, usd_pt, comm = (0.25, 2.0, 2.0) if root == 'NQ' else (0.25, 5.0, 2.0)
+    first = P.sort_values('decision_ts').groupby('trade_date').head(1)
+    r = first.row.to_numpy()
+    pts = np.sign(first.s_lean.to_numpy()) * Y.y.to_numpy()[r] * B.adr20.to_numpy()[r]
+    ok = np.isfinite(pts)
+    out = {}
+    for band, k in (('REALISTIC', 1), ('STRESS', 2)):
+        usd = (pts[ok] - 2 * k * tick) * usd_pt - comm
+        out[band] = dict(days=int(ok.sum()), mean_usd=float(usd.mean()), total_usd=float(usd.sum()))
+    return out
+
+
+def look(root):
+    sys.path.insert(0, os.path.join(HERE, 'next_tests'))
+    import common as NC
+    if root == 'ES':
+        d = json.load(open(os.path.join(OUT, 'dry_NQ_round1.json')))
+        rw = json.load(open(os.path.join(OUT, 'rwcheck.json')))
+        if not (d.get('ACCEPT') and rw.get('ACCEPT')):
+            sys.exit('the ES look needs an ACCEPTED random-walk check and NQ DRY')
+        if 'FROZEN' not in open(os.path.join(FB.ROOT, PREREG)).read()[:600]:
+            sys.exit('the ES look needs the prereg FROZEN (status line)')
+        if os.path.exists(os.path.join(OUT, 'look_ES.json')):
+            sys.exit('the ES look was already spent')
+    B = pd.read_parquet(os.path.join(OUT, f'blocks_{root}.parquet'))          # inputs first: an alignment failure must not spend the look
+    lk = NC.log_look('htf_direction', f'{root} {"ES look (EXPLORE): PRIMARY + rule family R1-R5" if root == "ES" else "NQ description (spent)"}',
+                     'look', tests=(6 if root == 'ES' else 0), extra={'family': FAMILY, 'prereg': PREREG})
+    if not os.path.exists(os.path.join(OUT, f'targets_{root}.parquet')):
+        targets(root)
+    B, Y = load_xy(root)
+    y, yc, te_us = Y.y.to_numpy(), Y.y_c.to_numpy(), Y.t_end_us.to_numpy()
+    P = walk_forward(B, y, te_us)
+    r = P.row.to_numpy()
+    days, cells = P.trade_date.to_numpy(), P.et_hour.to_numpy()
+    res = dict(look=lk, root=root, prereg=PREREG, blocks=int(len(P)), PRIMARY=primary(P.s_lean.to_numpy(), yc[r], days, cells))
+    R = rules(B)
+    fam = {k: primary(np.asarray(v, float)[r], yc[r], days, cells) for k, v in R.items()}
+    hl = NC.holm({k: (fam[k]['p_ret'] if fam[k]['mean_daily'] > 0 else 1.0) for k in R}, alpha=0.10)   # one-sided: daily return > 0
+    res['FAMILY'] = {k: dict(**fam[k], p_holm=float(hl[k][1]), holm_reject=bool(hl[k][2])) for k in R}
+    # reported only
+    dm = daily_return(P.s_lean.to_numpy(), yc[r], days)
+    rep = dict(always_long=float(daily_return(np.ones(len(r)), yc[r], days).mean()),
+               raw_y=primary(P.s_lean.to_numpy(), y[r], days, cells, n=2000), raw_pred_on_raw_y=primary(P.pred.to_numpy(), y[r], days, cells, n=2000),
+               long_share=float((P.s_lean > 0).mean()),
+               y_4h=rank_ic_cells(P.s_lean, Y.y_4h.to_numpy()[r], days, cells, n=2000))
+    for k in ('R1_trend', 'R2_reversal'):
+        dr = daily_return(np.asarray(R[k], float)[r], yc[r], days)
+        j = pd.concat([dm.rename('m'), dr.rename('b')], axis=1).dropna()
+        rep[f'model_minus_{k}'] = dict(mean=float((j.m - j.b).mean()), p=_block_boot_p((j.m - j.b).to_numpy(), n=2000))
+    dd = pd.DatetimeIndex(dm.index)
+    rep['by_year'] = _by(dm, dd.year)
+    rep['halves'] = _by(dm, np.where(dd < pd.Timestamp('2023-01-01'), '2020_2022', '2023_2026'))
+    rep['weekday'] = _by(dm, dd.dayofweek)
+    rep['month'] = _by(dm, dd.month)
+    vix = B.groupby('trade_date').vix.first().reindex(dd).to_numpy()
+    rep['vix_tercile'] = _by(dm, pd.qcut(pd.Series(vix), 3, labels=['low', 'mid', 'high']).astype(str).to_numpy())
+    rep['by_fold_ic'] = {f: rank_ic_cells(g.s_lean, yc[g.row.to_numpy()], g.trade_date.to_numpy(), g.et_hour.to_numpy(), n=2000)[0] for f, g in P.groupby('fold')}
+    rep['tradable_one_position_a_day'] = tradable(P, Y, B, root)
+    res['reported'] = rep
+    res['PASS'] = bool(res['PRIMARY']['PASS'])
+    P.assign(y_c=yc[r]).to_parquet(os.path.join(OUT, f'preds_{root}.parquet'), index=False)
+    p = os.path.join(OUT, f'look_{root}.json')
+    assert not os.path.islink(p)
+    json.dump(res, open(p, 'w'), indent=1, default=float)
+    print(json.dumps(dict(look=lk, root=root, PRIMARY=res['PRIMARY'], FAMILY={k: (round(v['mean_daily'], 4), round(v['p_ret'], 4), v['holm_reject']) for k, v in res['FAMILY'].items()}), default=float))
+
+
 # ---------------------------------------------------------------- selftest
 def selftest():
     import train_v2 as V2
@@ -461,7 +536,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--build'); ap.add_argument('--targets'); ap.add_argument('--rwcheck', action='store_true')
     ap.add_argument('--seeds', type=int, default=20); ap.add_argument('--selftest', action='store_true')
-    ap.add_argument('--dry'); ap.add_argument('--round', type=int, default=1)
+    ap.add_argument('--dry'); ap.add_argument('--round', type=int, default=1); ap.add_argument('--look')
     a = ap.parse_args()
     if a.selftest:
         selftest()
@@ -475,3 +550,5 @@ if __name__ == '__main__':
         if not json.load(open(os.path.join(OUT, 'rwcheck.json'))).get('ACCEPT'):
             sys.exit('DRY needs an ACCEPTED random-walk check first')
         dry(a.dry, a.round)
+    if a.look:
+        look(a.look)
