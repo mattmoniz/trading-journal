@@ -950,7 +950,7 @@ def replay(d, source='store', data_dir=DEFAULT_SM, out_path=None):
 if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--port', type=int, default=8909)
-    ap.add_argument('--out', default=DEFAULT_OUT)
+    ap.add_argument('--out', default=None, help='live: defaults to the phone file; --replay writes ONLY when given (a replay once overwrote the live file, 2026-12-02)')
     ap.add_argument('--data-dir', default=DEFAULT_SM)
     ap.add_argument('--replay', help='Comma-separated YYYY-MM-DD dates for minute-by-minute parity replay')
     ap.add_argument('--source', choices=['store', 'scid'], default='store')
@@ -961,4 +961,4 @@ if __name__ == '__main__':
             res = replay(d.strip(), source=A.source, data_dir=A.data_dir, out_path=A.out if len(A.replay.split(',')) == 1 else None)
             ok_all &= bool(res.get('identical'))
         sys.exit(0 if ok_all else 2)
-    live(A.port, A.out, A.data_dir)
+    live(A.port, A.out or DEFAULT_OUT, A.data_dir)

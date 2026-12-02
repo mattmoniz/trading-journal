@@ -20,6 +20,7 @@ import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { query } from '../db.js';
+import { etToday } from '../lib/dateMath.js';
 import { getDayOutlook, computeDayFlag, ODTE_ORB_ORDERS } from './odteOrbOrders.js';
 
 const TTL_MS = 30 * 1000;
@@ -39,11 +40,13 @@ async function t5Live(now) {
   const d = JSON.parse(raw);
   const age = now - Date.parse(d.generatedAt);
   if (!Number.isFinite(age) || age > T5_STALE_MS) return { ...d, state: 'STALE', reason: `last written ${d.generatedAt}` };
+  // A file for an earlier trading day is never current, however fresh its write time (a --replay once wrote 11-27 into this file, 2026-12-02).
+  if (d.trade_date && d.trade_date < etToday()) return { ...d, state: 'STALE', reason: `forecast is for ${d.trade_date}` };
   return d;
 }
 
 async function odteNext() {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());   // cv-073: ET trading date
+  const today = etToday();   // cv-073 / cv-116: ET trading date
   const iv = await query(
     `SELECT trade_date::text AS trade_date,
             MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) AS vix1d,
@@ -64,7 +67,7 @@ const q = (a, p) => { const v = [...a].sort((x, y) => x - y); if (!v.length) ret
 const bucketOf = (pct) => (pct >= ODTE_ORB_ORDERS.topThirdQuantile ? 'WIDE_RANGE' : (pct < 1 / 3 ? 'CALM' : 'NORMAL'));   // same cut as getDayOutlook
 
 async function dayRanges() {
-  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  const today = etToday();   // cv-116
   if (_rangesCache.date === today && _rangesCache.val) return _rangesCache.val;
   const [rr, iv, on] = await Promise.all([
     query(`SELECT trade_date::text AS d, rth_range::float AS r FROM daily_rth_stats WHERE trade_date < $1 AND rth_range > 0 AND n_bars >= 380 ORDER BY trade_date`, [today]),   // full sessions only (half days distort both the ratio and the 20-day average)
