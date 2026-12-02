@@ -465,9 +465,19 @@ def attach_real_outcomes(
 
     import vbars as V
     import core as tell_core
-    import shadow as vac_shadow
-    import features as vac_fm
-    import v2 as vac_v2
+    # the live vacuum module by explicit path under a unique name: a bare `import shadow` / `import features` can resolve to
+    # scripts/argon_vacuum_live/shadow.py or scripts/tick_microstructure/features.py (pipeline check crash 2026-12-02); shadow.py
+    # itself loads the research features / v2 under unique names, so take them from it (hr-022, the same objects live uses).
+    import importlib.util
+    if 'vac_shadow_orderflow' in sys.modules:
+        vac_shadow = sys.modules['vac_shadow_orderflow']
+    else:
+        _spec = importlib.util.spec_from_file_location('vac_shadow_orderflow', os.path.join(ROOT, 'scripts', 'vacuum_live', 'shadow.py'))
+        vac_shadow = importlib.util.module_from_spec(_spec)
+        sys.modules['vac_shadow_orderflow'] = vac_shadow
+        _spec.loader.exec_module(vac_shadow)
+    vac_fm = vac_shadow.Fm
+    vac_v2 = vac_shadow.v2
 
     T_mod = tell_core.T
     bars_dir = os.path.join(data_root, 'scratch', 'volbars500_10y')
@@ -476,14 +486,11 @@ def attach_real_outcomes(
 
     V.ROOT = bars_dir
     vac_fm.EARLY = set(json.load(open(os.path.join(data_root, 'scratch', 'early_close_dates_20261108.json'))))
-    try:
-        import pandas_market_calendars as pmc
-        first_json = min(vac_fm.EARLY) if vac_fm.EARLY else '9999'
-        s = pmc.get_calendar('NYSE').schedule(start_date='2016-01-01', end_date=str(d_arr.max()))
-        cl = s.market_close.dt.tz_convert('America/New_York')
-        vac_fm.EARLY |= {dt.date().isoformat() for dt, c in cl.items() if (c.hour, c.minute) < (16, 0) and dt.date().isoformat() < first_json}
-    except Exception:
-        pass
+    import pandas_market_calendars as pmc            # no silent fallback: a failure here would mis-date the 2016-2023 half days
+    first_json = min(vac_fm.EARLY) if vac_fm.EARLY else '9999'
+    _sch = pmc.get_calendar('NYSE').schedule(start_date='2016-01-01', end_date=str(d_arr.max()))
+    _cl = _sch.market_close.dt.tz_convert('America/New_York')
+    vac_fm.EARLY |= {dt.date().isoformat() for dt, c in _cl.items() if (c.hour, c.minute) < (16, 0) and dt.date().isoformat() < first_json}
 
     all_bar_files = sorted(glob.glob(os.path.join(bars_dir, '*.bars.tsv')))
     all_bar_dates = [os.path.basename(p)[:10] for p in all_bar_files]
