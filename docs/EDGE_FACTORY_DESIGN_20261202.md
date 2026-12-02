@@ -124,3 +124,38 @@ live gate), with the user's go. Never automatic.
   - its state today is computed from history (no warm-up), and it starts immediately as a paper arm;
   - the forward stage is a CONFIRMATION with lighter, pre-registered boundaries;
   - promotion to Sim1 still needs hr-031 / hr-073 and the user's go.
+
+## 9. Hydrogen High J177 critique amendments (appended 2026-12-02 08:11 EST; BINDING, supersede sections 1-7 where they conflict; section 8, the 10-year retro test, stands: J177 confirms a simulated setup universe tests the MECHANISM and that retro screens on already-read NQ/ES/ZN/VIX inputs are LEAD-only, with a retro FAIL parking the idea. NOT adopted: E's P(pass $2k) co-reporting (row 243 parked by the user). The heading below was numbered 8 in the J177 report)
+
+A. **Single forward budget & tournament unification (`co-024`, `hr-073`).**
+- The Edge Factory does NOT run a separate 8-arm forward scoreboard alongside `tournament.py`. All active forward challenger arms (existing `tournament.py` slots + Edge Factory arms) share ONE combined cap of at most 8 concurrent live forward slots and ONE family-wise Holm step-down at `alpha = 0.10` per scheduled read.
+- All arms share a single `build_context()` pass per nightly run.
+- `run_live_like_book` / `simulate_book` must explicitly distinguish:
+  1. `stand_down_mask`: additive veto on B0-taken non-exempt fires;
+  2. `day_gate` override: replaces B0's S2 `day_mask` (mandatory for any F1 arm competing against S2);
+  3. `allow_types` (`candidate_add`): lifts `DEMOTED` / `SHADOW` suppression for explicitly named candidate types.
+- `AMT_TELL_*` remains `EXEMPT_FROZEN` (`J94`) unless an arm explicitly declares `override_tell_exempt = True` in its prereg and is evaluated with and without tell-cascade attribution (`is_cascade_disagreement`).
+
+B. **F1 granularity, `hr-003` CUSUM calibration, and explicit restart rule.**
+- F1 arms operate on pooled macro-units (`style_group x direction x session`, 8 units) and pure direction (`direction x session`, 4 units) rather than thin `strategy_family` shards (`hr-072`), and must pass an outcome-blind `--dry` check plus a `trades_V1_explore.csv` whipsaw check against J95 `S5` before taking a forward slot.
+- Every F1 CUSUM stop is defined on day-session or mean-shifted standardized returns `z_t = (pnl_t - mu_ref_t) / sigma_t` using a trailing 60-active-session reference (`mu_ref_t`, `sigma_t`), with zero hardcoded thresholds (`hr-003`): the stop boundary `h_stop(u, t)` is derived causally per unit as the rolling 60-session stationary-bootstrap quantile yielding a pre-registered null false-stop rate `alpha_stop` over `W` sessions.
+- Every F1 arm must specify an explicit **restart rule** (symmetric `c_pos >= h_start` on shadow P&L, or `c_min` cooldown + trailing positive shadow window matching S2) before registration.
+
+C. **F2 target, session separation, and non-double-counting.**
+- F2 screens `RTH` and `GLX` separately (`hr-002`, `hr-039`) at session (`09:25` / `17:55` ET decision times) and 240-min block horizons, targeting directional expansion / fade run-over asymmetry (e.g., asymmetric tail/excursion outcomes) rather than raw next-day mean drift (`row 238`).
+- F2 directional bias (`BULL` / `BEAR` / `NEUTRAL`) maps to style-specific vetoes (e.g. `FADE_SHORT` stand-down on `BULL` expansion bias) rather than blanket all-long/all-short switching, and remains veto-only in v1 (`CANDIDATE_QUEUE_PROTOCOL_20261108.md` rule 6).
+- Because NQ/ES/ZN/VIX/VX features on 2016-2026 are already read (`v2`, `v3`, `row 238`), any S1 screen on those existing inputs is `LEAD`/filter-only and must report incremental value conditional on `s_lean` (`row 238`), `vix1d_high` (`B5`), and `va_ib` (`L1`) (`hr-041`). True historical freshness in S1 requires newly supplied exogenous data (e.g. RTY/DX).
+
+D. **F3 causal tape rules.**
+- F3 (`today's setup tape`) may read ONLY candidate fires (`ACTIVE + SHADOW`, `is_cluster_primary = True`) whose realized resolution timestamp strictly satisfies `exit_abs < fired_ts_i` (`hr-020`), with a pre-registered minimum resolved-fire floor per session (`m_min >= 2`) before overriding neutral state.
+
+E. **Calibrated forward inference, reads, harm stop, and promotion gates.**
+- **Estimator:** Paired daily diff `d_t = P&L_arm(t) - P&L_B0(t)` (over CME session dates `eff_session_date`) is tested using delete-a-block jackknife `t_{G-1}` inference (`JK_G = min(20, n_days // 5)`, `setup_size_forecast.py`), calibrated prior to launch on synthetic `AR(1) + Student-t(4) + sparse-zero` nulls (`<= 5%` two-sided rejection across all grid cells, `cv-120`).
+- **Sequential efficacy boundaries:** Standard `N_max = 120` sessions with reads at `60` (`t_1 = 0.50`) and `120` (`t_2 = 1.00`), requiring `n_disagreed_sessions >= 10` at Read 1 and `>= 20` at Read 2 (or pre-registered `N_max = 250` for slow arms). At each read, LD-OBF p-values across all concurrent active arms are Holm-adjusted at family-wise `alpha = 0.10`.
+- **Harm & futility stop:** Evaluated ONLY at fixed milestones `30` and `60` sessions (never continuous nightly peeking) once `n_disagreed_sessions >= 10`: retire early as `HARMFUL / FUTILE` if one-sided `p(mean(d) < 0) < 0.01` OR `dd_arm - dd_B0 > $1,000` (or conditional power `< 10%`).
+- **Promotion (`S3`) additional guards:** Beyond clearing the Holm-corrected LD-OBF boundary, a PASS requires: `jackknife_delta > 0` (removing the best single day stays positive), `passes_both_directions` (`beta_split.py`: positive delta on both NQ up days and NQ down days, `MODEL_CHANGELOG.md` 2026-11-29), `dd_arm <= dd_B0`, and reporting of `P(pass $2k eval)` via `pass_race.race_intraday` (synchronous open-P&L MTM, `row 243`).
+
+F. **Anti-peeking in quarterly S1 & incumbent stability.**
+- The quarterly S1 job may ONLY run BH (`q = 0.10`) on (i) strictly new incremental sessions since the prior S1 screen or (ii) genuinely new feature families never previously screened on the 10-year archive (`cv-006`). It never re-mines overlapping 2016-2026 history.
+- If live Sim1 (`B0`) adds/removes a `SIM1_STEPDOWN` or gate mid-cohort (`hr-063`), ongoing arms are scored against both the cohort-start frozen B0 spec and current live B0.
+- Between scheduled reads, only counts and **causal input-state telemetry** (F1 macro-unit states, F2 regime dials, F3 resolved-tape counts) are displayed on the `Models` tab (`cv-110`); forward arm P&L stays hidden until the read (`cv-006`).
