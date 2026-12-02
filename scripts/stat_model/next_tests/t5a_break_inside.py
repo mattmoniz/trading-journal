@@ -141,9 +141,9 @@ def block_boot(gain, dates, rng):
     return float(gain.mean()), float((means <= 0).mean()), [float(np.quantile(means, 0.05)), float(np.quantile(means, 0.95))], float(means.std(ddof=1))
 
 
-def log_look():
-    o = dict(family=FAMILY, dataWindow='2020-2026 v3 T5A walk-forward OOS points, NQ (primary) + ES (replication)', kind='EXPLORE', tests=3,
-             label='row 249 break-or-inside T1-T3', script='scripts/stat_model/next_tests/t5a_break_inside.py', prereg=PREREG)
+def log_look(tests=3, label='row 249 break-or-inside T1-T3', window='2020-2026 v3 T5A walk-forward OOS points, NQ (primary) + ES (replication)'):
+    o = dict(family=FAMILY, dataWindow=window, kind='EXPLORE', tests=tests,
+             label=label, script='scripts/stat_model/next_tests/t5a_break_inside.py', prereg=PREREG)
     r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(o)], capture_output=True, text=True, cwd=ROOT)
     if r.returncode != 0:
         sys.exit('LOOK NOT LOGGED: ' + r.stderr)
@@ -194,6 +194,32 @@ def auc(y, p):
     return float(roc_auc_score(y, p))
 
 
+FROZEN = os.path.join(SM, 'v3', 'forward', 'break_inside_frozen.json')
+
+
+def freeze(m, st):
+    """Prereg section 10: A and B fit on ALL NQ points through 2026-11-30 (fold 2020 included); coefficients, scaler, column schema."""
+    from sklearn.linear_model import LogisticRegression
+    from sklearn.preprocessing import StandardScaler
+    y, _, _, _ = labels_fast(m, st)
+    X, sets = design(m)
+    out = dict(prereg=PREREG, row=249, fit_through=str(m.trade_date.max().date()), n=int(len(m)),
+               base_rate={p: float(y[(m.part == p).to_numpy()].mean()) for p in ('RTH', 'GLOBEX')}, hour_levels=sorted(
+                   int(c[2:]) for c in X.columns if c.startswith('h_')), models={})
+    for k in ('A', 'B'):
+        cols = sets[k]
+        sc = StandardScaler().fit(X[cols])
+        lr = LogisticRegression(C=1.0, max_iter=2000).fit(sc.transform(X[cols]), y)
+        out['models'][k] = dict(cols=cols, mean=sc.mean_.tolist(), scale=sc.scale_.tolist(), coef=lr.coef_[0].tolist(),
+                                intercept=float(lr.intercept_[0]))
+    os.makedirs(os.path.dirname(FROZEN), exist_ok=True)
+    tmp = FROZEN + '.tmp'
+    with open(tmp, 'w') as f:
+        json.dump(out, f, indent=1)
+    os.replace(tmp, FROZEN)
+    return out
+
+
 def holm(ps, alpha=0.10):
     order = sorted(ps, key=ps.get)
     adj, run = {}, 0.0
@@ -206,6 +232,7 @@ def holm(ps, alpha=0.10):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--dry', action='store_true')
+    ap.add_argument('--freeze', action='store_true', help='prereg section 10: refit A and B on all NQ points and save the frozen model (logs a 0-test look)')
     a = ap.parse_args()
     data = {r: load(r) for r in ('NQ', 'ES')}
     pops = {}
@@ -219,6 +246,11 @@ def main():
         out = {r: dict(kept=int(len(p)), by_fold_part=p.groupby(['fold', 'part']).size().unstack(fill_value=0).to_dict()) for r, (p, _) in pops.items()}
         json.dump(out, open(os.path.join(OUT, 't5a_break_inside_dry.json'), 'w'), indent=1, default=str)
         print('DRY: no outcome read')
+        return
+    if a.freeze:
+        look = log_look(tests=0, label='row 249 freeze refit of A / B on all NQ points (no test)', window='2020-2026 NQ points (already read, look 787)')
+        out = freeze(*pops['NQ'])
+        print(json.dumps(dict(look=look, n=out['n'], fit_through=out['fit_through'], base_rate=out['base_rate'], hours=out['hour_levels'])))
         return
     look = log_look()
     print('look', look, flush=True)

@@ -44,6 +44,7 @@ import features_v3_fix as FV3  # noqa: E402
 import features_htf as FH  # noqa: E402
 import features_ticks as FT  # noqa: E402
 import forward_model as FM  # noqa: E402
+import break_inside_live as BIL  # noqa: E402  (row 249 break-or-inside probability, display only)
 import forward_shadow_v3 as FSV3  # noqa: E402
 import forward_size_t5a as FST  # noqa: E402
 import t5_size as T5  # noqa: E402
@@ -678,6 +679,8 @@ class DayState:
 
             ev_rows = []
             pcts = []
+            if getattr(self, 'brk', None) is None:
+                self.brk = BIL.BreakScorer(self.d)
             for j in range(len(evd)):
                 f_j = float(fc[j]) if np.isfinite(fc[j]) else np.nan
                 if np.isfinite(f_j):
@@ -697,6 +700,8 @@ class DayState:
                     pred_pts=None if np.isnan(f_j) else float(math.exp(f_j) * self.adr20_d),
                     pct60=None if np.isnan(pct) else pct,
                     forecast_reason=reason,
+                    **{'break': self.brk.score(evd.bar_ts.iloc[j], evd.decision_ts.iloc[j], float(evd.close.iloc[j]), float(self.adr20_d),
+                                               None if np.isnan(f_j) else f_j, st_today)},
                 ))
             self._cache[key] = (F_ev, fc, pcts, ev_rows)
 
@@ -721,6 +726,7 @@ class DayState:
             ratio_vs_usual=float(math.exp(fc_lat - x1_lat)) if np.isfinite(x1_lat) else None,
             pct60=None if np.isnan(pcts[j_lat]) else float(pcts[j_lat]),
             adr20=float(self.adr20_d),
+            **{'break': ev_rows[j_lat].get('break')},
         )
 
         drivers = []
@@ -794,6 +800,8 @@ def _live_other_bars(d, data_dir):
 def live(port, out_path, data_dir):
     import sidecar as SC
     threading.Thread(target=lambda: HTTPServer(('127.0.0.1', port), Health).serve_forever(), daemon=True).start()
+    global BREAK_LOG
+    BREAK_LOG = BIL.BreakLog()
     day, contract, loaded_at = None, None, 0.0
     while True:
         try:
@@ -836,6 +844,8 @@ def live(port, out_path, data_dir):
                     es_b, zn_b, vx_b = _live_other_bars(d, day.data_dir)
                     payload, evd = day.evaluate(session, t_sec, es_today=es_b, zn_today=zn_b, vx_today=vx_b)
                     atomic_write_json(out_path, payload)
+                    if payload.get('events') and getattr(day, 'brk', None) is not None and day.brk.m:
+                        BREAK_LOG.append(d, payload['events'], day.brk.m.get('fit_through'))
                     STATUS.update(
                         ok=payload['state'] in ('OK', 'NO_EVENT_YET'),
                         state=payload['state'], last_t=t_sec,

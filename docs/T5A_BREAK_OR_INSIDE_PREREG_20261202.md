@@ -110,3 +110,14 @@ Test points 2021-26 with >= 2 h left in the part: NQ 52,122 (base break rate 73.
 - Direction (descriptive): the nearer edge breaks first 86% (RTH) / 91% (Globex); both edges inside 2 h 15% (RTH) / 5% (Globex).
 - Verdict: SHOWN ON HISTORY (explore). Per section 7: the chip ships with B (the card states the simple size forecast does nearly as
   well, so no credit to the ML); C is left out; frozen B + forward log; ONE forward read at 1,000 live points.
+
+## 12. Built (2026-12-02, after the result)
+- Frozen model: `--freeze` (look 788, 0 tests, refit only) -> `scratch/stat_model/v3/forward/break_inside_frozen.json`, A and B fit on all
+  61,709 NQ points through 2026-11-30; base break rate RTH 78.3%, Globex 64.6%.
+- Live: `scripts/stat_model/break_inside_live.py` (BreakScorer, BreakLog) inside `t5a_live.py`; the scheduled part end comes from
+  `server/services/marketCalendar.js` via `scripts/stat_model/session_close_info.mjs` (one calendar, hr-022). Parity: 11-25 scid replay vs
+  this script's own population / design on the same events: 53 / 53 probabilities identical (max diff 2e-16), forecasts still identical.
+- Deviation from section 10 (format only): the forward log is JSON lines `scratch/stat_model/v3/live/NQ_t5a_break_log.jsonl` (append-only,
+  key decision_ts, `logged_at` stored so points first logged after the fact can be told apart at the read), not parquet.
+- Phone: Brk chip (probability, amber above / blue below the part's usual rate, nearer edge arrow) + modal; the stats it shows (usual rate,
+  nearer-edge share) come from the frozen / result files (hr-019). A reading whose 2-hour window has ended hides the Brk chip and greys 2H.
