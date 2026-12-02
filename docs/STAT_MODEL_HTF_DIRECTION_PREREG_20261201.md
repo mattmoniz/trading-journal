@@ -101,3 +101,20 @@ blocks of sign(score) x y_c.
 - **FAIL (DRY accepted):** park with the stated MDE ("no lean >= X ADR20/day"); co-025 counts it only if the DRY was accepted.
 - **If a smaller detectable lean is wanted:** the only lever is more days, e.g. a daily-bar version on earlier history. This applies only
   if such data exists in the user's archive, which must be checked, not assumed.
+
+## 7. Build notes (written 2026-12-01 23:10 EST, after the user's go of 2026-12-01 evening, BEFORE any target / outcome was built)
+Code: `scripts/stat_model/htf_direction.py` (selftest: hour-cell rank IC identical to train_v2.rank_ic; centring causal).
+- Inputs (section 3), 55 by name: 19 htf_*, 6 roll_*, d_week_open, d_month_open, d_pw_high, d_pw_low, adr_regime, 8 VIX-family (prior
+  close), 15 COT (features_v3_fix.f_cot_v3, ION dates), plus TWO slow inputs added on the user's input ideas (2026-12-01) before any target
+  existed: rebal_gap_20d (ES 20-session % return minus ZN 20-session % return, prior close: the stock-vs-bond gap pension month-end
+  rebalancing leans against) and vrp_20d (VXN for NQ / VIX for ES minus the root's realised 20-session vol, prior close).
+- Grid: NQ 14,633 / ES 14,672 blocks over 2,642 sessions (median 6 a session; every ET hour populated, 153-901 per hour).
+- Deviation to check: LightGBM cannot bag by trading day; rows are bagged (0.7) with weight 1 / (blocks that day).
+- R5's "lowest third of the trailing 250 sessions" = rolling 1/3 quantile over the previous 1,438 blocks (250 x 5.75), current block excluded.
+- s_lean uses the same fold model's predictions on the 60 sessions before the fold (warm frame, as v3) so the first test sessions have a lean.
+- Shuffle: 20-trading-day chunks of sessions are permuted; block k of a day takes the target of block min(k, n-1) of its source day.
+- Plants are added to SHUFFLED targets (as v3's DRY), then re-centred by the same causal rule.
+- RANDOM-WALK CHECK (synthetic only, 20 seeds x drift 0 / +0.032 ADR20/day, 1,749 test days): ACCEPT. PRIMARY false-pass rates:
+  always-long 0 / 0, 65 %-long noise 0 / 0, pure noise 0.10 / 0.10, R1 0 / 0, R2 0.10 / 0.05, R3 0.10 / 0.10, R4 0 / 0, R5 0 / 0
+  (scratch/stat_model/htf_dir/rwcheck.json). Always-long earns ~0 on the centred target under drift, as designed.
+- Order from here: Opus check of the merged draft -> NQ targets (tests = 0 look) -> NQ DRY -> ES look (EXPLORE) -> forward shadow.
