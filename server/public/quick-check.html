@@ -2626,30 +2626,19 @@ const MO_ESC = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&':
 function moPctColor(p) { return p == null ? 'var(--dim)' : p >= 0.67 ? 'var(--amber)' : p <= 0.33 ? '#38bdf8' : 'var(--text)'; }
 function moPctWord(p) { return p == null ? '' : p >= 0.67 ? 'BIG' : p <= 0.33 ? 'SMALL' : 'NORMAL'; }
 function moveChips(m) {
+  // Compact (user 2026-12-02 screenshot: the wider chips pushed the sticky bar to 3 rows over the timeline). Short labels, the detail is in
+  // the tap modal; 2H Move is hidden until the live scorer has a forecast (a chip that only says "not live" just costs a row).
   lastMove = m || null;
   const out = [];
-  const t = m && m.t5, o = m && m.odte, L = t && t.latest;
+  const t = m && m.t5, o = m && m.odte, n = m && m.odteNext, L = t && t.latest;
   if (t && t.state === 'OK' && L && L.pred_pts != null) {
     const c = moPctColor(L.pct60);
-    out.push(chip('2H Move', '~' + Math.round(L.pred_pts) + 'pt', L.ratio_vs_usual != null ? L.ratio_vs_usual.toFixed(1) + '× usual' : moPctWord(L.pct60), c, c, "openMoveModal('t5')"));
-    const x2 = (t.drivers || []).find(d => (d.feature || d.name) === 'x2') || (t.last60_vs_usual != null ? { value: t.last60_vs_usual } : null);
-    if (x2 && x2.value != null) {
-      const r = Math.exp(x2.value), c2 = r >= 1.25 ? 'var(--amber)' : r <= 0.8 ? '#38bdf8' : 'var(--text)';
-      out.push(chip('Last Hr', r.toFixed(1) + '× usual', 'range', 'var(--dim)', c2, "openMoveModal('t5')"));
-    }
-  } else {
-    const why = !t ? 'loading' : t.state === 'NOT_RUNNING' ? 'not live yet' : t.state === 'NO_EVENT_YET' ? 'waiting' : MO_ESC((t.state || '').toLowerCase());
-    out.push(chip('2H Move', '—', why, 'var(--dim)', 'var(--dim)', "openMoveModal('t5')"));
+    out.push(chip('2H', '~' + Math.round(L.pred_pts) + 'pt', L.ratio_vs_usual != null ? L.ratio_vs_usual.toFixed(1) + '×' : '', c, c, "openMoveModal('t5')"));
   }
-  if (o && o.state === 'OK') {
-    const c = o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--dim)';
-    out.push(chip('0DTE Day', o.label === 'WIDE_RANGE' ? 'WIDE' : o.label, Math.round((o.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openMoveModal('odte')"));
-  } else out.push(chip('0DTE Day', '—', 'pending', 'var(--dim)', 'var(--dim)', "openMoveModal('odte')"));
-  const n = m && m.odteNext;      // next session's outlook from TODAY's close (appears after the nightly ~17:15 ET ingest)
-  if (n && n.state === 'OK') {
-    const c = n.label === 'WIDE_RANGE' ? 'var(--amber)' : n.label === 'CALM' ? '#38bdf8' : 'var(--dim)';
-    out.push(chip('Tomorrow', n.label === 'WIDE_RANGE' ? 'WIDE' : n.label, Math.round((n.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openMoveModal('odte')"));
-  }
+  const lbl = (x) => x.label === 'WIDE_RANGE' ? 'WIDE' : x.label;
+  const col = (x) => x.label === 'WIDE_RANGE' ? 'var(--amber)' : x.label === 'CALM' ? '#38bdf8' : 'var(--text)';
+  if (o && o.state === 'OK') out.push(chip('0DTE', lbl(o), '', '', col(o), "openMoveModal('odte')"));
+  if (n && n.state === 'OK') out.push(chip('Tmrw', lbl(n), '', '', col(n), "openMoveModal('odte')"));
   return out;
 }
 
