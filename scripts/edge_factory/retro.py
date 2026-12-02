@@ -164,7 +164,7 @@ def require_clean_git_tree():
         raise RuntimeError(f'Refusing to run ledgered look on dirty git working tree:\n{st}')
 
 
-def _ledger_count_looks(family, data_window):
+def _ledger_count_looks(family, data_window, exclude_aborted=False):
     js = (
         "import { countLooks } from './scripts/lib/look_ledger.mjs';"
         "const o = JSON.parse(process.argv[1]);"
@@ -173,7 +173,7 @@ def _ledger_count_looks(family, data_window):
         "process.exit(0);"
     )
     proc = subprocess.run(
-        ['node', '-e', js, json.dumps({'family': family, 'dataWindow': data_window})],
+        ['node', '-e', js, json.dumps({'family': family, 'dataWindow': data_window, 'excludeAborted': bool(exclude_aborted)})],
         cwd=ROOT, capture_output=True, text=True,
     )
     if proc.returncode != 0:
@@ -262,9 +262,18 @@ def guard_and_log_one_shot_look(
     else:
         log_fn = _ledger_spend_sealed_look if sealed else _ledger_log_look
 
-    cnt = count_fn(family, data_window)
+    if ledger is not None:
+        cnt = count_fn(family, data_window)
+        n_aborted = 0
+    else:
+        # A row annotated ABORTED_BEFORE_OUTCOME (crashed after logging, before any outcome existed; 2026-12-02 look 784) does not block
+        # the rerun; the rerun gets its own ref (refs are unique). Every other row still refuses.
+        cnt = count_fn(family, data_window, exclude_aborted=True)
+        n_aborted = int(_ledger_count_looks(family, data_window).get('aborted', 0))
     if cnt.get('rows', 0) > 0:
         raise RuntimeError(f'Refusing to run: look already exists for family={family} dataWindow={data_window} (rows={cnt["rows"]})')
+    if n_aborted:
+        ref = f'{ref}_rerun{n_aborted}'
 
     notes = {'git_head': git_head, 'prereg_sha256': prereg_sha, **(extra_notes or {})}
     payload = {

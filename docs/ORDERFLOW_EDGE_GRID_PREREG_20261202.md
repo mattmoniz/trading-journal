@@ -161,3 +161,9 @@ C. DECIDED: VAC|*|GBX stays IN the primary universe as the raw taken candidates 
   sealed end; (3) abspath output dirs + default=float on the look outputs, stable mergesort for equal-microsecond ticks; (4) Q1 adopted:
   Confirm PASS also needs the arm's own total P&L > 0. Q2 (VAC / TURN STRESS keeps cost 2.0 pts on top of the 0.50 slip): kept, conservative.
   15 unit tests pass; the pipeline check re-run on the read 2023-03..2025-05-16 window after these edits (cv-111) before look 1.
+- 2026-12-02 ~15:30 ET, LOOK 784 ABORTED BEFORE ANY OUTCOME (user-approved "Mark aborted, rerun"): look 1 was logged from the clean
+  worktree of e46f86be, then the run crashed at module import inside attach_real_outcomes (extract_cells_20261020.py opens
+  scratch/contract_by_date_20261020.json, absent in a fresh worktree) before any outcome existed; nothing was produced or seen. Row 784 is
+  kept, annotated outcome ABORTED_BEFORE_OUTCOME, tests 0. Code only (no hypothesis, arm, window or rule changed): countLooks gains
+  excludeAborted and the one-shot guard skips aborted rows and gives the rerun its own ref (*_rerun1). The worktree gets the shared scratch
+  inputs, and the pipeline check is re-run FROM THAT WORKTREE before the rerun (the first check ran in the main checkout, which hid the gap).

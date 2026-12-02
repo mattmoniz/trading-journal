@@ -18,8 +18,14 @@ export async function spendSealedLook(o) {
   try { return await insert({ ...o, kind: 'SEALED' }); }
   catch (e) { if (e.code === '23505') throw new Error(`SEALED LOOK ALREADY SPENT for family=${o.family} window=${o.dataWindow}; it cannot be used again (a new family or an explicitly new window needs a written user decision)`); throw e; }
 }
-export async function countLooks({ family, dataWindow } = {}) {
-  const r = await query(`SELECT COUNT(*)::int AS rows, COALESCE(SUM(tests),0)::int AS tests FROM research_looks WHERE ($1::text IS NULL OR family=$1) AND ($2::text IS NULL OR data_window=$2)`, [family ?? null, dataWindow ?? null]);
+// A look whose script crashed AFTER logging but BEFORE computing any outcome is annotated outcome = ABORTED_BEFORE_OUTCOME (tests 0, the
+// reason in notes; never deleted). excludeAborted lets a one-shot guard allow the rerun; plain counts still show every row.
+export const ABORTED_BEFORE_OUTCOME = 'ABORTED_BEFORE_OUTCOME';
+export async function countLooks({ family, dataWindow, excludeAborted = false } = {}) {
+  const r = await query(`SELECT COUNT(*)::int AS rows, COALESCE(SUM(tests),0)::int AS tests,
+                                COUNT(*) FILTER (WHERE outcome = $3)::int AS aborted
+                         FROM research_looks WHERE ($1::text IS NULL OR family=$1) AND ($2::text IS NULL OR data_window=$2)
+                           AND (NOT $4::boolean OR outcome IS DISTINCT FROM $3)`, [family ?? null, dataWindow ?? null, ABORTED_BEFORE_OUTCOME, excludeAborted]);
   return r.rows[0];
 }
 export async function sealedSpent(family, dataWindow) {
