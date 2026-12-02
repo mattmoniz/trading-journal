@@ -66,6 +66,30 @@ def session_labels_ticks(root, ds, evd):
     return tk, pd.DataFrame(lab or [], columns=LAB_COLS)
 
 
+def run_stream(dec_us, s, thr, keep_mask, stress_exits, side_override=None, busy_init=-1):
+    """ONE stream function (one position at a time; occupancy follows the STRESS exit; positions carry across sessions)."""
+    n = len(dec_us)
+    fired = np.zeros(n, dtype=bool)
+    t_exit = np.full(n, np.nan, dtype=float)
+    busy = int(busy_init)
+    sides = side_override if side_override is not None else np.where(s >= 0, 1, -1)
+    for i in range(n):
+        if keep_mask is not None and not keep_mask[i]:
+            continue
+        if dec_us[i] < busy:
+            continue
+        if not (np.isfinite(thr[i]) and abs(s[i]) >= thr[i]):
+            continue
+        sd = int(sides[i])
+        ex = stress_exits.get((int(dec_us[i]), sd))
+        if ex is None:
+            continue
+        fired[i] = True
+        busy = int(ex)
+        t_exit[i] = busy
+    return fired, t_exit, busy
+
+
 def run(root, start, end, log_path, live):
     ev, X = inputs(root)
     V3.STATE['pos'] = V3.bar_positions(root, ev)
@@ -87,11 +111,13 @@ def run(root, start, end, log_path, live):
     TK = pd.concat([tk_hist, tk_fwd], ignore_index=True).drop_duplicates('decision_ts', keep='last').set_index('decision_ts').astype('float32')
     Xts = X.set_index('decision_ts')
     log = pd.read_parquet(log_path) if os.path.exists(log_path) else pd.DataFrame()
+    labels_path = os.path.join(os.path.dirname(log_path), f'{root}_{"forward" if live else "replay"}_labels.parquet')
+    labels_df = pd.read_parquet(labels_path) if os.path.exists(labels_path) else pd.DataFrame()
     done = set(log.trade_date.astype(str)) if len(log) else set()
     busy = int(log.loc[log.fired, 't_exit_us'].max()) if len(log) and log.fired.any() else -1
     sessions_all = np.array(sorted(ev.trade_date.unique()))
     todo = [d for d in sessions_all if start <= d <= end and str(pd.Timestamp(d).date()) not in done]
-    new, skipped = [], []
+    new, new_labs, skipped = [], [], []
     for d in todo:
         d = pd.Timestamp(d); ds = d.strftime('%Y-%m-%d')
         evd = ev[ev.trade_date == d]
@@ -139,17 +165,28 @@ def run(root, start, end, log_path, live):
         V3.STATE['rv'] = pd.Series(H.rv_60.to_numpy(float), index=hist.eid.to_numpy())
         V3.STATE['cuts'] = np.array(meta['rv_cuts'])
         Q['thr'] = V3.ms_threshold(Q, sessions_all)
-        Qd = Q[Q.is_test].sort_values('decision_ts')
-        S = lab[lab.band == 'STRESS'].set_index(['eid', 'side']) if len(lab) else pd.DataFrame()
-        nf = 0
-        for e in Qd.itertuples():
+        Qd = Q[Q.is_test].sort_values('decision_ts').reset_index(drop=True)
+        if len(lab):
+            lab_save = lab.merge(evd[['eid', 'decision_ts']], on='eid', how='left')
+            lab_save['trade_date'] = ds
+            new_labs.append(lab_save)
+            S = lab_save[lab_save.band == 'STRESS']
+            stress_exits = {(int(pd.Timestamp(ts).value // 1000), int(sd)): int(ex)
+                            for ts, sd, ex in zip(S.decision_ts, S.side, S.t_exit_us)}
+        else:
+            stress_exits = {}
+        dec_arr = pd.DatetimeIndex(Qd.decision_ts).as_unit('us').asi8
+        fired_arr, t_exit_arr, busy = run_stream(
+            dec_arr, Qd.s.to_numpy(float), Qd.thr.to_numpy(float),
+            np.ones(len(Qd), dtype=bool), stress_exits, busy_init=busy,
+        )
+        nf = int(fired_arr.sum())
+        for idx_q, e in enumerate(Qd.itertuples()):
             side = 1 if e.s >= 0 else -1
-            dec = int(pd.Timestamp(e.decision_ts).value // 1000)
-            row = dict(trade_date=ds, decision_ts=e.decision_ts, eid=int(e.eid), s=float(e.s), thr=float(e.thr), side=side, fired=False, window=name,
-                       fire_rule=meta['fire_rule'], t_exit_us=np.nan, low_label_cover=bool(low), short_session=short)
-            if dec >= busy and np.isfinite(e.thr) and abs(e.s) >= e.thr and len(S) and (e.eid, side) in S.index:
-                row['fired'] = True; nf += 1
-                busy = int(S.loc[(e.eid, side)].t_exit_us); row['t_exit_us'] = busy
+            is_f = bool(fired_arr[idx_q])
+            row = dict(trade_date=ds, decision_ts=e.decision_ts, eid=int(e.eid), s=float(e.s), thr=float(e.thr), side=side, fired=is_f, window=name,
+                       fire_rule=meta['fire_rule'], t_exit_us=float(t_exit_arr[idx_q]) if is_f else np.nan, low_label_cover=bool(low), short_session=short)
+            if is_f:
                 for b in V.BANDS:
                     x = lab[(lab.band == b) & (lab.eid == e.eid) & (lab.side == side)]
                     row[f'R_{b}'] = float(x.R.iloc[0]) if len(x) else np.nan
@@ -159,10 +196,20 @@ def run(root, start, end, log_path, live):
             new.append(row)
         print(f'  {root} {ds}: {len(Qd)} events, fired {nf}', flush=True)
     if new:
+        assert not os.path.islink(tk_p), f'refusing to write through symlink: {tk_p}'
         V.LB.store.atomic_write(tk_p, lambda t: tk_fwd.to_parquet(t, index=False))
         log = pd.concat([log, pd.DataFrame(new)], ignore_index=True)
         os.makedirs(os.path.dirname(log_path), exist_ok=True)
+        assert not os.path.islink(log_path), f'refusing to write through symlink: {log_path}'
         V.LB.store.atomic_write(log_path, lambda t: log.to_parquet(t, index=False))
+        if new_labs:
+            nl = pd.concat(new_labs, ignore_index=True)
+            new_tds = set(nl.trade_date.astype(str))
+            if len(labels_df):
+                labels_df = labels_df[~labels_df.trade_date.astype(str).isin(new_tds)]
+            labels_df = pd.concat([labels_df, nl], ignore_index=True) if len(labels_df) else nl
+            assert not os.path.islink(labels_path), f'refusing to write through symlink: {labels_path}'
+            V.LB.store.atomic_write(labels_path, lambda t: labels_df.to_parquet(t, index=False))
     run.skipped = skipped
     return log
 
@@ -198,8 +245,11 @@ def main():
             sys.exit('refusing --replay ES before the ES skill look (v3_ES_skill_full.json missing)')
         V3.log_look(root, f'forward_shadow_v3 replay {a.replay[1]}..{a.replay[2]} (parity on spent history)', 0, script='scripts/stat_model/forward_shadow_v3.py')   # hr-023
         lp = os.path.join(FWD, f'{root}_replay_log.parquet')
-        if os.path.exists(lp):
-            os.remove(lp)
+        lab_p = os.path.join(FWD, f'{root}_replay_labels.parquet')
+        for p_rm in (lp, lab_p):
+            if os.path.exists(p_rm):
+                assert not os.path.islink(p_rm), f'refusing to remove symlink: {p_rm}'
+                os.remove(p_rm)
         log = run(root, pd.Timestamp(a.replay[1]), pd.Timestamp(a.replay[2]), lp, live=False)
         print(json.dumps(summarise(root, log, read=True), default=float))
         return
