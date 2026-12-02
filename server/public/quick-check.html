@@ -2571,15 +2571,15 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
       const cc = ctx.sessionChar === 'EXTREME_CHOP' ? 'var(--red)' : ctx.sessionChar === 'CHOP' ? 'var(--amber)' : ctx.sessionChar.includes('TREND') ? 'var(--green)' : 'var(--dim)';
       col1.push(chip('Session', ctx.sessionChar.replace(/_/g, ' '), '', cc, cc, 'openSessionTrendHistoryModal()'));
     }
-    // RVWAP / 24H / WK VWAP chips replaced by the VIX chips below (user 2026-12-02, circled on a screenshot). They still show
-    // only while the running server predates the pulse.vix field (cv-112: a page edit is live before the API restart).
-    if (!('vix' in pulse)) {
+    // RVWAP / 24H / WK VWAP chips replaced by the move-outlook chips below (user 2026-12-02, circled on a screenshot). They still show
+    // only while the running server predates the pulse.moveOutlook field (cv-112: a page edit is live before the API restart).
+    if (!('moveOutlook' in pulse)) {
       if (ctx.dailyVwapSigma != null) { const clr = sigmaColor(ctx.dailyVwapSigma); col2.push(chip('RVWAP', fmtPct(ctx.dailyVwapSigma) + 'σ', '', clr, clr)); }
       if (ctx.vwap24Sigma != null) { const clr = sigmaColor(ctx.vwap24Sigma); col2.push(chip('24H', fmtPct(ctx.vwap24Sigma) + 'σ', '', clr, clr)); }
       if (ctx.weeklyVwapSigma != null) { const clr = sigmaColor(ctx.weeklyVwapSigma); col2.push(chip('WK VWAP', fmtPct(ctx.weeklyVwapSigma) + 'σ', '', clr, clr)); }
     }
   }
-  if ('vix' in pulse) col2.push(...vixChips(pulse.vix));
+  if ('moveOutlook' in pulse) col2.push(...moveChips(pulse.moveOutlook));
 
   // Volume-building expansion gauge (RESEARCH_CLAIM volume_building_no_level_initiative_test /
   // momentum_feeds_momentum_robust_across_daytype, 2026-08-29). Non-directional by design —
@@ -2618,87 +2618,82 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
   $('pulse-col-2').innerHTML = col2.join('');
 }
 
-// ---- VIX chips + explain modal (user 2026-12-02: "Can i see some of these vix metrics on my app with explanations when i click on
-// them in a modal", replacing RVWAP / 24H / WK VWAP). Data: /api/market/pulse .vix (server/services/vixPanel.js), display only.
-// No hand-typed stat in any text below (hr-019): results are cited by register row, numbers come from the API.
-let lastVix = null;
-const VIX_HTML_ESC = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function vixChips(v) {
-  lastVix = v || null;
+// ---- Move outlook chips + explain modal (user 2026-12-02: show the T5 move-size forecast and the metrics the model finds important,
+// not a flat daily VIX number; replaces RVWAP / 24H / WK VWAP). Data: /api/market/pulse .moveOutlook (server/services/moveOutlook.js),
+// display only. No hand-typed stat in any text below (hr-019): results are cited by register row, numbers come from the API.
+let lastMove = null;
+const MO_ESC = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function moPctColor(p) { return p == null ? 'var(--dim)' : p >= 0.67 ? 'var(--amber)' : p <= 0.33 ? '#38bdf8' : 'var(--text)'; }
+function moPctWord(p) { return p == null ? '' : p >= 0.67 ? 'BIG' : p <= 0.33 ? 'SMALL' : 'NORMAL'; }
+function moveChips(m) {
+  lastMove = m || null;
   const out = [];
-  const x = v && v.vix, o = v && v.odte, q = v && v.vx;
-  if (x && x.state === 'OK') {
-    const c = x.trend === 'FALLING' ? 'var(--green)' : 'var(--amber)';
-    out.push(chip('VIX', x.close.toFixed(2), x.trend, c, 'var(--text)', "openVixModal('vix')"));
-  } else out.push(chip('VIX', '—', 'no data', 'var(--dim)', 'var(--dim)', "openVixModal('vix')"));
+  const t = m && m.t5, o = m && m.odte, L = t && t.latest;
+  if (t && t.state === 'OK' && L && L.pred_pts != null) {
+    const c = moPctColor(L.pct60);
+    out.push(chip('2H Move', '~' + Math.round(L.pred_pts) + 'pt', L.ratio_vs_usual != null ? L.ratio_vs_usual.toFixed(1) + '× usual' : moPctWord(L.pct60), c, c, "openMoveModal('t5')"));
+    const x2 = (t.drivers || []).find(d => d.name === 'x2') || (t.last60_vs_usual != null ? { value: t.last60_vs_usual } : null);
+    if (x2 && x2.value != null) {
+      const r = Math.exp(x2.value), c2 = r >= 1.25 ? 'var(--amber)' : r <= 0.8 ? '#38bdf8' : 'var(--text)';
+      out.push(chip('Last Hr', r.toFixed(1) + '× usual', 'range', 'var(--dim)', c2, "openMoveModal('t5')"));
+    }
+  } else {
+    const why = !t ? 'loading' : t.state === 'NOT_RUNNING' ? 'not live yet' : t.state === 'NO_EVENT_YET' ? 'waiting' : MO_ESC((t.state || '').toLowerCase());
+    out.push(chip('2H Move', '—', why, 'var(--dim)', 'var(--dim)', "openMoveModal('t5')"));
+  }
   if (o && o.state === 'OK') {
     const c = o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--dim)';
-    const lbl = o.label === 'WIDE_RANGE' ? 'WIDE' : o.label;
-    out.push(chip('0DTE', lbl, Math.round((o.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openVixModal('odte')"));
-  } else out.push(chip('0DTE', '—', 'pending', 'var(--dim)', 'var(--dim)', "openVixModal('odte')"));
-  if (q && q.vx1 != null) {
-    const c = q.regime === 'STRESS' ? 'var(--red)' : q.regime === 'CONTANGO' ? 'var(--green)' : 'var(--dim)';
-    const sub = q.spread != null ? (q.spread >= 0 ? '+' : '') + q.spread.toFixed(2) : '';
-    out.push(chip('VX Curve', q.regime === 'UNKNOWN' ? q.vx1.toFixed(2) : q.regime, sub, c, c, "openVixModal('vx')"));
-  } else out.push(chip('VX Curve', '—', 'no feed', 'var(--dim)', 'var(--dim)', "openVixModal('vx')"));
+    out.push(chip('0DTE Day', o.label === 'WIDE_RANGE' ? 'WIDE' : o.label, Math.round((o.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openMoveModal('odte')"));
+  } else out.push(chip('0DTE Day', '—', 'pending', 'var(--dim)', 'var(--dim)', "openMoveModal('odte')"));
   return out;
 }
 
-function vixPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:6px 0 10px">' + t + '</div>'; }
+function moPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:6px 0 10px">' + t + '</div>'; }
 
-function openVixModal(which) {
-  const v = lastVix || {};
-  const names = { vix: 'VIX trend', odte: '0DTE demand (VIX1D / VIX)', vx: 'VX futures curve' };
+function openMoveModal(which) {
+  const m = lastMove || {};
+  const names = { t5: 'Next 2 hours: move-size forecast', odte: '0DTE day outlook (VIX1D / VIX)' };
   let html = '<div class="m-head"><span class="m-title" style="color:#a5b4fc">' + names[which] + '</span>' +
     '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
-  html += '<div class="m-sub">Volatility tells you how BIG the market is likely to move, not WHICH WAY. None of these chips is a direction signal, and none gates or sizes a trade.</div>';
-  if (which === 'vix') {
-    const x = v.vix || {};
-    html += mSection('Current read');
-    if (x.state === 'OK') {
-      html += mRow('Last close', x.close.toFixed(2) + ' (' + VIX_HTML_ESC(x.closeDate) + ')');
-      html += mRow('Average of last 5 closes', x.mean5.toFixed(2));
-      html += mRow('Trend', x.trend === 'FALLING' ? 'Falling (close below the 5-day average)' : 'Rising (close at or above the 5-day average)', x.trend === 'FALLING' ? 'var(--green)' : 'var(--amber)');
-      html += mRow('Last 5 closes', (x.closes || []).map(r => r.close.toFixed(2)).reverse().join(' → '));
-    } else html += mRow('State', VIX_HTML_ESC(x.reason || x.state || 'no data'));
+  html += '<div class="m-sub">These forecast how BIG the market is likely to move, not WHICH WAY. Neither is a direction signal, and neither gates or sizes a trade.</div>';
+  if (which === 't5') {
+    const t = m.t5 || {}, L = t.latest;
+    html += mSection('Current forecast');
+    if (t.state === 'OK' && L) {
+      html += mRow('Expected next-2h range', '~' + Math.round(L.pred_pts) + ' pts', moPctColor(L.pct60));
+      if (L.usual_pts != null) html += mRow('Usual for this time of day', '~' + Math.round(L.usual_pts) + ' pts');
+      if (L.ratio_vs_usual != null) html += mRow('Versus usual', L.ratio_vs_usual.toFixed(2) + '×');
+      if (L.pct60 != null) html += mRow('Percentile (last 60 sessions)', Math.round(L.pct60 * 100) + 'th · ' + moPctWord(L.pct60), moPctColor(L.pct60));
+      html += mRow('Made at', MO_ESC(L.decision_ts) + ' ET');
+      if (L.adr20 != null) html += mRow('Average daily range (20 sessions)', Math.round(L.adr20) + ' pts');
+      const ev = t.events || [];
+      if (ev.length) html += mRow('Today\'s forecasts', ev.slice(-8).map(e => MO_ESC(String(e.time).slice(-5)) + ' ~' + Math.round(e.pred_pts)).join(' · '));
+      const dr = (t.drivers || []).filter(d => d.value != null);
+      if (dr.length) {
+        html += mSection('What the model is weighing most (live values)');
+        dr.forEach(d => { html += mRow(MO_ESC(d.label || d.name), (typeof d.value === 'number' ? d.value.toFixed(3) : MO_ESC(d.value)) + (d.pct != null ? ' · ' + Math.round(d.pct * 100) + 'th pct' : '')); });
+      }
+    } else html += mRow('State', MO_ESC(t.reason || t.state || 'loading'));
     html += mSection('What it is');
-    html += vixPara('VIX is the S&amp;P 500 options market\'s price for volatility over the next 30 days: high = traders pay up for protection (fear), low = calm. The chip shows yesterday\'s close and whether it sits below (FALLING) or above (RISING) the average of the last 5 closes. It updates once a day after the close.');
+    html += moPara('The T5 Move-Size Forecast predicts the high-to-low range of NQ over the next 120 minutes. It is re-made each time price moves about a tenth of the average daily range (roughly 25 times a session), using the same model and inputs as the research. The biggest inputs, by the model\'s own weighting, are how much price moved in the last 15 and 30 minutes, the time of the session, the usual move for this minute of the day, and the session\'s volatility so far. VIX is only a small input.');
     html += mSection('What our research shows');
-    html += vixPara('<b>Your read, "falling VIX = calm = up":</b> grind-up entries on falling-VIX days did better than on rising-VIX days, the same way in both test windows, but it did not pass the strict multiple-test bar (register row 224). It is a lead, not proven. It is being reported on the live grind-up entries.');
-    html += vixPara('<b>Not a timing signal:</b> using VIX moves to confirm or doubt a new ES high or low over the next hour showed nothing (register row 246, 2026-12-02, NOT SHOWN).');
-  } else if (which === 'odte') {
-    const o = v.odte || {};
+    html += moPara('<b>It works for size:</b> it beats a strong baseline (recent volatility, time of day and VIX together) at forecasting how big the next 2 hours will be (register rows 233 and 240).');
+    html += moPara('<b>It is not direction and not profit on its own:</b> on its own it makes no money, and it did not separate the setups\' winning fires from losing ones (register row 241). Use it for how much room a move has, how wide a stop should be, and whether a quiet tape is about to wake up.');
+  } else {
+    const o = m.odte || {};
     html += mSection('Current read');
     if (o.state === 'OK') {
       const lbl = o.label === 'WIDE_RANGE' ? 'Wide-range day' : o.label === 'CALM' ? 'Calm day' : 'Normal day';
       html += mRow('Outlook', lbl, o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--text)');
       html += mRow('VIX1D / VIX at the prior close', o.ratio != null ? o.ratio.toFixed(3) : '—');
       html += mRow('Percentile of last 60 days', Math.round((o.pct || 0) * 100) + 'th');
-      html += mRow('Based on close', VIX_HTML_ESC(o.basedOnClose));
+      html += mRow('Based on close', MO_ESC(o.basedOnClose));
       html += mRow('0DTE breakout setup', o.odteOrbArmedToday ? 'ARMED today' : 'off today');
-    } else html += mRow('State', 'No VIX1D data yet for close ' + VIX_HTML_ESC(o.basedOnClose || '?'));
+    } else html += mRow('State', 'No VIX1D data yet for close ' + MO_ESC(o.basedOnClose || '?'));
     html += mSection('What it is');
-    html += vixPara('VIX1D prices volatility for just the next trading day (0DTE options); VIX prices the next 30 days. When the ratio is high, traders are paying up for <i>today\'s</i> move specifically. WIDE = ratio in the top third of its last 60 days, CALM = bottom third, NORMAL in between. Read once a day from the prior close, so it is known before the session starts.');
+    html += moPara('VIX1D prices volatility for just the next trading day (0DTE options); VIX prices the next 30 days. When the ratio is high, traders are paying up for <i>today\'s</i> move specifically. WIDE = top third of its last 60 days, CALM = bottom third. It is read once from the prior close, so it is the whole-day backdrop the 2-hour forecast moves around.');
     html += mSection('What our research shows');
-    html += vixPara('<b>CONFIRMED, including on the sealed hold-out year</b> (register row 163): wide-range days have a clearly bigger NQ range, in RTH and in the Globex night before, beyond what VIX itself, recent volatility and the VIX change already say. It says nothing about direction. It is what arms the 0DTE breakout setup.');
-  } else {
-    const q = v.vx || {};
-    html += mSection('Current read (15-minute delayed feed)');
-    if (q.vx1 != null) {
-      html += mRow('Front month', VIX_HTML_ESC(q.front_contract) + ' ' + q.vx1.toFixed(2));
-      if (q.vx2 != null) html += mRow('Next month', VIX_HTML_ESC(q.next_contract) + ' ' + q.vx2.toFixed(2));
-      if (q.spread != null) html += mRow('Spread (next − front)', (q.spread >= 0 ? '+' : '') + q.spread.toFixed(2));
-      html += mRow('Curve state', VIX_HTML_ESC(q.regime), q.regime === 'STRESS' ? 'var(--red)' : q.regime === 'CONTANGO' ? 'var(--green)' : 'var(--text)');
-      if (q.spread_p33 != null) html += mRow('Spread bands (last 20 sessions)', 'STRESS ≤ ' + q.spread_p33.toFixed(2) + ' · CONTANGO ≥ ' + q.spread_p67.toFixed(2));
-      if (q.vx1_chg60 != null) html += mRow('Front change, last 60 min', (q.vx1_chg60 >= 0 ? '+' : '') + q.vx1_chg60.toFixed(2) + (q.vx1_chg60 < 0 ? ' (fear easing)' : q.vx1_chg60 > 0 ? ' (fear rising)' : ''));
-      html += mRow('Data as of', VIX_HTML_ESC(q.vx_bar_ts) + ' ET (' + (q.delayMin || 15) + ' min delay)');
-    } else html += mRow('State', VIX_HTML_ESC(q.reason || q.state || 'no feed'));
-    html += mSection('What it is');
-    html += vixPara('VX are VIX futures. In calm markets the next month trades above the front month (CONTANGO): traders expect volatility to drift back up later. When fear hits now, the front month jumps toward or above the next one (STRESS, backwardation). The chip compares today\'s spread with its own last 20 sessions, so the bands move with the market.');
-    html += vixPara('<b>The 15-minute delay:</b> our VX feed is delayed 15 minutes, so every reading here is what VX was 15 minutes ago. The contango finding below was tested with that same delay built in, so it matches what you see.');
-    html += mSection('What our research shows');
-    html += vixPara('<b>Contango:</b> the one properly powered VX finding is that failed-sweep-reversal (RTH) fires did poorly in CONTANGO; a skip rule is running as a forward shadow test, counts only (register row 136).');
-    html += vixPara('<b>VX vs ES swings:</b> VX failing to confirm a new ES high or low did not predict a reversal or continuation over the next hour (register row 246, NOT SHOWN).');
+    html += moPara('<b>CONFIRMED, including on the sealed hold-out year</b> (register row 163): wide-range days have a clearly bigger NQ range, in RTH and in the Globex night before, beyond what VIX, recent volatility and the VIX change already say. No direction. It arms the 0DTE breakout setup.');
   }
   $('modal').innerHTML = html;
   $('modal-backdrop').classList.add('open');
