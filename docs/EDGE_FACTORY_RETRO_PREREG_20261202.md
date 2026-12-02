@@ -111,3 +111,40 @@ and NQ rose in most of 2016-2026, so a rule could look smart just by leaning lon
   up-day base rate, not 50%.
 - A4. Every report shows, side by side: the arm, S2, always-on, B_TREND, B_HTF, B_LONG_ONLY, B_NQ, so the reader sees whether the rule
   adds anything beyond following the market.
+
+## 9. Amendment B: J179 Hydrogen High critique (2026-12-02, before freeze; report scratch/hydrogen_queue_reports/J179.md, verdict AMEND)
+Precedence: 9 > 8 > 1-7. Claude re-checked the code claims directly (hr-034) before adopting: the F2/F3 masks are Always-On & veto but
+scored against S2 (retro.py 330-338, 487); the confirmation uses a raw p < 0.05 for all arms (529); episodes are fed the post-mask series
+(493); _asof_join_bars tol 120 min; the GLX target slice spans RTH (f2_state 274-276); 1-day returns are a 1,380-bar shift (110-111);
+nl30 uses today's end-of-day score (sim_universe 295/410). All confirmed. Adopted (exact text in J179.md, sections cited):
+- B1 (J179 s1). Three BH families at the screen: A = LEAD setup-book arms 1-9, 13-16 (m 13; also report incremental value conditional on
+  s_lean, vix1d_high, va_ib); B = fresh-input arms 10-12, 17 (m <= 4); C = direct direction arms 18-19 (m 2). Confirmation: one Holm 0.10
+  over A + B survivors, a separate Holm 0.10 over C survivors.
+- B2 (s2). Baselines: F1 and combined arms replace S2 and are paired against S2, AND must beat Always-On; combined arms must also beat
+  F1_RIDE_L10 alone. F2 / F3 arms are vetoes ON TOP OF S2 (S2 & veto vs S2), AND (Always-On & veto) must beat Always-On. Together with
+  Amendment A (own P&L > 0; beat B_TREND, B_HTF, B_LONG_ONLY, B_NQ), these are the PASS conditions.
+- B3 (s3). Retro inference uses G = 20 (N >= 300); SEQ_JK_G = 8 stays for forward cohorts. The calibration gate adds Markov-clustered-zero
+  cells (mean run 15, p0 0.50 / 0.75) and ar_weight 0.35, at N 1,550 and 970, and checks one-sided 0.05 as well as two-sided.
+- B4 (s4). Placebo statistic = mean_d, not t. F1 states forward-filled on the full session calendar before shifting; F3 on a 1-minute
+  (session, tod) grid; combined arms shift all components by the same k.
+- B5 (s5). --exclude-coil-surge implemented; the static point brackets of the other detectors disclosed (cv-068); nl30 computed from the
+  prior 30 sessions only and the vwapStd fallback made causal, before any run.
+- B6 (s6 + Amendment A3). GLX target slice fixed to 18:00-09:29 ET. Arms 18-19 score y_t = bias_sign x (fade_runover_asym - its causal
+  trailing 250-session mean), 0 on NEUTRAL / asym 0 / NaN, over all sessions; a PASS must also beat naive persistence (A3).
+- B7 (s7). RTY / DX / 6E ingested with exact pre-2020 names (cv-133), PLAUSIBLE ranges, roll_offsets, thin_front masked, and 4h / 1d
+  returns by timestamp (ts - 4h / ts - 24h, tol 120 min), not bar counts. CME RTY starts mid-2017 (the download begins RTYU17), so RTY-based
+  arms (10, 12, 17) use a screen window of 2017-09-01..2022-12-31 and the coverage gate is measured on that window; this is fixed now,
+  before any outcome. 6E only substitutes for DX if DX fails its gate. Arm 12 pins: BULL if vote_sum >= 2, BEAR if <= -2 (Arm 6's rule).
+  The RTY sign prior is ambiguous (small-cap rotation can mean NQ weakness); it stays locked as written and its two-sided p is reported.
+- B8 (s8). OPEN_1755 / OPEN_0925 joins use tol 4,320 min (Monday and post-holiday decisions were all NaN); fire / exit timestamps in UTC.
+- B9 (s9). One-shot looks: --run-screen and --run-confirm each refuse if a look already exists for their (family, window), log the look
+  FIRST with fixed refs (edge_factory_retro_20261202_screen / _confirm), record git head + prereg sha256, need a clean tree; the survivor
+  manifest is committed between looks; --run-confirm refuses on 0 survivors and never scores non-survivors on 2023-2026. A synthetic
+  end-to-end pass of both (cv-111) and the MDE (sigma_d units plus an outcome-free $/day proxy) are done before freeze. recordClaim at
+  registration and after each look.
+- B10 (s10). Episodes are computed per macro-unit on the UNMASKED unit P&L with the arm's on-mask; giveback counts only runs that actually
+  stopped. Arm 16 switches whole directions (veto_style_only = False: the user's "F2 as a direction switch"). Live handoff and the kill
+  switch are as written in J179 s10 (RTH non-exempt families only; AMT_TELL stays exempt; F1 bridged to live B0 fires from 2026-07-09;
+  kill: CUSUM on d_t / sigma_hist, h_kill = the stationary-bootstrap 95th percentile at W 20, no auto-restart).
+- NOT adopted: J179 s9 item 5 (an Opus xhigh check); the user put Opus extra on hold 2026-12-02. The final gate is Claude's audit plus a
+  Hydrogen High review-only pass of the build (section 7 item 4).
