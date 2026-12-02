@@ -128,7 +128,10 @@ export default function StatModelSection({ board }) {
           <div style={{ ...smallText, color: '#94a3b8' }}>{board.v2?.note}</div>
         </div>
       )}
-      {view === 'CMP' && lines.length === 0 && (
+      {view === 'CMP' && cmpList.length === 0 && (
+        <div style={{ ...smallText, color: '#94a3b8', margin: '8px 0' }}>No comparison data yet.</div>
+      )}
+      {view === 'CMP' && cmpList.length > 0 && lines.length === 0 && (
         <div style={{ ...smallText, margin: '8px 0' }}>Every line is switched off: click a model below to show it.</div>
       )}
       <div style={{ width: '100%', height: 260 }}>
@@ -150,14 +153,19 @@ export default function StatModelSection({ board }) {
           {cmpList.map(x => {
             const dis = !!x.disabled, act = cmpOn.has(x.id) && !dis, c = cmpColor[x.id];
             return (
-              <button key={x.id} type="button" disabled={dis} title={dis ? x.disabled : ''} onClick={() => toggleCmp(x.id)}
-                style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '5px 8px', margin: '3px 0', borderRadius: 6, fontSize: 12.5,
-                         cursor: dis ? 'not-allowed' : 'pointer', border: `1px solid ${act ? c : '#334155'}`, background: act ? '#1e293b' : 'transparent', color: dis ? '#64748b' : '#e2e8f0' }}>
-                <span style={{ width: 10, height: 10, borderRadius: 2, flex: 'none', background: dis ? '#475569' : act ? c : 'transparent', border: `1px solid ${dis ? '#475569' : c}` }} />
-                <span style={{ flex: 1 }}><b>{x.name}</b>{' '}
-                  <span style={{ color: '#94a3b8' }}>{dis ? `(${x.disabled})` : `${x.n} trades, ${fmtUsd(x.meanUsd)}/trade`}</span></span>
-                <span style={{ color: '#94a3b8', fontSize: 11.5 }}>{x.status}</span>
-              </button>
+              <div key={x.id}>
+                <button type="button" disabled={dis} title={dis ? x.disabled : ''} onClick={() => toggleCmp(x.id)}
+                  style={{ display: 'flex', alignItems: 'center', gap: 6, width: '100%', textAlign: 'left', padding: '5px 8px', margin: '3px 0', borderRadius: 6, fontSize: 12.5,
+                           cursor: dis ? 'not-allowed' : 'pointer', border: `1px solid ${act ? c : '#334155'}`, background: act ? '#1e293b' : 'transparent', color: dis ? '#64748b' : '#e2e8f0' }}>
+                  <span style={{ width: 10, height: 10, borderRadius: 2, flex: 'none', background: dis ? '#475569' : act ? c : 'transparent', border: `1px solid ${dis ? '#475569' : c}` }} />
+                  <span style={{ flex: 1 }}><b>{x.name}</b>{' '}
+                    <span style={{ color: '#94a3b8' }}>{dis ? `(${x.disabled})` : `${x.n} trades, ${fmtUsd(x.meanUsd)}/trade`}</span></span>
+                  <span style={{ color: '#94a3b8', fontSize: 11.5 }}>{x.status}</span>
+                </button>
+                {act && x.note && (
+                  <div className="stm-cmp-note" data-id={x.id} style={{ fontSize: 11.5, lineHeight: 1.35, color: '#94a3b8', padding: '1px 8px 4px 24px', whiteSpace: 'normal', overflowWrap: 'anywhere' }}>{x.note}</div>
+                )}
+              </div>
             );
           })}
         </div>
