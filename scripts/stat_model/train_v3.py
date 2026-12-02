@@ -459,8 +459,8 @@ def main():
         sys.exit('describe is NQ only')
     if a.phase is None:
         sys.exit('give --phase, --dryall, --rwcheck or --freeze')
-    look = log_look(a.root, a.phase, 2 if a.phase == 'skill' else 0)
-    ev, F = load(a.root)
+    ev, F = load(a.root)                                    # inputs + alignment asserts first: a failure here must not spend the look (Opus J164 S1)
+    look = log_look(a.root, a.phase, 2 if a.phase == 'skill' else 0)   # then the look, BEFORE any outcome is read (hr-023)
     L = load_labels(a.root, ev, V.adr_cost(ev))
     r = run(a.root, F, L, f'{a.root}_{a.phase}_{a.arm}')
     r['look'] = look

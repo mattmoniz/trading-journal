@@ -32,6 +32,9 @@ def fire_rule():
 
 
 def build(root, name=None):
+    # Opus J164 M2: no v3 forward model (and so no nightly ES fitting on ES labels) before the ONE ES look has been run
+    if not os.path.exists(os.path.join(V3.OUT, 'v3_ES_skill_full.json')):
+        sys.exit('v3 forward models are built only AFTER the ES look (scratch/stat_model/v3/v3_ES_skill_full.json missing)')
     ev, F = V3.load(root)
     cols = V3.columns(F)
     if json.load(open(V3.feature_list_path(root)))['columns'] != cols:
