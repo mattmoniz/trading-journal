@@ -30,9 +30,13 @@ import train_v2 as V  # noqa: E402
 H_FWD, H_BACK, MIN_BARS, REF_SESS, REF_MIN = 120, 60, 60, 20, 10
 
 
-def minute_grid(root):
+def minute_grid(root, min_date=None, max_date=None):
     """Dense per-bar forward-120 / back-60 ranges inside each (trade_date, contract), keyed by session minute (minutes since 18:00 ET)."""
     b = pd.read_parquet(os.path.join(C.SM, f'stitched_1m_{root}.parquet'), columns=['contract', 'high', 'low', 'trade_date'])
+    if min_date is not None:
+        b = b[b.trade_date >= pd.Timestamp(min_date)]
+    if max_date is not None:
+        b = b[b.trade_date <= pd.Timestamp(max_date)]
     b = b.reset_index().rename(columns={'ts_utc': 'ts'})
     b['ts'] = b.ts.dt.as_unit('us')
     out = []
@@ -58,12 +62,21 @@ def minute_grid(root):
 def ref_median(G, col):
     """Per (trade_date, smin): median of `col` at the same session minute over the prior REF_SESS sessions (>= REF_MIN present), causal."""
     pv = G.pivot_table(index='trade_date', columns='smin', values=col, aggfunc='first').sort_index()
+    # Causal forward path (J166 audit): a session whose `col` is all NaN (the masked current session) is dropped by pivot_table; re-append
+    # ONLY dates after the last kept one, so it still gets its reference. History is untouched: all-NaN sessions in the middle stay out of the
+    # rolling window exactly as when t5a_preds_* were made (dropna=False shifted that window and broke parity, max |d pred| 0.15).
+    tail = pd.DatetimeIndex(sorted(set(pd.DatetimeIndex(G.trade_date.unique())) - set(pv.index)))
+    tail = tail[tail > pv.index.max()] if len(pv) else tail
+    if len(tail):
+        pv = pv.reindex(pv.index.append(tail).rename('trade_date'))
     med = pv.rolling(REF_SESS, min_periods=REF_MIN).median().shift(1)
     return med.stack(future_stack=True).rename(f'{col}_ref').reset_index()
 
 
-def build_targets(root, ev):
-    G = minute_grid(root)
+def _build_grid_features(root, ev, include_y=True, min_date=None, max_date=None):
+    G = minute_grid(root, min_date=min_date, max_date=max_date)
+    if not include_y and max_date is not None:
+        G.loc[G.trade_date >= pd.Timestamp(max_date), 'fwd'] = np.nan
     adr = ev.drop_duplicates('trade_date').set_index('trade_date').adr20
     G['adr'] = G.trade_date.map(adr)
     G['fwd_n'], G['back_n'] = G.fwd / G.adr, G.back / G.adr
@@ -72,11 +85,23 @@ def build_targets(root, ev):
     e['ts'] = e.decision_ts.dt.as_unit('us')
     m = e.merge(G[['ts', 'trade_date', 'contract', 'fwd_n', 'back_n', 'fwd_n_ref', 'back_n_ref']], on=['ts', 'trade_date', 'contract'], how='left')
     with np.errstate(divide='ignore', invalid='ignore'):
-        m['y'] = np.log(m.fwd_n)
+        if include_y:
+            m['y'] = np.log(m.fwd_n)
         m['x1'] = np.log(m.fwd_n_ref)
         m['x2'] = np.log(m.back_n) - np.log(m.back_n_ref)
-    m['t_end_us'] = (m.ts + pd.Timedelta(minutes=H_FWD)).astype('int64')
-    return m[['eid', 'y', 'x1', 'x2', 't_end_us']]
+    if include_y:
+        m['t_end_us'] = (m.ts + pd.Timedelta(minutes=H_FWD)).astype('int64')
+        return m[['eid', 'y', 'x1', 'x2', 't_end_us']]
+    return m[['eid', 'x1', 'x2']]
+
+
+def build_causal_x1_x2(root, ev, min_date=None, max_date=None):
+    """Causal x1, x2 from the minute grid without computing or returning the future-range target y."""
+    return _build_grid_features(root, ev, include_y=False, min_date=min_date, max_date=max_date)
+
+
+def build_targets(root, ev):
+    return _build_grid_features(root, ev, include_y=True)
 
 
 def dm(q):

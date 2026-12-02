@@ -21,6 +21,20 @@ import t5_size as T5  # noqa: E402  (the ONE target / dm / block implementation)
 V = V3.V
 
 
+def strong_design(D, phase_levels=None):
+    """Build REFERENCE (intercept, x1, x2) and STRONG (REFERENCE + rv/range/vix/rel_120/phase) design matrices."""
+    lg = lambda x: np.log(np.maximum(np.asarray(x, float), 1e-6))
+    rel = np.zeros(len(D), bool)
+    for c in ('min_to_cpi', 'min_to_nfp', 'min_to_fomc'):
+        rel |= ((D[c] >= 0) & (D[c] <= 120)).to_numpy()
+    cats = sorted(D.phase.astype(int).unique().tolist()) if phase_levels is None else list(phase_levels)
+    ph = pd.get_dummies(pd.Categorical(D.phase.astype(int), categories=cats), prefix='ph', drop_first=True).to_numpy(float)
+    XREF = np.column_stack([np.ones(len(D)), D.x1, D.x2])
+    XSTRONG = np.column_stack([XREF, lg(D.rv_15), lg(D.rv_60), lg(D.range_sess_adr), lg(D.vix), rel.astype(float), ph])
+    strong_cols = ['intercept', 'x1', 'x2', 'log_rv_15', 'log_rv_60', 'log_range_sess_adr', 'log_vix', 'rel_120'] + [f'ph_{k}' for k in cats[1:]]
+    return XREF, XSTRONG, cats, strong_cols
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--root', required=True, choices=['ES', 'NQ'])
     ap.add_argument('--selftest', type=int, default=None); a = ap.parse_args()
@@ -46,13 +60,7 @@ def main():
     if a.selftest is not None:
         D['y'] = np.random.default_rng(a.selftest).permutation(D.y.to_numpy())
     import lightgbm as lgb
-    lg = lambda x: np.log(np.maximum(np.asarray(x, float), 1e-6))
-    rel = np.zeros(len(D), bool)
-    for c in ('min_to_cpi', 'min_to_nfp', 'min_to_fomc'):
-        rel |= ((D[c] >= 0) & (D[c] <= 120)).to_numpy()
-    ph = pd.get_dummies(D.phase.astype(int), prefix='ph', drop_first=True).to_numpy(float)
-    XREF = np.column_stack([np.ones(len(D)), D.x1, D.x2])
-    XSTRONG = np.column_stack([XREF, lg(D.rv_15), lg(D.rv_60), lg(D.range_sess_adr), lg(D.vix), rel.astype(float), ph])
+    XREF, XSTRONG, _, _ = strong_design(D)
     sessions = np.array(sorted(F.trade_date.unique()))
     parts = []
     for name, s0, e0 in V.folds():
