@@ -1,6 +1,7 @@
 # Edge Factory grid on the user's ORDER-FLOW setups, 10 years: pre-registration (row 248)
 
-Status: DRAFT, AMENDED after J188 (Hydrogen High critique, READY TO BUILD after amendments; all adopted 2026-12-02, section 11). Choice A
+Status: FROZEN 2026-12-02 after J192 (Hydrogen High review-only of the build: FIX; all fixes applied, section 11). Amended after J188 (Hydrogen High
+critique, READY TO BUILD after amendments; all adopted 2026-12-02, section 11). Choice A
 decided by the user 2026-12-02: spend the sealed year for the confirmation. No outcome of any tell / vacuum / turn fire before 2023 has ever been read.
 Date: 2026-12-02
 Family: orderflow_edge_grid_20261202
@@ -104,7 +105,8 @@ regime and know when to stop" arm (J188 section 4.3). The row-245 direct-market 
 - CONFIRMATION, look 2, ONE read, survivors only (the survivor file is committed first; non-survivors are never scored on any later data).
   F1 state is carried forward causally from the pre-confirmation sessions without scoring them (retro.py run_confirm pattern). Confirm PASS =
   Holm one-sided alpha 0.10 across survivors AND total delta > 0 AND jackknife_delta > 0 AND passes_both_directions (beta_split.py) AND max
-  drawdown <= ALWAYS-ON's AND positive under STRESS. Window: section 9 A.
+  drawdown <= ALWAYS-ON's AND positive under STRESS AND the arm's own total P&L > 0 (J192 amendment: beating a losing ALWAYS-ON is not
+  enough). Window: section 9 A.
 - Descriptive, never PASS: the episodes table (episodes.py), per-family / per-unit / per-year deltas, ALWAYS-ON's own P&L by unit and year,
   the VAC+TURN-deduplicated, busy-lock and VAC GBX gap sensitivities.
 
@@ -152,3 +154,10 @@ C. DECIDED: VAC|*|GBX stays IN the primary universe as the raw taken candidates 
   confirmed veto_style_only defaults to FADE-only (retro.py:522-531), G = 20 forced at N >= 300 (retro.py:833-838), 1,523 live_comparable
   sessions 2017-2022, TURN taken fires on a VAC bar 82.5% in 2017-22 (J188's 78.5% is all years). Claude added: the VAC+TURN-deduplicated
   and busy-lock sensitivities, the 39 holiday sessions disclosure.
+- 2026-12-02 J192 (Hydrogen High review-only of the build vs this file, FIX; scratch/hydrogen_queue_reports/J192.md). Claude audit
+  confirmed each and applied all: (1) orderflow_universe.py TELL STRESS walk shared one forward-only trade.Prof across a session's trades
+  (a later trade could see an earlier walk's future volume): a fresh Prof per trade; (2) retro.py computed unused F2 NQ outcome targets
+  before the look (orderflow has no F2T arms): f2_tgt = None in pipeline-check / screen / confirm, and --run-confirm clips NQ bars to the
+  sealed end; (3) abspath output dirs + default=float on the look outputs, stable mergesort for equal-microsecond ticks; (4) Q1 adopted:
+  Confirm PASS also needs the arm's own total P&L > 0. Q2 (VAC / TURN STRESS keeps cost 2.0 pts on top of the 0.50 slip): kept, conservative.
+  15 unit tests pass; the pipeline check re-run on the read 2023-03..2025-05-16 window after these edits (cv-111) before look 1.

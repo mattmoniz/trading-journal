@@ -1758,6 +1758,7 @@ def run_confirm(
                 and r['passes_both_directions']
                 and r['dd_le_allon']
                 and r.get('stress_pass', True)
+                and r['own_total_pnl'] > 0.0          # J192 Q1 (prereg amendment before freeze): beating a losing ALWAYS-ON is not enough
             )
             r['label'] = ('proven' if is_sealed else 'historically proven on read data') if r['confirm_pass'] else ('loss_reducer' if r['classification'] == 'loss_reducer' else 'parked')
         else:
@@ -2426,7 +2427,7 @@ def main():
             st_nq_p = st_nq[pd.DatetimeIndex(st_nq['trade_date']).strftime('%Y-%m-%d') <= p1]
             f2_p = F2.build_f2_state(start_date='2022-06-01', end_date=p1, st_nq=st_nq_p, rty_bars=rty_bars, dx_bars=dx_bars,
                                      e6_bars=e6_bars, fx_mode='6E')
-            f2_tgt = F2.compute_f2_targets(st_nq_p, f2_p)
+            f2_tgt = None  # J192: orderflow has no F2T arms; never compute NQ outcome targets (before a look or at all)
             fires_raw, _ = OU.load_orderflow_candidates(start_date=p0, end_date=p1, exclude_sealed=True)
             man, _ = OU.load_manifest()
             lc_days = sorted(man.loc[man['live_comparable'], 'date'].tolist())
@@ -2453,7 +2454,7 @@ def main():
                 start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END,
                 st_nq=st_nq_scr, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
             )
-            f2_tgt = F2.compute_f2_targets(st_nq_scr, f2_scr)
+            f2_tgt = None  # J192: orderflow has no F2T arms; never compute NQ outcome targets (before a look or at all)
             fires_raw, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END, exclude_sealed=True)
             out_p = a.out or os.path.join(WORK_DIR, 'orderflow_screen.json')
             _assert_worktree_path(a.survivors_out)                  # Claude audit of J190: every outcome-blind input and check BEFORE the look
@@ -2487,12 +2488,12 @@ def main():
                 'git_head': look_meta['git_head'],
             }
             _assert_worktree_path(a.survivors_out)
-            os.makedirs(os.path.dirname(a.survivors_out), exist_ok=True)
+            os.makedirs(os.path.dirname(os.path.abspath(a.survivors_out)), exist_ok=True)
             with open(a.survivors_out, 'w', encoding='utf-8') as fh:
-                json.dump(manifest, fh, indent=2)
-            os.makedirs(os.path.dirname(out_p), exist_ok=True)
+                json.dump(manifest, fh, indent=2, default=float)
+            os.makedirs(os.path.dirname(os.path.abspath(out_p)), exist_ok=True)
             with open(out_p, 'w', encoding='utf-8') as fh:
-                json.dump(res, fh, indent=2)
+                json.dump(res, fh, indent=2, default=float)
             print(format_side_by_side_table(res['rows']))
             print(f"\norderflow --run-screen complete -> {out_p} | survivors ({len(res['survivors'])}) -> {a.survivors_out}")
             return
@@ -2524,12 +2525,13 @@ def main():
                 extra_notes={'look_1_id': manifest.get('look_1_id'), 'survivors': survivors},
                 sealed=True,
             )
-            st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+            st_nq_all, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+            st_nq = st_nq_all[pd.DatetimeIndex(st_nq_all['trade_date']).strftime('%Y-%m-%d') <= ORDERFLOW_SEALED_END]   # J192: no post-sealed bars in memory
             f2_df = F2.build_f2_state(
                 start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SEALED_END,
                 st_nq=st_nq, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
             )
-            f2_tgt = F2.compute_f2_targets(st_nq, f2_df)
+            f2_tgt = None  # J192: orderflow has no F2T arms; never compute NQ outcome targets (before a look or at all)
             fires_raw, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SEALED_END, exclude_sealed=False)
             fires = OU.attach_real_outcomes(fires_raw, look_logged=True, allow_sealed=True)
             man, _ = OU.load_manifest()
@@ -2542,9 +2544,9 @@ def main():
             res['look'] = look_meta
             out_p = a.out or os.path.join(WORK_DIR, 'orderflow_confirm.json')
             _assert_worktree_path(out_p)
-            os.makedirs(os.path.dirname(out_p), exist_ok=True)
+            os.makedirs(os.path.dirname(os.path.abspath(out_p)), exist_ok=True)
             with open(out_p, 'w', encoding='utf-8') as fh:
-                json.dump(res, fh, indent=2)
+                json.dump(res, fh, indent=2, default=float)
             print(format_side_by_side_table(res['rows']))
             print(f"\norderflow --run-confirm complete -> {out_p} | proven={res['proven_arms']}")
             return

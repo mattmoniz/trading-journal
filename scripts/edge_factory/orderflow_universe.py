@@ -438,7 +438,7 @@ def _load_ticks_for_session(d, ticks_dir):
             parts.append(t[(t['ts_us'] >= a) & (t['ts_us'] < b)])
     if not parts:
         return None
-    out = pd.concat(parts, ignore_index=True).sort_values('ts_us').reset_index(drop=True)
+    out = pd.concat(parts, ignore_index=True).sort_values('ts_us', kind='mergesort').reset_index(drop=True)
     return out
 
 
@@ -521,7 +521,6 @@ def attach_real_outcomes(
                 if ctx is not None:
                     books, _ = tell_core.replay(ctx, final=True)
                     v1_map = {(int(tr['dir']), int(tr['sig'])): tr for tr in books.get('V1', [])}
-                    prof = T_mod.Prof(ctx)
                     for idx, row in grp[grp['style_group'] == 'TELL'].iterrows():
                         tr = v1_map.get((int(row['dir']), int(row['bar_idx'])))
                         if tr is None:
@@ -546,7 +545,9 @@ def attach_real_outcomes(
                             if int(row['dir']) * (entry_st - stop_px) <= 0:
                                 pnl_stress[idx] = 0.0
                             else:
-                                # Walk from k_bar using trade.run_position logic
+                                # Walk from k_bar using trade.run_position logic. Fresh profile per trade (J192): Prof.upto only moves
+                                # forward, so a profile shared across trades let a later trade's walk see an earlier walk's future volume.
+                                prof = T_mod.Prof(ctx)
                                 o, h, l, c, en_s, st_s = S['o'], S['h'], S['l'], S['c'], S['end'], S['start']
                                 d_dir = int(row['dir'])
                                 broke = False
