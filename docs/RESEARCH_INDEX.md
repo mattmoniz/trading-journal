@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-308 documents · 714 looks since 2026-10-25 · 1719 claims since 2026-10-25
+310 documents · 716 looks since 2026-10-25 · 1719 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1575,7 +1575,7 @@ Pre-registration (FORWARD; written 2026-11-30 before any forward outcome exists)
 
 ## GRIND_UP_PREREG_20261130
 Pre-registration (EXPLORE; written 2026-11-30 before any outcome is read): the grind up — long at a defended higher low inside a slow up-tre
-- Looks (3): #651 grind_up_20261130 (EXPLORE, 1 tests, 2026-11-30); #655 grind_up_20261130 (EXPLORE, 0 tests, 2026-11-30); #656 grind_up_20261130 (SEALED, 1 tests, 2026-11-30)
+- Looks (4): #651 grind_up_20261130 (EXPLORE, 1 tests, 2026-11-30); #655 grind_up_20261130 (EXPLORE, 0 tests, 2026-11-30); #656 grind_up_20261130 (SEALED, 1 tests, 2026-11-30); #774 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
 ## GRIND_UP_SHADOW_SETUP_DESIGN_20261130
@@ -1676,9 +1676,19 @@ Edge Factory 10-year retro test: pre-registration (row 245)
 - Looks (1): #772 edge_factory_retro_20261202 (EXPLORE, 19 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
+## GRIND_UP_10Y_HISTORY_PREREG_20261202
+Grind-up on the never-read 2016-2022 history: pre-registration (row 247)
+- Looks (1): #773 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
 ## SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202
 Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical test (register row 241)
 - Looks (5): #765 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #766 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #767 setup_size_forecast_20261202 (EXPLORE, 1 tests, 2026-12-02); #768 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #771 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
+## VIX_TIDE_SHIFT_PREREG_20261202
+ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 246)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
