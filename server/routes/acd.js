@@ -13,6 +13,7 @@
 // functions from before their now-real `complete*Shadows()` wrapper pattern
 // (shadowCompletion.js/breakevenStopShadow.js) existed, never cleaned up once superseded.
 
+import { getVixPanelSafe } from '../services/vixPanel.js';
 import { microCache } from '../lib/microCache.js';
 import express from 'express';
 import path from 'path';
@@ -8307,7 +8308,9 @@ export default function createACDRouter(io) {
   // 15 s micro-cache (2026-10-19): ~3 s of DB time per call, polled by every open tab/device -- see server/lib/microCache.js
   router.get('/market/pulse', microCache(15000), async (req, res) => {
     try {
-      res.json(await computeMarketPulse());
+      // vix (2026-12-02, user request): VIX / 0DTE / VX-curve readings for the phone page's top bar, display only, fail-soft null.
+      const [pulse, vix] = await Promise.all([computeMarketPulse(), getVixPanelSafe()]);
+      res.json({ ...pulse, vix });
     } catch (e) {
       console.error('market/pulse error:', e);
       res.status(500).json({ error: e.message });

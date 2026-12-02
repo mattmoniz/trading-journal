@@ -2571,19 +2571,15 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
       const cc = ctx.sessionChar === 'EXTREME_CHOP' ? 'var(--red)' : ctx.sessionChar === 'CHOP' ? 'var(--amber)' : ctx.sessionChar.includes('TREND') ? 'var(--green)' : 'var(--dim)';
       col1.push(chip('Session', ctx.sessionChar.replace(/_/g, ' '), '', cc, cc, 'openSessionTrendHistoryModal()'));
     }
-    if (ctx.dailyVwapSigma != null) {
-      const clr = sigmaColor(ctx.dailyVwapSigma);
-      col2.push(chip('RVWAP', fmtPct(ctx.dailyVwapSigma) + 'σ', '', clr, clr));
-    }
-    if (ctx.vwap24Sigma != null) {
-      const clr = sigmaColor(ctx.vwap24Sigma);
-      col2.push(chip('24H', fmtPct(ctx.vwap24Sigma) + 'σ', '', clr, clr));
-    }
-    if (ctx.weeklyVwapSigma != null) {
-      const clr = sigmaColor(ctx.weeklyVwapSigma);
-      col2.push(chip('WK VWAP', fmtPct(ctx.weeklyVwapSigma) + 'σ', '', clr, clr));
+    // RVWAP / 24H / WK VWAP chips replaced by the VIX chips below (user 2026-12-02, circled on a screenshot). They still show
+    // only while the running server predates the pulse.vix field (cv-112: a page edit is live before the API restart).
+    if (!('vix' in pulse)) {
+      if (ctx.dailyVwapSigma != null) { const clr = sigmaColor(ctx.dailyVwapSigma); col2.push(chip('RVWAP', fmtPct(ctx.dailyVwapSigma) + 'σ', '', clr, clr)); }
+      if (ctx.vwap24Sigma != null) { const clr = sigmaColor(ctx.vwap24Sigma); col2.push(chip('24H', fmtPct(ctx.vwap24Sigma) + 'σ', '', clr, clr)); }
+      if (ctx.weeklyVwapSigma != null) { const clr = sigmaColor(ctx.weeklyVwapSigma); col2.push(chip('WK VWAP', fmtPct(ctx.weeklyVwapSigma) + 'σ', '', clr, clr)); }
     }
   }
+  if ('vix' in pulse) col2.push(...vixChips(pulse.vix));
 
   // Volume-building expansion gauge (RESEARCH_CLAIM volume_building_no_level_initiative_test /
   // momentum_feeds_momentum_robust_across_daytype, 2026-08-29). Non-directional by design —
@@ -2620,6 +2616,92 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
 
   $('pulse-col-1').innerHTML = col1.join('');
   $('pulse-col-2').innerHTML = col2.join('');
+}
+
+// ---- VIX chips + explain modal (user 2026-12-02: "Can i see some of these vix metrics on my app with explanations when i click on
+// them in a modal", replacing RVWAP / 24H / WK VWAP). Data: /api/market/pulse .vix (server/services/vixPanel.js), display only.
+// No hand-typed stat in any text below (hr-019): results are cited by register row, numbers come from the API.
+let lastVix = null;
+const VIX_HTML_ESC = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function vixChips(v) {
+  lastVix = v || null;
+  const out = [];
+  const x = v && v.vix, o = v && v.odte, q = v && v.vx;
+  if (x && x.state === 'OK') {
+    const c = x.trend === 'FALLING' ? 'var(--green)' : 'var(--amber)';
+    out.push(chip('VIX', x.close.toFixed(2), x.trend, c, 'var(--text)', "openVixModal('vix')"));
+  } else out.push(chip('VIX', '—', 'no data', 'var(--dim)', 'var(--dim)', "openVixModal('vix')"));
+  if (o && o.state === 'OK') {
+    const c = o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--dim)';
+    const lbl = o.label === 'WIDE_RANGE' ? 'WIDE' : o.label;
+    out.push(chip('0DTE', lbl, Math.round((o.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openVixModal('odte')"));
+  } else out.push(chip('0DTE', '—', 'pending', 'var(--dim)', 'var(--dim)', "openVixModal('odte')"));
+  if (q && q.vx1 != null) {
+    const c = q.regime === 'STRESS' ? 'var(--red)' : q.regime === 'CONTANGO' ? 'var(--green)' : 'var(--dim)';
+    const sub = q.spread != null ? (q.spread >= 0 ? '+' : '') + q.spread.toFixed(2) : '';
+    out.push(chip('VX Curve', q.regime === 'UNKNOWN' ? q.vx1.toFixed(2) : q.regime, sub, c, c, "openVixModal('vx')"));
+  } else out.push(chip('VX Curve', '—', 'no feed', 'var(--dim)', 'var(--dim)', "openVixModal('vx')"));
+  return out;
+}
+
+function vixPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:6px 0 10px">' + t + '</div>'; }
+
+function openVixModal(which) {
+  const v = lastVix || {};
+  const names = { vix: 'VIX trend', odte: '0DTE demand (VIX1D / VIX)', vx: 'VX futures curve' };
+  let html = '<div class="m-head"><span class="m-title" style="color:#a5b4fc">' + names[which] + '</span>' +
+    '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
+  html += '<div class="m-sub">Volatility tells you how BIG the market is likely to move, not WHICH WAY. None of these chips is a direction signal, and none gates or sizes a trade.</div>';
+  if (which === 'vix') {
+    const x = v.vix || {};
+    html += mSection('Current read');
+    if (x.state === 'OK') {
+      html += mRow('Last close', x.close.toFixed(2) + ' (' + VIX_HTML_ESC(x.closeDate) + ')');
+      html += mRow('Average of last 5 closes', x.mean5.toFixed(2));
+      html += mRow('Trend', x.trend === 'FALLING' ? 'Falling (close below the 5-day average)' : 'Rising (close at or above the 5-day average)', x.trend === 'FALLING' ? 'var(--green)' : 'var(--amber)');
+      html += mRow('Last 5 closes', (x.closes || []).map(r => r.close.toFixed(2)).reverse().join(' → '));
+    } else html += mRow('State', VIX_HTML_ESC(x.reason || x.state || 'no data'));
+    html += mSection('What it is');
+    html += vixPara('VIX is the S&amp;P 500 options market\'s price for volatility over the next 30 days: high = traders pay up for protection (fear), low = calm. The chip shows yesterday\'s close and whether it sits below (FALLING) or above (RISING) the average of the last 5 closes. It updates once a day after the close.');
+    html += mSection('What our research shows');
+    html += vixPara('<b>Your read, "falling VIX = calm = up":</b> grind-up entries on falling-VIX days did better than on rising-VIX days, the same way in both test windows, but it did not pass the strict multiple-test bar (register row 224). It is a lead, not proven. It is being reported on the live grind-up entries.');
+    html += vixPara('<b>Not a timing signal:</b> using VIX moves to confirm or doubt a new ES high or low over the next hour showed nothing (register row 246, 2026-12-02, NOT SHOWN).');
+  } else if (which === 'odte') {
+    const o = v.odte || {};
+    html += mSection('Current read');
+    if (o.state === 'OK') {
+      const lbl = o.label === 'WIDE_RANGE' ? 'Wide-range day' : o.label === 'CALM' ? 'Calm day' : 'Normal day';
+      html += mRow('Outlook', lbl, o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--text)');
+      html += mRow('VIX1D / VIX at the prior close', o.ratio != null ? o.ratio.toFixed(3) : '—');
+      html += mRow('Percentile of last 60 days', Math.round((o.pct || 0) * 100) + 'th');
+      html += mRow('Based on close', VIX_HTML_ESC(o.basedOnClose));
+      html += mRow('0DTE breakout setup', o.odteOrbArmedToday ? 'ARMED today' : 'off today');
+    } else html += mRow('State', 'No VIX1D data yet for close ' + VIX_HTML_ESC(o.basedOnClose || '?'));
+    html += mSection('What it is');
+    html += vixPara('VIX1D prices volatility for just the next trading day (0DTE options); VIX prices the next 30 days. When the ratio is high, traders are paying up for <i>today\'s</i> move specifically. WIDE = ratio in the top third of its last 60 days, CALM = bottom third, NORMAL in between. Read once a day from the prior close, so it is known before the session starts.');
+    html += mSection('What our research shows');
+    html += vixPara('<b>CONFIRMED, including on the sealed hold-out year</b> (register row 163): wide-range days have a clearly bigger NQ range, in RTH and in the Globex night before, beyond what VIX itself, recent volatility and the VIX change already say. It says nothing about direction. It is what arms the 0DTE breakout setup.');
+  } else {
+    const q = v.vx || {};
+    html += mSection('Current read (15-minute delayed feed)');
+    if (q.vx1 != null) {
+      html += mRow('Front month', VIX_HTML_ESC(q.front_contract) + ' ' + q.vx1.toFixed(2));
+      if (q.vx2 != null) html += mRow('Next month', VIX_HTML_ESC(q.next_contract) + ' ' + q.vx2.toFixed(2));
+      if (q.spread != null) html += mRow('Spread (next − front)', (q.spread >= 0 ? '+' : '') + q.spread.toFixed(2));
+      html += mRow('Curve state', VIX_HTML_ESC(q.regime), q.regime === 'STRESS' ? 'var(--red)' : q.regime === 'CONTANGO' ? 'var(--green)' : 'var(--text)');
+      if (q.spread_p33 != null) html += mRow('Spread bands (last 20 sessions)', 'STRESS ≤ ' + q.spread_p33.toFixed(2) + ' · CONTANGO ≥ ' + q.spread_p67.toFixed(2));
+      if (q.vx1_chg60 != null) html += mRow('Front change, last 60 min', (q.vx1_chg60 >= 0 ? '+' : '') + q.vx1_chg60.toFixed(2) + (q.vx1_chg60 < 0 ? ' (fear easing)' : q.vx1_chg60 > 0 ? ' (fear rising)' : ''));
+      html += mRow('Data as of', VIX_HTML_ESC(q.vx_bar_ts) + ' ET (' + (q.delayMin || 15) + ' min delay)');
+    } else html += mRow('State', VIX_HTML_ESC(q.reason || q.state || 'no feed'));
+    html += mSection('What it is');
+    html += vixPara('VX are VIX futures. In calm markets the next month trades above the front month (CONTANGO): traders expect volatility to drift back up later. When fear hits now, the front month jumps toward or above the next one (STRESS, backwardation). The chip compares today\'s spread with its own last 20 sessions, so the bands move with the market.');
+    html += vixPara('<b>The 15-minute delay:</b> our VX feed is delayed 15 minutes, so every reading here is what VX was 15 minutes ago. The contango finding below was tested with that same delay built in, so it matches what you see.');
+    html += mSection('What our research shows');
+    html += vixPara('<b>Contango:</b> the one properly powered VX finding is that failed-sweep-reversal (RTH) fires did poorly in CONTANGO; a skip rule is running as a forward shadow test, counts only (register row 136).');
+    html += vixPara('<b>VX vs ES swings:</b> VX failing to confirm a new ES high or low did not predict a reversal or continuation over the next hour (register row 246, NOT SHOWN).');
+  }
+  $('modal').innerHTML = html;
+  $('modal-backdrop').classList.add('open');
 }
 
 function openRotationBadgeModal() {
