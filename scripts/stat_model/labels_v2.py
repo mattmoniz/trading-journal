@@ -48,6 +48,7 @@ def label_session(args):
     else:
         d, ev, shape = args                               # shape in the task tuple (Amendment 1 M6: never module globals)
     w_adr, h_min, session = shape['w'], shape['h'], shape['session']
+    w_col = shape.get('w_col')
     s = store.load_session(d, shape['sym'])
     if s is None or len(s) == 0:
         return d, None
@@ -64,7 +65,8 @@ def label_session(args):
     rows = []
     for r in ev.itertuples():
         t_dec = (r.decision_ts.value // 1000 - open_us) / 1e6
-        dist = round(w_adr * r.adr20 / fills.TICK) * fills.TICK
+        w_i = float(getattr(r, w_col)) if w_col is not None else w_adr
+        dist = round(w_i * r.adr20 / fills.TICK) * fills.TICK
         if allh:                                          # v3: cut at the FIRST halt after the decision (16:15 pre-2021-06-28, early close, session end)
             t_close = HC.first_cap_after(caps, t_dec)
             if t_close is None:

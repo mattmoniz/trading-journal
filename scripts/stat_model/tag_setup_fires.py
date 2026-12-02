@@ -118,7 +118,7 @@ def build_tags(fires, v3_df, t5a_df):
         t = t5a_df.copy()
         t['decision_ts'] = pd.to_datetime(t['decision_ts'], utc=True).dt.as_unit('us')
         t = t.sort_values('decision_ts').drop_duplicates('decision_ts', keep='last')
-        t_cols = ['decision_ts', 'forecast', 'pct60', 't5a_window'] + (['short_session'] if 'short_session' in t.columns else [])
+        t_cols = ['decision_ts', 'forecast', 'pct60', 't5a_window'] + [c for c in ('short_session', 'forecast_reason') if c in t.columns]
         m = m.merge(
             t[t_cols].rename(columns={'decision_ts': 'event_decision_ts', 'short_session': 't5a_short_session'}),
             on='event_decision_ts', how='left',
@@ -128,12 +128,13 @@ def build_tags(fires, v3_df, t5a_df):
         m['pct60'] = np.nan
         m['t5a_window'] = None
         m['t5a_short_session'] = False
+        m['forecast_reason'] = None
 
     m['age_min'] = (m['fired_floor_utc'] - m['event_decision_ts']).dt.total_seconds() / 60.0
     no_ev = m['event_decision_ts'].isna() | (m['age_min'] > MAX_AGE_MIN)
 
     # Clear stale (>120m) event fields so no stale event is ever treated as a tag
-    for c in ('s', 'thr', 'v3_window', 'forecast', 'pct60', 't5a_window'):
+    for c in ('s', 'thr', 'v3_window', 'forecast', 'pct60', 't5a_window', 'forecast_reason'):
         if c in m.columns:
             m.loc[no_ev, c] = np.nan if m[c].dtype.kind in 'fi' else None
     if 'v3_side_raw' in m.columns:
@@ -146,11 +147,15 @@ def build_tags(fires, v3_df, t5a_df):
 
     short_flag = m.get('short_session', pd.Series(False, index=m.index)).fillna(False).astype(bool) | m.get('t5a_short_session', pd.Series(False, index=m.index)).fillna(False).astype(bool)
     low_cov = m.get('low_label_cover', pd.Series(False, index=m.index)).fillna(False).astype(bool)
+    fc_reason = m.get('forecast_reason', pd.Series(None, index=m.index))
+    hm_ev = m['event_decision_ts'].dt.tz_convert(ET).dt.hour * 60 + m['event_decision_ts'].dt.tz_convert(ET).dt.minute
+    is_struct = (fc_reason == 'structural') | (fc_reason.isna() & (((hm_ev >= 900) & (hm_ev < 1020)) | ((hm_ev >= 1080) & (hm_ev < 1110))))
     no_fc = (~no_ev) & (~np.isfinite(m['forecast']))
     m['missing_reason'] = np.where(
         no_ev, 'no_event_120min',
-        np.where(no_fc & (short_flag | low_cov), 'data_health',
-                 np.where(no_fc, 'no_forecast', None)),
+        np.where(no_fc & is_struct, 'structural',
+                 np.where(no_fc & (short_flag | low_cov), 'data_health',
+                          np.where(no_fc, 'data', None))),
     )
 
     out_cols = [
@@ -166,6 +171,8 @@ def summarise(df, start_date, end_date, live=True):
     n = int(len(df))
     tagged = df[df['missing_reason'].isna()] if n else df
     nt = int(len(tagged))
+    elig = df[df['missing_reason'] != 'structural'] if n else df
+    n_elig = int(len(elig))
 
     def grp_counts(col):
         if not n:
@@ -173,7 +180,9 @@ def summarise(df, start_date, end_date, live=True):
         out = {}
         for k, g in df.groupby(col, dropna=False):
             gt = g[g['missing_reason'].isna()]
-            out[str(k)] = {'fires': int(len(g)), 'tagged': int(len(gt)), 'tagged_share': round(len(gt) / len(g), 4) if len(g) else None}
+            ge = g[g['missing_reason'] != 'structural']
+            out[str(k)] = {'fires': int(len(g)), 'eligible_fires': int(len(ge)), 'tagged': int(len(gt)),
+                           'tagged_share': round(len(gt) / len(ge), 4) if len(ge) else None}
         return out
 
     ag = tagged['v3_agree'].dropna() if nt else pd.Series(dtype=bool)
@@ -183,8 +192,10 @@ def summarise(df, start_date, end_date, live=True):
         'tag_start': TAG_START,
         'window': [start_date, end_date],
         'fires': n,
+        'eligible_fires': n_elig,
         'tagged': nt,
-        'tagged_share': round(nt / n, 4) if n else None,
+        'tagged_share': round(nt / n_elig, 4) if n_elig else None,
+        'tagged_share_all': round(nt / n, 4) if n else None,
         'missing_reasons': {str(k): int(v) for k, v in df['missing_reason'].dropna().value_counts().items()} if n else {},
         'by_session': grp_counts('session'),
         'by_origin_status': grp_counts('origin_status'),

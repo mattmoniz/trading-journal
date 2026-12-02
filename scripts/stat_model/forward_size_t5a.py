@@ -41,6 +41,24 @@ def load_t5a_model(root, name):
     return lgb.Booster(model_file=mp), json.load(open(meta_p))
 
 
+def _is_structural_missing(decision_ts):
+    et_ts = pd.to_datetime(decision_ts, utc=True).dt.tz_convert(ET)
+    hm = et_ts.dt.hour * 60 + et_ts.dt.minute
+    return ((hm >= 900) & (hm < 1020)) | ((hm >= 1080) & (hm < 1110))
+
+
+def _load_hist_preds(root, ev):
+    pp = os.path.join(V3.OUT, f't5a_preds_{root}.parquet')
+    if not os.path.exists(pp):
+        return pd.Series(dtype=float)
+    P = pd.read_parquet(pp, columns=['eid', 'trade_date', 'pred_model'])
+    ev_idx = ev.set_index('eid')
+    if (pd.to_datetime(ev_idx.loc[P.eid, 'trade_date']).to_numpy() != pd.to_datetime(P.trade_date).to_numpy()).any():
+        sys.exit(f'EID DRIFT {root}: t5a_preds_{root} trade_date does not match events_{root} by eid')
+    ts = ev_idx.loc[P.eid, 'decision_ts'].to_numpy()
+    return pd.Series(P.pred_model.to_numpy(float), index=pd.DatetimeIndex(ts))
+
+
 def run(root, start, end, log_path, live):
     ev, X = FSV3.inputs(root)
     cal_p = os.path.join(V.SM, f'halt_calendar_{root}.csv')
@@ -55,6 +73,7 @@ def run(root, start, end, log_path, live):
     TK = pd.concat([tk_hist, tk_fwd], ignore_index=True).drop_duplicates('decision_ts', keep='last').set_index('decision_ts').astype('float32')
 
     Xts = X.set_index('decision_ts')
+    hist_preds = _load_hist_preds(root, ev)
     log = pd.read_parquet(log_path) if os.path.exists(log_path) else pd.DataFrame()
     done = set(log.trade_date.astype(str)) if len(log) else set()
     sessions_all = np.array(sorted(ev.trade_date.unique()))
@@ -68,6 +87,16 @@ def run(root, start, end, log_path, live):
     min_date = pd.Timestamp(sessions_all[min_hist_idx])
     ev_sub = ev[(ev.trade_date >= min_date) & (ev.trade_date <= end)].copy()
     x12 = T5.build_causal_x1_x2(root, ev_sub, min_date=min_date, max_date=end).set_index('eid')
+
+    # As-of forecast cache keyed by decision_ts: already-logged forward rows first, then t5a_preds_<root>.pred_model (never re-predicted)
+    asof_fc = {}
+    if len(log):
+        for ts, fc in zip(pd.to_datetime(log['decision_ts'], utc=True), log['forecast']):
+            asof_fc[ts] = float(fc) if np.isfinite(fc) else np.nan
+    for ts, fc in hist_preds.items():
+        ts_u = pd.Timestamp(ts).tz_convert('UTC') if pd.Timestamp(ts).tzinfo else pd.Timestamp(ts, tz='UTC')
+        if ts_u not in asof_fc:
+            asof_fc[ts_u] = float(fc) if np.isfinite(fc) else np.nan
 
     models_cache = {}
     new, skipped = [], []
@@ -97,19 +126,45 @@ def run(root, start, end, log_path, live):
         mcols = meta['features']
 
         i = int(np.searchsorted(sessions_all, np.datetime64(d)))
-        hist = ev[(ev.trade_date >= sessions_all[max(0, i - 2 * V.TRAIL_SESSIONS - 2)]) & (ev.trade_date <= d)].sort_values('decision_ts')
-        H = Xts.loc[hist.decision_ts].join(TK, how='left')
-        H['x1'] = x12['x1'].reindex(hist.eid).to_numpy(float)
-        H['x2'] = x12['x2'].reindex(hist.eid).to_numpy(float)
+        hist = ev[(ev.trade_date >= sessions_all[max(0, i - 2 * V.TRAIL_SESSIONS - 2)]) & (ev.trade_date <= d)].sort_values(['trade_date', 'decision_ts'])
 
-        ok_h = np.isfinite(H.x1.to_numpy(float)) & np.isfinite(H.x2.to_numpy(float))
-        pred_h = np.full(len(H), np.nan, float)
-        if ok_h.any():
-            pred_h[ok_h] = M.predict(H.loc[ok_h, mcols])
+        # Predict current session d with its in-force model M (and any uncached gap session with its own in-force model)
+        pred_h = np.full(len(hist), np.nan, float)
+        need_idx = []
+        for idx_h, (ts_h, td_h) in enumerate(zip(hist.decision_ts, hist.trade_date)):
+            ts_u = pd.Timestamp(ts_h).tz_convert('UTC') if pd.Timestamp(ts_h).tzinfo else pd.Timestamp(ts_h, tz='UTC')
+            if pd.Timestamp(td_h) != d and ts_u in asof_fc:
+                pred_h[idx_h] = asof_fc[ts_u]
+            else:
+                need_idx.append(idx_h)
+
+        if need_idx:
+            h_need = hist.iloc[need_idx]
+            Hn = Xts.loc[h_need.decision_ts].join(TK, how='left')
+            Hn['x1'] = x12['x1'].reindex(h_need.eid).to_numpy(float)
+            Hn['x2'] = x12['x2'].reindex(h_need.eid).to_numpy(float)
+            ok_n = np.isfinite(Hn.x1.to_numpy(float)) & np.isfinite(Hn.x2.to_numpy(float))
+            for td_g, grp_pos in h_need.groupby('trade_date').groups.items():
+                w_g = FM.window_for(pd.Timestamp(td_g))[0]
+                if w_g not in models_cache:
+                    models_cache[w_g] = load_t5a_model(root, w_g)
+                Mg, metag = models_cache[w_g]
+                pos_arr = np.array([h_need.index.get_loc(ix) for ix in grp_pos], dtype=int)
+                ok_g = ok_n[pos_arr]
+                if ok_g.any():
+                    preds_g = Mg.predict(Hn.iloc[pos_arr[ok_g]][metag['features']])
+                    for k_pos, p_val in zip(pos_arr[ok_g], preds_g):
+                        orig_idx = need_idx[k_pos]
+                        pred_h[orig_idx] = float(p_val)
+            for k_pos, orig_idx in enumerate(need_idx):
+                ts_u = pd.Timestamp(hist.decision_ts.iloc[orig_idx])
+                ts_u = ts_u.tz_convert('UTC') if ts_u.tzinfo else ts_u.tz_localize('UTC')
+                asof_fc[ts_u] = pred_h[orig_idx]
 
         sidx = np.searchsorted(np.asarray(sessions_all, dtype='datetime64[ns]'), hist.trade_date.to_numpy().astype('datetime64[ns]'))
         lo_all = np.searchsorted(sidx, sidx - V.TRAIL_SESSIONS, side='left')
         is_d = (hist.trade_date == d).to_numpy()
+        is_struct = _is_structural_missing(hist.decision_ts).to_numpy()
         eids = hist.eid.to_numpy()
         d_ts = hist.decision_ts.to_numpy()
         for j in np.flatnonzero(is_d):
@@ -117,11 +172,14 @@ def run(root, start, end, log_path, live):
             if np.isfinite(fc):
                 w = pred_h[lo_all[j]:j]
                 w = w[np.isfinite(w)]
-                pct = float((np.sum(w < fc) + 0.5 * np.sum(w == fc)) / len(w)) if len(w) > 0 else np.nan
+                pct = float(np.sum(w < fc) / len(w)) if len(w) > 0 else np.nan
+                reason = None
             else:
                 pct = np.nan
+                reason = 'structural' if is_struct[j] else 'data'
             new.append(dict(trade_date=ds, decision_ts=d_ts[j], eid=int(eids[j]),
-                            forecast=fc, pct60=pct, t5a_window=str(name), short_session=short))
+                            forecast=fc, pct60=pct, t5a_window=str(name), short_session=short,
+                            forecast_reason=reason))
         print(f'  {root} {ds}: {int(is_d.sum())} events, forecast finite {int(np.isfinite(pred_h[is_d]).sum())}', flush=True)
 
     if new:

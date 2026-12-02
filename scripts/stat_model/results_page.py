@@ -103,6 +103,18 @@ def build(tag):
             'fires': n_tf, 'tagged': int(tf.get('tagged') or 0), 'taggedShare': sh_tf,
             'line': f'Setup fires tagged: {n_tf} ({pct_str} covered)',
         }
+    sg_p = os.path.join(SM, 'v3', 'forward', 'size_gate_summary.json')
+    if os.path.exists(sg_p):
+        sg = json.load(open(sg_p))
+        nq_sg = (sg.get('roots') or {}).get('NQ') or {}
+        f_sg = nq_sg.get('fires') or {}
+        k_sg = (nq_sg.get('kill') or {}).get('status', 'NOT_PARKED')
+        card['sizeGate'] = {
+            'firesG': int(f_sg.get('G') or 0),
+            'firesU': int(f_sg.get('U') or 0),
+            'killStatus': k_sg,
+            'line': f'v3 size-gated NQ: {int(f_sg.get("G") or 0)} G / {int(f_sg.get("U") or 0)} U ({k_sg})',
+        }
     return card
 
 

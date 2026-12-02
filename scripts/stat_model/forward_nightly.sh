@@ -4,7 +4,7 @@
 # Runs after the RTH close (weekdays 16:20 ET, before msm-nightly at 17:15): refresh the 1-minute bars of every contract Sierra is still writing
 # (snapshot copies, never the live files in place), causal rolls, events, v2/v3 bar & htf features, the stat-model tick store for the last calendar days,
 # score the completed Globex sessions (forward_shadow.py) and republish the Models > History card, run v3 all-hours forward shadow (step 6),
-# and run T5A move-size forecast + watch-only setup fire tagging (step 7). On Dec 14 the forward models are retrained first.
+# run T5A move-size forecast + watch-only setup fire tagging (step 7), and score v3 gated by T5A (step 8). On Dec 14 the forward models are retrained first.
 set -u -o pipefail
 cd /home/mmoniz/trading-journal
 PY="nice -n 10 scratch/.venv/bin/python"
@@ -62,5 +62,9 @@ if [ -f "$SM/v3/t5a_size_ES.json" ]; then
     [ -f "$SM/v3/forward/model_t5a_${R}_${W}.txt" ] && timeout 3600 $PY scripts/stat_model/forward_size_t5a.py --root $R | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "t5a forward_size $R FAILED"
   done
   timeout 600 $PY scripts/stat_model/tag_setup_fires.py | grep -E "^\{" | cut -c1-400 || echo "t5a tag_setup_fires FAILED"
+fi
+# 8. v3 gated by T5A Move-Size Forecast, NQ + ES (docs/STAT_MODEL_V3_SIZE_GATE_FORWARD_PREREG_20261201.md section 9; register row 239; NO ORDERS).
+if [ -f "$SM/v3/forward/NQ_forward_labels.parquet" ] && [ -f "$SM/v3/forward/NQ_t5a_forecast.parquet" ]; then
+  timeout 1800 $PY scripts/stat_model/forward_size_gate_v3.py | grep -E "^\{" | cut -c1-400 || echo "v3 forward_size_gate FAILED"
 fi
 echo "=== done $(date '+%T')"
