@@ -42,7 +42,17 @@ def fit_window(B, y, t_end_us, s0, cols):
 
 
 def build(root, name=None):
-    B, Y = HD.load_xy(root)
+    # Claude audit (J169 Q2): rebuild inputs in-process from the stitched bars so a Dec 14 retrain sees every session up to its embargo
+    # (the saved blocks / targets files stop at 2026-12-01). History must equal the saved files row for row (P.row indexes stay valid).
+    st = HD.FB.load_stitched(root)
+    offs = HD.HTF.roll_offsets(st)
+    B = HD.block_frame(st, offs, HD.block_ends(st), extra=root)
+    B0 = pd.read_parquet(os.path.join(HD.OUT, f'blocks_{root}.parquet'))
+    n0 = len(B0)
+    assert len(B) >= n0 and (pd.DatetimeIndex(B.decision_ts[:n0]) == pd.DatetimeIndex(B0.decision_ts)).all(), 'history blocks changed'
+    for c in HD.input_columns(B0):
+        a, b = B[c].to_numpy(float)[:n0], B0[c].to_numpy(float)
+        assert np.array_equal(np.isnan(a), np.isnan(b)) and np.nanmax(np.abs(a - b), initial=0.0) < 1e-12, f'history input {c} changed'
     cols = HD.input_columns(B)
     frozen = json.load(open(HD.FROZEN))['columns']
     if cols != frozen:
@@ -61,6 +71,7 @@ def build(root, name=None):
         extra={'family': HD.FAMILY, 'prereg': HD.PREREG},
     )
 
+    Y = HD._targets_frame(st, offs, B)                 # outcomes: built only after the look above is logged (hr-023)
     y = Y.y.to_numpy()
     te_us = Y.t_end_us.to_numpy()
     m, train_count = fit_window(B, y, te_us, s0, cols)

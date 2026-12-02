@@ -70,4 +70,6 @@ if [ -f "$SM/htf_dir/feature_list_frozen.json" ]; then
     [ -f "$SM/htf_dir/forward/model_${R}_${W}.txt" ] && timeout 3600 $PY scripts/stat_model/htf_forward.py --root $R | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "htf forward $R FAILED"
   done
 fi
+# 9. republish the card so steps 6-8 counts show tonight (results_page reads their summaries)
+timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card republish FAILED"
 echo "=== done $(date '+%T')"
