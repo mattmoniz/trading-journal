@@ -9,6 +9,11 @@
 //         arms the 0DTE breakout setup.
 //   odteNext the SAME computeDayFlag on TODAY's close = the outlook for the next session; present once the nightly CBOE ingest
 //         (scripts/msm/nightly.sh, ~17:15 ET) has today's VIX1D / VIX close, else state PENDING.
+//   dayRanges  what WIDE / NORMAL / CALM have meant in POINTS (user 2026-12-02: "not sure what a normal day is ... not a ton of
+//         synthesis"): every past day in daily_rth_stats is put in its bucket by the SAME computeDayFlag on its prior close, its RTH
+//         range divided by its own prior-20-day average RTH range; today's expectation = the bucket's median ratio x today's 20-day
+//         average (rolling, nothing hand-typed: hr-003 / hr-019). Descriptive display of the row-163 effect (already confirmed, looks
+//         521 / 525); one zero-test ledger row records it (ref day_outlook_range_display_20261202). Cached per trading date.
 // GARCH (the VOL chip) is deliberately NOT here: tested, it does not reliably predict the next day's move (volatilityRegime.js header).
 // Cached 30 s with an in-flight promise (cv-044 / cv-097); every part fails soft with a reason.
 import fs from 'fs/promises';
@@ -53,6 +58,40 @@ async function odteNext() {
   return { state: 'OK', basedOnClose: today, label, pct: f.pct, ratio: f.ratio };
 }
 
+const ADR_N = 20;
+let _rangesCache = { date: null, val: null };
+const q = (a, p) => { const v = [...a].sort((x, y) => x - y); if (!v.length) return null; const i = (v.length - 1) * p, lo = Math.floor(i), hi = Math.ceil(i); return v[lo] + (v[hi] - v[lo]) * (i - lo); };
+const bucketOf = (pct) => (pct >= ODTE_ORB_ORDERS.topThirdQuantile ? 'WIDE_RANGE' : (pct < 1 / 3 ? 'CALM' : 'NORMAL'));   // same cut as getDayOutlook
+
+async function dayRanges() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
+  if (_rangesCache.date === today && _rangesCache.val) return _rangesCache.val;
+  const [rr, iv] = await Promise.all([
+    query(`SELECT trade_date::text AS d, rth_range::float AS r FROM daily_rth_stats WHERE trade_date < $1 AND rth_range > 0 AND n_bars >= 380 ORDER BY trade_date`, [today]),   // full sessions only (half days distort both the ratio and the 20-day average)
+    query(`SELECT trade_date::text AS trade_date, MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) AS vix1d, MAX(CASE WHEN symbol = 'VIX' THEN close::float END) AS vix
+           FROM iv_daily_history WHERE symbol IN ('VIX1D', 'VIX') AND trade_date < $1 GROUP BY trade_date
+           HAVING MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) > 0 AND MAX(CASE WHEN symbol = 'VIX' THEN close::float END) > 0 ORDER BY trade_date`, [today]),
+  ]);
+  const R = rr.rows, IV = iv.rows, ivDates = IV.map((x) => x.trade_date);
+  const ratios = { WIDE_RANGE: [], NORMAL: [], CALM: [] };
+  for (let i = ADR_N; i < R.length; i++) {
+    const d = R[i].d, adr = R.slice(i - ADR_N, i).reduce((a, x) => a + x.r, 0) / ADR_N;
+    let k = ivDates.length - 1; while (k >= 0 && ivDates[k] >= d) k--;          // the prior close known before day d
+    if (k < ODTE_ORB_ORDERS.lookbackIvDays) continue;
+    const f = computeDayFlag(IV.slice(0, k + 1), ivDates[k], ODTE_ORB_ORDERS);
+    if (!f.ok) continue;
+    ratios[bucketOf(f.pct)].push(R[i].r / adr);
+  }
+  const adrNow = R.length >= ADR_N ? R.slice(-ADR_N).reduce((a, x) => a + x.r, 0) / ADR_N : null;
+  const buckets = Object.fromEntries(Object.entries(ratios).map(([b, v]) => [b, {
+    n: v.length, median: q(v, 0.5), p25: q(v, 0.25), p75: q(v, 0.75),
+    medianPts: adrNow != null && v.length ? q(v, 0.5) * adrNow : null, p25Pts: adrNow != null && v.length ? q(v, 0.25) * adrNow : null,
+    p75Pts: adrNow != null && v.length ? q(v, 0.75) * adrNow : null }]));
+  const val = { state: adrNow ? 'OK' : 'NO_DATA', adr20Rth: adrNow, since: R.length ? R[0].d : null, days: Object.values(ratios).reduce((a, v) => a + v.length, 0), buckets };
+  _rangesCache = { date: today, val };
+  return val;
+}
+
 function safe(p, label) {
   return p.catch((e) => ({ state: 'ERROR', reason: `${label}: ${e.message}` }));
 }
@@ -61,8 +100,8 @@ export async function getMoveOutlook(now = Date.now()) {
   if (_cache && now - _cacheAt < TTL_MS) return _cache;
   if (_inflight) return _inflight;
   const p = (async () => {
-    const [t5, odte, next] = await Promise.all([safe(t5Live(now), 't5'), safe(getDayOutlook(), 'odte'), safe(odteNext(), 'odteNext')]);
-    const out = { generatedAt: new Date(now).toISOString(), t5, odte, odteNext: next };
+    const [t5, odte, next, ranges] = await Promise.all([safe(t5Live(now), 't5'), safe(getDayOutlook(), 'odte'), safe(odteNext(), 'odteNext'), safe(dayRanges(), 'dayRanges')]);
+    const out = { generatedAt: new Date(now).toISOString(), t5, odte, odteNext: next, dayRanges: ranges };
     _cache = out;
     _cacheAt = now;
     return out;

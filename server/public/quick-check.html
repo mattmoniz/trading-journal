@@ -2579,7 +2579,7 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
       if (ctx.weeklyVwapSigma != null) { const clr = sigmaColor(ctx.weeklyVwapSigma); col2.push(chip('WK VWAP', fmtPct(ctx.weeklyVwapSigma) + 'σ', '', clr, clr)); }
     }
   }
-  if ('moveOutlook' in pulse) col2.push(...moveChips(pulse.moveOutlook));
+  if ('moveOutlook' in pulse) { lastRthRangeSoFar = pulse.sessionRange ?? null; col2.push(...moveChips(pulse.moveOutlook)); }
 
   // Volume-building expansion gauge (RESEARCH_CLAIM volume_building_no_level_initiative_test /
   // momentum_feeds_momentum_robust_across_daytype, 2026-08-29). Non-directional by design —
@@ -2622,6 +2622,7 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
 // not a flat daily VIX number; replaces RVWAP / 24H / WK VWAP). Data: /api/market/pulse .moveOutlook (server/services/moveOutlook.js),
 // display only. No hand-typed stat in any text below (hr-019): results are cited by register row, numbers come from the API.
 let lastMove = null;
+let lastRthRangeSoFar = null;   // pulse.sessionRange = today's RTH high-low so far (marketPulse.js)
 const MO_ESC = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 function moPctColor(p) { return p == null ? 'var(--dim)' : p >= 0.67 ? 'var(--amber)' : p <= 0.33 ? '#38bdf8' : 'var(--text)'; }
 function moPctWord(p) { return p == null ? '' : p >= 0.67 ? 'BIG' : p <= 0.33 ? 'SMALL' : 'NORMAL'; }
@@ -2646,7 +2647,7 @@ function moPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#
 
 function openMoveModal(which) {
   const m = lastMove || {};
-  const names = { t5: 'Next 2 hours: move-size forecast', odte: 'Day outlook: today and next session (VIX1D / VIX)' };
+  const names = { t5: 'Next 2 hours: move-size forecast', odte: 'Today\'s range outlook' };
   let html = '<div class="m-head"><span class="m-title" style="color:#a5b4fc">' + names[which] + '</span>' +
     '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
   html += '<div class="m-sub">These forecast how BIG the market is likely to move, not WHICH WAY. Neither is a direction signal, and neither gates or sizes a trade.</div>';
@@ -2675,26 +2676,33 @@ function openMoveModal(which) {
     html += moPara('<b>It works for size:</b> it beats a strong baseline (recent volatility, time of day and VIX together) at forecasting how big the next 2 hours will be (register rows 233 and 240).');
     html += moPara('<b>It is not direction and not profit on its own:</b> on its own it makes no money, and it did not separate the setups\' winning fires from losing ones (register row 241). Use it for how much room a move has, how wide a stop should be, and whether a quiet tape is about to wake up.');
   } else {
-    const o = m.odte || {};
-    html += mSection('Current read');
-    if (o.state === 'OK') {
-      const lbl = o.label === 'WIDE_RANGE' ? 'Wide-range day' : o.label === 'CALM' ? 'Calm day' : 'Normal day';
-      html += mRow('Outlook', lbl, o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--text)');
-      html += mRow('VIX1D / VIX at the prior close', o.ratio != null ? o.ratio.toFixed(3) : '—');
-      html += mRow('Percentile of last 60 days', Math.round((o.pct || 0) * 100) + 'th');
-      html += mRow('Based on close', MO_ESC(o.basedOnClose));
-      html += mRow('0DTE breakout setup', o.odteOrbArmedToday ? 'ARMED today' : 'off today');
-    } else html += mRow('State', 'No VIX1D data yet for close ' + MO_ESC(o.basedOnClose || '?'));
-    const n = m.odteNext || {};
-    html += mSection('Next session');
-    if (n.state === 'OK') {
-      html += mRow('Outlook', n.label === 'WIDE_RANGE' ? 'Wide-range day' : n.label === 'CALM' ? 'Calm day' : 'Normal day', n.label === 'WIDE_RANGE' ? 'var(--amber)' : n.label === 'CALM' ? '#38bdf8' : 'var(--text)');
-      html += mRow('VIX1D / VIX at today\'s close', n.ratio != null ? n.ratio.toFixed(3) + ' · ' + Math.round((n.pct || 0) * 100) + 'th pct' : '—');
-    } else html += mRow('Status', 'Appears after today\'s close is loaded (nightly, about 5:15 PM ET)');
-    html += mSection('What it is');
-    html += moPara('VIX1D prices volatility for just the next trading day (0DTE options); VIX prices the next 30 days. When the ratio is high, traders are paying up for <i>today\'s</i> move specifically. WIDE = top third of its last 60 days, CALM = bottom third. It is read once from the prior close, so it is the whole-day backdrop the 2-hour forecast moves around.');
-    html += mSection('What our research shows');
-    html += moPara('<b>CONFIRMED, including on the sealed hold-out year</b> (register row 163): wide-range days have a clearly bigger NQ range, in RTH and in the Globex night before, beyond what VIX, recent volatility and the VIX change already say. No direction. It arms the 0DTE breakout setup.');
+    // Synthesis first (user 2026-12-02: "not sure what a normal day is ... lots of words, not a ton of synthesis"): what the label means
+    // in POINTS, from history (moveOutlook.js dayRanges), and where today stands; the long explanation goes below.
+    const o = m.odte || {}, n = m.odteNext || {}, R = m.dayRanges || {}, B = R.buckets || {};
+    const NAME = { WIDE_RANGE: 'Wide-range', NORMAL: 'Normal', CALM: 'Calm' }, COLB = { WIDE_RANGE: 'var(--amber)', NORMAL: 'var(--text)', CALM: '#38bdf8' };
+    const pts = (x) => x == null ? '—' : '~' + Math.round(x);
+    const big = (txt) => '<div style="font-size:16px;line-height:1.45;color:#e2e8f0;margin:4px 0 10px">' + txt + '</div>';
+    if (o.state === 'OK' && B[o.label] && B[o.label].medianPts != null) {
+      const b = B[o.label];
+      html += big('<b style="color:' + COLB[o.label] + '">' + NAME[o.label] + ' day</b>: expect about <b>' + pts(b.medianPts) + ' pts</b> of RTH range today (usually '
+        + Math.round(b.p25Pts) + '–' + Math.round(b.p75Pts) + ').');
+      if (lastRthRangeSoFar != null) {
+        const share = Math.round(100 * lastRthRangeSoFar / b.medianPts);
+        html += big('So far today: <b>' + Math.round(lastRthRangeSoFar) + ' pts</b> = ' + share + '% of that'
+          + (share < 60 ? ' — a quieter day than this label usually brings.' : share > 120 ? ' — already bigger than a typical ' + NAME[o.label].toLowerCase() + ' day.' : '.'));
+      }
+    } else if (o.state === 'OK') html += big('<b style="color:' + (COLB[o.label] || 'var(--text)') + '">' + (NAME[o.label] || o.label) + ' day</b> (the points version appears after the next server update).');
+    else html += big('Today\'s outlook is not available yet (' + MO_ESC(o.reason || o.state || 'loading') + ').');
+    if (n.state === 'OK' && B[n.label]) html += big('<b>Tomorrow: ' + NAME[n.label] + ' day</b>, about ' + pts(B[n.label].medianPts) + ' pts.');
+    if (R.state === 'OK') {
+      html += mSection('What each label has meant (RTH range, scaled to today)');
+      ['WIDE_RANGE', 'NORMAL', 'CALM'].forEach(k => { const b = B[k]; if (b && b.medianPts != null) html += mRow(NAME[k] + ' day' + (k === o.label ? ' (today)' : ''), pts(b.medianPts) + ' pts · usually ' + Math.round(b.p25Pts) + '–' + Math.round(b.p75Pts), COLB[k]); });
+      html += '<div style="font-size:11.5px;color:#94a3b8;margin:4px 0 8px">' + R.days + ' full sessions since ' + MO_ESC(R.since) + ', each as a multiple of its own prior 20-day average, times today\'s 20-day average RTH range (' + Math.round(R.adr20Rth) + ' pts).</div>';
+    }
+    html += mSection('Use it for');
+    html += moPara('How much room a move has and how wide stops should be. It says nothing about direction. On WIDE days the 0DTE breakout setup is armed (' + (o.odteOrbArmedToday ? 'armed today' : 'off today') + ').');
+    html += mSection('How it works');
+    html += moPara('VIX1D / VIX at the prior close (' + (o.ratio != null ? o.ratio.toFixed(3) : '—') + ', ' + Math.round((o.pct || 0) * 100) + 'th percentile of the last 60 days): when traders pay up for today\'s options, the day tends to be bigger. WIDE = top third, CALM = bottom third. Confirmed on the sealed hold-out year (register row 163).');
   }
   $('modal').innerHTML = html;
   $('modal-backdrop').classList.add('open');
