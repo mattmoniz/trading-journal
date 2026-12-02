@@ -103,6 +103,19 @@ def build(tag):
             'fires': n_tf, 'tagged': int(tf.get('tagged') or 0), 'taggedShare': sh_tf,
             'line': f'Setup fires tagged: {n_tf} ({pct_str} covered)',
         }
+    htf_parts = {}
+    for r in ('NQ', 'ES'):
+        hp = os.path.join(SM, 'htf_dir', 'forward', f'{r}_forward_summary.json')
+        if os.path.exists(hp):
+            htf_parts[r] = json.load(open(hp))
+    if htf_parts:
+        n_logged = sum(int(v.get('blocks_logged') or 0) for v in htf_parts.values())
+        n_scored = sum(int(v.get('blocks_scored') or 0) for v in htf_parts.values())
+        parked = {r: v.get('kill_flag', 'OK') for r, v in htf_parts.items()}
+        card['htfForward'] = {
+            'blocksLogged': n_logged, 'blocksScored': n_scored, 'killFlag': parked,
+            'line': f'Bigger-picture lean forward: {n_logged} blocks logged, {n_scored} scored',
+        }
     return card
 
 
