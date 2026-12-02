@@ -29,20 +29,20 @@ REF = os.path.join(ROOT, 'scratch', 'grind_up', 'events.parquet')
 
 
 def minutes_from_stitch(to):
-    """stitched 1-min bars -> msm layout (date, sec, h, l, c, code, t_start), front contract only, thin_front sessions dropped."""
+    """stitched 1-min bars -> msm layout (date, sec, h, l, c, code, t_start), front contract only, every session kept (J185)."""
     st = pd.read_parquet(STITCH, columns=['contract', 'high', 'low', 'close', 'trade_date'])
     st['date'] = pd.DatetimeIndex(st['trade_date']).strftime('%Y-%m-%d')
     st = st[st['date'] <= to]
-    cal = pd.read_parquet(ROLL, columns=['trade_date', 'thin_front'])
-    thin = set(pd.DatetimeIndex(cal.loc[cal['thin_front'], 'trade_date']).strftime('%Y-%m-%d'))
-    st = st[~st['date'].isin(thin)]
+    # J185 fix: NO thin_front drop. It removed real NYSE days (2020-03-16, 2025-09-16, 2025-11-28, 2026-06-15) and kept 5 holidays.
+    # Like live, every session with bars feeds sigma and quiet_table's 20-session window (Thanksgiving included); events are then
+    # kept on NYSE trading days only (grind_live.py skips non-NYSE sessions via store.trading_days).
     t_start = (st.index.as_unit('s').asi8).astype(np.int64)
     opens = {d: store.session_open_utc_us(d) // 1_000_000 for d in st['date'].unique()}
     sec = t_start - st['date'].map(opens).to_numpy(np.int64)
     mn = pd.DataFrame({'date': st['date'].to_numpy(object), 'sec': sec, 'h': st['high'].to_numpy(float), 'l': st['low'].to_numpy(float),
                        'c': st['close'].to_numpy(float), 'code': st['contract'].to_numpy(object), 't_start': t_start})
     assert mn['sec'].between(0, 23 * 3600).all(), 'sec outside the 18:00 ET session (cv-119)'
-    return mn.sort_values('t_start', kind='mergesort').reset_index(drop=True), len(thin)
+    return mn.sort_values('t_start', kind='mergesort').reset_index(drop=True), 0
 
 
 def sigma_for(mn, span):
@@ -87,10 +87,13 @@ def main():
     mn, n_thin = minutes_from_stitch(a.to)
     sig = sigma_for(mn, span)
     ev = BE.events_from(mn, sig)
+    nyse = set(store.trading_days(mn['date'].min(), mn['date'].max()))
+    n_all = len(ev)
+    ev = ev[ev['date'].isin(nyse)].reset_index(drop=True)           # live fires on NYSE sessions only (J185)
     store.atomic_write(a.out, lambda t: ev.to_parquet(t, index=False))
     ev['year'] = ev['date'].str.slice(0, 4)
     ev['grind'] = (ev['k'] >= 2) & (ev['quiet'] == True)  # noqa: E712
-    print(f'{len(mn):,} minute bars, {mn.date.nunique()} sessions ({mn.date.min()}..{mn.date.max()}), thin_front dropped {n_thin}, span {span}')
+    print(f'{len(mn):,} minute bars, {mn.date.nunique()} sessions ({mn.date.min()}..{mn.date.max()}), span {span}; events on non-NYSE days dropped: {n_all - len(ev)}')
     print(f'{len(ev):,} confirmations 10:00-15:00 -> {a.out}')
     print('COUNTS ONLY (no outcomes):')
     print(ev.groupby(['year', 'side']).agg(n=('k', 'size'), sessions=('date', 'nunique'), k_ge2=('k', lambda x: int((x >= 2).sum())),

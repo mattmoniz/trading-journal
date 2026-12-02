@@ -2,8 +2,8 @@
 which side, counts and live parity only; no entry, exit or P&L is computed here.
 Order-flow universe step 1 (J184 scoping, user 2026-12-02). The rule is the live one, server/services/overnightOrderflowEntryDetector.js:
 >= OVN_MIN_LEGS (6) rotation legs of ROTATION_R_PTS (65) in the 18:00-00:00 ET bars (detect_rotation_legs, the exact port in
-ovn_orderflow_full_review.py, hr-022), direction = the sign of ask vs bid volume 18:00-21:00 ET (share > 0.5 = LONG), entry at the first
-bar at or after 00:00 ET. Live parity: active_setups OVERNIGHT_ORDERFLOW_* rows (trade_date, side) since 2026-07-09 (reads setup_type and
+ovn_orderflow_full_review.py, hr-022), direction = the sign of ask vs bid volume 18:00-21:00 ET (share > 0.5 = LONG), entry bar = the 23:59 ET bar (its START stamp is
+fired_at, cv-118); the leg window is bars with min-since-18:00 <= 360, as live. Live parity: active_setups OVERNIGHT_ORDERFLOW_* rows (trade_date, side) since 2026-07-09 (reads setup_type and
 dates only, never actual_pnl).
 Usage: scratch/.venv/bin/python -W ignore scripts/fire_sim/ovn_orderflow_history_10y.py -> scratch/fire_sim/ovn_orderflow_10y.parquet"""
 import json
@@ -24,18 +24,17 @@ OUT = os.path.join(ROOT, 'scratch', 'fire_sim', 'ovn_orderflow_10y.parquet')
 PARITY_FROM = '2026-07-09'
 
 
-def detections():
+def detections(to):
     st = pd.read_parquet(STITCH, columns=['high', 'low', 'bid_volume', 'ask_volume', 'trade_date', 'contract'])
     st['d'] = pd.DatetimeIndex(st['trade_date']).strftime('%Y-%m-%d')
-    cal = pd.read_parquet(ROLL, columns=['trade_date', 'thin_front'])
-    thin = set(pd.DatetimeIndex(cal.loc[cal['thin_front'], 'trade_date']).strftime('%Y-%m-%d'))
+    # J185 fix: no thin_front skip (live has no holiday / volume gate; it fired on Thanksgiving 2026-11-26)
     et = st.index.tz_convert('America/New_York')
     hm = et.hour * 60 + et.minute
     # minutes since the 18:00 ET open of the session (evening bars belong to the next trade_date in the stitch)
     st['m6'] = np.where(hm >= 1080, hm - 1080, hm + 360)
     rows = []
     for d, g in st[st['m6'] <= 360].groupby('d', sort=True):
-        if d in thin:
+        if d > to:
             continue
         g = g.sort_index()
         b12 = g[g['m6'] <= 360]                     # live: bars.filter(b => b.min <= 360) (overnightOrderflowEntryDetector.js)
@@ -63,7 +62,10 @@ def live_rows():
 
 
 def main():
-    det = detections()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument('--to', default='2026-12-01')       # a complete session only (no partial current day)
+    det = detections(ap.parse_args().to)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     det.to_parquet(OUT, index=False)
     det['year'] = det['trade_date'].str.slice(0, 4)
