@@ -126,3 +126,10 @@ Test points 2021-26 with >= 2 h left in the part: NQ 52,122 (base break rate 73.
   --out writes its own log; chip / modal guard missing fields. FORWARD-READ RULE (fixed now, before any forward outcome): a point counts
   toward the 1,000 only if logged_at - decision_ts <= 5 minutes (the 14 points of 2026-12-02 logged at 16:52 after a restart do not count);
   points are de-duplicated on decision_ts; RTH and Globex reported separately.
+- 2026-12-02 ~18:40 Opus xhigh review (user-requested; scratch/opus_review/opus_review_20261202.md B1), BEFORE any forward outcome:
+  the 1,000-point read (~40 sessions = 8 five-day blocks) had ~46% power and an unreliable bootstrap. REPLACED: ONE forward read at
+  >= 120 completed sessions with qualifying points (logged within 5 minutes), statistic = the per-SESSION mean Brier gain (A frozen minus
+  B frozen), one-sided t-test on session means, its size checked by a synthetic calibration first (cv-120: null data built from the
+  frozen model's own probabilities, rejection rate at alpha 0.05 must fall inside its binomial band); power ~85% at the historical gain.
+  RTH and Globex reported separately. Qualifier for the card (already stated in the modal): ~87% of the T1 gain comes from any size
+  forecast (A_base vs A), and the nearer-edge share is mostly geometry (points fire near an edge), not direction.
