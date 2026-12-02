@@ -500,6 +500,11 @@ def main():
     if a.run_screen:
         df = EV.build_short_features()
         daily = EV.build_daily_tells(df)
+        # outcome-blind arm specs BEFORE the looks: a crash here must not cost a logged look (Claude audit of J189, as J187 note 2)
+        scr_specs, _ = build_window_arm_specs(df, daily, EV.SCREEN_START, EV.SCREEN_END, EV.PRIMARY_P_ARMS,
+                                              g_jk=OUTC.G_PRIMARY, min_plc_k=60)
+        t5_specs, _ = build_window_arm_specs(df, daily, EV.T5_SCREEN_START, EV.T5_SCREEN_END, EV.T5_FAMILY_ARMS,
+                                             g_jk=OUTC.G_T5, min_plc_k=20)
         look_p = guard_and_log_one_shot_look(
             i_am_claude=a.i_am_claude, prereg_path=a.prereg, family=LOOK_FAMILY,
             data_window=f'{EV.SCREEN_START}..{EV.SCREEN_END}', ref=REF_SCREEN,
@@ -511,10 +516,6 @@ def main():
             tests=len(EV.T5_FAMILY_ARMS), label='Row 246 Look 1 Screen (T5_0DTE_hi, m=1)',
         )
         nq_scr = OUTC.load_adjusted_instrument('NQ', end_date=EV.SCREEN_END)
-        scr_specs, _ = build_window_arm_specs(df, daily, EV.SCREEN_START, EV.SCREEN_END, EV.PRIMARY_P_ARMS,
-                                              g_jk=OUTC.G_PRIMARY, min_plc_k=60)
-        t5_specs, _ = build_window_arm_specs(df, daily, EV.T5_SCREEN_START, EV.T5_SCREEN_END, EV.T5_FAMILY_ARMS,
-                                             g_jk=OUTC.G_T5, min_plc_k=20)
         y_scr = _compute_real_arm_outcomes(scr_specs, nq_scr, EV.SCREEN_END)
         y_t5 = _compute_real_arm_outcomes(t5_specs, nq_scr, EV.T5_SCREEN_END)
         r_p, surv_p = score_screen_family(scr_specs, y_scr)
@@ -551,27 +552,27 @@ def main():
         out_res = {}
 
         if surv_p:
+            cnf_specs, _ = build_window_arm_specs(df, daily, EV.CONFIRM_START, EV.CONFIRM_END, surv_p,   # outcome-blind, before the look (Claude audit)
+                                                  g_jk=OUTC.G_PRIMARY, min_plc_k=60)
             look_p = guard_and_log_one_shot_look(
                 i_am_claude=a.i_am_claude, prereg_path=a.prereg, family=LOOK_FAMILY,
                 data_window=f'{EV.CONFIRM_START}..{EV.CONFIRM_END}', ref=REF_CONFIRM,
                 tests=len(surv_p), label='Row 246 Look 2 Confirm (P survivors)', sealed=True,
                 extra_notes={'survivors': surv_p},
             )
-            cnf_specs, _ = build_window_arm_specs(df, daily, EV.CONFIRM_START, EV.CONFIRM_END, surv_p,
-                                                  g_jk=OUTC.G_PRIMARY, min_plc_k=60)
             y_cnf = _compute_real_arm_outcomes(cnf_specs, nq_all, EV.CONFIRM_END)
             r_p, prov_p = score_confirm_family(cnf_specs, y_cnf, surv_p)
             out_res['P'] = {'rows': r_p, 'proven': prov_p, 'look': look_p}
 
         if surv_t5:
+            t5_specs, _ = build_window_arm_specs(df, daily, EV.T5_CONFIRM_START, EV.T5_CONFIRM_END, surv_t5,   # outcome-blind, before the look (Claude audit)
+                                                 g_jk=OUTC.G_T5, min_plc_k=20)
             look_t5 = guard_and_log_one_shot_look(
                 i_am_claude=a.i_am_claude, prereg_path=a.prereg, family=LOOK_FAMILY,
                 data_window=f'{EV.T5_CONFIRM_START}..{EV.T5_CONFIRM_END}', ref=f'{REF_CONFIRM}_t5',
                 tests=len(surv_t5), label='Row 246 Look 2 Confirm (T5 survivor)', sealed=True,
                 extra_notes={'survivors': surv_t5},
             )
-            t5_specs, _ = build_window_arm_specs(df, daily, EV.T5_CONFIRM_START, EV.T5_CONFIRM_END, surv_t5,
-                                                 g_jk=OUTC.G_T5, min_plc_k=20)
             y_t5 = _compute_real_arm_outcomes(t5_specs, nq_all, EV.T5_CONFIRM_END)
             r_t5, prov_t5 = score_confirm_family(t5_specs, y_t5, surv_t5)
             out_res['T5'] = {'rows': r_t5, 'proven': prov_t5, 'look': look_t5}
