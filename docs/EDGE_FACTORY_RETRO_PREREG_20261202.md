@@ -93,3 +93,21 @@ For every arm, on both windows: episodes ridden, hit rate of entries, median ent
 3. The calibration gate (section 4) passes as a separate command before look 1.
 4. Final check before look 1: Claude audit plus a Hydrogen High review-only pass of the build and this file (user 2026-12-02: Opus extra on hold).
 5. Register row 245, claim and register next-test lines at registration (co-023).
+
+## 8. Amendment A (2026-12-02, before freeze; the user: "you're comparing it to my setups that aren't doing well and not against the overall market direction?")
+Beating S2 alone is too low a bar: S2 runs on setups that are losing, so a rule could "beat" it just by trading less of a losing thing,
+and NQ rose in most of 2016-2026, so a rule could look smart just by leaning long. Binding additions (supersede section 4 where they conflict):
+- A1. Absolute P&L: a PASS (screen and confirmation) also needs the arm's OWN total P&L > 0 after costs, with its own one-sided jackknife
+  p < 0.05. Cutting losses relative to S2 without making money is reported as "loss reducer", never as edge.
+- A2. Market-direction benchmarks, scored in the same pass (hr-041). Arms 1-17 must also beat each of these (paired daily difference,
+  same jackknife, one-sided p < 0.05 at the confirmation; reported at the screen):
+  - B_TREND: take only the fires on the side of NQ's prior-day direction (yesterday up = longs only).
+  - B_HTF: take only the fires on the side of NQ's 20-day trend.
+  - B_LONG_ONLY: take only long fires (the "NQ mostly went up" benchmark).
+  - B_NQ: hold 1 MNQ in the direction of the rule's net bias for the session, no setups (pure market beta). For veto arms with no bias,
+    B_NQ = long 1 MNQ for the session.
+- A3. Arms 18-19 (direct direction calls): the day score is (hit - base rate), where the base rate is the trailing 250-session share of
+  asymmetry signs matching the naive call (yesterday's sign persists), computed causally. A PASS must beat naive persistence and the
+  up-day base rate, not 50%.
+- A4. Every report shows, side by side: the arm, S2, always-on, B_TREND, B_HTF, B_LONG_ONLY, B_NQ, so the reader sees whether the rule
+  adds anything beyond following the market.
