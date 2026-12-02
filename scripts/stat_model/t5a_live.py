@@ -845,7 +845,10 @@ def live(port, out_path, data_dir):
                     payload, evd = day.evaluate(session, t_sec, es_today=es_b, zn_today=zn_b, vx_today=vx_b)
                     atomic_write_json(out_path, payload)
                     if payload.get('events') and getattr(day, 'brk', None) is not None and day.brk.m:
-                        BREAK_LOG.append(d, payload['events'], day.brk.m.get('fit_through'))
+                        try:
+                            BREAK_LOG.append(d, payload['events'], day.brk.m.get('fit_through'))
+                        except Exception as e:      # the forward log must never stop the 2h forecast
+                            log('break log append failed', repr(e)[:200])
                     STATUS.update(
                         ok=payload['state'] in ('OK', 'NO_EVENT_YET'),
                         state=payload['state'], last_t=t_sec,

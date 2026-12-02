@@ -70,6 +70,13 @@ class BreakScorer:
         return float(1.0 / (1.0 + math.exp(-(mm['intercept'] + float(np.dot(mm['coef'], z))))))
 
     def score(self, bar_ts, decision_ts, close, adr20, forecast_log, st_today):
+        """Never raises: a failure here must not take down the 2h forecast it rides on."""
+        try:
+            return self._score(bar_ts, decision_ts, close, adr20, forecast_log, st_today)
+        except Exception as e:
+            return dict(p=None, reason=f'break error: {e.__class__.__name__}: {str(e)[:120]}')
+
+    def _score(self, bar_ts, decision_ts, close, adr20, forecast_log, st_today):
         """st_today: today's 1-minute bars (start-stamped, tz-aware index, high / low columns)."""
         if self.reason:
             return dict(p=None, reason=self.reason)
