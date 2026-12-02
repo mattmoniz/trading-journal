@@ -28,13 +28,28 @@ MONTH_CODE = {'H': 3, 'M': 6, 'U': 9, 'Z': 12}
 
 def expiry_key(contract, root):
     code = contract[len(root)]
-    yy = int(contract[len(root) + 1:])
+    yy = int(contract[len(root) + 1:len(root) + 3])
     return (2000 + yy, MONTH_CODE[code])
+
+
+def _is_root_contract_file(fname, root):
+    if not fname.endswith('.parquet'):
+        return False
+    stem = fname[:-8]
+    if not stem.startswith(root) or len(stem) < len(root) + 3:
+        return False
+    if stem[len(root)] not in MONTH_CODE:
+        return False
+    rest = stem[len(root) + 1:]
+    if rest.isdigit():
+        return True
+    # Allow ICE / exchange suffix (e.g. DXZ16_FUT_ICE.parquet or DXZ16-ICE.parquet)
+    return len(rest) > 2 and rest[:2].isdigit() and rest[2] in ('_', '-')
 
 
 def load_root(root):
     files = sorted(f for f in glob.glob(os.path.join(BARS, f'{root}*.parquet'))
-                   if os.path.basename(f)[len(root)] in MONTH_CODE and os.path.basename(f)[len(root) + 1:-8].isdigit())
+                   if _is_root_contract_file(os.path.basename(f), root))
     frames = []
     for f in files:
         df = pd.read_parquet(f, columns=['contract', 'open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume', 'trades'])

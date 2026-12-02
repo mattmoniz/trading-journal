@@ -10,7 +10,7 @@
 //                            stop-first, 240-bar or session-end MTM exit, $2/pt - $2 RT).
 //
 // Usage:
-//   node scripts/edge_factory/sim_universe.mjs --in <bars.jsonl> --out <fires.jsonl> [--detect-only | --resolve]
+//   node scripts/edge_factory/sim_universe.mjs --in <bars.jsonl> --out <fires.jsonl> [--detect-only | --resolve] [--exclude-coil-surge]
 
 import fs from 'fs';
 import readline from 'readline';
@@ -260,7 +260,7 @@ function stddev(vals) {
   return Math.sqrt(v);
 }
 
-export function runSimUniverse(sessions, { resolveOutcomes = false, minHistoryDays = 20 } = {}) {
+export function runSimUniverse(sessions, { resolveOutcomes = false, minHistoryDays = 20, excludeCoilSurge = false } = {}) {
   const dates = [];
   const barsByDate = new Map();
   const metaByDate = new Map();
@@ -283,20 +283,33 @@ export function runSimUniverse(sessions, { resolveOutcomes = false, minHistoryDa
   }
   dates.sort();
 
-  // Rolling NL30 (prior 29 + today) and causal 30-session VWAP std (strictly prior sessions)
+  // Causal rolling NL30 (strictly prior 30 sessions) and causal 30-session VWAP std (strictly prior sessions)
   const nl30ByDate = new Map();
   const vwapStdByDate = new Map();
+  const vwapStdFallbackByDate = new Map();
   const scoreRing = [];
   const cvRing = [];
+  const priorVwapStdOver10 = [];
+  let priorVwapStdSum = 0;
   for (const d of dates) {
+    nl30ByDate.set(d, scoreRing.reduce((a, b) => a + b, 0));
     const acd = acdByDate.get(d);
     scoreRing.push(acd.daily_score);
     if (scoreRing.length > 30) scoreRing.shift();
-    nl30ByDate.set(d, scoreRing.reduce((a, b) => a + b, 0));
 
+    vwapStdFallbackByDate.set(
+      d,
+      priorVwapStdOver10.length >= 10 ? priorVwapStdSum / priorVwapStdOver10.length : 130,
+    );
     if (cvRing.length >= 10) {
       const sd = stddev(cvRing);
-      if (sd != null) vwapStdByDate.set(d, sd);
+      if (sd != null) {
+        vwapStdByDate.set(d, sd);
+        if (sd > 10) {
+          priorVwapStdOver10.push(sd);
+          priorVwapStdSum += sd;
+        }
+      }
     }
     const dvl = dvlByDate.get(d);
     if (dvl && Number.isFinite(dvl.close_vs_vwap)) {
@@ -304,10 +317,6 @@ export function runSimUniverse(sessions, { resolveOutcomes = false, minHistoryDa
       if (cvRing.length > 30) cvRing.shift();
     }
   }
-  const vwapStdVals = [...vwapStdByDate.values()].filter(v => v > 10);
-  const vwapStdFallback = vwapStdVals.length >= 10
-    ? vwapStdVals.reduce((a, b) => a + b, 0) / vwapStdVals.length
-    : 130;
 
   // Reuse backtest_unified.js level builders
   const bracketByDate = buildBracketLevels(dates, barsByDate);
@@ -410,6 +419,7 @@ export function runSimUniverse(sessions, { resolveOutcomes = false, minHistoryDa
     const nl30 = nl30ByDate.get(date) || 0;
     const isMonday = new Date(date + 'T12:00:00').getDay() === 1;
     const vwapStd = vwapStdByDate.get(date);
+    const vwapStdFallback = vwapStdFallbackByDate.get(date) ?? 130;
 
     const tagged = [
       ...detectLevelFades(bars, fadeLevels, isMonday).map(f => ({ ...f, detector: 'detectLevelFades' })),
@@ -422,7 +432,7 @@ export function runSimUniverse(sessions, { resolveOutcomes = false, minHistoryDa
       ...detectStopSweep(bars, { pdPOC, pdVAH, pdVAL, orH, orL, ...fpLevels }).map(f => ({
         ...f, type: f.type === 'STOP_SWEEP_LONG' ? 'STOP_SWEEP_RAW_LONG' : 'STOP_SWEEP_RAW_SHORT', detector: 'detectStopSweep',
       })),
-      ...detectCoilSurge(bars).map(f => ({ ...f, detector: 'detectCoilSurge' })),
+      ...(excludeCoilSurge ? [] : detectCoilSurge(bars).map(f => ({ ...f, detector: 'detectCoilSurge' }))),
       ...detectRsiDiv(bars).map(f => ({ ...f, detector: 'detectRsiDiv' })),
     ];
 
@@ -465,8 +475,9 @@ async function main() {
   const inPath = getArg('--in');
   const outPath = getArg('--out');
   const resolveOutcomes = args.includes('--resolve') && !args.includes('--detect-only');
+  const excludeCoilSurge = args.includes('--exclude-coil-surge');
   if (!inPath || !outPath) {
-    console.error('Usage: node scripts/edge_factory/sim_universe.mjs --in <bars.jsonl> --out <fires.jsonl> [--detect-only | --resolve]');
+    console.error('Usage: node scripts/edge_factory/sim_universe.mjs --in <bars.jsonl> --out <fires.jsonl> [--detect-only | --resolve] [--exclude-coil-surge]');
     process.exit(2);
   }
   const sessions = [];
@@ -474,7 +485,7 @@ async function main() {
   for await (const line of rl) {
     if (line.trim()) sessions.push(JSON.parse(line));
   }
-  const fires = runSimUniverse(sessions, { resolveOutcomes });
+  const fires = runSimUniverse(sessions, { resolveOutcomes, excludeCoilSurge });
   const fh = fs.createWriteStream(outPath, { encoding: 'utf-8' });
   for (const f of fires) fh.write(JSON.stringify(f) + '\n');
   await new Promise((res) => fh.end(res));
@@ -482,6 +493,7 @@ async function main() {
     sessions: sessions.length,
     fires: fires.length,
     resolve_outcomes: resolveOutcomes,
+    exclude_coil_surge: excludeCoilSurge,
     coverage_spec: DETECTOR_COVERAGE_SPEC,
     unsimulated_live_families: UNSIMULATED_LIVE_FAMILIES,
   }));
