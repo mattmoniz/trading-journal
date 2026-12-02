@@ -189,7 +189,7 @@ def min_to_halt(ev, root):
     end (17:00 ET, or the early close from halt_calendar_<root>.csv)."""
     import halt_calendar as HC
     cal = pd.read_csv(os.path.join(FB.SM, f'halt_calendar_{root}.csv'))
-    end = cal[cal.kind != 'DAILY_1615_HALT'].set_index('trade_date').last_bar_or_halt_et
+    end = cal[cal.kind.isin(['SESSION_END', 'EARLY_CLOSE'])].set_index('trade_date').last_bar_or_halt_et   # an unscheduled short session is not known in advance (M1)
     et = pd.to_datetime(ev.decision_ts, utc=True).dt.tz_convert('America/New_York')
     m = (et.dt.hour * 60 + et.dt.minute).to_numpy()
     td = ev.trade_date.dt.strftime('%Y-%m-%d')

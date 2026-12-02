@@ -16,7 +16,11 @@ import numpy as np
 import pandas as pd
 
 ET = zoneinfo.ZoneInfo('America/New_York')
-OLD_HALT_END = datetime.date(2021, 6, 28)            # first trade date WITHOUT the 16:15-16:30 halt
+OLD_HALT_END = datetime.date(2021, 6, 28)
+# Opus J164 M1: a session ending early is a SCHEDULED close only at the exchange's published early-close times (last 1-minute bar start):
+# 12:59 / 13:00 / 13:14 ET holiday closes, 09:14 ET (Good Friday NFP mornings), 09:29 ET (national days of mourning 2018-12-05, 2025-01-09).
+# Any other early end (an outage, or today's incomplete bar file) is SHORT_UNSCHEDULED: not a halt the market announced in advance.
+SCHEDULED_EARLY_LAST_BAR = {'12:59', '13:00', '13:14', '09:14', '09:29'}            # first trade date WITHOUT the 16:15-16:30 halt
 SM = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'scratch', 'stat_model')
 
 
@@ -67,7 +71,8 @@ def write(root):
                 anomalies.append((str(d), inside))
             if (g.m >= 990).any() and (g.m < 975).any():
                 rows.append((str(d), '16:15', 'DAILY_1615_HALT'))
-        rows.append((str(d), last_et, 'SESSION_END' if last >= 16 * 60 + 58 else 'EARLY_CLOSE'))
+        kind = 'SESSION_END' if last >= 16 * 60 + 58 else ('EARLY_CLOSE' if last_et in SCHEDULED_EARLY_LAST_BAR else 'SHORT_UNSCHEDULED')
+        rows.append((str(d), last_et, kind))
     out = pd.DataFrame(rows, columns=['trade_date', 'last_bar_or_halt_et', 'kind'])
     out.to_csv(os.path.join(SM, f'halt_calendar_{root}.csv'), index=False)
     n1615 = (out.kind == 'DAILY_1615_HALT').sum()
