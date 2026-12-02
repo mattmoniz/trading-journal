@@ -1010,8 +1010,11 @@ def run_placebo_screen(
     veto_base='S2',
     full_session=False,
     all_days_override=None,
+    screen_end=None,
 ):
-    """Circular-shift placebo on mean_d per B4 (200 shifts in [60, N-60])."""
+    """Circular-shift placebo on mean_d per B4 (200 shifts in [60, N-60]). screen_end: the screen's own end (default SCREEN_END, the
+    simulated universe's; the order-flow pipeline check runs on 2023-2025 and got 0 placebo days from the hard-coded end, 2026-12-02)."""
+    screen_end = screen_end or SCREEN_END
     all_days = sorted(all_days_override) if all_days_override is not None else sorted(fires_df['eff_session_date'].astype(str).unique().tolist())
     pnls = fires_df['pnl'].to_numpy(float) if len(fires_df) else np.empty(0, dtype=float)
     dirs = fires_df['direction'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
@@ -1029,7 +1032,7 @@ def run_placebo_screen(
     # Group arms by screen_start so shifts are generated deterministically per screen calendar
     windows = sorted(set(a.get('screen_start', SCREEN_START) for a in arms))
     for w_start in windows:
-        w_days = [d for d in all_days if w_start <= d <= SCREEN_END]
+        w_days = [d for d in all_days if w_start <= d <= screen_end]
         n_w = len(w_days)
         if n_w < 130:
             # Too short for [60, N-60] (synthetic small tests): scale bounds gracefully
@@ -1593,7 +1596,7 @@ def run_screen(
         masks_bundle['s2_mask'], masks_bundle['arm_logs'],
         f2t_series_by_arm=f2t_series, n_shifts=n_placebo, seed=plc_seed,
         veto_style_only=veto_style_only, veto_base=veto_base, full_session=is_of,
-        all_days_override=all_days,
+        all_days_override=all_days, screen_end=screen_end,
     )
 
     scr_all_days = [d for d in all_days if d <= screen_end]
