@@ -52,3 +52,17 @@ until their own unblinding (their outcomes are left out of this read, and they a
   trade-prevention gates are one family), with the user's go.
 - **Null:** keep logging (the cost is nil). State the detectable size at the read N.
 - **Tagging broken** (coverage < 90 % of fires): fix it first. That is not a finding.
+
+## 4. Amendments (appended 2026-12-01 23:12 EST, before any fire is tagged; Opus xhigh, row-239 critique, section "ROW 240 vs ROW 239"; BINDING)
+- R1. The forecast model for a window with no walk-forward rows (2027, 2028) is accepted only if refitting the latest window that has rows
+  reproduces them to < 1e-9; otherwise fail closed. Forecasts must not stop at the 2026-12-14 retrain.
+- R2. ONE pct60, owned by the shared log `<root>_t5a_forecast.parquet` (row 239 section 9 A): as-of forecasts, each computed once by the
+  window model in force that day (history = t5a_preds_<root> pred_model, never re-predicted by a later model). The tagger reads pct60 from
+  the log; it never recomputes it.
+- R3. Missing tags carry separate reason codes: structural (15:00-16:59 and 18:00-18:29 ET, where the forecast cannot exist) vs data.
+  Coverage (the < 90 % "tagging broken" rule) is measured only over minutes where a forecast can exist.
+- R4. The PRIMARY (top-half minus bottom-half pct60) is STRATIFIED by session: computed within RTH and within Globex separately and combined
+  as the fire-weighted mean of the two within-session differences (same day-block bootstrap). The pooled split is reported only.
+- R5. This read never changes rows 237 or 239 (rule, timing, kill, next steps), and no v3 or gate promotion follows from it (cv-006).
+- R6 / R7. Reported: the forecast's own forward skill (relative MSE and DM-HAC 20 vs the strong baseline) and results by event age
+  (age_min tercile).

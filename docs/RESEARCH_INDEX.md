@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-303 documents · 657 looks since 2026-10-25 · 1715 claims since 2026-10-25
+303 documents · 664 looks since 2026-10-25 · 1715 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1632,7 +1632,7 @@ Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (regi
 
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
-- Looks (1): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01)
+- Looks (3): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
@@ -1648,12 +1648,12 @@ Pre-registration: six next tests for the Statistical Edge Model (written 2026-12
 
 ## STAT_MODEL_V3_ALL_HOURS_PREREG_20261201
 DRAFT pre-registration: Statistical Edge Model v3, ONE all-hours model (written 2026-12-01 ~13:30 ET, before any v3 outcome exists)
-- Looks (22): #690 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #691 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #692 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #693 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #694 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #695 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #696 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #697 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #698 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #699 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #701 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #702 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #704 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #705 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #706 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #707 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #708 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #709 stat_edge_model_v3_20261201 (EXPLORE, 2 tests, 2026-12-01); #710 stat_edge_model_v3_20261201 (EXPLORE, 1 tests, 2026-12-01); #711 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #712 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #713 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01)
+- Looks (26): #690 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #691 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #692 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #693 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #694 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #695 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #696 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #697 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #698 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #699 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #701 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #702 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #704 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #705 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #706 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #707 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #708 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #709 stat_edge_model_v3_20261201 (EXPLORE, 2 tests, 2026-12-01); #710 stat_edge_model_v3_20261201 (EXPLORE, 1 tests, 2026-12-01); #711 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #712 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #713 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #717 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #718 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #719 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01); #720 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_V3_SIZE_GATE_FORWARD_PREREG_20261201
 Statistical Edge Model v3 gated by the Move-Size Forecast: FORWARD-ONLY test (register row 239)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #716 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
