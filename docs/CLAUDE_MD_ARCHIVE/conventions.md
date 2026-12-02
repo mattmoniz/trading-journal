@@ -742,6 +742,17 @@ Honesty conventions already on that page and to be kept: label MODEL P&L versus 
 
 Incident 2026-11-03: the flip time-of-day wrapper (`flip_time_sealed.mjs`) spends the sealed look between phase 1 and phase 2. After a code amendment I ran the explore regression check and the sealed run in ONE chained command; a bug I had just introduced (a comment swallowed the `rng` setup on the same line) crashed phase 2 in the regression check, yet the sealed run still went ahead, spent the one-time look (ledger 131) and then crashed too. No outcome was read before the crash, so the look was completed on the saved rows without changing any rule, but the sealed look was exposed to a trivial bug. How to apply: after ANY edit to a sealed-look script, run its phase 2 end-to-end on the explore window (or synthetic rows) and read the full output BEFORE the spend, as a separate command that must have passed; never chain the check and the sealed run; never put a comment in the middle of a line when replacing text with a script; prefer making the wrapper itself run the explore-check first and abort the spend if it fails.
 
+Addendum 2026-12-02 (row 248, look 784): the pipeline check must run in the SAME environment as the look. It ran in the main checkout, and the
+look ran from a clean `git worktree` of the frozen commit. The worktree had no gitignored `scratch/` inputs
+(`scratch/contract_by_date_20261020.json`, read at import by `extract_cells_20261020.py`), so the look was logged and then crashed before any
+outcome. Annotating that row ABORTED_BEFORE_OUTCOME needed the user's approval (the classifier blocks ledger edits). Recipe:
+- create the worktree;
+- symlink `.env` / `node_modules`;
+- symlink every missing `scratch/` entry recursively (a tracked `scratch/` subdir exists in the worktree, so link INSIDE it, not over it), keeping
+  the output dir a real directory;
+- run the pipeline check FROM the worktree;
+- then the look as its own command.
+
 <a id="cv-112"></a>
 
 - **A page/dev-server edit goes live instantly but the API only after a restart: every new summary field a page reads must tolerate being absent; test against the RUNNING server. (cv-112)**
