@@ -1,8 +1,8 @@
 # Edge Factory 10-year retro test: pre-registration (row 245)
 
-Status: DRAFT (Hydrogen High critique pending; nothing has been run on outcomes)
+Status: FROZEN 2026-12-02 (after J179 critique, J180 build, J181 final review + fixes; nothing has been run on outcomes)
 Date: 2026-12-02
-Design: docs/EDGE_FACTORY_DESIGN_20261202.md (row 244), precedence 10 > 9 > 8 > 1-7. Build: J178 (merge 2d657722).
+Design: docs/EDGE_FACTORY_DESIGN_20261202.md (row 244), precedence 10 > 9 > 8 > 1-7. Build: J178 (merge 2d657722) + J180 (merge 64bcdd23) + J181 fixes (577607f3).
 User intent (verbatim): "I don't want to invest 60 to 120 days if there's no proven effect ... if there is a proven effect, we can ride it
 right into the current live market from its history". "a one-month edge ... as long as we know when to stop and we do a statistically".
 
@@ -172,3 +172,19 @@ nl30 uses today's end-of-day score (sim_universe 295/410). All confirmed. Adopte
   A screen null therefore rules out effects of roughly $20/day or more on this simulated universe, not smaller ones.
 - Run location: the ledgered looks need a clean git tree; main's working tree always carries nightly outputs, so both looks run from a
   fresh worktree of the FROZEN commit, with read-only data inputs symlinked (no edits to main's files).
+
+## 12. Amendment E: J181 final review fixes (2026-12-02 ~10:30 EST; FREEZE point; no outcomes seen)
+J181 (Hydrogen High, read-only, standing in for the Opus check while it is on hold) returned FIX FIRST; all items fixed by Claude (577607f3),
+15 unit tests and --synthetic-check PASS after the edit:
+- F2T centring (B6): mu_asym_250 is taken over non-zero-asym sessions only, the same population y_t scores, so p0 x (p+ - p-) of NQ's
+  drift is no longer left uncentred.
+- F2T_GLX's both-directions check splits on Globex-session NQ moves (18:00-09:29 ET), never RTH moves (hr-002 / hr-039).
+- The s_lean conditional tag uses only htf_dir blocks decided at or before 09:30 ET that session (it took the 14:00 ET block; cv-118).
+  Descriptive only, never PASS.
+- fx_mode is passed explicitly (6E per Amendment C) to every F2 build; --include-coil-surge refuses to spend Look 1 or Look 2; the screen's
+  outcome calls see NQ bars <= 2022-12-31 only; the survivor manifest is written to reports/edge_factory_retro_survivors_20261202.json and
+  committed before Look 2.
+- Family C screen MDE uses N = 1,343 (2017-09-01 start): 0.071 sigma_d (Amendment D said 0.065 on N 1,570).
+- Noted, not changed: F2_ES_NQ_REL compares ES's time-based 4h return with NQ's 240-bar 4h return (NQ trades nearly every minute, so the
+  two agree closely); the Globex asymmetry threshold stays 0.50 x 23-hour ADR20 as built (fewer scored nights, lower power, stated).
+- Run: both looks run from a fresh worktree of this frozen commit (real scratch/ dir, read-only inputs and .env / node_modules symlinked).
