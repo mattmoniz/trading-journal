@@ -17,6 +17,8 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import t5a_break_inside as T  # noqa: E402
 
 PREREG = 'docs/JOIN_CONFIRMED_MOVE_PREREG_20261202.md'
+FAMILY = 'join_confirmed_move_20261202'
+SCRIPT = 'scripts/stat_model/next_tests/join_confirmed_move.py'
 OUT = T.OUT
 DISC = ('2021-01-01', '2024-12-31')
 HOLD_WIN = ('2025-01-01', '2026-11-30')
@@ -42,6 +44,8 @@ def scheduled_ends(root):
             out[pd.Timestamp(d)] = (None, 930)
         elif t == '09:14':
             out[pd.Timestamp(d)] = (None, 915)
+        elif t == '09:29':
+            out[pd.Timestamp(d)] = (None, 930)            # closed at 09:30, no RTH (2025-01-09 National Day of Mourning; J197)
     return out
 
 
@@ -124,12 +128,16 @@ def point_probs(pop_pts, st_hl, frozen_before=None):
     return p, base
 
 
-def simulate(t, st, root, mode, side_override=None):
+def group_bars(st):
+    return {k: v for k, v in st.groupby(['trade_date', 'contract', 'part'], sort=False)}
+
+
+def simulate(t, st, root, mode, side_override=None, grp=None):
     """Entry next bar open + slip against; stop entry -/+ round_to_tick(STOP_K x pred_pts) (>= 1 tick), active from the entry bar; a later
     bar opening beyond it fills at the open (cv-030); else the close of the bar HOLD minutes after entry; else the scheduled part end's
     last bar. Returns (net $, points, exit kind)."""
     usd, pts, how = np.full(len(t), np.nan), np.full(len(t), np.nan), np.empty(len(t), dtype=object)
-    grp = {k: v for k, v in st.groupby(['trade_date', 'contract', 'part'], sort=False)}
+    grp = grp if grp is not None else group_bars(st)
     for j, row in enumerate(t.itertuples(index=False)):
         b = grp[(row.trade_date, row.contract, row.part)]
         o, h, l, c = (b[k].to_numpy(float) for k in ('open', 'high', 'low', 'close'))
@@ -181,9 +189,10 @@ def evaluate(pop, st, root, window, rng, halves=True):
     W = np.asarray((pd.DatetimeIndex(pop.trade_date) >= window[0]) & (pd.DatetimeIndex(pop.trade_date) <= window[1]))
     for part in ('RTH', 'GLOBEX'):
         t = pop[W & (pop.part == part).to_numpy()].reset_index(drop=True)
-        usd, pts, how = simulate(t, st, root, 'REALISTIC')
-        usd_s, _, _ = simulate(t, st, root, 'STRESS')
-        plac = np.array([simulate(t, st, root, 'REALISTIC', side_override=rng.choice([-1, 1], size=len(t)))[0] for _ in range(N_PLACEBO)])
+        gb = group_bars(st[st.part == part])
+        usd, pts, how = simulate(t, st, root, 'REALISTIC', grp=gb)
+        usd_s, _, _ = simulate(t, st, root, 'STRESS', grp=gb)
+        plac = np.array([simulate(t, st, root, 'REALISTIC', side_override=rng.choice([-1, 1], size=len(t)), grp=gb)[0] for _ in range(N_PLACEBO)])
         G = gates(t)
         td = pd.DatetimeIndex(t.trade_date)
         madr = float(np.median(t.adr20))
@@ -261,7 +270,8 @@ def main():
         surv = [k for k in TESTS if prev['NQ'][k].get('SURVIVOR')]
         if not surv:
             sys.exit('no discovery survivor: no hold-out run')
-        look = T.log_look(tests=len(surv), label=f'row 250 hold-out {surv} (model B frozen < 2025)', window=f'{HOLD_WIN[0]}..{HOLD_WIN[1]} NQ')
+        look = T.log_look(tests=len(surv), label=f'row 250 hold-out {surv} (model B frozen < 2025)', window=f'{HOLD_WIN[0]}..{HOLD_WIN[1]} NQ',
+                          family=FAMILY, script=SCRIPT, prereg=PREREG)
         pop = with_probs(data['NQ'], frozen_before='2025')
         res = evaluate(pop, data['NQ']['st'], 'NQ', (pd.Timestamp(HOLD_WIN[0]), pd.Timestamp(HOLD_WIN[1])), rng, halves=False)
         prev['holdout'] = dict(look=look, results={k: dict(**res[k], HOLDS_OUT=bool(res[k].get('n', 0) and res[k]['mean_usd'] > 0 and res[k]['p'] < 0.05
@@ -273,7 +283,7 @@ def main():
         print(json.dumps(prev['holdout'], indent=1, default=float))
         return
     look = T.log_look(tests=6, label='row 250 join-confirmed-move discovery (F1 / F2 / F12 x RTH / GLOBEX)',
-                      window=f'{DISC[0]}..{DISC[1]} NQ (primary) + ES (replication)')
+                      window=f'{DISC[0]}..{DISC[1]} NQ (primary) + ES (replication)', family=FAMILY, script=SCRIPT, prereg=PREREG)
     print('look', look, flush=True)
     res = {'look': look, 'prereg': PREREG}
     for r in ('NQ', 'ES'):

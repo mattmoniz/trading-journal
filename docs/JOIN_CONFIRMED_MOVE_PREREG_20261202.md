@@ -88,3 +88,6 @@ build -> FREEZE -> ONE discovery look.
   part ends from the halt calendar, CME-holiday / Good-Friday days have no RTH part; R = pre-break range; one base population, F arms gate
   U's first break (paired TAKE / SKIP); STRESS 3 / 4 ticks; stop rounded to tick; ES at MES $5 / pt; placebo p95 is a pass gate (and on
   ES); MDE 2.97 x SE in $ and ADR20; age-0 and 10:00-bar splits; verdict names (HOLDS OUT vs forward CONFIRMED).
+- 2026-12-02 J197 (review-only pass of the build, FIX, applied): looks filed under this row's own family / script / prereg (they would have
+  gone to row 249's family); 2025-01-09 (closed 09:30, 09:29 EARLY_CLOSE row) has no RTH part; bars grouped once per part for the
+  simulator (no numerical change; synthetic checks identical). Freeze waits for the user-requested Opus xhigh review of the day.

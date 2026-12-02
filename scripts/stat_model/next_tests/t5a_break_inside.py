@@ -148,9 +148,9 @@ def block_boot(gain, dates, rng):
     return float(gain.mean()), float((means <= 0).mean()), [float(np.quantile(means, 0.05)), float(np.quantile(means, 0.95))], float(means.std(ddof=1))
 
 
-def log_look(tests=3, label='row 249 break-or-inside T1-T3', window='2020-2026 v3 T5A walk-forward OOS points, NQ (primary) + ES (replication)'):
-    o = dict(family=FAMILY, dataWindow=window, kind='EXPLORE', tests=tests,
-             label=label, script='scripts/stat_model/next_tests/t5a_break_inside.py', prereg=PREREG)
+def log_look(tests=3, label='row 249 break-or-inside T1-T3', window='2020-2026 v3 T5A walk-forward OOS points, NQ (primary) + ES (replication)',
+             family=FAMILY, script='scripts/stat_model/next_tests/t5a_break_inside.py', prereg=PREREG):
+    o = dict(family=family, dataWindow=window, kind='EXPLORE', tests=tests, label=label, script=script, prereg=prereg)
     r = subprocess.run(['node', os.path.join(ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(o)], capture_output=True, text=True, cwd=ROOT)
     if r.returncode != 0:
         sys.exit('LOOK NOT LOGGED: ' + r.stderr)
