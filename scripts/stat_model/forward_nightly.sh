@@ -1,8 +1,10 @@
 #!/bin/bash
-# Statistical Edge Model v2 NQ FORWARD SHADOW, nightly (prereg docs/STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130.md Revision 1 MF6). NO ORDERS, research only.
+# Statistical Edge Model v2/v3 + T5A FORWARD SHADOW & Setup Fire Tagger, nightly (prereg docs/STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130.md Revision 1 MF6,
+# docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md 7 F, docs/SETUP_FIRES_V3_T5A_TAG_PREREG_20261201.md). NO ORDERS, research only.
 # Runs after the RTH close (weekdays 16:20 ET, before msm-nightly at 17:15): refresh the 1-minute bars of every contract Sierra is still writing
-# (snapshot copies, never the live files in place), causal rolls, events, v2 bar features, the stat-model tick store for the last calendar days,
-# then score the completed Globex sessions (forward_shadow.py) and republish the Models > History card. On Dec 14 the forward model is retrained first.
+# (snapshot copies, never the live files in place), causal rolls, events, v2/v3 bar & htf features, the stat-model tick store for the last calendar days,
+# score the completed Globex sessions (forward_shadow.py) and republish the Models > History card, run v3 all-hours forward shadow (step 6),
+# and run T5A move-size forecast + watch-only setup fire tagging (step 7). On Dec 14 the forward models are retrained first.
 set -u -o pipefail
 cd /home/mmoniz/trading-journal
 PY="nice -n 10 scratch/.venv/bin/python"
@@ -52,5 +54,13 @@ if ls $SM/v3/forward/model_NQ_*_long.txt >/dev/null 2>&1; then
     [ -f "$SM/v3/forward/model_${R}_${W}_long.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model_v3.py --root $R || echo "v3 forward_model $R FAILED"
   done
   timeout 3600 $PY scripts/stat_model/forward_shadow_v3.py | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "v3 forward_shadow FAILED"
+fi
+# 7. T5A Move-Size Forecast (NQ + ES) + watch-only setup fire tagger (docs/SETUP_FIRES_V3_T5A_TAG_PREREG_20261201.md; NO ORDERS).
+if [ -f "$SM/v3/t5a_size_ES.json" ]; then
+  for R in NQ ES; do
+    [ -f "$SM/v3/forward/model_t5a_${R}_${W}.txt" ] || timeout 3600 $PY scripts/stat_model/forward_model_t5a.py --root $R || echo "t5a forward_model $R FAILED"
+    [ -f "$SM/v3/forward/model_t5a_${R}_${W}.txt" ] && timeout 3600 $PY scripts/stat_model/forward_size_t5a.py --root $R | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "t5a forward_size $R FAILED"
+  done
+  timeout 600 $PY scripts/stat_model/tag_setup_fires.py | grep -E "^\{" | cut -c1-400 || echo "t5a tag_setup_fires FAILED"
 fi
 echo "=== done $(date '+%T')"

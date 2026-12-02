@@ -94,6 +94,15 @@ def build(tag):
     card['costNote'], card['forwardNote'] = notes(T, reps)
     card['v2'] = v2_block()
     card['compare'] = compare_block(T)
+    tf_p = os.path.join(SM, 'v3', 'forward', 'setup_fire_tags_summary.json')
+    if os.path.exists(tf_p):
+        tf = json.load(open(tf_p))
+        n_tf, sh_tf = int(tf.get('fires') or 0), tf.get('tagged_share')
+        pct_str = f'{sh_tf * 100:.1f}%' if sh_tf is not None else 'n/a'
+        card['setupFireTags'] = {
+            'fires': n_tf, 'tagged': int(tf.get('tagged') or 0), 'taggedShare': sh_tf,
+            'line': f'Setup fires tagged: {n_tf} ({pct_str} covered)',
+        }
     return card
 
 
