@@ -98,7 +98,8 @@ def attach_points(bk, pts):
     bk = bk.sort_values('close_t').copy()
     bk['close_t'] = pd.DatetimeIndex(bk.close_t).as_unit('us')
     pts = pts.assign(decision_ts=pd.DatetimeIndex(pts.decision_ts).as_unit('us')).sort_values('decision_ts')
-    m = pd.merge_asof(bk, pts[['decision_ts', 'trade_date', 'part', 'pred_pts', 'p', 'base', 'adr20']], left_on='close_t', right_on='decision_ts',
+    cols = ['decision_ts', 'trade_date', 'part', 'pred_pts', 'p', 'base', 'adr20'] + (['size_hour_rank'] if 'size_hour_rank' in pts.columns else [])
+    m = pd.merge_asof(bk, pts[cols], left_on='close_t', right_on='decision_ts',
                       by=['trade_date', 'part'], direction='backward', tolerance=pd.Timedelta(minutes=MAX_AGE))
     m['age_min'] = (m.close_t - m.decision_ts).dt.total_seconds() / 60
     return m
@@ -188,8 +189,8 @@ def simulate(t, grp, root, ent, slip_ticks, side_override=None):
         sl = slip_ticks[row.part] * TICK
         d = row.side if side_override is None else side_override[j]
         k0 = int(np.searchsorted(b.index, e_ts, 'right')) - 1
-        if k0 < 0 or k0 >= len(b) or smin[k0] >= row.end_smin:
-            continue
+        if k0 < 0 or k0 >= len(b) or smin[k0] >= row.end_smin or not (b.index[k0] <= e_ts < b.index[k0] + pd.Timedelta(minutes=1)):
+            continue                                       # entry tick must fall inside a bar of this part (J198)
         entry = e_px + d * sl
         stop = entry - d * max(TICK, round(STOP_K * row.pred_pts / TICK) * TICK)
         last_ok = np.flatnonzero(smin < row.end_smin)
@@ -229,7 +230,7 @@ def terciles(t, u, col):
     if ok.sum() < 30:
         return None
     q = pd.qcut(x[ok], 3, labels=False, duplicates='drop')
-    return {int(k): dict(n=int((q == k).sum()), mean_usd=float(u[ok][q == k].mean()), x_mid=float(np.median(x[ok][q == k]))) for k in np.unique(q)}
+    return {'coverage': f'{int(ok.sum())}/{len(x)}', **{int(k): dict(n=int((q == k).sum()), mean_usd=float(u[ok][q == k].mean()), x_mid=float(np.median(x[ok][q == k]))) for k in np.unique(q)}}
 
 
 def evaluate(pop, st, root, window, rng, halves=True):
@@ -247,6 +248,9 @@ def evaluate(pop, st, root, window, rng, halves=True):
         usd_90, _, _ = simulate(t, gb, root, e90, SLIP['REALISTIC'])
         plac = np.array([simulate(t, gb, root, e12, SLIP['REALISTIC'], side_override=rng.choice([-1, 1], size=len(t)))[0] for _ in range(N_PLACEBO)])
         ok = np.isfinite(usd)
+        if not ok.any():
+            res[f'U_{part}'] = dict(n=0, no_entry=int(len(t)))
+            continue
         td = pd.DatetimeIndex(t.trade_date)
         mean, p, se = block_mean_p(usd, t.trade_date.to_numpy(), rng)
         madr = float(np.median(t.adr20))
@@ -258,10 +262,33 @@ def evaluate(pop, st, root, window, rng, halves=True):
                  placebo_mean=float(np.nanmean(plac)), per_year={str(y): float(np.nanmean(usd[td.year == y])) for y in sorted(set(td.year))},
                  halves=[float(np.nanmean(usd[np.asarray((td >= a) & (td <= b))])) for a, b in HALVES] if halves else None,
                  terciles={c: terciles(t, usd, c) for c in ('p_early', 'room_ratio', 'size_hour_rank')})
-        if part == 'RTH':
-            r['rth_2021_22'] = float(np.nanmean(usd[td.year <= 2022]))
+        if halves and part == 'RTH' and np.isfinite(usd[np.asarray(td.year <= 2022)]).any():
+            r['rth_2021_22'] = float(np.nanmean(usd[np.asarray(td.year <= 2022)]))
         res[f'U_{part}'] = r
     return res
+
+
+def causal_hour_rank(pts, hours):
+    """Percentile of pred_model among all EARLIER sessions' points in the same ET hour (expanding; same-day points never compared)."""
+    import bisect
+    out = np.full(len(pts), np.nan)
+    pm, td = pts.pred_model.to_numpy(float), pts.trade_date.to_numpy()
+    for h in np.unique(hours):
+        idx = np.flatnonzero(hours == h)
+        idx = idx[np.argsort(td[idx], kind='mergesort')]
+        hist = []
+        k = 0
+        while k < len(idx):
+            k2 = k
+            while k2 < len(idx) and td[idx[k2]] == td[idx[k]]:
+                k2 += 1
+            if len(hist) >= 20:
+                for j in idx[k:k2]:
+                    out[j] = bisect.bisect_left(hist, pm[j]) / len(hist)
+            for j in idx[k:k2]:
+                bisect.insort(hist, pm[j])
+            k = k2
+    return out
 
 
 def build(root):
@@ -271,7 +298,7 @@ def build(root):
     pts = pts.assign(pred_pts=np.exp(pts.pred_model.to_numpy(float)) * pts.adr20.to_numpy(float))
     et = pd.DatetimeIndex(pts.decision_ts).tz_convert('America/New_York')
     # descriptive (c): the size forecast ranked within its ET hour (relative to the usual for that time of day)
-    pts['size_hour_rank'] = pts.groupby(np.asarray(et.hour))['pred_model'].rank(pct=True).to_numpy()
+    pts['size_hour_rank'] = causal_hour_rank(pts, np.asarray(et.hour))    # vs PRIOR sessions of the same ET hour only (J198, hr-020)
     return dict(pts=pts, st_hl=st_hl, st=st, bk=breaks(st, root), bk_wick=None)
 
 
@@ -288,8 +315,6 @@ def with_probs(D, frozen_before=None):
                        right_on='decision_ts', by=['trade_date', 'part'], direction='backward', tolerance=pd.Timedelta(minutes=MAX_AGE))
     pop['p_early'] = em.set_index('index')['p'].reindex(pop.index).to_numpy()
     pop['room_ratio'] = (pop.exp_range - pop.R) / pop.pred_pts
-    sh = pts.assign(decision_ts=pd.DatetimeIndex(pts.decision_ts).as_unit('us')).set_index('decision_ts')['size_hour_rank']
-    pop['size_hour_rank'] = sh.reindex(pd.DatetimeIndex(pop.decision_ts).as_unit('us')).to_numpy()
     return pop
 
 

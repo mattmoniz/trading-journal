@@ -1,6 +1,6 @@
 # Join a confirmed move when there is room left: pre-registration (row 250)
 
-Status: DRAFT v3 2026-12-02 ~18:50 (J196 + J197 + the Opus xhigh redesign, section 11; SECTION 11 OVERRIDES sections 3-5 where they differ).
+Status: FROZEN v3 2026-12-02 (the commit that adds this line): J196 + J197 + Opus xhigh redesign (section 11, which OVERRIDES sections 3-5) + J198 fixes (section 12).
 No outcome of this rule computed or read.
 Freezes after the build review (section 9).
 Family: `join_confirmed_move_20261202`. Claim: `join_confirmed_move_20261202`.
@@ -117,3 +117,12 @@ user's "wait for the move to become apparent". 31% of RTH breaks were the 10:00 
 - Hold-out 2025-01..2026-11 as section 2 (EXPLORE, survivors only, frozen model; only matters for the descriptive terciles).
 - MDE stated in $ and ADR20 units; a null earns no co-025 credit unless MDE <= 0.015 ADR20.
 - Next: Hydrogen High review-only of the v3 build -> freeze -> ONE discovery look (tests = 2).
+
+## 12. J198 (review-only pass of the v3 build, FIX, applied before the look)
+- size_hour_rank made causal: percentile vs EARLIER sessions' points of the same ET hour only (expanding, >= 20 prior values; it had
+  ranked over all 2020-26 dates); carried through the point merge (no timestamp reindex).
+- Guards: a part with no entry ticks reports n = 0; rth_2021_22 only on discovery; the entry tick must fall inside a bar of the part.
+- Terciles record their coverage: Globex p_early exists for only ~16% (NQ) / ~19% (ES) of nights (most Globex breaks come right
+  after 18:30, before any point 30 minutes earlier); those terciles describe late-breaking nights only.
+- Re-checked: --dry counts identical (NQ 899 RTH / 1,002 Globex; ES 908 / 1,001); synthetic simulator cases identical; causal rank
+  unit test (no future dependence).
