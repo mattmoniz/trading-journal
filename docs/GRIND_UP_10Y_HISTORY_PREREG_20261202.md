@@ -95,3 +95,10 @@ Final gate: Claude's audit plus a Hydrogen High review-only pass on the build (O
   beside it (on explore they differ by 0.0006 U); Q2 S3 descriptive, Holm m = 2.
 - 2026-12-02 J187 (Hydrogen High review-only of the build, READY TO FREEZE): notes applied: S1 / S2 'pass' requires the primary pass
   ('pass_if_primary' keeps the unconditional reading), the VIX / VIX9D flags load before the ledger look, an unused variable removed.
+
+## 9. Result (look 776, 2026-12-02, run once from a clean worktree of 6335f586; scratch/grind_up/read_COUNTED_history.json)
+PRIMARY FAILS: +0.049 U (95% CI -0.118..+0.213, p 0.28), halves -0.084 / +0.172, +4.07 USD per entry; 1,563 entries / 804 sessions,
+price check 0.0. Section 6 outcome: the CI still includes 0.20 U (upper +0.213), so inconclusive at this power; stays a lead, the forward
+record decides; no Sim1 proposal. Reported: legacy baseline +0.050; quiet-matched +0.005; year-matched +0.042; 20-of-20 subset -0.011;
+half days excluded +0.046; 2016-2019 -0.064 vs 2020-2022 +0.167 (p 0.09); k = 1 quiet +0.078; S1 diff +0.08, S2 diff +0.09 (Holm 0.64
+each, no pass); S3 descriptive 1 stop in 804 active days. Claim grind_up_history_2016_2022_20261202.

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-310 documents · 716 looks since 2026-10-25 · 1719 claims since 2026-10-25
+310 documents · 718 looks since 2026-10-25 · 1720 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1678,7 +1678,7 @@ Edge Factory 10-year retro test: pre-registration (row 245)
 
 ## GRIND_UP_10Y_HISTORY_PREREG_20261202
 Grind-up on the never-read 2016-2022 history: pre-registration (row 247)
-- Looks (1): #773 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02)
+- Looks (3): #773 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02); #775 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02); #776 grind_up_history_20261202 (EXPLORE, 3 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
 ## SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202
