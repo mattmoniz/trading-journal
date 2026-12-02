@@ -24,6 +24,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import train_v3 as V3  # noqa: E402
 import forward_model as FM  # noqa: E402
+import forward_shadow as FS2  # noqa: E402
 import features_ticks as FT  # noqa: E402
 import labels_v2 as LV  # noqa: E402
 V = V3.V
@@ -47,7 +48,7 @@ def load_model(root, name):
 def inputs(root):
     ev = pd.read_parquet(os.path.join(V.SM, f'events_{root}.parquet'))
     ev['eid'] = np.arange(len(ev), dtype=np.int64)
-    fb = pd.read_parquet(os.path.join(V.SM, f'features_bars_{root}_v2.parquet'))
+    fb = pd.read_parquet(os.path.join(V.SM, f'features_bars_{root}_v3.parquet'))
     fh = pd.read_parquet(os.path.join(V.SM, f'features_htf_{root}.parquet'))
     for nm, x in (('features_bars', fb), ('features_htf', fh)):
         if len(x) != len(ev) or not (x.decision_ts.values == ev.decision_ts.values).all():
@@ -67,6 +68,17 @@ def session_labels_ticks(root, ds, evd):
 def run(root, start, end, log_path, live):
     ev, X = inputs(root)
     V3.STATE['pos'] = V3.bar_positions(root, ev)
+    ref_p = os.path.join(V3.OUT, f'v3_preds_{root}_{"describe" if root == "NQ" else "skill"}_full.parquet')
+    if os.path.exists(ref_p):
+        Pr = pd.read_parquet(ref_p, columns=['eid', 'decision_ts'])
+        if (ev.decision_ts.reindex(Pr.eid).to_numpy() != Pr.decision_ts.to_numpy()).any():
+            sys.exit(f'EID DRIFT {root}: events_{root} no longer matches walk-forward events by eid; tick features would misalign')
+    fr_p = os.path.join(V3.OUT, 'fire_rule.json')
+    active_rule = json.load(open(fr_p))['rule'] if os.path.exists(fr_p) else 'ms_z'
+    cal_p = os.path.join(V.SM, f'halt_calendar_{root}.csv')
+    cal = pd.read_csv(cal_p) if os.path.exists(cal_p) else pd.DataFrame()
+    sched_early = set(cal.loc[cal['kind'] == 'EARLY_CLOSE', 'trade_date'].astype(str)) if len(cal) and 'kind' in cal.columns else set()
+    end_by_td = cal[cal['kind'] != 'DAILY_1615_HALT'].set_index('trade_date')['last_bar_or_halt_et'].to_dict() if len(cal) and 'kind' in cal.columns else {}
     tk_hist = pd.read_parquet(os.path.join(V.SM, f'features_ticks_{root}.parquet'))
     tk_hist = tk_hist.assign(decision_ts=ev.decision_ts.reindex(tk_hist.eid).to_numpy()).drop(columns='eid')
     tk_p = os.path.join(os.path.dirname(log_path), f'{root}_ticks_{"fwd" if live else "replay"}.parquet')
@@ -82,7 +94,23 @@ def run(root, start, end, log_path, live):
     for d in todo:
         d = pd.Timestamp(d); ds = d.strftime('%Y-%m-%d')
         evd = ev[ev.trade_date == d]
+        last_et = end_by_td.get(ds)
+        if live and last_et is not None and str(last_et) < '16:58' and ds not in sched_early:
+            print(f'  DATA WARNING {root} {ds}: unscheduled short session (last bar {last_et} ET < 16:58): session SKIPPED', flush=True)
+            if (pd.Timestamp.now(tz=ET).tz_localize(None).normalize() - d).days < RETRY_DAYS:
+                skipped.append(ds); continue
         tk, lab = session_labels_ticks(root, ds, evd)
+        if len(lab):
+            # A-S2(a) / A-M1: entry-lag EID alignment guard (works for both NQ and ES)
+            lab_chk = lab.merge(evd[['eid', 'decision_ts']], on='eid', how='inner')
+            if len(lab_chk) != len(lab):
+                sys.exit(f'EID DRIFT {root} {ds}: label eid missing from session events')
+            dec_us = pd.DatetimeIndex(lab_chk.decision_ts).as_unit('us').asi8
+            lag_s = (lab_chk.t_entry_us.to_numpy(np.int64) - dec_us) / 1e6
+            for b, band in V.BANDS.items():
+                m = (lab_chk.band == b).to_numpy()
+                if m.any() and ((lag_s[m] < band.delay_s - 1e-6) | (lag_s[m] > band.delay_s + V.LB.MAX_ENTRY_GAP_S + 1e-6)).any():
+                    sys.exit(f'EID DRIFT {root} {ds} ({b}): label entry lag outside [{band.delay_s}, {band.delay_s + V.LB.MAX_ENTRY_GAP_S}]s')
         cover = lab[lab.band == 'STRESS'].eid.nunique() / max(len(evd), 1)
         low = cover < MIN_LABEL_COVER
         if low and live and (pd.Timestamp.now(tz=ET).tz_localize(None).normalize() - d).days < RETRY_DAYS:
@@ -90,14 +118,16 @@ def run(root, start, end, log_path, live):
             skipped.append(ds); continue
         name = FM.window_for(d)[0]
         M, meta = load_model(root, name)
+        if meta['fire_rule'] != active_rule:
+            sys.exit(f'FIRE RULE DRIFT {root} {name}: meta has {meta["fire_rule"]}, fire_rule.json has {active_rule}')
         cols = meta['features']
         adr = ev.set_index('eid').adr20
         lab = V3.net_R(lab.assign(adr20=adr.reindex(lab.eid).to_numpy()), root, meta['adr_cost']) if len(lab) else lab
-        tkn = tk.assign(decision_ts=evd.decision_ts.to_numpy()).drop(columns='eid')
+        tkn = tk.merge(evd[['eid', 'decision_ts']], on='eid', how='inner').drop(columns='eid')
         TK = pd.concat([TK.reset_index(), tkn], ignore_index=True).drop_duplicates('decision_ts', keep='last').set_index('decision_ts').astype('float32')
         tk_fwd = pd.concat([tk_fwd, tkn], ignore_index=True).drop_duplicates('decision_ts', keep='last')
         i = int(np.searchsorted(sessions_all, np.datetime64(d)))
-        hist = ev[(ev.trade_date >= sessions_all[max(0, i - V.TRAIL_SESSIONS)]) & (ev.trade_date <= d)]
+        hist = ev[(ev.trade_date >= sessions_all[max(0, i - 2 * V.TRAIL_SESSIONS - 2)]) & (ev.trade_date <= d)]
         H = Xts.loc[hist.decision_ts].join(TK, how='left')
         s = (M[1].predict(H[cols]) - M[-1].predict(H[cols])) / 2.0
         Q = pd.DataFrame({'eid': hist.eid.to_numpy(), 'trade_date': hist.trade_date.to_numpy(), 'decision_ts': hist.decision_ts.to_numpy(), 's': s,
@@ -135,21 +165,25 @@ def run(root, start, end, log_path, live):
     return log
 
 
-def summarise(root, log):
+def summarise(root, log, read=False):
     f = log[log.fired] if len(log) else log
     n = int(len(f))
     out = dict(root=root, generated_at=pd.Timestamp.now(tz=ET).isoformat(timespec='seconds'), forward_start=str(FORWARD_START.date()),
                sessions=int(log.trade_date.nunique()) if len(log) else 0, events=int(len(log)), trades=n,
-               mean_R_STRESS=float(f.R_STRESS.mean()) if n else None, mean_R_REALISTIC=float(f.R_REALISTIC.mean()) if n else None,
-               total_R_STRESS=float(f.R_STRESS.sum()) if n else 0.0, kill=bool(n >= KILL_N and f.R_STRESS.mean() < KILL_R),
+               mean_R_STRESS=float(f.R_STRESS.mean()) if (read and n) else None,
+               mean_R_REALISTIC=float(f.R_REALISTIC.mean()) if (read and n) else None,
+               total_R_STRESS=float(f.R_STRESS.sum()) if (read and n) else None,
+               kill=bool(n >= KILL_N and f.R_STRESS.mean() < KILL_R),
                kill_rule=f'stop at {KILL_N} trades if mean net R < {KILL_R}', skipped_sessions=list(getattr(run, 'skipped', [])),
+               data_warnings=FS2.data_health(),
                full_read='ONE read at 2 years (prereg 7 F): forward Gate A IC (ET-hour cells) > 0 at p < 0.05 on each root AND NQ 90% lower bound '
                          'of mean net R > -0.03; forward Gate B (forward pool) reported')
-    d = log[np.isfinite(log.R_gross_long.astype(float))].reset_index(drop=True) if len(log) else log
-    if len(d) and d.trade_date.nunique() >= 60:
-        P = pd.DataFrame({'eid': np.arange(len(d)), 's': d.s.astype(float), 'trade_date': d.trade_date, 'decision_ts': pd.to_datetime(d.decision_ts, utc=True)})
-        L = pd.DataFrame({'eid': P.eid, 'band': 'STRESS', 'side': 1, 'R_gross': d.R_gross_long.astype(float)})
-        out['forward_ic_hour'], out['forward_ic_p'] = V.rank_ic(P, L, V.cells_hour(P))
+    if read:
+        d = log[np.isfinite(log.R_gross_long.astype(float))].reset_index(drop=True) if len(log) else log
+        if len(d) and d.trade_date.nunique() >= 60:
+            P = pd.DataFrame({'eid': np.arange(len(d)), 's': d.s.astype(float), 'trade_date': d.trade_date, 'decision_ts': pd.to_datetime(d.decision_ts, utc=True)})
+            L = pd.DataFrame({'eid': P.eid, 'band': 'STRESS', 'side': 1, 'R_gross': d.R_gross_long.astype(float)})
+            out['forward_ic_hour'], out['forward_ic_p'] = V.rank_ic(P, L, V.cells_hour(P))
     return out
 
 
@@ -158,18 +192,22 @@ def main():
     a = ap.parse_args()
     if a.replay:
         root = a.replay[0]
+        if root == 'ES' and not os.path.exists(os.path.join(V3.OUT, 'v3_ES_skill_full.json')):
+            sys.exit('refusing --replay ES before the ES skill look (v3_ES_skill_full.json missing)')
         lp = os.path.join(FWD, f'{root}_replay_log.parquet')
         if os.path.exists(lp):
             os.remove(lp)
         log = run(root, pd.Timestamp(a.replay[1]), pd.Timestamp(a.replay[2]), lp, live=False)
-        print(json.dumps(summarise(root, log), default=float))
+        print(json.dumps(summarise(root, log, read=True), default=float))
         return
     last = pd.Timestamp.now(tz=ET).tz_localize(None).normalize() - pd.Timedelta(days=1)          # completed all-hours sessions only
     for root in ([a.root] if a.root else ['NQ', 'ES']):
         log = run(root, FORWARD_START, last, os.path.join(FWD, f'{root}_forward_log.parquet'), live=True)
-        S = summarise(root, log)
+        S = summarise(root, log, read=False)
+        for w in S['data_warnings']:
+            print(f'DATA WARNING {root}:', w, flush=True)
         json.dump(S, open(os.path.join(FWD, f'{root}_forward_summary.json'), 'w'), indent=1, default=float)
-        print(json.dumps({k: S[k] for k in ('root', 'sessions', 'events', 'trades', 'mean_R_STRESS', 'kill')}, default=float))
+        print(json.dumps({k: S[k] for k in ('root', 'sessions', 'events', 'trades', 'kill')}, default=float))
 
 
 if __name__ == '__main__':

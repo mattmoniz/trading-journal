@@ -25,16 +25,19 @@ def main():
     ap = argparse.ArgumentParser(); ap.add_argument('--root', required=True, choices=['ES', 'NQ'])
     ap.add_argument('--selftest', type=int, default=None); a = ap.parse_args()
     if a.root == 'ES' and a.selftest is None:
-        d = json.load(open(os.path.join(V3.OUT, 'dry.json'))) if os.path.exists(os.path.join(V3.OUT, 'dry.json')) else {}
-        if not d.get('ACCEPT') or not os.path.exists(os.path.join(V3.OUT, 't5a_selftest_ES.json')):
-            sys.exit('T5A ES runs with the v3 ES look only: needs an ACCEPTED v3 DRY and the ES permutation selftest first')
+        dp = os.path.join(V3.OUT, 'dry_round2.json') if os.path.exists(os.path.join(V3.OUT, 'dry_round2.json')) else os.path.join(V3.OUT, 'dry.json')
+        d = json.load(open(dp)) if os.path.exists(dp) else {}
+        fr = os.path.join(V3.OUT, 'fire_rule.json')
+        rule = json.load(open(fr))['rule'] if os.path.exists(fr) else 'ms_z'
+        if not d.get('ACCEPT') or d.get('rule') != rule or not os.path.exists(os.path.join(V3.OUT, 't5a_selftest_ES.json')):
+            sys.exit('T5A ES runs with the v3 ES look only: needs an ACCEPTED v3 DRY (matching fire_rule) and the ES permutation selftest first')
     ev, F = V3.load(a.root)
     cols = V3.columns(F)
     if json.load(open(V3.feature_list_path(a.root)))['columns'] != cols:
         sys.exit('v3 columns differ from the frozen list')
     look = None
     if a.selftest is None:
-        look = V3.log_look(a.root, 'T5A size forecast (next-120-min range / ADR20) vs strong baseline', 1 if a.root == 'ES' else 0)
+        look = V3.log_look(a.root, 'T5A size forecast (next-120-min range / ADR20) vs strong baseline', 1 if a.root == 'ES' else 0, script='scripts/stat_model/t5a_size.py')
     Y = T5.build_targets(a.root, ev)
     D = F.merge(Y, on='eid', how='inner')
     ok = np.isfinite(D.y) & np.isfinite(D.x1) & np.isfinite(D.x2)

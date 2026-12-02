@@ -197,7 +197,8 @@ def min_to_halt(ev, root):
     end_m = np.array([int(x[:2]) * 60 + int(x[3:]) + 1 for x in e])            # last bar start + 1 min
     m_rel = np.where(m >= 18 * 60, m - 24 * 60, m)                                 # evening minutes belong to the next trade date
     h1615 = np.array([HC.has_1615_halt(d) for d in td])
-    nxt = np.where(h1615 & (m_rel < 16 * 60 + 15), 16 * 60 + 15, end_m)
+    end_rel = np.where(end_m >= 18 * 60, end_m - 24 * 60, end_m)
+    nxt = np.where(h1615 & (m_rel < 16 * 60 + 15), np.minimum(16 * 60 + 15, end_rel), end_rel)
     return (nxt - m_rel).astype('float32')
 
 
@@ -210,7 +211,9 @@ def build(root):
     F = compute(st, offs)
     out = pd.concat([ev[['decision_ts']].reset_index(drop=True), FB.at(F, pd.DatetimeIndex(ev.bar_ts)).astype('float32')], axis=1)
     out['min_to_halt'] = min_to_halt(ev, root)
-    out.to_parquet(os.path.join(FB.SM, f'features_htf_{root}.parquet'), index=False)
+    out_p = os.path.join(FB.SM, f'features_htf_{root}.parquet')
+    assert not os.path.islink(out_p), f'refusing to write through symlink: {out_p}'
+    out.to_parquet(out_p, index=False)
     return out
 
 

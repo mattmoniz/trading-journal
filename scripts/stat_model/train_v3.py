@@ -54,16 +54,28 @@ def feature_list_path(root):
 
 
 def load(root):
-    """All events through the freeze; v2's bar + tick inputs plus features_htf (alignment asserted, 7 K)."""
+    """All events through the freeze; v3-fixed bar + tick inputs plus features_htf (alignment asserted, 7 K / A-M1)."""
     ev = pd.read_parquet(os.path.join(V.SM, f'events_{root}.parquet'))
     ev['eid'] = np.arange(len(ev), dtype=np.int64)
-    fb = pd.read_parquet(os.path.join(V.SM, f'features_bars_{root}_v2.parquet'))
+    fb = pd.read_parquet(os.path.join(V.SM, f'features_bars_{root}_v3.parquet'))
     fh = pd.read_parquet(os.path.join(V.SM, f'features_htf_{root}.parquet'))
     for name, x in (('features_bars', fb), ('features_htf', fh)):
         if len(x) != len(ev) or not (x.decision_ts.values == ev.decision_ts.values).all():
             sys.exit(f'{name}_{root} is not aligned with events_{root}')
     fb['eid'] = ev.eid.values
     ft = pd.read_parquet(os.path.join(V.SM, f'features_ticks_{root}.parquet'))
+    # A-M1: verify eid -> decision_ts alignment on features_ticks by recomputing 3 deterministic sessions
+    import features_ticks as FT
+    FT.SYM = root
+    ft_days = np.array(sorted(ev.loc[ev.eid.isin(ft.eid), 'trade_date'].dt.strftime('%Y-%m-%d').unique()))
+    sample_days = ft_days[np.random.default_rng(42).choice(len(ft_days), size=min(3, len(ft_days)), replace=False)]
+    ft_idx = ft.set_index('eid')
+    for ds in sample_days:
+        evd = ev[ev.trade_date.dt.strftime('%Y-%m-%d') == ds]
+        rec = pd.DataFrame(FT.session_features((ds, evd)), columns=['eid'] + FT.COLS).set_index('eid')
+        saved = ft_idx.reindex(rec.index)[FT.COLS]
+        if not np.allclose(rec.to_numpy(float), saved.to_numpy(float), atol=1e-5, equal_nan=True):
+            sys.exit(f'features_ticks_{root} EID DRIFT on session {ds}: recomputed tick features do not match saved by eid')
     F = fb.merge(ft, on='eid', how='left').join(fh.drop(columns=['decision_ts']))
     em = F.decision_ts.dt.tz_convert('America/New_York')
     em = (em.dt.hour * 60 + em.dt.minute).to_numpy()
@@ -105,6 +117,15 @@ def load_labels(root, ev, adr_c):
         if c not in L.columns or not (L[c] == want).all():
             sys.exit(f'label file {c} != {want}: not the v3 all-hours labels')
     L = L.merge(ev[['eid', 'adr20', 'trade_date', 'decision_ts']], on='eid', how='inner')
+    # A-M1: assert label t_entry_us minus decision_ts lies within [band.delay_s, band.delay_s + MAX_ENTRY_GAP_S]
+    dec_us = pd.DatetimeIndex(L.decision_ts).as_unit('us').asi8
+    lag_s = (L.t_entry_us.to_numpy(np.int64) - dec_us) / 1e6
+    for b, band in V.BANDS.items():
+        m = (L.band == b).to_numpy()
+        if m.any():
+            bad = (lag_s[m] < band.delay_s - 1e-6) | (lag_s[m] > band.delay_s + V.LB.MAX_ENTRY_GAP_S + 1e-6)
+            if bad.any():
+                sys.exit(f'labels_{root} EID DRIFT ({b}): {int(bad.sum())} rows have entry lag outside [{band.delay_s}, {band.delay_s + V.LB.MAX_ENTRY_GAP_S}]s')
     L = L[L.trade_date <= V.FREEZE].reset_index(drop=True)
     return net_R(L, root, adr_c)
 
@@ -200,7 +221,7 @@ def ms_threshold(Q, sessions):
     for i in range(len(s)):
         w = z[lo_all[i]:i]
         w = w[np.isfinite(w)]
-        if len(w) >= 200 and np.isfinite(sd[i]):
+        if len(w) >= 200 and np.isfinite(sd[i]) and sd[i] > 1e-12:
             thr[i] = np.quantile(w, 1 - V.FIRE_RATE) * sd[i]
     return pd.Series(thr, index=Q.index)
 
@@ -252,9 +273,9 @@ def evaluate(P, L, F, T):
     return T, r
 
 
-def log_look(root, phase, tests):
+def log_look(root, phase, tests, script='scripts/stat_model/train_v3.py'):
     payload = {'family': FAMILY, 'dataWindow': f'2019-12-14..2026-11-30 {root} all hours out-of-sample', 'kind': 'EXPLORE', 'tests': tests,
-               'label': f'Stat model v3 all-hours {root}, {phase} (arm {STATE["arm"]})', 'script': 'scripts/stat_model/train_v3.py', 'prereg': PREREG,
+               'label': f'Stat model v3 all-hours {root}, {phase} (arm {STATE["arm"]})', 'script': script, 'prereg': PREREG,
                'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=V.ROOT, capture_output=True, text=True).stdout.strip()}
     r = subprocess.run(['node', os.path.join(V.ROOT, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=V.ROOT, capture_output=True, text=True)
     if r.returncode != 0:
@@ -279,6 +300,8 @@ def run(root, F, L, tag):
              warmup_thr_first60_vs_rest={f: [float(np.nanmean(g.thr.iloc[:int(len(g) * 60 / max(1, g.trade_date.nunique()))])), float(np.nanmean(g.thr))]
                                          for f, g in P.sort_values('decision_ts').groupby('fold')})
     os.makedirs(OUT, exist_ok=True)
+    for fn in (f'v3_trades_{tag}.parquet', f'v3_preds_{tag}.parquet', f'v3_{tag}.json'):
+        assert not os.path.islink(os.path.join(OUT, fn)), f'refusing to write through symlink: {fn}'
     T.to_parquet(os.path.join(OUT, f'v3_trades_{tag}.parquet'), index=False)
     P.to_parquet(os.path.join(OUT, f'v3_preds_{tag}.parquet'), index=False)
     json.dump(r, open(os.path.join(OUT, f'v3_{tag}.json'), 'w'), indent=1, default=float)
@@ -286,17 +309,19 @@ def run(root, F, L, tag):
 
 
 # ---------- 7 A random-walk check, freeze, DRY, main ----------
-def rwcheck(seeds=10, sessions=700, per=46):
-    """Synthetic driftless random walk (no data read): fade / momentum / noise scores through v3's firing rule (ms_threshold + v2's fire) and the
-    forward-pool Gate B. Accept iff, for every score, |mean over seeds of (gain - own mean R)| < 0.004 R and within 2 SE of 0."""
-    out = {}
+def _rw_case(seeds, sessions, per, drift=0.0, vol_rth=1.0):
     M = 1380
+    res = {}
     for name in ('fade20', 'mom20', 'noise'):
         bias = []
         for sd_ in range(seeds):
             rng = np.random.default_rng(1000 + sd_)
             vol = np.repeat(rng.lognormal(0, 0.3, sessions), M)                      # day-to-day volatility changes (rv deciles)
-            p = np.cumsum(rng.normal(size=sessions * M) * vol)
+            if vol_rth != 1.0:
+                tod = np.tile(np.arange(M), sessions)
+                vol = np.where((tod >= 930) & (tod < 1320), vol * vol_rth, vol)      # 1.4x RTH vs Globex volatility regime
+            steps = rng.normal(size=sessions * M) * vol + (drift * 30.0 / 120.0)
+            p = np.cumsum(steps)
             idx = np.arange(20 * M, sessions * M - 121, M // per)
             adr = 30.0
             fwd = (p[idx + 120] - p[idx]) / adr
@@ -310,6 +335,7 @@ def rwcheck(seeds=10, sessions=700, per=46):
             td = pd.Timestamp('2010-01-04') + pd.to_timedelta(idx // M, unit='D')
             eid = np.arange(len(idx))
             Q = pd.DataFrame(dict(eid=eid, trade_date=td, decision_ts=dts, s=s, is_test=td >= td[0] + pd.Timedelta(days=120), fold='rw'))
+            STATE['pos'] = pd.Series(idx, index=eid)
             STATE['rv'] = pd.Series(rv, index=eid); STATE['rvF'] = pd.DataFrame(dict(trade_date=td, rv_60=rv))
             Q['thr'] = ms_threshold(Q, np.array(sorted(np.unique(td))))
             P = Q[Q.is_test].reset_index(drop=True)
@@ -319,14 +345,32 @@ def rwcheck(seeds=10, sessions=700, per=46):
             T = V.fire(P, L)
             S = L[L.band == 'STRESS'][['decision_ts', 'side', 'R', 'trade_date']]
             f, _ = GB.forward_pool(T, S)
-            bias.append(float(np.nanmean(T.R_STRESS - f) - T.R_STRESS.mean()))
+            # Under drift, 7 A (gain - own mean R) equals -pool_mean ~ -drift*(long-short); judge mean(gain) directly per A-S1
+            val = float(np.nanmean(T.R_STRESS - f)) if drift != 0.0 else float(np.nanmean(T.R_STRESS - f) - T.R_STRESS.mean())
+            bias.append(val)
         b = np.array(bias)
         se = b.std(ddof=1) / np.sqrt(len(b))
-        out[name] = dict(mean_bias=float(b.mean()), se=float(se), per_seed=[round(x, 4) for x in b],
+        res[name] = dict(mean_bias=float(b.mean()), se=float(se), per_seed=[round(x, 4) for x in b],
                          ok=bool(abs(b.mean()) < 0.004 and abs(b.mean()) <= 2 * se + 1e-12))
-    out['ACCEPT'] = bool(all(v['ok'] for v in out.values()))
+    res['ACCEPT'] = bool(all(v['ok'] for v in res.values()))
+    return res
+
+
+def rwcheck(seeds=10, sessions=700, per=46):
+    """Synthetic random walk (no data read): fade / momentum / noise scores through v3's firing rule and forward-pool Gate B.
+    Tests baseline driftless, 1.4x day/night vol regime, drift=0.02, and sparse-hour fallback. Writes rwcheck_<rule>.json."""
+    rule = STATE['rule']
+    cases = {
+        'baseline': _rw_case(seeds, sessions, per, drift=0.0, vol_rth=1.0),
+        'vol_14x': _rw_case(seeds, sessions, per, drift=0.0, vol_rth=1.4),
+        'drift_002': _rw_case(seeds, sessions, per, drift=0.02, vol_rth=1.0),
+        'sparse_hr': _rw_case(seeds, sessions, 8, drift=0.0, vol_rth=1.0),
+    }
+    out = dict(rule=rule, cases=cases, ACCEPT=bool(all(c['ACCEPT'] for c in cases.values())))
     os.makedirs(OUT, exist_ok=True)
-    json.dump(out, open(os.path.join(OUT, 'rwcheck.json'), 'w'), indent=1)
+    out_p = os.path.join(OUT, f'rwcheck_{rule}.json')
+    assert not os.path.islink(out_p), f'refusing to write through symlink: {out_p}'
+    json.dump(out, open(out_p, 'w'), indent=1)
     print(json.dumps(out, indent=1))
     return out
 
@@ -353,11 +397,14 @@ DRY_PLAN = ([('shuffle', 0.0, 'delta_15', s) for s in range(301, 311)] + [('plan
 def dry_all(rnd=1):
     """7 D on NQ (spent): ACCEPT iff <= 2 of 10 shuffles and >= 4 of 5 +0.03 delta_15 plants pass both all-hours gates; the rest reported.
     Round 2 (section 8): fresh seeds, rule 'demean'; writes dry_round2.json."""
-    rw = json.load(open(os.path.join(OUT, 'rwcheck.json'))) if os.path.exists(os.path.join(OUT, 'rwcheck.json')) else {}
-    if not rw.get('ACCEPT'):
-        sys.exit('7 A: the random-walk check of the fire rule + Gate B has not passed: no DRY')
     if rnd == 2:
         STATE['rule'] = 'demean'
+    rwp = os.path.join(OUT, f'rwcheck_{STATE["rule"]}.json')
+    if not os.path.exists(rwp):
+        rwp = os.path.join(OUT, 'rwcheck.json')
+    rw = json.load(open(rwp)) if os.path.exists(rwp) else {}
+    if not rw.get('ACCEPT'):
+        sys.exit('7 A: the random-walk check of the fire rule + Gate B has not passed: no DRY')
     look = log_look('NQ', f'DRY round {rnd} batch (shuffled / planted labels, synthetic outcomes, rule {STATE["rule"]})', 0)
     ev, F = load('NQ')
     L0 = load_labels('NQ', ev, V.adr_cost(ev))
@@ -404,8 +451,10 @@ def main():
             sys.exit('the skill look is ES, full model only (arms are NQ only, 7 I)')
         dp = os.path.join(OUT, 'dry_round2.json') if os.path.exists(os.path.join(OUT, 'dry_round2.json')) else os.path.join(OUT, 'dry.json')
         d = json.load(open(dp)) if os.path.exists(dp) else {}
-        if not d.get('ACCEPT'):
-            sys.exit('7 D: the NQ DRY is not ACCEPTED: no ES look (round 2 or the forward test, per the prereg)')
+        if not d.get('ACCEPT') or d.get('rule') != STATE['rule']:
+            sys.exit(f'7 D: the NQ DRY is not ACCEPTED for active rule {STATE["rule"]}: no ES look (round 2 or the forward test, per the prereg)')
+        if not os.path.exists(os.path.join(V.SM, 'next_tests', 'v2_gateb_audit_ES.json')):
+            sys.exit('7 L: v2_gateb_audit_ES.json must exist before the ES look')
     if a.phase == 'describe' and a.root != 'NQ':
         sys.exit('describe is NQ only')
     if a.phase is None:
