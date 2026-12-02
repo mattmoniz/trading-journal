@@ -29,9 +29,7 @@ COLS = ['large_share_15', 'large_net_15', 'vb_dur_last', 'vb_speed_5_20', 'vb_co
         'low_retests_60', 'high_retests_60', 'min_since_low', 'min_since_high']
 
 
-def session_features(args):
-    d, ev = args
-    s = store.load_session(d, SYM)
+def session_features_df(d, ev, s):
     if s is None or len(s) < 1000:
         return [(eid, *([np.nan] * len(COLS))) for eid in ev.eid]
     sec, px = s.sec.to_numpy(float), s.price.to_numpy(float)
@@ -79,6 +77,11 @@ def session_features(args):
         out.append((r.eid, large_share, large_net, vb_last, vb_speed, vb_count, burst, lo_ret, hi_ret,
                     m_now - mins[i_lo], m_now - mins[i_hi]))
     return out
+
+
+def session_features(args):
+    d, ev = args
+    return session_features_df(d, ev, store.load_session(d, SYM))
 
 
 def build(root, workers, dates=None):
