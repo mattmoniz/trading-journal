@@ -202,3 +202,9 @@ columns. Also: eid / decision_ts alignment asserts for tick features and labels;
 RE-VERIFICATION (not a third round): DRY round 2 re-run on the fixed inputs with the SAME seeds 326-350 and the same acceptance rule.
 FALLBACK fixed now: if the re-run does not ACCEPT, the ES look uses the ORIGINAL (pre-fix) inputs that passed round 2, and the fixes apply
 only to the forward test. The ES look runs before any v3 forward model is saved.
+
+Section 9 RESULT (2026-12-01 ~19:45 ET, before the ES look): the fixes were applied by Hydrogen J164 (merged 190d3ce7 after an Opus xhigh
+review, verdict MERGE AS IS). Same-seed DRY round 2 on the FIXED inputs (look 705): shuffles 0/10, +0.03 plants 5/5, +0.05 plants 5/5,
+slow 0/5 -> ACCEPT (scratch/stat_model/v3/dry_round2_reverify_fixed_inputs.json); random-walk check under demean ACCEPT in 4 synthetic set-ups
+(rwcheck_demean.json). So the fallback is NOT used: the ES look uses the FIXED inputs (features_bars_ES_v3 sha256 fc667fb4..., features_htf_ES
+36da9c47...). Main-tree rebuilds byte-identical to the reviewed files; outcome-free alignment preflight passed for NQ and ES.
