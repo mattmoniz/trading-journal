@@ -139,6 +139,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-133](#cv-133) Sierra 1-digit-year names collide (NQZ16 = NQZ26) in `scid_paths`/`code_of`; pre-2020 history needs exact names (`tick_store.py --contracts roll`).
 - [cv-134](#cv-134) A same-minute rolling reference with `min_periods=N` goes NaN for N sessions after a half day; use a NaN-tolerant min_periods.
 - [cv-135](#cv-135) pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first.
+- [cv-136](#cv-136) guard.sh <MB> is a free-memory FLOOR, not a job cap: use ~1500-2000; never run 2 multi-GB jobs at once.
 
 ---
 
@@ -913,3 +914,13 @@ A same-clock-minute rolling reference (a date x minute pivot, then `rolling(N, m
 - **pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first.**
 
 pandas: `.astype('int64')` on a tz-aware datetime column returns that column's OWN unit (often microseconds after a parquet round trip), not nanoseconds. Call `.dt.as_unit('ns')` first (or compare units explicitly). The stat model's calendar features came out 1000x too small from this (2026-11-30).
+
+<a id="cv-136"></a>
+
+- **guard.sh <MB> is a free-memory FLOOR, not a job cap: use ~1500-2000; never run 2 multi-GB jobs at once.**
+
+`scripts/msm/guard.sh <MB> <cmd>` kills the job when the system's MemAvailable drops BELOW <MB>: the number is a free-memory FLOOR, not
+the job's own memory cap. 2026-12-02: `guard.sh 9000` on the order-flow pipeline check was killed at start because only ~8,100 MB was free;
+`guard.sh 2000` was killed mid-run because a Hydrogen J193 replay (~2 GB) ran at the same time and free memory fell to ~1,500 MB.
+Neither logged a ledger look (the look is logged after the inputs load), so nothing was spent. Use a floor around 1,500-2,000 MB and
+never run two multi-GB jobs (Hydrogen replays, retro.py looks, 10-year builds) at once: queue the second behind the first.

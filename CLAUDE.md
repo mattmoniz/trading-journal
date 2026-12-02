@@ -200,7 +200,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - A server restart disarms the Sierra switch (fail-closed); warn first, re-arm only on the user's go (sim profiles with `DTC_AUTO_REARM_SAFE` auto-rearm), check `/api/sierra-chart/summary`. (cv-102)
 - A status banner must show a failed check visibly, never hide on error; a polled endpoint must also be in the `~/.cloudflared/config.yml` allowlist. (cv-103)
 - Validate a broker fill price against its order type before storing (no limit fill on the wrong side, no stop fill short of its trigger): `fillPriceSanity()`. (cv-104)
-- DTC order submission needs `Symbol` and `Exchange` as separate wire fields, never `"MNQZ6.CME"` with an empty Exchange (Sim1 filled instantly at market; the evaluator rejected it). (cv-105)
+- DTC order submission needs `Symbol` and `Exchange` as separate wire fields, never `"MNQZ6.CME"` with an empty Exchange. (cv-105)
 - The Trading Evaluator backend wants a 2-digit contract year (`MNQZ26`); Rithmic/Sim1 wants 1-digit (`MNQZ6`). Use `resolveMnqFrontMonthSymbolFromEnv()`. (cv-106)
 - A 'grep every call site' sweep must be repo-wide (`grep -rn ... .`); directory-scoped sweeps missed `server/routes/sierraChart.js` twice. (cv-107)
 - A prop-firm evaluation account does not carry retail CME margin; never judge its margin figures against generic CME numbers, ask the user what they actually see. (cv-108)
@@ -231,6 +231,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/conventions.md`, anchor = the i
 - Sierra 1-digit-year names collide (NQZ16 = NQZ26) in `scid_paths`/`code_of`; pre-2020 history needs exact names (`tick_store.py --contracts roll`). (cv-133)
 - A same-minute rolling reference with `min_periods=N` goes NaN for N sessions after a half day; use a NaN-tolerant min_periods. (cv-134)
 - pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first. (cv-135)
+- guard.sh <MB> is a free-memory FLOOR, not a job cap: use ~1500-2000; never run 2 multi-GB jobs at once. (cv-136)
 
 ## Collaboration
 
@@ -244,7 +245,7 @@ Full text of each entry: `docs/CLAUDE_MD_ARCHIVE/collaboration.md`, anchor = the
 - A wait loop polling `pgrep -f "<name>"` matches its own command line and never exits; wait on the task's completion notification or a pattern the loop can't contain. (co-006)
 - Standing permission to run routine commands in this repo without asking; still give a heads-up for force-push, `git reset --hard`, or dropping data without a backup. (co-007)
 - Gemini timeout: no `antigravity_response.md` update in 2 min, re-invoke once; still nothing at 4 min, Claude does the task directly. (co-008)
-- A Gemini trace chasing PIDs, log files or OS forensics is a standing property of the Flash-tier config, not a regression; check settings.json `model` and past transcripts first. (co-009)
+- A Gemini trace chasing PIDs, logs or OS forensics is a Flash-tier config property, not a regression; check settings.json `model`. (co-009)
 - Gemini exiting in under 10s with 0 lines usually means quota exhausted (`RESOURCE_EXHAUSTED 429`); diagnose at once, Claude does the task directly, note the reset time. (co-010)
 - `invoke_deepseek.sh` timeout is not failure: read the partial `scratch/deepseek_response.md` (often mostly complete) before re-dispatching. (co-011)
 - DeepSeek 'Insufficient Balance' exits in seconds with no usable content; don't retry, the account needs a top-up (ask the user). (co-012)
