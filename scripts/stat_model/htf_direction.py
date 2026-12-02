@@ -253,7 +253,21 @@ def build(root):
           '| inputs', len(input_columns(B)), '| most missing', B[input_columns(B)].isna().mean().sort_values().tail(5).round(3).to_dict(), flush=True)
 
 
+def _targets_frame(st, offs, B):
+    ends = B.pos.to_numpy()
+    assert (st.index[ends] + pd.Timedelta(minutes=1) == pd.DatetimeIndex(B.decision_ts)).all(), 'block grid drifted from the stitched bars'
+    T = targets_at(st, ends, offs)
+    dec_us = pd.DatetimeIndex(B.decision_ts).as_unit('us').asi8
+    Y = pd.DataFrame({'decision_ts': B.decision_ts.to_numpy(), 'y': T['y'], 'y_4h': T['y_4h'], 't_end_us': T['t_end_us']})
+    Y['y_c'] = centre(dec_us, T['t_end_us'], T['y'], B.sess_idx.to_numpy())
+    Y['y_late'] = targets_at(st, np.minimum(ends + 1, len(st) - 1), offs)['y']        # entry one bar later (reported, section 8 D)
+    return Y
+
+
 def targets(root):
+    """NQ only (section 8 A): ES targets are built ONLY inside look('ES'), after its look is logged."""
+    if root != 'NQ':
+        sys.exit('--targets runs on NQ only; ES targets are built inside the ES look')
     sys.path.insert(0, os.path.join(HERE, 'next_tests'))
     import common as NC
     look = NC.log_look('htf_direction', f'{root} next-day / next-4h move targets built (no statistic)', 'build', tests=0,
@@ -261,16 +275,25 @@ def targets(root):
     st = FB.load_stitched(root)
     offs = HTF.roll_offsets(st)
     B = pd.read_parquet(os.path.join(OUT, f'blocks_{root}.parquet'), columns=['pos', 'decision_ts', 'trade_date', 'sess_idx'])
-    ends = B.pos.to_numpy()
-    assert (st.index[ends] + pd.Timedelta(minutes=1) == pd.DatetimeIndex(B.decision_ts)).all(), 'block grid drifted from the stitched bars'
-    T = targets_at(st, ends, offs)
-    dec_us = pd.DatetimeIndex(B.decision_ts).as_unit('us').asi8
-    Y = pd.DataFrame({'decision_ts': B.decision_ts, 'y': T['y'], 'y_4h': T['y_4h'], 't_end_us': T['t_end_us']})
-    Y['y_c'] = centre(dec_us, T['t_end_us'], T['y'], B.sess_idx.to_numpy())
+    Y = _targets_frame(st, offs, B)
     p = os.path.join(OUT, f'targets_{root}.parquet')
     assert not os.path.islink(p)
     Y.to_parquet(p, index=False)
     print(root, 'look', look, '| targets', int(np.isfinite(Y.y).sum()), 'of', len(Y), '| centred', int(np.isfinite(Y.y_c).sum()), flush=True)
+
+
+FROZEN = os.path.join(OUT, 'feature_list_frozen.json')
+
+
+def freeze_inputs():
+    """Section 8 B: the 55 input names, in order, from blocks_NQ; both roots must match exactly."""
+    cols = {r: input_columns(pd.read_parquet(os.path.join(OUT, f'blocks_{r}.parquet'))) for r in ('NQ', 'ES')}
+    assert cols['NQ'] == cols['ES'] and len(cols['NQ']) == 55, (len(cols['NQ']), len(cols['ES']))
+    if os.path.exists(FROZEN):
+        assert json.load(open(FROZEN))['columns'] == cols['NQ'], 'frozen list differs'
+        print('frozen list already written; matches both roots'); return
+    json.dump(dict(columns=cols['NQ'], prereg=PREREG, frozen_at=pd.Timestamp.now(tz=ET).isoformat()), open(FROZEN, 'w'), indent=1)
+    print('wrote', FROZEN, len(cols['NQ']), 'inputs')
 
 
 # ---------------------------------------------------------------- synthetic random-walk check (prereg 5; Opus B-M1)
@@ -336,7 +359,7 @@ def load_xy(root):
     return B, Y
 
 
-def walk_forward(B, y, t_end_us):
+def walk_forward(B, y, t_end_us, kind='lgb'):
     """Out-of-sample predictions per Dec 14 fold (train_v2.folds), plus the same fold model on the previous LEAN_SESS sessions (warm frame for
     s_lean). Purge: training blocks whose target ends at or after the fold start's open; one-session embargo."""
     import lightgbm as lgb
@@ -356,9 +379,16 @@ def walk_forward(B, y, t_end_us):
         warm = ((B.trade_date >= sess[max(0, i_s - 1 - LEAN_SESS)]) & (B.trade_date < s0)).to_numpy()
         if not te.any():
             continue
-        m = lgb.LGBMRegressor(**LGB_HTF).fit(B.loc[tr, cols], y[tr], sample_weight=w[tr])
         Q = B.loc[te | warm, ['decision_ts', 'trade_date', 'et_hour', 'sess_idx']].copy()
-        Q['pred'] = m.predict(B.loc[te | warm, cols])
+        if kind == 'lgb':
+            m = lgb.LGBMRegressor(**LGB_HTF).fit(B.loc[tr, cols], y[tr], sample_weight=w[tr])
+            Q['pred'] = m.predict(B.loc[te | warm, cols])
+        else:                                          # ridge comparator (section 8 D): standardised on training rows, NaN -> training median
+            from sklearn.linear_model import Ridge
+            Xt = B.loc[tr, cols].astype(float); med = Xt.median(); mu = Xt.fillna(med).mean(); sd = Xt.fillna(med).std().replace(0, 1.0)
+            z = lambda X: ((X.astype(float).fillna(med) - mu) / sd).fillna(0.0).to_numpy()
+            m = Ridge(alpha=2000.0).fit(z(Xt), y[tr], sample_weight=w[tr])
+            Q['pred'] = m.predict(z(B.loc[te | warm, cols]))
         Q['s_lean'] = lean(Q.pred.to_numpy(), Q.sess_idx.to_numpy())
         Q['fold'], Q['is_test'] = name, te[te | warm]
         Q['row'] = np.flatnonzero(te | warm)
@@ -450,51 +480,99 @@ def tradable(P, Y, B, root):
     return out
 
 
+def _latest_dry():
+    import glob, re
+    fs = sorted(glob.glob(os.path.join(OUT, 'dry_NQ_round*.json')), key=lambda f: int(re.findall(r'round(\d+)', f)[0]))
+    return json.load(open(fs[-1])) if fs else {}
+
+
+def _slope_p(daily, n=2000, seed=7):
+    """Decay check: OLS slope of the daily series on time (years); one-sided p for slope < 0 from a 20-day moving-block bootstrap of the
+    de-trended residuals added back to the fitted line under slope 0."""
+    d = daily.dropna()
+    t = (pd.DatetimeIndex(d.index) - pd.DatetimeIndex(d.index)[0]).days.to_numpy() / 365.25
+    v = d.to_numpy(); X = np.column_stack([np.ones(len(t)), t]); b = np.linalg.lstsq(X, v, rcond=None)[0]
+    res = v - X @ b
+    rng = np.random.default_rng(seed); k = int(np.ceil(len(v) / BLOCK_DAYS)); out = []
+    for _ in range(n):
+        st = rng.integers(0, len(v) - BLOCK_DAYS + 1, k); idx = (st[:, None] + np.arange(BLOCK_DAYS)).ravel()[:len(v)]
+        out.append(np.linalg.lstsq(X, b[0] + res[idx], rcond=None)[0][1])
+    return dict(slope_per_year=float(b[1]), p_decay=float((np.sum(np.array(out) <= b[1]) + 1) / (n + 1)))
+
+
 def look(root):
+    """ES: EXPLORE, tests 7 (two PRIMARY gates + five family rules; section 8 C). NQ: description. Section 8 A order: (re)build inputs and run
+    the grid + frozen-input asserts BEFORE the look is logged; ES targets are built after, from the same stitched frame."""
+    import re
     sys.path.insert(0, os.path.join(HERE, 'next_tests'))
     import common as NC
+    frozen = json.load(open(FROZEN))['columns']
     if root == 'ES':
-        d = json.load(open(os.path.join(OUT, 'dry_NQ_round1.json')))
-        rw = json.load(open(os.path.join(OUT, 'rwcheck.json')))
-        if not (d.get('ACCEPT') and rw.get('ACCEPT')):
-            sys.exit('the ES look needs an ACCEPTED random-walk check and NQ DRY')
-        if 'FROZEN' not in open(os.path.join(FB.ROOT, PREREG)).read()[:600]:
-            sys.exit('the ES look needs the prereg FROZEN (status line)')
-        if os.path.exists(os.path.join(OUT, 'look_ES.json')):
-            sys.exit('the ES look was already spent')
-    B = pd.read_parquet(os.path.join(OUT, f'blocks_{root}.parquet'))          # inputs first: an alignment failure must not spend the look
-    lk = NC.log_look('htf_direction', f'{root} {"ES look (EXPLORE): PRIMARY + rule family R1-R5" if root == "ES" else "NQ description (spent)"}',
-                     'look', tests=(6 if root == 'ES' else 0), extra={'family': FAMILY, 'prereg': PREREG})
-    if not os.path.exists(os.path.join(OUT, f'targets_{root}.parquet')):
-        targets(root)
-    B, Y = load_xy(root)
+        if not (_latest_dry().get('ACCEPT') and json.load(open(os.path.join(OUT, 'rwcheck.json'))).get('ACCEPT')):
+            sys.exit('the ES look needs an ACCEPTED random-walk check and the latest NQ DRY round ACCEPTED')
+        if not re.search(r'^Status: FROZEN', open(os.path.join(FB.ROOT, PREREG)).read(), re.M):
+            sys.exit('the ES look needs the prereg status line to start with "Status: FROZEN"')
+        if os.path.exists(os.path.join(OUT, 'look_ES.json')) or os.path.exists(os.path.join(OUT, 'targets_ES.parquet')):
+            sys.exit('the ES look was already spent (look_ES.json or targets_ES.parquet exists)')
+    st = FB.load_stitched(root)
+    offs = HTF.roll_offsets(st)
+    if root == 'ES':
+        B = block_frame(st, offs, block_ends(st), extra=root)
+        pb = os.path.join(OUT, 'blocks_ES.parquet'); assert not os.path.islink(pb); B.to_parquet(pb, index=False)
+    else:
+        B = pd.read_parquet(os.path.join(OUT, 'blocks_NQ.parquet'))
+    assert input_columns(B) == frozen, 'inputs differ from feature_list_frozen.json'
+    assert (st.index[B.pos.to_numpy()] + pd.Timedelta(minutes=1) == pd.DatetimeIndex(B.decision_ts)).all(), 'block grid drifted'
+    lk = NC.log_look('htf_direction', f'{root} {"ES look (EXPLORE): 2 PRIMARY gates + rule family R1-R5" if root == "ES" else "NQ description (spent)"}',
+                     'look', tests=(7 if root == 'ES' else 0), extra={'family': FAMILY, 'prereg': PREREG})
+    Y = _targets_frame(st, offs, B)
+    if root == 'ES':
+        pt = os.path.join(OUT, 'targets_ES.parquet'); assert not os.path.islink(pt); Y.to_parquet(pt, index=False)
     y, yc, te_us = Y.y.to_numpy(), Y.y_c.to_numpy(), Y.t_end_us.to_numpy()
     P = walk_forward(B, y, te_us)
     r = P.row.to_numpy()
     days, cells = P.trade_date.to_numpy(), P.et_hour.to_numpy()
-    res = dict(look=lk, root=root, prereg=PREREG, blocks=int(len(P)), PRIMARY=primary(P.s_lean.to_numpy(), yc[r], days, cells))
+    sl = P.s_lean.to_numpy()
+    res = dict(look=lk, root=root, prereg=PREREG, blocks=int(len(P)), PRIMARY=primary(sl, yc[r], days, cells))
     R = rules(B)
     fam = {k: primary(np.asarray(v, float)[r], yc[r], days, cells) for k, v in R.items()}
     hl = NC.holm({k: (fam[k]['p_ret'] if fam[k]['mean_daily'] > 0 else 1.0) for k in R}, alpha=0.10)   # one-sided: daily return > 0
     res['FAMILY'] = {k: dict(**fam[k], p_holm=float(hl[k][1]), holm_reject=bool(hl[k][2])) for k in R}
-    # reported only
-    dm = daily_return(P.s_lean.to_numpy(), yc[r], days)
+    # ---- reported only (sections 5 and 8 D)
+    dm = daily_return(sl, yc[r], days)
     rep = dict(always_long=float(daily_return(np.ones(len(r)), yc[r], days).mean()),
-               raw_y=primary(P.s_lean.to_numpy(), y[r], days, cells, n=2000), raw_pred_on_raw_y=primary(P.pred.to_numpy(), y[r], days, cells, n=2000),
-               long_share=float((P.s_lean > 0).mean()),
-               y_4h=rank_ic_cells(P.s_lean, Y.y_4h.to_numpy()[r], days, cells, n=2000))
+               raw_y=primary(sl, y[r], days, cells, n=2000), long_share=float((P.s_lean > 0).mean()),
+               y_4h_ic=rank_ic_cells(sl, Y.y_4h.to_numpy()[r], days, cells, n=2000))
     for k in ('R1_trend', 'R2_reversal'):
         dr = daily_return(np.asarray(R[k], float)[r], yc[r], days)
         j = pd.concat([dm.rename('m'), dr.rename('b')], axis=1).dropna()
         rep[f'model_minus_{k}'] = dict(mean=float((j.m - j.b).mean()), p=_block_boot_p((j.m - j.b).to_numpy(), n=2000))
+    Pr = walk_forward(B, y, te_us, kind='ridge')
+    rep['ridge'] = primary(Pr.s_lean.to_numpy(), yc[Pr.row.to_numpy()], Pr.trade_date.to_numpy(), Pr.et_hour.to_numpy(), n=2000)
     dd = pd.DatetimeIndex(dm.index)
     rep['by_year'] = _by(dm, dd.year)
     rep['halves'] = _by(dm, np.where(dd < pd.Timestamp('2023-01-01'), '2020_2022', '2023_2026'))
     rep['weekday'] = _by(dm, dd.dayofweek)
     rep['month'] = _by(dm, dd.month)
-    vix = B.groupby('trade_date').vix.first().reindex(dd).to_numpy()
-    rep['vix_tercile'] = _by(dm, pd.qcut(pd.Series(vix), 3, labels=['low', 'mid', 'high']).astype(str).to_numpy())
-    rep['by_fold_ic'] = {f: rank_ic_cells(g.s_lean, yc[g.row.to_numpy()], g.trade_date.to_numpy(), g.et_hour.to_numpy(), n=2000)[0] for f, g in P.groupby('fold')}
+    vday = B.groupby('trade_date').vix.first()
+    cuts = np.nanquantile(vday[vday.index < pd.Timestamp('2019-12-14')].to_numpy(float), [1 / 3, 2 / 3])        # pre-test years (8 D)
+    rep['vix_tercile_cuts_pretest'] = [float(c) for c in cuts]
+    rep['vix_tercile'] = _by(dm, np.digitize(vday.reindex(dd).to_numpy(float), cuts).astype(str))
+    rep['by_fold'] = {f: dict(mean=float(daily_return(g.s_lean.to_numpy(), yc[g.row.to_numpy()], g.trade_date.to_numpy()).mean()),
+                              ic=rank_ic_cells(g.s_lean, yc[g.row.to_numpy()], g.trade_date.to_numpy(), g.et_hour.to_numpy(), n=500)[0])
+                      for f, g in P.groupby('fold')}
+    rep['decay'] = _slope_p(dm)
+    fsi = P.groupby('fold').trade_date.rank(method='dense').to_numpy()
+    rep['fold_session_1_60_vs_61plus'] = {lab: float(daily_return(sl[m_], yc[r][m_], days[m_]).mean()) for lab, m_ in (('1_60', fsi <= 60), ('61plus', fsi > 60))}
+    trail = y[r] - yc[r]                                                    # the centring term
+    ok = np.isfinite(yc[r]) & np.isfinite(sl)
+    rep['centring_decomposition'] = dict(
+        sign_x_raw_y=float(pd.Series(np.sign(sl[ok]) * y[r][ok]).groupby(days[ok]).mean().mean()),
+        minus_sign_x_trailing_mean=float(pd.Series(-np.sign(sl[ok]) * trail[ok]).groupby(days[ok]).mean().mean()))
+    yc_late = Y.y_late.to_numpy()[r] - trail
+    rep['entry_one_bar_later'] = primary(sl, yc_late, days, cells, n=2000)
+    rin = dict(htf_ret_20d=B.htf_ret_20d, htf_ret_5d=B.htf_ret_5d, htf_z_vwap20d=B.htf_z_vwap20d, structure=B.htf_hh_hl - B.htf_lh_ll, htf_ret_4h=B.htf_ret_4h)
+    rep['rank_corr_s_lean_vs_rule_inputs'] = {k: float(pd.Series(sl).corr(pd.Series(v.to_numpy(float)[r]), method='spearman')) for k, v in rin.items()}
     rep['tradable_one_position_a_day'] = tradable(P, Y, B, root)
     res['reported'] = rep
     res['PASS'] = bool(res['PRIMARY']['PASS'])
@@ -536,7 +614,7 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--build'); ap.add_argument('--targets'); ap.add_argument('--rwcheck', action='store_true')
     ap.add_argument('--seeds', type=int, default=20); ap.add_argument('--selftest', action='store_true')
-    ap.add_argument('--dry'); ap.add_argument('--round', type=int, default=1); ap.add_argument('--look')
+    ap.add_argument('--dry'); ap.add_argument('--round', type=int, default=1); ap.add_argument('--look'); ap.add_argument('--freeze', action='store_true')
     a = ap.parse_args()
     if a.selftest:
         selftest()
@@ -547,8 +625,12 @@ if __name__ == '__main__':
     if a.rwcheck:
         rwcheck(a.seeds)
     if a.dry:
+        if a.dry != 'NQ':
+            sys.exit('--dry runs on NQ only (section 8 A)')
         if not json.load(open(os.path.join(OUT, 'rwcheck.json'))).get('ACCEPT'):
             sys.exit('DRY needs an ACCEPTED random-walk check first')
         dry(a.dry, a.round)
+    if a.freeze:
+        freeze_inputs()
     if a.look:
         look(a.look)

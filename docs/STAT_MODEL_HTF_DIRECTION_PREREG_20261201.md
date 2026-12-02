@@ -1,8 +1,6 @@
 # DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
 
-Status: DRAFT v2 (reworked 2026-12-01 evening: Opus xhigh Part B replacement text, `opus_review_v3_build_and_htf.md`, merged with Gemini's
-measured revision `reports/htf_prereg_proposed_revision_2026-12-01.md`). Needs an Opus xhigh check of this merge and the user's OK before anything is built or run on outcomes (user, 2026-12-01: "Design all the
-tests and have Opus extra critique and review them before running the test"). Register row 238, family `stat_htf_direction_20261201`.
+Status: FROZEN 2026-12-01 23:25 EST (DRAFT v2 = Opus Part B + Gemini merge; user go 2026-12-01 night "run the HTF multi-day test (row 238)"; Opus xhigh pre-ES check `opus_check_row238_pre_es.md`: fix first, then run; its section 8 is BINDING). Register row 238, family `stat_htf_direction_20261201`. Looks so far: 721 (NQ targets), 722 (NQ DRY), 723 / 733 (NQ description), 726 (Opus NQ diagnostics). Append only from here.
 
 User, 2026-12-01: "Can it also consider multiple days on a bigger time frame? It can be four hour timeframe, but consider like how the market
 has moved, where it is today, is it getting ready to move in a different direction? Sometimes it's easy to say from a higher ... time frame".
@@ -118,3 +116,59 @@ Code: `scripts/stat_model/htf_direction.py` (selftest: hour-cell rank IC identic
   always-long 0 / 0, 65 %-long noise 0 / 0, pure noise 0.10 / 0.10, R1 0 / 0, R2 0.10 / 0.05, R3 0.10 / 0.10, R4 0 / 0, R5 0 / 0
   (scratch/stat_model/htf_dir/rwcheck.json). Always-long earns ~0 on the centred target under drift, as designed.
 - Order from here: Opus check of the merged draft -> NQ targets (tests = 0 look) -> NQ DRY -> ES look (EXPLORE) -> forward shadow.
+
+## 8. Pre-ES check amendments (2026-12-02, Opus xhigh `opus_check_row238_pre_es.md`, session scratchpad; BINDING; written after the NQ
+## DRY (look 722) and the NQ description (look 723, PRIMARY passed) and BEFORE any ES target exists; every change below is a correctness /
+## guard fix, none was chosen from NQ results)
+
+A. ES-look mechanics (code, before the look; no statistic changes)
+- look('ES') rebuilds the ES blocks in the same process, then runs BEFORE logging the look:
+  - the grid assert: stitched bar at pos + 1 min == decision_ts;
+  - the frozen-input assert (B below).
+- It then builds the targets from that same stitched frame, or from a file whose sha256 matches the one used for the blocks.
+- `--targets ES` runs only inside look('ES'), with no second look. `--dry` runs on NQ only. look('ES') requires the latest ACCEPTED DRY round
+  and a status line matching ^Status: FROZEN.
+
+B. Frozen inputs
+- The 55 input names, in order, as in blocks_NQ (19 htf_*, 6 roll_*, d_week_open, d_month_open, d_pw_high, d_pw_low, adr_regime, 8 VIX
+  family, 15 COT, rebal_gap_20d, vrp_20d) are written to scratch/stat_model/htf_dir/feature_list_frozen.json.
+- Both roots must match the list exactly.
+
+C. Ledger
+- The ES look is kind EXPLORE, tests = 7: the two PRIMARY gates counted separately, as for looks 665 and 709, plus the five family rules.
+- Prior reads of ES paths that touch this question:
+  - 709, 712, 713;
+  - the v2 ES Globex looks 665, 667, 675, 679, 683, 684, 690 (same slow level / VIX / COT inputs at 120 / 240-minute horizons);
+  - 711 and 724 (ES v3 labels);
+  - 466 (ES + implied-volatility trend mining, 2023-03..2025-05).
+- The 1,380-bar ES target itself was never computed.
+
+D. Reported only (added to section 5; all produced by the ES look run itself)
+- Ridge comparator (standardised inputs, alpha 2000, same folds and purge).
+- Decay check: slope of the by-fold mean and IC, 20-day block bootstrap.
+- Fold session index 1-60 vs 61+. On NQ, sessions 1-60 earned +0.051 vs +0.018 for 61+.
+- Centring decomposition: the sign x raw-y part vs the -sign x trailing-mean part. On NQ these were +0.0216 and +0.0039.
+- Entry one bar later: y from the close of bar end + 1. On NQ, s_lean has a short-horizon reversal component (1-5 bar IC ~+0.02).
+- Rank correlation of s_lean with the five rule inputs.
+- VIX terciles cut on pre-test years.
+
+E. Correction to section 5 (DRY)
+- The plant signal sign(htf_ret_5d - 0.25 x htf_ret_20d) is orthogonal to R1 only (rank corr 0.05 with htf_ret_20d). Its rank corr with
+  htf_ret_5d is 0.865: it is nearly the negative of R2's signal.
+- The PRIMARY DRY (ACCEPT, look 722) is unaffected. MODEL-vs-R2 on plants is not interpretable.
+
+F. Interpretation
+- The NQ description passed (look 723: +0.0255 ADR20/day, p 0.038; IC 0.045, p 0.015). This is about what a +0.08 plant produces (3/5
+  passes): the edge of detection. On NQ the lean is mostly a 1-5 day reversal / stretch fade (~R2).
+- NQ and ES move together on the same days, so an ES PASS is not an independent replication. An ES PASS earns only the forward shadow; an ES
+  FAIL is reported with the stated MDE.
+
+G. Forward (replaces the kill in section 6; adds a power statement)
+- Kill: ONE check at 250 forward sessions. A centred daily mean < -0.08 ADR20 gives a PARKED label (co-025); logging continues to the read.
+  There are no orders.
+  - Why: the previous rule (100 sessions, < -0.05) would park ~24 percent of zero-lean runs.
+  - The new rule parks ~3 percent at zero lean and <1 percent at +0.025.
+- Power: 2 years is ~500 forward days, so the SE is ~0.031 ADR20/day realised and the 80 percent MDE is ~+0.065 realised (~2.5 x NQ's
+  +0.025).
+- The 2-year read therefore reports as a description. A 2-year FAIL is not a powered null (co-025). The judging read is at 4 years
+  (~1,000 days, MDE ~+0.045), with the same gates.
