@@ -78,6 +78,11 @@ if [ -f "$SM/htf_dir/feature_list_frozen.json" ]; then
     [ -f "$SM/htf_dir/forward/model_${R}_${W}.txt" ] && timeout 3600 $PY scripts/stat_model/htf_forward.py --root $R | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "htf forward $R FAILED"
   done
 fi
+# 9b. Row 251 order-flow timing rules forward SHADOW scorer (docs/ORDERFLOW_TIMING_SHADOW_FORWARD_PREREG_20261202.md; NO ORDERS;
+#     counts-only summary scratch/edge_factory/forward/orderflow_forward_summary.json; P&L blind until the 2027-06-03 read).
+if [ -f "scripts/edge_factory/orderflow_timing_forward.py" ]; then
+  timeout 1800 $PY -W ignore scripts/edge_factory/orderflow_timing_forward.py | grep -E "through_date|fires_total" | cut -c1-400 || echo "orderflow_timing_forward FAILED"
+fi
 # 10. republish the card so steps 6-9 counts show tonight (results_page reads their summaries)
 timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card republish FAILED"
 echo "=== done $(date '+%T')"

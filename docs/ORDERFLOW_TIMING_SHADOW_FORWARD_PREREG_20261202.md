@@ -40,3 +40,14 @@ earlier; it can be spent only once, with a new look via spendSealedLook and the 
 ## 6. Build (next)
 A nightly forward scorer reusing retro.py's frozen arm code on the forward SHADOW fires (counts only on the card), the F1_ZERO
 outcome-blind calibration, a review-only pass, then FREEZE before the first forward session is scored.
+
+## 7. Built (J199, merged e45c51fb, Claude audited)
+- `scripts/edge_factory/orderflow_timing_forward.py` (incremental forward builder: the row-248 extractors + attach_real_outcomes on forward
+  sessions only, frozen retro.py arm masks, F1_ZERO), `f1_cusum.run_f1_zero_unit` / `build_f1_zero_masks`, tests
+  `scripts/edge_factory/test_orderflow_timing_forward.py`. History parity (2022-11-01..03): 60 / 60 fires identical, P&L diff 0.
+- F1_ZERO calibration (outcome-blind, 10 seeds of dry random-walk outcomes over the 2017-22 fire calendar, matched to F1_RIDE_L10's
+  false-stop rate 0.0983 per 100 fires): h_stop = 22.0049, h_start = 18.7042 (ratio 0.85), lookback 10, per-unit blind sigma;
+  frozen in `scratch/edge_factory/forward/f1_zero_calibration.json`. Note: with no CUSUM allowance, a unit losing ~0.09 sigma per fire
+  is stopped after roughly 250 fires: slow by design of the calibration target (stated, not tuned on outcomes).
+- Nightly: `forward_nightly.sh` step 9b (counts only). `--read` refuses before 2027-06-03 / 400 always-on fires and logs a FORWARD look.
+- Freeze waits for a review-only pass (J200); scoring of 2026-12-03 happens at the 2026-12-04 16:20 run, so the freeze lands first.
