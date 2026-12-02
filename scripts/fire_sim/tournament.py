@@ -151,6 +151,31 @@ def is_demoted_setup(setup_type):
     return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_')
 
 
+def parse_allow_types(allow_types):
+    """Parse allow_types into (exact_set, prefix_tuple) supporting exact setup names or 'PREFIX_*' wildcards."""
+    if not allow_types:
+        return set(), ()
+    exact, prefixes = set(), []
+    for item in allow_types:
+        s = str(item or '').strip()
+        if not s:
+            continue
+        if s.endswith('*'):
+            prefixes.append(s[:-1])
+        else:
+            exact.add(s)
+    return exact, tuple(prefixes)
+
+
+def is_type_allowed(setup_type, parsed_allow):
+    """True when setup_type is explicitly allowed by parsed_allow=(exact_set, prefix_tuple)."""
+    exact, prefixes = parsed_allow
+    if not exact and not prefixes:
+        return False
+    st = str(setup_type or '')
+    return (st in exact) or (bool(prefixes) and st.startswith(prefixes))
+
+
 def compute_blind_mask(df, registry=None):
     """Return boolean mask of rows that must stay blind-masked (ODTE_ORB_ >= 2026-11-25 & SIM_FORWARD_TEST >= addedDate)."""
     n = len(df)
@@ -852,25 +877,53 @@ def simulate_book(
     bar_dur_skip_set=None,
     blind_mask=None,
     return_reasons=False,
+    day_gate=None,
+    allow_types=None,
+    override_tell_exempt=None,
 ):
     """Run one tournament book causally across df (sorted by eff_session_date, fired_ts, id).
 
     When return_reasons=False (backward-compatible), returns boolean taken mask.
     When return_reasons=True, returns (taken_mask, reasons_array) with per-fire deciding-layer code.
+    Hooks (default to existing behaviour):
+      - day_gate: (mask, reasons) tuple or boolean mask replacing the S2/compute_book_day_gate day_mask.
+      - allow_types: iterable of setup_type names (or 'PREFIX_*') whose DEMOTED suppression is lifted.
+      - override_tell_exempt: explicit flag (default False; AMT_TELL_* stays EXEMPT_FROZEN unless True).
     """
     n = len(df)
     if n == 0:
         empty_m = np.zeros(0, dtype=bool)
         return (empty_m, np.empty(0, dtype=object)) if return_reasons else empty_m
 
-    day_mask, day_reasons, prop_blocked = compute_book_day_gate(df, all_days, spec, unit_stats)
+    if day_gate is not None:
+        if isinstance(day_gate, tuple):
+            day_mask = np.asarray(day_gate[0], dtype=bool)
+            day_reasons = np.asarray(day_gate[1], dtype=object)
+        else:
+            day_mask = np.asarray(day_gate, dtype=bool)
+            day_reasons = np.where(day_mask, 'TAKEN', 'DAY_BENCHED').astype(object)
+        prop_lim = spec.get('prop_risk_limit')
+        prop_blocked = np.zeros(n, dtype=bool)
+        if prop_lim is not None:
+            udirs_arr = df['unit_dir'].astype(str).values
+            dates_arr = df['eff_session_date'].astype(str).values
+            lim_f = float(prop_lim)
+            for i in range(n):
+                st = unit_stats.get((udirs_arr[i], dates_arr[i]))
+                if st and st['p95_loss'] > lim_f:
+                    prop_blocked[i] = True
+    else:
+        day_mask, day_reasons, prop_blocked = compute_book_day_gate(df, all_days, spec, unit_stats)
 
     use_offday = spec.get('intraday_brake') == 'off_for_day'
     cd_cfg = spec.get('refire_cooldown')
     use_p2, p2_ids, use_bar_dur, bd_ids, ss_model = compute_book_skip_ids(df, spec, p2_skip_set, p2_v2_skip_set, bar_dur_skip_set)
     dll = float(spec['dll']) if spec.get('dll') is not None else None
     allow_demoted = bool(spec.get('allow_demoted', False))
-    exempt_frozen = bool(spec.get('exempt_frozen', True))
+    eff_allow = allow_types if allow_types is not None else spec.get('allow_types')
+    parsed_allow = parse_allow_types(eff_allow)
+    eff_override_tell = bool(override_tell_exempt) if override_tell_exempt is not None else bool(spec.get('override_tell_exempt', False))
+    exempt_frozen = False if eff_override_tell else bool(spec.get('exempt_frozen', True))
     bmask = np.asarray(blind_mask, dtype=bool) if blind_mask is not None else compute_blind_mask(df)
 
     ids = df['id'].astype(int).values
@@ -931,7 +984,7 @@ def simulate_book(
                 reasons[i] = 'MASKED_BLIND'
                 continue
 
-            if not allow_demoted and is_demoted_setup(st_name):
+            if not allow_demoted and is_demoted_setup(st_name) and not is_type_allowed(st_name, parsed_allow):
                 reasons[i] = 'DEMOTED'
                 continue
 

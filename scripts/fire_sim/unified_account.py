@@ -163,15 +163,11 @@ def compute_sim1_refused_mask(fires, refusals, mode='today'):
 
 
 def build_context(window_end):
-    SD.WINDOW_END = window_end
-    FT.WINDOW_END = window_end
-    import ovn_orderflow_full_review as OVN
     import j146_ovn_combined_replay as J146
-    fires, all_days, us, bm, scm = OVN.load_fire_sim_universe(window_end=window_end, allow_forward=True)
-    return J146.live_like_context_from_universe({'fires': fires, 'all_days': all_days, 'us': us, 'bm': bm, 'scm': scm})
+    return J146.build_context(window_end=window_end, allow_forward=True)
 
 
-def build(window_end, refusals='auto', refusal_mode='today', C=None):
+def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=None, allow_types=None, override_tell_exempt=False):
     """B0 = exactly what Sim1 trades (user 2026-11-27: one account = the best current model live, chart == Sim1).
     Since 2026-11-28 on the VERIFIED live-like engine (j146 / flip_stale_engine: S2 day switch, off-for-the-day, $1k DLL,
     NO opposite-direction stacking, OVN SHORT profit lock, OVN LONG + VACUUM_EXP demoted), plus SIM1_REFUSED
@@ -208,6 +204,10 @@ def build(window_end, refusals='auto', refusal_mode='today', C=None):
         l1_mask = np.asarray(SCA.live_l1_gate_stand_down(tagged), dtype=bool)   # the live gate: L1 on GLOBEX fires only
 
     refused_mask = compute_sim1_refused_mask(fires, refusals_obj, mode=refusal_mode)
+    if allow_types:
+        parsed_allow = T.parse_allow_types(allow_types)
+        allowed_m = np.array([T.is_type_allowed(st, parsed_allow) for st in fires['setup_type'].astype(str).to_numpy()], dtype=bool)
+        refused_mask = refused_mask & ~allowed_m
     # Combined stand-down mask inside live-like engine (never alters C['day_mask'] S2 inputs; refused fires never occupy book or DLL).
     # Precedence matches live order path: orderEligibility (SIM1_REFUSED) runs before L1 (GUARD_EXPANSION_FADE).
     if l1_mask.any() and refused_mask.any():
@@ -223,7 +223,14 @@ def build(window_end, refusals='auto', refusal_mode='today', C=None):
         stand_down_mask = None
         stand_down_reason = 'GUARD_EXPANSION_FADE'
 
-    a = J146.run_live_like_book(C, stand_down_mask=stand_down_mask, stand_down_reason=stand_down_reason)
+    a = J146.run_live_like_book(
+        C,
+        stand_down_mask=stand_down_mask,
+        stand_down_reason=stand_down_reason,
+        day_gate=day_gate,
+        allow_types=allow_types,
+        override_tell_exempt=override_tell_exempt,
+    )
 
     f = fires.copy()
     lock_y = {int(k): float(v[0]) for k, v in C['ovn_override_map'].items()}

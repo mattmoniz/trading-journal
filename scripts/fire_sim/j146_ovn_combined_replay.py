@@ -72,12 +72,17 @@ def simulate_arm(
     ovn_override_map=None,
     no_opp_stacking=False,
     use_offday=True,
+    allow_types=None,
+    override_tell_exempt=False,
 ):
+    parsed_allow = T.parse_allow_types(allow_types)
     mod_records = []
     for rec in records:
         r = dict(rec)
         st = r['setup_type']
-        if st == 'OVERNIGHT_ORDERFLOW_LONG' and demote_long:
+        if T.is_type_allowed(st, parsed_allow):
+            r['is_demoted'] = False
+        elif st == 'OVERNIGHT_ORDERFLOW_LONG' and demote_long:
             r['is_demoted'] = True
         elif st == 'OVERNIGHT_ORDERFLOW_SHORT' and demote_short:
             r['is_demoted'] = True
@@ -95,11 +100,12 @@ def simulate_arm(
     reasons = np.full(n, 'TAKEN', dtype=object)
     eff_exit_et = np.zeros(n, dtype=np.int64)
 
+    exempt_frozen = not bool(override_tell_exempt)
     for _, s_i, e_i in FSE.session_slices(mod_records):
         tk, ep, rs, ex_et, _, _ = FSE.simulate_session(
             mod_records, s_i, e_i, day_mask, day_reasons, bm, sig_cls,
             tick_cache, None, mode='BASELINE',
-            use_offday=use_offday, allow_demoted=False, exempt_frozen=True,
+            use_offday=use_offday, allow_demoted=False, exempt_frozen=exempt_frozen,
             dll=T.DAILY_LOSS_LIMIT_USD,
             no_opp_stacking=no_opp_stacking,
         )
@@ -210,22 +216,56 @@ def live_like_context_from_universe(data):
             'ovn_override_map': ovn_override_map, 'ovn_per_trade': ovn_per_trade}
 
 
-def run_live_like_book(C, stand_down_mask=None, stand_down_reason='ARM_STAND_DOWN', day_gate=None, use_offday=True):
+def build_context(window_end=WINDOW_END, allow_forward=False):
+    """Shared context builder reused across arms (section 9 A).
+    allow_forward=False refuses forward dates (research path); allow_forward=True is used by the card / forward scorer."""
+    if allow_forward:
+        import switch_day_replay as SD
+        import first_two_tell as FT
+        import ovn_orderflow_full_review as OVN
+        SD.WINDOW_END = window_end
+        FT.WINDOW_END = window_end
+        fires, all_days, us, bm, scm = OVN.load_fire_sim_universe(window_end=window_end, allow_forward=True)
+        return live_like_context_from_universe({'fires': fires, 'all_days': all_days, 'us': us, 'bm': bm, 'scm': scm})
+    return build_live_like_context(window_end=window_end)
+
+
+def run_live_like_book(
+    C,
+    stand_down_mask=None,
+    stand_down_reason='ARM_STAND_DOWN',
+    day_gate=None,
+    use_offday=True,
+    allow_types=None,
+    override_tell_exempt=False,
+):
     """B0 exactly as Sim1 trades it (S2 day gate, off-for-the-day, $1k DLL, no opposite-direction stacking, OVN SHORT
     profit lock, OVN LONG demoted). A stand-down is a GATE like every live gate (hr-073): the fire stays in the candidate
     set and is refused an order. Shared by setup_capture_arming, the B0 card (unified_account.py) and the tournament
-    re-score (rescore_challengers_verified.py): day_gate=(mask, reasons) replaces B0's S2 day gate (a challenger's own day
-    switch); use_offday=False drops off-for-the-day (the B3 challenger)."""
-    dm = np.array(C['day_mask'] if day_gate is None else day_gate[0], dtype=bool).copy()
-    dr = np.array(C['day_reasons'] if day_gate is None else day_gate[1], dtype=object).copy()
+    re-score (rescore_challengers_verified.py):
+      - day_gate: (mask, reasons) tuple or boolean mask replacing B0's S2 day_mask;
+      - use_offday=False: drops off-for-the-day (the B3 challenger);
+      - allow_types: iterable of setup_type names (or 'PREFIX_*') lifting DEMOTED suppression;
+      - override_tell_exempt: explicit flag (default False; AMT_TELL stays EXEMPT_FROZEN unless True)."""
+    if day_gate is None:
+        dm = np.array(C['day_mask'], dtype=bool).copy()
+        dr = np.array(C['day_reasons'], dtype=object).copy()
+    elif isinstance(day_gate, tuple):
+        dm = np.array(day_gate[0], dtype=bool).copy()
+        dr = np.array(day_gate[1], dtype=object).copy()
+    else:
+        dm = np.array(day_gate, dtype=bool).copy()
+        dr = np.where(dm, 'TAKEN', 'DAY_BENCHED').astype(object)
     if stand_down_mask is not None:
         hit = np.asarray(stand_down_mask, dtype=bool) & dm
         dm[hit] = False
         # stand_down_reason: one string, or a per-fire array when several gates stand down at once (L1 + ODTE regime gate)
         dr[hit] = np.asarray(stand_down_reason, dtype=object)[hit] if not isinstance(stand_down_reason, str) else stand_down_reason
-    return simulate_arm(C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
-                        demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True,
-                        use_offday=use_offday)
+    return simulate_arm(
+        C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
+        demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True,
+        use_offday=use_offday, allow_types=allow_types, override_tell_exempt=override_tell_exempt,
+    )
 
 
 def main():
