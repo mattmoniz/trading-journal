@@ -106,3 +106,21 @@ live gate), with the user's go. Never automatic.
 2. The F2 historical screen (prereg first). It has the most data.
 3. F1 / F3 grids registered straight to forward.
 4. The nightly + quarterly jobs.
+
+## 8. Ten-year retro test FIRST (added 2026-12-02 08:10 EST, user: "test the edge factory on the 10-year data and see how it forecasted ... if there is a proven effect, we can ride it right into the current live market")
+- **Rule:** no family gets forward slots until it has passed a 10-year walk-forward retro test. A family that fails the retro test parks (no
+  3-6 months spent on it).
+- **F2, cross-market direction:** 2016-10..2026-11 bars (stitched NQ / ES / ZN 1-minute, VIX / VX daily, COT).
+  - Screen on 2016-2022 (walk-forward, causal, BH q 0.10 over the grid, placebo).
+  - Then ONE confirmation read on 2023-2026 (a pseudo-forward, pre-registered, one look).
+  - Honest note: NQ / ES direction paths were read before (v1-v3, row 238 looks 709 / 712 / 733 / 734), so this is weaker than true forward
+    data. That is why it is counted in the ledger and why forward confirmation follows.
+- **F1 "what's paying" and F3 "today's setup tape":** a SIMULATED setup universe over 10 years from scripts/backtest_unified.js (about 10
+  families of the user's setups rebuilt from bars, hr-022; cv-068: simulated != live, so this tests the MECHANISM).
+  - F1 asks whether trailing family x direction P&L predicts the next period. It tests BOTH ride (momentum) and fade (reversal) variants,
+    because the step-down evidence (8 trades, +$1,327 cut) hints that turning off losers may cut right before recovery.
+  - Same split (screen 2016-2022, one confirmation read 2023-2026).
+- **If a rule passes both:**
+  - its state today is computed from history (no warm-up), and it starts immediately as a paper arm;
+  - the forward stage is a CONFIRMATION with lighter, pre-registered boundaries;
+  - promotion to Sim1 still needs hr-031 / hr-073 and the user's go.
