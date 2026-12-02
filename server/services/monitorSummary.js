@@ -71,7 +71,7 @@ export async function getMonitorSummary() {
   if (lm && lm.onoffShadow && gt?.sim1Switch) lm.onoffShadow.sim1Switch = gt.sim1Switch;
   const L = [];
   L.push(dol.state === 'OK' ? `Day outlook: ${dol.label} (0DTE pct ${Math.round(dol.pct * 100)}, close ${dol.basedOnClose}); 0DTE breakout ${dol.odteOrbArmedToday ? 'ARMED' : 'off'} today` : `Day outlook: ${dol.state}`);
-  L.push(sb.state === 'OK' ? `Roster scoreboard: ${sb.daysSoFar}/${sb.firstLookDays} days to first look; roster ${money(sb.arms?.ROSTER_LIVE?.perTrade)}/trade vs take-all ${money(sb.arms?.TAKE_ALL?.perTrade)}/trade (${sb.verdict})` : `Roster scoreboard: ${sb.state}`);
+  L.push(sb.state === 'OK' ? `Roster scoreboard: ${sb.daysSoFar} days; ${sb.look?.lookNumber ? `look #${sb.look.lookNumber} done, next at ${sb.look.nextAt} days` : `first look at ${sb.firstLookDays} days`}; roster ${money(sb.arms?.ROSTER_LIVE?.perTrade)}/trade vs take-all ${money(sb.arms?.TAKE_ALL?.perTrade)}/trade (${sb.verdict})` : `Roster scoreboard: ${sb.state}`);
   L.push(un.state === 'OK' ? `ML unseen scorecard: ${un.latest.unseenDays}/${un.daysNeeded} unseen days, policy-minus-random ${money(un.latest.policyMinusRandom)}, pass=${un.latest.pass}` : `ML unseen scorecard: ${un.state}`);
   L.push(fw.state === 'ERROR' ? 'Forward tests: ERROR' : `Forward tests: forecast ${fw.forecast.days}/${fw.forecast.daysNeeded} days, regime ${fw.regime.realized}/${fw.regime.needed} realized outlooks, tell ${fw.tell.trades}/${fw.tell.floor} trades (${money(fw.tell.pnl)})`);
   if (gt.liveRoster) L.push(`Live roster ${gt.liveRoster.state}: ${gt.liveRoster.types.join(', ') || 'none'}; ML veto ${gt.mlVeto.enforce ? 'ENFORCING' : 'log-only'}; breakeven stop ${gt.breakevenStopLive ? 'ON' : 'off'}`);
