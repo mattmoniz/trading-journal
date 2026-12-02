@@ -60,8 +60,14 @@ import f1_cusum as F1  # noqa: E402
 import f2_state as F2  # noqa: E402
 import features_bars as FB  # noqa: E402
 import htf_direction as HTFD  # noqa: E402
+import orderflow_universe as OU  # noqa: E402
 import seq_scorer as SS  # noqa: E402
 import va_ib_regime as VAIB  # noqa: E402
+
+if not os.path.exists(os.path.join(FB.SM, 'stitched_1m_NQ.parquet')):
+    FB.SM = os.path.join(OU.DATA_ROOT, 'scratch', 'stat_model')
+if not os.path.exists(os.path.join(FB.ROOT, 'scratch', 'iv', 'iv_daily_VIX.csv')):
+    FB.ROOT = OU.DATA_ROOT
 
 SCREEN_START = '2016-10-01'
 RTY_SCREEN_START = '2017-09-01'
@@ -82,6 +88,19 @@ LOOK_FAMILY = 'edge_factory_retro_20261202'
 REF_SCREEN = 'edge_factory_retro_20261202_screen'
 REF_CONFIRM = 'edge_factory_retro_20261202_confirm'
 DEFAULT_PREREG = os.path.join(ROOT, 'docs', 'EDGE_FACTORY_RETRO_PREREG_20261202.md')
+
+ORDERFLOW_LOOK_FAMILY = 'orderflow_edge_grid_20261202'
+ORDERFLOW_REF_SCREEN = 'orderflow_edge_grid_20261202_screen'
+ORDERFLOW_REF_CONFIRM = 'orderflow_edge_grid_20261202_confirm'
+ORDERFLOW_DEFAULT_PREREG = os.path.join(ROOT, 'docs', 'ORDERFLOW_EDGE_GRID_PREREG_20261202.md')
+ORDERFLOW_WARMUP_START = '2016-10-01'
+ORDERFLOW_SCREEN_START = '2017-01-01'
+ORDERFLOW_RTY_SCREEN_START = '2017-09-01'
+ORDERFLOW_SCREEN_END = '2022-12-31'
+ORDERFLOW_SEALED_START = '2025-05-17'
+ORDERFLOW_SEALED_END = '2026-06-14'
+ORDERFLOW_PLACEBO_SEED = 248001
+ORDERFLOW_JK_G = 8
 
 MNQ_PT = 2.0
 MNQ_COMM = 2.0
@@ -175,6 +194,26 @@ def _ledger_log_look(payload):
     return res['id']
 
 
+def _ledger_spend_sealed_look(payload):
+    js = (
+        "import { spendSealedLook } from './scripts/lib/look_ledger.mjs';"
+        "const o = JSON.parse(process.argv[1]);"
+        "const id = await spendSealedLook(o);"
+        "console.log(JSON.stringify({id}));"
+        "process.exit(0);"
+    )
+    proc = subprocess.run(
+        ['node', '-e', js, json.dumps(payload)],
+        cwd=ROOT, capture_output=True, text=True,
+    )
+    if proc.returncode != 0:
+        raise RuntimeError(f'spendSealedLook failed: {proc.stderr.strip()}')
+    res = json.loads(proc.stdout.strip().splitlines()[-1])
+    if res.get('id') is None:
+        raise RuntimeError(f"Refusing to run: sealed look ref {payload.get('ref')} already spent in research_looks")
+    return res['id']
+
+
 class StubLedger:
     """In-memory one-shot ledger stub for unit tests and --synthetic-check (zero DB writes)."""
     def __init__(self):
@@ -206,6 +245,7 @@ def guard_and_log_one_shot_look(
     require_clean_tree=True,
     ledger=None,
     extra_notes=None,
+    sealed=False,
 ):
     """Enforce B9 preflight guards and log the one-shot look BEFORE computing any outcomes."""
     if not i_am_claude:
@@ -217,7 +257,10 @@ def guard_and_log_one_shot_look(
     git_head = _git_head()
 
     count_fn = ledger.count_looks if ledger is not None else _ledger_count_looks
-    log_fn = ledger.log_look if ledger is not None else _ledger_log_look
+    if ledger is not None:
+        log_fn = ledger.log_look
+    else:
+        log_fn = _ledger_spend_sealed_look if sealed else _ledger_log_look
 
     cnt = count_fn(family, data_window)
     if cnt.get('rows', 0) > 0:
@@ -227,7 +270,7 @@ def guard_and_log_one_shot_look(
     payload = {
         'family': family,
         'dataWindow': data_window,
-        'kind': 'EXPLORE',
+        'kind': 'SEALED' if (sealed and ledger is not None) else 'EXPLORE',
         'tests': int(tests),
         'label': label,
         'script': 'scripts/edge_factory/retro.py',
@@ -355,14 +398,15 @@ def _fire_utc_series(fires_df, tod_col='tod'):
 def compute_f3_causal_tape_bias(fires_df, m_min=F3_M_MIN):
     """Causal intraday setup tape using UTC exit_ts < fire_utc_ts (B8, hr-020)."""
     n = len(fires_df)
-    if n == 0 or 'pnl' not in fires_df.columns or 'exit_tod' not in fires_df.columns:
+    if n == 0 or 'pnl' not in fires_df.columns or ('exit_tod' not in fires_df.columns and 'exit_utc' not in fires_df.columns):
         return np.full(n, 'NEUTRAL', dtype=object)
 
     bias = np.full(n, 'NEUTRAL', dtype=object)
     d_col = 'eff_session_date' if 'eff_session_date' in fires_df.columns else 'date'
     dates = fires_df[d_col].astype(str).to_numpy()
-    fire_ns = _fire_utc_series(fires_df, 'tod').dt.as_unit('ns').astype('int64').to_numpy()
-    exit_s = _fire_utc_series(fires_df, 'exit_tod')
+    fire_s = pd.to_datetime(fires_df['fire_utc'], utc=True) if 'fire_utc' in fires_df.columns else _fire_utc_series(fires_df, 'tod')
+    fire_ns = fire_s.dt.as_unit('ns').astype('int64').to_numpy()
+    exit_s = pd.to_datetime(fires_df['exit_utc'], utc=True) if 'exit_utc' in fires_df.columns else _fire_utc_series(fires_df, 'exit_tod')
     exit_ok = exit_s.notna().to_numpy()
     exit_ns = np.where(exit_ok, exit_s.dt.as_unit('ns').astype('int64').to_numpy(), np.iinfo(np.int64).max)
     dirs = fires_df['direction'].astype(str).to_numpy()
@@ -421,6 +465,24 @@ def default_grid_arms(include_rty=False, include_fx=False, fx_mode='DX'):
     return sorted(arms, key=lambda a: a['num'])
 
 
+def orderflow_grid_arms():
+    """Pre-registered order-flow grid (row 248, Section 5): one BH family A, m = 12."""
+    return [
+        {'num': 1,  'id': 'F1_RIDE_L5',      'bh_family': 'A', 'family': 'F1',       'variant': 'RIDE', 'lookback': 5,  'restart': 'cusum_sym',    'unit_col': 'unit_dir', 'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 2,  'id': 'F1_RIDE_L10',     'bh_family': 'A', 'family': 'F1',       'variant': 'RIDE', 'lookback': 10, 'restart': 'cusum_sym',    'unit_col': 'unit_dir', 'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 3,  'id': 'F1_RIDE_L20',     'bh_family': 'A', 'family': 'F1',       'variant': 'RIDE', 'lookback': 20, 'restart': 'cusum_sym',    'unit_col': 'unit_dir', 'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 4,  'id': 'F1_RIDE_L10_CD',  'bh_family': 'A', 'family': 'F1',       'variant': 'RIDE', 'lookback': 10, 'restart': 'cooldown_pos', 'unit_col': 'unit_dir', 'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 5,  'id': 'F1_FADE_L10',     'bh_family': 'A', 'family': 'F1',       'variant': 'FADE', 'lookback': 10, 'restart': 'cusum_sym',    'unit_col': 'unit_dir', 'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 6,  'id': 'F1_RIDE_L10_DIR', 'bh_family': 'A', 'family': 'F1',       'variant': 'RIDE', 'lookback': 10, 'restart': 'cusum_sym',    'unit_col': 'sess_dir', 'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 7,  'id': 'F2_HTF_TREND',    'bh_family': 'A', 'family': 'F2',       'signal': 'sig_htf_trend',   'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 8,  'id': 'F2_COMPOSITE',    'bh_family': 'A', 'family': 'F2',       'signal': 'f2_bias',         'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 9,  'id': 'F2_COMPOSITE_X',  'bh_family': 'A', 'family': 'F2',       'signal': 'f2_bias_x',       'screen_start': ORDERFLOW_RTY_SCREEN_START},
+        {'num': 10, 'id': 'F3_TAPE_M2',      'bh_family': 'A', 'family': 'F3',       'm_min': 2,                  'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 11, 'id': 'COMB_F1_AND_F2',  'bh_family': 'A', 'family': 'COMBINED', 'mode': 'f1_and_f2',         'screen_start': ORDERFLOW_SCREEN_START},
+        {'num': 12, 'id': 'COMB_F2_SW_F1',   'bh_family': 'A', 'family': 'COMBINED', 'mode': 'f2_switch_f1',      'screen_start': ORDERFLOW_SCREEN_START},
+    ]
+
+
 def _align_f2_to_fires(fires_df, f2_df):
     """Strictly causal backward merge_asof from F2 decision_ts to fire UTC timestamp (cv-118, B8)."""
     if len(fires_df) == 0 or len(f2_df) == 0:
@@ -433,27 +495,42 @@ def _align_f2_to_fires(fires_df, f2_df):
     return m.drop(columns=['fts', '_ord']).reset_index(drop=True)
 
 
-def _s2_baseline_mask(fires_df):
+def _attach_s2_timestamps(df, use_utc=False):
+    if not use_utc:
+        df['fired_ts'] = pd.to_datetime(df['date']) + pd.to_timedelta(df['tod'].astype(int), unit='m')
+        df['exit_abs'] = df['fired_ts'] + pd.to_timedelta(df.get('bars_held', pd.Series(10, index=df.index)).fillna(10).astype(int), unit='m')
+        return df
+    f_utc = pd.to_datetime(df['fire_utc'], utc=True) if 'fire_utc' in df.columns else _fire_utc_series(df, 'tod')
+    if 'exit_utc' in df.columns:
+        e_utc = pd.to_datetime(df['exit_utc'], utc=True)
+    elif 'exit_tod' in df.columns:
+        e_utc = _fire_utc_series(df, 'exit_tod')
+    else:
+        e_utc = f_utc + pd.to_timedelta(df.get('bars_held', pd.Series(10, index=df.index)).fillna(10).astype(int), unit='m')
+    df['fired_ts'] = f_utc.dt.tz_convert(F2.ET).dt.tz_localize(None)
+    df['exit_abs'] = e_utc.dt.tz_convert(F2.ET).dt.tz_localize(None)
+    return df
+
+
+def _s2_baseline_mask(fires_df, use_utc=False):
     """Run repo's real S2 day switch (adaptive_switch.run_s2_day_switch, hr-022) on fires_df."""
     if len(fires_df) == 0:
         return np.zeros(0, dtype=bool)
     all_days = sorted(fires_df['eff_session_date'].astype(str).unique().tolist())
     df = fires_df.copy()
     df['y'] = df['pnl'].astype(float)
-    df['fired_ts'] = pd.to_datetime(df['date']) + pd.to_timedelta(df['tod'].astype(int), unit='m')
-    df['exit_abs'] = df['fired_ts'] + pd.to_timedelta(df.get('bars_held', pd.Series(10, index=df.index)).fillna(10).astype(int), unit='m')
+    df = _attach_s2_timestamps(df, use_utc=use_utc)
     return AS.run_s2_day_switch(df, all_days, k_scale=0.75, cap_at_s1=True)
 
 
-def _s2_calendar_unit_states(fires_df, all_days):
+def _s2_calendar_unit_states(fires_df, all_days, use_utc=False):
     """Compute S2's causal unit ON state over full session calendar all_days (for unmasked episodes)."""
     all_days = list(all_days)
     if len(fires_df) == 0:
         return {}
     df = fires_df.copy()
     df['y'] = df['pnl'].astype(float)
-    df['fired_ts'] = pd.to_datetime(df['date']) + pd.to_timedelta(df['tod'].astype(int), unit='m')
-    df['exit_abs'] = df['fired_ts'] + pd.to_timedelta(df.get('bars_held', pd.Series(10, index=df.index)).fillna(10).astype(int), unit='m')
+    df = _attach_s2_timestamps(df, use_utc=use_utc)
     day_idx_map = {d: i for i, d in enumerate(all_days)}
     n_days = len(all_days)
     all_days_full = sorted(df['eff_session_date'].astype(str).unique().tolist())
@@ -509,19 +586,20 @@ def _f1_calendar_unit_states(unit_logs, all_days, variant='RIDE'):
     return out
 
 
-def compute_arm_masks(fires_df, f2_df, arms):
-    """Compute effective per-fire boolean ON masks (B2: S2 & veto for F2/F3, override for F1/COMB)."""
+def compute_arm_masks(fires_df, f2_df, arms, veto_style_only=True, veto_base='S2', use_utc=False):
+    """Compute effective per-fire boolean ON masks (B2: S2 & veto for F2/F3, override for F1/COMB; or ALWAYS-ON for orderflow)."""
     n = len(fires_df)
-    s2_mask = _s2_baseline_mask(fires_df)
+    s2_mask = _s2_baseline_mask(fires_df, use_utc=use_utc)
+    base_veto_mask = np.ones(n, dtype=bool) if veto_base == 'ALWAYS_ON' else s2_mask
     f2_aligned = _align_f2_to_fires(fires_df, f2_df)
     f3_bias = compute_f3_causal_tape_bias(fires_df, m_min=F3_M_MIN)
 
     dirs = fires_df['direction'].astype(str).to_numpy()
     styles = fires_df['style_group'].astype(str).to_numpy()
 
-    def veto_from_bias(bias_arr, veto_style_only=True):
+    def veto_from_bias(bias_arr, style_only=True):
         ok = np.ones(n, dtype=bool)
-        if veto_style_only:
+        if style_only:
             ok &= ~((bias_arr == 'BULL') & (styles == 'FADE') & (dirs == 'SHORT'))
             ok &= ~((bias_arr == 'BEAR') & (styles == 'FADE') & (dirs == 'LONG'))
         else:
@@ -529,9 +607,9 @@ def compute_arm_masks(fires_df, f2_df, arms):
             ok &= ~((bias_arr == 'BEAR') & (dirs == 'LONG'))
         return ok
 
-    def veto_from_sign(sig_arr, veto_style_only=True):
+    def veto_from_sign(sig_arr, style_only=True):
         b = np.where(sig_arr > 0, 'BULL', np.where(sig_arr < 0, 'BEAR', 'NEUTRAL'))
-        return veto_from_bias(b, veto_style_only=veto_style_only)
+        return veto_from_bias(b, style_only=style_only)
 
     f1_cache = {}
     def get_f1(variant, lookback, restart, unit_col='unit_dir'):
@@ -544,10 +622,10 @@ def compute_arm_masks(fires_df, f2_df, arms):
 
     f2_bias_arr = f2_aligned['f2_bias'].fillna('NEUTRAL').to_numpy() if 'f2_bias' in f2_aligned.columns else np.full(n, 'NEUTRAL', dtype=object)
     f2_biasx_arr = f2_aligned['f2_bias_x'].fillna('NEUTRAL').to_numpy() if 'f2_bias_x' in f2_aligned.columns else f2_bias_arr
-    f2_comp_veto = veto_from_bias(f2_bias_arr, veto_style_only=True)
-    f2_compx_veto = veto_from_bias(f2_biasx_arr, veto_style_only=True)
-    f2_dir_switch = veto_from_bias(f2_bias_arr, veto_style_only=False)  # Arm 16: veto_style_only=False (B10)
-    f3_veto = veto_from_bias(f3_bias, veto_style_only=False)
+    f2_comp_veto = veto_from_bias(f2_bias_arr, style_only=veto_style_only)
+    f2_compx_veto = veto_from_bias(f2_biasx_arr, style_only=veto_style_only)
+    f2_dir_switch = veto_from_bias(f2_bias_arr, style_only=False)  # Arm 16: veto_style_only=False (B10)
+    f3_veto = veto_from_bias(f3_bias, style_only=False)
 
     arm_masks = {}
     veto_masks = {}
@@ -558,7 +636,7 @@ def compute_arm_masks(fires_df, f2_df, arms):
         if fam == 'F2T':
             continue
         if fam == 'F1':
-            m, logs = get_f1(arm.get('variant', 'RIDE'), arm.get('lookback', 10), arm.get('restart', 'cusum_sym'))
+            m, logs = get_f1(arm.get('variant', 'RIDE'), arm.get('lookback', 10), arm.get('restart', 'cusum_sym'), unit_col=arm.get('unit_col', 'unit_dir'))
             arm_masks[aid] = m
             arm_logs[aid] = logs
         elif fam == 'F2':
@@ -569,12 +647,12 @@ def compute_arm_masks(fires_df, f2_df, arms):
                 vm = f2_compx_veto.copy()
             else:
                 vals = f2_aligned[sig_col].fillna(0).to_numpy(int) if sig_col in f2_aligned.columns else np.zeros(n, dtype=int)
-                vm = veto_from_sign(vals, veto_style_only=True)
+                vm = veto_from_sign(vals, style_only=veto_style_only)
             veto_masks[aid] = vm
-            arm_masks[aid] = s2_mask & vm  # B2: F2 veto applied on top of S2
+            arm_masks[aid] = base_veto_mask & vm
         elif fam == 'F3':
             veto_masks[aid] = f3_veto.copy()
-            arm_masks[aid] = s2_mask & f3_veto  # B2: F3 veto applied on top of S2
+            arm_masks[aid] = base_veto_mask & f3_veto
         elif fam == 'COMBINED':
             f1_m, logs = get_f1('RIDE', 10, 'cusum_sym')
             mode = arm['mode']
@@ -759,8 +837,9 @@ def _compute_conditional_tags(fires_df, f2_df, st_nq=None, target_dates=None):
 
     # 2. vix1d_high: causal 60-day >=2/3 rank of prior-session VIX1D/VIX from scratch/iv CSVs
     vix1d_by_day = {}
-    v1_p = os.path.join(FB.ROOT, 'scratch', 'iv', 'iv_daily_VIX1D.csv')
-    vx_p = os.path.join(FB.ROOT, 'scratch', 'iv', 'iv_daily_VIX.csv')
+    iv_base = FB.ROOT if os.path.exists(os.path.join(FB.ROOT, 'scratch', 'iv', 'iv_daily_VIX1D.csv')) else OU.DATA_ROOT
+    v1_p = os.path.join(iv_base, 'scratch', 'iv', 'iv_daily_VIX1D.csv')
+    vx_p = os.path.join(iv_base, 'scratch', 'iv', 'iv_daily_VIX.csv')
     if os.path.exists(v1_p) and os.path.exists(vx_p):
         d1 = pd.read_csv(v1_p, usecols=['trade_date', 'close']).rename(columns={'close': 'v1'})
         dv = pd.read_csv(vx_p, usecols=['trade_date', 'close']).rename(columns={'close': 'vx'})
@@ -830,42 +909,47 @@ def _compute_conditional_tags(fires_df, f2_df, st_nq=None, target_dates=None):
     }, index=fires_df.index)
 
 
-def _retro_jackknife(d):
+def _retro_jackknife(d, jk_g=None):
     arr = np.asarray(d, dtype=float)
     n = len(arr)
+    if jk_g is not None:
+        g = int(jk_g)
+        req = min(g, max(2, n // 7))
+        return SS.jackknife_daily_diff(arr, G=g, adaptive_G=(n < g * 7), require_min_g=req)
     g = RETRO_JK_G if n >= RETRO_MIN_N else SS.SEQ_JK_G
     req = RETRO_JK_G if n >= RETRO_MIN_N else min(8, max(2, n // 7))
     return SS.jackknife_daily_diff(arr, G=g, adaptive_G=(n < RETRO_MIN_N), require_min_g=req)
 
 
-def _build_f2_minute_grid(f2_df, fires_df, scr_days):
-    """Map causal F2 decisions onto uniform (N, 390) [570..959] RTH grid matching _align_f2_to_fires."""
+def _build_f2_minute_grid(f2_df, fires_df, scr_days, full_session=False):
+    """Map causal F2 decisions onto uniform (N, 390) RTH or (N, 1320) full CME session grid."""
     n_days = len(scr_days)
-    day_idx = {d: i for i, d in enumerate(scr_days)}
+    n_mins = 1320 if full_session else 390
     cols = ['f2_bias', 'f2_bias_x', 'sig_es_nq_rel', 'sig_vx_contango', 'sig_htf_trend', 'sig_rty_rel', 'sig_fx']
-    grids = {c: np.full((n_days, 390), 'NEUTRAL' if 'bias' in c else 0, dtype=object if 'bias' in c else np.int8) for c in cols}
+    grids = {c: np.full((n_days, n_mins), 'NEUTRAL' if 'bias' in c else 0, dtype=object if 'bias' in c else np.int8) for c in cols}
 
-    # Evaluate _align_f2_to_fires on synthetic grid of every (day, tod) in 570..959 for exact parity
     if len(f2_df) == 0:
         return grids
-    d_rep = np.repeat(np.array(scr_days, dtype=object), 390)
-    t_rep = np.tile(np.arange(570, 960, dtype=int), n_days)
+    d_rep = np.repeat(np.array(scr_days, dtype=object), n_mins)
+    tod_tile = (np.arange(1320, dtype=int) + 1080) % 1440 if full_session else np.arange(570, 960, dtype=int)
+    t_rep = np.tile(tod_tile, n_days)
     probe = pd.DataFrame({'date': d_rep, 'eff_session_date': d_rep, 'tod': t_rep})
     aligned = _align_f2_to_fires(probe, f2_df)
     for c in cols:
         if c in aligned.columns:
             if 'bias' in c:
-                vals = aligned[c].fillna('NEUTRAL').to_numpy(object).reshape(n_days, 390)
+                vals = aligned[c].fillna('NEUTRAL').to_numpy(object).reshape(n_days, n_mins)
             else:
-                vals = aligned[c].fillna(0).to_numpy(np.int8).reshape(n_days, 390)
+                vals = aligned[c].fillna(0).to_numpy(np.int8).reshape(n_days, n_mins)
             grids[c] = vals
     return grids
 
 
-def _build_f3_minute_grid(fires_df, scr_days, m_min=F3_M_MIN):
-    """Build exact causal F3 (N, 390) minute grid [570..959] step-held from exit_tod + 1 (B4)."""
+def _build_f3_minute_grid(fires_df, scr_days, m_min=F3_M_MIN, full_session=False):
+    """Build exact causal F3 (N, 390) or (N, 1320) minute grid step-held from exit_tod + 1 (B4)."""
     n_days = len(scr_days)
-    grid = np.full((n_days, 390), 'NEUTRAL', dtype=object)
+    n_mins = 1320 if full_session else 390
+    grid = np.full((n_days, n_mins), 'NEUTRAL', dtype=object)
     if len(fires_df) == 0 or 'pnl' not in fires_df.columns or 'exit_tod' not in fires_df.columns:
         return grid
 
@@ -885,8 +969,8 @@ def _build_f3_minute_grid(fires_df, scr_days, m_min=F3_M_MIN):
         for j in idxs:
             if np.isfinite(exit_tods[j]):
                 et_j = int(exit_tods[j])
-                # exit_tod < tod means known from tod = exit_tod + 1 onward
-                events.append((et_j + 1, dirs[j], pnls[j]))
+                slot = ((et_j - 1080) % 1440) + 1 if full_session else (et_j + 1)
+                events.append((slot, dirs[j], pnls[j]))
         if len(events) < m_min:
             continue
         events.sort(key=lambda x: x[0])
@@ -894,7 +978,8 @@ def _build_f3_minute_grid(fires_df, scr_days, m_min=F3_M_MIN):
         lp = 0.0
         sp = 0.0
         ev_ptr = 0
-        for m in range(570, 960):
+        m_range = range(0, 1320) if full_session else range(570, 960)
+        for m in m_range:
             while ev_ptr < len(events) and events[ev_ptr][0] <= m:
                 _, dr, pv = events[ev_ptr]
                 cnt += 1
@@ -904,10 +989,11 @@ def _build_f3_minute_grid(fires_df, scr_days, m_min=F3_M_MIN):
                     sp += pv
                 ev_ptr += 1
             if cnt >= m_min:
+                col_i = m if full_session else (m - 570)
                 if lp > sp and lp > 0.0:
-                    grid[s_i, m - 570] = 'BULL'
+                    grid[s_i, col_i] = 'BULL'
                 elif sp > lp and sp > 0.0:
-                    grid[s_i, m - 570] = 'BEAR'
+                    grid[s_i, col_i] = 'BEAR'
     return grid
 
 
@@ -920,14 +1006,22 @@ def run_placebo_screen(
     f2t_series_by_arm=None,
     n_shifts=PLACEBO_SHIFTS,
     seed=PLACEBO_SEED,
+    veto_style_only=True,
+    veto_base='S2',
+    full_session=False,
+    all_days_override=None,
 ):
-    """Circular-shift placebo on mean_d per B4 (200 shifts in [60, N-60], fixed seed 245001)."""
-    all_days = sorted(fires_df['eff_session_date'].astype(str).unique().tolist())
+    """Circular-shift placebo on mean_d per B4 (200 shifts in [60, N-60])."""
+    all_days = sorted(all_days_override) if all_days_override is not None else sorted(fires_df['eff_session_date'].astype(str).unique().tolist())
     pnls = fires_df['pnl'].to_numpy(float) if len(fires_df) else np.empty(0, dtype=float)
     dirs = fires_df['direction'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
     styles = fires_df['style_group'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
     f_dates = fires_df['eff_session_date'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
-    f_tods = np.clip(fires_df['tod'].to_numpy(int) - 570, 0, 389) if len(fires_df) else np.empty(0, dtype=int)
+    if len(fires_df):
+        raw_tods = fires_df['tod'].to_numpy(int)
+        f_tods = np.clip((raw_tods - 1080) % 1440, 0, 1319) if full_session else np.clip(raw_tods - 570, 0, 389)
+    else:
+        f_tods = np.empty(0, dtype=int)
     f_units = fires_df['unit_dir'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
     f_sdirs = fires_df['sess_dir'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
 
@@ -962,9 +1056,11 @@ def run_placebo_screen(
         fire_sdir = f_sdirs[fire_w_pos]
 
         s2_daily = np.bincount(fire_day_i[fire_s2], weights=fire_pnl[fire_s2], minlength=n_w) if len(fire_w_pos) else np.zeros(n_w)
+        allon_daily = np.bincount(fire_day_i, weights=fire_pnl, minlength=n_w) if len(fire_w_pos) else np.zeros(n_w)
+        comp_daily = allon_daily if veto_base == 'ALWAYS_ON' else s2_daily
 
-        f2_grids = _build_f2_minute_grid(f2_df, fires_df, w_days)
-        f3_grid = _build_f3_minute_grid(fires_df[in_w], w_days, m_min=F3_M_MIN)
+        f2_grids = _build_f2_minute_grid(f2_df, fires_df, w_days, full_session=full_session)
+        f3_grid = _build_f3_minute_grid(fires_df[in_w], w_days, m_min=F3_M_MIN, full_session=full_session)
 
         def _veto_from_bias_fire(b_arr, style_only=True):
             ok = np.ones(len(fire_w_pos), dtype=bool)
@@ -999,13 +1095,14 @@ def run_placebo_screen(
                 f1_cal = _f1_calendar_unit_states(arm_logs[aid], w_days, variant=arm.get('variant', 'RIDE'))
                 u_idx_map = {u: idx for idx, u in enumerate(sorted(f1_cal))}
                 cal_mat = np.array([f1_cal[u] for u in sorted(f1_cal)], dtype=bool) if f1_cal else np.zeros((0, n_w), dtype=bool)
-                f_u_i = np.array([u_idx_map.get(u, -1) for u in fire_unit], dtype=int)
+                key_col = fire_sdir if arm.get('unit_col') == 'sess_dir' else fire_unit
+                f_u_i = np.array([u_idx_map.get(u, -1) for u in key_col], dtype=int)
                 null_means = []
                 for k in shifts:
                     sh = np.roll(cal_mat, int(k), axis=1)
                     m_f = np.array([sh[f_u_i[p], fire_day_i[p]] if f_u_i[p] >= 0 else True for p in range(len(fire_w_pos))], dtype=bool)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
-                    null_means.append(float(np.mean(arm_d - s2_daily)))
+                    null_means.append(float(np.mean(arm_d - comp_daily)))
                 out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
             elif fam == 'F2':
                 sig = arm['signal']
@@ -1017,18 +1114,20 @@ def run_placebo_screen(
                     vals = sh[fire_day_i, fire_tod_i]
                     if not is_bias:
                         vals = np.where(vals > 0, 'BULL', np.where(vals < 0, 'BEAR', 'NEUTRAL'))
-                    m_f = fire_s2 & _veto_from_bias_fire(vals, style_only=True)
+                    v_m = _veto_from_bias_fire(vals, style_only=veto_style_only)
+                    m_f = v_m if veto_base == 'ALWAYS_ON' else (fire_s2 & v_m)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
-                    null_means.append(float(np.mean(arm_d - s2_daily)))
+                    null_means.append(float(np.mean(arm_d - comp_daily)))
                 out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
             elif fam == 'F3':
                 null_means = []
                 for k in shifts:
                     sh = np.roll(f3_grid, int(k), axis=0)
                     vals = sh[fire_day_i, fire_tod_i]
-                    m_f = fire_s2 & _veto_from_bias_fire(vals, style_only=False)
+                    v_m = _veto_from_bias_fire(vals, style_only=False)
+                    m_f = v_m if veto_base == 'ALWAYS_ON' else (fire_s2 & v_m)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
-                    null_means.append(float(np.mean(arm_d - s2_daily)))
+                    null_means.append(float(np.mean(arm_d - comp_daily)))
                 out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
             elif fam == 'COMBINED':
                 mode = arm['mode']
@@ -1052,16 +1151,16 @@ def run_placebo_screen(
                     elif mode == 'f1_f2_f3':
                         sh_f3 = np.roll(f3_grid, kk, axis=0)
                         v_f3 = sh_f3[fire_day_i, fire_tod_i]
-                        m_f = m_f1 & _veto_from_bias_fire(v_f2, style_only=True) & _veto_from_bias_fire(v_f3, style_only=False)
+                        m_f = m_f1 & _veto_from_bias_fire(v_f2, style_only=veto_style_only) & _veto_from_bias_fire(v_f3, style_only=False)
                     else:
-                        m_f = m_f1 & _veto_from_bias_fire(v_f2, style_only=True)
+                        m_f = m_f1 & _veto_from_bias_fire(v_f2, style_only=veto_style_only)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
-                    null_means.append(float(np.mean(arm_d - s2_daily)))
+                    null_means.append(float(np.mean(arm_d - comp_daily)))
                 out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
     return out
 
 
-def _evaluate_arm_episodes(arm, fires_df, win_days, arm_mask, s2_cal, f1_cals, f2_df):
+def _evaluate_arm_episodes(arm, fires_df, win_days, arm_mask, s2_cal, f1_cals, f2_df, veto_style_only=True, veto_base='S2'):
     """B10: Evaluate episodes per macro-unit on the UNMASKED unit P&L with the arm's causal ON mask."""
     win_days = list(win_days)
     n_days = len(win_days)
@@ -1104,20 +1203,20 @@ def _evaluate_arm_episodes(arm, fires_df, win_days, arm_mask, s2_cal, f1_cals, f
         unmasked_u = pd.Series(u_pnls).groupby(u_dates).sum().reindex(win_days, fill_value=0.0).to_numpy(float)
         # Unit ON mask over win_days (using causal state on inactive days so runs aren't fragmented)
         if fam == 'F1':
-            on_u = f1_cals[aid].get(u, np.ones(n_days, dtype=bool))
+            key_u = '|'.join(u.split('|')[1:]) if arm.get('unit_col') == 'sess_dir' else u
+            on_u = f1_cals[aid].get(key_u, np.ones(n_days, dtype=bool))
         elif fam == 'F2':
-            s2_u = s2_cal.get(u, np.ones(n_days, dtype=bool))
+            base_u = np.ones(n_days, dtype=bool) if veto_base == 'ALWAYS_ON' else s2_cal.get(u, np.ones(n_days, dtype=bool))
             sig = arm['signal']
-            f2_u = np.array([_f2_allows_unit(d, u, sig_col=sig, style_only=True) for d in win_days], dtype=bool)
-            on_u = s2_u & f2_u
+            f2_u = np.array([_f2_allows_unit(d, u, sig_col=sig, style_only=veto_style_only) for d in win_days], dtype=bool)
+            on_u = base_u & f2_u
             # Override active days with actual fire-level mask (if fires exist & any allowed)
             act_any = pd.Series(u_arm_m).groupby(u_dates).any().to_dict()
             for t, d in enumerate(win_days):
                 if d in act_any:
                     on_u[t] = bool(act_any[d])
         elif fam == 'F3':
-            s2_u = s2_cal.get(u, np.ones(n_days, dtype=bool))
-            on_u = s2_u.copy()
+            on_u = np.ones(n_days, dtype=bool) if veto_base == 'ALWAYS_ON' else s2_cal.get(u, np.ones(n_days, dtype=bool)).copy()
             act_any = pd.Series(u_arm_m).groupby(u_dates).any().to_dict()
             for t, d in enumerate(win_days):
                 if d in act_any:
@@ -1131,7 +1230,7 @@ def _evaluate_arm_episodes(arm, fires_df, win_days, arm_mask, s2_cal, f1_cals, f
             else:
                 f1_u = f1_cals[aid].get(u, np.ones(n_days, dtype=bool))
                 sig = 'f2_bias_x' if mode == 'f1_and_f2x' else 'f2_bias'
-                f2_u = np.array([_f2_allows_unit(d, u, sig_col=sig, style_only=True) for d in win_days], dtype=bool)
+                f2_u = np.array([_f2_allows_unit(d, u, sig_col=sig, style_only=veto_style_only) for d in win_days], dtype=bool)
             on_u = f1_u & f2_u
             act_any = pd.Series(u_arm_m).groupby(u_dates).any().to_dict()
             for t, d in enumerate(win_days):
@@ -1191,8 +1290,12 @@ def _score_setup_arm_on_window(
     f1_cals,
     placebo_info=None,
     is_confirm=False,
+    primary_baseline='S2',
+    jk_g=None,
+    veto_style_only=True,
+    veto_base='S2',
 ):
-    """Score one setup-book arm (1-17) against S2, Always-On, F1_RIDE_L10 (if COMB), and A1/A2."""
+    """Score one setup-book arm against S2 or ALWAYS-ON (orderflow), plus A1/A2/STRESS."""
     aid = arm['id']
     win_days = list(win_days)
     win_set = set(win_days)
@@ -1200,8 +1303,8 @@ def _score_setup_arm_on_window(
     dates = fires_df['eff_session_date'].astype(str).to_numpy()
     pnls = fires_df['pnl'].to_numpy(float)
 
-    def daily_for_mask(m):
-        p = np.where(m & in_w, pnls, 0.0)
+    def daily_for_mask(m, val_arr=pnls):
+        p = np.where(m & in_w, val_arr, 0.0)
         return pd.Series(p).groupby(dates).sum().reindex(win_days, fill_value=0.0)
 
     s2_daily = daily_for_mask(masks_bundle['s2_mask'])
@@ -1214,22 +1317,24 @@ def _score_setup_arm_on_window(
     arm_m = masks_bundle['arm_masks'][aid]
     arm_daily = daily_for_mask(arm_m)
     diff_s2 = (arm_daily - s2_daily).to_numpy(float)
-    jk_s2 = _retro_jackknife(diff_s2)
+    diff_allon = (arm_daily - allon_daily).to_numpy(float)
+    diff_primary = diff_allon if primary_baseline == 'ALWAYS_ON' else diff_s2
+    jk_primary = _retro_jackknife(diff_primary, jk_g=jk_g)
 
-    mid = len(diff_s2) // 2
-    h1_mean = float(np.mean(diff_s2[:mid])) if mid > 0 else np.nan
-    h2_mean = float(np.mean(diff_s2[mid:])) if mid < len(diff_s2) else np.nan
+    mid = len(diff_primary) // 2
+    h1_mean = float(np.mean(diff_primary[:mid])) if mid > 0 else np.nan
+    h2_mean = float(np.mean(diff_primary[mid:])) if mid < len(diff_primary) else np.nan
     both_halves_pos = bool(np.isfinite(h1_mean) and np.isfinite(h2_mean) and h1_mean > 0 and h2_mean > 0)
 
     # A1: Own absolute P&L after costs
     arm_arr = arm_daily.to_numpy(float)
-    jk_own = _retro_jackknife(arm_arr)
+    jk_own = _retro_jackknife(arm_arr, jk_g=jk_g)
     own_total = float(np.sum(arm_arr))
     own_p_one = float(jk_own['p_one_pos']) if np.isfinite(jk_own.get('p_one_pos', np.nan)) else 1.0
     a1_pass = bool(own_total > 0.0 and own_p_one < 0.05)
 
     # B2 baselines: Always-On & (for F2/F3 veto) Always-On & veto, & (for COMB) F1_RIDE_L10
-    delta_vs_allon = float(np.sum(arm_arr - allon_daily.to_numpy(float)))
+    delta_vs_allon = float(np.sum(diff_allon))
     delta_raw_veto_vs_allon = None
     if arm['family'] in ('F2', 'F3'):
         vm = masks_bundle['veto_masks'][aid]
@@ -1246,6 +1351,16 @@ def _score_setup_arm_on_window(
         delta_vs_f1_l10 = round(float(np.sum(arm_arr - f1_l10_daily.to_numpy(float))), 2)
         b2_comb_ok = bool(delta_vs_f1_l10 > 0.0)
 
+    # STRESS fill sensitivity (if pnl_stress present)
+    delta_vs_allon_stress = None
+    stress_pass = True
+    if 'pnl_stress' in fires_df.columns:
+        st_pnls = fires_df['pnl_stress'].to_numpy(float)
+        arm_st = daily_for_mask(arm_m, st_pnls).to_numpy(float)
+        allon_st = daily_for_mask(np.ones(len(fires_df), dtype=bool), st_pnls).to_numpy(float)
+        delta_vs_allon_stress = round(float(np.sum(arm_st - allon_st)), 2)
+        stress_pass = bool(delta_vs_allon_stress > 0.0)
+
     # A2: 4 market-direction benchmarks
     bench_cmp = {}
     for bname, bser in (
@@ -1256,7 +1371,7 @@ def _score_setup_arm_on_window(
     ):
         b_arr = bser.to_numpy(float)
         bd = arm_arr - b_arr
-        bjk = _retro_jackknife(bd)
+        bjk = _retro_jackknife(bd, jk_g=jk_g)
         bp = float(bjk['p_one_pos']) if np.isfinite(bjk.get('p_one_pos', np.nan)) else 1.0
         bench_cmp[bname] = {
             'bench_total': round(float(np.sum(b_arr)), 2),
@@ -1269,12 +1384,15 @@ def _score_setup_arm_on_window(
     a2_all_pass = all(v['beat_p05'] for v in bench_cmp.values())
 
     # Confirmation extra guards
-    best_day = float(np.max(diff_s2)) if len(diff_s2) else 0.0
-    jk_delta = round(float(np.sum(diff_s2)) - best_day, 2)
+    best_day = float(np.max(diff_primary)) if len(diff_primary) else 0.0
+    jk_delta = round(float(np.sum(diff_primary)) - best_day, 2)
     dd_arm = SS.max_drawdown(arm_arr)
     dd_s2 = SS.max_drawdown(s2_daily.to_numpy(float))
+    dd_allon = SS.max_drawdown(allon_daily.to_numpy(float))
     dd_ok = bool(dd_arm <= dd_s2)
-    ud = BS.up_down_split(arm_daily - s2_daily, bench_bundle['rth_pts'])
+    dd_le_allon = bool(dd_arm <= dd_allon)
+    comp_ser = (arm_daily - allon_daily) if primary_baseline == 'ALWAYS_ON' else (arm_daily - s2_daily)
+    ud = BS.up_down_split(comp_ser, bench_bundle['rth_pts'])
     both_dirs = BS.passes_both_directions(ud) if ud.get('n_days', 0) >= 3 else False
 
     # Conditional incremental delta for Family A (s_lean, vix1d_high, va_ib)
@@ -1296,16 +1414,17 @@ def _score_setup_arm_on_window(
                 sub_rep[str(lev)] = {'n_fires': int(lm.sum()), 'delta_vs_s2': round(float(np.sum(d_l)), 2)}
             cond_rep[ccol] = sub_rep
 
-    ep_rep = _evaluate_arm_episodes(arm, fires_df, win_days, arm_m, s2_cal, f1_cals, f2_df)
+    ep_rep = _evaluate_arm_episodes(arm, fires_df, win_days, arm_m, s2_cal, f1_cals, f2_df, veto_style_only=veto_style_only, veto_base=veto_base)
 
-    mean_d_val = float(jk_s2['diff']) if np.isfinite(jk_s2.get('diff', np.nan)) else np.nan
-    p_one_val = float(jk_s2['p_one_pos']) if np.isfinite(jk_s2.get('p_one_pos', np.nan)) else 1.0
-    p_two_val = float(jk_s2['p']) if np.isfinite(jk_s2.get('p', np.nan)) else 1.0
+    mean_d_val = float(jk_primary['diff']) if np.isfinite(jk_primary.get('diff', np.nan)) else np.nan
+    p_one_val = float(jk_primary['p_one_pos']) if np.isfinite(jk_primary.get('p_one_pos', np.nan)) else 1.0
+    p_two_val = float(jk_primary['p']) if np.isfinite(jk_primary.get('p', np.nan)) else 1.0
 
     plc_p95 = placebo_info.get('placebo_p95_mean_d') if placebo_info else None
     plc_pass = bool(plc_p95 is not None and np.isfinite(plc_p95) and np.isfinite(mean_d_val) and mean_d_val > plc_p95)
 
-    is_loss_reducer = bool(np.sum(diff_s2) > 0.0 and not a1_pass)
+    is_loss_reducer = bool(np.sum(diff_primary) > 0.0 and not a1_pass)
+    b2_pass = bool(delta_vs_allon > 0.0 and np.sum(diff_s2) >= 0.0) if primary_baseline == 'ALWAYS_ON' else bool(b2_allon_ok and b2_comb_ok and np.sum(diff_s2) > 0.0)
 
     row = {
         'num': arm['num'],
@@ -1323,15 +1442,17 @@ def _score_setup_arm_on_window(
         's2_total_pnl': round(float(s2_daily.sum()), 2),
         's2_max_dd': round(dd_s2, 2),
         'allon_total_pnl': round(float(allon_daily.sum()), 2),
-        'allon_max_dd': round(SS.max_drawdown(allon_daily.to_numpy(float)), 2),
+        'allon_max_dd': round(dd_allon, 2),
         'delta_vs_s2': round(float(np.sum(diff_s2)), 2),
         'delta_vs_always_on': round(delta_vs_allon, 2),
+        'delta_vs_always_on_stress': delta_vs_allon_stress,
+        'stress_pass': stress_pass,
         'delta_raw_veto_vs_always_on': delta_raw_veto_vs_allon,
         'delta_vs_f1_l10': delta_vs_f1_l10,
-        'b2_baselines_pass': bool(b2_allon_ok and b2_comb_ok and np.sum(diff_s2) > 0.0),
+        'b2_baselines_pass': b2_pass,
         'mean_d': round(mean_d_val, 4) if np.isfinite(mean_d_val) else None,
-        't_stat': round(float(jk_s2['t']), 4) if np.isfinite(jk_s2.get('t', np.nan)) else None,
-        'G': int(jk_s2.get('G', 0)),
+        't_stat': round(float(jk_primary['t']), 4) if np.isfinite(jk_primary.get('t', np.nan)) else None,
+        'G': int(jk_primary.get('G', 0)),
         'p_one': round(p_one_val, 6),
         'p_two': round(p_two_val, 6),
         'both_halves_positive': both_halves_pos,
@@ -1339,6 +1460,7 @@ def _score_setup_arm_on_window(
         'placebo_pass': plc_pass if not is_confirm else None,
         'jackknife_delta': jk_delta,
         'dd_le_s2': dd_ok,
+        'dd_le_allon': dd_le_allon,
         'passes_both_directions': both_dirs,
         'up_down_split': ud,
         'benchmarks': bench_cmp,
@@ -1434,16 +1556,29 @@ def run_screen(
     arms=None,
     q_alpha=BH_Q_ALPHA,
     n_placebo=PLACEBO_SHIFTS,
+    universe='simulated',
+    screen_start=None,
+    screen_end=SCREEN_END,
+    all_days_override=None,
 ):
-    """Execute Look 1 (Screen 2016-10-01..2022-12-31, 2017-09-01.. for RTY arms) with 3 BH families."""
-    arms = arms or default_grid_arms()
-    all_days = sorted(fires_df['eff_session_date'].astype(str).unique().tolist())
+    """Execute Look 1 (Screen) with BH families (simulated: 3 families; orderflow: 1 family m=12)."""
+    is_of = (universe == 'orderflow')
+    arms = arms or (orderflow_grid_arms() if is_of else default_grid_arms())
+    scr_start_def = screen_start or (ORDERFLOW_SCREEN_START if is_of else SCREEN_START)
+    all_days = sorted(all_days_override) if all_days_override is not None else sorted(fires_df['eff_session_date'].astype(str).unique().tolist())
 
-    scr_fires = fires_df[fires_df['eff_session_date'].astype(str) <= SCREEN_END].copy()
-    scr_f2 = f2_df[pd.to_datetime(f2_df['trade_date']).dt.strftime('%Y-%m-%d') <= SCREEN_END].copy()
+    scr_fires = fires_df[fires_df['eff_session_date'].astype(str) <= screen_end].copy()
+    scr_f2 = f2_df[pd.to_datetime(f2_df['trade_date']).dt.strftime('%Y-%m-%d') <= screen_end].copy()
     scr_tgt = f2_targets.loc[scr_f2.index] if f2_targets is not None and len(f2_targets) else None
 
-    masks_bundle = compute_arm_masks(scr_fires, scr_f2, arms)
+    veto_style_only = not is_of
+    veto_base = 'ALWAYS_ON' if is_of else 'S2'
+    use_utc = is_of
+    jk_g = ORDERFLOW_JK_G if is_of else None
+    primary_baseline = 'ALWAYS_ON' if is_of else 'S2'
+    plc_seed = ORDERFLOW_PLACEBO_SEED if is_of else PLACEBO_SEED
+
+    masks_bundle = compute_arm_masks(scr_fires, scr_f2, arms, veto_style_only=veto_style_only, veto_base=veto_base, use_utc=use_utc)
     bench_bundle = compute_benchmarks(scr_fires, scr_f2, masks_bundle['f2_aligned'], st_nq=st_nq, nq_moves=nq_moves)
     cond_df = _compute_conditional_tags(scr_fires, scr_f2, st_nq=st_nq)
 
@@ -1456,18 +1591,20 @@ def run_screen(
     placebo = run_placebo_screen(
         scr_fires, scr_f2, arms,
         masks_bundle['s2_mask'], masks_bundle['arm_logs'],
-        f2t_series_by_arm=f2t_series, n_shifts=n_placebo, seed=PLACEBO_SEED,
+        f2t_series_by_arm=f2t_series, n_shifts=n_placebo, seed=plc_seed,
+        veto_style_only=veto_style_only, veto_base=veto_base, full_session=is_of,
+        all_days_override=all_days,
     )
 
-    scr_all_days = [d for d in all_days if d <= SCREEN_END]
+    scr_all_days = [d for d in all_days if d <= screen_end]
     s2_cal_cache = {}
     f1_cal_cache = {}
 
     rows = []
     for arm in arms:
         aid = arm['id']
-        w_start = arm.get('screen_start', SCREEN_START)
-        w_days = [d for d in scr_all_days if w_start <= d <= SCREEN_END]
+        w_start = arm.get('screen_start', scr_start_def)
+        w_days = [d for d in scr_all_days if w_start <= d <= screen_end]
         if arm['family'] == 'F2T':
             ser = f2t_series.get(aid)
             if ser is None:
@@ -1476,12 +1613,13 @@ def run_screen(
         else:
             w_key = w_start
             if w_key not in s2_cal_cache:
-                s2_cal_cache[w_key] = _s2_calendar_unit_states(scr_fires[scr_fires['eff_session_date'].astype(str) >= w_start], w_days)
+                s2_cal_cache[w_key] = _s2_calendar_unit_states(scr_fires[scr_fires['eff_session_date'].astype(str) >= w_start], w_days, use_utc=use_utc)
             if aid in masks_bundle['arm_logs']:
                 f1_cal_cache[aid] = _f1_calendar_unit_states(masks_bundle['arm_logs'][aid], w_days, variant=arm.get('variant', 'RIDE'))
             r = _score_setup_arm_on_window(
                 arm, w_days, scr_fires, scr_f2, masks_bundle, bench_bundle, cond_df,
                 s2_cal_cache[w_key], f1_cal_cache, placebo_info=placebo.get(aid), is_confirm=False,
+                primary_baseline=primary_baseline, jk_g=jk_g, veto_style_only=veto_style_only, veto_base=veto_base,
             )
         rows.append(r)
 
@@ -1509,6 +1647,7 @@ def run_screen(
                     and r['both_halves_positive']
                     and r['placebo_pass']
                     and r['a1_own_pnl_pass']
+                    and (r.get('stress_pass', True) if is_of else True)
                 )
 
     survivors = [r['arm_id'] for r in rows if r.get('screen_pass')]
@@ -1518,8 +1657,9 @@ def run_screen(
     }
     return {
         'mode': 'SCREEN',
-        'screen_window': f'{SCREEN_START}..{SCREEN_END}',
-        'rty_screen_window': f'{RTY_SCREEN_START}..{SCREEN_END}',
+        'universe': universe,
+        'screen_window': f'{scr_start_def}..{screen_end}',
+        'rty_screen_window': f'{RTY_SCREEN_START}..{screen_end}',
         'bh_q_alpha': q_alpha,
         'rows': rows,
         'survivors': survivors,
@@ -1536,27 +1676,38 @@ def run_confirm(
     nq_moves=None,
     arms=None,
     holm_alpha=HOLM_ALPHA,
+    universe='simulated',
+    confirm_start=CONFIRM_START,
+    confirm_end=CONFIRM_END,
+    all_days_override=None,
+    is_sealed=False,
 ):
-    """Execute ONE confirmation read (2023-01-01..2026-11-30) strictly on surviving arms only (B1, B9).
+    """Execute ONE confirmation read strictly on surviving arms only (B1, B9).
 
-    Non-survivors are NEVER scored on 2023-2026. Pre-2023 fires are used ONLY for causal S2/F1 state carryover.
+    Non-survivors are NEVER scored on confirmation data. Pre-confirmation fires are
+    used ONLY for causal S2/F1 state carryover.
     """
     survivor_set = set(survivors or [])
     if len(survivor_set) == 0:
         raise RuntimeError('Refusing --run-confirm: 0 survivors passed Look 1 (Look 2 NOT spent)')
 
-    arms = arms or default_grid_arms()
+    is_of = (universe == 'orderflow')
+    arms = arms or (orderflow_grid_arms() if is_of else default_grid_arms())
     surv_arms = [a for a in arms if a['id'] in survivor_set]
     if not surv_arms:
         raise RuntimeError(f'No matching arms found for survivors={sorted(survivor_set)}')
 
-    # Pre-2023 fires carry causal state into 2023-01-01 ONLY for surviving arms (+ S2 baseline)
-    masks_bundle = compute_arm_masks(fires_df, f2_df, surv_arms)
+    veto_style_only = not is_of
+    veto_base = 'ALWAYS_ON' if is_of else 'S2'
+    use_utc = is_of
+    jk_g = ORDERFLOW_JK_G if is_of else None
+    primary_baseline = 'ALWAYS_ON' if is_of else 'S2'
+
+    # Pre-confirmation fires carry causal state into confirm_start ONLY for surviving arms (+ S2 baseline)
+    masks_bundle = compute_arm_masks(fires_df, f2_df, surv_arms, veto_style_only=veto_style_only, veto_base=veto_base, use_utc=use_utc)
     bench_bundle = compute_benchmarks(fires_df, f2_df, masks_bundle['f2_aligned'], st_nq=st_nq, nq_moves=nq_moves)
-    cnf_days = sorted(
-        d for d in fires_df['eff_session_date'].astype(str).unique().tolist()
-        if CONFIRM_START <= d <= CONFIRM_END
-    )
+    day_src = all_days_override if all_days_override is not None else fires_df['eff_session_date'].astype(str).unique().tolist()
+    cnf_days = sorted(d for d in day_src if confirm_start <= d <= confirm_end)
     cond_df = _compute_conditional_tags(fires_df, f2_df, st_nq=st_nq, target_dates=cnf_days)
 
     f2t_series = {}
@@ -1565,7 +1716,7 @@ def run_confirm(
             if arm['family'] == 'F2T':
                 f2t_series[arm['id']] = F2.compute_f2t_session_series(f2_df, f2_targets, kind=arm['kind'], bias_col=arm.get('bias_col', 'f2_bias_x'))
 
-    s2_cal = _s2_calendar_unit_states(fires_df, cnf_days)
+    s2_cal = _s2_calendar_unit_states(fires_df, cnf_days, use_utc=use_utc)
     arm_by_id = {a['id']: a for a in surv_arms}
     f1_cals = {
         aid: _f1_calendar_unit_states(logs, cnf_days, variant=arm_by_id[aid].get('variant', 'RIDE'))
@@ -1584,6 +1735,7 @@ def run_confirm(
             r = _score_setup_arm_on_window(
                 arm, cnf_days, fires_df, f2_df, masks_bundle, bench_bundle, cond_df,
                 s2_cal, f1_cals, placebo_info=None, is_confirm=True,
+                primary_baseline=primary_baseline, jk_g=jk_g, veto_style_only=veto_style_only, veto_base=veto_base,
             )
         rows.append(r)
 
@@ -1595,16 +1747,27 @@ def run_confirm(
 
     for r in ab_rows:
         r['holm_family'] = 'A+B'
-        r['confirm_pass'] = bool(
-            r['holm_pass']
-            and r['b2_baselines_pass']
-            and r['jackknife_delta'] > 0.0
-            and r['passes_both_directions']
-            and r['dd_le_s2']
-            and r['a1_own_pnl_pass']
-            and r['a2_all_benchmarks_pass']
-        )
-        r['label'] = 'historically proven on read data' if r['confirm_pass'] else ('loss_reducer' if r['classification'] == 'loss_reducer' else 'parked')
+        if is_of:
+            r['confirm_pass'] = bool(
+                r['holm_pass']
+                and r['delta_vs_always_on'] > 0.0
+                and r['jackknife_delta'] > 0.0
+                and r['passes_both_directions']
+                and r['dd_le_allon']
+                and r.get('stress_pass', True)
+            )
+            r['label'] = ('proven' if is_sealed else 'historically proven on read data') if r['confirm_pass'] else ('loss_reducer' if r['classification'] == 'loss_reducer' else 'parked')
+        else:
+            r['confirm_pass'] = bool(
+                r['holm_pass']
+                and r['b2_baselines_pass']
+                and r['jackknife_delta'] > 0.0
+                and r['passes_both_directions']
+                and r['dd_le_s2']
+                and r['a1_own_pnl_pass']
+                and r['a2_all_benchmarks_pass']
+            )
+            r['label'] = 'historically proven on read data' if r['confirm_pass'] else ('loss_reducer' if r['classification'] == 'loss_reducer' else 'parked')
 
     for r in c_rows:
         r['holm_family'] = 'C'
@@ -1620,7 +1783,8 @@ def run_confirm(
 
     return {
         'mode': 'CONFIRMATION',
-        'confirm_window': f'{CONFIRM_START}..{CONFIRM_END}',
+        'universe': universe,
+        'confirm_window': f'{confirm_start}..{confirm_end}',
         'holm_alpha': holm_alpha,
         'n_survivors_scored': len(rows),
         'non_survivors_scored': 0,
@@ -1801,6 +1965,208 @@ def run_dry(start_date=SCREEN_START, end_date=CONFIRM_END, out_path=None, exclud
         'mde_pre_freeze': mde_info,
         'grid_disagreements': dis_rows,
         's2_dry_on_rate': round(float(s2_mask.mean()), 4) if n_f else 0.0,
+    }
+    if out_path:
+        _assert_worktree_path(out_path)
+        os.makedirs(os.path.dirname(out_path), exist_ok=True)
+        with open(out_path, 'w', encoding='utf-8') as fh:
+            json.dump(out, fh, indent=2)
+    return out
+
+
+def _markov_zero_mask(rng, n, p_zero, mean_run=15.0):
+    """Generate boolean active-day mask (True = non-zero) with Markov-clustered zeros."""
+    if p_zero <= 0.0:
+        return np.ones(n, dtype=bool)
+    if p_zero < 0.15:
+        return rng.random(n) >= p_zero
+    p_stay_zero = max(0.0, 1.0 - 1.0 / float(mean_run))
+    p_enter_zero = (p_zero * (1.0 - p_stay_zero)) / max(1e-9, 1.0 - p_zero)
+    p_enter_zero = min(0.99, p_enter_zero)
+    is_zero = np.zeros(n, dtype=bool)
+    cur = bool(rng.random() < p_zero)
+    for t in range(n):
+        is_zero[t] = cur
+        if cur:
+            cur = bool(rng.random() < p_stay_zero)
+        else:
+            cur = bool(rng.random() < p_enter_zero)
+    return ~is_zero
+
+
+def run_orderflow_calibration(seeds=1000, max_rej=66, base_seed=248001):
+    """Section 6 calibration gate: G=8, N in {1523, 710, 265}, p0 up to 0.85, Markov zeros."""
+    ns = (1523, 710, 265)
+    p0s = (0.05, 0.55, 0.75, 0.85)
+    phis = (0.0, 0.4, 0.7)
+    cells = []
+    all_pass = True
+    seed_i = 0
+    for n in ns:
+        for p0 in p0s:
+            for phi in phis:
+                rng = np.random.default_rng(base_seed + seed_i)
+                seed_i += 1
+                rej_two = 0
+                rej_one = 0
+                for _ in range(seeds):
+                    # AR(1) + t(4) daily innovation
+                    eps = rng.standard_t(4, size=n) / math.sqrt(2.0)
+                    x = np.empty(n, dtype=float)
+                    x[0] = eps[0]
+                    scale = math.sqrt(max(1e-9, 1.0 - phi * phi))
+                    for t in range(1, n):
+                        x[t] = phi * x[t - 1] + scale * eps[t]
+                    act = _markov_zero_mask(rng, n, p0, mean_run=15.0)
+                    d = np.where(act, x, 0.0)
+                    jk = _retro_jackknife(d, jk_g=ORDERFLOW_JK_G)
+                    if np.isfinite(jk.get('p', np.nan)) and jk['p'] < 0.05:
+                        rej_two += 1
+                    if np.isfinite(jk.get('p_one_pos', np.nan)) and jk['p_one_pos'] < 0.05:
+                        rej_one += 1
+                ok = bool(rej_two <= max_rej and rej_one <= max_rej)
+                if not ok:
+                    all_pass = False
+                cells.append({
+                    'N': n,
+                    'p0': p0,
+                    'phi': phi,
+                    'G': ORDERFLOW_JK_G,
+                    'seeds': seeds,
+                    'rej_two': rej_two,
+                    'rej_one': rej_one,
+                    'pass': ok,
+                })
+    return {
+        'mode': 'ORDERFLOW_CALIBRATION_GATE',
+        'G': ORDERFLOW_JK_G,
+        'seeds_per_cell': seeds,
+        'max_rej_allowed': max_rej,
+        'n_cells': len(cells),
+        'max_rej_two': max(c['rej_two'] for c in cells) if cells else 0,
+        'max_rej_one': max(c['rej_one'] for c in cells) if cells else 0,
+        'all_pass': all_pass,
+        'cells': cells,
+    }
+
+
+def compute_orderflow_mde(allon_sd_usd, f1_diff_sd_usd, n_screen=1523, n_rty_screen=1353, n_confirm_sealed=265, n_confirm_unsealed=710):
+    """Recompute Section 7 80%-power MDE table for G=8 (df=7, family alpha=0.10)."""
+    df_t = ORDERFLOW_JK_G - 1  # 7
+    t_80 = float(scipy_stats.t.ppf(0.80, df=df_t))
+    rows = []
+    specs = [
+        ('Screen 2017-01..2022-12', n_screen, 12, 'BH q=0.10', 12),
+        ('Arm 9 Screen 2017-09..2022-12', n_rty_screen, 12, 'BH q=0.10', 12),
+        ('Confirm unsealed (N=710, |S|=1)', n_confirm_unsealed, 1, 'Holm alpha=0.10', 1),
+        ('Confirm unsealed (N=710, |S|=4)', n_confirm_unsealed, 4, 'Holm alpha=0.10', 4),
+        ('Confirm sealed (N=265, |S|=1)', n_confirm_sealed, 1, 'Holm alpha=0.10', 1),
+        ('Confirm sealed (N=265, |S|=4)', n_confirm_sealed, 4, 'Holm alpha=0.10', 4),
+    ]
+    for label, n_days, m_eff, test_lbl, _ in specs:
+        t_crit = float(scipy_stats.t.ppf(1.0 - 0.10 / m_eff, df=df_t))
+        mde_sig = (t_crit + t_80) / math.sqrt(max(1, n_days))
+        rows.append({
+            'window': label,
+            'N': n_days,
+            'test': test_lbl,
+            't_crit': round(t_crit, 4),
+            'mde_sigma_d': round(mde_sig, 4),
+            'mde_usd_day_f1_sd': round(mde_sig * f1_diff_sd_usd, 2),
+            'mde_usd_day_allon_sd': round(mde_sig * allon_sd_usd, 2),
+        })
+    return {
+        'G': ORDERFLOW_JK_G,
+        'df': df_t,
+        't_80': round(t_80, 4),
+        'allon_daily_sd_usd': round(allon_sd_usd, 2),
+        'f1_l10_diff_sd_usd': round(f1_diff_sd_usd, 2),
+        'rows': rows,
+    }
+
+
+def run_orderflow_dry(out_path=None):
+    """Outcome-blind dry run on the real order-flow fire calendar (zero real outcomes)."""
+    fires_raw, meta = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=CONFIRM_END, exclude_sealed=True)
+    dry_fires = OU.attach_dry_outcomes(fires_raw, seed=20261202)
+
+    st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+    f2_df = F2.build_f2_state(
+        start_date=ORDERFLOW_WARMUP_START, end_date=CONFIRM_END,
+        st_nq=st_nq, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
+    )
+
+    arms = orderflow_grid_arms()
+    mb = compute_arm_masks(dry_fires, f2_df, arms, veto_style_only=False, veto_base='ALWAYS_ON', use_utc=True)
+    s2_mask = mb['s2_mask']
+
+    man, _ = OU.load_manifest()
+    lc_dates = sorted(man.loc[man['live_comparable'], 'date'].tolist())
+    scr_days = [d for d in lc_dates if ORDERFLOW_SCREEN_START <= d <= ORDERFLOW_SCREEN_END]
+    rty_scr_days = [d for d in lc_dates if ORDERFLOW_RTY_SCREEN_START <= d <= ORDERFLOW_SCREEN_END]
+    unsealed_cnf_days = [d for d in lc_dates if CONFIRM_START <= d <= CONFIRM_END and not (ORDERFLOW_SEALED_START <= d <= ORDERFLOW_SEALED_END)]
+
+    f_dates = dry_fires['eff_session_date'].astype(str).to_numpy()
+    pnls = dry_fires['pnl'].to_numpy(float)
+
+    dis_rows = []
+    allon_sd = 0.0
+    f1_diff_sd = 0.0
+    for arm in arms:
+        aid = arm['id']
+        w_start = arm.get('screen_start', ORDERFLOW_SCREEN_START)
+        w_days = rty_scr_days if w_start == ORDERFLOW_RTY_SCREEN_START else scr_days
+        in_w = (f_dates >= w_start) & (f_dates <= ORDERFLOW_SCREEN_END)
+        n_w = int(in_w.sum())
+        m_w = mb['arm_masks'][aid][in_w]
+        s2_w = s2_mask[in_w]
+        dis_allon = int((~m_w).sum())
+        dis_s2 = int((m_w != s2_w).sum())
+
+        allon_d = pd.Series(pnls[in_w]).groupby(f_dates[in_w]).sum().reindex(w_days, fill_value=0.0).to_numpy(float)
+        arm_d = pd.Series(np.where(m_w, pnls[in_w], 0.0)).groupby(f_dates[in_w]).sum().reindex(w_days, fill_value=0.0).to_numpy(float)
+        diff_d = arm_d - allon_d
+        zero_d_share = float(np.mean(diff_d == 0.0)) if len(diff_d) else 0.0
+        sd_d = float(np.std(diff_d, ddof=1)) if len(diff_d) > 1 else 0.0
+        if aid == 'F1_RIDE_L10':
+            allon_sd = float(np.std(allon_d, ddof=1)) if len(allon_d) > 1 else 0.0
+            f1_diff_sd = sd_d
+
+        dis_rows.append({
+            'arm_id': aid,
+            'num': arm['num'],
+            'family': arm['family'],
+            'screen_window': f'{w_start}..{ORDERFLOW_SCREEN_END}',
+            'n_days': len(w_days),
+            'n_fires': n_w,
+            'on_rate': round(float(m_w.mean()), 4) if n_w else 0.0,
+            'disagree_vs_allon': dis_allon,
+            'disagree_rate_vs_allon': round(dis_allon / max(1, n_w), 4),
+            'disagree_vs_s2': dis_s2,
+            'disagree_rate_vs_s2': round(dis_s2 / max(1, n_w), 4),
+            'zero_d_share': round(zero_d_share, 4),
+            'diff_daily_sd_usd': round(sd_d, 2),
+        })
+
+    mde = compute_orderflow_mde(
+        allon_sd_usd=allon_sd,
+        f1_diff_sd_usd=f1_diff_sd,
+        n_screen=len(scr_days),
+        n_rty_screen=len(rty_scr_days),
+        n_confirm_sealed=265,
+        n_confirm_unsealed=len(unsealed_cnf_days),
+    )
+
+    out = {
+        'mode': 'ORDERFLOW_DRY_COUNTS_ONLY',
+        'real_outcomes_computed': False,
+        'universe_meta': meta,
+        'screen_sessions': len(scr_days),
+        'rty_screen_sessions': len(rty_scr_days),
+        'unsealed_confirm_sessions': len(unsealed_cnf_days),
+        's2_dry_on_rate_screen': round(float(s2_mask[(f_dates >= ORDERFLOW_SCREEN_START) & (f_dates <= ORDERFLOW_SCREEN_END)].mean()), 4),
+        'grid_disagreements': dis_rows,
+        'mde_table': mde,
     }
     if out_path:
         _assert_worktree_path(out_path)
@@ -1996,20 +2362,43 @@ def _load_real_inputs():
 
 def main():
     ap = argparse.ArgumentParser()
+    ap.add_argument('--universe', choices=['simulated', 'orderflow'], default='simulated')
     ap.add_argument('--dry', action='store_true', help='Counts-only dry run + coverage gate + MDE (no outcomes)')
     ap.add_argument('--coverage-gate', action='store_true', help='Counts-only RTY/DX/6E coverage gate table')
-    ap.add_argument('--run-screen', action='store_true', help='One-shot Look 1 (2016-2022) with 3 BH families')
-    ap.add_argument('--run-confirm', action='store_true', help='One-shot Look 2 (2023-2026) on --survivors only')
+    ap.add_argument('--calibrate-orderflow', action='store_true', help='Section 6 G=8 calibration gate (N in {1523,710,265}, p0<=0.85)')
+    ap.add_argument('--run-screen', action='store_true', help='One-shot Look 1 with BH families')
+    ap.add_argument('--run-confirm', action='store_true', help='One-shot Look 2 on --survivors only')
     ap.add_argument('--synthetic-check', action='store_true', help='End-to-end synthetic check (zero ledger writes)')
-    ap.add_argument('--prereg', default=DEFAULT_PREREG, help='Path to frozen prereg markdown')
+    ap.add_argument('--prereg', default=None, help='Path to frozen prereg markdown')
     ap.add_argument('--survivors', default=None, help='Path to committed survivor manifest JSON for --run-confirm')
-    ap.add_argument('--survivors-out', default=os.path.join(ROOT, 'reports', 'edge_factory_retro_survivors_20261202.json'))
+    ap.add_argument('--survivors-out', default=None)
     ap.add_argument('--i-am-claude', action='store_true', help='Required confirmation flag for ledgered looks')
     ap.add_argument('--include-coil-surge', action='store_true', help='Sensitivity only: include detectCoilSurge (primary excludes it)')
     ap.add_argument('--out', default=None)
     a = ap.parse_args()
 
+    if a.prereg is None:
+        a.prereg = ORDERFLOW_DEFAULT_PREREG if a.universe == 'orderflow' else DEFAULT_PREREG
+    if a.survivors_out is None:
+        fname = 'orderflow_retro_survivors_20261202.json' if a.universe == 'orderflow' else 'edge_factory_retro_survivors_20261202.json'
+        a.survivors_out = os.path.join(ROOT, 'reports', fname)
+
     exclude_coil = not a.include_coil_surge
+
+    if a.calibrate_orderflow:
+        cal = run_orderflow_calibration()
+        out_p = a.out or os.path.join(WORK_DIR, 'orderflow_calibration_gate.json')
+        _assert_worktree_path(out_p)
+        os.makedirs(os.path.dirname(out_p), exist_ok=True)
+        with open(out_p, 'w', encoding='utf-8') as fh:
+            json.dump(cal, fh, indent=2)
+        print(f"ORDERFLOW_CALIBRATION_GATE all_pass={cal['all_pass']} G={cal['G']} cells={cal['n_cells']} max_two={cal['max_rej_two']}/1000 max_one={cal['max_rej_one']}/1000")
+        print(f"{'N':>6} {'p0':>6} {'phi':>5} {'G':>3} {'two':>6} {'one':>6} {'PASS':>6}")
+        for c in cal['cells']:
+            print(f"{c['N']:>6} {c['p0']:>6.2f} {c['phi']:>5.1f} {c['G']:>3} {c['rej_two']:>6} {c['rej_one']:>6} {str(c['pass']):>6}")
+        if not cal['all_pass']:
+            sys.exit(1)
+        return
 
     if a.synthetic_check:
         res = run_synthetic_check()
@@ -2019,6 +2408,121 @@ def main():
         print(f"  confirm_survivors_scored={res['confirm_survivors_scored']} confirm_non_survivors_scored={res['confirm_non_survivors_scored']}")
         print("\n[SYNTHETIC SCREEN TABLE]\n" + res['screen_table'])
         print("\n[SYNTHETIC CONFIRM TABLE]\n" + res['confirm_table'])
+        return
+
+    if a.universe == 'orderflow':
+        if a.run_screen:
+            arms = orderflow_grid_arms()
+            look_meta = guard_and_log_one_shot_look(
+                i_am_claude=a.i_am_claude,
+                prereg_path=a.prereg,
+                family=ORDERFLOW_LOOK_FAMILY,
+                data_window=f'{ORDERFLOW_SCREEN_START}..{ORDERFLOW_SCREEN_END}',
+                ref=ORDERFLOW_REF_SCREEN,
+                tests=len(arms),
+                label='Order-Flow Edge Grid Look 1 (Screen 2017-2022)',
+                require_clean_tree=True,
+                extra_notes={'warmup': f'{ORDERFLOW_WARMUP_START}..2016-12-31'},
+            )
+            st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+            st_nq_scr = st_nq[pd.DatetimeIndex(st_nq['trade_date']).strftime('%Y-%m-%d') <= ORDERFLOW_SCREEN_END]
+            f2_scr = F2.build_f2_state(
+                start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END,
+                st_nq=st_nq_scr, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
+            )
+            f2_tgt = F2.compute_f2_targets(st_nq_scr, f2_scr)
+            fires_raw, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END, exclude_sealed=True)
+            fires = OU.attach_real_outcomes(fires_raw, look_logged=True, allow_sealed=False)
+            man, _ = OU.load_manifest()
+            lc_days = sorted(man.loc[man['live_comparable'], 'date'].tolist())
+            res = run_screen(
+                fires, f2_scr, f2_tgt, st_nq=st_nq_scr, arms=arms,
+                universe='orderflow', screen_start=ORDERFLOW_SCREEN_START, screen_end=ORDERFLOW_SCREEN_END,
+                all_days_override=lc_days,
+            )
+            res['look'] = look_meta
+            manifest = {
+                'survivors': res['survivors'],
+                'survivors_by_family': res['survivors_by_family'],
+                'look_1_id': look_meta['look_id'],
+                'look_1_ref': look_meta['ref'],
+                'prereg_sha256': look_meta['prereg_sha256'],
+                'git_head': look_meta['git_head'],
+            }
+            _assert_worktree_path(a.survivors_out)
+            os.makedirs(os.path.dirname(a.survivors_out), exist_ok=True)
+            with open(a.survivors_out, 'w', encoding='utf-8') as fh:
+                json.dump(manifest, fh, indent=2)
+            out_p = a.out or os.path.join(WORK_DIR, 'orderflow_screen.json')
+            _assert_worktree_path(out_p)
+            os.makedirs(os.path.dirname(out_p), exist_ok=True)
+            with open(out_p, 'w', encoding='utf-8') as fh:
+                json.dump(res, fh, indent=2)
+            print(format_side_by_side_table(res['rows']))
+            print(f"\norderflow --run-screen complete -> {out_p} | survivors ({len(res['survivors'])}) -> {a.survivors_out}")
+            return
+
+        if a.run_confirm:
+            if not a.survivors or not os.path.exists(a.survivors):
+                raise RuntimeError(f'Refusing --run-confirm: missing --survivors manifest {a.survivors}')
+            with open(a.survivors, 'r', encoding='utf-8') as fh:
+                manifest = json.load(fh)
+            survivors = manifest.get('survivors', [])
+            if len(survivors) == 0:
+                raise RuntimeError('Refusing --run-confirm: 0 survivors in manifest (Look 2 NOT spent)')
+            look_meta = guard_and_log_one_shot_look(
+                i_am_claude=a.i_am_claude,
+                prereg_path=a.prereg,
+                family=ORDERFLOW_LOOK_FAMILY,
+                data_window=f'{ORDERFLOW_SEALED_START}..{ORDERFLOW_SEALED_END}',
+                ref=ORDERFLOW_REF_CONFIRM,
+                tests=len(survivors),
+                label='Order-Flow Edge Grid Look 2 (Sealed Confirmation 2025-05-17..2026-06-14)',
+                require_clean_tree=True,
+                extra_notes={'look_1_id': manifest.get('look_1_id'), 'survivors': survivors},
+                sealed=True,
+            )
+            st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+            f2_df = F2.build_f2_state(
+                start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SEALED_END,
+                st_nq=st_nq, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
+            )
+            f2_tgt = F2.compute_f2_targets(st_nq, f2_df)
+            fires_raw, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SEALED_END, exclude_sealed=False)
+            fires = OU.attach_real_outcomes(fires_raw, look_logged=True, allow_sealed=True)
+            man, _ = OU.load_manifest()
+            lc_days = sorted(man.loc[man['live_comparable'], 'date'].tolist())
+            res = run_confirm(
+                fires, f2_df, f2_tgt, survivors=survivors, st_nq=st_nq, arms=orderflow_grid_arms(),
+                universe='orderflow', confirm_start=ORDERFLOW_SEALED_START, confirm_end=ORDERFLOW_SEALED_END,
+                all_days_override=lc_days, is_sealed=True,
+            )
+            res['look'] = look_meta
+            out_p = a.out or os.path.join(WORK_DIR, 'orderflow_confirm.json')
+            _assert_worktree_path(out_p)
+            os.makedirs(os.path.dirname(out_p), exist_ok=True)
+            with open(out_p, 'w', encoding='utf-8') as fh:
+                json.dump(res, fh, indent=2)
+            print(format_side_by_side_table(res['rows']))
+            print(f"\norderflow --run-confirm complete -> {out_p} | proven={res['proven_arms']}")
+            return
+
+        # Orderflow --dry
+        out_p = a.out or os.path.join(WORK_DIR, 'orderflow_dry.json')
+        res = run_orderflow_dry(out_path=out_p)
+        um = res['universe_meta']
+        print(f"orderflow --dry: {um['kept_fires']} kept fires ({um['excluded_non_live_comparable_fires']} non-live_comparable excluded), real_outcomes={res['real_outcomes_computed']}")
+        print(f"  screen_sessions={res['screen_sessions']} rty_screen_sessions={res['rty_screen_sessions']} unsealed_confirm_sessions={res['unsealed_confirm_sessions']} s2_dry_on={res['s2_dry_on_rate_screen']}")
+        print(f"  by_style={um['by_style']} | vac_turn_overlap={um['vac_turn_overlap_same_bar_dir']} | vac_gbx_gap_fail={um['vac_gbx_gap_fail_count']}")
+        print("\nPer-arm ON share & disagreement (Screen 2017-01..2022-12, Arm 9 from 2017-09):")
+        print(f"  {'#':>2} {'ARM':<18} {'TYPE':<8} {'N_DAYS':>6} {'N_FIRE':>7} {'ON%':>7} {'DIS_ALLON':>10} {'RATE':>7} {'DIS_S2':>8} {'RATE':>7} {'ZERO_D%':>8} {'DIFF_SD$':>9}")
+        for g in res['grid_disagreements']:
+            print(f"  {g['num']:>2} {g['arm_id']:<18} {g['family']:<8} {g['n_days']:>6} {g['n_fires']:>7} {g['on_rate']:>7.4f} {g['disagree_vs_allon']:>10} {g['disagree_rate_vs_allon']:>7.4f} {g['disagree_vs_s2']:>8} {g['disagree_rate_vs_s2']:>7.4f} {g['zero_d_share']:>8.4f} {g['diff_daily_sd_usd']:>9.2f}")
+        mde = res['mde_table']
+        print(f"\nMDE table (G={mde['G']}, df={mde['df']}, t_80={mde['t_80']}, ALLON_SD=${mde['allon_daily_sd_usd']}/day, F1_DIFF_SD=${mde['f1_l10_diff_sd_usd']}/day):")
+        print(f"  {'WINDOW':<34} {'N':>5} {'TEST':<16} {'t_crit':>7} {'MDE_sig':>8} {'MDE_F1$':>9} {'MDE_ALL$':>9}")
+        for r in mde['rows']:
+            print(f"  {r['window']:<34} {r['N']:>5} {r['test']:<16} {r['t_crit']:>7.4f} {r['mde_sigma_d']:>8.4f} {r['mde_usd_day_f1_sd']:>9.2f} {r['mde_usd_day_allon_sd']:>9.2f}")
         return
 
     if a.coverage_gate:
