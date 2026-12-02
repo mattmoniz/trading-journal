@@ -147,13 +147,20 @@ def s2_flags(dates):
     return out
 
 
-def history_diagnostics(ev, grind, exd, day, frames, legacy_base, q20, rng):
+def history_flags(ev, grind):
+    """S1 / S2 flags per entry (outcome-blind DB reads), loaded BEFORE the ledger look so a database failure cannot crash a logged look (J187 note 2)."""
+    V = _vix_module()
+    dates = sorted(set(ev.date[grind]))
+    vf = V.vix_flags(dates, since='2014-01-01').set_index('date')
+    s1 = ev.date.map(vf['V1_vix_trend_down']).to_numpy(float)
+    s2 = ev.date.map(s2_flags(dates)).to_numpy(float)
+    return V, s1, s2
+
+
+def history_diagnostics(ev, grind, exd, day, frames, legacy_base, q20, rng, flags, primary_pass):
     """Reported-not-gating diagnostics and the S family for --window history (prereg row 247 sections 4-5 as amended by J186)."""
     out = {}
     mday, pv = frames['mday'], frames['pv']
-    secs = mday.columns.to_numpy()
-    col = {s_: j for j, s_ in enumerate(secs)}
-    jT = (ev['T'] - 60).map(col).to_numpy()
     # legacy baseline (pre-J186 pivot: holidays and half-day afternoons padded with zero moves)
     exd_legacy = ev.m_day.to_numpy(float) - (ev['T'] - 60).map(legacy_base).to_numpy(float)
     out['PRIMARY_with_legacy_baseline'] = boot(np.where(grind, exd_legacy, np.nan), day, rng)
@@ -191,12 +198,7 @@ def history_diagnostics(ev, grind, exd, day, frames, legacy_base, q20, rng):
     # roll safety: one contract per session in the stitch, so no entry spans a switch (counted)
     out['entries_dropped_contract_switch'] = 0
     # S family (Holm 0.10, m = 2, one-sided; gated on PRIMARY PASS but reported either way)
-    V = _vix_module()
-    dates = sorted(set(ev.date[grind]))
-    vf = V.vix_flags(dates, since='2014-01-01').set_index('date')
-    s1 = ev.date.map(vf['V1_vix_trend_down']).to_numpy(float)
-    s2m = s2_flags(dates)
-    s2 = ev.date.map(s2m).to_numpy(float)
+    V, s1, s2 = flags
     S = {}
     for name, f in (('S1_vix_trend_down', s1), ('S2_vix9d_vix_calm', s2)):
         yes, no = grind & (f == 1.0), grind & (f == 0.0)
@@ -205,7 +207,8 @@ def history_diagnostics(ev, grind, exd, day, frames, legacy_base, q20, rng):
     ps = [S[k]['p_le0'] for k in ('S1_vix_trend_down', 'S2_vix9d_vix_calm')]
     for k, ph in zip(('S1_vix_trend_down', 'S2_vix9d_vix_calm'), V.holm(ps)):
         S[k]['p_holm'] = float(ph)
-        S[k]['pass'] = bool(ph <= 0.10 and S[k]['diff'] > 0)
+        S[k]['pass_if_primary'] = bool(ph <= 0.10 and S[k]['diff'] > 0)
+        S[k]['pass'] = bool(primary_pass and S[k]['pass_if_primary'])          # prereg section 4: a pass counts only if the primary PASSES (J187 note 1)
     out['S_family'] = S
     # S3 descriptive (J186 Q2: ~1-2 stops in 804 active days, no power to gate): f1_cusum RIDE on the dense active-day series
     sys.path.insert(0, os.path.join(ROOT, 'scripts', 'edge_factory'))
@@ -266,6 +269,8 @@ def main():
         q20['T'] = q20.sec + 60
         q20 = ev[['date', 'T']].merge(q20[['date', 'T', 'quiet']], on=['date', 'T'], how='left')['quiet'].astype(float).to_numpy()
         q10 = BE.quiet_table(mn, sig).pivot_table(index='date', columns='sec', values='quiet', aggfunc='first')
+        L0 = (ev.side == 1).to_numpy() & (ev.k >= 2).to_numpy() & ev.quiet.to_numpy()
+        flags = history_flags(ev, L0)
         look = log_look(A.window, D0, D1, pipeline_check=A.pipeline_check)
         fl = {}
         attach_outcomes(ev.copy(), D0, D1, sigma_df=sg, minutes=mn, frames=fl)
@@ -309,10 +314,10 @@ def main():
     g = ev[grind].assign(x=exd[grind]).groupby('date').x.sum().sort_values(ascending=False)
     res['top5_day_share_of_positive'] = float(g.head(5).sum() / g[g > 0].sum()) if (g > 0).any() else None
     res['entries_per_grind_session'] = float(grind.sum() / max(1, len(gd)))
-    if hist and not A.dry:
-        res['history'] = history_diagnostics(ev, grind, exd, day, frames, legacy_base, q20, rng)
     pc = res['PRIMARY_excess_day']
     res['lead'] = bool(pc.get('n', 0) >= 5 and pc['ci95'][0] > 0 and min(res['halves']) > 0 and res['usd_per_entry_rest_of_day'] > 0)
+    if hist and not A.dry:
+        res['history'] = history_diagnostics(ev, grind, exd, day, frames, legacy_base, q20, rng, flags, res['lead'])
     tag = ('' if A.window == 'explore' else '_' + A.window) + ('_repro' if A.repro else '') + ('_pipeline_check' if A.pipeline_check else '') + ('_daycorr' if A.daycorr else '')
     out = os.path.join(ROOT, 'scratch', 'grind_up', f"read_{res['mode']}{tag}{'_seed' + str(A.seed) if A.dry else ''}.json")
     json.dump(res, open(out, 'w'), indent=1, default=float)

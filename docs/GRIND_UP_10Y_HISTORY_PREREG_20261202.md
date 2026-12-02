@@ -1,6 +1,6 @@
 # Grind-up on the never-read 2016-2022 history: pre-registration (row 247)
 
-Status: DRAFT, AMENDED after J186 (Hydrogen High critique, AMEND, 6 items, all adopted 2026-12-02); review-only pass on the build pending; no 2016-2022 grind-up outcome has ever been read
+Status: FROZEN 2026-12-02 (the commit that adds this line; scripts/grind_up/read.py at that commit). J186 amendments adopted; J187 build review READY TO FREEZE, its 3 non-blocking notes applied (S pass gated on the primary, VIX flags read before the look, dead variable). No 2016-2022 grind-up outcome read before the counted run.
 Date: 2026-12-02
 Family: grind_up_history_20261202
 User (2026-12-02): "step 1 it is" (Claude's proposal: run the frozen grind-up rule on the fresh 2016-2022 rebuild for a definite verdict,
@@ -83,7 +83,8 @@ reported legacy baseline, history_diagnostics() for section 4's reported items a
 EXPLORE look (tests 3) logged FIRST (hr-023), after the outcome-blind inputs load. Run ONCE from a clean worktree of the FROZEN commit.
 Checks done before freezing (2026-12-02): --dry and --dry --daycorr (section 5); --pipeline-check (the whole history code path on the
 already-read explore window, 0-test look 773, cv-111: ran clean, price check 0.0, every reported item filled); --repro of explore (look 774)
-reproduces look 651 exactly (+0.22630339), so the shared attach_outcomes default path is unchanged.
+reproduces look 651 exactly (+0.22630339), so the shared attach_outcomes default path is unchanged. After the J187 notes were applied the
+pipeline check was re-run (look 775): every field identical to look 773 except the added pass fields.
 Final gate: Claude's audit plus a Hydrogen High review-only pass on the build (Opus extra on hold, user 2026-12-02).
 
 ## 8. Amendment log
@@ -92,3 +93,5 @@ Final gate: Claude's audit plus a Hydrogen High review-only pass on the build (O
   (4) quiet-matched and year-matched baselines reported, quiet-matched > 0 required before Sim1; (5) S1 / S2 sources and bootstrap stated;
   (6) day-correlated MDE. J186 open questions decided by Claude: Q1 the cleaned baseline is the history PRIMARY, the legacy one reported
   beside it (on explore they differ by 0.0006 U); Q2 S3 descriptive, Holm m = 2.
+- 2026-12-02 J187 (Hydrogen High review-only of the build, READY TO FREEZE): notes applied: S1 / S2 'pass' requires the primary pass
+  ('pass_if_primary' keeps the unconditional reading), the VIX / VIX9D flags load before the ledger look, an unused variable removed.
