@@ -44,7 +44,8 @@ def load(root):
 
 def population(m, st):
     """Per event: part, H / L / R so far, the part's last bar, expected part range; drop reasons. Touches no bar after the event bar."""
-    et = pd.DatetimeIndex(m.bar_ts).tz_convert('America/New_York')
+    st = st.sort_index()                                    # cummax / cummin below need time order (J194)
+    et = pd.DatetimeIndex(m.bar_ts).tz_convert('America/New_York')   # part of the event BAR (closed at decision_ts; 09:29 = Globex)
     m = m.assign(part=part_of(np.asarray(et.hour * 60 + et.minute)))
     reasons = {'outside_parts_16_18': int((m.part == '').sum())}
     m = m[m.part != ''].copy()
@@ -56,6 +57,7 @@ def population(m, st):
     rng['range'] = rng.hi - rng.lo
     # Expected part range: mean of the prior 20 sessions' same-part range (prior only, >= 10 present: half-day tolerant, cv-134)
     r = rng.reset_index().sort_values('trade_date')
+    assert not r.duplicated(['trade_date', 'part']).any(), 'two contracts in one (trade_date, part): exp_range would mix them (J194)'
     r['exp_range'] = r.groupby('part')['range'].transform(lambda s: s.shift(1).rolling(20, min_periods=10).mean())
     key = ['trade_date', 'contract', 'part']
     m = m.merge(r[key + ['exp_range']], on=key, how='left').merge(last.reset_index(), on=key, how='left')
@@ -136,7 +138,7 @@ def block_boot(gain, dates, rng):
     s = np.bincount(blk, weights=gain, minlength=nb); n = np.bincount(blk, minlength=nb)
     draws = rng.integers(0, nb, size=(N_BOOT, nb))
     means = s[draws].sum(1) / n[draws].sum(1)
-    return float(gain.mean()), float((means <= 0).mean()), [float(np.quantile(means, 0.05)), float(np.quantile(means, 0.95))]
+    return float(gain.mean()), float((means <= 0).mean()), [float(np.quantile(means, 0.05)), float(np.quantile(means, 0.95))], float(means.std(ddof=1))
 
 
 def log_look():
@@ -159,14 +161,15 @@ def analyse(root, m, st, rng):
     res = dict(n_test=int(te.sum()), base_break_rate=float(y[te].mean()), brier={k: float(v.mean()) for k, v in br.items()}, tests={})
     for t, (a, b) in {'T1': ('A', 'B'), 'T2': ('A_base', 'B'), 'T3': ('B', 'C')}.items():
         g = br[a] - br[b]
-        mean, p, ci = block_boot(g, d, rng)
+        mean, p, ci, se = block_boot(g, d, rng)
         fy = m.fold.to_numpy()[te]
         halves = [float(g[np.isin(fy, h)].mean()) for h in HALVES]
         per_year = {Y: float(g[fy == Y].mean()) for Y in TEST_YEARS}
         part = m.part.to_numpy()[te]
         res['tests'][t] = dict(compare=f'{b} vs {a}', mean_gain=mean, p=p, ci90=ci, halves=halves, per_year=per_year,
                                rth=float(g[part == 'RTH'].mean()), globex=float(g[part == 'GLOBEX'].mean()),
-                               sd=float(g.std()), mde80=float(2.49 * (ci[1] - ci[0]) / (2 * 1.645)))   # 80% power, one-sided 0.05: 2.49 x the block-bootstrap SE
+                               se=se, mde80_holm1=2.68 * se, mde80_05=2.49 * se,   # 80% power: Holm rank-1 (0.10 / 3) and plain one-sided 0.05 (J194)
+                               bss=float(1 - br[b].mean() / br[a].mean()), auc_a=auc(y[te], P[a][te]), auc_b=auc(y[te], P[b][te]))
     pb = P['B'][te]
     q = pd.qcut(pb, 10, labels=False, duplicates='drop')
     res['calibration_B'] = [dict(decile=int(k), pred=float(pb[q == k].mean()), actual=float(y[te][q == k].mean()), n=int((q == k).sum())) for k in np.unique(q)]
@@ -178,10 +181,17 @@ def analyse(root, m, st, rng):
         part: dict(breaks=int((b1 & (mm.part == part)).sum()),
                    up_share=float(up[te][(b1 & (mm.part == part)).to_numpy()].mean()),
                    down_share=float(dn[te][(b1 & (mm.part == part)).to_numpy()].mean()),
+                   both_share=float((up[te] & dn[te])[(b1 & (mm.part == part)).to_numpy()].mean()),
+                   same_bar_both_share=float((fu[(b1 & (mm.part == part)).to_numpy()] == 0).mean()),
                    nearer_edge_first=float(np.mean(np.where(nearer_up[b1 & (mm.part == part)], fu[(b1 & (mm.part == part)).to_numpy()] == 1,
                                                             fu[(b1 & (mm.part == part)).to_numpy()] == -1))))
         for part in ('RTH', 'GLOBEX')}
     return res
+
+
+def auc(y, p):
+    from sklearn.metrics import roc_auc_score
+    return float(roc_auc_score(y, p))
 
 
 def holm(ps, alpha=0.10):
@@ -222,7 +232,12 @@ def main():
         T, E = res['NQ']['tests'][t], res['ES']['tests'][t]
         T['p_holm'] = adj[t]
         T['PASS'] = bool(adj[t] < 0.10 and all(h > 0 for h in T['halves']) and E['mean_gain'] > 0)
-    json.dump(res, open(os.path.join(OUT, 't5a_break_inside.json'), 'w'), indent=1, default=float)
+        T['USEFUL'] = bool(T['PASS'] and T['bss'] >= 0.01)   # prereg 5: a chip needs Brier skill >= 1% over its comparison, not just p
+    os.makedirs(OUT, exist_ok=True)
+    tmp = os.path.join(OUT, 't5a_break_inside.json.tmp')
+    with open(tmp, 'w') as f:
+        json.dump(res, f, indent=1, default=float)
+    os.replace(tmp, os.path.join(OUT, 't5a_break_inside.json'))
     print(json.dumps({t: dict(gain=res['NQ']['tests'][t]['mean_gain'], p_holm=res['NQ']['tests'][t]['p_holm'], PASS=res['NQ']['tests'][t]['PASS'],
                               es=res['ES']['tests'][t]['mean_gain']) for t in ps}, indent=1))
 

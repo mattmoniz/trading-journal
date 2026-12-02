@@ -1,6 +1,6 @@
 # Next 2 hours: break today's high / low, or stay inside? Pre-registration (row 249)
 
-Status: DRAFT 2026-12-02 (written before any outcome of this question was computed or read). Freezes after the review-only pass (section 9).
+Status: FROZEN 2026-12-02 (the commit that adds this line). J194 Hydrogen High review-only: FIX, all fixes applied (section 10). No outcome of this question computed or read before the counted run.
 Family: `t5a_break_inside_20261202`. Claim: `t5a_break_inside_20261202`.
 User (2026-12-02): "can I predict the next two hours within the already traveled span of the expected range? Or are they mutually exclusive",
 then "keep it going" after Claude proposed this test as part of the regime test.
@@ -21,7 +21,7 @@ reports direction descriptively, not as a test).
 - Bars: `scratch/stat_model/stitched_1m_{NQ,ES}.parquet` (start-stamped, cv-118). ADR20: the event's own causal `adr20`.
 
 ## 3. Definitions (fixed now)
-- Part: RTH = 09:30-16:00 ET; Globex = 18:00 ET to 09:29 ET, same `trade_date`, same contract. An event belongs to the part of its decision_ts.
+- Part: RTH = 09:30-16:00 ET; Globex = 18:00 ET to 09:29 ET, same `trade_date`, same contract. An event belongs to the part of its bar_ts (the crossing bar that closed at decision_ts; a 09:29 bar is Globex and is dropped by the fit rule).
 - Range so far: high / low of the part's bars with START <= the event's bar_ts (the event bar is closed at decision_ts). H, L, R = H - L.
 - Window: bars with START in [decision_ts, decision_ts + 120 min), same trade_date and contract, ending no later than the part's end (RTH 16:00,
   Globex 09:30; early close = the last bar of that part). An event whose full 120-minute window does not fit inside its part is DROPPED (counted
@@ -43,10 +43,12 @@ reports direction descriptively, not as a test).
 - T3: C beats B (does "range already used vs usual" add?).
 A test PASSES only if ALL hold: Holm-adjusted p < 0.10; mean Brier gain > 0 in both halves (2021-23 and 2024-26); same sign on ES (ES run
 identically, its p reported, not Holm-counted). Reported alongside, never as tests: RTH and Globex separately (hr-002), per-year gains,
-calibration deciles of B (predicted vs actual break rate), the base break rate, and the minimum detectable Brier gain at 80% power.
+calibration deciles of B (predicted vs actual break rate), the base break rate, Brier skill score (1 - Brier_new / Brier_old) and AUC of
+both models, and the minimum detectable Brier gain at 80% power (2.68 x the block-bootstrap SE for Holm rank 1; 2.49 x at plain 0.05).
+USEFUL = PASS and Brier skill >= 1% over the comparison model; a PASS below 1% is reported as real but too small to show on a chip.
 
 ## 6. Reported, not tested (descriptive)
-- Given a break: share that broke the NEARER edge first; share up vs down by session part. No direction model is fitted (user: size only;
+- Given a break: share that broke the NEARER edge first; share up, down, both, and both inside the same minute (no order), by session part. No direction model is fitted (user: size only;
   no ROC for direction).
 
 ## 7. Verdict and next steps
@@ -56,7 +58,10 @@ calibration deciles of B (predicted vs actual break rate), the base break rate, 
   Forward read ONCE at 1,000 live points with a full window (~40 sessions): Brier(B) < Brier(A) frozen, 5-day blocks, one-sided p < 0.05.
   Counts only before that read (cv-006).
 - T1 FAIL = NOT SHOWN: no break chip; the 2H size chip stays as is. Park with the detectable Brier gain stated; retire only per co-025.
-- T2 / T3 PASS add their input to the frozen forward model (T3 = the "room left" measure the chip would show); FAIL = left out.
+- T1 USEFUL and T2 FAIL: the chip still uses B (the live scorer produces pred_model; pred_base is not computed live), and its card says the
+  simple size forecast does as well, so no credit goes to the ML forecast for this question.
+- T3 USEFUL: the forward model is C instead of B, and the forward read is C vs A frozen (C vs B frozen reported). T3 FAIL: left out.
+- T1 PASS but not USEFUL (skill < 1%): no chip; reported as real but too small to matter.
 - Failure autopsy (co-022): if A alone calibrates well but B adds nothing, the answer is "distance to the edges and the clock already say it";
   the chip can then show A's probability as a plain rule, labelled as such, with no claim for the forecast.
 
@@ -67,4 +72,26 @@ calibration deciles of B (predicted vs actual break rate), the base break rate, 
 - Reuse (hr-022): the forecasts are read from the T5A files, never recomputed; the live chip would use the live scorer's own forecast.
 
 ## 9. Review
-Review-only pass (hr-031) on this document and on the script's --dry output (counts, label rates withheld) before the look.
+Review-only pass (hr-031) on this document and on the script's --dry output (counts, label rates withheld) before the look: J194, section 10.
+
+## 10. Chip rules, fixed now (J194 section 6), applied only if T1 is USEFUL
+- Shows the probability itself: "2H: break X%", coloured against the base break rate of the same part (shown in the modal), never a hidden
+  cutoff; "likely inside" wording only as the modal's reading of 1 - X.
+- Cadence: updated only at T5A points (like the 2H chip), with the point's age; nothing between points.
+- Fit rule live: the part's SCHEDULED end (16:00 / 09:30, or the early close in `halt_calendar_NQ.csv`); under 2 hours left = the chip says
+  "under 2 h left in this part" and no probability. The 07:31-09:29 and 14:01-16:00 blanks are accepted for this test; a 60-minute variant
+  is a possible later test, not part of this one.
+- H / L live: from the same stitched-contract bars as history; if the live bars of the part are incomplete (a roll evening) the chip is off.
+- Frozen model: coefficients, scaler and the h_* column schema of A, A_base, B, C fit on ALL points through 2026-11-30 (fold 2020 included),
+  saved to `scratch/stat_model/v3/forward/break_inside_frozen.json` before the chip ships. Forward log append-only
+  `scratch/stat_model/v3/live/NQ_t5a_break_log.parquet`, key = decision_ts (restart-safe dedup).
+- Forward read: RTH and Globex reported separately (hr-002); a window containing an unscheduled halt (a gap > 5 minutes in the part's bars)
+  is excluded and counted; a fail states the detectable Brier gain (co-025).
+- exp_range (C) is this test's own definition (prior 20 sessions of the part, half days included); it is not the phone's dayRanges
+  number, and if C ships, the modal says which one it shows.
+
+## Amendment log
+- 2026-12-02 J194 (review-only, before any outcome): part by bar_ts; MDE from the bootstrap SE at the Holm rank-1 level; both / same-minute
+  shares; st sorted + one-contract-per-part assert + atomic output write; BSS / AUC + the USEFUL floor; the T1 / T2 / T3 decision tree;
+  the chip rules (section 10). Script re-run --dry: identical counts (NQ 61,709 / ES 61,998); synthetic end-to-end run on noise forecasts:
+  null p-values spread 0.10-0.99 for T1 over 5 seeds.
