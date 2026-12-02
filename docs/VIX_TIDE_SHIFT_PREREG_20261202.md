@@ -80,3 +80,26 @@ Tells (each compares NON-CONFIRMED swing events with CONFIRMED ones at the same 
 scripts/vix_tide/: events.py (swing events, tells, counts-only --dry with event counts per tell x session x year), outcomes.py,
 run.py (--dry / --synthetic-check / --run-screen / --run-confirm with the row-245 one-shot guards), tests. Reuse features_bars,
 seq_scorer jackknife (G = 20), the row-245 placebo pattern and look guard.
+
+## 9. Amendment A: J182 Hydrogen High critique (2026-12-02 ~10:55 EST; BINDING, supersedes sections 3-6 where they conflict)
+Report scratch/hydrogen_queue_reports/J182.md (verdict AMEND; counts-only checks, zero outcomes). Its "Exact Amendments" 1-4 are adopted
+verbatim by reference, with these decisions on its open questions:
+- A1 (its Amendment 1, data hygiene): ES / NQ causally roll-adjusted (features_htf.roll_offsets + adjusted), thin_front masked; VX term
+  structure patched for actual holiday settlements (VXH19, VXH22, VXM24, VXH25, VXK26), real-minute staleness caps (<= 5 min RTH, <= 10 min
+  Globex) instead of the irregular-grid ffill(limit 30), vx_front independent of vx_second; daily VIX family used from the next RTH only.
+- A2 (its Amendment 2, events): the short swing needs a 60-min range >= the trailing-20-session median for its session x hour bucket
+  (drops 1-tick pokes); T1 drops exact zero VX changes (strict > 0 / < 0; the >= 0 version is a sensitivity only); T3_5D and T5_VIX9D added
+  as the intermediate scale; T4 is DESCRIPTIVE only (16 screen / 10 confirmation events); T5 near-high / near-low within 0.25 ADR20 and
+  high-side stress kept apart from low-side capitulation.
+- A3 (its Amendment 3, statistic): stratum-matched contrast within side x trailing-252-day VIX / VX tercile (x 2-hour block for T1 / T2),
+  weighted by NC counts; session-blocked jackknife via scripts/lib/jackknife.jackknife_from_loo, G 20 (G 10 for T5). RTH short outcomes
+  60 min and rest-of-RTH (not 240 min, which truncated 70% of events).
+- A4 (its Amendment 4, windows / PASS): screen 2016-10-07..2022-12-31; primary family P m = 14; placebo shifts the VIX-complex grid against
+  ES by k in [60, N-60]; PASS needs BH q <= 0.10, both halves > 0, above placebo p95 and (where both sides have >= 100 NC events) highs and
+  lows each > 0; confirmation Holm 0.10 plus leave-worst-session-out > 0.
+- Its Q2: T5 tests the next RTH session only (the daily VIX family is not reliably known by 18:00 ET Globex).
+- Its Q3: the intermediate scale is T3_5D + T5_VIX9D as drafted (m = 14), not a 240-min swing.
+- Its Q4: the confirmation window 2023-01-01..2026-11-30 overlaps the sealed 2025-05-17..2026-06-14 window; if any tell survives the
+  screen, Look 2 needs the user's explicit go and spendSealedLook() (hr-023). Nothing is spent without it.
+- Its Q1 (VX 2026 contracts VXF26..VXM26 start only ~50 days before expiry, 2026 VX coverage 87%): asked of the user (a re-download
+  would restore it); until then the 2026 gap is disclosed and vx_front is decoupled so T1 survives it.
