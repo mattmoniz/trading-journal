@@ -42,6 +42,19 @@ def load(root):
     return m.drop(columns=['trade_date_ev']), st
 
 
+def part_ranges(st):
+    """Per (trade_date, contract, part): realised range, the part's last bar, and exp_range = mean of the prior 20 sessions' same-part
+    range (prior only, >= 10 present: half-day tolerant, cv-134). Shared with row 250 (join_confirmed_move.py), never copied."""
+    g = st.groupby(['trade_date', 'contract', 'part'], sort=False)
+    last = g.apply(lambda x: x.index.max(), include_groups=False).rename('part_last_bar')
+    rng = g.agg(hi=('high', 'max'), lo=('low', 'min'))
+    rng['range'] = rng.hi - rng.lo
+    r = rng.reset_index().sort_values('trade_date')
+    assert not r.duplicated(['trade_date', 'part']).any(), 'two contracts in one (trade_date, part): exp_range would mix them (J194)'
+    r['exp_range'] = r.groupby('part')['range'].transform(lambda s: s.shift(1).rolling(20, min_periods=10).mean())
+    return r, last
+
+
 def population(m, st):
     """Per event: part, H / L / R so far, the part's last bar, expected part range; drop reasons. Touches no bar after the event bar."""
     st = st.sort_index()                                    # cummax / cummin below need time order (J194)
@@ -52,13 +65,7 @@ def population(m, st):
 
     g = st.groupby(['trade_date', 'contract', 'part'], sort=False)
     st = st.assign(H=g.high.cummax(), L=g.low.cummin())
-    last = g.apply(lambda x: x.index.max(), include_groups=False).rename('part_last_bar')
-    rng = g.agg(hi=('high', 'max'), lo=('low', 'min'))
-    rng['range'] = rng.hi - rng.lo
-    # Expected part range: mean of the prior 20 sessions' same-part range (prior only, >= 10 present: half-day tolerant, cv-134)
-    r = rng.reset_index().sort_values('trade_date')
-    assert not r.duplicated(['trade_date', 'part']).any(), 'two contracts in one (trade_date, part): exp_range would mix them (J194)'
-    r['exp_range'] = r.groupby('part')['range'].transform(lambda s: s.shift(1).rolling(20, min_periods=10).mean())
+    r, last = part_ranges(st)
     key = ['trade_date', 'contract', 'part']
     m = m.merge(r[key + ['exp_range']], on=key, how='left').merge(last.reset_index(), on=key, how='left')
 
