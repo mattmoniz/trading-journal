@@ -121,3 +121,8 @@ Test points 2021-26 with >= 2 h left in the part: NQ 52,122 (base break rate 73.
   key decision_ts, `logged_at` stored so points first logged after the fact can be told apart at the read), not parquet.
 - Phone: Brk chip (probability, amber above / blue below the part's usual rate, nearer edge arrow) + modal; the stats it shows (usual rate,
   nearer-edge share) come from the frozen / result files (hr-019). A reading whose 2-hour window has ended hides the Brk chip and greys 2H.
+- J195 (review-only QA of the live build, FIX, applied 2026-12-02 before the forward read): non-finite inputs / probabilities return no
+  probability; the forward log never glues a record onto a partial line and never logs a non-finite p; a test run with a non-default
+  --out writes its own log; chip / modal guard missing fields. FORWARD-READ RULE (fixed now, before any forward outcome): a point counts
+  toward the 1,000 only if logged_at - decision_ts <= 5 minutes (the 14 points of 2026-12-02 logged at 16:52 after a restart do not count);
+  points are de-duplicated on decision_ts; RTH and Globex reported separately.

@@ -801,7 +801,9 @@ def live(port, out_path, data_dir):
     import sidecar as SC
     threading.Thread(target=lambda: HTTPServer(('127.0.0.1', port), Health).serve_forever(), daemon=True).start()
     global BREAK_LOG
-    BREAK_LOG = BIL.BreakLog()
+    # A test run with a non-default --out keeps its forward log next to its own file, never in the production 1,000-point log (J195)
+    BREAK_LOG = BIL.BreakLog() if os.path.abspath(out_path) == os.path.abspath(DEFAULT_OUT) else \
+        BIL.BreakLog(os.path.join(os.path.dirname(os.path.abspath(out_path)), 'NQ_t5a_break_log.jsonl'))
     day, contract, loaded_at = None, None, 0.0
     while True:
         try:

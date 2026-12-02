@@ -104,6 +104,8 @@ class BreakScorer:
         if ((first.hour * 60 + first.minute - start_min) % 1440) > PART_START_TOL_MIN:
             return dict(p=None, part=part, reason='part bars incomplete (late first bar)')
         H, L = float(bars.high.max()), float(bars.low.min())
+        if not all(np.isfinite(v) for v in (H, L, close, adr20)) or adr20 <= 0:
+            return dict(p=None, part=part, reason='non-finite input')      # a NaN would reach the phone file as bare NaN (J195)
         R = H - L
         dH, dL = max(H - close, TICK), max(close - L, TICK)
         hr = d_et.hour
@@ -113,7 +115,10 @@ class BreakScorer:
                  pred_model=float(forecast_log))
         for h in self.m['hour_levels']:
             x[f'h_{h}'] = float(hr == h)
-        return dict(p=self._p('B', x), pA=self._p('A', x), part=part, base=self.m['base_rate'][part], high=H, low=L,
+        pB, pA = self._p('B', x), self._p('A', x)
+        if not (math.isfinite(pB) and math.isfinite(pA)):
+            return dict(p=None, part=part, reason='non-finite probability')
+        return dict(p=pB, pA=pA, part=part, base=self.m['base_rate'][part], high=H, low=L,
                     to_high=round(dH, 2), to_low=round(dL, 2), nearer='HIGH' if dH < dL else 'LOW',
                     nearer_first=(self.dir.get(part) or {}).get('nearer_edge_first'), both_share=(self.dir.get(part) or {}).get('both_share'),
                     reason=None)
@@ -134,10 +139,18 @@ class BreakLog:
     def append(self, trade_date, events, fit_through):
         os.makedirs(os.path.dirname(self.path), exist_ok=True)
         now = pd.Timestamp.now(tz=ET).isoformat(timespec='seconds')
+        lead = ''
+        if os.path.exists(self.path) and os.path.getsize(self.path) > 0:
+            with open(self.path, 'rb') as fb:
+                fb.seek(-1, os.SEEK_END)
+                if fb.read(1) != b'\n':
+                    lead = '\n'                        # a crash left a partial last line: never glue the next record onto it (J195)
         with open(self.path, 'a') as f:
+            f.write(lead)
             for ev in events:
                 b = ev.get('break') or {}
-                if b.get('p') is None or ev['decision_ts'] in self.seen:
+                pv = b.get('p')
+                if not (isinstance(pv, (int, float)) and math.isfinite(pv)) or ev['decision_ts'] in self.seen:
                     continue
                 f.write(json.dumps(dict(decision_ts=ev['decision_ts'], trade_date=trade_date, logged_at=now, part=b['part'], p=b['p'],
                                         pA=b['pA'], forecast_log=ev.get('forecast_log'), high=b['high'], low=b['low'],

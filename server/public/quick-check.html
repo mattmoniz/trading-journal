@@ -2642,7 +2642,7 @@ function moveChips(m) {
     const Bk = L.break;
     if (over) { /* window ended: no break chip */ } else if (Bk && Bk.p != null) {
       const bc = Bk.base != null && Bk.p >= Bk.base ? 'var(--amber)' : '#38bdf8';
-      out.push(chip('Brk', Math.round(Bk.p * 100) + '%', Bk.nearer === 'HIGH' ? '↑H' : '↓L', bc, bc, "openMoveModal('brk')"));
+      out.push(chip('Brk', Math.round(Bk.p * 100) + '%', Bk.nearer === 'HIGH' ? '↑H' : Bk.nearer === 'LOW' ? '↓L' : '', bc, bc, "openMoveModal('brk')"));
     } else if (Bk && Bk.reason === 'under 2 h left in this part') out.push(chip('Brk', '<2h', '', null, '#94a3b8', "openMoveModal('brk')"));
   }
   const lbl = (x) => x.label === 'WIDE_RANGE' ? 'WIDE' : x.label;
@@ -2668,19 +2668,21 @@ function openMoveModal(which) {
   if (which === 'brk') {
     const t = m.t5 || {}, L = t.latest || {}, Bk = L.break || {};
     const big = (txt) => '<div style="font-size:16px;line-height:1.45;color:#e2e8f0;margin:4px 0 10px">' + txt + '</div>';
-    const partName = Bk.part === 'RTH' ? 'RTH session' : 'Globex session';
+    const partName = Bk.part === 'RTH' ? 'RTH session' : Bk.part === 'GLOBEX' ? 'Globex session' : 'session';
+    const num = (x) => typeof x === 'number' && isFinite(x);
     const pc = (x) => x == null ? '—' : Math.round(x * 100) + '%';
     if (Bk.p != null) {
       const above = Bk.base != null && Bk.p >= Bk.base;
       html += big('<b style="color:' + (above ? 'var(--amber)' : '#38bdf8') + '">' + pc(Bk.p) + '</b> chance the next 2 hours trade beyond this '
         + partName + '\'s high or low so far (usual: ' + pc(Bk.base) + ').');
+      const nd = Bk.nearer === 'HIGH' ? Bk.to_high : Bk.nearer === 'LOW' ? Bk.to_low : null;
       html += big(above
-        ? 'Above usual: a break of the range is likely. The nearer edge is the <b>' + (Bk.nearer === 'HIGH' ? 'high' : 'low') + '</b> ('
-          + Math.round(Bk.nearer === 'HIGH' ? Bk.to_high : Bk.to_low) + ' pts away); in history the nearer edge broke first ' + pc(Bk.nearer_first) + ' of the time.'
+        ? 'Above usual: a break of the range is likely.' + (num(nd) ? ' The nearer edge is the <b>' + (Bk.nearer === 'HIGH' ? 'high' : 'low') + '</b> ('
+          + Math.round(nd) + ' pts away)' + (num(Bk.nearer_first) ? '; in history the nearer edge broke first ' + pc(Bk.nearer_first) + ' of the time.' : '.') : '')
         : 'Below usual: the next 2 hours more likely stay inside the range already made. Do not count on a breakout.');
       html += mSection('Where price is');
-      html += mRow('Session high so far', Math.round(Bk.high) + ' (' + Math.round(Bk.to_high) + ' pts away)');
-      html += mRow('Session low so far', Math.round(Bk.low) + ' (' + Math.round(Bk.to_low) + ' pts away)');
+      if (num(Bk.high)) html += mRow('Session high so far', Math.round(Bk.high) + (num(Bk.to_high) ? ' (' + Math.round(Bk.to_high) + ' pts away)' : ''));
+      if (num(Bk.low)) html += mRow('Session low so far', Math.round(Bk.low) + (num(Bk.to_low) ? ' (' + Math.round(Bk.to_low) + ' pts away)' : ''));
       if (L.pred_pts != null) html += mRow('2h size forecast', '~' + Math.round(L.pred_pts) + ' pts');
       html += mRow('Made at', MO_ESC(String(L.decision_ts || '').slice(11, 16)) + ' ET (updates at each forecast point)');
     } else if (Bk.reason === 'under 2 h left in this part') {
