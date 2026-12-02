@@ -2650,7 +2650,7 @@ function openMoveModal(which) {
   const names = { t5: 'Next 2 hours: move-size forecast', odte: 'Today\'s range outlook' };
   let html = '<div class="m-head"><span class="m-title" style="color:#a5b4fc">' + names[which] + '</span>' +
     '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
-  html += '<div class="m-sub">These forecast how BIG the market is likely to move, not WHICH WAY. Neither is a direction signal, and neither gates or sizes a trade.</div>';
+  html += '<div class="m-sub">How BIG, not which way. Display only: nothing here gates or sizes a trade.</div>';
   if (which === 't5') {
     const t = m.t5 || {}, L = t.latest;
     html += mSection('Current forecast');
@@ -2684,7 +2684,7 @@ function openMoveModal(which) {
     const big = (txt) => '<div style="font-size:16px;line-height:1.45;color:#e2e8f0;margin:4px 0 10px">' + txt + '</div>';
     if (o.state === 'OK' && B[o.label] && B[o.label].medianPts != null) {
       const b = B[o.label];
-      html += big('<b style="color:' + COLB[o.label] + '">' + NAME[o.label] + ' day</b>: expect about <b>' + pts(b.medianPts) + ' pts</b> of RTH range today (usually '
+      html += big('<b style="color:' + COLB[o.label] + '">' + NAME[o.label] + ' day</b>: expect <b>' + pts(b.medianPts) + ' pts</b> of RTH range today (usually '
         + Math.round(b.p25Pts) + '–' + Math.round(b.p75Pts) + ').');
       if (lastRthRangeSoFar != null) {
         const share = Math.round(100 * lastRthRangeSoFar / b.medianPts);
