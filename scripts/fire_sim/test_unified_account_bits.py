@@ -16,9 +16,9 @@ import unified_account as UA  # noqa: E402
 LIVE_ON = 1 | 2 | 8 | 16 | 32 | 64 | 128   # UI default: every layer on except the tested Phase-2 skip (4)
 
 
-def check(l1):
+def check(l1, refusals=None):
     os.environ['SIM1_EXPANSION_FADE_GATE'] = 'true' if l1 else 'false'
-    f, days = UA.build('2026-11-26')
+    f, days = UA.build('2026-11-26', refusals=refusals)
     bits = np.array([UA.decision_bits(r, p) for r, p in zip(f['b0_reason'], f['p2_skip'])])
     client_taken = (bits & LIVE_ON) == 0
     eng_taken = f['taken'].to_numpy(dtype=bool)
@@ -26,12 +26,17 @@ def check(l1):
     m = (f['eff_session_date'].astype(str) <= '2026-11-25').to_numpy()
     book = round(float(np.where(eng_taken & m, f['pnl'].astype(float), 0.0).sum()), 2)
     book_u = round(float(f.loc[m, 'pnl_unified'].sum()), 2)
-    print(f'L1={l1}: replay 07-09..11-25 book {book} (pnl_unified {book_u}), taken {int((eng_taken & m).sum())}')
-    return book, book_u
+    print(f'L1={l1} refusals={refusals is not None}: replay 07-09..11-25 book {book} (pnl_unified {book_u}), taken {int((eng_taken & m).sum())}')
+    return book, book_u, f
 
 
-b0, u0 = check(False)
-assert abs(b0 - -1592.95) < 0.01 and abs(u0 - -1592.95) < 0.01, b0   # was +857.55 (look 622); 2026-12-01 dead-target fill fix (looks 673/674, flag fire_sim_marketable_target_fix_20261130)
-b1, u1 = check(True)
-assert abs(b1 - -268.45) < 0.01 and abs(u1 - -268.45) < 0.01, b1   # + live L1 (J162 +1,324.50); was 2,182.05 before the 2026-12-01 dead-target fill fix (2,017.55 look 623)
-print('UNIFIED ACCOUNT BITS OK: card == verified live-like engine, with and without L1')
+b0, u0, _ = check(False, refusals=None)
+assert abs(b0 - -1592.95) < 0.01 and abs(u0 - -1592.95) < 0.01, b0   # identity test: empty refusal set == prior card
+b1, u1, _ = check(True, refusals=None)
+assert abs(b1 - -268.45) < 0.01 and abs(u1 - -268.45) < 0.01, b1   # identity test: empty refusal set == prior card
+
+ref = UA.load_sim1_refusals(refresh=False)
+assert ref is not None, 'sim1_refusals.json must exist for parity bits check'
+_, _, f_ref = check(True, refusals=ref)
+assert not (f_ref['sim1_refused'] & f_ref['taken']).any(), 'SIM1_REFUSED fire was taken!'
+print('UNIFIED ACCOUNT BITS OK: identity (empty refusals) + card == verified live-like engine with SIM1_REFUSED')

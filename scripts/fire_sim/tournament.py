@@ -114,6 +114,7 @@ REASON_CODES = [
     'GUARD_EXPANSION_FADE',   # live L1 gate
     'ARM_STAND_DOWN',
     'MAX_CONCURRENT_10',
+    'SIM1_REFUSED',           # live Sim1 orderEligibility refusals (SIM1_STEPDOWN, MARKET_MECHANICS_SIM1_EXCLUDED, CAPITAL_EXPOSURE_OVERRIDE)
 ]
 REASON_TO_IDX = {r: i for i, r in enumerate(REASON_CODES)}
 

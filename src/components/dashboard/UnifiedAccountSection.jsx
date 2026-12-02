@@ -108,7 +108,7 @@ const UNIFIED_LAYER_META = [
   [16, 'Demoted', 'DEMOTED'],
   [32, 'Opposite position open', 'BUSY_OPPOSITE'],
   [64, 'No fades in expansion (L1)', 'GUARD_EXPANSION_FADE'],
-  [128, 'Other live gates', 'OTHER'],
+  [128, 'Sim1 refused / other', 'SIM1_REFUSED'],
 ];
 // Layers in the LIVE Sim1 model are always on and have no chip (user 2026-11-26); tested layers stay toggles.
 const UNIFIED_LIVE_LAYERS = [1, 8, 16, 32, 64, 128];
@@ -504,6 +504,31 @@ export default function UnifiedAccountSection({ unified, sim1Switch, tournament,
       {sw && sw.active && (
         <div style={{ fontSize: 12, color: MC.green, margin: '2px 0 6px', ...numStyle }}>
           Switch gate LIVE on Sim1 since {sw.since || ''}: {sw.promoted || 0} promoted / {sw.benched || 0} benched today
+        </div>
+      )}
+
+      {unified.parity && (
+        <div
+          style={{
+            fontSize: 12,
+            color: unified.parity.status === 'PARITY_OK' ? MC.green : '#f59e0b',
+            margin: '2px 0 6px',
+            ...numStyle,
+          }}
+        >
+          {unified.parity.status === 'PARITY_OK' && unified.parity.summary
+            ? `Sim1 parity (${unified.parity.window || ''}): ${unified.parity.summary.matched} matched, 0 mismatches`
+            : unified.parity.summary
+              ? (() => {
+                const topR = Object.entries(unified.parity.summary.reasonCounts || {})
+                  .filter(([k]) => k !== 'BLIND_MASKED_UPSTREAM')
+                  .sort((a, b) => b[1] - a[1])
+                  .slice(0, 3)
+                  .map(([k, v]) => `${k} (${v})`)
+                  .join(', ');
+                return `⚠ Sim1 parity (${unified.parity.window || ''}): ${unified.parity.summary.matched} matched · ${unified.parity.summary.cardOnly} card-only · ${unified.parity.summary.sim1Only} Sim1-only${topR ? ` [${topR}]` : ''}`;
+              })()
+              : `⚠ Sim1 parity: ${unified.parity.status || 'UNAVAILABLE'}`}
         </div>
       )}
 
