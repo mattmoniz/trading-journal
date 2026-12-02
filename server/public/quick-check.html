@@ -2632,7 +2632,7 @@ function moveChips(m) {
   if (t && t.state === 'OK' && L && L.pred_pts != null) {
     const c = moPctColor(L.pct60);
     out.push(chip('2H Move', '~' + Math.round(L.pred_pts) + 'pt', L.ratio_vs_usual != null ? L.ratio_vs_usual.toFixed(1) + '× usual' : moPctWord(L.pct60), c, c, "openMoveModal('t5')"));
-    const x2 = (t.drivers || []).find(d => d.name === 'x2') || (t.last60_vs_usual != null ? { value: t.last60_vs_usual } : null);
+    const x2 = (t.drivers || []).find(d => (d.feature || d.name) === 'x2') || (t.last60_vs_usual != null ? { value: t.last60_vs_usual } : null);
     if (x2 && x2.value != null) {
       const r = Math.exp(x2.value), c2 = r >= 1.25 ? 'var(--amber)' : r <= 0.8 ? '#38bdf8' : 'var(--text)';
       out.push(chip('Last Hr', r.toFixed(1) + '× usual', 'range', 'var(--dim)', c2, "openMoveModal('t5')"));
@@ -2669,14 +2669,15 @@ function openMoveModal(which) {
       if (L.usual_pts != null) html += mRow('Usual for this time of day', '~' + Math.round(L.usual_pts) + ' pts');
       if (L.ratio_vs_usual != null) html += mRow('Versus usual', L.ratio_vs_usual.toFixed(2) + '×');
       if (L.pct60 != null) html += mRow('Percentile (last 60 sessions)', Math.round(L.pct60 * 100) + 'th · ' + moPctWord(L.pct60), moPctColor(L.pct60));
-      html += mRow('Made at', MO_ESC(L.decision_ts) + ' ET');
+      html += mRow('Made at', MO_ESC(String(L.decision_ts).slice(11, 16)) + ' ET');
       if (L.adr20 != null) html += mRow('Average daily range (20 sessions)', Math.round(L.adr20) + ' pts');
       const ev = t.events || [];
       if (ev.length) html += mRow('Today\'s forecasts', ev.slice(-8).map(e => MO_ESC(String(e.time).slice(-5)) + ' ~' + Math.round(e.pred_pts)).join(' · '));
       const dr = (t.drivers || []).filter(d => d.value != null);
       if (dr.length) {
         html += mSection('What the model is weighing most (live values)');
-        dr.forEach(d => { html += mRow(MO_ESC(d.label || d.name), (typeof d.value === 'number' ? d.value.toFixed(3) : MO_ESC(d.value)) + (d.pct != null ? ' · ' + Math.round(d.pct * 100) + 'th pct' : '')); });
+        // J193 drivers: {feature, label, gain, value, pct60}; the percentile (vs the last 60 sessions) is the readable part, the raw value is model units
+        dr.forEach(d => { const pc = d.pct60 != null ? d.pct60 : d.pct; html += mRow(MO_ESC(d.label || d.feature || d.name), (pc != null ? Math.round(pc * 100) + 'th pct' + (pc >= 0.67 ? ' (high)' : pc <= 0.33 ? ' (low)' : '') : '—') + ' · ' + (typeof d.value === 'number' ? d.value.toFixed(3) : MO_ESC(d.value)), pc != null && pc >= 0.67 ? 'var(--amber)' : null); });
       }
     } else html += mRow('State', MO_ESC(t.reason || t.state || 'loading'));
     html += mSection('What it is');
