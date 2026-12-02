@@ -1,0 +1,12 @@
+{
+  "survivors": [],
+  "survivors_by_family": {
+    "A": [],
+    "B": [],
+    "C": []
+  },
+  "look_1_id": 786,
+  "look_1_ref": "orderflow_edge_grid_20261202_screen_rerun1",
+  "prereg_sha256": "c65725a7396007bd0f6678b4cbdd22e3989586688aee78b460108df110f97482",
+  "git_head": "bcdc8215e8c2085acba20fba401854a358d3631d"
+}

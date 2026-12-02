@@ -167,3 +167,23 @@ C. DECIDED: VAC|*|GBX stays IN the primary universe as the raw taken candidates 
   kept, annotated outcome ABORTED_BEFORE_OUTCOME, tests 0. Code only (no hypothesis, arm, window or rule changed): countLooks gains
   excludeAborted and the one-shot guard skips aborted rows and gives the rerun its own ref (*_rerun1). The worktree gets the shared scratch
   inputs, and the pipeline check is re-run FROM THAT WORKTREE before the rerun (the first check ran in the main checkout, which hid the gap).
+
+## 12. Result: LOOK 1 SCREEN, 2026-12-02 (look 786, ref *_screen_rerun1, clean worktree of bcdc8215; look 784 aborted before any outcome)
+NO SURVIVOR (0 of 12). The sealed year is NOT spent (the confirmation runs only with survivors).
+- ALWAYS-ON (take every fire): -$105,024 over 1,523 sessions / 24,099 fires (-$4.36 per fire, max drawdown $105,289); S2 -$9,920.
+- Every arm beat ALWAYS-ON (BH q <= 0.07, both halves positive, STRESS positive; F1_RIDE_L5 beat the placebo), but every arm's own
+  P&L is negative, so all fail the screen's own-P&L condition. They are LOSS REDUCERS, not edges. Best: F1_FADE_L10 -$33,182;
+  F2_HTF_TREND -$52,722; F3_TAPE_M2 -$54,571.
+- Descriptive (section 6; scratch/edge_factory/orderflow_screen_breakdown.json, same window and outcomes, no new test): every unit loses
+  in every year 2017-2022.
+  | Unit | Fires | P&L | Per fire |
+  |---|---|---|---|
+  | VAC RTH | 15,059 | -$70,909 | -$4.71 |
+  | VAC GBX | 4,725 | -$16,542 | -$3.50 |
+  | TELL RTH | 3,936 | -$14,098 | -$3.58 |
+  | TURN RTH | 284 | -$2,196 | -$7.73 |
+  | TURN GBX | 95 | -$1,279 | -$13.47 |
+  Per year: -$3.76 to -$4.82 per fire. The loss is about the round-trip friction, i.e. near zero before costs.
+- Meaning (section 10): no survivor = parked with the MDE stated. The null rules out ride / stop gains above about $7-20 per day. co-025
+  powered null #1 for "ride / stop timing of the order-flow setups". The larger finding is the universe itself: rebuilt with the live
+  code, the user's order-flow setups have not paid over 2017-2022 at 1 MNQ and realistic costs.
