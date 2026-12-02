@@ -126,5 +126,38 @@ class TestVixTide(unittest.TestCase):
             RUN._assert_worktree_path('/tmp/outside_worktree.json')
 
 
+    def test_nan_outcomes_reweight_not_blank(self):
+        """J191 fix 2: missing outcomes drop those events and re-weight; they never turn the whole arm into NaN."""
+        rng = np.random.default_rng(7)
+        n_days, E = 400, 3000
+        td = np.sort(rng.integers(0, n_days, E)).astype(np.int32)
+        side = rng.choice([-1, 1], E).astype(np.int8)
+        vol = rng.integers(0, 3, E).astype(np.int8)
+        nc = (rng.random(E) < 0.2).astype(np.int8)
+        ev = OUTC.ArmEvaluator(td, side, vol, np.zeros(E, np.int32), nc, n_days, G_jk=20, use_blk2h=False)
+        R = rng.normal(0, 1, E)
+        R_nan = R.copy()
+        R_nan[[5, 50, 500]] = np.nan
+        r = ev.evaluate(R_nan)
+        self.assertTrue(np.isfinite(r['obs']) and np.isfinite(r['p_one']))
+        self.assertEqual(r['n_dropped_missing_outcome'], 3)
+        keep = np.isfinite(R_nan)
+        r2 = ev.subset(keep).evaluate(R[keep])
+        self.assertAlmostEqual(r['obs'], r2['obs'], places=12)
+
+    def test_daily_calendar_skip_gives_nan(self):
+        """J191 fix 2: NQ missing a session the ES window calendar has -> NaN, not a silently longer window."""
+        cal = ['2020-03-12', '2020-03-13', '2020-03-16', '2020-03-17']
+        rows = []
+        for i, d in enumerate([c for c in cal if c != '2020-03-16']):
+            for etm in (570, 959):
+                rows.append(dict(td_str=d, etmin=etm, adj_open=100.0 + i, adj_close=101.0 + i, adr20=10.0))
+        inst = pd.DataFrame(rows)
+        r_cal = OUTC.compute_daily_reversal_returns(['2020-03-13'], [1], inst, 1, '2020-12-31', cal=cal)
+        r_nocal = OUTC.compute_daily_reversal_returns(['2020-03-13'], [1], inst, 1, '2020-12-31')
+        self.assertTrue(np.isnan(r_cal[0]))
+        self.assertTrue(np.isfinite(r_nocal[0]))
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

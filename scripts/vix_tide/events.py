@@ -77,11 +77,15 @@ def build_clean_vx(es_index, vx_dir=None):
     vx = pd.concat(frames).sort_index()
 
     exp_map = {}
+    last_tds = {}
     for c, g in vx.groupby('c'):
-        sched = FB.vx_expiry(c)
         last_ts = g.index.max().tz_convert(ET)
-        last_td = (last_ts.tz_localize(None) + pd.Timedelta(hours=6)).normalize()
-        exp_map[c] = last_td if last_td < sched else sched
+        last_tds[c] = (last_ts.tz_localize(None) + pd.Timedelta(hours=6)).normalize()
+    data_end = max(last_tds.values())
+    for c, last_td in last_tds.items():
+        sched = FB.vx_expiry(c)
+        # a contract still trading at the data's last date (e.g. VXZ26) is not expired: keep its scheduled expiry (J191 fix 3.5)
+        exp_map[c] = last_td if (last_td < sched and last_td < data_end) else sched
     exp = pd.Series(exp_map).sort_values()
     names = list(exp.index)
     exs = exp.to_numpy()
@@ -434,7 +438,7 @@ def build_daily_tells(df, iv_dir=None):
     daily['t3_side'] = np.where(t3_hi, 1, np.where(t3_lo, -1, 0))
     daily['t3_nc'] = np.where(
         (daily.t3_side == 1) & (daily.vix_chg5 >= 0), 1,
-        np.where((daily.t3_side == -1) & (daily.vix_chg5 <= 0), 1, np.where(daily.t3_side != 0, 0, -1)),
+        np.where((daily.t3_side == -1) & (daily.vix_chg5 <= 0), 1, np.where((daily.t3_side != 0) & daily.vix_chg5.notna(), 0, -1)),
     )
 
     # T3_5D (5d)
@@ -443,7 +447,7 @@ def build_daily_tells(df, iv_dir=None):
     daily['t3_5d_side'] = np.where(t3_5_hi, 1, np.where(t3_5_lo, -1, 0))
     daily['t3_5d_nc'] = np.where(
         (daily.t3_5d_side == 1) & (daily.vix_chg5 >= 0), 1,
-        np.where((daily.t3_5d_side == -1) & (daily.vix_chg5 <= 0), 1, np.where(daily.t3_5d_side != 0, 0, -1)),
+        np.where((daily.t3_5d_side == -1) & (daily.vix_chg5 <= 0), 1, np.where((daily.t3_5d_side != 0) & daily.vix_chg5.notna(), 0, -1)),
     )
 
     # T5_VIX9D & T5_0DTE

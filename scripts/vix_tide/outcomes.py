@@ -70,6 +70,9 @@ class ArmEvaluator:
 
     def __init__(self, ev_td_local, ev_side, ev_vol, ev_blk2h, ev_nc, n_days_win, G_jk,
                  shift_nc_mat=None, shift_vol_mat=None, use_blk2h=True, require_min_side_nc=100):
+        self._init_args = dict(ev_td_local=ev_td_local, ev_side=ev_side, ev_vol=ev_vol, ev_blk2h=ev_blk2h, ev_nc=ev_nc, n_days_win=n_days_win,
+                               G_jk=G_jk, shift_nc_mat=shift_nc_mat, shift_vol_mat=shift_vol_mat, use_blk2h=use_blk2h,
+                               require_min_side_nc=require_min_side_nc)
         self.E = len(ev_td_local)
         self.ev_td_local = np.asarray(ev_td_local, dtype=np.int32)
         self.ev_side = np.asarray(ev_side, dtype=np.int8)
@@ -178,12 +181,30 @@ class ArmEvaluator:
                              -(w_s[inv_ok] / n_c_loo[inv_ok]) / tot_w)
         return w
 
+    def subset(self, keep):
+        """A new evaluator on the events where keep is True (weights, strata, jackknife and placebo rebuilt from the stored outcome-blind inputs)."""
+        a = dict(self._init_args)
+        keep = np.asarray(keep, dtype=bool)
+        for k in ('ev_td_local', 'ev_side', 'ev_vol', 'ev_blk2h', 'ev_nc'):
+            a[k] = np.asarray(a[k])[keep]
+        for k in ('shift_nc_mat', 'shift_vol_mat'):
+            if a[k] is not None:
+                a[k] = np.asarray(a[k])[:, keep]
+        return ArmEvaluator(**a)
+
     def evaluate(self, R):
-        """Evaluate stratified contrast, jackknife t/p_one, halves, sides, placebo, and LWSO on R."""
+        """Evaluate stratified contrast, jackknife t/p_one, halves, sides, placebo, and LWSO on R.
+        Events whose NQ outcome is missing (thin_front days, Globex entry gaps, a calendar skip) are dropped and the arm is re-weighted on the rest
+        (J191 fix 2: one NaN used to turn every weighted sum into NaN, i.e. NOT_SHOWN after a spent look); the drop count is reported."""
         if not self.valid:
             return {'status': 'NOT_SHOWN', 'obs': np.nan, 'p_one': np.nan}
         R = np.asarray(R, dtype=np.float64)
-        # Mask any NaN outcomes by zeroing (or require finite R; caller should filter finite R before building or pass finite R)
+        fin = np.isfinite(R)
+        if not fin.all():
+            sub = self.subset(fin)
+            out = sub.evaluate(R[fin]) if sub.valid else {'status': 'NOT_SHOWN', 'obs': np.nan, 'p_one': np.nan}
+            out['n_dropped_missing_outcome'] = int((~fin).sum())
+            return out
         obs = float(self.w_obs @ R)
         t_loo = self.w_loo[self.loo_ok] @ R
         g_eff = int(self.loo_ok.sum())
@@ -303,8 +324,10 @@ def compute_short_reversal_returns(ev_df, inst_df, horizon_min, sess):
     return R
 
 
-def compute_daily_reversal_returns(daily_dates, sides, inst_df, k_sessions, window_end):
-    """Compute R = -side * (close_{d+k} - open_{d+1}) / adr20_d with outcome_end <= window_end."""
+def compute_daily_reversal_returns(daily_dates, sides, inst_df, k_sessions, window_end, cal=None):
+    """Compute R = -side * (close_{d+k} - open_{d+1}) / adr20_d with outcome_end <= window_end. cal: the ES window session calendar; an event
+    whose NQ d+1 / d+k sessions are not the calendar's (NQ missing a session ES has) gets NaN instead of a silently longer window."""
+    cal_pos = {d: i for i, d in enumerate(cal)} if cal is not None else None
     rth = inst_df[(inst_df.etmin >= 570) & (inst_df.etmin < 960)]
     rth_agg = rth.groupby('td_str').agg(
         open_px=('adj_open', 'first'),
@@ -328,6 +351,10 @@ def compute_daily_reversal_returns(daily_dates, sides, inst_df, k_sessions, wind
             continue
         if not np.isfinite(adrs[p]) or adrs[p] <= 0:
             continue
+        if cal_pos is not None:                                   # NQ must hold the same sessions as the ES window calendar between d and d+k (J191 fix 2)
+            ic = cal_pos.get(d)
+            if ic is None or ic + int(k_sessions) >= len(cal) or tds[p_ent] != cal[ic + 1] or tds[p_ext] != cal[ic + int(k_sessions)]:
+                continue
         R[i] = -float(s) * (closes[p_ext] - opens[p_ent]) / adrs[p]
     return R
 

@@ -310,7 +310,7 @@ def build_window_arm_specs(df, daily, win_start, win_end, arms, g_jk=OUTC.G_PRIM
             ev_eval = OUTC.ArmEvaluator(td_idx_all, ev_side, ev_vol, np.zeros(len(td_idx_all), dtype=np.int32),
                                         ev_nc, n_days, g_jk, shift_nc_mat=s_nc, shift_vol_mat=s_vol,
                                         use_blk2h=False, require_min_side_nc=100)
-            specs[arm] = {'kind': 'daily', 'k_hor': k_hor, 'dates': ev_dates, 'td_loc': td_idx_all,
+            specs[arm] = {'kind': 'daily', 'k_hor': k_hor, 'dates': ev_dates, 'td_loc': td_idx_all, 'win_tds': win_tds,
                           'side': ev_side, 'nc': ev_nc, 'evaluator': ev_eval}
     return specs, win_tds
 
@@ -473,7 +473,7 @@ def _compute_real_arm_outcomes(specs, nq_df, win_end):
         if sp['kind'] == 'short':
             out[arm] = OUTC.compute_short_reversal_returns(sp['events'], nq_df, sp['hor'], sp['sess'])
         else:
-            out[arm] = OUTC.compute_daily_reversal_returns(sp['dates'], sp['side'], nq_df, sp['k_hor'], win_end)
+            out[arm] = OUTC.compute_daily_reversal_returns(sp['dates'], sp['side'], nq_df, sp['k_hor'], win_end, cal=sp.get('win_tds'))
     return out
 
 
@@ -505,6 +505,12 @@ def main():
                                               g_jk=OUTC.G_PRIMARY, min_plc_k=60)
         t5_specs, _ = build_window_arm_specs(df, daily, EV.T5_SCREEN_START, EV.T5_SCREEN_END, EV.T5_FAMILY_ARMS,
                                              g_jk=OUTC.G_T5, min_plc_k=20)
+        out_p = a.out or os.path.join(WORK_DIR, 'vix_tide_screen.json')
+        _assert_worktree_path(a.survivors_out)                     # J191 fix 3: every pre-condition checked before the first look
+        _assert_worktree_path(out_p)
+        for dw in (f'{EV.SCREEN_START}..{EV.SCREEN_END}', f'{EV.T5_SCREEN_START}..{EV.T5_SCREEN_END}'):
+            if _ledger_count_looks(LOOK_FAMILY, dw) != 0:
+                raise RuntimeError(f'Refusing to run: a look already exists for {LOOK_FAMILY} {dw}')
         look_p = guard_and_log_one_shot_look(
             i_am_claude=a.i_am_claude, prereg_path=a.prereg, family=LOOK_FAMILY,
             data_window=f'{EV.SCREEN_START}..{EV.SCREEN_END}', ref=REF_SCREEN,
@@ -516,8 +522,9 @@ def main():
             tests=len(EV.T5_FAMILY_ARMS), label='Row 246 Look 1 Screen (T5_0DTE_hi, m=1)',
         )
         nq_scr = OUTC.load_adjusted_instrument('NQ', end_date=EV.SCREEN_END)
+        nq_t5 = OUTC.load_adjusted_instrument('NQ', end_date=EV.T5_SCREEN_END)   # J191 fix 1: the T5 screen runs to 2024-06-30
         y_scr = _compute_real_arm_outcomes(scr_specs, nq_scr, EV.SCREEN_END)
-        y_t5 = _compute_real_arm_outcomes(t5_specs, nq_scr, EV.T5_SCREEN_END)
+        y_t5 = _compute_real_arm_outcomes(t5_specs, nq_t5, EV.T5_SCREEN_END)
         r_p, surv_p = score_screen_family(scr_specs, y_scr)
         r_t5, surv_t5 = score_screen_family(t5_specs, y_t5)
 
@@ -526,7 +533,6 @@ def main():
         os.makedirs(os.path.dirname(a.survivors_out), exist_ok=True)
         with open(a.survivors_out, 'w', encoding='utf-8') as fh:
             json.dump(manifest, fh, indent=2)
-        out_p = a.out or os.path.join(WORK_DIR, 'vix_tide_screen.json')
         _assert_worktree_path(out_p)
         os.makedirs(os.path.dirname(out_p), exist_ok=True)
         with open(out_p, 'w', encoding='utf-8') as fh:
@@ -546,9 +552,16 @@ def main():
         if not a.sealed_approved:
             raise RuntimeError('Refusing --run-confirm: Confirm window overlaps sealed 2025-05-17..2026-06-14; pass --sealed-approved after user go (hr-023)')
 
+        bad = sorted(set(surv_p) - set(EV.PRIMARY_P_ARMS)) + sorted(set(surv_t5) - set(EV.T5_FAMILY_ARMS))
+        if bad:
+            raise RuntimeError(f'Refusing --run-confirm: survivors not in the frozen families: {bad}')
+        out_p = a.out or os.path.join(WORK_DIR, 'vix_tide_confirm.json')
+        _assert_worktree_path(out_p)                               # J191 fix 3: every pre-condition before the first look
+        for fam_surv, dw in ((surv_p, f'{EV.CONFIRM_START}..{EV.CONFIRM_END}'), (surv_t5, f'{EV.T5_CONFIRM_START}..{EV.T5_CONFIRM_END}')):
+            if fam_surv and _ledger_count_looks(LOOK_FAMILY, dw) != 0:
+                raise RuntimeError(f'Refusing to run: a look already exists for {LOOK_FAMILY} {dw}')
         df = EV.build_short_features()
         daily = EV.build_daily_tells(df)
-        nq_all = OUTC.load_adjusted_instrument('NQ', end_date=EV.CONFIRM_END)
         out_res = {}
 
         if surv_p:
@@ -560,6 +573,7 @@ def main():
                 tests=len(surv_p), label='Row 246 Look 2 Confirm (P survivors)', sealed=True,
                 extra_notes={'survivors': surv_p},
             )
+            nq_all = OUTC.load_adjusted_instrument('NQ', end_date=EV.CONFIRM_END)   # sealed-window prices read only after the sealed look
             y_cnf = _compute_real_arm_outcomes(cnf_specs, nq_all, EV.CONFIRM_END)
             r_p, prov_p = score_confirm_family(cnf_specs, y_cnf, surv_p)
             out_res['P'] = {'rows': r_p, 'proven': prov_p, 'look': look_p}
@@ -573,12 +587,11 @@ def main():
                 tests=len(surv_t5), label='Row 246 Look 2 Confirm (T5 survivor)', sealed=True,
                 extra_notes={'survivors': surv_t5},
             )
+            nq_all = OUTC.load_adjusted_instrument('NQ', end_date=EV.CONFIRM_END)
             y_t5 = _compute_real_arm_outcomes(t5_specs, nq_all, EV.T5_CONFIRM_END)
             r_t5, prov_t5 = score_confirm_family(t5_specs, y_t5, surv_t5)
             out_res['T5'] = {'rows': r_t5, 'proven': prov_t5, 'look': look_t5}
 
-        out_p = a.out or os.path.join(WORK_DIR, 'vix_tide_confirm.json')
-        _assert_worktree_path(out_p)
         os.makedirs(os.path.dirname(out_p), exist_ok=True)
         with open(out_p, 'w', encoding='utf-8') as fh:
             json.dump(out_res, fh, indent=2, default=float)
