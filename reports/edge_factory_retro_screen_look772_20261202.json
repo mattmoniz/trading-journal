@@ -1,0 +1,3291 @@
+{
+  "mode": "SCREEN",
+  "screen_window": "2016-10-01..2022-12-31",
+  "rty_screen_window": "2017-09-01..2022-12-31",
+  "bh_q_alpha": 0.1,
+  "rows": [
+    {
+      "num": 1,
+      "arm_id": "F1_RIDE_L5",
+      "bh_family": "A",
+      "family": "F1",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -278476.74,
+      "own_mean_d": -177.3737,
+      "own_max_dd": 279373.49,
+      "own_p_one": 0.999996,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -83725.06,
+      "delta_vs_always_on": 56589.65,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": false,
+      "mean_d": -53.3281,
+      "t_stat": -1.8078,
+      "G": 20,
+      "p_one": 0.956752,
+      "p_two": 0.086496,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": -28.4085,
+      "placebo_pass": false,
+      "jackknife_delta": -90827.28,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.104,
+        "beta_usd_per_pt": -0.7938,
+        "up_days": 849,
+        "up_total": -151479.13,
+        "down_days": 721,
+        "down_total": 67754.07,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -82574.48
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -107792.78,
+          "p_one": 0.996231,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -86200.91,
+          "p_one": 0.970422,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -92567.09,
+          "p_one": 0.969917,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -7693.0,
+          "bench_mean_d": -4.9,
+          "bench_max_dd": 13132.0,
+          "delta_arm_minus_bench": -270783.74,
+          "p_one": 0.999996,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": -26539.44
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": -15552.81
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 2407.25
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 1387.26
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": -65012.77
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -18712.29
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 67,
+        "episodes_ridden_share": 0.9306,
+        "n_positive_peak_runs": 14,
+        "n_stopped_positive_peak_runs": 12,
+        "giveback_lt_half_share": 0.0,
+        "mean_unit_ep_pnl": 2725.42,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 3,
+            "entry_hit_rate_pnl": 0.3333,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -265.5,
+            "median_exit_lag_sessions": 350.0,
+            "mean_pnl_per_run": -1496.93,
+            "mean_pnl_per_ridden_episode": 397.36,
+            "n_positive_peak_runs": 3,
+            "n_stopped_positive_peak_runs": 2,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 0.9,
+            "n_arm_runs": 2,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -559.5,
+            "median_exit_lag_sessions": 276.0,
+            "mean_pnl_per_run": -1273.47,
+            "mean_pnl_per_ridden_episode": 461.55,
+            "n_positive_peak_runs": 2,
+            "n_stopped_positive_peak_runs": 1,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 7,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -66.0,
+            "median_exit_lag_sessions": 96.0,
+            "mean_pnl_per_run": -19020.43,
+            "mean_pnl_per_ridden_episode": 5021.47,
+            "n_positive_peak_runs": 5,
+            "n_stopped_positive_peak_runs": 5,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 5,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -132.0,
+            "median_exit_lag_sessions": 89.0,
+            "mean_pnl_per_run": -27659.2,
+            "mean_pnl_per_ridden_episode": 5021.3,
+            "n_positive_peak_runs": 4,
+            "n_stopped_positive_peak_runs": 4,
+            "giveback_lt_half_share": 0.0
+          }
+        }
+      },
+      "bh_q": 0.995165,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 2,
+      "arm_id": "F1_RIDE_L10",
+      "bh_family": "A",
+      "family": "F1",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -278476.74,
+      "own_mean_d": -177.3737,
+      "own_max_dd": 279373.49,
+      "own_p_one": 0.999996,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -83725.06,
+      "delta_vs_always_on": 56589.65,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": false,
+      "mean_d": -53.3281,
+      "t_stat": -1.8078,
+      "G": 20,
+      "p_one": 0.956752,
+      "p_two": 0.086496,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": -28.4085,
+      "placebo_pass": false,
+      "jackknife_delta": -90827.28,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.104,
+        "beta_usd_per_pt": -0.7938,
+        "up_days": 849,
+        "up_total": -151479.13,
+        "down_days": 721,
+        "down_total": 67754.07,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -82574.48
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -107792.78,
+          "p_one": 0.996231,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -86200.91,
+          "p_one": 0.970422,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -92567.09,
+          "p_one": 0.969917,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -7693.0,
+          "bench_mean_d": -4.9,
+          "bench_max_dd": 13132.0,
+          "delta_arm_minus_bench": -270783.74,
+          "p_one": 0.999996,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": -26539.44
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": -15552.81
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 2407.25
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 1387.26
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": -65012.77
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -18712.29
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 67,
+        "episodes_ridden_share": 0.9306,
+        "n_positive_peak_runs": 14,
+        "n_stopped_positive_peak_runs": 12,
+        "giveback_lt_half_share": 0.0,
+        "mean_unit_ep_pnl": 2725.42,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 3,
+            "entry_hit_rate_pnl": 0.3333,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -265.5,
+            "median_exit_lag_sessions": 350.0,
+            "mean_pnl_per_run": -1496.93,
+            "mean_pnl_per_ridden_episode": 397.36,
+            "n_positive_peak_runs": 3,
+            "n_stopped_positive_peak_runs": 2,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 0.9,
+            "n_arm_runs": 2,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -559.5,
+            "median_exit_lag_sessions": 276.0,
+            "mean_pnl_per_run": -1273.47,
+            "mean_pnl_per_ridden_episode": 461.55,
+            "n_positive_peak_runs": 2,
+            "n_stopped_positive_peak_runs": 1,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 7,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -66.0,
+            "median_exit_lag_sessions": 96.0,
+            "mean_pnl_per_run": -19020.43,
+            "mean_pnl_per_ridden_episode": 5021.47,
+            "n_positive_peak_runs": 5,
+            "n_stopped_positive_peak_runs": 5,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 5,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -132.0,
+            "median_exit_lag_sessions": 89.0,
+            "mean_pnl_per_run": -27659.2,
+            "mean_pnl_per_ridden_episode": 5021.3,
+            "n_positive_peak_runs": 4,
+            "n_stopped_positive_peak_runs": 4,
+            "giveback_lt_half_share": 0.0
+          }
+        }
+      },
+      "bh_q": 0.995165,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 3,
+      "arm_id": "F1_RIDE_L20",
+      "bh_family": "A",
+      "family": "F1",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -276360.24,
+      "own_mean_d": -176.0256,
+      "own_max_dd": 277256.99,
+      "own_p_one": 0.999997,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -81608.56,
+      "delta_vs_always_on": 58706.15,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": false,
+      "mean_d": -51.98,
+      "t_stat": -1.7758,
+      "G": 20,
+      "p_one": 0.954109,
+      "p_two": 0.091782,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": -24.6662,
+      "placebo_pass": false,
+      "jackknife_delta": -88710.78,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.105,
+        "beta_usd_per_pt": -0.8027,
+        "up_days": 849,
+        "up_total": -149954.13,
+        "down_days": 721,
+        "down_total": 68345.57,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -80445.03
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -105676.28,
+          "p_one": 0.995786,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -84084.41,
+          "p_one": 0.970359,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -90450.59,
+          "p_one": 0.968259,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -5980.0,
+          "bench_mean_d": -3.8089,
+          "bench_max_dd": 13132.0,
+          "delta_arm_minus_bench": -270380.24,
+          "p_one": 0.999996,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": -25065.94
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": -15143.31
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 2407.25
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 1387.26
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": -61093.77
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -20514.79
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 67,
+        "episodes_ridden_share": 0.9306,
+        "n_positive_peak_runs": 16,
+        "n_stopped_positive_peak_runs": 13,
+        "giveback_lt_half_share": 0.0,
+        "mean_unit_ep_pnl": 2709.39,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 3,
+            "entry_hit_rate_pnl": 0.3333,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -265.5,
+            "median_exit_lag_sessions": 350.0,
+            "mean_pnl_per_run": -1496.93,
+            "mean_pnl_per_ridden_episode": 397.36,
+            "n_positive_peak_runs": 3,
+            "n_stopped_positive_peak_runs": 2,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 0.9,
+            "n_arm_runs": 2,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -559.5,
+            "median_exit_lag_sessions": 276.0,
+            "mean_pnl_per_run": -1273.47,
+            "mean_pnl_per_ridden_episode": 461.55,
+            "n_positive_peak_runs": 2,
+            "n_stopped_positive_peak_runs": 1,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 7,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -66.0,
+            "median_exit_lag_sessions": 96.0,
+            "mean_pnl_per_run": -18898.0,
+            "mean_pnl_per_ridden_episode": 4957.34,
+            "n_positive_peak_runs": 6,
+            "n_stopped_positive_peak_runs": 5,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 5,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -132.0,
+            "median_exit_lag_sessions": 89.0,
+            "mean_pnl_per_run": -27407.3,
+            "mean_pnl_per_ridden_episode": 5021.3,
+            "n_positive_peak_runs": 5,
+            "n_stopped_positive_peak_runs": 5,
+            "giveback_lt_half_share": 0.0
+          }
+        }
+      },
+      "bh_q": 0.995165,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 4,
+      "arm_id": "F1_RIDE_L10_CD",
+      "bh_family": "A",
+      "family": "F1",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -332289.01,
+      "own_mean_d": -211.6491,
+      "own_max_dd": 333325.01,
+      "own_p_one": 0.999999,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -137537.33,
+      "delta_vs_always_on": 2777.38,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": false,
+      "mean_d": -87.6034,
+      "t_stat": -2.8763,
+      "G": 20,
+      "p_one": 0.995165,
+      "p_two": 0.00967,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": -72.8014,
+      "placebo_pass": false,
+      "jackknife_delta": -140097.83,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.022,
+        "beta_usd_per_pt": -0.1679,
+        "up_days": 849,
+        "up_total": -136600.4,
+        "down_days": 721,
+        "down_total": -936.93,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -137293.95
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -161605.05,
+          "p_one": 0.999936,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -140013.18,
+          "p_one": 0.999763,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -146379.36,
+          "p_one": 0.999557,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -6475.0,
+          "bench_mean_d": -4.1242,
+          "bench_max_dd": 12098.0,
+          "delta_arm_minus_bench": -325814.01,
+          "p_one": 0.999998,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": -31693.96
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": -23743.11
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 4626.25
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": -872.74
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": -105909.09
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -31628.24
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 72,
+        "episodes_ridden_share": 1.0,
+        "n_positive_peak_runs": 16,
+        "n_stopped_positive_peak_runs": 12,
+        "giveback_lt_half_share": 0.0,
+        "mean_unit_ep_pnl": 2950.69,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 3,
+            "entry_hit_rate_pnl": 0.3333,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -287.0,
+            "median_exit_lag_sessions": 350.0,
+            "mean_pnl_per_run": -1294.22,
+            "mean_pnl_per_ridden_episode": 412.61,
+            "n_positive_peak_runs": 3,
+            "n_stopped_positive_peak_runs": 2,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 20,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 2,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -447.0,
+            "median_exit_lag_sessions": 289.5,
+            "mean_pnl_per_run": -1038.43,
+            "mean_pnl_per_ridden_episode": 474.37,
+            "n_positive_peak_runs": 2,
+            "n_stopped_positive_peak_runs": 1,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 7,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -94.0,
+            "median_exit_lag_sessions": 97.0,
+            "mean_pnl_per_run": -24558.36,
+            "mean_pnl_per_ridden_episode": 5665.44,
+            "n_positive_peak_runs": 6,
+            "n_stopped_positive_peak_runs": 5,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 6,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -154.0,
+            "median_exit_lag_sessions": 88.0,
+            "mean_pnl_per_run": -25736.83,
+            "mean_pnl_per_ridden_episode": 5250.34,
+            "n_positive_peak_runs": 5,
+            "n_stopped_positive_peak_runs": 4,
+            "giveback_lt_half_share": 0.0
+          }
+        }
+      },
+      "bh_q": 0.995165,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 5,
+      "arm_id": "F1_FADE_L10",
+      "bh_family": "A",
+      "family": "F1",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -69129.71,
+      "own_mean_d": -44.0317,
+      "own_max_dd": 74445.94,
+      "own_p_one": 0.954522,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 125621.97,
+      "delta_vs_always_on": 265936.68,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 80.014,
+      "t_stat": 2.1976,
+      "G": 20,
+      "p_one": 0.020287,
+      "p_two": 0.040574,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 106.1941,
+      "placebo_pass": false,
+      "jackknife_delta": 116378.47,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.074,
+        "beta_usd_per_pt": -0.7299,
+        "up_days": 849,
+        "up_total": -52490.93,
+        "down_days": 721,
+        "down_total": 178112.9,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 126680.01
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": 101554.25,
+          "p_one": 0.018918,
+          "beat_p05": true
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 123146.12,
+          "p_one": 0.001318,
+          "beat_p05": true
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 116779.94,
+          "p_one": 0.000537,
+          "beat_p05": true
+        },
+        "B_NQ": {
+          "bench_total": -2543.0,
+          "bench_mean_d": -1.6197,
+          "bench_max_dd": 12709.0,
+          "delta_arm_minus_bench": -66586.71,
+          "p_one": 0.966312,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 20693.97
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 40913.92
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 2907.46
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 12846.78
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 113683.43
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": 11938.54
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 18,
+        "episodes_ridden_share": 0.25,
+        "n_positive_peak_runs": 49,
+        "n_stopped_positive_peak_runs": 49,
+        "giveback_lt_half_share": 0.5714,
+        "mean_unit_ep_pnl": 1155.25,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 5,
+            "episodes_ridden_share": 0.2778,
+            "n_arm_runs": 11,
+            "entry_hit_rate_pnl": 0.6364,
+            "entry_hit_rate_episode": 0.4545,
+            "median_entry_lag_sessions": -34.0,
+            "median_exit_lag_sessions": -7.0,
+            "mean_pnl_per_run": -14.69,
+            "mean_pnl_per_ridden_episode": 202.12,
+            "n_positive_peak_runs": 9,
+            "n_stopped_positive_peak_runs": 9,
+            "giveback_lt_half_share": 0.6667
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 6,
+            "episodes_ridden_share": 0.3,
+            "n_arm_runs": 8,
+            "entry_hit_rate_pnl": 0.5,
+            "entry_hit_rate_episode": 0.625,
+            "median_entry_lag_sessions": -41.5,
+            "median_exit_lag_sessions": -12.5,
+            "mean_pnl_per_run": -105.14,
+            "mean_pnl_per_ridden_episode": 253.25,
+            "n_positive_peak_runs": 6,
+            "n_stopped_positive_peak_runs": 6,
+            "giveback_lt_half_share": 0.6667
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 3,
+            "episodes_ridden_share": 0.1667,
+            "n_arm_runs": 20,
+            "entry_hit_rate_pnl": 0.7,
+            "entry_hit_rate_episode": 0.15,
+            "median_entry_lag_sessions": -7.0,
+            "median_exit_lag_sessions": -10.0,
+            "mean_pnl_per_run": -1784.78,
+            "mean_pnl_per_ridden_episode": 2421.0,
+            "n_positive_peak_runs": 20,
+            "n_stopped_positive_peak_runs": 20,
+            "giveback_lt_half_share": 0.6
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 4,
+            "episodes_ridden_share": 0.25,
+            "n_arm_runs": 19,
+            "entry_hit_rate_pnl": 0.4211,
+            "entry_hit_rate_episode": 0.2105,
+            "median_entry_lag_sessions": -18.0,
+            "median_exit_lag_sessions": -31.5,
+            "mean_pnl_per_run": -1706.92,
+            "mean_pnl_per_ridden_episode": 1744.62,
+            "n_positive_peak_runs": 14,
+            "n_stopped_positive_peak_runs": 14,
+            "giveback_lt_half_share": 0.4286
+          }
+        }
+      },
+      "bh_q": 0.052746,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 6,
+      "arm_id": "F2_COMPOSITE",
+      "bh_family": "A",
+      "family": "F2",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -171560.68,
+      "own_mean_d": -109.2743,
+      "own_max_dd": 173355.29,
+      "own_p_one": 0.999995,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 23191.0,
+      "delta_vs_always_on": 163505.71,
+      "delta_raw_veto_vs_always_on": 52266.5,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 14.7713,
+      "t_stat": 1.2093,
+      "G": 20,
+      "p_one": 0.120691,
+      "p_two": 0.241381,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": 27.6926,
+      "placebo_pass": false,
+      "jackknife_delta": 18869.0,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": 0.104,
+        "beta_usd_per_pt": 0.2568,
+        "up_days": 849,
+        "up_total": 38775.5,
+        "down_days": 721,
+        "down_total": -15584.5,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 22818.76
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -876.72,
+          "p_one": 0.510416,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 20715.15,
+          "p_one": 0.314927,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 14348.97,
+          "p_one": 0.383836,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -4035.0,
+          "bench_mean_d": -2.5701,
+          "bench_max_dd": 8162.5,
+          "delta_arm_minus_bench": -167525.68,
+          "p_one": 0.999988,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 12917.5
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 17485.5
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 304.0
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 277.5
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 23922.5
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -731.5
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 55,
+        "episodes_ridden_share": 0.7639,
+        "n_positive_peak_runs": 133,
+        "n_stopped_positive_peak_runs": 133,
+        "giveback_lt_half_share": 0.2857,
+        "mean_unit_ep_pnl": 2100.35,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.7222,
+            "n_arm_runs": 16,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.875,
+            "median_entry_lag_sessions": -3.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -76.37,
+            "mean_pnl_per_ridden_episode": 199.75,
+            "n_positive_peak_runs": 13,
+            "n_stopped_positive_peak_runs": 13,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.65,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.7143,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 22.0,
+            "mean_pnl_per_run": -21.59,
+            "mean_pnl_per_ridden_episode": 247.91,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.1818
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 67,
+            "entry_hit_rate_pnl": 0.194,
+            "entry_hit_rate_episode": 0.3433,
+            "median_entry_lag_sessions": 0.0,
+            "median_exit_lag_sessions": 12.0,
+            "mean_pnl_per_run": -2235.34,
+            "mean_pnl_per_ridden_episode": 4429.12,
+            "n_positive_peak_runs": 53,
+            "n_stopped_positive_peak_runs": 53,
+            "giveback_lt_half_share": 0.1887
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 12,
+            "episodes_ridden_share": 0.75,
+            "n_arm_runs": 87,
+            "entry_hit_rate_pnl": 0.3908,
+            "entry_hit_rate_episode": 0.3563,
+            "median_entry_lag_sessions": 3.0,
+            "median_exit_lag_sessions": 6.5,
+            "mean_pnl_per_run": -438.26,
+            "mean_pnl_per_ridden_episode": 3524.62,
+            "n_positive_peak_runs": 56,
+            "n_stopped_positive_peak_runs": 56,
+            "giveback_lt_half_share": 0.4643
+          }
+        }
+      },
+      "bh_q": 0.261497,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 7,
+      "arm_id": "F2_ES_NQ_REL",
+      "bh_family": "A",
+      "family": "F2",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -95311.18,
+      "own_mean_d": -60.7078,
+      "own_max_dd": 101380.85,
+      "own_p_one": 0.99956,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 99440.5,
+      "delta_vs_always_on": 239755.21,
+      "delta_raw_veto_vs_always_on": 163007.5,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 63.3379,
+      "t_stat": 3.9215,
+      "G": 20,
+      "p_one": 0.000458,
+      "p_two": 0.000917,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 83.1704,
+      "placebo_pass": false,
+      "jackknife_delta": 92549.5,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.096,
+        "beta_usd_per_pt": -0.5957,
+        "up_days": 849,
+        "up_total": -22910.0,
+        "down_days": 721,
+        "down_total": 122350.5,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 100303.9
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": 75372.78,
+          "p_one": 0.028212,
+          "beat_p05": true
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 96964.65,
+          "p_one": 0.025929,
+          "beat_p05": true
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 90598.47,
+          "p_one": 0.028214,
+          "beat_p05": true
+        },
+        "B_NQ": {
+          "bench_total": 8856.0,
+          "bench_mean_d": 5.6408,
+          "bench_max_dd": 6845.5,
+          "delta_arm_minus_bench": -104167.18,
+          "p_one": 0.99996,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 13422.0
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 35595.0
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 718.5
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 9066.0
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 88879.0
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": 10561.5
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 55,
+        "episodes_ridden_share": 0.7639,
+        "n_positive_peak_runs": 265,
+        "n_stopped_positive_peak_runs": 265,
+        "giveback_lt_half_share": 0.6302,
+        "mean_unit_ep_pnl": 1223.15,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.7222,
+            "n_arm_runs": 16,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.875,
+            "median_entry_lag_sessions": -3.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -76.37,
+            "mean_pnl_per_ridden_episode": 199.75,
+            "n_positive_peak_runs": 13,
+            "n_stopped_positive_peak_runs": 13,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.65,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.7143,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 22.0,
+            "mean_pnl_per_run": -21.59,
+            "mean_pnl_per_ridden_episode": 247.91,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.1818
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 244,
+            "entry_hit_rate_pnl": 0.4713,
+            "entry_hit_rate_episode": 0.3402,
+            "median_entry_lag_sessions": 1.0,
+            "median_exit_lag_sessions": 1.0,
+            "mean_pnl_per_run": -593.32,
+            "mean_pnl_per_ridden_episode": 1963.35,
+            "n_positive_peak_runs": 162,
+            "n_stopped_positive_peak_runs": 162,
+            "giveback_lt_half_share": 0.6852
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 12,
+            "episodes_ridden_share": 0.75,
+            "n_arm_runs": 146,
+            "entry_hit_rate_pnl": 0.3904,
+            "entry_hit_rate_episode": 0.3836,
+            "median_entry_lag_sessions": 3.0,
+            "median_exit_lag_sessions": 0.0,
+            "mean_pnl_per_run": -342.8,
+            "mean_pnl_per_ridden_episode": 2481.58,
+            "n_positive_peak_runs": 79,
+            "n_stopped_positive_peak_runs": 79,
+            "giveback_lt_half_share": 0.6835
+          }
+        }
+      },
+      "bh_q": 0.005954,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 8,
+      "arm_id": "F2_VX_SLOPE",
+      "bh_family": "A",
+      "family": "F2",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -126046.18,
+      "own_mean_d": -80.2842,
+      "own_max_dd": 127840.79,
+      "own_p_one": 0.999813,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 68705.5,
+      "delta_vs_always_on": 209020.21,
+      "delta_raw_veto_vs_always_on": 166142.0,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 43.7615,
+      "t_stat": 2.9775,
+      "G": 20,
+      "p_one": 0.003868,
+      "p_two": 0.007737,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 57.5526,
+      "placebo_pass": false,
+      "jackknife_delta": 63491.5,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": 0.107,
+        "beta_usd_per_pt": 0.4827,
+        "up_days": 849,
+        "up_total": 94295.0,
+        "down_days": 721,
+        "down_total": -25589.5,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 68005.83
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": 44637.78,
+          "p_one": 0.115926,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 66229.65,
+          "p_one": 0.057586,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 59863.47,
+          "p_one": 0.097997,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": 1781.0,
+          "bench_mean_d": 1.1344,
+          "bench_max_dd": 6041.5,
+          "delta_arm_minus_bench": -127827.18,
+          "p_one": 0.999727,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 17990.0
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 35118.5
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 1215.0
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 2464.0
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 65707.5
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": 2998.0
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 50,
+        "episodes_ridden_share": 0.6944,
+        "n_positive_peak_runs": 89,
+        "n_stopped_positive_peak_runs": 89,
+        "giveback_lt_half_share": 0.2809,
+        "mean_unit_ep_pnl": 1996.49,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.7222,
+            "n_arm_runs": 16,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.875,
+            "median_entry_lag_sessions": -3.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -76.37,
+            "mean_pnl_per_ridden_episode": 199.75,
+            "n_positive_peak_runs": 13,
+            "n_stopped_positive_peak_runs": 13,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.65,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.7143,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 22.0,
+            "mean_pnl_per_run": -21.59,
+            "mean_pnl_per_ridden_episode": 247.91,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.1818
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 57,
+            "entry_hit_rate_pnl": 0.2982,
+            "entry_hit_rate_episode": 0.3509,
+            "median_entry_lag_sessions": 0.0,
+            "median_exit_lag_sessions": 11.0,
+            "mean_pnl_per_run": -2135.4,
+            "mean_pnl_per_ridden_episode": 4349.65,
+            "n_positive_peak_runs": 46,
+            "n_stopped_positive_peak_runs": 46,
+            "giveback_lt_half_share": 0.2609
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 7,
+            "episodes_ridden_share": 0.4375,
+            "n_arm_runs": 25,
+            "entry_hit_rate_pnl": 0.52,
+            "entry_hit_rate_episode": 0.52,
+            "median_entry_lag_sessions": 7.0,
+            "median_exit_lag_sessions": 2.0,
+            "mean_pnl_per_run": -40.6,
+            "mean_pnl_per_ridden_episode": 3188.64,
+            "n_positive_peak_runs": 19,
+            "n_stopped_positive_peak_runs": 19,
+            "giveback_lt_half_share": 0.5789
+          }
+        }
+      },
+      "bh_q": 0.025142,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 9,
+      "arm_id": "F2_HTF_TREND",
+      "bh_family": "A",
+      "family": "F2",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -140313.18,
+      "own_mean_d": -89.3715,
+      "own_max_dd": 142676.93,
+      "own_p_one": 0.999987,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 54438.5,
+      "delta_vs_always_on": 194753.21,
+      "delta_raw_veto_vs_always_on": 137092.0,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 34.6742,
+      "t_stat": 2.4369,
+      "G": 20,
+      "p_one": 0.01241,
+      "p_two": 0.024821,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 72.0088,
+      "placebo_pass": false,
+      "jackknife_delta": 49524.0,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": 0.013,
+        "beta_usd_per_pt": 0.0562,
+        "up_days": 849,
+        "up_total": 56533.5,
+        "down_days": 721,
+        "down_total": -2095.0,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 54357.09
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": 30370.78,
+          "p_one": 0.131681,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 51962.65,
+          "p_one": 0.066981,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 45596.47,
+          "p_one": 0.14458,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -10132.0,
+          "bench_mean_d": -6.4535,
+          "bench_max_dd": 13226.0,
+          "delta_arm_minus_bench": -130181.18,
+          "p_one": 0.999961,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 4647.5
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 31672.0
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 6338.0
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 3457.5
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 52214.0
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": 2224.5
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 52,
+        "episodes_ridden_share": 0.7222,
+        "n_positive_peak_runs": 92,
+        "n_stopped_positive_peak_runs": 92,
+        "giveback_lt_half_share": 0.2609,
+        "mean_unit_ep_pnl": 1671.53,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.7222,
+            "n_arm_runs": 16,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.875,
+            "median_entry_lag_sessions": -3.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -76.37,
+            "mean_pnl_per_ridden_episode": 199.75,
+            "n_positive_peak_runs": 13,
+            "n_stopped_positive_peak_runs": 13,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.65,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.7143,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 22.0,
+            "mean_pnl_per_run": -21.59,
+            "mean_pnl_per_ridden_episode": 247.91,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.1818
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 54,
+            "entry_hit_rate_pnl": 0.2963,
+            "entry_hit_rate_episode": 0.4259,
+            "median_entry_lag_sessions": 5.0,
+            "median_exit_lag_sessions": 13.5,
+            "mean_pnl_per_run": -2240.99,
+            "mean_pnl_per_ridden_episode": 3911.12,
+            "n_positive_peak_runs": 43,
+            "n_stopped_positive_peak_runs": 43,
+            "giveback_lt_half_share": 0.2558
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 10,
+            "episodes_ridden_share": 0.625,
+            "n_arm_runs": 33,
+            "entry_hit_rate_pnl": 0.3939,
+            "entry_hit_rate_episode": 0.4848,
+            "median_entry_lag_sessions": 6.5,
+            "median_exit_lag_sessions": 2.5,
+            "mean_pnl_per_run": -472.76,
+            "mean_pnl_per_ridden_episode": 2327.35,
+            "n_positive_peak_runs": 25,
+            "n_stopped_positive_peak_runs": 25,
+            "giveback_lt_half_share": 0.44
+          }
+        }
+      },
+      "bh_q": 0.052746,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 10,
+      "arm_id": "F2_RTY_REL",
+      "bh_family": "B",
+      "family": "F2",
+      "window": "2017-09-01..2022-12-30",
+      "n_days": 1343,
+      "own_total_pnl": -60320.98,
+      "own_mean_d": -44.9151,
+      "own_max_dd": 62923.09,
+      "own_p_one": 0.999764,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -160858.48,
+      "s2_max_dd": 166137.09,
+      "allon_total_pnl": -265996.77,
+      "allon_max_dd": 278521.26,
+      "delta_vs_s2": 100537.5,
+      "delta_vs_always_on": 205675.79,
+      "delta_raw_veto_vs_always_on": 138664.0,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 74.8604,
+      "t_stat": 4.4069,
+      "G": 20,
+      "p_one": 0.000151,
+      "p_two": 0.000303,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 84.6653,
+      "placebo_pass": false,
+      "jackknife_delta": 93332.0,
+      "dd_le_s2": true,
+      "passes_both_directions": true,
+      "up_down_split": {
+        "n_days": 1343,
+        "corr": -0.083,
+        "beta_usd_per_pt": -0.5021,
+        "up_days": 719,
+        "up_total": 7.0,
+        "down_days": 624,
+        "down_total": 100530.5,
+        "nq_net_pts": 1229.5,
+        "beta_adjusted_total": 101154.83
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -131885.84,
+          "bench_mean_d": -98.2024,
+          "bench_max_dd": 143293.62,
+          "delta_arm_minus_bench": 71564.86,
+          "p_one": 0.01827,
+          "beat_p05": true
+        },
+        "B_HTF": {
+          "bench_total": -159416.56,
+          "bench_mean_d": -118.7018,
+          "bench_max_dd": 164600.51,
+          "delta_arm_minus_bench": 99095.58,
+          "p_one": 0.021017,
+          "beat_p05": true
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -150782.5,
+          "bench_mean_d": -112.2729,
+          "bench_max_dd": 157837.75,
+          "delta_arm_minus_bench": 90461.52,
+          "p_one": 0.019517,
+          "beat_p05": true
+        },
+        "B_NQ": {
+          "bench_total": 5753.0,
+          "bench_mean_d": 4.2837,
+          "bench_max_dd": 5793.5,
+          "delta_arm_minus_bench": -66073.98,
+          "p_one": 0.999901,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": null,
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 63,
+        "episodes_ridden": 48,
+        "episodes_ridden_share": 0.7619,
+        "n_positive_peak_runs": 224,
+        "n_stopped_positive_peak_runs": 224,
+        "giveback_lt_half_share": 0.683,
+        "mean_unit_ep_pnl": 1260.35,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 15,
+            "episodes_ridden": 11,
+            "episodes_ridden_share": 0.7333,
+            "n_arm_runs": 20,
+            "entry_hit_rate_pnl": 0.2,
+            "entry_hit_rate_episode": 0.7,
+            "median_entry_lag_sessions": 0.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -51.17,
+            "mean_pnl_per_ridden_episode": 225.89,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 18,
+            "episodes_ridden": 11,
+            "episodes_ridden_share": 0.6111,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.6429,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 18.0,
+            "mean_pnl_per_run": -1.05,
+            "mean_pnl_per_ridden_episode": 279.54,
+            "n_positive_peak_runs": 9,
+            "n_stopped_positive_peak_runs": 9,
+            "giveback_lt_half_share": 0.2222
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 197,
+            "entry_hit_rate_pnl": 0.4924,
+            "entry_hit_rate_episode": 0.3553,
+            "median_entry_lag_sessions": -1.0,
+            "median_exit_lag_sessions": -1.0,
+            "mean_pnl_per_run": -592.28,
+            "mean_pnl_per_ridden_episode": 2197.4,
+            "n_positive_peak_runs": 123,
+            "n_stopped_positive_peak_runs": 123,
+            "giveback_lt_half_share": 0.7398
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 14,
+            "episodes_ridden": 11,
+            "episodes_ridden_share": 0.7857,
+            "n_arm_runs": 127,
+            "entry_hit_rate_pnl": 0.5197,
+            "entry_hit_rate_episode": 0.4252,
+            "median_entry_lag_sessions": 3.0,
+            "median_exit_lag_sessions": 1.0,
+            "mean_pnl_per_run": -248.8,
+            "mean_pnl_per_ridden_episode": 2338.55,
+            "n_positive_peak_runs": 81,
+            "n_stopped_positive_peak_runs": 81,
+            "giveback_lt_half_share": 0.7407
+          }
+        }
+      },
+      "bh_q": 0.000604,
+      "bh_family_m": 4,
+      "screen_pass": false
+    },
+    {
+      "num": 11,
+      "arm_id": "F2_6E",
+      "bh_family": "B",
+      "family": "F2",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -105391.68,
+      "own_mean_d": -67.1285,
+      "own_max_dd": 105770.29,
+      "own_p_one": 0.997872,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 89360.0,
+      "delta_vs_always_on": 229674.71,
+      "delta_raw_veto_vs_always_on": 113368.0,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 56.9172,
+      "t_stat": 3.2146,
+      "G": 20,
+      "p_one": 0.002281,
+      "p_two": 0.004563,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 83.3683,
+      "placebo_pass": false,
+      "jackknife_delta": 80145.5,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.126,
+        "beta_usd_per_pt": -0.7668,
+        "up_days": 849,
+        "up_total": -36345.5,
+        "down_days": 721,
+        "down_total": 125705.5,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 90471.43
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": 65292.28,
+          "p_one": 0.060764,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 86884.15,
+          "p_one": 0.038641,
+          "beat_p05": true
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 80517.97,
+          "p_one": 0.056864,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -24275.0,
+          "bench_mean_d": -15.4618,
+          "bench_max_dd": 26670.5,
+          "delta_arm_minus_bench": -81116.68,
+          "p_one": 0.989266,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": null,
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 55,
+        "episodes_ridden_share": 0.7639,
+        "n_positive_peak_runs": 267,
+        "n_stopped_positive_peak_runs": 267,
+        "giveback_lt_half_share": 0.6854,
+        "mean_unit_ep_pnl": 1300.94,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.7222,
+            "n_arm_runs": 16,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.875,
+            "median_entry_lag_sessions": -3.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -76.37,
+            "mean_pnl_per_ridden_episode": 199.75,
+            "n_positive_peak_runs": 13,
+            "n_stopped_positive_peak_runs": 13,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.65,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.7143,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 22.0,
+            "mean_pnl_per_run": -21.59,
+            "mean_pnl_per_ridden_episode": 247.91,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.1818
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 233,
+            "entry_hit_rate_pnl": 0.5622,
+            "entry_hit_rate_episode": 0.3348,
+            "median_entry_lag_sessions": 2.0,
+            "median_exit_lag_sessions": -1.0,
+            "mean_pnl_per_run": -414.68,
+            "mean_pnl_per_ridden_episode": 1998.71,
+            "n_positive_peak_runs": 163,
+            "n_stopped_positive_peak_runs": 163,
+            "giveback_lt_half_share": 0.773
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 12,
+            "episodes_ridden_share": 0.75,
+            "n_arm_runs": 135,
+            "entry_hit_rate_pnl": 0.4593,
+            "entry_hit_rate_episode": 0.4222,
+            "median_entry_lag_sessions": 3.5,
+            "median_exit_lag_sessions": 1.0,
+            "mean_pnl_per_run": -228.47,
+            "mean_pnl_per_ridden_episode": 2757.38,
+            "n_positive_peak_runs": 80,
+            "n_stopped_positive_peak_runs": 80,
+            "giveback_lt_half_share": 0.6875
+          }
+        }
+      },
+      "bh_q": 0.004562,
+      "bh_family_m": 4,
+      "screen_pass": false
+    },
+    {
+      "num": 12,
+      "arm_id": "F2_COMPOSITE_X",
+      "bh_family": "B",
+      "family": "F2",
+      "window": "2017-09-01..2022-12-30",
+      "n_days": 1343,
+      "own_total_pnl": -122258.48,
+      "own_mean_d": -91.0339,
+      "own_max_dd": 126621.09,
+      "own_p_one": 0.999987,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -160858.48,
+      "s2_max_dd": 166137.09,
+      "allon_total_pnl": -265996.77,
+      "allon_max_dd": 278521.26,
+      "delta_vs_s2": 38600.0,
+      "delta_vs_always_on": 143738.29,
+      "delta_raw_veto_vs_always_on": 61854.0,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 28.7416,
+      "t_stat": 1.9732,
+      "G": 20,
+      "p_one": 0.031598,
+      "p_two": 0.063196,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 44.6254,
+      "placebo_pass": false,
+      "jackknife_delta": 31713.5,
+      "dd_le_s2": true,
+      "passes_both_directions": true,
+      "up_down_split": {
+        "n_days": 1343,
+        "corr": 0.013,
+        "beta_usd_per_pt": 0.0497,
+        "up_days": 719,
+        "up_total": 24819.0,
+        "down_days": 624,
+        "down_total": 13781.0,
+        "nq_net_pts": 1229.5,
+        "beta_adjusted_total": 38538.93
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -131885.84,
+          "bench_mean_d": -98.2024,
+          "bench_max_dd": 143293.62,
+          "delta_arm_minus_bench": 9627.36,
+          "p_one": 0.394308,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -159416.56,
+          "bench_mean_d": -118.7018,
+          "bench_max_dd": 164600.51,
+          "delta_arm_minus_bench": 37158.08,
+          "p_one": 0.217439,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -150782.5,
+          "bench_mean_d": -112.2729,
+          "bench_max_dd": 157837.75,
+          "delta_arm_minus_bench": 28524.02,
+          "p_one": 0.272475,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -5456.0,
+          "bench_mean_d": -4.0625,
+          "bench_max_dd": 11330.5,
+          "delta_arm_minus_bench": -116802.48,
+          "p_one": 0.999917,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": null,
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 63,
+        "episodes_ridden": 48,
+        "episodes_ridden_share": 0.7619,
+        "n_positive_peak_runs": 146,
+        "n_stopped_positive_peak_runs": 146,
+        "giveback_lt_half_share": 0.4178,
+        "mean_unit_ep_pnl": 2044.39,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 15,
+            "episodes_ridden": 11,
+            "episodes_ridden_share": 0.7333,
+            "n_arm_runs": 20,
+            "entry_hit_rate_pnl": 0.2,
+            "entry_hit_rate_episode": 0.7,
+            "median_entry_lag_sessions": 0.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -51.17,
+            "mean_pnl_per_ridden_episode": 225.89,
+            "n_positive_peak_runs": 11,
+            "n_stopped_positive_peak_runs": 11,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 18,
+            "episodes_ridden": 11,
+            "episodes_ridden_share": 0.6111,
+            "n_arm_runs": 14,
+            "entry_hit_rate_pnl": 0.3571,
+            "entry_hit_rate_episode": 0.6429,
+            "median_entry_lag_sessions": 15.0,
+            "median_exit_lag_sessions": 18.0,
+            "mean_pnl_per_run": -1.05,
+            "mean_pnl_per_ridden_episode": 279.54,
+            "n_positive_peak_runs": 9,
+            "n_stopped_positive_peak_runs": 9,
+            "giveback_lt_half_share": 0.2222
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 94,
+            "entry_hit_rate_pnl": 0.383,
+            "entry_hit_rate_episode": 0.3085,
+            "median_entry_lag_sessions": -2.0,
+            "median_exit_lag_sessions": 5.0,
+            "mean_pnl_per_run": -1220.62,
+            "mean_pnl_per_ridden_episode": 4371.17,
+            "n_positive_peak_runs": 73,
+            "n_stopped_positive_peak_runs": 73,
+            "giveback_lt_half_share": 0.411
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 14,
+            "episodes_ridden": 11,
+            "episodes_ridden_share": 0.7857,
+            "n_arm_runs": 91,
+            "entry_hit_rate_pnl": 0.3846,
+            "entry_hit_rate_episode": 0.3846,
+            "median_entry_lag_sessions": 3.0,
+            "median_exit_lag_sessions": 5.0,
+            "mean_pnl_per_run": -435.45,
+            "mean_pnl_per_ridden_episode": 3300.95,
+            "n_positive_peak_runs": 53,
+            "n_stopped_positive_peak_runs": 53,
+            "giveback_lt_half_share": 0.5472
+          }
+        }
+      },
+      "bh_q": 0.042131,
+      "bh_family_m": 4,
+      "screen_pass": false
+    },
+    {
+      "num": 13,
+      "arm_id": "F3_TAPE_M2",
+      "bh_family": "A",
+      "family": "F3",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -159722.98,
+      "own_mean_d": -101.7344,
+      "own_max_dd": 161956.73,
+      "own_p_one": 1.0,
+      "a1_own_pnl_pass": false,
+      "classification": "loss_reducer",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": 35028.7,
+      "delta_vs_always_on": 175343.41,
+      "delta_raw_veto_vs_always_on": 66432.45,
+      "delta_vs_f1_l10": null,
+      "b2_baselines_pass": true,
+      "mean_d": 22.3113,
+      "t_stat": 2.2867,
+      "G": 20,
+      "p_one": 0.01693,
+      "p_two": 0.03386,
+      "both_halves_positive": true,
+      "placebo_p95_mean_d": 37.7369,
+      "placebo_pass": false,
+      "jackknife_delta": 30328.7,
+      "dd_le_s2": true,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.076,
+        "beta_usd_per_pt": -0.2898,
+        "up_days": 849,
+        "up_total": -4088.04,
+        "down_days": 721,
+        "down_total": 39116.74,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": 35448.82
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": 10960.98,
+          "p_one": 0.362489,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": 32552.85,
+          "p_one": 0.210781,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": 26186.67,
+          "p_one": 0.281582,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -241.0,
+          "bench_mean_d": -0.1535,
+          "bench_max_dd": 7966.5,
+          "delta_arm_minus_bench": -159481.98,
+          "p_one": 0.999997,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 12566.78
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 5372.92
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": -1341.26
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": -3254.0
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 31255.74
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": 3772.96
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 54,
+        "episodes_ridden_share": 0.75,
+        "n_positive_peak_runs": 104,
+        "n_stopped_positive_peak_runs": 104,
+        "giveback_lt_half_share": 0.1923,
+        "mean_unit_ep_pnl": 2178.47,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.7222,
+            "n_arm_runs": 32,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.625,
+            "median_entry_lag_sessions": -2.0,
+            "median_exit_lag_sessions": 6.0,
+            "mean_pnl_per_run": -45.86,
+            "mean_pnl_per_ridden_episode": 161.79,
+            "n_positive_peak_runs": 20,
+            "n_stopped_positive_peak_runs": 20,
+            "giveback_lt_half_share": 0.4
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 12,
+            "episodes_ridden_share": 0.6,
+            "n_arm_runs": 29,
+            "entry_hit_rate_pnl": 0.3793,
+            "entry_hit_rate_episode": 0.6207,
+            "median_entry_lag_sessions": 14.0,
+            "median_exit_lag_sessions": 10.5,
+            "mean_pnl_per_run": -31.66,
+            "mean_pnl_per_ridden_episode": 194.38,
+            "n_positive_peak_runs": 18,
+            "n_stopped_positive_peak_runs": 18,
+            "giveback_lt_half_share": 0.5
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 41,
+            "entry_hit_rate_pnl": 0.0976,
+            "entry_hit_rate_episode": 0.439,
+            "median_entry_lag_sessions": 0.0,
+            "median_exit_lag_sessions": 17.0,
+            "mean_pnl_per_run": -3437.74,
+            "mean_pnl_per_ridden_episode": 4477.94,
+            "n_positive_peak_runs": 36,
+            "n_stopped_positive_peak_runs": 36,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 12,
+            "episodes_ridden_share": 0.75,
+            "n_arm_runs": 36,
+            "entry_hit_rate_pnl": 0.25,
+            "entry_hit_rate_episode": 0.4444,
+            "median_entry_lag_sessions": 2.5,
+            "median_exit_lag_sessions": 10.5,
+            "mean_pnl_per_run": -1448.03,
+            "mean_pnl_per_ridden_episode": 3879.79,
+            "n_positive_peak_runs": 30,
+            "n_stopped_positive_peak_runs": 30,
+            "giveback_lt_half_share": 0.1
+          }
+        }
+      },
+      "bh_q": 0.052746,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 14,
+      "arm_id": "COMB_F1_AND_F2",
+      "bh_family": "A",
+      "family": "COMBINED",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -231903.74,
+      "own_mean_d": -147.7094,
+      "own_max_dd": 234701.91,
+      "own_p_one": 0.999975,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -37152.06,
+      "delta_vs_always_on": 103162.65,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": 46573.0,
+      "b2_baselines_pass": false,
+      "mean_d": -23.6637,
+      "t_stat": -0.7587,
+      "G": 20,
+      "p_one": 0.771317,
+      "p_two": 0.457367,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": -0.1388,
+      "placebo_pass": false,
+      "jackknife_delta": -44254.28,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.032,
+        "beta_usd_per_pt": -0.2435,
+        "up_days": 849,
+        "up_total": -58935.13,
+        "down_days": 721,
+        "down_total": 21783.07,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -36799.17
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -61219.78,
+          "p_one": 0.948558,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -39627.91,
+          "p_one": 0.807835,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -45994.09,
+          "p_one": 0.813979,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -3250.0,
+          "bench_mean_d": -2.0701,
+          "bench_max_dd": 10657.0,
+          "delta_arm_minus_bench": -228653.74,
+          "p_one": 0.999981,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": -11093.44
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 10888.69
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 1862.75
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 2008.76
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": -18572.27
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -18579.79
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 67,
+        "episodes_ridden_share": 0.9306,
+        "n_positive_peak_runs": 185,
+        "n_stopped_positive_peak_runs": 182,
+        "giveback_lt_half_share": 0.4451,
+        "mean_unit_ep_pnl": 2371.74,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 3,
+            "entry_hit_rate_pnl": 0.3333,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -265.5,
+            "median_exit_lag_sessions": 350.0,
+            "mean_pnl_per_run": -1496.93,
+            "mean_pnl_per_ridden_episode": 397.36,
+            "n_positive_peak_runs": 3,
+            "n_stopped_positive_peak_runs": 2,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 0.9,
+            "n_arm_runs": 2,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -559.5,
+            "median_exit_lag_sessions": 276.0,
+            "mean_pnl_per_run": -1273.47,
+            "mean_pnl_per_ridden_episode": 461.55,
+            "n_positive_peak_runs": 2,
+            "n_stopped_positive_peak_runs": 1,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 55,
+            "entry_hit_rate_pnl": 0.3091,
+            "entry_hit_rate_episode": 0.3818,
+            "median_entry_lag_sessions": -5.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -2507.76,
+            "mean_pnl_per_ridden_episode": 4806.31,
+            "n_positive_peak_runs": 47,
+            "n_stopped_positive_peak_runs": 46,
+            "giveback_lt_half_share": 0.2609
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 204,
+            "entry_hit_rate_pnl": 0.4069,
+            "entry_hit_rate_episode": 0.2206,
+            "median_entry_lag_sessions": -1.0,
+            "median_exit_lag_sessions": 4.0,
+            "mean_pnl_per_run": -619.02,
+            "mean_pnl_per_ridden_episode": 3821.73,
+            "n_positive_peak_runs": 133,
+            "n_stopped_positive_peak_runs": 133,
+            "giveback_lt_half_share": 0.5188
+          }
+        }
+      },
+      "bh_q": 0.995165,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 15,
+      "arm_id": "COMB_F1_F2_F3",
+      "bh_family": "A",
+      "family": "COMBINED",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -197158.33,
+      "own_mean_d": -125.5786,
+      "own_max_dd": 199428.36,
+      "own_p_one": 0.999973,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -2406.65,
+      "delta_vs_always_on": 137908.06,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": 81318.41,
+      "b2_baselines_pass": false,
+      "mean_d": -1.5329,
+      "t_stat": -0.053,
+      "G": 20,
+      "p_one": 0.520861,
+      "p_two": 0.958278,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": 30.876,
+      "placebo_pass": false,
+      "jackknife_delta": -9508.87,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": -0.062,
+        "beta_usd_per_pt": -0.4597,
+        "up_days": 849,
+        "up_total": -56186.39,
+        "down_days": 721,
+        "down_total": 53779.74,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -1740.29
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -26474.37,
+          "p_one": 0.761353,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -4882.5,
+          "p_one": 0.545411,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -11248.68,
+          "p_one": 0.592903,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -3250.0,
+          "bench_mean_d": -2.0701,
+          "bench_max_dd": 10657.0,
+          "delta_arm_minus_bench": -193908.33,
+          "p_one": 0.999974,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": 10057.81
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 5939.56
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": -1608.12
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": -3881.12
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": 4067.38
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -6474.03
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 67,
+        "episodes_ridden_share": 0.9306,
+        "n_positive_peak_runs": 283,
+        "n_stopped_positive_peak_runs": 281,
+        "giveback_lt_half_share": 0.5267,
+        "mean_unit_ep_pnl": 2352.94,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 57,
+            "entry_hit_rate_pnl": 0.3333,
+            "entry_hit_rate_episode": 0.4211,
+            "median_entry_lag_sessions": -18.0,
+            "median_exit_lag_sessions": 13.5,
+            "mean_pnl_per_run": -83.41,
+            "mean_pnl_per_ridden_episode": 310.15,
+            "n_positive_peak_runs": 35,
+            "n_stopped_positive_peak_runs": 34,
+            "giveback_lt_half_share": 0.5
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 0.9,
+            "n_arm_runs": 56,
+            "entry_hit_rate_pnl": 0.4464,
+            "entry_hit_rate_episode": 0.5179,
+            "median_entry_lag_sessions": -12.0,
+            "median_exit_lag_sessions": 12.0,
+            "mean_pnl_per_run": -60.97,
+            "mean_pnl_per_ridden_episode": 363.41,
+            "n_positive_peak_runs": 41,
+            "n_stopped_positive_peak_runs": 40,
+            "giveback_lt_half_share": 0.55
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 67,
+            "entry_hit_rate_pnl": 0.3731,
+            "entry_hit_rate_episode": 0.3582,
+            "median_entry_lag_sessions": -5.0,
+            "median_exit_lag_sessions": 20.0,
+            "mean_pnl_per_run": -1924.62,
+            "mean_pnl_per_ridden_episode": 4885.97,
+            "n_positive_peak_runs": 56,
+            "n_stopped_positive_peak_runs": 56,
+            "giveback_lt_half_share": 0.3393
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 0.9375,
+            "n_arm_runs": 231,
+            "entry_hit_rate_pnl": 0.4459,
+            "entry_hit_rate_episode": 0.2165,
+            "median_entry_lag_sessions": -1.0,
+            "median_exit_lag_sessions": 4.0,
+            "mean_pnl_per_run": -373.82,
+            "mean_pnl_per_ridden_episode": 3852.23,
+            "n_positive_peak_runs": 151,
+            "n_stopped_positive_peak_runs": 151,
+            "giveback_lt_half_share": 0.596
+          }
+        }
+      },
+      "bh_q": 0.967313,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 16,
+      "arm_id": "COMB_F2_SW_F1",
+      "bh_family": "A",
+      "family": "COMBINED",
+      "window": "2016-10-07..2022-12-30",
+      "n_days": 1570,
+      "own_total_pnl": -217379.08,
+      "own_mean_d": -138.458,
+      "own_max_dd": 221114.91,
+      "own_p_one": 0.999947,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -194751.68,
+      "s2_max_dd": 196546.29,
+      "allon_total_pnl": -335066.39,
+      "allon_max_dd": 336102.39,
+      "delta_vs_s2": -22627.4,
+      "delta_vs_always_on": 117687.31,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": 61097.66,
+      "b2_baselines_pass": false,
+      "mean_d": -14.4124,
+      "t_stat": -0.5234,
+      "G": 20,
+      "p_one": 0.696636,
+      "p_two": 0.606727,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": -5.8736,
+      "placebo_pass": false,
+      "jackknife_delta": -29729.62,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1570,
+        "corr": 0.002,
+        "beta_usd_per_pt": 0.0137,
+        "up_days": 849,
+        "up_total": -32487.57,
+        "down_days": 721,
+        "down_total": 9860.17,
+        "nq_net_pts": 1449.5,
+        "beta_adjusted_total": -22647.31
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -170683.96,
+          "bench_mean_d": -108.7159,
+          "bench_max_dd": 176379.2,
+          "delta_arm_minus_bench": -46695.12,
+          "p_one": 0.897975,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -192275.83,
+          "bench_mean_d": -122.4687,
+          "bench_max_dd": 194127.85,
+          "delta_arm_minus_bench": -25103.25,
+          "p_one": 0.696861,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -185909.65,
+          "bench_mean_d": -118.4138,
+          "bench_max_dd": 188502.9,
+          "delta_arm_minus_bench": -31469.43,
+          "p_one": 0.746683,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -1817.0,
+          "bench_mean_d": -1.1573,
+          "bench_max_dd": 7915.5,
+          "delta_arm_minus_bench": -215562.08,
+          "p_one": 0.999972,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": {
+        "cond_s_lean": {
+          "nonpos": {
+            "n_fires": 11017,
+            "delta_vs_s2": -13289.6
+          },
+          "pos": {
+            "n_fires": 11054,
+            "delta_vs_s2": 14088.45
+          }
+        },
+        "cond_vix1d": {
+          "high": {
+            "n_fires": 1041,
+            "delta_vs_s2": 1232.99
+          },
+          "normal": {
+            "n_fires": 1743,
+            "delta_vs_s2": 2870.05
+          }
+        },
+        "cond_va_ib": {
+          "BALANCE": {
+            "n_fires": 40533,
+            "delta_vs_s2": -1886.43
+          },
+          "EXPANSION": {
+            "n_fires": 8851,
+            "delta_vs_s2": -20740.97
+          }
+        }
+      },
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 72,
+        "episodes_ridden": 66,
+        "episodes_ridden_share": 0.9167,
+        "n_positive_peak_runs": 307,
+        "n_stopped_positive_peak_runs": 304,
+        "giveback_lt_half_share": 0.5493,
+        "mean_unit_ep_pnl": 2449.54,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 78,
+            "entry_hit_rate_pnl": 0.4231,
+            "entry_hit_rate_episode": 0.4231,
+            "median_entry_lag_sessions": -5.0,
+            "median_exit_lag_sessions": 35.0,
+            "mean_pnl_per_run": -57.09,
+            "mean_pnl_per_ridden_episode": 301.97,
+            "n_positive_peak_runs": 46,
+            "n_stopped_positive_peak_runs": 45,
+            "giveback_lt_half_share": 0.6444
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 20,
+            "episodes_ridden": 18,
+            "episodes_ridden_share": 0.9,
+            "n_arm_runs": 228,
+            "entry_hit_rate_pnl": 0.2719,
+            "entry_hit_rate_episode": 0.3333,
+            "median_entry_lag_sessions": -0.5,
+            "median_exit_lag_sessions": 2.0,
+            "mean_pnl_per_run": -11.87,
+            "mean_pnl_per_ridden_episode": 409.25,
+            "n_positive_peak_runs": 79,
+            "n_stopped_positive_peak_runs": 79,
+            "giveback_lt_half_share": 0.7342
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 18,
+            "episodes_ridden": 17,
+            "episodes_ridden_share": 0.9444,
+            "n_arm_runs": 65,
+            "entry_hit_rate_pnl": 0.3077,
+            "entry_hit_rate_episode": 0.3231,
+            "median_entry_lag_sessions": -4.0,
+            "median_exit_lag_sessions": 19.0,
+            "mean_pnl_per_run": -2106.7,
+            "mean_pnl_per_ridden_episode": 5019.91,
+            "n_positive_peak_runs": 54,
+            "n_stopped_positive_peak_runs": 53,
+            "giveback_lt_half_share": 0.2642
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1570,
+            "n_true_episodes": 16,
+            "episodes_ridden": 14,
+            "episodes_ridden_share": 0.875,
+            "n_arm_runs": 190,
+            "entry_hit_rate_pnl": 0.4211,
+            "entry_hit_rate_episode": 0.2474,
+            "median_entry_lag_sessions": -4.0,
+            "median_exit_lag_sessions": 3.5,
+            "mean_pnl_per_run": -596.44,
+            "mean_pnl_per_ridden_episode": 4067.04,
+            "n_positive_peak_runs": 128,
+            "n_stopped_positive_peak_runs": 127,
+            "giveback_lt_half_share": 0.5197
+          }
+        }
+      },
+      "bh_q": 0.995165,
+      "bh_family_m": 13,
+      "screen_pass": false
+    },
+    {
+      "num": 17,
+      "arm_id": "COMB_F1_AND_F2X",
+      "bh_family": "B",
+      "family": "COMBINED",
+      "window": "2017-09-01..2022-12-30",
+      "n_days": 1343,
+      "own_total_pnl": -175750.12,
+      "own_mean_d": -130.8638,
+      "own_max_dd": 184910.78,
+      "own_p_one": 0.999898,
+      "a1_own_pnl_pass": false,
+      "classification": "negative",
+      "s2_total_pnl": -160858.48,
+      "s2_max_dd": 166137.09,
+      "allon_total_pnl": -265996.77,
+      "allon_max_dd": 278521.26,
+      "delta_vs_s2": -14891.64,
+      "delta_vs_always_on": 90246.65,
+      "delta_raw_veto_vs_always_on": null,
+      "delta_vs_f1_l10": 49721.5,
+      "b2_baselines_pass": false,
+      "mean_d": -11.0883,
+      "t_stat": -0.3933,
+      "G": 20,
+      "p_one": 0.650773,
+      "p_two": 0.698454,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": 21.7881,
+      "placebo_pass": false,
+      "jackknife_delta": -21854.39,
+      "dd_le_s2": false,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1343,
+        "corr": -0.058,
+        "beta_usd_per_pt": -0.4193,
+        "up_days": 719,
+        "up_total": -60398.07,
+        "down_days": 624,
+        "down_total": 45506.43,
+        "nq_net_pts": 1229.5,
+        "beta_adjusted_total": -14376.05
+      },
+      "benchmarks": {
+        "B_TREND": {
+          "bench_total": -131885.84,
+          "bench_mean_d": -98.2024,
+          "bench_max_dd": 143293.62,
+          "delta_arm_minus_bench": -43864.28,
+          "p_one": 0.954919,
+          "beat_p05": false
+        },
+        "B_HTF": {
+          "bench_total": -159416.56,
+          "bench_mean_d": -118.7018,
+          "bench_max_dd": 164600.51,
+          "delta_arm_minus_bench": -16333.56,
+          "p_one": 0.689996,
+          "beat_p05": false
+        },
+        "B_LONG_ONLY": {
+          "bench_total": -150782.5,
+          "bench_mean_d": -112.2729,
+          "bench_max_dd": 157837.75,
+          "delta_arm_minus_bench": -24967.62,
+          "p_one": 0.752281,
+          "beat_p05": false
+        },
+        "B_NQ": {
+          "bench_total": -5597.0,
+          "bench_mean_d": -4.1675,
+          "bench_max_dd": 10108.5,
+          "delta_arm_minus_bench": -170153.12,
+          "p_one": 0.999487,
+          "beat_p05": false
+        }
+      },
+      "a2_all_benchmarks_pass": false,
+      "conditional_lead_report": null,
+      "episodes": {
+        "non_causal_descriptive_only": true,
+        "n_true_episodes": 63,
+        "episodes_ridden": 58,
+        "episodes_ridden_share": 0.9206,
+        "n_positive_peak_runs": 192,
+        "n_stopped_positive_peak_runs": 189,
+        "giveback_lt_half_share": 0.5132,
+        "mean_unit_ep_pnl": 2320.04,
+        "per_unit": {
+          "CONT|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 15,
+            "episodes_ridden": 15,
+            "episodes_ridden_share": 1.0,
+            "n_arm_runs": 3,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -145.0,
+            "median_exit_lag_sessions": 330.0,
+            "mean_pnl_per_run": -1534.55,
+            "mean_pnl_per_ridden_episode": 449.08,
+            "n_positive_peak_runs": 3,
+            "n_stopped_positive_peak_runs": 2,
+            "giveback_lt_half_share": 0.0
+          },
+          "CONT|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 18,
+            "episodes_ridden": 16,
+            "episodes_ridden_share": 0.8889,
+            "n_arm_runs": 2,
+            "entry_hit_rate_pnl": 0.0,
+            "entry_hit_rate_episode": 1.0,
+            "median_entry_lag_sessions": -466.0,
+            "median_exit_lag_sessions": 238.0,
+            "mean_pnl_per_run": -1117.99,
+            "mean_pnl_per_ridden_episode": 504.97,
+            "n_positive_peak_runs": 2,
+            "n_stopped_positive_peak_runs": 1,
+            "giveback_lt_half_share": 0.0
+          },
+          "FADE|LONG|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 16,
+            "episodes_ridden": 14,
+            "episodes_ridden_share": 0.875,
+            "n_arm_runs": 85,
+            "entry_hit_rate_pnl": 0.4471,
+            "entry_hit_rate_episode": 0.3294,
+            "median_entry_lag_sessions": -6.0,
+            "median_exit_lag_sessions": 7.5,
+            "mean_pnl_per_run": -1283.88,
+            "mean_pnl_per_ridden_episode": 4550.79,
+            "n_positive_peak_runs": 72,
+            "n_stopped_positive_peak_runs": 71,
+            "giveback_lt_half_share": 0.4648
+          },
+          "FADE|SHORT|RTH": {
+            "non_causal_descriptive_only": true,
+            "n_sessions": 1343,
+            "n_true_episodes": 14,
+            "episodes_ridden": 13,
+            "episodes_ridden_share": 0.9286,
+            "n_arm_runs": 182,
+            "entry_hit_rate_pnl": 0.4066,
+            "entry_hit_rate_episode": 0.2473,
+            "median_entry_lag_sessions": 1.0,
+            "median_exit_lag_sessions": 5.0,
+            "mean_pnl_per_run": -634.16,
+            "mean_pnl_per_ridden_episode": 3775.31,
+            "n_positive_peak_runs": 115,
+            "n_stopped_positive_peak_runs": 115,
+            "giveback_lt_half_share": 0.5565
+          }
+        }
+      },
+      "bh_q": 0.650773,
+      "bh_family_m": 4,
+      "screen_pass": false
+    },
+    {
+      "num": 18,
+      "arm_id": "F2T_RTH",
+      "bh_family": "C",
+      "family": "F2T",
+      "window": "2017-09-01..2022-12-30",
+      "n_days": 1343,
+      "total_score": -19.687,
+      "mean_d": -0.014659,
+      "t_stat": -1.1909,
+      "G": 20,
+      "p_one": 0.875811,
+      "p_two": 0.248377,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": 0.020257,
+      "placebo_pass": false,
+      "naive_mean_d": -0.015214,
+      "diff_vs_naive_mean": 0.000555,
+      "diff_vs_naive_p_one": 0.488714,
+      "cond_hit_rate": 0.4618,
+      "naive_persist_rate": 0.4843,
+      "up_day_base_rate": 0.4662,
+      "beats_naive_persistence": false,
+      "jackknife_delta": -20.8492,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1343,
+        "corr": 0.089,
+        "beta_usd_per_pt": 0.0003,
+        "up_days": 719,
+        "up_total": 28.04,
+        "down_days": 624,
+        "down_total": -47.73,
+        "nq_net_pts": 1229.5,
+        "beta_adjusted_total": -20.1
+      },
+      "bh_q": 0.875811,
+      "bh_family_m": 2,
+      "screen_pass": false
+    },
+    {
+      "num": 19,
+      "arm_id": "F2T_GLX",
+      "bh_family": "C",
+      "family": "F2T",
+      "window": "2017-09-01..2022-12-30",
+      "n_days": 1343,
+      "total_score": 4.5866,
+      "mean_d": 0.003415,
+      "t_stat": 0.3977,
+      "G": 20,
+      "p_one": 0.347647,
+      "p_two": 0.695295,
+      "both_halves_positive": false,
+      "placebo_p95_mean_d": 0.014464,
+      "placebo_pass": false,
+      "naive_mean_d": -0.006155,
+      "diff_vs_naive_mean": 0.00957,
+      "diff_vs_naive_p_one": 0.209078,
+      "cond_hit_rate": 0.5157,
+      "naive_persist_rate": 0.4874,
+      "up_day_base_rate": 0.4674,
+      "beats_naive_persistence": true,
+      "jackknife_delta": 3.281,
+      "passes_both_directions": false,
+      "up_down_split": {
+        "n_days": 1343,
+        "corr": 0.04,
+        "beta_usd_per_pt": 0.0002,
+        "up_days": 742,
+        "up_total": 10.21,
+        "down_days": 601,
+        "down_total": -5.62,
+        "nq_net_pts": 3848.5,
+        "beta_adjusted_total": 4.01
+      },
+      "bh_q": 0.695294,
+      "bh_family_m": 2,
+      "screen_pass": false
+    }
+  ],
+  "survivors": [],
+  "survivors_by_family": {
+    "A": [],
+    "B": [],
+    "C": []
+  },
+  "look": {
+    "look_id": 772,
+    "ref": "edge_factory_retro_20261202_screen",
+    "git_head": "35c1805db07bb6a76c543ad63767f2c4893cd310",
+    "prereg_sha256": "fcca86fc607f98cdbe7923cd4aa8da47aabd91b77679380119b9631abb4388a4"
+  }
+}

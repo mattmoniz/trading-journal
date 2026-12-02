@@ -1,0 +1,17 @@
+{
+  "survivors": [],
+  "survivors_by_family": {
+    "A": [],
+    "B": [],
+    "C": []
+  },
+  "look_1_id": 772,
+  "look_1_ref": "edge_factory_retro_20261202_screen",
+  "prereg_sha256": "fcca86fc607f98cdbe7923cd4aa8da47aabd91b77679380119b9631abb4388a4",
+  "git_head": "35c1805db07bb6a76c543ad63767f2c4893cd310",
+  "exclude_coil_surge": true,
+  "rty_ok": true,
+  "dx_ok": false,
+  "e6_ok": true,
+  "fx_mode": "6E"
+}
