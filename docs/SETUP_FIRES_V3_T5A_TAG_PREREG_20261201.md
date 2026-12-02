@@ -66,3 +66,16 @@ until their own unblinding (their outcomes are left out of this read, and they a
 - R5. This read never changes rows 237 or 239 (rule, timing, kill, next steps), and no v3 or gate promotion follows from it (cv-006).
 - R6 / R7. Reported: the forecast's own forward skill (relative MSE and DM-HAC 20 vs the strong baseline) and results by event age
   (age_min tercile).
+
+## 5. Pre-registered secondary: the CONTINUATION lead from row 241 (appended 2026-12-02 06:46 EST, before any forward fire was read; BINDING)
+- Source: row 241's one look (767) found, as ONE reported slice among many (cv-006; not a finding), that CONTINUATION fires taken in BIG
+  moments did worse than in QUIET ones: -$31.8 per fire (p 0.020, n 1,094, Jul-Nov 2026), opposite to the stated mechanism.
+- Forward test, read ONCE on 2027-06-01 together with this row's primary:
+  - fires: this row's population restricted to strategy_family == CONTINUATION (family as stored at fire time);
+  - label: row 241's definition exactly (section 7 C there): pct_hour of the as-of forecast within the matched event's ET hour over the 60
+    prior trade dates, from the shared forecast log; BIG iff pct_hour >= 0.5;
+  - statistic: row 241's stratified BIG minus QUIET $/fire (setup_type x direction x session x month strata), delete-a-block jackknife
+    (G = min(20, floor(sessions / 5)); fewer than 8 blocks -> report only, no p);
+  - ONE-sided, H1: BIG < QUIET; p < 0.05; Holm (m = 2) with this row's primary.
+- If it holds: a forward-only prereg of ONE stand-down rule (skip CONTINUATION fires in BIG moments), judged on the combined B0 replay with
+  every live gate (hr-073), then hr-031 and the user's go. If not: the lead is closed.
