@@ -159,5 +159,13 @@ class TestVixTide(unittest.TestCase):
         self.assertTrue(np.isfinite(r_nocal[0]))
 
 
+    def test_precheck_reads_rows_not_dict(self):
+        """The pre-look ledger check must read countLooks()'s rows field (a dict compared with != 0 refused every run, 2026-12-02)."""
+        import inspect
+        src = inspect.getsource(RUN.main)
+        self.assertNotIn("_ledger_count_looks(LOOK_FAMILY, dw) != 0", src)
+        self.assertIn("_ledger_count_looks(LOOK_FAMILY, dw).get('rows', 0) > 0", src)
+
+
 if __name__ == '__main__':
     unittest.main(verbosity=2)

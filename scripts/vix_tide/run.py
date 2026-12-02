@@ -509,7 +509,7 @@ def main():
         _assert_worktree_path(a.survivors_out)                     # J191 fix 3: every pre-condition checked before the first look
         _assert_worktree_path(out_p)
         for dw in (f'{EV.SCREEN_START}..{EV.SCREEN_END}', f'{EV.T5_SCREEN_START}..{EV.T5_SCREEN_END}'):
-            if _ledger_count_looks(LOOK_FAMILY, dw) != 0:
+            if _ledger_count_looks(LOOK_FAMILY, dw).get('rows', 0) > 0:
                 raise RuntimeError(f'Refusing to run: a look already exists for {LOOK_FAMILY} {dw}')
         look_p = guard_and_log_one_shot_look(
             i_am_claude=a.i_am_claude, prereg_path=a.prereg, family=LOOK_FAMILY,
@@ -558,7 +558,7 @@ def main():
         out_p = a.out or os.path.join(WORK_DIR, 'vix_tide_confirm.json')
         _assert_worktree_path(out_p)                               # J191 fix 3: every pre-condition before the first look
         for fam_surv, dw in ((surv_p, f'{EV.CONFIRM_START}..{EV.CONFIRM_END}'), (surv_t5, f'{EV.T5_CONFIRM_START}..{EV.T5_CONFIRM_END}')):
-            if fam_surv and _ledger_count_looks(LOOK_FAMILY, dw) != 0:
+            if fam_surv and _ledger_count_looks(LOOK_FAMILY, dw).get('rows', 0) > 0:
                 raise RuntimeError(f'Refusing to run: a look already exists for {LOOK_FAMILY} {dw}')
         df = EV.build_short_features()
         daily = EV.build_daily_tells(df)

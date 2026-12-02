@@ -1,6 +1,6 @@
 # ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 246)
 
-Status: FROZEN 2026-12-02 (the commit that adds this line; scripts/vix_tide/ at that commit). Amendments A (J182) and B (J183) binding; J189 build audited; J191 review FIX items applied (section 11); no outcomes read before Look 1.
+Status: FROZEN 2026-12-02 (re-frozen at the commit that adds this note: the first frozen commit 67ec5e4f could not run, its pre-look ledger check compared countLooks()'s dict with != 0 and refused before any look; that one-line guard fix is the only change; scripts/vix_tide/ at this commit). Amendments A (J182) and B (J183) binding; J189 build audited; J191 review FIX items applied (section 11); no outcomes read before Look 1.
 Date: 2026-12-02
 Family: vix_tide_shift_20261202
 User (verbatim, 2026-12-02): "can we check es divergence relative to vix and see if that signals a tideshift through some behavior for es
