@@ -19,7 +19,7 @@ BUILD: scripts/stat_model/next_tests/setup_size_forecast.py
   - forecast coverage and age;
   - pct_hour (and pooled pct60) distribution;
   - BIG / QUIET counts per stratum;
-  - strata kept / dropped under the section-7 minimum;
+  - the fixed stratum set (setup_type x direction x session x month; section 7 D: no minimum size) and how many strata have both arms;
   - fold check: every forecast used comes from fold 2026 (trained before 2025-12-14).
 - --calibrate: section 7 F exactly. 9 cells (phi in {0, 0.5, 0.8} x between-day share in {0.02, 0.05, 0.10}) x 200 seeds, Student-t(4) noise, block lengths L in {5, 10, 20}. Accept L iff every cell rejects <= 17 / 200 at 0.05 two-sided. Write scratch/stat_model/next_tests/setup_size_forecast_calibration.json with the chosen L (the look reads it). Also report the planted-shift power at delta 0.05 / 0.10 / 0.15 sd in the 0.05-share, phi 0.5 cell.
 - The combined B0 replay for section 7 G: the rule as ONE more stand-down inside UA.build's live-like engine with every live gate (hr-073; read docs/TRADE_PREVENTION_REGISTER.md). Reuse the engine; do not re-implement gates. Build and unit-test it on SYNTHETIC labels only (e.g. all fires BIG -> identical to the base replay; a dummy label removes exactly those fires). It is run with the real rule only inside --look.
