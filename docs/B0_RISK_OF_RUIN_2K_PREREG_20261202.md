@@ -1,8 +1,6 @@
 # Passing a $2,000-trailing evaluation with B0: which simple risk rule gives the best pass odds? (register row 243)
 
-Status: **DRAFT v2, 2026-12-02**. v1 was redesigned after the Opus xhigh critique (`opus_critique_rows242_243.md`) and Hydrogen High J173. It needs
-a Hydrogen High critique before it is frozen. The user gave the go on 2026-12-02 ("Both"). Family `b0_risk_of_ruin_2k_20261202`. Nothing
-here changes Sim1. A chosen rule needs a forward paper arm, then hr-031, hr-073 and the user's go.
+Status: FROZEN 2026-12-02 07:41 EST (DRAFT v2 + Hydrogen High J175 Amendment 1, section 5, BINDING and superseding sections 1-4 where they conflict; user go 2026-12-02 "Both"). Family `b0_risk_of_ruin_2k_20261202`. Nothing here changes Sim1. Opus xhigh gives the final check on the build before the one run (user rule: Opus for major checks). Append only from here.
 
 ## Facts that shape the design
 **The evaluation's rules** (memory reference_prop_account_rules_20261102):
@@ -69,3 +67,53 @@ floor (memory, 11-02 simulation: no stop 20 %, a cushion-scaled stop about 36 %)
 - Export per-day trade sequences for each baseline and in-engine rule from the card engine. The R0 identity reproduces the card's taken set
   and P&L exactly.
 - Write scratch/fire_sim/risk_of_ruin_2k.json and a short table.
+
+## 5. Amendment 1 (binding, 2026-12-02, Hydrogen High J175 critique; supersedes Sections 1–4 where they conflict)
+
+5.1 Account & PASS/BUST definitions.
+- Floor = min(+1000.0, best_eod_balance - 2000.0), where best_eod_balance = max(0.0, max over prior EOD balances). Fixed during the session.
+- BUST: any intraday moment (or trade close) where equity(t) = realized(t) + open_pnl(t) <= floor. (Does not include the prop firm's ~$20-40 tolerance; conservative by ~$20-40.)
+- PASS: EOD realized balance >= +$3,000 without any prior intraday or EOD bust (or, equivalently in event mode, realized balance >= +$3,000 while flat with zero open positions and no prior bust). Intraday unrealized touches at +$3,000 without flattening do not lock a pass.
+- Horizon: 1,500 sessions (~6 calendar years), 20,000 paths, common random numbers across rules. Report also P(pass within 60 / 120 / 250), median sessions and calendar months to finish, and the continuous diffusion benchmark exp(-3000 / m), m = sigma^2 * (exp(2 * mu * 2000 / sigma^2) - 1) / (2 * mu).
+
+5.2 Engine passthrough, filled-trade export, and planned risk.
+- Add `dll` passthrough kwarg (default T.DAILY_LOSS_LIMIT_USD = 1000.0) to j146.simulate_arm, j146.run_live_like_book, and unified_account.build. E1 (dll=400.0) and E2 (dll=250.0) run once over the real calendar with C['day_mask'] (S2), L1, and SIM1_REFUSED untouched. E1/E2 block only NEW entries once sess_realized <= -dll (AMT_TELL_* included; open positions NOT flattened; single-day loss can still exceed dll).
+- Export only FILLED taken trades (filled_LIVE == True and valid geometry) into per-session pass_race sequences; verify that dropping unfilled taken=True rows (eff_pnl=0.0) leaves daily/total P&L unchanged.
+- Planned risk per fire (for P2): planned_risk_usd = abs(entry_ref - stop_level) * 2.0 + 2.0, where entry_ref = price_at_detection (if wants_market_entry == 1 or setup_type starts with 'ODTE_ORB_', else fallback to zone mid) and entry_ref = (entry_zone_low + entry_zone_high) / 2.0 for limit entries; never entry_LIVE (hr-020).
+- Assert 0 taken trades cross 17:00-18:00 ET, and report max simultaneous open positions including AMT_TELL_* (confirming << 30).
+
+5.3 Intraday open-P&L & event-ordered pass_race extension (supersedes Section 2 bound (b)).
+- Extend scripts/lib/pass_race.race_intraday behind new parameters (`block_days=None`, `open_pnl_mode=None`): when both are None, output MUST remain byte-identical to today's race_intraday.
+- Circular stationary block bootstrap: at each session step k >= 1, start a new random index Uniform(0, nd) with probability 1 / mean_block, else (prev + 1) % nd. Primary mean_block = 5; mandatory sensitivities at mean_block = 10 and 20.
+- Chronological realized updates (fixes fired_at lookahead): in extended mode, track open positions by actual (t_entry, t_exit) timestamps so realized balance updates ONLY when a trade closes (t_exit <= t), never at fired_at while overlapping trades remain open.
+- Three intraday breach evaluations (all reported; (c) is PRIMARY):
+  - (c) Synchronous open-P&L MTM (PRIMARY): construct each filled trade's causal MTM path on [t_entry, t_exit] from stored ticks (scratch/msm/ticks/NQ/{session_date}.parquet via fire_sim._build_mtm_path) or 1-min bars (NQ_minutes.parquet), using the locked exit path and eff_exit_et for OVERNIGHT_ORDERFLOW_SHORT (PC.simulate_timed_profit_lock TRAIL_LOCK, NOT unlocked parquet mae_pts_LIVE). Evaluate equity(t) = realized(t_exit <= t) + sum_{t_entry <= t < t_exit} open_mtm_k(t) across all MTM checkpoints and entry/exit events.
+  - (a) Realized-only (optimistic sensitivity): realized(t_exit <= t) vs floor at every trade close.
+  - (b) Causal sum-of-MAEs (pessimistic sensitivity): min_t [ realized(t_exit <= t) - sum_{t_entry <= t < t_exit} (mae_pts_k * 2.0 + 2.0) ] (fixing the sign error, adding $2 RT commission, and enforcing t_exit <= t).
+
+5.4 Exact path rules (P1-P3).
+- All of P1, P2, P3 include AMT_TELL_* (consistent with E1/E2 and live GUARD_DLL).
+- P1 (day_stop = 0.25): LATCHED per session — once (day_start_bal - realized_bal(t)) >= 0.25 * (day_start_bal - floor), stop all new entries for the rest of that session (open trades stay open).
+- P2 (risk_cap = 0.15): skip a fire at t_fired if cu <= 0 or planned_risk_usd > 0.15 * cu, where cu = realized_bal(t_fired) - floor. Disclose that running P2 on R0's taken list does not unblock later R0 fires blocked by BUSY_OPPOSITE / OFF_FOR_DAY / DLL_1K; if P2 meets 5.7, confirm with an in-engine check.
+- P3 (cushion < $600): check day_start_bal - floor < 600 at session start (and report per-trade check sensitivity). Explicitly classify P3 as a permanent-freeze control (once cushion < $600, no trade can raise cushion above $600).
+
+5.5 Baselines, demeaning, and outer window bootstrap (supersedes Sections 1 & 3).
+- Evaluate all 6 rules (R0, E1, E2, P1, P2, P3) on BOTH baselines:
+  - `today's-rules` (refusal_mode='today'): matches tomorrow's live Sim1 roster/concurrency, but its as-is P&L (+$4,181) carries +$5,897 of post-hoc step-down hindsight plus backdated L1 / VACUUM / OVN / S2. Its as-is P(pass) is reported ONLY with a HINDSIGHT banner and NEVER as expected forward odds; its `own-demeaned` stream is the primary shape test on today's book.
+  - `as-of` (refusal_mode='as_of'): causal step-downs (still carrying L1 / VACUUM / OVN / S2 hindsight and 200 trades from 47 types Sim1 now refuses). Both `as-is` and `own-demeaned` are evaluated.
+- Fix constant-shift demeaning: report `own-demeaned` (centering each rule's own kept trade/session stream to zero mean so subset-selection EV cannot leak into P(pass)) alongside `R0-demeaned` (subtracting R0's constant per-trade mean). Use `own-demeaned` in the Choice Rule.
+- Outer block bootstrap: B_outer = 500 draws resampling the 104-session window in 5-session circular blocks, with M_inner = 2,000 CRN paths per outer draw, under both `as-is` and `own-demeaned`. Compute 90% intervals for BOTH P(pass) and paired delta P(pass) = P(pass, rule) - P(pass, R0).
+
+5.6 Choice rule & user disclosures (supersedes Section 3).
+- A rule is RECOMMENDED only if, under primary synchronous open-P&L MTM (c) on common paths:
+  1. delta P(pass) >= +0.05 (absolute) against R0 AND the outer 90% CI of paired delta P(pass) excludes 0 (lo90 > 0) in ALL THREE primary cells: `today's-rules (own-demeaned)`, `as-of (as-is)`, and `as-of (own-demeaned)`; AND
+  2. P(unresolved at 1,500) < 0.50 in all three cells.
+- If multiple qualify, choose the rule maximizing min(delta P(pass)) across those three cells.
+- If a rule only reduces P(bust within 60) or fails (1)-(2), report it as "slower, not safer" / "unproven". Otherwise report: "no simple rule materially improves the pass odds; at zero edge B0 passes about X in 100 attempts (~Y attempts per pass)."
+- Report both `1 / P(pass)` and `expected attempts per pass = (1 - P(unres)) / P(pass)`, plus mandatory user warnings before any $2k evaluation purchase: (i) `server/services/sierraChart/dllGate.js` currently uses calendar CURRENT_DATE and ignores open trades and must be fixed before live E1/E2/P1 use; (ii) E1/E2/P1 do not flatten open trades so single-day losses can still exceed $400/$250; (iii) forward validation (60 paper sessions) tests mechanics only (trades/day, intraday MTM trough quantiles inside the 90% predictive band), never P(pass).
+
+5.7 Identity & unit tests (build).
+- R0 reproduces unified_account.py's mainMetrics (`today`) and asOf (`as_of`) daily/total P&L identically.
+- j146.run_live_like_book(..., dll=T.DAILY_LOSS_LIMIT_USD) matches existing j146 identically; dll=None removes DLL_1K.
+- pass_race.race_intraday(..., block_days=None, open_pnl_mode=None) is byte-identical to existing race_intraday.
+- Synthetic unit tests pass for: circular stationary block bootstrap (`block_days=1` == iid); chronological `t_exit <= t` realized updates (no fired_at lookahead); bound ordering `(b) <= (c) <= (a)` on overlapping synthetic trades; P1 latching, P2 planned-risk/cushion check, P3 permanent freeze; `own-demeaned`; and `0` trades spanning 17:00-18:00 ET.

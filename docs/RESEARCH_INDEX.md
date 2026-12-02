@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-306 documents · 709 looks since 2026-10-25 · 1718 claims since 2026-10-25
+306 documents · 713 looks since 2026-10-25 · 1718 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1662,13 +1662,13 @@ B0 without CONTINUATION setups: forward test (register row 242)
 - Claims: none recorded against this doc
 
 ## B0_RISK_OF_RUIN_2K_PREREG_20261202
-How long does a $2,000 account survive B0, and which simple risk rule helps most? (register row 243)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+Passing a $2,000-trailing evaluation with B0: which simple risk rule gives the best pass odds? (register row 243)
+- Looks (1): #770 b0_risk_of_ruin_2k_20261202 (EXPLORE, 0 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
 ## SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202
 Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical test (register row 241)
-- Looks (3): #765 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #766 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #767 setup_size_forecast_20261202 (EXPLORE, 1 tests, 2026-12-02)
+- Looks (5): #765 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #766 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #767 setup_size_forecast_20261202 (EXPLORE, 1 tests, 2026-12-02); #768 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #771 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1828,3 +1828,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #700 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #714 2026-12-01 `stat_edge_model_v3_20261201` (EXPLORE, 0 tests) prereg: exploratory_nq_only; script: scratch/v3_review_20261201/nq_scale_and_runner_test.py; claim: none
 - #715 2026-12-01 `stat_edge_model_v3_20261201` (EXPLORE, 0 tests) prereg: exploratory_nq_only; script: scratch/v3_review_20261201/liquidity_pull_v3_t5a_test.py; claim: none
+- #769 2026-12-02 `b0_continuation_standdown_20261202` (EXPLORE, 0 tests) prereg: none (descriptive review of OPEN_DECISION b0_drawdown_continuation_and_2k_rule_20261202); script: J173_review; claim: none
