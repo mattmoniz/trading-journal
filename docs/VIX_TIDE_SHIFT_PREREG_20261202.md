@@ -137,3 +137,9 @@ an active VX contract at the data's last date keeps its scheduled expiry; a miss
 Sealed year: the user, 2026-12-02 ("Yea spend it"), approved spending 2025-05-17..2026-06-14 for THIS row's ONE confirmation look (Look 2,
 only if Look 1 has survivors; run.py --run-confirm --sealed-approved). Secondary / descriptive outputs (ES outcome, |z| > 0, T1 AND T2, T4,
 the demoted low-side arms) are computed later under separate 0-test looks, never gating.
+
+## 12. Result (looks 778 / 779, 2026-12-02, run once from a clean worktree of d4ca340c; scratch/vix_tide/vix_tide_screen.json)
+NOT SHOWN: 0 of 13 P arms and 0 of 1 T5 arm survive the screen; Look 2 is NOT spent (the sealed year stays unread for this row). Best:
+T1_RTH_60m +0.0098 ADR20 (p 0.16, BH q 0.83, halves positive, placebo p95 not beaten; MDE 0.029). Globex T1 60m -0.004 (MDE 0.012), T2
+arms <= +0.008 failing halves, daily T3 / T5 p 0.35-0.71 (MDE 0.19-1.7, underpowered), T5_0DTE_hi n 14 p 0.53. Missing-outcome drops 1-24
+per arm. Claim vix_tide_shift_screen_2016_2022_20261202.

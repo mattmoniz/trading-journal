@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-310 documents · 718 looks since 2026-10-25 · 1720 claims since 2026-10-25
+311 documents · 721 looks since 2026-10-25 · 1721 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1681,6 +1681,11 @@ Grind-up on the never-read 2016-2022 history: pre-registration (row 247)
 - Looks (3): #773 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02); #775 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02); #776 grind_up_history_20261202 (EXPLORE, 3 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
+## ORDERFLOW_EDGE_GRID_PREREG_20261202
+Edge Factory grid on the user's ORDER-FLOW setups, 10 years: pre-registration (row 248)
+- Looks (1): #777 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
 ## SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202
 Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical test (register row 241)
 - Looks (5): #765 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #766 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #767 setup_size_forecast_20261202 (EXPLORE, 1 tests, 2026-12-02); #768 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #771 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02)
@@ -1688,7 +1693,7 @@ Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical t
 
 ## VIX_TIDE_SHIFT_PREREG_20261202
 ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 246)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (2): #778 vix_tide_shift_20261202 (EXPLORE, 13 tests, 2026-12-02); #779 vix_tide_shift_20261202 (EXPLORE, 1 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
