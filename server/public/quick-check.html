@@ -2638,8 +2638,13 @@ function moveChips(m) {
   }
   const lbl = (x) => x.label === 'WIDE_RANGE' ? 'WIDE' : x.label;
   const col = (x) => x.label === 'WIDE_RANGE' ? 'var(--amber)' : x.label === 'CALM' ? '#38bdf8' : 'var(--text)';
-  if (o && o.state === 'OK') out.push(chip('0DTE', lbl(o), '', '', col(o), "openMoveModal('odte')"));
-  if (n && n.state === 'OK') out.push(chip('Tmrw', lbl(n), '', '', col(n), "openMoveModal('odte')"));
+  // User 2026-12-02: "how do I know if it's a calm day? I only see normal": the chip says TODAY + WIDE / NORMAL / CALM + the expected RTH
+  // points for that label (dayRanges), so the one question "how big a day is this?" is answered on the bar itself.
+  const B = (m && m.dayRanges && m.dayRanges.buckets) || {};
+  const expPts = (x) => B[x.label] && B[x.label].medianPts != null ? '~' + Math.round(B[x.label].medianPts) : '';
+  // One day chip at a time: TODAY until today's close is loaded (~17:15 ET), then TMRW (tonight's Globex and tomorrow both follow it).
+  if (n && n.state === 'OK') out.push(chip('Tmrw', lbl(n), expPts(n), col(n), col(n), "openMoveModal('odte')"));
+  else if (o && o.state === 'OK') out.push(chip('Today', lbl(o), expPts(o), col(o), col(o), "openMoveModal('odte')"));
   return out;
 }
 
