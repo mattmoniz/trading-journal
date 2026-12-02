@@ -36,6 +36,19 @@ import store  # noqa: E402
 
 Fm = SH.Fm
 MAX_HISTORY_SPAN_DAYS = 50
+
+
+class _JsonNumpySafe:
+    """LIVE BUG (found 2026-12-02): evaluate_turn's decision hash json.dumps a numpy bool whenever a Globex turn event qualifies
+    (`TS.qualifies(...) and (tr == 'RTH' or en[a] >= 1800.0)` returns np.bool_), so live crashes there on every pass for the rest of that session
+    (shadow.log TURN_ERROR; 0 qualified GBX rows ever). The batch runs the rule as intended: this shim, bound only to the batch's copy of shadow.py,
+    converts numpy scalars inside the hash (the hash is not stored). Live is unchanged until the user's go on the one-word fix."""
+    @staticmethod
+    def dumps(o, **k):
+        return json.dumps(o, default=lambda x: x.item() if hasattr(x, 'item') else str(x), **k)
+
+
+SH.json = _JsonNumpySafe
 OUT_DIR = os.path.join(ROOT, 'scratch', 'vacuum_10y')
 
 
