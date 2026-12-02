@@ -23,6 +23,7 @@ import sys
 
 import numpy as np
 import pandas as pd
+from scipy import stats as scipy_stats
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -39,12 +40,18 @@ OUT_LOOK = os.path.join(C.OUT, 'setup_size_forecast_look.json')
 MAX_AGE_MIN = 120
 REF_SESSIONS = 60
 MIN_REF_EVENTS = 30
-CALIB_SEEDS = 200
-CALIB_MAX_REJ = 17
-CALIB_BLOCKS = (5, 10, 20)
+CALIB_SEEDS = 1000
+CALIB_MAX_REJ = 66
 CALIB_PHIS = (0.0, 0.5, 0.8)
 CALIB_SHARES = (0.02, 0.05, 0.10)
 POWER_DELTAS = (0.05, 0.10, 0.15)
+JK_G = 20
+
+OPUS_JK_REF = {
+    550000: (0.0815129064, 0.0852870194, 0.3512029048),
+    550001: (0.0502146587, 0.0809210497, 0.5422756059),
+    550002: (0.0028292069, 0.0657773819, 0.9661408947),
+}
 
 
 def _assert_worktree_path(path):
@@ -393,6 +400,139 @@ def stratified_stat(df, val_col, arm_col='arm', stratum_col='stratum', day_col='
     )
 
 
+def _jackknife_blocks(n_days, G, first_block_len=None):
+    """Split sorted session indices 0..n_days-1 into G contiguous blocks."""
+    idx = np.arange(n_days)
+    if first_block_len is not None:
+        if first_block_len <= 0 or first_block_len >= n_days or G < 2:
+            raise ValueError(f'Invalid first_block_len={first_block_len} for n_days={n_days}, G={G}')
+        return [idx[:first_block_len]] + np.array_split(idx[first_block_len:], G - 1)
+    return np.array_split(idx, G)
+
+
+def jackknife_stat(df, val_col, arm_col='arm', stratum_col='stratum', day_col='sd', G=JK_G, adaptive_G=True, first_block_len=None):
+    """Section 8 B-C: Harmonic-weighted stratified BIG - QUIET with delete-a-block jackknife SE and t_{G-1} inference."""
+    sub = df[df[arm_col].notna() & df[val_col].notna()].copy()
+    if len(sub) == 0:
+        return dict(
+            diff=np.nan, se=np.nan, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
+            max_influence=np.nan, G=0, df=0, status='NOT_SHOWN',
+            strata_used=0, strata=0, fires=0, n_big=0, n_quiet=0, days=0,
+        )
+    days = np.array(sorted(sub[day_col].unique()))
+    n_days = len(days)
+    di = {d: i for i, d in enumerate(days)}
+    strata = sorted(sub[stratum_col].unique())
+    si = {s: i for i, s in enumerate(strata)}
+
+    S = np.zeros((len(strata), 2, n_days), dtype=np.float64)
+    N = np.zeros((len(strata), 2, n_days), dtype=np.float64)
+    s_idx = sub[stratum_col].map(si).to_numpy(int)
+    a_idx = sub[arm_col].to_numpy(int)
+    d_idx = sub[day_col].map(di).to_numpy(int)
+    vals = sub[val_col].to_numpy(float)
+    np.add.at(S, (s_idx, a_idx, d_idx), vals)
+    np.add.at(N, (s_idx, a_idx, d_idx), 1.0)
+
+    S_tot = S.sum(axis=2)
+    N_tot = N.sum(axis=2)
+    ok = (N_tot[:, 1] > 0) & (N_tot[:, 0] > 0)
+    n_strata_used = int(ok.sum())
+    base_meta = dict(
+        strata_used=n_strata_used,
+        strata=len(strata),
+        fires=int(len(sub)),
+        n_big=int((a_idx == 1).sum()),
+        n_quiet=int((a_idx == 0).sum()),
+        days=int(n_days),
+    )
+    if not ok.any():
+        return dict(
+            diff=np.nan, se=np.nan, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
+            max_influence=np.nan, G=0, df=0, status='NOT_SHOWN', **base_meta,
+        )
+
+    with np.errstate(invalid='ignore', divide='ignore'):
+        ma = S_tot[ok, 1] / N_tot[ok, 1]
+        md = S_tot[ok, 0] / N_tot[ok, 0]
+        w = 2.0 * N_tot[ok, 1] * N_tot[ok, 0] / (N_tot[ok, 1] + N_tot[ok, 0])
+    obs = float(np.sum(w * (ma - md)) / np.sum(w))
+
+    G_eff = min(G, n_days // 5) if adaptive_G else min(G, n_days)
+    if G_eff < 2:
+        return dict(
+            diff=obs, se=np.nan, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
+            max_influence=np.nan, G=int(G_eff), df=0, status='uncalibrated, no p', **base_meta,
+        )
+
+    blocks = _jackknife_blocks(n_days, G_eff, first_block_len=first_block_len)
+    S_blk = np.stack([S[:, :, b].sum(axis=2) for b in blocks], axis=2)
+    N_blk = np.stack([N[:, :, b].sum(axis=2) for b in blocks], axis=2)
+    S_loo = S_tot[:, :, None] - S_blk
+    N_loo = N_tot[:, :, None] - N_blk
+    N1 = N_loo[:, 1, :]
+    N0 = N_loo[:, 0, :]
+    S1 = S_loo[:, 1, :]
+    S0 = S_loo[:, 0, :]
+    ok_g = (N1 > 0) & (N0 > 0)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        w_g = np.where(ok_g, 2.0 * N1 * N0 / (N1 + N0), 0.0)
+        diff_g = np.where(ok_g, S1 / N1 - S0 / N0, 0.0)
+    num = np.sum(w_g * diff_g, axis=0)
+    den = np.sum(w_g, axis=0)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        T_loo = np.where(den > 0, num / den, np.nan)
+
+    if np.any(~np.isfinite(T_loo)):
+        return dict(
+            diff=np.nan, se=np.nan, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
+            max_influence=np.nan, G=int(G_eff), df=int(G_eff - 1), status='NOT_SHOWN', **base_meta,
+        )
+
+    T_mean = float(np.mean(T_loo))
+    V = ((G_eff - 1.0) / G_eff) * float(np.sum((T_loo - T_mean) ** 2))
+    se = float(np.sqrt(V))
+    if not np.isfinite(se) or se == 0.0:
+        return dict(
+            diff=np.nan, se=np.nan, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
+            max_influence=np.nan, G=int(G_eff), df=int(G_eff - 1), status='NOT_SHOWN', **base_meta,
+        )
+
+    if G_eff < 8:
+        return dict(
+            diff=obs, se=se, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
+            max_influence=float(np.max(np.abs(T_loo - obs)) / se),
+            G=int(G_eff), df=int(G_eff - 1), status='uncalibrated, no p', **base_meta,
+        )
+
+    df_t = G_eff - 1
+    t_stat = obs / se
+    p = float(2.0 * scipy_stats.t.sf(abs(t_stat), df=df_t))
+    t_crit = float(scipy_stats.t.ppf(0.975, df=df_t))
+    t_80 = float(scipy_stats.t.ppf(0.80, df=df_t))
+    lo95 = obs - t_crit * se
+    hi95 = obs + t_crit * se
+    mde = (t_crit + t_80) * se
+    max_inf = float(np.max(np.abs(T_loo - obs)) / se)
+    return dict(
+        diff=obs, se=se, t=t_stat, p=p, lo95=lo95, hi95=hi95, mde=mde,
+        max_influence=max_inf, G=int(G_eff), df=int(df_t), status='OK', **base_meta,
+    )
+
+
+def sim_y(d_idx, n_fires, n_days, phi, share, seed):
+    """J171 synthetic DGP: y_i = a_{d(i)} + e_i, e_i ~ t(4), a_t AR(1) with day variance share."""
+    rng = np.random.default_rng(seed)
+    e = rng.standard_t(4, size=n_fires)  # Var(e) = 2.0
+    sig_a = np.sqrt(2.0 * share / (1.0 - share))
+    a = np.empty(n_days, dtype=np.float64)
+    a[0] = sig_a * rng.standard_normal()
+    innov_sd = sig_a * np.sqrt(max(0.0, 1.0 - phi * phi))
+    for t in range(1, n_days):
+        a[t] = phi * a[t - 1] + innov_sd * rng.standard_normal()
+    return a[d_idx] + e
+
+
 def run_dry(m, meta):
     """Section 7 A-D dry run: counts and coverage only, zero dollar columns touched."""
     sc = m[m['scored']]
@@ -466,56 +606,62 @@ def run_dry(m, meta):
 
 
 def run_calibrate(m):
-    """Section 7 F: 9 cells x 200 seeds, synthetic y_i = a_d(i) + e_i, L in {5, 10, 20}, plus planted-shift power."""
+    """Section 8 D: 9 grid cells + 3 stress cells x 1,000 fresh seeds, delete-a-block jackknife G=20, plus planted-shift power."""
     _assert_worktree_path(OUT_CAL)
-    look_id = C.log_look(
-        'setup_size_forecast',
-        'J171 calibration selftest (synthetic outcomes)',
-        'selftest',
-        tests=0,
-        extra={'family': FAMILY, 'prereg': PREREG_REL},
-    )
-
     sc = m[m['scored']].copy().reset_index(drop=True)
     days = np.array(sorted(sc['sd'].unique()))
     di = {d: i for i, d in enumerate(days)}
     strata = sorted(sc['stratum'].unique())
     si = {s: i for i, s in enumerate(strata)}
 
-    s_idx = sc['stratum'].map(si).to_numpy(int)
-    a_idx = sc['arm'].to_numpy(int)
-    d_idx = sc['sd'].map(di).to_numpy(int)
     n_fires = len(sc)
     n_days = len(days)
     n_strata = len(strata)
+    if (n_fires, n_days, n_strata) != (9276, 101, 886):
+        raise RuntimeError(f'Population mismatch: got ({n_fires}, {n_days}, {n_strata}), expected (9276, 101, 886)')
 
-    # Precompute day-multiplicity matrices for each L in (5, 10, 20)
-    W_by_L = {L: _block_weights(n_days, C.N_BOOT, L, C.SEED) for L in CALIB_BLOCKS}
+    look_id = C.log_look(
+        'setup_size_forecast',
+        'J172 jackknife calibration (synthetic outcomes)',
+        'selftest',
+        tests=0,
+        extra={'family': FAMILY, 'prereg': PREREG_REL},
+    )
 
-    # Pre-build N tensor (constant across all synthetic outcomes!)
+    s_idx = sc['stratum'].map(si).to_numpy(int)
+    a_idx = sc['arm'].to_numpy(int)
+    d_idx = sc['sd'].map(di).to_numpy(int)
+    is_cont = (sc['strategy_family'] == 'CONTINUATION').to_numpy(bool)
+
+    G = JK_G
+    df_t = G - 1
+    t_crit = float(scipy_stats.t.ppf(0.975, df=df_t))
+    blocks = _jackknife_blocks(n_days, G)
+    B_mat = np.zeros((n_days, G), dtype=np.float64)
+    for g, b in enumerate(blocks):
+        B_mat[b, g] = 1.0
+
+    # Pre-build N tensor (constant across all synthetic outcomes)
     N_tensor = np.zeros((n_strata, 2, n_days), dtype=np.float64)
     np.add.at(N_tensor, (s_idx, a_idx, d_idx), 1.0)
-    N_flat = {L: (N_tensor[:, 1, :] @ W_by_L[L].T, N_tensor[:, 0, :] @ W_by_L[L].T) for L in CALIB_BLOCKS}
     N_tot = N_tensor.sum(axis=2)
     with np.errstate(invalid='ignore', divide='ignore'):
         w_obs = 2.0 * N_tot[:, 1] * N_tot[:, 0] / (N_tot[:, 1] + N_tot[:, 0])
     ok_obs = (N_tot[:, 1] > 0) & (N_tot[:, 0] > 0)
     w_obs_ok = w_obs[ok_obs]
-    w_obs_sum = np.sum(w_obs_ok)
+    w_obs_sum = float(np.sum(w_obs_ok))
 
-    b_ok_L = {}
-    b_w_L = {}
-    b_w_sum_L = {}
-    for L in CALIB_BLOCKS:
-        N1, N0 = N_flat[L]
-        ok_b = (N1 > 0) & (N0 > 0)
-        with np.errstate(invalid='ignore', divide='ignore'):
-            w_b = np.where(ok_b, 2.0 * N1 * N0 / (N1 + N0), 0.0)
-        b_ok_L[L] = ok_b
-        b_w_L[L] = w_b
-        b_w_sum_L[L] = w_b.sum(axis=0)
+    N_blk = (N_tensor.reshape(n_strata * 2, n_days) @ B_mat).reshape(n_strata, 2, G)
+    N_loo = N_tot[:, :, None] - N_blk
+    N1 = N_loo[:, 1, :]
+    N0 = N_loo[:, 0, :]
+    ok_g = (N1 > 0) & (N0 > 0)
+    with np.errstate(invalid='ignore', divide='ignore'):
+        w_g = np.where(ok_g, 2.0 * N1 * N0 / (N1 + N0), 0.0)
+    den_g = np.sum(w_g, axis=0)
+    assert np.all(den_g > 0), 'Undefined jackknife block in calibration population'
 
-    def eval_y(y, L):
+    def eval_y_jk(y):
         S = np.zeros((n_strata, 2, n_days), dtype=np.float64)
         np.add.at(S, (s_idx, a_idx, d_idx), y)
         S_tot = S.sum(axis=2)
@@ -523,78 +669,100 @@ def run_calibrate(m):
         md = S_tot[ok_obs, 0] / N_tot[ok_obs, 0]
         obs = float(np.sum(w_obs_ok * (ma - md)) / w_obs_sum)
 
-        WT = W_by_L[L].T
-        S1 = S[:, 1, :] @ WT
-        S0 = S[:, 0, :] @ WT
-        N1, N0 = N_flat[L]
+        S_blk = (S.reshape(n_strata * 2, n_days) @ B_mat).reshape(n_strata, 2, G)
+        S_loo = S_tot[:, :, None] - S_blk
         with np.errstate(invalid='ignore', divide='ignore'):
-            b_diff = np.where(b_ok_L[L], b_w_L[L] * (S1 / N1 - S0 / N0), 0.0).sum(axis=0)
-            boots = np.where(b_w_sum_L[L] > 0, b_diff / b_w_sum_L[L], np.nan)
-        valid = boots[np.isfinite(boots)]
-        p = float((np.sum(np.abs(valid - obs) >= np.abs(obs)) + 1) / (len(valid) + 1))
-        return p, obs
+            diff_g = np.where(ok_g, S_loo[:, 1, :] / N1 - S_loo[:, 0, :] / N0, 0.0)
+        T_loo = np.sum(w_g * diff_g, axis=0) / den_g
+        T_mean = float(np.mean(T_loo))
+        se = float(np.sqrt(((G - 1.0) / G) * float(np.sum((T_loo - T_mean) ** 2))))
+        if not np.isfinite(se) or se == 0.0:
+            return np.nan, obs, se
+        t_stat = obs / se
+        p = float(2.0 * scipy_stats.t.sf(abs(t_stat), df=df_t))
+        return p, obs, se
 
-    def sim_y(phi, share, seed):
+    def sim_stress(k, seed):
         rng = np.random.default_rng(seed)
-        e = rng.standard_t(4, size=n_fires)  # Var(e) = 2.0
+        e = rng.standard_t(4, size=n_fires)
+        if k in (1, 2):
+            phi, share = 0.5, 0.05
+        else:
+            phi, share = 0.8, 0.10
         sig_a = np.sqrt(2.0 * share / (1.0 - share))
         a = np.empty(n_days, dtype=np.float64)
         a[0] = sig_a * rng.standard_normal()
         innov_sd = sig_a * np.sqrt(max(0.0, 1.0 - phi * phi))
         for t in range(1, n_days):
             a[t] = phi * a[t - 1] + innov_sd * rng.standard_normal()
-        return a[d_idx] + e
+        if k == 1:
+            z_s = rng.standard_normal(n_strata)
+            return a[d_idx] + e * np.exp(0.7 * z_s[s_idx])
+        if k == 2:
+            var_base = 2.0 / (1.0 - share)
+            sd_u = np.sqrt((0.10 / 0.90) * var_base)
+            u = sd_u * rng.standard_normal((n_strata, n_days))
+            return a[d_idx] + u[s_idx, d_idx] + e
+        # k == 3: day effect sign-flipped for CONTINUATION fires
+        return np.where(is_cont, -a[d_idx], a[d_idx]) + e
 
-    table = {}
-    accepted_by_L = {}
-    for L in CALIB_BLOCKS:
-        cell_rej = {}
-        all_ok = True
-        for phi in CALIB_PHIS:
-            for share in CALIB_SHARES:
-                rej = 0
-                for s in range(CALIB_SEEDS):
-                    seed = int(round(phi * 100)) * 10000 + int(round(share * 1000)) * 1000 + s
-                    y = sim_y(phi, share, seed)
-                    p, _ = eval_y(y, L)
-                    if p < 0.05:
-                        rej += 1
-                key = f'phi={phi}_share={share:.2f}'
-                cell_rej[key] = rej
-                if rej > CALIB_MAX_REJ:
-                    all_ok = False
-        table[str(L)] = cell_rej
-        accepted_by_L[str(L)] = all_ok
+    cells = {}
+    for phi in CALIB_PHIS:
+        for share in CALIB_SHARES:
+            rej = 0
+            for s in range(CALIB_SEEDS):
+                seed = 3_000_000 + int(round(phi * 100)) * 10000 + int(round(share * 1000)) * 1000 + s
+                y = sim_y(d_idx, n_fires, n_days, phi, share, seed)
+                p, _, _ = eval_y_jk(y)
+                if np.isfinite(p) and p < 0.05:
+                    rej += 1
+            key = f'phi={phi}_share={share:.2f}'
+            cells[key] = rej
 
-    accepted_Ls = [L for L in CALIB_BLOCKS if accepted_by_L[str(L)]]
-    if accepted_Ls:
-        chosen_L = min(accepted_Ls)
-        calibration_passed = True
-    else:
-        chosen_L = 20
-        calibration_passed = False
+    stress_names = {
+        1: 'stress1_heteroskedastic_phi0.5_share0.05',
+        2: 'stress2_stratum_session_phi0.5_share0.05',
+        3: 'stress3_cont_signflip_phi0.8_share0.10',
+    }
+    for k in (1, 2, 3):
+        rej = 0
+        for s in range(CALIB_SEEDS):
+            seed = 4_000_000 + 10_000 * k + s
+            y = sim_stress(k, seed)
+            p, _, _ = eval_y_jk(y)
+            if np.isfinite(p) and p < 0.05:
+                rej += 1
+        cells[stress_names[k]] = rej
 
-    # Planted-shift power in phi=0.5, share=0.05 cell
+    all_ok = all(v <= CALIB_MAX_REJ for v in cells.values())
+    conservative_cells = [k for k, v in cells.items() if v < 30]
+    verdict = 'ACCEPT' if all_ok else 'REJECT'
+
+    # Planted-shift power in phi=0.5, share=0.05 cell (fresh seeds 3,000,000 + ...)
     sd_y_05 = float(np.sqrt(2.0 / (1.0 - 0.05)))
     power = {}
     for delta in POWER_DELTAS:
         rej = 0
         for s in range(CALIB_SEEDS):
-            seed = 50 * 10000 + 50 * 1000 + s
-            y = sim_y(0.5, 0.05, seed) + (delta * sd_y_05) * (a_idx == 1)
-            p, _ = eval_y(y, chosen_L)
-            if p < 0.05:
+            seed = 3_000_000 + 50 * 10000 + 50 * 1000 + s
+            y = sim_y(d_idx, n_fires, n_days, 0.5, 0.05, seed) + (delta * sd_y_05) * (a_idx == 1)
+            p, _, _ = eval_y_jk(y)
+            if np.isfinite(p) and p < 0.05:
                 rej += 1
         power[f'delta={delta:.2f}sd'] = {'rejections': rej, 'seeds': CALIB_SEEDS, 'power': round(rej / CALIB_SEEDS, 4)}
 
     res = {
         'look_id': look_id,
+        'method': 'jackknife_G20',
+        'G': G,
+        'df': df_t,
+        't_crit_0975': round(t_crit, 6),
         'seeds_per_cell': CALIB_SEEDS,
         'max_rejections_allowed': CALIB_MAX_REJ,
-        'chosen_L': chosen_L,
-        'calibration_passed': calibration_passed,
-        'accepted_by_L': accepted_by_L,
-        'rejection_table': table,
+        'verdict': verdict,
+        'calibration_passed': all_ok,
+        'cells': cells,
+        'conservative_cells_lt_30': conservative_cells,
         'power_phi0.5_share0.05': power,
     }
     os.makedirs(C.OUT, exist_ok=True)
@@ -657,17 +825,43 @@ def run_tests(m):
     assert ref['strata_used'] == fast['strata_used']
     print(f"  [PASS] Stratified parity vs t4_judge: diff={fast['diff']:.6f} (|delta|={abs(ref['diff'] - fast['diff']):.2e}), strata_used={fast['strata_used']}.")
 
-    # 3. Planted BIG-minus-QUIET difference detection on synthetic outcomes
+    # 3. Planted BIG-minus-QUIET difference detection on synthetic outcomes (jackknife_stat)
     syn_pos = syn.copy()
     syn_pos['usd'] = syn_pos['usd'] + 20.0 * (syn_pos['agree'] == 1)
-    r_pos = stratified_stat(syn_pos, 'usd', block=5, n_boot=500, seed=C.SEED)
+    r_pos = jackknife_stat(syn_pos, 'usd')
     assert r_pos['diff'] > 0 and r_pos['p'] < 0.05, f"Expected positive detection, got {r_pos}"
 
     syn_neg = syn.copy()
     syn_neg['usd'] = syn_neg['usd'] - 20.0 * (syn_neg['agree'] == 1)
-    r_neg = stratified_stat(syn_neg, 'usd', block=5, n_boot=500, seed=C.SEED)
+    r_neg = jackknife_stat(syn_neg, 'usd')
     assert r_neg['diff'] < 0 and r_neg['p'] < 0.05, f"Expected negative detection, got {r_neg}"
-    print(f"  [PASS] Synthetic planted shift: +20 -> diff={r_pos['diff']:.2f} (p={r_pos['p']:.4f}); -20 -> diff={r_neg['diff']:.2f} (p={r_neg['p']:.4f}).")
+    print(f"  [PASS] Synthetic planted shift (jackknife): +20 -> diff={r_pos['diff']:.2f} (p={r_pos['p']:.4e}); -20 -> diff={r_neg['diff']:.2f} (p={r_neg['p']:.4e}).")
+
+    # 3b. Section 8 D Opus reference check (seeds 550000-550002 on 9276/101/886 population)
+    sc_idx = sc.reset_index(drop=True)
+    days_ref = np.array(sorted(sc_idx['sd'].unique()))
+    strata_ref = sorted(sc_idx['stratum'].unique())
+    assert (len(sc_idx), len(days_ref), len(strata_ref)) == (9276, 101, 886), (
+        f"Population mismatch: {(len(sc_idx), len(days_ref), len(strata_ref))} != (9276, 101, 886)"
+    )
+    di_ref = {d: i for i, d in enumerate(days_ref)}
+    d_idx_ref = sc_idx['sd'].map(di_ref).to_numpy(int)
+
+    print('  Opus Section 8 reference check (sim_y(0.5, 0.05, seed), jackknife G=20):')
+    print('    seed   | ours_T       | opus_T       | ours_SE      | opus_SE      | ours_p       | opus_p       | max_diff')
+    max_abs_diff = 0.0
+    for seed, (opus_t, opus_se, opus_p) in OPUS_JK_REF.items():
+        syn_ref = sc_idx[['stratum', 'arm', 'sd']].copy()
+        syn_ref['y_syn'] = sim_y(d_idx_ref, len(sc_idx), len(days_ref), 0.5, 0.05, seed)
+        jk = jackknife_stat(syn_ref, 'y_syn')
+        d_t = abs(jk['diff'] - opus_t)
+        d_se = abs(jk['se'] - opus_se)
+        d_p = abs(jk['p'] - opus_p)
+        row_max = max(d_t, d_se, d_p)
+        max_abs_diff = max(max_abs_diff, row_max)
+        print(f"    {seed} | {jk['diff']:12.10f} | {opus_t:12.10f} | {jk['se']:12.10f} | {opus_se:12.10f} | {jk['p']:12.10f} | {opus_p:12.10f} | {row_max:.2e}")
+    assert max_abs_diff < 1e-8, f"Opus reference check failed: max_abs_diff={max_abs_diff:.2e} >= 1e-8"
+    print(f"  [PASS] Opus reference check: max_abs_diff={max_abs_diff:.2e} (< 1e-8).")
 
     # 4. B0-replay stand-down identities (synthetic labels only)
     f_ua, _ = _build_base_fires()
@@ -717,8 +911,10 @@ def run_look(m, meta):
         sys.exit(f'Refusing --look: missing calibration file {OUT_CAL}; run --calibrate first')
 
     cal = json.load(open(OUT_CAL))
-    L = int(cal['chosen_L'])
-    cal_passed = bool(cal['calibration_passed'])
+    cal_passed = bool(cal.get('calibration_passed') and cal.get('verdict') == 'ACCEPT' and cal.get('method') == 'jackknife_G20')
+    if not cal_passed:
+        sys.exit(f"Refusing --look: calibration in {OUT_CAL} is not ACCEPT with method='jackknife_G20' (got verdict={cal.get('verdict')}, method={cal.get('method')})")
+    L_b0 = 5  # Section 8 C: combined B0 replay keeps its 5-day MBB (a daily series)
 
     # Log tests=1 BEFORE reading any dollar column (Section 7 K)
     look_id = C.log_look(
@@ -744,9 +940,13 @@ def run_look(m, meta):
     sc_tagged = SCA.tag_fires_causal(sc, ctx, ds)
     sc['va_ib_regime'] = sc_tagged['va_ib_regime'].to_numpy()
 
-    primary = stratified_stat(sc, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+    primary = jackknife_stat(sc, 'usd')
+    primary_mbb_5d = stratified_stat(sc, 'usd', block=5, n_boot=C.N_BOOT, seed=C.SEED)
+    primary_mbb_5d['label'] = 'miscalibrated, look 765'
+    primary_jk_G25 = jackknife_stat(sc, 'usd', G=25, adaptive_G=False)
+    primary_jk_shifted_G20 = jackknife_stat(sc, 'usd', G=20, adaptive_G=False, first_block_len=8)
     med_adr20 = float(sc['adr20'].median())
-    mde_usd = 2.8 * primary['se'] if np.isfinite(primary['se']) else np.nan
+    mde_usd = primary['mde']
     mde_adr20 = mde_usd / (med_adr20 * 2.0) if np.isfinite(mde_usd) and med_adr20 > 0 else np.nan
     powered_null = bool(np.isfinite(mde_usd) and mde_usd <= 0.015 * med_adr20 * 2.0)
 
@@ -761,15 +961,15 @@ def run_look(m, meta):
     skip_arm_mean = raw_arm_means[skip_arm_name]
 
     # Section 7 G classification + combined B0 replay
-    separates = bool(cal_passed and np.isfinite(primary['p']) and primary['p'] < 0.05)
+    separates = bool(cal_passed and primary.get('status') == 'OK' and np.isfinite(primary['p']) and primary['p'] < 0.05)
     stand_down_arm = 0 if primary['diff'] > 0 else 1
     stand_down_ids = set(sc.loc[sc['arm'] == stand_down_arm, 'id'].astype(int).tolist()) if separates else set()
 
     res_base, fires_b0, all_days_b0 = run_b0_replay(set())
-    b0_base = _b0_book_summary(res_base, fires_b0, all_days_b0, block=L, seed=C.SEED)
+    b0_base = _b0_book_summary(res_base, fires_b0, all_days_b0, block=L_b0, seed=C.SEED)
     if separates:
         res_rule, _, _ = run_b0_replay(stand_down_ids, reason_label='GUARD_SIZE_FORECAST')
-        b0_rule = _b0_book_summary(res_rule, fires_b0, all_days_b0, block=L, seed=C.SEED)
+        b0_rule = _b0_book_summary(res_rule, fires_b0, all_days_b0, block=L_b0, seed=C.SEED)
         b0_improves = bool(b0_rule['total_pnl'] > b0_base['total_pnl'])
         overlap = pd.Series(res_base['reasons'][fires_b0['id'].isin(stand_down_ids).to_numpy()]).value_counts().to_dict()
     else:
@@ -786,14 +986,14 @@ def run_look(m, meta):
     else:
         verdict = 'SEPARATES'
 
-    # Additional reported items (Section 3 & 7 H)
+    # Additional reported items (Section 3, 7 H & 8 C)
     sc['arm_pct60'] = np.where(sc['pct60'].notna(), np.where(sc['pct60'] >= 0.5, 1.0, 0.0), np.nan)
     sc['arm_base'] = np.where(sc['pct_base'].notna(), np.where(sc['pct_base'] >= 0.5, 1.0, 0.0), np.nan)
     sc['arm_oracle'] = np.where(sc['pct_oracle'].notna(), np.where(sc['pct_oracle'] >= 0.5, 1.0, 0.0), np.nan)
     sc['arm_pts'] = np.where(sc['pct_pts'].notna(), np.where(sc['pct_pts'] >= 0.5, 1.0, 0.0), np.nan)
     sc['arm_placebo'] = np.where(sc['pct_placebo'].notna(), np.where(sc['pct_placebo'] >= 0.5, 1.0, 0.0), np.nan)
 
-    placebo_res = stratified_stat(sc, 'usd', arm_col='arm_placebo', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+    placebo_res = jackknife_stat(sc, 'usd', arm_col='arm_placebo')
     day_effect_flag = bool(
         np.isfinite(placebo_res['diff'])
         and np.isfinite(primary['diff'])
@@ -807,10 +1007,16 @@ def run_look(m, meta):
     res = {
         'look_id': look_id,
         'window': WINDOW,
-        'block_L': L,
+        'method': 'jackknife_G20',
         'calibration_passed': cal_passed,
         'verdict': verdict,
         'primary': primary,
+        'primary_sensitivity': {
+            'mbb_5d': primary_mbb_5d,
+            'jk_G25': primary_jk_G25,
+            'jk_shifted_G20_first8': primary_jk_shifted_G20,
+            'max_influence': primary['max_influence'],
+        },
         'mde': {
             'mde_usd': round(mde_usd, 2) if np.isfinite(mde_usd) else None,
             'median_adr20': round(med_adr20, 2),
@@ -819,23 +1025,23 @@ def run_look(m, meta):
             'meets_co025_powered_null': powered_null,
         },
         'raw_arm_means': raw_arm_means,
-        'raw_split': C.diff_ci((big_df['usd'], big_df['sd'], None), (qui_df['usd'], qui_df['sd'], None), block=L),
-        'no_month_strata': stratified_stat(sc, 'usd', stratum_col='stratum_nomonth', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'raw_split': C.diff_ci((big_df['usd'], big_df['sd'], None), (qui_df['usd'], qui_df['sd'], None), block=L_b0),
+        'no_month_strata': jackknife_stat(sc, 'usd', stratum_col='stratum_nomonth'),
         'by_strategy_family': {
-            str(k): stratified_stat(g, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+            str(k): jackknife_stat(g, 'usd')
             for k, g in sc.groupby('strategy_family')
         },
         'by_session': {
-            str(k): stratified_stat(g, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+            str(k): jackknife_stat(g, 'usd')
             for k, g in sc.groupby('session')
         },
         'by_origin': {
-            str(k): stratified_stat(g, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+            str(k): jackknife_stat(g, 'usd')
             for k, g in sc.groupby('origin_status')
         },
         'halves_hr061': {
-            'to_1010': stratified_stat(sc[sc['sd'] <= '2026-10-10'], 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED),
-            'from_1013': stratified_stat(sc[sc['sd'] >= '2026-10-13'], 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+            'to_1010': jackknife_stat(sc[sc['sd'] <= '2026-10-10'], 'usd'),
+            'from_1013': jackknife_stat(sc[sc['sd'] >= '2026-10-13'], 'usd'),
         },
         'pct_hour_terciles': {
             str(k): {'n': int(len(g)), 'mean_usd': float(g['usd'].mean())}
@@ -845,31 +1051,31 @@ def run_look(m, meta):
             'BIG': C.top5_share(big_df, 'usd', date_col='sd'),
             'QUIET': C.top5_share(qui_df, 'usd', date_col='sd'),
         },
-        'usd_per_pt_risk': stratified_stat(sc.dropna(subset=['usd_per_pt']), 'usd_per_pt', block=L, n_boot=C.N_BOOT, seed=C.SEED),
-        'pooled_pct60': stratified_stat(sc, 'usd', arm_col='arm_pct60', block=L, n_boot=C.N_BOOT, seed=C.SEED),
-        'H1_pred_base': stratified_stat(sc, 'usd', arm_col='arm_base', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'usd_per_pt_risk': jackknife_stat(sc.dropna(subset=['usd_per_pt']), 'usd_per_pt'),
+        'pooled_pct60': jackknife_stat(sc, 'usd', arm_col='arm_pct60'),
+        'H1_pred_base': jackknife_stat(sc, 'usd', arm_col='arm_base'),
         'H2_day_placebo': placebo_res,
         'H2_day_effect_flag': day_effect_flag,
-        'H2_within_prev_maj': stratified_stat(sc, 'usd', stratum_col='stratum_prevmaj', block=L, n_boot=C.N_BOOT, seed=C.SEED),
-        'H3_oracle': stratified_stat(sc, 'usd', arm_col='arm_oracle', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'H2_within_prev_maj': jackknife_stat(sc, 'usd', stratum_col='stratum_prevmaj'),
+        'H3_oracle': jackknife_stat(sc, 'usd', arm_col='arm_oracle'),
         'H4_age_terciles': {
-            str(k): stratified_stat(g, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+            str(k): jackknife_stat(g, 'usd')
             for k, g in sc.groupby('age_tercile', observed=False)
         },
-        'H4_age_le_30m': stratified_stat(sc[sc['age_min'] <= 30.0], 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'H4_age_le_30m': jackknife_stat(sc[sc['age_min'] <= 30.0], 'usd'),
         'H5_fill_rate': {
             'BIG': float(big_df['filled_LIVE'].fillna(False).astype(bool).mean()),
             'QUIET': float(qui_df['filled_LIVE'].fillna(False).astype(bool).mean()),
         },
-        'H5_filled_only': stratified_stat(sc[sc['filled_LIVE'].fillna(False).astype(bool)], 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED),
-        'H6_no_guard_exp_fade': stratified_stat(sc[sc['b0_reason'] != 'GUARD_EXPANSION_FADE'], 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'H5_filled_only': jackknife_stat(sc[sc['filled_LIVE'].fillna(False).astype(bool)], 'usd'),
+        'H6_no_guard_exp_fade': jackknife_stat(sc[sc['b0_reason'] != 'GUARD_EXPANSION_FADE'], 'usd'),
         'H6_by_va_ib_regime': {
-            str(k): stratified_stat(g, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+            str(k): jackknife_stat(g, 'usd')
             for k, g in sc.groupby('va_ib_regime')
         },
-        'H7_b0_taken_subset': stratified_stat(sc[sc['b0_reason'].isin(['TAKEN', 'EXEMPT_FROZEN'])], 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'H7_b0_taken_subset': jackknife_stat(sc[sc['b0_reason'].isin(['TAKEN', 'EXEMPT_FROZEN'])], 'usd'),
         'H8_by_month': {
-            str(k): stratified_stat(g, 'usd', block=L, n_boot=C.N_BOOT, seed=C.SEED)
+            str(k): jackknife_stat(g, 'usd')
             for k, g in sc.groupby('month')
         },
         'H8_monthly_mix': {
@@ -880,7 +1086,7 @@ def run_look(m, meta):
             f'{mo}|{sess}': round(float((g['arm'] == 1).mean()), 4)
             for (mo, sess), g in sc.groupby(['month', 'session'])
         },
-        'H9_points_version': stratified_stat(sc, 'usd', arm_col='arm_pts', block=L, n_boot=C.N_BOOT, seed=C.SEED),
+        'H9_points_version': jackknife_stat(sc, 'usd', arm_col='arm_pts'),
         'G_b0_replay_base': b0_base,
         'G_b0_replay_with_rule': b0_rule,
         'G_b0_improves': b0_improves,
