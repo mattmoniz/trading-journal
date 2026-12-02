@@ -28,12 +28,13 @@ OUT = os.path.join(ROOT, 'scratch', 'grind_up')
 T_FROM, T_TO = store.RTH_OPEN_S + 1800, store.RTH_OPEN_S + 5.5 * 3600     # 10:00 .. 15:00 ET (msm sec)
 
 
-def quiet_table(mn, sig):
-    """sigma at each RTH minute vs the median of sigma at the same minute over the prior 20 sessions (causal; at least 10 of them present)."""
+def quiet_table(mn, sig, min_periods=10):
+    """sigma at each RTH minute vs the median of sigma at the same minute over the prior 20 sessions (causal; at least min_periods of them present;
+    min_periods=20 = the original explore / sealed rule, reported by read.py --window history)."""
     x = pd.DataFrame({'date': mn.date.values, 'sec': mn.sec.values, 'sigma': sig})
     x = x[(x.sec >= store.RTH_OPEN_S) & (x.sec < store.RTH_CLOSE_S)]
     pv = x.pivot_table(index='date', columns='sec', values='sigma').sort_index()
-    med = pv.rolling(20, min_periods=10).median().shift(1)        # Amendment 1 (2026-12-01, user go): 10 of 20, not 20 of 20 (a half day blanked the 13:00-15:00 flag for 20 sessions)
+    med = pv.rolling(20, min_periods=min_periods).median().shift(1)        # Amendment 1 (2026-12-01, user go): 10 of 20, not 20 of 20 (a half day blanked the 13:00-15:00 flag for 20 sessions)
     q = (pv < med).where(med.notna())
     return q.stack(future_stack=True).rename('quiet').reset_index()
 

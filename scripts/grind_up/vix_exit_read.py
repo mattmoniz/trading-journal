@@ -34,11 +34,11 @@ EXITS = ['E1_grind_breaks', 'E2_time_1500', 'E3_highs_stop_rising']
 OUT = os.path.join(ROOT, 'scratch', 'grind_up')
 
 
-def vix_flags(dates):
+def vix_flags(dates, since='2022-06-01'):
     """Causal daily VIX-family flags per trade date (opens are the 09:30 prints, known before any 10:00 entry)."""
     from ml_meta_labeling.db import get_connection
     cur = get_connection().cursor()
-    cur.execute("SELECT symbol, trade_date::text, open::float, close::float FROM iv_daily_history WHERE symbol IN ('VIX','VIX9D','VXN','VIX1D','VVIX') AND trade_date >= '2022-06-01' ORDER BY 1, 2")
+    cur.execute("SELECT symbol, trade_date::text, open::float, close::float FROM iv_daily_history WHERE symbol IN ('VIX','VIX9D','VXN','VIX1D','VVIX') AND trade_date >= %s ORDER BY 1, 2", (since,))
     iv = pd.DataFrame(cur.fetchall(), columns=['sym', 'date', 'o', 'c'])
     P = {s: g.set_index('date').sort_index() for s, g in iv.groupby('sym')}
     vix, v9, vxn = P['VIX'], P['VIX9D'], P['VXN']
@@ -203,7 +203,7 @@ def _block_diff(a, ga, b, gb, rng):
             bs.append(a[xa].mean() - b[xb].mean())
     bs = np.array(bs)
     return dict(diff=float(a.mean() - b.mean()), n_yes=int(len(a)), n_no=int(len(b)), ci95=[float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))],
-                p_two=float(2 * min((bs <= 0).mean(), (bs >= 0).mean())))
+                p_two=float(2 * min((bs <= 0).mean(), (bs >= 0).mean())), p_le0=float((bs <= 0).mean()))
 
 
 if __name__ == '__main__':
