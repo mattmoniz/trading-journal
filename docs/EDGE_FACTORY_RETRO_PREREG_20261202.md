@@ -155,3 +155,20 @@ nl30 uses today's end-of-day score (sim_universe 295/410). All confirmed. Adopte
   rising euro = falling dollar = BULL; Arm 12's vote uses F2_6E in DX's place; Arm 17 unchanged otherwise.
 - The USDX spot index exists in Sierra (FX Indexes) but its intraday history depth is unknown; the user chose not to download it, and
   6E's daily returns move close to the inverse of the dollar index (EUR is ~58% of its weight), so USDX would add little. Not used.
+
+## 11. Amendment D: pre-freeze numbers and the last open choices (2026-12-02 ~10:10 EST, J180 merged; no outcomes seen)
+- Coverage gate (J180, counts only; >= 90% needed): RTY screen 2017-09-01..2022-12-31: OPEN_0925 100.00%, OPEN_1755 96.50%, RTH fires
+  99.98%; RTY confirmation 100.00% / 96.43% / 99.98%. 6E screen 99.68% / 95.29% / 99.24%; 6E confirmation 100.00% / 97.25% / 99.29%.
+  DX: 0 of 42 files (not on the feed). RTY and 6E PASS; DX FAILS, 6E substitutes (Amendment C).
+- Family C (arms 18-19) screen window = 2017-09-01..2022-12-31, the same as the RTY arms, so F2_COMPOSITE_X always has all 7 votes
+  (J180 Q2). Family A keeps 2016-10-01..2022-12-31.
+- Simulated universe after the J180 lookahead fixes: 76,470 fires (coil-surge 10 -> 0 excluded; bracket breakout 249 -> 238 with nl30 from
+  the prior 30 sessions; VWAP magnet 1,075 -> 1,086 with the causal vwapStd fallback).
+- Calibration gate (G = 20; 30 cells x 1,000 seeds at N 1,550 and 970, incl. Markov-clustered zeros and ar 0.35): max 63 / 1,000
+  two-sided and 61 / 1,000 one-sided; correlated-null BH FDR 0.072. PASS.
+- MDE (80% power, family alpha 0.10, df 19), in sigma_d units / outcome-free $/day proxy ($100 nominal trade SD x sqrt(30 fires x 0.15
+  disagreement) = $212/day SD; a PROXY, not a measured SD): Family A screen 0.089 sigma_d (~$19/day); Family B screen 0.081 (~$17/day);
+  Family C screen 0.065 sigma_d of the centered asymmetry score. Confirmation with 1 survivor 0.070 (~$15/day), with all m 0.094 (~$20/day).
+  A screen null therefore rules out effects of roughly $20/day or more on this simulated universe, not smaller ones.
+- Run location: the ledgered looks need a clean git tree; main's working tree always carries nightly outputs, so both looks run from a
+  fresh worktree of the FROZEN commit, with read-only data inputs symlinked (no edits to main's files).
