@@ -103,3 +103,26 @@ verbatim by reference, with these decisions on its open questions:
   screen, Look 2 needs the user's explicit go and spendSealedLook() (hr-023). Nothing is spent without it.
 - Its Q1 (VX 2026 contracts VXF26..VXM26 start only ~50 days before expiry, 2026 VX coverage 87%): asked of the user (a re-download
   would restore it); until then the 2026 gap is disclosed and vx_front is decoupled so T1 survives it.
+
+## 10. Amendment B: J183 Hydrogen High NOISE review (2026-12-02 ~12:25 EST; BINDING over sections 4-6 and Amendment A where they conflict; no outcomes seen)
+Report scratch/hydrogen_queue_reports/J183.md, verdict FREEZE-READY WITH THESE FILTERS. The user's concern ("the amount of noise it'll
+create and our ability to filter the noise") was quantified on outcome-free bars: with Amendment A's swings, 29-35% of events are same-side
+repeats inside ordinary grinds (~3.5 RTH + ~8.4 Globex per session) and 25% of RTH T1 non-confirmations rest on VX moves <= 0.04 points.
+Adopted (all decided before any look):
+1. SWING = S4_pb_med: a new swing on a side needs a pullback since that side's last swing of at least the trailing-20-session median 60-min
+   range (causal, hr-003), on top of Amendment A's range filter and the one-per-side-per-hour cooldown. J183 counts (Screen): RTH 4,333
+   swings, 11.4% repeats, T1 NC 684; Globex 9,998, 14.3% repeats, T1 NC 1,280.
+2. VX dead zone: a T1 event counts only when |z_dvx60| > 0.25 (z of the 60-min front-month VX change against its own rolling distribution;
+   removes 39% of RTH / 24% of Globex T1 NC noise ticks). |z| > 0 is a reported sensitivity.
+3. News: events within [-5, +60] minutes of a scheduled CPI, NFP or FOMC decision are excluded (calendar: the stat model's
+   features_bars.load_calendar; unscheduled FOMC kept, flagged).
+4. Family P: T5_VIX9D_lo (NC 7 screen / 2 confirmation) and T5_0DTE_lo (NC 8 / 0) demoted to descriptive; P runs m = 13 arms, T5_0DTE
+   tests the high side only (m = 1). T1 AND T2 together stays a secondary sensitivity.
+Error control (J183 end-to-end pure-null synthetic, real counts and clustering): family false-pass 0.100 at the screen, 0.010 through both
+looks (M = 400; within the designed alpha, cv-120).
+What a real tell would look like (J183 section 5), stated so a pass is not oversold and a null not overread: a +4 to +8 percentage-point
+reversal tilt, about +6 to +15 NQ points per 60-minute event at 2026 volatility, firing ~1-4 times a week; a feature / veto input, never a
+standalone trigger. A clean null rules out RTH 60-min shifts above ~0.04-0.05 ADR20 (~13-24 points) and Globex above ~0.015-0.020 ADR20.
+Audit obligation (hr-034, cv-020): J183's counts came from its own scratch scripts. The build's Claude audit recomputes the swing / NC
+counts of items 1-4 with the build's code and must reproduce J183's Screen counts within 2% (else the difference is explained in writing
+before freeze), and re-runs the pure-null pipeline on the built code.
