@@ -1,6 +1,7 @@
 # DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
 
-Status: DRAFT. Needs the user's OK and an Opus xhigh critique before anything is built or run on outcomes (user, 2026-12-01: "Design all the
+Status: DRAFT v2 (reworked 2026-12-01 evening: Opus xhigh Part B replacement text, `opus_review_v3_build_and_htf.md`, merged with Gemini's
+measured revision `reports/htf_prereg_proposed_revision_2026-12-01.md`). Needs an Opus xhigh check of this merge and the user's OK before anything is built or run on outcomes (user, 2026-12-01: "Design all the
 tests and have Opus extra critique and review them before running the test"). Register row 238, family `stat_htf_direction_20261201`.
 
 User, 2026-12-01: "Can it also consider multiple days on a bigger time frame? It can be four hour timeframe, but consider like how the market
@@ -15,40 +16,88 @@ evidence comes in DAYS, not in the 40-50 overlapping trades a day v3 takes. So i
 
 > **Prior ES reads of this question (Opus v3 result review S4, 2026-12-01):** ES's day-level signal has already been read twice: look 709 (v3 fit with the HTF inputs on ES outcomes, s_raw saved) and look 712 (the UN-demeaned v3 score's hour-cell IC on ES: +0.031, p 0.0015, vs +0.020 demeaned). Any ES result of this test is EXPLORE at best; the judging read must be forward data. To be folded into the rework.
 
-## 1. Decision points (market-driven, no clock cut-off)
+## 0. What changed from DRAFT v1, and why (measured before building, no ES outcome read for this target)
+- Gate on the CENTRED move. In a drifting market, "beats momentum and mean reversion" on the raw move rewards always-long: it passes 46.5 %
+  of zero-edge random walks (Opus) and 30-35 % (Gemini). Centred, the false-pass rates are 0-10.5 % (calibrated).
+- Regularised model plus day weights. v2's 400 trees overfit 240-minute blocks on a null: train R2 +0.31 vs test R2 -0.07 (Gemini).
+  Shallow trees cut that about 5x and doubled out-of-sample IC on planted signals.
+- Honest power. NQ next-day move SD is 0.587 ADR20, SE_HAC20 0.016, 1,799 test days. A fitted model's smallest detectable lean is about
+  +0.08 to +0.10 ADR20 a day. The v1 plants of +0.05 would fail by design (0/5).
+- The plants no longer collide with the baselines. sign(htf_z_vwap20d) is mostly momentum. sign(htf_ret_5d) is exactly minus the
+  reversal baseline.
+- The block grid is anchored at each Sunday 18:00 ET reopen. Counting from the first bar of 2016 meant one missing bar shifted every later
+  block: 0 % parity after a single deletion (Gemini).
+- "Beats simple rules" no longer gates (it answers "does ML beat rules", not the user's question). It becomes a readable rule family.
+- ES is no longer fresh for this question (see the prior-reads note above). The ES look is EXPLORE only, and the judging read is FORWARD.
 
-Every 240 TRADED minutes (4 hours of trading; halts and weekends skipped), counted from the first bar of the data, i.e. rolling 4-hour blocks
-of the market's own time. About 5.75 blocks a session, ~14,600 per root since 2016-10. No session filter.
+## 1. Decision points
+- A block ends every 240 traded 1-minute bars, counted from each Sunday 18:00 ET reopen. Halts and weekends are skipped.
+- The reopen is a market boundary, not a clock cut-off, and has the same status as v3's 18:00 CUSUM reset.
+- Every block of every session is a decision point: about 5.75 a session, and all 23 ET hours are populated. There is no session or
+  time-of-day filter.
 
-## 2. What it predicts
+## 2. Target
+- y = (adjusted close 1,380 traded bars after the block end - adjusted close at the block end) / ADR20 at the block end.
+  - Prices use features_htf.adjusted with measured roll offsets.
+  - A block whose window crosses an unmeasured roll is dropped.
+- Centred target y_c = y - the mean y over the previous 250 sessions, using only blocks whose windows ENDED before this block's end
+  (causal).
+- y_c is the gating target. Raw y is reported. The next 240-bar move is reported only.
 
-The move over the NEXT 4 hours of trading and the next 1,380 traded minutes (one trading day), in ADR20 units, from the block end's close
-(roll-adjusted price, features_htf.adjusted). Primary target: next-day move (the lean). Direction = its sign; size reported.
+## 3. Inputs (frozen by name before any outcome)
+- The 19 htf_* and 6 roll_* inputs.
+- d_week_open, d_month_open, d_pw_high, d_pw_low and adr_regime, roll-masked.
+- The VIX family (prior close) and COT (2023 ION releases at their real CFTC dates; features_v3_fix).
+- All are computed at the block end from bars that start at or before block end - 1 min (cv-118).
+- No intraday flow or tick inputs: those are v3's job.
 
-## 3. Inputs (frozen before any outcome)
+## 4. Scores
+(i) MODEL:
+- LightGBM regression on y with 100 trees, num_leaves 7, min_child_samples 400, reg_lambda 25, learning_rate 0.03 and colsample 0.7.
+- Subsampling is by trading day, with sample weight 1 / (blocks that day).
+- Walk-forward Dec 14 - Dec 13 windows; the first test starts 2019-12-14.
+- Purge: drop training blocks whose target ends at or after the fold start's open (UTC). One-session embargo.
+- s_lean = the prediction minus the mean prediction over the previous 60 sessions (causal).
+- A ridge model on the same standardised inputs (alpha 2000) is reported and never selects.
 
-Only the bigger picture: the 19 htf_* inputs, the 6 roll_* inputs, v2's multi-day inputs (d_week_open, d_month_open, d_pw_high, d_pw_low,
-adr_regime), VIX family and COT (slow by nature). No intraday flow inputs (those are v3's job).
+(ii) RULE FAMILY (fixed signs, no fitting):
+- R1 trend: +sign(htf_ret_20d).
+- R2 short-term reversal: -sign(htf_ret_5d).
+- R3 stretch: -sign(htf_z_vwap20d).
+- R4 structure: sign(htf_hh_hl - htf_lh_ll).
+- R5 coil break: +sign(htf_ret_4h), only on blocks whose htf_range_5d_20d is in the lowest third of its trailing-250-session
+  distribution; otherwise no position.
 
-## 4. Model and baselines
-
-LightGBM regression (v2 settings, 400 trees) on the next-day move, walk-forward folds as v2 / v3 (first test 2019-12-14), purge = drop
-training blocks whose target window reaches the fold start, one-session embargo. Baselines in the same pass (hr-041): (a) 20-day momentum
-(sign of htf_ret_20d), (b) 5-day mean reversion (minus sign of htf_ret_5d), (c) zero (no lean).
-
-## 5. The test
-
-- Unit = the trading day: daily mean of (predicted sign x realised next-day move) over that day's blocks; one-sided 20-day-block bootstrap.
-- Gate A: rank IC of prediction vs realised next-day move (ET-hour-of-block cells), 20-day blocks, p < 0.05.
-- Gate B: the model's daily directional return beats BOTH baselines (a) and (b) (paired, 20-day blocks, p < 0.10 each).
-- PASS = A and B on ES (NQ = description, spent). Freshness stated: ES next-day moves overlap paths already read in v1 / v2 / T-tests
-  (none read this target directly); a PASS earns a forward test only.
-- DRY on NQ first: 10 day-block label shuffles (<= 2 pass) and 5 planted day-level leans of +0.05 ADR20 on sign(htf_ret_5d) and 5 on
-  sign(htf_z_vwap20d) (>= 4 of 5 each must pass). At most 2 rounds.
-- Reported: by year, both halves, the slice table (VIX tercile, weekday, month), decay check; tradable translation = mean next-day move
-  per fire in MNQ dollars after costs if the lean were traded as one position per day.
+## 5. Tests
+The unit is the trading day, with a one-sided 20-trading-day moving-block bootstrap. A score's daily return is the mean over that day's
+blocks of sign(score) x y_c.
+- **PRIMARY (row 238 PASS):** both of the following.
+  - MODEL daily return > 0 at p < 0.10.
+  - Rank IC of s_lean vs y_c > 0 at p < 0.05, in ET-hour-of-block cells with a day-block bootstrap.
+  - Reported, never gating: MODEL vs R1 and vs R2 (paired), always-long, raw-y versions, long share, by year, both halves, the slice table
+    (VIX tercile, weekday, month) and the decay check.
+- **FAMILY (which part of the picture leans):** R1-R5 daily return > 0, Holm over the five at alpha 0.10. Reported with the MODEL result.
+- **Random-walk check first** (synthetic, 20 seeds, drift 0 and +0.032 ADR20/day):
+  - Run always-long, 65 %-long noise, R1-R5 and pure noise through the PRIMARY gates.
+  - Accept if and only if each false-pass rate is <= 10 %.
+- **DRY on NQ** (spent; at most 2 rounds):
+  - 10 shuffles that move 20-day blocks of (y, y_c) together; at most 2 may pass.
+  - 5 plants of +0.10 ADR20/day on sign(htf_ret_5d - 0.25 x htf_ret_20d), which is orthogonal to R1 and R2; at least 4 must pass the PRIMARY.
+  - Reported: 5 plants at +0.08 and at +0.05, and 5 plants on sign(htf_z_vwap20d) at +0.10, judged on Gate A only.
+  - Stated MDE = the smallest plant that passes in at least 4 of 5.
+- **ES look:** kind EXPLORE, tests = 1 (PRIMARY), plus the family counted as 5 reported tests. Family `stat_htf_direction_20261201`.
+  - Prior ES reads of the same paths: looks 709 and 712 (above). An ES PASS therefore earns ONLY the forward shadow, never "confirmed".
+  - NQ results are description only.
+- **Power, said before running:** a FAIL rules out only leans of about 0.08 ADR20/day or more. For scale, about 32 NQ points/day at an
+  ADR20 of 400. Smaller leans cannot be seen with 7 years of test days.
+- **Tradable translation (reported only):** 1 MNQ position per day at REALISTIC and STRESS costs, $2 round trip (hr-005). Sim1 does not
+  hold through the 17:00-18:00 halt without a separate risk approval.
 
 ## 6. Next-step tree
-
-PASS -> NQ + ES forward shadow (no orders), and the lean becomes a candidate INPUT/filter for v3 (tested on forward data only). FAIL ->
-park with the DRY's detectable size (co-025 counts it only if the DRY was accepted).
+- **The judging read is FORWARD.** The NQ + ES forward shadow places no orders and starts after the freeze, whatever the ES look shows.
+  - Counts only, until ONE read at 2 years: the PRIMARY gates on forward days.
+  - Kill: at 100 sessions, if the centred daily return is < -0.05 ADR20.
+- **ES look PASS:** the forward read stays the judge. The lean becomes a candidate INPUT for v3 / v4, tested on forward data only.
+- **FAIL (DRY accepted):** park with the stated MDE ("no lean >= X ADR20/day"); co-025 counts it only if the DRY was accepted.
+- **If a smaller detectable lean is wanted:** the only lever is more days, e.g. a daily-bar version on earlier history. This applies only
+  if such data exists in the user's archive, which must be checked, not assumed.
