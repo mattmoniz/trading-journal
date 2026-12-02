@@ -66,28 +66,43 @@ const bucketOf = (pct) => (pct >= ODTE_ORB_ORDERS.topThirdQuantile ? 'WIDE_RANGE
 async function dayRanges() {
   const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());
   if (_rangesCache.date === today && _rangesCache.val) return _rangesCache.val;
-  const [rr, iv] = await Promise.all([
+  const [rr, iv, on] = await Promise.all([
     query(`SELECT trade_date::text AS d, rth_range::float AS r FROM daily_rth_stats WHERE trade_date < $1 AND rth_range > 0 AND n_bars >= 380 ORDER BY trade_date`, [today]),   // full sessions only (half days distort both the ratio and the 20-day average)
     query(`SELECT trade_date::text AS trade_date, MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) AS vix1d, MAX(CASE WHEN symbol = 'VIX' THEN close::float END) AS vix
            FROM iv_daily_history WHERE symbol IN ('VIX1D', 'VIX') AND trade_date < $1 GROUP BY trade_date
            HAVING MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) > 0 AND MAX(CASE WHEN symbol = 'VIX' THEN close::float END) > 0 ORDER BY trade_date`, [today]),
+    // Globex night before RTH day d = ONH - ONL of d (level_prices; verified 2026-12-02 equal to the 18:00 -> 09:29 bar high / low on 3 dates).
+    // It follows the same prior close as RTH day d, so it takes day d's label; tonight's Globex takes the next-session (odteNext) label.
+    query(`SELECT h.trade_date::text AS d, (h.price - l.price)::float AS r FROM level_prices h
+           JOIN level_prices l ON l.trade_date = h.trade_date AND l.level_name = 'ONL'
+           JOIN daily_rth_stats s ON s.trade_date = h.trade_date AND s.n_bars >= 380
+           WHERE h.level_name = 'ONH' AND h.trade_date < $1 AND h.price > l.price ORDER BY h.trade_date`, [today]),
   ]);
-  const R = rr.rows, IV = iv.rows, ivDates = IV.map((x) => x.trade_date);
-  const ratios = { WIDE_RANGE: [], NORMAL: [], CALM: [] };
-  for (let i = ADR_N; i < R.length; i++) {
-    const d = R[i].d, adr = R.slice(i - ADR_N, i).reduce((a, x) => a + x.r, 0) / ADR_N;
-    let k = ivDates.length - 1; while (k >= 0 && ivDates[k] >= d) k--;          // the prior close known before day d
-    if (k < ODTE_ORB_ORDERS.lookbackIvDays) continue;
-    const f = computeDayFlag(IV.slice(0, k + 1), ivDates[k], ODTE_ORB_ORDERS);
-    if (!f.ok) continue;
-    ratios[bucketOf(f.pct)].push(R[i].r / adr);
-  }
-  const adrNow = R.length >= ADR_N ? R.slice(-ADR_N).reduce((a, x) => a + x.r, 0) / ADR_N : null;
-  const buckets = Object.fromEntries(Object.entries(ratios).map(([b, v]) => [b, {
-    n: v.length, median: q(v, 0.5), p25: q(v, 0.25), p75: q(v, 0.75),
-    medianPts: adrNow != null && v.length ? q(v, 0.5) * adrNow : null, p25Pts: adrNow != null && v.length ? q(v, 0.25) * adrNow : null,
-    p75Pts: adrNow != null && v.length ? q(v, 0.75) * adrNow : null }]));
-  const val = { state: adrNow ? 'OK' : 'NO_DATA', adr20Rth: adrNow, since: R.length ? R[0].d : null, days: Object.values(ratios).reduce((a, v) => a + v.length, 0), buckets };
+  const IV = iv.rows, ivDates = IV.map((x) => x.trade_date);
+  const flagCache = new Map();
+  const bucketForDay = (d) => {                                   // the prior close known before day d -> the same computeDayFlag bucket
+    if (flagCache.has(d)) return flagCache.get(d);
+    let k = ivDates.length - 1; while (k >= 0 && ivDates[k] >= d) k--;
+    const b = k < ODTE_ORB_ORDERS.lookbackIvDays ? null : (() => { const f = computeDayFlag(IV.slice(0, k + 1), ivDates[k], ODTE_ORB_ORDERS); return f.ok ? bucketOf(f.pct) : null; })();
+    flagCache.set(d, b);
+    return b;
+  };
+  const summarize = (R) => {
+    const ratios = { WIDE_RANGE: [], NORMAL: [], CALM: [] };
+    for (let i = ADR_N; i < R.length; i++) {
+      const adr = R.slice(i - ADR_N, i).reduce((a, x) => a + x.r, 0) / ADR_N, b = bucketForDay(R[i].d);
+      if (b) ratios[b].push(R[i].r / adr);
+    }
+    const avgNow = R.length >= ADR_N ? R.slice(-ADR_N).reduce((a, x) => a + x.r, 0) / ADR_N : null;
+    const buckets = Object.fromEntries(Object.entries(ratios).map(([b, v]) => [b, {
+      n: v.length, median: q(v, 0.5), p25: q(v, 0.25), p75: q(v, 0.75),
+      medianPts: avgNow != null && v.length ? q(v, 0.5) * avgNow : null, p25Pts: avgNow != null && v.length ? q(v, 0.25) * avgNow : null,
+      p75Pts: avgNow != null && v.length ? q(v, 0.75) * avgNow : null }]));
+    return { avgNow, since: R.length ? R[0].d : null, days: Object.values(ratios).reduce((a, v) => a + v.length, 0), buckets };
+  };
+  const rth = summarize(rr.rows), gbx = summarize(on.rows);
+  const val = { state: rth.avgNow ? 'OK' : 'NO_DATA', adr20Rth: rth.avgNow, since: rth.since, days: rth.days, buckets: rth.buckets,
+    globex: { state: gbx.avgNow ? 'OK' : 'NO_DATA', avg20: gbx.avgNow, since: gbx.since, days: gbx.days, buckets: gbx.buckets } };
   _rangesCache = { date: today, val };
   return val;
 }

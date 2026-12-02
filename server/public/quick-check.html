@@ -2693,11 +2693,24 @@ function openMoveModal(which) {
       }
     } else if (o.state === 'OK') html += big('<b style="color:' + (COLB[o.label] || 'var(--text)') + '">' + (NAME[o.label] || o.label) + ' day</b> (the points version appears after the next server update).');
     else html += big('Today\'s outlook is not available yet (' + MO_ESC(o.reason || o.state || 'loading') + ').');
-    if (n.state === 'OK' && B[n.label]) html += big('<b>Tomorrow: ' + NAME[n.label] + ' day</b>, about ' + pts(B[n.label].medianPts) + ' pts.');
+    // Tonight's Globex follows TODAY's close, so it takes the next-session label (odteNext); Globex ranges from ONH - ONL history.
+    const G = (R.globex && R.globex.buckets) || {};
+    if (n.state === 'OK' && G[n.label] && G[n.label].medianPts != null) {
+      const g = G[n.label];
+      html += big('<b style="color:' + COLB[n.label] + '">Tonight (Globex): ' + NAME[n.label] + '</b> — expect <b>' + pts(g.medianPts) + ' pts</b> (usually ' + Math.round(g.p25Pts) + '–' + Math.round(g.p75Pts) + ').');
+    } else if (R.globex && R.globex.state === 'OK') {
+      html += big('<b>Tonight (Globex)</b>: its label posts after today\'s close loads (about 5:15 PM ET). Recent Globex nights average ' + pts(R.globex.avg20) + ' pts.');
+    }
+    if (n.state === 'OK' && B[n.label]) html += big('<b>Tomorrow RTH: ' + NAME[n.label] + ' day</b>, about ' + pts(B[n.label].medianPts) + ' pts.');
     if (R.state === 'OK') {
       html += mSection('What each label has meant (RTH range, scaled to today)');
       ['WIDE_RANGE', 'NORMAL', 'CALM'].forEach(k => { const b = B[k]; if (b && b.medianPts != null) html += mRow(NAME[k] + ' day' + (k === o.label ? ' (today)' : ''), pts(b.medianPts) + ' pts · usually ' + Math.round(b.p25Pts) + '–' + Math.round(b.p75Pts), COLB[k]); });
       html += '<div style="font-size:11.5px;color:#94a3b8;margin:4px 0 8px">' + R.days + ' full sessions since ' + MO_ESC(R.since) + ', each as a multiple of its own prior 20-day average, times today\'s 20-day average RTH range (' + Math.round(R.adr20Rth) + ' pts).</div>';
+      if (R.globex && R.globex.state === 'OK') {
+        html += mSection('Globex nights (overnight high to low, 6 PM to 9:29 AM)');
+        ['WIDE_RANGE', 'NORMAL', 'CALM'].forEach(k => { const g = G[k]; if (g && g.medianPts != null) html += mRow(NAME[k] + ' night' + (n.state === 'OK' && k === n.label ? ' (tonight)' : ''), pts(g.medianPts) + ' pts · usually ' + Math.round(g.p25Pts) + '–' + Math.round(g.p75Pts), COLB[k]); });
+        html += '<div style="font-size:11.5px;color:#94a3b8;margin:4px 0 8px">' + R.globex.days + ' nights, scaled to the last 20 nights\' average (' + Math.round(R.globex.avg20) + ' pts).</div>';
+      }
     }
     html += mSection('Use it for');
     html += moPara('How much room a move has and how wide stops should be. It says nothing about direction. On WIDE days the 0DTE breakout setup is armed (' + (o.odteOrbArmedToday ? 'armed today' : 'off today') + ').');
