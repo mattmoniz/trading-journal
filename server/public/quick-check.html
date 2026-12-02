@@ -2645,6 +2645,11 @@ function moveChips(m) {
     const c = o.label === 'WIDE_RANGE' ? 'var(--amber)' : o.label === 'CALM' ? '#38bdf8' : 'var(--dim)';
     out.push(chip('0DTE Day', o.label === 'WIDE_RANGE' ? 'WIDE' : o.label, Math.round((o.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openMoveModal('odte')"));
   } else out.push(chip('0DTE Day', '—', 'pending', 'var(--dim)', 'var(--dim)', "openMoveModal('odte')"));
+  const n = m && m.odteNext;      // next session's outlook from TODAY's close (appears after the nightly ~17:15 ET ingest)
+  if (n && n.state === 'OK') {
+    const c = n.label === 'WIDE_RANGE' ? 'var(--amber)' : n.label === 'CALM' ? '#38bdf8' : 'var(--dim)';
+    out.push(chip('Tomorrow', n.label === 'WIDE_RANGE' ? 'WIDE' : n.label, Math.round((n.pct || 0) * 100) + 'th pct', 'var(--dim)', c, "openMoveModal('odte')"));
+  }
   return out;
 }
 
@@ -2652,7 +2657,7 @@ function moPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#
 
 function openMoveModal(which) {
   const m = lastMove || {};
-  const names = { t5: 'Next 2 hours: move-size forecast', odte: '0DTE day outlook (VIX1D / VIX)' };
+  const names = { t5: 'Next 2 hours: move-size forecast', odte: 'Day outlook: today and next session (VIX1D / VIX)' };
   let html = '<div class="m-head"><span class="m-title" style="color:#a5b4fc">' + names[which] + '</span>' +
     '<button class="m-close" onclick="closeTradeModal()">×</button></div>';
   html += '<div class="m-sub">These forecast how BIG the market is likely to move, not WHICH WAY. Neither is a direction signal, and neither gates or sizes a trade.</div>';
@@ -2690,6 +2695,12 @@ function openMoveModal(which) {
       html += mRow('Based on close', MO_ESC(o.basedOnClose));
       html += mRow('0DTE breakout setup', o.odteOrbArmedToday ? 'ARMED today' : 'off today');
     } else html += mRow('State', 'No VIX1D data yet for close ' + MO_ESC(o.basedOnClose || '?'));
+    const n = m.odteNext || {};
+    html += mSection('Next session');
+    if (n.state === 'OK') {
+      html += mRow('Outlook', n.label === 'WIDE_RANGE' ? 'Wide-range day' : n.label === 'CALM' ? 'Calm day' : 'Normal day', n.label === 'WIDE_RANGE' ? 'var(--amber)' : n.label === 'CALM' ? '#38bdf8' : 'var(--text)');
+      html += mRow('VIX1D / VIX at today\'s close', n.ratio != null ? n.ratio.toFixed(3) + ' · ' + Math.round((n.pct || 0) * 100) + 'th pct' : '—');
+    } else html += mRow('Status', 'Appears after today\'s close is loaded (nightly, about 5:15 PM ET)');
     html += mSection('What it is');
     html += moPara('VIX1D prices volatility for just the next trading day (0DTE options); VIX prices the next 30 days. When the ratio is high, traders are paying up for <i>today\'s</i> move specifically. WIDE = top third of its last 60 days, CALM = bottom third. It is read once from the prior close, so it is the whole-day backdrop the 2-hour forecast moves around.');
     html += mSection('What our research shows');

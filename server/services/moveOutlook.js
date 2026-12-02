@@ -7,11 +7,15 @@
 //         scratch/stat_model/v3/live/NQ_t5a_live.json at every CUSUM decision point; this file only reads it and marks it STALE when old.
 //   odte  getDayOutlook() (odteOrbOrders.js): prior-close VIX1D / VIX percentile over 60 days, register row 163 CONFIRMED range-only; it
 //         arms the 0DTE breakout setup.
+//   odteNext the SAME computeDayFlag on TODAY's close = the outlook for the next session; present once the nightly CBOE ingest
+//         (scripts/msm/nightly.sh, ~17:15 ET) has today's VIX1D / VIX close, else state PENDING.
+// GARCH (the VOL chip) is deliberately NOT here: tested, it does not reliably predict the next day's move (volatilityRegime.js header).
 // Cached 30 s with an in-flight promise (cv-044 / cv-097); every part fails soft with a reason.
 import fs from 'fs/promises';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { getDayOutlook } from './odteOrbOrders.js';
+import { query } from '../db.js';
+import { getDayOutlook, computeDayFlag, ODTE_ORB_ORDERS } from './odteOrbOrders.js';
 
 const TTL_MS = 30 * 1000;
 const T5_STALE_MS = 5 * 60 * 1000;               // the scorer rewrites the file every minute; 5 missed minutes = STALE
@@ -33,6 +37,22 @@ async function t5Live(now) {
   return d;
 }
 
+async function odteNext() {
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/New_York' }).format(new Date());   // cv-073: ET trading date
+  const iv = await query(
+    `SELECT trade_date::text AS trade_date,
+            MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) AS vix1d,
+            MAX(CASE WHEN symbol = 'VIX' THEN close::float END) AS vix
+     FROM iv_daily_history WHERE symbol IN ('VIX1D', 'VIX') AND trade_date <= $1
+     GROUP BY trade_date
+     HAVING MAX(CASE WHEN symbol = 'VIX1D' THEN close::float END) > 0 AND MAX(CASE WHEN symbol = 'VIX' THEN close::float END) > 0
+     ORDER BY trade_date DESC LIMIT $2`, [today, ODTE_ORB_ORDERS.lookbackIvDays + 1]);
+  const f = computeDayFlag(iv.rows, today, ODTE_ORB_ORDERS);
+  if (!f.ok) return { state: 'PENDING', basedOnClose: today, reason: "today's VIX1D / VIX close is not ingested yet (nightly, ~17:15 ET)" };
+  const label = f.pct >= ODTE_ORB_ORDERS.topThirdQuantile ? 'WIDE_RANGE' : (f.pct < 1 / 3 ? 'CALM' : 'NORMAL');   // same cut as getDayOutlook
+  return { state: 'OK', basedOnClose: today, label, pct: f.pct, ratio: f.ratio };
+}
+
 function safe(p, label) {
   return p.catch((e) => ({ state: 'ERROR', reason: `${label}: ${e.message}` }));
 }
@@ -41,8 +61,8 @@ export async function getMoveOutlook(now = Date.now()) {
   if (_cache && now - _cacheAt < TTL_MS) return _cache;
   if (_inflight) return _inflight;
   const p = (async () => {
-    const [t5, odte] = await Promise.all([safe(t5Live(now), 't5'), safe(getDayOutlook(), 'odte')]);
-    const out = { generatedAt: new Date(now).toISOString(), t5, odte };
+    const [t5, odte, next] = await Promise.all([safe(t5Live(now), 't5'), safe(getDayOutlook(), 'odte'), safe(odteNext(), 'odteNext')]);
+    const out = { generatedAt: new Date(now).toISOString(), t5, odte, odteNext: next };
     _cache = out;
     _cacheAt = now;
     return out;
