@@ -1,6 +1,6 @@
 # Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical test (register row 241)
 
-Status: FROZEN 2026-12-02 04:09 EST (user go 2026-12-02 "Lets do 1 design it and get it reviewed and have hydrogen build it"; Opus xhigh critique `opus_critique_row241.md`: freeze with amendments; section 7 A-K is BINDING and supersedes sections 1-6 where they conflict). No setup dollar has been read against the forecast. Family `setup_size_forecast_20261202`. Nothing here places an order. Append only from here.
+Status: FROZEN 2026-12-02 04:09 EST (user go 2026-12-02 "Lets do 1 design it and get it reviewed and have hydrogen build it"; Opus xhigh critique `opus_critique_row241.md`: freeze with amendments; section 7 A-K is BINDING and supersedes sections 1-6 where they conflict; section 8 (inference: delete-a-block jackknife, after the failed 7 F calibration, look 765) is BINDING and supersedes 7 D's bootstrap and 7 F). No setup dollar has been read against the forecast. Family `setup_size_forecast_20261202`. Nothing here places an order. Append only from here.
 
 ## Why
 - The user asked for this on 2026-12-02: "Lets do 1 design it and get it reviewed and have hydrogen build it".
@@ -158,3 +158,65 @@ J. Forward parity. Any forward confirmation uses this section's definition exact
 K. Ledger. F logs tests = 0 and reads no real dollars. The look logs tests = 1 (family setup_size_forecast_20261202, this prereg) BEFORE
    any dollar is read. One look; no re-cut.
 
+
+## 8. Inference amendment (Opus xhigh, 2026-12-02, `opus_row241_calibration_fix.md`; BINDING; supersedes 7 D's bootstrap and all of 7 F
+## wherever they conflict; written after the synthetic calibration (look 765, tests = 0) and BEFORE any real setup dollar was read)
+
+Why: the 7 F calibration (look 765) failed for every block length: 14-33 rejections of 200 at nominal 0.05, rising with L. Claude
+reproduced it exactly (18 / 200 in the phi 0 / share 0.02 / L 5 cell), so it is not a code bug. Cause: with day-level labels, a stratum's
+BIG and QUIET arms sit on few sessions (month strata: median 2 sessions per arm; 61 % of the weight in strata with an arm on <= 3
+sessions). Resampling or clustering by session cannot see the fire-level noise inside such an arm, so the variance is understated. A
+session-clustered sandwich fails the same way. Dropping month does not fix it (the no-month MBB rejects ~10 %).
+
+A. Point estimate unchanged: the 7 D statistic (setup_type x direction x session x calendar month strata, harmonic weights, strata missing
+   an arm dropped).
+
+B. Variance and p (replace 7 D's moving-block bootstrap):
+   - delete-a-block jackknife. Sort the sessions (eff_session_date) of the scored, non-blind fires; split them with numpy.array_split into
+     G = 20 contiguous blocks.
+   - For each g, T_-g = the 7 D statistic recomputed on the fires outside block g (weights recomputed, strata missing an arm dropped).
+   - V = (G - 1) / G x sum_g (T_-g - mean(T_-g))^2; SE = sqrt(V); t = T / SE; two-sided p = 2 x P(t_19 > |t|).
+   - 95 % CI = T +- t_0.975,19 x SE.
+   - PASS (SEPARATES, 7 G) iff p < 0.05.
+   - If any T_-g is undefined, or SE = 0: NOT SHOWN (fail closed).
+   - MDE (7 H 10, 7 I) = (t_0.975,19 + t_0.80,19) x SE = 2.954 x SE, in $ and in ADR20 units.
+
+C. Every stratified figure in sections 3 and 7 H uses B, with G = min(20, floor(sessions / 5)). If that G < 8 (e.g. one month), report the
+   point estimate and SE only, labelled "uncalibrated, no p". The 7 G combined B0 replay is a daily P&L series without strata; its 5-day
+   moving-block bootstrap stays.
+   Reported beside the PRIMARY, never gating:
+   - the frozen 5-day MBB p, labelled "miscalibrated, look 765";
+   - the jackknife with G = 25 and with the boundary-shifted G = 20 partition (first block = 8 sessions);
+   - max |T_-g - T| / SE (the influence of one block).
+
+D. Calibration (replaces 7 F's acceptance rule and its fallback):
+   - --calibrate runs the 7 F synthetic DGP (9 cells: phi in {0, 0.5, 0.8} x share in {0.02, 0.05, 0.10}, t(4) noise) plus 3 stress
+     cells:
+     - heteroskedastic strata: noise x exp(0.7 z_s) per stratum, phi 0.5, share 0.05;
+     - a stratum x session effect with 0.10 of var(y), on top of phi 0.5, share 0.05;
+     - the day effect sign-flipped for CONTINUATION fires, phi 0.8, share 0.10.
+   - 1,000 FRESH seeds per cell: grid cell seed = 3,000,000 + J171's seed formula (phi x 100 x 10,000 + share x 1,000 x 1,000 + s);
+     stress cell k in {1, 2, 3} seed = 4,000,000 + 10,000 x k + s; s = 0..999. These are not the seeds of look 765 or of Claude's
+     validation. They run on the real labels, strata and sessions; no real dollar is read; logged tests = 0.
+   - ACCEPT iff every one of the 12 cells rejects <= 66 of 1,000 at two-sided 0.05 (binomial 99 % bound, cv-120).
+   - Reported only: cells below 30 / 1,000 (conservative), and power at delta in {0.05, 0.10, 0.15} x sd(y) in the phi 0.5, share 0.05 cell.
+   - Before --calibrate, --test must reproduce Claude's reference values (T, SE_JK, p for sim_y(0.5, 0.05, seeds 550000-550002) on the
+     9,276-fire / 101-session / 886-stratum population) to 1e-8. If the population differs, stop and report.
+   - If D does not ACCEPT: no look. The row parks as "inference not calibrated" with the synthetic table. No further method is tried on
+     this window.
+
+E. 7 F's "the look runs with L = 20 and cannot PASS" is withdrawn. The block-length choice is void.
+
+F. Power restated (supersedes 7 I's range). At a true size of ~4.5 %, synthetic power is 0.16 / 0.47 / 0.81 at 0.05 / 0.10 / 0.15 sd of
+   per-fire dollars. With the T4 anchor (~$135 per-fire SD), the MDE at 80 % is about $20 per fire. A FAIL is a co-025 powered null only
+   under 7 I's rule (it will not be: ~$20 > ~$14).
+
+G. Record: no real setup dollar has been read in family setup_size_forecast_20261202. Looks 765 and the D calibration are tests = 0 on
+   synthetic outcomes. The look stays ONE look, tests = 1, logged before any dollar.
+
+Reference values for 8 D (Opus, on J171's scored population: 9,276 fires, 101 sessions, 886 month strata; J171 sim_y(phi 0.5, share 0.05, seed);
+np.array_split blocks of 101 sessions into 20 = [6, 5 x 19]):
+| seed | T | SE_JK | p |
+| 550000 | 0.0815129064 | 0.0852870194 | 0.3512029048 |
+| 550001 | 0.0502146587 | 0.0809210497 | 0.5422756059 |
+| 550002 | 0.0028292069 | 0.0657773819 | 0.9661408947 |
