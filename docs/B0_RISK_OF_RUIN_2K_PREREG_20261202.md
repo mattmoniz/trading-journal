@@ -1,50 +1,71 @@
-# How long does a $2,000 account survive B0, and which simple risk rule helps most? (register row 243)
+# Passing a $2,000-trailing evaluation with B0: which simple risk rule gives the best pass odds? (register row 243)
 
-Status: **DRAFT 2026-12-02**. Needs an Opus xhigh critique before it is frozen. The user gave the go on 2026-12-02 ("Both"). Family
-`b0_risk_of_ruin_2k_20261202`. Nothing here changes Sim1. A chosen rule needs hr-031, hr-073 and the user's go before any live use.
+Status: **DRAFT v2, 2026-12-02**. v1 was redesigned after the Opus xhigh critique (`opus_critique_rows242_243.md`) and Hydrogen High J173. It needs
+a Hydrogen High critique before it is frozen. The user gave the go on 2026-12-02 ("Both"). Family `b0_risk_of_ruin_2k_20261202`. Nothing
+here changes Sim1. A chosen rule needs a forward paper arm, then hr-031, hr-073 and the user's go.
 
-## Why
-- B0 (today's Sim1 rules replayed by the card's engine) over 2026-07-09..12-01: -$1,303 over 805 trades, max drawdown -$10,048.
-- A $2k end-of-day trailing loss rule (the user's prop rules, memory reference_prop_account_rules_20261102: $2k EOD trailing loss from
-  the start, $3k target) would have been breached on 2026-08-17.
-- Risk per trade: median $98, p90 $335, p99 $802. Trades risking more than $400 netted +$3,205, so a per-trade risk cap alone cuts
-  profit.
-- With an edge near zero, a risk rule cannot create profit; it can only change how long the account survives and how deep the holes are.
-  This test measures that honestly.
-- The account can only trade 1 MNQ or nothing (cv-064). Every rule is therefore a STAND-DOWN, never a smaller size.
+## Facts that shape the design
+**The evaluation's rules** (memory reference_prop_account_rules_20261102):
+- $3,000 target.
+- The floor = best END-OF-DAY balance minus $2,000. It is fixed during the day, and ANY intraday dip below it busts, open P&L included.
+- It stops trailing at +$3,000.
+- No daily loss limit. One-time fee, no deadline.
+- More than one micro may be open at once (user, 2026-12-02: "up to 30/40 micros").
+- So the objective is **P(pass)**, i.e. expected fees per pass = 1 / P(pass). It is not survival over a fixed horizon.
 
-## 1. Candidate rules (fixed now; each one at a time on top of B0; reused engine, hr-022 / hr-073)
-- **R0:** B0 as is (current $1k intraday DLL).
-- **R1:** tighter intraday daily loss limit: $400.
-- **R2:** tighter intraday daily loss limit: $250.
-- **R3:** per-trade risk cap: skip a fire whose initial risk (entry to stop) is above $400.
-- **R4:** equity drawdown throttle.
-  - The account stands down for the rest of the week once its EOD equity is $1,000 below its running peak.
-  - It resumes at the next week's open.
-- **R5:** max 4 taken trades per day.
+**B0**, with the card corrected on 2026-12-02 (J174, Sim1 refusals mirrored), 2026-07-09..12-01:
+- today's-rules line: +$4,181 over 575 trades, max EOD drawdown -$6,358;
+- as-of line: -$2,480 over 775 trades, drawdown -$9,886.
+- Both breach a $2k EOD trailing floor in August.
+- The window mean is known only to about +-$60 a day, so the edge is uncertain. Results are shown with the edge as is AND with the edge
+  removed (demeaned).
 
-## 2. Method: risk of ruin by resampling days (not the one realised path)
-- **Resampling:** stationary block bootstrap of trading DAYS from the window, mean block length 5 sessions, 5,000 paths of 60 trading
-  days each.
-  - Each day carries its full intraday sequence of B0 candidate fires and their outcomes, so path-dependent rules (DLL, throttle) are
-    re-applied on every path.
-  - The 2026-11-25+ forward days are included; blind streams are excluded upstream.
-- **Per rule, reported:**
-  - P(breach): the $2k EOD trailing loss is hit within 60 days;
-  - P(target): +$3k is reached before a breach;
-  - median days to breach;
-  - expected 60-day P&L with its 90 % interval;
-  - median max drawdown;
-  - trades per day.
-- **Choice rule (fixed now):** the rule with the LOWEST P(breach), among rules whose expected 60-day P&L is not below R0's by more than
-  one bootstrap SE.
-  - If none beats R0's P(breach) by at least 0.05 (absolute), the answer is "no simple rule materially changes survival".
-- **Honesty:** the window is the same one that was read; this is a risk description, not an edge test. The chosen rule is then followed
-  FORWARD as a paper arm (as row 242), counts only, before any live proposal.
+**What a rule can do:** with an edge near zero, a rule cannot create profit. It changes the pass odds by shaping volatility relative to the
+floor (memory, 11-02 simulation: no stop 20 %, a cushion-scaled stop about 36 %). Trading less at random leaves P(pass) unchanged.
 
-## 3. Build (Hydrogen)
-- A script that reuses unified_account.build and j146 run_live_like_book, and implements R1-R5 as stand-down masks or day gates inside
-  the engine.
-- Identity: R0 reproduces the card's B0 path exactly.
-- A unit test of each rule on a synthetic day.
-- The bootstrap and the table above, written to scratch/fire_sim/risk_of_ruin_2k.json.
+## 1. Baselines and per-day trade sequences (engine-exact)
+- For each baseline (today's-rules line and as-of line) and each IN-ENGINE rule, the card's live-like engine
+  (unified_account.build / j146 run_live_like_book, hr-022 / hr-073) is run ONCE over the window.
+- Each session gives an ordered list of taken trades with:
+  - net $ (LIVE fills, $2 round trip);
+  - planned risk $ (entry to stop);
+  - side;
+  - entry / exit times;
+  - the trade's MAE $.
+- In-engine rules (day-local, so re-running the engine is exact; the day switch is untouched, as live):
+  - **E1:** an intraday daily loss limit of $400 replaces the $1k DLL;
+  - **E2:** the same at $250.
+
+## 2. The race (path-dependent, reuses and extends scripts/lib/pass_race.race_intraday)
+- **Sessions:** drawn by a STATIONARY BLOCK bootstrap (mean block 5 sessions) instead of iid days. This is the extension, behind a
+  parameter: the iid output stays byte-identical.
+- **Paths:** 20,000; horizon 1,500 sessions; common random numbers across rules.
+- **Intraday breach, two bounds, both reported:**
+  - (a) realized only: the balance after each closed trade vs the floor (race_intraday as is);
+  - (b) open-P&L bound: at each trade's worst point, the realized balance plus the SUM of the MAEs of all trades open at that moment
+    (conservative when positions overlap).
+  - The primary is (b) (the rule counts open P&L); (a) is reported.
+- **Account-level rules** (need the path's cushion; applied on the path):
+  - **P1:** day stop: no new entry once the day's realized loss is >= 0.25 x the cushion at the day's start (race_intraday 'day_stop');
+  - **P2:** risk cap: skip a trade whose planned risk is > 0.15 x the current cushion (race_intraday 'risk_cap');
+  - **P3:** cushion stand-down: no new entry while the cushion is < $600.
+- **The rule set:** R0 (none), E1, E2, P1, P2, P3, each alone. Six rules x two baselines x two edges (as is, demeaned).
+
+## 3. What is reported and how a rule is chosen (fixed now)
+- **Per cell:** P(pass), P(bust), P(unresolved at 1,500), fees per pass, median sessions to finish, trades per day.
+- **Uncertainty:** an outer bootstrap of the window mean (200 draws) gives a 90 % interval for P(pass).
+- **Choice:** the rule with the highest P(pass) under bound (b) in BOTH edge cases (as is AND demeaned), on the as-of baseline. The as-of
+  line is the honest one, because today's-rules carries hindsight.
+  - A rule is RECOMMENDED only if its P(pass) beats R0's by >= 0.05 (absolute) in both edge cases.
+  - Otherwise the answer is "no simple rule materially improves the pass odds", reported with every number.
+  - If the ranking differs between the edge cases, the answer is "it depends on the edge", with both shown.
+- **Honesty:** the window is the one already read. This is a risk description; the recommended rule is then followed FORWARD as a paper arm
+  before any live proposal.
+
+## 4. Build (Hydrogen)
+- Extend pass_race.race_intraday:
+  - add the block bootstrap option and the open-P&L bound (b) with overlapping positions;
+  - prove that the iid / realized output is byte-identical to today's.
+- Export per-day trade sequences for each baseline and in-engine rule from the card engine. The R0 identity reproduces the card's taken set
+  and P&L exactly.
+- Write scratch/fire_sim/risk_of_ruin_2k.json and a short table.
