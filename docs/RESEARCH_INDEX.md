@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-302 documents · 655 looks since 2026-10-25 · 1715 claims since 2026-10-25
+303 documents · 657 looks since 2026-10-25 · 1715 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (32 trading days, 2026-10-25..2026-12-01). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$0.92/day, day-blocked 95% CI [-$401.36, +$353.50], halves +$23.94 / -$2
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (33 trading days, 2026-10-25..2026-12-02). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$45.68/day, day-blocked 95% CI [-$404.57, +$300.89], halves +$23.94 / -$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1625,6 +1625,11 @@ Pre-registration (EXPLORE; written 2026-11-30 before any cue outcome is read): t
 - Looks (1): #654 trade_flow_cue_20261130 (EXPLORE, 2 tests, 2026-11-30)
 - Claims: none recorded against this doc
 
+## SETUP_FIRES_V3_T5A_TAG_PREREG_20261201
+Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (register row 240)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
 - Looks (1): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01)
@@ -1806,3 +1811,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #673 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #674 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #700 2026-12-01 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #714 2026-12-01 `stat_edge_model_v3_20261201` (EXPLORE, 0 tests) prereg: exploratory_nq_only; script: scratch/v3_review_20261201/nq_scale_and_runner_test.py; claim: none
+- #715 2026-12-01 `stat_edge_model_v3_20261201` (EXPLORE, 0 tests) prereg: exploratory_nq_only; script: scratch/v3_review_20261201/liquidity_pull_v3_t5a_test.py; claim: none
