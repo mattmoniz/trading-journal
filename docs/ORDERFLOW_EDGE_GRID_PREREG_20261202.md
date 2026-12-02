@@ -1,7 +1,7 @@
 # Edge Factory grid on the user's ORDER-FLOW setups, 10 years: pre-registration (row 248)
 
-Status: DRAFT, AMENDED after J188 (Hydrogen High critique, READY TO BUILD after amendments; all adopted 2026-12-02, section 11). Open:
-choice A (the sealed-year confirmation) needs the user's go. No outcome of any tell / vacuum / turn fire before 2023 has ever been read.
+Status: DRAFT, AMENDED after J188 (Hydrogen High critique, READY TO BUILD after amendments; all adopted 2026-12-02, section 11). Choice A
+decided by the user 2026-12-02: spend the sealed year for the confirmation. No outcome of any tell / vacuum / turn fire before 2023 has ever been read.
 Date: 2026-12-02
 Family: orderflow_edge_grid_20261202
 User (2026-12-02): "rebuild the user's setups over years of history to test ride / stop rules on them" (J184 scoping), "a one-month regime
@@ -129,11 +129,11 @@ df 7, family alpha 0.10): screen N 1,523, m 12: 0.103 sigma_d = ~$7 / day (F1 SD
    and refuses without this file's FROZEN status line, --i-am-claude and a clean worktree of the frozen commit.
 6. Claude audit + Hydrogen High review-only of the build and this file before freeze (Opus extra on hold, user 2026-12-02).
 
-## 9. Choices (A open for the user; B and C decided)
-A. Confirmation window. RECOMMENDED (Claude and J188): STRICT, the sealed 2025-05-17..2026-06-14, never read for tell / vacuum / turn:
+## 9. Choices (all decided)
+A. DECIDED BY THE USER 2026-12-02 ("Yes spend it"): STRICT, the sealed 2025-05-17..2026-06-14, never read for tell / vacuum / turn:
    spendSealedLook() with the user's go, its bars built inside the spend and only if look 1 has survivors; the unsealed 2023-01..2025-05-16
-   + 2026-06-15..2026-11-30 (N 710) reported descriptively beside it, labelled "historically proven on read data". If the user declines the
-   sealed spend, the read-data window is the confirmation and every result carries that label.
+   + 2026-06-15..2026-11-30 (N 710) reported descriptively beside it, labelled "historically proven on read data". The go covers this
+   row's ONE confirmation look only (spent only if look 1 has survivors); it does not cover any other study's use of the sealed year.
 B. DECIDED: the screen starts 2017-01-01 for every family (the 67 V1 tell fires of 2016 are warm-up; F1 cannot stop anything before its
    40-session warm-up, so 2016 would only add zero-difference days).
 C. DECIDED: VAC|*|GBX stays IN the primary universe as the raw taken candidates (20% of the screen universe and the only frequent Globex
