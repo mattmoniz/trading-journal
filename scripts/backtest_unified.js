@@ -1497,6 +1497,9 @@ export {
   // so scripts/backtest_vwap_magnet_scaleout_test.mjs can reuse the real, canonical trigger/
   // exit logic instead of reimplementing it.
   detectVwapMagnetScaleOut,
+  // Exported 2026-12-02 (Edge Factory J178, hr-022) so the 10-year simulated setup universe
+  // reuses ALL real backtest_unified.js detectors and level/VA helpers without reimplementation.
+  detectCoilSurge, detectRsiDiv, computeVA, RTH_START, RTH_END,
 };
 
 import { fileURLToPath } from 'url';

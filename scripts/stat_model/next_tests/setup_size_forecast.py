@@ -27,7 +27,11 @@ from scipy import stats as scipy_stats
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
+_LIB_DIR = os.path.abspath(os.path.join(HERE, '..', '..', 'lib'))
+if _LIB_DIR not in sys.path:
+    sys.path.insert(0, _LIB_DIR)
 import common as C  # noqa: E402
+import jackknife as JK  # noqa: E402
 import t4_judge as T4  # noqa: E402
 
 PREREG_REL = 'docs/SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202.md'
@@ -45,7 +49,7 @@ CALIB_MAX_REJ = 66
 CALIB_PHIS = (0.0, 0.5, 0.8)
 CALIB_SHARES = (0.02, 0.05, 0.10)
 POWER_DELTAS = (0.05, 0.10, 0.15)
-JK_G = 20
+JK_G = JK.JK_G
 
 OPUS_JK_REF = {
     550000: (0.0815129064, 0.0852870194, 0.3512029048),
@@ -402,12 +406,7 @@ def stratified_stat(df, val_col, arm_col='arm', stratum_col='stratum', day_col='
 
 def _jackknife_blocks(n_days, G, first_block_len=None):
     """Split sorted session indices 0..n_days-1 into G contiguous blocks."""
-    idx = np.arange(n_days)
-    if first_block_len is not None:
-        if first_block_len <= 0 or first_block_len >= n_days or G < 2:
-            raise ValueError(f'Invalid first_block_len={first_block_len} for n_days={n_days}, G={G}')
-        return [idx[:first_block_len]] + np.array_split(idx[first_block_len:], G - 1)
-    return np.array_split(idx, G)
+    return JK.jackknife_blocks(n_days, G, first_block_len=first_block_len)
 
 
 def jackknife_stat(df, val_col, arm_col='arm', stratum_col='stratum', day_col='sd', G=JK_G, adaptive_G=True, first_block_len=None):
@@ -489,34 +488,12 @@ def jackknife_stat(df, val_col, arm_col='arm', stratum_col='stratum', day_col='s
             max_influence=np.nan, G=int(G_eff), df=int(G_eff - 1), status='NOT_SHOWN', **base_meta,
         )
 
-    T_mean = float(np.mean(T_loo))
-    V = ((G_eff - 1.0) / G_eff) * float(np.sum((T_loo - T_mean) ** 2))
-    se = float(np.sqrt(V))
-    if not np.isfinite(se) or se == 0.0:
-        return dict(
-            diff=np.nan, se=np.nan, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
-            max_influence=np.nan, G=int(G_eff), df=int(G_eff - 1), status='NOT_SHOWN', **base_meta,
-        )
-
-    if G_eff < 8:
-        return dict(
-            diff=obs, se=se, t=np.nan, p=np.nan, lo95=np.nan, hi95=np.nan, mde=np.nan,
-            max_influence=float(np.max(np.abs(T_loo - obs)) / se),
-            G=int(G_eff), df=int(G_eff - 1), status='uncalibrated, no p', **base_meta,
-        )
-
-    df_t = G_eff - 1
-    t_stat = obs / se
-    p = float(2.0 * scipy_stats.t.sf(abs(t_stat), df=df_t))
-    t_crit = float(scipy_stats.t.ppf(0.975, df=df_t))
-    t_80 = float(scipy_stats.t.ppf(0.80, df=df_t))
-    lo95 = obs - t_crit * se
-    hi95 = obs + t_crit * se
-    mde = (t_crit + t_80) * se
-    max_inf = float(np.max(np.abs(T_loo - obs)) / se)
+    core = JK.jackknife_from_loo(obs, T_loo, G_eff, require_min_g=8)
     return dict(
-        diff=obs, se=se, t=t_stat, p=p, lo95=lo95, hi95=hi95, mde=mde,
-        max_influence=max_inf, G=int(G_eff), df=int(df_t), status='OK', **base_meta,
+        diff=core['diff'], se=core['se'], t=core['t'], p=core['p'],
+        lo95=core['lo95'], hi95=core['hi95'], mde=core['mde'],
+        max_influence=core['max_influence'], G=core['G'], df=core['df'],
+        status=core['status'], **base_meta,
     )
 
 
