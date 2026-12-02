@@ -2367,6 +2367,7 @@ def main():
     ap.add_argument('--coverage-gate', action='store_true', help='Counts-only RTY/DX/6E coverage gate table')
     ap.add_argument('--calibrate-orderflow', action='store_true', help='Section 6 G=8 calibration gate (N in {1523,710,265}, p0<=0.85)')
     ap.add_argument('--run-screen', action='store_true', help='One-shot Look 1 with BH families')
+    ap.add_argument('--pipeline-check', action='store_true', help='orderflow: the full screen code path on the ALREADY-READ 2023-03-07..2025-05-16 window (0-test look, cv-111)')
     ap.add_argument('--run-confirm', action='store_true', help='One-shot Look 2 on --survivors only')
     ap.add_argument('--synthetic-check', action='store_true', help='End-to-end synthetic check (zero ledger writes)')
     ap.add_argument('--prereg', default=None, help='Path to frozen prereg markdown')
@@ -2411,8 +2412,51 @@ def main():
         return
 
     if a.universe == 'orderflow':
+        if a.pipeline_check:
+            # cv-111 (prereg section 8 item 4): the screen code path end to end on read data, before freeze. Fires ONLY from this window
+            # (F1 cold-starts here), so no 2017-2022 screen outcome is touched; F2 market state is built from 2022-06 for warm-up.
+            if not a.i_am_claude:
+                raise RuntimeError('Refusing --pipeline-check without --i-am-claude')
+            p0, p1 = '2023-03-07', '2025-05-16'
+            arms = [dict(x, screen_start=p0) for x in orderflow_grid_arms()]
+            st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+            st_nq_p = st_nq[pd.DatetimeIndex(st_nq['trade_date']).strftime('%Y-%m-%d') <= p1]
+            f2_p = F2.build_f2_state(start_date='2022-06-01', end_date=p1, st_nq=st_nq_p, rty_bars=rty_bars, dx_bars=dx_bars,
+                                     e6_bars=e6_bars, fx_mode='6E')
+            f2_tgt = F2.compute_f2_targets(st_nq_p, f2_p)
+            fires_raw, _ = OU.load_orderflow_candidates(start_date=p0, end_date=p1, exclude_sealed=True)
+            man, _ = OU.load_manifest()
+            lc_days = sorted(man.loc[man['live_comparable'], 'date'].tolist())
+            out_p = a.out or os.path.join(WORK_DIR, 'orderflow_pipeline_check.json')
+            _assert_worktree_path(out_p)
+            look_id = _ledger_log_look(dict(family=ORDERFLOW_LOOK_FAMILY, dataWindow=f'{p0}..{p1} (already read; pipeline check)', kind='EXPLORE',
+                                            tests=0, label='Order-flow grid: screen code path on the already-read 2023-03..2025-05 window before freeze (cv-111), no new test',
+                                            script='scripts/edge_factory/retro.py', prereg=os.path.relpath(a.prereg, ROOT)))
+            fires = OU.attach_real_outcomes(fires_raw, look_logged=True, allow_sealed=False)
+            res = run_screen(fires, f2_p, f2_tgt, st_nq=st_nq_p, arms=arms, universe='orderflow', screen_start=p0, screen_end=p1,
+                             all_days_override=lc_days)
+            res['look'] = {'look_id': look_id, 'pipeline_check': True}
+            os.makedirs(os.path.dirname(out_p), exist_ok=True)
+            with open(out_p, 'w', encoding='utf-8') as fh:
+                json.dump(res, fh, indent=2, default=float)
+            print(format_side_by_side_table(res['rows']))
+            print(f'orderflow --pipeline-check complete (look {look_id}) -> {out_p}')
+            return
         if a.run_screen:
             arms = orderflow_grid_arms()
+            st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
+            st_nq_scr = st_nq[pd.DatetimeIndex(st_nq['trade_date']).strftime('%Y-%m-%d') <= ORDERFLOW_SCREEN_END]
+            f2_scr = F2.build_f2_state(
+                start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END,
+                st_nq=st_nq_scr, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
+            )
+            f2_tgt = F2.compute_f2_targets(st_nq_scr, f2_scr)
+            fires_raw, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END, exclude_sealed=True)
+            out_p = a.out or os.path.join(WORK_DIR, 'orderflow_screen.json')
+            _assert_worktree_path(a.survivors_out)                  # Claude audit of J190: every outcome-blind input and check BEFORE the look
+            _assert_worktree_path(out_p)
+            man, _ = OU.load_manifest()
+            lc_days = sorted(man.loc[man['live_comparable'], 'date'].tolist())
             look_meta = guard_and_log_one_shot_look(
                 i_am_claude=a.i_am_claude,
                 prereg_path=a.prereg,
@@ -2424,17 +2468,7 @@ def main():
                 require_clean_tree=True,
                 extra_notes={'warmup': f'{ORDERFLOW_WARMUP_START}..2016-12-31'},
             )
-            st_nq, rty_bars, dx_bars, e6_bars = _load_real_inputs()
-            st_nq_scr = st_nq[pd.DatetimeIndex(st_nq['trade_date']).strftime('%Y-%m-%d') <= ORDERFLOW_SCREEN_END]
-            f2_scr = F2.build_f2_state(
-                start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END,
-                st_nq=st_nq_scr, rty_bars=rty_bars, dx_bars=dx_bars, e6_bars=e6_bars, fx_mode='6E',
-            )
-            f2_tgt = F2.compute_f2_targets(st_nq_scr, f2_scr)
-            fires_raw, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_WARMUP_START, end_date=ORDERFLOW_SCREEN_END, exclude_sealed=True)
             fires = OU.attach_real_outcomes(fires_raw, look_logged=True, allow_sealed=False)
-            man, _ = OU.load_manifest()
-            lc_days = sorted(man.loc[man['live_comparable'], 'date'].tolist())
             res = run_screen(
                 fires, f2_scr, f2_tgt, st_nq=st_nq_scr, arms=arms,
                 universe='orderflow', screen_start=ORDERFLOW_SCREEN_START, screen_end=ORDERFLOW_SCREEN_END,
@@ -2453,8 +2487,6 @@ def main():
             os.makedirs(os.path.dirname(a.survivors_out), exist_ok=True)
             with open(a.survivors_out, 'w', encoding='utf-8') as fh:
                 json.dump(manifest, fh, indent=2)
-            out_p = a.out or os.path.join(WORK_DIR, 'orderflow_screen.json')
-            _assert_worktree_path(out_p)
             os.makedirs(os.path.dirname(out_p), exist_ok=True)
             with open(out_p, 'w', encoding='utf-8') as fh:
                 json.dump(res, fh, indent=2)
@@ -2470,6 +2502,13 @@ def main():
             survivors = manifest.get('survivors', [])
             if len(survivors) == 0:
                 raise RuntimeError('Refusing --run-confirm: 0 survivors in manifest (Look 2 NOT spent)')
+            # Claude audit of J190: the sealed year has no bars, fires or manifest days yet (scratch/volbars500_10y skipped it). Spending the
+            # sealed look now would score an empty window. Building them inside the spend is a separate, reviewed step (prereg section 8);
+            # until it exists, refuse BEFORE the look.
+            _sf, _ = OU.load_orderflow_candidates(start_date=ORDERFLOW_SEALED_START, end_date=ORDERFLOW_SEALED_END, exclude_sealed=False)
+            _man, _ = OU.load_manifest()
+            if len(_sf) == 0 or not _man['date'].between(ORDERFLOW_SEALED_START, ORDERFLOW_SEALED_END).any():
+                raise RuntimeError('Refusing --run-confirm: no sealed-year bars / fires / manifest days built yet; build them inside the spend first (Look 2 NOT spent)')
             look_meta = guard_and_log_one_shot_look(
                 i_am_claude=a.i_am_claude,
                 prereg_path=a.prereg,
