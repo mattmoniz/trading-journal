@@ -126,3 +126,18 @@ user's "wait for the move to become apparent". 31% of RTH breaks were the 10:00 
   after 18:30, before any point 30 minutes earlier); those terciles describe late-breaking nights only.
 - Re-checked: --dry counts identical (NQ 899 RTH / 1,002 Globex; ES 908 / 1,001); synthetic simulator cases identical; causal rank
   unit test (no future dependence).
+
+## 13. Result (look 790, 2026-12-02, discovery 2021-24; `scratch/stat_model/next_tests/join_confirmed_move.json`): NOT SHOWN, no survivor
+| Part | NQ net $ / trade | p (Holm) | halves | STRESS | LAG90 | placebo p95 | ES | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| RTH (close-beyond, from 10:30) | +4.85 (n 899) | 0.13 (0.26) | +5.44 / +4.26 | +2.88 | +3.49 | +4.71 | -2.28 | fail: not significant, ES opposite sign |
+| Globex | -4.48 (n 987) | 0.99 | -4.96 / -3.99 | -7.24 | -3.00 | -1.54 | -6.58 | fail: negative, below placebo |
+- RTH NQ was positive every year (2021 +4.84, 2022 +6.03, 2023 +5.72, 2024 +2.80; 2021-22 fresh window +5.44), MDE $13 / trade =
+  0.020 ADR20: under-tested, NOT a co-025 null. Globex: MDE $5.4 = 0.010 ADR20, a POWERED null (co-025 null #1 for joining Globex breaks),
+  consistent with hr-039 (momentum reverses overnight).
+- Descriptive only (no claim; a pattern here is a new prereg for the forward log): NQ RTH by the break probability 30+ min BEFORE the break:
+  low +$1.44 / mid +$5.00 / high +$8.11 (ES -5.15 / -0.88 / -1.13, same order); by hour-relative size: +5.04 / -1.39 / +10.88 (ES flat);
+  by room left / forecast: +13.90 / -1.46 / +2.08 (ES -3.44 / -4.86 / +1.46: opposite order, i.e. noise). Wick rule (old): NQ RTH +4.48,
+  Globex -3.77 (close-beyond adds little).
+- Next: no hold-out (no survivor). The one consistent thread (NQ and ES both improve with a higher EARLY break probability in RTH) can only
+  be tested forward with a new prereg.
