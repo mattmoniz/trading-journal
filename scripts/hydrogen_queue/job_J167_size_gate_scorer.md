@@ -9,6 +9,8 @@ HARD RULES (on top of COMMON):
 - Worktree data: the same symlink / copy rules as J166 (scratch is git-ignored; copy v3/forward/ and v3/t5a_preds_*; assert not-a-symlink before every write).
 - Python: scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore ...; at most 2 heavy processes.
 
+ALREADY DONE BY CLAUDE (do not change): t5_size.ref_median keeps pivot dropna semantics and re-appends only the grid's last (masked) date; forward forecast replay parity is EXACT (NQ 3,162 / ES 3,141 events, 2026-09-01..11-27) and forward_model_t5a parity is 1e-16 for window 2026. Keep both exact after your changes (re-run the replay check in VERIFY a).
+
 FIRST, fix J166's plumbing to the frozen definitions (also binding for row 240, see that prereg's section 4):
 - 9 A / R1. forward_model_t5a for a window with no walk-forward rows (2027): refit the latest window that has rows; it must reproduce them to < 1e-9, else fail closed. Forecasts must not stop at the 2026-12-14 retrain.
 - 9 A / R2. ONE pct60, written once into <root>_t5a_forecast.parquet:
