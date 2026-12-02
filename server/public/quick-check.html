@@ -2624,8 +2624,6 @@ function renderPulseBar(pulse, setupData, ctx, build, rotBadge, volPile) {
 let lastMove = null;
 let lastRthRangeSoFar = null;   // pulse.sessionRange = today's RTH high-low so far (marketPulse.js)
 const MO_ESC = (v) => String(v == null ? '' : v).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-function moPctColor(p) { return p == null ? 'var(--dim)' : p >= 0.67 ? 'var(--amber)' : p <= 0.33 ? '#38bdf8' : 'var(--text)'; }
-function moPctWord(p) { return p == null ? '' : p >= 0.67 ? 'BIG' : p <= 0.33 ? 'SMALL' : 'NORMAL'; }
 function moveChips(m) {
   // Compact (user 2026-12-02 screenshot: the wider chips pushed the sticky bar to 3 rows over the timeline). Short labels, the detail is in
   // the tap modal; 2H Move is hidden until the live scorer has a forecast (a chip that only says "not live" just costs a row).
@@ -2635,7 +2633,8 @@ function moveChips(m) {
   if (t && t.state === 'OK' && L && L.pred_pts != null) {
     // A forecast whose 2-hour window has already ended is not "the next 2 hours": grey it and say so (12:34 reading still shown at 16:52, 12-02).
     const over = Date.parse(L.decision_ts) + 2 * 3600 * 1000 < Date.now();
-    const c = over ? '#94a3b8' : moPctColor(L.pct60);
+    const r = L.ratio_vs_usual;
+    const c = over ? '#94a3b8' : r == null ? 'var(--text)' : r > 1 ? 'var(--amber)' : r < 1 ? '#38bdf8' : 'var(--text)';   // vs the usual for this time of day
     out.push(chip('2H', '~' + Math.round(L.pred_pts) + 'pt', over ? 'old' : (L.ratio_vs_usual != null ? L.ratio_vs_usual.toFixed(1) + '×' : ''), c, c, "openMoveModal('t5')"));
     // Row 249 (user 2026-12-02 'can I predict the next two hours within the already traveled span?'): chance the next 2 h break this
     // part's high / low so far; amber = above the usual break rate, blue = below (likely stays inside). Display only, FORWARD TEST.
@@ -2679,7 +2678,9 @@ function openMoveModal(which) {
       html += big(above
         ? 'Above usual: a break of the range is likely.' + (num(nd) ? ' The nearer edge is the <b>' + (Bk.nearer === 'HIGH' ? 'high' : 'low') + '</b> ('
           + Math.round(nd) + ' pts away)' + (num(Bk.nearer_first) ? '; in history the nearer edge broke first ' + pc(Bk.nearer_first) + ' of the time.' : '.') : '')
-        : 'Below usual: the next 2 hours more likely stay inside the range already made. Do not count on a breakout.');
+        : Bk.p >= 0.5
+          ? 'Below usual for this session, but a break is still more likely than not. Less room for a breakout than a typical day.'
+          : 'Below usual and under 50%: the next 2 hours more likely stay inside the range already made. Do not count on a breakout.');
       html += mSection('Where price is');
       if (num(Bk.high)) html += mRow('Session high so far', Math.round(Bk.high) + (num(Bk.to_high) ? ' (' + Math.round(Bk.to_high) + ' pts away)' : ''));
       if (num(Bk.low)) html += mRow('Session low so far', Math.round(Bk.low) + (num(Bk.to_low) ? ' (' + Math.round(Bk.to_low) + ' pts away)' : ''));
@@ -2696,10 +2697,10 @@ function openMoveModal(which) {
     const t = m.t5 || {}, L = t.latest;
     html += mSection('Current forecast');
     if (t.state === 'OK' && L) {
-      html += mRow('Expected next-2h range', '~' + Math.round(L.pred_pts) + ' pts', moPctColor(L.pct60));
+      html += mRow('Expected next-2h range', '~' + Math.round(L.pred_pts) + ' pts', L.ratio_vs_usual == null ? null : L.ratio_vs_usual > 1 ? 'var(--amber)' : '#38bdf8');
       if (L.usual_pts != null) html += mRow('Usual for this time of day', '~' + Math.round(L.usual_pts) + ' pts');
       if (L.ratio_vs_usual != null) html += mRow('Versus usual', L.ratio_vs_usual.toFixed(2) + '×');
-      if (L.pct60 != null) html += mRow('Percentile (last 60 sessions)', Math.round(L.pct60 * 100) + 'th · ' + moPctWord(L.pct60), moPctColor(L.pct60));
+      if (L.pct60 != null) html += mRow('Percentile (last 60 sessions, all hours mixed)', Math.round(L.pct60 * 100) + 'th');
       html += mRow('Made at', MO_ESC(String(L.decision_ts).slice(11, 16)) + ' ET');
       if (L.adr20 != null) html += mRow('Average daily range (20 sessions)', Math.round(L.adr20) + ' pts');
       const ev = t.events || [];
@@ -2730,7 +2731,7 @@ function openMoveModal(which) {
       if (lastRthRangeSoFar != null) {
         const share = Math.round(100 * lastRthRangeSoFar / b.medianPts);
         html += big('So far today: <b>' + Math.round(lastRthRangeSoFar) + ' pts</b> = ' + share + '% of that'
-          + (share < 60 ? ' — a quieter day than this label usually brings.' : share > 120 ? ' — already bigger than a typical ' + NAME[o.label].toLowerCase() + ' day.' : '.'));
+          + (share > 120 ? ' — already bigger than a typical ' + NAME[o.label].toLowerCase() + ' day.' : ' (the day is not over; most of the range can still come).'));
       }
     } else if (o.state === 'OK') html += big('<b style="color:' + (COLB[o.label] || 'var(--text)') + '">' + (NAME[o.label] || o.label) + ' day</b> (the points version appears after the next server update).');
     else html += big('Today\'s outlook is not available yet (' + MO_ESC(o.reason || o.state || 'loading') + ').');
@@ -2756,7 +2757,7 @@ function openMoveModal(which) {
     html += mSection('Use it for');
     html += moPara('How much room a move has and how wide stops should be. It says nothing about direction. On WIDE days the 0DTE breakout setup is armed (' + (o.odteOrbArmedToday ? 'armed today' : 'off today') + ').');
     html += mSection('How it works');
-    html += moPara('VIX1D / VIX at the prior close (' + (o.ratio != null ? o.ratio.toFixed(3) : '—') + ', ' + Math.round((o.pct || 0) * 100) + 'th percentile of the last 60 days): when traders pay up for today\'s options, the day tends to be bigger. WIDE = top third, CALM = bottom third. Confirmed on the sealed hold-out year (register row 163).');
+    html += moPara('VIX1D / VIX at the prior close (' + (o.ratio != null ? o.ratio.toFixed(3) : '—') + ', ' + Math.round((o.pct || 0) * 100) + 'th percentile of the last 60 days): when traders pay up for today\'s options, the day tends to be bigger. WIDE = top third, CALM = bottom third. The WIDE (bigger day) result was confirmed on the sealed hold-out year (register row 163); CALM is the low end of the same scale and was not separately confirmed.');
   }
   $('modal').innerHTML = html;
   $('modal-backdrop').classList.add('open');
