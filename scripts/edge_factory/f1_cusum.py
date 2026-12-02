@@ -99,6 +99,7 @@ def run_unit_cusum_rule(
     p = np.asarray(daily_pnl, dtype=np.float64)
     n = len(p)
     on_arr = np.ones(n, dtype=bool) if variant == 'RIDE' else np.zeros(n, dtype=bool)
+    after_arr = np.ones(n, dtype=bool) if variant == 'RIDE' else np.zeros(n, dtype=bool)
     z_arr = np.full(n, np.nan)
     c_neg_arr = np.zeros(n, dtype=np.float64)
     c_pos_arr = np.zeros(n, dtype=np.float64)
@@ -211,9 +212,11 @@ def run_unit_cusum_rule(
                     stop_trig[t] = True
         else:
             raise ValueError(f'Unknown F1 variant: {variant}')
+        after_arr[t] = state_on
 
     return pd.DataFrame({
         'on': on_arr,
+        'state_after': after_arr,
         'z_obs': z_arr,
         'c_neg': c_neg_arr,
         'c_pos': c_pos_arr,

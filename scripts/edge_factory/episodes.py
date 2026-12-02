@@ -97,13 +97,15 @@ def extract_arm_runs(on_mask, daily_pnl):
             cum = np.cumsum(seg)
             peak = float(np.max(cum)) if len(cum) else 0.0
             final = float(cum[-1]) if len(cum) else 0.0
+            stopped = bool(j < n)
             runs.append({
                 'start_idx': int(i),
                 'end_idx': int(j - 1),
                 'length': int(j - i),
                 'pnl': final,
                 'peak_pnl': max(0.0, peak),
-                'stopped_before_half_giveback': bool(peak > 0.0 and final >= 0.5 * peak),
+                'stopped': stopped,
+                'stopped_before_half_giveback': bool(stopped and peak > 0.0 and final >= 0.5 * peak),
             })
             i = j
         else:
@@ -145,7 +147,8 @@ def evaluate_episodes(daily_pnl, arm_on_mask, smooth_w=20, min_len=5):
         if any(r['start_idx'] <= ep['end_idx'] and r['end_idx'] >= ep['start_idx'] for ep in true_eps)
     )
     pos_peak_runs = [r for r in runs if r['peak_pnl'] > 0.0]
-    lt_half_gb = sum(1 for r in pos_peak_runs if r['stopped_before_half_giveback'])
+    stopped_pos_peak_runs = [r for r in pos_peak_runs if r.get('stopped', True)]
+    lt_half_gb = sum(1 for r in stopped_pos_peak_runs if r['stopped_before_half_giveback'])
 
     return {
         'non_causal_descriptive_only': True,
@@ -161,5 +164,6 @@ def evaluate_episodes(daily_pnl, arm_on_mask, smooth_w=20, min_len=5):
         'mean_pnl_per_run': round(float(np.mean([r['pnl'] for r in runs])), 2) if runs else None,
         'mean_pnl_per_ridden_episode': round(float(np.mean(matched_ep_pnls)), 2) if matched_ep_pnls else None,
         'n_positive_peak_runs': int(len(pos_peak_runs)),
-        'giveback_lt_half_share': round(lt_half_gb / len(pos_peak_runs), 4) if pos_peak_runs else None,
+        'n_stopped_positive_peak_runs': int(len(stopped_pos_peak_runs)),
+        'giveback_lt_half_share': round(lt_half_gb / len(stopped_pos_peak_runs), 4) if stopped_pos_peak_runs else None,
     }

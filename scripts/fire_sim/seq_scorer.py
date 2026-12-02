@@ -58,7 +58,10 @@ CALIB_SEEDS = 1000
 CALIB_MAX_REJ = 66
 CALIB_PHIS = (0.0, 0.4, 0.7)
 CALIB_P_ZEROS = (0.0, 0.35, 0.65)
+RETRO_JK_G = 20
+RETRO_MIN_N = 300
 OUT_CAL = os.path.join(ROOT, 'scratch', 'fire_sim', 'seq_scorer_calibration.json')
+OUT_RETRO_CAL = os.path.join(ROOT, 'scratch', 'fire_sim', 'seq_scorer_retro_calibration.json')
 
 
 def _assert_worktree_path(path):
@@ -526,6 +529,36 @@ def sim_null_series(n_days, phi, p_zero, rng, df_t=4, ar_weight=0.10):
     return z
 
 
+def sim_markov_zero_series(n_days, phi, p_zero, mean_on_run=15.0, rng=None, df_t=4, ar_weight=0.10):
+    """Synthetic AR(1) + Student-t(df_t) + Markov-clustered-zero null series (mean ON run length = 15)."""
+    e = rng.standard_t(df_t, size=n_days) / math.sqrt(df_t / (df_t - 2.0))
+    a = np.empty(n_days, dtype=np.float64)
+    a[0] = rng.standard_normal()
+    innov_sd = math.sqrt(max(0.0, 1.0 - phi * phi))
+    for t in range(1, n_days):
+        a[t] = phi * a[t - 1] + innov_sd * rng.standard_normal()
+    z = math.sqrt(ar_weight) * a + math.sqrt(1.0 - ar_weight) * e
+    if p_zero > 0.0:
+        p_stop = min(0.99, 1.0 / max(1.0, float(mean_on_run)))
+        p_start = min(0.99, p_stop * (1.0 - float(p_zero)) / max(1e-6, float(p_zero)))
+        active = np.empty(n_days, dtype=bool)
+        state = bool(rng.random() >= p_zero)
+        u = rng.random(n_days)
+        for t in range(n_days):
+            active[t] = state
+            if state:
+                if u[t] < p_stop:
+                    state = False
+            else:
+                if u[t] < p_start:
+                    state = True
+        if int(active.sum()) < 20:
+            idx_on = rng.choice(n_days, size=min(20, n_days), replace=False)
+            active[idx_on] = True
+        z = np.where(active, z, 0.0)
+    return z
+
+
 def run_calibrate(n_seeds=CALIB_SEEDS, out_path=OUT_CAL, seed_base=20261202):
     """Synthetic null calibration (cv-120): 9 core AR(1)+t(4)+sparse-zero cells + 3 stress cells x 1,000 seeds."""
     _assert_worktree_path(out_path)
@@ -594,14 +627,150 @@ def run_calibrate(n_seeds=CALIB_SEEDS, out_path=OUT_CAL, seed_base=20261202):
     return out
 
 
+def run_retro_calibrate(n_seeds=CALIB_SEEDS, out_path=OUT_RETRO_CAL, seed_base=20261202):
+    """Retro calibration gate (prereg B3, cv-120): G=20 at N=1,550 and N=970 across core, ar_weight=0.35, and Markov-clustered-zero cells.
+
+    Checks BOTH two-sided 0.05 <= 66/1,000 and one-sided 0.05 <= 66/1,000 in every cell,
+    plus empirical BH q=0.10 family false-discovery rate <= 0.15 across m=13 correlated null arms.
+    """
+    _assert_worktree_path(out_path)
+    cells = []
+    for n_days in (1550, 970):
+        for phi in CALIB_PHIS:
+            for p_zero in CALIB_P_ZEROS:
+                cells.append({
+                    'label': f'N{n_days}_phi={phi:.1f},p0={p_zero:.2f}',
+                    'n_days': n_days, 'phi': phi, 'p_zero': p_zero,
+                    'df_t': 4, 'ar_weight': 0.10, 'zero_mode': 'iid', 'mean_on_run': None,
+                })
+        cells.append({
+            'label': f'N{n_days}_ar0.35_phi0.4_p0.35',
+            'n_days': n_days, 'phi': 0.4, 'p_zero': 0.35,
+            'df_t': 4, 'ar_weight': 0.35, 'zero_mode': 'iid', 'mean_on_run': None,
+        })
+        cells.append({
+            'label': f'N{n_days}_ar0.35_phi0.7_p0.35',
+            'n_days': n_days, 'phi': 0.7, 'p_zero': 0.35,
+            'df_t': 4, 'ar_weight': 0.35, 'zero_mode': 'iid', 'mean_on_run': None,
+        })
+        for p0 in (0.50, 0.75):
+            cells.append({
+                'label': f'N{n_days}_mkv15_phi0.4_p0={p0:.2f}',
+                'n_days': n_days, 'phi': 0.4, 'p_zero': p0,
+                'df_t': 4, 'ar_weight': 0.10, 'zero_mode': 'markov', 'mean_on_run': 15.0,
+            })
+            cells.append({
+                'label': f'N{n_days}_mkv15_phi0.7_ar0.35_p0={p0:.2f}',
+                'n_days': n_days, 'phi': 0.7, 'p_zero': p0,
+                'df_t': 4, 'ar_weight': 0.35, 'zero_mode': 'markov', 'mean_on_run': 15.0,
+            })
+
+    rows = []
+    all_pass = True
+    for c_idx, cell in enumerate(cells):
+        rng = np.random.default_rng(seed_base + 500000 + c_idx * 10000)
+        rej_two_05 = 0
+        rej_one_05 = 0
+        valid_n = 0
+        n_days = cell['n_days']
+        for _ in range(n_seeds):
+            if cell['zero_mode'] == 'markov':
+                d = sim_markov_zero_series(
+                    n_days, cell['phi'], cell['p_zero'],
+                    mean_on_run=cell['mean_on_run'], rng=rng,
+                    df_t=cell['df_t'], ar_weight=cell['ar_weight'],
+                )
+            else:
+                d = sim_null_series(
+                    n_days, cell['phi'], cell['p_zero'], rng,
+                    df_t=cell['df_t'], ar_weight=cell['ar_weight'],
+                )
+            res = jackknife_daily_diff(d, G=RETRO_JK_G, adaptive_G=False, require_min_g=RETRO_JK_G)
+            if res['status'] != 'OK':
+                continue
+            valid_n += 1
+            if res['p'] <= 0.05:
+                rej_two_05 += 1
+            if res['p_one_pos'] <= 0.05:
+                rej_one_05 += 1
+        max_allowed = int(round(CALIB_MAX_REJ * (n_seeds / 1000.0)))
+        cell_pass = bool(rej_two_05 <= max_allowed and rej_one_05 <= max_allowed)
+        if not cell_pass:
+            all_pass = False
+        rows.append({
+            **cell,
+            'G': RETRO_JK_G,
+            'n_seeds': n_seeds,
+            'valid_n': valid_n,
+            'rej_two_sided_05': rej_two_05,
+            'rate_two_sided_05': round(rej_two_05 / max(1, valid_n), 4),
+            'rej_one_sided_05': rej_one_05,
+            'rate_one_sided_05': round(rej_one_05 / max(1, valid_n), 4),
+            'max_allowed': max_allowed,
+            'PASS': cell_pass,
+        })
+
+    # Empirical BH q=0.10 family false-discovery rate check on m=13 correlated null arms at N=1550
+    rng_bh = np.random.default_rng(seed_base + 999999)
+    n_bh_fams = max(200, min(500, n_seeds))
+    m_arms = 13
+    n_bh_days = 1550
+    bh_any_disc = 0
+    for _ in range(n_bh_fams):
+        shared = sim_markov_zero_series(n_bh_days, 0.7, 0.35, mean_on_run=15.0, rng=rng_bh, df_t=4, ar_weight=0.35)
+        p_list = []
+        for _a in range(m_arms):
+            idio = sim_markov_zero_series(n_bh_days, 0.7, 0.35, mean_on_run=15.0, rng=rng_bh, df_t=4, ar_weight=0.35)
+            d_arm = 0.7 * shared + math.sqrt(1.0 - 0.49) * idio
+            r_arm = jackknife_daily_diff(d_arm, G=RETRO_JK_G, adaptive_G=False, require_min_g=RETRO_JK_G)
+            p_list.append(r_arm['p_one_pos'] if r_arm['status'] == 'OK' else 1.0)
+        p_arr = np.asarray(p_list, dtype=float)
+        order = np.argsort(p_arr)
+        ranked = p_arr[order] * m_arms / (np.arange(m_arms) + 1)
+        q_arr = np.empty(m_arms)
+        q_arr[order] = np.minimum.accumulate(ranked[::-1])[::-1].clip(max=1.0)
+        if np.any(q_arr <= 0.10):
+            bh_any_disc += 1
+    bh_fdr = round(bh_any_disc / max(1, n_bh_fams), 4)
+    bh_pass = bool(bh_fdr <= 0.15)
+    if not bh_pass:
+        all_pass = False
+
+    out = {
+        'mode': 'RETRO_B3',
+        'G': RETRO_JK_G,
+        'n_cells': len(rows),
+        'n_seeds': n_seeds,
+        'max_allowed': int(round(CALIB_MAX_REJ * (n_seeds / 1000.0))),
+        'bh_fdr_check': {'m_arms': m_arms, 'n_days': n_bh_days, 'n_fams': n_bh_fams, 'false_discovery_families': bh_any_disc, 'fdr': bh_fdr, 'max_allowed': 0.15, 'PASS': bh_pass},
+        'all_pass': all_pass,
+        'cells': rows,
+    }
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    with open(out_path, 'w', encoding='utf-8') as fh:
+        json.dump(out, fh, indent=2)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--calibrate', action='store_true')
+    ap.add_argument('--calibrate-retro', action='store_true')
     ap.add_argument('--seeds', type=int, default=CALIB_SEEDS)
-    ap.add_argument('--out', default=OUT_CAL)
+    ap.add_argument('--out', default=None)
     a = ap.parse_args()
-    if a.calibrate:
-        res = run_calibrate(n_seeds=a.seeds, out_path=a.out)
+    if a.calibrate_retro:
+        out_p = a.out or OUT_RETRO_CAL
+        res = run_retro_calibrate(n_seeds=a.seeds, out_path=out_p)
+        print(f"seq_scorer retro calibration (G={res['G']}): cells={res['n_cells']} seeds={res['n_seeds']} max_rej<={res['max_allowed']} bh_fdr={res['bh_fdr_check']['fdr']:.4f} (pass={res['bh_fdr_check']['PASS']}) all_pass={res['all_pass']}")
+        print(f"{'CELL':<40} {'N':>4} {'TWO_05':>8} {'RATE2':>7} {'ONE_05':>8} {'RATE1':>7} {'PASS':>6}")
+        for r in res['cells']:
+            print(f"{r['label']:<40} {r['n_days']:>4} {r['rej_two_sided_05']:>8} {r['rate_two_sided_05']:>7.4f} {r['rej_one_sided_05']:>8} {r['rate_one_sided_05']:>7.4f} {str(r['PASS']):>6}")
+        if not res['all_pass']:
+            sys.exit(1)
+    elif a.calibrate:
+        out_p = a.out or OUT_CAL
+        res = run_calibrate(n_seeds=a.seeds, out_path=out_p)
         print(f"seq_scorer calibration: cells={res['n_cells']} seeds={res['n_seeds']} max_rej<={res['max_allowed_per_1000']} all_pass={res['all_pass']}")
         print(f"{'CELL':<24} {'N':>4} {'TWO_05':>8} {'RATE':>7} {'SEQ_OBF':>8} {'RATE':>7} {'PASS':>6}")
         for r in res['cells']:
