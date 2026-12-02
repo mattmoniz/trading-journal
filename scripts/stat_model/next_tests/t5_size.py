@@ -65,10 +65,11 @@ def ref_median(G, col):
     # Causal forward path (J166 audit): a session whose `col` is all NaN (the masked current session) is dropped by pivot_table; re-append
     # ONLY dates after the last kept one, so it still gets its reference. History is untouched: all-NaN sessions in the middle stay out of the
     # rolling window exactly as when t5a_preds_* were made (dropna=False shifted that window and broke parity, max |d pred| 0.15).
-    tail = pd.DatetimeIndex(sorted(set(pd.DatetimeIndex(G.trade_date.unique())) - set(pv.index)))
-    tail = tail[tail > pv.index.max()] if len(pv) else tail
-    if len(tail):
-        pv = pv.reindex(pv.index.append(tail).rename('trade_date'))
+    # Only the grid's LAST date is re-appended (the masked session is always last); a dropped holiday just before it (Thanksgiving 11-26)
+    # must stay out, as in history, or the last row's reference shifts (J166 audit, 11-27 replay x1 off by 0.09).
+    last = pd.Timestamp(G.trade_date.max())
+    if len(pv) and last not in pv.index and last > pv.index.max():
+        pv = pv.reindex(pv.index.append(pd.DatetimeIndex([last]).as_unit(pv.index.unit)).rename('trade_date'))
     med = pv.rolling(REF_SESS, min_periods=REF_MIN).median().shift(1)
     return med.stack(future_stack=True).rename(f'{col}_ref').reset_index()
 
