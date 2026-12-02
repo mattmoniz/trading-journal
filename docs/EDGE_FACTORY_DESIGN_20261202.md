@@ -159,3 +159,32 @@ F. **Anti-peeking in quarterly S1 & incumbent stability.**
 - The quarterly S1 job may ONLY run BH (`q = 0.10`) on (i) strictly new incremental sessions since the prior S1 screen or (ii) genuinely new feature families never previously screened on the 10-year archive (`cv-006`). It never re-mines overlapping 2016-2026 history.
 - If live Sim1 (`B0`) adds/removes a `SIM1_STEPDOWN` or gate mid-cohort (`hr-063`), ongoing arms are scored against both the cohort-start frozen B0 spec and current live B0.
 - Between scheduled reads, only counts and **causal input-state telemetry** (F1 macro-unit states, F2 regime dials, F3 resolved-tape counts) are displayed on the `Models` tab (`cv-110`); forward arm P&L stays hidden until the read (`cv-006`).
+
+## 10. The user's direction (appended 2026-12-02 08:12 EST; BINDING; supersedes sections 4 S2 / S3 and 9 E where they conflict)
+The user, 2026-12-02: "consider what I just told you". That refers to three earlier statements: use "all of it" (what's paying, how the
+setups are shaping up, the other markets); a one-month edge counts "as long as we know when to stop"; and "I don't want to invest 60 to 120
+days if there's no proven effect ... if there is ... ride it right into the current live market from its history".
+- **A. Combined arms from day one.**
+  - Cohort 1 includes pre-registered combined rules: F1 macro-unit ON AND F2 non-adverse AND F3 tape agreeing; and F2 as a direction
+    switch for F1.
+  - They sit beside each family alone, all in one Holm family.
+- **B. Episode-level judging on 10 years (section 8 retro test).** Besides the mean daily difference, each rule reports, over all regime
+  episodes in 2016-2026:
+  - episodes ridden;
+  - hit rate of entries;
+  - median lag at entry and at exit vs the episode's true start / end (defined after the fact, labelled non-causal, for the description only);
+  - P&L per episode;
+  - the share of episodes it stopped before giving back more than half its gain.
+  - PASS still needs the calibrated test on the screen / confirmation split. The episode table explains HOW it earns.
+- **C. Proven on history, then ride into now.**
+  - A rule that PASSES the retro test (screen + the one 2023-2026 confirmation read) starts as a paper arm at its history-computed state.
+  - After a MECHANICS check of 20-30 sessions (live trades and decisions match the replay engine; parity by the J174-style nightly check;
+    no significance test), it goes to a Sim1 proposal through hr-031 / hr-073 with the user's go.
+  - Sim1 is paper money (memory: move fast on Sim1, keep the guards).
+  - Once live, a CUSUM kill switch on its own live P&L (threshold from its historical episode distribution, hr-003) stands it down
+    automatically. The forward record keeps accruing as confirmation and never as a gate.
+  - A rule that FAILS the retro test parks: no forward slot.
+- **D. Honesty stays.**
+  - The retro data was partly read before (section 9 C), so a retro PASS is labelled "historically proven on read data", not "confirmed".
+  - The user accepts that risk explicitly, in exchange for speed on paper money.
+  - The live kill switch is the protection.
