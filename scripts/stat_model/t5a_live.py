@@ -144,6 +144,17 @@ def session_like_store(SC, d, contract):
 
 def contract_now_ro(d, root='NQ', data_dir=DEFAULT_SM):
     """Read-only front contract lookup: today's DB RTH majority if available, else sidecar front_contracts, else roll_<root>.parquet."""
+    if root not in ('NQ', 'ES'):
+        # price_bars_es holds ES only: the DB branch below handed ZN the ES contract (ESZ6), so ZN features were built from ES prices
+        # (found by the 2026-12-02 scid parity replay). Other roots use the nightly roll table; live, today's row is not written until
+        # tonight, so on a roll day itself the outgoing contract is used for that one session (documented, ZN features only).
+        rp = os.path.join(data_dir, f'roll_{root}.parquet')
+        if os.path.exists(rp):
+            rl = pd.read_parquet(rp, columns=['trade_date', 'contract'])
+            rl = rl[rl.trade_date <= pd.Timestamp(d)]
+            if len(rl):
+                return str(rl.sort_values('trade_date').iloc[-1]['contract'])
+        return None
     try:
         from ml_meta_labeling.db import get_connection
         conn = get_connection()
@@ -179,6 +190,16 @@ def contract_now_ro(d, root='NQ', data_dir=DEFAULT_SM):
         if len(rl):
             return str(rl.sort_values('trade_date').iloc[-1]['contract'])
     return None
+
+
+def _yr2(contract):
+    """Stitched history names contracts with a 2-digit year (NQZ26, ESZ26, ZNH27); Sierra / the DB can give 1-digit (NQZ6, ESZ6). The
+    feature code compares contract names bar to bar (same = contract.eq(shift)), so a 1-digit name on today's bars broke every rolling
+    value spanning the history -> today boundary (2026-12-02 scid parity replay). Always use the 2-digit form on today's frames."""
+    if not contract or len(contract) < 4:
+        return contract
+    root, mon, yr = contract[:2], contract[2], contract[3:]
+    return f'{root}{mon}{yr}' if len(yr) == 2 else f'{root}{mon}2{yr}'
 
 
 def scid_minute_bars(path, root, start_us, end_us, contract, trade_date_ts, chunk_size=500_000):
@@ -222,9 +243,9 @@ def scid_minute_bars(path, root, start_us, end_us, contract, trade_date_ts, chun
             'bid_volume': g['bid_volume'].sum(), 'ask_volume': g['ask_volume'].sum(),
             'trades': g['trades'].sum(),
         })
-    df.index = pd.to_datetime(df.index * 60, unit='s', utc=True)
+    df.index = pd.to_datetime(df.index * 60, unit='s', utc=True).as_unit('ms')   # match stitched_1m's ms index (cv-135)
     df.index.name = 'ts_utc'
-    df['contract'] = contract
+    df['contract'] = _yr2(contract)
     df['trade_date'] = trade_date_ts
     df['roll'] = False
     return df[['contract', 'open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume', 'trades', 'trade_date', 'roll']]
@@ -238,12 +259,12 @@ def ticks_to_bars(ticks_closed, d, contract):
     if not len(mb):
         return pd.DataFrame()
     open_us = store.session_open_utc_us(d)
-    mb['ts_utc'] = pd.to_datetime(open_us + mb['sec'].to_numpy(np.int64) * 1_000_000, unit='us', utc=True)
+    mb['ts_utc'] = pd.to_datetime(open_us + mb['sec'].to_numpy(np.int64) * 1_000_000, unit='us', utc=True).as_unit('ms')   # stitched_1m stores ms (cv-135); a us index broke merge_asof vs ms history
     mb = mb.set_index('ts_utc').rename(columns={
         'o': 'open', 'h': 'high', 'l': 'low', 'c': 'close',
         'v': 'volume', 'buy': 'ask_volume', 'sell': 'bid_volume', 'n': 'trades',
     })
-    mb['contract'] = contract
+    mb['contract'] = _yr2(contract)
     mb['trade_date'] = pd.Timestamp(d)
     mb['roll'] = False
     return mb[['contract', 'open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume', 'trades', 'trade_date', 'roll']]
