@@ -100,6 +100,8 @@ def run(root, start, end, log_path, live):
 
     models_cache = {}
     new, skipped = [], []
+    warmup_path = os.path.join(os.path.dirname(log_path), f'{root}_t5a_warmup{"" if live else "_replay"}.parquet')
+    wrote_warmup = False
     for d in todo:
         d = pd.Timestamp(d)
         ds = d.strftime('%Y-%m-%d')
@@ -168,6 +170,28 @@ def run(root, start, end, log_path, live):
         is_struct = _is_structural_missing(hist.decision_ts).to_numpy()
         eids = hist.eid.to_numpy()
         d_ts = hist.decision_ts.to_numpy()
+
+        # S4: persist trailing-window (warm-up) pre-forward forecasts (all events with finite x1/x2, whatever y is)
+        if not wrote_warmup and (not live or not os.path.exists(warmup_path)):
+            pre_idx = np.flatnonzero((hist.trade_date < start).to_numpy())
+            if len(pre_idx):
+                w_rows = []
+                td_strs = pd.to_datetime(hist.trade_date).dt.strftime('%Y-%m-%d').to_numpy()
+                for j in pre_idx:
+                    fc = float(pred_h[j]) if np.isfinite(pred_h[j]) else np.nan
+                    if np.isfinite(fc):
+                        w = pred_h[lo_all[j]:j]
+                        w = w[np.isfinite(w)]
+                        pct = float(np.sum(w < fc) / len(w)) if len(w) > 0 else np.nan
+                    else:
+                        pct = np.nan
+                    w_rows.append(dict(trade_date=td_strs[j], decision_ts=d_ts[j], eid=int(eids[j]), forecast=fc, pct60=pct))
+                w_df = pd.DataFrame(w_rows)
+                os.makedirs(os.path.dirname(warmup_path), exist_ok=True)
+                assert not os.path.islink(warmup_path), f'refusing to write through symlink: {warmup_path}'
+                V.LB.store.atomic_write(warmup_path, lambda t: w_df.to_parquet(t, index=False))
+            wrote_warmup = True
+
         for j in np.flatnonzero(is_d):
             fc = float(pred_h[j]) if np.isfinite(pred_h[j]) else np.nan
             if np.isfinite(fc):
@@ -200,9 +224,11 @@ def main():
     if a.replay:
         root = a.replay[0]
         lp = os.path.join(FWD, f'{root}_t5a_forecast_replay.parquet')
-        if os.path.exists(lp):
-            assert not os.path.islink(lp), f'refusing to remove symlink: {lp}'
-            os.remove(lp)
+        wp = os.path.join(FWD, f'{root}_t5a_warmup_replay.parquet')
+        for p in (lp, wp):
+            if os.path.exists(p):
+                assert not os.path.islink(p), f'refusing to remove symlink: {p}'
+                os.remove(p)
         log = run(root, pd.Timestamp(a.replay[1]), pd.Timestamp(a.replay[2]), lp, live=False)
         print(json.dumps({'root': root, 'replay': [a.replay[1], a.replay[2]],
                           'sessions': int(log.trade_date.nunique()) if len(log) else 0,

@@ -112,22 +112,44 @@ def build(tag):
         n_logged = sum(int(v.get('blocks_logged') or 0) for v in htf_parts.values())
         n_scored = sum(int(v.get('blocks_scored') or 0) for v in htf_parts.values())
         parked = {r: v.get('kill_flag', 'OK') for r, v in htf_parts.items()}
+        stalls = []
+        for r, v in htf_parts.items():
+            st = v.get('status')
+            if st and st != 'OK':
+                since = f' since {v["since"]}' if v.get('since') else ''
+                rsn = f': {v["reason"]}' if v.get('reason') else ''
+                stalls.append(f'{r} {st}{since}{rsn}')
+        stall_str = f' [{"; ".join(stalls)}]' if stalls else ''
         card['htfForward'] = {
             'blocksLogged': n_logged, 'blocksScored': n_scored, 'killFlag': parked,
-            'line': f'Bigger-picture lean forward: {n_logged} blocks logged, {n_scored} scored',
+            'status': {r: v.get('status', 'OK') for r, v in htf_parts.items()},
+            'line': f'Bigger-picture lean forward: {n_logged} blocks logged, {n_scored} scored{stall_str}',
         }
     sg_p = os.path.join(SM, 'v3', 'forward', 'size_gate_summary.json')
     if os.path.exists(sg_p):
         sg = json.load(open(sg_p))
         nq_sg = (sg.get('roots') or {}).get('NQ') or {}
-        f_sg = nq_sg.get('fires') or {}
-        k_sg = (nq_sg.get('kill') or {}).get('status', 'NOT_PARKED')
-        card['sizeGate'] = {
-            'firesG': int(f_sg.get('G') or 0),
-            'firesU': int(f_sg.get('U') or 0),
-            'killStatus': k_sg,
-            'line': f'v3 size-gated NQ: {int(f_sg.get("G") or 0)} G / {int(f_sg.get("U") or 0)} U ({k_sg})',
-        }
+        es_sg = (sg.get('roots') or {}).get('ES') or {}
+        as_of = str(nq_sg.get('generated_at') or sg.get('generated_at') or '')[:10]
+        as_of_str = f' as of {as_of}' if as_of else ''
+        if nq_sg.get('missing'):
+            miss_str = ', '.join(nq_sg['missing'])
+            card['sizeGate'] = {
+                'missing': nq_sg['missing'],
+                'generatedAt': nq_sg.get('generated_at') or sg.get('generated_at'),
+                'line': f'v3 size-gated NQ: MISSING ({miss_str}){as_of_str}',
+            }
+        else:
+            f_sg = nq_sg.get('fires') or {}
+            k_sg = (nq_sg.get('kill') or {}).get('status', 'NOT_PARKED')
+            es_miss = ' [ES missing]' if es_sg.get('missing') else ''
+            card['sizeGate'] = {
+                'firesG': int(f_sg.get('G') or 0),
+                'firesU': int(f_sg.get('U') or 0),
+                'killStatus': k_sg,
+                'generatedAt': nq_sg.get('generated_at') or sg.get('generated_at'),
+                'line': f'v3 size-gated NQ: {int(f_sg.get("G") or 0)} G / {int(f_sg.get("U") or 0)} U ({k_sg}){es_miss}{as_of_str}',
+            }
     return card
 
 

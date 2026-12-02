@@ -65,33 +65,37 @@ def load_model(root, name):
     return lgb.Booster(model_file=mp), json.load(open(jp))
 
 
+class StallError(RuntimeError):
+    """Raised when history drift, feature drift, or missing model stalls HTF forward logging."""
+
+
 def assert_history_and_frozen(root, B):
     """Assert frozen input columns and that all history rows up to blocks_<root>.parquet's last date are unchanged."""
     cols = HD.input_columns(B)
     frozen = json.load(open(HD.FROZEN))['columns']
     if cols != frozen:
-        sys.exit(f'{root} input columns differ from {HD.FROZEN}')
+        raise StallError(f'FEATURE DRIFT {root}: input columns differ from {HD.FROZEN}')
 
     hp = os.path.join(HD.OUT, f'blocks_{root}.parquet')
     B_hist = pd.read_parquet(hp)
     last_hist = B_hist.trade_date.max()
     B_sub = B[B.trade_date <= last_hist].reset_index(drop=True)
     if len(B_sub) != len(B_hist):
-        sys.exit(f'HISTORY DRIFT {root}: rebuilt {len(B_sub)} rows <= {last_hist} vs {len(B_hist)} in {hp}')
+        raise StallError(f'HISTORY DRIFT {root}: rebuilt {len(B_sub)} rows <= {last_hist} vs {len(B_hist)} in {hp}')
     if not (pd.DatetimeIndex(B_sub.decision_ts) == pd.DatetimeIndex(B_hist.decision_ts)).all():
-        sys.exit(f'HISTORY DRIFT {root}: decision_ts set differs from {hp}')
+        raise StallError(f'HISTORY DRIFT {root}: decision_ts set differs from {hp}')
     for c in B_hist.columns:
         if pd.api.types.is_float_dtype(B_hist[c]):
             a, b = B_sub[c].to_numpy(float), B_hist[c].to_numpy(float)
             if not np.allclose(a, b, atol=1e-12, rtol=0.0, equal_nan=True):
                 diff = float(np.nanmax(np.abs(a - b)))
-                sys.exit(f'HISTORY DRIFT {root}: column {c} max diff {diff} > 1e-12')
+                raise StallError(f'HISTORY DRIFT {root}: column {c} max diff {diff} > 1e-12')
         elif pd.api.types.is_datetime64_any_dtype(B_hist[c]):
             if not (pd.DatetimeIndex(B_sub[c]) == pd.DatetimeIndex(B_hist[c])).all():
-                sys.exit(f'HISTORY DRIFT {root}: datetime column {c} differs')
+                raise StallError(f'HISTORY DRIFT {root}: datetime column {c} differs')
         else:
             if not (B_sub[c].to_numpy() == B_hist[c].to_numpy()).all():
-                sys.exit(f'HISTORY DRIFT {root}: column {c} differs')
+                raise StallError(f'HISTORY DRIFT {root}: column {c} differs')
     return cols, B_hist
 
 
@@ -159,6 +163,7 @@ def run(root, start, end, log_path, live):
         ds = d_ts.strftime('%Y-%m-%d')
         st_d = st[st.trade_date == d_ts]
         Bd = B[B.trade_date == d_ts]
+        reason = None
         if live:
             reason = _session_health(root, ds, st_d, Bd, cols, col_max, tot_p99, sched_early, end_by_td)
             if reason is not None:
@@ -172,7 +177,7 @@ def run(root, start, end, log_path, live):
             models_cache[wname] = load_model(root, wname)
         model, meta = models_cache[wname]
         if meta['features'] != cols:
-            sys.exit(f'FEATURE DRIFT {root} {wname}: meta features differ from frozen list')
+            raise StallError(f'FEATURE DRIFT {root} {wname}: meta features differ from frozen list')
 
         i_d = int(np.searchsorted(sess_all, np.datetime64(d), side='left'))
         warm_start = sess_all[max(0, i_d - HD.LEAN_SESS)]
@@ -198,6 +203,7 @@ def run(root, start, end, log_path, live):
             rec['y'] = np.nan
             rec['y_c'] = np.nan
             rec['t_end_us'] = np.int64(-1)
+            rec['data_health_reason'] = reason
             new_rows.append(rec)
 
     if new_rows:
@@ -249,7 +255,7 @@ def run(root, start, end, log_path, live):
     return log, skipped
 
 
-def summarise(root, log, skipped):
+def summarise(root, log, skipped, status='OK', reason=None, since=None):
     """Counts-only summary (no outcome statistics before the read; kill flag is PARKED / not)."""
     n_blocks = int(len(log))
     if n_blocks:
@@ -267,10 +273,18 @@ def summarise(root, log, skipped):
         kill_checked = False
         parked = False
 
+    if status == 'OK' and skipped:
+        status = 'DATA_HEALTH_SKIP'
+        reason = skipped[-1].get('reason')
+        since = skipped[0].get('trade_date')
+
     return {
         'root': root,
         'generated_at': pd.Timestamp.now(tz=HD.ET).isoformat(timespec='seconds'),
         'forward_start': str(FORWARD_START.date()),
+        'status': status,
+        'reason': reason,
+        'since': since,
         'sessions_logged': n_sess_logged,
         'sessions_scored': n_sess_scored,
         'blocks_logged': n_blocks,
@@ -291,6 +305,7 @@ def main():
         root, s_from, s_to = a.replay
         lp = os.path.join(FWD, f'{root}_replay_log.parquet')
         if os.path.exists(lp):
+            assert not os.path.islink(lp), f'refusing to remove symlink: {lp}'
             os.remove(lp)
         log, skipped = run(root, pd.Timestamp(s_from), pd.Timestamp(s_to), lp, live=False)
         S = summarise(root, log, skipped)
@@ -300,10 +315,18 @@ def main():
     last = pd.Timestamp.now(tz=HD.ET).tz_localize(None).normalize() - pd.Timedelta(days=1)
     for root in ([a.root] if a.root else ['NQ', 'ES']):
         lp = os.path.join(FWD, f'{root}_forward_log.parquet')
-        log, skipped = run(root, FORWARD_START, last, lp, live=True)
-        S = summarise(root, log, skipped)
-        atomic_json(os.path.join(FWD, f'{root}_forward_summary.json'), S)
-        print(json.dumps({k: S[k] for k in ('root', 'sessions_logged', 'sessions_scored', 'blocks_logged', 'blocks_scored', 'kill_flag')}, default=str))
+        sp = os.path.join(FWD, f'{root}_forward_summary.json')
+        try:
+            log, skipped = run(root, FORWARD_START, last, lp, live=True)
+            S = summarise(root, log, skipped)
+        except StallError as exc:
+            existing_log = pd.read_parquet(lp) if os.path.exists(lp) else pd.DataFrame()
+            prev_sum = json.load(open(sp)) if os.path.exists(sp) else {}
+            since = prev_sum.get('since') if prev_sum.get('status') == 'STALLED' and prev_sum.get('since') else str(pd.Timestamp.now(tz=HD.ET).date())
+            S = summarise(root, existing_log, [], status='STALLED', reason=str(exc), since=since)
+            print(f'DATA WARNING {root}: {exc}', flush=True)
+        atomic_json(sp, S)
+        print(json.dumps({k: S[k] for k in ('root', 'status', 'reason', 'since', 'sessions_logged', 'sessions_scored', 'blocks_logged', 'blocks_scored', 'kill_flag')}, default=str))
 
 
 if __name__ == '__main__':

@@ -59,59 +59,28 @@ def _is_structural(decision_ts):
     return (((hm >= 900) & (hm < 1020)) | ((hm >= 1080) & (hm < 1110))).to_numpy(bool)
 
 
-def _load_hist_t5a(root, ev):
-    """Load as-of historical T5A forecasts (t5a_preds_<root>.parquet) for warm-up of trailing medians / S / C."""
+def _load_hist_t5a(root, ev, live=True):
+    """Load persisted trailing-window (warm-up) T5A forecasts from forward_size_t5a (S4) for m_ref / S / C."""
+    wp = os.path.join(FWD, f'{root}_t5a_warmup{"" if live else "_replay"}.parquet')
+    if os.path.exists(wp):
+        W = pd.read_parquet(wp)
+        return pd.DataFrame({
+            'trade_date': pd.to_datetime(W.trade_date).dt.strftime('%Y-%m-%d').to_numpy(),
+            'decision_ts': pd.to_datetime(W.decision_ts, utc=True).to_numpy(),
+            'forecast': W.forecast.to_numpy(float),
+            'pct60': W.pct60.to_numpy(float) if 'pct60' in W.columns else np.nan,
+        })
     pp = os.path.join(V3.OUT, f't5a_preds_{root}.parquet')
     if not os.path.exists(pp):
-        return pd.DataFrame(columns=['trade_date', 'decision_ts', 'forecast'])
+        return pd.DataFrame(columns=['trade_date', 'decision_ts', 'forecast', 'pct60'])
     P = pd.read_parquet(pp, columns=['eid', 'trade_date', 'pred_model'])
     ev_idx = ev.set_index('eid')
     return pd.DataFrame({
         'trade_date': pd.to_datetime(P.trade_date).dt.strftime('%Y-%m-%d').to_numpy(),
         'decision_ts': pd.to_datetime(ev_idx.loc[P.eid, 'decision_ts'], utc=True).to_numpy(),
         'forecast': P.pred_model.to_numpy(float),
+        'pct60': np.nan,
     })
-
-
-def _compute_ref_and_s(df, hist_fc_df):
-    """Compute causal trailing-60-session reference median `m_ref` (for B) and same-ET-hour gate `pass_S` (for S).
-    Never recomputes `pct60` (which is read directly from `<root>_t5a_forecast.parquet`)."""
-    # Combine historical as-of forecasts (before df's first session) with df's own as-of forecasts
-    first_td = str(df.trade_date.min())
-    hist_pre = hist_fc_df[hist_fc_df.trade_date < first_td].copy() if len(hist_fc_df) else pd.DataFrame(columns=['trade_date', 'decision_ts', 'forecast'])
-    cur = df[['trade_date', 'decision_ts', 'forecast']].copy()
-    cur['trade_date'] = cur.trade_date.astype(str)
-    cur['decision_ts'] = pd.to_datetime(cur.decision_ts, utc=True)
-    comb = pd.concat([hist_pre, cur], ignore_index=True).sort_values(['trade_date', 'decision_ts']).reset_index(drop=True)
-    comb['hour_et'] = _et_hour(comb.decision_ts)
-
-    sessions = np.array(sorted(comb.trade_date.unique()))
-    sidx = np.searchsorted(sessions, comb.trade_date.to_numpy())
-    lo_all = np.searchsorted(sidx, sidx - V.TRAIL_SESSIONS, side='left')
-
-    fc_arr = comb.forecast.to_numpy(float)
-    hr_arr = comb.hour_et.to_numpy(int)
-    n = len(comb)
-    m_ref = np.full(n, np.nan, float)
-    pass_s = np.zeros(n, dtype=bool)
-
-    for j in range(n):
-        fc = fc_arr[j]
-        if not np.isfinite(fc):
-            continue
-        lo = lo_all[j]
-        w = fc_arr[lo:j]
-        wf = w[np.isfinite(w)]
-        if len(wf) > 0:
-            m_ref[j] = float(np.median(wf))
-        wh = w[(hr_arr[lo:j] == hr_arr[j]) & np.isfinite(w)]
-        if len(wh) > 0:
-            pass_s[j] = bool((np.sum(wh < fc) / len(wh)) >= 0.5)
-
-    # Map back to df rows (last len(df) rows in comb when dates are disjoint; map by decision_ts to be exact)
-    comb_idx = comb.drop_duplicates('decision_ts', keep='last').set_index('decision_ts')
-    ts_df = pd.to_datetime(df.decision_ts, utc=True)
-    return comb_idx['m_ref' if 'm_ref' in comb_idx else 'forecast'].index  # placeholder replaced below
 
 
 def _attach_ref_and_s(df, hist_fc_df):
@@ -154,25 +123,38 @@ def _attach_ref_and_s(df, hist_fc_df):
     return comb_idx.reindex(ts_df)['m_ref'].to_numpy(float), comb_idx.reindex(ts_df)['pass_S'].to_numpy(bool)
 
 
-def _c_keep_probs(df):
-    """Causal trailing-60-session pass share of G among candidates of the same ET hour (0 where structurally undefined)."""
-    sessions = np.array(sorted(df.trade_date.astype(str).unique()))
-    sidx = np.searchsorted(sessions, df.trade_date.astype(str).to_numpy())
-    lo_all = np.searchsorted(sidx, sidx - V.TRAIL_SESSIONS, side='left')
-    # Only completed sessions before current session: hi = start of current session
-    hi_all = np.searchsorted(sidx, sidx, side='left')
+def _c_keep_probs(df, hist_c_df=None):
+    """Causal trailing-60-session pass share of G among candidates of the same ET hour (0 where structurally undefined or no history)."""
+    cols = ['trade_date', 'decision_ts', 'hour_et', 'is_structural', 'thr', 's', 'keep_G']
+    cur = df[cols].copy()
+    cur['trade_date'] = cur.trade_date.astype(str)
+    cur['decision_ts'] = pd.to_datetime(cur.decision_ts, utc=True)
+    cur['_is_cur'] = True
 
-    is_cand = (np.isfinite(df.thr.to_numpy(float)) & (np.abs(df.s.to_numpy(float)) >= df.thr.to_numpy(float)))
-    is_g = df.keep_G.to_numpy(bool)
-    hr = df.hour_et.to_numpy(int)
-    is_struct = df.is_structural.to_numpy(bool)
+    first_td = str(cur.trade_date.min())
+    if hist_c_df is not None and len(hist_c_df):
+        hist_pre = hist_c_df[hist_c_df.trade_date.astype(str) < first_td][cols].copy()
+        hist_pre['trade_date'] = hist_pre.trade_date.astype(str)
+        hist_pre['decision_ts'] = pd.to_datetime(hist_pre.decision_ts, utc=True)
+        hist_pre['_is_cur'] = False
+        comb = pd.concat([hist_pre, cur], ignore_index=True).sort_values(['trade_date', 'decision_ts']).reset_index(drop=True)
+    else:
+        comb = cur.reset_index(drop=True)
 
-    probs = np.zeros(len(df), dtype=float)
+    sessions = np.array(sorted(comb.trade_date.unique()))
+    sidx = np.searchsorted(sessions, comb.trade_date.to_numpy())
+
+    is_cand = np.isfinite(comb.thr.to_numpy(float)) & (np.abs(comb.s.to_numpy(float)) >= comb.thr.to_numpy(float))
+    is_g = comb.keep_G.to_numpy(bool)
+    hr = comb.hour_et.to_numpy(int)
+    is_struct = comb.is_structural.to_numpy(bool)
+    is_cur = comb._is_cur.to_numpy(bool)
+
     # Precompute per (session_idx, hour) counts of candidates and gated candidates
     n_sess = len(sessions)
     cand_sh = np.zeros((n_sess, 24), dtype=float)
     gate_sh = np.zeros((n_sess, 24), dtype=float)
-    for i in range(len(df)):
+    for i in range(len(comb)):
         if is_cand[i]:
             cand_sh[sidx[i], hr[i]] += 1.0
             if is_g[i]:
@@ -182,21 +164,27 @@ def _c_keep_probs(df):
     cand_cs = np.vstack([np.zeros((1, 24)), np.cumsum(cand_sh, axis=0)])
     gate_cs = np.vstack([np.zeros((1, 24)), np.cumsum(gate_sh, axis=0)])
 
-    for i in range(len(df)):
-        if is_struct[i] or not is_cand[i]:
+    probs_comb = np.zeros(len(comb), dtype=float)
+    no_keep_cnt = 0
+    no_keep_hrs = set()
+    for i in range(len(comb)):
+        if not is_cur[i] or is_struct[i] or not is_cand[i]:
             continue
         si = sidx[i]
         s_lo = max(0, si - V.TRAIL_SESSIONS)
         c_cnt = cand_cs[si, hr[i]] - cand_cs[s_lo, hr[i]]
         g_cnt = gate_cs[si, hr[i]] - gate_cs[s_lo, hr[i]]
         if c_cnt > 0:
-            probs[i] = g_cnt / c_cnt
+            probs_comb[i] = g_cnt / c_cnt
         else:
-            # Fallback for early sessions with no prior candidates in this hour: use overall trailing gate share if any, else 0.5
-            c_tot = cand_cs[si].sum() - cand_cs[s_lo].sum()
-            g_tot = gate_cs[si].sum() - gate_cs[s_lo].sum()
-            probs[i] = (g_tot / c_tot) if c_tot > 0 else 0.5
-    return probs
+            # S4: no typed 0.5 fallback (hr-003); record "no keep share" and keep nothing
+            probs_comb[i] = 0.0
+            no_keep_cnt += 1
+            no_keep_hrs.add(f'{int(hr[i]):02d}')
+
+    comb['_prob'] = probs_comb
+    cur_probs = comb.loc[comb._is_cur].set_index('decision_ts')['_prob'].reindex(pd.to_datetime(df.decision_ts, utc=True)).to_numpy(float)
+    return cur_probs, {'candidates': int(no_keep_cnt), 'hours': sorted(no_keep_hrs)}
 
 
 def _build_bracket_labels(root, df, ev, m_ref, b_lab_path, live):
@@ -212,8 +200,11 @@ def _build_bracket_labels(root, df, ev, m_ref, b_lab_path, live):
     todo_tds = sorted(set(df_w.trade_date.astype(str)) - done)
 
     if todo_tds:
-        ev_sub = ev[ev.trade_date.dt.strftime('%Y-%m-%d').isin(todo_tds)].merge(
-            df_w[['eid', 'w_bracket']], on='eid', how='inner',
+        ev_td = ev.copy()
+        ev_td['decision_ts'] = pd.to_datetime(ev_td.decision_ts, utc=True)
+        df_w['decision_ts'] = pd.to_datetime(df_w.decision_ts, utc=True)
+        ev_sub = ev_td[ev_td.trade_date.dt.strftime('%Y-%m-%d').isin(todo_tds)].merge(
+            df_w[['decision_ts', 'w_bracket']], on='decision_ts', how='inner',
         )
         adr_map = ev.set_index('eid').adr20
         meta_cache = {}
@@ -263,9 +254,20 @@ def score_root(root, live=True, start=None, end=None):
     t5a_p = os.path.join(FWD, f'{root}_t5a_forecast{"" if live else "_replay"}.parquet')
     b_lab_p = os.path.join(FWD, f'{root}_bracket_{tag}_labels.parquet')
 
-    for p in (log_p, lab_p, t5a_p):
-        if not os.path.exists(p):
-            sys.exit(f'missing required input for {root} ({tag}): {p}')
+    missing = [os.path.basename(p) for p in (log_p, lab_p, t5a_p) if not os.path.exists(p)]
+    if missing:
+        return {
+            'root': root,
+            'generated_at': pd.Timestamp.now(tz=ET).isoformat(timespec='seconds'),
+            'missing': missing,
+            'status': 'MISSING_INPUTS',
+        }
+
+    if not live:
+        V3.log_look(root, f'forward_size_gate_v3 replay {start}..{end} (counts and parity on spent history)', 0, script='scripts/stat_model/forward_size_gate_v3.py')
+        if os.path.exists(b_lab_p):
+            assert not os.path.islink(b_lab_p), f'refusing to remove symlink: {b_lab_p}'
+            os.remove(b_lab_p)
 
     log = pd.read_parquet(log_p)
     lab = pd.read_parquet(lab_p)
@@ -335,7 +337,7 @@ def score_root(root, live=True, start=None, end=None):
     # Arm S + m_ref for B
     ev = pd.read_parquet(os.path.join(V.SM, f'events_{root}.parquet'))
     ev['eid'] = np.arange(len(ev), dtype=np.int64)
-    hist_fc_df = _load_hist_t5a(root, ev)
+    hist_fc_df = _load_hist_t5a(root, ev, live=live)
     m_ref, pass_S = _attach_ref_and_s(df, hist_fc_df)
     keep_S = df.has_fc.to_numpy(bool) & pass_S
     fired_S, _, _ = FSV3.run_stream(dec_arr, s_arr, thr_arr, keep_S, stress_exits)
@@ -347,21 +349,27 @@ def score_root(root, live=True, start=None, end=None):
                       for ts, sd, ex in zip(b_stress.decision_ts, b_stress.side, b_stress.t_exit_us)} if len(b_stress) else {}
     fired_B, _, _ = FSV3.run_stream(dec_arr, s_arr, thr_arr, np.ones(len(df), dtype=bool), b_stress_exits)
 
-    # Arm C: 200 seeded hour-matched random-keep draws
-    c_probs = _c_keep_probs(df)
+    # Arm C: 200 seeded hour-matched random-keep draws (S4: warm-up history, no 0.5 fallback)
+    v3_p = os.path.join(V3.OUT, f'v3_preds_{root}_{"describe" if root == "NQ" else "skill"}_full.parquet')
+    if len(hist_fc_df) and os.path.exists(v3_p):
+        v3_ref = pd.read_parquet(v3_p, columns=['decision_ts', 's', 'thr'])
+        v3_ref['decision_ts'] = pd.to_datetime(v3_ref.decision_ts, utc=True)
+        hist_c_df = hist_fc_df.copy()
+        hist_c_df['decision_ts'] = pd.to_datetime(hist_c_df.decision_ts, utc=True)
+        hist_c_df = hist_c_df.merge(v3_ref.drop_duplicates('decision_ts', keep='last'), on='decision_ts', how='left')
+        hist_c_df['hour_et'] = _et_hour(hist_c_df.decision_ts)
+        hist_c_df['is_structural'] = _is_structural(hist_c_df.decision_ts)
+        has_fc_h = np.isfinite(hist_c_df.forecast.to_numpy(float)) & np.isfinite(hist_c_df.pct60.to_numpy(float))
+        hist_c_df['keep_G'] = has_fc_h & (hist_c_df.pct60.to_numpy(float) >= 0.5)
+    else:
+        hist_c_df = None
+    c_probs, c_no_keep = _c_keep_probs(df, hist_c_df)
     rng_c = np.random.default_rng(SEED_C)
     c_counts = []
-    c_means_real = []
     for _ in range(N_DRAWS):
         km = rng_c.random(len(df)) < c_probs
         f_c, _, _ = FSV3.run_stream(dec_arr, s_arr, thr_arr, km, stress_exits)
         c_counts.append(int(f_c.sum()))
-        if not live:
-            # Never print/store C draw means in summary; kept only in memory if needed
-            pass
-        else:
-            out_c = _stream_outcomes(f_c, df, lab_map)
-            c_means_real.append(float(out_c.R_REALISTIC.mean()) if len(out_c) else np.nan)
 
     # Arm P: 200 seeded direction-placebo draws on G's candidates, long share matched per calendar month
     g_ym = pd.to_datetime(df.trade_date).dt.to_period('M').astype(str).to_numpy()
@@ -384,6 +392,7 @@ def score_root(root, live=True, start=None, end=None):
         r_g = out_G.R_REALISTIC.dropna().to_numpy(float)
         for kp in KILL_POINTS:
             if len(r_g) >= kp:
+                V3.log_look(root, f'forward_size_gate_v3 kill check at {kp} gated fires ({"live" if live else "replay"})', 0, script='scripts/stat_model/forward_size_gate_v3.py')
                 parked = bool(np.mean(r_g[:kp]) < KILL_R)
                 kill_info[f'at_{kp}'] = 'PARKED' if parked else 'OK'
                 if parked:
@@ -407,6 +416,7 @@ def score_root(root, live=True, start=None, end=None):
     # Counts-only summary (9 E Blindness)
     return {
         'root': root,
+        'generated_at': pd.Timestamp.now(tz=ET).isoformat(timespec='seconds'),
         'sessions_7f': len(sessions_7f),
         'sessions_scored': int(df.trade_date.nunique()),
         'dropped_data_missing_sessions': len(dropped_sessions),
@@ -423,6 +433,7 @@ def score_root(root, live=True, start=None, end=None):
             'C_mean': round(float(np.mean(c_counts)), 1),
             'P_mean': round(float(np.mean(p_counts)), 1),
         },
+        'c_no_keep_share': c_no_keep,
         'day_session_share_08_14': {'G': day_share_G, 'U': day_share_U},
         'gated_share_by_hour': by_hour,
         'kill': kill_info,
@@ -570,7 +581,10 @@ def main():
         json.dump(summary, fh, indent=1)
     os.replace(sum_p + '.tmp', sum_p)
     print(json.dumps({
-        'roots': {r: {'fires': v['fires'], 'kill': v['kill']} for r, v in summary['roots'].items()}
+        'roots': {
+            r: ({'missing': v['missing']} if 'missing' in v else {'fires': v['fires'], 'kill': v['kill']})
+            for r, v in summary['roots'].items()
+        }
     }))
 
 
