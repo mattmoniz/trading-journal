@@ -196,6 +196,7 @@ def main():
         root = a.replay[0]
         if root == 'ES' and not os.path.exists(os.path.join(V3.OUT, 'v3_ES_skill_full.json')):
             sys.exit('refusing --replay ES before the ES skill look (v3_ES_skill_full.json missing)')
+        V3.log_look(root, f'forward_shadow_v3 replay {a.replay[1]}..{a.replay[2]} (parity on spent history)', 0, script='scripts/stat_model/forward_shadow_v3.py')   # hr-023
         lp = os.path.join(FWD, f'{root}_replay_log.parquet')
         if os.path.exists(lp):
             os.remove(lp)
