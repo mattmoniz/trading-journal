@@ -91,5 +91,5 @@ For every arm, on both windows: episodes ridden, hit rate of entries, median ent
 2. Placebo shifts, the coil-surge exclusion flag, the RTY / DX loaders, arms 10-12 and 17-19, the confirmation Holm, jackknife_delta,
    passes_both_directions and the drawdown check are added and unit-tested on synthetic data.
 3. The calibration gate (section 4) passes as a separate command before look 1.
-4. Opus xhigh final check of the build and this file before look 1 (memory: Opus gates one-shot looks).
+4. Final check before look 1: Claude audit plus a Hydrogen High review-only pass of the build and this file (user 2026-12-02: Opus extra on hold).
 5. Register row 245, claim and register next-test lines at registration (co-023).
