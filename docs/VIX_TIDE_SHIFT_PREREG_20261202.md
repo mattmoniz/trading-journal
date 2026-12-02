@@ -1,6 +1,6 @@
 # ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 246)
 
-Status: DRAFT (Hydrogen High critique pending; no outcomes read)
+Status: FROZEN 2026-12-02 (the commit that adds this line; scripts/vix_tide/ at that commit). Amendments A (J182) and B (J183) binding; J189 build audited; J191 review FIX items applied (section 11); no outcomes read before Look 1.
 Date: 2026-12-02
 Family: vix_tide_shift_20261202
 User (verbatim, 2026-12-02): "can we check es divergence relative to vix and see if that signals a tideshift through some behavior for es
@@ -126,3 +126,14 @@ standalone trigger. A clean null rules out RTH 60-min shifts above ~0.04-0.05 AD
 Audit obligation (hr-034, cv-020): J183's counts came from its own scratch scripts. The build's Claude audit recomputes the swing / NC
 counts of items 1-4 with the build's code and must reproduce J183's Screen counts within 2% (else the difference is explained in writing
 before freeze), and re-runs the pure-null pipeline on the built code.
+
+## 11. Build review (J191) and the user's sealed-year decision (2026-12-02, before freeze; no outcomes seen)
+J191 (Hydrogen High review-only, verdict FIX) found four post-look failure modes; all fixed by Claude (commit 115d27b8) with 2 regression
+tests (7 / 7 pass; pure-null screen 0.0775, both looks 0.0075): the T5 screen now reads NQ to 2024-06-30 (it was cut at 2022-12-31); a
+missing NQ outcome (thin-front days, Globex entry gaps; 1-16 per arm) drops that event and re-weights the arm instead of turning every sum
+into NaN (the drop count is reported); a daily window refuses to stretch when NQ lacks a session ES has; every pre-condition (paths, both
+families' ledger pre-checks, survivor validation) runs before the first look, and sealed-window prices are read only after the sealed look;
+an active VX contract at the data's last date keeps its scheduled expiry; a missing vix_chg5 is no event.
+Sealed year: the user, 2026-12-02 ("Yea spend it"), approved spending 2025-05-17..2026-06-14 for THIS row's ONE confirmation look (Look 2,
+only if Look 1 has survivors; run.py --run-confirm --sealed-approved). Secondary / descriptive outputs (ES outcome, |z| > 0, T1 AND T2, T4,
+the demoted low-side arms) are computed later under separate 0-test looks, never gating.
