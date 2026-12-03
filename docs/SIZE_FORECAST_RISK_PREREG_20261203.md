@@ -1,6 +1,6 @@
 # Size forecast as a risk lever (mining C5): pre-registration DRAFT (row 258)
 
-Status: REDESIGN NEEDED (J211, 2026-12-03 01:31 ET; nothing built or run, no outcome computed). See section 6.
+Status: SUPERSEDED 2026-12-03 by docs/SIZE_SKIP_FORWARD_PREREG_20261203.md (J211 REDESIGN: forward skip arm). Never run as written here.
 Family: `size_forecast_risk_20261203`. Registry: `c5_size_forecast_risk` (cohort 2027-Q1, class B). Pending user decision
 `free_forward_slot_choice_20261203` (this is option A); a history replay needs no slot, a forward arm would.
 

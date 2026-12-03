@@ -1,6 +1,8 @@
 # C5 forward skip arm: skip fires when the fresh 2-hour forecast is unusually big for that hour. Pre-registration (row 258, mining C5)
 
-Status: DRAFT 2026-12-03 (Claude; Gemini paused by the user 12-03 02:15, so the design critique is Claude's own, section 9). Nothing scored.
+Status: DRAFT, HELD FOR THE USER 2026-12-03 03:35 ET (design numbers, section 8: the rule removes ~96% of the book's profit in the
+design window and the forward test would need ~2-3.5 years; decision `c5_forward_freeze_or_park_20261203`). NOT frozen, nothing scored.
+(Claude; Gemini paused by the user 12-03 02:15, so the design critique is Claude's own, section 9.)
 Family: `size_skip_forward_20261203`. Registry: `c5_size_forecast_risk` (cohort 2027-Q1, class B, weight 1). Slot: the 8th forward
 slot (user chose option A, 2026-12-03 ~02:45 ET, decision `free_forward_slot_choice_20261203b`). Supersedes the history design in
 `docs/SIZE_FORECAST_RISK_PREREG_20261203.md` (J211 = REDESIGN). Scorer: `scripts/stat_model/c5_skip_forward.py`.
@@ -65,7 +67,21 @@ beyond noise and does not pass, whatever its swing score.
 No orders, no Sim1 change, no size change. No P&L on any card before the verdict (counts only).
 
 ## 8. Design numbers (spent window 2026-07-09..11-30, descriptive, 0 tests)
-DESIGN_TBD
+All on the B0 CARD engine (unified_account.build, every live gate), 103 sessions, 0 counted tests (looks 806, 807).
+| Book | Total | Daily SD | Max drawdown | Mean abs(day) |
+|---|---|---|---|---|
+| BASE (card) | +$4,134 | $596 | $6,358 | $338 |
+| SKIP rule (2,776 skips on 61 sessions) | +$159 | $340 | $5,270 | $233 |
+| Block-permutation twins, median of 100 | +$1,262 | $412 | $5,946 | $262 |
+- Calmer than random skipping of the same shape: lower SD than 92% of the twins, lower mean abs(day) than 95%; drawdown lower
+  than 72%. Swing removed beyond the twins y = +$28.7 per session.
+- But it removes profit: SKIP - BASE = -$38.6 per session (5-session block bootstrap 90% [-$102, +$19]), about 96% of the book's
+  profit in this window; SKIP - twins = -$10.4 [-$49.5, +$24.5]. Random skipping also costs (-$28 per session): the skipped kind of
+  fire is where B0 earned in this window (big-forecast fires / busy days).
+- Power (block resampling of these sessions, 600 paths, the scorer's own score): sessions to the e >= 80 bar, median / p80:
+  'left' 600 / 900; 'symmetric_or_right' 465 / 806 (N_max would be ~810-900 sessions, about 3.5 years).
+- Null calibration (a random twin plays the rule, redrawn per block): false PASS 0.0% ('left'), 1.0% ('symmetric', bound 1.25%).
+- Earlier descriptive (look 801, the older row 241 replay without SIM1_REFUSED, BASE -$1,303): same direction on swings.
 
 ## 9. Design critique (Claude, Gemini paused)
 Fixed before freezing (each found by a check, not by assumption):
