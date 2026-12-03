@@ -142,3 +142,40 @@ Amended plan:
 7. **Phone card**: no display-only lines. Each line maps to a frozen action (event blackout, size cap, cushion pause) with a logged tag;
    strategy lines only after a forward confirmation.
 8. Any pass on 2016-2025 is a LEAD until confirmed on 2010-2016 or forward.
+
+## 13. USER ANSWERS 2026-12-03 ~09:00 ET: two analysis buckets, all micros, Sierra download list (SUPERSEDES sections 6, 10 and 12.3 where they conflict)
+User: "They do not allow multi-day holds, but I would like to start tracking that if I trade my own personal capital ... Prop trading
+definitely encourages more short-term smaller type trading, whereas the edge is clearly in longer term trading, so we need to add that to
+our analysis buckets. You can trade all those instruments, micro instruments."
+- D1 = YES: micros in every market of the panel may be traded (micro equity indices, micro rates, micro FX, mini VIX). Contract specs
+  ($ / point, tick, commission, trading hours) are verified from CME / CFE before any sizing uses them (hr-005); none are assumed here.
+- D2 = NO multi-day holds in the prop evaluation. Multi-day holds ARE wanted for the user's own capital.
+
+### Two analysis buckets (every family is judged in the bucket(s) it fits; results reported per bucket)
+| | PROP bucket (evaluation) | PERSONAL bucket (own capital) |
+|---|---|---|
+| Holding | Within one session, flat by 16:59 ET | Hours to days or weeks; may hold through the 17:00-18:00 halt |
+| Instruments | Micros in all panel markets | Micros in all panel markets |
+| Rules | $2,000 trailing floor counting intraday dips; $3,000 target; no deadline | The user's own capital and drawdown limit (NOT YET GIVEN: decision personal_bucket_budget_20261203) |
+| Judged on | P(pass) and fees per pass (`risk_of_ruin_2k.py`); size only DOWN | Net return after costs, max drawdown and time under water against the user's budget, deflated Sharpe, worst month |
+| Families | Intraday forms: session trend / breaks, event-day intraday, row 259's close lead | F1 trend (daily stance, all markets), F2 calendar (turn of month, pre-FOMC), F3 VX roll / carry, F4 busy-down-day held into the next sessions |
+Plain note on 'the edge is in longer term trading': the best-documented and most durable published edges are at longer horizons
+(trend at 1-12 months, carry), and costs matter far less there. It is not yet shown on THIS data; the PERSONAL-bucket screens decide.
+J212's speed check still binds: on 2016-2025 alone, F1 is marginal and F2 / F4 cannot be settled. Longer history is the lever for the
+PERSONAL bucket (trend needs many years), which is why the 2010-2016 download covers every panel market.
+
+### Sierra Chart download list, 2010-2016 (user downloads, Sierra feed; file `reports/sierra_symbols_2010_2016_plain.txt`, one symbol per line)
+| Root | Contracts | Count | Why this range |
+|---|---|---|---|
+| NQ, ES, ZN, 6E | M10, U10, Z10, H11 .. Z15, H16, M16, U16 (quarterly) | 26 each | June 2010 up to the contract before Z16, the first one already on disk |
+| VX (CFE) | VXM10_FUT_CFE .. VXM16_FUT_CFE (monthly) | 73 | front + second month for the curve; VXN16 onward already on disk |
+| RTY | none | 0 | the Russell future moved to CME only in 2017 (before that ICE 'TF'); RTY history stays 2017-06-08 on |
+- Total 177 symbols. Two-digit years exactly as listed (NQH11, not NQH1: one-digit names collide across decades, cv-133).
+- Sierra's history depth is not documented for these years (one undated support post says CME tick data back to 2011): early
+  contracts may come back empty or partial; that is fine.
+- Disk: expect tens of GB (the 2016-2026 set was the 100+ GB range); check free space on C: first.
+- On arrival (Claude, outcome-blind): per-root session coverage by year, price scale, roll stitching with the existing `roll.py`,
+  half days, session clocks per root (the pre-2021 16:15 halt applies to NQ / ES only, J212); NO returns read. Then the data is the 2010-2016 VAULT
+  (section 12, plan 2026-12-03 rules: frozen tests only, one look each, the user's go per use).
+- Licensing: a Sierra support reply says their data may not be used outside Sierra Chart; the user checks their terms (applies to the
+  2016-2026 files too). Alternative: Databento (licensed for this use; quote on request).
