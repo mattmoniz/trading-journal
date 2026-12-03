@@ -288,7 +288,7 @@ Next: bucket evaluators (PROP pass odds as built; PERSONAL after the budget), th
 - 2010-2016 download: all 177 files present, last written 09:52 ET (order NQ -> ES -> ZN -> 6E -> VX). Real depth: the 2010 contracts are
   ~4 MB stubs (history effectively starts early 2011); VX files before VXK12 are empty (header only), so VX history starts ~mid-2012.
 
-## 18. 2010-2016 VAULT INGESTED 2026-12-03 ~10:40 ET (user: "yes its all there"); outcome-blind arrival checks only
+## 18. 2010-2016 VAULT INGESTED 2026-12-03 10:20 ET (user: "yes its all there"); outcome-blind arrival checks only
 - 177 Sierra files -> 154 minute-bar files + 23 empty (VX before VXK12) in 17 minutes. Formats checked on raw records: 2010 files are
   1-minute bar records (no bid / ask split); 2011-2014 files are one trade per record (open = high = low = close = the trade, bid / ask
   volume present); both are built correctly by ingest_scid.py. All price scales 1.0, timestamps monotonic (3 files with a few out-of-order
