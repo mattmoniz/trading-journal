@@ -1,8 +1,8 @@
-# Research index (generated 2026-12-02 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-12-03 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-311 documents · 721 looks since 2026-10-25 · 1721 claims since 2026-10-25
+321 documents · 743 looks since 2026-10-25 · 1732 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (33 trading days, 2026-10-25..2026-12-02). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$45.68/day, day-blocked 95% CI [-$404.57, +$300.89], halves +$23.94 / -$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (34 trading days, 2026-10-25..2026-12-03). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$30.79/day, day-blocked 95% CI [-$374.28, +$316.55], halves +$135.68 / -
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -893,7 +893,7 @@ Is there edge after scheduled releases? Pre-registration (2026-11-15, user: "is 
 
 ## GEMINI_FORWARD_SHADOWS_PREREG_20261115
 Three forward shadow logs from the Gemini Hydrogen work (pre-registration)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #782 gemini_dynamic_target_20261114 (FORWARD, 1 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
 ## POC_JOIN_TARGET_SESSION_PREREG_20261115
@@ -1656,6 +1656,16 @@ Statistical Edge Model v3 gated by the Move-Size Forecast: FORWARD-ONLY test (re
 - Looks (1): #716 stat_edge_model_v3_20261201 (EXPLORE, 0 tests, 2026-12-01)
 - Claims: none recorded against this doc
 
+## ABVDIFF_DIRECTION_PREREG_20261202
+Does NASDAQ-100 aggressive volume (ABVDIFF) point NQ's next move? Pre-registration (row 253)
+- Looks (1): #796 abvdiff_direction_20261202 (EXPLORE, 1 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
+## ABVDIFF_PLAYBOOK_TESTS_PREREG_20261202
+The "ABVDIFF playbook" (normalisation, effort vs result, stocks vs futures delta, trend vs balance), tested: pre-registration (row 254)
+- Looks (1): #798 abvdiff_playbook_20261202 (EXPLORE, 7 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
 ## B0_CONTINUATION_STANDDOWN_FORWARD_PREREG_20261202
 B0 without CONTINUATION setups: forward test (register row 242)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
@@ -1665,6 +1675,12 @@ B0 without CONTINUATION setups: forward test (register row 242)
 Passing a $2,000-trailing evaluation with B0: which simple risk rule gives the best pass odds? (register row 243)
 - Looks (1): #770 b0_risk_of_ruin_2k_20261202 (EXPLORE, 0 tests, 2026-12-02)
 - Claims: none recorded against this doc
+
+## BREADTH_LEADS_FORWARD_PREREG_20261202
+NASDAQ breadth leads, judged forward: pre-registration (row 252)
+- Looks (1): #791 breadth_leads_forward_20261202 (FORWARD, 2 tests, 2026-12-02)
+- Claims (1):
+  - `breadth_leads_forward_20261202` [prereg_forward_holm2 / PROVISIONAL]: Row 252 (DRAFT prereg docs/BREADTH_LEADS_FORWARD_PREREG_20261202.md, registration look 791): two NASDAQ breadth leads from the 11-19 multi-feed study, judged forward from 2026-12-03 (RTH only): T1 OR5 fades do better when advance-
 
 ## EDGE_FACTORY_DESIGN_20261202
 Edge Factory: a perpetual, honest loop that finds, rides and retires edges (design, register row 244)
@@ -1681,9 +1697,24 @@ Grind-up on the never-read 2016-2022 history: pre-registration (row 247)
 - Looks (3): #773 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02); #775 grind_up_20261130 (EXPLORE, 0 tests, 2026-12-02); #776 grind_up_history_20261202 (EXPLORE, 3 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
+## JOIN_CONFIRMED_MOVE_PREREG_20261202
+Join a confirmed move when there is room left: pre-registration (row 250)
+- Looks (1): #790 join_confirmed_move_20261202 (EXPLORE, 2 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
 ## ORDERFLOW_EDGE_GRID_PREREG_20261202
 Edge Factory grid on the user's ORDER-FLOW setups, 10 years: pre-registration (row 248)
-- Looks (1): #777 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02)
+- Looks (8): #777 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02); #780 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02); #781 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02); #783 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02); #784 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02); #785 orderflow_edge_grid_20261202 (EXPLORE, 0 tests, 2026-12-02); #786 orderflow_edge_grid_20261202 (EXPLORE, 12 tests, 2026-12-02); #797 orderflow_edge_grid_sensitivity_20261202 (EXPLORE, 0 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
+## ORDERFLOW_TIMING_SHADOW_FORWARD_PREREG_20261202
+Order-flow timing rules as SHADOW candidates, judged forward: pre-registration (row 251)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## PULL_STACK_PREREG_20261202
+Order-book pulling / stacking (Sierra's definition, rebuilt from .depth): does it tell size or direction? Pre-registration (row 255)
+- Looks (1): #800 pull_stack_20261202 (EXPLORE, 5 tests, 2026-12-03)
 - Claims: none recorded against this doc
 
 ## SETUP_SIZE_FORECAST_HISTORY_PREREG_20261202
@@ -1691,9 +1722,30 @@ Does the Move-Size Forecast tell which of YOUR setup fires pay? One historical t
 - Looks (5): #765 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #766 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #767 setup_size_forecast_20261202 (EXPLORE, 1 tests, 2026-12-02); #768 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02); #771 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
+## STYLE_TIDE_PREMISE_PREREG_20261202
+Style tide, step 1 (premise): does the style that pays persist from day to day? Pre-registration (row 256, mining C4)
+- Looks (1): #799 style_tide_20261202 (EXPLORE, 4 tests, 2026-12-02)
+- Claims (1):
+  - `style_tide_20261202` [explore_holm4_then_volatility_control_correction / NOT_SHOWN]: Row 256 / mining C4 (look 799, NQ / ES / RTY 2016-22, six mechanical styles): CORRECTED 2026-12-02 the same night. The P2 week-to-week RTH pass (+0.061, Holm m=4 0.084, carried by VWAP reversion S4 +0.175) is mostly VOLATILITY / a
+
+## STYLE_TIDE_ROUTER_PREREG_20261202
+Style tide, step 2: a weekly fade router, confirmed on data never used for this question. Pre-registration (row 257, mining C4)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## T5A_BREAK_OR_INSIDE_PREREG_20261202
+Next 2 hours: break today's high / low, or stay inside? Pre-registration (row 249)
+- Looks (2): #787 t5a_break_inside_20261202 (EXPLORE, 3 tests, 2026-12-02); #788 t5a_break_inside_20261202 (EXPLORE, 0 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
 ## VIX_TIDE_SHIFT_PREREG_20261202
 ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 246)
 - Looks (2): #778 vix_tide_shift_20261202 (EXPLORE, 13 tests, 2026-12-02); #779 vix_tide_shift_20261202 (EXPLORE, 1 tests, 2026-12-02)
+- Claims: none recorded against this doc
+
+## SIZE_FORECAST_RISK_PREREG_20261203
+Size forecast as a risk lever (mining C5): pre-registration DRAFT (row 258)
+- Looks (1): #801 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -1854,3 +1906,8 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #714 2026-12-01 `stat_edge_model_v3_20261201` (EXPLORE, 0 tests) prereg: exploratory_nq_only; script: scratch/v3_review_20261201/nq_scale_and_runner_test.py; claim: none
 - #715 2026-12-01 `stat_edge_model_v3_20261201` (EXPLORE, 0 tests) prereg: exploratory_nq_only; script: scratch/v3_review_20261201/liquidity_pull_v3_t5a_test.py; claim: none
 - #769 2026-12-02 `b0_continuation_standdown_20261202` (EXPLORE, 0 tests) prereg: none (descriptive review of OPEN_DECISION b0_drawdown_continuation_and_2k_rule_20261202); script: J173_review; claim: none
+- #789 2026-12-02 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #792 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 2 tests) prereg: (explore, docstring); script: scripts/stat_model/next_tests/breadth_t5a_residual.py; claim: none
+- #793 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 0 tests) prereg: (explore); script: scripts/stat_model/next_tests/breadth_t5a_residual_controls.py; claim: none
+- #794 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 0 tests) prereg: (explore); script: scripts/stat_model/next_tests/breadth_t5a_residual_controls.py; claim: none
+- #795 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 0 tests) prereg: (explore); script: scripts/stat_model/next_tests/breadth_t5a_residual_volume.py; claim: none

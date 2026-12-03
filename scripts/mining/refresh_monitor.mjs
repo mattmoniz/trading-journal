@@ -30,6 +30,7 @@ export async function buildEdgeSearchSummary({ schema = 'public' } = {}) {
   for (const s of STAGES) stageCounts[s] = 0;
 
   let tableReady = false;
+  let tableError = null;
   let candidateNextReads = [];
   let candidateTrees = [];
   try {
@@ -56,8 +57,10 @@ export async function buildEdgeSearchSummary({ schema = 'public' } = {}) {
         next_step_tree: r.next_step_tree || null,
       }));
     }
-  } catch {
+  } catch (e) {
     tableReady = false;
+    tableError = String(e && e.message || e).slice(0, 200); // surfaced, never a silent '0 candidates' (hr-001)
+    console.error('edgeSearch registry query failed:', tableError);
   }
 
   const nextReadMap = new Map();
@@ -82,6 +85,7 @@ export async function buildEdgeSearchSummary({ schema = 'public' } = {}) {
     state: 'OK',
     generatedAt: new Date().toISOString(),
     tableReady,
+    tableError,
     slots: {
       used: slotState.used,
       cap: slotState.cap,
