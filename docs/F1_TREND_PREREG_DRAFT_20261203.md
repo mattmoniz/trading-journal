@@ -42,7 +42,8 @@ window alone has the power (arithmetic below). No selection happens anywhere in 
 PASS requires ALL of:
 - stationary-bootstrap p(mean > 0) <= 0.05 (validate.stationary_boot_p, Politis-White block length);
 - circular-shift placebo p <= 0.05 (validate.placebo_p on the portfolio weights, same long / short / flat shares, 1,000 shifts);
-- the same rule on causally demeaned returns (validate.causal_demean, 252 days) has a positive mean with bootstrap p <= 0.10;
+- the same rule on causally demeaned returns (ret minus the mean of ALL earlier in-window returns, expanding, >= 250) has a positive
+  mean with bootstrap p <= 0.10;
 - deflated Sharpe >= 0.95 with n_trials = validate.trial_count('nq_es_10y_2016_2025') after this family is added to that group;
 - the same sign in at least 2 of the 3 windows (reported per window, not tested per window).
 Futility stop after the Screen: if the screen mean is negative with t <= -1.0, stop, record NOT SHOWN, and do not open the Confirm or
@@ -86,3 +87,10 @@ pooled reading can decide it.
 validate.py / evaluate.py / panel.py only; the script `scripts/quant/f1_trend.py` is built and its synthetic test (planted trend ->
 PASS, pure noise -> placebo p ~ uniform, a drift-only market -> fails the demeaned check) passes BEFORE the look; family added to
 domain_groups.json; research_looks row (screen); record_claim at the result; register row; build_research_index.mjs.
+
+## Draft change 1 (11:26 ET, from the synthetic checks; no data read)
+`scripts/quant/f1_trend.py` + `test_f1_trend.py` built: 13 / 13 synthetic checks PASS (log scratch/quant/f1_trend_selftest.log).
+The first run caught a flaw in this draft's own control. A 252-day trailing demean ALSO erases a real trend that lasts about 120 days
+(planted trend: demeaned p 0.41, so a true edge would have failed). The control is now an EXPANDING causal mean (all earlier in-window
+returns). It still rejects a drift-only market in 10 of 10 seeds, and the planted trend passes every check (boot p 0.0005, placebo
+0.003, demeaned 0.0005). Pure noise: placebo p mean 0.50, full PASS in 0 of 30 seeds.
