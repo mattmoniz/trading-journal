@@ -1,6 +1,6 @@
 # Style tide, step 2: a weekly fade router, confirmed on data never used for this question. Pre-registration (row 257, mining C4)
 
-Status: DRAFT 2026-12-02 (no 2023+ style return computed). Freeze after a review-only pass (hr-031) and the build checks.
+Status: WITHDRAWN 2026-12-02 before any run (no 2023+ style return computed): J210 design critique = REDESIGN; the router loses in its own discovery data and row 256's persistence is mostly volatility (row 256 section 9). Not run.
 Family: `style_tide_router_20261202`. Registry: `c4_style_tide_premise` (stage SCREEN); this prereg is its step 2.
 
 ## 1. Why, and what is already read

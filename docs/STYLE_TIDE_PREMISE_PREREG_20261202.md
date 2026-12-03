@@ -1,6 +1,6 @@
 # Style tide, step 1 (premise): does the style that pays persist from day to day? Pre-registration (row 256, mining C4)
 
-Status: FROZEN 2026-12-02 23:15 ET (J208 build audited; no real style return computed before this line). Was DRAFT. RESULT (look 799): P2 RTH PASSES Holm m=4 (weekly persistence), driven by VWAP reversion.
+Status: FROZEN 2026-12-02 23:15 ET (J208 build audited; no real style return computed before this line). Was DRAFT. RESULT (look 799): P2 RTH passed Holm m=4, BUT CORRECTED same night (J210 + Claude re-check): it is mostly volatility / activity persistence leaking through the linear control -> NOT SHOWN beyond volatility; C4 PARKED.
 Family: `style_tide_20261202`. Registry: `mining_candidates` slug `c4_style_tide_premise` (cohort 2027-Q1, class B).
 Why: the user's standing view that a regime pocket IS edge if a causal rule detects it, rides it and stops it (memory 12-02), and Opus's
 mining design C4. Before building any router, test the PREMISE: if style returns do not persist, no router can ride them.
@@ -76,3 +76,15 @@ balance-vs-trend week regime). EXPLORE result (persistence of gross residual sty
 Next (section 5): step 2 = its own prereg: a weekly router that runs fade styles (VWAP reversion first) only in weeks after they worked,
 judged on NET P&L vs always-on with a history screen on the not-yet-read 2023-2024 era? (2023+ is read DB-era data: state it) then FORWARD;
 needs the free slot. P1 is close to a powered null (MDE 0.032 vs the 0.03 bar): daily style rotation is not worth pursuing.
+
+## 9. Correction (same night, before any new data was read): the P2 pass is mostly volatility leakage
+J210 (Hydrogen High design critique of the step-2 router) found, and Claude re-derived on the same already-read 2016-22 panel (look 799,
+descriptive): the section-3 control (linear in the day's return and |return|) does not remove S4's curved response to day size or the
+zero-trade days, so a 'positive residual week' is mostly a BUSY week (corr of weekly residual with weekly trades 0.31, with weekly |market
+return| 0.28). Controlling the weekly residual for weekly |market return|, its square and trade count drops S4's calendar-week persistence
+from 0.127 to 0.045. And the step-2 router (ON after a positive residual week) picks WORSE weeks: S4 gross -0.118 ADR20 / week ON vs
+-0.056 OFF (ES -0.153 vs -0.088, NQ -0.161 vs -0.111, RTY -0.028 vs +0.045). S4 is also gross-negative (about -$2.69 / trade on NQ),
+far below the $15 Gate Zero floor.
+Verdict: weekly style persistence beyond volatility is NOT SHOWN; what persisted is activity (busy weeks follow busy weeks), which the T5A
+size model already captures. Row 257 (router) is NOT run. C4 is PARKED. Design lesson for any future style / regime test: the market
+control must include day size non-linearly and activity (|ret|, |ret|^2, intraday range, trades), fitted on trade days only.
