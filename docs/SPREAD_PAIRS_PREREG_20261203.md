@@ -100,3 +100,18 @@ p <= 0.05 in 4 of 60. Decidable at an annual Sharpe of ~1; an effect of ~0.4 is 
 - 14:03 ET: FROZEN by Claude on the user's go ("Yea lets try the spreads"; ES/ZN dropped and the guard choices answered between 13:54 and 13:59 ET (per `date`) in the
   same exchange), after the 8/8 selftest on the two-pair design and the outcome-blind counts. No return of any window read before the freeze.
   The vault still needs the user's go.
+
+## 11. Result (post-freeze; nothing above was changed)
+- Modern (look 820, 14:03): pooled 1,985 days, net -1.56 bp / day, annual Sharpe -0.42, boot p 0.88; joint circular-shift placebo p 0.90
+  (random timing with the same shares: median -0.07 gross; the rule: -0.30). FLOOR STOP: NOT SHOWN; the vault was NOT opened.
+- Per pair: NQ/ES -0.62 bp / day (Sharpe -0.40, placebo p 0.93; 12 exposure spells, 67% won but the losers were bigger); NQ/RTY -1.04
+  (Sharpe -0.38, placebo p 0.76; 10 spells, 60% won). Costs were small (57 and 68 bp in total over ~8 years).
+- Where it loses: shorting NQ after it ran ahead of ES / RTY (NQ/ES -1,420 bp over 791 days; NQ/RTY -2,527 over 693): NQ kept running.
+  Buying NQ when it lagged earned a little (+194 / +657). By year ($, 1 micro A + the same dollars of B): 2020 -5,018 and 2023 -3,698;
+  2024 +5,047. Max drawdown -$10,124; correlation with ES daily 0.04.
+- Post-look check (no new window, `scratch/quant/spreads/integrity.py`): each leg's return equals the panel's own next-day same-contract
+  return on all 1,789-1,980 compared days (max difference 1e-16); B = -A on every day; 3 and 5 unpriced days.
+- Reported only, NOT a finding: the losses sit on the side that bets against NQ's relative run, i.e. relative momentum would have done the
+  opposite. That reading is post-hoc and would be a new frozen family.
+- PARKED as the 1st null (co-025); the sealed year is not spent.
+

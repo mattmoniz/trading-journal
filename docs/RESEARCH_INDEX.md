@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-330 documents · 761 looks since 2026-10-25 · 1735 claims since 2026-10-25
+330 documents · 762 looks since 2026-10-25 · 1736 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1793,8 +1793,9 @@ C5 forward skip arm: skip fires when the fresh 2-hour forecast is unusually big 
 
 ## SPREAD_PAIRS_PREREG_20261203
 Relative-value spreads: distance-method pairs NQ/ES and NQ/RTY, held for days. Prereg FROZEN (2026-12-03 14:03 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #820 spread_pairs_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `spread_pairs_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Distance-method pairs (Gatev et al. 2006: 12-month formation, 6-month trading, open at 2 sigma of the normalized price gap, close at the crossing, one-day wait, 6 overlapping portfolios) on NQ/ES and NQ/RTY, PERSONAL micros net of
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.

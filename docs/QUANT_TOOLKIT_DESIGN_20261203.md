@@ -342,3 +342,8 @@ pooled p 0.25, same-hours placebo p 0.39. Parked. Turn-of-month stays deferred (
 F3 VX BASIS CARRY (row 265; user 'Lets do f3'): NOT SHOWN at the modern floor (13:28): -$1.76 per VXM-day, placebo p 0.89; vault not opened.
 Shorting only in steep contango earned ~0 and the backwardation longs lost. Always-short paid +$4.56/day with a -$5.9k drawdown (reported only).
 
+SPREADS (row 266; user 'Yea lets try the spreads'): the cointegration form failed the outcome-blind speed check (~35 entries in 14 years),
+so the distance method (Gatev et al. 2006) on NQ/ES + NQ/RTY; ES/ZN dropped before the freeze (user, after the DeepSeek day review).
+NOT SHOWN at the modern floor (look 820, 14:03): -1.56 bp/day, Sharpe -0.42, placebo p 0.90; vault not opened. The losses came from shorting
+NQ after it ran ahead (it kept running). DeepSeek day review (13:53, Claude-audited): no bug flips any of today's verdicts.
+
