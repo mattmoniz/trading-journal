@@ -12378,3 +12378,105 @@ not just in test fixtures.
 
 
 
+
+---
+## Archive batch: 2026-12-02 (cutoff 2026-11-25, keep last 7 days)
+
+### From "2026-11-09 13:30 ET: Resolved: stale position_open blocker (order_placements 2908 cleared with user go)"
+
+- **2026-11-24 ~12:30 ET HANDOFF BEFORE A CONTEXT CLEAR (Claude).** TODAY (all recorded in claims / register rows 147-151): delta effort (look 497) NO LEAD; crowded-level breakout (498 / 499) explore pass reversed forward; stealth flow (500) powered null; risk layer (501) all arms fail (busts -> freezes on a break-even roster); depth-Ratio, trend-following plans critiqued (J62 / J64), parked as plans; Chan book, factor / ML / edge questions answered in chat. LIVE CHANGES: liquidity pull (VACUUM_EXP long / short / turn) DEMOTED to shadow ~11:50 ET; defended-break tag nightly from 2026-11-24 18:00 (register 150). CHECK NEXT SESSION: (1) first post-demotion VACUUM_EXP fire has an active_setups row and NO ENTRY order; (2) the 20:20 nightly ran defended_break_tags.mjs (job_timings exit 0) and Globex fires got rows. PENDING ON THE USER (offered, not answered): (a) a weekly one-page plain-English status summary (what's live, each setup vs its own history, what needs the user, prop readiness); (b) a runner (floor-preserving) history check on the flush + opening-drive families only (explore J33 / J44 data). Before any evaluation account: dllGate.js session-day + open-trade fix (user go). [12-02: session-day part RESOLVED 2026-11-26 (J127, line 91 of this file, commit b06932a2); only the open-trade (unrealized) part remains, relevant only to an evaluation account (row 243 parked).] Key dates: 2027-01-04 six-week reads (decide the prop roster), then re-test the risk layer on that roster; Jan 8+ Hold-Winners (T-run) read; ~late Feb depth-Ratio exit forward read; Head 1 live read ~mid-Feb. User preference reaffirmed today: plain English, short answers, they decide yes / no, Claude decides the technical details.
+
+
+
+
+
+- **2026-11-24 ~12:05 ET, LIQUIDITY PULL DEMOTED TO SHADOW (user 'Demote it')**: VACUUM_EXP_LONG / SHORT / TURN_LONG / TURN_SHORT via scripts/sim1_demote_manual.mjs (sticky SIM1_STEPDOWN rows, 60-s cache, no restart). Its rows are still inserted (orderSweep's eligibility check refuses the order), so the later-entry / tight-stop forward trackers keep their fires. CHECK on the next liquidity-pull fire: an active_setups VACUUM_EXP row exists with no ENTRY order_placements row. Risk-rule test DONE 12:16 ET (look 501, register 151, claim prop_risk_layer_20261124): all four arms FAIL (busts 78 -> 0 percent but pass 22 -> 3-4 percent, 90-97 percent frozen undecided; break-even roster); J66 merged, worktree removed. Re-test on the post-2027-01-04 roster.
+
+
+
+
+
+- **2026-11-24 ~12:00 ET, PROP RISK LAYER v1 (user 'Put them together'; plan docs/PROP_RISK_LAYER_PLAN_DRAFT_20261124.md, Hydrogen High J65 audited)**: keep a cushion-scaled daily cap (session day, open-stop sum check), shrink it on forecast-wild days, keep only Model R's intraday kill (drop c_max / VAR_VETO / EVALUATION_HALT), optional +$3,000 auto-flatten; test on 2026 fire_sim LIVE + STRESS, non-approximate MM fires, blind A30 excluded. NOT RUN yet (pending the user's go). LIVE GAP found: dllGate.js uses trade_date = CURRENT_DATE and ignores open ACTIVE trades; fix before any evaluation account. Also PENDING ON THE USER: demote the liquidity pull (VACUUM_EXP long / short / turn) to shadow, only after confirming its fires keep writing rows for the December forward trackers (cv-125).
+
+
+
+
+
+- **2026-11-24 11:35 ET, DEFENDED-BREAK TAG LIVE (log only; user 'Add it'; register row 150, prereg docs/DEFENDED_BREAK_CONTEXT_TAG_PREREG_20261124.md)**: every Globex active_setups fire from 2026-11-24 18:00 ET is tagged nightly (run_daily_calibration.sh -> scripts/defended_break_tags.mjs -> .py, table defended_break_tags, schema.sql regenerated) WITH / AGAINST a defended prior-day high/low break in the last 45 min (FRESH_* control). Dry check on 11-16..11-24 fires: 218 fires, 10 defended (5 / 5), 19 fresh. Read once per setup family at 20 / 20 (blind A30 types excluded until their read). Board card added. Also today: trend-following plan critiqued (J64), not viable at 1 MNQ under the $2k trailing floor, parked as a plan (docs/NQ_TREND_FOLLOWING_PLAN_DRAFT_20261124.md). First check tomorrow: the 20:20 nightly ran the tagger (job_timings exit 0) and the first Globex fires tonight got rows.
+
+
+
+
+
+- **2026-11-24 ~11:20 ET, STEALTH FLOW (user 'Run it'; look 500, register row 149, claim stealth_flow_20261124)**: NO PASS, powered nulls both tracks; order-flow persistence closes for direction. PENDING ON THE USER: (1) the Globex 'defended prior-day high/low break' CONTEXT TAG on existing Globex setup fires (with / against the break, forward-only, counts until ~20 per side per family; offered 11:20, user asked 'to other setups'); the standalone nightly fade log was offered first and superseded by the tag idea.
+
+
+
+
+
+- **2026-11-24 ~11:05 ET, CROWDED-LEVEL BREAKOUT (stop cascades; user 'Yes run it'; looks 498 / 499, register row 148, claim crowded_level_breakout_20261124)**: J63 Hydrogen High critique audited (it missed the 10-26 four-hour defended-level precedent; noted). Phase 0 gate missed narrowly (RTH >= 2 touches MDE $15.31), outcome-blind amendment A1 to >= 1 touch. RTH nothing; GBX prior-day high/low fade-veto passed on explore but REVERSED on 2026 forward (N 28). Parked, no live change. NEXT candidate (pending user go): B3 'stealth' 60-minute one-sided flow with little price move -> continuation, with the user's bar-completion-rate split (descriptive), outcome-blind count gate first (N >= 140 RTH).
+
+
+
+
+
+- **2026-11-24 ~11:15 ET, SECOND BLIND-STREAM SLIP (Claude, disclosed to the user the same turn).** Answering 'could we be successful on a prop in January' (~10:00 ET) I ran Sim1 real-fill P&L by setup type and SHOWED the user per-type numbers for hidden-result A30 streams (STOP_SWEEP_LONG / SHORT, OPEN_DRIVE_LONG, IB_HIGH_FADE_SHORT, GLOBEX_VWAP_FADE_SHORT, MAJOR_PIVOT_DEFENDED_BREAK_SHORT, CAM_S1_FADE_LONG, PD_LOW_FADE_SHORT, VALUE_AREA_RESPONSIVE_SHORT). I filtered origin_status (all ACTIVE) but not the SIM_FORWARD_TEST map (server/services/setupEligibility.js), which is the actual blind list. Treat these A30 reads as exposed to Claude AND the user; judge them only by their frozen statistics at the cap read (2027-01-04), never by the numbers in that chat. Fix in practice: any by-setup real-P&L query imports SIM_FORWARD_TEST and excludes its keys first (the 06:50 rule; I did not apply it).
+
+
+
+
+
+- **2026-11-24 ~11:10 ET, DELTA EFFORT (user: 'Yea run it'; look 497, claim delta_effort_vacuum_20261124, register row 147, prereg docs/DELTA_EFFORT_LIQUIDITY_PULL_PREREG_20261124.md RESULT)**: NO LEAD on explore (all four Holm 0.36); free-running (vacuum signature) is the worst third, heavy effort leans better (flow-persistence direction) but not significant; RTH powered null #1, GBX thin; no forward stage. Depth-for-direction closed; the depth Ratio stays only as the H2 exit forward test (~late Feb 2027, docs/DEPTH_RATIO_FOUNDATION_PLAN_DRAFT_20261124.md, after Hydrogen J62). IN FLIGHT: J63 Hydrogen High critique of stop-loss cascades + order-flow persistence plans (docs/STOP_CASCADE_AND_FLOW_PERSISTENCE_PLAN_DRAFT_20261124.md, report scratch/hydrogen_queue_reports/J63.md); nothing runs until the user sees it.
+
+
+
+
+
+- **2026-11-24 ~11:00 ET, ROW 33 CONFLUENCE (user: 'Run the confluence read'; A3 frozen 09:33 ET before outcomes, look 496, claim row33_vacuum_contrast_20261124)**: vacuum (liquidity pull) clear air vs not NOT SHOWN in both sessions (Globex +$14.35/event CI -9.55..+36.92 p 0.22; RTH -$1.67 CI +/-18). Turn Globex cutoffs frozen, read waits for 20 fires per group (8 / 16 now); turn RTH freezes at 10 days (8 now). Board updated (FROZEN_A3).
+
+
+
+
+
+- **2026-11-24 ~10:40 ET, CHAN 'QUANTITATIVE TRADING' BOOK REVIEWED (user asked for usable ideas)**: most of it is already practised here (out-of-sample, costs, Kelly-style demotion, NQ/ES pair = NQ_ES_DIVERGENCE_REVERSION_PREREG_20261026). Untested idea: Ornstein-Uhlenbeck half-life as a time exit on fades; DECLINED by the user ('leave it'), not to be re-proposed unless the user asks. Other leads noted, not started: average neighbouring grid cells instead of picking the single best; news-driven vs no-news moves before a fade.
+
+
+
+
+
+- **2026-11-24 ~10:15 ET, 'DON'T BUY HERE' SKIP TEST (user: 'run the test'; looks 493 / 494, register row 146, claim absorption_warning_long_fade_skip_20261124)**: FAIL, parked. The warning touches 2-4 percent of long fades; forward -14.50 vs -1.35 on N 22 (p 0.23); the mirror placebo is as strong and the sign flips across 10-11. The whole delta-absorption line is closed; nothing live changed.
+
+
+
+
+
+- **2026-11-24 ~09:30 ET, DELTA-ABSORPTION VARIANT SEARCH (user: 'Just rerun it again and find something better'; looks 491 explore x192 / 492 forward x1, register row 145, claim delta_absorption_variant_search_20261124)**: J61 Hydrogen High review of Phase 1 found NO defect (exact P&L parity). Search winner SHORT only P90 / pace P50 / 2R +4.28 (N 96, carried by 5 days); forward +13.00 on N 15, p 0.22: NOT SHOWN, too thin, right sign. User DECLINED a forward tracker ('No watcher', 2026-11-24): closed, parked. Known issue: scratch/early_close_dates_20261108.json misses 4 holiday half-days (not edited; frozen studies read it).
+
+
+
+
+
+- **2026-11-24 ~08:20 ET, DELTA-ABSORPTION SWEEP REVERSAL: PHASE 1 RUN, FAIL (user: 'Go ahead and run it as a fallback'; look 490, claim delta_absorption_sweep_p1_20261124, register row 144, scripts/delta_absorption_p1.py, result in the prereg RESULT section)**: Phase 0 (J60, look 489) audited by Claude with an independent re-derivation (within ~2 percent; J60 branch merged, worktree removed). C4 fallback P85/P33: -$3.59 / trade, N 256 on 189 days, CI [-8.86, +1.84], both halves negative, no better than the breakout placebo (-2.91) or the same pattern away from levels (-0.10). MDE80 0.0197 ADR20 > 0.015: PARKED thin, not a powered null. IN FLIGHT: J61 Hydrogen High review-only of the Phase 1 code (scratch/hydrogen_queue_reports/J61.md); read it and fix any real defect (a defect that flips the verdict would need the user told before any re-run). Nothing live changed.
+
+
+
+
+
+- **2026-11-24 ~08:00 ET HANDOFF BEFORE A CONTEXT CLEAR (Claude).** PENDING ON THE USER: (1) J60 = Phase 0 (outcome-blind) of the delta-absorption sweep reversal (docs/DELTA_ABSORPTION_SWEEP_REVERSAL_PREREG_20261124.md, frozen with audit C1-C6), RUNNING on Hydrogen Medium, report scratch/hydrogen_queue_reports/J60.md; read it, show the user the funnel / MDE / overlap / 12 timestamps, and run Phase 1 ONLY after the user signs off (one counted test, then Hydrogen High review). (2) The user is not trading; Sim1 only. IN FLIGHT, counts only until reads: opening noise-band breakout held to close (register 139, tracker from 11-24), Model R volatility-forecast sizing (3 arms, register 141, futility 2027-01-04), later-entry +60 s and tight stop 0.75x (liquidity pull, first reads in December), FSR contango-skip, Hidden-Result Sim1 streams (six-week cap read 2027-01-04, flag forward_test_six_week_cap_read_20270104), Auto-Demote Losers (liquidity pull ~20 fills to its decision). DONE TODAY (all in claims / register rows 137-143): post-stop cooldown (none), 6 new MM candidates (none), MM4 + noise-band (breakout lead only), smart gate (none), Model R sizing (inconclusive / small), post-pass growth (stay at 1 MNQ), liquidity pull J48-J58 (parked). SIM1 ROSTER: keep-list live since 21:05 on 11-23 plus 8 flush / opening-drive types re-armed ~21:20; check Monday-style items tomorrow: first overnight fills of the new roster, tracker counts file scratch/fire_sim/forward_variants_counts.json (noise_band_hold, model_r_forecast_sizing), nightly msm run clean. RULES THAT BIT TODAY: cv-124 (VACUUM_EXP P&L on broker truth), cv-125 (a Sim1 pause must keep forward trackers fed), cv-126 (fire_sim entry_lo == entry_hi is a LIMIT), co-026 (never probe a script with --help), blind streams stay counts-only (never query real P&L by setup without excluding SIM_FORWARD_TEST types; slip disclosed 11-24 06:50). Hydrogen: scripts/hydrogen_queue/run_job.sh (High only for critique / audit, else Medium); one job at a time; verification foreground with timeouts.
+
+
+
+
+
+- **2026-11-24 ~07:30 ET LIQUIDITY PULL RESEARCH PARKED (Claude + Hydrogen, user keeps it on Sim1).** After J48-J58 (direction, flip, trend / VWAP filter, slot rule, real book 2-min and 1-s, flow, relative volume, levels, VX / VIX1D, Wave 2, ROC10 zero-cross exit) nothing beats the ~$4 round trip; entries have no direction edge, so exits and filters cannot rescue them. Flag liquidity_pull_research_parked_20261124 lists the reopen triggers and the untested pieces (spread widening, stale-cancel vs real pull, overnight 1-s). In-flight forward tests keep running (later-entry +60 s, tight stop 0.75x): their first reads come in December. No CLAUDE.md rule added: co-025 already covers retirement and CLAUDE.md is at its cap.
+
+
+
+
+
+- **2026-11-24 ~06:50 ET BLIND-STREAM SLIP (Claude, disclosed to the user):** answering 'what setups are good and live' I ran a real-fill P&L query by setup type that INCLUDED the hidden-result Sim1 streams (STOP_SWEEP_LONG / SHORT, OPEN_DRIVE_LONG / SHORT, IB_HIGH_FADE_SHORT, FLOOR_R1_FADE_SHORT_OVERNIGHT, GLOBEX_VWAP_FADE_SHORT), the first time since the 11-22 rule 'blind streams stay counts-only'. The numbers were NOT used in the answer or any decision and are not recorded here. Treat the A30 reads (cap 2027-01-04) as exposed to Claude for these seven; judge them only through their frozen statistics and the pre-freeze scoreboard. Rule going forward: any by-setup real-P&L query must exclude SIM_FORWARD_TEST types (setupEligibility.js SIM_FORWARD_TEST keys).
+
+
+
+
+
