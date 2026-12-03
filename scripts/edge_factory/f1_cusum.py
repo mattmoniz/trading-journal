@@ -1,5 +1,11 @@
 """F1 Macro-Unit State & Causal CUSUM Stop / Restart (DESIGN sections 8, 9 B, hr-003).
 
+WARNING (Opus review 2026-12-02, A0 point 2): the mean-referenced CUSUM below (z = (pnl - mu_ref) / sigma, mu_ref = the unit's OWN
+trailing mean) never stops a unit that loses STEADILY, because a steady loser's trailing mean tracks its losses. It is kept unchanged ONLY
+because frozen rows 248 (screen) and 251 (F1_RIDE_L5 / L10 arms) were registered on it. Any NEW kill switch / stop (row 244 forward arms,
+mining cohorts, live rules) must use the zero-referenced one: scripts/mining/evidence.py `cusum_vs_zero` (alive reference in dollars,
+zero after costs, winsorised, fast-up SD; calibrated + Hydrogen-reviewed J202) or `run_f1_zero_unit` here (row 251's F1_ZERO arm).
+
 Operates on pooled macro-units:
   - style_group x direction x session (e.g. FADE|LONG|RTH, CONT|SHORT|RTH)
   - pure direction x session (e.g. LONG|RTH, SHORT|RTH)

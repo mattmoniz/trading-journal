@@ -39,7 +39,7 @@ The comparison is always paired against the incumbent, in the same pass (hr-041)
   including those not taken, at LIVE fills.
 - Grid: lookback in {5, 10, 20} sessions; signal = sign of the trailing mean, or a t-stat above a rolling quantile (hr-003).
 - Stance: ride the unit while positive.
-- STOP: a CUSUM change-point on the unit's own P&L, with its threshold from the unit's rolling SD.
+- STOP: a CUSUM change-point on the unit's own P&L, with its threshold from the unit's rolling SD. AMENDED 2026-12-02 (Opus review A0.2): the reference must be ZERO after costs, never the unit's own trailing mean (that never stops a steady loser). Use `scripts/mining/evidence.py` `cusum_vs_zero` for every row 244 stop / kill switch; `f1_cusum.py`'s mean-referenced CUSUM stays only for frozen rows 248 / 251.
 - The incumbent S2 is already a version of this. F1 must beat S2, not just "nothing".
 
 **F2 Cross-market direction (confirmation between markets).**
