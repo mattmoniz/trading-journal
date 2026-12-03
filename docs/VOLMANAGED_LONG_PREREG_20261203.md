@@ -74,3 +74,22 @@ first hit, return per drawdown); deflated Sharpe of the managed arm at n_trials 
 ## 9. Change log
 - 18:42 ET: FROZEN on the user's "Go" after the 7/7 selftest and the outcome-blind counts. No return of any session read before the
   freeze (the selftest and power use synthetic data only). The vault needs the user's separate go.
+
+## 10. Result (post-freeze; nothing above was changed)
+- Modern (look 830, 18:43; `scratch/quant/volman/modern.json`): ES 2,103 days 2017-03-21..2025-05-16. Managed Sharpe 0.83 vs buy-and-hold
+  0.61: **dSR +0.215, bootstrap p 0.13** (90% CI -0.14..+0.55; p 0.16 at block 5, 0.11 at block 60). FLOOR PASSED (dSR > 0, p <= 0.20).
+  Placebo (rotated exposure) p 0.033: real 0.83 vs placebo median 0.54, p95 0.78. Vault NOT opened: needs the user's go (prereg section 4).
+- Managed: 8.9% a year at 10.8% volatility, max drawdown -15.7%, return per drawdown 0.57. Buy-and-hold: 11.7% at 19.1%, max drawdown
+  -38.7%, 0.30. Mean exposure 0.75; full size on 49% of days. Costs 0.13% a year (buy-and-hold 0.10%).
+- Eras (reported): 2017-19 +0.38 (p 0.13), 2020-25 +0.16 (p 0.20): same sign in both. NQ (reported): +0.11 (p 0.23), 0.84 vs 0.73,
+  drawdown -25% vs -40%.
+- Variants (reported): 1 / sd +0.16 (p 0.10); VIX previous close +0.07 (p 0.31); VIX1D previous close -0.24 on 654 days from 2022-11
+  (p 0.79). The paper's realized-volatility input did best; implied volatility did not help (consistent with critique 2).
+- The $4k form (1 MES when e >= 0.5, else flat): Sharpe 0.59 vs 0.53, $1,435 vs $1,864 a year, max drawdown -$4,841 vs -$6,077, return
+  per drawdown 0.30 vs 0.31: **the rounding to 1-or-0 contracts loses most of the gain**, and either way one MES drew down more than the
+  whole $4k. The gain needs fractional sizing (several micros on a bigger account).
+- Deflated Sharpe of the managed arm (reported): 0.99 at n_trials 1, 0.41 at the domain look count (many tests have read this history).
+- Audit (Claude, before reporting): exposure re-derived by independent loop code, max difference 2e-14; gross Sharpe 0.84 / 0.62 (net 0.83
+  / 0.61); dates checked: 2020-03-16 (-11.7%) held 0.026, decided from returns through 03-13; 2018-02-06 held 0.12.
+- Plain terms: on 2017-2025 ES, holding less when the last month was wild gave a better return per unit of risk and less than half the
+  drawdown. One stage is a lead, not a finding: p 0.13 and a power-0.12 design, so the pooled test with 2010-16 decides.

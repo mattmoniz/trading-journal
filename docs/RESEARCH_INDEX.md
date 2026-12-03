@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-336 documents · 771 looks since 2026-10-25 · 1742 claims since 2026-10-25
+337 documents · 772 looks since 2026-10-25 · 1743 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1832,6 +1832,12 @@ Relative-value spreads: distance-method pairs NQ/ES and NQ/RTY, held for days. P
 - Looks (1): #820 spread_pairs_20261203 (EXPLORE, 1 tests, 2026-12-03)
 - Claims (1):
   - `spread_pairs_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Distance-method pairs (Gatev et al. 2006: 12-month formation, 6-month trading, open at 2 sigma of the normalized price gap, close at the crossing, one-day wait, 6 overlapping portfolios) on NQ/ES and NQ/RTY, PERSONAL micros net of
+
+## VOLMANAGED_LONG_PREREG_20261203
+Volatility-managed long ES: hold less when recent volatility is high (size DOWN only). Prereg FROZEN (2026-12-03 18:42 ET)
+- Looks (1): #830 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `volmanaged_long_20261203` [preregistered / PROVISIONAL]: Volatility-managed long ES (e = min(1, (252-session median of 20-day sd / 20-day sd)^2), size down only, vs buy-and-hold, same days and costs) PASSED its modern floor (look 830, 2017-03-21..2025-05-16, 2,103 days): managed Sharpe 
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
