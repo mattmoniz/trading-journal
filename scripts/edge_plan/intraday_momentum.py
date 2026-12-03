@@ -23,8 +23,12 @@ REF, MIN_REF, TOP = 60, 40, 2 / 3
 M = lambda h, mi: h * 60 + mi
 
 
-def rth_frame(root):
-    d = pd.read_parquet(os.path.join(SM, f'stitched_1m_{root}.parquet'), columns=['open', 'high', 'low', 'close', 'contract', 'trade_date', 'roll'])
+def rth_frame(root, stitched_dir=None, max_date=None):
+    """stitched_dir / max_date (2026-12-03, busy-down confirmation, J215): read another stitched series and load ONLY trade dates <= max_date
+    (parquet filter: later dates, e.g. the sealed year, are never loaded). Defaults = row 259's behavior unchanged."""
+    filt = [('trade_date', '<=', pd.Timestamp(max_date))] if max_date is not None else None
+    d = pd.read_parquet(os.path.join(stitched_dir or SM, f'stitched_1m_{root}.parquet'), columns=['open', 'high', 'low', 'close', 'contract', 'trade_date', 'roll'],
+                        filters=filt)
     et = d.index.tz_convert(ET); mins = et.hour * 60 + et.minute
     keep = (mins >= M(9, 25)) & (mins <= M(16, 2))
     d = d[keep].copy(); d['m'] = np.asarray(mins[keep]); d['day'] = et[keep].tz_localize(None).normalize()
@@ -41,8 +45,10 @@ def _first_open(d, t, width=2):
     g = s.groupby('day').first(); return g['open'], g['contract']
 
 
-def day_table(root):
-    d = rth_frame(root)
+def day_table(root, stitched_dir=None, max_date=None, strict=False):
+    """strict (busy-down confirmation, J215 edit 2): also require >= 300 morning bars (09:30..15:29), a 15:59 bar, the stress fills, and a
+    front that is not thin (roll calendar thin_front, read from stitched_dir). Default False = row 259 unchanged."""
+    d = rth_frame(root, stitched_dir, max_date)
     p10, _ = _last_close(d, M(10, 0)); p1530, c1530 = _last_close(d, M(15, 30)); p16, c16 = _last_close(d, M(16, 0))
     e_r, ce = _first_open(d, M(15, 30)); x_r, cx = _first_open(d, M(16, 0))
     e_s, _ = _first_open(d, M(15, 31), 1); x_s, _ = _first_open(d, M(16, 1), 1)
@@ -57,6 +63,13 @@ def day_table(root):
     T['adr20'] = T['rng'].shift(1).rolling(20, min_periods=15).mean()
     ok = (T[['p10', 'p1530', 'e_r', 'x_r', 'p16_prev', 'act']].notna().all(axis=1) & ~T['roll'].astype(bool)
           & (T['c16_prev'] == T['c1530']) & (T['ce'] == T['c1530']) & (T['cx'] == T['c1530']))
+    if strict:
+        nmorn = w.groupby('day').size().reindex(T.index).fillna(0)
+        has1559 = d[d['m'] == M(15, 59)].groupby('day').size().reindex(T.index).fillna(0) > 0
+        cal = pd.read_parquet(os.path.join(stitched_dir or SM, f'roll_{root}.parquet'), columns=['trade_date', 'thin_front'])
+        thin = cal.assign(trade_date=pd.to_datetime(cal.trade_date)).set_index('trade_date')['thin_front'].reindex(T.index).fillna(True).astype(bool)
+        ok = ok & (nmorn >= 300) & has1559 & T['e_s'].notna() & T['x_s'].notna() & ~thin
+        T['hi_1530_1559'] = d[(d['m'] >= M(15, 30)) & (d['m'] <= M(15, 59))].groupby('day')['high'].max().reindex(T.index)
     T = T[ok].copy()
     a = T['act'].to_numpy(); rank = np.full(len(a), np.nan)
     for i in range(len(a)):

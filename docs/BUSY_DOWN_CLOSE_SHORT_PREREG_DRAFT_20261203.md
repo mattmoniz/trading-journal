@@ -1,94 +1,135 @@
-# Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg DRAFT (2026-12-03 ~12:30 ET)
+# Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg DRAFT v2 (2026-12-03 12:45 ET)
 
-Family `busy_down_close_short_20261203` (confirmation of row 259's post-hoc lead; quant toolkit plan section 5 F4 "busy down days" in its
-intraday form). Bucket: PROP (Lucid; intraday, flat by 16:00). Status: DRAFT for the user (user 12-03 ~12:30: "Yea write it up"), to go
-to a Hydrogen High critique first (the user's routine before a freeze). NOTHING is frozen, no outcome of the fresh windows has been read,
-and no look is logged.
+Family `busy_down_close_short_20261203`: a confirmation of row 259's post-hoc lead, and the intraday form of the quant toolkit plan's F4
+"busy down days". Bucket: PROP (Lucid; intraday, flat by 16:00). Status: DRAFT v2 for the user's go to freeze. The user asked "Yea write it up"
+(12-03 ~12:30). The J215 Hydrogen High critique came back FREEZE AFTER EDITS: all 9 edits are applied, with 2 deviations stated (see the
+change log). NOTHING is frozen, no 15:30-16:00 return of the fresh windows has been read, and no look is logged.
+Runner `scripts/edge_plan/busy_down_close_short.py`: selftest 4/4, plus a synthetic end-to-end dry run. Frozen constants:
+`scripts/edge_plan/busy_down_constants.json`.
 
 ## 1. Why
-- Row 259 (frozen, look 811, screen 2016-09..2022) found no survivor. The REPORTED slice "rule B on BIG days, SHORT side" made
-  +$9.70 per trade net (1 MNQ, $2 commission + 1 tick each side; n 305, p 0.014), against the LONG side's +$2.09 (n 210). By year,
-  B paid in the sell-off years (2018, 2020, 2022).
-- Mechanism (Baltussen, Da, Lammers, Martens 2021): option dealers who are short gamma, and leveraged ETFs, hedge in the direction of
-  the day's move near the close, and the push is strongest when the day is volatile. The user's own read: "downs are fast".
-- It is a post-hoc slice: picked after seeing 4 slices (2 arms x 2 sides), so expect it to shrink. Only fresh data can confirm it.
+- Row 259 (frozen, look 811, screen 2016-09..2022) found no survivor. Its REPORTED slice, rule B on BIG days SHORT side, made +$9.70 per
+  trade net (n 305, p 0.014). The LONG side made +$2.09 (n 210). B paid in the sell-off years (2018, 2020, 2022).
+- In ADR20 units the whole B-on-BIG arm was weaker: p 0.19 against 0.08 in dollars, because 2020 and 2022 at NQ ~12k dominate the dollar
+  sum (J215, confirmed from the screen JSON). The B-short slice's true size in era-neutral units is probably smaller than its dollars
+  suggest.
+- Mechanism (Baltussen, Da, Lammers, Martens 2021): short-gamma option dealers and leveraged ETFs (TQQQ / SQQQ for NQ) trade with the
+  day's move near the close, and the push is strongest on volatile days. The user's own read: "downs are fast".
+- It is a post-hoc slice, picked from 4 seen (2 arms x 2 sides), so expect it to shrink. Only fresh data can confirm it.
 
-## 2. The rule (frozen as row 259 defined it; nothing re-tuned)
-Row 259's code is reused, not re-implemented (hr-022): `scripts/edge_plan/intraday_momentum.py` `day_table()` and `trades()`, reading
-the stitched 1-minute series built for this test (section 3).
-- Price at T = close of the last bar stamped in [T-5 min, T-1 min] (cv-118). Eligible day: all prices exist, not a roll session, the
-  same contract at 16:00 the day before and at 15:30 / entry / exit, and a full RTH day (a 15:59 bar; half days drop out).
-- BUSY (row 259's BIG): activity = sqrt(sum of squared 1-minute log returns, bars 09:30..15:29 ET). Its rank among the prior 60
-  eligible sessions is >= 2/3, with at least 40 prior sessions.
-- DOWN: P(15:30, D) < P(16:00, D-1) (row 259's B sign = -1).
-- TRADE: on a BUSY and DOWN day, short 1 MNQ at the open of the first bar in [15:30, 15:32] and cover at the open of the first bar in
-  [16:00, 16:02].
+## 2. The rule (as row 259 defined it; nothing re-tuned)
+Row 259's code is reused (hr-022): `scripts/edge_plan/intraday_momentum.py` `day_table()`, with new options whose defaults leave
+row 259's behavior unchanged (its selftest re-run OK). The options are `stitched_dir`, `max_date`, and `strict` (below).
+- Price at T = close of the last bar stamped in [T-5, T-1] (cv-118).
+- BUSY: the 09:30-15:29 activity ranks in the top third of the prior 60 eligible sessions (at least 40).
+- DOWN: P(15:30) < P(16:00 of the day before).
+- TRADE: short 1 MNQ at the open of the first bar in [15:30, 15:32], cover at the open of the first bar in [16:00, 16:02].
+- Eligible day (row 259, plus strict, J215 edit 2):
+  - all prices exist; not a roll session; the same contract at the prior 16:00, at 15:30, at entry and at exit;
+  - at least 300 bars in 09:30..15:29, a 15:59 bar, the stress fills exist;
+  - the roll calendar does not flag a thin front.
+- BANNED as separate families (J215 edit 6): row 259's other screen slices, B long, G short and G long. They are reported here as
+  diagnostics only.
 
-## 3. Data (outcome-blind build first)
-- One continuous front-month 1-minute series per root (NQ, ES), 2010-2026, from the ONE causal roll (scripts/stat_model/roll.py)
-  through `scripts/quant/roll_full.py` with a new keep-stitched option. Written ONLY to scratch/quant/roll/, never to scratch/stat_model
-  (the nightly job and live T5A read that folder; wl-131). The front contract per day matches the live roll's from 2016-09 onward
-  (overlap check; the only difference is the 2016 seam day).
-- Before any per-day computation, the minute frame is CUT at the window's last date. The rank and the prior close need only earlier
-  sessions; the sealed year 2025-05-17..2026-06-14 and later dates are never loaded.
-- Outcome-blind counts at build time: eligible, BUSY and BUSY-DOWN days per window. Counting needs the 15:30 price vs the prior close
-  and the activity; no 15:30-16:00 return is computed.
+## 3. Data
+- One continuous front-month 1-minute series per root, 2010-2026: `scripts/quant/roll_full.py --keep-stitched`, written to
+  scratch/quant/roll ONLY (wl-131).
+- FIXED 12-03 (J215 edit 1, verified by Claude): the shared roll followed stray prints on non-trading days into the next contract early.
+  The cause was weekend prints in 2011-2012, and on Good Friday 2011-04-22 ESU11 printed 6 lots against ESM11's 3. The early switches:
+  - NQ: 2011-11-21, 2012-02-20, 2012-05-21;
+  - ES: 2011-04-25 (7 weeks early), 2011-11-21, 2012-08-06, 2014-09-01.
+
+  roll_full.py now drops off-schedule bars (Fri 17:00 to Sun 18:00 ET) and CMES non-session bars before the ONE roll (roll.py itself is
+  not edited). Every NQ / ES / RTY / 6E roll now falls in its expiry month, and ZN on the 1st. Since 2016 the calendar equals the live
+  one except the known start seam, plus 5 dropped non-session dates (2018-12-05, 2021-04-02, 2023-04-07, 2025-01-09, 2026-04-03).
+  Writes are atomic (temp folder + os.replace), the output is asserted never to be scratch/stat_model, and the overlap is asserted
+  (J215 edit 7).
+- Only trade dates up to the window's end are loaded (parquet filter): the sealed year and later dates never enter memory.
+- Outcome-blind counts (12:43 ET; eligible / busy / busy-down days):
+  | Window | NQ | ES |
+  |---|---|---|
+  | Confirm (2023-01-03..2025-05-16) | 564 / 202 / **113** | 564 / 189 / 108 |
+  | Vault (2010-05-10..2016-09-08, after warm-up) | 1,509 / 490 / **307** | 1,509 / 504 / 316 |
 
 ## 4. Windows (fresh for this question; each opened once)
-| Window | Dates | Role | BUSY-DOWN days (estimate; counted at build) |
-|---|---|---|---|
-| Confirm | 2023-01-03 .. 2025-05-16 | never opened by row 259 (it had no survivor) | ~115 |
-| Vault | 2010-03-11 .. 2016-09-08 | 2010-2016 vault, user's go per use | ~310 |
-| Screen 2016-09..2022 | already read by row 259 | where the lead came from: NOT in the verdict | |
-| Sealed | 2025-05-17 .. 2026-06-14 | not used | |
-Order: Confirm, then Vault (the vault needs the user's go). Futility: if Confirm's mean (primary unit below) is negative with
-t <= -1.0, stop: NOT SHOWN, and the vault stays unopened for this family.
+| Window | Dates | Role |
+|---|---|---|
+| Confirm | 2023-01-03 .. 2025-05-16 | never opened by row 259; the rank / ADR20 warm-up may read late-2022 inputs (an already-read window) |
+| Vault | 2010-03-11 .. 2016-09-08 | user's go per use |
+| Screen 2016-09..2022 | where the lead came from | NOT in the verdict; reported as the shrinkage benchmark |
+| Sealed | 2025-05-17 .. 2026-06-14 | not used |
+Futility (J215 edit 3, consistent with the PASS rule): if Confirm's mean x <= 0, STOP: NOT SHOWN, and the vault stays closed. PASS
+needs both windows above 0, so the vault would be wasted otherwise.
 
-## 5. Primary unit, test and PASS rule (ONE test: both fresh windows pooled)
-- Era-neutral unit: NQ was ~2,000 in 2012 and ~27,000 now, so points are not comparable across eras. Per trade, the gross move is
-  in units of the day's ADR20: g = (entry - exit) / ADR20(D), with ADR20 = the mean RTH high-low range of the prior 20 sessions
-  (row 259's `adr20`, causal).
-- Cost hurdle at TODAY's economics, because the question is whether this pays as a prop trade now:
-  h = cost in points / today's NQ RTH ADR20. Lucid MNQ is $0.50 per side ($1 round trip, contract_specs.json prop_lucid) plus 1 tick
-  slippage each side, i.e. $2 = 1.0 point. Today's NQ RTH ADR20 = 688.5 points (20 full RTH sessions to 2026-12-02, computed 12:30 ET
-  from scratch/stat_model/stitched_1m_NQ.parquet). So h = 1.0 / 688.5 = 0.00145 ADR20. Frozen as a number.
-- x = g - h per trade. PASS requires ALL of:
-  1. one-sided moving-block bootstrap p(mean x > 0) <= 0.05 (blocks of 20 consecutive trades, 10,000 resamples; row 259's `block_p`),
-     pooled over Confirm + Vault;
-  2. random-direction placebo: the mean g beats the 95th percentile of the same days traded with random sides (2,000 draws), pooled;
-  3. mean x > 0 in BOTH windows;
-  4. ES: the same rule on ES's own BUSY-DOWN days has mean gross g > 0, pooled.
-- Dollars at today's prices (reported): mean x x 688.5 points x $2 per point, per trade and per year (about 48 trades a year).
+## 5. Unit, cost and PASS rule (ONE test: Confirm + Vault pooled)
+- g = (entry - exit) / ADR20(D): the short's gross move in units of the day's ADR20 (era-neutral: NQ was ~2,000 in 2012, ~25,000 now).
+- Cost (J215 edit 4):
+  - Confirm uses its actual MNQ cost, 1.0 point / ADR20(D). Lucid MNQ is $1 round trip, plus 1 tick each side, so $2 = 1.0 point.
+  - The Vault uses TODAY's hurdle h = 1.0 / 462.4 = 0.00216 ADR20. 462.4 is the median NQ RTH ADR20 over 2026-06-15..2026-12-02
+    (118 sessions, post-sealed; the 688.5 in v1 was one elevated 20-day stretch). MNQ did not exist then; the question is whether the
+    pattern would pay at today's economics.
+  - Era dollars and basis points are reported beside it.
+- x = g - cost. PASS requires ALL of:
+  1. moving-block bootstrap p(mean x > 0) <= 0.05 (row 259's `block_p`, 20-trade blocks), pooled (~420 trades);
+  2. circular-shift placebo (J215 edit 5): the BUSY-DOWN indicator rotated over each window's eligible days (2,000 draws), which keeps
+     the count and the clustering. Pooled p <= 0.05, so busy-down days beat shorting the last half hour on random days;
+  3. mean x > 0 in BOTH windows (no vault-only pass: a dead modern edge cannot be carried by 2010-2014);
+  4. ES: the same rule on ES's own busy-down days, pooled mean gross > 0.
+- Reported (J215 edit 6): deflated Sharpe at n_trials 1 and at the nq_es_10y_2016_2025 domain look count. The family joins that domain
+  group at the freeze (row 259 lives there).
 
-## 6. Power (normal approximation from the screen's numbers; no fresh data)
-Screen: +$9.70 net per trade, n 305, one-sided p 0.014 (z ~2.2). With ~425 fresh trades the z at the same true effect is ~2.6:
-power ~0.8 if the lead holds at full size, and ~0.35 if the true effect is half (the usual post-hoc shrink). The conjunction (both
-windows positive, placebo, ES) costs a little more. Read a NOT SHOWN as "not as big as it looked", not as "no effect".
+## 6. Power (J215 synthetic sim, 1,000 reps, regime-switching t(6) clustering, 115 + 310 trades)
+| True effect | PASS (full rule) |
+|---|---|
+| Lead's dollar size (z ~2.2 on 305) | 0.77 |
+| Half of that | 0.33 |
+| ADR20-calibrated size (z ~1.6, the more realistic) | 0.54 |
+| Half of the ADR20 size | 0.18 |
+| No effect | 0.02-0.04 (false pass) |
 
-## 7. Reported, never gating
-- Era dollars: net $ with full-size NQ costs before MNQ existed (2019-05) and MNQ costs after, by year.
-- The rest of row 259's rule: BUSY and UP days, long (the other side). Also all DOWN days, busy or not, short.
-- STRESS: entry from 15:31 and exit from 16:01, 3 ticks each side.
-- The house $2 commission (hurdle 1.5 points).
-- By year and by window.
-- PROP pass odds (scripts/quant/evaluate.py prop_race): per day, net $ at today's prices on trade days and 0 on others. The dip is
-  taken from the 15:30-16:00 bars' high (it is a short).
-- ES in points and ADR20 units.
+If the leveraged-ETF flow is NQ-specific, the ES condition costs a lot of power (0.81 to 0.46 at full size). Read a NOT SHOWN as "not as
+big as it looked".
+
+## 7. Reported, never gating (J215 edits 8, 9)
+- BUSY-DOWN minus NOT-BUSY-DOWN (block CI): is it BUSY or DOWN that carries it?
+- The other cells: NOT-BUSY DOWN short, BUSY-UP short, BUSY-UP long, ALL-DOWN short.
+- STRESS (entry from 15:31 and exit from 16:01, 3 ticks each side).
+- House $2 commission.
+- By year; basis points per era; era dollars (full-size NQ before 2019-05, MNQ after).
+- The screen 2016-2022, marked as the selection sample.
+- PROP pass odds (scripts/quant/evaluate.py prop_race):
+  - every eligible day, net 0 on non-trade days;
+  - net = (g - h) x ADR x $2;
+  - dip from the 15:30-15:59 high against the entry (a short);
+  - mean_block 5 and 20, sequential replay, and a 450-point ADR sensitivity.
 
 ## 8. Next-step tree
-- PASS: a forward SHADOW log of the frozen rule (counts only to the user, blind stream). Then the sealed year as a further look (user's
-  go). A Sim1 / prop trial only through hr-031 + the combined B0 replay (hr-073) + the user's go. Once a PROP rule has a real edge, the
-  plan's step 5 (the adverse-move tail gate) becomes worth testing on it.
-- Futility stop or NOT SHOWN: park with the stated detectable size. A 2nd pre-registered null (the sealed year or forward) retires the
-  busy-down close short (co-025 spirit).
+- PASS: a forward SHADOW log of the frozen rule (counts only to the user; scored with e-values / CUSUM, validate / evidence). Then a
+  check of its overlap with the B0 book (hr-073). A Sim1 / prop trial only through hr-031 + the combined B0 replay + the user's go. Once a
+  PROP rule has a real edge, the plan's step 5 (the adverse-move tail gate) becomes worth testing on it.
+- NOT SHOWN (futility or pooled): PARKED with the stated detectable size. The sealed year is NOT spent on this slice unless the user asks
+  (J215 wanted "retire at once"; co-025 retires only after 2 pre-registered nulls, so it is parked and the sealed year saved: same
+  practical effect).
 
-## 9. Design critique (Claude, before any outcome)
-1. Post-hoc slice: one of 4 seen. Handled by testing only fresh windows. The screen window is excluded from the verdict, not pooled.
-2. Era change: before 2019 the trade would have been full-size NQ; MNQ did not exist. The verdict uses the era-neutral unit and today's
-   cost, and era dollars are reported, so a 2012 cost structure neither sinks nor flatters it.
-3. Shorting into a rising market: over 30 minutes the drift is tiny. The random-direction placebo, and the long side on up days, show
-   whether 'short' or 'with the day's move' carries it.
-4. The 16:15 halt (to 2021-06) and the 16:00 cash close: the exit is the 16:00 bar's open in every era (the futures trade on); the
-   mechanism is the cash close.
-5. Clustering: about one trade every 5 sessions, clustered in sell-off months. The 20-trade blocks cover that; results by year show it.
-6. Not repeated: row 259's own arms are not re-tested; this is its slice's confirmation, under a new family.
+## 9. Change log
+- v1 ~12:30 ET: draft.
+- v2 12:45 ET, after J215 (scratch/hydrogen_queue_reports/J215.md, FREEZE AFTER EDITS, 9 edits). Claude verified before accepting:
+  - the early roll switches (roll calendar: NQ 3 and ES 4 early, a Good Friday case found beyond J215's list);
+  - the screen's ADR20-unit p 0.188;
+  - that 688.5 was elevated (post-sealed median 462.4).
+
+  Edits:
+  1. roll fixed in roll_full.py, with the panel rebuilt (17/17 checks; missing daily marks fell: NQ 5->3, ES 3->2, 6E 7->1, ZN 14->3);
+  2. strict eligibility + max_date + stitched_dir in day_table (defaults unchanged);
+  3. futility = Confirm mean x <= 0;
+  4. h from the post-sealed median; Confirm at its actual cost; bps reported;
+  5. circular-shift placebo;
+  6. domain group + deflated Sharpe reported + sibling slices banned;
+  7. atomic, asserted roll writes;
+  8. diagnostics;
+  9. prop_race as specified.
+
+  DEVIATIONS (hr-035):
+  - (a) no extra 0.003 ADR20 floor on Confirm. "Both windows > 0 at Confirm's actual cost" already stops a vault-only pass; a fixed floor
+    would be an unsupported static threshold (hr-003).
+  - (b) NOT SHOWN parks rather than retires (co-025), and the sealed year is not spent on it.

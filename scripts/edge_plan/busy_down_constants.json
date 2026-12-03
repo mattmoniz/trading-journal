@@ -1,0 +1,7 @@
+{
+ "adr_today_pts": 462.4,
+ "cost_pt": 1.0,
+ "basis": "median NQ RTH ADR20 (mean of the prior 20 full RTH session ranges) over 2026-06-15..2026-12-02 (post-sealed; J215 edit 4); cost 1.0 pt = Lucid MNQ $1 RT + 1 tick each side",
+ "computed_et": "2026-12-03 12:43",
+ "n_sessions": 118
+}
