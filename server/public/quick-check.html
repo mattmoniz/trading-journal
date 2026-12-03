@@ -2657,6 +2657,115 @@ function moveChips(m) {
   return out;
 }
 
+// Break-chance history chart in the 'brk' modal (user 2026-12-03: "add an intraday chart of where BRK was and overlay NQ in the
+// background"). Break readings = the live T5A file's events (every forecast point this session, each with its break chance, served in
+// /api/market/pulse .moveOutlook.t5.events); NQ 1-minute bars = /api/setups/vacuum-chart (today's session from 18:00, already on the
+// tunnel allowlist). Display only. Each reading is drawn as a step that holds until the next reading.
+let brkBars = null, brkBarsAt = 0, brkView = null;   // brkView: 'rth' | 'all' (null = RTH once RTH has started, else the full session)
+async function loadBrkChart() {
+  const note = $('brk-chart-note');
+  try {
+    if (!brkBars || Date.now() - brkBarsAt > 60000) {
+      const r = await fetch('/api/setups/vacuum-chart', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      brkBars = await r.json(); brkBarsAt = Date.now();
+    }
+    drawBrkChart(brkBars, (lastMove && lastMove.t5) || {});
+  } catch (e) {
+    if (note) note.textContent = 'NQ bars did not load (' + (e.message || 'error') + '); the chart needs them.';
+  }
+}
+
+function drawBrkChart(d, t5) {
+  const canvas = $('brk-chart'), note = $('brk-chart-note');
+  if (!canvas) return;   // modal closed or switched before the bars arrived
+  const day = d && d.date;
+  const allBars = ((d && d.bars) || []).map(b => ({ m: sessMinOfDay(b.t, day), c: b.c, h: b.h, l: b.l })).filter(b => b.m != null);
+  const rthStarted = allBars.length && allBars[allBars.length - 1].m >= 930;
+  const view = brkView || (rthStarted ? 'rth' : 'all');
+  const tg = $('brk-view-toggle');
+  if (tg) {
+    const btn = (v, lbl, dis) => '<button ' + (dis ? 'disabled title="RTH has not started yet" ' : '') + 'onclick="brkView=\'' + v + '\';drawBrkChart(brkBars,(lastMove&&lastMove.t5)||{})" style="font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid '
+      + (view === v ? '#a5b4fc;background:rgba(165,180,252,0.15);color:#e2e8f0' : '#334155;background:transparent;color:#94a3b8') + (dis ? ';opacity:0.45' : '') + '">' + lbl + '</button>';
+    tg.innerHTML = btn('rth', 'RTH (09:30 on)', !rthStarted) + btn('all', 'Full session (18:00 on)', false);
+  }
+  const S0 = view === 'rth' && rthStarted ? 930 : 0;
+  const bars = allBars.filter(b => b.m >= S0);
+  const sameDay = t5.trade_date === day;
+  const evAll = (sameDay ? (t5.events || []) : []).map(e => ({ m: sessMinOfDay(e.decision_ts, day), b: e.break || {} })).filter(e => e.m != null).sort((a, b) => a.m - b.m);
+  const ev = evAll.filter(e => e.m >= S0);
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth || canvas.parentElement.clientWidth, h = 220;
+  canvas.width = w * dpr; canvas.height = h * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
+  if (bars.length < 2) { ctx.fillStyle = '#94a3b8'; ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('No NQ bars for today yet', w / 2, h / 2); if (note) note.textContent = ''; return; }
+  const nowM = bars[bars.length - 1].m, S1 = Math.max(nowM, ev.length ? ev[ev.length - 1].m : 0) + 10;
+  const padL = 34, padR = 46, padT = 8, padB = 20, pw = w - padL - padR, ph = h - padT - padB;
+  const X = (m) => padL + ((Math.max(S0, Math.min(S1, m)) - S0) / (S1 - S0)) * pw;
+  const lo = Math.min(...bars.map(b => b.l)), hi = Math.max(...bars.map(b => b.h)), span = (hi - lo) || 1;
+  const YP = (p) => padT + (1 - (p - lo) / span) * ph;          // price (right axis)
+  const YB = (q) => padT + (1 - q) * ph;                        // break chance 0..1 (left axis)
+  ctx.font = '10px sans-serif';
+  // RTH block shaded, 09:30 marker
+  if (S1 > 930) { ctx.fillStyle = 'rgba(148,163,184,0.07)'; ctx.fillRect(X(930), padT, X(S1) - X(930), ph); }
+  // grid + left axis (break chance) + right axis (NQ)
+  ctx.strokeStyle = 'rgba(51,65,85,0.5)'; ctx.textBaseline = 'middle';
+  for (let i = 0; i <= 4; i++) {
+    const y = padT + (ph * i) / 4;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(w - padR, y); ctx.stroke();
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'right'; ctx.fillText((100 - 25 * i) + '%', padL - 4, y);
+    ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.fillText(Math.round(hi - (span * i) / 4).toLocaleString('en-US'), w - padR + 4, y);
+  }
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  let lastX = -1e9;
+  const ticks = S0 >= 900 ? [930, 990, 1050, 1110, 1170, 1230, 1290, 1320] : [0, 180, 360, 540, 720, 930, 1050, 1170, 1320];
+  for (const sm of ticks) {
+    if (sm > S1 || sm < S0) continue;
+    const cm = (sm + 1080) % 1440, x = X(sm);
+    if (x - lastX < 40) continue;   // no overlapping labels on a phone
+    lastX = x;
+    ctx.fillStyle = sm === 930 ? '#cbd5e1' : '#94a3b8';
+    ctx.fillText(String(Math.floor(cm / 60)).padStart(2, '0') + ':' + String(cm % 60).padStart(2, '0'), x, padT + ph + 4);
+  }
+  // NQ in the background: faint area + line, and each part's running high / low (Globex from 18:00, RTH from 09:30), the edges a break means
+  ctx.beginPath(); bars.forEach((b, i) => { const x = X(b.m), y = YP(b.c); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.lineTo(X(bars[bars.length - 1].m), padT + ph); ctx.lineTo(X(bars[0].m), padT + ph); ctx.closePath();
+  ctx.fillStyle = 'rgba(148,163,184,0.08)'; ctx.fill();
+  ctx.beginPath(); bars.forEach((b, i) => { const x = X(b.m), y = YP(b.c); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
+  ctx.strokeStyle = 'rgba(203,213,225,0.38)'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.lineWidth = 1;
+  ctx.setLineDash([2, 3]); ctx.strokeStyle = 'rgba(203,213,225,0.30)';
+  for (const [a, z] of [[0, 930], [930, 1320]]) {
+    const part = bars.filter(b => b.m >= a && b.m < z); if (!part.length) continue;   // S0 is 0 or 930, so a part is never cut mid-way
+    let H = -Infinity, L = Infinity; const hs = [], ls = [];
+    for (const b of part) { H = Math.max(H, b.h); L = Math.min(L, b.l); hs.push([X(b.m), YP(H)]); ls.push([X(b.m), YP(L)]); }
+    for (const pts of [hs, ls]) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
+  }
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(245,158,11,0.5)';
+  if (S1 > 930) { ctx.beginPath(); ctx.moveTo(X(930), padT); ctx.lineTo(X(930), padT + ph); ctx.stroke(); }
+  // usual break rate (dashed grey step) and the break chance (step; amber = above usual, blue = below)
+  const until = (i) => i + 1 < ev.length ? ev[i + 1].m : nowM;
+  ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(148,163,184,0.75)'; ctx.lineWidth = 1;
+  ev.forEach((e, i) => { if (e.b.base == null) return; const y = YB(e.b.base); ctx.beginPath(); ctx.moveTo(X(e.m), y); ctx.lineTo(X(until(i)), y); ctx.stroke(); });
+  ctx.setLineDash([]); ctx.lineWidth = 2.2;
+  let shown = 0;
+  ev.forEach((e, i) => {
+    if (e.b.p == null) return;
+    shown++;
+    const col = e.b.base != null && e.b.p >= e.b.base ? '#f59e0b' : '#38bdf8', y = YB(e.b.p);
+    ctx.strokeStyle = col; ctx.beginPath(); ctx.moveTo(X(e.m), y); ctx.lineTo(X(until(i)), y); ctx.stroke();
+    const prev = ev[i - 1];
+    if (prev && prev.b.p != null) { ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(X(e.m), YB(prev.b.p)); ctx.lineTo(X(e.m), y); ctx.stroke(); ctx.lineWidth = 2.2; }
+    ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(e.m), y, 2.4, 0, 2 * Math.PI); ctx.fill();
+  });
+  ctx.lineWidth = 1;
+  if (note) {
+    const blank = ev.length - shown;
+    note.innerHTML = '<span style="color:#f59e0b">━</span> break chance above usual &nbsp; <span style="color:#38bdf8">━</span> below usual &nbsp; '
+      + '<span style="color:#94a3b8">╌</span> usual rate (left axis, %) &nbsp;·&nbsp; grey: NQ (right axis), dotted: the session high / low so far '
+      + '(Globex from 18:00, RTH from 09:30; shaded = RTH). ' + shown + ' readings today'
+      + (blank ? ', ' + blank + ' blank (under 2 h left in that part)' : '')
+      + (sameDay ? '' : '. No break readings shown: the forecast file is for ' + MO_ESC(t5.trade_date || 'another day') + ', the bars for ' + MO_ESC(day) + '.');
+  }
+}
+
 function moPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:6px 0 10px">' + t + '</div>'; }
 
 function openMoveModal(which) {
@@ -2690,6 +2799,8 @@ function openMoveModal(which) {
     } else if (Bk.reason === 'under 2 h left in this part') {
       html += big('Under 2 hours left in this ' + partName + ': no probability. The test only covered full 2-hour windows (the last 2 hours of RTH and of Globex are blank).');
     } else html += big('Not available: ' + MO_ESC(Bk.reason || t.reason || t.state || 'loading') + '.');
+    html += mSection('Today so far: break chance, with NQ behind it');
+    html += '<div id="brk-view-toggle" style="display:flex;gap:6px;margin:2px 0 6px"></div><canvas id="brk-chart" style="width:100%;height:220px;display:block"></canvas><div id="brk-chart-note" style="font-size:11.5px;line-height:1.5;color:#94a3b8;margin:4px 0 8px">Loading NQ bars…</div>';
     html += mSection('Status');
     html += moPara('<b>Forward test (register row 249).</b> On 2021-26 history (NQ, repeated on ES) the 2-hour size forecast predicted break-vs-inside better than distance to the high / low plus the time of day, in every year, RTH and Globex alike, and its probabilities matched how often breaks actually happened. Those years were already used to build the forecast, so the live record decides: every live reading is logged, one read after 1,000 of them. Display only: nothing here gates or sizes a trade.');
     html += mSection('Honest notes');
@@ -2762,6 +2873,7 @@ function openMoveModal(which) {
   }
   $('modal').innerHTML = html;
   $('modal-backdrop').classList.add('open');
+  if (which === 'brk') loadBrkChart();
 }
 
 function openRotationBadgeModal() {
@@ -7519,20 +7631,24 @@ setInterval(() => { if (pageTab === 'tell' && !document.hidden) loadTell(); }, 3
 // ---- Liq Pull session chart panel (mirrors Tell panel with its own Track + Taken toggles, cv-049 in-memory only) ----
 let vacChartLast = null, vacChartFetchedAt = 0, vacChartDate = null, vacTrackView = 'rth', vacTakenFilter = 'all';
 
+// Naive ET 'YYYY-MM-DD HH:MM(:SS)' (or ISO 'YYYY-MM-DDTHH:MM...') -> session minutes from 18:00 ET of the prior evening
+// (0 = 18:00, 360 = 00:00, 930 = 09:30, 1320 = 16:00) for trading day `day`; null outside that session. Shared by the vacuum chart and
+// the break-chance chart.
+function sessMinOfDay(ts, day) {
+  if (!ts || !day) return null;
+  const str = String(ts), ds = str.slice(0, 10), hh = Number(str.slice(11, 13)), mm = Number(str.slice(14, 16)), ss = /^\d\d$/.test(str.slice(17, 19)) ? Number(str.slice(17, 19)) : 0;
+  const rawM = hh * 60 + mm + ss / 60;
+  if (ds < day) return rawM >= 1080 ? (rawM - 1080) : null;
+  if (ds === day) return 360 + rawM;
+  return null;
+}
+
 function renderVacuumChart(d) {
   const canvas = $('vac-chart'); if (!canvas) return;
   const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth || canvas.parentElement.clientWidth, h = 260;
   canvas.width = w * dpr; canvas.height = h * dpr; const ctx = canvas.getContext('2d'); ctx.scale(dpr, dpr); ctx.clearRect(0, 0, w, h);
   const day = d.date;
-  // Convert naive ET 'YYYY-MM-DD HH:MM(:SS)' to session-minute offset from 18:00 ET of prior evening (0 = 18:00, 360 = 00:00, 930 = 09:30, 1320 = 16:00)
-  const sessMinOf = (ts) => {
-    if (!ts || !day) return null;
-    const str = String(ts), ds = str.slice(0, 10), hh = Number(str.slice(11, 13)), mm = Number(str.slice(14, 16)), ss = str.length >= 19 ? Number(str.slice(17, 19)) : 0;
-    const rawM = hh * 60 + mm + ss / 60;
-    if (ds < day) return rawM >= 1080 ? (rawM - 1080) : null;
-    if (ds === day) return 360 + rawM;
-    return null;
-  };
+  const sessMinOf = (ts) => sessMinOfDay(ts, day);
   const S0 = vacTrackView === 'rth' ? 900 : 0;      // 09:00 for RTH, 18:00 prior day for GBX/All
   const S1 = vacTrackView === 'gbx' ? 935 : 1320;   // 09:35 for GBX, 16:00 for RTH/All
   const bars = (d.bars || []).map(b => ({ m: sessMinOf(b.t), c: b.c, h: b.h, l: b.l })).filter(b => b.m != null && b.m >= S0 && b.m <= S1);
