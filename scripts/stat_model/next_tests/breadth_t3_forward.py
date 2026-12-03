@@ -23,6 +23,9 @@ FWD_START = '2026-12-03'
 RANK_FROM = '2026-10-15'                 # rank warm-up uses breadth at past decision times only (no outcomes)
 OUT = os.path.join(ROOT, 'scratch', 'breadth_forward')
 T5A_LOG = os.path.join(ROOT, 'scratch', 'stat_model', 'v3', 'forward', 'NQ_t5a_forecast.parquet')
+PREREG = os.path.join(ROOT, 'docs', 'BREADTH_LEADS_FORWARD_PREREG_20261202.md')
+READ_DATE = '2027-06-03'
+MIN_N = 60
 
 
 def features():
@@ -56,9 +59,15 @@ def features():
 def forward_points():
     if not os.path.exists(T5A_LOG):
         return pd.DataFrame()
-    lg = pd.read_parquet(T5A_LOG, columns=['eid', 'trade_date', 'decision_ts', 'forecast'])
+    lg = pd.read_parquet(T5A_LOG, columns=['trade_date', 'decision_ts', 'forecast'])
     ev = features()
-    d = lg.merge(ev[['eid', 'rA', 'session']], on='eid', how='inner')
+    # J205 fix 3: join on the decision TIME, never on eid (a row position in events_NQ.parquet, which is rebuilt nightly); eid is
+    # taken from the current events file only to build the target with the model's own code
+    lg['k'] = pd.to_datetime(lg.decision_ts, utc=True)
+    ev['k'] = pd.to_datetime(ev.decision_ts, utc=True)
+    if ev.k.duplicated().any():
+        sys.exit('REFUSED: duplicate decision times in events_NQ')
+    d = lg.merge(ev[['k', 'eid', 'rA', 'session']], on='k', how='inner')
     d = d[(d.session == 'RTH') & (pd.to_datetime(d.trade_date) >= pd.Timestamp(FWD_START)) & np.isfinite(d.forecast) & np.isfinite(d.rA)]
     return d
 
@@ -94,6 +103,12 @@ def one_sided_block_p(r, top, bot, days, n=3000, block=5, seed=252003):
 
 def read(look_id):
     import outcome_gate as G
+    today = pd.Timestamp.now(tz='America/New_York').date().isoformat()
+    if today < READ_DATE:
+        sys.exit(f'REFUSED: read date {READ_DATE} not reached ({today})')
+    with open(PREREG) as f:
+        if not any(l.startswith('Status: FROZEN') for l in f):
+            sys.exit('REFUSED: prereg is not Status: FROZEN')
     row = G._db_look(look_id)
     if row is None or row['family'] != FAMILY or row['kind'] != 'FORWARD':
         sys.exit(f'REFUSED: look {look_id} is not a FORWARD look of {FAMILY}')
@@ -108,6 +123,8 @@ def read(look_id):
     d = d[np.isfinite(d.y)]
     d['res'] = d.y - d.forecast
     top, bot = (d.rA >= 2 / 3).values, (d.rA <= 1 / 3).values
+    if top.sum() < MIN_N or bot.sum() < MIN_N:
+        sys.exit(f'REFUSED: T3 groups below {MIN_N} (top {int(top.sum())}, bottom {int(bot.sum())})')
     diff, p, ci90 = one_sided_block_p(d.res.values, top, bot, list(d.trade_date.astype(str)))
     out = dict(id='T3_ABV_T5A_RESIDUAL', look_id=int(look_id), diff=diff, rawP=p, ci90=ci90, n_top=int(top.sum()), n_bottom=int(bot.sum()),
                sessions=int(d.trade_date.nunique()), mean_res_top=float(d.res[top].mean()), mean_res_bottom=float(d.res[bot].mean()))

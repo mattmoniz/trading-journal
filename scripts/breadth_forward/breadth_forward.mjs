@@ -167,7 +167,7 @@ export function buildCountsSummary(firesPath, windowStr, completeSessionsCount) 
  * 2) Prereg contains Status: FROZEN
  * 3) Every group in T1 and T2 has >= 60 trades
  */
-export function validateReadGuards({ todayEt, preregText, summary, minDate = READ_MIN_DATE, minN = MIN_GROUP_TRADES }) {
+export function validateReadGuards({ todayEt, preregText, summary, t3Summary = null, minDate = READ_MIN_DATE, minN = MIN_GROUP_TRADES }) {
   const reasons = [];
   if (!todayEt || todayEt < minDate) {
     reasons.push(`date ${todayEt || 'unknown'} < ${minDate}`);
@@ -181,6 +181,12 @@ export function validateReadGuards({ todayEt, preregText, summary, minDate = REA
   if ((t1.abvExtreme ?? 0) < minN) reasons.push(`T1 abvExtreme=${t1.abvExtreme ?? 0} < ${minN}`);
   if ((t2.nissExtreme ?? 0) < minN) reasons.push(`T2 nissExtreme=${t2.nissExtreme ?? 0} < ${minN}`);
   if ((t2.nissBalanced ?? 0) < minN) reasons.push(`T2 nissBalanced=${t2.nissBalanced ?? 0} < ${minN}`);
+  // J205 fix 1: T3 must also have >= minN per group BEFORE the one-shot look is logged
+  if (!t3Summary) reasons.push('T3 summary missing (scratch/breadth_forward/t3_summary.json)');
+  else {
+    if ((t3Summary.top ?? 0) < minN) reasons.push(`T3 top=${t3Summary.top ?? 0} < ${minN}`);
+    if ((t3Summary.bottom ?? 0) < minN) reasons.push(`T3 bottom=${t3Summary.bottom ?? 0} < ${minN}`);
+  }
   return { ok: reasons.length === 0, reasons };
 }
 
@@ -270,7 +276,30 @@ export async function runForward({
   const { getVx } = buildVxStore(vxBars);
 
   const bars = await loadNqAndEsBars({ nqStart: WARMUP_START, endExcl, includeEs: false });
-  const { complete: completeSessions, incomplete } = getCompleteRthSessions(bars, FORWARD_START, yesterdayEt);
+  const { complete: nqComplete, incomplete } = getCompleteRthSessions(bars, FORWARD_START, yesterdayEt);
+  // J205 fix 4: a session counts only when breadth (both series to >= 15:55 ET) and VX (to >= 15:45 ET, the 15-minute delay
+  // for a 15:59 decision) are complete too; otherwise defer it (nothing appended, retried next night) instead of locking in nulls.
+  const lastMin = (keys) => {
+    const out = new Map();
+    for (const k of keys) {
+      const { dateStr, minOfDay } = utcMsToEtParts(Number(k) * 1000);
+      if (minOfDay >= 570 && minOfDay < 960 && minOfDay > (out.get(dateStr) ?? -1)) out.set(dateStr, minOfDay);
+    }
+    return out;
+  };
+  const abvLast = lastMin(Object.keys(mfBreadth.abvd || {}));
+  const nissLast = lastMin(Object.keys(mfBreadth.niss || {}));
+  const vxLast = new Map();
+  for (const b of vxBars) {
+    const d = b.ts.slice(0, 10);
+    const hm = Number(b.ts.slice(11, 13)) * 60 + Number(b.ts.slice(14, 16));
+    if (hm >= 570 && hm < 960 && hm > (vxLast.get(d) ?? -1)) vxLast.set(d, hm);
+  }
+  const completeSessions = new Set();
+  for (const d of nqComplete) {
+    if ((abvLast.get(d) ?? -1) >= 955 && (nissLast.get(d) ?? -1) >= 955 && (vxLast.get(d) ?? -1) >= 945) completeSessions.add(d);
+    else incomplete.push({ date: d, deferred: 'breadth or VX incomplete', abv: abvLast.get(d) ?? null, niss: nissLast.get(d) ?? null, vx: vxLast.get(d) ?? null });
+  }
   if (incomplete.length > 0) {
     console.warn(`[breadth_forward] Skipping incomplete RTH sessions (<16:00 ET): ${JSON.stringify(incomplete)}`);
   }
@@ -323,7 +352,9 @@ export async function runForward({
 
   // --read mode: check ALL 3 guards before computing/printing any P&L or logging a look
   const preregText = fs.existsSync(preregPath) ? fs.readFileSync(preregPath, 'utf8') : '';
-  const guard = validateReadGuards({ todayEt, preregText, summary });
+  const t3SummaryPath = path.join(outDir, 't3_summary.json');
+  const t3Summary = fs.existsSync(t3SummaryPath) ? JSON.parse(fs.readFileSync(t3SummaryPath, 'utf8')) : null;
+  const guard = validateReadGuards({ todayEt, preregText, summary, t3Summary });
   if (!guard.ok) {
     console.error(`[breadth_forward] --read REFUSED: ${guard.reasons.join('; ')}`);
     process.exitCode = 1;
@@ -341,6 +372,7 @@ export async function runForward({
     prereg: preregPath,
   };
   const lookRes = JSON.parse(execFileSync('node', ['scripts/msm/log_look.mjs', JSON.stringify(lookPayload)], { encoding: 'utf8' }).trim().split('\n').pop());
+  if (!Number.isInteger(lookRes?.id)) throw new Error(`look logging returned no id: ${JSON.stringify(lookRes)}`);
   execFileSync('scratch/.venv/bin/python', ['-W', 'ignore', 'scripts/stat_model/next_tests/breadth_t3_forward.py', '--read', '--look-id', String(lookRes.id)],
     { encoding: 'utf8', stdio: ['ignore', 'inherit', 'inherit'] });
 
@@ -355,7 +387,7 @@ export async function runForward({
   const t2 = { id: 'T2_NISS_LIQ_RTH_STRESS', ...dayBlockedDiffOneSided(mkArr(t2Ext), mkArr(t2Bal), 'BF_T2') };
   // Holm m = 3 (prereg amended 12-02 ~22:50: T3 = advance-decline speed -> T5A 2h residual, computed by
   // scripts/stat_model/next_tests/breadth_t3_forward.py --read into scratch/breadth_forward/t3_read.json; required, fails closed)
-  const t3Path = 'scratch/breadth_forward/t3_read.json';
+  const t3Path = path.join(outDir, 't3_read.json');
   if (!fs.existsSync(t3Path)) throw new Error(`T3 read missing: ${t3Path} (run breadth_t3_forward.py --read first)`);
   const t3 = JSON.parse(fs.readFileSync(t3Path, 'utf8'));
   if (!(Number.isFinite(t3.rawP) && Number.isFinite(t3.diff))) throw new Error('T3 read malformed');

@@ -46,9 +46,18 @@ test('--read refuses while prereg is DRAFT (not Status: FROZEN)', () => {
 });
 
 test('--read allows only when date >= 2027-06-03, Status: FROZEN, and all groups >= 60', () => {
-  const g = validateReadGuards({ todayEt: '2027-06-03', preregText: FROZEN_PREREG, summary: FULL_SUMMARY });
+  const g = validateReadGuards({ todayEt: '2027-06-03', preregText: FROZEN_PREREG, summary: FULL_SUMMARY, t3Summary: { top: 60, bottom: 75 } });
   assert.equal(g.ok, true);
   assert.equal(g.reasons.length, 0);
+});
+
+test('--read refuses when T3 is missing or any T3 group has < 60 (J205 fix 1)', () => {
+  const miss = validateReadGuards({ todayEt: '2027-06-03', preregText: FROZEN_PREREG, summary: FULL_SUMMARY });
+  assert.equal(miss.ok, false);
+  assert.ok(miss.reasons.some(r => r.includes('T3 summary missing')));
+  const thin = validateReadGuards({ todayEt: '2027-06-03', preregText: FROZEN_PREREG, summary: FULL_SUMMARY, t3Summary: { top: 59, bottom: 200 } });
+  assert.equal(thin.ok, false);
+  assert.ok(thin.reasons.some(r => r.includes('T3 top=59 < 60')));
 });
 
 test('Globex-time fire is never included; RTH fire is included', () => {

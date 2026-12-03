@@ -1,6 +1,7 @@
 # NASDAQ breadth leads, judged forward: pre-registration (row 252)
 
-Status: DRAFT 2026-12-02 ~21:12 ET (amended ~21:18 ET: T3 added, m = 3; ~21:37 ET: feed names corrected per Sierra docs) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
+Status: FROZEN 2026-12-02 21:56 ET (after J205 review + Claude fixes; no forward session scored; first scoring = 2026-12-03 at the 2026-12-04 17:05 run).
+Was: DRAFT 2026-12-02 ~21:12 ET (amended ~21:18 ET: T3 added, m = 3; ~21:37 ET: feed names corrected per Sierra docs) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
 review-only pass, before the first forward session is scored.
 Family: `breadth_leads_forward_20261202`. Claim: `breadth_leads_forward_20261202`.
 User (2026-12-02 ~21:10 ET): "Sure, test them" (after asking whether the breadth feeds should be in a model or used somewhere).
@@ -55,7 +56,7 @@ At 2027-06-03, or later until each group in each test has >= 60 trades (whicheve
   trade at 80% power (power ~58% at the 11-19 +$14.39); T2 MDE ~$48 (power ~85% at the 11-19 +$48.84). T3: the explore effect (+0.108
   log, 116 sessions, p 0.0003) is well above its detection edge at ~120 sessions. A T1 null is therefore weak evidence (state the MDE).
 
-## 7. Built (J203, merged 01253f5b; Claude audited and fixed, c68d7ec7)
+## 5. Built (J203, merged 01253f5b; Claude audited and fixed, c68d7ec7; J205 review fixes applied)
 - `scripts/backtest_multi_feed_ablation_20261119.mjs` minimally refactored to importable functions; the 11-19 window reproduces both lead
   tables EXACTLY (NISS -48.84 / ABV +14.39, all counts, CIs, halves). `scripts/breadth_forward/breadth_forward.mjs` (forward window,
   complete RTH sessions only, append-only counts-only fires.jsonl / summary.json, `--read` guards: date, >= 60 per group, FROZEN) +
@@ -69,10 +70,13 @@ At 2027-06-03, or later until each group in each test has >= 60 trades (whicheve
   counts only, `--read` only under the family's FORWARD look).
 - `--read` order: ONE FORWARD look (tests 3) logged first, then T3 under that look id, then T1 / T2, Holm m = 3 at 0.10.
 - Nightly: `forward_nightly.sh` step 9c (stat-forward.timer 17:05 ET; each session is scored the evening after it completes).
-
-## 5. Build (done, see section 7)
-T3 (Claude builds): read the T5A forward log (scratch/stat_model/v3/forward/) + ABVDIFF-NQ.scid with the explore script's definitions;
-counts only before the read.
-Hydrogen Medium: a forward runner reusing the 11-19 script's code with a forward window (the VX spread input for `spStress` must be fresh
-forward; if it is not, say so and stop), nightly counts only, a `--read` that refuses before the read date and logs a FORWARD look;
-outcome-blind power simulation; then a review-only pass and FREEZE.
+- J205 (Hydrogen High review-only) = FIX; all applied by Claude and re-verified:
+  1. `--read` refuses unless T3 also has >= 60 per group (t3_summary.json) BEFORE the one-shot look; the look id is checked; T3's own
+     `--read` also enforces the date, FROZEN and >= 60 when run alone.
+  2. VX minute grid frozen: before 2026-11-19 exactly the 11-19 grid (still byte-identical), after it only minutes where the ACTIVE pair
+     traded, so a new contract / roll can never rewrite past rows (verified: a build to today equals a build to 11-28 on every shared row).
+  3. T3 joins the T5A forward log to events on the decision TIME, not on eid (a row position in a nightly-rebuilt file).
+  4. A session is scored only when NQ, both breadth series (to >= 15:55 ET) and VX (to >= 15:45 ET) are complete; otherwise it is deferred
+     and retried the next night (never locked in with missing flags).
+  Verified by J205 independently: T1 / T2 11-19 numbers exact; scid breadth 105,509 / 105,509 values and 42,350 / 42,350 flags identical;
+  T3 target with the bounded build equals the full build (528 / 528, diff 0); nothing nightly prints P&L or residuals.

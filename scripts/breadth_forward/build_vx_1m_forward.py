@@ -17,6 +17,8 @@ UTC = datetime.timezone.utc
 DATA = '/mnt/c/SierraChart-DTC/Data'
 START = '2026-06-15'
 MON = {c: i + 1 for i, c in enumerate('FGHJKMNQUVXZ')}
+ORIGINAL_GRID_CHAIN = ['VXN26', 'VXQ26', 'VXU26', 'VXV26', 'VXX26', 'VXZ26', 'VXF27']   # the 11-19 file's CHAIN (its minute grid)
+FROZEN_GRID_END = '2026-11-19 00:00:00'
 ORIGINAL_CUTOFF = {'VXN26': '2026-07-17', 'VXQ26': '2026-08-14', 'VXU26': '2026-09-11', 'VXV26': '2026-10-16', 'VXX26': '2026-11-13'}
 
 
@@ -79,12 +81,15 @@ def main():
         if (v_nxt > v_cur and v_nxt > 0) or exp_hit:
             roll_events.append((f'{d} 18:00:00', k + 1, cur, nxt, v_cur, v_nxt, exp_hit))
             k += 1
-    # the original's minute grid = its CHAIN, which ended one contract past the last front pair (k + 2 contracts): same here, so a
-    # far-dated contract's minutes never add carried-forward rows (parity with the 11-19 file asserted at build time)
-    chain = chain[:k + 2]
+    # Minute grid (J205 fix 2: history must never change when a new contract lists or the chain rolls):
+    # - before FROZEN_GRID_END: exactly the 11-19 file's grid = the union of its 7 contracts' minutes (VXN26..VXF27), byte-identical;
+    # - from FROZEN_GRID_END on: a minute is a row only if the ACTIVE pair (s1, s2) traded in it, so a far-dated contract's minutes
+    #   can never add carried-forward rows, before or after any roll.
+    grid_old = set(m for s in ORIGINAL_GRID_CHAIN if s in per_sym_min for m in per_sym_min[s] if m < FROZEN_GRID_END)
+    grid_new = set(m for s in chain for m in per_sym_min[s] if m >= FROZEN_GRID_END)
     rows, cur_idx, ev_i = [], 0, 0
     last_px = {s: None for s in chain}
-    for ts in sorted({m for s in chain for m in per_sym_min[s]}):
+    for ts in sorted(grid_old | grid_new):
         while ev_i < len(roll_events) and ts >= roll_events[ev_i][0]:
             cur_idx = roll_events[ev_i][1]
             ev_i += 1
@@ -92,6 +97,8 @@ def main():
             if ts in per_sym_min[s]:
                 last_px[s] = per_sym_min[s][ts]
         s1, s2 = chain[cur_idx], chain[cur_idx + 1]
+        if ts >= FROZEN_GRID_END and ts not in per_sym_min[s1] and ts not in per_sym_min[s2]:
+            continue
         p1, p2 = last_px[s1], last_px[s2]
         if p1 is not None and p2 is not None:
             rows.append({'ts': ts, 'c1': s1, 'c2': s2, 'vx1': round(p1, 4), 'vx2': round(p2, 4), 'spread': round(p2 - p1, 4)})
