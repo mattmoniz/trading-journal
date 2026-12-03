@@ -30,7 +30,7 @@ bar closes, cv-118; one position per style at a time; returns GROSS in ADR20 uni
 For each style x root: regress r on the same day's index return (open-to-close, ADR20 units) and its absolute value (direction and day
 size) using only the prior 250 days (rolling, causal); the residual e is the style's return beyond market direction and size.
 
-## 4. Tests (m = 2, Holm at 0.10, one-sided > 0)
+## 4. Tests (m = 4: P1 and P2 for RTH and for Globex, one Holm family at 0.10, one-sided > 0; set 2026-12-02 at the J208 audit, before any real return)
 - **P1 (day to day):** pooled lag-1 autocorrelation of e across all style x root series with a non-zero trade on both days (series fixed
   effects; Fisher-z of the pooled correlation).
 - **P2 (week to week):** the same on non-overlapping 5-session sums of e.
