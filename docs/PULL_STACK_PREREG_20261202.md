@@ -1,6 +1,6 @@
 # Order-book pulling / stacking (Sierra's definition, rebuilt from .depth): does it tell size or direction? Pre-registration (row 255)
 
-Status: FROZEN 2026-12-03 01:20 ET (J207 + J209 build validated; no outcome computed before this line). Was DRAFT 2026-12-02 22:15, amended 22:20 (T3-T5).
+Status: FROZEN 2026-12-03 01:20 ET (J207 + J209 build validated; no outcome computed before this line). RESULT: all 5 NOT SHOWN (look 800). Was DRAFT 2026-12-02 22:15, amended 22:20 (T3-T5).
 Family: `pull_stack_20261202`. Claim: `pull_stack_20261202`.
 User (2026-12-02 ~22:10 ET, before bed): "Pullstack stuff", pointing at Sierra's ACSIL sc.Get{Bid,Ask}MarketDepthStackPull{Sum,ValueAtPrice},
 and "keep working after each wakeup, dont wait for me".
@@ -68,3 +68,16 @@ candidate, never an order alone; live use would then need the ACSIL functions. O
 - Per-minute pull / stack is strongly negative on both sides (reset of new best levels to 0 + pulls), IMB ~0 centred, ACT shrinks ~7x from
   09:30 to 15:00: the time-of-day z in section 3 is required. ACT correlates 0.79 with 5-minute NQ volume (a size test must beat volume:
   T1 uses the T5A residual, which already has NQ volume inputs).
+
+## 8. Result (look 800; dry group counts checked first, all groups >= 407)
+All 5 NOT SHOWN at Holm 0.10 (ADR20 log units; MDE = 2.5 x bootstrap SE):
+| Test | N | Effect (claimed sign > 0) | p | Holm | MDE |
+|---|---|---|---|---|---|
+| T1 churn (ACT) top - bottom tercile, T5A 2h residual | 692 / 407 | +0.040 | 0.16 | 0.80 | 0.102 (under-powered) |
+| T2 bid - ask pull imbalance -> next 60 min (two-sided) | 1,716 | -0.001 per z | 0.81 | 1.0 | 0.013 (powered null) |
+| T3 breakout, hit side HOLDING - PULLED, next 15 min | 347 / 547 | +0.004 | 0.28 | 1.0 | 0.016 |
+| T4 level fade, defenders STACKED - PULLED before, 30 min | 1,498 / 2,095 | -0.008 | 0.95 | 1.0 | 0.012 (powered null) |
+| T5 level fade, defenders HELD - PULLED first 5 min, +5..+35 | 1,473 / 2,170 | -0.001 | 0.56 | 1.0 | 0.014 (powered null) |
+Reading: Sierra-style pull / stack, rebuilt and validated on 104 days, adds no direction, breakout, level-hold or exit information here; the
+only hint is size (T1, same sign as ABVDIFF and the earlier book work, under-powered; churn tracks NQ volume at 0.79, which T5A has).
+Consistent with every earlier order-book result (activity, not direction). No ACSIL live build is warranted. Powered nulls #1 for T2, T4, T5.
