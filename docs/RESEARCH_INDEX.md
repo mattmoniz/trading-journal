@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-324 documents · 754 looks since 2026-10-25 · 1732 claims since 2026-10-25
+325 documents · 754 looks since 2026-10-25 · 1732 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1751,6 +1751,11 @@ Does our size information beat what the options market already prices for the ne
 ## INTRADAY_MOMENTUM_BIG_DAYS_PREREG_20261203
 Intraday momentum on big days: does the day's direction carry into the last half-hour? Pre-registration (row 259)
 - Looks (1): #811 intraday_momentum_20261203 (EXPLORE, 2 tests, 2026-12-03)
+- Claims: none recorded against this doc
+
+## QUANT_TOOLKIT_DESIGN_20261203
+Quant toolkit plan: hunting hours-to-days edges across markets, the way a fund would (design, register row 261)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## SIZE_FORECAST_RISK_PREREG_20261203
