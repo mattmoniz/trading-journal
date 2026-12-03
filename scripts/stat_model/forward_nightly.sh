@@ -83,6 +83,13 @@ fi
 if [ -f "scripts/edge_factory/orderflow_timing_forward.py" ]; then
   timeout 1800 $PY -W ignore scripts/edge_factory/orderflow_timing_forward.py | grep -E "through_date|fires_total" | cut -c1-400 || echo "orderflow_timing_forward FAILED"
 fi
+# 9c. Row 252 NASDAQ breadth leads forward (docs/BREADTH_LEADS_FORWARD_PREREG_20261202.md; NO ORDERS; counts only until the read):
+#     VX cache from the 11-19 builder (parity-proven), T1 / T2 runner (11-19 code), T3 counts (T5A forward log + advance-decline).
+if [ -f "scripts/breadth_forward/breadth_forward.mjs" ]; then
+  timeout 900 $PY scripts/breadth_forward/build_vx_1m_forward.py | cut -c1-160 || echo "breadth vx cache FAILED"
+  timeout 1800 node --max-old-space-size=4096 scripts/breadth_forward/breadth_forward.mjs 2>&1 | tail -2 | cut -c1-300 || echo "breadth_forward FAILED"
+  timeout 900 $PY -W ignore scripts/stat_model/next_tests/breadth_t3_forward.py | cut -c1-300 || echo "breadth_t3_forward FAILED"
+fi
 # 10. republish the card so steps 6-9 counts show tonight (results_page reads their summaries)
 timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card republish FAILED"
 echo "=== done $(date '+%T')"

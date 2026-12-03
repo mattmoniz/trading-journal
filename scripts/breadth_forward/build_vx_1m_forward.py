@@ -40,7 +40,8 @@ def key(sym):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('--end', default=datetime.datetime.now(ET).date().isoformat(), help='exclusive end date (ET)')
+    ap.add_argument('--end', default=(datetime.datetime.now(ET).date() + datetime.timedelta(days=1)).isoformat(),
+                    help='exclusive end date (ET); default tomorrow, so a 17:05 run includes today')
     ap.add_argument('--out', default='/home/mmoniz/trading-journal/scratch/breadth_forward/vx_1m_forward.json')
     a = ap.parse_args()
     for s, c in ORIGINAL_CUTOFF.items():
