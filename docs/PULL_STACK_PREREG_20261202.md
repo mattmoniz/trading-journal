@@ -1,6 +1,6 @@
 # Order-book pulling / stacking (Sierra's definition, rebuilt from .depth): does it tell size or direction? Pre-registration (row 255)
 
-Status: DRAFT 2026-12-02 22:15 ET, amended 22:20 ET (T3-T5 from the user's second pull / stack paste; no outcome computed yet). Freeze after the build passes its validation (section 5).
+Status: FROZEN 2026-12-03 01:20 ET (J207 + J209 build validated; no outcome computed before this line). Was DRAFT 2026-12-02 22:15, amended 22:20 (T3-T5).
 Family: `pull_stack_20261202`. Claim: `pull_stack_20261202`.
 User (2026-12-02 ~22:10 ET, before bed): "Pullstack stuff", pointing at Sierra's ACSIL sc.Get{Bid,Ask}MarketDepthStackPull{Sum,ValueAtPrice},
 and "keep working after each wakeup, dont wait for me".
@@ -57,3 +57,14 @@ Outcome-blind features first (counts, coverage per date), then FREEZE, then ONE 
 ## 6. Decision
 Pass with the same sign in both halves -> a FORWARD prereg (fresh days); size -> a 2h chip input candidate; direction -> a lean input
 candidate, never an order alone; live use would then need the ACSIL functions. Otherwise NOT SHOWN with MDE, parked.
+
+## 7. Built and validated (J207 + J209, merged; Claude audit)
+- scripts/pull_stack/pull_stack.py: Sierra's rules (doc examples pass: 100 -> 50 = -50; 50 -> 40 with a trade of 5 = -5; best-price reset;
+  reconnect reset); .depth file chosen by the FRONT contract of the stitched bars / tick store (Claude's audit found the 'largest file'
+  rule picked the outgoing contract on the 09-15 roll: 0% of closes inside the rebuilt quote; fixed: 95%).
+- Per-date check (share of RTH minutes whose close lies inside the rebuilt bid / ask +- 1 tick at minute end): median 0.929, min 0.815
+  over the 104 usable dates (scratch/pull_stack/manifest.csv); 06-16, 06-17 (depth prices ~310 pt off) and 11-05 (0.795) excluded;
+  06-18..07-09 have no front-contract .depth file. The lower dates are fast / wide sessions (outside by 2-3 ticks), not outages.
+- Per-minute pull / stack is strongly negative on both sides (reset of new best levels to 0 + pulls), IMB ~0 centred, ACT shrinks ~7x from
+  09:30 to 15:00: the time-of-day z in section 3 is required. ACT correlates 0.79 with 5-minute NQ volume (a size test must beat volume:
+  T1 uses the T5A residual, which already has NQ volume inputs).
