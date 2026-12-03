@@ -45,10 +45,26 @@ At 2027-06-03, or later until each group in each test has >= 60 trades (whicheve
   breadth adjustment to the RTH 2h move chip / break chip (display; a T5A input only once breadth history is long enough to train on).
   Then hr-031.
 - FAIL: recorded NOT SHOWN with the MDE; feeds stay on (they cost nothing) unless the user stops them.
-- Power note (to be filled from an outcome-blind simulation at build): with ~100-130 trades per group, the 11-19 effect sizes ($14 and $49)
-  are roughly at / well above the detection edge respectively.
+- Power (J203 outcome-blind simulation, 120 RTH sessions, 11-19 fire rates and per-trade SDs, one-sided, Holm at 0.10): T1 MDE ~$20 /
+  trade at 80% power (power ~58% at the 11-19 +$14.39); T2 MDE ~$48 (power ~85% at the 11-19 +$48.84). T3: the explore effect (+0.108
+  log, 116 sessions, p 0.0003) is well above its detection edge at ~120 sessions. A T1 null is therefore weak evidence (state the MDE).
 
-## 5. Build (next)
+## 7. Built (J203, merged 01253f5b; Claude audited and fixed, c68d7ec7)
+- `scripts/backtest_multi_feed_ablation_20261119.mjs` minimally refactored to importable functions; the 11-19 window reproduces both lead
+  tables EXACTLY (NISS -48.84 / ABV +14.39, all counts, CIs, halves). `scripts/breadth_forward/breadth_forward.mjs` (forward window,
+  complete RTH sessions only, append-only counts-only fires.jsonl / summary.json, `--read` guards: date, >= 60 per group, FROZEN) +
+  6 unit tests.
+- Breadth read straight from Sierra (`scid_loaders.mjs`): flags identical to the 11-19 files on every overlapping minute (34,560 / 34,560).
+- VX (for `spStress`): Hydrogen's scid re-implementation DISAGREED with the 11-19 data (spread differed almost every minute; flag
+  agreement 12-97% by week), so it was removed. The source is `scripts/breadth_forward/build_vx_1m_forward.py`: the 11-19 builder with only
+  the contract list and expiry backstop generalised (computed rule reproduces the hand list); byte-identical to the 11-19 file over
+  2026-06-15..11-18 (107,537 bars, same rolls). The runner fails closed on a stale cache (no fallback).
+- T3: `scripts/stat_model/next_tests/breadth_t3_forward.py` (explore definitions + the model's own target code `t5_size`; nightly
+  counts only, `--read` only under the family's FORWARD look).
+- `--read` order: ONE FORWARD look (tests 3) logged first, then T3 under that look id, then T1 / T2, Holm m = 3 at 0.10.
+- Nightly: `forward_nightly.sh` step 9c (stat-forward.timer 17:05 ET; each session is scored the evening after it completes).
+
+## 5. Build (done, see section 7)
 T3 (Claude builds): read the T5A forward log (scratch/stat_model/v3/forward/) + ABVDIFF-NQ.scid with the explore script's definitions;
 counts only before the read.
 Hydrogen Medium: a forward runner reusing the 11-19 script's code with a forward window (the VX spread input for `spStress` must be fresh
