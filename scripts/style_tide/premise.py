@@ -57,7 +57,7 @@ def log_explore_look(data_window: str = '2016-09-01..2022-12-31') -> int:
     )
     if proc.returncode != 0:
         raise RuntimeError(f'log_look.mjs failed ({proc.returncode}): {proc.stderr.strip() or proc.stdout.strip()}')
-    out = json.loads(proc.stdout.strip())
+    out = json.loads(proc.stdout.strip().splitlines()[-1])   # log_look.mjs prints a 'Connected' line first (crash fixed 12-02)
     return int(out['id'])
 
 
@@ -455,6 +455,7 @@ def main() -> None:
     ap.add_argument('--n-boot', type=int, default=3000, help='Bootstrap resamples')
     ap.add_argument('--seed', type=int, default=20261202)
     ap.add_argument('--out', type=str, default=None)
+    ap.add_argument('--reuse-look-id', type=int, default=None, help='Reuse an already-logged look of this family (crash before any outcome)')
     args = ap.parse_args()
 
     if args.synthetic:
@@ -467,7 +468,20 @@ def main() -> None:
         res['mode'] = 'synthetic'
         res['phi'] = args.phi
     else:
-        look_id = log_explore_look()
+        if args.reuse_look_id:
+            # the first --real run logged look 799 and crashed parsing its id BEFORE loading any real bar; reuse it, never log twice
+            import subprocess as _sp
+            env = dict(os.environ)
+            for line in open(os.path.join(ROOT_DIR, '.env')):
+                if line.startswith('DB_PASSWORD='):
+                    env['PGPASSWORD'] = line.strip().split('=', 1)[1]
+            r = _sp.run(['psql', '-h', 'localhost', '-U', 'trader', '-d', 'trading_journal', '-At', '-c',
+                         f"SELECT family, tests FROM research_looks WHERE id = {int(args.reuse_look_id)}"], capture_output=True, text=True, env=env)
+            if r.stdout.strip() != 'style_tide_20261202|4':
+                raise SystemExit(f'REFUSED: look {args.reuse_look_id} is not this family with tests=4 ({r.stdout.strip()!r})')
+            look_id = int(args.reuse_look_id)
+        else:
+            look_id = log_explore_look()
         dfs = []
         for root in S.ALL_ROOTS:
             bars = S.load_root_bars(root, S.DEFAULT_DATE_FROM, S.DEFAULT_DATE_TO)
