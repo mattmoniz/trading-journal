@@ -2661,7 +2661,7 @@ function moveChips(m) {
 // background"). Break readings = the live T5A file's events (every forecast point this session, each with its break chance, served in
 // /api/market/pulse .moveOutlook.t5.events); NQ 1-minute bars = /api/setups/vacuum-chart (today's session from 18:00, already on the
 // tunnel allowlist). Display only. Each reading is drawn as a step that holds until the next reading.
-let brkBars = null, brkBarsAt = 0, brkView = null;   // brkView: 'rth' | 'all' (null = RTH once RTH has started, else the full session)
+let brkBars = null, brkBarsAt = 0, brkView = null;   // brkView: 'all' (default: Globex from 18:00 + RTH; user 2026-12-03 'it should include globex') | 'rth'
 async function loadBrkChart() {
   const note = $('brk-chart-note');
   try {
@@ -2682,12 +2682,12 @@ function drawBrkChart(d, t5) {
   const day = d && d.date;
   const allBars = ((d && d.bars) || []).map(b => ({ m: sessMinOfDay(b.t, day), c: b.c, h: b.h, l: b.l })).filter(b => b.m != null);
   const rthStarted = allBars.length && allBars[allBars.length - 1].m >= 930;
-  const view = brkView || (rthStarted ? 'rth' : 'all');
+  const view = brkView || 'all';
   const tg = $('brk-view-toggle');
   if (tg) {
     const btn = (v, lbl, dis) => '<button ' + (dis ? 'disabled title="RTH has not started yet" ' : '') + 'onclick="brkView=\'' + v + '\';drawBrkChart(brkBars,(lastMove&&lastMove.t5)||{})" style="font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid '
       + (view === v ? '#a5b4fc;background:rgba(165,180,252,0.15);color:#e2e8f0' : '#334155;background:transparent;color:#94a3b8') + (dis ? ';opacity:0.45' : '') + '">' + lbl + '</button>';
-    tg.innerHTML = btn('rth', 'RTH (09:30 on)', !rthStarted) + btn('all', 'Full session (18:00 on)', false);
+    tg.innerHTML = btn('all', 'Globex + RTH (18:00 on)', false) + btn('rth', 'RTH only (09:30 on)', !rthStarted);
   }
   const S0 = view === 'rth' && rthStarted ? 930 : 0;
   const bars = allBars.filter(b => b.m >= S0);
