@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-328 documents · 758 looks since 2026-10-25 · 1733 claims since 2026-10-25
+328 documents · 759 looks since 2026-10-25 · 1734 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1756,8 +1756,9 @@ F1 trend (time-series momentum) across NQ / ES / RTY / ZN / 6E: prereg FROZEN (2
 
 ## F2_PRE_FOMC_PREREG_20261203
 F2 pre-FOMC drift: long ES in the 24 hours before a scheduled Fed decision. Prereg FROZEN (2026-12-03 13:09 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #817 f2_pre_fomc_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `f2_pre_fomc_20261203` [in_progress / PROVISIONAL]: F2 pre-FOMC drift (row 264), long ES release-15 (T-1) -> release-15 (T). Modern stage 2016-09..2025-05-16 (look 817): 68 events, mean x +0.153 sigma (boot p 0.050), raw +0.22%/event (p 0.003), era +$40.50 per MES trade; matched sa
 
 ## FORECAST_VS_IMPLIED_PREREG_20261203
 Does our size information beat what the options market already prices for the next day? Pre-registration (row 260)
