@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-334 documents · 766 looks since 2026-10-25 · 1740 claims since 2026-10-25
+335 documents · 768 looks since 2026-10-25 · 1740 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1632,7 +1632,7 @@ Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (regi
 
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
-- Looks (20): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02)
+- Looks (22): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
@@ -1748,6 +1748,11 @@ After a high-Brk break, does a drift reading pick the breaks that follow through
 - Looks (1): #824 brk_follow_20261203 (EXPLORE, 2 tests, 2026-12-03)
 - Claims (1):
   - `brk_follow_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Among row 269's high-Brk break trades (stop entry at the broken edge after a Brk >= 95% reading, ~60-min hold, net), a drift reading taken before the Brk reading does NOT pick the breaks that follow through (look 824; Holm m = 2; 
+
+## BRK_FOLLOW6_PREREG_20261203
+Final batch: does anything pick the high-Brk breaks that carry on? Prereg FROZEN (2026-12-03 17:31 ET)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## BRK_RUN_PREREG_20261203
 After a high Brk, does price RUN past the edge? Prereg FROZEN (2026-12-03 16:31 ET)
