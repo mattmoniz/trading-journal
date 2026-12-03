@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-322 documents · 750 looks since 2026-10-25 · 1732 claims since 2026-10-25
+324 documents · 754 looks since 2026-10-25 · 1732 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1743,6 +1743,16 @@ ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 
 - Looks (2): #778 vix_tide_shift_20261202 (EXPLORE, 13 tests, 2026-12-02); #779 vix_tide_shift_20261202 (EXPLORE, 1 tests, 2026-12-02)
 - Claims: none recorded against this doc
 
+## FORECAST_VS_IMPLIED_PREREG_20261203
+Does our size information beat what the options market already prices for the next day? Pre-registration (row 260)
+- Looks (1): #812 forecast_vs_implied_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims: none recorded against this doc
+
+## INTRADAY_MOMENTUM_BIG_DAYS_PREREG_20261203
+Intraday momentum on big days: does the day's direction carry into the last half-hour? Pre-registration (row 259)
+- Looks (1): #811 intraday_momentum_20261203 (EXPLORE, 2 tests, 2026-12-03)
+- Claims: none recorded against this doc
+
 ## SIZE_FORECAST_RISK_PREREG_20261203
 Size forecast as a risk lever (mining C5): pre-registration DRAFT (row 258)
 - Looks (5): #801 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03); #802 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03); #803 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03); #805 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03); #806 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03)
@@ -1750,7 +1760,7 @@ Size forecast as a risk lever (mining C5): pre-registration DRAFT (row 258)
 
 ## SIZE_SKIP_FORWARD_PREREG_20261203
 C5 forward skip arm: skip fires when the fresh 2-hour forecast is unusually big for that hour. Pre-registration (row 258, mining C5)
-- Looks (2): #804 size_skip_forward_20261203 (EXPLORE, 0 tests, 2026-12-03); #807 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03)
+- Looks (4): #804 size_skip_forward_20261203 (EXPLORE, 0 tests, 2026-12-03); #807 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03); #809 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03); #810 setup_size_forecast_20261202 (EXPLORE, 0 tests, 2026-12-03)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
