@@ -181,6 +181,9 @@ def placebo_difference(real_day_sums, placebo_day_sums, shape='left'):
 def first_crossing(e, bar):
     """Index of the first session with e >= bar (NaN-safe), or -1."""
     e2, one = _as2d(e)
+    if e2.shape[1] == 0:                       # fewer sessions than one score block (e.g. < 10 for 'left'): nothing crossed yet
+        idx = np.full(e2.shape[0], -1)          # (2026-12-03 C5 plumbing: argmax of an empty axis raised)
+        return int(idx[0]) if one else idx
     hit = e2 >= bar
     idx = np.where(hit.any(axis=1), hit.argmax(axis=1), -1)
     return int(idx[0]) if one else idx

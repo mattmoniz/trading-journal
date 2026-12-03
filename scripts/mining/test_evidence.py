@@ -38,6 +38,12 @@ class TestEvidence(unittest.TestCase):
         x, _ = E.synth_day_sums(rng, 300, 500, 6.0, 80.0, -5.0)
         self.assertLess(float(np.mean(np.max(E.betting_block5(x), axis=1) >= 20)), 0.01)
 
+    def test_first_crossing_empty(self):
+        self.assertEqual(E.first_crossing(np.array([]), 5.0), -1)
+        self.assertEqual(list(E.first_crossing(np.zeros((3, 0)), 5.0)), [-1, -1, -1])
+        e, _ = E.score_for_payoff(np.ones(8), 'left')           # 8 sessions < one 10-session block
+        self.assertEqual(E.first_crossing(e, 80.0), -1)
+
     def test_cohort_bars_and_ebh(self):
         bars = E.cohort_bars([2, 1, 0.5, 1, 1, 1, 1, 0.5], q=0.10)
         w = E.normalise_weights([2, 1, 0.5, 1, 1, 1, 1, 0.5])
