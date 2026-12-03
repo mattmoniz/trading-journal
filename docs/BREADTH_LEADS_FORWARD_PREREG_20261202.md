@@ -1,9 +1,9 @@
 # NASDAQ breadth leads, judged forward: pre-registration (row 252)
 
-Status: DRAFT 2026-12-02 ~22:15 ET (amended ~22:50 ET: T3 added, m = 3; ~23:20 ET: feed names corrected per Sierra docs) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
+Status: DRAFT 2026-12-02 ~21:12 ET (amended ~21:18 ET: T3 added, m = 3; ~21:37 ET: feed names corrected per Sierra docs) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
 review-only pass, before the first forward session is scored.
 Family: `breadth_leads_forward_20261202`. Claim: `breadth_leads_forward_20261202`.
-User (2026-12-02 ~22:10 ET): "Sure, test them" (after asking whether the breadth feeds should be in a model or used somewhere).
+User (2026-12-02 ~21:10 ET): "Sure, test them" (after asking whether the breadth feeds should be in a model or used somewhere).
 
 ## 1. Why
 The 11-19 multi-feed study (`docs/MULTI_FEED_INCREMENTAL_PREREG_20261119.md`, `reports/multi_feed_ablation_2026-11-19.md`, script
@@ -17,7 +17,7 @@ Fits the user's balance-vs-trend read: calm breadth = balance (fades work), extr
 2026-05-18 and is RTH only, so the 10-year set cannot test this; forward days are the only fresh evidence.
 
 ## 2. Data (forward only)
-NAMING CORRECTION 12-02 ~23:20 (Sierra docs, user asked): ABVDIFF-NQ is NOT advance-decline; it is volume traded at the ask or higher minus volume at the bid or lower, summed over NASDAQ-100 stocks since midnight ('aggressive volume'). NISS-NQ is the advance-decline (advancing minus declining stocks). Tests and numbers unchanged; only the names were wrong.
+NAMING CORRECTION 12-02 ~21:37 (Sierra docs, user asked): ABVDIFF-NQ is NOT advance-decline; it is volume traded at the ask or higher minus volume at the bid or lower, summed over NASDAQ-100 stocks since midnight ('aggressive volume'). NISS-NQ is the advance-decline (advancing minus declining stocks). Tests and numbers unchanged; only the names were wrong.
 
 - Breadth: Sierra `ABVDIFF-NQ.scid` and `NISS-NQ.scid` (live, real-time causal), from 2026-12-03. TICK-NQ / UDVR-NQ stopped 11-20 (not used).
 - Populations, features and P&L EXACTLY as the 11-19 script (hr-022: reuse its code, window moved to forward dates, no re-implementation):
@@ -29,7 +29,7 @@ NAMING CORRECTION 12-02 ~23:20 (Sierra docs, user asked): ABVDIFF-NQ is NOT adva
 ## 3. Tests (m = 3, Holm at 0.10, one-sided, day-blocked bootstrap 3,000 resamples, sum(pnl)/N per group, hr-062)
 - **T1 (ABV):** OR5_FADE mean $/trade, abvCalm minus abvExtreme > 0.
 - **T2 (NISS):** LIQ_RTH stress mean $/trade, nissExtreme minus nissBalanced > 0.
-- **T3 (ABVDIFF aggressive-volume speed -> 2-hour move size), added 2026-12-02 ~22:50 ET while DRAFT, before any forward session was scored:** RTH T5A points
+- **T3 (ABVDIFF aggressive-volume speed -> 2-hour move size), added 2026-12-02 ~21:18 ET while DRAFT, before any forward session was scored:** RTH T5A points
   (forward log, the model's own forecast), residual = log realised 2-hour move - log forecast; ABV = |ABVDIFF-NQ (aggressive volume) change over the
   prior 15 minutes, same day| at the decision time (last print strictly before), ranked against the prior 20 sessions' decision-time
   values. Test: mean residual, top tercile minus bottom tercile > 0 (5-day block bootstrap). Code:
