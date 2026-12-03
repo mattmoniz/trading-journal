@@ -127,4 +127,4 @@ claim is recorded at the result.
 - FROZEN 11:58 ET on the user's go. Added at the freeze: the sign-only sensitivity is implemented as `sigma_mode='first'` (a constant
   scale from the first available sigma in the window, causal), with check 22. The runner was dry-run end to end on synthetic panels with
   no ledger row before the first real look.
-- 12:4x ET post-verdict data note: the vault look ran on a panel whose 2011-2014 roll switched NQ / ES early 7 times (stray weekend / Good Friday prints; found by J215, fixed in roll_full.py, panel rebuilt). Not re-run (one look per window); see docs/KNOWN_ISSUES.md 2026-12-03 roll.py entry.
+- 12:45 ET (commit 319c6ba3 time) post-verdict data note: the vault look ran on a panel whose 2011-2014 roll switched NQ / ES early 7 times (stray weekend / Good Friday prints; found by J215, fixed in roll_full.py, panel rebuilt). Not re-run (one look per window); see docs/KNOWN_ISSUES.md 2026-12-03 roll.py entry.
