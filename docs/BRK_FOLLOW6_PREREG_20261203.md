@@ -76,3 +76,21 @@ milliseconds (only ~104 depth days; rows 92, 130, 255); T6 is the 10-year trade-
 - 17:31 ET: FROZEN after the 9/9 selftest (rerun after the two count-driven changes in section 4 and after moving the ledger look ahead of every
   outcome computation in run()) (one toy check was itself wrong: it shifted entry and exit bars together, so c6 could not move;
   fixed to shift only later closes; the runner did not change) and the outcome-blind counts. No outcome read before the freeze.
+
+## 9. Result (post-freeze; nothing above was changed)
+- Look 827 (17:31), `scratch/edge_plan/brk_follow6.json`, per-trade readings / outcomes `scratch/edge_plan/brk_follow6_outcomes_{NQ,ES}.parquet`.
+  ALL SIX NOT SHOWN -> "high-Brk follow-through" RETIRED (decision rule). Looks 825 / 826 between are the nightly HTF forward scorer, not this work.
+- Mean follow-through per trade, ADR20 units (1 unit ~ 260-400 NQ pts), top third / middle / bottom, NQ (ES diff):
+  T1 POC skew: -0.0050 / +0.0063 / +0.0017, diff -0.0067, p 0.87 (ES -0.0104).
+  T3 entropy drop: +0.0004 / +0.0018 / +0.0001, diff +0.0004, p 0.48 (ES +0.0002).
+  T4 same-side runs: -0.0028 / -0.0018 / +0.0073, diff -0.0101, p 0.94 (wrong way; ES -0.0030).
+  T5 DFA persistence: -0.0005 / -0.0018 / +0.0073, diff -0.0078, p 0.88 (wrong way; ES +0.0014).
+  T6 post-break hold (join 5 min after the fill): +0.0070 / +0.0000 / -0.0027, diff +0.0097, raw p 0.061, Holm 0.36; top third under the 0.010
+  floor; ES -0.0012.
+- T2 failed-break fade: 83% of trades close back inside within 15 min (the break is usually by a tick or two); fading them loses -0.0098 ADR20
+  = -2.6 NQ pts net per trade (90% CI -0.014..-0.006, i.e. about the cost of the trade); ES -0.0145. Failed breaks do not reverse either.
+- Leads (reported, not findings, the question is retired): T6 inside NQ RTH top +0.0160 vs bottom +0.0024 (Globex -0.0012 vs -0.0074), and the
+  NQ depth-era side check on 501 trades: support-side stacked third +0.0065 vs pulled third -0.0201 on the same 5-min-late entry (Spearman
+  +0.07). Both say "after a break, if the new level is being held / stacked, joining late is a little better"; ES does not agree.
+- Plain terms: after a high Brk, none of POC location, trade-size structure, same-side runs, persistence or fading a failure tells you whether
+  the break carries on. Brk stays a chance that an edge is touched, not a direction or follow-through signal.

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-335 documents · 768 looks since 2026-10-25 · 1740 claims since 2026-10-25
+335 documents · 769 looks since 2026-10-25 · 1741 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1751,8 +1751,9 @@ After a high-Brk break, does a drift reading pick the breaks that follow through
 
 ## BRK_FOLLOW6_PREREG_20261203
 Final batch: does anything pick the high-Brk breaks that carry on? Prereg FROZEN (2026-12-03 17:31 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #827 brk_follow6_20261203 (EXPLORE, 6 tests, 2026-12-03)
+- Claims (1):
+  - `brk_follow6_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Final batch on high-Brk follow-through, ALL SIX NOT SHOWN (look 827, Holm m = 6, row 269's 5,777 NQ / 5,508 ES break trades, causal rolling thirds within part): POC skew top-minus-bottom -0.0067 ADR20 (ES -0.0104); failed-break fa
 
 ## BRK_RUN_PREREG_20261203
 After a high Brk, does price RUN past the edge? Prereg FROZEN (2026-12-03 16:31 ET)
