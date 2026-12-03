@@ -4,6 +4,6 @@
     "families": ["stat_edge_model_20261130", "stat_edge_model_v2_20261130", "stat_model_next_20261201", "stat_edge_model_v3_20261201",
                  "stat_htf_direction_20261201", "edge_factory_retro_20261202", "grind_up_history_20261202", "vix_tide_shift_20261202",
                  "orderflow_edge_grid_20261202", "t5a_break_inside_20261202", "join_confirmed_move_20261202", "style_tide_20261202",
-                 "intraday_momentum_20261203", "f1_trend_20261203", "busy_down_close_short_20261203"]},
+                 "intraday_momentum_20261203", "f1_trend_20261203", "busy_down_close_short_20261203", "f2_pre_fomc_20261203"]},
   "vix1d_2022_2026": {"history": "VIX1D era daily, 2022-05..2026-11 non-sealed", "families": ["forecast_vs_implied_20261203"]}
 }

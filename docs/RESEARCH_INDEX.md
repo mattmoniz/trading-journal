@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-327 documents · 758 looks since 2026-10-25 · 1733 claims since 2026-10-25
+328 documents · 758 looks since 2026-10-25 · 1733 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1752,6 +1752,11 @@ Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg F
 ## F1_TREND_PREREG_20261203
 F1 trend (time-series momentum) across NQ / ES / RTY / ZN / 6E: prereg FROZEN (2026-12-03 11:58 ET, v2 as drafted 11:52 ET)
 - Looks (3): #813 f1_trend_20261203 (EXPLORE, 21 tests, 2026-12-03); #814 f1_trend_20261203 (EXPLORE, 1 tests, 2026-12-03); #815 f1_trend_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims: none recorded against this doc
+
+## F2_PRE_FOMC_PREREG_20261203
+F2 pre-FOMC drift: long ES in the 24 hours before a scheduled Fed decision. Prereg FROZEN (2026-12-03 13:09 ET)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## FORECAST_VS_IMPLIED_PREREG_20261203
