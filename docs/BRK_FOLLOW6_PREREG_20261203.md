@@ -94,3 +94,17 @@ milliseconds (only ~104 depth days; rows 92, 130, 255); T6 is the 10-year trade-
   +0.07). Both say "after a break, if the new level is being held / stacked, joining late is a little better"; ES does not agree.
 - Plain terms: after a high Brk, none of POC location, trade-size structure, same-side runs, persistence or fading a failure tells you whether
   the break carries on. Brk stays a chance that an edge is touched, not a direction or follow-through signal.
+
+## 10. DeepSeek review of the run (user request; 17:39, `scratch/deepseek_response_20261203_173923.md`; read-only, ledger max look and git
+status checked unchanged after) and Claude's audit of it
+- Verdict: SOUND WITH MINOR ISSUES; nothing that can move a result. Lookahead, trade math, causal thirds, the pooled statistic, POC sign, Holm /
+  floor / ES rule, look-before-outcomes order and every number in section 9: SOUND.
+- Confirmed (errata, wording only; the tests are unchanged): (a) x5 uses the 121 bars starting in [dec - 121 min, dec - 1 min] = 120 returns;
+  section 2's "120 bars" means 120 returns, and section 7's "DFA on 119 returns" is wrong (the selftest's toy uses 119). (b) Section 3's planted
+  power is 0.79 in the final selftest log (0.76 was the run before the rolling-cutoff change). (c) The selftest does not unit-test hold_trade()
+  or the T2 fade; DeepSeek checked both by hand and found them right. (d) The depth side check uses the fill bar's whole minute, so part of it
+  can precede the break (reported only, disclosed).
+- Not accepted: "x5 missing ... cross the 17:00 break should say 16:00-18:00": x5 uses ALL 1-minute bars, not the part's; bars exist 16:00-16:59
+  and none 17:00-17:59 (checked on 2026-11-18), so the gap is the 17:00 halt as written.
+- Resolved GUESS: the tick files are keyed by ET calendar date (2026-11-18 spans 00:00:00.7 .. 23:59:57.8 ET), so Ticks.window's date spanning
+  is right.
