@@ -50,4 +50,4 @@ outcome-blind calibration, a review-only pass, then FREEZE before the first forw
   frozen in `scratch/edge_factory/forward/f1_zero_calibration.json`. Note: with no CUSUM allowance, a unit losing ~0.09 sigma per fire
   is stopped after roughly 250 fires: slow by design of the calibration target (stated, not tuned on outcomes).
 - Nightly: `forward_nightly.sh` step 9b (counts only). `--read` refuses before 2027-06-03 / 400 always-on fires and logs a FORWARD look.
-- Freeze waits for a review-only pass (J200); scoring of 2026-12-03 happens at the 2026-12-04 16:20 run, so the freeze lands first.
+- Freeze waits for a review-only pass (J200); scoring of 2026-12-03 happens at the 2026-12-04 17:05 run (timer moved from 16:20 on 12-02), so the freeze lands first.

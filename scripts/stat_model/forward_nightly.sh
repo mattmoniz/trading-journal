@@ -1,7 +1,7 @@
 #!/bin/bash
 # Statistical Edge Model v2/v3 + T5A + HTF Direction (row 238) FORWARD SHADOW & Setup Fire Tagger, nightly (prereg docs/STAT_MODEL_V2_GLOBEX_WIDE_PREREG_20261130.md Revision 1 MF6,
 # docs/STAT_MODEL_V3_ALL_HOURS_PREREG_20261201.md 7 F, docs/SETUP_FIRES_V3_T5A_TAG_PREREG_20261201.md, docs/STAT_MODEL_HTF_DIRECTION_PREREG_20261201.md). NO ORDERS, research only.
-# Runs after the RTH close (weekdays 16:20 ET, before msm-nightly at 17:15): refresh the 1-minute bars of every contract Sierra is still writing
+# Runs after the RTH close (weekdays 17:05 ET after the 17:00 session end, before msm-nightly at 17:15): refresh the 1-minute bars of every contract Sierra is still writing
 # (snapshot copies, never the live files in place), causal rolls, events, v2/v3 bar & htf features, the stat-model tick store for the last calendar days,
 # score the completed Globex sessions (forward_shadow.py) and republish the Models > History card, run v3 all-hours forward shadow (step 6),
 # run T5A move-size forecast + watch-only setup fire tagging (step 7), score v3 gated by T5A (step 8, row 239), run the HTF bigger-picture lean
