@@ -43,7 +43,7 @@ def log_explore_look(data_window: str = '2016-09-01..2022-12-31') -> int:
         'family': FAMILY,
         'dataWindow': data_window,
         'kind': 'EXPLORE',
-        'tests': 2,
+        'tests': 4,
         'label': 'row 256 C4 style-tide premise P1/P2 (RTH + Globex)',
         'script': 'scripts/style_tide/premise.py',
         'prereg': PREREG_PATH,
@@ -431,6 +431,17 @@ def run_premise(df_styles: pd.DataFrame, n_boot: int = 3000, seed: int = 2026120
         _, _, E, T = _panel_matrices(ctrl, session_filter=sess)
         if E.shape[0] >= 20 and E.shape[1] > 0:
             results['sessions'][sess] = joint_block_bootstrap(E, T, block_len=20, n_boot=n_boot, seed=seed)
+    # Claude audit (J208 open question 1): ONE Holm family m = 4 across {P1, P2} x {RTH, GLOBEX} at 0.10 (stricter than per-session m = 2;
+    # Globex is a full test, hr-002). The per-session 'p_holm' fields from joint_block_bootstrap are superseded by 'p_holm_m4'.
+    raw = [(sess, t, results['sessions'][sess][t]['p_raw']) for sess in results['sessions'] for t in ('P1', 'P2')]
+    order = sorted(range(len(raw)), key=lambda i: raw[i][2])
+    m, run = len(raw), 0.0
+    for rank, i in enumerate(order):
+        run = max(run, min(1.0, (m - rank) * raw[i][2]))
+        sess, t, _ = raw[i]
+        results['sessions'][sess][t]['p_holm_m4'] = run
+        results['sessions'][sess][t]['pass_holm_m4_010'] = bool(run <= 0.10)
+    results['holm_family'] = f'm = {m} across P1/P2 x sessions, alpha 0.10 one-sided'
     return results
 
 
