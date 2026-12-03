@@ -43,7 +43,7 @@ export function classifyTopic(family = '', label = '') {
   if (/stat_edge_model|stat_model|t5a|daytype|garch|vol_clock|move_size|big_day|atr|amplitude|mfe/.test(s)) {
     return 'Move size';
   }
-  if (/direction|htf_dir|overnight_drift|ovn_lock|ovn_flow|grind_up|b_d_hold|poc_travel|join_confirmed|marks_with_trend/.test(s)) {
+  if (/direction|htf_dir|overnight_drift|ovn_lock|ovn_flow|grind_up|b_d_hold|poc_travel|marks_with_trend/.test(s)) {
     return 'Direction';
   }
   if (/orderflow|amt_tell|\btell_|vacuum|delta|absorption|big_order|bubble|book|trade_flow|bar_rate|bar_duration|liquidity/.test(s)) {
@@ -52,7 +52,7 @@ export function classifyTopic(family = '', label = '') {
   if (/fade|roster|counter_level|level_|zone_|vwap|value_area/.test(s)) {
     return 'Level fades';
   }
-  if (/breakout|break_inside|open_drive|odte_expansion|bracket|imbalance_breakout/.test(s)) {
+  if (/breakout|break_inside|join_confirmed|open_drive|odte_expansion|bracket|imbalance_breakout/.test(s)) {
     return 'Breakouts';
   }
   if (/exit|stop|target|trun|capitulation|profit_lock|flip|time_in_trade|trail|time60/.test(s)) {

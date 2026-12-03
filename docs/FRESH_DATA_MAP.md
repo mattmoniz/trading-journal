@@ -7,8 +7,8 @@ The sealed year (`2025-05-17..2026-06-14`) is shown separately at the bottom.
 
 | Dataset | Move size | Direction | Order-flow setups | Level fades | Breakouts | Exits | VIX / regime | Other |
 |---|---|---|---|---|---|---|---|---|
-| NQ 1-min (2016-2022) | READ | READ | READ | UNREAD | UNREAD | UNREAD | READ | READ |
-| ES 1-min (2016-2022) | READ | READ | UNREAD | UNREAD | UNREAD | UNREAD | UNREAD | UNREAD |
+| NQ 1-min (2016-2022) | READ | READ | READ | UNREAD | READ | UNREAD | READ | READ |
+| ES 1-min (2016-2022) | READ | UNREAD | UNREAD | UNREAD | READ | UNREAD | UNREAD | UNREAD |
 | RTY / ZN / 6E / VX 1-min (2016-2022) | UNREAD | UNREAD | UNREAD | UNREAD | UNREAD | UNREAD | UNREAD | UNREAD |
 | NQ+ES DB era (2023-2026, excl. sealed) | READ | READ | READ | READ | READ | READ | READ | READ |
 | NASDAQ breadth (2026-05+) | READ | UNREAD | READ | UNREAD | UNREAD | READ | UNREAD | UNREAD |
