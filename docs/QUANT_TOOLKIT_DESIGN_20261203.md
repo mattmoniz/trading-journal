@@ -276,3 +276,14 @@ Next: step 2, the multi-market panel (`scripts/quant/panel.py`), outcome-blind.
   M6E, MTN and VXM are PROVISIONAL at $2 until the user's broker figures are known.
 - 2010-2016: when the download is finished, ingest -> `roll.py` -> `panel.py --build`; rows before `VAULT_BEFORE` are flagged `vault`.
 Next: bucket evaluators (PROP pass odds as built; PERSONAL after the budget), then the F1 trend prereg.
+
+## 17. USER ANSWERS 2026-12-03 ~09:55 ET: Lucid products + fees, personal budget, the 2010-2016 download (SUPERSEDES section 13 "all micros" for PROP)
+- PROP = Lucid (user's link; page dated 2026-08-26). Approved in the panel: MNQ / MES / M2K at $0.50 per side ($1.00 round trip), NQ / ES / RTY
+  $1.75, 6E $2.40 (full size only). NOT approved: ZN, any micro Treasury, M6E, VX / VXM. So PROP tests use the three equity micros only
+  (ZN / 6E / VX stay as SIGNAL inputs). MNQ at Lucid costs half the house $2 assumption: past prop cost figures were conservative.
+  Other approved micros (MYM, MCL, MGC, SIL) are outside the panel; adding them needs new Sierra downloads (the user's call).
+- PERSONAL = $4,000 to start (user: "honestly no idea" on the rest). Claude defaults, PROVISIONAL: max acceptable loss $1,000 (25%), no
+  overnight exclusions. The evaluator reports every result across budgets / loss limits, so the choice can be made from numbers later.
+  Fees PROVISIONAL at $2 round trip until a broker is chosen.
+- 2010-2016 download: all 177 files present, last written 09:52 ET (order NQ -> ES -> ZN -> 6E -> VX). Real depth: the 2010 contracts are
+  ~4 MB stubs (history effectively starts early 2011); VX files before VXK12 are empty (header only), so VX history starts ~mid-2012.
