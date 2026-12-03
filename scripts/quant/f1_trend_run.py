@@ -39,6 +39,23 @@ def sha(p):
     return hashlib.sha256(open(os.path.join(ROOT, p), 'rb').read()).hexdigest()[:16]
 
 
+def reuse_look(look_id, stage):
+    """A look that was logged and then crashed BEFORE any return was computed stays THE look (no second row, no ledger edit): checked to
+    be this family's, this stage's window, with no outcome recorded and no result file."""
+    import psycopg2
+    e = {}
+    for line in open(os.path.join(ROOT, '.env')):
+        line = line.strip()
+        if '=' in line and not line.startswith('#'):
+            k, v = line.split('=', 1); e[k.strip()] = v.strip().strip('"').strip("'")
+    c = psycopg2.connect(host=e['DB_HOST'], port=int(e['DB_PORT']), dbname=e['DB_NAME'], user=e['DB_USER'], password=e['DB_PASSWORD'])
+    cur = c.cursor(); cur.execute('select family, data_window, outcome from research_looks where id = %s', (look_id,)); row = cur.fetchone(); c.close()
+    a, b = WINDOWS[stage]
+    if not row or row[0] != FAMILY or not row[1].startswith(f'{a}..{b}') or row[2] is not None:
+        sys.exit(f'--reuse-look {look_id} refused: not an open {FAMILY} {stage} look ({row})')
+    return look_id
+
+
 def log_look(stage, tests, label, notes):
     a, b = WINDOWS[stage]
     lk = dict(family=FAMILY, dataWindow=f'{a}..{b} NQ ES RTY ZN 6E daily marks ({stage})', kind='EXPLORE', tests=tests, label=label,
@@ -55,6 +72,8 @@ def load_window(stage):
     out = {}
     for r in ROOTS:
         df = P.load(r, allow=('vault',) if stage == 'vault' else ())
+        if 'trade_date' not in df.columns:
+            df = df.reset_index()                                # the panel stores trade_date as the parquet index
         df = df[(df.trade_date >= a) & (df.trade_date <= b)].sort_values('trade_date')
         assert not ((df.trade_date >= s0) & (df.trade_date <= s1)).any(), 'sealed year must not be read'
         assert not df.trade_date.duplicated().any(), f'{r}: duplicate trade dates'
@@ -108,7 +127,7 @@ def personal_dollars(mk, weights):
     return out
 
 
-def run(stage, user_go):
+def run(stage, user_go, reuse=None):
     os.makedirs(OUTD, exist_ok=True)
     out_p = os.path.join(OUTD, f'{stage}.json')
     if os.path.exists(out_p):
@@ -123,7 +142,7 @@ def run(stage, user_go):
     if stage == 'vault' and not user_go:
         sys.exit('vault refused: needs --user-go with the user\'s words (vault use per the user\'s go)')
     code = {p: sha(p) for p in ('scripts/quant/f1_trend.py', 'scripts/quant/f1_trend_run.py', PREREG)}
-    look = log_look(stage, 1 + SECONDARY_TESTS if stage == 'screen' else 1,
+    look = reuse_look(reuse, stage) if reuse else log_look(stage, 1 + SECONDARY_TESTS if stage == 'screen' else 1,
                     f'F1 trend LOOK {list(WINDOWS).index(stage) + 1} {stage.upper()}: frozen ensemble TSMOM, 3 equal-risk sleeves, net PERSONAL costs',
                     {'primary_tests': 1, 'secondary_tests': SECONDARY_TESTS if stage == 'screen' else 0, 'code_sha256_16': code,
                      'user_go': user_go})
@@ -179,5 +198,6 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--stage', required=True, choices=list(WINDOWS))
     ap.add_argument('--user-go', default=None)
+    ap.add_argument('--reuse-look', type=int, default=None, help='a look of this stage that crashed before any outcome (no ledger edit)')
     a = ap.parse_args()
-    run(a.stage, a.user_go)
+    run(a.stage, a.user_go, a.reuse_look)
