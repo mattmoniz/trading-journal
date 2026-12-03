@@ -117,3 +117,28 @@ floor (memory, 11-02 simulation: no stop 20 %, a cushion-scaled stop about 36 %)
 - j146.run_live_like_book(..., dll=T.DAILY_LOSS_LIMIT_USD) matches existing j146 identically; dll=None removes DLL_1K.
 - pass_race.race_intraday(..., block_days=None, open_pnl_mode=None) is byte-identical to existing race_intraday.
 - Synthetic unit tests pass for: circular stationary block bootstrap (`block_days=1` == iid); chronological `t_exit <= t` realized updates (no fired_at lookahead); bound ordering `(b) <= (c) <= (a)` on overlapping synthetic trades; P1 latching, P2 planned-risk/cushion check, P3 permanent freeze; `own-demeaned`; and `0` trades spanning 17:00-18:00 ET.
+
+## 6. Result (look 808, 2026-12-03 ~07:15 ET; user revived the parked row 2026-12-03 'run the 2k odds check'; built and run by Claude, Gemini paused; the planned Opus final check of the build was NOT done; `scratch/fire_sim/risk_of_ruin_2k.json`, script `scripts/fire_sim/risk_of_ruin_2k.py` 6b455063)
+**Verdict (5.6): no simple rule materially improves the pass odds.** No rule reaches +0.05 with an outer CI above 0 in all three primary cells.
+
+Identities: R0 reproduces the card exactly (today's rules +$4,181.05 / 556 filled trades; as-of -$2,480.45 / 756); 0 trades span 17:00-18:00;
+every trade has bars; at most 4 trades open together. Synthetic tests 8/8. Bound (c) primary, mean block 5, 20,000 paths, horizon 1,500.
+
+| P(pass) (bound c) | R0 | E1 $400 DLL | E2 $250 DLL | P1 day stop | P2 risk cap | P3 cushion < $600 |
+|---|---|---|---|---|---|---|
+| today's rules, as is (HINDSIGHT, not forward odds) | 0.381 | 0.374 | 0.413 | 0.409 | 0.202 | 0.219 |
+| today's rules, own-demeaned (zero edge) | 0.249 | 0.257 | 0.264 | 0.276 | 0.262 | 0.191 |
+| as-of, as is | 0.220 | 0.212 | 0.246 | 0.216 | 0.099 | 0.150 |
+| as-of, own-demeaned (zero edge) | 0.268 | 0.275 | 0.261 | 0.259 | 0.252 | 0.203 |
+- Outer bootstrap (500 x 2,000, paired delta vs R0, 90%): every rule's interval includes 0 except P3 as-of as-is (-0.12 .. -0.003, worse).
+  Best showings: E2 +0.026 (as-of as is, CI -0.008 .. +0.096), P1 +0.027 (today own-demeaned, CI -0.02 .. +0.11). Window uncertainty is
+  large: R0 as-of as-is P(pass) 90% 0.03 .. 0.44.
+- Attempts resolve fast: median 12-18 sessions; P(bust within 60 sessions) 0.61-0.78 for R0 / E / P1. Unresolved at 1,500: 0 for R0 / E / P1.
+- P2 and P3 are "slower, not safer": once the cushion is small they stop trading (P2's cap falls below every trade's planned risk), so 62-77%
+  of attempts never finish; they cut busts by freezing, not by surviving.
+- Bounds (as-of as is, R0): P(pass) realized-only 0.233 / sum-of-MAEs 0.214 / synchronous 0.220. Mean block 5 / 10 / 20: 0.220 / 0.229 / 0.228.
+- Diffusion benchmark (daily mean, SD): today's +$40 / $593 -> 0.31; as-of -$24 / $614 -> 0.18 (same order as the race).
+- In words: at zero edge B0 passes about 25-27 attempts in 100 (about 4 attempts, i.e. 4 fees, per pass); as-of as traded about 22 in 100
+  (~4.5). Daily swings (~$600 SD) are large against a $2,000 trailing floor, so most attempts end within 3-4 weeks.
+- Warnings that stand before any evaluation purchase (5.6): `dllGate.js` uses calendar CURRENT_DATE and ignores open trades (fix before
+  any live E1 / E2 / P1); E1 / E2 / P1 do not flatten open trades; a forward paper check tests mechanics only, never P(pass).

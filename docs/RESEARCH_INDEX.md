@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-322 documents · 749 looks since 2026-10-25 · 1732 claims since 2026-10-25
+322 documents · 750 looks since 2026-10-25 · 1732 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1673,7 +1673,7 @@ B0 without CONTINUATION setups: forward test (register row 242)
 
 ## B0_RISK_OF_RUIN_2K_PREREG_20261202
 Passing a $2,000-trailing evaluation with B0: which simple risk rule gives the best pass odds? (register row 243)
-- Looks (1): #770 b0_risk_of_ruin_2k_20261202 (EXPLORE, 0 tests, 2026-12-02)
+- Looks (2): #770 b0_risk_of_ruin_2k_20261202 (EXPLORE, 0 tests, 2026-12-02); #808 b0_risk_of_ruin_2k_20261202 (EXPLORE, 5 tests, 2026-12-03)
 - Claims: none recorded against this doc
 
 ## BREADTH_LEADS_FORWARD_PREREG_20261202
