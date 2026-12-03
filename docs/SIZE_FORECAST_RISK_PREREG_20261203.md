@@ -1,6 +1,6 @@
 # Size forecast as a risk lever (mining C5): pre-registration DRAFT (row 258)
 
-Status: DRAFT 2026-12-03 01:25 ET, for a Hydrogen High design critique (J211) before anything is built or run. No outcome computed.
+Status: REDESIGN NEEDED (J211, 2026-12-03 01:31 ET; nothing built or run, no outcome computed). See section 6.
 Family: `size_forecast_risk_20261203`. Registry: `c5_size_forecast_risk` (cohort 2027-Q1, class B). Pending user decision
 `free_forward_slot_choice_20261203` (this is option A); a history replay needs no slot, a forward arm would.
 
@@ -30,3 +30,15 @@ part that works: not to pick trades (no alpha claim) but to shape risk, the user
 ## 5. Decision
 A pass is a candidate for a SIZING change on Sim1, which needs hr-031 + hr-073 + the user's go (cv-064: the user trades exactly 1 MNQ;
 any >1 contract sizing is the user's call). A fail = the forecast stays display-only (chips).
+
+## 6. J211 critique (REDESIGN) and the redesign direction (scratch/hydrogen_queue_reports/J211.md)
+- Engine: live-parity B0 is unified_account.build -> j146.run_live_like_book -> flip_stale_engine.simulate_session (not tournament
+  .simulate_book); neither supports per-fire contracts or an intraday latched stand-down: needs default-off hooks (hr-022) + identity checks.
+- Forecast: the phone chip's pct60 pools ALL hours (a clock: 09:xx mean 0.83, Globex ~0.1-0.3); use row 241's pct_hour (same ET hour, prior
+  60 sessions). Freshness: Globex forecasts are > 120 min stale for 12.6% of fires (max 4,570 min); needs a freshness rule (e.g. <= 60 min,
+  same session) and a fallback (no forecast = BASE behaviour).
+- Power: ~104 sessions gives ~4% power for STAND and < 40% for SIZE even at a 2x volatility ratio; the 07-09..11-30 window is also spent by
+  B0 tuning and row 241. -> a history replay cannot judge C5.
+- cv-064: the user trades 1 MNQ: express SIZE as SKIP (0 / 1: skip the fires in the top pct_hour tercile) rather than 1-3 contracts.
+Redesign direction: a FORWARD paper arm (needs the free slot, user decision free_forward_slot_choice_20261203) 'SKIP fires when the
+same-hour forecast is top-tercile and fresh', scored daily vs BASE on SD / drawdown at equal mean with the mining evidence engine.
