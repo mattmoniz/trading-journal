@@ -1,7 +1,7 @@
 """Relative-value spreads (quant toolkit plan section 14, J213 addition 7; prereg docs/SPREAD_PAIRS_PREREG_20261203.md;
 family spread_pairs_20261203). PERSONAL bucket, multi-day, both legs micros.
 Rule (distance method, Gatev, Goetzmann & Rouwenhorst 2006, RFS; their parameters, fixed, nothing tuned):
-  pairs (plan): NQ/ES, NQ/RTY, ES/ZN; prices = the panel's same-contract chained index (px_ratio).
+  pairs: NQ/ES, NQ/RTY (the plan's ES/ZN dropped before the freeze: at $1 / $1 it is mostly an ES bet); prices = px_ratio.
   Every 21 sessions a new portfolio starts: FORMATION = the prior 252 sessions, TRADING = the next 126 sessions (6 overlapping portfolios,
   1/6 each). Formation: both prices normalized to 1 at its first day; sigma = sd of the normalized price difference. Trading: prices re-based
   to 1 at the last formation mark; spread s = nA - nB; OPEN short-spread ($1 short A, $1 long B) when s > +2 sigma, long-spread when
@@ -10,10 +10,10 @@ Rule (distance method, Gatev, Goetzmann & Rouwenhorst 2006, RFS; their parameter
   windows pass, ~35 entries in 14 years; its pass counts are reported only.)
   Decided on day t's marks, executed at day t+1's marks (the papers' one-day wait), earning t+1 -> t+2.
   Daily net return per $1 of each leg: a (r_A - r_B) - costs (weights held constant daily); cost per side = (fee/2 + 1 tick) / micro
-  notional, charged on every change of exposure and twice per leg rolled while held. Pooled daily return = sum over the three pairs.
+  notional, charged on every change of exposure and twice per leg rolled while held. Pooled daily return = sum over the two pairs.
 Stages, each opened ONCE, each logging its look BEFORE any return is computed (hr-023); formation never reaches outside its stage:
   --stage modern : 2016-09-09..2025-05-16. Floor / futility: STOP unless mean net > 0 AND bootstrap p <= 0.20 (the vault stays closed).
-  --stage vault  : 2010-03-11..2016-09-08 (NQ/ES, ES/ZN; RTY has no vault), needs --user-go; then the POOLED verdict.
+  --stage vault  : 2010-03-11..2016-09-08 (NQ/ES only; RTY has no vault), needs --user-go; then the POOLED verdict.
   --counts       : outcome-blind counts (portfolios, opens, holds, exposed days, EG passes; no returns read).
   --selftest     : synthetic checks + power (no real data, no look).
 Output: scratch/quant/spreads/<stage>.json"""
@@ -41,7 +41,7 @@ PREREG = 'docs/SPREAD_PAIRS_PREREG_20261203.md'
 OUTD = os.path.join(ROOT, 'scratch', 'quant', 'spreads')
 STAGES = {'modern': ('2016-09-09', '2025-05-16'), 'vault': ('2010-03-11', '2016-09-08')}
 SEALED = ('2025-05-17', '2026-06-14')
-PAIRS = (('NQ', 'ES'), ('NQ', 'RTY'), ('ES', 'ZN'))
+PAIRS = (('NQ', 'ES'), ('NQ', 'RTY'))   # ES/ZN dropped before the freeze (user 12-03 after the DeepSeek review: $1/$1 is ~an ES bet; stock-bond is the plan's separate family)
 FORM, TRADE, STEP, OPEN_Z, EG_P = 252, 126, 21, 2.0, 0.05
 NPORT = TRADE // STEP                                   # 6 overlapping portfolios, 1/6 each
 FLOOR_P = 0.20
@@ -262,7 +262,7 @@ def run(stage, user_go, reuse=None):
         if not user_go:
             sys.exit("vault refused: needs --user-go with the user's words")
     code = {p: sha(p) for p in ('scripts/quant/spread_pairs.py', PREREG)}
-    look = reuse_look(reuse, stage) if reuse else log_look(stage, f'Spread pairs {stage.upper()}: distance-method pairs NQ/ES, NQ/RTY, ES/ZN (2 sigma open, 0 close)',
+    look = reuse_look(reuse, stage) if reuse else log_look(stage, f'Spread pairs {stage.upper()}: distance-method pairs NQ/ES, NQ/RTY (2 sigma open, 0 close)',
                                                            {'code_sha256_16': code, 'user_go': user_go})
     res = {'look_id': look, 'stage': stage, 'window': STAGES[stage], 'code_sha256_16': code, **stage_result(stage)}
     if stage == 'modern':
@@ -391,19 +391,19 @@ def selftest(power_reps=100):
     # 6. placebo calibration on the null (no reversion, with a drift like NQ's outperformance)
     pn = []
     for s in range(60):
-        Ls = _sim_stage([1986, 1795, 1986], 1.0, rng, drift=0.0003)
+        Ls = _sim_stage([1986, 1795], 1.0, rng, drift=0.0003)
         _, real, draws = _stage_stats(Ls, s, 1000); pn.append((1 + np.sum(draws >= real)) / 1001)
     res.append(('placebo calibrated on a drifting null: p<=0.05 in <= 7 of 60 (cv-120)', int((np.array(pn) <= 0.05).sum()) <= 7, int((np.array(pn) <= 0.05).sum())))
-    # 7. power of the full rule (floor + pooled boot + pooled placebo); modern 3 pairs, vault 2 pairs
+    # 7. power of the full rule (floor + pooled boot + pooled placebo); modern 2 pairs, vault 1 pair
     power = {}
     for phi in (0.97, 0.985, 0.995, 1.0):
         ok = 0; shs = []
         for s in range(power_reps):
-            xm, rm, dm = _stage_stats(_sim_stage([1986, 1795, 1986], phi, rng), s, 600)
+            xm, rm, dm = _stage_stats(_sim_stage([1986, 1795], phi, rng), s, 600)
             shs.append(xm.mean() / xm.std() * np.sqrt(252) if xm.std() > 0 else 0.0)
             if not (xm.mean() > 0 and V.stationary_boot_p(xm, reps=600, seed=s) <= FLOOR_P):
                 continue
-            xv, rv, dv = _stage_stats(_sim_stage([1426, 1416], phi, rng), s + 50, 600)
+            xv, rv, dv = _stage_stats(_sim_stage([1426], phi, rng), s + 50, 600)
             xa = np.r_[xm, xv]
             ok += int(V.stationary_boot_p(xa, reps=600, seed=s) <= 0.05 and (1 + np.sum(dm + dv >= rm + rv)) / 601 <= 0.05)
         power[phi] = {'pass': ok / power_reps, 'median_sharpe_ann_modern': round(float(np.median(shs)), 2)}

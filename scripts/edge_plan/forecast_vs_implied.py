@@ -35,6 +35,11 @@ def load_iv():
 def bucket_prices():
     d = pd.read_parquet(os.path.join(ROOT, 'scratch', 'stat_model', 'stitched_1m_ES.parquet'), columns=['close', 'contract'])
     d = d[d.index >= pd.Timestamp('2022-05-01', tz='UTC')]
+    # Sealed-year guard (added 2026-12-03 after look 812, DeepSeek day review): the bars of 2025-05-17 00:00 .. 2026-06-15 00:00 ET are never
+    # kept in memory. Look 812 loaded them and computed sealed-window realized variance before the `sealed` / `touch` flags excluded those rows
+    # (nothing sealed was fitted, scored or written). Eligible rows cannot change: every window touching those bars was already excluded.
+    sealed_lo = SEALED[0].tz_localize(ET).tz_convert('UTC'); sealed_hi = (SEALED[1] + pd.Timedelta(days=1)).tz_localize(ET).tz_convert('UTC')
+    d = d[(d.index < sealed_lo) | (d.index >= sealed_hi)]
     end = d.index.floor('5min') + pd.Timedelta(minutes=5)
     g = d.groupby(end).last(); g.index = g.index.tz_convert(ET); return g        # bucket-END time (ET) -> last close, contract
 

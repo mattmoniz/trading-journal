@@ -1,7 +1,7 @@
-# Relative-value spreads: distance-method pairs NQ/ES, NQ/RTY, ES/ZN, held for days. Prereg DRAFT (2026-12-03)
+# Relative-value spreads: distance-method pairs NQ/ES and NQ/RTY, held for days. Prereg FROZEN (2026-12-03 14:03 ET)
 
 Family `spread_pairs_20261203`: quant toolkit plan section 14, J213 addition 7 ("Cointegration / Kalman spreads (ES / NQ, NQ / RTY,
-ES / ZN), multi-day, drift-neutral: PERSONAL"). Bucket: PERSONAL (multi-day; ZN is not Lucid-approved). The user chose it 2026-12-03 after
+ES / ZN), multi-day, drift-neutral: PERSONAL"). Bucket: PERSONAL (multi-day holds). The user chose it 2026-12-03 after
 F3 ("Yea lets try the spreads"). Gemini is paused, so the critique is Claude's own (section 8). Runner `scripts/quant/spread_pairs.py`,
 selftest 8/8 (`scratch/quant/spreads/selftest.log`).
 
@@ -22,8 +22,10 @@ years: undecidable. These counts read price LEVELS only, no return after any dec
 market (published defaults are for ETF prices in dollars), which would make this a tuned test. EG pass counts stay reported only.
 
 ## 3. The rule (fixed; nothing tuned)
-- Pairs (the plan's three): A/B = NQ/ES, NQ/RTY, ES/ZN. Prices: the panel's same-contract chained index `px_ratio` (`scripts/quant/panel.py`;
-  rolls never jump it). Daily marks: 16:00 ET equities, 15:00 ET ZN (house convention); days are the inner join of both legs' sessions.
+- Pairs: A/B = NQ/ES, NQ/RTY. The plan's third pair, ES/ZN, was DROPPED before the freeze (user's choice 12-03 after the DeepSeek review): at
+  $1 / $1 ES moves ~3x ZN, so it is mostly an ES bet, and the distance method's own selection (closest normalized prices) would never pair
+  them; stock-bond is the plan's separate family (J213 addition 4). Prices: the panel's same-contract chained index `px_ratio`
+  (`scripts/quant/panel.py`; rolls never jump it), 16:00 ET marks; days are the inner join of both legs' sessions.
 - From the paper (confirmed via secondary sources, 12-03; the NBER copy is a scanned PDF this machine cannot read): 12-month formation,
   6-month trading; open when the normalized price difference exceeds 2 standard deviations of that difference over the formation period;
   close when the prices next cross; $1 long / $1 short.
@@ -33,20 +35,17 @@ market (published defaults are for ETF prices in dollars), which would make this
   end; weights held constant daily (not buy-and-hold drift inside a trade).
 - Timing: decided on day t's marks, executed at day t+1's marks, earning t+1 -> t+2. The paper used a one-day wait as a robustness check;
   here it is the rule (stricter).
-- P&L per $1 of each leg: a x (r_A - r_B) - costs. Cost per side = (PERSONAL micro fee / 2 + 1 tick) / micro notional (MNQ, MES, M2K, MTN:
-  `evaluate.instrument`), on every change of exposure, and 2 sides per leg rolled while held. Pooled daily return = sum of the three pairs.
-- ZN is traded through MTN (no micro ZN exists; MTN is 1/10 of the Ultra 10-Year: duration mismatch, section 8).
+- P&L per $1 of each leg: a x (r_A - r_B) - costs. Cost per side = (PERSONAL micro fee / 2 + 1 tick) / micro notional (MNQ, MES, M2K:
+  `evaluate.instrument`), on every change of exposure, and 2 sides per leg rolled while held. Pooled daily return = sum of the two pairs.
 
 ## 4. Data and counts (outcome-blind, 12-03; `scratch/quant/spreads/counts.json`)
 | Stage | Pair | Joined days | First decision | Entries | Median hold (sessions) | Days in a trade (of trading days) |
 |---|---|---|---|---|---|---|
 | Modern | NQ/ES | 2,238 | 2017-09-01 | 51 | 61 | 1,171 / 1,986 |
 | Modern | NQ/RTY | 2,047 | 2018-05-31 | 46 | 54.5 | 955 / 1,795 |
-| Modern | ES/ZN | 2,238 | 2017-09-01 | 58 | 35.5 | 1,076 / 1,986 |
 | Vault | NQ/ES | 1,678 | 2011-03-02 | 38 | 42 | 766 / 1,426 |
-| Vault | ES/ZN | 1,668 | 2011-03-02 | 33 | 48 | 678 / 1,416 |
-RTY has no vault (CME RTY starts 2017-06-08). Formation never reaches outside its stage (the modern stage does not borrow vault prices;
-the sealed year 2025-05-17..2026-06-14 is never loaded, asserted). Next-day returns missing: 6-10 per pair (reported; gross counted as 0, the cost still charged).
+RTY has no vault (CME RTY starts 2017-06-08), so the vault is NQ/ES only. Formation never reaches outside its stage (the modern stage does not borrow vault prices;
+the sealed year 2025-05-17..2026-06-14 is never loaded, asserted). Next-day returns missing: 8-10 per pair (reported; gross counted as 0, the cost still charged).
 
 ## 5. Stages (each opened once; look logged before any return)
 | Stage | Dates | Role |
@@ -61,10 +60,10 @@ FLOOR / futility: STOP, NOT SHOWN, vault closed, unless the modern mean pooled d
 2. joint circular-shift placebo p <= 0.05: each pair's (A, B) exposure rotated TOGETHER within its stage (5,000 draws; keeps the long /
    short / flat shares and persistence), pooled gross sums: the spread signal must TIME the trade, not just ride a drifting spread;
 3. the modern floor passed.
-Power (selftest: synthetic pairs, fat-tailed t(3) common factor + leg noise, log spread AR(1) with coefficient phi; modern 3 pairs of
-1,986 / 1,795 / 1,986 days + vault 2 pairs of 1,426 / 1,416; full rule incl. floor, bootstrap and placebo): phi 0.985 (modern annual Sharpe
-~1.4) passes 0.99; phi 0.995 (~0.6) 0.54; phi 1 (no reversion, with an NQ-like drift) 0.04 false pass. Placebo calibration on the drifting
-null: p <= 0.05 in 2 of 60. Decidable at an annual Sharpe of ~1; a Sharpe ~0.6 effect is a coin flip.
+Power (selftest: synthetic pairs, fat-tailed t(3) common factor + leg noise, log spread AR(1) with coefficient phi; modern 2 pairs of
+1,986 / 1,795 days + vault 1 pair of 1,426; full rule incl. floor, bootstrap and placebo): phi 0.985 (modern annual Sharpe ~1.1) passes
+1.00; phi 0.995 (~0.4) 0.34; phi 1 (no reversion, with an NQ-like drift) 0.03 false pass. Placebo calibration on the drifting null:
+p <= 0.05 in 4 of 60. Decidable at an annual Sharpe of ~1; an effect of ~0.4 is mostly missed.
 
 ## 7. Reported, never gating
 - Per pair: net, placebo p, round-trip spells, share of days exposed, cost. EG pass counts (section 2).
@@ -76,8 +75,9 @@ null: p <= 0.05 in 2 of 60. Decidable at an annual Sharpe of ~1; a Sharpe ~0.6 e
    they point toward a NULL (weak reversion), so switching to the distance method cannot manufacture a pass. Stated in section 2.
 2. Drifting spreads (NQ outperformed ES / RTY most years): a reversion rule fights the drift; the placebo keeps the exact shares, so a
    pass must come from timing, and the selftest's null includes a drift.
-3. ES/ZN is not drift-neutral at $1 / $1 (ES moves ~3x ZN): it is mostly an ES bet against its own relative run. Kept because the plan
-   names it; reported per pair. ZN via MTN carries a duration mismatch (cost only modeled here; a live form needs a sizing review).
+3. ES/ZN is not drift-neutral at $1 / $1 (ES moves ~3x ZN): it is mostly an ES bet against its own relative run. DeepSeek's day review
+   (12-03) ranked this the top pre-freeze issue; the user chose to DROP the pair (section 3). NQ / ES / RTY have similar volatility
+   (NQ ~1.2x), so $1 / $1 is close to risk-balanced for the two pairs kept.
 4. Integer contracts: 1/6 exposure steps are not tradeable at $4k; this tests the signal. On a PASS, the next step is a whole-contract
    form and a sizing review before anything else.
 5. Lookahead: formation strictly before trading (selftest), one-day execution lag (selftest), chained index has no roll jumps.
@@ -87,10 +87,16 @@ null: p <= 0.05 in 2 of 60. Decidable at an annual Sharpe of ~1; a Sharpe ~0.6 e
 ## 9. Next-step tree
 - PASS: forward SHADOW log of the frozen rule (counts only to the user); whole-contract version + sizing review at $4k; no live orders
   without the user's go.
-- NOT SHOWN (floor or pooled): PARKED with the detectable size; the sealed year is not spent (co-025). The cointegration and Kalman
+- NOT SHOWN (floor or pooled): PARKED with the detectable size; the sealed year is not spent (co-025). ES/ZN, the cointegration and the Kalman
   forms stay untested (the first is undecidable here; the second needs tuning).
 
 ## 10. Change log
 - DRAFT 2026-12-03, written between 13:30 and 13:41 ET (per `date`); selftest fix before any freeze (rerun started 13:42): two test EXPECTATIONS were wrong, not the rule (the toy path read the
   summed exposure, which a 2nd overlapping portfolio entered; the cost toy forgot the one-day lag); fixed to read portfolio 0 alone and the
-  lagged sides; 8/8. Waiting on the user-requested DeepSeek review of the whole day before the freeze.
+  lagged sides; 8/8.
+- 13:53-14:02 ET: user-requested DeepSeek day review (`scratch/deepseek_response_20261203_135307.md`, Claude-audited). Accepted: unpriced
+  days still pay their cost; dollar scale stated as 1 micro of A + the same dollars of B; ES/ZN DROPPED (user's choice). Not accepted:
+  "the risk dollars scale both legs by ES" (at $1 / $1 one leg's notional sizes both, by construction). Selftest rerun on 2 pairs 8/8.
+- 14:03 ET: FROZEN by Claude on the user's go ("Yea lets try the spreads"; ES/ZN dropped and the guard choices answered between 13:54 and 13:59 ET (per `date`) in the
+  same exchange), after the 8/8 selftest on the two-pair design and the outcome-blind counts. No return of any window read before the freeze.
+  The vault still needs the user's go.
