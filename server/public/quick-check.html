@@ -2847,20 +2847,28 @@ function openMoveModal(which) {
     const pc = (x) => x == null ? '—' : Math.round(x * 100) + '%';
     if (Bk.p != null) {
       const above = Bk.base != null && Bk.p >= Bk.base;
-      html += big('<b style="color:' + (above ? 'var(--amber)' : '#38bdf8') + '">' + pc(Bk.p) + '</b> chance the next 2 hours trade beyond this '
-        + partName + '\'s high or low so far (usual: ' + pc(Bk.base) + ').');
+      // Wording (user 2026-12-03): a 100% Brk was read as '100% chance of the 2h size forecast's ~300 pts'. Brk is only 'trades past an
+      // edge, even by one tick'; the size forecast is a separate middle estimate. Name the edge prices and keep the two apart.
+      const edges = num(Bk.high) && num(Bk.low) ? ' (' + Math.round(Bk.high).toLocaleString('en-US') + ') or low (' + Math.round(Bk.low).toLocaleString('en-US') + ')' : '';
+      html += big('<b style="color:' + (above ? 'var(--amber)' : '#38bdf8') + '">' + pc(Bk.p) + '</b> chance NQ trades past this '
+        + partName + '\'s high' + (edges || ' or low') + ' at least once in the next 2 hours. Even one tick past counts (usual: ' + pc(Bk.base) + ').');
       const nd = Bk.nearer === 'HIGH' ? Bk.to_high : Bk.nearer === 'LOW' ? Bk.to_low : null;
       html += big(above
-        ? 'Above usual: a break of the range is likely.' + (num(nd) ? ' The nearer edge is the <b>' + (Bk.nearer === 'HIGH' ? 'high' : 'low') + '</b> ('
+        ? 'Above usual: price is pressing on an edge, so a break is likely.' + (num(nd) ? ' The nearer edge is the <b>' + (Bk.nearer === 'HIGH' ? 'high' : 'low') + '</b> ('
           + Math.round(nd) + ' pts away)' + (num(Bk.nearer_first) ? '; in history the nearer edge broke first ' + pc(Bk.nearer_first) + ' of the time.' : '.') : '')
+          + ' It says nothing about how far past the edge price goes: one tick and a reversal counts as a break.'
         : Bk.p >= 0.5
           ? 'Below usual for this session, but a break is still more likely than not. Less room for a breakout than a typical day.'
           : 'Below usual and under 50%: the next 2 hours more likely stay inside the range already made. Do not count on a breakout.');
       html += mSection('Where price is');
       if (num(Bk.high)) html += mRow('Session high so far', Math.round(Bk.high) + (num(Bk.to_high) ? ' (' + Math.round(Bk.to_high) + ' pts away)' : ''));
       if (num(Bk.low)) html += mRow('Session low so far', Math.round(Bk.low) + (num(Bk.to_low) ? ' (' + Math.round(Bk.to_low) + ' pts away)' : ''));
-      if (L.pred_pts != null) html += mRow('2h size forecast', '~' + Math.round(L.pred_pts) + ' pts');
       html += mRow('Made at', MO_ESC(String(L.decision_ts || '').slice(11, 16)) + ' ET (updates at each forecast point)');
+      if (L.pred_pts != null) {
+        html += mSection('Separate number: 2h size forecast');
+        html += mRow('Expected high-to-low range, next 2 h', '~' + Math.round(L.pred_pts) + ' pts');
+        html += moPara('A middle estimate of how big the next 2 hours\' range is, in either direction (it can be half up, half down). It is not tied to the Brk %, and the real range often comes in well above or below it.');
+      }
     } else if (Bk.reason === 'under 2 h left in this part') {
       html += big('Under 2 hours left in this ' + partName + ': no probability. The test only covered full 2-hour windows (the last 2 hours of RTH and of Globex are blank).');
     } else html += big('Not available: ' + MO_ESC(Bk.reason || t.reason || t.state || 'loading') + '.');
