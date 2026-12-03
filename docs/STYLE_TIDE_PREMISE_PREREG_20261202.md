@@ -1,6 +1,6 @@
 # Style tide, step 1 (premise): does the style that pays persist from day to day? Pre-registration (row 256, mining C4)
 
-Status: DRAFT 2026-12-02 (no style return computed yet). Freeze after the build passes its synthetic checks (section 6).
+Status: FROZEN 2026-12-02 23:15 ET (J208 build audited; no real style return computed before this line). Was DRAFT.
 Family: `style_tide_20261202`. Registry: `mining_candidates` slug `c4_style_tide_premise` (cohort 2027-Q1, class B).
 Why: the user's standing view that a regime pocket IS edge if a causal rule detects it, rides it and stops it (memory 12-02), and Opus's
 mining design C4. Before building any router, test the PREMISE: if style returns do not persist, no router can ride them.
@@ -51,3 +51,11 @@ The style generator is validated on SYNTHETIC bars before it ever sees real bars
 in which S1 pays) is detected by P1; (b) i.i.d. random-walk bars give P1 / P2 false-pass rates within binomial bounds at 0.05;
 (c) entries use the next bar's open only (a unit test that shifts the signal bar's close breaks nothing). Counts of trades per style /
 root / day on REAL bars may be reported (no returns). Then FREEZE, then ONE EXPLORE look (tests 2) run by Claude.
+
+## 7. Built and validated (J208, merged; Claude audit)
+- scripts/style_tide/{styles.py, premise.py, validate_synthetic.py, real_counts.py}. ADR20 identical to events.py; next-open entries unit-tested;
+  hard date guards (<= 2022-12-31, never the sealed year). Real-bar trade counts only (no returns): 1,009-6,293 trades per style / root / session.
+- Null calibration: J208's 200 short (600-day, 1-root) histories gave P1 9.0% / P2 7.5% at 0.05 (inside its loose 99% band); Claude re-ran
+  400 histories at the REAL size (1,500 days x 18 correlated, t(4), gapped series): P1 4.0%, P2 2.2% -> valid (slightly conservative).
+- Planted AR(1) phi 0.2 persistence detected (pooled RTH p_raw 0.03 at 800 days).
+- Holm family set to m = 4 (P1 / P2 x RTH / Globex) at the audit; the look declares tests = 4.
