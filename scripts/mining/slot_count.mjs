@@ -154,7 +154,12 @@ export function computeSlotState({ asOf = etToday() } = {}) {
     });
   }
 
-  const used = arms.filter((a) => a.counted).length;
+  // User decision 2026-12-02 (option B, decision mining_8_slot_cap_overfull_20261202): ONE slot per frozen test plan (prereg family);
+  // arms / tests inside one prereg share its slot because that prereg already controls its own multiplicity (Holm). Each tournament
+  // challenger is its own plan. slot_key = the prereg file, or the arm id when it has no prereg (tournament).
+  for (const a of arms) a.slot_key = (a.source && a.source.endsWith('.md')) ? a.source : a.id;
+  const slotKeys = [...new Set(arms.filter((a) => a.counted).map((a) => a.slot_key))];
+  const used = slotKeys.length;
   const free = Math.max(0, CAP - used);
   const over_cap = Math.max(0, used - CAP);
 
@@ -162,6 +167,9 @@ export function computeSlotState({ asOf = etToday() } = {}) {
     generated_at: new Date().toISOString(),
     as_of: asOf,
     used,
+    counting: 'one slot per test plan (prereg family); user option B 2026-12-02',
+    slots: slotKeys,
+    arms_counted: arms.filter((a) => a.counted).length,
     cap: CAP,
     free,
     over_cap,
