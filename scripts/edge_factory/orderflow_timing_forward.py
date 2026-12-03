@@ -66,6 +66,10 @@ JK_G = 8
 TIMING_ARMS = ['F1_RIDE_L5', 'F1_RIDE_L10', 'F3_TAPE_M2', 'F1_ZERO']
 ALL_REPORTED_ARMS = ['ALWAYS_ON'] + TIMING_ARMS
 FIRE_KEY_COLS = ['unit_dir', 'fire_utc', 'style_group', 'bar_idx', 'dir']
+F1_ZERO_TARGET_FALSE_STOP_PER_100 = 0.35
+COMPLETE_CUTOFF_NORMAL = (16, 55)
+COMPLETE_CUTOFF_EARLY = (13, 10)
+RETRY_WINDOW_DAYS = 7
 
 FWD_DIR = os.path.join(ROOT, 'scratch', 'edge_factory', 'forward')
 FIRES_PATH = os.path.join(FWD_DIR, 'orderflow_forward_fires.parquet')
@@ -73,6 +77,8 @@ STATES_PATH = os.path.join(FWD_DIR, 'orderflow_forward_states.parquet')
 SUMMARY_PATH = os.path.join(FWD_DIR, 'orderflow_forward_summary.json')
 CALIB_PATH = os.path.join(FWD_DIR, 'f1_zero_calibration.json')
 FWD_BARS_DIR = os.path.join(FWD_DIR, 'volbars500')
+MANIFEST_PATH = os.path.join(FWD_BARS_DIR, 'manifest.csv')
+S1_CKPT_PATH = os.path.join(FWD_DIR, 'turn_s1_hist_checkpoint.json')
 
 
 def _assert_worktree_path(path):
@@ -109,7 +115,13 @@ def _load_vac_shadow():
     return mod
 
 
-def calibrate_f1_zero(out_path=CALIB_PATH, n_seeds=10, seed_base=20261202, lookback=10):
+def calibrate_f1_zero(
+    out_path=CALIB_PATH,
+    n_seeds=10,
+    seed_base=20261202,
+    lookback=10,
+    target_false_stop_per_100=F1_ZERO_TARGET_FALSE_STOP_PER_100,
+):
     """Calibrate F1_ZERO h_stop/h_start OUTCOME-BLIND on 2017-22 synthetic zero-mean fires."""
     _assert_worktree_path(out_path)
     df, _ = OU.load_orderflow_candidates(
@@ -125,15 +137,10 @@ def calibrate_f1_zero(out_path=CALIB_PATH, n_seeds=10, seed_base=20261202, lookb
     units = sorted(df['unit_dir'].unique().tolist())
     dry_sds = {u: [] for u in units}
     unit_pnls_by_seed = []
-    l10_stops = 0
     total_fires = len(df) * n_seeds
 
     for s in range(n_seeds):
         dry = OU.attach_dry_outcomes(df, seed=seed_base + s)
-        _, logs = F1.build_f1_macro_masks(
-            dry, unit_col='unit_dir', variant='RIDE', lookback=10, restart_rule='cusum_sym'
-        )
-        l10_stops += sum(int(logs[u]['stop_triggered'].sum()) for u in logs)
         u_dict = {}
         for u, grp in dry.groupby('unit_dir', sort=True):
             p = grp['pnl'].to_numpy(float)
@@ -142,7 +149,7 @@ def calibrate_f1_zero(out_path=CALIB_PATH, n_seeds=10, seed_base=20261202, lookb
         unit_pnls_by_seed.append(u_dict)
 
     sigma_blind = {u: round(float(np.mean(v)), 4) for u, v in dry_sds.items()}
-    target_rate = l10_stops / float(total_fires) * 100.0
+    target_rate = float(target_false_stop_per_100)
 
     def _eval_rate(h_stop, h_start):
         stops = 0
@@ -166,6 +173,7 @@ def calibrate_f1_zero(out_path=CALIB_PATH, n_seeds=10, seed_base=20261202, lookb
 
     calib = {
         'method': 'outcome_blind_dry_random_walk_2017_2022',
+        'target_source': 'direct_null_false_stop_rate',
         'n_seeds': int(n_seeds),
         'seed_base': int(seed_base),
         'fires_per_seed': int(len(df)),
@@ -175,7 +183,6 @@ def calibrate_f1_zero(out_path=CALIB_PATH, n_seeds=10, seed_base=20261202, lookb
         'h_start': h_start,
         'target_false_stop_per_100': round(target_rate, 6),
         'achieved_false_stop_per_100': round(achieved_rate, 6),
-        'f1_ride_l10_total_stops': int(l10_stops),
         'sigma_blind': sigma_blind,
         'unit_fire_counts_2017_2022': {u: int((df['unit_dir'] == u).sum()) for u in units},
     }
@@ -199,9 +206,83 @@ def _available_tick_dates(ticks_dir, start_date, end_date):
     out = []
     for p in files:
         d = os.path.basename(p)[:10]
-        if start_date <= d <= end_date:
+        if start_date <= d <= end_date and datetime.date.fromisoformat(d).weekday() < 5:
             out.append(d)
     return out
+
+
+def _load_early_close_dates(end_date, data_root=DATA_ROOT):
+    early = set()
+    early_json = os.path.join(data_root, 'scratch', 'early_close_dates_20261108.json')
+    if os.path.exists(early_json):
+        with open(early_json, 'r', encoding='utf-8') as fh:
+            early = set(json.load(fh))
+    import pandas_market_calendars as pmc
+    first_json = min(early) if early else '9999'
+    max_json = max(early) if early else ''
+    _sch = pmc.get_calendar('NYSE').schedule(start_date='2016-01-01', end_date=end_date)
+    _cl = _sch.market_close.dt.tz_convert('America/New_York')
+    early |= {
+        dt.date().isoformat()
+        for dt, c in _cl.items()
+        if (c.hour, c.minute) < (16, 0) and (dt.date().isoformat() < first_json or dt.date().isoformat() > max_json)
+    }
+    return early
+
+
+def _is_tick_session_complete(d, ticks_dir, early_dates):
+    pq_p = os.path.join(ticks_dir, f'{d}.parquet')
+    meta_p = os.path.join(ticks_dir, f'{d}.meta.json')
+    if not os.path.exists(pq_p):
+        return False, 'missing_parquet'
+    if not os.path.exists(meta_p):
+        return False, 'missing_meta'
+    try:
+        with open(meta_p, 'r', encoding='utf-8') as fh:
+            meta = json.load(fh)
+    except Exception:
+        return False, 'bad_meta'
+    if int(meta.get('n_trades', 0) or 0) <= 0 or not meta.get('code'):
+        return False, 'empty_or_no_contract'
+    last_ts_us = meta.get('last_ts_us')
+    if last_ts_us is None:
+        return False, 'missing_last_ts'
+    last_dt = datetime.datetime.fromtimestamp(float(last_ts_us) / 1e6, tz=store.ET)
+    last_d = last_dt.date().isoformat()
+    if last_d < d:
+        return False, f'last_ts_before_date_{last_d}'
+    if last_d == d:
+        cutoff = COMPLETE_CUTOFF_EARLY if d in early_dates else COMPLETE_CUTOFF_NORMAL
+        if (last_dt.hour, last_dt.minute) < cutoff:
+            return False, f'partial_last_ts_{last_dt.strftime("%H:%M")}'
+    return True, 'ok'
+
+
+def _load_fwd_manifest(manifest_path):
+    if not os.path.exists(manifest_path):
+        return {}
+    df = pd.read_csv(manifest_path)
+    out = {}
+    for _, row in df.iterrows():
+        d = str(row['date'])
+        out[d] = {
+            'date': d,
+            'live_comparable': bool(row['live_comparable']),
+            'code': str(row['code']) if pd.notna(row.get('code')) else '',
+            'evening_other_contract': bool(row.get('evening_other_contract', False)),
+            'evening_missing': bool(row.get('evening_missing', False)),
+        }
+    return out
+
+
+def _save_fwd_manifest(manifest_path, rows_dict):
+    os.makedirs(os.path.dirname(manifest_path), exist_ok=True)
+    cols = ['date', 'live_comparable', 'code', 'evening_other_contract', 'evening_missing']
+    rows = [rows_dict[d] for d in sorted(rows_dict)]
+    df = pd.DataFrame(rows, columns=cols)
+    tmp = manifest_path + '.tmp'
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, manifest_path)
 
 
 def _prepare_work_bars_dir(work_bars_dir, base_bars_dir, target_dates, ticks_store='stat_model'):
@@ -209,7 +290,7 @@ def _prepare_work_bars_dir(work_bars_dir, base_bars_dir, target_dates, ticks_sto
     _assert_worktree_path(work_bars_dir)
     os.makedirs(work_bars_dir, exist_ok=True)
     if not target_dates:
-        return {}, []
+        return {}, [], []
 
     min_t = min(target_dates)
     max_t = max(target_dates)
@@ -229,29 +310,77 @@ def _prepare_work_bars_dir(work_bars_dir, base_bars_dir, target_dates, ticks_sto
         man = pd.read_csv(man_path)
         comp_map = dict(zip(man['date'].astype(str), man['live_comparable'].astype(bool)))
 
+    fwd_man_path = os.path.join(work_bars_dir, 'manifest.csv')
+    fwd_man = _load_fwd_manifest(fwd_man_path)
+    for d, r in fwd_man.items():
+        comp_map[d] = bool(r['live_comparable'])
+
     # Build bars for any dates after max(base_dates) up to max_t (including bridging dates like 2026-12-02)
     last_base = base_dates[-1] if base_dates else ''
     ticks_dir = os.path.join(DATA_ROOT, 'scratch', ticks_store, 'ticks', 'NQ')
-    all_needed = sorted(set(target_dates) | {
-        d for d in _available_tick_dates(ticks_dir, last_base, max_t) if d > last_base
-    })
+    avail_after_base = [d for d in _available_tick_dates(ticks_dir, last_base, max_t) if d > last_base]
+    all_needed = sorted(set(target_dates) | set(avail_after_base))
+    early_dates = _load_early_close_dates(max_t, data_root=DATA_ROOT)
+
+    # Guard against scoring past a recent missing-tick NYSE trading day pending backfill
+    import pandas_market_calendars as pmc
+    today_d = datetime.date.fromisoformat(_today_et())
+    retry_cutoff = (today_d - datetime.timedelta(days=RETRY_WINDOW_DAYS)).isoformat()
+    avail_set = set(avail_after_base) | set(target_dates)
+    pending_missing_day = None
+    sched_start = max(last_base or min_t, retry_cutoff)
+    if sched_start <= max_t:
+        nyse_sched = pmc.get_calendar('NYSE').schedule(start_date=sched_start, end_date=max_t)
+        nyse_days = [dt.date().isoformat() for dt in nyse_sched.index]
+        for nd in nyse_days:
+            if nd > last_base and nd >= retry_cutoff and nd not in avail_set and nd not in fwd_man:
+                if not os.path.exists(os.path.join(ticks_dir, f'{nd}.parquet')):
+                    pending_missing_day = nd
+                    break
+
+    built_complete = []
+    incomplete_dates = []
+    man_dirty = False
     for d in all_needed:
-        if d in comp_map and os.path.exists(os.path.join(work_bars_dir, f'{d}.bars.tsv')):
+        if pending_missing_day is not None and d >= pending_missing_day:
+            incomplete_dates.append(d)
             continue
         bars_p = os.path.join(work_bars_dir, f'{d}.bars.tsv')
         vap_p = os.path.join(work_bars_dir, f'{d}.vap.tsv')
-        if os.path.exists(bars_p) and os.path.exists(vap_p) and d in comp_map:
+        if d in comp_map and os.path.exists(bars_p) and os.path.exists(vap_p):
+            built_complete.append(d)
             continue
+        ok_comp, _reason = _is_tick_session_complete(d, ticks_dir, early_dates)
+        if not ok_comp:
+            incomplete_dates.append(d)
+            break
         info = {}
         bars = B500.build_bars_from_ticks(d, data_root=DATA_ROOT, ticks_store=ticks_store, info=info)
-        if not bars:
-            comp_map[d] = False
-            continue
+        if not bars or (info.get('evening_missing') and not info.get('evening_other_contract')):
+            incomplete_dates.append(d)
+            break
         B500.write_session_files(bars, bars_p, vap_p)
         lr = B500.live_rule_contract(d)
-        comp_map[d] = bool(info.get('code') == lr and not info.get('evening_other_contract'))
+        is_comp = bool(
+            info.get('code') == lr
+            and not info.get('evening_other_contract')
+            and not info.get('evening_missing')
+        )
+        comp_map[d] = is_comp
+        fwd_man[d] = {
+            'date': d,
+            'live_comparable': is_comp,
+            'code': str(info.get('code') or ''),
+            'evening_other_contract': bool(info.get('evening_other_contract', False)),
+            'evening_missing': bool(info.get('evening_missing', False)),
+        }
+        man_dirty = True
+        built_complete.append(d)
 
-    return comp_map, all_needed
+    if man_dirty:
+        _save_fwd_manifest(fwd_man_path, fwd_man)
+
+    return comp_map, built_complete, incomplete_dates
 
 
 def _seed_turn_s1_hist(min_date, data_root=DATA_ROOT):
@@ -288,12 +417,19 @@ def extract_and_score_dates(
     ticks_store='stat_model',
     look_logged=True,
     allow_sealed=False,
+    s1_checkpoint_path=None,
 ):
     """Run 500V bar builder + TELL/VAC/TURN extractors + universe + outcome attacher on target_dates."""
     if not target_dates:
         return pd.DataFrame(), {}
     base_bars_dir = base_bars_dir or os.path.join(DATA_ROOT, 'scratch', 'volbars500_10y')
-    comp_map, built_dates = _prepare_work_bars_dir(work_bars_dir, base_bars_dir, target_dates, ticks_store=ticks_store)
+    comp_map, built_dates, _incomplete = _prepare_work_bars_dir(
+        work_bars_dir, base_bars_dir, target_dates, ticks_store=ticks_store
+    )
+    built_set = set(built_dates)
+    active_targets = [d for d in sorted(target_dates) if d in built_set]
+    if not active_targets:
+        return pd.DataFrame(), comp_map
 
     all_bar_files = sorted(glob.glob(os.path.join(work_bars_dir, '*.bars.tsv')))
     all_bar_dates = [os.path.basename(p)[:10] for p in all_bar_files]
@@ -307,18 +443,31 @@ def extract_and_score_dates(
     SH = _load_vac_shadow()
     Fm = SH.Fm
     SH.PRI = work_bars_dir
-    early_json = os.path.join(DATA_ROOT, 'scratch', 'early_close_dates_20261108.json')
-    if os.path.exists(early_json):
-        Fm.EARLY = set(json.load(open(early_json, 'r', encoding='utf-8')))
-    import pandas_market_calendars as pmc
-    first_json = min(Fm.EARLY) if Fm.EARLY else '9999'
-    _sch = pmc.get_calendar('NYSE').schedule(start_date='2016-01-01', end_date=max(target_dates))
-    _cl = _sch.market_close.dt.tz_convert('America/New_York')
-    Fm.EARLY |= {dt.date().isoformat() for dt, c in _cl.items() if (c.hour, c.minute) < (16, 0) and dt.date().isoformat() < first_json}
+    Fm.EARLY = _load_early_close_dates(max(active_targets), data_root=DATA_ROOT)
 
     prior67 = json.load(open(os.path.join(DATA_ROOT, 'scratch', 'vacuum_sim_20261108', 'turn_ext_prior.json'), 'r', encoding='utf-8'))['pct67']
-    first_target = min(target_dates)
-    s1_hist = _seed_turn_s1_hist(first_target, data_root=DATA_ROOT)
+    first_target = min(active_targets)
+    ckpt = None
+    if s1_checkpoint_path and os.path.exists(s1_checkpoint_path):
+        try:
+            with open(s1_checkpoint_path, 'r', encoding='utf-8') as fh:
+                cand = json.load(fh)
+            if cand.get('last_date') and str(cand['last_date']) < first_target and isinstance(cand.get('s1_hist'), dict):
+                ckpt = cand
+        except Exception:
+            ckpt = None
+
+    if ckpt is not None:
+        ckpt_last = str(ckpt['last_date'])
+        s1_hist = {
+            'RTH': [float(x) for x in ckpt['s1_hist'].get('RTH', [])][-600:],
+            'GBX': [float(x) for x in ckpt['s1_hist'].get('GBX', [])][-600:],
+        }
+        eval_dates = sorted(set(active_targets) | {d for d in built_dates if ckpt_last < d < first_target})
+    else:
+        s1_hist = _seed_turn_s1_hist(first_target, data_root=DATA_ROOT)
+        eval_dates = sorted(set(active_targets) | {d for d in built_dates if d < first_target})
+
     vac_etr_med = _load_vac_etr_medians(data_root=DATA_ROOT)
 
     class _LS:
@@ -340,8 +489,7 @@ def extract_and_score_dates(
     )
 
     tell_rows, vac_rows, turn_rows = [], [], []
-    target_set = set(target_dates)
-    eval_dates = sorted(set(target_dates) | {d for d in built_dates if d < first_target})
+    target_set = set(active_targets)
 
     for d in eval_dates:
         if not os.path.exists(os.path.join(work_bars_dir, f'{d}.bars.tsv')):
@@ -407,6 +555,18 @@ def extract_and_score_dates(
                             })
                         if t['kind'] in ('S1_CLUSTER', 'S1_SPIKE') and t['ext'] is not None:
                             s1_hist[t['track']].append(float(t['ext']))
+
+    if s1_checkpoint_path and eval_dates:
+        _assert_worktree_path(s1_checkpoint_path)
+        os.makedirs(os.path.dirname(s1_checkpoint_path), exist_ok=True)
+        ckpt_out = {
+            'last_date': max(eval_dates),
+            's1_hist': {tr: [float(x) for x in s1_hist[tr][-600:]] for tr in ('RTH', 'GBX')},
+        }
+        tmp_c = s1_checkpoint_path + '.tmp'
+        with open(tmp_c, 'w', encoding='utf-8') as fh:
+            json.dump(ckpt_out, fh)
+        os.replace(tmp_c, s1_checkpoint_path)
 
     # Map to orderflow_universe Section-3 schema
     rows = []
@@ -611,10 +771,17 @@ def compute_forward_arm_masks_and_states(fires_df, all_sessions, calib):
 def build_blind_summary(fires_df, states_df, comp_map, forward_start=FORWARD_START):
     """Build COUNTS-ONLY summary JSON (zero P&L anywhere)."""
     all_sessions = sorted(states_df['date'].astype(str).unique().tolist()) if len(states_df) else []
-    n_sessions = len(all_sessions)
-    n_comp = sum(1 for d in all_sessions if comp_map.get(d, True))
-    n_excl = n_sessions - n_comp
-    through_date = all_sessions[-1] if all_sessions else None
+    fwd_man_dates = sorted(d for d in comp_map if str(d) >= forward_start)
+    if fwd_man_dates:
+        n_comp = sum(1 for d in fwd_man_dates if comp_map.get(d, False))
+        n_excl = len(fwd_man_dates) - n_comp
+        n_sessions = len(fwd_man_dates)
+        through_date = fwd_man_dates[-1]
+    else:
+        n_sessions = len(all_sessions)
+        n_comp = sum(1 for d in all_sessions if comp_map.get(d, True))
+        n_excl = n_sessions - n_comp
+        through_date = all_sessions[-1] if all_sessions else None
 
     fires_per_unit = {}
     if len(fires_df):
@@ -667,9 +834,14 @@ def build_blind_summary(fires_df, states_df, comp_map, forward_start=FORWARD_STA
 
 
 def _log_forward_look(data_window):
+    cnt = R._ledger_count_looks(FAMILY, data_window, exclude_aborted=True)
+    if cnt.get('rows', 0) > 0:
+        raise RuntimeError(f'Refusing to run: look already exists for family={FAMILY} dataWindow={data_window} (rows={cnt["rows"]})')
+    ref = f'{FAMILY}_{data_window.replace("..", "_")}'
     payload = {
         'family': FAMILY,
         'dataWindow': data_window,
+        'ref': ref,
         'kind': 'FORWARD',
         'tests': len(TIMING_ARMS),
         'label': 'Row 251 order-flow timing forward shadow read',
@@ -683,6 +855,60 @@ def _log_forward_look(data_window):
     return json.loads(proc.stdout.strip().splitlines()[-1])
 
 
+def _f1_zero_placebo(fires_df, states_df, all_days, base_daily, n_shifts=200, seed=251001):
+    """Per-unit calendar circular-shift placebo for F1_ZERO over all_days."""
+    n_days = len(all_days)
+    if n_days < 4 or len(fires_df) == 0:
+        return {'placebo_p95_delta_day': np.nan, 'placebo_median_delta_day': np.nan, 'placebo_sd_delta_day': np.nan, 'n_shifts': 0}
+
+    if n_days < 130:
+        lo_k = max(1, min(60, n_days // 4))
+        hi_k = max(lo_k + 1, n_days - lo_k)
+    else:
+        lo_k, hi_k = 60, n_days - 60
+
+    rng = np.random.default_rng(seed)
+    pool_k = np.arange(lo_k, hi_k + 1)
+    if len(pool_k) == 0:
+        return {'placebo_p95_delta_day': np.nan, 'placebo_median_delta_day': np.nan, 'placebo_sd_delta_day': np.nan, 'n_shifts': 0}
+    shifts = rng.choice(pool_k, size=min(n_shifts, len(pool_k)), replace=(len(pool_k) < n_shifts))
+
+    sub_s = states_df[states_df['arm'] == 'F1_ZERO'] if len(states_df) else pd.DataFrame()
+    units = sorted(set(fires_df['unit_dir'].astype(str).unique().tolist()) | (set(sub_s['unit_dir'].astype(str).unique().tolist()) if len(sub_s) else set()))
+    u_idx_map = {u: i for i, u in enumerate(units)}
+    day_idx = {d: i for i, d in enumerate(all_days)}
+    cal_mat = np.ones((len(units), n_days), dtype=bool)
+    if len(sub_s):
+        for _, row in sub_s.iterrows():
+            ui = u_idx_map.get(str(row['unit_dir']))
+            di = day_idx.get(str(row['date']))
+            if ui is not None and di is not None:
+                cal_mat[ui, di] = bool(row['on_start'])
+
+    f_dates = fires_df['date'].astype(str).to_numpy()
+    f_units = fires_df['unit_dir'].astype(str).to_numpy()
+    pnls = fires_df['pnl'].to_numpy(float)
+    valid_idx = np.array([d in day_idx for d in f_dates], dtype=bool)
+    f_day_i = np.array([day_idx[d] for d in f_dates[valid_idx]], dtype=int)
+    f_u_i = np.array([u_idx_map.get(u, -1) for u in f_units[valid_idx]], dtype=int)
+    f_pnl = pnls[valid_idx]
+
+    null_means = []
+    for k in shifts:
+        sh = np.roll(cal_mat, int(k), axis=1)
+        m_f = np.array([sh[f_u_i[p], f_day_i[p]] if f_u_i[p] >= 0 else True for p in range(len(f_day_i))], dtype=bool)
+        arm_d = np.bincount(f_day_i[m_f], weights=f_pnl[m_f], minlength=n_days)
+        null_means.append(float(np.mean(arm_d - base_daily)))
+
+    arr = np.asarray(null_means, dtype=float)
+    return {
+        'placebo_p95_delta_day': float(np.quantile(arr, 0.95)),
+        'placebo_median_delta_day': float(np.median(arr)),
+        'placebo_sd_delta_day': float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0,
+        'n_shifts': int(len(arr)),
+    }
+
+
 def run_prereg_read(fires_df, states_df, force_read=False):
     """Compute prereg Section 4 read; refuses before 2027-06-03 unless --force-read."""
     today_et = _today_et()
@@ -694,12 +920,16 @@ def run_prereg_read(fires_df, states_df, force_read=False):
         )
 
     all_days = sorted(states_df['date'].astype(str).unique().tolist()) if len(states_df) else []
+    n_days = len(all_days)
     if not all_days or n_always == 0:
         raise RuntimeError('No forward sessions/fires available to read.')
+    if not force_read:
+        R.require_frozen_prereg(os.path.join(ROOT, PREREG))
+        if n_days < 120:
+            raise RuntimeError(f'REFUSED: Section-4 read requires >= 120 live_comparable sessions (have={n_days}). Pass --force-read to override.')
 
     look_res = _log_forward_look(f'{all_days[0]}..{all_days[-1]}')
     day_idx = {d: i for i, d in enumerate(all_days)}
-    n_days = len(all_days)
     dates = fires_df['date'].astype(str).to_numpy()
     pnls = fires_df['pnl'].to_numpy(float)
 
@@ -708,8 +938,34 @@ def run_prereg_read(fires_df, states_df, force_read=False):
         if dt in day_idx:
             base_daily[day_idx[dt]] += p
 
-    # Circular-shift placebo over full session calendar for each arm's per-fire mask
-    rng = np.random.default_rng(251001)
+    # Reuse retro.run_placebo_screen for F1_RIDE_L5 / F1_RIDE_L10 / F3_TAPE_M2 (full-session, ALWAYS_ON base)
+    df_for_retro = fires_df.copy()
+    if 'eff_session_date' not in df_for_retro.columns:
+        df_for_retro['eff_session_date'] = df_for_retro['date'].astype(str)
+    arms_spec = [
+        dict(a, screen_start=all_days[0])
+        for a in R.orderflow_grid_arms()
+        if a['id'] in ('F1_RIDE_L5', 'F1_RIDE_L10', 'F3_TAPE_M2')
+    ]
+    mb_retro = R.compute_arm_masks(
+        df_for_retro, pd.DataFrame(), arms_spec, veto_style_only=False, veto_base='ALWAYS_ON', use_utc=True
+    )
+    plac_retro = R.run_placebo_screen(
+        df_for_retro,
+        pd.DataFrame(),
+        arms_spec,
+        np.ones(len(df_for_retro), dtype=bool),
+        mb_retro['arm_logs'],
+        n_shifts=200,
+        seed=251001,
+        veto_style_only=False,
+        veto_base='ALWAYS_ON',
+        full_session=True,
+        all_days_override=all_days,
+        screen_end=all_days[-1],
+    )
+    plac_f1_zero = _f1_zero_placebo(df_for_retro, states_df, all_days, base_daily, n_shifts=200, seed=251001)
+
     arm_rows = []
     for aid in TIMING_ARMS:
         mask = fires_df[f'arm_{aid}'].to_numpy(bool)
@@ -721,39 +977,33 @@ def run_prereg_read(fires_df, states_df, force_read=False):
         jk_own = R._retro_jackknife(arm_daily, jk_g=JK_G)
         jk_del = R._retro_jackknife(d_daily, jk_g=JK_G)
 
-        # Circular-shift placebo of daily masked P&L vs ALWAYS_ON
-        p95_placebo = float('nan')
-        if n_days >= 120:
-            shifts = rng.integers(60, n_days - 59, size=200)
-            plac_means = []
-            # Shift session-level ON/OFF participation rate
-            for sh in shifts:
-                shifted_dates = {all_days[i]: all_days[(i + sh) % n_days] for i in range(n_days)}
-                plac_daily = np.zeros(n_days, dtype=float)
-                # Shift unit-level day masks
-                day_rate = np.array([
-                    float(mask[dates == d].mean()) if (dates == d).any() else 1.0 for d in all_days
-                ])
-                sh_rate = np.roll(day_rate, int(sh))
-                for idx_d, d in enumerate(all_days):
-                    plac_daily[idx_d] = base_daily[idx_d] * sh_rate[idx_d]
-                plac_means.append(float(np.mean(plac_daily - base_daily)))
-            p95_placebo = float(np.quantile(plac_means, 0.95))
+        if aid == 'F1_ZERO':
+            p_p95 = plac_f1_zero['placebo_p95_delta_day']
+            p_med = plac_f1_zero['placebo_median_delta_day']
+            p_sd = plac_f1_zero['placebo_sd_delta_day']
+        else:
+            pr = plac_retro.get(aid, {})
+            p_p95 = pr.get('placebo_p95_mean_d', float('nan'))
+            p_med = pr.get('placebo_median_mean_d', float('nan'))
+            p_sd = pr.get('placebo_sd_mean_d', float('nan'))
 
         arm_rows.append({
             'arm': aid,
             'fires_on': int(mask.sum()),
             'own_mean_day': round(float(np.mean(arm_daily)), 4),
             'own_total_usd': round(float(np.sum(arm_daily)), 2),
-            'p_one': jk_own.get('p_one'),
+            'p_one': jk_own.get('p_one_pos'),
             'delta_vs_always_on_day': round(float(np.mean(d_daily)), 4),
-            'delta_p_one': jk_del.get('p_one'),
-            'placebo_p95_delta_day': round(p95_placebo, 4) if np.isfinite(p95_placebo) else None,
+            'delta_p_one': jk_del.get('p_one_pos'),
+            'placebo_median_delta_day': round(float(p_med), 4) if np.isfinite(p_med) else None,
+            'placebo_sd_delta_day': round(float(p_sd), 4) if np.isfinite(p_sd) else None,
+            'placebo_p95_delta_day': round(float(p_p95), 4) if np.isfinite(p_p95) else None,
         })
 
     R._apply_holm_one_sided(arm_rows, alpha=HOLM_ALPHA)
     for r in arm_rows:
-        beats_plac = True if r['placebo_p95_delta_day'] is None else (r['delta_vs_always_on_day'] > r['placebo_p95_delta_day'])
+        p95_val = r['placebo_p95_delta_day']
+        beats_plac = bool(p95_val is not None and np.isfinite(p95_val) and r['delta_vs_always_on_day'] > p95_val)
         r['pass'] = bool(r['holm_pass'] and r['own_mean_day'] > 0 and r['delta_vs_always_on_day'] > 0 and beats_plac)
 
     return {
@@ -826,23 +1076,36 @@ def run_parity_check(dates=('2022-11-01', '2022-11-02', '2022-11-03')):
 
 def update_forward(from_date=FORWARD_START, to_date=None):
     """Incremental forward update: extract new sessions, attach outcomes, update arm masks, write blind summary."""
-    for p in (FIRES_PATH, STATES_PATH, SUMMARY_PATH, CALIB_PATH, FWD_BARS_DIR):
+    for p in (FIRES_PATH, STATES_PATH, SUMMARY_PATH, CALIB_PATH, FWD_BARS_DIR, MANIFEST_PATH, S1_CKPT_PATH):
         _assert_worktree_path(p)
     os.makedirs(FWD_DIR, exist_ok=True)
     calib = load_or_create_calibration(CALIB_PATH)
 
+    now_et = datetime.datetime.now(store.ET)
+    today_et = now_et.date().isoformat()
     to_date = to_date or _yesterday_et()
+    if to_date >= today_et and (now_et.hour, now_et.minute) < (17, 5):
+        to_date = _yesterday_et()
+
     ticks_dir = os.path.join(DATA_ROOT, 'scratch', 'stat_model', 'ticks', 'NQ')
-    completed = _available_tick_dates(ticks_dir, from_date, to_date)
+    completed = _available_tick_dates(ticks_dir, from_date, to_date) if to_date >= from_date else []
 
     existing_fires = pd.read_parquet(FIRES_PATH) if os.path.exists(FIRES_PATH) else pd.DataFrame()
     existing_states = pd.read_parquet(STATES_PATH) if os.path.exists(STATES_PATH) else pd.DataFrame()
     done_sessions = set(existing_states['date'].astype(str).tolist()) if len(existing_states) else set()
 
-    new_dates = [d for d in completed if d not in done_sessions]
-    comp_map = {}
+    persisted_man = _load_fwd_manifest(MANIFEST_PATH)
+    comp_map = {d: bool(r['live_comparable']) for d, r in persisted_man.items()}
+    processed_sessions = done_sessions | {d for d in comp_map if d >= from_date}
+
+    new_dates = [d for d in completed if d not in processed_sessions]
+    scored_new = []
     if new_dates:
-        new_fires, comp_map = extract_and_score_dates(new_dates, work_bars_dir=FWD_BARS_DIR, look_logged=True)
+        new_fires, new_comp_map = extract_and_score_dates(
+            new_dates, work_bars_dir=FWD_BARS_DIR, look_logged=True, s1_checkpoint_path=S1_CKPT_PATH
+        )
+        comp_map.update(new_comp_map)
+        scored_new = [d for d in new_dates if d in new_comp_map]
         if len(existing_fires) and len(new_fires):
             combined = pd.concat([existing_fires, new_fires], ignore_index=True)
         elif len(new_fires):
@@ -855,7 +1118,7 @@ def update_forward(from_date=FORWARD_START, to_date=None):
     else:
         combined = existing_fires
 
-    all_sessions = sorted(done_sessions | set(new_dates))
+    all_sessions = sorted(d for d in (done_sessions | set(scored_new)) if comp_map.get(d, True))
     scored_fires, states_df = compute_forward_arm_masks_and_states(combined, all_sessions, calib)
 
     if len(scored_fires):

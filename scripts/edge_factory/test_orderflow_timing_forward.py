@@ -109,6 +109,149 @@ class TestOrderflowTimingForward(unittest.TestCase):
         for forbidden in ('pnl', 'sharpe', 'drawdown', 'win_rate', 'usd'):
             self.assertNotIn(forbidden, s_txt)
 
+    def test_read_passes_with_synthetic_winning_fires(self):
+        # 130 weekday sessions, 4 fires/session (520 total):
+        # - TELL|LONG|RTH has 1 winner (+60) every day (stays ON)
+        # - VAC|SHORT|GBX has 2 losers (-25) every day for first 65 days (F1_RIDE & F1_ZERO stop it!),
+        #   and 2 losers (-25) on days 65..129 only in SHORT while F3_TAPE_M2 has BULL tape from prior winners.
+        # Specifically: fire 0 (tod=600, LONG, +80), fire 1 (tod=630, LONG, +70),
+        # fire 2 (tod=660, SHORT, -50), fire 3 (tod=690, SHORT, -50).
+        # F3_TAPE_M2 sees 2 LONG winners (+150) by tod=630 -> BULL tape -> vetoes SHORT fires 2 & 3!
+        # F1_RIDE_L5/L10/F1_ZERO see VAC|SHORT|GBX losing every day -> stop VAC|SHORT|GBX!
+        # Result: ALWAYS_ON nets +50/day, while all 4 timing arms net ~+150/day (+100/day over ALWAYS_ON).
+        tds = pd.bdate_range('2026-12-03', periods=130)
+        rows = []
+        for d_i, td in enumerate(tds):
+            d = td.strftime('%Y-%m-%d')
+            vac_pnl = 20.0 if d_i < 90 else -150.0
+            if (d_i * 37 + 11) % 7 < 3:
+                win_dir, win_dstr, lose_dir, lose_dstr = (1, 'LONG', -1, 'SHORT')
+            else:
+                win_dir, win_dstr, lose_dir, lose_dstr = (-1, 'SHORT', 1, 'LONG')
+            specs = [
+                (600, 37800.0, win_dir, win_dstr, 'TELL', f'TELL|{win_dstr}|RTH', 'AMT_TELL_V1', 120.0),
+                (630, 39600.0, win_dir, win_dstr, 'TELL', f'TELL|{win_dstr}|RTH', 'AMT_TELL_V1', 110.0),
+                (660, 41400.0, lose_dir, lose_dstr, 'VAC', f'VAC|{lose_dstr}|GBX', 'VACUUM_EXP', vac_pnl),
+                (690, 43200.0, lose_dir, lose_dstr, 'VAC', f'VAC|{lose_dstr}|GBX', 'VACUUM_EXP', vac_pnl),
+            ]
+            for j, (tod, sec, dr, dstr, sg, ud, det, pnl) in enumerate(specs):
+                # Add tiny deterministic jitter so jackknife variance is non-zero
+                jit = ((d_i * 7 + j * 3) % 5 - 2) * 0.5
+                rows.append({
+                    'date': d, 'eff_session_date': d, 'tod': tod, 'sig_end_sec': sec,
+                    'bar_idx': j * 10, 'entry_idx': j * 10 + 1, 'dir': dr, 'direction': dstr,
+                    'sess': 'RTH' if sg == 'TELL' else 'GBX', 'style_group': sg,
+                    'unit_dir': ud, 'sess_dir': f'{dstr}|{"RTH" if sg == "TELL" else "GBX"}',
+                    'scale_pts': 15.0, 'etr': np.nan, 'detector': det,
+                    'pnl': pnl + jit, 'pnl_stress': pnl + jit - 0.5, 'bars_held': 5,
+                })
+        df = pd.DataFrame(rows)
+        df['fire_utc'] = OU._session_sec_to_utc(df['date'].tolist(), df['sig_end_sec'].tolist())
+        df['exit_utc'] = OU._session_sec_to_utc(df['date'].tolist(), (df['sig_end_sec'] + 300.0).tolist())
+        df['exit_tod'] = OU._sec_to_tod(df['sig_end_sec'] + 300.0)
+
+        calib = {
+            'h_stop': 4.0, 'h_start': 3.4, 'lookback': 10,
+            'sigma_blind': {
+                'TELL|LONG|RTH': 50.0, 'TELL|SHORT|RTH': 50.0,
+                'VAC|LONG|GBX': 50.0, 'VAC|SHORT|GBX': 50.0,
+            },
+        }
+        all_days = [t.strftime('%Y-%m-%d') for t in tds]
+        scored, states = OTF.compute_forward_arm_masks_and_states(df, all_days, calib)
+
+        with mock.patch.object(OTF, '_today_et', return_value='2027-07-01'), \
+             mock.patch.object(OTF.R, 'require_frozen_prereg', return_value='Status: FROZEN'), \
+             mock.patch.object(OTF, '_log_forward_look', return_value={'id': 999}) as mock_log:
+            res = OTF.run_prereg_read(scored, states, force_read=False)
+            mock_log.assert_called_once()
+
+        self.assertEqual(res['look_id'], 999)
+        self.assertEqual(res['n_sessions'], 130)
+        by_arm = {a['arm']: a for a in res['arms']}
+        for aid in OTF.TIMING_ARMS:
+            a = by_arm[aid]
+            self.assertTrue(a['holm_pass'], f'{aid} holm_pass expected True, got {a}')
+            self.assertTrue(a['pass'], f'{aid} pass expected True, got {a}')
+            self.assertIsNotNone(a['placebo_p95_delta_day'])
+            self.assertIsNotNone(a['placebo_median_delta_day'])
+            self.assertIsNotNone(a['placebo_sd_delta_day'])
+
+    def test_read_refuses_below_120_days_without_force_and_fails_missing_placebo(self):
+        tds = pd.bdate_range('2026-12-03', periods=20)
+        rows = []
+        for i, td in enumerate(tds):
+            d = td.strftime('%Y-%m-%d')
+            rows.append({
+                'date': d, 'eff_session_date': d, 'tod': 600, 'sig_end_sec': 37800.0,
+                'bar_idx': i, 'entry_idx': i + 1, 'dir': 1, 'direction': 'LONG',
+                'sess': 'RTH', 'style_group': 'TELL', 'unit_dir': 'TELL|LONG|RTH',
+                'sess_dir': 'LONG|RTH', 'scale_pts': 15.0, 'etr': np.nan,
+                'detector': 'AMT_TELL_V1', 'pnl': 25.0 + (i % 3), 'pnl_stress': 24.5, 'bars_held': 5,
+            })
+        df = pd.DataFrame(rows)
+        df['fire_utc'] = OU._session_sec_to_utc(df['date'].tolist(), df['sig_end_sec'].tolist())
+        df['exit_utc'] = OU._session_sec_to_utc(df['date'].tolist(), (df['sig_end_sec'] + 300.0).tolist())
+        df['exit_tod'] = OU._sec_to_tod(df['sig_end_sec'] + 300.0)
+        calib = {'h_stop': 4.0, 'h_start': 3.4, 'lookback': 10, 'sigma_blind': {'TELL|LONG|RTH': 50.0}}
+        scored, states = OTF.compute_forward_arm_masks_and_states(df, [t.strftime('%Y-%m-%d') for t in tds], calib)
+
+        with mock.patch.object(OTF, '_today_et', return_value='2027-07-01'), \
+             mock.patch.object(OTF.R, 'require_frozen_prereg', return_value='Status: FROZEN'), \
+             mock.patch.object(OTF, '_log_forward_look') as mock_log:
+            # 20 sessions < 120 and only 20 fires -> refused without force_read
+            with mock.patch.object(OTF, 'READ_MIN_FIRES', 10):
+                with self.assertRaises(RuntimeError):
+                    OTF.run_prereg_read(scored, states, force_read=False)
+                mock_log.assert_not_called()
+
+        # With force_read=True and missing placebo (NaN), arm must FAIL (never auto-pass)
+        with mock.patch.object(OTF, '_log_forward_look', return_value={'id': 1000}), \
+             mock.patch.object(OTF.R, 'run_placebo_screen', return_value={}), \
+             mock.patch.object(OTF, '_f1_zero_placebo', return_value={'placebo_p95_delta_day': float('nan'), 'placebo_median_delta_day': float('nan'), 'placebo_sd_delta_day': float('nan'), 'n_shifts': 0}):
+            res = OTF.run_prereg_read(scored, states, force_read=True)
+            for a in res['arms']:
+                self.assertIsNone(a['placebo_p95_delta_day'])
+                self.assertFalse(a['pass'])
+
+    def test_sunday_and_incomplete_sessions_excluded(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as td:
+            # Create weekday + Saturday + Sunday dummy files
+            for d in ('2026-11-27', '2026-11-28', '2026-11-29', '2026-11-30'):
+                with open(os.path.join(td, f'{d}.parquet'), 'w') as fh:
+                    fh.write('')
+            avail = OTF._available_tick_dates(td, '2026-11-27', '2026-11-30')
+            self.assertEqual(avail, ['2026-11-27', '2026-11-30'])
+
+            # Completeness checks: normal partial vs complete, early close partial vs complete
+            early_set = {'2026-11-27'}
+            for d, hr, mn in [
+                ('2026-11-30', 16, 25),  # partial normal
+                ('2026-11-30', 16, 56),  # complete normal
+                ('2026-11-27', 13, 5),   # partial early
+                ('2026-11-27', 13, 14),  # complete early
+            ]:
+                dt = OTF.datetime.datetime(int(d[:4]), int(d[5:7]), int(d[8:10]), hr, mn, 0, tzinfo=OTF.store.ET)
+                meta = {'n_trades': 100, 'code': 'NQZ26', 'last_ts_us': int(dt.timestamp() * 1e6)}
+                with open(os.path.join(td, f'{d}.meta.json'), 'w') as fh:
+                    json.dump(meta, fh)
+                ok, _ = OTF._is_tick_session_complete(d, td, early_set)
+                expected = (hr == 16 and mn >= 55) or (d in early_set and hr == 13 and mn >= 10)
+                self.assertEqual(ok, expected, f'failed for {d} {hr}:{mn}')
+
+            # Blind summary preserves excluded count from persisted comp_map
+            comp_map = {'2026-12-03': True, '2026-12-04': False, '2026-12-07': True}
+            states = pd.DataFrame([
+                {'date': '2026-12-03', 'arm': 'F1_ZERO', 'unit_dir': 'TELL|LONG|RTH', 'on_start': True, 'on_end': True, 'fires': 0, 'fires_on': 0},
+                {'date': '2026-12-07', 'arm': 'F1_ZERO', 'unit_dir': 'TELL|LONG|RTH', 'on_start': True, 'on_end': True, 'fires': 0, 'fires_on': 0},
+            ])
+            summary = OTF.build_blind_summary(pd.DataFrame(), states, comp_map, forward_start='2026-12-03')
+            self.assertEqual(summary['sessions_total'], 3)
+            self.assertEqual(summary['sessions_live_comparable'], 2)
+            self.assertEqual(summary['sessions_excluded'], 1)
+            self.assertEqual(summary['through_date'], '2026-12-07')
+
 
 if __name__ == '__main__':
     unittest.main()

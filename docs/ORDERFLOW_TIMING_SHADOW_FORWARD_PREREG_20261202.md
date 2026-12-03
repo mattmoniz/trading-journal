@@ -15,10 +15,17 @@ into money is what this forward test asks. Opus review (12-02): the F1 CUSUM com
 stops a steady loser; F1 arms are kept here exactly as screened (frozen), and a corrected arm is added (F1_ZERO).
 
 ## 2. Data (forward only, never seen)
-- Fires: every live tell / vacuum / turn SHADOW row in `active_setups` from 2026-12-03 (cluster primaries, hr-007), outcomes from the
-  fire_sim forward path (the same simulate code row 248 used; cv-125: SHADOW rows must keep being written, checked at the first fire).
-- Units, rules and costs exactly as `docs/ORDERFLOW_EDGE_GRID_PREREG_20261202.md` sections 3-5 for the three arms (code:
-  `scripts/edge_factory/retro.py --universe orderflow`, frozen at the row-248 screen commit).
+- Fires: rebuilt nightly from `scratch/stat_model/ticks/NQ` (`scripts/fire_sim/build_volbars_500.py` 500-volume split bars) using the
+  row-248 live-code extractors (`AMT_TELL_V1` via `scripts/amt_vbars/history_10y_fires.py`, `VACUUM_EXP` taken and
+  `VACUUM_EXP_TURN` `S2_IGNITION` taken via `scripts/vacuum_live/shadow.py`), with outcomes attached by
+  `scripts/edge_factory/orderflow_universe.py:attach_real_outcomes` (primary research fills, no live gates; `2026-12-02` bridges
+  `s1_hist` causally before `2026-12-03` fires are scored).
+- Sessions: weekday `live_comparable` sessions only (Sunday-evening-only tick files and non-comparable contract roll sessions are
+  excluded from `orderflow_forward_states.parquet` and `--read`; incomplete or missing-tick sessions — `< 16:55 ET` on normal days,
+  `< 13:10 ET` on CME early closes, or `evening_missing` on non-roll evenings — are deferred for retry rather than locked in).
+- Units, rules, costs ($2.00 MNQ round-trip commission, 1 MNQ), and timing arms (`F1_RIDE_L5`, `F1_RIDE_L10`, `F3_TAPE_M2`)
+  exactly as `docs/ORDERFLOW_EDGE_GRID_PREREG_20261202.md` sections 3-5 (code: `scripts/edge_factory/retro.py --universe orderflow`,
+  frozen at the row-248 screen commit).
 
 ## 3. Arms (m = 4)
 - F1_RIDE_L5, F1_RIDE_L10, F3_TAPE_M2: as screened in row 248.
@@ -41,13 +48,21 @@ earlier; it can be spent only once, with a new look via spendSealedLook and the 
 A nightly forward scorer reusing retro.py's frozen arm code on the forward SHADOW fires (counts only on the card), the F1_ZERO
 outcome-blind calibration, a review-only pass, then FREEZE before the first forward session is scored.
 
-## 7. Built (J199, merged e45c51fb, Claude audited)
-- `scripts/edge_factory/orderflow_timing_forward.py` (incremental forward builder: the row-248 extractors + attach_real_outcomes on forward
-  sessions only, frozen retro.py arm masks, F1_ZERO), `f1_cusum.run_f1_zero_unit` / `build_f1_zero_masks`, tests
-  `scripts/edge_factory/test_orderflow_timing_forward.py`. History parity (2022-11-01..03): 60 / 60 fires identical, P&L diff 0.
-- F1_ZERO calibration (outcome-blind, 10 seeds of dry random-walk outcomes over the 2017-22 fire calendar, matched to F1_RIDE_L10's
-  false-stop rate 0.0983 per 100 fires): h_stop = 22.0049, h_start = 18.7042 (ratio 0.85), lookback 10, per-unit blind sigma;
-  frozen in `scratch/edge_factory/forward/f1_zero_calibration.json`. Note: with no CUSUM allowance, a unit losing ~0.09 sigma per fire
-  is stopped after roughly 250 fires: slow by design of the calibration target (stated, not tuned on outcomes).
-- Nightly: `forward_nightly.sh` step 9b (counts only). `--read` refuses before 2027-06-03 / 400 always-on fires and logs a FORWARD look.
-- Freeze waits for a review-only pass (J200); scoring of 2026-12-03 happens at the 2026-12-04 17:05 run (timer moved from 16:20 on 12-02), so the freeze lands first.
+## 7. Built (J199, merged e45c51fb, Claude audited; J200 / J201 fixes applied)
+- `scripts/edge_factory/orderflow_timing_forward.py` (incremental forward builder: row-248 extractors on `stat_model` 500V split
+  bars + `attach_real_outcomes` on complete weekday `live_comparable` forward sessions, frozen `retro.py` arm masks, `F1_ZERO`,
+  persisted `volbars500/manifest.csv` + `turn_s1_hist_checkpoint.json` for O(1) nightly updates), `f1_cusum.run_f1_zero_unit` /
+  `build_f1_zero_masks`, tests `scripts/edge_factory/test_orderflow_timing_forward.py`. History parity (2022-11-01..03): 60 / 60
+  fires identical, P&L diff 0.
+- F1_ZERO calibration (outcome-blind, 10 seeds of dry random-walk outcomes over the 2017-22 fire calendar, direct zero-mean null
+  false-stop target 0.35 per 100 fires; achieved 0.349807 / 100): h_stop = 10.7146, h_start = 9.1074 (ratio 0.85), lookback 10,
+  per-unit blind sigma; saved in `scratch/edge_factory/forward/f1_zero_calibration.json`. Note: with no CUSUM allowance, a unit losing
+  ~0.09 sigma per fire is stopped after roughly 120 fires (stated, not tuned on outcomes).
+- Nightly: `forward_nightly.sh` step 9b (counts only). `--read` refuses before 2027-06-03 / 400 always-on fires / 120 sessions (or
+  while DRAFT) and logs a FORWARD look.
+- Amendment log: **J200 / J201** (2026-12-02) — fixed `--read` jackknife key (`p_one` -> `p_one_pos`) and placebo (`retro.run_placebo_screen`
+  for F1/F3 + per-unit calendar shift for F1_ZERO, median/SD/p95 saved, missing/non-finite placebo fails, `< 120` days requires
+  `--force-read`); aligned Section 2 to the built `stat_model` + `attach_real_outcomes` pipeline; excluded Sunday-only /
+  non-`live_comparable` / incomplete sessions with retry; added O(1) manifest + `s1_hist` checkpoint; recalibrated `F1_ZERO` to
+  0.35 false stops per 100 fires (`h_stop = 10.7146`, `h_start = 9.1074`).
+- Freeze waits for Claude review of J201; scoring of 2026-12-03 happens at the 2026-12-04 17:05 run (timer moved from 16:20 on 12-02), so the freeze lands first.

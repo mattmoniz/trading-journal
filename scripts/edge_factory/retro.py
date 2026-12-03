@@ -1037,6 +1037,17 @@ def run_placebo_screen(
     f_units = fires_df['unit_dir'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
     f_sdirs = fires_df['sess_dir'].astype(str).to_numpy() if len(fires_df) else np.empty(0, dtype=object)
 
+    def _placebo_stats(null_means):
+        if not null_means:
+            return {'placebo_p95_mean_d': np.nan, 'placebo_median_mean_d': np.nan, 'placebo_sd_mean_d': np.nan, 'n_shifts': 0}
+        arr = np.asarray(null_means, dtype=float)
+        return {
+            'placebo_p95_mean_d': float(np.quantile(arr, 0.95)),
+            'placebo_median_mean_d': float(np.median(arr)),
+            'placebo_sd_mean_d': float(np.std(arr, ddof=1)) if len(arr) > 1 else 0.0,
+            'n_shifts': int(len(arr)),
+        }
+
     out = {}
     # Group arms by screen_start so shifts are generated deterministically per screen calendar
     windows = sorted(set(a.get('screen_start', SCREEN_START) for a in arms))
@@ -1100,7 +1111,7 @@ def run_placebo_screen(
                 valid = np.isfinite(asym) & (asym != 0.0) & np.isfinite(mu)
                 centered = np.where(valid, asym - mu, 0.0)
                 null_means = [float(np.mean(np.roll(b_sign, int(k)) * centered)) for k in shifts]
-                out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
+                out[aid] = _placebo_stats(null_means)
                 continue
 
             if fam == 'F1':
@@ -1115,7 +1126,7 @@ def run_placebo_screen(
                     m_f = np.array([sh[f_u_i[p], fire_day_i[p]] if f_u_i[p] >= 0 else True for p in range(len(fire_w_pos))], dtype=bool)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
                     null_means.append(float(np.mean(arm_d - comp_daily)))
-                out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
+                out[aid] = _placebo_stats(null_means)
             elif fam == 'F2':
                 sig = arm['signal']
                 g_arr = f2_grids[sig]
@@ -1130,7 +1141,7 @@ def run_placebo_screen(
                     m_f = v_m if veto_base == 'ALWAYS_ON' else (fire_s2 & v_m)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
                     null_means.append(float(np.mean(arm_d - comp_daily)))
-                out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
+                out[aid] = _placebo_stats(null_means)
             elif fam == 'F3':
                 null_means = []
                 for k in shifts:
@@ -1140,7 +1151,7 @@ def run_placebo_screen(
                     m_f = v_m if veto_base == 'ALWAYS_ON' else (fire_s2 & v_m)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
                     null_means.append(float(np.mean(arm_d - comp_daily)))
-                out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
+                out[aid] = _placebo_stats(null_means)
             elif fam == 'COMBINED':
                 mode = arm['mode']
                 f1_cal = _f1_calendar_unit_states(arm_logs[aid], w_days, variant='RIDE')
@@ -1168,7 +1179,7 @@ def run_placebo_screen(
                         m_f = m_f1 & _veto_from_bias_fire(v_f2, style_only=veto_style_only)
                     arm_d = np.bincount(fire_day_i[m_f], weights=fire_pnl[m_f], minlength=n_w)
                     null_means.append(float(np.mean(arm_d - comp_daily)))
-                out[aid] = {'placebo_p95_mean_d': float(np.quantile(null_means, 0.95)), 'n_shifts': len(null_means)}
+                out[aid] = _placebo_stats(null_means)
     return out
 
 
