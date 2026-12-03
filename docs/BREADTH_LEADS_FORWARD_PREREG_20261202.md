@@ -41,7 +41,9 @@ Fits the user's balance-vs-trend read: calm breadth = balance (fades work), extr
 ## 4. Read (ONE)
 At 2027-06-03, or later until each group in each test has >= 60 trades (whichever is later). Counts only before the read (no P&L shown).
 - PASS (Holm): a candidate input, NOT a live gate: T1 -> a fade-context input for the trade-prevention family (hr-073 combined B0 replay
-  first); T2 -> context for the liquidity-pull study (that setup is off Sim1, so information only unless it is revived). Then hr-031.
+  first); T2 -> context for the liquidity-pull study (that setup is off Sim1, so information only unless it is revived); T3 -> a
+  breadth adjustment to the RTH 2h move chip / break chip (display; a T5A input only once breadth history is long enough to train on).
+  Then hr-031.
 - FAIL: recorded NOT SHOWN with the MDE; feeds stay on (they cost nothing) unless the user stops them.
 - Power note (to be filled from an outcome-blind simulation at build): with ~100-130 trades per group, the 11-19 effect sizes ($14 and $49)
   are roughly at / well above the detection edge respectively.
