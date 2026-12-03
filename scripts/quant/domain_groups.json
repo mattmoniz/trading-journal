@@ -1,0 +1,9 @@
+{
+  "_doc": "Families whose looks read the SAME history, for validate.trial_count() (deflated Sharpe n_trials). Add every new family to its group at registration. 2026-12-03.",
+  "nq_es_10y_2016_2025": {"history": "10-year Sierra 1-minute bars 2016-09..2025-05-16 (NQ / ES / RTY / ZN / 6E / VX), non-sealed",
+    "families": ["stat_edge_model_20261130", "stat_edge_model_v2_20261130", "stat_model_next_20261201", "stat_edge_model_v3_20261201",
+                 "stat_htf_direction_20261201", "edge_factory_retro_20261202", "grind_up_history_20261202", "vix_tide_shift_20261202",
+                 "orderflow_edge_grid_20261202", "t5a_break_inside_20261202", "join_confirmed_move_20261202", "style_tide_20261202",
+                 "intraday_momentum_20261203"]},
+  "vix1d_2022_2026": {"history": "VIX1D era daily, 2022-05..2026-11 non-sealed", "families": ["forecast_vs_implied_20261203"]}
+}

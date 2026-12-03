@@ -236,3 +236,18 @@ n_trials = 1, one far too harsh by default; both reported-only so far).
 Step 1 kit (fixed DSR / PBO, SPA / Romano-Wolf, placebos, bootstraps, synthetic null / plant suite) -> step 2 panel (dual price series,
 `exchange_calendars` holidays, verified specs, VX pair flag) -> bucket evaluators (PROP pass odds as built; PERSONAL evaluator after the
 user's budget) -> F1 trend (PERSONAL primary) + the PROP tail-forecast gate -> the 2010-2016 vault as ONE frozen batch of survivors.
+
+## 15. STEP 1 DONE 2026-12-03 ~09:40 ET: `scripts/quant/validate.py` + `test_validate.py`, 31 / 31 synthetic checks PASS
+- Null cells (AR(1) 0 / 0.2 / 0.4, Student-t(4), 70% zero days, 2x vol switch): stationary bootstrap and HAC false-pass 4.5-8.0% vs the
+  binomial bound 8.0%; DM 4.3%; SPA 3.3% and Romano-Wolf 3.3% on 10 correlated null strategies; deflated Sharpe best-of-10 1.5%,
+  best-of-50 0.5%; drift-trap placebo (70%-long random timing on drifting returns) 3.5%.
+- Detection: stationary bootstrap 88% at a daily Sharpe of 0.10 over 1,600 days; Romano-Wolf finds one planted strategy among 10 in 80%;
+  deflated Sharpe power matches theory (0.77 vs 0.78 at SR 0.12; 0.97 vs 0.96 at 0.15); placebo detects weak real timing 100%.
+- Bug fixes proven: PBO = 0.0 for a dominant winner at K = 2 (old code 1.0); PBO mean 0.50 over 20 noise datasets (old 0.72);
+  deflated Sharpe 0.014 for a losing series at n_trials = 1 (old 1.0); n_trials = 0 does not crash.
+- Two test-side corrections during the build (not kit bugs): the DSR power bar was a guess (now checked against theory, cv-120); a
+  single-dataset PBO is too noisy for a band (now the mean over 20 datasets).
+- `trial_count('nq_es_10y_2016_2025')` = 79 tests already spent on that history (13 families, `domain_groups.json`).
+- Indexed: ARCHITECTURE.md (scripts/quant), where_to_look wl-129 (CLAUDE.md at its 40 KB cap: no new line there).
+- Not done: re-scoring an old real result through the kit (no saved per-trade series; would need a new look); old copies left in place.
+Next: step 2, the multi-market panel (`scripts/quant/panel.py`), outcome-blind.

@@ -132,6 +132,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-126](#wl-126) Sierra .depth reading: price scale varies per file (x100 legacy vs real points in DTC files) and a day can hold the back-month book: use scripts/depth_absorption/depth_reader.py + a contract check.
 - [wl-127](#wl-127) Long-running daemons run as systemd user services (Restart=on-failure, enabled) with a /health heartbeat read by server/services/detectorHealth.js; never only setsid nohup.
 - [wl-128](#wl-128) Live .scid readers: sidecar.live_session's TAILS cache is per file and fixed to its first trade date; long-running callers clear it on a new day / contract (grind_live.py)
+- [wl-129](#wl-129) Research stats come from scripts/quant/validate.py (Holm/BH/bootstrap/SPA/DSR/PBO/placebos/purged splits); never write local copies; keep test_validate.py passing.
 
 ---
 
@@ -849,3 +850,12 @@ How to apply: for a new daemon, write the unit next to the existing ones (msm-si
 - **Live .scid readers: sidecar.live_session's TAILS cache is per file and fixed to its first trade date; long-running callers clear it on a new day / contract (grind_live.py)**
 
 Found 2026-11-30 by the Opus xhigh final review of the grind-up live detector (scripts/grind_up/grind_live.py): `scripts/msm/sidecar.py` `live_session(d, contract)` keeps an incremental `.scid` reader per FILE PATH in the module dict `TAILS`, and each `LiveTail` is fixed to its first trade date's two calendar days ([d-1, d]); once the file reaches the next day `refresh()` returns early forever. A long-running caller that serves more than one trade date MUST clear `SC.TAILS` on a new trade date and on a contract change (the msm sidecar restarts daily via its timer, which hid this). Without it the detector sees only yesterday's evening from day 2 on: no events, a stale-feed warning, and a failing nightly audit. Also pick the contract from TODAY's RTH bars (the nightly contract map's own rule), re-checked during the day, not `front_contracts()` at 00:00 (a 2-day bar count that picks the OLD contract on a roll day).
+
+<a id="wl-129"></a>
+
+- **Research stats come from scripts/quant/validate.py (Holm/BH/bootstrap/SPA/DSR/PBO/placebos/purged splits); never write local copies; keep test_validate.py passing.**
+
+Research statistics live in ONE module: scripts/quant/validate.py (2026-12-03, plan docs/QUANT_TOOLKIT_DESIGN_20261203.md step 1).
+New research scripts import Holm / BH / bootstraps / HAC / DM / SPA / Romano-Wolf / deflated Sharpe / PBO / placebos / purged splits from it and never write local copies.
+Why: about 15 local Holm copies, 4 BH copies, and two deflated-Sharpe implementations wrong in opposite directions were found (J212 / J213, Claude-verified): train.py returned 1.0 for a losing series at n_trials = 1, ml_meta_labeling over-deflated by default, and train.py's PBO returned 1.0 for a dominant winner at K = 2.
+Every function is calibrated by scripts/quant/test_validate.py (synthetic null + plant cells, cv-120); a change to validate.py must keep that suite passing. Add each new family to scripts/quant/domain_groups.json so trial_count() feeds the deflated Sharpe.
