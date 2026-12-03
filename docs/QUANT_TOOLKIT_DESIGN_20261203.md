@@ -304,3 +304,16 @@ Next: bucket evaluators (PROP pass odds as built; PERSONAL after the budget), th
 - VX: the expiry rule holds for all 175 expired contracts; the data shows the last trade on the session BEFORE settlement through VXV14
   (30 contracts) and on the settlement morning from VXX14 on (145). Front selection is the same either way.
 - Using the vault: frozen tests only, one look each, the user's go per use (section 13 / J213 item 10: one batch confirmation manifest).
+
+## 19. STEP 3 DONE 2026-12-03 10:25 ET: `scripts/quant/evaluate.py` (bucket evaluators) + `test_evaluate.py` 18 / 18 PASS
+- PROP (Lucid): `prop_days_from_hourly` turns hourly positions into per-day net $ and the day's worst open-equity dip (each held hour's
+  low / high; first-hour entries at the open; flat at the session end; Lucid fees $0.50 per side; MNQ / MES / M2K only, others refused).
+  `prop_race`: the user's account rules (floor = min(+$1,000, best EOD - $2,000) fixed in the day, intraday dip busts, pass +$3,000 EOD),
+  stationary block bootstrap of days via the kit (or the real order replayed once). Checked: rule cases exact; pass odds within 0.03 of
+  the diffusion formula (0.236 vs 0.223 at zero drift: the real floor trails EOD balances, so slightly fewer busts than the formula).
+- PERSONAL ($4,000, loss limit $1,000 provisional): `pnl_from_positions` (same-contract pts x micro $/pt, fees + slippage per change, one
+  extra round trip per roll held, unpriced rows flagged), `personal_eval` (return, max drawdown, loss-limit day, Sharpe, deflated Sharpe,
+  bootstrap p), `personal_size_table` (P(loss limit within 1 year) and 1-year median / 5th percentile per capital x size).
+- Kit change: `validate._stationary_idx` takes an optional path `length` (default unchanged); test_validate 31 / 31 re-run PASS.
+- Not done (on purpose): no real rule has been scored; that starts with step 4's frozen prereg and its logged look.
+Next: step 4, the F1 trend prereg (PERSONAL primary; PROP read through the intraday evaluator only if a same-day form exists).

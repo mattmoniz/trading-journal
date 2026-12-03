@@ -50,12 +50,14 @@ def optimal_block(x):
     return max(1.0, float(optimal_block_length(x)['stationary'].iloc[0]))
 
 
-def _stationary_idx(n, mean_block, reps, rng):
-    """Politis-Romano (1994) stationary bootstrap indices, circular by definition (vectorized; same law as arch's StationaryBootstrap)."""
+def _stationary_idx(n, mean_block, reps, rng, length=None):
+    """Politis-Romano (1994) stationary bootstrap indices, circular by definition (vectorized; same law as arch's StationaryBootstrap).
+    `length` = path length (default n, the history length; longer paths for account races)."""
+    L = n if length is None else int(length)
     p = 1.0 / max(mean_block, 1.0)
-    start = rng.integers(0, n, size=(reps, n)); new = rng.random((reps, n)) < p; new[:, 0] = True
-    idx = np.empty((reps, n), dtype=np.int64); idx[:, 0] = start[:, 0]
-    for t in range(1, n):
+    start = rng.integers(0, n, size=(reps, L)); new = rng.random((reps, L)) < p; new[:, 0] = True
+    idx = np.empty((reps, L), dtype=np.int64); idx[:, 0] = start[:, 0]
+    for t in range(1, L):
         idx[:, t] = np.where(new[:, t], start[:, t], (idx[:, t - 1] + 1) % n)
     return idx
 
