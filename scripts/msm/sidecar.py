@@ -42,18 +42,35 @@ class LiveTail:
 
     def __init__(self, path, d):
         self.path = path; dd = datetime.date.fromisoformat(d); self.days = [dd - datetime.timedelta(days=1), dd]
+        # Price scale is a property of the FILE (the DTC install stores NQZ26 at 1/100). It is sampled only from days that already
+        # have ticks: price_scale() returns 1.0 for an empty day, so a tail built at 18:00 froze calendar day d at 1.0 and every
+        # tick after ET midnight came out at 1/100 (t5a-live 2026-12-03 00:01: low 275.75). An empty day takes the file's scale,
+        # decided at its first tick if no day had ticks yet (_scale_of); two days that disagree fail loudly (full re-read path).
+        self.scale = {}
         for day in self.days:
             lay = X._sniff_layout(path, day)
             if lay not in ('std', 'empty'): raise ValueError(f'{path} {day}: layout {lay} (the tail handles the standard tick layout only)')
-        self.scale = {day: X.price_scale(path, day, 'std') for day in self.days}
+            if lay == 'std': self.scale[day] = X.price_scale(path, day, 'std')
+        if len(set(self.scale.values())) > 1: raise ValueError(f'{path}: price scale differs between days {self.scale}')
+        self.file_scale = next(iter(self.scale.values()), None)
         with open(path, 'rb') as f:
             self.hs = struct.unpack('<I', f.read(56)[4:8])[0]; n = (f.seek(0, 2) - self.hs) // SR.RECORD_SIZE
             self.idx = SR._seek_index_for_date(f, self.hs, n, self.days[0])
         self.cur = self.days[0]; self.merger = SR.TradeMerger(); self.past_end = False
         self.cols = {day: (array.array('q'), array.array('d'), array.array('i'), array.array('b'), array.array('h')) for day in self.days}
 
+    def _scale_of(self, day):
+        if day not in self.scale:
+            if self.file_scale is None:                                    # no day had ticks at construction: sample the file now that this day has one
+                lay = X._sniff_layout(self.path, day)
+                if lay != 'std': raise ValueError(f'{self.path} {day}: layout {lay} at its first tick')
+                self.file_scale = X.price_scale(self.path, day, 'std')
+            self.scale[day] = self.file_scale
+        return self.scale[day]
+
     def _add(self, day, t):
-        t = dataclasses.replace(t, price=t.price * self.scale[day]) if self.scale[day] != 1.0 else t
+        sc = self._scale_of(day)
+        t = dataclasses.replace(t, price=t.price * sc) if sc != 1.0 else t
         for col, v in zip(self.cols[day], TS.trade_row(t)): col.append(v)
 
     def refresh(self):
@@ -84,7 +101,7 @@ class LiveTail:
         cols = [np.array(c) for c in self.cols[day]]
         pend = self.merger.pending_unbundled if day == self.cur else None
         if pend is not None:
-            t = dataclasses.replace(pend, price=pend.price * self.scale[day]); cols = [np.append(c, np.array([v], dtype=c.dtype)) for c, v in zip(cols, TS.trade_row(t))]
+            t = dataclasses.replace(pend, price=pend.price * self._scale_of(day)); cols = [np.append(c, np.array([v], dtype=c.dtype)) for c, v in zip(cols, TS.trade_row(t))]
         return cols
 
 
