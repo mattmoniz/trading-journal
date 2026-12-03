@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-332 documents · 763 looks since 2026-10-25 · 1737 claims since 2026-10-25
+332 documents · 764 looks since 2026-10-25 · 1738 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1745,8 +1745,9 @@ ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 
 
 ## BRK_SWING_PREREG_20261203
 Do big swings in the break chance mean a bigger move or a change in behavior? Prereg FROZEN (2026-12-03 14:47 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #822 brk_swing_20261203 (EXPLORE, 4 tests, 2026-12-03)
+- Claims (1):
+  - `brk_swing_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Big swings in the Brk break chance between consecutive readings (<=40% -> >=90% JUMP, >=90% -> <=40% DROP; almost all Globex) do NOT pass as extra information beyond the model's own levels (look 821's sibling look 822; 4 tests, Ho
 
 ## BUSY_DOWN_CLOSE_SHORT_PREREG_20261203
 Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg FROZEN (2026-12-03 12:49 ET, v2 as drafted 12:45 ET)
