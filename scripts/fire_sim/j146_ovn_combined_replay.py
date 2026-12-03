@@ -74,7 +74,10 @@ def simulate_arm(
     use_offday=True,
     allow_types=None,
     override_tell_exempt=False,
+    dll=None,
 ):
+    # dll: daily loss limit passthrough (row 243 E1 / E2, prereg Amendment 5.2); None = the live $1k (T.DAILY_LOSS_LIMIT_USD), unchanged.
+    dll = T.DAILY_LOSS_LIMIT_USD if dll is None else float(dll)
     parsed_allow = T.parse_allow_types(allow_types)
     mod_records = []
     for rec in records:
@@ -106,7 +109,7 @@ def simulate_arm(
             mod_records, s_i, e_i, day_mask, day_reasons, bm, sig_cls,
             tick_cache, None, mode='BASELINE',
             use_offday=use_offday, allow_demoted=False, exempt_frozen=exempt_frozen,
-            dll=T.DAILY_LOSS_LIMIT_USD,
+            dll=dll,
             no_opp_stacking=no_opp_stacking,
         )
         taken[s_i:e_i] = tk
@@ -238,6 +241,7 @@ def run_live_like_book(
     use_offday=True,
     allow_types=None,
     override_tell_exempt=False,
+    dll=None,
 ):
     """B0 exactly as Sim1 trades it (S2 day gate, off-for-the-day, $1k DLL, no opposite-direction stacking, OVN SHORT
     profit lock, OVN LONG demoted). A stand-down is a GATE like every live gate (hr-073): the fire stays in the candidate
@@ -264,7 +268,7 @@ def run_live_like_book(
     return simulate_arm(
         C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
         demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True,
-        use_offday=use_offday, allow_types=allow_types, override_tell_exempt=override_tell_exempt,
+        use_offday=use_offday, allow_types=allow_types, override_tell_exempt=override_tell_exempt, dll=dll,
     )
 
 

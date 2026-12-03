@@ -168,7 +168,7 @@ def build_context(window_end):
 
 
 def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=None, allow_types=None, override_tell_exempt=False,
-          extra_stand_down_ids=None, extra_reason='GUARD_SIZE_SKIP'):
+          extra_stand_down_ids=None, extra_reason='GUARD_SIZE_SKIP', dll=None):
     """B0 = exactly what Sim1 trades (user 2026-11-27: one account = the best current model live, chart == Sim1).
     Since 2026-11-28 on the VERIFIED live-like engine (j146 / flip_stale_engine: S2 day switch, off-for-the-day, $1k DLL,
     NO opposite-direction stacking, OVN SHORT profit lock, OVN LONG + VACUUM_EXP demoted), plus SIM1_REFUSED
@@ -242,6 +242,7 @@ def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=No
         day_gate=day_gate,
         allow_types=allow_types,
         override_tell_exempt=override_tell_exempt,
+        dll=dll,                                   # None = the live $1k DLL (row 243 E1 / E2 pass $400 / $250)
     )
 
     f = fires.copy()
@@ -262,6 +263,7 @@ def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=No
     p2_ids = T.load_p2_skip_set()
     f['p2_skip'] = f['id'].astype(int).isin(p2_ids)
     f['pnl_unified'] = np.where(f['taken'], np.asarray(a['eff_pnl'], dtype=float), 0.0)
+    f['eff_exit_et'] = np.asarray(a['eff_exit_et'], dtype=np.int64)   # the engine's own exit time (ns, ET wall clock; flip / stale / OVN lock exits), row 243 export
     f.attrs['b0_engine'] = 'verified live-like (j146/flip_stale_engine)'
     f.attrs['l1_gate'] = bool(l1_on)
     f.attrs['nq_moves'] = nq_moves
