@@ -109,3 +109,36 @@ Speed check before each prereg: the family must be decidable on the history in o
 ## 11. Register and links
 Register row 261. Builds on: `docs/EDGE_FACTORY_DESIGN_20261202.md` (find / ride / retire loop), the mining registry
 (`scripts/mining/registry.mjs`), row 243 (pass odds), rows 259 / 260 (this morning's tests).
+
+## 12. AMENDMENTS after the J212 Hydrogen High critique (2026-12-03 08:45, Claude-audited; these SUPERSEDE sections 4-7 where they conflict)
+Report `scratch/hydrogen_queue_reports/J212.md` (READY AFTER EDITS, 8 edits). Claude re-checked the key claims before accepting:
+- CONFIRMED by synthetic re-run: `train.py` `pbo_cscv()` returns PBO 1.0 for 2 configs when the in-sample winner wins out of sample
+  every time, and 0.72 (not ~0.5) on 20 pure-noise configs: it overstates overfitting (rank never reaches (K-1)/K + the `<= 0` count).
+  `deflated_sharpe()` returns 1.0 for a NEGATIVE-Sharpe series when n_trials = 1 (sr0 = -inf) and divides by zero at 0; it assumes
+  independent days. Past impact: none decided a verdict (v1 stat model reported both, its PASS gate used neither; called with 36 configs).
+  A second copy, `scripts/ml_meta_labeling/deflated_sharpe.py` (used, reported-only, by msm evals), was not audited: the kit picks ONE.
+- CONFIRMED: RTY data starts 2017-06-08; the 2026 VX files start only weeks before the prior contract's expiry (second month missing in
+  stretches; mostly inside the sealed year anyway); power arithmetic for F2 (50 scheduled FOMC in the screen -> 80% MDE ~0.45%).
+- CONFIRMED (math): under the trailing $2,000 floor, pass odds depend on mean / variance of daily P&L; scaling size up by k divides it
+  by k, pulling P(pass) toward the zero-edge 0.22. With a real edge and no deadline (time is free), SMALLER size passes MORE often.
+Amended plan:
+1. **Kit (step 1)**: one deflated Sharpe (n_trials clamped >= 1 with PSR at sr0 = 0 for 1; optional cross-trial SR variance; effective
+   sample size for autocorrelated P&L); PBO with midranks / (K + 1), strict `< 0`, a risk-adjusted metric, purged block edges; trial count
+   summed over a `domain_group` (related families on the same history), not one prereg's family. Synthetic tests exactly as J212 section 2.
+2. **Panel (step 2)**: store BOTH ratio-adjusted series (signals, % returns) and raw contract prices with explicit rolls (points / $ P&L,
+   roll cost charged); monthly VX roll parsing; root-specific session clocks (no 16:15 halt in ZN / 6E; VX sampled 16:00-16:14 ET);
+   `vx_pair_valid` flag; RTY from 2017-06-08; decisions read only bars that closed before the decision (cv-118).
+3. **Families**: F1 trend is the ONLY first screen (lookbacks 5 / 20 / 60 / 120 / 250 days, daily stance, per market + correlation-aware
+   equal risk: equities as ONE bucket, ZN, 6E). It is marginal on 2016-2022 alone (~51% power at a per-market Sharpe of 0.4) and cannot be
+   confirmed on 2023-2025 alone: the 2010-2016 data (D4) is what makes it decidable. F2 calendar: DEFERRED (fails the speed check) unless
+   pooled across NQ / ES / RTY / ZN. F3: DEFERRED (VX-on-NQ/ES already screened, rows 245 / 246); only a VX roll / carry form later.
+   F4: DROPPED until the 2010-2016 vault (row 259 speed check).
+4. **Controls** on every family: a random-timing placebo with the SAME long / short / flat shares (circular block shift), and causally
+   demeaned returns, so a pass is timing, not 2016-2025's rise.
+5. **Sizing (step 6)**: no leverage-up vol targeting. Size only DOWN (0 or 1 micro when the forecast move is large against the current
+   cushion); every sizer judged on P(pass) and fees per pass with `scripts/fire_sim/risk_of_ruin_2k.py`, never on Sharpe alone.
+6. **Multiple testing**: Holm within a family AND across all families screened on the same history; forward survivors join the ONE
+   co-024 queue (max 8) scored with e-BH; no second queue.
+7. **Phone card**: no display-only lines. Each line maps to a frozen action (event blackout, size cap, cushion pause) with a logged tag;
+   strategy lines only after a forward confirmation.
+8. Any pass on 2016-2025 is a LEAD until confirmed on 2010-2016 or forward.
