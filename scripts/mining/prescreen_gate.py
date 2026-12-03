@@ -34,9 +34,11 @@ MIN_FIRES_PER_SESSION = 0.05     # below ~1 fire a month nothing is confirmable 
 
 
 def dry_check(fires_per_session, base_fires=None, kept_fires=None, mde_usd=10.0, trade_sd_usd=80.0, bar=80.0, horizon_sessions=250,
-              zero_share=None):
+              zero_share=None, payoff_shape='left'):
     """Outcome-blind Stage 1a. fires_per_session: array of fire COUNTS per forward-comparable session (from a dry calendar).
-    base_fires / kept_fires: counts before / after the candidate's filter (optional). Returns dict(pass, reasons, ...)."""
+    base_fires / kept_fires: counts before / after the candidate's filter (optional). payoff_shape: from
+    evidence.payoff_shape_from_exit (frozen exit geometry); 'left' (the default, conservative) uses the slower left-skew score.
+    Returns dict(pass, reasons, ...)."""
     f = np.asarray(fires_per_session, float)
     reasons = []
     rate = float(f.mean()) if len(f) else 0.0
@@ -53,7 +55,8 @@ def dry_check(fires_per_session, base_fires=None, kept_fires=None, mde_usd=10.0,
     nm = None
     if rate >= MIN_FIRES_PER_SESSION:
         fires_on = max(rate / max(1.0 - zs, 1e-9), 1e-9)    # fires on a firing day
-        nm = E.n_max_sessions(mde_usd, fires_on, bar, trade_sd=trade_sd_usd, zero_share=zs, n_paths=600, horizon=max(horizon_sessions * 2, 500))
+        nm = E.n_max_sessions(mde_usd, fires_on, bar, trade_sd=trade_sd_usd, zero_share=zs, n_paths=600,
+                              horizon=max(horizon_sessions * 2, 500), shape=payoff_shape)
         if nm['n_max'] > horizon_sessions:
             reasons.append(f"MDE ${mde_usd}/trade needs p80 {nm['n_max']} sessions > horizon {horizon_sessions} (cannot be confirmed in time)")
     return dict(stage='1a', outcome_blind=True, passed=not reasons, reasons=reasons, fires_per_session=round(rate, 4), zero_share=round(zs, 3),

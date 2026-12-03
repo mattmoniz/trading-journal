@@ -40,20 +40,24 @@ def _as2d(x):
 
 
 def predictable_sd(x, window=SD_WINDOW, min_history=MIN_HISTORY):
-    """sd[:, t] uses x[:, :t] only (strictly before t). NaN until min_history sessions exist."""
+    """sd[:, t] uses x[:, :t] only (strictly before t). NaN until min_history FINITE sessions exist in the window.
+    NaN sessions (gaps) are skipped, never propagated (J202: a raw cumsum let one NaN poison every later sd)."""
     x2, one = _as2d(x)
     p, n = x2.shape
-    c1 = np.concatenate([np.zeros((p, 1)), np.cumsum(x2, axis=1)], axis=1)
-    c2 = np.concatenate([np.zeros((p, 1)), np.cumsum(x2 * x2, axis=1)], axis=1)
+    fx = np.isfinite(x2)
+    xz = np.where(fx, x2, 0.0)
+    c0 = np.concatenate([np.zeros((p, 1)), np.cumsum(fx, axis=1)], axis=1)
+    c1 = np.concatenate([np.zeros((p, 1)), np.cumsum(xz, axis=1)], axis=1)
+    c2 = np.concatenate([np.zeros((p, 1)), np.cumsum(xz * xz, axis=1)], axis=1)
     t = np.arange(n)
     lo = np.maximum(0, t - window)
-    cnt = (t - lo).astype(float)
+    cnt = (c0[:, t] - c0[:, lo]).astype(float)
     s1 = c1[:, t] - c1[:, lo]
     s2 = c2[:, t] - c2[:, lo]
     with np.errstate(invalid='ignore', divide='ignore'):
         var = (s2 - s1 * s1 / cnt) / (cnt - 1)
     sd = np.sqrt(np.maximum(var, 0.0))
-    sd[:, t < min_history] = np.nan
+    sd[cnt < max(min_history, 2)] = np.nan
     # floor: a fraction of the running MEAN of the plug-in SDs so far (each sd[:, j] is itself predictable, so this is too)
     fin = np.isfinite(sd)
     csd = np.cumsum(np.where(fin, sd, 0.0), axis=1)
@@ -82,14 +86,22 @@ def mixture_eprocess(day_sums, tau=0.25, sd=None):
     return e[0] if one else e
 
 
-def betting_eprocess(day_sums, clip_c=2.0, lam_max=0.9, sd=None, sd_window=SD_WINDOW, min_history=MIN_HISTORY, warmup=5):
+def betting_eprocess(day_sums, clip_c=2.0, lam_max=0.9, sd=None, sd_window=SD_WINDOW, min_history=MIN_HISTORY, warmup=5, clip_lo=None,
+                     clip_hi=None):
     """Betting martingale K_t = prod (1 + lam_t y_t), y_t = clip(x_t / (c sd_t), -1, 1), lam_t predictable aGRAPA in [0, lam_max].
     Defaults clip_c 2 / lam_max 0.9 chosen on synthetic calibration 12-02 (worst null 2.8% at bar 20 on blocks; faster than 3 / 0.5).
-    Valid for H0 mean <= 0 when clipping keeps the null mean <= 0 (symmetric or left-skewed day sums); calibrate otherwise."""
+    Symmetric clipping keeps the null clipped mean <= 0 only for SYMMETRIC or RIGHT-skewed sums (J202: it biases LEFT-skewed nulls,
+    many small wins + rare big losses, upward). For left-skewed payoffs clip asymmetrically: x / s clipped to [-clip_lo, +clip_hi],
+    then scaled into [-1, 1] by the larger bound (see `score_for_payoff`)."""
+    if not lam_max < 1.0:
+        raise ValueError('lam_max must be < 1 (1 + lam y must stay > 0)')
     x2, one = _as2d(day_sums)
     s = predictable_sd(x2, window=sd_window, min_history=min_history) if sd is None else _as2d(sd)[0]
-    ok = np.isfinite(s) & (s > 0)
-    y = np.where(ok, np.clip(x2 / (clip_c * np.where(ok, s, 1.0)), -1.0, 1.0), 0.0)
+    ok = np.isfinite(s) & (s > 0) & np.isfinite(x2)
+    lo_b = clip_c if clip_lo is None else clip_lo
+    hi_b = clip_c if clip_hi is None else clip_hi
+    zz = np.where(ok, np.nan_to_num(x2) / np.where(ok, s, 1.0), 0.0)
+    y = np.clip(zz, -lo_b, hi_b) / max(lo_b, hi_b)
     p, n = y.shape
     logk = np.zeros((p, n))
     acc = np.zeros(p)
@@ -98,8 +110,8 @@ def betting_eprocess(day_sums, clip_c=2.0, lam_max=0.9, sd=None, sd_window=SD_WI
     k = np.zeros(p)
     for t in range(n):
         mu = np.where(k > 0, m1 / np.maximum(k, 1), 0.0)
-        v = np.where(k > 0, m2 / np.maximum(k, 1), 1.0)
-        lam = np.clip(mu / np.maximum(v + mu * mu, 1e-9), 0.0, lam_max)
+        v = np.where(k > 0, m2 / np.maximum(k, 1), 1.0)             # uncentred E[y^2] = var + mu^2 already (J202 fix)
+        lam = np.clip(mu / np.maximum(v, 1e-9), 0.0, lam_max)
         lam = np.where(k >= warmup, lam, 0.0)            # no bet before `warmup` informative units
         acc = acc + np.log1p(lam * y[:, t])
         logk[:, t] = acc
@@ -117,7 +129,39 @@ def betting_block5(day_sums, **kw):
     0.4, 70% no-fire days, vol switch; worst false pass 3.7% at bar 20). The day-level normal mixture FAILED (up to 32%) on
     zero-heavy and autocorrelated days, so the design's 'mixture' sample sizes are optimistic: $10 / trade at 6 fires / day needs a
     median ~180 sessions here (p80 ~240), $20 ~115. Index i of the output = block i (sessions 5i..5i+4)."""
-    return betting_eprocess(block_sums(day_sums, 5), sd_window=24, min_history=6, warmup=3, **kw)
+    kw.setdefault('sd_window', 24)
+    kw.setdefault('min_history', 6)
+    kw.setdefault('warmup', 3)
+    return betting_eprocess(block_sums(day_sums, 5), **kw)
+
+
+def betting_block10_asym(day_sums, **kw):
+    """Score for LEFT-skewed payoffs (J202 b10_asym3_1.5): 10-session blocks, clip [-3, +1.5] SD, SD window 12 blocks, 4-block
+    history, 1-block warm-up, lam_max 0.95. Valid on the 12 null cells + 1500-session + 1-fire/day + 6 skewed nulls (J202); slower."""
+    for k_, v_ in dict(sd_window=12, min_history=4, warmup=1, lam_max=0.95, clip_lo=3.0, clip_hi=1.5).items():
+        kw.setdefault(k_, v_)
+    return betting_eprocess(block_sums(day_sums, 10), **kw)
+
+
+PAYOFF_SHAPES = ('symmetric_or_right', 'left')
+BLOCK_OF_SCORE = {'symmetric_or_right': 5, 'left': 10}
+
+
+def payoff_shape_from_exit(target_pts, stop_pts):
+    """Outcome-blind payoff shape from the FROZEN exit geometry at registration: a target smaller than the stop (high win rate,
+    rare big losses) is left-skewed. Rules without a fixed target / stop declare their shape on the card; unknown -> 'left'
+    (the conservative score)."""
+    if not (target_pts and stop_pts) or target_pts <= 0 or stop_pts <= 0:
+        return 'left'
+    return 'left' if target_pts < stop_pts else 'symmetric_or_right'
+
+
+def score_for_payoff(day_sums, shape):
+    """The registered evidence score for a card: returns (e per block, block length in sessions)."""
+    if shape not in PAYOFF_SHAPES:
+        raise ValueError(f'shape must be one of {PAYOFF_SHAPES}')
+    e = betting_block5(day_sums) if shape == 'symmetric_or_right' else betting_block10_asym(day_sums)
+    return e, BLOCK_OF_SCORE[shape]
 
 
 def block_sums(day_sums, block=5):
@@ -128,9 +172,10 @@ def block_sums(day_sums, block=5):
     return out[0] if one else out
 
 
-def placebo_difference(real_day_sums, placebo_day_sums, **kw):
-    """e-process on (real - placebo twin) day sums; the design requires this >= 5 at a PASS."""
-    return mixture_eprocess(np.asarray(real_day_sums, float) - np.asarray(placebo_day_sums, float), **kw)
+def placebo_difference(real_day_sums, placebo_day_sums, shape='left'):
+    """e-process on (real - placebo twin) day sums with the CALIBRATED score (J202: the day mixture had 48% false passes at bar 5).
+    The difference of two payoffs has no registered shape, so the default is the conservative 'left' score. PASS needs >= 5."""
+    return score_for_payoff(np.asarray(real_day_sums, float) - np.asarray(placebo_day_sums, float), shape)[0]
 
 
 def first_crossing(e, bar):
@@ -149,12 +194,17 @@ def normalise_weights(w):
 
 def cohort_bars(weights, q=0.10):
     """Per-arm anytime bar K / (q w_i) with weights normalised to sum to K (class A 2, B 1, C 0.5 before normalising)."""
-    w = normalise_weights(weights)
+    w = np.asarray(weights, float)
+    if not len(w) or np.any(~np.isfinite(w)) or np.any(w <= 0):
+        raise ValueError('weights must be a non-empty array of positive numbers')
+    w = normalise_weights(w)
     return len(w) / (q * w)
 
 
 def ebh(evalues, q=0.10):
-    """e-BH (Wang & Ramdas 2022): reject the k* largest, k* = max{k : e_(k) >= K / (q k)}. Returns a boolean mask."""
+    """e-BH (Wang & Ramdas 2022): reject the k* largest, k* = max{k : e_(k) >= K / (q k)}. Returns a boolean mask.
+    Pass ALL K arms of the cohort, including ones that already passed or stopped (J202: running it on the open arms only
+    double-spends q)."""
     e = np.asarray(evalues, float)
     K = len(e)
     order = np.argsort(-e)
@@ -168,22 +218,30 @@ def ebh(evalues, q=0.10):
 
 
 # ----------------------------------------------------------------------------------------------------------------------- kill switch
-def cusum_vs_zero(pnl, delta_sd, h, sd=None, sd_window=None):
-    """Page CUSUM for 'the edge (mean delta_sd SD per trade) has gone to <= 0 after costs'.
-    z = pnl / sd (sd predictable: trailing per-trade SD if not given). S_t = max(0, S_{t-1} + k - z_t), k = delta_sd / 2; stop when S >= h.
-    Returns (S path, index of the first stop or -1). Zero is the economic reference, never the unit's own trailing mean."""
+def cusum_vs_zero(pnl, delta, h, sd=None, sd_window=200, winsor=3.5):
+    """Page CUSUM for 'the edge (mean `delta` per trade, in P&L units, e.g. $) has gone to <= 0 after costs'.
+    Increment = (delta / 2 - x_t) / sd_t, winsorised at +-`winsor` (Neon 4.4: one freak trade cannot trip it); S_t = max(0, S + inc);
+    stop when S >= h. The alive reference is in DOLLARS (J202: an SD-unit reference falsely stopped a steady $10 edge whose SD doubled);
+    the SD (predictable trailing per-trade SD if not given) only scales. Zero after costs is the economic reference, never the
+    unit's own trailing mean (the A0.2 fix). Returns (S path, first stop index or -1)."""
     x2, one = _as2d(pnl)
     if sd is None:
-        s = predictable_sd(x2, window=sd_window or 200, min_history=30)
+        # fast-up / slow-down predictable SD: max(trailing sd_window, trailing 30). J202 + 12-02 check: SD $80 -> $160 with a steady
+        # +$10 edge gave 45% false stops in trades 300-500 on the 200-trade SD, 32% fast-up, 27% with the true SD (the floor: a
+        # noisier edge IS harder to tell from zero); dead-edge median stop unchanged (153 vs 157 trades).
+        slow = predictable_sd(x2, window=sd_window, min_history=30)
+        fast = predictable_sd(x2, window=30, min_history=10)
+        s = np.where(np.isfinite(slow), np.fmax(slow, fast), np.nan)
     else:
         s = np.broadcast_to(np.asarray(sd, float), x2.shape)
-    ok = np.isfinite(s) & (s > 0)
-    z = np.where(ok, x2 / np.where(ok, s, 1.0), 0.0)
-    k = delta_sd / 2.0
-    S = np.zeros_like(z)
-    acc = np.zeros(z.shape[0])
-    for t in range(z.shape[1]):
-        acc = np.where(ok[:, t], np.maximum(0.0, acc + k - z[:, t]), acc)
+    ok = np.isfinite(s) & (s > 0) & np.isfinite(x2)
+    inc = np.where(ok, (delta / 2.0 - np.nan_to_num(x2)) / np.where(ok, s, 1.0), 0.0)
+    if winsor:
+        inc = np.clip(inc, -winsor, winsor)
+    S = np.zeros_like(inc)
+    acc = np.zeros(inc.shape[0])
+    for t in range(inc.shape[1]):
+        acc = np.where(ok[:, t], np.maximum(0.0, acc + inc[:, t]), acc)
         S[:, t] = acc
     stop = first_crossing(S, h)
     return (S[0], int(stop)) if one else (S, stop)
@@ -219,15 +277,28 @@ def synth_day_sums(rng, n_paths, n_sessions, fires_per_day=6.0, trade_sd=80.0, m
     return tot + n_f * mean_per_trade, n_f
 
 
+def synth_two_point(rng, n_paths, n_sessions, fires_per_day, win, p_win, mean_per_trade=0.0, zero_share=0.0):
+    """Skewed per-trade payoffs (target / stop style): +win w.p. p_win, else the loss that makes the mean `mean_per_trade`.
+    win > 0 with small p_win = right-skewed; small win with large p_win = left-skewed (J202 nulls R1-R3 / L1-L3)."""
+    loss = (mean_per_trade - p_win * win) / (1 - p_win)
+    n_f = rng.poisson(fires_per_day, size=(n_paths, n_sessions))
+    if zero_share > 0:
+        n_f = np.where(rng.random((n_paths, n_sessions)) < zero_share, 0, np.maximum(n_f, 1))
+    wins = rng.binomial(n_f, p_win)
+    return wins * win + (n_f - wins) * loss, n_f
+
+
 # ----------------------------------------------------------------------------------------------------------------------- sizing
-def n_max_sessions(mde_per_trade, fires_per_day, bar, trade_sd=80.0, zero_share=0.0, n_paths=1500, horizon=1500, pct=80, seed=7):
+def n_max_sessions(mde_per_trade, fires_per_day, bar, trade_sd=80.0, zero_share=0.0, n_paths=1500, horizon=1500, pct=80, seed=7,
+                   shape='symmetric_or_right'):
     """Simulated p`pct` session at which the DEFAULT score (betting_block5) first reaches `bar` when the true edge equals the MDE
     (t4 trades). Paths that never cross by `horizon` count as horizon, so the answer is conservative. Used as the futility / park
     date: an arm that has not crossed by n_max is parked as 'no edge of $MDE or more'."""
     rng = np.random.default_rng(seed)
     x, _ = synth_day_sums(rng, n_paths, horizon, fires_per_day, trade_sd, mde_per_trade, zero_share)
-    idx = first_crossing(betting_block5(x), bar)
-    t = np.where(idx >= 0, (idx + 1) * 5, horizon)
+    e, blk = score_for_payoff(x, shape)
+    idx = first_crossing(e, bar)
+    t = np.where(idx >= 0, (idx + 1) * blk, horizon)
     return dict(n_max=int(np.percentile(t, pct)), median=int(np.median(t)), share_crossed=float(np.mean(idx >= 0)))
 
 
@@ -235,28 +306,49 @@ def n_max_sessions(mde_per_trade, fires_per_day, bar, trade_sd=80.0, zero_share=
 NULL_CELLS = [dict(phi=phi, zero_share=zs, vol_switch=vs) for phi in (0.0, 0.2, 0.4) for zs in (0.0, 0.7) for vs in (False, True)]
 
 
-def calibrate(n_paths=4000, n_sessions=500, seed=251202, fires_per_day=6.0, tau=0.25):
-    """False-pass rate under NIGHTLY monitoring of mean-zero nulls, per cell, for the mixture and betting e-processes, at the
-    single bar (20) and the cohort bars (40 / 80 / 160). Pass criterion: rate <= 1 / bar + binomial slack (cv-120: 97.5% upper
-    bound of a Binomial(n_paths, 1/bar))."""
+SKEW_CELLS = [  # (label, fires_per_day, win, p_win, n_sessions)
+    ('R1_fpd6', 6, 60.0, 0.3, 500), ('R2_fpd1', 1, 180.0, 0.1, 500),
+    ('L1_fpd6', 6, 25.71, 0.7, 500), ('L2_fpd1_1500', 1, 20.0, 0.9, 1500), ('L3_fpd1_500', 1, 20.0, 0.95, 500),
+    ('L3_fpd1_1500', 1, 20.0, 0.95, 1500), ('L3_fpd6', 6, 20.0, 0.95, 500)]
+EXT_CELLS = [('phi4_z7_vs_1500', dict(phi=0.4, zero_share=0.7, vol_switch=True), 6, 1500),
+             ('phi4_z7_vs_fpd1', dict(phi=0.4, zero_share=0.7, vol_switch=True), 1, 500)]
+BARS = (20, 40, 80, 160)
+
+
+def _fp_row(e, n_paths, label, score):
+    emax = np.max(e, axis=1)
+    row = dict(cell=label, score=score)
+    for b in BARS:
+        rate = float(np.mean(emax >= b))
+        nom = 1.0 / b
+        row[f'fp_{b}'] = round(rate, 5)
+        row[f'ok_{b}'] = bool(rate <= nom + 1.96 * math.sqrt(nom * (1 - nom) / n_paths))
+    return row
+
+
+def calibrate(n_paths=4000, seed=251202):
+    """False-pass rate under NIGHTLY monitoring of mean-zero nulls for both registered scores. Pass = rate <= 1 / bar + binomial
+    slack (cv-120: 97.5% upper bound of Binomial(n_paths, 1/bar)). The left score must pass every cell; the symmetric score must pass
+    every non-left cell (left-skewed arms are routed to the left score at registration)."""
     rng = np.random.default_rng(seed)
-    bars = [20, 40, 80, 160]
-    out = []
+    rows = []
     for cell in NULL_CELLS:
-        x, _ = synth_day_sums(rng, n_paths, n_sessions, fires_per_day, 80.0, 0.0, **cell)
-        row = dict(cell)
-        for name, fn in (('mixture', lambda v: mixture_eprocess(v, tau=tau)), ('betting', betting_eprocess),
-                         ('mixture_block5', lambda v: mixture_eprocess(block_sums(v, 5), tau=tau * math.sqrt(5))),
-                         ('betting_block5', betting_block5)):
-            emax = np.max(fn(x), axis=1)
-            for b in bars:
-                rate = float(np.mean(emax >= b))
-                nom = 1.0 / b
-                slack = nom + 1.96 * math.sqrt(nom * (1 - nom) / n_paths)
-                row[f'{name}_fp_{b}'] = round(rate, 5)
-                row[f'{name}_ok_{b}'] = bool(rate <= slack)
-        out.append(row)
-    return out
+        x, _ = synth_day_sums(rng, n_paths, 500, 6.0, 80.0, 0.0, **cell)
+        lab = f"phi{cell['phi']}_z{cell['zero_share']}_vs{int(cell['vol_switch'])}"
+        rows += [_fp_row(betting_block5(x), n_paths, lab, 'symmetric_or_right'), _fp_row(betting_block10_asym(x), n_paths, lab, 'left')]
+    for lab, cell, fpd, n in EXT_CELLS:
+        x, _ = synth_day_sums(rng, n_paths, n, fpd, 80.0, 0.0, **cell)
+        rows += [_fp_row(betting_block5(x), n_paths, lab, 'symmetric_or_right'), _fp_row(betting_block10_asym(x), n_paths, lab, 'left')]
+    for lab, fpd, win, pw, n in SKEW_CELLS:
+        x, _ = synth_two_point(rng, n_paths, n, fpd, win, pw)
+        rows.append(_fp_row(betting_block10_asym(x), n_paths, lab, 'left'))
+        if lab.startswith('R'):
+            rows.append(_fp_row(betting_block5(x), n_paths, lab, 'symmetric_or_right'))
+        else:
+            r = _fp_row(betting_block5(x), n_paths, lab, 'symmetric_or_right')
+            r['informational_only'] = True                 # left payoffs never use this score
+            rows.append(r)
+    return rows
 
 
 def power_check(seed=11):
@@ -265,8 +357,9 @@ def power_check(seed=11):
     res = {}
     for mde, ref in ((10.0, 714), (20.0, 167)):
         r = n_max_sessions(mde, 6.0, 80, n_paths=1000, horizon=1500, seed=seed)
+        rl = n_max_sessions(mde, 6.0, 80, n_paths=1000, horizon=1500, seed=seed, shape='left')
         res[f'${int(mde)}'] = dict(median_sessions=r['median'], median_trades=r['median'] * 6, opus_mixture_median_trades=ref,
-                                   p80_sessions=r['n_max'],
+                                   p80_sessions=r['n_max'], left_score_median_sessions=rl['median'], left_score_p80_sessions=rl['n_max'],
                                    share_crossed=r['share_crossed'])
     return res
 
@@ -299,14 +392,18 @@ def main():
         ap.print_help()
         return
     cal = calibrate(n_paths=a.paths)
-    keys = [k for k in cal[0] if k.endswith('_ok_20') or '_ok_' in k]
-    summary = {m: all(r[f'{m}_ok_{b}'] for r in cal for b in (20, 40, 80, 160)) for m in ('mixture', 'betting', 'mixture_block5', 'betting_block5')}
-    out = dict(generated_by='scripts/mining/evidence.py --calibrate', synthetic_only=True, n_paths=a.paths, n_sessions=500,
-               null_cells=cal, all_cells_ok=summary, power=power_check(), cusum=cusum_arl())
+    summary = {}
+    for sc in PAYOFF_SHAPES:
+        rr = [r for r in cal if r['score'] == sc and not r.get('informational_only')]
+        summary[sc] = dict(all_ok=all(r[f'ok_{b}'] for r in rr for b in BARS), n_cells=len(rr),
+                           worst={b: max(r[f'fp_{b}'] for r in rr) for b in BARS},
+                           failing=[r['cell'] for r in rr if not all(r[f'ok_{b}'] for b in BARS)])
+    out = dict(generated_by='scripts/mining/evidence.py --calibrate', synthetic_only=True, n_paths=a.paths, cells=cal, summary=summary,
+               power=power_check(), cusum=cusum_arl())
     os.makedirs(os.path.dirname(CALIB_OUT), exist_ok=True)
     with open(CALIB_OUT, 'w') as f:
         json.dump(out, f, indent=1)
-    print(json.dumps(dict(all_cells_ok=summary, power=out['power'], cusum=out['cusum']), indent=1))
+    print(json.dumps(dict(summary=summary, power=out['power'], cusum=out['cusum']), indent=1))
 
 
 if __name__ == '__main__':

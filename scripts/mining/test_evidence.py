@@ -72,6 +72,48 @@ class TestEvidence(unittest.TestCase):
         same = real.copy()
         self.assertEqual(float(np.max(E.placebo_difference(real, same))), 1.0)
 
+    # ---- J202 fixes
+    def test_nan_gap_does_not_poison_sd(self):
+        rng = np.random.default_rng(1)
+        x = rng.standard_normal(200)
+        x[50] = np.nan
+        sd = E.predictable_sd(x)
+        self.assertTrue(np.isfinite(sd[60:]).all())
+
+    def test_kwargs_override_does_not_collide(self):
+        x = np.random.default_rng(2).standard_normal(300)
+        E.betting_block5(x, warmup=2, min_history=5)       # J202: raised TypeError before
+
+    def test_payoff_shape_routing(self):
+        self.assertEqual(E.payoff_shape_from_exit(10, 30), 'left')
+        self.assertEqual(E.payoff_shape_from_exit(40, 20), 'symmetric_or_right')
+        self.assertEqual(E.payoff_shape_from_exit(None, 20), 'left')
+
+    def test_left_score_controls_left_skewed_null(self):
+        rng = np.random.default_rng(4)
+        x, _ = E.synth_two_point(rng, 1500, 1500, 1, 20.0, 0.95)   # J202 L3: sym score had 17% at bar 20
+        e, _ = E.score_for_payoff(x, 'left')
+        self.assertLessEqual(float(np.mean(np.max(e, axis=1) >= 20)), 0.05 + 1.96 * (0.05 * 0.95 / 1500) ** 0.5)
+
+    def test_placebo_difference_uses_calibrated_score(self):
+        rng = np.random.default_rng(6)
+        a, _ = E.synth_day_sums(rng, 1500, 500, 6.0, 80.0, 0.0, zero_share=0.7, phi=0.4, vol_switch=True)
+        b, _ = E.synth_day_sums(rng, 1500, 500, 6.0, 80.0, 0.0, zero_share=0.7, phi=0.4, vol_switch=True)
+        rate = float(np.mean(np.max(E.placebo_difference(a, b), axis=1) >= 5))
+        self.assertLessEqual(rate, 0.2 + 1.96 * (0.2 * 0.8 / 1500) ** 0.5)    # J202: 48% with the day mixture
+
+    def test_cusum_steady_dollar_edge_survives_vol_doubling(self):
+        rng = np.random.default_rng(8)
+        x = rng.standard_normal((800, 2000)) * 80.0 + 10.0
+        x[:, 300:] = (x[:, 300:] - 10.0) * 2.0 + 10.0               # SD $80 -> $160, edge stays +$10
+        _, s = E.cusum_vs_zero(x, 10.0, 16)
+        early = float(np.mean((s >= 300) & (s < 500)))
+        self.assertLess(early, 0.37)          # 0.45 SD-unit / 200-trade SD; 0.32 fast-up; 0.27 true-SD floor (12-02 diagnosis)
+
+    def test_cohort_bars_rejects_bad_weights(self):
+        with self.assertRaises(ValueError):
+            E.cohort_bars([1.0, 0.0])
+
 
 if __name__ == '__main__':
     unittest.main()
