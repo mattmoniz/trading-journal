@@ -6077,6 +6077,22 @@ CREATE TABLE public.es_front_calendar (
 
 
 --
+-- Name: es_front_calendar_backup_20261201; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.es_front_calendar_backup_20261201 (
+    trade_date date,
+    contract text,
+    is_roll_day boolean,
+    basis text,
+    rth_volume_front bigint,
+    rth_volume_leader bigint,
+    leader_contract text,
+    rth_minutes integer
+);
+
+
+--
 -- Name: event_calendar; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6322,6 +6338,25 @@ ALTER SEQUENCE public.gated_candidates_id_seq OWNED BY public.gated_candidates.i
 
 
 --
+-- Name: grind_live_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.grind_live_days (
+    trade_date date NOT NULL,
+    state character varying(24) NOT NULL,
+    history_last date,
+    contract character varying(10),
+    minutes_evaluated integer DEFAULT 0 NOT NULL,
+    events integer DEFAULT 0 NOT NULL,
+    last_eval timestamp without time zone,
+    last_error text,
+    audit_ok boolean,
+    audit_detail jsonb,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: grind_live_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6350,7 +6385,9 @@ CREATE TABLE public.grind_live_events (
     rth_close numeric(10,2),
     m_day numeric(9,4),
     usd_no_stop numeric(9,2),
-    outcome_at timestamp without time zone
+    outcome_at timestamp without time zone,
+    min_low_to_close numeric(10,2),
+    wick_stop_hit boolean
 );
 
 
@@ -6967,6 +7004,101 @@ CREATE SEQUENCE public.macro_events_id_seq
 --
 
 ALTER SEQUENCE public.macro_events_id_seq OWNED BY public.macro_events.id;
+
+
+--
+-- Name: mining_candidate_history; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mining_candidate_history (
+    id integer NOT NULL,
+    candidate_id integer NOT NULL,
+    from_stage character varying(20),
+    to_stage character varying(20) NOT NULL,
+    at timestamp with time zone DEFAULT now() NOT NULL,
+    by text NOT NULL,
+    note text,
+    CONSTRAINT chk_mining_history_from_stage CHECK (((from_stage IS NULL) OR ((from_stage)::text = ANY ((ARRAY['INTAKE'::character varying, 'DRY_OK'::character varying, 'FROZEN'::character varying, 'SCREEN'::character varying, 'FORWARD'::character varying, 'VERDICT_PASSED'::character varying, 'PARKED'::character varying, 'RETIRED'::character varying])::text[])))),
+    CONSTRAINT chk_mining_history_to_stage CHECK (((to_stage)::text = ANY ((ARRAY['INTAKE'::character varying, 'DRY_OK'::character varying, 'FROZEN'::character varying, 'SCREEN'::character varying, 'FORWARD'::character varying, 'VERDICT_PASSED'::character varying, 'PARKED'::character varying, 'RETIRED'::character varying])::text[])))
+);
+
+
+--
+-- Name: mining_candidate_history_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mining_candidate_history_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mining_candidate_history_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mining_candidate_history_id_seq OWNED BY public.mining_candidate_history.id;
+
+
+--
+-- Name: mining_candidates; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.mining_candidates (
+    id integer NOT NULL,
+    slug text NOT NULL,
+    cohort text NOT NULL,
+    prior_class character(1) NOT NULL,
+    weight numeric NOT NULL,
+    family text NOT NULL,
+    hypothesis text NOT NULL,
+    sign text NOT NULL,
+    target text NOT NULL,
+    frozen_exit jsonb,
+    payoff_shape character varying(24) DEFAULT 'left'::character varying NOT NULL,
+    sessions character varying(10) NOT NULL,
+    roots text[] DEFAULT '{}'::text[] NOT NULL,
+    mde_usd numeric NOT NULL,
+    n_max_sessions integer NOT NULL,
+    stage character varying(20) DEFAULT 'INTAKE'::character varying NOT NULL,
+    freeze_hash text,
+    look_id integer,
+    claim_slug text,
+    kill_rule text NOT NULL,
+    next_step_tree jsonb,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT chk_mining_candidates_mde_usd CHECK ((mde_usd > (0)::numeric)),
+    CONSTRAINT chk_mining_candidates_n_max CHECK ((n_max_sessions > 0)),
+    CONSTRAINT chk_mining_candidates_payoff_shape CHECK (((payoff_shape)::text = ANY ((ARRAY['symmetric_or_right'::character varying, 'left'::character varying])::text[]))),
+    CONSTRAINT chk_mining_candidates_prior_class CHECK ((prior_class = ANY (ARRAY['A'::bpchar, 'B'::bpchar, 'C'::bpchar]))),
+    CONSTRAINT chk_mining_candidates_sessions CHECK (((sessions)::text = ANY ((ARRAY['RTH'::character varying, 'GLOBEX'::character varying, 'BOTH'::character varying])::text[]))),
+    CONSTRAINT chk_mining_candidates_stage CHECK (((stage)::text = ANY ((ARRAY['INTAKE'::character varying, 'DRY_OK'::character varying, 'FROZEN'::character varying, 'SCREEN'::character varying, 'FORWARD'::character varying, 'VERDICT_PASSED'::character varying, 'PARKED'::character varying, 'RETIRED'::character varying])::text[]))),
+    CONSTRAINT chk_mining_candidates_weight CHECK ((weight > (0)::numeric))
+);
+
+
+--
+-- Name: mining_candidates_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.mining_candidates_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: mining_candidates_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.mining_candidates_id_seq OWNED BY public.mining_candidates.id;
 
 
 --
@@ -10993,6 +11125,31 @@ CREATE TABLE public.tell_context_fires (
 
 
 --
+-- Name: tell_flow_calls; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.tell_flow_calls (
+    tell_id bigint NOT NULL,
+    trade_date date NOT NULL,
+    entry_at timestamp without time zone NOT NULL,
+    t_e_sec numeric(10,3) NOT NULL,
+    tell_dir smallint NOT NULL,
+    entry_price numeric(10,2) NOT NULL,
+    struct_side smallint,
+    call_side smallint,
+    pause_p_sec integer,
+    pause_side smallint,
+    pause_score double precision,
+    pause_woken boolean,
+    u numeric(9,3),
+    move60_u double precision,
+    move_day_u double precision,
+    forward boolean NOT NULL,
+    logged_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: tell_shadow_trades; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -12894,6 +13051,20 @@ ALTER TABLE ONLY public.macro_events ALTER COLUMN id SET DEFAULT nextval('public
 
 
 --
+-- Name: mining_candidate_history id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mining_candidate_history ALTER COLUMN id SET DEFAULT nextval('public.mining_candidate_history_id_seq'::regclass);
+
+
+--
+-- Name: mining_candidates id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mining_candidates ALTER COLUMN id SET DEFAULT nextval('public.mining_candidates_id_seq'::regclass);
+
+
+--
 -- Name: ml_models id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13798,6 +13969,14 @@ ALTER TABLE ONLY public.gated_candidates
 
 
 --
+-- Name: grind_live_days grind_live_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.grind_live_days
+    ADD CONSTRAINT grind_live_days_pkey PRIMARY KEY (trade_date);
+
+
+--
 -- Name: grind_live_events grind_live_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -13931,6 +14110,30 @@ ALTER TABLE ONLY public.macro_events
 
 ALTER TABLE ONLY public.macro_events
     ADD CONSTRAINT macro_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mining_candidate_history mining_candidate_history_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mining_candidate_history
+    ADD CONSTRAINT mining_candidate_history_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mining_candidates mining_candidates_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mining_candidates
+    ADD CONSTRAINT mining_candidates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: mining_candidates mining_candidates_slug_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mining_candidates
+    ADD CONSTRAINT mining_candidates_slug_key UNIQUE (slug);
 
 
 --
@@ -14886,6 +15089,14 @@ ALTER TABLE ONLY public.tell_context_fires
 
 
 --
+-- Name: tell_flow_calls tell_flow_calls_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.tell_flow_calls
+    ADD CONSTRAINT tell_flow_calls_pkey PRIMARY KEY (tell_id);
+
+
+--
 -- Name: tell_shadow_trades tell_shadow_trades_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -15543,6 +15754,27 @@ CREATE INDEX idx_live_reads_date ON public.live_reads USING btree (trade_date);
 
 
 --
+-- Name: idx_mining_candidate_history_cid; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mining_candidate_history_cid ON public.mining_candidate_history USING btree (candidate_id, at);
+
+
+--
+-- Name: idx_mining_candidates_cohort_stage; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mining_candidates_cohort_stage ON public.mining_candidates USING btree (cohort, stage);
+
+
+--
+-- Name: idx_mining_candidates_stage; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_mining_candidates_stage ON public.mining_candidates USING btree (stage);
+
+
+--
 -- Name: idx_ml_models_one_checkpoint; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -15890,6 +16122,13 @@ CREATE INDEX idx_tcf_label ON public.tell_context_fires USING btree (label);
 --
 
 CREATE INDEX idx_tcf_trade_date ON public.tell_context_fires USING btree (trade_date);
+
+
+--
+-- Name: idx_tfc_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_tfc_date ON public.tell_flow_calls USING btree (trade_date);
 
 
 --
@@ -19975,6 +20214,14 @@ ALTER TABLE ONLY public.fire_vx_tags
 
 
 --
+-- Name: mining_candidate_history mining_candidate_history_candidate_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.mining_candidate_history
+    ADD CONSTRAINT mining_candidate_history_candidate_id_fkey FOREIGN KEY (candidate_id) REFERENCES public.mining_candidates(id) ON DELETE RESTRICT;
+
+
+--
 -- Name: ml_verdicts ml_verdicts_model_version_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -20049,71 +20296,5 @@ ALTER TABLE ONLY public.vol_clock_shadow_events
 --
 -- PostgreSQL database dump complete
 --
-
--- =============================================================================
--- PENDING MIGRATION (J204, 2026-12-03): scripts/migrations/create_mining_candidates_20261203.sql
--- Claude will regenerate server/schema.sql via pg_dump after applying to live DB.
--- =============================================================================
-
-CREATE TABLE IF NOT EXISTS public.mining_candidates (
-  id              SERIAL PRIMARY KEY,
-  slug            TEXT NOT NULL UNIQUE,
-  cohort          TEXT NOT NULL,
-  prior_class     CHAR(1) NOT NULL,
-  weight          NUMERIC NOT NULL,
-  family          TEXT NOT NULL,
-  hypothesis      TEXT NOT NULL,
-  sign            TEXT NOT NULL,
-  target          TEXT NOT NULL,
-  frozen_exit     JSONB,
-  payoff_shape    VARCHAR(24) NOT NULL DEFAULT 'left',
-  sessions        VARCHAR(10) NOT NULL,
-  roots           TEXT[] NOT NULL DEFAULT '{}',
-  mde_usd         NUMERIC NOT NULL,
-  n_max_sessions  INTEGER NOT NULL,
-  stage           VARCHAR(20) NOT NULL DEFAULT 'INTAKE',
-  freeze_hash     TEXT,
-  look_id         INTEGER,
-  claim_slug      TEXT,
-  kill_rule       TEXT NOT NULL,
-  next_step_tree  JSONB,
-  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  CONSTRAINT chk_mining_candidates_prior_class CHECK (prior_class IN ('A', 'B', 'C')),
-  CONSTRAINT chk_mining_candidates_weight CHECK (weight > 0),
-  CONSTRAINT chk_mining_candidates_payoff_shape CHECK (payoff_shape IN ('symmetric_or_right', 'left')),
-  CONSTRAINT chk_mining_candidates_sessions CHECK (sessions IN ('RTH', 'GLOBEX', 'BOTH')),
-  CONSTRAINT chk_mining_candidates_mde_usd CHECK (mde_usd > 0),
-  CONSTRAINT chk_mining_candidates_n_max CHECK (n_max_sessions > 0),
-  CONSTRAINT chk_mining_candidates_stage CHECK (
-    stage IN ('INTAKE', 'DRY_OK', 'FROZEN', 'SCREEN', 'FORWARD', 'VERDICT_PASSED', 'PARKED', 'RETIRED')
-  )
-);
-
-CREATE INDEX IF NOT EXISTS idx_mining_candidates_stage
-  ON public.mining_candidates (stage);
-
-CREATE INDEX IF NOT EXISTS idx_mining_candidates_cohort_stage
-  ON public.mining_candidates (cohort, stage);
-
-CREATE TABLE IF NOT EXISTS public.mining_candidate_history (
-  id            SERIAL PRIMARY KEY,
-  candidate_id  INTEGER NOT NULL REFERENCES public.mining_candidates(id) ON DELETE RESTRICT,
-  from_stage    VARCHAR(20),
-  to_stage      VARCHAR(20) NOT NULL,
-  at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-  by            TEXT NOT NULL,
-  note          TEXT,
-  CONSTRAINT chk_mining_history_from_stage CHECK (
-    from_stage IS NULL OR from_stage IN ('INTAKE', 'DRY_OK', 'FROZEN', 'SCREEN', 'FORWARD', 'VERDICT_PASSED', 'PARKED', 'RETIRED')
-  ),
-  CONSTRAINT chk_mining_history_to_stage CHECK (
-    to_stage IN ('INTAKE', 'DRY_OK', 'FROZEN', 'SCREEN', 'FORWARD', 'VERDICT_PASSED', 'PARKED', 'RETIRED')
-  )
-);
-
-CREATE INDEX IF NOT EXISTS idx_mining_candidate_history_cid
-  ON public.mining_candidate_history (candidate_id, at);
-
 
 

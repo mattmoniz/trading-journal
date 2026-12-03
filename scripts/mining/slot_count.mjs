@@ -106,7 +106,9 @@ export function computeSlotState({ asOf = etToday() } = {}) {
       const r252Tests = [
         { id: 'row252_abvdiff_or5', name: 'Row 252: ABVDIFF calm/extreme on OR5_FADE' },
         { id: 'row252_niss_liq', name: 'Row 252: NISS extreme/balanced on LIQ_RTH' },
+        { id: 'row252_abvdiff_t5a', name: 'Row 252: ABVDIFF speed -> T5A 2h move residual (T3)' },
       ];
+      // NOTE: per-prereg arm lists are hand-kept here until these preregs are entered in mining_candidates; then count from the table.
       for (const t of r252Tests) {
         arms.push({
           id: t.id,
@@ -116,7 +118,7 @@ export function computeSlotState({ asOf = etToday() } = {}) {
           start_date: '2026-12-03',
           next_read_date: meta.nextReadDate || '2027-06-03',
           counted: true,
-          reason: 'Row 252 NASDAQ breadth forward test (J205 review -> freeze for 2026-12-03)',
+          reason: 'Row 252 NASDAQ breadth forward test (FROZEN 2026-12-02)',
         });
       }
       continue;

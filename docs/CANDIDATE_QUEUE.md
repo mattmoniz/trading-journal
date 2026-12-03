@@ -1,5 +1,7 @@
 # Candidate queue (see docs/CANDIDATE_QUEUE_PROTOCOL_20261108.md; at most 8 unsolicited candidates per quarter, each charged to the look ledger at registration)
 
+> From cohort 2027-Q1 on, candidates live in the DB registry `mining_candidates` / `mining_candidate_history` (`scripts/mining/registry.mjs`; continuous-mining Build 2, 2026-12-02), sharing ONE 8-slot forward cap with the tournament and the forward preregs (`scripts/mining/slot_count.mjs`). This file keeps the 2026-Q4 history only; do not add new rows here.
+
 ## 2026 Q4 (Oct-Dec)
 | id | spec | ledger look | stage | next look | kill rule | outcome |
 |---|---|---|---|---|---|---|
