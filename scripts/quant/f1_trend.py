@@ -1,4 +1,4 @@
-"""F1 trend (time-series momentum) rule + scoring for docs/F1_TREND_PREREG_DRAFT_20261203.md (quant toolkit step 4, register row 261).
+"""F1 trend (time-series momentum) rule + scoring for docs/F1_TREND_PREREG_20261203.md (quant toolkit step 4, register row 261).
 Library only until the prereg is FROZEN: there is deliberately no main() that reads the panel. At the freeze a runner is added that
 logs the look first (hr-023), loads markets via panel.load() and calls these functions. Synthetic checks: scripts/quant/test_f1_trend.py.
 Revised 2026-12-03 ~11:50 ET after J214 (Hydrogen High, Claude-audited): demean is DIAGNOSTIC only (biased: noise SR -0.27, confirmed),
@@ -45,15 +45,19 @@ def ex_ante_sigma(ret):
     return sd.where(r.notna().cumsum() >= SIGMA_MIN) * np.sqrt(YEAR)
 
 
-def raw_weight(df, which='ensemble'):
+def raw_weight(df, which='ensemble', sigma_mode='ewma'):
     """Un-split weight of one market (before dividing among sleeve members) and its availability mask.
-    which = 'ensemble' (PRIMARY_LOOKBACKS) or one lookback L (int)."""
+    which = 'ensemble' (PRIMARY_LOOKBACKS) or one lookback L (int). sigma_mode 'first' = the sign-only SENSITIVITY: a constant scale from
+    the first available EWMA sigma in the window (causal), no daily volatility scaling."""
     sig = lookback_signals(df['px_ratio'], ALL_LOOKBACKS)
     if which == 'ensemble':
         s = sig[[f's_{L}' for L in PRIMARY_LOOKBACKS]].mean(axis=1, skipna=True)
     else:
         s = sig[f's_{which}']
     sigma = ex_ante_sigma(df['ret'])
+    if sigma_mode == 'first':
+        first = sigma.dropna()
+        sigma = sigma.notna().map({True: first.iloc[0] if len(first) else np.nan, False: np.nan})
     avail = sigma.notna() & df['px_ratio'].notna()
     w = (s.fillna(0.0) * (TARGET / np.sqrt(len(SLEEVES))) / sigma).clip(-LEV_CAP, LEV_CAP)
     w = w.where(df['mark'].notna()).ffill().fillna(0.0)          # no mark today: hold yesterday's weight
@@ -80,14 +84,14 @@ def market_net(df, w, root, slip_ticks=1.0, lag=0):
     return pd.DataFrame({'gross': gross, 'cost': cost, 'net': net, 'w': w, 'unpriced': unpriced})
 
 
-def split_weights(markets, which='ensemble'):
+def split_weights(markets, which='ensemble', sigma_mode='ewma'):
     """{root: final weight}: equity members divide their raw weight by the members available that day."""
     out = {}
     for sleeve, members in SLEEVES.items():
         have = [m for m in members if m in markets]
         if not have:
             continue
-        rw = {m: raw_weight(markets[m], which) for m in have}
+        rw = {m: raw_weight(markets[m], which, sigma_mode) for m in have}
         idx = sorted(set().union(*[markets[m].index for m in have]))
         n_av = sum(rw[m][1].reindex(idx, fill_value=False).astype(int) for m in have)
         for m in have:
@@ -95,11 +99,11 @@ def split_weights(markets, which='ensemble'):
     return out
 
 
-def build(markets, which='ensemble', slip_ticks=1.0, lag=0, returns_override=None):
+def build(markets, which='ensemble', slip_ticks=1.0, lag=0, returns_override=None, sigma_mode='ewma'):
     """markets: {root: frame} for ONE window. Returns (per-market nets {root: frame}, portfolio daily net Series on the union of dates;
     a day is NaN only if every held market is unpriced). returns_override: {root: Series} replacing `ret` for SCORING only (the
     diagnostic demeaned control); weights stay those of the real returns; NaN override rows are unpriced, never 0 - cost (J214 edit 4)."""
-    weights = split_weights(markets, which)
+    weights = split_weights(markets, which, sigma_mode)
     nets = {}
     for m, w in weights.items():
         df = markets[m] if returns_override is None else markets[m].assign(ret=returns_override[m])

@@ -116,6 +116,9 @@ def test_sleeve_split_and_variants():
     _, pe = F.build(mk)
     nets_l, _ = F.build(mk, lag=1)
     nets_0, _ = F.build(mk)
+    w1, _ = F.raw_weight(mk['ZN'], sigma_mode='first'); s1 = F.lookback_signals(mk['ZN']['px_ratio'])
+    ratio = (w1[w1 != 0] / s1[[f's_{L}' for L in F.PRIMARY_LOOKBACKS]].mean(axis=1)).replace([np.inf, -np.inf], np.nan).dropna()
+    check('sign-only sensitivity: one constant scale per market (no daily vol scaling)', ratio.round(10).nunique() == 1)
     check('which=L and lag=1 run and differ from the ensemble / same-day execution', not np.allclose(p20.fillna(0), pe.fillna(0))
           and np.allclose(nets_l['NQ']['w'].iloc[1:].to_numpy(), nets_0['NQ']['w'].iloc[:-1].to_numpy()))
 

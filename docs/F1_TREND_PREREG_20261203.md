@@ -1,9 +1,10 @@
-# F1 trend (time-series momentum) across NQ / ES / RTY / ZN / 6E: prereg DRAFT v2 (2026-12-03 11:52 ET)
+# F1 trend (time-series momentum) across NQ / ES / RTY / ZN / 6E: prereg FROZEN (2026-12-03 11:58 ET, v2 as drafted 11:52 ET)
 
 Family `f1_trend_20261203`, quant toolkit step 4 (docs/QUANT_TOOLKIT_DESIGN_20261203.md sections 5, 12.3, 14, 19; register row 261).
-Status: DRAFT v2 for the user's approval, after the J214 Hydrogen High critique (FREEZE AFTER EDITS: all 10 accepted, the key claims
-re-checked by Claude, see the end). NOTHING is frozen, no outcome has been read, and no look is logged. Freezing = the user's go; then the
-look is logged, the claim is recorded and the register row is added BEFORE the first run (co-023, hr-023).
+Status: FROZEN on the user's go 2026-12-03 ("Freeze them and continue"), after the J214 Hydrogen High critique (FREEZE AFTER EDITS: all
+10 accepted, the key claims re-checked by Claude, see the change log). Family / claim `f1_trend_20261203`, register row 262. Runner
+`scripts/quant/f1_trend_run.py` (one window per call; it logs the look first; the code hashes are stored in each look's notes). Library
+`scripts/quant/f1_trend.py`, 22 / 22 synthetic checks. Screen and Confirm are opened under this go; the Vault needs the user's own go.
 
 ## The question
 Does a market's own past return (1 to 12 months) predict its next day's direction in our five futures, after costs, beyond the same
@@ -96,8 +97,8 @@ such form would be a separate prereg. evaluate.personal_eval runs on the rounded
   pre-registered null (the sealed year or forward) retires F1 in these markets; only the user revives it (co-025 spirit).
 - Failure autopsy (whichever way): per-sleeve and per-lookback tables, the transition matrix, costs vs gross, unpriced-day counts.
 
-## Registration at the freeze (not done yet)
-A runner `scripts/quant/f1_trend_run.py` (separate from the library) that:
+## Registration at the freeze
+The runner `scripts/quant/f1_trend_run.py` (separate from the library):
 - logs the look first (`tests` = 1 for the primary, with the secondary count separate);
 - opens exactly one window per invocation and refuses Confirm or Vault if futility stopped;
 - uses `allow=('vault',)` only with the user's go.
@@ -123,3 +124,6 @@ claim is recorded at the result.
   8. the capital / rounding table;
   9. the transition matrix is per sleeve, day-weighted, pooled and thin-flagged;
   10. tests 13 -> 21 (all PASS, scratch/quant/f1_trend_selftest.log).
+- FROZEN 11:58 ET on the user's go. Added at the freeze: the sign-only sensitivity is implemented as `sigma_mode='first'` (a constant
+  scale from the first available sigma in the window, causal), with check 22. The runner was dry-run end to end on synthetic panels with
+  no ledger row before the first real look.
