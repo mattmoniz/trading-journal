@@ -1,4 +1,4 @@
-# Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg DRAFT (2026-12-03 12:33 ET)
+# Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg DRAFT (2026-12-03 ~12:30 ET)
 
 Family `busy_down_close_short_20261203` (confirmation of row 259's post-hoc lead; quant toolkit plan section 5 F4 "busy down days" in its
 intraday form). Bucket: PROP (Lucid; intraday, flat by 16:00). Status: DRAFT for the user (user 12-03 ~12:30: "Yea write it up"), to go
