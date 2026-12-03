@@ -123,8 +123,15 @@ def test_hour_boundaries():
     check('UTC hour floor == ET hour floor across DST (hourly bars use UTC hours)', bool(same))
 
 
+def test_off_schedule():
+    idx = pd.DatetimeIndex([pd.Timestamp(t, tz=ET) for t in ('2011-10-23 07:10', '2011-10-22 12:00', '2011-10-21 17:05', '2011-10-21 16:59',
+                                                             '2011-10-23 18:00', '2011-10-24 10:00')]).tz_convert('UTC')
+    got = list(P.off_schedule(idx))
+    check('off-schedule bars (Fri 17:00 -> Sun 18:00 ET) dropped, session bars kept', got == [True, True, True, False, False, False], got=got)
+
+
 if __name__ == '__main__':
-    for f in (test_trade_date_and_mark, test_early_and_missing, test_chain, test_vx_expiry, test_load_and_asof, test_hour_boundaries):
+    for f in (test_trade_date_and_mark, test_early_and_missing, test_chain, test_vx_expiry, test_load_and_asof, test_hour_boundaries, test_off_schedule):
         f()
     print(json.dumps(dict(summary='PASS' if all(RESULTS) else 'FAIL', passed=int(sum(RESULTS)), total=len(RESULTS))))
     sys.exit(0 if all(RESULTS) else 1)

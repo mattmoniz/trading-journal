@@ -134,6 +134,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-128](#wl-128) Live .scid readers: sidecar.live_session's TAILS cache is per file and fixed to its first trade date; long-running callers clear it on a new day / contract (grind_live.py)
 - [wl-129](#wl-129) Research stats come from scripts/quant/validate.py (Holm/BH/bootstrap/SPA/DSR/PBO/placebos/purged splits); never write local copies; keep test_validate.py passing.
 - [wl-130](#wl-130) Multi-market hourly/daily bars (NQ ES RTY ZN 6E VX, dual price series, sealed/vault flags): scripts/quant/panel.py load()/asof(); verified specs scripts/quant/contract_specs.json.
+- [wl-131](#wl-131) 2010-2016 vault contract bars: scratch/stat_model/bars_1m_vault (NEVER bars_1m: nightly roll.py + live T5A read it); full-history roll scripts/quant/roll_full.py.
 
 ---
 
@@ -864,3 +865,7 @@ Every function is calibrated by scripts/quant/test_validate.py (synthetic null +
 <a id="wl-130"></a>
 
 - **Multi-market hourly/daily bars (NQ ES RTY ZN 6E VX, dual price series, sealed/vault flags): scripts/quant/panel.py load()/asof(); verified specs scripts/quant/contract_specs.json.**
+
+<a id="wl-131"></a>
+
+- **2010-2016 vault contract bars: scratch/stat_model/bars_1m_vault (NEVER bars_1m: nightly roll.py + live T5A read it); full-history roll scripts/quant/roll_full.py.**

@@ -15,7 +15,8 @@ Two price series (J212 / J213):
 Causality (cv-118): bars are stamped at their START. The daily mark is the close of the last bar starting in [T-15min, T-1min] where T is
 the root's mark time (contract_specs.json `mark_et`), so it is known at `avail_utc` = that bar's start + 1 min; an hourly row is known at its
 last minute's start + 1 min. A decision at time t may use only rows with avail_utc <= t: use `asof()`.
-Front month: the causal latched volume roll (scripts/stat_model/roll.py, roll_<ROOT>.parquet). VX: the two nearest unexpired monthly
+Front month: the causal latched volume roll (scripts/stat_model/roll.py run over the full history by scripts/quant/roll_full.py into
+scratch/quant/roll/; the 2010-2016 contracts sit in scratch/stat_model/bars_1m_vault so the live / nightly stat-model files never see them). VX: the two nearest unexpired monthly
 contracts by the CFE expiry rule, holiday-aware via exchange_calendars XCBF (checked against each contract's last bar).
 Windows: `sealed` (scripts/lib/vxHistRegime.mjs SEALED_START..SEALED_END) and `vault` (before each root's current coverage start = the
 2010-2016 download) are flagged on every row; `load()` drops them unless the caller names the window (a sealed read still needs the user's
@@ -38,7 +39,8 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.abspath(os.path.join(HERE, '..', '..'))
 SM = os.path.join(REPO, 'scratch', 'stat_model')
-BARS = os.path.join(SM, 'bars_1m')
+BARS = os.path.join(REPO, 'scratch', 'quant', 'bars_1m_all')      # bars_1m + bars_1m_vault (scripts/quant/roll_full.py links them)
+ROLL_DIR = os.path.join(REPO, 'scratch', 'quant', 'roll')          # full-history causal roll (roll_full.py); scratch/stat_model stays untouched
 OUT = os.path.join(REPO, 'scratch', 'quant', 'panel')
 sys.path.insert(0, os.path.join(REPO, 'scripts', 'stat_model'))
 import roll as ROLL  # noqa: E402  (the one causal front-month roll + contract-file filter, hr-022)
@@ -103,6 +105,14 @@ def calendar_info(cal_name, start, end):
     return naive(cal.sessions), naive(cal.early_closes)
 
 
+def off_schedule(idx_utc):
+    """Bars outside every panel market's weekly schedule (closed Friday 17:00 -> Sunday 18:00 ET): stray weekend prints in the old
+    Sierra files (e.g. Sunday ~07:10 ET in 2011-2012). Dropped before anything is built; the count is reported."""
+    et = idx_utc.tz_convert(ET)
+    mins = et.hour * 60 + et.minute
+    return (et.dayofweek == 5) | ((et.dayofweek == 6) & (mins < 18 * 60)) | ((et.dayofweek == 4) & (mins >= 17 * 60))
+
+
 def minutes_frame(df):
     """Adds trade date and ET minute-of-day to a 1-minute bar frame (ts_utc index, bar START stamps)."""
     et = df.index.tz_convert(ET)
@@ -161,9 +171,12 @@ def tick_share(px, tick):
 def read_contracts(root):
     """One contract file at a time (hr-028): returns concatenated per-contract daily + hourly frames and clock counts."""
     spec = SPECS[root]
-    D, H, halt_old, halt_new, ticks = [], [], 0, 0, {}
+    D, H, halt_old, halt_new, ticks, dropped = [], [], 0, 0, {}, 0
     for c, p in contract_files(root).items():
         df = pd.read_parquet(p, columns=['open', 'high', 'low', 'close', 'volume'])
+        off = off_schedule(df.index)
+        dropped += int(off.sum())
+        df = df[~off]
         if df.empty:
             continue
         m = minutes_frame(df)
@@ -172,7 +185,7 @@ def read_contracts(root):
         a, b = halt_window_counts(m, root)
         halt_old += a; halt_new += b
         ticks[c] = tick_share(m.close.to_numpy()[:: max(1, len(m) // 5000)], spec['full'].get('print_grid', spec['full']['tick']))
-    return pd.concat(D, ignore_index=True), pd.concat(H, ignore_index=True), (halt_old, halt_new), ticks
+    return pd.concat(D, ignore_index=True), pd.concat(H, ignore_index=True), (halt_old, halt_new, dropped), ticks
 
 
 def add_prev(df, key, val):
@@ -232,15 +245,17 @@ def build_quarterly(root):
     sessions, early = calendar_info(spec['calendar'], D.trade_date.min(), D.trade_date.max())
     D = fill_early_marks(D, early, sessions)
     D = add_prev(D, 'trade_date', 'mark')
-    cal = pd.read_parquet(os.path.join(SM, f'roll_{root}.parquet'))[['trade_date', 'contract', 'thin_front']]
+    cal = pd.read_parquet(os.path.join(ROLL_DIR, f'roll_{root}.parquet'))[['trade_date', 'contract', 'thin_front']]
     day = chain(cal.merge(D, on=['trade_date', 'contract'], how='left'), 'trade_date', 'mark')
     day['mark_kind'] = day['mark_kind'].fillna('MISSING')
     day['avail_utc'] = day.mark_start_utc + pd.Timedelta(minutes=1)
     day['xc_session'] = day.trade_date.isin(sessions)
-    day = flag_windows(day, 'trade_date', root).set_index('trade_date')
+    ghost = day.n_min.isna() & ~day.xc_session            # roll-calendar dates made only of dropped off-schedule prints
+    day = flag_windows(day[~ghost], 'trade_date', root).set_index('trade_date')
     H = add_prev(H, 'hour_utc', 'close')
     hr = chain(H.merge(cal, on=['trade_date', 'contract'], how='inner'), 'hour_utc', 'close')
     hr['avail_utc'] = hr.last_start_utc + pd.Timedelta(minutes=1)
+    hr['xc_session'] = hr.trade_date.isin(sessions)
     hr = flag_windows(hr, 'trade_date', root).set_index('hour_utc')
     return day, hr, checks_quarterly(root, day, hr, sessions, early, halts, ticks)
 
@@ -264,6 +279,7 @@ def checks_quarterly(root, day, hr, sessions, early, halts, ticks):
             'thin_front_days': int(day.thin_front.sum()),
             'tick_grid_share_min': float(np.nanmin(list(ticks.values()))), 'tick_grid_share_median': float(np.nanmedian(list(ticks.values()))),
             'bars_1615_1629_weekday': {'before_2021_06_28': halts[0], 'from_2021_06_28': halts[1]},
+            'off_schedule_bars_dropped': halts[2],
             'hourly_rows': int(len(hr)), 'hourly_duplicate_hours': int(hr.index.duplicated().sum()),
             'hours_per_day_median': float(hr.groupby('trade_date').size().median()),
             'sealed_days': int(day.sealed.sum()), 'vault_days': int(day.vault.sum())}
@@ -308,18 +324,25 @@ def build_vx():
     hr['vx_pair_valid'] = hr.close.notna() & hr.vx2_close.notna()
     hr['avail_utc'] = hr.last_start_utc + pd.Timedelta(minutes=1)
     hr['pair_avail_utc'] = hr[['last_start_utc', 'vx2_last_start_utc']].max(axis=1) + pd.Timedelta(minutes=1)
+    hr['xc_session'] = hr.trade_date.isin(sessions)
     hr = flag_windows(hr, 'trade_date', 'VX').set_index('hour_utc')
     ck = checks_quarterly('VX', day.drop(columns=['thin_front'], errors='ignore').assign(thin_front=False), hr,
                           {d for d in sessions if d <= day.index.max()}, early, halts, ticks)
-    ck.update(checks_vx(day, D, exp))
+    ck.update(checks_vx(day, D, exp, sessions))
     return day, hr, ck
 
 
-def checks_vx(day, D, exp):
-    """Expiry rule vs the data (last bar of each expired contract) and vs the older features_bars.vx_expiry; pair coverage by year."""
+def checks_vx(day, D, exp, sessions):
+    """Expiry rule vs the data (last bar of each expired contract) and vs the older features_bars.vx_expiry; pair coverage by year.
+    The data shows the expiring contract's last trade on the session BEFORE settlement through VXV14 and on the settlement morning from
+    VXX14 on; both are consistent with the rule (the front switch is the same: the contract is front through its last trading session)."""
     last = D[D.n_min > 0].groupby('contract').trade_date.max()
     cutoff = D.trade_date.max() - pd.Timedelta(days=3)
-    mism = [f'{c}: rule {exp[c].date()} last bar {last[c].date()}' for c in exp.index if exp[c] < cutoff and c in last and last[c] != exp[c]]
+    ss = sorted(sessions)
+    prev = {b: a for a, b in zip(ss[:-1], ss[1:])}
+    expired = [c for c in exp.index if exp[c] < cutoff and c in last]
+    day_before = [c for c in expired if last[c] == prev.get(exp[c])]
+    mism = [f'{c}: rule {exp[c].date()} last bar {last[c].date()}' for c in expired if last[c] != exp[c] and c not in day_before]
     try:
         import features_bars as FB                                     # the older copy (holidays ignored); compared, not replaced
         diff = [f'{c}: here {exp[c].date()} features_bars {FB.vx_expiry(c).date()}' for c in exp.index if FB.vx_expiry(c) != exp[c]]
@@ -328,7 +351,8 @@ def checks_vx(day, D, exp):
     nv = day[~day.vault]
     by_year = nv.groupby(nv.index.year).agg(days=('vx_pair_valid', 'size'), pair_valid=('vx_pair_valid', 'mean'),
                                             front_mark=('mark', lambda s: float(s.notna().mean())))
-    return {'expiry_vs_last_bar_mismatches': mism, 'expiry_rule_vs_features_bars': diff,
+    return {'expiry_vs_last_bar_mismatches': mism, 'expired_contracts': len(expired), 'last_trade_on_settlement_day': len(expired) - len(day_before) - len(mism),
+            'last_trade_session_before_settlement': day_before, 'expiry_rule_vs_features_bars': diff,
             'pair_valid_by_year': {int(y): {k: (round(float(v), 4) if k != 'days' else int(v)) for k, v in r.items()} for y, r in by_year.iterrows()}}
 
 
@@ -362,7 +386,7 @@ def main():
         hr.to_parquet(os.path.join(OUT, f'hourly_{root}.parquet'))
         files = contract_files(root)
         ck['source'] = {'contract_files': len(files), 'bytes': int(sum(os.path.getsize(p) for p in files.values())),
-                        'roll_calendar': None if root == 'VX' else f'scratch/stat_model/roll_{root}.parquet'}
+                        'roll_calendar': None if root == 'VX' else f'scratch/quant/roll/roll_{root}.parquet'}
         ck['seconds'] = round(time.time() - t0, 1)
         ck['built_at_et'] = datetime.datetime.now(datetime.timezone.utc).astimezone(__import__('zoneinfo').ZoneInfo(ET)).isoformat(timespec='seconds')
         man['roots'][root] = ck

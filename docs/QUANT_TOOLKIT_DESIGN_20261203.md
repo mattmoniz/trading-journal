@@ -287,3 +287,20 @@ Next: bucket evaluators (PROP pass odds as built; PERSONAL after the budget), th
   Fees PROVISIONAL at $2 round trip until a broker is chosen.
 - 2010-2016 download: all 177 files present, last written 09:52 ET (order NQ -> ES -> ZN -> 6E -> VX). Real depth: the 2010 contracts are
   ~4 MB stubs (history effectively starts early 2011); VX files before VXK12 are empty (header only), so VX history starts ~mid-2012.
+
+## 18. 2010-2016 VAULT INGESTED 2026-12-03 ~10:40 ET (user: "yes its all there"); outcome-blind arrival checks only
+- 177 Sierra files -> 154 minute-bar files + 23 empty (VX before VXK12) in 17 minutes. Formats checked on raw records: 2010 files are
+  1-minute bar records (no bid / ask split); 2011-2014 files are one trade per record (open = high = low = close = the trade, bid / ask
+  volume present); both are built correctly by ingest_scid.py. All price scales 1.0, timestamps monotonic (3 files with a few out-of-order
+  samples, handled by the minute grouping).
+- LOCK: the vault contracts live in `scratch/stat_model/bars_1m_vault/`, NEVER `bars_1m/` (the 17:05 nightly re-runs roll.py over bars_1m
+  and live T5A reads its stitched files; bars_1m is back to its original 671 files). `scripts/quant/roll_full.py` runs the ONE roll over
+  both folders into `scratch/quant/roll/`; the panel reads that. It matches the existing roll on every shared day except the 2016 seam
+  (1-4 days where the old roll could only pick Z16). Panel rows before VAULT_BEFORE carry `vault = True` and `load()` hides them.
+- Coverage now: NQ / ES / 6E from 2010-03-11, ZN from 2010-02-25, VX from 2011-11-28 (pair from VXK12), RTY unchanged (2017-06-08).
+  Vault days: ~1,690 per quarterly market, 1,160 VX. Every exchange session present; every price on its tick grid; 66-67 rolls per market
+  (max gap 1.35%); stray weekend prints in the old files (2,200-2,700 bars in NQ / ES, Sunday ~07:10 ET) are dropped by a fixed weekly
+  schedule filter (Fri 17:00 -> Sun 18:00 ET closed). Remaining missing marks: 2-13 old data gaps per market (incl. 2012-10-29 Sandy).
+- VX: the expiry rule holds for all 175 expired contracts; the data shows the last trade on the session BEFORE settlement through VXV14
+  (30 contracts) and on the settlement morning from VXX14 on (145). Front selection is the same either way.
+- Using the vault: frozen tests only, one look each, the user's go per use (section 13 / J213 item 10: one batch confirmation manifest).
