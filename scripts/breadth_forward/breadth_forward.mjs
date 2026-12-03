@@ -15,7 +15,7 @@ import {
   buildLiqRthTrades,
   holmAdjust,
 } from '../backtest_multi_feed_ablation_20261119.mjs';
-import { loadBreadthScids, loadVxBarsFromScids } from './scid_loaders.mjs';
+import { loadBreadthScids } from './scid_loaders.mjs';
 import { hashSeed, mulberry32 } from '../../server/services/rigorDiagnostics.js';
 
 export const FORWARD_START = '2026-12-03';
@@ -221,15 +221,16 @@ export function dayBlockedDiffOneSided(arrA, arrB, seedStr, bootIters = BOOT_ITE
 }
 
 function loadVxBarsForWindow(minUnixS, maxUnixS) {
-  const vxCachePath = 'scratch/vx_1m_2026_forward.json';
-  if (fs.existsSync(vxCachePath)) {
-    const vxJson = JSON.parse(fs.readFileSync(vxCachePath, 'utf8'));
-    if (vxJson.bars?.length) {
-      const lastUtcS = Math.floor(etStrToUtcMs(vxJson.bars[vxJson.bars.length - 1].ts) / 1000);
-      if (lastUtcS >= maxUnixS - 86400) return vxJson.bars;
-    }
-  }
-  return loadVxBarsFromScids(minUnixS, maxUnixS);
+  // ONLY the parity-proven forward cache (scripts/breadth_forward/build_vx_1m_forward.py = the 11-19 builder, parametrised; byte-identical
+  // to scratch/vx_1m_2026_forward.json on 2026-06-15..11-18). Claude's J203 audit: the scid re-implementation disagreed (spread differed
+  // almost every minute, spStress agreement 12-97% by week), so there is no fallback: a stale cache fails closed.
+  const vxCachePath = 'scratch/breadth_forward/vx_1m_forward.json';
+  if (!fs.existsSync(vxCachePath)) throw new Error(`VX cache missing: ${vxCachePath} (run build_vx_1m_forward.py first)`);
+  const vxJson = JSON.parse(fs.readFileSync(vxCachePath, 'utf8'));
+  const n = vxJson.bars?.length || 0;
+  const lastUtcS = n ? Math.floor(etStrToUtcMs(vxJson.bars[n - 1].ts) / 1000) : 0;
+  if (lastUtcS < maxUnixS - 86400) throw new Error(`VX cache stale (last ${n ? vxJson.bars[n - 1].ts : 'none'}); rebuild before scoring`);
+  return vxJson.bars;
 }
 
 export async function runForward({
@@ -329,7 +330,21 @@ export async function runForward({
     return { summary, refused: true, reasons: guard.reasons };
   }
 
-  // Compute T1 and T2 (section 3: one-sided, day-blocked bootstrap 3,000, Holm m=2 at 0.10, sum(pnl)/N)
+  // Log ONE FORWARD look FIRST (hr-023), covering T1-T3; then T3 (python, under this look id), then T1 / T2
+  const lookPayload = {
+    family: FAMILY,
+    dataWindow: summary.window,
+    kind: 'FORWARD',
+    tests: 3,
+    label: 'NASDAQ breadth leads forward read (T1 ABV OR5_FADE; T2 NISS LIQ_RTH stress; T3 ABV -> T5A 2h residual)',
+    script: 'scripts/breadth_forward/breadth_forward.mjs + scripts/stat_model/next_tests/breadth_t3_forward.py',
+    prereg: preregPath,
+  };
+  const lookRes = JSON.parse(execFileSync('node', ['scripts/msm/log_look.mjs', JSON.stringify(lookPayload)], { encoding: 'utf8' }).trim().split('\n').pop());
+  execFileSync('scratch/.venv/bin/python', ['-W', 'ignore', 'scripts/stat_model/next_tests/breadth_t3_forward.py', '--read', '--look-id', String(lookRes.id)],
+    { encoding: 'utf8', stdio: ['ignore', 'inherit', 'inherit'] });
+
+  // Compute T1 and T2 (section 3: one-sided, day-blocked bootstrap 3,000, sum(pnl)/N); Holm over T1-T3 below
   const mkArr = (arr) => arr.map(t => ({ date: t.date, val: t.netDollars }));
   const t1Calm = or5Rows.filter(t => completeSessions.has(t.date) && isValidRthFire(t) && t.ms?.abvCalm === true);
   const t1Ext = or5Rows.filter(t => completeSessions.has(t.date) && isValidRthFire(t) && t.ms?.abvExtreme === true);
@@ -338,31 +353,24 @@ export async function runForward({
 
   const t1 = { id: 'T1_ABV_OR5_FADE', ...dayBlockedDiffOneSided(mkArr(t1Calm), mkArr(t1Ext), 'BF_T1') };
   const t2 = { id: 'T2_NISS_LIQ_RTH_STRESS', ...dayBlockedDiffOneSided(mkArr(t2Ext), mkArr(t2Bal), 'BF_T2') };
-  const holmP = holmAdjust([t1.rawP, t2.rawP]);
+  // Holm m = 3 (prereg amended 12-02 ~22:50: T3 = advance-decline speed -> T5A 2h residual, computed by
+  // scripts/stat_model/next_tests/breadth_t3_forward.py --read into scratch/breadth_forward/t3_read.json; required, fails closed)
+  const t3Path = 'scratch/breadth_forward/t3_read.json';
+  if (!fs.existsSync(t3Path)) throw new Error(`T3 read missing: ${t3Path} (run breadth_t3_forward.py --read first)`);
+  const t3 = JSON.parse(fs.readFileSync(t3Path, 'utf8'));
+  if (!(Number.isFinite(t3.rawP) && Number.isFinite(t3.diff))) throw new Error('T3 read malformed');
+  const holmP = holmAdjust([t1.rawP, t2.rawP, t3.rawP]);
   t1.holmP = holmP[0];
-  t1.passed = t1.holmP < HOLM_ALPHA && t1.diff > 0;
+  t1.passed = t1.holmP <= HOLM_ALPHA && t1.diff > 0;
   t2.holmP = holmP[1];
-  t2.passed = t2.holmP < HOLM_ALPHA && t2.diff > 0;
-
-  // Log ONE FORWARD look via scripts/msm/log_look.mjs
-  const lookPayload = {
-    family: FAMILY,
-    dataWindow: summary.window,
-    kind: 'FORWARD',
-    tests: 2,
-    label: 'NASDAQ breadth leads forward read (T1 ABV OR5_FADE; T2 NISS LIQ_RTH stress)',
-    script: 'scripts/breadth_forward/breadth_forward.mjs',
-    prereg: preregPath,
-    claimSlug: FAMILY,
-    outcome: `T1 diff=${t1.diff} holmP=${t1.holmP} (${t1.passed ? 'PASS' : 'NOT SHOWN'}); T2 diff=${t2.diff} holmP=${t2.holmP} (${t2.passed ? 'PASS' : 'NOT SHOWN'})`,
-  };
-  const lookOut = execFileSync('node', ['scripts/msm/log_look.mjs', JSON.stringify(lookPayload)], { encoding: 'utf8' });
-  const lookRes = JSON.parse(lookOut.trim());
+  t2.passed = t2.holmP <= HOLM_ALPHA && t2.diff > 0;
+  t3.holmP = holmP[2];
+  t3.passed = t3.holmP <= HOLM_ALPHA && t3.diff > 0;
 
   const readReport = {
     lookId: lookRes.id,
     window: summary.window,
-    tests: [t1, t2],
+    tests: [t1, t2, t3],
     descriptives: {
       T1_groupMeans: { abvCalm: { n: t1.nA, mean: t1.meanA }, abvExtreme: { n: t1.nB, mean: t1.meanB } },
       T2_groupMeans: { nissExtreme: { n: t2.nA, mean: t2.meanA }, nissBalanced: { n: t2.nB, mean: t2.meanB } },
