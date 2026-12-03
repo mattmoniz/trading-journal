@@ -1,6 +1,6 @@
 # Order-flow timing rules as SHADOW candidates, judged forward: pre-registration (row 251)
 
-Status: DRAFT 2026-12-02 (before any forward outcome exists; the forward window starts 2026-12-03).
+Status: FROZEN 2026-12-02 ~20:50 ET (Claude audit of J201: 7/7 tests, 60/60 parity, --read refused; code at merge 58bc6eeb; F1_ZERO h_stop 10.7146 / h_start 9.1074 in scratch/edge_factory/forward/f1_zero_calibration.json). No forward outcome existed at freeze (0 sessions scored; window starts 2026-12-03). Was DRAFT 2026-12-02.
 Family: `orderflow_timing_forward_20261202`. Claim: `orderflow_timing_forward_20261202`.
 User (2026-12-02 ~17:50 ET), choosing option C of decision `orderflow_setups_on_sim1_after_10y_null_20261202`: keep only the timing
 variants that beat random timing, as SHADOW candidates for a new test. AMT_TELL_SHORT demoted off Sim1 the same evening (the other tell /
