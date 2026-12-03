@@ -167,7 +167,8 @@ def build_context(window_end):
     return J146.build_context(window_end=window_end, allow_forward=True)
 
 
-def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=None, allow_types=None, override_tell_exempt=False):
+def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=None, allow_types=None, override_tell_exempt=False,
+          extra_stand_down_ids=None, extra_reason='GUARD_SIZE_SKIP'):
     """B0 = exactly what Sim1 trades (user 2026-11-27: one account = the best current model live, chart == Sim1).
     Since 2026-11-28 on the VERIFIED live-like engine (j146 / flip_stale_engine: S2 day switch, off-for-the-day, $1k DLL,
     NO opposite-direction stacking, OVN SHORT profit lock, OVN LONG + VACUUM_EXP demoted), plus SIM1_REFUSED
@@ -222,6 +223,17 @@ def build(window_end, refusals='auto', refusal_mode='today', C=None, day_gate=No
     else:
         stand_down_mask = None
         stand_down_reason = 'GUARD_EXPANSION_FADE'
+
+    # Default-off PAPER hook (row 258 / mining C5 forward skip arm, J211 must-fix: the live-parity engine, not tournament.simulate_book):
+    # stand down these fire ids AFTER every live gate (lowest precedence: a fire already refused / L1-gated keeps that reason).
+    # None (the default, and every live / card caller) leaves the book byte-identical (scripts/fire_sim/test_unified_account_extra_hook.py).
+    if extra_stand_down_ids is not None and len(extra_stand_down_ids):
+        ex = fires['id'].isin(list(extra_stand_down_ids)).to_numpy(dtype=bool)
+        if ex.any():
+            base_m = stand_down_mask if stand_down_mask is not None else np.zeros(len(fires), dtype=bool)
+            base_r = np.broadcast_to(np.asarray(stand_down_reason, dtype=object), (len(fires),))
+            stand_down_reason = np.where(base_m, base_r, extra_reason).astype(object)
+            stand_down_mask = base_m | ex
 
     a = J146.run_live_like_book(
         C,
