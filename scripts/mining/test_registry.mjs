@@ -6,6 +6,7 @@ import path from 'path';
 import { query } from '../../server/db.js';
 import {
   addCandidate,
+  amendCandidate,
   freezeCandidate,
   moveStage,
   listCandidates,
@@ -120,6 +121,17 @@ async function run() {
       assert.equal(Number(c2.weight), 1.0);   // class B default
     });
 
+    await test('amendCandidate: INTAKE only, fixed class/weight, validated, history lists changes', async () => {
+      await assert.rejects(() => amendCandidate('c2-left-skew', { prior_class: 'A' }, { schema: TEST_SCHEMA }), /not amendable/);
+      await assert.rejects(() => amendCandidate('c2-left-skew', { n_max_sessions: -3 }, { schema: TEST_SCHEMA }), /n_max_sessions/);
+      const a = await amendCandidate('c2-left-skew', { hypothesis: 'redesigned after critique', n_max_sessions: 333 }, { by: 'test', schema: TEST_SCHEMA });
+      assert.equal(a.hypothesis, 'redesigned after critique');
+      assert.equal(a.n_max_sessions, 333);
+      assert.equal(Number(a.weight), 1.0);
+      const h = await getHistory('c2-left-skew', { schema: TEST_SCHEMA });
+      assert.match(h[h.length - 1].note, /changed: hypothesis, n_max_sessions/);
+    });
+
     await test('freezeCandidate enforces DRY_OK and writes sha256 freeze_hash', async () => {
       await assert.rejects(
         () => freezeCandidate('c1-ovn-drift', frozenPrereg, { schema: TEST_SCHEMA }),
@@ -129,6 +141,7 @@ async function run() {
       const frozen = await freezeCandidate('c1-ovn-drift', frozenPrereg, { by: 'j204-test', schema: TEST_SCHEMA });
       assert.equal(frozen.stage, 'FROZEN');
       assert.match(frozen.freeze_hash, /^[0-9a-f]{64}$/);
+      await assert.rejects(() => amendCandidate('c1-ovn-drift', { hypothesis: 'x' }, { schema: TEST_SCHEMA }), /INTAKE \/ DRY_OK only/);
     });
 
     await test('moveStage enforces legal transitions and FORWARD gates', async () => {

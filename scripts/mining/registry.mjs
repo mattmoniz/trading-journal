@@ -10,6 +10,7 @@
  * CLI:
  *   node scripts/mining/registry.mjs list [--stage STAGE] [--cohort COHORT] [--schema SCHEMA]
  *   node scripts/mining/registry.mjs add --json '{...}' [--by USER] [--schema SCHEMA]
+ *   node scripts/mining/registry.mjs amend --slug SLUG --json '{...}' | --file F [--by USER] [--note NOTE]   (INTAKE / DRY_OK only)
  *   node scripts/mining/registry.mjs freeze --slug SLUG --prereg PATH [--by USER] [--note NOTE] [--schema SCHEMA]
  *   node scripts/mining/registry.mjs move --slug SLUG --to STAGE [--prereg PATH] [--look-id N] [--by USER] [--note NOTE] [--schema SCHEMA]
  */
@@ -340,6 +341,37 @@ export async function listCandidates({ stage = null, cohort = null, schema = 'pu
   });
 }
 
+// Amend a card BEFORE freeze (INTAKE / DRY_OK only): a redesign after a design critique (e.g. J211 for C5). slug, cohort,
+// prior_class and weight are fixed at intake (no class shopping after seeing data); everything else is re-validated as at add.
+// The history row lists the changed fields. After freeze the card is immutable: a change is a new candidate.
+export const AMENDABLE = ['family', 'hypothesis', 'sign', 'target', 'frozen_exit', 'payoff_shape', 'sessions', 'roots', 'mde_usd',
+  'n_max_sessions', 'kill_rule', 'next_step_tree'];
+export async function amendCandidate(slug, patch, { by = 'system', note = 'amend before freeze', schema = 'public' } = {}) {
+  if (!slug) throw new Error('slug is required');
+  const bad = Object.keys(patch || {}).filter((k) => !AMENDABLE.includes(k));
+  if (bad.length) throw new Error(`not amendable: ${bad.join(', ')} (allowed: ${AMENDABLE.join(', ')})`);
+  return withTx(schema, async (client) => {
+    const cur = await client.query('SELECT * FROM mining_candidates WHERE slug = $1 FOR UPDATE', [slug]);
+    if (cur.rows.length === 0) throw new Error(`Candidate not found: ${slug}`);
+    const row = cur.rows[0];
+    if (!['INTAKE', 'DRY_OK'].includes(row.stage)) throw new Error(`Cannot amend ${slug} at stage ${row.stage} (INTAKE / DRY_OK only)`);
+    const v = validateCandidateInput({ ...row, ...patch, weight: row.weight });
+    const changed = AMENDABLE.filter((k) => stableStringify(v[k]) !== stableStringify(row[k] == null ? null : (k === 'mde_usd' ? Number(row[k]) : row[k])));
+    const upd = await client.query(
+      `UPDATE mining_candidates SET family = $1, hypothesis = $2, sign = $3, target = $4, frozen_exit = $5::jsonb, payoff_shape = $6,
+         sessions = $7, roots = $8::text[], mde_usd = $9, n_max_sessions = $10, kill_rule = $11, next_step_tree = $12::jsonb, updated_at = NOW()
+       WHERE id = $13 RETURNING *`,
+      [v.family, v.hypothesis, v.sign, v.target, v.frozen_exit == null ? null : JSON.stringify(v.frozen_exit), v.payoff_shape,
+        v.sessions, v.roots, v.mde_usd, v.n_max_sessions, v.kill_rule, v.next_step_tree == null ? null : JSON.stringify(v.next_step_tree), row.id],
+    );
+    await client.query(
+      `INSERT INTO mining_candidate_history (candidate_id, from_stage, to_stage, by, note) VALUES ($1, $2, $2, $3, $4)`,
+      [row.id, row.stage, by, `${note} (changed: ${changed.join(', ') || 'nothing'})`],
+    );
+    return upd.rows[0];
+  });
+}
+
 export async function getHistory(slug, { schema = 'public' } = {}) {
   return withTx(schema, async (client) => {
     const res = await client.query(
@@ -393,6 +425,10 @@ if (isMain) {
         schema,
       });
       console.log(JSON.stringify(row, null, 2));
+    } else if (cmd === 'amend') {
+      const patch = opts.file ? JSON.parse(fs.readFileSync(opts.file, 'utf8')) : JSON.parse(opts.json || '{}');
+      const row = await amendCandidate(opts.slug, patch, { by: opts.by || 'cli', note: opts.note || 'cli amend before freeze', schema });
+      console.log(JSON.stringify(row, null, 2));
     } else if (cmd === 'list') {
       const rows = await listCandidates({ stage: opts.stage || null, cohort: opts.cohort || null, schema });
       console.log(JSON.stringify(rows, null, 2));
@@ -400,7 +436,7 @@ if (isMain) {
       const rows = await getHistory(opts.slug, { schema });
       console.log(JSON.stringify(rows, null, 2));
     } else {
-      console.error('Usage: registry.mjs <add|freeze|move|list|history> [options]');
+      console.error('Usage: registry.mjs <add|amend|freeze|move|list|history> [options]');
       process.exit(2);
     }
     process.exit(0);
