@@ -1,6 +1,6 @@
 # Order-book pulling / stacking (Sierra's definition, rebuilt from .depth): does it tell size or direction? Pre-registration (row 255)
 
-Status: DRAFT 2026-12-02 22:15 ET (no pull / stack outcome computed yet). Freeze after the build passes its validation (section 5).
+Status: DRAFT 2026-12-02 22:15 ET, amended 22:20 ET (T3-T5 from the user's second pull / stack paste; no outcome computed yet). Freeze after the build passes its validation (section 5).
 Family: `pull_stack_20261202`. Claim: `pull_stack_20261202`.
 User (2026-12-02 ~22:10 ET, before bed): "Pullstack stuff", pointing at Sierra's ACSIL sc.Get{Bid,Ask}MarketDepthStackPull{Sum,ValueAtPrice},
 and "keep working after each wakeup, dont wait for me".
@@ -19,16 +19,30 @@ offline from the recorded `.depth` files + the tick trades. The live ACSIL funct
 
 ## 3. Features (causal: book state and trades strictly before the decision t)
 - PULL_BID_5 / PULL_ASK_5 = the summed pull / stack values over the 5 price levels from the inside bid down (ask up), from Sierra's
-  definition, accumulated over the prior 5 minutes (reset rules applied); negative = pulled, positive = stacked.
+  definition, accumulated over the prior 5 minutes (reset rules applied); negative = pulled, positive = stacked. The same over the prior
+  2 minutes (PULL_*_5_2m, for T3 / T4) and over a forward 5-minute window from a given minute (for T5, built from the same minute rows).
 - IMB = PULL_BID_5 - PULL_ASK_5 (bids stacking while asks pull = up-pressure), standardised by the same 30-minute ET bucket over the prior
   20 sessions (time-of-day z, as row 254).
 - ACT = |PULL_BID_5| + |PULL_ASK_5| (total book churn), time-of-day z.
 
-## 4. Tests (m = 2, Holm at 0.10, 5-session block bootstrap 3,000)
+## 4. Tests (m = 5, Holm at 0.10, 5-session block bootstrap 3,000; T3-T5 added 2026-12-02 22:20 ET while DRAFT, before any outcome)
 - **T1 (size):** T5A 2-hour residual (log realised range / ADR20 - log forecast; the model's own target code, as row 252 T3), mean in the
   top tercile of ACT minus the bottom tercile > 0 (one-sided).
 - **T2 (direction):** OLS coefficient of IMB on NQ's next-60-minute return / (ADR20 / price), with NQ's own 15-minute delta and 30-minute
   return in the regression; two-sided.
+- **T3 (breakout vs fakeout, user's 2nd paste idea 1):** moments where NQ's last completed bar makes a new 30-minute high with its 1-minute
+  delta in the top tercile (time-of-day z) - aggressive buying into a breakout - or the mirror (new 30-minute low, delta bottom tercile).
+  Split by the pull / stack of the side being hit (asks for an up-break, bids for a down-break) over the prior 2 minutes, 5 levels:
+  HOLDING = that value's top tercile (stable / stacking), PULLED = bottom tercile (heavily pulled). Outcome: continuation = break
+  direction x NQ return over the next 15 minutes / (ADR20 / price). Test (one-sided, as the claim states): HOLDING minus PULLED > 0.
+- **T4 (support that holds vs evaporates, idea 2):** real level-fade fires in `active_setups` (origin ACTIVE or SHADOW, cluster primaries,
+  hr-006 / hr-007; RTH) in the window. Pull / stack of the DEFENDING side (bids for a long fade, asks for a short) over the 2 minutes
+  before the fire, 5 levels from the inside: STACKED = top tercile, PULLED = bottom tercile. Outcome: the fade direction x NQ return over the
+  next 30 minutes / (ADR20 / price) (bars, not the row's own P&L, so every fire is scored the same way). Test: STACKED minus PULLED > 0.
+- **T5 (exit on support dropping off, idea 4):** the same fires, 5 minutes after the fire: the defending side's pull / stack over those 5
+  minutes, HELD = top tercile, PULLED = bottom tercile. Outcome: fade direction x NQ return from +5 to +35 minutes. Test: HELD minus
+  PULLED > 0 (if support drops off, the rest of the trade is worse: an exit signal). Prior: exits have not been the edge here (11-26).
+- Idea 3 (bid-vs-ask imbalance as a short-term trend indicator, normalised) IS T2.
 - Descriptive (0 tests): 15- and 120-minute horizons, 1 and 10 levels, halves, Globex.
 - Prior (stated before running): book features carried activity, not direction (Stage 1a look 415, Head 3 parked) and ABVDIFF did the
   same (rows 252-254), so T1 is the likelier pass.
