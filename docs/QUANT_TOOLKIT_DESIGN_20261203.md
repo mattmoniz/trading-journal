@@ -328,3 +328,7 @@ full rule 24 / 30 at a sleeve Sharpe of ~0.45, false passes 1 / 30 on noise and 
 FROZEN 11:58 ET on the user's go ('Freeze them and continue'); register row 262. Screen look 813 + Confirm look 814 run (results in row 262 and claim
 f1_trend_20261203, PROVISIONAL): screen positive (Sharpe 0.65), confirm negative (-0.73), pooled t 0.87, no futility stop. The verdict needs the vault
 (user's go: decision f1_trend_vault_go_20261203). Next in the plan meanwhile: step 5, the PROP adverse-move tail forecast gate.
+
+VERDICT 12:13 ET (user 'Run it', vault look 815): NOT SHOWN. Pooled net Sharpe 0.28 (boot p 0.12), net placebo p 0.37: the long / short mix at
+random times does as well, so no timing edge beyond exposure on these five markets after costs. 1st powered null; F1 parked (row 262).
+Next: step 5, the PROP adverse-move tail forecast gate (J213 #5).
