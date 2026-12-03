@@ -25,6 +25,7 @@ import { sim1StepdownSummary } from './lib/sim1StepdownSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
 import { leadsWatch } from './lib/leadsWatch.mjs';
 import { buildModelLineup } from './lib/modelLineup.mjs';
+import { buildEdgeSearchSummary } from './mining/refresh_monitor.mjs';
 import fs from 'fs';
 import { query } from '../server/db.js';
 import { buildRosterLookup } from '../server/services/rosterScoreboard.js';
@@ -156,6 +157,7 @@ async function main() {
   try { out.structureModel = JSON.parse(fs.readFileSync(new URL('../public/structure_model.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.structureModel = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // the shadow next-hour range model's history (scripts/structure_model/build_payload.py): a separate file so this build never recomputes it
   try { out.modelHistory = JSON.parse(fs.readFileSync(new URL('../public/model_history.json', import.meta.url).pathname, 'utf8')); } catch (e) { out.modelHistory = { state: e.code === 'ENOENT' ? 'NO_DATA' : 'ERROR', error: e.message }; }     // history of already-read model tests (scripts/msm/model_history.py), cv-112 tolerant
   try { out.modelLineup = buildModelLineup(out); } catch (e) { console.error('modelLineup skipped:', e.message); }     // 2026-11-23 J30 Model Lineup (counts only, single source of truth scripts/lib/modelLineup.mjs, cv-112 tolerant)
+  try { out.edgeSearch = await buildEdgeSearchSummary(); } catch (e) { console.error('edgeSearch skipped:', e.message); }     // 2026-12-03 J204 Continuous-mining Edge search card (counts only, cv-112 tolerant)
   if (print) { console.log(JSON.stringify({ days: allDays.length, arms: Object.fromEntries(Object.entries(arms).map(([k, v]) => [k, v.length])), firedVsSkipped, race: Object.fromEntries(Object.entries(race).map(([k, v]) => [k, { attempts: v.attempts.length, open: v.open }])), delay: out.delay.slice(-5), brokerEvidence: bk }, null, 1)); return; }
   fs.mkdirSync(new URL('../public/', import.meta.url), { recursive: true }); fs.writeFileSync(OUT.pathname + '.tmp', JSON.stringify(out)); fs.renameSync(OUT.pathname + '.tmp', OUT.pathname);
   console.log('wrote public/learning_monitor.json', fs.statSync(OUT.pathname).size, 'bytes;', allDays.length, 'days');
