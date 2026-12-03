@@ -6,7 +6,10 @@ rolled 5m and 2m convenience columns), strictly causal, with NO outcomes compute
 """
 import argparse
 import datetime
+import glob
+import json
 import os
+import re
 import sys
 from zoneinfo import ZoneInfo
 
@@ -20,7 +23,7 @@ sys.path.insert(0, os.path.join(ROOT, 'scripts', 'vacuum_sim'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'depth_absorption'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'tick_microstructure'))
 
-from depth_cache import depth_file, dt as DEPTH_DTYPE
+from depth_cache import DIRS as DEPTH_DIRS, dt as DEPTH_DTYPE
 from depth_reader import (
     ADD_ASK,
     ADD_BID,
@@ -48,6 +51,66 @@ MIN_DEPTH_BYTES = 100_000_000  # skip stub/holiday files < 100 MB (reported in c
 
 TICKS_DIR = os.path.join(ROOT, 'scratch', 'stat_model', 'ticks', 'NQ')
 OUT_DIR = os.path.join(ROOT, 'scratch', 'pull_stack')
+STITCHED_PATH = (
+    os.path.join(ROOT, 'scratch', 'stat_model', 'stitched_1m_NQ.parquet')
+    if os.path.exists(os.path.join(ROOT, 'scratch', 'stat_model', 'stitched_1m_NQ.parquet'))
+    else '/home/mmoniz/trading-journal/scratch/stat_model/stitched_1m_NQ.parquet'
+)
+INSIDE_TOL = 0.25
+FLAG_INSIDE_THRESH = 0.90
+EXCLUDE_INSIDE_THRESH = 0.80
+
+_STITCHED_CACHE = None
+
+
+def _get_stitched():
+    """Load post-seal stitched_1m_NQ.parquet (ts_min_us, close, contract, et_date, et_min) once."""
+    global _STITCHED_CACHE
+    if _STITCHED_CACHE is None:
+        st = pd.read_parquet(STITCHED_PATH, columns=['contract', 'close'])
+        st = st[st.index >= pd.Timestamp('2026-06-15', tz='UTC')].copy()
+        st_et = st.index.tz_convert(ET)
+        st['ts_min_us'] = st.index.tz_convert('UTC').astype('datetime64[us, UTC]').astype('int64')
+        st['et_date'] = st_et.date
+        st['et_min'] = st_et.hour * 60 + st_et.minute
+        _STITCHED_CACHE = st
+    return _STITCHED_CACHE
+
+
+def get_front_contract(date_str: str):
+    """Return front contract code (e.g. 'NQZ26') for date_str from stitched RTH bars, fallback meta.json."""
+    d = datetime.date.fromisoformat(date_str)
+    st = _get_stitched()
+    rth = st[(st['et_date'] == d) & (st['et_min'] >= 570) & (st['et_min'] < 960)]
+    if len(rth) > 0:
+        return str(rth['contract'].value_counts().index[0])
+    meta_p = os.path.join(TICKS_DIR, f'{date_str}.meta.json')
+    if os.path.exists(meta_p):
+        with open(meta_p) as fh:
+            return json.load(fh).get('code')
+    return None
+
+
+def _contract_aliases(contract: str):
+    """Return regex-safe aliases for a contract like 'NQZ26' -> {'NQZ26', 'NQZ6'}."""
+    aliases = {contract}
+    if len(contract) == 5 and contract[3:].isdigit():
+        aliases.add(contract[:3] + contract[4:])
+    return sorted(aliases)
+
+
+def depth_file_for_contract(date_str: str, contract: str):
+    """Return (size_bytes, path) for the .depth file matching `contract` on `date_str`, or None."""
+    aliases = '|'.join(re.escape(a) for a in _contract_aliases(contract))
+    pat = re.compile(rf'^(?:{aliases})(?:\.CME)?\.{re.escape(date_str)}\.depth$')
+    best = None
+    for dr in DEPTH_DIRS:
+        for f in glob.glob(os.path.join(dr, f'NQ*.{date_str}.depth')):
+            if pat.match(os.path.basename(f)):
+                s = os.path.getsize(f)
+                if best is None or s > best[0]:
+                    best = (s, f)
+    return best
 
 
 @njit
@@ -384,14 +447,26 @@ def _run_pull_stack_kernel(
     )
 
 
-def _load_ticks_for_depth_span(date_str: str, first_unix_us: int, last_unix_us: int):
-    """Load NQ trades from tick store covering [first_unix_us, last_unix_us]."""
+def _tick_meta_code(date_str: str):
+    """Return `code` from ticks/NQ/<date>.meta.json, or None if missing."""
+    meta_p = os.path.join(TICKS_DIR, f'{date_str}.meta.json')
+    if not os.path.exists(meta_p):
+        return None
+    with open(meta_p) as fh:
+        return json.load(fh).get('code')
+
+
+def _load_ticks_for_depth_span(date_str: str, contract: str, first_unix_us: int, last_unix_us: int):
+    """Load NQ trades from tick store covering [first_unix_us, last_unix_us], matching `contract`."""
     d = datetime.date.fromisoformat(date_str)
     prev_d = d - datetime.timedelta(days=1)
     dfs = []
     for ds in (prev_d.isoformat(), date_str):
         p = os.path.join(TICKS_DIR, f'{ds}.parquet')
         if os.path.exists(p):
+            meta_code = _tick_meta_code(ds)
+            if meta_code != contract:
+                continue
             df = pd.read_parquet(p, columns=['ts_us', 'price', 'size', 'side'])
             df = df[(df['ts_us'] >= first_unix_us) & (df['ts_us'] <= last_unix_us)]
             if len(df):
@@ -408,6 +483,26 @@ def _load_ticks_for_depth_span(date_str: str, first_unix_us: int, last_unix_us: 
     )
 
 
+def _skip_reason(date_str: str):
+    """Determine skip reason for a date without rebuilding."""
+    contract = get_front_contract(date_str)
+    if contract is None:
+        return None, 'no_front_contract'
+    df_info = depth_file_for_contract(date_str, contract)
+    if df_info is None:
+        return contract, f'no_matching_depth_file ({contract})'
+    fsize, _ = df_info
+    if fsize < MIN_DEPTH_BYTES:
+        return contract, f'small_depth_file ({fsize}B, {contract})'
+    ticks_today = os.path.join(TICKS_DIR, f'{date_str}.parquet')
+    if not os.path.exists(ticks_today):
+        return contract, 'no_ticks_parquet'
+    meta_code = _tick_meta_code(date_str)
+    if meta_code != contract:
+        return contract, f'ticks_contract_mismatch (meta={meta_code}, front={contract})'
+    return contract, 'empty_or_no_ticks_in_span'
+
+
 def process_date(date_str: str, force: bool = False):
     """Process one date and write scratch/pull_stack/<date>.parquet. Returns status dict."""
     d = datetime.date.fromisoformat(date_str)
@@ -419,27 +514,35 @@ def process_date(date_str: str, force: bool = False):
     if os.path.exists(out_path) and not force:
         return {'date': date_str, 'status': 'cached'}
 
-    df_info = depth_file(date_str)
+    contract = get_front_contract(date_str)
+    if contract is None:
+        return {'date': date_str, 'status': 'skipped', 'reason': 'no_front_contract'}
+
+    df_info = depth_file_for_contract(date_str, contract)
     if df_info is None:
-        return {'date': date_str, 'status': 'skipped', 'reason': 'no_depth_file'}
+        return {'date': date_str, 'status': 'skipped', 'contract': contract, 'reason': f'no_matching_depth_file ({contract})'}
     fsize, fpath = df_info
     if fsize < MIN_DEPTH_BYTES:
-        return {'date': date_str, 'status': 'skipped', 'reason': f'small_depth_file ({fsize}B)'}
+        return {'date': date_str, 'status': 'skipped', 'contract': contract, 'reason': f'small_depth_file ({fsize}B, {contract})'}
 
     ticks_today = os.path.join(TICKS_DIR, f'{date_str}.parquet')
     if not os.path.exists(ticks_today):
-        return {'date': date_str, 'status': 'skipped', 'reason': 'no_ticks_parquet'}
+        return {'date': date_str, 'status': 'skipped', 'contract': contract, 'reason': 'no_ticks_parquet'}
+
+    meta_code = _tick_meta_code(date_str)
+    if meta_code != contract:
+        return {'date': date_str, 'status': 'skipped', 'contract': contract, 'reason': f'ticks_contract_mismatch (meta={meta_code}, front={contract})'}
 
     px_scale = detect_price_scale(fpath)
     mm = np.memmap(fpath, dtype=DEPTH_DTYPE, mode='r', offset=64)
     if len(mm) == 0:
-        return {'date': date_str, 'status': 'skipped', 'reason': 'empty_depth_file'}
+        return {'date': date_str, 'status': 'skipped', 'contract': contract, 'reason': 'empty_depth_file'}
 
     first_unix_us = int(mm['t'][0]) - EPOCH_DIFF_US
     last_unix_us = int(mm['t'][-1]) - EPOCH_DIFF_US
-    ticks_tuple = _load_ticks_for_depth_span(date_str, first_unix_us, last_unix_us)
+    ticks_tuple = _load_ticks_for_depth_span(date_str, contract, first_unix_us, last_unix_us)
     if ticks_tuple is None:
-        return {'date': date_str, 'status': 'skipped', 'reason': 'no_ticks_in_span'}
+        return {'date': date_str, 'status': 'skipped', 'contract': contract, 'reason': 'no_ticks_in_span'}
 
     tr_t, tr_tick, tr_size, tr_side = ticks_tuple
 
@@ -517,6 +620,7 @@ def process_date(date_str: str, force: bool = False):
     return {
         'date': date_str,
         'status': 'ok',
+        'contract': contract,
         'file': os.path.basename(fpath),
         'rth_valid': rth_valid,
         'rth_total': rth_total,
@@ -609,6 +713,113 @@ def run_book_validation():
         print(json.dumps(out))
 
 
+def _compute_inside_stats(df: pd.DataFrame, st: pd.DataFrame):
+    """Compute RTH and Globex close-inside-[best_bid-0.25, best_ask+0.25] shares."""
+    valid_df = df[df['valid']].copy()
+    m = valid_df.merge(st[['ts_min_us', 'close']], on='ts_min_us', how='inner')
+    m['inside'] = (m['close'] >= m['best_bid'] - INSIDE_TOL) & (m['close'] <= m['best_ask'] + INSIDE_TOL)
+    rth_m = m[m['is_rth']]
+    gbx_m = m[~m['is_rth']]
+    rth_n = int(len(rth_m))
+    gbx_n = int(len(gbx_m))
+    rth_share = float(rth_m['inside'].mean()) if rth_n > 0 else 0.0
+    gbx_share = float(gbx_m['inside'].mean()) if gbx_n > 0 else float('nan')
+    return rth_share, rth_n, gbx_share, gbx_n, rth_m
+
+
+def _explain_low_inside(df: pd.DataFrame, rth_m: pd.DataFrame, rth_share: float, rth_n: int):
+    """Build a concise diagnostic reason for RTH inside_share < 0.90."""
+    reasons = []
+    rth_all = df[df['is_rth']]
+    if rth_n == 0:
+        return 'no_valid_rth_minutes'
+    if rth_n < 380:
+        first_et = rth_m['et_dt'].iloc[0][-5:] if len(rth_m) else '?'
+        last_et = rth_m['et_dt'].iloc[-1][-5:] if len(rth_m) else '?'
+        reasons.append(f'partial_rth ({rth_n}/390 valid, {first_et}-{last_et})')
+    rth_gaps = int(rth_all['n_gaps'].sum()) if len(rth_all) else 0
+    if rth_gaps > 0:
+        reasons.append(f'rth_gaps={rth_gaps}')
+    spread_med = float((rth_m['best_ask'] - rth_m['best_bid']).median())
+    out = rth_m[~rth_m['inside']]
+    if len(out):
+        dist = np.minimum((out['close'] - out['best_ask']).abs(), (out['close'] - out['best_bid']).abs())
+        dist_med = float(dist.median())
+        reasons.append(f'med_spread={spread_med:.2f}pt, out_med_dist={dist_med:.2f}pt')
+    return '; '.join(reasons) if reasons else f'inside={rth_share:.3f}'
+
+
+def audit_and_build_manifest(start_date: str, end_date: str):
+    """Audit all dates in [start_date, end_date], exclude <0.80, write scratch/pull_stack/manifest.csv."""
+    st = _get_stitched()
+    d = datetime.date.fromisoformat(start_date)
+    end = datetime.date.fromisoformat(end_date)
+    rows = []
+    flagged = []
+    excluded = []
+
+    print(f'=== PER-DATE AUDIT ({start_date} .. {end_date}) ===')
+    print(f'{"Date":<12} {"Contract":<8} {"RTH_in":>7} {"RTH_N":>6} {"Gbx_in":>7} {"Gbx_N":>6} {"Status":<10} {"Note"}')
+
+    while d <= end:
+        ds = d.isoformat()
+        p = os.path.join(OUT_DIR, f'{ds}.parquet')
+        if os.path.exists(p):
+            df = pd.read_parquet(p)
+            contract = get_front_contract(ds) or _tick_meta_code(ds) or ''
+            rth_share, rth_n, gbx_share, gbx_n, rth_m = _compute_inside_stats(df, st)
+            if rth_n == 0 or rth_share < EXCLUDE_INSIDE_THRESH:
+                status = 'excluded'
+                reason = _explain_low_inside(df, rth_m, rth_share, rth_n)
+                os.remove(p)
+                excluded.append((ds, contract, rth_share, rth_n, reason))
+            elif rth_share < FLAG_INSIDE_THRESH:
+                status = 'ok'
+                reason = 'flagged_lt_0.90: ' + _explain_low_inside(df, rth_m, rth_share, rth_n)
+                flagged.append((ds, contract, rth_share, rth_n, reason))
+            else:
+                status = 'ok'
+                reason = ''
+            gbx_str = f'{gbx_share:7.3f}' if np.isfinite(gbx_share) else '    nan'
+            print(f'{ds:<12} {contract:<8} {rth_share:7.3f} {rth_n:6d} {gbx_str} {gbx_n:6d} {status:<10} {reason}')
+            rows.append({
+                'date': ds,
+                'contract': contract,
+                'inside_share': round(rth_share, 6),
+                'n_valid_minutes': rth_n,
+                'status': status,
+                'reason': reason,
+                'globex_inside_share': round(gbx_share, 6) if np.isfinite(gbx_share) else np.nan,
+                'globex_valid_minutes': gbx_n,
+            })
+        else:
+            if d.weekday() < 5:
+                contract, reason = _skip_reason(ds)
+                print(f'{ds:<12} {str(contract or ""):<8}     nan      0     nan      0 {"skipped":<10} {reason}')
+                rows.append({
+                    'date': ds,
+                    'contract': contract or '',
+                    'inside_share': np.nan,
+                    'n_valid_minutes': 0,
+                    'status': 'skipped',
+                    'reason': reason,
+                    'globex_inside_share': np.nan,
+                    'globex_valid_minutes': 0,
+                })
+        d += datetime.timedelta(days=1)
+
+    manifest_path = os.path.join(OUT_DIR, 'manifest.csv')
+    pd.DataFrame(rows).to_csv(manifest_path, index=False)
+    print(f'\nWrote manifest: {manifest_path} ({len(rows)} weekday/processed rows)')
+    print(f'Included (ok): {sum(1 for r in rows if r["status"] == "ok")}')
+    print(f'Flagged (<{FLAG_INSIDE_THRESH:.2f}): {len(flagged)}')
+    for item in flagged:
+        print('  FLAG:', item)
+    print(f'Excluded (<{EXCLUDE_INSIDE_THRESH:.2f}): {len(excluded)}')
+    for item in excluded:
+        print('  EXCL:', item)
+
+
 def run_summary(start_date: str, end_date: str):
     """Print coverage table and outcome-blind summaries (30-min ET buckets & ACT vs NQ volume)."""
     d = datetime.date.fromisoformat(start_date)
@@ -616,6 +827,12 @@ def run_summary(start_date: str, end_date: str):
     dfs = []
     skipped = []
     processed = 0
+    manifest_p = os.path.join(OUT_DIR, 'manifest.csv')
+    manifest_map = {}
+    if os.path.exists(manifest_p):
+        mdf = pd.read_csv(manifest_p)
+        manifest_map = {row['date']: row for _, row in mdf.iterrows()}
+
     while d <= end:
         ds = d.isoformat()
         p = os.path.join(OUT_DIR, f'{ds}.parquet')
@@ -624,15 +841,11 @@ def run_summary(start_date: str, end_date: str):
             dfs.append(df)
             processed += 1
         else:
-            df_info = depth_file(ds)
-            if df_info is None:
-                reason = 'no_depth_file'
-            elif df_info[0] < MIN_DEPTH_BYTES:
-                reason = f'small_depth_file ({df_info[0]}B)'
-            elif not os.path.exists(os.path.join(TICKS_DIR, f'{ds}.parquet')):
-                reason = 'no_ticks_parquet'
+            if ds in manifest_map:
+                row = manifest_map[ds]
+                reason = f'{row["status"]}: {row["reason"]}'
             else:
-                reason = 'not_run_or_empty'
+                _, reason = _skip_reason(ds)
             skipped.append((ds, reason))
         d += datetime.timedelta(days=1)
 
@@ -690,6 +903,7 @@ def main():
     ap.add_argument('--force', action='store_true')
     ap.add_argument('--unit-test', action='store_true')
     ap.add_argument('--validate-book', action='store_true')
+    ap.add_argument('--audit', action='store_true')
     ap.add_argument('--summary', action='store_true')
     args = ap.parse_args()
 
@@ -698,6 +912,9 @@ def main():
         return
     if args.validate_book:
         run_book_validation()
+        return
+    if args.audit:
+        audit_and_build_manifest(args.start_date, args.end_date)
         return
     if args.summary:
         run_summary(args.start_date, args.end_date)
