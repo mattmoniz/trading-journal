@@ -2833,6 +2833,16 @@ function brkCrosshairWire(canvas) {
 
 function moPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:6px 0 10px">' + t + '</div>'; }
 
+// Size-forecast accuracy at the hour the latest forecast was made (moveOutlook.js sizeAccuracy, register row 267). Absent until the server
+// restart that ships the field (cv-112): every caller tolerates null.
+function sizeAccText(A) {
+  if (!A || A.state !== 'OK' || !A.slot) return null;
+  const S = A.slot, rel = S.relVsRth;
+  const when = S.kind === 'RTH' ? S.key + ' half-hour' : 'overnight ' + S.key + ' ET block';
+  const vs = Math.abs(rel) < 0.02 ? 'about the RTH average' : Math.round(Math.abs(rel) * 100) + '% ' + (rel < 0 ? 'tighter' : 'looser') + ' than the RTH average';
+  return { when, factor: '×' + S.factor.toFixed(2), vs, rel, reached: S.reachedShare, n: S.n };
+}
+
 function openMoveModal(which) {
   const m = lastMove || {};
   const names = { t5: 'Next 2 hours: move-size forecast', odte: 'Today\'s range outlook', brk: 'Next 2 hours: break the high / low, or stay inside?' };
@@ -2868,6 +2878,8 @@ function openMoveModal(which) {
         html += mSection('Separate number: 2h size forecast');
         html += mRow('Expected high-to-low range, next 2 h', '~' + Math.round(L.pred_pts) + ' pts');
         html += moPara('A middle estimate of how big the next 2 hours\' range is, in either direction (it can be half up, half down). It is not tied to the Brk %, and the real range often comes in well above or below it.');
+        const SA = sizeAccText(m.sizeAccuracy);
+        if (SA) html += moPara('Made in the ' + SA.when + ', it has typically been off by about ' + SA.factor + ' (' + SA.vs + '). It is most accurate in the morning and loosens after noon (register row 267).');
       }
     } else if (Bk.reason === 'under 2 h left in this part') {
       html += big('Under 2 hours left in this ' + partName + ': no probability. The test only covered full 2-hour windows (the last 2 hours of RTH and of Globex are blank).');
@@ -2897,6 +2909,15 @@ function openMoveModal(which) {
         dr.forEach(d => { const pc = d.pct60 != null ? d.pct60 : d.pct; html += mRow(MO_ESC(d.label || d.feature || d.name), (pc != null ? Math.round(pc * 100) + 'th pct' + (pc >= 0.67 ? ' (high)' : pc <= 0.33 ? ' (low)' : '') : '—') + ' · ' + (typeof d.value === 'number' ? d.value.toFixed(3) : MO_ESC(d.value)), pc != null && pc >= 0.67 ? 'var(--amber)' : null); });
       }
     } else html += mRow('State', MO_ESC(t.reason || t.state || 'loading'));
+    const A = m.sizeAccuracy, SA = t.state === 'OK' ? sizeAccText(A) : null;   // a STALE forecast has no 'this hour'
+    if (A && A.state === 'OK') {
+      html += mSection('How close it usually comes at this hour');
+      if (SA) {
+        html += mRow('Typical miss, forecasts made in the ' + SA.when, SA.factor + ' (real range vs forecast, either way)', SA.rel < -0.02 ? '#38bdf8' : SA.rel > 0.05 ? 'var(--amber)' : null);
+        html += mRow('Versus the RTH average', SA.vs);
+      } else html += mRow('This hour', t.state === 'OK' ? 'no accuracy figure (' + MO_ESC(A.reason || 'no forecast slot') + ')' : 'no current forecast');
+      html += moPara('Forecasts made 10:00–11:59 came ' + Math.round(A.window.relTighter * 100) + '% closer to the real 2-hour range than the rest of RTH over ' + A.window.days.toLocaleString() + ' days of out-of-sample history (register row 267; best half-hour ' + MO_ESC(A.best.key) + ', worst ' + MO_ESC(A.worst.key) + '). Accuracy loosens every half-hour after noon. This is how close the size comes, not direction' + (SA ? '; the real range still came in above the forecast ' + Math.round(SA.reached * 100) + '% of the time here' : '') + '.');
+    }
     html += mSection('What it is');
     html += moPara('The T5 Move-Size Forecast predicts the high-to-low range of NQ over the next 120 minutes. It is re-made each time price moves about a tenth of the average daily range (roughly 25 times a session), using the same model and inputs as the research. The biggest inputs, by the model\'s own weighting, are how much price moved in the last 15 and 30 minutes, the time of the session, the usual move for this minute of the day, and the session\'s volatility so far. VIX is only a small input.');
     html += mSection('What our research shows');

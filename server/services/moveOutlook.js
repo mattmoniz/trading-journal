@@ -14,6 +14,9 @@
 //         range divided by its own prior-20-day average RTH range; today's expectation = the bucket's median ratio x today's 20-day
 //         average (rolling, nothing hand-typed: hr-003 / hr-019). Descriptive display of the row-163 effect (already confirmed, looks
 //         521 / 525); one zero-test ledger row records it (ref day_outlook_range_display_20261202). Cached per trading date.
+//   sizeAccuracy  how close the T5A forecast has historically come at the hour the latest one was made (register row 267, look 821 PASS:
+//         7.1% tighter when made 10:00-11:59, worse every half-hour after noon). Read from the frozen result file
+//         scratch/edge_plan/size_accuracy_liquidity.json (hr-019: no hand-typed number); NQ walk-forward out-of-sample forecasts 2019-2026, sealed year out.
 // GARCH (the VOL chip) is deliberately NOT here: tested, it does not reliably predict the next day's move (volatilityRegime.js header).
 // Cached 30 s with an in-flight promise (cv-044 / cv-097); every part fails soft with a reason.
 import fs from 'fs/promises';
@@ -26,6 +29,8 @@ import { getDayOutlook, computeDayFlag, ODTE_ORB_ORDERS } from './odteOrbOrders.
 const TTL_MS = 30 * 1000;
 const T5_STALE_MS = 5 * 60 * 1000;               // the scorer rewrites the file every minute; 5 missed minutes = STALE
 const T5_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'scratch', 'stat_model', 'v3', 'live', 'NQ_t5a_live.json');
+const ACC_PATH = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'scratch', 'edge_plan', 'size_accuracy_liquidity.json');
+let _acc = { mtime: 0, val: null };
 let _cache = null;
 let _cacheAt = 0;
 let _inflight = null;
@@ -110,6 +115,35 @@ async function dayRanges() {
   return val;
 }
 
+// Slot of an ET clock time "HH:MM": an RTH half-hour key ('09:30' .. '15:30') or a Globex 2-hour block key ('18-20' .. '08-09:30'), as in the file.
+function accuracySlot(hhmm) {
+  const [h, m] = hhmm.split(':').map(Number), t = h * 60 + m;
+  if (t >= 570 && t < 960) { const k = Math.floor(t / 30) * 30; return { kind: 'RTH', key: String(Math.floor(k / 60)).padStart(2, '0') + ':' + String(k % 60).padStart(2, '0') }; }
+  if (t >= 960 && t < 1080) return null;
+  if (t >= 480 && t < 570) return { kind: 'GLOBEX', key: '08-09:30' };
+  const h0 = Math.floor(h / 2) * 2;
+  return { kind: 'GLOBEX', key: String(h0).padStart(2, '0') + '-' + String(h0 + 2).padStart(2, '0') };
+}
+
+async function sizeAccuracy(t5) {
+  const st = await fs.stat(ACC_PATH);
+  if (st.mtimeMs !== _acc.mtime) _acc = { mtime: st.mtimeMs, val: JSON.parse(await fs.readFile(ACC_PATH, 'utf8')) };
+  const R = _acc.val.NQ, D = R.describe, T1 = R.T1;
+  const MIN_N = 200;                                                // 15:00 has 71 forecasts and 15:30 none (the 2-hour window crosses the close)
+  const rthKeys = Object.keys(D.rth_half_hours).filter((k) => D.rth_half_hours[k] && D.rth_half_hours[k].n >= MIN_N);
+  const rthN = rthKeys.reduce((a, k) => a + D.rth_half_hours[k].n, 0);
+  const rthMae = rthKeys.reduce((a, k) => a + D.rth_half_hours[k].n * D.rth_half_hours[k].mae, 0) / rthN;   // the RTH average, weighted by forecasts
+  const best = rthKeys.reduce((b, k) => (D.rth_half_hours[k].mae < D.rth_half_hours[b].mae ? k : b), rthKeys[0]);
+  const worst = rthKeys.reduce((b, k) => (D.rth_half_hours[k].mae > D.rth_half_hours[b].mae ? k : b), rthKeys[0]);
+  const base = { state: 'OK', lookId: _acc.val.look_id, rthMae, window: { from: '10:00', to: '11:59', relTighter: T1.rel_tighter, p: T1.p, days: T1.days },
+    best: { key: best, mae: D.rth_half_hours[best].mae }, worst: { key: worst, mae: D.rth_half_hours[worst].mae } };
+  const ts = t5 && t5.latest && t5.latest.decision_ts;
+  const slot = ts ? accuracySlot(String(ts).slice(11, 16)) : null;
+  const row = slot ? (slot.kind === 'RTH' ? D.rth_half_hours : D.globex_blocks)[slot.key] : null;
+  if (!row || row.n < MIN_N) return { ...base, slot: null, reason: slot ? 'too few past forecasts at this time' : 'no forecast slot' };
+  return { ...base, slot: { ...slot, n: row.n, mae: row.mae, factor: Math.exp(row.mae), relVsRth: row.mae / rthMae - 1, reachedShare: row.share_realized_ge_forecast } };
+}
+
 function safe(p, label) {
   return p.catch((e) => ({ state: 'ERROR', reason: `${label}: ${e.message}` }));
 }
@@ -119,7 +153,8 @@ export async function getMoveOutlook(now = Date.now()) {
   if (_inflight) return _inflight;
   const p = (async () => {
     const [t5, odte, next, ranges] = await Promise.all([safe(t5Live(now), 't5'), safe(getDayOutlook(), 'odte'), safe(odteNext(), 'odteNext'), safe(dayRanges(), 'dayRanges')]);
-    const out = { generatedAt: new Date(now).toISOString(), t5, odte, odteNext: next, dayRanges: ranges };
+    const acc = await safe(sizeAccuracy(t5), 'sizeAccuracy');
+    const out = { generatedAt: new Date(now).toISOString(), t5, odte, odteNext: next, dayRanges: ranges, sizeAccuracy: acc };
     _cache = out;
     _cacheAt = now;
     return out;
