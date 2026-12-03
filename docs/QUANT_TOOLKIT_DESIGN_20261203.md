@@ -317,3 +317,10 @@ Next: bucket evaluators (PROP pass odds as built; PERSONAL after the budget), th
 - Kit change: `validate._stationary_idx` takes an optional path `length` (default unchanged); test_validate 31 / 31 re-run PASS.
 - Not done (on purpose): no real rule has been scored; that starts with step 4's frozen prereg and its logged look.
 Next: step 4, the F1 trend prereg (PERSONAL primary; PROP read through the intraday evaluator only if a same-day form exists).
+
+## 20. STEP 4 IN PROGRESS 2026-12-03 11:52 ET: F1 trend prereg DRAFT v2 (docs/F1_TREND_PREREG_DRAFT_20261203.md), NOT frozen
+Library `scripts/quant/f1_trend.py` + `test_f1_trend.py` (21 / 21 synthetic checks PASS). The user asked for a Hydrogen critique first
+(J214, High; per-request exception to the Gemini pause): FREEZE AFTER EDITS, all 10 accepted after Claude re-checked the two decisive
+claims (expanding demean biased: -0.27 Sharpe on noise; domain-group look count 79 makes the deflated Sharpe gate undecidable). Primary =
+ensemble L {20, 60, 120, 250}, 3 equal-risk sleeves, pooled Screen + Confirm + Vault with two futility stops; synthetic power of the
+full rule 24 / 30 at a sleeve Sharpe of ~0.45, false passes 1 / 30 on noise and on drift. Waiting on the user's go to freeze.
