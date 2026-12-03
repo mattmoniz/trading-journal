@@ -93,7 +93,7 @@ fi
 # 9d. Row 258 / mining C5 forward SKIP arm (docs/SIZE_SKIP_FORWARD_PREREG_20261203.md; NO ORDERS): paper B0 book skipping fires whose
 #     fresh same-hour T5A forecast is top-tercile vs 20 day-matched random-skip twins; counts + verdict only (e-path hidden).
 #     Needs step 7's NQ_t5a_forecast.parquet. Exit status kept (no pipe before ||).
-if [ -f "scripts/stat_model/c5_skip_forward.py" ]; then
+if false && [ -f "scripts/stat_model/c5_skip_forward.py" ]; then   # C5 PARKED 2026-12-03 (user): off; re-enable only if unparked
   c5out=$(timeout 3600 $PY -W ignore scripts/stat_model/c5_skip_forward.py 2>&1) || echo "c5_skip_forward FAILED: $(echo "$c5out" | tail -1 | cut -c1-200)"
   echo "$c5out" | tail -1 | cut -c1-400
 fi

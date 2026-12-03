@@ -1,7 +1,7 @@
 # C5 forward skip arm: skip fires when the fresh 2-hour forecast is unusually big for that hour. Pre-registration (row 258, mining C5)
 
-Status: DRAFT, HELD FOR THE USER 2026-12-03 03:35 ET (design numbers, section 8: the rule removes ~96% of the book's profit in the
-design window and the forward test would need ~2-3.5 years; decision `c5_forward_freeze_or_park_20261203`). NOT frozen, nothing scored.
+Status: PARKED 2026-12-03 ~06:40 ET by the user (option A2 on decision `c5_forward_freeze_or_park_20261203`): the skip calms the book but
+removes ~96% of B0's window profit and a forward verdict would take ~2-3.5 years (section 8). Never frozen, nothing scored. Built pieces kept.
 (Claude; Gemini paused by the user 12-03 02:15, so the design critique is Claude's own, section 9.)
 Family: `size_skip_forward_20261203`. Registry: `c5_size_forecast_risk` (cohort 2027-Q1, class B, weight 1). Slot: the 8th forward
 slot (user chose option A, 2026-12-03 ~02:45 ET, decision `free_forward_slot_choice_20261203b`). Supersedes the history design in
