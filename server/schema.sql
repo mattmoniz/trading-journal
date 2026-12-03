@@ -20050,4 +20050,70 @@ ALTER TABLE ONLY public.vol_clock_shadow_events
 -- PostgreSQL database dump complete
 --
 
+-- =============================================================================
+-- PENDING MIGRATION (J204, 2026-12-03): scripts/migrations/create_mining_candidates_20261203.sql
+-- Claude will regenerate server/schema.sql via pg_dump after applying to live DB.
+-- =============================================================================
+
+CREATE TABLE IF NOT EXISTS public.mining_candidates (
+  id              SERIAL PRIMARY KEY,
+  slug            TEXT NOT NULL UNIQUE,
+  cohort          TEXT NOT NULL,
+  prior_class     CHAR(1) NOT NULL,
+  weight          NUMERIC NOT NULL,
+  family          TEXT NOT NULL,
+  hypothesis      TEXT NOT NULL,
+  sign            TEXT NOT NULL,
+  target          TEXT NOT NULL,
+  frozen_exit     JSONB,
+  payoff_shape    VARCHAR(24) NOT NULL DEFAULT 'left',
+  sessions        VARCHAR(10) NOT NULL,
+  roots           TEXT[] NOT NULL DEFAULT '{}',
+  mde_usd         NUMERIC NOT NULL,
+  n_max_sessions  INTEGER NOT NULL,
+  stage           VARCHAR(20) NOT NULL DEFAULT 'INTAKE',
+  freeze_hash     TEXT,
+  look_id         INTEGER,
+  claim_slug      TEXT,
+  kill_rule       TEXT NOT NULL,
+  next_step_tree  JSONB,
+  created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at      TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  CONSTRAINT chk_mining_candidates_prior_class CHECK (prior_class IN ('A', 'B', 'C')),
+  CONSTRAINT chk_mining_candidates_weight CHECK (weight > 0),
+  CONSTRAINT chk_mining_candidates_payoff_shape CHECK (payoff_shape IN ('symmetric_or_right', 'left')),
+  CONSTRAINT chk_mining_candidates_sessions CHECK (sessions IN ('RTH', 'GLOBEX', 'BOTH')),
+  CONSTRAINT chk_mining_candidates_mde_usd CHECK (mde_usd > 0),
+  CONSTRAINT chk_mining_candidates_n_max CHECK (n_max_sessions > 0),
+  CONSTRAINT chk_mining_candidates_stage CHECK (
+    stage IN ('INTAKE', 'DRY_OK', 'FROZEN', 'SCREEN', 'FORWARD', 'VERDICT_PASSED', 'PARKED', 'RETIRED')
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_mining_candidates_stage
+  ON public.mining_candidates (stage);
+
+CREATE INDEX IF NOT EXISTS idx_mining_candidates_cohort_stage
+  ON public.mining_candidates (cohort, stage);
+
+CREATE TABLE IF NOT EXISTS public.mining_candidate_history (
+  id            SERIAL PRIMARY KEY,
+  candidate_id  INTEGER NOT NULL REFERENCES public.mining_candidates(id) ON DELETE RESTRICT,
+  from_stage    VARCHAR(20),
+  to_stage      VARCHAR(20) NOT NULL,
+  at            TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  by            TEXT NOT NULL,
+  note          TEXT,
+  CONSTRAINT chk_mining_history_from_stage CHECK (
+    from_stage IS NULL OR from_stage IN ('INTAKE', 'DRY_OK', 'FROZEN', 'SCREEN', 'FORWARD', 'VERDICT_PASSED', 'PARKED', 'RETIRED')
+  ),
+  CONSTRAINT chk_mining_history_to_stage CHECK (
+    to_stage IN ('INTAKE', 'DRY_OK', 'FROZEN', 'SCREEN', 'FORWARD', 'VERDICT_PASSED', 'PARKED', 'RETIRED')
+  )
+);
+
+CREATE INDEX IF NOT EXISTS idx_mining_candidate_history_cid
+  ON public.mining_candidate_history (candidate_id, at);
+
+
 

@@ -664,6 +664,7 @@
       <div id="models-lineup" style="margin-bottom:10px;"></div>
       <div id="models-onoff" style="margin-bottom:10px;"></div>
       <div id="models-sft" style="margin-bottom:10px;"></div>
+      <div id="models-edgesearch" style="margin-bottom:10px;"></div>
     </div>
 
     <div id="models-sub-tournament" style="display:none">
@@ -5915,6 +5916,75 @@ function renderModelsGlance(d) {
     + '<button type="button" class="glance-chip" onclick="setModelsSubTab(\'tournament\')"><span class="glance-dot" style="background:#a78bfa"></span><span>Tournament (' + chals + ' chals)</span></button>';
 }
 
+function edgeSearchBox(d) {
+  const es = d && d.learning && d.learning.edgeSearch;
+  if (!es) {
+    return monBox('es-box', 'Edge search', '<div style="font-size:12px;color:#f59e0b">learning_monitor.json has no edge-search data yet (fills at next build).</div>', {
+      badge: 'Counts only',
+      badgeColor: '#3b82f6',
+    });
+  }
+  const slots = es.slots || {};
+  const used = slots.used ?? 0;
+  const cap = slots.cap ?? 8;
+  const free = slots.free ?? Math.max(0, cap - used);
+  const overCap = slots.over_cap ?? Math.max(0, used - cap);
+  const tone = overCap > 0 ? '#f59e0b' : free > 0 ? '#22c55e' : '#3b82f6';
+  const stages = es.stages || {};
+  const stageLabels = [
+    ['INTAKE', 'Intake'], ['DRY_OK', 'Dry OK'], ['FROZEN', 'Frozen'], ['SCREEN', 'Screen'],
+    ['FORWARD', 'Forward'], ['VERDICT_PASSED', 'Passed'], ['PARKED', 'Parked'], ['RETIRED', 'Retired'],
+  ];
+  let html = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">'
+    + monPill('Slots: ' + used + '/' + cap, tone);
+  for (const [k, lbl] of stageLabels) {
+    const n = stages[k] ?? 0;
+    html += monPill(lbl + ': ' + n, n > 0 ? '#3b82f6' : '#64748b');
+  }
+  if (es.tableReady === false) html += monPill('Registry pending', '#f59e0b');
+  html += '</div>';
+
+  const reads = Array.isArray(es.nextReads) ? es.nextReads : [];
+  html += '<div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:6px 10px;margin-bottom:8px">'
+    + '<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Next read dates</div>';
+  if (reads.length === 0) {
+    html += '<div style="font-size:12px;color:var(--muted)">No upcoming scheduled reads.</div>';
+  } else {
+    for (const r of reads.slice(0, 6)) {
+      html += '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px">'
+        + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + monEsc(r.label || r.source || 'Scheduled read') + '</span>'
+        + '<span style="color:#60a5fa;font-weight:700;flex-shrink:0">' + monEsc(r.date || '--') + '</span></div>';
+    }
+  }
+  html += '</div>';
+
+  const tree = es.nextStepTree || {};
+  html += '<div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.45">'
+    + '<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Next-step rule</div>'
+    + '<div><strong style="color:#22c55e">Confirm:</strong> ' + monEsc(tree.confirm || '--') + '</div>'
+    + '<div><strong style="color:#f59e0b">Fail:</strong> ' + monEsc(tree.fail || '--') + '</div>'
+    + '<div><strong style="color:#38bdf8">Continue:</strong> ' + monEsc(tree.continue || '--') + '</div>'
+    + '</div>';
+
+  const arms = Array.isArray(slots.arms) ? slots.arms : [];
+  if (arms.length > 0) {
+    html += '<details style="margin-top:8px"><summary style="font-size:12px;color:#60a5fa;cursor:pointer">Active forward arms (' + arms.length + ')</summary>'
+      + '<div style="display:flex;flex-direction:column;gap:3px;margin-top:5px">';
+    for (const a of arms) {
+      html += '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5">'
+        + '<span>' + monEsc(a.name || a.id || '') + '</span>'
+        + '<span style="color:var(--muted);flex-shrink:0">' + monEsc(a.status || 'ACTIVE') + (a.next_read_date ? ' · ' + monEsc(a.next_read_date) : '') + '</span></div>';
+    }
+    html += '</div></details>';
+  }
+
+  return monBox('es-box', 'Edge search', html, {
+    status: used + '/' + cap + ' slots',
+    badge: overCap > 0 ? (overCap + ' over cap') : (free + ' free'),
+    badgeColor: tone,
+  });
+}
+
 function renderModelsUnified(d) {
   renderModelsErrorBanner();
   renderModelsGlance(d);
@@ -5927,6 +5997,8 @@ function renderModelsUnified(d) {
   if (ooEl) ooEl.innerHTML = d ? onoffShadowBox(d) : '';
   const sftEl = $('models-sft');
   if (sftEl) sftEl.innerHTML = d ? simForwardBox(d) : '';
+  const esEl = $('models-edgesearch');
+  if (esEl) esEl.innerHTML = d ? edgeSearchBox(d) : '';
   const tournEl = $('models-tournament');
   if (tournEl) {
     tournEl.innerHTML = d ? tournamentBoardBox(d) : '';
@@ -6093,6 +6165,75 @@ function renderSetupSituations(d) {
     + ctrl + list
     + '<div style="font-size:11px;color:var(--dim);margin-top:8px">' + monEsc(ss.note || '') + '</div></div>';
 }
+function edgeSearchBox(d) {
+  const es = d && d.learning && d.learning.edgeSearch;
+  if (!es) {
+    return monBox('es-box', 'Edge search', '<div style="font-size:12px;color:#f59e0b">learning_monitor.json has no edge-search data yet (fills at next build).</div>', {
+      badge: 'Counts only',
+      badgeColor: '#3b82f6',
+    });
+  }
+  const slots = es.slots || {};
+  const used = slots.used ?? 0;
+  const cap = slots.cap ?? 8;
+  const free = slots.free ?? Math.max(0, cap - used);
+  const overCap = slots.over_cap ?? Math.max(0, used - cap);
+  const tone = overCap > 0 ? '#f59e0b' : free > 0 ? '#22c55e' : '#3b82f6';
+  const stages = es.stages || {};
+  const stageLabels = [
+    ['INTAKE', 'Intake'], ['DRY_OK', 'Dry OK'], ['FROZEN', 'Frozen'], ['SCREEN', 'Screen'],
+    ['FORWARD', 'Forward'], ['VERDICT_PASSED', 'Passed'], ['PARKED', 'Parked'], ['RETIRED', 'Retired'],
+  ];
+  let html = '<div style="display:flex;flex-wrap:wrap;gap:5px;margin-bottom:8px">'
+    + monPill('Slots: ' + used + '/' + cap, tone);
+  for (const [k, lbl] of stageLabels) {
+    const n = stages[k] ?? 0;
+    html += monPill(lbl + ': ' + n, n > 0 ? '#3b82f6' : '#64748b');
+  }
+  if (es.tableReady === false) html += monPill('Registry pending', '#f59e0b');
+  html += '</div>';
+
+  const reads = Array.isArray(es.nextReads) ? es.nextReads : [];
+  html += '<div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:6px 10px;margin-bottom:8px">'
+    + '<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Next read dates</div>';
+  if (reads.length === 0) {
+    html += '<div style="font-size:12px;color:var(--muted)">No upcoming scheduled reads.</div>';
+  } else {
+    for (const r of reads.slice(0, 6)) {
+      html += '<div style="display:flex;justify-content:space-between;gap:8px;font-size:12px">'
+        + '<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + monEsc(r.label || r.source || 'Scheduled read') + '</span>'
+        + '<span style="color:#60a5fa;font-weight:700;flex-shrink:0">' + monEsc(r.date || '--') + '</span></div>';
+    }
+  }
+  html += '</div>';
+
+  const tree = es.nextStepTree || {};
+  html += '<div style="background:rgba(15,23,42,0.55);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:6px 10px;font-size:12px;line-height:1.45">'
+    + '<div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:0.04em;margin-bottom:4px">Next-step rule</div>'
+    + '<div><strong style="color:#22c55e">Confirm:</strong> ' + monEsc(tree.confirm || '--') + '</div>'
+    + '<div><strong style="color:#f59e0b">Fail:</strong> ' + monEsc(tree.fail || '--') + '</div>'
+    + '<div><strong style="color:#38bdf8">Continue:</strong> ' + monEsc(tree.continue || '--') + '</div>'
+    + '</div>';
+
+  const arms = Array.isArray(slots.arms) ? slots.arms : [];
+  if (arms.length > 0) {
+    html += '<details style="margin-top:8px"><summary style="font-size:12px;color:#60a5fa;cursor:pointer">Active forward arms (' + arms.length + ')</summary>'
+      + '<div style="display:flex;flex-direction:column;gap:3px;margin-top:5px">';
+    for (const a of arms) {
+      html += '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11.5">'
+        + '<span>' + monEsc(a.name || a.id || '') + '</span>'
+        + '<span style="color:var(--muted);flex-shrink:0">' + monEsc(a.status || 'ACTIVE') + (a.next_read_date ? ' · ' + monEsc(a.next_read_date) : '') + '</span></div>';
+    }
+    html += '</div></details>';
+  }
+
+  return monBox('es-box', 'Edge search', html, {
+    status: used + '/' + cap + ' slots',
+    badge: overCap > 0 ? (overCap + ' over cap') : (free + ' free'),
+    badgeColor: tone,
+  });
+}
+
 function renderModelsUnified(d) {
   renderModelsErrorBanner();
   renderModelsGlance(d);
@@ -6105,6 +6246,8 @@ function renderModelsUnified(d) {
   if (ooEl) ooEl.innerHTML = d ? onoffShadowBox(d) : '';
   const sftEl = $('models-sft');
   if (sftEl) sftEl.innerHTML = d ? simForwardBox(d) : '';
+  const esEl = $('models-edgesearch');
+  if (esEl) esEl.innerHTML = d ? edgeSearchBox(d) : '';
   const tournEl = $('models-tournament');
   if (tournEl) {
     tournEl.innerHTML = d ? tournamentBoardBox(d) : '';
