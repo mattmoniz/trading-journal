@@ -45,7 +45,7 @@ Break rate and median realized/forecast range for JUMP / DROP / other; RTH share
 - 14:47 ET: FROZEN on the user's "Go" after the 2/2 selftest and outcome-blind counts. No outcome read before the freeze.
 
 ## 8. Result (post-freeze; nothing above was changed)
-- Look 822 (14:48), \`scratch/edge_plan/brk_swing.json\`. NOT SHOWN: 0 of 4 tests pass. Walk-forward counts: NQ JUMP 146, DROP 705 (ES 121 / 640).
+- Look 822 (14:48), `scratch/edge_plan/brk_swing.json`. NOT SHOWN: 0 of 4 tests pass. Walk-forward counts: NQ JUMP 146, DROP 705 (ES 121 / 640).
 - Size after a JUMP: +7.2% vs same-p readings (two-sided p 0.045, Holm 0.13); ES +6.5% (p 0.09). Too few jumps to decide; same sign on both.
 - Size after a DROP: -4.3% (p 0.003, Holm 0.011) but under the pre-set 5% floor; ES -2.7% (p 0.10).
 - Break rate after a JUMP: -0.9 points (Holm 0.61); ES +1.8. Nothing.
