@@ -90,6 +90,13 @@ if [ -f "scripts/breadth_forward/breadth_forward.mjs" ]; then
   timeout 1800 node --max-old-space-size=4096 scripts/breadth_forward/breadth_forward.mjs 2>&1 | tail -2 | cut -c1-300 || echo "breadth_forward FAILED"
   timeout 900 $PY -W ignore scripts/stat_model/next_tests/breadth_t3_forward.py | cut -c1-300 || echo "breadth_t3_forward FAILED"
 fi
+# 9d. Row 258 / mining C5 forward SKIP arm (docs/SIZE_SKIP_FORWARD_PREREG_20261203.md; NO ORDERS): paper B0 book skipping fires whose
+#     fresh same-hour T5A forecast is top-tercile vs 20 day-matched random-skip twins; counts + verdict only (e-path hidden).
+#     Needs step 7's NQ_t5a_forecast.parquet. Exit status kept (no pipe before ||).
+if [ -f "scripts/stat_model/c5_skip_forward.py" ]; then
+  c5out=$(timeout 3600 $PY -W ignore scripts/stat_model/c5_skip_forward.py 2>&1) || echo "c5_skip_forward FAILED: $(echo "$c5out" | tail -1 | cut -c1-200)"
+  echo "$c5out" | tail -1 | cut -c1-400
+fi
 # 10. republish the card so steps 6-9 counts show tonight (results_page reads their summaries)
 timeout 600 $PY scripts/stat_model/results_page.py --publish | tail -1 || echo "card republish FAILED"
 echo "=== done $(date '+%T')"
