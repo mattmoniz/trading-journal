@@ -1,4 +1,4 @@
-# After a high-Brk break, does a drift reading pick the breaks that follow through? Prereg FROZEN (2026-12-03 16:57 ET)
+# After a high-Brk break, does a drift reading pick the breaks that follow through? Prereg FROZEN (2026-12-03 16:56 ET)
 
 Family `brk_follow_20261203`, register row 270. Row 269 (look 823) found that after a Brk >= 95% reading, a stop entry at the broken edge is a
 coin flip on follow-through (NQ +0.32 pts net, half end back inside). The user pasted Gemini's direction ideas (first-passage drift, order-flow
@@ -51,5 +51,19 @@ separate anything (the aligned group is nearly all trades). The test is now on S
 4. Two readings, Holm m = 2; the thirds use only earlier cutoffs, so no future distribution leaks in.
 
 ## 7. Change log
-- 16:57 ET: FROZEN on the user's "Go on the follow through" after the 4/4 selftest, the outcome-blind counts (which changed the sign split to
+- 16:56 ET (commit f784ae7f; first typed as 16:57): FROZEN on the user's "Go on the follow through" after the 4/4 selftest, the outcome-blind counts (which changed the sign split to
   strength thirds) and a smoke test of the result code on fake data. No outcome read before the freeze.
+
+## 8. Result (post-freeze; nothing above was changed except the freeze time typo, 16:57 -> 16:56 per `date` / the commit)
+- Look 824, `scratch/edge_plan/brk_follow.json`. NOT SHOWN: 0 of 2 pass (Holm 1.0 both: both point the wrong way or nowhere).
+- D1 order flow, NQ (3,661 scored): top third -0.0047 ADR20 (-1.7 pts, 43.9% winners), middle +0.0016, bottom +0.0066 (+1.7 pts); diff -0.011.
+  This is composition, not a reversal: the top third is 94% Globex (thin overnight volume gives big imbalance shares), and Globex breaks follow
+  through worse than RTH ones. Inside RTH: top +0.0088 vs bottom +0.0099; inside Globex: -0.0056 vs -0.0063. No difference within either part.
+  ES diff -0.0025.
+- D2 first-passage drift, NQ (3,544 scored): top -0.0008, middle +0.0026, bottom +0.0018; diff -0.0027. ES +0.0034 (all thirds negative).
+- Sign split (reported): NQ D1 aligned +0.0011 vs opposed +0.0023 (813 opposed); D2 aligned +0.0027 vs opposed -0.0173 (397 opposed).
+- Lead only: D2's top third inside NQ RTH +0.0097 ADR20 (+3.2 pts net, 50.2% winners, n 636) vs bottom +0.0007; ES RTH top -0.0081 vs bottom
+  -0.0126 (same order, still a loss). Under the floor, post-hoc split, ES does not pay: not a finding.
+- Plain terms: how hard price was pushing (order flow or price drift) before a high Brk tells you nothing about whether the break carries on.
+  Gemini's drift formulas add nothing here either. PARKED; second null on "does a high-Brk break carry on" (row 269 first). Row 269's MDE
+  (~0.006 ADR20) meets co-025; this test's (~0.014 D1 / ~0.017 D2) is borderline, so retirement is left to the user.

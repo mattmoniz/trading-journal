@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-334 documents · 765 looks since 2026-10-25 · 1739 claims since 2026-10-25
+334 documents · 766 looks since 2026-10-25 · 1740 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1744,9 +1744,10 @@ ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 
 - Claims: none recorded against this doc
 
 ## BRK_FOLLOW_PREREG_20261203
-After a high-Brk break, does a drift reading pick the breaks that follow through? Prereg FROZEN (2026-12-03 16:57 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+After a high-Brk break, does a drift reading pick the breaks that follow through? Prereg FROZEN (2026-12-03 16:56 ET)
+- Looks (1): #824 brk_follow_20261203 (EXPLORE, 2 tests, 2026-12-03)
+- Claims (1):
+  - `brk_follow_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Among row 269's high-Brk break trades (stop entry at the broken edge after a Brk >= 95% reading, ~60-min hold, net), a drift reading taken before the Brk reading does NOT pick the breaks that follow through (look 824; Holm m = 2; 
 
 ## BRK_RUN_PREREG_20261203
 After a high Brk, does price RUN past the edge? Prereg FROZEN (2026-12-03 16:31 ET)
