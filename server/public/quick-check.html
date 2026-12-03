@@ -2661,7 +2661,8 @@ function moveChips(m) {
 // background"). Break readings = the live T5A file's events (every forecast point this session, each with its break chance, served in
 // /api/market/pulse .moveOutlook.t5.events); NQ 1-minute bars = /api/setups/vacuum-chart (today's session from 18:00, already on the
 // tunnel allowlist). Display only. Each reading is drawn as a step that holds until the next reading.
-let brkBars = null, brkBarsAt = 0, brkView = null;   // brkView: 'all' (default: Globex from 18:00 + RTH; user 2026-12-03 'it should include globex') | 'rth'
+let brkBars = null, brkBarsAt = 0, brkView = null, brkXS = null;   // brkXS: the last drawn chart (base image + scales) for the crosshair
+const brkClock = (sm) => { const cm = ((Math.round(sm) + 1080) % 1440 + 1440) % 1440; return String(Math.floor(cm / 60)).padStart(2, '0') + ':' + String(cm % 60).padStart(2, '0'); };   // brkView: 'all' (default: Globex from 18:00 + RTH; user 2026-12-03 'it should include globex') | 'rth'
 async function loadBrkChart() {
   const note = $('brk-chart-note');
   try {
@@ -2687,7 +2688,7 @@ function drawBrkChart(d, t5) {
   if (tg) {
     const btn = (v, lbl, dis) => '<button ' + (dis ? 'disabled title="RTH has not started yet" ' : '') + 'onclick="brkView=\'' + v + '\';drawBrkChart(brkBars,(lastMove&&lastMove.t5)||{})" style="font-size:12px;padding:3px 9px;border-radius:6px;border:1px solid '
       + (view === v ? '#a5b4fc;background:rgba(165,180,252,0.15);color:#e2e8f0' : '#334155;background:transparent;color:#94a3b8') + (dis ? ';opacity:0.45' : '') + '">' + lbl + '</button>';
-    tg.innerHTML = btn('all', 'Globex + RTH (18:00 on)', false) + btn('rth', 'RTH only (09:30 on)', !rthStarted);
+    tg.innerHTML = btn('all', 'Globex + RTH', false) + btn('rth', 'RTH only', !rthStarted);
   }
   const S0 = view === 'rth' && rthStarted ? 930 : 0;
   const bars = allBars.filter(b => b.m >= S0);
@@ -2715,15 +2716,16 @@ function drawBrkChart(d, t5) {
     ctx.fillStyle = '#94a3b8'; ctx.textAlign = 'left'; ctx.fillText(Math.round(hi - (span * i) / 4).toLocaleString('en-US'), w - padR + 4, y);
   }
   ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-  let lastX = -1e9;
-  const ticks = S0 >= 900 ? [930, 990, 1050, 1110, 1170, 1230, 1290, 1320] : [0, 180, 360, 540, 720, 930, 1050, 1170, 1320];
-  for (const sm of ticks) {
-    if (sm > S1 || sm < S0) continue;
-    const cm = (sm + 1080) % 1440, x = X(sm);
-    if (x - lastX < 40) continue;   // no overlapping labels on a phone
-    lastX = x;
-    ctx.fillStyle = sm === 930 ? '#cbd5e1' : '#94a3b8';
-    ctx.fillText(String(Math.floor(cm / 60)).padStart(2, '0') + ':' + String(cm % 60).padStart(2, '0'), x, padT + ph + 4);
+  // Evenly spaced clock ticks: the smallest step (30 min .. 6 h, all divide 24 h) whose labels fit the width with room to spare (user
+  // 2026-12-03: the 09:30 / 11:30 / 13:30 labels were congested). 09:30 is marked on its dashed line ('RTH'), not as an extra tick.
+  const lblW = ctx.measureText('00:00').width + 18, maxTicks = Math.max(2, Math.floor(pw / lblW));
+  const step = [30, 60, 120, 180, 240, 360].find(st => (S1 - S0) / st <= maxTicks) || 360;
+  ctx.fillStyle = '#94a3b8';
+  for (let sm = Math.ceil((S0 + 1080) / step) * step - 1080; sm <= S1; sm += step) {
+    if (sm < S0) continue;
+    const x = X(sm);
+    if (x - lblW / 2 < 2 || x + lblW / 2 > w - 2) continue;   // the bottom row is free under both side axes
+    ctx.fillText(brkClock(sm), x, padT + ph + 4);
   }
   // NQ in the background: faint area + line, and each part's running high / low (Globex from 18:00, RTH from 09:30), the edges a break means
   ctx.beginPath(); bars.forEach((b, i) => { const x = X(b.m), y = YP(b.c); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
@@ -2739,7 +2741,10 @@ function drawBrkChart(d, t5) {
     for (const pts of [hs, ls]) { ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); }
   }
   ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(245,158,11,0.5)';
-  if (S1 > 930) { ctx.beginPath(); ctx.moveTo(X(930), padT); ctx.lineTo(X(930), padT + ph); ctx.stroke(); }
+  if (S1 > 930) {
+    ctx.beginPath(); ctx.moveTo(X(930), padT); ctx.lineTo(X(930), padT + ph); ctx.stroke();
+    if (S0 < 930) { ctx.fillStyle = 'rgba(245,158,11,0.85)'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillText('RTH', X(930) + 3, padT + ph - 2); }
+  }
   // usual break rate (dashed grey step) and the break chance (step; amber = above usual, blue = below)
   const until = (i) => i + 1 < ev.length ? ev[i + 1].m : nowM;
   ctx.setLineDash([4, 3]); ctx.strokeStyle = 'rgba(148,163,184,0.75)'; ctx.lineWidth = 1;
@@ -2756,6 +2761,9 @@ function drawBrkChart(d, t5) {
     ctx.fillStyle = col; ctx.beginPath(); ctx.arc(X(e.m), y, 2.4, 0, 2 * Math.PI); ctx.fill();
   });
   ctx.lineWidth = 1;
+  brkXS = { img: ctx.getImageData(0, 0, canvas.width, canvas.height), X, YB, YP, bars, ev, until, padL, padT, pw, ph, S0, S1, nowM };
+  brkCrosshairWire(canvas);
+  brkReadout(null);
   if (note) {
     const blank = ev.length - shown;
     note.innerHTML = '<span style="color:#f59e0b">━</span> break chance above usual &nbsp; <span style="color:#38bdf8">━</span> below usual &nbsp; '
@@ -2764,6 +2772,63 @@ function drawBrkChart(d, t5) {
       + (blank ? ', ' + blank + ' blank (under 2 h left in that part)' : '')
       + (sameDay ? '' : '. No break readings shown: the forecast file is for ' + MO_ESC(t5.trade_date || 'another day') + ', the bars for ' + MO_ESC(day) + '.');
   }
+}
+
+// Crosshair (user 2026-12-03 'add a crosshair with the brk figure'): touch / drag (or mouse) on the chart -> a vertical line at that minute,
+// a horizontal line at the break chance in effect then, dots on it and on NQ, and the readout line above the chart. It stays where the finger
+// lifted; the readout falls back to the latest reading when nothing is selected.
+function brkReading(m) {
+  const S = brkXS; if (!S) return null;
+  let k = -1; for (let i = 0; i < S.ev.length; i++) { if (S.ev[i].m <= m) k = i; else break; }
+  return k < 0 ? null : { e: S.ev[k], until: S.until(k) };
+}
+function brkReadout(m) {
+  const el = $('brk-xhair'), S = brkXS; if (!el || !S) return;
+  const pc = (x) => Math.round(x * 100) + '%';
+  const fmt = (r, t) => {
+    if (!r) return 'no reading yet at ' + t;
+    const b = r.e.b;
+    if (b.p == null) return t + ': no break chance (under 2 h left in that part; reading made ' + brkClock(r.e.m) + ')';
+    const col = b.base != null && b.p >= b.base ? '#f59e0b' : '#38bdf8';
+    return 'Brk <b style="color:' + col + '">' + pc(b.p) + '</b>' + (b.base != null ? ' (usual ' + pc(b.base) + ')' : '') + ' · reading made ' + brkClock(r.e.m);
+  };
+  if (m == null) {
+    const last = S.ev.length ? { e: S.ev[S.ev.length - 1] } : null;
+    el.innerHTML = '<span style="color:#94a3b8">Touch the chart to read any time. Latest:</span> ' + fmt(last, '');
+    return;
+  }
+  let bi = 0, lo = 0, hi = S.bars.length - 1;
+  while (lo <= hi) { const mid = (lo + hi) >> 1; if (S.bars[mid].m <= m) { bi = mid; lo = mid + 1; } else hi = mid - 1; }
+  const bar = S.bars[bi];
+  el.innerHTML = '<b>' + brkClock(m) + '</b> · ' + fmt(brkReading(m), brkClock(m)) + ' · NQ <b>' + Math.round(bar.c).toLocaleString('en-US') + '</b>';
+}
+function brkCrosshairAt(canvas, clientX) {
+  const S = brkXS; if (!S) return;
+  const r = canvas.getBoundingClientRect(), x = Math.max(S.padL, Math.min(S.padL + S.pw, clientX - r.left));
+  const m = Math.min(S.nowM, S.S0 + ((x - S.padL) / S.pw) * (S.S1 - S.S0));
+  const ctx = canvas.getContext('2d'); ctx.putImageData(S.img, 0, 0);   // device pixels, ignores the dpr scale
+  const xm = S.X(m);
+  ctx.setLineDash([3, 3]); ctx.strokeStyle = 'rgba(226,232,240,0.75)'; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(xm, S.padT); ctx.lineTo(xm, S.padT + S.ph); ctx.stroke();
+  const rd = brkReading(m);
+  if (rd && rd.e.b.p != null) {
+    const y = S.YB(rd.e.b.p), col = rd.e.b.base != null && rd.e.b.p >= rd.e.b.base ? '#f59e0b' : '#38bdf8';
+    ctx.beginPath(); ctx.moveTo(S.padL, y); ctx.lineTo(S.padL + S.pw, y); ctx.stroke();
+    ctx.setLineDash([]); ctx.fillStyle = col; ctx.beginPath(); ctx.arc(xm, y, 4, 0, 2 * Math.PI); ctx.fill();
+  }
+  ctx.setLineDash([]);
+  let bi = 0; for (let i = 0; i < S.bars.length; i++) { if (S.bars[i].m <= m) bi = i; else break; }
+  ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(xm, S.YP(S.bars[bi].c), 3, 0, 2 * Math.PI); ctx.fill();
+  brkReadout(m);
+}
+function brkCrosshairWire(canvas) {
+  if (canvas.dataset.xh) return;   // a new modal makes a new canvas; a redraw (toggle) keeps the listeners
+  canvas.dataset.xh = '1';
+  const onTouch = (e) => { if (e.touches && e.touches[0]) { e.preventDefault(); brkCrosshairAt(canvas, e.touches[0].clientX); } };
+  canvas.addEventListener('touchstart', onTouch, { passive: false });
+  canvas.addEventListener('touchmove', onTouch, { passive: false });
+  canvas.addEventListener('mousemove', (e) => brkCrosshairAt(canvas, e.clientX));
+  canvas.addEventListener('mouseleave', () => { if (brkXS) { canvas.getContext('2d').putImageData(brkXS.img, 0, 0); brkReadout(null); } });
 }
 
 function moPara(t) { return '<div style="font-size:13px;line-height:1.55;color:#cbd5e1;margin:6px 0 10px">' + t + '</div>'; }
@@ -2800,7 +2865,7 @@ function openMoveModal(which) {
       html += big('Under 2 hours left in this ' + partName + ': no probability. The test only covered full 2-hour windows (the last 2 hours of RTH and of Globex are blank).');
     } else html += big('Not available: ' + MO_ESC(Bk.reason || t.reason || t.state || 'loading') + '.');
     html += mSection('Today so far: break chance, with NQ behind it');
-    html += '<div id="brk-view-toggle" style="display:flex;gap:6px;margin:2px 0 6px"></div><canvas id="brk-chart" style="width:100%;height:220px;display:block"></canvas><div id="brk-chart-note" style="font-size:11.5px;line-height:1.5;color:#94a3b8;margin:4px 0 8px">Loading NQ bars…</div>';
+    html += '<div id="brk-view-toggle" style="display:flex;gap:6px;margin:2px 0 6px"></div><div id="brk-xhair" style="font-size:13px;line-height:1.4;color:#cbd5e1;min-height:19px;margin:0 0 4px"></div><canvas id="brk-chart" style="width:100%;height:220px;display:block"></canvas><div id="brk-chart-note" style="font-size:11.5px;line-height:1.5;color:#94a3b8;margin:4px 0 8px">Loading NQ bars…</div>';
     html += mSection('Status');
     html += moPara('<b>Forward test (register row 249).</b> On 2021-26 history (NQ, repeated on ES) the 2-hour size forecast predicted break-vs-inside better than distance to the high / low plus the time of day, in every year, RTH and Globex alike, and its probabilities matched how often breaks actually happened. Those years were already used to build the forecast, so the live record decides: every live reading is logged, one read after 1,000 of them. Display only: nothing here gates or sizes a trade.');
     html += mSection('Honest notes');
