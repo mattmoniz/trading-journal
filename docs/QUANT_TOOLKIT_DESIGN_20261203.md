@@ -237,7 +237,7 @@ Step 1 kit (fixed DSR / PBO, SPA / Romano-Wolf, placebos, bootstraps, synthetic 
 `exchange_calendars` holidays, verified specs, VX pair flag) -> bucket evaluators (PROP pass odds as built; PERSONAL evaluator after the
 user's budget) -> F1 trend (PERSONAL primary) + the PROP tail-forecast gate -> the 2010-2016 vault as ONE frozen batch of survivors.
 
-## 15. STEP 1 DONE 2026-12-03 ~09:40 ET: `scripts/quant/validate.py` + `test_validate.py`, 31 / 31 synthetic checks PASS
+## 15. STEP 1 DONE 2026-12-03 09:24 ET: `scripts/quant/validate.py` + `test_validate.py`, 31 / 31 synthetic checks PASS
 - Null cells (AR(1) 0 / 0.2 / 0.4, Student-t(4), 70% zero days, 2x vol switch): stationary bootstrap and HAC false-pass 4.5-8.0% vs the
   binomial bound 8.0%; DM 4.3%; SPA 3.3% and Romano-Wolf 3.3% on 10 correlated null strategies; deflated Sharpe best-of-10 1.5%,
   best-of-50 0.5%; drift-trap placebo (70%-long random timing on drifting returns) 3.5%.
