@@ -126,7 +126,24 @@ def log_look(stage, label, notes):
     return json.loads(r.stdout.strip().splitlines()[-1])['id']
 
 
-def run(stage, user_go):
+def reuse_look(look_id, stage):
+    """A look logged and then crashed BEFORE any return was computed stays THE look (no second row, no ledger edit): checked to be this
+    family's, this stage's window, with no outcome recorded and no result file (same as f1_trend_run.py)."""
+    import psycopg2
+    e = {}
+    for line in open(os.path.join(ROOT, '.env')):
+        line = line.strip()
+        if '=' in line and not line.startswith('#'):
+            k, v = line.split('=', 1); e[k.strip()] = v.strip().strip('"').strip("'")
+    c = psycopg2.connect(host=e['DB_HOST'], port=int(e['DB_PORT']), dbname=e['DB_NAME'], user=e['DB_USER'], password=e['DB_PASSWORD'])
+    cur = c.cursor(); cur.execute('select family, data_window, outcome from research_looks where id = %s', (look_id,)); row = cur.fetchone(); c.close()
+    a, b = WINDOWS[stage]
+    if not row or row[0] != FAMILY or not row[1].startswith(f'{a}..{b}') or row[2] is not None:
+        sys.exit(f'--reuse-look {look_id} refused: not an open {FAMILY} {stage} look ({row})')
+    return look_id
+
+
+def run(stage, user_go, reuse=None):
     global ADR_TODAY, H_TODAY
     ADR_TODAY, H_TODAY = frozen_constants()
     out_p = os.path.join(OUTD, f'busy_down_{stage}.json')
@@ -142,7 +159,7 @@ def run(stage, user_go):
             sys.exit('vault refused: needs --user-go with the user\'s words')
     code = {p: sha(p) for p in ('scripts/edge_plan/busy_down_close_short.py', 'scripts/edge_plan/intraday_momentum.py', PREREG,
                                 'scripts/edge_plan/busy_down_constants.json')}
-    look = log_look(stage, f'BUSY-DOWN close short {stage.upper()}: frozen row 259 slice, x = g - cost (ADR20 units)',
+    look = reuse_look(reuse, stage) if reuse else log_look(stage, f'BUSY-DOWN close short {stage.upper()}: frozen row 259 slice, x = g - cost (ADR20 units)',
                     {'code_sha256_16': code, 'user_go': user_go, 'adr_today': ADR_TODAY, 'h_today': H_TODAY})
     TN, TE = table('NQ', stage), table('ES', stage)
     c = cost_units(TN, stage)
@@ -236,10 +253,11 @@ if __name__ == '__main__':
     ap = argparse.ArgumentParser()
     ap.add_argument('--stage', choices=list(WINDOWS))
     ap.add_argument('--user-go', default=None)
+    ap.add_argument('--reuse-look', type=int, default=None, help='only for a look logged then crashed before any return was computed')
     ap.add_argument('--selftest', action='store_true')
     a = ap.parse_args()
     if a.selftest:
         sys.exit(0 if selftest() else 1)
     if not a.stage:
         ap.error('give --stage or --selftest')
-    run(a.stage, a.user_go)
+    run(a.stage, a.user_go, a.reuse_look)

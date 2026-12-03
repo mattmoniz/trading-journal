@@ -1,9 +1,9 @@
-# Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg DRAFT v2 (2026-12-03 12:45 ET)
+# Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg FROZEN (2026-12-03 12:49 ET, v2 as drafted 12:45 ET)
 
 Family `busy_down_close_short_20261203`: a confirmation of row 259's post-hoc lead, and the intraday form of the quant toolkit plan's F4
-"busy down days". Bucket: PROP (Lucid; intraday, flat by 16:00). Status: DRAFT v2 for the user's go to freeze. The user asked "Yea write it up"
-(12-03 ~12:30). The J215 Hydrogen High critique came back FREEZE AFTER EDITS: all 9 edits are applied, with 2 deviations stated (see the
-change log). NOTHING is frozen, no 15:30-16:00 return of the fresh windows has been read, and no look is logged.
+"busy down days". Bucket: PROP (Lucid; intraday, flat by 16:00). Status: FROZEN on the user's go 2026-12-03 12:48 ET ("Yes on freeze"),
+after the J215 Hydrogen High critique (FREEZE AFTER EDITS: all 9 edits applied, 2 deviations stated in the change log). At the freeze no
+15:30-16:00 return of the fresh windows had been read and no look was logged.
 Runner `scripts/edge_plan/busy_down_close_short.py`: selftest 4/4, plus a synthetic end-to-end dry run. Frozen constants:
 `scripts/edge_plan/busy_down_constants.json`.
 
@@ -133,3 +133,6 @@ big as it looked".
   - (a) no extra 0.003 ADR20 floor on Confirm. "Both windows > 0 at Confirm's actual cost" already stops a vault-only pass; a fixed floor
     would be an unsupported static threshold (hr-003).
   - (b) NOT SHOWN parks rather than retires (co-025), and the sealed year is not spent on it.
+- FROZEN 12:49 ET on the user's go ("Yes on freeze"). Added at the freeze (no rule change): `--reuse-look` in the runner (a look logged and
+  then crashed before any return was computed stays THE look, as in F1); the family joined nq_es_10y_2016_2025 in
+  scripts/quant/domain_groups.json; register row 263.
