@@ -13,7 +13,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, '..', '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'mining'))
 import evidence as E
-SRC = os.path.join(ROOT, 'scratch/stat_model/next_tests/size_skip_design_series_v2.parquet')
+SRC = os.path.join(ROOT, 'scratch/stat_model/next_tests/size_skip_design_series_v3.parquet')
 OUT = os.path.join(ROOT, 'scratch/stat_model/next_tests/size_skip_power.json')
 BAR, HORIZON, NPATH, BLOCK = 80.0, 1500, 600, 5
 
@@ -37,7 +37,7 @@ def main():
     tw = [c for c in D if c.startswith('TWIN_')]
     B, K, T = D['BASE'].to_numpy(float), D['SKIP'].to_numpy(float), D[tw].to_numpy(float)
     n = len(D); rng = np.random.default_rng(803)
-    starts = np.arange(n - BLOCK + 1)
+    starts = np.arange(0, n - BLOCK + 1, BLOCK)       # ALIGNED 5-session blocks = the twins' permutation blocks (count-matched)
     res = {}
     paths = []
     for _ in range(NPATH):

@@ -9,9 +9,9 @@ Each night (stat-forward, after forward_size_t5a appends NQ_t5a_forecast.parquet
   3. Fires = unified_account.build (the B0 card engine, every live gate). A fire's forecast = the latest event with
      decision_ts <= floor(fired_at, 1 min) of the SAME trade date and at most 60 min old (fresh). Pool = forward fires not DEMOTED /
      SIM1_REFUSED / GUARD_EXPANSION_FADE / blind-masked, with a fresh forecast and a pct_hour.
-  4. SKIP = pool fires with pct_hour >= 2/3; BASE = the card book; 20 TWINS = per session, Binomial(pool, f) random pool fires, f = the
-     rule's skip fraction on a random one of the prior 60 sessions (same clustering shape, random days; see twin_ids). Skips run
-     through build's default-off extra_stand_down_ids hook (after every live gate).
+  4. SKIP = pool fires with pct_hour >= 2/3; BASE = the card book; 20 TWINS = block permutations of the rule's per-session skip counts
+     over consecutive 5-session blocks from FORWARD_START (same count per block, same clustering shape, random day; see twin_ids).
+     Skips run through build's default-off extra_stand_down_ids hook (after every live gate).
   5. Per session s: y_s = mean_k |TWIN_k,s| - |SKIP_s| (the swing the rule removes BEYOND random skipping of the same number of
      fires; |BASE| - |SKIP| alone is positive for ANY skip, design fix 2026-12-03). outcome_gate.score_arm(y, SHAPE, bar=80, n_max):
      PASS at e >= 80 (class B in a K = 8 cohort at q 0.10). The e-path goes to the hidden store; only the verdict and counts come out.
@@ -41,7 +41,7 @@ N_MAX = None                           # set at freeze from size_skip_design_ser
 BAR = 80.0
 SHAPE = None                           # set at freeze from size_skip_power.py (the faster CALIBRATED registered shape)
 REF_SESSIONS, MIN_REF, MAX_AGE_MIN, TOP = 60, 30, 60, 2 / 3
-N_TWINS, TWIN_SEED = 20, 3000
+N_TWINS, TWIN_SEED, TWIN_BLOCK = 20, 3000, 5
 GATED = ('DEMOTED', 'SIM1_REFUSED', 'GUARD_EXPANSION_FADE')
 ET = 'America/New_York'
 
@@ -101,22 +101,29 @@ def last_complete_session(now_et):
     return d.isoformat() if now_et.hour * 60 + now_et.minute >= 16 * 60 + 15 else (d - datetime.timedelta(days=1)).isoformat()
 
 
-def twin_ids(pool_by_s, frac_by_s, fwd_sessions, k):
-    """Twin k: for each forward session s, borrow the rule's skip FRACTION of a random one of the REF_SESSIONS sessions before s that
-    had a pool (fractions are outcome-free), and skip Binomial(pool_s, frac_r) random pool fires of s. Same clustering shape as the rule
-    (most sessions none, some nearly all) on random days; a day-matched twin would skip nearly the same fires on the rule's big days.
-    Seed (TWIN_SEED + k, yyyymmdd): a session's draw never changes as later sessions arrive."""
-    hist = sorted(frac_by_s); ids = []
-    for s in fwd_sessions:
-        if s not in pool_by_s:
-            continue
-        prior = [d for d in hist if d < s][-REF_SESSIONS:]
-        if not prior:
-            continue
-        rng = np.random.default_rng([TWIN_SEED + k, int(s.replace('-', ''))])
-        m = int(rng.binomial(len(pool_by_s[s]), frac_by_s[prior[int(rng.integers(len(prior)))]]))
-        if m:
-            ids += rng.choice(pool_by_s[s], size=m, replace=False).tolist()
+def twin_ids(sessions, pool_by_s, n_by_s, k, block=TWIN_BLOCK, seed=TWIN_SEED):
+    """Twin k = BLOCK-PERMUTATION of the rule's per-session skip counts (2026-12-03 design, after two failed twins: day-matched twins
+    skip nearly the same fires on the rule's big days; fraction-borrowed twins skipped 3x the rule's count in a calm week).
+    `sessions` (ordered) is cut into consecutive blocks of `block` from its first session. In each block: shuffle which session gets
+    which of the rule's counts, cap each at that session's pool, hand any excess to random sessions of the block with room, then skip
+    that many random pool fires per session. So per block: the twin's total == the rule's total (exactly, whenever the block's pool
+    allows), the rule's clustering shape is kept (most sessions none, some nearly all), only the CHOICE OF DAY (and of fires) is
+    random. The evidence score sums 5- or 10-session blocks aligned to the same start, so its blocks are count-matched.
+    Seed (seed + k, first session of the block as yyyymmdd): a complete block's draw never changes. Pure: no outcomes."""
+    ids = []
+    for b0 in range(0, len(sessions), block):
+        blk = list(sessions[b0:b0 + block])
+        rng = np.random.default_rng([seed + k, int(blk[0].replace('-', ''))])
+        cnt = np.array([int(n_by_s.get(s, 0)) for s in blk])
+        cap = np.array([len(pool_by_s.get(s, ())) for s in blk])
+        t = cnt[rng.permutation(len(blk))]
+        c = np.minimum(t, cap)
+        rest = int(t.sum() - c.sum())
+        while rest > 0 and (cap - c).sum() > 0:
+            j = rng.choice(np.where(cap - c > 0)[0]); c[j] += 1; rest -= 1
+        for s_, m in zip(blk, c):
+            if m:
+                ids += rng.choice(pool_by_s[s_], size=int(m), replace=False).tolist()
     return ids
 
 
@@ -177,7 +184,6 @@ def main():
                & ~t_et.dt.hour.isin([16, 17]) & ~((hm >= 570) & (hm < 575))).to_numpy() & att['pct_hour'].notna().to_numpy()
     allp = base.loc[in_pool_all, ['id']].assign(sd=fw[in_pool_all].to_numpy(), pct=att['pct_hour'].to_numpy()[in_pool_all])
     allp = allp[allp['sd'] <= last]
-    frac_by_s = ((allp['pct'] >= TOP).groupby(allp['sd']).mean()).to_dict()   # the rule's skip fraction per session (history + forward)
     in_pool = in_pool_all & fwd.to_numpy()
     pool = allp[allp['sd'] >= FORWARD_START]
     skip = pool[pool['pct'] >= TOP]
@@ -196,7 +202,7 @@ def main():
         return f.groupby(f['eff_session_date'].astype(str))['pnl_unified'].sum().reindex([str(d) for d in sess], fill_value=0.0)
     B = daily(base)
     K = daily(UA.build(we, refusals=refusals, C=C, extra_stand_down_ids=skip['id'].tolist())[0])
-    tw = {k: twin_ids(pool_by_s, frac_by_s, [str(d) for d in sess], k) for k in range(N_TWINS)}
+    tw = {k: twin_ids([str(d) for d in sess], pool_by_s, n_by_s.to_dict(), k) for k in range(N_TWINS)}
     T = pd.DataFrame({k: daily(UA.build(we, refusals=refusals, C=C, extra_stand_down_ids=tw[k], extra_reason='GUARD_SIZE_SKIP_TWIN')[0])
                       for k in range(N_TWINS)})
     twin_mean_skips = float(np.mean([len(v) for v in tw.values()]))

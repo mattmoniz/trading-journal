@@ -31,12 +31,16 @@ History cannot judge it: about 104 sessions, already used by B0 tuning and row 2
 
 ## 4. The score (anytime, checked nightly, e-path hidden)
 - Per session s: BASE_s, SKIP_s = the book's day P&L ($, 1 MNQ, the engine's own costs).
-- Yardstick: 20 random TWINS. Twin k in session s skips Binomial(pool_s, f) random pool fires, where f = the rule's skip FRACTION on a
-  random one of the 60 sessions before s (fractions need no outcomes; seed (3000 + k, yyyymmdd), fixed per session). So a twin has
-  the rule's clustering shape (most sessions no skips, some sessions nearly all fires) but on random days. Why not simpler twins:
-  a twin skipping the same number of fires in the same session picks nearly the same fires on the rule's big days (it would test
-  only within-day selection); a twin spreading skips evenly is beaten by ANY day-clustered rule, because taking whole days out
-  removes more total swing than thinning many days (about twice as much for independent fires).
+- Yardstick: 20 random TWINS (`c5_skip_forward.twin_ids`). Forward sessions are cut into consecutive 5-session blocks from
+  2026-12-04. In each block, twin k shuffles which session gets which of the RULE's per-session skip counts (capped at the session's
+  pool; any excess goes to random sessions of the block with room) and skips that many random pool fires (seed (3000 + k, the block's
+  first session)). So per block the twin skips exactly as many fires as the rule, with the rule's clustering shape (most sessions
+  none, some nearly all), and only the choice of day and of fires is random. The score's 5- or 10-session blocks start on the same
+  session, so every scored block is count-matched. What this credits: the forecast picking WHICH days (within a week or two) and which
+  fires to skip. What it does not credit: skipping more in busy weeks than in calm ones (that alone makes any book calmer).
+  Twins rejected on the way (design checks, section 9): same-count-same-session twins (pick nearly the same fires on big days);
+  evenly spread twins (any day-clustered rule beats them, about 2x, with no information); fractions borrowed from the prior
+  60 sessions (skipped 3x the rule's count in a calm week: a volatility-regime bias that could fake a PASS).
 - y_s = mean_k |TWIN_k,s| - |SKIP_s|: the swing the rule removes BEYOND random skipping of the same shape. (|BASE_s| - |SKIP_s|
   is positive for ANY skip; scoring it, random twins passed 11-22% in the design check, so it is reported, not scored.)
 - `outcome_gate.score_arm(y, SHAPE_TBD, bar 80, N_max)`: PASS the first night the e-value >= 80 (class B in a K = 8 cohort at
@@ -73,10 +77,9 @@ Fixed before freezing (each found by a check, not by assumption):
 3. J211's points: the card engine with a default-off hook (identity test byte-identical), the same-hour rank instead of the all-hours
    pct60 (parity with row 241: 8,769 fires, max difference 0.0), a 60-minute same-date freshness rule, skip / take (cv-064).
 Open caveats (accepted, reported):
-4. Volatility drift: twin fractions come from the prior 60 sessions, so in a stretch of rising volatility the rule skips more than the
-   twins (helps a PASS without information), falling volatility the reverse. Guard: the card shows the rule's total skips and the
-   twins' mean total skips (counts); a PASS with the rule skipping more than 1.25 x the twins' total is held for the user's read as
-   'possibly a skip-count effect', not a clean PASS.
+4. Volatility drift: removed by construction (block-permutation twins skip the rule's exact count per 5-session block). The card still
+   shows the rule's and the twins' total skips; a PASS with a ratio above 1.25 (only possible when a block's pool is too small to
+   take the count) is held for the user's read.
 5. Coverage: about a third of fires have no fresh forecast (Globex gaps between T5A events); they are untouched, so the rule acts on
    about two thirds of the book at most.
 6. Knock-on: a skip changes later book decisions (one position at a time, the day switch, the $1k loss limit). This is part of the real
