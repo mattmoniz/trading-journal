@@ -1,0 +1,53 @@
+# Style tide, step 1 (premise): does the style that pays persist from day to day? Pre-registration (row 256, mining C4)
+
+Status: DRAFT 2026-12-02 (no style return computed yet). Freeze after the build passes its synthetic checks (section 6).
+Family: `style_tide_20261202`. Registry: `mining_candidates` slug `c4_style_tide_premise` (cohort 2027-Q1, class B).
+Why: the user's standing view that a regime pocket IS edge if a causal rule detects it, rides it and stops it (memory 12-02), and Opus's
+mining design C4. Before building any router, test the PREMISE: if style returns do not persist, no router can ride them.
+User 2026-12-02 night: "Models then this" (model work first, then pull / stack).
+
+## 1. Data
+- 1-minute stitched bars, NQ, ES, RTY, 2016-09..2022-12 (the Sierra 10-year set; RTY never read; NQ / ES never asked this question;
+  row 250 read NQ / ES breakouts 2021-24, which only affects style S2's novelty, stated). Never 2025-05-17..2026-06-14 (sealed).
+- Both sessions: RTH styles S1-S6 below; Globex for S1, S2, S4 (where defined), reported separately (hr-002).
+
+## 2. Six mechanical styles (geometry fixed here, in ADR20 units, written before any data; entries at the next bar OPEN after the signal
+bar closes, cv-118; one position per style at a time; returns GROSS in ADR20 units, since the premise is about persistence, not profit)
+- **S1 fade extension:** close beyond the prior 60-minute high (low) by >= 0.05 ADR20 -> short (long); stop 0.15 ADR20, target 0.15 ADR20,
+  time exit 30 minutes.
+- **S2 follow break:** first close beyond the session part's high (low) so far, from 10:30 (RTH) / 18:30 (Globex) -> long (short); stop
+  0.15, target 0.30, time exit 60 minutes.
+- **S3 opening range follow (RTH):** first close beyond the 09:30-10:00 range -> follow; stop at the other side of the range or 0.20 ADR20
+  (nearer), exit 12:00.
+- **S4 VWAP reversion:** price >= 0.25 ADR20 from the session-part VWAP -> fade toward VWAP; exit at the VWAP touch or 60 minutes; stop 0.15.
+- **S5 gap fade (RTH):** at 09:31, if |open - prior RTH close| >= 0.10 ADR20, trade toward the prior close; exit at the fill or 11:00;
+  stop 0.15 beyond the open.
+- **S6 close momentum (RTH):** at 15:30 follow the sign of the 09:30-15:30 return; exit 16:00 (published intraday-momentum style; look 88
+  found no profit, used here only as a style series).
+- Daily style return r[style, root, day] = sum of that day's trade returns (0 if no trade; days with no trade flagged).
+
+## 3. Market-direction control
+For each style x root: regress r on the same day's index return (open-to-close, ADR20 units) and its absolute value (direction and day
+size) using only the prior 250 days (rolling, causal); the residual e is the style's return beyond market direction and size.
+
+## 4. Tests (m = 2, Holm at 0.10, one-sided > 0)
+- **P1 (day to day):** pooled lag-1 autocorrelation of e across all style x root series with a non-zero trade on both days (series fixed
+  effects; Fisher-z of the pooled correlation).
+- **P2 (week to week):** the same on non-overlapping 5-session sums of e.
+- Inference: a joint block bootstrap over DATES (all series resampled together, 20-session blocks), 3,000 resamples, so the cross-series
+  and cross-root dependence is kept.
+- Descriptive (0 tests): per style, per root, per session; halves (2016-19 / 2020-22); lag 2-5; the share of style pairs whose sign
+  persists.
+- Power (Opus appendix A, independent unit-days: rho 0.03 needs 8,711; ~1,550 days x up to 18 series give more than that, but the
+  series are correlated, so the bootstrap is the judge). A null with MDE rho <= 0.03 is a powered null.
+
+## 5. Decision
+- P1 or P2 passes -> step 2: a state router (T5A size rank, VIX1D / VIX tercile, 10-session variance ratio of 5-minute returns) picks
+  tomorrow's style; its own prereg; judged on history once then FORWARD (needs the free slot).
+- Both fail with MDE rho <= 0.03 -> C4 parked as a powered null (no router built); otherwise parked, not powered.
+
+## 6. Build and validation before freeze (Hydrogen Medium, outcome-blind)
+The style generator is validated on SYNTHETIC bars before it ever sees real bars: (a) a planted persistent style (an AR(1) phi 0.2 regime
+in which S1 pays) is detected by P1; (b) i.i.d. random-walk bars give P1 / P2 false-pass rates within binomial bounds at 0.05;
+(c) entries use the next bar's open only (a unit test that shifts the signal bar's close breaks nothing). Counts of trades per style /
+root / day on REAL bars may be reported (no returns). Then FREEZE, then ONE EXPLORE look (tests 2) run by Claude.

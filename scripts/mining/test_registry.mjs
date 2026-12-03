@@ -96,7 +96,7 @@ async function run() {
       );
       assert.equal(c1.stage, 'INTAKE');
       assert.equal(c1.payoff_shape, 'symmetric_or_right');
-      assert.equal(Number(c1.weight), 1.0);
+      assert.equal(Number(c1.weight), 2.0);   // class A default (opus_design 3.2)
 
       const c2 = await addCandidate(
         {
@@ -117,7 +117,7 @@ async function run() {
         { by: 'j204-test', schema: TEST_SCHEMA },
       );
       assert.equal(c2.payoff_shape, 'left');
-      assert.equal(Number(c2.weight), 0.7);
+      assert.equal(Number(c2.weight), 1.0);   // class B default
     });
 
     await test('freezeCandidate enforces DRY_OK and writes sha256 freeze_hash', async () => {

@@ -42,7 +42,7 @@ export const VALID_TRANSITIONS = {
 };
 
 export const PRIOR_CLASSES = ['A', 'B', 'C'];
-export const DEFAULT_WEIGHTS = { A: 1.0, B: 0.7, C: 0.5 };
+export const DEFAULT_WEIGHTS = { A: 2.0, B: 1.0, C: 0.5 };   // opus_design.md 3.2 (published 2 / mechanism 1 / data-mined 0.5); evidence.cohort_bars normalises to sum K
 export const SESSIONS_ALLOWED = ['RTH', 'GLOBEX', 'BOTH'];
 export const PAYOFF_SHAPES = ['symmetric_or_right', 'left'];
 
