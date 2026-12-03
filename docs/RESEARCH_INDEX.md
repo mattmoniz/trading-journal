@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-337 documents · 772 looks since 2026-10-25 · 1743 claims since 2026-10-25
+337 documents · 773 looks since 2026-10-25 · 1743 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1835,9 +1835,9 @@ Relative-value spreads: distance-method pairs NQ/ES and NQ/RTY, held for days. P
 
 ## VOLMANAGED_LONG_PREREG_20261203
 Volatility-managed long ES: hold less when recent volatility is high (size DOWN only). Prereg FROZEN (2026-12-03 18:42 ET)
-- Looks (1): #830 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Looks (2): #830 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03); #831 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03)
 - Claims (1):
-  - `volmanaged_long_20261203` [preregistered / PROVISIONAL]: Volatility-managed long ES (e = min(1, (252-session median of 20-day sd / 20-day sd)^2), size down only, vs buy-and-hold, same days and costs) PASSED its modern floor (look 830, 2017-03-21..2025-05-16, 2,103 days): managed Sharpe 
+  - `volmanaged_long_20261203` [preregistered / NOT_SHOWN]: Volatility-managed long ES (e = min(1, (252-session median of 20-day sd / 20-day sd)^2), size down only) does NOT beat buy-and-hold on Sharpe (pooled looks 830 + 831, 3,645 days 2010-09..2016-09 + 2017-03..2025-05): managed 0.81 v
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.

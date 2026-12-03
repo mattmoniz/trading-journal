@@ -93,3 +93,12 @@ first hit, return per drawdown); deflated Sharpe of the managed arm at n_trials 
   / 0.61); dates checked: 2020-03-16 (-11.7%) held 0.026, decided from returns through 03-13; 2018-02-06 held 0.12.
 - Plain terms: on 2017-2025 ES, holding less when the last month was wild gave a better return per unit of risk and less than half the
   drawdown. One stage is a lead, not a finding: p 0.13 and a power-0.12 design, so the pooled test with 2010-16 decides.
+- Vault (look 831, 18:47, the user's go "Use the look"; `scratch/quant/volman/vault.json`): ES 1,542 days 2010-09-20..2016-09-08. Managed
+  Sharpe 0.78 vs buy-and-hold 0.89: **dSR -0.10, p 0.74** (2012-15 -0.27; 2010-11 +0.05). Drawdown still smaller (-13.6% vs -19.5%), but
+  less return per drawdown (0.61 vs 0.69). NQ -0.10. Placebo p 0.53. Dates checked: 2011-08-08 (-6.5%) held 0.34; 2011-08-09 (+4.6%) 0.18.
+- **POOLED VERDICT: NOT SHOWN.** 3,645 days: managed 0.81 vs buy-and-hold 0.71, dSR +0.10, bootstrap p 0.22 (> 0.05; 90% CI -0.14..+0.34),
+  placebo p 0.051 (> 0.05). Sealed year not spent. PARKED (prereg section 7).
+- Plain terms: holding less in wild spells reliably cut the drawdown in both periods (-15.7% vs -38.7%; -13.6% vs -19.5%), but it did not
+  reliably buy a better return per unit of risk: it helped 2017-25 and hurt 2010-16 (calm-ish years where cutting after dips missed the
+  rebounds). The pooled +0.10 is the size the paper found, and this design could only confirm that 12% of the time: "not shown", not
+  "wrong". As a RISK choice (smaller swings for less return) it is mechanical and holds in both periods; it is not an edge.
