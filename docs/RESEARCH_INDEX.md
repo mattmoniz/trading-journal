@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-333 documents · 764 looks since 2026-10-25 · 1738 claims since 2026-10-25
+333 documents · 765 looks since 2026-10-25 · 1739 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1745,8 +1745,9 @@ ES vs the VIX complex as a tide-shift signal for NQ / ES: pre-registration (row 
 
 ## BRK_RUN_PREREG_20261203
 After a high Brk, does price RUN past the edge? Prereg FROZEN (2026-12-03 16:31 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #823 brk_run_20261203 (EXPLORE, 2 tests, 2026-12-03)
+- Claims (1):
+  - `brk_run_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: After a Brk >= 95% reading, a buy stop 1 tick above the part's high / sell stop 1 tick below its low (first fill, ~60-min hold, 1 tick slip per side + commission) does NOT follow through (look 823; Holm m = 2). NQ all hours: +0.32
 
 ## BRK_SWING_PREREG_20261203
 Do big swings in the break chance mean a bigger move or a change in behavior? Prereg FROZEN (2026-12-03 14:47 ET)

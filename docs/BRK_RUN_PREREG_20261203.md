@@ -51,3 +51,17 @@ NQ 41,976 readings 2021-2026 without the sealed year; p >= 0.95: 14,998 on 1,229
 ## 7. Change log
 - 16:31 ET: FROZEN on the user's "Yes test it" after the 6/6 selftest (the toy was rebuilt as a continuous path after its first version showed a
   wick artifact of +2.9 pts at 3.0 SE; the runner's trade code did not change) and the outcome-blind counts. No outcome read before the freeze.
+
+## 8. Result (post-freeze; nothing above was changed)
+- Look 823 (16:32), `scratch/edge_plan/brk_run.json`, trades `scratch/edge_plan/brk_run_trades_{NQ,ES}.parquet`. NOT SHOWN: 0 of 2 pass.
+- T1 NQ all hours: 5,777 trades on 2021-2026 without the sealed year; mean +0.0013 ADR20 = +0.32 pts net per trade (90% CI -0.0027..+0.0053),
+  p 0.29 (Holm 0.59); 47.7% winners. ES -0.0134 (-0.78 pts), the wrong sign.
+- T2 NQ 10:00-11:59: 951 trades, +0.0018 ADR20 (-0.38 pts mean, 50.4% winners), p 0.39 (Holm 0.59). ES -0.011.
+- Shape: the fill comes almost at once (median wait 0 min: a high reading means price is on the edge). Over the next hour the best and worst
+  excursions are the same size (NQ median 24.5 vs 24.3 pts; morning 34.8 vs 35.3), and half the trades end back inside the old range. The best
+  excursion is ~30% of the 2-hour size forecast (median). Up and down breaks alike (+0.0020 / +0.0005).
+- Splits (reported): NQ RTH +0.0074 (+1.95 pts, 50.7% winners) vs Globex -0.0044; ES RTH -0.0096. Holding to the end of the 2-hour window:
+  NQ +0.0016. Breaks from 0.50-0.80 readings: NQ +0.0034, ES -0.0109; a high Brk does not mark a better break. By year NQ: 2021 +0.0004,
+  2022 -0.0047, 2023 +0.0021, 2024 +0.0114, 2025 (part) -0.0105, 2026 (part) +0.0032.
+- Plain terms: after a 95%+ Brk, price almost always pokes through the edge, and then it is a coin flip whether it keeps going. The 12-03
+  10:00 run (~340 pts) was the good half of that coin, not something Brk foretold.
