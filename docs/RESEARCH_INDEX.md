@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-331 documents · 762 looks since 2026-10-25 · 1736 claims since 2026-10-25
+331 documents · 763 looks since 2026-10-25 · 1737 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1783,8 +1783,9 @@ Quant toolkit plan: hunting hours-to-days edges across markets, the way a fund w
 
 ## SIZE_ACCURACY_LIQUIDITY_PREREG_20261203
 Is the 2-hour size forecast tighter when the market is most active? Prereg FROZEN (2026-12-03 14:42 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #821 size_accuracy_liquidity_20261203 (EXPLORE, 2 tests, 2026-12-03)
+- Claims (1):
+  - `size_accuracy_liquidity_20261203` [PREREGISTERED_PASS / CONFIRMED]: The T5A 2-hour size forecast (walk-forward out-of-sample, 2019-12..2026-11 minus the sealed year) is tighter when the market is most active: forecasts made 10:00-11:59 ET miss the realized 2h range by 7.1% less (mean |log error| 0
 
 ## SIZE_FORECAST_RISK_PREREG_20261203
 Size forecast as a risk lever (mining C5): pre-registration DRAFT (row 258)

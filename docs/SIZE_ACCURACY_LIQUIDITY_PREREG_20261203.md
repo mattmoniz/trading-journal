@@ -51,3 +51,19 @@ Not direction, not whether a 100% Brk "runs" (a separate question, not tested he
 
 ## 8. Change log
 - 14:42 ET: FROZEN on the user's "Go" after the 2/2 selftest and the outcome-blind counts. No realized range read before the freeze.
+
+## 9. Result (post-freeze; nothing above was changed)
+- Look 821 (14:42), `scratch/edge_plan/size_accuracy_liquidity.json`. PASS on both tests.
+- T1 clock, NQ: forecasts made 10:00-11:59 mean |log error| 0.270 vs 0.291 for the rest of RTH = 7.1% tighter; day-paired p 0.0006 (Holm
+  0.0006) over 1,480 days. ES: 0.274 vs 0.297 = 7.8% tighter, p 0.007.
+- T2 liquidity, NQ: busiest RTH volume third 0.271 vs quietest 0.298 = 9.2% tighter; p 0.0002 (Holm 0.0004) over 1,291 days. ES: 9.7%, p 0.0002.
+- Shape (NQ): 09:30 0.263, 10:00 0.269, 10:30 0.265, 11:00 0.274, 11:30 0.276, 12:00 0.287, 12:30 0.291, 13:00 0.297, 13:30 0.305, 14:00 0.321,
+  14:30 0.318. The best accuracy is the whole morning (the open is in "rest" and is just as tight), and it loosens every half-hour after noon.
+  ES is the same shape. Globex blocks 0.27-0.33.
+- Not a calibration bias: the realized range reached the forecast 47-50% of the time at every half-hour (14:00: 56%, bias +0.077, the
+  windows that run into the close come in bigger than forecast).
+- By year (T1, NQ): 2020 +2.1%, 2021 +4.4%, 2022 +5.5%, 2023 +11.6%, 2024 +11.7%, 2025 +8.3%, 2026 +6.6% (2019 = two weeks only).
+- Independent recount (plain pandas, separate code): NQ 0.2703 vs 0.2908 (7.08%), ES 0.2740 vs 0.2972; exact match.
+- Size of it in plain terms: the typical (median) miss is about x1.25 for a forecast made at 10-12 and x1.30 at 14:00-15:00. Real and
+  consistent, but modest: the morning number is more trustworthy, not exact.
+
