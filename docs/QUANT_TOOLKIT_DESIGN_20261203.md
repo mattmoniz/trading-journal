@@ -324,3 +324,7 @@ Library `scripts/quant/f1_trend.py` + `test_f1_trend.py` (21 / 21 synthetic chec
 claims (expanding demean biased: -0.27 Sharpe on noise; domain-group look count 79 makes the deflated Sharpe gate undecidable). Primary =
 ensemble L {20, 60, 120, 250}, 3 equal-risk sleeves, pooled Screen + Confirm + Vault with two futility stops; synthetic power of the
 full rule 24 / 30 at a sleeve Sharpe of ~0.45, false passes 1 / 30 on noise and on drift. Waiting on the user's go to freeze.
+
+FROZEN 11:58 ET on the user's go ('Freeze them and continue'); register row 262. Screen look 813 + Confirm look 814 run (results in row 262 and claim
+f1_trend_20261203, PROVISIONAL): screen positive (Sharpe 0.65), confirm negative (-0.73), pooled t 0.87, no futility stop. The verdict needs the vault
+(user's go: decision f1_trend_vault_go_20261203). Next in the plan meanwhile: step 5, the PROP adverse-move tail forecast gate.
