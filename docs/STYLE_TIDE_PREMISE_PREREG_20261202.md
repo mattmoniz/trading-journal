@@ -1,6 +1,6 @@
 # Style tide, step 1 (premise): does the style that pays persist from day to day? Pre-registration (row 256, mining C4)
 
-Status: FROZEN 2026-12-02 23:15 ET (J208 build audited; no real style return computed before this line). Was DRAFT.
+Status: FROZEN 2026-12-02 23:15 ET (J208 build audited; no real style return computed before this line). Was DRAFT. RESULT (look 799): P2 RTH PASSES Holm m=4 (weekly persistence), driven by VWAP reversion.
 Family: `style_tide_20261202`. Registry: `mining_candidates` slug `c4_style_tide_premise` (cohort 2027-Q1, class B).
 Why: the user's standing view that a regime pocket IS edge if a causal rule detects it, rides it and stops it (memory 12-02), and Opus's
 mining design C4. Before building any router, test the PREMISE: if style returns do not persist, no router can ride them.
@@ -59,3 +59,20 @@ root / day on REAL bars may be reported (no returns). Then FREEZE, then ONE EXPL
   400 histories at the REAL size (1,500 days x 18 correlated, t(4), gapped series): P1 4.0%, P2 2.2% -> valid (slightly conservative).
 - Planted AR(1) phi 0.2 persistence detected (pooled RTH p_raw 0.03 at 800 days).
 - Holm family set to m = 4 (P1 / P2 x RTH / Globex) at the audit; the look declares tests = 4.
+
+## 8. Result (look 799; the first --real run logged 799 and crashed parsing the id BEFORE loading any real bar; rerun under the same look)
+| Session | Test | rho | p raw | Holm m=4 | pass | MDE rho |
+|---|---|---|---|---|---|---|
+| RTH | P1 day to day | -0.025 | 0.98 | 1.0 | no | 0.032 |
+| RTH | **P2 week to week** | **+0.061** | **0.021** | **0.084** | **YES** | 0.074 |
+| Globex | P1 | -0.017 | 0.72 | 1.0 | no | 0.072 |
+| Globex | P2 | +0.033 | 0.23 | 0.69 | no | 0.110 |
+Descriptive P2 breakdown (RTH, same look, 0 tests; scratch/style_tide/p2_breakdown.json): S4 VWAP reversion +0.175 (p 0.0004) carries it;
+fade styles S1 / S4 / S5 together +0.103 (p 0.004); follow styles S2 / S3 / S6 +0.015 (nothing); roots NQ +0.070 / ES +0.041 / RTY +0.052
+(RTY never read before, same sign); halves 2016-19 +0.072 / 2020-22 +0.036 (same sign, weaker lately). Daily persistence: none (all
+styles near zero or negative; lags 2-5 ~0).
+Reading: the style that pays does NOT persist day to day, but whether FADING BACK TO VWAP is working this week carries into next week (a
+balance-vs-trend week regime). EXPLORE result (persistence of gross residual style returns, not profit).
+Next (section 5): step 2 = its own prereg: a weekly router that runs fade styles (VWAP reversion first) only in weeks after they worked,
+judged on NET P&L vs always-on with a history screen on the not-yet-read 2023-2024 era? (2023+ is read DB-era data: state it) then FORWARD;
+needs the free slot. P1 is close to a powered null (MDE 0.032 vs the 0.03 bar): daily style rotation is not worth pursuing.
