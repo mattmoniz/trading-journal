@@ -1,6 +1,6 @@
 # NASDAQ breadth leads, judged forward: pre-registration (row 252)
 
-Status: DRAFT 2026-12-02 ~22:15 ET (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
+Status: DRAFT 2026-12-02 ~22:15 ET (amended ~22:50 ET: T3 added, m = 3) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
 review-only pass, before the first forward session is scored.
 Family: `breadth_leads_forward_20261202`. Claim: `breadth_leads_forward_20261202`.
 User (2026-12-02 ~22:10 ET): "Sure, test them" (after asking whether the breadth feeds should be in a model or used somewhere).
@@ -24,11 +24,19 @@ Fits the user's balance-vs-trend read: calm breadth = balance (fades work), extr
   values, 09:35-15:59 ET, ABV 15-minute change same-day only). Rolling breadth windows may warm up on pre-12-03 breadth values (no outcomes).
 - Sessions: RTH only (hr-002: these series do not exist in Globex, recorded as "does not apply overnight").
 
-## 3. Tests (m = 2, Holm at 0.10, one-sided, day-blocked bootstrap 3,000 resamples, sum(pnl)/N per group, hr-062)
+## 3. Tests (m = 3, Holm at 0.10, one-sided, day-blocked bootstrap 3,000 resamples, sum(pnl)/N per group, hr-062)
 - **T1 (ABV):** OR5_FADE mean $/trade, abvCalm minus abvExtreme > 0.
 - **T2 (NISS):** LIQ_RTH stress mean $/trade, nissExtreme minus nissBalanced > 0.
-- Descriptive only (0 tests): the same splits for each group's own mean; RTH T5A 2-hour realised / forecast ratio by ABV and NISS
-  terciles (does breadth add to the move-size forecast?).
+- **T3 (ABV -> 2-hour move size), added 2026-12-02 ~22:50 ET while DRAFT, before any forward session was scored:** RTH T5A points
+  (forward log, the model's own forecast), residual = log realised 2-hour move - log forecast; ABV = |advance-decline change over the
+  prior 15 minutes, same day| at the decision time (last print strictly before), ranked against the prior 20 sessions' decision-time
+  values. Test: mean residual, top tercile minus bottom tercile > 0 (5-day block bootstrap). Code:
+  `scripts/stat_model/next_tests/breadth_t5a_residual.py` definitions, forward window.
+  Why added: EXPLORE looks 792 / 793 (2026-06-15..11-30, 116 RTH sessions, outside the sealed year): top minus bottom +0.108 log
+  (~11% bigger moves than forecast) [0.054, 0.166], p 0.0003; survives NQ's own 15-minute move (rank corr 0.10; the move adds 0,
+  ABV coefficient CI [0.07, 0.25]), holds in every NQ-move tercile (+0.13 / +0.10 / +0.09), both halves (+0.07 / +0.13) and within
+  hour (weighted +0.09). NISS on the same check: 0.000 (p 0.99), so NISS gets no move-size test.
+- Descriptive only (0 tests): the same splits for each group's own mean.
 
 ## 4. Read (ONE)
 At 2027-06-03, or later until each group in each test has >= 60 trades (whichever is later). Counts only before the read (no P&L shown).
@@ -39,6 +47,8 @@ At 2027-06-03, or later until each group in each test has >= 60 trades (whicheve
   are roughly at / well above the detection edge respectively.
 
 ## 5. Build (next)
+T3 (Claude builds): read the T5A forward log (scratch/stat_model/v3/forward/) + ABVDIFF-NQ.scid with the explore script's definitions;
+counts only before the read.
 Hydrogen Medium: a forward runner reusing the 11-19 script's code with a forward window (the VX spread input for `spStress` must be fresh
 forward; if it is not, say so and stop), nightly counts only, a `--read` that refuses before the read date and logs a FORWARD look;
 outcome-blind power simulation; then a review-only pass and FREEZE.
