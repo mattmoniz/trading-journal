@@ -336,3 +336,6 @@ Next: step 5, the PROP adverse-move tail forecast gate (J213 #5).
 BUSY-DOWN CLOSE SHORT (row 263, the intraday F4; user 'Yes on freeze' 12:48): confirm look 816 NOT SHOWN (mean x ~0, p 0.56, MNQ -$2.54 /
 trade); the user chose to stop, vault not opened, parked. Step 5 (PROP tail gate) stays on hold: no PROP rule has an edge to protect yet.
 
+F2 PRE-FOMC DRIFT (row 264; user standing go 13:00, vault 'Open it' 13:17): NOT SHOWN. Modern +0.15 sigma (p 0.05) but 2010-2016 -0.09;
+pooled p 0.25, same-hours placebo p 0.39. Parked. Turn-of-month stays deferred (speed check).
+

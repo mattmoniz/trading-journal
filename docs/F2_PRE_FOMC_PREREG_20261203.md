@@ -70,3 +70,16 @@ quarter; false pass 0.03 at zero.
 ## 9. Change log
 - 13:09 ET: drafted and FROZEN by Claude under the user's standing go ("You can start a new test if there's one for you to do"), after
   the 7/7 selftest and the outcome-blind counts. No return of any window read before the freeze. The vault still needs the user's go.
+
+## 10. Result (post-freeze; nothing above was changed)
+- Modern (look 817, 13:10): ES 68 events, mean x +0.153 sigma (boot p 0.050), raw +0.22% / event; matched placebo p 0.23; 2016-19 ~0,
+  2020-25 +0.25. Floor passed.
+- Vault (look 818, 13:17, user "Open it"): ES 51 events, mean x -0.092 (p 0.83), raw -0.007% / event, win 37%; 2010-11 (inside the
+  paper's sample) -0.24 on 15, 2012-15 -0.08.
+- POOLED VERDICT: NOT SHOWN. 119 events, mean x +0.048 sigma (boot p 0.25), matched same-hours placebo p 0.39; ex-2010-11 +0.086
+  (p 0.11). Reported: NQ modern +0.31 / vault -0.15; PROP same-day form negative in both stages.
+- Post-look checks (no new outcome): all 242 entry / exit prices lie inside the independent daily panel's session high-low on the same
+  contract (scratch/quant/f2/integrity.py). The deflated Sharpe printed NaN (one event per stage has no sigma20: the panel starts days
+  before it); recomputed on the 119 valid events: 0.75 at n_trials 1, 0.03 at the 105 domain looks. The frozen runner is not edited.
+- 1st powered null (the test detected ~0.23 sigma, ~0.25% per event, 74% of the time). PARKED; the sealed year is not spent (co-025).
+
