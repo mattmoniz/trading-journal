@@ -339,3 +339,6 @@ trade); the user chose to stop, vault not opened, parked. Step 5 (PROP tail gate
 F2 PRE-FOMC DRIFT (row 264; user standing go 13:00, vault 'Open it' 13:17): NOT SHOWN. Modern +0.15 sigma (p 0.05) but 2010-2016 -0.09;
 pooled p 0.25, same-hours placebo p 0.39. Parked. Turn-of-month stays deferred (speed check).
 
+F3 VX BASIS CARRY (row 265; user 'Lets do f3'): NOT SHOWN at the modern floor (13:28): -$1.76 per VXM-day, placebo p 0.89; vault not opened.
+Shorting only in steep contango earned ~0 and the backwardation longs lost. Always-short paid +$4.56/day with a -$5.9k drawdown (reported only).
+

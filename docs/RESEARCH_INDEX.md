@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-329 documents · 760 looks since 2026-10-25 · 1734 claims since 2026-10-25
+329 documents · 761 looks since 2026-10-25 · 1735 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1762,8 +1762,9 @@ F2 pre-FOMC drift: long ES in the 24 hours before a scheduled Fed decision. Prer
 
 ## F3_VX_CARRY_PREREG_20261203
 F3 VIX futures basis (carry): short / long 1 VXM by the daily roll. Prereg FROZEN (2026-12-03 13:27 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #819 f3_vx_carry_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `f3_vx_carry_20261203` [checked / NOT_SHOWN]: F3 VX basis carry (row 265, Simon & Campasano 2014 rule): short 1 VXM when (F - VIX)/bdays > +0.10, long when < -0.10, 1-day execution lag. Modern 2016-09..2025-05-16 (look 819): net -$1.76 per VXM-day (annual Sharpe -0.32, boot p
 
 ## FORECAST_VS_IMPLIED_PREREG_20261203
 Does our size information beat what the options market already prices for the next day? Pre-registration (row 260)

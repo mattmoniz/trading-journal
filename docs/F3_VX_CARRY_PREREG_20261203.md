@@ -70,3 +70,15 @@ Power (selftest, fat-tailed t(3) noise, 2,170 + 1,100 days, full rule incl. floo
 - 13:27 ET: drafted and FROZEN by Claude on the user's go ("Lets do f3"), after the 7/7 selftest and outcome-blind counts. No VX return of any window
   read before the freeze. The vault still needs the user's go. (Selftest fix before the freeze: the lookahead check now compares GROSS
   P&L; the first version compared net, so the cost of a daily-flipping signal failed it.)
+
+## 10. Result (post-freeze; nothing above was changed)
+- Modern (look 819, 13:28): 2,197 priced days; net -0.018 pt / day (-$1.76 per VXM-day), annual Sharpe -0.32, boot p 0.85; circular-shift
+  placebo p 0.89 (random timing with the same shares: median +23 pts gross; the rule: -12). FLOOR STOP: NOT SHOWN; the vault was NOT opened.
+- Where it loses: short days (607) ~0 per day; LONG days in backwardation (143) -0.18 pt per day; max drawdown -$8,131 at 1 VXM,
+  worst day -$960, worst 10 days -$1,880. By year: + in 2016-17, 2020, 2023, 2025; - in 2018-19, 2021-22, 2024.
+- Post-look checks (no new window): the price change used equals the panel's own next-day change on all 1,206 front-contract days; 44
+  held days had no next settlement (unpriced, spread 1-9 per year).
+- Reported only, NOT a finding: always-short 1 VXM +$4.56 per day (Sharpe 0.61, p 0.026) with a -$5,866 drawdown, larger than the $4k
+  budget. It is the plain volatility premium, not this rule; a test of it would be a new family, and at $4k it fails the budget anyway.
+- PARKED as the 1st null (co-025); the sealed year is not spent.
+
