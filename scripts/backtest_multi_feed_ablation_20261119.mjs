@@ -1,4 +1,6 @@
 import fs from 'fs';
+import path from 'path';
+import { pathToFileURL } from 'url';
 import { query } from '../server/db.js';
 import { REAL_TRADE_FILTER } from './backtest_setup_status.mjs';
 import { SIM_FORWARD_TEST } from '../server/services/setupEligibility.js';
@@ -15,7 +17,7 @@ const H2_START = '2026-09-09';
 const END_EXCL = '2026-11-19';
 const BOOT_ITERS = 3000;
 
-class RollingWin {
+export class RollingWin {
   constructor(maxLen) {
     this.maxLen = maxLen;
     this.q = [];
@@ -44,16 +46,35 @@ class RollingWin {
   }
 }
 
-function isUsDst2026(utcMs) { return utcMs >= Date.UTC(2026, 2, 8, 7, 0, 0) && utcMs < Date.UTC(2026, 10, 1, 6, 0, 0); }
-function etStrToUtcMs(tsStr) {
+const _dstBoundsCache = new Map();
+function getUsDstBounds(year) {
+  let b = _dstBoundsCache.get(year);
+  if (b) return b;
+  const mar1Dow = new Date(Date.UTC(year, 2, 1)).getUTCDay();
+  const mar2ndSun = 1 + ((7 - mar1Dow) % 7) + 7;
+  const nov1Dow = new Date(Date.UTC(year, 10, 1)).getUTCDay();
+  const nov1stSun = 1 + ((7 - nov1Dow) % 7);
+  b = {
+    startUtcMs: Date.UTC(year, 2, mar2ndSun, 7, 0, 0),
+    endUtcMs: Date.UTC(year, 10, nov1stSun, 6, 0, 0),
+  };
+  _dstBoundsCache.set(year, b);
+  return b;
+}
+export function isUsDstUtcMs(utcMs) {
+  const yr = new Date(utcMs).getUTCFullYear();
+  const { startUtcMs, endUtcMs } = getUsDstBounds(yr);
+  return utcMs >= startUtcMs && utcMs < endUtcMs;
+}
+export function etStrToUtcMs(tsStr) {
   const s = String(tsStr).slice(0, 19);
   const y = +s.slice(0, 4), m = +s.slice(5, 7) - 1, d = +s.slice(8, 10);
   const hh = +s.slice(11, 13), mm = +s.slice(14, 16), ss = +(s.slice(17, 19) || 0);
   const candEdt = Date.UTC(y, m, d, hh + 4, mm, ss);
-  return isUsDst2026(candEdt) ? candEdt : Date.UTC(y, m, d, hh + 5, mm, ss);
+  return isUsDstUtcMs(candEdt) ? candEdt : Date.UTC(y, m, d, hh + 5, mm, ss);
 }
-function utcMsToEtParts(utcMs) {
-  const off = (isUsDst2026(utcMs) ? -4 : -5) * 3600000;
+export function utcMsToEtParts(utcMs) {
+  const off = (isUsDstUtcMs(utcMs) ? -4 : -5) * 3600000;
   const d = new Date(utcMs + off);
   const dateStr = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
   const hm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`;
@@ -61,7 +82,7 @@ function utcMsToEtParts(utcMs) {
   return { dateStr, hm, minOfDay, tsStr: `${dateStr} ${hm}:00` };
 }
 
-function findLatestIdxBefore(arr, keyFn, target) {
+export function findLatestIdxBefore(arr, keyFn, target) {
   let lo = 0, hi = arr.length - 1, ans = -1;
   while (lo <= hi) {
     const mid = (lo + hi) >> 1;
@@ -109,7 +130,7 @@ function buildOhlcSeriesStore(mapObj, winPts = 2880, stepBars = 5) {
   };
 }
 
-function dayBlockedDiff(arrA, arrB, seedStr) {
+export function dayBlockedDiff(arrA, arrB, seedStr) {
   // Group A and B by trade_date -> compute mean(A) - mean(B)
   const mapA = new Map(), mapB = new Map();
   for (const x of arrA) { const l = mapA.get(x.date) || []; l.push(x.val); mapA.set(x.date, l); }
@@ -167,7 +188,7 @@ function dayBlockedPaired(pairs, seedStr) {
   return { n: pairs.length, days: days.length, diff: +obs.toFixed(2), lo: +lo.toFixed(2), hi: +hi.toFixed(2), rawP: +rawP.toFixed(4) };
 }
 
-function holmAdjust(pVals) {
+export function holmAdjust(pVals) {
   const m = pVals.length;
   const idx = pVals.map((p, i) => ({ p, i })).sort((a, b) => a.p - b.p);
   const out = new Array(m);
@@ -180,14 +201,8 @@ function holmAdjust(pVals) {
   return out;
 }
 
-async function run() {
-  console.log('Loading cached VX, depth, and multi-feed SCID caches...');
-  const vxJson = JSON.parse(fs.readFileSync('scratch/vx_1m_2026_forward.json', 'utf8'));
-  const depthMap = JSON.parse(fs.readFileSync('scratch/depth_1m_rth_2026.json', 'utf8')).bars;
-  const mf = JSON.parse(fs.readFileSync('scratch/multifeed_1m_2026.json', 'utf8'));
-
-  // Build fast VX store with RollingWin
-  const vxRaw = vxJson.bars.map(b => ({ ...b, utcMs: etStrToUtcMs(b.ts) })).sort((a, b) => a.utcMs - b.utcMs);
+export function buildVxStore(vxBars) {
+  const vxRaw = vxBars.map(b => ({ ...b, utcMs: etStrToUtcMs(b.ts) })).sort((a, b) => a.utcMs - b.utcMs);
   const vxPts = [];
   const wV = new RollingWin(5760), wS = new RollingWin(5760);
   let lastBkt = -1;
@@ -220,18 +235,19 @@ async function run() {
       backwardated: b.spread < 0,
     };
   };
+  return { vxRaw, vxPts, getVx };
+}
 
-  // ZN (10m10s = 610s delay) & FESX (15m = 900s delay)
-  const znStore = buildOhlcSeriesStore(mf.zn, 2880, 5);
-  const fesxStore = buildOhlcSeriesStore(mf.fesx, 2880, 5);
-
+export function buildMsStore(mf, { breadthOnly = false } = {}) {
   // Market Stats (real-time causal, RTH >= 09:35 ET, rolling quantiles built strictly across RTH 09:35..15:59)
   const tickWins = { burst: new RollingWin(3000) };
   const udvrWin = new RollingWin(3000);
   const nissWin = new RollingWin(3000);
   const abvWin = new RollingWin(3000);
   const msArr = [];
-  const tickMins = Object.keys(mf.tick).map(Number).sort((a, b) => a - b);
+  const tickMins = breadthOnly
+    ? [...new Set([...Object.keys(mf.abvd || {}), ...Object.keys(mf.niss || {})])].map(Number).sort((a, b) => a - b)
+    : Object.keys(mf.tick).map(Number).sort((a, b) => a - b);
   const recentTickMax = [];
   let lastAbv = null;
   for (let i = 0; i < tickMins.length; i++) {
@@ -242,19 +258,22 @@ async function run() {
       if (minOfDay < 570) { recentTickMax.length = 0; lastAbv = null; }
       continue;
     }
-    const [tH, tL] = mf.tick[msStr];
-    const tAbs = Math.max(Math.abs(tH), Math.abs(tL));
-    recentTickMax.push(tAbs);
-    if (recentTickMax.length > 5) recentTickMax.shift();
-    const tickBurst5 = Math.max(...recentTickMax);
+    let tickBurst5 = null;
+    if (mf.tick && mf.tick[msStr]) {
+      const [tH, tL] = mf.tick[msStr];
+      const tAbs = Math.max(Math.abs(tH), Math.abs(tL));
+      recentTickMax.push(tAbs);
+      if (recentTickMax.length > 5) recentTickMax.shift();
+      tickBurst5 = Math.max(...recentTickMax);
+    }
 
-    const uVal = mf.udvr[msStr];
+    const uVal = mf.udvr ? mf.udvr[msStr] : null;
     const udvrSkew = uVal != null && uVal > 0 ? Math.abs(Math.log(uVal)) : null;
-    const nVal = mf.niss[msStr];
+    const nVal = mf.niss ? mf.niss[msStr] : null;
     const nissAbs = nVal != null ? Math.abs(nVal) : null;
-    const aVal = mf.abvd[msStr];
+    const aVal = mf.abvd ? mf.abvd[msStr] : null;
     const prev15Min = i >= 15 ? tickMins[i - 15] : null;
-    const aPrev15 = (prev15Min != null && (m - prev15Min) <= 1200 && utcMsToEtParts(prev15Min * 1000).dateStr === dateStr)
+    const aPrev15 = (prev15Min != null && (m - prev15Min) <= 1200 && utcMsToEtParts(prev15Min * 1000).dateStr === dateStr && mf.abvd)
       ? mf.abvd[String(prev15Min)]
       : null;
     const abvDiff15 = (aVal != null && aPrev15 != null) ? Math.abs(aVal - aPrev15) : null;
@@ -262,8 +281,8 @@ async function run() {
     msArr.push({
       m, dateStr, minOfDay,
       tickBurst5,
-      tickHigh: tickWins.burst.s.length >= 100 ? tickBurst5 >= tickWins.burst.pct(0.67) : null,
-      tickLow: tickWins.burst.s.length >= 100 ? tickBurst5 <= tickWins.burst.pct(0.33) : null,
+      tickHigh: tickBurst5 != null && tickWins.burst.s.length >= 100 ? tickBurst5 >= tickWins.burst.pct(0.67) : null,
+      tickLow: tickBurst5 != null && tickWins.burst.s.length >= 100 ? tickBurst5 <= tickWins.burst.pct(0.33) : null,
       udvrVal: uVal, udvrSkew,
       udvrExtreme: udvrSkew != null && udvrWin.s.length >= 100 ? udvrSkew >= udvrWin.pct(0.67) : null,
       udvrBalanced: udvrSkew != null && udvrWin.s.length >= 100 ? udvrSkew <= udvrWin.pct(0.33) : null,
@@ -275,7 +294,7 @@ async function run() {
       abvCalm: abvDiff15 != null && abvWin.s.length >= 100 ? abvDiff15 <= abvWin.pct(0.33) : null,
     });
     if (i % 3 === 0) {
-      tickWins.burst.push(tickBurst5);
+      if (tickBurst5 != null) tickWins.burst.push(tickBurst5);
       if (udvrSkew != null) udvrWin.push(udvrSkew);
       if (nissAbs != null) nissWin.push(nissAbs);
       if (abvDiff15 != null) abvWin.push(abvDiff15);
@@ -290,29 +309,33 @@ async function run() {
     if (idx < 0 || (floorS - msArr[idx].m) > 180) return null;
     return msArr[idx];
   };
+  return { msArr, msMap, getMs };
+}
 
-  // Load NQ 1m bars + ES 1m bars (price_bars_es_front)
+export async function loadNqAndEsBars({ nqStart, endExcl, depthMap = {}, includeEs = true }) {
   const nqQ = await query(`
     SELECT ts::text AS ts_str, open::float AS o, high::float AS h, low::float AS l, close::float AS c,
            COALESCE(bid_volume, 0)::float AS bv, COALESCE(ask_volume, 0)::float AS av
     FROM price_bars_primary
     WHERE symbol = 'NQ' AND ts >= $1::timestamp AND ts < $2::timestamp
     ORDER BY ts ASC
-  `, [NQ_START, END_EXCL]);
+  `, [nqStart, endExcl]);
 
-  const esQ = await query(`
-    SELECT ts::text AS ts_str, close::float AS c
-    FROM price_bars_es_front
-    WHERE ts >= $1::timestamp AND ts < $2::timestamp
-    ORDER BY ts ASC
-  `, [NQ_START, END_EXCL]);
   const esByUnixS = new Map();
-  for (const r of esQ.rows) {
-    const s = Math.floor(etStrToUtcMs(r.ts_str.slice(0, 19)) / 1000);
-    esByUnixS.set(s, r.c);
+  if (includeEs) {
+    const esQ = await query(`
+      SELECT ts::text AS ts_str, close::float AS c
+      FROM price_bars_es_front
+      WHERE ts >= $1::timestamp AND ts < $2::timestamp
+      ORDER BY ts ASC
+    `, [nqStart, endExcl]);
+    for (const r of esQ.rows) {
+      const s = Math.floor(etStrToUtcMs(r.ts_str.slice(0, 19)) / 1000);
+      esByUnixS.set(s, r.c);
+    }
   }
 
-  const bars = nqQ.rows.map(r => {
+  return nqQ.rows.map(r => {
     const tsStr = r.ts_str.slice(0, 19);
     const utcMs = etStrToUtcMs(tsStr);
     const unixS = Math.floor(utcMs / 1000);
@@ -324,16 +347,16 @@ async function run() {
       esC: esByUnixS.get(unixS) || null,
     };
   });
-  const n = bars.length;
-  const barIdx = new Map(bars.map((b, i) => [b.tsStr, i]));
+}
 
+export function buildNqIndicators(bars) {
+  const n = bars.length;
   const atr15 = new Float64Array(n), atrMed = new Float64Array(n), roc10 = new Float64Array(n), rocP95 = new Float64Array(n);
   const d40Med = new Float64Array(n), d10Med = new Float64Array(n);
   const esDivAbs = new Float64Array(n), esDivHigh = new Uint8Array(n), esDivLow = new Uint8Array(n);
   const aWin = new RollingWin(2760), rWin = new RollingWin(2760), d4Win = new RollingWin(500), d1Win = new RollingWin(500);
   const esWin = new RollingWin(2760);
   let atrSum = 0;
-  // Rolling 20-day beta numerator/denom over 1m ES/NQ log returns
   const betaWin = []; let sxy = 0, sxx = 0;
 
   for (let i = 0; i < n; i++) {
@@ -389,28 +412,18 @@ async function run() {
     return ms > 0 ? (sv / (mv + 0.25 * atr15[idx])) * ((sd / cd) / ms) : null;
   };
 
-  function enrichFeatures(utcMs) {
-    const v = getVx(utcMs);
-    const unixS = Math.floor(utcMs / 1000);
-    const zn = znStore.getAt(unixS - 610);
-    const fesx = fesxStore.getAt(unixS - 900);
-    const ms = getMs(utcMs);
-    const bi = findLatestIdxBefore(bars, x => x.utcMs, Math.floor(utcMs / 60000) * 60000);
-    const atr = bi >= 0 && atr15[bi] > 0 ? atr15[bi] : 15;
-    const atrRatio = bi >= 0 && atrMed[bi] > 0 ? atr15[bi] / atrMed[bi] : 1;
-    const esHigh = bi >= 0 ? esDivHigh[bi] === 1 : null;
-    const esLow = bi >= 0 ? esDivLow[bi] === 1 : null;
-    const { minOfDay } = utcMsToEtParts(utcMs);
-    return {
-      v, zn, fesx, ms, atr, atrRatio, esHigh, esLow,
-      inEuroGbx: minOfDay >= 120 && minOfDay < 570,
-      isRth: minOfDay >= 570 && minOfDay < 960,
-      bi,
-    };
-  }
+  return { atr15, atrMed, roc10, rocP95, d40Med, d10Med, esDivAbs, esDivHigh, esDivLow, icebergAt };
+}
 
-  // Load candidate setups (2026-06-29..2026-11-18)
+export async function loadSetupCandidates({ evalStart, endExcl, enrichFeatures, icebergAt, or5Only = false }) {
   const sftTypes = [...SIM_FORWARD_TEST.keys()];
+  const typeFilter = or5Only
+    ? `AND setup_type ~ '^OR5_(HIGH|LOW|MID)_FADE_'`
+    : `AND (setup_type = ANY($3::text[])
+        OR setup_type ~ '^FAILED_SWEEP_REVERSAL_'
+        OR setup_type ~ '^OR5_(HIGH|LOW|MID)_FADE_'
+        OR setup_type ~ '^OR30_HIGH_FADE_')`;
+  const params = or5Only ? [evalStart, endExcl] : [evalStart, endExcl, sftTypes];
   const sQ = await query(`
     SELECT id, trade_date::text AS trade_date, fired_at::text AS fired_at, resolved_at::text AS resolved_at,
            expires_at::text AS expires_at,
@@ -422,12 +435,9 @@ async function run() {
       AND is_cluster_primary = true
       AND resolution IN ('TARGET_HIT', 'STOP_HIT', 'TIME_EXPIRED')
       AND actual_pnl IS NOT NULL
-      AND (setup_type = ANY($3::text[])
-        OR setup_type ~ '^FAILED_SWEEP_REVERSAL_'
-        OR setup_type ~ '^OR5_(HIGH|LOW|MID)_FADE_'
-        OR setup_type ~ '^OR30_HIGH_FADE_')
+      ${typeFilter}
     ORDER BY fired_at ASC
-  `, [EVAL_START, END_EXCL, sftTypes]);
+  `, params);
 
   const pool = [];
   const absWin = new RollingWin(200);
@@ -450,7 +460,7 @@ async function run() {
     else if (/^OR30_/.test(r.setup_type)) fam = 'OR30_HIGH_FADE';
 
     let weakIceberg = false;
-    if (fam === 'OR5_FADE' && f.bi >= 0 && dir != null) {
+    if (fam === 'OR5_FADE' && f.bi >= 0 && dir != null && icebergAt) {
       const sc = icebergAt(f.bi, dir);
       if (sc != null) {
         if (absWin.s.length >= 20) weakIceberg = sc <= absWin.pct(0.33);
@@ -464,14 +474,17 @@ async function run() {
       weakIceberg, thickBook: false, ...f,
     });
   }
+  return pool;
+}
 
-  // Liq Pull RTH causal replay (2026-06-29..2026-11-18) + bar-by-bar 1m path tracking
+export function buildLiqRthTrades({ bars, atr15, roc10, rocP95, d40Med, evalStart, enrichFeatures }) {
+  const n = bars.length;
   const d4WinPre = new RollingWin(250);
   const liqTrades = [];
   let busyIdx = -1;
   for (let i = 20; i < n - 32; i++) {
     const b = bars[i];
-    if (b.dateStr < EVAL_START || b.minOfDay < 575 || b.minOfDay > 900) continue;
+    if (b.dateStr < evalStart || b.minOfDay < 575 || b.minOfDay > 900) continue;
     if (i <= busyIdx || !(atr15[i] > 0) || !(rocP95[i] > 0) || Math.abs(roc10[i]) < rocP95[i]) continue;
     if ((bars[i + 1].utcMs - b.utcMs) > 120000) continue;
     const eb = bars[i + 1];
@@ -496,16 +509,63 @@ async function run() {
       d4WinPre.push(d4Rat);
     }
     const baseNet = (dir * (xp - ep) - 1) * 2;
-    const tr = {
+    liqTrades.push({
       fam: 'LIQ_RTH', setupType: 'LIQ_RTH', date: eb.dateStr,
       entryIdx: i + 1, entryUtc: eb.utcMs, exitUtc: bars[xi].utcMs,
       dir, ep, atr15AtSig: atr15[i], stopDist: sd,
       netDollars: baseNet, maxAdvDollars: ma * 2, maxFavDollars: mf * 2,
       weakIceberg: false, thickBook, ...f,
-    };
-    pool.push(tr);
-    liqTrades.push(tr);
+    });
   }
+  return liqTrades;
+}
+
+async function run() {
+  console.log('Loading cached VX, depth, and multi-feed SCID caches...');
+  const vxJson = JSON.parse(fs.readFileSync('scratch/vx_1m_2026_forward.json', 'utf8'));
+  const depthMap = JSON.parse(fs.readFileSync('scratch/depth_1m_rth_2026.json', 'utf8')).bars;
+  const mf = JSON.parse(fs.readFileSync('scratch/multifeed_1m_2026.json', 'utf8'));
+
+  // Build fast VX store with RollingWin
+  const { getVx } = buildVxStore(vxJson.bars);
+
+  // ZN (10m10s = 610s delay) & FESX (15m = 900s delay)
+  const znStore = buildOhlcSeriesStore(mf.zn, 2880, 5);
+  const fesxStore = buildOhlcSeriesStore(mf.fesx, 2880, 5);
+
+  const { msMap, getMs } = buildMsStore(mf);
+
+  // Load NQ 1m bars + ES 1m bars (price_bars_es_front)
+  const bars = await loadNqAndEsBars({ nqStart: NQ_START, endExcl: END_EXCL, depthMap, includeEs: true });
+  const n = bars.length;
+  const { atr15, atrMed, roc10, rocP95, d40Med, esDivHigh, esDivLow, icebergAt } = buildNqIndicators(bars);
+
+  function enrichFeatures(utcMs) {
+    const v = getVx(utcMs);
+    const unixS = Math.floor(utcMs / 1000);
+    const zn = znStore.getAt(unixS - 610);
+    const fesx = fesxStore.getAt(unixS - 900);
+    const ms = getMs(utcMs);
+    const bi = findLatestIdxBefore(bars, x => x.utcMs, Math.floor(utcMs / 60000) * 60000);
+    const atr = bi >= 0 && atr15[bi] > 0 ? atr15[bi] : 15;
+    const atrRatio = bi >= 0 && atrMed[bi] > 0 ? atr15[bi] / atrMed[bi] : 1;
+    const esHigh = bi >= 0 ? esDivHigh[bi] === 1 : null;
+    const esLow = bi >= 0 ? esDivLow[bi] === 1 : null;
+    const { minOfDay } = utcMsToEtParts(utcMs);
+    return {
+      v, zn, fesx, ms, atr, atrRatio, esHigh, esLow,
+      inEuroGbx: minOfDay >= 120 && minOfDay < 570,
+      isRth: minOfDay >= 570 && minOfDay < 960,
+      bi,
+    };
+  }
+
+  // Load candidate setups (2026-06-29..2026-11-18)
+  const pool = await loadSetupCandidates({ evalStart: EVAL_START, endExcl: END_EXCL, enrichFeatures, icebergAt });
+
+  // Liq Pull RTH causal replay (2026-06-29..2026-11-18) + bar-by-bar 1m path tracking
+  const liqTrades = buildLiqRthTrades({ bars, atr15, roc10, rocP95, d40Med, evalStart: EVAL_START, enrichFeatures });
+  for (const tr of liqTrades) pool.push(tr);
   pool.sort((a, b) => a.entryUtc - b.entryUtc);
   console.log(`Loaded pool=${pool.length} candidates (${liqTrades.length} Liq Pull RTH) over ${WINDOW}`);
 
@@ -791,26 +851,31 @@ async function run() {
   for (const l of ladderOut) console.log(l.arm, JSON.stringify(l));
   console.log('\n=== 1M PATH EXIT ON ACTIVE SETUPS ===', JSON.stringify(out.activeSetups_1mPathReplay));
 
-  await logLook({
-    family: FAMILY, dataWindow: WINDOW, kind: 'FORWARD', tests: 8,
-    label: 'Multi-Feed (ZN, FESX, ES, TICK-NQ, UDVR-NQ, NISS-NQ, ABVDIFF-NQ) 1-by-1 & Stepwise Ablation + 1m Path Exits',
-    script: 'scripts/backtest_multi_feed_ablation_20261119.mjs',
-    prereg: PREREG, claimSlug: FAMILY,
-    outcome: `Passed ${tests.filter(x => x.passed).length}/8 Holm tests; best H2 overlay=${bestOverlay[0]} (Holm p=${tests[5].holmP})`,
-    ref: `mf_ablation_${Date.now()}`,
-  });
+  if (!process.argv.includes('--no-log')) {
+    await logLook({
+      family: FAMILY, dataWindow: WINDOW, kind: 'FORWARD', tests: 8,
+      label: 'Multi-Feed (ZN, FESX, ES, TICK-NQ, UDVR-NQ, NISS-NQ, ABVDIFF-NQ) 1-by-1 & Stepwise Ablation + 1m Path Exits',
+      script: 'scripts/backtest_multi_feed_ablation_20261119.mjs',
+      prereg: PREREG, claimSlug: FAMILY,
+      outcome: `Passed ${tests.filter(x => x.passed).length}/8 Holm tests; best H2 overlay=${bestOverlay[0]} (Holm p=${tests[5].holmP})`,
+      ref: `mf_ablation_${Date.now()}`,
+    });
 
-  await recordClaim({
-    slug: FAMILY,
-    claimText: `Pre-registered 8-test Holm ablation (${WINDOW}, split H1/H2=${H2_START}): T1 ZN diff=${tests[0].diff} (Holm ${tests[0].holmP}), T2 FESX diff=${tests[1].diff} (Holm ${tests[1].holmP}), T3 ES diff=${tests[2].diff} (Holm ${tests[2].holmP}), T4 UDVR diff=${tests[3].diff} (Holm ${tests[3].holmP}), T5 TICK diff=${tests[4].diff} (Holm ${tests[4].holmP}), T6 H2 overlay=${bestOverlay[0]} diff=${tests[5].diff}/d (Holm ${tests[5].holmP}), T7 1m VX1 adapt=${tests[6].diff} (Holm ${tests[6].holmP}), T8 1m partial lock=${tests[7].diff} (Holm ${tests[7].holmP}).`,
-    sourceFile: PREREG,
-    sampleSize: pool.length,
-    rigorStatus: tests.some(x => x.passed) ? 'partial_pass_see_report' : 'null_incremental_above_vx',
-    status: 'PROVISIONAL',
-    extra: out,
-  });
+    await recordClaim({
+      slug: FAMILY,
+      claimText: `Pre-registered 8-test Holm ablation (${WINDOW}, split H1/H2=${H2_START}): T1 ZN diff=${tests[0].diff} (Holm ${tests[0].holmP}), T2 FESX diff=${tests[1].diff} (Holm ${tests[1].holmP}), T3 ES diff=${tests[2].diff} (Holm ${tests[2].holmP}), T4 UDVR diff=${tests[3].diff} (Holm ${tests[3].holmP}), T5 TICK diff=${tests[4].diff} (Holm ${tests[4].holmP}), T6 H2 overlay=${bestOverlay[0]} diff=${tests[5].diff}/d (Holm ${tests[5].holmP}), T7 1m VX1 adapt=${tests[6].diff} (Holm ${tests[6].holmP}), T8 1m partial lock=${tests[7].diff} (Holm ${tests[7].holmP}).`,
+      sourceFile: PREREG,
+      sampleSize: pool.length,
+      rigorStatus: tests.some(x => x.passed) ? 'partial_pass_see_report' : 'null_incremental_above_vx',
+      status: 'PROVISIONAL',
+      extra: out,
+    });
+  }
 
   process.exit(0);
 }
 
-run().catch(e => { console.error(e); process.exit(1); });
+const isMain = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (isMain) {
+  run().catch(e => { console.error(e); process.exit(1); });
+}
