@@ -1,6 +1,6 @@
 # Intraday momentum on big days: does the day's direction carry into the last half-hour? Pre-registration (row 259)
 
-Status: FROZEN 2026-12-03 ~08:20 ET, before any outcome of this question was read. User go 2026-12-03 ~08:00 ET ("I'm a go on step 2 3 and 5",
+Status: FROZEN 2026-12-03 ~08:05 ET, before any outcome of this question was read. User go 2026-12-03 ~08:00 ET ("I'm a go on step 2 3 and 5",
 decision `edge_plan_20261203`, step 2). Family / claim: `intraday_momentum_20261203`. Script: `scripts/edge_plan/intraday_momentum.py`.
 Design critique: Claude (Gemini paused by the user 12-03 02:15), section 8.
 
@@ -77,7 +77,7 @@ positive start); ES in points and ADR20 units; BIG_T5A version; trade counts; MD
 8. Size of the prize: even if real, BIG days are a third of sessions; at a few $ per trade this adds a few $ per day. That is the
    'stack small proven edges' plan, not a single answer.
 
-## 9. RESULT, LOOK 1 SCREEN (look 811, 2026-12-03 ~08:40 ET): NO SURVIVOR -> NOT SHOWN
+## 9. RESULT, LOOK 1 SCREEN (look 811, 2026-12-03 08:08 ET): NO SURVIVOR -> NOT SHOWN
 Output `scratch/edge_plan/intraday_momentum_screen.json`; claim `intraday_momentum_20261203`. 1,508 eligible NQ days, 515 BIG.
 | Arm (NQ, 1 MNQ, net REALISTIC) | BIG days | p one-sided / Holm | Not big | All days | ES gross BIG |
 |---|---|---|---|---|---|

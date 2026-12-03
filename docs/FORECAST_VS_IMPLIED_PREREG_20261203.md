@@ -1,6 +1,6 @@
 # Does our size information beat what the options market already prices for the next day? Pre-registration (row 260)
 
-Status: FROZEN 2026-12-03 ~08:50 ET, before any outcome of this question was read. User go 2026-12-03 ~08:00 ET ("I'm a go on step 2 3
+Status: FROZEN 2026-12-03 ~08:10 ET, before any outcome of this question was read. User go 2026-12-03 ~08:00 ET ("I'm a go on step 2 3
 and 5", decision `edge_plan_20261203`, step 5). Family / claim: `forecast_vs_implied_20261203`. Script: `scripts/edge_plan/forecast_vs_implied.py`.
 Paper check only: nothing here trades. Design critique: Claude (Gemini paused), section 7.
 
@@ -56,7 +56,7 @@ No orders, no Sim1 change, no option data purchase.
    detectable; a smaller one is reported with its MDE, not called proof of nothing.
 7. Costs: no option quotes; the P&L proxy is gross. A P2 spread smaller than typical short-dated option spreads would not survive trading.
 
-## 8. RESULT (look 812, 2026-12-03 ~09:00 ET): NOT SHOWN -> options fork CLOSED
+## 8. RESULT (look 812, 2026-12-03 08:12 ET): NOT SHOWN -> options fork CLOSED
 Output `scratch/edge_plan/forecast_vs_implied.json`; claim `forecast_vs_implied_20261203`. 766 eligible days, 502 scored (2023-08-01 ..
 2026-11-24; sealed year and the 22 days after it excluded).
 - P1: OOS R2 -1.4% (CI90 -4.4% .. +1.7%), Diebold-Mariano t -0.76, p 0.78: our size information does not predict when VIX1D comes out
