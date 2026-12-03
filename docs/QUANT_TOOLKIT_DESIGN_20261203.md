@@ -332,3 +332,7 @@ f1_trend_20261203, PROVISIONAL): screen positive (Sharpe 0.65), confirm negative
 VERDICT 12:13 ET (user 'Run it', vault look 815): NOT SHOWN. Pooled net Sharpe 0.28 (boot p 0.12), net placebo p 0.37: the long / short mix at
 random times does as well, so no timing edge beyond exposure on these five markets after costs. 1st powered null; F1 parked (row 262).
 Next: step 5, the PROP adverse-move tail forecast gate (J213 #5).
+
+BUSY-DOWN CLOSE SHORT (row 263, the intraday F4; user 'Yes on freeze' 12:48): confirm look 816 NOT SHOWN (mean x ~0, p 0.56, MNQ -$2.54 /
+trade); the user chose to stop, vault not opened, parked. Step 5 (PROP tail gate) stays on hold: no PROP rule has an edge to protect yet.
+

@@ -136,3 +136,14 @@ big as it looked".
 - FROZEN 12:49 ET on the user's go ("Yes on freeze"). Added at the freeze (no rule change): `--reuse-look` in the runner (a look logged and
   then crashed before any return was computed stays THE look, as in F1); the family joined nq_es_10y_2016_2025 in
   scripts/quant/domain_groups.json; register row 263.
+
+## 10. Result (post-freeze; nothing above was changed)
+- Confirm (look 816, 2026-12-03 12:49 ET): 113 NQ trades, mean x +0.00004 ADR20 (block CI90 -0.032..+0.030, p 0.56), era MNQ -$2.54 per
+  trade, win 52%; shift placebo p 0.30 (confirm only); by year 2023 +0.040, 2024 -0.020, 2025 -0.023; ES gross +0.020 (p 0.21); Lucid pass
+  odds 0.27-0.28 against the 0.26 zero-edge benchmark. Output scratch/edge_plan/busy_down_confirm.json.
+- Futility (mean x <= 0) was missed by a hair, so the vault was allowed on the user's go. Claude recommended stopping: a pass would have
+  rested on 2010-2016 with the modern window at ~0 (the case J215's 0.003 floor targeted; deviation (a) above). The user chose to stop
+  ("lets stop here"). The vault was NOT opened.
+- VERDICT: NOT SHOWN (no edge at today's costs in 2023-2025). PARKED as the 1st null (co-025); the sealed year is not spent. Claim
+  busy_down_close_short_20261203 NOT_SHOWN; register row 263.
+
