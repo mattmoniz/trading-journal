@@ -1,0 +1,43 @@
+{
+  "_about": "Contract specs for the quant panel (scripts/quant/panel.py). Checked 2026-12-03 against exchange pages (hr-005 / hr-027); every value says how it was verified. The FULL contract is what the bars are (Sierra NQ/ES/RTY/ZN/6E/VX); the MICRO is what would be traded. Commission: only MNQ is user-confirmed (server/config/instruments.js); the rest are PROVISIONAL (assumed equal to MNQ's $2 round trip) until the user confirms their broker's all-in fee. Prop allowed instruments: all micros (user 2026-12-03).",
+  "sources": {
+    "cme_m2k": "https://www.cmegroup.com/markets/equities/russell/micro-e-mini-russell-2000.contractSpecs.html",
+    "cme_micro_equity_overview": "https://www.cmegroup.com/education/courses/micro-e-mini-futures/micro-e-mini-futures-products-overview.html",
+    "cme_6e": "https://cmegroup.com/content/cmegroup/en/trading/fx/g10/euro-fx_contract_specifications.html",
+    "cme_m6e": "https://cmegroup.com/trading/fx/e-micros/e-micro-euro_contractSpecs_futures.html",
+    "cme_fx_settlement_1400ct": "https://www.cmegroup.com/articles/2026/fx-markers-price-reference-points-for-global-currency-exposure.html",
+    "cme_zn": "https://www.cmegroup.com/markets/interest-rates/us-treasury/10-year-us-treasury-note.contractSpecs.html",
+    "cme_micro_treasury": "https://www.cmegroup.com/articles/2024/understanding-micro-treasury-futures.html",
+    "cboe_vx": "https://www.cboe.com/tradable_products/vix/vix_futures/specifications",
+    "cboe_vx_fact_sheet": "https://cdn.cboe.com/resources/vix_options/VIX_fact_sheet.pdf",
+    "cboe_vxm_launch": "https://cdn.cboe.com/resources/release_notes/2020/Mini-VIX-Futures-Product-Launch.pdf",
+    "repo_mnq": "server/config/instruments.js"
+  },
+  "roots": {
+    "NQ": {"exchange": "CME", "calendar": "CMES", "months": "HMUZ", "mark_et": "16:00", "mark_basis": "equity cash close (16:00 ET); house convention",
+           "daily_halt_1615_before": "2021-06-28",
+           "full": {"symbol": "NQ", "usd_per_point": 20, "tick": 0.25, "verified": "repo instruments.js"},
+           "micro": {"symbol": "MNQ", "usd_per_point": 2, "tick": 0.25, "commission_rt_usd": 2, "commission_status": "USER_CONFIRMED 2026-08-11", "verified": "repo instruments.js"}},
+    "ES": {"exchange": "CME", "calendar": "CMES", "months": "HMUZ", "mark_et": "16:00", "mark_basis": "equity cash close (16:00 ET); house convention",
+           "daily_halt_1615_before": "2021-06-28",
+           "full": {"symbol": "ES", "usd_per_point": 50, "tick": 0.25, "verified": "cme_micro_equity_overview ($50 x index, 0.25 = $12.50)"},
+           "micro": {"symbol": "MES", "usd_per_point": 5, "tick": 0.25, "commission_rt_usd": 2, "commission_status": "PROVISIONAL", "verified": "cme_micro_equity_overview (0.25 = $1.25)"}},
+    "RTY": {"exchange": "CME", "calendar": "CMES", "months": "HMUZ", "mark_et": "16:00", "mark_basis": "equity cash close (16:00 ET); house convention",
+            "daily_halt_1615_before": "2021-06-28", "data_from": "2017-06-08",
+            "full": {"symbol": "RTY", "usd_per_point": 50, "tick": 0.10, "verified": "DERIVED: M2K is 1/10 of RTY; full-size tick not confirmed on a CME page 12-03"},
+            "micro": {"symbol": "M2K", "usd_per_point": 5, "tick": 0.10, "commission_rt_usd": 2, "commission_status": "PROVISIONAL", "verified": "cme_m2k (0.10 = $0.50)"}},
+    "ZN": {"exchange": "CBOT", "calendar": "CMES", "months": "HMUZ", "mark_et": "15:00", "mark_basis": "HOUSE CONVENTION: 15:00 ET; the CBOT Treasury daily settlement time was NOT confirmed from a CME page 12-03",
+           "daily_halt_1615_before": null,
+           "full": {"symbol": "ZN", "usd_per_point": 1000, "tick": 0.015625, "verified": "cme_zn ($100,000 face, half of 1/32 = $15.625); prices in Sierra are decimal points"},
+           "micro": {"symbol": "MTN", "usd_per_point": 100, "tick": 0.015625, "commission_rt_usd": 2, "commission_status": "PROVISIONAL",
+                     "verified": "cme_micro_treasury: there is NO micro ZN. MTN is 1/10 of the ULTRA 10-Year (TN), a longer-duration bond, listed 2024-03-25; a ZN signal traded through MTN carries a duration mismatch. Alternative: 10Y micro yield futures (yield-quoted)."}},
+    "6E": {"exchange": "CME", "calendar": "CMES", "months": "HMUZ", "mark_et": "15:00", "mark_basis": "CME FX daily settlement 14:00 CT = 15:00 ET (cme_fx_settlement_1400ct)",
+           "daily_halt_1615_before": null,
+           "full": {"symbol": "6E", "usd_per_point": 125000, "tick": 0.00005, "verified": "cme_6e (125,000 EUR, 0.00005 = $6.25)"},
+           "micro": {"symbol": "M6E", "usd_per_point": 12500, "tick": 0.0001, "commission_rt_usd": 2, "commission_status": "PROVISIONAL", "verified": "cme_m6e (12,500 EUR, 0.0001 = $1.25)"}},
+    "VX": {"exchange": "CFE", "calendar": "XCBF", "months": "FGHJKMNQUVXZ", "mark_et": "16:00", "mark_basis": "CFE VX daily settlement at the close of regular hours, generally 15:00 CT = 16:00 ET (cboe_vx)",
+           "daily_halt_1615_before": null,
+           "full": {"symbol": "VX", "usd_per_point": 1000, "tick": 0.05, "print_grid": 0.01, "verified": "cboe_vx ($1,000 multiplier, 0.05 = $50; spread legs trade in 0.01, so bar prices sit on a 0.01 grid: 100% of marks checked 12-03)"},
+           "micro": {"symbol": "VXM", "usd_per_point": 100, "tick": 0.05, "commission_rt_usd": 2, "commission_status": "PROVISIONAL", "verified": "cboe_vxm_launch ($100 multiplier, 1/10 of VX; settles to VX's daily settlement)"}}
+  }
+}

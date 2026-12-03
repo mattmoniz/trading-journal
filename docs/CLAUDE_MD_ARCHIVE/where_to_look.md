@@ -133,6 +133,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-127](#wl-127) Long-running daemons run as systemd user services (Restart=on-failure, enabled) with a /health heartbeat read by server/services/detectorHealth.js; never only setsid nohup.
 - [wl-128](#wl-128) Live .scid readers: sidecar.live_session's TAILS cache is per file and fixed to its first trade date; long-running callers clear it on a new day / contract (grind_live.py)
 - [wl-129](#wl-129) Research stats come from scripts/quant/validate.py (Holm/BH/bootstrap/SPA/DSR/PBO/placebos/purged splits); never write local copies; keep test_validate.py passing.
+- [wl-130](#wl-130) Multi-market hourly/daily bars (NQ ES RTY ZN 6E VX, dual price series, sealed/vault flags): scripts/quant/panel.py load()/asof(); verified specs scripts/quant/contract_specs.json.
 
 ---
 
@@ -859,3 +860,7 @@ Research statistics live in ONE module: scripts/quant/validate.py (2026-12-03, p
 New research scripts import Holm / BH / bootstraps / HAC / DM / SPA / Romano-Wolf / deflated Sharpe / PBO / placebos / purged splits from it and never write local copies.
 Why: about 15 local Holm copies, 4 BH copies, and two deflated-Sharpe implementations wrong in opposite directions were found (J212 / J213, Claude-verified): train.py returned 1.0 for a losing series at n_trials = 1, ml_meta_labeling over-deflated by default, and train.py's PBO returned 1.0 for a dominant winner at K = 2.
 Every function is calibrated by scripts/quant/test_validate.py (synthetic null + plant cells, cv-120); a change to validate.py must keep that suite passing. Add each new family to scripts/quant/domain_groups.json so trial_count() feeds the deflated Sharpe.
+
+<a id="wl-130"></a>
+
+- **Multi-market hourly/daily bars (NQ ES RTY ZN 6E VX, dual price series, sealed/vault flags): scripts/quant/panel.py load()/asof(); verified specs scripts/quant/contract_specs.json.**

@@ -251,3 +251,28 @@ user's budget) -> F1 trend (PERSONAL primary) + the PROP tail-forecast gate -> t
 - Indexed: ARCHITECTURE.md (scripts/quant), where_to_look wl-129 (CLAUDE.md at its 40 KB cap: no new line there).
 - Not done: re-scoring an old real result through the kit (no saved per-trade series; would need a new look); old copies left in place.
 Next: step 2, the multi-market panel (`scripts/quant/panel.py`), outcome-blind.
+
+## 16. STEP 2 DONE 2026-12-03 09:41 ET: `scripts/quant/panel.py` (multi-market panel, outcome-blind) + `test_panel.py` 16 / 16 PASS
+- Output `scratch/quant/panel/`: `daily_<ROOT>` + `hourly_<ROOT>` for NQ, ES, RTY, ZN, 6E, VX; `manifest.json` holds every check.
+  Build ~1 minute for all six. Research code reads it only through `panel.load(root, freq)` (drops sealed-year and vault rows unless the
+  caller names them) and `panel.asof(df, t)` (rows known by t).
+- Two price series (J212 / J213): raw contract prices + `contract` + `roll` + same-contract `pts` (for $ P&L; one extra round trip per roll
+  held through) and same-contract `ret` / `ret_log` / `px_ratio` (forward-compounded, so causal; for signals). A return whose previous mark
+  belongs to another date than the panel's previous mark is NaN (`ret_break`), so a roll never double counts (1 hourly ES row in 10 years).
+- Daily mark = close of the last bar starting in [T-15, T-1 min], T = 16:00 ET equities and VX (VX daily settlement 15:00 CT, Cboe), 15:00 ET
+  6E (CME FX settlement 14:00 CT), 15:00 ET ZN (house convention: the CBOT Treasury settlement time was not confirmed). Scheduled early
+  closes (exchange calendar or the house list in halt_calendar.py) mark the session's last close; CFE holiday mornings are NON_SESSION.
+- Checks (coverage / clocks / scale / rolls only; no returns read): every exchange session present in every market; marks on 96-97% of days
+  plus 82-93 scheduled early closes; the only MISSING marks are today's incomplete files and two VX half days. All prices on the tick grid
+  (VX on its 0.01 print grid: spread legs). Rolls 37-41 per quarterly market, roll gaps 0.2-0.5% median (max 1.35%); VX 125 monthly rolls,
+  8.7% median gap (contango carry). Clocks match the data: NQ / ES had no bars 16:15-16:29 before 2021-06-28 (4 / 7 stray), ZN / 6E trade
+  through it. VX front + second both marked on 97% of days 2016-2024, 90% in 2025 and 85% in 2026 (the known 2026 second-month gaps).
+- FOUND 1: the holiday-aware VX expiry rule matches the last bar of EVERY expired contract; the older `features_bars.vx_expiry()` (used by
+  the frozen v3 features) is one day late on 5 contracts (VXH19, VXH22, VXM24, VXH25, VXK26). Left unchanged (frozen); impact: on those 5
+  expiry days its front was a contract that stopped trading at 08:00 CT, so its VX features go stale / NaN after 30 minutes.
+- FOUND 2: there is NO micro ZN. CME's micro 10-year is MTN = 1/10 of the ULTRA 10-Year (a longer bond, listed 2024-03-25); a ZN signal
+  traded with MTN carries a duration mismatch (alternative: 10Y micro yield futures). Specs in `scripts/quant/contract_specs.json`.
+- Specs verified 12-03 against CME / Cboe pages (each value names its source). Commission: MNQ $2 round trip is user-confirmed; MES, M2K,
+  M6E, MTN and VXM are PROVISIONAL at $2 until the user's broker figures are known.
+- 2010-2016: when the download is finished, ingest -> `roll.py` -> `panel.py --build`; rows before `VAULT_BEFORE` are flagged `vault`.
+Next: bucket evaluators (PROP pass odds as built; PERSONAL after the budget), then the F1 trend prereg.
