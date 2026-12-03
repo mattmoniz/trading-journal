@@ -1,6 +1,6 @@
 # NASDAQ breadth leads, judged forward: pre-registration (row 252)
 
-Status: DRAFT 2026-12-02 ~22:15 ET (amended ~22:50 ET: T3 added, m = 3) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
+Status: DRAFT 2026-12-02 ~22:15 ET (amended ~22:50 ET: T3 added, m = 3; ~23:20 ET: feed names corrected per Sierra docs) (no forward outcome exists; forward window starts 2026-12-03). Freeze after the build + a
 review-only pass, before the first forward session is scored.
 Family: `breadth_leads_forward_20261202`. Claim: `breadth_leads_forward_20261202`.
 User (2026-12-02 ~22:10 ET): "Sure, test them" (after asking whether the breadth feeds should be in a model or used somewhere).
@@ -9,14 +9,16 @@ User (2026-12-02 ~22:10 ET): "Sure, test them" (after asking whether the breadth
 The 11-19 multi-feed study (`docs/MULTI_FEED_INCREMENTAL_PREREG_20261119.md`, `reports/multi_feed_ablation_2026-11-19.md`, script
 `scripts/backtest_multi_feed_ablation_20261119.mjs`, window 2026-06-29..2026-11-18) dropped NASDAQ TICK and up/down volume as filters
 (both hurt). It left two EXPLORE-grade leads outside its counted tests, with the same sign in both halves; they were never followed up:
-- **ABV:** OR5 fades did better when advance-decline was CALM (same-day 15-minute |change| <= rolling P33): +$11.51 vs -$2.87 per trade
+- **ABV (ABVDIFF-NQ = NASDAQ-100 aggressive volume: at-ask minus at-bid volume; NOT advance-decline):** OR5 fades did better when it was CALM (same-day 15-minute |change| <= rolling P33): +$11.51 vs -$2.87 per trade
   when EXTREME (>= P67); diff +$14.39 [+1.32, +29.45], raw p 0.034, about 68 days.
-- **NISS:** the liquidity-pull bar rule on VIX-spread-stress days did better when |NISS| was EXTREME (>= P67): +$27.82 vs -$21.02 per trade
+- **NISS (NISS-NQ = the advance-decline: advancing minus declining NASDAQ-100 stocks):** the liquidity-pull bar rule on VIX-spread-stress days did better when |NISS| was EXTREME (>= P67): +$27.82 vs -$21.02 per trade
   when BALANCED (<= P33); diff +$48.84 [+15.90, +82.67], raw p 0.004, about 53 days.
 Fits the user's balance-vs-trend read: calm breadth = balance (fades work), extreme breadth = trend (moves run). Breadth history starts
 2026-05-18 and is RTH only, so the 10-year set cannot test this; forward days are the only fresh evidence.
 
 ## 2. Data (forward only)
+NAMING CORRECTION 12-02 ~23:20 (Sierra docs, user asked): ABVDIFF-NQ is NOT advance-decline; it is volume traded at the ask or higher minus volume at the bid or lower, summed over NASDAQ-100 stocks since midnight ('aggressive volume'). NISS-NQ is the advance-decline (advancing minus declining stocks). Tests and numbers unchanged; only the names were wrong.
+
 - Breadth: Sierra `ABVDIFF-NQ.scid` and `NISS-NQ.scid` (live, real-time causal), from 2026-12-03. TICK-NQ / UDVR-NQ stopped 11-20 (not used).
 - Populations, features and P&L EXACTLY as the 11-19 script (hr-022: reuse its code, window moved to forward dates, no re-implementation):
   OR5_FADE rows as that script builds them; the LIQ_RTH bar rule (ROC10 >= rolling p95, 2.5 x ATR15 stop, 30-bar / 15:55 exit, $2 round
@@ -27,8 +29,8 @@ Fits the user's balance-vs-trend read: calm breadth = balance (fades work), extr
 ## 3. Tests (m = 3, Holm at 0.10, one-sided, day-blocked bootstrap 3,000 resamples, sum(pnl)/N per group, hr-062)
 - **T1 (ABV):** OR5_FADE mean $/trade, abvCalm minus abvExtreme > 0.
 - **T2 (NISS):** LIQ_RTH stress mean $/trade, nissExtreme minus nissBalanced > 0.
-- **T3 (ABV -> 2-hour move size), added 2026-12-02 ~22:50 ET while DRAFT, before any forward session was scored:** RTH T5A points
-  (forward log, the model's own forecast), residual = log realised 2-hour move - log forecast; ABV = |advance-decline change over the
+- **T3 (ABVDIFF aggressive-volume speed -> 2-hour move size), added 2026-12-02 ~22:50 ET while DRAFT, before any forward session was scored:** RTH T5A points
+  (forward log, the model's own forecast), residual = log realised 2-hour move - log forecast; ABV = |ABVDIFF-NQ (aggressive volume) change over the
   prior 15 minutes, same day| at the decision time (last print strictly before), ranked against the prior 20 sessions' decision-time
   values. Test: mean residual, top tercile minus bottom tercile > 0 (5-day block bootstrap). Code:
   `scripts/stat_model/next_tests/breadth_t5a_residual.py` definitions, forward window.
@@ -36,6 +38,10 @@ Fits the user's balance-vs-trend read: calm breadth = balance (fades work), extr
   (~11% bigger moves than forecast) [0.054, 0.166], p 0.0003; survives NQ's own 15-minute move (rank corr 0.10; the move adds 0,
   ABV coefficient CI [0.07, 0.25]), holds in every NQ-move tercile (+0.13 / +0.10 / +0.09), both halves (+0.07 / +0.13) and within
   hour (weighted +0.09). NISS on the same check: 0.000 (p 0.99), so NISS gets no move-size test.
+  Caveat (explore look 795): ABVDIFF speed correlates 0.42 with NQ's own 15-minute volume; with NQ volume and NQ's own |ask - bid| flow
+  in the same regression its coefficient falls 0.157 -> 0.117 [0.017, 0.217] (NQ volume +0.094 [-0.005, 0.187], NQ flow +0.017). So part
+  of it is 'busy market'; T3 is still the right forward test (the residual is after the model, which already has rvol_15 /
+  trades_15_rel / delta_15), but the expected forward effect is smaller than the first explore number.
 - Descriptive only (0 tests): the same splits for each group's own mean.
 
 ## 4. Read (ONE)
