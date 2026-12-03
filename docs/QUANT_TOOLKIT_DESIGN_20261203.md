@@ -179,3 +179,60 @@ PERSONAL bucket (trend needs many years), which is why the 2010-2016 download co
   (section 12, plan 2026-12-03 rules: frozen tests only, one look each, the user's go per use).
 - Licensing: a Sierra support reply says their data may not be used outside Sierra Chart; the user checks their terms (applies to the
   2016-2026 files too). Alternative: Databento (licensed for this use; quote on request).
+
+## 14. TOOLS AND METHODS ASSESSMENT (J213 Hydrogen High, 2026-12-03 09:02; Claude-audited 09:10; user asked for it)
+Report `scratch/hydrogen_queue_reports/J213.md`. Verified by Claude before accepting: `arch.bootstrap` ships SPA, StepM (Romano-Wolf),
+MCS and `optimal_block_length` (imported OK); `exchange_calendars` 4.13.3 is installed; `scripts/msm/hmm_filter.py` has a causal
+`CausalGaussianHMM.forward_filter`; the second deflated-Sharpe copy (`ml_meta_labeling/deflated_sharpe.py`) defaults the trial-Sharpe
+spread to 1.0, which over-deflates daily / per-trade Sharpe enormously (the opposite error of `train.py`'s copy: one too lenient at
+n_trials = 1, one far too harsh by default; both reported-only so far).
+### Verdicts
+| Tool / method | Verdict | Use |
+|---|---|---|
+| LightGBM | adopt with care (regularize hard on small daily samples) | stat model, size / tail forecasts, meta-labeling |
+| scikit-learn | adopt (never its TimeSeriesSplit: no purge) | linear baselines, clustered importance |
+| statsmodels | adopt (Markov-switching: FILTERED probabilities only; smoothed ones see the future) | HAC / DM tests, cointegration, regimes |
+| arch | adopt: GARCH / HAR, and `arch.bootstrap` SPA / Romano-Wolf / MCS for data-snooping across correlated strategies | kit (step 1), sizing (step 6) |
+| ruptures | adopt with care: offline change points see the future; after-the-fact episode labels only, never a live trigger | descriptive |
+| hmmlearn | adopt with care: only through our causal `CausalGaussianHMM` (its predict() uses the whole sample) | F3 regimes |
+| vectorbt | adopt with care: fast PERSONAL multi-market sweeps / sanity checks only; cannot model the prop floor or B0 gates | PERSONAL |
+| mlfinlab | skip (paid; everything needed already exists or is short to write) | none |
+| quantstats, empyrical | skip (equity-return tools; duplicate trivial formulas; blind to the floor) | none |
+| Event-driven backtesters (nautilus_trader, backtrader, zipline, LEAN), arcticdb, PyMC | skip (our engines model .scid, B0 and the floor; data is small; duckdb + pandas + numba suffice) | none |
+| Purged / embargoed walk-forward | adopt: purge by LABEL overlap (entry..exit), not by input lookback length | all |
+| CPCV / PBO | build our own (fixed): midranks, strict < 0, risk-adjusted metric, purged block edges | any sweep |
+| Deflated Sharpe | build our own (ONE copy): effective sample size, n_trials >= 1, trial count by domain group | every screen |
+| Bootstraps | adopt via `arch` (Politis-White block length) | all |
+| Placebos | build our own: circular-block-shifted signal keeping long / short / flat shares + causally demeaned returns | every family |
+| e-values, e-BH, CUSUM | adopt as built (`scripts/mining/evidence.py`) | forward arms, kill switch |
+| Volatility targeting | PERSONAL: inverse-vol, leverage capped; PROP: size DOWN only | step 6 |
+### Additions accepted (ranked)
+1. Data-snooping control across correlated strategies (SPA / Romano-Wolf / MCS) in the kit: BOTH buckets.
+2. Correlation-aware weighting (hierarchical risk parity; equities as one cluster): PERSONAL.
+3. Bucket-specific sizing: PERSONAL = fractional Kelly (0.25-0.5) under a drawdown cap; PROP = smallest size + cushion pause.
+4. Non-equity families for PERSONAL diversification: VX roll yield / term carry, ZN and 6E carry, stock-bond (ES / ZN) momentum.
+5. Tail forecast for PROP: forecast the 90th-95th percentile ADVERSE move (quantile loss) to gate trades against the cushion; this
+   uses the one proven skill (size) exactly where the floor bites.
+6. Execution stress Monte Carlo (slippage shocks at the open / close / rolls, the 18:00 reopen gap): BOTH.
+7. Cointegration / Kalman spreads (ES / NQ, NQ / RTY, ES / ZN), multi-day, drift-neutral: PERSONAL.
+8. Meta-labeling (a simple causal primary signal; ML decides take / skip only): note it was tried on B0 fires before (the Meta-Labeler
+   kept log-only since 11-02); retry only on a NEW primary signal (e.g. F1), not on B0 setups.
+9. Clustered permutation importance (group correlated inputs before measuring): stat model.
+10. A separate PERSONAL evaluator and a separate nightly slot (18:15 ET, after settlement), so the 17:05 prop pipeline is not overrun.
+### Where Claude disagrees (hr-035: take the diagnosis, not always the remedy)
+- 'train.py logged tests = 2 while searching 72 configs' is NOT data-snooping: its tau was chosen per fold from EARLIER folds only
+  (`simulate_nested`), so the judged years carry 2 primary tests. The domain-group trial count is still adopted for the deflated Sharpe.
+- 'The stationary bootstrap wraps 2022 into 2018 (bug)': circular wrapping is part of the Politis-Romano (1994) definition; kept, with
+  `arch`'s implementation as the single copy.
+- 'risk_of_ruin_2k.py only trails at end of day': that IS the rule the user gave (best end-of-day balance minus $2,000, intraday dips
+  count). Intraday-peak trailing and consistency caps get added only if the firm the user picks has them.
+- 'No micros before May 2019': true for MES / MNQ / M2K, not for micro FX (E-micro EUR/USD dates from 2009). The point stands: judge
+  2010-2016 on full-size prices with era-appropriate slippage.
+### Also flagged (for the user)
+- Sierra licensing (again): check the terms before relying on downloaded files; Databento is the licensed alternative.
+- Micro specs and all-in fees differ by market; VX full size is $1,000 per point (mini VX smaller): verified from CFE before any use.
+- Tax treatment differs between personal futures trading and prop payouts: a question for the user's accountant, not this project.
+### Order of work (amended)
+Step 1 kit (fixed DSR / PBO, SPA / Romano-Wolf, placebos, bootstraps, synthetic null / plant suite) -> step 2 panel (dual price series,
+`exchange_calendars` holidays, verified specs, VX pair flag) -> bucket evaluators (PROP pass odds as built; PERSONAL evaluator after the
+user's budget) -> F1 trend (PERSONAL primary) + the PROP tail-forecast gate -> the 2010-2016 vault as ONE frozen batch of survivors.
