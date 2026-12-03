@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-336 documents · 770 looks since 2026-10-25 · 1741 claims since 2026-10-25
+336 documents · 771 looks since 2026-10-25 · 1742 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1786,8 +1786,9 @@ F2 pre-FOMC drift: long ES in the 24 hours before a scheduled Fed decision. Prer
 
 ## F2B_CALENDAR_PREREG_20261203
 F2b calendar long: turn of the month + pre-holiday, long ES in those windows only. Prereg FROZEN (2026-12-03 18:14 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #829 f2b_calendar_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `f2b_calendar_20261203` [PREREGISTERED_NULL / NOT_SHOWN]: Calendar long (turn of the month -1..+3 + pre-holiday, merged windows, long ES 1 MES, PERSONAL) does NOT pass the modern floor (look 829, 2016-09-09..2025-05-16, 151 windows): mean x +0.050 sigma per window (bootstrap p 0.31 > the
 
 ## F3_VX_CARRY_PREREG_20261203
 F3 VIX futures basis (carry): short / long 1 VXM by the daily roll. Prereg FROZEN (2026-12-03 13:27 ET)

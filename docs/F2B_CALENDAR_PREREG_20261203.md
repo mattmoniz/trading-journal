@@ -67,3 +67,14 @@ era dollars per MES window; placebo mean x; deflated Sharpe at n_trials 1 and at
 ## 9. Change log
 - 18:14 ET: FROZEN on the user's "Do it" after the 6/6 selftest and the outcome-blind counts. No return of any window read before the
   freeze. The vault needs the user's separate go.
+
+## 10. Result (post-freeze; nothing above was changed)
+- Modern (look 829, 18:14): ES 151 windows, mean x +0.050 sigma per window (bootstrap p 0.31; 90% CI -0.107..+0.204), raw +0.16% per window,
+  60% of windows up, about $20 per MES window in era dollars. FLOOR FAILED (p > 0.20) -> STOP: NOT SHOWN, the vault stays closed, the sealed
+  year is not spent.
+- The matched placebo shows why: ordinary same-length, same-weekday windows in the same era averaged +0.022 sigma (stocks rose 2016-2025),
+  placebo p 0.26. Most of the raw gain is the general drift, not the calendar.
+- Split (reported): turn-of-month-only windows -0.026 sigma (n 71: no turn-of-month effect here); pre-holiday-only +0.112 (n 48); both +0.122
+  (n 33). 2016-19 -0.05, 2020-25 +0.11. NQ (reported): +0.091 (p 0.16, placebo p 0.23); pre-holiday +0.18.
+- Plain terms: the famous turn-of-the-month effect did not show up in ES / NQ futures since 2016. The pre-holiday day looks better, but on
+  48 windows that is a lead, not a finding. Underpowered at the likely size (0.37), so "not large", not "proven gone".
