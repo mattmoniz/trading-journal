@@ -77,6 +77,33 @@ def cot_table():
     return c[[k for k in dict.fromkeys(keep) if k in c.columns]]
 
 
+def lean_table(mask_from):
+    """Daily-lean model output per 4-hour block (row 238's model) for NQ / ES via daily_lean_skip.lean_series (hr-022: the tournament's
+    own loader). SEALED rows dropped below like every table; rows on/after the forward shadow's start (`mask_from`, the blind registry) are
+    never written, so the explorer cannot join the blind forward stream."""
+    import daily_lean_skip as DLS
+    htf = os.path.join(ROOT, 'scratch', 'stat_model', 'htf_dir')
+    parts = []
+    for r in ('NQ', 'ES'):
+        fwd = os.path.join(htf, 'forward', f'{r}_forward_log.parquet')
+        s = DLS.lean_series(os.path.join(htf, f'preds_{r}.parquet'), fwd).copy()
+        if os.path.exists(fwd):          # the forward log IS the blind stream: nothing at or after its first block, whatever its ET date
+            first = pd.to_datetime(pd.read_parquet(fwd, columns=['decision_ts']).decision_ts, utc=True).min()
+            if pd.notna(first):
+                s = s[s.decision_ts < first]
+        s['root'] = r
+        parts.append(s)
+    lt = pd.concat(parts, ignore_index=True)
+    et_date = lt.decision_ts.dt.tz_convert('America/New_York').dt.tz_localize(None).dt.normalize()
+    keep = (et_date < pd.Timestamp(mask_from)) if mask_from else pd.Series(True, index=lt.index)
+    lt, et_date = lt[keep].copy(), et_date[keep]
+    lt['win'] = ''
+    for r in ('NQ', 'ES'):
+        m = (lt.root == r).to_numpy()
+        lt.loc[m, 'win'] = windows(et_date[m].reset_index(drop=True), r)
+    return lt[['root', 'decision_ts', 's_lean', 'win']].reset_index(drop=True)
+
+
 def fires_table():
     import leaderboard as LB
     import tournament as T
@@ -126,6 +153,8 @@ def main():
         man['tables'][name] = write(df[df.win != 'SEALED'], name)
     iv = iv_table(); man['dropped_sealed']['iv_daily'] = int((iv.win == 'SEALED').sum()); man['tables']['iv_daily'] = write(iv[iv.win != 'SEALED'], 'iv_daily')
     cot = cot_table(); man['dropped_sealed']['cot'] = int((cot.win == 'SEALED').sum()); man['tables']['cot'] = write(cot[cot.win != 'SEALED'], 'cot')
+    lt = lean_table(factors['daily_lean']['mask_from']); man['dropped_sealed']['lean_4h'] = int((lt.win == 'SEALED').sum())
+    man['tables']['lean_4h'] = write(lt[lt.win != 'SEALED'], 'lean_4h')
     f, finfo = fires_table(); man['dropped_sealed']['fires'] = int((f.win == 'SEALED').sum()); man['tables']['fires'] = {**write(f[f.win != 'SEALED'], 'fires'), **finfo}
     va = os.path.join(STORE, 'va_4h.parquet')     # written by scripts/lab/build_va4h.py (runs first, nightly)
     if os.path.exists(va):

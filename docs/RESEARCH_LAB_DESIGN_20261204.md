@@ -210,6 +210,7 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
   top-5 share; tiers HIDDEN / GREY / FULL; verdicts TOO FEW TRADES / NO EDGE / COULD BE LUCK / WORTH TESTING) + `explore_run.py` (logs the
   Lab trial FIRST, k = buckets x 2 directions x 2 sessions; identical configs count once). Sidecar `/factors`, `/explore` (one run at a
   time, cached per build; ~4-9 s, 536 MB resident). `test_explore.py` 12/12 (windows, clocks, no same-day VIX on RTH, past-only buckets,
-  blind mask, planted edge found, long / short mirror, noise not passing). Daily lean listed but disabled until its history is built
-  over the store window. Still to do in P4: the setups_recent domain (fires on the LIVE band, cv-121; blind factors), the phone view,
+  blind mask, planted edge found, long / short mirror, noise not passing). Daily lean: store table `lean_4h` (lean_series, hr-022; SEALED dropped, and
+  nothing at or after the forward log's first block 2026-12-01 20:00 ET: a calendar-date cut would have leaked that evening block, caught
+  and fixed the same session; test_explore 14/14 checks it). Still to do in P4: the setups_recent domain (fires on the LIVE band, cv-121; blind factors), the phone view,
   the model view tied to today's readings. `/api/lab/q/factors` + `/explore` need one server restart.

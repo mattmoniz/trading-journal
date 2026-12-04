@@ -27,6 +27,7 @@ import factor_guard as FG  # noqa: E402
 STORE = os.path.join(ROOT, 'scratch', 'lab', 'store')
 TZ = 'America/New_York'
 ROLL_N, MIN_HIST, ADR_N = 250, 60, 20
+LEAN_MAX_AGE_H = 8.0        # a lean block older than this at the decision (weekend, data gap) = no reading
 MARKET_ROOTS = ('NQ', 'ES')
 SESSIONS = {
     'RTH': {'label': 'RTH 10:00-16:00 ET', 'decide_hour': 10, 'hold_hours': list(range(10, 16)), 'min_hours': 6},
@@ -150,8 +151,14 @@ def factor_values(fid, root, dec):
         return v.astype(float), 'numeric'
     if fid == 'day_of_week':
         return dec.trade_date.dt.day_name().str[:3], 'category'
-    if fid == 'daily_lean':
-        raise Unavailable('the daily lean is not wired into the explorer yet (needs daily_lean_skip.lean_series over the store window)')
+    if fid == 'daily_lean':                                                # store lean_4h: SEALED and the blind forward log never written
+        lt = tbl('lean_4h')
+        lt = lt[lt.root == root].copy()
+        lt['t'] = pd.to_datetime(lt.decision_ts, utc=True)
+        lt['kt'] = lt.t
+        v = _asof(dec, lt, 't', 's_lean').astype(float)
+        age_h = (dec.decision_utc - _asof(dec, lt, 't', 'kt')).dt.total_seconds() / 3600.0
+        return v.where(age_h <= LEAN_MAX_AGE_H), 'numeric'
     raise Unavailable(f'{fid} is a setups factor (setups_recent domain, next step)')
 
 

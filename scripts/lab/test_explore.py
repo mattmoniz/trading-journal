@@ -61,4 +61,11 @@ lo = S.rule_stats(syn, 'Low third', 1, cost, n_trials=2000)
 assert lo['verdict'] != 'WORTH TESTING'; ok += 1
 few = S.rule_stats(syn.head(20), 'High third', 1, cost, n_trials=50)
 assert few['tier'] == 'HIDDEN' and few['verdict'] == 'TOO FEW TRADES' and 'net_r' not in few; ok += 1
+# 7. the store's lean has no sealed row and nothing at or after the blind forward log's first block
+lt = E.tbl('lean_4h')
+assert not (lt.win == 'SEALED').any(); ok += 1
+for r in ('NQ', 'ES'):
+    fw = pd.read_parquet(os.path.join(HERE, '..', '..', 'scratch', 'stat_model', 'htf_dir', 'forward', f'{r}_forward_log.parquet'), columns=['decision_ts'])
+    assert lt[lt.root == r].decision_ts.max() < pd.to_datetime(fw.decision_ts, utc=True).min(), f'{r}: forward lean rows in the store'
+ok += 1
 print(f'[test_explore] {ok} checks passed')
