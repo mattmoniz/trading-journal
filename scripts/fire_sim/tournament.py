@@ -90,7 +90,7 @@ BOOT_SEED = 20261125
 N_RAND_SEEDS = 200
 RAND_SEED = 20261126
 INLINE_FORWARD_FIRE_SESSIONS = 20
-ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5', 'B6')   # B6 added 2026-12-04 (Amendment 6: daily-lean skip)
+ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5', 'B6', 'B7')   # B6 / B7 added 2026-12-04 (Amendments 6 / 7: daily-lean skip, Swing10 wide-wall skip)
 FIRE_TAPE_SESSIONS = 31  # sessions of per-fire book masks kept for the card's 1D / Intraday view
 STATE_VERSION = 2
 
@@ -856,7 +856,7 @@ def compute_book_skip_ids(df, spec, p2_skip_set=None, p2_v2_skip_set=None, bar_d
         p2_ids = p2_v2_skip_set if p2_v2_skip_set is not None else set()
     else:
         p2_ids = p2_skip_set if p2_skip_set is not None else set()
-    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims', 'daily_lean_against'))
+    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims', 'daily_lean_against', 'swing10_wide_wall'))
     if ss_model == 'bar_duration_stress':
         bd_ids = bar_dur_skip_set if bar_dur_skip_set is not None else BDF.load_bar_duration_skip_set(df, ss_cfg)
     elif ss_model == 'mechanics_dims':
@@ -864,6 +864,9 @@ def compute_book_skip_ids(df, spec, p2_skip_set=None, p2_v2_skip_set=None, bar_d
     elif ss_model == 'daily_lean_against':
         import daily_lean_skip as DLS                      # 2026-12-04, Amendment 6 (B6): skip fires against the row 238/279 daily lean
         bd_ids = DLS.skip_ids(df, ss_cfg)
+    elif ss_model == 'swing10_wide_wall':
+        import swing10_skip as S10                         # 2026-12-04, Amendment 7 (B7): skip wide-wall opening-hour fades (frozen sw10-v1 tags)
+        bd_ids = S10.skip_ids(df, ss_cfg)
     else:
         bd_ids = set()
     return use_p2, p2_ids, use_bar_dur, bd_ids, ss_model
@@ -1605,6 +1608,23 @@ def process_kill_autopsy(state, slot, comp, champ_metrics, chal_metrics, kill_da
     return autopsy
 
 
+def slot_blind_info(challenger_cfg, counts_path=None):
+    """Amendment 7: a challenger with params.blind_until = {key, field, min} is BLIND while public/forward_shadow_counts.json[key][field] < min
+    (missing / unreadable = blind, fail-closed). A blind slot is left out of books, challengers, Holm, kill / promote and the fire tape;
+    only counts are written (blindSlots)."""
+    bu = ((challenger_cfg or {}).get('params') or {}).get('blind_until')
+    if not bu:
+        return None
+    fp = counts_path or os.path.join(ROOT, 'public', 'forward_shadow_counts.json')
+    try:
+        val = json.load(open(fp)).get(bu['key'], {}).get(bu['field'])
+    except Exception:
+        val = None
+    if val is not None and float(val) >= float(bu['min']):
+        return None
+    return {'until': f"{bu['key']}.{bu['field']} >= {bu['min']}", 'now': val}
+
+
 def run_tournament_from_frames(
     df,
     state,
@@ -1700,9 +1720,14 @@ def run_tournament_from_frames(
     df_rep = work[rep_idx].reset_index(drop=True)
     df_fwd = work[fwd_idx].reset_index(drop=True)
 
+    blind_slots = {sl: bi for sl in ACTIVE_SLOTS
+                   for bi in [slot_blind_info(state['slots'][sl].get('challenger'))] if bi is not None}
+    blind_out = []
     books_out = []
-    # Core books: B0, B1, B2..B5
+    # Core books: B0, B1, B2..B7 (blind slots left out, Amendment 7)
     for bkey in ('B0', 'B1', *ACTIVE_SLOTS):
+        if bkey in blind_slots:
+            continue
         bspec = books_spec[bkey]
         role = 'champion' if bkey == 'B0' else ('benchmark' if bkey == 'B1' else 'challenger')
         if bspec is None:
@@ -1799,6 +1824,15 @@ def run_tournament_from_frames(
 
         slot_start = s_cfg.get('slot_start_date', forward_start)
         eff_fwd_mask = (dates_s >= max(forward_start, slot_start)).values
+        if slot in blind_slots:                            # Amendment 7: counts only, no $, no Holm / kill / promote
+            mk_b, m0_b = masks[slot][eff_fwd_mask], masks['B0'][eff_fwd_mask]
+            dis = mk_b != m0_b
+            blind_out.append({'slot': slot, 'clock': clock, 'id': c_obj['id'], 'name': c_obj['name'], 'status': 'BLIND',
+                              'slot_start_date': slot_start, 'blind_until': blind_slots[slot]['until'], 'blind_now': blind_slots[slot]['now'],
+                              'forward_counts': {'sessions': int(len(set(dates_s[eff_fwd_mask]))), 'trades': int(mk_b.sum()),
+                                                 'n_disagreed': int(dis.sum()),
+                                                 'n_disagreed_sessions': int(len(set(dates_s[eff_fwd_mask][dis])))}})
+            continue
         df_slot_fwd = work[eff_fwd_mask].reset_index(drop=True)
         m0_sf = masks['B0'][eff_fwd_mask]
         mk_sf = masks[slot][eff_fwd_mask]
@@ -1891,7 +1925,7 @@ def run_tournament_from_frames(
     # as [dateIdx, 'HH:MM' (fired, ET), $ LIVE, bookMask]; bit k = tape['books'][k] took it. Same masks as
     # the book curves (no second implementation). B_RAND / B_PROP_EVAL are daily-only (placebo median /
     # resetting eval account), so they stay out of the tape.
-    tape_books = [k for k in ('B0', 'B1', *ACTIVE_SLOTS, 'B_ALLON') if masks.get(k) is not None]
+    tape_books = [k for k in ('B0', 'B1', *ACTIVE_SLOTS, 'B_ALLON') if masks.get(k) is not None and k not in blind_slots]
     tape_days = all_days[-FIRE_TAPE_SESSIONS:]
     tape_day_idx = {d: i for i, d in enumerate(tape_days)}
     tape_rows = []
@@ -1940,6 +1974,7 @@ def run_tournament_from_frames(
         'champion': champ_spec,
         'books': books_out,
         'challengers': challengers_out,
+        'blindSlots': blind_out,
         'tiers': {
             'session': target_sd,
             'counts': tier_counts,

@@ -185,3 +185,16 @@ earlier amendments was computed on the old simulator and is superseded by the ni
   since 11-25; after their read); grind_up_candidate stays queued unimplemented (10-year history NOT CONFIRMED, row 247).
 - Known, pre-existing: `test_tournament.test_4_slots_and_placeholder_queue_and_one_in_one_out` fails on the queue order with or without
   this change (stale expectation; not fixed here).
+
+## Amendment 7 (2026-12-04 11:20 ET, Claude; user "Yes, option one is fine")
+- **New slot B7 (slow clock), challenger `swing10_wide_wall_skip`** (layer signal_skip, model `swing10_wide_wall`, `scripts/fire_sim/swing10_skip.py`):
+  B0 + skip every 09:30-11:00 ET RTH fade whose frozen Swing10 tag (`swing10_fade_tags`, code_version sw10-v1) says the wall ahead is WIDE;
+  untagged fires never skipped. slot_start_date 2026-12-07.
+- **BLIND until Swing10's own forward read (SWING10_REGIME_PREREG A7) reaches its 40-day futility checkpoint** (`swing10Tag.days >= 40` in
+  `public/forward_shadow_counts.json`; missing / unreadable = blind, fail-closed; `slot_blind_info`). While blind the slot is LEFT OUT of
+  books, challengers, the fire tape, Holm, kill and promote; `tournament.json.blindSlots` carries counts only (sessions, trades, disagreed
+  fires / sessions), no dollars. It unblinds automatically on the first nightly after day 40; if A7's day-40 futility check says STOP,
+  Claude closes the slot with an autopsy and tells the user.
+- Verified: blind rule unit check (blind at 14, visible at 40, blind when the counts file is missing); a dry run on a state copy kept every
+  book identical to the Amendment 6 dry run, with B7 absent from books / challengers / tape and present in blindSlots with no dollar field.
+  Holm runs over the non-blind slots (B2-B6).

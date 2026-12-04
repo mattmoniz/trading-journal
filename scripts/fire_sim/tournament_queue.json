@@ -5,7 +5,8 @@
   "B3": "fast",
   "B4": "slow",
   "B5": "slow",
-  "B6": "fast"
+  "B6": "fast",
+  "B7": "slow"
  },
  "default_slots": {
   "B2": {
@@ -69,6 +70,23 @@
     "max_age_hours": 5.0
    },
    "description": "Skip every B0 fire whose direction (fire_sim direction) is against sign(s_lean) of the latest NQ 4-hour block of row 238's bigger-picture daily lean model (replicated on never-scored 2013-19, row 279 look 837); no lean within 5 h = never skip. Replay lean = preds_NQ.parquet (OOS fold 2026), forward = htf_dir/forward/NQ_forward_log.parquet. Amendment 6 (2026-12-04, user 'Ok build it')."
+  },
+  "B7": {
+   "id": "swing10_wide_wall_skip",
+   "name": "B0 + skip wide-wall opening-hour fades (Swing10)",
+   "layer_type": "signal_skip",
+   "replaces_layer": "signal_skip",
+   "clock": "slow",
+   "slot_start_date": "2026-12-07",
+   "params": {
+    "model": "swing10_wide_wall",
+    "blind_until": {
+     "key": "swing10Tag",
+     "field": "days",
+     "min": 40
+    }
+   },
+   "description": "Skip every 09:30-11:00 ET RTH fade whose frozen Swing10 tag (sw10-v1, swing10_fade_tags) says the wall ahead is WIDE (rows 117-119: tight-minus-wide +$15.25/trade, confound-controlled). BLIND (counts only; no Holm / kill / promote; not in books, challengers or the tape) until Swing10's own forward read reaches its 40-day futility checkpoint (swing10Tag.days >= 40). If that checkpoint says STOP, Claude closes this slot with an autopsy. Amendment 7 (2026-12-04, user 'Yes, option one is fine')."
   }
  },
  "queue": [
@@ -180,10 +198,6 @@
    "description": "Wait for causal pre-decision environment env_pct >= 0.60 before flipping BENCHED -> ON (J96 E1; slow-clock slot). Moved out of slot B5 on 2026-11-26 (user go, Amendment 4) for the VIX1D/VIX stand-down; first in queue. PARKED 2026-11-26 (user go, Amendment 6, J112): v2 replay -$767 vs B0, CI80 [-1,418, -162]; revisit only after the planned E1 v2 volatility-feature rebuild.",
    "implemented": false,
    "status": "PARKED"
-  },
-  {
-   "id": "swing10_wide_wall_skip",
-   "note": "2026-12-04: NOT slotted: Swing10's own forward read (SWING10_REGIME_PREREG A7) is counts-only until its 40-day checkpoint; a daily tournament card would expose it early (cv-006). Add after that checkpoint (user's call)."
   },
   {
    "id": "odte_orb_expansion_only",
