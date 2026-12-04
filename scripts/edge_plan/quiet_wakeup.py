@@ -259,9 +259,80 @@ def selftest():
     print('selftest: 7/7 pass')
 
 
+SEALED = ('2025-05-17', '2026-06-14')
+CHECK = os.path.join(OUT, 'sealed_check_ok.json')
+EXPECT = {'RTH': (595, 0.08571428571428572), 'GLX': (257, 0.12840466926070038)}   # look 841, T1 QUIET N and mean ride
+
+
+def evaluate(root, lo, hi):
+    """The exact explore path (triggers -> ride) on one window; prior sessions for the rolling references come from before `lo`."""
+    M = DA.minutes(root)
+    B = M[(M.trade_date >= pd.Timestamp(lo) - pd.Timedelta(days=60)) & (M.trade_date <= hi)].reset_index(drop=True)
+    T = triggers(B)
+    T = T[(T.trade_date >= lo) & (T.trade_date <= hi)].reset_index(drop=True)
+    T = ride(M, T)
+    return T[T.ride_a.notna()]
+
+
+def t1(T, part, seed=SEED):
+    Q = T[(T.part == part) & (T.origin == 'QUIET')]
+    if len(Q) < 2:
+        return dict(n=len(Q))
+    m = boot_mean(Q.ride_a.to_numpy(float), Q.trade_date.to_numpy(), seed=seed)
+    g = Q[(Q.clock >= 480) & (Q.clock < 540)]
+    return dict(n=len(Q), days=int(Q.trade_date.nunique()), effect=float(Q.ride_a.mean()), ci90=[float(np.percentile(m, 5)), float(np.percentile(m, 95))],
+                p=float((1 + np.sum(m <= 0)) / (len(m) + 1)), usd=float(Q.usd.mean()), usd_median=float(Q.usd.median()),
+                rides=int((Q.ride_a == 1).sum()), fails=int((Q.ride_a == -1).sum()),
+                by_dir={('up' if k == 1 else 'down'): [int(len(x)), float(x.ride_a.mean()), float(x.usd.mean())] for k, x in Q.groupby('s')},
+                h08=[int(len(g)), float(g.ride_a.mean()) if len(g) else None], all_origins={o: [int((T[T.part == part].origin == o).sum()), float(T[(T.part == part) & (T.origin == o)].ride_a.mean())] for o in ('QUIET', 'MID', 'BUSY')})
+
+
+def file_hash():
+    import hashlib
+    return hashlib.sha256(open(os.path.abspath(__file__), 'rb').read()).hexdigest()
+
+
+def sealed_check():
+    """cv-111 phase 2: the sealed code path, end to end, on the EXPLORE window must reproduce look 841's T1 numbers exactly. Separate command."""
+    T = evaluate('NQ', EXPLORE[0], EXPLORE[1])
+    got = {p: (t1(T, p)['n'], t1(T, p)['effect']) for p in ('RTH', 'GLX')}
+    for p in ('RTH', 'GLX'):
+        assert got[p][0] == EXPECT[p][0] and abs(got[p][1] - EXPECT[p][1]) < 1e-12, f'{p}: sealed path gives {got[p]}, look 841 gave {EXPECT[p]}'
+    os.makedirs(OUT, exist_ok=True)
+    json.dump(dict(hash=file_hash(), got=got, at=pd.Timestamp.now().isoformat()), open(CHECK, 'w'))
+    print(f'sealed-path check PASSED on explore rows: {got} (script hash recorded)')
+
+
+def sealed_run():
+    ok = json.load(open(CHECK)) if os.path.exists(CHECK) else {}
+    if ok.get('hash') != file_hash():
+        raise SystemExit('REFUSED: run the separate `check` stage on this exact script first (cv-111)')
+    js = ("import('./scripts/lib/look_ledger.mjs').then(async (m) => { const id = await m.spendSealedLook(" + json.dumps(dict(
+        family=FAMILY, dataWindow=f'{SEALED[0]}..{SEALED[1]}', label='Quiet wake-up T1 (RTH, Globex) on the sealed year, frozen rule of look 841 (user go 2026-12-04)',
+        script='scripts/edge_plan/quiet_wakeup.py', prereg=PREREG + '#9', claimSlug=FAMILY, ref='quiet_wakeup_20261204_sealed', tests=2)) + "); console.log('sealed look ' + id); process.exit(0); })")
+    r = subprocess.run(['node', '-e', js], cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        raise SystemExit('SEALED SPEND FAILED, nothing read: ' + r.stderr[-500:])
+    print(r.stdout.strip().split('\n')[-1])
+    res = {}
+    for root in ('NQ', 'ES'):
+        T = evaluate(root, SEALED[0], SEALED[1])
+        T.to_parquet(os.path.join(OUT, f'sealed_triggers_{root}.parquet'))
+        res[root] = {p: t1(T, p) for p in ('RTH', 'GLX')}
+    adj = V.holm([res['NQ'][p].get('p', 1.0) for p in ('RTH', 'GLX')])
+    for p, a in zip(('RTH', 'GLX'), adj):
+        r_ = res['NQ'][p]; r_['holm'] = float(a)
+        r_['verdict'] = ('CONFIRMED' if r_.get('effect', 0) > 0 and r_.get('usd', 0) > 0 and a < 0.10 else
+                         'CONSISTENT' if r_.get('effect', 0) > 0 and r_.get('usd', 0) > 0 else 'CONTRADICTED')
+    json.dump(res, open(os.path.join(OUT, 'sealed_result.json'), 'w'), indent=1, default=str)
+    for root in res:
+        for p, r_ in res[root].items():
+            print(root, p, json.dumps(r_, default=str))
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('stage', choices=['selftest', 'count', 'run'])
+    ap.add_argument('stage', choices=['selftest', 'count', 'run', 'check', 'sealed'])
     a = ap.parse_args()
     if a.stage == 'selftest':
         return selftest()
@@ -274,6 +345,10 @@ def main():
         json.dump(out, open(os.path.join(OUT, 'counts.json'), 'w'), indent=1)
         print(json.dumps(out, indent=1))
         return
+    if a.stage == 'check':
+        return sealed_check()
+    if a.stage == 'sealed':
+        return sealed_run()
     main_run()
 
 

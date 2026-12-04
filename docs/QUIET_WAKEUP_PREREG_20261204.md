@@ -147,3 +147,21 @@ It is a building block, not the $100-a-day answer on its own.
    - a CUSUM early detector, since the 99th-percentile trigger fires late;
    - quiet-stretch warning signs, including book depth;
    - splitting Globex wake-ups at the 08:30 releases from the rest.
+
+## 9. SEALED-YEAR CONFIRMATION (frozen 2026-12-04 ~15:35 ET, BEFORE the spend; user go: "Spend it now on the frozen rule")
+- **Window:** 2025-05-17 .. 2026-06-14, spent ONCE via `spendSealedLook` (family `quiet_wakeup_20261204`).
+  - It uses the exact rule and code of look 841 (`evaluate()` = triggers -> ride). The rolling references come from the sessions before
+    the window.
+- **Order (cv-111):**
+  1. `check`, a separate command: the same code path on the explore window must reproduce look 841's T1 numbers exactly (RTH 595 / +0.0857,
+     Globex 257 / +0.1284). It records the script's hash.
+  2. `sealed`, run separately; it refuses unless the hash matches.
+- **Tests:** T1 RTH and T1 Globex on NQ, Holm m = 2. ES is reported as replication.
+- **Verdict per part:**
+  - **CONFIRMED:** ride score > 0, net $ per trade > 0, and Holm p < 0.10.
+  - **CONSISTENT:** ride score > 0 and net $ > 0, not significant. The part goes to a forward shadow log, and forward decides.
+  - **CONTRADICTED:** ride score <= 0 or net $ <= 0. The part is parked; for RTH this would agree with its 2023-25 zero.
+- **Power, stated before looking:** at the explore rates the sealed year holds about 70 RTH and 30 Globex QUIET wake-ups.
+  - The standard errors are about 0.11 (RTH) and 0.17 (Globex), so the explore effects (+0.086 / +0.128) cannot reach significance here.
+  - The realistic best outcome is CONSISTENT. This look can contradict the explore result; it can rarely prove it.
+- **Also reported:** N, rides / fails, 90% interval, median $, up / down, Globex 08:00-09:00 vs the rest, and origins (QUIET / MID / BUSY).
