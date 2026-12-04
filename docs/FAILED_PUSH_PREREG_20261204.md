@@ -1,6 +1,6 @@
 # Failed push at the trade level: aggressive flow that gets nowhere, faded
 
-Family / claim `failed_push_20261204`, register row 286. Runner `scripts/edge_plan/failed_push.py`. Drafted 2026-12-04 16:45 ET; FROZEN at
+Family / claim `failed_push_20261204`, register row 286. Runner `scripts/edge_plan/failed_push.py`. Drafted 2026-12-04 16:35 ET; FROZEN at
 the commit that adds this file, before any outcome of this family is read.
 
 The user (2026-12-04), after row 285's minute-bar warning signs added nothing: "I don't think the noise is in one minute bars. I think the
