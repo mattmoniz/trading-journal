@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-343 documents · 778 looks since 2026-10-25 · 1748 claims since 2026-10-25
+343 documents · 779 looks since 2026-10-25 · 1749 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1865,8 +1865,9 @@ How much of the stat models' direction skill survives a fast entry? Fill-delay c
 
 ## HTF_VAULT_TEST_PREREG_20261204
 The bigger-picture daily lean (row 238) on 2013-12..2019-12, never scored: vault 2010-16 + 2016-19. Prereg FROZEN (2026-12-04 09:19 ET)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Looks (1): #837 htf_vault_test_20261204 (EXPLORE, 1 tests, 2026-12-04)
+- Claims (1):
+  - `htf_vault_test_20261204` [preregistered / CONFIRMED]: Row 279 PASS (look 837, frozen prereg, vault 2010-16 on the user's go + CFTC COT 2009-16): row 238's daily bigger-picture lean (frozen 55 inputs, LightGBM, walk-forward from 2010-03) ranks the next ~day's centred move on 2013-12-1
 
 ## REGIME_CONFIRM_PREREG_20261204
 Confirm the REVERSED regime switch on never-read data: fade busy + persistent CUSUM moves, follow quiet + choppy ones (RTH, MNQ, PROP). Prer

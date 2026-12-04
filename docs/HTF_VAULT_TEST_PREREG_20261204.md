@@ -57,3 +57,21 @@ Correction to the review (12-04): the model is NOT price-only (15 COT and 8 VIX-
 ## 6. Change log
 - 09:19 ET: frozen on the user's option B after the outcome-free prep, counts and selftest; no target of 2010-2019 computed before
   the look.
+
+## 7. Result (post-freeze; nothing above was changed)
+- Look 837 (`scratch/stat_model/htf_vault/result.json`): **PASS.** Pooled NQ+ES hour-cell rank IC **+0.042, p 0.020** (1,546 days);
+  IC_NQ +0.049 (p 0.020), IC_ES +0.036 (p 0.068); pooled daily return (sign(s_lean) x y_c) **+0.021 ADR20/day** (p 0.062).
+  Row 238's own per-root gates (reported): NQ IC passes, daily return p 0.115; ES daily return passes (p 0.090), IC p 0.068.
+- By year (daily return, NQ / ES): 2014 +0.035 / +0.040, 2015 +0.020 / +0.051, 2016 +0.029 / +0.064, 2017 +0.075 / +0.038,
+  2018 -0.009 / -0.044, 2019 -0.038 / -0.021. Fold IC NQ +0.11 / +0.05 / +0.05 / +0.09 / +0.05 / -0.03; ES +0.07 / +0.06 / +0.09 /
+  +0.07 / -0.02 / -0.05. Positive 2014-17, negative 2018-19 in both; row 238 found 2020-26 positive every year.
+- Drift vs skill (same look, descriptive): long share 46% / 45%; with the drift kept (raw y) the all-block daily return is still +0.017
+  NQ / +0.0165 ES; drift-free skill is on both sides (y_c: longs +0.017 / shorts +0.021 NQ).
+- Money (reported): the one-position-a-day form (first block of the day, mostly 19:00-22:00 ET, held ~1 day) was **-$1.75 / day per MNQ
+  and -$3.13 per MES** at 2014-19 prices: its gross (+0.025 ADR20 = ~1.6 NQ points at the then ~66-point median range) about equalled the
+  fixed cost ($2 commission + 2 ticks). In ADR units the cost is ~10x smaller at today's ranges (NQ ~630 points).
+- Audit (Claude): IC re-derived by an independent method (n-weighted per-hour Spearman: NQ 0.0498 vs 0.0488, ES 0.035 vs 0.036); next-day
+  targets re-derived from raw bars on 3 blocks per root: identical. Data prep audited before the look (section 2).
+- Plain terms: the bigger-picture lean ranks the next day's move on six years it had never seen, in both markets, at about the size row
+  238 found on 2020-26. With row 238 that is 13 years, 11 positive (2018-19 negative). It is small: about 0.02 of a day's range per day.
+  Whether that is money after cost in today's wide market is the next, separate question (PROP form prereg; section 4).

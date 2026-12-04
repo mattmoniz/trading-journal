@@ -24,6 +24,8 @@ the most consistent direction evidence the program has ever produced. None is an
 
 > **Update 12-04 09:05 (row 278, look 836): A1 step 1 done, WEAK.** Entry speed is not the lever (gross skill flat from 2 s to 90 s); at the Lucid cost v2 ES Globex nets +$1.92 per MES trade (p 0.13), mostly from longs. A1 is closed as WEAK. A2 is the remaining Tier A lead.
 
+> **Update 12-04 09:25 (row 279, look 837): A2 PASSED on 2013-12..2019-12 (never scored, vault on the user's go).** Pooled rank IC +0.042 (p 0.020), both markets positive; 2018-19 negative. Real but small (~0.02 ADR20/day); money is the next question (PROP-form prereg).
+
 ### A1. The stat models pick Globex direction better than chance, four times over (rows 218, 226-231, 237)
 | Read | Window | Result vs random timing | Why closed |
 |---|---|---|---|
