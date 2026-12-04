@@ -2002,7 +2002,8 @@ async function main() {
       const DESIGNED_TIMEOUT_METHODS_BY_TYPE = {
         POC_ROTATION_JOIN_LONG: ['TIMEOUT_EXIT', 'POC_BEHOLD_TIMEOUT'], POC_ROTATION_JOIN_SHORT: ['TIMEOUT_EXIT', 'POC_BEHOLD_TIMEOUT'],
         IB_LOW_PNR_SHORT: ['TIMEOUT_EXIT'],
-        GRIND_UP_LONG: ['TIMEOUT_EXIT'],   // 2026-11-30: SHADOW-only grind-up rows, the shared bar-walk branch's designed 15:55 exit (grindUpShadow.js)
+        GRIND_UP_LONG: ['TIMEOUT_EXIT'],
+        QUIET_WAKEUP_LONG: ['TIMEOUT_EXIT'], QUIET_WAKEUP_SHORT: ['TIMEOUT_EXIT'],   // 2026-12-04: SHADOW-only wake-up rows, the shared branch's designed 120-min exit (quietWakeupShadow.js)   // 2026-11-30: SHADOW-only grind-up rows, the shared bar-walk branch's designed 15:55 exit (grindUpShadow.js)
       };
       const teRows = await client.query(`SELECT DISTINCT setup_type, resolution_method FROM active_setups WHERE resolution_method IN ('TIMEOUT_EXIT', 'POC_BEHOLD_TIMEOUT')`);
       // 2026-11-30 (grind-up design review): every DESIGNED_TIMEOUT_EXIT_PREFIXES family (ODTE_ORB_, OVERNIGHT_ORDERFLOW_, VACUUM_EXP_, AMT_TELL_, GRIND_UP_ ...) writes
@@ -2044,7 +2045,8 @@ async function main() {
       }
       // 2026-10-28: the branch also serves AMT_TELL_ (live tell detector Stage 2), so the opening line may carry that alternative.
       // 2026-11-30: window 2000 -> 3000 chars: the GRIND_UP_ expires_at bound (resolveSetups.js) moved TIMEOUT_EXIT to ~2450 chars from the branch's opening line.
-      if (!/if \(row\.setup_type\.startsWith\('IB_LOW_PNR'\)(?: \|\| row\.setup_type\.startsWith\('AMT_TELL_'\))?(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) \{[\s\S]{0,3000}?method = 'TIMEOUT_EXIT'/.test(resolveSetupsSrc)) {
+      // 2026-12-04: window 3000 -> 3600 chars: the QUIET_WAKEUP_ target check (isQuiet / qT1 lines) moved TIMEOUT_EXIT past 3000 chars.
+      if (!/if \(row\.setup_type\.startsWith\('IB_LOW_PNR'\)(?: \|\| row\.setup_type\.startsWith\('AMT_TELL_'\))?(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) \{[\s\S]{0,3600}?method = 'TIMEOUT_EXIT'/.test(resolveSetupsSrc)) {
         fail("[26] resolveSetups.js's IB_LOW_PNR branch no longer writes method = 'TIMEOUT_EXIT' within ~2000 chars of its own 'if (row.setup_type.startsWith(...)) {' line -- confirm the branch wasn't refactored back to MARK_TO_MARKET or moved far enough that this check's proximity window needs updating.");
       } else {
         ok("[26] resolveSetups.js's IB_LOW_PNR branch still writes TIMEOUT_EXIT");
@@ -2054,18 +2056,18 @@ async function main() {
         const orderSweepSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderSweep.js'), 'utf8');
         const setupExpirySrc = fs.readFileSync(path.resolve('server/services/setupExpiry.js'), 'utf8');
         const stSrc = fs.readFileSync(path.resolve('server/config/setupTypes.js'), 'utf8');
-        const wired = /startsWith\('IB_LOW_PNR'\) \|\| row\.setup_type\.startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) continue;/.test(setupExpirySrc)
+        const wired = /startsWith\('IB_LOW_PNR'\) \|\| row\.setup_type\.startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) continue;/.test(setupExpirySrc)
           && /'AMT_TELL_',\s+\/\/ 2026-10-28/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'AMT_TELL_'/.test(stSrc);
         if (!wired) fail("[26] AMT_TELL_ is no longer wired in resolveSetups.js (IB_LOW_PNR branch), setupExpiry.js (structural-invalidation skip), orderSweep.js (MARKET_ENTRY_PREFIXES) and setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES) -- all four are required");
         else ok('[26] AMT_TELL_ wired in resolver branch, invalidation skip, market-entry prefixes, designed-timeout prefixes');
         // VACUUM_EXP_ (2026-11-09, the expansion rule's Sim1 orders, vacuumLiveOrders.js) rides the same machinery and must stay wired in the same places (plus the resolver's needsBars exclusion and the sim-only exemption).
-        const vWired = /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) return false;/.test(resolveSetupsSrc)
-          && /startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) continue;/.test(setupExpirySrc) && /'VACUUM_EXP_',\s+\/\/ 2026-11-09/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VACUUM_EXP_'/.test(stSrc) && /isVacuumExpType\(setupType\)/.test(stSrc);
+        const vWired = /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) return false;/.test(resolveSetupsSrc)
+          && /startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) continue;/.test(setupExpirySrc) && /'VACUUM_EXP_',\s+\/\/ 2026-11-09/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VACUUM_EXP_'/.test(stSrc) && /isVacuumExpType\(setupType\)/.test(stSrc);
         if (!vWired) fail('[26] VACUUM_EXP_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt) -- all are required (scripts/test_vacuum_live_orders.mjs)');
         else ok('[26] VACUUM_EXP_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
         // ODTE_ORB_ (2026-11-25, odteOrbOrders.js) rides the same cv-076 5-place machinery.
-        const oWired = /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) return false;/.test(resolveSetupsSrc)
-          && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
+        const oWired = /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) return false;/.test(resolveSetupsSrc)
+          && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
         if (!oWired) fail('[26] ODTE_ORB_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt)');
         else ok('[26] ODTE_ORB_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
         // GRIND_UP_ (2026-11-30, grindUpShadow.js): SHADOW-ONLY. Resolver branch + needsBars exclusion + invalidation skip + designed-timeout prefix, AND every never-an-order guard:
@@ -2075,9 +2077,9 @@ async function main() {
           const gsSrc = fs.readFileSync(path.resolve('server/services/grindUpShadow.js'), 'utf8');
           const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
           const gChecks = {
-            resolverBranch: /startsWith\('GRIND_UP_'\)\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\) \? '>=' : '>'/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('GRIND_UP_'\)\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('GRIND_UP_'\)\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\)(?: \|\| isQuiet)? \? '>=' : '>'/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GRIND_UP_'/.test(stSrc),
             noSimExemption: !/isAmtTellSimExempt = [^\n]*isGrindUpType/.test(stSrc),
             eligibilityRefusalFirst: /export async function isOrderEligible\(setupType, setupId\) \{\s*\/\/[^\n]*\n\s*if \(isGrindUpType\(setupType\)\) \{\s*return \{ eligible: false/.test(oeSrc),
@@ -2089,8 +2091,30 @@ async function main() {
           if (bad.length) fail(`[26] GRIND_UP_ SHADOW-only wiring broken: ${bad.join(', ')} (docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md; scripts/test_grind_up_shadow.mjs)`);
           else ok('[26] GRIND_UP_ wired SHADOW-only: resolver branch + needsBars exclusion, invalidation skip, designed timeout, eligibility refusal first, GUARD_/SHADOW insert, switch-gate GUARD_ exclusion, B0 demoted, no sim exemption');
         }
+        // QUIET_WAKEUP_ (2026-12-04, quietWakeupShadow.js, register row 284): SHADOW-ONLY like GRIND_UP_, plus a REAL target in the shared bar-walk branch.
+        {
+          const oeSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderEligibility.js'), 'utf8');
+          const qsSrc = fs.readFileSync(path.resolve('server/services/quietWakeupShadow.js'), 'utf8');
+          const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
+          const rgSrc = fs.readFileSync(path.resolve('server/services/acdRiskGates.js'), 'utf8');
+          const qChecks = {
+            resolverBranch: /startsWith\('QUIET_WAKEUP_'\)\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\)/.test(resolveSetupsSrc) && /qT1 != null && \(long \? bar\.high >= qT1 : bar\.low <= qT1\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('QUIET_WAKEUP_'\)\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('QUIET_WAKEUP_'\)\) continue;/.test(setupExpirySrc),
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'QUIET_WAKEUP_'/.test(stSrc),
+            marketEntry: /'QUIET_WAKEUP_',\s+\/\/ 2026-12-04/.test(orderSweepSrc),
+            noSimExemption: !/isAmtTellSimExempt = [^\n]*isQuietWakeupType/.test(stSrc),
+            eligibilityRefusalEarly: /export async function isOrderEligible\(setupType, setupId\) \{[\s\S]{0,700}?if \(isQuietWakeupType\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,300}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            shadowInsert: /'SHADOW','SHADOW'/.test(qsSrc) && /QUIET_SUPPRESSION = 'GUARD_SHADOW_ONLY'/.test(qsSrc),
+            riskGateResetsExcluded: (rgSrc.match(/NOT LIKE 'QUIET\\\\_WAKEUP\\\\_%'/g) || []).length === 2,
+            b0Demoted: /st\.startswith\('QUIET_WAKEUP_'\)/.test(tnSrc),
+          };
+          const bad = Object.entries(qChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (bad.length) fail(`[26] QUIET_WAKEUP_ SHADOW-only wiring broken: ${bad.join(', ')} (docs/QUIET_WAKEUP_PREREG_20261204.md section 12; scripts/test_quiet_wakeup_shadow.mjs)`);
+          else ok('[26] QUIET_WAKEUP_ wired SHADOW-only: resolver branch with real target + needsBars exclusion, invalidation skip, designed timeout, market entry, eligibility refusal before the kill switch, GUARD_/SHADOW insert, risk-gate resets excluded, B0 demoted, no sim exemption');
+        }
         // The resolver's real-order FILL GATE (an ACTIVE-origin primary with no filled entry waits, then resolves NOT_FILLED with no P&L) must stay ahead of the shared target-less branch, or an unfilled AMT row could be resolved with a fabricated P&L.
-        const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_')) {");
+        const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_')) {");
         if (!(gateAt > 0 && branchAt > gateAt)) fail('[26] the resolver fill gate (realOrderFilled) is no longer ahead of the IB_LOW_PNR/AMT_TELL_ branch in resolveSetups.js -- an unfilled AMT row could be resolved with a fabricated P&L');
         else ok('[26] resolver fill gate precedes the AMT_TELL_ branch');
       }

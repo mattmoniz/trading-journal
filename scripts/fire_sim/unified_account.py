@@ -416,7 +416,7 @@ def summarise(f, all_days, as_of_summary=None, parity_summary=None, refusals_met
             f'Day switch (S2 rate-scaled W5/C5/U7 k={SD.S2_K_SCALE} cap 15/20, family x direction x session)',
             'Off for the day (1 run-over OR 2 losses OR 1 big loss; closed losses only)',
             '$1,000 intraday daily loss limit (DLL_1K)',
-            'Sim1 exemptions/demotions: AMT_TELL_* EXEMPT_FROZEN (under DLL); VACUUM_EXP_*, OVERNIGHT_ORDERFLOW_LONG, AMT_TELL_LONG, GRIND_UP_* DEMOTED',
+            'Sim1 exemptions/demotions: AMT_TELL_* EXEMPT_FROZEN (under DLL); VACUUM_EXP_*, OVERNIGHT_ORDERFLOW_LONG, AMT_TELL_LONG, GRIND_UP_*, QUIET_WAKEUP_* DEMOTED',
             'Sim1 order refusals (SIM1_REFUSED): SIM1_STEPDOWN demoted types, MARKET_MECHANICS_SIM1_EXCLUDED (BRACKET_BREAKOUT_*), CAPITAL_EXPOSURE_OVERRIDE (GLOBEX_VWAP_FADE_LONG, IB_BULLISH)',
             'No opposite-direction stacking (live checkEntryGates): BUSY_OPPOSITE',
             'L1 no level fades while price holds outside value (GUARD_EXPANSION_FADE) when SIM1_EXPANSION_FADE_GATE is on',

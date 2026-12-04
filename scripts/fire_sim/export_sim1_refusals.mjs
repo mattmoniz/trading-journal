@@ -24,7 +24,7 @@ import {
 } from '../../server/services/setupEligibility.js';
 import { isSim1SwitchActive, isSim1SwitchExempt } from '../../server/services/sierraChart/sim1SwitchGate.js';
 import { AMT_TELL_ORDERS } from '../../server/services/amtTellOrders.js';
-import { isAmtTellType, isGrindUpType, isOdteOrbType, isVacuumExpType } from '../../server/config/setupTypes.js';
+import { isAmtTellType, isGrindUpType, isQuietWakeupType, isOdteOrbType, isVacuumExpType } from '../../server/config/setupTypes.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const DEFAULT_OUT = path.join(ROOT, 'scratch', 'fire_sim', 'sim1_refusals.json');
@@ -48,6 +48,7 @@ function isCardAlreadyDemoted(setupType) {
     || st.startsWith('OVERNIGHT_ORDERFLOW_LONG')
     || st.startsWith('AMT_TELL_LONG')
     || st.startsWith('GRIND_UP_')
+    || st.startsWith('QUIET_WAKEUP_')
   );
 }
 
@@ -129,6 +130,10 @@ async function main() {
       refused = true;
       reason = 'GRIND_UP_SHADOW_ONLY';
       effectiveDate = '2026-11-30';
+    } else if (isQuietWakeupType(st)) {
+      refused = true;
+      reason = 'QUIET_WAKEUP_SHADOW_ONLY';
+      effectiveDate = '2026-12-04';
     } else if (isAmtTellType(st)) {
       if (st.startsWith('AMT_TELL_LONG') && AMT_TELL_ORDERS.longOrdersPaused?.enabled) {
         refused = true;

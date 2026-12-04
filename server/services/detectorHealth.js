@@ -6,6 +6,7 @@ import path from 'path';
 import { getMarketStatus } from './marketCalendar.js';
 import { query } from '../db.js';
 import { getGrindUpShadowStatus } from './grindUpShadow.js';
+import { getQuietWakeupShadowStatus } from './quietWakeupShadow.js';
 
 const ROOT = process.cwd();
 const ET = 'America/New_York';
@@ -67,12 +68,13 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
   const holiday = now.mins < 18 * 60 && getMarketStatus(now.date)?.type === 'HOLIDAY';
   const volClockSession = marketWeek && !dailyGap && !holiday;
   const rthWindow = weekday && now.mins >= 9 * 60 + 31 && now.mins <= 15 * 60;
-  const [vac, argon, tell, grind] = await Promise.all([getJson('http://127.0.0.1:8906/health'), getJson('http://127.0.0.1:8905/health'), getJson('http://127.0.0.1:8898/health'), getJson('http://127.0.0.1:8908/health')]);
+  const [vac, argon, tell, grind, quiet] = await Promise.all([getJson('http://127.0.0.1:8906/health'), getJson('http://127.0.0.1:8905/health'), getJson('http://127.0.0.1:8898/health'), getJson('http://127.0.0.1:8908/health'), getJson('http://127.0.0.1:8911/health')]);
   const items = [
     { key: 'vacuum', name: 'Liquidity pull detector', ...classifyDaemon(vac, { expectRunning: marketWeek }), fix: 'scripts/vacuum_live/run.sh start' },
     { key: 'argon', name: 'Argon pullback detector', ...classifyDaemon(argon, { expectRunning: marketWeek }), fix: 'scripts/argon_vacuum_live/run.sh start' },
     { key: 'tell', name: 'AMT tell sidecar', ...classifyDaemon(tell, { expectRunning: marketWeek }), fix: 'restarts with the server' },
     { key: 'grindUp', name: 'Grind-up detector (shadow)', ...classifyDaemon(grind, { expectRunning: marketWeek }), fix: 'systemctl --user start grind-live.service' },   // 2026-11-30, scripts/grind_up/grind_live.py
+    { key: 'quietWakeup', name: 'Quiet wake-up logger (shadow)', ...classifyDaemon(quiet, { expectRunning: marketWeek }), fix: 'systemctl --user start quiet-wakeup-live.service' },   // 2026-12-04, scripts/edge_plan/quiet_wakeup_live.py (row 284, tournament B8)
   ];
   // Vol-clock shadow watcher (J117): heartbeat file written every 60s; missing > 3 min during a session = DOWN (RED).
   const vcPath = path.join(rootDir, 'scratch', 'vol_clock_live', 'heartbeat.json');
@@ -114,6 +116,16 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         : stuck > 0 ? { state: 'WARN', detail: `${stuck} event(s) today not turned into SHADOW rows after 60 s` }
         : gs.lastError ? { state: 'WARN', detail: `last run failed: ${String(gs.lastError).slice(0, 80)}` }
         : { state: 'OK', detail: `runs ${gs.runs}, linked ${gs.linked}, skipped ${gs.skipped}` }) });
+  }
+  if (rootDir === ROOT) {   // 2026-12-04: QUIET_WAKEUP_ SHADOW rows must appear within a minute of each fresh event (same check as the grind-up one)
+    let stuckQ = null;
+    try { stuckQ = (await query(`SELECT count(*)::int AS n FROM quiet_wakeup_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0; } catch { stuckQ = null; }
+    const qs = getQuietWakeupShadowStatus();
+    items.push({ key: 'quietShadow', name: 'Quiet wake-up shadow rows (server)', fix: 'server log [quietWakeupShadow]; restarts with the server',
+      ...(stuckQ == null ? { state: 'WARN', detail: 'cannot read quiet_wakeup_events' }
+        : stuckQ > 0 ? { state: 'WARN', detail: `${stuckQ} event(s) not turned into SHADOW rows after 60 s` }
+        : qs.lastError ? { state: 'WARN', detail: `last run failed: ${String(qs.lastError).slice(0, 80)}` }
+        : { state: 'OK', detail: `runs ${qs.runs}, linked ${qs.linked}, skipped ${qs.skipped}` }) });
   }
   const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
   if (useCache) cache = { at: Date.now(), value };

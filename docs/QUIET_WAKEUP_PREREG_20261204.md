@@ -211,3 +211,24 @@ It is a building block, not the $100-a-day answer on its own.
 - **The honest dial:** a causal on/off switch, "are wake-ups carrying on lately?". For example, trade only while the rolling ride score of
   the last N wake-ups is positive (the user's fluid-edge rule).
   - It is judged FORWARD only, because the eras are already known.
+
+## 12. Forward log + tournament slot B8 (2026-12-04 ~16:00 ET; user: "Yea and add it to tournament")
+- **Live log:** `scripts/edge_plan/quiet_wakeup_live.py` (systemd `quiet-wakeup-live.service`, health 127.0.0.1:8911) runs the frozen rule of
+  sections 3-4 every closed minute through the SAME code (`quiet_wakeup.triggers`, `drop_anticipation.minutes_frame`).
+  - The input is the last 35 sessions of `stitched_1m_NQ` plus today's live Sierra .scid bars.
+  - **Replay parity** (`--replay D --source scid`): on 2026-11-19, 11-20, 11-24, 12-02 and 12-03 the live-feed bars equal the research bars
+    (1,380 / 1,380, close difference 0.0), and the triggers equal the research trigger file.
+  - **First live pass (2026-12-04):** it logged the 12-03 21:38 ET Globex QUIET short (z -5.19, straightness 0.79). That one reached neither
+    barrier in 120 minutes, frozen-rule outcome +$164 at the time exit. It also logged a 15:04 RTH QUIET short. Both were inserted late at
+    start-up, so neither gets a SHADOW row.
+- **SHADOW rows:** `server/services/quietWakeupShadow.js` turns each fresh event into one `QUIET_WAKEUP_LONG` / `_SHORT` row.
+  - Market entry at the next bar's open; stop / target = trigger close -/+ 0.25 x ADR20; expiry +120 min, capped at 16:55 ET (Lucid flat by
+    16:59).
+  - The forward record in `quiet_wakeup_events` keeps the uncapped research outcome.
+  - It is never an order: refused first by `isOrderEligible`, GUARD_SHADOW_ONLY, demoted in B0.
+- **Tournament slot B8** (`docs/SHADOW_TOURNAMENT_PREREG_20261125.md` Amendment 9): B0 plus these candidates.
+  - Each wake-up unit (QUIET_WAKEUP|DIR|RTH / GLX) runs under B0's own S2 day switch. That switch is the causal on/off "are wake-ups carrying
+    on lately?" rule of section 11.
+  - Forward from 2026-12-07, judged ONLY by the tournament's frozen kill / promote / Holm rules on forward data. Sim1 is untouched unless B8
+    is promoted AND the user says go.
+- **Live from the next server restart** (the server service, resolver branch and refusal). The logger runs now.

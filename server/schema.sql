@@ -10114,6 +10114,76 @@ ALTER SEQUENCE public.profit_lock_events_id_seq OWNED BY public.profit_lock_even
 
 
 --
+-- Name: quiet_wakeup_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.quiet_wakeup_days (
+    trade_date date NOT NULL,
+    state character varying(24) NOT NULL,
+    history_last date,
+    contract character varying(10),
+    minutes_evaluated integer DEFAULT 0 NOT NULL,
+    events integer DEFAULT 0 NOT NULL,
+    last_eval timestamp without time zone,
+    last_error text,
+    updated_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
+-- Name: quiet_wakeup_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.quiet_wakeup_events (
+    id bigint NOT NULL,
+    trade_date date NOT NULL,
+    part character varying(4) NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    dir smallint NOT NULL,
+    contract character varying(10),
+    px_t numeric(10,2) NOT NULL,
+    z15 double precision,
+    eff double precision,
+    sigma double precision,
+    q double precision,
+    origin character varying(6) NOT NULL,
+    pin_drop boolean,
+    adr20 numeric(9,2),
+    stop_px numeric(10,2),
+    target_px numeric(10,2),
+    expires_at timestamp without time zone,
+    decision_hash character varying(16) NOT NULL,
+    detected_at timestamp without time zone NOT NULL,
+    late_sec numeric(9,1),
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone,
+    ride_a smallint,
+    usd numeric(9,2),
+    outcome_at timestamp without time zone
+);
+
+
+--
+-- Name: quiet_wakeup_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.quiet_wakeup_events_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: quiet_wakeup_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.quiet_wakeup_events_id_seq OWNED BY public.quiet_wakeup_events.id;
+
+
+--
 -- Name: real_setups; Type: VIEW; Schema: public; Owner: -
 --
 
@@ -13255,6 +13325,13 @@ ALTER TABLE ONLY public.profit_lock_events ALTER COLUMN id SET DEFAULT nextval('
 
 
 --
+-- Name: quiet_wakeup_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiet_wakeup_events ALTER COLUMN id SET DEFAULT nextval('public.quiet_wakeup_events_id_seq'::regclass);
+
+
+--
 -- Name: research_looks id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -14948,6 +15025,30 @@ ALTER TABLE ONLY public.profit_lock_events
 
 
 --
+-- Name: quiet_wakeup_days quiet_wakeup_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiet_wakeup_days
+    ADD CONSTRAINT quiet_wakeup_days_pkey PRIMARY KEY (trade_date);
+
+
+--
+-- Name: quiet_wakeup_events quiet_wakeup_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiet_wakeup_events
+    ADD CONSTRAINT quiet_wakeup_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: quiet_wakeup_events quiet_wakeup_events_trade_date_part_fired_at_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.quiet_wakeup_events
+    ADD CONSTRAINT quiet_wakeup_events_trade_date_part_fired_at_key UNIQUE (trade_date, part, fired_at);
+
+
+--
 -- Name: regime_outlook regime_outlook_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -16075,6 +16176,13 @@ CREATE INDEX idx_ps_calculated_date ON public.pattern_stats USING btree (calcula
 --
 
 CREATE INDEX idx_ps_degrading ON public.pattern_stats USING btree (degrading_alert);
+
+
+--
+-- Name: idx_qwe_date; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_qwe_date ON public.quiet_wakeup_events USING btree (trade_date);
 
 
 --

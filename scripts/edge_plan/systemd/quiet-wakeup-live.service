@@ -1,0 +1,17 @@
+[Unit]
+Description=Quiet-market wake-up live logger (SHADOW only, scripts/edge_plan/quiet_wakeup_live.py): logs wake-ups to quiet_wakeup_events; server/services/quietWakeupShadow.js writes QUIET_WAKEUP_ SHADOW rows for tournament slot B8. Never places orders. Added 2026-12-04 (register row 284).
+After=network.target
+
+[Service]
+Type=simple
+WorkingDirectory=/home/mmoniz/trading-journal
+ExecStart=/home/mmoniz/trading-journal/scratch/.venv/bin/python -I scripts/edge_plan/quiet_wakeup_live.py --port 8911
+StandardOutput=append:/home/mmoniz/trading-journal/scratch/edge_plan/quiet_wakeup/live.log
+StandardError=append:/home/mmoniz/trading-journal/scratch/edge_plan/quiet_wakeup/live.log
+Restart=on-failure
+RestartSec=30
+Nice=5
+MemoryMax=1200M
+
+[Install]
+WantedBy=default.target

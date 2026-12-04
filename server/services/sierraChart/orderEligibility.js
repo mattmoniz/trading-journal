@@ -38,7 +38,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isGrindUpType } from '../../config/setupTypes.js';
+import { isGrindUpType, isQuietWakeupType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -72,6 +72,10 @@ export async function isOrderEligible(setupType, setupId) {
   // GRIND_UP_ (2026-11-30): SHADOW-only research candidate (server/services/grindUpShadow.js); refused explicitly, never by the accident of a missing status row (cv-076 item 5).
   if (isGrindUpType(setupType)) {
     return { eligible: false, reason: `${setupType} is SHADOW-only research (grindUpShadow.js); never an order` };
+  }
+  // QUIET_WAKEUP_ (2026-12-04): SHADOW-only forward log (server/services/quietWakeupShadow.js); refused explicitly and first (cv-131).
+  if (isQuietWakeupType(setupType)) {
+    return { eligible: false, reason: `${setupType} is SHADOW-only forward log (quietWakeupShadow.js); never an order` };
   }
 
   if (!killSwitch.isArmed()) {

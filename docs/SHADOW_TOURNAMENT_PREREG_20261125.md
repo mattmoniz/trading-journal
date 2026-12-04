@@ -198,3 +198,31 @@ earlier amendments was computed on the old simulator and is superseded by the ni
 - Verified: blind rule unit check (blind at 14, visible at 40, blind when the counts file is missing); a dry run on a state copy kept every
   book identical to the Amendment 6 dry run, with B7 absent from books / challengers / tape and present in blindSlots with no dollar field.
   Holm runs over the non-blind slots (B2-B6).
+
+## Amendment 9 (2026-12-04 ~16:00 ET, Claude; user "Yea and add it to tournament", for the quiet-market wake-up, register row 284)
+- **New slot B8 (slow clock), challenger `quiet_wakeup_ride`** (new layer `candidate_add`, params `allow_types: ["QUIET_WAKEUP_*"]`).
+  - B0 plus the QUIET_WAKEUP_LONG / _SHORT SHADOW candidates. `tournament.is_demoted_setup` keeps those out of B0, so B0 still mirrors Sim1;
+    this slot lifts the demotion for that one prefix.
+  - The candidates come from `server/services/quietWakeupShadow.js`, fed by `scripts/edge_plan/quiet_wakeup_live.py`: the frozen research rule
+    of `docs/QUIET_WAKEUP_PREREG_20261204.md`, run live.
+  - Ride: market entry at the next bar's open; stop / target at -/+ 0.25 x ADR20 in the burst direction; 120-minute timeout, capped at 16:55 ET.
+  - No gating layer changes. Each wake-up unit (QUIET_WAKEUP|DIR|RTH / GLX, mm_family QUIET_WAKEUP) runs under B0's own S2 day switch, off-for-the-day
+    and DLL. The S2 switch is the forward-judged on/off "are wake-ups carrying on lately" rule the user asked for (row 284 section 11).
+- **Engine:** `build_challenger_book_spec` gains the `candidate_add` branch. It sets `spec['allow_types']` (already read by `simulate_book`), adds
+  no gating layer, and refuses an empty list.
+  - The same engine support would let the queued `grind_up_candidate` run. That item stays `implemented: false` until the user says so.
+- **slot_start_date 2026-12-07**, the first session after the build. There are no QUIET_WAKEUP_ rows before it, so B8 equals B0 on the replay window
+  (context only). Same kill / promote / Holm rules as every slot; Holm now runs over B2-B6 + B8 (B7 blind).
+- **Research status, stated so the forward judgement is read honestly:**
+  - explore LEAD (look 841);
+  - CONTRADICTED on the sealed year (look 842);
+  - the autopsy (look 843) found the follow-through was a 2020-22 regime feature.
+
+  So B8 is a forward test of "can a causal on/off switch catch the regimes where it works", not of a confirmed edge.
+- **Verified before the first B8 session:**
+  - A dry run of `build('2026-12-04')` on a COPY of the state, with the Lab context path redirected, reproduced every published book identically
+    (B0, B1, B2 prop core, B3, B4, B5, B_ALLON, B_RAND, B_PROP_EVAL).
+  - New books: `daily_lean_skip` (B6) and `quiet_wakeup_ride` (B8 = B0 replay: 970 trades, -$5,358.20). B7 stays in blindSlots.
+  - `test_engine_hooks.test_candidate_add_quiet_wakeup` passes: B0 keeps the type DEMOTED; the spec takes it while GRIND_UP / VACUUM stay demoted.
+  - `test_tournament` 14/14: the stale slot-count / queue-order expectations, failing since Amendments 6-7 and the 11-30 queue item, were brought
+    up to date.

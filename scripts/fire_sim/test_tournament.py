@@ -399,7 +399,10 @@ class TestTournamentV2(unittest.TestCase):
     def test_4_slots_and_placeholder_queue_and_one_in_one_out(self):
         qcfg = T.load_queue_config()
         state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state.json', queue_cfg=qcfg, persist=False)
-        self.assertEqual(tuple(state['slots'].keys()), ('B2', 'B3', 'B4', 'B5', 'B6'))
+        self.assertEqual(tuple(state['slots'].keys()), T.ACTIVE_SLOTS)   # B2..B8 (B6 / B7 Amendments 6 / 7, B8 Amendment 9 on 2026-12-04)
+        self.assertEqual(tuple(state['slots'].keys()), ('B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8'))
+        self.assertEqual(state['slots']['B8']['challenger']['id'], 'quiet_wakeup_ride')
+        self.assertEqual(state['slots']['B8']['clock'], 'slow')
         self.assertEqual(state['slots']['B2']['clock'], 'fast')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'vix1d_regime_standdown')   # Amendment 4
 
@@ -416,10 +419,16 @@ class TestTournamentV2(unittest.TestCase):
         self.assertEqual(state['champion']['signal_skip']['model'], 'bar_duration_stress')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'low_participation_velocity_fade_skip')
 
-        # Promote C2 -> replaces the signal_skip layer (one-in-one-out); next pull falls back to the first implemented item (tier_select)
+        # Promote C2 -> replaces the signal_skip layer (one-in-one-out); next slow pull = s2_no_earnback_lowrate (queued 2026-11-30, row 217)
         state, promo2b = T.apply_promotion(state, 'B5', '2027-01-04', queue_cfg=qcfg)
         self.assertEqual(promo2b['promoted_id'], 'low_participation_velocity_fade_skip')
         self.assertEqual(state['champion']['signal_skip']['model'], 'mechanics_dims')
+        self.assertEqual(state['slots']['B5']['challenger']['id'], 's2_no_earnback_lowrate')
+
+        # Promote it -> day switch replaced; no implemented slow item left (grind_up_candidate implemented=false) -> falls back to tier_select
+        state, promo2c = T.apply_promotion(state, 'B5', '2027-01-06', queue_cfg=qcfg)
+        self.assertEqual(promo2c['promoted_id'], 's2_no_earnback_lowrate')
+        self.assertEqual(state['champion']['day_switch'], 's2_no_earnback_lowrate')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'tier_select_slow_units')
 
         # Promote tier_select -> day switch replaced; pulls phase2 (p2_gbm_v2, unblocked after the J114 audit)
@@ -447,9 +456,12 @@ class TestTournamentV2(unittest.TestCase):
         state2 = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state2.json', queue_cfg=qcfg, persist=False)
         res = T.run_tournament_from_frames(df_rep, state2, queue_cfg=qcfg, forward_start='2026-11-26', apply_kills=True, n_rand_seeds=20)
         self.assertEqual(len(res['autopsies']), 0)
-        self.assertEqual(len(res['challengers']), 4)
-        self.assertEqual(res['queueRemaining'], 4)  # tier_select + phase2 v2 + bar_duration + C2 mechanics_dims (Amendment 8; E1 parked)
-        self.assertEqual(res['queuePlaceholders'], 0)
+        # 2026-12-04: B2-B6 + B8 run (B7 Swing10 stays blind until its day-40 checkpoint, Amendment 7, so it is left out of challengers)
+        self.assertEqual(len(res['challengers']), len(T.ACTIVE_SLOTS) - 1)
+        self.assertEqual(sorted(c['slot'] for c in res['challengers']), ['B2', 'B3', 'B4', 'B5', 'B6', 'B8'])
+        # tier_select + phase2 v2 + bar_duration + C2 mechanics_dims + s2_no_earnback_lowrate (grind_up_candidate implemented=false; E1 parked)
+        self.assertEqual(res['queueRemaining'], 5)
+        self.assertEqual(res['queuePlaceholders'], 1)   # grind_up_candidate (implemented=false since 2026-11-30)
         for ch in res['challengers']:
             self.assertEqual(ch['status'], 'RUNNING')
             self.assertEqual(ch['forward']['n_disagreed'], 0)

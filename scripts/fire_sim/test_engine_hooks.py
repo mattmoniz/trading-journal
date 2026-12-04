@@ -87,6 +87,27 @@ class TestEngineHooks(unittest.TestCase):
         self.assertEqual(m3.tolist(), [False, False, False, False])
         self.assertEqual(r3.tolist(), ['CUSTOM_BENCH', 'CUSTOM_BENCH', 'DEMOTED', 'DEMOTED'])
 
+    def test_candidate_add_quiet_wakeup(self):
+        """Amendment 9 (2026-12-04): B8 = B0 + QUIET_WAKEUP_ via a candidate_add spec; B0 keeps the type DEMOTED (B0 mirrors Sim1)."""
+        df, days = _synthetic_df()
+        q = df.iloc[[2]].copy()
+        q['id'], q['setup_type'], q['unit_dir'], q['switching_family'] = 5, 'QUIET_WAKEUP_SHORT', 'QUIET_WAKEUP|SHORT|RTH', 'QUIET_WAKEUP'
+        q['fired_ts'], q['exit_abs'], q['fired_at'] = pd.Timestamp(f'{days[0]} 12:00:00'), pd.Timestamp(f'{days[0]} 12:10:00'), f'{days[0]} 12:00:00'
+        df = pd.concat([df, q], ignore_index=True)
+        st = T.compute_causal_unit_stats_by_day(df, days)
+        self.assertTrue(T.is_demoted_setup('QUIET_WAKEUP_LONG') and T.is_demoted_setup('QUIET_WAKEUP_SHORT'))
+        m0, r0 = T.simulate_book(df, days, dict(T.DEFAULT_CHAMPION_SPEC), st, return_reasons=True)
+        self.assertEqual(r0.tolist()[-1], 'DEMOTED')
+        spec = T.build_challenger_book_spec(T.DEFAULT_CHAMPION_SPEC, {'id': 'quiet_wakeup_ride', 'name': 'x', 'replaces_layer': 'candidate_add',
+                                                                       'params': {'allow_types': ['QUIET_WAKEUP_*']}})
+        self.assertEqual(spec['allow_types'], ['QUIET_WAKEUP_*'])
+        for k in ('day_switch', 'intraday_brake', 'env_gate', 'refire_cooldown', 'signal_skip'):
+            self.assertEqual(spec.get(k), T.DEFAULT_CHAMPION_SPEC.get(k), k)       # no gating layer changes
+        m1, r1 = T.simulate_book(df, days, spec, st, return_reasons=True)
+        self.assertEqual(r1.tolist(), ['TAKEN', 'EXEMPT_FROZEN', 'DEMOTED', 'DEMOTED', 'TAKEN'])   # GRIND_UP / VACUUM stay demoted
+        with self.assertRaises(ValueError):
+            T.build_challenger_book_spec(T.DEFAULT_CHAMPION_SPEC, {'id': 'x', 'name': 'x', 'replaces_layer': 'candidate_add', 'params': {}})
+
     def test_run_live_like_book_hooks(self):
         df, days = _synthetic_df()
         import flip_stale_engine as FSE

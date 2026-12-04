@@ -14,6 +14,7 @@ export const SIDECAR_PREFIXES = Object.freeze([
   'STACK_VOL_BREAK_LIVE_',
   'ODTE_ORB_',
   'GRIND_UP_',   // 2026-11-30: scripts/grind_up/grind_live.py sidecar -> grindUpShadow.js
+  'QUIET_WAKEUP_',   // 2026-12-04: scripts/edge_plan/quiet_wakeup_live.py sidecar -> quietWakeupShadow.js
 ]);
 
 // Setups whose primary live insert stamps fired_at with NOW() rather than bar start:

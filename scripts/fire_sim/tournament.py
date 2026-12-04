@@ -90,7 +90,7 @@ BOOT_SEED = 20261125
 N_RAND_SEEDS = 200
 RAND_SEED = 20261126
 INLINE_FORWARD_FIRE_SESSIONS = 20
-ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5', 'B6', 'B7')   # B6 / B7 added 2026-12-04 (Amendments 6 / 7: daily-lean skip, Swing10 wide-wall skip)
+ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5', 'B6', 'B7', 'B8')   # B6 / B7 added 2026-12-04 (Amendments 6 / 7: daily-lean skip, Swing10 wide-wall skip); B8 (Amendment 9): B0 + quiet wake-up rides
 FIRE_TAPE_SESSIONS = 31  # sessions of per-fire book masks kept for the card's 1D / Intraday view
 STATE_VERSION = 2
 
@@ -149,7 +149,9 @@ def is_demoted_setup(setup_type):
     # AMT_TELL_LONG: live tell LONG orders paused since 2026-11-22 (amtTellOrders.js longOrdersPaused; Opus 3-day review E2, verified look 622).
     # GRIND_UP_*: SHADOW-only research candidate (2026-11-30, server/services/grindUpShadow.js); Sim1 never trades it, so B0 must not either. The model uses it only
     # through a tournament challenger that lifts this demotion for GRIND_UP_ alone (docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md).
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_')
+    # QUIET_WAKEUP_*: SHADOW-only forward log of the quiet-market wake-up ride (2026-12-04, server/services/quietWakeupShadow.js, register row 284); only slot B8
+    # takes it (candidate_add, Amendment 9).
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_')
 
 
 def parse_allow_types(allow_types):
@@ -288,6 +290,13 @@ def build_challenger_book_spec(champion_spec, challenger_cfg):
         spec['prop_risk_limit'] = float(params['prop_risk_limit']) if params.get('prop_risk_limit') is not None else None
     elif replaces == 'intraday_brake':
         spec['intraday_brake'] = params.get('intraday_brake', 'off_for_day')
+    elif replaces == 'candidate_add':
+        # 2026-12-04 (Amendment 9): no gating layer changes; the book also takes the listed DEMOTED (SHADOW-only) types, under B0's own layers
+        # (S2 day switch per unit = the 'is it working lately' on/off, off-for-the-day, DLL). simulate_book reads spec['allow_types'].
+        allow = [str(x) for x in (params.get('allow_types') or []) if str(x).strip()]
+        if not allow:
+            raise ValueError('candidate_add needs a non-empty params.allow_types')
+        spec['allow_types'] = allow
     else:
         raise ValueError(f'Unknown replaces_layer: {replaces}')
     if 'allow_demoted' in params:

@@ -45,7 +45,13 @@ NS_MIN = 60 * 10**9
 
 
 def minutes(root):
-    B = pd.read_parquet(os.path.join(SM, f'stitched_1m_{root}.parquet'), columns=['ts_utc', 'contract', 'open', 'high', 'low', 'close', 'volume', 'trade_date'])
+    return minutes_frame(pd.read_parquet(os.path.join(SM, f'stitched_1m_{root}.parquet'), columns=['ts_utc', 'contract', 'open', 'high', 'low', 'close', 'volume', 'trade_date']))
+
+
+def minutes_frame(B):
+    """stitched_1m-schema bars (ts_utc index or column) -> the research frame. Shared by the research scripts and the live logger
+    (scripts/edge_plan/quiet_wakeup_live.py), so live and research build readings from the same frame (hr-022)."""
+    B = B[['contract', 'open', 'high', 'low', 'close', 'volume', 'trade_date'] + (['ts_utc'] if 'ts_utc' in B.columns else [])]
     ts = pd.DatetimeIndex(B['ts_utc'] if 'ts_utc' in B.columns else B.index)   # stored as the index (row 267's vol30 reads it the same way)
     B = B.reset_index(drop=True)
     ts = ts.tz_localize('UTC') if ts.tz is None else ts.tz_convert('UTC')

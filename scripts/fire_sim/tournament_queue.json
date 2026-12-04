@@ -87,6 +87,20 @@
     }
    },
    "description": "Skip every 09:30-11:00 ET RTH fade whose frozen Swing10 tag (sw10-v1, swing10_fade_tags) says the wall ahead is WIDE (rows 117-119: tight-minus-wide +$15.25/trade, confound-controlled). BLIND (counts only; no Holm / kill / promote; not in books, challengers or the tape) until Swing10's own forward read reaches its 40-day futility checkpoint (swing10Tag.days >= 40). If that checkpoint says STOP, Claude closes this slot with an autopsy. Amendment 7 (2026-12-04, user 'Yes, option one is fine')."
+  },
+  "B8": {
+   "id": "quiet_wakeup_ride",
+   "name": "B0 + quiet-market wake-up rides (QUIET_WAKEUP_, on/off by B0's day switch)",
+   "layer_type": "candidate_add",
+   "replaces_layer": "candidate_add",
+   "clock": "slow",
+   "slot_start_date": "2026-12-07",
+   "params": {
+    "allow_types": [
+     "QUIET_WAKEUP_*"
+    ]
+   },
+   "description": "Adds the QUIET_WAKEUP_LONG / _SHORT SHADOW candidates (server/services/quietWakeupShadow.js from scripts/edge_plan/quiet_wakeup_live.py, 2026-12-04; register row 284) to B0's candidate set. is_demoted_setup keeps them out of B0 (B0 mirrors Sim1); this slot lifts that for QUIET_WAKEUP_ only. Each wake-up unit (QUIET_WAKEUP|DIR|RTH / GLX) runs under B0's own S2 day switch: the forward-judged on/off 'are wake-ups carrying on lately' switch the user asked for (rows 284 sections 11-12). Research: explore LEAD (look 841), sealed year CONTRADICTED (look 842), so forward is the only judge; same kill / promote / Holm rules as every slot. Amendment 9 (2026-12-04, user 'Yea and add it to tournament')."
   }
  },
  "queue": [

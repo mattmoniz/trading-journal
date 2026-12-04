@@ -87,6 +87,7 @@ import { startAmtTellService } from './services/amtTellServiceManager.js';
 import { startAmtTellOrders } from './services/amtTellOrders.js';
 import { startVacuumLiveOrders } from './services/vacuumLiveOrders.js';
 import { startGrindUpShadow } from './services/grindUpShadow.js';
+import { startQuietWakeupShadow } from './services/quietWakeupShadow.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
 import { startOdteOrbOrders, expectedPriorTradingDate } from './services/odteOrbOrders.js';
 import { startTellContextService } from './services/tellContextServiceManager.js';
@@ -810,6 +811,8 @@ httpServer.listen(PORT, () => {
   try { startVacuumLiveOrders(); } catch (err) { console.error('[vacuumLiveOrders] startVacuumLiveOrders failed:', err); }
   // GRIND_UP_LONG (2026-11-30): SHADOW-only rows from grind_live_events (scripts/grind_up/grind_live.py); never orders (server/services/grindUpShadow.js header).
   try { startGrindUpShadow(); } catch (err) { console.error('[grindUpShadow] startGrindUpShadow failed:', err); }
+  // QUIET_WAKEUP_ (2026-12-04): SHADOW-only rows from quiet_wakeup_events (scripts/edge_plan/quiet_wakeup_live.py); never orders (server/services/quietWakeupShadow.js header).
+  try { startQuietWakeupShadow(); } catch (err) { console.error('[quietWakeupShadow] startQuietWakeupShadow failed:', err); }
   // Turn signal (end of the last move / start of a new one) -> Sim1 orders via ordinary active_setups rows VACUUM_EXP_TURN_* (2026-11-09, server/services/turnSignalOrders.js; kill switch TURN_ORDERS.enabled).
   try { startTurnSignalOrders(); } catch (err) { console.error('[turnSignalOrders] startTurnSignalOrders failed:', err); }
   // 0DTE 'brick by brick' opening-range breakout (2026-11-25, server/services/odteOrbOrders.js; Sim1 only, prereg docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md).
