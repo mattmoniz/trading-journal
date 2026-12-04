@@ -177,9 +177,6 @@ timed_step daily /usr/bin/node scripts/lab/rollup_trials.mjs
 # Lab trial seeds (design 5.2): append every family that spent the post-sealed window / the pre-sealed explore history to the Lab-only
 # groups setups_recent_2026_06_15 / lab_market_explore_pre_sealed (append-only; groups used by registered preregs are never touched).
 timed_step daily scratch/.venv/bin/python -I scripts/lab/recent_window_families.py --write
-# Falling-knife gate forward counts (register row 282, docs/FALLING_KNIFE_PREREG_20261204.md): flags of forward fires from the nightly B0
-# context, counts only (blind until the read at 150 flagged fires per part); written for the research board.
-timed_step daily scratch/.venv/bin/python -I -W ignore scripts/edge_plan/falling_knife.py count --from 2026-12-07 --to 2099-12-31 --write
 timed_step daily /usr/bin/node scripts/derive_day_types.js
 
 # Day-type-conditioned IB_BEARISH/IB_BULLISH stop/target (2026-08-03,

@@ -1,4 +1,9 @@
-# Falling-knife gate: skip a fire when price just moved fast against it. Prereg FROZEN (2026-12-04, before any outcome is read)
+# Falling-knife gate: skip a fire when price just moved fast against it. WITHDRAWN 2026-12-04 before any look (was frozen the same day)
+
+> **WITHDRAWN 2026-12-04, no look logged, no outcome read.** The user: "Dont run it off our level fades". The falling-knife idea moved to the
+> market itself, as reading V3 (fast drop) of `docs/DROP_ANTICIPATION_PREREG_20261204.md` (register row 283), next to the user's
+> volatility / volume idea. The fires-based runner `scripts/edge_plan/falling_knife.py` stays in the repo (no look family spent); its nightly
+> forward count and board item were removed. Nothing below was run.
 
 Family / claim `falling_knife_20261204`, register row 282. Runner `scripts/edge_plan/falling_knife.py` (selftest 7/7). Gemini is paused, so
 the critique in section 7 is Claude's own.
