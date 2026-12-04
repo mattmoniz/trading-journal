@@ -89,3 +89,33 @@ None.
    direction; it is reported, not hidden.
 4. **Floor:** 5 percentage points. Below that, a "short when high" rule cannot cover its costs at 0.25 ADR20 barriers.
 5. **One-sided H1 for drops.** The opposite finding (volume surges anticipate rallies) is reported but cannot pass.
+
+## 8. RESULT (2026-12-04 15:00 ET, look 840; `scratch/edge_plan/drop_anticipation/result.json`): NOT SHOWN, 0 of 6
+| Test | NQ effect (pooled, by event) | Per-day stat (counted) | Holm | Halves | ES | Recent | Short 1 MNQ when flagged |
+|---|---|---|---|---|---|---|---|
+| V1 size forecast, RTH | -0.030 | -0.150 | 1.00 | -0.028 / -0.032 | -0.021 | -0.051 | -$2.44 |
+| V1 size forecast, Globex | -0.024 | -0.014 | 1.00 | -0.014 / -0.041 | -0.043 | -0.088 | -$2.29 |
+| V2 volume surge, RTH | -0.024 | -0.165 | 1.00 | -0.066 / +0.028 | -0.012 | +0.028 | -$3.22 |
+| V2 volume surge, Globex | -0.022 | -0.050 | 1.00 | -0.007 / -0.045 | -0.018 | -0.066 | -$4.56 |
+| V3 fast drop, RTH | +0.032 | -0.142 | 1.00 | +0.038 / +0.025 | +0.039 | +0.028 | -$0.53 |
+| V3 fast drop, Globex | +0.039 | -0.014 | 1.00 | +0.043 / +0.033 | +0.035 | +0.026 | -$2.21 |
+
+- **Design flaw found in the run (stated, not hidden).** The counted per-day statistic weights days equally. A drop that keeps going creates
+  more triggered events (and more fast-drop readings) on that day, so the days where a drop bounced are many and small. The per-day average
+  is pulled toward bounces: the day mean is -0.142 against an event mean of +0.032 for V3 RTH.
+  - Sorting fast drops by how many came that day looked dramatic: the 1st-of-1 bounced (5% drop vs 46% rally), and days with 9+ kept falling
+    (56% vs 37%). That is hindsight and circular, because the count is made by the outcome.
+  - Counted causally (how many fast drops came BEFORE each one), the pattern is gone: +0.01 to +0.07 in every bucket.
+- **The fair read, event-weighted with a day-block 90% interval (descriptive, outside the frozen rule):**
+  - V1: RTH -0.030 [-0.064, +0.004], Globex -0.024 [-0.055, +0.007].
+  - V2: RTH -0.024 [-0.056, +0.008], Globex -0.022 [-0.048, +0.004].
+    - So a high size forecast or a volume surge comes with slightly MORE rallies than drops (bounces), if anything.
+  - V3 fast drop: RTH +0.032 [+0.006, +0.057], Globex +0.039 [+0.022, +0.055].
+    - It is positive in both halves, on ES and in the recent window.
+    - The mirror after a fast RALLY is -0.004 / +0.009, i.e. no continuation. Fast drops carry on slightly more often; fast rallies don't.
+- **Verdict:** NOT SHOWN for all six. Every effect is under the +0.05 floor, and a short after the flag loses after costs.
+  - The verdict is the same under the per-day and the event-weighted reading.
+- **Lead kept (parked):** after a fast 15-minute drop, the next 0.25 ADR20 move is a drop about 3-4 points more often than a rally. It is
+  real-looking but too small to trade on its own. It also fits the user's read that downs are fast and ups grind.
+  - Next step only if the user wants it: use it as context (for example, to size down a long bought into a fast drop), never as a short signal.
+- **Fix for any later test of this kind:** weight by event, with day-block resampling (zlookback.boot_diff), not by day.

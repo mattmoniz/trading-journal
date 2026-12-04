@@ -1,0 +1,6 @@
+// Result claim, drop anticipation (row 283), 2026-12-04, look 840.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'drop_anticipation_20261204', sampleSize: 57208, rigorStatus: 'day_block_ci', status: 'NOT_SHOWN', sourceFile: 'scripts/edge_plan/drop_anticipation.py', sourceDate: '2026-12-04',
+  claimText: 'NOT SHOWN, 0 of 6 (row 283, look 840; NQ T5A events 2019-12-16..2025-05-16, ES replication). A high 2-hour size forecast or a clock-adjusted volume surge does NOT anticipate drops: if anything slightly more rallies than drops (event-weighted -0.02 to -0.03, day-block 90% intervals touching 0). After a fast 15-min drop the next 0.25 ADR20 move is a drop 3-4 points more often than a rally (RTH +0.032 [+0.006, +0.057], Globex +0.039 [+0.022, +0.055]; both halves, ES and recent agree; fast rallies do not continue), below the +0.05 floor, and a short after the flag loses after costs (-$0.53 RTH, -$2.21 Globex per MNQ). The counted per-day statistic was biased toward bounces because continuing drops create more events; the verdict is the same either way.',
+  unblockCondition: 'Parked lead: fast-drop asymmetry as context only (size down a long bought into a fast drop), on the user word; any rerun weights by event with day-block resampling.' });
+console.log('claim recorded'); process.exit(0);
