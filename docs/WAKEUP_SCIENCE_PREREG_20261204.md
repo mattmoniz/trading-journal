@@ -167,3 +167,28 @@ ramp itself, so warning and break were the same event; rising positive memory in
 analogue of the user's "held up" is negative memory (a defended range) that then gives way.) S5 the switch at event i
 does not change when later outcomes are flipped. S6 the circular-shift placebo p is ~ uniform on random outcomes and small on a planted
 regime. S7 re-runs section 2's information-limit table.
+
+## 11. RESULT (look 844, 2026-12-04; A1 fakes pending, appended when done)
+
+**C (break coming): NOT PASSED, both parts, both markets, every era.** Out of sample (2018..2025-05, walk-forward by year) the warning
+signs make the forecast WORSE than activity + clock:
+
+| | points / days | base rate | AUC base -> full | daily log-loss gain d | p | eras (2018-19 / E2 / E3) | ES d |
+|---|---|---|---|---|---|---|---|
+| NQ RTH | 85,218 / 1,901 | 5.3% | 0.619 -> 0.609 (-0.0095) | -0.00162 | 1.00 | - / - / - | -0.00008 |
+| NQ Globex | 283,081 / 1,904 | 0.82% | 0.718 -> 0.716 (-0.0025) | -0.00028 | 0.99 | - / - / - | -0.00035 |
+
+Each warning sign added ALONE: AUC gain between -0.004 and +0.00002 (RTH) and -0.0018 and -0.0002 (Globex): none adds anything. The
+baseline itself forecasts breaks (AUC 0.62 RTH / 0.72 Globex), driven by quietness (q: the quieter vs the same clock, the LESS likely a
+break in the next 15-45 min, coefficient -0.34). Not yet a powered null by the co-025 rule (the AUC-gain CI was not computed); first null
+on minute-bar warning signs; next = the order-book version (section 8).
+
+**D (on/off switch): NOT PASSED, both parts.** The Bayes switch took LESS money than taking every event (RTH $2,223 vs $5,032; Globex
+$489 vs $3,477), placebo p 0.79 / 0.95, and in 2023-25 it lost MORE than all events in both parts (RTH -$1,103 vs -$720; Globex -$176 vs
++$1,174). It switched off in good stretches and back on into bad ones: the continuation edge is not switchable from its own recent rides.
+
+**A2 (regime-honest p): the old lead was NOT a day-block artifact.** Month-block p = day-block p (RTH 0.0006 / 0.0006; Globex 0.0003 /
+0.0005; CI widths within 2%; stationary-bootstrap block length ~1). By era: RTH +0.069 / +0.188 / 0.000 (E3 -$3.87/trade); **Globex
++0.122 / +0.145 / +0.122, steady in every era**, $/trade +$6 / +$22 / +$16. Row 284's explore lead is relabelled NOTHING: it was real on
+explore. The sealed-year Globex read (25 wake-ups at 0.000) is thin against a 9-year steady +0.12-0.15 (sealed MDE ~0.4): the Globex
+QUIET ride is the one piece still standing, judged forward (tournament slot B8).
