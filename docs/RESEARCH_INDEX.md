@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-352 documents · 792 looks since 2026-10-25 · 1759 claims since 2026-10-25
+353 documents · 793 looks since 2026-10-25 · 1760 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1867,6 +1867,11 @@ Do volatility and volume anticipate a large drop? Prereg FROZEN (2026-12-04, bef
 - Looks (1): #840 drop_anticipation_20261204 (EXPLORE, 6 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
+## EASE_ASYM_PREREG_20261204
+Ease of movement by side: does price go the way it is cheaper to push?
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## FAILED_PUSH_PREREG_20261204
 Failed push at the trade level: aggressive flow that gets nowhere, faded
 - Looks (1): #846 failed_push_20261204 (EXPLORE, 4 tests, 2026-12-04)
@@ -2084,3 +2089,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #794 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 0 tests) prereg: (explore); script: scripts/stat_model/next_tests/breadth_t5a_residual_controls.py; claim: none
 - #795 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 0 tests) prereg: (explore); script: scripts/stat_model/next_tests/breadth_t5a_residual_volume.py; claim: none
 - #828 2026-12-03 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #851 2026-12-04 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none

@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-04: ease of movement by side (row 290). Prereg frozen, no outcome read.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'ease_asym_20261204', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/ease_asym.py', sourceDate: '2026-12-04',
+  claimText: 'REGISTERED AT ITS START, NO RESULT (register row 290, docs/EASE_ASYM_PREREG_20261204.md). The user idea: how easily price moves per contract on each side. From every NQ / ES trade on a 10-second grid, trailing 30 minutes: EA = by-side Kyle lambda asymmetry (points per net contract in buyer-aggressor buckets vs seller-aggressor buckets); ER = log of (upward movement per contract bought at the ask) over (downward movement per contract sold at the bid). Events at the top / bottom 1 percent of the prior 20 sessions (same part), 60-min refractory; go WITH the cheap side, row 284 ride. Two-sided, Holm 0.10 over 4 (EA / ER x RTH / Globex), every era, ES, money; momentum events as the comparison. Selftest 4/4.',
+  unblockCondition: 'Run scripts/edge_plan/ease_asym.py agg (outcome-free), count, then run (logs one EXPLORE look, tests 4). LEAD -> live SHADOW logger, forward only.' });
+console.log('claim recorded'); process.exit(0);
