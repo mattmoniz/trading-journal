@@ -16,6 +16,7 @@ price 5 minutes after entry (1 and 15 minutes reported). Effect in ADR20; dollar
 Stages: buckets (outcome-free tick -> 10-s cache) | selftest | count (events only) | run (logs ONE look first, hr-023).
 Usage: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/stalled_push.py <stage>"""
 import argparse
+import gc
 import glob
 import json
 import os
@@ -207,6 +208,7 @@ def process(root, with_outcome):
         T = T[T.trade_date >= lo]
         out.append(add_outcome(R, T) if with_outcome else T)
         print(root, lo, len(T), flush=True)
+        del R, G; gc.collect()
     return pd.concat(out, ignore_index=True).drop(columns='i')
 
 
@@ -270,10 +272,17 @@ def tests(N, E):
 
 
 def main_run():
-    cs = {r: counts(process(r, False)) for r in ('NQ', 'ES')}                    # pass 1: events only, so the look is logged before any outcome
-    print(log_look(cs), flush=True)
-    Ts = {r: process(r, True) for r in ('NQ', 'ES')}
-    for r in Ts:
+    mk = os.path.join(OUT, 'look.txt')
+    if os.path.exists(mk) and not os.path.exists(os.path.join(OUT, 'result.json')):
+        # Operational resume (added 2026-12-04 17:10 after the memory guard stopped the first attempt in pass 2, nothing read or saved):
+        # the look is already in the ledger, so the outcome pass runs under it and no second look is logged.
+        print('resuming under', open(mk).read().strip(), flush=True)
+    else:
+        cs = {r: counts(process(r, False)) for r in ('NQ', 'ES')}                # pass 1: events only, so the look is logged before any outcome
+        look = log_look(cs); open(mk, 'w').write(look + '\n'); print(look, flush=True)
+    Ts = {}
+    for r in ('NQ', 'ES'):
+        Ts[r] = process(r, True)
         Ts[r].to_parquet(os.path.join(OUT, f'events_{r}.parquet'))
     res = tests(Ts['NQ'], Ts['ES'])
     json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), indent=1, default=str)

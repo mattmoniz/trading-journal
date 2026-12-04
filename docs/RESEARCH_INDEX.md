@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-351 documents · 789 looks since 2026-10-25 · 1758 claims since 2026-10-25
+351 documents · 792 looks since 2026-10-25 · 1758 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1632,7 +1632,7 @@ Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (regi
 
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
-- Looks (22): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03)
+- Looks (24): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
@@ -1902,7 +1902,7 @@ Research Lab: a self-serve research dashboard (DESIGN v2, 2026-12-04, after Neon
 
 ## STALLED_PUSH_30S_PREREG_20261204
 Stalled push in 30 seconds: the article's absorption ratio and tape-speed exhaustion, tested
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #848 stalled_push_30s_20261204 (EXPLORE, 4 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## VX_LEAD_10Y_PREREG_20261204

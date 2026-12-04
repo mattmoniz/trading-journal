@@ -72,3 +72,40 @@ S1 trades -> 10-second buckets -> grid exact on a hand-built tape; another contr
 when later rows change. S3 random flow with ordinary impact: fade of stalled +0.11 pt (p 0.27, N 252), controls +0.27 pt (N 501).
 S4 planted stalls (30 s of heavy buying while price slips, then a 5-minute fall): found, 91 percent buyer-side, fade +6.87 pt, p 0.0001.
 S5 the same events whether a frame starts 65 sessions earlier or at the start of history (year-by-year processing is safe). 5/5.
+
+## 8. RESULT (look 848, 2026-12-04 17:17 ET; written 17:19): NOT SHOWN; no reversal after a stalled push
+
+Run note. The first attempt (17:06) logged look 848 and was stopped by the memory guard in the outcome pass when the 17:05 nightly
+(`forward_nightly.sh`, 4 GB) started; nothing had been saved or read. The runner got an operational resume (reuse the logged look, save
+each root as it finishes, free each year's frame); no reading, event, trade or test changed, selftest 5/5 again; the outcome pass re-ran
+at 17:15 under look 848 (no second look). Attempt-1 log: `scratch/edge_plan/stalled_push/run_attempt1_killed.log`.
+
+Events NQ: RTH 3,467 stalled pushes on 1,659 days (3,337 with a 5-minute outcome), 7,557 controls; Globex 8,231 / 18,227. Nine in ten
+stalled pushes also carry a tape-speed surge. Effect = fade return over 5 minutes in ADR20 (0.001 ADR20 ~ 0.2 NQ points).
+
+| test | effect (ADR20) | 90% interval | p (one-sided, fade > 0) | eras 2016-19 / 2020-22 / 2023-25 | ES | fade points stalled / control | $/trade stalled / control | MDE |
+|---|---|---|---|---|---|---|---|---|
+| T1 RTH fade | -0.0016 | -0.0032, -0.00003 | 0.954 | -0.0013 / -0.0032 / +0.00001 | -0.0008 | -0.38 / +0.39 | -$2.75 / -$1.23 | 0.0024 |
+| T2 RTH vs control | -0.0029 | -0.0046, -0.0011 | 0.996 | -0.0021 / -0.0052 / -0.0010 | -0.0020 | | | 0.0027 |
+| T1 Globex fade | +0.00005 | -0.0005, +0.0006 | 0.451 | -0.0004 / +0.0003 / +0.0002 | -0.0001 | +0.04 / -0.02 | -$1.92 / -$2.04 | 0.0009 |
+| T2 Globex vs control | +0.0004 | -0.0003, +0.0010 | 0.174 | +0.0011 / +0.0002 / -0.0003 | -0.0003 | | | 0.0010 |
+
+No LEAD (Holm 0.69-1.0; month-block p = day-block p). Other exits (fade points, stalled / control): RTH 1 min -0.10 / -0.10, 15 min
+-0.22 / +0.14; Globex 1 min +0.06 / -0.07, 15 min -0.19 / -0.07. Tape-speed surge vs ordinary speed (stalled only): RTH -0.26 (N 3,030)
+vs -1.50 (N 307); Globex +0.06 (N 7,254) vs -0.17 (N 821): the article's exhaustion tag does not turn the fade positive.
+
+By pushed side (fade points over 5 minutes; eras descriptive, from the same look):
+- RTH sellers stalled -> long: -0.83 (N 1,533; eras -0.16 / -1.98 / -0.36). RTH buyers stalled -> short: +0.01 (N 1,804; -0.19 / +0.10 / +0.20).
+- Globex sellers stalled -> long: +0.22 (N 3,875; +0.04 / +0.27 / +0.41). Globex buyers stalled -> short: -0.13 (N 4,200).
+
+Reading. On 10 years of NQ and ES trades, a top-1-percent aggressive push that gets bottom-decile price progress in 30 seconds is NOT
+followed by a reversal over the next 1, 5 or 15 minutes. In RTH the opposite holds slightly (the pushed side gains 0.4 point, the T2
+interval is wholly below zero), almost all of it heavy SELLING in 2020-22 that had not yet moved price; that matches row 286's
+observation at 30 minutes, is far below the 1-point cost, and is not stable by era. Overnight the fade is zero to within 0.1 point.
+Every number here is smaller than one round trip of costs, so neither side is a trade.
+
+Status: PARKED. Powered null #1 for the seconds-scale stalled-push fade (MDE 0.0024 / 0.0009 ADR20). Together with row 286 the
+absorbed-push FADE has missed at 30 minutes and at 30 seconds; each row's own retire rule counts its own scale, so neither is retired.
+Of the article's order-book ideas, pull rate and book imbalance were already tested on the `.depth` sessions (row 255, all NOT SHOWN);
+only iceberg reloads are untested. Next per section 6 = that order-book reading, on the user's go.
+
