@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-342 documents · 778 looks since 2026-10-25 · 1748 claims since 2026-10-25
+343 documents · 778 looks since 2026-10-25 · 1748 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1862,6 +1862,11 @@ How much of the stat models' direction skill survives a fast entry? Fill-delay c
 - Looks (1): #836 stat_fill_delay_20261204 (EXPLORE, 1 tests, 2026-12-04)
 - Claims (1):
   - `stat_fill_delay_20261204` [preregistered / NOT_SHOWN]: Fill-delay curve of the stat models' already-scored trades (look 836, spent data, row 278): WEAK. Re-simulated with labels_v2.label_session (15 s parity exact on all 9,863 trades) at entry delays 2/5/15/30/60/90 s: gross R is flat
+
+## HTF_VAULT_TEST_PREREG_20261204
+The bigger-picture daily lean (row 238) on 2013-12..2019-12, never scored: vault 2010-16 + 2016-19. Prereg FROZEN (2026-12-04 09:19 ET)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## REGIME_CONFIRM_PREREG_20261204
 Confirm the REVERSED regime switch on never-read data: fade busy + persistent CUSUM moves, follow quiet + choppy ones (RTH, MNQ, PROP). Prer

@@ -73,8 +73,8 @@ def fetch_api(since='2016-01-01'):
     return out, a
 
 
-def api_frame(cols):
-    out, a = fetch_api()
+def api_frame(cols, since='2016-01-01'):
+    out, a = fetch_api(since)
     by = {_norm(c): c for c in cols}
     for k in a.columns:
         c = by.get(_norm(k))

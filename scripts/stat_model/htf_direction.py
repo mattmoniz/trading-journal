@@ -133,8 +133,9 @@ def daily_return(score, y_c, days):
     return r
 
 
-def rank_ic_cells(s, y, days, cells, block=BLOCK_DAYS, n=10000, seed=7):
-    """train_v2.rank_ic's statistic on plain arrays (ranks demeaned within cells; per-day contributions; one-sided moving-block p)."""
+def rank_ic_daily(s, y, days, cells):
+    """The hour-cell rank IC and its per-day contributions (mean of the daily series = the IC); None, None when degenerate.
+    Split out of rank_ic_cells 2026-12-04 (row 279 pools NQ + ES per day); rank_ic_cells' numbers are unchanged."""
     s, y = np.asarray(s, float), np.asarray(y, float)
     ok = np.isfinite(s) & np.isfinite(y)
     s_, y_, g_sess, g = s[ok], y[ok], np.asarray(days)[ok], np.asarray(cells)[ok]
@@ -143,9 +144,16 @@ def rank_ic_cells(s, y, days, cells, block=BLOCK_DAYS, n=10000, seed=7):
     xp = a * b
     den = np.sqrt((a * a).sum() * (b * b).sum())
     if not den > 0:
+        return None, None
+    return float(xp.sum() / den), (xp.groupby(g_sess).sum() / den * len(np.unique(g_sess))).sort_index()
+
+
+def rank_ic_cells(s, y, days, cells, block=BLOCK_DAYS, n=10000, seed=7):
+    """train_v2.rank_ic's statistic on plain arrays (ranks demeaned within cells; per-day contributions; one-sided moving-block p)."""
+    ic, d = rank_ic_daily(s, y, days, cells)
+    if ic is None:
         return 0.0, 1.0
-    ic = float(xp.sum() / den)
-    daily = (xp.groupby(g_sess).sum() / den * len(np.unique(g_sess))).sort_index().to_numpy()
+    daily = d.to_numpy()
     rng = np.random.default_rng(seed)
     m = len(daily); k = int(np.ceil(m / block)); dc = daily - daily.mean()
     st = rng.integers(0, m - block + 1, size=(n, k)); idx = (st[:, :, None] + np.arange(block)).reshape(n, -1)[:, :m]
