@@ -20,6 +20,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'quant'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'fire_sim'))
 import panel as P  # noqa: E402
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import factor_guard as FG  # noqa: E402
 
 STORE = os.path.join(ROOT, 'scratch', 'lab', 'store')
 ROOTS = ['NQ', 'ES', 'RTY', 'ZN', '6E', 'VX']
@@ -108,8 +110,12 @@ def write(df, name):
 
 def main():
     os.makedirs(STORE, exist_ok=True)
+    # factor registry first, fail-closed (design section 8: blind TAGS): a factor without a blindStream declaration, or naming a stream the
+    # blind registry does not list, stops the build before anything is written
+    factors = FG.load_factors()
     man = {'built_at': datetime.now(timezone.utc).isoformat(), 'sealed': [str(x.date()) for x in P.sealed_window()], 'vault_before': P.VAULT_BEFORE,
-           'market_vault_root': MARKET_VAULT, 'confound_from': str(CONFOUND.date()), 'tables': {}, 'dropped_sealed': {}}
+           'market_vault_root': MARKET_VAULT, 'confound_from': str(CONFOUND.date()), 'tables': {}, 'dropped_sealed': {},
+           'factors': {k: {'label': v['label'], 'domains': v['domains'], 'role': v['role'], 'mask_from': v['mask_from']} for k, v in factors.items()}}
     D, H, B4 = [], [], []
     for r in ROOTS:
         d, h, b4 = bars(r)

@@ -12,8 +12,8 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), 
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'quant'))
 
 DOMAINS = {
-    'market_explore': {'group': 'nq_es_10y_2016_2025', 'family': 'research_lab_market_explore', 'windows': ('EXPLORE',)},
-    'setups_recent': {'group': 'post_sealed_2026_06_11', 'family': 'research_lab_setups_recent', 'windows': ('RECENT',)},
+    'market_explore': {'group': 'lab_market_explore_pre_sealed', 'family': 'research_lab_market_explore', 'windows': ('EXPLORE',)},
+    'setups_recent': {'group': 'setups_recent_2026_06_15', 'family': 'research_lab_setups_recent', 'windows': ('RECENT',)},
 }
 
 

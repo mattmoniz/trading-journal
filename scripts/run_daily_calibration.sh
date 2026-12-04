@@ -174,6 +174,9 @@ timed_step daily bash scripts/lab/refresh_prices.sh
 # blind registry the catalog step just wrote, and the msm-nightly 17:15 fire_sim outcomes). Then roll yesterday's Lab trials into research_looks.
 timed_step daily scratch/.venv/bin/python scripts/lab/build_store.py
 timed_step daily /usr/bin/node scripts/lab/rollup_trials.mjs
+# Lab trial seeds (design 5.2): append every family that spent the post-sealed window / the pre-sealed explore history to the Lab-only
+# groups setups_recent_2026_06_15 / lab_market_explore_pre_sealed (append-only; groups used by registered preregs are never touched).
+timed_step daily scratch/.venv/bin/python -I scripts/lab/recent_window_families.py --write
 timed_step daily /usr/bin/node scripts/derive_day_types.js
 
 # Day-type-conditioned IB_BEARISH/IB_BULLISH stop/target (2026-08-03,

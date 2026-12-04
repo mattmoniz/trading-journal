@@ -179,12 +179,17 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
   outcome NULL, checked independently), `lab-query` sidecar (selftest 10/10, 17 MB resident), Express proxy (cache, coalescing, low-memory
   503), `lab_trials` + `trials.py` + nightly rollup (grouping checked on a rolled-back transaction: 3 configs / one picked of 5 -> 7 tests,
   today's runs excluded), Send to Claude (app + phone). No outcome statistic is served yet (P4 adds them, each logged as a trial first).
-- **Owed before P4 opens setup statistics:** the `setups_recent` trial seed. Its domain group `post_sealed_2026_06_11` maps only a few
-  families, so `cumulative_trials('setups_recent')` reads 1 today; the setup-era looks on 2026-06-15+ must be mapped into that group (or a
-  new one) first, or the counter undercounts.
-- **Owed before P4 adds setup factors:** blind TAGS, not just blind outcomes. A factor that is itself a blind forward stream (Swing10 tags
-  until day 40, early-direction labels, tell bar speed, ...) must not be joinable to fire outcomes until its read; the explorer reads the
-  blind registry's stream list for this.
+- ~~Owed before P4: the setups_recent trial seed~~ Resolved 2026-12-04: `scripts/lab/recent_window_families.py` (nightly, append-only)
+  keeps two Lab-only groups in `domain_groups.json`: `setups_recent_2026_06_15` (217 families whose looks read 2026-06-15+ data: dated
+  windows, FORWARD looks, fire_sim / tournament replay text) and `lab_market_explore_pre_sealed` (263 families: every EXPLORE look on
+  pre-sealed history + the 10-year group). Seeds: setups_recent 2,163 tests (was 1), market_explore 2,103 (was 130). The groups registered
+  preregs use (nq_es_10y_2016_2025 = 130, post_sealed_2026_06_11 = 1, ...) are untouched, so no recorded result's count moves.
+  `trial_count` sums ALL looks of a matched family (also its other windows): deliberately conservative.
+- ~~Owed before P4: blind TAGS~~ Resolved 2026-12-04: the Factor Explorer offers only `scripts/lab/factors.json` (13 factors); each must
+  declare `blindStream` (null or a registry key). `scripts/lab/factor_guard.py` (selftest 8/8) refuses the registry on a missing key, an
+  unknown stream without `readDone`, or an unreadable blind registry; a blind factor is masked from its stream's start (daily lean
+  2026-12-02, Swing10 tag 2026-11-16 = first is_forward tag, early direction 2026-11-16, tell bar speed 2026-11-27). `build_store.py` runs
+  the guard first and records each factor's mask date in the manifest.
 - ~~Note: the panel is rebuilt by hand~~ Resolved 2026-12-04 (P3): `scripts/lab/refresh_prices.sh` runs nightly before the store build.
 - **P3 done 2026-12-04**: Data Browser (Lab -> Data Browser tab): NQ / ES / RTY / ZN / 6E / VX, daily / 4-hour / hourly, presets + an
   "ending" date; canvas chart with the vault years tinted (price, VIX, COT only), the sealed year and any >20-day hole drawn as a labelled
