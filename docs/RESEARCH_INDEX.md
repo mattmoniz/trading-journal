@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-338 documents · 774 looks since 2026-10-25 · 1744 claims since 2026-10-25
+339 documents · 775 looks since 2026-10-25 · 1745 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1772,6 +1772,12 @@ Busy down days: short the last half hour (15:30-16:00 ET). Confirmation prereg F
 - Looks (1): #816 busy_down_close_short_20261203 (EXPLORE, 1 tests, 2026-12-03)
 - Claims (1):
   - `busy_down_close_short_20261203` [checked / NOT_SHOWN]: Busy down days (09:30-15:29 activity top third of prior 60 sessions, down at 15:30 vs prior 16:00): short 1 MNQ 15:30-16:00 ET (row 259 post-hoc lead, frozen prereg row 263). Confirm 2023-01-03..2025-05-16 (look 816): 113 trades, 
+
+## COT_LEAN_PREREG_20261203
+COT lean for PROP: leveraged-fund positioning extremes as a weekly lean, traded inside the regular session, ES 1 MES. Prereg FROZEN (2026-12
+- Looks (1): #833 cot_lean_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `cot_lean_20261203` [preregistered / NOT_SHOWN]: A weekly COT lean (CFTC TFF leveraged-fund net / OI at a rolling 3-year extreme: long when <= 20th pct, short when >= 80th; the stat model's cot_es_lev_pct) does NOT move ES inside the regular session, 2016-09..2025-05 (look 833):
 
 ## F1_TREND_PREREG_20261203
 F1 trend (time-series momentum) across NQ / ES / RTY / ZN / 6E: prereg FROZEN (2026-12-03 11:58 ET, v2 as drafted 11:52 ET)

@@ -83,3 +83,23 @@ lives only overnight is visible (hr-002: Globex reported); placebo median; defla
 ## 9. Change log
 - 19:29 ET: FROZEN on the user's "Go on COT" after the 8/8 selftest (one fix before freeze: the rotation placebo uses all offsets, section 5) and
   the outcome-blind counts. No return of any session read before the freeze. The vault needs the user's separate go and the TFF 2009-2016 fetch.
+
+## 10. Result (post-freeze; nothing above was changed)
+- Modern (look 833, 19:30; `scratch/quant/cotlean/modern.json`): **FLOOR STOP: NOT SHOWN, vault not opened (no TFF 2009-2016 fetch), sealed year
+  not spent.**
+- ES, 1,046 lean sessions 2017-01..2025-05: mean x **+0.0002 sigma** (two-sided p 0.999; 90% CI -0.045..+0.047; p 0.996 / 0.995 at blocks
+  1 / 20), +$1.48 per session after PROP costs (+$1,546 over 8 years), 49% of sessions up. Rotation placebo: real +0.0002 vs placebo median
+  -0.031, two-sided p 0.11. Long-lean sessions +0.030 (n 492, +$4.34), short-lean -0.026 (n 554, -$1.06). By year: 2017 -0.11, 2018 +0.05,
+  2019 +0.08, 2020 -0.04, 2021 -0.07, 2022 -0.00, 2023 +0.13, 2024 -0.04, 2025 -0.01: no stable sign. Eras 2016-19 -0.004, 2020-25 +0.004.
+- NQ (reported, MNQ, its own rank): -0.024 (p 0.37), -$14.84 per session.
+- Hold form (reported; lean known at the previous close): ES close-to-close -0.030, overnight part -0.036; NQ close-to-close +0.029, overnight
+  +0.055 (one-sided p 0.003 unadjusted). Checked after the look (same data, same look): the NQ lean is 78% long and NQ's overnight drift is
+  positive (+0.044 on all sessions); the rotation placebo median is +0.024, two-sided p 0.16. ES overnight -0.036 vs placebo +0.002, p 0.23.
+  Opposite signs in the two markets, both inside their placebos: drift, not a lead.
+- Audit (Claude): the signal equals an independent loop re-derivation from the raw parquet (selftest, max difference 0); entry / exit prices
+  on 2018-03-14, 2022-09-13, 2023-06-02 equal the raw 09:34 / 15:59 bar closes and the $ by hand; mean x re-read from the saved sessions.
+- Plain terms: when hedge funds were at a 3-year positioning extreme in S&P futures, the next regular sessions moved no differently from any
+  others, in either direction; the test could have seen a lean worth ~$13 a session 9 times in 10. COT stays where it is, one input among many in
+  the stat model. PARKED.
+- Found while building (flag `kit_rotation_placebo_default_20261203`): the kit's rotation placebo default is anticonservative for persistent
+  signals; earlier users of it (rows 262-266, 273) were all NOT SHOWN, so no verdict changes.
