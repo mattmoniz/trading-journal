@@ -185,5 +185,15 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
 - **Owed before P4 adds setup factors:** blind TAGS, not just blind outcomes. A factor that is itself a blind forward stream (Swing10 tags
   until day 40, early-direction labels, tell bar speed, ...) must not be joinable to fire outcomes until its read; the explorer reads the
   blind registry's stream list for this.
-- Note: the panel (`scratch/quant/panel`) is rebuilt by hand (last 2026-12-03), so the store's newest bars can lag a few days until P3 wires
-  a nightly panel refresh.
+- ~~Note: the panel is rebuilt by hand~~ Resolved 2026-12-04 (P3): `scripts/lab/refresh_prices.sh` runs nightly before the store build.
+- **P3 done 2026-12-04**: Data Browser (Lab -> Data Browser tab): NQ / ES / RTY / ZN / 6E / VX, daily / 4-hour / hourly, presets + an
+  "ending" date; canvas chart with the vault years tinted (price, VIX, COT only), the sealed year and any >20-day hole drawn as a labelled
+  hatched block (min 2.5% of the width, also when the range starts inside it), lower pane VIX / VIX1D / VIX9D / VVIX / VXN or COT net % OI
+  (dealer / asset managers / leveraged funds, at publication + 7 d; NQ / ES / VX). 4-hour value area + POC (NQ / ES, EXPLORE + RECENT only):
+  `scripts/lab/build_va4h.py` feeds the stitched minutes (sealed minutes dropped) to the app's own `computeProfile` through
+  `scripts/lab/va_profile_worker.mjs` (hr-021 / hr-022); blocks = the same ET clock blocks as bars_4h; migration vs the prior block
+  (HIGHER / LOWER / INSIDE / OUTSIDE / OVERLAP_UP / OVERLAP_DOWN / UNCHANGED) and acceptance of the close (ABOVE / BELOW / INSIDE prior
+  value); blank across a >4-day gap; `known_at` = block end + 1 min. Parity: `build_va4h.py --check-rth 25` vs `developing_value_log`,
+  median |gap| 0.0 for POC / VAH / VAL. 48,169 blocks, ~30 s, 1.4 GB peak. Sidecar `/va` + `/cot` (selftest 12/12). Nightly
+  `refresh_prices.sh` (roll_full --keep-stitched -> panel --build -> build_va4h, each under guard.sh 1500 MB): 2 min, 2.2 GB peak. The VA
+  overlay is display only: no outcome is joined to it until P4 counts it as a trial. `/api/lab/q/va` needs one server restart.

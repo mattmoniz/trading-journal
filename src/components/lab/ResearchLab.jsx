@@ -4,10 +4,11 @@ import { MC, SectionBand, smallText } from '../dashboard/MonitorPrimitives.jsx';
 import LabHub from './LabHub.jsx';
 import TestLibrary from './TestLibrary.jsx';
 import SendToClaude from './SendToClaude.jsx';
+import DataBrowser from './DataBrowser.jsx';
 
 // Research Lab, P1 (docs/RESEARCH_LAB_DESIGN_20261204.md v2): hub (today / alive / recent) + Test Library. Lives inside Health & Execution
 // (cv-110) as the "Lab" sub-tab. Stays mounted; fetches only while visible (cv-047): catalog on first show and every 15 min, readings every
-// 2 min. Factor Explorer, Data Browser and Strategy Builder arrive in P2-P5.
+// 2 min. Data Browser since P3; Factor Explorer and Strategy Builder arrive in P4-P5.
 const CATALOG_MS = 15 * 60 * 1000;
 const TODAY_MS = 2 * 60 * 1000;
 
@@ -25,6 +26,7 @@ export default function ResearchLab({ visible, board, onOpenResearch }) {
   const [todayErr, setTodayErr] = useState(null);
   const [openId, setOpenId] = useState(null);
   const [engine, setEngine] = useState(null);
+  const [section, setSection] = useState('hub');   // in-memory only (cv-049)
   const last = useRef({ cat: 0, today: 0 });
 
   const refresh = useCallback(async (force = false) => {
@@ -48,22 +50,40 @@ export default function ResearchLab({ visible, board, onOpenResearch }) {
   }, [visible, refresh]);
 
   const openRow = useCallback((id) => {
+    setSection('library');
     setOpenId(id);
     setTimeout(() => document.getElementById(`lab-row-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   }, []);
 
+  const tab = (k, label) => (
+    <button key={k} type="button" onClick={() => setSection(k)} aria-pressed={section === k}
+      style={{ minHeight: 36, padding: '4px 14px', borderRadius: 9, fontSize: 13, fontWeight: 700, cursor: 'pointer', color: section === k ? MC.text : MC.muted,
+        background: section === k ? 'rgba(20,184,166,0.22)' : 'transparent', border: `1px solid ${section === k ? 'rgba(20,184,166,0.6)' : 'rgba(148,163,184,0.25)'}` }}>
+      {label}
+    </button>
+  );
   return (
     <div>
-      <SectionBand title="Research Lab" sub="what is alive, what the models say today, and every test you have asked for" accent={MC.teal} />
-      <LabHub today={today} todayErr={todayErr} board={board} rows={catalog?.rows} onOpenResearch={onOpenResearch} onOpenRow={openRow} />
-      <SendToClaude />
-      <TestLibrary catalog={catalog} err={catErr} openId={openId} setOpenId={setOpenId} />
+      <SectionBand title="Research Lab" sub="what is alive, what the models say today, every test you have asked for, and the data back to 2010" accent={MC.teal} />
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
+        {tab('hub', 'Hub')}{tab('library', `Test Library${catalog ? ` (${catalog.rows.length})` : ''}`)}{tab('data', 'Data Browser')}
+      </div>
+      <div style={{ display: section === 'hub' ? 'block' : 'none' }}>
+        <LabHub today={today} todayErr={todayErr} board={board} rows={catalog?.rows} onOpenResearch={onOpenResearch} onOpenRow={openRow} />
+        <SendToClaude />
+      </div>
+      <div style={{ display: section === 'library' ? 'block' : 'none' }}>
+        <TestLibrary catalog={catalog} err={catErr} openId={openId} setOpenId={setOpenId} />
+      </div>
+      <div style={{ display: section === 'data' ? 'block' : 'none' }}>
+        <DataBrowser visible={visible && section === 'data'} />
+      </div>
       <div style={{ ...smallText, margin: '4px 2px 0', color: engine && !engine.ok ? MC.red : MC.muted }}>
         Lab engine: {engine == null ? 'checking…' : engine.ok ? `up · data built ${String(engine.built_at || '').slice(0, 16).replace('T', ' ')} UTC (build ${engine.build_id})` : `down (${engine.error})`}
       </div>
       <div style={{ ...smallText, margin: '4px 2px 0' }}>
-        Coming next (design v2 phases P2-P5): the data browser back to 2010, the factor explorer with built-in luck checks, and a bounded
-        strategy builder. The sealed year never loads; blind forward tests stay counts only.
+        Coming next (design v2 phases P4-P5): the factor explorer with built-in luck checks, then a bounded strategy builder. The sealed year
+        never loads; blind forward tests stay counts only.
       </div>
     </div>
   );

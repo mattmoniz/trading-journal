@@ -84,7 +84,7 @@ router.get('/lab/today', async (req, res) => {
 
 // ---- P2: sidecar proxy ----
 const SIDECAR = 'http://127.0.0.1:3009';
-const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'fires/counts']);
+const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts']);
 const MIN_AVAILABLE_MB = 1500;
 const _inflight = new Map();
 const _qcache = new Map();          // key = build id + url -> body; cleared when the build changes

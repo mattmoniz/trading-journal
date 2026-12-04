@@ -121,6 +121,12 @@ def main():
     iv = iv_table(); man['dropped_sealed']['iv_daily'] = int((iv.win == 'SEALED').sum()); man['tables']['iv_daily'] = write(iv[iv.win != 'SEALED'], 'iv_daily')
     cot = cot_table(); man['dropped_sealed']['cot'] = int((cot.win == 'SEALED').sum()); man['tables']['cot'] = write(cot[cot.win != 'SEALED'], 'cot')
     f, finfo = fires_table(); man['dropped_sealed']['fires'] = int((f.win == 'SEALED').sum()); man['tables']['fires'] = {**write(f[f.win != 'SEALED'], 'fires'), **finfo}
+    va = os.path.join(STORE, 'va_4h.parquet')     # written by scripts/lab/build_va4h.py (runs first, nightly)
+    if os.path.exists(va):
+        v = pd.read_parquet(va, columns=['win', 'root'])
+        assert not (v.win == 'SEALED').any(), 'va_4h holds sealed rows'
+        man['tables']['va_4h'] = {'rows': int(len(v)), 'bytes': os.path.getsize(va), 'wins': {k: int(n) for k, n in v.win.value_counts().items()},
+                                  'mtime': datetime.fromtimestamp(os.path.getmtime(va), timezone.utc).isoformat()}
     man['build_id'] = hashlib.sha1(json.dumps(man['tables'], sort_keys=True).encode()).hexdigest()[:12]
     tmp = os.path.join(STORE, 'manifest.json.tmp')
     json.dump(man, open(tmp, 'w'), indent=1)

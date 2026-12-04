@@ -4,7 +4,8 @@ Runs as the systemd user unit lab-query.service (MemoryMax 1500M, Nice 10), sepa
 Guardrails it keeps (the store already holds no SEALED rows and nulls BLIND outcomes):
   * P2 serves prices, IV, COT and COUNTS only; no outcome statistic exists here until the P4 explorer, which logs every run as a trial.
   * every request is bounded (row caps, date-validated parameters, no free SQL).
-Endpoints: /health  /meta  /bars?root=NQ&grain=1d|4h|1h&from=YYYY-MM-DD&to=...  /iv?symbol=VIX&from&to  /cot?series=NQ&from&to  /fires/counts
+Endpoints: /health  /meta  /bars?root=NQ&grain=1d|4h|1h&from=YYYY-MM-DD&to=...  /iv?symbol=VIX&from&to  /cot?series=NQ_CONSOL&from&to
+  /va?root=NQ&from&to (no vault rows)  /fires/counts
 Usage: scratch/.venv/bin/python -I scripts/lab/lab_query.py [--port 3009] [--selftest]"""
 import json
 import os
@@ -23,6 +24,7 @@ STORE = os.path.join(ROOT, 'scratch', 'lab', 'store')
 ROOTS = {'NQ', 'ES', 'RTY', 'ZN', '6E', 'VX'}
 GRAINS = {'1d': ('bars_1d', 'trade_date'), '4h': ('bars_4h', 'start_utc'), '1h': ('bars_1h', 'hour_utc')}
 MAX_ROWS = 6000
+VAULT_NOTE = {'NQ': '2016-09-09', 'ES': '2016-09-09'}
 DATE = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 _local = threading.local()
 _started = time.time()
@@ -85,11 +87,30 @@ def iv(q):
 
 
 def cot(q):
-    series = q.get('series', ['NQ'])[0].upper()
+    """Weekly CFTC TFF net positions as % of open interest, placed at the date the report was AVAILABLE (as_of + 7 d, causal)."""
+    series = q.get('series', ['NQ_CONSOL'])[0].upper()
     if not re.match(r'^[A-Z0-9_]{1,12}$', series):
         raise ValueError('bad series')
     a, b = dates(q)
-    return rows_json(con().execute(f"SELECT * FROM '{tbl('cot')}' WHERE upper(series) = ? AND as_of_date BETWEEN CAST(? AS DATE) AND CAST(? AS DATE) ORDER BY as_of_date", [series, a, b]))
+    return rows_json(con().execute(f"""SELECT avail_date, as_of_date,
+        100.0 * (Dealer_Positions_Long_All - Dealer_Positions_Short_All) / NULLIF(Open_Interest_All, 0) AS dealer_net_pct,
+        100.0 * (Asset_Mgr_Positions_Long_All - Asset_Mgr_Positions_Short_All) / NULLIF(Open_Interest_All, 0) AS asset_mgr_net_pct,
+        100.0 * (Lev_Money_Positions_Long_All - Lev_Money_Positions_Short_All) / NULLIF(Open_Interest_All, 0) AS lev_money_net_pct,
+        Open_Interest_All AS open_interest, win
+        FROM '{tbl('cot')}' WHERE upper(series) = ? AND avail_date BETWEEN CAST(? AS DATE) AND CAST(? AS DATE) ORDER BY avail_date""", [series, a, b]))
+
+
+def va(q):
+    """4-hour value area / POC migration (scripts/lab/build_va4h.py; UNTESTED factor). VAULT rows are never served (design v2 5.1: no
+    factor overlays on the vault until a topic's vault is spent)."""
+    root = q.get('root', ['NQ'])[0].upper()
+    if root not in ('NQ', 'ES'):
+        raise ValueError('the 4-hour value area exists for NQ and ES only')
+    a, b = dates(q)
+    out = rows_json(con().execute(f"""SELECT trade_date, block, start_utc, known_at_utc, poc, vah, val, close, migration, acceptance, n_min, win
+        FROM '{tbl('va_4h')}' WHERE root = ? AND win <> 'VAULT' AND trade_date BETWEEN CAST(? AS DATE) AND CAST(? AS DATE) ORDER BY start_utc""", [root, a, b]))
+    out['note'] = 'Vault years (before %s) are not shown: no factor overlays on the vault (design v2 5.1).' % VAULT_NOTE.get(root, '?')
+    return out
 
 
 def fire_counts(q):
@@ -105,7 +126,7 @@ def health(q):
             'max_rss_mb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
 
 
-ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/fires/counts': fire_counts}
+ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts}
 
 
 class H(BaseHTTPRequestHandler):
@@ -151,6 +172,10 @@ def selftest():
             ok += 1
     fc = fire_counts({}); assert fc['rows'] and 'blind' in fc['columns'] and not any(k.startswith('dollars') for k in fc['columns']); ok += 1
     assert iv({'symbol': ['VIX'], 'from': ['2024-01-01'], 'to': ['2024-01-31']})['rows']; ok += 1
+    vv = va({'root': ['NQ'], 'from': ['2010-01-01'], 'to': ['2017-01-31']})
+    assert vv['rows'] and all(r['win'] != 'VAULT' and r['trade_date'][:10] >= '2016-09-09' for r in vv['rows']), 'vault VA rows leaked'; ok += 1
+    cc = cot({'series': ['NQ_CONSOL'], 'from': ['2024-01-01'], 'to': ['2024-03-31']})
+    assert cc['rows'] and 'lev_money_net_pct' in cc['columns'] and not any('2025-05-17' <= r['avail_date'][:10] <= '2026-06-14' for r in cc['rows']); ok += 1
     print(f'[lab_query selftest] {ok} checks passed')
 
 
