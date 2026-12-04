@@ -69,3 +69,50 @@ Reported (no p):
 S1 score, entry bar and the read before a break exact on hand-built episodes. S2 no episode or score before t changes when later data
 change (312 episodes identical). S3 random flow: 230 events, ride -0.022 (bound 0.198). S4 planted (buyers fail and sellers move it,
 three rounds, then a fall): 98 down-pointing events, all with both halves, ride +0.939, p 0.0001. 4/4.
+
+## 7. RESULT (look 854, 2026-12-04 18:15 ET; written 18:17): T1 NOT SHOWN, T2 NOT PASSED; the two halves point opposite ways
+
+Episodes NQ: RTH 25,134 on 2,214 days (about 11 a day; 8,782 moved easily, 7,429 got nowhere), Globex 58,332. |score| reaches 2 at 27
+percent of episodes, 3 at 8 percent, 4 at 2 percent. T1 events: RTH 1,338 (458 point up, 880 point down; both halves agree in 637),
+Globex 3,383 (1,595 / 1,788; 1,429).
+
+**T1: trade the side a repeated, extreme score points to.**
+
+| | N / days | ride | 90% interval | two-sided p | Holm | eras 2016-19 / 2020-22 / 2023-25 | ES | $/trade with / against | MDE |
+|---|---|---|---|---|---|---|---|---|---|
+| RTH | 1,337 / 982 | +0.016 | -0.013, +0.045 | 0.370 | 0.58 | -0.002 / -0.007 / +0.065 | -0.019 | -$4.90 / +$0.90 | 0.050 |
+| Globex | 3,375 / 1,591 | +0.010 | -0.002, +0.023 | 0.175 | 0.58 | +0.018 / 0.000 / +0.013 | +0.013 | -$2.02 / -$1.98 | 0.021 |
+
+NOT SHOWN, powered (MDE 0.050 / 0.021 ride = 0.013 / 0.005 ADR20-equivalent): null #1 for the scorecard trade.
+- More repetition does not help. Entering the first time the score reaches 1 / 2 / 3 / 4+: RTH +0.007 (N 7,639) / -0.007 (3,168) /
+  +0.010 (1,033) / +0.031 (286, -$10.81); Globex +0.004 / +0.014 / +0.008 / 0.000.
+- The user's full pattern (one side fails AND the other moves it easily) vs one half only: RTH +0.030 (N 636) vs +0.004 (701);
+  Globex -0.021 (1,426) vs +0.033 (1,949). No consistent advantage.
+- By side: RTH points down -> short +0.019 (N 880), points up -> long +0.011 (N 457); Globex +0.027 / -0.009.
+
+**T2: did the score, read before the burst began, point the way it broke?**
+
+| | triggers with a score / all | matched the break | 90% interval vs a coin | two-sided p | Holm | eras | ES | by count 1 / 2 / 3+ |
+|---|---|---|---|---|---|---|---|---|
+| RTH | 713 / 1,325 | 52.3% | -0.7, +5.4 pts | 0.223 | 0.58 | +1.1 / +1.4 / +5.0 pts | +1.7 pts | 52.0% (513) / 50.0% (144) / 60.7% (56) |
+| Globex | 283 / 569 | 54.4% | -0.5, +9.3 pts | 0.145 | 0.58 | +7.0 / -0.6 / +5.4 pts | +1.7 pts | 53.9% (204) / 54.8% (62) / 58.8% (17) |
+
+NOT PASSED. But the two halves, reported on their own (no p), disagree with each other in the same way in both parts:
+- **Who moved it easily**: its side matched the break 56.6% in RTH (N 512) and 60.1% overnight (N 178).
+- **Who got nowhere**: the side it pointed to matched 47.1% (N 465) and 48.0% (N 196): slightly worse than a coin.
+Adding them, as the combined score does, cancels most of the first with the second.
+
+**The break moment itself (descriptive).** At the trigger bar the score points with the break 71.4% of the time in RTH (N 956) and
+89.8% overnight (N 430); the average score toward the break goes from +0.05 before the burst to +0.60 at it in RTH, and from +0.06 to
++1.35 overnight. A break shows up in the trades as a cluster of easy pushes one way; that is detection (it is the break), not warning.
+
+**Reading.** The sequence as stated (one side keeps failing, the other keeps winning, count the rounds) does not pay and does not call
+the break. The reason is visible in the halves: "the side that moves price easily" carries a little information about where the next
+break goes (57-60%), while "the side that gets nowhere" carries none, or slightly the wrong way. That matches every absorption test today
+(rows 286, 288, EA in row 290): a push that gets nowhere says nothing about what comes next. It also matches row 290's ER and row 289's
+most-one-sided third (55-58%): easy movement tends to continue, a little.
+
+Status: PARKED (T1 powered null #1; T2 not passed). Per section 5 the working half ("who moved it easily", as a call on the break's
+direction and as a trade) is the candidate for its own registered test; the explore window has now been seen for that split, so its
+honest judge is forward or one sealed-year look (thin: about 60 RTH and 25 Globex breaks with an easy-side score).
+
