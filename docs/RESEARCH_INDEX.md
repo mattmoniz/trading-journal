@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-351 documents · 792 looks since 2026-10-25 · 1758 claims since 2026-10-25
+352 documents · 792 looks since 2026-10-25 · 1759 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1856,6 +1856,11 @@ Volatility-managed long ES: hold less when recent volatility is high (size DOWN 
 - Looks (2): #830 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03); #831 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03)
 - Claims (1):
   - `volmanaged_long_20261203` [preregistered / NOT_SHOWN]: Volatility-managed long ES (e = min(1, (252-session median of 20-day sd / 20-day sd)^2), size down only) does NOT beat buy-and-hold on Sharpe (pooled looks 830 + 831, 3,645 days 2010-09..2016-09 + 2017-03..2025-05): managed 0.81 v
+
+## BREAK_FLOW_PREREG_20261204
+Seeing the break coming from the trades, and which way the flow leans
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## DROP_ANTICIPATION_PREREG_20261204
 Do volatility and volume anticipate a large drop? Prereg FROZEN (2026-12-04, before any outcome is read)

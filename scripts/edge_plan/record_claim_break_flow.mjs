@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-04: break forecast from trade-level signs + riding the flow lean (row 289). Prereg frozen, no outcome read.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'break_flow_20261204', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/break_flow.py', sourceDate: '2026-12-04',
+  claimText: 'REGISTERED AT ITS START, NO RESULT (register row 289, docs/BREAK_FLOW_PREREG_20261204.md). Row 285 C (break 15-45 min ahead) redone with 8 TRADE-level warning signs from the 10-year tick store (one-sidedness of aggressor flow over 15 / 60 min, flow in size vs same clock, Kyle lambda vs same clock, average trade size, trade-count acceleration, flow persistence, flow progress) on the same points, label, baseline and walk-forward; C_RTH / C_GLX. Plus R_RTH / R_GLX: at causal points with a top-decile out-of-sample forecast and top-third one-sided 60-min flow, ride the flow side with the row 284 ride. Holm 0.10 over 4, every era 2018-2025, ES, money. Selftest 4/4.',
+  unblockCondition: 'Run scripts/edge_plan/break_flow.py count, then run (logs one EXPLORE look, tests 4). C PASS -> live SHADOW break reading; R LEAD -> live SHADOW logger, forward only.' });
+console.log('claim recorded'); process.exit(0);
