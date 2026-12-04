@@ -1,0 +1,64 @@
+"""Tests for the Research Lab Factor Explorer engine (P4). No rule is scored on real data here (no look): real-data checks are
+structural (windows, decision clocks, causality of every factor's source time); scoring is checked on synthetic data.
+Usage: scratch/.venv/bin/python -I scripts/lab/test_explore.py"""
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, '..', 'quant'))
+sys.path.insert(0, HERE)
+import explore_engine as E  # noqa: E402
+import explore_stats as S  # noqa: E402
+
+ok = 0
+dec = E.decisions('NQ')
+# 1. only EXPLORE dates, never the sealed year or the vault
+assert dec.trade_date.min() >= pd.Timestamp('2016-09-09') and dec.trade_date.max() <= pd.Timestamp('2025-05-16'); ok += 1
+# 2. decision clocks: RTH 10:00 ET, Globex 18:00 ET (the evening before the trade date)
+et = dec.decision_utc.dt.tz_convert(E.TZ)
+assert (et[dec.session == 'RTH'].dt.hour == 10).all() and (et[dec.session == 'GLOBEX'].dt.hour == 18).all(); ok += 1
+g = dec[dec.session == 'GLOBEX']
+assert (g.decision_utc.dt.tz_convert(E.TZ).dt.normalize().dt.tz_localize(None) < g.trade_date).all(); ok += 1
+# 3. causality: every as-of source row used is known at or before its decision (merge_asof backward on known times)
+iv = E._iv('VIX')
+m = pd.merge_asof(dec[['decision_utc']].sort_values('decision_utc'), iv[['t']].assign(tt=iv.t).rename(columns={'t': 'decision_utc'}),
+                  on='decision_utc', direction='backward')
+assert (m.tt.dropna() <= m.decision_utc[m.tt.notna()]).all(); ok += 1
+rth = dec[dec.session == 'RTH']
+vix_src_day = m.set_index('decision_utc').tt.reindex(rth.decision_utc).dt.tz_convert(E.TZ).dt.normalize().dt.tz_localize(None).to_numpy()
+assert (vix_src_day < rth.trade_date.to_numpy()).all(), 'an RTH decision used the same day VIX close'; ok += 1
+va = E.tbl('va_4h'); va = va[va.root == 'NQ']
+v = E._asof(dec, va.assign(t=pd.to_datetime(va.known_at_utc, utc=True), kt=pd.to_datetime(va.known_at_utc, utc=True)), 't', 'kt')
+assert (v.dropna() <= dec.decision_utc[v.notna()]).all(); ok += 1
+# 4. buckets are past-only: changing a LATER value never changes an earlier label
+vals, kind = E.factor_values('vix_level', 'NQ', dec)
+b1 = E.bucketize(vals, kind, dec)
+v2 = vals.copy(); cut = dec.index[dec.session == 'RTH'][1500]; v2.loc[dec.index > cut] = 999.0
+b2 = E.bucketize(v2, kind, dec)
+assert b1.loc[:cut].equals(b2.loc[:cut]); ok += 1
+# 5. blind mask: a masked factor has no value on/after its stream start (synthetic decisions spanning the start)
+import factor_guard as FG  # noqa: E402
+f = FG.resolve([{'id': 'z', 'blindStream': 's'}], [{'key': 's', 'since': '2020-01-01'}])['z']
+d5 = pd.DataFrame({'trade_date': pd.to_datetime(['2019-12-31', '2020-01-01', '2020-06-01']), 'x': [1.0, 2.0, 3.0]})
+FG.mask(d5, f, 'trade_date', ['x']); assert d5.x.isna().tolist() == [False, True, True]; ok += 1
+# 6. scoring on synthetic data: a planted edge is found, a pure-noise factor is not WORTH TESTING, long/short excess mirror
+rng = np.random.default_rng(7); n = 1500
+syn = pd.DataFrame({'trade_date': pd.bdate_range('2016-01-01', periods=n), 'adr': 100.0, 'pts': rng.normal(0, 30, n)})
+syn['year'] = syn.trade_date.dt.year
+lab = np.where(rng.random(n) < 1 / 3, 'Low third', np.where(rng.random(n) < 0.5, 'Middle third', 'High third'))
+syn['bucket'] = lab
+syn.loc[syn.bucket == 'High third', 'pts'] += 12.0            # planted: +0.12 R
+syn['r'] = syn.pts / syn.adr
+cost = {'cost_pts': 1.0, 'usd_per_point': 2.0, 'cost_usd': 2.0}
+hi_l = S.rule_stats(syn, 'High third', 1, cost, n_trials=50)
+hi_s = S.rule_stats(syn, 'High third', -1, cost, n_trials=50)
+assert hi_l['verdict'] == 'WORTH TESTING' and hi_l['placebo_p'] < 0.01, hi_l['verdict']; ok += 1
+assert abs(hi_l['edge_over_random_r'] + hi_s['edge_over_random_r']) < 1e-9 and hi_s['verdict'] == 'NO EDGE'; ok += 1
+lo = S.rule_stats(syn, 'Low third', 1, cost, n_trials=2000)
+assert lo['verdict'] != 'WORTH TESTING'; ok += 1
+few = S.rule_stats(syn.head(20), 'High third', 1, cost, n_trials=50)
+assert few['tier'] == 'HIDDEN' and few['verdict'] == 'TOO FEW TRADES' and 'net_r' not in few; ok += 1
+print(f'[test_explore] {ok} checks passed')

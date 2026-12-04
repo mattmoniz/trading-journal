@@ -84,7 +84,9 @@ router.get('/lab/today', async (req, res) => {
 
 // ---- P2: sidecar proxy ----
 const SIDECAR = 'http://127.0.0.1:3009';
-const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts']);
+const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts', 'factors', 'explore']);
+// /explore (P4 Factor Explorer) scores a factor on the EXPLORE window: the sidecar logs it as a Lab trial first, one run at a time (~5-10 s)
+const SLOW_PATHS = { explore: 90000 };
 const MIN_AVAILABLE_MB = 1500;
 const _inflight = new Map();
 const _qcache = new Map();          // key = build id + url -> body; cleared when the build changes
@@ -129,7 +131,7 @@ router.get(/^\/lab\/q\/(.+)$/, async (req, res) => {
     const key = `${id}|${p}${qs}`;
     if (p !== 'health' && _qcache.has(key)) return res.type('json').send(_qcache.get(key));
     if (!_inflight.has(key)) {
-      const prom = upstream(`${p}${qs}`);
+      const prom = upstream(`${p}${qs}`, SLOW_PATHS[p] || 15000);
       _inflight.set(key, prom);
       prom.finally(() => _inflight.delete(key)).catch(() => {});
     }

@@ -44,7 +44,7 @@ def bars(root):
     d['root'] = root
     d['win'] = windows(d.trade_date, root)
     h = P.load(root, 'hourly', allow=('vault',)).reset_index()
-    h = h[['hour_utc', 'trade_date', 'open', 'high', 'low', 'close', 'volume', 'avail_utc', 'contract']].copy()
+    h = h[['hour_utc', 'trade_date', 'open', 'high', 'low', 'close', 'volume', 'avail_utc', 'contract', 'pts', 'roll']].copy()   # pts: same-contract move (P4 engine)
     h['root'] = root
     h['win'] = windows(h.trade_date, root)
     et = h.hour_utc.dt.tz_convert('America/New_York')

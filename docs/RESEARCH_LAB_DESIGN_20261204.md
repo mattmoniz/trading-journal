@@ -202,3 +202,14 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
   median |gap| 0.0 for POC / VAH / VAL. 48,169 blocks, ~30 s, 1.4 GB peak. Sidecar `/va` + `/cot` (selftest 12/12). Nightly
   `refresh_prices.sh` (roll_full --keep-stitched -> panel --build -> build_va4h, each under guard.sh 1500 MB): 2 min, 2.2 GB peak. The VA
   overlay is display only: no outcome is joined to it until P4 counts it as a trial. `/api/lab/q/va` needs one server restart.
+- **P4 part 1 done 2026-12-04: Factor Explorer, market domain** (Lab -> Factor Explorer, app). `scripts/lab/explore_engine.py` (decisions:
+  RTH 10:00 -> 16:00 ET and Globex 18:00 -> 09:00 ET per trade date, NQ / ES, EXPLORE 2016-09-09..2025-05-16; move = store hourly `pts`
+  (roll-safe), R = points / ADR20 past-only; Lucid micro fee + 1 tick a side; factors as-of their known time; numeric buckets = past-only
+  thirds of the previous 250 sessions) + `explore_stats.py` (per session x bucket x direction: net R and $ per micro (sum / N), edge over
+  1,000 circular-shift placebos (min_shift 1), placebo p, deflated Sharpe vs the domain's cumulative tries, day-block CI, halves, years,
+  top-5 share; tiers HIDDEN / GREY / FULL; verdicts TOO FEW TRADES / NO EDGE / COULD BE LUCK / WORTH TESTING) + `explore_run.py` (logs the
+  Lab trial FIRST, k = buckets x 2 directions x 2 sessions; identical configs count once). Sidecar `/factors`, `/explore` (one run at a
+  time, cached per build; ~4-9 s, 536 MB resident). `test_explore.py` 12/12 (windows, clocks, no same-day VIX on RTH, past-only buckets,
+  blind mask, planted edge found, long / short mirror, noise not passing). Daily lean listed but disabled until its history is built
+  over the store window. Still to do in P4: the setups_recent domain (fires on the LIVE band, cv-121; blind factors), the phone view,
+  the model view tied to today's readings. `/api/lab/q/factors` + `/explore` need one server restart.

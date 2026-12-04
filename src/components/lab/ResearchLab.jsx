@@ -5,10 +5,11 @@ import LabHub from './LabHub.jsx';
 import TestLibrary from './TestLibrary.jsx';
 import SendToClaude from './SendToClaude.jsx';
 import DataBrowser from './DataBrowser.jsx';
+import FactorExplorer from './FactorExplorer.jsx';
 
 // Research Lab, P1 (docs/RESEARCH_LAB_DESIGN_20261204.md v2): hub (today / alive / recent) + Test Library. Lives inside Health & Execution
 // (cv-110) as the "Lab" sub-tab. Stays mounted; fetches only while visible (cv-047): catalog on first show and every 15 min, readings every
-// 2 min. Data Browser since P3; Factor Explorer and Strategy Builder arrive in P4-P5.
+// 2 min. Data Browser since P3, Factor Explorer since P4; the Strategy Builder arrives in P5.
 const CATALOG_MS = 15 * 60 * 1000;
 const TODAY_MS = 2 * 60 * 1000;
 
@@ -66,7 +67,7 @@ export default function ResearchLab({ visible, board, onOpenResearch }) {
     <div>
       <SectionBand title="Research Lab" sub="what is alive, what the models say today, every test you have asked for, and the data back to 2010" accent={MC.teal} />
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 10 }}>
-        {tab('hub', 'Hub')}{tab('library', `Test Library${catalog ? ` (${catalog.rows.length})` : ''}`)}{tab('data', 'Data Browser')}
+        {tab('hub', 'Hub')}{tab('library', `Test Library${catalog ? ` (${catalog.rows.length})` : ''}`)}{tab('data', 'Data Browser')}{tab('factors', 'Factor Explorer')}
       </div>
       <div style={{ display: section === 'hub' ? 'block' : 'none' }}>
         <LabHub today={today} todayErr={todayErr} board={board} rows={catalog?.rows} onOpenResearch={onOpenResearch} onOpenRow={openRow} />
@@ -78,11 +79,14 @@ export default function ResearchLab({ visible, board, onOpenResearch }) {
       <div style={{ display: section === 'data' ? 'block' : 'none' }}>
         <DataBrowser visible={visible && section === 'data'} />
       </div>
+      <div style={{ display: section === 'factors' ? 'block' : 'none' }}>
+        <FactorExplorer visible={visible && section === 'factors'} />
+      </div>
       <div style={{ ...smallText, margin: '4px 2px 0', color: engine && !engine.ok ? MC.red : MC.muted }}>
         Lab engine: {engine == null ? 'checking…' : engine.ok ? `up · data built ${String(engine.built_at || '').slice(0, 16).replace('T', ' ')} UTC (build ${engine.build_id})` : `down (${engine.error})`}
       </div>
       <div style={{ ...smallText, margin: '4px 2px 0' }}>
-        Coming next (design v2 phases P4-P5): the factor explorer with built-in luck checks, then a bounded strategy builder. The sealed year
+        Coming next (design v2 phase P5): a bounded strategy builder with the one-shot CONFIRM. The sealed year
         never loads; blind forward tests stay counts only.
       </div>
     </div>

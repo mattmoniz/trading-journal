@@ -2,10 +2,11 @@
 built by scripts/lab/build_store.py) on 127.0.0.1:3009 with DuckDB, read-only. Express proxies /api/lab/q/* to it (server/routes/lab.js).
 Runs as the systemd user unit lab-query.service (MemoryMax 1500M, Nice 10), separate from the app server's lifecycle (dw-001).
 Guardrails it keeps (the store already holds no SEALED rows and nulls BLIND outcomes):
-  * P2 serves prices, IV, COT and COUNTS only; no outcome statistic exists here until the P4 explorer, which logs every run as a trial.
+  * P2 serves prices, IV, COT and COUNTS only. P4 adds ONE outcome statistic path, /explore (scripts/lab/explore_run.py): it logs every
+    run as a Lab trial before reading any price move (hr-023), runs one at a time, and caches per store build (a repeat is not a new look).
   * every request is bounded (row caps, date-validated parameters, no free SQL).
 Endpoints: /health  /meta  /bars?root=NQ&grain=1d|4h|1h&from=YYYY-MM-DD&to=...  /iv?symbol=VIX&from&to  /cot?series=NQ_CONSOL&from&to
-  /va?root=NQ&from&to (no vault rows)  /fires/counts
+  /va?root=NQ&from&to (no vault rows)  /fires/counts  /factors  /explore?root=NQ&factor=vix_level
 Usage: scratch/.venv/bin/python -I scripts/lab/lab_query.py [--port 3009] [--selftest]"""
 import json
 import os
@@ -126,7 +127,41 @@ def health(q):
             'max_rss_mb': round(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1024)}
 
 
-ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts}
+_explore_lock = threading.Lock()
+_explore_cache = {}
+
+
+def factors(q):
+    """The Factor Explorer's offer: scripts/lab/factors.json through the fail-closed guard (mask dates from the blind registry)."""
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import factor_guard as FG
+    return {'factors': [{'id': k, 'label': v['label'], 'role': v['role'], 'domains': v['domains'], 'mask_from': v['mask_from'], 'source': v['source'], 'pending': v.get('explorerPending')}
+                        for k, v in FG.load_factors().items()], 'roots': ['NQ', 'ES']}
+
+
+def explore(q):
+    root = q.get('root', ['NQ'])[0].upper()
+    factor = q.get('factor', [''])[0]
+    if root not in ('NQ', 'ES') or not re.match(r'^[a-z0-9_]{1,40}$', factor):
+        raise ValueError('root must be NQ or ES and factor a registry id')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import explore_engine as E
+    import explore_run as R
+    key = (manifest().get('build_id'), root, factor)
+    with _explore_lock:                                     # one run at a time: bounded memory under MemoryMax
+        if key in _explore_cache:
+            return {**_explore_cache[key], 'cached': True}
+        try:
+            out = R.run(root, factor)
+        except E.Unavailable as e:
+            raise ValueError(str(e))
+        if len(_explore_cache) > 64:
+            _explore_cache.clear()
+        _explore_cache[key] = out
+        return {**out, 'cached': False}
+
+
+ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts, '/factors': factors, '/explore': explore}
 
 
 class H(BaseHTTPRequestHandler):
@@ -176,6 +211,13 @@ def selftest():
     assert vv['rows'] and all(r['win'] != 'VAULT' and r['trade_date'][:10] >= '2016-09-09' for r in vv['rows']), 'vault VA rows leaked'; ok += 1
     cc = cot({'series': ['NQ_CONSOL'], 'from': ['2024-01-01'], 'to': ['2024-03-31']})
     assert cc['rows'] and 'lev_money_net_pct' in cc['columns'] and not any('2025-05-17' <= r['avail_date'][:10] <= '2026-06-14' for r in cc['rows']); ok += 1
+    fx = factors({}); ids = {f['id']: f for f in fx['factors']}
+    assert ids['swing10_tag']['mask_from'] and ids['vix_level']['mask_from'] is None; ok += 1
+    for bad in ({'root': ['RTY'], 'factor': ['vix_level']}, {'root': ['NQ'], 'factor': ['x; drop']}, {'root': ['NQ'], 'factor': ['nope']}):
+        try:
+            explore(bad); raise AssertionError('bad explore input accepted')
+        except ValueError:
+            ok += 1
     print(f'[lab_query selftest] {ok} checks passed')
 
 
