@@ -1,0 +1,6 @@
+// Result claim, quiet market wakes up (row 284), 2026-12-04, look 841.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'quiet_wakeup_20261204', sampleSize: 1894, winRate: null, evPerTrade: 13.53, rigorStatus: 'day_block_ci', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/quiet_wakeup.py', sourceDate: '2026-12-04',
+  claimText: 'LEAD (explore only, row 284, look 841, NQ 2016-09..2025-05 with ES replication): a noise-standardized straight burst (15-min move score top 1%, straightness top 10%, vs the prior 20 sessions) out of a QUIET market carries on: ride +0.25 ADR20 before -0.25 within 120 min. RTH +0.086 [+0.043, +0.128] Holm 0.003, +$8.46 per MNQ trade (595); Globex +0.128 [+0.066, +0.191] Holm 0.002, +$13.53 (257). Quiet-beats-busy (T2) not passed. CAVEAT: RTH effect concentrated in 2020-22 and 0.000 in 2023-25; Globex steady across eras and on ES; Globex wake-ups cluster at 08:00-09:00 ET (data releases). Recent 2026 window thin (Globex -0.25 on 12).',
+  unblockCondition: 'Sealed year 2025-05-17..2026-06-14 once (spendSealedLook, family quiet_wakeup_20261204) on T1 Globex / RTH, on the user go; then the rocket-scientist stage (surrogate null, CUSUM early detector, warning signs, 08:30 split).' });
+console.log('claim recorded'); process.exit(0);

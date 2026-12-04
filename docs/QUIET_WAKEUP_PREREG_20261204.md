@@ -96,3 +96,54 @@ None.
    not just "down moves continue" (cv-033).
 5. **Same idea family as the falling knife (row 283 V3).** That test found fast drops continue only 3-4 points more often. The new
    elements are the QUIET origin and the straightness. T2 is what separates them from row 283's general fast-drop tilt.
+
+## 8. RESULT (2026-12-04 15:23 ET, look 841; `scratch/edge_plan/quiet_wakeup/result.json`): T1 LEAD in BOTH parts, T2 not passed
+| Test | Effect [90%] | Holm | Halves | ES | Recent | QUIET net $ / trade (N) | LEAD |
+|---|---|---|---|---|---|---|---|
+| T1 RTH: wake-ups out of quiet carry on | +0.086 [+0.043, +0.128] | 0.003 | +0.093 / +0.080 | +0.054 | +0.043 (23) | +$8.46 (595) | yes |
+| T1 Globex | +0.128 [+0.066, +0.191] | 0.002 | +0.142 / +0.114 | +0.103 | -0.250 (12) | +$13.53 (257) | yes |
+| T2 RTH: quiet carries further than busy | +0.086 [-0.005, +0.177] | 0.126 | +0.118 / +0.052 | +0.047 | -0.033 | QUIET +$8.46 vs BUSY -$3.48 | no |
+| T2 Globex | +0.031 [-0.087, +0.148] | 0.327 | -0.046 / +0.100 | +0.061 | -0.472 | QUIET +$13.53 vs BUSY -$7.31 | no |
+
+Breakdown by origin, RTH:
+- ride score: QUIET +0.086, MID 0.000, BUSY 0.000;
+- the exact zeros were checked: 106 / 106 and 143 / 143, no duplicate rows, and the up / down splits do not mirror (coincidence).
+
+Breakdown by origin, Globex: QUIET +0.128, MID +0.131, BUSY +0.097. In Globex, straight bursts carry on whatever the origin.
+
+**Audit (hr-045, before reporting):**
+- Without the 5 best days: RTH +0.077 ($5.00), Globex +0.111 ($8.87).
+- Median $ per trade: RTH +2.50, Globex +8.00.
+- Entry vs trigger close: within 1 point (the 1st to 99th percentile).
+- QUIET up and down bursts both carry on: RTH down +0.098 / up +0.063; Globex +0.132 / +0.125. So it is not NQ's upward drift.
+- **CHRONOLOGY (the key caveat): the RTH effect is mostly 2020-2022.**
+
+| QUIET ride score | 2016-19 | 2020-22 | 2023-25 |
+|---|---|---|---|
+| NQ RTH | +0.069 | +0.188 | **0.000** (186, -$3.87) |
+| ES RTH | +0.028 | +0.114 | +0.017 |
+| NQ Globex | +0.121 | +0.145 | **+0.122** (74, +$15.86) |
+| ES Globex | +0.091 | +0.042 | +0.203 |
+
+The pre-set halves (split at 2021-01-01) hid this, because 2021-22 carried the second half.
+
+- Globex is steady across all three eras and on ES. Its 2026 recent window is -0.25 on only 12 triggers.
+- Globex QUIET wake-ups cluster at 08:00-09:00 ET (69 of 257: the 08:30 data releases) and 20:00 ET.
+- Volatility clustering alone cannot make this: with barriers set in ADR units, any symmetric volatility process gives zero direction.
+  The remaining question is whether it lasts, and whether it is economic-release timing.
+
+**Reading:** the Globex wake-up ride is the real lead. RTH was a 2020-22 effect, about zero since 2023.
+
+**Size, at 1 MNQ:**
+- Globex: about 28 trades a year at about +$13.5, roughly +$380 a year.
+- RTH: about 66 a year at +$8.5 in total, but about $0 since 2023.
+
+It is a building block, not the $100-a-day answer on its own.
+
+**Next (co-022, per section 5):**
+1. The sealed year 2025-05-17..2026-06-14 once (spendSealedLook, this family) on T1 Globex and T1 RTH: the user's go.
+2. The rocket-scientist stage (user 2026-12-04):
+   - a surrogate null model;
+   - a CUSUM early detector, since the 99th-percentile trigger fires late;
+   - quiet-stretch warning signs, including book depth;
+   - splitting Globex wake-ups at the 08:30 releases from the rest.
