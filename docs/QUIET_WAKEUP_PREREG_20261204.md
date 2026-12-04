@@ -188,3 +188,26 @@ It is a building block, not the $100-a-day answer on its own.
 - It is not a powered null: the MDE was far above 0.015 ADR20, so co-025's retire count is not touched.
 - The sealed year is now spent for this family. Any version of this idea, including the rocket-scientist stage (CUSUM early detector,
   surrogate null, quiet-stretch warning signs, depth), can only be judged FORWARD from here.
+
+## 11. Autopsy: "how can we dial it in" (user 2026-12-04; look 843, descriptive, tests 0; `scripts/edge_plan/quiet_wakeup_impulse.py`, `impulse.csv`)
+**Average path after a QUIET wake-up, in the burst's direction** (gross NQ points from the entry, at +5 / +15 / +30 / +60 / +120 min):
+
+| QUIET, NQ | 2016-19 | 2020-22 | 2023-25 | sealed 25-26 |
+|---|---|---|---|---|
+| RTH | +0.4 / +0.9 / +1.9 / +0.7 / +0.8 | +2.1 / +3.9 / +7.4 / +12.6 / +13.4 | +1.3 / +0.9 / +2.2 / +2.9 / +1.2 | -2.5 / -8.1 / -9.6 / +2.4 / -3.1 |
+| Globex | +1.8 / +2.3 / +3.1 / +3.0 / +3.2 | +6.0 / +12.7 / +16.3 / +14.6 / +3.0 | +5.3 / +4.7 / +4.2 / +6.1 / +10.7 | +0.5 / +3.5 / -7.7 / -8.8 / -8.0 |
+
+- No exit horizon rescues 2023-26. The push after a quiet wake-up is about flat at every horizon from 1 to 120 minutes, outside 2020-22.
+- In the sealed year, BUSY-origin bursts carried on (RTH +15.7 at 15 min, +36 at 60; Globex +19 to +23), and QUIET ones did not. That is
+  the opposite of the idea.
+- **By prior-day VIX (explore only):**
+  - RTH QUIET ride score: VIX < 15 +0.05 ($1), 15-20 +0.13 ($15), 20-25 +0.05 ($3), 25+ +0.15 ($24).
+  - Globex: < 15 +0.09 ($5), 15+ +0.11 to +0.18 ($19).
+  - That is a hint, not monotonic.
+  - The sealed year cannot be split: the Lab store's VIX has the sealed window removed by design, and a forward-fill gave every sealed
+    trigger the 2025-05-16 value. That column was discarded.
+- **Reading:** the follow-through was a regime feature, strongest in the 2020-22 high-volatility trend years. Tuning the trigger or the exit
+  on 2016-2026 would fit that history and cannot be validated (sealed spent).
+- **The honest dial:** a causal on/off switch, "are wake-ups carrying on lately?". For example, trade only while the rolling ride score of
+  the last N wake-ups is positive (the user's fluid-edge rule).
+  - It is judged FORWARD only, because the eras are already known.
