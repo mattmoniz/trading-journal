@@ -66,3 +66,31 @@ Per minute, trailing 30 minutes within the same (trade date, part) group and con
 S1 trade -> minute aggregation exact on a hand-built tape. S2 no reading at t moves when later bars change. S3 random flow with ordinary
 impact: fade of failed pushes and of controls ~ 0 (-0.065 / 0.000, N 153 / 340). S4 planted failed pushes (heavy buying with zero impact,
 then a fall): found, 99 percent buyer-side, fade +0.95, p 0.0001. 4/4.
+
+## 8. RESULT (look 846, 2026-12-04 17:00 ET): NOT SHOWN; the fade LOSES in every era
+
+Events NQ: RTH 1,669 failed pushes on 1,025 days (1,051 buyer / 618 seller), 2,470 controls; Globex 4,526 / 5,529 (99.5 percent of
+minutes had tick readings). Effect = mean ride of the FADE (+1 target first, -1 stop first).
+
+| test | effect | 90% interval | p (one-sided, fade > 0) | eras 2016-19 / 2020-22 / 2023-25 | ES | $/trade failed / control | MDE |
+|---|---|---|---|---|---|---|---|
+| T1 RTH fade | -0.037 | -0.061, -0.012 | 0.994 | -0.058 / -0.040 / -0.006 | -0.046 | -$7.00 / -$0.78 | 0.037 |
+| T2 RTH vs control | -0.028 | -0.062, +0.006 | 0.911 | -0.032 / -0.018 / -0.041 | -0.000 | | 0.052 |
+| T1 Globex fade | -0.019 | -0.029, -0.009 | 0.999 | -0.024 / -0.013 / -0.019 | -0.002 | -$3.67 / -$2.72 | 0.015 |
+| T2 Globex vs control | -0.002 | -0.016, +0.011 | 0.611 | -0.014 / +0.012 / -0.005 | +0.012 | | 0.021 |
+
+No LEAD (Holm 1.0 everywhere; month-block p = day-block p). By pushed side (ride of the fade, $/trade): RTH sellers failed -> long
+-0.087 / -$6.53 (N 618); RTH buyers failed -> short -0.007 / -$7.28 (N 1,051); Globex -0.036 / -$2.69 (N 1,879) and -0.007 / -$4.37
+(N 2,647).
+
+Reading. A large 30-minute aggressive push with bottom-decile price impact is NOT followed by a reversal. If anything the pushed side
+wins a little, mostly after heavy SELLING in RTH that had not moved price yet (price then fell more often than it bounced). That
+observation is the opposite side of a one-sided test: the T1 intervals sit below zero, but T2 says most of it is "big flow keeps going"
+rather than the low impact, it shrinks to ~0 in 2023-25 for RTH, and riding it nets about +$3 (RTH) / -$0.3 (Globex) per MNQ trade after
+costs. Not a lead; it would need its own registered two-sided test. The 12-03 evening pattern (buyers failed, then the fall) is the
+weakest cell: buyers-failed fades are flat in both parts.
+
+Status: PARKED. T1 is a powered null for the fade (MDE 0.037 / 0.015 ride = 0.009 / 0.004 ADR20-equivalent): null #1 under section 6's
+retire rule. Next per section 6: the seconds-scale version from the user's article (row 288, frozen 17:01 before this file was opened),
+then the order-book version.
+

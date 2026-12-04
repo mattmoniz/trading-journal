@@ -168,7 +168,7 @@ analogue of the user's "held up" is negative memory (a defended range) that then
 does not change when later outcomes are flipped. S6 the circular-shift placebo p is ~ uniform on random outcomes and small on a planted
 regime. S7 re-runs section 2's information-limit table.
 
-## 11. RESULT (look 844, 2026-12-04; A1 fakes pending, appended when done)
+## 11. RESULT (look 844, 2026-12-04; A1 fakes look 845 appended 17:02 ET)
 
 **C (break coming): NOT PASSED, both parts, both markets, every era.** Out of sample (2018..2025-05, walk-forward by year) the warning
 signs make the forecast WORSE than activity + clock:
@@ -192,3 +192,10 @@ $489 vs $3,477), placebo p 0.79 / 0.95, and in 2023-25 it lost MORE than all eve
 +0.122 / +0.145 / +0.122, steady in every era**, $/trade +$6 / +$22 / +$16. Row 284's explore lead is relabelled NOTHING: it was real on
 explore. The sealed-year Globex read (25 wake-ups at 0.000) is thin against a 9-year steady +0.12-0.15 (sealed MDE ~0.4): the Globex
 QUIET ride is the one piece still standing, judged forward (tournament slot B8).
+
+**A1 (fake histories, look 845, tests 0): the method does not manufacture leads.** 200 fake histories (each bar mirrored by a fair coin;
+sizes kept, direction random), same events, same T1 rule: false-lead rate RTH 7.5 percent, Globex 3.0 percent, both inside the 2.0-8.5
+percent band a 5 percent test should give at K = 200. Fake effects average +0.001 / +0.002 (sd 0.025 / 0.034; 95th percentile 0.043 /
+0.058); the real look-841 effects (RTH +0.086, Globex +0.128) beat all 200 fakes in both parts (rank p 0.005). Fake $/trade -$1.71 /
+-$2.12 (costs only). So row 284's explore lead was not produced by the event rule or the bootstrap; no open burst lead needs re-reading
+for this reason. MDE of the T1 design from the fake spread: 0.063 RTH, 0.085 Globex.
