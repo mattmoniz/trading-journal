@@ -165,3 +165,26 @@ It is a building block, not the $100-a-day answer on its own.
   - The standard errors are about 0.11 (RTH) and 0.17 (Globex), so the explore effects (+0.086 / +0.128) cannot reach significance here.
   - The realistic best outcome is CONSISTENT. This look can contradict the explore result; it can rarely prove it.
 - **Also reported:** N, rides / fails, 90% interval, median $, up / down, Globex 08:00-09:00 vs the rest, and origins (QUIET / MID / BUSY).
+
+## 10. SEALED RESULT (2026-12-04 15:27 ET, sealed look 842, `scratch/edge_plan/quiet_wakeup/sealed_result.json`): CONTRADICTED in both parts
+- The check ran first as its own command (15:2x). The sealed code path reproduced look 841 exactly on the explore rows (RTH 595 /
+  +0.0857, Globex 257 / +0.1284).
+
+| NQ, QUIET wake-ups | N (days) | Rides / fails / neither | Ride score [90%] | Holm | Net $ / trade (median) | ES | Verdict |
+|---|---|---|---|---|---|---|---|
+| RTH | 67 (61) | 14 / 10 / 43 | +0.060 [-0.062, +0.188] | 0.49 | **-$13.67** (-$26) | +0.043, -$3.75 | CONTRADICTED (net $ <= 0) |
+| Globex | 25 (25) | 7 / 7 / 11 | 0.000 [-0.24, +0.24] | 0.55 | +$0.34 (+$16) | +0.034, -$3.53 | CONTRADICTED (score = 0) |
+
+**Autopsy:**
+- RTH still rode slightly more often than it failed (14 vs 10). But the 43 trades that reached neither barrier, about 108 points at a 434
+  ADR20, lost -$37.5 each at the 120-minute exit. In explore that group was flat (-$0.6).
+- In the sealed year, QUIET was the WORST origin in RTH: MID +0.167, BUSY +0.104, QUIET +0.060. In Globex, BUSY scored +0.273. That is
+  the opposite of the idea.
+- Globex 08:00-09:00 wake-ups: 6, scoring -0.33.
+- This agrees with the explore chronology: RTH about 0 in 2023-25. The steadier explore Globex result did not carry into 2025-26, but on
+  25 triggers (interval +-0.24) that look could not have confirmed it either way.
+
+**Verdict:** both parts PARKED.
+- It is not a powered null: the MDE was far above 0.015 ADR20, so co-025's retire count is not touched.
+- The sealed year is now spent for this family. Any version of this idea, including the rocket-scientist stage (CUSUM early detector,
+  surrogate null, quiet-stretch warning signs, depth), can only be judged FORWARD from here.
