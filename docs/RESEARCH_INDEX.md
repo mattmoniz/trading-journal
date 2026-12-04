@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-347 documents · 784 looks since 2026-10-25 · 1754 claims since 2026-10-25
+348 documents · 785 looks since 2026-10-25 · 1755 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1881,7 +1881,7 @@ The bigger-picture daily lean (row 238) on 2013-12..2019-12, never scored: vault
 
 ## QUIET_WAKEUP_PREREG_20261204
 Quiet market wakes up: does a burst out of quiet carry on? Prereg FROZEN (2026-12-04, before any outcome is read)
-- Looks (2): #841 quiet_wakeup_20261204 (EXPLORE, 4 tests, 2026-12-04); #842 quiet_wakeup_20261204 (SEALED, 2 tests, 2026-12-04)
+- Looks (3): #841 quiet_wakeup_20261204 (EXPLORE, 4 tests, 2026-12-04); #842 quiet_wakeup_20261204 (SEALED, 2 tests, 2026-12-04); #843 quiet_wakeup_20261204 (EXPLORE, 0 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## REGIME_CONFIRM_PREREG_20261204
@@ -1892,6 +1892,11 @@ Confirm the REVERSED regime switch on never-read data: fade busy + persistent CU
 
 ## RESEARCH_LAB_DESIGN_20261204
 Research Lab: a self-serve research dashboard (DESIGN v2, 2026-12-04, after Neon's critique J216)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## WAKEUP_SCIENCE_PREREG_20261204
+Seeing the break coming: fake-history calibration, the information limit, stillness warning signs, and an on/off switch
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 

@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-04: seeing the break coming (row 285). Prereg frozen, outcome-blind counts only.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'wakeup_science_20261204', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/wakeup_science.py', sourceDate: '2026-12-04',
+  claimText: 'REGISTERED AT ITS START, NO RESULT (register row 285, docs/WAKEUP_SCIENCE_PREREG_20261204.md). Design finding (synthetic, no market read): at an equal false-alarm rate no price-only detector (CUSUM k 0.1-0.6) sees a 30-min push earlier than row 284\'s 15-min rule. Tests: C break coming in 15-45 min from stillness warning signs + volume + ES on top of activity + clock (walk-forward logistic, daily log-loss difference, Holm 0.10, AUC gain >= 0.010, every era, ES sign); D Bayes on/off switch on row 284 QUIET rides vs circular-shift placebo. A1 fake-history false-lead rate; A2 month-block p. Counts NQ decision points RTH 99,211 / Globex 314,695.',
+  unblockCondition: 'Run scripts/edge_plan/wakeup_science.py run (logs one EXPLORE look, tests 4) and fakes (tests 0). PASS -> forward SHADOW columns + vault on the user go.' });
+console.log('claim recorded'); process.exit(0);
