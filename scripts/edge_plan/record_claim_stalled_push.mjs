@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-04: stalled push in 30 seconds, from the user's article (row 288). Prereg frozen, no outcome read.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'stalled_push_30s_20261204', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/stalled_push.py', sourceDate: '2026-12-04',
+  claimText: 'REGISTERED AT ITS START, NO RESULT (register row 288, docs/STALLED_PUSH_30S_PREREG_20261204.md). The trade-level ideas of the article the user sent (absorption ratio, tape velocity / exhaustion) on every NQ / ES trade, 10-second grid, trailing 30 seconds vs the prior 20 minutes: big push = top 1 percent one-sided aggressor flow (prior 20 sessions, same part); stalled = bottom decile of price progress among big pushes; control = 40-60th percentile. Fade the pushed side 10 s after the event, exit after 5 minutes. T1 fade > 0, T2 vs control, RTH / Globex, Holm 0.10, every era, ES, money. Selftest 5/5.',
+  unblockCondition: 'Run scripts/edge_plan/stalled_push.py buckets (outcome-free cache), then count, then run (logs one EXPLORE look, tests 4). LEAD -> live SHADOW logger, forward only.' });
+console.log('claim recorded'); process.exit(0);

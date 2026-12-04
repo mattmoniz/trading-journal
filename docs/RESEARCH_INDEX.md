@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-350 documents · 787 looks since 2026-10-25 · 1757 claims since 2026-10-25
+351 documents · 789 looks since 2026-10-25 · 1758 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1864,7 +1864,7 @@ Do volatility and volume anticipate a large drop? Prereg FROZEN (2026-12-04, bef
 
 ## FAILED_PUSH_PREREG_20261204
 Failed push at the trade level: aggressive flow that gets nowhere, faded
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #846 failed_push_20261204 (EXPLORE, 4 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## FALLING_KNIFE_PREREG_20261204
@@ -1900,9 +1900,14 @@ Research Lab: a self-serve research dashboard (DESIGN v2, 2026-12-04, after Neon
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
+## STALLED_PUSH_30S_PREREG_20261204
+Stalled push in 30 seconds: the article's absorption ratio and tape-speed exhaustion, tested
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## VX_LEAD_10Y_PREREG_20261204
 VIX futures as a lead for NQ, on 10 years: flow, volume surges, and who moves first
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #847 vx_lead_10y_20261204 (EXPLORE, 4 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## WAKEUP_SCIENCE_PREREG_20261204
