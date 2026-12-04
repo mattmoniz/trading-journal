@@ -228,3 +228,20 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
   (needs a cloudflared restart). Fix found on the phone check: the top-5 share summed the best 5 TRADES (fires cluster in a day) and
   printed 23800% on a near-zero total; now per DAY, and over 100% reads 'more than the whole total'. test_explore 22/22. P4 left: the
   model view tied to today's readings (optional), then P5. `/api/lab/q/factors` + `/explore` need one server restart.
+- **Swing10 closed again 2026-12-04 (before any run):** 'skip wide-wall opening-hour fades' IS tournament B7, which is blind in full
+  (replay too) until its day-40 read; any Lab result on the Swing10 history would show B7's hidden replay. `explorerPending` set; the store
+  join stays ready; test_explore asserts the refusal.
+- **P5 done 2026-12-04: Strategy Builder + CONFIRM** (Lab -> Strategy Builder, app). `scripts/lab/strategy_run.py`: B0 + ONE factor rule
+  (skip / take only, chosen buckets, all fires or one bet class), replayed through the tournament's own `simulate_book` (hr-022 / hr-073)
+  from `scratch/lab/b0_context.pkl`, which the nightly tournament now writes (`run_tournament_from_frames(context_out=)`, blind-masked
+  outcomes zeroed, asserted B0 never takes one; `prepare_frames()` extracted from `build()`, behaviour unchanged; `explicit_ids` skip
+  model added; `scripts/lab/b0_context.py` rebuilds it read-only). Shown against B0 (all / replay / forward), the tournament's own
+  challenger score, Lucid evaluations ($2k trailing / $3k target), 40 shifted-timing replays (verdict rests on these: B0 loses, so
+  skipping almost anything beats B0), deflated Sharpe of the daily difference vs the domain's tries, halves before / after 10-12, and the
+  $100-a-day reality check with the smallest detectable daily edge. ~55 s a run, 360 MB. PERSONAL shown disabled (not trading it, 12-03).
+  **Deviation from 5.6:** CONFIRM (`POST /api/lab/confirm`, `ConfirmButton.jsx`, app explorer + builder, WORTH TESTING only) FREEZES the
+  config into `scratch/lab/confirms/` + a HIGH OPEN_DECISION; it never spends held-back data from the page. Claude runs the one-shot
+  (sealed year via spendSealedLook for market rules; a forward tournament challenger for setup rules) only after the user's go in a
+  session. Near-identical configs refused (same factor, or one in the same correlated group: VIX family, 4-hour value pair). Deferred: the
+  vault switch (same request path when needed), the phone Strategy Builder. Tests: test_strategy 7/7 (B0 parity, skip plumbing, blind
+  zeroing, refusals before logging). Pre-existing: scripts/fire_sim/test_tournament.py fails 1 (expects 5 slots; B7 made 6) on HEAD too.

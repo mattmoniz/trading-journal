@@ -121,6 +121,7 @@ REASON_TO_IDX = {r: i for i, r in enumerate(REASON_CODES)}
 QUEUE_PATH = os.path.join(HERE, 'tournament_queue.json')
 OUT_PATH = os.path.join(ROOT, 'scratch', 'onoff_journal', 'tournament.json')
 STATE_PATH = os.path.join(ROOT, 'scratch', 'onoff_journal', 'tournament_state.json')
+LAB_CONTEXT_PATH = os.path.join(ROOT, 'scratch', 'lab', 'b0_context.pkl')   # Research Lab P5 Strategy Builder input (2026-12-04)
 
 DEFAULT_CHAMPION_SPEC = {
     'id': 'b0_s2_offday_dll1k',
@@ -856,7 +857,7 @@ def compute_book_skip_ids(df, spec, p2_skip_set=None, p2_v2_skip_set=None, bar_d
         p2_ids = p2_v2_skip_set if p2_v2_skip_set is not None else set()
     else:
         p2_ids = p2_skip_set if p2_skip_set is not None else set()
-    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims', 'daily_lean_against', 'swing10_wide_wall'))
+    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims', 'daily_lean_against', 'swing10_wide_wall', 'explicit_ids'))
     if ss_model == 'bar_duration_stress':
         bd_ids = bar_dur_skip_set if bar_dur_skip_set is not None else BDF.load_bar_duration_skip_set(df, ss_cfg)
     elif ss_model == 'mechanics_dims':
@@ -867,6 +868,8 @@ def compute_book_skip_ids(df, spec, p2_skip_set=None, p2_v2_skip_set=None, bar_d
     elif ss_model == 'swing10_wide_wall':
         import swing10_skip as S10                         # 2026-12-04, Amendment 7 (B7): skip wide-wall opening-hour fades (frozen sw10-v1 tags)
         bd_ids = S10.skip_ids(df, ss_cfg)
+    elif ss_model == 'explicit_ids':
+        bd_ids = set(int(i) for i in ss_cfg.get('ids', []))   # 2026-12-04, Research Lab P5 Strategy Builder: a frozen fire-id skip set
     else:
         bd_ids = set()
     return use_p2, p2_ids, use_bar_dur, bd_ids, ss_model
@@ -1625,6 +1628,27 @@ def slot_blind_info(challenger_cfg, counts_path=None):
     return {'until': f"{bu['key']}.{bu['field']} >= {bu['min']}", 'now': val}
 
 
+def _dump_lab_context(path, work, all_days, unit_stats, sig_class_map, p2_skip_set, p2_v2_skip_set, blind_mask, champ_spec,
+                      b0_mask, b0_reasons, forward_start):
+    """Research Lab P5: pickle B0's exact inputs. Outcomes of blind-masked fires are zeroed (fail-closed): B0 must never take one."""
+    import pickle
+    bm = np.asarray(blind_mask, dtype=bool) if blind_mask is not None else np.zeros(len(work), dtype=bool)
+    assert not (np.asarray(b0_mask, dtype=bool) & bm).any(), 'B0 took a blind-masked fire'
+    w = work.copy()
+    for c in [c for c in w.columns if c == 'y' or c.startswith(('dollars_', 'outcome_', 'exit_', 'mae_pts_', 'mfe_pts_'))]:
+        if pd.api.types.is_numeric_dtype(w[c]):
+            w.loc[bm, c] = 0.0
+        else:
+            w.loc[bm, c] = None
+    ctx = {'built_at': dt.datetime.now(dt.timezone.utc).isoformat(), 'work': w, 'all_days': all_days, 'unit_stats': unit_stats,
+           'sig_class_map': sig_class_map, 'p2_skip_set': p2_skip_set, 'p2_v2_skip_set': p2_v2_skip_set, 'blind_mask': bm,
+           'champ_spec': champ_spec, 'b0_mask': np.asarray(b0_mask, dtype=bool), 'b0_reasons': b0_reasons, 'forward_start': forward_start}
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path + '.tmp', 'wb') as fh:
+        pickle.dump(ctx, fh, protocol=pickle.HIGHEST_PROTOCOL)
+    os.replace(path + '.tmp', path)
+
+
 def run_tournament_from_frames(
     df,
     state,
@@ -1637,8 +1661,12 @@ def run_tournament_from_frames(
     apply_kills=True,
     n_rand_seeds=N_RAND_SEEDS,
     nq_moves=None,
+    context_out=None,
 ):
-    """Pure end-to-end tournament v2 computation on prepared fires DataFrame (unit-testable without DB)."""
+    """Pure end-to-end tournament v2 computation on prepared fires DataFrame (unit-testable without DB).
+    context_out (2026-12-04, Research Lab P5): when set, the exact B0 inputs (prepared fires, days, unit stats, skip sets, champion spec,
+    B0 mask) are pickled there so the Lab Strategy Builder replays B0 with this same simulate_book (hr-022 / hr-073); blind-masked fires'
+    outcomes are zeroed in the dump (B0 never takes them; asserted)."""
     work = df.sort_values(['eff_session_date', 'fired_ts', 'id'], kind='mergesort').reset_index(drop=True)
     all_days = sorted(work['eff_session_date'].astype(str).unique().tolist())
     last_sd = all_days[-1] if all_days else None
@@ -1713,6 +1741,9 @@ def run_tournament_from_frames(
         else:
             masks[bkey] = None
             reasons[bkey] = None
+    if context_out:
+        _dump_lab_context(context_out, work, all_days, unit_stats, sig_class_map, p2_skip_set, p2_v2_skip_set, blind_mask,
+                          books_spec['B0'], masks['B0'], reasons['B0'], forward_start)
 
     dates_s = work['eff_session_date'].astype(str)
     rep_idx = (dates_s < forward_start).values
@@ -2031,7 +2062,8 @@ def vix1d_high_latest_by_session(eff_dates):
     return pd.Series(eff_dates).astype(str).str.slice(0, 10).map(out).fillna(0.0).values
 
 
-def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE_PATH):
+def prepare_frames(window_end):
+    """The tournament's prepared inputs for one window end (shared by build() and the Research Lab Strategy Builder, hr-022)."""
     SD.WINDOW_END = window_end
     FT.WINDOW_END = window_end
     fires = EB.prepare_all_fires(window_end=window_end)
@@ -2057,10 +2089,15 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
     sig_class_map = build_sig_class_mix_map(fires)
     p2_skip_set = load_p2_skip_set(version='v1')
     p2_v2_skip_set = load_p2_skip_set(version='v2')
-    queue_cfg = load_queue_config(queue_path)
-    state = init_or_load_state(state_path, queue_cfg=queue_cfg, persist=True)
     import setup_capture_landing as SCL
     nq_moves = BS.nq_session_moves(SCL.load_causal_tables(forward_cutoff=None)['bars_by_day'])   # E1 split, same source as the B0 card
+    return fires, sig_class_map, p2_skip_set, p2_v2_skip_set, nq_moves
+
+
+def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE_PATH):
+    fires, sig_class_map, p2_skip_set, p2_v2_skip_set, nq_moves = prepare_frames(window_end)
+    queue_cfg = load_queue_config(queue_path)
+    state = init_or_load_state(state_path, queue_cfg=queue_cfg, persist=True)
 
     result = run_tournament_from_frames(
         fires,
@@ -2072,6 +2109,7 @@ def build(window_end, out_path=OUT_PATH, state_path=STATE_PATH, queue_path=QUEUE
         forward_start=FORWARD_START,
         apply_kills=True,
         nq_moves=nq_moves,
+        context_out=LAB_CONTEXT_PATH,
     )
     save_state(state, state_path)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)

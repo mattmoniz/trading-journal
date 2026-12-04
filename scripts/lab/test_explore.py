@@ -96,6 +96,11 @@ assert l1.iloc[0] == l2.iloc[0] and l1.iloc[1] == l2.iloc[1] and l1.iloc[0] == '
 sw = E.tbl('swing10_tags')
 mf10 = FG2.load_factors()['swing10_tag']['mask_from']
 assert len(sw) and pd.to_datetime(sw.trade_date).max() < pd.Timestamp(mf10); ok += 1
+import explore_run as RUN  # noqa: E402
+try:
+    RUN.run('NQ', 'swing10_tag', 'setups_recent', log=False); raise AssertionError('swing10_tag must stay closed until B7 is read')
+except E.Unavailable:
+    pass
 dsw, _, _ = E.build('NQ', 'swing10_tag', 'setups_recent', 'ALL')
 assert set(dsw.bucket.dropna().unique()) <= {'Outside the opening hour', 'Tight wall, opening hour', 'Wide wall, opening hour'}
 assert dsw.bucket[dsw.trade_date >= pd.Timestamp(mf10)].isna().all(); ok += 1

@@ -7,6 +7,7 @@ Guardrails it keeps (the store already holds no SEALED rows and nulls BLIND outc
   * every request is bounded (row caps, date-validated parameters, no free SQL).
 Endpoints: /health  /meta  /bars?root=NQ&grain=1d|4h|1h&from=YYYY-MM-DD&to=...  /iv?symbol=VIX&from&to  /cot?series=NQ_CONSOL&from&to
   /va?root=NQ&from&to (no vault rows)  /fires/counts  /factors  /explore?root=NQ&factor=vix_level[&domain=setups_recent&family=VALUE_FADE]
+  /strategy?factor=vix_level&mode=skip|take_only&buckets=High third[|...]&scope=ALL
 Usage: scratch/.venv/bin/python -I scripts/lab/lab_query.py [--port 3009] [--selftest]"""
 import json
 import os
@@ -136,7 +137,8 @@ def factors(q):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import factor_guard as FG
     import explore_engine as E
-    return {'factors': [{'id': k, 'label': v['label'], 'role': v['role'], 'domains': v['domains'], 'mask_from': v['mask_from'], 'source': v['source'], 'pending': v.get('explorerPending')}
+    return {'factors': [{'id': k, 'label': v['label'], 'role': v['role'], 'domains': v['domains'], 'mask_from': v['mask_from'], 'source': v['source'], 'pending': v.get('explorerPending'),
+                         'buckets': E.CATEGORY_LABELS.get(k, E.THIRDS)}
                         for k, v in FG.load_factors().items()], 'roots': ['NQ', 'ES'], 'families': list(E.FAMILIES)}
 
 
@@ -166,7 +168,38 @@ def explore(q):
         return {**out, 'cached': False}
 
 
-ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts, '/factors': factors, '/explore': explore}
+def strategy(q):
+    """P5 Strategy Builder: B0 + one factor skip rule, replayed with the tournament's simulate_book (scripts/lab/strategy_run.py)."""
+    factor = q.get('factor', [''])[0]
+    mode = q.get('mode', ['skip'])[0]
+    scope = q.get('scope', ['ALL'])[0].upper()
+    buckets = [b.strip() for b in q.get('buckets', [''])[0].split('|') if b.strip()]
+    if not re.match(r'^[a-z0-9_]{1,40}$', factor) or mode not in ('skip', 'take_only') or not re.match(r'^[A-Z_]{1,40}$', scope):
+        raise ValueError('factor must be a registry id, mode skip or take_only, scope a bet class')
+    if not buckets or len(buckets) > 8 or not all(re.match(r'^[A-Za-z0-9 ,_]{1,40}$', b) for b in buckets):
+        raise ValueError('buckets: 1-8 bucket labels separated by |')
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import explore_engine as E
+    import strategy_run as SR
+    import b0_context as BC
+    ctx_mtime = os.path.getmtime(BC.PATH) if os.path.exists(BC.PATH) else None
+    if ctx_mtime is None:
+        raise ValueError('no B0 context yet: the nightly tournament writes it (or run scripts/lab/b0_context.py)')
+    key = ('strategy', ctx_mtime, factor, mode, tuple(sorted(buckets)), scope)
+    with _explore_lock:
+        if key in _explore_cache:
+            return {**_explore_cache[key], 'cached': True}
+        try:
+            out = SR.run(factor, mode, buckets, scope)
+        except E.Unavailable as e:
+            raise ValueError(str(e))
+        if len(_explore_cache) > 64:
+            _explore_cache.clear()
+        _explore_cache[key] = out
+        return {**out, 'cached': False}
+
+
+ROUTES = {'/health': health, '/meta': lambda q: manifest(), '/bars': bars, '/iv': iv, '/cot': cot, '/va': va, '/fires/counts': fire_counts, '/factors': factors, '/explore': explore, '/strategy': strategy}
 
 
 class H(BaseHTTPRequestHandler):
@@ -221,6 +254,12 @@ def selftest():
     for bad in ({'root': ['RTY'], 'factor': ['vix_level']}, {'root': ['NQ'], 'factor': ['x; drop']}, {'root': ['NQ'], 'factor': ['nope']}):
         try:
             explore(bad); raise AssertionError('bad explore input accepted')
+        except ValueError:
+            ok += 1
+    for bad in ({'factor': ['vix_level'], 'mode': ['all'], 'buckets': ['High third']}, {'factor': ['vix_level'], 'buckets': ['']},
+                {'factor': ['swing10_tag'], 'buckets': ['Wide wall, opening hour']}):
+        try:
+            strategy(bad); raise AssertionError('bad strategy input accepted')
         except ValueError:
             ok += 1
     print(f'[lab_query selftest] {ok} checks passed')

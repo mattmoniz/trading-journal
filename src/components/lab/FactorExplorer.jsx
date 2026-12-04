@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { API_URL } from '../../constants/api.js';
 import { MC, cardBox, subBox, smallText, CardHead, Pill, KpiTile, DetailsToggle, numStyle } from '../dashboard/MonitorPrimitives.jsx';
 import SendToClaude from './SendToClaude.jsx';
+import ConfirmButton from './ConfirmButton.jsx';
 
 // Factor Explorer (Research Lab P4, design v2 sections 3d / 5). "When this factor is in bucket B at the decision, does going long / short
 // for the session pay beyond random timing?" Every Run is a counted try on the EXPLORE window (logged as a Lab trial by the sidecar before
@@ -92,10 +93,8 @@ function RuleCard({ rule, run, session }) {
         </div>
       </DetailsToggle>
       <div style={{ display: 'flex', gap: 8, marginTop: 8, flexWrap: 'wrap', alignItems: 'center' }}>
-        <button type="button" disabled title="The one-shot CONFIRM on held-back data arrives with the Strategy Builder (P5)"
-          style={{ minHeight: 34, padding: '3px 12px', borderRadius: 8, fontSize: 12.5, fontWeight: 700, color: MC.muted, background: 'transparent', border: '1px solid rgba(148,163,184,0.3)', opacity: 0.6 }}>
-          CONFIRM (arrives in P5)
-        </button>
+        <ConfirmButton kind="explorer" verdict={greyed ? 'GREY' : rule.verdict} configHash={run.config_hash} summary={`${ruleText}: ${rule.why}`}
+          config={{ ...run.config, ...(run.family ? { family: run.family } : {}), bucket: rule.bucket, direction: rule.direction, session: session.key }} />
       </div>
       {!greyed && rule.verdict !== 'NO EDGE' && (
         <div style={{ marginTop: 8 }}>

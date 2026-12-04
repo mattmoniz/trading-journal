@@ -36,6 +36,10 @@ SESSIONS = {
     'GLOBEX': {'label': 'Globex 18:00-09:00 ET', 'decide_hour': 18, 'hold_hours': list(range(18, 24)) + list(range(0, 9)), 'min_hours': 14},
 }
 COT_SERIES = {'NQ': 'NQ_CONSOL', 'ES': 'ES_CONSOL'}
+THIRDS = ['Low third', 'Middle third', 'High third']
+CATEGORY_LABELS = {'va4h_migration': ['HIGHER', 'LOWER', 'INSIDE', 'OUTSIDE', 'OVERLAP_UP', 'OVERLAP_DOWN', 'UNCHANGED'],
+                   'va4h_acceptance': ['ABOVE', 'BELOW', 'INSIDE'], 'day_of_week': ['Mon', 'Tue', 'Wed', 'Thu', 'Fri'],
+                   'swing10_tag': ['Tight wall, opening hour', 'Wide wall, opening hour', 'Outside the opening hour']}
 
 
 class Unavailable(Exception):
@@ -244,6 +248,35 @@ def bucketize_vs_reference(values, dec, ref_dates, ref_vals):
         pct = (past < v[i]).mean() + 0.5 * (past == v[i]).mean()
         lab[i] = 'Low third' if pct < 1 / 3 else ('High third' if pct >= 2 / 3 else 'Middle third')
     return pd.Series(lab, index=dec.index, dtype=object)
+
+
+def fire_frame(work):
+    """Decision frame for an arbitrary fires table (the B0 context's `work`): same columns fire_decisions() builds."""
+    t = pd.to_datetime(work.fired_ts, format='ISO8601').dt.tz_localize(TZ, ambiguous='NaT', nonexistent='shift_forward')   # naive ET
+    dec = pd.DataFrame({'id': work.id.to_numpy(), 'trade_date': pd.to_datetime(work.eff_session_date).to_numpy(),
+                        'session': work.session.astype(str).to_numpy(), 'decision_utc': t.dt.tz_convert('UTC').to_numpy(), 'adr': np.nan},
+                       index=work.index)
+    dec['decision_utc'] = pd.to_datetime(dec.decision_utc, utc=True)
+    return dec
+
+
+def bucket_fires(dec, fid, factors=None, root='NQ'):
+    """Bucket labels for fires (setups_recent rules): blind mask from the stream start, numeric factors ranked against their own daily
+    readings (cv-028), categories as they are. Missing reading -> None. Returns (labels, factor_values, kind, factor)."""
+    factors = factors or FG.load_factors()
+    f = factors[fid]
+    if 'setups_recent' not in f['domains'] or f.get('explorerPending'):
+        raise Unavailable(f"{f['label']} is not available for setup fires")
+    d = dec.sort_values(['session', 'decision_utc']).copy()
+    vals, kind = factor_values(fid, root, d)
+    if f['mask_from']:
+        vals = vals.where(d.trade_date < pd.Timestamp(f['mask_from']))
+    if kind == 'numeric':
+        rd, rv, _ = daily_reference(fid, root)
+        lab = bucketize_vs_reference(vals, d, rd, rv)
+    else:
+        lab = bucketize(vals, kind, d)
+    return lab.reindex(dec.index), vals.reindex(dec.index), kind, f
 
 
 def build(root, fid, domain='market_explore', family='ALL'):

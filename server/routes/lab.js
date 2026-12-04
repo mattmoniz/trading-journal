@@ -84,9 +84,9 @@ router.get('/lab/today', async (req, res) => {
 
 // ---- P2: sidecar proxy ----
 const SIDECAR = 'http://127.0.0.1:3009';
-const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts', 'factors', 'explore']);
+const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'va', 'fires/counts', 'factors', 'explore', 'strategy']);
 // /explore (P4 Factor Explorer) scores a factor on the EXPLORE window: the sidecar logs it as a Lab trial first, one run at a time (~5-10 s)
-const SLOW_PATHS = { explore: 90000 };
+const SLOW_PATHS = { explore: 90000, strategy: 180000 };   // strategy: 40 B0 replays, ~1 min
 const MIN_AVAILABLE_MB = 1500;
 const _inflight = new Map();
 const _qcache = new Map();          // key = build id + url -> body; cleared when the build changes
@@ -173,6 +173,53 @@ router.post('/lab/request', async (req, res) => {
     res.json({ ok: true, file: rel, message: 'Sent. Claude will see it at the start of the next session (open decisions) and draft a proper test.' });
   } catch (err) {
     console.error('[lab/request]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ---- P5: CONFIRM request (design v2 section 5.6, deviation logged in the design build log) ----
+// The page FREEZES a WORTH TESTING config and files it; it never spends held-back data itself. Claude runs the one-shot (sealed year via
+// spendSealedLook for market rules, a forward tournament challenger slot for setup rules) only after the user's go in a session (hr-023).
+// Near-identical configs are refused: the same factor, or a factor in the same correlated group, already filed for that domain.
+const CONFIRM_DIR = path.join(ROOT, 'scratch/lab/confirms');
+const CORRELATED = [['vix_level', 'vix1d_vix', 'vix_change_5d'], ['va4h_migration', 'va4h_acceptance']];
+const groupOf = (f) => (CORRELATED.find((g) => g.includes(f)) || [f]);
+router.post('/lab/confirm', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const cfg = b.config && typeof b.config === 'object' ? b.config : null;
+    if (!cfg || !['market_explore', 'setups_recent'].includes(cfg.domain) || !/^[a-z0-9_]{1,40}$/.test(String(cfg.factor || ''))) {
+      return res.status(400).json({ error: 'A CONFIRM needs the frozen config of a Lab result.' });
+    }
+    if (b.verdict !== 'WORTH TESTING') return res.status(400).json({ error: 'Only a WORTH TESTING result can be sent to CONFIRM.' });
+    fs.mkdirSync(CONFIRM_DIR, { recursive: true });
+    const group = groupOf(cfg.factor);
+    for (const fn of fs.readdirSync(CONFIRM_DIR).filter((x) => x.endsWith('.json'))) {
+      const prev = JSON.parse(fs.readFileSync(path.join(CONFIRM_DIR, fn), 'utf8'));
+      if (prev.config?.domain === cfg.domain && group.includes(prev.config?.factor)) {
+        return res.status(409).json({ error: `Refused: ${prev.config.factor} (${cfg.domain}) already went to CONFIRM on ${String(prev.createdAt).slice(0, 10)}; a near-identical config would spend the held-back data twice.`, file: path.relative(ROOT, path.join(CONFIRM_DIR, fn)) });
+      }
+    }
+    const now = new Date();
+    const hash = clip(b.configHash, 40).replace(/[^a-f0-9]/g, '') || 'nohash';
+    const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\..+/, '');
+    const target = cfg.domain === 'market_explore'
+      ? 'one-shot on the SEALED year 2025-05-17..2026-06-14 via spendSealedLook (one spend per family), same engine and config hash'
+      : 'a forward tournament challenger slot (queue amendment), judged on days the Lab has not shown';
+    const rec = { stamp, createdAt: now.toISOString(), status: 'AWAITING_USER_GO', kind: clip(b.kind, 20), config: cfg, configHash: hash,
+      verdict: b.verdict, summary: clip(b.summary, 2000), target,
+      rule: 'Frozen by the user from the Lab. Claude writes the prereg (pass rule = the Lab verdict rules, fixed now), asks the user, and only then spends the held-back data ONCE.' };
+    const file = path.join(CONFIRM_DIR, `${stamp}_${hash.slice(0, 8)}.json`);
+    fs.writeFileSync(file, JSON.stringify(rec, null, 1));
+    const rel = path.relative(ROOT, file);
+    await flagDecision({
+      slug: `lab_confirm_${stamp}`.slice(0, 60),
+      decisionText: `Research Lab CONFIRM filed (${now.toISOString().slice(0, 16)}Z): ${cfg.domain} ${cfg.factor} (${clip(b.summary, 200)}). Target: ${target}. Frozen config: ${rel}. Needs the user's go before any held-back data is spent.`,
+      sourceFile: rel, priority: 'HIGH',
+    });
+    res.json({ ok: true, file: rel, message: 'Frozen and filed. Claude will write the one-shot test plan and ask you before it spends any held-back data.' });
+  } catch (err) {
+    console.error('[lab/confirm]', err.message);
     res.status(500).json({ error: err.message });
   }
 });
