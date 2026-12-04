@@ -16,7 +16,7 @@ import factor_guard as FG  # noqa: E402
 import trials as TR  # noqa: E402
 
 ENGINE = 'lab-explore v1 (2026-12-04)'
-K_BUCKETS = {'va4h_migration': 7, 'va4h_acceptance': 3, 'day_of_week': 5}     # categories a run can show; numeric factors = 3 thirds
+K_BUCKETS = {'va4h_migration': 7, 'va4h_acceptance': 3, 'day_of_week': 5, 'swing10_tag': 3}     # categories a run can show; numeric factors = 3 thirds
 
 
 def run(root, factor, domain='market_explore', log=True, family='ALL'):

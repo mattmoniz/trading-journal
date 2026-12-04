@@ -92,4 +92,11 @@ l1 = E.bucketize_vs_reference(vv, rows, rdates, rvals.copy())
 rv2 = rvals.copy(); rv2[200:] = 0.0
 l2 = E.bucketize_vs_reference(vv, rows, rdates, rv2)
 assert l1.iloc[0] == l2.iloc[0] and l1.iloc[1] == l2.iloc[1] and l1.iloc[0] == 'High third'; ok += 1
+# 11. Swing10: the store holds no forward tag and nothing on/after the stream start; the factor labels only tagged fires
+sw = E.tbl('swing10_tags')
+mf10 = FG2.load_factors()['swing10_tag']['mask_from']
+assert len(sw) and pd.to_datetime(sw.trade_date).max() < pd.Timestamp(mf10); ok += 1
+dsw, _, _ = E.build('NQ', 'swing10_tag', 'setups_recent', 'ALL')
+assert set(dsw.bucket.dropna().unique()) <= {'Outside the opening hour', 'Tight wall, opening hour', 'Wide wall, opening hour'}
+assert dsw.bucket[dsw.trade_date >= pd.Timestamp(mf10)].isna().all(); ok += 1
 print(f'[test_explore] {ok} checks passed')

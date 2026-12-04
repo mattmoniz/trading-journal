@@ -185,7 +185,14 @@ def factor_values(fid, root, dec):
         v = _asof(dec, lt, 't', 's_lean').astype(float)
         age_h = (dec.decision_utc - _asof(dec, lt, 't', 'kt')).dt.total_seconds() / 3600.0
         return v.where(age_h <= LEAN_MAX_AGE_H), 'numeric'
-    raise Unavailable(f'{fid} is a setups factor (setups_recent domain, next step)')
+    if fid == 'swing10_tag':                                               # store swing10_tags: pre-forward tags only (blind stream cut)
+        if 'id' not in dec.columns:
+            raise Unavailable('the Swing10 tag belongs to setup fires')
+        t = tbl('swing10_tags').drop_duplicates('setup_id', keep='last').set_index('setup_id')
+        lab = np.where(~t.open_window, 'Outside the opening hour', np.where(t.tight, 'Tight wall, opening hour', 'Wide wall, opening hour'))
+        m = pd.Series(lab, index=t.index)
+        return pd.Series(dec.id.map(m).to_numpy(), index=dec.index, dtype=object), 'category'
+    raise Unavailable(f'{fid} has no history before its blind forward stream yet')
 
 
 def bucketize(values, kind, dec):

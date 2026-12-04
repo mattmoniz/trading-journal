@@ -218,5 +218,9 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
   (cv-121), blind streams excluded; $ per MNQ net of Sim1's $2; halves = before / after 2026-10-12 (hr-061); by-month bars. Numeric
   factors are ranked against their OWN daily 10:00 ET readings over the prior 250 store days (cv-028: not against the last few hundred
   fires, which made VIX thirds mean 'vs last week'). k = buckets x 2 sessions. Swing10 / early direction / tell bar speed listed as
-  disabled (blind; their pre-stream history is the next join). test_explore 19/19. Still to do: those joins, the phone view, the model
-  view tied to today's readings. `/api/lab/q/factors` + `/explore` need one server restart.
+  disabled (blind). test_explore 19/19.
+- **Swing10 join 2026-12-04:** store `swing10_tags` = swing10_fade_tags with is_forward false AND trade_date before the stream start
+  (4,570 fires 07-21..11-13; forward tags never written); factor = tight wall in the opening hour / wide wall in the opening hour / outside
+  it (B7's own split); its role chip says that window was its discovery data. Early direction and tell bar speed store forward logs only,
+  so they stay listed-but-disabled until a history build exists. test_explore 21/21. Still to do: the phone view, the model view tied to
+  today's readings. `/api/lab/q/factors` + `/explore` need one server restart.

@@ -104,6 +104,25 @@ def lean_table(mask_from):
     return lt[['root', 'decision_ts', 's_lean', 'win']].reset_index(drop=True)
 
 
+def swing10_table(mask_from):
+    """Swing10 wall tags (rows 117-119) for fires BEFORE the blind forward stream: is_forward = false AND trade_date < the registry's
+    stream start. Forward tags (tournament B7's evidence) never reach the store. Read-only DB query; .env credentials (never in code)."""
+    import psycopg2
+    e = {}
+    for line in open(os.path.join(ROOT, '.env')):
+        line = line.strip()
+        if '=' in line and not line.startswith('#'):
+            k, v = line.split('=', 1); e[k.strip()] = v.strip().strip('"').strip("'")
+    c = psycopg2.connect(host=e.get('DB_HOST', 'localhost'), port=int(e.get('DB_PORT', 5432)), dbname=e['DB_NAME'], user=e['DB_USER'], password=e['DB_PASSWORD'])
+    try:
+        t = pd.read_sql('SELECT setup_id, trade_date, tight, open_window FROM swing10_fade_tags WHERE NOT is_forward AND trade_date < %s',
+                        c, params=(mask_from or '1900-01-01',))
+    finally:
+        c.close()
+    t['win'] = windows(pd.to_datetime(t.trade_date), 'NQ')
+    return t
+
+
 def fires_table():
     import leaderboard as LB
     import tournament as T
@@ -155,6 +174,8 @@ def main():
     cot = cot_table(); man['dropped_sealed']['cot'] = int((cot.win == 'SEALED').sum()); man['tables']['cot'] = write(cot[cot.win != 'SEALED'], 'cot')
     lt = lean_table(factors['daily_lean']['mask_from']); man['dropped_sealed']['lean_4h'] = int((lt.win == 'SEALED').sum())
     man['tables']['lean_4h'] = write(lt[lt.win != 'SEALED'], 'lean_4h')
+    sw = swing10_table(factors['swing10_tag']['mask_from']); man['dropped_sealed']['swing10_tags'] = int((sw.win == 'SEALED').sum())
+    man['tables']['swing10_tags'] = write(sw[sw.win != 'SEALED'], 'swing10_tags')
     f, finfo = fires_table(); man['dropped_sealed']['fires'] = int((f.win == 'SEALED').sum()); man['tables']['fires'] = {**write(f[f.win != 'SEALED'], 'fires'), **finfo}
     va = os.path.join(STORE, 'va_4h.parquet')     # written by scripts/lab/build_va4h.py (runs first, nightly)
     if os.path.exists(va):
