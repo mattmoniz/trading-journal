@@ -168,3 +168,20 @@ bar_duration -> C2 -> (fallback) tier_select -> phase2. C1 (RTH fast-bar fade sk
 Also 2026-11-26/27: the simulator was corrected (market entries fill at market, commit 508b71df); every replay number in
 earlier amendments was computed on the old simulator and is superseded by the nightly rebuild.
 
+
+## Amendment 6 (2026-12-04 09:40 ET, Claude; user "Ok build it", after asking to feed positive-expectancy candidates into the pool)
+- **New slot B6 (fast clock), challenger `daily_lean_skip`** (layer signal_skip, model `daily_lean_against`, `scripts/fire_sim/daily_lean_skip.py`):
+  B0 + skip every fire whose fire_sim `direction` is against sign(s_lean) of the latest NQ 4-hour block of row 238's daily-lean model
+  (replicated on never-scored 2013-19, row 279, look 837); no lean within 5 h (weekends, gaps) or unknown direction = never skip. Lean
+  source: replay = `htf_dir/preds_NQ.parquet` (OOS fold 2026), forward = `htf_dir/forward/NQ_forward_log.parquet` (one model). A day's
+  blocks are logged the next night, so a day's B6 result is final one night later (the tournament recomputes all days nightly).
+- **slot_start_date 2026-12-07** (the first session after this freeze; 12-04's Globex fires happened before it). Same kill / promote /
+  Holm rules as every slot; Holm now runs over five slots. B2-B5 untouched.
+- Verified before the first B6 session: a dry run of `build('2026-12-03')` on a COPY of the state reproduced every existing book
+  (B0-B5, B1, B_ALLON, B_RAND, B_PROP_EVAL) identically to the published tournament.json; B6 replay 542 trades vs B0 970 (context only);
+  a synthetic check of causality (block at the fire time used, later never), the 5 h age limit and the direction mapping passed.
+- **Not slotted, recorded in the queue's `parked` list:** Swing10 wide-wall skip (its own forward read, SWING10_REGIME_PREREG A7, is
+  counts-only until the 40-day checkpoint; a daily card would expose it early, cv-006); ODTE_ORB expansion-only (blind Sim1 streams
+  since 11-25; after their read); grind_up_candidate stays queued unimplemented (10-year history NOT CONFIRMED, row 247).
+- Known, pre-existing: `test_tournament.test_4_slots_and_placeholder_queue_and_one_in_one_out` fails on the queue order with or without
+  this change (stale expectation; not fixed here).

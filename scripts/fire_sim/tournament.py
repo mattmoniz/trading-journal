@@ -90,7 +90,7 @@ BOOT_SEED = 20261125
 N_RAND_SEEDS = 200
 RAND_SEED = 20261126
 INLINE_FORWARD_FIRE_SESSIONS = 20
-ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5')
+ACTIVE_SLOTS = ('B2', 'B3', 'B4', 'B5', 'B6')   # B6 added 2026-12-04 (Amendment 6: daily-lean skip)
 FIRE_TAPE_SESSIONS = 31  # sessions of per-fire book masks kept for the card's 1D / Intraday view
 STATE_VERSION = 2
 
@@ -856,11 +856,14 @@ def compute_book_skip_ids(df, spec, p2_skip_set=None, p2_v2_skip_set=None, bar_d
         p2_ids = p2_v2_skip_set if p2_v2_skip_set is not None else set()
     else:
         p2_ids = p2_skip_set if p2_skip_set is not None else set()
-    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims'))
+    use_bar_dur = (ss_model in ('bar_duration_stress', 'mechanics_dims', 'daily_lean_against'))
     if ss_model == 'bar_duration_stress':
         bd_ids = bar_dur_skip_set if bar_dur_skip_set is not None else BDF.load_bar_duration_skip_set(df, ss_cfg)
     elif ss_model == 'mechanics_dims':
         bd_ids = load_mechanics_dims_skip_set(df, ss_cfg)   # 2026-11-27, prereg docs/MECHANICS_LEADS_TOURNAMENT_PREREG_20261127.md (C2)
+    elif ss_model == 'daily_lean_against':
+        import daily_lean_skip as DLS                      # 2026-12-04, Amendment 6 (B6): skip fires against the row 238/279 daily lean
+        bd_ids = DLS.skip_ids(df, ss_cfg)
     else:
         bd_ids = set()
     return use_p2, p2_ids, use_bar_dur, bd_ids, ss_model

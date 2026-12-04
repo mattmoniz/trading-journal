@@ -399,7 +399,7 @@ class TestTournamentV2(unittest.TestCase):
     def test_4_slots_and_placeholder_queue_and_one_in_one_out(self):
         qcfg = T.load_queue_config()
         state = T.init_or_load_state(state_path='/tmp/nonexistent_tournament_v2_state.json', queue_cfg=qcfg, persist=False)
-        self.assertEqual(tuple(state['slots'].keys()), ('B2', 'B3', 'B4', 'B5'))
+        self.assertEqual(tuple(state['slots'].keys()), ('B2', 'B3', 'B4', 'B5', 'B6'))
         self.assertEqual(state['slots']['B2']['clock'], 'fast')
         self.assertEqual(state['slots']['B5']['challenger']['id'], 'vix1d_regime_standdown')   # Amendment 4
 
