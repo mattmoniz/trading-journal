@@ -212,5 +212,11 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
   time, cached per build; ~4-9 s, 536 MB resident). `test_explore.py` 12/12 (windows, clocks, no same-day VIX on RTH, past-only buckets,
   blind mask, planted edge found, long / short mirror, noise not passing). Daily lean: store table `lean_4h` (lean_series, hr-022; SEALED dropped, and
   nothing at or after the forward log's first block 2026-12-01 20:00 ET: a calendar-date cut would have leaked that evening block, caught
-  and fixed the same session; test_explore 14/14 checks it). Still to do in P4: the setups_recent domain (fires on the LIVE band, cv-121; blind factors), the phone view,
-  the model view tied to today's readings. `/api/lab/q/factors` + `/explore` need one server restart.
+  and fixed the same session; test_explore 14/14 checks it). - **P4 part 2 done 2026-12-04: setups_recent domain.** Lab -> Factor Explorer -> Setup fires: rule = take only a family's fires (bet
+  class or all) whose factor reading at the fire is in bucket B, judged against random subsets of the same fires (circular shift over
+  the family's fire order, so the headline is the FILTER's value); fires = real ACTIVE / SHADOW cluster primaries filled on the LIVE band
+  (cv-121), blind streams excluded; $ per MNQ net of Sim1's $2; halves = before / after 2026-10-12 (hr-061); by-month bars. Numeric
+  factors are ranked against their OWN daily 10:00 ET readings over the prior 250 store days (cv-028: not against the last few hundred
+  fires, which made VIX thirds mean 'vs last week'). k = buckets x 2 sessions. Swing10 / early direction / tell bar speed listed as
+  disabled (blind; their pre-stream history is the next join). test_explore 19/19. Still to do: those joins, the phone view, the model
+  view tied to today's readings. `/api/lab/q/factors` + `/explore` need one server restart.

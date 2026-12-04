@@ -15,17 +15,20 @@
      "role": "UNTESTED / EXPLORE ONLY", "blindStream": null},
     {"id": "prior_day_range", "label": "Prior-day range vs its 20-day median", "source": "bars_1d high-low, past-only rolling median", "domains": ["market_explore", "setups_recent"],
      "role": "UNTESTED / EXPLORE ONLY", "blindStream": null},
-    {"id": "overnight_gap", "label": "Move from prior 16:00 to 10:00 ET (in ADR20)", "source": "bars_1h pts from the prior RTH close to the 10:00 decision (RTH decisions only)", "domains": ["market_explore", "setups_recent"],
+    {"id": "overnight_gap", "label": "Move from prior 16:00 to 10:00 ET (in ADR20)", "source": "bars_1h pts from the prior RTH close to the 10:00 decision (RTH decisions only)", "domains": ["market_explore"],
      "role": "UNTESTED / EXPLORE ONLY", "blindStream": null},
     {"id": "day_of_week", "label": "Day of week", "source": "calendar", "domains": ["market_explore", "setups_recent"],
      "role": "UNTESTED / EXPLORE ONLY", "blindStream": null},
     {"id": "daily_lean", "label": "Daily lean (HTF model)", "source": "store lean_4h = daily_lean_skip.lean_series (rows 238 / 279), latest 4-hour block within 8 h; walk-forward predictions from 2019-12, but 2020-25 are the model's own discovery years, so results there flatter it (its clean check was the 2013-19 vault, look 837)", "domains": ["market_explore", "setups_recent"],
      "role": "CONFIRMED DIRECTION (IC), MONEY UNPROVEN; forward shadow blind", "blindStream": "htf_daily_lean_forward"},
     {"id": "swing10_tag", "label": "Swing10 wall tag", "source": "swing10_fade_tags", "domains": ["setups_recent"],
-     "role": "FORWARD / BLIND (counts only until day 40)", "blindStream": "fsc:swing10Tag"},
+     "role": "FORWARD / BLIND (counts only until day 40)", "blindStream": "fsc:swing10Tag",
+     "explorerPending": "not joined to fires yet (blind forward stream; its history before the stream start comes next)"},
     {"id": "early_direction", "label": "Early-direction label", "source": "early_direction_forward", "domains": ["setups_recent"],
-     "role": "FORWARD / BLIND", "blindStream": "fsc:earlyDirection"},
+     "role": "FORWARD / BLIND", "blindStream": "fsc:earlyDirection",
+     "explorerPending": "not joined to fires yet (blind forward stream; its history before the stream start comes next)"},
     {"id": "tell_bar_speed", "label": "Tell bar speed", "source": "tell bar-speed skip forward", "domains": ["setups_recent"],
-     "role": "FORWARD / BLIND", "blindStream": "fsc:tellBarSpeed"}
+     "role": "FORWARD / BLIND", "blindStream": "fsc:tellBarSpeed",
+     "explorerPending": "not joined to fires yet (blind forward stream; its history before the stream start comes next)"}
   ]
 }

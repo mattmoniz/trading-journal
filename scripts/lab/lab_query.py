@@ -6,7 +6,7 @@ Guardrails it keeps (the store already holds no SEALED rows and nulls BLIND outc
     run as a Lab trial before reading any price move (hr-023), runs one at a time, and caches per store build (a repeat is not a new look).
   * every request is bounded (row caps, date-validated parameters, no free SQL).
 Endpoints: /health  /meta  /bars?root=NQ&grain=1d|4h|1h&from=YYYY-MM-DD&to=...  /iv?symbol=VIX&from&to  /cot?series=NQ_CONSOL&from&to
-  /va?root=NQ&from&to (no vault rows)  /fires/counts  /factors  /explore?root=NQ&factor=vix_level
+  /va?root=NQ&from&to (no vault rows)  /fires/counts  /factors  /explore?root=NQ&factor=vix_level[&domain=setups_recent&family=VALUE_FADE]
 Usage: scratch/.venv/bin/python -I scripts/lab/lab_query.py [--port 3009] [--selftest]"""
 import json
 import os
@@ -135,24 +135,29 @@ def factors(q):
     """The Factor Explorer's offer: scripts/lab/factors.json through the fail-closed guard (mask dates from the blind registry)."""
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import factor_guard as FG
+    import explore_engine as E
     return {'factors': [{'id': k, 'label': v['label'], 'role': v['role'], 'domains': v['domains'], 'mask_from': v['mask_from'], 'source': v['source'], 'pending': v.get('explorerPending')}
-                        for k, v in FG.load_factors().items()], 'roots': ['NQ', 'ES']}
+                        for k, v in FG.load_factors().items()], 'roots': ['NQ', 'ES'], 'families': list(E.FAMILIES)}
 
 
 def explore(q):
     root = q.get('root', ['NQ'])[0].upper()
     factor = q.get('factor', [''])[0]
+    domain = q.get('domain', ['market_explore'])[0]
+    family = q.get('family', ['ALL'])[0].upper()
     if root not in ('NQ', 'ES') or not re.match(r'^[a-z0-9_]{1,40}$', factor):
         raise ValueError('root must be NQ or ES and factor a registry id')
+    if domain not in ('market_explore', 'setups_recent') or not re.match(r'^[A-Z_]{1,40}$', family):
+        raise ValueError('domain must be market_explore or setups_recent and family a bet class')
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import explore_engine as E
     import explore_run as R
-    key = (manifest().get('build_id'), root, factor)
+    key = (manifest().get('build_id'), root, factor, domain, family if domain == 'setups_recent' else '')
     with _explore_lock:                                     # one run at a time: bounded memory under MemoryMax
         if key in _explore_cache:
             return {**_explore_cache[key], 'cached': True}
         try:
-            out = R.run(root, factor)
+            out = R.run(root, factor, domain, family=family)
         except E.Unavailable as e:
             raise ValueError(str(e))
         if len(_explore_cache) > 64:

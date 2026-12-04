@@ -20,8 +20,8 @@ DSR_MIN = 0.90
 
 def _years(df, net, real_mask, P, r, cost_r):
     out = []
-    for y in sorted(df.year.unique()):
-        sel = (df.year == y).to_numpy()
+    for y in sorted(df.period.unique()):
+        sel = (df.period == y).to_numpy()
         m = sel & real_mask
         if not m.any():
             continue
@@ -30,12 +30,14 @@ def _years(df, net, real_mask, P, r, cost_r):
             pm = sel & (p != 0)
             if pm.any():
                 pl_net.append(float(np.mean(p[pm] * r[pm] - cost_r[pm])))
-        out.append({'year': int(y), 'n': int(m.sum()), 'net_r': float(np.mean(net[m])), 'random_net_r': float(np.mean(pl_net)) if pl_net else None})
+        out.append({'period': str(y), 'n': int(m.sum()), 'net_r': float(np.mean(net[m])), 'random_net_r': float(np.mean(pl_net)) if pl_net else None})
     return out
 
 
-def rule_stats(df, bucket, direction, cost, n_trials, seed=0):
-    """df: decisions of ONE session with r, pts, adr, year, bucket. direction +1 long / -1 short."""
+def rule_stats(df, bucket, direction, cost, n_trials, seed=0, halves=None, halves_label=('first half', 'second half'),
+               random_label='random timing', unit='R'):
+    """df: decisions of ONE session with r, pts, adr, period, bucket. direction +1 long / -1 short. `halves` (bool per row, True = second
+    part) replaces the chronological split, e.g. before / after the 2026-10-12 confound for setup fires (hr-061)."""
     r = df.r.to_numpy(float)
     cost_r = (cost['cost_pts'] / df.adr).to_numpy(float)
     ok = df.bucket.notna().to_numpy()
@@ -57,8 +59,14 @@ def rule_stats(df, bucket, direction, cost, n_trials, seed=0):
     pl_gross = np.array([np.mean(p[p != 0] * r[p != 0]) if (p != 0).any() else 0.0 for p in P])
     p_val = float((1 + np.sum(pl_gross >= gross_real)) / (PLACEBOS + 1))
     excess = gross_real - float(np.mean(pl_gross))
-    half = n // 2
-    h1, h2 = float(np.mean(net_t[:half])), float(np.mean(net_t[half:]))
+    if halves is None:
+        half = n // 2
+        a, b = net_t[:half], net_t[half:]
+    else:
+        hv = np.asarray(halves, bool)[real]
+        a, b = net_t[~hv], net_t[hv]
+    h1 = float(np.mean(a)) if len(a) else None
+    h2 = float(np.mean(b)) if len(b) else None
     total = float(np.sum(net_t))
     top5 = float(np.sum(np.sort(net_t)[-5:]) / total) if total > 0 else None
     lo, hi = V.block_ci(net_t, level=0.90)
@@ -70,26 +78,27 @@ def rule_stats(df, bucket, direction, cost, n_trials, seed=0):
     if n < 20: grey.append(f'only {n} trades (hr-008: under 20 is not decisive)')
     if days < 15: grey.append(f'only {days} days')
     if top5 is not None and top5 > 0.5: grey.append(f'the best 5 days make {top5:.0%} of the total')
-    if (h1 > 0) != (h2 > 0): grey.append('the two halves disagree in sign')
+    if h1 is None or h2 is None: grey.append(f'no trades {halves_label[0] if h1 is None else halves_label[1]}')
+    elif (h1 > 0) != (h2 > 0): grey.append(f'{halves_label[0]} and {halves_label[1]} disagree in sign')
     if mean_net <= 0 or p_val > P_MAX:
         verdict = 'NO EDGE'
-        why = (f'loses {abs(mean_net):.3f} R a trade after costs' if mean_net <= 0
-               else f'random timing does this well {p_val:.0%} of the time')
-    elif grey or not (dsr == dsr and dsr >= DSR_MIN) or not (h1 > 0 and h2 > 0):
+        why = ((f'loses ${abs(mean_net):.2f} a trade after costs' if unit == 'USD' else f'loses {abs(mean_net):.3f} R a trade after costs') if mean_net <= 0
+               else f'{random_label} does this well {p_val:.0%} of the time')
+    elif grey or not (dsr == dsr and dsr >= DSR_MIN) or not (h1 and h2 and h1 > 0 and h2 > 0):
         verdict = 'COULD BE LUCK'
-        why = (f'beats random timing (p {p_val:.3f}) but after {n_trials:,} tries on this data the chance it is more than the luckiest '
-               f'try is {dsr:.0%}' if dsr == dsr else 'beats random timing but too short to judge against the trial count')
+        why = (f'beats {random_label} (p {p_val:.3f}) but after {n_trials:,} tries on this data the chance it is more than the luckiest '
+               f'try is {dsr:.0%}' if dsr == dsr else f'beats {random_label} but too short to judge against the trial count')
         if grey:
             why += '; ' + '; '.join(grey)
     else:
         verdict = 'WORTH TESTING'
-        why = (f'beats random timing (p {p_val:.3f}) and survives {n_trials:,} tries (deflated Sharpe {dsr:.2f}); both halves positive. '
+        why = (f'beats {random_label} (p {p_val:.3f}) and survives {n_trials:,} tries (deflated Sharpe {dsr:.2f}); {halves_label[0]} and {halves_label[1]} both positive. '
                'Next: a pre-registered CONFIRM on data it has not seen.')
     return {**base, 'tier': 'GREY' if grey else 'FULL', 'verdict': verdict, 'why': why,
             'net_r': mean_net, 'net_usd': float(np.mean(usd_t)), 'edge_over_random_r': excess, 'gross_r': gross_real,
             'random_gross_r': float(np.mean(pl_gross)), 'placebo_p': p_val, 'dsr': None if dsr != dsr else float(dsr),
             'ci90_net_r': [float(lo), float(hi)], 'halves_net_r': [h1, h2], 'top5_share': top5, 'years': years,
-            'years_positive': yrs_pos, 'years_n': len(years), 'grey_reasons': grey}
+            'years_positive': yrs_pos, 'years_n': len(years), 'grey_reasons': grey, 'halves_label': list(halves_label)}
 
 
 def bucket_table(df):
@@ -105,11 +114,6 @@ ORDER = ['Low third', 'Middle third', 'High third']
 
 def sort_buckets(bs):
     return sorted(bs, key=lambda b: (ORDER.index(b) if b in ORDER else 99, str(b)))
-
-
-def k_choices(n_buckets, n_sessions=2):
-    """What the user can pick from one run: any bucket x long / short x session (design 5.2: an unchosen bucket charges K)."""
-    return max(1, n_buckets * 2 * n_sessions)
 
 
 def nan_none(x):

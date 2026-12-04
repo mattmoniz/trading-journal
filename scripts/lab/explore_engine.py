@@ -1,6 +1,8 @@
 """Research Lab Factor Explorer engine (design v2 sections 3d / 5; P4, 2026-12-04). Market domain first (setups_recent follows).
 
-Question it answers: "when FACTOR is in bucket B at the decision time, does going long / short for the session pay, beyond random timing?"
+Question it answers (market_explore): "when FACTOR is in bucket B at the decision time, does going long / short for the session pay, beyond
+random timing?"  (setups_recent): "taking only the fires of a family whose FACTOR is in bucket B: does that beat a random subset of the
+same size?" (fires on the LIVE band, real + cluster-primary, blind excluded; halves = before / after the 2026-10-12 confound, hr-061).
   * Decisions: one RTH decision per trade date at 10:00 ET (exit 16:00 ET) and one Globex decision at 18:00 ET (exit 09:00 ET next
     morning; same Lucid trading day, flat before 16:59). Both sessions are ALWAYS evaluated side by side (hr-002).
   * Move = sum of the store's hourly `pts` (same-contract moves, roll-safe; panel.py) over the holding hours; Globex adds its first bar's
@@ -89,6 +91,30 @@ def decisions(root, win='EXPLORE'):
     df['r'] = df.pts / df.adr
     df['year'] = df.trade_date.dt.year
     return df
+
+
+FAMILIES = ('ALL', 'VALUE_FADE', 'GLOBEX_LEVEL', 'CONTINUATION_LEGACY', 'FAILED_SWEEP_REVERSAL', 'UNCLASSIFIED')
+
+
+def fire_decisions(family='ALL', win='RECENT'):
+    """setups_recent domain: one row per real fire (ACTIVE / SHADOW, cluster primary, hr-006 / 007) that FILLED on the LIVE band (cv-121),
+    blind fires excluded (their outcomes are NULL in the store anyway). y = dollars_LIVE per MNQ, already net of Sim1's $2 round trip."""
+    if family not in FAMILIES:
+        raise Unavailable(f'unknown setup family {family}')
+    f = tbl('fires')
+    f = f[(f.win == win) & f.is_cluster_primary.astype(bool) & ~f.blind.astype(bool) & f.filled_LIVE.fillna(False).astype(bool)
+          & f.dollars_LIVE.notna()]
+    if family != 'ALL':
+        f = f[f.bet_class == family]
+    t = pd.to_datetime(f.fired_at, format='ISO8601').dt.tz_localize(TZ, ambiguous='NaT', nonexistent='shift_forward')   # naive ET
+    dec = pd.DataFrame({'id': f.id.to_numpy(), 'trade_date': pd.to_datetime(f.session_date).to_numpy(), 'session': f.session.to_numpy(),
+                        'decision_utc': t.dt.tz_convert('UTC').to_numpy(), 'y': f.dollars_LIVE.astype(float).to_numpy(),
+                        'setup_type': f.setup_type.to_numpy(), 'after_confound': f.after_confound.astype(bool).to_numpy()})
+    dec = dec.dropna(subset=['decision_utc']).sort_values(['session', 'decision_utc', 'id']).reset_index(drop=True)
+    dec['decision_utc'] = pd.to_datetime(dec.decision_utc, utc=True)
+    dec['period'] = dec.trade_date.dt.strftime('%Y-%m')
+    dec['adr'] = np.nan
+    return dec
 
 
 def _asof(dec, src, t_col, v_col):
@@ -184,17 +210,55 @@ def bucketize(values, kind, dec):
     return out
 
 
-def build(root, fid, domain='market_explore'):
+def daily_reference(fid, root, kind_hint=None):
+    """The factor read once a day at 10:00 ET over every non-sealed store date (EXPLORE + RECENT): the yardstick setup fires are ranked
+    against, so a daily factor is judged at its own frequency (cv-028), not against the last few hundred fires."""
+    d = tbl('bars_1d')
+    d = d[(d.root == root) & d.win.isin(['EXPLORE', 'RECENT'])].sort_values('trade_date')
+    td = pd.to_datetime(d.trade_date)
+    grid = pd.DataFrame({'trade_date': td.to_numpy(), 'session': 'RTH',
+                         'decision_utc': (td.dt.tz_localize(TZ) + pd.Timedelta(hours=10)).dt.tz_convert('UTC').to_numpy(), 'adr': np.nan})
+    grid['decision_utc'] = pd.to_datetime(grid.decision_utc, utc=True)
+    v, kind = factor_values(fid, root, grid)
+    return grid.trade_date.to_numpy(), v.to_numpy(float), kind
+
+
+def bucketize_vs_reference(values, dec, ref_dates, ref_vals):
+    """Each row's value ranked against the reference readings dated strictly BEFORE its trade date (last 250, min 60) -> thirds."""
+    ok = ~np.isnan(ref_vals)
+    rd, rv = ref_dates[ok], ref_vals[ok]
+    pos = np.searchsorted(rd, dec.trade_date.to_numpy(), side='left')        # count of reference days before the row's date
+    v = values.to_numpy(float)
+    lab = np.full(len(v), None, dtype=object)
+    for i in range(len(v)):
+        if np.isnan(v[i]) or pos[i] < MIN_HIST:
+            continue
+        past = rv[max(0, pos[i] - ROLL_N):pos[i]]
+        pct = (past < v[i]).mean() + 0.5 * (past == v[i]).mean()
+        lab[i] = 'Low third' if pct < 1 / 3 else ('High third' if pct >= 2 / 3 else 'Middle third')
+    return pd.Series(lab, index=dec.index, dtype=object)
+
+
+def build(root, fid, domain='market_explore', family='ALL'):
     factors = FG.load_factors()
     if fid not in factors:
         raise Unavailable(f'unknown factor {fid}')
     f = factors[fid]
     if domain not in f['domains']:
         raise Unavailable(f'{fid} is not offered in the {domain} domain')
-    dec = decisions(root)
+    if domain == 'setups_recent':
+        dec = fire_decisions(family)                                     # fires are NQ (MNQ); market factors read NQ
+        root = 'NQ'
+    else:
+        dec = decisions(root)
+        dec['period'] = dec.year.astype(str)
     vals, kind = factor_values(fid, root, dec)
     if f['mask_from']:                                                   # blind factor: nothing on/after its stream start (fail-closed)
         vals = vals.where(dec.trade_date < pd.Timestamp(f['mask_from']))
-    dec['bucket'] = bucketize(vals, kind, dec)
+    if domain == 'setups_recent' and kind == 'numeric':
+        rd, rv, _ = daily_reference(fid, root)
+        dec['bucket'] = bucketize_vs_reference(vals, dec, rd, rv)
+    else:
+        dec['bucket'] = bucketize(vals, kind, dec)
     dec['factor_value'] = vals
     return dec, f, kind

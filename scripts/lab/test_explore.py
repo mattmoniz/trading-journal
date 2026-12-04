@@ -48,6 +48,7 @@ FG.mask(d5, f, 'trade_date', ['x']); assert d5.x.isna().tolist() == [False, True
 rng = np.random.default_rng(7); n = 1500
 syn = pd.DataFrame({'trade_date': pd.bdate_range('2016-01-01', periods=n), 'adr': 100.0, 'pts': rng.normal(0, 30, n)})
 syn['year'] = syn.trade_date.dt.year
+syn['period'] = syn.year.astype(str)
 lab = np.where(rng.random(n) < 1 / 3, 'Low third', np.where(rng.random(n) < 0.5, 'Middle third', 'High third'))
 syn['bucket'] = lab
 syn.loc[syn.bucket == 'High third', 'pts'] += 12.0            # planted: +0.12 R
@@ -68,4 +69,27 @@ for r in ('NQ', 'ES'):
     fw = pd.read_parquet(os.path.join(HERE, '..', '..', 'scratch', 'stat_model', 'htf_dir', 'forward', f'{r}_forward_log.parquet'), columns=['decision_ts'])
     assert lt[lt.root == r].decision_ts.max() < pd.to_datetime(fw.decision_ts, utc=True).min(), f'{r}: forward lean rows in the store'
 ok += 1
+# 8. setups domain: only real cluster-primary LIVE-filled fires, no blind fire, RECENT only; the blind lean mask holds on fires
+fd = E.fire_decisions('ALL')
+fs = E.tbl('fires').set_index('id').loc[fd.id]
+assert fs.is_cluster_primary.astype(bool).all() and not fs.blind.astype(bool).any() and (fs.win == 'RECENT').all(); ok += 1
+assert fs.filled_LIVE.astype(bool).all() and fs.origin_status.isin(['ACTIVE', 'SHADOW']).all(); ok += 1
+lv, _ = E.factor_values('daily_lean', 'NQ', fd)
+import factor_guard as FG2  # noqa: E402
+mf = FG2.load_factors()['daily_lean']['mask_from']
+dec_l, _, _ = E.build('NQ', 'daily_lean', 'setups_recent', 'ALL')
+assert dec_l.factor_value[dec_l.trade_date >= pd.Timestamp(mf)].isna().all(); ok += 1
+# 9. setups scoring on synthetic fires: a planted filter is found against random subsets; the confound halves are used
+fx = syn.assign(after_confound=np.arange(n) >= n // 2)
+hi = S.rule_stats(fx, 'High third', 1, {'cost_pts': 0.0, 'usd_per_point': 1.0, 'cost_usd': 0.0}, n_trials=50,
+                  halves=fx.after_confound.to_numpy(), halves_label=('before 10-12', 'after 10-12'), random_label='a random set of the same fires')
+assert hi['verdict'] == 'WORTH TESTING' and hi['halves_label'] == ['before 10-12', 'after 10-12'] and 'random set' in hi['why']; ok += 1
+# 10. reference ranking is past-only: a reference reading ON / AFTER a row's date never changes that row's label
+rdates = pd.bdate_range('2025-01-01', periods=300).to_numpy(); rvals = np.linspace(10, 40, 300)
+rows = pd.DataFrame({'trade_date': pd.to_datetime([rdates[100], rdates[200], rdates[299]])})
+vv = pd.Series([25.0, 25.0, 25.0], index=rows.index)
+l1 = E.bucketize_vs_reference(vv, rows, rdates, rvals.copy())
+rv2 = rvals.copy(); rv2[200:] = 0.0
+l2 = E.bucketize_vs_reference(vv, rows, rdates, rv2)
+assert l1.iloc[0] == l2.iloc[0] and l1.iloc[1] == l2.iloc[1] and l1.iloc[0] == 'High third'; ok += 1
 print(f'[test_explore] {ok} checks passed')
