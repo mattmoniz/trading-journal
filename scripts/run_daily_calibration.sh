@@ -164,6 +164,9 @@ timed_step daily /usr/bin/node --max-old-space-size=4096 scripts/swing10_forward
 timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs
 # Research board read-due check (2026-11-12, user 'How do I not lose sight of this?'): raises one OPEN_DECISION per board item whose read or first step is due; writes only OPEN_DECISION rows.
 timed_step daily /usr/bin/node scripts/research_board_due.mjs
+# Research Lab catalog (docs/RESEARCH_LAB_DESIGN_20261204.md P1): register rows + claims + looks + blind registry -> public/lab_catalog.json,
+# public/lab_blind_registry.json; copies text and claim fields, reads no outcome labels.
+timed_step daily /usr/bin/node scripts/lab/build_catalog.mjs
 timed_step daily /usr/bin/node scripts/derive_day_types.js
 
 # Day-type-conditioned IB_BEARISH/IB_BULLISH stop/target (2026-08-03,

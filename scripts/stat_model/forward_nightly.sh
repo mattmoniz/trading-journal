@@ -78,6 +78,8 @@ if [ -f "$SM/htf_dir/feature_list_frozen.json" ]; then
     [ -f "$SM/htf_dir/forward/model_${R}_${W}.txt" ] && timeout 3600 $PY scripts/stat_model/htf_forward.py --root $R | grep -E "DATA WARNING|^\{" | cut -c1-400 || echo "htf forward $R FAILED"
   done
 fi
+# 9a. Research Lab hub: latest daily-lean reading per root (predictions only, never outcomes) -> public/lab_today.json (docs/RESEARCH_LAB_DESIGN_20261204.md).
+timeout 300 $PY scripts/lab/today_readings.py | cut -c1-300 || echo "lab today readings FAILED"
 # 9b. Row 251 order-flow timing rules forward SHADOW scorer (docs/ORDERFLOW_TIMING_SHADOW_FORWARD_PREREG_20261202.md; NO ORDERS;
 #     counts-only summary scratch/edge_factory/forward/orderflow_forward_summary.json; P&L blind until the 2027-06-03 read).
 if [ -f "scripts/edge_factory/orderflow_timing_forward.py" ]; then

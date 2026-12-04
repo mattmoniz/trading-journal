@@ -89,3 +89,7 @@ scripts/ml_meta_labeling/artifacts/
 
 .env.bak.*
 public/learning_monitor.json
+# Research Lab nightly outputs (scripts/lab/build_catalog.mjs, scripts/lab/today_readings.py)
+public/lab_catalog.json
+public/lab_blind_registry.json
+public/lab_today.json

@@ -1,0 +1,5 @@
+{
+  "_why": "Research Lab Test Library: the few register rows whose status prose the chip rules in scripts/lib/registerStatus.mjs misread. Each entry names the row's real state and why. A status chip is a label, never a number (hr-019). Add a row here only after reading its LAST column.",
+  "129": { "chip": "LEANING", "why": "Market-state model: head 1 (activity) passed, the direction heads did not (heads 2 and 3 parked 11-17/18): it reads activity, not direction" },
+  "237": { "chip": "LEANING", "why": "Stat model v3: skill vs random passed as explore, but net of cost it lost; row 278 later closed the Globex money question as WEAK" }
+}

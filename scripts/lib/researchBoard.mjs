@@ -15,12 +15,15 @@ const ACRONYMS = ['ES', 'NQ', 'RTH', 'IB', 'VWAP', 'ETH', 'DIVR', 'ROC3', 'ROC10
 const RED_LIMIT = 40;
 
 // Register rows -> { row, title, status, text }: status = the last non-empty cell (the register's Status column), text = the whole row. Pure (takes the markdown) so it is unit-testable.
-export function parseRegister(md) {
+// { withSuffix: true } (Research Lab catalog, 12-04) also returns lettered rows such as 9a..9j with `id` = '9a' and `row` = 9; default unchanged.
+export function parseRegister(md, { withSuffix = false } = {}) {
   const out = [];
   for (const line of md.split('\n')) {
-    const m = line.match(/^\|\s*(\d+)\s*\|/); if (!m) continue;
+    const m = line.match(withSuffix ? /^\|\s*(\d+)([a-z]?)\s*\|/ : /^\|\s*(\d+)()\s*\|/); if (!m) continue;
     const cells = line.split('|').slice(1, -1).map((c) => c.trim()); const filled = cells.filter(Boolean);
-    out.push({ row: Number(m[1]), title: cells[1] || '', status: filled.length > 2 ? filled[filled.length - 1] : '', text: line });
+    const rec = { row: Number(m[1]), title: cells[1] || '', status: filled.length > 2 ? filled[filled.length - 1] : '', text: line };
+    if (withSuffix) { rec.id = `${m[1]}${m[2]}`; rec.cells = cells; }
+    out.push(rec);
   }
   return out;
 }

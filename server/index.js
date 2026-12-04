@@ -79,6 +79,7 @@ import antigravityEdgesRouter from './routes/antigravityEdges.js';
 import playbookRouter from './routes/playbook.js';
 import performanceAuditRouter from './routes/performanceAudit.js';
 import researchRouter from './routes/research.js';
+import labRouter from './routes/lab.js';
 import sierraChartRouter from './routes/sierraChart.js';
 import { startConnectionManager } from './services/sierraChart/connectionManager.js';
 import { startMlScoringService } from './services/mlScoringServiceManager.js';
@@ -468,6 +469,7 @@ app.use('/api', antigravityEdgesRouter);
 app.use('/api/playbook', playbookRouter);
 app.use('/api', performanceAuditRouter);
 app.use('/api', researchRouter);
+app.use('/api', labRouter);
 app.use('/api', sierraChartRouter);
 
 // Client-side error reporting — catches React render crashes via ErrorBoundary

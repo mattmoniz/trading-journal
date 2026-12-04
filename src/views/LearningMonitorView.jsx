@@ -24,6 +24,7 @@ import ExecLedgerSection from '../components/dashboard/ExecLedgerSection.jsx';
 import VirtualEvalSection from '../components/dashboard/VirtualEvalSection.jsx';
 import DayContextSection from '../components/dashboard/DayContextSection.jsx';
 import ResearchBoardSection from '../components/dashboard/ResearchBoardSection.jsx';
+import ResearchLab from '../components/lab/ResearchLab.jsx';
 import InfoBottomSheet from '../components/dashboard/InfoBottomSheet.jsx';
 import ParkedResearchSection, { PARKED_RESEARCH_ITEMS, renderParkedSheetBody } from '../components/dashboard/ParkedResearchSection.jsx';
 import { VacuumLiveSummaryCard, TellHealthSummaryCard, SimForwardSummaryCard } from '../components/dashboard/HealthSummaryCards.jsx';
@@ -423,7 +424,7 @@ export default function LearningMonitorView() {
       <div style={{ display: mainTab === 'health' ? 'block' : 'none' }}>
         <div style={segBarWrap}>
           <div style={{ display: 'flex', gap: 4, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(148, 163, 184, 0.22)', borderRadius: 11, padding: 4 }}>
-            {[['now', 'Now'], ['jobs', 'Jobs'], ['execution', 'Execution'], ['research', 'Research']].map(([k, lbl]) => (
+            {[['now', 'Now'], ['jobs', 'Jobs'], ['execution', 'Execution'], ['research', 'Research'], ['lab', 'Lab']].map(([k, lbl]) => (
               <button key={k} type="button" onClick={() => setHealthSub(k)} style={segBtnStyle(healthSub === k)}>
                 {lbl}
               </button>
@@ -527,6 +528,10 @@ export default function LearningMonitorView() {
           <div id="el-box"><ExecLedgerSection board={lm?.execLedger} /></div>
           <div id="ve-box"><VirtualEvalSection board={lm?.virtualEval} /></div>
           <div id="dc-box"><DayContextSection board={ms?.dayContext} next={ms?.nextSteps?.dayContext} /></div>
+        </div>
+
+        <div style={{ display: healthSub === 'lab' ? 'block' : 'none' }}>
+          <ResearchLab visible={mainTab === 'health' && healthSub === 'lab'} board={lm?.researchBoard} onOpenResearch={() => setHealthSub('research')} />
         </div>
 
         <div style={{ display: healthSub === 'research' ? 'block' : 'none' }}>
