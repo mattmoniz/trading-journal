@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-349 documents · 787 looks since 2026-10-25 · 1756 claims since 2026-10-25
+350 documents · 787 looks since 2026-10-25 · 1757 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1897,6 +1897,11 @@ Confirm the REVERSED regime switch on never-read data: fade busy + persistent CU
 
 ## RESEARCH_LAB_DESIGN_20261204
 Research Lab: a self-serve research dashboard (DESIGN v2, 2026-12-04, after Neon's critique J216)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## VX_LEAD_10Y_PREREG_20261204
+VIX futures as a lead for NQ, on 10 years: flow, volume surges, and who moves first
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
