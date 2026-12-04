@@ -82,3 +82,43 @@ S1 no trade sign at t moves when later bars change. S2 causal points = every 5-m
 285's labelled points are a subset. S3 eight random-flow GARCH histories: 0 false C passes (bound 2 of 8 at alpha 0.05), ride of the lean
 +0.008 (N 647), lean matched the break 51.2 percent (N 812). S4 planted (an hour of one-sided flow that does not move price, then a burst
 the same way): C found (p 0.002, AUC 0.695 -> 0.862), ride of the lean +0.611 (N 90, p 0.0001), lean matched the break 86.5 percent. 4/4.
+
+## 8. RESULT (look 852, 2026-12-04 18:10 ET; written 18:11): C NOT PASSED (powered), R NOT SHOWN
+
+Run note: started 18:04 once the msm nightly's heavy step had finished (its remaining steps hold under 1 GB; this runner's guard floor is
+above theirs). Points NQ: RTH 118,360 causal / 99,041 labelled on 2,209 days; Globex 360,406 / 339,497. Out of sample 2018..2025.
+
+**C: do the trades see the break coming 15-45 minutes ahead?**
+
+| | labelled points / days | base rate | AUC base -> + trade signs | 90% interval of the gain | daily log-loss gain d | p | Holm | eras 2018-19 / 2020-22 / 2023-25 | ES d |
+|---|---|---|---|---|---|---|---|---|---|
+| RTH | 85,129 / 1,899 | 5.4% | 0.6189 -> 0.6206 (+0.0018) | -0.0027, +0.0056 | +0.00049 | 0.061 | 0.24 | +0.0009 / -0.0003 / +0.0011 | +0.0002 |
+| Globex | 293,724 / 1,904 | 0.8% | 0.7259 -> 0.7234 (-0.0025) | -0.0047, -0.0003 | -0.00013 | 0.996 | 1.0 | all negative | -0.0001 |
+
+NOT PASSED in both parts, and powered: the whole interval of the AUC gain sits below the 0.010 bar. Each sign alone (NQ, AUC gain): the
+only one above +0.001 is `lam_rel` in RTH (+0.0039; last-fold coefficient +0.19 on NQ, +0.14 on ES): when each contract moves price more
+than usual for the time of day (a thin market), a break is slightly more likely. Real-looking on both markets, far too small to use, and
+absent overnight (-0.0015). One-sidedness, flow in size, trade size, trade-count acceleration, flow persistence and flow progress add
+nothing (|gain| <= 0.001).
+
+**R: ride the one-sided flow when the forecast is high.**
+
+| | N / days | ride | 90% interval | p | Holm | $/trade | eras | ES | control (two-sided flow) | flow minus control |
+|---|---|---|---|---|---|---|---|---|---|---|
+| RTH | 1,196 / 959 | +0.017 | -0.010, +0.044 | 0.156 | 0.34 | -$3.23 | +0.006 / +0.020 / +0.022 | +0.034 | -0.007, -$6.67 | +0.023 [-0.013, +0.060] |
+| Globex | 3,209 / 1,508 | +0.010 | -0.003, +0.022 | 0.112 | 0.34 | -$2.52 | +0.009 / +0.015 / +0.004 | -0.012 | +0.002, -$1.80 | +0.008 [-0.011, +0.026] |
+
+NOT SHOWN (MDE 0.041 / 0.019 ride). By side: RTH sellers lean -> short +0.065 (N 692, -$2.93), buyers lean -> long -0.050 (N 504,
+-$3.63); Globex +0.028 (N 1,380) / -0.004 (N 1,829). The cases where price had NOT yet gone the flow's way are few (RTH 91, +$1.43;
+Globex 264, +0.045, +$5.10). The flow lean read 15 minutes before a wake-up trigger matched the break 51.3% of the time in RTH (N 1,198,
+90% 49.0-53.7) and 50.9% overnight (N 493): a coin. In the most one-sided third it was 55.5% (N 400) and 58.2% (N 165): a hint only
+(pooled cut, no test); row 291's T2 asks that question properly with graded pushes.
+
+**Reading.** With row 285 C, a break 15-45 minutes ahead is not visible in minute bars or in trade-level flow beyond "how active is it
+and what time is it". The one faint trade-level sign is thinness (higher price impact per contract), US session only. Riding the flow at
+high-forecast moments is slightly positive in every era but pays less than costs. For the third time today the only side with any life
+is SELLING in the US session (rows 286, 288 and here): sell flow tends to continue, buy flow does not.
+
+Status: C PARKED as a powered miss (no retire on this look, section 6). R PARKED with its MDE. Next per section 6: rows 290 / 291 (the
+user's ease-by-side and scorecard ideas, already frozen and running), then slower build-up (hours / days) and the order book.
+
