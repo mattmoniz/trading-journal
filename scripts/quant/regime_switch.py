@@ -84,11 +84,11 @@ def session_r5(C, K, i, upto=None):
     return r[ok]
 
 
-def load_events(root, with_pred=True):
+def load_events(root, with_pred=True, upto=STAGE[1]):
     P = pd.read_parquet(os.path.join(SM, 'v3', f't5a_preds_{root}.parquet'), columns=['eid', 'trade_date', 'session', 'pred_model'])
     P['trade_date'] = pd.to_datetime(P['trade_date'])
     P = P[~((P.trade_date >= SEALED[0]) & (P.trade_date <= SEALED[1]))]
-    P = P[P.trade_date <= pd.Timestamp(STAGE[1])].copy()                  # 2026-06-15.. stays unread (confirmation material)
+    P = P[P.trade_date <= pd.Timestamp(upto)].copy()                       # default STAGE end: 2026-06-15.. unread (row 277 confirm passes upto)
     assert not ((P.trade_date >= SEALED[0]) & (P.trade_date <= SEALED[1])).any()
     Ev = pd.read_parquet(os.path.join(SM, f'events_{root}.parquet'), columns=['decision_ts', 'cusum_side', 'adr20', 'contract'])
     for c in ('decision_ts', 'cusum_side', 'adr20', 'contract'):
@@ -115,6 +115,14 @@ def build(root, counts_only=False):
     rth = (P['mod'] >= 9 * 60 + 30) & (P['mod'] < 16 * 60)
     P = P[rth].reset_index(drop=True)
     a = (P.et_date.min() - pd.Timedelta(days=15)).strftime('%Y-%m-%d'); b = STAGE[1]
+    P = vr_prices(P, root, a, b)
+    return finish(P, counts_only, root)
+
+
+def vr_prices(P, root, a, b):
+    """VR(6) reading and entry / exit prices for each RTH event of P, from the minute grid loaded for [a - 15 d, b] (shared with
+    regime_confirm.py, which calls it once per side of the sealed year)."""
+    P = P.copy()
     dates, pos, C, K = minute_grid(root, a, b)
     # completed-session r5 cache (rows with RTH bars only)
     has_rth = np.isfinite(C[:, RTH_MARKS]).sum(axis=1) >= 40
@@ -132,6 +140,12 @@ def build(root, counts_only=False):
         good = bool(np.isfinite(p0) and np.isfinite(p1) and K[i, m0] == K[i, m1])
         ent.append(p0); ext.append(p1); ok.append(good)
     P['vr'] = vr; P['px_in'] = ent; P['px_out'] = ext; P['eligible'] = ok
+    return P
+
+
+def finish(P, counts_only, root, window=STAGE):
+    """Rolling references (time order over all rows of P), E / P flags, the switch s, d, and the in-stage mask for `window`."""
+    P = P.sort_values('decision_ts', kind='stable').reset_index(drop=True)
     order = np.arange(len(P))
     P['E_ref'] = rolling_ref(P.pred_model, P.bucket, order)
     P['P_ref'] = rolling_ref(P.vr, P.bucket, order)
@@ -139,7 +153,7 @@ def build(root, counts_only=False):
     P['P_hi'] = np.where(P.P_ref.notna() & P.vr.notna(), P.vr > P.P_ref, np.nan)
     P['s'] = np.where((P.E_hi == 1) & (P.P_hi == 1), 1, np.where((P.E_hi == 0) & (P.P_hi == 0), -1, 0)).astype(int)
     P['d'] = P.cusum_side.astype(int)
-    P['in_stage'] = (P.trade_date >= pd.Timestamp(STAGE[0])) & (P.trade_date <= pd.Timestamp(STAGE[1])) \
+    P['in_stage'] = (P.trade_date >= pd.Timestamp(window[0])) & (P.trade_date <= pd.Timestamp(window[1])) \
         & (P['mod'] >= DEC0) & (P['mod'] < DEC1) & P.eligible & P.adr20.notna() & (P.adr20 > 0)
     if counts_only:
         return P

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-340 documents · 776 looks since 2026-10-25 · 1746 claims since 2026-10-25
+341 documents · 776 looks since 2026-10-25 · 1746 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (34 trading days, 2026-10-25..2026-12-03). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$30.79/day, day-blocked 95% CI [-$374.28, +$316.55], halves +$135.68 / -
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (35 trading days, 2026-10-25..2026-12-04). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$37.75/day, day-blocked 95% CI [-$312.58, +$382.44], halves +$135.68 / -
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1856,6 +1856,11 @@ Volatility-managed long ES: hold less when recent volatility is high (size DOWN 
 - Looks (2): #830 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03); #831 volmanaged_long_20261203 (EXPLORE, 1 tests, 2026-12-03)
 - Claims (1):
   - `volmanaged_long_20261203` [preregistered / NOT_SHOWN]: Volatility-managed long ES (e = min(1, (252-session median of 20-day sd / 20-day sd)^2), size down only) does NOT beat buy-and-hold on Sharpe (pooled looks 830 + 831, 3,645 days 2010-09..2016-09 + 2017-03..2025-05): managed 0.81 v
+
+## REGIME_CONFIRM_PREREG_20261204
+Confirm the REVERSED regime switch on never-read data: fade busy + persistent CUSUM moves, follow quiet + choppy ones (RTH, MNQ, PROP). Prer
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
