@@ -67,6 +67,7 @@ Verified in code on 2026-11-27 unless marked (doc).
 | Tell bar-speed skip | tell fires on a fast, speeding-up 500V bar | SHADOW tag from 2026-11-27 (row 190) |
 | High VIX1D/VIX stand-down (B5) | every new non-exempt fire on sessions after a top-third VIX1D/VIX close (same flag as the live ODTE stand-down) | CHALLENGER (slow slot B5) scored forward from 2026-11-27; replay +$3,932 vs B0 but CI80 [-1,975, +9,683] crosses zero (claim b0_loses_on_high_vix1d_vix_days_replay) |
 | C2 mechanics skip | fades when participation / 30-min velocity is >0.5 sigma below norm | QUEUED in the tournament |
+| Falling-knife skip (row 282) | any fire right after a fast 15-min move AGAINST it (top 10% of the prior 20 sessions, same session part) | REGISTERED 2026-12-04 (docs/FALLING_KNIFE_PREREG_20261204.md): history look pending, forward counts from 12-07; no live code. Near-opposite of C2 (fast vs slow); overlap with the level lock reported at the read |
 | Engine B-ML v2 day switch | ML version of the day switch | SHADOW forward logging from 2026-11-27 (J132) |
 
 ## Known interactions (add every new one here)
