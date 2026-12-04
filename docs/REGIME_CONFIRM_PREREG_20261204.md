@@ -65,3 +65,22 @@ domain look count).
 ## 8. Change log
 - 08:40 ET: FROZEN on the user's "Test it" after the 8/8 selftest (one fix: the selftest's own VR-lookback check counted sessions by
   event dates; it now counts RTH sessions as vr_prices does) and the outcome-blind counts. No outcome of the window read before the freeze.
+
+## 9. Result (post-freeze; nothing above was changed)
+- Look 835 (08:40; `scratch/quant/regconfirm/confirm.json`): **NOT SHOWN** (gates 1 and 2 failed; gate 3 passed). Sealed year not spent.
+- NQ, 1,071 traded events on 91 days: day-mean x **+0.0058 ADR20 net** (gross +0.0076; t 0.61; 90% CI -0.010..+0.021; bootstrap p 0.30),
+  52% of days positive; rotation placebo: real +0.0056 vs median -0.0015, p 0.21. Fade side (both high) +0.0072, follow side (both low)
+  +0.0039: both sides the expected sign. Cost only 0.0017 ADR20 (ADR ~631). +$9.76 per traded MNQ event. By month: Jun -0.019 (7 days),
+  Jul +0.022, Aug -0.036, Sep +0.014, Oct +0.014, Nov +0.030.
+- ES (replication, gross): +0.0020 (gate 3 passed, barely); net -0.0063 (MES cost 0.0079 ADR20); -$5.98 per event.
+- Cells (with-the-move, gross, NQ): E-high/P-high -0.0089 (moves REVERSED again, as in row 276), E-low/P-low +0.0056 (continued again);
+  E-high/P-low +0.0176, E-low/P-high +0.0094. ES: E-high/P-high +0.0005, E-low/P-low -0.0112 (ES did NOT repeat row 276's pattern).
+- PROP form (reported): 167 MNQ trades, +$34.20 per trade, +$5,712 total, 53% winners; MES 178 trades -$10.03. One position at a time on
+  a noisy 6 months: not evidence on its own.
+- Audit (Claude): day mean re-read from the saved events (identical); entry / exit / x / $ of 2 random traded events (2026-11-06 09:46,
+  2026-10-22 09:59) equal the raw bars; a third draw in June correctly hit the sealed-year guard of F2.load_minutes (bars before 06-15 never
+  load). Deflated Sharpe ~0.75 (n 1; the domain group has one family).
+- Plain terms: in NQ the reversed rule made about what row 276's hint said it would (+0.0076 vs +0.008 gross, ~$10 a trade), and the
+  busy-and-persistent cell reversed again; but six months is far too little to tell that from luck (power was 0.20), and ES did not repeat
+  the pattern. A WEAK null, not a refutation. Per section 6: closed unless the user revives it; the honest ways to learn more are the sealed
+  year as an independent prereg (spendSealedLook, ~1 in 3 power at this size, estimate) or a forward SHADOW log (free, slow).
