@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-343 documents · 779 looks since 2026-10-25 · 1749 claims since 2026-10-25
+344 documents · 779 looks since 2026-10-25 · 1749 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1874,6 +1874,11 @@ Confirm the REVERSED regime switch on never-read data: fade busy + persistent CU
 - Looks (1): #835 regime_confirm_20261204 (EXPLORE, 1 tests, 2026-12-04)
 - Claims (1):
   - `regime_confirm_20261204` [preregistered / NOT_SHOWN]: Reversed regime switch NOT SHOWN on 2026-06-15..11-30 (look 835; never read for this question; sealed year unspent): at the stat model's RTH CUSUM events (09:35-13:59), FADING the move when the T5A 2h size forecast AND VR(6) persi
+
+## RESEARCH_LAB_DESIGN_20261204
+Research Lab: a self-serve research dashboard (DESIGN v2, 2026-12-04, after Neon's critique J216)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.

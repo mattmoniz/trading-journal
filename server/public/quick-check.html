@@ -586,9 +586,11 @@
         <button type="button" class="seg-btn" data-hsub="jobs" onclick="setHealthSubTab('jobs')">Jobs</button>
         <button type="button" class="seg-btn" data-hsub="execution" onclick="setHealthSubTab('execution')">Execution</button>
         <button type="button" class="seg-btn" data-hsub="research" onclick="setHealthSubTab('research')">Research</button>
+        <button type="button" class="seg-btn" data-hsub="lab" onclick="setHealthSubTab('lab')">Lab</button>
       </div>
     </div>
     <div id="monitor-body"><div class="loading">loading…</div></div>
+    <div id="health-sub-lab" style="display:none"></div>
   </div>
 
   <!-- Tell tab (2026-10-28): the live node-ladder tell detector, Stage 1 = WATCH ONLY (no orders). Fed by GET /api/setups/amt-tell (server/services/amtTellSummary.js), written by the sidecar
@@ -1018,7 +1020,7 @@ let modelsRangeLabel = '';
 let modelsLoadedOnce = false;
 let modelsRequestSeq = 0;
 let modelsSubTab = 'now';   // 'now' | 'tournament' | 'fires' | 'history' (in-memory only, cv-049)
-let healthSubTab = 'now';   // 'now' | 'jobs' | 'execution' | 'research' (in-memory only, cv-049)
+let healthSubTab = 'now';   // 'now' | 'jobs' | 'execution' | 'research' | 'lab' (in-memory only, cv-049)
 let monitorSummaryErr = null;
 const monInfoRegistry = new Map();
 
@@ -5709,13 +5711,110 @@ function setModelsSubTab(sub, skipDraw) {
   }
 }
 
+// ---- Research Lab, phone (P1, docs/RESEARCH_LAB_DESIGN_20261204.md v2): today's daily lean + the searchable Test Library. Own container
+// (#health-sub-lab, outside #monitor-body) so the 60 s monitor refresh never wipes the search. Data: /api/lab/today, /api/lab/catalog,
+// /api/lab/catalog/:id (server/routes/lab.js, tunnel allowlist hr-058). No-store fetches (cv-048); filters in memory only (cv-049).
+const LAB_CHIPS = { CONFIRMED: ['Confirmed', '#22c55e'], FORWARD: ['Forward test', '#3b82f6'], LEANING: ['Leaning', '#f59e0b'], OPEN: ['Open', '#cbd5e1'], PARKED: ['Parked', '#8b5cf6'], NOT_SHOWN: ['Not shown', '#ef4444'], RETIRED: ['Retired', '#94a3b8'] };
+const labState = { cat: null, catErr: null, catAt: 0, today: null, todayErr: null, todayAt: 0, q: '', chip: 'ALL', limit: 25, open: null, detail: {}, loading: false };
+async function labFetch(path) {
+  const r = await fetch(path, { cache: 'no-store' });
+  if (r.status === 404) throw new Error('Lab API not live yet (needs a server restart)');
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+async function labLoad(force) {
+  const now = Date.now(), jobs = [];
+  if (force || !labState.cat || now - labState.catAt > 15 * 60000) {
+    labState.catAt = now;
+    jobs.push(labFetch('/api/lab/catalog').then(j => { labState.cat = j; labState.catErr = null; }).catch(e => { labState.catErr = e.message; }));
+  }
+  if (force || !labState.today || now - labState.todayAt > 2 * 60000) {
+    labState.todayAt = now;
+    jobs.push(labFetch('/api/lab/today').then(j => { labState.today = j; labState.todayErr = null; }).catch(e => { labState.todayErr = e.message; }));
+  }
+  if (!jobs.length) return labRender();
+  labState.loading = true; labRender();
+  await Promise.all(jobs);
+  labState.loading = false; labRender();
+}
+function labMatches(r) {
+  if (labState.chip === 'BLIND' ? !(r.blind && r.blind.length) : (labState.chip !== 'ALL' && r.chip !== labState.chip)) return false;
+  const q = labState.q.trim().toLowerCase();
+  if (!q) return true;
+  const hay = (r.id + ' ' + r.title + ' ' + (r.question || '') + ' ' + r.status + ' ' + (r.topics || []).join(' ')).toLowerCase();
+  return q.split(/\s+/).every(w => hay.includes(w));
+}
+function labSetQ(v) { labState.q = v; labState.limit = 25; labRender(true); }
+function labSetChip(c) { labState.chip = c; labState.limit = 25; labRender(); }
+function labMore() { labState.limit += 25; labRender(); }
+async function labOpen(id) {
+  labState.open = labState.open === id ? null : id; labRender();
+  if (labState.open && !labState.detail[id]) {
+    try { labState.detail[id] = (await labFetch('/api/lab/catalog/' + encodeURIComponent(id))).row; } catch (e) { labState.detail[id] = { error: e.message }; }
+    labRender();
+  }
+}
+function labSection(label, text) {
+  return text ? '<div style="margin-top:8px"><div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase">' + monEsc(label) + '</div><div style="font-size:13px;line-height:1.5;color:#cbd5e1;word-break:break-word">' + monEsc(text) + '</div></div>' : '';
+}
+function labDetailHtml(d) {
+  if (!d) return '<div class="mon-kpi-sub">Loading…</div>';
+  if (d.error) return '<div style="color:#ef4444;font-size:13px">Card failed to load (' + monEsc(d.error) + ')</div>';
+  let h = '';
+  if (d.chipWhy) h += '<div style="font-size:12.5px;color:#f59e0b">Status label set by hand: ' + monEsc(d.chipWhy) + '</div>';
+  if (d.blind && d.blind.length) h += '<div style="font-size:12.5px;color:#60a5fa">Blind forward stream: counts only until its read. ' + monEsc(d.blind.map(b => b.label).join('; ')) + '</div>';
+  h += labSection('Status (register, last column)', d.status) + labSection('What the evidence says', d.evidence) + labSection('Cheapest next test', d.next) + labSection('Retire if', d.retireIf);
+  if (d.claims && d.claims.length) h += labSection('Recorded claims', d.claims.map(c => c.slug + ' [' + (c.status || '?') + (c.sourceDate ? ' · ' + c.sourceDate : '') + ']' + (!c.hidden && c.n != null ? ' N ' + c.n : '') + (!c.hidden && c.evPerTrade != null ? ' · EV ' + Number(c.evPerTrade).toFixed(2) : '') + ': ' + c.text).join('\n\n'));
+  if (d.looks && d.looks.length) h += labSection('Ledger looks', d.looks.map(l => '#' + l.id + ' ' + (l.date || '')).join(' · '));
+  return '<div style="background:rgba(11,17,32,0.48);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:8px 10px;margin-top:6px;white-space:pre-wrap">' + h + '</div>';
+}
+function labRender(keepFocus) {
+  const el = $('health-sub-lab');
+  if (!el) return;
+  const hadFocus = keepFocus && document.activeElement && document.activeElement.id === 'lab-q';
+  const caret = hadFocus ? document.activeElement.selectionStart : null;
+  const T = labState.today, leans = (T && T.dailyLean) || [];
+  let todayHtml = labState.todayErr ? '<div style="color:#ef4444;font-size:13px">' + monEsc(labState.todayErr) + '</div>' : '';
+  todayHtml += '<div class="mon-kpis">' + leans.map(l => monKpi(l.root + ' daily lean', l.status === 'OK' ? (l.side === 'UP' ? 'Up' : l.side === 'DOWN' ? 'Down' : 'None') : 'n/a',
+    l.status === 'OK' ? 'Stronger than ' + (l.strengthPct == null ? '--' : l.strengthPct) + '% of the last ' + l.refBlocks + ' · block ' + monEsc(String(l.asOf || '').slice(5, 16).replace('T', ' ')) + ' UTC' : '',
+    l.side === 'UP' ? '#22c55e' : l.side === 'DOWN' ? '#ef4444' : null)).join('') + '</div>'
+    + '<div class="mon-kpi-sub" style="margin-top:6px">Direction skill confirmed on never-scored 2013-19 data (row 279); money not proven. Size readings are in the top bar.</div>';
+  const C = labState.cat, rows = (C && C.rows) || [];
+  const chips = (C && C.summary && C.summary.chips) || {};
+  const shown = rows.filter(labMatches).sort((a, b) => b.row - a.row || String(b.id).localeCompare(String(a.id)));
+  const chipBtns = ['ALL', 'CONFIRMED', 'FORWARD', 'LEANING', 'OPEN', 'PARKED', 'NOT_SHOWN', 'RETIRED', 'BLIND'].map(k => {
+    const on = labState.chip === k, lab = k === 'ALL' ? 'All' : k === 'BLIND' ? 'Blind' : LAB_CHIPS[k][0], col = k === 'ALL' || k === 'BLIND' ? '#60a5fa' : LAB_CHIPS[k][1];
+    const n = k === 'ALL' ? rows.length : k === 'BLIND' ? (C && C.summary ? C.summary.blindRows : null) : chips[k];
+    return '<button type="button" onclick="labSetChip(\'' + k + '\')" style="min-height:34px;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;cursor:pointer;color:' + (on ? 'var(--text)' : col) + ';background:' + (on ? col + '33' : 'transparent') + ';border:1px solid ' + col + (on ? 'aa' : '55') + '">' + lab + (n != null ? ' (' + n + ')' : '') + '</button>';
+  }).join('');
+  const list = shown.slice(0, labState.limit).map(r => {
+    const m = LAB_CHIPS[r.chip] || LAB_CHIPS.OPEN, open = labState.open === r.id;
+    return '<div style="border-top:1px solid rgba(148,163,184,0.12);padding:8px 0">'
+      + '<div role="button" tabindex="0" onclick="labOpen(\'' + monEsc(r.id) + '\')" style="cursor:pointer">'
+      + '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:6px">' + monPill(m[0], m[1]) + (r.lead ? monPill('lead', '#f59e0b') : '') + (r.blind && r.blind.length ? monPill('blind', '#60a5fa') : '')
+      + '<span style="font-size:13.5px;font-weight:600">' + monEsc(r.title) + '</span><span style="font-size:11.5px;color:var(--muted)">#' + monEsc(r.id) + (r.dates && r.dates.first ? ' · ' + monEsc(r.dates.first) : '') + '</span></div>'
+      + (r.question ? '<div style="font-size:13px;color:#cbd5e1;font-style:italic;margin-top:3px">&ldquo;' + monEsc(r.question) + '&rdquo;</div>' : '')
+      + '<div class="mon-kpi-sub" style="margin-top:3px">' + monEsc(r.status) + '</div></div>'
+      + (open ? labDetailHtml(labState.detail[r.id]) : '') + '</div>';
+  }).join('');
+  const more = shown.length > labState.limit ? '<button type="button" class="mon-showall" onclick="labMore()">Show ' + Math.min(25, shown.length - labState.limit) + ' more</button>' : '';
+  const libHtml = (labState.catErr ? '<div style="color:#ef4444;font-size:13px">' + monEsc(labState.catErr) + '</div>' : '')
+    + '<input id="lab-q" type="search" value="' + monEsc(labState.q) + '" oninput="labSetQ(this.value)" placeholder="Search: vix globex, daily lean, 279" aria-label="Search the test library" style="width:100%;box-sizing:border-box;min-height:40px;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.85);color:var(--text)">'
+    + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + chipBtns + '</div>'
+    + '<div class="mon-kpi-sub">' + shown.length + ' match' + (shown.length === 1 ? '' : 'es') + '. Tap a test for its full record. Numbers only from recorded claims.</div>' + list + more;
+  el.innerHTML = monBox('lab-today-box', 'Today: what the models say', todayHtml, { status: labState.loading ? 'loading…' : '' })
+    + monBox('lab-lib-box', 'Test Library', libHtml, { status: C ? rows.length + ' tests' : (labState.loading ? 'loading…' : '') });
+  if (hadFocus) { const q = $('lab-q'); if (q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* search inputs may refuse */ } } }
+}
+
 function setHealthSubTab(sub, skipDraw) {
-  healthSubTab = ['now', 'jobs', 'execution', 'research'].includes(sub) ? sub : 'now';
+  healthSubTab = ['now', 'jobs', 'execution', 'research', 'lab'].includes(sub) ? sub : 'now';
   document.querySelectorAll('#health-seg-bar .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.hsub === healthSubTab));
-  ['now', 'jobs', 'execution', 'research'].forEach(k => {
+  ['now', 'jobs', 'execution', 'research', 'lab'].forEach(k => {
     const p = $('health-sub-' + k);
     if (p) p.style.display = healthSubTab === k ? '' : 'none';
   });
+  if (healthSubTab === 'lab' && !skipDraw) labLoad(false);
 }
 
 function renderModelsErrorBanner() {

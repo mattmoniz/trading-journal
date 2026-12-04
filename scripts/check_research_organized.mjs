@@ -51,6 +51,8 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'ovnlock-box': 'ovnLockForward (J140 compact card on Models -> History; its (i) sheet holds the frozen J138 rule and the row 207 next-step tree from scripts/lib/ovnLockForwardSummary.mjs)',
   'es-box': 'edgeSearch (the card renders its own Next read dates + next-step tree from the edgeSearch payload, scripts/mining/refresh_monitor.mjs + scripts/mining/registry.mjs; docs/CANDIDATE_QUEUE.md holds the stage rules)',
   'lw-box': 'leadsWatch (each lead renders its own Next line + register row from the leadsWatch payload, scripts/lib/leadsWatch.mjs; counts only until each pre-registered read)',
+  'lab-today-box': 'not a monitor: the Research Lab readout of live model readings (daily lean rows 238 / 279); its tests and next steps live in those register rows',
+  'lab-lib-box': 'not a monitor: the Research Lab Test Library, a searchable view of the register itself; each card shows its own row\'s next test and retire rule',
   'dc-levels': 'details of dc-box', 'oa-nights': 'details of oa-box', 'tell-alarms': 'Tell tab: integrity alarms, an alert not a test', 'tell-status': 'Tell tab: detector status, not a test',
 };
 const page = await read('server/public/quick-check.html');
