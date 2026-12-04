@@ -60,3 +60,41 @@ tick files; correlation of their changes at lags -30..+30 seconds, by era.
 S1 the regression and its day-block bootstrap recover a planted coefficient (0.020 -> 0.0212) and give ~0 on a null. S2 a planted VX
 volume surge fires exactly once. S3 no reading at t moves when later bars change. S4 the outcome is the close exactly 30 minutes later,
 never across a session end. 4/4.
+
+## 6. RESULT (look 847, 2026-12-04 17:02 ET; written 17:04): no lead; NQ moves first
+
+Counts NQ: V1 points RTH 49,540 on 2,197 days, Globex 113,640 on 2,199; VX volume surges RTH 1,762 (controls 624), Globex 5,091
+(1,964). 62 percent of NQ minutes had a VX print.
+
+| test | effect | 90% interval | p (two-sided) | Holm | eras 2016-19 / 2020-22 / 2023-25 | ES | MDE | floor |
+|---|---|---|---|---|---|---|---|---|
+| V1 RTH flow -> NQ next 30 min (ADR20 per SD) | +0.0009 | -0.0001, +0.0018 | 0.151 | 0.45 | +0.0015 / -0.0005 / +0.0013 | +0.0002 | 0.0017 | 0.005 |
+| V1 Globex flow | +0.0004 | +0.00004, +0.0007 | 0.063 | 0.25 | +0.0006 / +0.0001 / +0.0005 | +0.0005 | 0.0005 | 0.005 |
+| V2 RTH ride after a VX volume surge | +0.008 | -0.023, +0.039 | 0.677 | 0.68 | +0.014 / -0.004 / +0.011 | +0.034 | 0.053 | 0.05 |
+| V2 Globex ride after a VX volume surge | +0.007 | -0.002, +0.016 | 0.173 | 0.45 | +0.005 / +0.010 / +0.008 | +0.013 | 0.015 | 0.05 |
+
+**V1 flow: NOT SHOWN, and powered.** The largest coefficient is +0.0009 ADR20 per SD (about a third of an NQ point), a sixth of the
+floor, with MDE 0.0017 / 0.0005. The Globex coefficient is the same sign in every era and on ES, but at +0.0004 (about a tenth of a
+point per SD) it is 14 times below the floor: nothing to trade. This is the second null after row 158, both well inside 0.015 ADR20:
+by section 4 and co-025, **VIX futures aggressor flow as an NQ direction lead is RETIRED** (only the user revives it).
+
+**V2 volume surge: NOT SHOWN, and the control shares it.** Riding NQ's own direction after a VX volume surge: +0.008 / +0.007 ride,
+-$2.63 / -$1.70 per MNQ trade after costs. The same ride after an NQ-only surge (no VX surge): +0.014 / +0.023. Surge minus control
+-0.006 [-0.069, +0.056] RTH, -0.015 [-0.040, +0.009] Globex: a VX volume surge says nothing about continuation or turn beyond what
+NQ's own volume already says. By VX direction (no p): VX rising +0.020 / +0.018, VX flat or falling -0.006 / 0.000. Parked.
+
+**D who moves first (222 RTH sessions, 5-second steps): NQ, in every era.** Correlation of VX and NQ price changes:
+
+| era (sessions) | NQ first by 15 s | by 10 s | by 5 s | same 5 s | VX first by 5 s | by 10 s | by 15 s |
+|---|---|---|---|---|---|---|---|
+| 2016-19 (83) | -0.017 | -0.024 | -0.062 | -0.177 | -0.006 | +0.001 | -0.002 |
+| 2020-22 (77) | -0.012 | -0.031 | -0.106 | -0.304 | -0.002 | -0.004 | -0.002 |
+| 2023-25 (62) | -0.009 | -0.022 | -0.057 | -0.178 | -0.001 | -0.003 | +0.002 |
+
+VX-first lags are zero to three decimals; NQ-first lags carry the link for 5 to 15 seconds. Caveat: VX trades far less often than NQ,
+and a last-trade price of a thin market lags by construction, so the SIZE of the NQ lead is overstated; the absence of any VX lead is
+not affected by that. By section 4: **VIX futures are closed as a timing input for NQ** and stay a day-level input (VIX1D / VIX, row
+163). The 12-03 evening (7x volume after NQ had already fallen) was the usual order of events, not an exception.
+
+Still open (user action, section 4): VIX index and VIX1D at tick level need Sierra to record both first.
+
