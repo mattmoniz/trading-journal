@@ -1,8 +1,8 @@
-# Research index (generated 2026-12-03 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-12-04 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-337 documents · 773 looks since 2026-10-25 · 1743 claims since 2026-10-25
+338 documents · 774 looks since 2026-10-25 · 1744 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1795,6 +1795,12 @@ F3 VIX futures basis (carry): short / long 1 VXM by the daily roll. Prereg FROZE
 - Looks (1): #819 f3_vx_carry_20261203 (EXPLORE, 1 tests, 2026-12-03)
 - Claims (1):
   - `f3_vx_carry_20261203` [checked / NOT_SHOWN]: F3 VX basis carry (row 265, Simon & Campasano 2014 rule): short 1 VXM when (F - VIX)/bdays > +0.10, long when < -0.10, 1-day execution lag. Modern 2016-09..2025-05-16 (look 819): net -$1.76 per VXM-day (annual Sharpe -0.32, boot p
+
+## FLOW_CALENDAR_PREREG_20261203
+Flow calendar: month-end rebalancing (R) and option-expiration week (X), ES 1 MES. Prereg FROZEN (2026-12-03 19:03 ET)
+- Looks (1): #832 flow_calendar_20261203 (EXPLORE, 2 tests, 2026-12-03)
+- Claims (1):
+  - `flow_calendar_20261203` [preregistered / NOT_SHOWN]: Month-end rebalancing (Harvey-Mazzoleni-Melone 2025 Calendar signal: last 5 NYSE sessions short ES when a 60/40 portfolio drifted stock-overweight, reversal day) and option-expiration week (long expiry week, short the next) do NOT
 
 ## FORECAST_VS_IMPLIED_PREREG_20261203
 Does our size information beat what the options market already prices for the next day? Pre-registration (row 260)

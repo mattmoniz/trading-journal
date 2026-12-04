@@ -83,3 +83,24 @@ Sharpe at n_trials 1 and the nq_es_10y_2016_2025 domain look count.
 - 19:03 ET: FROZEN on the user's "Yea lets try them" after the 10/10 selftest (two fixes before freeze: the selftest's own signal case put
   the +10% on the reset day; the placebo was vectorized, same law) and the outcome-blind counts. No return of any window read before the
   freeze. The vault needs the user's separate go.
+
+## 10. Result (post-freeze; nothing above was changed)
+- Modern (look 832, 19:04; `scratch/quant/flowcal/modern.json`): **BOTH TESTS STOP AT THEIR FLOOR: NOT SHOWN, vaults closed, sealed year
+  not spent.**
+- R (month-end rebalancing), ES 103 windows: mean x +0.013 (bootstrap p 0.45; 90% CI -0.17..+0.21), $9 per MES window, 44% of windows up;
+  placebo p 0.24. Short in 66% of months. Last-week part +0.024, reversal-day part +0.024. 2016-19 -0.13, 2020-25 +0.10. The paper's own
+  form (sign x (ES - ZN) return, raw): +0.04% per window, t 0.15. NQ -0.03.
+- X (expiration week), ES 103 scored windows: mean x -0.10 (p 0.83), -$115 per window; long expiry-week part +0.02, short next-week part
+  -0.10 (the week after expiry ROSE, the opposite of the paper). NQ -0.10.
+- Audit (Claude, after the look, same data): the signal equals a closed-form re-derivation (max difference 7e-16). The paper's own
+  regression (next-day ES-minus-ZN return on signal x last-week dummy, HC1) on our data: 2016-09..2023-03 (inside the paper's sample)
+  coefficient -0.008, t -0.05 (paper 1997-2023: -0.30, t ~ -3.8); 2023-03..2025-05 (after it) +0.19, t 0.97 (wrong sign). The paper's
+  effect is not in 2016-2025 ES / ZN futures; its full-sample result must come from earlier years. Univariate (no momentum / Threshold
+  controls), so attenuation by the omitted momentum control is possible, but the traded rule is the paper's own univariate Calendar leg.
+- Disclosed: X's first window (2016-09, entry on the panel's first day) and some placebo anchors near the stage start have no sigma20
+  (NaN x); F2.summ drops the NaN window (103 of 104 scored) and the X placebo p (0.43) is biased toward passing by the NaN draws. Neither
+  can change the verdict (both floors fail on the bootstrap).
+- Not tested: the paper's Threshold signal (intra-month, any day, stronger in their Table 1: -0.41). A separate rule; it would need its own
+  prereg.
+- Plain terms: month-end pension rebalancing did not move ES in a way a trader could use in 2016-2025 (the test could see the published
+  size almost surely), and the expiration-week pattern ran backwards. PARKED.
