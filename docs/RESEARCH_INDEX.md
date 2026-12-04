@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-354 documents · 794 looks since 2026-10-25 · 1761 claims since 2026-10-25
+354 documents · 796 looks since 2026-10-25 · 1761 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1869,7 +1869,7 @@ Do volatility and volume anticipate a large drop? Prereg FROZEN (2026-12-04, bef
 
 ## EASE_ASYM_PREREG_20261204
 Ease of movement by side: does price go the way it is cheaper to push?
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #853 ease_asym_20261204 (EXPLORE, 4 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## FAILED_PUSH_PREREG_20261204
@@ -1896,7 +1896,7 @@ The bigger-picture daily lean (row 238) on 2013-12..2019-12, never scored: vault
 
 ## PUSH_SCORECARD_PREREG_20261204
 Push scorecard: who keeps getting nowhere, who moves it easily, counted until it breaks
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #854 push_scorecard_20261204 (EXPLORE, 4 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## QUIET_WAKEUP_PREREG_20261204
