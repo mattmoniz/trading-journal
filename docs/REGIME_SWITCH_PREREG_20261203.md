@@ -74,3 +74,26 @@ the domain look count. Globex (hr-002): not run here (T5A Globex forecasts exist
 ## 9. Change log
 - 19:59 ET: FROZEN on the user's "Go 1" after the 9/9 selftest and the outcome-blind counts. No outcome read before the freeze except
   the one event's prices the selftest printed (section 3).
+
+## 10. Result (post-freeze; nothing above was changed)
+- Look 834 (19:59; `scratch/quant/regswitch/modern.json`): **NOT SHOWN, and backwards.** Powered null #1 (co-025). Sealed year and
+  2026-06..11 not spent.
+- NQ, 13,972 traded events on 1,124 days: day-mean x **-0.0105 ADR20** (t -2.8; 90% CI -0.017..-0.004; bootstrap p 0.998), 46% of days
+  positive, -$5.26 per traded event. Rotation placebo: real -0.0116 vs placebo median -0.0039, one-sided p 0.997 (worse than random timing).
+  Both sides lost: trend side -0.0115, fade side -0.0118. Every year 2020-2024 negative (2025, 78 days, +0.010).
+- ES (replication): -0.0206 (t -5.5), placebo median -0.0122 (p 0.92: mostly the higher MES cost in ES ADR units); -$4.88 per event.
+- The four cells (with-the-move result, gross, every event): NQ E-high/P-high -0.0076 (moves REVERSED), E-low/P-low +0.0081 (moves
+  CONTINUED), E-high/P-low +0.0107, E-low/P-high +0.0009. ES: E-high -0.0024 / -0.0025, E-low +0.0060 / +0.0055 (the forecast side carries
+  it, persistence does not matter). Always-trend on all events: NQ +0.0028, ES +0.0016 (gross).
+- So the book's intuition ran the other way here: after a CUSUM move, in busy-and-persistent conditions price gave some back over 2 hours; in
+  quiet-and-choppy conditions it kept going a little. Both markets agree on those two cells' signs, not on the other two.
+- Post hoc only (NOT a finding): the reversed switch would earn about +0.008 ADR20 gross per NQ event, about +0.0035 after the Lucid cost
+  (~1 point, ~$2 per MNQ trade), and about zero after cost in ES. The confirmation data (sealed year + 2026-06..11, ~370 days) would see a
+  gross effect that size only ~1 time in 4; spending the sealed year on it is not recommended.
+- PROP form (one MNQ position at a time, reported): 2,157 trades, +$2.52 per trade, 49.5% winners; MES -$3.29. Noise around zero.
+- Audit (Claude): d agrees with the prior 30-minute move 71% of the time (sign convention right); VR re-derived from raw bars by separate
+  plain code on 4 events: identical to 10 decimals; entry / exit / x on 3 traded events equal the raw bars; the day mean re-read from the saved
+  events. Deflated Sharpe (reported) ~0.
+- Plain terms: switching between following and fading by "is the market busy and trending" did worse than not switching, in both NQ and ES;
+  the effect points the opposite way to the textbook intuition, and even reversed it is about a point a trade, too small to matter after
+  costs. PARKED (powered null #1; a second retires regime-routed trend / fade, co-025).

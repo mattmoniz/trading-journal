@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-339 documents · 775 looks since 2026-10-25 · 1745 claims since 2026-10-25
+340 documents · 776 looks since 2026-10-25 · 1746 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1822,6 +1822,12 @@ Intraday momentum on big days: does the day's direction carry into the last half
 Quant toolkit plan: hunting hours-to-days edges across markets, the way a fund would (design, register row 261)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
+
+## REGIME_SWITCH_PREREG_20261203
+Trend or fade, chosen by the regime: size forecast (expansion) + variance ratio (persistence), RTH, MNQ (PROP). Prereg FROZEN (2026-12-03 19
+- Looks (1): #834 regime_switch_20261203 (EXPLORE, 1 tests, 2026-12-03)
+- Claims (1):
+  - `regime_switch_20261203` [preregistered / NOT_SHOWN]: Routing trend vs fade by regime does NOT work on NQ / ES RTH 2019-12..2025-05 (look 834): at the stat model's CUSUM events (09:35-13:59), going WITH the move when the T5A 2-hour size forecast AND the VR(6) persistence reading are 
 
 ## SIZE_ACCURACY_LIQUIDITY_PREREG_20261203
 Is the 2-hour size forecast tighter when the market is most active? Prereg FROZEN (2026-12-03 14:42 ET)
