@@ -21,7 +21,7 @@ export const READ_DONE = { coreFadeTargets: 'row 114 A, look 782 (2026-12-02)' }
 
 const CURATED = [
   { key: 'htf_daily_lean_forward', label: 'Daily lean forward shadow (NQ + ES)', rows: [238, 279], since: '2026-12-02', read: '4-year horizon (row 238 prereg)' },
-  { key: 'grind_up_shadow', label: 'Grind-up long (shadow setup)', rows: [221, 225, 247], since: '2026-11-30', read: 'forward decides (row 247)' },
+  { key: 'grind_up_shadow', label: 'Grind-up long (shadow setup)', setupType: 'GRIND_UP_LONG', rows: [221, 225, 247], since: '2026-11-30', read: 'forward decides (row 247)' },
   { key: 'trade_flow_cue', label: 'Trade-flow cue (forward)', rows: [223], since: '2026-11-30', read: 'per its prereg' },
   { key: 'setup_capture_regime_forward', label: 'Setup capture / big-day arms (public/regime_forward.json)', rows: [209], since: '2026-11-27', read: 'docs/SETUP_CAPTURE_AND_BIG_DAY_PREREG_20261127.md' },
 ];

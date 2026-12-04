@@ -6503,6 +6503,42 @@ ALTER SEQUENCE public.job_timings_id_seq OWNED BY public.job_timings.id;
 
 
 --
+-- Name: lab_trials; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.lab_trials (
+    id bigint NOT NULL,
+    logged_at timestamp with time zone DEFAULT now() NOT NULL,
+    domain text NOT NULL,
+    data_window text NOT NULL,
+    page text NOT NULL,
+    config_hash text NOT NULL,
+    config jsonb NOT NULL,
+    k_choices integer DEFAULT 1 NOT NULL,
+    look_id bigint
+);
+
+
+--
+-- Name: lab_trials_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.lab_trials_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: lab_trials_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.lab_trials_id_seq OWNED BY public.lab_trials.id;
+
+
+--
 -- Name: learning_digest_events; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13016,6 +13052,13 @@ ALTER TABLE ONLY public.job_timings ALTER COLUMN id SET DEFAULT nextval('public.
 
 
 --
+-- Name: lab_trials id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lab_trials ALTER COLUMN id SET DEFAULT nextval('public.lab_trials_id_seq'::regclass);
+
+
+--
 -- Name: learning_digest_events id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -14014,6 +14057,14 @@ ALTER TABLE ONLY public.iv_daily_history
 
 ALTER TABLE ONLY public.job_timings
     ADD CONSTRAINT job_timings_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: lab_trials lab_trials_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.lab_trials
+    ADD CONSTRAINT lab_trials_pkey PRIMARY KEY (id);
 
 
 --
@@ -15716,6 +15767,13 @@ CREATE INDEX idx_iv_daily_history_symbol_date ON public.iv_daily_history USING b
 --
 
 CREATE INDEX idx_job_timings_step ON public.job_timings USING btree (job, step, started_at DESC);
+
+
+--
+-- Name: idx_lab_trials_unrolled; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_lab_trials_unrolled ON public.lab_trials USING btree (domain, data_window) WHERE (look_id IS NULL);
 
 
 --

@@ -167,6 +167,10 @@ timed_step daily /usr/bin/node scripts/research_board_due.mjs
 # Research Lab catalog (docs/RESEARCH_LAB_DESIGN_20261204.md P1): register rows + claims + looks + blind registry -> public/lab_catalog.json,
 # public/lab_blind_registry.json; copies text and claim fields, reads no outcome labels.
 timed_step daily /usr/bin/node scripts/lab/build_catalog.mjs
+# Research Lab store (P2): prices / IV / COT / setup fires for the lab-query sidecar, SEALED never written, BLIND outcomes nulled (needs the
+# blind registry the catalog step just wrote, and the msm-nightly 17:15 fire_sim outcomes). Then roll yesterday's Lab trials into research_looks.
+timed_step daily scratch/.venv/bin/python scripts/lab/build_store.py
+timed_step daily /usr/bin/node scripts/lab/rollup_trials.mjs
 timed_step daily /usr/bin/node scripts/derive_day_types.js
 
 # Day-type-conditioned IB_BEARISH/IB_BULLISH stop/target (2026-08-03,

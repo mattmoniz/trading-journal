@@ -5715,7 +5715,19 @@ function setModelsSubTab(sub, skipDraw) {
 // (#health-sub-lab, outside #monitor-body) so the 60 s monitor refresh never wipes the search. Data: /api/lab/today, /api/lab/catalog,
 // /api/lab/catalog/:id (server/routes/lab.js, tunnel allowlist hr-058). No-store fetches (cv-048); filters in memory only (cv-049).
 const LAB_CHIPS = { CONFIRMED: ['Confirmed', '#22c55e'], FORWARD: ['Forward test', '#3b82f6'], LEANING: ['Leaning', '#f59e0b'], OPEN: ['Open', '#cbd5e1'], PARKED: ['Parked', '#8b5cf6'], NOT_SHOWN: ['Not shown', '#ef4444'], RETIRED: ['Retired', '#94a3b8'] };
-const labState = { cat: null, catErr: null, catAt: 0, today: null, todayErr: null, todayAt: 0, q: '', chip: 'ALL', limit: 25, open: null, detail: {}, loading: false };
+const labState = { cat: null, catErr: null, catAt: 0, today: null, todayErr: null, todayAt: 0, q: '', chip: 'ALL', limit: 25, open: null, detail: {}, loading: false, ask: '', askMsg: null, askErr: null, askBusy: false };
+// "Ask Claude to test an idea" (P2): POST /api/lab/request -> scratch/lab/requests + an OPEN_DECISION; nothing runs from the phone.
+function labAsk(v) { labState.ask = v; const b = $('lab-ask-btn'); if (b) b.disabled = v.trim().length < 10; }
+async function labSend() {
+  labState.askBusy = true; labState.askMsg = null; labState.askErr = null; labRender();
+  try {
+    const r = await fetch('/api/lab/request', { method: 'POST', cache: 'no-store', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ question: labState.ask, source: 'phone' }) });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || ('HTTP ' + r.status));
+    labState.askMsg = j.message || 'Sent.'; labState.ask = '';
+  } catch (e) { labState.askErr = e.message; }
+  labState.askBusy = false; labRender();
+}
 async function labFetch(path) {
   const r = await fetch(path, { cache: 'no-store' });
   if (r.status === 404) throw new Error('Lab API not live yet (needs a server restart)');
@@ -5802,7 +5814,12 @@ function labRender(keepFocus) {
     + '<input id="lab-q" type="search" value="' + monEsc(labState.q) + '" oninput="labSetQ(this.value)" placeholder="Search: vix globex, daily lean, 279" aria-label="Search the test library" style="width:100%;box-sizing:border-box;min-height:40px;font-size:15px;padding:6px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.85);color:var(--text)">'
     + '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' + chipBtns + '</div>'
     + '<div class="mon-kpi-sub">' + shown.length + ' match' + (shown.length === 1 ? '' : 'es') + '. Tap a test for its full record. Numbers only from recorded claims.</div>' + list + more;
+  const askHtml = '<textarea id="lab-ask" rows="3" oninput="labAsk(this.value)" placeholder="e.g. Do Globex fades work better when the daily lean agrees?" aria-label="Your question" style="width:100%;box-sizing:border-box;font-size:15px;padding:8px 10px;border-radius:8px;border:1px solid rgba(148,163,184,0.3);background:rgba(15,23,42,0.85);color:var(--text);font-family:inherit">' + monEsc(labState.ask) + '</textarea>'
+    + '<div style="display:flex;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap"><button id="lab-ask-btn" type="button" onclick="labSend()"' + (labState.askBusy || labState.ask.trim().length < 10 ? ' disabled' : '') + ' style="min-height:38px;padding:4px 14px;border-radius:8px;font-weight:700;font-size:13px;color:var(--text);background:rgba(20,184,166,0.2);border:1px solid rgba(20,184,166,0.55)">' + (labState.askBusy ? 'Sending…' : 'Send to Claude') + '</button>'
+    + (labState.askMsg ? '<span style="font-size:13px;color:#22c55e">' + monEsc(labState.askMsg) + '</span>' : '') + (labState.askErr ? '<span style="font-size:13px;color:#ef4444">Not sent: ' + monEsc(labState.askErr) + '</span>' : '') + '</div>'
+    + '<div class="mon-kpi-sub" style="margin-top:6px">Claude sees it next session, writes the test plan and asks you before using any held-back data. Nothing runs from here.</div>';
   el.innerHTML = monBox('lab-today-box', 'Today: what the models say', todayHtml, { status: labState.loading ? 'loading…' : '' })
+    + monBox('lab-ask-box', 'Ask Claude to test an idea', askHtml)
     + monBox('lab-lib-box', 'Test Library', libHtml, { status: C ? rows.length + ' tests' : (labState.loading ? 'loading…' : '') });
   if (hadFocus) { const q = $('lab-q'); if (q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* search inputs may refuse */ } } }
 }

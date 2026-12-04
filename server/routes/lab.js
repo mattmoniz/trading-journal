@@ -3,6 +3,7 @@ import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import { getMoveOutlookSafe } from '../services/moveOutlook.js';
+import { flagDecision } from '../../scripts/flag_decision.mjs';
 
 // Research Lab P1 (docs/RESEARCH_LAB_DESIGN_20261204.md v2): read-only, no daemon. Serves the nightly catalog built by
 // scripts/lab/build_catalog.mjs (public/lab_catalog.json), the blind registry, and the hub's "today" readings
@@ -10,6 +11,10 @@ import { getMoveOutlookSafe } from '../services/moveOutlook.js';
 //   GET /api/lab/catalog       list: every card with long text cut to a preview (phone-sized)
 //   GET /api/lab/catalog/:id   one card in full
 //   GET /api/lab/today         daily lean per root + live T5A / day-size outlook
+// P2: GET /api/lab/q/<health|meta|bars|iv|cot|fires/counts>  proxied to the lab-query sidecar (127.0.0.1:3009, scripts/lab/lab_query.py);
+//       503 with a reason when the sidecar is down or the machine is short of memory (cv-103 / cv-136); identical in-flight requests share
+//       one upstream call (cv-046) and answers are cached per store build.
+//     POST /api/lab/request      "Send to Claude": writes scratch/lab/requests/<stamp>.json and raises one OPEN_DECISION (shown at session start)
 const router = express.Router();
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const CATALOG = path.join(ROOT, 'public/lab_catalog.json');
@@ -73,6 +78,99 @@ router.get('/lab/today', async (req, res) => {
     res.json({ generatedAt: new Date().toISOString(), dailyLean: today?.dailyLean ?? null, dailyLeanBuiltAt: today?.generatedAt ?? null, moveOutlook: outlook });
   } catch (err) {
     console.error('[lab/today]', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ---- P2: sidecar proxy ----
+const SIDECAR = 'http://127.0.0.1:3009';
+const Q_PATHS = new Set(['health', 'meta', 'bars', 'iv', 'cot', 'fires/counts']);
+const MIN_AVAILABLE_MB = 1500;
+const _inflight = new Map();
+const _qcache = new Map();          // key = build id + url -> body; cleared when the build changes
+let _build = { id: null, at: 0 };
+
+function memAvailableMb() {
+  try {
+    const m = fs.readFileSync('/proc/meminfo', 'utf8').match(/MemAvailable:\s+(\d+) kB/);
+    return m ? Math.round(Number(m[1]) / 1024) : null;
+  } catch { return null; }
+}
+
+async function upstream(pathAndQuery, timeoutMs = 15000) {
+  const ctl = new AbortController();
+  const t = setTimeout(() => ctl.abort(), timeoutMs);
+  try {
+    const r = await fetch(`${SIDECAR}/${pathAndQuery}`, { signal: ctl.signal });
+    const body = await r.text();
+    return { status: r.status, body };
+  } finally { clearTimeout(t); }
+}
+
+async function buildId() {
+  if (_build.id && Date.now() - _build.at < 60000) return _build.id;
+  const h = await upstream('health', 3000);
+  const id = h.status === 200 ? JSON.parse(h.body).build_id : null;
+  if (id !== _build.id) _qcache.clear();
+  _build = { id, at: Date.now() };
+  return id;
+}
+
+router.get(/^\/lab\/q\/(.+)$/, async (req, res) => {
+  const p = req.params[0];
+  if (!Q_PATHS.has(p)) return res.status(404).json({ error: 'no such lab query' });
+  const avail = memAvailableMb();
+  if (p !== 'health' && avail != null && avail < MIN_AVAILABLE_MB) {
+    return res.status(503).json({ error: `Lab queries paused: only ${avail} MB of memory free (needs ${MIN_AVAILABLE_MB})`, reason: 'LOW_MEMORY' });
+  }
+  const qs = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+  try {
+    const id = await buildId();
+    const key = `${id}|${p}${qs}`;
+    if (p !== 'health' && _qcache.has(key)) return res.type('json').send(_qcache.get(key));
+    if (!_inflight.has(key)) {
+      const prom = upstream(`${p}${qs}`);
+      _inflight.set(key, prom);
+      prom.finally(() => _inflight.delete(key)).catch(() => {});
+    }
+    const r = await _inflight.get(key);
+    if (r.status === 200 && p !== 'health') {
+      if (_qcache.size > 300) _qcache.delete(_qcache.keys().next().value);
+      _qcache.set(key, r.body);
+    }
+    res.status(r.status).type('json').send(r.body);
+  } catch (err) {
+    res.status(503).json({ error: `Lab query service unavailable (${err.name === 'AbortError' ? 'timeout' : err.message}); systemctl --user status lab-query`, reason: 'SIDECAR_DOWN' });
+  }
+});
+
+// ---- P2: Send to Claude ----
+const REQ_DIR = path.join(ROOT, 'scratch/lab/requests');
+const clip = (v, n) => String(v ?? '').slice(0, n);
+router.post('/lab/request', async (req, res) => {
+  try {
+    const b = req.body || {};
+    const question = clip(b.question, 2000).trim();
+    if (question.length < 10) return res.status(400).json({ error: 'Write the question in a sentence or two (at least 10 characters).' });
+    const now = new Date();
+    const stamp = now.toISOString().replace(/[-:]/g, '').replace(/\..+/, '');
+    const rec = {
+      stamp, createdAt: now.toISOString(), question, details: clip(b.details, 4000), source: clip(b.source || 'lab', 80),
+      config: b.config && typeof b.config === 'object' ? b.config : null, status: 'NEW',
+      rule: 'A Lab request is a prompt for a pre-registered test (design v2 section 5.8): Claude writes the prereg, logs the look, and asks before any sealed or vault window or anything live.',
+    };
+    fs.mkdirSync(REQ_DIR, { recursive: true });
+    const file = path.join(REQ_DIR, `${stamp}.json`);
+    fs.writeFileSync(file, JSON.stringify(rec, null, 1));
+    const rel = path.relative(ROOT, file);
+    await flagDecision({
+      slug: `lab_request_${stamp}`.slice(0, 60),
+      decisionText: `Research Lab request from the user (${now.toISOString().slice(0, 16)}Z): "${question.slice(0, 300)}". Full request: ${rel}. Next: draft a prereg (family, window, MDE, placebo) and confirm with the user before any look.`,
+      sourceFile: rel, priority: 'MEDIUM',
+    });
+    res.json({ ok: true, file: rel, message: 'Sent. Claude will see it at the start of the next session (open decisions) and draft a proper test.' });
+  } catch (err) {
+    console.error('[lab/request]', err.message);
     res.status(500).json({ error: err.message });
   }
 });

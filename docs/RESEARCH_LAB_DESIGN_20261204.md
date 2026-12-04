@@ -172,3 +172,18 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
    they are (v2 default), or retire the duplicates once the Lab covers them?
 2. Memory: swap is nearly full (3.96 of 4 GB) before the Lab exists. The P2 sidecar is capped at 1.5 GB, but a look at what is using memory
    is worth doing first.
+
+## 8. Build log
+- **P1 done 2026-12-04** (commits 1d814002, b1638ef4): catalog + blind registry + hub + Test Library, app and phone; live after the 11:57 restart.
+- **P2 done 2026-12-04**: store (`scratch/lab/store`, 17 MB, 6 s nightly build; sealed-dated rows 0 in every table, 312 blind fires with every
+  outcome NULL, checked independently), `lab-query` sidecar (selftest 10/10, 17 MB resident), Express proxy (cache, coalescing, low-memory
+  503), `lab_trials` + `trials.py` + nightly rollup (grouping checked on a rolled-back transaction: 3 configs / one picked of 5 -> 7 tests,
+  today's runs excluded), Send to Claude (app + phone). No outcome statistic is served yet (P4 adds them, each logged as a trial first).
+- **Owed before P4 opens setup statistics:** the `setups_recent` trial seed. Its domain group `post_sealed_2026_06_11` maps only a few
+  families, so `cumulative_trials('setups_recent')` reads 1 today; the setup-era looks on 2026-06-15+ must be mapped into that group (or a
+  new one) first, or the counter undercounts.
+- **Owed before P4 adds setup factors:** blind TAGS, not just blind outcomes. A factor that is itself a blind forward stream (Swing10 tags
+  until day 40, early-direction labels, tell bar speed, ...) must not be joinable to fire outcomes until its read; the explorer reads the
+  blind registry's stream list for this.
+- Note: the panel (`scratch/quant/panel`) is rebuilt by hand (last 2026-12-03), so the store's newest bars can lag a few days until P3 wires
+  a nightly panel refresh.
