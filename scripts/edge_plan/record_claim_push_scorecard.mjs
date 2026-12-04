@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-04: push scorecard (row 291). Prereg frozen, no outcome read.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'push_scorecard_20261204', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/push_scorecard.py', sourceDate: '2026-12-04',
+  claimText: 'REGISTERED AT ITS START, NO RESULT (register row 291, docs/PUSH_SCORECARD_PREREG_20261204.md). The user idea: one side keeps getting nowhere while the other moves price easily, and after 2-4 rounds it breaks that way. Episodes = row 288 big pushes (30 s, top 1 percent one-sided flow), graded GOT NOWHERE / MOVED EASILY by thirds of progress (prior 20 sessions, same part); score = signed sum over 60 minutes. T1: trade the side an extreme repeated score points to (|S| >= 2 and >= rolling 95th percentile), row 284 ride. T2: score before a row 284 wake-up trigger vs the break direction. Two-sided, Holm 0.10 over 4, every era, ES, money. Selftest 4/4.',
+  unblockCondition: 'Run scripts/edge_plan/push_scorecard.py count, then run (logs one EXPLORE look, tests 4). T1 LEAD -> live SHADOW logger, forward only; T2 PASS -> direction input for the break forecast.' });
+console.log('claim recorded'); process.exit(0);

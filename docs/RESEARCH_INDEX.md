@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-353 documents · 793 looks since 2026-10-25 · 1760 claims since 2026-10-25
+354 documents · 793 looks since 2026-10-25 · 1761 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1893,6 +1893,11 @@ The bigger-picture daily lean (row 238) on 2013-12..2019-12, never scored: vault
 - Looks (1): #837 htf_vault_test_20261204 (EXPLORE, 1 tests, 2026-12-04)
 - Claims (1):
   - `htf_vault_test_20261204` [preregistered / CONFIRMED]: Row 279 PASS (look 837, frozen prereg, vault 2010-16 on the user's go + CFTC COT 2009-16): row 238's daily bigger-picture lean (frozen 55 inputs, LightGBM, walk-forward from 2010-03) ranks the next ~day's centred move on 2013-12-1
+
+## PUSH_SCORECARD_PREREG_20261204
+Push scorecard: who keeps getting nowhere, who moves it easily, counted until it breaks
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## QUIET_WAKEUP_PREREG_20261204
 Quiet market wakes up: does a burst out of quiet carry on? Prereg FROZEN (2026-12-04, before any outcome is read)
