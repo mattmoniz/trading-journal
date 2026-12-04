@@ -5780,6 +5780,63 @@ function labDetailHtml(d) {
   if (d.looks && d.looks.length) h += labSection('Ledger looks', d.looks.map(l => '#' + l.id + ' ' + (l.date || '')).join(' · '));
   return '<div style="background:rgba(11,17,32,0.48);border:1px solid rgba(148,163,184,0.16);border-radius:8px;padding:8px 10px;margin-top:6px;white-space:pre-wrap">' + h + '</div>';
 }
+// Factor Explorer, phone (P4): same engine as the app (/api/lab/q/factors, /api/lab/q/explore via the sidecar). Every Run is a counted
+// try logged by the sidecar before any price is read; controls live in memory only (cv-049).
+const LAB_VERDICT = { 'WORTH TESTING': '#22c55e', 'COULD BE LUCK': '#f59e0b', 'NO EDGE': '#f87171', 'TOO FEW TRADES': '#94a3b8' };
+const labFx = { list: null, err: null, domain: 'market_explore', root: 'NQ', family: 'ALL', factor: 'vix_level', busy: false, run: null, open: null };
+async function labFxList() {
+  if (labFx.list) return;
+  try { labFx.list = await labFetch('/api/lab/q/factors'); } catch (e) { labFx.err = e.message; }
+  labRender();
+}
+function labFxSet(k, v) {
+  labFx[k] = v;
+  if (k === 'domain' && labFx.list) { const ok = labFx.list.factors.filter(f => f.domains.includes(v) && !f.pending); if (!ok.some(f => f.id === labFx.factor)) labFx.factor = ok[0] ? ok[0].id : ''; }
+  labRender();
+}
+async function labFxRun() {
+  labFx.busy = true; labFx.err = null; labFx.open = null; labRender();
+  const q = labFx.domain === 'setups_recent' ? 'domain=setups_recent&family=' + encodeURIComponent(labFx.family) + '&root=NQ' : 'root=' + labFx.root;
+  try {
+    const r = await fetch('/api/lab/q/explore?' + q + '&factor=' + encodeURIComponent(labFx.factor), { cache: 'no-store' });
+    const j = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(j.error || (r.status === 404 ? 'not live yet (needs a server restart)' : 'HTTP ' + r.status));
+    labFx.run = j;
+  } catch (e) { labFx.err = e.message; }
+  labFx.busy = false; labRender();
+}
+function labFxOpen(k) { labFx.open = labFx.open === k ? null : k; labRender(); }
+function labFxHtml() {
+  const L = labFx.list, setups = labFx.domain === 'setups_recent';
+  const btn = (on, label, js) => '<button type="button" onclick="' + js + '" style="min-height:36px;padding:2px 12px;border-radius:999px;font-size:13px;font-weight:700;cursor:pointer;color:' + (on ? 'var(--text)' : '#cbd5e1') + ';background:' + (on ? 'rgba(20,184,166,0.22)' : 'transparent') + ';border:1px solid ' + (on ? 'rgba(20,184,166,0.6)' : 'rgba(148,163,184,0.3)') + '">' + label + '</button>';
+  const sel = 'min-height:38px;font-size:15px;border-radius:8px;background:rgba(15,23,42,0.85);color:var(--text);border:1px solid rgba(148,163,184,0.3);padding:0 8px;max-width:100%';
+  let h = '<div style="display:flex;flex-wrap:wrap;gap:6px">' + btn(!setups, 'Market sessions', "labFxSet('domain','market_explore')") + btn(setups, 'Setup fires', "labFxSet('domain','setups_recent')") + '</div>';
+  h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center">';
+  h += setups ? '<select aria-label="Setup family" onchange="labFxSet(\'family\',this.value)" style="' + sel + '">' + ((L && L.families) || ['ALL']).map(f => '<option value="' + f + '"' + (f === labFx.family ? ' selected' : '') + '>' + (f === 'ALL' ? 'All setup fires' : monEsc(f.replace(/_/g, ' ').toLowerCase())) + '</option>').join('') + '</select>'
+    : ['NQ', 'ES'].map(r => btn(labFx.root === r, r, "labFxSet('root','" + r + "')")).join('');
+  h += '<select aria-label="Factor" onchange="labFxSet(\'factor\',this.value)" style="' + sel + '">' + ((L && L.factors) || []).filter(f => f.domains.includes(labFx.domain)).map(f => '<option value="' + f.id + '"' + (f.id === labFx.factor ? ' selected' : '') + (f.pending ? ' disabled' : '') + '>' + monEsc(f.label) + (f.pending ? ' (not yet)' : '') + '</option>').join('') + '</select>';
+  h += '<button type="button" onclick="labFxRun()"' + (labFx.busy || !L ? ' disabled' : '') + ' style="min-height:38px;padding:4px 16px;border-radius:8px;font-weight:700;font-size:14px;color:var(--text);background:rgba(20,184,166,0.2);border:1px solid rgba(20,184,166,0.55)">' + (labFx.busy ? 'Running…' : 'Run') + '</button></div>';
+  if (labFx.err) h += '<div style="color:#ef4444;font-size:13px;margin-top:6px">' + monEsc(labFx.err) + '</div>';
+  const R = labFx.run;
+  if (R) {
+    const usd = R.unit === 'USD';
+    const f = v => v == null ? '--' : usd ? (v >= 0 ? '+$' : '-$') + Math.abs(v).toFixed(2) : (v >= 0 ? '+' : '') + v.toFixed(3) + ' R';
+    h += '<div class="mon-kpi-sub" style="margin-top:8px">' + monEsc(R.window.name + ' ' + R.window.from + ' .. ' + R.window.to) + ' · ' + monEsc(R.factor.label) + ' · ' + (R.cached ? 'same run as before' : 'try counted') + ' · ' + R.n_trials.toLocaleString() + ' tries on this data</div>';
+    Object.entries(R.sessions).forEach(([sk, s]) => {
+      h += '<div style="margin-top:10px;font-weight:700;font-size:14px">' + monEsc(s.label) + '</div><div class="mon-kpi-sub">' + (usd ? 'All of them ' + f(s.baseline && s.baseline.mean) + ' a trade. ' : '') + 'By bucket: ' + s.buckets.map(b => monEsc(b.bucket) + ' ' + f(b.mean_r) + ' (N ' + b.n + ')').join(' · ') + '</div>';
+      s.rules.forEach(x => {
+        const k = sk + '|' + x.bucket + '|' + x.direction, open = labFx.open === k;
+        h += '<div role="button" tabindex="0" onclick="labFxOpen(\'' + monEsc(k).replace(/'/g, '') + '\')" style="cursor:pointer;border-top:1px solid rgba(148,163,184,0.12);padding:6px 0">'
+          + '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">' + monPill(x.verdict, LAB_VERDICT[x.verdict] || '#94a3b8') + '<span style="font-size:13.5px">' + monEsc(x.bucket + ' · ' + x.direction) + '</span>'
+          + '<span class="mon-kpi-sub">' + (x.tier === 'HIDDEN' ? 'N ' + x.n : f(x.net_r) + ' net · ' + f(x.edge_over_random_r) + ' vs random · N ' + x.n) + '</span></div>'
+          + (open ? '<div style="font-size:13px;color:#cbd5e1;margin-top:4px;line-height:1.45">' + monEsc(x.why) + '.' + (x.tier !== 'HIDDEN' ? '<br>' + (x.years_positive + ' / ' + x.years_n + (usd ? ' months' : ' years') + ' positive · ' + (x.halves_label ? x.halves_label[0] : 'first half') + ' ' + f(x.halves_net_r[0]) + ' / ' + (x.halves_label ? x.halves_label[1] : 'second half') + ' ' + f(x.halves_net_r[1]) + ' · luck check ' + (x.dsr == null ? '--' : Math.round(x.dsr * 100) + '%') + ' (needs 90%)') : '') + (x.grey_reasons && x.grey_reasons.length ? '<br><span style="color:#f59e0b">Greyed: ' + monEsc(x.grey_reasons.join('; ')) + '</span>' : '') + '</div>' : '')
+          + '</div>';
+      });
+    });
+  }
+  h += '<div class="mon-kpi-sub" style="margin-top:8px">' + (setups ? 'Take only the fires whose factor reading sits in that bucket, judged against a random set of the same fires. Split before / after the 10-12 system change.' : 'Go long or short for the whole session (10:00-16:00 or 18:00-09:00 ET) when the factor sits in that bucket, judged against random timing.') + ' The full result card (charts, details) is in the app.</div>';
+  return h;
+}
 function labRender(keepFocus) {
   const el = $('health-sub-lab');
   if (!el) return;
@@ -5820,6 +5877,7 @@ function labRender(keepFocus) {
     + '<div class="mon-kpi-sub" style="margin-top:6px">Claude sees it next session, writes the test plan and asks you before using any held-back data. Nothing runs from here.</div>';
   el.innerHTML = monBox('lab-today-box', 'Today: what the models say', todayHtml, { status: labState.loading ? 'loading…' : '' })
     + monBox('lab-ask-box', 'Ask Claude to test an idea', askHtml)
+    + monBox('lab-fx-box', 'Factor Explorer', labFxHtml(), { status: labFx.busy ? 'running…' : 'every run is a counted try' })
     + monBox('lab-lib-box', 'Test Library', libHtml, { status: C ? rows.length + ' tests' : (labState.loading ? 'loading…' : '') });
   if (hadFocus) { const q = $('lab-q'); if (q) { q.focus(); try { q.setSelectionRange(caret, caret); } catch (e) { /* search inputs may refuse */ } } }
 }
@@ -5831,7 +5889,7 @@ function setHealthSubTab(sub, skipDraw) {
     const p = $('health-sub-' + k);
     if (p) p.style.display = healthSubTab === k ? '' : 'none';
   });
-  if (healthSubTab === 'lab' && !skipDraw) labLoad(false);
+  if (healthSubTab === 'lab' && !skipDraw) { labLoad(false); labFxList(); }
 }
 
 function renderModelsErrorBanner() {

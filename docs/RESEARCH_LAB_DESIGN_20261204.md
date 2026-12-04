@@ -222,5 +222,9 @@ Each phase: lint + build + measured load time (hr-049 / 051), tunnel allowlist f
 - **Swing10 join 2026-12-04:** store `swing10_tags` = swing10_fade_tags with is_forward false AND trade_date before the stream start
   (4,570 fires 07-21..11-13; forward tags never written); factor = tight wall in the opening hour / wide wall in the opening hour / outside
   it (B7's own split); its role chip says that window was its discovery data. Early direction and tell bar speed store forward logs only,
-  so they stay listed-but-disabled until a history build exists. test_explore 21/21. Still to do: the phone view, the model view tied to
-  today's readings. `/api/lab/q/factors` + `/explore` need one server restart.
+  so they stay listed-but-disabled until a history build exists. test_explore 21/21.
+- **Phone 2026-12-04:** quick-check Health -> Lab -> Factor Explorer card (`lab-fx-box`): same engine, domain / root / family / factor,
+  verdict rows with tap-to-open why + months / years + halves + luck check; tunnel allowlist `^/api/lab/q/factors$`, `^/api/lab/q/explore$`
+  (needs a cloudflared restart). Fix found on the phone check: the top-5 share summed the best 5 TRADES (fires cluster in a day) and
+  printed 23800% on a near-zero total; now per DAY, and over 100% reads 'more than the whole total'. test_explore 22/22. P4 left: the
+  model view tied to today's readings (optional), then P5. `/api/lab/q/factors` + `/explore` need one server restart.

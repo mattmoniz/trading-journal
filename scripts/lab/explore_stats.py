@@ -10,6 +10,7 @@ Per session x bucket x direction ("rule"): trades = decisions in the bucket, eac
 import math
 
 import numpy as np
+import pandas as pd
 
 import validate as V
 
@@ -68,7 +69,8 @@ def rule_stats(df, bucket, direction, cost, n_trials, seed=0, halves=None, halve
     h1 = float(np.mean(a)) if len(a) else None
     h2 = float(np.mean(b)) if len(b) else None
     total = float(np.sum(net_t))
-    top5 = float(np.sum(np.sort(net_t)[-5:]) / total) if total > 0 else None
+    day_tot = pd.Series(net_t).groupby(df.trade_date[real].dt.normalize().to_numpy()).sum().to_numpy()   # per DAY (fires cluster in a day)
+    top5 = float(np.sum(np.sort(day_tot)[-5:]) / total) if total > 0 else None
     lo, hi = V.block_ci(net_t, level=0.90)
     dsr = V.deflated_sharpe(net_t, n_trials)
     years = _years(df, net, real, P[:200], r, cost_r)
@@ -77,7 +79,8 @@ def rule_stats(df, bucket, direction, cost, n_trials, seed=0, halves=None, halve
     grey = []
     if n < 20: grey.append(f'only {n} trades (hr-008: under 20 is not decisive)')
     if days < 15: grey.append(f'only {days} days')
-    if top5 is not None and top5 > 0.5: grey.append(f'the best 5 days make {top5:.0%} of the total')
+    if top5 is not None and top5 > 1: grey.append('the best 5 days make more than the whole total (the rest loses)')
+    elif top5 is not None and top5 > 0.5: grey.append(f'the best 5 days make {top5:.0%} of the total')
     if h1 is None or h2 is None: grey.append(f'no trades {halves_label[0] if h1 is None else halves_label[1]}')
     elif (h1 > 0) != (h2 > 0): grey.append(f'{halves_label[0]} and {halves_label[1]} disagree in sign')
     if mean_net <= 0 or p_val > P_MAX:

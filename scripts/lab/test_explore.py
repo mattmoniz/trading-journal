@@ -99,4 +99,10 @@ assert len(sw) and pd.to_datetime(sw.trade_date).max() < pd.Timestamp(mf10); ok 
 dsw, _, _ = E.build('NQ', 'swing10_tag', 'setups_recent', 'ALL')
 assert set(dsw.bucket.dropna().unique()) <= {'Outside the opening hour', 'Tight wall, opening hour', 'Wide wall, opening hour'}
 assert dsw.bucket[dsw.trade_date >= pd.Timestamp(mf10)].isna().all(); ok += 1
+# 12. top-5 share is per DAY and never shows a runaway percentage
+d12 = pd.DataFrame({'trade_date': pd.to_datetime(['2026-01-0%d' % (1 + i // 4) for i in range(36)]), 'period': '2026-01',
+                    'bucket': 'High third', 'adr': 1.0})
+d12['pts'] = [1.0] * 35 + [-34.0]; d12['r'] = d12.pts
+x12 = S.rule_stats(d12, 'High third', 1, {'cost_pts': 0.0, 'usd_per_point': 1.0, 'cost_usd': 0.0}, n_trials=1)
+assert x12['top5_share'] is not None and any('more than the whole total' in g for g in x12['grey_reasons']); ok += 1
 print(f'[test_explore] {ok} checks passed')

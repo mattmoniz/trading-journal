@@ -54,6 +54,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'lab-today-box': 'not a monitor: the Research Lab readout of live model readings (daily lean rows 238 / 279); its tests and next steps live in those register rows',
   'lab-ask-box': 'not a monitor: a form that sends the user\'s question to Claude as an OPEN_DECISION (Research Lab P2); the resulting test gets its own register row',
   'lab-lib-box': 'not a monitor: the Research Lab Test Library, a searchable view of the register itself; each card shows its own row\'s next test and retire rule',
+  'lab-fx-box': 'not a monitor: the Research Lab Factor Explorer (P4), an on-demand tool; every run is a logged Lab trial rolled into research_looks, and a lead goes through Send to Claude into its own register row',
   'dc-levels': 'details of dc-box', 'oa-nights': 'details of oa-box', 'tell-alarms': 'Tell tab: integrity alarms, an alert not a test', 'tell-status': 'Tell tab: detector status, not a test',
 };
 const page = await read('server/public/quick-check.html');

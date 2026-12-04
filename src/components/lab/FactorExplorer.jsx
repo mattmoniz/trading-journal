@@ -85,7 +85,7 @@ function RuleCard({ rule, run, session }) {
       <DetailsToggle label="Details">
         <div style={{ ...smallText, ...numStyle }}>
           90% block range of the net: {fmt(rule.ci90_net_r[0])} to {fmt(rule.ci90_net_r[1])} · gross {fmt(rule.gross_r)} vs random {fmt(rule.random_gross_r)} ·
-          best 5 days = {rule.top5_share == null ? '--' : pct(rule.top5_share)} of the total · days {rule.days}<br />
+          best 5 days = {rule.top5_share == null ? '--' : rule.top5_share > 1 ? 'more than all' : pct(rule.top5_share)} of the total · days {rule.days}<br />
           {fires ? 'Fires: real ACTIVE / SHADOW cluster primaries that filled on the LIVE band; blind streams left out. ' : 'R = the session move as a share of the prior 20-day average range (ADR20), so 2016 and 2025 weigh alike; $ is per micro at each trade\'s own price level, so later years weigh more. '}
           Buckets: {run.config.buckets}. Costs: {run.cost.basis}. Tries on this data: {run.n_trials.toLocaleString()} (the
           ledger&apos;s count for this history + Lab runs; this run added {run.k_choices}). Engine {run.config.engine} · config {run.config_hash.slice(0, 10)}.
