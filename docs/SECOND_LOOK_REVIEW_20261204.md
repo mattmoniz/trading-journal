@@ -22,6 +22,8 @@ the most consistent direction evidence the program has ever produced. None is an
 
 ## 3. Tier A: real signal, closed for a reason that can be worked on
 
+> **Update 12-04 09:05 (row 278, look 836): A1 step 1 done, WEAK.** Entry speed is not the lever (gross skill flat from 2 s to 90 s); at the Lucid cost v2 ES Globex nets +$1.92 per MES trade (p 0.13), mostly from longs. A1 is closed as WEAK. A2 is the remaining Tier A lead.
+
 ### A1. The stat models pick Globex direction better than chance, four times over (rows 218, 226-231, 237)
 | Read | Window | Result vs random timing | Why closed |
 |---|---|---|---|

@@ -38,3 +38,17 @@ how fast must a model that fires on its own get in for the skill to clear the co
 
 ## 5. Change log
 - 09:00 ET: frozen on the user's "Yesdo it" before the script ran.
+
+## 6. Result (post-freeze; nothing above was changed)
+- Look 836 (`scratch/stat_model/fill_delay/result.json`): **WEAK** (P positive but p 0.13 > 0.10; S1 negative). Parity at 15 s exact (0.0)
+  on all 9,863 trades; every trade re-simulated at every delay.
+- **The delay curve is flat: entry speed is not the lever.** Gross R barely moves from 2 s to 90 s (P +0.026 / +0.029 / +0.027 / +0.025 /
+  +0.019 / +0.025 at 2 / 5 / 15 / 30 / 60 / 90 s; S1 +0.011..+0.015; S2 +0.007..+0.010). What made STRESS lose was its 3-4 ticks of
+  slippage per side, not the 90 s.
+- Net at the Lucid cost, 5 s: P (v2 ES Globex) **+0.0095 R, +$1.92 per MES trade** (bootstrap p 0.13), 5 of 7 years positive (2020 -0.042,
+  2021 +0.047, 2022 +0.024, 2023 -0.020, 2024 +0.033, 2025 +0.031, 2026 +0.024); S1 (v3 ES) -0.0063 (-$1.87); S2 (v3 NQ) +0.0024 R at today's
+  range (-$0.71 per MNQ at each trade's own historical range).
+- Sides: P longs +0.038 R, shorts -0.038 R (the money is the long side, which is largely the market's drift even though Gate B's
+  skill was measured against same-side random timing); S2 the reverse (shorts +0.009, longs -0.006).
+- Plain terms: the stat model's direction skill is real but small; at Lucid's real cost it is about break-even to +$2 a trade on ES Globex,
+  about one trade a night, and getting in faster does not help. A1 closes as WEAK: no forward arm without the user's go.
