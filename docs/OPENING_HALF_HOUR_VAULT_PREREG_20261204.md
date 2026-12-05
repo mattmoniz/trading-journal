@@ -259,3 +259,66 @@ Reading:
 4. The strict bound matters more as the range grows: at 4.4 stops inside the limit, one bad week ends it.
 
 Not covered, as in section 8: the last 18 months (unread), intraday dips beyond the two bounds, the funded stage.
+
+## 10. Pass odds by evaluation plan size (look 874, 2026-12-05 00:52 ET; audit look 875, 00:55; written 00:55; descriptive, no new rule)
+
+Runners `scripts/edge_plan/opening_half_hour_prop_plans.py` and `scripts/edge_plan/opening_half_hour_prop_audit.py`; output
+`scratch/edge_plan/opening_half_hour_vault/prop_pass_odds_by_plan.json`.
+
+**Plan numbers are from Lucid's help pages as fetched on 2026-12-05 and are NOT confirmed by the user.** LucidFlex evaluation page
+(dated 2026-10-19) and LucidPro evaluation page (dated 2026-08-26) list the same targets and loss limits:
+
+| Plan | Profit target | Maximum loss | LucidPro daily loss limit | Largest size |
+|---|---|---|---|---|
+| 25K | 1,250 USD | 1,000 USD | none | 20 micros |
+| 50K | 3,000 USD | 2,000 USD | 1,200 USD | 40 micros |
+| 100K | 6,000 USD | 3,000 USD | 1,800 USD | 60 micros |
+| 150K | 9,000 USD | 4,500 USD | 2,700 USD | 100 micros |
+
+LucidFlex: the daily loss limit is optional and a 40% consistency rule applies (its definition is not on the page). Neither page
+states the type of the loss limit or when it stops trailing; every size below uses the rule the user stated on 2026-11-02 (it trails
+the best end-of-day balance). Fees are not on these pages. Sources:
+https://support.lucidtrading.com/en/articles/12945790-lucidflex-evaluation-account and
+https://support.lucidtrading.com/en/articles/12890029-lucidpro-evaluation-account
+
+1 MNQ, joined history 2011-2025, same method as section 8. Each cell is "pass (strict bound)". The range in a cell is the two
+methods of the audit (20-trade blocks and single-trade draws).
+
+**At the current range (ADR20 910, one stop = 457 USD):**
+
+| Plan | Stops inside the limit | Every one-sided opening | Most one-sided tenth | No edge | Typical time to pass | One target day as a share of the profit target |
+|---|---|---|---|---|---|---|
+| 25K | 2.2 | 51-54% (34-36%) | 61-64% (43-45%) | 37% (25%) | 7 trades, about 1 month | 37% |
+| 50K | 4.4 | 55-57% (38-42%) | 72-75% (58-59%) | 25% (19%) | 28 trades, about 3 months | 15% |
+| 100K | 6.6 | 58% (47%) | 86% (72%) | 15% (11%) | 73 trades, about 8 months | 8% |
+| 150K | 9.8 | 74-75% (66-68%) | 93-97% (89-95%) | 14% (11%) | 137 trades, about 15 months | 5% |
+
+**At the six-month median range (ADR20 638, one stop = 321 USD):**
+
+| Plan | Stops inside the limit | Every one-sided opening | Most one-sided tenth | No edge | Typical time to pass |
+|---|---|---|---|---|---|
+| 25K | 3.1 | 55-56% (39-42%) | 69-70% (52%) | 34% (25%) | 12 trades, about 1.3 months |
+| 50K | 6.2 | 63-65% (53-55%) | 83-88% (73-76%) | 23% (19%) | 49 trades, about 5.5 months |
+| 100K | 9.3 | 72% (65%) | 96% (93%) | 13% (11%) | 128 trades, about 14 months |
+| 150K | 14.0 | 87-89% (83-86%) | 98-100% (97-99%) | 11% (10%) | 229 trades, about 26 months |
+
+(100K was run with the block method only.)
+
+**Audit (look 875).** An independent recount (single trades drawn at random, array arithmetic, different code and seed, 50,000
+paths) agrees with the block bootstrap within 1 to 3 points for every one-sided opening and within 3 to 6 points for the tenth
+(largest difference 6.1 points, 150K strict). The block method is the higher of the two for the tenth because the trade dollars
+are slightly negatively correlated from one trade to the next (-0.02 for every opening, -0.05 for the tenth; not different from
+zero), which blocks keep and single draws do not. The lower figure of each range is the cautious one.
+
+Reading:
+
+1. The 50K plan's own numbers are the tightest for this rule at one MNQ: about 4 stops inside the limit at the current range.
+2. A larger plan with the same one MNQ passes far more often (150K: about 75%, the tenth about 93% or more) and takes far longer
+   (15 months and up), because the target grows with the plan and one MNQ earns about 49 USD a trade.
+3. The 25K plan is close to a coin flip at any range: 2 to 3 stops inside the limit. One target day is 37% of its profit target
+   at the current range, close to LucidFlex's 40% consistency line.
+4. LucidPro's daily loss limit does not bind on any size: the rule takes one trade a day and one stop is under every daily limit.
+5. Which plan is best in money terms needs the fee of each plan and the funded stage's payout rules, which are not known here.
+
+Not covered, as before: the last 18 months (unread), intraday dips beyond the two bounds, the funded stage, the point at which
+the loss limit stops trailing (which would help a little).
