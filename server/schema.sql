@@ -7290,6 +7290,37 @@ ALTER SEQUENCE public.morning_briefs_id_seq OWNED BY public.morning_briefs.id;
 
 
 --
+-- Name: open_half_hour_forward; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.open_half_hour_forward (
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    contract character varying(12),
+    decision_ns bigint NOT NULL,
+    entry_at timestamp with time zone NOT NULL,
+    er double precision NOT NULL,
+    mv double precision,
+    fl double precision,
+    pctl double precision NOT NULL,
+    side smallint NOT NULL,
+    is_event boolean NOT NULL,
+    is_outer boolean NOT NULL,
+    adr20 double precision NOT NULL,
+    entry_price double precision NOT NULL,
+    barrier_pts double precision NOT NULL,
+    ride smallint NOT NULL,
+    gross_pts double precision NOT NULL,
+    e_high double precision,
+    e_low double precision,
+    e_close double precision,
+    forward boolean NOT NULL,
+    rule_sha character varying(16) NOT NULL,
+    logged_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: optimal_stop_circuit_breaker_backup_20260804; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14318,6 +14349,14 @@ ALTER TABLE ONLY public.morning_briefs
 
 ALTER TABLE ONLY public.morning_briefs
     ADD CONSTRAINT morning_briefs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: open_half_hour_forward open_half_hour_forward_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_half_hour_forward
+    ADD CONSTRAINT open_half_hour_forward_pkey PRIMARY KEY (root, trade_date);
 
 
 --

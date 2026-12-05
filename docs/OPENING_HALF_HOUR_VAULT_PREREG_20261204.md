@@ -186,3 +186,40 @@ seconds after +0.09 to +0.10 ($34 to $39), 2 minutes after +0.056 ($24).
 
 **Next (section 5, IN_BEFORE CONFIRMED):** a forward log at 09:59 (a nightly paper log needs no server restart), counts only; the
 sealed-year look on the user's go; a PROP-form plan built on the outer tenth.
+
+## 8. Pass odds under the stated evaluation rules (look 867, 2026-12-04 22:18 ET; descriptive, no new rule)
+
+Runner `scripts/edge_plan/opening_half_hour_prop.py`; output `scratch/edge_plan/opening_half_hour_vault/prop_pass_odds.json`.
+The registered rule's own trades, nothing re-selected, put through the evaluation rules the user stated on 2026-11-02 (prospective:
+no such account exists): a 2,000 USD loss limit trailing the best end-of-day balance, pass at +3,000 USD, no daily limit, no
+deadline, one-time fee. Every trade is at today's size (ADR20 637.9 points, one stop on 1 MNQ = 321 USD).
+
+Method: 20,000 paths of 20-trade blocks drawn from the history, each run until it passes or fails. "No edge" is the same paths with
+each trade's direction flipped by a coin. Intraday dips are not in the saved outcomes, so two bounds are given: only closed trades
+can end it, and (strict) entering a trade with less room than one stop counts as the end. "Every start" replays an evaluation begun
+at each trade of the real sequence.
+
+One MNQ:
+
+| History | Trades taken | Pass | Pass, strict | No edge (strict) | Typical time to pass | Every start (strict) |
+|---|---|---|---|---|---|---|
+| 2011-2016, never used to find the rule | every one-sided opening | 66% | 58% | 24% (18%) | 47 trades, about 5 months | 71% (64%) |
+| 2011-2016 | only the most one-sided tenth | 86% | 68% | 24% (19%) | 41 trades, about 8 months | 100% (51%) |
+| 2016-2025, where the rule was found | every one-sided opening | 63% | 54% | 24% (18%) | 50 trades, about 6 months | 49% (47%) |
+| 2016-2025 | only the most one-sided tenth | 90% | 82% | 24% (18%) | 45 trades, about 9 months | 87% (73%) |
+| 2011-2025 joined | every one-sided opening | 65% | 55% | 23% (19%) | 49 trades, about 6 months | 55% (51%) |
+| 2011-2025 joined | only the most one-sided tenth | 88% | 76% | 23% (19%) | 44 trades, about 9 months | 93% (66%) |
+
+Two MNQ is worse: every one-sided opening 46% to 53% (strict 31% to 32%), the tenth 61% to 70% (strict 45% to 49%), no edge 27% to
+28% (strict 18% to 19%). A bigger size reaches the target in fewer trades, so the edge has less time to work.
+
+Reading:
+
+1. At one MNQ the confirmed rule passes about 55% to 65% of the time on its history, against about 20% to 24% with no edge.
+2. Taking only the most one-sided tenth scored higher, about 70% to 90%. That band was named in advance but is not a registered test.
+3. The strict bound matters for the tenth on 2011-2016: its worst dip was 1,957 USD against a 2,000 USD limit, so "every start
+   passed" holds by 43 USD. The bootstrap is the number to use.
+4. One MNQ, not two.
+
+Not covered: the last 18 months (unread), intraday dips (the two bounds bracket them), the funded stage after a pass (its rules are
+not known here), and whether a position may be held through a 10:00 report.

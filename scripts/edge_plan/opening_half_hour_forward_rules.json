@@ -1,0 +1,18 @@
+{
+ "rule": "IN_BEFORE",
+ "rule_source": "scripts/edge_plan/opening_half_hour_vault_rules.json rules.IN_BEFORE (the rule row 296 confirmed on 2011-2016; read from that file, never copied here)",
+ "forward_from": "2026-12-07",
+ "hist_from": "2026-07-01",
+ "hist_window_days": 240,
+ "roots": ["NQ", "ES", "RTY"],
+ "primary_root": "NQ",
+ "outer_band": 0.4,
+ "ref_effect": 0.0925,
+ "ref_basis": "the same minute-bar rule on 2011-02..2025-05, N-weighted: 2016-2025 (look 864) n 926 effect +0.0886, 2011-2016 (look 865) n 599 effect +0.0985; pooled n 1525, targets 636 / stops 495 / neither 394, effect +0.0925, sd of one ride 0.856",
+ "floor": 0.05,
+ "tracking_reads": [40],
+ "full_reads": [107, 214, 428],
+ "alpha_confirm": [0.005, 0.015, 0.03],
+ "alpha_weaker": 0.05,
+ "frozen_et": "2026-12-04"
+}
