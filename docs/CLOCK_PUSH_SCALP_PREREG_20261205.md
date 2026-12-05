@@ -135,3 +135,46 @@ between the last ask-side trade before it and the first after it. So each cell i
 last same-side trade before the arrival, WORSE = the worse of the two for the trader, MID = their average), with the order arriving 0
 and 250 ms late. Read as: the claim that survives is the WORSE one. A cell is TRADEABLE ON PAPER only if WORSE at 250 ms still pays at
 least 3 USD per MNQ at ADR 637.9; between that and NEXT it is "real effect, execution decides", to be settled by measured fills only.
+
+## 10. Fill bracket (look 911, 2026-12-05 12:46), the book, and where this stands
+
+**Per MNQ after 1.0 pt at ADR 637.9, order arriving 250 ms late** (NEXT = the runner's fill / MID / WORSE = the claim that survives):
+
+| Cell | Trades (2016-09..2025-05) | NEXT | MID | WORSE | Reading (registered in A3) |
+|---|---|---|---|---|---|
+| 09:45:00, with the last 30 minutes | 849 | +8.09 | +7.11 | +4.59 | TRADEABLE ON PAPER |
+| 10:00:00, opening rule days (T1) | 922 | +6.21 | +4.98 | +2.10 | real effect, execution decides |
+| 10:15:00, with the last 30 minutes | 840 | +4.33 | +3.17 | +0.69 | real effect, execution decides |
+| 10:30:00, with the last 30 minutes | 848 | +4.45 | +3.50 | +1.09 | real effect, execution decides |
+| 15:50:00, with the last 30 minutes | 826 | +4.59 | +3.76 | +1.07 | real effect, execution decides |
+| 16:00:00, AGAINST the session-so-far move | 842 | +10.91 | +9.91 | +7.80 | TRADEABLE ON PAPER |
+| all six | 5,127 | +6.44 | +5.41 | +2.89 | |
+
+One more tick each way for MNQ's thinner book takes another 1.00 USD off every figure. At ADR 910 the six-cell figures are +10.04 /
++8.58 / +4.97.
+
+**The book, order 250 ms late (per MNQ, ADR 637.9; whole days drawn together for the plan odds; the floor trails the best end-of-day
+balance and any dip to it is a bust; no lock modelled):**
+- TWO cells (09:45 + 16:00), WORSE fills: 0.81 trades a session, +6.19 USD a trade (SD 37), +5.00 a session, worst session -176. 50K
+  plan: 5 MNQ = +25 a session, passes 0.90; 150K plan: 10 MNQ = +50 a session, passes 0.91; 20 MNQ = +100 a session, passes 0.66.
+- ALL SIX, MID fills: 2.43 trades a session, +5.41 a trade, +13.17 a session, worst session -259. 150K plan: 5 MNQ = +66 a session,
+  passes 0.99; 10 MNQ = +132, passes 0.84. ALL SIX, WORSE fills: +7.07 a session; 150K plan 5 MNQ = +35, passes 0.84.
+- As traded at each year's own range (six cells, MID, NQ points a session after 1.0 pt): 2017-19 about -1.1 to -1.9 (ranges too
+  small to cover costs), 2020 +0.5, 2021 +3.4, 2022 +4.0, 2023 +0.3, 2024 +3.3, 2025 (to May 16) +0.5. The dollars come from the range.
+
+**The most recent stretch read (WORSE fills, % of ADR20 between fills):** six cells 2024-07..2025-05 +0.43% (n 517) against +0.46%
+on 2022-01..2024-06: steady. But single cells swing: Jan-May 2025 the two paper-tradeable cells together made -0.28% on 62 trades
+(09:45: 9 of 28 won) against +0.83% on 2020-2024, while 10:00 and 15:50 carried the book. T1 itself lost in 2023 (-0.50%, 103 trades)
+and made +1.10% in 2024. A year of one cell proves nothing either way; the book is the unit.
+
+**Standing.** The clock push is a real, replicated effect of the last ten years: it is at the round time and nowhere else (placebos
+zero), it confirmed on unseen years with almost no shrinkage, and it is not one clock but six. What is NOT settled is the money: the
+effect is about 2 NQ points in recent years, the size of one second of price movement, so the result runs from clearly positive to
+nothing depending on the fill. History with trades only cannot narrow that further. Not tested: MNQ's own book (no MNQ trade files on
+this machine), order sizes above one lot, the held-back period for any cell but the first second at 10:00:00 (look 891), 2010-2016.
+
+**Next (each needs the user's go).** (1) ONE read of the held-back period, May 2025 - Dec 2026, same code, six cells: about 980 trades
+(two cells about 325), at today's ranges. Power: six cells z about 4.7 at the history's WORSE effect, two cells 4.1 (2.0 at half).
+My odds: the six-cell book positive and clear about 7 in 10; the two-cell conservative figure still at least 3 USD about 1 in 2.
+(2) A Sim1 form that sends the timed market orders and logs the real fill against the trade tape, to measure the one thing history
+cannot (hr-031 three phases, a restart). (3) Nothing goes on a paid plan before (1) and a measured fill sample.
