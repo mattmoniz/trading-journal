@@ -106,3 +106,28 @@ found 80% of the time; with 700, about 0.10.
   stop and direction). PASS 31 / 31.
 - `audit` before the look: edges and first crosses of 200 random sessions per market against a plain recount from raw bars.
 - `recount` after the look: 300 random trades per stop and direction against a bar-by-bar loop written from this text.
+
+## 9. Counts and power (written 18:59 ET, before any outcome)
+
+`describe` (counts only) and `audit` (no outcome) ran after the freeze commit 45385ac5.
+
+| NQ cell | Events | Low edge first | High edge first | Median width / ADR20 | 2023-25 | First cross before 11:00 |
+|---|---|---|---|---|---|---|
+| ON_BO (counted) | 2,031 of 2,142 sessions | 910 | 1,121 | 0.49 | 567 | 1,841 |
+| IB_BO (counted) | 2,032 of 2,142 | 936 | 1,096 | 0.42 | 563 | 1,324 |
+| VA_BO (counted) | 678 of 2,108 | 287 | 391 | 0.41 | 201 | 616 |
+| VA_RE (counted) | 846 of 2,108 | 349 | 497 | 0.33 | 237 | 688 |
+| VA_O_BO (described) | 983 | 443 | 540 | 0.35 | 278 | |
+| VA_O_RE (described) | 609 | 249 | 360 | 0.33 | 144 | |
+
+- The cash session trades outside the overnight range on 95% of sessions before 15:00 and outside the IB on 95%. No cross at
+  all: ON 87 sessions, IB 74, VA 547 (cash hours stayed wholly inside or wholly outside the value area). First cross after
+  15:00, not used: ON 24, IB 36, VA 36.
+- Width thirds (width / ADR20), fixed here: ON 0.413 / 0.596; IB 0.355 / 0.498; VA_BO 0.331 / 0.506; VA_RE 0.256 / 0.421.
+- **Audit (no outcome):** edges and first crosses of 200 random sessions per market equal a plain recount from raw bars, 688 of
+  688 (NQ) and 705 of 705 (ES). The value-area edges equal the app's stored `level_prices` on 47 of 47 sessions (2024-03..05).
+- **Power** (four counted cells, Holm's first step): ON_BO and IB_BO find an effect of 0.058 either way 80% of the time;
+  VA_BO 0.101; VA_RE 0.090. At the even stop one unit is the distance to the far edge, about 0.4 to 0.5 of ADR20.
+- **My odds before the look:** the even race is close to a coin flip by construction, so a counted effect of 0.05 or more in
+  any cell is about 1 in 3; one that also holds in both halves and 2023-25 about 1 in 6. The plain odds table is produced
+  either way.
