@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-368 documents · 843 looks since 2026-10-25 · 1781 claims since 2026-10-25
+368 documents · 847 looks since 2026-10-25 · 1781 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1972,7 +1972,7 @@ Does the trade-by-trade flow at a liquidity-pull or tell fire say which way the 
 
 ## FIRST_IMPRESSION_PREREG_20261205
 First impression of the day: a level defended on its first test, with a trade-by-trade signature, ridden on the next test (PREREG, row 312)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (4): #902 first_impression_20261205 (EXPLORE, 5 tests, 2026-12-05); #903 first_impression_20261205 (EXPLORE, 0 tests, 2026-12-05); #904 first_impression_20261205 (EXPLORE, 1 tests, 2026-12-05); #905 first_impression_20261205 (EXPLORE, 1 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## GOOD_LIST_PREREG_20261205

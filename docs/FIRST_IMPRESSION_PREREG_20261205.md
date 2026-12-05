@@ -111,3 +111,21 @@ half, with the fires and trades already built for row 311 (liquidity pull cash /
   Two-sided 0.05 on the years to 2021; survives with p < 0.05, |effect| >= 0.05, same sign in both halves; then one-sided on
   2022-01..2025-05-16.
 - Described: each unit's two means, and the later fires' own ride on WON days (is anything there to trade).
+
+## 8. RESULT of Amendment A1 (look 905, 2026-12-05 12:16) and the verdict for row 312
+
+**S1, the setup half: NOT SHOWN on the years to 2021** (confirm years not read for it). Later fires' own direction, first fire WON minus
+LOST, weighted +0.008 [90% -0.017, +0.033], p 0.63, halves -0.009 / +0.024. Pull cash -0.027 after a win against -0.031 after a loss; pull
+overnight -0.006 against +0.022; tell +0.015 against -0.038 (a gap in the idea's direction on 1,448 later fires, not tested alone).
+
+**Verdict (NQ, to 2025-05-16; the held-back year was not read).** In the forms tested, the first impression of the day does not carry:
+- a level's first test is a coin flip between held and run over (50.4% held), and its next test is a coin flip again whichever way the
+  first one went (T1 -0.010, T2 -0.020);
+- the 30-second trade-by-trade signature at the touch (push into the level, held = absorbed) does not sort the next test (T3 -0.014;
+  absorbed twice -0.027 on only 184 cases, so that one is a weak null);
+- the DAY's first tested level did sort later level tests on 2016-2021 (+0.096, placebo 0.4%) and reversed on 2022-2025 (-0.037): a
+  pattern of one period;
+- a setup's first fire winning or losing says nothing about its later fires that session (+0.008).
+PARKED (co-025). Not tried, so not ruled out: a signature LEARNED from many trade features by a walk-forward model (2022-2025 is still
+unread for the per-level tests); the app's own level-fade detectors rather than raw level touches. The form of this idea that IS confirmed
+is row 296: the day's first impression read from the opening half hour, ridden for two hours, forgotten the next day.
