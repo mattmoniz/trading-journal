@@ -158,8 +158,9 @@ def screen():
             d = index_moves(F[r], T); d = d[d.c1 == T]; a = Zs[f'{tag}_NEW' if tag == 'AM' else f'{tag}_ALL'][['trade_date', 's']].merge(d[['ns', 'k1']].rename(columns={'k1': 'contract'}).reset_index(), on='trade_date')
             a['adr'] = Q.adr20(F[r]).reindex(a.trade_date).to_numpy(float); a = a[a.adr > 0].sort_values('ns').reset_index(drop=True); x = V.rides(F[r], a, 0, K, HZ).ride
             res[f'{tag}_{r}'] = dict(n=int(len(x)), effect=float(x.mean())); print(f"{tag} events on {r}: n {len(x)}, targets minus stops {x.mean():+.3f}")
-    for c, hp in zip(counted, VAL.holm([res[c]['p'] for c in counted])):
-        r = res[c]; r['holm'] = float(hp); r['survives'] = bool(hp < ALPHA and r['effect'] >= FLOOR and min(r['halves']) > 0 and r['late'][1] > 0 and r['usd'] > 0); r['verdict'] = 'SURVIVES THE SCREEN (a lead)' if r['survives'] else 'NOT SHOWN'
+    key = lambda c: 'PM_ALL' if c == 'PM' else c                                 # noqa: E731  (the PM cell = every agreement event at 14:00)
+    for c, hp in zip(counted, VAL.holm([res[key(c)]['p'] for c in counted])):
+        r = res[key(c)]; r['holm'] = float(hp); r['survives'] = bool(hp < ALPHA and r['effect'] >= FLOOR and min(r['halves']) > 0 and r['late'][1] > 0 and r['usd'] > 0); r['verdict'] = 'SURVIVES THE SCREEN (a lead)' if r['survives'] else 'NOT SHOWN'
     for name in sorted(res):
         if 'ci90' in res[name]:
             show(name, res[name]); print('   by year:', ', '.join(f"{y} {v[1]:+.3f} (n {v[0]})" for y, v in res[name]['by_year'].items()))

@@ -118,3 +118,47 @@ Sessions with every reading: 1,970 at 09:59 (from 2017-07-20) and 1,949 at 14:00
 - **Power for PM:** 507 events, standard error about 0.038. A true effect of +0.094 is found 80% of the time; a true +0.05 about
   37% of the time. The floor for a survivor is +0.05, so a small real effect can be missed here.
 - NQ moving alone (its own rank past the cut, the others not agreeing): 697 afternoon sessions, 794 at the open.
+
+## 10. RESULT (look 928, run and audited 2026-12-05 17:51 to 17:53 ET): NOT SHOWN, and agreement adds nothing to NQ's own move
+
+NQ 2017-07-24..2025-05-16, cut 0.70. Output `scratch/edge_plan/markets_agreeing/`.
+
+| | N | Targets minus stops | 90% interval | One-sided p | Targets / stops / neither | $ a trade today | Halves | 2023-25 | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| **PM, agreement at 14:00 (the test)** | 507 | **+0.024** | -0.034, +0.079 | **0.25** | 158 / 146 / 203 | +$9 | +0.028 / +0.020 | 0.000 (n 140) | **NOT SHOWN** |
+| NQ moving alone at 14:00 (described) | 697 | +0.047 | +0.004, +0.090 | 0.057 | 184 / 151 / 362 | +$17 | +0.024 / +0.069 | +0.090 (n 223) | not a test |
+| AM_NEW, agreement at 09:59 outside the strong open (described) | 109 | +0.028 | -0.110, +0.165 | 0.40 | 44 / 41 / 24 | -$3 | 0.000 / +0.059 | +0.074 (n 27) | not a test |
+| Strong open with agreement (described) | 325 | +0.086 | +0.006, +0.166 | 0.045 | 140 / 112 / 73 | +$40 | +0.114 / +0.057 | +0.013 (n 76) | not a test |
+| Strong open without agreement (described) | 532 | +0.100 | +0.041, +0.158 | 0.002 | 211 / 158 / 163 | +$33 | +0.054 / +0.142 | +0.137 (n 182) | not a test |
+
+Differences (described, 90% day-block intervals): agreement minus NQ alone at 14:00 **-0.024** (-0.095, +0.047); at 09:59
++0.016 (-0.069, +0.101); strong open with minus without agreement **-0.013** (-0.116, +0.087). Always long in the same two
+hours: -0.022 at 14:00, -0.038 at 09:59. PM by side: long +0.064 (n 233), short -0.011 (n 274). The same PM events on ES +0.002
+and on RTY +0.061; a coin-flip direction on the PM events reaches +0.024 in 27% of draws.
+
+**What it says.**
+1. The test did not pass, and the top of its interval (+0.079) is under +0.09. By section 8 this is NOT SHOWN at a size worth
+   trading. Parked. It is not re-run at other clocks, cuts, barriers or holds on these years.
+2. The idea behind it is not supported. NQ moving on its own continued at least as well as NQ moving with ES, RTY and VX, at
+   both clocks and inside the strong open. Agreement across markets is not the ingredient.
+3. What is there is small and already known: NQ's own move at 14:00 leans to continue by about +0.04 (1,204 sessions with or
+   without agreement, pooled +0.037), the size row 300 found (+0.045). It is under the +0.05 floor both times and both reads are
+   on the same years, so it counts once. It is worth about $9 to $17 a trade on one MNQ, before any slippage.
+4. The strong open on this window: 857 events, +0.095 pooled, the same as its known +0.089, and it does not need the other
+   markets to agree. In 2023-25 the group without agreement did better (+0.137 on 182 against +0.013 on 76); that gap is about
+   one standard error and was found by looking, so it is not a finding and no filter is taken from it.
+
+**Audit (outcome-free, same evening).** NQ's moves recomputed from the raw stitched file match on all 1,949 sessions (largest
+difference 0.0). Ranks recomputed by brute force match on all 1,949 once roll sessions are left out of the reference, as the
+script does. The 507 events recount exactly (233 long, 274 short). Every decision bar starts at 13:59 and every entry bar at
+14:00. Moves correlate as they should (NQ-ES 0.91, NQ-RTY 0.69, ES-VX -0.75). Nothing after 2025-05-16 was read.
+
+**One slip, disclosed.** The first run of the screen stopped after logging look 928 and printing the ES / RTY lines: the script
+asked for a cell named `PM` where the events are stored as `PM_ALL`. One line fixed, rerun under the same look, no setting
+changed.
+
+**Autopsy (co-022).** The part that failed: agreement does not improve on NQ's own move; if anything the agreed events were
+weaker. Salvageable: nothing new. The afternoon lean of about +0.04 is real-looking but under the floor, and a held-back read of
+it would have about 245 events (standard error about 0.054), which can only see +0.13 or more, so I do not recommend spending a
+look on it. Retire rule: this null's detectable effect (+0.094 of a quarter-range ride, about 0.023 ADR20) is wider than the
+0.015 the rule needs, so the idea is parked, not retired.
