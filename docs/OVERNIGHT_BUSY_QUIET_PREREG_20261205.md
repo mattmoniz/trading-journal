@@ -143,3 +143,68 @@ BUSY; their exact counts are in `scratch/edge_plan/overnight_busy_quiet/describe
   - LEVELS: 0.013 to 0.024. A true difference of 0.04 to 0.075 (about $5 to $10 at 637.9) is found 80% of the time.
 - **My odds before the look:** about 1 in 4 that either difference clears the test, about 1 in 8 that one meets every LEAD
   condition. A LEAD would still need later data.
+
+## 10. RESULT (look 929, logged 2026-12-05 18:43:59 ET, after commits a31f6892 and 49b7aab8): NOT SHOWN on both counted tests
+
+**Counted (targets minus stops at +-0.10 ADR20 / 120 minutes, BUSY minus QUIET, NQ 2016-10..2025-05):**
+
+| Population | BUSY | QUIET | Difference [90%] | Two-sided p | Holm | Verdict |
+|---|---|---|---|---|---|---|
+| NAMED (3,645 events) | +0.066 (n 1,386) | +0.084 (n 1,184) | -0.017 [-0.072, +0.039] | 0.63 | 0.77 | NOT SHOWN |
+| LEVELS (23,883) | +0.037 (n 8,788) | +0.022 (n 7,566) | +0.015 [-0.013, +0.043] | 0.39 | 0.77 | NOT SHOWN |
+
+- Smallest difference the test would have found 80% of the time: 0.095 (NAMED), 0.048 (LEVELS). Not a powered null in the co-025 sense.
+- Inside each of the four ideas the sign is the same and none is separable: BREAK -0.015, FLUSH -0.065, MOPEN -0.045, WAKE -0.086
+  (quiet at or above busy). ES leans the other way (NAMED +0.095, p 0.007 described; LEVELS +0.026). The two markets disagree.
+- 2023-2025, NAMED: BUSY -0.002 (n 406), QUIET +0.099 (n 293). By year the sign flips back and forth.
+- Described second reading (the session's volume so far): NAMED -0.053 (p 0.15), LEVELS -0.032 (p 0.075): quiet nights no worse.
+
+**Audit.** Ranks: 1,200 of 1,200 equal a plain-loop recount (before the look). Trades: 300 of 300 per shape (MATCH, CASH, ASYM,
+RUN) equal a bar-by-bar loop written from this text. Reconciliation with look 897: BREAK at 0.25 / 120 is +0.0526 and $13.66 at
+ADR 910.4 here and there; at 0.10 / 120 +0.0609 and $6.42 here and there.
+
+**Shapes (described; dollars a trade on one MNQ at ADR 910.4, after costs; these pooled levels are biased up, section 2):**
+
+| Shape | NAMED all years | 2016-2020 | 2021-2025 | 2023-25 (n 995) | BREAK | FLUSH | MOPEN | WAKE |
+|---|---|---|---|---|---|---|---|---|
+| CASH 0.25 / 0.25 / 120 min | +19.51 | +24.03 | +15.11 | +7.92 | +13.66 | +11.76 | +38.63 | +38.37 |
+| MATCH 0.10 / 0.10 / 120 min | +10.91 | +12.88 | +8.99 | +5.94 | +6.42 | +8.19 | +15.72 | +30.20 |
+| ASYM stop 0.10, target 0.30, to 09:25 | +15.85 | +25.52 | +6.42 | +11.17 | +9.81 | +15.95 | +20.14 | +37.66 |
+| RUN stop 0.10, no target, to 09:25 | +5.15 | +11.74 | -1.28 | +14.04 | -1.10 | +4.31 | +10.39 | +23.65 |
+| HOLD no stop, to 09:25 | -3.03 | +0.39 | -6.36 | -4.06 | -5.95 | -31.25 | +39.98 | +18.36 |
+
+- No untried shape beats the cash shape on the pooled ideas. ASYM is 1.49 times MATCH's dollars at ADR 637.9 (10.50 against
+  7.05), under the 1.5 rule, and below CASH; its flipped twin loses $18.07, so the direction is real on these years, as known.
+- **The continuation is a one-to-two-hour effect and is given back by the morning.** NAMED drift with no stop, share of ADR20:
+  +0.0054 at 15 min, +0.0068 at 30, +0.0081 at 60, +0.0089 at 120, +0.0029 at 240, -0.0006 at 09:25. A longer hold is the
+  wrong shape for these events.
+- Busy and quiet differ in path, not separably: BUSY +0.0110 at 120 min and -0.0113 by 09:25; QUIET +0.0083 at 120 and
+  +0.0073 by 09:25 (HOLD, BUSY minus QUIET -0.019 [-0.041, +0.003], p 0.16). A busy event pops and is faded by the morning; a
+  quiet one drifts and holds. Described only.
+- By idea: the wake-up burst peaks at 30 minutes (+0.018) and is gone by two hours; the monthly-open break is the only idea whose
+  drift keeps building (to +0.046 at four hours) on 356 events; the flush continuation reverses by the morning (-0.016).
+- Described slice, thin, post hoc: flush and wake-up events entered 08:00-08:59 (162, about 19 a year) +0.222 at MATCH, first
+  half +0.071. Not a finding; it overlaps the 08:30 release question that is already parked.
+
+**What a forward log can settle (from the same rides; 80% power, one-sided 5%):**
+
+| Idea, cash shape | Events a year | Dollars a trade (all years / 2023-25) | Spread per trade | Years of forward events needed |
+|---|---|---|---|---|
+| WAKE overnight | 58 | 38 / 20 | 328 | 8 / 30 |
+| MOPEN break | 41 | 39 / 35 | 252 | 6 / 7 |
+| FLUSH continuation | 112 | 12 / 1 | 235 | 22 / never |
+| BREAK | 225 | 14 / -2 | 248 | 9 / never |
+| NAMED pooled | 424 | 20 / 8 | 257 | 2.5 / 15 |
+
+The tighter MATCH shape reads faster only for the wake-ups (4 years in place of 8 at the all-years size); for the others it is
+slower. No shape brings any single idea under about four years.
+
+**Verdict and next step.** NOT SHOWN, parked. Per section 8: no other volume window, cut or shape is run on these years, and the
+forward logs stay as they are. The shape was not what held the overnight ideas back, and a busy / quiet volume split does not
+separate them. The forward logs are watch lists: at their event rates they cannot confirm or reject an edge of this size in
+under several years.
+
+**Autopsy.** Why the split found nothing: the events already happen in busier-than-usual windows (median rank 0.72 to 0.90), so
+"quiet" events are ordinary-volume events, and the two-hour outcome is about the same in both. Why the shape does not matter:
+the edge on these years is a small drift (under 1% of the daily range, about $16 gross at today's range) that any stop / target
+pair collects in roughly the same amount; shapes move the win rate and the worst trade, not the expectation.
