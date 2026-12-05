@@ -48,7 +48,9 @@ def load_events(root):
     out = [lv.assign(pop='LEVELS', s=-lv.s), bk.assign(pop='BREAK', s=-bk.s), G[G.cell == 'FLUSH_GLX_CONT'].assign(pop='FLUSH')]
     if root == 'NQ':
         M = pd.read_parquet(os.path.join(V.ROOT, SRC['mopen']), columns=cols); M = M[M.cell == 'MOPEN_O']; out.append(M.assign(pop='MOPEN', s=-M.s))
-    W = pd.read_parquet(os.path.join(V.ROOT, SRC['wake'].format(r=root)), columns=['ns', 'trade_date', 'adr', 's', 'part']); W = W[W.part == 'GLX'].drop(columns='part'); out.append(W.assign(pop='WAKE', cell='WAKE_GLX'))
+    W = pd.read_parquet(os.path.join(V.ROOT, SRC['wake'].format(r=root)), columns=['ns', 'trade_date', 'adr', 's', 'part']); W = W[W.part == 'GLX'].drop(columns='part')
+    W = W[(pd.to_datetime(W.trade_date) >= pd.Timestamp(WINDOW[0])) & (pd.to_datetime(W.trade_date) <= pd.Timestamp(WINDOW[1]))]   # the saved wake-up table also holds 2026 rows of a later descriptive run: never used here
+    out.append(W.assign(pop='WAKE', cell='WAKE_GLX'))
     E = pd.concat(out, ignore_index=True); E['trade_date'] = pd.to_datetime(E.trade_date); E = E[(E.adr > 0) & E.s.isin([-1, 1])].copy(); E['s'] = E.s.astype(int)
     assert E.trade_date.max() <= pd.Timestamp(WINDOW[1]) and E.trade_date.min() >= pd.Timestamp(WINDOW[0])
     return E.sort_values(['pop', 'ns']).reset_index(drop=True)
@@ -199,7 +201,7 @@ def describe():
         if root == 'NQ':
             for pop in COUNTED:
                 for key, col in (('cuts', 'rank'), ('cuts_sess', 'rank_sess')):
-                    q = E[E['pop'] == pop][col].dropna().quantile([1 / 3, 2 / 3]).to_numpy(); res[key][pop] = [float(round(q[0] / 0.05) * 0.05), float(round(q[1] / 0.05) * 0.05)]
+                    q = E[E['pop'] == pop][col].dropna().quantile([1 / 3, 2 / 3]).to_numpy(); res[key][pop] = [round(float(round(q[0] / 0.05) * 0.05), 2), round(float(round(q[1] / 0.05) * 0.05), 2)]
         for pop in POPS:
             X = E[E['pop'] == pop]
             if not len(X):

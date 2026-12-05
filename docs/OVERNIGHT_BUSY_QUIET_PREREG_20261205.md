@@ -110,3 +110,36 @@ Statistic for the counted tests: targets minus stops per trade under MATCH, BUSY
   walkers; the difference test rejects 18 of 200 null draws at 0.10; a planted effect is found, no plant is not). PASS 18 / 18.
 - `audit` before the look: stored ranks of 300 random events per market against a plain-loop recount.
 - `recount` after the look: 300 random trades per shape against a bar-by-bar loop written from this text.
+
+## 9. Counts, the cuts they fix, and the power (written 18:52 ET, before any outcome)
+
+`describe` (counts only) and `audit` (no outcome) ran after the freeze commit 562bdeb6.
+
+| NQ population | Saved | Kept (18:00-08:59, not thin) | BUSY | MID | QUIET | No rank yet |
+|---|---|---|---|---|---|---|
+| BREAK | 1,939 | 1,939 | 640 | 566 | 726 | 7 |
+| FLUSH | 1,000 | 967 | 328 + | 337 - | 300 | 2 |
+| MOPEN | 356 | 356 | 107 + | 123 - | 124 | 2 |
+| WAKE | 569 | 500 | 325 | 122 | 49 | 4 |
+| NAMED (counted) | 3,645 | 3,645 | 1,386 | 1,060 | 1,184 | 15 |
+| LEVELS (counted) | 23,883 | 23,883 | 8,788 | 7,408 | 7,566 | 121 |
+
+(FLUSH and MOPEN group counts are from the first describe run, before correction 2 below moved rank-0.85 events from MID to
+BUSY; their exact counts are in `scratch/edge_plan/overnight_busy_quiet/describe.json`.)
+
+- **Cuts fixed:** NAMED and the four ideas: QUIET at or below 0.60, BUSY at or above 0.85. LEVELS: 0.50 and 0.80. The events
+  themselves happen in busier-than-usual windows (median rank 0.72 to 0.75; wake-ups 0.90), so "QUIET" here means "not busier
+  than usual", not "dead". Session-so-far reading (described): 0.40 and 0.75 for both.
+- **Two corrections after the freeze, both before any outcome:**
+  1. The saved wake-up table also holds 110 NQ rows dated 2026 from a later descriptive run. The script's own date guard
+     stopped the first run; those rows are now dropped at load and were never used. WAKE has 569 saved rows, not 605.
+  2. The cuts are rounded to two decimals so that a rank exactly on a cut falls on the stated side.
+- **Audit (no outcome):** the stored ranks of 300 random events per market and reading equal a plain-loop recount, 1,200 of
+  1,200.
+- **No level events 08:00-08:59** (the level cells stop at 07:29), so that part of the night holds flush and wake-up events only.
+- **Power.** One unit of the counted statistic is one barrier, 0.10 ADR20: about $128 on one MNQ at ADR 637.9, $182 at 910.4.
+  - NAMED: standard error of the difference 0.034 to 0.038. A true difference of 0.10 to 0.12 (about $13 to $15 a trade at
+    ADR 637.9, $19 to $21 at 910.4) is found 80% of the time. Smaller differences will mostly be missed.
+  - LEVELS: 0.013 to 0.024. A true difference of 0.04 to 0.075 (about $5 to $10 at 637.9) is found 80% of the time.
+- **My odds before the look:** about 1 in 4 that either difference clears the test, about 1 in 8 that one meets every LEAD
+  condition. A LEAD would still need later data.
