@@ -270,7 +270,7 @@ needs two nulls at 0.015). **The clock-time search stops here: no other clocks, 
 One honest note for later: +-0.25 ADR20 is rarely reached overnight, so a rule built for overnight sizes was not tested; that would
 be a new registered idea judged forward, not a re-cut of this one.
 
-### 8.3 Test C (row 308): counts before the look, and amendment A1 (written 2026-12-05 09:50 ET, before any outcome of test C was read)
+### 8.3 Test C (row 308): counts before the look, and amendment A1 (committed 2026-12-05 09:49:10 ET, git 6b97b6f8, before any outcome of test C was read)
 
 Selftest 4/4 (levels, touch bar and side recounted on 60 sampled events; no bar after the touch is used; a random walk gives
 1 family of 5 with a survivor, inside the allowed 2; a planted reversal at the prior-day extremes is found).
@@ -300,4 +300,58 @@ difference inside each level family (IB, overnight, PD, prior-day close), combin
 Effective size about 264, so the smallest detectable gap is about 0.15 (was stated as 0.13 for the pooled form). The pooled raw
 difference is printed beside it and is not the test.
 
-(test C result appended below)
+### 8.4 Test C (row 308): NO level cell survives; the strong-open split is NOT SHOWN; 2011-2016 was not opened (screen look 887, 2026-12-05 09:49:30 ET; written 09:52)
+
+FADE the first cash-session touch, next bar's open, +-0.25 ADR20, 120 minutes. Plus = the fade works, minus = the break works.
+
+| 2016-09 to 2025-05, NQ | Events | Targets minus stops (90%) | Two-sided p (Holm) | Halves | ES | Smallest detectable |
+|---|---|---|---|---|---|---|
+| PD extremes, before 11:00 | 833 | -0.037 (-0.086, +0.011) | 0.27 (1.0) | +0.003 / -0.075 | -0.038 | 0.083 |
+| PD extremes, from 11:00 | 454 | -0.022 (-0.081, +0.037) | 0.58 (1.0) | -0.009 / -0.035 | -0.073 | 0.100 |
+| Prior-day close, before 11:00 | 628 | -0.013 (-0.067, +0.043) | 0.73 (1.0) | +0.010 / -0.035 | -0.051 | 0.095 |
+| Prior-day close, from 11:00 | 245 | +0.082 (+0.004, +0.159) | 0.10 (0.77) | +0.074 / +0.089 | -0.087 | 0.133 (under 300 events) |
+| Overnight extremes, before 11:00 | 1,224 | -0.015 (-0.054, +0.025) | 0.55 (1.0) | +0.006 / -0.037 | +0.042 | 0.067 |
+| Overnight extremes, from 11:00 | 526 | +0.004 (-0.048, +0.055) | 0.93 (1.0) | +0.064 / -0.051 | -0.082 | 0.088 |
+| VWAP, before 11:00 | 1,712 | -0.025 (-0.060, +0.009) | 0.27 (1.0) | -0.025 / -0.025 | -0.011 | 0.059 |
+| VWAP, from 11:00 | 310 | -0.016 (-0.077, +0.045) | 0.71 (1.0) | -0.019 / -0.013 | -0.014 | 0.102 |
+| **Initial-balance extremes (from 10:30)** | 2,476 | **-0.042 (-0.066, -0.018)** | **0.0044 (0.040)** | -0.050 / -0.034 | -0.025 | 0.041 |
+
+**None survives** (needed: Holm p under 0.10 AND an effect of at least 0.05 AND both halves and ES the same sign).
+
+- **Fading these levels has no edge of its own.** Eight of nine cells are inside noise, and seven of the nine lean to the break
+  side, not the fade side. In the four large cells an edge the size of the 09:59 one (0.09) would have been found; it is not there.
+- **The one lean: the initial-balance extremes break more than they hold.** Fading the first touch of the IB high or low after
+  10:30 lost: -0.042, both halves, ES the same sign, placebo 0.4%, the same 1 or 2 minutes late (-0.034), about +19 USD a trade for
+  the break side at today's range. It clears the Holm line but is under the size floor (0.05), and it is fading: 2017 to 2021
+  -0.05 to -0.11 a year (2018 zero), 2022 to 2025 -0.003 / -0.014 / -0.031 / +0.009. By the frozen rule it does not survive.
+  It is a mark against fading IB extremes, not a rule for trading the break.
+- **The strong-open split (amendment A1): NOT SHOWN.** Inside each level family, fades on the open's side minus fades against it:
+  -0.012 (90% -0.111 to +0.092), p 0.86, 870 event days; halves +0.118 / -0.118; ES +0.057 (p 0.33). Smallest detectable gap 0.18.
+  By family (with / against): IB +0.019 (208) / -0.066 (532); overnight -0.103 (78) / +0.052 (153); PD -0.277 (47) / -0.038
+  (159); prior-day close +0.026 (38) / 0.000 (88); VWAP (reported only) +0.009 (441) / +0.200 (15). A gap of the expected size
+  (0.10 to 0.18) is not ruled out but there is no sign of it; the IB family alone points the expected way, the others do not.
+
+**Audit.** 400 sampled real touches of each of NQ and ES recounted the slow way (level from bars before the touch, the touch bar
+reaches it, no earlier cash bar does, the side, the next-bar entry): all equal. The scoring function is the one recounted in test A.
+The selftest finds a planted reversal (+0.62) and a random walk gives nothing, so a real fade edge of size would have shown.
+
+**What it means (section 5's tree).**
+1. No survivor: **the plain levels are context, not entries**, as the user said on 11-18. The existing level fades cannot be
+   justified by the level alone; whatever they earn has to come from what the detectors add (touch quality, the gates, the
+   model), and that is judged on their own fires and the model's replay, not by more level tests. No further level cells are
+   tried on this history.
+2. No 09:59-to-noon direction filter is built. Sim1's own blocking while a STRONG_OPEN trade is open stays as it is.
+3. One thing this does say about the roster: IB-extreme fades start from a small headwind on the raw history (IB_HIGH_FADE_SHORT
+   is such a fade and is in the Sim1 forward test, row 85; its own read decides, this is context for that read).
+4. Parked, not retired (smallest detectable effects 0.04 to 0.13, far above co-025's 0.015).
+
+## 9. Where this leaves the plan (2026-12-05 09:52 ET)
+
+| Test | Outcome | What changes |
+|---|---|---|
+| A, tight barrier | CONFIRMED on 2011-2016 | A second accepted form of STRONG_OPEN: smaller stop, better pass odds, slower. |
+| B, other clock times | Nothing survives | The effect is specific to the US cash open. Clock search closed. |
+| C, level touches | Nothing survives; split not shown | Levels are context, not entries. No direction filter. |
+
+Still the user's calls, unchanged: the held-back data look (row 298); which form (registered or tight) an evaluation would use and
+which plan; a resting-target order form if the tight form is ever to trade on Sim1.

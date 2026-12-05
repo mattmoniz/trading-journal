@@ -230,20 +230,33 @@ def synth(n_days, seed, plant=0.0):
     return OV.frame_from(d.reset_index())
 
 
-def selftest():
-    ok = []; B = synth(60, 3); E = level_events(B); sm = (B.clock.to_numpy() - 1) % 1440
-    # S1: every level equals a slow recount from bars BEFORE the touch, the touch bar really reaches it, nothing earlier from 09:35 does, the side is the fade
-    good = len(E) > 100
-    for _, e in E.sample(60, random_state=1).iterrows():
-        D = B[B.trade_date == e.trade_date]; m = sm[D.index]; P = B[B.trade_date < e.trade_date]; P = P[P.trade_date == P.trade_date.max()]; pm = sm[P.index]; pr = P[(pm >= RTH0) & (pm < RTH1)]
+def recount_ok(B, E, n, seed=1):
+    """Slow, separate recount of n sampled events (outcome-free): the level from bars before the touch, the touch bar reaches it (with the
+    gap from the prior close), no earlier cash bar does, the side is the fade, the entry bar is the next bar."""
+    sm = (B.clock.to_numpy() - 1) % 1440; good = True; dates = np.sort(B.trade_date.unique())
+    for _, e in E.sample(min(n, len(E)), random_state=seed).iterrows():
+        D = B[B.trade_date == e.trade_date]; m = sm[D.index]; P = B[B.trade_date == dates[np.searchsorted(dates, np.datetime64(e.trade_date)) - 1]]; pm = sm[P.index]; pr = P[(pm >= RTH0) & (pm < RTH1)]
         on = D[(m >= 1080) | (m < RTH0)]; ibb = D[(m >= RTH0) & (m < IB_END)]
-        L = {'PDH': pr.high.max(), 'PDL': pr.low.min(), 'PDC': pr.close.iloc[-1], 'ONH': on.high.max(), 'ONL': on.low.min(), 'IBH': ibb.high.max(), 'IBL': ibb.low.min()}.get(e.level)
+        L = {'PDH': pr.high.max(), 'PDL': pr.low.min(), 'PDC': pr.close.iloc[-1] if len(pr) else np.nan, 'ONH': on.high.max(), 'ONL': on.low.min(), 'IBH': ibb.high.max(), 'IBL': ibb.low.min()}.get(e.level)
         t = D[D.ns == e.ns].iloc[0]; pc = B.close[t.name - 1]
         if L is None:                                                            # VWAP: recount through the previous bar
             q = D[(m >= RTH0) & (m < RTH1) & (D.ns < e.ns)]; L = float((((q.high + q.low + q.close) / 3) * q.volume).sum() / q.volume.sum())
-        good &= bool(min(t.low, pc) <= L <= max(t.high, pc)) and e.s == (-1 if pc < L else 1) and FIRST <= e.minute <= LAST
+        good &= bool(min(t.low, pc) <= L <= max(t.high, pc)) and e.s == (-1 if pc < L else 1) and FIRST <= e.minute <= LAST and B.trade_date[t.name - 1] == e.trade_date
         if e.level in ('PDH', 'PDL', 'PDC', 'ONH', 'ONL'):
             q = D[(m >= RTH0) & (m < RTH1) & (D.ns < e.ns)]; pq = B.close[q.index - 1].to_numpy(); good &= not ((np.minimum(q.low.to_numpy(), pq) <= L) & (L <= np.maximum(q.high.to_numpy(), pq))).any()
+    return bool(good)
+
+
+def recount():
+    """Outcome-free check on the real bars: 400 sampled touches of each root recounted the slow way."""
+    for root in ('NQ', 'ES'):
+        B = OV.frame(root, 'calib'); E = level_events(B); print(f'{root}: 400 of {len(E)} real touches recounted the slow way: {"ALL EQUAL" if recount_ok(B, E, 400, seed=308) else "MISMATCH"}', flush=True); del B; gc.collect()
+
+
+def selftest():
+    ok = []; B = synth(60, 3); E = level_events(B); sm = (B.clock.to_numpy() - 1) % 1440
+    # S1: every level equals a slow recount from bars BEFORE the touch, the touch bar really reaches it, nothing earlier from 09:35 does, the side is the fade
+    good = len(E) > 100 and recount_ok(B, E, 60)
     ok.append((f'S1 levels, touch bar and side recounted on 60 sampled events of {len(E)}', bool(good)))
     # S2: no lookahead: scrambling every bar after a touch bar leaves that event unchanged
     e = E.iloc[len(E) // 2]; B2 = B.copy(); mk = (B2.ns > e.ns) & (B2.trade_date == e.trade_date); B2.loc[mk, ['open', 'high', 'low', 'close']] = B2.loc[mk, ['open', 'high', 'low', 'close']] + 300.0
@@ -265,5 +278,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'confirm']); ap.add_argument('--user-go', default=None); a = ap.parse_args()
-    {'selftest': selftest, 'describe': describe, 'screen': screen, 'confirm': lambda: confirm(a.user_go)}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'recount', 'screen', 'confirm']); ap.add_argument('--user-go', default=None); a = ap.parse_args()
+    {'selftest': selftest, 'describe': describe, 'recount': recount, 'screen': screen, 'confirm': lambda: confirm(a.user_go)}[a.stage]()

@@ -1,0 +1,6 @@
+// Result claim (hr-024), 2026-12-05: register row 308, screen look 887.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'level_touches_20261205', rigorStatus: 'checked', status: 'NOT_SHOWN', sourceFile: 'scripts/edge_plan/level_touches.py', sourceDate: '2026-12-05',
+  claimText: 'RUN (screen look 887; register row 308). NOT SHOWN: no cell survives; 2011-2016 not opened. Fading the first cash-session touch (next bar open, +-0.25 ADR20, 120 min) on NQ 2016-09..2025-05, ride: prior-day high / low AM -0.037 (N 833) PM -0.022 (454); prior-day close AM -0.013 (628) PM +0.082 (245, ES opposite); overnight high / low AM -0.015 (1224) PM +0.004 (526); VWAP AM -0.025 (1712) PM -0.016 (310); initial-balance extremes -0.042 (two-sided p 0.0044, Holm 0.040, N 2476, both halves, ES -0.025): a lean to the break side under the 0.05 floor, about zero since 2022. Strong-open split (amendment A1, inside each level family): fades on the 09:59 side minus against -0.012 (90 pct -0.111 to +0.092), p 0.86, MDE 0.18. 400 real touches per root recounted, all equal. A raw-bar test of the level idea, not of the live detectors.',
+  unblockCondition: 'Parked (co-025). No further level cells on this history. The IB-break lean would need its own registration, judged forward.' });
+console.log('claim recorded'); process.exit(0);
