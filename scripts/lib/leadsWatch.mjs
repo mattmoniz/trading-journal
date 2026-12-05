@@ -124,5 +124,16 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
     live: 'no forward log yet',
     next: 'One held-back-year check (at the corrected read time) and a forward log, both on your go' });
 
+  // 11. One-sided opening half hour (row 295, look 860; audit looks 861 / 862). User 2026-12-04: "There is something to that ratio idea".
+  // The ratio at its first reading of the US session, registered and tested on days not looked at before. Counts from the runner's own
+  // counts file (hr-019); the wording carries the audit's caveat (front-loaded, part of it only for a position on before 10:00).
+  const oh = readJson('scratch/edge_plan/opening_half_hour/counts.json');
+  leads.push({ key: 'open_half_hour', status: 'LEAD', row: 295, name: 'One-sided opening half hour carries on (your ratio at 10:00)',
+    what: 'At 10:00, when the first half hour has been one-sided by your ratio (top or bottom fifth of the last 60 openings), the next two hours tended to go the same way. It cleared the pre-set bar on days not looked at before: every period, long and short, ES the same way at about half the size. Caveats from the audit: most of the gain comes in the first two minutes, and on days with a 10:00 report part of it is a jump in the first second that only a position already on before 10:00 gets. History only so far. Nothing at the 18:00 reopen.',
+    counts: [{ label: 'history test days, US session, 2016 to 2025', count: oh?.NQ?.RTH?.test_events ?? null },
+      { label: 'US sessions with a reading', count: oh?.NQ?.RTH?.sessions ?? null }],
+    live: 'no forward log yet',
+    next: 'A check on the 2010 to 2016 history (minute-bar version) and a forward log at 10:00, both on your go' });
+
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }
