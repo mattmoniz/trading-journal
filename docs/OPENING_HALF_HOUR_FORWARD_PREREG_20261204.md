@@ -378,3 +378,18 @@ and the answer given is that 10 is enough as a first gate (every exit type seen 
 about 26% would have shown), restarted after any fault; 5 is too few (59%; 45%). The user's choice is recorded when made.
 Before any purchase: the Lucid plan, fee type and trailing rule as the user sees them. The purchase itself is the user's.
 
+**DECIDED 2026-12-05 10:59 ET (user: "10 is good, lucid is a one time fee").**
+- **The count is 10 clean Sim1 trades in a row.** Any fault (a late or missing entry, no stop, an exit outside the rule, a
+  reconcile alarm, a nightly check that differs) is fixed and the count starts again. At about two trades in five sessions that
+  is about five weeks of trading.
+- **Lucid's evaluation fee is one-time** (the user's statement; not checked against Lucid's pages). So time costs nothing in
+  fees: there is no reason to hurry the 10 trades, and the registered form's speed is not an argument either way. Expected cost
+  by the pass odds as modelled (looks 873 / 874, 50K plan, ADR20 910): about 1.8 fees if the edge is as it was (about 1 pass in
+  2 attempts), about 4 to 5 fees if there is none (a coin flip passes about 1 time in 4 to 5).
+- **Still needed before any purchase:** which plan and size, and the loss limit as Lucid shows it (end-of-day or intraday
+  trailing, the amount, whether it locks). The odds above assume 2,000 USD end-of-day trailing and a 3,000 USD target; an
+  intraday trailing limit would make them worse.
+- Next build, after the first real Sim1 fire (so it can be checked against a real trade): a counts-only execution scorecard
+  for the 10-trade run (entry time, fill gap, stop present, exit by the rule; never P&L). Until then each trade is checked
+  against the list above by hand.
+
