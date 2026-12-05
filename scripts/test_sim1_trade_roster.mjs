@@ -16,7 +16,8 @@ import {
 import { decideEntry } from '../server/services/odteOrbOrders.js';
 import { isOrderEligible } from '../server/services/sierraChart/orderEligibility.js';
 import { isOpenHalfHourType } from '../server/config/setupTypes.js';
-import { cleanStreak, renderReview, sim1RosterReview, strongOpenExecution } from './lib/sim1RosterReview.mjs';
+import { cleanStreak, forwardReadMonitor, renderReview, sim1RosterReview, strongOpenExecution } from './lib/sim1RosterReview.mjs';
+import { MARKER, RESULT, decisionFor, nextStep } from './handoff/fade_short_read_when_due.mjs';
 
 let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log(`ok  ${name}`); }
@@ -137,6 +138,26 @@ try {
     assert.equal(r.strongOpen.cleanStreak, 1); assert.equal(r.bench.fires, 4); assert.equal(r.week.complete, true);
     const text = renderReview(r) + JSON.stringify(r);
     assert.ok(!/pnl|P&L|actual_pnl|broker_pnl|TARGET_HIT|STOP_HIT|win rate/i.test(text), 'no result field anywhere in the review');
+  });
+
+  await check('the fade short\'s read on the review: counting below 60; READ DUE with a flag at 60 and no result file; a KEEP verdict shows with no flag; BACK TO SHADOW raises a flag only while the type is still on the roster', () => {
+    assert.deepEqual(forwardReadMonitor({ toRead: 2, onRoster: true, read: null }), { status: 'COUNTING', due: false, flag: null });
+    const due = forwardReadMonitor({ toRead: 0, onRoster: true, read: null }); assert.equal(due.status, 'READ DUE'); assert.equal(due.due, true); assert.equal(due.flag.key, 'due_gvfs');
+    assert.equal(forwardReadMonitor({ toRead: 0, onRoster: false, read: null }).flag, null);
+    assert.deepEqual(forwardReadMonitor({ toRead: 0, onRoster: true, read: { verdict: 'KEEP ON SIM1' } }), { status: 'KEEP ON SIM1', due: false, flag: null });
+    const back = forwardReadMonitor({ toRead: 0, onRoster: true, read: { verdict: 'BACK TO SHADOW' } }); assert.equal(back.status, 'BACK TO SHADOW'); assert.equal(back.due, false); assert.equal(back.flag.key, 'gvfs_back_to_shadow');
+    assert.equal(forwardReadMonitor({ toRead: 0, onRoster: false, read: { verdict: 'BACK TO SHADOW' } }).flag, null);
+    assert.ok(!/pnl|mean|total/i.test(JSON.stringify(back)), 'only the verdict word is carried');
+  });
+
+  await check('the scheduled starter of the fade short\'s read: waits while the count gate is closed, starts the read once when it opens, never again after a result or an attempt; a clean verdict or an unfinished run each raise their own pending decision', () => {
+    assert.equal(nextStep({ hasResult: false, hasMarker: false, gateStatus: 1 }), 'wait'); assert.equal(nextStep({ hasResult: false, hasMarker: false, gateStatus: null }), 'wait');
+    assert.equal(nextStep({ hasResult: false, hasMarker: false, gateStatus: 0 }), 'read');
+    assert.equal(nextStep({ hasResult: true, hasMarker: false, gateStatus: 0 }), 'done'); assert.equal(nextStep({ hasResult: false, hasMarker: true, gateStatus: 0 }), 'done');
+    const keep = decisionFor({ status: 0, verdict: 'KEEP ON SIM1' }); assert.equal(keep.priority, 'MEDIUM'); assert.ok(/stays on the Sim1 roster/.test(keep.decisionText)); assert.equal(keep.sourceFile, RESULT);
+    const back = decisionFor({ status: 0, verdict: 'BACK TO SHADOW' }); assert.equal(back.priority, 'HIGH'); assert.ok(/your go|give the go/.test(back.decisionText) && /flat restart/.test(back.decisionText));
+    const bad = decisionFor({ status: 1, verdict: null }); assert.equal(bad.priority, 'HIGH'); assert.ok(/do NOT run it again/.test(bad.decisionText) && bad.decisionText.includes(MARKER));
+    assert.ok([keep, back, bad].every((d) => d.slug.length <= 60 && d.slug === 'gvfs_forward_read_result'));
   });
 
   console.log(`\nALL SIM1 TRADE ROSTER TESTS PASSED (${passed} checks)`);

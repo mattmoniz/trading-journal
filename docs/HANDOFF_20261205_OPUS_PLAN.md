@@ -93,6 +93,8 @@ RTY bars were lagging on 12-05). Health item `openHalfHour` should be OK on the 
 app's own counter; counts only). `Globex VWAP fade short` stood at 58 of 60 on 12-05. When its line shows `READ DUE`:
 1. THE GO IS ALREADY GIVEN (user, 2026-12-05 17:34 ET: "Go", quoting "Your go for the Globex VWAP fade short's one read when it
    reaches 60 fills"). It covers this one read of this one stream, nothing else. Do not ask again; run step 2 when the line shows READ DUE.
+   A starter exists (`scripts/handoff/fade_short_read_when_due.mjs`, one attempt ever, raises the pending decision `gvfs_forward_read_result`); its crontab line is NOT
+   installed (the permission check refused it; the user's one command is in `docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md` section 12). If `crontab -l` shows it, the read runs by itself.
 2. On the go: `node scripts/handoff/sim_forward_read.mjs GLOBEX_VWAP_FADE_SHORT --user-go "<the user's words>"`. The script was
    written before any of that stream's P&L was seen. It refuses below 60, refuses a second run, logs its ledger look first, prints
    the verdict by the frozen rule (KEEP ON SIM1 if the mean is above zero, the 90% day-block interval is above zero and the

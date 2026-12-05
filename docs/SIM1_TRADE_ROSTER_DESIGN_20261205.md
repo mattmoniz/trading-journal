@@ -204,3 +204,20 @@ forward tests' fill counts in writing: section 2.
 - Neon's three next tests (not started, not checked): the daily lean of row 279 as a flat-by-close position; NQ + ES +
   RTY moving together with VX against, at 09:59 and early afternoon; the minutes around the 16:00 close.
 
+
+## 12. The fade short's read: the go is on file, and a starter that can run it by itself (2026-12-05 17:56)
+
+- **The go.** User, 17:34: "Go", quoting "Your go for the Globex VWAP fade short's one read when it reaches 60 fills". It covers
+  that one read. A BACK TO SHADOW verdict is a live change and still needs its own go and a flat restart.
+- **The starter** (user, about 17:42: "Ok do your suggestions"; I had offered to run the read on a schedule):
+  `scripts/handoff/fade_short_read_when_due.mjs`. Each run asks the frozen read script for its count gate (a count, nothing
+  else). While the gate is closed it does nothing and prints nothing. When 60 entries have filled and resolved it writes
+  `scratch/fade_short_read_attempt.json` first, then starts `scripts/handoff/sim_forward_read.mjs` once, then raises the pending
+  decision `gvfs_forward_read_result` (KEEP, BACK TO SHADOW, or "did not finish"). One attempt, ever: after a result or an
+  attempt it never starts the read again, so a crash cannot log a second look.
+- **Not scheduled yet.** Adding its line to the crontab was refused by the session's permission check, so the schedule is the
+  user's one command (below). Until then the read is run by hand, in a session, when the count shows READ DUE.
+  `( crontab -l; echo "*/15 * * * * cd /home/mmoniz/trading-journal && /usr/bin/node scripts/handoff/fade_short_read_when_due.mjs >> /home/mmoniz/trading-journal/scratch/fade_short_read_when_due.log 2>&1" ) | crontab -`
+- **The weekly review** shows the verdict word once the result file exists (`forwardReadMonitor` in
+  `scripts/lib/sim1RosterReview.mjs`): KEEP shows with no flag; BACK TO SHADOW raises a DUE flag while the type is still on the
+  roster. Tests: `scripts/test_sim1_trade_roster.mjs` (11 checks).

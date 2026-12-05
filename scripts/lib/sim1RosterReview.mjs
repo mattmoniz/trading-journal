@@ -14,6 +14,21 @@ import { simForwardTestSummary } from './simForwardTestSummary.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch { return null; } };
 export const CLEAN_TARGET = 10, CAP_DATE = '2027-01-04', FORWARD_STREAM = 'Globex VWAP fade short';
+// The fade short's ONE read (scripts/handoff/sim_forward_read.mjs writes this file when it runs; scripts/handoff/fade_short_read_when_due.mjs starts it by itself once 60 entries
+// have filled: user's go 2026-12-05). Only the verdict WORD is used here. Pure, so it is tested without files.
+export const FORWARD_READ_FILE = 'reports/sim_forward_reads/GLOBEX_VWAP_FADE_SHORT.json';
+export function forwardReadMonitor({ toRead, onRoster, read }) {
+  if (read?.verdict) {
+    const back = /SHADOW/i.test(read.verdict);
+    return { status: String(read.verdict).toUpperCase(), due: false, flag: back && onRoster ? { level: 'DUE', key: 'gvfs_back_to_shadow',
+      text: 'Globex VWAP fade short: its one read says BACK TO SHADOW. It keeps trading on Sim1 until the user gives the go to take it off the roster (a live change and a flat restart).' } : null };
+  }
+  if (toRead === 0) {
+    return { status: 'READ DUE', due: true, flag: onRoster ? { level: 'DUE', key: 'due_gvfs',
+      text: 'Globex VWAP fade short has its 60 filled entries and no read on file. The go was given 2026-12-05 and a 15-minute job runs the read once: check scratch/fade_short_read_when_due.log; if it never started, run scripts/handoff/sim_forward_read.mjs once.' } : null };
+  }
+  return { status: 'COUNTING', due: false, flag: null };
+}
 const STRONG = (t) => String(t).startsWith('STRONG_OPEN_');
 const dirOf = (t) => (/_LONG/.test(t) ? 1 : /_SHORT/.test(t) ? -1 : 0);
 
@@ -111,8 +126,9 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
     const s = await simForwardTestSummary(queryFn), g = s.streams.find((x) => x.name === FORWARD_STREAM);
     forward = { streams: s.streams.map((x) => ({ name: x.name, filled: x.resolved_filled ?? 0, readAt: x.readAt || s.readAt, toRead: x.toRead, onRoster: x.types.some((t) => types.includes(t)) })), capDate: CAP_DATE };
     if (g) {
-      monitors.push({ key: 'gvfs', name: 'Globex VWAP fade short: fills toward its one read', count: g.resolved_filled ?? 0, target: g.readAt || s.readAt, status: g.toRead === 0 ? 'READ DUE' : 'COUNTING', due: g.toRead === 0 });
-      if (g.toRead === 0 && types.includes('GLOBEX_VWAP_FADE_SHORT')) flag('DUE', 'due_gvfs', 'Globex VWAP fade short has its 60 filled entries: READ DUE. Needs the user\'s go, then scripts/handoff/sim_forward_read.mjs once.');
+      const fr = forwardReadMonitor({ toRead: g.toRead, onRoster: types.includes('GLOBEX_VWAP_FADE_SHORT'), read: readJson(FORWARD_READ_FILE) });
+      monitors.push({ key: 'gvfs', name: 'Globex VWAP fade short: fills toward its one read', count: g.resolved_filled ?? 0, target: g.readAt || s.readAt, status: fr.status, due: fr.due });
+      if (fr.flag) flag(fr.flag.level, fr.flag.key, fr.flag.text);
     }
   } catch (e) { forward = { error: e.message }; }
 
@@ -130,11 +146,11 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
     orders: ord.map((o) => ({ type: o.setup_type, orders: o.orders, filled: o.filled, onRoster: types.includes(o.setup_type) })), leaks, strongOpen, monitors, forward,
     bench: { types: bench.length, fires: bench.reduce((a, b) => a + b.n, 0), top: bench.slice(0, 8).map((b) => ({ type: b.setup_type, fires: b.n })) }, armed, flags,
     tree: ['All clear: no action; nothing joins or leaves the roster from this review.', 'A leak (an order from a setup off the roster): find the path and close it the same day.',
-      'A trigger with no order and no recorded reason, or a session with no reader record: fix the cause before the next session.', 'READ DUE: ask the user for the go, then run the frozen read once.',
+      'A trigger with no order and no recorded reason, or a session with no reader record: fix the cause before the next session.', 'READ DUE: the strong open monitors need the user\'s go for their one read; the fade short\'s go is on file and its read starts by itself. BACK TO SHADOW: taking it off the roster needs the user\'s go and a flat restart.',
       'A monitor reads WEAKER, NEGATIVE or GONE: that setup comes off the roster by its own rule and the user is told.', 'Six weeks with no roster trigger at all: check the reader and the Sierra link, then the trigger rate against history.',
       'A setup joins only by a pre-registered test that holds on a period it was not chosen on, or by passing its own registered forward read; never from a good week on the bench.'],
-    verdict: fails ? `${fails} FAIL` : due ? `${due} READ DUE` : 'ALL CLEAR',
-    next: fails ? 'Fix each FAIL before the next session (a leak: find the path and close it; a missed trigger: fix its cause).' : due ? 'Ask the user for the go, then run the frozen read once.' : 'No action. Nothing joins or leaves the roster from this report (rules: docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 5).' };
+    verdict: fails ? `${fails} FAIL` : due ? `${due} DUE` : 'ALL CLEAR',
+    next: fails ? 'Fix each FAIL before the next session (a leak: find the path and close it; a missed trigger: fix its cause).' : due ? 'See each DUE line: a read that is due, or a verdict that needs the user\'s go to act on.' : 'No action. Nothing joins or leaves the roster from this report (rules: docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 5).' };
 }
 
 export function renderReview(r) {
