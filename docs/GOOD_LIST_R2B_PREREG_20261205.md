@@ -108,7 +108,7 @@ Described: POC_JOIN cash +0.015 (n 4,366), overnight +0.010 (n 8,418); with its 
 minutes) $0.50 a trade per MNQ. FSR's long side (a swept low that closes back above, bought) is the weak one, -0.067 on 1,028: a
 described split, not a counted cell, and its 2023-25 pooled figure has faded to -0.023, so it is a lead and nothing more.
 
-## 6. B2b result (look 923, read 2026-12-05 15:53 ET)
+## 6. B2b result (look 923, read 2026-12-05 15:52 ET)
 
 Neither counted cell survives the screen.
 
@@ -126,7 +126,7 @@ pivot break's cash-hours fires with the LIVE exit shape (stop 1.5 times the dist
 720 minutes, running past the close) printed +$39.27 a trade per MNQ at ADR 637.9 on 781 fires with 47% winners; the overnight
 config printed -$0.41 on 614.
 
-## 7. Autopsy plan for the pivot break's live exit shape (written 15:56 ET, before it is run; post hoc, described, not a test)
+## 7. Autopsy plan for the pivot break's live exit shape (written 15:52 ET, before it is run; post hoc, described, not a test)
 
 The figure above could be made by three things that are not an edge, so each is checked on the same years (its own EXPLORE look):
 
@@ -140,3 +140,47 @@ The figure above could be made by three things that are not an edge, so each is 
 Also printed, because the prop bucket must be flat by 16:59: the same fires with the same stop, out at 16:55 at the latest
 (fire minus the same control). If fire minus control is not clearly above zero with the honest fills, the figure is drift and
 the autopsy ends there. If it is, it becomes a lead that needs its own frozen test before 2011-2016 is touched (user's go).
+
+## 8. Autopsy result (look 924, read 2026-12-05 15:55 ET; post hoc, described)
+
+Runner `scripts/edge_plan/good_list_r2b_mpdb_audit.py`. Two controls, not one: the plan's NEAR control (five sessions either
+side) turned out harsh, because the sessions BEFORE a break lean the break's way by construction; a FAR control (sessions 6 to 15
+away either side) was added before any conclusion was drawn. Figures are % of ADR20 a trade; dollars are per MNQ at ADR 637.9.
+
+| form | n | fire | far control | fire minus far control | reading |
+|---|---|---|---|---|---|
+| live exit, cash-hours config | 781 | +3.18 ($38.58) | +0.87 | +2.31 [90% -0.24, +4.86] | not clearly above zero; half the total made on five days |
+| live exit, overnight config | 614 | +0.12 | +0.43 | -0.31 [-1.84, +1.34] | nothing |
+| cash config, long | 525 | +5.62 | +1.93 | +3.69 [+1.04, +6.35] | all of it is here (a post hoc split) |
+| cash config, short | 256 | -1.82 | -1.30 | -0.52 [-6.20, +5.08] | nothing |
+| cash config, 2016-2020 | 378 | +4.86 | +0.98 | +3.88 [-0.15, +7.90] | |
+| cash config, 2021-2025 | 403 | +1.61 | +0.77 | +0.84 [-2.26, +3.92] | |
+| cash config, 2023-2025 | 216 | +1.54 | +0.05 | +1.50 [-2.69, +5.61] | 2022 -4.5, 2023 -3.0, 2024 +4.1, 2025 +5.3 (40 fires) |
+| **same stop, flat by 16:55** | 720 | +2.06 ($24.34) | +0.87 | +1.20 [-1.22, +3.57] | not above zero |
+| flat by 16:55, long | 481 | +4.32 | +1.98 | +2.33 [-0.25, +4.79] | |
+| flat by 16:55, 2021-2025 | 374 | +0.85 | +0.60 | +0.26 [-2.67, +3.19] | |
+| flat by 16:55, 2023-2025 | 200 | +0.13 (-$0.33) | +0.20 | -0.07 [-3.96, +4.01] | nothing now |
+
+Honest stop fills moved the headline by cents ($39.27 to $38.58). Against the near control the cash config is +0.65 [-2.04,
++3.32].
+
+**Reading.** The $39 was mostly not the break: about a quarter of it is what any trade of that shape in that direction made on
+ordinary days, the interval of the rest includes zero, and five days made half the total. What is left is a long-only,
+cash-hours break held about twelve hours past the close (+3.7% of ADR20 over the far control on 525 fires, strongest before 2022),
+a slice picked after the splits were seen. In the form the prop bucket can hold (flat by 16:55) it is +0.26 since 2021 and -0.07
+on 2023-2025. **A lead, not a finding, and not a base hit in the prop bucket today.**
+
+## 9. Verdict for row 318 (2026-12-05 15:55 ET) and what stays open
+
+Six cells on 2016-09-09..2025-05-16, none survives its screen: POC_JOIN +0.012, FSR -0.042, MPDB +0.006, FA_GLINE -0.033; FA_PWH
+and FA_PWL too rare to judge (54 and 30 fires). Stack volume break has no verdict (it needs the level table rebuilt for 2016-2025).
+**No setup joins the good list. The 2011-02..2016-09 look for family `good_list_r2b_20261205` is NOT spent.**
+
+Spending it on the long cash-hours pivot break was weighed and not done: the slice is post hoc; about 310 fires in those years
+would see an effect of about 3.1% of ADR20 (the screen's own figure is 2.3 in the flat form), so a pass has odds of about 1 in 8,
+and a pass on 2011-2016 would not answer the open question, which is whether it works now (2022 and 2023 negative, the flat
+form nothing since 2023).
+
+NEXT (forward only, no history spent): the app already logs every MAJOR_PIVOT_DEFENDED_BREAK row. Count its cash-hours LONG fires
+from 2026-12-07 with the flat-by-16:55 form against the same-minute control; first read at 40 fires. RETIRE the lead if that read
+is not above the control.
