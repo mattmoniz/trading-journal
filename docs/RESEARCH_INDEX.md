@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-355 documents · 796 looks since 2026-10-25 · 1762 claims since 2026-10-25
+355 documents · 797 looks since 2026-10-25 · 1762 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1917,7 +1917,7 @@ Research Lab: a self-serve research dashboard (DESIGN v2, 2026-12-04, after Neon
 
 ## SLOW_BUILDUP_PREREG_20261204
 Slow build-up: does the ease-of-movement ratio over the last day say which way the next session breaks?
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #855 slow_buildup_20261204 (EXPLORE, 5 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## STALLED_PUSH_30S_PREREG_20261204
