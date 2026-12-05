@@ -178,7 +178,9 @@ Families: A stays in `opening_half_hour_20261204`; B is `clock_times_20261205`; 
 
 ## 8. Results
 
-### 8.1 Test A (row 306): the tight form is CONFIRMED on 2011-2016 (check look 882; the 2011-2016 look 883, 2026-12-05 09:35 ET; audit look 884; written 09:42)
+Erratum (2026-12-05 09:46): the header's "09:40 ET" was typed, not read from the clock. This file was committed at 09:33:16 ET (git 23cf462a), before the first look of these tests (look 882, 09:34).
+
+### 8.1 Test A (row 306): the tight form is CONFIRMED on 2011-2016 (check look 882; the 2011-2016 look 883, 2026-12-05 09:35 ET; audit look 884; written 09:39)
 
 User go: "Yes yes, go tight". The check stage reproduced look 876 exactly (926 events, 521 / 397 / 8) as a separate command first.
 The registered barrier on the same run equals look 865 to six decimals (599 events, +0.098497), so the events are the same.
@@ -235,7 +237,7 @@ tight Sim1 or evaluation form would need that the registered form does not: a re
 close-on-touch is too slow for a 5-minute trade), and the entry confirmed filled before 10:00:00. The forward paper log's stored
 bars are enough to score the tight form at each read (entry bar high / low / close plus the minute bars).
 
-### 8.2 Test B (row 307): NO clock time survives the screen; 2011-2016 was not opened (screen look 885, 2026-12-05 09:42 ET; audit look 886; written 09:50)
+### 8.2 Test B (row 307): NO clock time survives the screen; 2011-2016 was not opened (screen look 885, 2026-12-05 09:42 ET; audit look 886; written 09:44)
 
 Selftest 4/4 first (clock placement including the weeks Europe's clocks differ, no lookahead, noise 0 of 5 families, a planted clock
 found). Outcome-free counts before the look: 903 to 939 events a clock, every window complete (29 bars), each clock's side unrelated
