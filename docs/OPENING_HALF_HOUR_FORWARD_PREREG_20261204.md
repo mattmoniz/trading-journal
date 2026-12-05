@@ -393,7 +393,7 @@ Before any purchase: the Lucid plan, fee type and trailing rule as the user sees
   for the 10-trade run (entry time, fill gap, stop present, exit by the rule; never P&L). Until then each trade is checked
   against the list above by hand.
 
-**Plan size (user 2026-12-05 about 11:05: "I can buy any plan size, but I would base it around the highest, most probable
+**Plan size (user 2026-12-05 about 11:00: "I can buy any plan size, but I would base it around the highest, most probable
 success rate with what we'd be trading ... if the setups can survive a 25K, or if they need 200K"; look 894, written 11:03).**
 The answer depends on how alive the edge is. One MNQ, ADR20 910 (one stop 457 USD), plan numbers from Lucid's help pages (25K to
 150K; unconfirmed by the user; end-of-day trailing assumed; no 200K on those pages). Pass odds, main estimate (the cautious
