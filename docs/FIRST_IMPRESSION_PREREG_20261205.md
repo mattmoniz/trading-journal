@@ -80,3 +80,19 @@ tests on the screen years and for all 6,648 on the confirm years.
 A first test is close to a coin flip between held and run over (50.4% held). Smallest effect each test can see on the screen years
 (80% power): T1 about 0.05-0.06; T2 about 0.08; T3 about 0.10; T5 about 0.08; **T4 about 0.20: only 184 "absorbed twice" cases, so T4 can
 only see a large effect and a null there is not a strong null.**
+
+## 6. Screen result (look 902) and audit (look 903), written 12:13 before the confirm years were read
+
+- **T1 ride the defended level: -0.010** (p 0.68; 1,314 targets, 1,347 stops). **T2 defended minus run over: -0.020** (p 0.51). **T3 same
+  signature minus different: -0.014** (p 0.67). **T4 absorbed twice: -0.027 on 184** (p 0.74; a weak null). None survives: what a level did
+  on its first test does not carry to its own next test, with or without the 30-second signature.
+- **T5 the day's character: SURVIVES.** Fading the first test of other levels later in the day: +0.034 on days whose first tested level
+  was DEFENDED (N 4,108) against -0.062 on days it was RUN OVER (N 2,765): difference +0.096 [90% +0.040, +0.150], p 0.005, Holm 0.025,
+  halves +0.056 / +0.133.
+- Described: fade at every first test -0.006 (N 9,849); next test of a run-over level +0.010; signature pairs (first -> next) absorbed ->
+  absorbed -0.027, absorbed -> not +0.042, not -> absorbed -0.044, not -> not -0.014; thirds of the push into the level -0.008 / -0.031 /
+  +0.009; median 38 minutes from the first test to the next.
+- **Audit before the confirm years (look 903): PASS.** Day labels recounted by a loop for all 1,291 days: equal; the two means from plain
+  group means: equal; 400 fades recounted trade by trade with python loops: all equal; day labels shuffled across days 4,000 times: a
+  difference this large in 0.43% of shuffles. The confirm code run on the screen years as a separate command reproduces +0.0959.
+- Forwarded to 2022-01..2025-05-16 as registered: T5 only, one-sided, effect >= +0.05.

@@ -245,18 +245,22 @@ def screen():
     json.dump({'tests': res, 'described': desc, 'survivors': surv}, open(os.path.join(OUT, 'screen.json'), 'w'), indent=1, default=str)
 
 
-def confirm():
+def confirm(dry=False):
+    """dry = the same code on the screen years (already read): the cv-111 check, a separate command before the confirm years are read."""
     S = json.load(open(os.path.join(OUT, 'screen.json'))); surv = S['survivors']
-    if not surv or os.path.exists(os.path.join(OUT, 'confirm.json')):
+    if not surv or (not dry and os.path.exists(os.path.join(OUT, 'confirm.json'))):
         sys.exit('refused: nothing survived the screen, or the confirm years were already read')
-    look_once('confirm', len(surv), f'Row 312 confirm: screen survivors {sorted(surv)} on {CONFIRM_FROM}..{END}, one-sided, Holm 0.05', {'survivors': surv})
-    E = pd.read_parquet(os.path.join(OUT, 'events.parquet')); res, desc = analyse(E, CONFIRM_FROM, END, list(surv)); ps = []
+    if not dry:
+        look_once('confirm', len(surv), f'Row 312 confirm: screen survivors {sorted(surv)} on {CONFIRM_FROM}..{END}, one-sided, Holm 0.05', {'survivors': surv})
+    E = pd.read_parquet(os.path.join(OUT, 'events.parquet')); res, desc = analyse(E, *(('2016-01-01', SCREEN_TO) if dry else (CONFIRM_FROM, END)), list(surv)); ps = []
     for t, d in surv.items():
         r = res[t]; r['p_one'] = r['p'] / 2 if d * r['effect'] > 0 else 1 - r['p'] / 2; ps.append(r['p_one'])
     for (t, d), a in zip(surv.items(), C.holm(ps)):
         r = res[t]; r['p_holm'] = a; ok = a < ALPHA and d * r['effect'] >= FLOOR and (t not in ('T1', 'T4') or d < 0 or r['usd'] > 0)
-        r['verdict'] = 'CONFIRMED' if ok else ('NOT SUPPORTED' if d * r['effect'] <= 0 else 'SAME DIRECTION, UNDER THE BAR'); show(t, r, f" (one-sided Holm {a:.4f})"); print(f"   -> {r['verdict']} on {CONFIRM_FROM[:4]}-{END[:4]}")
-    json.dump({'tests': res, 'described': desc}, open(os.path.join(OUT, 'confirm.json'), 'w'), indent=1, default=str)
+        r['verdict'] = 'CONFIRMED' if ok else ('NOT SUPPORTED' if d * r['effect'] <= 0 else 'SAME DIRECTION, UNDER THE BAR'); show(t, r, f" (one-sided Holm {a:.4f})"); print(f"   -> {r['verdict']} " + ('(screen years: a code check, not a verdict)' if dry else f'on {CONFIRM_FROM[:4]}-{END[:4]}'))
+    show('described: fade at EVERY first test', desc['first_test_fade'])
+    if not dry:
+        json.dump({'tests': res, 'described': desc}, open(os.path.join(OUT, 'confirm.json'), 'w'), indent=1, default=str)
 
 
 def selftest():
@@ -277,5 +281,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'confirm']); a = ap.parse_args()
-    os.makedirs(OUT, exist_ok=True); {'selftest': selftest, 'describe': describe, 'screen': screen, 'confirm': confirm}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'check', 'confirm']); a = ap.parse_args()
+    os.makedirs(OUT, exist_ok=True); {'selftest': selftest, 'describe': describe, 'screen': screen, 'check': lambda: confirm(True), 'confirm': confirm}[a.stage]()
