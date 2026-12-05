@@ -176,3 +176,39 @@ Wiring on the user's go:
 4. 428 synthetic events, 40 runs each: the history's effect is CONFIRMED in 72% and WEAKER in 3%; no effect is WEAKER in 78% and
    CONFIRMED in 0%; an effect of -0.20 is NEGATIVE in 100%.
 5. Database rows are well formed; the counts merge keeps other keys and refuses any outcome field.
+
+## Amendment A1 to part A (row 298): the tight form is scored in the same look (written 2026-12-05 10:06 ET, before the look; no bar of the held-back data has been loaded)
+
+The user (2026-12-05 ~10:03 ET): "Open the back held data". That is the go for part A. It was given after being told: "its plan
+covers the regular form only. If the tight form is a candidate for an evaluation, it should be scored in the same look. I'd add it
+in writing before anything is read."
+
+**Why.** Row 306 (look 883, today) confirmed the tight stop and target (+-0.10 ADR20) on 2011-2016. The held-back data can be opened
+once. If it is spent on the registered barrier alone, the form the user may take to an evaluation has no reading on today's market.
+
+**What is added (nothing in A1 to A5 changes; the primary and the secondary are computed by the same code as before).**
+- **Third reading, the tight form:** the same events and entry (the registered fifth), scored with 0.10 x ADR20, 120 minutes.
+- Its zones use its own history: **+0.1390** (minute bars, 2016-2025 +0.1339 on 926 events, look 882; 2011-2016 +0.1469 on 599, look 883).
+- It can be called CONFIRMED only if the primary is, and at **alpha 0.025** (half, because it is an added test). Otherwise its
+  zone is reported as the secondary's is. WEAKER and NEGATIVE use the same 90% interval rule.
+- The look is logged with 3 tests.
+
+**Power, stated before the look.** About 165 events; one tight trade's score has a standard deviation of about 0.99, so the
+standard error is about 0.077.
+
+| Tight form's zone | If its effect is still +0.139 | If there is no effect |
+|---|---|---|
+| CONFIRMED (needs the primary confirmed too) | about 30% (about 44% counting the tight form alone) | about 1 to 2% |
+| CONSISTENT or UNDECIDED | about 65% | about 42% |
+| WEAKER THAN ITS HISTORY (NEGATIVE inside it) | about 5% | about 56% |
+
+**What each outcome means.**
+- Primary WEAKER or NEGATIVE: A4 applies as written (no evaluation plan; autopsy first). The Sim1 orders (row 304, switched on
+  after A4 was written) are then put to the user to switch off; the paper log keeps running.
+- Tight WEAKER or NEGATIVE while the primary is not: the tight form is dropped as an evaluation candidate; the registered barrier
+  stays the only form.
+- Tight CONFIRMED: both forms have a reading on today's market; the choice between them is the user's (fee type, time).
+- Anything else: nothing new is learned about the tight form; the forward log's bars score it at each read.
+
+Guard: the runner changed, so `check` is re-run as a separate command (cv-111) and the equality check now covers the tight rows too.
+
