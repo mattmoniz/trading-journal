@@ -178,4 +178,61 @@ Families: A stays in `opening_half_hour_20261204`; B is `clock_times_20261205`; 
 
 ## 8. Results
 
-(appended as each test runs)
+### 8.1 Test A (row 306): the tight form is CONFIRMED on 2011-2016 (check look 882; the 2011-2016 look 883, 2026-12-05 09:35 ET; audit look 884; written 09:42)
+
+User go: "Yes yes, go tight". The check stage reproduced look 876 exactly (926 events, 521 / 397 / 8) as a separate command first.
+The registered barrier on the same run equals look 865 to six decimals (599 events, +0.098497), so the events are the same.
+
+| 2011-02 to 2016-09-08, NQ, minute bars | Tight +-0.10 ADR20 | Registered +-0.25 (look 865) |
+|---|---|---|
+| Events | 599 | 599 |
+| Targets / stops / neither | 341 / 253 / 5 | 262 / 203 / 134 |
+| Targets minus stops | **+0.147** (90% +0.082 to +0.215) | +0.098 |
+| One-sided p | 0.0003 (also under the count-all-three 0.025 line) | 0.0051 |
+| Halves | +0.129 / +0.165 | +0.106 / +0.091 |
+| ES | +0.107 (601) | +0.072 |
+| Long / short (each side's baseline) | +0.121 (-0.023) / +0.172 (+0.023) | +0.047 / +0.149 |
+| By year | 2011 +0.06, 2012 +0.14, 2013 +0.16, 2014 +0.44, 2015 +0.11, 2016 -0.09 | every year positive |
+| Without the 5 best days | +0.140 | |
+| Coin-flip placebo at or above | 0 of 2,000 | 0.25% |
+| Dollars a trade, 1 MNQ, ADR20 910 / 638 | +25.51 / +17.27 | +49.98 / +34.42 |
+| Edge as a share of one stop (ADR20 910) | 0.139 of 184 USD | 0.109 of 457 USD |
+| Entry 1 / 2 minutes late | +0.119 / +0.038 | |
+
+All six conditions of the bar hold: **CONFIRMED**. The independent recount equals every ride (1,371 sessions). One event bar touched
+both barriers; scoring it as a stop gives +0.145.
+
+**Audit (look 884, post hoc, from the saved rides; nothing here changes the verdict).**
+1. **Not a copy of look 865.** Of the 599 events, 203 hit the target in both forms and 142 the stop in both; 61 won tight and lost
+   registered, 58 the reverse; the rest ended with neither in one form. It is the same edge seen on a different path.
+2. **It is the minute after 10:00.** 105 trades ended inside the 10:00 bar (+0.343, 41% of the net count), 336 in the next eight
+   bars (+0.137, 52%), 143 later (+0.049). Entered at 10:00:00 it is still +0.119; entered at 10:01 only +0.038. Median 5 bars in a trade.
+   The position must be on before 10:00:00, more strictly than for the registered form.
+3. **At the ranges of 2011-2016 it would not have paid.** The tight barrier was then about 4.5 points (2.9 to 8.9) against a 1.0
+   point round-trip cost: -0.59 USD a trade (2016-2025 in-sample: +5.65). The look confirms the SHAPE (the target comes first more
+   often); the dollars come from today's range, where the barrier is about 91 points and the cost about 1% of it. If the range fell
+   back toward 100 points a day the tight form would stop paying before the registered one does.
+4. **Ordinary days also leaned the opening's way with the tight barrier on 2011-2016** (middle three fifths +0.098, 5 years of 6,
+   long and short; the registered barrier on them +0.008), but not on 2016-2025 (-0.031). Not a pattern that repeats; no rule is
+   taken from it. The most one-sided tenth is the strong band on both histories (+0.240 here, +0.181 on 2016-2025); the next
+   tenth is weak on both (+0.027, +0.082).
+5. **Pass odds, 1 MNQ, 50K plan (2,000 USD limit, +3,000 USD), the two methods (strict bound):**
+
+| History | ADR20 910 | ADR20 638 | No edge | Typical time |
+|---|---|---|---|---|
+| 2011-2016 (untouched until this look) | 87% / 84% (82% / 80%) | 95% / 93% (94% / 91%) | 20% (17%) | 86 trades, about 10 months |
+| 2016-2025 (in-sample) | 76% / 79% (71% / 73%) | 87% / 89% (83% / 87%) | 20% (17%) | 86 trades, about 9 months |
+| Pooled 2011-2025, 1,525 events | **76% / 81% (71% / 76%)** | 86% / 91% (84% / 88%) | 20% (17%) | 86 trades, about 10 months |
+| Pooled, most one-sided tenth only (824) | 95% / 94% (92% / 91%) | 99% / 98% | 20% (17%) | 74 trades, about 15 months |
+
+   The registered form at ADR20 910: 52 to 57% (strict 38 to 42%), about 3 months (looks 873 / 874). These odds assume the
+   evaluation rules as modelled; the plan and its lock rule are still unconfirmed with Lucid.
+
+**What it means (section 3's tree).** The tight form is an accepted second form of the same rule: a smaller bite of the same edge,
+about 24 USD a trade instead of about 50, with roughly 3 in 4 odds of passing a 50K evaluation at one MNQ instead of about 1 in 2,
+at the price of about 10 months instead of 3. No other barrier will be tried. Sim1 keeps the registered barrier. Two things a
+tight Sim1 or evaluation form would need that the registered form does not: a resting limit order at the target (the app's
+close-on-touch is too slow for a 5-minute trade), and the entry confirmed filled before 10:00:00. The forward paper log's stored
+bars are enough to score the tight form at each read (entry bar high / low / close plus the minute bars).
+
+(tests B and C appended below as they run)
