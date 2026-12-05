@@ -355,3 +355,12 @@ The selftest finds a planted reversal (+0.62) and a random walk gives nothing, s
 
 Still the user's calls, unchanged: the held-back data look (row 298); which form (registered or tight) an evaluation would use and
 which plan; a resting-target order form if the tight form is ever to trade on Sim1.
+
+## 10. Update after the held-back look (2026-12-05 10:10 ET; row 298, looks 888 / 889; full result in `docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md`)
+
+The user said "Open the back held data". On the last 18 months (164 events): the registered form +0.030, CONSISTENT WITH ITS
+HISTORY (not a pass); **the tight form 0.000 (82 targets, 82 stops), WEAKER THAN ITS HISTORY.** By the rule written before the
+look, test A's tight form is **dropped as an evaluation candidate**. Section 8.1 stands as a result about 2011-2016. Section 9's
+row for test A now reads: confirmed on 2011-2016, not carried to 2025-2026; the registered barrier is the only form. No resting
+target order is to be built.
+

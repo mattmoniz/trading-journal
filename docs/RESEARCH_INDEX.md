@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-365 documents · 829 looks since 2026-10-25 · 1777 claims since 2026-10-25
+365 documents · 832 looks since 2026-10-25 · 1777 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1906,7 +1906,7 @@ After a one-sided opening half hour: the afternoon, the evening and the next mor
 
 ## OPENING_HALF_HOUR_FORWARD_PREREG_20261204
 The opening half hour entered at 09:59: the held-back data (part A) and the forward paper log (part B)
-- Looks (2): #866 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-04); #868 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-04)
+- Looks (5): #866 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-04); #868 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-04); #888 opening_half_hour_20261204 (SEALED, 3 tests, 2026-12-05); #889 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05); #890 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## OPENING_HALF_HOUR_PREREG_20261204

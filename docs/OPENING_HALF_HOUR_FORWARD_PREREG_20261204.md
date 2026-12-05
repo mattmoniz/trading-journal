@@ -212,3 +212,55 @@ standard error is about 0.077.
 
 Guard: the runner changed, so `check` is re-run as a separate command (cv-111) and the equality check now covers the tight rows too.
 
+## RESULT of part A (row 298): the held-back data, ONE look (sealed look 888 + post-sealed look 889, 2026-12-05 10:07 ET; audit look 890; written 10:10)
+
+User go: "Open the back held data". Amendment A1 was committed at 10:07:02 (git 0ae2a4fd), the check was re-run as a separate command
+(equality with the frozen full-window rule on 383 explore sessions, both forms, NQ and ES), then the look ran at 10:07:06.
+
+382 sessions with a reading, 2025-05-19 to 2026-12-04; 164 events (the plan said about 165). ADR20 median 441 points.
+
+| NQ events, held-back data | Events | Target / stop / neither | Targets minus stops (90%) | Chance of this if there were no effect | Chance its history's effect is still inside | Dollars a trade, 1 MNQ: as traded / ADR20 638 / 910 | ES | ZONE |
+|---|---|---|---|---|---|---|---|---|
+| **Primary: registered +-0.25** | 164 | 62 / 57 / 45 | **+0.030** (-0.079, +0.140) | p 0.36 | 0.21 (history +0.0925) | +1.33 / +12.24 / +18.32 | +0.043 (163) | **CONSISTENT WITH ITS HISTORY** |
+| Secondary: most one-sided tenth | 93 | 34 / 30 / 29 | +0.043 (-0.097, +0.183) | p 0.35 | 0.29 | +11.66 / +24.08 / +35.22 | +0.140 (93) | CONSISTENT WITH ITS HISTORY |
+| **Tight +-0.10 (amendment A1)** | 164 | 82 / 82 / 0 | **0.000** (-0.134, +0.122) | p 0.53 | 0.039 (history +0.139) | -5.57 / -2.00 / -2.00 | +0.098 (163) | **WEAKER THAN ITS HISTORY** |
+
+Also: next tenth +0.014 (71); middle three fifths -0.073 (218); long +0.012 (82) / short +0.049 (82); always long -0.018;
+a coin-flip direction does as well or better 37% of the time.
+
+**The two parts.** The sealed year (to 2026-06-14): registered +0.080 on 113 (45 / 36 / 32, +14.52 USD a trade as traded), tight
++0.009 (57 / 56). The months after it (2026-06-15 to 12-04): registered **-0.078** on 51 (17 / 21 / 13, **-27.88 USD a trade as
+traded**), tight -0.020 (25 / 26). By quarter the registered form reads +0.20 (10), +0.06, 0.00, +0.21, -0.16, -0.09, +0.21 (14):
+no trend, a flat mix.
+
+**Reading, by the rules written before the look.**
+1. **Registered form: CONSISTENT WITH ITS HISTORY. This is not a pass.** A3 said so in advance: this zone is almost as likely
+   with no effect (about 45%) as with the full effect (about 52%). The point estimate is a third of the history's and is the
+   kind of number "no effect" produces most often. The history's +0.0925 is still inside the interval. A4: nothing new is
+   learned about today's market; the 2011-2016 confirmation stands; the paper log carries the question; any evaluation plan
+   would be using the history's numbers with this caveat.
+2. **Tight form: WEAKER THAN ITS HISTORY** (stated beforehand: about 5% if its edge were intact, about 56% if there were none).
+   Amendment A1: **the tight form is dropped as an evaluation candidate; the registered barrier is the only form.** Row 306's
+   confirmation on 2011-2016 stands as a fact about that history; it did not carry to the last 18 months.
+3. Read together: what is missing in the last 18 months is mostly the FAST part. The tight trade lives in the first minutes
+   after 10:00 and scored exactly zero; the registered trade kept a small positive from the rest of the two hours. Whether the
+   10:00:00 push in the opening's direction has gone is the autopsy A4 names; it needs the held-back bars read again, so it
+   waits for the user's go.
+
+**Audit (look 890; from the saved rides of the look, no held-back bar read again).**
+- **Flat stretches this long are part of the rule's own history.** In 2011-2025, of the 1,362 runs of 164 events in a row, 11.5%
+  scored at or below +0.030 for the registered form (lowest -0.018, Dec 2022 to Jun 2024) and 12.6% at or below zero for the tight
+  form (lowest -0.073, Nov 2015 to Aug 2017). So about 1 stretch in 8 looked like this inside a history that still netted
+  +0.0925 and +0.139. For the registered form that is no more than chance alone gives at this sample size (about 1 in 6);
+  for the tight form chance alone gives about 1 in 28, so the tight form's results come in lumps.
+- The last months' -0.078 on 51 events: 4% of the history's 51-event runs were that low or lower (lowest -0.176).
+- Registered against tight on the same 164 days: both won 42, both lost 39, 38 opposite, 45 where the registered trade timed out.
+- Before costs the registered form made +0.011 of a day's range a trade; the tight form 0.000.
+
+**Where this leaves it.** The rule is confirmed on 2011-2016 and unproven on today's market: the last 18 months neither confirm
+nor reject the registered form, and they reject the tight form's size. No evaluation is supported by this look. The forward paper
+log (row 297, on since today) and the Sim1 orders (row 304, registered barrier, simulated money) continue; neither changes.
+The bar proposed in B4 for "passed forward" ("part A not WEAKER" plus TRACKING at 40) is formally still open for the registered
+form, but after this result TRACKING at 40 is too easy a bar to spend money on (with no effect it happens about 4 times in 10);
+the full read at 107 events is the first one that can tell. That choice is the user's.
+
