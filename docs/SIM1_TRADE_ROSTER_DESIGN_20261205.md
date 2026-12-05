@@ -188,3 +188,19 @@ writes a SHADOW twin); Neon read the service's `enabled` flag and missed the dem
 account still counting them (section 9). (3) ODTE ORB in expansion: its own call was "keep four weeks or log-only, both
 safe"; it is log-only here, with Amendment 4 in its prereg so both of its reads keep their arms. (4) Freeze the other
 forward tests' fill counts in writing: section 2.
+
+**Neon's other points, checked or parked (report: `scratch/hydrogen_queue_reports/J217.md`; five claims re-checked, hr-034).**
+- Checked and true: the collar path for `STRONG_OPEN_` (fixed above); the forward monitor's own weakness (the 40-event
+  read rings on about 17% of dead edges, as `docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md` already says).
+- Checked and wrong: "the tell short is live and switch-exempt" (demoted 2026-12-02).
+- Plausible from the code, not fully checked: `scripts/edge_plan/good_list_r2.py` has no contract-roll guard in
+  `events_b` / `events_c` (round 1's script has one), and the monthly-open overnight cell can fire minutes after the
+  monthly open prints. Both touch null results and one already-dropped lead; no verdict changes. Logged for whoever
+  re-runs row 317.
+- Neon's own judgment, for the user: it puts the odds that the strong open has a real edge today at 40 to 45%, and
+  says 10 clean Sim1 trades prove the plumbing, not the edge: before paying for an evaluation it would want 40 to 60
+  events with a positive net result. The user's bar (10 clean trades + paper log not WEAKER + push not GONE) is
+  unchanged here; this is raised as a decision for the user.
+- Neon's three next tests (not started, not checked): the daily lean of row 279 as a flat-by-close position; NQ + ES +
+  RTY moving together with VX against, at 09:59 and early afternoon; the minutes around the 16:00 close.
+
