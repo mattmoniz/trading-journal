@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 311 (docs/FIRE_FLOW_DIRECTION_PREREG_20261205.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-05', slug: 'fire_flow_direction_20261205', sourceFile: 'scripts/edge_plan/fire_flow_direction.py',
+  claimText: 'REGISTERED, NOT RUN (register row 311). At the 10-year liquidity-pull (cash and overnight) and tell fires, does the every-trade aggressor flow give the direction of the next move: session cumulative share, last 5 minutes, flow against price, the 30 seconds after the fire; trade in the reading direction, +-0.10 ADR20, 30 minutes. 12 tests two-sided, Holm 0.05, screen to 2021-12-31, survivors confirmed on 2022-01..2025-05-16. Described: the setup own direction, how often a move follows against ordinary times, the reading at ordinary times. User 2026-12-05: analyze tick level and cumulative tick level to assess the vacuum pull setups that seem to pick good spots but wrong direction and same with the tell setup.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/fire_flow_direction.py screen (logs its look first).' });
+console.log('claim recorded'); process.exit(0);

@@ -1,0 +1,76 @@
+# Does the trade-by-trade flow at a liquidity-pull or tell fire say which way the move goes? (PREREG, register row 311)
+
+**Written 2026-12-05 11:56 ET, before any outcome was read.** Family / claim `fire_flow_direction_20261205`. Runner
+`scripts/edge_plan/fire_flow_direction.py`.
+
+**User, 2026-12-05 ~11:51:** "Maybe you can analyze tick level and cumulative tick level to assess the vacuum pull setups that seem to pick
+good spots but wrong direction and same with the tell setup."
+
+**My reading of the request:** "tick level" = every trade, with its aggressor side; "cumulative tick level" = the running net of aggressor
+buying minus selling (cumulative delta). The question: at the moment one of these setups fires, does that flow tell the direction of the
+move that follows, so the fire's SPOT is kept and its DIRECTION is taken from the flow instead? (If the user meant the NYSE / Nasdaq TICK
+index instead, that feed only exists from 2026-05 and was stopped 11-20: a different, forward-only test.)
+
+## 1. What is new here, and the higher bar
+
+The liquidity pull's own direction has been read as a coin flip (50.2%), and aggressor imbalance in the two minutes before a pull did not
+sort good from bad on the 2026 sample. NOT yet done, and done here: the flow read from every trade over 8-9 years at the fires themselves;
+the SESSION-LONG cumulative flow; flow against price at the fire; the flow in the first 30 seconds AFTER the fire; and the tell with the same
+lens. Because this setup has been sliced many times, the bar is higher than usual: Holm at 0.05 on the screen years AND a confirming pass on
+later years it was not chosen on.
+
+## 2. Data and events (no outcome)
+
+- Fires: the 10-year rebuilds of the live detectors (row 248; live parity tell 379 / 379, liquidity pull 734 / 735):
+  `scratch/vacuum_10y/expansion_fires.parquet` (taken, live-comparable) and `scratch/amt_tell_10y/fires_split.parquet` (book V1,
+  live-comparable). Three units: **VAC_RTH** (24,539 fires in all years), **VAC_GBX** (7,529), **TELL** (6,547, cash session only).
+- Flow: `scratch/edge_plan/stalled_push/s10` = EVERY trade of the 10-year tick store summed into 10-second buckets (net aggressor
+  contracts, volume, prices). A reading uses only buckets that ended before the fire's own second.
+- Trade scoring: the stitched minute series (`opening_half_hour_vault.frame`), entry at the open of the first minute bar that starts at
+  or after the decision time.
+- Years: 2016-10 (tell) / 2017-07 (pull) to 2025-05-16 only. SCREEN = to 2021-12-31. CONFIRM = 2022-01-01..2025-05-16. The held-back
+  year from 2025-05-17 is not read.
+
+## 3. The four readings (each gives a direction: up if positive, down if negative)
+
+| Reading | What it is | Decision time |
+|---|---|---|
+| CUM | net aggressor contracts / all contracts, from the session's start to the fire (09:30 for cash-session fires, 18:00 for overnight ones) | the fire |
+| LAST5 | the same share over the 5 minutes before the fire | the fire |
+| DIV | only fires where CUM and the price change over the same span DISAGREE in sign: trade with the flow | the fire |
+| POST30 | the same share over the 30 seconds after the fire | 30 seconds after the fire |
+
+## 4. Tests
+
+- 12 counted tests = 3 units x 4 readings. Trade = the reading's direction, stop and target 0.10 x ADR20, out after 30 minutes (the time
+  scale these setups trade on). Statistic = targets minus stops per trade, day-block bootstrap, TWO-SIDED (negative = trade against the
+  flow).
+- SCREEN: Holm 0.05 across the 12. A test survives with Holm p < 0.05, |effect| >= 0.05, and the same sign in both halves of the screen years.
+- CONFIRM (survivors only, 2022-01..2025-05-16): one-sided in the found direction, Holm 0.05, effect >= +0.05, dollars positive after
+  costs at ADR20 910.
+- Described, not counted: the setup's OWN direction (is it wrong, or a coin flip); how often a 0.10 ADR20 move follows within 30 minutes
+  at fires against the same clock time on the previous session (is it a good spot); each reading at those ordinary times (is it the spot
+  or the reading); the top third by size of each reading; the setup's own direction when the flow agrees against when it disagrees; the
+  wider 0.25 / 120 trade.
+
+## 5. Power and what to expect
+
+Day counts are large (about 1,100 screen days for each unit), so each test can see an effect of roughly 0.03-0.05. A null here is a real
+null. My estimate before the look: flow read at ordinary times has carried no direction in this project's earlier trade-level tests, so the
+most likely outcome is that no reading gives direction at the fires either; about 1 in 10 that one does.
+
+## 6. What each outcome leads to
+
+- A reading confirms -> a registered replay of the setup with its direction taken from that reading, then the held-back year on the user's
+  go. Nothing live changes from this test.
+- Nothing survives -> the fires mark busy moments, and neither the setup nor the trade-by-trade flow at that moment says which way. The
+  setups stay log-only. Parked (co-025).
+- The setup's own direction clearly NEGATIVE (not zero) -> the flip is its own registered test.
+
+## 7. Checks before the look (no outcome)
+
+Selftest 4 / 4 (span sums; where CUM starts; ordinary times; a fire never reads its own 10-second bucket). The four readings recounted on
+240 random fires straight from the day files: all equal. Counts to 2025-05-16: VAC_RTH 23,274 fires (screen 11,378 / confirm 11,896),
+VAC_GBX 7,036 (3,561 / 3,475), TELL 6,044 (3,022 / 3,022); 15,488 ordinary times. Outcome-free facts: the last-5-minute flow points the
+setup's own way on 74% (pull, cash), 87% (pull, overnight) and 79% (tell) of fires, so LAST5 is close to the setup's own direction; the
+session cumulative flow agrees with the setup only 46-54% of the time; the 30 seconds after the fire agree 49-52%.
