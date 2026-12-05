@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-369 documents · 848 looks since 2026-10-25 · 1782 claims since 2026-10-25
+370 documents · 848 looks since 2026-10-25 · 1783 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1963,6 +1963,11 @@ VIX futures as a lead for NQ, on 10 years: flow, volume surges, and who moves fi
 ## WAKEUP_SCIENCE_PREREG_20261204
 Seeing the break coming: fake-history calibration, the information limit, stillness warning signs, and an on/off switch
 - Looks (2): #844 wakeup_science_20261204 (EXPLORE, 4 tests, 2026-12-04); #845 wakeup_science_20261204 (EXPLORE, 0 tests, 2026-12-04)
+- Claims: none recorded against this doc
+
+## CLOCK_PUSH_SCALP_PREREG_20261205
+The clock push as a seconds-long scalp: does it pay with real bid / ask fills? (PREREG, row 314)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## FIRE_FLOW_DIRECTION_PREREG_20261205

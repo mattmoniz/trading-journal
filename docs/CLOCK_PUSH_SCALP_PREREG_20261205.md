@@ -1,0 +1,71 @@
+# The clock push as a seconds-long scalp: does it pay with real bid / ask fills? (PREREG, row 314)
+
+**Written 2026-12-05 12:34 ET, before any of its outcomes was read.** Family / claim `clock_push_scalp_20261205`. Runner
+`scripts/edge_plan/clock_push.py`.
+
+**User, 2026-12-05 ~12:25:** "is there any way that we can methodically figure out a way to get a daily scalp for some extra cash and a
+statistically rigorous way? Doesn't have to be a home run, but a base hit".
+
+## 1. Why this test
+
+A base hit on a prop account is bounded by the loss limit, so it needs a trade whose RISK is small enough that size can do the work. Every
+ride tested so far holds for 30 to 120 minutes and risks 0.10 to 0.25 of a day's range. One thing already measured is different: on
+strong-open days the price moves the opening's way in the FIRST SECOND after 10:00:00 (look 863, 2016-2025: +0.62% of ADR20, 66% with /
+28% against, n 927; look 891, May 2025 - Dec 2026: 110 with / 49 against, +0.67%). The same table shows smaller pushes at 09:45:00,
+10:15:00 and 10:30:00. That was measured from the last trade before each second, with no bid / ask cost. Nobody has priced it as a trade:
+in a few seconds before, out a few seconds after, paying the spread both ways.
+
+What has been seen already (so it is not new evidence here): the 10:00:00 gross path on all read years and on the held-back period; the
+first second of every minute 09:45-10:30 on event days, signed by the OPENING's direction.
+
+## 2. The trade
+
+Enter at market 10 seconds before the clock boundary, exit at market 5 seconds after it. Fills from every trade with its aggressor side
+(tick store): a buy fills at the first buyer-initiated trade at or after the order time (the ask), a sell at the first seller-initiated
+trade (the bid); no such trade within 5 seconds = no trade. g = the trade's points between its two fills (the spread is paid twice);
+commission 1.0 point a round trip on top (house MNQ figure; Lucid's page says 0.5). Scale-free result = g / ADR20. Dollars today for one
+MNQ = 2 x (mean(g / ADR20) x ADR - 1.0), which scales the historical spread up with the range (conservative), at ADR 637.9 (median of
+June-Dec 2026, the opening rule's frozen reference) and 910 (the current ADR20).
+
+## 3. Cells
+
+- **T1 (a costing of a known effect, not a new significance claim):** 10:00:00 on the registered STRONG_OPEN event days, the rule's own
+  side (read at 09:59 on bars 09:30-09:58), all read years 2016-09-09..2025-05-16.
+- **T2 (described):** 10:00:00 on all other days, the side of the reading's median.
+- **T3 (counted):** the eleven half-hour boundaries 10:30:00 ... 15:30:00 pooled; side = the move of the 30 minutes that just ended (last
+  trade before the boundary minus 1,800 s to the last trade before the entry); event = that move, in ADR20, larger than 60% of the same
+  boundary's previous 60 days (so two days in five, like the opening rule).
+- **T4 (counted):** 09:30:00, same recipe on the 30 minutes before the cash open.
+- **T5 (counted):** overnight, the hourly boundaries 01:00:00 ... 08:00:00 pooled, same recipe (hr-002). 19:00-23:00 is not covered
+  (the trade files are by calendar day); recorded as a gap, not a finding.
+- **Described only:** every quarter-hour boundary 09:45 ... 15:45 plus 15:50 and 16:00, one line each; the same cells signed by the
+  session-so-far move instead of the last 30 minutes; exits at 1 / 2 / 15 / 60 seconds and an entry 60 seconds before; the split by the
+  burst of trades in the boundary second (known only afterwards, so not a filter); the worst trades.
+
+## 4. Counting
+
+- T3, T4, T5: screened on 2016-09-09..2021-12-31 (later years are not read for them at this stage). One-sided (mean g / ADR20 > 0, the
+  continuation side named above), day-block and month-block bootstrap (the larger p), Holm over the three at 0.10. A survivor also needs
+  dollars today > 0 at ADR 637.9 and both halves of the screen positive. Survivors are counted once on 2022-01-01..2025-05-16 (one-sided
+  0.05, Holm over the survivors, dollars today > 0).
+- T1: WORTH A FORWARD TEST only if all of: mean g / ADR20 > 0 with one-sided p < 0.01; positive in each of 2016-19, 2020-22, 2023-25;
+  dollars today >= 3 per MNQ at ADR 637.9; and mean over standard deviation of the net trade (at ADR 637.9) >= 0.10. Otherwise NOT WORTH
+  IT AS A SCALP, and the opening rule stays as it is.
+- Power: T1 n about 930, the gross push has SE 0.066% of ADR20 against 0.62%; T3 about 5,800 screen trades. Both are powered to see
+  anything large enough to cover costs; a null here is a strong one.
+
+## 5. What follows
+
+- T1 passes -> its size table (mean, spread of results, worst trades, at 637.9 and 910) decides how many MNQ a plan's loss limit
+  carries, and the next step is ONE read of the held-back period (164 events, the user's go) and a Sim1 form. Sim fills cannot prove
+  the exit slippage at size; that needs MNQ's own trades or a real fill sample, and is said so with any dollar figure.
+- T3 / T4 / T5 survive both stages -> more clock scalps of the same kind (breadth), each to its own forward count.
+- Nothing passes -> the push is real but smaller than the cost of crossing the spread twice; it stays what it is today (the reason the
+  opening rule must be on before 10:00:00), and the base-hit arithmetic is reported as it stands.
+
+## 6. Limits known before the read
+
+NQ trades stand in for MNQ (same tick, thinner book in a burst). Trades before 2021 are partly stamped to the whole second; boundaries
+are whole seconds, so a fill can be up to a second late in those years. Days with a 10:00 report cannot be told apart beforehand without
+a release calendar; the worst trades are reported with the size table instead of being filtered. Nothing here reads the held-back
+period, the sealed year or 2010-2016.
