@@ -184,3 +184,22 @@ form nothing since 2023).
 NEXT (forward only, no history spent): the app already logs every MAJOR_PIVOT_DEFENDED_BREAK row. Count its cash-hours LONG fires
 from 2026-12-07 with the flat-by-16:55 form against the same-minute control; first read at 40 fires. RETIRE the lead if that read
 is not above the control.
+
+## 10. Stack volume break: its own record (look 925, read 2026-12-05 16:04 ET; described, post hoc)
+
+Not the ten-year test (that still needs the level table). This is how the app's own `STACK_VOL_BREAK_LIVE_LONG` / `_SHORT` rows
+have done since the detector went live (`scripts/edge_plan/stack_vol_own_record.mjs`; the pipeline's real-trade filter; not a
+blind stream). 132 resolved real rows on 57 days, 2026-07..2026-12-04, all in cash hours. Dollars for one MNQ, costs in.
+
+| slice | n | per trade | 90% day-block | note |
+|---|---|---|---|---|
+| all | 132 | -$3.04 | -17.03, +11.91 | total -$402; without the five best days -$2,051 |
+| long | 64 | +$9.34 | -13.17, +33.72 | |
+| short | 68 | -$14.70 | -35.32, +7.06 | |
+| took real Sim1 orders | 23 | -$11.20 | -53.23, +28.35 | 35% winners |
+| before 2026-10-12 | 64 | -$12.72 | -34.31, +11.91 | |
+| from 2026-10-12 | 68 | +$6.06 | -13.56, +24.21 | October -$834, November +$1,088 |
+| last six weeks | 50 | +$13.11 | -9.84, +36.68 | without the five best days -$582 |
+
+**Reading:** no edge shown on its own record. Every interval spans zero and the total hangs on a handful of days. Nothing here
+argues for the several-hour level-table rebuild; the setup keeps logging and the question is left to its own count.

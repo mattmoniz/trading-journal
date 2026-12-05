@@ -95,7 +95,7 @@ many ways to drift from live. **Do not start it on your own.** If the user asks 
 `docs/GOOD_LIST_R2B_PREREG_20261205.md` (sub-batch B2c, same recipe and survivor rule as section 1 there), and check your level
 table against the app's own `level_prices` rows for the recent months before scoring anything (names and prices, no outcomes).
 
-**W3. Weekly upkeep the stop hook will ask for:** `node scripts/check_research_organized.mjs`, `scripts/check-docs-drift.sh`,
+**W3. Weekly upkeep the stop hook will ask for:** `node scripts/check_research_organized.mjs`, `.claude/hooks/check-docs-drift.sh`,
 and `docs/OPEN_THREADS.md` updated before your session ends (strike what you resolved with "Resolved <date>").
 
 ## 5. Waiting on the user (raise these once, at the top of your first report; do not act on them)
@@ -113,9 +113,13 @@ and `docs/OPEN_THREADS.md` updated before your session ends (strike what you res
 PENDING at the time of writing. If this still says pending, the two reviews did not report before the previous session ended:
 run them again only if the user asks.
 
-## 7. Stack volume break: its own record so far
+## 7. Stack volume break: its own record so far (read 2026-12-05 16:04, look 925)
 
-PENDING at the time of writing (see W2).
+132 resolved real rows on 57 days since July 2026, all in cash hours: -$3.04 a trade per MNQ [90% -17.03, +11.91]; long +$9.34,
+short -$14.70; last six weeks +$13.11 [-9.84, +36.68]; negative in every slice once the five best days are removed. **No edge
+shown.** Full table: `docs/GOOD_LIST_R2B_PREREG_20261205.md` section 10. The previous session's recommendation to the user: do not
+spend the hours on the level-table rebuild; let the setup keep logging. To refresh the figures: `node
+scripts/edge_plan/stack_vol_own_record.mjs` (it logs a ledger look each run, so run it only when asked or monthly).
 
 ## 8. Parked leads (recorded so nobody re-derives them; do not restart without the user)
 
