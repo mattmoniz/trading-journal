@@ -129,12 +129,13 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
   // counts file (hr-019); row 296 (2026-12-04): the in-before form confirmed on 2011-2016; the first-second move is a clock effect, not a report effect.
   const oh = readJson('scratch/edge_plan/opening_half_hour/counts.json');
   const ohv = readJson('scratch/edge_plan/opening_half_hour_vault/vault_result.json')?.registered?.IN_BEFORE;   // row 296, look 865 (counts from the result file, hr-019)
+  const ohf = readJson('public/forward_shadow_counts.json')?.openHalfHour;   // row 297 forward paper log: BLIND counts only (no outcome field exists in it)
   leads.push({ key: 'open_half_hour', status: 'LEAD', row: 296, name: 'One-sided opening half hour carries on (your ratio, in before 10:00)',
     what: 'At 09:59, when the opening so far has been one-sided by your ratio (top or bottom fifth of the last 60 openings), enter with it and hold up to two hours with the standard stop and target. First seen on 2016 to 2025, then confirmed on 2011 to 2016, history never used for this idea: every year positive, both halves, long and short against their baselines, ES the same way. Why the entry has to be before 10:00: part of the gain is a jump at exactly 10:00:00 that usually goes the way the opening went. It happens on ordinary days (a clock effect, not news). Entering a minute after 10:00 is still positive but did not clear the bar alone. The most one-sided tenth of openings carries most of it. Not yet checked on the held-back year or forward.',
     counts: [{ label: 'trades in the 2011 to 2016 check', count: ohv?.n ?? null }, { label: 'targets', count: ohv?.barriers?.[0] ?? null }, { label: 'stops', count: ohv?.barriers?.[1] ?? null },
       { label: 'history test days 2016 to 2025', count: oh?.NQ?.RTH?.test_events ?? null }],
-    live: 'no forward log yet',
-    next: 'On your go: the held-back year plus the months since (the last untouched data), and a nightly forward log at 09:59 (no restart needed)' });
+    live: `Nightly paper log on since 2026-12-05 (row 297; counts only until a read): ${ohf?.sessions ?? 0} sessions, ${ohf?.n ?? 0} trades (${ohf?.long ?? 0} long, ${ohf?.short ?? 0} short); next read at ${ohf?.target ?? 40}. Also places Sim1 orders as STRONG_OPEN_LONG / _SHORT (row 304).`,
+    next: 'The first paper-log read at 40 trades (about 4 to 5 months). On your go: the held-back year plus the months since (row 298)' });
 
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }

@@ -170,6 +170,12 @@ timed_step daily /usr/bin/node scripts/lab/build_catalog.mjs
 # Research Lab price refresh (P3): full-history roll -> panel -> 4-hour value area, one step at a time under a memory guard; a failure
 # stops that chain only and the store below is built from yesterday's panel.
 timed_step daily bash scripts/lab/refresh_prices.sh
+# Opening half hour FORWARD paper log (register row 297, FROZEN prereg docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md, user 2026-12-05 'turn on the nightly paper log'):
+# needs the stitched minutes refresh_prices.sh just rebuilt; each completed session from 2026-12-07 -> open_half_hour_forward (frozen at first insert),
+# BLIND counts -> public/forward_shadow_counts.json key openHalfHour. No order, no setup row. Non-fatal; the next night picks up any missed session.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_forward.py log || echo "opening_half_hour_forward log FAILED (non-fatal)"
+# Second monitor build so the board and the Leads card show tonight's paper-log count (the first build above ran before the prices refresh).
+timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs || echo "learning_monitor_build (2nd) FAILED (non-fatal)"
 # Research Lab store (P2): prices / IV / COT / setup fires for the lab-query sidecar, SEALED never written, BLIND outcomes nulled (needs the
 # blind registry the catalog step just wrote, and the msm-nightly 17:15 fire_sim outcomes). Then roll yesterday's Lab trials into research_looks.
 timed_step daily scratch/.venv/bin/python scripts/lab/build_store.py

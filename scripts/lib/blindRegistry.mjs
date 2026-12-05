@@ -14,7 +14,7 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 // forward_shadow_counts.json key -> register rows (narrative join only).
 export const STREAM_ROWS = {
   swing10Tag: [117, 118, 119], msmH60Forward: [130], msmHead2Forward: [188], tellBarSpeed: [190], volClockLive: [194, 198],
-  earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114],
+  earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114], openHalfHour: [297],
 };
 // Forward streams whose pre-registered read is done (their result is public in the register): no longer blind.
 export const READ_DONE = { coreFadeTargets: 'row 114 A, look 782 (2026-12-02)' };

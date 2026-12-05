@@ -5,7 +5,7 @@
 timed_step() {
   local job="$1"; shift
   local step="" a
-  for a in "$@"; do case "$a" in *.mjs|*.js|*.py|*.sh) step="$(basename "$a")"; break;; esac; done
+  for a in "$@"; do case "$a" in */msm/guard.sh) ;; *.mjs|*.js|*.py|*.sh) step="$(basename "$a")"; break;; esac; done   # the memory-guard wrapper is not the step: name it after the script it runs
   [ -z "$step" ] && step="$(basename "$1")"
   local t0=$(date +%s)
   "$@"
