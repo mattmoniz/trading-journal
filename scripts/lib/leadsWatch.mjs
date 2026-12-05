@@ -111,5 +111,15 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
     live: 'no forward log yet',
     next: 'Goes into the next flow test as a pre-registered input; forward log on your go' });
 
+  // 10. Cumulative bought-at-ask vs sold-at-bid (row 293, look 856). User 2026-12-04: "Look at it cumulatively all the cumulative aggregate bid
+  // size vs ask sizes before it breaks". Two parts cleared the frozen bar on history only; counts come from the runner's counts file (hr-019).
+  const cb = readJson('scratch/edge_plan/cum_before_break/counts.json');
+  leads.push({ key: 'cum_flow', status: 'LEAD', row: 293, name: 'Cumulative bought vs sold before a break (your idea)',
+    what: 'Overnight, when the running total of buying against selling over the last four hours was one-sided, the next break usually went that way, clearest after selling had led. In the US session it does not call the break, but an extreme four-hour total in a quiet market tended to keep going for two hours, mostly in the morning. History only so far; small per trade.',
+    counts: [{ label: 'overnight breaks with a one-sided 4-hour total, 2016 to 2025', count: cb?.NQ?.GLX?.one_sided?.CD240 ?? null },
+      { label: 'US-session ride events, 2016 to 2025', count: cb?.NQ?.RTH?.ride_events_quiet ?? null }],
+    live: 'no forward log yet',
+    next: 'One held-back-year check and a forward log, both on your go' });
+
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }
