@@ -149,6 +149,25 @@ def cells(Z):
     return out
 
 
+A1 = (('C0945 09:45:00, with the last 30 minutes', T930 + 900, 'sig', 1), ('C1015 10:15:00, with the last 30 minutes', T10 + 900, 'sig', 1), ('C1030 10:30:00, with the last 30 minutes', T10 + 1800, 'sig', 1),
+      ('C1550 15:50:00, with the last 30 minutes', 15 * H + 3000, 'sig', 1), ('F1600 16:00:00, AGAINST the session-so-far move', 16 * H, 'sig_day', -1))
+
+
+def a1_cells(Z):
+    """Amendment A1's named cells (chosen on the screen years by a fixed rule): (name, rows, side)."""
+    out = []; ev, sd = strong(Z); D = Z[Z.sig_day.notna()]; evd, sdd = strong(D, 'sig_day')
+    for name, b, col, sign in A1:
+        q, e, d = (Z, ev, sd) if col == 'sig' else (D, evd, sdd); m = e & (q.b == b); out.append((name, q[m], sign * d[m]))
+    return out
+
+
+def a1screen():
+    """The named cells on the screen years, from the saved rows (already read under the screen look)."""
+    Z = pd.read_parquet(os.path.join(OUT, 'rows_screen.parquet')); Z = Z[Z.date <= SCREEN_TO]
+    for name, q, sd in a1_cells(Z):
+        r = stat(q, sd); line(name, r); x = g_points(q, sd) / q.adr.to_numpy(float); print(f"   SD of one trade {100 * np.nanstd(x):.2f}% of ADR20 -> SE on about 330 later trades {100 * np.nanstd(x) / np.sqrt(330):.3f}%")
+
+
 # ---------------------------------------------------------------- stages
 def screen():
     look_once('screen', 3 + 12 + len(BOUNDS), 'Row 314 screen: the clock push priced as a seconds-long scalp with aggressor-side fills. T1 / T2 = 10:00:00 on the opening rule days (costing, all read years); T3 / T4 / T5 counted to 2021; the rest described',
@@ -205,12 +224,15 @@ def confirm(dry=False):
     if dry:
         Z = pd.read_parquet(os.path.join(OUT, 'rows_screen.parquet')); Z = Z[Z.date <= SCREEN_TO]; keep = keep or ['T3', 'T4', 'T5']; print('CHECK on the screen years (no new read); cells', keep)
     else:
-        look_once('confirm', len(keep), f'Row 314 confirm: {keep} on {CONFIRM_FROM}..{END}', dict(cells=keep)); A = pd.read_parquet(os.path.join(OUT, 'rows_screen.parquet'))
+        look_once('confirm', len(keep) + len(A1), f'Row 314 confirm (Amendment A1): {keep} + the five named clock cells on {CONFIRM_FROM}..{END}, one Holm over all', dict(cells=keep + [a[0].split(' ')[0] for a in A1])); A = pd.read_parquet(os.path.join(OUT, 'rows_screen.parquet'))
         N = build(CONFIRM_FROM, END, END, 'confirm'); Z = pd.concat([A[A.date <= SCREEN_TO], N[N.b != T10]], ignore_index=True)      # the screen years only feed the rolling 60-day reference
-    C = [(n, q[q.date >= CONFIRM_FROM] if not dry else q, sd[q.date >= CONFIRM_FROM] if not dry else sd) for n, q, sd in cells(Z) if n[:2] in keep]
-    rs = [stat(q, sd) for _, q, sd in C]; adj = holm([r.get('p', 1.0) for r in rs])
-    for (name, _, _), r, a in zip(C, rs, adj):
-        line(name, r); print(f"   Holm p {a:.4f} -> {'CONFIRMED' if (r.get('n', 0) >= 30 and a < 0.05 and r['usd']['637.9'] > 0) else 'NOT SUPPORTED'}")
+    C = [(n, q[q.date >= CONFIRM_FROM] if not dry else q, sd[q.date >= CONFIRM_FROM] if not dry else sd, 0.0) for n, q, sd in cells(Z) if n[:2] in keep]
+    C += [(n, q[q.date >= CONFIRM_FROM] if not dry else q, sd[q.date >= CONFIRM_FROM] if not dry else sd, 3.0) for n, q, sd in a1_cells(Z)]      # Amendment A1: one Holm over all of them
+    rs = [stat(q, sd) for _, q, sd, _ in C]; adj = holm([r.get('p', 1.0) for r in rs]); out = {}
+    for (name, _, _, floor), r, a in zip(C, rs, adj):
+        ok = bool(r.get('n', 0) >= 30 and a < 0.05 and r['usd']['637.9'] > 0 and r['usd']['637.9'] >= floor); r['holm'] = a; r['confirmed'] = ok; out[name.split(' ')[0]] = r
+        line(name, r); print(f"   Holm p {a:.4f} over {len(C)}, dollar floor {floor:.0f} -> {'CONFIRMED' if ok else 'NOT SUPPORTED'}")
+    json.dump(out, open(os.path.join(OUT, 'check.json' if dry else 'confirm.json'), 'w'), indent=1, default=float)
 
 
 def selftest():
@@ -230,5 +252,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'screen', 'size', 'check', 'confirm']); a = ap.parse_args()
-    {'selftest': selftest, 'screen': screen, 'size': size, 'check': lambda: confirm(True), 'confirm': confirm}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'screen', 'size', 'a1screen', 'check', 'confirm']); a = ap.parse_args()
+    {'selftest': selftest, 'screen': screen, 'size': size, 'a1screen': a1screen, 'check': lambda: confirm(True), 'confirm': confirm}[a.stage]()

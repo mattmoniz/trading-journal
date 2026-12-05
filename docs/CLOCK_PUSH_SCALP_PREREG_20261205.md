@@ -69,3 +69,31 @@ NQ trades stand in for MNQ (same tick, thinner book in a burst). Trades before 2
 are whole seconds, so a fill can be up to a second late in those years. Days with a 10:00 report cannot be told apart beforehand without
 a release calendar; the worst trades are reported with the size table instead of being filtered. Nothing here reads the held-back
 period, the sealed year or 2010-2016.
+
+## 7. Screen result (look 908, 2026-12-05 12:38) and Amendment A1, written before 2022-2025 is read for any cell but T1 / T2
+
+**T1 (10:00:00 on the opening rule's event days, 2016-09..2025-05, n 922): WORTH A FORWARD TEST by the registered rule.** Between the two
+fills +0.681% of ADR20 (90% +0.500 to +0.862, one-sided p 0.0001); 547 won / 351 lost / 24 flat; 2016-19 +0.41%, 2020-22 +0.87%,
+2023-25 +0.80%; as traded after 1.0 pt: -0.65 / +1.51 / +1.67 points. Per MNQ after 1.0 pt: +6.69 USD at ADR 637.9 (SD 43, mean / SD
+0.156), +10.40 at 910. The spread cost about 0.09% of ADR20 (last-trade path +0.775%). Out after 1 or 2 seconds is as good with less
+spread of results (mean / SD 0.18); out after 60 seconds keeps the mean and doubles the risk. T2 (all other days): +0.056%, -1.28 USD:
+nothing. Independent recount: 180 of 180 fills agree, the first second equals look 863's grid on 923 days, the opposite side on the same
+days -0.846%. The five worst trades are all 10:00 report days (worst -216 USD per MNQ at ADR 637.9).
+
+**T3 (half-hour boundaries 10:30-15:30, n 5,452): survives the screen** (+0.215%, Holm p 0.0003, both halves) but is small: +0.75 USD
+per MNQ at ADR 637.9. T4 (09:30:00) +0.249%, Holm p 0.14; T5 (overnight) +0.035%, Holm p 0.14: neither survives.
+
+**The described table (screen years only) shows the push is not one clock.** Largest: 09:45:00 +0.907% (337 / 158), 10:15:00 +0.488%,
+10:30:00 +0.449%, 15:50:00 +0.541%; and at 16:00:00 the first seconds go AGAINST the session-so-far move (+1.008% for the fade, 314 /
+179). These were picked from 36 boundaries x 2 signs on the same years, so they are leads and will shrink.
+
+**Amendment A1 (decided before the read).** Named cells by a fixed rule: every described boundary whose screen dollars at ADR 637.9 were
+at least 3 USD on the registered continuation side (09:45, 10:15, 10:30, 15:50; 10:00 is left out because T1 has read every year at
+that boundary), plus the one boundary that paid at least 3 USD the other way (16:00:00, against the move from 09:30:00 to the entry,
+event = that move larger than 60% of the previous 60 days). Same trade: in 10 s before, out 5 s after.
+- One read of 2022-01-01..2025-05-16. One-sided in the screen's direction. Holm 0.05 over SIX tests: T3 and the five named cells.
+- CONFIRMED = Holm p < 0.05 and dollars at ADR 637.9 >= 3 USD (T3: > 0, as registered).
+- Power on about 330 later trades a cell, at the screen's effect / at half of it (z): 09:45 6.1 / 3.1; 10:15 4.4 / 2.2; 10:30 4.0 / 2.0;
+  15:50 2.2 / 1.1 (weak: a miss there says little); 16:00 5.7 / 2.8. Holm's hardest step needs z above about 2.4.
+- My odds before the read: 09:45 and 16:00 confirm about 2 in 3 each; 10:15 / 10:30 about 1 in 2; 15:50 about 1 in 4.
+- Unchanged: nothing reads the held-back period, the sealed year or 2010-2016.
