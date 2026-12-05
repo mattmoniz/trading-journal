@@ -99,3 +99,22 @@ there roughly one time in three, so a survivor mostly earns a forward paper log,
 Selftests (synthetic only, `markets_agreeing.py selftest`): a planted continuation after agreement is found; no plant gives
 about zero; changing bars at or after the decision clock leaves every reading unchanged (no lookahead, hr-020); ranks use
 earlier sessions only; the mirror event is symmetric.
+
+## 9. Outcome-free counts and the cut they fix (describe stage, 2026-12-05 17:58 ET; no ride or later price was read)
+
+Sessions with every reading: 1,970 at 09:59 (from 2017-07-20) and 1,949 at 14:00 (from 2017-07-24), to 2025-05-16.
+
+| Cut | 14:00 events | a year | long / short | 09:59 events | of them inside the strong open | AM_NEW |
+|---|---|---|---|---|---|---|
+| 0.80 | 314 | 41 | 132 / 182 | 242 | 214 | 28 |
+| **0.70** | **507** | **66** | 233 / 274 | 434 | 325 | 109 |
+| 0.60 | 770 | 100 | 387 / 383 | 685 | 443 | 242 |
+
+- **The cut is 0.70** (the highest that leaves 60 or more afternoon events a year).
+- **Counted cells: PM only.** AM_NEW has 109 events, under the 300 floor, so it is described without a verdict. With one counted
+  cell Holm changes nothing.
+- At 09:59 three agreement events in four are already strong-open events in the same direction, and 325 of the 857 strong-open
+  events have agreement. So at the open this reading mostly re-finds the strong open.
+- **Power for PM:** 507 events, standard error about 0.038. A true effect of +0.094 is found 80% of the time; a true +0.05 about
+  37% of the time. The floor for a survivor is +0.05, so a small real effect can be missed here.
+- NQ moving alone (its own rank past the cut, the others not agreeing): 697 afternoon sessions, 794 at the open.
