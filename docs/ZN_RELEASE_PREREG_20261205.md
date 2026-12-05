@@ -45,3 +45,24 @@ before 2015; whether that survives, and whether ZN carries it better than NQ its
 - Nothing survives -> ZN at one-minute resolution adds nothing usable around releases; the seconds-level ZN store is NOT built on this
   evidence (a faster signal than one minute is a speed game a slow order loses, row 314). Parked (co-025).
 - Not read: the held-back period, the sealed year, 2010-2016, 14:00 releases, ES.
+
+## 4. Screen result (look 915, 2026-12-05 13:07) and Amendment A1, written before 2022-2025 is read
+
+A first run stopped before any statistic because ZN's volume marker and NQ's trade-count marker shared a column name; the name was
+changed, no rule.
+
+**None of the four ZN tests survives (2016-09..2021-12, 385 release days):** Z1 ZN before -> the jump +0.259% of ADR20 (p 0.25, halves
++1.08 / -0.56). Z2 ZN before -> next 30 minutes +0.030 (p 0.28). Z3 ZN after -> next 30 minutes 0.000 (136 / 136). Z4 ZN after when
+NQ's first minute disagrees -0.230 (36 won / 65 lost): BACKWARDS, NQ keeps going its own way. On all days ZN's pre-release move
+pointed slightly the wrong way (-0.030). By the registered rule the later years stay unread for Z1-Z4 and the seconds-level ZN store
+is not built.
+
+**The control is the finding (described, so a lead):** on release days NQ's OWN first minute called its next 30 minutes: +0.159
+targets minus stops (179 won / 120 lost, one-sided p 0.0012, both halves +0.188 / +0.130, about 18 USD per MNQ at ADR 637.9, n 370,
+about 70 a year). It was picked from about 18 described lines (0.0012 x 18 = 0.02).
+
+**Amendment A1 (decided before the read): ONE test, counted once on 2022-01-01..2025-05-16.** M1 = release days (ZN's release-minute
+volume at least 3 times its 60-session median: ZN only marks the release), 08:30 and 10:00 pooled; side = NQ's move from just before
+the release to 60 s after it; in at the first trade 60 s after the release, +-0.10 ADR20, 30 minutes. One-sided 0.05; CONFIRMED needs
+targets minus stops >= 0.05. Power: about 300 events, SE about 0.055: z 2.9 at the screen's effect, 1.4 at half. My odds: about 1 in 2.
+Described with it: 08:30 and 10:00 apart, by year, ZN agreeing or disagreeing, one more tick of slippage each way. Nothing else is read.

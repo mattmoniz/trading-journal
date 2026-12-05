@@ -25,7 +25,7 @@ TESTS = ('Z1', 'Z2', 'Z3', 'Z4')
 def look(stage, tests, label):
     os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, f'look_{stage}.txt')
     if not os.path.exists(mk) or open(mk).read().strip() in ('', 'None'):
-        win = f'2016-09-09..{C.SCREEN_TO}' if stage != 'confirm' else f'{C.CONFIRM_FROM}..{C.END}'
+        win = f'2016-09-09..{C.SCREEN_TO}' if stage not in ('confirm', 'a1confirm') else f'{C.CONFIRM_FROM}..{C.END}'
         open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow=f'{win} ZN stitched 1-min bars (signals) + NQ every trade around 08:30:00 and 10:00:00 ET', kind='EXPLORE', tests=tests, label=label,
                                                  script='scripts/edge_plan/zn_release.py', prereg=PREREG, claimSlug=CLAIM, ref=f'{FAMILY}_{stage}1', notes=dict(burst=BURST, k=K, horizon_min=HZ)))) + '\n')
     print('look', open(mk).read().strip(), flush=True)
@@ -49,7 +49,7 @@ def signals():
     Bz, Bn = V.frame('ZN', 'calib'), V.frame('NQ', 'calib'); corr, sg = regime(Bz, Bn); E = V.table(Bn, 599, 'er'); rows = []
     for key, m in TIMES.items():
         vol = at(Bz, m + 1, 'volume'); burst = vol / vol.rolling(REF, min_periods=30).median().shift(1)
-        D = pd.DataFrame({'zn_pre': at(Bz, m - 1) - at(Bz, m - 31), 'zn_react': at(Bz, m + 1) - at(Bz, m), 'nq_pre': at(Bn, m - 1) - at(Bn, m - 31), 'burst': burst, 'corr': corr, 'reg': sg}).dropna(subset=['zn_pre', 'zn_react', 'burst', 'reg'])
+        D = pd.DataFrame({'zn_pre': at(Bz, m - 1) - at(Bz, m - 31), 'zn_react': at(Bz, m + 1) - at(Bz, m), 'nq_pre': at(Bn, m - 1) - at(Bn, m - 31), 'zn_burst': burst, 'corr': corr, 'reg': sg}).dropna(subset=['zn_pre', 'zn_react', 'zn_burst', 'reg'])
         D['time'] = key; D['trade_date'] = D.index; rows.append(D.reset_index(drop=True))
     Sg = pd.concat(rows, ignore_index=True).merge(E[['trade_date', 'contract', 'adr']], on='trade_date', how='inner'); Sg['date'] = Sg.trade_date.dt.strftime('%Y-%m-%d'); del Bz, Bn
     return Sg
@@ -108,7 +108,7 @@ def cell(Z, side, kind):
 
 
 def sides(Z):
-    rel = (Z.burst >= BURST).to_numpy(); zb = np.sign(Z.zn_pre.to_numpy()) * Z.reg.to_numpy(); za = np.sign(Z.zn_react.to_numpy()) * Z.reg.to_numpy()
+    rel = (Z.zn_burst >= BURST).to_numpy(); zb = np.sign(Z.zn_pre.to_numpy()) * Z.reg.to_numpy(); za = np.sign(Z.zn_react.to_numpy()) * Z.reg.to_numpy()
     nb = np.sign(Z.nq_pre.to_numpy()); na = np.sign((Z.m60 - Z.p0).to_numpy())                                # NQ's own pre-release move and first minute
     return rel, zb, za, nb, na
 
@@ -167,6 +167,25 @@ def confirm(dry=False):
         print('--- described (later years)'); described(Z)
 
 
+def a1(dry=False):
+    """Amendment A1: NQ's own first minute -> its next 30 minutes on release days. dry = the same path on the screen rows (no new read)."""
+    if dry:
+        Z = pd.read_parquet(os.path.join(OUT, 'rows_screen.parquet')); print('CHECK on the screen years (no new read)')
+    else:
+        look('a1confirm', 1, f'Row 315 Amendment A1: NQ own first minute -> next 30 minutes on release days, {C.CONFIRM_FROM}..{C.END}, one test'); Z = build(signals(), C.CONFIRM_FROM, C.END, 'confirm')
+    rel, zb, za, nb, na = sides(Z); r = cell(Z, np.where(rel, na, 0), 'A'); show('M1 NQ own first minute -> next 30 min, release days', r, 'A')
+    print('   ->', 'CONFIRMED' if (r['p'] < 0.05 and r['effect'] >= FLOOR) else 'NOT SUPPORTED', f"| one more tick each way: ${r['usd'] - 1:+.2f} per MNQ at ADR 637.9")
+    for key in TIMES:
+        show(f'   {key}', cell(Z, np.where(rel & (Z.time == key).to_numpy(), na, 0), 'A'), 'A')
+    show('   ZN agrees with NQ first minute', cell(Z, np.where(rel & (za == na), na, 0), 'A'), 'A'); show('   ZN disagrees', cell(Z, np.where(rel & (za == -na), na, 0), 'A'), 'A')
+    show('   NOT a release day (same trade, for contrast)', cell(Z, np.where(~rel, na, 0), 'A'), 'A')
+    yr = pd.to_datetime(Z.date).dt.year.to_numpy(); out = []
+    for y in sorted(set(yr)):
+        c = cell(Z, np.where(rel & (yr == y), na, 0), 'A'); v, _ = ride(Z[rel & (yr == y)], na[rel & (yr == y)], 'a'); out.append(f"{y}: n {int(np.isfinite(v).sum())}, {np.nanmean(v):+.3f}" + (f", ${c['usd']:+.1f}" if np.isfinite(c.get('usd', np.nan)) else ''))
+    print('   by year [n, targets minus stops, $ at ADR 637.9]: ' + ' | '.join(out), flush=True)
+    json.dump(r, open(os.path.join(OUT, 'a1_check.json' if dry else 'a1_confirm.json'), 'w'), indent=1, default=float)
+
+
 def selftest():
     d = pd.date_range('2020-01-01', periods=120, freq='B'); rng = np.random.default_rng(1); rows = []
     for i, t in enumerate(d):
@@ -181,5 +200,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'screen', 'check', 'confirm']); a = ap.parse_args()
-    {'selftest': selftest, 'screen': screen, 'check': lambda: confirm(True), 'confirm': confirm}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'screen', 'check', 'confirm', 'a1check', 'a1']); a = ap.parse_args()
+    {'selftest': selftest, 'screen': screen, 'check': lambda: confirm(True), 'confirm': confirm, 'a1check': lambda: a1(True), 'a1': a1}[a.stage]()
