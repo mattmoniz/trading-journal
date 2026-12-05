@@ -47,3 +47,36 @@ opening-range and IB mids), on round 1's level engine.
 About 2,100 sessions. A cell with 500 trades sees an effect of about 0.12, with 1,500 about 0.07. My odds that batch A leaves a
 survivor: about 1 in 4 (the nearest relative, the strong open at 10:00, is already on the list; the 2016-2025 read-time curve of that
 rule was looked at in row 296, so OD15_GO is not fully fresh and is flagged as such).
+
+## 5. Batch A result (look 918, 2026-12-05 13:51): nothing survives
+
+| Cell | Trades | Targets minus stops | Won / lost | Halves | 2023-25 |
+|---|---|---|---|---|---|
+| OD5_GO | 883 | +0.010 | 345 / 336 | -0.011 / +0.034 | -0.009 |
+| OD5_PB (live entry) | 670 | -0.021 | 229 / 243 | -0.076 / +0.041 | -0.006 |
+| OD15_GO | 850 | +0.018 | 297 / 282 | -0.030 / +0.059 | +0.061 |
+| OD15_PB (live entry) | 555 | +0.032 | 188 / 170 | -0.045 / +0.105 | +0.118 |
+| A_FIRE | 2,110 | -0.003 | 772 / 778 | -0.028 / +0.021 | +0.010 |
+| C_PAIRED | 2,018 | 0.000 | 685 / 685 | -0.016 / +0.016 | +0.011 |
+| TRT | 945 | -0.002 | 263 / 265 | -0.023 / +0.019 | 0.000 |
+
+Every q is 1.0. Neither side of any cell pays. The 15-minute drive leans positive after 2021 (+0.06 to +0.12 on 170-260 trades), in
+the same direction and hours as the strong open already on the list; pooled it is +0.02 to +0.03, so it is noted, not a lead. The
+live magnitude split of OD15_GO: at or above 0.479 OR +0.039 (n 489), below -0.011 (n 361). No shape stage (no survivor).
+
+## 6. Batch B1, frozen 13:53 ET before its outcomes (3 counted cells; the same recipe and survivor rule, BH across these three)
+
+- **BRACKET_BO:** the bracket = the highest 5-minute opening-range high and the lowest opening-range low of the previous 5 sessions
+  (at least 3). The first cash-session bar after 09:35 that closes more than 0.01 ADR20 (5 points) beyond the bracket; with the break.
+  Left out: the live 30-day trend-state condition (the break must agree with it).
+- **VWAP_RECLAIM:** cash-session 5-minute bars and their running VWAP (typical price x bid + ask volume, the live function's
+  formula). A 5-minute close on the far side of VWAP twice in a row after a close on the near side two bars earlier, and price more
+  than 0.03 ADR20 (15 points) from VWAP (the live exclusion against the VWAP fade); with the cross. The live setup is short-only;
+  here both directions are pooled and printed apart. Triggers of one direction at least 30 minutes apart.
+- **STOP_SWEEP:** levels = overnight high / low, prior cash-session high / low, initial-balance high / low (from 10:30). Within the
+  last 10 one-minute bars price went beyond the level by more than 0.006 ADR20 (3 points) and less than 0.10 (50 points), the bar
+  closes back inside, and the close is more than 0.03 ADR20 (15 points) off the extreme; the reversal's direction. First trigger per
+  level per session, from the 30th cash bar. Left out: the live confluence condition (another key level within 30 points).
+
+Deferred to batch B2 because their triggers hang on more live state than one sitting can port faithfully: major pivot defended
+break, stack volume break, POC rotation join, failed sweep reversal, failed auction. They stay log-only with no verdict until then.

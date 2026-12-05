@@ -98,6 +98,63 @@ def events(B):
     return pd.DataFrame(rows)
 
 
+CELLS_B = ['BRACKET_BO', 'VWAP_RECLAIM', 'STOP_SWEEP']
+BO_BEYOND, VW_AWAY, SW_MIN, SW_MAX, SW_BOUNCE = 0.01, 0.03, 0.006, 0.10, 0.03          # ADR20 fractions of the live point thresholds (5 / 15 / 3 / 50 / 15 points)
+
+
+def first_true(m):
+    j = np.flatnonzero(m); return int(j[0]) if len(j) else -1
+
+
+def day_events_b(mn, hi, lo, cl, vol, adr, bracket, levels):
+    """One cash session. bracket = (top, bottom) or None; levels = {name: (price, side, first minute it exists)}. Returns [(cell, bar index, side)]."""
+    out = []
+    if bracket is not None:
+        for s, m in ((1, (mn >= 575) & (cl > bracket[0] + BO_BEYOND * adr)), (-1, (mn >= 575) & (cl < bracket[1] - BO_BEYOND * adr))):
+            j = first_true(m)
+            if j >= 0:
+                out.append(('BRACKET_BO', j, s))
+    b = (mn - 570) // 5; last = np.flatnonzero(np.r_[b[1:] != b[:-1], True]); full = last[np.r_[True, np.diff(last) == 5] & ((mn[last] - 570) % 5 == 4)]    # last minute of each complete 5-minute bar
+    if len(full) >= 3:
+        st = np.r_[0, last[:-1] + 1]; idx = {int(e): int(a) for a, e in zip(st, last)}; H = np.array([hi[idx[e]:e + 1].max() for e in full]); L = np.array([lo[idx[e]:e + 1].min() for e in full]); C = cl[full]
+        Vv = np.array([max(vol[idx[e]:e + 1].sum(), 1.0) for e in full]); vw = np.cumsum((H + L + C) / 3 * Vv) / np.cumsum(Vv); below, above = C < vw, C > vw; lastfire = {1: -10**9, -1: -10**9}
+        for i in range(2, len(full)):
+            s = -1 if (below[i] and below[i - 1] and above[i - 2]) else 1 if (above[i] and above[i - 1] and below[i - 2]) else 0
+            if s and abs(C[i] - vw[i]) > VW_AWAY * adr and mn[full[i]] - lastfire[s] >= 30:
+                out.append(('VWAP_RECLAIM', int(full[i]), s)); lastfire[s] = mn[full[i]]
+    rl, rh = pd.Series(lo).rolling(10).min().to_numpy(), pd.Series(hi).rolling(10).max().to_numpy(); t = np.arange(len(mn)) >= 29
+    for name, (P, side, start) in levels.items():
+        if not np.isfinite(P):
+            continue
+        if side == 'LOW':
+            m = t & (mn >= start) & (rl < P - SW_MIN * adr) & (P - rl < SW_MAX * adr) & (cl > P) & (cl - rl > SW_BOUNCE * adr)
+        else:
+            m = t & (mn >= start) & (rh > P + SW_MIN * adr) & (rh - P < SW_MAX * adr) & (cl < P) & (rh - cl > SW_BOUNCE * adr)
+        j = first_true(m)
+        if j >= 0:
+            out.append(('STOP_SWEEP', j, 1 if side == 'LOW' else -1))
+    return out
+
+
+def events_b(B):
+    adr = Q.adr20(B); rows = []; ors = []; pd_hl = None; G = B[~B.thin]
+    for td, g in G.groupby('trade_date', sort=True):
+        ck = g.clock.to_numpy(); r = (ck >= 571) & (ck <= 960); a = float(adr.get(td, np.nan)); R = g[r]
+        if len(R) < 60:
+            continue
+        mn, hi, lo, cl = R.clock.to_numpy() - 1, R.high.to_numpy(float), R.low.to_numpy(float), R.close.to_numpy(float); vol = (R.askv.fillna(0) + R.bidv.fillna(0)).to_numpy(float); ov = g[(ck > 1080) | (ck <= 570)]
+        o5 = (mn >= 570) & (mn < 575); ib = (mn >= 570) & (mn < 630)
+        if a > 0:
+            lv = {'ONL': (ov.low.min() if len(ov) else np.nan, 'LOW', 570), 'ONH': (ov.high.max() if len(ov) else np.nan, 'HIGH', 570), 'PDL': (pd_hl[1] if pd_hl else np.nan, 'LOW', 570), 'PDH': (pd_hl[0] if pd_hl else np.nan, 'HIGH', 570),
+                  'IBL': (lo[ib].min() if ib.sum() == 60 else np.nan, 'LOW', 630), 'IBH': (hi[ib].max() if ib.sum() == 60 else np.nan, 'HIGH', 630)}
+            br = (max(x[0] for x in ors[-5:]), min(x[1] for x in ors[-5:])) if len(ors) >= 3 else None; ns = R.ns.to_numpy()
+            rows += [dict(cell=c, ns=int(ns[i]), trade_date=td, adr=a, s=s, mag=np.nan) for c, i, s in day_events_b(mn, hi, lo, cl, vol, a, br, lv)]
+        if o5.sum() == 5:
+            ors.append((hi[o5].max(), lo[o5].min()))
+        pd_hl = (hi.max(), lo.min())
+    return pd.DataFrame(rows)
+
+
 def stat(Z):
     """Z = V.rides rows of one cell (ride / gross in the setup's own direction)."""
     x = Z.ride.to_numpy(float); p1, ci, _ = V.p_one(x, Z.trade_date.to_numpy()); p2, _, _ = V.p_one(-x, Z.trade_date.to_numpy()); h = Z.trade_date < pd.Timestamp(HALF); late = Z.trade_date >= pd.Timestamp('2023-01-01')
@@ -125,13 +182,15 @@ def screen(cells, tag):
         open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow='2016-09-09..2025-05-16 NQ stitched 1-min bars', kind='EXPLORE', tests=len(cells), label=f'Row 317 {tag}: good list round 2, {len(cells)} cells ({", ".join(cells)}), two-sided, BH 0.10',
                                                  script='scripts/edge_plan/good_list_r2.py', prereg=PREREG, claimSlug=CLAIM, ref=f'{FAMILY}_{tag}1', notes=dict(k=K, horizon=HZ)))) + '\n')
     print('look', open(mk).read().strip(), flush=True)
-    B = V.frame('NQ', 'calib'); E = events(B); E.to_parquet(os.path.join(OUT, f'events_{tag}.parquet')); res = {}
+    B = V.frame('NQ', 'calib'); E = (events_b if tag == 'screenB' else events)(B); E.to_parquet(os.path.join(OUT, f'events_{tag}.parquet')); res = {}
     for c in cells:
         Z = V.rides(B, E[E.cell == c].sort_values('ns').reset_index(drop=True), 0, K, HZ); Z.to_parquet(os.path.join(OUT, f'rides_{c}.parquet')); res[c] = stat(Z)
     for c, q in zip(cells, bh([res[c]['p'] for c in cells])):
         r = res[c]; r['q'] = q; side_ok = r['halves'][0] * r['halves'][1] > 0 and r['usd']['637.9'] > 0
         r['survives'] = bool(q < QMAX and abs(r['effect']) >= FLOOR and side_ok); r['verdict'] = 'SURVIVES the screen' if r['survives'] else 'does not survive'; show(c, r)
-    Z = pd.read_parquet(os.path.join(OUT, 'rides_OD15_GO.parquet'))
+    for c in cells:
+        Z = pd.read_parquet(os.path.join(OUT, f'rides_{c}.parquet')); print(f"   {c} by direction (described): long n {int((Z.s == 1).sum())}, {Z[Z.s == 1].ride.mean():+.3f}; short n {int((Z.s == -1).sum())}, {Z[Z.s == -1].ride.mean():+.3f}")
+    Z = pd.read_parquet(os.path.join(OUT, 'rides_OD15_GO.parquet')) if tag == 'screenA' else pd.DataFrame()
     if 'mag' in Z.columns:
         big = Z.mag >= 0.479; print(f"   OD15_GO by the live magnitude split (described): at or above 0.479 OR n {int(big.sum())}, {Z[big].ride.mean():+.3f}; below n {int((~big).sum())}, {Z[~big].ride.mean():+.3f}")
     json.dump(res, open(os.path.join(OUT, f'screen_{tag}.json'), 'w'), indent=1, default=float)
@@ -154,9 +213,13 @@ def selftest():
     c = np.full(130, 102.0); c[10:40] = 106.0; c[40:] = 99.0; ev, _ = day_events(mn, np.r_[np.full(5, 105.0), np.full(5, 104.0), np.full(120, 107.0)], np.r_[np.full(5, 100.0), np.full(5, 101.0), np.full(120, 105.5)], c, 500.0)
     assert ev['A_FIRE'][1] == 1 and ev['C_PAIRED'] == (30, 1) and ev['TRT'] == (40, -1), ev
     assert [round(v, 3) for v in bh([0.01, 0.04, 0.03, 0.5])] == [0.04, 0.053, 0.053, 0.5]
+    mn2 = np.arange(570, 700); n2 = len(mn2); h2 = np.full(n2, 101.0); l2 = np.full(n2, 100.0); c2 = np.full(n2, 100.4); v2 = np.ones(n2)
+    c2[40:] = 110.0; h2[40:] = 110.5; l2[40:] = 109.5; l2[60] = 97.0; c2[60] = 99.9; c2[61] = 109.9; l2[61] = 99.9                                # a break at bar 40; a spike under 99 at bar 60, back at bar 61
+    ev = day_events_b(mn2, h2, l2, c2, v2, 100.0, (105.0, 95.0), {'L99': (99.0, 'LOW', 570)}); assert ('BRACKET_BO', 40, 1) in ev and ('STOP_SWEEP', 61, 1) in ev, ev     # bar 60 closes back inside but only 2.9 off its low; bar 61 clears the 3.0 bounce
+    assert any(c == 'VWAP_RECLAIM' and s == 1 and i == 49 for c, i, s in ev), ev                                                                    # two 5-minute closes above VWAP after one below
     print('selftest ok: the opening call, the A clock (with its restart), C after 10:00, TRT through the other side, and BH as written')
 
 
 if __name__ == '__main__':
     st = sys.argv[1] if len(sys.argv) > 1 else 'selftest'
-    selftest() if st == 'selftest' else screen(CELLS_A, 'screenA') if st == 'screenA' else shape(sys.argv[2])
+    selftest() if st == 'selftest' else screen(CELLS_A, 'screenA') if st == 'screenA' else screen(CELLS_B, 'screenB') if st == 'screenB' else shape(sys.argv[2])
