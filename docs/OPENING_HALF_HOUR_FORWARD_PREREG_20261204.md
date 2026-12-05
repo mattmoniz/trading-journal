@@ -393,3 +393,26 @@ Before any purchase: the Lucid plan, fee type and trailing rule as the user sees
   for the 10-trade run (entry time, fill gap, stop present, exit by the rule; never P&L). Until then each trade is checked
   against the list above by hand.
 
+**Plan size (user 2026-12-05 about 11:05: "I can buy any plan size, but I would base it around the highest, most probable
+success rate with what we'd be trading ... if the setups can survive a 25K, or if they need 200K"; look 894, written 11:03).**
+The answer depends on how alive the edge is. One MNQ, ADR20 910 (one stop 457 USD), plan numbers from Lucid's help pages (25K to
+150K; unconfirmed by the user; end-of-day trailing assumed; no 200K on those pages). Pass odds, main estimate (the cautious
+bound is 5 to 15 points lower):
+
+| Plan (loss limit / target) | Stops inside the limit | Edge as in 2011-2025 (look 874) | Edge as in the last 18 months (look 894, 164 trades resampled) | No edge (look 874) | Typical time to pass |
+|---|---|---|---|---|---|
+| 25K (1,000 / 1,250) | 2.2 | 51-54% | 41-43% | 37% | about 1 month |
+| 50K (2,000 / 3,000) | 4.4 | 55-57% | 33-37% | 25% | about 3 months |
+| 100K (3,000 / 6,000) | 6.6 | 58% | 23-30% | 15% | about 8 months |
+| 150K (4,500 / 9,000) | 9.8 | 74-75% | 21-36% | 14% | about 15 months |
+
+- A large plan wins only if the edge is alive: its target is far away, so a real edge gets there and a weak one mostly does not.
+- With a weak edge the ranking turns over: the large plans are the worst.
+- The 25K is close to a coin flip whatever the edge is, and once funded it would hold only two stops: not a plan for this rule.
+- The look-894 column resamples 164 trades, so its two methods differ by up to 15 points on the large plans: a rough "if the next
+  stretch looks like the last one", not an estimate.
+- Not known: each plan's fee (expected cost = fee / pass odds), the funded stage's rules, any size above 150K.
+**Recommendation recorded:** choose the size after the 10 clean Sim1 trades and with the push count in hand, not now; 150K if
+the push stays intact (the only size where passing reflects the edge and where the funded account has room for it), nothing if
+it does not; not the 25K.
+
