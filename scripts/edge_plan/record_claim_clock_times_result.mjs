@@ -1,0 +1,6 @@
+// Result claim (hr-024), 2026-12-05: register row 307, screen look 885, audit look 886.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'clock_times_20261205', rigorStatus: 'checked', status: 'NOT_SHOWN', sourceFile: 'scripts/edge_plan/clock_times.py', sourceDate: '2026-12-05',
+  claimText: 'RUN (screen look 885, audit 886; register row 307). NOT SHOWN at all four clocks; 2011-2016 not opened. The strong-open recipe (travel over the 29 bars after a clock event, top / bottom fifth, +-0.25 ADR20, 120 min) on NQ 2016-09..2025-05: European open +0.035 (two-sided p 0.017, Holm 0.068, N 922, under the 0.05 floor, fading, zero in points), 08:30 pre-open -0.037 (p 0.21, N 939, ES opposite), last cash hour +0.018 (p 0.40, N 908), Tokyo open 0.000 (N 903). MDEs 0.040 / 0.081 / 0.053 / 0.032. Positive control: the same code at the 09:30 open reproduces the 09:59 travel rule exactly (923 events, +0.0932). The 09:59 effect is specific to the US cash open.',
+  unblockCondition: 'Parked (co-025: MDEs above 0.015). No other clocks, barriers or horizons on this history. An overnight-sized rule would be a new registered idea judged forward.' });
+console.log('claim recorded'); process.exit(0);

@@ -235,4 +235,37 @@ tight Sim1 or evaluation form would need that the registered form does not: a re
 close-on-touch is too slow for a 5-minute trade), and the entry confirmed filled before 10:00:00. The forward paper log's stored
 bars are enough to score the tight form at each read (entry bar high / low / close plus the minute bars).
 
-(tests B and C appended below as they run)
+### 8.2 Test B (row 307): NO clock time survives the screen; 2011-2016 was not opened (screen look 885, 2026-12-05 09:42 ET; audit look 886; written 09:50)
+
+Selftest 4/4 first (clock placement including the weeks Europe's clocks differ, no lookahead, noise 0 of 5 families, a planted clock
+found). Outcome-free counts before the look: 903 to 939 events a clock, every window complete (29 bars), each clock's side unrelated
+to the 09:59 side (47 to 55% agree).
+
+| 2016-09 to 2025-05, NQ | Events | Targets minus stops (90%) | Two-sided p (Holm) | Target / stop / neither | Halves | ES | Points a trade before costs, today's range | Smallest detectable |
+|---|---|---|---|---|---|---|---|---|
+| EU_OPEN (enter about 03:29 New York) | 922 | +0.035 (+0.011, +0.058) | 0.017 (0.068) | 104 / 72 / 746 | +0.064 / +0.008 | +0.027 | -0.1 | 0.040 |
+| PRE_OPEN (enter 08:59) | 939 | -0.037 (-0.084, +0.012) | 0.21 (0.63) | 360 / 395 / 184 | -0.029 / -0.045 | +0.026 | -8.4 | 0.081 |
+| LAST_HOUR (enter 15:29) | 908 | +0.018 (-0.013, +0.049) | 0.40 (0.81) | 161 / 145 / 602 | +0.030 / +0.006 | +0.031 | +1.5 | 0.053 |
+| ASIA_OPEN (enter 19:29 / 20:29) | 903 | 0.000 (-0.019, +0.019) | 1.00 (1.00) | 52 / 52 / 799 | +0.009 / -0.008 | +0.003 | -0.9 | 0.032 |
+
+**None survives** (needed: Holm p under 0.10 AND an effect of at least 0.05 AND both halves and ES the same sign).
+
+- **EU_OPEN is a lean, not money.** It clears the Holm line (0.068) but not the size floor (+0.035), it fades (first half +0.064,
+  second +0.008; 2022 to 2025 about zero), and in points it is zero: the 176 trades that reached a barrier made +41 points each, the
+  746 that timed out lost 10 each. Entering 1, 2 or 5 minutes late changes nothing (+0.034 / +0.033 / +0.030), so there is no clock
+  jump like the one at 10:00.
+- **PRE_OPEN leans the other way** (the 08:30 move partly reverses into the cash open: -8 points a trade before costs with it), not
+  significant, and ES has the opposite sign. No rule.
+- **LAST_HOUR and ASIA_OPEN: nothing.** At the Tokyo open 799 of 903 trades reach neither barrier.
+
+**Audit (look 886).** Positive control: the same code pointed at the 09:30 New York open reproduces the 09:59 travel rule exactly
+(923 events, +0.0932, the same side and outcome on all 923 days). So the four nulls are the market, not the code.
+
+**What it means (section 4's tree).** The 09:59 effect belongs to the US cash open, with its 10:00 jump; it is not a general
+"first half hour after volume arrives" effect. An effect the size of the 09:59 one (0.09) is ruled out at the European open, the
+last hour and the Tokyo open (smallest detectable 0.03 to 0.05) and unlikely at the pre-open (0.08). Parked, not retired (co-025
+needs two nulls at 0.015). **The clock-time search stops here: no other clocks, barriers or horizons are tried on this history.**
+One honest note for later: +-0.25 ADR20 is rarely reached overnight, so a rule built for overnight sizes was not tested; that would
+be a new registered idea judged forward, not a re-cut of this one.
+
+(test C appended below as it runs)
