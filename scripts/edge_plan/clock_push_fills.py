@@ -38,8 +38,15 @@ def around(tx, ix, px, t):
     return (float(px[ix[k - 1]]) if k > 0 and t - tx[k - 1] <= 5 * US else np.nan, float(px[ix[k]]) if k < len(tx) and tx[k] - t <= 5 * US else np.nan)
 
 
+def fills(q, g, m):
+    """(entry buy, entry sell, exit sell, exit buy) prices of fill model m (NEXT / PREV / WORSE / MID) with the order g ms late."""
+    bp, bn, sp, sn, lp, ln, xp, xn = (q[f'{c}{g}'].to_numpy(float) for c in ('bp', 'bn', 'sp', 'sn', 'xlp', 'xln', 'xsp', 'xsn'))
+    return {'NEXT': (bn, sn, ln, xn), 'PREV': (bp, sp, lp, xp), 'WORSE': (np.fmax(bp, bn), np.fmin(sp, sn), np.fmin(lp, ln), np.fmax(xp, xn)),
+            'MID': ((bp + bn) / 2, (sp + sn) / 2, (lp + ln) / 2, (xp + xn) / 2)}[m]
+
+
 def day_worker(a):
-    d, con = a; f = os.path.join(C.TICKS, d + '.parquet')
+    d, con = a[0], a[1]; shifts = a[2] if len(a) > 2 else (0,); f = os.path.join(C.TICKS, d + '.parquet')
     if not os.path.exists(f) or json.load(open(f.replace('.parquet', '.meta.json'))).get('code') != con:
         return []
     X = pd.read_parquet(f, columns=['ts_us', 'price', 'side']); ts, px, sd = X.ts_us.to_numpy(), X.price.to_numpy(float), X.side.to_numpy()
@@ -48,15 +55,16 @@ def day_worker(a):
     ib, isl = np.flatnonzero(sd > 0), np.flatnonzero(sd < 0); tb, tsl = ts[ib], ts[isl]; out = []
     day0 = int(pd.Timestamp(f'{d} 09:30:00', tz='America/New_York').value // 1000); i9 = int(np.searchsorted(ts, day0, 'left')); p_open = float(px[i9 - 1]) if i9 > 0 else np.nan
     for name, (b, _, _) in K.NAMED.items():
-        t0 = day0 + (b - C.T930) * US; r = C.boundary_row(ts, px, tb, ib, tsl, isl, t0)
-        if r is None:
-            continue
-        r.update(date=d, cell=name, shift=0, sig_day=r['p_sig'] - p_open)
-        for lag in LAGS:
-            te, tx = t0 - C.ENTRY_S * US + lag, t0 + C.EXIT_S * US + lag; g = lag // 1000
-            (r[f'bp{g}'], r[f'bn{g}']), (r[f'sp{g}'], r[f'sn{g}']) = around(tb, ib, px, te), around(tsl, isl, px, te)          # entry: buy side, sell side
-            (r[f'xsp{g}'], r[f'xsn{g}']), (r[f'xlp{g}'], r[f'xln{g}']) = around(tb, ib, px, tx), around(tsl, isl, px, tx)      # exit: a short buys, a long sells
-        out.append(r)
+        for sh in shifts:
+            t0 = day0 + (b - C.T930 + sh) * US; r = C.boundary_row(ts, px, tb, ib, tsl, isl, t0)
+            if r is None:
+                continue
+            r.update(date=d, cell=name, shift=sh, sig_day=r['p_sig'] - p_open)
+            for lag in LAGS:
+                te, tx = t0 - C.ENTRY_S * US + lag, t0 + C.EXIT_S * US + lag; g = lag // 1000
+                (r[f'bp{g}'], r[f'bn{g}']), (r[f'sp{g}'], r[f'sn{g}']) = around(tb, ib, px, te), around(tsl, isl, px, te)          # entry: buy side, sell side
+                (r[f'xsp{g}'], r[f'xsn{g}']), (r[f'xlp{g}'], r[f'xln{g}']) = around(tb, ib, px, tx), around(tsl, isl, px, tx)      # exit: a short buys, a long sells
+            out.append(r)
     return out
 
 
