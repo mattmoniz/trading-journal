@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-363 documents · 821 looks since 2026-10-25 · 1773 claims since 2026-10-25
+364 documents · 823 looks since 2026-10-25 · 1774 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1968,6 +1968,11 @@ Seeing the break coming: fake-history calibration, the information limit, stilln
 ## OPENING_HALF_HOUR_AFTERNOON_RIDE_PREREG_20261205
 The afternoon after a one-sided opening half hour, with a stop and a target
 - Looks (2): #871 opening_half_hour_20261204 (EXPLORE, 1 tests, 2026-12-05); #872 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## OPENING_HALF_HOUR_INGREDIENTS_PREREG_20261205
+Which ingredient carries the 09:59 opening rule: price travel, aggressor flow, or the ratio (register row 305)
+- Looks (2): #880 opening_half_hour_20261204 (EXPLORE, 3 tests, 2026-12-05); #881 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## OPENING_HALF_HOUR_SIM1_DESIGN_20261205
