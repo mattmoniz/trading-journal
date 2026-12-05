@@ -389,3 +389,26 @@ Reading:
 look at 2011-2016 for exactly this form.** Odds stated in advance: about 599 events, standard error about 0.04. If the tight
 form's true score there is +0.09 it clears the family's bar about 3 times in 4; at +0.07 about 1 time in 2. The in-sample +0.117
 will shrink. Nothing is read until the user says so. The registered rule is unaffected either way.
+
+## 12. One MES instead of one MNQ as a sizing lever: plan (register row 303; written 2026-12-05 05:37 ET, before the run)
+
+**Why.** Sections 9 to 11: the pass odds depend on how many stops fit inside the loss limit, and one MNQ is large against 2,000 USD
+at the current range. The PROP bucket also allows MES (5 USD a point). The registered rule was scored on ES in both periods as a
+reported cell and as a condition of CONFIRMED (2011-2016 +0.072, N 601; 2016-2025 +0.051), with the registered barrier. So unlike
+the tight form, the ES outcomes on 2011-2016 are out of sample for the rule and no barrier was chosen after looking.
+
+**What is fixed before the run.**
+- The registered rule on ES's own reading, events and barrier (0.25 x ES ADR20, 120 minutes). Outcomes: the saved 2011-2016 file of
+  look 865 and the 2016-2025 trades recomputed by the frozen function (history already read). Nothing is re-selected.
+- One MES: 5 USD a point; cost 0.7 point a round trip (one tick each side and Lucid's 0.50 USD a side; `scripts/quant/contract_specs.json`).
+- The 50K plan (2,000 USD limit, +3,000 USD), the two methods of section 10, the strict bound, the coin-flip baseline.
+- Two sizes of the range: ES's own ADR20 for 2026-12-07 and its median since 2026-07-29 (both computed from highs and lows by the script).
+- Reported: ES targets minus stops by period with its interval, dollars a trade, pass odds for every one-sided opening and for the
+  most one-sided tenth, joined history and each period, beside one MNQ at the same dates' ranges.
+
+**What it can decide.** Whether one MES is the better instrument for an evaluation at one contract. It is a description of
+outcomes already read, not a new test of the rule. ES was never the registered test instrument.
+
+**Next-step tree.** One MES passes clearly more often than one MNQ at the current range (10 points or more, both methods, strict
+bound included) -> it is named to the user as the sizing form to consider, and the paper log's ES rows (already logged by row 297's
+design) become the thing to watch. Otherwise -> MNQ stays the only form. Retire rule: none (a sizing description).
