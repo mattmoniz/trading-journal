@@ -133,3 +133,29 @@ NOT SUPPORTED. Described with it: by year, the +-0.10 / 60 form, entry 5 minutes
 (3) Power: about 230 events, most reach neither barrier (spread about 0.46), SE about 0.030: z 2.5 at the screen's effect, 1.3 at half.
 My odds: about 1 in 3 (round 1's lone survivor, the overnight prior-day high / low break, scored 0.000 on these same years).
 (4) The check on the screen years runs first as a separate command (cv-111) and must return n 356, -0.076.
+
+## 10. The 2011-2016 look (look 921, 2026-12-05 13:58; the check reproduced n 356 / -0.076 first; user go "Go forit") and round 2 as a whole
+
+**MOPEN_O on 2011-02-01..2016-09-08: NOT SUPPORTED.** 275 events, the fade's ride 0.000 (90% -0.048 to +0.046), 31 targets / 31
+stops, the break side's one-sided p 0.52. By year +0.047, +0.057, -0.068, -0.068, +0.042, -0.027. 2011-2025 pooled -0.043 (55 / 82).
+The break through the monthly open overnight paid in 9 of the last 10 years and in none of the pattern's earlier five and a half: one
+period only, the same outcome as round 1's lone survivor. It stays a forward-only lead (the app already logs every monthly-open
+touch, so the break side can be counted from those rows without a new detector).
+
+**Round 2 so far: 22 cells, no setup joins the good list.** Batch A (the opening and ACD family, 7 cells): flat on both sides.
+Batch B1 (bracket breakout, VWAP reclaim, stop sweep): nothing over the floor; the bracket breakout was a short-side effect of
+2016-2019. Batch C (12 level fades round 1 did not hold): the fade lost or was flat in all twelve, which makes 28 of 28 level-fade
+cells across both rounds with no fade edge; the live Globex VWAP fade's level is a small loser on ten years in both sessions.
+Things seen on the way, described only: the short side of the three B1 setups wins more barriers than it loses (+0.03 to +0.11)
+while the long side does not; the 15-minute opening drive leans positive after 2021 (+0.06 to +0.12 on 170-260 trades), the same
+hours and direction as the strong open.
+
+**Not tested, so no verdict:** batch B2 (major pivot defended break, stack volume break, POC rotation join, failed sweep reversal,
+failed auction: its own family when built), the daily open, the 2-day POC, prior-day IB levels and the prior-day session mid; the
+live gate stack around any trigger (trend state, confluence, day type, the day switch); ES. The 2011-2016 look is spent for family
+good_list_r2_20261205.
+
+**Autopsy.** A trigger taken on its own, on either side, at the next bar, with a symmetric stop and target, has no edge in this
+library on ten years. What the long history has supported are a few continuation effects at session-structure moments, each tied to a
+period. If the library's setups carry anything it is in what the live gates select (the day switch, confluence), which only the
+recorded fires can show (row 316's replay: neutral for the fades) and the forward tests can prove.
