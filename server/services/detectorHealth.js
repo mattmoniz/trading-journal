@@ -128,7 +128,7 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         : qs.lastError ? { state: 'WARN', detail: `last run failed: ${String(qs.lastError).slice(0, 80)}` }
         : { state: 'OK', detail: `runs ${qs.runs}, linked ${qs.linked}, skipped ${qs.skipped}` }) });
   }
-  if (rootDir === ROOT) {   // 2026-12-05: OPEN_HALF_HOUR_ (register row 304): every event the reader writes must be handled within a minute, and a self-pause or a reader failure must be visible
+  if (rootDir === ROOT) {   // 2026-12-05: STRONG_OPEN_ (register row 304): every event the reader writes must be handled within a minute, and a self-pause or a reader failure must be visible
     let stuckH = null, todayH = null;
     try {
       stuckH = (await query(`SELECT count(*)::int AS n FROM open_half_hour_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;

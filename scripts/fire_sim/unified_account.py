@@ -398,7 +398,7 @@ def summarise(f, all_days, as_of_summary=None, parity_summary=None, refusals_met
         # stream is masked without a page edit (J109 finding 2026-11-26: PD_LOW_FADE_SHORT, the 13th, was missing from both cards).
         'blindTypes': {**{st: str(meta.get('addedDate'))[:10] for st, meta in dict(T.LB.load_sim_forward_test()).items() if isinstance(meta, dict) and meta.get('addedDate')},
                        'ODTE_ORB_LONG': '2026-11-25', 'ODTE_ORB_SHORT': '2026-11-25',
-                       'OPEN_HALF_HOUR_LONG': '2026-12-05', 'OPEN_HALF_HOUR_SHORT': '2026-12-05'},   # 2026-12-05: the 09:59 opening rule on Sim1 (register row 304); judged by the paper log's pre-registered reads (row 297)
+                       'STRONG_OPEN_LONG': '2026-12-05', 'STRONG_OPEN_SHORT': '2026-12-05'},   # 2026-12-05: the 09:59 opening rule on Sim1 (register row 304); judged by the paper log's pre-registered reads (row 297)
         'p2Window': '2026-09-03..' + (str(f.loc[f['p2_skip'], 'eff_session_date'].max()) if f['p2_skip'].any() else ''),
         'types': types,
         'units': units,

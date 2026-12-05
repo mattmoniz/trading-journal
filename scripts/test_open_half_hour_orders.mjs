@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Safety net for OPEN_HALF_HOUR_LONG / _SHORT Sim1 orders (server/services/openHalfHourOrders.js; docs/OPENING_HALF_HOUR_SIM1_DESIGN_20261205.md, register row 304).
+// Safety net for STRONG_OPEN_LONG / _SHORT Sim1 orders (server/services/openHalfHourOrders.js; docs/OPENING_HALF_HOUR_SIM1_DESIGN_20261205.md, register row 304).
 // Writes NOTHING that persists: the INSERTs are dry-run against the real schema inside a transaction that is always rolled back (cv-076), the reader is a fake child
 // process, and no alarm path is exercised (alarms write to a live table).
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
-import { OPEN_HALF_HOUR_ORDERS, T1_LABEL, isSimProfile, considerEntries, setupTypeOf, etClock, shouldStartReader, buildInsert, priceMismatch, decideEntry, startReader, getOpenHalfHourOrdersStatus } from '../server/services/openHalfHourOrders.js';
+import { STRONG_OPEN_ORDERS, T1_LABEL, isSimProfile, considerEntries, setupTypeOf, etClock, shouldStartReader, buildInsert, priceMismatch, decideEntry, startReader, getOpenHalfHourOrdersStatus } from '../server/services/openHalfHourOrders.js';
 import { guardShadowSql } from '../server/services/strategyOrderCore.js';
 import { getClient } from '../server/db.js';
 import { computeFireTags } from '../server/services/fireTags.js';
@@ -21,19 +21,19 @@ const short = { ...long, action: 'SHORT', dir: -1, stop_px: 27748, target_px: 27
 const ok = { off: false, sim: true, armed: true, busy: false, lastClose: 27510, earlyClose: false };
 
 await t('type helpers: prefix, sim-only exemption, designed timeout, market entry, switch-exempt, NOT in the step-down family, STOP_TARGET_EXPIRY in fire_sim', () => {
-  assert.deepEqual([setupTypeOf(1), setupTypeOf(-1)], ['OPEN_HALF_HOUR_LONG', 'OPEN_HALF_HOUR_SHORT']);
-  assert.ok(isOpenHalfHourType('OPEN_HALF_HOUR_SHORT') && !isOpenHalfHourType('OPEN_DRIVE_LONG') && !isOdteOrbType('OPEN_HALF_HOUR_LONG'));
-  assert.ok(DESIGNED_TIMEOUT_EXIT_PREFIXES.includes('OPEN_HALF_HOUR_'));
-  assert.ok(!MARKET_MECHANICS_PREFIXES.some((p) => 'OPEN_HALF_HOUR_LONG'.startsWith(p)), 'must stay out of the nightly step-down family');
-  assert.notEqual(setupKind('OPEN_HALF_HOUR_LONG'), 'MARKET_MECHANICS');
+  assert.deepEqual([setupTypeOf(1), setupTypeOf(-1)], ['STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']);
+  assert.ok(isOpenHalfHourType('STRONG_OPEN_SHORT') && !isOpenHalfHourType('OPEN_DRIVE_LONG') && !isOdteOrbType('STRONG_OPEN_LONG'));
+  assert.ok(DESIGNED_TIMEOUT_EXIT_PREFIXES.includes('STRONG_OPEN_'));
+  assert.ok(!MARKET_MECHANICS_PREFIXES.some((p) => 'STRONG_OPEN_LONG'.startsWith(p)), 'must stay out of the nightly step-down family');
+  assert.notEqual(setupKind('STRONG_OPEN_LONG'), 'MARKET_MECHANICS');
   process.env.DTC_AUTO_REARM_SAFE = 'false';
-  assert.equal(isAmtTellSimExempt('OPEN_HALF_HOUR_LONG'), false, 'no exemption off a simulated profile');
+  assert.equal(isAmtTellSimExempt('STRONG_OPEN_LONG'), false, 'no exemption off a simulated profile');
   process.env.DTC_AUTO_REARM_SAFE = 'true';
-  assert.equal(isAmtTellSimExempt('OPEN_HALF_HOUR_LONG'), true);
-  assert.equal(isSim1SwitchExempt('OPEN_HALF_HOUR_SHORT'), true);
-  assert.equal(wantsMarketEntry({ setup_type: 'OPEN_HALF_HOUR_LONG' }), true);
-  assert.equal(classifySimExitModel({ setup_type: 'OPEN_HALF_HOUR_LONG', price_at_detection: 27502.25, entry_zone_low: 27502.25, entry_zone_high: 27502.25, t1_level: 27748 }), 'STOP_TARGET_EXPIRY');
-  assert.equal(resolveDirection({ setup_type: 'OPEN_HALF_HOUR_SHORT', entry_zone_low: 100, entry_zone_high: 100, stop_level: 110, t1_level: 90 }), 'SHORT');
+  assert.equal(isAmtTellSimExempt('STRONG_OPEN_LONG'), true);
+  assert.equal(isSim1SwitchExempt('STRONG_OPEN_SHORT'), true);
+  assert.equal(wantsMarketEntry({ setup_type: 'STRONG_OPEN_LONG' }), true);
+  assert.equal(classifySimExitModel({ setup_type: 'STRONG_OPEN_LONG', price_at_detection: 27502.25, entry_zone_low: 27502.25, entry_zone_high: 27502.25, t1_level: 27748 }), 'STOP_TARGET_EXPIRY');
+  assert.equal(resolveDirection({ setup_type: 'STRONG_OPEN_SHORT', entry_zone_low: 100, entry_zone_high: 100, stop_level: 110, t1_level: 90 }), 'SHORT');
   assert.ok(T1_LABEL.length <= 100);
 });
 await t('etClock: New York wall clock in winter and summer time; shouldStartReader: once, weekdays, inside 09:58:30-09:59:40 only', () => {
@@ -54,8 +54,8 @@ await t('etClock: New York wall clock in winter and summer time; shouldStartRead
 await t('buildInsert: ACTIVE / ACTIVE, no suppression, stop and target on the right sides; wrong geometry refused; the SHADOW twin exists', () => {
   const b = buildInsert(long, {});
   assert.match(b.sql, /'ACTIVE','ACTIVE'/);
-  assert.deepEqual([b.setupType, b.entry, b.stop, b.t1, b.params[2], b.params[3], b.params[7]], ['OPEN_HALF_HOUR_LONG', 27502.25, 27256.5, 27748, '2026-12-03 09:59:00', '2026-12-03 11:59:00', T1_LABEL]);
-  assert.equal(buildInsert(short, {}).setupType, 'OPEN_HALF_HOUR_SHORT');
+  assert.deepEqual([b.setupType, b.entry, b.stop, b.t1, b.params[2], b.params[3], b.params[7]], ['STRONG_OPEN_LONG', 27502.25, 27256.5, 27748, '2026-12-03 09:59:00', '2026-12-03 11:59:00', T1_LABEL]);
+  assert.equal(buildInsert(short, {}).setupType, 'STRONG_OPEN_SHORT');
   assert.equal(buildInsert({ ...long, stop_px: 27600 }, {}), null);
   assert.equal(buildInsert({ ...short, target_px: 27800 }, {}), null);
   assert.equal(buildInsert({ ...long, px_ref: null }, {}), null);
@@ -88,17 +88,17 @@ await t('decideEntry: every branch; every state fits link_status varchar(24)', (
   assert.equal(st(long, { ...ok, lastClose: null }), 'SKIP:SKIPPED_PRICE_CHECK');
   assert.equal(st(long, { ...ok, lastClose: 27100 }), 'SKIP:SKIPPED_PRICE_CHECK');
   assert.equal(st(long, { ...ok, busy: true }), 'SKIP:SKIPPED_BUSY');
-  assert.equal(OPEN_HALF_HOUR_ORDERS.maxAgeSec, 45);
+  assert.equal(STRONG_OPEN_ORDERS.maxAgeSec, 45);
 });
 await t('isOrderEligible: refused outright off a simulated profile; on one, never refused by the roster, SETUP_STATUS, the Sim1 switch or the step-down (only the kill switch may refuse)', async () => {
   for (const v of ['false', undefined]) {
     if (v === undefined) delete process.env.DTC_AUTO_REARM_SAFE; else process.env.DTC_AUTO_REARM_SAFE = v;
     assert.equal(isSimProfile(), false);
-    for (const st of ['OPEN_HALF_HOUR_LONG', 'OPEN_HALF_HOUR_SHORT']) { const r = await isOrderEligible(st, null); assert.equal(r.eligible, false); assert.match(r.reason, /Sim1-only forward test/); }
+    for (const st of ['STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']) { const r = await isOrderEligible(st, null); assert.equal(r.eligible, false); assert.match(r.reason, /Sim1-only forward test/); }
   }
   process.env.DTC_AUTO_REARM_SAFE = 'true';
   assert.equal(isSimProfile(), true);
-  for (const st of ['OPEN_HALF_HOUR_LONG', 'OPEN_HALF_HOUR_SHORT']) {
+  for (const st of ['STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']) {
     const r = await isOrderEligible(st, null);
     assert.ok(r.eligible === true || r.reason === 'kill switch not armed', `${st}: ${r.reason}`);
   }
@@ -126,7 +126,7 @@ await t('INSERT dry-run against the real schema (rolled back): the ACTIVE row, a
     assert.equal(r.rows.length, 1);
     const row = (await c.query('SELECT setup_type, status, origin_status, suppression_reason, stop_level::float AS s, t1_level::float AS t, entry_zone_low::float AS e, fired_at::text AS f, expires_at::text AS x, t1_label FROM active_setups WHERE id = $1', [r.rows[0].id])).rows[0];
     assert.deepEqual([row.setup_type, row.status, row.origin_status, row.suppression_reason, row.s, row.t, row.e, row.f, row.x, row.t1_label],
-      ['OPEN_HALF_HOUR_LONG', 'ACTIVE', 'ACTIVE', null, 27256.5, 27748, 27502.25, `${d} 09:59:00`, `${d} 11:59:00`, T1_LABEL]);
+      ['STRONG_OPEN_LONG', 'ACTIVE', 'ACTIVE', null, 27256.5, 27748, 27502.25, `${d} 09:59:00`, `${d} 11:59:00`, T1_LABEL]);
     assert.equal((await c.query(b.sql, b.params)).rows.length, 0, 'a second row for the same session and type must be refused');
     const s2 = buildInsert({ ...short, trade_date: d, fired_at: `${d} 09:59:00`, expires_at: `${d} 11:59:00` }, tags);
     const tw = await c.query(guardShadowSql(s2.sql, 'SKIPPED_BUSY'), s2.params);
@@ -156,13 +156,13 @@ await t('the WHOLE entry loop on the real schema (rolled back): a fresh event ->
       [over.age ?? 6, over.state ?? 'OK', over.action ?? 'LONG', over.action === 'NO TRADE' ? null : (over.dir ?? 1), over.action === 'NO TRADE' ? null : (over.dir === -1 ? 27748 : 27256.5), over.action === 'NO TRADE' ? null : (over.dir === -1 ? 27256.5 : 27748)]);
     const evRow = async (id) => (await q('SELECT link_status, setup_id FROM open_half_hour_events WHERE id = $1', [id])).rows[0];
     const setup = async (id) => (await q('SELECT setup_type, status, origin_status, suppression_reason FROM active_setups WHERE id = $1', [id])).rows[0];
-    const mine = async () => Number((await q(`SELECT count(*) AS n FROM active_setups WHERE setup_type LIKE 'OPEN\\_HALF\\_HOUR\\_%' AND trade_date >= CURRENT_DATE - 5`)).rows[0].n);
-    const wipe = async () => { await q(`DELETE FROM active_setups WHERE setup_type LIKE 'OPEN\\_HALF\\_HOUR\\_%' AND trade_date >= CURRENT_DATE - 5`); await q(`DELETE FROM open_half_hour_events WHERE root = 'NQ' AND trade_date >= CURRENT_DATE - 5`); };
+    const mine = async () => Number((await q(`SELECT count(*) AS n FROM active_setups WHERE setup_type LIKE 'STRONG\\_OPEN\\_%' AND trade_date >= CURRENT_DATE - 5`)).rows[0].n);
+    const wipe = async () => { await q(`DELETE FROM active_setups WHERE setup_type LIKE 'STRONG\\_OPEN\\_%' AND trade_date >= CURRENT_DATE - 5`); await q(`DELETE FROM open_half_hour_events WHERE root = 'NQ' AND trade_date >= CURRENT_DATE - 5`); };
     assert.equal(await mine(), 0, 'no real row of this type may exist yet');
     // 1. a fresh LONG event is ordered once
     let id = (await ev()).rows[0].id; await considerEntries(deps());
     let r = await evRow(id); assert.equal(r.link_status, 'LINKED');
-    assert.deepEqual(await setup(r.setup_id), { setup_type: 'OPEN_HALF_HOUR_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null });
+    assert.deepEqual(await setup(r.setup_id), { setup_type: 'STRONG_OPEN_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null });
     assert.deepEqual([sweeps, timeline, await mine()], [1, 1, 1]);
     await considerEntries(deps()); assert.deepEqual([sweeps, await mine()], [1, 1], 'a second pass does nothing');
     // 2. a crash between the insert and the link: the event is re-linked to the existing row, never duplicated

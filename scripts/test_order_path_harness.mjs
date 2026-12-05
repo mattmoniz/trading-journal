@@ -1237,7 +1237,7 @@ await scenario('OPEN_HALF_HOUR (2026-12-05, register row 304): Sim1 only. On a s
   });
   const fresh = async () => { await resetHarnessTables(query); ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.position = 0; };
   await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
-    for (const [type, stop, t1, side, resolution, method] of [['OPEN_HALF_HOUR_LONG', 27254.25, 27745.75, 'SELL', 'TARGET_HIT', 'PRICE_CLEAN'], ['OPEN_HALF_HOUR_SHORT', 27745.75, 27254.25, 'BUY', 'TIME_EXPIRED', 'TIMEOUT_EXIT']]) {
+    for (const [type, stop, t1, side, resolution, method] of [['STRONG_OPEN_LONG', 27254.25, 27745.75, 'SELL', 'TARGET_HIT', 'PRICE_CLEAN'], ['STRONG_OPEN_SHORT', 27745.75, 27254.25, 'BUY', 'TIME_EXPIRED', 'TIMEOUT_EXIT']]) {
       await fresh();
       const id = await seedSwitchSetup({ setupType: type, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: stop, entryLevel: 27500, t1Level: t1, firedAt: '2026-11-25 09:59:00' });
       await sweep(now); await ctx.settle();
@@ -1259,7 +1259,7 @@ await scenario('OPEN_HALF_HOUR (2026-12-05, register row 304): Sim1 only. On a s
   });
   await withSwitchHarness({ sim1: false, decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
     await fresh();
-    const id = await seedSwitchSetup({ setupType: 'OPEN_HALF_HOUR_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 27254.25, entryLevel: 27500, t1Level: 27745.75, firedAt: '2026-11-25 09:59:00' });
+    const id = await seedSwitchSetup({ setupType: 'STRONG_OPEN_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 27254.25, entryLevel: 27500, t1Level: 27745.75, firedAt: '2026-11-25 09:59:00' });
     await sweep(now); await ctx.settle();
     assert.equal((await rows(id, 'ENTRY')).length, 0, 'off a simulated profile the order gate refuses it');
     assert.equal(ctx.fake.sent.length, 0); assert.equal(ctx.fake.position, 0);

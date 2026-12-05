@@ -545,8 +545,8 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     reg_added = {st: meta.get('addedDate') for st, meta in registry.items() if meta.get('addedDate')}
     reg_date_series = clean['setup_type'].astype(str).map(reg_added)
     is_odte_orb_blind = clean['setup_type'].astype(str).str.startswith('ODTE_ORB_') & (clean['trade_date'].astype(str) >= '2026-11-25')
-    # OPEN_HALF_HOUR_* (2026-12-05, register row 304): the 09:59 opening rule on Sim1; blind until the paper log's pre-registered reads (register row 297). Folded into the same mask.
-    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('OPEN_HALF_HOUR_') & (clean['trade_date'].astype(str) >= '2026-12-05'))
+    # STRONG_OPEN_* (2026-12-05, register row 304): the 09:59 opening rule on Sim1; blind until the paper log's pre-registered reads (register row 297). Folded into the same mask.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('STRONG_OPEN_') & (clean['trade_date'].astype(str) >= '2026-12-05'))
     is_blind = (
         (
             (clean['is_sim_forward'] == True)

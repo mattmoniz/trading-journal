@@ -814,7 +814,7 @@ httpServer.listen(PORT, () => {
   try { startGrindUpShadow(); } catch (err) { console.error('[grindUpShadow] startGrindUpShadow failed:', err); }
   // QUIET_WAKEUP_ (2026-12-04): SHADOW-only rows from quiet_wakeup_events (scripts/edge_plan/quiet_wakeup_live.py); never orders (server/services/quietWakeupShadow.js header).
   try { startQuietWakeupShadow(); } catch (err) { console.error('[quietWakeupShadow] startQuietWakeupShadow failed:', err); }
-  // OPEN_HALF_HOUR_ (2026-12-05, user: 'Lets do it sim1 for now'): the 09:59 opening rule as real orders on the SIMULATED account (server/services/openHalfHourOrders.js header; register row 304).
+  // STRONG_OPEN_ (2026-12-05, user: 'Lets do it sim1 for now'): the 09:59 opening rule as real orders on the SIMULATED account (server/services/openHalfHourOrders.js header; register row 304).
   try { startOpenHalfHourOrders(); } catch (err) { console.error('[openHalfHourOrders] startOpenHalfHourOrders failed:', err); }
   // Turn signal (end of the last move / start of a new one) -> Sim1 orders via ordinary active_setups rows VACUUM_EXP_TURN_* (2026-11-09, server/services/turnSignalOrders.js; kill switch TURN_ORDERS.enabled).
   try { startTurnSignalOrders(); } catch (err) { console.error('[turnSignalOrders] startTurnSignalOrders failed:', err); }

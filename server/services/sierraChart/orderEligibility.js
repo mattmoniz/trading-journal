@@ -78,7 +78,7 @@ export async function isOrderEligible(setupType, setupId) {
     return { eligible: false, reason: `${setupType} is SHADOW-only forward log (quietWakeupShadow.js); never an order` };
   }
 
-  // OPEN_HALF_HOUR_ (2026-12-05): a Sim1-only forward test (server/services/openHalfHourOrders.js). Refused explicitly off a simulated profile: a type with no SETUP_STATUS row is
+  // STRONG_OPEN_ (2026-12-05): a Sim1-only forward test (server/services/openHalfHourOrders.js). Refused explicitly off a simulated profile: a type with no SETUP_STATUS row is
   // not in the roster's blocked set, so without this line it would pass the gates below by accident (cv-076 item 5).
   if (isOpenHalfHourType(setupType) && !isAmtTellSimExempt(setupType)) {
     return { eligible: false, reason: `${setupType} is a Sim1-only forward test (openHalfHourOrders.js); refused off a simulated profile` };

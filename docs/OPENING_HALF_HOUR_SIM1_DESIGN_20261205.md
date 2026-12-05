@@ -11,7 +11,7 @@ It is not the judged record: the judgment stays with the paper log (row 297) at 
 
 On a cash session, at 09:59:00 New York time, if the frozen rule says the opening is one-sided:
 one MNQ at market in the opening's direction on Sim1, a broker stop 0.25 x ADR20 away, an exit when the target (the same
-distance the other way) is touched, and an exit at 11:59 if neither. Setup types `OPEN_HALF_HOUR_LONG` / `OPEN_HALF_HOUR_SHORT`.
+distance the other way) is touched, and an exit at 11:59 if neither. Setup types `STRONG_OPEN_LONG` / `STRONG_OPEN_SHORT`.
 
 ## 2. Flow (no new order-submission code)
 
@@ -78,5 +78,5 @@ tournament tests; the invariants; lint. Then a review-only pass over the whole d
 
 ## 8. Rollback
 
-`OPEN_HALF_HOUR_ORDERS.enabled = false` and a restart stops new entries (open rows keep being managed). Removing the type from
+`STRONG_OPEN_ORDERS.enabled = false` and a restart stops new entries (open rows keep being managed). Removing the type from
 the two exemption lists returns it to SHADOW-only.
