@@ -290,6 +290,58 @@ def screen():
     json.dump({'cells': res, 'survivors': surv, 'limit_leads': leads}, open(os.path.join(OUT, 'screen.json'), 'w'), indent=1, default=str)
 
 
+# ---------------------------------------------------------------- shape (execution grid) and the 2011-2016 look
+OVN = [f + '_O' for f in BOTH] + ['EXT_PD_O']
+
+
+def pick(Z, cn):
+    """Rows of a cell or of an Amendment A1 pool, with `s` turned into the TRADE's side in the direction under test (d)."""
+    if cn == 'OVN_ALL':
+        return Z[Z.cell.isin(OVN)]
+    if cn == 'OVN_DOWN':
+        return Z[Z.cell.isin(OVN) & (Z.s == 1)]                                   # the fade would buy: price fell to the level
+    return cell_rows(Z, cn)
+
+
+def form_stat(Z, d, stage):
+    if not len(Z):
+        return dict(n=0)
+    h = pd.Timestamp(OV.HALVES_AT[stage]); a, b = Z[Z.trade_date <= h], Z[Z.trade_date > h]
+    return dict(n=int(len(Z)), ride=float(d * Z.ride.mean()), usd=C.usd(Z, d), usd_halves=[C.usd(a, d), C.usd(b, d)], ride_halves=[float(d * a.ride.mean()), float(d * b.ride.mean())],
+                decided=float((Z.ride != 0).mean()))
+
+
+def grid(B, E, d, stage, level_cell):
+    out = {}
+    for k in SHAPE_K:
+        for hz in SHAPE_H:
+            out[f'open|{k}|{hz}'] = form_stat(OV.rides(B, E, 0, k, hz), d, stage)
+            if level_cell:
+                out[f'limit|{k}|{hz}'] = form_stat(limit_rides(B, E, k, hz), d, stage)
+    return out
+
+
+def best_form(G, open_only=False):
+    c = {f: v for f, v in G.items() if v.get('n') and min(v['usd_halves']) > 0 and not (open_only and f.startswith('limit'))}
+    return max(c, key=lambda f: c[f]['usd']) if c else None
+
+
+def shape():
+    S = json.load(open(os.path.join(OUT, 'screen.json'))); surv = S['survivors']; extra = {'OVN_ALL': -1, 'OVN_DOWN': -1, 'FLUSH_GLX_CONT': 1}
+    look_once('shape', 18 * len(surv) + 9 * 3, f'Row 310 shape: the execution grid (stop / target 0.10-0.40 ADR20 x 60-240 min x next-open / limit) on the screen years for the survivor(s) {sorted(surv)} (registered) and, Amendment A1, for the pooled overnight touches (all, and price falling to the level) and the Globex flush continuation',
+              {'survivors': surv, 'a1_extra': extra, 'post_screen': True})
+    B = OV.frame('NQ', 'calib'); E = events(B); res = {}
+    for cn, d in {**{k: int(v) for k, v in surv.items()}, **extra}.items():
+        Ec = pick(E, cn).reset_index(drop=True); lvl = not cn.startswith('FLUSH'); G = grid(B, Ec, d, 'calib', lvl); std = G[f'open|{K}|{HORIZON}']; bo, ba = best_form(G, open_only=True), best_form(G)
+        added = ba if (cn in surv and ba and ba != f'open|{K}|{HORIZON}' and G[ba]['usd'] >= SHAPE_GAIN * max(std['usd'], 0.0) and std['usd'] > 0) else None
+        res[cn] = dict(direction=d, grid=G, standard=f'open|{K}|{HORIZON}', best_open=bo, best_any=ba, added=added)
+        print(f"{cn} ({'with the break' if (d > 0) == cn.startswith('FLUSH') or (d < 0 and not cn.startswith('FLUSH')) else 'fade'}), n {std['n']}: standard ride {std['ride']:+.4f}, dollars {std['usd']:+.2f} (halves {std['usd_halves'][0]:+.2f} / {std['usd_halves'][1]:+.2f}), rides that reach a barrier {std['decided']:.2f}")
+        for f, v in G.items():
+            print(f"   {f:16s} ride {v['ride']:+.4f} (halves {v['ride_halves'][0]:+.4f} / {v['ride_halves'][1]:+.4f}), dollars {v['usd']:+7.2f} (halves {v['usd_halves'][0]:+7.2f} / {v['usd_halves'][1]:+7.2f}), reach a barrier {v['decided']:.2f}")
+        print(f"   best next-open form {bo}; best form of any entry {ba}; added form under section 4: {added}", flush=True)
+    json.dump(res, open(os.path.join(OUT, 'shape.json'), 'w'), indent=1, default=str)
+
+
 def selftest():
     good = []
     B = LT.synth(140, 11); E = events(B); sm = (B.clock.to_numpy() - 1) % 1440; idx = np.searchsorted(B.ns.to_numpy(), E.ns.to_numpy()); c, h, l = (B[x].to_numpy(float) for x in ('close', 'high', 'low'))
@@ -314,5 +366,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen']); ap.add_argument('--user-go', default=''); a = ap.parse_args()
-    {'selftest': selftest, 'describe': describe, 'screen': screen}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'shape', 'confirm']); ap.add_argument('--user-go', default=''); a = ap.parse_args()
+    {'selftest': selftest, 'describe': describe, 'screen': screen, 'shape': shape, 'confirm': lambda: confirm(a.user_go)}[a.stage]()

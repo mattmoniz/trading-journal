@@ -112,3 +112,31 @@ No survivor -> 2011-2016 stays closed.
 Selftest 5/5 on synthetic bars (touch geometry, flush hand case, Benjamini-Hochberg known case, limit hand case, a random walk passes no
 cell). First touches of the prior-day high / low in the cash session equal row 308's recounted detector exactly (1,287 of 1,287). Level
 tables equal the app's stored levels (section 2).
+
+## 8. Screen result (look 896, 2026-12-05) and Amendment A1
+
+**Screen.** Fading lost in all 16 level cells (every ride negative for the fade); the frozen rule passed ONE cell: `EXT_PD_O`, prior-day
+high / low touched overnight, on the BREAK side (fade -0.053, p 0.0002, BH q 0.0013, N 1,939, halves -0.058 / -0.048, ES -0.028, every year
+2016-2025 negative for the fade; break side about +$13.66 a trade at ADR20 910). Leans that passed BH and both halves and ES but sit under the
+0.05 floor: prior-day value-area edges overnight -0.034, Camarilla overnight -0.029, prior-day POC overnight -0.026, floor pivots cash -0.030,
+and the Globex flush continuation +0.041 (p 0.0018, every year positive). Prior-week value-area edges in the cash session -0.060 failed only
+on ES (+0.013). The prior-week POC overnight short: -0.005 on 220 events = nothing visible, too thin to settle. Flush RTH +0.012 and Globex
+flush reversal +0.007: nothing.
+
+**Amendment A1, written 11:34 ET after the screen and BEFORE the shape stage and before any 2011-2016 bar was read.** Two things the screen
+showed that the plan did not allow for: (1) overnight, about 80% of rides reach neither barrier at 0.25 ADR20 (EXT_PD_O: 140 targets, 242
+stops, 1,557 neither), so an overnight ride is on a compressed scale and the 0.05 floor, set on cash rides, is not comparable there; (2) the
+overnight lean is ONE pattern across all eight overnight level cells (all negative for the fade), carried mostly by touches from above
+(price falling to the level: fade longs -0.089 against fade shorts -0.020 in EXT_PD_O). Decisions, none of which uses a 2011-2016 outcome:
+
+1. The frozen rule stands. `EXT_PD_O` is the survivor; its shape grid and its confirming test run as registered.
+2. Added on the screen years (exploratory, its own look): the same shape grid for `OVN_ALL` = all eight overnight level cells pooled, break
+   side; for `OVN_DOWN` = the same events where price FELL to the level (the break trade is a short); and for `FLUSH_GLX_CONT`.
+3. Forwarded to the ONE 2011-2016 look, Holm across all of them, the registered cap of four tests: (T1) EXT_PD_O, standard form; (T2)
+   EXT_PD_O's added form if section 4 gives one; (T3) OVN_ALL and (T4) OVN_DOWN, each in the form the grid picks for OVN_ALL (the best
+   dollars a trade that is positive in both halves; next-bar-open entries only, so no fill assumption); FLUSH_GLX_CONT in its picked form only
+   if a slot is free.
+4. Bar for T3 / T4 / the flush (forms with a barrier overnight moves reach): the registered bar unchanged (Holm p < 0.05 one-sided, effect
+   >= +0.05 on that form's ride, both halves, ES, dollars, placebo).
+5. These are post-screen choices and are labelled so in every report. The 2011-2016 look is the judge; nothing here can be called confirmed
+   before it.
