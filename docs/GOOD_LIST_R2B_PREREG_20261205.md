@@ -28,7 +28,7 @@ and only at 1.5 times the dollars. All survivors of B2a and B2b go to ONE look a
   250 loose candidates (the live cutoff is the same percentile, recalibrated by a job); at most one a direction a day; the
   reversal's direction. ADR20 stands in for the live rolling cash-session range.
 
-## 3. Sub-batch B2b (4 counted cells), frozen 2026-12-05 15:47 ET, before any of its outcomes
+## 3. Sub-batch B2b (4 cells, 2 counted after Amendment B1), frozen 2026-12-05 15:47 ET, before any of its outcomes
 
 Written from the live code, after B2a's result (section 5) and before any B2b trigger was scored.
 
@@ -69,6 +69,25 @@ Written from the live code, after B2a's result (section 5) and before any B2b tr
 
 BH q 0.10 over the 4 cells; survivor rule of section 1. Trigger counts and the power line (below) are added after the triggers
 are built and before their outcomes are read.
+
+**Trigger counts (2026-12-05 15:50 ET, `eventsB2b`: no outcome read) and Amendment B1, written before the outcomes.**
+
+| cell | fires | days | note |
+|---|---|---|---|
+| MPDB | 1,396 (945 long, 451 short) | 865 | 782 cash-hours config, 614 overnight; 90 more fell in a live dead zone and were dropped as live drops them |
+| FA_GLINE | 605 | 605 | |
+| FA_PWH | 54 | 54 | about six a year |
+| FA_PWL | 30 | 30 | about three a year |
+
+Checks on the pivot-break triggers: the as-of pivot walk equals the live `walkZigZagAcceptance` on all 2,700 calendar days of
+the run; in hindsight mode the mirrored machine equals the live `computeDefendedBreaks` on the app's own bars 2026-08-07..12-04
+(11 of 11 breaks: same bar, direction, pivot, entry, stop, denial count; triggers only).
+
+**Amendment B1:** the two prior-week cells fire 54 and 30 times in 8.7 years. A cell that small cannot be judged here (it could
+only show an effect above about 0.35) and a setup that fires six times a year cannot be a daily base hit whatever it shows. They
+are DESCRIBED only. Counted: MPDB and FA_GLINE, BH q 0.10 over the two.
+
+**Power:** MPDB sees about 0.08 (its fires cluster on 865 days); FA_GLINE about 0.11. My odds of a survivor: about 1 in 8.
 
 ## 4. Power and odds
 
