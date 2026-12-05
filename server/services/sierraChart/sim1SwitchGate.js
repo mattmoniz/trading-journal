@@ -33,9 +33,11 @@ import { evaluateOpeningDrive } from '../openingDriveGate.js';
 import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
+  SIM1_FADE_LOG_ONLY,
   SIM_FORWARD_TEST,
   getSim1StepdownState,
   isLiveTimeWindowBlocked,
+  isSim1FadeLogOnly,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
 
@@ -585,6 +587,7 @@ export function isPromotableShadowRow(row) {
   if (!row) return false;
   if (row.is_cluster_primary === false) return false;
   if (row.resolution === 'BACKFILL' || row.resolution_method === 'BACKFILL') return false;
+  if (isSim1FadeLogOnly(row.setup_type)) return false;   // 2026-12-05: level fades are log-only on Sim1 (silent: no per-poll gate log for the many fade SHADOW rows)
   const sr = row.suppression_reason ? String(row.suppression_reason).trim() : null;
   if (sr) {
     if (sr.startsWith('GUARD_') || sr.startsWith('CROSS_DIRECTION_FAST_FLIP')) return false;
@@ -632,6 +635,9 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
     return { passed: false, reason: 'invalid stop/entry geometry' };
   }
 
+  if (isSim1FadeLogOnly(row.setup_type)) {
+    return { passed: false, reason: SIM1_FADE_LOG_ONLY.reason };
+  }
   if ([...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => row.setup_type.startsWith(p))) {
     return { passed: false, reason: `${row.setup_type} is in MARKET_MECHANICS_SIM1_EXCLUDED` };
   }
@@ -687,7 +693,7 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
 /**
  * Evaluate the Sim1 Switch Gate decision for a single candidate fire row.
  * Returns { allow, unit, distPool, decision, suppressionReason, detail } where
- *   decision in ('EXEMPT','ON','BENCHED','OFF_DAY','UNAVAILABLE')
+ *   decision in ('EXEMPT','ON','BENCHED','OFF_DAY','UNAVAILABLE','FADE_LOG_ONLY')
  */
 export async function evaluateSwitchDecision(
   row,
@@ -811,6 +817,19 @@ export async function evaluateSwitchDecision(
       decision: 'EXPANSION_FADE',
       suppressionReason: l1.reason,
       detail: `unit ${unit} ON but L1 expansion-fade gate: ${l1.detail}`,
+    };
+  }
+
+  // 2026-12-05 fade log-only (setupEligibility.SIM1_FADE_LOG_ONLY; register row 316). LOWEST precedence, as in the combined replay: a fade another gate already holds
+  // (bench, off-for-the-day, L1) keeps that gate's reason; only a fade that would otherwise trade gets this one, so its count is the number of trades the change removes.
+  if (isSim1FadeLogOnly(row.setup_type)) {
+    return {
+      allow: false,
+      unit,
+      distPool,
+      decision: 'FADE_LOG_ONLY',
+      suppressionReason: SIM1_FADE_LOG_ONLY.reason,
+      detail: `unit ${unit} ON but level fades are log-only on Sim1 since ${SIM1_FADE_LOG_ONLY.addedDate} (register rows 310 / 316 / 317)`,
     };
   }
 

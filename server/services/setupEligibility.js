@@ -143,6 +143,13 @@ export const MARKET_MECHANICS_SIM1 = { enabled: true, addedDate: '2026-11-18' };
 export const MARKET_MECHANICS_SIM1_EXCLUDED = new Map([
   ['BRACKET_BREAKOUT_', { reason: 'negative on fire_sim AND recorded P&L (claim mm_family_robustness_20261122: sim -$9.7/trade, CI80 below 0; recorded -$11.7); its open positions also block opposite-direction stop sweep / open drive entries (reconciliation.js checkEntryGates)', addedDate: '2026-11-22', revisitWhen: 'a pre-registered variant of the setup shows a positive forward shadow record' }],
 ]);
+// FADE LOG-ONLY ON SIM1 (2026-12-05, user "Push ahead" on register row 316's combined replay; ten-year results rows 308 / 310 / 317: fading a level showed no edge in 37 of 37 cells).
+// Every `_FADE` setup outside the registered Sim1 forward test stops sending Sim1 orders and keeps logging: rows still insert and resolve (cv-125 / cv-127), a native ACTIVE row is turned
+// into a SHADOW row with suppression_reason GUARD_FADE_LOG_ONLY, a SHADOW row is never promoted. Order-path only and Sim1-switch only (sim1SwitchGate.isPromotableShadowRow /
+// passesSwitchHardSafetyGates / evaluateSwitchDecision, orderEligibility.isOrderEligible); the B0 card follows through scripts/fire_sim/export_sim1_refusals.mjs (SIM1_REFUSED).
+// SIM_FORWARD_TEST types keep their own frozen rules (the same exemption the replay used). Kill switch: enabled:false. Register: docs/TRADE_PREVENTION_REGISTER.md section B.
+export const SIM1_FADE_LOG_ONLY = { enabled: true, addedDate: '2026-12-05', reason: 'GUARD_FADE_LOG_ONLY' };
+export const isSim1FadeLogOnly = (t) => SIM1_FADE_LOG_ONLY.enabled === true && typeof t === 'string' && t.includes('_FADE') && !SIM_FORWARD_TEST.has(t);
 const STEPDOWN_CACHE_MS = 60_000;
 const SERVER_ERRORS_FILE = new URL('../../scratch/server_errors.jsonl', import.meta.url);
 let _stepdownCache = { at: 0, loaded: false, demoted: new Set(), lastError: null };

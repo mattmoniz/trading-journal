@@ -1121,7 +1121,12 @@ await scenario('J89 1: benched unit ACTIVE row -> GUARD_SWITCH_BENCH SHADOW, no 
   });
 });
 
-await scenario('J89 2: ON unit SHADOW row -> promoted -> entry + one stop placed', async (ctx) => {
+// 2026-12-05 fade log-only gate (setupEligibility.SIM1_FADE_LOG_ONLY, register row 316): scenarios that test OTHER mechanics with level-fade rows as fixtures
+// (switch promotion, the early-close cutoff) run with the gate off; the scenario after J89 2 tests the gate itself.
+const { SIM1_FADE_LOG_ONLY: FADE_GATE } = await import('../server/services/setupEligibility.js');
+const withFadeGateOff = async (fn) => { const was = FADE_GATE.enabled; FADE_GATE.enabled = false; try { return await fn(); } finally { FADE_GATE.enabled = was; } };
+
+await scenario('J89 2: ON unit SHADOW row -> promoted -> entry + one stop placed', async (ctx) => withFadeGateOff(async () => {
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
   await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
@@ -1134,6 +1139,25 @@ await scenario('J89 2: ON unit SHADOW row -> promoted -> entry + one stop placed
     ctx.fake.fillWorking(`E${id}`, 30000, true);
     await ctx.settle();
     assert.equal((await rows(id, 'STOP')).length, 1, 'one protective STOP placed');
+    inv(ctx.fake);
+  });
+}));
+
+await scenario('FADE LOG-ONLY (2026-12-05): an ON-unit SHADOW fade is not promoted, a native ACTIVE fade becomes SHADOW GUARD_FADE_LOG_ONLY, no order either way', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    assert.equal(FADE_GATE.enabled, true, 'the gate is on by default');
+    const sh = await seedSwitchSetup({ setupType: 'PD_VAH_FADE_SHORT', originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const ac = await seedSwitchSetup({ setupType: 'OR5_HIGH_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970, firedAt: '2026-11-25 10:21:00' });
+    await runSwitchSweep(ctx, now);
+    await ctx.settle();
+    const a = (await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [sh])).rows[0];
+    assert.deepEqual(a, { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' }, 'the SHADOW fade row is left exactly as it was');
+    const b = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id=$1`, [ac])).rows[0];
+    assert.deepEqual(b, { origin_status: 'SHADOW', suppression_reason: 'GUARD_FADE_LOG_ONLY' }, 'the native ACTIVE fade row became a SHADOW row carrying the gate reason');
+    assert.equal((await rows(sh, 'ENTRY')).length + (await rows(ac, 'ENTRY')).length, 0, 'no ENTRY order for either row');
+    assert.equal(ctx.fake.sent.length, 0, 'no broker order sent');
     inv(ctx.fake);
   });
 });
@@ -2776,7 +2800,7 @@ await scenario('J157 1: calendar matrix (2026-12-24, 2026-07-03, 2026-09-07, 202
   assert.equal(mcal.getEarlyCloseMinute('2026-07-03'), null);
 });
 
-await scenario('J157 2: entry cutoff gate (flag OFF vs ON, normal vs early close, sweepEntries + sim1SwitchGate + strategyOrderCore)', async (ctx) => {
+await scenario('J157 2: entry cutoff gate (flag OFF vs ON, normal vs early close, sweepEntries + sim1SwitchGate + strategyOrderCore)', async (ctx) => withFadeGateOff(async () => {
   const earlyLate = new Date('2026-12-24T13:05:00-05:00');
   const normalLate = new Date('2026-11-25T13:05:00-05:00');
   const haltLate = new Date('2026-07-03T12:45:00-04:00');
@@ -2810,7 +2834,7 @@ await scenario('J157 2: entry cutoff gate (flag OFF vs ON, normal vs early close
     assert.equal((await gates('SIERRA_ENTRY_SKIP')).length, 1);
   });
   inv(ctx.fake);
-});
+}));
 
 await scenario('J157 3: filled open Sim1 position flattened at flattenEtMin with zero post-close bars', async (ctx) => {
   await withEarlyCloseEnv('true', async () => {

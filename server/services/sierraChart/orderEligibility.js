@@ -34,7 +34,9 @@ import { query } from '../../db.js';
 import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
+  SIM1_FADE_LOG_ONLY,
   computeSuppressionSets,
+  isSim1FadeLogOnly,
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
@@ -89,6 +91,9 @@ export async function isOrderEligible(setupType, setupId) {
   }
 
   if (isSim1SwitchActive() && !isSim1SwitchExempt(setupType)) {
+    if (isSim1FadeLogOnly(setupType)) {
+      return { eligible: false, reason: `${SIM1_FADE_LOG_ONLY.reason}: ${setupType} is log-only on Sim1 (level fades, register rows 310 / 316 / 317)` };
+    }
     if ([...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => String(setupType || '').startsWith(p))) {
       return { eligible: false, reason: `${setupType} is in MARKET_MECHANICS_SIM1_EXCLUDED` };
     }

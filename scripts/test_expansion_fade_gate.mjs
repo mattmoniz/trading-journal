@@ -12,6 +12,10 @@ import {
   __resetSim1SwitchForTest, __setSim1SwitchConfigForTest, evaluateSwitchDecision, expectedSwitchSessionDate,
 } from '../server/services/sierraChart/sim1SwitchGate.js';
 
+import { SIM1_FADE_LOG_ONLY as _FADE_GATE } from '../server/services/setupEligibility.js';
+// 2026-12-05: this suite tests the switch / regime mechanics with level-fade rows as fixtures. The Sim1 fade log-only gate (register row 316) would refuse them all,
+// so it is switched off here; it has its own suite (scripts/test_fade_log_only_gate.mjs). Passing with it off also shows the kill switch restores the old behaviour.
+_FADE_GATE.enabled = false;
 let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log(`ok  ${name}`); }
 const saved = { gate: process.env.SIM1_EXPANSION_FADE_GATE, prof: process.env.DTC_AUTO_REARM_SAFE };

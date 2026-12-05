@@ -17,8 +17,10 @@ import pool, { query } from '../../server/db.js';
 import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
+  SIM1_FADE_LOG_ONLY,
   SIM_FORWARD_TEST,
   computeSuppressionSets,
+  isSim1FadeLogOnly,
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../../server/services/setupEligibility.js';
@@ -149,7 +151,11 @@ async function main() {
       reason = stepdownDemoted.has(st) ? 'SIM1_STEPDOWN' : 'VACUUM_EXP_DEMOTED';
       effectiveDate = stepdownStreakStart[st] || '2026-11-24';
     } else if (switchActive && !isSim1SwitchExempt(st)) {
-      if (mmMatch) {
+      if (isSim1FadeLogOnly(st)) {
+        refused = true;
+        reason = SIM1_FADE_LOG_ONLY.reason;
+        effectiveDate = SIM1_FADE_LOG_ONLY.addedDate;
+      } else if (mmMatch) {
         refused = true;
         reason = 'MARKET_MECHANICS_SIM1_EXCLUDED';
         effectiveDate = mmMatch.addedDate;

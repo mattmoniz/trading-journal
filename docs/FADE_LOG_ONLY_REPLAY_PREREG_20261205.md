@@ -58,3 +58,33 @@ when flat and on the user's go.
 **Reading (section 3): NEUTRAL -> switch.** Not built yet: the live form of section 4, its three-phase review and the restart are the
 next step, on the user's go. Precedence note for the build: in the replay the change sat AFTER every gate; live it sits first (at
 signal time), which cannot take more than the same 222 trades because a row another gate would hold is already not an order.
+
+## 6. The live form: design, build and review (user 2026-12-05 ~14:00: "Push ahead"; hr-031's three phases; written 14:17 ET)
+
+**Design, and what could go wrong (phase 1).**
+- One predicate, `isSim1FadeLogOnly(type)`: the name contains `_FADE` and the type is not in `SIM_FORWARD_TEST`. It is the replay's
+  own definition, so what was measured is what is built. Too broad? Every such name is a fade by construction. Too narrow? Fades
+  without `_FADE` in the name (the VWAP magnets, value-area responsive, failed auction) are NOT covered, exactly as in the replay.
+- Where: the Sim1 switch only (`isSim1SwitchActive`), so an evaluator or live profile is untouched. A SHADOW fade is skipped silently
+  in `isPromotableShadowRow` (no per-poll log lines for about 200 fade rows a day). A native ACTIVE fade reaches
+  `evaluateSwitchDecision`, where the check is LAST, as in the replay: a fade another gate holds keeps that reason, and the count of
+  `GUARD_FADE_LOG_ONLY` rows is the count of trades the change removed. `passesSwitchHardSafetyGates` and `isOrderEligible` refuse
+  the same types (defence in depth; the second is what the order placer asks last).
+- Rows are still written and resolved, so the forward trackers, the day switch's inputs and SETUP_STATUS keep feeding (cv-125 / 127).
+- The paper champion must equal Sim1: `export_sim1_refusals.mjs` marks the same types refused, so B0 stands them down as
+  SIM1_REFUSED with no change to the engine. Checked on a scratch export: 208 fade types carry the new reason, the 4 live forward-test
+  fade types stay tradable, the 4 switched-off ones keep their own reason, no non-fade type changed.
+- Side effect to know: with fades held, the L1 gate (no Globex fades in expansion) has nothing left to block. It stays in place and
+  becomes live again if this gate is switched off.
+- Undo: `SIM1_FADE_LOG_ONLY.enabled = false` and a restart. The switch and L1 test suites now run with it off and pass, which is the
+  proof that off = the old behaviour.
+
+**Build (phase 2).** `server/services/setupEligibility.js` (the constant and predicate), `sierraChart/sim1SwitchGate.js`,
+`sierraChart/orderEligibility.js`, `scripts/fire_sim/export_sim1_refusals.mjs`, two labels in `server/public/quick-check.html`.
+
+**Review (phase 3, Claude; outside reviewers are paused).** New suite `scripts/test_fade_log_only_gate.mjs` 4 of 4 (predicate,
+promotability, hard gate, decision with precedence against the bench and L1). Order-path harness 92 of 92 with a new scenario (an ON-unit
+SHADOW fade is not promoted, a native ACTIVE fade becomes SHADOW `GUARD_FADE_LOG_ONLY`, no broker order). Switch suite 9 of 9 and L1
+suite 6 of 6 with the gate off; step-down suite 9 of 9. Invariants: the same 136 standing data-state items with and without the edit.
+The diff was re-read line by line before the commit. After the restart: one server process, no KILL in the journal, the boot
+self-test, then the real refusal export and a B0 rebuild that must equal the replay's "after" book (+1,796 USD on 398 trades).
