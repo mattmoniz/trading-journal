@@ -91,7 +91,8 @@ RTY bars were lagging on 12-05). Health item `openHalfHour` should be OK on the 
 
 **T5. A hidden-result read is two fills away.** `node scripts/handoff/forward_test_counts.mjs` prints every stream's count (the
 app's own counter; counts only). `Globex VWAP fade short` stood at 58 of 60 on 12-05. When its line shows `READ DUE`:
-1. Tell the user it is due and ask for the go (one read, ever).
+1. THE GO IS ALREADY GIVEN (user, 2026-12-05 17:34 ET: "Go", quoting "Your go for the Globex VWAP fade short's one read when it
+   reaches 60 fills"). It covers this one read of this one stream, nothing else. Do not ask again; run step 2 when the line shows READ DUE.
 2. On the go: `node scripts/handoff/sim_forward_read.mjs GLOBEX_VWAP_FADE_SHORT --user-go "<the user's words>"`. The script was
    written before any of that stream's P&L was seen. It refuses below 60, refuses a second run, logs its ledger look first, prints
    the verdict by the frozen rule (KEEP ON SIM1 if the mean is above zero, the 90% day-block interval is above zero and the
@@ -122,7 +123,7 @@ and `docs/OPEN_THREADS.md` updated before your session ends (strike what you res
 ## 5. Waiting on the user (raise these once, at the top of your first report; do not act on them)
 
 - Bring Sierra back up (T1).
-- The go for the Globex VWAP fade short's one read once its count shows READ DUE (T5).
+- ~~The go for the Globex VWAP fade short's one read once its count shows READ DUE (T5).~~ GIVEN 2026-12-05 17:34 ("Go"); run it at READ DUE.
 - The two open review items in section 6 (a per-row trace for the fade gate; tightening its exemption). Both need a restart.
 - Whether to rebuild the level table for the stack volume break (W2).
 - Row 314's next test: using the round-time push as a timing rule for entries already taken. It needs the user's go because it
