@@ -6,13 +6,17 @@ held-back year) + today's bars up to 09:58 from the live Sierra .scid tail (t5a_
 as the nightly bars, bid / ask volume included), then the frozen functions (opening_half_hour_vault.table; hr-022). Nothing is re-fitted.
 Today's contract follows the ONE roll rule (scripts/stat_model/roll.py: the leader of the prior session's volume, latched forward), worked
 out from the nightly per-contract bars, so the live reading is on the contract tonight's paper log will use.
-FAIL CLOSED: no cash session today, history older than the previous trading day, no live bars, no 09:58 bar yet, or an opening whose volume
-is under a quarter of its prior-20-session median (roll.py's thin-front data guard, applied to the only window known at 09:59).
+FAIL CLOSED: no cash session today, history older than the previous trading day, no live bars, no 09:58 bar yet, an opening whose volume
+is under a quarter of its prior-20-session median (roll.py's thin-front data guard, applied to the only window known at 09:59), or a price
+more than 25% from the prior session's last price (beyond the exchange's 20% daily limit: a mis-scaled or wrong file, not a market move).
 Stages:
   selftest                                   synthetic only
   replay D [--root NQ] [--source store|scid]  the decision for stored session D from bars up to 09:58 only, against the nightly rule's row
   parity --from D --to D [--source ...]       replay over a range (readings only: NO outcome is computed anywhere in this file)
-  now [--root NQ]                             today's decision (meaningful from 09:59:04 New York time on a cash session)
+  now [--root NQ] [--save]                    today's decision (meaningful from 09:59:04 New York time on a cash session); --save keeps the
+                                              decision and the bars it used under scratch/edge_plan/opening_half_hour_live/ (no database)
+  check D [--root NQ]                         a saved live decision for D against that night's bars and the nightly rule (were all the 09:58
+                                              trades in the file at 09:59:04? did the decision hold?)
 Usage: scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_live.py <stage> ..."""
 import argparse
 import datetime
@@ -35,6 +39,9 @@ V, SPEC, ET = F.V, F.SPEC, F.V.DA.ET
 BARS_ALL = os.path.join(ROOT, 'scratch', 'quant', 'bars_1m_all')          # nightly per-contract minute bars (17:05 job), incl. the next contract
 TICK, SETTLE_S, THIN, NREF, MINREF = 0.25, 4, 0.25, 20, 5                  # THIN / NREF / MINREF = roll.py's thin-front guard
 DECISION, EXIT_BY = '09:59:00', '11:59:00'
+MAX_JUMP = 0.25                                                          # above the 20% daily limit of the index futures: a data fault, never a market move
+SAVE = os.path.join(ROOT, 'scratch', 'edge_plan', 'opening_half_hour_live')
+BARCOLS = ('open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume')
 NUM = ('er', 'mv', 'fl', 'p', 'adr')
 
 
@@ -107,6 +114,9 @@ def decide(B, d, root='NQ'):
     ov = open_volume(B); ref = ov[ov.index < d].tail(NREF)
     if len(ref) >= MINREF and float(ov.get(d, 0.0)) < THIN * float(ref.median()):
         return {**out, 'state': 'THIN_OPEN', 'action': 'NO TRADE', 'why': f'opening volume {float(ov.get(d, 0.0)):.0f} is under a quarter of its prior-{len(ref)}-session median {float(ref.median()):.0f}'}
+    before = B[B.trade_date < d]
+    if len(before) and abs(float(last.close.iloc[-1]) / float(before.close.iloc[-1]) - 1.0) > MAX_JUMP:
+        return {**out, 'state': 'BAD_PRICE', 'action': 'NO TRADE', 'why': f'the 09:58 price {float(last.close.iloc[-1]):.2f} is more than {MAX_JUMP:.0%} from the prior session\'s last price {float(before.close.iloc[-1]):.2f}'}
     E = V.table(B, SPEC['clock'], SPEC['reading']); r = E[E.trade_date == d]
     if not len(r):
         return {**out, 'state': 'NO_READING', 'action': 'NO TRADE', 'why': 'no reading (warm-up, a missing minute, or a reading exactly at the middle)'}
@@ -138,6 +148,26 @@ def scid_day(root, d, contract, upto_ns):
     return (L.scid_minute_bars(p, root, store.session_open_utc_us(str(pd.Timestamp(d).date())), int(upto_ns // 1000), contract, pd.Timestamp(d)) if p else pd.DataFrame()), p
 
 
+def bar_diff(a, b, d):
+    """Two sets of today's bars (stitched schema, ts_utc index) over 09:29-09:58: counts, fields that differ anywhere, largest difference per field."""
+    lo = pd.Timestamp(et_ns(d, '09:29:00'), tz='UTC'); a, b = cut(a, d), cut(b, d); a, b = a[a.index >= lo], b[b.index >= lo]
+    m = a[list(BARCOLS)].join(b[list(BARCOLS)], how='outer', lsuffix='_a', rsuffix='_b')
+    return dict(first=int(len(a)), second=int(len(b)), differing=int(sum((m[f'{c}_a'] != m[f'{c}_b']).any() for c in BARCOLS)), max_diff={c: float((m[f'{c}_a'] - m[f'{c}_b']).abs().max()) for c in BARCOLS})
+
+
+def same_decision(dec, fr):
+    """A live decision dict against the nightly rule's row(s) for the day (an empty frame = the nightly rule has no row). (state, largest gap)."""
+    if dec['state'] != 'OK' or not len(fr):
+        return ('SAME' if (dec['state'] != 'OK') == (not len(fr)) else 'DIFFERENT'), None
+    fr = fr.iloc[0]; gap = max(abs(float(dec[k]) - float(fr[k])) for k in NUM)
+    return ('SAME' if (gap < 1e-9 and dec['side'] == int(fr.s) and dec['event'] == bool(fr.fifth)) else 'DIFFERENT'), gap
+
+
+def nightly_rows(root, d):
+    """The nightly rule's table over the frozen window ending at d (needs d's own bars in the store)."""
+    a = max(pd.Timestamp(F.HIST_FROM), pd.Timestamp(d) - pd.Timedelta(days=F.WIN_DAYS)); return V.table(F.load_window(root, a, d), SPEC['clock'], SPEC['reading'])
+
+
 def replay(root, d, source='store', full=None):
     """One stored session: the live path's decision (bars up to 09:58 only) against the nightly rule's row for d, the roll-rule contract
     against the nightly contract, and (scid) the live bars 09:29-09:58 against the nightly bars."""
@@ -150,20 +180,11 @@ def replay(root, d, source='store', full=None):
         sc, path = scid_day(root, d, out['store_contract'], et_ns(d, DECISION)); out['scid_file'] = bool(path)
         if not len(sc):
             return {**out, 'state': 'NO_SCID_BARS'}
-        sc = cut(sc, d); a = raw[raw.index >= pd.Timestamp(et_ns(d, '09:29:00'), tz='UTC')]; b = sc[sc.index >= pd.Timestamp(et_ns(d, '09:29:00'), tz='UTC')]
-        m = a.join(b, how='outer', lsuffix='_st', rsuffix='_sc'); cols = ('open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume')
-        out['bars'] = dict(store=int(len(a)), scid=int(len(b)), differing=int(sum((m[f'{c}_st'] != m[f'{c}_sc']).any() for c in cols)), max_diff={c: float((m[f'{c}_st'] - m[f'{c}_sc']).abs().max()) for c in cols})
-        raw = sc
+        out['bars'] = bar_diff(S, sc, d); raw = cut(sc, d)
     dec = decide(join(history(root, d), raw), d, root); out['live'] = dec
-    if full is None:
-        a = max(pd.Timestamp(F.HIST_FROM), d - pd.Timedelta(days=F.WIN_DAYS)); full = V.table(F.load_window(root, a, d), SPEC['clock'], SPEC['reading'])
-    fr = full[full.trade_date == d]
-    if dec['state'] != 'OK' or not len(fr):
-        out.update(state='SAME' if (dec['state'] != 'OK') == (not len(fr)) else 'DIFFERENT', nightly_has_row=bool(len(fr)))
-        return out
-    fr = fr.iloc[0]; gap = max(abs(float(dec[k]) - float(fr[k])) for k in NUM)
-    out.update(nightly=dict(er=float(fr.er), p=float(fr.p), side=int(fr.s), event=bool(fr.fifth), adr=float(fr.adr)), max_gap=gap,
-               state='SAME' if (gap < 1e-9 and dec['side'] == int(fr.s) and dec['event'] == bool(fr.fifth)) else 'DIFFERENT')
+    full = nightly_rows(root, d) if full is None else full; fr = full[full.trade_date == d]; state, gap = same_decision(dec, fr); out.update(state=state, nightly_has_row=bool(len(fr)))
+    if gap is not None:
+        out.update(nightly=dict(er=float(fr.er.iloc[0]), p=float(fr.p.iloc[0]), side=int(fr.s.iloc[0]), event=bool(fr.fifth.iloc[0]), adr=float(fr.adr.iloc[0])), max_gap=gap)
     return out
 
 
@@ -179,7 +200,7 @@ def parity(root, a, b, source='store'):
 
 
 # ---------------------------------------------------------------- now
-def now(root='NQ', at=None):
+def now(root='NQ', at=None, save=False):
     import t5a_live as L   # first: it puts scripts/msm (store, sidecar) on the path
     import store
     t = at or datetime.datetime.now(store.ET); d = (t + datetime.timedelta(hours=6)).date().isoformat(); out = dict(root=root, trade_date=d, asked_at=t.strftime('%Y-%m-%d %H:%M:%S %Z'))
@@ -196,12 +217,28 @@ def now(root='NQ', at=None):
     raw, path = scid_day(root, d, front, et_ns(d, DECISION))
     if not len(raw):
         return {**out, 'state': 'NO_TICKS', 'action': 'NO TRADE', 'why': f'no live bars for {front} ({path})'}
-    dec = decide(join(H, cut(raw, d)), d, root); dec.update(asked_at=out['asked_at'], history_through=last, contract_roll_rule=front)
+    used = cut(raw, d); dec = decide(join(H, used), d, root); dec.update(asked_at=out['asked_at'], history_through=last, contract_roll_rule=front)
+    if save:
+        os.makedirs(SAVE, exist_ok=True); used.to_parquet(os.path.join(SAVE, f'live_{root}_{d}_bars.parquet')); dec['saved'] = os.path.join(SAVE, f'live_{root}_{d}.json')
+        json.dump(dec, open(dec['saved'], 'w'), indent=1, default=str)
     try:
         dec['contract_app'] = L.contract_now_ro(d, root)          # cross-check only: the app's own front-contract lookup
     except Exception as e:                                         # the database being away must not stop a read-only reader
         dec['contract_app'] = f'unavailable ({type(e).__name__})'
     return dec
+
+
+def check(root, d):
+    """A saved live decision for d (now --save) against that night's bars and the nightly rule. Readings only."""
+    d = pd.Timestamp(d); day = str(d.date()); pj, pb = os.path.join(SAVE, f'live_{root}_{day}.json'), os.path.join(SAVE, f'live_{root}_{day}_bars.parquet'); out = dict(root=root, d=day)
+    if not (os.path.exists(pj) and os.path.exists(pb)):
+        return {**out, 'state': 'NO_SAVED_LIVE_RUN', 'why': f'{pj} not found: run `now --save` at 09:59:04 on the session morning'}
+    S = store_day(root, d)
+    if not len(S):
+        return {**out, 'state': 'NO_STORE_DAY', 'why': 'the nightly bars do not hold this session yet'}
+    dec = json.load(open(pj)); state, gap = same_decision(dec, (lambda t: t[t.trade_date == d])(nightly_rows(root, d)))
+    return {**out, 'state': state, 'max_gap': gap, 'asked_at': dec.get('asked_at'), 'live': {k: dec.get(k) for k in ('state', 'p', 'side', 'event', 'action', 'contract', 'why')},
+            'bars_live_vs_nightly': bar_diff(pd.read_parquet(pb), S, d), 'contract_ok': bool(dec.get('contract') in (None, str(S.contract.iloc[0])))}
 
 
 # ---------------------------------------------------------------- selftest (synthetic only)
@@ -217,7 +254,11 @@ def selftest():
     assert decide(join(H, T.iloc[:29]), day)['state'] == 'NOT_YET'
     thin = T.copy(); thin[['volume', 'bid_volume', 'ask_volume']] = thin[['volume', 'bid_volume', 'ask_volume']] * 0.1
     assert decide(join(H, cut(thin, day)), day)['state'] == 'THIN_OPEN' and decide(join(None, cut(T, day)), day)['state'] == 'NO_READING'
-    print('S1 the live decision (bars up to 09:58 only) equals the nightly rule\'s row; later bars change nothing; no 09:58 bar -> NOT_YET; a tenth of the usual opening volume -> THIN_OPEN; no history -> NO_READING')
+    big = T.copy(); big[['open', 'high', 'low', 'close']] = big[['open', 'high', 'low', 'close']] * 100.0; assert decide(join(H, cut(big, day)), day)['state'] == 'BAD_PRICE'
+    T2 = T.copy(); T2.iloc[29, T2.columns.get_loc('volume')] += 7; bd = bar_diff(T, T2, day); assert bar_diff(T, T, day)['differing'] == 0 and bd['differing'] == 1 and bd['max_diff']['volume'] == 7.0 and bd['first'] == bd['second'] == 30
+    assert same_decision(a, full[full.trade_date == day]) == ('SAME', 0.0) and same_decision({**a, 'side': -a['side']}, full[full.trade_date == day])[0] == 'DIFFERENT'
+    assert same_decision({'state': 'NOT_YET'}, full.iloc[:0]) == ('SAME', None) and same_decision({'state': 'NOT_YET'}, full[full.trade_date == day])[0] == 'DIFFERENT'
+    print('S1 the live decision (bars up to 09:58 only) equals the nightly rule\'s row; later bars change nothing; no 09:58 bar -> NOT_YET; a tenth of the usual opening volume -> THIN_OPEN; prices 100 times too large -> BAD_PRICE; no history -> NO_READING; the bar and decision comparisons catch one changed volume and a flipped side')
     L1, S1 = levels(20000.13, 1, 159.475), levels(20000.13, -1, 159.475)
     assert L1 == dict(entry=20000.25, stop=19840.75, target=20159.75, usd_risk_1_mnq=318.95) and S1['stop'] == 20159.75 and S1['target'] == 19840.75, (L1, S1)
     ev = next(x for x in (decide(join(V.frame_from(d[d.trade_date < q]), cut(d[d.trade_date == q], q)), q) for q in days[::-1]) if x.get('event'))
@@ -240,7 +281,7 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'replay', 'parity', 'now']); ap.add_argument('day', nargs='?')
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'replay', 'parity', 'now', 'check']); ap.add_argument('day', nargs='?'); ap.add_argument('--save', action='store_true')
     ap.add_argument('--root', default='NQ'); ap.add_argument('--source', default='store', choices=['store', 'scid']); ap.add_argument('--from', dest='a'); ap.add_argument('--to', dest='b')
     a = ap.parse_args()
     if a.stage == 'selftest':
@@ -252,7 +293,9 @@ def main():
         for r in bad[:12]:
             print('NOT EQUAL:', json.dumps({k: r.get(k) for k in ('d', 'state', 'store_contract', 'rule_contract', 'bars', 'max_gap', 'nightly')} | {'live': {k: r.get('live', {}).get(k) for k in ('state', 'p', 'side', 'event', 'why')}}, default=str))
         return None
-    print(json.dumps(now(a.root), indent=1, default=str))
+    if a.stage == 'check':
+        return print(json.dumps(check(a.root, a.day), indent=1, default=str))
+    print(json.dumps(now(a.root, save=a.save), indent=1, default=str))
 
 
 if __name__ == '__main__':

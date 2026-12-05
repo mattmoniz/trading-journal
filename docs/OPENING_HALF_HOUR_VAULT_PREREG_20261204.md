@@ -260,6 +260,8 @@ Reading:
 
 Not covered, as in section 8: the last 18 months (unread), intraday dips beyond the two bounds, the funded stage.
 
+**How long the wide range lasts (added 2026-12-05 05:36; arithmetic on highs and lows only).** The 910 is the mean of the last 20 full-session ranges, and eleven of those are 840 points or more (2026-11-09 to 11-25). They drop out of the window one by one. If daily ranges stay like the last seven sessions (about 595 points), the rule's ADR20 is about 840 on 12-14, 710 on 12-21 and 600 by 12-28, first at or under 640 (a 321 USD stop) on 12-23. If they stay like the last ten sessions (about 825), it stays above 760. So the stop is likely, not certain, to be back near 300 USD within about three weeks.
+
 ## 10. Pass odds by evaluation plan size (look 874, 2026-12-05 00:52 ET; audit look 875, 00:55; written 00:55; descriptive, no new rule)
 
 Runners `scripts/edge_plan/opening_half_hour_prop_plans.py` and `scripts/edge_plan/opening_half_hour_prop_audit.py`; output
