@@ -28,13 +28,63 @@ and only at 1.5 times the dollars. All survivors of B2a and B2b go to ONE look a
   250 loose candidates (the live cutoff is the same percentile, recalibrated by a job); at most one a direction a day; the
   reversal's direction. ADR20 stands in for the live rolling cash-session range.
 
-## 3. Sub-batch B2b (to be frozen here before it is run)
+## 3. Sub-batch B2b (4 counted cells), frozen 2026-12-05 15:47 ET, before any of its outcomes
 
-Major pivot defended break, stack volume break, failed auction: their triggers are read from the live code and written into this
-file before their run.
+Written from the live code, after B2a's result (section 5) and before any B2b trigger was scored.
+
+- **MPDB (major pivot defended break), 1 cell.** The live recipe of `majorPivotDefendedBreakDetector.js`: every one-minute bar
+  bucketed to 5 minutes (the live `bucketTo5mBars`), swing points of width 5 (the live `findSwingPoints`), accepted as major pivots
+  by the zig-zag walk at 1.5 times the rolling cash range (the live `walkZigZagAcceptance`; the range = the mean cash-session
+  high minus low of the 20 sessions before the bar's calendar date, recomputed from the stitched bars, which is what
+  `getRollingATR` returns), roll-week dates skipped (the live `buildRollWeekDateSet`). Around each pivot a band of 0.02 times the
+  range; a touch that closes back out the way it came is a denial; two 5-minute closes in a row through the band are a break; only
+  a pivot denied at least once counts. The state machine sits inside a database function, so it is mirrored line by line in
+  `r2b_js_events.mjs` and checked two ways: its accepted pivots equal the real walk's on every day of the run, and in hindsight
+  mode its breaks equal the live `computeDefendedBreaks` on the app's own bars for the last 120 days (triggers only, no outcome).
+  **As of each bar, no hindsight:** live rebuilds its pivots from the last 120 days at every poll, and a later, more extreme
+  swing replaces the last accepted pivot. A break therefore counts only if its pivot is in the accepted list when the break bar
+  closes (window = the break's calendar day and the 120 days before it). The live dead zones for a cash-hours break (a close inside
+  09:30-09:35 or 16:00-18:00) are removed by the live functions. Entry: the open of the first one-minute bar after the 5-minute
+  bar closes, in the break's direction. Cash-hours and overnight breaks (the live boundary: 18:00-08:30 = overnight) are pooled
+  and printed apart. Described too: the live exit shapes (cash: stop 1.5 times the distance to the defended extreme, target 2.5
+  ranges, 720 minutes; overnight: 1.0 times, 1.5 ranges, 240 minutes), which run past the session.
+- **FA (failed auction), 3 cells,** from `acdCandidateBuilder.js` and the timeline of `acdService.js`: cash bars 09:35-15:59.
+  Prior-week high / low = the highest high / lowest low of the cash bars (09:30-15:59) of the previous Monday-Sunday week. The
+  opening range = 09:30-09:34 (the live setting).
+  - **FA_PWH (short):** the first bar of the day at which a high has reached the prior-week high today, no bar has closed above
+    it, and the bar closes below the opening-range high.
+  - **FA_PWL (long):** the mirror at the prior-week low (a low has reached it, no close below, the bar closes above the
+    opening-range low).
+  - **FA_GLINE (long):** the weekly open ("G-Line" = the open of the first bar at or after 18:00 on the Sunday that starts the
+    week): the first bar at which a close below it has happened today and a later bar closes above it, while neither of the two
+    conditions above holds (the live order of precedence).
+  Once a day each; the live priority among ACD setups and its one-open-row rule are not modelled (the trigger alone is judged).
+- **Stack volume break: NOT in this batch (no verdict).** Its trigger is a bar closing through a cluster of stacked levels drawn
+  from the day's whole level table (59 to 77 named levels a day this week, plus the two-day POC, the prior-prior value area and the
+  developing VWAP), with volume, one-sided volume and pace cutoffs that jobs recalibrate. That table exists only for recent
+  months; a ten-year run needs it rebuilt on the stitched history first (a build of its own). With the 13 levels of this
+  project's history kit the clusters would be different ones, so the result would not be a verdict on the live setup.
+  NEXT for it: rebuild the level table for 2016-2025 from `compute_levels.js`, then run this recipe; until then its own SHADOW log
+  is the only evidence.
+
+BH q 0.10 over the 4 cells; survivor rule of section 1. Trigger counts and the power line (below) are added after the triggers
+are built and before their outcomes are read.
 
 ## 4. Power and odds
 
 POC_JOIN fires several times a session (thousands of trades: it sees 0.03); FSR about once a day a side at most (about 1,500: 0.07).
 The live code's own notes say the sweep rule's research showed no edge and the POC join's was thin. My odds of a survivor in B2a:
 about 1 in 8.
+
+## 5. B2a result (look 922, read 2026-12-05 15:41 ET)
+
+2,166 sessions, 2016-09-09..2025-05-16. Neither cell survives the screen (the floor is 0.05).
+
+| cell | n | targets minus stops | q | halves | 2023-25 | long / short | reading |
+|---|---|---|---|---|---|---|---|
+| POC_JOIN | 12,784 | +0.012 [90% +0.004, +0.019] | 0.025 | +0.013 / +0.011 | +0.012 (n 3,371) | -0.014 / +0.039 | real but a quarter of the floor: $1.68 a trade per MNQ at ADR 637.9 before any slippage; does not survive |
+| FSR | 1,974 | -0.042 [90% -0.072, -0.011] | 0.025 | -0.043 / -0.041 | -0.023 (n 575) | -0.067 / -0.015 | the reversal LOSES in both halves (going with the sweep paid $10.42 at ADR 637.9, $0.82 on 2023-25); under the floor; does not survive |
+
+Described: POC_JOIN cash +0.015 (n 4,366), overnight +0.010 (n 8,418); with its live exit shape (stop 0.04 ADR20, out at 60
+minutes) $0.50 a trade per MNQ. FSR's long side (a swept low that closes back above, bought) is the weak one, -0.067 on 1,028: a
+described split, not a counted cell, and its 2023-25 pooled figure has faded to -0.023, so it is a lead and nothing more.
