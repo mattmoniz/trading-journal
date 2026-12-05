@@ -21,6 +21,21 @@ OUT = os.path.join(OV.ROOT, 'scratch', 'edge_plan', 'fire_readiness'); K, W30, W
 FIRES = os.path.join(OV.ROOT, 'scratch', 'edge_plan', 'fire_flow_direction', 'events.parquet'); TESTS = os.path.join(OV.ROOT, 'scratch', 'edge_plan', 'first_impression', 'events.parquet')
 
 
+def look_once(stage, tests, label, notes):
+    """This family's own look (its own ref: borrowing first_impression.look_once collided with look 902's ref and logged nothing, 2026-12-05)."""
+    import subprocess
+    os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, f'look_{stage}.txt')
+    if not os.path.exists(mk) or open(mk).read().strip() in ('', 'None'):
+        win = f'2016-09-09..{F.SCREEN_TO} (R1 described on 2016-09-09..{F.END})' if stage == 'screen' else f'{F.CONFIRM_FROM}..{F.END}'
+        lk = dict(family=FAMILY, dataWindow=f'{win} NQ: row 311 fires, row 312 level first tests (trade-by-trade fades), stitched 1-min bars', kind='EXPLORE', tests=tests, label=label, script='scripts/edge_plan/fire_readiness.py', prereg=PREREG, claimSlug=CLAIM,
+                  ref=f'fire_readiness_20261205_{stage}1', notes=notes)
+        r = subprocess.run(['node', 'scripts/msm/log_look.mjs', json.dumps(lk)], cwd=OV.ROOT, capture_output=True, text=True); i = json.loads(r.stdout.strip().splitlines()[-1]).get('id') if r.returncode == 0 else None
+        if i is None:
+            sys.exit('look not logged, nothing read: ' + r.stderr[-300:])
+        open(mk, 'w').write(str(i) + '\n')
+    print('look', open(mk).read().strip(), flush=True)
+
+
 def minute_table(B):
     """Every minute bar: reach (a 0.10 ADR20 move either way within the next 30 bars, from its open), the range of the previous 30 and 5 bars in
     ADR20; NaN where the bars are not consecutive minutes."""
@@ -65,15 +80,14 @@ def r23(Z, lo, hi):
 def run(stage):
     os.makedirs(OUT, exist_ok=True); Fz = pd.read_parquet(FIRES); Fz = Fz[Fz.kind == 'fire']
     if stage == 'screen':
-        F.FAMILY, F.CLAIM, F.PREREG = FAMILY, CLAIM, PREREG; F.OUT, keep = OUT, F.OUT
-        F.look_once('screen', 2, 'Row 313 screen: fires as readiness. R1 described (all read years): a move within 30 min at pull / tell fires vs minutes matched on year, half hour, last-30 and last-5-minute range. R2 / R3 counted to 2021-12-31: the trade-by-trade fade at a level first test with a fire in the prior 30 min vs none, and by the fire direction', {'k': K})
-        F.OUT = keep; B = OV.frame('NQ', 'calib'); res1 = r1(minute_table(B), Fz); del B
+        look_once('screen', 2, 'Row 313 screen: fires as readiness. R1 described (all read years): a move within 30 min at pull / tell fires vs minutes matched on year, half hour, last-30 and last-5-minute range. R2 / R3 counted to 2021-12-31: the trade-by-trade fade at a level first test with a fire in the prior 30 min vs none, and by the fire direction', {'k': K})
+        B = OV.frame('NQ', 'calib'); res1 = r1(minute_table(B), Fz); del B
     Z = level_rows(Fz); res = r23(Z, *(('2016-01-01', F.SCREEN_TO) if stage in ('screen', 'check') else (F.CONFIRM_FROM, F.END)))
     if stage == 'confirm':
         S = json.load(open(os.path.join(OUT, 'screen.json'))); surv = S['survivors']
         if not surv or os.path.exists(os.path.join(OUT, 'confirm.json')):
             sys.exit('refused: nothing survived the screen, or the confirm years were already read')
-        F.FAMILY, F.CLAIM, F.PREREG, F.OUT = FAMILY, CLAIM, PREREG, OUT; F.look_once('confirm', len(surv), f'Row 313 confirm: {sorted(surv)} on 2022-01..2025-05-16, one-sided, Holm 0.05', {'survivors': surv})
+        look_once('confirm', len(surv), f'Row 313 confirm: {sorted(surv)} on 2022-01..2025-05-16, one-sided, Holm 0.05', {'survivors': surv})
     keys = [k for k in ('R2', 'R3') if 'p' in res[k]]
     for k, a in zip(keys, F.C.holm([res[k]['p'] for k in keys])):
         r = res[k]; r['p_holm'] = a; r['survives'] = bool(a < 0.05 and abs(r['effect']) >= 0.05 and r['halves'][0] * r['effect'] > 0 and r['halves'][1] * r['effect'] > 0)

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-369 documents · 847 looks since 2026-10-25 · 1782 claims since 2026-10-25
+369 documents · 848 looks since 2026-10-25 · 1782 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1972,7 +1972,7 @@ Does the trade-by-trade flow at a liquidity-pull or tell fire say which way the 
 
 ## FIRE_READINESS_PREREG_20261205
 Fires as a readiness signal: does a pull or tell fire add to "a move is coming", and do level trades change after one? (PREREG, row 313)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #907 fire_readiness_20261205 (EXPLORE, 2 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## FIRST_IMPRESSION_PREREG_20261205
