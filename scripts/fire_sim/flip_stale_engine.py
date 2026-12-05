@@ -357,6 +357,9 @@ def _effective_sig_class(orig_sc, orig_y, new_y, modified):
     return 'FAIR-FIGHT'
 
 
+TELL_REFUSAL_REASONS = ('SIM1_REFUSED', 'GUARD_SIM1_ROSTER')   # stand-down reasons a tell fire honours (see the exempt branch in simulate_session)
+
+
 def simulate_session(
     records,
     start_i,
@@ -451,6 +454,12 @@ def simulate_session(
             continue
 
         if exempt_frozen and rec['is_exempt_tell']:
+            # 2026-12-05 (register row 319): the tell's exemption is from the day switch and off-for-the-day, NOT from a refusal by Sim1's order path. A tell fire stood down
+            # as SIM1_REFUSED (AMT_TELL_SHORT, step-down demoted 2026-12-02) or by the Sim1 trade roster is not taken. Before this the paper account kept taking tell shorts
+            # after Sim1 stopped (the nightly parity check showed them as LIVE_SUPPRESSED:GUARD_SIM1_DEMOTED). A DAY_BENCHED tell is still taken, as before.
+            if (not day_mask[i]) and str(day_reasons[i]) in TELL_REFUSAL_REASONS:
+                reasons[loc] = str(day_reasons[i])
+                continue
             if dll is not None and sess_realized <= -float(dll):
                 reasons[loc] = 'DLL_1K'
                 continue

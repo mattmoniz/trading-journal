@@ -18,9 +18,11 @@ import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
   SIM1_FADE_LOG_ONLY,
+  SIM1_TRADE_ROSTER,
   SIM_FORWARD_TEST,
   computeSuppressionSets,
   isSim1FadeLogOnly,
+  isSim1RosterLogOnly,
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../../server/services/setupEligibility.js';
@@ -62,7 +64,12 @@ async function main() {
   await refreshSim1StepdownCache({ force: true });
   const stepdownDemoted = getSim1StepdownState().demoted;
   const switchActive = isSim1SwitchActive();
-  const { suppressedSetups, dowSuppressToday, rosterBlocked } = await computeSuppressionSets(todayEtDowInt());
+  // 2026-12-05 Sim1 trade roster: the main model's OWN refusals are computed with the roster off. The roster removes two exemptions at row creation (isSimForwardTest /
+  // isMarketMechanicsSimExempt), which would otherwise show here as NOT_ON_LIVE_ROSTER with no date and drop those types from the main line's whole history. It is layered last, below.
+  const rosterWas = SIM1_TRADE_ROSTER.enabled;
+  SIM1_TRADE_ROSTER.enabled = false;
+  let suppressedSetups, dowSuppressToday, rosterBlocked;
+  try { ({ suppressedSetups, dowSuppressToday, rosterBlocked } = await computeSuppressionSets(todayEtDowInt())); } finally { SIM1_TRADE_ROSTER.enabled = rosterWas; }
 
   // Read-only SELECT: all SIM1_STEPDOWN history (for as-of effectiveDate and timeline) + all known setup types
   const [stepHistRes, knownTypesRes] = await Promise.all([
@@ -191,6 +198,14 @@ async function main() {
       }
     }
 
+    // 2026-12-05 Sim1 trade roster (register row 319): LAST, only for a type no other refusal holds, so every older refusal keeps its own reason and date. The replay uses this
+    // reason in the as-of line only (what Sim1 was allowed to trade, from the roster's date); the main line stays the main model on paper (unified_account.compute_sim1_refused_mask).
+    if (!refused && isSim1RosterLogOnly(st)) {
+      refused = true;
+      reason = SIM1_TRADE_ROSTER.reason;
+      effectiveDate = SIM1_TRADE_ROSTER.addedDate;
+    }
+
     types[st] = {
       refused,
       reason,
@@ -202,9 +217,11 @@ async function main() {
   const payload = {
     generatedAt: new Date().toISOString(),
     switchActive,
+    tradeRoster: { enabled: SIM1_TRADE_ROSTER.enabled, addedDate: SIM1_TRADE_ROSTER.addedDate, reason: SIM1_TRADE_ROSTER.reason, types: [...SIM1_TRADE_ROSTER.types.keys()] },
     counts: {
       totalTypes: Object.keys(types).length,
       refusedToday: Object.values(types).filter((v) => v.refused).length,
+      rosterLogOnly: Object.values(types).filter((v) => v.reason === SIM1_TRADE_ROSTER.reason).length,
       refusedNotYetModeledByCard: Object.values(types).filter((v) => v.refused && !v.alreadyModeledByCard).length,
       stepdownDemoted: stepdownDemoted.size,
       mmExcludedPrefixes: mmExcludedPrefixes.length,

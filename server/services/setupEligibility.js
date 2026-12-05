@@ -150,6 +150,23 @@ export const MARKET_MECHANICS_SIM1_EXCLUDED = new Map([
 // SIM_FORWARD_TEST types keep their own frozen rules (the same exemption the replay used). Kill switch: enabled:false. Register: docs/TRADE_PREVENTION_REGISTER.md section B.
 export const SIM1_FADE_LOG_ONLY = { enabled: true, addedDate: '2026-12-05', reason: 'GUARD_FADE_LOG_ONLY' };
 export const isSim1FadeLogOnly = (t) => SIM1_FADE_LOG_ONLY.enabled === true && typeof t === 'string' && t.includes('_FADE') && !SIM_FORWARD_TEST.has(t);
+// SIM1 TRADE ROSTER (2026-12-05, user: "lets switch sim1 away from b0 only to these sets up and review them weekly"; design + prereg docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md,
+// register row 319). Sim1 trades ONLY the types in this map. Every other type is log-only there: its row is still written and still resolves (cv-125 / cv-127), no order is sent.
+// The main model (B0) keeps running on paper as the yardstick. One predicate, read by every check: row creation (isSimForwardTest / isMarketMechanicsSimExempt below: an off-roster
+// type falls back to the LIVE_ROSTER gate and is written SHADOW), odteOrbOrders.decideEntry, sim1SwitchGate (isPromotableShadowRow / passesSwitchHardSafetyGates /
+// evaluateSwitchDecision), orderSweep.sweepEntries and orderEligibility.isOrderEligible; the paper account follows through scripts/fire_sim/export_sim1_refusals.mjs (as-of line only).
+// Always the LAST block where it shares a function with another gate (a fire another gate holds keeps that gate's reason). No figures in this map (hr-019): the evidence is in the
+// design doc. A type joins or leaves only by the rules in that doc's section 5; the weekly review (scripts/sim1_roster_weekly_review.mjs) reports and flags, it never edits this map.
+// Kill switch: enabled:false + a flat restart puts Sim1 back on the main model. Off a simulated profile the roster does nothing (the LIVE_ROSTER gate governs there).
+export const SIM1_TRADE_ROSTER = {
+  enabled: true, addedDate: '2026-12-05', reason: 'GUARD_SIM1_ROSTER',
+  types: new Map([
+    ['STRONG_OPEN_LONG', { name: 'Strong open', since: '2026-12-05', row: 304, why: 'held on history it was not chosen on (register rows 295 to 309)', leaves: 'paper log WEAKER or NEGATIVE, or the 10:00 push count GONE' }],
+    ['STRONG_OPEN_SHORT', { name: 'Strong open', since: '2026-12-05', row: 304, why: 'held on history it was not chosen on (register rows 295 to 309)', leaves: 'paper log WEAKER or NEGATIVE, or the 10:00 push count GONE' }],
+    ['GLOBEX_VWAP_FADE_SHORT', { name: 'Globex VWAP fade short', since: '2026-11-12', row: 319, why: 'finishing its one registered read (hidden-result forward test A30b); no edge shown on history', leaves: 'its read at 60 filled entries: kept or dropped by the frozen rule' }],
+  ]),
+};
+export const isSim1RosterLogOnly = (t) => SIM1_TRADE_ROSTER.enabled === true && typeof t === 'string' && t.length > 0 && !SIM1_TRADE_ROSTER.types.has(t);
 const STEPDOWN_CACHE_MS = 60_000;
 const SERVER_ERRORS_FILE = new URL('../../scratch/server_errors.jsonl', import.meta.url);
 let _stepdownCache = { at: 0, loaded: false, demoted: new Set(), lastError: null };
@@ -222,10 +239,13 @@ export function __resetSim1StepdownForTest() {
 export const isMarketMechanicsSimExempt = (t) => MARKET_MECHANICS_SIM1.enabled && setupKind(t) === 'MARKET_MECHANICS'
   && ![...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => String(t || '').startsWith(p))
   && !_stepdownCache.demoted.has(t)
+  && !isSim1RosterLogOnly(t)   // 2026-12-05 Sim1 trade roster: an off-roster type is written SHADOW at the source (the stop sweep and the open drive came through this exemption)
   && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 // sim1: false (2026-11-23, user 'Remove extras from live sim1'): the stream stops sending Sim1 orders (roster gate applies -> SHADOW) but stays in the map, so its past
 // results stay blind in every summary (no unblinding); its read happens at the six-week cap (docs/FORWARD_TEST_SIX_WEEK_CAP_AMENDMENT_20261123.md) with the fills it has.
-export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && SIM_FORWARD_TEST.get(t).sim1 !== false && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// 2026-12-05 Sim1 trade roster: a forward-test type off the roster behaves as sim1:false does (no orders, still in the map so its result stays hidden, read at the cap with the
+// fills it has; amendment in docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 2).
+export const isSimForwardTest = (t) => SIM_FORWARD_TEST.has(t) && SIM_FORWARD_TEST.get(t).sim1 !== false && !isSim1RosterLogOnly(t) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 const ROSTER_MAX_AGE_DAYS = 10, ROSTER_CACHE_MS = 60_000;
 let _rosterCache = { at: 0, val: null };
 export async function getLiveRoster() {

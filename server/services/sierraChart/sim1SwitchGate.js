@@ -34,10 +34,12 @@ import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
   SIM1_FADE_LOG_ONLY,
+  SIM1_TRADE_ROSTER,
   SIM_FORWARD_TEST,
   getSim1StepdownState,
   isLiveTimeWindowBlocked,
   isSim1FadeLogOnly,
+  isSim1RosterLogOnly,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
 
@@ -588,6 +590,7 @@ export function isPromotableShadowRow(row) {
   if (row.is_cluster_primary === false) return false;
   if (row.resolution === 'BACKFILL' || row.resolution_method === 'BACKFILL') return false;
   if (isSim1FadeLogOnly(row.setup_type)) return false;   // 2026-12-05: level fades are log-only on Sim1 (silent: no per-poll gate log for the many fade SHADOW rows)
+  if (isSim1RosterLogOnly(row.setup_type)) return false;   // 2026-12-05 Sim1 trade roster (register row 319): a SHADOW row of an off-roster type is never promoted (silent, as the fades)
   const sr = row.suppression_reason ? String(row.suppression_reason).trim() : null;
   if (sr) {
     if (sr.startsWith('GUARD_') || sr.startsWith('CROSS_DIRECTION_FAST_FLIP')) return false;
@@ -637,6 +640,9 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
 
   if (isSim1FadeLogOnly(row.setup_type)) {
     return { passed: false, reason: SIM1_FADE_LOG_ONLY.reason };
+  }
+  if (isSim1RosterLogOnly(row.setup_type)) {
+    return { passed: false, reason: SIM1_TRADE_ROSTER.reason };
   }
   if ([...MARKET_MECHANICS_SIM1_EXCLUDED.keys()].some((p) => row.setup_type.startsWith(p))) {
     return { passed: false, reason: `${row.setup_type} is in MARKET_MECHANICS_SIM1_EXCLUDED` };
@@ -693,7 +699,7 @@ export async function passesSwitchHardSafetyGates(row, { now = new Date(), refre
 /**
  * Evaluate the Sim1 Switch Gate decision for a single candidate fire row.
  * Returns { allow, unit, distPool, decision, suppressionReason, detail } where
- *   decision in ('EXEMPT','ON','BENCHED','OFF_DAY','UNAVAILABLE','FADE_LOG_ONLY')
+ *   decision in ('EXEMPT','ON','BENCHED','OFF_DAY','UNAVAILABLE','EXPANSION_FADE','FADE_LOG_ONLY','ROSTER_LOG_ONLY')
  */
 export async function evaluateSwitchDecision(
   row,
@@ -708,7 +714,17 @@ export async function evaluateSwitchDecision(
   if (!isSim1SwitchActive()) {
     return { allow: true, unit: null, distPool: null, decision: 'DISABLED', suppressionReason: null, detail: null };
   }
+  const rosterRefusal = (unit, distPool) => ({
+    allow: false,
+    unit,
+    distPool,
+    decision: 'ROSTER_LOG_ONLY',
+    suppressionReason: SIM1_TRADE_ROSTER.reason,
+    detail: `${row.setup_type} is not on the Sim1 trade roster: log-only since ${SIM1_TRADE_ROSTER.addedDate} (register row 319)`,
+  });
   if (isSim1SwitchExempt(row.setup_type)) {
+    // 2026-12-05 Sim1 trade roster: a switch-exempt type off the roster (the other forward tests, ODTE ORB, the tell, the liquidity pull) would trade here, so it gets the roster's reason.
+    if (isSim1RosterLogOnly(row.setup_type)) return rosterRefusal(null, null);
     return { allow: true, unit: null, distPool: null, decision: 'EXEMPT', suppressionReason: null, detail: 'exempt setup' };
   }
 
@@ -832,6 +848,10 @@ export async function evaluateSwitchDecision(
       detail: `unit ${unit} ON but level fades are log-only on Sim1 since ${SIM1_FADE_LOG_ONLY.addedDate} (register rows 310 / 316 / 317)`,
     };
   }
+
+  // 2026-12-05 Sim1 trade roster (setupEligibility.SIM1_TRADE_ROSTER; register row 319). LAST, after every other gate: only a fire that would otherwise trade gets this reason,
+  // so its count is the number of trades the roster removes.
+  if (isSim1RosterLogOnly(row.setup_type)) return rosterRefusal(unit, distPool);
 
   return {
     allow: true,

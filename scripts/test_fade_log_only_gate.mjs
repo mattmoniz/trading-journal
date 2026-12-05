@@ -6,10 +6,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { SIM1_FADE_LOG_ONLY, SIM_FORWARD_TEST, isSim1FadeLogOnly } from '../server/services/setupEligibility.js';
+import { SIM1_TRADE_ROSTER as _TRADE_ROSTER } from '../server/services/setupEligibility.js';
 import {
   __resetSim1SwitchForTest, __setSim1SwitchConfigForTest, evaluateSwitchDecision, expectedSwitchSessionDate, isPromotableShadowRow, isSim1SwitchExempt, passesSwitchHardSafetyGates,
 } from '../server/services/sierraChart/sim1SwitchGate.js';
 
+// 2026-12-05 Sim1 trade roster (register row 319): this suite tests the mechanics UNDER the roster, so it runs with the roster off; scripts/test_sim1_trade_roster.mjs tests the roster.
+_TRADE_ROSTER.enabled = false;
 let passed = 0;
 async function check(name, fn) { await fn(); passed++; console.log(`ok  ${name}`); }
 const saved = { prof: process.env.DTC_AUTO_REARM_SAFE, enabled: SIM1_FADE_LOG_ONLY.enabled };

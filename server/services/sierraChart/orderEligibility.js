@@ -35,14 +35,16 @@ import {
   CAPITAL_EXPOSURE_OVERRIDE,
   MARKET_MECHANICS_SIM1_EXCLUDED,
   SIM1_FADE_LOG_ONLY,
+  SIM1_TRADE_ROSTER,
   computeSuppressionSets,
   isSim1FadeLogOnly,
+  isSim1RosterLogOnly,
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
 import { isAmtTellSimExempt, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
-import { isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
+import { isSim1Profile, isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
 export const KILL_SWITCH_STATE_PATH = path.join(process.cwd(), 'scratch', 'sierra_chart_kill_switch.json');
 export const killSwitch = new KillSwitch({ stateFilePath: KILL_SWITCH_STATE_PATH });
@@ -78,6 +80,11 @@ export async function isOrderEligible(setupType, setupId) {
   // QUIET_WAKEUP_ (2026-12-04): SHADOW-only forward log (server/services/quietWakeupShadow.js); refused explicitly and first (cv-131).
   if (isQuietWakeupType(setupType)) {
     return { eligible: false, reason: `${setupType} is SHADOW-only forward log (quietWakeupShadow.js); never an order` };
+  }
+
+  // SIM1 TRADE ROSTER (2026-12-05, register row 319): on a simulated profile only the roster's types may send an order; refused first, before the kill switch (cv-131).
+  if (isSim1Profile() && isSim1RosterLogOnly(setupType)) {
+    return { eligible: false, reason: `${SIM1_TRADE_ROSTER.reason}: ${setupType} is not on the Sim1 trade roster (log-only since ${SIM1_TRADE_ROSTER.addedDate}, register row 319)` };
   }
 
   // STRONG_OPEN_ (2026-12-05): a Sim1-only forward test (server/services/openHalfHourOrders.js). Refused explicitly off a simulated profile: a type with no SETUP_STATUS row is

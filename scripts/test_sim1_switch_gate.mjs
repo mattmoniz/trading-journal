@@ -10,9 +10,12 @@
  */
 import assert from 'node:assert/strict';
 import { SIM1_FADE_LOG_ONLY as _FADE_GATE } from '../server/services/setupEligibility.js';
+import { SIM1_TRADE_ROSTER as _TRADE_ROSTER } from '../server/services/setupEligibility.js';
 // 2026-12-05: this suite tests the switch / regime mechanics with level-fade rows as fixtures. The Sim1 fade log-only gate (register row 316) would refuse them all,
 // so it is switched off here; it has its own suite (scripts/test_fade_log_only_gate.mjs). Passing with it off also shows the kill switch restores the old behaviour.
 _FADE_GATE.enabled = false;
+// 2026-12-05 Sim1 trade roster (register row 319): this suite tests the mechanics UNDER the roster, so it runs with the roster off; scripts/test_sim1_trade_roster.mjs tests the roster.
+_TRADE_ROSTER.enabled = false;
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';

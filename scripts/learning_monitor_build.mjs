@@ -24,6 +24,7 @@ import { ovnLockForwardSummary } from './lib/ovnLockForwardSummary.mjs';
 import { sim1StepdownSummary } from './lib/sim1StepdownSummary.mjs';
 import { researchBoard } from './lib/researchBoard.mjs';
 import { leadsWatch } from './lib/leadsWatch.mjs';
+import { sim1RosterReview } from './lib/sim1RosterReview.mjs';
 import { buildModelLineup } from './lib/modelLineup.mjs';
 import { buildEdgeSearchSummary } from './mining/refresh_monitor.mjs';
 import fs from 'fs';
@@ -151,6 +152,7 @@ async function main() {
   try { out.forwardVariants = await forwardVariantsSummary(); } catch (e) { console.error('forwardVariants skipped:', e.message); }   // 2026-11-22 J17/J15 blind counts for Later-Entry & T-run (cv-112 tolerant)
   try { out.ovnLockForward = await ovnLockForwardSummary(); } catch (e) { console.error('ovnLockForward skipped:', e.message); }   // 2026-11-27 J140 OVN immediate profit-lock forward tracker (cv-112 tolerant)
   try { out.sim1Stepdown = await sim1StepdownSummary(); } catch (e) { console.error('sim1Stepdown skipped:', e.message); }   // 2026-11-22 J17/J16 SIM1_STEPDOWN demotion status & counts (cv-112 tolerant)
+  try { out.sim1Roster = await sim1RosterReview(); } catch (e) { console.error('sim1Roster skipped:', e.message); }   // 2026-12-05 user: Sim1 trades a short roster, reviewed weekly (register row 319; counts + status words only, scripts/lib/sim1RosterReview.mjs; cv-112 tolerant card)
   try { out.leadsWatch = await leadsWatch(out); } catch (e) { console.error('leadsWatch skipped:', e.message); }   // 2026-12-02 user: the promising leads to keep an eye on (counts only, scripts/lib/leadsWatch.mjs)
   try { out.researchBoard = await researchBoard(out); } catch (e) { console.error('researchBoard skipped:', e.message); }   // 2026-11-12 green / yellow / red board at the top of the page; built last because it reads the keys above
   try { out.forwardPortfolio = forwardPortfolio(out.researchBoard); } catch (e) { console.error('forwardPortfolio skipped:', e.message); }   // 2026-11-26 portfolio false-discovery check across all forward tests (counts only)

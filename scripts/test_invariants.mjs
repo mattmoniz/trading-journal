@@ -2137,6 +2137,29 @@ async function main() {
           if (bad.length) fail(`[26] STRONG_OPEN_ Sim1-only wiring broken: ${bad.join(', ')} (docs/OPENING_HALF_HOUR_SIM1_DESIGN_20261205.md; scripts/test_open_half_hour_orders.mjs)`);
           else ok('[26] STRONG_OPEN_ wired Sim1-only: resolver branch with real target + needsBars exclusion, invalidation skip, designed timeout, market entry, sim-only exemption, switch-exempt, refused off a simulated profile before the kill switch, out of the step-down family, service guards, B0 demoted');
         }
+        // SIM1 TRADE ROSTER (2026-12-05, setupEligibility.SIM1_TRADE_ROSTER, register row 319): Sim1 trades only the roster. One predicate must stay wired into every place a row
+        // is made live or an order is allowed, or an off-roster setup trades again without anyone seeing it (the weekly review's leak check is the second line of defence).
+        {
+          const rd = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const oeSrc = rd('server/services/sierraChart/orderEligibility.js'), swSrc = rd('server/services/sierraChart/sim1SwitchGate.js'), osSrc = rd('server/services/sierraChart/orderSweep.js');
+          const odSrc = rd('server/services/odteOrbOrders.js'), elSrc = rd('server/services/setupEligibility.js'), exSrc = rd('scripts/fire_sim/export_sim1_refusals.mjs'), uaSrc = rd('scripts/fire_sim/unified_account.py');
+          const rChecks = {
+            rosterConstant: /export const SIM1_TRADE_ROSTER = \{\s*enabled: true, addedDate: '[0-9-]+', reason: 'GUARD_SIM1_ROSTER'/.test(elSrc),
+            rowCreationForwardTest: /export const isSimForwardTest = [^\n]*!isSim1RosterLogOnly\(t\)/.test(elSrc),
+            rowCreationMarketMechanics: /export const isMarketMechanicsSimExempt = [\s\S]{0,400}?!isSim1RosterLogOnly\(t\)/.test(elSrc),
+            orderGateBeforeKillSwitch: /if \(isSim1Profile\(\) && isSim1RosterLogOnly\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1200}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            neverPromoted: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return false;/.test(swSrc),
+            hardGate: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) \{\s*return \{ passed: false, reason: SIM1_TRADE_ROSTER\.reason \};/.test(swSrc),
+            switchDecisionExemptAndLast: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return rosterRefusal\(null, null\);/.test(swSrc) && /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return rosterRefusal\(unit, distPool\);\s*return \{\s*allow: true/.test(swSrc),
+            sweepConvertsExemptRows: /!isSim1SwitchExempt\(row\.setup_type\) \|\| isSim1RosterLogOnly\(row\.setup_type\)/.test(osSrc),
+            odteLastCheck: /if \(ctx\.regimeBlocked\) return [^\n]*\n[\s\S]{0,500}?if \(ctx\.rosterLogOnly\) return \{ action: 'SHADOW', suppressionReason: SIM1_TRADE_ROSTER\.reason \};\s*return \{ action: 'ACTIVE'/.test(odSrc) && /rosterLogOnly: simProfile && isSim1RosterLogOnly\(sig\.setupType\)/.test(odSrc),
+            paperAccountAsOfOnly: /if \(!refused && isSim1RosterLogOnly\(st\)\)/.test(exSrc) && /meta\.get\('reason'\) != ROSTER_REASON\}/.test(uaSrc) && /'GUARD_FADE_LOG_ONLY', ROSTER_REASON\)/.test(uaSrc),
+            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
+          };
+          const bad = Object.entries(rChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (bad.length) fail(`[26] SIM1 TRADE ROSTER wiring broken: ${bad.join(', ')} (docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 3; scripts/test_sim1_trade_roster.mjs)`);
+          else ok('[26] Sim1 trade roster wired: on by default, row creation (forward test + market mechanics), order gate before the kill switch, never promoted, hard gate, switch decision (exempt at once, others last), sweep conversion, ODTE last check, paper account as-of only, strong open without the collar');
+        }
         // The resolver's real-order FILL GATE (an ACTIVE-origin primary with no filled entry waits, then resolves NOT_FILLED with no P&L) must stay ahead of the shared target-less branch, or an unfilled AMT row could be resolved with a fabricated P&L.
         const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_')) {");
         if (!(gateAt > 0 && branchAt > gateAt)) fail('[26] the resolver fill gate (realOrderFilled) is no longer ahead of the IB_LOW_PNR/AMT_TELL_ branch in resolveSetups.js -- an unfilled AMT row could be resolved with a fabricated P&L');

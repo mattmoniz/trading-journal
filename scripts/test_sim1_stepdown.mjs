@@ -10,6 +10,9 @@
  *      and live read-only preload works against the real DB schema.
  */
 import assert from 'node:assert/strict';
+import { SIM1_TRADE_ROSTER as _TRADE_ROSTER } from '../server/services/setupEligibility.js';
+// 2026-12-05 Sim1 trade roster (register row 319): this suite tests the mechanics UNDER the roster, so it runs with the roster off; scripts/test_sim1_trade_roster.mjs tests the roster.
+_TRADE_ROSTER.enabled = false;
 import pool from '../server/db.js';
 import {
   SIGNAL_TYPE,

@@ -19,6 +19,11 @@ const { KillSwitch } = await imp('server/services/sierraChart/killSwitch.js');
 const { killSwitch: realSwitch } = await imp('server/services/sierraChart/orderEligibility.js'); // sandboxed path, asserted above
 const sweepMod = await imp('server/services/sierraChart/orderSweep.js');
 void sweepMod;
+// 2026-12-05 Sim1 trade roster (setupEligibility.SIM1_TRADE_ROSTER, register row 319): the scenarios below test the mechanics UNDER the roster, most of them with off-roster
+// types as fixtures, so the harness runs with the roster off; the 'SIM1 TRADE ROSTER' scenarios turn it on (withRosterOn) and test the roster itself.
+const { SIM1_TRADE_ROSTER: TRADE_ROSTER } = await imp('server/services/setupEligibility.js');
+TRADE_ROSTER.enabled = false;
+const withRosterOn = async (fn) => { TRADE_ROSTER.enabled = true; try { return await fn(); } finally { TRADE_ROSTER.enabled = false; } };
 
 let passed = 0, failed = 0;
 const failures = [];
@@ -998,6 +1003,36 @@ await scenario('ODTE_ORB 7: regime gate ON + BALANCE -> SHADOW GUARD_ODTE_BALANC
   });
 });
 
+await scenario('ODTE_ORB 9 (2026-12-05 Sim1 trade roster, prereg Amendment 4): roster ON + EXPANSION -> SHADOW GUARD_SIM1_ROSTER, 0 orders, counts as the try (no new row next poll); BALANCE keeps GUARD_ODTE_BALANCE', async (ctx) => withRosterOn(async () => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const tradeDate = '2026-11-25';
+  const ivRows = makeHarnessIvRows('2026-11-24', { flagged: true });
+  const orBars = makeHarnessOrBars(tradeDate, 25000, 25050);
+  const scanBars = [{ ts: `${tradeDate} 10:05:00`, open: 25045, high: 25062, low: 25040, close: 25060 }];
+  const sentBefore = ctx.fake.sent.length;
+  await withRegimeStub({ ok: true, fresh: true, regime: 'EXPANSION', sub: 'ABOVE_PDVA', consec_above: 20, consec_below: 0 }, async () => {
+    await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+      await runOdteOrbOrdersOnce();
+      ctx.fake.lastPrice = 25060;
+      await sweepOrbEntries(ctx.fake);
+      await ctx.settle();
+      assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows, [{ origin_status: 'SHADOW', suppression_reason: 'GUARD_SIM1_ROSTER' }]);
+      assert.equal(ctx.fake.sent.length, sentBefore, 'no broker order for an off-roster ODTE signal');
+      _resetOdteOrbStateForTests({ nowEt: `${tradeDate} 10:07:10` });
+      await runOdteOrbOrdersOnce();
+      assert.equal((await query(`SELECT id FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows.length, 1, 'the roster-refused Try 1 is not re-inserted');
+      inv(ctx.fake);
+    });
+  });
+  await resetHarnessTables(query);
+  await withRegimeStub({ ok: true, fresh: true, regime: 'BALANCE', sub: 'IN_PDVA_BALANCE', consec_above: 0, consec_below: 0 }, async () => {
+    await withOrbEnv({ nowEt: `${tradeDate} 10:06:10`, ivRows, orBars, scanBars }, async () => {
+      await runOdteOrbOrdersOnce();
+      assert.deepEqual((await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE setup_type LIKE 'ODTE_ORB_%'`)).rows, [{ origin_status: 'SHADOW', suppression_reason: 'GUARD_ODTE_BALANCE' }], 'a BALANCE signal keeps the regime gate reason, so that gate keeps both arms of its own read');
+    });
+  });
+}));
+
 await scenario('ODTE_ORB 8: regime gate ON + sidecar DOWN -> waits while young, then FAIL-OPEN ACTIVE + order + FAIL_OPEN gated row', async (ctx) => {
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const tradeDate = '2026-11-25';
@@ -1160,6 +1195,78 @@ await scenario('FADE LOG-ONLY (2026-12-05): an ON-unit SHADOW fade is not promot
     assert.equal(ctx.fake.sent.length, 0, 'no broker order sent');
     inv(ctx.fake);
   });
+});
+
+await scenario('SIM1 TRADE ROSTER 1 (2026-12-05, register row 319): an off-roster type never trades (a promotable ON-unit SHADOW row stays SHADOW; live rows of a switch-exempt forward-test type and of an ON-unit type become SHADOW GUARD_SIM1_ROSTER; a benched one keeps the bench reason); the same rows DO trade with the roster off; the real order gate refuses first', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT'; ctx.fake.lastPrice = 30000;
+  const FL = 'RTH_FLUSH_SHORT', OD = 'OPEN_DRIVE_SHORT', BN = 'VWAP_RECLAIM_SHORT', FT = 'STOP_SWEEP_SHORT';   // all SHORT: an opposite live row would block the promotion on its own
+  const dec = [FL, OD].map((t) => ({ session_date: '2026-11-25', unit: swMod.deriveSwitchUnit(t, true), state: 'ON', rule: 'W5 C5 U7' }))
+    .concat([{ session_date: '2026-11-25', unit: swMod.deriveSwitchUnit(BN, true), state: 'BENCHED', rule: 'W5 C5 U7' }]);
+  const fresh = async () => { await resetHarnessTables(query); ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.position = 0; };
+  const sweep = (now) => sweepMod.sweepEntries(ctx.fake, {                       // isOrderEligibleFn is NOT injected: the real gate decides
+    evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }), entryFeedGateFn: async () => ({ ok: true }),
+    checkEntryGatesFn: async () => ({ blocked: false }), evaluateEntryDriftGuardFn: async () => ({ action: 'PLACE', reason: 'harness', r: 1, cut: 1.5 }), now,
+  });
+  const seedAll = async () => ({
+    sh: await seedSwitchSetup({ setupType: FL, originStatus: 'SHADOW', status: 'SHADOW', suppressionReason: 'NOT_LIVE_ELIGIBLE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 }),
+    ft: await seedSwitchSetup({ setupType: FT, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970, firedAt: '2026-11-25 10:21:00' }),
+    od: await seedSwitchSetup({ setupType: OD, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970, firedAt: '2026-11-25 10:22:00' }),
+    bn: await seedSwitchSetup({ setupType: BN, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970, firedAt: '2026-11-25 10:23:00' }),
+  });
+  const state = async (id) => (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    // Control, roster OFF (the harness default): the same fixtures trade, so the roster checks below are not vacuous.
+    assert.equal(TRADE_ROSTER.enabled, false);
+    let id = await seedAll();
+    await sweep(now); await ctx.settle();
+    assert.equal((await rows(id.ft, 'ENTRY')).length, 1, 'roster off: the forward-test type gets its entry');
+    assert.equal((await rows(id.od, 'ENTRY')).length, 1, 'roster off: the ON-unit live row gets its entry');
+    assert.equal((await rows(id.sh, 'ENTRY')).length, 1, 'roster off: the ON-unit SHADOW row is promoted and gets its entry');
+    assert.deepEqual(await state(id.bn), { origin_status: 'SHADOW', suppression_reason: 'GUARD_SWITCH_BENCH' }, 'roster off: the benched row is benched');
+    await fresh();
+    await withRosterOn(async () => {
+      id = await seedAll();
+      const sentBefore = ctx.fake.sent.length;
+      await sweep(now); await ctx.settle();
+      assert.deepEqual((await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id.sh])).rows[0], { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' }, 'the SHADOW row is left exactly as it was (never promoted)');
+      assert.deepEqual(await state(id.ft), { origin_status: 'SHADOW', suppression_reason: 'GUARD_SIM1_ROSTER' }, 'a live row of a switch-exempt forward-test type becomes a SHADOW row with the roster reason');
+      assert.deepEqual(await state(id.od), { origin_status: 'SHADOW', suppression_reason: 'GUARD_SIM1_ROSTER' }, 'a live row of an ON-unit type becomes a SHADOW row with the roster reason');
+      assert.deepEqual(await state(id.bn), { origin_status: 'SHADOW', suppression_reason: 'GUARD_SWITCH_BENCH' }, 'a benched row keeps the bench reason (the roster is the last block)');
+      for (const k of ['sh', 'ft', 'od', 'bn']) assert.equal((await rows(id[k], 'ENTRY')).length, 0, `no ENTRY order for ${k}`);
+      assert.equal(ctx.fake.sent.length, sentBefore, 'no broker order sent');
+      assert.ok((await gates('SIM1_SWITCH_GATE')).some((g) => /ROSTER_LOG_ONLY/.test(g.gate_reason)), 'the refusal is on record');
+      // The real order gate, kill switch ARMED: the roster refuses first; a roster type is not refused by it; off a simulated profile the roster says nothing.
+      const { isOrderEligible } = await imp('server/services/sierraChart/orderEligibility.js');
+      for (const t of [FT, OD, 'ODTE_ORB_LONG', 'AMT_TELL_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, false); assert.match(e.reason, /^GUARD_SIM1_ROSTER/, `${t}: ${e.reason}`); }
+      for (const t of ['GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
+      const saved = process.env.DTC_AUTO_REARM_SAFE; delete process.env.DTC_AUTO_REARM_SAFE;
+      try { const e = await isOrderEligible(FT, null); assert.ok(!/GUARD_SIM1_ROSTER/.test(String(e.reason)), 'off a simulated profile the roster does nothing'); } finally { process.env.DTC_AUTO_REARM_SAFE = saved; }
+      inv(ctx.fake);
+    });
+  });
+});
+
+await scenario('SIM1 TRADE ROSTER 2: a roster type still trades with the roster on (GLOBEX_VWAP_FADE_SHORT live row: entry + exactly one stop); row creation: an off-roster forward-test or market-mechanics type is no longer exempt from the empty live roster, a roster type still is', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT'; ctx.fake.lastPrice = 30000;
+  await withSwitchHarness({ decisions: [], thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => withRosterOn(async () => {
+    const id = await seedSwitchSetup({ setupType: 'GLOBEX_VWAP_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await sweepMod.sweepEntries(ctx.fake, { evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }), entryFeedGateFn: async () => ({ ok: true }), checkEntryGatesFn: async () => ({ blocked: false }), now });
+    await ctx.settle();
+    assert.deepEqual((await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0], { origin_status: 'ACTIVE', status: 'ACTIVE', suppression_reason: null }, 'the roster type is untouched');
+    const ent = await rows(id, 'ENTRY'); assert.equal(ent.length, 1, 'one entry'); assert.equal(ent[0].side, 'SELL');
+    ctx.fake.fillWorking(ent[0].client_order_id, 30000); await ctx.settle();
+    assert.equal((await rows(id, 'STOP')).length, 1, 'exactly one stop after the fill');
+    inv(ctx.fake);
+    // Row creation (the stop sweep and the open drive used to be written live through these two exemptions).
+    assert.equal(eligMod.isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), true); assert.equal((await eligMod.checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, false);
+    for (const t of ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG', 'IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT']) {
+      assert.equal(eligMod.isSimForwardTest(t), false, `${t} no longer trades as a forward test`); assert.equal(eligMod.isMarketMechanicsSimExempt(t), false, `${t} not exempt as market mechanics`);
+      assert.equal((await eligMod.checkLiveRoster(t)).blocked, true, `${t} is written SHADOW (empty live roster)`); assert.equal(eligMod.SIM_FORWARD_TEST.has(t), true, `${t} stays in the map, so its result stays hidden`);
+    }
+    for (const t of ['OPEN_DRIVE_SHORT', 'OPENING_DRIVE_15MIN_SHORT', 'RTH_FLUSH_LONG']) assert.equal(eligMod.isMarketMechanicsSimExempt(t), false, `${t} not exempt as market mechanics`);
+    TRADE_ROSTER.enabled = false;
+    try { assert.equal(eligMod.isSimForwardTest('STOP_SWEEP_LONG'), true, 'kill switch: back to the old behaviour'); assert.equal(eligMod.isMarketMechanicsSimExempt('OPEN_DRIVE_SHORT'), true); } finally { TRADE_ROSTER.enabled = true; }
+  }));
 });
 
 await scenario('J89 3: 2 closed losses in unit -> next fire GUARD_SWITCH_OFFDAY', async (ctx) => withFadeGateOff(async () => {   // fade fixtures: gate off so the named mechanism is what runs (review 2026-12-05)
@@ -1721,6 +1828,24 @@ await scenario('J131 3: collar ON fresh price (BUY & SELL symmetry) -> LIMIT at 
   const sellStops = await rows(sSell.id, 'STOP');
   assert.equal(sellStops.length, 1); assert.equal(sellStops[0].side, 'BUY'); assert.equal(sellStops[0].price1, 30010);
   inv(ctx.fake);
+});
+
+await scenario('COLLAR EXEMPTION (2026-12-05, register row 319): with the collar ON and a fresh price, STRONG_OPEN_ goes as a plain MARKET order (E<id>, no C) while another market type is collared; isCollarExempt covers only the listed prefixes', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const nowMs = Date.now();
+  assert.equal(sweepMod.isCollarExempt('STRONG_OPEN_LONG'), true); assert.equal(sweepMod.isCollarExempt('STRONG_OPEN_SHORT'), true);
+  for (const t of ['VACUUM_EXP_LONG', 'AMT_TELL_SHORT', 'ODTE_ORB_LONG', 'GLOBEX_VWAP_FADE_SHORT', '', null, undefined]) assert.equal(sweepMod.isCollarExempt(t), false, String(t));
+  const so = await seedMarketSetup({ setupType: 'STRONG_OPEN_LONG', entryLevel: 30000, stopLevel: 29750, t1Level: 30250 });
+  const ctl = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });
+  await sweepMod.sweepEntries(ctx.fake, collarSweepOpts({ collarEnabled: true, collarNowMs: nowMs, fetchLastTradeFn: async () => ({ state: 'LIVE', lastPrice: 30003.50, lastTick: fmtEtText(nowMs - 500) }) }));
+  await ctx.settle();
+  const soOrder = ctx.fake.sent.find((o) => o.clientOrderId === `E${so.id}`);
+  assert.ok(soOrder, 'the strong open entry is E<id> (no collar marker)'); assert.equal(soOrder.orderType, 'MARKET'); assert.ok(!/^COLLAR/.test(String(soOrder.freeFormText)));
+  assert.ok(!ctx.fake.sent.some((o) => o.clientOrderId === `E${so.id}C`), 'no collared order for the strong open');
+  const ctlOrder = ctx.fake.sent.find((o) => o.clientOrderId === `E${ctl.id}C`);
+  assert.ok(ctlOrder, 'the control type is still collared'); assert.equal(ctlOrder.orderType, 'LIMIT'); assert.equal(ctlOrder.price1, 30005.50);
+  const db = (await query(`SELECT order_type FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [so.id])).rows[0];
+  assert.match(String(db.order_type), /MARKET|^1$/, `stored as a market order (got ${db.order_type})`);
 });
 
 await scenario('J131 4: collar ON stale/missing price -> falls open to plain MARKET, fills, stop placed', async (ctx) => {

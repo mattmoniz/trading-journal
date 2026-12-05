@@ -50,6 +50,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'parked-box': 'not a monitor: a list of parked research; each line links to its register row, which holds the reopen trigger (co-025)',
   'ovnlock-box': 'ovnLockForward (J140 compact card on Models -> History; its (i) sheet holds the frozen J138 rule and the row 207 next-step tree from scripts/lib/ovnLockForwardSummary.mjs)',
   'es-box': 'edgeSearch (the card renders its own Next read dates + next-step tree from the edgeSearch payload, scripts/mining/refresh_monitor.mjs + scripts/mining/registry.mjs; docs/CANDIDATE_QUEUE.md holds the stage rules)',
+  'roster-box': 'sim1Roster (the card renders its own next-step tree from the sim1Roster payload, scripts/lib/sim1RosterReview.mjs; rules for joining and leaving in docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 5, register row 319)',
   'lw-box': 'leadsWatch (each lead renders its own Next line + register row from the leadsWatch payload, scripts/lib/leadsWatch.mjs; counts only until each pre-registered read)',
   'lab-today-box': 'not a monitor: the Research Lab readout of live model readings (daily lean rows 238 / 279); its tests and next steps live in those register rows',
   'lab-ask-box': 'not a monitor: a form that sends the user\'s question to Claude as an OPEN_DECISION (Research Lab P2); the resulting test gets its own register row',

@@ -17,7 +17,7 @@ import { FIRE_TAG_COLS, fireTagValues, computeFireTags } from './fireTags.js';
 import { dropToTimeline } from './acdShared.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
 import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
-import { getSim1StepdownState } from './setupEligibility.js';
+import { SIM1_TRADE_ROSTER, getSim1StepdownState, isSim1RosterLogOnly } from './setupEligibility.js';
 import { createStrategyService, etMinOf, RESOLVE_SQL } from './strategyOrderCore.js';
 import { evaluateOdteRegimeGate, ODTE_REGIME_SUPPRESSION_REASON } from './odteRegimeGate.js';
 const ODTE_REGIME_RETRY_SEC = 60;   // < maxAgeSec 150, so a failed-open order is still fresh
@@ -271,6 +271,9 @@ export function decideEntry(signal, ctx, cfg = ODTE_ORB_ORDERS) {
   // 2026-11-29 user go: ODTE only in va_ib EXPANSION (odteRegimeGate.js; behind ODTE_EXPANSION_ONLY_GATE, fail-open).
   // LAST check before ACTIVE (Opus review M1): the gate is credited only with trades no other gate had already removed.
   if (ctx.regimeBlocked) return { action: 'SHADOW', suppressionReason: 'GUARD_ODTE_BALANCE' };
+  // 2026-12-05 Sim1 trade roster (register row 319; prereg Amendment 4): ODTE ORB is off the roster, so a signal that would have traded is written SHADOW and keeps being scored.
+  // After the regime check on purpose: a BALANCE signal keeps GUARD_ODTE_BALANCE, so the regime gate's own read still has both arms.
+  if (ctx.rosterLogOnly) return { action: 'SHADOW', suppressionReason: SIM1_TRADE_ROSTER.reason };
   return { action: 'ACTIVE', suppressionReason: null };
 }
 
@@ -538,7 +541,7 @@ async function considerEntries() {
 
   const attempts = todays.filter((r) =>
     r.origin_status === 'ACTIVE' ||
-    ['SKIPPED_CAP', 'SIM1_STEPDOWN', 'OPPOSITE_POSITION_OPEN', 'SKIPPED_STALE', 'NON_FLAGGED_DAY', 'NON_SIM_PROFILE', 'SKIPPED_DISARMED', 'SKIPPED_DISABLED', 'SKIPPED_EVENT', 'GUARD_DLL', 'GUARD_EVENT', ODTE_REGIME_SUPPRESSION_REASON].includes(r.suppression_reason)   // J80 fix 5; a regime-refused Try 1 counts (Try 2 stays live-only after a LIVE Try 1 stop)
+    ['SKIPPED_CAP', 'SIM1_STEPDOWN', 'OPPOSITE_POSITION_OPEN', 'SKIPPED_STALE', 'NON_FLAGGED_DAY', 'NON_SIM_PROFILE', 'SKIPPED_DISARMED', 'SKIPPED_DISABLED', 'SKIPPED_EVENT', 'GUARD_DLL', 'GUARD_EVENT', ODTE_REGIME_SUPPRESSION_REASON, SIM1_TRADE_ROSTER.reason].includes(r.suppression_reason)   // J80 fix 5; a regime-refused Try 1 counts (Try 2 stays live-only after a LIVE Try 1 stop)
   );
   if (attempts.length >= ODTE_ORB_ORDERS.maxTries) return;
 
@@ -597,6 +600,7 @@ async function considerEntries() {
     stepdownDemoted,
     busyOpposite,
     regimeBlocked: Boolean(regime.blocked),
+    rosterLogOnly: simProfile && isSim1RosterLogOnly(sig.setupType),
     eventBlackout: Boolean(evb?.blocked),
     armed: killSwitch.isArmed(),
     disabled: Boolean(off),

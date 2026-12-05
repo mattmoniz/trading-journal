@@ -3757,6 +3757,7 @@ function blockedReasonText(s) {
     GUARD_SWITCH_UNAVAILABLE: 'The Sim1 switch gate decisions or thresholds were missing/stale for this session or unit (fail-closed), holding this signal in shadow.',
     SWITCH_PROMOTED: 'Promoted from SHADOW to ACTIVE by the Sim1 switch gate (unit ON and not off-for-the-day).',
     GUARD_FADE_LOG_ONLY: 'Level fades are log-only on Sim1 since 2026-12-05 (no fade edge on ten years of history): no Sim1 order; the outcome is still scored.',
+    GUARD_SIM1_ROSTER: 'Not on the Sim1 trade roster (since 2026-12-05 Sim1 trades only the strong open and the Globex VWAP fade short): no Sim1 order; the outcome is still scored.',
     GUARD_EXPANSION_FADE: 'L1 regime gate: a Globex level fade while price held outside the prior value area (va_ib EXPANSION), so no Sim1 order; the outcome is still scored.',
     GUARD_ODTE_BALANCE: 'ODTE regime gate: the opening-range breakout fired while the market was in balance (va_ib BALANCE); ODTE trades only in expansion, so no Sim1 order; the outcome is still scored.',
   };
@@ -3802,6 +3803,7 @@ function shortReasonText(code) {
   if (code === 'GUARD_SWITCH_OFFDAY') return 'Switch: off for the day';
   if (code === 'GUARD_SWITCH_UNAVAILABLE') return 'Switch: unavailable';
   if (code === 'GUARD_FADE_LOG_ONLY') return 'Fade: log-only';
+  if (code === 'GUARD_SIM1_ROSTER') return 'Not on the Sim1 roster';
   if (code === 'GUARD_EXPANSION_FADE') return 'Regime: fade in expansion';
   if (code === 'GUARD_ODTE_BALANCE') return 'Regime: ODTE in balance';
   if (code === 'NO_ACTIVE_SLOT_PERSIST' || code === 'OPPOSITE_DIRECTION_OPEN' || code === 'CASCADE_BREAKER' || code === 'MAX_DAILY_LOSS' || code === 'GUARD_DLL' || code === 'EVENT_BLACKOUT' || code === 'GUARD_EVENT') return 'Active Slot';
@@ -6510,7 +6512,7 @@ function renderModelsUnified(d) {
   renderModelsGlance(d);
   const host = $('models-unified');
   if (host) {
-    host.innerHTML = d ? unifiedAccountBox(d) : '';
+    host.innerHTML = d ? sim1RosterBox(d) + unifiedAccountBox(d) : '';
     if (d) renderUnifiedAccountChart(d);
   }
   const ooEl = $('models-onoff');
@@ -7071,6 +7073,43 @@ function rbItem(i) {
     + (i.what || i.row || i.estDate ? '<details style="margin-top:4px"><summary style="cursor:pointer;font-size:12px;color:var(--dim);list-style-position:inside">' + (i.estDate && !i.due ? 'ready ~' + monEsc(i.estDate.slice(5)) + ' · ' : '') + 'details' + (i.row ? ' (row ' + i.row + ')' : '') + '</summary><div style="font-size:12px;color:var(--dim);margin-top:3px;line-height:1.45">' + infoText + '</div></details>' : '')
     + '</div>';
 }
+// Sim1 roster (user 2026-12-05: "switch sim1 ... to these sets up and review them weekly"; register row 319). Since 2026-12-05 Sim1 trades only a short roster; this card is the
+// weekly review to date: what traded, whether the roster's own triggers got their orders, how the strong open executed, each setup's monitor status word, and the bench.
+// Counts and status words only (no result). Data: learning_monitor.json .sim1Roster (scripts/lib/sim1RosterReview.mjs, nightly + the Saturday weekly report). cv-112: absent = a plain note.
+function sim1RosterBox(d) {
+  const R = d && d.learning && d.learning.sim1Roster, T = 'Sim1 Roster';
+  if (!R || R.state !== 'OK') return monBox('roster-box', T, '<div style="font-size:12.5px;color:#94a3b8">Sim1 trades only the roster since 2026-12-05. This card fills at the next nightly build.</div>');
+  const fails = (R.flags || []).filter(f => f.level === 'FAIL').length, due = (R.flags || []).filter(f => f.level === 'DUE').length;
+  const col = fails ? '#ef4444' : due ? '#f59e0b' : '#22c55e', FC = { FAIL: '#ef4444', DUE: '#f59e0b', WATCH: '#f59e0b' };
+  const byName = new Map();
+  for (const t of (R.roster || [])) {
+    const g = byName.get(t.name) || { name: t.name, why: t.why, leaves: t.leaves, triggers: 0, orders: 0, fills: 0, misses: new Map() };
+    g.triggers += t.triggers || 0; g.orders += t.orders || 0; g.fills += t.fills || 0;
+    for (const m of (t.misses || [])) g.misses.set(m.reason, (g.misses.get(m.reason) || 0) + m.count);
+    byName.set(t.name, g);
+  }
+  const line = (k, v) => '<div style="display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:2px 0"><span style="color:#cbd5e1">' + k + '</span><b style="color:#e2e8f0;text-align:right">' + v + '</b></div>';
+  let h = (R.flags || []).map(f => '<div style="font-size:12.5px;font-weight:600;color:' + (FC[f.level] || '#94a3b8') + ';padding:5px 8px;margin-bottom:5px;border-radius:8px;border:1px solid ' + (FC[f.level] || '#94a3b8') + '55">' + monEsc(f.level) + ': ' + monEsc(f.text) + '</div>').join('');
+  for (const g of byName.values()) {
+    const miss = [...g.misses.entries()].map(([r, n]) => n + ' &times; ' + monEsc(r)).join(', ');
+    h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="font-size:13.5px;font-weight:700;color:#e2e8f0">' + monEsc(g.name) + '</div>'
+      + '<div style="font-size:12.5px;color:#cbd5e1;margin-top:3px">This week: <b>' + g.triggers + '</b> trigger' + (g.triggers === 1 ? '' : 's') + ' &middot; <b>' + g.orders + '</b> order' + (g.orders === 1 ? '' : 's') + ' &middot; <b>' + g.fills + '</b> filled</div>'
+      + (miss ? '<div style="font-size:12px;color:#94a3b8;margin-top:2px">Not traded: ' + miss + '</div>' : '')
+      + '<div style="font-size:12px;color:#94a3b8;margin-top:2px">Trades because: ' + monEsc(g.why) + '. Leaves when: ' + monEsc(g.leaves) + '.</div></div>';
+  }
+  const s = R.strongOpen || {};
+  h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)">' + line('Strong open: clean trades in a row', (s.cleanStreak || 0) + ' / ' + (s.cleanTarget || 10)) + monProg(s.cleanStreak || 0, s.cleanTarget || 10)
+    + line('Reader records this week', (s.readerRows || 0) + ' of ' + (s.sessions || 0) + ' sessions (' + (s.signals || 0) + ' signal' + (s.signals === 1 ? '' : 's') + ')')
+    + (s.gapMedianPts != null ? line('Fill vs the 09:58 close', 'middle ' + monEsc(s.gapMedianPts) + ' pt &middot; worst ' + monEsc(s.gapWorstPts) + ' pt') : '') + '</div>';
+  h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)">' + (R.monitors || []).map(m => line(monEsc(m.name), (m.count == null ? '&mdash;' : monEsc(m.count)) + (m.target ? ' / ' + monEsc(m.target) : '') + ' &middot; <span style="color:' + (/WEAKER|NEGATIVE|GONE/.test(m.status) ? '#ef4444' : m.due ? '#f59e0b' : '#cbd5e1') + '">' + monEsc(m.status) + '</span>')).join('') + '</div>';
+  const b = R.bench || {}, leakN = (R.leaks || []).reduce((a, l) => a + l.orders, 0);
+  h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)">' + line('Orders from setups off the roster', '<span style="color:' + (leakN ? '#ef4444' : '#22c55e') + '">' + leakN + '</span>')
+    + line('The bench (log-only this week)', (b.fires || 0) + ' fires &middot; ' + (b.types || 0) + ' setups') + line('Sim1 armed now', R.armed == null ? 'unknown' : R.armed ? 'yes' : '<span style="color:#f59e0b">NO</span>') + '</div>';
+  h += monCardDet('roster-tree', 'What happens next', (R.tree || []).map(t => '<div style="margin-bottom:4px">&#9656; ' + monEsc(t) + '</div>').join('') + '<div style="margin-top:6px">Rules and evidence: docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md (register row 319). No result is shown here; each setup is judged at its own registered read.</div>');
+  const w = R.week || {};
+  return monBox('roster-box', T, h, { badge: R.verdict || '', badgeColor: col, subline: 'Sim1 trades only these setups since ' + monEsc(R.rosterSince || '') + '. Week from ' + monEsc(String(w.start || '').slice(5, 16)) + (w.complete ? ' (complete)' : ' to date') + '. Counts only.' });
+}
+
 // Leads to watch (user 2026-12-02): the promising leads with status, live COUNTS only (no P&L before a read) and the next read.
 // Data: learning_monitor.json .leadsWatch (scripts/lib/leadsWatch.mjs, nightly).
 function leadsWatchBox(d) {
@@ -7126,7 +7165,7 @@ function researchBoardBox(d) {
 }
 function setMonFilter(k) { monFilter = k; if (monitorLast) renderMonitor(monitorLast); }
 const RB_ROUTE_MAP = {
-  'ua-box': ['ml', 'now'], 'oo-box': ['ml', 'now'], 'sft-box': ['ml', 'now'], 'mr-box': ['ml', 'now'],
+  'ua-box': ['ml', 'now'], 'roster-box': ['ml', 'now'], 'oo-box': ['ml', 'now'], 'sft-box': ['ml', 'now'], 'mr-box': ['ml', 'now'],
   'ua-tourn-box': ['ml', 'tournament'], 'fs-box': ['ml', 'tournament'],
   'models-decision-funnel': ['ml', 'fires'], 'models-decision-feed': ['ml', 'fires'],
   'sm-box': ['ml', 'history'], 'vx-box': ['ml', 'history'], 'mh-box': ['ml', 'history'], 'ovnlock-box': ['ml', 'history'], 'tw-box': ['ml', 'history'],

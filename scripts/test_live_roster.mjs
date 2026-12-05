@@ -2,6 +2,9 @@
 import { oppositeOf, evaluateType, buildRoster, MIN_DAYS, excludeMonitorOnly, MONITOR_ONLY_BET_CLASSES } from './calibrate_live_roster.mjs';
 import { computeSuppressionSets, isLiveEligible, getCanonicalLiveStatus, checkLiveRoster, getLiveRoster, __setLiveRosterForTest, LIVE_ROSTER_GATE } from '../server/services/setupEligibility.js';
 import { checkStandardLiveGates } from '../server/services/detectorLiveGates.js';
+import { SIM1_TRADE_ROSTER as _TRADE_ROSTER } from '../server/services/setupEligibility.js';
+// 2026-12-05 Sim1 trade roster (register row 319): this suite tests the mechanics UNDER the roster, so it runs with the roster off; scripts/test_sim1_trade_roster.mjs tests the roster.
+_TRADE_ROSTER.enabled = false;
 let fails = 0; const ok = (c, m) => { console.log(`${c ? 'ok  ' : 'FAIL'} ${m}`); if (!c) fails++; };
 ok(oppositeOf('IB_HIGH_FADE_SHORT') === 'IB_HIGH_FADE_LONG', 'oppositeOf SHORT->LONG');
 ok(oppositeOf('PW_VAL_FADE_LONG_OVERNIGHT') === 'PW_VAL_FADE_SHORT_OVERNIGHT', 'oppositeOf keeps _OVERNIGHT suffix');
@@ -59,9 +62,13 @@ ok(!(await checkLiveRoster(offType)).blocked, 'gate disabled => no roster blocki
 LIVE_ROSTER_GATE.enabled = true;
 // A30 Sim1 forward-test exemption (2026-11-12): the three types pass the ROSTER gate even with an EMPTY roster, other types do not; SETUP_STATUS suppression still blocks them
 {
-  const { isSimForwardTest } = await import('../server/services/setupEligibility.js');
+  const { isSimForwardTest, SIM_FORWARD_TEST } = await import('../server/services/setupEligibility.js');
   __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: null });
-  for (const t of ['IB_HIGH_FADE_SHORT', 'STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', 'GLOBEX_VWAP_FADE_SHORT']) {
+  // 2026-12-05: the list is read from the live map (the typed copy had kept FLOOR_PIVOT_FADE_SHORT_OVERNIGHT after it was set sim1:false on 2026-11-23, failing since).
+  const onSim1 = [...SIM_FORWARD_TEST.entries()].filter(([, m]) => m.sim1 !== false).map(([t]) => t), offSim1 = [...SIM_FORWARD_TEST.entries()].filter(([, m]) => m.sim1 === false).map(([t]) => t);
+  ok(onSim1.includes('GLOBEX_VWAP_FADE_SHORT') && offSim1.includes('FLOOR_PIVOT_FADE_SHORT_OVERNIGHT'), 'A30: the live map has both kinds (the checks below are not vacuous)');
+  for (const t of offSim1) ok(!isSimForwardTest(t) && (await checkLiveRoster(t)).blocked, `A30: ${t} (sim1:false) is NOT roster-exempt`);
+  for (const t of onSim1) {
     ok(isSimForwardTest(t) && !(await checkLiveRoster(t)).blocked, `A30: ${t} is roster-exempt with an EMPTY roster`);
     ok(isLiveEligible(t, { suppressedSetups: new Set(), dowSuppressToday: new Set(), knownTypes: new Set([t]) }) === true, `A30: ${t} live-eligible when SETUP_STATUS allows it`);
     ok(isLiveEligible(t, { suppressedSetups: new Set([t]), dowSuppressToday: new Set(), knownTypes: new Set([t]) }) === false, `A30: ${t} still blocked by a SETUP_STATUS suppression`);

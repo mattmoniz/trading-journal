@@ -1,0 +1,147 @@
+#!/usr/bin/env node
+// Tests for the Sim1 trade roster (setupEligibility.SIM1_TRADE_ROSTER, register row 319, docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md) and its wiring into row creation
+// (isSimForwardTest / isMarketMechanicsSimExempt / checkLiveRoster), sim1SwitchGate (isPromotableShadowRow, passesSwitchHardSafetyGates, evaluateSwitchDecision),
+// odteOrbOrders.decideEntry and the order gate's refusal. No DB writes, no network. The order-path harness tests the sweep, the collar exemption and the ODTE service end to end.
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import {
+  SIM1_FADE_LOG_ONLY, SIM1_TRADE_ROSTER, SIM_FORWARD_TEST, __resetSim1StepdownForTest, __setLiveRosterForTest, __setSim1StepdownForTest, checkLiveRoster, isMarketMechanicsSimExempt,
+  isSim1RosterLogOnly, isSimForwardTest,
+} from '../server/services/setupEligibility.js';
+import {
+  __resetSim1SwitchForTest, __setSim1SwitchConfigForTest, deriveSwitchUnit, evaluateSwitchDecision, expectedSwitchSessionDate, isPromotableShadowRow, isSim1SwitchExempt, passesSwitchHardSafetyGates,
+} from '../server/services/sierraChart/sim1SwitchGate.js';
+import { decideEntry } from '../server/services/odteOrbOrders.js';
+import { isOrderEligible } from '../server/services/sierraChart/orderEligibility.js';
+import { isOpenHalfHourType } from '../server/config/setupTypes.js';
+import { cleanStreak, renderReview, sim1RosterReview, strongOpenExecution } from './lib/sim1RosterReview.mjs';
+
+let passed = 0;
+async function check(name, fn) { await fn(); passed++; console.log(`ok  ${name}`); }
+const saved = { prof: process.env.DTC_AUTO_REARM_SAFE, roster: SIM1_TRADE_ROSTER.enabled, fade: SIM1_FADE_LOG_ONLY.enabled };
+const ROSTER = [...SIM1_TRADE_ROSTER.types.keys()];
+const OFF_FORWARD = ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG', 'IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT'];
+const OFF_OTHER = ['ODTE_ORB_LONG', 'ODTE_ORB_SHORT', 'AMT_TELL_SHORT', 'VACUUM_EXP_LONG', 'OPEN_DRIVE_SHORT', 'OPENING_DRIVE_15MIN_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT', 'RTH_FLUSH_LONG', 'FAILED_AUCTION_LONG', 'PD_VAH_FADE_SHORT', 'GLOBEX_VWAP_FADE_LONG'];
+const flush = { id: 1, setup_type: 'RTH_FLUSH_LONG', is_rth: true, is_cluster_primary: true, status: 'SHADOW', fired_at: '2026-11-30 10:20:00', price_at_detection: '21000', entry_zone_low: '21000', entry_zone_high: '21000', t1_level: '21030', stop_level: '20980', suppression_reason: 'LIVE_ROSTER_UNAVAILABLE' };
+const noL1 = async () => ({ blocked: false, reason: null, detail: 'test: gate off' });
+
+try {
+  process.env.DTC_AUTO_REARM_SAFE = 'true';
+  __setSim1StepdownForTest([]);
+  __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: '2026-11-30', ageDays: 0 });
+
+  await check('the roster: the strong open (both sides) and the Globex VWAP fade short, nothing else; each entry says why it trades and when it leaves, with no figure in it (hr-019)', () => {
+    assert.equal(SIM1_TRADE_ROSTER.enabled, true, 'on by default'); assert.equal(SIM1_TRADE_ROSTER.reason, 'GUARD_SIM1_ROSTER'); assert.ok(SIM1_TRADE_ROSTER.reason.startsWith('GUARD_'), 'a GUARD_ reason is never promotable and is excluded from the promotion query');
+    assert.deepEqual(ROSTER.slice().sort(), ['GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']);
+    for (const [t, m] of SIM1_TRADE_ROSTER.types) { for (const k of ['name', 'since', 'why', 'leaves']) assert.ok(typeof m[k] === 'string' && m[k].length > 3, `${t}.${k}`); assert.ok(!/[+-]?\d+\.\d+|\d+%|\$\s?\d/.test(m.why), `${t}: no figure in the live map`); }
+    for (const t of ROSTER) assert.ok(isSim1SwitchExempt(t), `${t} is switch-exempt, so it needs no promotion to trade`);
+    assert.ok(ROSTER.filter(isOpenHalfHourType).length === 2 && SIM_FORWARD_TEST.has('GLOBEX_VWAP_FADE_SHORT'));
+  });
+
+  await check('predicate: every type off the roster, no roster type, no empty value; enabled:false turns it off', () => {
+    for (const t of ROSTER) assert.equal(isSim1RosterLogOnly(t), false, t);
+    for (const t of [...OFF_FORWARD, ...OFF_OTHER]) assert.equal(isSim1RosterLogOnly(t), true, t);
+    for (const t of SIM_FORWARD_TEST.keys()) assert.equal(isSim1RosterLogOnly(t), t !== 'GLOBEX_VWAP_FADE_SHORT', `forward-test type ${t}`);
+    for (const t of ['', null, undefined, 7]) assert.equal(isSim1RosterLogOnly(t), false, String(t));
+    SIM1_TRADE_ROSTER.enabled = false; for (const t of OFF_OTHER) assert.equal(isSim1RosterLogOnly(t), false); SIM1_TRADE_ROSTER.enabled = true;
+  });
+
+  await check('row creation: an off-roster forward-test or market-mechanics type is no longer exempt from the empty live roster (written SHADOW); the roster type still is; the forward-test map is untouched (results stay hidden)', async () => {
+    assert.equal(isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), true); assert.equal((await checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, false);
+    for (const t of OFF_FORWARD) { assert.equal(isSimForwardTest(t), false, t); assert.equal(isMarketMechanicsSimExempt(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); assert.ok(SIM_FORWARD_TEST.has(t), `${t} stays in the map`); }
+    for (const t of ['OPEN_DRIVE_SHORT', 'OPENING_DRIVE_15MIN_SHORT', 'RTH_FLUSH_LONG', 'FAILED_AUCTION_LONG']) { assert.equal(isMarketMechanicsSimExempt(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); }
+    SIM1_TRADE_ROSTER.enabled = false;
+    try { assert.equal(isSimForwardTest('STOP_SWEEP_LONG'), true, 'kill switch restores the forward test'); assert.equal(isMarketMechanicsSimExempt('OPEN_DRIVE_SHORT'), true); assert.equal((await checkLiveRoster('STOP_SWEEP_LONG')).blocked, false); }
+    finally { SIM1_TRADE_ROSTER.enabled = true; }
+  });
+
+  await check('a SHADOW row of an off-roster type is never promotable; the hard gates refuse it with the roster reason; a fade keeps the fade reason', async () => {
+    assert.equal(isPromotableShadowRow(flush), false);
+    SIM1_TRADE_ROSTER.enabled = false; assert.equal(isPromotableShadowRow(flush), true, 'kill switch: promotable again'); SIM1_TRADE_ROSTER.enabled = true;
+    const now = new Date('2026-11-30T15:20:00Z');
+    const r = await passesSwitchHardSafetyGates(flush, { now, refreshStepdown: false }); assert.equal(r.passed, false); assert.equal(r.reason, 'GUARD_SIM1_ROSTER');
+    const f = await passesSwitchHardSafetyGates({ ...flush, setup_type: 'PD_VAL_FADE_LONG' }, { now, refreshStepdown: false }); assert.equal(f.reason, 'GUARD_FADE_LOG_ONLY');
+  });
+
+  await check('evaluateSwitchDecision: an exempt off-roster type is refused at once; a roster type stays EXEMPT; an ON-unit type gets the roster reason LAST (a benched one keeps the bench, an ON fade keeps the fade reason); kill switch', async () => {
+    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'roster-')), now = new Date('2026-11-30T15:20:00Z'), sd = expectedSwitchSessionDate(now);
+    const dPath = path.join(tmp, 'd.jsonl'), tPath = path.join(tmp, 't.json'), ePath = path.join(tmp, 'e.jsonl');
+    const U = (t) => deriveSwitchUnit(t, true);
+    fs.writeFileSync(dPath, [[U('RTH_FLUSH_LONG'), 'ON'], [U('VWAP_RECLAIM_SHORT'), 'BENCHED'], [U('PD_VAL_FADE_LONG'), 'ON']].map(([unit, state]) => JSON.stringify({ session_date: sd, unit, state })).join('\n') + '\n');
+    fs.writeFileSync(tPath, JSON.stringify({ targetSession: sd, pools: { 'MARKET_MECHANICS|RTH': { ro_p50_mfe_r: 0.4, ro_p33_dt_sec: 300, big_loss_usd: 110 }, 'LEVEL|VALUE_FADE|RTH': { ro_p50_mfe_r: 0.4, ro_p33_dt_sec: 300, big_loss_usd: 110 } } }));
+    __resetSim1SwitchForTest(); __setSim1SwitchConfigForTest({ decisionsPath: dPath, thresholdsPath: tPath, serverErrorsPath: ePath });
+    const opts = { now, closedTradesByUnitSession: new Map([[`${sd}|true`, []]]), expansionFadeGateFn: noL1 };
+    for (const t of [...OFF_FORWARD, 'ODTE_ORB_LONG', 'AMT_TELL_SHORT', 'VACUUM_EXP_LONG']) {
+      assert.ok(isSim1SwitchExempt(t), `${t} is switch-exempt`);
+      const d = await evaluateSwitchDecision({ ...flush, setup_type: t }, opts); assert.equal(d.allow, false, t); assert.equal(d.decision, 'ROSTER_LOG_ONLY'); assert.equal(d.suppressionReason, 'GUARD_SIM1_ROSTER');
+    }
+    for (const t of ROSTER) { const d = await evaluateSwitchDecision({ ...flush, setup_type: t }, opts); assert.equal(d.allow, true, t); assert.equal(d.decision, 'EXEMPT'); }
+    const on = await evaluateSwitchDecision(flush, opts); assert.equal(on.allow, false); assert.equal(on.decision, 'ROSTER_LOG_ONLY'); assert.equal(on.suppressionReason, 'GUARD_SIM1_ROSTER'); assert.equal(on.unit, U('RTH_FLUSH_LONG'));
+    const bench = await evaluateSwitchDecision({ ...flush, setup_type: 'VWAP_RECLAIM_SHORT', stop_level: '21020', t1_level: '20970' }, opts); assert.equal(bench.suppressionReason, 'GUARD_SWITCH_BENCH');
+    const fade = await evaluateSwitchDecision({ ...flush, setup_type: 'PD_VAL_FADE_LONG' }, opts); assert.equal(fade.suppressionReason, 'GUARD_FADE_LOG_ONLY');
+    SIM1_TRADE_ROSTER.enabled = false;
+    try {
+      const off = await evaluateSwitchDecision(flush, opts); assert.equal(off.allow, true, 'kill switch: the ON-unit type trades again'); assert.equal(off.decision, 'ON');
+      const ex = await evaluateSwitchDecision({ ...flush, setup_type: 'STOP_SWEEP_LONG' }, opts); assert.equal(ex.decision, 'EXEMPT');
+    } finally { SIM1_TRADE_ROSTER.enabled = true; }
+    __resetSim1SwitchForTest(); fs.rmSync(tmp, { recursive: true, force: true });
+  });
+
+  await check('ODTE ORB: a signal that would have traded is written SHADOW with the roster reason, as the LAST check (every other skip, and the regime gate, keeps its own label)', () => {
+    const sig = { setupType: 'ODTE_ORB_LONG' }, live = { dayFlag: true, ageSec: 5, capState: { ok: true, capExceeded: false }, simProfile: true, stepdownDemoted: false, busyOpposite: false, regimeBlocked: false, eventBlackout: false, armed: true, disabled: false };
+    assert.deepEqual(decideEntry(sig, live), { action: 'ACTIVE', suppressionReason: null });
+    assert.deepEqual(decideEntry(sig, { ...live, rosterLogOnly: true }), { action: 'SHADOW', suppressionReason: 'GUARD_SIM1_ROSTER' });
+    assert.deepEqual(decideEntry(sig, { ...live, rosterLogOnly: true, regimeBlocked: true }), { action: 'SHADOW', suppressionReason: 'GUARD_ODTE_BALANCE' });
+    for (const [k, v, why] of [['dayFlag', false, 'NON_FLAGGED_DAY'], ['stepdownDemoted', true, 'SIM1_STEPDOWN'], ['busyOpposite', true, 'OPPOSITE_POSITION_OPEN'], ['eventBlackout', true, 'SKIPPED_EVENT'], ['armed', false, 'SKIPPED_DISARMED'], ['disabled', true, 'SKIPPED_DISABLED']]) {
+      assert.equal(decideEntry(sig, { ...live, rosterLogOnly: true, [k]: v }).suppressionReason, why, k);
+    }
+  });
+
+  await check('the order gate refuses an off-roster type FIRST on a simulated profile (before the kill switch, with no DB read)', async () => {
+    for (const t of [...OFF_FORWARD, ...OFF_OTHER]) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, false, t); assert.match(e.reason, /^GUARD_SIM1_ROSTER: /, `${t}: ${e.reason}`); }
+  });
+
+  await check('weekly review, pure parts: a strong-open entry is clean only as a market order filled before 10:00:00 with a stop; the fill gap is signed against the trade; the clean run counts back from the latest trade and skips are not trades', () => {
+    const base = { setup_type: 'STRONG_OPEN_LONG', trade_date: '2026-12-07', ref_px: 27500, entry_status: 'FILLED', order_type: 'MARKET', fill_px: 27502.5, submitted_at: '2026-12-07 09:59:05', broker_time: '2026-12-07 09:59:06', stops: 1 };
+    const ok = strongOpenExecution(base); assert.equal(ok.clean, true); assert.equal(ok.gapPts, 2.5); assert.equal(ok.entryAt, '09:59:06'); assert.equal(ok.side, 'LONG');
+    assert.equal(strongOpenExecution({ ...base, setup_type: 'STRONG_OPEN_SHORT' }).gapPts, -2.5, 'a short filled above the reference got the better price');
+    assert.equal(strongOpenExecution({ ...base, broker_time: '2026-12-07 10:00:35' }).clean, false, 'filled after 10:00:00');
+    assert.equal(strongOpenExecution({ ...base, order_type: 'LIMIT' }).clean, false, 'a resting limit is not the tested trade');
+    assert.equal(strongOpenExecution({ ...base, stops: 0 }).clean, false, 'no stop');
+    assert.equal(strongOpenExecution({ ...base, entry_status: 'OPEN', fill_px: null }).clean, false, 'not filled');
+    const skip = strongOpenExecution({ ...base, entry_status: null, fill_px: null, suppression_reason: 'GUARD_OPPOSITE_POSITION', stops: 0 }); assert.equal(skip.traded, false); assert.equal(skip.skipped, 'GUARD_OPPOSITE_POSITION');
+    const bad = strongOpenExecution({ ...base, stops: 0 });
+    assert.equal(cleanStreak([ok, ok, skip, ok]), 3, 'a skip neither counts nor breaks the run'); assert.equal(cleanStreak([ok, bad, ok, ok]), 2, 'a trade that was not clean resets it'); assert.equal(cleanStreak([]), 0);
+  });
+
+  await check('weekly review on scripted rows: an order from an off-roster type is a LEAK, a trigger with no order and no reason is a FAIL, a session with no reader record is a FAIL, roster orders are not; nothing in the payload or the report carries a result', async () => {
+    const q = async (sql) => {
+      if (/date_trunc\('week'/.test(sql)) return { rows: [{ start: '2026-12-06 18:00:00', end: '2026-12-11 17:00:00', through: '2026-12-11 17:00:00', at: '2026-12-12 08:00:00' }] };
+      if (/GROUP BY 1 ORDER BY 2 DESC/.test(sql) && /order_placements o JOIN/.test(sql)) return { rows: [{ setup_type: 'STRONG_OPEN_LONG', orders: 2, filled: 2, after_live: 2 }, { setup_type: 'STOP_SWEEP_SHORT', orders: 1, filled: 1, after_live: 1 }] };
+      if (/LEFT JOIN order_placements e/.test(sql)) return { rows: [
+        { id: 1, setup_type: 'STRONG_OPEN_LONG', origin_status: 'ACTIVE', suppression_reason: null, trade_date: '2026-12-07', ref_px: 27500, entry_status: 'FILLED', order_type: 'MARKET', fill_px: 27501, submitted_at: '2026-12-07 09:59:05', broker_time: null, stops: 1, skip_reason: null },
+        { id: 2, setup_type: 'STRONG_OPEN_LONG', origin_status: 'ACTIVE', suppression_reason: null, trade_date: '2026-12-09', ref_px: 27600, entry_status: null, order_type: null, fill_px: null, submitted_at: null, broker_time: null, stops: 0, skip_reason: null },
+      ] };
+      if (/FROM open_half_hour_events/.test(sql)) return { rows: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((d) => ({ d, action: d === '2026-12-08' ? 'NO_TRADE' : 'LONG', state: 'x', link_status: 'x' })) };
+      if (/generate_series/.test(sql)) return { rows: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map((d) => ({ d })) };
+      if (/NOT \(setup_type = ANY/.test(sql)) return { rows: [{ setup_type: 'TRT_LONG', n: 4 }] };
+      throw new Error('unscripted query (the forward-test counter fails soft)');
+    };
+    const r = await sim1RosterReview({ queryFn: q });
+    const keys = r.flags.filter((f) => f.level === 'FAIL').map((f) => f.key).sort();
+    assert.deepEqual(keys, ['leak', 'missed', 'reader'], JSON.stringify(r.flags));
+    assert.deepEqual(r.leaks, [{ type: 'STOP_SWEEP_SHORT', orders: 1 }]); assert.match(r.verdict, /3 FAIL/);
+    assert.ok(r.flags.find((f) => f.key === 'reader').text.includes('2026-12-11'), 'the session with no reader record is named');
+    assert.equal(r.strongOpen.cleanStreak, 1); assert.equal(r.bench.fires, 4); assert.equal(r.week.complete, true);
+    const text = renderReview(r) + JSON.stringify(r);
+    assert.ok(!/pnl|P&L|actual_pnl|broker_pnl|TARGET_HIT|STOP_HIT|win rate/i.test(text), 'no result field anywhere in the review');
+  });
+
+  console.log(`\nALL SIM1 TRADE ROSTER TESTS PASSED (${passed} checks)`);
+} finally {
+  SIM1_TRADE_ROSTER.enabled = saved.roster; SIM1_FADE_LOG_ONLY.enabled = saved.fade; __resetSim1StepdownForTest();
+  if (saved.prof === undefined) delete process.env.DTC_AUTO_REARM_SAFE; else process.env.DTC_AUTO_REARM_SAFE = saved.prof;
+}
+process.exit(0);

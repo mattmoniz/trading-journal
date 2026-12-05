@@ -27,7 +27,10 @@ distance the other way) is touched, and an exit at 11:59 if neither. Setup types
 ## 3. Gates
 
 - **Applies:** kill switch, daily loss limit, feed freshness, early-close block, opposite-position block and position cap
-  (`checkEntryGates`), market-entry collar, order idempotency.
+  (`checkEntryGates`), order idempotency. **Not the market-entry collar (changed 2026-12-05 evening, register row
+  319):** a collared entry the price runs away from rests as a limit and is escalated only after 90 seconds, past
+  10:00:00, so `STRONG_OPEN_` goes as a plain market order (`orderSweep.COLLAR_EXEMPT_PREFIXES`). Found by the Gemini
+  Neon review J217.
 - **Exempt (simulated profile only, `DTC_AUTO_REARM_SAFE=true`):** the LIVE_ROSTER / SETUP_STATUS suppression sets
   (`isAmtTellSimExempt`) and the Sim1 on/off switch (`isSim1SwitchExempt`), as for the tell, the liquidity pull and ODTE_ORB.
 - **Not in MARKET_MECHANICS_PREFIXES on purpose:** the nightly Sim1 step-down evaluates only that family, and this rule's
@@ -48,7 +51,7 @@ clean copy of the main model on fire days. Logged in `docs/TRADE_PREVENTION_REGI
 
 ## 5. What differs from the tested trade
 
-- Entry a few seconds after 09:59:04 at market, not the first trade of 09:59.
+- Entry a few seconds after 09:59:04 at market (a plain market order, fill not capped), not the first trade of 09:59.
 - Stop and target are set from the 09:58 close, not from the fill (a few points against about 228).
 - The target is not a resting order: the app sees the touch on its one-minute bars and flattens at market, so the exit can be
   a minute late and off the target price. Only the stop draws as an order line on the Sierra chart.

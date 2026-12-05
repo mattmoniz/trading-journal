@@ -38,6 +38,7 @@ import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness }
 import { etNaiveTimestampToMs } from '../acdShared.js';
 import { isEarlyCloseEntryBlocked, isEarlyCloseFlattenEnabled } from '../earlyCloseFlatten.js';
 import { MNQ_TICK, toTickPrice } from './priceMultiplier.js';
+import { isSim1RosterLogOnly } from '../setupEligibility.js';
 import {
   evaluateSwitchDecision,
   isPromotableShadowRow,
@@ -184,6 +185,12 @@ export const MARKET_ENTRY_COLLAR_TICKS = 8; // J128: K = 8 ticks = 2.00 pt (100%
 // if the last trade is older than 5 s vs wall clock (frozen export/sidecar) or >2 s in the future.
 export const COLLAR_PRICE_MAX_AGE_MS = 5000;
 export const COLLAR_FUTURE_SKEW_MS = 2000;
+
+// COLLAR EXEMPTION (2026-12-05, register row 319; found by the Gemini Neon review J217 and confirmed here): the strong open's tested trade is ON before 10:00:00. A collared
+// entry that the price runs away from rests as a limit, is escalated only after ENTRY_FILL_TIMEOUT_SECONDS (90 s, past 10:00:00) and not at all beyond MAX_CHASE_DISTANCE_POINTS,
+// so the misses would be the fastest pushes in the trade's favour. These prefixes go as plain MARKET orders; the fill is not capped (the weekly roster review reports the gap).
+export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_'];
+export const isCollarExempt = (setupType) => typeof setupType === 'string' && COLLAR_EXEMPT_PREFIXES.some((p) => setupType.startsWith(p));
 
 export function isMarketEntryCollarEnabled() {
   if (process.env.MARKET_ENTRY_COLLAR === 'true') return true;
@@ -590,7 +597,7 @@ async function processEntryCandidate(dtcClient, row, deps) {
     let collaredMarketEntry = false;
     let freeFormText = `${row.setup_type} #${row.id} ${String(row.fired_at || '').slice(11, 19)}`;
     let collarInfo = null;
-    if (marketEntry && collarEnabled) {
+    if (marketEntry && collarEnabled && !isCollarExempt(row.setup_type)) {
       // J133: reuse the drift guard's own :8906/health read (one fetch, one tick for both; a hung health endpoint costs <=1.5 s, not 3 s).
       const health = guardHealth !== undefined ? guardHealth : await fetchLastTradeFn().catch(() => null);
       const nowMs = typeof collarNowMs === 'function' ? collarNowMs() : Number(collarNowMs);
@@ -715,7 +722,8 @@ export async function sweepEntries(dtcClient, opts = {}) {
   for (const row of rows.rows) {
     try {
       let switchDecision = null;
-      if (switchActive && !isSim1SwitchExempt(row.setup_type)) {
+      // 2026-12-05 Sim1 trade roster: a switch-exempt type OFF the roster goes through the decision too (it returns the roster refusal at once), so its live row becomes a SHADOW row.
+      if (switchActive && (!isSim1SwitchExempt(row.setup_type) || isSim1RosterLogOnly(row.setup_type))) {
         switchDecision = await evaluateSwitchFn(row, { switchState, closedTradesByUnitSession, now });
         if (!switchDecision.allow) {
           await recordSwitchGateDecision(row, `CLOSE_${switchDecision.suppressionReason}`, `${switchDecision.decision}: ${switchDecision.detail}`);

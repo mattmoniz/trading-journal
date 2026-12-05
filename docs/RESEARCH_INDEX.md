@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-374 documents · 867 looks since 2026-10-25 · 1787 claims since 2026-10-25
+375 documents · 868 looks since 2026-10-25 · 1788 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2019,6 +2019,12 @@ Which ingredient carries the 09:59 opening rule: price travel, aggressor flow, o
 The opening half hour on Sim1: design of the order path
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
+
+## SIM1_TRADE_ROSTER_DESIGN_20261205
+Sim1 trades a short roster, everything else logs (DESIGN + PREREG, row 319)
+- Looks (1): #927 sim1_trade_roster_20261205 (EXPLORE, 1 tests, 2026-12-05)
+- Claims (1):
+  - `sim1_trade_roster_20261205` [checked / CONFIRMED]: LIVE (register row 319) since the 2026-12-05 17:17:47 flat restart. SIM1_TRADE_ROSTER: Sim1 sends orders only for STRONG_OPEN_LONG / _SHORT and GLOBEX_VWAP_FADE_SHORT (until its one registered read at 60 filled); every other type 
 
 ## STRONG_OPEN_NEXT_TESTS_PREREG_20261205
 After STRONG_OPEN: what gets tested next, how, and what decides each outcome

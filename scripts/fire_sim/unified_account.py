@@ -107,6 +107,9 @@ def load_sim1_refusals(path=None, refresh=False):
         return json.load(fh)
 
 
+ROSTER_REASON = 'GUARD_SIM1_ROSTER'   # setupEligibility.SIM1_TRADE_ROSTER.reason (exported per type by export_sim1_refusals.mjs)
+
+
 def compute_sim1_refused_mask(fires, refusals, mode='today'):
     """Return boolean mask of fires whose setup_type is refused by Sim1's live order path.
     mode='today': today's refusal set applied over the whole window (main card line).
@@ -117,7 +120,9 @@ def compute_sim1_refused_mask(fires, refusals, mode='today'):
     sts = fires['setup_type'].astype(str).to_numpy()
     prefixes = refusals.get('prefixes', [])
     if mode == 'today':
-        refused_types = {st for st, meta in refusals.get('types', {}).items() if meta.get('refused')}
+        # 2026-12-05 Sim1 trade roster (register row 319): NOT part of the main line. The main line is the main model on paper; with the roster in it the line would hold
+        # one hidden-result setup over the whole window. The roster is honoured in the as-of line below, from its date.
+        refused_types = {st for st, meta in refusals.get('types', {}).items() if meta.get('refused') and meta.get('reason') != ROSTER_REASON}
         pref_tup = tuple(p['prefix'] for p in prefixes if p.get('prefix'))
         return np.array([
             (st in refused_types) or (bool(pref_tup) and st.startswith(pref_tup))
@@ -154,7 +159,7 @@ def compute_sim1_refused_mask(fires, refusals, mode='today'):
                     continue
             meta = types_meta.get(st)
             # 2026-12-05 (review of the fade log-only gate): GUARD_FADE_LOG_ONLY is refused from its effective date too, or the as-of line would keep taking fades live refuses
-            if meta and meta.get('refused') and meta.get('reason') in ('SIM_FORWARD_TEST_DISABLED', 'GUARD_FADE_LOG_ONLY'):
+            if meta and meta.get('refused') and meta.get('reason') in ('SIM_FORWARD_TEST_DISABLED', 'GUARD_FADE_LOG_ONLY', ROSTER_REASON):
                 eff = meta.get('effectiveDate')
                 if eff and d >= eff:
                     out[i] = True
@@ -526,7 +531,10 @@ def main():
         'generatedAt': refusals_obj.get('generatedAt'),
         'counts': refusals_obj.get('counts'),
     } if refusals_obj else None
-    parity_summary = None if a.no_parity else run_parity_check(f, a.window_end)
+    # 2026-12-05 (register row 319): the parity check asks "did the paper account take exactly what Sim1 ordered", so it is fed the AS-OF line (each refusal from its own date,
+    # the trade roster from 2026-12-05). Fed the main line it reported every newly refused type as a mismatch over its whole past, and from the roster on it would report the
+    # main model's paper trades as missing Sim1 orders every night.
+    parity_summary = None if a.no_parity else run_parity_check(f_asof, a.window_end)
 
     out = summarise(f, days, as_of_summary=as_of_summary, parity_summary=parity_summary, refusals_meta=refusals_meta)
     os.makedirs(os.path.dirname(a.out), exist_ok=True)

@@ -47,6 +47,15 @@ index is loaded too; the entry "leads map" is the state of the research.
 
 ## 3. Time-bound checks (do these first; each is read-only)
 
+**UPDATE 2026-12-05 17:18: Sim1 now trades a short roster (register row 319, `docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md`).**
+Only `STRONG_OPEN_LONG` / `_SHORT` and `GLOBEX_VWAP_FADE_SHORT` send Sim1 orders; every other setup logs. Live from the flat
+restart at 17:17:47. This replaces "Sim1 trades the main model" everywhere below. Extra check, with T2: after Sun 18:30 and
+again Mon after 16:00 run `node scripts/sim1_roster_weekly_review.mjs --at '2026-12-07 12:00:00' --no-flags --no-file`
+(counts only): no line may say NOT ON THE ROSTER and the bench must be non-zero. At T3 the strong open's entry is now a plain
+MARKET order (`client_order_id` E<id>, no trailing C): the collar no longer applies to it. The Saturday 08:00 cron writes
+`reports/sim1_roster_review_<week end>.md` and raises a pending decision on a FAIL or READ DUE. The roster's joining and
+leaving rules are in the design's section 5; do not add or drop a setup from a week's counts.
+
 **T1. Sierra link, before Sun 2026-12-06 18:00.**
 `journalctl --user -u trading-journal-server.service --since "-10 min" --no-pager | grep connectionManager | tail -2` and
 `curl -s localhost:3002/api/sierra-chart/summary | head -2`. If it still says DISARMED or `connect failed`: tell the user at the

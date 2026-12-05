@@ -261,10 +261,17 @@ def run_live_like_book(
         dm = np.array(day_gate, dtype=bool).copy()
         dr = np.where(dm, 'TAKEN', 'DAY_BENCHED').astype(object)
     if stand_down_mask is not None:
-        hit = np.asarray(stand_down_mask, dtype=bool) & dm
+        sd = np.asarray(stand_down_mask, dtype=bool)
+        sr = np.asarray(stand_down_reason, dtype=object) if not isinstance(stand_down_reason, str) else np.full(len(dm), stand_down_reason, dtype=object)
+        hit = sd & dm
+        # 2026-12-05 (register row 319): a tell fire is exempt from the day switch, so a bench is not what stops it. When Sim1's order path refuses it (step-down demotion,
+        # the trade roster) that refusal is its reason even on a benched day; flip_stale_engine.TELL_REFUSAL_REASONS is what the engine then honours.
+        if not override_tell_exempt:
+            is_tell = np.array([T.is_exempt_frozen_setup(x) for x in C['fires']['setup_type'].astype(str).to_numpy()], dtype=bool)
+            hit = hit | (sd & ~dm & is_tell & np.isin(sr, FSE.TELL_REFUSAL_REASONS))
         dm[hit] = False
         # stand_down_reason: one string, or a per-fire array when several gates stand down at once (L1 + ODTE regime gate)
-        dr[hit] = np.asarray(stand_down_reason, dtype=object)[hit] if not isinstance(stand_down_reason, str) else stand_down_reason
+        dr[hit] = sr[hit]
     return simulate_arm(
         C['fires'], C['records'], C['all_days'], dm, dr, C['data']['bm'], C['sig_cls'], C['tick_cache'],
         demote_long=True, demote_short=False, ovn_override_map=C['ovn_override_map'], no_opp_stacking=True,
