@@ -1,7 +1,7 @@
 # Markets agreeing: when NQ, ES and RTY move one way and VX the other, does NQ keep going?
 
 Register row 320. Family / claim `markets_agreeing_20261205`. Runner `scripts/edge_plan/markets_agreeing.py`.
-Drafted 2026-12-05 17:50 ET. User, 17:41: "Ok do your suggestions" (after I proposed this test as the one new search outside the
+Drafted and committed 2026-12-05 17:50 ET (commit ffebaf40). User, about 17:42: "Ok do your suggestions" (after I proposed this test as the one new search outside the
 setup library). Sections 1 to 8 are FROZEN at the commit that adds this file, before the script reads an outcome. Section 9
 (the outcome-free counts and the cut they fix) is added and committed before the look. Results go in section 10.
 
@@ -100,7 +100,7 @@ Selftests (synthetic only, `markets_agreeing.py selftest`): a planted continuati
 about zero; changing bars at or after the decision clock leaves every reading unchanged (no lookahead, hr-020); ranks use
 earlier sessions only; the mirror event is symmetric.
 
-## 9. Outcome-free counts and the cut they fix (describe stage, 2026-12-05 17:58 ET; no ride or later price was read)
+## 9. Outcome-free counts and the cut they fix (describe stage, 2026-12-05 17:50 ET; no ride or later price was read)
 
 Sessions with every reading: 1,970 at 09:59 (from 2017-07-20) and 1,949 at 14:00 (from 2017-07-24), to 2025-05-16.
 
