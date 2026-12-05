@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 313 (docs/FIRE_READINESS_PREREG_20261205.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-05', slug: 'fire_readiness_20261205', sourceFile: 'scripts/edge_plan/fire_readiness.py',
+  claimText: 'REGISTERED, NOT RUN (register row 313). Fires as a readiness signal. R1 described: how often a 0.10 ADR20 move follows within 30 minutes at liquidity-pull and tell fires against ordinary minutes matched on year, half hour, the last-30-minute range (tenths) and the last-5-minute range (thirds). R2 / R3 counted, two-sided Holm 0.05 to 2021 then 2022-01..2025-05-16: the trade-by-trade fade at a level first test (row 312 rows) with a fire in the 30 minutes before the touch minus none; and the latest fire pointing the fade way minus pointing into the level. User 2026-12-05: Could we use these facts and time frames in setup detection and readiness.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/fire_readiness.py screen (logs its look first).' });
+console.log('claim recorded'); process.exit(0);
