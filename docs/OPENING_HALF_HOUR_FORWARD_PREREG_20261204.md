@@ -338,3 +338,43 @@ does not reverse it). This is a post hoc diagnosis: it does not confirm the rule
 went the opening's way. About 40 event days (four to five months) tell 0.7 from a coin flip; profit needs years. It would be a
 new nightly step, so it needs the user's go.
 
+## Part C. The 10:00 push health count (row 309; written 2026-12-05 10:52 ET; user: "Yes on both")
+
+**Why.** Profit cannot prove an edge this size for years (B3). The autopsy (look 891) found a much sharper thing to watch: on
+event days the first second after 10:00:00 goes the opening's way about 71 times in 100 (620 / 251 on 2016-2025; 110 / 49 on the
+held-back period). If that stops, the fast part of the rule has stopped, long before the profit numbers could say so. The user:
+"Edges always fade and need to be consistently looked for".
+
+**What is counted.** On each forward event day of the paper log (NQ; ES reported), from the raw trades with look 863's own
+function: the move from the price just before 10:00:00 to the price just before 10:00:01, signed by the opening's side: WITH,
+AGAINST or FLAT. Table `open_half_hour_push`, one row per root per event day, frozen at its first insert. Only the paper log's
+decision columns are read (date, side, ADR20, entry time), never its outcome columns. The with / against counts are visible
+(research board, Leads card); they are a health reading, not the trade's result.
+
+**Readings.** One reading at 40 NQ event days (about four to five months), then every 40, each run once and logged as a look
+(`... opening_half_hour_push.py read N`). The autopsy's rule, with the history's share read from look 891's result file:
+INTACT (the 90% interval contains the history's share and excludes one half), GONE (contains one half, excludes the history's),
+otherwise IN BETWEEN. No verdict is drawn from the running counts between readings (cv-006).
+
+**Power at 40 days.** If the share is still 0.70: INTACT about 81%, GONE about 6%. If it is a coin flip: GONE about 87%, INTACT about 4%.
+
+**Next-step tree (co-022).** INTACT: the rule keeps its place on Sim1 and the paper log. GONE: the rule is taken off any
+evaluation plan and the Sim1 orders are put to the user to switch off; the paper log keeps running as a record. IN BETWEEN:
+no evaluation money until the next reading. Operations failure (an event day with a trade file and no row after two nights):
+fix the logger; rows already written stay. Retire rule: none (a monitor); it ends when the rule is retired.
+
+**Status.** Selftest 4/4. Parity: the 115 NQ event days of 2024 equal look 863's saved grids on all 115. Nightly step added to
+`scripts/run_daily_calibration.sh` after the paper log (the raw trades of the day are written at 17:15 by msm-nightly); the
+first rows arrive the evening of the first forward event day.
+
+## The practical bar for an evaluation (user 2026-12-05: "Yes on both"; the count is still being settled)
+
+Agreed in principle, replacing "passed forward" for this rule (which profit cannot meet for years): **a run of clean Sim1 trades
+plus the paper log not WEAKER and the push count not GONE.** "Clean", per trade, all of: the 09:59 decision row written by
+09:59:10; the entry filled before 10:00:00; one working stop at the planned level; the exit by the rule (stop, target touch or
+11:59) with no hand intervention and no reconcile alarm; that night's `opening_half_hour_live.py check` equal to the nightly rule.
+The entry fill gap against the 09:59 open is recorded, not judged. Proposed count: 20; the user asked "Why 20 and not 5 or 10?"
+and the answer given is that 10 is enough as a first gate (every exit type seen with about 93% chance; a late-fill rate above
+about 26% would have shown), restarted after any fault; 5 is too few (59%; 45%). The user's choice is recorded when made.
+Before any purchase: the Lucid plan, fee type and trailing rule as the user sees them. The purchase itself is the user's.
+

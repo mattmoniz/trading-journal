@@ -174,6 +174,10 @@ timed_step daily bash scripts/lab/refresh_prices.sh
 # needs the stitched minutes refresh_prices.sh just rebuilt; each completed session from 2026-12-07 -> open_half_hour_forward (frozen at first insert),
 # BLIND counts -> public/forward_shadow_counts.json key openHalfHour. No order, no setup row. Non-fatal; the next night picks up any missed session.
 timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_forward.py log || echo "opening_half_hour_forward log FAILED (non-fatal)"
+# The 10:00 push health count (register row 309, user 2026-12-05 'Yes on both'): on each forward event day of the paper log, did the first second after 10:00:00 go the
+# opening's way (raw trades written by msm-nightly at 17:15)? -> open_half_hour_push + counts key openHalfHourPush. Reads only decision columns. Non-fatal; a day without a
+# trade file is retried the next night.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_push.py log || echo "opening_half_hour_push log FAILED (non-fatal)"
 # Second monitor build so the board and the Leads card show tonight's paper-log count (the first build above ran before the prices refresh).
 timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs || echo "learning_monitor_build (2nd) FAILED (non-fatal)"
 # Research Lab store (P2): prices / IV / COT / setup fires for the lab-query sidecar, SEALED never written, BLIND outcomes nulled (needs the

@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 309, the 10:00 push health count (a monitor). No forward day counted yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'opening_half_hour_push_20261205', rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceFile: 'scripts/edge_plan/opening_half_hour_push.py', sourceDate: '2026-12-05',
+  claimText: 'MONITOR ON, NOTHING COUNTED YET (register row 309; docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md part C). On each forward event day of the 09:59 opening rule paper log (NQ; ES reported): did the first second after 10:00:00 go the opening way, from the raw trades. History about 71 in 100 (look 891: 620 / 251 on 2016-2025, 110 / 49 on the held-back period). One reading at 40 NQ event days, then every 40: INTACT / GONE / IN BETWEEN. At 40 days a share still at 0.70 reads INTACT about 81 pct of the time; a coin flip reads GONE about 87 pct. Selftest 4/4; parity 115 of 115 event days of 2024.',
+  unblockCondition: 'Nightly: scripts/edge_plan/opening_half_hour_push.py log (in run_daily_calibration.sh). Reading: ... read 40 when the counts key openHalfHourPush shows ready_for_read.' });
+console.log('claim recorded'); process.exit(0);

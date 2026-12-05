@@ -130,6 +130,7 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
   const oh = readJson('scratch/edge_plan/opening_half_hour/counts.json');
   const ohv = readJson('scratch/edge_plan/opening_half_hour_vault/vault_result.json')?.registered?.IN_BEFORE;   // row 296, look 865 (counts from the result file, hr-019)
   const ohf = readJson('public/forward_shadow_counts.json')?.openHalfHour;   // row 297 forward paper log: BLIND counts only (no outcome field exists in it)
+  const ohp = readJson('public/forward_shadow_counts.json')?.openHalfHourPush;   // row 309: the 10:00 push health count (with / against the open on forward trade days)
   const ohs = readJson('scratch/edge_plan/opening_half_hour_sealed/sealed_result.json');   // row 298, looks 888 / 889: the held-back data, one look (numbers from the result file, hr-019)
   const oha = readJson('scratch/edge_plan/opening_half_hour_sealed/autopsy/autopsy.json')?.NQ;   // look 891: is the 10:00 push still there
   const ohHeld = ohs?.primary?.zone
@@ -141,7 +142,7 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
     what: 'At 09:59, when the opening so far has been one-sided by your ratio (top or bottom fifth of the last 60 openings), enter with it and hold up to two hours with the standard stop and target. First seen on 2016 to 2025, then confirmed on 2011 to 2016, history never used for this idea: every year positive, both halves, long and short against their baselines, ES the same way. Why the entry has to be before 10:00: part of the gain is a jump at exactly 10:00:00 that usually goes the way the opening went. It happens on ordinary days (a clock effect, not news). Entering a minute after 10:00 is still positive but did not clear the bar alone. The most one-sided tenth of openings carries most of it.' + ohHeld,
     counts: [{ label: 'trades in the 2011 to 2016 check', count: ohv?.n ?? null }, { label: 'targets', count: ohv?.barriers?.[0] ?? null }, { label: 'stops', count: ohv?.barriers?.[1] ?? null },
       { label: 'history test days 2016 to 2025', count: oh?.NQ?.RTH?.test_events ?? null }, { label: 'held-back trades, May 2025 to Dec 2026', count: ohs?.primary?.n ?? null }],
-    live: `Nightly paper log on since 2026-12-05 (row 297; counts only until a read): ${ohf?.sessions ?? 0} sessions, ${ohf?.n ?? 0} trades (${ohf?.long ?? 0} long, ${ohf?.short ?? 0} short); next read at ${ohf?.target ?? 40}. Also places Sim1 orders as STRONG_OPEN_LONG / _SHORT (row 304).`,
+    live: `Nightly paper log on since 2026-12-05 (row 297; counts only until a read): ${ohf?.sessions ?? 0} sessions, ${ohf?.n ?? 0} trades (${ohf?.long ?? 0} long, ${ohf?.short ?? 0} short); next read at ${ohf?.target ?? 40}. Also places Sim1 orders as STRONG_OPEN_LONG / _SHORT (row 304). Health count (row 309): on ${ohp?.days ?? 0} trade days the first second after 10:00 went with the open ${ohp?.with ?? 0} times, against ${ohp?.against ?? 0}${ohp?.history_share != null ? ` (history about ${Math.round(ohp.history_share * 100)} in 100)` : ''}; one reading at ${ohp?.target ?? 40} days.`,
     next: 'The paper log decides. Its first read at 40 trades (about 4 to 5 months) can flag a collapse; proving it takes years. Sim1 shows whether the fills land before 10:00.' });
 
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };

@@ -7372,6 +7372,22 @@ CREATE TABLE public.open_half_hour_forward (
 
 
 --
+-- Name: open_half_hour_push; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.open_half_hour_push (
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    side smallint NOT NULL,
+    adr20 double precision NOT NULL,
+    move_pct_adr double precision NOT NULL,
+    direction smallint NOT NULL,
+    burst double precision,
+    logged_at timestamp without time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: optimal_stop_circuit_breaker_backup_20260804; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -14431,6 +14447,14 @@ ALTER TABLE ONLY public.open_half_hour_events
 
 ALTER TABLE ONLY public.open_half_hour_forward
     ADD CONSTRAINT open_half_hour_forward_pkey PRIMARY KEY (root, trade_date);
+
+
+--
+-- Name: open_half_hour_push open_half_hour_push_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_half_hour_push
+    ADD CONSTRAINT open_half_hour_push_pkey PRIMARY KEY (root, trade_date);
 
 
 --
