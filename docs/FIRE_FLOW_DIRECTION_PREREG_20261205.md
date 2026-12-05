@@ -97,3 +97,20 @@ observation (one of 24 described splits), so it gets its own test on the unread 
 - **B (a candidate):** the overnight pull in its own direction on fires where CUM agrees: effect >= +0.05 and dollars positive after costs.
 A confirmed -> "skip fires that fight the session's cumulative flow" is a real loss-trimming filter, registered forward on the log-only
 fires. B confirmed -> a small overnight candidate for the held-back year (user's go). Neither -> the gap was noise; nothing is added.
+
+## 9. RESULT of Amendment A1 on 2022-01..2025-05-16 (look 901, 2026-12-05 12:03)
+
+- **A, the filter: NOT SHOWN.** Agree minus disagree +0.011 [90% -0.012, +0.035], p 0.20 (screen years +0.029). By unit: pull cash -0.002
+  against -0.010; pull overnight +0.049 against +0.003; tell -0.018 against -0.003 (reversed). The gap repeats only overnight.
+- **B, the overnight pull in its own direction when the session cumulative flow agrees: SAME DIRECTION, UNDER THE BAR.** +0.049
+  [+0.026, +0.071], p 0.0002, N 1,794 (screen years +0.055, N 1,896): the same size on years it was not chosen on, 57.1% right among
+  trades that reach a barrier in both periods (418 / 314 and 354 / 266). It misses the 0.05 floor by 0.001, and the money is small:
+  +$3.70 a trade on one MNQ at ADR20 910, about +$0.50 at an ADR20 of 400, about 450 trades a year. Real in direction, not worth trading
+  on its own after costs.
+
+**Verdict for row 311 (to 2025-05-16; the held-back year was not read).** The fires mark busy moments (a move follows more often than
+at an ordinary time), and neither the setup nor the trade-by-trade flow at that moment gives a direction that pays: cash-session pull 49.0%
+right among decided trades, tell 49.2%, overnight pull 54.3%. No flow reading (session cumulative, last 5 minutes, against price, 30 seconds
+after) survives; the session cumulative flow leans the same small way at ordinary times, so it is the reading, not the spot. The setups
+stay log-only. PARKED (co-025). Kept as a described lead, forward-only: the overnight pull with flow agreement (same family as row 310's
+overnight continuation).
