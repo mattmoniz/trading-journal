@@ -101,5 +101,15 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
     counts: [], live: 'no forward log yet: needs one before it can be watched',
     next: 'Add a forward log, or fold into the next pre-registered regime test' });
 
+  // 9. Ease-of-movement ratio, US session (row 290, look 853). User 2026-12-04: "I do think that the ratio makes sense and we should keep
+  // that lead warm because it might be cumulative to the next one". Seen below the pre-set size bar, so a LEAD only; the count is the
+  // frozen rule's history events from the runner's own counts file (no result number is typed here, hr-019).
+  const ea = readJson('scratch/edge_plan/ease_asym/counts.json');
+  leads.push({ key: 'ease_ratio', status: 'LEAD', row: 290, name: 'Ease-of-movement ratio, US session (your idea)',
+    what: 'Over 30 minutes: how far price rose per contract bought against how far it fell per contract sold. At its extremes the next two hours leaned the same way a little, in every period tested and on ES. Real but small: under the size bar and no bigger than plain momentum. Kept warm to combine with the next flow ideas.',
+    counts: [{ label: 'history events, US session, 2016 to 2025', count: ea?.NQ?.RTH?.ER?.n ?? null }],
+    live: 'no forward log yet',
+    next: 'Goes into the next flow test as a pre-registered input; forward log on your go' });
+
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }
