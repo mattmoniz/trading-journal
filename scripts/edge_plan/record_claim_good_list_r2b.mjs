@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 318 (docs/GOOD_LIST_R2B_PREREG_20261205.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-05', slug: 'good_list_r2b_20261205', sourceFile: 'scripts/edge_plan/good_list_r2b.py',
+  claimText: 'REGISTERED, NOT RUN (register row 318). Good list round 2, batch B2: the five setups row 317 left without a verdict, row 317 recipe (own direction at the next bar open, +-0.25 ADR20, 120 minutes, two-sided, BH q 0.10 per sub-batch, survivor = |effect| >= 0.05, both halves, dollars today > 0). B2a frozen: POC_JOIN (the live detectSignalEvents through node, percentage leg mode 0.22 pct, rolling tolerance) and FSR (a port of evaluateSweepReversal equal to the live function on 400 of 400 random cases; drive cutoff = 80th percentile of the previous 250 loose candidates; one a direction a day). B2b (major pivot defended break, stack volume break, failed auction) is frozen in the prereg before its run. One 2011-2016 look for all survivors at the end (user go: Push ahead).',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/good_list_r2b.py screenB2a (logs its look first).' });
+console.log('claim recorded'); process.exit(0);

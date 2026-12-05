@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-373 documents · 862 looks since 2026-10-25 · 1786 claims since 2026-10-25
+374 documents · 862 looks since 2026-10-25 · 1787 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1998,6 +1998,11 @@ The good list, round 1: which of the library's setup ideas hold on 15 years (PRE
 ## GOOD_LIST_R2_PREREG_20261205
 The good list, round 2: the setups never run on the long history (PREREG, row 317)
 - Looks (4): #918 good_list_r2_20261205 (EXPLORE, 7 tests, 2026-12-05); #919 good_list_r2_20261205 (EXPLORE, 3 tests, 2026-12-05); #920 good_list_r2_20261205 (EXPLORE, 12 tests, 2026-12-05); #921 good_list_r2_20261205 (EXPLORE, 1 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## GOOD_LIST_R2B_PREREG_20261205
+The good list, round 2, batch B2: the five setups left without a verdict (PREREG, row 318)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## OPENING_HALF_HOUR_AFTERNOON_RIDE_PREREG_20261205
