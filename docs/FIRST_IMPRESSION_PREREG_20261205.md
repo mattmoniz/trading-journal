@@ -96,3 +96,18 @@ only see a large effect and a null there is not a strong null.**
   group means: equal; 400 fades recounted trade by trade with python loops: all equal; day labels shuffled across days 4,000 times: a
   difference this large in 0.43% of shuffles. The confirm code run on the screen years as a separate command reproduces +0.0959.
 - Forwarded to 2022-01..2025-05-16 as registered: T5 only, one-sided, effect >= +0.05.
+
+## 7. RESULT of the confirm years (look 904) and Amendment A1 (the SETUP half of the idea)
+
+**T5 on 2022-01..2025-05-16: NOT SUPPORTED.** DEFENDED days -0.050 (N 2,806) against RUN OVER days -0.012 (N 1,901): difference -0.037
+[90% -0.105, +0.027], the opposite sign to 2016-2021 (+0.096). By half: +0.056, +0.133 (2016-2021), +0.005, -0.081 (2022-2025). The day's
+first impression sorted later level tests through 2021 and has not since. Fade at every first test on 2022-2025: -0.027.
+
+**Amendment A1, written 12:14 ET, before any of its outcomes was read.** The user's sentence was "a setup or a market level". The setup
+half, with the fires and trades already built for row 311 (liquidity pull cash / overnight, tell; own direction, +-0.10 ADR20, 30 minutes):
+- **First impression of a setup:** its first fire of the session WON (target first) or LOST (stop first); no label if neither.
+- **S1 (one counted test):** the own-direction ride of that setup's LATER fires the same session (at least 30 minutes after the first, so
+  its result is known), WON days minus LOST days, the three units combined with weights fixed from their screen-year counts of later fires.
+  Two-sided 0.05 on the years to 2021; survives with p < 0.05, |effect| >= 0.05, same sign in both halves; then one-sided on
+  2022-01..2025-05-16.
+- Described: each unit's two means, and the later fires' own ride on WON days (is anything there to trade).

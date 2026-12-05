@@ -183,7 +183,7 @@ def show(k, r, extra=''):
 def look_once(stage, tests, label, notes):
     os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, f'look_{stage}.txt')
     if not os.path.exists(mk):
-        win = f'2016-09-09..{SCREEN_TO}' if stage == 'screen' else f'{CONFIRM_FROM}..{END}'
+        win = f'2016-09-09..{SCREEN_TO}' if stage.startswith('screen') else f'{CONFIRM_FROM}..{END}'
         lk = dict(family=FAMILY, dataWindow=f'{win} NQ cash session: level first / next tests from 1-min bars, touch second + signature + trade path from every trade (tick store)', kind='EXPLORE', tests=tests, label=label,
                   script='scripts/edge_plan/first_impression.py', prereg=PREREG, claimSlug=CLAIM, ref=f'first_impression_20261205_{stage}1', notes=notes)
         r = subprocess.run(['node', 'scripts/msm/log_look.mjs', json.dumps(lk)], cwd=OV.ROOT, capture_output=True, text=True)
