@@ -215,7 +215,7 @@ forward tests' fill counts in writing: section 2.
   `scratch/fade_short_read_attempt.json` first, then starts `scripts/handoff/sim_forward_read.mjs` once, then raises the pending
   decision `gvfs_forward_read_result` (KEEP, BACK TO SHADOW, or "did not finish"). One attempt, ever: after a result or an
   attempt it never starts the read again, so a crash cannot log a second look.
-- **Not scheduled yet.** Adding its line to the crontab was refused by the session's permission check, so the schedule is the
+- **SCHEDULED 18:10 the same evening** (user: "Can you try the command"; the crontab line below is installed, every 15 minutes). Earlier note, kept for the record: not scheduled yet. Adding its line to the crontab was refused by the session's permission check, so the schedule is the
   user's one command (below). Until then the read is run by hand, in a session, when the count shows READ DUE.
   `( crontab -l; echo "*/15 * * * * cd /home/mmoniz/trading-journal && /usr/bin/node scripts/handoff/fade_short_read_when_due.mjs >> /home/mmoniz/trading-journal/scratch/fade_short_read_when_due.log 2>&1" ) | crontab -`
 - **The weekly review** shows the verdict word once the result file exists (`forwardReadMonitor` in
