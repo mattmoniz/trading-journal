@@ -322,3 +322,29 @@ Reading:
 
 Not covered, as before: the last 18 months (unread), intraday dips beyond the two bounds, the funded stage, the point at which
 the loss limit stops trailing (which would help a little).
+
+## 11. The tight stop and target as a sizing lever: plan (register row 302; written 2026-12-05 00:57 ET, before the run)
+
+**Why.** Sections 9 and 10: at one MNQ the odds depend on how many stops fit inside the loss limit, and one MNQ is the smallest
+size. A tighter stop and target is the only way left to make a stop smaller. Section 7 noted that +-0.10 ADR20 "has the same edge
+per dollar risked" on 2016-2025 (look 863, from the raw trades) and that it was never taken to 2011-2016.
+
+**What is fixed before the run.**
+- The same events and entry as the registered rule (09:59, the opening's side), the same 120 minutes, the same costs and scoring
+  function (`opening_half_hour_vault.rides`). Only the barrier changes: **0.10 x ADR20**, the one tight barrier named in section 7.
+  No other barrier or horizon is tried.
+- History: NQ 2016-09-09..2025-05-16 only. That is the history the rule was found on, and the tight barrier was one of several
+  looked at there. So every number is **in-sample twice over**: a description, not evidence. 2011-2016 is not read.
+- Reported side by side, registered barrier and tight barrier, same history: targets minus stops, dollars a trade, and pass odds
+  at one MNQ on the 50K plan (2,000 USD limit, +3,000 USD) at ADR20 638 and 910, both bands, both methods of section 10, the
+  strict bound, and the coin-flip baseline.
+
+**What it can and cannot decide.** It can show whether the lever is worth asking the user for one look at 2011-2016. It cannot
+show that the tight form has an edge. If the tight form scored the same +0.09 on 2011-2016 (about 599 events), that look would
+confirm it about 3 times in 4; at +0.07 about 1 time in 2.
+
+**Next-step tree.**
+- Tight form passes clearly more often here (10 points or more at ADR20 910, both methods, strict bound included): offer the
+  user one look at 2011-2016 for exactly this form, with the odds above.
+- Otherwise: the lever is dropped; the registered barrier stays the only form.
+- Retire rule: none (a sizing description).
