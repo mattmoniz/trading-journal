@@ -108,3 +108,28 @@ Round 1's engine and form exactly (`good_list.touches` rule: a fresh touch, the 
   balance, from 10:30.
 Not in this batch (named so they are not mistaken for tested): the daily open, the 2-day POC, prior-day IB levels and the prior-day
 session mid.
+
+## 9. Batch C result (look 920, 2026-12-05 13:56) and Amendment A1, written 13:58 ET before 2011-2016 is opened
+
+**Fading lost or was flat in all twelve cells** (targets minus stops of the fade): GVWAP_O -0.012 (n 3,066), GVWAP_C -0.023 (2,955),
+WOPEN_O -0.014 (485), WOPEN_C -0.047 (919), MOPEN_O -0.076 (356), MOPEN_C +0.008 (473), WVWAP_O -0.025 (844), WVWAP_C -0.030 (937),
+MVWAP_O +0.007 (441), MVWAP_C +0.003 (588), ORMID_C -0.025 (5,591), IBMID_C -0.028 (2,144). The live Globex VWAP fade's level, on ten
+years, is a small loser in both sessions; in the cash session its long fades are -0.068 and its short fades +0.026 (described).
+
+**One cell survives on the OTHER side: MOPEN_O.** Fading the month's first print overnight: -0.076 (90% -0.115 to -0.037, two-sided
+p 0.0016, q 0.019 across the twelve; halves -0.091 / -0.066; 9 of 10 years negative; 24 targets / 51 stops, 281 reach neither). So
+the BREAK side (with the move through the monthly open) is the candidate: about 26 USD per MNQ at ADR 637.9, 356 events on 222
+sessions, half of them in a month's first three trade days. Shape: every other form agrees (-0.065 to -0.110; entering 1 or 5 minutes
+later is as good, so it is not the touch bar); none reaches 1.5 times the base dollars, so the base form stands. Recount from the raw
+bars: 356 of 356 events have the level inside the touch bar, the right side and the right window; first-touch brute force 40 of 40.
+Across all 22 cells of round 2 this is the only survivor (0.0016 x 22 = 0.035).
+
+**Amendment A1.** (1) The 2011-2016 look is taken NOW for batches A, B1 and C. Batch B2 (major pivot defended break, stack volume
+break, POC rotation join, failed sweep reversal, failed auction) is not built; when it is, it is its own family and its own look needs
+its own go. (2) ONE test on NQ 2011-02-01..2016-09-08 (round 1's window): MOPEN_O, the break side, the base form (the fade's ride at
+the next bar's open, +-0.25 ADR20, 120 minutes, mean BELOW zero, one-sided 0.05). CONFIRMED = p < 0.05 and the fade's ride at or
+below -0.05 and the break side's dollars today above 0. Negative but short of that = SAME DIRECTION, UNDER THE BAR. Zero or positive =
+NOT SUPPORTED. Described with it: by year, the +-0.10 / 60 form, entry 5 minutes later, 2011-2025 pooled.
+(3) Power: about 230 events, most reach neither barrier (spread about 0.46), SE about 0.030: z 2.5 at the screen's effect, 1.3 at half.
+My odds: about 1 in 3 (round 1's lone survivor, the overnight prior-day high / low break, scored 0.000 on these same years).
+(4) The check on the screen years runs first as a separate command (cv-111) and must return n 356, -0.076.

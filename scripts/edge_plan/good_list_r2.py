@@ -260,6 +260,55 @@ def shape(c):
             r = stat(V.rides(B, E, d, k, hz)); print(f"{c} +-{k} ADR20 / {hz} min, entry {d} min later: n {r['n']} | {r['effect']:+.3f} | halves {r['halves'][0]:+.3f} / {r['halves'][1]:+.3f} | 2023-25 {r['late'][1]:+.3f} | $ at 637.9 {r['usd']['637.9']:+.2f} (side {r['side']:+d})", flush=True)
 
 
+VAULT_FROM, RES_V, CHK_V = '2011-02-01', os.path.join(OUT, 'vault_result.json'), os.path.join(OUT, 'vault_check_ok.json')
+
+
+def code_hash():
+    import hashlib
+    return hashlib.sha256(open(os.path.abspath(__file__), 'rb').read()).hexdigest()
+
+
+def mopen(stage, first=None):
+    """Amendment A1: the monthly-open overnight cell on one window. Returns the base-form rides, their statistics, the break side's one-sided p and two described forms."""
+    B = V.frame('NQ', stage); E = events_c(B); E = E[E.cell == 'MOPEN_O']; E = (E[E.trade_date >= pd.Timestamp(first)] if first else E).sort_values('ns').reset_index(drop=True)
+    Z = V.rides(B, E, 0, K, HZ); r = stat(Z); p_break, _, _ = V.p_one(-Z.ride.to_numpy(float), Z.trade_date.to_numpy()); alt = {'+-0.10 / 60 min': stat(V.rides(B, E, 0, 0.10, 60)), 'entry 5 min later': stat(V.rides(B, E, 5, K, HZ))}
+    return Z, r, float(p_break), alt
+
+
+def mopen_show(Z, r, p_break, alt):
+    ok = bool(p_break < 0.05 and r['effect'] <= -FLOOR and r['side'] < 0 and r['usd']['637.9'] > 0); v = 'CONFIRMED' if ok else 'SAME DIRECTION, UNDER THE BAR' if r['effect'] < 0 else 'NOT SUPPORTED'
+    print(f"MOPEN_O, the fade's ride: n {r['n']} | {r['effect']:+.4f} [90% {r['ci90'][0]:+.3f}, {r['ci90'][1]:+.3f}] | the break side one-sided p {p_break:.4f} | fade targets / stops {r['won']} / {r['lost']} | halves {r['halves'][0]:+.3f} / {r['halves'][1]:+.3f} | "
+          f"break side $ per MNQ at ADR 637.9 {r['usd']['637.9']:+.2f}, at 910 {r['usd']['910.4']:+.2f} -> {v}")
+    print('   by year [n, fade ride]: ' + ' | '.join(f"{y}: {len(g)}, {g.ride.mean():+.3f}" for y, g in Z.groupby(Z.trade_date.dt.year)) + ' | ' + ' | '.join(f"{k}: {a['effect']:+.3f} (n {a['n']})" for k, a in alt.items()), flush=True)
+    return v
+
+
+def check():
+    Z, r, p, alt = mopen('calib'); mopen_show(Z, r, p, alt); ok = bool(r['n'] == 356 and abs(r['effect'] + 0.0758) < 5e-4)
+    print('CHECK on the screen years (already read): n 356 and -0.076 reproduced:', 'PASS' if ok else 'FAIL')
+    if ok:
+        json.dump(dict(hash=code_hash()), open(CHK_V, 'w'))
+    sys.exit(0 if ok else 1)
+
+
+def vault(user_go):
+    if os.path.exists(RES_V):
+        sys.exit('2011-2016 was already opened for this family (' + RES_V + ')')
+    if not user_go:
+        sys.exit("refused: needs --user-go with the user's words")
+    if (json.load(open(CHK_V)) if os.path.exists(CHK_V) else {}).get('hash') != code_hash():
+        sys.exit('refused: run the separate `check` stage on this exact script first (cv-111)')
+    mk = os.path.join(OUT, 'look_vault.txt')
+    if not os.path.exists(mk) or open(mk).read().strip() in ('', 'None'):
+        a, b = V.WINDOWS['vault']; open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow=f'VAULT {a}..{b} NQ 1-min bars (full-history stitched series)', kind='EXPLORE', tests=1,
+                                                                             label='Row 317 Amendment A1: MOPEN_O, the break side of the monthly open overnight, on 2011-02..2016-09-08, one-sided 0.05', script='scripts/edge_plan/good_list_r2.py',
+                                                                             prereg=PREREG, claimSlug=CLAIM, ref=f'{FAMILY}_vault1', notes={'user_go': user_go, 'vault': True}))) + '\n')
+    print('look', open(mk).read().strip(), flush=True)
+    Z, r, p, alt = mopen('vault', VAULT_FROM); v = mopen_show(Z, r, p, alt); Z.to_parquet(os.path.join(OUT, 'vault_MOPEN_O.parquet'))
+    C = pd.read_parquet(os.path.join(OUT, 'rides_MOPEN_O.parquet')); A = pd.concat([Z, C], ignore_index=True); ra = stat(A); print(f"   2011-2025 pooled: n {ra['n']}, fade ride {ra['effect']:+.4f}, targets / stops {ra['won']} / {ra['lost']}, break side $ at 637.9 {ra['usd']['637.9']:+.2f}")
+    json.dump(dict(result=r, p_break=p, verdict=v, user_go=user_go, pooled=ra), open(RES_V, 'w'), indent=1, default=float)
+
+
 def selftest():
     hi, lo = np.array([105.0] * 4 + [112.0] * 11), np.array([100.0] * 15); assert call(hi, lo, 111.0, 105.0, 100.0) == (1, 'OPEN_DRIVE')            # +7 above a 5-point OR, nothing below
     assert call(np.array([108.0] * 15), np.array([96.0] * 15), 102.0, 105.0, 100.0)[1] == 'OPEN_TEST_DRIVE' and call(hi[:4], lo[:4], 1, 105, 100) == (0, None)
@@ -282,4 +331,7 @@ def selftest():
 
 if __name__ == '__main__':
     st = sys.argv[1] if len(sys.argv) > 1 else 'selftest'
+    if st in ('check', 'vault'):
+        check() if st == 'check' else vault(sys.argv[3] if len(sys.argv) > 3 and sys.argv[2] == '--user-go' else '')
+        sys.exit(0)
     selftest() if st == 'selftest' else screen(CELLS_A, 'screenA') if st == 'screenA' else screen(CELLS_B, 'screenB') if st == 'screenB' else screen(CELLS_C, 'screenC') if st == 'screenC' else shape(sys.argv[2])
