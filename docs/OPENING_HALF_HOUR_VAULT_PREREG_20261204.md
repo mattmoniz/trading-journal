@@ -412,3 +412,34 @@ outcomes already read, not a new test of the rule. ES was never the registered t
 **Next-step tree.** One MES passes clearly more often than one MNQ at the current range (10 points or more, both methods, strict
 bound included) -> it is named to the user as the sizing form to consider, and the paper log's ES rows (already logged by row 297's
 design) become the thing to watch. Otherwise -> MNQ stays the only form. Retire rule: none (a sizing description).
+
+### 12.1 RESULT (look 878, 2026-12-05 05:38 ET; written 05:41): one MES is not a better way to pass; it is safer against the strict bound and five times slower
+
+Joined history 2011-2025, 50K plan (2,000 USD limit, +3,000 USD), each instrument at its own range for 2026-12-07 (NQ ADR20 910,
+ES ADR20 158). Each pass cell is the two methods, with the strict bound in brackets.
+
+| | One MNQ | One MES |
+|---|---|---|
+| The rule's score on that market, 2011-2025 | +0.093 (0.057 to 0.129), N 1,525 | +0.059 (0.024 to 0.094), N 1,520 |
+| 2011-2016 alone (out of sample for the rule) | +0.098, one-sided p 0.005 | +0.072, p 0.022 |
+| One stop | 457 USD (4.4 inside the limit) | 201 USD (9.9 inside the limit) |
+| Dollars a trade, costs in | +49 | +11 |
+| Edge as a share of one stop | 0.107 | 0.056 |
+| **Pass, every one-sided opening** | **55-57% (38-42%)** | **57-60% (51-53%)** |
+| Pass, most one-sided tenth | 72-75% (58-59%) | 81-83% (75-78%) |
+| No edge | 25% (19%) | 16% (14%) |
+| Typical time to pass | 28 trades, about 3 months | 134 trades, about 15 months |
+
+At ES's recent median range (ADR20 80, a 104 USD stop) one MES earns about 4 USD a trade and the typical pass takes over four
+years; costs take too large a share of so small a stop.
+
+Reading:
+
+1. The rule's edge on ES is about half its edge on NQ per dollar risked. More stops fit inside the limit with MES, and the two
+   effects cancel: the pass rate is about the same (57-60% against 55-57%).
+2. MES does better only on the strict bound (51-53% against 38-42%), because one bad week cannot end it, and it takes about five
+   times as long.
+3. By the rule set in section 12 (10 points or more on both the plain and the strict figure) this is **not** a clearly better
+   form. MNQ stays the instrument. No further instrument variants.
+
+The one-MNQ figures here equal looks 873 and 874 to the digit, so the same machinery was used.

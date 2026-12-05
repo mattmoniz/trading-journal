@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-362 documents · 819 looks since 2026-10-25 · 1773 claims since 2026-10-25
+362 documents · 820 looks since 2026-10-25 · 1773 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1916,7 +1916,7 @@ The ratio over the opening half hour
 
 ## OPENING_HALF_HOUR_VAULT_PREREG_20261204
 The opening half hour: why it is fast, the tradeable form, and one look at 2010-2016
-- Looks (8): #864 opening_half_hour_20261204 (EXPLORE, 6 tests, 2026-12-04); #865 opening_half_hour_20261204 (EXPLORE, 2 tests, 2026-12-04); #867 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-04); #873 opening_half_hour_20261204 (EXPLORE, 8 tests, 2026-12-05); #874 opening_half_hour_20261204 (EXPLORE, 16 tests, 2026-12-05); #875 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05); #876 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #877 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05)
+- Looks (9): #864 opening_half_hour_20261204 (EXPLORE, 6 tests, 2026-12-04); #865 opening_half_hour_20261204 (EXPLORE, 2 tests, 2026-12-04); #867 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-04); #873 opening_half_hour_20261204 (EXPLORE, 8 tests, 2026-12-05); #874 opening_half_hour_20261204 (EXPLORE, 16 tests, 2026-12-05); #875 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05); #876 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #877 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #878 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## PUSH_SCORECARD_PREREG_20261204
