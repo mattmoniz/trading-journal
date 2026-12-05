@@ -11,6 +11,7 @@ import {
   getBetClass,
   isAmtTellType,
   isOdteOrbType,
+  isOpenHalfHourType,
   isVacuumExpType,
   mmFamily,
   resolveDirection,
@@ -131,6 +132,7 @@ export function isSim1SwitchExempt(setupType) {
     || isOdteOrbType(setupType)
     || isAmtTellType(setupType)
     || isVacuumExpType(setupType)
+    || isOpenHalfHourType(setupType)   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js); judged by its own pre-registered reads
   );
 }
 

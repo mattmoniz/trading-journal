@@ -165,6 +165,7 @@ const MARKET_ENTRY_PREFIXES = [
   'AMT_TELL_',   // 2026-10-28: the tell enters at the NEXT bar's open (market), not at a level -- a resting limit would be a different trade
   'ODTE_ORB_',   // 2026-11-25: 0DTE ORB enters at the NEXT bar's open (market) on completed 1m close beyond OR
   'QUIET_WAKEUP_',   // 2026-12-04: SHADOW-only (isOrderEligible refuses it); market entry at the next bar's open, as the research ride (cv-126)
+  'OPEN_HALF_HOUR_',   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js): market entry in the 09:59 minute, as the tested trade (a position on before 10:00:00)
   'GRIND_UP_',   // 2026-11-30: SHADOW-only (never ordered: isOrderEligible refuses it); listed so fire_sim (extract_fires wants_market_entry) simulates its research entry, the close at T, as a market fill, not a resting limit (cv-126)
 ];
 export function wantsMarketEntry(row) {

@@ -15,6 +15,10 @@ Stages:
   parity --from D --to D [--source ...]       replay over a range (readings only: NO outcome is computed anywhere in this file)
   now [--root NQ] [--save]                    today's decision (meaningful from 09:59:04 New York time on a cash session); --save keeps the
                                               decision and the bars it used under scratch/edge_plan/opening_half_hour_live/ (no database)
+  fire [--root NQ] [--at 'Y-M-D H:M:S'] [--dry]  ONE event row for today into open_half_hour_events (register row 304): loads history, waits for
+                                              09:59:00 + 4 s, decides, writes the row (every state, NO TRADE included). Started by
+                                              server/services/openHalfHourOrders.js at 09:58:30; that service, not this file, decides about orders.
+                                              --at replays a stored session's clock, --dry prints the row without writing it.
   check D [--root NQ]                         a saved live decision for D against that night's bars and the nightly rule (were all the 09:58
                                               trades in the file at 09:59:04? did the decision hold?)
 Usage: scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_live.py <stage> ..."""
@@ -200,7 +204,19 @@ def parity(root, a, b, source='store'):
 
 
 # ---------------------------------------------------------------- now
-def now(root='NQ', at=None, save=False):
+def prepare(root, d):
+    """Everything that does not need today's bars: the history frame and today's contract. A dict with H / last / front, or a NO TRADE state."""
+    import t5a_live as L   # first: it puts scripts/msm (store, sidecar) on the path
+    H = history(root, d); prev = L.prev_trading_day(d); last = None if H is None else str(pd.Timestamp(H.trade_date.max()).date())
+    if last is None or last < prev:
+        return {'state': 'STALE_HISTORY', 'action': 'NO TRADE', 'why': f'the nightly bars end {last}; the previous trading day is {prev}'}
+    front, cal_last, _ = front_today(root, d)
+    if front is None or str(cal_last.date()) < prev:
+        return {'state': 'STALE_HISTORY', 'action': 'NO TRADE', 'why': f'the roll calendar ends {cal_last}; the previous trading day is {prev}'}
+    return {'H': H, 'last': last, 'front': front}
+
+
+def now(root='NQ', at=None, save=False, prep=None, cross_check=True):
     import t5a_live as L   # first: it puts scripts/msm (store, sidecar) on the path
     import store
     t = at or datetime.datetime.now(store.ET); d = (t + datetime.timedelta(hours=6)).date().isoformat(); out = dict(root=root, trade_date=d, asked_at=t.strftime('%Y-%m-%d %H:%M:%S %Z'))
@@ -208,12 +224,10 @@ def now(root='NQ', at=None, save=False):
         return {**out, 'state': 'NO_SESSION_TODAY', 'action': 'NO TRADE'}
     if (t - datetime.timedelta(seconds=SETTLE_S)).strftime('%H:%M:%S') < DECISION or t.date().isoformat() != d:
         return {**out, 'state': 'NOT_YET', 'action': 'NO TRADE', 'why': f'the reading exists from {DECISION} + {SETTLE_S} s New York time'}
-    H = history(root, d); prev = L.prev_trading_day(d); last = None if H is None else str(pd.Timestamp(H.trade_date.max()).date())
-    if last is None or last < prev:
-        return {**out, 'state': 'STALE_HISTORY', 'action': 'NO TRADE', 'why': f'the nightly bars end {last}; the previous trading day is {prev}'}
-    front, cal_last, _ = front_today(root, d)
-    if front is None or str(cal_last.date()) < prev:
-        return {**out, 'state': 'STALE_HISTORY', 'action': 'NO TRADE', 'why': f'the roll calendar ends {cal_last}; the previous trading day is {prev}'}
+    prep = prep or prepare(root, d)
+    if 'state' in prep:
+        return {**out, **prep}
+    H, last, front = prep['H'], prep['last'], prep['front']
     raw, path = scid_day(root, d, front, et_ns(d, DECISION))
     if not len(raw):
         return {**out, 'state': 'NO_TICKS', 'action': 'NO TRADE', 'why': f'no live bars for {front} ({path})'}
@@ -221,12 +235,70 @@ def now(root='NQ', at=None, save=False):
     if save:
         os.makedirs(SAVE, exist_ok=True); used.to_parquet(os.path.join(SAVE, f'live_{root}_{d}_bars.parquet')); dec['saved'] = os.path.join(SAVE, f'live_{root}_{d}.json')
         json.dump(dec, open(dec['saved'], 'w'), indent=1, default=str)
-    try:
-        dec['contract_app'] = L.contract_now_ro(d, root)          # cross-check only: the app's own front-contract lookup
-    except Exception as e:                                         # the database being away must not stop a read-only reader
-        dec['contract_app'] = f'unavailable ({type(e).__name__})'
+    if cross_check:
+        try:
+            dec['contract_app'] = L.contract_now_ro(d, root)      # cross-check only: the app's own front-contract lookup
+        except Exception as e:                                     # the database being away must not stop a read-only reader
+            dec['contract_app'] = f'unavailable ({type(e).__name__})'
     return dec
 
+
+# ---------------------------------------------------------------- fire: one event row a session (register row 304)
+EVENT_COLS = ('root', 'trade_date', 'fired_at', 'expires_at', 'state', 'action', 'dir', 'pctl', 'er', 'is_outer', 'adr20', 'barrier_pts', 'px_ref', 'stop_px', 'target_px', 'contract', 'rule_sha', 'why', 'detected_at')
+MAX_WAIT_S = 180                                                          # started more than 3 minutes before 09:59:04 = not this run's job
+
+
+def event_row(dec, d, detected_at):
+    """The open_half_hour_events row for a decision dict (decision columns only; never an outcome). Levels only for a LONG / SHORT action."""
+    ev = dec.get('state') == 'OK' and dec.get('action') in ('LONG', 'SHORT'); lv = dec.get('levels_from_ref_close') or {}; f = lambda k: None if dec.get(k) is None else float(dec[k])   # noqa: E731
+    return dict(root=dec.get('root'), trade_date=str(pd.Timestamp(d).date()), fired_at=f'{pd.Timestamp(d).date()} {DECISION}', expires_at=f'{pd.Timestamp(d).date()} {EXIT_BY}',
+                state=str(dec.get('state'))[:20], action=dec.get('action') if ev else 'NO TRADE', dir=int(dec['side']) if ev else None, pctl=f('p'), er=f('er'),
+                is_outer=None if dec.get('outer') is None else bool(dec['outer']), adr20=f('adr'), barrier_pts=f('barrier_pts'), px_ref=f('ref_close'),
+                stop_px=float(lv['stop']) if ev else None, target_px=float(lv['target']) if ev else None, contract=dec.get('contract') or dec.get('contract_roll_rule'),
+                rule_sha=dec.get('rule_sha'), why=(str(dec['why'])[:300] if dec.get('why') else None), detected_at=detected_at)
+
+
+def write_event(row, conn, table='open_half_hour_events'):
+    """INSERT one event row; a second row for the same root and session is refused by the table (returns 0)."""
+    with conn.cursor() as cur:
+        cur.execute(f"INSERT INTO {table} ({', '.join(EVENT_COLS)}) VALUES ({', '.join(['%s'] * len(EVENT_COLS))}) ON CONFLICT (root, trade_date) DO NOTHING", [row[c] for c in EVENT_COLS])
+        n = cur.rowcount
+    conn.commit()
+    return n
+
+
+def fire(root='NQ', at=None, dry=False):
+    """One session's event. Never raises: any failure becomes a NO TRADE row with state ERROR, so the order service sees a row either way."""
+    import time
+    import t5a_live as L  # noqa: F401   first: it puts scripts/msm (store, sidecar) on the path
+    import store
+    t0 = at or datetime.datetime.now(store.ET); d = (t0 + datetime.timedelta(hours=6)).date().isoformat(); timing = {}
+    try:
+        if not store.trading_days(d, d):
+            dec = dict(root=root, trade_date=d, state='NO_SESSION_TODAY', action='NO TRADE')
+        else:
+            a = time.time(); prep = prepare(root, d); timing['prepare_s'] = round(time.time() - a, 2); wait = 0.0
+            if at is None:
+                go = datetime.datetime.fromisoformat(f'{d}T{DECISION}').replace(tzinfo=store.ET) + datetime.timedelta(seconds=SETTLE_S)
+                wait = (go - datetime.datetime.now(store.ET)).total_seconds()
+            if wait > MAX_WAIT_S:
+                dec = dict(root=root, trade_date=d, state='NOT_YET', action='NO TRADE', why=f'started {wait:.0f} s before the decision time (more than {MAX_WAIT_S} s)')
+            else:
+                if wait > 0:
+                    time.sleep(wait)
+                a = time.time(); dec = now(root, at=at, save=not dry, prep=prep, cross_check=False); timing['decide_s'] = round(time.time() - a, 2); timing['waited_s'] = round(max(wait, 0.0), 1)
+    except Exception as e:                                                # noqa: BLE001   fail closed, on the record
+        dec = dict(root=root, trade_date=d, state='ERROR', action='NO TRADE', why=repr(e)[:300])
+    dec.setdefault('root', root); row = event_row(dec, d, datetime.datetime.now(store.ET).replace(tzinfo=None, microsecond=0)); row['timing'] = timing
+    if not dry:
+        sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+        from ml_meta_labeling.db import get_connection
+        conn = get_connection()
+        try:
+            row['written'] = write_event(row, conn)
+        finally:
+            conn.close()
+    return row
 
 def check(root, d):
     """A saved live decision for d (now --save) against that night's bars and the nightly rule. Readings only."""
@@ -277,11 +349,28 @@ def selftest():
     sat, early = now('NQ', at=datetime.datetime(2026, 12, 5, 10, 5, tzinfo=__import__('zoneinfo').ZoneInfo(ET))), now('NQ', at=datetime.datetime(2026, 12, 7, 9, 58, 59, tzinfo=__import__('zoneinfo').ZoneInfo(ET)))
     assert sat['state'] == 'NO_SESSION_TODAY' and early['state'] == 'NOT_YET' and sat['action'] == early['action'] == 'NO TRADE', (sat, early)
     print('S4 gates: a Saturday -> NO_SESSION_TODAY; a session morning before 09:59:04 -> NOT_YET; both say NO TRADE')
-    print('selftest: 4/4 pass')
+    when = datetime.datetime(2026, 12, 7, 9, 59, 5); r1 = event_row(ev, ev['trade_date'], when); r0 = event_row(a if not a['event'] else {**a, 'event': False, 'action': 'NO TRADE'}, day, when); r9 = event_row(dict(root='NQ', state='ERROR', action='NO TRADE', why='x' * 500), day, when)
+    assert r1['action'] in ('LONG', 'SHORT') and r1['dir'] == ev['side'] and r1['stop_px'] == ev['levels_from_ref_close']['stop'] and r1['target_px'] == ev['levels_from_ref_close']['target'] and r1['fired_at'].endswith('09:59:00') and r1['expires_at'].endswith('11:59:00')
+    assert r0['action'] == 'NO TRADE' and r0['dir'] is None and r0['stop_px'] is None and r0['pctl'] is not None and r9['state'] == 'ERROR' and r9['action'] == 'NO TRADE' and len(r9['why']) == 300 and r9['pctl'] is None
+    sys.path.insert(0, os.path.join(ROOT, 'scripts'))
+    from ml_meta_labeling.db import get_connection
+    conn = get_connection()
+    try:
+        with conn.cursor() as cur:
+            cur.execute('CREATE TEMP TABLE ohh_selftest (LIKE open_half_hour_events INCLUDING ALL) ON COMMIT DROP')
+            cur.execute(f"INSERT INTO ohh_selftest ({', '.join(EVENT_COLS)}) VALUES ({', '.join(['%s'] * len(EVENT_COLS))}) ON CONFLICT (root, trade_date) DO NOTHING", [r1[c] for c in EVENT_COLS]); n1 = cur.rowcount
+            cur.execute(f"INSERT INTO ohh_selftest ({', '.join(EVENT_COLS)}) VALUES ({', '.join(['%s'] * len(EVENT_COLS))}) ON CONFLICT (root, trade_date) DO NOTHING", [r1[c] for c in EVENT_COLS]); n2 = cur.rowcount
+            cur.execute('SELECT action, dir, stop_px, link_status FROM ohh_selftest'); got = cur.fetchall()
+        conn.rollback()
+    finally:
+        conn.close()
+    assert (n1, n2) == (1, 0) and len(got) == 1 and got[0][0] == r1['action'] and got[0][1] == r1['dir'] and abs(got[0][2] - r1['stop_px']) < 1e-9 and got[0][3] is None, (n1, n2, got)
+    print('S5 the event row: levels only for LONG / SHORT, NO TRADE and ERROR rows carry none; a second row for the same session is refused by the table (temp copy, rolled back)')
+    print('selftest: 5/5 pass')
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'replay', 'parity', 'now', 'check']); ap.add_argument('day', nargs='?'); ap.add_argument('--save', action='store_true')
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'replay', 'parity', 'now', 'check', 'fire']); ap.add_argument('day', nargs='?'); ap.add_argument('--save', action='store_true'); ap.add_argument('--at'); ap.add_argument('--dry', action='store_true')
     ap.add_argument('--root', default='NQ'); ap.add_argument('--source', default='store', choices=['store', 'scid']); ap.add_argument('--from', dest='a'); ap.add_argument('--to', dest='b')
     a = ap.parse_args()
     if a.stage == 'selftest':
@@ -295,6 +384,10 @@ def main():
         return None
     if a.stage == 'check':
         return print(json.dumps(check(a.root, a.day), indent=1, default=str))
+    if a.stage == 'fire':
+        from zoneinfo import ZoneInfo
+        at = datetime.datetime.fromisoformat(a.at).replace(tzinfo=ZoneInfo(ET)) if a.at else None
+        return print(json.dumps(fire(a.root, at=at, dry=a.dry or bool(a.at)), default=str))      # a replayed clock never writes the live table
     print(json.dumps(now(a.root, save=a.save), indent=1, default=str))
 
 

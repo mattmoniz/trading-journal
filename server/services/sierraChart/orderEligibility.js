@@ -38,7 +38,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isGrindUpType, isQuietWakeupType } from '../../config/setupTypes.js';
+import { isAmtTellSimExempt, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -76,6 +76,12 @@ export async function isOrderEligible(setupType, setupId) {
   // QUIET_WAKEUP_ (2026-12-04): SHADOW-only forward log (server/services/quietWakeupShadow.js); refused explicitly and first (cv-131).
   if (isQuietWakeupType(setupType)) {
     return { eligible: false, reason: `${setupType} is SHADOW-only forward log (quietWakeupShadow.js); never an order` };
+  }
+
+  // OPEN_HALF_HOUR_ (2026-12-05): a Sim1-only forward test (server/services/openHalfHourOrders.js). Refused explicitly off a simulated profile: a type with no SETUP_STATUS row is
+  // not in the roster's blocked set, so without this line it would pass the gates below by accident (cv-076 item 5).
+  if (isOpenHalfHourType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is a Sim1-only forward test (openHalfHourOrders.js); refused off a simulated profile` };
   }
 
   if (!killSwitch.isArmed()) {

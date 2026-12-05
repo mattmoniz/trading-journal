@@ -1223,6 +1223,51 @@ await scenario('J89 4: A30 / ODTE_ORB / AMT_TELL / VACUUM_EXP untouched by switc
   });
 });
 
+await scenario('OPEN_HALF_HOUR (2026-12-05, register row 304): Sim1 only. On a simulated profile the REAL order gate lets the ACTIVE row through with the roster EMPTY and every unit BENCHED: market entry + exactly one stop; a resolved row (target / 11:59 timeout) is flattened, no stop left, slot free. Off a simulated profile: no order', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  ctx.fake.lastPrice = 27500;
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'BENCHED', rule: 'W5 C5 U7' }];
+  const sweep = (now) => sweepMod.sweepEntries(ctx.fake, {                       // isOrderEligibleFn is NOT injected: the real gate decides
+    evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+    eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+    entryFeedGateFn: async () => ({ ok: true }),
+    checkEntryGatesFn: async () => ({ blocked: false }),
+    evaluateEntryDriftGuardFn: async () => ({ action: 'SKIP', reason: 'the drift guard must not apply to this type', r: 9, cut: 1 }),
+    now,
+  });
+  const fresh = async () => { await resetHarnessTables(query); ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.position = 0; };
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    for (const [type, stop, t1, side, resolution, method] of [['OPEN_HALF_HOUR_LONG', 27254.25, 27745.75, 'SELL', 'TARGET_HIT', 'PRICE_CLEAN'], ['OPEN_HALF_HOUR_SHORT', 27745.75, 27254.25, 'BUY', 'TIME_EXPIRED', 'TIMEOUT_EXIT']]) {
+      await fresh();
+      const id = await seedSwitchSetup({ setupType: type, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: stop, entryLevel: 27500, t1Level: t1, firedAt: '2026-11-25 09:59:00' });
+      await sweep(now); await ctx.settle();
+      assert.deepEqual((await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0], { origin_status: 'ACTIVE', status: 'ACTIVE', suppression_reason: null }, `${type} untouched by the switch`);
+      const ent = (await query(`SELECT order_type, status, side, quantity FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [id])).rows;
+      assert.equal(ent.length, 1, `${type} placed ONE entry`); assert.equal(ent[0].status, 'FILLED'); assert.equal(Number(ent[0].quantity), 1); assert.equal(ent[0].side, side === 'SELL' ? 'BUY' : 'SELL');
+      assert.match(String(ent[0].order_type), /MARKET|^1$/, `${type} enters at market, not at a resting limit (got ${ent[0].order_type})`);
+      const stops = await rows(id, 'STOP');
+      assert.equal(stops.length, 1, `${type} exactly one stop`); assert.equal(stops[0].side, side); assert.equal(stops[0].price1, stop); assert.equal(stops[0].quantity, 1);
+      inv(ctx.fake);
+      await query(`UPDATE active_setups SET status='RESOLVED', resolution=$2, resolution_method=$3, resolved_at=now() WHERE id=$1`, [id, resolution, method]);   // as resolveSetups.js does on the target touch / at 11:59
+      await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+      assert.equal(ctx.fake.position, 0, `${type} flat after ${resolution}`); assert.equal(ctx.fake.workingStops().length, 0, 'no stop left resting');
+      assert.equal((await rows(id, 'EXIT'))[0].status, 'FILLED'); assert.equal((await rows(id, 'ENTRY'))[0].position_open, false);
+      await sweepMod.sweepExits(ctx.fake); await ctx.settle();
+      assert.equal((await rows(id, 'EXIT')).length, 1, 'no second exit on the next poll');
+      inv(ctx.fake);
+    }
+  });
+  await withSwitchHarness({ sim1: false, decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    await fresh();
+    const id = await seedSwitchSetup({ setupType: 'OPEN_HALF_HOUR_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 27254.25, entryLevel: 27500, t1Level: 27745.75, firedAt: '2026-11-25 09:59:00' });
+    await sweep(now); await ctx.settle();
+    assert.equal((await rows(id, 'ENTRY')).length, 0, 'off a simulated profile the order gate refuses it');
+    assert.equal(ctx.fake.sent.length, 0); assert.equal(ctx.fake.position, 0);
+    assert.ok((await gates('SIERRA_ENTRY_SKIP')).some((g) => /Sim1-only forward test/.test(g.gate_reason)), 'the refusal is on record with its reason');
+    inv(ctx.fake);
+  });
+});
+
 await scenario('J89 5: evaluator profile (DTC_AUTO_REARM_SAFE unset) -> no promotion at all', async (ctx) => {
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];

@@ -7290,6 +7290,57 @@ ALTER SEQUENCE public.morning_briefs_id_seq OWNED BY public.morning_briefs.id;
 
 
 --
+-- Name: open_half_hour_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.open_half_hour_events (
+    id integer NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    expires_at timestamp without time zone NOT NULL,
+    state character varying(20) NOT NULL,
+    action character varying(10) NOT NULL,
+    dir smallint,
+    pctl double precision,
+    er double precision,
+    is_outer boolean,
+    adr20 double precision,
+    barrier_pts double precision,
+    px_ref double precision,
+    stop_px double precision,
+    target_px double precision,
+    contract character varying(12),
+    rule_sha character varying(16),
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: open_half_hour_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.open_half_hour_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: open_half_hour_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.open_half_hour_events_id_seq OWNED BY public.open_half_hour_events.id;
+
+
+--
 -- Name: open_half_hour_forward; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13237,6 +13288,13 @@ ALTER TABLE ONLY public.morning_briefs ALTER COLUMN id SET DEFAULT nextval('publ
 
 
 --
+-- Name: open_half_hour_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_half_hour_events ALTER COLUMN id SET DEFAULT nextval('public.open_half_hour_events_id_seq'::regclass);
+
+
+--
 -- Name: order_placements id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -14349,6 +14407,22 @@ ALTER TABLE ONLY public.morning_briefs
 
 ALTER TABLE ONLY public.morning_briefs
     ADD CONSTRAINT morning_briefs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: open_half_hour_events open_half_hour_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_half_hour_events
+    ADD CONSTRAINT open_half_hour_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: open_half_hour_events open_half_hour_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.open_half_hour_events
+    ADD CONSTRAINT open_half_hour_events_root_trade_date_key UNIQUE (root, trade_date);
 
 
 --

@@ -7,6 +7,7 @@ import { getMarketStatus } from './marketCalendar.js';
 import { query } from '../db.js';
 import { getGrindUpShadowStatus } from './grindUpShadow.js';
 import { getQuietWakeupShadowStatus } from './quietWakeupShadow.js';
+import { getOpenHalfHourOrdersStatus } from './openHalfHourOrders.js';
 
 const ROOT = process.cwd();
 const ET = 'America/New_York';
@@ -126,6 +127,20 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         : stuckQ > 0 ? { state: 'WARN', detail: `${stuckQ} event(s) not turned into SHADOW rows after 60 s` }
         : qs.lastError ? { state: 'WARN', detail: `last run failed: ${String(qs.lastError).slice(0, 80)}` }
         : { state: 'OK', detail: `runs ${qs.runs}, linked ${qs.linked}, skipped ${qs.skipped}` }) });
+  }
+  if (rootDir === ROOT) {   // 2026-12-05: OPEN_HALF_HOUR_ (register row 304): every event the reader writes must be handled within a minute, and a self-pause or a reader failure must be visible
+    let stuckH = null, todayH = null;
+    try {
+      stuckH = (await query(`SELECT count(*)::int AS n FROM open_half_hour_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+      todayH = (await query(`SELECT action, link_status FROM open_half_hour_events WHERE root = 'NQ' AND trade_date = CURRENT_DATE LIMIT 1`)).rows[0] ?? null;
+    } catch { stuckH = null; }
+    const hs = getOpenHalfHourOrdersStatus();
+    items.push({ key: 'openHalfHour', name: 'Opening half hour on Sim1 (09:59 rule)', fix: 'server log [openHalfHourOrders]; restarts with the server',
+      ...(stuckH == null ? { state: 'WARN', detail: 'cannot read open_half_hour_events' }
+        : stuckH > 0 ? { state: 'WARN', detail: `${stuckH} event(s) not handled after 60 s` }
+        : hs.problem ? { state: 'WARN', detail: String(hs.problem).slice(0, 100) }
+        : (hs.reader?.lastExit && hs.reader.lastExit !== 'code 0') ? { state: 'WARN', detail: `the 09:59 reader ended with ${String(hs.reader.lastExit).slice(0, 60)}` }
+        : { state: 'OK', detail: todayH ? `today: ${todayH.action} (${todayH.link_status ?? 'pending'})` : `no event today yet; ordered ${hs.linked}, skipped ${hs.skipped}` }) });
   }
   const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
   if (useCache) cache = { at: Date.now(), value };

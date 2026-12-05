@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-362 documents · 820 looks since 2026-10-25 · 1773 claims since 2026-10-25
+363 documents · 821 looks since 2026-10-25 · 1773 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1916,7 +1916,7 @@ The ratio over the opening half hour
 
 ## OPENING_HALF_HOUR_VAULT_PREREG_20261204
 The opening half hour: why it is fast, the tradeable form, and one look at 2010-2016
-- Looks (9): #864 opening_half_hour_20261204 (EXPLORE, 6 tests, 2026-12-04); #865 opening_half_hour_20261204 (EXPLORE, 2 tests, 2026-12-04); #867 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-04); #873 opening_half_hour_20261204 (EXPLORE, 8 tests, 2026-12-05); #874 opening_half_hour_20261204 (EXPLORE, 16 tests, 2026-12-05); #875 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05); #876 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #877 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #878 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05)
+- Looks (10): #864 opening_half_hour_20261204 (EXPLORE, 6 tests, 2026-12-04); #865 opening_half_hour_20261204 (EXPLORE, 2 tests, 2026-12-04); #867 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-04); #873 opening_half_hour_20261204 (EXPLORE, 8 tests, 2026-12-05); #874 opening_half_hour_20261204 (EXPLORE, 16 tests, 2026-12-05); #875 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05); #876 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #877 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #878 opening_half_hour_20261204 (EXPLORE, 4 tests, 2026-12-05); #879 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## PUSH_SCORECARD_PREREG_20261204
@@ -1968,6 +1968,11 @@ Seeing the break coming: fake-history calibration, the information limit, stilln
 ## OPENING_HALF_HOUR_AFTERNOON_RIDE_PREREG_20261205
 The afternoon after a one-sided opening half hour, with a stop and a target
 - Looks (2): #871 opening_half_hour_20261204 (EXPLORE, 1 tests, 2026-12-05); #872 opening_half_hour_20261204 (EXPLORE, 0 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## OPENING_HALF_HOUR_SIM1_DESIGN_20261205
+The opening half hour on Sim1: design of the order path
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
