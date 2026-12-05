@@ -88,3 +88,18 @@ SHADOW fade is not promoted, a native ACTIVE fade becomes SHADOW `GUARD_FADE_LOG
 suite 6 of 6 with the gate off; step-down suite 9 of 9. Invariants: the same 136 standing data-state items with and without the edit.
 The diff was re-read line by line before the commit. After the restart: one server process, no KILL in the journal, the boot
 self-test, then the real refusal export and a B0 rebuild that must equal the replay's "after" book (+1,796 USD on 398 trades).
+
+## 7. Live since the 2026-12-05 14:18:26 restart (commit bc3b91b1)
+
+- Flat before the restart by the database: no ACTIVE row, no working order, every order of 12-04 filled or cancelled. The reconciliation
+  call could not run: Sierra's order link had been down since 11:32:00 (a logoff from Sierra, then connect timeouts on port 11199),
+  hours before and unrelated to this change. With the link down nothing could be in flight.
+- After the restart: one `node server/index.js`, no KILL or exception in the journal, boot self-test PASSED (6 checks), the detection
+  endpoint answers. The order switch reads DISARMED (the fail-closed default after any restart); it re-arms itself when the Sierra link
+  reconnects and reconciles clean. Nobody re-armed it by hand.
+- The paper champion follows: after `export_sim1_refusals.mjs` (265 of 310 types refused, 208 of them for this gate) a rebuilt B0 is
+  +1,796.30 USD on 398 trades, deepest dip -3,731, first 2,000 breach 2026-08-19: EQUAL to the replay's "after" book; it takes 0
+  fade fires.
+- To watch: the count of `GUARD_FADE_LOG_ONLY` rows is the number of trades the gate removes (expected about two a session);
+  `scripts/fire_sim/fade_log_only_replay.py run` re-measures the before / after at any time. Retire rule: if a later ten-year or
+  forward result shows a fade family with an edge, that family leaves the gate by name, not the whole gate.
