@@ -203,3 +203,29 @@ blind stream). 132 resolved real rows on 57 days, 2026-07..2026-12-04, all in ca
 
 **Reading:** no edge shown on its own record. Every interval spans zero and the total hangs on a handful of days. Nothing here
 argues for the several-hour level-table rebuild; the setup keeps logging and the question is left to its own count.
+
+## 11. Amendment B2: corrections after an independent review (written 2026-12-05 16:09 ET, before any corrected number is read)
+
+An Opus review-only pass of this batch's code (user: "use opus with its strengths") found nothing that fakes the results (no
+lookahead, signs and costs right) and three places where a counted cell was not what live fires. Each claim was checked here
+before acting on it.
+
+1. **The failed auction can only fire live from 11:00.** Its events (weekly open lost / reclaimed, prior-week high / low tested /
+   broken) are written by `scanAndSaveSetupEvents`, which `server/index.js` runs only once the hour is 11 or later; the test
+   fired from 09:35 (368 of FA_GLINE's 605 fires, 52 of 54 and 26 of 30 for the prior-week cells, were before 11:00).
+   **Corrected cell FA_GLINE_11** (and the two described cells): the same flags built from 09:35, the chain evaluated only at
+   bars that start at or after 11:00.
+2. **Live keeps one open row per calendar date and setup type** (unique index `idx_as_unique_setup`), so a second same-direction
+   pivot break on a date is dropped while the first is still open; 483 of the 1,396 fires were second-or-later on their date.
+   **Corrected:** a fire is kept only if no earlier same-direction fire of its calendar date is still open under the live exit.
+3. **A live roll-week bug.** `getNqRollWeekDates` returns no dates for a contract month that starts on a Friday (2017-09, 2017-12,
+   2018-06, 2019-03, 2023-09, 2023-12, 2024-03; next 2028-09), so in those quarters a pivot priced in the old contract is still
+   tested against the new contract's prices; 326 fires sit in those spans. **Corrected:** a pivot's machine dies at the first bar
+   of a different contract (everything else stays the live functions). The bug itself is logged for the live detectors.
+4. **The far control** is printed separately for the sessions before (-15..-6) and after (+6..+15), because the sessions before a
+   break may lean against it by construction.
+
+**Counted (BH q 0.10 over the two, the survivor rule of section 1 unchanged): MPDB_C** (corrections 2 and 3) **and FA_GLINE_11.**
+The first-pass figures of section 6 stay on record; where they differ, these replace them for the verdict. A corrected survivor
+goes to the 2011-2016 look by the plan (after a separate check). The audit of section 8 is repeated on the corrected fires.
+Its own EXPLORE look (a second read of the screen years).
