@@ -223,3 +223,39 @@ Reading:
 
 Not covered: the last 18 months (unread), intraday dips (the two bounds bracket them), the funded stage after a pass (its rules are
 not known here), and whether a position may be held through a 10:00 report.
+
+## 9. Pass odds by the size of the daily range (look 873, 2026-12-05 00:48 ET; written 00:50; descriptive, no new rule): section 8's "today's size" was the six-month median, and the range is now wider
+
+Runner `scripts/edge_plan/opening_half_hour_prop_adr.py`; output `scratch/edge_plan/opening_half_hour_vault/prop_pass_odds_by_adr.json`.
+
+**Correction to section 8 and to every "today's size" dollar figure in this file.** Those used ADR20 = 637.9 points, the median of
+2026-06-15..2026-12-03. That is not the current value. November had daily ranges of 1,000 to 2,100 points, and the rule's own ADR20
+(the mean of the prior 20 full-session ranges) was 917 points on 2026-12-04 and will be about 910 on 2026-12-07 (monthly medians:
+September 390, October 480, November 818). So on 2026-12-07 a stop on 1 MNQ is about **457 USD, not 321 USD**. Found while
+checking the live reader (register row 301).
+
+The evaluation's limit and target are fixed in dollars, so what matters is how many stops fit inside them. Same trades, method and
+functions as section 8 (joined history 2011-2025, 1 MNQ, 20,000 block-bootstrap paths; "strict" = entering a trade with less room
+than one stop counts as the end); only the points-per-ADR20 conversion changes:
+
+| ADR20 (points) | Stop on 1 MNQ | Stops inside the 2,000 USD limit | Every one-sided opening: pass (strict) | Most one-sided tenth: pass (strict) | No edge (strict) | Typical time to pass |
+|---|---|---|---|---|---|---|
+| 390 (September 2026's median) | 197 USD | 10.2 | 80% (74%) | 98% (96%) | 19% (17%) | 109 trades, about 12 months (the tenth: 83 trades, 17 months) |
+| 638 (the six-month median, section 8) | 321 USD | 6.2 | 65% (55%) | 88% (76%) | 23% (19%) | 49 trades, about 5.5 months (the tenth: 9 months) |
+| **910 (the rule's value for 2026-12-07)** | **457 USD** | **4.4** | **57% (38%)** | **75% (59%)** | **25% (19%)** | **28 trades, about 3 months (the tenth: 5.4 months)** |
+| 1,069 (late November's peak) | 536 USD | 3.7 | 50% (35%) | 69% (50%) | 26% (18%) | 21 trades, about 2.4 months (the tenth: 4.2 months) |
+
+Dollars a trade scale with the range (+20 / +34 / +49 / +58 USD for every one-sided opening). The pass odds go the other way.
+
+Reading:
+
+1. One MNQ is the smallest size there is, and at the current range it is large against a 2,000 USD limit: about 4 stops fit.
+   The edge needs many trades to show, and 4 stops of room does not give it many. At the current range the confirmed rule passes
+   about 57% of the time (strict bound 38%) against about 25% (19%) with no edge.
+2. In a quiet month the same rule passes about 80% (74%). The odds section 8 gave (about 55% to 65%) sit at the six-month median.
+3. So when an evaluation is started matters about as much as which band is traded. Three levers, none tested as a rule: wait
+   until a stop is a smaller share of the limit; a plan with a larger limit (if its target scales with it); a tighter stop and
+   target (+-0.10 ADR20 had the same edge per dollar risked on 2016-2025 and was not taken to 2011-2016).
+4. The strict bound matters more as the range grows: at 4.4 stops inside the limit, one bad week ends it.
+
+Not covered, as in section 8: the last 18 months (unread), intraday dips beyond the two bounds, the funded stage.

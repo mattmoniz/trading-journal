@@ -205,3 +205,5 @@ Largest move from 09:59 to 16:00: 0.40 ADR20 its way (about 257 points today), 0
 
 **Next (section 6, nothing SHOWN):** the edge is the morning trade. No further variants on this window; no evening rule from this
 signal. The registered rule (row 296) is unaffected. The 2011-2016 history was not read for these outcomes and is not needed.
+
+**Correction, 2026-12-05 00:50 ET (look 873):** every "points today" figure in this section converts at ADR20 = 638 points, the median of 2026-06-15..2026-12-03. The rule's own ADR20 for 2026-12-07 is about 910 points, so at the current range multiply those points by about 1.43 (two hours +31, afternoon +9 with an interval of about -11 to +29, evening +3, held to the close +40). The ADR20 figures and every verdict are unaffected.
