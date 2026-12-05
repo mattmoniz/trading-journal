@@ -144,3 +144,31 @@ Status: H240 / HSES Globex PASS and RIDE RTH LEAD, all on explore data only. Per
 sealed-year look for this family (about 20 one-sided overnight breaks and 36 RTH rides a year: it can contradict, it can hardly
 confirm) and a live SHADOW log of both readings from the tick feed, judged forward. H RTH, HSES RTH and RIDE Globex: parked.
 
+
+## 8. Amendment A1 (2026-12-04 20:26 ET; FROZEN at the commit that adds this section, before the re-read): the read time moves from 15 to 30 minutes before the trigger bar
+
+- **What was wrong.** A break (row 284's trigger) is the FIRST bar whose 15-minute move is extreme. If the minutes just before that
+  15-minute window had gone the same way as the burst, the rule would have fired earlier. So, by construction, the minutes just before
+  the window lean AGAINST the burst. Section 3 read the build-up at the start of that window (t-15), so every reading contained those
+  minutes and was pulled toward the wrong side. This is a property of the measurement, not of the market.
+- **How it was found.** On synthetic data with no signal in it, while building row 294's selftest: there the side of a four-hour
+  reading and the direction of the next burst must be unrelated, and they were not. 24 no-signal seeds of trade-level noise
+  (`ratio_stack.rsynth`): this file's one-sided total "matched" 45.6% of breaks (N 1,308) read at t-15, 50.9% (N 1,300) read at t-30,
+  50.2% (N 1,206) at t-45. On this file's own generator (`csynth`, GARCH noise with flow only loosely tied to price, 24 seeds): 48.8% of
+  one-sided / 48.1% of all breaks (N 813 / 2,421) at t-15, 50.1% / 50.3% at t-30. Section 6's S3 had shown 47.2% on six seeds and was
+  read as noise. No market outcome was read to find or to size this.
+- **Why 30 minutes fixes it.** The selection only involves 15-minute windows that overlap the burst's own window, that is returns after
+  t-30. A reading that ends at the close of the bar 30 minutes before the trigger bar contains none of them.
+- **Direction of the error: against the hypothesis.** Section 7's hit rates were judged against 50% when their no-signal level was
+  below 50%. The overnight PASSes were understated; a US-session call may have been hidden; the sentence "US-session breaks tend to
+  reverse the earlier drift" is at least partly this artifact. Shorter lookbacks suffer more (15 of 60 minutes against 15 of 240).
+- **The amendment.** The four H tests are re-run with the read time at t-30 and NOTHING else changed: the same breaks, readings,
+  one-sided rule, statistic and bootstrap (`h_stat`, unchanged), the same PASS rule, Holm over the same six p-values (the four new ones
+  and the two RIDE p-values of look 856; the RIDE has no before-the-break reading and is not re-read). ONE look (tests 4),
+  `scripts/edge_plan/cum_before_break_amend.py`. The outcomes have been seen at t-15, so this is the correction of a known error and
+  not a fresh test. The sealed-year confirmation (the user's go) is unaffected and will use the corrected read time.
+- Reported with it (no p): buying-led and selling-led build-ups separately, next to the share of up-breaks among all breaks; the
+  association (share of up-breaks after buying-led minus after selling-led build-ups); every lookback.
+- **Also carrying this bias, not re-read here:** row 289's 60-minute flow lean before a burst (51%) and row 291's scorecard before a
+  burst (52-54%; halves 57-60% and 47-48%). The 60-minute total in this amendment's every-lookback table is the clean version of row
+  289's lean.
