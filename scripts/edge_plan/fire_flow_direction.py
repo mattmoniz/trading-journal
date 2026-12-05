@@ -255,6 +255,40 @@ def selftest():
     print('SELFTEST ' + ('PASS' if all(good) else 'FAIL') + f' ({sum(good)}/{len(good)})'); sys.exit(0 if all(good) else 1)
 
 
+# ---------------------------------------------------------------- Amendment A1: the agree / disagree filter on the unread years
+A1_W = {'VAC_RTH': 0.635, 'VAC_GBX': 0.196, 'TELL': 0.169}
+
+
+def a1_rows(E, lo, hi):
+    W = E[(E.kind == 'fire') & (E.trade_date >= pd.Timestamp(lo)) & (E.trade_date <= pd.Timestamp(hi))]; s = np.sign(W.CUM.to_numpy(float)); m = np.isfinite(s) & (s != 0); W = W[m]; d = W['dir'].to_numpy(float)
+    return pd.DataFrame({'unit': W.unit.to_numpy(), 'trade_date': W.trade_date.to_numpy(), 'agree': s[m] == d, 'ride': d * W.ride.to_numpy(), 'gross': np.where(d == -1, W.gs.to_numpy(), -W.gs.to_numpy()), 'adr': W.adr.to_numpy()})
+
+
+def a1_stat(Z):
+    g = Z.groupby(['unit', 'agree']).ride.mean(); return float(sum(w * (g.get((u, True), np.nan) - g.get((u, False), np.nan)) for u, w in A1_W.items()))
+
+
+def a1(stage):
+    """stage 'check' = the code on the screen years (already read); 'run' = the unread years, its own look."""
+    if stage == 'run':
+        if os.path.exists(os.path.join(OUT, 'a1.json')):
+            sys.exit('the confirm years were already read for Amendment A1')
+        look_once('confirm', 2, f'Row 311 Amendment A1 on {CONFIRM_FROM}..{END}: (A) own-direction ride when the session cumulative flow agrees minus when it disagrees, three units, fixed weights; (B) the overnight pull in its own direction when the flow agrees; one-sided, Holm 0.05', {'amendment': 'A1', 'post_screen': True})
+    E = pd.read_parquet(os.path.join(OUT, 'events.parquet')); Z = a1_rows(E, *(('2016-01-01', SCREEN_TO) if stage == 'check' else (CONFIRM_FROM, END))); obs = a1_stat(Z)
+    days = Z.trade_date.unique(); idx = {d: q for d, q in Z.groupby('trade_date')}; rng = np.random.default_rng(311_001); bs = []
+    for _ in range(2000):
+        bs.append(a1_stat(pd.concat([idx[d] for d in rng.choice(days, len(days))], ignore_index=True)))
+    bs = np.array(bs); pA = float((bs <= 0).mean()); ciA = [float(np.percentile(bs, 5)), float(np.percentile(bs, 95))]
+    Bz = Z[(Z.unit == 'VAC_GBX') & Z.agree]; pB, ciB, _ = OV.p_one(Bz.ride.to_numpy(float), Bz.trade_date); usdB = C.usd(Bz, 1); hA, hB = C.holm([pA, float(pB)])
+    print(f"A (the filter): agree minus disagree, weighted {obs:+.4f} [90% {ciA[0]:+.4f}, {ciA[1]:+.4f}], one-sided p {pA:.4f} (Holm {hA:.4f}); by unit: " + ', '.join(
+        f"{u} agree {Z[(Z.unit == u) & Z.agree].ride.mean():+.4f} (n {int(((Z.unit == u) & Z.agree).sum())}) / disagree {Z[(Z.unit == u) & ~Z.agree].ride.mean():+.4f} (n {int(((Z.unit == u) & ~Z.agree).sum())})" for u in UNITS))
+    print(f"B (overnight pull, own direction, flow agrees): n {len(Bz)}, {Bz.ride.mean():+.4f} [90% {ciB[0]:+.4f}, {ciB[1]:+.4f}], one-sided p {float(pB):.4f} (Holm {hB:.4f}), dollars {usdB:+.2f}")
+    vA = 'CONFIRMED' if (hA < ALPHA and obs > 0) else ('NOT SUPPORTED' if obs <= 0 else 'SAME DIRECTION, NOT SHOWN'); vB = 'CONFIRMED' if (hB < ALPHA and Bz.ride.mean() >= FLOOR and usdB > 0) else ('NOT SUPPORTED' if Bz.ride.mean() <= 0 else 'SAME DIRECTION, UNDER THE BAR')
+    print(f"   -> A {vA}; B {vB}" + (' (screen years: a code check, not a verdict)' if stage == 'check' else f' on {CONFIRM_FROM[:4]}-{END[:4]}'))
+    if stage == 'run':
+        json.dump({'A': dict(effect=obs, ci90=ciA, p=pA, p_holm=hA, verdict=vA), 'B': dict(n=int(len(Bz)), effect=float(Bz.ride.mean()), ci90=list(ciB), p=float(pB), p_holm=hB, usd=usdB, verdict=vB)}, open(os.path.join(OUT, 'a1.json'), 'w'), indent=1, default=str)
+
+
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'confirm']); a = ap.parse_args()
-    {'selftest': selftest, 'describe': describe, 'screen': screen, 'confirm': confirm}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'confirm', 'a1check', 'a1']); a = ap.parse_args()
+    {'selftest': selftest, 'describe': describe, 'screen': screen, 'confirm': confirm, 'a1check': lambda: a1('check'), 'a1': lambda: a1('run')}[a.stage]()

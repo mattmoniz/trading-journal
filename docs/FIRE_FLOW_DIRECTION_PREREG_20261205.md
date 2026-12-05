@@ -74,3 +74,26 @@ Selftest 4 / 4 (span sums; where CUM starts; ordinary times; a fire never reads 
 VAC_GBX 7,036 (3,561 / 3,475), TELL 6,044 (3,022 / 3,022); 15,488 ordinary times. Outcome-free facts: the last-5-minute flow points the
 setup's own way on 74% (pull, cash), 87% (pull, overnight) and 79% (tell) of fires, so LAST5 is close to the setup's own direction; the
 session cumulative flow agrees with the setup only 46-54% of the time; the 30 seconds after the fire agree 49-52%.
+
+## 8. Screen result (look 900) and Amendment A1
+
+**Screen, years to 2021: no reading survives (smallest Holm p 0.47). The confirm years were not read for any reading.**
+- Are they good spots? In the plain sense yes: a 0.10 ADR20 move within 30 minutes follows 78% of cash-session pulls against 55% of
+  ordinary times (same clock time, previous session), 39% against 30% overnight, 82% against 71% for the tell. (Not matched for recent
+  volatility: look 481 found no extra move once that is matched. The fires mark moments when the tape is already moving.)
+- Is the direction wrong? Cash-session pull: own direction -0.024 on the screen years, -0.015 [-0.024, -0.006] on all read years:
+  slightly wrong, by too little to pay when flipped (about +$1 a trade after costs). Overnight pull: +0.032 [+0.020, +0.044]: slightly
+  right, about +$0.56 a trade. Tell: -0.013 [-0.032, +0.007]: a coin flip.
+- Direction from the flow: session cumulative +0.014 / +0.024 / +0.017 (pull cash / pull overnight / tell), and the same reading does
+  +0.035 / +0.027 / +0.021 at ordinary times: a weak general tendency, not something the fire unlocks. Last 5 minutes -0.006 / +0.019 /
+  -0.033. Flow against price -0.015 / +0.019 / -0.010. The 30 seconds after the fire -0.011 / -0.019 / -0.006.
+- Described: in all three units the setup's own direction did better when the session cumulative flow agreed with it than when it did not:
+  pull cash -0.011 against -0.035, pull overnight +0.055 against +0.012, tell +0.001 against -0.031.
+
+**Amendment A1, written 12:01 ET, after the screen and before any confirm-year reading result.** The agree / disagree gap is a post-screen
+observation (one of 24 described splits), so it gets its own test on the unread years 2022-01-01..2025-05-16, two tests, one-sided, Holm 0.05:
+- **A (the filter):** own-direction ride when CUM agrees minus when it disagrees, per unit, combined with weights fixed from the screen
+  counts (pull cash 0.635, pull overnight 0.196, tell 0.169); day-block bootstrap. Screen value +0.029.
+- **B (a candidate):** the overnight pull in its own direction on fires where CUM agrees: effect >= +0.05 and dollars positive after costs.
+A confirmed -> "skip fires that fight the session's cumulative flow" is a real loss-trimming filter, registered forward on the log-only
+fires. B confirmed -> a small overnight candidate for the held-back year (user's go). Neither -> the gap was noise; nothing is added.
