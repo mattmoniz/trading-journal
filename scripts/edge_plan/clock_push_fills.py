@@ -46,7 +46,7 @@ def fills(q, g, m):
 
 
 def day_worker(a):
-    d, con = a[0], a[1]; shifts = a[2] if len(a) > 2 else (0,); f = os.path.join(C.TICKS, d + '.parquet')
+    d, con = a[0], a[1]; shifts = a[2] if len(a) > 2 else (0,); cells = a[3] if len(a) > 3 else K.NAMED; f = os.path.join(C.TICKS, d + '.parquet')
     if not os.path.exists(f) or json.load(open(f.replace('.parquet', '.meta.json'))).get('code') != con:
         return []
     X = pd.read_parquet(f, columns=['ts_us', 'price', 'side']); ts, px, sd = X.ts_us.to_numpy(), X.price.to_numpy(float), X.side.to_numpy()
@@ -54,7 +54,7 @@ def day_worker(a):
         o = np.argsort(ts, kind='stable'); ts, px, sd = ts[o], px[o], sd[o]
     ib, isl = np.flatnonzero(sd > 0), np.flatnonzero(sd < 0); tb, tsl = ts[ib], ts[isl]; out = []
     day0 = int(pd.Timestamp(f'{d} 09:30:00', tz='America/New_York').value // 1000); i9 = int(np.searchsorted(ts, day0, 'left')); p_open = float(px[i9 - 1]) if i9 > 0 else np.nan
-    for name, (b, _, _) in K.NAMED.items():
+    for name, (b, _, _) in cells.items():
         for sh in shifts:
             t0 = day0 + (b - C.T930 + sh) * US; r = C.boundary_row(ts, px, tb, ib, tsl, isl, t0)
             if r is None:

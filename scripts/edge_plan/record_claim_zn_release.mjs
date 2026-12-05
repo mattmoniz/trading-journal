@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 315 (docs/ZN_RELEASE_PREREG_20261205.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-05', slug: 'zn_release_20261205', sourceFile: 'scripts/edge_plan/zn_release.py',
+  claimText: 'REGISTERED, NOT RUN (register row 315). Does ZN forecast NQ before or after 08:30:00 / 10:00:00 ET releases. Release day = ZN volume in the release minute at least 3 times its 60-session median for that minute. ZN implied side for NQ = ZN move x the sign of the 60-session ZN / NQ correlation of 30-minute moves. Z1 ZN move of the 30 minutes before -> the NQ jump (in 10 s before, out 5 s after, average fill); Z2 same side -> NQ ride +-0.10 ADR20 for 30 minutes; Z3 ZN move over the release minute -> NQ ride from 60 s after; Z4 Z3 when NQ own first minute disagrees. One-sided, Holm 0.10 over four on 2016-09..2021-12, survivors once on 2022-01..2025-05-16. User 2026-12-05: Does ZN do anything to forecast moves before or after economic announcements at the tick level.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/zn_release.py screen (logs its look first).' });
+console.log('claim recorded'); process.exit(0);
