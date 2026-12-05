@@ -342,6 +342,50 @@ def shape():
     json.dump(res, open(os.path.join(OUT, 'shape.json'), 'w'), indent=1, default=str)
 
 
+FORWARD = [('T1', 'EXT_PD_O', -1, 0.25, 120), ('T2', 'EXT_PD_O', -1, 0.10, 60), ('T3', 'FLUSH_GLX_CONT', 1, 0.10, 60)]   # Amendment A2
+
+
+def forward_stats(stage, first=None):
+    R = {}
+    for root in ('NQ', 'ES'):
+        B = OV.frame(root, stage); E = events(B); E = E[E.trade_date >= pd.Timestamp(first)].reset_index(drop=True) if first else E
+        for t, cn, d, k, hz in FORWARD:
+            Ec = pick(E, cn).reset_index(drop=True); R[(t, root)] = OV.rides(B, Ec, 0, k, hz)
+            if root == 'NQ':
+                R[(t, 'late')] = {m: float(OV.rides(B, Ec, m, k, hz).ride.mean()) for m in (1, 2)}
+        del B; gc.collect()
+    return {t: LT.cstat(R[(t, 'NQ')], R[(t, 'ES')], stage, d=d, late=R[(t, 'late')]) for t, cn, d, k, hz in FORWARD}, R
+
+
+def judge(res):
+    for (t, cn, d, k, hz), a in zip(FORWARD, C.holm([res[t]['p'] for t, *_ in FORWARD])):
+        r = res[t]; r['p_holm'] = a; r['form'] = f'{cn} {"break side" if cn != "FLUSH_GLX_CONT" else "with the break"}, {k} x ADR20 / {hz} min'
+        r['checks'] = dict(p=bool(a < C.A_CONFIRM), floor=bool(d * r['effect'] >= C.FLOOR), halves=bool(d * r['halves'][0][1] > 0 and d * r['halves'][1][1] > 0), es=bool(d * r['es'][1] > 0), usd=bool(r['usd'] > 0), placebo=bool(r['placebo'] < 0.05))
+        r['verdict'] = 'CONFIRMED' if all(r['checks'].values()) else ('NOT SUPPORTED' if d * r['effect'] <= 0 else 'SAME DIRECTION, UNDER THE BAR')
+        print(f"--- {t}: {r['form']}"); show(cn, r, f" (one-sided, Holm {a:.4f})"); print(f"   BAR {r['checks']} -> {r['verdict']}", flush=True)
+    return res
+
+
+def check():
+    """cv-111: the confirm code end to end on the screen years (already read), a separate command before the look."""
+    res, _ = forward_stats('calib'); judge(res); got = [abs(res[t]['effect']) for t, *_ in FORWARD]; ok = bool(np.allclose(got, [0.0526, 0.0712, 0.0840], atol=6e-5))
+    print(f"CHECK screen-year rides {[round(x, 4) for x in got]} against the shape stage's 0.0526 / 0.0712 / 0.0840: {'PASS' if ok else 'FAIL'}"); sys.exit(0 if ok else 1)
+
+
+def confirm(user_go):
+    rp = os.path.join(OUT, 'confirm.json')
+    if os.path.exists(rp):
+        sys.exit('2011-2016 was already opened for this family (' + rp + ')')
+    if not user_go:
+        sys.exit("refused: needs --user-go with the user's words")
+    look_once('vault', len(FORWARD), 'Row 310 confirm (Amendments A1 / A2): the prior-day high / low overnight break at 0.25 / 120 and 0.10 / 60, and the Globex flush continuation at 0.10 / 60, on 2011-02..2016-09-08, one-sided, Holm 0.05',
+              {'user_go': user_go, 'vault': True, 'forward': [list(x) for x in FORWARD]})
+    res, R = forward_stats('vault', C.VAULT_FROM)
+    for t, *_ in FORWARD:
+        R[(t, 'NQ')].to_parquet(os.path.join(OUT, f'vault_NQ_{t}.parquet')); R[(t, 'ES')].to_parquet(os.path.join(OUT, f'vault_ES_{t}.parquet'))
+    json.dump({'tests': judge(res), 'user_go': user_go}, open(rp, 'w'), indent=1, default=str)
+
+
 def selftest():
     good = []
     B = LT.synth(140, 11); E = events(B); sm = (B.clock.to_numpy() - 1) % 1440; idx = np.searchsorted(B.ns.to_numpy(), E.ns.to_numpy()); c, h, l = (B[x].to_numpy(float) for x in ('close', 'high', 'low'))
@@ -366,5 +410,5 @@ def selftest():
 
 
 if __name__ == '__main__':
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'shape', 'confirm']); ap.add_argument('--user-go', default=''); a = ap.parse_args()
-    {'selftest': selftest, 'describe': describe, 'screen': screen, 'shape': shape, 'confirm': lambda: confirm(a.user_go)}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'describe', 'screen', 'shape', 'check', 'confirm']); ap.add_argument('--user-go', default=''); a = ap.parse_args()
+    {'selftest': selftest, 'describe': describe, 'screen': screen, 'shape': shape, 'check': check, 'confirm': lambda: confirm(a.user_go)}[a.stage]()

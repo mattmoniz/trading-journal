@@ -140,3 +140,34 @@ overnight lean is ONE pattern across all eight overnight level cells (all negati
    >= +0.05 on that form's ride, both halves, ES, dollars, placebo).
 5. These are post-screen choices and are labelled so in every report. The 2011-2016 look is the judge; nothing here can be called confirmed
    before it.
+
+## 9. Shape result (look 897), audit (look 898) and Amendment A2
+
+**Shape, screen years.** `EXT_PD_O`, break side: standard 0.25 / 120 ride +0.053, $13.66 a trade (halves $22.08 / $4.86; only 20% of rides
+reach a barrier); at 0.10 / 60 ride +0.071 (halves +0.066 / +0.077), $7.44 (halves $6.89 / $8.01), 51% reach a barrier: smaller, steadier.
+Both trade sides pay at the standard form: break above the prior-day high +$11.08 (ride +0.020, N 1,029), break below the prior-day low
++$16.58 (ride +0.089, N 910); the plain overnight drift at the same entry times is +$0.85. `OVN_ALL` (23,883 pooled overnight touches):
+ride +0.028 but $3.77 a trade, second half -$0.49; `OVN_DOWN`: ride +0.054 but $0.84: the pooled overnight lean is visible in the count
+of barriers and close to nothing in dollars. `FLUSH_GLX_CONT`: best form 0.10 / 60, ride +0.084 (halves +0.097 / +0.072), $9.23 (halves
+$15.15 / $3.62); both sides positive.
+
+**Audit before the look (look 898):** on 450 random sessions per root the overnight prior-day touches and the Globex flush events recounted
+by plain loops written from this text equal the runner's (NQ 370 / 370 and 395 / 395; ES 456 / 456 and 405 / 405); 400 rides per forwarded
+form recounted by a loop, all equal. PASS 10 / 10.
+
+**Amendment A2, written 11:46 ET, before any 2011-2016 bar was read.**
+1. Correction to section 4: "a resting limit at the level" is an entry for a FADE. The survivor is a BREAK trade, and the mirror of the
+   fade's limit would be a stop-entry filled at the level with no slippage and with the touch bar's move counted in its favour: not a real
+   entry. Break-side cells are judged on next-bar-open forms only. The grid's "added form" (limit, 0.40 / 120) is therefore void; among
+   next-open forms nothing reaches 1.5 times the standard dollars, so section 4 adds no form.
+2. `OVN_ALL` and `OVN_DOWN` are NOT forwarded (changes A1 item 3): their picked form (0.40 / 120) has a ride of +0.014, which cannot meet
+   the bar's 0.05 floor, and their dollars are about nothing. The pooled overnight lean is recorded as a description, not a candidate.
+3. Forwarded to the ONE 2011-2016 look, one-sided, Holm 0.05 across the three:
+   - **T1** `EXT_PD_O` break side, 0.25 x ADR20 / 120 minutes (the frozen rule's survivor, the registered form);
+   - **T2** `EXT_PD_O` break side, 0.10 x ADR20 / 60 minutes (the overnight-scale form of A1: a barrier overnight moves reach; picked on the
+     screen years as the steadiest in both halves);
+   - **T3** `FLUSH_GLX_CONT` with the break, 0.10 x ADR20 / 60 minutes (A1's free slot; its picked form).
+4. Bar, each test: Holm p < 0.05, effect >= +0.05 on its own ride, both halves positive, ES the same sign, dollars positive at ADR20 910,
+   placebo under 5%. T2 and T3 are post-screen picks and are labelled so.
+5. Before the look the confirm code is run end to end on the screen years as a separate command (cv-111) and must reproduce +0.0526,
+   +0.0712 and +0.0840.
