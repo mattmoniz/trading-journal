@@ -229,3 +229,27 @@ before acting on it.
 The first-pass figures of section 6 stay on record; where they differ, these replace them for the verdict. A corrected survivor
 goes to the 2011-2016 look by the plan (after a separate check). The audit of section 8 is repeated on the corrected fires.
 Its own EXPLORE look (a second read of the screen years).
+
+## 12. Corrected run (look 926, read 2026-12-05 16:17 ET): the verdicts do not change
+
+| cell | n | targets minus stops | q | halves | 2023-25 | reading |
+|---|---|---|---|---|---|---|
+| MPDB_C | 1,078 (1,378 with machines ended at a contract switch, 300 more dropped by the one-open-row rule) | +0.003 [90% -0.029, +0.035] | 0.90 | -0.020 / +0.027 | +0.036 (n 275) | flat; does not survive |
+| FA_GLINE_11 | 603 | -0.020 [90% -0.070, +0.028] | 0.90 | +0.003 / -0.041 | -0.011 (n 179) | no edge; does not survive |
+| FA_PWH_11 / FA_PWL_11 (described) | 12 / 11 | | | | | as live fires them they happen about once a year: nothing to judge |
+
+The autopsy on the corrected fires (per trade, % of ADR20; far control = sessions 6-15 away):
+
+| form | n | fire | fire minus far control | first pass (section 8) |
+|---|---|---|---|---|
+| live exit, cash-hours config | 582 | +3.02 [+0.38, +5.76] | +2.32 [-0.41, +5.13] | +2.31 |
+| cash config, long | 387 | +5.02 | +3.12 [+0.17, +6.04] | +3.69 |
+| cash config, 2021-2025 / 2023-2025 | 298 / 163 | +1.16 / +0.66 | +0.48 / +0.76 [-3.93, +5.49] | +0.84 / +1.50 |
+| flat by 16:55 | 529 | +1.91 | +1.14 [-1.49, +3.75] | +1.20 |
+| flat by 16:55, 2021-2025 / 2023-2025 | 272 / 150 | +0.34 / -1.12 | -0.24 / -1.26 [-5.62, +3.35] | +0.26 / -0.07 |
+
+The far control is the same before and after a fire (+0.72 / +0.64 for the cash config), so it is not leaning either way. Five
+days still make about half the cash-config total (0.48). **Sections 6, 8 and 9 stand on a cleaner test: no cell survives, the
+long cash-hours pivot break stays a lead that has done nothing in the flat-by-close form since 2021, and the 2011-2016 look
+stays unspent.** The review's smaller points (the window start held at midnight for a day; a break inserted up to an hour late)
+were not corrected: both are rare and neither can make a flat cell pass.

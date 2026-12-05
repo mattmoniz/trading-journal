@@ -103,3 +103,20 @@ self-test, then the real refusal export and a B0 rebuild that must equal the rep
 - To watch: the count of `GUARD_FADE_LOG_ONLY` rows is the number of trades the gate removes (expected about two a session);
   `scripts/fire_sim/fade_log_only_replay.py run` re-measures the before / after at any time. Retire rule: if a later ten-year or
   forward result shows a fade family with an edge, that family leaves the gate by name, not the whole gate.
+
+## 8. Independent review of the live gate (Opus, review-only, 2026-12-05 15:58-16:10; each point checked here before acting)
+
+**Safe to run Sunday 18:00: yes.** No path was found by which a fade outside the forward test can get a Sim1 order (every entry
+goes through `orderSweep.processEntryCandidate`; the live predicate, the refusal export and the replay's mask are the same rule).
+
+| # | Finding | Checked | Done |
+|---|---|---|---|
+| A | The gate is silent. With the live roster empty a fade is inserted SHADOW and used to reach Sim1 only by promotion; the gate refuses that promotion in `isPromotableShadowRow` without a log, so the row keeps its old reason and almost no row will ever read `GUARD_FADE_LOG_ONLY`. Section 7's "about two a session" and the comment in `sim1SwitchGate.js` are wrong on this. | Yes (the 12 fades that traded last week were all `SWITCH_PROMOTED`) | The handoff check and plan now say what to expect (fade rows still written, none with an entry order). Which fades the gate removed stays answerable from `fade_log_only_replay.py`. A per-row trace at the promotion skip is a small live change: OPEN, flagged `fade_gate_silent_refusal_trace_20261205`. |
+| B | The account replay's "as of" line did not apply the new refusal, so from 2026-12-07 it would have kept taking fades. | Yes | FIXED in `scripts/fire_sim/unified_account.py` (the as-of branch honours `GUARD_FADE_LOG_ONLY` from its date; checked on a synthetic case: a fade on 12-04 kept, on 12-07 refused). |
+| C | Three harness scenarios (J89 3, 6, 7) use fade fixtures and were passing through the gate's early return, not the mechanism they name. | Yes | FIXED: they run with the gate off; harness 92 of 92, fade suite 4 of 4. |
+| D | The exemption covers all 13 forward-test types, including four fades that are switched off Sim1 (`sim1: false`). Only the empty roster keeps those four off; if the roster ever admitted one it would trade. | Yes, by reading | OPEN, flagged `fade_gate_exempts_sim1_false_types_20261205` (a one-line tightening; live code, so it waits for a restart). |
+| E | Wording: "lowest precedence" holds only for native ACTIVE rows (there are none); "the 13 forward-test types keep trading" should read 7 of the 13 (4 of the 8 fades); the level-1 gate still covers a few overnight types without `_FADE` in the name. | Yes | Corrected in the register and changelog notes below and in the handoff. |
+| F | The B0-versus-Sim1 parity report will list the 21 fade orders of 2026-11-25..12-04 as Sim1-only: expected, not a drift. | Yes | Noted. |
+
+Not a defect, a scope note: fade-like types without `_FADE` in their names (VWAP magnet, TRT, gap fill, failed auction, the
+sweep reversals) keep trading, exactly as in the replay.

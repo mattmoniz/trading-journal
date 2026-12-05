@@ -70,31 +70,35 @@ if (mode === 'poc') {
     process.exit(same && live.length > 0 ? 0 : 1);
   }
   const atrMap = JSON.parse(fs.readFileSync(process.argv[5], 'utf8')); const atrOf = (d) => (atrMap[d] == null ? null : atrMap[d]);
-  const ALL = [], END = [], days = [], dayStart = []; const p2 = (x) => String(x).padStart(2, '0');
+  // 'clean' (Amendment B2): a pivot's machine dies at the first bar of a different contract (the live roll-week list misses the quarters whose month starts on a Friday).
+  const clean = process.argv[6] === 'clean';
+  const ALL = [], END = [], KON = [], days = [], dayStart = []; const p2 = (x) => String(x).padStart(2, '0');
   for await (const line of readline.createInterface({ input: fs.createReadStream(inPath), crlfDelay: Infinity })) {
     if (!line) continue;
     const s = JSON.parse(line); const rows = s.m.map((mm, i) => ({ tc: `${s.d} ${p2(Math.floor(mm / 60))}:${p2(mm % 60)}:00`, open: s.o[i], high: s.h[i], low: s.l[i], close: s.c[i] }));
     const { bars5m, map5mEnd1mIdx } = bucketTo5mBars(rows, { trackOpen: true, trackEndIdx: true }); days.push(s.d); dayStart.push(ALL.length);
-    for (let k = 0; k < bars5m.length; k++) { ALL.push(bars5m[k]); END.push(s.a + map5mEnd1mIdx[k]); }
+    for (let k = 0; k < bars5m.length; k++) { ALL.push(bars5m[k]); END.push(s.a + map5mEnd1mIdx[k]); KON.push(s.k ? s.k[map5mEnd1mIdx[k]] : 0); }
   }
   dayStart.push(ALL.length);
-  const roll = buildRollWeekDateSet(ALL); const out = fs.createWriteStream(outPath); let n = 0, nDead = 0, walkBad = 0, lod = 0, pivots = 0;
+  const roll = buildRollWeekDateSet(ALL); const out = fs.createWriteStream(outPath); let n = 0, nDead = 0, walkBad = 0, lod = 0, pivots = 0, nCross = 0;
   const minus = (d, k) => new Date(Date.parse(`${d}T00:00:00Z`) - k * 86400000).toISOString().slice(0, 10);
   for (let di = 0; di < days.length; di++) {
     const from = minus(days[di], LOOKBACK); while (days[lod] < from) lod++;
     const lo = dayStart[lod], bars = ALL.slice(lo, dayStart[di + 1]); if (bars.length < W * 2 + 5) continue;
     const merged = swings(bars), acc = [], first = dayStart[di] - lo; let last = null, k = 0;
+    const mk = (p, atr) => { const m = machine(p, atr); m.k = KON[lo + p.idx]; return m; };
     for (let t = 0; t < bars.length; t++) {
       while (k < merged.length && merged[k].idx + W <= t) {              // a swing point is known W bars after it prints: the walk as of bar t
         const p = merged[k++];
         if (roll.has(bars[p.idx].dateStr)) continue;
-        if (!last) { last = p; acc.push(machine(p, atrOf(bars[p.idx].dateStr))); continue; }
+        if (!last) { last = p; acc.push(mk(p, atrOf(bars[p.idx].dateStr))); continue; }
         const atr = atrOf(bars[p.idx].dateStr); if (atr == null) continue;
-        if (p.type === last.type) { if ((p.type === 'HIGH' && p.price > last.price) || (p.type === 'LOW' && p.price < last.price)) { last = p; acc[acc.length - 1] = machine(p, atr); } continue; }
-        if (Math.abs(p.price - last.price) >= TH * atr) { acc.push(machine(p, atr)); last = p; }
+        if (p.type === last.type) { if ((p.type === 'HIGH' && p.price > last.price) || (p.type === 'LOW' && p.price < last.price)) { last = p; acc[acc.length - 1] = mk(p, atr); } continue; }
+        if (Math.abs(p.price - last.price) >= TH * atr) { acc.push(mk(p, atr)); last = p; }
       }
       for (const m of acc) {
         if (m.dead) continue;
+        if (clean && KON[lo + t] !== m.k) { m.dead = true; nCross++; continue; }
         const b = step(m, bars, t, roll); if (!b || b.streak < 1 || t < first) continue;
         const bar = bars[t], sm = parseInt(bar.tsStr.slice(11, 13), 10) * 60 + parseInt(bar.tsStr.slice(14, 16), 10), glx = majorPivotIsGlobexMod(sm), em = (sm + 5) % 1440;
         if (!glx && (isInNewEntryDeadZone(em) || isInRthOpenDeadZone(em))) { nDead++; continue; }
@@ -105,6 +109,6 @@ if (mode === 'poc') {
     if (real.length !== acc.length || real.some((p, j) => p.idx !== acc[j].pivot.idx || p.type !== acc[j].pivot.type)) walkBad++;
   }
   await new Promise((r) => out.end(r));
-  console.log(`mpdb days ${days.length}, 5-minute bars ${ALL.length}, breaks ${n}, in a live dead zone ${nDead}, days where the as-of walk differs from the live walk ${walkBad}, pivots in the last window ${pivots}`);
+  console.log(`mpdb days ${days.length}, 5-minute bars ${ALL.length}, breaks ${n}, in a live dead zone ${nDead}, days where the as-of walk differs from the live walk ${walkBad}, pivots in the last window ${pivots}${clean ? `, clean: machine-days ended at a contract switch ${nCross}` : ''}`);
   process.exit(walkBad ? 1 : 0);
 } else { console.error('mode poc | fsr | mpdb | mpdb-parity'); process.exit(2); }

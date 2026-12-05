@@ -1,8 +1,10 @@
 // READ-ONLY check of the fade log-only gate (register row 316; SIM1_FADE_LOG_ONLY in server/services/setupEligibility.js) over a time window.
 // Counts only: it never reads a P&L column. It asks three things of every _FADE row fired in the window:
 //   1. did a log-only fade get an ENTRY order?            (must be 0 once the gate is live -> FAIL otherwise)
-//   2. was every would-be-ACTIVE log-only fade converted to SHADOW with GUARD_FADE_LOG_ONLY?   (a row left ACTIVE with no order is a WARN to look at;
-//      expect about 12 conversions a week: that is how many fades traded in the week before the gate)
+//   2. is any log-only fade row left origin ACTIVE with no order?   (a WARN to look at)
+//      NOTE (review 2026-12-05): with the live roster empty a fade is inserted SHADOW and used to reach Sim1 only by PROMOTION. The gate refuses that
+//      promotion silently (sim1SwitchGate.isPromotableShadowRow), so the row keeps its old reason and 'converted by this gate' normally reads 0.
+//      Working = fade rows are still written AND none has an ENTRY order. Which fades the gate removed: scripts/fire_sim/fade_log_only_replay.py.
 //   3. do the forward-test fades (exempt on purpose) still get rows and orders?   (printed; 0 rows is not an error on a quiet day)
 // Usage: node scripts/handoff/check_fade_gate_live.mjs '<since: YYYY-MM-DD HH:MM, New York>' ['<until>']
 import { query } from '../../server/db.js';
@@ -23,7 +25,8 @@ console.log(`window ${since} .. ${until === '2999-01-01' ? 'now' : until} | gate
 console.log(`LOG-ONLY fades: rows ${logOnly.length} | with an ENTRY order ${leaks.length} | by reason: ${tally(logOnly, (r) => r.suppression_reason || '(no reason)')}`);
 console.log(`   by origin_status: ${tally(logOnly, (r) => r.origin_status)}`);
 if (leaks.length) console.log(`   LEAKS (setup id, type): ${leaks.slice(0, 20).map((r) => `${r.id} ${r.setup_type}`).join(', ')}`);
-console.log(`   converted by this gate (reason ${SIM1_FADE_LOG_ONLY.reason}): ${logOnly.filter((r) => r.suppression_reason === SIM1_FADE_LOG_ONLY.reason).length}`);
+console.log(`   relabelled by this gate (reason ${SIM1_FADE_LOG_ONLY.reason}): ${logOnly.filter((r) => r.suppression_reason === SIM1_FADE_LOG_ONLY.reason).length}   (normally 0: the gate refuses the promotion of a SHADOW fade without relabelling it)`);
+if (!logOnly.length) console.log('   NOTE: no log-only fade row in this window. After a full session that would mean fades stopped LOGGING (a defect); before one it means nothing.');
 if (stuck.length) console.log(`   TO LOOK AT, origin ACTIVE with no entry order (${stuck.length}): ${stuck.slice(0, 20).map((r) => `${r.id} ${r.setup_type} ${r.origin_status}/${r.suppression_reason || '-'}`).join(', ')}`);
 console.log(`FORWARD-TEST fades (exempt): rows ${exempt.length} | with an ENTRY order ${exempt.filter((r) => r.entries > 0).length} | types: ${tally(exempt, (r) => r.setup_type)}`);
 if (other.length) console.log(`OTHER rows matching FADE but not _FADE (${other.length}): ${tally(other, (r) => r.setup_type)}`);

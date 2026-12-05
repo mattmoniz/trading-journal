@@ -19,14 +19,15 @@ index is loaded too; the entry "leads map" is the state of the research.
   **First live session: Mon 2026-12-07.** It is judged on: 10 clean Sim1 trades in a row, the nightly paper log not WEAKER, the
   push count not GONE.
 - **Level fades are log-only on Sim1** since the restart at 14:18:26 today (`SIM1_FADE_LOG_ONLY` in
-  `server/services/setupEligibility.js`, reason `GUARD_FADE_LOG_ONLY`, register row 316). The 13 forward-test types still trade.
-  No market session has run with it yet: Sunday 18:00 is its first.
+  `server/services/setupEligibility.js`, reason `GUARD_FADE_LOG_ONLY`, register row 316). The forward-test types that are on Sim1
+  still trade (7 of the 13; 4 of them are fades). No market session has run with it yet: Sunday 18:00 is its first.
 - **Every library trigger has now been judged on ten years of bars** (rows 310, 317, 318; 28 cells in round 2): none joins the
-  good list. One has no verdict (stack volume break, see W2).
+  good list. Row 318 was re-run after the review with three corrections and did not change. One setup has no ten-year verdict
+  (stack volume break, see W2 and section 7).
 - **Sierra's order link is DOWN** (connect timeouts to 172.27.192.1:11199 since 11:32 today). Sim1 reads DISARMED and re-arms
   itself only when the link reconnects and reconciles clean. Only the user can bring Sierra back.
-- **Two Opus review agents were started at 15:58** (the live fade gate; the row 318 research code). Their findings and what was
-  done about each are in section 6 of this file. If section 6 still says "pending", they had not reported when this was written.
+- **Two Opus reviews ran on 12-05** (the live fade gate; the row 318 research code). Their findings, what was checked and what
+  was done are in section 6. Two items from them are open and wait on the user.
 
 ## 2. Lines you do not cross without the user's own words in your session
 
@@ -53,12 +54,15 @@ top of your first message. Nothing else you can do. If it says ARMED: note the t
 
 **T2. The fade gate's first session, any time after Sun 18:30 and again Mon after 16:00.**
 `node scripts/handoff/check_fade_gate_live.mjs '2026-12-06 18:00'` (counts only).
-- `RESULT: PASS` and "converted by this gate" above zero by Monday evening = working (about 12 fades a week used to trade).
+- **Working looks like this:** "LOG-ONLY fades: rows" well above zero (fades are still being logged), "with an ENTRY order 0",
+  `RESULT: PASS`. The line "relabelled by this gate" will normally read **0** and that is correct: with the roster empty a fade
+  is logged SHADOW and used to reach Sim1 only by being promoted; the gate refuses the promotion without rewriting the row.
 - `RESULT: FAIL` = a log-only fade got an order. **STOP**: report the setup ids it prints. The kill switch is
   `SIM1_FADE_LOG_ONLY.enabled = false` plus a restart, which is the user's call.
-- A WARN ("origin ACTIVE with no entry order"): look at those rows' `status` and `suppression_reason`, report, do not fix.
-- Also confirm fades still LOG: "LOG-ONLY fades: rows" must not be 0 after a full session (cv-127). Zero = the detector stopped
-  writing rows, which is a defect to report.
+- "LOG-ONLY fades: rows 0" after a full session = fades stopped being written at all (cv-127): a defect, report it.
+- "FORWARD-TEST fades" should still show rows and some entry orders (those four types trade on purpose).
+- To say WHICH fades the gate removed, use the replay, not the reason string:
+  `scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/fire_sim/fade_log_only_replay.py describe` (read its header first).
 
 **T3. First live strong open, Mon 2026-12-07 09:58-10:05.**
 `journalctl --user -u trading-journal-server.service --since "09:58" --no-pager | grep openHalfHour` should show
@@ -76,14 +80,22 @@ top of your first message. Nothing else you can do. If it says ARMED: note the t
 and `SELECT root, trade_date, is_event FROM open_half_hour_forward WHERE trade_date = '2026-12-07';` (NQ and ES rows expected;
 RTY bars were lagging on 12-05). Health item `openHalfHour` should be OK on the phone page's Health tab.
 
-**T5. A forward read is nearly due.** `GLOBEX_VWAP_FADE_SHORT` had 58 filled-and-resolved trades at 13:27 on 12-05 against a read
-at 60. When the count reaches 60: **STOP and tell the user it is due.** Its rule is frozen (keep if mean P&L > 0 with the 90%
-day-block interval above zero and still positive without the 5 best days; otherwise back to SHADOW). The read is one-time and
-the user decides when; do not peek before or after.
+**T5. A hidden-result read is two fills away.** `node scripts/handoff/forward_test_counts.mjs` prints every stream's count (the
+app's own counter; counts only). `Globex VWAP fade short` stood at 58 of 60 on 12-05. When its line shows `READ DUE`:
+1. Tell the user it is due and ask for the go (one read, ever).
+2. On the go: `node scripts/handoff/sim_forward_read.mjs GLOBEX_VWAP_FADE_SHORT --user-go "<the user's words>"`. The script was
+   written before any of that stream's P&L was seen. It refuses below 60, refuses a second run, logs its ledger look first, prints
+   the verdict by the frozen rule (KEEP ON SIM1 if the mean is above zero, the 90% day-block interval is above zero and the
+   total is still positive without the five best days; otherwise BACK TO SHADOW), saves `reports/sim_forward_reads/`, and
+   records the claim. `--dry` shows the gate without reading.
+3. Report the verdict. BACK TO SHADOW means removing the type from `SIM_FORWARD_TEST` (it then falls under the fade gate): a
+   live change, so **STOP** there; it needs the user's go and a flat restart. Commit the result file and update `OPEN_THREADS`.
+The script covers this one stream only. For any other stream nearing its read: **STOP** and tell the user (each has its own
+start time and rule to check against `docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md` first).
 
 ## 4. Work queue (after the checks, in this order)
 
-**W1. Finish what the reviews found.** See section 6. Anything marked OPEN there comes first. A fix to live order code is a
+**W1. Finish what the reviews found, only on the user's go.** Section 6 lists two OPEN items; both change live order code. A fix to live order code is a
 three-step job (hr-031): say what you will change and why, make the change with a test in `scripts/test_*.mjs`, then a
 review-only read of your own diff. It goes live only at a restart, which is the user's call. Judge any gate change on the
 combined replay (hr-073, `docs/TRADE_PREVENTION_REGISTER.md`).
@@ -101,6 +113,8 @@ and `docs/OPEN_THREADS.md` updated before your session ends (strike what you res
 ## 5. Waiting on the user (raise these once, at the top of your first report; do not act on them)
 
 - Bring Sierra back up (T1).
+- The go for the Globex VWAP fade short's one read once its count shows READ DUE (T5).
+- The two open review items in section 6 (a per-row trace for the fade gate; tightening its exemption). Both need a restart.
 - Whether to rebuild the level table for the stack volume break (W2).
 - Row 314's next test: using the round-time push as a timing rule for entries already taken. It needs the user's go because it
   reads held-back trades.
@@ -108,10 +122,25 @@ and `docs/OPEN_THREADS.md` updated before your session ends (strike what you res
 - The weekly research run: the user said "Ignore the weekly runs for now". Do not raise it again unless asked.
 - Lucid plan facts, a readiness tag and a scorecard for the 10 clean trades: offered, not yet asked for.
 
-## 6. Opus review findings (filled in by the session that started them)
+## 6. Opus review findings (two review-only passes on 2026-12-05; every point was checked before acting; written 16:17)
 
-PENDING at the time of writing. If this still says pending, the two reviews did not report before the previous session ended:
-run them again only if the user asks.
+**A. The live fade gate** (full table: `docs/FADE_LOG_ONLY_REPLAY_PREREG_20261205.md` section 8). Safe to run: no path lets a
+log-only fade get a Sim1 order.
+- DONE: the account replay's "as of" line now applies the refusal from its date (`scripts/fire_sim/unified_account.py`); three
+  harness scenarios run with the gate off so they test what they name (harness 92 of 92, fade suite 4 of 4); the T2 check and
+  the docs say what the gate really does.
+- OPEN, the user's call (both flagged; `node scripts/flag_decision.mjs --list`):
+  1. `fade_gate_silent_refusal_trace_20261205`: the gate leaves no per-row trace of the fades it removed. Proposal: one
+     `gated_candidates` row per fade that would otherwise have been promoted. Live order code, so W1's three steps and a restart.
+  2. `fade_gate_exempts_sim1_false_types_20261205`: the exemption also covers four forward-test fades that are switched off Sim1.
+     Harmless while the roster is empty. A one-line tightening if the user wants it.
+- Expected, not a defect: the B0-versus-Sim1 parity report lists the 21 fade orders of 11-25..12-04 as Sim1-only.
+
+**B. The row 318 research code** (`docs/GOOD_LIST_R2B_PREREG_20261205.md` sections 11 and 12). Nothing faked the results. Three
+places where a cell was not what live fires were corrected and re-run (look 926): the failed auction evaluated from 11:00 as
+live does; one open pivot-break row per date and direction; pivots ended at a contract switch. **No verdict changed.**
+- Logged, not fixed: `getNqRollWeekDates` returns no roll week for a contract month that starts on a Friday
+  (`docs/KNOWN_ISSUES.md`, flag `roll_week_dates_empty_for_friday_months_20261205`). No live effect before 2028-09.
 
 ## 7. Stack volume break: its own record so far (read 2026-12-05 16:04, look 925)
 

@@ -153,7 +153,8 @@ def compute_sim1_refused_mask(fires, refusals, mode='today'):
                     out[i] = True
                     continue
             meta = types_meta.get(st)
-            if meta and meta.get('refused') and meta.get('reason') == 'SIM_FORWARD_TEST_DISABLED':
+            # 2026-12-05 (review of the fade log-only gate): GUARD_FADE_LOG_ONLY is refused from its effective date too, or the as-of line would keep taking fades live refuses
+            if meta and meta.get('refused') and meta.get('reason') in ('SIM_FORWARD_TEST_DISABLED', 'GUARD_FADE_LOG_ONLY'):
                 eff = meta.get('effectiveDate')
                 if eff and d >= eff:
                     out[i] = True

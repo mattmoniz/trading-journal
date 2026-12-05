@@ -153,25 +153,26 @@ def calendar(B):
     return t.tz_localize(None).normalize().to_numpy().astype('datetime64[D]'), (t.hour * 60 + t.minute).to_numpy()
 
 
-def mpdb_events(B):
-    sm, Ss = G.sessions(B); cd, cm = calendar(B); assert (cm == sm).all(); ns = B.ns.to_numpy(); td = B.trade_date.to_numpy(); o, h, l, c = (B[x].to_numpy(float) for x in ('open', 'high', 'low', 'close'))
+def mpdb_events(B, clean=False):
+    """clean=True (Amendment B2): the worker also ends a pivot's machine at the first bar of a different contract."""
+    sm, Ss = G.sessions(B); cd, cm = calendar(B); assert (cm == sm).all(); ns = B.ns.to_numpy(); td = B.trade_date.to_numpy(); o, h, l, c = (B[x].to_numpy(float) for x in ('open', 'high', 'low', 'close')); kc = pd.factorize(B.contract.to_numpy())[0]
     adr = Q.adr20(B); adr = dict(zip(adr.index.to_numpy(), adr.to_numpy(float))); okd = {s['td']: bool(s['ok'] and not s['thin']) for s in Ss}
     r = (sm >= 570) & (sm < 960); g = pd.DataFrame({'td': td[r], 'h': h[r], 'l': l[r]}).groupby('td').agg(h=('h', 'max'), l=('l', 'min'))          # the live rolling cash range: 20 cash sessions before the calendar date
     a20 = (g.h - g.l).rolling(20, min_periods=20).mean().shift(1); tds = a20.index.to_numpy().astype('datetime64[D]'); av = a20.to_numpy(float)
-    os.makedirs(OUT, exist_ok=True); fin, fout, fatr = (os.path.join(OUT, f) for f in ('mpdb_in.jsonl', 'mpdb_out.jsonl', 'mpdb_atr.json')); cuts = np.flatnonzero(np.r_[True, cd[1:] != cd[:-1], True]); atr = {}
+    os.makedirs(OUT, exist_ok=True); fin, fout, fatr = (os.path.join(OUT, f) for f in ('mpdb_in.jsonl', 'mpdb_out_clean.jsonl' if clean else 'mpdb_out.jsonl', 'mpdb_atr.json')); cuts = np.flatnonzero(np.r_[True, cd[1:] != cd[:-1], True]); atr = {}
     with open(fin, 'w') as fh:
         for a, b in zip(cuts[:-1], cuts[1:]):
             d = str(cd[a]); j = int(np.searchsorted(tds, cd[a])); atr[d] = float(av[j]) if j < len(av) and np.isfinite(av[j]) else None
-            fh.write(json.dumps(dict(d=d, a=int(a), m=cm[a:b].tolist(), o=np.round(o[a:b], 2).tolist(), h=np.round(h[a:b], 2).tolist(), l=np.round(l[a:b], 2).tolist(), c=np.round(c[a:b], 2).tolist())) + '\n')
+            fh.write(json.dumps(dict(d=d, a=int(a), m=cm[a:b].tolist(), k=kc[a:b].tolist(), o=np.round(o[a:b], 2).tolist(), h=np.round(h[a:b], 2).tolist(), l=np.round(l[a:b], 2).tolist(), c=np.round(c[a:b], 2).tolist())) + '\n')
     json.dump(atr, open(fatr, 'w'))
-    rr = subprocess.run(['node', JS, 'mpdb', fin, fout, fatr], cwd=V.ROOT, capture_output=True, text=True)
+    rr = subprocess.run(['node', JS, 'mpdb', fin, fout, fatr] + (['clean'] if clean else []), cwd=V.ROOT, capture_output=True, text=True)
     if rr.returncode != 0:
         sys.exit('node worker failed: ' + rr.stdout[-300:] + rr.stderr[-400:])
     rows = []
     for line in open(fout):
         e = json.loads(line); j = int(e['e']); A = adr.get(td[j], np.nan)
         if okd.get(td[j], False) and np.isfinite(A) and A > 0:
-            rows.append(dict(cell='MPDB', ns=int(ns[j]), trade_date=pd.Timestamp(td[j]), adr=A, s=1 if e['d'] == 'LONG' else -1, mag=0.0 if e['glx'] else 1.0, stop=float(e['stop']) * e['cfg']['stopMult'], target=float(e['atr']) * e['cfg']['targetMult'], hold=int(e['cfg']['holdMin'])))
+            rows.append(dict(cell='MPDB', ns=int(ns[j]), trade_date=pd.Timestamp(td[j]), cal=e['t'][:10], adr=A, s=1 if e['d'] == 'LONG' else -1, mag=0.0 if e['glx'] else 1.0, stop=float(e['stop']) * e['cfg']['stopMult'], target=float(e['atr']) * e['cfg']['targetMult'], hold=int(e['cfg']['holdMin'])))
     os.remove(fin); E = pd.DataFrame(rows).drop_duplicates(['ns', 's']).reset_index(drop=True)
     print(f"MPDB: calendar days {len(cuts) - 1}, events {len(E)} ({rr.stdout.strip().splitlines()[-1]})", flush=True)
     return E
@@ -199,8 +200,9 @@ def mpdb_live_exit(B, E):
 
 
 # ---------------------------------------------------------------- batch B2b: failed auction (acdCandidateBuilder.js + the timeline of acdService.js)
-def fa_day(mn, h, l, c, pwh, pwl, gl, orh, orl):
-    """One cash session from 09:30 (minute, high, low, close): [(cell, bar index, side)], each cell at most once, in the live order of precedence."""
+def fa_day(mn, h, l, c, pwh, pwl, gl, orh, orl, first_pick=575):
+    """One cash session from 09:30 (minute, high, low, close): [(cell, bar index, side)], each cell at most once, in the live order of precedence.
+    first_pick (Amendment B2): the flags build from 09:35 but the chain is evaluated only at bars starting at or after this minute (live: 660)."""
     out = []; seen = set(); ht = hb = lt = lb = lost = rec = False
     for t in range(len(mn)):
         if mn[t] < 575:
@@ -215,12 +217,12 @@ def fa_day(mn, h, l, c, pwh, pwl, gl, orh, orl):
         if pwl is not None:
             lt = lt or l[t] <= pwl; lb = lb or c[t] < pwl
         pick = ('FA_PWH', -1) if (ht and not hb and c[t] < orh) else ('FA_PWL', 1) if (lt and not lb and c[t] > orl) else ('FA_GLINE', 1) if (lost and rec) else None
-        if pick and pick[0] not in seen:
+        if pick and pick[0] not in seen and mn[t] >= first_pick:
             seen.add(pick[0]); out.append((pick[0], t, pick[1]))
     return out
 
 
-def fa_events(B):
+def fa_events(B, first_pick=575, suffix=''):
     sm, Ss = G.sessions(B); cd, cm = calendar(B); ns = B.ns.to_numpy(); o, h, l, c = (B[x].to_numpy(float) for x in ('open', 'high', 'low', 'close')); kk = B.contract.to_numpy()
     adr = Q.adr20(B); adr = dict(zip(adr.index.to_numpy(), adr.to_numpy(float))); wk = G.week_of(Ss); weeks = {}; rows = []; nlev = dict(pw=0, gl=0)
     for i, s in enumerate(Ss):
@@ -233,8 +235,8 @@ def fa_events(B):
         w = weeks.get(wk[i] - np.timedelta64(7, 'D')); pw = w is not None and w['ks'] == {s['k']}; sun = (wk[i] - np.timedelta64(1, 'D')).astype('datetime64[D]')
         a, b = np.searchsorted(cd, sun), np.searchsorted(cd, sun, side='right'); g = a + np.flatnonzero(cm[a:b] >= 1080)[:1]; gl = float(o[g[0]]) if len(g) and kk[g[0]] == s['k'] else None
         mr = sm[r]; o5 = r[mr < 575]; orh, orl = (float(h[o5].max()), float(l[o5].min())) if len(o5) else (np.inf, -np.inf); nlev['pw'] += int(pw); nlev['gl'] += int(gl is not None)
-        for cell, t, sd in fa_day(mr, h[r], l[r], c[r], w['hi'] if pw else None, w['lo'] if pw else None, gl, orh, orl):
-            rows.append(dict(cell=cell, ns=int(ns[r[t]]), trade_date=pd.Timestamp(s['td']), adr=A, s=sd, mag=float(mr[t])))
+        for cell, t, sd in fa_day(mr, h[r], l[r], c[r], w['hi'] if pw else None, w['lo'] if pw else None, gl, orh, orl, first_pick):
+            rows.append(dict(cell=cell + suffix, ns=int(ns[r[t]]), trade_date=pd.Timestamp(s['td']), adr=A, s=sd, mag=float(mr[t])))
     print(f"FA: sessions with a prior-week range {nlev['pw']}, with a weekly open {nlev['gl']}, events {len(rows)}", flush=True)
     return pd.DataFrame(rows)
 
@@ -283,6 +285,7 @@ def selftest():
     c2 = c.copy(); c2[20] = 111.0; h2 = h.copy(); h2[20] = 111.5; assert fa_day(mn, h2, l, c2, 110.0, 90.0, None, 105.0, 99.0) == [('FA_PWH', 11, -1)]   # a later close above does not undo the fire
     c3 = np.full(n, 100.0); c3[8] = 97.0; c3[9:] = 100.5; assert fa_day(mn, np.full(n, 101.0), np.full(n, 96.5), c3, None, None, 99.0, 105.0, 95.0) == [('FA_GLINE', 9, 1)]   # weekly open 99 lost at 09:38, reclaimed at 09:39
     assert fa_day(mn, np.full(n, 101.0), np.full(n, 96.5), c3, None, 97.0, 99.0, 105.0, 95.0)[0] == ('FA_PWL', 5, 1)                               # the prior-week low test takes precedence
+    assert fa_day(mn, np.full(n, 101.0), np.full(n, 96.5), c3, None, None, 99.0, 105.0, 95.0, 600) == [('FA_GLINE', 30, 1)]                         # the same day judged from 10:00: fires at the first bar from then
     print(f'selftest ok: the sweep port equals the live evaluateSweepReversal on {same} of {len(cases)} random cases ({fired} of them fire)')
 
 

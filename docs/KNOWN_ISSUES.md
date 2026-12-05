@@ -22,6 +22,8 @@ Living tracker. Originally compiled 2026-06-07 (see archived `docs/ARCHITECTURE_
 
 - **2026-12-01 Stat-model forward inputs need standing data work** (Opus final review MF-D / MF-E): (a) Sierra must record the next contracts before each roll (NQ/ES/ZN quarterly, VX monthly); on 12-01 NQH27, ESH27, VXG27 are missing (flag `sierra_add_nqh27_esh27_vxg27_20261201`); `forward_shadow.data_health()` warns nightly. (b) `event_calendar` ends 2026-12-10 and nothing adds future dates; the LIVE `eventBlackout.js` reads it too (flag `event_calendar_2027_dates_20261201`). (c) `forward_model.py` training is capped at `train_v2.FREEZE`; extend `labels_v2` before 2027-12-14 or the retrain adds nothing.
 
+- **2026-12-05: `getNqRollWeekDates()` (`server/services/acdShared.js`) returns NO roll week for a contract month that starts on a Friday** (the second Thursday, the 14th, falls after the Monday before the third Friday, the 11th): 2017-09, 2017-12, 2018-06, 2019-03, 2023-09, 2023-12, 2024-03; next 2028-09 and 2028-12. In those quarters the major pivot, minor and stall defended-level detectors keep testing a pivot priced in the old contract against the new contract's prices. No live effect before 2028-09. Found by the Opus review of row 318; research now ends a pivot at the contract switch itself. Flag `roll_week_dates_empty_for_friday_months_20261205`.
+
 ## Re-verified fixed / no longer applicable (removed from list 2026-06-30)
 - "Empty/unused tables" list — `auction_reads` is now actively populated (395 rows, used by 11 files) — no longer dormant. The remaining dormant tables are listed in item 6 above.
 

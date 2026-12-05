@@ -1162,7 +1162,7 @@ await scenario('FADE LOG-ONLY (2026-12-05): an ON-unit SHADOW fade is not promot
   });
 });
 
-await scenario('J89 3: 2 closed losses in unit -> next fire GUARD_SWITCH_OFFDAY', async (ctx) => {
+await scenario('J89 3: 2 closed losses in unit -> next fire GUARD_SWITCH_OFFDAY', async (ctx) => withFadeGateOff(async () => {   // fade fixtures: gate off so the named mechanism is what runs (review 2026-12-05)
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
   await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
@@ -1190,7 +1190,7 @@ await scenario('J89 3: 2 closed losses in unit -> next fire GUARD_SWITCH_OFFDAY'
     assert.deepEqual(rS, { origin_status: 'SHADOW', status: 'SHADOW', suppression_reason: 'NOT_LIVE_ELIGIBLE' });
     inv(ctx.fake);
   });
-});
+}));
 
 await scenario('J89 4: A30 / ODTE_ORB / AMT_TELL / VACUUM_EXP untouched by switch (even with BENCHED / missing decisions)', async (ctx) => {
   ctx.fake.tradeAccount = 'TEST-ACCT';
@@ -1305,7 +1305,7 @@ await scenario('J89 5: evaluator profile (DTC_AUTO_REARM_SAFE unset) -> no promo
   });
 });
 
-await scenario('J89 6: stale decisions file -> nothing promoted, ACTIVE closed, alarm written once', async (ctx) => {
+await scenario('J89 6: stale decisions file -> nothing promoted, ACTIVE closed, alarm written once', async (ctx) => withFadeGateOff(async () => {   // fade fixtures: gate off so the named mechanism is what runs (review 2026-12-05)
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const staleDec = [{ session_date: '2026-11-24', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' }];
   await withSwitchHarness({ decisions: staleDec, thresholds: DEFAULT_SWITCH_THR }, async ({ now, ePath }) => {
@@ -1322,9 +1322,9 @@ await scenario('J89 6: stale decisions file -> nothing promoted, ACTIVE closed, 
     assert.equal(lines.length, 1, 'SERVER_ERROR written once per session across repeated sweeps');
     inv(ctx.fake);
   });
-});
+}));
 
-await scenario('J89 7: review fixes — broker-closed STOP counts for OFFDAY, expired SHADOW skipped, opposite-dir ACTIVE blocks SHADOW promotion', async (ctx) => {
+await scenario('J89 7: review fixes — broker-closed STOP counts for OFFDAY, expired SHADOW skipped, opposite-dir ACTIVE blocks SHADOW promotion', async (ctx) => withFadeGateOff(async () => {   // fade fixtures: gate off so the named mechanism is what runs (review 2026-12-05)
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const dec = [
     { session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'ON', rule: 'W5 C5 U7' },
@@ -1384,7 +1384,7 @@ await scenario('J89 7: review fixes — broker-closed STOP counts for OFFDAY, ex
     assert.deepEqual(stOpp, { origin_status: 'SHADOW', status: 'SHADOW' }, 'opposite unfilled ACTIVE blocks SHADOW promotion');
     inv(ctx.fake);
   });
-});
+}));
 
 await scenario('J100 amtTellOrders skips -> SHADOW row (GUARD_<STATE>), no broker order, isBusy ignores, one-working-stop invariant', async (ctx) => {
   const { buildInsert: buildTellInsert, decideExit: decideTellExit } = await imp('server/services/amtTellOrders.js');
