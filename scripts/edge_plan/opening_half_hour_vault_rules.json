@@ -1,0 +1,18 @@
+{
+ "rules": {
+  "IN_BEFORE": {"clock": 599, "delay": 0, "k": 0.25, "horizon": 120, "reading": "er",
+                "plain": "read at 09:59:00 on the bars 09:30-09:58, enter at the first trade of 09:59 (a position on before 10:00:00)"},
+  "AFTER": {"clock": 600, "delay": 1, "k": 0.25, "horizon": 120, "reading": "er",
+            "plain": "read at 10:00:00 on the bars 09:30-09:59, enter at the first trade of 10:01 (a full minute after 10:00:00)"}
+ },
+ "order": ["IN_BEFORE", "AFTER"],
+ "descriptive": {
+  "ROW295_FORM": {"clock": 600, "delay": 0, "k": 0.25, "horizon": 120, "reading": "er"},
+  "IN_BEFORE_travel": {"clock": 599, "delay": 0, "k": 0.25, "horizon": 120, "reading": "mv"},
+  "AFTER_travel": {"clock": 600, "delay": 1, "k": 0.25, "horizon": 120, "reading": "mv"}
+ },
+ "adr_today_pts": 637.9,
+ "adr_today_basis": "median NQ ADR20 (row 284's: mean of the prior 20 full-session ranges) over 2026-06-15..2026-12-03, 124 sessions; computed 2026-12-04 from highs and lows only",
+ "halves_at": {"vault": "2013-11-30", "calib": "2021-01-01"},
+ "frozen_et": "2026-12-04"
+}
