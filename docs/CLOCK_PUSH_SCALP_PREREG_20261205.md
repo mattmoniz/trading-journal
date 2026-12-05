@@ -178,3 +178,33 @@ this machine), order sizes above one lot, the held-back period for any cell but 
 My odds: the six-cell book positive and clear about 7 in 10; the two-cell conservative figure still at least 3 USD about 1 in 2.
 (2) A Sim1 form that sends the timed market orders and logs the real fill against the trade tape, to measure the one thing history
 cannot (hr-031 three phases, a restart). (3) Nothing goes on a paid plan before (1) and a measured fill sample.
+
+## 11. Amendment A4: the held-back read (user 2026-12-05 ~12:55: "Do it"), written before it is opened
+
+**Window:** 2025-05-17..2026-12-04 = the sealed year (2025-05-17..2026-06-14, spent for this family through `spendSealedLook`) plus the
+months after it, read together as one result. Runner `scripts/edge_plan/clock_push_held.py`: `check` on already-read rows first, as a
+separate command (cv-111), then `run`. Sessions and the opening rule's sides come from the table look 888 saved (no outcome of it is
+used). The six cells, their sides and their event rules are exactly sections 3 and 7; the rolling 60-day reference continues from the
+read years. Fills are section 9's.
+
+**Three readings in a fixed order (one-sided 0.05 each; a later one counts only if the earlier passed; day-block and month-block
+bootstrap, the larger p). Dollars here are AS TRADED: 2 x (points between the fills - 1.0) per MNQ at the period's own prices, with no
+rescaling, because the period's range is today's.**
+1. **EFFECT:** six cells pooled, the registered trade (first same-side trade after the order, no delay): mean points / ADR20 above 0.
+2. **PAYS AT AN AVERAGE FILL:** six cells pooled, the average of the same-side trade before and after an order 250 ms late: mean dollars
+   per MNQ a trade above 0.
+3. **PAYS AT THE HARSH FILL:** the two cells 09:45:00 and 16:00:00, the worse of before / after, 250 ms late: mean dollars above 0 AND
+   at least 3 USD.
+
+**Verdict words.** All three: HOLDS. 1 and 2: HOLDS AT AN AVERAGE FILL (execution decides, measure the fill). 1 only: THE EFFECT IS
+ALIVE BUT DOES NOT PAY at today's costs. 1 fails: NOT SUPPORTED on 2025-2026, and the family is parked (co-025) with the opening rule
+unchanged. In every case the result is also set beside its history (2020-01..2025-05, % of ADR20): a held-back mean whose 90% interval
+lies wholly below the history's mean is called WEAKER THAN ITS HISTORY whatever its sign.
+
+**Described, not counted:** each cell under the three fills; the sealed year and the months after it side by side (the months after =
+the most recent stretch); the same trades shifted +433 s / -167 s (placebo); the six-cell book a session as traded (mean, spread,
+worst session) and plan odds drawn from the held-back days themselves.
+
+**Power (from section 10's spreads):** reading 1 about 980 trades, z about 4.7 at the history's effect; reading 3 about 325 trades, z
+about 4.1 (2.0 at half). **My odds before the read:** reading 1 passes about 8 in 10; readings 1 and 2 about 7 in 10; all three about
+1 in 2. Nothing else is read: no ES, no 2010-2016, no other cells.
