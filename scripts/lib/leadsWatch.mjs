@@ -126,14 +126,15 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
 
   // 11. One-sided opening half hour (row 295, look 860; audit looks 861 / 862). User 2026-12-04: "There is something to that ratio idea".
   // The ratio at its first reading of the US session, registered and tested on days not looked at before. Counts from the runner's own
-  // counts file (hr-019); the wording carries the audit's caveat (front-loaded, part of it only for a position on before 10:00).
+  // counts file (hr-019); row 296 (2026-12-04): the in-before form confirmed on 2011-2016; the first-second move is a clock effect, not a report effect.
   const oh = readJson('scratch/edge_plan/opening_half_hour/counts.json');
-  leads.push({ key: 'open_half_hour', status: 'LEAD', row: 295, name: 'One-sided opening half hour carries on (your ratio at 10:00)',
-    what: 'At 10:00, when the first half hour has been one-sided by your ratio (top or bottom fifth of the last 60 openings), the next two hours tended to go the same way. It cleared the pre-set bar on days not looked at before: every period, long and short, ES the same way at about half the size. Caveats from the audit: most of the gain comes in the first two minutes, and on days with a 10:00 report part of it is a jump in the first second that only a position already on before 10:00 gets. History only so far. Nothing at the 18:00 reopen.',
-    counts: [{ label: 'history test days, US session, 2016 to 2025', count: oh?.NQ?.RTH?.test_events ?? null },
-      { label: 'US sessions with a reading', count: oh?.NQ?.RTH?.sessions ?? null }],
+  const ohv = readJson('scratch/edge_plan/opening_half_hour_vault/vault_result.json')?.registered?.IN_BEFORE;   // row 296, look 865 (counts from the result file, hr-019)
+  leads.push({ key: 'open_half_hour', status: 'LEAD', row: 296, name: 'One-sided opening half hour carries on (your ratio, in before 10:00)',
+    what: 'At 09:59, when the opening so far has been one-sided by your ratio (top or bottom fifth of the last 60 openings), enter with it and hold up to two hours with the standard stop and target. First seen on 2016 to 2025, then confirmed on 2011 to 2016, history never used for this idea: every year positive, both halves, long and short against their baselines, ES the same way. Why the entry has to be before 10:00: part of the gain is a jump at exactly 10:00:00 that usually goes the way the opening went. It happens on ordinary days (a clock effect, not news). Entering a minute after 10:00 is still positive but did not clear the bar alone. The most one-sided tenth of openings carries most of it. Not yet checked on the held-back year or forward.',
+    counts: [{ label: 'trades in the 2011 to 2016 check', count: ohv?.n ?? null }, { label: 'targets', count: ohv?.barriers?.[0] ?? null }, { label: 'stops', count: ohv?.barriers?.[1] ?? null },
+      { label: 'history test days 2016 to 2025', count: oh?.NQ?.RTH?.test_events ?? null }],
     live: 'no forward log yet',
-    next: 'A check on the 2010 to 2016 history (minute-bar version) and a forward log at 10:00, both on your go' });
+    next: 'On your go: the held-back year plus the months since (the last untouched data), and a nightly forward log at 09:59 (no restart needed)' });
 
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }

@@ -111,3 +111,78 @@ open and AFTER at the 10:01 bar's open. S2 nothing after the decision moves a re
 signal, 24 seeds pooled, each test statistic: -0.019 and -0.015 (se 0.029); a tighter run of 16 seeds x 800 days: +0.008 and
 +0.015 (se 0.013): no built-in bias. S4 planted: both rules CONFIRMED. S5 bookkeeping (long / short scoring, today's dollars,
 fixed-sequence p). 5/5.
+
+## 7. RESULT (calibration look 864; the 2010-2016 look 865, 2026-12-04 21:46 ET; written 21:51): the in-before form is CONFIRMED on untouched history; the after-10:00 form is the same direction, under the bar
+
+**Calibration (2016-2025, already read).** The minute-bar ratio ranks the openings like the trade-level ratio (rank correlation
+0.985 NQ, 0.970 ES); 803 of 910 trade-level events are minute-bar events on the same side (88%). IN_BEFORE +0.089 (N 926; halves
++0.072 / +0.104; ES +0.051), AFTER +0.065, row 295's form +0.114. RTY, a first read (2017-06 on, descriptive): IN_BEFORE +0.050,
+AFTER +0.086, weaker from 2021 (+0.017 / +0.046). Gate OPEN.
+
+**The 2010-2016 look.** Readings exist 2011-02-08..2016-09-08 (1,371 sessions; 2010 has no bid / ask volume).
+
+| rule | N | targets minus stops | 90% interval | one-sided p (sequence-adjusted) | halves | ES | long / short | $ a trade at today's size | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| **IN_BEFORE** (read 09:59, enter 09:59) | 599 | **+0.098** | +0.040, +0.157 | **0.0051** | +0.106 / +0.091 | +0.072 (N 601) | +0.047 / +0.149 | +$34.42 | **CONFIRMED** |
+| AFTER (read 10:00, enter 10:01) | 597 | +0.054 | -0.005, +0.112 | 0.071 | +0.072 / +0.034 | +0.060 | +0.007 / +0.101 | +$21.34 | same direction, under the bar |
+
+IN_BEFORE detail. Targets 262, stops 203, neither 134. Every year positive: 2011 +0.069, 2012 +0.060, 2013 +0.167, 2014 +0.069,
+2015 +0.159, 2016 +0.040. Without the 5 best days +0.091. A coin-flip direction on the same events reaches it in 0.25% of 2,000
+draws. Always long over every session scores -0.059 (this ride leans down in that window); the rule's longs (+0.047) and shorts
+(+0.149) each sit about 0.10 above their own side's baseline.
+Dose response, as in 2016-2025: outer tenth +0.148 (N 338), next tenth +0.034 (N 261), middle three fifths +0.008.
+Descriptive: row 295's form (entry at the 10:00 bar's open) +0.084 (p 0.013). From travel alone, 2010 included: IN_BEFORE +0.090
+(N 681; 2010 alone -0.046, N 65), AFTER +0.047. Pooled IN_BEFORE (minute-bar rule), 2011-2025: +0.093, N 1,525; no year below zero
+(lowest: 2016's twelve late-year events 0.00, 2023 +0.019, 2020 +0.038).
+
+**Audit (before the result was reported).**
+- Clock of the older bars (outcome-free, volume only): the cash open's volume jump sits on the 09:30 bar in every year 2010-2016,
+  in summer and winter time (the 09:30 bar is 4 to 7 times the 09:29 bar); the close's volume on the 15:59 and 16:00 bars; on ISM
+  days the 10:00 bar has 4 times the 09:59 bar's volume. Bars are stamped at their start in New York time, so IN_BEFORE is on
+  before the 10:00 bar.
+- The bar-level ride equals the trade-level ride on 2016-2025 (same outcome on 100% of 927 event days): the scoring is not an
+  artefact of bars.
+- Not the reports: ISM-rule days +0.113 (N 62), other days +0.097 (N 537).
+- Same events entered at the 10:00 bar's open against the 10:01 bar's open: +0.084 against +0.054 (difference +0.030, 90% -0.003
+  to +0.064). The 10:00 minute mattered in 2011-2016 too, less than in 2016-2025 (+0.114 against +0.065).
+- From the saved rides only (post hoc, no new read of the bars): 2016-2025's "weak when the daily range is far above normal" does
+  not repeat on NQ (thirds +0.016 / +0.236 / +0.068; at the 2016-2025 cuts +0.102 / +0.097 / +0.149), and no weekday pattern
+  repeats (Friday highest here, Wednesday there). No filter is taken from either.
+
+**Size at today's index level** (one MNQ; ADR20 about 638 points, so a stop costs about $321 and a target pays about $317;
+saved rides of looks 863 / 865, costs in):
+
+| period, fills | band | trades a year | targets minus stops | $ a trade | $ a year | deepest dip | losing years |
+|---|---|---|---|---|---|---|---|
+| 2011-2016, minute bars | whole fifth | 107 | +0.098 | +$34 | $3,695 | -$3,711 | 0 of 6 |
+| 2011-2016, minute bars | **outer tenth** | 61 | +0.148 | +$55 | $3,324 | -$1,957 | 0 of 6 |
+| 2011-2016, minute bars | next tenth | 47 | +0.034 | +$8 | $371 | -$4,534 | 3 of 6 |
+| 2016-2025, exact trade fills | whole fifth | 108 | +0.077 | +$30 | $3,251 | -$4,525 | 1 of 10 |
+| 2016-2025, exact trade fills | **outer tenth** | 59 | +0.133 | +$50 | $2,919 | -$2,732 | 0 of 10 |
+| 2016-2025, exact trade fills | next tenth | 49 | +0.009 | +$7 | $332 | -$4,670 | 6 of 10 |
+
+The outer tenth (the most one-sided tenth on each side) carries the result in both periods; the next tenth adds about $7 a trade
+and most of the drawdown. It was a named band in row 295's prereg and in this one, reported without a verdict, so its repeat on
+2011-2016 is a replication of a pattern stated beforehand and not a registered test.
+The tight barrier (+-0.10 ADR20, stop about $130) has the same edge per dollar risked in-sample (whole fifth $12.34 a trade, 0.095
+of a stop; outer tenth $18.80, deepest dip -$1,082, 3 losing years of 10) and was not taken to 2011-2016.
+Late entry on the outer tenth (2016-2025, in-sample): 1 second before 10:00:00 +0.145 ($51), 1 second after +0.124 ($45), 30 to 60
+seconds after +0.09 to +0.10 ($34 to $39), 2 minutes after +0.056 ($24).
+
+**Reading.**
+1. A one-sided opening half hour by the user's ratio, entered at 09:59 and held with row 284's stop and target for up to two
+   hours, scored +0.098 on 2011-2016, history never read for this idea, against +0.089 on 2016-2025 from the same minute-bar
+   rule. Confirmed by the bar frozen beforehand: every year, both halves, both sides against their baselines, ES.
+2. Why it was "fast": about a quarter of the 2016-2025 ride is a move in the first second after 10:00:00 that goes the opening's way
+   two times in three (+0.098 entered a second before, +0.074 a second after). It is a clock effect present on ordinary days, not a report effect, and it has grown since 2019. Entering
+   at 09:59 simply includes it. In 2011-2016 the 10:00 minute carried less (+0.03 of the +0.084).
+3. Entered a minute after 10:00 the same idea is still positive in both periods (+0.065, +0.054) but did not clear the bar on
+   2011-2016 alone.
+4. The weak spots that were noise: 2020 (one quarter), the weekday pattern, the volatility pattern. The one that is real: the
+   size of a stop against a small account. At today's range one MNQ risks about $321 a trade and the whole-fifth rule's worst
+   stretch was $3,700 to $4,500; the outer tenth halves that ($2,000 to $2,700) for nearly the same yearly dollars.
+5. Not yet shown: the sealed year and the months since (about 155 events at today's index level; needs the user's go), anything
+   forward, the tight barrier out of sample, and whether Lucid permits a position through a 10:00 report.
+
+**Next (section 5, IN_BEFORE CONFIRMED):** a forward log at 09:59 (a nightly paper log needs no server restart), counts only; the
+sealed-year look on the user's go; a PROP-form plan built on the outer tenth.

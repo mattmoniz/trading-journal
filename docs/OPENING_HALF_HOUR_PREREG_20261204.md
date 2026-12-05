@@ -137,3 +137,10 @@ in its fifth while the ratio is not: +0.012 (-$8.14, N 166). Ratio with the tota
 **Next (section 5), on the user's go:** one look at the 2010-2016 history with the minute-bar reading, both entry versions
 registered first; a forward SHADOW logger at 10:00 (counts only); the sealed year alone (about 95 events) cannot settle a ride of
 this size. Not registered here, candidates only: entry before 10:00; news days against other days from a release calendar.
+
+**CORRECTION (row 296, look 863, 2026-12-04 21:40 ET).** Reading 2(b) above is wrong about the cause. Checked against the ISM report days (first and third session
+of a month, N 206): there the opening called the first second after 10:00:00 only 53% of the time; on the other 1,943 days 64% (71% when the opening
+was one-sided). The first-second move is a clock effect present on ordinary days (smaller pops at 09:45:00, 10:15:00 and 10:30:00), not a report effect,
+and "the tenth of days with a first-second move of 6.75 points or more" was a sort by the size of the move, not a marker of scheduled reports. With
+exact fills on all 927 event days the ride by entry time is +0.097 one second before 10:00:00, +0.074 one second after, +0.060 a minute after, +0.030
+two minutes after. The 2010-2016 look and the in-before form are in `docs/OPENING_HALF_HOUR_VAULT_PREREG_20261204.md` (IN_BEFORE confirmed, +0.098, N 599).
