@@ -97,3 +97,20 @@ event = that move larger than 60% of the previous 60 days). Same trade: in 10 s 
   15:50 2.2 / 1.1 (weak: a miss there says little); 16:00 5.7 / 2.8. Holm's hardest step needs z above about 2.4.
 - My odds before the read: 09:45 and 16:00 confirm about 2 in 3 each; 10:15 / 10:30 about 1 in 2; 15:50 about 1 in 4.
 - Unchanged: nothing reads the held-back period, the sealed year or 2010-2016.
+
+## 8. Confirm result (look 909, 2026-12-05 12:41) and Amendment A2 (controls, written before they are run)
+
+**All six tests are CONFIRMED on 2022-01-01..2025-05-16** (one-sided, Holm over six; n, between the fills in % of ADR20, won / lost,
+USD per MNQ after 1.0 pt at ADR 637.9, mean / SD of one trade): T3 3,762, +0.273%, 2,158 / 1,509, +1.48, 0.06 (small). 09:45:00 332,
++0.704%, 201 / 122, +6.99, 0.20. 10:15:00 332, +0.408%, 203 / 122, +3.21, 0.13. 10:30:00 345, +0.626%, 220 / 116, +5.99, 0.25.
+15:50:00 329, +0.584%, 195 / 133, +5.45, 0.12. 16:00:00 fade 335, +1.117%, 217 / 112, +12.25, 0.36. Holm p 0.0006 (15:50: 0.0016).
+
+**Amendment A2.** A result this clean is checked before it is believed. Post hoc controls on the years already read (their own look):
+1. Placebo: the same trade, same signals, with each named boundary shifted by +433 s and by -167 s. A real clock effect gives about
+   nothing there; momentum or a fill-model flaw would repeat. Read as: a placebo above a third of its boundary's effect = the cell is
+   not a clock effect and is withdrawn.
+2. Worst fill: enter at the worst same-side trade in the second after the order, exit at the worst in the second after the exit. Reported
+   as the pessimistic dollars; a cell under 3 USD there is called fill-sensitive.
+3. Aggressor flag: opposite-side trades within 20 ms should show the ask-side trade above the bid-side one.
+4. The six named cells as one daily book (from the saved rows): trades a day, dollars a day, by year, how the cells move together, plan
+   odds with whole days drawn together.
