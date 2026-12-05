@@ -1,0 +1,6 @@
+// Result claim (hr-024), 2026-12-05: register row 316, look 917.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ slug: 'fade_log_only_switch_20261205', rigorStatus: 'checked', status: 'PROVISIONAL', sourceFile: 'scripts/fire_sim/fade_log_only_replay.py', sourceDate: '2026-12-05',
+  claimText: 'RUN (register row 316, look 917). Champion engine with every live gate on 10,667 recorded fires, 107 sessions 2026-07-09..2026-12-04, with and without every _FADE setup outside the 13 SIM_FORWARD_TEST types stood down. The change removes 222 trades (6,982 of 7,204 fade fires were already held by another gate); 26 other fires become trades, 3 stop. Account total +638 USD on 597 trades, deepest dip -5,762 before; +1,796 on 398 trades, deepest dip -3,731 after; change +1,158, 90 pct day-block interval -1,630 to +3,825, helps in 75 pct of resamples. Last 30 days -218; forward tournament window +107. Reading fixed before the result: NEUTRAL -> switch (the ten-year result decides). The live form is not built.',
+  unblockCondition: 'User go to build the live force-SHADOW (GUARD_FADE_LOG_ONLY, rows still written, forward-test types exempt; hr-031 three phases; register + changelog in the same commit) and to restart when flat.' });
+console.log('claim recorded'); process.exit(0);

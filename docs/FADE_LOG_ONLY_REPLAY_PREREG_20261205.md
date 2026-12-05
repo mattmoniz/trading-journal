@@ -37,3 +37,24 @@ position 38) and takes 222. So the change is about 222 trades, about two a sessi
 A force-SHADOW at signal time with a `GUARD_FADE_LOG_ONLY` reason, rows still written (cv-125 / cv-127: forward trackers keep
 feeding), the forward-test types exempt, hr-031's three phases, register and changelog updated in the same commit, a restart only
 when flat and on the user's go.
+
+## 5. Result (look 917, 2026-12-05 13:48): NEUTRAL on the recorded window, the deepest dip clearly smaller -> SWITCH by the fixed reading
+
+| Window | Before | After | Change |
+|---|---|---|---|
+| Whole recorded window, 107 sessions | +638 USD on 597 trades, deepest dip -5,762, first 2,000 breach 2026-08-12 | +1,796 on 398 trades, deepest dip -3,731, first breach 2026-08-19 | +1,158 |
+| Last 30 days | +2,483 on 127 trades, deepest dip -2,676 | +2,265 on 98 trades, deepest dip -2,121 | -218 |
+| Forward tournament window (from 2026-11-26) | -1,016 on 43 trades, deepest dip -1,470 | -908 on 31 trades, deepest dip -1,038 | +107 |
+
+- The change removes 222 trades. 6,982 of the 7,204 fade fires were already held by another gate (overlap 97%).
+- Side effects on other fires: 26 become trades (a fade had been holding the account busy or had put the day off), 3 stop being
+  trades. Under the 10-trade line.
+- Change in the account total, 90% day-block interval: -1,630 to +3,825 USD; it helps in 75% of resamples. That spans zero, so the
+  recorded window alone does not prove the fades lose under the champion's gates; it does show the account is no worse without them
+  and its deepest dip is about 2,000 USD smaller.
+- By month, before -> after: July +2,286 -> +1,624, August -2,542 -> -1,866, September -1,539 -> -1,265, October +374 -> +1,252,
+  November +2,242 -> +2,247, December -184 -> -196.
+
+**Reading (section 3): NEUTRAL -> switch.** Not built yet: the live form of section 4, its three-phase review and the restart are the
+next step, on the user's go. Precedence note for the build: in the replay the change sat AFTER every gate; live it sits first (at
+signal time), which cannot take more than the same 222 trades because a row another gate would hold is already not an order.
