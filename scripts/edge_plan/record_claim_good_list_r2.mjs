@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 317 (docs/GOOD_LIST_R2_PREREG_20261205.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-05', slug: 'good_list_r2_20261205', sourceFile: 'scripts/edge_plan/good_list_r2.py',
+  claimText: 'REGISTERED, NOT RUN (register row 317). Good list round 2: the library setups never run on the long history, each trigger with its live parameters on NQ one-minute bars 2016-09-09..2025-05-16, own direction at the next bar open, +-0.25 ADR20, 120 minutes, two-sided, Benjamini-Hochberg q 0.10 per batch, survivor = |effect| >= 0.05, both halves, dollars today > 0. Batch A (7 cells): OD5_GO, OD5_PB, OD15_GO, OD15_PB, A_FIRE, C_PAIRED, TRT. Batches B (bracket breakout, VWAP reclaim, major pivot defended break, stack volume break, POC rotation join, stop sweep, failed sweep reversal, failed auction) and C (untested level fades) follow; all survivors go to ONE 2011-2016 look at the end (user go given 2026-12-05).',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/good_list_r2.py screenA (logs its look first).' });
+console.log('claim recorded'); process.exit(0);

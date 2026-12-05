@@ -1,0 +1,162 @@
+"""The good list, round 2 (register row 317; FROZEN prereg docs/GOOD_LIST_R2_PREREG_20261205.md; family / claim good_list_r2_20261205).
+Each cell = one library setup's trigger (live parameters) on NQ one-minute bars 2016-09-09..2025-05-16, taken in the setup's own
+direction at the next bar's open, +-0.25 ADR20, 120 minutes. Two-sided, Benjamini-Hochberg across the batch.
+Stages: selftest | screenA (logs its look first) | shape <cell>.
+Usage: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/good_list_r2.py <stage>"""
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import opening_half_hour_sealed as S  # noqa: E402
+import opening_half_hour_vault as V  # noqa: E402
+
+Q = V.Q; FAMILY = CLAIM = 'good_list_r2_20261205'; PREREG = 'docs/GOOD_LIST_R2_PREREG_20261205.md'; OUT = os.path.join(V.ROOT, 'scratch', 'edge_plan', 'good_list_r2')
+K, HZ, FLOOR, QMAX, HALF, ADRS = 0.25, 120, 0.05, 0.10, '2021-01-01', (637.9, 910.4)
+A_MULT, A_HOLD, IN_BAND, OUT_BAND = 0.25, 2, 0.03, 0.01                              # live ACD settings (risk_settings); pullback band in ADR20
+CELLS_A = ['OD5_GO', 'OD5_PB', 'OD15_GO', 'OD15_PB', 'A_FIRE', 'C_PAIRED', 'TRT']
+
+
+def call(hi, lo, last, orh, orl):
+    """Port of classifyACDOpeningCall (server/services/openingCallClassifier.js): +1 / -1 for an OPEN_DRIVE up / down, else 0; plus the type."""
+    rng = orh - orl
+    if len(hi) < 5 or not rng > 0:
+        return 0, None
+    ext, ext50 = 0.3 * rng, 0.5 * rng; above, below = hi.max() - orh, orl - lo.min()
+    if above > ext and below > ext:
+        return 0, 'OPEN_TEST_DRIVE'
+    if (above > ext50 and below < 0.3 * ext) or (below > ext50 and above < 0.3 * ext):
+        return (1 if above > below else -1), 'OPEN_DRIVE'
+    return 0, ('OPEN_REJECTION_REVERSE' if (above > ext or below > ext) and abs(last - (orh + orl) / 2) < 0.4 * rng else 'OPEN_AUCTION')
+
+
+def a_fire(mn, hi, lo, orh, orl):
+    """Port of the A state machine in computeACDFromBars (server/services/acdService.js) on bars 09:35-10:59: (index, +1 / -1) or (-1, 0)."""
+    rng = orh - orl; up, dn = orh + A_MULT * rng, orl - A_MULT * rng; ur = dr = None
+    for i in range(len(mn)):
+        if not 575 <= mn[i] < 660:
+            continue
+        if dr is None:
+            if ur is None and hi[i] >= up:
+                ur = mn[i]
+            if ur is not None:
+                if lo[i] < orh:
+                    ur = None
+                elif mn[i] - ur >= A_HOLD:
+                    return i, 1
+        if ur is None:
+            if dr is None and lo[i] <= dn:
+                dr = mn[i]
+            if dr is not None:
+                if hi[i] > orl:
+                    dr = None
+                elif mn[i] - dr >= A_HOLD:
+                    return i, -1
+    return -1, 0
+
+
+def day_events(mn, hi, lo, cl, adr):
+    """One cash session (mn = each bar's START minute, ET). Returns {cell: (bar index of the trigger, side)} and the 15-minute drive's size."""
+    out = {}; first = lambda a, b: np.flatnonzero((mn >= a) & (mn < b))                # noqa: E731
+    def band(side, edge, start):
+        j = np.flatnonzero((mn >= start) & (mn < 900) & ((cl >= edge - IN_BAND * adr) & (cl <= edge + OUT_BAND * adr) if side > 0 else (cl <= edge + IN_BAND * adr) & (cl >= edge - OUT_BAND * adr)))
+        return int(j[0]) if len(j) else -1
+    o5, c15, o15, c45 = first(570, 575), first(570, 585), first(570, 585), first(570, 615); mag = np.nan
+    if len(o5) == 5 and len(c15) == 15:
+        orh, orl = hi[o5].max(), lo[o5].min(); s, _ = call(hi[c15], lo[c15], cl[c15[-1]], orh, orl)
+        if s:
+            out['OD5_GO'] = (int(c15[-1]), s); j = band(s, orh if s > 0 else orl, 585)
+            if j >= 0:
+                out['OD5_PB'] = (j, s)
+        i, a = a_fire(mn, hi, lo, orh, orl)
+        if a:
+            out['A_FIRE'] = (i, a); j = np.flatnonzero((np.arange(len(mn)) > i) & (mn >= 600) & (mn < 960) & ((cl > orh) if a > 0 else (cl < orl)))
+            if len(j):
+                out['C_PAIRED'] = (int(j[0]), a); t = np.flatnonzero((np.arange(len(mn)) > j[0]) & (mn < 960) & ((cl < orl) if a > 0 else (cl > orh)))
+                if len(t):
+                    out['TRT'] = (int(t[0]), -a)
+    if len(o15) == 15 and len(c45) == 45:
+        orh, orl = hi[o15].max(), lo[o15].min(); s, _ = call(hi[c45], lo[c45], cl[c45[-1]], orh, orl)
+        if s:
+            out['OD15_GO'] = (int(c45[-1]), s); mag = s * (cl[c45[-1]] - (orh if s > 0 else orl)) / (orh - orl); j = band(s, orh if s > 0 else orl, 615)
+            if j >= 0:
+                out['OD15_PB'] = (j, s)
+    return out, mag
+
+
+def events(B):
+    adr = Q.adr20(B); R = B[(B.clock >= 571) & (B.clock <= 960) & ~B.thin]; rows = []
+    for td, g in R.groupby('trade_date', sort=True):
+        a = float(adr.get(td, np.nan))
+        if not a > 0 or len(g) < 60:
+            continue
+        ev, mag = day_events(g.clock.to_numpy() - 1, g.high.to_numpy(float), g.low.to_numpy(float), g.close.to_numpy(float), a); ns = g.ns.to_numpy()
+        rows += [dict(cell=c, ns=int(ns[i]), trade_date=td, adr=a, s=s, mag=mag) for c, (i, s) in ev.items()]
+    return pd.DataFrame(rows)
+
+
+def stat(Z):
+    """Z = V.rides rows of one cell (ride / gross in the setup's own direction)."""
+    x = Z.ride.to_numpy(float); p1, ci, _ = V.p_one(x, Z.trade_date.to_numpy()); p2, _, _ = V.p_one(-x, Z.trade_date.to_numpy()); h = Z.trade_date < pd.Timestamp(HALF); late = Z.trade_date >= pd.Timestamp('2023-01-01')
+    usd = lambda q, sign, adr: float(2 * ((sign * q.gross / q.adr).mean() * adr - Q.COST)) if len(q) else np.nan      # noqa: E731
+    side = 1 if x.mean() >= 0 else -1
+    return dict(n=int(len(Z)), effect=float(x.mean()), ci90=ci, p=float(min(1.0, 2 * min(p1, p2))), won=int((x > 0).sum()), lost=int((x < 0).sum()), halves=[float(x[h].mean()), float(x[~h].mean())],
+                late=[int(late.sum()), float(x[late].mean()) if late.any() else np.nan, usd(Z[late], side, ADRS[0])], side=side, usd={str(a): usd(Z, side, a) for a in ADRS})
+
+
+def bh(ps):
+    ps = np.asarray(ps, float); o = np.argsort(ps); q = np.empty(len(ps)); run = 1.0
+    for rank in range(len(ps) - 1, -1, -1):
+        run = min(run, ps[o[rank]] * len(ps) / (rank + 1)); q[o[rank]] = run
+    return [float(v) for v in q]
+
+
+def show(c, r):
+    print(f"{c}: n {r['n']} | targets minus stops {r['effect']:+.3f} [90% {r['ci90'][0]:+.3f}, {r['ci90'][1]:+.3f}] two-sided p {r['p']:.4f} q {r.get('q', float('nan')):.4f} | won / lost {r['won']} / {r['lost']} | halves {r['halves'][0]:+.3f} / {r['halves'][1]:+.3f} | "
+          f"2023-25: n {r['late'][0]}, {r['late'][1]:+.3f}, ${r['late'][2]:+.2f} | the paying side = {'the setup' if r['side'] > 0 else 'AGAINST the setup'}: $ per MNQ at ADR 637.9 {r['usd']['637.9']:+.2f}, at 910 {r['usd']['910.4']:+.2f} -> {r.get('verdict', '')}", flush=True)
+
+
+def screen(cells, tag):
+    os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, f'look_{tag}.txt')
+    if not os.path.exists(mk) or open(mk).read().strip() in ('', 'None'):
+        open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow='2016-09-09..2025-05-16 NQ stitched 1-min bars', kind='EXPLORE', tests=len(cells), label=f'Row 317 {tag}: good list round 2, {len(cells)} cells ({", ".join(cells)}), two-sided, BH 0.10',
+                                                 script='scripts/edge_plan/good_list_r2.py', prereg=PREREG, claimSlug=CLAIM, ref=f'{FAMILY}_{tag}1', notes=dict(k=K, horizon=HZ)))) + '\n')
+    print('look', open(mk).read().strip(), flush=True)
+    B = V.frame('NQ', 'calib'); E = events(B); E.to_parquet(os.path.join(OUT, f'events_{tag}.parquet')); res = {}
+    for c in cells:
+        Z = V.rides(B, E[E.cell == c].sort_values('ns').reset_index(drop=True), 0, K, HZ); Z.to_parquet(os.path.join(OUT, f'rides_{c}.parquet')); res[c] = stat(Z)
+    for c, q in zip(cells, bh([res[c]['p'] for c in cells])):
+        r = res[c]; r['q'] = q; side_ok = r['halves'][0] * r['halves'][1] > 0 and r['usd']['637.9'] > 0
+        r['survives'] = bool(q < QMAX and abs(r['effect']) >= FLOOR and side_ok); r['verdict'] = 'SURVIVES the screen' if r['survives'] else 'does not survive'; show(c, r)
+    Z = pd.read_parquet(os.path.join(OUT, 'rides_OD15_GO.parquet'))
+    if 'mag' in Z.columns:
+        big = Z.mag >= 0.479; print(f"   OD15_GO by the live magnitude split (described): at or above 0.479 OR n {int(big.sum())}, {Z[big].ride.mean():+.3f}; below n {int((~big).sum())}, {Z[~big].ride.mean():+.3f}")
+    json.dump(res, open(os.path.join(OUT, f'screen_{tag}.json'), 'w'), indent=1, default=float)
+
+
+def shape(c):
+    """A survivor's reworked forms (read under the screen look's charge; replaces the base only at 1.5x the dollars with both halves)."""
+    B = V.frame('NQ', 'calib'); E = pd.read_parquet(os.path.join(OUT, [f for f in sorted(os.listdir(OUT)) if f.startswith('events_')][0])); E = pd.concat([pd.read_parquet(os.path.join(OUT, f)) for f in os.listdir(OUT) if f.startswith('events_')])
+    E = E[E.cell == c].sort_values('ns').reset_index(drop=True)
+    for k, hz in ((0.25, 120), (0.10, 60), (0.25, 240)):
+        for d in (0, 1, 5):
+            r = stat(V.rides(B, E, d, k, hz)); print(f"{c} +-{k} ADR20 / {hz} min, entry {d} min later: n {r['n']} | {r['effect']:+.3f} | halves {r['halves'][0]:+.3f} / {r['halves'][1]:+.3f} | 2023-25 {r['late'][1]:+.3f} | $ at 637.9 {r['usd']['637.9']:+.2f} (side {r['side']:+d})", flush=True)
+
+
+def selftest():
+    hi, lo = np.array([105.0] * 4 + [112.0] * 11), np.array([100.0] * 15); assert call(hi, lo, 111.0, 105.0, 100.0) == (1, 'OPEN_DRIVE')            # +7 above a 5-point OR, nothing below
+    assert call(np.array([108.0] * 15), np.array([96.0] * 15), 102.0, 105.0, 100.0)[1] == 'OPEN_TEST_DRIVE' and call(hi[:4], lo[:4], 1, 105, 100) == (0, None)
+    mn = np.arange(570, 700); h = np.full(130, 104.0); l = np.full(130, 101.0); h[10:] = 107.0; l[10:] = 105.5                                            # from 09:40: above A up (106.25), never back under 105
+    assert a_fire(mn, h, l, 105.0, 100.0) == (12, 1); l[11] = 104.0; assert a_fire(mn, h, l, 105.0, 100.0) == (14, 1)                                    # a dip under the OR high restarts the clock
+    c = np.full(130, 102.0); c[10:40] = 106.0; c[40:] = 99.0; ev, _ = day_events(mn, np.r_[np.full(5, 105.0), np.full(5, 104.0), np.full(120, 107.0)], np.r_[np.full(5, 100.0), np.full(5, 101.0), np.full(120, 105.5)], c, 500.0)
+    assert ev['A_FIRE'][1] == 1 and ev['C_PAIRED'] == (30, 1) and ev['TRT'] == (40, -1), ev
+    assert [round(v, 3) for v in bh([0.01, 0.04, 0.03, 0.5])] == [0.04, 0.053, 0.053, 0.5]
+    print('selftest ok: the opening call, the A clock (with its restart), C after 10:00, TRT through the other side, and BH as written')
+
+
+if __name__ == '__main__':
+    st = sys.argv[1] if len(sys.argv) > 1 else 'selftest'
+    selftest() if st == 'selftest' else screen(CELLS_A, 'screenA') if st == 'screenA' else shape(sys.argv[2])
