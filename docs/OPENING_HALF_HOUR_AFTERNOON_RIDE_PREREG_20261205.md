@@ -63,3 +63,50 @@ roughly 1 in 5. The likeliest single outcome of this look is NOT SHOWN.
 2. No signal, pooled seeds: the test statistic is centred on zero.
 3. Planted afternoon carry: LEAD. Planted in the events only, the ordinary openings stay near zero.
 4. Long and short scoring and today's dollars.
+
+## 7. RESULT (look 871, 2026-12-05 00:36 ET; audit look 872, 00:37; written 00:38): NOT SHOWN, and the small afternoon lean is not specific to one-sided openings
+
+NQ 2016-09-09..2025-05-16: 2,078 sessions with a full afternoon, 917 events. Output `scratch/edge_plan/opening_half_hour_pm_ride/`.
+
+**What the test could see** (from every session's spread, before the split): standard error 0.028; +0.070 found 80% of the time;
+a true +0.05 found 55% of the time.
+
+| | N | Targets minus stops | 90% interval | One-sided p | Targets / stops / neither | $ a trade today | Halves | Verdict |
+|---|---|---|---|---|---|---|---|---|
+| **NQ events (the test)** | 917 | **+0.045** | -0.002, +0.092 | **0.062** | 352 / 311 / 254 | +$19 | +0.025 / +0.063 | **NOT SHOWN** (p above 0.05, effect under +0.05) |
+| ES events (reported) | 911 | +0.065 | +0.018, +0.111 | 0.015 | 374 / 315 / 222 | +$22 | +0.070 / +0.060 | not a test |
+
+A coin-flip direction on the same NQ events reaches +0.045 in 6.6% of draws.
+
+**Is it about one-sided openings? No** (audit, from the saved rides; post hoc, no verdict):
+
+| | NQ | ES |
+|---|---|---|
+| Events | +0.045 (-0.002, +0.092) | +0.065 (+0.018, +0.111) |
+| Ordinary openings (same trade, the ratio's side) | +0.040 (-0.005, +0.086) | +0.031 (-0.013, +0.075) |
+| Events minus ordinary | +0.005 (-0.059, +0.069) | +0.034 (-0.030, +0.100) |
+| The most one-sided tenth | +0.021 | +0.016 |
+| Every session pooled | +0.042 (+0.011, +0.073), two-sided p 0.027 | +0.046 (+0.015, +0.077), p 0.016 |
+
+- No dose response: the most one-sided tenth is the weakest band, and the ride by tenth of the ratio's percentile is flat and noisy.
+  The morning effect is the opposite (most one-sided tenth +0.13 to +0.15, ordinary openings about zero).
+- Every session by year (NQ): 6 of 10 above zero, carried by 2018 (+0.115) and 2022 (+0.142); the other years lie between -0.04
+  and +0.05. ES: 7 of 10.
+- That is the pattern row 259 found for "the day's direction carries into the close" (present in sell-off years, absent
+  otherwise), which was tested on 2026-12-03 and parked (rows 259 and 263). It is not a new lead and no new test is proposed.
+- By how the morning trade ended, NQ and ES disagree (NQ: after a morning stop +0.114, after a target +0.040; ES: +0.032 and
+  +0.127). No pattern.
+
+**Audit.** An independent recount from explicit New York timestamps (a plain walk over the bars 11:59 to 15:59) gives the same
+ride and the same entry price for every one of the 2,078 NQ and 2,066 ES sessions. 21 NQ sessions without a 15:59 bar were left out.
+
+**Reading.**
+1. With a stop and a target the afternoon trade after a one-sided opening scored +0.045, about what the 53.8% count suggested.
+   The test had about an even chance of finding an effect that size and missed its bar narrowly. By the rule frozen beforehand
+   it is NOT SHOWN.
+2. More important: ordinary openings score the same. Whatever leans the afternoon, it is not the one-sided opening. The user's
+   signal is a morning signal.
+3. The all-session lean is small, sits in two sell-off years and matches an idea already tested and parked.
+
+**Next (section 5, NOT SHOWN):** the afternoon is closed for this signal, with row 299's D1. No further afternoon variants.
+Parked, not retired. The registered morning rule (row 296) is unaffected.
