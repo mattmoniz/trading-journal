@@ -111,7 +111,7 @@ Statistic for the counted tests: targets minus stops per trade under MATCH, BUSY
 - `audit` before the look: stored ranks of 300 random events per market against a plain-loop recount.
 - `recount` after the look: 300 random trades per shape against a bar-by-bar loop written from this text.
 
-## 9. Counts, the cuts they fix, and the power (written 18:52 ET, before any outcome)
+## 9. Counts, the cuts they fix, and the power (written 18:43 ET, before any outcome)
 
 `describe` (counts only) and `audit` (no outcome) ran after the freeze commit 562bdeb6.
 
