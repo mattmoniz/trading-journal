@@ -114,3 +114,24 @@ USD per MNQ after 1.0 pt at ADR 637.9, mean / SD of one trade): T3 3,762, +0.273
 3. Aggressor flag: opposite-side trades within 20 ms should show the ask-side trade above the bid-side one.
 4. The six named cells as one daily book (from the saved rows): trades a day, dollars a day, by year, how the cells move together, plan
    odds with whole days drawn together.
+
+## 9. Controls (look 910, 2026-12-05 12:44) and Amendment A3 (the fill bracket, written before it is run)
+
+- **Placebo, non-round times: nothing.** Shifted +433 s / -167 s the six cells give -0.13% to +0.10% of ADR20 (boundary: +0.46% to
+  +1.05%). No placebo reaches a third of its boundary's effect: these are clock effects, not momentum and not the fill model.
+- **Aggressor flag is informative:** in 106.5 million opposite-side pairs within 20 ms the ask-side trade printed above the bid-side one
+  60.3%, equal 37.0%, below 2.7%.
+- **Worst fill inside the first second: the profit is gone** in all six (between -0.12% and +0.12% of ADR20; -3.5 to -0.5 USD). The
+  highest ask-side and lowest bid-side trade inside one second are about 1.4-2.1 points apart, which is the size of the effect itself
+  (about 2 points on NQ in 2023-25). Every cell is FILL-SENSITIVE by the registered wording.
+- **The book on the runner's fills** (six cells, saved rows): 2.45 trades a session, a trade on 89% of sessions, cells uncorrelated
+  (-0.10 to +0.09); per MNQ +16.43 USD a session at ADR 637.9 (SD 61). As traded after 1.0 pt, points a session: 2016-19 negative
+  (ranges too small), 2020 +0.9, 2021 +3.9, 2022 +4.6, 2023 +0.8, 2024 +4.1, 2025 +2.3. A daily mean / SD of 0.27 is far better than
+  anything a slow trader should expect, which is itself a warning that the runner's fill is too kind.
+
+**Amendment A3.** The runner fills at the first same-side trade AFTER the order. That favours the trader: when no buyer arrives it is
+because price is falling, and the next ask-side trade prints lower than the ask the order would have paid. The ask at the arrival lies
+between the last ask-side trade before it and the first after it. So each cell is re-priced four ways (NEXT = the runner's, PREV = the
+last same-side trade before the arrival, WORSE = the worse of the two for the trader, MID = their average), with the order arriving 0
+and 250 ms late. Read as: the claim that survives is the WORSE one. A cell is TRADEABLE ON PAPER only if WORSE at 250 ms still pays at
+least 3 USD per MNQ at ADR 637.9; between that and NEXT it is "real effect, execution decides", to be settled by measured fills only.
