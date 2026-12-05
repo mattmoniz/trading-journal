@@ -208,3 +208,37 @@ worst session) and plan odds drawn from the held-back days themselves.
 **Power (from section 10's spreads):** reading 1 about 980 trades, z about 4.7 at the history's effect; reading 3 about 325 trades, z
 about 4.1 (2.0 at half). **My odds before the read:** reading 1 passes about 8 in 10; readings 1 and 2 about 7 in 10; all three about
 1 in 2. Nothing else is read: no ES, no 2010-2016, no other cells.
+
+## 12. The held-back read (looks 913 sealed + 914 months after, 2026-12-05 13:00; check look 912 passed first; user go "Do it")
+
+382 sessions, 2025-05-17..2026-12-04, mean ADR20 456 points. Dollars as traded per MNQ after 1.0 pt.
+
+| Reading | Trades | Result | 90% interval | One-sided p | History 2020-01..2025-05 | |
+|---|---|---|---|---|---|---|
+| 1. EFFECT (registered trade, six cells) | 959 | +0.540% of ADR20, 568 won / 379 lost | +0.395 to +0.683 | 0.0001 | +0.776% | PASSES, weaker than its history |
+| 2. PAYS AT AN AVERAGE FILL (six cells) | 959 | +1.49 USD a trade | +0.16 to +2.80 | 0.031 | (+0.448% vs +0.677%) | PASSES, weaker than its history |
+| 3. PAYS AT THE HARSH FILL (09:45 + 16:00) | 324 | +0.08 USD a trade | -2.17 to +2.33 | 0.47 | (+0.308% vs +0.766%) | does not pass |
+
+**VERDICT (registered words): HOLDS AT AN AVERAGE FILL; execution decides.** My odds before the read were 8 in 10 / 7 in 10 / 1 in 2;
+the third did not come in.
+
+- Every cell is positive on the registered trade (09:45 +0.651%, 10:00 +0.772%, 10:15 +0.275%, 10:30 +0.484%, 15:50 +0.658%, 16:00
+  +0.400%); placebos at shifted times -0.35% to +0.33% on about 160 trades each (noise around zero).
+- Book, six cells, average fill, as traded per MNQ: 2.51 trades a session, +1.49 USD a trade, +3.75 a session (SD 39), worst session
+  -194. Harsh fill: +0.16 a session. Two cells, harsh fill: +0.06 a session.
+- **It is fading.** Registered trade by quarter, % of ADR20: 2025 Q2 +0.58, Q3 +0.90, Q4 +0.39, 2026 Q1 +0.69, Q2 +0.60, Q3 +0.31, Q4
+  +0.16. The most recent stretch, 2026-06-15..2026-12-04 (276 trades, mean ADR20 618): +0.257% (SE 0.153), average fill +0.34 USD a
+  trade, harsh fill -1.45. The 10:00:00 cell was -0.51% on its 51 trades there, the same softness the opening rule showed in 2026.
+
+**Standing.** The clock push is a real effect that survived a third, never-read period, so it is not a product of the search. As a
+stand-alone trade at a slow trader's fills it is not a base hit today: about 1.50 USD per MNQ a trade over the 19 months and about
+break-even over the last six, with nothing left at the harsh fill. No Sim1 order path is built for it and nothing goes on a paid plan.
+**Autopsy of the money (not of the effect):** the push is about 2 points; crossing the spread twice plus commission is about 1.5 to
+2.5 points at these ranges, so the round trip eats it.
+
+**What it is still good for (not tested yet, named as the next test):** a trade that is being taken ANYWAY pays its spread regardless.
+For such a trade the push is free: an entry WITH the last 30 minutes' move belongs just before the round time, an entry AGAINST it
+(every level fade) just after, and an exit against the day's move should not sit across 16:00:00. Next test: how many Sim1 / paper
+entries of the last months fell inside the 15 seconds around these six times, and what the shift would have been worth, counted on the
+rows we already have (co-025: parked as a stand-alone trade, kept as a timing rule to test). Retire rule: under 5% of entries near a
+boundary, or under 1 point a trade gained = not worth wiring.
