@@ -266,7 +266,7 @@ the full read at 107 events is the first one that can tell. That choice is the u
 
 ## Autopsy of part A: is the 10:00 push still there? Plan (written 2026-12-05 10:36 ET, before the held-back trades are read)
 
-User (10:33 ET, after the recommendation): "Go". This reads the held-back period a SECOND time, from the raw trades. The one clean
+User (about 10:35 ET, after the recommendation): "Go". This reads the held-back period a SECOND time, from the raw trades. The one clean
 look is spent (888 / 889), so this is a diagnosis, post hoc by construction: it cannot confirm or reject the rule. It can say which
 of two stories the last 18 months fit.
 
@@ -293,4 +293,48 @@ standard errors apart: INTACT and GONE are told apart about 19 times in 20.
 **What each reading leads to.** INTACT: keep the rule on Sim1 and the paper log; the user's bar for any evaluation becomes
 execution on Sim1 plus the paper log not WEAKER (their call). GONE: the rule stays on the paper log only as a record; it is no
 longer an evaluation candidate; the next search avoids clock quirks. IN BETWEEN: treated as GONE for money, as INTACT for logging.
+
+## Autopsy RESULT: on NQ the 10:00 push is INTACT (look 891, 2026-12-05 10:37 ET, a second read of the held-back trades; written 10:39)
+
+All 382 NQ and 384 ES held-back sessions had a usable trade file. History side: the saved grids of look 863 with the registered
+minute-bar events (923 NQ event days; exact fills at 09:59:00 give +0.088 and +0.139 for the two barriers, the same as the bars).
+
+| Event days | First second after 10:00:00: with / against / flat | Share with the opening (90%) | Mean move, % of ADR20 |
+|---|---|---|---|
+| NQ history 2016-09 to 2025-05 | 620 / 251 / 52 | 0.712 (0.686, 0.736) | +0.66 |
+| **NQ held-back 2025-05 to 2026-12** | **110 / 49 / 5** | **0.692 (0.629, 0.748)** | **+0.67** (se 0.16) |
+| ES history | 519 / 199 / 200 | 0.723 (0.695, 0.749) | +0.61 |
+| ES held-back | 86 / 57 / 20 | 0.601 (0.533, 0.666) | +0.30 (se 0.17) |
+
+**Reading by the rule fixed beforehand: NQ INTACT** (the interval contains the history's 0.712 and excludes one half).
+ES, reported: IN BETWEEN.
+
+- **The push is the same size and as frequent as it was.** Ordinary (non-event) days are near a coin flip on both periods
+  (0.546 history, 0.522 held-back), so the push still belongs to one-sided openings. A burst of trades still lands in the
+  10:00:00 second (median 8 times a normal second; 6.6 in the history).
+- **By year it is softer in 2026.** NQ share with: 2021 0.85, 2022 0.81, 2023 0.75, 2024 0.66, 2025 to May 0.65, 2025 held-back
+  part 0.79 (53 / 14), **2026 0.62 (57 / 35; 90% 0.53 to 0.70)**, about where 2017 and 2018 were (0.61, 0.62). ES 2026 is
+  0.47 (38 / 43): a coin flip this year. Watch this, it is the earliest warning available.
+- **Where the last 18 months differ from the history (NQ event days, % of ADR20 from just before 10:00:00; held-back se):**
+  1 s +0.67 (0.16) against +0.66; 2 min +0.88 (0.54) against +1.21; 10 min -0.39 (0.88) against +1.03; 35 min +1.10 (1.54)
+  against +2.53. The 09:59 minute itself: +0.53 (0.24) against -0.01. So the follow-through after the first two minutes was
+  lower, but no figure is more than about 1.6 standard errors from its history: lower, not distinguishable from an ordinary
+  flat stretch. A little of the move now arrives in the minute before 10:00 (about 2 standard errors), which an entry at
+  09:59:00 still holds.
+- **Exact fills by entry time, held-back (history):** +-0.25: 09:59:00 +0.030 (+0.088), 10:00:00 +0.018 (+0.109), 10:01 -0.030
+  (+0.076), 10:02 -0.037 (+0.037). +-0.10: 0.000 (+0.139), -0.030 (+0.145), -0.024 (+0.083), +0.037 (+0.050).
+
+**Correction to the result section above.** Item 3 there said "what is missing in the last 18 months is mostly the FAST part".
+The trades say otherwise: the first second is intact and the first two minutes are close to the history. What was lower is the
+follow-through from about two minutes out, within noise. The tight form scored zero because its trades (5 to 7 minutes) end
+inside that stretch, not because the 10:00 push stopped.
+
+**What it leads to (fixed beforehand, INTACT).** The mechanism is alive; the last 18 months fit a flat stretch in the two hours
+after it. The rule stays on Sim1 and the paper log. The bar for any evaluation becomes execution on Sim1 plus the paper log not
+WEAKER: the user's call, not made here. The tight form stays dropped (its WEAKER zone is a pre-registered result; this diagnosis
+does not reverse it). This is a post hoc diagnosis: it does not confirm the rule on today's market.
+
+**A faster health check than profit, offered to the user:** count, on each event day, whether the first second after 10:00:00
+went the opening's way. About 40 event days (four to five months) tell 0.7 from a coin flip; profit needs years. It would be a
+new nightly step, so it needs the user's go.
 
