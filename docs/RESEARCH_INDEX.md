@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-375 documents · 868 looks since 2026-10-25 · 1788 claims since 2026-10-25
+376 documents · 868 looks since 2026-10-25 · 1789 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2003,6 +2003,11 @@ The good list, round 2: the setups never run on the long history (PREREG, row 31
 ## GOOD_LIST_R2B_PREREG_20261205
 The good list, round 2, batch B2: the five setups left without a verdict (PREREG, row 318)
 - Looks (5): #922 good_list_r2b_20261205 (EXPLORE, 2 tests, 2026-12-05); #923 good_list_r2b_20261205 (EXPLORE, 2 tests, 2026-12-05); #924 good_list_r2b_20261205 (EXPLORE, 0 tests, 2026-12-05); #925 good_list_r2b_20261205 (EXPLORE, 0 tests, 2026-12-05); #926 good_list_r2b_20261205 (EXPLORE, 2 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## MARKETS_AGREEING_PREREG_20261205
+Markets agreeing: when NQ, ES and RTY move one way and VX the other, does NQ keep going?
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## OPENING_HALF_HOUR_AFTERNOON_RIDE_PREREG_20261205
