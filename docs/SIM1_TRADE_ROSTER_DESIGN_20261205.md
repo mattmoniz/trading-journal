@@ -221,3 +221,15 @@ forward tests' fill counts in writing: section 2.
 - **The weekly review** shows the verdict word once the result file exists (`forwardReadMonitor` in
   `scripts/lib/sim1RosterReview.mjs`): KEEP shows with no flag; BACK TO SHADOW raises a DUE flag while the type is still on the
   roster. Tests: `scripts/test_sim1_trade_roster.mjs` (11 checks).
+- **The go to act on a negative verdict is on file too** (user, 2026-12-05 18:15: 'Lets give it a go now', after I offered: if it says back to log-only, take it off at the next flat moment). It covers exactly this: if the one read says BACK TO SHADOW,
+  take `GLOBEX_VWAP_FADE_SHORT` off Sim1 at the next flat moment, restart included, without asking again. It covers nothing
+  else, and nothing happens on a KEEP verdict or if the read did not finish. It is done in a session, never by the scheduled job.
+  Steps: (1) read `reports/sim_forward_reads/GLOBEX_VWAP_FADE_SHORT.json` and confirm the verdict word; (2) remove the type from
+  `SIM1_TRADE_ROSTER.types` and from `SIM_FORWARD_TEST` in `server/services/setupEligibility.js` (it then falls under the fade
+  log-only gate; hr-064: read the other overrides first); (3) run `scripts/test_sim1_trade_roster.mjs` (its roster-list check
+  must be updated to the strong open alone), `scripts/test_live_roster.mjs`, `scripts/test_fade_log_only_gate.mjs`,
+  `scripts/test_order_path_harness.mjs` and `scripts/test_invariants.mjs`; (4) restart only when truly flat (no active rows, no
+  live orders, no open position), with `systemctl --user restart trading-journal-server.service`, then one
+  `node server/index.js`, no KILL in the journal, boot self-test passed; (5) after the next trigger of the type, confirm in the DB
+  that a SHADOW row was written and no order went out (cv-127); (6) changelog, register row 319, trade-prevention register,
+  `OPEN_THREADS`, resolve the pending decision `gvfs_forward_read_result`, commit.

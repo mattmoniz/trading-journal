@@ -100,8 +100,9 @@ app's own counter; counts only). `Globex VWAP fade short` stood at 58 of 60 on 1
    the verdict by the frozen rule (KEEP ON SIM1 if the mean is above zero, the 90% day-block interval is above zero and the
    total is still positive without the five best days; otherwise BACK TO SHADOW), saves `reports/sim_forward_reads/`, and
    records the claim. `--dry` shows the gate without reading.
-3. Report the verdict. BACK TO SHADOW means removing the type from `SIM_FORWARD_TEST` (it then falls under the fade gate): a
-   live change, so **STOP** there; it needs the user's go and a flat restart. Commit the result file and update `OPEN_THREADS`.
+3. Report the verdict. BACK TO SHADOW means taking the type off the Sim1 roster and out of `SIM_FORWARD_TEST` (it then falls under
+   the fade gate): a live change. THE GO FOR IT IS ON FILE (user, 2026-12-05 18:15: 'Lets give it a go now', after I offered: if it says back to log-only, take it off at the next flat moment): do it at the next flat
+   moment, restart included, by the steps in `docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md` section 12. The go covers only that. Commit the result file and update `OPEN_THREADS`.
 The script covers this one stream only. For any other stream nearing its read: **STOP** and tell the user (each has its own
 start time and rule to check against `docs/FABLE_REVIEW_DIAGNOSTIC_BATTERY_PREREG_20261111.md` first).
 

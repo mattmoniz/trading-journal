@@ -21,7 +21,7 @@ export function forwardReadMonitor({ toRead, onRoster, read }) {
   if (read?.verdict) {
     const back = /SHADOW/i.test(read.verdict);
     return { status: String(read.verdict).toUpperCase(), due: false, flag: back && onRoster ? { level: 'DUE', key: 'gvfs_back_to_shadow',
-      text: 'Globex VWAP fade short: its one read says BACK TO SHADOW. It keeps trading on Sim1 until the user gives the go to take it off the roster (a live change and a flat restart).' } : null };
+      text: 'Globex VWAP fade short: its one read says BACK TO SHADOW and it is still on the roster. The user\'s go to take it off is on file (2026-12-05): do it at a flat restart (steps: docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 12).' } : null };
   }
   if (toRead === 0) {
     return { status: 'READ DUE', due: true, flag: onRoster ? { level: 'DUE', key: 'due_gvfs',

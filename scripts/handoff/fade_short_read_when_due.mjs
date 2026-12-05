@@ -27,7 +27,7 @@ export function nextStep({ hasResult, hasMarker, gateStatus }) {
 export function decisionFor({ status, verdict }) {
   const base = { slug: 'gvfs_forward_read_result', sourceFile: RESULT, priority: 'HIGH' };
   if (status === 0 && /KEEP/i.test(verdict || '')) return { ...base, priority: 'MEDIUM', decisionText: `The Globex VWAP fade short's one read ran by itself: ${verdict} by its frozen rule. It stays on the Sim1 roster; nothing to change. Result: ${RESULT}.` };
-  if (status === 0 && /SHADOW/i.test(verdict || '')) return { ...base, decisionText: `The Globex VWAP fade short's one read ran by itself: ${verdict} by its frozen rule. It keeps trading on Sim1 until you give the go to take it off the roster (a live change and a flat restart). Result: ${RESULT}.` };
+  if (status === 0 && /SHADOW/i.test(verdict || '')) return { ...base, decisionText: `The Globex VWAP fade short's one read ran by itself: ${verdict} by its frozen rule. It keeps trading on Sim1 until it is taken off the roster; your go for that is on file (2026-12-05) and it is done in the next session, at a flat restart (steps: docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 12). Result: ${RESULT}.` };
   return { ...base, sourceFile: 'scratch/fade_short_read_when_due.log', decisionText: `The Globex VWAP fade short's one read was started by the schedule and did not finish cleanly (exit ${status}). Its ledger look may already be logged: do NOT run it again before checking research_looks and scratch/fade_short_read_when_due.log. The schedule will not retry (marker ${MARKER}).` };
 }
 
