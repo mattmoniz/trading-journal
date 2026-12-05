@@ -114,3 +114,10 @@ right among decided trades, tell 49.2%, overnight pull 54.3%. No flow reading (s
 after) survives; the session cumulative flow leans the same small way at ordinary times, so it is the reading, not the spot. The setups
 stay log-only. PARKED (co-025). Kept as a described lead, forward-only: the overnight pull with flow agreement (same family as row 310's
 overnight continuation).
+
+## 10. Correction, 2026-12-05 (from row 313)
+
+The "ordinary times" in sections 8 and 9 (57% / 73% / 28% followed by a move) excluded minutes within 15 minutes of a fire, which are the
+busy ones, so they understated an ordinary minute: any cash-session minute is 68%, any overnight minute 21%, and a minute as active as a
+fire's (same year, half hour, last-30 and last-5-minute range) is 80% / 83% / 38%. A fire is not followed by a move more often than an
+equally active minute (`docs/FIRE_READINESS_PREREG_20261205.md`). The direction results are unaffected.
