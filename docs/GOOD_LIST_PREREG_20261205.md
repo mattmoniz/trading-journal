@@ -171,3 +171,31 @@ form recounted by a loop, all equal. PASS 10 / 10.
    placebo under 5%. T2 and T3 are post-screen picks and are labelled so.
 5. Before the look the confirm code is run end to end on the screen years as a separate command (cv-111) and must reproduce +0.0526,
    +0.0712 and +0.0840.
+
+## 10. RESULT of the 2011-2016 look (look 899, 2026-12-05 11:49) and autopsy
+
+**None of the three forwarded tests holds on 2011-02..2016-09-08. Nothing from this round joins the good list.**
+
+| Test | 2016-2025 (where it was found) | 2011-2016 (the look) | Verdict |
+|---|---|---|---|
+| T1 prior-day high / low overnight, break side, 0.25 / 120 | +0.053, N 1,939, every year | 0.000 (130 targets, 130 stops, N 1,285), about -$6 a trade | NOT SUPPORTED on 2011-2016 |
+| T2 same, 0.10 / 60 | +0.071 | +0.010 (p 0.32), about -$5 | same direction, under the bar |
+| T3 Globex flush continuation, 0.10 / 60 | +0.084, N 1,000 | +0.011 (p 0.37, N 616), about -$8 | same direction, under the bar |
+
+**Autopsy (rows already read; the series check is outcome-free).**
+- The older series is usable overnight (median 819 of 930 minutes with a bar against 930; one third of the volume), so the null is not a
+  data hole. Its scale is different: ADR20 median 43 points against 213.
+- Point in time, T1 on the screen years: 2016-2019 +0.061 ($20 a trade), 2020-2022 +0.056 ($18), **2023-01..2025-05 +0.035 and -$2 a
+  trade**. So the overnight break paid from late 2016 to 2022, did not exist before, and had stopped paying in the most recent stretch
+  that was read. It is a pattern of one period, not a standing edge.
+- 2011-2016 by part: first touches +0.018, later touches -0.024; before midnight +0.020, after -0.011: no part carries it.
+- What the screen settles on its own years (2016-2025): fading lost in all 16 level cells (cash and overnight; value-area edges, POCs,
+  prior-week levels, floor and Camarilla pivots, the 15-minute opening range). No fade cell was positive.
+- The user's named candidate, the prior-week POC overnight short: -0.005 on 220 fresh touches in 8.7 years: nothing visible, and too rare
+  for history to settle. It stays a forward-only watch (row 121).
+
+**What it leads to (section 6):** the good list is STRONG_OPEN alone. The value-area, prior-week, pivot and opening-range FADES are context,
+not entries, on this history: parked (co-025), no further cells on them. The overnight break and the Globex flush continuation: parked as
+patterns of 2016-2022; I do not recommend spending the held-back data on them (a true +0.07 would pass only about 4-6 times in 10 on 18
+months, the most recent screen years already pay nothing, and the size is about $7 a trade on one MNQ). The 2011-2016 look for this family
+is spent.
