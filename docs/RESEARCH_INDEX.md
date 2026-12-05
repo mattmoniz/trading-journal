@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-376 documents · 869 looks since 2026-10-25 · 1789 claims since 2026-10-25
+377 documents · 869 looks since 2026-10-25 · 1790 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2022,6 +2022,11 @@ Which ingredient carries the 09:59 opening rule: price travel, aggressor flow, o
 
 ## OPENING_HALF_HOUR_SIM1_DESIGN_20261205
 The opening half hour on Sim1: design of the order path
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## OVERNIGHT_BUSY_QUIET_PREREG_20261205
+Overnight ideas: busy versus quiet volume, and the trade shapes not yet tried
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
