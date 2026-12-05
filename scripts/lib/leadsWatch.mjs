@@ -106,20 +106,23 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
   // frozen rule's history events from the runner's own counts file (no result number is typed here, hr-019).
   const ea = readJson('scratch/edge_plan/ease_asym/counts.json');
   leads.push({ key: 'ease_ratio', status: 'LEAD', row: 290, name: 'Ease-of-movement ratio, US session (your idea)',
-    what: 'Over 30 minutes: how far price rose per contract bought against how far it fell per contract sold. At its extremes the next two hours leaned the same way a little, in every period tested and on ES. Real but small: under the size bar and no bigger than plain momentum. Kept warm to combine with the next flow ideas.',
+    what: 'Over 30 minutes: how far price rose per contract bought against how far it fell per contract sold. At its extremes the next two hours leaned the same way a little, in every period tested and on ES. Real but small: under the size bar and no bigger than plain momentum. Follow-up (row 294): built up over four hours before a break it did not call the side, and with the four-hour total behind it the trade improved only a little, overnight. Most of its money came from its first reading of the day, at 10:00 (the opening half hour).',
     counts: [{ label: 'history events, US session, 2016 to 2025', count: ea?.NQ?.RTH?.ER?.n ?? null }],
     live: 'no forward log yet',
-    next: 'Goes into the next flow test as a pre-registered input; forward log on your go' });
+    next: 'Opening-half-hour test (pre-registered, wider trigger) and a forward log, both on your go' });
 
   // 10. Cumulative bought-at-ask vs sold-at-bid (row 293, look 856). User 2026-12-04: "Look at it cumulatively all the cumulative aggregate bid
   // size vs ask sizes before it breaks". Two parts cleared the frozen bar on history only; counts come from the runner's counts file (hr-019).
+  // Amendment A1 (look 858): the before-the-break reading is taken 30 minutes before the break bar (15 carried a built-in bias); at that
+  // read time the overnight side call no longer clears the pass bar, so the wording below says "lean", and the count is the amended one.
   const cb = readJson('scratch/edge_plan/cum_before_break/counts.json');
+  const cbA = readJson('scratch/edge_plan/cum_before_break/result_amend.json');
   leads.push({ key: 'cum_flow', status: 'LEAD', row: 293, name: 'Cumulative bought vs sold before a break (your idea)',
-    what: 'Overnight, when the running total of buying against selling over the last four hours was one-sided, the next break usually went that way, clearest after selling had led. In the US session it does not call the break, but an extreme four-hour total in a quiet market tended to keep going for two hours, mostly in the morning. History only so far; small per trade.',
-    counts: [{ label: 'overnight breaks with a one-sided 4-hour total, 2016 to 2025', count: cb?.NQ?.GLX?.one_sided?.CD240 ?? null },
+    what: 'Before a break, the running total of buying against selling leans the way it then breaks somewhat more often than not: overnight over the last four hours or the whole session, in the US session over the last one to two hours. After a measurement correction this is a modest lean, below the pass bar: a lead only. Separately, an extreme four-hour total in a quiet US-session market tended to keep going for two hours, mostly in the morning; that part is unchanged. History only so far; small per trade.',
+    counts: [{ label: 'overnight breaks with a one-sided 4-hour total, 2016 to 2025', count: cbA?.H240_GLX?.n ?? cb?.NQ?.GLX?.one_sided?.CD240 ?? null },
       { label: 'US-session ride events, 2016 to 2025', count: cb?.NQ?.RTH?.ride_events_quiet ?? null }],
     live: 'no forward log yet',
-    next: 'One held-back-year check and a forward log, both on your go' });
+    next: 'One held-back-year check (at the corrected read time) and a forward log, both on your go' });
 
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }

@@ -172,3 +172,45 @@ confirm) and a live SHADOW log of both readings from the tick feed, judged forwa
 - **Also carrying this bias, not re-read here:** row 289's 60-minute flow lean before a burst (51%) and row 291's scorecard before a
   burst (52-54%; halves 57-60% and 47-48%). The 60-minute total in this amendment's every-lookback table is the clean version of row
   289's lean.
+
+## 9. Amendment A1 RESULT (look 858, 2026-12-04 20:31 ET; written 20:40): at the corrected read time no H test passes; the two overnight PASSes of section 7 are WITHDRAWN and become a lead
+
+| test | N | matched, read 30 min before | 90% interval vs a coin | p | Holm (same six) | eras 2016-19 / 2020-22 / 2023-25 | ES | was, read 15 min before | verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| H240 RTH | 433 | 52.7% | -1.4, +6.7 pts | 0.31 | 0.62 | +10.0 / -5.3 / +3.1 pts | +2.4 pts | 53.6% | not passed |
+| HSES RTH | 440 | 46.1% | -7.9, +0.2 pts | 0.13 | 0.52 | +3.2 / -9.4 / -5.6 pts | -2.4 pts | 47.5% | not passed |
+| H240 Globex | 203 | 56.2% | +0.5, +11.9 pts | 0.13 | 0.52 | +10.8 / -4.9 / +8.2 pts | +8.5 pts | 61.1% (N 180) | **not passed (was PASS)** |
+| HSES Globex | 174 | 58.0% | +1.7, +14.2 pts | 0.043 | 0.21 | +10.5 / +2.9 / +9.6 pts | +4.4 pts | 62.1% (N 161) | **not passed (was PASS)** |
+
+RIDE RTH keeps Holm 0.006 and stays a LEAD (it has no before-the-break reading); RIDE Globex unchanged.
+
+**Overnight by the flow's side (H240).** Buying had led -> broke up 53.4% (N 133; 45.5% of all overnight breaks are up); selling had
+led -> broke down 61.4% (N 70; 54.5% are down). ES: 52.9% (N 119) / 66.3% (N 86). Share of up-breaks after buying-led minus after
+selling-led build-ups (0 if unrelated, whatever the mix of up- and down-breaks): NQ +0.148 [90% +0.030, +0.261], ES +0.192
+[+0.080, +0.307]; trade date so far NQ +0.183 [+0.053, +0.308], ES +0.099.
+
+**Every lookback at the corrected read time** (one-sided third; matched / association; unadjusted, not tests):
+
+| lookback | RTH NQ | RTH ES | Globex NQ | Globex ES |
+|---|---|---|---|---|
+| 60 min | 57.7% / +0.106 [+0.033, +0.178] (was 54.5%) | 58.1% / +0.135 | 54.2% / +0.106 (was 58.2%) | 57.9% / +0.161 |
+| 120 min | 58.2% / +0.132 [+0.059, +0.204] (was 54.7%) | 54.2% / +0.085 | 56.2% / +0.177 | 64.3% / +0.302 |
+| 240 min | 52.7% / +0.054 | 52.4% / +0.061 | 56.2% / +0.148 | 58.5% / +0.192 |
+| trade date so far | 46.1% / -0.034 | 47.6% / +0.014 | 58.0% / +0.183 | 54.4% / +0.099 |
+
+RTH 60 min: every era positive in NQ (+0.138 / +0.110 / +0.082) and ES (+0.203 / +0.149 / +0.018). Overnight one-sided 240-minute
+total by year: 7 of 10 years at or above 50% (2020 32%, 2023 41%).
+
+**Reading.**
+1. The correction did not raise the overnight figures, as the no-signal runs alone would suggest; it lowered NQ's (61.1% -> 56.2%,
+   62.1% -> 58.0%) and raised ES's (54.5% -> 58.5% over 240 minutes). The two markets now agree at about 56-58%. NQ's earlier figure
+   was on the high side: partly which breaks counted as one-sided at that read time (N 180 against 203), partly the 15 minutes just
+   before the burst's window, where the flow already leans with the coming burst. Section 7's own caveat ("the true rate may be nearer
+   ES's 55-57%") was the right one.
+2. Under the frozen rule no H test passes at the corrected read time. **The two overnight PASSes of section 7 are withdrawn.** What
+   is left is a LEAD: the one-sided total is on the break's side in NQ and ES, in 5 of 6 era cells, by about 6-8 points.
+3. US session: the flaw hit the short lookbacks hardest. Read correctly, the one- and two-hour totals match the break about 58% of
+   the time in NQ (they read 54.5% / 54.7% before), 58% / 54% in ES, positive in every era. They were reported, not tested: a lead.
+   The four-hour and trade-date totals still say nothing in the US session (the trade-date total leans the other way). So section
+   7's "in RTH no lookback does" is corrected to: the short lookbacks lean the right way, the long ones do not.
+4. The sealed-year look for this family (the user's go) will use the corrected read time.

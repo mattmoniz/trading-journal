@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-357 documents · 799 looks since 2026-10-25 · 1764 claims since 2026-10-25
+357 documents · 801 looks since 2026-10-25 · 1764 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1864,7 +1864,7 @@ Seeing the break coming from the trades, and which way the flow leans
 
 ## CUM_BEFORE_BREAK_PREREG_20261204
 Cumulative bought-at-ask versus sold-at-bid before a break
-- Looks (2): #856 cum_before_break_20261204 (EXPLORE, 6 tests, 2026-12-04); #857 cum_before_break_20261204 (EXPLORE, 0 tests, 2026-12-04)
+- Looks (3): #856 cum_before_break_20261204 (EXPLORE, 6 tests, 2026-12-04); #857 cum_before_break_20261204 (EXPLORE, 0 tests, 2026-12-04); #858 cum_before_break_20261204 (EXPLORE, 4 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## DROP_ANTICIPATION_PREREG_20261204
@@ -1911,7 +1911,7 @@ Quiet market wakes up: does a burst out of quiet carry on? Prereg FROZEN (2026-1
 
 ## RATIO_STACK_PREREG_20261204
 The ratio built up to the break, and stacked with the cumulative total
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #859 ratio_stack_20261204 (EXPLORE, 6 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
 ## REGIME_CONFIRM_PREREG_20261204
