@@ -155,6 +155,61 @@ def events_b(B):
     return pd.DataFrame(rows)
 
 
+CELLS_C = [f + x for f in ('GVWAP', 'WOPEN', 'MOPEN', 'WVWAP', 'MVWAP') for x in ('_O', '_C')] + ['ORMID_C', 'IBMID_C']
+
+
+def touches_any(L, lo2, hi2, pc, cl, elig, early, away, start=0, need_away=False):
+    """good_list.touches for a level that may move bar by bar (L an array, NaN = no level yet). need_away: even the window's first touch
+    needs an earlier close at least `away` from the level (a moving average is 'touched' all the time otherwise)."""
+    import good_list as G
+    L = np.broadcast_to(np.asarray(L, float), lo2.shape); ok = np.isfinite(L); inb = ok & (lo2 <= L) & (L <= hi2); inb[:start] = False; t = np.flatnonzero(inb)
+    if not len(t):
+        return []
+    cf = np.cumsum(ok & (np.abs(cl - L) >= away) & ~inb); out = []; last = -10**9
+    for n, j in enumerate(t):
+        if (n or need_away) and cf[j] - (cf[t[n - 1]] if n else 0) <= 0:
+            continue
+        if elig[j] and pc[j] != L[j] and j - last >= G.HORIZON and not (early is not None and early[j]):
+            out.append((int(j), -1 if pc[j] < L[j] else 1, n == 0)); last = j
+    return out
+
+
+def events_c(B):
+    import good_list as G
+    sm, S = G.sessions(B); wk = G.week_of(S); ns, kk = B.ns.to_numpy(), B.contract.to_numpy(); o, h, l, c, v = (B[x].to_numpy(float) for x in ('open', 'high', 'low', 'close', 'volume'))
+    adr = Q.adr20(B); adr = dict(zip(adr.index.to_numpy(), adr.to_numpy(float))); rows = []; cw = cm = None; wpv = wv = mpv = mv = 0.0; wopen = mopen = np.nan; AW = G.AWAY
+    for i, s in enumerate(S):
+        a, b = s['a'], s['b']; td = pd.Timestamp(s['td']); wfirst = wk[i] != cw
+        if wfirst:
+            cw, wpv, wv, wopen = wk[i], 0.0, 0.0, o[a]
+        if (td.year, td.month) != cm:
+            cm, mpv, mv, mopen = (td.year, td.month), 0.0, 0.0, o[a]
+        wvw, mvw = (wpv / wv if wv > 0 else np.nan), (mpv / mv if mv > 0 else np.nan); A = adr.get(s['td'], np.nan); r, on = s['r'], s['on']; tp = (h[a:b] + l[a:b] + c[a:b]) / 3; vv = np.maximum(v[a:b], 1.0)
+        if s['ok'] and not s['thin'] and np.isfinite(A) and A > 0 and len(r) and r[0] > a:
+            vw = np.cumsum(tp * vv) / np.cumsum(vv); vwp = np.r_[np.nan, vw[:-1]]                          # 24-hour VWAP through the previous bar, by position in the session
+            def add(name, sess, L, base, lo2, hi2, pc, el, ea, need=False, start=0):
+                for t in touches_any(L, lo2, hi2, pc, c[base], el, ea, AW * A, start, need):
+                    rows.append(dict(cell=f'{name}_{sess}', ns=int(ns[base[t[0]]]), trade_date=td, adr=A, s=t[1], mag=np.nan))
+            mr = sm[r]; pc = np.r_[c[r[0] - 1], c[r[:-1]]]; lo2, hi2 = np.fmin(l[r], pc), np.fmax(h[r], pc); el = (mr >= G.C_FIRST) & (mr <= G.C_LAST); ea = mr < G.C_FIRST
+            add('GVWAP', 'C', vwp[r - a], r, lo2, hi2, pc, el, ea, True)
+            for nm, L in (('WOPEN', wopen), ('MOPEN', mopen), ('WVWAP', wvw), ('MVWAP', mvw)):
+                add(nm, 'C', L, r, lo2, hi2, pc, el, ea)
+            for n in (5, 10):
+                q = r[mr < 570 + n]
+                if len(q) == n:
+                    add('ORMID', 'C', (h[q].max() + l[q].min()) / 2, r, lo2, hi2, pc, (mr >= 570 + n) & (mr <= G.C_LAST), None, False, n)
+            q = r[mr < 630]
+            if len(q) == 60:
+                add('IBMID', 'C', (h[q].max() + l[q].min()) / 2, r, lo2, hi2, pc, (mr >= 630) & (mr <= G.C_LAST), None, False, 60)
+            if len(on) >= 60:
+                mo = sm[on]; p0 = c[on[0] - 1] if (on[0] > 0 and kk[on[0] - 1] == s['k']) else o[on[0]]; pc = np.r_[p0, c[on[:-1]]]; lo2, hi2 = np.fmin(l[on], pc), np.fmax(h[on], pc)
+                el = (mo >= G.O_FIRST) | (mo <= G.O_LAST); ea = (mo >= G.GLX0) & (mo < G.O_FIRST); add('GVWAP', 'O', vwp[on - a], on, lo2, hi2, pc, el, ea, True)
+                for nm, L in (('WOPEN', np.nan if wfirst else wopen), ('MOPEN', mopen), ('WVWAP', wvw), ('MVWAP', mvw)):
+                    add(nm, 'O', L, on, lo2, hi2, pc, el, ea)
+        wpv += float((tp * vv).sum()); wv += float(vv.sum()); mpv += float((tp * vv).sum()); mv += float(vv.sum())
+    return pd.DataFrame(rows)
+
+
 def stat(Z):
     """Z = V.rides rows of one cell (ride / gross in the setup's own direction)."""
     x = Z.ride.to_numpy(float); p1, ci, _ = V.p_one(x, Z.trade_date.to_numpy()); p2, _, _ = V.p_one(-x, Z.trade_date.to_numpy()); h = Z.trade_date < pd.Timestamp(HALF); late = Z.trade_date >= pd.Timestamp('2023-01-01')
@@ -182,7 +237,7 @@ def screen(cells, tag):
         open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow='2016-09-09..2025-05-16 NQ stitched 1-min bars', kind='EXPLORE', tests=len(cells), label=f'Row 317 {tag}: good list round 2, {len(cells)} cells ({", ".join(cells)}), two-sided, BH 0.10',
                                                  script='scripts/edge_plan/good_list_r2.py', prereg=PREREG, claimSlug=CLAIM, ref=f'{FAMILY}_{tag}1', notes=dict(k=K, horizon=HZ)))) + '\n')
     print('look', open(mk).read().strip(), flush=True)
-    B = V.frame('NQ', 'calib'); E = (events_b if tag == 'screenB' else events)(B); E.to_parquet(os.path.join(OUT, f'events_{tag}.parquet')); res = {}
+    B = V.frame('NQ', 'calib'); E = {'screenA': events, 'screenB': events_b, 'screenC': events_c}[tag](B); E.to_parquet(os.path.join(OUT, f'events_{tag}.parquet')); res = {}
     for c in cells:
         Z = V.rides(B, E[E.cell == c].sort_values('ns').reset_index(drop=True), 0, K, HZ); Z.to_parquet(os.path.join(OUT, f'rides_{c}.parquet')); res[c] = stat(Z)
     for c, q in zip(cells, bh([res[c]['p'] for c in cells])):
@@ -217,9 +272,14 @@ def selftest():
     c2[40:] = 110.0; h2[40:] = 110.5; l2[40:] = 109.5; l2[60] = 97.0; c2[60] = 99.9; c2[61] = 109.9; l2[61] = 99.9                                # a break at bar 40; a spike under 99 at bar 60, back at bar 61
     ev = day_events_b(mn2, h2, l2, c2, v2, 100.0, (105.0, 95.0), {'L99': (99.0, 'LOW', 570)}); assert ('BRACKET_BO', 40, 1) in ev and ('STOP_SWEEP', 61, 1) in ev, ev     # bar 60 closes back inside but only 2.9 off its low; bar 61 clears the 3.0 bounce
     assert any(c == 'VWAP_RECLAIM' and s == 1 and i == 49 for c, i, s in ev), ev                                                                    # two 5-minute closes above VWAP after one below
+    import good_list as G
+    rng = np.random.default_rng(5); px = 100 + np.cumsum(rng.normal(0, 1, 600)); hi3, lo3 = px + 0.7, px - 0.7; pc3 = np.r_[px[0], px[:-1]]; lo4, hi4 = np.fmin(lo3, pc3), np.fmax(hi3, pc3); el3 = np.ones(600, bool)
+    for Lv in (98.0, 101.5, 104.0):
+        assert touches_any(Lv, lo4, hi4, pc3, px, el3, None, 3.0) == G.touches(Lv, lo4, hi4, pc3, px, el3, None, 3.0), Lv                       # a fixed level: identical to round 1's rule
+    assert len(touches_any(np.full(600, px[0]), lo4, hi4, pc3, px, el3, None, 3.0, 0, True)) <= len(G.touches(px[0], lo4, hi4, pc3, px, el3, None, 3.0))
     print('selftest ok: the opening call, the A clock (with its restart), C after 10:00, TRT through the other side, and BH as written')
 
 
 if __name__ == '__main__':
     st = sys.argv[1] if len(sys.argv) > 1 else 'selftest'
-    selftest() if st == 'selftest' else screen(CELLS_A, 'screenA') if st == 'screenA' else screen(CELLS_B, 'screenB') if st == 'screenB' else shape(sys.argv[2])
+    selftest() if st == 'selftest' else screen(CELLS_A, 'screenA') if st == 'screenA' else screen(CELLS_B, 'screenB') if st == 'screenB' else screen(CELLS_C, 'screenC') if st == 'screenC' else shape(sys.argv[2])

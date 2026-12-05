@@ -80,3 +80,31 @@ live magnitude split of OD15_GO: at or above 0.479 OR +0.039 (n 489), below -0.0
 
 Deferred to batch B2 because their triggers hang on more live state than one sitting can port faithfully: major pivot defended
 break, stack volume break, POC rotation join, failed sweep reversal, failed auction. They stay log-only with no verdict until then.
+
+## 7. Batch B1 result (look 919, 2026-12-05 13:54): nothing survives
+
+| Cell | Trades | Targets minus stops | Two-sided p / q | Halves | 2023-25 | Long / short (described) |
+|---|---|---|---|---|---|---|
+| BRACKET_BO | 1,570 | +0.043 | 0.041 / 0.088 | +0.058 / +0.030 | +0.002 | +0.002 / +0.106 |
+| VWAP_RECLAIM | 6,539 | +0.017 | 0.059 / 0.088 | +0.012 / +0.022 | +0.021 | -0.004 / +0.040 |
+| STOP_SWEEP | 5,811 | +0.008 | 0.49 / 0.49 | +0.020 / -0.004 | +0.020 | -0.020 / +0.033 |
+
+The bracket breakout is the nearest (q under 0.10) and fails the 0.05 floor; it was a short-side effect of 2016-2019 (+0.245, then
++0.064 in 2020-22 and -0.006 in 2023-25). In all three the short side wins more targets than stops (+0.03 to +0.11) and the long
+side does not, but for VWAP reclaim and stop sweep the short side's dollars are below zero (-4 and -6 USD per MNQ at ADR 637.9): the
+trades that reach neither barrier lose. No shape stage.
+
+## 8. Batch C, frozen 13:56 ET before its outcomes: the level fades round 1 did not hold (12 counted cells)
+
+Round 1's engine and form exactly (`good_list.touches` rule: a fresh touch, the FADE's side at the next bar's open, +-0.25 ADR20,
+120 minutes; cash window 09:35-15:29, overnight window 18:05-07:29), two-sided, BH across the twelve.
+- **GVWAP_O / GVWAP_C:** the running 24-hour VWAP from 18:00 (typical price x volume, through the previous bar), the level the live
+  Globex VWAP fade trades. Because it moves with price, a touch counts only after a close at least 0.10 ADR20 away from it.
+- **WOPEN_O / WOPEN_C, MOPEN_O / MOPEN_C:** the week's first print (the first week-session's own overnight is left out, the live
+  no-trade window) and the month's first print (by trade-date month).
+- **WVWAP_O / WVWAP_C, MVWAP_O / MVWAP_C:** the weekly and monthly VWAP as they stand at the start of the session (the live levels are
+  fixed for the session), from the week's / the month's first session.
+- **ORMID_C:** the mid of the 5-minute and of the 10-minute opening range, from their completion. **IBMID_C:** the mid of the initial
+  balance, from 10:30.
+Not in this batch (named so they are not mistaken for tested): the daily open, the 2-day POC, prior-day IB levels and the prior-day
+session mid.
