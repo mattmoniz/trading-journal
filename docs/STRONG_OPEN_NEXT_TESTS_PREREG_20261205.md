@@ -178,7 +178,7 @@ Families: A stays in `opening_half_hour_20261204`; B is `clock_times_20261205`; 
 
 ## 8. Results
 
-Erratum (2026-12-05 09:46): the header's "09:40 ET" was typed, not read from the clock. This file was committed at 09:33:16 ET (git 23cf462a), before the first look of these tests (look 882, 09:34).
+Erratum (2026-12-05 09:44): the header's "09:40 ET" was typed, not read from the clock. This file was committed at 09:33:16 ET (git 23cf462a), before the first look of these tests (look 882, 09:34).
 
 ### 8.1 Test A (row 306): the tight form is CONFIRMED on 2011-2016 (check look 882; the 2011-2016 look 883, 2026-12-05 09:35 ET; audit look 884; written 09:39)
 
@@ -270,4 +270,34 @@ needs two nulls at 0.015). **The clock-time search stops here: no other clocks, 
 One honest note for later: +-0.25 ADR20 is rarely reached overnight, so a rule built for overnight sizes was not tested; that would
 be a new registered idea judged forward, not a re-cut of this one.
 
-(test C appended below as it runs)
+### 8.3 Test C (row 308): counts before the look, and amendment A1 (written 2026-12-05 09:50 ET, before any outcome of test C was read)
+
+Selftest 4/4 (levels, touch bar and side recounted on 60 sampled events; no bar after the touch is used; a random walk gives
+1 family of 5 with a survivor, inside the allowed 2; a planted reversal at the prior-day extremes is found).
+
+Outcome-free counts, NQ 2016-09 to 2025-05 (2,238 sessions, 8,408 first touches; ES 8,616):
+
+| Cell | Events (days) | Effect found 4 times in 5 if at least |
+|---|---|---|
+| PD extremes, before 11:00 | 833 (810) | 0.10 |
+| PD extremes, from 11:00 | 454 (441) | 0.14 |
+| Prior-day close, before 11:00 | 628 (628) | 0.12 |
+| Prior-day close, from 11:00 | 245 (245) | under 300 events: reported, cannot survive |
+| Overnight extremes, before 11:00 | 1,224 (1,153) | 0.08 |
+| Overnight extremes, from 11:00 | 526 (516) | 0.13 |
+| VWAP, before 11:00 | 1,712 (1,712) | 0.07 |
+| VWAP, from 11:00 | 310 (310) | 0.17 |
+| Initial-balance extremes (from 10:30) | 2,476 (2,064) | 0.06 |
+
+So the screen can find an edge the size of the 09:59 one (0.09) in the four large cells, and only a much larger one in the others.
+
+**Amendment A1 to the strong-open split (outcome-free; the reason is in the counts).** On 09:59-event days there are 1,759 touches
+09:59 to 11:59 on 870 days: 812 on the open's side, 947 against. But the two groups are different levels: VWAP 441 with / 15
+against, IB extremes 208 / 532, overnight extremes 78 / 153, PD extremes 47 / 159, prior-day close 38 / 88. A pooled difference
+would compare VWAP pullbacks with tests of highs and lows, not with against. So the registered statistic becomes: **the
+difference inside each level family (IB, overnight, PD, prior-day close), combined with weights fixed from these counts**
+(n with x n against / their sum); VWAP is reported only. Same alpha (0.05, two-sided), same bootstrap with the weights held fixed.
+Effective size about 264, so the smallest detectable gap is about 0.15 (was stated as 0.13 for the pooled form). The pooled raw
+difference is printed beside it and is not the test.
+
+(test C result appended below)
