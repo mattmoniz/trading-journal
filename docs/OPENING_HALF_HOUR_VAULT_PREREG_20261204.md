@@ -348,3 +348,42 @@ confirm it about 3 times in 4; at +0.07 about 1 time in 2.
   user one look at 2011-2016 for exactly this form, with the odds above.
 - Otherwise: the lever is dropped; the registered barrier stays the only form.
 - Retire rule: none (a sizing description).
+
+### 11.1 RESULT (look 876, 2026-12-05 00:57 ET, minute bars; audit look 877, 01:00, exact fills; written 01:02): in-sample, the tight form passes about 20 points more often at the current range and takes about four times as long
+
+NQ 2016-09-09..2025-05-16 only, 1 MNQ, 50K plan (2,000 USD limit, +3,000 USD). **In-sample twice over: a description, not evidence.**
+The exact-fill columns come from look 863's saved first passages from the raw trades (no bar or trade was read again); they are the
+ones to use, because a tight trade is over in about 6 minutes and minute bars are coarse for it.
+
+| | Registered +-0.25 ADR20, exact fills | **Tight +-0.10 ADR20, exact fills** | Tight, minute bars |
+|---|---|---|---|
+| Events | 934 | 934 | 926 |
+| Targets / stops / neither | 378 / 306 / 250 | 516 / 407 / 11 | 521 / 397 / 8 |
+| Targets minus stops | +0.077 | +0.117 | +0.134 |
+| Typical time in a trade | 52 minutes | 6 minutes | not measured |
+| Edge as a share of one stop | 0.094 to 0.096 | 0.095 to 0.100 | 0.115 to 0.121 |
+| **At ADR20 910:** one stop | 457 USD (4.4 inside the limit) | 184 USD (10.9 inside the limit) | 184 USD |
+| Dollars a trade | +44 | +18 | +22 |
+| Pass (strict bound), two methods | 52-53% (40%) | **72-74% (66-69%)** | 76-79% (72-74%) |
+| No edge (strict) | 26% (19%) | 20% (17%) | 20% (17%) |
+| Typical time to pass | 26 trades, about 3 months | 101 trades, about 11 months | 86 trades, about 9.5 months |
+| **At ADR20 638:** one stop | 321 USD (6.2 inside) | 130 USD (15.4 inside) | 130 USD |
+| Pass (strict bound) | 57-59% (50-51%) | 82-84% (78-81%) | 87-89% (84-87%) |
+| Typical time to pass | 45 trades, about 5 months | 177 trades, about 19 months | 149 trades, about 16 months |
+
+The most one-sided tenth with the tight form, exact fills: 87-93% (83-90%) at ADR20 910, about 19 months; 95-98% (93-98%) at 638.
+
+Reading:
+
+1. The tight form has the same edge per dollar risked as the registered form (about 0.095 of a stop) at 40% of the size. That is
+   all it is: a smaller position, which one MNQ cannot otherwise be.
+2. With about 11 stops inside the limit instead of 4, it passed about 72 to 74% of the time in-sample at the current range
+   (strict bound 66 to 69%) against 52 to 53% (40%). The price is time: about 11 months instead of 3.
+3. The minute-bar score overstates the tight form (+0.134 against +0.117 from exact fills). Any check on 2011-2016 would be on
+   minute bars only, since no trades exist there, so it would carry that coarseness.
+4. A tight trade is the first minutes after 10:00:00. It depends more on a clean fill than the registered trade does.
+
+**Next (section 11's tree: 10 points or more, both methods, strict bound included, on both scorings): the user is offered one
+look at 2011-2016 for exactly this form.** Odds stated in advance: about 599 events, standard error about 0.04. If the tight
+form's true score there is +0.09 it clears the family's bar about 3 times in 4; at +0.07 about 1 time in 2. The in-sample +0.117
+will shrink. Nothing is read until the user says so. The registered rule is unaffected either way.
