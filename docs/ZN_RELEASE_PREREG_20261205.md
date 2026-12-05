@@ -66,3 +66,19 @@ volume at least 3 times its 60-session median: ZN only marks the release), 08:30
 the release to 60 s after it; in at the first trade 60 s after the release, +-0.10 ADR20, 30 minutes. One-sided 0.05; CONFIRMED needs
 targets minus stops >= 0.05. Power: about 300 events, SE about 0.055: z 2.9 at the screen's effect, 1.4 at half. My odds: about 1 in 2.
 Described with it: 08:30 and 10:00 apart, by year, ZN agreeing or disagreeing, one more tick of slippage each way. Nothing else is read.
+
+## 5. Amendment A1 result (look 916, 2026-12-05 13:08; the dry run on the screen rows reproduced +0.159 first)
+
+**M1 on 2022-01-01..2025-05-16: NOT SUPPORTED.** 392 release-day events: +0.020 targets minus stops (90% -0.058 to +0.098, one-sided
+p 0.35), 172 won / 164 lost, about 1.5 USD per MNQ at ADR 637.9. 08:30 +0.008, 10:00 +0.041. By year: 2022 +0.044, 2023 +0.050, 2024
+-0.058, 2025 (to May) +0.098 on 41. With ZN agreeing +0.054, disagreeing -0.079 (76 events; it was +0.230 on the screen years, so
+that split did not repeat either). The same trade on non-release days: -0.048.
+
+**Row 315 as a whole.** ZN, read at one minute through the bond-stock regime sign, does not forecast NQ before a release (the jump or
+the next 30 minutes) or after it; where ZN and NQ's first minute disagreed in 2016-2021, NQ's own direction won. NQ's own
+first-minute momentum after a release paid in 2016-2021 (+0.159, every year positive) and did not in 2022-2025 (+0.020): one period
+only. Nothing here goes to Sim1. Not tested: ZN at seconds resolution (its trade files are on the machine; not built on this
+evidence), the kind of release (no calendar on file: CPI, payrolls and the rest are pooled), 14:00 releases, the held-back period.
+**Autopsy:** the market-moving minute is the same minute for both markets, so by the time a one-minute ZN move is known NQ has
+already made its own; a faster read is a speed game (row 314). Parked, first null (co-025); a second, different design would need
+the release calendar so that surprise direction and release type can be told apart.
