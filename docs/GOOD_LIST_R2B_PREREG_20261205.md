@@ -107,3 +107,36 @@ about 1 in 8.
 Described: POC_JOIN cash +0.015 (n 4,366), overnight +0.010 (n 8,418); with its live exit shape (stop 0.04 ADR20, out at 60
 minutes) $0.50 a trade per MNQ. FSR's long side (a swept low that closes back above, bought) is the weak one, -0.067 on 1,028: a
 described split, not a counted cell, and its 2023-25 pooled figure has faded to -0.023, so it is a lead and nothing more.
+
+## 6. B2b result (look 923, read 2026-12-05 15:53 ET)
+
+Neither counted cell survives the screen.
+
+| cell | n | targets minus stops | q | halves | 2023-25 | reading |
+|---|---|---|---|---|---|---|
+| MPDB | 1,394 | +0.006 [90% -0.024, +0.035] | 0.77 | -0.003 / +0.015 | +0.016 (n 364) | flat on the recipe (281 targets, 273 stops, 840 neither); does not survive |
+| FA_GLINE | 605 | -0.033 [90% -0.088, +0.021] | 0.67 | -0.031 / -0.035 | +0.017 (n 179) | no edge, leaning against the setup; does not survive |
+| FA_PWH (described) | 54 | +0.019 | | +0.033 / 0.000 | -0.071 (n 14) | too rare to judge |
+| FA_PWL (described) | 30 | +0.100 | | -0.071 / +0.250 | +0.222 (n 9) | too rare to judge |
+
+By the plan no cell of B2a or B2b goes to 2011-2016: **the look for this family is NOT spent.**
+
+One described figure does not fit the flat recipe result and is not reported as a finding until it is audited (section 7): the
+pivot break's cash-hours fires with the LIVE exit shape (stop 1.5 times the distance to the defended extreme, target 2.5 ranges,
+720 minutes, running past the close) printed +$39.27 a trade per MNQ at ADR 637.9 on 781 fires with 47% winners; the overnight
+config printed -$0.41 on 614.
+
+## 7. Autopsy plan for the pivot break's live exit shape (written 15:56 ET, before it is run; post hoc, described, not a test)
+
+The figure above could be made by three things that are not an edge, so each is checked on the same years (its own EXPLORE look):
+
+1. **Stop fills through a gap.** A 12-hour hold crosses the 17:00 halt and weekends; the first pass filled every stop at the stop
+   price. The audit fills a stop at the bar's open when the bar opens beyond it.
+2. **Drift.** Two fires in three are long and NQ rose for most of these years. Control: the same direction, the same stop /
+   target / hold (scaled by that day's ADR20) entered at the same clock minute on each of the five sessions before and after the
+   fire. The figure of interest is fire minus control, with a day-block interval.
+3. **A few days.** By year, by half, by direction, the share of the total made by the best five days, the median.
+
+Also printed, because the prop bucket must be flat by 16:59: the same fires with the same stop, out at 16:55 at the latest
+(fire minus the same control). If fire minus control is not clearly above zero with the honest fills, the figure is drift and
+the autopsy ends there. If it is, it becomes a lead that needs its own frozen test before 2011-2016 is touched (user's go).
