@@ -264,3 +264,33 @@ The bar proposed in B4 for "passed forward" ("part A not WEAKER" plus TRACKING a
 form, but after this result TRACKING at 40 is too easy a bar to spend money on (with no effect it happens about 4 times in 10);
 the full read at 107 events is the first one that can tell. That choice is the user's.
 
+## Autopsy of part A: is the 10:00 push still there? Plan (written 2026-12-05 10:36 ET, before the held-back trades are read)
+
+User (10:33 ET, after the recommendation): "Go". This reads the held-back period a SECOND time, from the raw trades. The one clean
+look is spent (888 / 889), so this is a diagnosis, post hoc by construction: it cannot confirm or reject the rule. It can say which
+of two stories the last 18 months fit.
+
+**What is measured, the same way on both periods** (functions of `opening_half_hour_why.py`, look 863's method; the registered
+minute-bar events on both sides):
+- History: 2016-09 to 2025-05, from the per-second grids look 863 saved (no trade file is read again).
+- Held-back: 2025-05-19 to 2026-12-04, the per-second grid 09:40 to 10:35 and the exact trade-level rides, one day at a time.
+
+1. **Primary: the first second after 10:00:00 on event days.** Share of days it goes the opening's way among days it moves;
+   mean signed move as a share of ADR20.
+2. The signed path from just before 10:00:00 to 1 s, 60 s, 120 s, 10 min, 35 min; and the 09:59 minute itself.
+3. Exact-fill rides entered at 09:59:00, 10:00:00, 10:01, 10:02, both barriers: is it the entry minute or the later hours?
+4. Whether a burst of trades still lands in the 10:00:00 second, and the first second by year 2016 to 2026 (trend or sudden stop).
+
+**Reading, fixed now.** With p_hist = the history's share on event days and a 90% interval for the held-back share:
+- **INTACT:** the interval contains p_hist and excludes one half. The mechanism is alive; the last 18 months are a flat stretch
+  in the two hours after it.
+- **GONE:** the interval contains one half and excludes p_hist. The fast part of the edge has stopped.
+- **IN BETWEEN:** anything else (weakened, or too noisy to call).
+
+**Power.** About 164 event days; if the share is still about 0.7 the standard error is about 0.04, so 0.7 and 0.5 are about five
+standard errors apart: INTACT and GONE are told apart about 19 times in 20.
+
+**What each reading leads to.** INTACT: keep the rule on Sim1 and the paper log; the user's bar for any evaluation becomes
+execution on Sim1 plus the paper log not WEAKER (their call). GONE: the rule stays on the paper log only as a record; it is no
+longer an evaluation candidate; the next search avoids clock quirks. IN BETWEEN: treated as GONE for money, as INTACT for logging.
+
