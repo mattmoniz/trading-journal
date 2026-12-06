@@ -92,3 +92,50 @@ that ES agreed and every year agreed.
   with a break trade (I had said about 1,620), expected standard error of the difference 36.1 dollars a session. Power restated:
   at one-sided 5% the gap is found about 100 times in 100 if as seen, 68 in 100 if half, 41 in 100 if a third; at Holm's harder
   step (2.5%) 99 / 57 / 29. Odds of section 7 unchanged.
+
+## 10. Result (look 999, 2026-12-06 14:27 ET; `scratch/edge_plan/break_after_own_result_vault/vault_result.json`, `vault_run.log`, `vault_sessions_NQ.parquet`)
+
+**NOT CONFIRMED.** By the frozen rule: the difference is **SAME DIRECTION, UNDER THE BAR** (raw p 0.27, Holm 0.54); the skip rule
+is **NOT SUPPORTED** (its gain is below zero). The look is spent.
+
+Dollars a session on one MNQ at ADR20 910.4 (the average over all sessions in that group, winners and losers together, after costs):
+
+| | NQ 2010-2016 (this look) | NQ 2016-2025 (row 351, where the lead was found) |
+|---|---|---|
+| After a winning break day | 592 sessions, **+24.4** (+12.8 a trade; 36% of sessions up) | 805, -47.7 (-24.9 a trade; 32% up) |
+| After a losing break day | 984 sessions, **+46.5** (+24.6 a trade; 39% up) | 1,295, +105.9 (+55.7 a trade; 42% up) |
+| Difference (counted) | **+22.1** (90% -36 to +79), p 0.27, shuffled order p 0.27 | +153.6 (+102 to +205), p 0.0001 |
+| Halves / years above zero | +26 / +19; 5 of 7 (2010 -90, 2014 -39, 2015 +0.2) | +138 / +168; 8 of 8 |
+| Skip rule's gain a session (counted) | **-9.2** (90% -27 to +8), p 0.82; halves -16.5 / -2.2; 38% skipped | +18.3 (+3 to +33), p 0.021 |
+| Book as it is -> with the skip rule: a year | 9,629 -> 7,318 | 11,852 -> 16,457 |
+| Reward per unit of swing | 0.89 -> 0.84 | 1.04 -> 1.77 |
+| Deepest drawdown | 16,618 -> 14,353 | 9,784 -> 6,374 |
+
+- **What it says.** On the older years the days after a winning break day still earned (+24.4 a session), so sitting them out
+  cost about 2,300 dollars a year and bought a drawdown only 14% shallower. The gap seen on 2016-2025 (+153.6) lies outside this
+  look's 90% band (top +79): the older years hold at most about half of it, and a gap of zero fits as well.
+- **Autopsy (section 8): which group moved.** Both moved to the middle. The days after a win rose by 72 dollars a session
+  (-47.7 to +24.4); the days after a loss fell by 59 (+105.9 to +46.5). Neither half of the in-sample picture held its size.
+- **In line with the drawdown.** On 2016-2025 the real drawdown was far shallower than shuffled order (9,784 against a median
+  16,600), the sign of a P&L that pulls back. On 2010-2016 the real drawdown was 16,618: no pull-back to speak of. The pull-back
+  was a feature of the later window, or of chance in it, and not something to plan on.
+- **PREV in three groups (described; not a rule):** after a losing day +46.5 (984), after a small win +66.4 (284), after a big win
+  -32.7 (288; on 2016-2025 -95.9). The big-win group is below zero in both windows, but it is a split of a rule that did not
+  confirm, on 288 sessions (standard error about 42), and by section 8 it may not be cut further on either window. It could only
+  be read forward. It is not offered as a lead.
+- **Both windows stacked (described):** as it is 10,899 a year, reward per swing 0.98, deepest 16,618; with the rule 12,539, 1.39,
+  14,353. Most of that gain is the window the lead was found on; it is not support.
+- **Power as run.** 1,576 sessions; standard error of the difference 34.9 (36.1 expected); of the skip gain 10.4, so this look
+  finds a gain of about 26 dollars a session 4 times in 5. Not a retiring null (co-025); the rule is parked.
+- **Audit.** `check` 11 of 11 on 2016-2025 before the look (look 998); the rebuilt book equals the saved 2010-2016 book on 2,987
+  trades; `recount` clean (trades, sessions, both groups, the difference, the skip gain by a plain loop); a second `vault` call is
+  refused.
+- **Against section 7.** I gave "confirmed" 3 in 5 and told the user "holds about 2 in 3". It landed in the 1-in-6 middle cell on
+  the difference and on the unfavourable side for the skip rule (I had said about even). The walk-away line with the rule was
+  conditional on a confirmed difference and was not computed.
+
+Next (section 8): the skip rule is PARKED. Sim1 and the break trade's paper log are unchanged. The drawdown answer stays as given
+in row 347 addendum 2: a walk-away line near 12,800 dollars under the high (plan on a worst stretch near 16,600), money taken out
+as it is made, and the break trade not carried alone or inside a 2,000-dollar loss limit. No second look at 2010-2016; no other
+cut of the previous result, streak length or size-up rule on either window. A forward tag on the paper log only on the user's
+word (it changes a script the nightly job runs); I am not recommending one.
