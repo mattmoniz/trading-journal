@@ -95,4 +95,24 @@ nothing (row 353).
 
 ## 8. Amendment log
 
+- 2026-12-06 15:15, before the run. Self-test 9 of 9 on made-up data (the rank by hand, the thirds, the release rule on the real
+  file, made-up bars for the night and cash figures and the flags, a planted 150-dollar effect found by both tests and no effect
+  not found, the verdict rule). One self-test line was corrected before any result: its made-up flags fell on every 8th day, which
+  repeats under the slide; they now fall on random days. Counts-only step (`probe`, no result split by any reading):
+  - 2,238 sessions with readings, 2,188 on the calendar of traded days, none of the traded days missing. Strong open 926 sessions,
+    break and run 2,101. Spread of session dollars: 399 and 716.
+  - **The release rule holds.** The 08:30 minute's volume against its 20-session median: payroll days a median 7.7 x, none of 102
+    under 1.5 x; CPI days a median 6.8 x; the 10 dates the rule dropped a median 1.0 x; ordinary sessions 0.92 x. Sixteen CPI days
+    show no jump: all in 2016-2020 (7 of 11 in 2020), none from 2021 on (median 9 to 14 x). So before 2021 a CPI release often did
+    not move this market at all; the flag pools those days with the later ones. The dates themselves are right. Eleven kept dates
+    have no session: seven before the bars begin and four Good Fridays.
+  - Groups, strong open: by VIX 307 HIGH / 382 LOW; yesterday's range 305 / 335; the night's range 325 / 294; the night's volume
+    313 / 331; news days 112 of 926 (CPI 42, payrolls 51, Fed 21). Break and run: CPI / payroll days 198 of 2,101.
+  - Power: a third-against-third gap on the strong open has a standard error near 31 dollars a session and is found 4 times in 5
+    at about 86 to 90 dollars (about 106 to 112 at Holm's hardest step); news days 113 (140); break and run on release days 150
+    (186). The strong open's whole average is 48 and the break trade's 47 a session, so only a group that loses outright while the
+    other earns double would be found.
+  - The night's range and the night's volume are close to one reading (rank link 0.67); VIX is linked 0.15 to 0.30 with the rest.
+  - Odds of section 6 unchanged.
+
 ## 9. Result

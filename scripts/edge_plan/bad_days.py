@@ -258,7 +258,7 @@ def selftest():
     ok('made-up bars: yesterday over the 20-session average', abs(x.yr_raw - (j - 1) / np.mean(np.arange(j - 20, j))) < 1e-12 and abs(x.nr_raw - 2 * j / np.mean(np.arange(j - 20, j))) < 1e-12)
     at = lambda col, d: bool(X[col].loc[pd.Timestamp(d)])   # noqa: E731
     ok('made-up bars: flags', at('cpi', '2020-02-13') and not at('cpi', '2020-02-11') and at('nfp', '2020-02-07') and at('nfp', '2020-03-06') and at('cpi', '2020-03-11') and at('news', '2020-02-13') and not at('news', '2020-02-12'))
-    rg = np.random.default_rng(7); n = 1500; d = pd.bdate_range('2017-01-02', periods=n); f = (np.arange(n) % 8 == 3); has = np.ones(n, bool); y0 = rg.normal(0, 400, n); y1 = y0 + 150.0 * f
+    rg = np.random.default_rng(7); n = 1500; d = pd.bdate_range('2017-01-02', periods=n); f = rg.random(n) < 0.125; has = np.ones(n, bool); y0 = rg.normal(0, 400, n); y1 = y0 + 150.0 * f
     g0 = gap(y0, f, ~f, d); g1 = gap(y1, f, ~f, d); s0, s1 = slid(y0, has, f, ~f), slid(y1, has, f, ~f)
     ok('no effect planted: not found', g0['p'] > 0.05 and s0 > 0.05); ok('150 dollars planted on the flagged days: found by both tests', g1['p'] < 0.01 and s1 < 0.01 and abs(g1['diff'] - g0['diff'] - 150.0) < 1e-9)
     ok('verdict rule', verdict(dict(diff=5, h1=1, h2=2, late=3, p=0.001, slid_p=0.01), 0.01) == 'SHOWN' and verdict(dict(diff=5, h1=1, h2=2, late=-3, p=0.01, slid_p=0.01), 0.04) == 'LEAN'
