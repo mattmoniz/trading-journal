@@ -101,3 +101,32 @@ Expected in 2010-2016 (scaled by the length of the window): about 530 quiet nigh
 
 Odds given to the user before the go: about 1 in 5 to pass. ES did not show the lean on 2016-2025, and the pass needs ES above
 zero and both halves above zero.
+
+## 10. RESULT (look 942, logged 2026-12-05 19:51:31 ET, after commits 25142b46, bcf332f4, ecb78c09): SAME DIRECTION, UNDER THE BAR; parked
+
+User go: "Can we use it effectively and trade it / Go both". One look, the frozen rule, nothing changed. Recounts after the
+look: 200 of 200 quiet-night trades (direction, entry, exit) and 200 of 200 night-volume ranks equal the plain recounts.
+
+2010-03-11..2016-09-08, dollars a trade on one MNQ at ADR20 910.4 after a 1-point cost:
+
+| | N | $ a trade | 90% interval | one-sided p | same way as the night | halves | years above zero | without best 20 | night up / night down |
+|---|---|---|---|---|---|---|---|---|---|
+| **NQ (counted)** | 541 | **+46.31** | -11.21, +103.60 | **0.0887** | 51.4% | -30.10 / +115.97 | 5 of 7 | -30.87 | +97.48 (n 326) / -31.28 (n 215) |
+| ES | 552 | +49.29 | -6.09, +106.15 | 0.109 | 51.3% | -19.93 / +106.18 | 5 of 7 | -29.44 | +109.58 (n 303) / -24.08 (n 249) |
+
+**Verdict by the frozen rule: SAME DIRECTION, UNDER THE BAR.** p is 0.089, not under 0.05, and the first half is below zero.
+
+- Exits at 10:29 and 11:59: +15.33 and +14.28. By year: 2010 -85.3, 2011 +13.9, 2012 -71.1, 2013 +85.9, 2014 +310.1,
+  2015 +16.6, 2016 +54.3. The top 5 days hold 55% of the total.
+- The larger half of night moves +58.06, the smaller half +34.51 (on 2016-2025 it was the other way round).
+- Control: middle-volume nights -50.18 (n 466); quiet minus middle +96.48 [+5.34, +188.78], two-sided p 0.084. On ES the
+  gap is +26.17 (p 0.65).
+
+**Autopsy.** The dollars come from one side only: following an up night paid (+97), following a down night lost (-31), in years
+when the index rose. That is the market's rise carried by the longs, not the night's direction carrying into the day. The
+share of sessions going the night's way was 51.4%, against 55.9% on 2016-2025. Without the best 20 trades the rule loses. The
+one part that repeated in sign is quiet nights doing better than middle-volume nights on NQ, and it is not strong enough to
+stand on.
+
+**Next steps.** Parked as described. The look at 2010-2016 is spent; no variant is read on those years. Only new bars could add
+evidence, and I do not recommend spending the look after 2025-05-16 on it.

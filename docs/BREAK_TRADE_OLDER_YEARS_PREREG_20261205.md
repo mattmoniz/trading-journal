@@ -113,3 +113,76 @@ Expected in 2010-2016 (scaled by the length of the window): about 3,040 trades, 
 
 Odds given to the user before the go: about 1 in 3 to pass, because a figure picked as the best of several shapes usually
 shrinks by half or more on new data, and the pass also needs both halves, both ranges and ES above zero.
+
+## 10. RESULT (look 941, logged 2026-12-05 19:50:42 ET, after commits 25142b46, bcf332f4, ecb78c09; descriptions 943, 944, 945): CONFIRMED on 2010-2016; too large a swing for an evaluation race at one MNQ
+
+User go: "Can we use it effectively and trade it / Go both". One look, the frozen trade, nothing changed. Recounts after the
+look: 600 of 600 trades equal the bar-by-bar recount, 400 of 400 session ranges and first breaks equal the plain recount.
+
+NQ 2010-03-11..2016-09-08, dollars a trade on one MNQ at ADR20 910.4 after a 1-point cost:
+
+| | N | $ a trade | 90% interval | one-sided p | halves | years above zero | without best 20 | fade side | long / short |
+|---|---|---|---|---|---|---|---|---|---|
+| **Book (counted)** | 2,987 on 1,577 days | **+20.03** | +5.45, +35.12 | **0.0192** | +31.09 / +9.49 | 6 of 7 | +8.48 | -4.22 | +35.43 / +2.04 |
+| Overnight range | 1,518 | +18.54 | -2.25, +39.52 | 0.109 | +29.07 / +8.42 | 5 of 7 | -2.85 | +2.54 | +44.76 / -10.83 |
+| First hour (IB) | 1,469 | +21.57 | +3.13, +40.29 | 0.025 | +33.19 / +10.58 | 5 of 7 | +1.69 | -11.21 | +26.17 / +15.96 |
+| ES book | 2,993 | +7.28 | -7.85, +22.81 | 0.219 | +8.17 / +6.43 | 4 of 7 | -5.11 | -11.18 | +30.64 / -18.50 |
+
+**Verdict by the frozen rule: CONFIRMED.** p under 0.05, the book above zero, both halves above zero, each range above zero,
+the ES book above zero.
+
+- Exits (book): targets 15.8% (+840 on average), stops 71.1% (-232), time 13.0% (+398). Median risk 215 a trade.
+- By year: 2010 +24.9, 2011 +58.3, 2012 +10.0, 2013 +25.6, 2014 +11.9, 2015 -4.1, 2016 +12.8.
+- A fill 0.5 point worse: +19.03. Off the tick grid: +22.80. At those years' own range with a 1-point cost: -1.152% of a
+  day's range a trade (ADR20 median 42.9 points, so a point of cost was 2.3% of a day's range; expected, says nothing about
+  today).
+- 2010-2025 joined (described): 7,050 trades, +22.91 [+12.82, +32.94], p 0.0001, 14 of 16 years above zero, +16.92 without
+  the best 20. 2016-2025 alone +25.03. The most recent read stretch, 2023 to May 2025: +32.00 a day, about +17 a trade (2023
+  -11.5, 2024 +49.4, 2025 +4.0).
+
+**What is weaker than the headline**
+
+- The second half (+9.49) is a third of the first (+31.09), and 2015 is below zero.
+- On NQ nearly all of it shows on the long side (+35.43 against +2.04), in years when the index rose. Longs and shorts are
+  about equal in number (1,609 and 1,378), so the book is not the market's rise alone: the average of the two sides is +18.7.
+  On 2016-2025 both sides were above zero (+33.55 / +14.80).
+- ES is above zero as the rule requires, and weak (+7.28, p 0.22); its overnight-range leg is flat (-1.28).
+- The overnight-range leg alone is not significant (p 0.109) and is below zero without its best 20 trades. The book carries it.
+
+**Can it be traded in an evaluation? (looks 943-945, descriptions, no verdict)**
+
+One MNQ at ADR20 910.4, 2010-2025 joined: 1.90 trades a day, +43.56 a day, day-to-day spread 703, losing days 61.9%, longest
+run of losing days 15, deepest drawdown on the history 16,618, median daily stop 422. The race is +3,000 before a 2,000 loss
+limit trailing the best end-of-day balance (20,000 paths of 20-day blocks; "strict" does not start a day when the room left is
+under the daily stop):
+
+| | Pass | Pass (strict) | No edge (strict) | Typical days to pass |
+|---|---|---|---|---|
+| Break book, 1 MNQ, 2010-2025 | 38.4% | 29.9% | 20.4% | 12 |
+| Break book, 1 MNQ, 2023-25 | 37.4% | 27.5% | 21.2% | 12 |
+| Break book, 2 MNQ, 2010-2025 | 38.0% | 23.9% | 18.9% | 4 |
+
+On one calendar (3,535 sessions, 2011-02..2025-05) with the strong open's registered form, one MNQ each (day-to-day link +0.24):
+
+| Plan (loss limit / target) | Strong open alone | Break book alone | Both |
+|---|---|---|---|
+| 50K (2,000 / 3,000) | 54.9% (strict 40.8%) | 37.9% (29.6%) | 40.0% (22.5%) |
+| 100K (3,000 / 6,000) | 57.5% (47.0%) | 30.2% (24.4%) | 33.3% (20.3%) |
+| 150K (4,500 / 9,000) | 74.6% (67.7%) | 35.1% (29.3%) | 40.1% (29.0%) |
+
+Per session: strong open +21.12 against a spread of 265; break book +40.15 against 697; both +61.27 against 804. 2023-25 reads
+the same (strong open 54.7%, break book 37.3%, both 41.1% on the 50K plan).
+
+**Reading.** The edge held on years it was never fitted to. It earns more dollars a session than the strong open and swings
+2.6 times as much, so against a fixed loss limit it passes less often, and adding it to the strong open lowers the pass odds on
+every plan size. At one MNQ and today's range it is not an evaluation passer. Its use is where the swing can be carried: a
+paper log and Sim1 now, an account with more room later, or a narrower form of the trade.
+
+**Next steps (section 7's tree, CONFIRMED branch, with the pass arithmetic added)**
+
+1. One look at the bars after 2025-05-16, on a separate go: is it true now?
+2. A paper log (counts only), then a Sim1 roster seat through the weekly review. Building the live detector is a live change
+   and needs the user's go (hr-031, hr-073, cv-131).
+3. A smaller-swing form (a nearer target with the same quarter stop, or one range only) is a NEW registered test on bars it has
+   not seen. It is not read on 2010-2016 or 2016-2025.
+4. Not added to an evaluation at one MNQ while the range is this wide.

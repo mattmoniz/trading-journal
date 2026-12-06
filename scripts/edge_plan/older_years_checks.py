@@ -4,7 +4,7 @@
      it, both on the tick grid (row 323's walker), out at the cash close. Counted: the two ranges together as one book, dollars a trade above zero.
   B (row 326, docs/QUIET_NIGHT_FOLLOW_OLDER_YEARS_PREREG_20261205.md): after a QUIET night (night volume rank 1/3 or lower at 09:30, row 324's reading
      unchanged) follow the night's direction from the 09:35 open to the cash close, NQ. BUSY-night sessions are never read here (no go for that look).
-Stages: selftest | check A|B (the same code on 2016-2025 must reproduce the saved figures; cv-111) | vault A|B --user-go '<words>' | recount A|B
+Stages: selftest | check A|B (the same code on 2016-2025 must reproduce the saved figures; cv-111) | vault A|B --user-go '<words>' | recount A|B | odds, together, plans (A, after its look)
 """
 import hashlib
 import json
@@ -228,6 +228,45 @@ def recount(fam, n=200):
     sys.exit(1 if bad else 0)
 
 
+def odds():
+    """After look 941, description only: the evaluation race (+3,000 before a 2,000 loss limit trailing the best end-of-day balance) on the break book's own
+    days, 2010-2025 joined and 2023-25 alone, at today's range. Days are drawn in 20-day blocks (opening_half_hour_prop's race, unchanged). 'no edge' = the same
+    days with the gross mean removed and costs still paid. strict = a day is not started when the room left is under that size's median daily stop."""
+    import opening_half_hour_prop as PR
+    look('A', 'odds', 0, '2010-03-11..2025-05-16 NQ break-book trades (saved)', 'Row 325 pass odds (no verdict): the evaluation race on the break book, 1 to 3 MNQ, joined history and 2023-25', dict(stage='odds'))
+    Z = pd.concat([pd.read_parquet(os.path.join(OUT, f)) for f in ('vault_trades_NQ.parquet', 'calib_trades_NQ.parquet')], ignore_index=True).sort_values('ns')
+    Z['usd'] = 2.0 * (Z.gross / Z.adr * ADR_NOW - Q.COST); Z['risk_usd'] = 2.0 * Z.risk / Z.adr * ADR_NOW; D = Z.groupby('trade_date').agg(pnl=('usd', 'sum'), risk=('risk_usd', 'sum'), n=('usd', 'size')).sort_index(); res = {}
+    eq = D.pnl.cumsum().to_numpy(); dd = float((np.maximum.accumulate(eq) - eq).max()); lose = (D.pnl.to_numpy() < 0).astype(int); run = best = 0
+    for v in lose:
+        run = run + 1 if v else 0; best = max(best, run)
+    print(f"days {len(D)}, trades a day {D.n.mean():.2f}, $ a day {D.pnl.mean():+.2f}, spread a day ${D.pnl.std():.0f}, losing days {100 * lose.mean():.1f}%, longest run of losing days {best}, deepest drawdown on the history ${dd:.0f}, median daily stop ${D.risk.median():.0f} (1 MNQ at ADR20 910.4)")
+    for name, X in (('2010-2025', D), ('2023-25', D[D.index >= pd.Timestamp('2023-01-01')])):
+        for k in (1, 2, 3):
+            pnl = X.pnl.to_numpy(float) * k; stop = float(X.risk.median() * k); none = pnl - pnl.mean() - 2.0 * Q.COST * k * float(X.n.mean()); rng = np.random.default_rng(325_501)
+            a, b, c = PR.bootstrap(pnl, stop, False, rng), PR.bootstrap(pnl, stop, True, rng), PR.bootstrap(none, stop, True, rng); res[f'{name}|{k}'] = dict(days=int(len(X)), usd_day=float(pnl.mean()), plain=a, strict=b, no_edge_strict=c, stop=stop)
+            print(f"{name}, {k} MNQ: $ a day {pnl.mean():+.2f} | pass {100 * a['passed']:.1f}% (strict {100 * b['passed']:.1f}%) | no edge (strict) {100 * c['passed']:.1f}% | typical days to pass {a['median_trades_to_pass']:.0f} | undecided {100 * a['undecided']:.1f}% | median daily stop ${stop:.0f}", flush=True)
+    json.dump(res, open(os.path.join(OUT, 'odds_A.json'), 'w'), indent=1, default=float)
+
+
+def together(plans=('50K',), name='together'):
+    """After look 941, description only: the same race on one calendar (every session 2011-02..2025-05, a no-trade day = 0) for the strong open's registered
+    form alone (its saved history, opening_half_hour_prop.sequences), the break book alone, and both at 1 MNQ each, at ADR20 910.4."""
+    import opening_half_hour_prop as PR
+    import opening_half_hour_prop_plans as PP
+    look('A', name, 0, '2011-02..2025-05-16 NQ: saved break-book trades + the saved history of the registered 09:59 opening rule', 'Row 325 (no verdict): the evaluation race for the strong open alone, the break book alone and both together, 1 MNQ each, plans ' + ' / '.join(plans), dict(stage=name, plans=list(plans)))
+    Z = pd.concat([pd.read_parquet(os.path.join(OUT, f)) for f in ('vault_trades_NQ.parquet', 'calib_trades_NQ.parquet')], ignore_index=True); Z['usd'] = 2.0 * (Z.gross / Z.adr * ADR_NOW - Q.COST); Z['risk_usd'] = 2.0 * Z.risk / Z.adr * ADR_NOW
+    bk = Z.groupby('trade_date').usd.sum(); brisk = float(Z.groupby('trade_date').risk_usd.sum().median()); X = pd.concat(list(PR.sequences().values())).drop_duplicates('trade_date'); X = X[X.fifth]
+    so = pd.Series(2.0 * (X.gross.to_numpy(float) / X.adr.to_numpy(float) * ADR_NOW - Q.COST), index=pd.to_datetime(X.trade_date.to_numpy())); srisk = 2.0 * (PR.SPEC['k'] * ADR_NOW + Q.COST)
+    cal = bk.index[bk.index >= so.index.min()]; cal = cal.union(so.index); b = bk.reindex(cal).fillna(0.0).to_numpy(); o = so.reindex(cal).fillna(0.0).to_numpy(); res = {}
+    print(f"sessions {len(cal)} ({cal.min().date()}..{cal.max().date()}); strong open trades {int((o != 0).sum())}, $ a trade {o[o != 0].mean():+.2f}, stop ${srisk:.0f}; break book days {int((b != 0).sum())}; day-to-day link between the two {np.corrcoef(b, o)[0, 1]:+.3f}")
+    for plan, book_, pnl, stop in [(pl, nm, x_, st_) for pl in plans for nm, x_, st_ in (('strong open alone', o, srisk), ('break book alone', b, brisk), ('both, 1 MNQ each', o + b, srisk + brisk))]:
+        PR.LIMIT, PR.TARGET = PP.PLANS[plan]
+        for per, m in (('2011-2025', np.ones(len(cal), bool)), ('2023-25', np.asarray(cal >= pd.Timestamp('2023-01-01')))):
+            x = pnl[m]; rng = np.random.default_rng(325_502); a, c = PR.bootstrap(x, stop, False, rng), PR.bootstrap(x, stop, True, rng); res[f'{plan}|{book_}|{per}'] = dict(usd_day=float(x.mean()), sd_day=float(x.std()), plain=a, strict=c)
+            print(f"{plan} plan (limit {PR.LIMIT:.0f}, target {PR.TARGET:.0f}) {book_}, {per}: $ a session {x.mean():+.2f}, spread ${x.std():.0f} | pass {100 * a['passed']:.1f}% (strict {100 * c['passed']:.1f}%) | typical sessions to pass {a['median_trades_to_pass']:.0f} | undecided {100 * a['undecided']:.1f}%", flush=True)
+    json.dump(res, open(os.path.join(OUT, f'{name}_A.json'), 'w'), indent=1, default=float)
+
+
 def selftest():
     ok = []; rng = np.random.default_rng(7); days = pd.date_range('2011-01-03', periods=1200, freq='B'); hf = np.asarray(days < pd.Timestamp('2013-06-10')); e = rng.normal(0.0, 0.2, 1200); e[hf] -= e[hf].mean(); e[~hf] -= e[~hf].mean(); x = 0.02 + e; r = one(x, days, '2013-06-10')
     ok.append(('a planted edge of exactly 0.02 a trade (spread 0.2, 1,200 days) is found: p under 0.05, both halves 0.02, dollars = 2 x 910.4 x 0.02', r['p_one'] < 0.05 and all(abs(v - 2 * ADR_NOW * 0.02) < 1e-9 for v in r['halves'] + [r['usd']])))
@@ -254,5 +293,11 @@ if __name__ == '__main__':
         selftest()
     elif st == 'vault':
         vault(sys.argv[2], sys.argv[4] if len(sys.argv) > 4 and sys.argv[3] == '--user-go' else '')
+    elif st == 'odds':
+        odds()
+    elif st == 'together':
+        together()
+    elif st == 'plans':
+        together(('100K', '150K'), 'plans')
     else:
         {'check': check, 'recount': recount}[st](sys.argv[2])
