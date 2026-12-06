@@ -504,3 +504,45 @@ intraday payouts and the scaling daily loss limit are not modelled. Described, n
 against a plain per-path loop on 300 made-up paths x 18 rules (0 mismatches), and a planted edge. One hand case of mine was wrong
 and corrected before any real number: in 40 days of +455 a 150K account is paid three times (days 20, 30, 40), not twice. No
 real session has been read by these stages yet.
+
+**Result of section 16 (look 1008, 2026-12-06 16:07; `scratch/edge_plan/size_on_proven/prop_direct.json`, `prop_direct.log`).**
+One MNQ each, three years, 4,000 paths (the same drawn paths as section 15); strict account rule (plain paid is within 1%;
+plain accounts bought in brackets); dollars to the trader after the 90% split, before any account price. The smallest cushion
+(0.5 x the loss limit kept above the locked limit) paid most in every cell and is shown.
+
+| LucidDirect | Paid in 3 years | Accounts bought | Paid per account | Year 1 | 2023-25 sessions: paid / bought | Half the edge | No edge |
+|---|---|---|---|---|---|---|---|
+| Strong open, 50K | 13,699 | 8.1 (5.0) | 1,685 | 4,154 | 15,624 / 8.5 | 9,788 / 10.8 | 6,587 / 13.9 |
+| Strong open, 100K | 8,972 | 1.9 (1.6) | 4,745 | 1,897 | 10,514 / 2.1 | 5,098 / 2.8 | 2,384 / 4.4 |
+| Strong open, 150K | 6,654 | 1.2 (1.2) | 5,389 | 801 | 8,142 / 1.3 | 3,106 / 1.7 | 1,008 / 2.6 |
+| Break and run, 50K | 3,968 | 5.5 (3.9) | 719 | 1,174 | 3,655 / 7.3 | 2,473 / 9.8 | 1,459 / 17.9 |
+| Break and run, 100K | 4,882 | 3.1 (2.6) | 1,558 | 1,410 | 4,500 / 4.2 | 3,023 / 5.4 | 1,699 / 9.8 |
+| Break and run, 150K | 5,758 | 2.3 (2.0) | 2,558 | 1,596 | 5,353 / 3.0 | 3,504 / 3.8 | 1,900 / 6.7 |
+| Both, 50K | 5,203 | 6.9 (3.4) | 757 | 1,522 | 5,051 / 8.9 | 2,951 / 13.3 | 1,501 / 30.3 |
+| Both, 100K | 6,420 | 3.4 (2.3) | 1,872 | 1,856 | 6,257 / 4.2 | 3,649 / 6.8 | 1,854 / 14.4 |
+| Both, 150K | 7,608 | 2.2 (1.8) | 3,389 | 2,161 | 7,446 / 2.8 | 4,277 / 4.2 | 2,112 / 8.9 |
+
+- **LucidDirect suits the strong open and not the break trade.** The 20% rule holds a payout back until the cycle has made five
+  times its largest day. A strong-open win (about 455 dollars) clears that at the 3,000 goal; a break-trade win (about 800, two
+  on some days) does not, so the break arms are paid about 2 to 3 times in three years against 7 for the strong open on a 50K.
+  On LucidDirect the strong open alone pays more than break and run alone on every size and more than both on the 50K and 100K.
+- **Against the evaluation route (section 15).** The strong open pays about twice as much on LucidDirect as through an evaluation
+  (50K 13,699 against 7,249; 150K 6,654 against 3,943), because the first 3,000 made is paid out instead of only passing a test.
+  The break arms pay less than through evaluations (both on a 150K: 7,608 against 11,588).
+- **Cushion.** Keeping more buys fewer accounts and pays less in total: strong open on a 50K keeping 1,000 / 2,000 / 3,000 =
+  13,699 with 8.1 accounts / 11,671 with 5.5 / 10,199 with 4.4 (1,685 / 2,107 / 2,325 an account).
+- **Luck is paid here too.** With no edge the strong open on a 50K LucidDirect still collects 6,587 for 13.9 accounts (473 each;
+  100K 542, 150K 382). The account price is what stands against that, and it is not on the pages.
+- **Where the edge counts most** is the larger sizes: per account 4,745 (100K) and 5,389 (150K) against 542 and 382 with no edge,
+  and 1,844 and 1,835 at half the edge; but the first payout waits for 6,000 or 9,000 of profit (year one pays 1,897 and 801).
+- **Against what I expected:** the strong open above 1,500 an account on the 50K (held: 1,685); the 20% rule reverses the break
+  trade's advantage on the 50K (held) and bites less on the 150K (it reversed there as well for the break trade alone; both
+  together still pay a little more than the strong open on the 150K, with twice the accounts).
+- **Audit.** A plain per-path loop written from section 16 equals the run on 8,100 of 8,100 path-by-rule results; self-test 7 of 7.
+
+Limits. In-sample earnings. Help-page rules, unconfirmed by the user, and my choices where the pages are silent (what must stay
+in the account after a payout, the cycle's profit, the sixth payout's cap). No prices, so no net figure and no verdict against
+the evaluation route. The soft daily loss limit and intraday payouts are not modelled. Described, not installed; Sim1 unchanged.
+
+Next: the user is asked the LucidDirect account prices beside the evaluation prices; the nets then follow from the two saved
+tables without a new look. No other cushion, rule reading or arm on these years.
