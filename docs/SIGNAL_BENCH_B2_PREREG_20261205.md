@@ -70,6 +70,13 @@ gap of 18 is found half the time, 27 four times in five, 39 nearly always. The p
 My odds before the run: ADDS about 1 in 5, LEANS about 1 in 2, NOT SHOWN about 3 in 10. This is the second batch-level test on these years, so
 the chance that at least one of the two passes by luck alone is about 1 in 10. A pass is therefore a ticket to the clean look, not a result.
 
+## 6a. Build checks, written 2026-12-05 23:02 before the run (look 960; no statistic on outcomes)
+
+11,592 trades, 8,697 rule-true; every input has a reading on every trade. Wrecked-bars check: with the entry bar and every later bar of the session
+set to nonsense (prices and volumes), one trade at a time over 120 trades, no input changed. Recount of "closed beyond the edge" from the raw NQ
+bars by plain pandas (the overnight or first-hour edge rebuilt from scratch): 300 of 300 equal. Among rule-true trades 59% of break bars closed
+beyond the edge; 60% had no earlier touch of the edge.
+
 ## 7. What each outcome means
 
 - **ADDS:** freeze the batch on all rule-true trades; log HIGH / LOW beside the picker tag and the rule tag on the break trade's paper log (logged
