@@ -176,3 +176,39 @@ Reported: medians, means and quartiles, with 2023-25 beside the whole window. Sa
 is a hindsight figure that no exit can collect; it is always at or above zero. What a wider target actually collected is already on
 file: more on these years for break and run (row 349), nothing on 2010-2016 (row 350). So this is a description of the window the
 trades were chosen on; nothing in it is a rule, and any lead it suggests would need its own look on other years before a build.
+
+**Result (look 1002, 2026-12-06 after 14:46; `scratch/edge_plan/target_ratio_sweep/mfe_left.json`, `mfe_left.log`, `mfe_left_*.parquet`).**
+Trades that ended at their target: strong open 374 of 926 (40%), break and run 615 of 4,007 (15%). The walk equals each book on
+100%. Dollars on one MNQ at ADR20 910.4; medians unless said.
+
+| | Strong open (374) | Break and run (615) |
+|---|---|---|
+| Gain banked at the target | 455 | 760 (mean 834) |
+| Minutes from entry to the target | 33 | 90 |
+| **Best point afterwards (hindsight), to the trade's own time exit** | **281** (quartiles 123 / 542; mean 410) = 0.62 x the gain | **379** (192 / 770; mean 565) = 0.49 x the gain |
+| Best point afterwards, to the cash close | 552 (279 / 983; mean 724) = 1.21 x | the same (its time exit is the close) |
+| Went at least half the gain further / the whole gain further | 59% / 33% (by the close 60%) | 50% / 24% |
+| Almost nothing further (under 5% of the gain) | 4% | 7% |
+| **Holding instead (no hindsight): price at the own time exit minus the fill** | **+28, mean +42** (quartiles -194 / +323); above the fill 55% | **+74, mean +73** (-269 / +410); above the fill 56% |
+| Same at the cash close | +169, mean +99 (-404 / +627); above 60% | the same |
+| Same with the original stop kept | mean +40 | mean +79 |
+| Came back to the entry price | 26% by 11:59, 45% by the close | 18% |
+| The day's cash range | 1,788 | 1,793 |
+| The gain as a share of the day's range | 25% (20% / 32%) | 43% (35% / 50%) |
+| The best point afterwards as a share of the day's range | 33% (19% / 45%) | 22% (11% / 37%) |
+| Where the fill sat in the day's final range (1 = the day's extreme in the trade's direction) | 67% (55% / 81%) | 78% (63% / 89%) |
+| The gain as a share of the whole run from the entry to the day's best point | 45% (32% / 62%) | 67% (51% / 82%) |
+
+- 2023-25 is the same picture: strong open best point 281 to 11:59 and 544 to the close, holding mean +46 / +92; break and run best
+  point 420, holding mean +128 (174 trades), came back to the entry 16%.
+- **Reading.** After the target there is, with hindsight, a further 0.5 to 0.6 of the gain at the best point (more than the whole
+  gain on a third of strong-open winners and a quarter of break winners). Holding collects about a tenth to a seventh of that:
+  +42 of 410 (strong open to 11:59), +99 of 724 (to the close), +73 of 565 (break and run), because the price is above the fill
+  only 55% to 60% of the time at the exit and 18% to 45% of winners return to the entry. Over all trades the break trade's +73 on
+  15% of trades is about +11 a trade: the same extra row 349 found for wider targets on these years, and row 350 did not find it
+  on 2010-2016.
+- **Against the day.** A strong-open winner banks a quarter of the day's range and leaves at the two-thirds point of the day's
+  final range; a break-and-run winner banks 43% of the range and leaves at the 78% point, having taken two thirds of the run
+  from its entry to the day's best point.
+
+A description of the window the trades were chosen on. Nothing here is a rule; nothing changes on Sim1.
