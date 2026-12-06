@@ -86,3 +86,30 @@ exits.
 - The dollar figures are today's dollars (ADR20 910.4, 1-point cost). At those years' own range a 1-point cost was a far larger
   share of a trade, so the own-years line of section 6 is expected to be negative and says nothing about today.
 - One-minute bars: a stop and a target inside one bar are scored as the stop.
+
+## 9. Code check and power (before the look; no bar of 2010-2016 opened)
+
+Check (look 939, 2026-12-05 19:50 ET, `check A`): the older-years code path run on 2016-2025 reproduces the saved figures of
+look 934 exactly: 2,031 and 2,032 trades, +27.76 and +22.30 on the tick grid, +28.66 and +23.13 off it, and the same break
+bars as row 322's saved events. The look refuses to run unless this check passed on the same file (hash stored).
+
+The book on 2016-2025 (in-sample, the reference; not a test):
+
+| | N | $ a trade | 90% interval | one-sided p | halves | years above zero | without best 20 | fade side |
+|---|---|---|---|---|---|---|---|---|
+| NQ book | 4,063 on 2,131 days | +25.03 | +11.71, +38.37 | 0.0007 | +29.63 / +20.66 | 9 of 10 | +14.96 | -5.36 |
+| ES book | 4,026 on 2,133 days | +13.14 | -0.55, +26.91 | 0.057 | +16.33 / +10.17 | 8 of 10 | +1.63 | -8.39 |
+
+Expected in 2010-2016 (scaled by the length of the window): about 3,040 trades, standard error about 9.4 dollars. A p under
+0.05 needs about +15.4 dollars a trade, 62% of the seen size.
+
+| If the true edge is | the look finds it |
+|---|---|
+| the seen size (+25) | 85% |
+| three quarters of it (+19) | 64% |
+| half of it (+12.5) | 38% |
+| a quarter of it (+6) | 16% |
+| nothing | under 5% |
+
+Odds given to the user before the go: about 1 in 3 to pass, because a figure picked as the best of several shapes usually
+shrinks by half or more on new data, and the pass also needs both halves, both ranges and ES above zero.

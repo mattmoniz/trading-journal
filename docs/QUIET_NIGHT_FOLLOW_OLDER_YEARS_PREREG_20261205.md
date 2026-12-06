@@ -74,3 +74,30 @@ cost. Not read on these years: busy nights, other cut points, other entry times.
 - Night volume grew over these years; the rank compares each night with the 60 sessions before it, so a trend in volume does
   not move it much.
 - The dollar figures are today's dollars (ADR20 910.4, 1-point cost).
+
+## 9. Code check and power (before the look; no bar of 2010-2016 opened)
+
+Check (look 940, 2026-12-05 19:51 ET, `check B`): the older-years code path run on 2016-2025 reproduces the saved figures of
+look 936 exactly: NQ 709 quiet nights at +96.18 and ES 754 at +14.15 (and the 10:29 exits). The look refuses to run unless
+this check passed on the same file (hash stored).
+
+Seen on 2016-2025 (in-sample, the reference; not a test):
+
+| | N | $ a trade | 90% interval | one-sided p | same way as the night | halves | years above zero | middle-volume nights | quiet minus middle |
+|---|---|---|---|---|---|---|---|---|---|
+| NQ | 709 | +96.18 | +38.94, +151.53 | 0.0039 | 55.9% | +68.10 / +123.40 | 8 of 10 | -21.18 (n 656) | +117.35 [+35.77, +197.88], p 0.018 |
+| ES | 754 | +14.15 | -38.29, +67.11 | 0.34 | 50.9% | -41.05 / +71.13 | 4 of 10 | -6.35 (n 629) | +20.50 [-60.47, +99.69], p 0.69 |
+
+Expected in 2010-2016 (scaled by the length of the window): about 530 quiet nights, standard error about 40 dollars. A p under
+0.05 needs about +65.5 dollars a trade, 68% of the seen size.
+
+| If the true edge is | the look finds it |
+|---|---|
+| the seen size (+96) | 78% |
+| three quarters of it (+72) | 57% |
+| half of it (+48) | 33% |
+| a quarter of it (+24) | 15% |
+| nothing | under 5% |
+
+Odds given to the user before the go: about 1 in 5 to pass. ES did not show the lean on 2016-2025, and the pass needs ES above
+zero and both halves above zero.
