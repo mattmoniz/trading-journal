@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-384 documents · 892 looks since 2026-10-25 · 1798 claims since 2026-10-25
+385 documents · 892 looks since 2026-10-25 · 1799 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2066,6 +2066,11 @@ Sim1 trades a short roster, everything else logs (DESIGN + PREREG, row 319)
 - Looks (1): #927 sim1_trade_roster_20261205 (EXPLORE, 1 tests, 2026-12-05)
 - Claims (1):
   - `sim1_trade_roster_20261205` [checked / CONFIRMED]: LIVE (register row 319) since the 2026-12-05 17:17:47 flat restart. SIM1_TRADE_ROSTER: Sim1 sends orders only for STRONG_OPEN_LONG / _SHORT and GLOBEX_VWAP_FADE_SHORT (until its one registered read at 60 filled); every other type 
+
+## STACKED_PICKER_CHECKS_PREREG_20261205
+The break-trade picker: what is it, and does it hold on markets it never saw?
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
 
 ## STACKED_SCORE_PREREG_20261205
 The stacked score: do our weak leans add up to a trade? (walk-forward on 2016-2025)

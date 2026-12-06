@@ -1,0 +1,72 @@
+# The break-trade picker: what is it, and does it hold on markets it never saw?
+
+Register row 329. Family / claim `stacked_picker_checks_20261205`. Script `scripts/edge_plan/stacked_picker_checks.py`.
+Written 2026-12-05 22:22 ET, before any number below exists. User, 2026-12-05 about 22:20, on row 327's picker result:
+"Keep going until you find something ... Might need more inputs ... this might be something to build."
+Sections 1 to 6 are frozen at the commit that adds this file.
+
+## 1. Where we stand
+
+Row 327 (look 947): the stacked score, used to pick which of row 325's break trades to take, split them into TAKEN +39.80
+a trade and SKIPPED +6.29 on NQ 2017-09 to 2025-05 (gap +33.50, one-sided p 0.0234). A lead, not a tested edge: the 28
+signals were chosen knowing those years. The one clean confirmation is a look at 2010-2016, which needs the user's go.
+Nothing here opens 2010-2016 or any bar after 2025-05-16.
+
+## 2. Check B, the test: other markets
+
+**Question.** Do picker models trained only on NQ's past split ES and RTY break trades the same way?
+
+- **Trades.** Row 325's counted trade (`older_years_checks.book`, unchanged) on ES and on RTY, 2016-09-09 to 2025-05-16
+  (RTY from its first session in the store). Known approximation: the functions keep NQ's 0.25 grid on RTY (tick 0.10).
+- **Signals.** `stacked_score.t2_table`, unchanged, on each market's own bars. The "other market" signal uses NQ for ES
+  (as in row 327) and ES for RTY.
+- **Models.** Row 327's own walk-forward: the same nine blocks of NQ sessions, each model fitted only on NQ trades before
+  its block (`stacked_picker.fit`, the recipe of `walk_t2`). Parity first: the models must reproduce row 327's saved NQ
+  forecasts exactly. Each ES / RTY trade is scored by the model whose block holds its date (a block runs from its first
+  NQ session to the day before the next block's first, so the model saw only NQ sessions before the trade's own date),
+  and is TAKEN when its forecast is at or above that model's NQ training median. No ES or RTY outcome is ever used to fit anything.
+- **Test, per market.** Gap = mean of TAKEN minus mean of SKIPPED, in dollars a trade on one MNQ at ADR20 910.4 (the
+  move over that market's own ADR20, so the two markets read on NQ's scale; the cost is the same on both sides and
+  drops out of the gap). One-sided p from the day-block / month-block bootstrap (`stacked_score.diff_one`).
+  Holm at 0.05 across the two markets.
+- **Labels.** REPLICATES (passes Holm) / LEANS THE SAME WAY (gap above zero, does not pass) / NOT SHOWN (gap at or below
+  zero).
+- **What it can and cannot show.** ES and RTY trade on the same days as NQ and move with it, so this is not a new
+  period. It asks whether the picker reads something about the day that carries across index futures, or something
+  particular to NQ's own bars. RTY is the more independent of the two. Described beside the test: how often a market's
+  TAKEN trade sits beside a TAKEN NQ trade of the same day and range, and how its outcomes move with NQ's.
+- **Described, not tested:** the gap in each half and in 2023-25; TAKEN cut at the market's own median; the frozen
+  full-sample NQ weights (these saw NQ outcomes of the same days, so their figure is flattered and is shown only as that).
+
+## 3. Check A, described: which plain rule is the picker closest to
+
+On the 3,611 NQ walk-forward trades of row 327. Six rules, each a signal already in the picker read at zero, all turned
+to the trade's side: with the night's move; price beyond yesterday's cash range; price in the upper half of yesterday's
+range; price beyond yesterday's cash close; the night's buying / selling with the break; with the night AND beyond
+yesterday's close. For each: share of trades taken, agreement with the picker, the gap with its range, both halves,
+2023-25, and what the picker still adds inside each side of the rule. **No verdict.** The rules were named after seeing
+what the picker takes (look 948) on these same trades, so the best rule's figure is not evidence. Purpose: a rule that
+can be said in one line and seen on a chart, to log beside the picker tag and to carry as a second, pre-named test into
+any later confirmation.
+
+## 4. Check C, described: the evaluation race
+
+50K plan (+3,000 before a 2,000 trailing loss), one MNQ each, on row 327's forecast years and on 2023-25, same
+calendar: the strong open alone, TAKEN breaks alone, the whole break book alone, strong open + TAKEN breaks, strong open
++ the whole book. Saved series only (`opening_half_hour_prop.sequences`, row 327's picker file). No verdict.
+
+## 5. Power and odds, before the run
+
+Stage `power` (spreads only) fills section 5a before `run`. Expected from row 327: standard error of a gap about 17
+dollars, so a true gap of 33 is found about half the time at the Holm bar. My odds before the run: RTY replicates about
+1 in 4; at least "leans the same way" on both about 2 in 3.
+
+## 6. What each outcome leads to
+
+- **RTY REPLICATES (with or without ES):** the picker reads something about the day, not about NQ's bars. Next: the
+  2010-2016 look (the user's go) with better odds, and a second picker version with inputs from other markets.
+- **LEANS only:** it stays an NQ lead. The 2010-2016 look is still the one clean test; say so plainly.
+- **NOT SHOWN on both:** the NQ result is more likely a fit to NQ's own years. The picker tag stays logged on the paper
+  log; no further inputs are added to it until 2010-2016 or the forward log says otherwise.
+- **Check A finds a plain rule with at least 85% agreement and at least four fifths of the picker's gap:** log that rule
+  beside the tag on the paper log (logged only) and name it as the second test for the 2010-2016 look.
