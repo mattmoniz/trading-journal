@@ -88,3 +88,11 @@ Next (section 5, LEAN): no Sim1 change. The break trade's one forward read repor
 it (noted on row 328 before any forward result is read). The short side after an up week is an after-the-fact cut and is only
 described here. If the split shows at the forward read, the proposals are size after a down week (needs more than one contract) and
 a skip of short breaks after an up week, both judged then.
+
+Correction, 2026-12-06 10:59 ET (the user asked when the forward read comes): the break trade's one forward read is at 60 paper trades
+or on 2027-01-18, whichever comes first; the paper log starts 2026-12-07 and at about 1.9 NQ trades a session it will hold about 50
+trades by that date (about 20 after down weeks, 30 after up weeks, from about 6 weeks). From this test's own NQ figures (difference
++$25.71 with a standard error near $15 on 1,692 / 2,371 trades) the noise on a difference at 20 / 30 trades is about $130 a trade.
+So the forward split CANNOT settle this lean either way: it is described at the read and nothing is concluded from it. A forward
+answer on NQ alone as sharp as this history test would need over ten years of trades. The row is parked, not dropped (co-025); the
+only look that could add real evidence is older history (2010-2016 was never read for this flag; the user's explicit go).
