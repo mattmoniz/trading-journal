@@ -75,3 +75,21 @@ break trade by the night's range third; ES for every line.
 - Nothing shown: parked. No other night reading (other windows, other cuts) is run on these years for this question.
 - Retire rule: co-025 does not apply (first test of this pairing).
 - My odds before the look: T1 shown about 19 in 20 (size clusters); T2 or T3 shown about 1 in 6 (power in section 9).
+
+## 9. Counts and power (before any outcome)
+
+| | NQ | ES |
+|---|---|---|
+| Sessions | 2,142 | 2,142 |
+| BUSY / MID / QUIET / no rank | 765 / 656 / 711 / 10 | 735 / 633 / 764 / 10 |
+| 2023-25: BUSY / MID / QUIET | 198 / 198 / 194 | 197 / 192 / 201 |
+| Overnight-range breaks: BUSY / MID / QUIET | 707 / 622 / 692 | 665 / 580 / 709 |
+| IB breaks: BUSY / MID / QUIET | 730 / 619 / 674 | 712 / 617 / 725 |
+
+**Power.** T1 (size): about 700 sessions a side; a range gap of a few percent of ADR20 is found easily. T2, T3 (use): one
+trade's spread is about $500 (overnight range) and $432 (IB), so a busy-minus-quiet gap is found 80% of the time only from
+about $75 and $65 a trade. The pooled trade reads +$28 and +$22, so the split is found only if nearly all of the trade's
+dollars sit in the busy third. A flat split is therefore weak evidence either way.
+
+**Audit before the look (no outcome read).** Night-volume ranks against a plain-loop recount: NQ 200 of 200, ES 200 of 200.
+Synthetic checks 6 of 6.
