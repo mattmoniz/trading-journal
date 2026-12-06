@@ -28,14 +28,16 @@ BOUNDARY, HI, C_FROM, RECENT = '2026-10-12', '2025-05-16', '2016-10-03', '2023-0
 ROLL_DAYS = {'2026-06-16', '2026-09-14', '2026-09-15'}
 
 
-def look(family, window, tests, label):
-    os.makedirs(OUT, exist_ok=True)
-    mk = os.path.join(OUT, f'look_{family}.txt')
+def look(family, window, tests, label, script='scripts/fire_sim/fire_sequence_big_days.py', out=None, prereg=None, user_words=None):
+    """Log one ledger look for a family (hr-023), once: the look id is kept beside the outputs. Shared by rows 342, 343, 344."""
+    out = out or OUT
+    os.makedirs(out, exist_ok=True)
+    mk = os.path.join(out, f'look_{family}.txt')
     if os.path.exists(mk) and open(mk).read().strip().isdigit():
         return int(open(mk).read().strip())
-    code = hashlib.sha256(open(os.path.abspath(__file__), 'rb').read()).hexdigest()[:16]
-    lk = dict(family=family, dataWindow=window, kind='EXPLORE', tests=tests, label=label, script='scripts/fire_sim/fire_sequence_big_days.py',
-              prereg=PREREG, claimSlug=family, notes={'user_words': 'one set up fires and then a particular second set up fires ... following another type of day, maybe or type of week', 'code_sha256_16': code})
+    code = hashlib.sha256(open(os.path.join(ROOT, script), 'rb').read()).hexdigest()[:16]
+    lk = dict(family=family, dataWindow=window, kind='EXPLORE', tests=tests, label=label, script=script, prereg=prereg or PREREG, claimSlug=family,
+              notes={'user_words': user_words or 'one set up fires and then a particular second set up fires ... following another type of day, maybe or type of week', 'code_sha256_16': code})
     r = subprocess.run(['node', 'scripts/msm/log_look.mjs', json.dumps(lk)], cwd=ROOT, capture_output=True, text=True)
     if r.returncode != 0:
         sys.exit('look not logged: ' + r.stderr[-300:])
