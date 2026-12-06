@@ -119,7 +119,7 @@ export async function resolveSetupsByPrice(io) {
   // where this function reads fired_at, since string comparison here needs to match
   // Postgres's own timestamp-text ordering, not JS's local-timezone Date parsing.
   const needsBars = active.rows.filter(row => {
-    if (row.setup_type === 'ABSORPTION_LONG' || row.setup_type.startsWith('COIL_SURGE') || row.setup_type.startsWith('POC_ROTATION_JOIN') || row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_')) return false;
+    if (row.setup_type === 'ABSORPTION_LONG' || row.setup_type.startsWith('COIL_SURGE') || row.setup_type.startsWith('POC_ROTATION_JOIN') || row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_')) return false;
     const entry = row.entry_zone_high ?? row.entry_zone_low;
     const { stop_level: stop, t1_level: t1 } = row;
     if (entry == null || stop == null || t1 == null) return false;
@@ -431,14 +431,14 @@ export async function resolveSetupsByPrice(io) {
   // an unreachable informational placeholder, never checked.
     // AMT_TELL_LONG/SHORT (2026-10-28) share this branch: a real bar-walk stop check and a TIMEOUT_EXIT backstop at expires_at (the session's 15:57 ET flatten backstop). The tell-driven exits
     // (tell fades after the range breaks, 120-minute no-break exit, 15:55 flatten) are written by server/services/amtTellOrders.js from the detector's own V1 book, never by this resolver.
-    if (row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_')) {   // GRIND_UP_ (2026-11-30, SHADOW only, grindUpShadow.js): fired_at = the entry bar's start, so its bar is walked ('>=')   // VACUUM_EXP_ (2026-11-09) / ODTE_ORB_ (2026-11-25): same bar-walk stop + TIMEOUT_EXIT backstop at expires_at
+    if (row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_')) {   // GRIND_UP_ (2026-11-30, SHADOW only, grindUpShadow.js): fired_at = the entry bar's start, so its bar is walked ('>=')   // VACUUM_EXP_ (2026-11-09) / ODTE_ORB_ (2026-11-25): same bar-walk stop + TIMEOUT_EXIT backstop at expires_at
       const stop = row.stop_level;
       if (entry == null || stop == null) continue;
       const long = row.setup_type.endsWith('_LONG'); // IB_LOW_PNR is SHORT only; AMT_TELL_ / VACUUM_EXP_ / ODTE_ORB_ both sides; GRIND_UP_LONG long
       const isOdte = row.setup_type.startsWith('ODTE_ORB_');
       const isOdteActive = isOdte && row.origin_status === 'ACTIVE';   // J80 fix 1: live ODTE_ORB stops are the broker's (odteOrbOrders.syncExits); a bar-walk here could false-stop on the entry bar or a gap-adjusted stop
       // STRONG_OPEN_ (2026-12-05, openHalfHourOrders.js) shares QUIET_WAKEUP_'s geometry: fired_at = the entry bar's start (09:59:00), a REAL target, bars bounded at expires_at (11:59:00).
-      const isQuiet = row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_');   // 2026-12-04: fired_at = trigger close = entry bar start (like GRIND_UP_); REAL target (+0.25 ADR20), bars bounded at expires_at
+      const isQuiet = row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_');   // 2026-12-04: fired_at = trigger close = entry bar start (like GRIND_UP_); REAL target (+0.25 ADR20), bars bounded at expires_at
       const tsCmp = (isOdte && !isOdteActive) || row.setup_type.startsWith('GRIND_UP_') || isQuiet ? '>=' : '>';   // SHADOW ODTE_ORB_: fired_at = signal close = entry bar start (odte_orb.py parity)
       // GRIND_UP_ (2026-11-30, design review): bars bounded at expires_at (minute bars are stamped at their start, so the 15:54 bar closes at the 15:55 exit), so a
       // resolve after an outage neither counts a stop hit after the exit nor takes a later bar's close as the timeout price.

@@ -10,6 +10,7 @@ import { LIVE_INSTRUMENT } from '../../config/instruments.js';
 import {
   getBetClass,
   isAmtTellType,
+  isBreakRunType,
   isOdteOrbType,
   isOpenHalfHourType,
   isVacuumExpType,
@@ -137,6 +138,7 @@ export function isSim1SwitchExempt(setupType) {
     || isAmtTellType(setupType)
     || isVacuumExpType(setupType)
     || isOpenHalfHourType(setupType)   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js); judged by its own pre-registered reads
+    || isBreakRunType(setupType)   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js); judged by its own pre-registered reads
   );
 }
 

@@ -1,0 +1,275 @@
+// BREAK_RUN_ON_LONG / _SHORT and BREAK_RUN_IB_LONG / _SHORT on Sim1 (2026-12-05, user: "Yea lets build it for sim 1"; register rows 325 and 328,
+// docs/BREAK_RUN_SIM1_DESIGN_20261205.md). The cash-hours break trade that held on 2010-2016 (look 941) as REAL orders on the SIMULATED account.
+// Zero new order-submission or flatten code: this service (1) finds the first break of the overnight range and of the first hour's range on completed one-minute
+// bars and writes ONE event row per range per session (break_run_events: the live record, every state, no outcome) and (2) turns a fresh break into ONE ordinary
+// active_setups row. orderSweep.js places the MARKET entry (BREAK_RUN_ is in MARKET_ENTRY_PREFIXES and COLLAR_EXEMPT_PREFIXES), reconciliation.js places the broker
+// STOP after the fill, resolveSetups.js walks stop / target / the 16:00 timeout on bars (the QUIET_WAKEUP_ / STRONG_OPEN_ branch) and sweepExits() flattens.
+//
+// The trade (the tested one, scripts/edge_plan/range_traverse.py events + globex_break_run.py trades):
+//   ON = high / low of 18:00-09:29 (at least 300 bars), watched from 09:30.  IB = high / low of 09:30-10:29 (all 60 bars), watched from 10:30.
+//   Break = the first bar that trades a tick beyond an edge while the prior close was inside; before 15:00; a bar that does two things at once is not used.
+//   Entry = the next bar's open, WITH the break. D = entry back to the far edge. Target = D beyond the entry, stop = 0.25 x D, both moved away from the entry to
+//   the tick grid. Out at the close of the 15:59 bar (expires_at 16:00:00). The target is NOT a resting order: the resolver sees the touch on one-minute bars.
+// The opening dead zone (09:30-09:34) is NOT applied: 749 of the 2,031 overnight-range breaks of 2016-2025 entered before 09:35 and are part of the tested trade.
+//
+// NOT the judged record: Sim1 fills are for seeing the trade. The judgment is the paper log through the frozen research functions (register row 328).
+// A bar counts as complete once a later bar has arrived (or completeGraceSec after its minute ended), so a slow feed delays a fire, it does not invent one.
+// An ORDER needs the next bar itself (px_from NEXT_OPEN): the tested entry is that bar's open, and no next bar 20 s into its minute means the feed is behind
+// (SKIPPED_NO_NEXT_BAR, logged). A range is final once the FEED has moved past its end (or rangeGraceSec by the clock), so a feed a few seconds behind cannot
+// write a permanent THIN_NIGHT / IB_INCOMPLETE / NO_BREAK reading.
+// Known differences from the research frame, accepted: thin-front sessions are not known live; a session whose bars carry two contracts is skipped
+// (MIXED_CONTRACT); a holiday or half day on the market calendar is recorded as SHORT_SESSION and never traded (the tested sessions have a full cash session).
+//
+// Safety: fresh breaks only (maxAgeSec from the entry bar's start); the price must agree with the app's own latest bar; the kill switch must be armed; simulated
+// profile only (isOrderEligible refuses it too); every skip leaves a SHADOW row (GUARD_ reason; cv-125 / cv-127) so the fire stays on record. The service pauses
+// ITSELF for the day (no new entries; exits keep being managed) on a generic resolution, an unflattened resolved row or an opposite-direction pair.
+// All timestamps are naive ET strings from the database.
+import { query } from '../db.js';
+import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
+import { dropToTimeline } from './acdShared.js';
+import { getBetClass, BREAK_RUN_PREFIX } from '../config/setupTypes.js';
+import { killSwitch } from './sierraChart/orderEligibility.js';
+import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
+import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
+import { createStrategyService, guardShadowSql, isBusyAcrossFamilies } from './strategyOrderCore.js';
+import { entryCutoffEtMin } from './marketCalendar.js';
+import { etClock, isSimProfile } from './openHalfHourOrders.js';
+
+// enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed; breaks are still recorded). maxAgeSec: a break whose
+// entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
+export const BREAK_RUN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
+  cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true };
+export const T1_LABEL = 'WITH THE BREAK: target = range distance, stop 1/4, out 16:00 (breakRunOrders.js)';
+export const TICK = 0.25;
+export const RANGE_KINDS = ['ON', 'IB'];
+export const setupTypeOf = (kind, dir) => `${BREAK_RUN_PREFIX}${kind}_${Number(dir) === 1 ? 'LONG' : 'SHORT'}`;
+const TYPE_LIKE = 'BREAK\\_RUN\\_%';
+
+const tsSec = (ts) => Date.UTC(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10), +ts.slice(11, 13), +ts.slice(14, 16), +(ts.slice(17, 19) || 0)) / 1000;
+const minOf = (ts) => +ts.slice(11, 13) * 60 + +ts.slice(14, 16);
+const hms = (min) => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}:00`;
+/** Pure: a naive 'YYYY-MM-DD HH:MM:SS' string plus whole minutes. */
+export const addMin = (ts, n) => new Date((tsSec(ts) + 60 * n) * 1000).toISOString().slice(0, 19).replace('T', ' ');
+/** Pure: a price moved to the tick grid, up or down (globex_break_run.grid). */
+export const grid = (x, up) => { const k = x / TICK; return TICK * (up ? Math.ceil(k - 1e-9) : Math.floor(k + 1e-9)); };
+
+/** Pure: the first bar that crosses an edge of [L, H]; pc = the prior bar's close (p0 before the first bar). Mirrors range_traverse.first_cross / plain_first:
+ * a break (BO) needs the prior close inside, a re-entry (RE) needs it outside. Returns null, or { j, kind } with kind = ['BO' | 'RE', 'H' | 'L'], null when one bar does two. */
+export function firstCross(bars, H, L, p0) {
+  let pc = p0;
+  for (let j = 0; j < bars.length; j++) {
+    const b = bars[j], inside = pc >= L && pc <= H, hits = [];
+    if (inside && b.high >= H + TICK) hits.push(['BO', 'H']);
+    if (inside && b.low <= L - TICK) hits.push(['BO', 'L']);
+    if (pc > H && b.low <= H - TICK) hits.push(['RE', 'H']);
+    if (pc < L && b.high >= L + TICK) hits.push(['RE', 'L']);
+    if (hits.length) return { j, kind: hits.length === 1 ? hits[0] : null };
+    pc = b.close;
+  }
+  return null;
+}
+
+/** Pure: target and stop of the with-the-break trade from the entry reference (globex_break_run.trades): D = entry back to the far edge; null when D is not positive. */
+export function geometry(entry, dir, H, L, cfg = BREAK_RUN_ORDERS) {
+  const D = dir === 1 ? entry - L : H - entry;
+  if (!(D > 0)) return null;
+  return { dist: D, target: grid(entry + dir * D, dir === 1), stop: grid(entry - dir * cfg.stopFrac * D, dir !== 1) };
+}
+
+/** Pure: what the session's bars say for each range. bars = this session's one-minute bars in time order, prior day 18:00 up to now, the forming bar included
+ * ({ ts, contract, open, high, low, close }). Returns { ON, IB }: null = nothing to record yet; otherwise { state, ... } where state OK is a break to trade and every
+ * other state is a final no-trade reading (THIN_NIGHT, IB_INCOMPLETE, NARROW, MIXED_CONTRACT, TWO_AT_ONCE, RE_FIRST, NO_GEOMETRY, NO_BREAK). */
+export function detectBreaks(bars, { tradeDate, nowEt, shortSession = false }, cfg = BREAK_RUN_ORDERS) {
+  const out = { ON: null, IB: null };
+  if (!Array.isArray(bars) || !bars.length) return out;
+  const nowSec = tsSec(nowEt), last = bars[bars.length - 1], at = (min) => `${tradeDate} ${hms(min)}`;
+  const isComplete = (b) => b.ts < last.ts || nowSec >= tsSec(b.ts) + 60 + cfg.completeGraceSec;         // a later bar has arrived, or the grace after its minute has passed
+  const passed = (min) => last.ts >= at(min) || nowSec >= tsSec(at(min)) + cfg.rangeGraceSec;           // the feed has moved past the start of that minute (or, feed behind, the long clock grace)
+  const cash = bars.filter((b) => b.ts >= at(cfg.cashOpenMin)), night = bars.filter((b) => b.ts < at(cfg.cashOpenMin));
+  const mixed = new Set(bars.map((b) => b.contract)).size > 1;
+  for (const kind of RANGE_KINDS) {
+    const from = kind === 'ON' ? cfg.cashOpenMin : cfg.ibEndMin;
+    if (!passed(from)) continue;                                                                          // the range is not final yet
+    if (shortSession) { out[kind] = { state: 'SHORT_SESSION' }; continue; }                               // a holiday or half day: never in the tested sessions (they need a full cash session)
+    const rng = kind === 'ON' ? night : cash.filter((b) => minOf(b.ts) < cfg.ibEndMin);
+    if (mixed) { out[kind] = { state: 'MIXED_CONTRACT', n: rng.length }; continue; }
+    if (kind === 'ON' ? rng.length < cfg.minNightBars : rng.length !== cfg.ibBars) { out[kind] = { state: kind === 'ON' ? 'THIN_NIGHT' : 'IB_INCOMPLETE', n: rng.length }; continue; }
+    const H = Math.max(...rng.map((b) => b.high)), L = Math.min(...rng.map((b) => b.low));
+    if (!(H - L >= cfg.minWidth)) { out[kind] = { state: 'NARROW', H, L, n: rng.length }; continue; }
+    const w = cash.filter((b) => minOf(b.ts) >= from), wDone = w.filter((b) => isComplete(b) && minOf(b.ts) < cfg.cutoffMin);
+    const p0 = rng[rng.length - 1].close, fc = firstCross(wDone, H, L, p0);
+    if (!fc) { if (passed(cfg.cutoffMin) && w.filter((b) => minOf(b.ts) < cfg.cutoffMin).every(isComplete)) out[kind] = { state: 'NO_BREAK', H, L, n: rng.length }; continue; }
+    const b = wDone[fc.j], base = { H, L, n: rng.length, breakTs: b.ts, contract: b.contract };
+    if (!fc.kind) { out[kind] = { state: 'TWO_AT_ONCE', ...base }; continue; }
+    if (fc.kind[0] !== 'BO') { out[kind] = { state: 'RE_FIRST', ...base, edge: fc.kind[1] }; continue; }
+    const dir = fc.kind[1] === 'H' ? 1 : -1, next = w[w.indexOf(b) + 1] || null, entry = next ? next.open : b.close, g = geometry(entry, dir, H, L, cfg);
+    if (!g) { out[kind] = { state: 'NO_GEOMETRY', ...base, edge: fc.kind[1], dir }; continue; }
+    out[kind] = { state: 'OK', ...base, edge: fc.kind[1], dir, action: dir === 1 ? 'LONG' : 'SHORT', firedAt: addMin(b.ts, 1), expiresAt: `${tradeDate} ${cfg.exitHms}`, pxRef: entry,
+      pxFrom: next ? 'NEXT_OPEN' : 'BREAK_CLOSE', dist: g.dist, stop: g.stop, target: g.target };
+  }
+  return out;
+}
+
+/** Pure: the break_run_events INSERT for one range's reading (one row per root, session and range, whatever the state). */
+export function buildEventInsert(kind, r, { root, tradeDate }) {
+  const sql = `INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, contract, n_range_bars)
+    VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) ON CONFLICT (root, trade_date, range_kind) DO NOTHING RETURNING id`;
+  return { sql, params: [root, tradeDate, kind, r.state, r.action ?? 'NONE', r.dir ?? null, r.edge ?? null, r.breakTs ?? null, r.firedAt ?? null, r.expiresAt ?? null, r.H ?? null, r.L ?? null,
+    r.pxRef ?? null, r.pxFrom ?? null, r.dist ?? null, r.stop ?? null, r.target ?? null, r.contract ?? null, r.n ?? null] };
+}
+
+/** Pure: the active_setups INSERT (same shape as openHalfHourOrders.buildInsert, so strategyOrderCore.guardShadowSql can turn it into its SHADOW twin). */
+export function buildInsert(e, fireTags = null) {
+  const dir = Number(e.dir), entry = Number(e.px_ref), stop = Number(e.stop_px), t1 = Number(e.target_px);
+  if (!(dir === 1 || dir === -1) || !RANGE_KINDS.includes(e.range_kind) || e.px_ref == null || e.stop_px == null || e.target_px == null || !(entry > 0)) return null;
+  if (dir === 1 ? !(stop < entry && t1 > entry) : !(stop > entry && t1 < entry)) return null;       // geometry must match the direction
+  const setupType = setupTypeOf(e.range_kind, dir);
+  const sql = `
+    INSERT INTO active_setups (trade_date, setup_type, fired_at, expires_at, status, origin_status, entry_zone_low, entry_zone_high, stop_level, t1_level, t1_label, price_at_detection, suppression_reason,
+                               ${FIRE_TAG_COLS.join(', ')}, bet_class)
+    VALUES ($1,$2,$3,$4,'ACTIVE','ACTIVE',$5,$5,$6,$7,$8,$5,NULL, ${FIRE_TAG_COLS.map((_, i) => `$${9 + i}`).join(', ')}, $${9 + FIRE_TAG_COLS.length})
+    ON CONFLICT DO NOTHING RETURNING id`;
+  const params = [e.trade_date, setupType, e.fired_at, e.expires_at, entry, stop, t1, T1_LABEL, ...fireTagValues(fireTags || {}), getBetClass(setupType)];
+  return { sql, params, setupType, entry, stop, t1 };
+}
+
+/** Pure: the event's reference price must agree with the app's own latest bar close within maxPriceGapFrac of the stop distance; null close = cannot verify = mismatch. */
+export function priceMismatch(e, lastClose, cfg = BREAK_RUN_ORDERS) {
+  if (lastClose == null || !Number.isFinite(Number(lastClose))) return true;
+  return Math.abs(Number(e.px_ref) - Number(lastClose)) > cfg.maxPriceGapFrac * Math.abs(Number(e.px_ref) - Number(e.stop_px));
+}
+
+/** Pure: what to do with an event row. e = break_run_events row (+ late_sec, age_sec); ctx = { off, sim, armed, busy, lastClose, earlyClose, rosterLogOnly }.
+ * NONE = nothing to trade (a no-trade reading); SKIP = a break that is not ordered (SHADOW twin with a GUARD_ reason); INSERT = order it.
+ * The roster check is last: a break another guard holds keeps that guard's reason (setupEligibility.js SIM1_TRADE_ROSTER). */
+export function decideEntry(e, ctx, cfg = BREAK_RUN_ORDERS) {
+  if (e.state !== 'OK' || !(e.action === 'LONG' || e.action === 'SHORT')) return { action: 'NONE', state: String(e.state).slice(0, 24) };
+  if (!buildInsert(e)) return { action: 'NONE', state: 'SKIPPED_GEOMETRY' };
+  if (ctx.off) return { action: 'SKIP', state: 'SKIPPED_DISABLED' };
+  if (ctx.sim !== true) return { action: 'SKIP', state: 'SKIPPED_NOT_SIM' };              // simulated account only: never an order on an evaluation or live profile
+  if (e.late_sec == null || e.age_sec == null || !(Number(e.late_sec) <= cfg.maxAgeSec) || !(Number(e.age_sec) <= cfg.maxAgeSec)) return { action: 'SKIP', state: 'SKIPPED_LATE' };   // not at the next bar's open = not the tested trade
+  if (e.px_from !== 'NEXT_OPEN') return { action: 'SKIP', state: 'SKIPPED_NO_NEXT_BAR' };  // the entry bar had not arrived when the break was recorded: the feed is behind, no order on a stale reference
+  if (ctx.earlyClose) return { action: 'SKIP', state: 'SKIPPED_EARLY_CLOSE' };
+  if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };          // kill switch off: no order can go out, so no ACTIVE row either
+  if (priceMismatch(e, ctx.lastClose, cfg)) return { action: 'SKIP', state: 'SKIPPED_PRICE_CHECK' };
+  if (ctx.busy) return { action: 'SKIP', state: 'SKIPPED_BUSY' };                          // Sim1 holds the other side: the entry sweep would refuse the order
+  if (ctx.rosterLogOnly) return { action: 'SKIP', state: SIM1_TRADE_ROSTER.reason };       // off the Sim1 roster: logged, not ordered
+  return { action: 'INSERT' };
+}
+
+const svc = createStrategyService({ logName: 'breakRunOrders', cfg: BREAK_RUN_ORDERS, pauseKindSql: "kind LIKE 'BRK\\_%'", statusExtra: () => ({ watch }) });
+const { state, raiseAlarm } = svc;
+const watch = { date: null, recorded: new Set(), lastError: null, lastScanAt: null };
+
+/** Fire-and-forget: one coalesced order sweep right after the row exists (as openHalfHourOrders.requestImmediateSweep). Never throws. */
+export function requestImmediateSweep(setupId, { sweepFn = null, clientFn = null } = {}) {
+  return (async () => {
+    const sweep = sweepFn || (await import('./sierraChart/orderSweep.js')).sweepRealOrders;
+    const client = clientFn ? clientFn() : (await import('./sierraChart/connectionManager.js')).getClient();
+    await sweep(client);
+  })().catch((err) => console.error(`[breakRunOrders] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
+}
+
+/** Pure: scan now? Weekdays, from a range's own watch start (ON 09:30, IB 10:30) to the cutoff plus the long clock grace, and only while that range has no event row yet
+ * (so no bar query runs between the overnight range's reading and 10:30). */
+export function shouldScan({ clock, recorded }, cfg = BREAK_RUN_ORDERS) {
+  if (clock.dow === 0 || clock.dow === 6) return false;
+  if (clock.sec > cfg.cutoffMin * 60 + cfg.rangeGraceSec + 60) return false;
+  return RANGE_KINDS.some((k) => !recorded.has(k) && clock.sec >= (k === 'ON' ? cfg.cashOpenMin : cfg.ibEndMin) * 60);
+}
+
+/** A holiday or half day on the app's market calendar (an early entry cutoff exists): the tested sessions have a full cash session, so these are recorded and not traded. */
+export const isShortSession = (dateStr) => entryCutoffEtMin(dateStr) != null;
+
+export async function sessionBars(tradeDate, q = query) {
+  return (await q(`SELECT ts::text AS ts, contract, open::float AS open, high::float AS high, low::float AS low, close::float AS close FROM price_bars_primary
+    WHERE symbol = 'NQ' AND ts >= ($1::date - 1 + time '18:00') AND ts < ($1::date + time '16:00') AND ts <= NOW()::timestamp ORDER BY ts`, [tradeDate])).rows;
+}
+
+/** The detection step: record each range's reading once (break_run_events). Runs whatever the order switches say, so the live record has no holes.
+ * deps are injectable for scripts/test_break_run_orders.mjs (q = a rolled-back transaction's query, barsFn / now stubbed). */
+export async function detectStep(deps = {}) {
+  const cfg = BREAK_RUN_ORDERS, { q = query, now = new Date(), barsFn = sessionBars, shortFn = isShortSession } = deps, clock = etClock(now);
+  if (watch.date !== clock.date) {                                                         // a new day (or a restart): read what is already recorded
+    const have = (await q(`SELECT range_kind FROM break_run_events WHERE root = $1 AND trade_date = $2::date`, [cfg.root, clock.date])).rows.map((r) => r.range_kind);
+    watch.date = clock.date; watch.recorded = new Set(have);
+  }
+  if (!shouldScan({ clock, recorded: watch.recorded }, cfg)) return 0;
+  const nowEt = now.toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 19), res = detectBreaks(await barsFn(clock.date, q), { tradeDate: clock.date, nowEt, shortSession: shortFn(clock.date) }, cfg);
+  watch.lastScanAt = nowEt; let wrote = 0;
+  for (const kind of RANGE_KINDS) {
+    if (!res[kind] || watch.recorded.has(kind)) continue;
+    const ins = buildEventInsert(kind, res[kind], { root: cfg.root, tradeDate: clock.date }); const r = await q(ins.sql, ins.params);
+    watch.recorded.add(kind); wrote += r.rows.length;
+    if (r.rows.length) console.log(`[breakRunOrders] ${clock.date} ${kind}: ${res[kind].state}${res[kind].state === 'OK' ? ` ${res[kind].action} break of ${res[kind].edge === 'H' ? res[kind].H : res[kind].L} at ${res[kind].breakTs}, entry ~${res[kind].pxRef}, stop ${res[kind].stop}, target ${res[kind].target}` : ''} (event #${r.rows[0].id})`);
+  }
+  return wrote;
+}
+
+async function lastBarClose(cfg = BREAK_RUN_ORDERS) {
+  const r = await query(`SELECT close::float AS c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= NOW()::timestamp - make_interval(mins => $1) AND ts <= NOW()::timestamp ORDER BY ts DESC LIMIT 1`, [cfg.lastCloseMaxAgeMin]);
+  return r.rows[0]?.c ?? null;
+}
+
+/** The entry loop (openHalfHourOrders.considerEntries, on break_run_events). deps are injectable so the test can run the WHOLE loop against the real schema inside a
+ * rolled-back transaction with the market-dependent reads stubbed. In the server every dep is the real one. */
+export async function considerEntries(deps = {}) {
+  const cfg = BREAK_RUN_ORDERS;
+  const { q = query, lastCloseFn = lastBarClose, busyFn = isBusyAcrossFamilies, earlyCloseFn = () => isEarlyCloseEntryBlocked().blocked, armedFn = () => killSwitch.isArmed(), simFn = isSimProfile,
+    offFn = () => !!state.selfPaused || !cfg.enabled, rosterFn = isSim1RosterLogOnly, fireTagsFn = computeFireTags, sweepFn = requestImmediateSweep, timelineFn = dropToTimeline } = deps;
+  const rows = (await q(`SELECT id, root, trade_date::text AS trade_date, range_kind, fired_at::text AS fired_at, expires_at::text AS expires_at, state, action, dir, px_from, px_ref::float AS px_ref, stop_px::float AS stop_px,
+      target_px::float AS target_px, (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec, (trade_date < CURRENT_DATE - 1) AS is_old
+    FROM break_run_events WHERE root = $1 AND setup_id IS NULL AND link_status IS NULL ORDER BY detected_at, id`, [cfg.root])).rows;
+  const idOf = async (e, setupType) => (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, setupType])).rows[0]?.id ?? null;
+  for (const e of rows) {
+    const mark = (status, setupId = null) => q(`UPDATE break_run_events SET link_status = $2, setup_id = $3, linked_at = NOW()::timestamp WHERE id = $1 AND link_status IS NULL`, [e.id, String(status).slice(0, 24), setupId]);
+    const tradeable = e.state === 'OK' && (e.action === 'LONG' || e.action === 'SHORT');
+    if (e.is_old) { await mark(tradeable ? 'SKIPPED_LATE' : e.state); continue; }          // never act on an old row (and never write a row for it)
+    if (tradeable) {                                                                       // a crash between insert and link: re-link, never duplicate
+      const existing = await idOf(e, setupTypeOf(e.range_kind, e.dir));
+      if (existing) { await mark('LINKED', existing); state.linked++; continue; }
+    }
+    const off = offFn(), needsCtx = tradeable && !off, setupType = tradeable ? setupTypeOf(e.range_kind, e.dir) : null;
+    const decision = decideEntry(e, { off, sim: simFn(), armed: armedFn(), earlyClose: needsCtx ? earlyCloseFn() : false, lastClose: needsCtx ? await lastCloseFn() : null,
+      busy: needsCtx ? await busyFn(e.dir) : false, rosterLogOnly: tradeable ? rosterFn(setupType) : false });
+    if (decision.action === 'NONE') { await mark(decision.state); continue; }
+    const fireTags = await fireTagsFn(e.trade_date, 'RTH', minOf(e.fired_at));
+    const ins = buildInsert(e, fireTags);
+    if (decision.action === 'SKIP') {
+      const shadowSql = guardShadowSql(ins.sql, decision.state);
+      let sid = null;
+      if (shadowSql) { const sIns = await q(shadowSql, ins.params); sid = sIns.rows[0]?.id ?? await idOf(e, ins.setupType); }
+      await mark(decision.state, sid); state.skipped++;
+      console.log(`[breakRunOrders] ${ins.setupType} ${decision.state} -> ${sid ? `SHADOW row setup_id=${sid}` : 'no row'} (event #${e.id}, age ${Math.round(e.age_sec)} s)`);
+      continue;
+    }
+    const r = await q(ins.sql, ins.params);
+    const id = r.rows[0]?.id ?? await idOf(e, ins.setupType);
+    if (!id) { await mark('SKIPPED_DUP'); continue; }
+    await mark('LINKED', id); state.linked++;
+    if (cfg.immediateSweep) sweepFn(id);
+    console.log(`[breakRunOrders] ${ins.setupType} setup_id=${id} entry ~${ins.entry} stop ${ins.stop} target ${ins.t1} out ${e.expires_at} (event #${e.id}, age ${Math.round(e.age_sec)} s)`);
+    try { await timelineFn({ id, trade_date: e.trade_date, setup_type: ins.setupType, fired_at: e.fired_at, entry_zone_low: ins.entry, stop_level: ins.stop, t1_level: ins.t1, t1_label: T1_LABEL, resolution: null, historical_win_rate: null }); } catch { /* timeline is display only */ }
+  }
+}
+
+let tick = 0;
+async function reconcile() {
+  const sec = etClock().sec, near = sec >= 9 * 3600 + 25 * 60 && sec <= 16 * 3600 + 10 * 60;   // the trade lives 09:31-16:00: check every poll then, every 15th poll (30 s) otherwise
+  if (!near && (tick++ % 15) !== 0) return;
+  state.problem = null;
+  await svc.checkGenericResolution(TYPE_LIKE, 'BRK_GENERIC_RESOLUTION', { activeOriginOnly: true });
+  await svc.checkUnflattened(TYPE_LIKE, 'BRK_UNFLATTENED');
+  await svc.checkDoubleEntry(TYPE_LIKE, 'BRK_DOUBLE_ENTRY', { allowSameDirection: true });   // the overnight-range and first-hour trades may be open together in one direction (the tested book)
+  if (state.selfPaused && !state.problem) state.problem = `self-paused: ${state.selfPaused}`;
+}
+async function syncExits() { /* exits are the broker stop, and the resolver's target / 16:00 timeout (resolveSetups.js) flattened by sweepExits(): nothing to write here */ }
+async function entriesStep() {
+  try { await detectStep(); watch.lastError = null; } catch (err) { watch.lastError = String(err.message).slice(0, 200); raiseAlarm('BRK_DETECT', { error: watch.lastError }, false); }
+  await considerEntries();
+}
+
+export async function runBreakRunOrdersOnce() { return svc.runOnce({ reconcile, syncExits, considerEntries: entriesStep }); }
+export function startBreakRunOrders() { svc.start(runBreakRunOrdersOnce); console.log(`[breakRunOrders] started (poll ${BREAK_RUN_ORDERS.pollMs} ms; Sim1 orders for the cash-hours break trade, enabled=${BREAK_RUN_ORDERS.enabled})`); }
+export function stopBreakRunOrders() { svc.stop(); }
+export function getBreakRunOrdersStatus() { return svc.status(); }

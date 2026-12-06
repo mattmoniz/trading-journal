@@ -33,9 +33,9 @@ try {
   __setSim1StepdownForTest([]);
   __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: '2026-11-30', ageDays: 0 });
 
-  await check('the roster: the strong open (both sides) and the Globex VWAP fade short, nothing else; each entry says why it trades and when it leaves, with no figure in it (hr-019)', () => {
+  await check('the roster: the strong open (both sides), the break and run (two ranges, both sides) and the Globex VWAP fade short, nothing else; each entry says why it trades and when it leaves, with no figure in it (hr-019)', () => {
     assert.equal(SIM1_TRADE_ROSTER.enabled, true, 'on by default'); assert.equal(SIM1_TRADE_ROSTER.reason, 'GUARD_SIM1_ROSTER'); assert.ok(SIM1_TRADE_ROSTER.reason.startsWith('GUARD_'), 'a GUARD_ reason is never promotable and is excluded from the promotion query');
-    assert.deepEqual(ROSTER.slice().sort(), ['GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']);
+    assert.deepEqual(ROSTER.slice().sort(), ['BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']);   // BREAK_RUN_ joined 2026-12-05 (register row 328)
     for (const [t, m] of SIM1_TRADE_ROSTER.types) { for (const k of ['name', 'since', 'why', 'leaves']) assert.ok(typeof m[k] === 'string' && m[k].length > 3, `${t}.${k}`); assert.ok(!/[+-]?\d+\.\d+|\d+%|\$\s?\d/.test(m.why), `${t}: no figure in the live map`); }
     for (const t of ROSTER) assert.ok(isSim1SwitchExempt(t), `${t} is switch-exempt, so it needs no promotion to trade`);
     assert.ok(ROSTER.filter(isOpenHalfHourType).length === 2 && SIM_FORWARD_TEST.has('GLOBEX_VWAP_FADE_SHORT'));

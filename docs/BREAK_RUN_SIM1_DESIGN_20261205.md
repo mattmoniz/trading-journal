@@ -1,0 +1,131 @@
+# Break and run on Sim1: design, self-critique and forward read
+
+Register row 328. Family / claim `break_run_forward_20261205`. Service `server/services/breakRunOrders.js`, table
+`break_run_events`, tests `scripts/test_break_run_orders.mjs`. Written 2026-12-05 21:52 ET. User, 2026-12-05 about 20:02,
+in reply to "Build the break trade's paper log and Sim1 detector? ... It is a live change, so it needs your go and a flat
+restart": "Yea lets build it for sim 1." Sections 2, 7 and 8 are frozen at the commit that adds this file.
+
+## 1. What changes
+
+Sim1 (the simulated account) gets a third thing to trade: the cash-hours break trade that held on 2010-2016 (register row
+325, look 941). Setup types `BREAK_RUN_ON_LONG` / `_ON_SHORT` (overnight range) and `BREAK_RUN_IB_LONG` / `_IB_SHORT` (first
+hour range). Name on screens: "Break and run". Nothing changes for any other setup or for the main model on paper.
+
+## 2. The trade (frozen; row 325 unchanged)
+
+- **Overnight range (ON):** high and low of 18:00-09:29, at least 300 bars; watched from 09:30.
+- **First hour range (IB):** high and low of 09:30-10:29, all 60 bars; watched from 10:30.
+- **Break:** the first bar that trades a tick beyond an edge while the prior close was inside, before 15:00. A bar that
+  breaks both edges is not traded. One trade a range a session.
+- **Entry:** the open of the next bar, WITH the break, at market.
+- **D** = entry back to the far edge. **Target** = D beyond the entry. **Stop** = a quarter of D. Both moved away from the
+  entry to the tick grid. Out at the 15:59 close.
+- Range under 1 point, a mixed-contract session, a thin night or an incomplete first hour = no trade, recorded.
+
+## 3. How it runs
+
+1. `breakRunOrders.js` polls every 2 s on weekdays, each range from its own watch start (09:30 / 10:30) until it has its
+   reading (15:06 at the latest). It reads the session's one-minute bars from
+   `price_bars_primary` (18:00 the day before up to now) and applies the rule above in Node (`detectBreaks`, a mirror of
+   `range_traverse.first_cross` and `globex_break_run.trades`).
+2. A break is recorded once its bar has closed (a later bar has arrived, or 20 s after its minute ended). One row per
+   range per session goes to `break_run_events`, whatever the reading (OK, NO_BREAK, TWO_AT_ONCE, THIN_NIGHT, ...).
+3. A fresh OK row becomes ONE `active_setups` row (ACTIVE) and an immediate entry sweep: a plain MARKET order, exempt from
+   the 8-tick collar. The broker STOP goes on after the fill (reconciliation). The resolver walks stop, target and the
+   16:00 timeout on bars (`resolveSetups.js`, the strong open's branch); `sweepExits()` flattens.
+4. A break that cannot be ordered (late, the next bar not there yet, disarmed, other side held, price check, early close,
+   off a simulated profile, service off, off the roster) still writes its row, as a SHADOW twin with a `GUARD_` reason (cv-125, cv-127).
+5. Detection always records; only the order is gated.
+
+## 4. Where Sim1 differs from the tested trade
+
+- **Target exit:** the test fills at the target price; Sim1 exits at market after the resolver sees the bar that touched
+  it (up to a minute late, either way). The paper log (section 8) is the judged record, not Sim1's fills.
+- **Entry:** the test enters at the next bar's open; Sim1's market order goes a few seconds into that bar.
+- **Opposite sides:** Sim1 refuses an entry against an open position. If the overnight-range trade is still open and the
+  first hour breaks the other way, the second trade is logged, not ordered (`SKIPPED_BUSY`). Two trades the same way stack.
+- **Mixed-contract sessions** (roll days as the bar calendar sees them) are skipped live (`MIXED_CONTRACT`): about 3 to 4
+  sessions a year that the research traded. **Thin-front sessions** are not known live and are traded.
+- **Holidays and half days are recorded and never traded** (`SHORT_SESSION`, from the market calendar:
+  `marketCalendar.entryCutoffEtMin(date) != null`). The research needs a full cash session, so it never traded them either.
+- **The opening dead zone (09:30-09:34) is NOT applied.** 749 of the 2,031 overnight-range breaks of 2016-2025 entered
+  before 09:35 and are part of the tested trade. The dead zone was the user's rule of 2026-09-25 for the main model's
+  setups; this is flagged to the user.
+
+## 5. Self-critique (what could go wrong, and the answer)
+
+| Risk | Answer |
+|---|---|
+| The Node detector disagrees with the research rule | Unit tests on built bars for every state; parity against the saved research events on real sessions (section 9). |
+| A stale or lagging bar feed fires a break late | An event older than 30 s is logged, not ordered (`SKIPPED_LATE`). An order needs the entry bar itself: no next bar 20 s into its minute is logged, not ordered (`SKIPPED_NO_NEXT_BAR`). The reference price must agree with the latest bar close within half the stop distance (`SKIPPED_PRICE_CHECK`). A range is final only once the feed has moved past its end (or 5 minutes by the clock), so a feed a few seconds behind cannot write a wrong permanent reading. |
+| A restart in the middle of a session | The service rereads the session's bars and the rows already written; a break whose bar closed more than 30 s ago is logged, not ordered. |
+| Two rows for one break | Unique key (root, session, range) on the event; a crash between insert and link re-links, never duplicates. |
+| An order on a real-money profile | Refused in `decideEntry` (`SKIPPED_NOT_SIM`) and again first in `isOrderEligible`. |
+| It blocks the strong open | Possible: a break trade open against the 09:59 signal makes the strong open log `SKIPPED_BUSY`. Mostly they agree in direction (both go with the morning's push). The weekly review counts every such skip; if it costs the strong open's clean-trade run, the user decides the order of priority. |
+| Losses stack | Two stops a day are about 430 to 540 dollars on one MNQ at today's range, inside the 1,000-dollar daily loss limit, which still applies to every Sim1 order. |
+| A self-inflicted loop of orders | One event a range a session; `checkDoubleEntry`, `checkUnflattened` and `checkGenericResolution` self-pause the service and raise an alarm. |
+
+## 6. Interactions (trade-prevention register)
+
+Not a gate. It holds up to two positions between 09:31 and 16:00, so on Sim1 it blocks opposite-direction entries of the
+strong open and of the Globex VWAP fade short while open, and is blocked by them. Order-time gates still apply to it: kill
+switch, daily loss limit (`GUARD_DLL`), event blackout (`GUARD_EVENT`), capacity (10 positions) and direction; a stale
+feed is the service's own job (section 5). Same-direction trades stack: the overnight-range trade, the strong open and
+the first-hour trade can be three MNQ one way. Exempt from the Sim1 day switch and the
+nightly step-down (judged by its own read). On the roster, so the roster does not hold it. The main model on paper ignores
+the type (demoted in `tournament.py`); its results are hidden in the leaderboard, the tournament and the paper account
+until the read (section 8). Globex (hr-002): the same shape overnight was tested in row 323 and not shown; cash hours only.
+
+## 7. The roster seat (frozen)
+
+- **Why it sits:** rule (a) of the roster design, section 5: a pre-registered test on history that held on years it was not
+  chosen on (row 325: 2010-2016, +20.03 a trade, p 0.019), with its recent stretch reported (2023-25: 2023 -11.5, 2024
+  +49.4, 2025 +4.0), and the user's word.
+- **It leaves** on the read of section 8 saying NEGATIVE, or at the six-week cap unless the user keeps it, or on the user's
+  word. To undo at once: `BREAK_RUN_ORDERS.enabled = false` and a flat restart (it keeps logging).
+
+## 8. The forward read (frozen; counts only until then)
+
+- **Paper log:** every session from 2026-12-07, the frozen research functions on that day's bars, one row per trade in
+  `break_run_forward` (to be built; it can be filled later from the bars, nothing is lost). No result is shown before the
+  read: counts only, in the weekly review and on the Models card.
+- **ONE read:** at 60 paper trades or on 2027-01-18 (six weeks), whichever comes first. Dollars a trade on one MNQ at that
+  day's ADR20 after a 1-point cost.
+- **NEGATIVE** = the mean is under -100 dollars a trade (about 1.65 standard errors under zero at 60 trades; a true edge of
+  +23 reads that low about 1 time in 50). The seat is given up. **CONTINUE** = anything else.
+- **Power, stated plainly:** 60 trades cannot confirm an edge of 23 dollars a trade (standard error about 60 dollars). The
+  read can only catch a breakdown. The evidence for the trade is the sixteen years of history, not these six weeks.
+- **Execution check (no result):** each Sim1 entry within 30 s of the bar after the break, a plain market order with one
+  working stop; the fill gap against the reference; the count of each `SKIPPED_` reason.
+- **The picker (row 327, Test 2):** each paper trade also gets TAKEN or SKIPPED from the frozen weights
+  (`scripts/edge_plan/stacked_picker.py`). Logged only. Sixty trades cannot judge it (standard error of the gap about 130
+  dollars); it is not a size rule on Sim1.
+
+## 9. Checks before the restart
+
+`node scripts/test_break_run_orders.mjs`; the order-path harness (`scripts/test_order_path_harness.mjs`: roster
+eligibility, entry + one stop + flatten for a long and a short, no collar); `scripts/test_sim1_trade_roster.mjs`;
+`scripts/test_invariants.mjs` (the BREAK_RUN_ wiring block); parity of `detectBreaks` on stored bars against the saved
+research events (break bar, edge, range); a review-only pass over the diff.
+
+**Review-only pass (2026-12-05 22:09, by Claude; no outside reviewer, Gemini is paused):** three changes, all tested: no bar
+query between the overnight reading and 10:30; an order needs the entry bar (`SKIPPED_NO_NEXT_BAR`); range readings wait
+for the feed. Checked and left: the bar view labels one contract a calendar day (a roll session reads `MIXED_CONTRACT`,
+ordinary sessions never do); the two bar queries take about 40 ms; the opening dead zone is not enforced at order time;
+every file that names the strong open's type also names this one, except the weekly review and the leads watch (section 10).
+
+**Parity result** (`scripts/edge_plan/break_run_parity.mjs`, no outcome read; 246 sessions 2024-06-03..2025-05-16, two
+ranges each): identical break bar, edge and range on 443 readings; 2 differ in price level only (2024-06-17, same break
+bars and edges, the stored bars are roll-adjusted differently); 18 are holidays or half days on both sides
+(`SHORT_SESSION`); 23 have no break on both sides; 6 are traded by the research and skipped live as `MIXED_CONTRACT`
+(2024-09-16, 2024-12-17, 2025-03-18). No reading where live trades and the research does not.
+
+Restart only when truly flat, with
+`systemctl --user restart trading-journal-server.service`; then one `node server/index.js`, no KILL in the journal, the
+service's start line. Sim1 is not re-armed by me. Monday from 09:30: each `break_run_events` row has its `active_setups`
+row (ACTIVE or SHADOW twin), entry time and fill gap only.
+
+## 10. Not built yet
+
+The paper log runner and its table, the Models card with its next-step tree, a break-and-run section in the weekly roster
+review. The nightly hook is a script cron runs: the user's call.

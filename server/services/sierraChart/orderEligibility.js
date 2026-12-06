@@ -42,7 +42,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isAmtTellSimExempt, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
+import { isAmtTellSimExempt, isBreakRunType, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1Profile, isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -91,6 +91,10 @@ export async function isOrderEligible(setupType, setupId) {
   // not in the roster's blocked set, so without this line it would pass the gates below by accident (cv-076 item 5).
   if (isOpenHalfHourType(setupType) && !isAmtTellSimExempt(setupType)) {
     return { eligible: false, reason: `${setupType} is a Sim1-only forward test (openHalfHourOrders.js); refused off a simulated profile` };
+  }
+  // BREAK_RUN_ (2026-12-05): the same rule for the cash-hours break trade (server/services/breakRunOrders.js).
+  if (isBreakRunType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is a Sim1-only forward test (breakRunOrders.js); refused off a simulated profile` };
   }
 
   if (!killSwitch.isArmed()) {

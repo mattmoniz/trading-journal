@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-384 documents · 892 looks since 2026-10-25 · 1797 claims since 2026-10-25
+384 documents · 892 looks since 2026-10-25 · 1798 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1968,7 +1968,8 @@ Seeing the break coming: fake-history calibration, the information limit, stilln
 ## BREAK_RUN_SIM1_DESIGN_20261205
 Break and run on Sim1: design, self-critique and forward read
 - Looks: none logged against this doc (design/scope, or run under another prereg)
-- Claims: none recorded against this doc
+- Claims (1):
+  - `break_run_forward_20261205` [not_checked / PROVISIONAL]: REGISTERED, NO FORWARD RESULT READ (register row 328). The cash-hours break trade of register row 325 (first break of the overnight range from 09:30 or of the first-hour range from 10:30, before 15:00; entry at market on the next 
 
 ## BREAK_TRADE_OLDER_YEARS_PREREG_20261205
 The cash-hours break trade on the older years (2010-2016): one look

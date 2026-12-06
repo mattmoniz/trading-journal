@@ -728,7 +728,7 @@ export function resolveSetupType(rawType, lv, { sessionOpenPrice, prevRthClose }
 // and the backstop won ~1 in 5 times (7 of 36 POC_ROTATION_JOIN timeouts since 2026-09-15),
 // mislabeling real designed-exit wins as MARK_TO_MARKET -- which REAL_TRADE_FILTER excludes,
 // silently undercounting real N/EV (test_invariants.mjs check [26]).
-export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_']);
+export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_']);
 
 // AMT_TELL_LONG/SHORT (2026-10-28, Stage 2 of the live node-ladder tell detector, docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md section 11): rows written by server/services/amtTellOrders.js from
 // amt_tell_trades (V1 book, split bar reading). Explicit, sim-only exemption from the LIVE_ROSTER / SETUP_STATUS suppression sets (user authorisation 2026-10-28, decision
@@ -762,7 +762,14 @@ export const isQuietWakeupType = (setupType) => typeof setupType === 'string' &&
 // aggressor flow. NOT the acd.js OPEN_DRIVE_LONG / _SHORT opening classification (Dalton's open drive: no test back to the open), a different, older setup.
 export const STRONG_OPEN_PREFIX = 'STRONG_OPEN_';
 export const isOpenHalfHourType = (setupType) => typeof setupType === 'string' && setupType.startsWith(STRONG_OPEN_PREFIX);
-export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// BREAK_RUN_ON_LONG / _ON_SHORT / _IB_LONG / _IB_SHORT (2026-12-05, server/services/breakRunOrders.js, docs/BREAK_RUN_SIM1_DESIGN_20261205.md, register rows 325 / 328; user:
+// "Yea lets build it for sim 1."): the cash-hours break trade (first break of the overnight range from 09:30 and of the first-hour range from 10:30, WITH the break, target = the
+// range distance, stop a quarter of it, out at the 15:59 close) as REAL orders on the SIMULATED account. Same explicit sim-only exemption as the strong open (off on any
+// non-simulation profile); NOT in MARKET_MECHANICS_PREFIXES (judged by its own pre-registered paper-log reads, not the nightly step-down). Demoted in the tournament / B0 parity.
+// NOT the acd.js BRACKET_BREAKOUT_ / IB_BULLISH / IB_BEARISH setups: different triggers, different exits.
+export const BREAK_RUN_PREFIX = 'BREAK_RUN_';
+export const isBreakRunType = (setupType) => typeof setupType === 'string' && setupType.startsWith(BREAK_RUN_PREFIX);
+export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
  * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).

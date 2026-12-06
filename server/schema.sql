@@ -5084,6 +5084,59 @@ ALTER SEQUENCE public.auction_reads_id_seq OWNED BY public.auction_reads.id;
 
 
 --
+-- Name: break_run_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.break_run_events (
+    id integer NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    range_kind character varying(4) NOT NULL,
+    state character varying(20) NOT NULL,
+    action character varying(10) NOT NULL,
+    dir smallint,
+    edge character varying(4),
+    break_ts timestamp without time zone,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    range_high double precision,
+    range_low double precision,
+    px_ref double precision,
+    px_from character varying(12),
+    dist double precision,
+    stop_px double precision,
+    target_px double precision,
+    contract character varying(12),
+    n_range_bars integer,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: break_run_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.break_run_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: break_run_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.break_run_events_id_seq OWNED BY public.break_run_events.id;
+
+
+--
 -- Name: capitulation_exit_shadow; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13094,6 +13147,13 @@ ALTER TABLE ONLY public.auction_reads ALTER COLUMN id SET DEFAULT nextval('publi
 
 
 --
+-- Name: break_run_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.break_run_events ALTER COLUMN id SET DEFAULT nextval('public.break_run_events_id_seq'::regclass);
+
+
+--
 -- Name: condition_memory id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13879,6 +13939,22 @@ ALTER TABLE ONLY public.auction_reads
 
 ALTER TABLE ONLY public.auction_reads
     ADD CONSTRAINT auction_reads_trade_date_key UNIQUE (trade_date);
+
+
+--
+-- Name: break_run_events break_run_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.break_run_events
+    ADD CONSTRAINT break_run_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: break_run_events break_run_events_root_trade_date_range_kind_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.break_run_events
+    ADD CONSTRAINT break_run_events_root_trade_date_range_kind_key UNIQUE (root, trade_date, range_kind);
 
 
 --

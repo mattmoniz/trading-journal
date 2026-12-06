@@ -167,6 +167,7 @@ const MARKET_ENTRY_PREFIXES = [
   'ODTE_ORB_',   // 2026-11-25: 0DTE ORB enters at the NEXT bar's open (market) on completed 1m close beyond OR
   'QUIET_WAKEUP_',   // 2026-12-04: SHADOW-only (isOrderEligible refuses it); market entry at the next bar's open, as the research ride (cv-126)
   'STRONG_OPEN_',   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js): market entry in the 09:59 minute, as the tested trade (a position on before 10:00:00)
+  'BREAK_RUN_',   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js): market entry at the open of the bar after the break bar, as the tested trade
   'GRIND_UP_',   // 2026-11-30: SHADOW-only (never ordered: isOrderEligible refuses it); listed so fire_sim (extract_fires wants_market_entry) simulates its research entry, the close at T, as a market fill, not a resting limit (cv-126)
 ];
 export function wantsMarketEntry(row) {
@@ -189,7 +190,9 @@ export const COLLAR_FUTURE_SKEW_MS = 2000;
 // COLLAR EXEMPTION (2026-12-05, register row 319; found by the Gemini Neon review J217 and confirmed here): the strong open's tested trade is ON before 10:00:00. A collared
 // entry that the price runs away from rests as a limit, is escalated only after ENTRY_FILL_TIMEOUT_SECONDS (90 s, past 10:00:00) and not at all beyond MAX_CHASE_DISTANCE_POINTS,
 // so the misses would be the fastest pushes in the trade's favour. These prefixes go as plain MARKET orders; the fill is not capped (the weekly roster review reports the gap).
-export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_'];
+// BREAK_RUN_ (2026-12-05, register row 328): the same reasoning. The tested entry is the open of the bar after the break; a collared entry would miss the breaks that run at once,
+// and those are the trade's winners (16% of trades reach the target and carry the result).
+export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_'];
 export const isCollarExempt = (setupType) => typeof setupType === 'string' && COLLAR_EXEMPT_PREFIXES.some((p) => setupType.startsWith(p));
 
 export function isMarketEntryCollarEnabled() {

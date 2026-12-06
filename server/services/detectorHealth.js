@@ -8,6 +8,7 @@ import { query } from '../db.js';
 import { getGrindUpShadowStatus } from './grindUpShadow.js';
 import { getQuietWakeupShadowStatus } from './quietWakeupShadow.js';
 import { getOpenHalfHourOrdersStatus } from './openHalfHourOrders.js';
+import { getBreakRunOrdersStatus } from './breakRunOrders.js';
 
 const ROOT = process.cwd();
 const ET = 'America/New_York';
@@ -141,6 +142,20 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         : hs.problem ? { state: 'WARN', detail: String(hs.problem).slice(0, 100) }
         : (hs.reader?.lastExit && hs.reader.lastExit !== 'code 0') ? { state: 'WARN', detail: `the 09:59 reader ended with ${String(hs.reader.lastExit).slice(0, 60)}` }
         : { state: 'OK', detail: todayH ? `today: ${todayH.action} (${todayH.link_status ?? 'pending'})` : `no event today yet; ordered ${hs.linked}, skipped ${hs.skipped}` }) });
+  }
+  if (rootDir === ROOT) {   // 2026-12-05: BREAK_RUN_ (register row 328): every break event must be handled within a minute, and a self-pause or a failing scan must be visible
+    let stuckB = null, todayB = [];
+    try {
+      stuckB = (await query(`SELECT count(*)::int AS n FROM break_run_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+      todayB = (await query(`SELECT range_kind, action, state, link_status FROM break_run_events WHERE root = 'NQ' AND trade_date = CURRENT_DATE ORDER BY range_kind DESC`)).rows;
+    } catch { stuckB = null; }
+    const bs = getBreakRunOrdersStatus();
+    items.push({ key: 'breakRun', name: 'Break and run on Sim1 (overnight range + first hour)', fix: 'server log [breakRunOrders]; restarts with the server',
+      ...(stuckB == null ? { state: 'WARN', detail: 'cannot read break_run_events' }
+        : stuckB > 0 ? { state: 'WARN', detail: `${stuckB} event(s) not handled after 60 s` }
+        : bs.problem ? { state: 'WARN', detail: String(bs.problem).slice(0, 100) }
+        : bs.watch?.lastError ? { state: 'WARN', detail: `the break scan failed: ${String(bs.watch.lastError).slice(0, 80)}` }
+        : { state: 'OK', detail: todayB.length ? todayB.map((r) => `${r.range_kind}: ${r.action === 'NONE' ? r.state : r.action} (${r.link_status ?? 'pending'})`).join(', ') : `no break recorded today yet; ordered ${bs.linked}, skipped ${bs.skipped}` }) });
   }
   const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
   if (useCache) cache = { at: Date.now(), value };

@@ -1238,7 +1238,7 @@ await scenario('SIM1 TRADE ROSTER 1 (2026-12-05, register row 319): an off-roste
       // The real order gate, kill switch ARMED: the roster refuses first; a roster type is not refused by it; off a simulated profile the roster says nothing.
       const { isOrderEligible } = await imp('server/services/sierraChart/orderEligibility.js');
       for (const t of [FT, OD, 'ODTE_ORB_LONG', 'AMT_TELL_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, false); assert.match(e.reason, /^GUARD_SIM1_ROSTER/, `${t}: ${e.reason}`); }
-      for (const t of ['GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
+      for (const t of ['GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
       const saved = process.env.DTC_AUTO_REARM_SAFE; delete process.env.DTC_AUTO_REARM_SAFE;
       try { const e = await isOrderEligible(FT, null); assert.ok(!/GUARD_SIM1_ROSTER/.test(String(e.reason)), 'off a simulated profile the roster does nothing'); } finally { process.env.DTC_AUTO_REARM_SAFE = saved; }
       inv(ctx.fake);
@@ -1368,7 +1368,9 @@ await scenario('OPEN_HALF_HOUR (2026-12-05, register row 304): Sim1 only. On a s
   });
   const fresh = async () => { await resetHarnessTables(query); ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.position = 0; };
   await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
-    for (const [type, stop, t1, side, resolution, method] of [['STRONG_OPEN_LONG', 27254.25, 27745.75, 'SELL', 'TARGET_HIT', 'PRICE_CLEAN'], ['STRONG_OPEN_SHORT', 27745.75, 27254.25, 'BUY', 'TIME_EXPIRED', 'TIMEOUT_EXIT']]) {
+    for (const [type, stop, t1, side, resolution, method] of [['STRONG_OPEN_LONG', 27254.25, 27745.75, 'SELL', 'TARGET_HIT', 'PRICE_CLEAN'], ['STRONG_OPEN_SHORT', 27745.75, 27254.25, 'BUY', 'TIME_EXPIRED', 'TIMEOUT_EXIT'],
+      ['BREAK_RUN_ON_LONG', 27475.25, 27599, 'SELL', 'TARGET_HIT', 'PRICE_CLEAN'], ['BREAK_RUN_IB_SHORT', 27524.75, 27401, 'BUY', 'TIME_EXPIRED', 'TIMEOUT_EXIT']]) {   // BREAK_RUN_ (2026-12-05, register row 328): the same order path
+
       await fresh();
       const id = await seedSwitchSetup({ setupType: type, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: stop, entryLevel: 27500, t1Level: t1, firedAt: '2026-11-25 09:59:00' });
       await sweep(now); await ctx.settle();
@@ -1834,6 +1836,7 @@ await scenario('COLLAR EXEMPTION (2026-12-05, register row 319): with the collar
   ctx.fake.tradeAccount = 'TEST-ACCT';
   const nowMs = Date.now();
   assert.equal(sweepMod.isCollarExempt('STRONG_OPEN_LONG'), true); assert.equal(sweepMod.isCollarExempt('STRONG_OPEN_SHORT'), true);
+  for (const t of ['BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT']) assert.equal(sweepMod.isCollarExempt(t), true, t);   // 2026-12-05, register row 328
   for (const t of ['VACUUM_EXP_LONG', 'AMT_TELL_SHORT', 'ODTE_ORB_LONG', 'GLOBEX_VWAP_FADE_SHORT', '', null, undefined]) assert.equal(sweepMod.isCollarExempt(t), false, String(t));
   const so = await seedMarketSetup({ setupType: 'STRONG_OPEN_LONG', entryLevel: 30000, stopLevel: 29750, t1Level: 30250 });
   const ctl = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });
