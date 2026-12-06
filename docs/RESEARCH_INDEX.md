@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-380 documents · 879 looks since 2026-10-25 · 1794 claims since 2026-10-25
+382 documents · 879 looks since 2026-10-25 · 1796 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1965,6 +1965,11 @@ Seeing the break coming: fake-history calibration, the information limit, stilln
 - Looks (2): #844 wakeup_science_20261204 (EXPLORE, 4 tests, 2026-12-04); #845 wakeup_science_20261204 (EXPLORE, 0 tests, 2026-12-04)
 - Claims: none recorded against this doc
 
+## BREAK_TRADE_OLDER_YEARS_PREREG_20261205
+The cash-hours break trade on the older years (2010-2016): one look
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## BUSY_NIGHT_BIG_DAY_PREREG_20261205
 Does a busier night lead to a bigger day, and can the day's break trade use it?
 - Looks (4): #935 busy_night_big_day_20261205 (EXPLORE, 3 tests, 2026-12-05); #936 busy_night_big_day_20261205 (EXPLORE, 0 tests, 2026-12-05); #937 busy_night_big_day_20261205 (EXPLORE, 0 tests, 2026-12-05); #938 busy_night_big_day_20261205 (EXPLORE, 0 tests, 2026-12-05)
@@ -2038,6 +2043,11 @@ The opening half hour on Sim1: design of the order path
 ## OVERNIGHT_BUSY_QUIET_PREREG_20261205
 Overnight ideas: busy versus quiet volume, and the trade shapes not yet tried
 - Looks (1): #929 overnight_busy_quiet_20261205 (EXPLORE, 2 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## QUIET_NIGHT_FOLLOW_OLDER_YEARS_PREREG_20261205
+After a quiet night, follow the night's direction: the older years (2010-2016), one look
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## RANGE_TRAVERSE_PREREG_20261205
