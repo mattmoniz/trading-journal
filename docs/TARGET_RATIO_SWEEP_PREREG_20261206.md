@@ -156,3 +156,23 @@ Next (section 8, "a plateau beats the current target"): put to the user.
 2. Or a hidden second column on the paper log (about 9 target touches by 2027-01-18: far too few).
 3. Sim1's target is unchanged until one of those holds and the user says go. Strong open: no change; its 1.5 lean is recorded.
 No further ratio, pace cut or fill variant is read on 2016-2025.
+
+## 11. Addendum, 2026-12-06 after 14:46: what is left after the target is taken (written before its numbers)
+
+User, 2026-12-06: "How much mfe is left on the trade when the profit is taken? And also relative to the whole days move as well".
+
+A description (one EXPLORE look, tests = 0; `scripts/edge_plan/mfe_left.py`), NQ 2016-11-18..2025-05-16, the two saved books, for
+the trades that ended at their target. Dollars on one MNQ at ADR20 910.4. For each such trade, from the bar that filled the target:
+
+- **Left, the best point afterwards (hindsight):** the furthest price in the trade's direction after the fill, minus the fill,
+  (a) until the trade's own time exit (11:59 strong open, 15:59 break and run) and (b) until the cash close of the day.
+- **What holding would have paid (no hindsight):** the price at the trade's own time exit and at the cash close, minus the fill;
+  and the same with the original stop kept from the bar after the fill. The share that came back to the entry price.
+- **Against the whole day:** the cash session's range (09:30-15:59 high minus low); the trade's gain and what was left as shares of
+  that range; where the fill sat inside the day's final range (0 = the far end behind the trade, 1 = the day's extreme in the
+  trade's direction); the gain as a share of the whole favourable run from the entry to the day's best point.
+
+Reported: medians, means and quartiles, with 2023-25 beside the whole window. Said before the numbers: the best point afterwards
+is a hindsight figure that no exit can collect; it is always at or above zero. What a wider target actually collected is already on
+file: more on these years for break and run (row 349), nothing on 2010-2016 (row 350). So this is a description of the window the
+trades were chosen on; nothing in it is a rule, and any lead it suggests would need its own look on other years before a build.
