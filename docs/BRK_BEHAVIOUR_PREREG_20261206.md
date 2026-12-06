@@ -102,4 +102,23 @@ nothing today (rows 350, 352, 353).
 
 ## 9. Amendment log
 
+- 2026-12-06 15:29, before the run. Self-test 9 of 9 on made-up data (shown time, spells, comebacks and the low by hand; the
+  vector scoring equal to the live scoring function; a made-up break trade and strong open with the readings at the entry and
+  while open, and the remainder to the exit by hand). Counts step (`probe`, no outcome):
+  - 47,140 readings on 1,364 days, **2019-12-16..2025-05-16** (the forecasts start at the end of 2019, not in 2021 as section 3
+    guessed). Cash hours 29,008 readings (a median 19 a day), 20.6% of them at 100; the night 18,132 (10 a day), 6.7% at 100.
+    Every cash-hours reading sits on the trade books' own contract and bar; every break entry is the next bar's open.
+  - **Section 1 was partly wrong, corrected here.** At the break trade's entry the phone would show 100 on only 44% of trades with
+    a reading (2,339 of 2,561; the latest reading is a median 1 minute old, usually made just before the break bar): the readings
+    are high (10th percentile 0.88, quarter 0.96, median 0.99) but not pinned at 100. So the reading at the break entry does vary
+    a little. It is not added as a counted test (the tests were fixed before the counts); it is described.
+  - Qualifying by the rule of section 6: test 1 strong open 418 at 100 against 175 under 100 (593 of 594 have a reading, a median
+    5 minutes old); test 2, 1,844 break trades have a reading under 100 while open (a median 11 minutes after the entry; halves
+    1,041 / 803); test 3, 1,270 have one under the usual rate (a median 30 minutes after the entry; halves 723 / 547). All three
+    are counted; ledger tests = 3.
+  - Power, rough, before any outcome: test 1 has a standard error near 36 dollars a session and is found 4 times in 5 at about
+    100; tests 2 and 3, if the remainder is as spread as the trade itself (about 450 dollars), have standard errors near 10 and 13
+    dollars and are found at about 30 and 35 dollars a trade.
+  - Odds of section 7 unchanged.
+
 ## 10. Result
