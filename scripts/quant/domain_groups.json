@@ -9,7 +9,7 @@
   "vix1d_2022_2026": {"history": "VIX1D era daily, 2022-05..2026-11 non-sealed", "families": ["forecast_vs_implied_20261203"]},
   "post_sealed_2026_06_11": {"history": "2026-06-15..2026-11-30 NQ / ES minutes + stat-model events, after the sealed year (also read by non-kit tests, e.g. breadth looks 792/793)", "families": ["regime_confirm_20261204", "research_lab_setups_recent"]},
   "stat_model_oos_2019_2026": {"history": "stat-model v2 / v3 walk-forward OOS trades 2019-12..2026-11 (spent)", "families": ["stat_fill_delay_20261204"]},
-  "htf_vault_2010_2019": {"history": "NQ / ES 10-year minutes 2010-03..2019-12 incl. the 2010-16 vault (row 279)", "families": ["htf_vault_test_20261204", "break_trade_older_years_20261205", "quiet_night_follow_older_years_20261205", "target_ratio_older_years_20261206"]},
+  "htf_vault_2010_2019": {"history": "NQ / ES 10-year minutes 2010-03..2019-12 incl. the 2010-16 vault (row 279)", "families": ["htf_vault_test_20261204", "break_trade_older_years_20261205", "quiet_night_follow_older_years_20261205", "target_ratio_older_years_20261206", "break_after_own_result_older_years_20261206"]},
   "setups_recent_2026_06_15": {"history": "Post-sealed window 2026-06-15 .. today as spent by ANY look (setup fires, fire_sim, depth, VX, forward reads): the Research Lab setups_recent seed. Maintained append-only by scripts/lab/recent_window_families.py (nightly); price-model families keep their own group.",
     "families": ["AMT_TELL_STAGE2_SIM", "LIVE_ROSTER_REALITY", "PRE_LEDGER", "absorption_warning_long_fade_skip_20261124",
                  "abvdiff_direction_20261202", "abvdiff_playbook_20261202", "adaptive_switch_20261125", "b0_beta_rederive_20261129",
