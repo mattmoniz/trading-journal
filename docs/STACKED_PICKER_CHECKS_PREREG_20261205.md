@@ -80,3 +80,35 @@ miss is weak evidence against; a pass is strong evidence for.
   log; no further inputs are added to it until 2010-2016 or the forward log says otherwise.
 - **Check A finds a plain rule with at least 85% agreement and at least four fifths of the picker's gap:** log that rule
   beside the tag on the paper log (logged only) and name it as the second test for the 2010-2016 look.
+
+## 7. Amendment before stage `rule` (written 2026-12-05 22:30, after look 953, before any figure below exists)
+
+**What look 953 showed (results in section 8).** Check B: ES leans the same way, RTY shows next to nothing; neither
+passes. Check A: one plain rule did more than the whole picker on the NQ walk-forward trades. **The rule: take the break
+only when price, at the close of the break bar, is in the half of yesterday's cash range on the break's side** (above
+yesterday's midpoint for a break up, below it for a break down; beyond the range counts). Rule-true +39.49 a trade,
+rule-false -25.45, gap +64.93, and the picker adds little once the rule is applied. That figure is NOT evidence: the
+rule was one of six, named after seeing what the picker takes on the same trades.
+
+**Check D, the test: the plain rule on ES and RTY.** The rule has no fitted part, so on another market nothing was
+chosen on that market's outcomes. All of each market's break trades, 2016-09-09 to 2025-05-16 (row 325's functions,
+`stacked_score`'s `p_pd` signal above zero). Per market: gap = rule-true minus rule-false above zero, one-sided block
+bootstrap, Holm 0.05 across the two. Labels REPLICATES / LEANS THE SAME WAY / NOT SHOWN. Same limit as Check B: the
+same calendar days as NQ (outcomes move with NQ's about +0.5 on ES, +0.26 on RTY), so RTY is the more independent test.
+Power from section 5a's spreads with a 74 / 26 split: standard error of the gap about 20, so a gap of 65 is found over
+nine times in ten and a gap of 30 about one time in three at the Holm bar.
+
+**Audit of the NQ figure (post hoc, described):** all 4,063 NQ trades (the rule needs no walk-forward); longs and
+shorts; the two ranges; each year; four bands of where price sits against yesterday's range (beyond the far side, far
+half, near half, beyond the near side); the gap in multiples of the trade's own risk; how each side of the rule exits;
+and a recount of the rule on 300 trades from the raw bars by plain pandas (yesterday's cash high and low, the break
+bar's close).
+
+**Check C gets two more rows:** rule-true breaks alone, and the strong open + rule-true breaks.
+
+**What each outcome leads to.** RTY REPLICATES: the rule is about the day's position against yesterday, across index
+futures; ask the user for the 2010-2016 look with the rule as the first named test and the picker second. ES only, or
+LEANS: an NQ / ES lead with one clean test left (2010-2016). NOT SHOWN on both and the audit finds it carried by one
+side or a few years: say so, and it stays a logged tag. In every case the rule is logged beside the picker tag on the
+break trade's paper log; nothing changes on Sim1 without the user's word.
+

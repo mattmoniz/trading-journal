@@ -1,7 +1,8 @@
 """Row 329: three checks on row 327's break-trade picker (prereg docs/STACKED_PICKER_CHECKS_PREREG_20261205.md; family stacked_picker_checks_20261205).
 B (the test): row 327's walk-forward picker models, fitted only on NQ's past, scored on ES and RTY break trades of the same years; gap TAKEN - SKIPPED per market, Holm.
 A (described): which plain rule the picker is closest to, on the NQ walk-forward trades.      C (described): the evaluation race with the strong open.
-No bar after 2025-05-16, none of 2010-2016.   Stages: parity | power | run (refuses a second run) | race
+D (section 7, the second test): the plain rule (near half of yesterday's range) on ES and RTY, with an audit of its NQ figure.
+No bar after 2025-05-16, none of 2010-2016.   Stages: parity | power | run (refuses a second run) | rule (refuses a second run) | race
 Usage: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/stacked_picker_checks.py <stage>"""
 import json
 import math
@@ -163,10 +164,13 @@ def race():
     so = pd.Series(2.0 * (Xo.gross.to_numpy(float) / Xo.adr.to_numpy(float) * ADR - Q.COST), index=pd.to_datetime(Xo.trade_date.to_numpy())); srisk = 2.0 * (PR.SPEC['k'] * ADR + Q.COST)
     d0, d1 = pd.Timestamp(Z.trade_date.min()), pd.Timestamp(Z.trade_date.max()); so = so[(so.index >= d0) & (so.index <= d1)]; cal = pd.DatetimeIndex(sorted(set(pd.to_datetime(Z.trade_date)) | set(so.index)))
     day = lambda G: G.groupby('trade_date').usd.sum().reindex(cal).fillna(0.0).to_numpy()   # noqa: E731
+    RU = pd.read_parquet(os.path.join(OUT, 'rule_NQ.parquet')); Z = Z.merge(RU[['ns', 'cell', 'rule']], on=['ns', 'cell'], how='left'); Z['rule'] = Z.rule.fillna(False).astype(bool)
+    ru = day(Z[Z.rule]); rrisk = float(Z[Z.rule].groupby('trade_date').risk_usd.sum().median())
     bk, tk, o = day(Z), day(Z[Z.taken]), so.reindex(cal).fillna(0.0).to_numpy(); brisk = float(Z.groupby('trade_date').risk_usd.sum().median()); trisk = float(Z[Z.taken].groupby('trade_date').risk_usd.sum().median())
     PR.LIMIT, PR.TARGET = PP.PLANS['50K']; res = dict(look=lk, link=dict(strong_open_vs_taken=float(np.corrcoef(o, tk)[0, 1]), strong_open_vs_book=float(np.corrcoef(o, bk)[0, 1])))
     print(f"sessions {len(cal)} ({cal.min().date()}..{cal.max().date()}); strong open trades {int((o != 0).sum())}; TAKEN days {int((tk != 0).sum())}; day-to-day link strong open vs TAKEN {res['link']['strong_open_vs_taken']:+.3f}, vs the book {res['link']['strong_open_vs_book']:+.3f}")
-    for name, pnl, stop in (('strong open alone', o, srisk), ('TAKEN breaks alone', tk, trisk), ('break book alone', bk, brisk), ('strong open + TAKEN breaks', o + tk, srisk + trisk), ('strong open + break book', o + bk, srisk + brisk)):
+    for name, pnl, stop in (('strong open alone', o, srisk), ('TAKEN breaks alone', tk, trisk), ('break book alone', bk, brisk), ('strong open + TAKEN breaks', o + tk, srisk + trisk), ('strong open + break book', o + bk, srisk + brisk),
+                            ('rule-true breaks alone', ru, rrisk), ('strong open + rule-true breaks', o + ru, srisk + rrisk)):
         for per, m in (('2017-09..2025-05', np.ones(len(cal), bool)), ('2023-25', np.asarray(cal >= pd.Timestamp('2023-01-01')))):
             x = pnl[m]; rng = np.random.default_rng(329_300); a, c = PR.bootstrap(x, stop, False, rng), PR.bootstrap(x, stop, True, rng)
             res[f'{name}|{per}'] = dict(usd_day=float(x.mean()), sd_day=float(x.std()), pass_plain=a['passed'], pass_strict=c['passed'], days_to_pass=a['median_trades_to_pass'], undecided=a['undecided'])
@@ -174,9 +178,55 @@ def race():
     open(os.path.join(OUT, 'race.json'), 'w').write(SS.jd(res))
 
 
+def rule_stage():
+    """Section 7: the plain rule (p_pd turned to the trade's side above zero) audited on NQ and tested on ES and RTY. One run."""
+    rp = os.path.join(OUT, 'rule.json')
+    if os.path.exists(rp):
+        sys.exit('refused: stage rule is done (' + rp + ')')
+    lk = look('rule', 2, "Row 329 section 7: the plain rule (break made in the half of yesterday's cash range on the break's side) on ES and RTY break trades, gap rule-true - rule-false above zero, Holm 0.05; audit of the NQ figure (post hoc)", {'stage': 'rule'})
+    N, E, Tr, X, y = nq(); half, late = pd.Timestamp(SS.HALF), pd.Timestamp(SS.LATE); jp = COLS.index('p_pd'); res = dict(look=lk, markets={})
+
+    def one(root, Tm, Xm, ym):
+        p = Xm[:, jp]; ok = np.isfinite(p); a = p[ok] > 0; yy = ym[ok]; d = pd.to_datetime(Tm.trade_date.to_numpy())[ok]; side = Tm.side.to_numpy(float)[ok]; cell = Tm.cell.to_numpy()[ok]; r = gap(yy, a, d)
+        yr = d.year.to_numpy(); R = (Tm.gross.to_numpy(float) / Tm.risk.to_numpy(float))[ok]; code = Tm.code.to_numpy(float)[ok]; band = np.digitize(p[ok], [-0.5, 0.0, 0.5])
+        r.update(n_all=int(len(yy)), share=float(a.mean()), halves=[plain(yy[d < half], a[d < half]), plain(yy[d >= half], a[d >= half])], late=plain(yy[d >= late], a[d >= late]),
+                 by_side={s: [SS.usd(yy[(side == v) & a]), SS.usd(yy[(side == v) & ~a]), int(((side == v) & ~a).sum())] for s, v in (('long', 1.0), ('short', -1.0))},
+                 by_cell={c: [SS.usd(yy[(cell == c) & a]), SS.usd(yy[(cell == c) & ~a]), int(((cell == c) & ~a).sum())] for c in ('ON_BO', 'IB_BO')},
+                 by_year={int(v): [round(SS.usd(yy[(yr == v) & a]), 1), round(SS.usd(yy[(yr == v) & ~a]), 1), int(((yr == v) & ~a).sum())] for v in np.unique(yr)},
+                 bands={nm: [int((band == k).sum()), SS.usd(yy[band == k])] for k, nm in enumerate(('beyond the far side', 'far half', 'near half', 'beyond the near side'))},
+                 gap_in_risk=float(np.nanmean(R[a]) - np.nanmean(R[~a])), per_risk=[float(np.nanmean(R[a])), float(np.nanmean(R[~a]))],
+                 exits={nm: [float((code[a] == v).mean()), float((code[~a] == v).mean())] for nm, v in (('target', 1.0), ('stop', -1.0), ('time', 0.0))})
+        yrs_ahead = sum(1 for v in r['by_year'].values() if v[0] > v[1]); r['years_rule_true_ahead'] = [yrs_ahead, len(r['by_year'])]
+        print(f"{root}: rule-true {r['taken_usd']:+.2f} (n {r['n'][0]}) vs rule-false {r['skipped_usd']:+.2f} (n {r['n'][1]}); gap {r['diff_usd']:+.2f} [{r['ci90'][0]:+.2f}, {r['ci90'][1]:+.2f}] p {r['p_one']:.4f}; halves {r['halves'][0]:+.1f} / {r['halves'][1]:+.1f}, "
+              f"2023-25 {r['late']:+.1f}; rule-true ahead in {yrs_ahead} of {len(r['by_year'])} years; per unit of risk {r['per_risk'][0]:+.3f} vs {r['per_risk'][1]:+.3f}", flush=True)
+        print('   long true/false/n-false ' + ' / '.join(f'{v:+.1f}' if isinstance(v, float) else str(v) for v in r['by_side']['long']) + ' | short ' + ' / '.join(f'{v:+.1f}' if isinstance(v, float) else str(v) for v in r['by_side']['short'])
+              + ' | ON ' + ' / '.join(f'{v:+.1f}' if isinstance(v, float) else str(v) for v in r['by_cell']['ON_BO']) + ' | IB ' + ' / '.join(f'{v:+.1f}' if isinstance(v, float) else str(v) for v in r['by_cell']['IB_BO']), flush=True)
+        print('   bands (n, $ a trade): ' + '; '.join(f'{k} {v[0]}, {v[1]:+.1f}' for k, v in r['bands'].items()) + ' | exits true vs false: ' + ', '.join(f"{k} {100 * v[0]:.0f}% vs {100 * v[1]:.0f}%" for k, v in r['exits'].items()), flush=True)
+        print('   by year (true, false, n-false): ' + '; '.join(f'{k} {v[0]:+.0f} / {v[1]:+.0f} / {v[2]}' for k, v in r['by_year'].items()), flush=True)
+        return r, ok, a
+    r, ok, a = one('NQ (audit, all trades)', Tr, X, y); res['markets']['NQ'] = r
+    pd.DataFrame(dict(trade_date=Tr.trade_date.to_numpy()[ok], ns=Tr.ns.to_numpy()[ok], cell=Tr.cell.to_numpy()[ok], rule=a)).to_parquet(os.path.join(OUT, 'rule_NQ.parquet'))
+    # recount on raw bars by plain pandas: yesterday's cash high / low (bars starting 09:30..15:59) and the break bar's close
+    B = V.frame('NQ', 'calib'); cash = B[(B.clock >= 571) & (B.clock <= 960)].groupby('trade_date').agg(h=('high', 'max'), l=('low', 'min')); days = cash.index.sort_values(); prev = dict(zip(days[1:], days[:-1]))
+    cl = B.drop_duplicates('ns').set_index('ns').close; rng = np.random.default_rng(329_700); idx = rng.choice(np.flatnonzero(ok), 300, replace=False); same = 0; checked = 0
+    for j in idx:
+        dj = pd.Timestamp(Tr.trade_date.iloc[j]); pj = prev.get(dj)
+        if pj is None or int(Tr.ns.iloc[j]) not in cl.index:
+            continue
+        mid = (cash.h[pj] + cash.l[pj]) / 2; mine = (float(cl[int(Tr.ns.iloc[j])]) - mid) * float(Tr.side.iloc[j]) > 0; checked += 1; same += int(mine == bool(X[j, jp] > 0))
+    del B; res['recount'] = dict(checked=checked, same=same); print(f'recount from the raw bars: {same} of {checked} trades give the same rule reading', flush=True)
+    ps = {}
+    for root in MARKETS:
+        Tm, Xm, ym = market(root, E); r, _, _ = one(root, Tm, Xm, ym); res['markets'][root] = r; ps[root] = r['p_one']
+    hp = holm(ps)
+    for root in MARKETS:
+        r = res['markets'][root]; r['holm'] = bool(hp[root]); r['label'] = 'REPLICATES' if hp[root] else ('LEANS THE SAME WAY' if r['diff_usd'] > 0 else 'NOT SHOWN'); print(f"D {root}: {r['label']} (p {r['p_one']:.4f})", flush=True)
+    open(rp, 'w').write(SS.jd(res))
+
+
 def parity():
     N, E, Tr, X, y = nq(); ok, _ = parity_ok(fold_models(X, y, Tr.trade_date), Tr, X); sys.exit(0 if ok else 1)
 
 
 if __name__ == '__main__':
-    {'parity': parity, 'power': power, 'run': run, 'race': race}.get(sys.argv[1] if len(sys.argv) > 1 else '', lambda: sys.exit(__doc__))()
+    {'parity': parity, 'power': power, 'run': run, 'rule': rule_stage, 'race': race}.get(sys.argv[1] if len(sys.argv) > 1 else '', lambda: sys.exit(__doc__))()
