@@ -144,3 +144,9 @@ edited); the weekly review lists the seat but has no grind-up execution section 
 call); live gate resets in `acdRiskGates.js` still ignore grind-up rows (fades are off Sim1); `GRIND_UP_LONG` has
 SETUP_STATUS rows from the weekly pipeline, which cannot hold it (sim-exempt types are removed from the suppression sets).
 
+**Restart done 2026-12-06 07:07:04** (flat: no open position, no working order, no open row, market closed; the user's go was
+the chosen option, which named one restart before 18:00): one `node server/index.js`, no KILL in the journal,
+`[grindUpShadow] started (poll 2000 ms; rows for every on-time event, Sim1 trial orders=true)`, boot self-test passed, Sim1
+re-armed by itself at 07:07:13 after a clean reconcile, health item `grindShadow` OK ("trial orders on (0 sent)"). Monday
+from 10:00: each `grind_live_events` row has its `active_setups` row (ACTIVE, or SHADOW with its `GUARD_` reason); entry
+time and fill gap only.
