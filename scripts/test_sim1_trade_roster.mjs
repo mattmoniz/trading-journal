@@ -126,14 +126,21 @@ try {
         { id: 2, setup_type: 'STRONG_OPEN_LONG', origin_status: 'ACTIVE', suppression_reason: null, trade_date: '2026-12-09', ref_px: 27600, entry_status: null, order_type: null, fill_px: null, submitted_at: null, broker_time: null, stops: 0, skip_reason: null },
       ] };
       if (/FROM open_half_hour_events/.test(sql)) return { rows: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10'].map((d) => ({ d, action: d === '2026-12-08' ? 'NO_TRADE' : 'LONG', state: 'x', link_status: 'x' })) };
+      if (/FROM break_run_events/.test(sql)) return { rows: [['2026-12-07', 'ON', 'OK', 'LINKED', true], ['2026-12-07', 'IB', 'OK', 'SKIPPED_BUSY', true], ['2026-12-08', 'ON', 'NO_BREAK', 'NO_BREAK', false],
+        ['2026-12-08', 'IB', 'OK', null, false], ['2026-12-09', 'ON', 'OK', 'LINKED', true], ['2026-12-09', 'IB', 'TWO_AT_ONCE', 'TWO_AT_ONCE', false], ['2026-12-10', 'ON', 'SHORT_SESSION', 'SHORT_SESSION', false],
+        ['2026-12-10', 'IB', 'SHORT_SESSION', 'SHORT_SESSION', false]].map(([d, range_kind, state, link_status, has_row]) => ({ d, range_kind, state, link_status, has_row })) };
       if (/generate_series/.test(sql)) return { rows: ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-10', '2026-12-11'].map((d) => ({ d })) };
       if (/NOT \(setup_type = ANY/.test(sql)) return { rows: [{ setup_type: 'TRT_LONG', n: 4 }] };
       throw new Error('unscripted query (the forward-test counter fails soft)');
     };
     const r = await sim1RosterReview({ queryFn: q });
     const keys = r.flags.filter((f) => f.level === 'FAIL').map((f) => f.key).sort();
-    assert.deepEqual(keys, ['leak', 'missed', 'reader'], JSON.stringify(r.flags));
-    assert.deepEqual(r.leaks, [{ type: 'STOP_SWEEP_SHORT', orders: 1 }]); assert.match(r.verdict, /3 FAIL/);
+    assert.deepEqual(keys, ['br_reader', 'br_unlinked', 'leak', 'missed', 'reader'], JSON.stringify(r.flags));
+    assert.deepEqual(r.leaks, [{ type: 'STOP_SWEEP_SHORT', orders: 1 }]); assert.match(r.verdict, /5 FAIL/);
+    assert.ok(r.flags.find((f) => f.key === 'br_reader').text.includes('2026-12-11'), 'the session with no break-and-run reading is named');
+    assert.ok(r.flags.find((f) => f.key === 'br_unlinked').text.includes('2026-12-08 IB'), 'a break with no row on record is named');
+    assert.deepEqual([r.breakRun.sessions, r.breakRun.readings, r.breakRun.breaks, r.breakRun.ordered], [5, 8, 4, 2]);
+    assert.deepEqual(r.breakRun.notOrdered, [{ k: 'SKIPPED_BUSY', n: 1 }, { k: 'not linked', n: 1 }]);
     assert.ok(r.flags.find((f) => f.key === 'reader').text.includes('2026-12-11'), 'the session with no reader record is named');
     assert.equal(r.strongOpen.cleanStreak, 1); assert.equal(r.bench.fires, 4); assert.equal(r.week.complete, true);
     const text = renderReview(r) + JSON.stringify(r);

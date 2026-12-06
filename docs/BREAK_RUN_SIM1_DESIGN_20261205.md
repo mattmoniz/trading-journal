@@ -87,8 +87,9 @@ until the read (section 8). Globex (hr-002): the same shape overnight was tested
 ## 8. The forward read (frozen; counts only until then)
 
 - **Paper log:** every session from 2026-12-07, the frozen research functions on that day's bars, one row per trade in
-  `break_run_forward` (to be built; it can be filled later from the bars, nothing is lost). No result is shown before the
-  read: counts only, in the weekly review and on the Models card.
+  `break_run_forward` (`scripts/edge_plan/break_run_forward.py log`; a row is frozen at its first insert; it can be filled
+  later from the bars, nothing is lost). No result is shown before the read: counts only, in the weekly review and on the
+  Models card.
 - **ONE read:** at 60 paper trades or on 2027-01-18 (six weeks), whichever comes first. Dollars a trade on one MNQ at that
   day's ADR20 after a 1-point cost.
 - **NEGATIVE** = the mean is under -100 dollars a trade (about 1.65 standard errors under zero at 60 trades; a true edge of
@@ -129,7 +130,21 @@ Restart only when truly flat, with
 service's start line. Sim1 is not re-armed by me. Monday from 09:30: each `break_run_events` row has its `active_setups`
 row (ACTIVE or SHADOW twin), entry time and fill gap only.
 
-## 10. Not built yet
+## 10. The paper log and its screens (built 2026-12-05 22:18)
 
-The paper log runner and its table, the Models card with its next-step tree, a break-and-run section in the weekly roster
-review. The nightly hook is a script cron runs: the user's call.
+- **Runner** `scripts/edge_plan/break_run_forward.py` (table `break_run_forward`, migration
+  `scripts/migrate_break_run_forward_20261205.mjs`): row 325's own functions (`older_years_checks.book`) on the stitched
+  minutes from 2026-07-01 (never the held-back year), completed sessions from 2026-12-07 only; each trade tagged by row
+  327's frozen picker. Stages `log`, `dry`, `read`, `counts`, `selftest` (8 of 8). `read` logs a FORWARD look first, counts
+  the first 60 trades in time order, and refuses a second read (`scratch/edge_plan/break_run_forward/read.json`).
+- **Wiring check with no outcome shown** (`dry`, sessions 2026-12-01..04): 7 trades found; on 2026-12-03 and 2026-12-04
+  the break bars and sides are the ones the live service reads from the app's bars (10:57 and 10:31 long; 10:08 and 13:07
+  short).
+- **Card:** "Break and run" in Leads to watch (Models; `scripts/lib/leadsWatch.mjs`, history numbers read from the result
+  file, forward counts from the blind counts key `breakRun`), with its next-step tree. It shows after the next nightly
+  build of `learning_monitor.json`.
+- **Weekly review:** section 3b of `scripts/lib/sim1RosterReview.mjs`: two readings a session, every break has its row;
+  FAIL flags `br_reader` / `br_unlinked`. Blind registry: `breakRun` and the four Sim1 types (and the strong open's two).
+- **Not done, the user's call:** the nightly line in `scripts/run_daily_calibration.sh` (a script cron runs), right after
+  the strong open's log: `scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore
+  scripts/edge_plan/break_run_forward.py log`. Until then the log is run by hand in a session.

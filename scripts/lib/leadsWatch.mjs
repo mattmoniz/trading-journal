@@ -145,5 +145,21 @@ export async function leadsWatch(out, { queryFn = query } = {}) {
     live: `Nightly paper log on since 2026-12-05 (row 297; counts only until a read): ${ohf?.sessions ?? 0} sessions, ${ohf?.n ?? 0} trades (${ohf?.long ?? 0} long, ${ohf?.short ?? 0} short); next read at ${ohf?.target ?? 40}. Also places Sim1 orders as STRONG_OPEN_LONG / _SHORT (row 304). Health count (row 309): on ${ohp?.days ?? 0} trade days the first second after 10:00 went with the open ${ohp?.with ?? 0} times, against ${ohp?.against ?? 0}${ohp?.history_share != null ? ` (history about ${Math.round(ohp.history_share * 100)} in 100)` : ''}; one reading at ${ohp?.target ?? 40} days.`,
     next: 'The paper log decides. Its first read at 40 trades (about 4 to 5 months) can flag a collapse; proving it takes years. Sim1 shows whether the fills land before 10:00.' });
 
+  // 12. Break and run (row 325, look 941: confirmed on 2010-2016; on Sim1 + paper log as row 328, user 2026-12-05: "Yea lets build it for sim 1").
+  // History numbers from the result file (hr-019). Forward counts from the paper log's BLIND counts (no outcome field exists in them).
+  const readJsonNaN = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8').replace(/\bNaN\b/g, 'null')); } catch { return null; } };   // Python wrote bare NaN in this file
+  const brv = readJsonNaN('scratch/edge_plan/older_years_checks/vault_result_A.json')?.result;
+  const brf = readJson('public/forward_shadow_counts.json')?.breakRun;
+  const brUsd = (x) => (x == null || !Number.isFinite(Number(x)) ? '?' : `${Number(x) >= 0 ? '+' : '-'}${Math.abs(Math.round(Number(x)))}`);
+  const brPct = (x) => (x == null || !Number.isFinite(Number(x)) ? '?' : `${Math.round(100 * Number(x))}%`);
+  const brBook = brv?.nq?.BOOK, brAll = brv?.pooled;
+  const brRecent = brAll?.by_year ? ['2023', '2024', '2025'].filter((y) => brAll.by_year[y]).map((y) => `${y} ${brUsd(brAll.by_year[y][1])}`).join(', ') : null;
+  leads.push({ key: 'break_run', status: 'LEAD', row: 325, name: 'Break and run (first break of the overnight range or of the first hour, cash hours)',
+    what: `The first time price breaks the overnight range (watched from 09:30) or the first hour's range (watched from 10:30), before 15:00, enter with the break on the next bar. Target = the range's size beyond the entry, stop = a quarter of it, out at 15:59. Most trades stop out (${brPct(brBook?.exits?.stop?.[0])} on 2010 to 2016); about ${brPct(brBook?.exits?.target?.[0])} reach the target and carry the result. Chosen on 2016 to 2025, then confirmed on 2010 to 2016, years it was not chosen on: ${brUsd(brBook?.usd)} dollars a trade on one MNQ at the 2026-12-04 range. Joined 2010 to 2025: ${brUsd(brAll?.usd)} a trade, ${brAll?.years_pos ?? '?'} of ${brAll?.years ?? '?'} years above zero${brRecent ? `; recent years ${brRecent}` : ''}. It is not an evaluation passer at one MNQ: the day-to-day swings are large against the gain.`,
+    counts: [{ label: 'trades in the 2010 to 2016 check', count: brBook?.n ?? null }, { label: 'trades 2010 to 2025', count: brAll?.n ?? null }, { label: 'paper trades since 2026-12-07', count: brf?.n ?? 0 },
+      { label: 'picker tag TAKEN', count: brf?.taken ?? 0 }, { label: 'picker tag SKIPPED', count: brf?.skipped ?? 0 }],
+    live: `On Sim1 as BREAK_RUN_ since 2026-12-05 (row 328). Paper log from 2026-12-07, counts only until its one read: ${brf?.sessions ?? 0} sessions with a trade, ${brf?.n ?? 0} trades (${brf?.on ?? 0} overnight range, ${brf?.ib ?? 0} first hour; ${brf?.long ?? 0} long, ${brf?.short ?? 0} short). ${brf?.read_done ? 'The read is done.' : brf?.ready_for_read ? 'READ DUE: it needs a run of the read stage.' : `One read at ${brf?.target ?? '?'} trades or on ${brf?.read_by ?? '?'}.`}`,
+    next: 'One read of the paper log (60 trades or six weeks). NEGATIVE (under -100 dollars a trade): it leaves the Sim1 roster and keeps logging, with an autopsy in register row 328. Anything else: it keeps its seat to the six-week cap, then you decide. Sixty trades can only catch a breakdown; the evidence is the sixteen years of history. The picker tag (row 327) is logged beside each trade and decides nothing until it has its own test.' });
+
   return { state: 'OK', generatedAt: new Date().toISOString(), leads };
 }

@@ -1969,7 +1969,7 @@ Seeing the break coming: fake-history calibration, the information limit, stilln
 Break and run on Sim1: design, self-critique and forward read
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `break_run_forward_20261205` [not_checked / PROVISIONAL]: REGISTERED, NO FORWARD RESULT READ (register row 328). The cash-hours break trade of register row 325 (first break of the overnight range from 09:30 or of the first-hour range from 10:30, before 15:00; entry at market on the next 
+  - `break_run_forward_20261205` [not_checked / PROVISIONAL]: LIVE on Sim1 since the 2026-12-05 22:11:27 flat restart, NO FORWARD RESULT READ (register row 328). The cash-hours break trade of register row 325 (first break of the overnight range from 09:30 or of the first-hour range from 10:3
 
 ## BREAK_TRADE_OLDER_YEARS_PREREG_20261205
 The cash-hours break trade on the older years (2010-2016): one look

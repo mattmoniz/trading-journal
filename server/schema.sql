@@ -5137,6 +5137,56 @@ ALTER SEQUENCE public.break_run_events_id_seq OWNED BY public.break_run_events.i
 
 
 --
+-- Name: break_run_forward; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.break_run_forward (
+    id integer NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    cell character varying(8) NOT NULL,
+    contract character varying(12),
+    break_ns bigint NOT NULL,
+    entry_at timestamp with time zone NOT NULL,
+    side smallint NOT NULL,
+    range_high double precision,
+    range_low double precision,
+    adr20 double precision,
+    entry_price double precision,
+    dist_pts double precision,
+    risk_pts double precision,
+    code smallint,
+    gross_pts double precision,
+    held_min double precision,
+    picker_forecast double precision,
+    picker_taken boolean,
+    forward boolean DEFAULT true NOT NULL,
+    rule_sha character varying(16),
+    logged_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+);
+
+
+--
+-- Name: break_run_forward_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.break_run_forward_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: break_run_forward_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.break_run_forward_id_seq OWNED BY public.break_run_forward.id;
+
+
+--
 -- Name: capitulation_exit_shadow; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13154,6 +13204,13 @@ ALTER TABLE ONLY public.break_run_events ALTER COLUMN id SET DEFAULT nextval('pu
 
 
 --
+-- Name: break_run_forward id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.break_run_forward ALTER COLUMN id SET DEFAULT nextval('public.break_run_forward_id_seq'::regclass);
+
+
+--
 -- Name: condition_memory id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13955,6 +14012,22 @@ ALTER TABLE ONLY public.break_run_events
 
 ALTER TABLE ONLY public.break_run_events
     ADD CONSTRAINT break_run_events_root_trade_date_range_kind_key UNIQUE (root, trade_date, range_kind);
+
+
+--
+-- Name: break_run_forward break_run_forward_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.break_run_forward
+    ADD CONSTRAINT break_run_forward_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: break_run_forward break_run_forward_root_trade_date_cell_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.break_run_forward
+    ADD CONSTRAINT break_run_forward_root_trade_date_cell_key UNIQUE (root, trade_date, cell);
 
 
 --

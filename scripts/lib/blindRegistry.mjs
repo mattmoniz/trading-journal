@@ -14,7 +14,7 @@ const ROOT = new URL('../../', import.meta.url).pathname;
 // forward_shadow_counts.json key -> register rows (narrative join only).
 export const STREAM_ROWS = {
   swing10Tag: [117, 118, 119], msmH60Forward: [130], msmHead2Forward: [188], tellBarSpeed: [190], volClockLive: [194, 198],
-  earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114], openHalfHour: [297], openHalfHourPush: [309],
+  earlyDirection: [114], gbx2000v: [], coreFadeTargets: [114], openHalfHour: [297], openHalfHourPush: [309], breakRun: [328],
 };
 // Forward streams whose pre-registered read is done (their result is public in the register): no longer blind.
 export const READ_DONE = { coreFadeTargets: 'row 114 A, look 782 (2026-12-02)' };
@@ -40,6 +40,11 @@ export function buildBlindRegistry({ simForward = [], tournament = null, queue =
   for (const side of ['LONG', 'SHORT']) {
     out.push({ key: `odte:${side}`, label: `ODTE_ORB_${side} (expansion-only, Sim1)`, kind: 'setup', setupType: `ODTE_ORB_${side}`, rows: [211],
       since: '2026-11-25', read: 'six-week cap read 2027-01-04', source: 'tournament.compute_blind_mask' });
+  }
+  // Sim1 roster trades judged by their own paper logs (tournament.compute_blind_mask from 2026-12-05): counts, entry time and fill gap only until each one's read.
+  for (const [type, rows, read] of [['STRONG_OPEN_LONG', [297, 304], 'the paper log\'s registered reads (row 297)'], ['STRONG_OPEN_SHORT', [297, 304], 'the paper log\'s registered reads (row 297)'],
+    ...['ON_LONG', 'ON_SHORT', 'IB_LONG', 'IB_SHORT'].map((x) => [`BREAK_RUN_${x}`, [328], 'one read of the paper log: 60 trades or 2027-01-18'])]) {
+    out.push({ key: `sim_roster:${type}`, label: `${type} (Sim1, judged by its paper log)`, kind: 'setup', setupType: type, rows, since: '2026-12-05', read, source: 'tournament.compute_blind_mask' });
   }
   const slots = tournament?.blindSlots;
   if (slots && typeof slots === 'object' && Object.keys(slots).length) {

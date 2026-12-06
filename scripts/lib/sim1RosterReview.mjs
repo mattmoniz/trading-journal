@@ -109,6 +109,25 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
     entries: weekSo, cleanStreak: cleanStreak(allSo), cleanTarget: CLEAN_TARGET, tradesSinceLive: allSo.filter((e) => e.traded).length,
     gapMedianPts: gaps.length ? [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null, gapWorstPts: gaps.length ? Math.max(...gaps) : null };
 
+  // 3b. Break and run (register row 328): the service writes ONE reading per range per session whatever the state, and a break to trade (OK) must have its row
+  // (ACTIVE, or a SHADOW twin with the recorded reason; cv-127). Counts and states only: no result is read.
+  const brSince = SIM1_TRADE_ROSTER.types.get('BREAK_RUN_ON_LONG')?.since || null;
+  let breakRun = null;
+  if (brSince) {
+    const bre = (await queryFn(`SELECT trade_date::text AS d, range_kind, state, link_status, (setup_id IS NOT NULL) AS has_row FROM break_run_events
+        WHERE trade_date >= $1::timestamp::date AND trade_date <= $2::timestamp::date ORDER BY trade_date, range_kind`, [win.start, win.through]).catch(() => ({ rows: [] }))).rows;
+    const brDays = (await queryFn(`SELECT d::date::text AS d FROM generate_series($1::timestamp + interval '1 day', $2::timestamp, interval '1 day') d WHERE EXTRACT(dow FROM d) BETWEEN 1 AND 5 AND d::date <= $3::timestamp::date
+        AND ($3::timestamp::date > d::date OR $3::timestamp::time >= time '15:10')`, [win.start, win.end, win.through]).catch(() => ({ rows: [] }))).rows.map((r) => r.d).filter((d) => !closed.has(d) && d >= brSince);
+    const perDay = new Map(); for (const e of bre) perDay.set(e.d, (perDay.get(e.d) || 0) + 1);
+    const thin = brDays.filter((d) => (perDay.get(d) || 0) < 2);
+    if (thin.length) flag('FAIL', 'br_reader', `Break and run left fewer than two readings on ${thin.join(', ')} (it writes one per range every session, trade or not).`);
+    const okRows = bre.filter((e) => e.state === 'OK'), unlinked = okRows.filter((e) => !e.has_row);
+    if (unlinked.length) flag('FAIL', 'br_unlinked', `Break and run: ${unlinked.length} break${unlinked.length === 1 ? '' : 's'} with no row on record (${unlinked.map((e) => `${e.d} ${e.range_kind} ${e.link_status || 'not linked'}`).join(', ')}).`);
+    const tally = (xs, f) => Object.entries(xs.reduce((a, x) => { const k = f(x); a[k] = (a[k] || 0) + 1; return a; }, {})).map(([k, n]) => ({ k, n }));
+    breakRun = { since: brSince, sessions: brDays.length, readings: bre.length, states: tally(bre, (e) => e.state), breaks: okRows.length, ordered: okRows.filter((e) => e.link_status === 'LINKED').length,
+      notOrdered: tally(okRows.filter((e) => e.link_status !== 'LINKED'), (e) => e.link_status || 'not linked') };
+  }
+
   // 4. Is each roster setup still worth trading: its own frozen monitor's status word (counts files written by the nightly runners; no result field is read).
   const fsc = readJson('public/forward_shadow_counts.json') || {}, pl = fsc.openHalfHour || null, pp = fsc.openHalfHourPush || null;
   const lastRead = (x) => (x && Array.isArray(x.reads_done) && x.reads_done.length ? x.reads_done[x.reads_done.length - 1] : null);
@@ -143,7 +162,7 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
 
   const fails = flags.filter((f) => f.level === 'FAIL').length, due = flags.filter((f) => f.level === 'DUE').length;
   return { state: 'OK', generatedAt: new Date().toISOString(), week: win, rosterEnabled: SIM1_TRADE_ROSTER.enabled, rosterSince: SIM1_TRADE_ROSTER.addedDate, roster: perType,
-    orders: ord.map((o) => ({ type: o.setup_type, orders: o.orders, filled: o.filled, onRoster: types.includes(o.setup_type) })), leaks, strongOpen, monitors, forward,
+    orders: ord.map((o) => ({ type: o.setup_type, orders: o.orders, filled: o.filled, onRoster: types.includes(o.setup_type) })), leaks, strongOpen, breakRun, monitors, forward,
     bench: { types: bench.length, fires: bench.reduce((a, b) => a + b.n, 0), top: bench.slice(0, 8).map((b) => ({ type: b.setup_type, fires: b.n })) }, armed, flags,
     tree: ['All clear: no action; nothing joins or leaves the roster from this review.', 'A leak (an order from a setup off the roster): find the path and close it the same day.',
       'A trigger with no order and no recorded reason, or a session with no reader record: fix the cause before the next session.', 'READ DUE: the strong open monitors need the user\'s go for their one read; the fade short\'s go is on file and its read starts by itself. BACK TO SHADOW: taking it off the roster needs the user\'s go and a flat restart.',
@@ -166,6 +185,8 @@ export function renderReview(r) {
   L.push('', '3. THE STRONG OPEN, EXECUTION', `  sessions ${s.sessions}, reader records ${s.readerRows} (${s.signals} signal${s.signals === 1 ? '' : 's'}, ${s.noTrade} no-trade); clean trades in a row ${s.cleanStreak} of ${s.cleanTarget} (${s.tradesSinceLive} trades since it went live)`);
   for (const e of s.entries) L.push(e.traded ? `  ${e.date} ${e.side}: ${e.filled ? `filled ${e.entryAt}${e.before10 ? '' : ' (AFTER 10:00:00)'}, gap ${e.gapPts == null ? 'n/a' : (e.gapPts >= 0 ? '+' : '') + e.gapPts + ' pt vs the 09:58 close'}` : 'NOT FILLED'}, stops ${e.stops}: ${e.clean ? 'clean' : 'NOT CLEAN'}` : `  ${e.date} ${e.side}: not traded (${e.skipped || 'no recorded reason'})`);
   if (s.gapMedianPts != null) L.push(`  fill gap since it went live: middle ${s.gapMedianPts} pt, worst ${s.gapWorstPts} pt (plain market order, no collar)`);
+  const b = r.breakRun;
+  if (b) L.push('', '3b. BREAK AND RUN, THE SERVICE\'S RECORD (counts only; judged by its paper log, one read)', `  sessions ${b.sessions}, readings ${b.readings} (${b.states.map((x) => `${x.n} x ${x.k}`).join(', ') || 'none yet'}); breaks to trade ${b.breaks}: ${b.ordered} ordered${b.notOrdered.length ? ', not ordered: ' + b.notOrdered.map((x) => `${x.n} x ${x.k}`).join(', ') : ''}`);
   L.push('', '4. STILL WORTH TRADING? (each setup\'s own frozen monitor; no result is read here)');
   for (const m of r.monitors) L.push(`  ${m.name}: ${m.count ?? 'n/a'}${m.target ? ' of ' + m.target : ''}, ${m.status}`);
   L.push('', `5. THE BENCH: ${r.bench.fires} log-only fires from ${r.bench.types} setups` + (r.bench.top.length ? ' (most: ' + r.bench.top.map((b) => `${b.type} ${b.fires}`).join(', ') + ')' : ''));
