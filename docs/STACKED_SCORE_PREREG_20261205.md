@@ -129,3 +129,80 @@ direction alone holds a third of their spread. Two pairs are the same thing at 1
   the trade's rule. **NOT SHOWN.** The break trade is traded unfiltered.
 - No weight, signal, cut or decision time is changed after the run under this family. A change is a new family.
 
+## 10. RESULT (look 947, run 2026-12-05 21:40 ET after commits 95e93e18 and 5f9bc368): Test 1 NOTHING NEW; Test 2 SHOWN, narrowly
+
+One scoring, the frozen recipe, nothing changed. A dry run on labels shuffled by day came first (the real-data code path, no
+real forecast scored). Recounts after the run (look 948): 1,950 of 1,950 signals on 150 trades equal a plain recount from the
+raw bars, 2,142 of 2,142 daily nets equal a plain loop, 200 of 200 first-segment moves equal the raw bars.
+
+### Test 1: the score as its own trade (1,904 sessions, 2017-09-21..2025-05-16, one MNQ at ADR20 910.4)
+
+| | $ a session | 90% interval | one-sided p | halves | 2023-25 | spread a day |
+|---|---|---|---|---|---|---|
+| **NQ, the full score (28 signals)** | **+28.56** | +7.41, +49.96 | **0.0129** | +22.60 / +32.99 | +44.02 | 564 |
+| NQ, the yardstick (4 signals we already trade on) | +22.56 | +0.69, +44.76 | 0.0449 | -5.38 / +43.38 | +46.36 | 578 |
+| **NQ, the increment (full minus yardstick)** | **+6.00** | -13.27, +25.26 | **0.3071** | +27.98 / -10.39 | -2.33 | 506 |
+| ES, the full score | +7.01 | -16.31, +30.58 | 0.3109 | -15.96 / +24.12 | +43.04 | 621 |
+| ES, the yardstick | +27.28 | +4.48, +50.64 | 0.0249 | +23.30 / +30.24 | +21.12 | 603 |
+| ES, the increment | -20.27 | -44.58, +3.11 | 0.92 | -39.26 / -6.12 | +21.92 | 626 |
+
+**Verdict by the frozen rule: NOTHING NEW.** The score pays, and it is not noise: on labels shuffled by day 200 times the
+same recipe reads -6.39 on average (spread 11.94) and reached +28.56 once in 200. But a score of four signals pays about the
+same. The other 24 added 6 dollars a session on NQ (p 0.31) and took 20 away on ES.
+
+- Traded on 74% of days, 1.55 segments a day, about one round trip a day. Always in the market by the forecast's sign:
+  +40.34 on twice the spread (1,037). The top tenth of forecast sizes: +2.75.
+- By decision time (gross dollars a session, wins, rank correlation of forecast and move): 09:35 +17.5, 55.8%, 0.060;
+  10:00 +4.6, 51.7%, 0.012; 10:30 +10.9, 58.4%, 0.068; 12:00 -2.5, 51.6%, -0.010; 14:00 -0.1, 51.6%, 0.014. The money is in
+  the first hour; from noon the score has nothing. ES shows the same 10:30 decision (+13.5, 58.2%, 0.072) and little else.
+- By year: 2017 -2.0, 2018 +17.3, 2019 +71.1, 2020 -14.2, 2021 +36.6, 2022 +3.3, 2023 +21.8, 2024 +42.2, 2025 +108.3.
+- The penalty chosen was the heaviest on the grid in 6 of 8 blocks: the fit kept asking to trust the weights less.
+- Largest shared weights: NQ against ES (with), efficiency of the cash move (with), yesterday's cash move (against), the
+  cash move (with), the night's move on a busy night (with), order flow since the open (with). Largest single-signal rank
+  correlations: efficiency 0.046, cash move 0.046, NQ against ES 0.037, outside the overnight range 0.034, flow 0.032.
+  All "go with the move". The 28 signals hold about 6.5 independent directions.
+- One minute late on every entry: +23.64 (p 0.037). Shallow boosted trees in place of the ridge: +26.60 (p 0.035), no
+  better.
+
+### Test 2: the score as a picker of break trades (3,611 trades, 2017-09-25..2025-05-16)
+
+| | N | $ a trade | targets / stops / time | risk $ | $ per $ risked |
+|---|---|---|---|---|---|
+| **TAKEN** (forecast at or above the training median) | 1,775 | **+39.80** | 14.1% / 66.2% / 19.7% | 272 | 0.146 |
+| **SKIPPED** | 1,836 | **+6.29** | 16.2% / 74.5% / 9.3% | 201 | 0.031 |
+| **TAKEN minus SKIPPED** | | **+33.50** [+6.42, +60.41], one-sided p **0.0234** | | | |
+
+**Verdict by the frozen rule: SHOWN.** Halves +36.90 / +30.71, 2023-25 +30.55. The Holm bar was 0.025, so it passed
+narrowly. Shuffled labels 200 times: the gap reads +0.33 on average (spread 15.5) and reached +33.50 three times in 200.
+
+Audit (looks 948, 950; post hoc descriptions, no verdict):
+
+- **Not a bet-size effect.** TAKEN trades are bigger (wider ranges, so wider stops), which is why the forecast's rank
+  correlation with the result is negative (-0.099): the many stopped trades lose more. With every trade scaled to the same
+  risk the gap is the same: +33.33 [+7.62, +58.48], two-sided p 0.035.
+- **By forecast fifth, low to high:** +3.45, +12.68, +24.66, +19.14, +53.91 a trade.
+- **Both ranges, both sides:** first hour +41.17 against +5.28; overnight range +38.60 against +7.47; longs +46.92 against
+  +14.46; shorts +29.48 against -1.77. TAKEN is ahead in 6 of 9 years (behind in 2017, 2020, about level in 2024).
+- **What TAKEN is:** breaks that carry price outside yesterday's cash range and away from yesterday's close, in the night's
+  direction (position against yesterday's range +0.82 against +0.04; against yesterday's close +0.57 against +0.07; the
+  night's move +0.26 against -0.09; the break bar closing outside the overnight range 70% against 37%). SKIPPED is a break
+  inside yesterday's range, against the night.
+- **Evaluation race (+3,000 before a 2,000 trailing limit, one MNQ):** the whole book passes 38.3% (strict 29.8%); TAKEN
+  only passes 45.5% (36.7%); on 2023-25, 37.8% (28.2%) against 49.2% (42.3%). TAKEN makes +37 a session of the book's +43 on
+  a spread of 554 instead of 711. Better, and still under the strong open alone (54.9%).
+
+### What it is and is not
+
+The signals were chosen knowing these years, so this is a walk-forward on years already seen, passed at 0.023 against a
+bar of 0.025. It is a lead with a mechanism, not a tested edge.
+
+### Next steps (by the frozen section 9)
+
+- **Test 1 NOTHING NEW:** the score as its own trade is parked. The strong open and the break trade stay as they are.
+- **Test 2 SHOWN:** the weights are frozen (`scripts/edge_plan/stacked_picker.py`, `stacked_picker_frozen.json`, fitted
+  once on all 4,063 trades of 2016-2025, look 951). Each trade of the break trade's paper log gets TAKEN or SKIPPED from
+  them (row 328). It is logged, not used for size: six weeks of trades cannot judge a gap of 33 dollars.
+- **The one timely test left, on the user's go only:** the frozen weights on the 2,987 break trades of 2010-2016. That
+  window was read once for the break trade itself (look 941) and row 325 said no variant would be read there under that
+  go, so this needs a new go and is counted as a second look at those trades. Power: a gap of the seen size is found about
+  57% of the time, half of it 23%, nothing 5%. My odds: about 1 in 3.
