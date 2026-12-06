@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-06: register row 348 (docs/TARGET_EXTENDER_PREREG_20261206.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-06', slug: 'target_extender_20261206', sourceFile: 'scripts/edge_plan/target_extender.py',
+  claimText: 'REGISTERED, NOT RUN (register row 348). The old 1.5x target extender (widerTargetWalker.js: a trade that reached its first target fast is not banked; target -> 1.5 x the distance, the original stop stays) applied to the two proven trades on NQ 2016-11-18..2025-05-16. FAST = pace to the target at or above the median of the trade own previous 60 target touches. Two counted tests (Holm 0.05): the mean extension leg (final exit minus the price banked at the first target, with the trade) of FAST touches is above zero, for the strong open and for break and run; a pass also needs both halves and 2023-25 above zero.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/target_extender.py run (the look is logged first), then the audit stage.' });
+console.log('claim recorded'); process.exit(0);
