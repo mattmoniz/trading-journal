@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-385 documents · 896 looks since 2026-10-25 · 1799 claims since 2026-10-25
+386 documents · 896 looks since 2026-10-25 · 1800 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2059,6 +2059,11 @@ After a quiet night, follow the night's direction: the older years (2010-2016), 
 ## RANGE_TRAVERSE_PREREG_20261205
 After price crosses one edge of a range, what are the odds it then crosses the other edge?
 - Looks (2): #930 range_traverse_20261205 (EXPLORE, 4 tests, 2026-12-05); #931 range_traverse_20261205 (EXPLORE, 0 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## SIGNAL_BENCH_B1_PREREG_20261205
+The signal bench, batch 1: 20 new weak inputs on top of the plain rule (register row 330)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## SIM1_TRADE_ROSTER_DESIGN_20261205
