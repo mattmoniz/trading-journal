@@ -134,3 +134,47 @@ Next (section 8, "no larger mix is worth it"):
 - Breadth is what turns into size: reward per unit of swing is 1.3 to 1.45 here; holding 100 dollars a session inside a 4,500 room
   needs about 3, which is about four more independent trades as good as these.
 - No Sim1 change. Nothing further is run on this row without the user's word.
+
+## 11. Addendum, 2026-12-06 after 13:39: the anatomy of the break book's drawdown (written before its numbers)
+
+User, 2026-12-06 about 13:38: "How do i prevent $9800 in drawdown? Thsts alot? Do you just let the setup trade through it?"
+
+Same data and dollars as section 3 (NQ 2016-11-18..2025-05-16, one MNQ, the break book's P&L a session). Script
+`scripts/edge_plan/drawdown_anatomy.py`. Described: the five deepest drawdowns (depth, from, low, back at a new high, sessions);
+the share of sessions spent more than 2,000 / 3,500 / 7,000 under the high; the P&L of a session that STARTS more than 3,500 / 7,000
+under the high against all other sessions; the link between the last 20 (60) sessions and the next 20 (60); the strong open and
+both trades together beside it.
+
+One counted comparison (ledger tests = 1): is the deepest drawdown deeper than the same sessions give in a shuffled order (10,000
+shuffles of whole sessions; p = the share of shuffles at least as deep)? Under 5% = losing stretches cluster beyond chance and an
+off-switch has something to work with. Otherwise the drawdowns are what a trade that wins 28% of the time gives by the luck of the
+order, and a pause can only remove trades, good and bad alike.
+
+My expectation: not deeper than shuffled (about 2 in 3): 80 sorting inputs found nothing that tells good break days from bad ones.
+No pause rule is tested here; if the comparison says there is clustering, an off-switch test gets its own registration.
+
+**Addendum result (look 995, 2026-12-06 13:41 ET; `scratch/edge_plan/size_on_proven/anatomy.json`).** Break book, one MNQ,
+2,114 sessions, +46.7 a session, 11,778 a year, spread a session 714.
+
+- The five deepest drawdowns: 9,784 (from 2023-01-09, low 2024-04-10, new high 2024-07-11: 312 sessions down, 374 under);
+  9,011 (2021-06-18 / 2021-10-13 / 2022-02-28); 7,330 (2020-09-04 / 2021-02-26 / 2021-05-04); 6,675 (2018-08 to 2018-11);
+  6,480 (2019-10 to 2020-02). By year: 2017 +14,942, 2018 +16,067, 2019 +13,683, 2020 +10,734, 2021 +7,421, 2022 +16,786,
+  2023 -5,484, 2024 +23,612.
+- Share of sessions more than 2,000 / 3,500 / 7,000 under the high: 52% / 29% / 3%. Strong open: 16% / 2% / 0% (deepest 4,476).
+  Both together: 51% / 26% / 4% (deepest 10,697) on 17,109 a year.
+- **The counted comparison, the other way round from my expectation:** the real deepest drawdown (9,784) is SHALLOWER than the
+  same sessions in a shuffled order: shuffled median 16,600 (5th to 95th 11,728 to 25,772); 99.7% of 10,000 shuffles are at least
+  as deep. Losses do not cluster; the P&L pulls back toward its trend. First half: real 6,675 against a shuffled median 13,042
+  (every shuffle deeper); second half 9,784 against 13,931 (93.5% deeper).
+- Sessions that START more than 3,500 under the high: 614, +112.4 a session, against +19.9 for the other 1,500 (difference +92.5;
+  shuffled order gives +6.3, 5th to 95th -44 to +58; 0.5% of shuffles as high). More than 7,000 under: 68 sessions, +332.
+- After-the-run checks (same look): one session against the next, link -0.111 (lags 2 and 5: -0.009, -0.003); the swing of
+  5 / 20 / 60 / 120-session sums is 0.80 / 0.71 / 0.50 / 0.44 of what independent sessions give (shuffled bands 0.92-1.08,
+  0.83-1.18, 0.69-1.30, 0.58-1.39). Last 20 against the next 20: -0.15.
+
+Reading. (1) A pause triggered by losses would have removed the trade's best sessions on these years: no off-switch test is
+registered. (2) 9,784 is a kind ordering of this history; the plain expectation for a trade with this mean and spread is about
+16,600 over eight and a half years, and 2010-2016 had 16,618 (row 350). Plan room on the larger figure. (3) A LEAD, after the fact,
+on the window the trade was chosen on: the break book's day after a losing day is better than its day after a winning day. Not among
+the 80 sorting inputs (none used the trade's own previous result). Not tested as a rule; needs its own registration and an
+independent look (2010-2016 on the user's go, or forward) before any build.
