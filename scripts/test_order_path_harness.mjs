@@ -1064,6 +1064,11 @@ const swMod = await imp('server/services/sierraChart/sim1SwitchGate.js');
 const eligMod = await imp('server/services/setupEligibility.js');
 const fsNode = await import('node:fs');
 const osNode = await import('node:os');
+// Outside the switch-gate scenarios the gate still fails closed on fixture dates (for example 2026-12-24). Its alarm goes to a sandbox file,
+// never to the real server-errors log: harness runs had written 11 false 'SIM1 switch gate fail-closed' lines there (2026-12-05 / 06).
+const HARNESS_GATE_ERRORS = path.join(SANDBOX_DIR, 'server_errors_harness.log');
+const gateAlarmsToSandbox = () => swMod.__setSim1SwitchConfigForTest({ serverErrorsPath: HARNESS_GATE_ERRORS });
+gateAlarmsToSandbox();
 
 async function withSwitchHarness({ sim1 = true, now = new Date('2026-11-25T15:30:00Z'), decisions = [], thresholds = null }, fn) {
   const savedSim = process.env.DTC_AUTO_REARM_SAFE;
@@ -1105,6 +1110,7 @@ async function withSwitchHarness({ sim1 = true, now = new Date('2026-11-25T15:30
   } finally {
     setQueryInterceptor(null);
     swMod.__resetSim1SwitchForTest();
+    gateAlarmsToSandbox();
     eligMod.__resetSim1StepdownForTest();
     if (savedSim === undefined) delete process.env.DTC_AUTO_REARM_SAFE;
     else process.env.DTC_AUTO_REARM_SAFE = savedSim;
