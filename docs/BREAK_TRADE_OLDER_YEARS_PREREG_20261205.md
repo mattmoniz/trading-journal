@@ -89,7 +89,7 @@ exits.
 
 ## 9. Code check and power (before the look; no bar of 2010-2016 opened)
 
-Check (look 939, 2026-12-05 19:50 ET, `check A`): the older-years code path run on 2016-2025 reproduces the saved figures of
+Check (look 939, logged 2026-12-05 19:49:46 ET, `check A`): the older-years code path run on 2016-2025 reproduces the saved figures of
 look 934 exactly: 2,031 and 2,032 trades, +27.76 and +22.30 on the tick grid, +28.66 and +23.13 off it, and the same break
 bars as row 322's saved events. The look refuses to run unless this check passed on the same file (hash stored).
 

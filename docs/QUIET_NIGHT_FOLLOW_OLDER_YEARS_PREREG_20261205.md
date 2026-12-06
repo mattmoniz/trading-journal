@@ -77,7 +77,7 @@ cost. Not read on these years: busy nights, other cut points, other entry times.
 
 ## 9. Code check and power (before the look; no bar of 2010-2016 opened)
 
-Check (look 940, 2026-12-05 19:51 ET, `check B`): the older-years code path run on 2016-2025 reproduces the saved figures of
+Check (look 940, logged 2026-12-05 19:50:02 ET, `check B`): the older-years code path run on 2016-2025 reproduces the saved figures of
 look 936 exactly: NQ 709 quiet nights at +96.18 and ES 754 at +14.15 (and the 10:29 exits). The look refuses to run unless
 this check passed on the same file (hash stored).
 
