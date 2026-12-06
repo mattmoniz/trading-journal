@@ -175,6 +175,9 @@ def feat():
     print('conf counts', R.conf.value_counts().sort_index().to_dict(), '| n_prior', R.n_prior.value_counts().sort_index().to_dict(), '| Fed days among sessions', int(R[R.fomc > 0].trade_date.nunique()), flush=True)
     # 1. nothing at or after the entry bar is read: wreck those bars in every market, one sampled trade at a time, and rebuild its inputs
     rng = np.random.default_rng(330_001); worst = 0.0; bar = ['p_wk', 'p_20d', 'conf', 'yr_rng']
+    for q in ROOTS:                                  # the session tables can be read-only views: take writable copies for the check
+        for k in 'OHLC':
+            DD[q][k] = np.array(DD[q][k])
     for root in ROOTS:
         Tm = P[P.root == root].reset_index(drop=True)
         for a in rng.choice(len(Tm), 40, replace=False):

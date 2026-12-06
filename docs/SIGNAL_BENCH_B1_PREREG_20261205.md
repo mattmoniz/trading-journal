@@ -83,6 +83,29 @@ One test, so no multiple-test correction. The run stage refuses a second run.
 
 Power (section 5a) is added from the spread of outcomes before the run.
 
+## 5a. Power and odds, written 2026-12-05 22:55 before the run (looks 956 build, 957 power)
+
+Build (look 956; no statistic on outcomes): 11,592 trades (NQ 4,063, ES 4,026, RTY 3,503), the same counts as row 329; 8,697 rule-true
+(NQ 3,010, ES 3,001, RTY 2,686). Every input has a reading on every trade. Wrecked-bars check: with the entry bar and every later bar of the
+session set to a nonsense price in all three markets, one trade at a time over 120 trades, no bar-reading input changed. Recount of last week's
+location from the raw NQ bars by plain pandas: 300 of 300 equal. A session holds at most two break trades (one per range), so `n_prior` is 0 or 1
+and equals `opp_prior` + `same_prior`; the ridge is indifferent to that.
+
+Power (look 957; random splits, no input used): 7,730 rule-true trades get a walk-forward forecast. The standard error of a half-and-half gap is
+10.7 dollars a trade when trades are split one by one and 15.7 when whole days are split; the batch mixes both kinds of input, so the truth lies
+between.
+
+| True gap | Found (trade-by-trade error) | Found (whole-day error) |
+|---|---|---|
+| 18 | half the time | about 1 time in 3 |
+| 27 | 4 times in 5 | about half the time |
+| 39 | nearly always | 4 times in 5 |
+
+For scale: the plain rule's own gap was +64 on NQ, +35 on ES, +30 on RTY; the picker inside the rule added about +14 on NQ.
+
+My odds before the run: ADDS about 1 in 4, LEANS a little under 1 in 2, NOT SHOWN about 3 in 10. Most of the 20 are long shots one by one; the
+bigger-range location is the one with a reason behind it (the rule that replicated is the same idea on yesterday's range).
+
 ## 6. What each outcome means
 
 - **ADDS:** the batch is a lead with a passed walk-forward test on years and markets already used for the rule. Next: freeze it on all rule-true
