@@ -127,7 +127,7 @@ def feat():
             sub = Tm.iloc[[a]].reset_index(drop=True); t = int((sub.m.iloc[0] - 1080) % 1440 + 1); sv = {k: D[k][j].copy() for k in ('O', 'H', 'L', 'C', 'V')}
             for k in sv:
                 D[k][j, t:] = 9e9
-            one = profile_rows(D, [j - 1, j - 2], SCALE[root]); a3 = np.full((len(D['days']), 3), np.nan)   # yesterday's profile rebuilt from its own bars alone, with today's later bars wrecked
+            one = profile_rows(D, [q for q in (j - 1, j - 2) if q >= 0 and D['valid'][q]], SCALE[root]); a3 = np.full((len(D['days']), 3), np.nan)   # yesterday's profile rebuilt from its own bars alone, with today's later bars wrecked
             for i2, v in one.items():
                 a3[i2] = v
             sh = lambda x, k=1: np.r_[np.full(k, np.nan), x[:-k]]   # noqa: E731

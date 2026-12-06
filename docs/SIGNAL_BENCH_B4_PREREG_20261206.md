@@ -86,3 +86,18 @@ Retire rule: a batch is not re-run with changed definitions on 2016-2025; the be
   trade's side".
 - Yesterday's levels are taken from the session row before, as the picker's are; across a contract roll they carry the roll gap.
 - The bond night ends at 09:00 ET, so it holds the first half hour after an 08:30 release.
+
+## 9. Build checks, written 2026-12-06 02:38 ET before the run (look 970)
+
+- Table: 11,592 pooled trades, 8,697 rule-true. Sessions with a value area: NQ 2,185 of 2,238, ES 2,183 of 2,238, RTY 1,987 of 2,047.
+- Share of rule-true trades with a reading: value-area inputs 97.8% (`va_migS` 95.1%), bond night 96.8%, euro night 97.7%, five-day moves
+  93.1% / 94.9%. A missing reading takes the training mean (batch 2's rule).
+- Counts (rule-true trades): the break bar closes beyond yesterday's value on the trade's side 6,692, inside value 1,799; the open inside
+  value 3,208, outside with the trade going further away 4,384, outside with the trade going back toward value 910; a big bond move with the
+  trade 524, against 605; a big euro move with 678, against 470. The bond night and the euro night are linked +0.14.
+- **Value areas against the app's own stored levels (NQ, `level_prices`, no outcome involved):** 556 dates in both; on the 528 whose
+  prior-day high matches to the cent (the others sit on a different contract), VAH agrees within one tick on 99.8%, VAL and POC on 100%.
+- Wrecked-bars checks: value area (the entry bar and every later bar of the session set to 9e9, yesterday's profile rebuilt alone, 120
+  trades) largest change 0; bonds and euro (every hourly bar known after 09:30 of the date set to 9e9, 40 dates) largest change 0.
+- One fix after registration, to the check only: its first pass rebuilt a profile for a thin session that the build skips, and stopped on the
+  mismatch. No input definition changed; the table was written before the check and is the same.
