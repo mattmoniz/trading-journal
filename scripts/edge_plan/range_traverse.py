@@ -321,6 +321,36 @@ def recount():
     sys.exit(1 if bad else 0)
 
 
+# ---------------------------------------------------------------- rigor diagnostics (added after look 930; description only, no verdict)
+WITH_CROSS = (('ON_BO', False), ('IB_BO', False), ('VA_BO', False), ('VA_RE', True))   # the trade in the direction of the first cross
+
+
+def rigor():
+    """How much the described 'with the cross' dollars rest on a few days, on which years, on which exit, and whether ES agrees. No new cell, no verdict."""
+    look_once('rigor', 0, 'Row 322 rigor diagnostics on the described with-the-cross dollars (no verdict): top-day share, by year, by exit, long / short, ES at the same shapes', dict(shapes=list(SHAPES), cells=[c for c, _ in WITH_CROSS]))
+    res = {}; dollars = lambda ga: 2.0 * (ga * ADR_NOW - Q.COST)   # noqa: E731
+    for cell, tw in WITH_CROSS:
+        for f in SHAPES:
+            Z = pd.read_parquet(os.path.join(OUT, f"trades_NQ_{'toward' if tw else 'away'}_{f}.parquet")); Z = Z[Z.cell == cell]; u = dollars((Z.gross / Z.adr).to_numpy(float)); o = np.sort(u)[::-1]; n = len(u); long_ = ((Z.d.to_numpy() > 0) == tw)
+            r = dict(n=n, mean=float(u.mean()), median=float(np.median(u)), top5_share=float(o[:5].sum() / u.sum()) if u.sum() else NAN, mean_wo_top5=float(o[5:].mean()), mean_wo_top20=float(o[20:].mean()), mean_wo_top1pct=float(o[max(1, n // 100):].mean()),
+                     by_exit={k: [float((Z.code.to_numpy() == c).mean()), float(u[Z.code.to_numpy() == c].mean())] for k, c in (('target', 1), ('stop', -1), ('time', 0))},
+                     long=[int(long_.sum()), float(u[long_].mean())], short=[int((~long_).sum()), float(u[~long_].mean())],
+                     by_year={str(y): [int(len(q)), float(dollars((q.gross / q.adr).to_numpy(float)).mean())] for y, q in Z.groupby(Z.trade_date.dt.year)})
+            res[f'{cell}|{f}'] = r
+            print(f"{cell} with the cross f {f} | n {n} | $ mean {r['mean']:+.2f} median {r['median']:+.2f} | top 5 days = {r['top5_share']:.0%} of the total | without top 5 {r['mean_wo_top5']:+.2f}, top 20 {r['mean_wo_top20']:+.2f}, top 1% {r['mean_wo_top1pct']:+.2f} | "
+                  f"exits [share, $]: " + ', '.join(f"{k} {v[0]:.2f} {v[1]:+.0f}" for k, v in r['by_exit'].items()) + f" | long n {r['long'][0]} {r['long'][1]:+.2f}, short n {r['short'][0]} {r['short'][1]:+.2f}", flush=True)
+            print('      by year [n, $]: ' + ', '.join(f"{y} {v[0]} {v[1]:+.1f}" for y, v in r['by_year'].items()), flush=True)
+    B = V.frame('ES', 'calib'); E = pd.read_parquet(os.path.join(OUT, 'events_ES.parquet')); res['ES'] = {}
+    for cell, tw in WITH_CROSS:
+        for f in SHAPES:
+            Zn = pd.read_parquet(os.path.join(OUT, f"trades_NQ_{'toward' if tw else 'away'}_{f}.parquet")); Zn = Zn[Zn.cell == cell]; gn = (Zn.gross / Zn.adr).to_numpy(float); pn, cn, _ = V.p_one(gn, Zn.trade_date.to_numpy())
+            Ze = trades(B, E[E.cell == cell], f, tw); ge = (Ze.gross / Ze.adr).to_numpy(float); pe, ce, _ = V.p_one(ge, Ze.trade_date.to_numpy()); hh = (Ze.trade_date < pd.Timestamp(HALF)).to_numpy(); lt = (Ze.trade_date >= pd.Timestamp(LATE)).to_numpy()
+            res['ES'][f'{cell}|{f}'] = dict(n=int(len(ge)), mean=float(ge.mean()), ci90=[float(ce[0]), float(ce[1])], p_one=float(pe), halves=[float(ge[hh].mean()), float(ge[~hh].mean())], late=float(ge[lt].mean()), nq_mean=float(gn.mean()), nq_ci90=[float(cn[0]), float(cn[1])], nq_p_one=float(pn))
+            print(f"{cell} with the cross f {f} | gross, share of ADR20 | NQ {gn.mean():+.4f} [90% {cn[0]:+.4f}, {cn[1]:+.4f}] one-sided p {pn:.4f} | ES n {len(ge)} {ge.mean():+.4f} [90% {ce[0]:+.4f}, {ce[1]:+.4f}] one-sided p {pe:.4f} "
+                  f"(halves {ge[hh].mean():+.4f} / {ge[~hh].mean():+.4f}, 2023-25 {ge[lt].mean():+.4f})", flush=True)
+    json.dump(res, open(os.path.join(OUT, 'rigor.json'), 'w'), indent=1)
+
+
 # ---------------------------------------------------------------- selftest (synthetic only)
 def synth(over):
     """Three flat sessions at 100: overnight 18:00-09:29 then cash 09:30-15:59. over = {(session, start minute): (open, high, low, close)}."""
@@ -368,4 +398,4 @@ def selftest():
 
 
 if __name__ == '__main__':
-    {'selftest': selftest, 'describe': describe, 'audit': audit, 'screen': screen, 'recount': recount}[sys.argv[1]]()
+    {'selftest': selftest, 'describe': describe, 'audit': audit, 'screen': screen, 'recount': recount, 'rigor': rigor}[sys.argv[1]]()
