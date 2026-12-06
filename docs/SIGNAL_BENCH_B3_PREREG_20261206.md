@@ -78,3 +78,17 @@ Retire rule: a batch is not re-run with changed definitions on 2016-2025; the be
   traded.
 - The day-length inputs repeat every year: nine years give nine turns of the cycle, not thousands of independent days.
 - The picker's inputs already hold the whole night's move and volume rank; the 08:30 inputs are judged on what they add beyond those.
+
+## 9. Build checks, written 2026-12-06 02:26 ET before the run (look 965)
+
+- Table: 11,592 pooled trades, 8,697 rule-true, 2,142 sessions. Every input has a reading on every rule-true trade except `news_spike` (99.6%: the
+  first sessions of the file have fewer than the prior sessions the rank needs).
+- Hours of daylight run 9.08 to 14.92. Wet days: 524 of 2,142 sessions (24%).
+- Counts of dated flags (sessions / rule-true trades): season starts 34 / 140, of which the first day of spring 9 / 41; within two sessions of a
+  season start 170; the session before a holiday 71 / 293; the session after 71 / 309; Mondays after a clock change 17 / 69; wet days 524 / 2,179.
+- **A holiday date itself: 0 sessions.** The break trade needs a full cash session, and the exchange is closed on those dates, so "on a holiday"
+  cannot be read at all. The sessions before and after stand in for it.
+- Wrecked-bars check: with the entry bar and every later bar of the session set to 9e9 on 120 trades, the news inputs did not move (largest
+  change 0). The calendar, daylight and weather inputs do not read price bars.
+- The first day of spring holds 41 trades over 9 sessions. With a per-trade spread near 490 dollars and three markets sharing each day, its mean
+  is known to about plus or minus 130 dollars: it will be printed, and it cannot be judged.
