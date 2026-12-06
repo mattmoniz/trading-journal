@@ -71,4 +71,20 @@ used up, and plain fades of levels on the long history did not pay.
 
 ## 8. Amendment log
 
-(empty at registration)
+- 2026-12-06 17:54, before the run. Details fixed while writing the script, before any outcome: (a) one position at a time: a fresh
+  test while a fade is still open is skipped and counted, and a new fade needs a bar after the exit bar (the user trades one
+  contract); (b) the stop distance is snapped outward to the tick and the target distance inward; (c) an entry bar that opens
+  beyond the stop exits at its open; (d) "all fades together" means all fades with a reading (ADR20 comes from the reading
+  table); (e) the readings exist 09:31 to 14:00, so most entries after 15:00 have no reading in the 30-90 minute window and are
+  left out. Self-test 16 of 16 on made-up bars (fresh and not-fresh tests, the mirror, the tick snap, the entry-bar stop, a target
+  touched on the entry bar not credited, the clock exits, the open-trade skip, the both-sides skip, the script against a plain
+  bar-by-bar loop on 300 made-up sessions, the reading's 30-90 minute window, the dollars, ranks from earlier fades only, a planted
+  60 dollars found and none not found, the verdict wording). One check of mine was wrong and corrected before any real number (it
+  compared blank ranks to blank ranks, which never match). Counts-only step (`probe`, no outcome printed): 1,397 cash sessions,
+  2,726 fresh tests, 1 through both sides, 379 while a fade was open, **2,347 fades**; 45 on days with no reading, 160 with no
+  reading in the window, **2,142 with a reading** (1,145 sells at the high, 999 buys at the low; on 1,222 days), **2,082 ranked**:
+  LOW (most rangebound) 690 (372 to 2022), MID 699, HIGH 693. The range at the touch is about 0.48 of ADR20; the stop is 218
+  dollars at the median on one MNQ (quartiles 157 / 218 / 301), the target twice that. As expected the thirds are largely a clock:
+  median reading 0.53 / 0.81 / 0.99 and median entry 13:28 / 11:34 / 10:38 for LOW / MID / HIGH, which is why the clock windows are
+  described beside the counted tests. Power, rough, before any outcome: with a per-trade spread near 300 dollars T1's standard
+  error is about 12 dollars, so it finds about 31 dollars a trade 4 times in 5; T2 finds about 48. Odds of section 6 unchanged.
