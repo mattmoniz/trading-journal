@@ -298,3 +298,16 @@ Reported for each: the chance of a first payout within 2 years and the typical m
 12 and 24 months (the average over all accounts, lost ones included); the number of payouts; the share of accounts lost. The
 evaluation in front of it is on file (section 10: the strong open at 1 MNQ passes the 50K evaluation 56%, strict 42%).
 Nothing here is a rule to install; the choice of plan and of a request rule is the user's.
+
+**Amendment to section 14, 2026-12-06 after 14:49, written after the first run was seen (look 1003; 50K only, strict rule only).**
+The first run showed most 50K funded accounts lost within a year even with the edge as on these years (with no payout ever
+requested: 44% lost in 3 months, 61% in 12), because the funded account starts with the same 2,000 trailing limit as the
+evaluation. A plain per-path recount written from section 14 equals the run on 4,000 of 4,000 path-by-rule results. Because the
+room, not the request rule, drives the result, the run is extended, with these choices fixed before the extended numbers:
+- **Plan sizes 50K, 100K, 150K** (help pages, unconfirmed by the user): loss limit 2,000 / 3,000 / 4,500; it locks at start + 100
+  once a close exceeds start + limit + 100; Flex qualifying day 150 / 200 / 250 and cap 2,000 / 2,500 / 3,000; Pro goal 500 / 750 /
+  1,000, buffer start + limit + 100, caps 2,000 then 2,500 / 2,500 then 3,000 / 3,000 then 3,500; minimum request 500 on all.
+- **Both account rules side by side:** plain (lost on an end-of-day balance at or under the limit) and strict (also lost when the
+  room is smaller than the day's stop), as in section 10.
+- **Cushion kept above the locked limit:** 0.5 (Flex only), 1.0 and 1.5 times the plan's loss limit.
+- Evaluation pass odds are taken from section 10 (50K 56%, strict 42%; 100K 59%, 49%; 150K 77%, 70%), not re-simulated.
