@@ -143,6 +143,64 @@ def screen():
     res['holm'] = dict(zip(CELLS, hp)); json.dump(res, open(os.path.join(OUT, 'screen.json'), 'w'), indent=1, default=float)
 
 
+def rigor():
+    """After look 935, description only: how solid the direction lean is (the cash session against the night's move after a busy night, with it after a
+    quiet one). Entry at the 09:35 open (after the app's opening dead zone), out at 10:29 / 11:59 / 15:59 closes; halves, 2023-25, years, concentration."""
+    look_once('rigor', 0, 'Row 324 rigor (no verdict): the cash session move in the direction of the night move by busy / quiet group, entry 09:35, three exits, halves, years, concentration', dict(groups=['BUSY', 'QUIET'], exits=[630, 720, 960]))
+    res = {}
+    for root in ('NQ', 'ES'):
+        B = V.frame(root, 'calib'); T = pd.read_parquet(os.path.join(OUT, f'days_{root}.parquet')).set_index('trade_date'); sm, SS = G.sessions(B); o, c = B.open.to_numpy(float), B.close.to_numpy(float); rows = []
+        for s in SS:
+            td = pd.Timestamp(s['td'])
+            if td not in T.index:
+                continue
+            r = s['r']; m = sm[r]; e = r[m >= 575]
+            if not len(e) or sm[e[0]] != 575:
+                continue
+            px = lambda end: float(c[r[m < end][-1]])                                # noqa: E731
+            rows.append(dict(trade_date=td, g=T.g[td], adr=T.adr[td], sg=np.sign(T.on_net[td]), on_abs=abs(T.on_net[td]), k1030=(px(630) - o[e[0]]) / T.adr[td], k1200=(px(720) - o[e[0]]) / T.adr[td], k1559=(px(960) - o[e[0]]) / T.adr[td]))
+        D = pd.DataFrame(rows); D = D[D.sg != 0]; del B; res[root] = {}
+        for g, side, name in (('BUSY', -1.0, 'fade the night after a BUSY night'), ('QUIET', 1.0, 'follow the night after a QUIET night')):
+            X = D[D.g == g]; d = X.trade_date; hh = (d < pd.Timestamp(HALF)).to_numpy(); lt = (d >= pd.Timestamp(LATE)).to_numpy(); out = {}
+            for col in ('k1030', 'k1200', 'k1559'):
+                x = side * (X[col] * X.sg).to_numpy(float) - Q.COST / ADR_NOW; p, ci, _ = V.p_one(x, d.to_numpy()); u = np.sort(2 * ADR_NOW * x)[::-1]; yr = d.dt.year.to_numpy()
+                out[col] = dict(n=int(len(x)), usd=GBR.usd(x), ci90=[2 * ADR_NOW * ci[0], 2 * ADR_NOW * ci[1]], p_one=float(p), win=float((x > 0).mean()), halves=[GBR.usd(x[hh]), GBR.usd(x[~hh])], late=[int(lt.sum()), GBR.usd(x[lt])],
+                                years_pos=int(sum(GBR.usd(x[yr == y]) > 0 for y in sorted(set(yr)))), years=int(len(set(yr))), top5_share=float(u[:5].sum() / u.sum()) if u.sum() > 0 else NAN, without_best20=float(u[20:].mean()), sd_usd=float(np.std(2 * ADR_NOW * x)),
+                                by_year={str(y): round(GBR.usd(x[yr == y]), 1) for y in sorted(set(yr))})
+            big = (X.on_abs >= X.on_abs.median()).to_numpy(); x = side * (X.k1559 * X.sg).to_numpy(float) - Q.COST / ADR_NOW; out['by_night_move'] = dict(larger=[int(big.sum()), GBR.usd(x[big])], smaller=[int((~big).sum()), GBR.usd(x[~big])]); res[root][g] = out
+            print(f'\n{root} {name} (entry 09:35 open, 1 MNQ at ADR20 910.4, after costs):')
+            for col, lab in (('k1030', 'out 10:29'), ('k1200', 'out 11:59'), ('k1559', 'out 15:59')):
+                r = out[col]; print(f"   {lab}: ${r['usd']:+.2f} [{r['ci90'][0]:+.2f}, {r['ci90'][1]:+.2f}] p {r['p_one']:.3f} | wins {100 * r['win']:.1f}% | halves {r['halves'][0]:+.2f} / {r['halves'][1]:+.2f} | 2023-25 {r['late'][1]:+.2f} (n {r['late'][0]}) | years above zero {r['years_pos']} of {r['years']} "
+                                 f"| top 5 days {r['top5_share']:.2f} of the total | without best 20 {r['without_best20']:+.2f} | spread ${r['sd_usd']:.0f} | n {r['n']}")
+            print('   by year (15:59): ' + ', '.join(f'{y} {v:+.0f}' for y, v in out['k1559']['by_year'].items()) + f" | night move larger half {out['by_night_move']['larger'][1]:+.2f} (n {out['by_night_move']['larger'][0]}), smaller half {out['by_night_move']['smaller'][1]:+.2f}", flush=True)
+    json.dump(res, open(os.path.join(OUT, 'rigor.json'), 'w'), indent=1, default=float)
+
+
+def split():
+    """After looks 935 / 936, description only: is the direction lean about the night's direction, or only the market's drift? The cash session's own move
+    (09:30 open to 15:59 close, LONG, one MNQ at ADR20 910.4 before costs) by group and by whether the night was up or down."""
+    look_once('split', 0, 'Row 324 (no verdict): cash session move long, by busy / quiet group and by the direction of the night move; always-long benchmark per group', dict(groups=['BUSY', 'MID', 'QUIET']))
+    for root in ('NQ', 'ES'):
+        T = pd.read_parquet(os.path.join(OUT, f'days_{root}.parquet')); late = T.trade_date >= pd.Timestamp(LATE); u = 2 * ADR_NOW * T.rth_net; print(f'\n{root}: cash session move, LONG, dollars on one MNQ at ADR20 910.4 before costs')
+        for g in ('BUSY', 'MID', 'QUIET'):
+            k = T.g == g; up, dn = k & (T.on_net > 0), k & (T.on_net < 0); p, ci, _ = V.p_one(u[k].to_numpy(), T.trade_date[k].to_numpy()); f = lambda m: f"{u[m].mean():+.0f} (n {int(m.sum())}, up {100 * (u[m] > 0).mean():.0f}%; 2023-25 {u[m & late].mean():+.0f})"   # noqa: E731
+            dt = OBQ.diff_test(u.to_numpy(), up.to_numpy(), dn.to_numpy(), T.trade_date.to_numpy())
+            print(f"   {g}: always long {f(k)} [{2 * ADR_NOW * 0 + ci[0]:+.0f}, {ci[1]:+.0f}] | night UP {100 * up.sum() / k.sum():.0f}% of nights -> {f(up)} | night DOWN -> {f(dn)} | up minus down {dt['diff']:+.0f} [{dt['ci90'][0]:+.0f}, {dt['ci90'][1]:+.0f}] p {dt['p_two']:.3f}", flush=True)
+
+
+def equal_risk():
+    """After look 935, description only: the same break trades sized so every trade risks the same dollars (result in R = the entry-to-stop distance, costs
+    scaled to the day's own range), against the fixed one-contract dollars. Says whether sizing by the range is a use of the size reading."""
+    look_once('equal_risk', 0, 'Row 324 (no verdict): the cash-hours break trades in R multiples (equal dollars risked a trade) by busy / quiet night, against one-contract dollars', dict(cells=list(CELLS)))
+    for root in ('NQ', 'ES'):
+        Z = pd.read_parquet(os.path.join(OUT, f'trades_{root}.parquet')); print(f'\n{root}:')
+        for cell in CELLS:
+            X = Z[Z.cell == cell]; R = ((X.gross - Q.COST * X.adr / ADR_NOW) / X.risk).to_numpy(float); x = GBR.net(X); d = X.trade_date; p, ci, _ = V.p_one(R, d.to_numpy()); hh = (d < pd.Timestamp(HALF)).to_numpy(); lt = (d >= pd.Timestamp(LATE)).to_numpy()
+            srt = np.sort(R)[::-1]; yr = d.dt.year.to_numpy(); line = f"   {cell}: mean {R.mean():+.3f} R [{ci[0]:+.3f}, {ci[1]:+.3f}] p {p:.4f} | per-trade ratio mean / spread: R {R.mean() / R.std():.3f} vs one-contract dollars {x.mean() / x.std():.3f} | halves {R[hh].mean():+.3f} / {R[~hh].mean():+.3f} | 2023-25 {R[lt].mean():+.3f} "
+            line += f"| years above zero {int(sum(R[yr == y].mean() > 0 for y in set(yr)))} of {len(set(yr))} | without best 20 {srt[20:].mean():+.3f} | median risk today ${2 * ADR_NOW * (X.risk / X.adr).median():.0f}"; print(line)
+            print('      by night: ' + ', '.join(f"{g} {R[(X.g == g).to_numpy()].mean():+.3f} R (risk ${2 * ADR_NOW * (X.risk / X.adr)[X.g == g].median():.0f}, n {int((X.g == g).sum())}; 2023-25 {R[(X.g == g).to_numpy() & lt].mean():+.3f})" for g in ('BUSY', 'MID', 'QUIET')), flush=True)
+
+
 def recount(n=200):
     """After the look: the cash and night ranges of random sessions from the raw bars, and the trades bar by bar."""
     B = V.frame('NQ', 'calib'); T = pd.read_parquet(os.path.join(OUT, 'days_NQ.parquet')); sm = (B.clock.to_numpy() - 1) % 1440; Bx = B.assign(sm=sm); good = 0; pick = T.sample(n, random_state=324_008)
@@ -177,4 +235,4 @@ def selftest():
 
 
 if __name__ == '__main__':
-    {'selftest': selftest, 'describe': describe, 'audit': audit, 'screen': screen, 'recount': recount}[sys.argv[1]]()
+    {'selftest': selftest, 'describe': describe, 'audit': audit, 'screen': screen, 'recount': recount, 'rigor': rigor, 'split': split, 'equal_risk': equal_risk}[sys.argv[1]]()
