@@ -237,6 +237,38 @@ def audit(n=300, seed=354_001):
     print(f'audit on {n} sessions (flags on all {len(X)}): mismatches {bad}; kept CPI {len(keep_c)}, kept payrolls {len(keep_e)}'); assert not any(bad.values())
 
 
+def stakes():
+    """Addendum, after the result (prereg section 9): how many dollars a break-trade day puts at risk, by the night's range. A description with its own look."""
+    mk = os.path.join(OUT, 'look_stakes.txt')
+    if not os.path.exists(mk):
+        open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow=f'{SP.LO}..{SP.HI} NQ: the two saved books (session dollars, stops)', kind='EXPLORE', tests=0,
+                                                 label='row 354 addendum: dollars at risk on a break-trade day by the night range (a description, after the result)',
+                                                 script='scripts/edge_plan/bad_days.py', prereg=PREREG, claimSlug=CLAIM, ref=f'{CLAIM}_stakes', notes='post-result description; not counted'))) + '\n')
+    C, _, _ = calendar(); Z = pd.read_parquet(RP.BR_BOOK).copy(); Z['day'] = pd.DatetimeIndex(pd.to_datetime(Z.trade_date)).as_unit('ns'); Z = Z[(Z.day >= SP.LO) & (Z.day <= SP.HI)].copy()
+    Z['usd'] = 2.0 * (Z.gross.astype(float) / Z.adr.astype(float) * SP.ADR_NOW - SP.COST); Z['stop'] = 2.0 * Z.risk.astype(float) / Z.adr.astype(float) * SP.ADR_NOW; Z['R'] = Z.usd / Z.stop
+    g = Z.groupby('day'); C = C.join(pd.DataFrame(dict(stake=g.stop.sum(), stop1=g.stop.median(), chk=g.usd.sum())), how='left'); has, y = sess(C, 'br'); assert np.abs(C.chk.to_numpy(float)[has] - y[has]).max() < 1e-6
+    th = third(C.nr); q = float(np.quantile(y[has], 0.25)); st = C.stake.to_numpy(float); r = np.where(has, y / np.where(st > 0, st, NAN), NAN); R = dict(look=int(open(mk).read().strip()), bad_cut=q, night={}, own_stop={}, strong_open={})
+    lo, wi, net = y[has & (y < 0)].sum(), y[has & (y > 0)].sum(), y[has].sum()
+    print(f"look {R['look']} | break and run by the night's range (LOW / MID / HIGH third); a bad day = at or under {q:+.0f}")
+    for nm, v in (('LOW', -1.0), ('MID', 0.0), ('HIGH', 1.0)):
+        m = has & (th == v); z = y[m]
+        R['night'][nm] = d = dict(n=int(m.sum()), stop1=float(np.median(C.stop1.to_numpy(float)[m])), stake=float(np.median(st[m])), mean=float(z.mean()), sd=float(z.std()), bad=float((z <= q).mean()), up=float((z > 0).mean()),
+                                  up_day=float(z[z > 0].mean()), dn_day=float(z[z < 0].mean()), r=float(np.nanmean(r[m])), loss_share=float(z[z < 0].sum() / lo), win_share=float(z[z > 0].sum() / wi), net_share=float(z.sum() / net))
+        print(f"  {nm:4s} {d['n']:4d} sessions | stop a trade {d['stop1']:4.0f}, stake a session {d['stake']:4.0f} | a session {d['mean']:+6.1f} (spread {d['sd']:4.0f}) | up {100 * d['up']:.0f}%: up day {d['up_day']:+5.0f}, down day {d['dn_day']:+5.0f}"
+              f" | bad days {100 * d['bad']:.0f}% | per unit of stake {d['r']:+.3f} | share of losing dollars {100 * d['loss_share']:.0f}%, of winning {100 * d['win_share']:.0f}%, of the net {100 * d['net_share']:.0f}%")
+    ok = has & np.isfinite(r); t = gap(r[ok], (th == 1.0)[ok], (th == -1.0)[ok], C.index[ok]); R['night']['r_gap'] = t
+    print(f"  result per unit of stake, HIGH minus LOW: {t['diff']:+.3f} [{t['ci90'][0]:+.3f}, {t['ci90'][1]:+.3f}] p {t['p']:.3f} | halves {t['h1']:+.3f} / {t['h2']:+.3f} | 2023-25 {t['late']:+.3f}")
+    c1, c2 = (float(Z.stop.quantile(k)) for k in (1 / 3, 2 / 3)); print(f'break and run by the trade\'s own stop in dollars (thirds of the book: under {c1:.0f}, to {c2:.0f}, over)')
+    for nm, m in (('small', Z.stop <= c1), ('middle', (Z.stop > c1) & (Z.stop <= c2)), ('large', Z.stop > c2)):
+        z = Z[m]; R['own_stop'][nm] = d = dict(n=int(len(z)), stop=float(z.stop.median()), mean=float(z.usd.mean()), r=float(z.R.mean()), win=float((z.usd > 0).mean()), net_share=float(z.usd.sum() / Z.usd.sum()), loss_share=float(z.usd[z.usd < 0].sum() / Z.usd[Z.usd < 0].sum()))
+        print(f"  {nm:6s} {d['n']:4d} trades | stop {d['stop']:4.0f} | a trade {d['mean']:+6.1f} | per unit of stop {d['r']:+.3f} | up {100 * d['win']:.0f}% | share of the net {100 * d['net_share']:.0f}%, of losing dollars {100 * d['loss_share']:.0f}%")
+    hs, ys = sess(C, 'so'); qs = float(np.quantile(ys[hs], 0.25)); print('strong open by the night\'s range (its stop is a fixed quarter of ADR20)')
+    for nm, v in (('LOW', -1.0), ('MID', 0.0), ('HIGH', 1.0)):
+        m = hs & (th == v); z = ys[m]; R['strong_open'][nm] = d = dict(n=int(m.sum()), mean=float(z.mean()), sd=float(z.std()), bad=float((z <= qs).mean()), dn_day=float(z[z < 0].mean()))
+        print(f"  {nm:4s} {d['n']:4d} sessions | a session {d['mean']:+6.1f} (spread {d['sd']:4.0f}) | bad days {100 * d['bad']:.0f}% | down day {d['dn_day']:+5.0f}")
+    json.dump(R, open(os.path.join(OUT, 'stakes.json'), 'w'), indent=1)
+
+
 def synth(days):
     """Made-up bars: flat at 100, one bar a minute 18:00-15:59; session j has a cash high of 100 + j, a night high of 100 + 2j, volume 1 a bar and 50 in the 08:30 bar."""
     out = []
@@ -269,4 +301,4 @@ def selftest():
 
 
 if __name__ == '__main__':
-    dict(selftest=selftest, probe=probe, run=run, audit=audit)[sys.argv[1]]()
+    dict(selftest=selftest, probe=probe, run=run, audit=audit, stakes=stakes)[sys.argv[1]]()

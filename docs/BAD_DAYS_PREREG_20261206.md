@@ -115,4 +115,74 @@ nothing (row 353).
   - The night's range and the night's volume are close to one reading (rank link 0.67); VIX is linked 0.15 to 0.30 with the rest.
   - Odds of section 6 unchanged.
 
-## 9. Result
+## 9. Result (look 1004, 2026-12-06 after 15:15 ET; `scratch/edge_plan/bad_days/result.json`, `run.log`, `probe.log`)
+
+**NOT SHOWN on all six.** No reading known by 09:30 tells the bad days of either trade from the good ones. Every gap is smaller
+than what this look could find, and none has a raw p under 0.30.
+
+Session dollars on one MNQ at ADR20 910.4 (averages over all sessions in the group, winning and losing days together, after costs):
+
+| Counted test | HIGH third / flagged | LOW third / other | Gap (90% band) | p (slid) | Halves; 2023-25 | Found 4 in 5 at |
+|---|---|---|---|---|---|---|
+| Strong open by VIX level | +52.4 (307) | +30.9 (382) | +21.5 (-29 to +72) | 0.48 (0.47) | -19 / +60; +76 | 86 |
+| Strong open by yesterday's range | +68.8 (305) | +35.6 (335) | +33.2 (-19 to +86) | 0.33 (0.30) | +33 / +36; +43 | 89 |
+| Strong open by the night's range | +47.4 (325) | +18.7 (294) | +28.7 (-23 to +83) | 0.36 (0.37) | +17 / +40; +63 | 90 |
+| Strong open by the night's volume | +50.9 (313) | +36.4 (331) | +14.5 (-37 to +67) | 0.65 (0.67) | +38 / -8; +20 | 89 |
+| Strong open on CPI / payroll / Fed days | +49.5 (112) | +48.1 (814) | +1.3 (-65 to +67) | 0.99 (0.98) | -87 / +75; +81 | 113 |
+| Break and run on CPI / payroll days | +106.8 (198) | +40.8 (1,903) | +66.0 (-41 to +174) | 0.31 (0.24) | +92 / +42; -6 | 182 |
+
+Holm p 1.0 on each. The strong open's middle thirds: VIX +71.0, yesterday's range +40.8, the night's range +77.9, the night's
+volume +59.4. **No group of the strong open is below zero**: calm or stressed, after a big or small day, after a busy or quiet
+night, on a news day or not, it earned.
+
+Described, not counted (break and run by the bench's readings, laid out as thirds on NQ; each release type alone):
+
+- Break and run by VIX level: HIGH +51.5 / MID +104.6 / LOW +8.0 (gap +43, p 0.22). By yesterday's range: +2.6 / +77.4 / +66.3
+  (gap -64, p 0.10; halves +5 / -125). By the night's range: +54.7 / +32.1 / +57.4 (gap -3). By the night's volume: +69.7 / -1.3 /
+  +69.7 (gap 0). None is a new test; all were in the bench or the picker and none passed there.
+- Release types alone, break and run: CPI days +2.5 (100) against +49.3; payroll days +213.3 (98) against +38.9 (raw p 0.065,
+  slid 0.038; halves +334 / +15: mostly the first half, one of 27 described cuts, not a lead); Fed days -34.2 (67) against +49.7
+  (p 0.28; this look could only find a gap of about 217). Strong open: CPI +33.5 (42), payrolls +35.3 (51), Fed +115.7 (21); none
+  differs from the other days.
+
+Anatomy of a bad day (a session at or under the trade's own 25th percentile):
+
+| | Strong open | Break and run |
+|---|---|---|
+| Sessions; share up | 926; 56% | 2,101; 38% |
+| An up day / a down day | +381 / -372 | +770 / -402 |
+| A bad day | the full stop, -457 | at or under -423, mean -583 |
+| Worst tenth of days | -457 each, 28% of all losing dollars | mean -729, 29% of all losing dollars |
+| The day's range over its 20-day average, bad / middle / best quarter (hindsight) | 0.92 / 0.87 / 1.18 | 1.04 / 0.75 / 1.23 |
+| Share of the day's range kept from open to close (hindsight) | 0.40 / 0.57 / 0.69 | 0.38 / 0.42 / 0.72 |
+| Two break trades that day, bad / other days | | 99% / 88% |
+
+- **What a bad day is.** Not a quiet day. On the break trade it is a day of ordinary size (1.04 of the average range) that went
+  both ways and kept only 38% of its range: both breaks failed (99% of bad days held two break trades). The quiet days (0.75 of
+  the average) are the middle ones, small either way. The best quarter are the days that kept going (72% of the range kept). The
+  strong open's bad day is the same picture in small: a day that kept 40% of its range after a one-sided first half hour.
+- **Bad days spread over the groups (LOW / MID / HIGH) against all traded days.** Strong open: VIX 38/24/38 against 41/26/33,
+  yesterday's range 34/31/35 against 36/30/33, the night's range 28/31/40 against 32/33/35, the night's volume 33/25/41 against
+  36/30/34; news days 10.8% of bad days against 12.1% of all. Nothing. Break and run: VIX 38/27/35 against 41/25/33; but
+  **yesterday's range 20/28/52, the night's range 4/34/61 and the night's volume 12/30/58, against about a third each.** The
+  break trade's bad days in dollars sit after wide, busy nights, although its average after a wide night equals its average after
+  a narrow one (+54.7 against +57.4). The likely reason is mechanical (the stop is a quarter of the broken range, so a wide night
+  stakes more dollars); the addendum below shows it instead of assuming it.
+- **Audit.** Self-test 9 of 9; the trades as they are reproduce the saved books (+48.30 on 926; 2,101 break sessions); the
+  readings are recounted another way by `audit` (result in the addendum's note).
+- **Against section 6.** I gave SHOWN about 1 in 10 and a lean on at least one about 1 in 4: neither happened.
+
+Limits. The window is the one both trades were chosen on. The look could only find large effects (about 86 to 113 dollars a
+session on the strong open, 182 on the break trade's release days). CPI days before 2021 often did not move this market
+(section 8). Not a retiring null (co-025): parked.
+
+### Addendum planned 2026-12-06 after the result, before its numbers (a description; its own look, no counted test)
+
+Why: the break trade's bad days in dollars sit after wide nights (61% against 35%) while the average is the same. To be shown:
+by the night's-range third, the stop in dollars a trade and the stake a session (the sum of that day's stops), the session
+average and spread, the share of bad days, what an up day and a down day are worth, the session result in units of its own
+stake, and each third's share of all losing dollars, all winning dollars and the net. The same by the trade's own stop in dollars
+(thirds of the whole book: a description, the cut-offs are fitted to the window). The strong open beside it as the contrast (its
+stop is a fixed quarter of ADR20). Expected: the result per unit of stake about equal across the thirds, the stake two to three
+times larger in the HIGH third. If the result per unit of stake were clearly lower after wide nights, that would be an
+after-the-fact split needing its own test, not a finding.
