@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-06: register row 349 (docs/TARGET_RATIO_SWEEP_PREREG_20261206.md). No new outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-06', slug: 'target_ratio_sweep_20261206', sourceFile: 'scripts/edge_plan/target_ratio_sweep.py',
+  claimText: 'REGISTERED, NOT RUN (register row 349). The two proven trades at target ratios m = 0.5, 0.75, 1 (as traded), 1.25, 1.5, 2, 2.5, 3 and no target, on NQ 2016-11-18..2025-05-16: break and run target m x D with the stop a quarter of D and the 15:59 exit; strong open target m x 0.25 ADR20 with the stop 0.25 ADR20 and the 11:59 exit. 26 counted cells, Holm 0.05: the paired difference against the trade as it is (16) and the fast-only extension leg of row 348 at 1.25, 2, 2.5, 3 and no cap (10). The whole curve is reported; the ratio carried to unseen years stays 1.5 unless another beats it with both neighbours at or above 1.5.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/target_ratio_sweep.py run (the look is logged first), then the audit stage.' });
+console.log('claim recorded'); process.exit(0);
