@@ -112,3 +112,109 @@ LEANS: an NQ / ES lead with one clean test left (2010-2016). NOT SHOWN on both a
 side or a few years: say so, and it stays a logged tag. In every case the rule is logged beside the picker tag on the
 break trade's paper log; nothing changes on Sim1 without the user's word.
 
+## 8. Results (written 2026-12-05 22:36; looks 952 to 955)
+
+Every figure is dollars a trade on one MNQ at ADR20 910.4, on 2016-09 to 2025-05. No bar of 2010-2016 and no bar after
+2025-05-16 was opened. Result files: `scratch/edge_plan/stacked_picker_checks/{power,result,rule,race}.json`.
+
+### 8.1 Check B (look 953): the picker on markets it never saw
+
+| Market | TAKEN | SKIPPED | Gap [90% range] | One-sided p | Halves | 2023-25 | Label |
+|---|---|---|---|---|---|---|---|
+| ES | +29.24 (n 1,761) | -0.95 (n 1,820) | +30.19 [+2.96, +57.18] | 0.0342 | +30.5 / +29.6 | +10.6 | LEANS THE SAME WAY (Holm bar 0.025) |
+| RTY | +4.67 (n 1,709) | -1.78 (n 1,742) | +6.45 [-21.02, +33.93] | 0.3457 | -10.2 / +18.5 | +7.8 | LEANS THE SAME WAY (next to nothing) |
+
+Described: ES's trades are largely NQ's days (outcomes move with NQ's +0.51, same tag 75%; where NQ's trade of the
+day was SKIPPED the ES gap is -21.3). RTY: outcomes with NQ +0.26, same tag 60%; cut at RTY's own median the gap is
+-0.2. The break trade itself barely exists on RTY (+1.41 a trade over the scored trades; ES +13.90).
+**Reading: the 31-weight picker does not carry to RTY and only leans on ES.**
+
+### 8.2 Check A (look 953): plain rules on the 3,611 NQ walk-forward trades (described, no verdict)
+
+| Rule (turned to the trade's side) | Takes | Agrees with the picker | Rule-true | Rule-false | Gap [90% range] | Halves | 2023-25 | Picker still adds (inside / outside) |
+|---|---|---|---|---|---|---|---|---|
+| With the night's move | 61% | 71% | +36.08 | +2.33 | +33.74 [+5.38, +62.14] | +39.2 / +29.7 | +45.3 | +18.7 / +33.5 |
+| Beyond yesterday's cash range | 43% | 79% | +40.83 | +9.25 | +31.59 [+3.40, +59.52] | +11.6 / +46.2 | +49.8 | +22.6 / +23.5 |
+| **Near half of yesterday's range** | 74% | 69% | +39.49 | -25.45 | +64.93 [+36.44, +92.82] | +81.6 / +52.4 | +48.4 | +14.2 / -15.1 |
+| Beyond yesterday's close | 83% | 65% | +25.48 | +9.04 | +16.44 [-16.06, +47.38] | +36.4 / +0.7 | +16.8 | +37.7 / -115.7 |
+| Night's buying / selling with the break | 57% | 68% | +36.96 | +3.73 | +33.23 [+5.11, +60.77] | +18.6 / +44.0 | +70.2 | +34.1 / +11.2 |
+| With the night AND beyond yesterday's close | 59% | 72% | +37.13 | +2.31 | +34.82 [+6.74, +62.80] | +39.3 / +31.5 | +47.6 | +18.5 / +29.7 |
+
+No rule met section 6's bar (85% agreement), so none stands in for the picker. One rule did more than the picker by
+itself and left the picker little to add; section 7 registered it as its own test before any ES / RTY figure for it.
+
+### 8.3 Check D (look 954): the plain rule
+
+**The rule: take the break only when the break bar closes in the half of yesterday's cash range on the break's side.**
+
+| Market | Trades | Rule-true | Rule-false | Gap [90% range] | One-sided p | Halves | 2023-25 | Years rule-true ahead | Label |
+|---|---|---|---|---|---|---|---|---|---|
+| NQ (audit, not a test) | 4,063 | +41.59 (n 3,010) | -22.29 (n 1,053) | +63.88 [+36.88, +89.50] | 0.0001 | +75.9 / +52.4 | +48.4 | 9 of 10 | found here |
+| ES | 4,026 | +22.16 (n 3,001) | -13.25 (n 1,025) | +35.41 [+6.58, +63.48] | 0.0230 | +61.1 / +10.7 | -35.3 | 7 of 10 | **REPLICATES** |
+| RTY | 3,503 | +9.99 (n 2,686) | -19.97 (n 817) | +29.96 [+0.02, +58.16] | 0.0499 | +47.1 / +17.0 | +12.8 | 7 of 9 | **REPLICATES** (at the bar: Holm 0.05) |
+
+Where the gap comes from (rule-true / rule-false, n of rule-false):
+
+| | NQ | ES | RTY |
+|---|---|---|---|
+| Long breaks | +51.0 / -36.6 (441) | +41.7 / -28.8 (443) | +18.1 / -56.0 (376) |
+| Short breaks | +28.1 / -12.0 (612) | -5.2 / -1.4 (582) | +0.8 / +10.7 (441) |
+| Overnight range | +36.9 / -3.0 (464) | +26.9 / -40.1 (381) | +7.5 / -17.4 (362) |
+| First-hour range | +46.7 / -37.5 (589) | +16.9 / +2.6 (644) | +12.9 / -22.0 (455) |
+| Beyond the far side of yesterday | +17.4 (219) | +22.6 (209) | +8.5 (132) |
+| Far half | -32.0 (831) | -20.9 (803) | -26.2 (684) |
+| Near half | +31.7 (1,279) | +6.7 (1,262) | +31.0 (1,185) |
+| Beyond the near side | +48.4 (1,734) | +32.3 (1,752) | -6.2 (1,502) |
+| Per unit of the trade's own risk | +0.186 / -0.119 | +0.085 / -0.054 | +0.068 / -0.094 |
+| Exits at target / stop / time, rule-true | 16% / 68% / 16% | 16% / 70% / 14% | 15% / 70% / 15% |
+| Exits at target / stop / time, rule-false | 13% / 77% / 9% | 16% / 78% / 7% | 14% / 76% / 10% |
+
+By year, NQ (rule-true / rule-false): 2016 +47/-18, 2017 +52/-19, 2018 +67/-54, 2019 +51/-27, 2020 +31/-2, 2021
++29/-34, 2022 +49/-5, 2023 +10/-70, 2024 +68/-1, 2025 to May -20/+72 (46 rule-false trades). ES: behind in 2020
+(+19/+32), 2024 (-2/+98), 2025 (-89/+54). RTY: behind in 2021 (+5/+27), 2025 (-24/+11). Recount of the rule from the
+raw bars by plain pandas: 300 of 300 trades the same.
+
+**Reading.**
+1. The rule passed the test that was frozen before its ES and RTY figures existed, on both markets, narrowly on each
+   (RTY sits on the bar; a different bootstrap seed could put it either side).
+2. ES and RTY trade on NQ's calendar days. This is breadth across index futures, not a new period.
+3. What repeats on all three: a break made while price is still in the FAR half of yesterday's range loses (-32, -21,
+   -26 a trade), and on the long side most of all (rule-false longs -37, -29, -56: buying an upside break while price
+   is still below yesterday's midpoint). Shorts show the effect on NQ only, so on ES and RTY the pass is carried by longs.
+4. The latest stretch is the weak spot. In 2025 to May the rule was behind on all three markets (46 to 61 rule-false
+   trades each; which weeks carried it was not broken out); ES 2023-25
+   is -35 and ES's second half is +11 against +61 in its first. On NQ 2023-25 it is +48.
+5. The picker's information is mostly this one rule plus some of the night's direction.
+
+### 8.4 Check C (look 955): the evaluation race (described; 50K plan, one MNQ each, 1,905 sessions 2017-09-25 to 2025-05-16)
+
+| Arm | Dollars a session | Spread a session | Passes | Passes, strict | Typical sessions to pass | 2023-25: dollars / passes |
+|---|---|---|---|---|---|---|
+| Strong open alone | +21.67 | 266 | 55.2% | 40.7% | 61 | +24.04 / 54.1% |
+| TAKEN breaks alone | +37.08 | 552 | 46.0% | 36.8% | 23 | +28.82 / 48.8% |
+| Break book alone | +43.15 | 708 | 38.3% | 30.0% | 13 | +31.79 / 37.6% |
+| Rule-true breaks alone | +55.57 | 630 | 44.9% | 38.1% | 16 | +41.35 / 42.2% |
+| Strong open + TAKEN breaks | +58.76 | 664 | 45.8% | 25.0% | 16 | +52.86 / 49.5% |
+| Strong open + break book | +64.82 | 822 | 39.2% | 23.1% | 9 | +55.83 / 41.3% |
+| Strong open + rule-true breaks | +77.24 | 744 | 46.3% | 26.0% | 12 | +65.39 / 45.1% |
+
+Day-to-day link of the strong open with TAKEN breaks +0.22, with the whole book +0.28. **Reading: the rule lifts the
+dollars a session (the break book's +43 to +56 by dropping a quarter of the trades) but no break arm beats the strong
+open alone on pass odds; the break trade is the bigger, rougher earner, not the evaluation passer.** These figures are on
+the years the rule was found in.
+
+### 8.5 Where it stands and what happens next
+
+- **Label: a LEAD with breadth, not a tested edge.** The NQ figure is post hoc (best of six); the ES and RTY passes are
+  clean of selection but share NQ's days. The one clean period left is 2010-2016.
+- **Done now (section 7's commitment):** the rule's reading is stored beside the picker tag on every trade of the break
+  trade's paper log (`break_run_forward.rule_near_half`, counts `rule_true` / `rule_false`; logged only).
+- **Needs the user's go, not taken:** one look at the 2010-2016 break trades (2,987 on NQ) with the rule as the first
+  named test and the frozen picker second (Holm 0.05). It is a second look at those trades (row 325 spent the first).
+  Power, from this section's spreads scaled to that count: standard error of the gap about 19 to 20; a true gap of 64
+  is found about 9 times in 10, a true gap of 32 (what ES and RTY showed) about 2 times in 5.
+- **Needs the user's word, not taken:** using the rule on Sim1 (rule-false breaks logged as SHADOW twins, not ordered).
+- **Not opened:** bars after 2025-05-16, which would show whether 2025's reversal lasted.
+- **Fails / retire rule:** if the 2010-2016 look shows no gap, the rule stays a logged tag and no input is added to the
+  picker; if the paper log's far-half trades are not worse than its near-half trades by the one read (60 trades cannot
+  judge it: described only), nothing changes either way.

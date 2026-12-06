@@ -135,7 +135,9 @@ row (ACTIVE or SHADOW twin), entry time and fill gap only.
 - **Runner** `scripts/edge_plan/break_run_forward.py` (table `break_run_forward`, migration
   `scripts/migrate_break_run_forward_20261205.mjs`): row 325's own functions (`older_years_checks.book`) on the stitched
   minutes from 2026-07-01 (never the held-back year), completed sessions from 2026-12-07 only; each trade tagged by row
-  327's frozen picker. Stages `log`, `dry`, `read`, `counts`, `selftest` (8 of 8). `read` logs a FORWARD look first, counts
+  327's frozen picker and, since 2026-12-05 22:36, with row 329's plain rule (`rule_near_half`: the break bar closed in the
+  half of yesterday's cash range on the break's side; NULL when yesterday's range is not known; counts `rule_true` /
+  `rule_false`; logged only, the read prints its split as a description). Stages `log`, `dry`, `read`, `counts`, `selftest` (9 of 9). `read` logs a FORWARD look first, counts
   the first 60 trades in time order, and refuses a second read (`scratch/edge_plan/break_run_forward/read.json`).
 - **Wiring check with no outcome shown** (`dry`, sessions 2026-12-01..04): 7 trades found; on 2026-12-03 and 2026-12-04
   the break bars and sides are the ones the live service reads from the app's bars (10:57 and 10:31 long; 10:08 and 13:07

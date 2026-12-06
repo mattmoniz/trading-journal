@@ -5162,7 +5162,8 @@ CREATE TABLE public.break_run_forward (
     picker_taken boolean,
     forward boolean DEFAULT true NOT NULL,
     rule_sha character varying(16),
-    logged_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL
+    logged_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    rule_near_half boolean
 );
 
 

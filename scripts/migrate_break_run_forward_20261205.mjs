@@ -12,6 +12,8 @@ await query(`
     forward boolean NOT NULL DEFAULT true, rule_sha varchar(16), logged_at timestamp NOT NULL DEFAULT (NOW()::timestamp),
     UNIQUE (root, trade_date, cell)
   )`);
+// 2026-12-05 (register row 329): the plain rule's reading, logged only (true = the break bar closed in the half of yesterday's cash range on the break's side).
+await query(`ALTER TABLE break_run_forward ADD COLUMN IF NOT EXISTS rule_near_half boolean`);
 const r = await query(`SELECT column_name FROM information_schema.columns WHERE table_name='break_run_forward' ORDER BY ordinal_position`);
 console.log('break_run_forward', r.rows.length, 'columns:', r.rows.map((x) => x.column_name).join(', '));
 process.exit(0);

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-385 documents · 892 looks since 2026-10-25 · 1799 claims since 2026-10-25
+385 documents · 896 looks since 2026-10-25 · 1799 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2069,7 +2069,7 @@ Sim1 trades a short roster, everything else logs (DESIGN + PREREG, row 319)
 
 ## STACKED_PICKER_CHECKS_PREREG_20261205
 The break-trade picker: what is it, and does it hold on markets it never saw?
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (4): #952 stacked_picker_checks_20261205 (EXPLORE, 0 tests, 2026-12-05); #953 stacked_picker_checks_20261205 (EXPLORE, 2 tests, 2026-12-05); #954 stacked_picker_checks_20261205 (EXPLORE, 2 tests, 2026-12-05); #955 stacked_picker_checks_20261205 (EXPLORE, 0 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## STACKED_SCORE_PREREG_20261205
