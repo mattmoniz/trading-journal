@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-387 documents · 903 looks since 2026-10-25 · 1801 claims since 2026-10-25
+388 documents · 904 looks since 2026-10-25 · 1802 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1963,6 +1963,11 @@ VIX futures as a lead for NQ, on 10 years: flow, volume surges, and who moves fi
 ## WAKEUP_SCIENCE_PREREG_20261204
 Seeing the break coming: fake-history calibration, the information limit, stillness warning signs, and an on/off switch
 - Looks (2): #844 wakeup_science_20261204 (EXPLORE, 4 tests, 2026-12-04); #845 wakeup_science_20261204 (EXPLORE, 0 tests, 2026-12-04)
+- Claims: none recorded against this doc
+
+## BREAK_RULE_OLDER_YEARS_PREREG_20261205
+One look at the 2010-2016 break trades: the plain rule, the frozen picker, speed into the break (register row 332)
+- Looks (1): #963 break_rule_older_years_20261205 (EXPLORE, 0 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## BREAK_RUN_SIM1_DESIGN_20261205
