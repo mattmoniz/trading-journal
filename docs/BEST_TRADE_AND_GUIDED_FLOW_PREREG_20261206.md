@@ -230,3 +230,22 @@ the effect is the size measured here the look confirms it about 55 times in 100;
 4. (3) USER: a Sim1 trial seat (one more MNQ with an open break trade at the first under-water pull fire, out with the
 break trade), results hidden, like the grind-up. Failure autopsy if it does not hold: the audit split (selection), the
 5-session concentration, and 2023.
+
+## 5. Row 339 forward: the read rule, frozen 2026-12-06 after 07:36 ET, before any forward session
+
+The paper log script is not built yet. It will be built from stored rows (the live detector's pull fires and the break
+trades' paper book are both kept), so the start date below holds whenever it is built. Until it exists nothing reads
+these outcomes.
+
+- **Sessions:** from 2026-12-07, NQ. **Pull fires:** the live detector's stored rows (`VACUUM_EXP_LONG` / `_SHORT` in
+  `active_setups`, real origins, by `fired_at`; a row inserted late is left out, hr-013). **Break trades:** the paper book
+  of `scripts/edge_plan/break_run_forward.py` (the judged record of row 328). **Rule:** R1 exactly as section 3.
+- **Measure:** one MNQ with the trade from the open of the R1 entry bar to the break trade's own exit, net of 1.0 point
+  (primary: it is what a Sim1 seat would hold); the 30-minute version beside it.
+- **One read** at 240 entries or 2028-06-30, whichever comes first. A harm check at 60 entries, for the user only (a mean
+  under -40 dollars an entry is flagged). Counts only until the read.
+- **PASS:** the mean is above zero with a one-sided session-block p under 0.05 and both halves are above zero.
+- **Power, said now:** at the size measured in section 4.3 (+46.84 an entry, spread 440) the read passes about 1 time in
+  2; a true zero passes 1 time in 20. About 180 entries a year, so the read comes in about 16 months.
+- **Next step:** PASS -> the seat rule of the roster design (section 5 there) applies. NOT PASSED -> off any trial seat,
+  parked with the autopsy of section 4.3.
