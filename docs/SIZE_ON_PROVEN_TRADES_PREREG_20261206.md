@@ -270,3 +270,31 @@ months, one MNQ, dollars at ADR20 910.4 after costs. Earnings are those of the w
   only money that is the trader's.
 
 Described, not installed. No rule on Sim1 or any account changes.
+
+## 14. Addendum 4, 2026-12-06 after 14:49: paying yourself from a 50K funded account, LucidFlex against LucidPro (written before its numbers)
+
+User, 2026-12-06, asked which Lucid plan: "50k". (Size only; Flex or Pro not said, so both are run.)
+
+**Rules used (Lucid help pages read 2026-12-06 by a web fetch; NOT confirmed by the user).** 50K funded account, both plans:
+maximum loss 2,000, end-of-day trailing from the best end-of-day balance; it locks at 50,100 once the end-of-day balance exceeds
+52,100. Trader keeps 90% of a payout; minimum request 500.
+- **LucidFlex:** 5 days of at least 150 each since the last payout, and a net gain since the last payout; at most "50% of Profit up
+  to $2,000" (the page does not define Profit: taken here as the balance above 50,000; the other reading, the gain since the last
+  payout, is shown as a second line); no buffer; requesting a payout sets the loss limit to 50,100; 5 payouts, then the account
+  "moves to live" (terms not stated: the run stops there).
+- **LucidPro:** at least 500 gained since the last payout; the largest day at most 40% of that gain; the balance must stay at or
+  above 52,100 after the payout; at most 2,000 on the first payout and 2,500 after; no payout count stated.
+- Not known: the evaluation price, any activation fee, processing delays, what "live" pays. An optional daily loss limit is not used.
+
+**What is run (a description; one EXPLORE look, tests = 0; `scripts/edge_plan/funded_payouts.py`).** The strong open alone (the
+trade that fits a 2,000 limit, section 10), 1 and 2 MNQ, session dollars of the saved book 2016-11-18..2025-05-16 at ADR20 910.4,
+block bootstrap (20-session blocks, 4,000 paths, 2 years from the day the funded account starts). Strict account rule as in
+section 10: the account counts as lost when its room above the loss limit is smaller than the day's stop, or when an end-of-day
+balance is at or under the limit. Request rule: ask as soon as the plan allows it AND the balance after the payout keeps a chosen
+cushion above 50,100 (Flex 1,000 / 2,000 / 3,000; Pro 2,000, which the plan forces, / 3,000), taking the most the plan allows.
+Three worlds: the edge as on these years (in-sample, an upper guide), half of it, none.
+
+Reported for each: the chance of a first payout within 2 years and the typical months to it; dollars to the trader in the first
+12 and 24 months (the average over all accounts, lost ones included); the number of payouts; the share of accounts lost. The
+evaluation in front of it is on file (section 10: the strong open at 1 MNQ passes the 50K evaluation 56%, strict 42%).
+Nothing here is a rule to install; the choice of plan and of a request rule is the user's.
