@@ -150,6 +150,7 @@ row (ACTIVE or SHADOW twin), entry time and fill gap only.
   build of `learning_monitor.json`.
 - **Weekly review:** section 3b of `scripts/lib/sim1RosterReview.mjs`: two readings a session, every break has its row;
   FAIL flags `br_reader` / `br_unlinked`. Blind registry: `breakRun` and the four Sim1 types (and the strong open's two).
-- **Not done, the user's call:** the nightly line in `scripts/run_daily_calibration.sh` (a script cron runs), right after
+- **DONE 2026-12-06 (user: 'Yes on 1'):** the nightly line is in `scripts/run_daily_calibration.sh`, right after the strong open's log. Text as planned then:
+- (was: not done, the user's call) the nightly line in `scripts/run_daily_calibration.sh` (a script cron runs), right after
   the strong open's log: `scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore
   scripts/edge_plan/break_run_forward.py log`. Until then the log is run by hand in a session.

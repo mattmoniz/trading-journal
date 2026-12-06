@@ -174,6 +174,10 @@ timed_step daily bash scripts/lab/refresh_prices.sh
 # needs the stitched minutes refresh_prices.sh just rebuilt; each completed session from 2026-12-07 -> open_half_hour_forward (frozen at first insert),
 # BLIND counts -> public/forward_shadow_counts.json key openHalfHour. No order, no setup row. Non-fatal; the next night picks up any missed session.
 timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_forward.py log || echo "opening_half_hour_forward log FAILED (non-fatal)"
+# Break and run FORWARD paper log (register row 328, design docs/BREAK_RUN_SIM1_DESIGN_20261205.md, user 2026-12-06 'Yes on 1' = this nightly line): same stitched
+# minutes; each completed session from 2026-12-07 -> break_run_forward, BLIND counts -> public/forward_shadow_counts.json key breakRun. No order, no setup row. The ONE
+# read (60 paper trades or 2027-01-18) is a separate command and is never run from here. Non-fatal; the next night picks up any missed session.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/break_run_forward.py log || echo "break_run_forward log FAILED (non-fatal)"
 # The 10:00 push health count (register row 309, user 2026-12-05 'Yes on both'): on each forward event day of the paper log, did the first second after 10:00:00 go the
 # opening's way (raw trades written by msm-nightly at 17:15)? -> open_half_hour_push + counts key openHalfHourPush. Reads only decision columns. Non-fatal; a day without a
 # trade file is retried the next night.
