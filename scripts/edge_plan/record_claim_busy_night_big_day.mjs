@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-05: register row 324 (docs/BUSY_NIGHT_BIG_DAY_PREREG_20261205.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-05', slug: 'busy_night_big_day_20261205', sourceFile: 'scripts/edge_plan/busy_night_big_day.py',
+  claimText: 'REGISTERED, NOT RUN (register row 324). Reading known at 09:30: the night volume (18:00-09:29) ranked against the prior 60 sessions; BUSY = 2/3 or higher, QUIET = 1/3 or lower (fixed in advance). NQ 2016-09-09..2025-05-16, ES second market. T1 (size): cash session range / ADR20, BUSY minus QUIET, two-sided 0.05. T2, T3 (use): dollars a trade of the cash-hours with-the-break quarter-stop trade of row 322 (overnight range broken; IB broken; on-grid fills), BUSY minus QUIET, two-sided, Holm over two at 0.10. Described: share of big days by group and inside thirds of the prior day size, the night range as the reading, direction carry from the night into the cash session.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/busy_night_big_day.py describe (counts only), audit, commit section 9, then screen (logs its look first), then recount.' });
+console.log('claim recorded'); process.exit(0);
