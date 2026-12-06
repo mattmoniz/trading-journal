@@ -86,3 +86,13 @@ Stated for the record: two leads found on this window for the break trade failed
 
 ## 8. Amendment log
 
+- 2026-12-06 14:37, before the run. Self-test 9 of 9 on made-up bars: the pick by hand (nearest beyond the target, the 3 x cap, a
+  level at the target itself is not used, the short mirror), a hand walk of the three arms, harsher fills, a driftless tick walk on
+  which the level target is no better than the control (-2.2, standard error 2.2), and a built-in wall at the level, which is found
+  (+55.6, p 0.0001; price went on past the level 6% of the time against 80% at control distances). Counts-only step (`probe`, no
+  outcome walked): strong open 530 of 926 trades have a recognized level in reach (57%; halves 60% / 55%), the level at a median
+  1.39 x the target's distance (quartiles 1.15 / 1.89); break and run 2,016 of 4,007 (50%; 51% / 50%), median 1.33 (1.14 / 1.68).
+  Every level type is chosen (prior-week levels most often on break and run). Power, a rough figure before any outcome: with a
+  per-trade spread of the difference near 250 dollars, the standard error is about 6 dollars an affected trade on break and run
+  and about 11 on the strong open, so the test finds about 15 and 27 dollars an affected trade 4 times in 5. Odds of section 6
+  unchanged.
