@@ -87,3 +87,44 @@ there, and ES showed nothing on the same days.
   one-sided test alone finds the gain as seen 89% of the time and half of it 41% (section 6 unchanged). Reward per unit of swing on
   this script's calendar (every session in the bars) reads 1.02 / 1.26 against row 349's 1.04 / 1.28 (that run's calendar was the
   sessions with a trade in either book): a description, not a counted figure.
+
+## 10. Result (look 994, 2026-12-06 13:36 ET; `scratch/edge_plan/target_ratio_vault/vault_result.json`, `vault_run.log`, `vault_sweep_NQ.parquet`)
+
+By the frozen rule: **NOT SUPPORTED.** On 2010-03-11..2016-09-08 the wider target added nothing.
+
+NQ, 2,987 trades (the rebuilt book equals the saved one trade for trade; the walker at 1 x D equals it on 100%). Dollars on one MNQ
+at ADR20 910.4; book figures are the average over all trades, winners and losers together, after costs.
+
+| | 2010-2016 (this look) | 2016-2025 (row 349) |
+|---|---|---|
+| **Target 1.5 x D minus 1 x D, a trade (counted)** | **-0.98** (90% -7.3 to +5.1), p 0.62 | +9.95 (+5.1 to +14.9), p 0.0004 |
+| Halves | +3.6 / -5.3 | +8.2 / +11.6 |
+| Years above zero | 3 of 7 | 7 of 10 |
+| Book at 1 x D (as traded) | +20.03 (+5 to +35) | +24.66 |
+| Book at 1.5 x D | +19.05 (+2 to +36) | +34.60 |
+| Ends at 1 x D: target / stop / time | 16% / 71% / 13% | 15% / 70% / 14% |
+| Ends at 1.5 x D | 7% / 73% / 20% | 8% / 72% / 21% |
+| Reward per unit of swing, 1 x D -> 1.5 x D | 0.86 -> 0.72 | 1.02 -> 1.26 |
+| Deepest drawdown, 1 x D -> 1.5 x D | 16,618 -> 16,857 | 9,784 -> 11,405 |
+
+- By year: 2010 -7.0, 2011 +4.7, 2012 +18.0, 2013 -4.1, 2014 -6.9, 2015 +6.4, 2016 (to September) -27.8. Without the 20 largest
+  differences -5.64. Harsher fills -0.58 (p 0.57).
+- What happened to the trades that reached the old target (473): at 1.5 x D 214 went on to the wider target (45%), 65 fell all the
+  way back to the stop (14%), 194 ran to the close (41%): -6.2 dollars an extended trade, against +64.8 on 2016-2025. The mix of
+  endings is about the same on both windows; what differs is how far the trades that did not make it gave back.
+- The break trade itself, at its current target, held again as on file: +20.03 a trade on these years (row 325).
+- Power: the standard error was 3.78 (3.48 expected); this look could find a gain of about 10.6 dollars 4 times in 5. The band
+  excludes the +9.95 seen on the later years at the 90% level on one side (upper end +5.1). So the two windows disagree, and the
+  later one is the window the trade was chosen on and where 26 cells were counted.
+- Audit: 5,974 of 5,974 trade-by-target results equal a plain recount written from section 2; the same code reproduced row 349's
+  figures on 2016-2025 (10 of 10) before the look.
+
+Reading. Three reads now: NQ 2016-2025 yes; ES 2016-2025 no (+0.15); NQ 2010-2016 no (-0.98). Pooled over both NQ windows the
+arithmetic is about +5 a trade, all of it from the later years. Whether NQ changed after 2016 in a way that rewards a wider target,
+or the later years' gain was partly luck of the window, cannot be told from history that has all been read now.
+
+Next (section 7, NOT SUPPORTED): parked (co-025), one powered null. **The current target (1 x D) stays; Sim1 is unchanged.** Row
+348's fast-only extender was never read on these years; with "every touch" at -6.2 an extended trade here it is parked with it, not
+retired. No second look at 2010-2016, no other ratio on either window. The only data that could reopen it is forward: a hidden
+1.5 x D column on the break trade's paper log, on the user's word only (it would change a script the nightly job runs, and at
+about one target touch a week it needs well over a year).
