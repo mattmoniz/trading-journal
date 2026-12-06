@@ -75,3 +75,84 @@ forward data reads one frozen choice.
 - 2026-12-06, before the run (`probe`: m = 1 only). Self-test 12 of 12 on made-up bars (each fill rule by hand, the short mirror, a
   rewrite that agrees on 2,400 made-up trades, and a driftless walk that earns nothing at ratios 0.5, 1, 2 and no target). At m = 1
   the walker equals the saved break book on 4,007 of 4,007 trades and the saved strong-open book on 926 of 926.
+
+## 10. Result (look 992, 2026-12-06 after 12:54 ET; after-the-run checks look 993; `scratch/edge_plan/target_ratio_sweep/result.json`, `run.log`, `sweep_*.parquet`)
+
+By the frozen rule: **break and run, every ratio above the current one BEATS it** (1.25, 1.5, 2, 2.5, 3; no target is a LEAN at Holm
+0.074); the two smaller targets are worse. **Strong open: no cell beats** (1.5 and 3 are LEANS). By the section 6 guard the ratio
+carried forward stays **1.5**. All of this is on the years both trades were chosen on: a lead that met its bar, not a confirmed change.
+
+Dollars a trade on one MNQ at ADR20 910.4: the average over ALL trades, winners and losers together, after costs.
+
+**Break and run (4,007 trades; stop a quarter of D, so risk to reward is 1 to 4m)**
+
+| Target (x D) | $ a trade (90% band) | Halves | 2023-25 | Ends: target / stop / time | Without best 20 | Reward per swing | Deepest drawdown | Against the trade as it is (paired) | p / Holm | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0.5 | +18.69 (+9 to +29) | +14 / +23 | +15 | 34% / 62% / 4% | +12.1 | 1.05 | 8,093 | -5.97 (-13.5 to +1.7) | 0.94 / 1 | NOT SHOWN |
+| 0.75 | +18.60 (+7 to +31) | +20 / +17 | +14 | 22% / 68% / 9% | +9.7 | 0.87 | 11,895 | -6.05 (-10.5 to -1.4) | 1.00 / 1 | NOT SHOWN |
+| **1 (now)** | +24.66 (+11 to +38) | +29 / +21 | +17 | 15% / 70% / 14% | +14.5 | 1.04 | 9,784 | | | |
+| 1.25 | +32.58 (+18 to +48) | +37 / +29 | +25 | 11% / 71% / 17% | +20.8 | 1.26 | 9,807 | +7.93 (+4.5 to +11.4); halves +7.9 / +8.0; 2023-25 +8.4 | <0.001 / 0.003 | BEATS |
+| 1.5 | +34.60 (+19 to +50) | +37 / +32 | +28 | 8% / 72% / 21% | +21.7 | 1.28 | 11,405 | +9.95 (+5.1 to +14.9); halves +8.2 / +11.6; 2023-25 +11.7 | <0.001 / 0.010 | BEATS |
+| 2 | +38.16 (+22 to +55) | +38 / +38 | +32 | 4% / 72% / 24% | +23.5 | 1.34 | 10,203 | +13.50 (+7.4 to +19.8); halves +9.4 / +17.3; 2023-25 +15.3 | <0.001 / 0.005 | BEATS |
+| 2.5 | +37.99 (+22 to +55) | +38 / +38 | +32 | 2% / 72% / 26% | +22.8 | 1.31 | 11,342 | +13.34 (+6.8 to +20.3); halves +9.3 / +17.1; 2023-25 +15.7 | 0.001 / 0.014 | BEATS |
+| 3 | +37.15 (+21 to +54) | +37 / +37 | +33 | 1% / 72% / 27% | +21.9 | 1.28 | 11,334 | +12.49 (+5.8 to +19.5); halves +8.0 / +16.7; 2023-25 +16.2 | 0.002 / 0.046 | BEATS |
+| No target | +36.85 (+20 to +54) | +37 / +36 | +33 | 0% / 72% / 28% | +19.4 | 1.25 | 11,334 | +12.19 (+5.1 to +19.7); halves +8.4 / +15.7; 2023-25 +16.2 | 0.004 / 0.074 | LEAN |
+
+- The curve rises to about 2 and is flat from there (+38.2 / +38.0 / +37.2 / +36.9): a plateau, not a spike. The gain comes from the
+  614 trades that got past the old target; the best 5 of them are 17% of the gain at 2x; by year the gain at 2x is above zero in 8 of
+  10 (2020 -8, 2025 -17 on a part year), at 1.5x in 7 of 10. Win rate falls from 28% to 26%; the stop is hit as often as before.
+- Fast-only extender (row 348's rule; dollars an extended trade, 281 fast touches): 1.25 +66.3; 1.5 +82.5 (row 348); 2 +115.3
+  (p 0.005, Holm 0.093); 2.5 +102.3; 3 +96.2; no cap +101.8. All LEANS, none passes Holm; 2.5, 3 and no cap are below zero without
+  their best 20 legs. Over the whole book fast-only gives +29.3 to +32.7 a trade: less than moving every trade's target (+32.6 to
+  +38.2). Speed to the target is not what earns it; the wider target is.
+
+**Strong open (926 trades; stop 0.25 ADR20, so risk to reward is 1 to m)**
+
+| Target (x 0.25 ADR20) | $ a trade (90% band) | Halves | 2023-25 | Ends: target / stop / time | Without best 20 | Reward per swing | Against the trade as it is (paired) | p / Holm | Verdict |
+|---|---|---|---|---|---|---|---|---|---|
+| 0.5 | +32.95 (+17 to +49) | +22 / +43 | +30 | 68% / 24% / 8% | +28.7 | 1.17 | -15.35 (-29.0 to -1.4) | 0.97 / 1 | NOT SHOWN |
+| 0.75 | +47.06 (+28 to +66) | +40 / +53 | +48 | 54% / 29% / 17% | +40.6 | 1.39 | -1.24 (-11.0 to +8.6) | 0.59 / 1 | NOT SHOWN |
+| **1 (now)** | +48.30 (+27 to +69) | +36 / +59 | +55 | 40% / 32% / 28% | +39.4 | 1.27 | | | |
+| 1.25 | +55.30 (+32 to +78) | +37 / +72 | +64 | 31% / 33% / 36% | +44.0 | 1.34 | +7.00 (-1.0 to +14.8) | 0.072 / 0.72 | NOT SHOWN |
+| 1.5 | +60.34 (+36 to +85) | +48 / +72 | +77 | 24% / 33% / 43% | +46.6 | 1.38 | +12.04 (+1.3 to +22.8); halves +11.1 / +12.9 | 0.034 / 0.52 | LEAN |
+| 2 | +62.32 (+36 to +88) | +45 / +78 | +74 | 13% / 34% / 52% | +43.6 | 1.33 | +14.03 (-0.2 to +28.2) | 0.054 / 0.68 | NOT SHOWN |
+| 2.5 | +63.88 (+37 to +91) | +44 / +82 | +74 | 7% / 35% / 58% | +40.2 | 1.32 | +15.58 (-0.3 to +31.3) | 0.052 / 0.68 | NOT SHOWN |
+| 3 | +66.30 (+39 to +94) | +51 / +81 | +71 | 4% / 35% / 61% | +37.7 | 1.33 | +18.01 (+1.5 to +34.6); halves +14.2 / +21.5 | 0.036 / 0.52 | LEAN |
+| No target | +64.34 (+36 to +93) | +41 / +86 | +74 | 0% / 35% / 65% | +27.7 | 1.27 | +16.04 (-1.2 to +33.9) | 0.065 / 0.72 | NOT SHOWN |
+
+- Half the target is clearly worse (-15). Above the current target the average creeps up, the reward per swing does not (1.27 to
+  1.38 and back to 1.27), and by 2x most trades simply run to the 11:59 exit. The fast-only extender is NOT SHOWN at every ratio
+  (+1 to +40 an extended trade; 2023-25 below zero at 2.5, 3 and no cap).
+
+**The section 6 guard (look 993).** Break and run, paired against 1.5: 2x +3.55 a trade (90% +0.2 to +6.9; p 0.040), first half
++1.22 (p 0.35), second half +5.71 (p 0.015); 2.5x +3.39 (p 0.087); 3x +2.54; no target +2.24; 1.25 -2.02. No ratio beats 1.5 with
+p < 0.05 in both halves, so **1.5 stays the ratio carried forward** (2x is the best cell by eye, and that is not a reason). On the
+strong open nothing is told apart from 1.5 (p 0.22 to 0.88).
+
+**Audit.** 36,063 of 36,063 break results and 8,334 of 8,334 strong-open results equal a plain recount written from this document;
+m = 1 equals each saved book on 100%. Harsher fills (a target counts only when traded one tick through): 1.5x +10.19 against the
+trade as it is (p 0.001), 2x +13.57.
+
+**ES, same years (unplanned cross-check, look 993, described only).** The break book rebuilt on ES with the house function (3,972
+trades; m = 1 equals it on 100%): wider targets add NOTHING there. Against the trade as it is: 1.25x +0.28 (p 0.45), 1.5x +0.15
+(p 0.48), 2x +1.45 (p 0.36), 3x 0.00. The same days, the same rule, the sister market, and the gain is absent. So the wider target
+is, so far, an NQ result on 2016-2025 and not a general property of the break trade.
+
+**Against section 7.** Smaller targets earn less on break and run: held. "2x is not better than 1.5x by more than noise": held by
+the guard (borderline: raw p 0.040, one half only). "No target has the highest average and the worst concentration": wrong on the
+average (2x is highest), right on concentration. Strong open flat, no cell beats: held.
+
+**Process note.** The checks in look 993 (pairs against 1.5, harsher fills, ES) were printed at 13:01 before their ledger look was
+written (hr-023 miss); the look was logged at 13:05 with that said in its notes.
+
+Limits. One window, the one the break trade was chosen on; 26 counted cells plus 16 described ones; the ES cross-check does not
+agree; deeper dips at 1.5x (deepest drawdown 11,405 against 9,784) matter inside a small loss limit, and a wider target means about
+half as many target hits (15% -> 8%) and more trades carried to the close.
+
+Next (section 8, "a plateau beats the current target"): put to the user.
+1. ONE look at 2010-2016 for break and run with the target at 1.5 x D on every trade (their explicit go). About 2,950 trades there:
+   if the true gain is the +9.95 seen it is confirmed about 9 times in 10; if half of it, about 4 in 10. With the ES null my odds
+   that it holds: about even.
+2. Or a hidden second column on the paper log (about 9 target touches by 2027-01-18: far too few).
+3. Sim1's target is unchanged until one of those holds and the user says go. Strong open: no change; its 1.5 lean is recorded.
+No further ratio, pace cut or fill variant is read on 2016-2025.
