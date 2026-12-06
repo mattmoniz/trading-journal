@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-408 documents · 947 looks since 2026-10-25 · 1829 claims since 2026-10-25
+408 documents · 948 looks since 2026-10-25 · 1830 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2184,7 +2184,7 @@ The signal bench, batch 5: the ticks inside the break bar (register row 335)
 
 ## SIZE_ON_PROVEN_TRADES_PREREG_20261206
 More size on the two proven trades: plan written before any new number (register row 347)
-- Looks (5): #990 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #995 size_on_proven_20261206 (EXPLORE, 1 tests, 2026-12-06); #997 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #1001 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #1003 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06)
+- Looks (6): #990 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #995 size_on_proven_20261206 (EXPLORE, 1 tests, 2026-12-06); #997 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #1001 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #1003 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06); #1007 size_on_proven_20261206 (EXPLORE, 0 tests, 2026-12-06)
 - Claims: none recorded against this doc
 
 ## TARGET_EXTENDER_PREREG_20261206

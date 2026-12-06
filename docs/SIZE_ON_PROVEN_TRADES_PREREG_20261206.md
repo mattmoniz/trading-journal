@@ -410,3 +410,57 @@ installed and Sim1 is unchanged.
 plain per-path loop on 300 made-up paths x 18 rules (0 mismatches), a planted edge pays more and buys fewer evaluations than
 none, and the tie price by hand. One hand case of mine was wrong and was corrected before any real number: with 2,000 kept, the
 first LucidFlex payout comes on day 6 (630 dollars), not day 5. No real session has been read by this script yet.
+
+**Result of section 15 (look 1007, 2026-12-06 16:00; `scratch/edge_plan/size_on_proven/prop_program.json`, `prop_program.log`).**
+By the frozen reading rule: **break and run alone = PAYS MORE, BUYS MORE (the price decides); both trades = PAYS MORE, BUYS MORE;
+the strong open in the evaluation and both once funded = THE STRONG OPEN STAYS BEST.** No arm clears both bars.
+
+One MNQ each, three years of the program, 4,000 paths; the strict account rule (plain in brackets); dollars to the trader after
+the 90% split, before any evaluation price; each cell on the payout rule that paid most for that arm and size in that world.
+
+| Arm, plan | Paid in 3 years | Evaluations bought | Paid per evaluation | Paid in year 1 | 2023-25 sessions: paid / bought | Half the edge | No edge |
+|---|---|---|---|---|---|---|---|
+| Strong open, 50K | 7,249 (8,744) | 7.2 (4.2) | 1,006 | 1,130 | 9,046 / 7.4 | 3,105 / 10.3 | 1,242 / 14.4 |
+| Strong open, 100K | 5,293 (6,191) | 3.6 (2.6) | 1,486 | 419 | 6,706 / 3.3 | | |
+| Strong open, 150K | 3,943 (4,106) | 1.7 (1.5) | 2,372 | 42 | 5,505 / 1.8 | 973 / 2.4 | 117 / 3.4 |
+| Break and run, 50K | 12,730 (16,239) | 43.7 (30.3) | 291 | 3,894 | 9,073 / 48.7 | 8,730 / 50.1 | 5,866 / 56.9 |
+| Break and run, 100K | 8,158 (9,994) | 20.4 (16.1) | 400 | 2,284 | 6,064 / 23.8 | | |
+| Break and run, 150K | 7,782 (8,650) | 6.5 (5.2) | 1,202 | 1,181 | 5,481 / 8.4 | 3,367 / 11.6 | 1,417 / 14.1 |
+| Both, 50K | 13,262 (22,468) | 74.4 (34.8) | 178 | 4,171 | 11,348 / 78.9 | 8,762 / 85.3 | 5,345 / 98.3 |
+| Both, 100K | 9,968 (13,316) | 20.5 (8.3) | 487 | 2,041 | 9,755 / 36.4 | | |
+| Both, 150K | 11,588 (13,753) | 7.9 (4.6) | 1,476 | 1,960 | 9,798 / 10.1 | 4,453 / 16.7 | 1,609 / 21.1 |
+| Strong open, then both once funded, 150K | 4,549 (5,702) | 2.3 (2.0) | 1,947 | 240 | 4,643 / 2.6 | 1,210 / 3.0 | 249 / 3.7 |
+
+- **The user's point holds in total dollars.** With the firm carrying the loss past the limit, an arm with the break trade pays
+  more over three years than the strong open alone on every plan size: on the 150K plan both trades pay 11,588 against 3,943 (on
+  2023-25 sessions 9,798 against 5,505). My "only the strong open fits" rested on pass odds and left the money out.
+- **The price is accounts burned.** Both on a 150K buy 7.9 evaluations in three years against 1.7 (10.1 against 1.8 on 2023-25).
+  Both on the 150K net more than the strong open on the 150K while an evaluation costs under 1,235 dollars (under 519 on 2023-25).
+  Break and run alone on the 150K: under 798 on all years; on 2023-25 it nets less at any price.
+- **On the 50K the break trade is churn.** 44 evaluations in three years alone, 74 with the strong open (one every two to four
+  weeks), 291 and 178 dollars paid per evaluation bought. It nets more than the strong open there only while an evaluation costs
+  under 150 dollars (both: under 90; on 2023-25 under 1 and under 32).
+- **A large part of the big-swing money is not edge.** With no edge at all the break trade on a 50K still pays 5,866 in three
+  years while buying 57 evaluations (103 an evaluation); on a 150K about 100 an evaluation; the strong open with no edge 86 (50K)
+  and 34 (150K). A program is worth running only where it pays well above those figures at the real price.
+- **If the edge is half:** both on a 150K pay 4,453 for 16.7 evaluations (266 each), the strong open on a 50K 3,105 for 10.3
+  (300 each), on a 150K 973 for 2.4 (406 each). At half the edge every program is near break-even or worse at ordinary prices.
+- **Passing with the strong open and adding the break trade once funded** is worse than either pure plan on 50K and 100K and
+  about level on the 150K: the funded account starts with the same limit as the evaluation, so the break trade gets no extra room.
+- **Speed.** The strong open on a 150K pays 42 dollars in year one (the evaluation takes about 15 months); both on a 150K 1,960.
+- **Against what I expected:** per evaluation the strong open pays most on every size (held); an arm with the break trade pays
+  the most total dollars on the 150K (held; it buys four to five times as many evaluations, I had said two to three); the break
+  trade's figures fall most on 2023-25 (held: 7,782 to 5,481 while the strong open's rise); LucidFlex paid the break trade most on
+  the 50K and 100K, LucidPro on the 150K.
+- **Audit.** A plain per-path loop written from this section equals the run on 10,800 of 10,800 path-by-rule results; the funded
+  stage equals `funded_payouts.run` on 144,000 of 144,000; the first evaluation equals `run_path` on 5,400 of 5,400; first
+  evaluations passed (strict) 40% / 46% / 69% for the strong open against section 10's 42% / 49% / 70%. Self-test 9 of 9.
+
+Limits. In-sample earnings. Help-page rules, unconfirmed by the user. Prices unknown, so no net figure can be given. Not modelled:
+LucidPro's daily loss limit and LucidFlex's consistency rule in the evaluation, any activation fee or delay, any cap on how often
+an evaluation may be bought, and what "live" pays after LucidFlex's fifth payout. The loss limit is read at the end of the day;
+the strict rule (no day started with less room than the day's median stop) stands in for dips inside the day. Described, not
+installed; Sim1 unchanged.
+
+Next (section 15's tree): price-dependent. The user is asked the evaluation prices (50K, 150K), any activation fee, and how often
+an evaluation may be bought; with those the net figures follow from the table without a new look.
