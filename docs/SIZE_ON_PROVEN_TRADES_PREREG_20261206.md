@@ -498,3 +498,9 @@ advantage over the strong open shrinks or reverses on the 50K (about 3 in 5); on
 
 **Limits known in advance.** In-sample earnings; help-page rules, unconfirmed; the choices above; no prices; the on-demand
 intraday payouts and the scaling daily loss limit are not modelled. Described, not installed; Sim1 unchanged.
+
+**Amendment to section 16, 2026-12-06, before the run.** Self-test 7 of 7 on made-up numbers: four hand cases of the account
+(six payouts then live; the 20% rule holding a payout back; loss and re-buy; the strict rule), a 150K hand case, the fast version
+against a plain per-path loop on 300 made-up paths x 18 rules (0 mismatches), and a planted edge. One hand case of mine was wrong
+and corrected before any real number: in 40 days of +455 a 150K account is paid three times (days 20, 30, 40), not twice. No
+real session has been read by these stages yet.

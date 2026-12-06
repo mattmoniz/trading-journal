@@ -234,6 +234,118 @@ def selftest():
     print(f'self-test {sum(bool(g) for _, g in ok)} of {len(ok)}', flush=True)
 
 
+# ------------------------------------------------------------------ LucidDirect (section 16): straight to funded, no evaluation; help pages read 2026-12-06, unconfirmed by the user
+DIRECT = {'50K': dict(start=50_000.0, limit=2_000.0, trail_end=52_100.0, goal1=3_000.0, goal2=2_500.0, cap1=2_000.0, cap2=2_500.0),
+          '100K': dict(start=100_000.0, limit=3_500.0, trail_end=103_600.0, goal1=6_000.0, goal2=3_500.0, cap1=2_500.0, cap2=3_000.0),
+          '150K': dict(start=150_000.0, limit=5_000.0, trail_end=155_100.0, goal1=9_000.0, goal2=4_500.0, cap1=3_000.0, cap2=3_500.0)}
+D_CONS, D_MAX, D_MULTS, D_ARMS = 0.20, 6, (0.5, 1.0, 1.5), ('strong open', 'break and run', 'both')
+
+
+def direct(X, stop, size, mult, strict):
+    """X: paths x sessions of dollars. A LucidDirect account from day one; a new one the session after it is lost or after its sixth payout."""
+    P = DIRECT[size]; start, limit = P['start'], P['limit']; lock_at, cushion = start + 100.0, mult * limit; n, T = X.shape; no = np.zeros(n, bool)
+    bal = np.full(n, start); best = bal.copy(); floor = np.full(n, start - limit); locked = np.zeros(n, bool); cyc = np.zeros(n); big = np.zeros(n); npay = np.zeros(n, int)
+    tot = np.zeros(n); paid_1y = np.zeros(n); bought = np.ones(n, int); lost = np.zeros(n, int); live = np.zeros(n, int); pays = np.zeros(n, int); f_pay = np.full(n, -1); f_lost = np.full(n, -1)
+    for t in range(T):
+        dead = (bal - floor < stop) if strict else no
+        on = ~dead; x = np.where(on, X[:, t], 0.0); bal = bal + x; d2 = on & (bal <= floor); on = on & ~d2; gone = dead | d2
+        best = np.where(on, np.maximum(best, bal), best); locked = locked | (on & (best > P['trail_end'])); floor = np.where(locked, lock_at, best - limit)
+        cyc = cyc + x; big = np.maximum(big, x); amt = np.minimum(np.where(npay < 3, P['cap1'], P['cap2']), bal - lock_at - cushion)
+        ok = on & (cyc >= np.where(npay == 0, P['goal1'], P['goal2'])) & (big <= D_CONS * cyc) & (amt >= FP.MIN_PAY)
+        a = np.where(ok, amt, 0.0); bal = bal - a; tot = tot + FP.SPLIT * a; npay = npay + ok; pays = pays + ok; cyc[ok] = 0; big[ok] = 0; moved = ok & (npay >= D_MAX)
+        f_pay[ok & (f_pay < 0)] = t; f_lost[gone & (f_lost < 0)] = t; lost = lost + gone; live = live + moved; new = gone | moved
+        bought = bought + (new & (t < T - 1)); bal = np.where(new, start, bal); best = np.where(new, start, best); floor = np.where(new, start - limit, floor); locked = locked & ~new
+        cyc[new] = 0; big[new] = 0; npay[new] = 0
+        if t == 251:
+            paid_1y = tot.copy()
+    return dict(paid_1y=paid_1y, paid_end=tot, evals=bought, passes=np.zeros(n, int), lostf=lost, live=live, pays=pays, first_out=np.zeros(n, int), f_pay=f_pay, f_lost=f_lost)
+
+
+def direct_plain(x, stop, size, mult, strict):
+    """ONE path, written from section 16's words (not from direct). Returns (dollars to the trader, accounts bought, accounts lost, payouts)."""
+    P = DIRECT[size]; start, limit = P['start'], P['limit']; T = len(x); paid = 0.0; bought = 1; lost = 0; pays = 0; bal = best = start; floor = start - limit; locked = False; cyc = 0.0; big = 0.0; npay = 0
+    for t in range(T):
+        ended = False
+        if strict and bal - floor < stop:
+            ended = True; lost += 1
+        else:
+            bal += x[t]
+            if bal <= floor:
+                ended = True; lost += 1
+            else:
+                best = max(best, bal); locked = locked or best > P['trail_end']; floor = start + 100.0 if locked else best - limit; cyc += x[t]; big = max(big, x[t])
+                amt = min(P['cap1'] if npay < 3 else P['cap2'], bal - (start + 100.0) - mult * limit)
+                if cyc >= (P['goal1'] if npay == 0 else P['goal2']) and big <= 0.20 * cyc and amt >= 500.0:
+                    bal -= amt; paid += 0.9 * amt; npay += 1; pays += 1; cyc = 0.0; big = 0.0; ended = npay >= 6
+        if ended:
+            bal = best = start; floor = start - limit; locked = False; cyc = 0.0; big = 0.0; npay = 0; bought += int(t < T - 1)
+    return paid, bought, lost, pays
+
+
+def direct_setup():
+    os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, 'look_direct.txt')
+    if not os.path.exists(mk) or open(mk).read().strip() in ('', 'None'):
+        open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow=f'{SP.LO}..{SP.HI} NQ, session dollars of the saved strong-open and break books (bootstrap)', kind='EXPLORE', tests=0,
+                                                 label='row 347 addendum 6: the prop program on LucidDirect, straight to funded (planning arithmetic)', script=SCRIPT, prereg=PREREG, claimSlug=FAMILY,
+                                                 ref=f'{FAMILY}_direct', notes='3 arms x 3 sizes x 3 cushions x 4 worlds; help-page rules, unconfirmed by the user; no significance claimed'))) + '\n')
+    print('look', open(mk).read().strip(), flush=True); return SP.days()
+
+
+def run_direct():
+    (D, info), res = direct_setup(), {}
+    for world, which, cut in WORLDS:
+        so, br = world_xy(D, info, which, cut); ix = draw(len(so), np.random.default_rng(SEED + (1 if which == 'late' else 0)))
+        for arm in D_ARMS:
+            _, X, _, stop = arm_x(so, br, ix, info, arm)
+            for size in SIZES:
+                for mult in D_MULTS:
+                    for strict in (False, True):
+                        res[key(world, arm, size, mult, strict)] = summ(direct(X, stop, size, mult, strict))
+                bm = max(D_MULTS, key=lambda m: res[key(world, arm, size, m, True)]['paid_3y']); a, b = res[key(world, arm, size, bm, True)], res[key(world, arm, size, bm, False)]
+                print(f"{world} | {arm} | {size} | keep {bm}x: 3y {a['paid_3y']:,.0f} (plain {b['paid_3y']:,.0f}), median {a['paid_3y_median']:,.0f}, any {100 * a['paid_any']:.0f}%, year 1 {a['paid_1y']:,.0f} | "
+                      f"accounts {a['evals']:.1f} ({b['evals']:.1f}), lost {a['funded_lost']:.1f}, live {a['live']:.2f}, payouts {a['payouts']:.1f} | per account {a['per_eval']:,.0f} ({b['per_eval']:,.0f})", flush=True)
+    json.dump(res, open(os.path.join(OUT, 'prop_direct.json'), 'w'), indent=1, default=float)
+
+
+def direct_audit(n_plain=150):
+    D, info = direct_setup(); so, br = world_xy(D, info, 'all', 0.0); ix = draw(len(so), np.random.default_rng(SEED))[:n_plain]; bad = tot = 0
+    for arm in D_ARMS:
+        _, X, _, stop = arm_x(so, br, ix, info, arm)
+        for size in SIZES:
+            for mult in D_MULTS:
+                for strict in (False, True):
+                    r = direct(X, stop, size, mult, strict)
+                    for i in range(n_plain):
+                        p = direct_plain(X[i], stop, size, mult, strict); tot += 1; bad += not (abs(p[0] - r['paid_end'][i]) < 1e-6 and p[1] == r['evals'][i] and p[2] == r['lostf'][i] and p[3] == r['pays'][i])
+    print(f'LucidDirect, plain per-path loop: {tot - bad} of {tot} path-by-rule results equal', flush=True)
+
+
+def direct_selftest():
+    ok = []; one = lambda v, T: np.full((1, T), float(v))  # noqa: E731
+    r = direct(one(455, 40), 457.0, '50K', 1.0, False)
+    ok.append(('+455 a day, 50K, keep 2,000: first payout day 7 (1,085), then 2,000, 2,000, 2,500 x 3; live after the sixth; 11,326.50 to the trader; a second account bought',
+               r['f_pay'][0] == 6 and r['pays'][0] == 6 and r['live'][0] == 1 and r['evals'][0] == 2 and abs(r['paid_end'][0] - 0.9 * 12585.0) < 1e-9))
+    x = np.array([[2000.0] + [455.0] * 30]); r = direct(x, 457.0, '50K', 1.0, False)
+    ok.append(('the 20% rule: one 2,000 day holds the first payout until the cycle has made 10,000 (day 19), not 3,000 (day 4)', r['f_pay'][0] == 18))
+    r = direct(one(-500, 12), 457.0, '50K', 1.0, False); ok.append(('-500 a day, plain: an account is lost every 4 days; 3 bought in 12 days', r['evals'][0] == 3 and r['lostf'][0] == 3 and r['paid_end'][0] == 0))
+    r = direct(one(-457, 6), 457.0, '50K', 1.0, True); ok.append(('-457 a day, strict: lost at the start of day 5 with 172 of room', r['f_lost'][0] == 4 and r['evals'][0] == 2))
+    r = direct(one(455, 40), 457.0, '150K', 1.0, False); ok.append(('150K: the first payout waits for 9,000 (day 20: 9,100 made, 3,000 paid, the cap); later ones every 10 days (4,550 made): days 30 and 40',
+               r['f_pay'][0] == 19 and r['pays'][0] == 3 and abs(r['paid_end'][0] - 0.9 * 9000.0) < 1e-9))
+    rg = np.random.default_rng(6); X = rg.normal(25.0, 400.0, (300, 500)); bad = 0
+    for size in SIZES:
+        for mult in D_MULTS:
+            for strict in (False, True):
+                r = direct(X, 457.0, size, mult, strict)
+                for i in range(300):
+                    p = direct_plain(X[i], 457.0, size, mult, strict); bad += not (abs(p[0] - r['paid_end'][i]) < 1e-6 and p[1] == r['evals'][i] and p[2] == r['lostf'][i] and p[3] == r['pays'][i])
+    ok.append((f'made-up noise, 300 paths x 18 rules: the fast version equals the plain loop ({bad} mismatches)', bad == 0))
+    r1 = summ(direct(X + 60.0, 457.0, '50K', 1.0, True)); r0 = summ(direct(X - 25.0, 457.0, '50K', 1.0, True))
+    ok.append((f"a planted edge pays more and buys fewer accounts than none ({r1['paid_3y']:,.0f} / {r1['evals']:.1f} against {r0['paid_3y']:,.0f} / {r0['evals']:.1f})", r1['paid_3y'] > r0['paid_3y'] and r1['evals'] < r0['evals']))
+    for nme, good in ok:
+        print('PASS' if good else 'FAIL', nme)
+    print(f'self-test {sum(bool(g) for _, g in ok)} of {len(ok)}', flush=True)
+
+
 if __name__ == '__main__':
     stage = sys.argv[1] if len(sys.argv) > 1 else ''
-    {'selftest': selftest, 'run': run, 'audit': audit}.get(stage, lambda: print('stages: selftest | run | audit'))()
+    {'selftest': selftest, 'run': run, 'audit': audit, 'direct_selftest': direct_selftest, 'direct': run_direct, 'direct_audit': direct_audit}.get(stage, lambda: print('stages: selftest | run | audit | direct_selftest | direct | direct_audit'))()
