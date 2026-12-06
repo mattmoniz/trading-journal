@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-06: register row 345 (docs/BREAK_AFTER_DOWN_WEEK_PREREG_20261206.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-06', slug: 'break_after_down_week_20261206', sourceFile: 'scripts/edge_plan/break_after_down_week.py',
+  claimText: 'REGISTERED, NOT RUN (register row 345). Does the cash-hours break trade of row 325 earn more a trade after a down week (NQ prior calendar week closed lower) than after an up week: the signal bench own trade table, NQ + ES + RTY, 2016-10-07..2025-05-16, 11,592 trades, 186 down weeks and 264 up weeks, side and market taken out of the outcome, whole weeks resampled. This is input 80 tried on this trade history, so PASS needs p < 0.01, a difference above zero in both periods and a slid-calendar placebo under half; LEAN is p < 0.05 with both periods. Odds said before: pass about 1 in 8, lean about 1 in 4.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/break_after_down_week.py run (the look is logged first).' });
+console.log('claim recorded'); process.exit(0);

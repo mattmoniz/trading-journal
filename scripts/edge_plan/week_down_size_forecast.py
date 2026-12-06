@@ -31,7 +31,7 @@ def day_week():
     T['gap_adj'] = np.where(T.roll, 0.0, T.gap.fillna(0.0))
     wk, P = M.week_table(T)
     pn = P.net.reindex(wk.to_numpy()).to_numpy()
-    T['week'], T['down'] = wk.to_numpy(), np.where(pn < 0, 1.0, np.where(pn > 0, 0.0, np.nan))
+    T['week'], T['pnet'], T['down'] = wk.to_numpy(), pn, np.where(pn < 0, 1.0, np.where(pn > 0, 0.0, np.nan))
     return T
 
 
