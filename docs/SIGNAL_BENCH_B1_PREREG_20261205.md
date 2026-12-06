@@ -124,3 +124,65 @@ Retire rule: the bench is stopped as a method only on the user's word. A batch i
 - Markets agreeing (row 320) and crossing from one side of a range to the other (row 322) were not shown as trades of their own. Here they are
   inputs to a stack, which is a different use, and they get no verdict of their own.
 - A pass here is not a clean confirmation. That needs 2010-2016 (the user's go) or forward trades.
+
+## 8. Result, 2026-12-05 22:58 (looks 958 the run, 959 audit)
+
+All figures: rule-true break trades, NQ + ES + RTY, the 7,730 with a walk-forward forecast (2017-09 to 2025-05), dollars a trade on one MNQ at
+ADR20 910.4. No bar after 2025-05-16 and none of 2010-2016 was opened.
+
+### 8.1 The test: LEANS (not a pass)
+
+| | HIGH | LOW | Gap | 90% range | p |
+|---|---|---|---|---|---|
+| All 20 inputs | +27.00 (n 4,244) | +17.29 (n 3,486) | **+9.71** | -13.55 to +32.89 | 0.2919 |
+
+- By market: NQ +8.9, ES +7.8, RTY +11.8. Halves +14.0 / +4.8. 2023-25 +44.3. Ahead in 6 of 8 years (2018 +54, 2019 -24, 2020 +14, 2021 +3,
+  2022 -88, 2023 +98, 2024 +10, 2025 to May +43).
+- The fit chose the heaviest penalty on the list (10,000) in 7 of 8 blocks: it found almost nothing to hold on to. No weight is above 8 dollars
+  per standard deviation.
+- Placebo (outcomes shifted within each market, 20 runs): mean gap -0.9, spread 11.4, largest +23.7; 3 of 20 at or above the real gap.
+- Side balance: HIGH is 60% longs, LOW 52%. Longs are known to do better (row 329), so part of the gap is that. With side and market held equal
+  (the gap inside each market-and-side cell, weighted by size) the gap is **+7.0**; inside longs +2.5, inside shorts +13.2.
+
+### 8.2 The groups (described; two of the figures are not usable)
+
+| Group alone | Gap | p | Reading |
+|---|---|---|---|
+| Bigger-range location (2) | -3.5 | 0.59 | nothing: last week's and the 20-session range add nothing to yesterday's range |
+| Calendar (8) | +12.6 | 0.22 | not usable as printed: inside longs +35.5, inside shorts -20.3 |
+| Fed day (2) | +33.8 | 0.024 | **an artifact, not a Fed-day effect** (below) |
+| Sequence in the day (3) | +9.5 | 0.20 | inside longs +1.1, inside shorts +14.6 |
+| Other markets agree (1) | -12.4 | 0.87 | leans the WRONG way; ahead in 1 of 8 years |
+| Volatility (4) | +3.5 | 0.41 | nothing |
+
+**Audit of the Fed-day figure (look 959).** A group made of rare flags gives nearly every trade the same forecast, and the median split then falls
+back on the tiny differences left by the side-and-market adjustment. In the Fed-day-alone model every non-Fed long was HIGH and every non-Fed short
+was LOW (long share 98% against 5%). Its +33.8 is the long-against-short gap already known from row 329. Read directly: rule-true break trades on
+the 66 Fed days made -18.7 a trade (n 250; longs -35.2 on 162, shorts +11.7 on 88) against +24.0 on other days (n 7,480); gap -42.7, 90% range
+-91.5 to +7.0. Worse on Fed days if anything, and too few trades to say.
+
+**Method fix for the next batch:** the HIGH / LOW split is made inside each market-and-side cell, and rare flags are read directly, not through a
+median split.
+
+### 8.3 Other described figures
+
+- **With the picker's 31 inputs also taken out:** HIGH +35.03 (n 4,097) against LOW +8.62 (n 3,633), gap +26.41, 90% range +2.82 to +50.18,
+  p 0.0456; halves +28.5 / +24.2; 2023-25 +21.9; inside longs +25.9, inside shorts +23.1; NQ +24.8, ES +22.6, RTY +31.7; ahead in 4 of 8 years.
+  One of about ten side figures, so it carries no verdict. What it suggests: the new inputs may only show once the old ones are held equal, so the
+  next stack should be fitted with old and new inputs together.
+- **On the trades the rule skips:** HIGH -16.47 against LOW -14.60. The batch rescues nothing there.
+- **Weights of the last model** (dollars per standard deviation; share of blocks with the same sign): fri +7.6 (88%), tom +6.2 (100%), vix_lvl +6.2
+  (100%), tomS -4.9 (100%), friS +4.8 (100%), mon +4.5 (88%), fomcS -4.0 (100%), p_wk -2.9 (50%), fomc -2.9 (88%), monS +2.3 (75%), n_prior +2.2
+  (100%), vix_d1S -2.1 (100%), same_prior +2.0 (100%), vix_d5S -1.7 (75%), yr_rng -1.6 (50%), opex -1.0 (62%), opp_prior +0.5 (75%), p_20d +0.5
+  (75%), conf +0.3 (12%), opexS +0.2 (100%).
+
+### 8.4 Where it stands
+
+- Batch 1 does not pass. Under section 6 nothing is frozen and nothing is logged on the paper log. None of the six groups may be re-tested on
+  2016-2025 as if new.
+- What it does tell us: the rule is about YESTERDAY's range in particular (bigger ranges add nothing), and a break the other markets have already
+  made is no better (if anything worse), in line with row 320.
+- Next test: batch 2, other kinds of information: the break bar itself (its size, where it closed, its volume and flow, how far past the edge),
+  the path into it (tests of the edge, how tight the range was, the last few bars), and finer time of day; split inside market-and-side cells.
+  CPI and payroll days wait for a date list.
+- Retire rule unchanged (section 6).
