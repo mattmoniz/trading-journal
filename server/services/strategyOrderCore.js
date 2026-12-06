@@ -39,6 +39,15 @@ export function guardShadowSql(sql, state) {
 export function demotedShadowSql(sql) {
   return guardShadowSql(sql, 'SIM1_DEMOTED');
 }
+/** Fire-and-forget: one coalesced order sweep right after a strategy service has written its ACTIVE row, so the entry does not wait for the next sweep poll. Never throws
+ * (the next poll places the order). One copy for every service (2026-12-06; openHalfHourOrders, breakRunOrders and grindUpShadow each delegate here). deps are for the tests. */
+export function requestImmediateSweep(logName, setupId, { sweepFn = null, clientFn = null } = {}) {
+  return (async () => {
+    const sweep = sweepFn || (await import('./sierraChart/orderSweep.js')).sweepRealOrders;
+    const client = clientFn ? clientFn() : (await import('./sierraChart/connectionManager.js')).getClient();
+    await sweep(client);
+  })().catch((err) => console.error(`[${logName}] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
+}
 export async function isBusyAcrossFamilies(direction = null) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
   const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);

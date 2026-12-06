@@ -31,8 +31,8 @@ import { getBetClass, BREAK_RUN_PREFIX } from '../config/setupTypes.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
 import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
 import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
-import { createStrategyService, guardShadowSql, isBusyAcrossFamilies } from './strategyOrderCore.js';
-import { entryCutoffEtMin } from './marketCalendar.js';
+import { createStrategyService, guardShadowSql, isBusyAcrossFamilies, requestImmediateSweep as coreImmediateSweep } from './strategyOrderCore.js';
+import { isShortSession } from './marketCalendar.js';
 import { etClock, isSimProfile } from './openHalfHourOrders.js';
 
 // enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed; breaks are still recorded). maxAgeSec: a break whose
@@ -162,13 +162,7 @@ const { state, raiseAlarm } = svc;
 const watch = { date: null, recorded: new Set(), lastError: null, lastScanAt: null };
 
 /** Fire-and-forget: one coalesced order sweep right after the row exists (as openHalfHourOrders.requestImmediateSweep). Never throws. */
-export function requestImmediateSweep(setupId, { sweepFn = null, clientFn = null } = {}) {
-  return (async () => {
-    const sweep = sweepFn || (await import('./sierraChart/orderSweep.js')).sweepRealOrders;
-    const client = clientFn ? clientFn() : (await import('./sierraChart/connectionManager.js')).getClient();
-    await sweep(client);
-  })().catch((err) => console.error(`[breakRunOrders] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
-}
+export function requestImmediateSweep(setupId, deps = {}) { return coreImmediateSweep('breakRunOrders', setupId, deps); }
 
 /** Pure: scan now? Weekdays, from a range's own watch start (ON 09:30, IB 10:30) to the cutoff plus the long clock grace, and only while that range has no event row yet
  * (so no bar query runs between the overnight range's reading and 10:30). */
@@ -178,8 +172,8 @@ export function shouldScan({ clock, recorded }, cfg = BREAK_RUN_ORDERS) {
   return RANGE_KINDS.some((k) => !recorded.has(k) && clock.sec >= (k === 'ON' ? cfg.cashOpenMin : cfg.ibEndMin) * 60);
 }
 
-/** A holiday or half day on the app's market calendar (an early entry cutoff exists): the tested sessions have a full cash session, so these are recorded and not traded. */
-export const isShortSession = (dateStr) => entryCutoffEtMin(dateStr) != null;
+/** A holiday or half day on the app's market calendar: the tested sessions have a full cash session, so these are recorded and not traded (marketCalendar.isShortSession). */
+export { isShortSession };
 
 export async function sessionBars(tradeDate, q = query) {
   return (await q(`SELECT ts::text AS ts, contract, open::float AS open, high::float AS high, low::float AS low, close::float AS close FROM price_bars_primary

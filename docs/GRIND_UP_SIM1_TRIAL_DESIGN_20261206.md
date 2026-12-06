@@ -36,23 +36,27 @@ roster's joining rule (roster design, section 5) it has NOT earned a seat. It si
 ## 4. How it runs
 
 1. `grind_live.py` writes a signal to `grind_live_events` about 5 to 9 seconds after T (measured on the nine live signals).
-2. `server/services/grindUpShadow.js` (polls every 5 s) checks the signal and decides:
+2. `server/services/grindUpShadow.js` (polls every 2 s) checks the signal and decides:
    - **ORDER:** it writes an ordinary `active_setups` row (`ACTIVE` / `ACTIVE`) and asks for an order sweep at once.
      `orderSweep.js` sends the market entry, `reconciliation.js` places the broker stop after the fill, `resolveSetups.js`
      walks the stop and the 15:55 timeout on bars (the branch it already uses for this type) and `sweepExits()` flattens.
      No new order-sending or flatten code.
    - **LOG ONLY:** it writes the same SHADOW row as today, with a `GUARD_` reason that says why no order went.
-3. Reasons a signal is logged and not ordered, in this order: orders switched off or the service paused itself; not a
-   simulated profile; older than 60 s; early-close entry block; kill switch not armed; the day already has an open
-   grind-up position; Sim1 holds a short; not on the roster.
+3. Reasons a signal is logged and not ordered, in this order: orders switched off (`GUARD_SHADOW_ONLY`, the row of before
+   the trial); the service paused its own orders (`GUARD_SKIPPED_PAUSED`); not a simulated profile (`_NOT_SIM`); older than
+   60 s (`_LATE`); a holiday or half day (`_SHORT_SESSION`); kill switch not armed (`_DISARMED`); the day already has an open
+   grind-up position (`_OPEN`); Sim1 holds a short (`_BUSY`); not on the roster (`GUARD_SIM1_ROSTER`). Every check fails
+   closed: a value that is missing or unknown logs the signal and sends nothing.
 
 ## 5. Where Sim1 differs from the tested trade
 
 | Difference | Why | Effect |
 |---|---|---|
 | One open grind-up position at a time | The table's own unique index allows one open row per type and day | The research counts every signal (1.9 a signal day); Sim1 takes the first, and a later one only if the stop was hit |
-| Entry some seconds after T | Detector lag plus a 5 s poll; an order needs a signal under 60 s old | In a quiet tape a small gap; the weekly review reports it |
+| Entry some seconds after T | Detector lag plus a 2 s poll; an order needs a signal under 60 s old | In a quiet tape a small gap; the weekly review reports it |
 | A 4 U stop exists | A real order needs a stop | Touched on about 4 in 100 entries by chance (design of 2026-11-30) |
+| Holidays and half days are not ordered | Fewer edge cases around the early flatten | The research rule exits those days at 13:10; Sim1 only logs them |
+| The entry is a marketable limit 8 ticks through the last trade (the collar every market entry gets) | A quiet tape gives no reason to exempt it | Fills at once in practice; escalates to a plain market order after 90 s |
 | Skipped while Sim1 holds a short | Sim1 refuses an entry against an open position | Logged `GUARD_SKIPPED_BUSY`; counted by the weekly review |
 
 Sim1 fills are for seeing the trade. **The judged record is the event log**, which no order can change.
@@ -62,7 +66,7 @@ Sim1 fills are for seeing the trade. **The judged record is the event log**, whi
 Two of the nine live signals (2026-12-01 11:28, 2026-12-02 14:56) got no row at all. The server log shows why: the price
 check ran 7 to 10 s after T, before the app had stored that minute's bar, and a missing bar was treated as a mismatch for
 good. The stored bars now equal the signal price exactly on both. Fix: a missing bar is retried on the next poll while the
-signal is still on time; only a real mismatch, or running out of time, skips it. The event log itself lost nothing.
+signal is under 45 s old; only a real mismatch, or running out of time, skips it. The event log itself lost nothing.
 
 ## 7. Self-critique (what could go wrong, and the answer)
 
@@ -109,3 +113,34 @@ the order-path harness (roster eligibility, market entry, one stop, flatten at t
 `scripts/test_invariants.mjs` (the GRIND_UP_ wiring block, rewritten from "never an order" to "Sim1 only"); a review-only
 pass over the diff. Restart only when truly flat, with `systemctl --user restart trading-journal-server.service`; then one
 `node server/index.js`, no KILL in the journal, the service's start line. Sim1 is not re-armed by me.
+
+## 12. Results of the checks (2026-12-06 07:06 ET, before the restart)
+
+- `node scripts/test_grind_up_shadow.mjs`: 13 passed. Includes the whole entry loop on the real tables inside a rolled-back
+  transaction: a signal too old for an order is logged, the first fresh one becomes the order row, the next is logged
+  `GUARD_SKIPPED_OPEN`, a signal whose bar is missing waits and gets its row on the next pass, one sweep is requested. The
+  real order gate on a simulated profile returns eligible for `GRIND_UP_LONG`; off one it is refused first.
+- `node scripts/test_order_path_harness.mjs` (fake broker, scratch schema): 96 passed, 0 failed. For `GRIND_UP_LONG`: one
+  market entry, exactly one stop at the row's stop price, flat with no stop left after the timeout and after a stop-out, no
+  second exit; refused off a simulated profile with its reason on record; not collar-exempt; eligible on the roster.
+- `node scripts/test_sim1_trade_roster.mjs`: 11 checks pass (the roster list, exactly one seat marked a trial).
+- `node scripts/test_break_run_orders.mjs` 7, `test_open_half_hour_orders.mjs` 9, `test_quiet_wakeup_shadow.mjs` 8: pass
+  (the two order services now share one immediate-sweep helper and one short-session helper).
+- `node scripts/test_invariants.mjs`: the GRIND_UP_ block (rewritten for the trial) and the STRONG_OPEN_, BREAK_RUN_,
+  QUIET_WAKEUP_ and roster blocks are ok. 136 failures remain, all of old data-state kinds (missing stop rows, stop drift,
+  frozen stop changes, old backfills); none is a wiring check.
+- ESLint on every changed server file: clean. The paper account's hide-results mask covers `GRIND_UP_` from 2026-11-30
+  (checked on a small frame); the main model on paper still ignores the type.
+- Weekly review dry run (`--no-flags --no-file`): lists `GRIND_UP_LONG` with its trial wording; no "NOT ON THE ROSTER" line.
+- `node scripts/test_replay_golden.mjs`: 0 of 7 passes replay identically, the SAME lines on the code before this change
+  (run on a stash of it). Its recordings date from 2026-11-15 / 16 and are stale; not caused by this change, not fixed here.
+
+**Review-only pass (2026-12-06 07:06, by Claude; no outside reviewer: Gemini is paused and no agents are spawned).**
+Changed during the pass: the off-simulated refusal moved to the top of `isOrderEligible` (my first placement pushed four
+neighbouring wiring checks out of their windows); the decision table was made fail-closed with every context value read
+up front; the short-session test and the immediate-sweep helper became one shared copy each. Checked and left:
+`scripts/fire_sim/missed_fill_gap.py` still leaves `GRIND_UP_` rows out of its entry-intent count (a nightly script, not
+edited); the weekly review lists the seat but has no grind-up execution section (its library is run by cron: the user's
+call); live gate resets in `acdRiskGates.js` still ignore grind-up rows (fades are off Sim1); `GRIND_UP_LONG` has
+SETUP_STATUS rows from the weekly pipeline, which cannot hold it (sim-exempt types are removed from the suppression sets).
+

@@ -73,9 +73,9 @@ function todayEtDowInt() {
  *      caller doesn't waste a DTC round-trip on something the DB would reject anyway)
  */
 export async function isOrderEligible(setupType, setupId) {
-  // GRIND_UP_ (2026-11-30): SHADOW-only research candidate (server/services/grindUpShadow.js); refused explicitly, never by the accident of a missing status row (cv-076 item 5).
-  if (isGrindUpType(setupType)) {
-    return { eligible: false, reason: `${setupType} is SHADOW-only research (grindUpShadow.js); never an order` };
+  // GRIND_UP_ (2026-12-06, register row 336): a Sim1-only TRIAL (grindUpShadow.js). Refused first and explicitly off a simulated profile (cv-076 item 5).
+  if (isGrindUpType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is a Sim1-only trial (grindUpShadow.js); refused off a simulated profile` };
   }
   // QUIET_WAKEUP_ (2026-12-04): SHADOW-only forward log (server/services/quietWakeupShadow.js); refused explicitly and first (cv-131).
   if (isQuietWakeupType(setupType)) {

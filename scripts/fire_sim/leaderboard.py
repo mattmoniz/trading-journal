@@ -549,6 +549,9 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('STRONG_OPEN_') & (clean['trade_date'].astype(str) >= '2026-12-05'))
     # BREAK_RUN_* (2026-12-05, register row 328): the cash-hours break trade on Sim1; blind until its paper log's pre-registered read. Folded into the same mask.
     is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('BREAK_RUN_') & (clean['trade_date'].astype(str) >= '2026-12-05'))
+    # GRIND_UP_* (2026-12-06, register row 336): a Sim1 TRIAL since 2026-12-06; blind from its first logged day (2026-11-30) until its registered forward reads
+    # (docs/GRIND_UP_FORWARD_PREREG_20261130.md: counts only). Folded into the same mask.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('GRIND_UP_') & (clean['trade_date'].astype(str) >= '2026-11-30'))
     is_blind = (
         (
             (clean['is_sim_forward'] == True)

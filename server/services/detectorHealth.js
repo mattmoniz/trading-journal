@@ -113,11 +113,13 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
     let stuck = null;
     try { stuck = (await query(`SELECT count(*)::int AS n FROM grind_live_events WHERE trade_date = CURRENT_DATE AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0; } catch { stuck = null; }
     const gs = getGrindUpShadowStatus();
-    items.push({ key: 'grindShadow', name: 'Grind-up shadow rows (server)', fix: 'server log [grindUpShadow]; restarts with the server',
+    // 2026-12-06 (register row 336): the same service also sends the Sim1 TRIAL order for the day's first on-time event; a self-pause of its orders must be visible here.
+    items.push({ key: 'grindShadow', name: 'Grind-up rows and Sim1 trial orders (server)', fix: 'server log [grindUpShadow]; restarts with the server',
       ...(stuck == null ? { state: 'WARN', detail: 'cannot read grind_live_events' }
-        : stuck > 0 ? { state: 'WARN', detail: `${stuck} event(s) today not turned into SHADOW rows after 60 s` }
+        : stuck > 0 ? { state: 'WARN', detail: `${stuck} event(s) today not turned into rows after 60 s` }
+        : gs.problem ? { state: 'WARN', detail: String(gs.problem).slice(0, 100) }
         : gs.lastError ? { state: 'WARN', detail: `last run failed: ${String(gs.lastError).slice(0, 80)}` }
-        : { state: 'OK', detail: `runs ${gs.runs}, linked ${gs.linked}, skipped ${gs.skipped}` }) });
+        : { state: 'OK', detail: `runs ${gs.runs}, linked ${gs.linked}, skipped ${gs.skipped}, trial orders ${gs.orders ? `on (${gs.ordered} sent)` : 'off'}` }) });
   }
   if (rootDir === ROOT) {   // 2026-12-04: QUIET_WAKEUP_ SHADOW rows must appear within a minute of each fresh event (same check as the grind-up one)
     let stuckQ = null;

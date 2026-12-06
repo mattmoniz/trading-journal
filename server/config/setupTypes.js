@@ -744,9 +744,11 @@ export const isVacuumExpType = (setupType) => typeof setupType === 'string' && s
 // ODTE_ORB_LONG/SHORT (2026-11-25, server/services/odteOrbOrders.js, docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md): Sim1-only forward experiment.
 export const ODTE_ORB_PREFIX = 'ODTE_ORB_';
 export const isOdteOrbType = (setupType) => typeof setupType === 'string' && setupType.startsWith(ODTE_ORB_PREFIX);
-// GRIND_UP_LONG (2026-11-30, server/services/grindUpShadow.js, docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md): SHADOW-ONLY research candidate, NEVER an order. isOrderEligible
-// refuses it explicitly (sierraChart/orderEligibility.js), its rows carry suppression_reason GUARD_SHADOW_ONLY (excluded from the switch gate's SHADOW -> ACTIVE promotion) and it is
-// demoted in the tournament / B0 parity; NOT in isAmtTellSimExempt on purpose.
+// GRIND_UP_LONG (2026-11-30, server/services/grindUpShadow.js, docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md): a research candidate that logged SHADOW rows only until
+// 2026-12-06. Since then (user: "Can we try this out?", then "Grind-up only"; docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md, register row 336) the day's first on-time signal is
+// also ONE real order on the SIMULATED account, as a TRIAL (the rule has not passed a test). Same explicit sim-only exemption as the strong open and break and run (off on
+// any non-simulation profile); every signal that is not ordered keeps a SHADOW row with a GUARD_ reason (excluded from the switch gate's SHADOW -> ACTIVE promotion). NOT in
+// MARKET_MECHANICS_PREFIXES (judged by its own registered forward reads, not the nightly step-down). Demoted in the tournament / B0 parity.
 export const GRIND_UP_PREFIX = 'GRIND_UP_';
 export const isGrindUpType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GRIND_UP_PREFIX);
 // QUIET_WAKEUP_LONG / _SHORT (2026-12-04, server/services/quietWakeupShadow.js, docs/QUIET_WAKEUP_PREREG_20261204.md section 12, register row 284): SHADOW-ONLY forward
@@ -769,7 +771,7 @@ export const isOpenHalfHourType = (setupType) => typeof setupType === 'string' &
 // NOT the acd.js BRACKET_BREAKOUT_ / IB_BULLISH / IB_BEARISH setups: different triggers, different exits.
 export const BREAK_RUN_PREFIX = 'BREAK_RUN_';
 export const isBreakRunType = (setupType) => typeof setupType === 'string' && setupType.startsWith(BREAK_RUN_PREFIX);
-export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isGrindUpType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
  * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).

@@ -167,6 +167,7 @@ export const SIM1_TRADE_ROSTER = {
     ['BREAK_RUN_ON_SHORT', { name: 'Break and run', since: '2026-12-05', row: 328, why: 'held on history it was not chosen on (register row 325, the 2010-2016 look)', leaves: 'paper log WEAKER or NEGATIVE at a registered read, or the six-week cap' }],
     ['BREAK_RUN_IB_LONG', { name: 'Break and run', since: '2026-12-05', row: 328, why: 'held on history it was not chosen on (register row 325, the 2010-2016 look)', leaves: 'paper log WEAKER or NEGATIVE at a registered read, or the six-week cap' }],
     ['BREAK_RUN_IB_SHORT', { name: 'Break and run', since: '2026-12-05', row: 328, why: 'held on history it was not chosen on (register row 325, the 2010-2016 look)', leaves: 'paper log WEAKER or NEGATIVE at a registered read, or the six-week cap' }],
+    ['GRIND_UP_LONG', { name: 'Grind-up (trial)', since: '2026-12-06', row: 336, trial: true, why: 'a TRIAL on the user\'s word (2026-12-06); it has not passed a test (register rows 221, 225, 247)', leaves: 'its registered decision read NOT PASSED, a harm flag plus the user\'s word, or the six-week cap unless the user keeps it' }],
     ['GLOBEX_VWAP_FADE_SHORT', { name: 'Globex VWAP fade short', since: '2026-11-12', row: 319, why: 'finishing its one registered read (hidden-result forward test A30b); no edge shown on history', leaves: 'its read at 60 filled entries: kept or dropped by the frozen rule' }],
   ]),
 };

@@ -150,6 +150,10 @@ export function entryCutoffEtMin(date) {
   return info.cmeCloseEtMin - ENTRY_CUTOFF_BEFORE_CME_CLOSE_MIN;
 }
 
+/** A holiday or half day on the app's market calendar (an early entry cutoff exists). Strategy services that were tested on full cash sessions record these days and do not
+ * trade them (breakRunOrders.js, grindUpShadow.js). */
+export const isShortSession = (dateStr) => entryCutoffEtMin(dateStr) != null;
+
 /**
  * ET minute-of-day at which open Sim1 positions and resting entries are flattened/canceled
  * on early-close / CME-halt days; null on NORMAL or FULL_CLOSED days.

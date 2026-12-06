@@ -26,7 +26,7 @@ import { dropToTimeline } from './acdShared.js';
 import { getBetClass, STRONG_OPEN_PREFIX } from '../config/setupTypes.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
 import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
-import { createStrategyService, guardShadowSql, isBusyAcrossFamilies } from './strategyOrderCore.js';
+import { createStrategyService, guardShadowSql, isBusyAcrossFamilies, requestImmediateSweep as coreImmediateSweep } from './strategyOrderCore.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const REPO_ROOT = path.join(__dirname, '..', '..');
@@ -100,13 +100,7 @@ const { state, raiseAlarm } = svc;
 const reader = { startedDate: null, running: false, lastExit: null, lastLine: null };
 
 /** Fire-and-forget: one coalesced order sweep right after the row exists (as amtTellOrders.requestImmediateSweep). Never throws. */
-export function requestImmediateSweep(setupId, { sweepFn = null, clientFn = null } = {}) {
-  return (async () => {
-    const sweep = sweepFn || (await import('./sierraChart/orderSweep.js')).sweepRealOrders;
-    const client = clientFn ? clientFn() : (await import('./sierraChart/connectionManager.js')).getClient();
-    await sweep(client);
-  })().catch((err) => console.error(`[openHalfHourOrders] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
-}
+export function requestImmediateSweep(setupId, deps = {}) { return coreImmediateSweep('openHalfHourOrders', setupId, deps); }
 
 /** Start the reader for today's session (a child process that waits for 09:59:04 ET, writes ONE event row and exits). spawnFn is injectable for the test. */
 export function startReader(clock, { spawnFn = spawn, cfg = STRONG_OPEN_ORDERS } = {}) {

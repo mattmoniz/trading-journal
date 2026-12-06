@@ -2070,26 +2070,45 @@ async function main() {
           && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
         if (!oWired) fail('[26] ODTE_ORB_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt)');
         else ok('[26] ODTE_ORB_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
-        // GRIND_UP_ (2026-11-30, grindUpShadow.js): SHADOW-ONLY. Resolver branch + needsBars exclusion + invalidation skip + designed-timeout prefix, AND every never-an-order guard:
-        // the explicit isOrderEligible refusal, GUARD_ suppression + SHADOW/SHADOW status on insert, the switch gate's GUARD_% exclusion, B0 demotion, and NO sim-only exemption.
+        // GRIND_UP_ (2026-11-30 SHADOW-only; 2026-12-06 a Sim1 TRIAL, grindUpShadow.js, register row 336, docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md): the day's first on-time
+        // signal is ONE real order on the SIMULATED account only; every other signal keeps a GUARD_ SHADOW row. Resolver branch + needsBars exclusion + invalidation skip +
+        // designed-timeout prefix, AND every simulated-only guard: the explicit sim-only exemption, the refusal off a simulated profile before the kill switch, the service's own
+        // decision table (orders switch, not-sim, late, short session, disarmed, one open row, busy, roster), the roster seat marked a trial, the switch exemption, the GUARD_ /
+        // SHADOW insert, the switch gate's GUARD_% exclusion, hidden results in the three paper-account scripts, and B0 demotion.
         {
           const oeSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderEligibility.js'), 'utf8');
           const gsSrc = fs.readFileSync(path.resolve('server/services/grindUpShadow.js'), 'utf8');
           const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
+          const lbSrcG = fs.readFileSync(path.resolve('scripts/fire_sim/leaderboard.py'), 'utf8');
+          const uaSrcG = fs.readFileSync(path.resolve('scripts/fire_sim/unified_account.py'), 'utf8');
+          const swSrcG = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
+          const seSrcG = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
           const gChecks = {
             resolverBranch: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\)(?: \|\| isQuiet)? \? '>=' : '>'/.test(resolveSetupsSrc),
             needsBarsExclusion: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) return false;/.test(resolveSetupsSrc),
             invalidationSkip: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GRIND_UP_'/.test(stSrc),
-            noSimExemption: !/isAmtTellSimExempt = [^\n]*isGrindUpType/.test(stSrc),
-            eligibilityRefusalFirst: /export async function isOrderEligible\(setupType, setupId\) \{\s*\/\/[^\n]*\n\s*if \(isGrindUpType\(setupType\)\) \{\s*return \{ eligible: false/.test(oeSrc),
-            shadowInsert: /'SHADOW','SHADOW'/.test(gsSrc) && /GRIND_SUPPRESSION = 'GUARD_SHADOW_ONLY'/.test(gsSrc),
+            marketEntry: /'GRIND_UP_',\s+\/\/ 2026-11-30/.test(orderSweepSrc),
+            collarKept: !/COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GRIND_UP_'/.test(orderSweepSrc),
+            simOnlyExemption: /isAmtTellSimExempt = [^\n]*isGrindUpType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
+            refusedOffSimFirst: /export async function isOrderEligible\(setupType, setupId\) \{\s*\/\/[^\n]*\n\s*if \(isGrindUpType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(oeSrc),
+            noBlanketRefusal: !/if \(isGrindUpType\(setupType\)\) \{\s*return \{ eligible: false/.test(oeSrc),
+            switchExempt: /\|\| isGrindUpType\(setupType\)/.test(swSrcG),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'GRIND_UP_'/.test(stSrc),
+            onRosterAsTrial: /\['GRIND_UP_LONG', \{ name: 'Grind-up \(trial\)', since: '2026-12-06', row: 336, trial: true/.test(seSrcG),
+            ordersSwitch: /GRIND_UP_SHADOW = \{ enabled: true, orders: (?:true|false),/.test(gsSrc) && /if \(cfg\.orders !== true\) return log\(GRIND_SUPPRESSION\);/.test(gsSrc),
+            decisionFailsClosed: ["ctx.paused !== false", "ctx.sim !== true", "ctx.shortSession !== false", "ctx.armed !== true", "ctx.open !== false", "ctx.busy !== false", "ctx.rosterLogOnly !== false"].every((t) => gsSrc.includes(`if (${t}) return log(`)),
+            rosterCheckLast: gsSrc.indexOf('ctx.rosterLogOnly !== false') > gsSrc.indexOf('ctx.busy !== false') && gsSrc.indexOf('ctx.busy !== false') > gsSrc.indexOf('ctx.open !== false'),
+            shadowInsert: /'SHADOW','SHADOW'/.test(gsSrc) && /GRIND_SUPPRESSION = 'GUARD_SHADOW_ONLY'/.test(gsSrc) && /\^GUARD_\[A-Z0-9_\]\+\$/.test(gsSrc),
+            barRetry: /if \(shouldWaitForBar\(e, barClose, cfg\)\) continue;/.test(gsSrc),
+            selfPauseChecks: ['GRD_GENERIC_RESOLUTION', 'GRD_UNFLATTENED', 'GRD_DOUBLE_ENTRY'].every((k) => gsSrc.includes(`'${k}'`)) && /pauseKindSql: "kind LIKE 'GRD\\\\_%'"/.test(gsSrc),
             switchGateSkipsGuard: orderSweepSrc.includes("a.suppression_reason NOT LIKE 'GUARD\\\\_%'"),
+            resultsHidden: /startswith\('GRIND_UP_'\) & \(clean\['trade_date'\]\.astype\(str\) >= '2026-11-30'\)/.test(lbSrcG) && /startswith\('GRIND_UP_'\) & \(td >= '2026-11-30'\)/.test(tnSrc) && /'GRIND_UP_LONG': '2026-11-30'/.test(uaSrcG),
             b0Demoted: /st\.startswith\('GRIND_UP_'\)/.test(tnSrc),
           };
           const bad = Object.entries(gChecks).filter(([, v]) => !v).map(([k]) => k);
-          if (bad.length) fail(`[26] GRIND_UP_ SHADOW-only wiring broken: ${bad.join(', ')} (docs/GRIND_UP_SHADOW_SETUP_DESIGN_20261130.md; scripts/test_grind_up_shadow.mjs)`);
-          else ok('[26] GRIND_UP_ wired SHADOW-only: resolver branch + needsBars exclusion, invalidation skip, designed timeout, eligibility refusal first, GUARD_/SHADOW insert, switch-gate GUARD_ exclusion, B0 demoted, no sim exemption');
+          if (bad.length) fail(`[26] GRIND_UP_ Sim1-trial wiring broken: ${bad.join(', ')} (docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md; scripts/test_grind_up_shadow.mjs)`);
+          else ok('[26] GRIND_UP_ wired as a Sim1-only trial: resolver branch + needsBars exclusion, invalidation skip, designed timeout, market entry with the collar, sim-only exemption, refused off a simulated profile first, switch-exempt, roster seat marked a trial, orders switch, fail-closed decision table with the roster last, GUARD_/SHADOW insert, bar retry, self-pause checks, results hidden, B0 demoted');
         }
         // QUIET_WAKEUP_ (2026-12-04, quietWakeupShadow.js, register row 284): SHADOW-ONLY like GRIND_UP_, plus a REAL target in the shared bar-walk branch.
         {

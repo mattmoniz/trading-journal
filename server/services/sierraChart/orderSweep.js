@@ -168,7 +168,7 @@ const MARKET_ENTRY_PREFIXES = [
   'QUIET_WAKEUP_',   // 2026-12-04: SHADOW-only (isOrderEligible refuses it); market entry at the next bar's open, as the research ride (cv-126)
   'STRONG_OPEN_',   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js): market entry in the 09:59 minute, as the tested trade (a position on before 10:00:00)
   'BREAK_RUN_',   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js): market entry at the open of the bar after the break bar, as the tested trade
-  'GRIND_UP_',   // 2026-11-30: SHADOW-only (never ordered: isOrderEligible refuses it); listed so fire_sim (extract_fires wants_market_entry) simulates its research entry, the close at T, as a market fill, not a resting limit (cv-126)
+  'GRIND_UP_',   // 2026-11-30: the research entry is the close at T, a market fill (fire_sim extract_fires wants_market_entry, cv-126). 2026-12-06: also the Sim1 TRIAL's real entry (grindUpShadow.js, register row 336); the collar applies (a quiet tape, no reason to exempt it)
 ];
 export function wantsMarketEntry(row) {
   if (!MARKET_ENTRY_SETUP_TYPES.has(row.setup_type) && !MARKET_ENTRY_PREFIXES.some(p => row.setup_type.startsWith(p))) return false;

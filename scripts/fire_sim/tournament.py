@@ -197,6 +197,7 @@ def compute_blind_mask(df, registry=None):
     st_s = df['setup_type'].astype(str)
     mask = (st_s.str.startswith('ODTE_ORB_') & (td >= '2026-11-25')).values.astype(bool)
     mask |= (st_s.str.startswith('BREAK_RUN_') & (td >= '2026-12-05')).values.astype(bool)   # 2026-12-05: the cash-hours break trade on Sim1 (register row 328): counts only until its paper log's read
+    mask |= (st_s.str.startswith('GRIND_UP_') & (td >= '2026-11-30')).values.astype(bool)   # 2026-12-06: the grind-up Sim1 TRIAL (register row 336): counts only until its registered forward reads; hidden from its first logged day
     mask |= (st_s.str.startswith('STRONG_OPEN_') & (td >= '2026-12-05')).values.astype(bool)   # 2026-12-05: the 09:59 opening rule on Sim1 (register row 304): counts only until the paper log's reads
     reg_dates = st_s.map(reg_added)
     mask |= (reg_dates.notna() & (td >= reg_dates.astype(str))).values.astype(bool)
