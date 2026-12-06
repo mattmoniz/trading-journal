@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-407 documents · 946 looks since 2026-10-25 · 1828 claims since 2026-10-25
+408 documents · 946 looks since 2026-10-25 · 1829 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2130,6 +2130,11 @@ Break and run the day after its own winning day: plan written before the rule is
 ## BREAK_MORE_TRADES_PREREG_20261206
 Three more trades from the break family: plan written before any result (register row 346)
 - Looks (1): #989 break_more_trades_20261206 (EXPLORE, 3 tests, 2026-12-06)
+- Claims: none recorded against this doc
+
+## BRK_BEHAVIOUR_PREREG_20261206
+The Brk reading: how it behaves at 100 and at its low, and whether it helps the two proven trades. Plan written before any result (register 
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## FIRE_SEQUENCE_BIG_DAYS_PREREG_20261206
