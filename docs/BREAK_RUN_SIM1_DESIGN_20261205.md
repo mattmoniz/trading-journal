@@ -51,6 +51,9 @@ hour range). Name on screens: "Break and run". Nothing changes for any other set
 - **The opening dead zone (09:30-09:34) is NOT applied.** 749 of the 2,031 overnight-range breaks of 2016-2025 entered
   before 09:35 and are part of the tested trade. The dead zone was the user's rule of 2026-09-25 for the main model's
   setups; this is flagged to the user.
+  **Decided 2026-12-05 23:16 (the user: 'Do what you think is best on 1-3'): it stays NOT applied.** On NQ, all breaks of 2016-2025, the
+  entries inside 09:30:00-09:34:59 made about the same a trade as the rest and more in 2023-25 (figures in register row 332 and
+  `docs/BREAK_RULE_OLDER_YEARS_PREREG_20261205.md` section 8.4). The weekly review reads their entry time and fill gap.
 
 ## 5. Self-critique (what could go wrong, and the answer)
 

@@ -91,3 +91,53 @@ My odds before any go: rule CONFIRMED a little under 1 in 2; picker about 1 in 4
 - **Picker / speed not confirmed:** dropped as leads.
 
 Retire rule: after this look no variant of the three is read on 2010-2016 without a new explicit go.
+
+## 8. Result, 2026-12-05 23:16 (look 964; the user's go about 23:12: "Do what you think is best on 1-3. Go!")
+
+2010-03-11..2016-09-08, dollars a trade on one MNQ at ADR20 910.4. The look is spent. Recount of the rule reading from the raw NQ bars: 300 of 300.
+
+### 8.1 The three tests: nothing CONFIRMED
+
+| Test | Side A | Side B | Gap | 90% range | p | Holm | Label |
+|---|---|---|---|---|---|---|---|
+| T1 the plain rule, NQ | rule-true +26.40 (n 2,256) | rule-false +1.13 (n 729) | **+25.26** | -5.55 to +56.82 | 0.0893 | no | LEANS THE SAME WAY |
+| T2 the frozen picker, NQ | TAKEN +17.43 (n 1,458) | SKIPPED +22.51 (n 1,529) | **-5.09** | -34.80 to +24.38 | 0.6056 | no | NOT CONFIRMED |
+| T3 speed into the break, NQ + ES | fast (n 2,303), raw +24.90 | slow (n 2,201), raw +8.44 | **+24.27** | +0.53 to +48.46 | 0.0459 | no | LEANS THE SAME WAY |
+
+Holm needed the smallest p at or under 0.0167. Speed's 0.0459 would have passed a test of its own at 0.05; it shared the look with two others.
+
+### 8.2 Described
+
+- **Rule, NQ:** halves +41.2 / +5.1; ahead in 4 of 7 years. Longs +41.1 rule-true against +11.8 rule-false (n 309); shorts +6.5 against -6.7
+  (n 420). Bands: beyond the far side +57.6 (n 130), far half -12.3 (n 590), near half +24.2 (n 938), beyond the near side +28.2 (n 1,327).
+  The far half lost in both periods (-32.0 in 2016-2025); breaks made beyond yesterday's range on the far side made money in both (+17.4 there).
+- **Rule, ES:** +7.29 (n 2,248) against +6.23 (n 743), gap +1.06 (-33.54 to +34.80), p 0.49; halves +8.7 / -8.8; 3 of 7 years. Nothing on ES here.
+- **Picker, NQ:** halves -16.0 / +11.8; 4 of 7 years. ES: +16.27 against -1.73, gap +18.00 (-11.89 to +48.93), p 0.17; 5 of 7 years.
+- **Speed:** NQ +12.5, ES +36.1; longs +11.6, shorts +42.7; halves +16.3 / +34.0; ahead in 7 of 7 years. The same size and the same shape as on
+  2016-2025 in this form (+25.0; shorts +36.6, longs +18.3).
+- **NQ in 2010-2016:** all breaks +20.0 (n 2,987); rule-true and fast +29.9 (n 1,140); rule-true and slow +22.9 (n 1,116); rule-false +0.4
+  (n 731). The rule-false trades made about nothing, so leaving them out would have kept the same dollars on a quarter fewer trades.
+
+### 8.3 What it means
+
+- **The picker is dropped as a lead.** It failed on other markets (row 329) and on NQ's clean years. Its tag stays on the paper log only so the
+  one forward read has the record.
+- **The plain rule is a lean, not a tested filter.** Found at +64 on 2016-2025, it came back at +25 on clean years with a range that includes
+  zero. Under section 7 it stays a logged tag and Sim1 does not skip far-half breaks.
+- **Speed into the break is the more consistent of the two:** +25 and +24 in the two periods, every clean year ahead, strongest on shorts both
+  times. Still a lean under this look's bar. It can be rebuilt from the bars for any paper-log trade, so nothing new needs to be stored.
+- **The break trade itself carries the money:** +20.0 a trade on clean years with no filter (row 325), and the filters trim the trade count more
+  than they add dollars.
+- 2010-2016 is now spent for these three readings. What is left for a clean test of any break-trade filter is forward trades and the held-back
+  bars after 2025-05-16 (the user's go).
+
+### 8.4 The two Sim1 questions answered with it (the user: "Do what you think is best on 1-3")
+
+- **Skip far-half breaks on Sim1: NOT applied.** The stated condition was a confirmed rule; it leaned.
+- **Apply the 09:30-09:34 dead zone to the break trade: NOT applied**, reversing the lean given at 23:05. That lean came from the three-market
+  rule-true table. On the trades Sim1 takes (NQ, all breaks, 2016-09 to 2025-05; look 962 audit) entries inside 09:30:00-09:34:59 made +21.5 a
+  trade (n 749) against +25.8 for the rest (n 3,314), gap -4.3 (-36.2 to +29.0); in 2023-25 +21.9 (n 234) against +15.3. With the gate the trade
+  made +40.16 a session against +47.72 without it (spread 636 against 716): a sixth of the money for a ninth of the spread. The stop is a quarter
+  of the range, far wider than opening slippage. What history cannot show is the live fill; Sim1 keeps taking those entries and the weekly review
+  reads their entry time and fill gap.
+- No server restart was needed or made.
