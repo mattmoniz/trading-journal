@@ -98,3 +98,40 @@ confirmed trade.
 - Power on the real counts (per-trade spread scaled from the base trade's $470 by the stop size): standard error near $11 to $12 for RE,
   $16 for OPP, $8 for MID. With Holm over three, the smallest p must be under 0.0167: RE needs about +$25 a trade, OPP +$34, MID +$17.
   Found 4 times in 5 only at about +$35 / +$47 / +$24. Odds unchanged.
+
+## 9. Result (look 989, 2026-12-06 after 11:47 ET; `scratch/edge_plan/break_more_trades/result.json`, `run.log`)
+
+By the frozen rule: NOT SHOWN for all three. The base trade reproduces on the same run (4,063 trades, +$25.03, p 0.0007).
+
+| NQ, one MNQ at today's range, after cost | Trades | $ a trade (90% band) | p (Holm) | To 2022 / 2023-25 | ES / RTY |
+|---|---|---|---|---|---|
+| The base trade (row 325), for scale | 4,063 | +25.03 (+11.7 to +38.4) | 0.0007 | +28.3 / +16.7 | +13.1 / +3.0 |
+| RE, the second try | 1,885 | -0.43 (-16.4 to +15.6) | 0.52 (0.58) | -4.1 / +8.5 | +2.7 / +6.7 |
+| OPP, the other side | 870 | +11.87 (-10.4 to +34.1) | 0.19 (0.58) | +17.2 / -1.0 | -3.7 / -10.4 |
+| MID, the afternoon break | 1,670 | +5.46 (-7.3 to +18.2) | 0.24 (0.58) | +7.0 / +1.6 | +7.2 / +8.9 |
+| All three together | 4,425 | +4.21 (-6.2 to +14.8) | 0.26 | +4.3 / +4.0 | |
+
+- **RE:** nothing. Halves -14.4 / +12.1; overnight range -10.5 (982), first hour +10.6 (903); 5 of 10 years; without the best 20 trades
+  -17.4. Exits like the base trade's (12% targets, 71% stops, 17% time) with a smaller win. A second try as good as the first break
+  (+25) is outside the band. Only 4% enter within 5 minutes of the other range's first break, so it is not the base trade twice.
+- **OPP:** not shown, and thin. Halves -7.4 / +28.4, 2023-25 -1.0, ES and RTY below zero, the best 5 trades hold 74% of the total,
+  without the best 20 it is -16.7. The band still reaches +34, so a base-sized edge is not ruled out; nothing here supports one.
+- **MID:** a small plus in all three markets (+5 to +9) that is under half of what this test could see (+17). Near zero in 2023-25
+  (+1.6 / 0.0 / -6.3). NQ longs +14.7, shorts -7.0 (an after-the-fact cut; RTY has it the other way). A base-sized edge is outside
+  the band.
+- Coin-flip direction check (with and twin averaged): RE +3.3, OPP -10.4, MID -11.2; for the base trade +9.8. The twin is the same
+  4-to-1 shape pointed the other way, not a mirror, so the two sides need not sum to the cost; reported as planned.
+- Overlap with the base book's day totals: correlation 0.12 / 0.08 / 0.06.
+- Recent years of the base trade, for the record: NQ 2023-25 +16.7 a trade (p 0.14 on those years alone), ES -4.6, RTY -9.8.
+- Audit: 1,800 of 1,800 sampled trades equal a bar-by-bar recount; the events of 200 of 200 sampled days equal a plain rebuild written
+  from this document (170 RE, 79 OPP, 149 MID events on them).
+
+Autopsy: each candidate failed at the first bar (p 0.52 / 0.19 / 0.24 against 0.0167 for the best). The break trade's money is in the
+FIRST time the day leaves its early range. A repeat of the same break, the break back the other way and a break of a later range all
+have the base trade's shape of results (seven in ten stopped) without its drift. With rows 259, 263 and 300 this is the fourth test in
+which going with a move pays in the morning's first escape and not later in the day.
+
+What it settles for the live rule: Sim1's "one trade a range a session" is right; a second try adds trades and no money.
+
+Next (section 7, NOT SHOWN): parked, not retired (co-025; the smallest effect found 4 times in 5 was about +27 to +47 a trade, far
+above the retire line). No third try, no other midday window, no other re-arm rule, no long-only afternoon cut on these years.
