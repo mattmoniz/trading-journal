@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-379 documents · 873 looks since 2026-10-25 · 1792 claims since 2026-10-25
+379 documents · 875 looks since 2026-10-25 · 1792 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1992,7 +1992,7 @@ First impression of the day: a level defended on its first test, with a trade-by
 
 ## GLOBEX_BREAK_RUN_PREREG_20261205
 Overnight: go with the first break of a fresh range, small stop, let it run
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (2): #933 globex_break_run_20261205 (EXPLORE, 4 tests, 2026-12-05); #934 globex_break_run_20261205 (EXPLORE, 0 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
 ## GOOD_LIST_PREREG_20261205

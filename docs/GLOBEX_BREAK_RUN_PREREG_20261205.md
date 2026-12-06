@@ -90,7 +90,7 @@ of costs); ES detail.
 - My odds before the look: about 1 in 6 that either range is a lead. Every earlier read of overnight continuation found it
   short-lived. Power is in section 9.
 
-## 9. Counts, the cuts they fix, and the power (written 19:26 ET, before any outcome)
+## 9. Counts, the cuts they fix, and the power (committed 19:25:37 ET as 2b765019, before any outcome)
 
 | | GIB (reopen hour) | EVE (Asian hours) |
 |---|---|---|
@@ -122,3 +122,72 @@ three. A flat result is therefore not proof of nothing: it rules out an edge of 
 session-range checks, ES 400 of 400 (200 sessions each). Stored volume ranks against a plain-loop recount: NQ 200 of 200 on each
 reading, ES 200 of 200. Synthetic checks 14 of 14, including a no-drift single-tick walk on which this shape pays -0.0002 range
 widths a trade (standard error 0.0084, 4,000 sessions): the shape has no built-in profit.
+
+## 10. RESULT (look 933, logged 2026-12-05 19:25:38 ET, after commits 264e92b7 and 2b765019; rigor look 934): NOT SHOWN on both ranges and on both busy / quiet splits
+
+**Counted (with the break, quarter stop on the tick grid, out at 09:25; dollars a trade on one MNQ at ADR20 910.4 after costs; NQ 2016-09..2025-05):**
+
+| Range | Events | Dollars a trade [90%] | One-sided p | Holm | Halves | 2023-25 | Without best 20 nights | ES points (ADR20) | Twin, other direction | Verdict |
+|---|---|---|---|---|---|---|---|---|---|---|
+| GIB (reopen hour) | 2,137 | +3.53 [-2.05, +9.33] | 0.153 | 0.307 | +7.92 / -0.61 | +0.99 (n 594) | -4.00 | -0.00034 (p 0.58) | -3.57 | NOT SHOWN |
+| EVE (Asian hours) | 1,921 | +2.49 [-7.52, +12.66] | 0.346 | 0.346 | +7.79 / -2.20 | +6.66 (n 554) | -9.23 | -0.00073 (p 0.59) | -4.33 | NOT SHOWN |
+
+**Counted, busy third minus quiet third of the 30-minute volume rank at the break:**
+
+| Range | BUSY | QUIET | Difference [90%] | Two-sided p | Holm | 2023-25, busy / quiet | Verdict |
+|---|---|---|---|---|---|---|---|
+| GIB | +3.14 (n 711) | +4.81 (n 717) | -1.67 [-16.60, +13.34] | 0.84 | 0.84 | +23.59 / -5.79 | NOT SHOWN |
+| EVE | -2.75 (n 656) | +12.23 (n 639) | -14.99 [-40.25, +10.43] | 0.34 | 0.68 | -10.69 / +21.33 | NOT SHOWN |
+
+- Second reading (the session's volume so far), described: GIB +4.58 (p 0.64), EVE 0.00 (p 0.99).
+- Power as measured: the main test would have found $9.70 (GIB) and $17.30 (EVE) a trade 80% of the time, wider than section
+  9's $5.66 and $14.31 because one trade's spread came out larger than assumed. The split test finds only $25 / $43. Neither is
+  a powered null in the co-025 sense.
+- What the intervals rule out: more than +$9.33 a trade on the reopen-hour range, more than +$12.66 on the Asian range. A
+  cash-hours-size edge ($5.42 to $6.54 and $12.99 to $15.68) is inside the first interval and at the top edge of the second.
+
+**Described.**
+
+| | GIB | EVE |
+|---|---|---|
+| Exits: target / stop / 09:25 close | 21.8% (+$244) / 76.9% (-$69) / 1.3% (+$258) | 14.6% (+$473) / 69.2% (-$142) / 16.2% (+$195) |
+| Median trade / risk / median hold | -$46 / $54 / 26 min | -$97 / $125 / 74 min |
+| Share of the total from the best 5 nights | 70% | 156% (the rest loses) |
+| Long / short | +3.17 / +3.96 | -0.96 / +7.13 |
+| Stops 0.25 / 0.5 / 1.0 x D | +3.53 / -0.82 / -4.13 | +2.49 / +1.16 / -0.55 |
+| Worse fill (1.5 points of costs) | +2.53 | +1.49 |
+| Years above zero | 6 of 10 (2023 -11.4, 2025 +19.5) | 6 of 10 (2022 -25.0, 2025 +20.3) |
+
+**Rigor look 934 (description, no verdict): what the tick-grid stop costs.** About $0.90 a trade everywhere.
+
+| Trade | Off the grid (row 322's fills) | On the grid [90%] | One-sided p | Halves | 2023-25 | Without best 20 |
+|---|---|---|---|---|---|---|
+| GIB, overnight | +4.45 | +3.53 [-2.05, +9.33] | 0.153 | +7.92 / -0.61 | +0.99 | -4.00 |
+| EVE, overnight | +3.30 | +2.49 [-7.52, +12.66] | 0.346 | +7.79 / -2.20 | +6.66 | -9.23 |
+| Overnight range broken in cash hours (row 322, described) | +28.66 | +27.76 [+9.57, +46.05] | 0.0055 | +33.44 / +22.40 | +26.92 | +8.61 |
+| IB broken in cash hours (row 322, described) | +23.13 | +22.30 [+6.67, +38.19] | 0.0109 | +25.86 / +18.90 | +6.31 | +6.14 |
+
+The cash-hours reading survives the stricter fill. It is still a figure picked after look 930, not a tested result.
+
+**Audit.** Trades: 1,200 of 1,200 equal a bar-by-bar recount written from this text (300 for each range, with the break and
+the twin). Before the look: ranges and first breaks 800 of 800, volume ranks 800 of 800, synthetic checks 14 of 14.
+
+**Autopsy.**
+- Overnight, a break of the session's own early range carries almost no direction. The target is reached 21.8% and 14.6% of
+  the time; a no-edge market gives about 20% at this shape. Going with the break scrapes +$2 to +$4, fading it loses $4:
+  costs decide, not the break.
+- The same code and the same shape read +$22 to +$28 in cash hours and +$2 to +$4 overnight. So the cash-hours reading is not
+  made by the shape, and whatever it is belongs to the cash session (as the 09:59 effect did in row 307).
+- ES is flat to slightly negative on both ranges: no second market behind the small NQ lean.
+- Volume into the break does not sort the breaks. On the Asian range the lean is the other way (quiet +$12, busy -$3), the same
+  direction as row 321's description; not separable.
+
+**Next steps.**
+- Overnight break-and-run: PARKED as context. Not added to the with-the-break book. No other range, clock or stop fraction on
+  these years for this question.
+- The one look at 2010-03-11..2016-09-08 stays as row 322 offered it (cash hours only: overnight range and IB, with the break,
+  quarter stop), now with on-grid fills. It needs the user's go and its own registration first. About 1,550 events a range;
+  my odds about 1 in 3.
+- The tick-level read of the break was not run: no split was shown, so there is nothing for it to sharpen.
+- Overnight leads still open on the record, both on forward logs and both thin: the wake-up burst (a 30-minute effect, about 58
+  a year) and the monthly-open break (about 41 a year).

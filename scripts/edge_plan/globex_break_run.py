@@ -246,6 +246,21 @@ def recount(n=300):
     sys.exit(1 if bad else 0)
 
 
+def rigor():
+    """After look 933, description only: how much the tick-grid stop matters. This row's trades with row 322's off-grid fills, and row 322's cash-hours
+    with-the-break trades (overnight range, IB) with this row's on-grid fills. No new cell, no verdict."""
+    look_once('rigor', 0, 'Row 323 rigor (no verdict): the tick-grid stop against the off-grid stop, on this row and on the cash-hours with-the-break trades of row 322', dict(cells=list(RANGES) + ['ON_BO', 'IB_BO']))
+    B = V.frame('NQ', 'calib'); E = pd.read_parquet(os.path.join(OUT, 'events_NQ.parquet')); R = pd.read_parquet(os.path.join(V.ROOT, 'scratch', 'edge_plan', 'range_traverse', 'events_NQ.parquet')); res = {}
+    for cell, X in [(c, E[E.cell == c]) for c in RANGES] + [(c, R[R.cell == c]) for c in ('ON_BO', 'IB_BO')]:
+        Zg = trades(B, X); Zo = RT.trades(B, X, F, toward=False); xg = net(Zg); xo = (Zo.gross / Zo.adr).to_numpy(float) - Q.COST / ADR_NOW; d = Zg.trade_date; p, ci, _ = V.p_one(xg, d.to_numpy())
+        hh = (d < pd.Timestamp(HALF)).to_numpy(); lt = (d >= pd.Timestamp(LATE)).to_numpy(); u = np.sort(2 * ADR_NOW * xg)[::-1]
+        res[cell] = dict(n=int(len(xg)), on_grid=usd(xg), off_grid=usd(xo), ci90=[2 * ADR_NOW * ci[0], 2 * ADR_NOW * ci[1]], p_one=float(p), halves=[usd(xg[hh]), usd(xg[~hh])], late=usd(xg[lt]), without_best20=float(u[20:].mean()),
+                         win=float((Zg.code > 0).mean()), stop=float((Zg.code < 0).mean()), risk_usd=float(2 * ADR_NOW * (Zg.risk / Zg.adr).median()))
+        r = res[cell]; print(f"{cell}: n {r['n']} | on the tick grid ${r['on_grid']:+.2f} [{r['ci90'][0]:+.2f}, {r['ci90'][1]:+.2f}] p {r['p_one']:.4f} | off the grid ${r['off_grid']:+.2f} | halves {r['halves'][0]:+.2f} / {r['halves'][1]:+.2f} | 2023-25 {r['late']:+.2f} "
+                                f"| without best 20 {r['without_best20']:+.2f} | targets {100 * r['win']:.1f}%, stops {100 * r['stop']:.1f}% | risk ${r['risk_usd']:.0f}", flush=True)
+    json.dump(res, open(os.path.join(OUT, 'rigor.json'), 'w'), indent=1)
+
+
 def selftest():
     ok = []; adr = {np.datetime64(pd.Timestamp('2020-01-02') + pd.Timedelta(days=i)): 100.0 for i in range(3)}
     def run(over):
@@ -287,4 +302,4 @@ def selftest():
 
 
 if __name__ == '__main__':
-    {'selftest': selftest, 'describe': describe, 'audit': audit, 'screen': screen, 'recount': recount}[sys.argv[1]]()
+    {'selftest': selftest, 'describe': describe, 'audit': audit, 'screen': screen, 'recount': recount, 'rigor': rigor}[sys.argv[1]]()
