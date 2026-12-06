@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-408 documents · 949 looks since 2026-10-25 · 1831 claims since 2026-10-25
+409 documents · 949 looks since 2026-10-25 · 1832 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2140,6 +2140,11 @@ The Brk reading: how it behaves at 100 and at its low, and whether it helps the 
 ## FIRE_SEQUENCE_BIG_DAYS_PREREG_20261206
 Does the order of the fires, or the day or week before, raise the odds of a very good day? Plan written before any result (register row 342)
 - Looks (2): #984 fire_sequence_big_days_20261206 (EXPLORE, 13 tests, 2026-12-06); #985 day_after_day_shape_10y_20261206 (EXPLORE, 7 tests, 2026-12-06)
+- Claims: none recorded against this doc
+
+## FORECAST_IN_TRADES_PREREG_20261206
+The move-size forecast inside the two proven trades: plan written before any result (register row 356)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## GAP_SIGN_AND_WEEK_DOWN_PREREG_20261206
