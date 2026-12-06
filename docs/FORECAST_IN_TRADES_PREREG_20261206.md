@@ -91,3 +91,44 @@ readings of that kind did not sort these trades' days (row 354).
   finds about 27 dollars a trade 4 times in 5; T2, with a per-trade spread near 480 dollars the standard error of HIGH minus LOW
   is about 25 dollars and the test finds only a gap near 70 dollars a trade, more than the trade's whole average: T2 is weak. Odds
   of section 6 unchanged.
+
+## 9. Result (look 1009, 2026-12-06 17:41 ET; `scratch/edge_plan/forecast_in_trades/result.json`, `run.log`, `so_arms.parquet`, `br_ranked.parquet`)
+
+By the frozen rule: **T1 NOT SHOWN** (p 0.87, Holm 0.87); **T2 NOT SHOWN** (p 0.32, Holm 0.65). Using the size forecast inside
+either trade did not help on NQ 2019-12-16..2025-05-16; both point estimates lean the other way.
+
+Dollars on one MNQ at ADR20 910.4, averages over all trades in the group, winners and losers together, after costs.
+
+| | Strong open (578 trades) | Break and run (2,358 ranked trades) |
+|---|---|---|
+| The trade as it is, this window | +57.5 a trade (+0.126 of its stop) | HIGH forecast +17.1 (760), MID -2.0 (832), LOW +44.2 (766) |
+| With the forecast | stop and target sized by the forecast: +48.3 at the same stake (+0.106 of its stop) | |
+| **Counted** | **forecast-sized minus as it is: -9.25 a trade** (90% -23.2 to +4.3), p 0.87; to 2022 +1.1, 2023-25 -22.1 | **HIGH minus LOW: -27.1 a trade** (90% -72.2 to +19.2), p 0.32; to 2022 -39.6, 2023-25 -13.6 |
+| The test finds, 4 times in 5 | 23 dollars a trade | 77 dollars a trade (weak, as said before the run) |
+| Beside it | ends at target / stop / clock: 41% / 32% / 27% as it is, 42% / 32% / 26% forecast-sized | per dollar of its own stop: HIGH +0.050, LOW +0.184; median stop HIGH 289, LOW 166 dollars |
+| By year | 2020 +6.9, 2021 -23.4, 2022 +20.2, 2023 -18.9, 2024 -19.4, 2025 -38.2 | HIGH minus LOW: 2020 +2, 2021 -36, 2022 -67, 2023 -86, 2024 +11, 2025 +70 |
+
+- **Strong open.** A stop and target sized by the forecast end the trade the same way as the fixed quarter of ADR20 (target 42%
+  against 41%, stop 32% against 32%), so nothing is gained from fitting the morning; per unit of risk it is a little worse, most
+  of it in 2023-25 (+0.073 of a stop against +0.121). At each version's own stake: +41.8 a trade against +57.5, although the
+  forecast-sized stake is 5% larger on average. A powered null by co-025's bar (the test finds 23 dollars = 0.013 ADR20).
+- **Strong open sorted by the forecast (described):** HIGH +99.4 (160), MID +14.8, LOW +59.8 (171); HIGH minus LOW +39.7
+  (90% -33 to +113), p 0.41. No order.
+- **Break and run.** The lean is against the idea: when a bigger move than usual is forecast the trade's stop is larger (289
+  against 166 dollars) and it earned less (+17 against +44), a fifth as much per dollar of stop. Under the bar and uneven by year
+  (2025 the other way). It repeats row 354's addendum: quiet conditions looked better per dollar of stake there too, also not
+  shown.
+- **Why, in one line.** The forecast says how far price will travel, not which way or whether a break follows through; both
+  trades already size their stops to recent movement, and the extra "today against usual" did not sort their outcomes.
+- **Audit.** The forecast at 600 of 600 sampled entries equals a plain filter of the forecast table; 300 of 300 strong-open
+  trades in both versions equal a plain walker written from this document, and the as-it-is version equals the saved book on
+  100%; the break trade's thirds equal a plain group-by; ranks use earlier trades only; a second run reproduced the log exactly.
+  Self-test 10 of 10.
+- **Against section 6.** I gave T1 about 1 in 8 and T2 about 1 in 10: neither.
+
+Limits. 5.4 of the 8.5 years (the forecast starts 2019-12-16); the trades were chosen on these years; forecasts exist only at
+the stat model's decision points; T2 could only have found a large gap; one scaling rule and one sort were tried.
+
+Next (section 7): parked (co-025). The forecast stays where it is: the phone's move outlook and the watch-only tag on every
+fire. No other scaling constant, clip, window or sort of the forecast on these two trades on these years. Sim1 and the paper
+logs are unchanged.
