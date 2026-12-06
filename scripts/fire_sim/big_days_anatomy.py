@@ -84,9 +84,10 @@ def blind_mask(fires):
     return m
 
 
-def day_table(bars, days):
-    """Per session: NQ's cash-session shape (known afterwards) and the early signs (known by 10:30). ADR20 from sessions on or after 2026-06-15 only."""
-    keys = [k for k in sorted(bars.keys()) if k >= '2026-06-15']
+def day_table(bars, days, since='2026-06-15'):
+    """Per session: NQ's cash-session shape (known afterwards) and the early signs (known by 10:30). ADR20 from sessions on or after `since` only
+    (row 341: 2026-06-15; row 342 Part C passes its own 10-year start)."""
+    keys = [k for k in sorted(bars.keys()) if k >= since]
     rows, prev = [], None
     for k in keys:
         x = bars[k]
