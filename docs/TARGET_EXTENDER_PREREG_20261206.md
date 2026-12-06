@@ -90,7 +90,7 @@ trade was chosen on: a lead that met its bar, not a confirmed change.
 
 Dollars an extended trade on one MNQ at ADR20 910.4 (the extension leg: final exit minus the price banked at the first target):
 
-| | Touches | $ an extended trade (90% band) | p | To 2020 / after | 2023-25 | Ends: 1.5x target / stop / time |
+| | Touches | $ an extended trade (90% band) | p | First half / second half | 2023-25 | Ends: 1.5x target / stop / time |
 |---|---|---|---|---|---|---|
 | **Break and run, FAST (counted)** | 281 | +82.5 (+26 to +136) | 0.009 | +77 / +87 | +81 | 62% / 15% / 23% |
 | Break and run, slow | 314 | +49.2 (+13 to +84) | 0.018 | +28 / +68 | +71 | 37% / 5% / 58% |
