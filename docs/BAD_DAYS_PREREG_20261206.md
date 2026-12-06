@@ -186,3 +186,37 @@ stake, and each third's share of all losing dollars, all winning dollars and the
 stop is a fixed quarter of ADR20). Expected: the result per unit of stake about equal across the thirds, the stake two to three
 times larger in the HIGH third. If the result per unit of stake were clearly lower after wide nights, that would be an
 after-the-fact split needing its own test, not a finding.
+
+### Addendum result (look 1005, 2026-12-06 15:18 ET; `scratch/edge_plan/bad_days/stakes.json`, `stakes.log`)
+
+**How many dollars a break-trade day puts at risk is known before the open. Whether the day will be good is not.**
+
+Break and run by the night's range, session dollars on one MNQ (a bad day = at or under -423):
+
+| Night's range | Sessions | Stop a trade | Stake a session | A session (spread) | Up day / down day | Bad days | Share of losing dollars / winning dollars / the net |
+|---|---|---|---|---|---|---|---|
+| LOW third (quiet night) | 668 | 156 | 308 | +57.4 (473) | +544 / -287 | 3% | 22% / 24% / 39% |
+| MID | 673 | 216 | 420 | +32.1 (658) | +764 / -389 | 27% | 32% / 30% / 22% |
+| HIGH third (wide night) | 737 | 295 | 570 | +54.7 (926) | +1,011 / -514 | 44% | 46% / 45% / 41% |
+
+- **As expected, it is the stake.** After a wide night the trade stakes almost twice the dollars of a quiet night (570 against 308
+  a session), so a down day costs almost twice as much (-514 against -287) and an up day pays almost twice as much (+1,011 against
+  +544). The average is the same (+54.7 against +57.4). The wide-night third holds 46% of all losing dollars and 45% of all
+  winning dollars.
+- **Per unit of stake** the quiet nights look better (LOW +0.122, MID +0.031, HIGH +0.016; HIGH minus LOW -0.106, 90% -0.236 to
+  +0.021, p 0.17; halves -0.134 / -0.087; 2023-25 +0.030). Not shown, an after-the-fact split, and the cut by the trade's own stop
+  in dollars does not agree with it (small stops, median 142: +7.6 a trade, +0.042 per unit of stop; middle, 211: +31.1, +0.147;
+  large, 322: +35.3, +0.093). Not a lead.
+- **Strong open, the contrast.** Its stop is a fixed quarter of ADR20, and its figures do not move with the night: LOW +18.7
+  (spread 377, bad days 22%), MID +77.9 (395, 24%), HIGH +47.4 (418, 28%).
+- **What it means for improving.** Leaving out the break trade after wide nights would be a SIZE choice, not an edge: it removes
+  46% of the losing dollars and 41% of the net together. Rough arithmetic from the table (not a run): reward per unit of swing
+  over the window about 2.9 without the wide third against 3.0 with it. Its use would be to fit a small loss room, since one micro
+  cannot be made smaller: the stake after quiet and middle nights is 308 to 420 dollars a session against 570. Whether that form
+  fits a 2,000-dollar room is planning arithmetic of the row 347 kind, to be run only on the user's word; it is not claimed that
+  those days are better.
+- **Audit.** `audit`: the night and cash figures of 300 sessions recounted by clock masks, the ranks by scipy, the flags of all
+  2,238 sessions from the raw date file: 0 mismatches. The addendum's session sums equal the saved session series.
+
+Next (section 7): PARKED (co-025). Sim1 and the paper logs are unchanged. No other cut-off, reading or second split of these on
+2016-2025; no look at 2010-2016 is asked.

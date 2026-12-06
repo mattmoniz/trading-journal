@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-407 documents · 944 looks since 2026-10-25 · 1828 claims since 2026-10-25
+407 documents · 946 looks since 2026-10-25 · 1828 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2104,7 +2104,7 @@ Does ZN forecast NQ before or after economic releases? (PREREG, row 315)
 
 ## BAD_DAYS_PREREG_20261206
 Bad days of the two proven trades: volatility, busy or quiet nights, scheduled news. Plan written before any result (register row 354)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (2): #1004 bad_days_known_before_20261206 (EXPLORE, 6 tests, 2026-12-06); #1005 bad_days_known_before_20261206 (EXPLORE, 0 tests, 2026-12-06)
 - Claims: none recorded against this doc
 
 ## BEST_TRADE_AND_GUIDED_FLOW_PREREG_20261206
