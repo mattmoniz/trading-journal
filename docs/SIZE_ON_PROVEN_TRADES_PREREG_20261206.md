@@ -353,3 +353,54 @@ from the day the funded account starts. Each cell: plain account rule (strict ru
 Limits. Rules are from Lucid's help pages (read 2026-12-06), not confirmed by the user; evaluation and activation prices could
 not be read; no processing delay, no daily loss limit, no scaling plan; payouts requested the first day the rule allows. The
 evaluation odds are multiplied in from section 10, not simulated end to end. Earnings are in-sample. Described, not installed.
+
+## 15. Addendum 5, 2026-12-06 after 15:54: the whole prop program, the break trade against the strong open (written before its numbers)
+
+User, 2026-12-06, after being told that only the strong open fits a prop plan: "The break was the best trade!" They are right in
+dollars (11,778 a year at 1 MNQ against 5,331, section 10), and sections 10 and 14 never put the break trade through the funded
+stage: I compared pass odds, not money. In a prop account the firm carries the loss past the limit, so a trade with larger swings
+can be worth more to the trader than its pass odds suggest. This addendum measures that. Script `scripts/edge_plan/prop_program.py`.
+
+**Question.** Over a fixed three years of running a prop program (buy an evaluation; when it fails buy another; when it passes
+trade the funded account and request payouts by the rule; when the funded account is lost buy another evaluation), how many
+dollars reach the trader and how many evaluations are bought, for each of four ways of trading one MNQ?
+
+**Arms (frozen).** (1) the strong open alone; (2) break and run alone; (3) both; (4) the strong open in the evaluation, both once
+funded. One MNQ each. Session dollars from `size_on_proven.days()` (one calendar, the same blocks for both books, so their
+day-to-day link is kept).
+
+**Program rules (frozen).** The evaluation as in section 5 (`opening_half_hour_prop.run_path`: the plan's target before the loss
+limit that trails the best end-of-day balance). The funded account as in section 14 (`funded_payouts.run`, same rules and
+help-page sizes). A new account starts the session after the old one ends; no activation delay; no fees are counted (the number
+of evaluations bought is reported so prices can be applied). LucidFlex: after the fifth payout the account "moves to live" and is
+counted no further; the program buys a new evaluation. Payouts are requested the first day the rule allows. Payout rules: LucidPro
+keeping the forced buffer, LucidPro keeping 1.5 x the loss limit, LucidFlex keeping 1 x. Plain and strict account rules as before;
+the strict stop is 457 (strong open), the break book's median stop a day (417), their sum when both trade. Horizon 756 sessions,
+4,000 paths, blocks of 20 sessions.
+
+**Worlds.** The edge as on 2016-11..2025-05; sessions of 2023-01..2025-05 only; half the edge (half of each book's mean a trade
+taken off every trade); no edge.
+
+**Reported.** Dollars to the trader in three years (mean, median, share of paths paid anything), evaluations bought and passed,
+dollars per evaluation bought (the evaluation price at which the program breaks even), and for each arm against the strong open
+the evaluation price below which it nets more.
+
+**Reading rule (frozen; no counted test, ledger tests 0).** Judged under the strict account rule, each arm on its best size and
+payout rule. An arm with the break trade "clearly belongs" if it pays more total dollars AND more dollars per evaluation bought
+than the strong open's best, in both the all-years world and the 2023-25 world. "Pays more, buys more" (more total dollars, fewer
+dollars per evaluation) depends on the price: the tie price is reported and the prices are asked. Otherwise the strong open stays
+the prop trade.
+
+**What I expect, said before the run.** The break trade alone pays fewer dollars per evaluation bought than the strong open on
+every size (about 4 in 5). Over three years with re-buys, an arm with the break trade pays the most total dollars on the 150K
+plan (about even odds) while buying two to three times as many evaluations. On 2023-25 sessions the break trade's figures fall
+the most (its reward per unit of swing there is 0.71 against 1.04). LucidPro's rule that the largest day be at most 40% of the
+cycle's profit will slow the break trade's payouts; LucidFlex may suit it better.
+
+**Limits known in advance.** In-sample earnings. Help-page rules, unconfirmed by the user. Not modelled: LucidPro's daily loss
+limit in the evaluation (1,200 on a 50K), LucidFlex's evaluation consistency rule (its definition is not on the page), any
+activation fee or delay. Prices unknown.
+
+**Next-step tree.** Clearly belongs: tell the user with the 2023-25 figures beside; the plan choice stays the user's. Price-
+dependent: give the tie price and ask the prices. Strong open stays best: say so with the table. In every case nothing is
+installed and Sim1 is unchanged.
