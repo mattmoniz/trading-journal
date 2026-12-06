@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-402 documents · 934 looks since 2026-10-25 · 1819 claims since 2026-10-25
+403 documents · 934 looks since 2026-10-25 · 1820 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2165,6 +2165,11 @@ More size on the two proven trades: plan written before any new number (register
 ## TARGET_EXTENDER_PREREG_20261206
 The old 1.5x target extender on the two proven trades: plan written before any result (register row 348)
 - Looks (1): #991 target_extender_20261206 (EXPLORE, 2 tests, 2026-12-06)
+- Claims: none recorded against this doc
+
+## TARGET_RATIO_OLDER_YEARS_PREREG_20261206
+Break and run with the target at 1.5 x D on every trade: the ONE look at 2010-2016 (register row 350)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## TARGET_RATIO_SWEEP_PREREG_20261206

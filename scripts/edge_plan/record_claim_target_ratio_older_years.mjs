@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-06: register row 350 (docs/TARGET_RATIO_OLDER_YEARS_PREREG_20261206.md). No number from 2010-2016 read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-06', slug: 'target_ratio_older_years_20261206', sourceFile: 'scripts/edge_plan/target_ratio_vault.py',
+  claimText: 'REGISTERED, NOT RUN (register row 350). The ONE look at 2010-2016 for break and run with the target at 1.5 x D on every trade (user go 2026-12-06 about 13:30: "Do it"). NQ 2010-03-11..2016-09-08, the 2,987 trades of the saved break book, each walked at 1 x D (as traded) and at 1.5 x D with the same stop and the 15:59 exit. ONE counted test: the mean paired difference above zero, one-sided house p; CONFIRMED = p < 0.05 and both halves above zero (split 2013-06-10). The same code must first reproduce row 349 on 2016-2025 (+9.95 a trade). Not read: ES, other ratios, the fast-only extender, the strong open.',
+  unblockCondition: 'Run: target_ratio_vault.py check (must pass), then vault --user-go with the user words (the look is logged first), then recount.' });
+console.log('claim recorded'); process.exit(0);
