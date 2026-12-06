@@ -311,3 +311,45 @@ room, not the request rule, drives the result, the run is extended, with these c
   room is smaller than the day's stop), as in section 10.
 - **Cushion kept above the locked limit:** 0.5 (Flex only), 1.0 and 1.5 times the plan's loss limit.
 - Evaluation pass odds are taken from section 10 (50K 56%, strict 42%; 100K 59%, 49%; 150K 77%, 70%), not re-simulated.
+
+**Result of section 14 (look 1003, 2026-12-06 14:55; `scratch/edge_plan/size_on_proven/funded_payouts.json`, `funded_payouts.log`).**
+The strong open alone, 1 MNQ, block bootstrap of 2016-11..2025-05 (in-sample earnings, an upper guide), 4,000 paths, 2 years
+from the day the funded account starts. Each cell: plain account rule (strict rule in brackets). Dollars to the trader after the
+90% split, the average over ALL funded accounts, lost ones included.
+
+| Edge as on these years, 1 MNQ | 50K | 100K | 150K |
+|---|---|---|---|
+| Account lost within 12 months with no payout ever requested | 46% (61%) | 28% (39%) | 10% (15%) |
+| **LucidPro, keep the plan's forced buffer:** first payout within 2 years | 61% (47%) | 74% (64%) | 85% (81%) |
+| typical month of the first payout | 2.5 | 4.6 | 7.9 |
+| to the trader, first 12 months / 24 months | 2,642 (1,847) / 3,778 (2,214) | 2,875 (2,585) / 5,878 (4,663) | 2,143 (2,126) / 6,344 (6,068) |
+| account lost within 24 months | 92% (99%) | 61% (78%) | 22% (32%) |
+| **LucidPro, keep 1.5 x the loss limit:** to the trader 24 months | 4,573 (3,136) | 5,574 (4,806) | 4,762 (4,635) |
+| account lost within 24 months | 72% (86%) | 38% (52%) | 15% (21%) |
+| **LucidFlex, keep 1 x the loss limit:** first payout / to the trader 24 months | 61% (47%) / 2,028 (1,404) | 74% (64%) / 2,879 (2,362) | 85% (81%) / 3,449 (3,268) |
+| lost within 24 months / reached its fifth payout ("moved to live") | 66% (81%) / 34% | 43% (57%) / 56% | 19% (26%) / 67% |
+| Evaluation pass odds (section 10) x best LucidPro 24-month figure | 2,561 (1,317) | 3,468 (2,355) | 4,885 (4,248) |
+
+- **The room decides.** The funded account starts with the same trailing limit as the evaluation. With 2,000 of room about half
+  of 50K accounts are lost within a year before a dollar is requested, even with the edge as on these years; with 4,500 of room
+  one in seven to ten.
+- **Reference.** The trade itself earns 5,331 a year at 1 MNQ on these years: 9,600 over two years after the 90% split if no
+  account were ever lost. A 50K funded account delivers a third to a half of that, a 150K about two thirds.
+- **Pro against Flex.** LucidPro pays about twice what LucidFlex does in this arithmetic. Flex pays at most half the profit a
+  request and its run ends at the fifth payout (what "live" pays is not stated), so the Flex figures are a floor. Flex with a
+  small cushion pays sooner (50K, keep 1,000: first payout 72% (61%), month 1.5) but the account is then lost within two years
+  82% (93%). If "Profit" means the gain since the last payout, Flex pays about 30% less.
+- **Cushion on a 50K.** Keeping 3,000 instead of the forced 2,000 above the locked limit raises the two-year take
+  (4,573 against 3,778; strict 3,136 against 2,214) and cuts the loss rate (72% against 92%).
+- **Two contracts.** On a 50K, 2 MNQ is worse under the strict rule (LucidPro keep 3,000: 1,989 against 3,136; lost 99%). On a
+  150K with 6,750 kept, 2 MNQ pays more (9,958; strict 7,476) with 63% (78%) lost: more money, more accounts burned.
+- **If the edge is half:** account lost within 12 months with nothing requested 66% (76%) / 50% (61%) / 24% (31%); best LucidPro
+  24-month take 2,010 (1,402) / 2,698 (2,127) / 2,963 (2,757). **No edge:** 769 (523) / 1,078 (807) / 1,027 (958): a funded
+  account pays a little on luck alone because the firm carries the loss.
+- **Time (section 10).** One micro typically passes the 50K evaluation in about 62 sessions, the 150K in about 314.
+- **Audit.** A plain per-path loop written from this section equals the run on 18,000 of 18,000 path-by-rule results (three sizes,
+  both plans, both account rules, 1 and 2 MNQ); self-test 9 of 9 by hand.
+
+Limits. Rules are from Lucid's help pages (read 2026-12-06), not confirmed by the user; evaluation and activation prices could
+not be read; no processing delay, no daily loss limit, no scaling plan; payouts requested the first day the rule allows. The
+evaluation odds are multiplied in from section 10, not simulated end to end. Earnings are in-sample. Described, not installed.
