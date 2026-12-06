@@ -86,3 +86,9 @@ that ES agreed and every year agreed.
 
 ## 9. Amendment log
 
+- 2026-12-06 14:26, before the look. `check` (look 998, a reproduction, no new statistic) PASSED 11 of 11: this script's path on
+  2016-2025 gives row 351's figures (4,007 trades, 2,100 sessions, -47.7 / +105.9, difference +153.6 with the same band, p and
+  halves, skip gain +18.3, both books, and the saved session file row for row). Counts only from the older years: 1,576 sessions
+  with a break trade (I had said about 1,620), expected standard error of the difference 36.1 dollars a session. Power restated:
+  at one-sided 5% the gap is found about 100 times in 100 if as seen, 68 in 100 if half, 41 in 100 if a third; at Holm's harder
+  step (2.5%) 99 / 57 / 29. Odds of section 7 unchanged.
