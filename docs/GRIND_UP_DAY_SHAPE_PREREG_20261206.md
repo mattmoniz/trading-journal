@@ -88,3 +88,48 @@ forward log decides.
   to 15:00, 30% are RIGHT SHAPE. Power restated on the real counts: 986 entries give a standard error near 0.13 U, so the primary passes
   at about +0.21 U or more. Odds unchanged. Before the look, the five signs are re-computed independently (a Sonnet helper working from
   the written definitions only) and compared entry by entry.
+- 2026-12-06, before the look: the independent re-computation agrees on 2,095 of 2,095 entries for OVN_UP and ABOVE_YDAY, and on all but
+  2, 4 and 3 entries for UP_ON_DAY, VALUE_HIGH and RANGE_EXT_UP. Every difference is on a Monday after a daylight-saving change, where
+  the helper's own clock picked a bar one hour off (its bar price differs from the event's price there). The script's signal bar carries
+  the event's own price on 2,095 of 2,095 entries, those Mondays included, and the session open matches the first bar of the session on
+  those days. No change to the script.
+
+## 9. Result (look 982, 2026-12-06 after 08:09 ET; `scratch/grind_up/day_shape/result.json`)
+
+By the frozen rule: LEAN. In substance the shape filter does not improve the grind-up, and no change is proposed.
+
+| Excess in U (entries; one-sided p) | Older 2016-10..2022 | Recent 2023..2025-05 |
+|---|---|---|
+| All entries | +0.049 (1,563; p 0.29) | +0.273 (532; p 0.032) |
+| RIGHT SHAPE | +0.104 (986; p 0.158; 90% band -0.07..+0.27) | +0.323 (313; p 0.029) |
+| Other entries | -0.045 (577) | +0.201 (219) |
+| RIGHT SHAPE minus other | +0.149 (p 0.18) | +0.122 (p 0.32) |
+| The signal on top of the shape, condition (d) | +0.008 (p 0.46) | +0.303 (p 0.037) |
+| The shape alone, any minute at the same clock | +0.099 | +0.033 |
+| Slid-calendar placebo (difference) | +0.097 | -0.323 |
+
+- (a) failed: the primary is positive but p is 0.158. (b), (c) and (e) hold. (d) holds only by the letter on the older period (+0.008 U,
+  which is zero): there the small plus came from being long on an up-shaped day, not from the grind-up signal.
+- Most of the older-period difference survives the slid calendar (+0.097 of +0.149): it marks the stretch of months, not that day's shape.
+- No ladder. By number of true signs, 0 to 5: +0.14, -0.19, +0.02, +0.16, +0.00, +0.22 (older) and +0.06, +0.58, -0.06, +0.28, +0.35,
+  +0.34 (recent).
+- Signs one at a time (true minus false, older / recent): OVN_UP +0.06 (p 0.35) / +0.41 (p 0.059), so row 225's lead does not repeat on
+  the older years; UP_ON_DAY +0.08 / +0.22; VALUE_HIGH +0.15 / -0.29 and ABOVE_YDAY +0.11 / -0.08 change sign; RANGE_EXT_UP +0.03 / +0.01.
+- By year, RIGHT SHAPE (other): 2016 -0.73 (-0.08), 2017 -0.18 (+0.19), 2018 -0.22 (-0.47), 2019 +0.20 (+0.09), 2020 +0.19 (-0.62),
+  2021 +0.20 (+0.22), 2022 +0.57 (+0.22), 2023 +0.43 (+0.26), 2024 +0.29 (+0.08), 2025 to May +0.06 (+0.38).
+- The best 5 sessions hold 85% (older) and 81% (recent) of the RIGHT SHAPE total.
+- The form Sim1 would trade (the day's first RIGHT SHAPE signal, one MNQ at ADR20 910.4, after cost): older +$15.23 a trade on 79 trades
+  a year ($1,198 a year) against the plain +$11.76 on 128 ($1,507 a year); recent +$58.13 on 74 a year ($4,276) against the plain
+  +$75.22 on 127 ($9,572). Worst trade -$1,536 / -$1,840 (plain -$1,679 / -$1,840). The filter earns less a year in both periods and
+  does not shrink the worst day.
+- Parity: the all-entries older figure equals row 247's (+0.049 on 1,563 entries); the plain dollar form equals look 976's (783 trades
+  at +11.76, 301 at +75.22); the signal bar carries the event's own price on every entry.
+
+What it does show: on 2023-25 the signal earns +0.30 U on top of the day's shape (p 0.037), and +0.22 U on the other days too, so the
+recent result is the signal's own and not "long on an up day". On 2016-2022 the signal added nothing to the shape.
+
+Autopsy: these five signs describe an up day, and an up day by itself carried the older years' small plus. None of them separates the
+years where the signal works from the years where it does not.
+
+Next step (section 7, LEAN), simplified: no live column is needed. The five signs come from stored bars, so the forward read at 120
+signals can be split by shape at that time (reported, not gating). The Sim1 trial stays as is.
