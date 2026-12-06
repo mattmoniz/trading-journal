@@ -61,7 +61,7 @@ def mins(x):
 
 def behaviour(t, p, cut, clock):
     """One part of one day. t = decision minutes (sorted), p = readings, cut = the 2-hours-left minute, clock = ET minute of each reading.
-    Returns (readings, share at 100, shown minutes at 100, shown minutes), spells [(minutes, ended)], comebacks [(wait or NaN, room)], low (p, clock, wait or NaN, room)."""
+    Returns (readings, share at 100, shown minutes at 100, shown minutes), spells [(minutes, ended, start clock)], comebacks [(wait or NaN, room, clock)], low (p, clock, wait or NaN, room)."""
     n = len(p); hot = p >= TH; end = np.r_[t[1:], max(cut, t[-1])]; dur = np.maximum(end - t, 0); spells, back = [], []; i = 0
     while i < n:
         if not hot[i]:
@@ -69,9 +69,9 @@ def behaviour(t, p, cut, clock):
         j = i
         while j + 1 < n and hot[j + 1]:
             j += 1
-        ended = j + 1 < n; spells.append((float((t[j + 1] if ended else max(cut, t[j])) - t[i]), ended))
+        ended = j + 1 < n; spells.append((float((t[j + 1] if ended else max(cut, t[j])) - t[i]), ended, int(clock[i])))
         if ended:
-            nx = np.flatnonzero(hot[j + 1:]); back.append((float(t[j + 1 + nx[0]] - t[j + 1]) if len(nx) else NAN, float(cut - t[j + 1])))
+            nx = np.flatnonzero(hot[j + 1:]); back.append((float(t[j + 1 + nx[0]] - t[j + 1]) if len(nx) else NAN, float(cut - t[j + 1]), int(clock[j + 1])))
         i = j + 1
     k = int(np.argmin(p)); nx = np.flatnonzero(hot[k + 1:])
     return (n, float(hot.mean()), float(dur[hot].sum()), float(dur.sum())), spells, back, (float(p[k]), int(clock[k]), float(t[k + 1 + nx[0]] - t[k]) if len(nx) else NAN, float(cut - t[k]))
@@ -82,7 +82,7 @@ def describe(R, part):
     et = pd.DatetimeIndex(G.decision_ts).tz_convert('America/New_York'); G = G.assign(tm=mins(G.decision_ts), ck=np.asarray(et.hour * 60 + et.minute), cutm=mins(G.part_last_bar) + 1 - 120)
     for _, g in G.groupby('trade_date', sort=True):
         g = g.sort_values('tm'); a, s, b, lw = behaviour(g.tm.to_numpy(), g.p.to_numpy(float), int(g.cutm.iloc[0]), g.ck.to_numpy()); day.append(a); SP_ += s; BK += b; LW.append(lw)
-    D = np.array(day, float); sp = np.array([x[0] for x in SP_]); bk = np.array(BK, float).reshape(-1, 2); lw = np.array(LW, float); q = lambda x, k: float(np.nanpercentile(x, k))   # noqa: E731
+    D = np.array(day, float); sp = np.array([x[0] for x in SP_]); bk = np.array(BK, float).reshape(-1, 3); lw = np.array(LW, float); q = lambda x, k: float(np.nanpercentile(x, k))   # noqa: E731
     within = lambda A, w: float((A[A[:, 1] >= w, 0] <= w).mean()) if (A[:, 1] >= w).any() else NAN   # noqa: E731   NaN wait (never back) counts as not back
     lk = lw[:, [2, 3]]
     return dict(days=int(len(D)), readings=int(D[:, 0].sum()), readings_a_day=q(D[:, 0], 50), share_readings_100=float((G.p >= TH).mean()), shown_100_share=float(D[:, 2].sum() / D[:, 3].sum()),
@@ -212,11 +212,38 @@ def audit(n=300, seed=355_001):
     print(f'audit: {n} readings re-scored by the live function, mismatches {bad}; saved readings equal a fresh build: {same}; {min(n, len(Z))} break trades, exit bar and exit sign mismatches {bad_t}'); assert bad == 0 and same and bad_t == 0
 
 
+def shape():
+    """Added after the result, readings only (no outcome): the reading by the clock, and a plain recount of test 2's remainder from the bars."""
+    R = readings(); et = pd.DatetimeIndex(R.decision_ts).tz_convert('America/New_York'); R = R.assign(ck=np.asarray(et.hour * 60 + et.minute)); G = R[R.part == 'RTH']; out = {}
+    for a in range(570, 840, 30):
+        x = G[(G.ck >= a) & (G.ck < a + 30)]; out[f'{a // 60:02d}:{a % 60:02d}'] = d = dict(n=int(len(x)), median=float(x.p.median()), at_100=float((x.p >= TH).mean()), under_40=float((x.p < 0.40).mean()), under_usual=float((x.p < 0.783).mean()))
+        print(f"  {a // 60:02d}:{a % 60:02d}  {d['n']:5d} readings | median {100 * d['median']:3.0f}% | at 100: {100 * d['at_100']:3.0f}% | under the usual rate: {100 * d['under_usual']:3.0f}% | under 40: {100 * d['under_40']:3.0f}%")
+    first = G.sort_values('decision_ts').groupby('trade_date').first(); late = G[G.ck >= 600]; byday = late.assign(hot=late.p >= TH).groupby('trade_date').hot.any()
+    out['first_reading_at_100'] = float((first.p >= TH).mean()); out['days_at_100_after_10'] = float(byday.reindex(first.index).fillna(False).mean())
+    print(f"  the first cash-hours reading of the day is at 100 on {100 * out['first_reading_at_100']:.0f}% of days; days with a reading at 100 from 10:00 on: {100 * out['days_at_100_after_10']:.0f}%")
+    Gm = G.assign(tm=mins(G.decision_ts), cutm=mins(G.part_last_bar) + 1 - 120); SPL, BCK = [], []
+    for _, g in Gm.groupby('trade_date', sort=True):
+        g = g.sort_values('tm'); _, sp_, bk_, _ = behaviour(g.tm.to_numpy(), g.p.to_numpy(float), int(g.cutm.iloc[0]), g.ck.to_numpy()); SPL += sp_; BCK += bk_
+    sp = np.array([(a, c) for a, _, c in SPL], float); bk = np.array(BCK, float); wi = lambda A, w: float((A[A[:, 1] >= w, 0] <= w).mean()) if (A[:, 1] >= w).any() else NAN   # noqa: E731
+    for nm, m1, m2 in (('starting before 10:00', sp[:, 1] < 600, bk[:, 2] < 630), ('starting 10:00 or later', sp[:, 1] >= 600, bk[:, 2] >= 630)):
+        a, b = sp[m1, 0], bk[m2]; out['spells ' + nm] = dict(n=int(len(a)), minutes=[float(np.percentile(a, k)) for k in (50, 75, 90)], ends=int(len(b)), back_30=wi(b, 30), back_60=wi(b, 60), back_ever=float(np.isfinite(b[:, 0]).mean()))
+        print(f"  spells at 100 {nm}: {len(a)} ({len(a) / Gm.trade_date.nunique():.1f} a day), lasting {np.percentile(a, 50):.0f} / {np.percentile(a, 75):.0f} / {np.percentile(a, 90):.0f} min | spell ends {'before 10:30' if 'before' in nm else 'from 10:30'} ({len(b)}): back at 100 within 30 min {100 * wi(b, 30):.0f}%, 60 min {100 * wi(b, 60):.0f}%, at all before 14:00 {100 * np.isfinite(b[:, 0]).mean():.0f}%")
+    T, _, _ = trades(R); B = RP.bars(); ns, cl = B.ns.to_numpy(), B.close.to_numpy(float); Z = pd.read_parquet(RP.BR_BOOK).copy(); Z['day'] = pd.to_datetime(Z.trade_date); Z = Z[(Z.day >= R.trade_date.min()) & (Z.day <= HI)].reset_index(drop=True)
+    G = G.assign(r_ns=pd.DatetimeIndex(G.bar_ts).as_unit('ns').asi8); bad = 0; rng = np.random.default_rng(355_002); pick = rng.choice(len(Z), 400, replace=False)
+    for j in pick:
+        z = Z.iloc[j]; i0 = int(np.searchsorted(ns, z.ns)) + 1; ix = i0 + int(z.held) - 1; g = G[(G.trade_date == z.day) & (G.r_ns >= ns[i0]) & (G.r_ns < ns[ix]) & (G.p < TH)].sort_values('r_ns'); want = NAN
+        if len(g):
+            want = float(z.side * ((z.entry + z.side * z.gross) - cl[int(np.searchsorted(ns, g.r_ns.iloc[0]))]) / z.adr)
+        got = float(T.u1.iloc[j]); bad += int(not ((np.isnan(want) and np.isnan(got)) or abs(want - got) < 1e-12))
+    print(f'  recount of the remainder after the first reading under 100, 400 trades by a plain filter on the bars: mismatches {bad}'); assert bad == 0
+    json.dump(out, open(os.path.join(OUT, 'shape.json'), 'w'), indent=1)
+
+
 def selftest():
     T_ = []; ok = lambda nm, c: T_.append((nm, bool(c)))   # noqa: E731
     t = np.array([0, 10, 20, 30, 50, 60, 90]); p = np.array([1.0, 1.0, 0.9, 0.5, 1.0, 0.8, 0.999]); a, sp, bk, lw = behaviour(t, p, 120, np.arange(7) + 600)
-    ok('shown time and share at 100', a == (7, 4 / 7, 20.0 + 10.0 + 30.0, 120.0)); ok('spells: 20 min ended, 10 min ended, 30 min to the cut-off', sp == [(20.0, True), (10.0, True), (30.0, False)])
-    ok('comebacks: 30 min wait with 100 min of room; 30 min wait with 60 of room', bk == [(30.0, 100.0), (30.0, 60.0)]); ok('the low: 0.5 at clock 603, back at 100 after 20 min, 90 min of room', lw == (0.5, 603, 20.0, 90.0))
+    ok('shown time and share at 100', a == (7, 4 / 7, 20.0 + 10.0 + 30.0, 120.0)); ok('spells: 20 min ended, 10 min ended, 30 min to the cut-off', sp == [(20.0, True, 600), (10.0, True, 604), (30.0, False, 606)])
+    ok('comebacks: 30 min wait with 100 min of room; 30 min wait with 60 of room', bk == [(30.0, 100.0, 602), (30.0, 60.0, 605)]); ok('the low: 0.5 at clock 603, back at 100 after 20 min, 90 min of room', lw == (0.5, 603, 20.0, 90.0))
     F = json.load(open(BL.FROZEN)); cols = F['models']['B']['cols']; rg = np.random.default_rng(1); X = pd.DataFrame(rg.normal(0, 1, (5, len(cols))), columns=cols); bs = BL.BreakScorer.__new__(BL.BreakScorer); bs.m = F
     ok('the vector scoring equals the live scoring function', all(abs(bs._p('B', X.iloc[i].to_dict()) - score(X, F, 'B')[i]) < 1e-12 for i in range(5)))
     day = pd.Timestamp('2024-03-05'); ns = (pd.Timestamp('2024-03-05 14:30', tz='UTC').value + np.arange(60) * NS); cl = 100.0 + np.arange(60) * 0.0; cl[12] = 101.0; cl[20] = 99.0; op = np.full(60, 100.0); op[6] = 100.5
@@ -234,4 +261,4 @@ def selftest():
 
 
 if __name__ == '__main__':
-    dict(selftest=selftest, probe=probe, run=run, audit=audit)[sys.argv[1]]()
+    dict(selftest=selftest, probe=probe, run=run, audit=audit, shape=shape)[sys.argv[1]]()

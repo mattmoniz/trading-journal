@@ -121,4 +121,68 @@ nothing today (rows 350, 352, 353).
     dollars and are found at about 30 and 35 dollars a trade.
   - Odds of section 7 unchanged.
 
-## 10. Result
+## 10. Result (look 1006, 2026-12-06 after 15:29 ET; `scratch/edge_plan/brk_behaviour/result.json`, `run.log`, `shape.json`, `shape.log`)
+
+**NOT SHOWN on all three counted tests.** The reading is honest about whether the range will break, most of its movement is the
+clock, and getting out of an open break trade when it falls would have cost money, not saved it.
+
+### Question 1, described (NQ cash hours, 1,364 days, 2019-12-16..2025-05-16; 19 readings a day)
+
+- **Time at 100.** 21% of readings and 16% of shown time: a typical day shows 100 for 36 minutes of 268 (quartiles 24 / 52), in
+  2.3 spells lasting a median 13 minutes (a quarter 24 or more, one in ten 36 or more). No day is without a reading at 100.
+- **Most of that is the open.** The first reading of the day is at 100 on 99% of days, because the day's range is brand new. By
+  the clock (median reading; share at 100; share under the usual 78%; share under 40):
+
+| From | Median | At 100 | Under usual | Under 40 |
+|---|---|---|---|---|
+| 09:30 | 100% | 69% | 0% | 0% |
+| 10:00 | 93% | 16% | 10% | 0% |
+| 10:30 | 85% | 10% | 34% | 1% |
+| 11:00 | 72% | 6% | 59% | 4% |
+| 11:30 | 65% | 5% | 67% | 11% |
+| 12:00 | 59% | 4% | 71% | 19% |
+| 12:30 | 54% | 4% | 74% | 24% |
+| 13:00 | 55% | 4% | 75% | 24% |
+| 13:30 | 57% | 5% | 73% | 23% |
+
+- **Coming back to 100.** After a spell ends (3,118): back within 30 minutes 36%, 60 minutes 47%, 120 minutes 57%, at all before
+  the 14:00 cut-off 59%; typical wait 20 minutes. Split by the clock (added after the result, readings only): spells ending
+  before 10:30 come back within 30 / 60 minutes 46% / 58% and at all 73%; spells ending from 10:30 on 15% / 21% and at all 31%.
+  69% of days have a reading at 100 from 10:00 on.
+- **The low point.** The day's lowest reading is typically 43% (quartiles 34% / 54%), at about 12:52 (quartiles 12:20 / 13:24).
+  From the low it is back at 100 before the cut-off on 12% of days (within the hour 8%, among lows with an hour of room).
+- **What the market then did (next 2 hours broke the day's high or low):** reading under 40: 31%; 40-60: 50%; 60-80: 72%; 80-95:
+  90%; 95-99: 98%; 100: 100%. The night: 25% / 49% / 73% / 89% / 96% / 99%. (Weights fitted on these years.)
+- **The night.** 10 readings; at 100 on 9% of shown time (a median 23 minutes; 42% of nights never); a spell lasts a median 51
+  minutes (few readings); back at 100 within an hour 8%, at all 28%; the low typically 31%.
+
+### Question 2, counted (one MNQ at ADR20 910.4; two-sided; Holm p 0.18 on each)
+
+| Test | Result | 90% band | p | Halves (to 2022 / 2023-25) | Found 4 in 5 at |
+|---|---|---|---|---|---|
+| 1. Strong open: reading at the entry at 100 (418) minus under 100 (175) | +73.7 against +9.3 a session: gap **+64.4** | +2 to +125 | 0.090 | +111 / +5 | 104 |
+| 2. Break and run: dollars from the first reading under 100 while open to the trade's own exit (1,844 trades, a median 11 minutes in) | **+22.7** a trade | +3 to +43 | 0.060 | +37 / +4 | 34 |
+| 3. The same from the first reading under the usual rate (1,270 trades, 30 minutes in) | **+24.0** a trade | -0 to +49 | 0.102 | +37 / +6 | 42 |
+
+- **Tests 2 and 3: the sign is against a get-out rule.** After Brk falls away, the trade goes on to make money on average,
+  though only a third of those trades end higher than that point (33%; median -106). The gain sits in the minority where Brk
+  comes back to 100 before the exit: 27% of them, which go on to make +314 a trade (the rest -84); for test 3, 14%, +459 (the
+  rest -49). Getting out at that reading would have turned the book's +21.53 a trade in this window into +5.18 (test 2) or
+  +9.65 (test 3). By year, test 2: 2020 +47.5, 2021 +25.1, 2022 +39.4, 2023 -19.6, 2024 +35.1, 2025 -18.3. Not firm either way
+  (p 0.06 and 0.10), and flat in 2023-25 (+4, +6): so "a Brk drop is no reason to get out", not "holding is shown to pay".
+- **Test 1.** The strong open did better when the reading at 09:59 was still at 100, but the gap is under the bar (raw p 0.09)
+  and all of it is 2020-22 (+111); in 2023-25 it is +5. Not a lead by the rule of section 6.
+- **At the break entry (described):** the reading is high but not pinned (10th percentile 0.88, median 0.99; at 100 on 44% of
+  trades with a reading), so it cannot choose between breaks: both trades act when Brk is already high.
+- **Audit.** 300 readings re-scored by the live scoring function: 0 mismatches; the saved readings equal a fresh build; 300 break
+  trades' exit bar and exit sign: 0 mismatches; test 2's remainder recounted for 400 trades by a plain filter on the bars: 0
+  mismatches; a second run reproduced the log exactly; self-test 9 of 9.
+- **Against section 7.** Test 1 SHOWN 1 in 12: no. A get-out rule shown to help 1 in 10: no; the opposite sign, which I called
+  the more likely reading, is what came. Section 1's "about 100 at every break entry" was partly wrong (section 9).
+
+Limits. The window is 5.4 years of the 8.5 both trades were chosen on; the formula's weights were fitted through 2026-11-30;
+readings are made at the model's decision points, not every minute. No 2010-2016 check is possible.
+
+Next (section 8): PARKED (co-025). Sim1, the paper logs and the Brk chip are unchanged; row 249's forward read at 1,000 live
+points is untouched. No other threshold, reading time or cut of these on this history. What the reading is good for, as an
+observation only: saying when a break is unlikely (midday readings under 40 to 60), which is not when these two trades act.
