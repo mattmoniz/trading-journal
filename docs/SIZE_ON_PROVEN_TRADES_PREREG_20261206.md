@@ -235,3 +235,38 @@ shuffled figures are the ones to plan on):
 
 These are in-sample earnings (the window the trades were chosen on); the pay figures are an upper guide, the gaps and the cushion
 are the planning numbers. Nothing here is a rule to install.
+
+**Result (look 1001, 2026-12-06 after 14:41; `scratch/edge_plan/size_on_proven/payout.json`, `payout.log`).** 2,114 sessions, 103
+months, one MNQ, dollars at ADR20 910.4 after costs. Earnings are those of the window the trades were chosen on (an upper guide).
+
+| | Break and run | Strong open | Both |
+|---|---|---|---|
+| Made in all | 98,805 | 44,723 | 143,529 |
+| Months ending at a new high (the months that pay) | 44 of 103 (43%) | 42 (41%) | 51 (50%) |
+| Longest run of months with no payout: real / shuffled median (5th-95th) | 18 / 17 (9-34) | 11 / 14 (8-28) | 17 / 14 (8-27) |
+| Pay half: a paying month (median) / a month over all months | 951 / 484 | 471 / 219 | 1,051 / 703 |
+| Pay all: a paying month / a month over all months | 1,903 / 969 | 943 / 438 | 2,103 / 1,406 |
+| Lowest point against the starting stake, pay nothing: real / shuffled median (5th pct) | -2,729 / -3,314 (-12,944) | -1,171 / -941 (-4,340) | -3,900 / -2,928 (-12,828) |
+| Same, pay half | -3,328 / -4,963 (-14,236) | -1,954 / -1,486 (-4,971) | -5,014 / -4,363 (-14,472) |
+| Same, pay all | -8,861 / -15,005 (-24,196) | -3,639 / -5,362 (-8,670) | -9,269 / -15,522 (-24,266) |
+
+- **Paydays are lumpy.** Only four to five months in ten end at a new high, and a run of more than a year with no payout is the
+  normal expectation over eight years (typical longest 14 to 17 months; it happened in 2023-24).
+- **Taking everything leaves no cushion.** With every new high paid out the account sits at its starting stake at each high, so
+  the next bad stretch comes out of the trader's own money: about 15,000 typically (1 in 20: about 24,000) on break and run or on
+  both; about 5,400 (8,700) on the strong open.
+- **Taking half builds the cushion.** The retained half absorbs most of it: the typical worst reach into own money is about
+  4,400 to 5,000 on break and run or both (1 in 20: about 14,400), about 1,500 (5,000) on the strong open.
+- **The "made 20,000, then it dies" case.** With half paid out as it was made, 10,000 is the trader's for good whatever happens
+  next and whether or not anyone acts; the other 10,000 is the cushion in the account and is what is at risk. With the walk-away
+  line of addendum 2 (12,830 under the high) on top, the total kept is still about 7,200 at the stop: the withdrawal does not
+  change the total, it changes how much of it depends on stopping in time.
+- **Prop account (Lucid help pages read 2026-12-06 by a web fetch; NOT confirmed by the user).** 50K funded account: a payout
+  request is at least 500 and at most 2,000 (LucidFlex: "50% of Profit up to $2,000", after 5 days of at least 150 each in the
+  cycle; LucidPro: 2,000 on the first, 2,500 after, a 52,100 balance must stay, largest day at most 40% of the cycle's profit);
+  the trader keeps 90%; LucidFlex moves the account to live after 5 payouts and sets the loss limit at 50,100 once a payout is
+  requested. Pages: support.lucidtrading.com/en/articles/12945796-lucidflex-payouts, .../12890092-lucidpro-payouts. In a funded
+  account the firm's loss limit is the walk-away line and profit left in the account is lost with the account, so payouts are the
+  only money that is the trader's.
+
+Described, not installed. No rule on Sim1 or any account changes.
