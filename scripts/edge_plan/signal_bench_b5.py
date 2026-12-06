@@ -79,7 +79,7 @@ def frame(D, Tr):
 
 def tick_inputs(root, D, Tr, wreck=None):
     """All trades of one market. wreck = row positions whose later prints (at or after the break bar's end) are spoiled before the reading (the build check)."""
-    t0, s, E, bh, bl = frame(D, Tr); out = np.full((len(Tr), len(NEW) + 1), np.nan); wreck = set(wreck or [])
+    t0, s, E, bh, bl = frame(D, Tr); out = np.full((len(Tr), len(NEW) + 1), np.nan); wreck = set() if wreck is None else {int(x) for x in wreck}
     for dte, idx in Tr.groupby('trade_date').indices.items():
         if wreck and not wreck & set(idx):
             continue

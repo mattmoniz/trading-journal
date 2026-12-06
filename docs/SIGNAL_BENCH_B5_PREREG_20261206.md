@@ -79,3 +79,18 @@ Retire rule: a batch is not re-run with changed definitions on 2016-2025; the be
   pre-open minutes.
 - The entry is the next bar's open: on Sim1 the order goes out at the bar's end, so these inputs could be computed live only with a tick feed
   read in that same second.
+
+## 9. Build checks, written 2026-12-06 02:46 ET before the run (look 973)
+
+- Table: 8,089 NQ / ES break trades, 6,011 rule-true; 6,002 of them carry tick inputs (99.9%).
+- **The ticks and the bars agree.** A tick file with at least five prints in the bar exists for 99.8% (NQ) and 99.9% (ES) of the trades, and
+  on every one of those the bar's ticks reach the bar's own high and low within two ticks. The bar's own high / low is beyond the rebuilt
+  edge on 100% of trades, so the edge used here is the one the trade broke.
+- Counts (rule-true trades): the last 10 seconds with the trade 3,315, against 2,646; a late break 1,110; an early break that held 937; flow
+  after the break print against the trade 1,453; large prints with the trade 5,096, against 897; one second holding a third of the bar 250.
+- Typical values: the busiest second is with the trade about nine times in ten; the 10 seconds before the first print beyond the edge lean
+  the trade's way (+0.34); large prints carry 31% of the bar's volume.
+- Wrecked-ticks check: with every print at or after the break bar's end spoiled (price 9e9, a million lots, sold against the trade) on 120
+  trades, no input moved (largest change 0).
+- Two fixes after registration, neither to a definition: the self-test's large-print example (its first version made every print "large")
+  and an argument check in the wrecked-ticks routine. The inputs and the table are as registered.
