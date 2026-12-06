@@ -61,6 +61,16 @@ Stage `power` (spreads only) fills section 5a before `run`. Expected from row 32
 dollars, so a true gap of 33 is found about half the time at the Holm bar. My odds before the run: RTY replicates about
 1 in 4; at least "leans the same way" on both about 2 in 3.
 
+## 5a. Power, from the spreads only (look 952; no gap was printed)
+
+| Market | Trades scored | Window | TAKEN share | Spread a trade | Standard error of the gap | A gap of 33.5 is found | A gap of 17 is found |
+|---|---|---|---|---|---|---|---|
+| ES | 3,581 | 2017-09-25 to 2025-05-16 | 0.49 | 457 | 17.0 | 63% at 0.05, 50% at 0.025 | 26% / 17% |
+| RTY | 3,451 | 2017-09-25 to 2025-05-16 | 0.50 | 457 | 17.5 | 61% at 0.05, 48% at 0.025 | 25% / 16% |
+
+So even if the picker is exactly as good on these markets as it looked on NQ, each test passes about half the time. A
+miss is weak evidence against; a pass is strong evidence for.
+
 ## 6. What each outcome leads to
 
 - **RTY REPLICATES (with or without ES):** the picker reads something about the day, not about NQ's bars. Next: the
