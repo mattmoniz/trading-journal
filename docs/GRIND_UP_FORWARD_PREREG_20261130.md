@@ -60,3 +60,20 @@ Written before any forward outcome was read: the forward log had 0 events (11-30
   that note, and the forward DECISION READ (forward rows only) is unaffected. `scripts/grind_up/es_context.py` (row 225, ES) shares the
   function: any re-run after today uses the fixed flag and must say so.
 - Reads, thresholds, statistic and next-step tree: unchanged.
+
+## Amendment 2 (2026-12-06 06:48 ET: Sim1 orders as a trial; written before any forward outcome is read; the text above is unchanged)
+
+State when written: 9 signals logged in 5 sessions (2026-11-30 to 2026-12-04); no forward outcome has been read by
+anyone (counts only). The user, 2026-12-06 ~06:40: "Can we try this out?", then chose to put the grind-up on Sim1 as a
+trial. Section 4 said any Sim1 use comes only after a PASS, through the tournament challenger. That line is amended on
+the user's word:
+
+- `GRIND_UP_LONG` sends one MNQ market order on the SIMULATED account for the day's first on-time signal (design
+  `docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md`, register row 336). It is a trial, not a promotion: the rule has not
+  passed a test.
+- **Nothing about the judgment changes.** The detector, the event log (`grind_live_events`), the outcome, the statistic,
+  the harm check at 60 signals and the decision read at 120 signals or 2027-06-30 are as written above. The read uses the
+  event log and the minute bars, never the Sim1 fills, so no order can change it.
+- Sim1 results of the type stay hidden like the log's: counts, entry time and fill gap only.
+- The trial seat ends at the six-week cap (2027-01-18) unless the user keeps it. No result is read at the cap.
+- The PASS and NOT PASSED branches of section 4 are unchanged, except that on NOT PASSED the Sim1 orders stop too.
