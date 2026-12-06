@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-388 documents · 905 looks since 2026-10-25 · 1802 claims since 2026-10-25
+389 documents · 905 looks since 2026-10-25 · 1803 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2100,6 +2100,11 @@ After STRONG_OPEN: what gets tested next, how, and what decides each outcome
 ## ZN_RELEASE_PREREG_20261205
 Does ZN forecast NQ before or after economic releases? (PREREG, row 315)
 - Looks (2): #915 zn_release_20261205 (EXPLORE, 20 tests, 2026-12-05); #916 zn_release_20261205 (EXPLORE, 1 tests, 2026-12-05)
+- Claims: none recorded against this doc
+
+## SIGNAL_BENCH_B3_PREREG_20261206
+The signal bench, batch 3: daylight and seasons, holidays, the 08:30 news footprint, New York weather (register row 333)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
