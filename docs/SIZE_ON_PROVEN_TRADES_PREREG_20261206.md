@@ -82,4 +82,55 @@ December 2026 (roster design, section 2). Pass odds with a faded edge are lower 
 
 ## 9. Amendment log
 
-(none yet)
+- 2026-12-06, before the run: self-test 6 of 6 on made-up numbers. A coin-flip walk of 100-dollar steps passes the 2,000 / 3,000 race
+  23.2% of the time against the exact (20/21)^30 = 23.1%; doubling contracts, room and target together leaves the odds unchanged;
+  doubling contracts in the same room lowers the strict odds. The first version of that check drew its sample at random, and the
+  sample's own small drift moved the answer by a point; the sample is now exactly balanced. No real number had been read.
+
+## 10. Result (look 990, 2026-12-06 after 12:29 ET; `scratch/edge_plan/size_on_proven/result.json`, `run.log`)
+
+By the frozen rule: NO larger mix is worth it. Size comes from loss room, not from contracts.
+
+NQ 2016-11-18..2025-05-16, 2,114 sessions, MNQ at ADR20 910.4 after cost. Strong open 926 trades, +48.30 a trade, fixed stop 457;
+break book 4,007 trades, +24.66 a trade, median stop 211 a trade and 417 a day. Day-to-day link between the two: +0.28.
+
+| Contracts (strong open + break) | $ a session | $ a year | Reward per unit of swing (2023-25) | Worst drawdown in a year: typical / 9 in 10 | Kelly room | 50K pass (strict) | 100K | 150K |
+|---|---|---|---|---|---|---|---|---|
+| 1 + 0 | +21.2 | 5,331 | 1.27 (1.42) | 2,864 / 4,746 | 3,315 | 56% (42%) | 59% (49%) | 77% (70%) |
+| 2 + 0 | +42.3 | 10,662 | 1.27 (1.42) | 5,727 / 9,492 | 6,629 | 46% (30%) | 38% (26%) | 48% (33%) |
+| 3 + 0 | +63.5 | 15,994 | 1.27 (1.42) | 8,591 / 14,238 | 9,944 | 45% (18%) | 37% (21%) | 40% (26%) |
+| 4 + 0 | +84.6 | 21,325 | 1.27 (1.42) | 11,455 / 18,984 | 13,259 | 52% (24%) | 34% (9%) | 36% (22%) |
+| 0 + 1 | +46.7 | 11,778 | 1.04 (0.71) | 6,919 / 11,284 | 10,908 | 37% (31%) | 33% (26%) | 39% (36%) |
+| 0 + 2 | +93.5 | 23,556 | 1.04 (0.71) | 13,838 / 22,568 | 21,816 | 40% (23%) | 31% (22%) | 30% (22%) |
+| 1 + 1 (Sim1 now) | +67.9 | 17,109 | 1.30 (1.08) | 7,115 / 11,291 | 10,079 | 39% (23%) | 35% (20%) | 44% (33%) |
+| 2 + 1 | +89.1 | 22,441 | 1.41 (1.27) | 8,582 / 13,645 | 11,219 | 41% (15%) | 33% (13%) | 41% (23%) |
+| 3 + 1 | +110.2 | 27,772 | 1.45 (1.37) | 10,681 / 17,162 | 13,194 | 40% (10%) | 34% (8%) | 36% (18%) |
+| 2 + 2 | +135.8 | 34,219 | 1.30 (1.08) | 14,230 / 22,581 | 20,158 | 39% (14%) | 30% (10%) | 30% (16%) |
+
+- **Best for passing:** the strong open alone at 1 MNQ on the 150K plan, 76.8% (strict 70.3%); on 2023-25 75.8% (68.3%). Typical time
+  to pass 314 sessions (62 on the 50K plan at 55.6%). With the edge removed the same race passes about 11%.
+- **No larger mix comes within 5 points.** The closest: two strong-open contracts on the 150K plan 48% (33%), one of each 44% (33%).
+  A second strong-open contract costs about 29 points of pass odds on that plan. Plain odds at 3 and 4 contracts are a few coin flips
+  (one stop is 1,372 to 1,829 dollars); the strict figures are the sober ones.
+- **Which trade deserves the size:** the strong open. Per unit of swing it earns 1.27 a year against 1.04 for the break book (2023-25:
+  1.42 against 0.71). Weighting to it lifts the pair from 1.30 (1 + 1) to 1.41 (2 + 1) and 1.45 (3 + 1); on 2023-25 from 1.08 to 1.27
+  and 1.37. The room one contract asks for at full Kelly: strong open 3,315 dollars, break book 10,908 (16,103 on the 2023-25 edge).
+- **What 100 dollars a session costs:** 3 + 1 averages +110 a session and its typical worst drawdown inside a year is 10,681 dollars,
+  17,162 one year in ten; 4% of years lose. No evaluation plan read here has that room (the largest is 4,500).
+- The three expectations of section 7 all held.
+- Against the figures on file (2011-2025): strong open 55.6% / 59.1% / 76.8% here against 54.9% / 57.5% / 74.6%; break book 37% / 33% /
+  39% against 37.9% / 30.2% / 35.1%; both 39% / 35% / 44% against 40.0% / 33.3% / 40.1%. Same picture on the two windows.
+- Audit: 300 of 300 sampled sessions equal a row-by-row recount; the per-trade means equal row 337's table (+48.30, +27.20, +22.12);
+  4,014 of 4,014 drawn paths end the same way in a rewrite of the race written from this document.
+
+Limits: in-sample edge (section 7). The strong open's weaker stretch since May 2025 is not in these figures; on file, its pass odds
+on the 150K plan with the last 18 months' edge were 21% to 36%. Plan sizes and the lock rule are from Lucid's help pages and are not
+confirmed by the user. The race breaches on end-of-day balances only.
+
+Next (section 8, "no larger mix is worth it"):
+- Evaluation: one MNQ, strong open only, the largest plan. Adding the break book or a second contract lowers the odds.
+- More size is paid for with room. A size-up rule for a funded account, described and not tested: add a strong-open contract for each
+  6,600 dollars of cushion above the loss limit (twice the Kelly room), a break-book contract for each 22,000 (32,000 on the 2023-25 edge).
+- Breadth is what turns into size: reward per unit of swing is 1.3 to 1.45 here; holding 100 dollars a session inside a 4,500 room
+  needs about 3, which is about four more independent trades as good as these.
+- No Sim1 change. Nothing further is run on this row without the user's word.
