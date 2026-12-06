@@ -212,3 +212,26 @@ per unit of swing about 1). A line a healthy book touches 1 year in 20 sits near
 to catch a dead edge. The statistical stop is no faster here (my expectation was "somewhat faster": wrong). From 20,000 made, the
 line keeps about 7,000. What would tighten it is a better ratio (row 351's rule, if it holds: 1.04 -> 1.77 on the years it was
 found on), money taken out as it is made, and not carrying this trade alone. A line is described here, not installed.
+
+## 13. Addendum 3, 2026-12-06 after 14:41: paying yourself from the two trades (written before its numbers)
+
+User, 2026-12-06, after the walk-away line and three failed attempts to tighten the break trade: "But what if i withdraw money to
+pay myself at somepoint".
+
+**What withdrawing can and cannot do (arithmetic, no data).** At a fixed one contract the trade's own P&L does not depend on where
+the money sits, so a withdrawal changes nothing about what the trade gives back later. It changes whose money that is: money paid
+out cannot be lost, and it needs no decision in a drawdown. What is left in the account must still carry the next bad stretch.
+
+**What is measured (a description; one EXPLORE look, tests = 0; `scripts/edge_plan/payout_calendar.py`).** NQ 2016-11-18..2025-05-16,
+one MNQ, session dollars of the saved books (`size_on_proven.days`): break and run alone, the strong open alone, both together.
+A plain pay-yourself rule: at each calendar month end, if the book's total is above its highest earlier month-end total, pay out
+a share of the gain over that mark (shares 0, one half, all). Reported, on the real order and on 2,000 shuffles of the same
+sessions (the break trade's real order was kinder than chance on these years and that kindness was not there on 2010-2016, so the
+shuffled figures are the ones to plan on):
+
+- how many months end at a new high (the months that pay), and the longest run of months with no payout;
+- the money paid out in a paying month (median) and a month over all months, the total paid, and what is left in the account;
+- the account's lowest point against the starting stake: how much of the trader's own money the worst stretch reaches into.
+
+These are in-sample earnings (the window the trades were chosen on); the pay figures are an upper guide, the gaps and the cushion
+are the planning numbers. Nothing here is a rule to install.
