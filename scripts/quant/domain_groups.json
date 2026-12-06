@@ -58,7 +58,7 @@
                  "setup_capture_landing_20261127", "setup_free_pivot_detection_20261119", "setup_library_census_20261109",
                  "setup_priority_20261126", "setup_review_OR5_MID_FADE_LONG_OR5_MID_FADE_SHORT_20261116", "setup_screen_20261116",
                  "setup_screen_v2_20261116", "setup_screen_v2eb_20261116", "setup_selector_wf_20261124", "setup_size_forecast_20261202",
-                 "setup_time_dependence_20261108", "setup_time_dependence_full_20261108", "shadow_fires_by_day_type_20261103",
+                 "setup_time_dependence_20261108", "setup_time_dependence_full_20261108", "shadow_account_big_days_20261206", "shadow_fires_by_day_type_20261103",
                  "shadow_tournament_20261125", "sigma_time_exit_20261126", "signal_skip_ml_20261125", "sim_trades_by_day_shape_20261103",
                  "situation_discovery_20261126", "size_skip_forward_20261203", "slow_day_lock_20261127", "stat_fill_delay_20261204",
                  "stop_sweep_sim_vs_recorded_gap_20261122", "swing10_confound_20261115", "swing10_confound_a4_20261115",

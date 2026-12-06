@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-06: register row 341 (docs/SHADOW_ACCOUNT_BIG_DAYS_PREREG_20261206.md). No outcome read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-06', slug: 'shadow_account_big_days_20261206', sourceFile: 'scripts/fire_sim/big_days_anatomy.py',
+  claimText: 'REGISTERED, NOT RUN (register row 341). A description, asked by the user: when does the all-on paper account (every real fire 2026-07-09..2026-12-04, one MNQ, realistic fills) have its biggest and worst days, what shape are those days, and why do many near levels fire and win together on some days and not on others. Both ends and every session are read; fires are grouped into same-side episodes (no gap over 10 minutes); blind forward streams keep their counts and lose their dollars before any sum. Expectation said before: best and worst days are both large-episode days (one bet counted many times); the sign follows whether the day turns back or keeps going, known only afterwards; about 1 in 5 that an early sign separates the days beyond luck.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/fire_sim/big_days_anatomy.py run (the look is logged first).' });
+console.log('claim recorded'); process.exit(0);
