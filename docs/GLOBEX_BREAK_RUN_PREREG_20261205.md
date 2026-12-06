@@ -89,3 +89,36 @@ of costs); ES detail.
 - Retire rule: co-025 does not apply yet (first test of this question).
 - My odds before the look: about 1 in 6 that either range is a lead. Every earlier read of overnight continuation found it
   short-lived. Power is in section 9.
+
+## 9. Counts, the cuts they fix, and the power (written 19:26 ET, before any outcome)
+
+| | GIB (reopen hour) | EVE (Asian hours) |
+|---|---|---|
+| NQ sessions / events | 2,166 / 2,137 | 2,166 / 1,921 |
+| Dropped | 19 too few bars, 10 no break | 19 too few bars, 156 no break, 69 first break after 08:30, 1 both edges in one bar |
+| High broken first / low | 1,154 / 983 | 1,101 / 820 |
+| Median range width | 0.111 ADR20 (about 101 points today) | 0.268 ADR20 (about 244 points today) |
+| Stop / target on one MNQ today, about | $50 / $200 | $122 / $490 |
+| When the break comes | 2,091 evening, 45 Europe, 1 pre-open | 1,871 Europe, 50 pre-open |
+| Events 2023-25 | 594 | 554 |
+| ES events | 2,146 | 1,965 |
+| BUSY / QUIET cuts (30-minute rank) | 0.6833 and above / 0.3167 and below | 0.75 and above / 0.4167 and below |
+| Cuts for the second reading (session so far) | 0.6333 / 0.30 | 0.65 / 0.30 |
+
+**Power (from the counts and row 322's exit mix, one trade's spread taken as 0.46 x the range width).**
+
+| | GIB | EVE |
+|---|---|---|
+| One trade's spread, about | $93 | $224 |
+| Found 80% of the time (Holm over two, one-sided 0.05) from | $5.66 a trade | $14.31 a trade |
+| Dollars if the edge is the cash-hours size (0.070 / 0.058 of the spread) | $6.54 / $5.42 | $15.68 / $12.99 |
+| Power at that size | 90% / 76% | 87% / 72% |
+| Power at half that size | 37% / 27% | 34% / 25% |
+
+So a result the size of the cash-hours reading would be found about four times in five; half that size about one time in
+three. A flat result is therefore not proof of nothing: it rules out an edge of the cash-hours size, not a smaller one.
+
+**Audit before the look (no outcome read).** Ranges and first breaks recounted bar by bar from this text: NQ 400 of 400
+session-range checks, ES 400 of 400 (200 sessions each). Stored volume ranks against a plain-loop recount: NQ 200 of 200 on each
+reading, ES 200 of 200. Synthetic checks 14 of 14, including a no-drift single-tick walk on which this shape pays -0.0002 range
+widths a trade (standard error 0.0084, 4,000 sessions): the shape has no built-in profit.
