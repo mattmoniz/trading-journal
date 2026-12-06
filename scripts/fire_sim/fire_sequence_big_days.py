@@ -380,7 +380,7 @@ def part_b(D):
 
 def bars_10y():
     import history_10y as H
-    mn = H.minutes_from_stitch(HI)
+    mn, _ = H.minutes_from_stitch(HI)
     assert mn.date.max() <= HI, 'a bar after the explore end was loaded'
     st = pd.read_parquet(H.STITCH, columns=['open', 'trade_date'])
     st = st[pd.DatetimeIndex(st['trade_date']).strftime('%Y-%m-%d') <= HI]
@@ -478,5 +478,92 @@ def run():
     print(json.dumps({k: res[k] for k in ('look', 'look_c')}), 'written', rp)
 
 
+def audit():
+    """After the read: a brute-force recount of the two chain cores, their mirror images, rising vs falling ladders, what the core sessions
+    looked like, and a second-method recount of the 10-year week-before split."""
+    F, D = load()
+    D = day_scores(D)
+    out = {}
+
+    def brute(chain):
+        rows = []
+        for d, g in F.groupby('day', sort=True):
+            t = -1.0
+            for name in chain:
+                c = g.clock[(g.tok == name) & (g.clock > t)]
+                if not len(c):
+                    t = None
+                    break
+                t = float(c.iloc[0])
+            if t is None:
+                continue
+            s = g.stratum.iloc[0]
+            oth = F[(F.stratum == s) & (F.clock >= t)]
+            rest = oth.groupby('day').y.sum().reindex(D.day[D.stratum == s].to_numpy()).fillna(0.0)
+            k = int(round(TOP * len(rest)))
+            srt = np.sort(rest.to_numpy())
+            me = float(rest[d])
+            g2 = g[g.clock >= t]
+            rows.append(dict(day=d, t=t, rest=me, month_mean=float(rest.drop(d).mean()), top=me > srt[len(rest) - k - 1], bot=me < srt[k],
+                             rest_long=float(g2.y[g2.side == 1].sum()), rest_short=float(g2.y[g2.side == -1].sum())))
+        X = pd.DataFrame(rows)
+        if len(X) < 5:
+            return dict(n=int(len(X)))
+        Dx = D.set_index('day').loc[X.day]
+        pre = (X.day < BOUNDARY).to_numpy()
+        return dict(n=int(len(X)), top=round(float(X.top.mean()), 2), bottom=round(float(X.bot.mean()), 2), rest_usd=round(float(X.rest.mean())), same_clock_month_usd=round(float(X.month_mean.mean())),
+                    rest_long=round(float(X.rest_long.mean())), rest_short=round(float(X.rest_short.mean())), whole_day_top=round(float(Dx.top5.mean()), 2), whole_day_bottom=round(float(Dx.bot5.mean()), 2),
+                    day_down=round(float((Dx.move < 0).mean()), 2), opened_lower=round(float((Dx.gap < -0.26).mean()), 2), opened_higher=round(float((Dx.gap > 0.31).mean()), 2),
+                    one_way=round(float(Dx.one_way.mean()), 2), top_before_after=[int(X.top[pre].sum()), int(pre.sum()), int(X.top[~pre].sum()), int((~pre).sum())],
+                    bottom_before_after=[int(X.bot[pre].sum()), int(pre.sum()), int(X.bot[~pre].sum()), int((~pre).sum())], months=X.day.str[:7].value_counts().sort_index().to_dict())
+
+    flip = lambda ch: tuple(n[:-1] + ('L' if n.endswith('S') else 'S') for n in ch)
+    for ch in [('OR15:S',), ('OR15:S', 'FAILED:S'), ('OR15:S', 'FAILED:S', 'IB:S'), ('GLOBEX:S', 'OR15:S', 'FAILED:S'), ('RTH:L', 'FLOOR:L'), ('PW:L', 'RTH:L', 'FLOOR:L'), ('FAILED:S',), ('FLOOR:L',), ('RTH:L',)]:
+        out[' > '.join(ch)] = brute(ch)
+        out['mirror ' + ' > '.join(flip(ch))] = brute(flip(ch))
+    out['all_sessions'] = dict(day_down=round(float((D.move < 0).mean()), 2), opened_lower=round(float((D.gap < -0.26).mean()), 2), opened_higher=round(float((D.gap > 0.31).mean()), 2), one_way=round(float(D.one_way.mean()), 2))
+    C = curves(F, D)
+    ev, _, _ = chains(F)
+    pats, skeys, P, S, I, J = index_events(ev, C)
+    n, mz, T, tp, bt, etp, ebt, z = chain_stats(pats, skeys, P, S, I, J, C, D)
+    idx = {p: k for k, p in enumerate(pats)}
+    tri = [k for k, p in enumerate(pats) if len(p) == 3 and p[:1] in idx and p[:2] in idx]
+    out['ladders'] = dict(three_step=len(tri), rising=int(sum(mz[idx[pats[k][:1]]] < mz[idx[pats[k][:2]]] < mz[k] for k in tri)), falling=int(sum(mz[idx[pats[k][:1]]] > mz[idx[pats[k][:2]]] > mz[k] for k in tri)))
+    order = np.argsort(-T)
+    out['sessions_behind_top8'] = int(len({d for k in order[:8] for d, _ in ev[pats[k]]}))
+    out['sessions_behind_bottom5'] = int(len({d for k in order[::-1][:5] for d, _ in ev[pats[k]]}))
+    # second method for Part C: daily cash-hours open / high / low / close straight from the stitched file by New York clock time
+    import history_10y as H
+    st = pd.read_parquet(H.STITCH, columns=['open', 'high', 'low', 'close', 'trade_date', 'contract'])
+    st = st[pd.DatetimeIndex(st['trade_date']).strftime('%Y-%m-%d') <= HI]
+    st = st[~st.index.duplicated(keep='first')]
+    ix = st.index if st.index.tz is not None else st.index.tz_localize('UTC')
+    et = ix.tz_convert('America/New_York')
+    mm = et.hour * 60 + et.minute
+    r = st[(mm >= 570) & (mm <= 959)].copy()
+    r['d'] = et[(mm >= 570) & (mm <= 959)].strftime('%Y-%m-%d')
+    assert r.d.max() <= HI
+    G = r.groupby('d').agg(o=('open', 'first'), c=('close', 'last'), hi=('high', 'max'), lo=('low', 'min'), code=('contract', 'first'), n=('close', 'size'))
+    G = G[G.index.isin(set(H.store.trading_days('2016-09-01', HI))) & (G.n >= 60)]
+    G['one_way'] = (G.c - G.o).abs() / (G.hi - G.lo)
+    G['chg'] = np.where(G.code.ne(G.code.shift(1)), G.c - G.o, G.c - G.c.shift(1))
+    G['week'] = pd.to_datetime(G.index).strftime('%G-%V')
+    W = G.groupby('week', sort=True).agg(n=('chg', 'size'), net=('chg', 'sum'))
+    Pw = W.shift(1)
+    Pw.loc[Pw.n < 4] = np.nan
+    G['pnet'] = Pw.net.reindex(G.week.to_numpy()).to_numpy()
+    G = G[(G.index >= C_FROM) & G.pnet.notna() & (G.pnet != 0)]
+    G['yr'] = G.index.str[:4]
+    cmp = lambda g: [round(float(g.one_way[g.pnet > 0].mean()), 3), round(float(g.one_way[g.pnet < 0].mean()), 3), int((g.pnet > 0).sum()), int((g.pnet < 0).sum())]
+    out['C_second_method_week_up_vs_down'] = dict(pooled=cmp(G), older=cmp(G[G.index < RECENT]), recent=cmp(G[G.index >= RECENT]), by_year={y: cmp(g)[:2] for y, g in G.groupby('yr')})
+    G['prev_ow'] = G.one_way.shift(1)
+    hi3, lo3 = G.prev_ow >= G.prev_ow.quantile(2 / 3), G.prev_ow <= G.prev_ow.quantile(1 / 3)
+    out['C_second_method_prior_day_one_way'] = dict(pooled=[round(float(G.one_way[hi3].mean()), 3), round(float(G.one_way[lo3].mean()), 3)],
+                                                    by_year={y: [round(float(g.one_way[hi3[g.index]].mean()), 3), round(float(g.one_way[lo3[g.index]].mean()), 3)] for y, g in G.groupby('yr')})
+    json.dump(out, open(os.path.join(OUT, 'audit.json'), 'w'), indent=1, default=str)
+    for k, v in out.items():
+        print(k, json.dumps(v, default=str))
+
+
 if __name__ == '__main__':
-    {'selftest': selftest, 'probe': probe, 'run': run}[sys.argv[1] if len(sys.argv) > 1 else 'selftest']()
+    {'selftest': selftest, 'probe': probe, 'run': run, 'audit': audit}[sys.argv[1] if len(sys.argv) > 1 else 'selftest']()
