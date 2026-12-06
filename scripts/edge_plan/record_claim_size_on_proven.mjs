@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-06: register row 347 (docs/SIZE_ON_PROVEN_TRADES_PREREG_20261206.md). No new number read yet.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-06', slug: 'size_on_proven_20261206', sourceFile: 'scripts/edge_plan/size_on_proven.py',
+  claimText: 'REGISTERED, NOT RUN (register row 347). More size on the two proven trades (the strong open and break and run): a description, with no counted test, of ten mixes of contracts (strong open, break book) on the saved NQ books 2016-11-18..2025-05-16 at ADR20 910.4 after a 1-point cost: dollars and spread a session, the worst drawdown inside a year, the Kelly room, and the unchanged evaluation race on the 50K / 100K / 150K plan sizes (plain, strict, no edge). Reading rule frozen in the prereg: a larger mix is worth it only if its strict pass odds on its best plan are within 5 points of the best figure and it earns more a session, on the whole window and on 2023-25.',
+  unblockCondition: 'Run: scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/size_on_proven.py run (the look is logged first), then the audit stage.' });
+console.log('claim recorded'); process.exit(0);
