@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-393 documents · 919 looks since 2026-10-25 · 1808 claims since 2026-10-25
+393 documents · 922 looks since 2026-10-25 · 1808 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2104,7 +2104,7 @@ Does ZN forecast NQ before or after economic releases? (PREREG, row 315)
 
 ## BEST_TRADE_AND_GUIDED_FLOW_PREREG_20261206
 Best trade wins, and the proven trades as a guide for the pull and the tell (prereg, register rows 337 and 338)
-- Looks (3): #976 roster_priority_20261206 (EXPLORE, 6 tests, 2026-12-06); #977 guided_orderflow_20261206 (EXPLORE, 4 tests, 2026-12-06); #978 brk_underwater_flush_20261206 (EXPLORE, 3 tests, 2026-12-06)
+- Looks (6): #976 roster_priority_20261206 (EXPLORE, 6 tests, 2026-12-06); #977 guided_orderflow_20261206 (EXPLORE, 4 tests, 2026-12-06); #978 brk_underwater_flush_20261206 (EXPLORE, 3 tests, 2026-12-06); #979 brk_underwater_flush_20261206 (EXPLORE, 0 tests, 2026-12-06); #980 brk_underwater_flush_20261206 (SEALED, 1 tests, 2026-12-06); #981 brk_underwater_flush_20261206 (EXPLORE, 0 tests, 2026-12-06)
 - Claims: none recorded against this doc
 
 ## GRIND_UP_SIM1_TRIAL_DESIGN_20261206

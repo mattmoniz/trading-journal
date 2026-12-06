@@ -249,3 +249,78 @@ these outcomes.
   2; a true zero passes 1 time in 20. About 180 entries a year, so the read comes in about 16 months.
 - **Next step:** PASS -> the seat rule of the roster design (section 5 there) applies. NOT PASSED -> off any trial seat,
   parked with the autopsy of section 4.3.
+
+## 6. Row 339: the ONE look at the held-back year plus 2026-06-15..11-30 (frozen 2026-12-06 after 07:45 ET, before the check and before the spend)
+
+**The user's go** (question dialog, about 07:40): chose "Both: Sim1 trial + one look (Recommended)", whose text was "I
+build it today as a hidden-results trial on Sim1 (one extra MNQ per break trade, out with that trade, one restart while
+flat), AND spend one look at the held-back year plus June to November 2026 (about 285 trades it has never seen). My
+honest odds the look confirms it: about 1 in 4. If it fails, the trial comes off."
+
+- **Rule:** R1 exactly as section 3 and look 978. Nothing is re-fitted. NQ.
+- **Data:** sessions 2025-05-17 to 2026-11-30. Pull fires are rebuilt outcome-blind by the live detector's own batch
+  script (`scripts/vacuum_sim/history_10y_fires.py`) on the 500-contract bars: the 10-year cache outside the held-back
+  year, and inside it the bars built on 2026-11-03 under an earlier approved look
+  (`scratch/volbars500_holdout_20261103`). Reading those bars is part of this spend, so the spend is logged first. Minute
+  bars only through `opening_half_hour_sealed.load(..., held=True)`. Break trades by row 325's own functions.
+- **Primary:** one MNQ with the trade from the open of the R1 entry bar to the break trade's own exit, net of 1.0 point,
+  dollars at ADR20 910.4. **PASS** only if its mean is above zero with a one-sided session-block p under 0.05 AND the
+  30-minute mean is above zero. The two parts (the held-back year, the months after) are printed, not judged.
+- **Power and odds, said before the look:** about 285 entries with a spread near 440 dollars, so the look sees about 65
+  dollars an entry four times in five; at the size measured in section 4.3 (+46.84) it passes about 55 times in 100. My
+  estimate that it passes: about 1 in 4.
+- **What follows:** PASS -> the Sim1 trial seat is built and goes on at one flat restart (the go above); it stays a trial
+  and the forward read of section 5 decides. NOT PASSED -> no Sim1 seat; the forward paper log only; parked with the
+  autopsy of section 4.3. One look: no second read and no variant on this window.
+- **Limits:** the held-back year's bars come from another builder than the 10-year cache (the check compares the two on
+  the dates both hold outside the held-back year); held-back sessions have no manifest, so all count as live-comparable;
+  the break trade's own results on the held-back year are neither printed nor stored (its family has not spent that
+  year): only R1's entries are.
+- **cv-111:** the `check` stage runs the spend's own code path on explore rows (2024-09-03 to 2025-05-16) as a separate
+  command and must reproduce the saved fires, the saved break book and look 978's R1 rows exactly before the spend.
+- **Amendment before the spend (2026-12-06, after 07:46 ET; no held-back bar or result read).** The dry check's first run
+  compared the two bar builds file by file on the 89 dates both hold outside the held-back year: 70 identical; 4 of the
+  other 19 are roll-week sessions (another contract; the cache already flags them as not live-comparable), 15 differ
+  slightly from some point in the session on (another tick source). Two rules follow, set now: (a) the held-back year's
+  roll-week sessions (Monday to Wednesday after the second Friday of March, June, September and December: 12 dates) are
+  left out, as the cache leaves out its own; (b) the check now compares the pull FIRES of the two builds on the shared
+  dates and refuses the spend unless at least 85% of the cache's fires have a twin (same track and side, within 60
+  seconds) and the two counts are within 10%. A difference of this kind adds noise to the look, not a direction.
+- **Amendment 2 before the spend (2026-12-06, after 07:47 ET; no held-back bar or result read).** The dry check matched
+  look 978 on every entry minute, side and 30-minute result, but 4 of 137 to-exit results differed: when two break trades
+  of the same side are open and under water at the same fire, look 978 let row order pick which trade's exit the entry
+  follows. Written out now: the entry belongs to the trade entered FIRST. The check prints look 978's whole-window figures
+  under this rule beside the originals.
+
+## 7. Row 339, the one look (sealed look 980 + post-sealed look 981, run 2026-12-06 at 07:50 ET): NOT PASSED; THE LEAD DID NOT HOLD; NO SIM1 SEAT
+
+Dry check first, as its own command (look 979, explore rows 2024-09-03 to 2025-05-16): rebuilt pull fires 2,882 = the
+saved 2,882; entry bars 2,073 = the registered loader's; break trades 331 = the saved book; R1's 137 entries the same
+minutes, sides and 30-minute results as look 978 (1 follows another trade under the written tie rule). The two bar
+builds on the 89 shared dates: 1,040 against 1,008 pull fires, 94.8% of the cache's fires have a twin within 60 seconds.
+Look 978's whole window under the written tie rule: to the exit +46.68 (was +46.84), 30 minutes +20.77 (unchanged).
+
+The look: 444 bar files, 6,000 pull fires on 374 sessions, 708 break trades, 309 R1 entries on 229 sessions
+(2025-05-17 to 2026-11-30). One MNQ at ADR20 910.4, net:
+
+| | Entries | $ an entry | Win | p | 90% |
+|---|---|---|---|---|---|
+| Primary: held to the break trade's own exit | 309 | -23.11 | 20.1% | 0.86 | [-58.2, +14.3] |
+| 30 minutes | 309 | -6.59 | 47.6% | 0.67 | [-36.3, +23.1] |
+| The held-back year only (described) | 203 | to the exit -0.91; 30 minutes -25.00 | | | |
+| The months after it (described) | 106 | to the exit -65.63; 30 minutes +28.67 | | | |
+
+**Verdict by the frozen bar: NOT PASSED.** The figure measured on 2017-2025 (+46.68) lies outside the look's 90% range,
+so this is a failure to repeat, not a look too small to see it. The two parts disagree with each other and with the
+history in every pairing, which is what noise looks like.
+
+**What could not be shown:** that a pull fire while an open break trade is under water marks a better second entry.
+**Autopsy:** the lead came from splitting one data set after the fact (flagged in section 4.3: about 0.07 as the best
+of 8 cells), and its bars-only twin had already failed on the same data. The stress checks all ran on that same data,
+so they could not catch a selection effect. The months after the held-back year were built by the same bar builder as
+the history and are the most negative part, so the other builder is not the reason.
+
+**What follows (as frozen in section 6):** no Sim1 seat is built; Sim1 is unchanged. Parked, not retired (co-025): the
+forward read of section 5 is the one remaining test, built from stored rows when someone wants it; no variant of R1 may
+be read on 2025-05-17 to 2026-11-30 again. The held-back year is now spent for this family.
+

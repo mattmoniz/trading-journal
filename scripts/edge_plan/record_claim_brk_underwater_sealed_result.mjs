@@ -1,0 +1,6 @@
+// Result claim (hr-024), 2026-12-06 07:50: register row 339, the one look (sealed look 980, post-sealed look 981; dry check look 979).
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'day_block_bootstrap', status: 'NOT_SHOWN', sourceDate: '2026-12-06', slug: 'brk_underwater_flush_20261206', sourceFile: 'scripts/edge_plan/brk_underwater_sealed.py',
+  claimText: 'THE ONE LOOK 2026-12-06 (register row 339, docs/BEST_TRADE_AND_GUIDED_FLOW_PREREG_20261206.md section 7): NOT PASSED, the lead of look 978 did not hold. R1 (one MNQ with an open, under-water break and run trade at its first pull fire) on 2025-05-17..2026-11-30, 309 entries: held to the trade\'s exit -23.11 an entry, 90% [-58.2, +14.3] (2017-2025 gave +46.68, outside that range); 30 minutes -6.59; held-back year -0.91 / -25.00, months after -65.63 / +28.67. Dollars on one MNQ at ADR20 910.4, net. The dry check reproduced the saved fires, break book and look 978 entries first. No Sim1 seat built.',
+  unblockCondition: 'Parked: the forward read of prereg section 5 (240 entries or 2028-06-30) is the one remaining test. The held-back year is spent for this family; no variant on 2025-05-17..2026-11-30 again.' });
+console.log('claim recorded'); process.exit(0);
