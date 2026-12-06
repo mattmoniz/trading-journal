@@ -464,3 +464,37 @@ installed; Sim1 unchanged.
 
 Next (section 15's tree): price-dependent. The user is asked the evaluation prices (50K, 150K), any activation fee, and how often
 an evaluation may be bought; with those the net figures follow from the table without a new look.
+
+## 16. Addendum 6, 2026-12-06 after 16:05: the same program on LucidDirect (written before its numbers)
+
+User, 2026-12-06, after the table of section 15: "What about a lucid direct plan". LucidDirect is on Lucid's help pages (read
+2026-12-06 by a web fetch, collection https://support.lucidtrading.com/en/collections/16780869-luciddirect; NOT confirmed by the
+user). Script `scripts/edge_plan/prop_program.py`, stages `direct` and `direct_audit`.
+
+**Rules as read (50K / 100K / 150K).** Straight to funded, no evaluation. Loss limit 2,000 / 3,500 / 5,000, trailing the best
+end-of-day balance; once a close exceeds 52,100 / 103,600 / 155,100 it locks at start + 100. Payout: the cycle's profit must reach
+3,000 / 6,000 / 9,000 for the first payout and 2,500 / 3,500 / 4,500 for later ones; the largest single day may be at most 20% of
+the cycle's profit; minimum request 500; maximum 2,000 / 2,500 / 3,000 for payouts 1 to 3 and 2,500 / 3,000 / 3,500 after; 90% to
+the trader; after the sixth payout the account moves to live. The daily loss limit (1,200 / 2,100 / 3,000) only stops trading for
+the day, so it is not modelled.
+
+**Choices where the pages are silent (frozen).** The cycle's profit is the sum of the sessions since the last payout. A payout
+may not take the balance closer to the locked limit than a cushion the trader keeps: 0.5, 1.0 and 1.5 times the loss limit are
+each run. The cap of the sixth payout is that of payouts 4 and 5. A payout is requested the first day the rule allows. After the
+sixth payout the account is counted no further and a new account is bought the next session, as is done after a loss.
+
+**Arms, worlds, paths.** The strong open, break and run, both; one MNQ each; the four worlds, the 4,000 paths of 756 sessions and
+the two account rules of section 15, on the same drawn paths, so the tables can be laid side by side.
+
+**Reported.** Dollars to the trader in three years, accounts bought, dollars per account bought (the account price at which the
+program breaks even), year one, and the no-edge figures. No counted test (ledger tests 0). Prices are not on the pages, so no
+net figure and no verdict between LucidDirect and the evaluation route is possible here: LucidDirect nets more for an arm when
+its paid minus accounts x its price exceeds the evaluation route's paid minus evaluations x that price.
+
+**What I expect, said before the run.** Per account bought LucidDirect pays more than an evaluation does, because the profit that
+would only have passed an evaluation is paid out instead (strong open on a 50K: more than 1,500 an account, about 3 in 5). The
+20% rule bites the break trade (one winning day is about 800 dollars against a 3,000 goal), so its payouts come late and its
+advantage over the strong open shrinks or reverses on the 50K (about 3 in 5); on the 150K (20% of 9,000 is 1,800) it bites less.
+
+**Limits known in advance.** In-sample earnings; help-page rules, unconfirmed; the choices above; no prices; the on-demand
+intraday payouts and the scaling daily loss limit are not modelled. Described, not installed; Sim1 unchanged.
