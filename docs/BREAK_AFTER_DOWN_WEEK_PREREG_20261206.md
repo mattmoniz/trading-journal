@@ -49,3 +49,42 @@ this data sees only as a lean. My odds: PASS about 1 in 8, LEAN about 1 in 4, NO
 
 - 2026-12-06, after 09:25 ET, counts-only step (no result read): 11,592 trades, all carry the flag; 186 down weeks and 264 up weeks;
   trades after a down / up week: NQ 1,692 / 2,371, ES 1,685 / 2,341, RTY 1,486 / 2,017. Nothing changes.
+- 2026-12-06, after the look: the register row and the family entry in `scripts/quant/domain_groups.json` were written after the look,
+  because the script step that adds them stopped on an error I did not see before running. The plan and the claim were committed
+  before the look (3f8fbf04). Nothing in the test changed.
+
+## 7. Result (look 988, 2026-12-06 about 09:28 ET; `scratch/edge_plan/break_after_down_week/result.json`, `audit.json`)
+
+By the frozen rule: a LEAN, not a pass.
+
+| Break trades, today's dollars a trade | After a down week | After an up week | Difference (side and market taken out) |
+|---|---|---|---|
+| All three markets (4,863 / 6,729 trades; 186 / 264 weeks) | +$27.66 | +$4.55 | +$23.17 (90% band +3.7 to +42.7), p 0.027 |
+| To 2022 | +$30.30 | +$11.83 | +$18.56, p 0.107 |
+| 2023-2025 | +$21.08 | -$13.53 | +$34.60, p 0.054 |
+| NQ alone (what Sim1 trades) | +$40.12 | +$14.26 | +$25.71, p 0.042 |
+| ES | +$30.47 | +$0.67 | +$29.79, p 0.033 |
+| RTY | +$10.29 | -$2.36 | +$12.65, p 0.235 |
+| Trades the plain rule takes | +$42.78 | +$12.48 | +$30.54, p 0.017 |
+
+- The bar for a pass was p < 0.01 because this is input 80 on this trade's history; p is 0.027. Above zero in both periods: a lean.
+- Slid calendar (the flag of 4 weeks earlier): -$8.5 (p 0.78). The flag rebuilt by a second path: +$25.9 (p 0.014).
+- The prior week's change in thirds, down most to up most: +$26.9, +$11.2, +$4.1 a trade.
+- Long breaks +$22.8 (p 0.07), short breaks +$23.6 (p 0.15); overnight-range breaks +$28.7 (p 0.04), first-hour breaks +$17.7 (p 0.12).
+- Not a few weeks: without the best 5 / 10 / 20 weeks of each group the difference is +$22.6 / +$20.9 / +$17.4 (p 0.024 / 0.027 /
+  0.047); with results capped at the 1st and 99th percentile +$22.7 (p 0.025).
+- By week, all three markets: +$723 a week after a down week (median +$250, 57% of weeks up) against +$116 (median -$161, 48% up).
+- NQ on one MNQ: 197 trades and +$7,889 a year after down weeks; 276 trades and +$3,929 a year after up weeks. Worst trade -$1,125
+  and -$909. By side: longs +$45.8 against +$24.6; shorts +$33.1 against +$2.0 (2023-2025: shorts +$25.9 against -$17.3 on 220 / 305).
+- The mechanism is there: the trade days' one-way score is 0.513 after a down week and 0.463 after an up week.
+- Against it: by calendar year the down-week trades are ahead in 6 of 10 years (2016, 2019, 2022, 2023, 2024, 2025) and behind in
+  2017, 2018, 2020 and 2021; before 2023 the difference alone has p 0.11.
+
+What it is and is not: the tilt was named before the read from a separate fact, it shows in three markets, on both sides, in both
+periods, steps across the thirds, and does not come from a few weeks. It is also one of 80 inputs tried, where about two would reach
+p 0.03 by luck. My odds that it is real: about even.
+
+Next (section 5, LEAN): no Sim1 change. The break trade's one forward read reports the split by this flag, and long / short inside
+it (noted on row 328 before any forward result is read). The short side after an up week is an after-the-fact cut and is only
+described here. If the split shows at the forward read, the proposals are size after a down week (needs more than one contract) and
+a skip of short breaks after an up week, both judged then.
