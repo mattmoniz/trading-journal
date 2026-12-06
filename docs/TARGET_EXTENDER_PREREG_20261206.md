@@ -82,3 +82,52 @@ A pass here is on the window the trades were chosen on: a lead that met its bar,
   2022 262, 2023-25 112); the rebuilt outcome equals the saved book on 926 of 926. Break and run: 4,007 trades, 615 reached the target
   (441 / 174); the touching bar reaches the target on 615 of 615. About 177 and 297 FAST touches after the first 20 of each are left
   unclassified. Power and odds of section 6 unchanged.
+
+## 9. Result (look 991, 2026-12-06 after 12:54 ET; `scratch/edge_plan/target_extender/result.json`, `run.log`, `touches_*.parquet`)
+
+By the frozen rule: **break and run PASS** (Holm p 0.018); **strong open NOT SHOWN** (Holm p 0.240). The pass is on the window the
+trade was chosen on: a lead that met its bar, not a confirmed change.
+
+Dollars an extended trade on one MNQ at ADR20 910.4 (the extension leg: final exit minus the price banked at the first target):
+
+| | Touches | $ an extended trade (90% band) | p | To 2020 / after | 2023-25 | Ends: 1.5x target / stop / time |
+|---|---|---|---|---|---|---|
+| **Break and run, FAST (counted)** | 281 | +82.5 (+26 to +136) | 0.009 | +77 / +87 | +81 | 62% / 15% / 23% |
+| Break and run, slow | 314 | +49.2 (+13 to +84) | 0.018 | +28 / +68 | +71 | 37% / 5% / 58% |
+| Break and run, every touch | 615 | +64.8 (+33 to +96) | 0.001 | +52 / +77 | +76 | |
+| **Strong open, FAST (counted)** | 177 | +19.9 (-28 to +66) | 0.240 | +41 / +6 | +27 | 73% / 9% / 18% |
+| Strong open, slow | 177 | +39.5 (+10 to +67) | 0.015 | +18 / +58 | +81 | 44% / 0% / 56% |
+| Strong open, every touch | 374 | +29.8 (+2 to +56) | 0.037 | +29 / +30 | +51 | |
+
+- **Break and run.** 69% of FAST extension legs end above the banked price (average gain 399, average loss 623). 7 of 9 years
+  (2020 -76, 2025 -216 on 8 trades); longs +98 (95), shorts +75 (186); without the best 20 legs +27; best 5 legs are 23% of the total;
+  worst leg -2,069 (a trade that had its target and fell back to its stop). Minutes to the target: fast 39, slow 186 (medians).
+- **Momentum is not what carries it.** Slow touches pay too (+49, p 0.018). Extending EVERY touch adds more over the whole book
+  (+9.95 a trade against +5.79 for fast only) because it acts on twice as many trades.
+- **What it does to the book (described, not in the plan):** break and run +24.66 -> +30.44 a trade with fast only, +34.60 with every
+  touch; reward per unit of swing a year 1.04 -> 1.18 / 1.28 (2023-25: 0.71 -> 0.88 / 1.05); spread a session 714 -> 778 / 813;
+  deepest drawdown on the history 9,784 -> 11,776 / 11,405. More money and a better ratio, with deeper dips.
+- **Strong open.** FAST adds nothing that can be told from zero, and the second half is +6. Slow touches did better than fast ones,
+  the reverse of the idea. Every touch: +29.8 (p 0.037, described), +48.30 -> +60.34 a trade; not a counted test.
+- **Pressure on the touching bar (the old extender's later gate; described, not counted):** break and run with pressure +102.0
+  (293, p under 0.001, both halves, 8 of 9 years, without the best 20 +60) against +29.0 without (302, p 0.17); strong open +52.9
+  (163, p 0.011) against +9.9. Same direction as the 2026-08 finding (pressure, not speed). A split inside a lead.
+- **Floor form** (stop to the entry from the bar after the touch), FAST: break and run +85.7 (p 0.006; ends 61% / 20% / 19%); strong
+  open +16.2 (p 0.24). About the same as keeping the original stop. **No cap**, FAST: break and run +101.8 (p 0.026) but -54 without
+  the best 20 legs: a few very large days carry it.
+- **Audit.** 374 of 374 and 615 of 615 extension legs equal a rewrite written from this document; every level and every FAST flag
+  recomputes. Harsher fills (the extended target must trade one tick through; one more tick on every stop exit): break and run FAST
+  +75.5, every touch +61.5. No extended target was filled on the touching bar itself for break and run (3 for the strong open).
+  The driftless walk earns nothing under the same code.
+
+Limits. The window is the one the break trade was chosen on, though the extender's own numbers (1.5x, the pace cut) were fixed
+before the run. The rule that passed is FAST; "every touch" and "pressure" look better and were not counted. Deeper drawdowns matter
+inside a small loss limit.
+
+Next (section 7, PASS for break and run): put to the user.
+1. One look at 2010-2016 with this exact rule (their explicit go). On about 215 FAST touches there: if the true effect is what was seen
+   (+82) it is confirmed about 7 times in 10; if half of it, about 3 in 10. Every touch (about 455): about 9 in 10 and 4 in 10.
+   My odds that FAST holds: about even.
+2. Or a hidden tag on the paper log (about 9 touches by 2027-01-18: far too few to judge; years to a read).
+3. Sim1's exit is unchanged until one of those holds and the user says go.
+Strong open: NOT SHOWN, parked (co-025); no other multiplier and no other pace cut on these years.
