@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-378 documents · 872 looks since 2026-10-25 · 1791 claims since 2026-10-25
+379 documents · 873 looks since 2026-10-25 · 1792 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1990,6 +1990,11 @@ First impression of the day: a level defended on its first test, with a trade-by
 - Looks (4): #902 first_impression_20261205 (EXPLORE, 5 tests, 2026-12-05); #903 first_impression_20261205 (EXPLORE, 0 tests, 2026-12-05); #904 first_impression_20261205 (EXPLORE, 1 tests, 2026-12-05); #905 first_impression_20261205 (EXPLORE, 1 tests, 2026-12-05)
 - Claims: none recorded against this doc
 
+## GLOBEX_BREAK_RUN_PREREG_20261205
+Overnight: go with the first break of a fresh range, small stop, let it run
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## GOOD_LIST_PREREG_20261205
 The good list, round 1: which of the library's setup ideas hold on 15 years (PREREG, register row 310)
 - Looks (4): #896 good_list_20261205 (EXPLORE, 20 tests, 2026-12-05); #897 good_list_20261205 (EXPLORE, 45 tests, 2026-12-05); #898 good_list_20261205 (EXPLORE, 0 tests, 2026-12-05); #899 good_list_20261205 (EXPLORE, 3 tests, 2026-12-05)
@@ -2216,3 +2221,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #795 2026-12-02 `breadth_t5a_residual_explore_20261202` (EXPLORE, 0 tests) prereg: (explore); script: scripts/stat_model/next_tests/breadth_t5a_residual_volume.py; claim: none
 - #828 2026-12-03 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #851 2026-12-04 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #932 2026-12-05 `payoff_shape_live_record_20261205` (EXPLORE, 0 tests) prereg: none (description, no verdict); script: scratchpad/low_hit_live.mjs; claim: none
