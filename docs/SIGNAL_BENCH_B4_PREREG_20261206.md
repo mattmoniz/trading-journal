@@ -101,3 +101,70 @@ Retire rule: a batch is not re-run with changed definitions on 2016-2025; the be
   trades) largest change 0; bonds and euro (every hourly bar known after 09:30 of the date set to 9e9, 40 dates) largest change 0.
 - One fix after registration, to the check only: its first pass rebuilt a profile for a thin session that the build skips, and stopped on the
   mismatch. No input definition changed; the table was written before the check and is the same.
+
+## 10. Result, 2026-12-06 02:40 ET (looks 971 the run, 972 audit)
+
+Dollars a trade on one MNQ at ADR20 910.4. Period 2017-09..2025-05 for the test (7,730 rule-true NQ / ES / RTY break trades with a forecast),
+2016-10..2025-05 for the direct readings (8,697). No bar after 2025-05-16 and none of 2010-2016 was opened.
+
+### 10.1 The test: NOT SHOWN, and backwards
+
+HIGH +3.25 (n 3,883) vs LOW +42.17 (n 3,847): **gap -38.91 [-62.35, -15.00], one-sided p 0.9958.** NQ -45.3, ES -20.4, RTY -50.8; inside longs
+-30.0, inside shorts -49.4; halves -27.4 / -46.0; **2023-25 -45.5**; ahead in 2 of 8 years. Placebo: mean +6.9, largest +27.5 (all 20 above
+the real gap).
+
+Fourth batch-level test on these years, none passed (p 0.29, 0.088, 0.059, 0.996).
+
+### 10.2 Groups alone (described)
+
+| Group | Gap HIGH - LOW | 2023-25 | Years ahead |
+|---|---|---|---|
+| Yesterday's value area (9) | -8.16 [-30.92, +15.07] | -10.2 | 2 of 8 |
+| Bond and currency moves (7) | -31.56 [-56.96, -6.45] | +0.6 | 3 of 8 |
+
+### 10.3 Why backwards: audit (look 972)
+
+A model that sorts trades the wrong way this firmly is as suspect as one that sorts them too well, so the build was re-checked before the
+reading. No fault found: the value areas agree with the app's stored levels to the tick (section 9), both wrecked-bars checks are clean, and
+the fitting code is batch 2's and 3's, unchanged.
+
+What the numbers say instead:
+- **No input carries a steady link.** Each input alone through the same walk-forward gives a gap between -27.0 and +10.4. The sign a link had
+  in the training years was the wrong sign in the next block in 75 of 128 input-by-block cases (59%; a coin gives 50%).
+- **The model said so itself.** It chose the heaviest penalty in 6 of 8 blocks, and its forecasts spread only 6 to 15 dollars a trade (29 in
+  one block) against outcomes that spread about 490. HIGH against LOW was a split on almost nothing, and the little it held was stale.
+- **Bond days changed character.** A big bond move before the open (1.5 spreads or more, either way) went with better break trades in
+  2016-2019 and 2021-2022 (for example 2019: +122 against +10) and with worse ones in 2020, 2023 and 2025 (2023: -31 against +13). A model
+  taught on the first kind bets the wrong way on the second.
+
+Reading: these inputs do not sort break trades, and what link they show in one stretch does not last into the next. The backwards gap is not
+offered as a finding to trade in reverse: reversing a failed forecast after the fact is a new, unregistered idea.
+
+### 10.4 Direct readings (flagged trades against the rest; none stands)
+
+| Reading | Flagged | The rest | Gap | 2023-25 flagged |
+|---|---|---|---|---|
+| Break bar closes beyond yesterday's value on the trade's side | +26.1 (n 6,692) | +21.9 | +4.2 [-20.4, +28.4] | -3.8 |
+| Break bar closes inside yesterday's value | +30.3 (n 1,799) | +23.8 | +6.6 [-17.9, +31.8] | +28.8 |
+| The open was inside yesterday's value | +25.3 (n 3,208) | +25.0 | +0.4 [-21.6, +23.5] | +15.0 |
+| Open outside value, trade goes further away | +24.2 (n 4,384) | +26.1 | -1.9 [-26.1, +21.5] | -8.6 |
+| Open outside value, trade goes back toward value | +47.0 (n 910) | +22.6 | +24.4 [-17.2, +66.8] | +17.5 |
+| Value moved the trade's way | +23.8 (n 4,580) | +26.6 | -2.8 [-26.1, +20.7] | +10.6 |
+| Bonds moved the trade's way before the open | +36.5 (n 3,937) | +15.7 | +20.8 [-4.4, +45.6] | +21.7 |
+| A big bond move with the trade | +37.8 (n 524) | +24.3 | +13.5 [-38.2, +66.2] | -71.9 |
+| A big bond move against the trade | +35.8 (n 605) | +24.3 | +11.5 [-52.6, +74.3] | -25.2 |
+| The euro moved the trade's way | +25.8 (n 4,497) | +24.4 | +1.5 [-23.7, +26.7] | +4.3 |
+| A big euro move with the trade | +41.6 (n 678) | +23.7 | +17.8 [-36.8, +73.6] | -34.5 |
+| A big euro move against the trade | +16.1 (n 470) | +25.6 | -9.5 [-73.2, +56.1] | +22.7 |
+| Bonds and the market moved the same way overnight | +26.7 (n 3,750) | +24.0 | +2.7 [-20.9, +26.3] | +9.4 |
+| A big bond move either way | +36.7 (n 1,129) | +23.4 | +13.3 [-29.0, +57.2] | -50.9 |
+
+"Bonds moved the trade's way" by year: +80, -38, +73, -8, -3, +27, +11, +54, -23, +152 (2016 to 2025): six of ten, no steady sign.
+The Market Profile question (open in value or out of it; break out of value or inside it) makes no difference to this trade.
+
+### 10.5 What follows
+
+- Label NOT SHOWN: by section 7 these inputs are parked for the break trade. Nothing is frozen, logged or gated; Sim1 is unchanged.
+- **The bench after four batches (67 inputs beyond the picker's 31): no batch passed.** The two things that leaned on clean data are still the
+  near-half rule and speed into the break (row 332). The base break trade carries the money.
+- Batch 5, if the bench goes on: tick-level flow at the break (needs the tick store; NQ first).
