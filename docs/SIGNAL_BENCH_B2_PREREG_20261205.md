@@ -94,3 +94,81 @@ Retire rule: a batch is not re-run with changed definitions on 2016-2025; the be
   holds; with `dist` among the controls what is tested is their information beyond it.
 - A fifth of rule-true breaks fall in the first five minutes, when live fills are at their worst; the history prices entries at the next bar's
   open with the house cost, so the first-five-minutes figure may flatter what Sim1 would get.
+
+## 9. Result, 2026-12-05 23:04 (looks 961 the run, 962 audit)
+
+All figures: rule-true break trades, NQ + ES + RTY, the 7,730 with a walk-forward forecast (2017-09 to 2025-05), dollars a trade on one MNQ at
+ADR20 910.4. No bar after 2025-05-16 and none of 2010-2016 was opened.
+
+### 9.1 The test: LEANS (not a pass)
+
+| | HIGH | LOW | Gap | 90% range | p |
+|---|---|---|---|---|---|
+| All 16 inputs | +31.52 (n 3,844) | +13.82 (n 3,886) | **+17.70** | -0.96 to +36.41 | 0.0883 |
+
+- The split is balanced this time: HIGH is 57% longs, LOW 55%; inside market-and-side cells the gap is +17.8.
+- By market: NQ +9.8, ES +43.1, RTY +2.6. Inside longs +1.8, inside shorts +37.0. Halves +21.1 / +15.7. **2023-25 +0.2.** Ahead in 5 of 8 years
+  (2018 -16, 2019 +45, 2020 +37, 2021 +49, 2022 +16, 2023 -5, 2024 -2, 2025 to May +12).
+- Sized by the forecast in place of a yes / no split: +8.26 a trade, 90% range -1.66 to +18.31, p 0.12.
+- The heaviest penalty was chosen in 7 of 8 blocks. Placebo (20 runs): mean -3.0, spread 13.5, largest +23.3; 2 of 20 at or above the real gap.
+
+### 9.2 The groups (described, no verdicts)
+
+| Group alone | Gap | 90% range | p | 2023-25 | Years ahead |
+|---|---|---|---|---|---|
+| The break bar (7) | -2.4 | -20.4 to +15.8 | 0.58 | -10.5 | 4 of 8 |
+| The path into it (3) | **+24.1** | +5.0 to +43.3 | 0.021 | +23.2 | 8 of 8 |
+| Time of day (6) | -1.3 | -21.3 to +18.6 | 0.53 | +10.5 | 4 of 8 |
+
+The batch without the path group: -10.8. The whole lean comes from that group, and inside it from one input (audit, look 962):
+
+| Input alone | Gap | 90% range | p | NQ / ES / RTY | Longs / shorts | 2023-25 | Years ahead |
+|---|---|---|---|---|---|---|---|
+| `run5` (the move over the 5 bars before the break bar, with the break) | **+31.7** | +12.4 to +50.8 | 0.005 | +33.1 / +49.0 / +13.0 | +7.4 / +62.5 | +48.6 | 7 of 8 |
+| `touches` | +10.9 | -8.1 to +30.1 | 0.17 | +19.4 / +16.4 / -3.1 | +13.9 / +6.2 | +8.1 | 6 of 8 |
+| `squeeze` | +2.7 | -16.9 to +21.7 | 0.42 | -23.2 / +4.4 / +27.3 | -13.0 / +22.9 | -10.0 | 5 of 8 |
+
+- Plain thirds of `run5` with no model (cuts 0.031 and 0.074 ADR, from the whole sample): low +13.5, middle +21.1, high +40.8 a trade (n 2,899
+  each); NQ alone +31.9 / +38.9 / +54.0; 2023-25 -32.5 / +36.3 / +2.2 (not in order in the latest stretch).
+- It is not the first-five-minutes effect: the path group on breaks from 09:35 on gives +24.1 (p 0.033). `run5` is linked -0.19 with the
+  first-five-minutes flag, +0.35 with the picker's 30-minute move (which is among the controls) and -0.04 with the break bar's body.
+- It sits almost wholly in shorts: a downside break that comes after five minutes of falling did far better than one that drifted to the edge.
+  That fits the user's own read of this market (ups grind, downs are fast), which is a reason to take it seriously and also a story told after
+  seeing the number.
+- **Selection.** `run5` is the best of 16 inputs in this batch and of 36 over the two batches. Allowing for that, the chance that the best one
+  looks this good by luck alone is about 1 in 12 (this batch) to 1 in 6 (both batches). It is a lead for a clean test, not a result.
+
+### 9.3 Time of day read directly (described; for the dead-zone decision of row 328)
+
+| Break bar starts | Pooled (n) | NQ alone (n) | NQ alone 2023-25 (n) |
+|---|---|---|---|
+| 09:30-09:34 | +10.0 (1,772) | +28.8 (635) | +14.3 (200) |
+| 09:35-09:44 | +41.3 (873) | +49.9 (299) | +11.6 (62) |
+| 09:45-10:29 | +34.4 (1,158) | +56.2 (394) | +54.7 (107) |
+| 10:30-10:44 | +22.9 (2,314) | +44.8 (814) | +56.4 (235) |
+| 10:45-11:59 | +25.7 (1,826) | +36.3 (614) | +17.4 (154) |
+| 12:00-13:29 | +42.7 (486) | +49.0 (173) | -20.0 (53) |
+| 13:30-15:00 | +15.8 (268) | +32.0 (81) | +8.8 (21) |
+
+First five minutes against the rest: pooled +10.0 against +29.0, gap -18.9 (90% range -45.3 to +8.2); NQ alone +28.8 against +45.0, gap -16.2
+(-52.6 to +21.0). The first five minutes are the weakest bucket and still above zero on NQ in history, where the entry is priced at the next
+bar's open with the flat house cost; live fills at the open are worse than that. A fifth of the trades are there.
+
+### 9.4 Other described figures
+
+- On the trades the rule skips: HIGH -8.73 against LOW -21.77, gap +13.0 (p 0.25). No rescue.
+- Weights of the last model (dollars per standard deviation; share of blocks with the same sign): run5 +7.8 (100%), t_ib -4.4 (100%), t_lunch
+  +4.0 (88%), t_open +3.3 (100%), closed_out +3.1 (100%), bb_vol -2.8 (88%), t_dead -2.4 (62%), t_am1 +1.9 (88%), squeeze +1.6 (100%), touches
+  -1.5 (38%), bb_flow -0.9 (62%), t_am2 -0.5 (62%), bb_body +0.5 (50%), bb_ext -0.5 (88%), bb_rng +0.4 (25%), bb_close +0.2 (100%).
+- The break bar's own shape (size, close-through or wick, volume, flow) adds nothing once the picker's inputs are held equal.
+
+### 9.5 Where it stands
+
+- Batch 2 does not pass. Under section 7 nothing is frozen and nothing is logged; no order changes.
+- One lead comes out of it: speed into the break (`run5`), strongest on shorts. It cannot be tested again on 2016-2025. Its clean test is the
+  2010-2016 look: if the user gives that go, the look would carry three named tests under Holm 0.05: the plain rule, the frozen picker, and
+  "rule-true trades with `run5` above 0.05 ADR against those below" (the cut frozen here, before any 2010-2016 bar is read; 0.05 sits between the
+  two third-cuts). Power for the third on NQ + ES there (about 4,400 rule-true trades, error about 15): a true gap of 32 is found about half the
+  time under Holm.
+- Next batch (3): information from outside the minute bars of the market itself: bond and currency night moves, yesterday's value area, CPI and
+  payroll days (needs a date list), tick-level flow at the break.
