@@ -120,6 +120,10 @@ bars and edges, the stored bars are roll-adjusted differently); 18 are holidays 
 (`SHORT_SESSION`); 23 have no break on both sides; 6 are traded by the research and skipped live as `MIXED_CONTRACT`
 (2024-09-16, 2024-12-17, 2025-03-18). No reading where live trades and the research does not.
 
+**Restart done 2026-12-05 22:11:27** (flat: no working order, no open row, market closed): one `node server/index.js`, no
+KILL in the journal, `[breakRunOrders] started`, boot self-test passed, Sim1 re-armed by itself at 22:11:35 after a clean
+reconcile, health item `breakRun` OK. The rule that was followed:
+
 Restart only when truly flat, with
 `systemctl --user restart trading-journal-server.service`; then one `node server/index.js`, no KILL in the journal, the
 service's start line. Sim1 is not re-armed by me. Monday from 09:30: each `break_run_events` row has its `active_setups`
