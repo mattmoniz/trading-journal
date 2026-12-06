@@ -404,3 +404,9 @@ activation fee or delay. Prices unknown.
 **Next-step tree.** Clearly belongs: tell the user with the 2023-25 figures beside; the plan choice stays the user's. Price-
 dependent: give the tie price and ask the prices. Strong open stays best: say so with the table. In every case nothing is
 installed and Sim1 is unchanged.
+
+**Amendment to section 15, 2026-12-06, before the run.** Self-test 9 of 9 on made-up numbers: five hand cases of the chain
+(pass then first payout; fail and buy again; the strict rule; LucidFlex to its fifth payout; arm 4), the fast version against a
+plain per-path loop on 300 made-up paths x 18 rules (0 mismatches), a planted edge pays more and buys fewer evaluations than
+none, and the tie price by hand. One hand case of mine was wrong and was corrected before any real number: with 2,000 kept, the
+first LucidFlex payout comes on day 6 (630 dollars), not day 5. No real session has been read by this script yet.
