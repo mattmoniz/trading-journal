@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-403 documents · 936 looks since 2026-10-25 · 1821 claims since 2026-10-25
+404 documents · 936 looks since 2026-10-25 · 1822 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2110,6 +2110,11 @@ Best trade wins, and the proven trades as a guide for the pull and the tell (pre
 ## BREAK_AFTER_DOWN_WEEK_PREREG_20261206
 Does the break trade earn more after a down week? Plan written before any result (register row 345)
 - Looks (1): #988 break_after_down_week_20261206 (EXPLORE, 1 tests, 2026-12-06)
+- Claims: none recorded against this doc
+
+## BREAK_AFTER_OWN_RESULT_PREREG_20261206
+Break and run the day after its own winning day: plan written before the rule is measured (register row 351)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## BREAK_MORE_TRADES_PREREG_20261206
