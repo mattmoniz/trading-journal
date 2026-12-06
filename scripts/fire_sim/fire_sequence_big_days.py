@@ -480,6 +480,31 @@ def run():
     print(json.dumps({k: res[k] for k in ('look', 'look_c')}), 'written', rp)
 
 
+def second_method_daily():
+    """A second path for audits: daily cash open / high / low / close cut straight from the stitched file by New York clock time, the
+    week's net change in points (roll days: open to close only) and the prior week's net (4+ sessions)."""
+    import history_10y as H
+    st = pd.read_parquet(H.STITCH, columns=['open', 'high', 'low', 'close', 'trade_date', 'contract'])
+    st = st[pd.DatetimeIndex(st['trade_date']).strftime('%Y-%m-%d') <= HI]
+    st = st[~st.index.duplicated(keep='first')]
+    ix = st.index if st.index.tz is not None else st.index.tz_localize('UTC')
+    et = ix.tz_convert('America/New_York')
+    mm = et.hour * 60 + et.minute
+    r = st[(mm >= 570) & (mm <= 959)].copy()
+    r['d'] = et[(mm >= 570) & (mm <= 959)].strftime('%Y-%m-%d')
+    assert r.d.max() <= HI
+    G = r.groupby('d').agg(o=('open', 'first'), c=('close', 'last'), hi=('high', 'max'), lo=('low', 'min'), code=('contract', 'first'), n=('close', 'size'))
+    G = G[G.index.isin(set(H.store.trading_days('2016-09-01', HI))) & (G.n >= 60)]
+    G['one_way'] = (G.c - G.o).abs() / (G.hi - G.lo)
+    G['chg'] = np.where(G.code.ne(G.code.shift(1)), G.c - G.o, G.c - G.c.shift(1))
+    G['week'] = pd.to_datetime(G.index).strftime('%G-%V')
+    W = G.groupby('week', sort=True).agg(n=('chg', 'size'), net=('chg', 'sum'))
+    Pw = W.shift(1)
+    Pw.loc[Pw.n < 4] = np.nan
+    G['pnet'] = Pw.net.reindex(G.week.to_numpy()).to_numpy()
+    return G
+
+
 def audit():
     """After the read: a brute-force recount of the two chain cores, their mirror images, rising vs falling ladders, what the core sessions
     looked like, and a second-method recount of the 10-year week-before split."""
@@ -535,25 +560,7 @@ def audit():
     out['sessions_behind_top8'] = int(len({d for k in order[:8] for d, _ in ev[pats[k]]}))
     out['sessions_behind_bottom5'] = int(len({d for k in order[::-1][:5] for d, _ in ev[pats[k]]}))
     # second method for Part C: daily cash-hours open / high / low / close straight from the stitched file by New York clock time
-    import history_10y as H
-    st = pd.read_parquet(H.STITCH, columns=['open', 'high', 'low', 'close', 'trade_date', 'contract'])
-    st = st[pd.DatetimeIndex(st['trade_date']).strftime('%Y-%m-%d') <= HI]
-    st = st[~st.index.duplicated(keep='first')]
-    ix = st.index if st.index.tz is not None else st.index.tz_localize('UTC')
-    et = ix.tz_convert('America/New_York')
-    mm = et.hour * 60 + et.minute
-    r = st[(mm >= 570) & (mm <= 959)].copy()
-    r['d'] = et[(mm >= 570) & (mm <= 959)].strftime('%Y-%m-%d')
-    assert r.d.max() <= HI
-    G = r.groupby('d').agg(o=('open', 'first'), c=('close', 'last'), hi=('high', 'max'), lo=('low', 'min'), code=('contract', 'first'), n=('close', 'size'))
-    G = G[G.index.isin(set(H.store.trading_days('2016-09-01', HI))) & (G.n >= 60)]
-    G['one_way'] = (G.c - G.o).abs() / (G.hi - G.lo)
-    G['chg'] = np.where(G.code.ne(G.code.shift(1)), G.c - G.o, G.c - G.c.shift(1))
-    G['week'] = pd.to_datetime(G.index).strftime('%G-%V')
-    W = G.groupby('week', sort=True).agg(n=('chg', 'size'), net=('chg', 'sum'))
-    Pw = W.shift(1)
-    Pw.loc[Pw.n < 4] = np.nan
-    G['pnet'] = Pw.net.reindex(G.week.to_numpy()).to_numpy()
+    G = second_method_daily()
     G = G[(G.index >= C_FROM) & G.pnet.notna() & (G.pnet != 0)]
     G['yr'] = G.index.str[:4]
     cmp = lambda g: [round(float(g.one_way[g.pnet > 0].mean()), 3), round(float(g.one_way[g.pnet < 0].mean()), 3), int((g.pnet > 0).sum()), int((g.pnet < 0).sum())]

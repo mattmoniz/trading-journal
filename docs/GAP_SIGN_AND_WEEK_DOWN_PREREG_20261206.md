@@ -101,3 +101,61 @@ T3 (plain day forecast) about 1 in 2.
   1 point at today's ADR20 (0.0011 of ADR20 a round trip) in every year, which is what "today's dollars" means. A column-name clash
   that zeroed the first count was fixed before the look. Row 344: 57,122 forecast events to 2025-05-16 carry the flag (33,748
   day-session), 283 weeks; 905 sessions after a down week, 1,268 after an up week. Nothing else changes.
+
+## Result, Part 1 (row 343; look 986, 2026-12-06 about 09:12 ET; `scratch/edge_plan/gap_sign_level_shorts/result.json`, `audit.json`)
+
+NOT SHOWN. On 10 years the opening gap makes no difference to the plain short-at-a-level rule.
+
+| Short fires, today's dollars a fire | After a lower open | Flat open | After a higher open |
+|---|---|---|---|
+| Fires (sessions) | 1,252 (442) | 3,192 (1,053) | 1,251 (512) |
+| Result a fire | -$10.90 | -$11.24 | -$11.75 |
+| Share that reached the target first | 45.1% | 44.9% | 44.7% |
+| Long fires, result a fire | -$10.91 | -$12.85 | -$11.03 |
+
+- Primary: lower minus higher +$0.85 a fire (p 0.40; 90% band -$5.5 to +$7.3). 2016-2022 +$1.8 (p 0.42); 2023-2025 $0.0 (p 0.50).
+  The slid calendar shows the same +$1.8, so even the small plus is not the day's own gap. Longs: $0.0 (p 0.46).
+- Shorts after a lower open against zero: -$28 a session (90% band -$39 to -$17); 2023-2025 -$8.35 a fire. Not useful.
+- By year, lower minus higher is above zero in 5 of 10 years. The gap in fifths: -11.5, -10.5, -10.8, -13.6, -9.8 (flat).
+- Other brackets: 0.03 of ADR20 -$3.6, 0.10 -$5.5 (both the wrong way). No bracket: 30 minutes after the entry +0.006 against +0.003
+  of ADR20; held to the close -0.040 against -0.010 (shorts held to the close do worse after a lower open). First-5-minute range
+  -$1.8; first-hour range +$3.6 (p 0.24). By sign of the gap only: -$11.86 after a gap down, -$10.73 after a gap up.
+- Audit: a plain bar-by-bar rewrite gives the same trade on 866 of 866 checked. A stop inside the entry bar is 7% to 9% of trades;
+  with that assumption removed the three groups are -$12.3, -$11.6, -$10.3 (difference -$1.8, p 0.70).
+- The plain rule loses about $11 a fire in every group (ADR20 ran from 43 points in 2017 to 368 in 2025, so the bracket is a few
+  points in the early years). It is not the account's setups; the comparison across gap types is fair because the rule is the same
+  in each.
+
+What could not be shown, and what the data could have seen: a difference of about $7 a fire would have shown; the five-month lead was
+about $14. Not ruled out: the account's own fires (more kinds of level, tuned stops and targets, gates) behave differently from the
+plain rule. The check that separates "a feature of those five months" from "the plain rule is not a fair stand-in" is the same plain
+rule on the bars of 2026-07-09..2026-12-04, which needs the user's go to read those bars for outcomes. It is a calibration check, not
+an edge test.
+
+Next (parked, not retired): row 89's forward log gets its one read, with the sessions from 2026-12-07 reported apart. Nothing is
+built and nothing on Sim1 changes.
+
+## Result, Part 2 (row 344; look 987, 2026-12-06 about 09:14 ET; `scratch/edge_plan/week_down_size_forecast/result.json`, `audit.json`)
+
+NOT ADDS: the fact is real and the forecast already has it.
+
+| NQ day-session events (33,748; 125 down weeks, 158 up weeks) | After a down week | After an up week |
+|---|---|---|
+| Actual next-2-hour range over ADR20 (log) | -0.735 | -0.860 |
+| What the forecast predicted | -0.748 | -0.895 |
+| The miss (actual minus predicted) | +0.013 | +0.035 |
+
+- The range is about 13% larger after a down week, and the forecast expected about 16% larger.
+- T1: the miss is not larger after a down week (difference -0.022, p 0.92, 90% band -0.049 to +0.005).
+- T2: shifting the prediction by the flag, learned on earlier folds only, makes the squared error 0.47% WORSE (p 0.94; 2021-2022
+  -0.72%, 2023-2025 -0.25%). On the plain baseline's predictions -0.27%. All hours -0.12%. ES -0.29% (day session).
+- T3, day level (1,854 test sessions, 2018 on): the cash range is 1.11 of ADR20 after a down week against 0.98 after an up week, and
+  the open-to-close move 0.61 against 0.49. With yesterday's size and the 5-day mean already in the forecast, the flag changes the
+  error by -0.10% (p 0.85; 2018-2022 -0.20%, 2023-2025 +0.11%).
+- Audit: the flag rebuilt by a second path agrees on 2,128 of 2,173 sessions and gives the same miss (+0.013 against +0.034). By fold
+  the difference has no steady sign (2020 -0.10, 2021 -0.00, 2022 +0.00, 2023 -0.02, 2024 0.00, 2025 +0.04).
+
+Meaning: "after a down week days are bigger" is the recent-size effect seen from another side; the forecast's own inputs carry it.
+No input is added. What row 342 found that no model forecasts is the SHAPE (more one-way after a down week, 0.514 against 0.461);
+a size forecast does not use shape. Parked; a possible next test is whether the break trade (which needs a one-way day) earns more
+after a down week, on its own history to 2025-05-16.

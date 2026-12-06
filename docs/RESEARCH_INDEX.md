@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-397 documents · 926 looks since 2026-10-25 · 1814 claims since 2026-10-25
+397 documents · 928 looks since 2026-10-25 · 1814 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2114,7 +2114,7 @@ Does the order of the fires, or the day or week before, raise the odds of a very
 
 ## GAP_SIGN_AND_WEEK_DOWN_PREREG_20261206
 Two follow-ups on 10 years of bars, written before any result (register rows 343 and 344)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (2): #986 gap_sign_level_shorts_10y_20261206 (EXPLORE, 2 tests, 2026-12-06); #987 week_down_size_forecast_20261206 (EXPLORE, 3 tests, 2026-12-06)
 - Claims: none recorded against this doc
 
 ## GRIND_UP_DAY_SHAPE_PREREG_20261206

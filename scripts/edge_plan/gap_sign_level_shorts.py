@@ -50,12 +50,12 @@ def touch(h, l, em, X, side, t0):
     return int(i[0]) + 1 if len(i) else None
 
 
-def trade(o, h, l, c, em, i, X, side, b):
+def trade(o, h, l, c, em, i, X, side, b, entry_stop=True):
     """Points before cost for an entry at X on bar i (side +1 long, -1 short), stop and target b away; and the no-bracket marks."""
     je = int(np.flatnonzero(em <= T_EXIT)[-1])
     adv = (l <= X - b) if side > 0 else (h >= X + b)
     fav = (h >= X + b) if side > 0 else (l <= X - b)
-    if adv[i]:
+    if entry_stop and adv[i]:
         pnl, kind = -b, 'stop'
     else:
         a, f = np.flatnonzero(adv[i + 1:je + 1]), np.flatnonzero(fav[i + 1:je + 1])
@@ -72,7 +72,7 @@ def trade(o, h, l, c, em, i, X, side, b):
     return pnl, kind, side * (c[k(30)] - X), side * (c[k(60)] - X), side * (c[je] - X)
 
 
-def simulate(bars, T, br=BR):
+def simulate(bars, T, br=BR, entry_stop=True):
     rows = []
     rt = lambda v: round(v / TICK) * TICK
     for d, t in T.iterrows():
@@ -93,7 +93,7 @@ def simulate(bars, T, br=BR):
                     i = touch(h, l, em, X, side, T_IB if fam == 'IB' else T0)
                     if i is None:
                         continue
-                    pnl, kind, m30, m60, mcl = trade(o, h, l, c, em, i, X, side, b)
+                    pnl, kind, m30, m60, mcl = trade(o, h, l, c, em, i, X, side, b, entry_stop)
                     rows.append((d, fam, name, side, int(em[i]), pnl, kind, m30, m60, mcl, t.adr))
     R = pd.DataFrame(rows, columns=['day', 'fam', 'level', 'side', 'em', 'pts', 'kind', 'm30', 'm60', 'mcl', 'adr'])
     R['r'] = R.pts / R.adr - COST / ADR_NOW          # amendment 1: the cost is 1 point at today's ADR20 in every year (a fixed point was 2% of ADR20 in 2016)
@@ -205,5 +205,65 @@ def run():
     print(json.dumps(dict(look=lk, passed=res['pass'], useful=res['useful'])), 'written', rp)
 
 
+def literal(o, h, l, c, em, X, side, b, t0):
+    """The same rule written as a plain bar-by-bar loop (audit only)."""
+    i = None
+    for k in range(1, len(em)):
+        if t0 <= em[k] <= T_LAST and ((side < 0 and h[k] >= X + TICK and h[k - 1] < X) or (side > 0 and l[k] <= X - TICK and l[k - 1] > X)):
+            i = k
+            break
+    if i is None:
+        return None
+    je = max(j for j in range(len(em)) if em[j] <= T_EXIT)
+    stop, tgt = X - side * b, X + side * b
+    hs = lambda j: (l[j] <= stop) if side > 0 else (h[j] >= stop)
+    ht = lambda j: (h[j] >= tgt) if side > 0 else (l[j] <= tgt)
+    if hs(i):
+        return int(em[i]), -b
+    for j in range(i + 1, je + 1):
+        if hs(j):
+            return int(em[i]), side * ((min(stop, o[j]) if side > 0 else max(stop, o[j])) - X)
+        if ht(j):
+            return int(em[i]), b
+    return int(em[i]), side * (c[je] - X)
+
+
+def audit():
+    """After the read: a literal recount on 150 sessions, the entry-bar assumption, and the scale of the bracket by year."""
+    bars, T = table()
+    R = pd.read_parquet(os.path.join(OUT, 'trades.parquet'))
+    P = R[R.fam.isin(PRIMARY)].set_index(['day', 'level', 'side'])
+    rt = lambda v: round(v / TICK) * TICK
+    seen = same = missing = 0
+    for d in np.random.default_rng(7).choice(T.index.to_numpy(), 150, replace=False):
+        x, t = bars[d], T.loc[d]
+        m = (x['et_min'] >= 570) & (x['et_min'] <= 959)
+        em, o, h, l, c = x['et_min'][m], x['open'][m], x['high'][m], x['low'][m], x['close'][m]
+        if len(em) < 120 or em[-1] < T_EXIT:
+            continue
+        b = max(rt(BR * t.adr), 2 * TICK)
+        for fam, lv in levels(t.ph, t.pl, t.pc).items():
+            for name, X in lv.items():
+                for side in (-1, 1):
+                    got = literal(o, h, l, c, em, rt(float(X)), side, b, T0)
+                    key = (d, name, side)
+                    if got is None:
+                        missing += int(key in P.index)
+                        continue
+                    seen += 1
+                    same += int(key in P.index and int(P.loc[key, 'em']) == got[0] and abs(float(P.loc[key, 'pts']) - got[1]) < 1e-9)
+    Rv = simulate(bars, T, BR, entry_stop=False)
+    J = R.merge(Rv, on=['day', 'fam', 'level', 'side'], suffixes=('', '_v'))
+    S = J[(J.side == -1) & J.fam.isin(PRIMARY)]
+    v = read(Rv, T, deep=False)
+    out = dict(literal_recount=dict(trades=seen, identical=same, in_run_but_not_literal=missing),
+               entry_bar_stop_share={e: round(float((q.pts != q.pts_v).mean()), 3) for e, q in (('2016-2019', S[S.day < '2020']), ('2020-2022', S[(S.day >= '2020') & (S.day < RECENT)]), ('2023-2025', S[S.day >= RECENT]))},
+               entry_bar_ignored=dict(shorts={g: [x.get('n'), x.get('usd_today'), x.get('win')] for g, x in v['shorts'].items()}, primary=v['primary'], by_period=v['primary_by_period']),
+               adr_median_by_year={y: round(float(g.adr.median()), 1) for y, g in T.groupby(T.index.str[:4])})
+    json.dump(out, open(os.path.join(OUT, 'audit.json'), 'w'), indent=1, default=str)
+    for k, x in out.items():
+        print(k, json.dumps(x, default=str))
+
+
 if __name__ == '__main__':
-    {'selftest': selftest, 'probe': probe, 'run': run}[sys.argv[1] if len(sys.argv) > 1 else 'selftest']()
+    {'selftest': selftest, 'probe': probe, 'run': run, 'audit': audit}[sys.argv[1] if len(sys.argv) > 1 else 'selftest']()

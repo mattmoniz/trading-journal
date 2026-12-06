@@ -150,5 +150,29 @@ def run():
     print(json.dumps(dict(look=lk, adds=res['adds'], useful=res['useful'], T3_pass=res['T3_pass'])), 'written', rp)
 
 
+def audit():
+    """After the read: the flag rebuilt by a second path (daily bars cut by New York clock time, week change in points) and the miss by that flag."""
+    import fire_sequence_big_days as M
+    T = day_week()
+    G = M.second_method_daily()
+    f2 = pd.Series(np.where(G.pnet < 0, 1.0, np.where(G.pnet > 0, 0.0, np.nan)), index=G.index)
+    both = pd.DataFrame(dict(a=T.set_index('day').down, b=f2)).dropna()
+    out = dict(flag_sessions=int(len(both)), flag_agrees=int((both.a == both.b).sum()))
+    for root in ('NQ', 'ES'):
+        Q = preds(root, T)
+        Q = Q[Q.fresh].copy()
+        Q['d2'] = Q.day.map(f2)
+        Q = Q[Q.d2.notna()]
+        e = Q.y - Q.pred_model
+        wk = Q.assign(e=e).groupby(['week', 'd2']).agg(e=('e', 'mean'), y=('y', 'mean'), p=('pred_model', 'mean')).reset_index()
+        out[root] = dict(events=int(len(Q)), miss_down_up=[round(float(e[Q.d2 == 1].mean()), 4), round(float(e[Q.d2 == 0].mean()), 4)],
+                         weekly_mean_miss_down_up=[round(float(wk.e[wk.d2 == 1].mean()), 4), round(float(wk.e[wk.d2 == 0].mean()), 4)],
+                         actual_down_up=[round(float(Q.y[Q.d2 == 1].mean()), 4), round(float(Q.y[Q.d2 == 0].mean()), 4)], predicted_down_up=[round(float(Q.pred_model[Q.d2 == 1].mean()), 4), round(float(Q.pred_model[Q.d2 == 0].mean()), 4)],
+                         miss_diff_by_fold={k: round(float(e[(Q.fold == k) & (Q.d2 == 1)].mean() - e[(Q.fold == k) & (Q.d2 == 0)].mean()), 4) for k in sorted(Q.fold.unique())})
+    json.dump(out, open(os.path.join(OUT, 'audit.json'), 'w'), indent=1, default=str)
+    for k, x in out.items():
+        print(k, json.dumps(x, default=str))
+
+
 if __name__ == '__main__':
-    {'selftest': selftest, 'probe': probe, 'run': run}[sys.argv[1] if len(sys.argv) > 1 else 'selftest']()
+    {'selftest': selftest, 'probe': probe, 'run': run, 'audit': audit}[sys.argv[1] if len(sys.argv) > 1 else 'selftest']()
