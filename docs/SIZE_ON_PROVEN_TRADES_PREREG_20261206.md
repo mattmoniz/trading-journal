@@ -178,3 +178,37 @@ registered. (2) 9,784 is a kind ordering of this history; the plain expectation 
 on the window the trade was chosen on: the break book's day after a losing day is better than its day after a winning day. Not among
 the 80 sorting inputs (none used the trade's own previous result). Not tested as a rule; needs its own registration and an
 independent look (2010-2016 on the user's go, or forward) before any build.
+
+## 12. Addendum 2, 2026-12-06 after 14:09: a walk-away line for the break trade (written before its numbers)
+
+User, 2026-12-06 about 14:08: "I guess i dont wantnto trust a system that had made me $20k and trust it all the way back to zero".
+
+Planning arithmetic, no significance claim (ledger tests = 0). Script `scripts/edge_plan/walk_away_line.py`. NQ 2016-11-18..2025-05-16,
+the break book's 4,007 trades in order, dollars on one MNQ after costs.
+
+- **Paths:** 4,000 five-year paths (2,350 trades, 470 a year) drawn in blocks of 38 trades (about 20 sessions). ALIVE = the trades as
+  they are. DEAD = every trade less the book's mean (the edge gone, costs still inside). HALF = less half the mean.
+- **Rule 1, a dollar line:** stop for good when the running P&L is L below its high. L is not picked by hand: it is the 95th (and
+  the 99th) percentile of the worst drop a healthy book shows inside its first year.
+- **Rule 2, the app's own statistical stop** (`evidence.cusum_vs_zero`, the trade's own mean as the alive reference, its default
+  trailing spread), with its bar set to the same 5% false-stop rate in the first year.
+- **Reported for each:** ALIVE: stopped by mistake within 1 / 3 / 5 years. DEAD: stopped within 6 / 12 / 24 months, the median
+  months to the stop, and the dollars given back from the high at the stop (median and 9-in-10). HALF: stopped within 2 / 5 years.
+
+What I expect: no line separates cleanly. A line a healthy book rarely touches (1 year in 20) sits near 13,000 dollars and takes
+about a year to catch a dead edge; the statistical stop is somewhat faster for the same false-stop rate (about 2 in 3).
+
+**Addendum 2 result (look 997, 2026-12-06 14:11 ET; `scratch/edge_plan/size_on_proven/walk_away.json`).** 4,007 trades, mean
++24.66, spread a trade 463. Worst drop of a healthy book inside one year: median 6,867, 90th 11,076, 95th 12,830, 99th 16,777.
+
+| Rule | Healthy book stopped by mistake within 1 / 3 / 5 years | Dead edge stopped within 6 / 12 / 24 months | Median months to the stop (dead) | Given back from the high at the stop | Half the edge stopped within 2 / 5 years |
+|---|---|---|---|---|---|
+| Dollar line 12,830 (95th) | 5% / 20% / 34% | 8% / 31% / 63% | 18 | 12,953 | 36% / 72% |
+| Dollar line 16,777 (99th) | 1% / 6% / 10% | 1% / 13% / 39% | 30 | 16,897 | 15% / 40% |
+| The app's statistical stop, same 5% in year one | 5% / 27% / 45% | 4% / 29% / 69% | 17 | 12,339 (9 in 10 under 14,754) | 40% / 81% |
+
+Reading. No line separates a healthy break book from a dead one quickly: the trade's swing is large against what it earns (reward
+per unit of swing about 1). A line a healthy book touches 1 year in 20 sits near 12,800 dollars and takes about a year and a half
+to catch a dead edge. The statistical stop is no faster here (my expectation was "somewhat faster": wrong). From 20,000 made, the
+line keeps about 7,000. What would tighten it is a better ratio (row 351's rule, if it holds: 1.04 -> 1.77 on the years it was
+found on), money taken out as it is made, and not carrying this trade alone. A line is described here, not installed.
