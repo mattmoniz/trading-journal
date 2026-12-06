@@ -96,6 +96,28 @@ Computed by `stacked_score.py power` from the spread of the segment moves alone 
 before the run. My odds before the run: Test 1 SHOWN about 1 in 4 (most of our leans are one lean, "going with the move",
 and the yardstick already holds it); NOTHING NEW about 1 in 3; Test 2 SHOWN about 1 in 6.
 
+### 8a. Figures (look 946, `power`; spreads only, no forecast scored; added before the run)
+
+2,142 sessions (2016-10-07..2025-05-16), 1,904 of them forecast (the first block of 238 only trains). Spread of the five
+segment moves: 0.21 / 0.19 / 0.27 / 0.25 / 0.30 of ADR20. In position a third of the time the daily spread is about 580
+dollars on one MNQ at ADR20 910.4, so the standard error is about 13.3 dollars a session.
+
+| Test 1: if the true edge is | found at the Holm bar (one-sided 0.025) |
+|---|---|
+| 10 dollars a session | 11% |
+| 20 (the strong open's size) | 32% |
+| 30 | 62% |
+| 40 (the break book's size) | 85% |
+
+Test 2: 4,063 break trades, about 3,611 forecast, spread 464 dollars a trade, standard error of TAKEN minus SKIPPED about 17
+dollars. A gap of 25 dollars a trade is found 31% of the time, 50 dollars 84%. The book pays 25 a trade, so a gap of 50 means
+TAKEN holds all of it.
+
+Input check (no outcome): no missing segment move; at most 2.7% of a signal missing. The 28 signals are not 28 different
+things: at 10:00 they hold about 6.5 independent directions (5.1 among the direction and position signals), and the first
+direction alone holds a third of their spread. Two pairs are the same thing at 10:00 (`last30` = `cash`, `flow30` =
+`flow_cash`); the ridge splits the weight.
+
 ## 9. Next steps (frozen)
 
 - **Test 1 SHOWN.** Freeze the weights fitted on all of 2016-2025. Then, in order: (1) ask for one look at 2010-2016 with the
