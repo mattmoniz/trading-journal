@@ -96,3 +96,48 @@ Stated for the record: two leads found on this window for the break trade failed
   per-trade spread of the difference near 250 dollars, the standard error is about 6 dollars an affected trade on break and run
   and about 11 on the strong open, so the test finds about 15 and 27 dollars an affected trade 4 times in 5. Odds of section 6
   unchanged.
+
+## 9. Result (look 1000, 2026-12-06 14:37 ET; `scratch/edge_plan/level_target/result.json`, `run.log`, `trades_*.parquet`)
+
+By the frozen rule: **break and run NOT SHOWN** (Holm p 0.82); **strong open WIDER, NOT THE LEVEL** (the counted test raw p 0.086,
+Holm 0.17). On neither trade does a target placed at a recognized level beat a target the same distance away that ignores levels.
+
+Dollars a trade on one MNQ at ADR20 910.4 (averages over all trades in the group, winners and losers together):
+
+| | Strong open | Break and run |
+|---|---|---|
+| Trades with a recognized level in reach | 530 of 926 (57%) | 2,016 of 4,007 (50%) |
+| Typical target now -> at the level | 455 -> 632 dollars (1.39 x) | 798 -> 1,136 dollars (1.33 x) |
+| **Level target minus same-distance control, affected trades (counted)** | **+7.80** (90% -1.6 to +17.5), p 0.086; halves -3.7 / +19.3 | **-2.00** (-5.7 to +1.7), p 0.82; halves -1.3 / -2.6 |
+| Same, harsher fills | +7.93 (p 0.079) | -1.76 (p 0.79) |
+| Level target minus the trade as it is, all trades (described) | +9.27 (+0.6 to +17.7), p 0.039; halves +0.5 / +17.4; 2023-25 +12.0 | +1.67 (-1.6 to +4.9), p 0.20; halves +0.0 / +3.2 |
+| Control minus the trade as it is, affected trades (described) | +8.39 (p 0.12) | +5.31 (p 0.052) |
+| Target reached: at the level / at control distances | 27% / 26% | 9% / 10% |
+| Of those reached, went on a further 0.1 of the target distance | 89% / 91% | 91% / 89% |
+| Book as it is -> with the level target: a trade | +48.30 -> +57.57 | +24.66 -> +26.32 |
+| Reward per unit of swing / deepest drawdown | 1.27 -> 1.37 / 4,476 -> 4,156 | 1.04 -> 1.05 / 9,784 -> 11,194 |
+
+- **Autopsy: levels do not stop these moves.** Once price reaches a recognized level it goes on at least a further tenth of the
+  target distance about 9 times in 10, the same as at a price that is not a level (89% against 91%; 91% against 89%). A level is
+  reached no more often than a non-level price the same distance away (27% against 26%; 9% against 10%). So where the target
+  sits changes nothing; only how far it sits.
+- **Break and run.** The level target is, if anything, slightly worse than the same distances without levels (-2.00; 4 of the 8
+  full years below zero). Against the trade as it is it adds +1.67 a trade, which cannot be told from zero, and it deepens the
+  drawdown (9,784 to 11,194). By level group against the control: prior day -2.1 (734), prior week -0.7 (1,213), overnight -23.0 (69).
+- **Strong open.** Moving the target out to the level added +9.27 a trade on these years, but the same distances without levels
+  added +8.39 on the affected trades; the level's own part (+7.80) is negative in the first half and under the bar. This is the
+  wider-target picture of row 349 again (there 1.5 x was a lean, not a pass), on the window the trade was chosen on. By group:
+  prior day -3.5 (247), prior week +13.3 (227), overnight +35.6 (56): splits of a result that did not pass, not offered as leads.
+- **Audit.** 11,080 of 11,080 prior-day and overnight levels equal a recount from the bars; every pick (926 and 4,007) equals a
+  recount by a sort; 530 of 530 and 2,016 of 2,016 level-target results equal the plain walker written from this document; each
+  trade as it is reproduces its saved book on 100%. Self-test 9 of 9.
+- **Against section 6.** I gave SHOWN about 1 in 8 and 1 in 10: neither. I expected the level target to beat today's target on
+  break and run on these years (3 in 5): it did not clearly (+1.67), because only half the trades have a level in reach and a
+  target 1.33 x away is reached 9% of the time.
+
+Limits. One level list, one cap, one control; the value areas come from the app's own profile function. The window is the one both
+trades were chosen on. Round numbers and formula pivots were left out (section 3).
+
+Next (section 7): parked (co-025). No look at 2010-2016 is asked for either book. Sim1 and the paper logs are unchanged. No other
+level list, cap or control on these years. The strong open's wider target stays where row 349 left it: a lean on the in-sample
+window, not offered again unless the user raises it.
