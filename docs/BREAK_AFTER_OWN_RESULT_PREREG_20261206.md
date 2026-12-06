@@ -63,3 +63,38 @@ not merely earn less): about 1 in 3. All of section 5 together: a bit under even
 
 - 2026-12-06 14:03, before the run. Self-test 5 of 5 on made-up numbers: independent sessions show no difference, a built-in pull-back is found by both
   the house p and the shuffled-order p, the two means and the skip rule's gain equal a hand count.
+
+## 9. Result (look 996, 2026-12-06 14:03 ET; `scratch/edge_plan/break_after_own_result/result.json`, `run.log`, `sessions_*.parquet`)
+
+**The bar of section 5 is MET.** NQ: the difference is SHOWN (Holm p under 0.001), the skip rule's gain is a LEAN (raw p 0.021, Holm
+0.064). ES: the difference is a LEAN (raw p 0.038, Holm 0.076), the skip rule NOT SHOWN. NQ is the window the lead was found on, so
+this is still a lead; what it has earned is the question to the user about 2010-2016.
+
+Dollars a session on one MNQ at ADR20 910.4 (the average over all sessions in that group, winners and losers together, after costs):
+
+| | NQ 2016-2025 | ES 2016-2025 |
+|---|---|---|
+| After a winning break day | 805 sessions, **-47.7** (-24.9 a trade; 32% of sessions up) | 748, -14.5 (-7.6 a trade) |
+| After a losing break day | 1,295 sessions, **+105.9** (+55.7 a trade; 42% up) | 1,355, +47.1 (+25.0 a trade) |
+| Difference (counted) | +153.6 (90% +102 to +205), p 0.0001, shuffled order p under 0.001 | +61.6 (+8 to +114), p 0.038 |
+| Halves / 2023-25 | +138 / +168 / +136 | +77 / +47 / +47 |
+| Full years 2017-2024 above zero | 8 of 8 (+19 to +326) | 6 of 8 (2019 -71, 2021 -41) |
+| Skip rule's gain a session (counted) | +18.3 (+3 to +33), p 0.021; halves +11.6 / +24.5; 38% of sessions skipped | +5.2 (-10 to +20), p 0.29 |
+| Book as it is -> with the skip rule: a year | 11,852 -> 16,457 | 6,341 -> 7,641 |
+| Reward per unit of swing | 1.04 -> 1.77 | 0.56 -> 0.84 |
+| Deepest drawdown | 9,784 -> 6,374 | 18,299 -> 11,635 |
+
+- By the size of yesterday's result (described): after a losing day +105.9; after a small win -4.6 (395); after a big win -95.9 (390).
+- Every weekday shows it (after a winning day / after a losing day: Mon +46 / +143, Tue -125 / +113, Wed -66 / +62, Thu -37 / +63,
+  Fri -38 / +155). The share of sessions after a winning day is steady by year (0.31 to 0.42).
+- Audit: the session sums, both groups and both means equal a plain recount from the 4,007 trades; self-test 5 of 5.
+- Against section 6: the NQ difference, both halves, six of eight years (it was eight), ES agreeing and the bar all came in on the
+  favourable side; the skip rule's gain above zero (I gave it 1 in 3) is a lean.
+
+Limits. The lead was found on this NQ window before the rule was written; ES trades the same days. The size seen here (a book that
+earns 39% more on 62% of the sessions) is an in-sample size and should be expected to shrink. Nothing is confirmed.
+
+Next (section 7, bar met): ask the user for ONE look at 2010-2016 with this exact rule. Power there (about 1,620 sessions,
+standard error about 35 dollars a session on the difference): found about 99 times in 100 if the difference is as seen, about 7 in
+10 if half, about 4 in 10 if a third. My odds that the difference holds: about 2 in 3; that the skip rule also adds dollars: about
+even. Sim1 and the paper log are unchanged.
