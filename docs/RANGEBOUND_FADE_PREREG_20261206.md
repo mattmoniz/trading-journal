@@ -82,9 +82,60 @@ used up, and plain fades of levels on the long history did not pay.
   60 dollars found and none not found, the verdict wording). One check of mine was wrong and corrected before any real number (it
   compared blank ranks to blank ranks, which never match). Counts-only step (`probe`, no outcome printed): 1,397 cash sessions,
   2,726 fresh tests, 1 through both sides, 379 while a fade was open, **2,347 fades**; 45 on days with no reading, 160 with no
-  reading in the window, **2,142 with a reading** (1,145 sells at the high, 999 buys at the low; on 1,222 days), **2,082 ranked**:
+  reading in the window, **2,142 with a reading** (1,145 sells at the high, 997 buys at the low; on 1,222 days), **2,082 ranked**:
   LOW (most rangebound) 690 (372 to 2022), MID 699, HIGH 693. The range at the touch is about 0.48 of ADR20; the stop is 218
   dollars at the median on one MNQ (quartiles 157 / 218 / 301), the target twice that. As expected the thirds are largely a clock:
   median reading 0.53 / 0.81 / 0.99 and median entry 13:28 / 11:34 / 10:38 for LOW / MID / HIGH, which is why the clock windows are
   described beside the counted tests. Power, rough, before any outcome: with a per-trade spread near 300 dollars T1's standard
   error is about 12 dollars, so it finds about 31 dollars a trade 4 times in 5; T2 finds about 48. Odds of section 6 unchanged.
+
+## 9. Result (look 1010, 2026-12-06 17:56 ET; `scratch/edge_plan/rangebound_fade/result.json`, `run.log`, `fades.parquet`)
+
+By the frozen rule: **T1 NOT SHOWN** (p 0.996, Holm 0.996); **T2 NOT SHOWN** (p 0.38, Holm 0.77). Fading a fresh test of the
+day's high or low lost money at every level of the reading on NQ cash hours 2019-12-16..2025-05-16, and lost a little more, not
+less, when the reading said "rangebound".
+
+Dollars on one MNQ at ADR20 910.4, averages over all trades in the group, winners and losers together, after costs.
+
+| | Trades | A trade | Ends at target / stop / clock | A winner / a loser | Median stop |
+|---|---|---|---|---|---|
+| All fades with a reading (described) | 2,142 | -26.65 (90% -37.0 to -16.3) | | wins 35% | 218 |
+| **LOW third = most rangebound (T1)** | 690 | **-34.28** (90% -56.8 to -12.0) | 14% / 50% / 37% | +333 / -261 | 285 |
+| MID third | 699 | -22.92 | 23% / 60% / 17% | +334 / -201 | 197 |
+| HIGH third = break likely | 693 | -19.60 | 23% / 58% / 19% | +277 / -171 | 172 |
+| **LOW minus HIGH (T2)** | | **-14.69** (90% -41.5 to +12.2) | | | |
+
+- **Halves.** T1: to 2022 -55.0, 2023-25 -10.0. T2: -35.1 / +9.2. All fades: -30.3 / -22.1. The tests find 38 (T1) and 46 (T2)
+  dollars a trade 4 times in 5.
+- **By year, LOW third:** 2020 -53.0 (114), 2021 -34.4 (126), 2022 -76.4 (132), 2023 -45.0 (137), 2024 +30.6 (137), 2025 -27.9
+  (44). Five of six years below zero. HIGH third: -20.9, -7.4, -29.5, +13.4, -46.9, -47.6.
+- **Sides.** Sell the high -30.3 (1,145), buy the low -22.5 (997); in the LOW third -26.9 (339) and -41.4 (351).
+- **Is it the reading or the clock?** Thirds ranked inside each clock window, LOW minus HIGH: 10:00-11:29 -28.3 (p 0.22),
+  11:30-12:59 -36.9 (p 0.28), 13:00-15:30 -19.2 (p 0.56). The same sign in all three: at a given time of day a more rangebound
+  reading did not make the fade better. Every window loses: -22.2 (872), -28.3 (565), -30.9 (705).
+- **Autopsy: what a "rangebound" reading does at the edge.** The reading is honest: the test went on to break a quarter of the
+  range beyond the edge 50% of the time after a rangebound reading against 58% after a break-likely one. But price also came
+  back to the middle less often (14% against 23%) and far more trades ran out the clock (37% against 19%): price sat near the
+  edge. The fade needs better than 2 breaks for each return to the middle; it got 3.6 to 1 (LOW) and 2.5 to 1 (HIGH). And the
+  stop is larger then (285 against 172 dollars) because the day's range is wider by the afternoon.
+- **Why, in one line.** A test of the day's high or low goes on more often than it fails. That is the fact break and run is
+  already paid for: the same 2,142 trades reversed (buy the test, same exits, cost paid again) come to about +22.65 a trade,
+  in line with the break trade's own average on these years (about +21.5). The same fact seen from the other side on the same
+  years and overlapping breaks: not new evidence and not a new trade (a second break rule on these years is on the
+  do-not-retest list).
+- **Audit (a flat negative gets the same audit as a too-good result).** A plain bar-by-bar loop written from this document
+  gives the identical 2,347 fades on every session (entry, side, extreme, range, exit, price). The reading at 600 of 600 sampled
+  fades equals a plain time filter of the readings table, all 30 to 90 minutes old. Ranks at 600 of 600 sampled fades come from
+  earlier fades only. On 3,000 made-up sessions with no drift the same machinery averages -0.03 of a stop (within noise of zero)
+  against -0.11 of a stop on the real data, so the loss is not built into the fills. A second run reproduced the log exactly.
+  Self-test 16 of 16.
+- **Against section 6.** I gave T1 about 1 in 10 and T2 about 1 in 8: neither. The result is harsher than a null: the fade is a
+  loser on these years (the band for all fades is wholly below zero; described, not a counted test).
+
+Limits. 5.4 years; one stop, target and freshness rule; fills assumed at the old extreme; readings exist 09:31 to 14:00, so most
+fades after 15:00 are left out; the reading's weights were fitted on years that include these (that flatters the reading, it
+does not hurt it). T1 is not a powered null by co-025's bar (it finds 38 dollars = 0.021 ADR20), so the idea is parked, not
+retired.
+
+Next (section 7): parked (co-025). No other stop, target, freshness rule, reading lag or band on these years. The Brk reading
+stays what it is: a display on the phone with its one forward read at 1,000 live points. Sim1 and the paper logs are unchanged.

@@ -218,6 +218,19 @@ def audit(n=600, seed=357_001):
     f = os.path.join(OUT, 'result.json'); res = json.load(open(f)) if os.path.exists(f) else None; t = U.third.to_numpy(float)
     print(f'ranks from earlier fades only, recomputed by hand: {len(pick) - bad} of {len(pick)}' + (f"; LOW mean {U.usd[t == -1].mean():+.4f} against the result file {res['t1']['usd']:+.4f}, n {int((t == -1).sum())} against {res['t1']['n']}" if res else ''))
     print(f"exit price inside the bar's range on {100 * float(((T.px >= 0) & np.isfinite(T.px)).mean()):.0f}%; stop exits lose, target exits win: {bool((T.gross[T.code == -1] < 0).all() and (T.gross[T.code == 1] > 0).all())}; held at most {int(T.held.max())} minutes")
+    u = U.usd.to_numpy(float); print(f"real data, all fades with a reading: {u.mean():+.2f} dollars = {u.mean() / U.stop_usd.mean():+.4f} of the mean stop ({U.stop_usd.mean():.0f} dollars); the same trades reversed (buy the break, same exits, cost paid again): {(-u - 4.0 * COST).mean():+.2f}")
+    null_check()
+
+
+def null_check(n=3000, seed=357_002):
+    """Made-up sessions with no drift: the machinery itself must lose no more than the tick it gives away at the fill (audit of a negative result)."""
+    rng = np.random.default_rng(seed); mins = np.arange(OPEN_M, CLOSE_M); g, sd = [], []
+    for _ in range(n):
+        P = (np.round(np.cumsum(rng.normal(0, 2.0, len(mins) * 6)) * 4) / 4 + 20000).reshape(-1, 6); c = P[:, -1]; o = np.r_[20000.0, c[:-1]]; h, l = np.maximum(o, P.max(1)), np.minimum(o, P.min(1))
+        for i, side, ext, R, j, px, cd in session(o, h, l, c, mins)[0]:
+            g.append(side * (px - ext)); sd.append(math.ceil(STOP_K * R / TICK) * TICK)
+    g, sd = np.asarray(g), np.asarray(sd); se = g.std() / np.sqrt(len(g))
+    print(f'no-drift made-up sessions: {len(g)} fades, mean {g.mean():+.3f} points (standard error {se:.3f}) against a mean stop of {sd.mean():.1f} points = {g.mean() / sd.mean():+.4f} of a stop; real data: see the run')
 
 
 def selftest():
