@@ -94,3 +94,65 @@ Retire rule: a batch is not re-run with changed definitions on 2016-2025; the be
   trades, no input moved (largest change 0).
 - Two fixes after registration, neither to a definition: the self-test's large-print example (its first version made every print "large")
   and an argument check in the wrecked-ticks routine. The inputs and the table are as registered.
+
+## 10. Result, 2026-12-06 02:48 ET (looks 974 the run, 975 audit)
+
+Dollars a trade on one MNQ at ADR20 910.4. Period 2017-09..2025-05 for the test (5,343 rule-true NQ / ES break trades with a forecast),
+2016-10..2025-05 for the direct readings (6,011). Nothing after 2025-05-16 and none of 2010-2016 was opened.
+
+### 10.1 The test: NOT SHOWN
+
+HIGH +26.81 (n 2,775) vs LOW +33.15 (n 2,568): **gap -6.34 [-29.44, +16.27], one-sided p 0.68.** NQ +7.9, ES -15.8; inside longs -10.5, inside
+shorts +2.4; halves -7.2 / -4.5; **2023-25 -7.5**; ahead in 3 of 9 years. Placebo mean +6.2 (14 of 20 at or above the real gap).
+
+Fifth batch-level test on these years, none passed (p 0.29, 0.088, 0.059, 0.996, 0.68).
+
+### 10.2 Groups alone (described)
+
+| Group | Gap HIGH - LOW | p | 2023-25 | Years ahead |
+|---|---|---|---|---|
+| The last seconds of the break bar (4) | +12.83 [-10.29, +35.63] | 0.17 | +38.6 | 6 of 9 |
+| Large prints (3) | -8.85 [-31.11, +13.08] | 0.75 | -47.1 | 5 of 9 |
+| At the range edge (5) | -19.34 [-40.40, +1.19] | 0.94 | -31.9 | 3 of 9 |
+
+The model chose its heaviest penalty in 7 of 8 blocks: it found almost nothing to fit.
+
+### 10.3 Direct readings (flagged trades against the rest)
+
+| Reading | Flagged | The rest | Gap | 2023-25 flagged |
+|---|---|---|---|---|
+| The last 10 seconds were with the trade | +28.6 (n 3,315) | +35.9 | -7.3 [-27.7, +12.9] | -0.9 |
+| A late break (first print beyond the edge in the last 15 seconds) | +41.4 (n 1,110) | +29.7 | +11.7 [-14.4, +37.9] | -0.3 |
+| An early break that held | +18.4 (n 937) | +34.4 | -16.0 [-43.9, +12.4] | +14.5 |
+| After the break print the flow went against the trade | +39.1 (n 1,453) | +29.6 | +9.5 [-14.1, +32.7] | +15.9 |
+| Large prints were with the trade | +36.2 (n 5,096) | +7.8 | +28.5 [+1.5, +55.9] | +16.9 |
+| Large prints were against the trade | +8.5 (n 897) | +36.0 | -27.5 [-55.1, -0.2] | -42.5 |
+| One second held a third of the bar's volume | +45.0 (n 250) | +31.3 | +13.7 [-28.1, +56.0] | +7.0 |
+| That burst second was with the trade | +42.7 (n 234) | +31.4 | +11.3 [-31.7, +54.5] | +17.2 |
+| That burst second was against the trade | +78.5 (n 16) | +31.8 | +46.7 [-78.2, +180.4] | 16 trades: cannot be judged |
+
+What a trader would expect does not show: a push still going in the last 10 seconds, an early break that held, and trade holding beyond
+the edge are no better than their opposites.
+
+### 10.4 Audit of the large-prints reading (look 975)
+
+- Raw, trades whose large prints went against them (15% of trades) made +8.5 against +36.0: below the rest in 8 of 10 years (2018 +33 and 2021
+  +40 above), NQ -39.3, ES -15.8, 2023-25 -58.9, before 2023 -16.1.
+- **With side, market and the picker's 31 inputs taken out by the training fit the gap is -17.3 [-47.7, +13.5]:** about a third of it was
+  already in the picker's inputs, and what is left cannot be told from zero.
+- It is mostly the minute bar's own flow seen again (link +0.83 with batch 2's `bb_flow`, which showed nothing: -1.4), and as a single input
+  through the walk-forward it sorts the wrong way (gap -23.2, ahead 1 of 9 years).
+- It is the largest of nine direct readings; one of nine looks this good by luck about one time in three.
+
+Reading: a weak described lead, not a filter. To use it live the tick feed would have to be read in the second the break bar ends.
+
+### 10.5 What follows
+
+- Label NOT SHOWN: parked for the break trade. Nothing is frozen, logged or gated; Sim1 is unchanged.
+- **The bench has used every source on its plan: five batches, 79 inputs beyond the picker's 31, none passed.** The inputs were the calendar
+  and bigger picture, the break bar and the path into it, weather / news / seasons / holidays, yesterday's value area and bonds / euro, and
+  the ticks inside the break bar.
+- **Why more batches on these years cannot settle it:** the effects that showed are 20 to 30 dollars a trade, and the error of a gap on
+  these trades is 11 to 16. Each further batch adds one more chance of a lucky pass (five so far: about 1 in 4) without adding trades.
+  The clean look at 2010-2016 had an error near 19 and left the two best leads (the near-half rule, speed into the break) leaning.
+- Whether the bench goes on, and with what, is the user's call (section 7).

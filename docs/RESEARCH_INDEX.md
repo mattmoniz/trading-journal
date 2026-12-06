@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-391 documents · 913 looks since 2026-10-25 · 1805 claims since 2026-10-25
+391 documents · 916 looks since 2026-10-25 · 1805 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2114,7 +2114,7 @@ The signal bench, batch 4: yesterday's value area, and the bond and currency mov
 
 ## SIGNAL_BENCH_B5_PREREG_20261206
 The signal bench, batch 5: the ticks inside the break bar (register row 335)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (3): #973 signal_bench_b5_20261206 (EXPLORE, 0 tests, 2026-12-06); #974 signal_bench_b5_20261206 (EXPLORE, 1 tests, 2026-12-06); #975 signal_bench_b5_20261206 (EXPLORE, 0 tests, 2026-12-06)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
