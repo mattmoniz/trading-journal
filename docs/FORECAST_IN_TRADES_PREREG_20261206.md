@@ -78,4 +78,16 @@ readings of that kind did not sort these trades' days (row 354).
 
 ## 8. Amendment log
 
-(empty at registration)
+- 2026-12-06 17:41, before the run. Self-test 10 of 10 on made-up numbers (the forecast picked at an entry, its age limit, the
+  instant, the usual level from earlier sessions only, a hand walk of both strong-open versions, the per-unit-of-risk arithmetic, a
+  plain walker against the house walker, a planted 120-dollar gap found and none planted not found, the verdict wording). One hand
+  case of mine was wrong and corrected before any real number (a forecast stamped after the entry leaves an older one that is past
+  the 30-minute limit, so the answer is "none", not the older value). Counts-only step (`probe`, no outcome): 57,208 forecasts on
+  1,364 sessions, 2019-12-16 to 2025-05-16. Strong open: 594 trades in the window, 1 without a forecast, 15 without a usual level,
+  **578 used** (320 to 2022, 258 in 2023-25); f = 0.74 / 0.84 / 1.00 / 1.21 / 1.41 at the 10th / 25th / 50th / 75th / 90th
+  percentile, mean 1.05, 0.3% at the 0.5-2.0 limits. Break and run: 2,561 trades, 110 without a forecast (late entries), 33
+  without a usual level, **2,358 ranked**: HIGH 760, LOW 766 (to 2022: 407 / 385). Power, rough figures before any outcome: T1,
+  if the paired difference has a spread near half a stop (about 230 dollars), the standard error is about 10 dollars and the test
+  finds about 27 dollars a trade 4 times in 5; T2, with a per-trade spread near 480 dollars the standard error of HIGH minus LOW
+  is about 25 dollars and the test finds only a gap near 70 dollars a trade, more than the trade's whole average: T2 is weak. Odds
+  of section 6 unchanged.
