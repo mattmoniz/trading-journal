@@ -88,8 +88,13 @@ await t('decideEntry and priceMismatch: every branch; every state fits link_stat
   assert.equal(priceMismatch(ev0, 27601), false); assert.equal(priceMismatch(ev0, 27599 + 12.5), true, 'more than half the stop distance away'); assert.equal(priceMismatch(ev0, null), true);
   const d = (e, c) => decideEntry({ ...ev0, ...e }, { ...ok, ...c });
   assert.deepEqual(d({}, {}), { action: 'INSERT' });
+  // 2026-12-07: the feed shows a minute only after it ends, so a fresh break whose entry bar has not arrived is ordered on the break bar's close (orderOnBreakBar)
+  assert.deepEqual(d({ px_from: 'BREAK_CLOSE', late_sec: 21, age_sec: 23 }, {}), { action: 'INSERT' }, 'the complete break bar, 21 s after the tested entry: ordered');
+  assert.deepEqual(decideEntry({ ...ev0, px_from: 'BREAK_CLOSE' }, ok, { ...BREAK_RUN_ORDERS, orderOnBreakBar: false }), { action: 'SKIP', state: 'SKIPPED_NO_NEXT_BAR' }, 'the switch off: the old rule');
+  for (const [c, want] of [[{ armed: false }, 'SKIPPED_DISARMED'], [{ sim: false }, 'SKIPPED_NOT_SIM'], [{ busy: true }, 'SKIPPED_BUSY'], [{ lastClose: null }, 'SKIPPED_PRICE_CHECK'], [{ off: true }, 'SKIPPED_DISABLED'], [{ rosterLogOnly: true }, SIM1_TRADE_ROSTER.reason], [{ earlyClose: true }, 'SKIPPED_EARLY_CLOSE']])
+    assert.deepEqual(d({ px_from: 'BREAK_CLOSE' }, c), { action: 'SKIP', state: want }, `break-bar path keeps every other guard: ${want}`);
   for (const [e, c, want] of [[{ state: 'NO_BREAK', action: 'NONE' }, {}, ['NONE', 'NO_BREAK']], [{ stop_px: 27700 }, {}, ['NONE', 'SKIPPED_GEOMETRY']], [{}, { off: true }, ['SKIP', 'SKIPPED_DISABLED']],
-    [{}, { sim: false }, ['SKIP', 'SKIPPED_NOT_SIM']], [{ age_sec: 31 }, {}, ['SKIP', 'SKIPPED_LATE']], [{ late_sec: null }, {}, ['SKIP', 'SKIPPED_LATE']], [{ px_from: 'BREAK_CLOSE' }, {}, ['SKIP', 'SKIPPED_NO_NEXT_BAR']], [{ px_from: null }, {}, ['SKIP', 'SKIPPED_NO_NEXT_BAR']], [{}, { earlyClose: true }, ['SKIP', 'SKIPPED_EARLY_CLOSE']],
+    [{}, { sim: false }, ['SKIP', 'SKIPPED_NOT_SIM']], [{ age_sec: 31 }, {}, ['SKIP', 'SKIPPED_LATE']], [{ late_sec: null }, {}, ['SKIP', 'SKIPPED_LATE']], [{ px_from: 'BREAK_CLOSE', late_sec: 31 }, {}, ['SKIP', 'SKIPPED_LATE']], [{ px_from: 'OTHER' }, {}, ['SKIP', 'SKIPPED_NO_NEXT_BAR']], [{ px_from: null }, {}, ['SKIP', 'SKIPPED_NO_NEXT_BAR']], [{}, { earlyClose: true }, ['SKIP', 'SKIPPED_EARLY_CLOSE']],
     [{}, { armed: false }, ['SKIP', 'SKIPPED_DISARMED']], [{}, { lastClose: null }, ['SKIP', 'SKIPPED_PRICE_CHECK']], [{}, { busy: true }, ['SKIP', 'SKIPPED_BUSY']],
     [{}, { rosterLogOnly: true }, ['SKIP', SIM1_TRADE_ROSTER.reason]], [{}, { rosterLogOnly: true, busy: true }, ['SKIP', 'SKIPPED_BUSY']]]) {
     const r = d(e, c); assert.deepEqual([r.action, r.state], want); assert.ok(r.state.length <= 24);
@@ -109,25 +114,27 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
   try {
     await c.query('BEGIN');
     const q = c.query.bind(c); let sweeps = 0;
+    // 2026-12-07: real rows of this type now exist, so the loop runs on a root of its own (ZZ) and counts / deletes ONLY the rows it makes: no real row is read, locked or deleted.
+    BREAK_RUN_ORDERS.root = 'ZZ'; const baseId = Number((await q('SELECT COALESCE(max(id), 0) AS m FROM active_setups')).rows[0].m);
     const cashA = [[27550, 27590, 27545, 27585], [27585, 27600.25, 27580, 27598], [27599, 27601, 27597, 27600]];
     const dd = { q, now: new Date(`${D}T14:32:03Z`), barsFn: async () => session(cashA) };                                             // 09:32:03 New York on a Monday no real row exists for
     assert.equal(await detectStep(dd), 1); assert.equal(await detectStep(dd), 0, 'the same reading is never written twice');
     const e1 = (await q(`SELECT range_kind, state, action, dir, break_ts::text AS b, fired_at::text AS f, expires_at::text AS x, px_ref::float AS p, stop_px::float AS s, target_px::float AS t, range_high::float AS h, range_low::float AS l, px_from, n_range_bars AS n
-      FROM break_run_events WHERE root = 'NQ' AND trade_date = $1`, [D])).rows;
+      FROM break_run_events WHERE root = 'ZZ' AND trade_date = $1`, [D])).rows;
     assert.deepEqual(e1, [{ range_kind: 'ON', state: 'OK', action: 'LONG', dir: 1, b: `${D} 09:31:00`, f: `${D} 09:32:00`, x: `${D} 16:00:00`, p: 27599, s: 27574.25, t: 27698, h: 27600, l: 27500, px_from: 'NEXT_OPEN', n: 320 }]);
-    const again = buildEventInsert('ON', { state: 'NO_BREAK' }, { root: 'NQ', tradeDate: D }); assert.equal((await q(again.sql, again.params)).rows.length, 0, 'one row per session and range');
-    await q(`DELETE FROM break_run_events WHERE root = 'NQ' AND trade_date = $1`, [D]);
+    const again = buildEventInsert('ON', { state: 'NO_BREAK' }, { root: 'ZZ', tradeDate: D }); assert.equal((await q(again.sql, again.params)).rows.length, 0, 'one row per session and range');
+    await q(`DELETE FROM break_run_events WHERE root = 'ZZ' AND trade_date = $1`, [D]);
     const deps = (over = {}) => ({ q, lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
       fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {}, ...over });
     const ev = (o = {}) => q(`INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, detected_at)
-        VALUES ('NQ', ${o.day ?? 'CURRENT_DATE'}, $1, $2, $3, $4, 'H', NOW()::timestamp - make_interval(secs => $5 + 60), NOW()::timestamp - make_interval(secs => $5), NOW()::timestamp + interval '2 hours', 27600, 27500, $6, $9, 99, $7, $8,
+        VALUES ('ZZ', ${o.day ?? 'CURRENT_DATE'}, $1, $2, $3, $4, 'H', NOW()::timestamp - make_interval(secs => $5 + 60), NOW()::timestamp - make_interval(secs => $5), NOW()::timestamp + interval '2 hours', 27600, 27500, $6, $9, 99, $7, $8,
           NOW()::timestamp - make_interval(secs => $5) + interval '3 seconds') RETURNING id`,
       [o.kind ?? 'ON', o.state ?? 'OK', o.action ?? 'LONG', o.action === 'NONE' ? null : (o.dir ?? 1), o.age ?? 6, o.action === 'NONE' ? null : 27599, o.action === 'NONE' ? null : (o.dir === -1 ? 27623.75 : 27574.25), o.action === 'NONE' ? null : (o.dir === -1 ? 27500 : 27698), o.pxFrom ?? 'NEXT_OPEN']);
     const evRow = async (id) => (await q('SELECT link_status, setup_id FROM break_run_events WHERE id = $1', [id])).rows[0];
     const setup = async (id) => (await q('SELECT setup_type, status, origin_status, suppression_reason, stop_level::float AS s, t1_level::float AS t, entry_zone_low::float AS e, t1_label FROM active_setups WHERE id = $1', [id])).rows[0];
-    const mine = async () => Number((await q(`SELECT count(*) AS n FROM active_setups WHERE setup_type LIKE 'BREAK\\_RUN\\_%' AND trade_date >= CURRENT_DATE - 5`)).rows[0].n);
-    const wipe = async () => { await q(`DELETE FROM active_setups WHERE setup_type LIKE 'BREAK\\_RUN\\_%' AND trade_date >= CURRENT_DATE - 5`); await q(`DELETE FROM break_run_events WHERE root = 'NQ' AND trade_date >= CURRENT_DATE - 5`); };
-    assert.equal(await mine(), 0, 'no real row of this type may exist yet');
+    const mine = async () => Number((await q(`SELECT count(*) AS n FROM active_setups WHERE setup_type LIKE 'BREAK\\_RUN\\_%' AND id > $1`, [baseId])).rows[0].n);
+    const wipe = async () => { await q(`DELETE FROM active_setups WHERE setup_type LIKE 'BREAK\\_RUN\\_%' AND id > $1`, [baseId]); await q(`DELETE FROM break_run_events WHERE root = 'ZZ'`); };
+    assert.equal(await mine(), 0, 'no row made by this loop yet');
     let id = (await ev()).rows[0].id; await considerEntries(deps()); let r = await evRow(id);
     assert.equal(r.link_status, 'LINKED');
     assert.deepEqual(await setup(r.setup_id), { setup_type: 'BREAK_RUN_ON_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null, s: 27574.25, t: 27698, e: 27599, t1_label: T1_LABEL });
@@ -136,7 +143,9 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
     assert.deepEqual([(await evRow(id)).link_status, (await evRow(id)).setup_id, await mine(), sweeps], ['LINKED', r.setup_id, 1, 1], 'a crash between insert and link re-links, never duplicates');
     const id2 = (await ev({ kind: 'IB' })).rows[0].id; await considerEntries(deps()); const r2 = await evRow(id2);
     assert.deepEqual([r2.link_status, (await setup(r2.setup_id)).setup_type, await mine(), sweeps], ['LINKED', 'BREAK_RUN_IB_LONG', 2, 2], 'the first-hour trade may open beside the overnight-range trade');
-    for (const [o, d, want, twin] of [[{ state: 'NO_BREAK', action: 'NONE' }, {}, 'NO_BREAK', false], [{ state: 'TWO_AT_ONCE', action: 'NONE' }, {}, 'TWO_AT_ONCE', false], [{ age: 60 }, {}, 'SKIPPED_LATE', true], [{ pxFrom: 'BREAK_CLOSE' }, {}, 'SKIPPED_NO_NEXT_BAR', true],
+    { await wipe(); const b0 = sweeps, idc = (await ev({ pxFrom: 'BREAK_CLOSE', age: 21 })).rows[0].id; await considerEntries(deps()); const rc = await evRow(idc), sc = await setup(rc.setup_id);     // 2026-12-07: the break-bar path
+      assert.deepEqual([rc.link_status, sc.setup_type, sc.status, sc.origin_status, sc.suppression_reason, sc.e, sweeps - b0, await mine()], ['LINKED', 'BREAK_RUN_ON_LONG', 'ACTIVE', 'ACTIVE', null, 27599, 1, 1], 'a fresh break whose entry bar has not arrived is ordered on the break bar close'); }
+    for (const [o, d, want, twin] of [[{ state: 'NO_BREAK', action: 'NONE' }, {}, 'NO_BREAK', false], [{ state: 'TWO_AT_ONCE', action: 'NONE' }, {}, 'TWO_AT_ONCE', false], [{ age: 60 }, {}, 'SKIPPED_LATE', true], [{ pxFrom: 'OTHER' }, {}, 'SKIPPED_NO_NEXT_BAR', true], [{ pxFrom: 'BREAK_CLOSE', age: 60 }, {}, 'SKIPPED_LATE', true],
       [{ dir: -1, action: 'SHORT' }, { busyFn: async () => true }, 'SKIPPED_BUSY', true], [{}, { armedFn: () => false }, 'SKIPPED_DISARMED', true], [{}, { simFn: () => false }, 'SKIPPED_NOT_SIM', true],
       [{}, { offFn: () => true }, 'SKIPPED_DISABLED', true], [{}, { lastCloseFn: async () => null }, 'SKIPPED_PRICE_CHECK', true], [{}, { earlyCloseFn: () => true }, 'SKIPPED_EARLY_CLOSE', true],
       [{}, { rosterFn: () => true }, SIM1_TRADE_ROSTER.reason, true], [{ day: 'CURRENT_DATE - 3' }, {}, 'SKIPPED_LATE', false]]) {
@@ -145,8 +154,13 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
       if (twin) { const s = await setup(r.setup_id); assert.deepEqual([s.status, s.origin_status, s.suppression_reason], ['ACTIVE', 'SHADOW', want.startsWith('GUARD_') ? want : `GUARD_${want}`], want); }
       else assert.deepEqual([r.setup_id, await mine()], [null, 0], `${want}: no row at all`);
     }
+    BREAK_RUN_ORDERS.orderOnBreakBar = false;                                                             // the switch off, through the whole loop (review J228): logged with its SHADOW twin, not ordered
+    try {
+      await wipe(); const before = sweeps, ido = (await ev({ pxFrom: 'BREAK_CLOSE', age: 21 })).rows[0].id; await considerEntries(deps()); const ro = await evRow(ido), so = await setup(ro.setup_id);
+      assert.deepEqual([ro.link_status, so.status, so.origin_status, so.suppression_reason, sweeps - before], ['SKIPPED_NO_NEXT_BAR', 'ACTIVE', 'SHADOW', 'GUARD_SKIPPED_NO_NEXT_BAR', 0], 'orderOnBreakBar false: the old rule end to end');
+    } finally { BREAK_RUN_ORDERS.orderOnBreakBar = true; }
     const b = buildInsert({ ...ev0, trade_date: P, fired_at: `${P} 09:32:00`, expires_at: `${P} 16:00:00` }, {}); assert.ok(guardShadowSql(b.sql, 'SKIPPED_BUSY'), 'the SHADOW twin can be built from the INSERT');
-  } finally { await c.query('ROLLBACK'); c.release(); }
+  } finally { BREAK_RUN_ORDERS.root = 'NQ'; await c.query('ROLLBACK'); c.release(); }
 });
 assert.equal(BREAK_RUN_ORDERS.root, 'NQ');
 console.log(`\n${n} break-run order checks pass`);

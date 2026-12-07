@@ -14,9 +14,13 @@
 //
 // NOT the judged record: Sim1 fills are for seeing the trade. The judgment is the paper log through the frozen research functions (register row 328).
 // A bar counts as complete once a later bar has arrived (or completeGraceSec after its minute ended), so a slow feed delays a fire, it does not invent one.
-// An ORDER needs the next bar itself (px_from NEXT_OPEN): the tested entry is that bar's open, and no next bar 20 s into its minute means the feed is behind
-// (SKIPPED_NO_NEXT_BAR, logged). A range is final once the FEED has moved past its end (or rangeGraceSec by the clock), so a feed a few seconds behind cannot
-// write a permanent THIN_NIGHT / IB_INCOMPLETE / NO_BREAK reading.
+// The tested entry is the NEXT bar's open. The app's bar feed shows a minute only after it has ended (measured 2026-12-07: a finished minute arrives about 10 s
+// later and the forming minute is never visible), so the entry bar itself cannot be seen inside maxAgeSec. Since 2026-12-07 (user: "Do the sim1 break trade fix";
+// OPEN_DECISION break_run_sim1_no_order_feed_one_minute_late_20261207) an ORDER is therefore also sent when the BREAK bar has arrived and is complete and the
+// entry bar has not (px_from BREAK_CLOSE, orderOnBreakBar): a MARKET order about 20 s after the tested entry, with stop and target measured from the break
+// bar's close. The freshness rule is unchanged (SKIPPED_LATE past maxAgeSec). On a feed that shows the forming minute the entry bar arrives first and the
+// original path (px_from NEXT_OPEN) runs as before. A range is final once the FEED has moved past its end (or rangeGraceSec by the clock), so a feed a few
+// seconds behind cannot write a permanent THIN_NIGHT / IB_INCOMPLETE / NO_BREAK reading.
 // Known differences from the research frame, accepted: thin-front sessions are not known live; a session whose bars carry two contracts is skipped
 // (MIXED_CONTRACT); a holiday or half day on the market calendar is recorded as SHORT_SESSION and never traded (the tested sessions have a full cash session).
 //
@@ -38,7 +42,8 @@ import { etClock, isSimProfile } from './openHalfHourOrders.js';
 // enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed; breaks are still recorded). maxAgeSec: a break whose
 // entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
 export const BREAK_RUN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
-  cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true };
+  cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true,
+  orderOnBreakBar: true };   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
 export const T1_LABEL = 'WITH THE BREAK: target = range distance, stop 1/4, out 16:00 (breakRunOrders.js)';
 export const TICK = 0.25;
 export const RANGE_KINDS = ['ON', 'IB'];
@@ -148,7 +153,8 @@ export function decideEntry(e, ctx, cfg = BREAK_RUN_ORDERS) {
   if (ctx.off) return { action: 'SKIP', state: 'SKIPPED_DISABLED' };
   if (ctx.sim !== true) return { action: 'SKIP', state: 'SKIPPED_NOT_SIM' };              // simulated account only: never an order on an evaluation or live profile
   if (e.late_sec == null || e.age_sec == null || !(Number(e.late_sec) <= cfg.maxAgeSec) || !(Number(e.age_sec) <= cfg.maxAgeSec)) return { action: 'SKIP', state: 'SKIPPED_LATE' };   // not at the next bar's open = not the tested trade
-  if (e.px_from !== 'NEXT_OPEN') return { action: 'SKIP', state: 'SKIPPED_NO_NEXT_BAR' };  // the entry bar had not arrived when the break was recorded: the feed is behind, no order on a stale reference
+  // the reference is the entry bar's open, or (orderOnBreakBar) the complete break bar's close when the feed shows a minute only after it ends; anything else is not ordered
+  if (e.px_from !== 'NEXT_OPEN' && !(cfg.orderOnBreakBar === true && e.px_from === 'BREAK_CLOSE')) return { action: 'SKIP', state: 'SKIPPED_NO_NEXT_BAR' };
   if (ctx.earlyClose) return { action: 'SKIP', state: 'SKIPPED_EARLY_CLOSE' };
   if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };          // kill switch off: no order can go out, so no ACTIVE row either
   if (priceMismatch(e, ctx.lastClose, cfg)) return { action: 'SKIP', state: 'SKIPPED_PRICE_CHECK' };

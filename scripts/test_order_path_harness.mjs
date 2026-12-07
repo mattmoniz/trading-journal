@@ -2376,8 +2376,10 @@ await scenario('J146 8: live/bar disagreement holds 1 poll + alarm; live price t
 await scenario('J146 9: restart mid-trade with killSwitch HALTED -> missed bars walked, peak restored, no duplicate stop', async (ctx) => {
   await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
     const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
-    // Before restart: bar at t-5m hits 25300 (+700pt -> lock 25475)
-    const t5 = etBarTs(-5);
+    // Before restart: bar at t-4m hits 25300 (+700pt -> lock 25475). Not t-5m: a bar exactly 5 minutes old is past the stale-feed limit
+    // (ovnProfitLock.js: latestAgeMin > staleBarMinutes, checked only while the futures feed is open), so this scenario failed whenever the
+    // harness ran in market hours and passed at night and on weekends (found 2026-12-07 11:30 ET, two runs).
+    const t5 = etBarTs(-4);
     setQueryInterceptor(async (sql, params, realQuery) => {
       if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(t5, 25300)] };
       return realQuery(sql, params);

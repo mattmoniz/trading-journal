@@ -60,7 +60,7 @@ hour range). Name on screens: "Break and run". Nothing changes for any other set
 | Risk | Answer |
 |---|---|
 | The Node detector disagrees with the research rule | Unit tests on built bars for every state; parity against the saved research events on real sessions (section 9). |
-| A stale or lagging bar feed fires a break late | An event older than 30 s is logged, not ordered (`SKIPPED_LATE`). An order needs the entry bar itself: no next bar 20 s into its minute is logged, not ordered (`SKIPPED_NO_NEXT_BAR`). The reference price must agree with the latest bar close within half the stop distance (`SKIPPED_PRICE_CHECK`). A range is final only once the feed has moved past its end (or 5 minutes by the clock), so a feed a few seconds behind cannot write a wrong permanent reading. |
+| A stale or lagging bar feed fires a break late | An event older than 30 s is logged, not ordered (`SKIPPED_LATE`). As first built an order needed the entry bar itself (`SKIPPED_NO_NEXT_BAR`); since 2026-12-07 the complete break bar is enough (section 11: the feed shows a minute only after it ends). The reference price must agree with the latest bar close within half the stop distance (`SKIPPED_PRICE_CHECK`). A range is final only once the feed has moved past its end (or 5 minutes by the clock), so a feed a few seconds behind cannot write a wrong permanent reading. |
 | A restart in the middle of a session | The service rereads the session's bars and the rows already written; a break whose bar closed more than 30 s ago is logged, not ordered. |
 | Two rows for one break | Unique key (root, session, range) on the event; a crash between insert and link re-links, never duplicates. |
 | An order on a real-money profile | Refused in `decideEntry` (`SKIPPED_NOT_SIM`) and again first in `isOrderEligible`. |
@@ -154,3 +154,55 @@ row (ACTIVE or SHADOW twin), entry time and fill gap only.
 - (was: not done, the user's call) the nightly line in `scripts/run_daily_calibration.sh` (a script cron runs), right after
   the strong open's log: `scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore
   scripts/edge_plan/break_run_forward.py log`. Until then the log is run by hand in a session.
+
+## 11. The order rule changed 2026-12-07: order on the complete break bar (user: "Do the sim1 break trade fix")
+
+**What was wrong.** The first live break (2026-12-07, overnight range, break bar 09:30) was detected at 09:31:21 and logged
+`SKIPPED_NO_NEXT_BAR`: no order. Cause, measured twice that day (16 bars: 09:34-09:36 and 11:21-11:27): the app's bar table
+shows a one-minute bar only AFTER its minute has ended, 5.5 to about 10 seconds later; the forming minute is never visible; no
+bar changed after it was first seen. The rule of section 5 ("an order needs the entry bar itself") therefore could never be
+met: the entry bar appears about 67 s after the tested entry, past the 30 s freshness limit. As wired, no break could be ordered.
+
+**The change (one rule, one switch).** `BREAK_RUN_ORDERS.orderOnBreakBar: true`. `decideEntry` no longer skips an event whose
+reference is the complete break bar's close (`px_from BREAK_CLOSE`). Every other guard is unchanged and still runs: off, not a
+simulated profile, `SKIPPED_LATE` (over 30 s), early close, disarmed, price check, busy, roster. Detection, the 20 s
+completeness grace, stop and target arithmetic, the order sweep, the stop placement and the resolver are untouched. Way back:
+`orderOnBreakBar: false` and a flat restart (every break is then logged with its SHADOW row, not ordered).
+
+**What it means for the trade.** The market order goes out about 20 to 22 seconds after the tested entry (the break bar ends at
+m+1:00 and is treated as final at m+1:20), with stop and target measured from the break bar's close in place of the entry bar's
+open. Sim1's stated job for this trade is to measure entry time and fill gap (section 8): this is now the gap being measured.
+
+**Limits recorded (none a blocker on a simulated account; review J228 agrees):**
+
+1. The price check is empty on this path: the reference and the newest bar close are the same bar, so `SKIPPED_PRICE_CHECK` can
+   only catch a missing close. Price can move for about 21 s before the fill while stop and target stay anchored to the
+   reference. Worst case, a fill already past the stop level: `protection.js resolveStopPrice` keeps the stop DISTANCE and
+   measures it from the real fill (checked in code, not assumed).
+2. The resolver counts the whole entry bar (`resolveSetups.js`: `ts >= fired_at`), so a stop or target touched in the ~21 s
+   before the fill closes the row and `sweepExits()` flattens a position that never traded that price. Rare (the stop is a
+   quarter of the range away), most likely on 09:30-09:34 breaks. Count such rows at each review (`resolved_at = fired_at`).
+3. The 20 s grace rests on 16 bars of one day. Not shortened until more days are measured (a shorter grace cannot bring the
+   entry bar back in time anyway; it would only cut the lag from about 21 s to about 10 s).
+
+**Checks (2026-12-07, before any restart).** `node scripts/test_break_run_orders.mjs`: 7 checks pass (new: a fresh break-bar
+event ends LINKED / ACTIVE with one sweep; break-bar path keeps every other guard; the switch off, in the unit cases and
+through the whole loop). The test's database loop no longer touches real rows (root 'ZZ', ids above a baseline, one rolled-back
+transaction): the day's first real BREAK_RUN row had made the old version un-runnable. `scripts/test_sim1_trade_roster.mjs`:
+12 checks pass. Order-path harness: the BREAK_RUN scenarios pass; ONE unrelated scenario (J146 9, overnight profit lock) failed
+twice, cause found: its made-up bar was exactly 5 minutes old, past the stale-feed limit that applies only while the futures
+feed is open, so it fails in market hours and passes at night and on weekends; the scenario's bar was moved to 4 minutes.
+`scripts/test_invariants.mjs`: block [26] (BREAK_RUN_ wiring) ok; its 137 failures are data alerts on other setups (missing or
+frozen stop rows and the like), none on this trade. Outside review-only pass J228 (Gemini Hydrogen High,
+`scratch/hydrogen_queue_reports/J228.md`): SAFE TO DEPLOY, no required fix; claims re-checked by me: `BREAK_CLOSE` only when the
+break bar is the newest bar; an inverted stop is re-measured from the fill; the market-entry feed gate allows a bar up to 15
+minutes old; the switch is read in one place. Its optional test case (the switch off through the whole loop) was added.
+
+**Not live until a flat restart (the user's go).** After it: on the next break confirm an ACTIVE row, an order, a fill and
+exactly one working stop; a skipped break must still write its SHADOW row (cv-127); then resolve OPEN_DECISION
+`break_run_sim1_no_order_feed_one_minute_late_20261207`.
+
+**Next steps.** Entry time and fill gap are read at the Saturday reviews (counts, entry time, fill gap only: the stream is
+blind for P&L until its one read, section 8). If the fill gap's median is over a quarter of the stop distance at 20 fills:
+measure the feed's arrival on those days and shorten the grace. If orders still do not go out on a fresh break: the state
+written on the event row says which guard refused; fix that guard's input, not the guard.
