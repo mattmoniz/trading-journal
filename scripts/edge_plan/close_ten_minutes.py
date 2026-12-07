@@ -27,6 +27,7 @@ ADR_NOW = 910.4; assert L.OM.OYC.ADR_NOW == ADR_NOW                  # NQ points
 COST_PTS, LADDER_PTS = 1.5, (1.0, 1.5, 2.5)                          # NQ round trip: one tick a side + the 2-dollar commission on a micro (row 259's fills), in points
 COST_NOW = COST_PTS / ADR_NOW                                        # the counted cost, as a share of the range
 SIG, HOLD, PLACEBO, ERAS = 950, 9, (830, 890), (('2016-19', '2016-01-01', '2019-12-31'), ('2020-22', '2020-01-01', '2022-12-31'), ('2023-25', '2023-01-01', '2025-12-31'))
+VERAS = (('2010-12', '2010-01-01', '2012-12-31'), ('2013-14', '2013-01-01', '2014-12-31'), ('2015-16', '2015-01-01', '2016-12-31'))          # review J222: the older years get their own eras
 
 
 def day_table(B, sig=SIG):
@@ -54,7 +55,7 @@ def era_cost(root, adr_ticks):
     return (COST_PTS if root == 'NQ' else 0.9) / (np.asarray(adr_ticks, float) * 0.25)          # ES: half a point of slippage + 0.4 point commission on a micro (row 259)
 
 
-def stats(T, root, half):
+def stats(T, root, half, eras=ERAS):
     R = T[T.ranked]; ev, non = R[R.event], R[~R.event]; x, d = ev.move.to_numpy(), ev.index.to_numpy(); adr_pts = ev.adr.to_numpy() * 0.25
     cost = np.full(len(ev), COST_NOW) if root == 'NQ' else era_cost(root, ev.adr)
     pdiff, cidiff, dff = L.diff_boot(x, d, non.move.to_numpy(), non.index.to_numpy())
@@ -62,8 +63,8 @@ def stats(T, root, half):
         excess=float(dff), excess_p=float(pdiff), excess_ci90=cidiff, other_days=[int(len(non)), float(non.move.mean())], with_up=[int((ev.side > 0).sum()), float(x[(ev.side > 0).to_numpy()].mean())],
         with_down=[int((ev.side < 0).sum()), float(x[(ev.side < 0).to_numpy()].mean())], top_tenth=[int((ev['rank'] >= 0.9).sum()), float(ev.move[ev['rank'] >= 0.9].mean())],
         thirds_of_rank=[float(R.move[(R['rank'] >= a) & (R['rank'] < b)].mean()) for a, b in ((0, 1 / 3), (1 / 3, 2 / 3), (2 / 3, 1.01))], net_at_own_range=float((x - era_cost(root, ev.adr)).mean()),
-        eras={n: [int(k.sum()), float(x[k].mean())] for n, a, b in ERAS for k in [((ev.index >= pd.Timestamp(a)) & (ev.index <= pd.Timestamp(b)))]},
-        ladder_net_today={f'{p:g} pt': float((x - p / ADR_NOW).mean()) for p in LADDER_PTS}, usd_today_per_mnq=float((x.mean() * ADR_NOW - COST_PTS) * 2.0), adr_points_median=float(np.median(adr_pts))))
+        eras={n: [int(k.sum()), float(x[k].mean())] for n, a, b in eras for k in [((ev.index >= pd.Timestamp(a)) & (ev.index <= pd.Timestamp(b)))]},
+        ladder_net_today={f'{p:g} pt': float((x - p / ADR_NOW).mean()) for p in LADDER_PTS} if root == 'NQ' else None, usd_today_per_mnq=float((x.mean() * ADR_NOW - COST_PTS) * 2.0) if root == 'NQ' else None, adr_points_median=float(np.median(adr_pts))))
     return r
 
 
@@ -73,7 +74,7 @@ def gate(r):
 
 def show(tag, r):
     print(f"{tag}: n {r['n']} | 9 minutes BEFORE costs {r['gross']:+.5f} of ADR20 (p {r['gross_p']:.4f}) | AFTER {r['cost_label']} ({r['cost']:.5f}) {r['mean']:+.5f} (90% {r['ci90'][0]:+.5f} to {r['ci90'][1]:+.5f}), p {r['p_one']:.4f} | finds from {r['found_80pct']:.5f}"
-          f" | halves {' / '.join('n/a' if h is None else f'{h:+.5f}' for h in r['halves'])} | above zero {r['above_zero']:.3f} | today's dollars a trade, one MNQ {r['usd_today_per_mnq']:+.2f}")
+          f" | halves {' / '.join('n/a' if h is None else f'{h:+.5f}' for h in r['halves'])} | above zero {r['above_zero']:.3f}" + (f" | today's dollars a trade, one MNQ {r['usd_today_per_mnq']:+.2f}" if r['usd_today_per_mnq'] is not None else ''))
     print(f"     against the other days {r['excess']:+.5f} (p {r['excess_p']:.4f}); other days {r['other_days']} | with an up day {r['with_up']} | with a down day {r['with_down']} | top tenth {r['top_tenth']} | thirds of the rank {r['thirds_of_rank']}")
     print(f"     eras (n, before costs) {r['eras']} | cost ladder today {r['ladder_net_today']} | after the cost at each session's own range {r['net_at_own_range']:+.5f} (median range {r['adr_points_median']:.0f} points)")
 
@@ -119,7 +120,7 @@ def vault():
                                                 notes='user go 2026-12-07 ("Do 1 and 3", told the test needs a 2010-2016 look); 1 counted test on NQ; ES described'))) + '\n')
     print('look', open(mk).read().strip(), flush=True); res = {}
     for root in ('NQ', 'ES'):
-        B = L.load(root, VLO, VHI, vault=True); T = day_table(B); res[root] = stats(T, root, VHALF); T.to_parquet(os.path.join(OUT, f'vault_days_{root}.parquet')); show(f'{root} 2010-2016', res[root])
+        B = L.load(root, VLO, VHI, vault=True); T = day_table(B); res[root] = stats(T, root, VHALF, VERAS); T.to_parquet(os.path.join(OUT, f'vault_days_{root}.parquet')); show(f'{root} 2010-2016', res[root])
     r = res['NQ']; res['verdict'] = 'HELD ON 2010-2016' if (r['mean'] > 0 and r['p_one'] <= ALPHA) else 'NOT CONFIRMED ON 2010-2016'; res['look'] = open(mk).read().strip(); L.jd(res, vp); print('VERDICT stage 2:', res['verdict'])
 
 
@@ -129,6 +130,7 @@ def audit(n=200, vault_stage=False):
     for root in ('NQ', 'ES'):
         T = pd.read_parquet(os.path.join(OUT, ('vault_' if vault_stage else '') + f'days_{root}.parquet')); lo, hi = (VLO, VHI) if vault_stage else (LO, HI); tk = L.TICK[root]
         raw = pd.read_parquet(os.path.join(V.STITCHED, f'stitched_1m_{root}.parquet'), columns=['contract', 'open', 'high', 'low', 'close', 'trade_date'], filters=[('trade_date', '>=', pd.Timestamp(lo)), ('trade_date', '<=', pd.Timestamp(hi))]).sort_index()
+        tdr = pd.to_datetime(raw.trade_date); assert tdr.min() >= pd.Timestamp(lo) and tdr.max() <= pd.Timestamp(hi) and tdr.max() <= pd.Timestamp(L.HI) and (vault_stage or tdr.min() >= pd.Timestamp(LO))
         raw['t'] = raw.index.tz_convert('America/New_York').strftime('%H:%M'); by = dict(tuple(raw.groupby('trade_date'))); dates = list(T.index); R = T[T.ranked]; S = R.sample(min(n, len(R)), random_state=11); bad = 0
         for td, r in S.iterrows():
             g, gp = by[td], by[dates[dates.index(td) - 1]]; p16 = gp[(gp.t >= '15:55') & (gp.t <= '15:59')].close.iloc[-1]; ps = g[(g.t >= '15:45') & (g.t <= '15:49')].close.iloc[-1]

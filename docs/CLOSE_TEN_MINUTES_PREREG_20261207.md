@@ -91,4 +91,8 @@ figure was 12 to 18%. Shaded down because the wider window already showed nothin
 - Self-test 10 of 10 (tick grid, a hand-worked day with the 16:00 snap inside the 15:59 bar left out of the trade, the rank rule,
   contract change, missing bar, no lookahead past the 15:49 bar, cost, gate, loader refusals of 2010-2016 and of anything after
   2025-05-16).
-- A code review by an outside model (J222) is read before the look.
+- **Before the look, 2026-12-07 02:10:** the whole stage 1 and stage 2 path was executed on made-up random-walk bars (stage `dryrun`); the gate was forced open there only to
+  exercise the stage 2 code. Random-walk null check, pooled over twelve made-up series: z -0.46 (three earlier series had leaned negative, z -1.95 pooled; chance).
+- **Outside code review J222 (Gemini Hydrogen High, review only; `scratch/hydrogen_queue_reports/J222.md`): SAFE TO SPEND.** Taken from it before the look: the ES row no longer
+  prints NQ's today's-dollar figures; the older years get their own eras (2010-12, 2013-14, 2015-16); the audit asserts its date window. Noted, not changed: a session counts as
+  usable on its cash-hours bars through 15:59, ten bars past the reading (it needs its 15:59 bar to exit anyway; no direction is in that count).

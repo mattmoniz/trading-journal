@@ -157,7 +157,7 @@ def audit(n=150):
     """Another method on the raw file (float prices, pandas time index): T1 a sample of events rebuilt from scratch; T2 the WHOLE event set and every event's move."""
     E, R = pd.read_parquet(os.path.join(OUT, 'moves_T1.parquet')), pd.read_parquet(os.path.join(OUT, 'moves_T2.parquet')); tk = L.TICK[ROOT]
     raw = pd.read_parquet(os.path.join(V.STITCHED, f'stitched_1m_{ROOT}.parquet'), columns=['contract', 'open', 'high', 'low', 'close', 'trade_date'], filters=[('trade_date', '>=', pd.Timestamp(LO)), ('trade_date', '<=', pd.Timestamp(HI))])
-    assert pd.to_datetime(raw.trade_date).max() <= pd.Timestamp(HI); raw = raw.sort_index(); ny, ld = raw.index.tz_convert('America/New_York'), raw.index.tz_convert('Europe/London')
+    assert pd.to_datetime(raw.trade_date).max() <= pd.Timestamp(HI) and pd.to_datetime(raw.trade_date).min() >= pd.Timestamp(LO); raw = raw.sort_index(); ny, ld = raw.index.tz_convert('America/New_York'), raw.index.tz_convert('Europe/London')
     raw['t_ny'], raw['t_ld'] = ny.strftime('%H:%M'), ld.strftime('%H:%M'); by = dict(tuple(raw.groupby('trade_date'))); bad1 = 0
     def exit_move(g, i_entry, side, adr):
         t0 = g.index[i_entry]; z = g[(g.index >= t0) & (g.index < t0 + pd.Timedelta(minutes=PRIMARY))]; return side * (z.close.iloc[-1] - g.open.iloc[i_entry]) / tk / adr
@@ -228,7 +228,19 @@ def selftest():
     Cb = pd.DataFrame({'trade_date': pd.to_datetime(['2024-01-02', '2024-01-03', '2024-01-04', '2024-01-02']), 'clock': np.array([500, 500, 500, 501], np.int32), 'x': [1.0, 2.0, 3.0, 9.0]})
     Eb = pd.DataFrame({'trade_date': pd.to_datetime(['2024-01-03', '2024-01-05']), 'clock': [500, 500], 'side': [-1.0, 1.0]})
     chk('same-clock baseline: an event\'s own day is left out (-(1 + 3) / 2 = -2), another minute is not mixed in, a day with no bar at that minute uses all three (+2)', np.allclose(with_base(Eb, Cb), [-2.0, 2.0]))
+    b6 = base + flat(480, 489, 21005) + [('08:10', 21005, 21011, 21004, 21011), ('08:11', 21012, 21112, 20912, 21012)] + flat(492, 800, 21012); B6 = day('2024-06-20', b6); E6, _ = t1_events(B6, T1)
+    chk('target-before-stop: a bar that reaches both the target and the stop counts as the STOP (review J222)', L.first_passage(B6, E6.start_ns.to_numpy(), E6.side.to_numpy(), E6.adr.to_numpy(), PRIMARY)[0][0] == -1)
+    Sx = L.synthetic(ROOT, n_days=24, seed=3); Ts = L.sessions(Sx); r = Ts.rng.to_numpy()
+    chk('ADR20 is causal: a session\'s figure is the mean range of the 20 sessions BEFORE it, its own range is not in it', abs(Ts.adr.iloc[21] - r[1:21].mean()) < 1e-9 and abs(Ts.adr.iloc[23] - r[3:23].mean()) < 1e-9 and np.isnan(Ts.adr.iloc[10]))
+    chk('the loader refuses the euro\'s older years and anything past 2025-05-16', _refuses(lambda: L.load(ROOT, '2010-03-11', '2016-09-15')) and _refuses(lambda: L.load(ROOT, '2016-09-16', '2025-06-30')) and _refuses(lambda: L.load(ROOT, '2016-09-01', '2025-05-16')))
     print(f'{sum(ok)} of {len(ok)} passed'); sys.exit(0 if all(ok) else 1)
+
+
+def _refuses(f):
+    try:
+        f(); return False
+    except AssertionError:
+        return True
 
 
 def dryrun():

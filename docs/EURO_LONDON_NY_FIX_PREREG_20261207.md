@@ -99,4 +99,8 @@ is lower because the cost is four times NQ's and several in-sample leads here ha
   written with a loose "or" and was tightened.
 - The power stage's first grid check read 0.2% "on the grid"; the cause was my tolerance (a millionth of a tick) against storage noise of
   about a thousandth of a tick. Measured: every price within 0.004 tick of the grid. Tolerance set to a fiftieth of a tick.
-- A code review by an outside model (J222) is read before the look.
+- **Before the look, 2026-12-07 02:10:** the whole run path was executed on made-up random-walk bars (stage `dryrun`: no market data, no look); it caught one crash in the
+  printing (an empty half-period), fixed. Random-walk null check: T1 z +0.00 / -0.06 / -0.35 on three made-up series; T2 pooled over twelve z -0.15: no built-in bias.
+- **Outside code review J222 (Gemini Hydrogen High, review only; `scratch/hydrogen_queue_reports/J222.md`): SAFE TO SPEND.** No data-guard, lookahead, clock, tick or session-end fault
+  found. Taken from it before the look: the audit now asserts both ends of its date window; three self-test cases added (a bar that reaches target and stop counts as the stop;
+  ADR20 excludes the session's own range; the loader refuses the euro's older years and anything past 2025-05-16). Self-test 18 of 18.
