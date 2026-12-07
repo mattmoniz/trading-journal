@@ -16,7 +16,7 @@ index is loaded too; the entry "leads map" is the state of the research.
   Everything trades on **Sim1, a simulated account**. The user has no prop or evaluation account yet.
 - **The good list is one setup: the strong open** (`STRONG_OPEN_LONG` / `_SHORT`, register row 304). At 09:59 it reads the
   opening half hour; on a one-sided open it enters at market before 10:00:00 with one stop, and exits on stop, target or 11:59.
-  **First live session: Mon 2026-12-07.** It is judged on: 10 clean Sim1 trades in a row, the nightly paper log not WEAKER, the
+  **First live session: Mon 2026-12-07.** It is judged on (changed 2026-12-06): 40 to 60 live Sim1 trades with measured costs (10 clean in a row = the plumbing check only), the nightly paper log not WEAKER, the
   push count not GONE.
 - **Level fades are log-only on Sim1** since the restart at 14:18:26 today (`SIM1_FADE_LOG_ONLY` in
   `server/services/setupEligibility.js`, reason `GUARD_FADE_LOG_ONLY`, register row 316). The forward-test types that are on Sim1
@@ -133,7 +133,7 @@ and `docs/OPEN_THREADS.md` updated before your session ends (strike what you res
   reads held-back trades.
 - A release calendar (row 315 could not test scheduled announcements properly without one).
 - The weekly research run: the user said "Ignore the weekly runs for now". Do not raise it again unless asked.
-- Lucid plan facts, a readiness tag and a scorecard for the 10 clean trades: offered, not yet asked for.
+- Lucid plan facts, a readiness tag and a scorecard for the 40 to 60 live trades (was: 10 clean trades; changed 2026-12-06): offered, not yet asked for.
 
 ## 6. Opus review findings (two review-only passes on 2026-12-05; every point was checked before acting; written 16:17)
 

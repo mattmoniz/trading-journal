@@ -7098,7 +7098,8 @@ function sim1RosterBox(d) {
       + '<div style="font-size:12px;color:#94a3b8;margin-top:2px">Trades because: ' + monEsc(g.why) + '. Leaves when: ' + monEsc(g.leaves) + '.</div></div>';
   }
   const s = R.strongOpen || {};
-  h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)">' + line('Strong open: clean trades in a row', (s.cleanStreak || 0) + ' / ' + (s.cleanTarget || 10)) + monProg(s.cleanStreak || 0, s.cleanTarget || 10)
+  h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)">' + line('Strong open: live trades toward the evaluation bar (40 to 60, with measured costs)', (s.tradesSinceLive || 0) + ' / ' + (s.liveTarget || 40)) + monProg(s.tradesSinceLive || 0, s.liveTarget || 40)
+    + line('Clean trades in a row (plumbing check only)', (s.cleanStreak || 0) + ' / ' + (s.cleanTarget || 10))
     + line('Reader records this week', (s.readerRows || 0) + ' of ' + (s.sessions || 0) + ' sessions (' + (s.signals || 0) + ' signal' + (s.signals === 1 ? '' : 's') + ')')
     + (s.gapMedianPts != null ? line('Fill vs the 09:58 close', 'middle ' + monEsc(s.gapMedianPts) + ' pt &middot; worst ' + monEsc(s.gapWorstPts) + ' pt') : '') + '</div>';
   h += '<div style="padding:7px 0;border-top:1px solid rgba(148,163,184,0.15)">' + (R.monitors || []).map(m => line(monEsc(m.name), (m.count == null ? '&mdash;' : monEsc(m.count)) + (m.target ? ' / ' + monEsc(m.target) : '') + ' &middot; <span style="color:' + (/WEAKER|NEGATIVE|GONE/.test(m.status) ? '#ef4444' : m.due ? '#f59e0b' : '#cbd5e1') + '">' + monEsc(m.status) + '</span>')).join('') + '</div>';

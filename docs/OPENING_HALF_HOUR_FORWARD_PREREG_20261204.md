@@ -378,7 +378,9 @@ and the answer given is that 10 is enough as a first gate (every exit type seen 
 about 26% would have shown), restarted after any fault; 5 is too few (59%; 45%). The user's choice is recorded when made.
 Before any purchase: the Lucid plan, fee type and trailing rule as the user sees them. The purchase itself is the user's.
 
-**DECIDED 2026-12-05 10:59 ET (user: "10 is good, lucid is a one time fee").**
+**CHANGED 2026-12-06 21:41 ET (the user: 'Go', after the outside review J218).** The bar to PAY for an evaluation is no longer 10 clean trades. It is: (1) 40 live Sim1 strong open trades (reviewed at 40; if a condition is unmet, again at 60); (2) the real cost per trade measured on those fills (entry gap, exit gap, fees) and the trade's history re-figured at that cost still above zero; (3) the nightly paper log not WEAKER; (4) the push count not GONE. The 10 clean trades in a row stay as the plumbing check and decide nothing about money. Why: ten trades have a standard error near 140 dollars against an edge of 48, so a dead trade passes that bar routinely; and the trade's held-back read was weak (+1.33 dollars a trade as traded on 164 trades after 2025-05-16). At about two trades in five sessions, 40 trades is about four to five months (April to May 2027) and 60 about seven. Said plainly: 40 to 60 trades still cannot prove the edge (standard error 55 to 70 dollars); they pin down the real costs and the plumbing. Tracked in the weekly review (`LIVE_TARGET` / `LIVE_CAP` in `scripts/lib/sim1RosterReview.mjs`) and on the phone's Sim1 roster card. Owed before the review at 40: the exit gap as ONE number over all trades with no split by how a trade ended, so the hidden result stays hidden (the entry gap is measured today).
+
+**SUPERSEDED BY THE ENTRY ABOVE AS THE BAR TO PAY; DECIDED 2026-12-05 10:59 ET (user: "10 is good, lucid is a one time fee").**
 - **The count is 10 clean Sim1 trades in a row.** Any fault (a late or missing entry, no stop, an exit outside the rule, a
   reconcile alarm, a nightly check that differs) is fixed and the count starts again. At about two trades in five sessions that
   is about five weeks of trading.

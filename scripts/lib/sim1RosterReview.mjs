@@ -14,6 +14,9 @@ import { simForwardTestSummary } from './simForwardTestSummary.mjs';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
 const readJson = (rel) => { try { return JSON.parse(fs.readFileSync(path.join(ROOT, rel), 'utf8')); } catch { return null; } };
 export const CLEAN_TARGET = 10, CAP_DATE = '2027-01-04', FORWARD_STREAM = 'Globex VWAP fade short';
+// The bar to PAY for an evaluation (user 2026-12-06, after the outside review J218): 40 live Sim1 strong open trades (reviewed at 40, again at 60 if a condition is unmet) with the
+// real cost per trade measured on those fills, the paper log not WEAKER and the push not GONE. The 10 clean trades in a row stay as the plumbing check only.
+export const LIVE_TARGET = 40, LIVE_CAP = 60;
 // The fade short's ONE read (scripts/handoff/sim_forward_read.mjs writes this file when it runs; scripts/handoff/fade_short_read_when_due.mjs starts it by itself once 60 entries
 // have filled: user's go 2026-12-05). Only the verdict WORD is used here. Pure, so it is tested without files.
 export const FORWARD_READ_FILE = 'reports/sim_forward_reads/GLOBEX_VWAP_FADE_SHORT.json';
@@ -106,7 +109,7 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
   for (const e of notClean) flag('FAIL', 'so_exec', `Strong open ${e.date} ${e.side}: not a clean trade (${!e.filled ? 'entry not filled' : !e.before10 ? `filled at ${e.entryAt}, after 10:00:00` : !e.market ? 'entry was not a market order' : 'no stop on record'}).`);
   const gaps = allSo.filter((e) => e.gapPts != null).map((e) => e.gapPts);
   const strongOpen = { sessions: days.length, readerRows: ev.length, signals: ev.filter((e) => e.action === 'LONG' || e.action === 'SHORT').length, noTrade: ev.filter((e) => e.action !== 'LONG' && e.action !== 'SHORT').length,
-    entries: weekSo, cleanStreak: cleanStreak(allSo), cleanTarget: CLEAN_TARGET, tradesSinceLive: allSo.filter((e) => e.traded).length,
+    entries: weekSo, cleanStreak: cleanStreak(allSo), cleanTarget: CLEAN_TARGET, liveTarget: LIVE_TARGET, liveCap: LIVE_CAP, tradesSinceLive: allSo.filter((e) => e.traded).length,
     gapMedianPts: gaps.length ? [...gaps].sort((a, b) => a - b)[Math.floor(gaps.length / 2)] : null, gapWorstPts: gaps.length ? Math.max(...gaps) : null };
 
   // 3b. Break and run (register row 328): the service writes ONE reading per range per session whatever the state, and a break to trade (OK) must have its row
@@ -182,7 +185,8 @@ export function renderReview(r) {
   for (const t of r.roster) L.push(`  ${t.type}: ${t.triggers} trigger${t.triggers === 1 ? '' : 's'}, ${t.orders} order${t.orders === 1 ? '' : 's'}, ${t.fills} filled${t.misses.length ? '; not traded: ' + t.misses.map((m) => `${m.count} x ${m.reason}`).join(', ') : ''}`,
     `      trades because: ${t.why}. Leaves when: ${t.leaves}.`);
   const s = r.strongOpen;
-  L.push('', '3. THE STRONG OPEN, EXECUTION', `  sessions ${s.sessions}, reader records ${s.readerRows} (${s.signals} signal${s.signals === 1 ? '' : 's'}, ${s.noTrade} no-trade); clean trades in a row ${s.cleanStreak} of ${s.cleanTarget} (${s.tradesSinceLive} trades since it went live)`);
+  L.push('', '3. THE STRONG OPEN, EXECUTION', `  sessions ${s.sessions}, reader records ${s.readerRows} (${s.signals} signal${s.signals === 1 ? '' : 's'}, ${s.noTrade} no-trade); clean trades in a row ${s.cleanStreak} of ${s.cleanTarget} (the plumbing check only)`,
+    `  live trades toward the evaluation bar: ${s.tradesSinceLive} of ${s.liveTarget} (bar: ${s.liveTarget} to ${s.liveCap} live trades with measured costs, paper log not WEAKER, push not GONE)`);
   for (const e of s.entries) L.push(e.traded ? `  ${e.date} ${e.side}: ${e.filled ? `filled ${e.entryAt}${e.before10 ? '' : ' (AFTER 10:00:00)'}, gap ${e.gapPts == null ? 'n/a' : (e.gapPts >= 0 ? '+' : '') + e.gapPts + ' pt vs the 09:58 close'}` : 'NOT FILLED'}, stops ${e.stops}: ${e.clean ? 'clean' : 'NOT CLEAN'}` : `  ${e.date} ${e.side}: not traded (${e.skipped || 'no recorded reason'})`);
   if (s.gapMedianPts != null) L.push(`  fill gap since it went live: middle ${s.gapMedianPts} pt, worst ${s.gapWorstPts} pt (plain market order, no collar)`);
   const b = r.breakRun;

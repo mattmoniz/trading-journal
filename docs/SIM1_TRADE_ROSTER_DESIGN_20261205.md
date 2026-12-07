@@ -94,7 +94,8 @@ One week = Sunday 18:00 ET to Friday 17:00 ET. Counts and status words only; no 
    (opposite position open, disarmed, link down, daily loss limit, stale feed). A trigger with no order and no recorded
    reason is a FAIL.
 3. **Execution of the strong open.** Entry time (on before 10:00:00 or not), the gap between the 09:58 close and the fill,
-   one working stop. Clean trades in a row toward 10.
+   one working stop. Clean trades in a row toward 10 (the plumbing check), and live trades toward 40 (the bar to pay for an
+   evaluation since 2026-12-06: 40 to 60 live trades with measured costs; `docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md`).
 4. **Is each roster setup still worth trading.** Its own frozen monitor's status word: the strong open's paper log
    (TRACKING / WEAKER / NEGATIVE) and push count (INTACT / GONE); the Globex VWAP fade short's count toward 60 and READ DUE.
 5. **The bench.** Log-only setups with their fire counts for the week and each registered forward test's next read.
@@ -203,7 +204,8 @@ forward tests' fill counts in writing: section 2.
 - Neon's own judgment, for the user: it puts the odds that the strong open has a real edge today at 40 to 45%, and
   says 10 clean Sim1 trades prove the plumbing, not the edge: before paying for an evaluation it would want 40 to 60
   events with a positive net result. The user's bar (10 clean trades + paper log not WEAKER + push not GONE) is
-  unchanged here; this is raised as a decision for the user.
+  unchanged here; this is raised as a decision for the user. **DECIDED 2026-12-06 (the user: 'Go', after J218 repeated
+  it): the bar to pay is 40 to 60 live trades with measured costs; the 10 clean trades are the plumbing check only.**
 - Neon's three next tests (not started, not checked): the daily lean of row 279 as a flat-by-close position; NQ + ES +
   RTY moving together with VX against, at 09:59 and early afternoon; the minutes around the 16:00 close.
 
