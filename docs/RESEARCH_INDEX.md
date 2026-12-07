@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-417 documents · 965 looks since 2026-10-25 · 1927 claims since 2026-10-25
+417 documents · 966 looks since 2026-10-25 · 1927 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2244,9 +2244,9 @@ The shakeout in a quiet grind up, and value migrating as a sign. Pre-registratio
 
 ## TPO_VALUE_EDGE_PREREG_20261207
 A multi-day TPO value edge that keeps refusing price: the user's 5 / 10 day idea (register row 364)
-- Looks (4): #1021 tpo_value_edge_20261207 (EXPLORE, 2 tests, 2026-12-07); #1023 tpo_value_edge_20261207 (EXPLORE, 1 tests, 2026-12-07); #1024 tpo_value_edge_20261207 (EXPLORE, 1 tests, 2026-12-07); #1025 tpo_value_edge_20261207 (EXPLORE, 2 tests, 2026-12-07)
+- Looks (5): #1021 tpo_value_edge_20261207 (EXPLORE, 2 tests, 2026-12-07); #1023 tpo_value_edge_20261207 (EXPLORE, 1 tests, 2026-12-07); #1024 tpo_value_edge_20261207 (EXPLORE, 1 tests, 2026-12-07); #1025 tpo_value_edge_20261207 (EXPLORE, 2 tests, 2026-12-07); #1026 tpo_value_edge_20261207 (EXPLORE, 3 tests, 2026-12-07)
 - Claims (1):
-  - `edge_test_watch_live_20261207` [not_checked / PROVISIONAL]: REGISTERED 2026-12-07, BEING BUILT, NO FORWARD RESULT READ (register row 367). A live log, with no orders, of every numbered test of the day's four known edges (5-session value range, yesterday's value area, overnight range, first
+  - `edge_test_watch_live_20261207` [not_checked / PROVISIONAL]: LIVE since the 2026-12-07 13:24 flat restart (log only, no orders), NO FORWARD RESULT READ (register row 367; built, checked and reviewed 12:45, review J230; plan section 13.7 / 13.8). A live log, with no orders, of every numbered
 
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.

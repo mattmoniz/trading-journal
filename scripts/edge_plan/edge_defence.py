@@ -106,6 +106,8 @@ def find_breaks(Z, D, X):
         ts_ = [(int(r.num), int(r.ik) - i0, int(r.ij) - i0) for r in g.itertuples()]; ev = channel_break(et_all[i0:i1], O, H, Lo, C, int(r0.level), ts_, FB.LAST_ENTRY)
         e2 = _break_second(et_all[i0:i1], o[i0:i1], h[i0:i1], l[i0:i1], c[i0:i1], int(f) * int(r0.level), ts_, FB.LAST_ENTRY, int(f) == 1); n_chk += 1
         assert (ev is None and e2 is None) or (ev is not None and e2 == (ev['b'], ev['n'], int(f) * ev['top'])), (td, f, kind, ev, e2)
+        if ev is not None:                                                         # the jolt again on the raw bars (review J231, optional 1)
+            up = int(f) * (c[i0 + ev['j1']:i0 + ev['b'] + 1] - o[i0 + ev['j1']:i0 + ev['b'] + 1]); assert ev['jolt'] == int(up[-1]) and ev['jolt_prev'] == int(up[:-1].max()), (td, f, kind)
         if ev is not None:
             b = ev['b']; rows.append(dict(kind=kind, f=int(f), trade_date=td, adr=float(r0.adr), level=int(r0.level), n=ev['n'], top=ev['top'], ib=i0 + b, ie=i0 + b + 1, et_b=int(et_all[i0 + b]),
                                          et_j1=int(et_all[i0 + ev['j1']]), et_j2=int(et_all[int(g.iloc[MIN_TESTS - 1].ij)]), height_adr=(ev['top'] - int(r0.level)) / float(r0.adr), jolt=ev['jolt'], jolt_prev=ev['jolt_prev'], is_jolt=ev['jolt'] > ev['jolt_prev']))

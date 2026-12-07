@@ -648,6 +648,14 @@ day after a contract roll are in the old contract's prices.
 
 Running today, 2026-12-07 (added 12:53): the server's per-minute driver only starts with a restart, and Sim1 has been in a break trade since 12:34, so for today the same logger (`edge_test_watch.py log`, unchanged) runs once a minute from a loop tied to the working session until 16:02 New York, then ends by itself. First pass 12:49: the day line reads OK, contract NQZ26, 8 edges; the two tests the day had already made (overnight low, entry 09:46; first-hour low, entry 12:40) were written and correctly marked late (182 and 8 minutes), so neither counts toward the read. The card reaches the phone page and the app through the existing summary path with no restart. One wording slip seen on the real card ('1 pts') was fixed with two new self-test cases. From tomorrow the flag runs only after the flat restart; until then the card says truthfully when it last updated.
 
+### 13.8 LIVE since the 2026-12-07 13:24 ET flat restart
+
+The user: "Go ahead and restart". Sim1 was flat (the break trade closed 13:13; no working order; broker position messages 0; no unconfirmed close); the
+session-bound loop was stopped first. `systemctl --user restart trading-journal-server.service` 13:24:26; one server process; boot self-test passed; the
+switch re-armed itself after a clean fresh reconcile (13:24:35); log line `[edgeTestWatch] started`; the driver's first pass by itself 13:24:37 and one a
+minute after (checked to 13:33); no duplicate break row for today. From here the flag runs every cash session without a session. Owed: the first pass on
+2026-12-08 rebuilds 2026-12-07 from the stitched file and stores the comparison.
+
 ## 14. Row 368: how an edge is defended, the larger direction, and the break out of the channel (registered 2026-12-07 13:20 ET, before any outcome of these rules is read)
 
 The user, after row 366's result and the watch flag (row 367): "With regards to how many times it takes to break, you need to see I guess at the point
@@ -771,3 +779,68 @@ history to confirm it and the longer a forward check takes.
 - No-skill check on 120 exact random walks (142,325 tests, 17,209 breaks; 319,068 results rebuilt by the second method, 0 mismatches). On the 80 walks of the longer run every arm reads about zero before costs: higher low +0.0003 of the distance, lower low +0.0010, with +0.0000, against +0.0011, all channel breaks -0.0117 (the same-bar rule's small cost), jolt breaks +0.0061, breaks with the direction +0.0084; none beyond 1.5 standard errors. (On the first 40 walks 'breaks with the direction' read -0.051, 2.4 standard errors; it did not repeat.)
 - Real data, outcome-blind: 11,816 tests (row 366's own) with their lows and day readings, 6,149 edge-day-sides searched for a channel break, 1,405 tick read-outs, each rebuilt by a second method (raw bars with explicit floor / ceiling inequalities; pandas shift / rolling for the day readings; group-by and as-of joins for the ticks): 0 mismatches.
 - Outside review J231 (Gemini Hydrogen High): BEFORE the look; its findings are recorded in 14.10.
+
+### 14.10 Outside review (J231, Gemini Hydrogen High, 2026-12-07; before the look)
+
+Verdict: **ROW 368: SAFE TO SPEND**, no required fix. Its findings, each checked against the code:
+
+- No lookahead found in the lows, the day readings (`day_context`, `rolling_third`), the channel break or the tick read-outs; the statistics match 14.5;
+  the argument order of `diff_boot` is right; no crash path found after the look is logged.
+- Optional 1, TAKEN before the look: the jolt is now rebuilt on the raw bars inside `find_breaks` as well (the second method had checked the break bar,
+  the count of tests and the top, not the jolt). The break file is byte-for-byte unchanged by the added check (1,408 events).
+- Optional 2, a note for the write-up: at the overnight range (S1) tests are numbered only 09:30-09:59, so `n` there counts only those, although the
+  channel is followed until 15:30.
+- A veteran's other readings, recorded and NOT taken (they would be a different rule; 14.7 bars re-cutting): the lows against the LOWEST earlier test
+  (95, 99, 97 reads "lower low" here although 97 is above 95) or against the swing lows between tests; the direction from the overnight / gap structure
+  as well as the daily closes; the jolt against the last 2 or 3 pushes only; the delta as a gradual build, not a channel total; the volume against the
+  earlier pushes' peaks.
+- Inherited from row 366 and unchanged: a later test at one kind of edge is kept when the same entry bar is a first test at another kind.
+- Limits of the second method it named: both methods take the tests from `find_all`; the session closes and ranges come from the same day table; the
+  tick clock and the 10-second marks are shared. (The tests themselves were rebuilt by row 366's own second method.)
+
+### 14.11 RESULT (look 1026, run once 2026-12-07 13:27 ET; written 13:34 after the audit)
+
+**NOT SHOWN on all three counted tests.** Q3 is a powered null (smallest findable 0.0144 of ADR20), the first for the channel break. Dollars are one micro at
+the house ADR20 (910.4 points); in brackets at today's ADR20 (655.5). A winner makes about +267 (+192), a loser costs about -273 (-197).
+
+| Counted test | Trades | Result | p (x8) |
+|---|---|---|---|
+| Q1 higher low minus lower low (the fade) | 2,919 / 2,336 | gap -0.71 (-0.5), -0.1 in 100 of hold rate; 90% -12.2 to +10.7 | 0.55 (1.0) |
+| Q2 with minus against the 5-day direction, side taken out | 2,439 / 2,974 | gap +7.19 (+5.2), +1.3 in 100; 90% -11.1 to +24.7 | 0.25 (1.0) |
+| Q3 every channel break, with the break | 1,408 on 1,027 days | -5.68 (-4.1) a trade; ran 48.6, failed 49.7; halves -0.0025 / -0.0037; no better than the other way | 0.79 (1.0) |
+
+Described (no verdict word; six gaps were fixed before the look):
+
+- The fade by shape: higher low held 46.8 in 100 (-15.00), lower low 47.3 (-14.29); the same at test 2 and at test 3+, on floors and on ceilings.
+- The fade by direction: with 47.9 (-9.09), against 46.4 (-18.51). By side: ceilings AGAINST (shorting a ceiling in an up week) held 43.4 (-33.68), the worst
+  cell; floors AGAINST (buying a floor in a down week) held 50.1 (+0.06), the best. One side fits the user's rule, the other reverses it: the market's drift.
+- Eras, every fade arm: about -12 to -31 in 2016-19, about -3 to +8 in 2020-22, about -22 to -26 in 2023-25.
+- Channel breaks by era: -1.03 / -13.21 / -1.42. By the number of tests at the break: 2 tests -8.17 (1,009), 3 tests +3.31 (268), 4 or more -4.84 (131).
+- Read-outs at the break: jolt (minute) +3.99 on 324 against -8.57 without (gap +12.55, raw p 0.22); the 30-second jolt on trades -3.12 on 211; cumulative
+  delta top third +0.83, middle -14.04, bottom +4.68 (no sort); volume surge top third +8.23 against bottom -10.10 (gap +18.33, raw p 0.17).
+- **Two described leads, the user's own conditions applied to the break instead of the fade:** WITH the 5-day direction +10.69 (+7.7) on 656, ran 51.2 /
+  failed 46.5, against -20.00 on 750 (gap +30.69, raw p 0.0185); the day after a NARROW day +32.80 (+23.6) on 337, ran 54.6 / failed 41.5, after a middle
+  day -27.52 on 419, after an expansion day -13.23 on 595 (expansion minus narrow -46.03, raw p for the opposite sign 0.008). Jolt and with the direction
+  +32.46 on 133. With six gaps looked at, a raw 0.0185 is about 0.11 and a raw 0.008 about 0.05 after the count: leads, not results. The second runs
+  AGAINST the user's "after an expansion day expect more expansion" for this trade (the fade read the mirror image, weakly: held 48.9 after an expansion
+  day, 45.6 after a narrow day).
+- How far against first: the median winner went 0.33 to 0.35 of the stop distance against the trade before it worked (about 33 points today).
+
+Audit: 23,632 fade results and 2,816 break results rebuilt by the second method, 0 mismatches; the 11,816 fade results equal row 366's saved results;
+the 1,408 break events rebuilt from the bars, equal.
+
+**Post-look fairness audit (described; `scripts/edge_plan/edge_defence_late_audit.py`).** A picture example showed the rule entering late after a fast
+rejection: the rule waits for a close beyond EVERY extreme the channel has printed, and a minute that belongs to a poke is never the break bar. Measured,
+without results: in 826 of 1,408 events the channel boundary at the break is exactly the swing between tests 1 and 2; in 263 a close beyond that swing came
+earlier than the rule's break bar (126 by 1-2 minutes, 74 by 3-10, 63 by more than 10; 21 on the second test's reclaim bar itself); the entry is 0.03 of
+ADR20 past the swing at the median, 0.093 at the 90th percentile. Then, with results: on-time entries 1,145, ran 48.5 / failed 49.6, -5.60; late entries
+263, -6.03. The late entries did not cause the null. On-time and with the direction +11.82 on 531; on-time after a narrow day +32.09 on 281: the two
+leads are not an artefact of lateness either.
+
+Pictures: four cases drawn by seed 368 from the 1,408 (`scratch/edge_plan/edge_defence/examples/`), all sent; 3 of the 4 ran against 48.6 in 100 overall,
+said with them.
+
+Consequences (14.7): Q1 and Q2 stay off the watch card; parked, not to be re-cut on 2016-09..2025-05: another way to compare the lows, another horizon
+for the direction. Q3 parked; not to be re-cut on these years: another number of tests, another top, another separation. The two described leads are
+UNTESTED leans, checkable only on data they were not found on; at 75 and 39 trades a year a forward confirmation takes years, and the with-direction
+lead (+8 dollars today) is smaller than one live fill gap after a break (19 points on Sim1's first live break order today).
