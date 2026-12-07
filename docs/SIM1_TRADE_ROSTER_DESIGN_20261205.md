@@ -246,3 +246,6 @@ forward tests' fill counts in writing: section 2.
   (the user's 'Go' of 2026-12-06 evening; `docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md` section 13). The roster orders the strong open and
   break and run. Left for the user (scripts cron runs): the weekly review's leak check will show the type's 3 own orders of Sunday evening
   as a false LEAK on 2026-12-12, and the refusal export dates its exit 2026-12-05 (`docs/KNOWN_ISSUES.md`).
+- **2026-12-07, the two scheduled scripts (the user's go).** `SIM1_TRADE_ROSTER.left` records a type that was on the roster and left it (leave time, first session off it). The weekly review
+  (`scripts/lib/sim1RosterReview.mjs`) counts its orders as a leak only from the leave time; the refusal export (`scripts/fire_sim/export_sim1_refusals.mjs`) refuses it on paper from its first
+  session off the roster. No order path reads the map; no restart was needed.

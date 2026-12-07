@@ -171,6 +171,12 @@ export const SIM1_TRADE_ROSTER = {
     ['GRIND_UP_LONG', { name: 'Grind-up (trial)', since: '2026-12-06', row: 336, trial: true, why: 'a TRIAL on the user\'s word (2026-12-06); its ORDERS ARE OFF since that evening, again on the user\'s word after an outside review, so it only logs (GRIND_UP_SHADOW.orders); it has not passed a test (register rows 221, 225, 247)', leaves: 'its registered decision read NOT PASSED, a harm flag plus the user\'s word, or the six-week cap unless the user keeps it' }],
     // GLOBEX_VWAP_FADE_SHORT left 2026-12-06 (its read at 60 filled entries: BACK TO SHADOW by the frozen rule; roster design section 12).
   ]),
+  // Types that were ON the roster and left it: type -> when it stopped ordering (New York time) and the first session it could not order in at all. Read ONLY by the weekly
+  // review (an order sent before `until` was the roster's own, not a leak) and by the refusal export (the paper account's as-of line refuses the type from `fromSession`;
+  // that line works by session, so the session a type left in counts as its last ordering session). No order path reads this map (user's go 2026-12-07).
+  left: new Map([
+    ['GLOBEX_VWAP_FADE_SHORT', { since: '2026-12-05', until: '2026-12-06 22:16:04', fromSession: '2026-12-08', why: 'its one read at 60 filled entries: BACK TO SHADOW (roster design section 12)' }],
+  ]),
 };
 export const isSim1RosterLogOnly = (t) => SIM1_TRADE_ROSTER.enabled === true && typeof t === 'string' && t.length > 0 && !SIM1_TRADE_ROSTER.types.has(t);
 const STEPDOWN_CACHE_MS = 60_000;

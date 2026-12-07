@@ -16,7 +16,7 @@ import {
 import { decideEntry } from '../server/services/odteOrbOrders.js';
 import { isOrderEligible } from '../server/services/sierraChart/orderEligibility.js';
 import { isOpenHalfHourType } from '../server/config/setupTypes.js';
-import { cleanStreak, forwardReadMonitor, renderReview, sim1RosterReview, strongOpenExecution } from './lib/sim1RosterReview.mjs';
+import { cleanStreak, forwardReadMonitor, leakFrom, renderReview, sim1RosterReview, strongOpenExecution } from './lib/sim1RosterReview.mjs';
 import { MARKER, RESULT, decisionFor, nextStep } from './handoff/fade_short_read_when_due.mjs';
 
 let passed = 0;
@@ -118,6 +118,15 @@ try {
     const skip = strongOpenExecution({ ...base, entry_status: null, fill_px: null, suppression_reason: 'GUARD_OPPOSITE_POSITION', stops: 0 }); assert.equal(skip.traded, false); assert.equal(skip.skipped, 'GUARD_OPPOSITE_POSITION');
     const bad = strongOpenExecution({ ...base, stops: 0 });
     assert.equal(cleanStreak([ok, ok, skip, ok]), 3, 'a skip neither counts nor breaks the run'); assert.equal(cleanStreak([ok, bad, ok, ok]), 2, 'a trade that was not clean resets it'); assert.equal(cleanStreak([]), 0);
+  });
+
+  await check('a type that LEFT the roster: its orders before the leave time are not a leak, later ones are; every left type is off the roster now; the paper account refuses it from its first session off', async () => {
+    const live = `${SIM1_TRADE_ROSTER.addedDate} 00:00:00`, gone = SIM1_TRADE_ROSTER.left.get('GLOBEX_VWAP_FADE_SHORT');
+    assert.equal(leakFrom('GLOBEX_VWAP_FADE_SHORT', live), '2026-12-06 22:16:04'); assert.equal(leakFrom('STOP_SWEEP_SHORT', live), live, 'a type that was never on the roster leaks from the roster\'s start');
+    assert.equal(leakFrom('X', '2026-12-05 00:00:00', new Map([['X', { until: '2026-12-01 10:00:00' }]])), '2026-12-05 00:00:00', 'a leave time before the roster\'s start never moves the line earlier');
+    assert.ok('2026-12-06 21:00:15' < leakFrom('GLOBEX_VWAP_FADE_SHORT', live) && '2026-12-06 22:30:00' >= leakFrom('GLOBEX_VWAP_FADE_SHORT', live), 'Sunday evening\'s three orders are before the line; an order after the restart is past it');
+    for (const t of SIM1_TRADE_ROSTER.left.keys()) assert.ok(!SIM1_TRADE_ROSTER.types.has(t) && isSim1RosterLogOnly(t), `${t} is off the roster now`);
+    assert.ok(gone.fromSession > gone.until.slice(0, 10), 'refused on paper from the session after the one it left in');
   });
 
   await check('weekly review on scripted rows: an order from an off-roster type is a LEAK, a trigger with no order and no reason is a FAIL, a session with no reader record is a FAIL, roster orders are not; nothing in the payload or the report carries a result', async () => {

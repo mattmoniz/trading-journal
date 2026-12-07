@@ -70,17 +70,27 @@ export function cleanStreak(execs) {
   return n;
 }
 
+// From when an entry order of `type` counts as a leak: the roster's start, or, for a type that was on the roster and left it, the moment it left (its orders before that
+// were the roster's own). Pure.
+export function leakFrom(type, liveFrom, left = SIM1_TRADE_ROSTER.left) {
+  const u = left?.get?.(type)?.until;
+  return u && u > liveFrom ? u : liveFrom;
+}
+
 export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
   const roster = [...SIM1_TRADE_ROSTER.types.entries()].map(([type, m]) => ({ type, ...m })), types = roster.map((r) => r.type);
   const win = await weekWindow(at, queryFn), liveFrom = `${SIM1_TRADE_ROSTER.addedDate} 00:00:00`, flags = [];
   const flag = (level, key, text) => flags.push({ level, key, text });
   if (!SIM1_TRADE_ROSTER.enabled) flag('FAIL', 'roster_off', 'The roster switch is OFF in the code: Sim1 is back on the main model.');
 
-  // 1. Only the roster traded: every Sim1 entry order of the week by setup; an order from a type off the roster (sent after the roster went live) is a leak.
+  // 1. Only the roster traded: every Sim1 entry order of the week by setup; an order from a type off the roster (sent after the roster went live) is a leak. A type that was on
+  // the roster and left it (SIM1_TRADE_ROSTER.left) leaks only from the moment it left.
+  const leftTypes = [...(SIM1_TRADE_ROSTER.left?.keys?.() || [])];
   const ord = (await queryFn(`SELECT a.setup_type, COUNT(*)::int AS orders, COUNT(*) FILTER (WHERE o.status = 'FILLED' OR COALESCE(o.filled_quantity, 0) > 0)::int AS filled,
-      COUNT(*) FILTER (WHERE o.submitted_at >= $3::timestamp)::int AS after_live
+      COUNT(*) FILTER (WHERE o.submitted_at >= COALESCE(lf.until, $3::timestamp))::int AS after_live
     FROM order_placements o JOIN active_setups a ON a.id = o.setup_id
-    WHERE o.purpose = 'ENTRY' AND o.submitted_at >= $1::timestamp AND o.submitted_at < $2::timestamp GROUP BY 1 ORDER BY 2 DESC`, [win.start, win.end, liveFrom])).rows;
+      LEFT JOIN unnest($4::text[], $5::timestamp[]) AS lf(t, until) ON lf.t = a.setup_type
+    WHERE o.purpose = 'ENTRY' AND o.submitted_at >= $1::timestamp AND o.submitted_at < $2::timestamp GROUP BY 1 ORDER BY 2 DESC`, [win.start, win.end, liveFrom, leftTypes, leftTypes.map((t) => leakFrom(t, liveFrom))])).rows;
   const leaks = ord.filter((o) => !types.includes(o.setup_type) && o.after_live > 0).map((o) => ({ type: o.setup_type, orders: o.after_live }));
   for (const l of leaks) flag('FAIL', 'leak', `LEAK: ${l.orders} Sim1 entry order${l.orders === 1 ? '' : 's'} from ${l.type}, which is not on the roster.`);
 
@@ -146,7 +156,7 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
   let forward = null;
   try {
     const s = await simForwardTestSummary(queryFn), g = s.streams.find((x) => x.name === FORWARD_STREAM);
-    forward = { streams: s.streams.map((x) => ({ name: x.name, filled: x.resolved_filled ?? 0, readAt: x.readAt || s.readAt, toRead: x.toRead, onRoster: x.types.some((t) => types.includes(t)) })), capDate: CAP_DATE };
+    forward = { streams: s.streams.map((x) => ({ name: x.name, filled: x.resolved_filled ?? 0, readAt: x.readAt || s.readAt, toRead: x.toRead, onRoster: x.types.some((t) => types.includes(t)), left: x.types.some((t) => leftTypes.includes(t)) })), capDate: CAP_DATE };
     if (g) {
       const fr = forwardReadMonitor({ toRead: g.toRead, onRoster: types.includes('GLOBEX_VWAP_FADE_SHORT'), read: readJson(FORWARD_READ_FILE) });
       monitors.push({ key: 'gvfs', name: 'Globex VWAP fade short: fills toward its one read', count: g.resolved_filled ?? 0, target: g.readAt || s.readAt, status: fr.status, due: fr.due });
@@ -156,7 +166,8 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
 
   // 5. The bench: everything that fired and only logged.
   const bench = (await queryFn(`SELECT setup_type, COUNT(*)::int AS n FROM active_setups WHERE fired_at >= $1::timestamp AND fired_at < $2::timestamp AND origin_status IN ('ACTIVE', 'SHADOW')
-      AND COALESCE(is_cluster_primary, true) AND COALESCE(resolution_method, '') <> 'BACKFILL' AND NOT (setup_type = ANY($3)) GROUP BY 1 ORDER BY 2 DESC`, [win.start, win.end, types])).rows;
+      AND COALESCE(is_cluster_primary, true) AND COALESCE(resolution_method, '') <> 'BACKFILL' AND NOT (setup_type = ANY($3))
+      AND NOT EXISTS (SELECT 1 FROM order_placements o WHERE o.setup_id = active_setups.id AND o.purpose = 'ENTRY') GROUP BY 1 ORDER BY 2 DESC`, [win.start, win.end, types])).rows;   // a row that ordered (a type before it left the roster) did not 'only log'
 
   // Can the roster trade right now (a disarmed switch or a dead order link stops everything, whatever the roster says).
   const ks = readJson('scratch/sierra_chart_kill_switch.json');
@@ -165,7 +176,8 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
 
   const fails = flags.filter((f) => f.level === 'FAIL').length, due = flags.filter((f) => f.level === 'DUE').length;
   return { state: 'OK', generatedAt: new Date().toISOString(), week: win, rosterEnabled: SIM1_TRADE_ROSTER.enabled, rosterSince: SIM1_TRADE_ROSTER.addedDate, roster: perType,
-    orders: ord.map((o) => ({ type: o.setup_type, orders: o.orders, filled: o.filled, onRoster: types.includes(o.setup_type) })), leaks, strongOpen, breakRun, monitors, forward,
+    orders: ord.map((o) => ({ type: o.setup_type, orders: o.orders, filled: o.filled, onRoster: types.includes(o.setup_type), afterLeft: o.after_live,
+      leftAt: SIM1_TRADE_ROSTER.left?.get?.(o.setup_type)?.until || null })), leaks, strongOpen, breakRun, monitors, forward,
     bench: { types: bench.length, fires: bench.reduce((a, b) => a + b.n, 0), top: bench.slice(0, 8).map((b) => ({ type: b.setup_type, fires: b.n })) }, armed, flags,
     tree: ['All clear: no action; nothing joins or leaves the roster from this review.', 'A leak (an order from a setup off the roster): find the path and close it the same day.',
       'A trigger with no order and no recorded reason, or a session with no reader record: fix the cause before the next session.', 'READ DUE: the strong open monitors need the user\'s go for their one read; the fade short\'s go is on file and its read starts by itself. BACK TO SHADOW: taking it off the roster needs the user\'s go and a flat restart.',
@@ -180,7 +192,7 @@ export function renderReview(r) {
   L.push(`SIM1 ROSTER REVIEW, week ${w.start.slice(0, 16)} to ${w.end.slice(0, 16)} ET${w.complete ? '' : ` (to date, through ${w.through.slice(0, 16)})`}`, `Verdict: ${r.verdict}. ${r.next}`, '');
   if (r.flags.length) { L.push('FLAGS'); for (const f of r.flags) L.push(`  [${f.level}] ${f.text}`); L.push(''); }
   L.push('1. WHAT TRADED (Sim1 entry orders this week)');
-  if (!r.orders.length) L.push('  none'); for (const o of r.orders) L.push(`  ${o.type}: ${o.orders} order${o.orders === 1 ? '' : 's'}, ${o.filled} filled${o.onRoster ? '' : '   <-- NOT ON THE ROSTER'}`);
+  if (!r.orders.length) L.push('  none'); for (const o of r.orders) L.push(`  ${o.type}: ${o.orders} order${o.orders === 1 ? '' : 's'}, ${o.filled} filled${o.onRoster ? '' : o.leftAt && !o.afterLeft ? `   (left the roster ${o.leftAt.slice(0, 16)}; all sent before it left)` : '   <-- NOT ON THE ROSTER'}`);
   L.push('', '2. THE ROSTER');
   for (const t of r.roster) L.push(`  ${t.type}: ${t.triggers} trigger${t.triggers === 1 ? '' : 's'}, ${t.orders} order${t.orders === 1 ? '' : 's'}, ${t.fills} filled${t.misses.length ? '; not traded: ' + t.misses.map((m) => `${m.count} x ${m.reason}`).join(', ') : ''}`,
     `      trades because: ${t.why}. Leaves when: ${t.leaves}.`);
@@ -194,7 +206,7 @@ export function renderReview(r) {
   L.push('', '4. STILL WORTH TRADING? (each setup\'s own frozen monitor; no result is read here)');
   for (const m of r.monitors) L.push(`  ${m.name}: ${m.count ?? 'n/a'}${m.target ? ' of ' + m.target : ''}, ${m.status}`);
   L.push('', `5. THE BENCH: ${r.bench.fires} log-only fires from ${r.bench.types} setups` + (r.bench.top.length ? ' (most: ' + r.bench.top.map((b) => `${b.type} ${b.fires}`).join(', ') + ')' : ''));
-  if (r.forward?.streams) L.push(`  hidden-result tests off the roster (counts frozen, sorted on ${r.forward.capDate}): ` + r.forward.streams.filter((x) => !x.onRoster).map((x) => `${x.name} ${x.filled}`).join(', '));
+  if (r.forward?.streams) L.push(`  hidden-result tests off the roster (counts frozen, sorted on ${r.forward.capDate}): ` + r.forward.streams.filter((x) => !x.onRoster && !x.left).map((x) => `${x.name} ${x.filled}`).join(', '));
   L.push('', '6. THE ACCOUNT: no total is printed. With one or two hidden-result setups trading, the week\'s total would be their own result; the balance is in Sierra.', '',
     `Sim1 armed now: ${r.armed == null ? 'unknown' : r.armed ? 'yes' : 'NO'}. Roster: ${r.rosterEnabled ? 'on' : 'OFF'} since ${r.rosterSince}.`);
   return L.join('\n') + '\n';

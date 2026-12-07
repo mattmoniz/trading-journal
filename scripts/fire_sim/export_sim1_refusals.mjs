@@ -161,7 +161,7 @@ async function main() {
       if (isSim1FadeLogOnly(st)) {
         refused = true;
         reason = SIM1_FADE_LOG_ONLY.reason;
-        effectiveDate = SIM1_FADE_LOG_ONLY.addedDate;
+        effectiveDate = SIM1_TRADE_ROSTER.left?.get(st)?.fromSession || SIM1_FADE_LOG_ONLY.addedDate;   // a type that left the roster is refused from its first session off it
       } else if (mmMatch) {
         refused = true;
         reason = 'MARKET_MECHANICS_SIM1_EXCLUDED';
@@ -203,7 +203,7 @@ async function main() {
     if (!refused && isSim1RosterLogOnly(st)) {
       refused = true;
       reason = SIM1_TRADE_ROSTER.reason;
-      effectiveDate = SIM1_TRADE_ROSTER.addedDate;
+      effectiveDate = SIM1_TRADE_ROSTER.left?.get(st)?.fromSession || SIM1_TRADE_ROSTER.addedDate;
     }
 
     types[st] = {
