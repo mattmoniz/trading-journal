@@ -6,7 +6,7 @@ could be great risk reward at certain points based on what the market is showing
 - **Who wrote what.** The eight situations are Gemini Hydrogen's (job J223, thinking only, no data read; its full text is in
   `scratch/hydrogen_queue_reports/J223.md`). The plain wording and every "what our own data says" line are Claude's, checked against
   the research register.
-- **What this is.** Trader lore, written down so it can be learned, watched live and then tested. **Situation 4 was tested on 2026-12-07 (not shown; see its entry). The other seven
+- **What this is.** Trader lore, written down so it can be learned, watched live and then tested. **Situations 1, 2, 3 and 4 were tested on 2026-12-07 (none shown; see each entry). The other four
   combinations have not been tested here.** The confidence labels are Gemini's own.
 - **The shape of every one.** (1) Someone is stuck or forced. (2) The market shows it, usually because another market refuses to go
   along. (3) A nearby price proves the read wrong. The small distance to that price is where the reward-to-risk comes from.
@@ -33,6 +33,14 @@ traded; **point of control** = the single busiest price.
   the sort did not help: it came out slightly backwards and was ahead in 1 year of 8 (row 330's bench). So on our record "the others
   have not joined" has not, by itself, marked the bad breaks. Fading the day's high or low on a touch lost (row 357).
   **Not tested: the full picture, with the close back inside.**
+- **TESTED 2026-12-07 (row 363, one look, 2016-09 to 2025-05): NOT SHOWN.** 706 cases where ES did not join. The target (twice the
+  risk) was reached 31.7% of the time; a market with no memory reaches it 33%. After costs -11 dollars a trade today (a winner +341,
+  a loser -176). What the pictures teach:
+  1. **A lonely break is not a reason to fade.** The breaks ES DID join, and that still failed, were the better fade (+25 dollars a
+     trade over 532 cases; most of it from ten trades, so not a find either). When both markets try and fail, something real was
+     rejected; when only NQ pokes, nothing was tested.
+  2. **The stop just past the poke gets hit about as often as chance says.** A reclaimed break goes back out two times in three.
+  Pictures (2 winners, 4 losers, 1 joined case): `scratch/edge_plan/failed_breaks/examples/S1_*.png`.
 
 ## 2. A push into yesterday's value edge that bonds ignore
 
@@ -44,6 +52,11 @@ traded; **point of control** = the single busiest price.
 - **How it fails:** news that only moves technology shares. **Best / worst:** balanced day / inflation or Fed day. **Confidence:** low.
 - **What our own data says:** bond and currency moves did not sort the break trade (row 334, backwards); the 10-year note did not
   forecast NQ around news (row 315); plain level fades over 15 years did not hold (row 308). Not tested: this combination.
+- **TESTED 2026-12-07 (row 363): NOT SHOWN, and a well-sized test** (712 cases; it would have seen an edge of 23 dollars a trade).
+  Target reached 32.2%; after costs -12 dollars a trade (a winner +263, a loser -144). Bonds and the euro sitting still made no
+  difference (when they moved: -4 dollars). Value migrating with or against the push: no difference. Lesson: **yesterday's value
+  edge, by itself, is not a wall**; the Market Profile guide says the same ("the market can trade through or reverse").
+  Pictures: `scratch/edge_plan/failed_breaks/examples/S2_*.png`.
 
 ## 3. A break of the first hour that only the giants carry
 
@@ -55,6 +68,14 @@ traded; **point of control** = the single busiest price.
 - **How it fails:** a day when the giants trend all day. **Confidence:** low to medium.
 - **What our own data says:** as in situation 1, "the others have not joined" did not sort first-hour breaks either. The share-count feed exists
   only since May 2026, so that sign can only be watched going forward.
+- **TESTED 2026-12-07 (row 363): NOT SHOWN, and a well-sized test** (841 cases where the Russell did not join). Target reached 34.4%;
+  after costs +1 dollar a trade (a winner +294, a loser -163). The Russell not joining leaned the right way but weakly (the joined
+  breaks: -11 dollars).
+  **One thing to watch, not a finding:** when the break was undone by the VERY NEXT one-minute bar (286 cases), the fade made +23
+  dollars a trade, reached its target 40% of the time and was above zero in every period; undone 3 to 30 minutes later it lost
+  (-17 dollars). It was noticed after the fact among about 50 side numbers, and it shrinks to +5 dollars without its ten best trades.
+  Lesson to carry: **speed of rejection**. A break that is refused at once is a different event from one that drifts back.
+  Pictures: `scratch/edge_plan/failed_breaks/examples/S3_*.png`.
 
 ## 4. The shakeout in a quiet grind up
 
@@ -111,6 +132,25 @@ traded; **point of control** = the single busiest price.
   in the last ten minutes, noticed after the fact: not a finding.
 
 ---
+
+## Reading a TPO (Market Profile) chart by the book
+
+Sources: Sierra Chart's "TPO Profile Chart" page (how the chart is built) and the CBOT's "Six-Part Study Guide to Market Profile"
+(how to read it). Fuller notes: `docs/FAILED_BREAKS_PREREG_20261207.md`, section 6.
+
+- **How it is built.** Each half hour gets a letter, printed at every price the market traded in that half hour. The row with the most
+  letters is the **point of control**. The **value area** is the 70% of letters around it: from the point of control, compare the row
+  above with the row below, take the fatter one, repeat. The **initial balance** is the first hour.
+- **Read today against yesterday's value.** Buying above value or selling below it is **initiating** (someone is trying to move the
+  market). Selling above value or buying below it is **responsive** (someone is defending the old price).
+- **Balance, test, then a decision.** When value sits in the same place day after day the market is in **balance**. Sooner or later it
+  tests an edge of that balance. The guide's point: **the edge is where you watch, not where you act.** If the test brings in more
+  trade and value follows, the market is leaving. If there is no follow-through (a failed push past the first hour's range, a thin tail
+  of single letters), the test failed and the market usually goes back across.
+- **Time is the vote.** A price visited in one half hour only was rejected; a price that collects many letters was accepted.
+- **What our data adds so far (2016-2025):** yesterday's value edge alone did not hold (situation 2), and a 5-day balance where every
+  day's value overlaps is rare (20 cases in 8.6 years). The user's 5 / 10 day idea, a value edge that later days tested without value
+  following, is planned as its own test (row 364).
 
 ## Gemini's ranking, and the three it would teach first
 

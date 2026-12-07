@@ -203,3 +203,63 @@ Checks after the amendment, each a separate passing command: self-test 30 of 30;
 (planned row 364). Outcome-blind facts: Sierra's rule and the one-row-no-tie rule agree on both edges on 40% of days but differ by a median of
 0.4% of ADR (ties are common with 13 letters); the letter-count value area and the volume value area differ by a median of 2.7% of ADR
 (about 24 points today) and 13.5% on the worst tenth of days.
+
+## 11. RESULT (look 1020, run once 2026-12-07 10:14 ET; written 10:17 after the audits)
+
+**NOT SHOWN on all three counted tests.** NQ, 2016-09-09 to 2025-05-16, one MNQ, after 1.5 points of cost, today's dollars (ADR20 910.4).
+"Average" below = over all trades of the arm, winners and losers together, after costs.
+
+| | Refused cases | Average a trade | Target reached (no skill 33%) | A winner / a loser | p | Against JOINED |
+|---|---|---|---|---|---|---|
+| S1 opening break fails, ES did not join | 706 | -$10.55 (-0.0058 of ADR; 90% -0.0160 to +0.0045) | 31.7% | +$341 / -$176 | 0.846 | -0.0196 (p 0.949): backwards |
+| S2 out of yesterday's value, bonds and euro ignore it | 712 | -$12.24 (-0.0067; -0.0143 to +0.0008) | 32.2% | +$263 / -$144 | 0.948 | -0.0046 (p 0.715) |
+| S3 first-hour break fails, Russell did not join | 841 | +$0.76 (+0.0004; -0.0075 to +0.0083) | 34.4% | +$294 / -$163 | 0.475 | +0.0064 (p 0.221) |
+
+Holm p 1.0 for all three. Realized "finds from": 0.0174 (S1), 0.0128 (S2), 0.0135 (S3) of ADR. **S2 and S3 are powered nulls (number 1 each).
+S1's realized spread was wider than planned, so S1 is parked, not a powered null.**
+
+- By period (after costs, of ADR): S1 -0.0185 / +0.0018 / +0.0029 (2016-19 / 2020-22 / 2023-25); S2 -0.0142 / -0.0010 / -0.0038;
+  S3 -0.0047 / +0.0073 / -0.0035. Nothing in 2023-25 either.
+- No target (stop only, held to the close): +0.0018 / -0.0009 / +0.0037. Cost ladder changes nothing.
+- The multi-day balance edge (B5, B10): 20 and 5 cases, too few to read, no average quoted.
+
+### 11.1 Side numbers (about 50 in all, counted 0; none is a finding)
+
+- **"The other market did not join" did not mark the good fades.** S1: the cases ES DID join made +$25.13 a trade (532 cases, p 0.081)
+  against -$10.55 when it refused; without its best 10 trades the joined arm is +$1.47, so it is not a find either. S2: joined -$3.88.
+  S3: joined -$10.83, refused +$0.76 (the right way, small). This is the fourth test where the refusal did not sort (rows 330, 334, 362).
+- **Value migrating** with the poke against it: no difference (S2 +0.0005, p 0.49; S3 +0.0030, p 0.38; S1 has no reading that early).
+- **The CBOT reading** (responsive minus initiating against yesterday's value): S1 +0.0120 (p 0.25), S3 -0.0061 (p 0.72). Nothing.
+- **Order flow turning on the reclaim bar:** S1 -0.0106, S2 -0.0002, S3 -0.0165. Nothing; if anything backwards.
+- **A quick reclaim (within 2 minutes), the review's addition.** S1 quick -$3.26, S2 quick -$10.36. **S3 quick +$18.92 a trade
+  (415 cases, target reached 38.8%, p 0.028; quick minus slow +0.0197, p 0.018).** Looked at more closely from the saved events: the
+  first half of the years is slightly negative (-0.0021 / +0.0191), most of it is 2020-22, and without its best 10 trades it is +$5.
+  The narrowest slice, the reclaim on the very next bar (286 cases), reads +$23.43 with both halves and all three periods above zero
+  (target 39.9%, a winner +$232, a loser -$119), and +$5 without its best 10. **This is a slice of a slice found after the fact among
+  about 50 side numbers: a lead to watch, not a finding.** The same quick cut did nothing in S1 or S2, and nothing when the Russell joined
+  (-$15.50).
+
+### 11.2 Autopsy (which sign failed, with a number)
+
+1. **The stop just past the poke is not a cheap place to be wrong.** With the target at twice the risk, a market with no memory reaches it
+   33% of the time; these reached it 31.7%, 32.2% and 34.4%. A failed break, once reclaimed, goes back out past the poke as often as chance.
+2. **Another market's refusal carries no information here.** In S1 it was worse than nothing: a break that ES joined and that still failed
+   was the better fade. One reading: when both markets tried and failed, a real attempt was rejected; when only NQ poked, nothing was tested.
+3. **Speed mattered only in S3.** A first-hour break undone by the very next bar leaned the right way; the same break undone 3 to 30
+   minutes later lost (-$16.93 a trade, 426 cases).
+
+### 11.3 Audits
+
+- Before the look: all 4,326 events and their arms rebuilt by a second method, 0 mismatches (section 10).
+- After the look: **every scored trade (1,238 + 1,388 + 1,700, and the 25 balance cases) rebuilt by the second method on the raw float
+  files from the poke's first bar (reclaim, entry, stop, exit, result): 0 mismatches** (`audit.json`).
+- No-skill check on random walks: no bias (section 9). The no-skill target rate, 32 to 35%, brackets all three results.
+
+### 11.4 Next steps (as fixed in section 7)
+
+- S2 and S3: powered null number 1. S1: parked. No other window, floor, target, reclaim time or other-market reading on 2016-09 to 2025-05.
+- The S3 one-bar lead: no build, no orders. Its only honest check is on days it was not found on. About 33 cases a year: the held-back
+  year would give some 35 to 50 cases, which finds an edge only from about $49 a trade against the $19 to $23 seen, so even that look
+  (the user's go needed) would be weak. Otherwise a forward paper log, read at 100 cases.
+- Real cases become the field guide's picture examples, winners and losers in true proportion.
+- Next: the user's 5 / 10 day TPO idea as its own test (row 364), plan, power and odds to the user first.
