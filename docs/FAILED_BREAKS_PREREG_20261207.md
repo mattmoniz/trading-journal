@@ -263,3 +263,18 @@ S1's realized spread was wider than planned, so S1 is parked, not a powered null
   (the user's go needed) would be weak. Otherwise a forward paper log, read at 100 cases.
 - Real cases become the field guide's picture examples, winners and losers in true proportion.
 - Next: the user's 5 / 10 day TPO idea as its own test (row 364), plan, power and odds to the user first.
+
+### 11.5 A fidelity check prompted by a picture (described; 12 more side numbers, about 62 in all; none is a finding)
+
+One picture (2021-02-23, S3) showed the rule catching a SECOND poke at an edge the market had already broken and lost earlier that day. The
+rule as registered takes the first RECLAIMED poke, which need not be the day's first trip past the edge. From the saved events:
+
+| Refused arm | First trip past the edge | A later re-poke |
+|---|---|---|
+| S1 | 648 cases, -$13.12 a trade, target 31.2% | 58 cases, +$18.15 (p 0.33) |
+| S2 | 256 cases, -$24.33, target 29.3% | 456 cases, -$5.46 |
+| S3 | 698 cases, +$4.25 (p 0.35), target 34.5% | 143 cases, -$16.26 |
+
+Keeping only the day's first trip changes no verdict. The S3 one-bar lead is the same on first trips (245 cases, +$23.17) and re-pokes
+(41 cases, +$25.01). The joined arm of S1 on first trips reads +$32.14 a trade (479 cases, p 0.040, both halves above zero): the same
+backwards side number as in 11.1, a little firmer, still carried by a few large winners, still not a finding.
