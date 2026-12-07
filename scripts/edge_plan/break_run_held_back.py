@@ -204,6 +204,27 @@ def run(user_go):
     open(rp, 'w').write(jd(res)); print(f'plain re-walk reproduces the house walk on {parity:.2%} of NQ trades'); show(res, 'HELD-BACK ' + HELD[0] + '..' + HELD[1])
 
 
+def audit():
+    """After the spend (added after it, no change to any function above): the saved trades re-derived with plain pandas, the trade stream's sanity and the
+    held-back bars' sanity. No new outcome statistic: every figure here is one the result already holds, or a count about the data."""
+    R = json.load(open(os.path.join(OUT, 'result.json'))); Z = pd.read_parquet(os.path.join(OUT, 'trades_NQ.parquet')); g, adr = Z.gross.to_numpy(float), Z.adr.to_numpy(float); t = R['T1']
+    today = 2 * 910.4 * float(np.mean(g / adr)) - 2.0; traded = 2 * float(np.mean(g)) - 2.0; d = pd.to_datetime(Z.trade_date); day = pd.Series(2 * 910.4 * (g / adr) - 2.0).groupby(d.to_numpy()).sum()
+    se = float(day.std(ddof=1) * np.sqrt(len(day)) / len(g)); print(f"plain pandas: n {len(g)} (result {t['n']}) | today's range ${today:+.4f} (result {t['usd']:+.4f}) | as traded at 1 pt ${traded:+.4f} (result {R['beside']['ladder']['1.0']['usd']:+.4f}) "
+          f"| mean points {np.mean(g):+.4f}, mean share {100 * np.mean(g / adr):+.4f}% | plain day-level SE ${se:.2f} (result {t['se_usd']:.2f}), normal 90% top ${today + 1.6449 * se:+.2f} (result {t['ci90'][1]:+.2f}; history {HIST_USD})")
+    print('  exits (share): ' + ', '.join(f"{k} {float((Z.code == v).mean()):.1%}" for k, v in (('target', 1), ('stop', -1), ('time', 0))) + f" | trades a session {len(g) / d.nunique():.2f} | cells {Z.cell.value_counts().to_dict()} | long {int((Z.side > 0).sum())}, short {int((Z.side < 0).sum())}")
+    print(f"  ADR20 of the traded days: min {adr.min():.0f}, quartiles {np.percentile(adr, 25):.0f} / {np.median(adr):.0f} / {np.percentile(adr, 75):.0f}, max {adr.max():.0f} | points a trade by ADR20 half: lower {np.mean(g[adr <= np.median(adr)]):+.2f}, upper {np.mean(g[adr > np.median(adr)]):+.2f}")
+    B = bars('NQ', WARM, HELD[1], held=True); B = B[(B.trade_date >= pd.Timestamp(HELD[0]))].reset_index(drop=True); cash = B[(B.clock >= 571) & (B.clock <= 960)]
+    per = cash.groupby('trade_date').agg(n=('close', 'size'), k=('contract', 'nunique'), thin=('thin', 'max')); full = B.groupby('trade_date').contract.nunique()
+    print(f"  held-back bars: sessions {len(per)}, with the 15:59 bar {int((B.clock == 960).sum())}, cash bars a session min / median {int(per.n.min())} / {int(per.n.median())}, sessions under 380 cash bars {int((per.n < 380).sum())}, "
+          f"thin-front sessions {int(per.thin.sum())}, sessions with two contracts {int((full > 1).sum())} (cash hours {int((per.k > 1).sum())})")
+    j = cash.assign(j=(cash.close - cash.groupby('trade_date').close.shift()).abs()).nlargest(5, 'j'); a20 = Z.groupby('trade_date').adr.first()
+    print('  largest one-minute close-to-close moves in cash hours (date, clock, points, share of ADR20): ' + '; '.join(f"{str(r.trade_date)[:10]} {int(r.clock) // 60:02d}:{int(r.clock) % 60 - 1:02d} {r.j:.0f} ({r.j / a20.get(r.trade_date, np.nan):.2f})" for r in j.itertuples()))
+    td = set(pd.to_datetime(Z.trade_date)); two = set(full[full > 1].index); thin = set(per[per.thin.astype(bool)].index)
+    print(f"  trades on a two-contract session {len([x for x in pd.to_datetime(Z.trade_date) if x in two])}, on a thin-front session {len([x for x in pd.to_datetime(Z.trade_date) if x in thin])} | sessions with a completed cash day but no trade {len(set(per.index) - td)}")
+    w = Z.assign(usd=2 * (g - 1.0)).reindex(Z.assign(a=np.abs(g)).a.sort_values(ascending=False).index[:8])
+    print('  largest trades by points (date, range, side, how it ended, points, ADR20): ' + '; '.join(f"{str(r.trade_date)[:10]} {r.cell} {'L' if r.side > 0 else 'S'} {int(r.code):+d} {r.gross:+.1f} ({r.adr:.0f})" for r in w.itertuples()))
+
+
 def selftest():
     res = []; res.append(('verdict: p under 0.05 = held up', verdict(0.03, [2.0, 60.0]) == 'HELD UP ON ITS OWN'))
     res.append(('verdict: interval wholly below zero = clearly negative', verdict(0.99, [-70.0, -5.0]) == 'CLEARLY NEGATIVE'))
@@ -237,8 +258,8 @@ def selftest():
 
 
 def main():
-    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'check', 'run']); ap.add_argument('--user-go', default=None); a = ap.parse_args()
-    {'selftest': selftest, 'check': check, 'run': lambda: run(a.user_go)}[a.stage]()
+    ap = argparse.ArgumentParser(); ap.add_argument('stage', choices=['selftest', 'check', 'run', 'audit']); ap.add_argument('--user-go', default=None); a = ap.parse_args()
+    {'selftest': selftest, 'check': check, 'run': lambda: run(a.user_go), 'audit': audit}[a.stage]()
 
 
 if __name__ == '__main__':

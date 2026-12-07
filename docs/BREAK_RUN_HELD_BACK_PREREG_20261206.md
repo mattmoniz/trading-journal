@@ -116,6 +116,59 @@ T2 has less power still (expected standard error near 30 dollars against a gap o
   now: +29.19 at today's range was +8.70 as traded with a 1-point cost and +2.70 with a 4-point cost); the result shows both.
   In the dry run's printout the two parts carry the held-back labels; there they are only its first and second part.
 
-## 9. Result
+## 9. Result (sealed look 1013 + post-sealed look 1014, 2026-12-06 21:44 ET; `scratch/edge_plan/break_run_held_back/result.json`, `run.log`, `audit.log`, `trades_NQ.parquet`)
 
-(not run)
+By the frozen rule: **T1 = WEAKER THAN ITS HISTORY.** T2 was not counted (T1 did not hold up); its number is described below.
+On NQ from 2025-05-17 to 2026-12-04 the plain break and run trade did not make money.
+
+Averages are over all trades, winners and losers together, after a 1-point cost, one MNQ.
+
+| | NQ, 715 trades on 381 days |
+|---|---|
+| **Counted: at today's range (ADR20 910.4)** | **-7.21 dollars a trade** (90% -37.14 to +23.18), p 0.68; history +24.66 |
+| As traded (ADR20 then: median 447) | -7.21 a trade at a 1-point cost; -10.21 at 2.5 points; -13.21 at 4 points |
+| As a share of the day's range | -0.29% before costs, -0.53% after 1 point |
+| Total, worst stretch (as traded) | -5,152 dollars over the window; worst peak-to-valley -12,068 |
+| A winner / a loser (as traded) | 27% of trades end above zero, average +314; the rest average -127 |
+| How trades ended | target 12.3% (average +457), stop 70.1% (-129), clock 17.6% (+154) |
+| The two parts | sealed year (503 trades) -8.2 a trade as traded; months after (212) -4.8 |
+| By quarter (as traded) | 2025 Q2 -29.6, Q3 +15.4, Q4 -17.0; 2026 Q1 -15.8, Q2 -20.5, Q3 -32.9, Q4 +52.5 |
+| Months above zero | 6 of 20; best November 2026 +3,188, worst July 2026 -3,198 |
+| Overnight-range breaks / first-hour breaks | -18.72 (358 trades) / +4.34 (357), at today's range |
+| Longs / shorts | -3.97 (387) / -11.02 (328), at today's range |
+| Without the best 20 trades | -47.66 a trade, at today's range |
+
+- **The verdict line is close.** The top of the 90% interval (+23.18) is 1.5 dollars under history's +24.66, so the rule says
+  WEAKER and not NOT TOLD APART. Read plainly: the new months show no edge (a small loss), and they still allow a true average
+  anywhere from about -37 to about +23.
+- **By coincidence** the today's-range figure and the as-traded figure are the same to the cent (-7.2056 and -7.2063): the range
+  in these months was about half of today's, but the losses sat in the higher-range days (points a trade -1.38 in the
+  lower-range half of days, -3.83 in the upper half). In the parts and quarters the two differ, as the table shows.
+- **Where it was strong before, it was weak now.** Overnight-range breaks carried the history (+61.6 a trade in the last 19
+  months of 2016-2025) and lost here (-18.7); the target was reached on 12.3% of trades against 15.8% then.
+- **Entry time (described; overnight-range breaks only):** in before 09:35: 124 trades, +8.9 a trade as traded; in from
+  09:35: 234 trades, -28.8. The early entries are the ones whose real fills are most in doubt.
+- **ES, the same rule (described; dollars on the NQ scale):** 729 trades, +25.47 (90% -4.14 to +57.06), p 0.10; +0.24% of its
+  day's range after costs. It leaned up where NQ leaned down; in the history it was the weak market. Not a pass.
+- **T2, speed into the break (described only):** fast minus slow **-44.87** dollars a trade (90% -99.91 to +7.64), one-sided
+  p 0.92; 545 fast and 571 slow trades; NQ -38.5, ES -51.0; both parts the same way. The gap of rows 331 / 332 (+25) did not
+  repeat; it leaned the other way.
+- **Audit.** A plain re-walk of every trade from the bars (written from this document) equals the house walk on 100% of 715;
+  plain pandas on the saved trades gives the same mean to four decimals and a plain day-level standard error of 18.47 (the
+  bootstrap's 18.27); no trade sits on a holiday, half-day or thin-contract session (402 sessions: 16 not completed, 2 thin,
+  3 with no break, 381 traded); no session mixes two contracts; four sessions' cash-hours high and low equal the database's
+  bars to the tick; the largest one-minute moves are news minutes (2025-08-22 10:00 the largest). Before the look: the same
+  code gave the saved book on 740 of 740 trades of old data, and an outside read-only code check (J219, Gemini Hydrogen High)
+  found no defect (`scratch/hydrogen_queue_reports/J219.md`).
+- **Against section 6.** I gave WEAKER about 1 in 6 and NOT TOLD APART about 3 in 5. If the truth were history's +24.66 this
+  outcome or worse had about a 5% chance; with no edge about 35%.
+
+Limits. One market counted and 18 months: a weak check, as said before it; the interval still reaches +23. Backtest fills
+(next bar's open, 1 point), not live fills. November 2026 alone carries the window's best month. ES leaning up shows how
+much one market's 18 months can wander.
+
+Next (section 7, WEAKER THAN ITS HISTORY): break and run stays on Sim1 only to measure its real fills (fake money); it is out
+of every prop figure; it is re-judged at its forward read (60 paper trades, 2027-01-18 at the latest). It is no longer called
+a working trade: "held on 2010-2016, faded in 2023-25, a small loss on May 2025 to December 2026, live costs unmeasured".
+Speed into the break is closed as a helper (it failed its Holm bar on 2010-2016 and reversed here). No second look at these
+months for this trade and no variant of it on them.
