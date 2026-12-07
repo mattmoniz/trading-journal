@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-421 documents · 971 looks since 2026-10-25 · 1932 claims since 2026-10-25
+422 documents · 971 looks since 2026-10-25 · 1933 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2255,6 +2255,11 @@ What a single print looks like at the trade level (register row 370; describe on
 ## SINGLE_PRINT_FORECAST_PREREG_20261207
 Can a single print be seen coming? (register row 371)
 - Looks (1): #1030 single_print_20261207 (EXPLORE, 1 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
+## SINGLE_PRINT_ONSET_PREREG_20261207
+Once it has started: does a push that has left the last four hours stay out? (register row 373; describe only)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## SINGLE_PRINT_PREREG_20261207
