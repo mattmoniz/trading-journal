@@ -29,8 +29,31 @@ await t('type helpers: sim-only exemption, switch-exempt, on the roster as a tri
   assert.equal(isSim1SwitchExempt(GRIND_SETUP_TYPE), true);
   assert.equal(SIM1_TRADE_ROSTER.types.get(GRIND_SETUP_TYPE)?.trial, true, 'the seat is marked a trial');
   assert.equal(isSim1RosterLogOnly(GRIND_SETUP_TYPE), false);
-  assert.equal(GRIND_UP_SHADOW.orders, true, 'the trial switch (false + a flat restart turns the orders off)');
+  assert.equal(GRIND_UP_SHADOW.orders, false, 'the trial is switched off since 2026-12-06 evening (the user\'s word); true + a flat restart turns the orders on again');
+  assert.equal(decideEntry({ age_sec: 5 }, { paused: false, sim: true, shortSession: false, armed: true, open: false, busy: false, rosterLogOnly: false }).reason, 'GUARD_SHADOW_ONLY', 'as configured live, an all-clear event is logged, not ordered');
 });
+await t('the entry loop as configured live (orders off; rolled back): a fresh all-clear event gets the SHADOW log row with GUARD_SHADOW_ONLY, no order row, no sweep', async () => {
+  assert.equal(GRIND_UP_SHADOW.orders, false);
+  const c = await getClient();
+  try {
+    await c.query('BEGIN');
+    const clock = (await c.query(`SELECT to_char(NOW()::timestamp, 'HH24:MI') AS hm`)).rows[0];
+    if (clock.hm < '00:05' || clock.hm >= '15:50') { console.log(`       (orders-off loop test skipped at ${clock.hm} ET: events made "now" would fall across midnight or after the 15:55 exit)`); return; }
+    const id = (await c.query(`INSERT INTO grind_live_events (trade_date, t_sec, fired_at, px_t, swing_wick, u_t, decision_hash, detected_at)
+      VALUES (CURRENT_DATE, 90011, date_trunc('second', NOW()::timestamp) - interval '10 seconds', 21000, 20980, 40, 'test', date_trunc('second', NOW()::timestamp) - interval '4 seconds') RETURNING id`)).rows[0].id;
+    let sweeps = 0;
+    const deps = { q: (sql, params) => c.query(sql, params), barCloseFn: async () => 21000, busyFn: async () => false, shortFn: () => false, armedFn: () => true, simFn: () => true, pausedFn: () => false,
+      fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {} };
+    await considerEntries(deps);
+    const r = (await c.query(`SELECT e.link_status, a.status, a.origin_status, a.suppression_reason FROM grind_live_events e LEFT JOIN active_setups a ON a.id = e.setup_id WHERE e.id = $1`, [id])).rows[0];
+    assert.deepEqual([r.link_status, r.status, r.origin_status, r.suppression_reason], ['LINKED', 'SHADOW', 'SHADOW', 'GUARD_SHADOW_ONLY'], 'every guard clear, yet the event is only logged');
+    assert.equal(sweeps, 0, 'no order row, so no entry sweep');
+  } finally {
+    await c.query('ROLLBACK');
+    c.release();
+  }
+});
+GRIND_UP_SHADOW.orders = true;   // every check below exercises the trial's order path, which stays in the code
 await t('expiresAt: 15:55, 13:10 on an early close', () => {
   assert.equal(expiresAtOf({ trade_date: '2026-11-30' }), '2026-11-30 15:55:00');
   assert.equal(expiresAtOf({ trade_date: '2026-11-27' }), '2026-11-27 13:10:00');

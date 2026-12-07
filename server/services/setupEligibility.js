@@ -122,7 +122,8 @@ export const SIM_FORWARD_TEST = new Map([
   ['STOP_SWEEP_LONG', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['STOP_SWEEP_SHORT', { addedDate: '2026-11-12', prereg: 'A30', readAt: 60 }],
   ['FLOOR_PIVOT_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 , sim1: false}],
-  ['GLOBEX_VWAP_FADE_SHORT', { addedDate: '2026-11-12', prereg: 'A30b', readAt: 60 }],
+  // GLOBEX_VWAP_FADE_SHORT (A30b) left 2026-12-06: its one read at 60 filled entries said BACK TO SHADOW (look 1011, reports/sim_forward_reads/GLOBEX_VWAP_FADE_SHORT.json; the user's go of
+  // 2026-12-05 for exactly this case). It now falls under the fade log-only gate below like every other fade: rows are still written and still resolve, no order is sent.
   ['MAJOR_PIVOT_DEFENDED_BREAK_SHORT', { addedDate: '2026-11-13', prereg: 'A30c', readAt: 30 , sim1: false}],   // user go 2026-11-13 'make major pivot short live'
   ['OPEN_DRIVE_LONG', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
   ['FLOOR_R1_FADE_SHORT_OVERNIGHT', { addedDate: '2026-11-13', prereg: 'A30d', readAt: 60 }],   // user 2026-11-13 'Liven the ones with good pnl' (roster base rule passed, held back only by Holm)
@@ -167,8 +168,8 @@ export const SIM1_TRADE_ROSTER = {
     ['BREAK_RUN_ON_SHORT', { name: 'Break and run', since: '2026-12-05', row: 328, why: 'held on history it was not chosen on (register row 325, the 2010-2016 look)', leaves: 'paper log WEAKER or NEGATIVE at a registered read, or the six-week cap' }],
     ['BREAK_RUN_IB_LONG', { name: 'Break and run', since: '2026-12-05', row: 328, why: 'held on history it was not chosen on (register row 325, the 2010-2016 look)', leaves: 'paper log WEAKER or NEGATIVE at a registered read, or the six-week cap' }],
     ['BREAK_RUN_IB_SHORT', { name: 'Break and run', since: '2026-12-05', row: 328, why: 'held on history it was not chosen on (register row 325, the 2010-2016 look)', leaves: 'paper log WEAKER or NEGATIVE at a registered read, or the six-week cap' }],
-    ['GRIND_UP_LONG', { name: 'Grind-up (trial)', since: '2026-12-06', row: 336, trial: true, why: 'a TRIAL on the user\'s word (2026-12-06); it has not passed a test (register rows 221, 225, 247)', leaves: 'its registered decision read NOT PASSED, a harm flag plus the user\'s word, or the six-week cap unless the user keeps it' }],
-    ['GLOBEX_VWAP_FADE_SHORT', { name: 'Globex VWAP fade short', since: '2026-11-12', row: 319, why: 'finishing its one registered read (hidden-result forward test A30b); no edge shown on history', leaves: 'its read at 60 filled entries: kept or dropped by the frozen rule' }],
+    ['GRIND_UP_LONG', { name: 'Grind-up (trial)', since: '2026-12-06', row: 336, trial: true, why: 'a TRIAL on the user\'s word (2026-12-06); its ORDERS ARE OFF since that evening, again on the user\'s word after an outside review, so it only logs (GRIND_UP_SHADOW.orders); it has not passed a test (register rows 221, 225, 247)', leaves: 'its registered decision read NOT PASSED, a harm flag plus the user\'s word, or the six-week cap unless the user keeps it' }],
+    // GLOBEX_VWAP_FADE_SHORT left 2026-12-06 (its read at 60 filled entries: BACK TO SHADOW by the frozen rule; roster design section 12).
   ]),
 };
 export const isSim1RosterLogOnly = (t) => SIM1_TRADE_ROSTER.enabled === true && typeof t === 'string' && t.length > 0 && !SIM1_TRADE_ROSTER.types.has(t);

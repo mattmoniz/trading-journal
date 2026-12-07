@@ -32,7 +32,8 @@ try {
     assert.equal(isPromotableShadowRow(fade), false);
     assert.equal(isPromotableShadowRow({ ...fade, setup_type: 'RTH_FLUSH_LONG' }), true);
     SIM1_FADE_LOG_ONLY.enabled = false; assert.equal(isPromotableShadowRow(fade), true, 'kill switch restores the old behaviour'); SIM1_FADE_LOG_ONLY.enabled = true;
-    assert.equal(isSim1SwitchExempt('GLOBEX_VWAP_FADE_SHORT'), true);
+    assert.equal(isSim1SwitchExempt('GLOBEX_VWAP_FADE_SHORT'), false, 'it left the forward test on 2026-12-06 (its read: BACK TO SHADOW): a fade like any other');
+    assert.equal(isSim1SwitchExempt('IB_HIGH_FADE_SHORT'), true, 'a fade still in the forward-test map stays switch-exempt');
   });
 
   await check('hard safety gates refuse a fade with the gate reason', async () => {

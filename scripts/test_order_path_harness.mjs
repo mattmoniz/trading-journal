@@ -1243,8 +1243,8 @@ await scenario('SIM1 TRADE ROSTER 1 (2026-12-05, register row 319): an off-roste
       assert.ok((await gates('SIM1_SWITCH_GATE')).some((g) => /ROSTER_LOG_ONLY/.test(g.gate_reason)), 'the refusal is on record');
       // The real order gate, kill switch ARMED: the roster refuses first; a roster type is not refused by it; off a simulated profile the roster says nothing.
       const { isOrderEligible } = await imp('server/services/sierraChart/orderEligibility.js');
-      for (const t of [FT, OD, 'ODTE_ORB_LONG', 'AMT_TELL_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, false); assert.match(e.reason, /^GUARD_SIM1_ROSTER/, `${t}: ${e.reason}`); }
-      for (const t of ['GLOBEX_VWAP_FADE_SHORT', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'GRIND_UP_LONG']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
+      for (const t of [FT, OD, 'ODTE_ORB_LONG', 'AMT_TELL_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT', 'GLOBEX_VWAP_FADE_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, false); assert.match(e.reason, /^GUARD_SIM1_ROSTER/, `${t}: ${e.reason}`); }
+      for (const t of ['STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'GRIND_UP_LONG']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
       const saved = process.env.DTC_AUTO_REARM_SAFE; delete process.env.DTC_AUTO_REARM_SAFE;
       try { const e = await isOrderEligible(FT, null); assert.ok(!/GUARD_SIM1_ROSTER/.test(String(e.reason)), 'off a simulated profile the roster does nothing'); } finally { process.env.DTC_AUTO_REARM_SAFE = saved; }
       inv(ctx.fake);
@@ -1252,19 +1252,27 @@ await scenario('SIM1 TRADE ROSTER 1 (2026-12-05, register row 319): an off-roste
   });
 });
 
-await scenario('SIM1 TRADE ROSTER 2: a roster type still trades with the roster on (GLOBEX_VWAP_FADE_SHORT live row: entry + exactly one stop); row creation: an off-roster forward-test or market-mechanics type is no longer exempt from the empty live roster, a roster type still is', async (ctx) => {
+await scenario('SIM1 TRADE ROSTER 2: a roster type still trades with the roster on (BREAK_RUN_ON_SHORT live row: entry + exactly one stop); the Globex VWAP fade short, off the roster since its read on 2026-12-06, is logged and not ordered; row creation: an off-roster forward-test or market-mechanics type is no longer exempt from the empty live roster, a roster type still is', async (ctx) => {
   ctx.fake.tradeAccount = 'TEST-ACCT'; ctx.fake.lastPrice = 30000;
   await withSwitchHarness({ decisions: [], thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => withRosterOn(async () => {
-    const id = await seedSwitchSetup({ setupType: 'GLOBEX_VWAP_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    const gone = await seedSwitchSetup({ setupType: 'GLOBEX_VWAP_FADE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
+    await sweepMod.sweepEntries(ctx.fake, { evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }), entryFeedGateFn: async () => ({ ok: true }), checkEntryGatesFn: async () => ({ blocked: false }), now });
+    await ctx.settle();
+    const g = (await query(`SELECT origin_status, suppression_reason FROM active_setups WHERE id=$1`, [gone])).rows[0];
+    // The fade short is no longer switch-exempt (it left the forward test on its read, 2026-12-06). With no decision rows in this scenario the unavailable switch holds it first;
+    // while it was exempt it skipped the switch and got its entry here. With an ON decision the roster refuses it (GUARD_SIM1_ROSTER: scenario 1 above and the order gate check).
+    assert.deepEqual(g, { origin_status: 'SHADOW', suppression_reason: 'GUARD_SWITCH_UNAVAILABLE' }, 'the fade short is turned into a log row by the switch it is no longer exempt from');
+    assert.equal((await rows(gone, 'ENTRY')).length, 0, 'no order for the fade short');
+    const id = await seedSwitchSetup({ setupType: 'BREAK_RUN_ON_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 30030, entryLevel: 30000, t1Level: 29970 });
     await sweepMod.sweepEntries(ctx.fake, { evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }), entryFeedGateFn: async () => ({ ok: true }), checkEntryGatesFn: async () => ({ blocked: false }), now });
     await ctx.settle();
     assert.deepEqual((await query(`SELECT origin_status, status, suppression_reason FROM active_setups WHERE id=$1`, [id])).rows[0], { origin_status: 'ACTIVE', status: 'ACTIVE', suppression_reason: null }, 'the roster type is untouched');
     const ent = await rows(id, 'ENTRY'); assert.equal(ent.length, 1, 'one entry'); assert.equal(ent[0].side, 'SELL');
-    ctx.fake.fillWorking(ent[0].client_order_id, 30000); await ctx.settle();
+    await ctx.settle();                                                          // a market entry (BREAK_RUN_ is collar-exempt): the fake fills it at once, so there is no working order to fill by hand
     assert.equal((await rows(id, 'STOP')).length, 1, 'exactly one stop after the fill');
     inv(ctx.fake);
     // Row creation (the stop sweep and the open drive used to be written live through these two exemptions).
-    assert.equal(eligMod.isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), true); assert.equal((await eligMod.checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, false);
+    assert.equal(eligMod.isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), false); assert.equal((await eligMod.checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, true); assert.equal(eligMod.SIM_FORWARD_TEST.has('GLOBEX_VWAP_FADE_SHORT'), false, 'its read is done: it left the map');
     for (const t of ['STOP_SWEEP_LONG', 'STOP_SWEEP_SHORT', 'OPEN_DRIVE_LONG', 'IB_HIGH_FADE_SHORT', 'FLOOR_R1_FADE_SHORT_OVERNIGHT', 'PD_LOW_FADE_SHORT']) {
       assert.equal(eligMod.isSimForwardTest(t), false, `${t} no longer trades as a forward test`); assert.equal(eligMod.isMarketMechanicsSimExempt(t), false, `${t} not exempt as market mechanics`);
       assert.equal((await eligMod.checkLiveRoster(t)).blocked, true, `${t} is written SHADOW (empty live roster)`); assert.equal(eligMod.SIM_FORWARD_TEST.has(t), true, `${t} stays in the map, so its result stays hidden`);

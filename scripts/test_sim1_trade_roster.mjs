@@ -33,26 +33,27 @@ try {
   __setSim1StepdownForTest([]);
   __setLiveRosterForTest({ state: 'EMPTY', types: new Set(), runDate: '2026-11-30', ageDays: 0 });
 
-  await check('the roster: the strong open (both sides), the break and run (two ranges, both sides) and the Globex VWAP fade short, nothing else; each entry says why it trades and when it leaves, with no figure in it (hr-019)', () => {
+  await check('the roster: the strong open (both sides), the break and run (two ranges, both sides) and the grind-up trial seat, nothing else (the Globex VWAP fade short left on 2026-12-06: its read said BACK TO SHADOW); each entry says why it trades and when it leaves, with no figure in it (hr-019)', () => {
     assert.equal(SIM1_TRADE_ROSTER.enabled, true, 'on by default'); assert.equal(SIM1_TRADE_ROSTER.reason, 'GUARD_SIM1_ROSTER'); assert.ok(SIM1_TRADE_ROSTER.reason.startsWith('GUARD_'), 'a GUARD_ reason is never promotable and is excluded from the promotion query');
-    assert.deepEqual(ROSTER.slice().sort(), ['BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'GLOBEX_VWAP_FADE_SHORT', 'GRIND_UP_LONG', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']);   // BREAK_RUN_ joined 2026-12-05 (register row 328); GRIND_UP_LONG 2026-12-06 as a TRIAL (register row 336)
+    assert.deepEqual(ROSTER.slice().sort(), ['BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'GRIND_UP_LONG', 'STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT']);   // BREAK_RUN_ joined 2026-12-05 (register row 328); GRIND_UP_LONG 2026-12-06 as a TRIAL (register row 336)
     assert.deepEqual([...SIM1_TRADE_ROSTER.types].filter(([, m]) => m.trial === true).map(([t]) => t), ['GRIND_UP_LONG'], 'exactly one trial seat, and it is marked');   // a trial has not passed a test: the map must say so (roster design section 5)
     assert.match(SIM1_TRADE_ROSTER.types.get('GRIND_UP_LONG').why, /TRIAL/); assert.match(SIM1_TRADE_ROSTER.types.get('GRIND_UP_LONG').name, /trial/i);
     for (const [t, m] of SIM1_TRADE_ROSTER.types) { for (const k of ['name', 'since', 'why', 'leaves']) assert.ok(typeof m[k] === 'string' && m[k].length > 3, `${t}.${k}`); assert.ok(!/[+-]?\d+\.\d+|\d+%|\$\s?\d/.test(m.why), `${t}: no figure in the live map`); }
     for (const t of ROSTER) assert.ok(isSim1SwitchExempt(t), `${t} is switch-exempt, so it needs no promotion to trade`);
-    assert.ok(ROSTER.filter(isOpenHalfHourType).length === 2 && SIM_FORWARD_TEST.has('GLOBEX_VWAP_FADE_SHORT'));
+    assert.ok(ROSTER.filter(isOpenHalfHourType).length === 2 && !SIM_FORWARD_TEST.has('GLOBEX_VWAP_FADE_SHORT') && !SIM1_TRADE_ROSTER.types.has('GLOBEX_VWAP_FADE_SHORT'), 'the fade short left both maps on its read');
   });
 
   await check('predicate: every type off the roster, no roster type, no empty value; enabled:false turns it off', () => {
     for (const t of ROSTER) assert.equal(isSim1RosterLogOnly(t), false, t);
     for (const t of [...OFF_FORWARD, ...OFF_OTHER]) assert.equal(isSim1RosterLogOnly(t), true, t);
-    for (const t of SIM_FORWARD_TEST.keys()) assert.equal(isSim1RosterLogOnly(t), t !== 'GLOBEX_VWAP_FADE_SHORT', `forward-test type ${t}`);
+    for (const t of SIM_FORWARD_TEST.keys()) assert.equal(isSim1RosterLogOnly(t), true, `forward-test type ${t}`);
+    assert.equal(isSim1RosterLogOnly('GLOBEX_VWAP_FADE_SHORT'), true, 'off the roster since its read');
     for (const t of ['', null, undefined, 7]) assert.equal(isSim1RosterLogOnly(t), false, String(t));
     SIM1_TRADE_ROSTER.enabled = false; for (const t of OFF_OTHER) assert.equal(isSim1RosterLogOnly(t), false); SIM1_TRADE_ROSTER.enabled = true;
   });
 
   await check('row creation: an off-roster forward-test or market-mechanics type is no longer exempt from the empty live roster (written SHADOW); the roster type still is; the forward-test map is untouched (results stay hidden)', async () => {
-    assert.equal(isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), true); assert.equal((await checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, false);
+    assert.equal(isSimForwardTest('GLOBEX_VWAP_FADE_SHORT'), false); assert.equal((await checkLiveRoster('GLOBEX_VWAP_FADE_SHORT')).blocked, true, 'the fade short is written SHADOW since it left on its read (2026-12-06)');
     for (const t of OFF_FORWARD) { assert.equal(isSimForwardTest(t), false, t); assert.equal(isMarketMechanicsSimExempt(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); assert.ok(SIM_FORWARD_TEST.has(t), `${t} stays in the map`); }
     for (const t of ['OPEN_DRIVE_SHORT', 'OPENING_DRIVE_15MIN_SHORT', 'RTH_FLUSH_LONG', 'FAILED_AUCTION_LONG']) { assert.equal(isMarketMechanicsSimExempt(t), false, t); assert.equal((await checkLiveRoster(t)).blocked, true, t); }
     SIM1_TRADE_ROSTER.enabled = false;

@@ -34,7 +34,8 @@ import { etClock, isSimProfile } from './openHalfHourOrders.js';
 
 // enabled = the whole service (false: no rows at all). orders = the Sim1 trial's own switch (false + a flat restart: every row is the SHADOW row of before the trial).
 // maxAgeSec: an event older than this gets no row. orderMaxAgeSec: an event older than this gets its row and no order. barWaitSec: how long a missing bar is retried.
-export const GRIND_UP_SHADOW = { enabled: true, orders: true, pollMs: 2000, t1PlaceholderDist: 5000, tick: 0.25, catStopU: 4, maxAgeSec: 150, orderMaxAgeSec: 60, barWaitSec: 45, maxPriceGapU: 0.5, immediateSweep: true };
+// orders: false since 2026-12-06 evening (the user: 'Go', after the outside review J218 asked for the trial to log only): every event gets the SHADOW row of before the trial.
+export const GRIND_UP_SHADOW = { enabled: true, orders: false, pollMs: 2000, t1PlaceholderDist: 5000, tick: 0.25, catStopU: 4, maxAgeSec: 150, orderMaxAgeSec: 60, barWaitSec: 45, maxPriceGapU: 0.5, immediateSweep: true };
 export const GRIND_SETUP_TYPE = `${GRIND_UP_PREFIX}LONG`;
 export const GRIND_SUPPRESSION = 'GUARD_SHADOW_ONLY';
 export const T1_LABEL = 'NO_TARGET (hold to 15:55, catastrophic 4 U stop; grindUpShadow.js)';
