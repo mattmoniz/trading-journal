@@ -361,3 +361,110 @@ second method on raw bars: 0 mismatches (`managed_audit.json`). The first contra
 2025-05. The plan itself is a sound shape and can be put on any entry that is right more than about 52% of the time; this entry is not one.
 Pictures: the same four seed-drawn cases redrawn with the plan, `scratch/edge_plan/tpo_value_edge/examples_managed/` (3 of the 4 won; the
 sample rate is 48%); all four were sent.
+
+## 12. Row 366: wait for the second or third test, and read the volume (registered 2026-12-07 11:56 ET, before any outcome of these rules is read)
+
+The user, after rows 364 and 365 read the first test of a value edge as a coin flip: "maybe not putting the runner on with the initial order, maybe you
+add one as a runner if it comes back again? From what I'm seeing, I think you're getting good looks from these charts. It's just sometimes it comes back
+once, twice, three times, and if you're not getting in on the first time, but you're waiting for a second or the third time to support it and then if
+volume ... is disappearing on one side versus the other, or there's some elements there at the tick level that you can spot something that a human eye
+would be able to spot that would allow us to gain conviction and where to enter becomes more nuanced".
+
+Script `scripts/edge_plan/edge_retest.py`; pictures `scripts/edge_plan/edge_retest_examples.py` (after the look); claim `edge_retest_flow_20261207`.
+
+### 12.1 What is already known, said first
+
+- The FIRST test of these edges is a coin flip. Row 365: first target 48.4% against stop 50.7% on the 219 contested value-edge entries; 49.4% against
+  49.3% on all 1,031 five-session entries. Row 363: the overnight range, yesterday's value and the first-hour range, first failed test each, not shown.
+- Counting the rounds alone did not help where it was tried: at range breaks "reaching 2 / 3 / 4+ rounds does not help" (row 291, a powered null), and in
+  row 363's tight-stop shape the later trips were not consistently better than the first.
+- Volume alone at a failed push did not help: fading a failed push lost (row 286), a 30-second stalled push was not shown (row 288), and "who got nowhere"
+  matched the later break only 47-48% of the time. "Who moved it easily" matched 56.6% / 60.1% (row 291): a lead, never tested as an entry.
+- NEW here: a known edge x the number of the test x a tick reading compared with the PREVIOUS test of the same edge. Never tested together.
+
+### 12.2 Mechanism, written before the data
+
+Who is forced to act: at a known edge, sellers pushing under a floor (the attackers) meet buyers resting there (the defenders). A push that trades under
+the edge and closes back above it has failed once. Two stories, with opposite predictions:
+
+- **The user's (attackers run out).** If the sellers come back a second or third time with a smaller share of the aggressive volume, they are running out
+  of inventory or conviction; late sellers are trapped and must buy back; the defenders then move price away. Prediction: later tests whose attack share
+  dried up hold MORE often than a coin flip, and more often than later tests where it rose.
+- **The rival (the wall thins).** Every test eats resting buy orders; fewer are left each time; "the more a level is tested the weaker it gets".
+  Prediction: later tests hold LESS often.
+
+Either result teaches something, because the two stories disagree on the same number.
+
+### 12.3 Facts read before the rules were fixed (no trade outcome)
+
+- How far must price leave the edge for a return to count as a new test? At 0 / 0.03 / 0.05 of ADR20 the median time between "tests" of the value edge is
+  1 / 2-3 / 4-5 minutes (the same visit seen twice). At 0.10 it is 15-16 minutes: a return a person would call a new test. Fixed at 0.10.
+- The value edge alone gives 1,086 later tests on 521 days. Halved by a volume reading, the test could only confirm a hold rate from about 58 in 100.
+  Widened, before any outcome, to four known edges (the 5-session value range, yesterday's value area, the overnight range, the first-hour range):
+  11,816 tests, 5,224 later tests with a reading on 1,563 days (one entry bar and side counted once).
+- A visit lasts ONE minute at the median (poke and reclaim in the same bar). A reading over the visit alone is one minute's flow. The reading window was
+  widened to the five minutes into the test plus the visit: median 6 minutes, 9,792 contracts (10th percentile 3,655).
+- The attackers' share is 0.515 at the median, and on 44% of later tests it moved by under 0.02 from the previous test. "Smaller than last time" would
+  call a coin-noise move a signal on almost half the tests. DRIED UP was therefore fixed as a CLEAR drop: the bottom third of the changes, judged against
+  earlier dates only (no fixed cutoff, no lookahead).
+- Tick files: aligned with the minute bars on 99.82% of tests (the ticks of the poke minute span the bar's own range); the two clocks agree on 100%.
+
+### 12.4 Exact rules
+
+1. **Edges**, each known before it is used: V5 the highest value-area high and lowest value-area low of the prior 5 sessions (row 364); S2 yesterday's
+   value area; S1 the overnight range (18:00-09:29; tests 09:30-09:59); S3 the first-hour range (tests from 10:30). Tests may start until 15:00.
+2. **A test** of a floor (a ceiling is the mirror): a bar trades under the edge when the bar before closed inside the range, and a bar closes back above
+   the edge within 30 minutes.
+3. **Numbering**: tests of one edge are numbered through the day. A new test needs price to have moved at least 0.10 of ADR20 away from the edge since
+   the previous visit ended; otherwise it is the same visit. The sequence ends at a poke that is not reclaimed within 30 minutes (the edge gave way).
+4. **Entry**: the open of the bar after the reclaim, by 15:30, with the defenders (long at a floor, short at a ceiling). One contract.
+5. **The tick reading**: over the approach and the visit (from 5 minutes before the poke bar, not earlier than the previous test's entry, up to this
+   entry): attackers' aggressive contracts / all aggressive contracts (sells at a floor, buys at a ceiling). Its change from the previous test of the same
+   edge is ranked against the changes on earlier dates (at least 200 of them): bottom third = DRIED UP, top third = CLEAR RISE.
+6. **Outcome**: from the entry, which comes first: 0.15 of ADR20 with the defenders (the edge held) or 0.15 against (it broke; a bar touching both
+   counts as broke; a bar opening through fills at its open); neither by 15:59 = out at that bar's open. Costs 1.5 points a contract.
+7. **Baseline**: the same entry taken the other way. The same entry bar and side reached through two kinds of edge counts once (V5, S2, S1, S3 order).
+8. NQ cash sessions 2016-09-09 to 2025-05-16. Nothing after 2025-05-16 and nothing before 2016-09-09 is read. Ticks are read only up to each entry.
+
+### 12.5 What is counted
+
+Family `tpo_value_edge_20261207`: its counted tests 4 and 5, so both p values are multiplied by 5 against 0.10.
+
+- **T1 (the user's rule):** later tests (2nd on) whose attack share dried up. SHOWN: average after costs above zero, family p at most 0.10, above the
+  same entries taken the other way (gap p at most 0.10), both halves above zero (split 2021-01-01). LEAN: the same with the raw p. Otherwise NOT SHOWN.
+- **T2 (does the tick reading sort):** dried-up later tests minus clear-rise later tests, before costs. SHOWN: gap above zero, family p at most 0.10.
+  LEAN: raw p. Otherwise NOT SHOWN.
+
+Described, fixed now (30 groups, each: count, how often it held / broke, dollars a trade, a winner, a loser, the other way): tests 1, 2, 3, 4+; all
+later tests; the three thirds; share smaller than last time or not (any size); defenders or attackers the aggressors (later, and first tests); the
+visit-only share smaller or not; attack volume a minute fell or not; T1 by side, by kind of edge, by era; the third test or later with a dried-up share.
+
+### 12.6 Power and odds, before any outcome
+
+- T1: 1,593 tests on 981 days. It finds a hold rate from about 54.6 in 100 (about 22 dollars a trade on one micro today).
+  In the house unit that is a smallest findable move of 0.0139 of ADR20 (outcome spread 0.15 by construction, days as the unit): inside the 0.015
+  bar, so a NOT SHOWN here counts as a powered null (the first for this idea).
+- T2 finds a gap in the hold rate from about 6.6 points.
+- What the plan needs: row 365's stop, first target and runner pay from a hold rate of about 52 in 100. An entry right 52 or 53 times in 100 would be
+  real money and this test would NOT see it.
+- Odds, shaded for how often leads have failed on fresh data here: T1 SHOWN about 1 in 12; LEAN about 1 in 8; T2 sorts about 1 in 8; a described lead
+  worth a forward log (most likely the easy-mover reading or the third test) about 1 in 4; most likely, about 2 in 3: hold rates between 47 and 53 on
+  both, not shown.
+
+### 12.7 Next steps, fixed now
+
+- **T1 SHOWN or LEAN:** not a trade yet. One check on data it was not found on: a live flag that logs every later test with its reading (log only),
+  judged forward; in parallel the user's stop / first target / runner plan is put on these entries on paper. Sim1 only after the forward check.
+- **T2 SHOWN or LEAN, T1 not:** the reading sorts but the entry does not pay on its own: keep the reading as the filter of the live watch flag.
+- **Both NOT SHOWN:** parked. Autopsy = which story the numbers favoured (the hold rate by test number and by third). Not to be re-cut on these years:
+  another separation, reading window, distance, third or list of edges. The live watch flag can still be built for learning if the user wants it.
+- Retire rule (co-025): never on this test alone.
+
+### 12.8 Checks before the look (no market outcome read)
+
+- Self-test: 50 cases pass (the test sequence, both sides, by two methods; the tick sums by two methods; the clock; the causal thirds; the exit rule
+  against the house walker on mirrored prices).
+- Every edge-day's test sequence rebuilt by a second method on real prices with the two sides written out: 17,186 edge-days, 0 mismatches. Every tick
+  sum rebuilt by a second method: 0 mismatches.
+- No-skill check on exact random walks (the minute highs and lows are true extremes of a finer walk): 24 walks, 28,653 tests: test 1 +0.009 of the distance (standard error over walks 0.008), test 2 -0.003 (0.011), test 3 and later +0.018 (0.017); held 49.8% to 50.7% in every group; later tests by kind of edge all within 1.6 standard errors of zero. So a later test existing does not by itself tilt the result. 57,306 results rebuilt by the second method, 0 mismatches. (Run before the clear-drop rule was fixed; 16 further walks with the final labels are added below before the look.)
+- Dry run of the whole path on made-up walks with made-up flow: runs to the end, every group near zero, both tests NOT SHOWN.
