@@ -107,3 +107,63 @@ data. Gemini's own confidence for this situation: medium, the highest of its eig
 - Dry run of the whole path on made-up bars, made-up grind confirmations and a made-up VIX future: executes end to end.
 - Events are built outcome-blind; outcomes are scored only after the look is logged; the run refuses if any counted arm has under 20
   events or a result file exists.
+
+## 9. Amendment A1 (2026-12-07 09:18 ET, before the look; no outcome of this rule has been read)
+
+Two reasons. The user, 2026-12-07: **"It might be helpful in adding a runner if the system has the ability to determine that an
+extension is likely."** And the outside review (Gemini Hydrogen High, J224, `scratch/hydrogen_queue_reports/J224.md`): SAFE TO SPEND,
+no data-guard or lookahead fault, with the findings listed below.
+
+**What does NOT change:** the situation, its windows, the arms, the trade, T1 and T2 and their pass rules. The event set is the same
+before and after (346 grind flush-and-reclaims; 192 refused, 154 joined; the same count in every year).
+
+### 9.1 Fixes taken from the review
+
+| Review finding | What was done |
+|---|---|
+| No marker that a look was started (a kill mid-run would allow a second look) | `look.txt` is written right after the look is logged; `run` refuses if it exists. |
+| The value sign compared a profile with itself for a flush just after 10:00, forcing "not up" | No reading unless at least 30 minutes separate the two profiles (so a flush before 10:30 has no value reading). Counts now: **241 up, 79 not, 26 no reading** (were 255 / 91). T2 uses the events that have a reading; it finds a gap of about 0.39 of the risk (unchanged in practice). |
+| The rule is "unfairly hard": no check that the dip held the grind's last higher low; no check of heavy selling then buyers; a one-tick stop; ES's hour low, not its swing low; a 30-minute reclaim admits slow chops | Taken as DESCRIBED splits, not as changes to the counted rule (a reviewer's diagnosis does not oblige its remedy, hr-035; changing the counted rule after its power was read would be a second design). Two splits added, counted 0: **the dip's low held above the last confirmed higher low** (136 held, 210 broke it) and **sellers heavier during the dip, buyers heavier on the reclaim minute**, from the one-minute at-bid and at-ask volume (277 yes, 69 no: it is nearly always true, so it can sort little). The stop, ES's window and the reclaim window stay as frozen. |
+| The script prints "PASSES THE RAW SCREEN" where this page says "PASSES" | Same thing; the page's word is the verdict. |
+| Self-test blind spots (scoring, runner, boundaries) | Self-test grown from 16 to 25 cases (below). |
+
+### 9.2 The runner (the user's addition). Described, counted 0
+
+On one contract a runner cannot be "leave part on". It is one of two things, both tradeable, both only for a trade that reaches its target:
+
+- **Stay in (room runner):** the target order is not used. When the target price trades, the stop moves up to entry + 1 x the risk,
+  and the trade is held to the open of the 15:59 bar. It can give back half of the banked gain.
+- **Take the target, buy back on strength:** the target is taken. If that minute then closes above the target, the trade is bought
+  back at the next minute's open (by 15:30) with its stop at the target, held to the 15:59 open. It pays a second round trip (charged).
+  It risks the distance from the buy-back price down to the target.
+
+A correction, made before any real number: my first draft of the second version kept the target when the minute closed under it and
+stayed in when it closed above. That choice is made after the fact and cannot be traded on one contract. It was replaced by the
+buy-back above (it had only been run on made-up bars).
+
+**"Is an extension likely"**, read at the moment the target is reached, from bars closed before it:
+value still migrating up (the same rule as the value sign); the grind state still on; the target reached before noon.
+
+**Reported for three groups:** the situation's trades (192); all grind flush-and-reclaims (346); every flush-and-reclaim, grind or not
+(2,026). With no skill a third of trades reach the target: about 64, 115 and 675 trades.
+
+**Power, said now.** On made-up random walks one target trade's runner result swings by about 3.4 times the risk. So the runner must add
+this much per target trade to be seen 80% of the time: **about 0.9 of the risk in the situation alone, 0.67 in all grind events,
+0.28 across every flush-and-reclaim.** A "sign" must separate its two groups by about 0.56 of the risk in the widest group. In the
+situation alone the runner can only be described.
+
+**How it will be read.** There are about 15 described runner numbers, so one or two will show p under 0.10 by chance. Only the same
+direction in all three groups counts as a lead, and a lead gets its own check on data it was not found on before anything is built.
+**Odds, said now:** the room runner clearly better than taking the target, about 1 in 8 (on this project's record exits have not been
+the edge, and for grind-ups no exit rule beat holding to the close); a sign that sorts it, about 1 in 10.
+
+### 9.3 Checks after the amendment (each a separate passing command, before the look)
+
+- Self-test 25 of 25: the earlier 16, plus both runner versions on five hand-made paths (price holds, runs on, falls back through
+  the target, falls to +1 x risk, the target minute closes back under the target), a trade that never reaches its target, the
+  extension signs reading only closed bars, no value reading before 10:30, and the last higher low carried into the event.
+- Dry run of the whole path on made-up bars: executes end to end.
+- No-skill check of the runners on 24 made-up random-walk series with true bar extremes (6,290 trades, 2,135 reached the target):
+  room runner -0.018 of the risk a target trade (standard error 0.073); the buy-back -0.007 before its cost (0.025), -0.019 after.
+  Neither has a built-in lean.
+- Power re-run (entries, stops and signs only): counts above.
