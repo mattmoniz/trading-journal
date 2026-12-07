@@ -27,3 +27,18 @@ Sim1 switch gate and the unified paper account use (one implementation, hr-022).
 starve slow units (the tell benched 369/398 days). The 2026-11-25 calls stay as written under W5/C5/U7 (2 sessions); the 11-27
 W5 rows written 11-25 evening were replaced before that session opened (backup in the session scratchpad). Reads count S2 sessions
 from 2026-11-27.
+
+## Amendment 4 (2026-12-06 22:48 ET, Claude, after the user's "edges come and go" and "has the switch ever helped?"): ONE unit named in advance for the read
+
+The read above is per unit, and with about 50 units a few will pass by chance. So one unit is named now as the PRIMARY call, before the
+journal's forward outcomes are opened: **`LEVEL|VALUE_FADE|RTH`** (file `decisions.jsonl`, the frozen day rule W5 / C5 / U7, unchanged), the cash-hours
+value-area fades. Reason: it is the one family where the look back found real help from switching (register row 176, look 543: always on
+-11,336 dollars, +13,483 with the slow bench / return rule, on 10% of the time, both halves, 96th percentile against a random switch;
+day-to-day results streaky, lag-1 0.25). The same success bar applies, to this one unit, at the 30-session read and again at 60: switched
+beats always-on AND the random arm's 90th percentile, in both halves. Its direction split (`decisions_by_direction.jsonl`) and every other
+unit are shown beside it as before and count as "one of many".
+Limits, stated now: (1) the forward rule is the day switch, not the slow rule the look-back result was found with, so a pass says the
+family is switchable by the frozen day rule and a fail does not cleanly refute the slow rule; (2) I have not opened the journal's outcomes,
+but routine Sim1 and dashboard figures for level fades since 2026-11-25 were visible in earlier sessions, so the naming rests on row 176
+alone and is not provably blind; (3) since 2026-12-05 these fades only log on Sim1 (the fade log-only gate), so the read is on paper
+fills. Nothing is wired live by this; a pass still needs the user's go.
