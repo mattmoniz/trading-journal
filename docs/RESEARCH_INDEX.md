@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-411 documents · 956 looks since 2026-10-25 · 1836 claims since 2026-10-25
+412 documents · 956 looks since 2026-10-25 · 1837 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2170,6 +2170,11 @@ Grind-up on Sim1 as a trial (design, written before the build)
 ## LEVEL_TARGET_PREREG_20261206
 The target pushed out to the nearest recognized level, on the two proven trades: plan written before any result (register row 353)
 - Looks (1): #1000 level_target_20261206 (EXPLORE, 2 tests, 2026-12-06)
+- Claims: none recorded against this doc
+
+## OTHER_MARKETS_RAW_MOVE_PREREG_20261206
+Other markets, raw move first: the two Sim1 mechanisms on the Russell and the 10-year note (register row 359)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## RANGEBOUND_FADE_PREREG_20261206
