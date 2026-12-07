@@ -306,3 +306,58 @@ pass. What the run gives for certain is the shape of the results.
 6. The second method is independent on mirroring and on the two phases; it shares the same-bar rule and the bar-count stall by design, and
    compares the total only (the labels come from the same walk as the total).
 7. No crash path found after the look is logged.
+
+### 11.10 RESULT (look 1024, run once 2026-12-07 11:11 ET; written 11:12 after the audit)
+
+**NOT SHOWN.** The user's plan on the 219 contested trades, two contracts, stop 0.15 of ADR20 ($273 a contract at today's range):
+
+| | |
+|---|---|
+| Average after costs, all trades, winners and losers together | **-$29.34 a two-contract trade** (-$14.67 a contract; -0.0161 of ADR20) |
+| 90% band / p / Holm | -$93 to +$32 / 0.79 / 1.0 |
+| Winners / a winner / a loser | 49.3% / +$508 / -$552 |
+| Halves of the years | +0.0222 / -0.0540 of ADR20 (+$40 / -$98) |
+| Periods (2016-19 / 2020-22 / 2023-25) | +$89 (88) / -$155 (74) / -$49 (57) |
+| Without its best ten | -$82 |
+| The same plan taken the other way (placebo) | -$5.65; plan minus placebo -$23.68 (p 0.62) |
+| Realized finds-from | $80 a two-contract trade (0.044 of ADR20): not a powered null |
+
+**The shape (two contracts, today's range, before the $6 of costs):**
+
+| What happened | How often | Money |
+|---|---|---|
+| Full stop, both contracts | 50.7% | -$546 |
+| First target, runner about flat (under half a stop-distance) | 19.2% | +$334 |
+| First target, runner paid (up to 2 stop-distances) | 23.3% | +$546 |
+| First target, runner ran (2 stop-distances or more) | 5.9% (13 trades) | +$1,037 |
+| No target by the close | 0.9% | +$112 |
+
+- The first target was reached on 48.4% of the trades and the stop on 50.7%: a coin flip, as the no-stop check said.
+- When the target was reached the runner made +$249 on average (0.91 stop-distances; median 0.67, 90th percentile 2.23, best 3.96). A market with
+  no memory gives 1.0. So there was no extra follow-through after the first stop-distance.
+- Runner exits: gave back one stop-distance 89.6%, stalled 30 minutes 7.5%, the close 1.9%, exactly breakeven 0.9%. Median time in the trade:
+  19 minutes. A trail of one stop-distance is about four minutes of ordinary range, so few runners survive long enough to run.
+- **What the plan needs:** it pays about +$522 when the target is reached and costs $546 when it is not, so it needs the target reached about
+  52% of the time. These entries gave 48%.
+
+Described, counted 0 (41 numbers; none is a finding):
+- Controls on the same 219, same stop: both contracts out at the target -$17.78; both held to the close with the stop -$59.07.
+  Runner variants: giveback only -$27.88, stall only -$41.45, breakeven only (held to the close) -$25.25.
+- Stop 0.30 of ADR20 ($546 a contract): -$101.44 (target 39.3%, stop 45.7%). A flat 25 points: -$48.19 (flagged: under one minute's bar in the
+  latest years, section 11.9 point 2).
+- Other arms at 0.15: fresh -$38.33 (236), yesterday -$18.93 (576), 10-session contested -$60.85 (147).
+- All 1,031 trades of the 5-session view at 0.15: -$25.58 (90% -$54 to +$2; target 49.4%, stop 49.3%); both out at the target -$5.64.
+  At 0.30: -$75.26. Flat 25 points: -$78.19.
+
+**Autopsy.** (1) The entry carries no direction, and no stop, target or runner can add it: the first target was a coin flip. (2) The runner's
+premise (once it has gone one stop-distance it tends to keep going) did not hold: 0.91 against the 1.0 of a market with no memory. (3) The
+picture of 2022-06-29 shows the cost of a close trail: the runner was out at +1.5 points minutes before a 150-point run; but the wider stop
+and trail (0.30) did worse on average, not better.
+
+**Audits.** Every one of the 16,146 results (the plan, the placebo and the runner variants on all 1,794 trades and three sizes) rebuilt by the
+second method on raw bars: 0 mismatches (`managed_audit.json`). The first contract's result equals the plain target trade on every row (asserted).
+
+**Next steps (as fixed in 11.7).** PARKED. No other stop size, target multiple, stall window or giveback distance for this entry on 2016-09 to
+2025-05. The plan itself is a sound shape and can be put on any entry that is right more than about 52% of the time; this entry is not one.
+Pictures: the same four seed-drawn cases redrawn with the plan, `scratch/edge_plan/tpo_value_edge/examples_managed/` (3 of the 4 won; the
+sample rate is 48%); all four were sent.

@@ -173,6 +173,33 @@ Sources: Sierra Chart's "TPO Profile Chart" page (how the chart is built) and th
   - Pictures (drawn by a fixed seed in true proportion, 1 target and 3 stops): `scratch/edge_plan/tpo_value_edge/examples/`.
     Plan and full result: `docs/TPO_VALUE_EDGE_PREREG_20261207.md`.
 
+## Managing a trade: stop, first target, runner (the user's plan, tested 2026-12-07, row 365)
+
+The user's plan: a wider stop ("25 points or some ATR basis"), two contracts, the first off at a target, the second moved to breakeven and
+held as a runner until price stalls or gives back a lot. Tested on the 219 TPO value-edge trades above (NQ, 2016-09 to 2025-05). **Not shown:
+-$29 a two-contract trade after costs.** What it teaches:
+
+- **Size the stop to the day, not in points.** 25 points was 15% of a day's range on the typical day in this history and is under 3% of
+  today's range (about 910 points): less than one average minute's bar. A stop inside one minute's range is hit at random. The test used 15%
+  of the 20-day average daily range, about 137 points today ($273 a contract, $546 for two).
+- **The shape the plan gives** (two contracts, today's range):
+
+  | What happened | How often | Money |
+  |---|---|---|
+  | Full stop | 51% | -$546 |
+  | Target, runner about flat | 19% | +$334 |
+  | Target, runner paid | 23% | +$546 |
+  | Target, runner ran | 6% | +$1,037 |
+
+  This is the "base hit and an occasional home run" shape. It is what the plan gives on a coin flip too.
+- **What the plan needs from the entry:** it makes about $522 when the first target is reached and loses $546 when it is not, so the entry
+  must be right about 52% of the time. These entries were right 48%. **Management shapes the results; only the entry can make them positive.**
+- **The runner:** once the first target was reached, the runner made 0.91 stop-distances on average, where a market with no memory gives 1.0.
+  Nine runners in ten left by giving back one stop-distance, and the typical trade was over in 19 minutes: a trail one stop-distance wide is
+  about four minutes of ordinary range. A wider stop and trail (30% of the day's range) did worse, not better.
+- Pictures: the same four cases redrawn with the plan, `scratch/edge_plan/tpo_value_edge/examples_managed/` (on 2022-06-29 the runner was
+  out near breakeven minutes before a 150-point run). Full result: `docs/TPO_VALUE_EDGE_PREREG_20261207.md` section 11.
+
 ## Gemini's ranking, and the three it would teach first
 
 1, 3 and 4: they hang on fixed chart landmarks (overnight range, first-hour range, VWAP), need no data we lack, and the "refusal" by
