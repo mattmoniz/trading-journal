@@ -42,22 +42,30 @@ def look(name, tests, window, label, notes):
     print('look', open(mk).read().strip(), flush=True); return open(mk).read().strip()
 
 
-def load(root, stage):
+def from_bars(B):
     """stacked_score.load with the period as an argument (that script is pinned by the paper log's rule hash, so it is not edited), plus row 325's trades from the same bars."""
-    B = V.frame(root, stage); T = SS.BN.days_table(B); days = pd.DatetimeIndex(np.sort(B.trade_date.unique())); D = SS.dense(B, days); D['days'] = days
+    T = SS.BN.days_table(B); days = pd.DatetimeIndex(np.sort(B.trade_date.unique())); D = SS.dense(B, days); D['days'] = days
     D['adr'] = SS.Q.adr20(B).reindex(days).to_numpy(float); D['thin'] = B.groupby('trade_date', sort=True).thin.first().to_numpy(bool)
     j = days.get_indexer(pd.DatetimeIndex(T.trade_date)); D['rank'] = np.full(len(days), np.nan); D['rank'][j] = T['rank'].to_numpy(float); D['elig'] = np.zeros(len(days), bool); D['elig'][j] = True
     assert np.allclose(D['adr'][j], T.adr.to_numpy(float)), 'ADR20 differs from the session table'
     _, Z, _, _, _ = OYC.book(B); del B; return SS.finish(D), Z
 
 
-def tables(stage):
-    DN, ZN = load('NQ', stage); DE, ZE = load('ES', stage); SS.link(DN, DE); SS.link(DE, DN); out = {}; jp = COLS.index('p_pd')
+def load(root, stage):
+    return from_bars(V.frame(root, stage))
+
+
+def tables_from(DN, ZN, DE, ZE):
+    SS.link(DN, DE); SS.link(DE, DN); out = {}; jp = COLS.index('p_pd')
     for root, D, Z in (('NQ', DN, ZN), ('ES', DE, ZE)):
         Tr, X, y = SS.t2_table(D, Z); r5 = B2.new_inputs(D, Tr).run5.to_numpy(float)
         out[root] = pd.DataFrame(dict(root=root, trade_date=pd.to_datetime(Tr.trade_date.to_numpy()), ns=Tr.ns.to_numpy(), m=Tr.m.to_numpy(int), side=Tr.side.to_numpy(float), cell=Tr.cell.to_numpy(), y=y,
                                       p_pd=X[:, jp], taken=SP.taken(X), fc=SP.forecast(X), run5=r5))
     return out
+
+
+def tables(stage):
+    DN, ZN = load('NQ', stage); DE, ZE = load('ES', stage); return tables_from(DN, ZN, DE, ZE)
 
 
 def gap(y, a, days):
@@ -75,16 +83,21 @@ def extra(r, y, a, d, side, half):
     r['years_ahead'] = [sum(1 for v in r['by_year'].values() if v[0] > v[1]), len(r['by_year'])]; return r
 
 
+def speed(T, half):
+    """Row 332's speed test: rule-true NQ + ES trades, fast against slow into the break, each market-and-side's mean taken out."""
+    P = pd.concat([T[r] for r in ROOTS], ignore_index=True); R = P[np.isfinite(P.p_pd) & (P.p_pd > 0)].reset_index(drop=True); fast = R.run5.to_numpy() > CUT; key = R.root + np.where(R.side > 0, 'L', 'S')
+    adj = R.y - R.groupby(key).y.transform('mean'); r = gap(adj, fast, R.trade_date); r.update(raw=[SS.usd(R.y.to_numpy()[fast]), SS.usd(R.y.to_numpy()[~fast])], share_fast=float(fast.mean()))
+    r['by_market'] = {k: [plain(adj[(R.root == k).to_numpy()], fast[(R.root == k).to_numpy()]), int((R.root == k).sum())] for k in ROOTS}
+    r['by_side_gap'] = {k: plain(adj[(R.side == v).to_numpy()], fast[(R.side == v).to_numpy()]) for k, v in (('long', 1.0), ('short', -1.0))}; return extra(r, adj, fast, R.trade_date, R.side, half)
+
+
 def stats(T, stage):
     a0, b0 = (pd.Timestamp(x) for x in V.WINDOWS[stage]); half = V.HALVES_AT.get(stage) if isinstance(V.HALVES_AT, dict) and V.HALVES_AT.get(stage) else str((a0 + (b0 - a0) / 2).date()); res = dict(stage=stage, half=half, rule={}, picker={})
     for root in ROOTS:
         F = T[root]; ok = np.isfinite(F.p_pd.to_numpy()); G = F[ok]; a = G.p_pd.to_numpy() > 0; r = extra(gap(G.y, a, G.trade_date), G.y, a, G.trade_date, G.side, half)
         band = np.digitize(G.p_pd.to_numpy(), [-0.5, 0.0, 0.5]); r['bands'] = {nm: [int((band == k).sum()), SS.usd(G.y.to_numpy()[band == k])] for k, nm in enumerate(('beyond the far side', 'far half', 'near half', 'beyond the near side'))}; res['rule'][root] = r
         res['picker'][root] = extra(gap(F.y, F.taken, F.trade_date), F.y, F.taken, F.trade_date, F.side, half)
-    P = pd.concat([T[r] for r in ROOTS], ignore_index=True); R = P[np.isfinite(P.p_pd) & (P.p_pd > 0)].reset_index(drop=True); fast = R.run5.to_numpy() > CUT; key = R.root + np.where(R.side > 0, 'L', 'S')
-    adj = R.y - R.groupby(key).y.transform('mean'); r = gap(adj, fast, R.trade_date); r.update(raw=[SS.usd(R.y.to_numpy()[fast]), SS.usd(R.y.to_numpy()[~fast])], share_fast=float(fast.mean()))
-    r['by_market'] = {k: [plain(adj[(R.root == k).to_numpy()], fast[(R.root == k).to_numpy()]), int((R.root == k).sum())] for k in ROOTS}
-    r['by_side_gap'] = {k: plain(adj[(R.side == v).to_numpy()], fast[(R.side == v).to_numpy()]) for k, v in (('long', 1.0), ('short', -1.0))}; res['speed'] = extra(r, adj, fast, R.trade_date, R.side, half)
+    res['speed'] = speed(T, half)
     N = T['NQ']; nr = np.isfinite(N.p_pd.to_numpy()) & (N.p_pd.to_numpy() > 0); nf = N.run5.to_numpy() > CUT; yy = N.y.to_numpy()
     res['nq_table'] = {'rule-true, fast': [int((nr & nf).sum()), SS.usd(yy[nr & nf])], 'rule-true, slow': [int((nr & ~nf).sum()), SS.usd(yy[nr & ~nf])], 'rule-false': [int((~nr).sum()), SS.usd(yy[~nr])], 'all': [int(len(yy)), SS.usd(yy)]}
     ps = {'rule': res['rule']['NQ']['p_one'], 'picker': res['picker']['NQ']['p_one'], 'speed': res['speed']['p_one']}; order = sorted(ps, key=ps.get); alive = True; res['holm'] = {}

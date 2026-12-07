@@ -99,7 +99,22 @@ T2 has less power still (expected standard error near 30 dollars against a gap o
 
 ## 8. Amendment log
 
-(empty at registration)
+- 2026-12-06 21:39, before the look. Self-test 14 of 14 on made-up numbers (the four verdict lines, the as-traded cost ladder,
+  the 09:35 split, the two parts, the worst stretch, the window filter, three hand walks of a trade, the odds arithmetic, the
+  refusal to load bars after 2025-05-16 outside the spend). One fix of mine before any real number: the plain re-walk would
+  have run past the end of the file on a trade held to the close of the file's last session; now bounded. Dry run on old data
+  of the same length (look 1012, tests 0; 2023-10-25..2025-05-16, 408 weekdays against 405 in the held-back window): the
+  spend's code path gives the saved book on 740 of 740 NQ trades, the plain re-walk equals the house walk on 100% of them, the
+  speed tables equal row 331's on 740 NQ and 746 ES trades, and the 09:35 split gives the known 749 of 2,031 on the saved
+  book. `break_rule_older_years.py` was split into reusable functions for this (no logic change): the split-out speed function
+  returns the saved 2016-2025 figures to the last digit (+25.01, p 0.0287). **Power from the dry run:** expected standard error
+  19.3 dollars a trade, so the look finds 48 dollars a trade 4 times in 5; CLEARLY NEGATIVE needs an average under -32 a
+  trade. Odds of HELD UP / NOT TOLD APART / WEAKER / CLEARLY NEGATIVE: at history's +24.66: 36 / 59 / 5 / 0%; at the 2023-25
+  size: 22 / 67 / 10 / 1%; with no edge: 5 / 59 / 31 / 5%; a 20-dollar loser: 0 / 25 / 48 / 27%. Speed gap: expected standard
+  error 29.2, a 22% chance to pass if the true gap is 25. Section 6 stands. **For reading the result:** dollars "at today's
+  range" are about three times the dollars as traded on old data (in the dry-run window ADR20 was 294 points against 910.4
+  now: +29.19 at today's range was +8.70 as traded with a 1-point cost and +2.70 with a 4-point cost); the result shows both.
+  In the dry run's printout the two parts carry the held-back labels; there they are only its first and second part.
 
 ## 9. Result
 
