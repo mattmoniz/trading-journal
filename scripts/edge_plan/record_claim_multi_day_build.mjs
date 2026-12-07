@@ -1,0 +1,6 @@
+// Claim at registration (co-023), 2026-12-07: register row 372 (plan docs/MULTI_DAY_BUILD_PREREG_20261207.md). Describe only; not run.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'not_checked', status: 'PROVISIONAL', sourceDate: '2026-12-07', slug: 'multi_day_build_20261207', sourceFile: 'scripts/edge_plan/multi_day_build.py',
+  claimText: 'REGISTERED 2026-12-07 14:56, NOT RUN (register row 372; describe only, 0 counted tests; family tpo_value_edge_20261207; NQ cash sessions 2016-09-09..2025-05-16). The user\'s multi-day read ("follow the ending point of control. the congestion points that we can fade off possibly. and the inevitable break one way or the other"). BUILD = the three prior days\' ending points of control bunched (lowest causal third of their spread against ADR20); the box = those days\' range. Measured against middle and MOVING days: what the day does with the box, the wait until a cash close outside the frozen box, what follows that close, whether the point of control keeps moving the way it moved, the fade of a tested box edge, the same-day break.',
+  unblockCondition: 'The describe-only run. Anything large and steady becomes one registered test on days it was not found on, power and odds to the user first.' });
+console.log('claim recorded'); process.exit(0);
