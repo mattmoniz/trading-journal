@@ -281,6 +281,24 @@ coin before the fact.
 **How a veteran would say it:** do not lean against the side that left a single print; if you must fade, fade toward it, early, and only the first
 test; the third test of the far side is a warning.
 
+## A multi-day build: bunched ending points of control, then the break (the user's read, described 2026-12-07, row 372)
+
+**What it is.** The last three days' ending points of control sit close together (within about 0.4 of a day's range): the market keeps coming back
+to the same price. The box is those three days' high and low. On NQ about 80 such days a year.
+
+| | A build | Any other three days |
+|---|---|---|
+| Closes outside the box within 5 days | 94 in 100 | 85 to 89 in 100 |
+| After that close: back inside within 3 days | 44 in 100 | 45 in 100 |
+| The day after goes with the break | 51 in 100 | 51 in 100 |
+| Fade of a tested box edge holds | 48 in 100 | 46 to 51 in 100 |
+| The point of control repeats yesterday's move (all days) | 53 in 100 | |
+
+**What to take from it.** The break is close to certain, and soon, but mostly because a tight box is easy to leave. The first close outside it is
+not a signal: it fails nearly as often as it follows through, exactly like a break of any three-day range. The side is not called by where the
+points of control sat. A build day itself is a little quieter than usual. Seeing the build is seeing where the market is balanced; it does not say
+when or which way to act.
+
 ## Gemini's ranking, and the three it would teach first
 
 1, 3 and 4: they hang on fixed chart landmarks (overnight range, first-hour range, VWAP), need no data we lack, and the "refusal" by

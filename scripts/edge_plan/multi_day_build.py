@@ -61,9 +61,9 @@ def _m(x, usd=False):
     x = np.asarray(x, float); x = x[np.isfinite(x)]
     if len(x) < 20:
         return dict(n=int(len(x)), note='too few')
-    d = dict(n=int(len(x)), mean_adr=round(float(x.mean()), 4), went_with=round(float((x > 0).mean()), 3))
+    d = dict(n=int(len(x)), mean_adr=round(float(x.mean()), 4), went_with=round(float((x > 0).mean()), 3)); se = float(x.std(ddof=1) / np.sqrt(len(x))); d['se_adr'] = round(se, 4)
     if usd:
-        d['usd_after_costs'] = round(float(ER.usd(x.mean() - FB.COST_NOW)), 2)
+        d['usd_after_costs'] = round(float(ER.usd(x.mean() - FB.COST_NOW)), 2); d['usd_90'] = [round(float(ER.usd(x.mean() + z * 1.645 * se - FB.COST_NOW))) for z in (-1, 1)]
     return d
 
 
@@ -111,7 +111,7 @@ def describe(Z, D):
                     brks.append((zo[a + x[0]] - zo[a + f]) * s / adr[i])
         F = pd.DataFrame(fades, columns=['num', 'r', 'why'])
         Fd = dict(tests=len(F), held=round(float((F.why == 'target').mean()), 3), broke=round(float((F.why == 'stop').mean()), 3), usd_after_costs=round(float(ER.usd(F.r.mean() - FB.COST_NOW)), 2),
-                  the_other_way_usd=round(float(ER.usd(-F.r.mean() - FB.COST_NOW)), 2), first_test=_m(F.r[F.num == 1], usd=True), later_tests=_m(F.r[F.num >= 2], usd=True)) if len(F) >= 20 else dict(tests=len(F), note='too few')
+                  the_other_way_usd=round(float(ER.usd(-F.r.mean() - FB.COST_NOW)), 2), all_tests=_m(F.r, usd=True), first_test=_m(F.r[F.num == 1], usd=True), later_tests=_m(F.r[F.num >= 2], usd=True)) if len(F) >= 20 else dict(tests=len(F), note='too few')
         res[name] = dict(the_day=A, the_break_of_a_frozen_box=Bd, fade_of_a_tested_box_edge_on_days_opening_inside=Fd, same_day_break_first_close_outside_by_1530_held_to_the_close=_m(brks, usd=True))
     step, same1, same2, ok1, ok2 = keeps_moving(poc); oc = (C - O) / adr; prev = np.r_[np.nan, step[:-1]]; prev2 = np.r_[np.nan, np.nan, step[:-2]]; two = (prev == prev2) & (prev != 0) & np.isfinite(prev)
     res['the point of control from day to day'] = dict(repeats_the_step_before=dict(n=int(len(same1)), share=round(float(same1.mean()), 3)), repeats_after_two_equal_steps=dict(n=int(len(same2)), share=round(float(same2.mean()), 3)),
@@ -135,6 +135,19 @@ def run():
     assert look is not None, 'the look was not logged: nothing is read'; open(lk, 'w').write(str(look)); print('look', look, flush=True)
     res, Bk, st = describe(Z, D); Bk['date'] = D.trade_date.to_numpy()[Bk.i.to_numpy()]; Bk.to_parquet(os.path.join(OUT, 'breaks.parquet')); res['look'] = int(look)
     json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), indent=1); show({k: v for k, v in res.items() if k != 'look'})
+
+
+def bands():
+    """After the look, the same measurement again with simple error bands (one standard error of the mean; 90% = 1.645 of them; trades sharing a day make them a
+    little too narrow). Asserts the figures of the look are reproduced; answers no new question."""
+    Z, D = load(); res, Bk, st = describe(Z, D); R0 = json.load(open(os.path.join(OUT, 'result.json')))
+    for g in NAMES.values():
+        assert res[g]['the_day'] == R0[g]['the_day'] and res[g]['the_break_of_a_frozen_box']['next_day_open_to_close']['mean_adr'] == R0[g]['the_break_of_a_frozen_box']['next_day_open_to_close']['mean_adr']
+        assert res[g]['fade_of_a_tested_box_edge_on_days_opening_inside']['usd_after_costs'] == R0[g]['fade_of_a_tested_box_edge_on_days_opening_inside']['usd_after_costs']
+        b, f, sd = res[g]['the_break_of_a_frozen_box'], res[g]['fade_of_a_tested_box_edge_on_days_opening_inside'], res[g]['same_day_break_first_close_outside_by_1530_held_to_the_close']; q = lambda v: (v['n'], v['mean_adr'], v['se_adr'], v.get('usd_after_costs'), v.get('usd_90'))
+        print(g, '| next day open to close', q(b['next_day_open_to_close']), '| next day c-c', q(b['next_day_close_to_close']), '| three days c-c', q(b['three_days_close_to_close']), '| fade all', q(f['all_tests']), '| same-day break', q(sd))
+    pc = res['the point of control from day to day']; print('point of control:', {k: v for k, v in pc.items() if k.startswith('todays')})
+    json.dump(res, open(os.path.join(OUT, 'result_bands.json'), 'w'), indent=1); print('the look reproduced: True')
 
 
 def pictures(n=3):
@@ -177,4 +190,4 @@ def selftest():
 
 if __name__ == '__main__':
     st = sys.argv[1] if len(sys.argv) > 1 else 'selftest'
-    {'selftest': selftest, 'run': run, 'pictures': lambda: pictures(int(sys.argv[2]) if len(sys.argv) > 2 else 3)}[st]()
+    {'selftest': selftest, 'run': run, 'bands': bands, 'pictures': lambda: pictures(int(sys.argv[2]) if len(sys.argv) > 2 else 3)}[st]()

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-421 documents · 970 looks since 2026-10-25 · 1932 claims since 2026-10-25
+421 documents · 971 looks since 2026-10-25 · 1932 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2244,7 +2244,7 @@ The shakeout in a quiet grind up, and value migrating as a sign. Pre-registratio
 
 ## MULTI_DAY_BUILD_PREREG_20261207
 The multi-day build: the ending point of control, the congestion, the break (register row 372; describe only)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1031 tpo_value_edge_20261207 (EXPLORE, 0 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## SINGLE_PRINT_ANATOMY_PREREG_20261207
