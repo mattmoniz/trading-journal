@@ -225,3 +225,32 @@ walks with no memory (a strip is by definition not traded back for an hour, so "
 means anything). No trade, no counted test, no verdict word; the look is logged with 0 tests. Script `scripts/edge_plan/single_print_fate.py`
 (5 hand cases; 200 strips rebuilt by a second method in the run). A strip formed late has fewer hours left to be traded back to: read within the
 "when it formed" groups, each against its own walk figure.
+
+### 14.1 RESULT (look 1033, describe only, 2026-12-07 15:16 ET)
+
+What happened to each strip for the rest of its trade date, in 100 (random walks in brackets); 200 strips rebuilt by a second method, 0 mismatches.
+
+| Formed | n | Never came back | Came back, held | Filled |
+|---|---|---|---|---|
+| Overnight (before 09:30) | 1,019 | 16 (23) | 12 (12) | 72 (66) |
+| The open (09:30-10:59) | 760 | 48 (32) | 20 (16) | 32 (52) |
+| Later in the day | 597 | 53 (47) | 20 (19) | 26 (35) |
+| All | 2,376 | 36 (30) | 17 (14) | 48 (57) |
+
+Overnight strips: 54 in 100 are already traded back to before 09:30 (walks 55). Of the 467 still untouched at 09:30, inside the cash session 36
+never came back (walks 53), 14 came back and held (10), 50 were filled (37). When price first came back to an overnight strip it was still Globex
+65 times in 100. By side: left by a pop 38 never / 45 filled; left by a drop 33 / 50.
+
+What it says:
+
+- **Overnight single prints are mostly NOT defended during the day.** Seven in ten are traded all the way through by the close, more than on a
+  random market. Half of those still standing at 09:30 are filled in the cash session.
+- **Single prints made at the open are the ones that stand**: about half are never traded back to that day and only a third are filled (a random
+  market: a third and a half).
+- **Part of both is the clock, not memory**: the cash session's range is several times the night's, so it runs over what the night left, and
+  nothing later in the day is big enough to run over what the open left. The walks move at one pace and cannot show this. It is still what a trader
+  sees on the chart.
+- Not tested here: whether an untouched overnight strip PULLS price (a magnet) or is simply in the way of a bigger session. That needs a control
+  zone at the same distance on the other side of the 09:30 price (one registered test, if the user wants it).
+
+Status: DESCRIBED. The user's own example (2026-12-07, an overnight strip that price did not return to all morning) is the less common case.

@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-422 documents · 972 looks since 2026-10-25 · 1934 claims since 2026-10-25
+422 documents · 973 looks since 2026-10-25 · 1934 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2264,7 +2264,7 @@ Once it has started: does a push that has left the last four hours stay out? (re
 
 ## SINGLE_PRINT_PREREG_20261207
 Single prints as a zone defended the same day, and the range that forms beside them (register row 369)
-- Looks (1): #1029 single_print_20261207 (EXPLORE, 2 tests, 2026-12-07)
+- Looks (2): #1029 single_print_20261207 (EXPLORE, 2 tests, 2026-12-07); #1033 single_print_20261207 (EXPLORE, 0 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## TPO_VALUE_EDGE_PREREG_20261207
