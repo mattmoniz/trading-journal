@@ -150,3 +150,15 @@ the chosen option, which named one restart before 18:00): one `node server/index
 re-armed by itself at 07:07:13 after a clean reconcile, health item `grindShadow` OK ("trial orders on (0 sent)"). Monday
 from 10:00: each `grind_live_events` row has its `active_setups` row (ACTIVE, or SHADOW with its `GUARD_` reason); entry
 time and fill gap only.
+
+## 13. Trial orders OFF (2026-12-06 22:16)
+
+The user, 2026-12-06 evening: 'Go' to four decisions after the outside review J218, one of them grind-up back to log only (the review:
+its ten-year history was not confirmed and a Sim1 trial of a few weeks cannot tell an edge from none). `GRIND_UP_SHADOW.orders = false`
+(section 9, 'to undo at once'), commit 84bac7fe, live since the 2026-12-06 22:16:04 flat restart, which was the fade short's authorized
+restart (my call to ship both in one restart rather than ask for a second one). The start line reads `Sim1 trial orders=false`. No trial
+order was ever sent (0 entry orders; the first possible was Monday 2026-12-07 from 10:00). Every on-time event still gets its SHADOW row
+with `GUARD_SHADOW_ONLY`, the path that wrote the 7 rows before the trial; the entry loop under `orders: false` has its own test case
+(`scripts/test_grind_up_shadow.mjs`, runs 00:05 to 15:50 ET). The seat stays in the roster map marked `trial`. The forward read is unchanged
+(120 signals, `docs/GRIND_UP_FORWARD_PREREG_20261130.md`). To turn the trial on again: `orders: true` + a flat restart, on the user's word.
+Owed (cv-127): Monday after 10:00 the first on-time event wrote a SHADOW row (entry time and counts only).
