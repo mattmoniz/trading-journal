@@ -211,3 +211,17 @@ the counted list, all sent (P1: three broke; P2: one held, two broke; the popula
 Status by section 9: P1 and P2 PARKED, each the first powered null for its question. Not to be re-cut on 2016-09..2025-05: another letter size,
 lookback, confirmation time, strip height, pullback size for the standing top, another stop or target. The lean ("with the break of the range's far
 side after a single print") is forward only, or one look at 2010-2016 on the user's go.
+
+## 14. Addendum (register row 374, describe only): where single prints form, and whether price comes back to them
+
+REGISTERED 2026-12-07 after 15:13 ET (the commit is the record), before the count is run. The user: "do single prints tend to happen overnight and
+get the defended during the day, or do they tend to happen right at open and get defended somewhere else?"
+
+Rows P1 / P2 scored trades. This counts the plain fate of each of the 2,376 strips for the rest of its trade date (to 17:00 ET), from the bar it is
+known: **never came back** (price never trades back to the strip's edge), **came back, held** (trades back to the edge, never through the whole
+strip), **filled** (trades through the whole strip). By when the strip formed: overnight (fast half-hour before 09:30), the open (09:30 to 10:59),
+later. For overnight strips also inside the cash session alone, and for those still untouched at 09:30. Yardstick: the same count on 20 random
+walks with no memory (a strip is by definition not traded back for an hour, so "never came back" is common even on a walk; only the gap to the walks
+means anything). No trade, no counted test, no verdict word; the look is logged with 0 tests. Script `scripts/edge_plan/single_print_fate.py`
+(5 hand cases; 200 strips rebuilt by a second method in the run). A strip formed late has fewer hours left to be traded back to: read within the
+"when it formed" groups, each against its own walk figure.
