@@ -494,3 +494,53 @@ described split of T1 by kind of edge.
 
 Limits it listed, kept as limits: both methods share the edge levels, the clock, the tick side convention and the exit rules by design (each is
 self-tested or was audited in rows 363 / 364); the audit stage rebuilds the test list and every scored result, not the statistics.
+
+### 12.10 RESULT (look 1025, run once 2026-12-07 12:02 ET; written 12:05 after the audit)
+
+**Both NOT SHOWN. T1 came out on the wrong side of zero, on both halves. A powered null for the user's rule (the first).**
+
+| Counted test | n | Result | Verdict |
+|---|---|---|---|
+| T1: later tests, attack share dried up | 1,593 on 981 days | held 46.2%, broke 51.6%; -18.47 dollars a trade after costs (90% -29.94 to -6.88; p 0.996); halves -0.0113 / -0.0092 of ADR20; the same entries the other way +11.79, gap -30.26 (p 0.98); a winner +267, a loser -272; -20.33 without the best ten | NOT SHOWN |
+| T2: dried up minus clear rise | 1,593 / 1,525 | -3.03 dollars (90% -16.40 to +9.71; p 0.66) | NOT SHOWN |
+
+Dollars are one micro at today's range (ADR20 910.4), an average over all trades, winners and losers together, after costs.
+
+**The autopsy the plan asked for: which story did the numbers favour?** The rival one, mildly: the more often an edge was tested, the less it held.
+
+| Test of the edge | n | Held | Broke | Dollars a trade | The other way |
+|---|---|---|---|---|---|
+| 1st | 5,874 | 48.6% | 50.3% | -7.79 | +1.51 |
+| 2nd | 2,887 | 48.0% | 50.6% | -10.38 | +4.19 |
+| 3rd | 1,376 | 47.6% | 50.5% | -11.22 | +5.22 |
+| 4th or later | 1,207 (524 days) | 44.5% | 52.7% | -26.76 | +19.85 |
+| all later | 5,422 | 47.1% | 51.0% | -14.30 | +8.00 |
+
+**The tick readings did not sort holds from breaks.** Dried up 46.2% held, in between 48.3%, clear rise 47.0%. Share smaller than last time (any
+size) 46.3% against 47.8%. The visit-only share smaller 45.8% against 48.2% (the wrong way round for the idea). The approach-only share (review J229)
+46.9% against 46.3%. Attack volume a minute fell 47.1% against 46.9%. Defenders the aggressors 48.0% against 46.7% (later tests); on first tests
+47.6% against 48.8%.
+
+**T1 split (described).** Floor longs 48.9% held / 50.1% broke, -5.89; ceiling shorts 43.3% / 53.2%, -32.09 (the other way +25.38): most of the
+gap is at ceilings, in years when the market rose. By edge: 5-day value -18.23 (271), yesterday's value -17.25 (520), overnight range -14.14 (225),
+first-hour range -21.38 (577): the same sign on all four, so the pooling did not hide a value-edge effect. By period: 2016-19 -35.47 (the other way
++29.47), 2020-22 +3.26 (-10.27), 2023-25 -23.01 (+15.90). Third test or later with a dried-up share: 45.7% held, -18.94 (714).
+
+**What it means.** Waiting for the second or third test did not make the fade better, with or without the volume reading; the fade of these edges
+held between 44 and 49 times in 100 in every group, and the user's stop / target / runner plan needs about 52. Adding a contract when price "comes
+back again" is this same later-test entry: it adds risk at a slightly worse entry than the first. The other side (trading WITH the break on a later
+test) read +8 dollars a trade over all later tests and +20 from the fourth test on, but it was NOT a registered test, it is absent in 2020-22, and
+much of it is the market's own rise at ceilings: a lean to watch forward, not a finding.
+
+**Audit (the same care as for a good result).** Every scored result rebuilt by the second method on real prices with the two sides written out:
+23,632 results, 0 mismatches. The test list rebuilt: 11,816 tests, identical. Before the look: 17,186 edge-days rebuilt, 0 mismatches; every tick sum
+rebuilt, 0 mismatches. Yardstick: a no-skill world read within about 0.03 of the distance; T1 read -0.054 (46.2% - 51.6%).
+
+**My error, caught before anything was sent:** the picture script first drew its cases from a list built in a different order (the reading applied
+before the one-entry-bar rule: 1,599 trades, not the counted 1,593). Fixed to use the counted list itself; the four pictures were redrawn from it.
+Pictures: `scratch/edge_plan/edge_retest/examples/` (seed 366, 4 drawn, all 4 sent; 2 held, 2 broke; the population holds 46.2%).
+
+**Next steps (as fixed in 12.7).** PARKED. A powered null (smallest findable move 0.0139 of ADR20, stated before the look): the first for "a later
+test with the attackers' volume drying up holds". Not to be re-cut on 2016-09 to 2025-05: another separation, reading window, distance, third or
+list of edges. Open to the user: a live watch flag that logs every test of the day's edges with its number and reading (log only), which would also
+be the forward check of "a level tested four times gives way".

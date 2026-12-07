@@ -200,6 +200,34 @@ held as a runner until price stalls or gives back a lot. Tested on the 219 TPO v
 - Pictures: the same four cases redrawn with the plan, `scratch/edge_plan/tpo_value_edge/examples_managed/` (on 2022-06-29 the runner was
   out near breakeven minutes before a 150-point run). Full result: `docs/TPO_VALUE_EDGE_PREREG_20261207.md` section 11.
 
+## A level tested again: third time lucky, or the wall wearing thin? (the user's idea, tested 2026-12-07, row 366)
+
+**The idea.** Do not fade the first test of an edge. Wait for the second or third time price comes back to it, and take it when the attacking
+side's volume is drying up.
+
+**How to see a "test".** Price trades through a known edge (the 5-day value edge, yesterday's value area, the overnight range, the first-hour
+range) and a bar closes back inside within 30 minutes. It only counts as a NEW test if price first left the edge by about a tenth of an average
+day's range: in practice about 15 minutes later. Anything sooner is the same visit.
+
+**What 8.7 years say (2016-09 to 2025-05, 11,816 tests).**
+
+| Test of the edge | Held | Broke |
+|---|---|---|
+| 1st | 48.6% | 50.3% |
+| 2nd | 48.0% | 50.6% |
+| 3rd | 47.6% | 50.5% |
+| 4th or later | 44.5% | 52.7% |
+
+"Held" = price went 0.15 of the day's range away from the edge before it went the same distance through it.
+
+- A later test is not a better fade. Each return makes the edge a little MORE likely to give way: the old saying "the more a level is tested, the
+  weaker it gets" fits better than "third time lucky".
+- The volume reading did not help. When the attackers' share of the aggressive volume clearly dropped against the previous test, the edge held
+  46.2% of the time; when it clearly rose, 47.0%. Reading the approach alone, the visit alone, or raw volume gave the same answer.
+- So a fourth visit to a level you wanted to fade is a warning, not a confirmation. Whether it is a break TRADE is not tested (it was a described
+  number, absent in 2020-22, and partly the market's own rise at ceilings).
+- Adding a contract "when it comes back again" is the later-test entry: more risk at a slightly worse spot.
+
 ## Gemini's ranking, and the three it would teach first
 
 1, 3 and 4: they hang on fixed chart landmarks (overnight range, first-hour range, VWAP), need no data we lack, and the "refusal" by
