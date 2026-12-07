@@ -42,3 +42,12 @@ family is switchable by the frozen day rule and a fail does not cleanly refute t
 but routine Sim1 and dashboard figures for level fades since 2026-11-25 were visible in earlier sessions, so the naming rests on row 176
 alone and is not provably blind; (3) since 2026-12-05 these fades only log on Sim1 (the fade log-only gate), so the read is on paper
 fills. Nothing is wired live by this; a pass still needs the user's go.
+
+**Note, 2026-12-06 23:44 ET (states only; no forward outcome opened).** What the read can say, checked after the outside critique J221
+said the 30-session read has almost no power: in the 8 sessions decided so far (2026-11-25..12-07) the primary unit has been BENCHED on
+8 of 8; across the 31 units of `decisions.jsonl` there are 7 state changes in all, and 74 of 229 unit-sessions are ON. A unit benched
+throughout cannot pass (the switched arm then equals the random bench with the same on-share), so unless the primary unit comes ON,
+its read at 30 sessions (about 2027-01-08) will be "cannot tell", and the read that can speak is the one at 60. Not a rule change: the
+success rule above already gives that answer. Neon's opinion (J221 section E), not adopted and not the user's: stop timing setups by
+recent P&L; stop a trade with a pre-set statistical line instead and switch on only after a long shadow record.
+

@@ -100,3 +100,40 @@ four: about 1 in 3. Most likely outcome: NOT SHOWN after costs, with the before-
   long); and my stale-bar case expected a drop at exactly 5 missing minutes where the rule keeps it (the case now has 6).
 - **The look is held** for the outside critique of this design (Gemini Neon, job J221, asked for by the user: "tell neon what the plan
   is ... Ask it for feedback to critique to improve our process") and for the user to see the odds above.
+
+## 8. WITHDRAWN before any outcome was read (2026-12-06 23:44 ET)
+
+**Not run. No look was logged, no signal outcome was read (`look.txt` and `result.json` do not exist; only the outcome-blind `power.json`).
+The `run` stage now refuses.** The outside critique (Gemini Neon, `scratch/hydrogen_queue_reports/J221.md`) ended "DO NOT RUN". I checked
+its claims before acting on them (hr-034):
+
+| Neon's claim | My check | Result |
+|---|---|---|
+| The Russell was already read on 2017-2025 for both mechanisms | Row 296's calibration ran the strong-open rule on NQ, ES and RTY (`opening_half_hour_vault.py` `calib`); rows 329 and 346 ran the break trade on RTY | **TRUE. Section 1's "never read" was my error.** |
+| Dividing Russell prices by 0.4 makes an exact one-tick break fail the functions' test | 15,000 made-up levels on the 0.1 grid: missed on 28.2%; 0% on ZN, NQ, ES; 0% with rounding to the quarter unit | **TRUE. My self-test did not cover it.** |
+| The 120-minute horizon runs past the session's end | `moves` only requires the same trade date: a 14:30 break is measured to 16:30; a re-clocked ZN break near the end of its watch crosses the 15:00 settlement | **TRUE** (section 2's "ZN trades end at 14:49" holds for entries, not for the horizon) |
+| A raw 120-minute move is the wrong screen for a trade that lives on a tight stop and a far target | Section 3 already showed the screen cannot see an NQ-sized effect (found from 0.030 against 0.0276; 0.019 against 0.0146) | **Agreed** |
+| LEAN ignores the baseline, so a drift-only result could unlock the held-back months | `verdict` | **TRUE** |
+| ZN: not Lucid-approved, no micro, cost 4.3% of the day's range, 08:30 releases inside the reading window | sections 3 and 6 said the same | Agreed; whether to look at ZN at all is the user's choice |
+
+**What is already on record for the Russell, same years, the tradeable form (no new look):**
+- Strong open (row 296, look 864, 2017-06..2025-05, described): targets minus stops +0.050 against NQ +0.089 and ES +0.051; from 2021
+  on +0.017. About half NQ's size, and a fifth of it from 2021.
+- Break and run (row 346's table, NQ-scale dollars a trade): NQ +25.03, ES +13.1, RTY +3.0; 2023-25: NQ +16.7, ES -4.6, RTY -9.8.
+  Row 329: "the break trade itself barely exists on RTY".
+- At the Russell micro's own cost (1.07% of the day's range against 0.47% on NQ) both are weaker still.
+So direction A ("the two Sim1 mechanisms on another market") was answered on the Russell and on ES before tonight: smaller than on NQ,
+fading on the same recent years. They are the same days as NQ's trades, not a second, independent edge.
+
+**The 10-year note:** unread for these mechanisms and left unread. A look can be spent once; this design's clock and horizon are in
+doubt and a pass could not be traded at Lucid. It waits on the user's word (a re-design first: the open clock, a horizon that ends
+before 15:00, the screen matched to the trade).
+
+**Autopsy of the plan (co-022):** it failed at registration, on three things a check list would have caught: (1) I did not search the
+register for the market and the mechanism together before writing "never read" (the same miss as row 89's gap lead, 2026-12-06);
+(2) the self-test proved the tick arithmetic on one market only; (3) the horizon was not checked against the session's end.
+**Carried forward as pre-registration checks:** market x mechanism x years searched in the register and the scripts; the product on
+Lucid's list and its round-trip cost as a share of the day's range stated first; the screen matched to the mechanism (a drift gets the
+raw move at its own horizon; a tight-stop, far-target trade gets "target before stop" against its no-skill rate beside the raw move);
+tick arithmetic tested on every market; every horizon checked against the session's end.
+

@@ -200,6 +200,8 @@ def power():
 
 
 def run():
+    sys.exit('refused: row 359 was WITHDRAWN on 2026-12-06 before any outcome was read (prereg section 8): the Russell was already read on these years for both mechanisms '
+             '(rows 296, 329, 346), re-scaling by 0.4 misses 28% of exact one-tick Russell breaks, and the 120-minute horizon runs past the cash close and the 15:00 settlement')
     os.makedirs(OUT, exist_ok=True); mk, rp = os.path.join(OUT, 'look.txt'), os.path.join(OUT, 'result.json')
     if os.path.exists(rp):
         sys.exit('refused: the look of row 359 was spent (' + rp + ')')
