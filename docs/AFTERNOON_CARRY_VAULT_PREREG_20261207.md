@@ -54,3 +54,25 @@ Self-test 7 of 7. Random walks (60, no memory): +0.001 of ADR20 (se 0.006): the 
 The exact rule on the years it was found on (NOT evidence; the reference size): 677 trades, +0.052 of ADR20 after cost = about +$73 a trade on one MNQ at today's cash range; halves +0.060 / +0.045; eras +0.062 / +0.060 / +0.029; positive in every year but near zero in 2019, 2023 and 2024; 57 in 100 right; a trade swings about +-$570. Ordinary days at the same clock +0.003; strong up days +0.054, strong down days +0.049; NQ's plain drift in the window +0.004. Without the best 20 trades +0.016: big afternoons carry about two thirds of it.
 
 **Power on 2010-2016**: about 1,630 sessions in the calendar, about 500 strong trades, standard error about 0.018. The look finds +0.045 (about $63) 80% of the time. Chance of p <= 0.05: **89% if the effect is as large as on 2016-2025, 42% if half, 25% if a third; 5% if nothing is there.** (HELD also needs both halves positive, so these are a little high.) A size found by choosing the clock usually shrinks, so "about even" is the fair expectation.
+
+## 8. Result (look 1041, run 2026-12-07 18:08 ET; the user's go "Yes test it"; review J238 "safe to spend", its two optional items applied and the check re-run first)
+
+**NOT SHOWN.** NQ 2010-04..2016-09, 1,597 sessions, 487 strong-day trades, second build of every day identical (0 mismatches).
+
+| | 2010-2016 (unseen) | 2016-2025 (found on) |
+|---|---|---|
+| Trades | 487 | 677 |
+| Mean after cost, of ADR20 | -0.004 | +0.052 |
+| One MNQ at today's cash range | about -$6 | about +$73 |
+| 90% range | -0.034 to +0.024 | +0.026 to +0.077 |
+| One-sided p | 0.60 | (in sample) |
+| Halves | +0.003 / -0.011 | +0.060 / +0.045 |
+| Right way | 52 in 100 | 57 in 100 |
+
+Described: eras 2010-11 -0.031, 2012-13 +0.018, 2014-16 -0.008; positive in 2 of 7 years (2012, 2015). Before any cost -0.002. Ordinary days at the same clock 0.000; strong minus ordinary -0.004 (se 0.021). Held 120 minutes -0.003. Up days +0.001, down days -0.010. NQ's plain drift in the window +0.001. At the cost then -0.047. A random side on the same days -0.002. The data behave alike in unsigned terms (typical day so far 0.345 of ADR20 in both windows; typical 13:30-15:55 move 0.190 against 0.175), so this is not a data or clock fault.
+
+**Reading.** The look could find +0.049 80% of the time and the top of its 90% range (+0.024) is under half of the 2016-2025 size: an effect of that size was not there in 2010-2016. Not a powered null by co-025 (finds 0.049, bar 0.015): parked, not retired.
+
+**Autopsy (co-022).** What failed is the ingredient itself (a strong day so far carrying on after 13:30), not the cost (-0.002 before cost), the hold (120 minutes the same) or one side (both flat). It fits row 299: on unseen years the opening trade's gain came in its first two hours and nothing after. The three leans of rows 377 / 378 were one 2016-2025 pattern; it is also weakest in the newest in-sample years (2023 +0.011, 2024 +0.004).
+
+**Next (section 6, fixed beforehand).** Parked as "2016-2025 only". 2010-2016 is spent for the afternoon carry-on. The one test left is "does it work now": the held-back year (about 90 trades) would give a clear pass about 1 time in 3 if the 2016-2025 size were true and about 1 in 6 at the 2023-25 size: not recommended, and the user's call. Rows 377 / 378 (London close, NQ against ES) parked with it. The roster's two morning trades (both held on 2010-2016 in their own looks) are untouched.
