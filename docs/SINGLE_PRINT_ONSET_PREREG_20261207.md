@@ -56,3 +56,42 @@ Anything the real market shows is read against these, not against zero.
   short of a strip's height; a missing next hour; a jump before four hours exist; the second method). One reading in my first draft was wrong (the
   pullback counted a bar's own high-to-low as a pullback); it was corrected before the file was first run, and the hand case covers it.
 - Random walks: section 3. In the real run 5% of the leaves are rebuilt by the second method; any mismatch stops the run.
+
+## 7. RESULT (look 1032, describe only, 2026-12-07 15:08 ET)
+
+3,493 leaves on real prices, 2.05 a day; 159 rebuilt by the second method, 0 mismatches. "Stayed out" with a simple 90% band; the trade in dollars,
+one micro at ADR 910.4, after costs, with its 90% band. The random walks: stayed out 19.7 in 100, the trade -7 (-11 to -4).
+
+| Leaves | n | Stayed out, in 100 | With-the-leave trade: held / broke | A trade |
+|---|---|---|---|---|
+| All | 3,493 | 27.5 (1.2) | 50.9 / 48.4 | +4 (-4 to +12) |
+| 09:30-10:59 | 1,202 | 22.0 (2.0) | 53.1 / 46.9 | +14 (+1 to +27) |
+| Rest of cash hours | 1,094 | 23.9 (2.1) | 49.7 / 48.0 | +1 (-14 to +16) |
+| Globex | 1,197 | 36.2 (2.3) | 49.7 / 50.3 | -4 (-17 to +9) |
+| Pullback inside the push under a quarter | 1,544 | 31.0 (1.9) | 50.6 / 48.8 | +2 (-10 to +14) |
+| ... a quarter to a half | 1,663 | 25.9 (1.8) | 51.9 / 47.5 | +9 (-3 to +20) |
+| ... half or more | 286 | 17.1 (3.7) | 47.4 / 51.8 | -15 (-42 to +12) |
+| The four hours before: tight / middling / wide | 1,184 / 1,156 / 1,153 | 35.2 / 26.2 / 20.7 | | +10 / +4 / -4 |
+| Close just out / middling / well out of the range | 1,179 / 1,173 / 1,141 | 21.6 / 26.0 / 35.0 | | -1 / -5 / +18 (+4 to +31) |
+| Up / down | 1,550 / 1,943 | 31.0 / 24.7 | | +3 / +4 |
+| 2016-19 / 2020-22 / 2023-25 | 1,418 / 1,201 / 874 | 28.3 / 28.6 / 24.5 | | +6 / -3 / +9 |
+
+Small pullback by time of day: 09:30-10:59 stayed out 21.0 (all leaves there 22.0), rest of cash hours 25.7 (23.9), Globex 40.2 (36.2); its trade
++2, +6, 0, each with a band of about 20 dollars either side.
+
+What it says, by section 5:
+
+1. **Once it has started, it becomes a single print about 1 time in 4** (27.5 in 100; a market with no memory 19.7). Three times in four price
+   trades back to the old range within the hour. Still not a high probability.
+2. **Most of the gap to the walks is the clock, not foresight.** The walks move at the same pace all day. The real market is slow overnight, so a
+   close 0.05 of ADR20 outside the range is a long way out there (stayed out 36 in 100) and a short way at the open (22 in 100, about the walks' 20).
+   The with-the-leave trade says the same: overnight -4, the walks -7.
+3. **Row 370's candidate, the small pullback, does not help**: at the open it changes nothing (21 against 22), elsewhere a few points, and the trade
+   after it is no better (+2 against +9 after a larger pullback).
+4. **Going with the leave** is about break-even after costs overall (+4, band -4 to +12; the walks -7). The one place its band clears zero is the
+   first 90 minutes of the cash session (+14, band +1 to +27, held 53 in 100): the opening break, the family the system already trades (strong open;
+   break and run, which held on 2010-2016, faded in 2023-25 and was a small loss from May 2025 to December 2026). A close well out of the range
+   (+18, band +4 to +31) is one cut among twenty looked at here and is not read further.
+
+Status: DESCRIBED; parked. "Once it has started" adds a little knowledge (27 against 20 in 100) and no new trade. The opening figure is a break-
+trade variant: it may not use 2010-2016 (that vault is closed to further break-trade variants) and is left to the forward logs already running.
