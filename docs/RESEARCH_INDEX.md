@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-414 documents · 958 looks since 2026-10-25 · 1919 claims since 2026-10-25
+414 documents · 959 looks since 2026-10-25 · 1920 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1429,7 +1429,7 @@ Phase 2 Signal-Skip Model `v2` (Corrected VIX Inputs) — Pre-Registration (2026
 
 ## SETUP_PRIORITY_CONFLICTS_PREREG_20261126
 Pre-Registration: Setup Priority, Same-Touch Conflicts, One-Position Blocking & Situation Scorecard (J108)
-- Looks (7): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27); #653 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-30)
+- Looks (8): #558 setup_priority_20261126 (EXPLORE, 10 tests, 2026-11-26); #559 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #560 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #562 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-26); #573 setup_priority_20261126 (EXPLORE, 4 tests, 2026-11-26); #577 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-27); #653 setup_priority_20261126 (EXPLORE, 1 tests, 2026-11-30); #1018 setup_priority_20261126 (EXPLORE, 1 tests, 2026-12-07)
 - Claims (1):
   - `setup_priority_conflicts_20261126` [day_blocked_bootstrap_and_200seed_placebo / PROVISIONAL]: J108 explore (look 558, 2026-07-09..11-25, N=12587 clean fires): Part A live acd.js primary selection (+$2570.44, >90th pct vs random +$907.18) beats CAUSAL_MEAN_60D (-$1791.70, 46.5th pct), CAUSAL_BT (-$4813.98, 4.5th pct), HIGHE
 
