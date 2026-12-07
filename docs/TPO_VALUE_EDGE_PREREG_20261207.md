@@ -544,3 +544,63 @@ Pictures: `scratch/edge_plan/edge_retest/examples/` (seed 366, 4 drawn, all 4 se
 test with the attackers' volume drying up holds". Not to be re-cut on 2016-09 to 2025-05: another separation, reading window, distance, third or
 list of edges. Open to the user: a live watch flag that logs every test of the day's edges with its number and reading (log only), which would also
 be the forward check of "a level tested four times gives way".
+
+## 13. Row 367: the live watch flag, every test of the day's edges with its number (registered 2026-12-07 12:22 ET; log only, no orders)
+
+The user was offered, after row 366: "A live watch flag on the Models tab that marks each test of the day's edges with its number (log only, no
+orders)" and answered "Yes to 1 and 2" (1 = the restart for the Sim1 break-trade fix, 2 = this flag).
+
+Script `scripts/edge_plan/edge_test_watch.py`; driver `server/services/edgeTestWatch.js`; tables `edge_test_log`, `edge_test_days`; claim
+`edge_test_watch_live_20261207`.
+
+### 13.1 What it is for, said plainly
+
+A learning aid first. While the day unfolds it shows which known edge is being tested and whether this is its 1st, 2nd, 3rd or 4th-or-later test, next
+to what 2016-2025 said about that test number (row 366). It is NOT a signal: no order, no `active_setups` row, nothing reads it to decide anything.
+
+It is also the only fair way to ever check row 366's untested lean ("from the fourth test on, the edge more often gives way"), and that check is SLOW:
+see 13.4.
+
+### 13.2 Rules: the same functions as row 366 (hr-022)
+
+- Edges, a test, the numbering, the entry bar: section 12.4 rules 1 to 4, through `edge_retest.find_all` (-> `tests`), `tpo_value_edge.day_table` /
+  `edges_for` and `failed_breaks.refs`, imported, not copied. Separation 0.10 of ADR20; a poke not reclaimed in 30 minutes ends that edge's sequence.
+- Bars: the prior sessions from the nightly stitched minute file (the research source); today's minutes from the app's bar feed, where a minute is
+  visible only after it has ended. Today's partial session is marked usable so the research functions give its edges; nothing else is changed.
+- The live state of an edge (not tested / held n times / being tested now / gave way) comes from one small walker in the watch script that must
+  reproduce `edge_retest.tests` exactly on every run (asserted), so the number shown is the research number.
+- The tick reading of row 366 is NOT shown or logged live: it did not sort (T2 not shown, five variants).
+
+### 13.3 What is stored (no outcome column anywhere)
+
+- `edge_test_log`: one row a numbered test, frozen at its first insert: date, kind of edge, side, level, test number, poke minute, reclaim minute, entry
+  minute, the entry bar's open, how far price had left the edge since the previous visit, ADR20, when it was logged and how many minutes late. Also one
+  row when an edge gives way (with how many tests had held before).
+- `edge_test_days`: one row a day: the day's edges, ADR20, how many runs, the last bar seen; and, on the next day's first run, the day rebuilt from the
+  stitched file with the count of tests that differ from the live log.
+- The card's data: key `edgeTests` merged into `public/learning_monitor.json` (its own key only), already served to the Models tab.
+
+### 13.4 The forward read, fixed now, and its power
+
+- 2016-2025: the edge held 48.6 / 48.0 / 47.6 / 44.5 in 100 on its 1st / 2nd / 3rd / 4th-or-later test; from the 4th test on it broke 52.7 in 100.
+- To tell that 4th-test gap (8.2 points) from a coin flip, one-sided 0.10 with 80% power, needs about 670 fourth-or-later tests. 2016-2025 had 1,207 in
+  8.7 years, 139 a year: about 4.8 years of logging, before allowing for same-day clustering. Nothing shorter can settle it.
+- ONE scored read is allowed, at 670 fourth-or-later tests on time (logged within 3 minutes of the entry bar): the trade of 12.4 rule 6 taken WITH the
+  break, costs taken, a FORWARD look logged first, family p against 0.10. The script refuses a scored read before that count and refuses a second one.
+- Until then, Saturday reviews read counts only (tests by number, late rows, days without a run, rebuilt-day mismatches). No outcome is computed.
+
+### 13.5 Next steps, fixed now
+
+- **Confirm** (the read shows the break side above zero and above the fade side): a paper log of "with the break from the 4th test on", then Sim1.
+- **Fail** (not shown): the flag stays as a learning aid or is switched off, the user's call; the lean is dropped.
+- **Continue** (before the read): keep logging. If the user finds the card useful for their own reading, nothing more is needed. If the user wants a
+  faster answer, the only honest route is more edges or more markets, each a new registered test.
+- Switch off: `EDGE_TEST_WATCH.enabled = false` and a flat restart. Never retired on an estimate (co-025).
+
+### 13.6 Failure autopsy (what would make the log useless; checked at each Saturday review)
+
+- Live numbering differs from the research numbering: the next day's first run rebuilds the day from the stitched file and stores the mismatch count.
+  More than 2 in 100 tests differing = fix the logger before any read; differing rows are excluded from the read.
+- Late rows (over 3 minutes after the entry bar: a restart, an outage, a stale feed): kept, flagged by `late_min`, excluded from the read.
+- A day with no run has no `edge_test_days` row and is listed as missing, not silently absent.
+- The stitched file not refreshed overnight: the run says "edges not available" on the card (a visible failure) and logs nothing that day.
