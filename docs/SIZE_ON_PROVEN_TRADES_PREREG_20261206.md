@@ -546,3 +546,75 @@ the evaluation route. The soft daily loss limit and intraday payouts are not mod
 
 Next: the user is asked the LucidDirect account prices beside the evaluation prices; the nets then follow from the two saved
 tables without a new look. No other cushion, rule reading or arm on these years.
+
+## 17. Addendum 7, 2026-12-06 after 22:05: the model's three faults fixed and ONE re-run, the strong open alone (written before its numbers)
+
+The user, 2026-12-06 evening: "Go" (to the four decisions after the outside review J218; this is the prop re-run). The review
+found, and I verified, three faults in sections 15 and 16: (1) the "half the edge" and "no edge" worlds took the edge off the
+trades' results AFTER costs, so a no-edge trader paid no costs; (2) LucidDirect's headline used the 0.5x cushion (payouts from
+a balance of 51,100); (3) no world had the strong open at the level of its held-back read. Since register row 358 the break
+trade is out of every prop figure, so this re-run has one arm. Script `scripts/edge_plan/prop_program.py`, stage `rerun7`.
+
+**Frozen.**
+- **Arm:** the strong open, one MNQ, the saved 2016-2025 book (the same sessions, paths and seed as sections 15 / 16, so the
+  first world must reproduce the saved figures to the dollar).
+- **Worlds** (the mean a trade after costs, at today's range; every trade shifted by a constant, as before):
+  A as on 2016-2025 (+48.30); B the sessions of 2023-25 only; C at its held-back level (+18.32: row 298's read of the 164 trades
+  after 2025-05-16 at today's range; the published figure, no held-back row is read here); D half the edge BEFORE costs, then
+  the 1-point cost (+23.15); E no edge, pays the 1-point cost (-2.00); F no edge, pays 2.5 points (-5.00).
+- **Plans:** LucidDirect with payouts only above 52,100 on the 50K (cushion 1.0x; 0.5x and 1.5x printed beside); the evaluation
+  route on LucidPro (keep 1.0x) and LucidFlex. Sizes 50K, 100K, 150K. The strict reading throughout (an account with less room
+  than one stop is treated as lost), rules as read from Lucid's help pages, NOT confirmed by the user.
+- **Net of the price:** (paid to the trader over three years, less accounts or evaluations bought x the price) / 3 = dollars a
+  year on one seat. Prices are third-party snapshots of September to November 2026 that disagree (low = with a code, high =
+  list): Direct 50K 312 to 549, 150K 425 to 899; Pro 50K 172 to 215, 150K 222 to 370; Flex 50K 115 to 150, 150K 210 to 420.
+- **Reading rule, set now (the coin-flip test):** a plan passes only if world E nets below zero a year at the LOW price. A
+  plan that pays a no-edge trader says nothing about the strong open: it means the plan's rules as I read them hand out
+  money, and no figure of that plan is to be trusted until Lucid's real rules and prices are confirmed.
+- Planning arithmetic: no significance claimed, ledger look with tests 0. One re-run; no other cushion, rule reading, world
+  or arm afterwards (the user's exception to the park of sections 15 / 16 covers this one).
+
+**Said before the numbers.** The cost fix is small beside the strong open's stop (2 dollars a trade against about 455), so I
+expect LucidDirect to still pay a coin flip at the low price and to be flagged by the rule above; I expect world C to pay
+roughly half of world A.
+
+### 17.1 Result (2026-12-06 22:19 ET, look 1015, tests 0; run once; audit passed)
+
+World A reproduced the saved figures of sections 15 and 16 to the dollar on every plan and size. Audit (stage `audit7`): the four new
+worlds path by path against the plain loops written from the rules' words, 7,200 of 7,200 equal; each world's mean a trade by plain pandas
+equals its target (+18.32, +23.15, -2.00, -5.00); the nets and flags recomputed from the saved file. Output
+`scratch/edge_plan/size_on_proven/prop_rerun7.json`, log `rerun7.log`.
+
+Dollars a year on ONE seat, one MNQ, net of the account or evaluation price (low price / high price), strict reading:
+
+| World (mean a trade) | Direct 50K, payouts above 52,100 | Pro 50K | Flex 50K | Direct 150K | Pro 150K |
+|---|---|---|---|---|---|
+| A as on 2016-2025 (+48.30) | +3,314 / +2,877 | +1,598 / +1,468 | +1,236 / +1,121 | +2,043 / +1,848 | +1,191 / +1,109 |
+| B 2023-25 only (+55.16) | +3,859 / +3,391 | +2,078 / +1,943 | +1,650 / +1,529 | +2,532 / +2,328 | +1,703 / +1,615 |
+| C held-back level (+18.32) | +1,418 / +751 | +122 / -52 | +229 / +83 | +564 / +266 | +19 / -110 |
+| D half the edge (+23.15) | +1,714 / +1,091 | +294 / +126 | +355 / +213 | +751 / +478 | +122 / +1 |
+| E no edge, 1-point cost (-2.00) | +289 / -627 | -451 / -660 | -208 / -380 | -85 / -517 | -230 / -404 |
+| F no edge, 2.5 points (-5.00) | +141 / -811 | -510 / -724 | -256 / -431 | -159 / -616 | -250 / -431 |
+
+Behind the Direct 50K column (paid to the trader over three years / accounts bought / paid per account): A 11,671 / 5.5 / 2,107;
+C 6,889 / 8.4 / 816; E 4,487 / 11.6 / 387. Pro 50K (paid / evaluations bought / per evaluation): A 6,347 / 9.0 / 702; C 2,467 / 12.2 / 202;
+E 1,155 / 14.6 / 79. The other LucidDirect cushions on the 50K, world A / C / E at the low price: 0.5x +3,721 / +1,786 / +653;
+1.5x +2,944 / +1,113 / +4.
+
+**The coin-flip test (set before the numbers).** LucidDirect 50K FAILS it at the low price: a trader with no edge who pays costs nets
++289 dollars a year (an account is worth about 387 to a coin flip; it loses 627 a year at the list price of 549). Every other plan passes:
+Pro 50K -451, Flex 50K -208, Direct 150K -85 (barely), Pro 150K -230, Flex 150K -218. As said before the numbers, the cost fix is small
+(387 a no-edge account against 414 before).
+
+**What this says, and what it does not.**
+- No figure for LucidDirect 50K is to be trusted until Lucid's real rules and prices are confirmed: as I read the help pages, a cheap
+  account pays out to anyone, which usually means a rule is missing from my reading (what must stay after a payout, a consistency or
+  minimum-days rule, a fee). The big Direct numbers are partly the plan's rules, not the trade.
+- On the plans that pass the test (the evaluation route), what the strong open nets depends almost entirely on which strong open shows
+  up: at its 2016-2025 level about +1,100 to +1,600 a year a seat on a 50K; at the level of its held-back read about zero (+122 to -52
+  on Pro, +229 to +83 on Flex). The model cannot tell which is true; that is what the 40 to 60 live Sim1 trades with measured costs are for.
+- Above a coin flip on the same plan and price, the strong open adds about 3,000 a year a seat at its history level and about 1,100 at its
+  held-back level (Direct 50K, low price); on Pro 50K about 2,000 and about 570.
+- Limits: the worlds differ only by a constant shift of every trade (the shape of the results is history's); earnings are in-sample for
+  A, B and D; prices are third-party snapshots that disagree; rules unconfirmed; one seat, one micro.
+- **Closed.** No other cushion, rule reading, world or arm. The nets are redone only with the user's real prices and confirmed rules.

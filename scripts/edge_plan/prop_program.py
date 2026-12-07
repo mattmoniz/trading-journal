@@ -346,6 +346,95 @@ def direct_selftest():
     print(f'self-test {sum(bool(g) for _, g in ok)} of {len(ok)}', flush=True)
 
 
+# ---------------------------------------------------------------- addendum 7 (section 17): the model's faults fixed, ONE re-run, the strong open alone
+COST_USD = 2.0 * SP.COST                         # the 1-point round trip on one MNQ that is already inside the saved book's dollars
+HELD_USD = 18.32                                 # register row 298: the strong open's held-back read at today's range (the published figure; no held-back row is read here)
+WORLDS7 = (('A as on 2016-2025', 'all', None, 0.0), ('B sessions of 2023-25 only', 'late', None, 0.0), ('C at its held-back level', 'all', HELD_USD, 0.0),
+           ('D half the edge before costs', 'all', 'half', 0.0), ('E no edge, pays the 1-point cost', 'all', 'none', 0.0), ('F no edge, pays 2.5 points', 'all', 'none', 3.0))
+PRICES7 = {'direct': {'50K': (312, 549), '150K': (425, 899)}, 'pro': {'50K': (172, 215), '150K': (222, 370)}, 'flex': {'50K': (115, 150), '150K': (210, 420)}}   # third-party snapshots, low / high
+PLANS7 = (('direct', 1.0), ('direct', 0.5), ('direct', 1.5), ('pro', 1.0), ('flex', 1.0))
+
+
+def target7(mean, level):
+    """The mean a trade after costs that a world aims at: the book's own (None), a given figure, half the edge BEFORE costs less the cost, or minus the cost."""
+    return mean if level is None else (0.5 * (mean + COST_USD) - COST_USD if level == 'half' else (-COST_USD if level == 'none' else float(level)))
+
+
+def world7(D, info, which, level, extra):
+    """The strong open's session dollars with every trade shifted by one constant; extra = more cost in dollars a trade."""
+    m = np.asarray(D.index >= pd.Timestamp(SP.LATE)) if which == 'late' else np.ones(len(D), bool); shift = info['so_usd'] - target7(info['so_usd'], level) + extra
+    return (D.so.to_numpy(float) - shift * D.n_so.to_numpy(float))[m], float((D.so.to_numpy(float) - shift * D.n_so.to_numpy(float))[m].sum() / max(1, D.n_so.to_numpy(float)[m].sum()))
+
+
+def run7():
+    os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, 'look_rerun7.txt'); rp = os.path.join(OUT, 'prop_rerun7.json')
+    if os.path.exists(rp):
+        sys.exit('refused: the one re-run of addendum 7 exists (' + rp + ')')
+    if not os.path.exists(mk) or open(mk).read().strip() in ('', 'None'):
+        open(mk, 'w').write(str(S.log_look(dict(family=FAMILY, dataWindow=f'{SP.LO}..{SP.HI} NQ, session dollars of the saved strong-open book (bootstrap)', kind='EXPLORE', tests=0,
+                                                 label='row 347 addendum 7: the prop program re-run once with the model\'s faults fixed, the strong open alone (planning arithmetic)', script=SCRIPT, prereg=PREREG, claimSlug=FAMILY,
+                                                 ref=f'{FAMILY}_rerun7', notes='6 worlds x 3 sizes x 5 plans; costs in the no-edge worlds, the 52,100 floor as the base, the held-back level as a world; help-page rules, unconfirmed'))) + '\n')
+    print('look', open(mk).read().strip(), flush=True); D, info = SP.days(); res = {}; stop = SP.SO_STOP
+    for world, which, level, extra in WORLDS7:
+        so, mean = world7(D, info, which, level, extra); X = so[draw(len(so), np.random.default_rng(SEED + (1 if which == 'late' else 0)))]
+        if which == 'all':
+            assert abs(mean - (target7(info['so_usd'], level) - extra)) < 1e-9, 'the world misses its target mean'
+        res[key(world, 'mean_a_trade')] = mean
+        for size in SIZES:
+            for plan, mult in PLANS7:
+                res[key(world, plan, size, mult)] = summ(direct(X, stop, size, mult, True) if plan == 'direct' else program(X, X, stop, stop, size, plan, mult, True))
+    old_d = json.load(open(os.path.join(OUT, 'prop_direct.json'))); old_p = json.load(open(os.path.join(OUT, 'prop_program.json'))); w0, o0 = WORLDS7[0][0], WORLDS[0][0]; same = True
+    for size in SIZES:
+        for plan, mult in PLANS7:
+            a = res[key(w0, plan, size, mult)]; b = old_d[key(o0, 'strong open', size, mult, True)] if plan == 'direct' else old_p[key(o0, 'strong open', size, plan, mult, True)]
+            same &= abs(a['paid_3y'] - b['paid_3y']) < 1e-6 and abs(a['evals'] - b['evals']) < 1e-9
+    print(f'world A equals the saved figures of sections 15 / 16 on every plan and size: {same}'); assert same, 'the re-run does not reproduce the saved strong-open figures'
+    for world, *_ in WORLDS7:
+        print(f"{world} (mean a trade {res[key(world, 'mean_a_trade')]:+.2f})")
+        for size in ('50K', '150K'):
+            for plan, mult in PLANS7:
+                r = res[key(world, plan, size, mult)]; lo, hi = PRICES7[plan][size]; net = [(r['paid_3y'] - r['evals'] * p) / 3 for p in (lo, hi)]
+                print(f"   {size} {plan} keep {mult}x: paid 3y {r['paid_3y']:>8,.0f} (median {r['paid_3y_median']:>7,.0f}, any {100 * r['paid_any']:3.0f}%), bought {r['evals']:5.1f}, per bought {r['per_eval']:>6,.0f} | net a year at {lo} / {hi}: {net[0]:>+7,.0f} / {net[1]:>+7,.0f}", flush=True)
+    flag = {f'{plan} {size}': (res[key(WORLDS7[4][0], plan, size, mult)]['paid_3y'] - res[key(WORLDS7[4][0], plan, size, mult)]['evals'] * PRICES7[plan][size][0]) / 3 for size in ('50K', '150K') for plan, mult in (('direct', 1.0), ('pro', 1.0), ('flex', 1.0))}
+    print('coin-flip test (world E, net a year at the LOW price; a plan passes only below zero): ' + '; '.join(f"{k} {v:+,.0f} {'PASSES' if v < 0 else 'PAYS A COIN FLIP'}" for k, v in flag.items()), flush=True)
+    res['_coin_flip_net_a_year_low_price'] = flag; json.dump(res, open(rp, 'w'), indent=1, default=float)
+
+
+def audit7(n_plain=120):
+    """After the run: (a) the four new worlds, path by path, against the plain loops written from the rules' words; (b) each world's mean a trade by plain pandas; (c) the nets and the coin-flip flags again from the saved file."""
+    D, info = SP.days(); stop = SP.SO_STOP; bad = tot = 0; res = json.load(open(os.path.join(OUT, 'prop_rerun7.json')))
+    for world, which, level, extra in WORLDS7[2:]:
+        so, _ = world7(D, info, which, level, extra); X = so[draw(len(so), np.random.default_rng(SEED))[:n_plain]]
+        for size in SIZES:
+            for plan, mult in PLANS7:
+                r = direct(X, stop, size, mult, True) if plan == 'direct' else program(X, X, stop, stop, size, plan, mult, True)
+                for i in range(n_plain):
+                    q = direct_plain(X[i], stop, size, mult, True) if plan == 'direct' else plain(X[i], X[i], stop, stop, size, plan, mult, True); tot += 1
+                    got = (r['paid_end'][i], r['evals'][i], r['lostf'][i], r['pays'][i]) if plan == 'direct' else (r['paid_end'][i], r['evals'][i], r['passes'][i], r['lostf'][i])
+                    bad += not (abs(q[0] - got[0]) < 1e-6 and tuple(q[1:4]) == tuple(got[1:4]))
+    print(f'(a) worlds C to F, plain per-path loops: {tot - bad} of {tot} path-by-rule results equal', flush=True)
+    T = pd.DataFrame(dict(so=D.so.to_numpy(float), n=D.n_so.to_numpy(float)), index=D.index); base = T.so.sum() / T.n.sum(); want = {'C': HELD_USD, 'D': 0.5 * (base + 2.0) - 2.0, 'E': -2.0, 'F': -5.0}
+    for world, which, level, extra in WORLDS7[2:]:
+        x, _ = world7(D, info, which, level, extra); m = float(pd.Series(x).sum() / T.n.sum()); print(f"(b) {world}: mean a trade by plain pandas {m:+.4f} (wanted {want[world[0]]:+.4f}, saved {res[key(world, 'mean_a_trade')]:+.4f})"); bad += abs(m - want[world[0]]) > 1e-6
+    print(f"(b) the book itself: {base:+.4f} a trade on {int(T.n.sum())} trades; sessions with a trade {int((T.n > 0).sum())} of {len(T)}")
+    for size in ('50K', '150K'):
+        for plan in ('direct', 'pro', 'flex'):
+            lo = PRICES7[plan][size][0]; e = res[f'E no edge, pays the 1-point cost|{plan}|{size}|1.0']; n = (e['paid_3y'] - e['evals'] * lo) / 3.0; f = res['_coin_flip_net_a_year_low_price'][f'{plan} {size}']
+            print(f"(c) {plan} {size}: no-edge net a year at {lo}: {n:+,.0f} (saved {f:+,.0f}) -> {'PASSES' if n < 0 else 'PAYS A COIN FLIP'}; break-even price for a no-edge trader {e['paid_3y'] / e['evals']:,.0f}"); bad += abs(n - f) > 1e-6
+    print('AUDIT ' + ('PASSED' if bad == 0 else f'FAILED ({bad})'), flush=True); sys.exit(0 if bad == 0 else 1)
+
+
+def selftest7():
+    ok = [('targets: the book, a given level, half the edge before costs, none, with a 1-point cost of 2 dollars', COST_USD == 2.0 and target7(48.30, None) == 48.30 and target7(48.30, 18.32) == 18.32 and abs(target7(48.30, 'half') - 23.15) < 1e-9 and target7(48.30, 'none') == -2.0)]
+    idx = pd.to_datetime(['2020-01-02', '2020-01-03', '2024-01-02', '2024-01-03']); D = pd.DataFrame(dict(so=[100.0, 0.0, -60.0, 104.0], n_so=[1, 0, 1, 1]), index=idx); info = dict(so_usd=48.0)
+    x, m = world7(D, info, 'all', 'none', 3.0); ok.append(('a no-edge world with 3 dollars more cost: every trade shifted by 53, days without a trade untouched, mean -5', np.allclose(x, [47.0, 0.0, -113.0, 51.0]) and abs(m + 5.0) < 1e-9))
+    x, m = world7(D, info, 'late', None, 0.0); ok.append(('the 2023-25 world keeps its own results unshifted', np.allclose(x, [-60.0, 104.0]) and abs(m - 22.0) < 1e-9))
+    x, m = world7(D, info, 'all', None, 0.0); ok.append(('world A is the book itself', np.allclose(x, D.so.to_numpy())))
+    for nme, good in ok:
+        print('PASS' if good else 'FAIL', nme)
+    print(f'self-test {sum(bool(g) for _, g in ok)} of {len(ok)}', flush=True); sys.exit(0 if all(g for _, g in ok) else 1)
+
+
 if __name__ == '__main__':
     stage = sys.argv[1] if len(sys.argv) > 1 else ''
-    {'selftest': selftest, 'run': run, 'audit': audit, 'direct_selftest': direct_selftest, 'direct': run_direct, 'direct_audit': direct_audit}.get(stage, lambda: print('stages: selftest | run | audit | direct_selftest | direct | direct_audit'))()
+    {'selftest': selftest, 'run': run, 'audit': audit, 'direct_selftest': direct_selftest, 'direct': run_direct, 'direct_audit': direct_audit, 'selftest7': selftest7, 'rerun7': run7, 'audit7': audit7}.get(stage, lambda: print('stages: selftest | run | audit | direct_selftest | direct | direct_audit | selftest7 | rerun7 | audit7'))()
