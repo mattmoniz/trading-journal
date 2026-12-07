@@ -198,7 +198,7 @@ frozen stop rows and the like), none on this trade. Outside review-only pass J22
 break bar is the newest bar; an inverted stop is re-measured from the fill; the market-entry feed gate allows a bar up to 15
 minutes old; the switch is read in one place. Its optional test case (the switch off through the whole loop) was added.
 
-**Not live until a flat restart (the user's go).** After it: on the next break confirm an ACTIVE row, an order, a fill and
+**Live since the 2026-12-07 12:16 ET flat restart (the user's go: 'Yes to 1 and 2'; one server process, broker connection live, reconcile clean, the Sim1 switch re-armed itself).** After it: on the next break confirm an ACTIVE row, an order, a fill and
 exactly one working stop; a skipped break must still write its SHADOW row (cv-127); then resolve OPEN_DECISION
 `break_run_sim1_no_order_feed_one_minute_late_20261207`.
 
