@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-417 documents · 967 looks since 2026-10-25 · 1928 claims since 2026-10-25
+419 documents · 967 looks since 2026-10-25 · 1930 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2240,6 +2240,16 @@ Failed breaks the other markets do not join: field-guide situations 1, 2 and 3 (
 ## GRIND_SHAKEOUT_PREREG_20261207
 The shakeout in a quiet grind up, and value migrating as a sign. Pre-registration (row 362)
 - Looks (1): #1019 grind_shakeout_20261207 (EXPLORE, 2 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
+## SINGLE_PRINT_ANATOMY_PREREG_20261207
+What a single print looks like at the trade level (register row 370; describe only)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## SINGLE_PRINT_PREREG_20261207
+Single prints as a zone defended the same day, and the range that forms beside them (register row 369)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## TPO_VALUE_EDGE_PREREG_20261207
