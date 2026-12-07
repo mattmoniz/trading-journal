@@ -1,6 +1,6 @@
 # Row 379: the afternoon carry-on, ONE look at 2010-2016
 
-Registered 2026-12-07 18:10 ET, before any 2010-2016 bar was read for it. Family / claim `afternoon_carry_20261207`, ONE counted test. Script `scripts/edge_plan/afternoon_carry_vault.py`.
+Registered 2026-12-07 18:05 ET, before any 2010-2016 bar was read for it. Family / claim `afternoon_carry_20261207`, ONE counted test. Script `scripts/edge_plan/afternoon_carry_vault.py`.
 The user, after the audit of rows 377 / 378 (look 1039): "Yes test it".
 
 ## 1. The question, in plain words

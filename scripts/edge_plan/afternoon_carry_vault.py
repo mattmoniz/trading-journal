@@ -34,7 +34,11 @@ usd = lambda v: round(float(v) * ADR_CASH_NOW * 2, 2)               # noqa: E731
 
 
 def file_hash():
-    return hashlib.sha256(open(os.path.abspath(__file__), 'rb').read()).hexdigest()
+    """This file and the modules its build and statistics run through (J238 optional 1)."""
+    h = hashlib.sha256()
+    for f in (os.path.abspath(__file__), *(os.path.join(HERE, n) for n in ('higher_tf.py', 'higher_tf_audit.py', 'screen_lib.py', 'other_markets_raw_move.py', 'opening_half_hour_vault.py'))):
+        h.update(open(f, 'rb').read())
+    return h.hexdigest()
 
 
 # ---------------------------------------------------------------- pure pieces
@@ -85,7 +89,7 @@ def stats(D, win):
     r = L.one(x, dx.to_numpy(), HALF[win]); m = float(r['mean']); yr = dx.dt.year.to_numpy(); ranked = D['rank'].notna().to_numpy()
     res = dict(window=win, n=int(r['n']), mean_adr=round(m, 5), usd_today=usd(m), p_one=round(float(r['p_one']), 4), ci90_adr=[round(float(v), 5) for v in r['ci90']],
                halves=[None if h is None else round(float(h), 5) for h in r['halves']], found_80pct_adr=round(float(r['found_80pct']), 5), sd_adr=round(float(x.std(ddof=1)), 4),
-               win_share=round(float((x > 0).mean()), 3), median_adr=round(float(np.median(x)), 5), verdict=verdict(m, float(r['p_one']), r['halves']) if win == 'vault' else 'in-sample reference (already seen)',
+               win_share=round(float((x > 0).mean()), 3), median_adr=round(float(np.median(x)), 5), verdict=verdict(m, float(r['p_one']), r['halves']) if win == 'vault' else 'in-sample reference (already seen; the frozen rule would read: ' + verdict(m, float(r['p_one']), r['halves']) + ')',
                eras=[dict(era=n_, **ms(x[((dx >= a) & (dx <= b)).to_numpy()])) for n_, a, b in ERAS[win]], by_year={int(y): [int((yr == y).sum()), round(float(x[yr == y].mean()), 4)] for y in sorted(set(yr))})
     o = (g - COST)[ranked & ~st]; e1, e2 = ms(x), ms(o); rng = np.random.default_rng(379)
     res['described'] = {
@@ -135,7 +139,7 @@ def check():
                                      'register row 379 check', {'in_sample': True})))
     print('look', open(mk).read().strip(), flush=True)
     B, T = load('calib'); D = table(B, T); cmp_ = compare(D, second(B)); print('second method:', json.dumps(cmp_), flush=True); assert cmp_['mismatches'] == 0
-    res = stats(D, 'calib'); show(res)
+    res = stats(D, 'calib'); show(res); D.to_parquet(os.path.join(OUT, 'calib_days.parquet'))                         # J238 optional 2: the verdict and the parquet write run here too
     cal = pd.read_parquet(os.path.join(L.V.STITCHED, 'roll_NQ.parquet'), columns=['trade_date', 'thin_front']); cd = pd.to_datetime(cal.trade_date)
     nv = int(((cd >= VAULT[0]) & (cd <= VAULT[1]) & ~cal.thin_front.astype(bool)).sum()); n_est = max(1, round((nv - 120) / 3)); se = res['sd_adr'] / np.sqrt(n_est); mu = res['mean_adr']
     from scipy.stats import norm
