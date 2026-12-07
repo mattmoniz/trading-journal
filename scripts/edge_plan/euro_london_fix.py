@@ -153,8 +153,11 @@ def run():
     E.to_parquet(os.path.join(OUT, 'moves_T1.parquet')); R.to_parquet(os.path.join(OUT, 'moves_T2.parquet')); res['tally_T1'] = tally; res['look'] = open(mk).read().strip(); L.jd(res, rp); show(res)
 
 
-def audit(n=150):
-    """Another method on the raw file (float prices, pandas time index): T1 a sample of events rebuilt from scratch; T2 the WHOLE event set and every event's move."""
+AUDIT_TOL = 0.02                                           # ticks. The audit reads FLOAT prices, the run integer ticks; the file's prices carry storage noise of about 0.002 tick (measured 2026-12-07, max 0.0024), a real disagreement is a tick or more
+
+
+def audit(n=10 ** 9):
+    """Another method on the raw file (float prices, pandas time index): T1 every event rebuilt from scratch (n caps a sample); T2 the WHOLE event set and every event's move. Moves and ADR20 agree within AUDIT_TOL ticks."""
     E, R = pd.read_parquet(os.path.join(OUT, 'moves_T1.parquet')), pd.read_parquet(os.path.join(OUT, 'moves_T2.parquet')); tk = L.TICK[ROOT]
     raw = pd.read_parquet(os.path.join(V.STITCHED, f'stitched_1m_{ROOT}.parquet'), columns=['contract', 'open', 'high', 'low', 'close', 'trade_date'], filters=[('trade_date', '>=', pd.Timestamp(LO)), ('trade_date', '<=', pd.Timestamp(HI))])
     assert pd.to_datetime(raw.trade_date).max() <= pd.Timestamp(HI) and pd.to_datetime(raw.trade_date).min() >= pd.Timestamp(LO); raw = raw.sort_index(); ny, ld = raw.index.tz_convert('America/New_York'), raw.index.tz_convert('Europe/London')
@@ -168,7 +171,7 @@ def audit(n=150):
             pc = g.close.iloc[j - 1]; ins = Lo - tk / 4 <= pc <= H + tk / 4; up, dn = ins and g.high.iloc[j] >= H + 0.75 * tk, ins and g.low.iloc[j] <= Lo - 0.75 * tk
             if up or dn:
                 got = (j, 1.0 if up else -1.0, up and dn); break
-        okk = got is not None and not got[2] and got[1] == r.side and int(g.index[got[0]].value) == int(r.ns) and abs(exit_move(g, got[0] + 1, got[1], r.adr) - r.h120) < 1e-9; bad1 += 0 if okk else 1
+        okk = got is not None and not got[2] and got[1] == r.side and int(g.index[got[0]].value) == int(r.ns) and abs(exit_move(g, got[0] + 1, got[1], r.adr) - r.h120) * r.adr < AUDIT_TOL; bad1 += 0 if okk else 1
     rows = []
     for td, g in by.items():
         a, b, e = g[(g.t_ld >= '15:25') & (g.t_ld <= '15:29')], g[(g.t_ld >= '15:55') & (g.t_ld <= '15:59')], np.flatnonzero((g.t_ld == '16:05').to_numpy())
@@ -180,7 +183,7 @@ def audit(n=150):
     mine = fin[(fin['rank'] >= L.TOP) & (fin.reading != 0)]; saved = R[R.event]; same_set = set(pd.to_datetime(saved.trade_date)) <= set(mine.trade_date); extra = len(set(mine.trade_date) - set(pd.to_datetime(saved.trade_date)))
     M2 = saved.merge(mine[['trade_date', 'reading', 'adr', 'ie']], on='trade_date', suffixes=('', '_a')); bad2 = 0
     for r in M2.itertuples():
-        g = by[pd.Timestamp(r.trade_date)]; okk = abs(exit_move(g, int(r.ie), -np.sign(r.reading_a), r.adr_a) - r.h120) < 1e-9 and abs(r.adr_a - r.adr) < 1e-9; bad2 += 0 if okk else 1
+        g = by[pd.Timestamp(r.trade_date)]; okk = abs(exit_move(g, int(r.ie), -np.sign(r.reading_a), r.adr_a) - r.h120) * r.adr < AUDIT_TOL and abs(r.adr_a - r.adr) < AUDIT_TOL and -np.sign(r.reading_a) == r.side; bad2 += 0 if okk else 1
     res = dict(t1_sampled=int(len(S1)), t1_mismatch=int(bad1), t2_events_saved=int(len(saved)), t2_events_rebuilt=int(len(mine)), t2_saved_all_in_rebuilt=bool(same_set), t2_rebuilt_not_saved=int(extra), t2_move_mismatch=int(bad2))
     L.jd(res, os.path.join(OUT, 'audit.json')); print(json.dumps(res)); return res
 

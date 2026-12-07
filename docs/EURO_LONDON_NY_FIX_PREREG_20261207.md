@@ -104,3 +104,49 @@ is lower because the cost is four times NQ's and several in-sample leads here ha
 - **Outside code review J222 (Gemini Hydrogen High, review only; `scratch/hydrogen_queue_reports/J222.md`): SAFE TO SPEND.** No data-guard, lookahead, clock, tick or session-end fault
   found. Taken from it before the look: the audit now asserts both ends of its date window; three self-test cases added (a bar that reaches target and stop counts as the stop;
   ADR20 excludes the session's own range; the loader refuses the euro's older years and anything past 2025-05-16). Self-test 18 of 18.
+
+## 9. RESULT (look 1016, logged 2026-12-07 02:10; explore years 2016-09-16..2025-05-16): both NOT SHOWN
+
+| | T1, New York breaks London's range | T2, fade after the London fix |
+|---|---|---|
+| Events | 1,876 | 745 |
+| 120 minutes BEFORE costs, share of ADR20 | -0.0089 (p 0.91) | +0.0047 (p 0.29) |
+| Cost | 0.0192 | 0.0195 |
+| AFTER costs (the counted number) | **-0.0281** (90% -0.0405 to -0.0156) | **-0.0148** (90% -0.0280 to -0.0014) |
+| p; Holm p | 1.0; 1.0 | 0.978; 1.0 |
+| Against its baseline | -0.0088 (p 0.91) | -0.0047 (p 0.70); the other days make +0.0094 on 1,357 |
+| Halves after costs (to 2020 / from 2021) | -0.0269 / -0.0292 | -0.0202 / -0.0096 |
+| Dollars a trade, one contract, average over all trades, winners and losers together, after costs | -26.04 | -16.17 |
+| Winners; what a winner makes; what a loser costs | 45.8%; +217; -232 | 47.8%; +144; -162 |
+| Cost ladder (half / one / one and a half ticks a side, plus the fee) | -0.0212 / -0.0281 / -0.0350 | -0.0078 / -0.0148 / -0.0219 |
+| The test could find a move from | 0.0211 | 0.0226 |
+
+Beside (counted 0):
+
+- **T1.** 30 / 60 / 120 minutes before costs -0.0012 / -0.0049 / -0.0089 (it gets worse with time, not better). Up breaks 895 at -0.0076, down
+  breaks 981 at -0.0101. Target first 34.1%, stop first 32.0%, capped trade after costs -0.0188. Breaks before 09:30: 1,464 at -0.0080.
+  Best / worst excursion +0.237 / +0.241. By year before costs: 2016 +0.0070 (54), 2017 -0.0088, 2018 -0.0017, 2019 -0.0177, 2020 -0.0055,
+  2021 -0.0016, 2022 +0.0030, 2023 -0.0115, 2024 -0.0203, 2025 -0.0367 (75).
+- **T2.** 30 / 60 / 120 minutes before costs +0.0043 / +0.0002 / +0.0047. Fade of an up move 338 at +0.0069, of a down move 407 at +0.0027.
+  Month-end sessions 67 at -0.0152. The same rule at other London hours, before costs: 09:00 -0.0078, 10:00 +0.0051, 11:00 -0.0074,
+  12:00 +0.0060, 13:00 +0.0255, 14:00 +0.0064, 15:00 -0.0135; the fix minus the other hours +0.0026. By year: 2017 -0.0063, 2018 -0.0123,
+  2019 -0.0023, 2020 +0.0186, 2021 +0.0095, 2022 +0.0417, 2023 -0.0144, 2024 +0.0105, 2025 -0.0151.
+
+**Autopsy (what failed, with its number).**
+
+- **T1: the mechanism is ABSENT before costs.** After New York takes the euro out of London's morning range the next two hours drift
+  slightly the wrong way (-0.0089), no differently from the same clock on other days (-0.0088 against the baseline). The break is close to
+  a coin flip between target and stop (34.1% against 32.0%). No cost assumption rescues it: at zero cost it still loses.
+- **T2: a small plus before costs (+0.0047), not above ordinary days (+0.0094) or other hours (fix minus other hours +0.0026),** and a
+  quarter of the cost (0.0195). The pressure into the fix does not leave a reversal big enough to see, let alone trade, with one full contract.
+- The odds said before (T1 about 1 in 12, T2 about 1 in 10) were not beaten. Neither is a powered null under co-025 (the test finds from
+  0.021 and 0.023, above 0.015), so both are PARKED, not retired.
+
+**Audit (stage `audit`, 2026-12-07 02:18).** A second method on the raw file (float prices, clock strings instead of integer minutes)
+rebuilt EVERY T1 event (1,876) and every T2 event (745): same events, same sides, same entry bars; every move and every ADR20 within
+0.0024 tick of the saved value. The first audit run flagged 149 of 150 and 745 of 745: the fault was the audit's own tolerance (a
+billionth) against the file's storage noise of about two thousandths of a tick, the same noise found at the power stage. Measured, then
+the tolerance was set to a fiftieth of a tick. No number of the result changed.
+
+**Next (section 6, as frozen):** parked. No other range window, break window, horizon, third, clock or cost on these years. The euro's
+2010-03..2016-09 years stay unopened. What would bring it back: a new mechanism for the euro written first, or the user's word.

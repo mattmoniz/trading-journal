@@ -135,7 +135,7 @@ def audit(n=200, vault_stage=False):
         for td, r in S.iterrows():
             g, gp = by[td], by[dates[dates.index(td) - 1]]; p16 = gp[(gp.t >= '15:55') & (gp.t <= '15:59')].close.iloc[-1]; ps = g[(g.t >= '15:45') & (g.t <= '15:49')].close.iloc[-1]
             e, x = g[g.t == '15:50'].open.iloc[0], g[g.t == '15:59'].open.iloc[0]; rr = np.log(ps / p16); mv = np.sign(rr) * (x - e) / tk / r.adr
-            bad += 0 if (abs(rr - r.r) < 1e-12 and np.sign(rr) == r.side and abs(mv - r.move) < 1e-9) else 1
+            bad += 0 if (abs(rr - r.r) < 1e-6 and np.sign(rr) == r.side and abs(mv - r.move) * r.adr < 0.02) else 1   # float prices against the run's integer ticks: storage noise is thousandths of a tick, a real disagreement a tick or more (the euro audit, 2026-12-07)
         v = T.r.abs(); fin = v[v.notna()]; rk = pd.Series([np.nan if i < L.MIN_REF else float((fin.iloc[max(0, i - L.REF):i] < fin.iloc[i]).mean()) for i in range(len(fin))], index=fin.index)
         mine = set(rk.index[(rk >= L.TOP) & (T.r.reindex(rk.index) != 0)]); out[root] = dict(sampled=int(len(S)), mismatch=int(bad), events_saved=int(T.event.sum()), events_rebuilt=len(mine), same_set=bool(mine == set(T.index[T.event])))
     L.jd(out, os.path.join(OUT, 'audit_vault.json' if vault_stage else 'audit.json')); print(json.dumps(out)); return out

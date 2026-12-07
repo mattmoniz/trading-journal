@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-414 documents · 956 looks since 2026-10-25 · 1919 claims since 2026-10-25
+414 documents · 958 looks since 2026-10-25 · 1919 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2224,12 +2224,12 @@ The two proven trades at different target ratios: plan written before any new re
 
 ## CLOSE_TEN_MINUTES_PREREG_20261207
 The last ten minutes with the day's move, on big-move days (15:50 to 15:59). Pre-registration (row 361)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1017 close_ten_minutes_20261207 (EXPLORE, 1 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## EURO_LONDON_NY_FIX_PREREG_20261207
 The euro future: New York's break of London's morning range, and the fade after the 4pm London fix. Pre-registration (row 360)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1016 euro_london_ny_fix_20261207 (EXPLORE, 2 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above

@@ -96,3 +96,47 @@ figure was 12 to 18%. Shaded down because the wider window already showed nothin
 - **Outside code review J222 (Gemini Hydrogen High, review only; `scratch/hydrogen_queue_reports/J222.md`): SAFE TO SPEND.** Taken from it before the look: the ES row no longer
   prints NQ's today's-dollar figures; the older years get their own eras (2010-12, 2013-14, 2015-16); the audit asserts its date window. Noted, not changed: a session counts as
   usable on its cash-hours bars through 15:59, ten bars past the reading (it needs its 15:59 bar to exit anyway; no direction is in that count).
+
+## 9. RESULT, stage 1 (look 1017, logged 2026-12-07 06:56; NQ 2016-09-09..2025-05-16): NOT SHOWN. The gate stays closed; 2010-2016 was NOT opened
+
+| | NQ | ES (the same days, beside) |
+|---|---|---|
+| Big-move days | 716 | 714 |
+| Nine minutes WITH the day, before costs, share of ADR20 | -0.0096 (p 0.96) | -0.0131 (p 0.98) |
+| After the cost at today's range (0.00165) | **-0.0112** (90% -0.0198 to -0.0023), p 0.978 | not costed at today's range |
+| After the cost at each session's own range | -0.0221 | -0.0416 |
+| Today's dollars a trade, one MNQ, average over all trades, winners and losers together, after costs | -20.44 | |
+| Winners; what a winner makes; what a loser costs | 43.0%; +194; -182 | 37.3% |
+| Against the other days | -0.0175 (p 0.99); the other days make +0.0079 on 1,336 | -0.0190; other days +0.0059 |
+| Halves after costs (to 2020 / from 2021) | -0.0022 / -0.0197 | -0.0422 / -0.0410 |
+| Cost ladder 1 / 1.5 / 2.5 points | -0.0107 / -0.0112 / -0.0123 | |
+| The test could find a move from | 0.0150 (0.014999) | 0.0183 |
+
+Beside (counted 0), NQ before costs: up days 390 at -0.0109, down days 326 at -0.0081; thirds of the rank +0.0037 / +0.0123 / -0.0096;
+the same rule at 13:50 +0.0053, at 14:50 -0.0086; eras 2016-19 -0.0104 (256), 2020-22 -0.0057 (263), 2023-25 -0.0137 (197); years 2016
+-0.0300 (7), 2017 -0.0361, 2018 +0.0125, 2019 -0.0097, 2020 +0.0275, 2021 -0.0445, 2022 -0.0018, 2023 -0.0141, 2024 -0.0089, 2025 -0.0235
+(38). Median day -0.0119; without the five worst days -0.0058, without the five best -0.0140 (the five worst carry 40% of the sum).
+
+**Autopsy (what failed, with its number).**
+
+- **The mechanism is ABSENT in price, and the sign is the other way.** On big-move days the last ten minutes leaned AGAINST the day
+  (-0.0096 before costs; 8 of 10 calendar years below zero), while ordinary days leaned slightly WITH it (+0.0079). The forced
+  buying or selling into the close, if it is there, is already in the price by 15:50.
+- **The backwards reading is NOT a find.** (a) It was seen after the fact; the direction registered was the other one. (b) Faded, it
+  clears the cost only at today's range (+0.0079, about 14 dollars a trade on one MNQ); at each session's own range it loses (-0.0029).
+  (c) The same rule an hour earlier, at 14:50, shows the same lean (-0.0086), so it is not special to the close. (d) Its size is under
+  what this test can find (0.015). It does agree in sign with row 314's snap at 16:00:00 against the day and row 55's after-the-fact
+  reversal lean, but those are the same years, so they are not independent evidence.
+- **A powered null (co-025):** the test finds from 0.014999 of ADR20, at the 0.015 line. It is the first powered pre-registered null for
+  "the close continues the day's move" (rows 259 and 263 were not powered). A second retires the idea; only the user revives it.
+- The odds said before (the gate opens about 1 in 4) were not beaten.
+
+**Audit (stage `audit`, 2026-12-07 06:58).** A second method on the raw file (float prices, clock strings): 200 sampled ranked sessions
+of each market rebuilt from scratch (reading, side, move): 0 mismatches; the whole event set rebuilt by a second ranking: identical
+(716 NQ, 714 ES). Before the run the audit's tolerance was set to storage noise (a fiftieth of a tick), after the euro audit showed a
+billionth was wrong; self-test 10 of 10 and the made-up-bars dry run were re-run as their own passing commands first.
+
+**Next (section 6, as frozen):** parked. 2010-2016 stays closed for this family (the user's go was conditional on the gate). No other
+window, clock, third, hold or cost on these years. The fade of a big day's last ten minutes is NOT offered as a test on 2016-2025. Its
+only clean form would be a fade registered in advance on 2010-2016 (the user's go, one look); my odds of it holding there are about 1 in
+7 (seen after the fact, also at 14:50, and under the cost at the range of the time).
