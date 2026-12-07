@@ -29,3 +29,21 @@ Origin: the map `docs/HIGHER_TIMEFRAME_MAP_20261207.md` (sections A-D) and Gemin
 - LEAN: stays a lead; the 2010-2016 look is the user's call.
 - NOT SHOWN: parked. LC1 and RS1 are powered for about 0.02 / 0.03 of ADR20 (a null there is a first powered null, co-025); LC2 and RS2 are not.
 - Not to be re-cut on 2016-2025 after the look: another hold, decision clock, ranking window, third, or the ES leg's weighting.
+
+## 5. Result (look 1037, run 2026-12-07 17:42 ET; review J237 "safe to spend", its two crash guards applied first, no rule changed)
+
+Second method: 600 days rebuilt from raw rows, 0 mismatches. Holm p is 0.29 for all four, so nothing is SHOWN. Dollars: one MNQ at ADR 910.4 after costs, in the direction found (today's ADR is about x0.72).
+
+| Test | Days | Mean (ADR20) | Raw p | Halves | Eras | $ a trade | Verdict |
+|---|---|---|---|---|---|---|---|
+| LC1 London close, all | 2,100 | +0.009 continue | 0.20 | +0.013 / +0.004 | +0.016 / -0.002 / +0.012 | +12.81 | NOT SHOWN (powered: finds 0.019) |
+| LC2 London close, strong mornings | 662 | +0.025 continue | 0.072 | +0.020 / +0.029 | +0.038 / +0.007 / +0.033 | +42.26 | LEAN |
+| RS1 NQ minus ES spread | 667 | +0.018 continue | 0.095 | +0.033 / +0.003 | +0.034 / +0.018 / -0.001 | (spread) | LEAN, fading by era |
+| RS2 NQ leg alone | 667 | +0.048 continue | 0.087 | +0.008 / +0.086 | +0.021 / +0.025 / +0.100 | +83.85 | LEAN, mostly 2023-25 |
+
+Described (no verdict):
+- **The clock control says it is not London.** On the 152 weeks London closed at 12:30 New York: the London-close measure -0.012, the 11:30 clock -0.029 (ordinary weeks +0.010). Too few days to say more, but nothing follows London's own clock. LC2 is the strong morning carrying on: held to 15:55 it is +0.055 (strong mornings), +0.027 on all days; up and down mornings alike (+0.025 / +0.025). That overlaps rows 300 / 320 (a general afternoon continuation already mined), so LC2 is NOT a new London effect.
+- **RS2 against NQ's plain drift (same look, the agreed raw-move-against-baseline check).** NQ long 10:30-15:55 on all days: +0.014 (2016-19 +0.017, 2020-22 -0.001, 2023-25 +0.030). Strong days, NQ led, long: +0.067 overall (+0.025 / +0.059 / +0.127). Strong days, NQ lagged, short: +0.028 (+0.018 / -0.016 / +0.077). In 2023-25 both sides beat the drift (a short made +0.077 while the drift was +0.030 up); in 2020-22 the short side lost. The long side carries most of it.
+- Per-trade spread about 0.53 ADR20 (about $975): on 20 prop-exam trades a +$84 mean is less than half of one standard error ($218). Any prop-month result from RS2 is mostly luck either way.
+
+What follows (section 4, fixed beforehand): LC1 is a first powered null (co-025), parked. LC2 parked as a re-cut of rows 300 / 320 (clock control negative). RS1 / RS2 stay leads; the next step is the user's call: ONE 2010-2016 look (the vault, unopened for NQ against ES) or the held-back year 2025-05-17..2026-06-14 (tests "does it work now"), each needing the user's go. Not to be re-cut on 2016-2025.

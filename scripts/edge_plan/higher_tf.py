@@ -160,12 +160,12 @@ def stats(LC, RS):
         col = 'R60' if '60' in lab else 'Rcl'; x = (s * LC[col]).to_numpy(float); D[lab] = dict(n=int(np.isfinite(x).sum()), mean_adr=round(float(np.nanmean(x)), 5), usd=usd(np.nanmean(x)))
     for lab, q in (('LC weeks the clocks differ (London 12:30 NY)', LC.mismatch), ('LC ordinary weeks (11:30 NY)', ~LC.mismatch), ('LC strong mornings, up', top & (LC.M > 0)), ('LC strong mornings, down', top & (LC.M < 0))):
         x = (s * LC.R)[q]; D[lab] = dict(n=int(q.sum()), mean_adr=round(float(x.mean()), 5) if q.sum() else None)
-    q = LC.mismatch; x = (np.sign(LC.M_clock) * LC.R_clock)[q]; D['LC clock control: 11:30 NY on the weeks London closes at 12:30'] = dict(n=int(q.sum()), mean_adr=round(float(np.nanmean(x)), 5) if q.sum() else None)
+    q = LC.mismatch; x = (np.sign(LC.M_clock) * LC.R_clock)[q].to_numpy(float); nf = int(np.isfinite(x).sum()); D['LC clock control: 11:30 NY on the weeks London closes at 12:30'] = dict(n=nf, mean_adr=round(float(np.nanmean(x)), 5) if nf else None)
     t = np.sign(RS.RS); rtop = RS['rank'] >= 2 / 3
     for lab, q in (('RS all days, NQ leg', None), ('RS all days, spread', None)):
         x = t * (RS.R_nq if 'NQ' in lab else RS.R_nq - RS.R_es); D[lab] = dict(n=int(len(x)), mean_adr=round(float(x.mean()), 5))
     for lab, q in (('RS strong, NQ led (long NQ)', rtop & (RS.RS > 0)), ('RS strong, NQ lagged (short NQ)', rtop & (RS.RS < 0))):
-        x = (t * RS.R_nq)[q]; D[lab] = dict(n=int(q.sum()), mean_adr=round(float(x.mean()), 5), usd=usd(x.mean()))
+        x = (t * RS.R_nq)[q]; D[lab] = dict(n=int(q.sum()), mean_adr=round(float(x.mean()), 5) if q.sum() else None, usd=usd(x.mean()) if q.sum() else None)
     res['described'] = D
     return res
 
@@ -238,7 +238,8 @@ def run():
         r = RS.iloc[int(i)]; a, b = second(BN, r.trade_date, RS_T, EXIT_CL - RS_T); c, e = second(BE, r.trade_date, RS_T, EXIT_CL - RS_T)
         bad += not (np.isclose(a / r.adr_nq - c / r.adr_es, r.RS) and np.isclose(b / r.adr_nq, r.R_nq) and np.isclose(e / r.adr_es, r.R_es))
     print('second method: 600 days rebuilt from raw rows, mismatches', bad, flush=True)
-    res = stats(LC, RS); res['look'] = look; res['audit'] = dict(rebuilt=600, mismatches=int(bad)); json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), indent=1, default=str); show(res); assert bad == 0
+    assert bad == 0, f'{bad} of 600 days differ between the two methods: no result is computed (J237 optional 1)'
+    res = stats(LC, RS); res['look'] = look; res['audit'] = dict(rebuilt=600, mismatches=int(bad)); json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), indent=1, default=str); show(res)
 
 
 def selftest():
