@@ -32,6 +32,7 @@ C0, C1, FH_END = 570, 959, 630
 RECLAIM, LAST_ENTRY, MIN_RISK, RR = 30, 930, 0.03, 2.0
 WIN = {'S1': (570, 599), 'S2': (570, 900), 'S3': (630, 900), 'B5': (570, 900), 'B10': (570, 900)}      # when the poke may start (New York minute of the day)
 NIGHT_MIN, FH_BARS, OTHER_FH_MIN, OTHER_BACK, VAL_BACK = 300, 60, 45, 30, 60
+QUICK = 2                                                                       # amendment A1: a reclaim within this many minutes of the poke is 'quick' (Gemini's two minutes)
 DESC_MIN = 30                                                                   # a described arm with fewer cases than this is reported as a count only
 ARM_MIN = 20                                                                    # a scored situation needs this many events in each arm, checked BEFORE the look
 ADR_NOW, COST_PTS, COST_NOW, LADDER_PTS, ERAS = GS.ADR_NOW, GS.COST_PTS, GS.COST_NOW, GS.LADDER_PTS, GS.ERAS
@@ -183,7 +184,7 @@ def context(Z, Ev, R):
     """Described signs, each known before the entry. value_with: the developing cash value area's middle at the poke start against VAL_BACK minutes earlier (not before
     10:00; no reading under 30 minutes apart) moved in the poke's direction (the user's 'value migrating'). cbot: the fade read against YESTERDAY's value area as the CBOT
     guide does: 'responsive' = selling above value / buying below it, 'initiating' = selling below value / buying above it, else 'inside'. bal5: a 5-session balance exists."""
-    hp, lp, vol, et = Z.high.to_numpy() * 0.25, Z.low.to_numpy() * 0.25, Z.vol.to_numpy(), Z.et.to_numpy(); vw, cb, b5 = [], [], []
+    hp, lp, vol, et = Z.high.to_numpy() * 0.25, Z.low.to_numpy() * 0.25, Z.vol.to_numpy(), Z.et.to_numpy(); vw, cb, b5, qk, ft = [], [], [], [], []; bid, ask = Z.bid.to_numpy(float), Z.ask.to_numpy(float)
     for r in Ev.itertuples():
         x = R[r.trade_date]; a, k = x['i0'], r.ik; cut = max(et[k] - VAL_BACK, 600); m = a + int(np.searchsorted(et[a:k], cut)); s = np.nan
         if et[k] - cut >= 30 and m - a >= 20:
@@ -192,7 +193,8 @@ def context(Z, Ev, R):
                 s = float(np.sign((now[1] + now[2]) - (then[1] + then[2])))
         vw.append(np.nan if np.isnan(s) else float(s == -r.f)); px = r.f * r.entry; y = x['yva']
         cb.append('none' if y is None else ('inside' if y[1] <= px <= y[0] else ('responsive' if (px > y[0]) == (r.f == -1) else 'initiating'))); b5.append(float(x['b5'] is not None))
-    return Ev.assign(value_with=vw, cbot=cb, bal5=b5)
+        qk.append(float(r.mins <= QUICK)); d = ask[r.ij] - bid[r.ij]; ft.append(np.nan if not np.isfinite(d) else float(r.f * d > 0))   # amendment A1: the reclaim bar is closed before the entry
+    return Ev.assign(value_with=vw, cbot=cb, bal5=b5, quick=qk, flow_turn=ft)
 
 
 def build(B, Vv, ES, OTH):
@@ -233,7 +235,7 @@ def counts(Ev):
         X = Ev[Ev.sit == sit]; A = X[X.arm == 'refused'] if sit in SITS else X
         out[sit] = dict(events=int(len(X)), arms=vc(X.arm), sides=vc(X.side), first=str(X.trade_date.min())[:10] if len(X) else None, by_year={str(int(y)): int(n) for y, n in A.trade_date.dt.year.value_counts().sort_index().items()},
                         risk_adr_median={a: float(X.risk_adr[X.arm == a].median()) for a in sorted(set(X.arm))}, minutes_to_reclaim_median=float(X.mins.median()) if len(X) else None,
-                        value_with=vc(X.value_with), cbot=vc(X.cbot), bal5=vc(X.bal5))
+                        value_with=vc(X.value_with), cbot=vc(X.cbot), bal5=vc(X.bal5), quick_refused=vc(A.quick), flow_turn_refused=vc(A.flow_turn))
     return out
 
 
@@ -269,7 +271,8 @@ def stats(Ev):
         X = Ev[Ev.sit == sit]; A, J = X[X.arm == 'refused'], X[X.arm == 'joined']; ex = D(A, J)
         t = S(A, dict(excess=ex['diff'] if ex['diff'] is not None else -1.0, excess_p=ex['p'], excess_ci90=ex['ci90'], joined=[int(len(J)), float(J.gross.mean() - COST_NOW) if len(J) else None]))
         t['beside'] = dict(joined=Sn(J), every_failed_poke=Sn(X[X.arm.isin(('refused', 'joined'))]), floor_minus_ceiling=D(A[A.f == 1], A[A.f == -1]), value_with_minus_against=D(X[X.value_with == 1], X[X.value_with == 0]),
-                           responsive_minus_initiating=D(X[X.cbot == 'responsive'], X[X.cbot == 'initiating']), responsive=Sn(X[X.cbot == 'responsive']), in_5day_balance_minus_not=D(X[X.bal5 == 1], X[X.bal5 == 0]))
+                           responsive_minus_initiating=D(X[X.cbot == 'responsive'], X[X.cbot == 'initiating']), responsive=Sn(X[X.cbot == 'responsive']), in_5day_balance_minus_not=D(X[X.bal5 == 1], X[X.bal5 == 0]),
+                           quick_minus_slow=D(A[A.quick == 1], A[A.quick == 0]), quick=Sn(A[A.quick == 1]), flow_turn_minus_not=D(A[A.flow_turn == 1], A[A.flow_turn == 0]), flow_turn=Sn(A[A.flow_turn == 1]))
         res[sit] = t; ps.append(t['p_one'])
     order, run = np.argsort(ps), 0.0
     for rank, i in enumerate(order):

@@ -110,7 +110,9 @@ Sources, both read on 2026-12-07 before this plan was written:
 **How a TPO profile is built (Sierra).** Each half hour gets a letter; a letter is printed at every price row the market traded in that half
 hour. The **point of control** is the row with the most letters; a tie goes to the row nearest the middle of the profile, then to the lower
 one. The **TPO value area** is 70% of all letters: start at the point of control, look at the row above and the row below, add the one with
-more letters, keep the other for the next comparison; when the two are equal add both; stop when the total reaches or exceeds 70%. The
+more letters, keep the other for the next comparison; when the two are equal add both; stop when the total reaches or exceeds 70%.
+(This one-row step is Sierra's standard calculation; Sierra also offers a second method, the input "Count 2 Levels at a Time for Value
+Area", the classic two-rows-at-a-time count. Which one the user's chart uses is not known.) The
 **initial balance** is the first two half hours. Sierra's page is a settings reference; it gives no trading advice. The user's own settings
 (row size, session) are not known to us.
 
@@ -169,4 +171,35 @@ failing REPEATEDLY across days is a new claim and has not been tested here.
   one-tick walk (no price can be jumped, so any average other than zero would be a code bias): R -0.035 (se 0.039), +0.030 (se 0.026),
   -0.019 (se 0.018); the no-target variant flipped sign between the two sets. Target reached 32 to 35% (no skill = 33%). No bias found.
 - Described arms under 30 cases report a count only (`DESC_MIN`).
-- Outside review: to be added here before the look.
+- Outside review: section 10.
+
+## 10. Outside review and amendment A1 (2026-12-07 10:12 ET, before the look; no outcome of these rules has been read)
+
+**Gemini Hydrogen High, job J225, review only, no data: `ROW 363: SAFE TO SPEND`, no required fixes** (`scratch/hydrogen_queue_reports/J225.md`).
+Data guards, lookahead, mirrored shorts, statistics and crash paths: none found. What was taken from it:
+
+1. **Faithfulness (its point 4).** It says each departure from its own wording makes the test HARDER, never easier: no order-flow sign, no
+   trend-day filter, and a reclaim allowed up to 30 minutes where it wrote "within two minutes". Two of these can be read before the entry
+   and were added as DESCRIBED splits of the refused arm, counted 0 (**amendment A1**):
+   - **quick:** the reclaim came within 2 minutes of the poke. Refused cases: S1 575 quick / 131 slow, S2 612 / 100, S3 415 / 426.
+   - **order flow turned:** on the reclaim bar the aggressive volume sided with the fade (more buying than selling for a long). Refused
+     cases: S1 406 yes / 300 no, S2 484 / 228, S3 782 / 59.
+   A trend-day filter cannot be known before the trade and is not added. The counted tests, the events and the power are unchanged
+   (the power stage was re-run after the amendment: arms, sides, years and "finds from" identical).
+2. **Self-test blind spots (its point 7)** answered with a stronger check than more toy cases: **every one of the 4,326 events of S1, S2
+   and S3 was rebuilt by a second method on the raw float files** (real long / short logic with no mirrored frame, clock strings, own
+   overnight and first-hour ranges, the first qualifying poke found again from scratch, both sides, the risk floor, the 15:30 cut-off)
+   **and so was each event's refused / joined reading** from the raw ES, Russell, 10-year note and euro files. Outcome-blind: nothing
+   after the entry bar's open is read. Result: 0 mismatches of 1,238 / 1,388 / 1,700 events and 0 mismatches of their arms.
+3. **Market Profile summary (its point 8).** Its claim that Sierra's standard value area steps two rows at a time is NOT what Sierra's page
+   says (the standard calculation is "one row up and one row down"; two at a time is the optional input); the note was added to section 6.
+   Taken as fair caveats: the initial balance is the first hour of the session the chart is set to (here the cash session); Market Profile
+   reads acceptance by TIME at a price (letters) and rejection by single-print tails, while S2 uses the volume value area; and the guide
+   reads responsive and initiating activity together with the open and the day's structure, not alone.
+
+Checks after the amendment, each a separate passing command: self-test 30 of 30; dry run on made-up bars; the power stage.
+
+**Sierra-rule TPO value areas were also built** (`scratch/worker_tpo/tpo_sierra.py`, 8 hand-made cases pass) for the user's 5 / 10 day idea
+(planned row 364). Outcome-blind facts: Sierra's rule and the one-row-no-tie rule agree on both edges on 40% of days but differ by a median of
+0.4% of ADR (ties are common with 13 letters); the letter-count value area and the volume value area differ by a median of 2.7% of ADR
+(about 24 points today) and 13.5% on the worst tenth of days.
