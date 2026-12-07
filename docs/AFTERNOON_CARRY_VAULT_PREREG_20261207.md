@@ -1,0 +1,56 @@
+# Row 379: the afternoon carry-on, ONE look at 2010-2016
+
+Registered 2026-12-07 18:10 ET, before any 2010-2016 bar was read for it. Family / claim `afternoon_carry_20261207`, ONE counted test. Script `scripts/edge_plan/afternoon_carry_vault.py`.
+The user, after the audit of rows 377 / 378 (look 1039): "Yes test it".
+
+## 1. The question, in plain words
+
+On days when NQ has already moved a long way from the 09:30 open by 13:30 (up or down), does the rest of the cash session keep going the same way?
+Mechanism: a one-way day is someone large working an order all day; those who are caught wrong give up into the afternoon, and day traders who faded it must cover before the close.
+
+## 2. Where it comes from (and why this needs unseen years)
+
+Seen on 2016-2025 four times, never tested on other years:
+- Row 63 (described): opening-drive entries improve the longer they are held (+5.91 points to 15:55).
+- Row 300: the afternoon with a stop and target, every session pooled +0.042 of ADR20 (p 0.027), parked under its own bar.
+- Row 320: NQ's own move at 14:00, +0.047 on 697.
+- Rows 377 / 378 and their audit (look 1039): a strong day so far carried on at every clock from 10:30 to 13:30 (two hours: +0.009 to +0.048; to 15:55: +0.02 to +0.055); NQ's own first hour carried to the close (+0.050 on 701).
+Those are the same years looked at many ways, so they are one sighting, not four confirmations. 2016-2025 can no longer test it. 2010-2016 has never been read for it.
+
+**The clock was chosen on 2016-2025.** The payoff to 15:55 was about the same from every clock (+0.04 to +0.055), so the latest clock (13:30) gets it with the least noise; row 320 saw the same at 14:00. Choosing the best-measured of seven cells flatters the size: the power below is also given at half and a third of it.
+
+## 3. The rule (fixed now)
+
+- Data: NQ 1-minute bars, `screen_lib.load` (thin-front days dropped), cash sessions with at least 300 bars and one contract (half days drop out), cash-session ADR20 known before the day. Bars are stamped at their start (cv-118).
+- **M** = close of the 13:29 bar minus the open of the 09:30 bar, per ADR20. **Strong** = |M| in the top third of the prior 250 sessions (at least 100), causal.
+- **Trade**: on strong days, the open of the 13:30 bar, in M's direction; out at the open of the 15:55 bar. One trade a day, flat before the close (the prop account's rule).
+- **Counted**: the mean after today's cost, 1.5 points on today's cash-session ADR20 (698.2 points for the next session, nightly store through 2026-12-04; it ran 652 to 740 over the last three weeks) = 0.00215 of ADR20 = 3 dollars on one MNQ. Above zero, one-sided; p = the larger of the day-block and month-block bootstrap (`screen_lib.one`).
+- Check window 2016-09-09..2025-05-16 (already seen; 0-test look). Vault 2010-03-11..2016-09-08, `load(vault=True)`, halves split at 2013-06-01. The vault look is logged before a vault bar is loaded and the script refuses to spend unless the check ran on the exact same file (hash, cv-111). Nothing after 2025-05-16 is read.
+- RTH and Globex (hr-002): a cash-afternoon rule by construction; it does not apply overnight.
+
+## 4. Verdict (frozen, the same as row 375)
+
+- **HELD ON 2010-2016**: mean > 0 AND p <= 0.05 AND both halves > 0.
+- **POSITIVE, NOT CLEAR**: mean > 0 otherwise.
+- **NOT SHOWN**: mean <= 0.
+
+Described, no verdict: all ranked days; ordinary (not strong) days at the same clock and strong minus ordinary; the 120-minute hold; up against down days; NQ's plain 13:30-15:55 drift; eras 2010-11 / 2012-13 / 2014-16 and each year; before cost; at the cost THEN (1.5 points against that day's own ADR20, a far larger share of the range in those years); without the best 20 trades; a random side on the same days.
+
+## 5. Power and odds (from the check stage, before the spend)
+
+See section 7.
+
+## 6. What follows
+
+- **HELD**: a candidate third trade next to the strong open and break and run. Next: a log-only paper line from the next session (rebuilt nightly from stored bars, no restart), and the question of a Sim1 trial goes to the Saturday roster review (the user's call). The held-back year stays unopened unless the user asks.
+- **POSITIVE, NOT CLEAR**: stays a lean; forward counts only.
+- **NOT SHOWN**: parked as "2016-2025 only".
+- In every case 2010-2016 is spent for the afternoon carry-on: no other clock, cut, hold or side is read there afterwards.
+
+## 7. The check on 2016-2025 and the power of the look (look 1040, 0 tests; written before the spend)
+
+Self-test 7 of 7. Random walks (60, no memory): +0.001 of ADR20 (se 0.006): the rule has no built-in lean. Second build of every 2016-2025 day (pivot tables, own ADR20 loop): 2,143 days, 0 mismatches.
+
+The exact rule on the years it was found on (NOT evidence; the reference size): 677 trades, +0.052 of ADR20 after cost = about +$73 a trade on one MNQ at today's cash range; halves +0.060 / +0.045; eras +0.062 / +0.060 / +0.029; positive in every year but near zero in 2019, 2023 and 2024; 57 in 100 right; a trade swings about +-$570. Ordinary days at the same clock +0.003; strong up days +0.054, strong down days +0.049; NQ's plain drift in the window +0.004. Without the best 20 trades +0.016: big afternoons carry about two thirds of it.
+
+**Power on 2010-2016**: about 1,630 sessions in the calendar, about 500 strong trades, standard error about 0.018. The look finds +0.045 (about $63) 80% of the time. Chance of p <= 0.05: **89% if the effect is as large as on 2016-2025, 42% if half, 25% if a third; 5% if nothing is there.** (HELD also needs both halves positive, so these are a little high.) A size found by choosing the clock usually shrinks, so "about even" is the fair expectation.
