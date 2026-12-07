@@ -101,3 +101,15 @@ every full year between 21 and 32.
   raw float files** (letters as a set of pairs, the value area grown over a dictionary, real long / short logic, clock strings): 0
   mismatches. Outcome-blind.
 - Outside review: section 9.
+
+## 9. Outside review (before the look; no outcome of these rules has been read)
+
+**Gemini Hydrogen High, job J226, review only, no data: `ROW 364: SAFE TO SPEND`, no required fixes**
+(`scratch/hydrogen_queue_reports/J226.md`). Data guards, lookahead (a session's own value area is used only as the premise's outcome), the
+TPO construction against Sierra's rule, the statistics and the crash paths: none found. Its notes, kept as limits and not acted on:
+
+- The premise comparison: the remaining built-in lean, from the coarse distance split, pushes the gap DOWN (conservative). That agrees with
+  the random-walk check (-0.009 with two distance groups, -0.03 with four or eight).
+- The definition is a fair reading, and each thing a veteran would miss makes the tests HARDER, not easier: no requirement that the days'
+  value areas overlap or cluster at one shelf; one poke of one tick counts as a refusal; the trade is an intraday scalp with a tight stop,
+  not a swing "from a larger market perspective".
