@@ -164,3 +164,39 @@ Described, counted 0 (about 25 side numbers; none is a finding):
 
 Both not shown: PARKED. The trade test is not a powered null. No other window, row size, lookback, target or edge definition on 2016-09 to
 2025-05 unless the user brings a different reading of their own chart (settings, or what they look at when they say value "has a hard time").
+
+### 10.4 A check prompted by the user's reading of the pictures (2026-12-07 10:50, look 1023, DESCRIBED, counted 0)
+
+The user saw two of the four picture cases and said "those images of charts look pretty good trades". **My error:** I sent the target case and
+ONE of the three stop cases, and that stop case (2022-06-29) is the one where the market rallied 110 points after the stop. The two not sent
+were plain losers (2017-01-24: price went 17.6 times the risk against and closed 33.5 points against; 2017-06-01: stopped, touched the old
+target later, closed 14.75 points against). All four were sent after this check. Lesson: send every case drawn, never a subset.
+
+What the eye saw is real, so it was measured on the SAME trades (`scripts/edge_plan/tpo_value_edge_nostop.py`, saved
+`trades_nostop.parquet`, `nostop.json`; no new events; every saved result reproduced exactly before anything was read; the no-stop exit
+found by two methods):
+
+| 5-session view | refused before (219) | fresh (236) |
+|---|---|---|
+| price touched the old target level at some point in the day | 66.7% | 68.2% |
+| price touched the stop level at some point in the day | 81.3% | 86.9% |
+| both | 51.6% | 56.4% |
+| stopped trades that touched the target later | 54.5% of 143 | 55.0% of 160 |
+| stopped trades that closed on the right side of the entry | 33.6% | 40.0% |
+| NO stop, NO target, held to the 15:59 open: average after costs | -$61.83 | -$31.81 |
+| ... 90% band | -$195 to +$72 | -$158 to +$96 |
+| ... winners / a winner / a loser | 43.8% / +$855 / -$778 | 47.0% / +$866 / -$829 |
+| furthest against / for, median, in multiples of the risk | 4.25 / 3.28 | 4.45 / 3.81 |
+
+- No stop, by period (refused before): -$59 / +$2 / -$150 (2016-19 / 2020-22 / 2023-25); halves -0.0228 / -0.0450 of ADR; -$223 without its
+  best ten. By side: bought at the floor -$15 (102, winners 48.0%), sold at the ceiling -$103 (117, winners 40.2%; NQ drifted up in these years).
+- 10-session view, no stop: refused before -$103 (147, winners 38.1%), fresh -$30 (192).
+- Refused before minus fresh, no stop: -$30 (90% band -$227 to +$166, p 0.60).
+
+**Reading.** The stop is small beside the day's range (median 7% of ADR20), so on most days price visits both sides of the entry: the old target
+level is touched on two days in three, which is why a picture of the whole day tends to look like a good trade. But the stop level is touched on
+four days in five and it came first about two times in three. With no stop at all the direction was right on 44% of the days and the average
+was below zero inside a wide band: the direction was no better than a coin flip, so no stop width between "one tick past the poke" and "none"
+can be expected to turn it positive on these years. Not a lead. The first try of this script logged no look (the ledger keeps one row per `ref`
+and mine repeated look 1021's) and stopped on its own assert at the first trade, before any statistic; fixed with a `ref` of its own and a
+refusal when no look id comes back.

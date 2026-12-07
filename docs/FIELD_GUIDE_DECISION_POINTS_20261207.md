@@ -164,6 +164,12 @@ Sources: Sierra Chart's "TPO Profile Chart" page (how the chart is built) and th
   - *Limits, so the idea is not written off:* the user's own chart settings are unknown (letters per row, 70% rule, session); a
     one-tick poke counts as "traded past"; this was a day trade out by the close, not a multi-day swing from the edge; no
     requirement that the days overlap or cluster. A different reading of the user's chart is a different test.
+  - *Why a picture of the day can look like a good trade (checked after the user said two of the pictures looked like good trades):*
+    the stop is small beside the day's range, so price visits both sides of the entry. On these 219 trades price touched the target
+    level at some point on 67% of the days, and the stop level on 81%. More than half of the stopped trades touched the target later.
+    What decides the trade is which comes first, and the stop came first two times in three. With no stop at all, held to the close,
+    the direction was right 44% of the time and the average was -$62 a trade (a winner +$855, a loser -$778): a coin flip. **When a
+    chart 'would have worked', ask how far it went against first: here the median was more than four times the stop.**
   - Pictures (drawn by a fixed seed in true proportion, 1 target and 3 stops): `scratch/edge_plan/tpo_value_edge/examples/`.
     Plan and full result: `docs/TPO_VALUE_EDGE_PREREG_20261207.md`.
 
