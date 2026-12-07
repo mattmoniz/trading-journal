@@ -113,3 +113,54 @@ TPO construction against Sierra's rule, the statistics and the crash paths: none
 - The definition is a fair reading, and each thing a veteran would miss makes the tests HARDER, not easier: no requirement that the days'
   value areas overlap or cluster at one shelf; one poke of one tick counts as a refusal; the trade is an intraday scalp with a tight stop,
   not a swing "from a larger market perspective".
+
+## 10. RESULT (look 1021, run once 2026-12-07 10:36 ET; written 10:39 after the audit)
+
+**NOT SHOWN on both counted tests.** NQ cash sessions, 2016-09-09 to 2025-05-16, one MNQ, after 1.5 points of cost, today's dollars.
+
+**1. The premise (does a value edge that already refused price refuse again more often?). No.**
+
+| 5-session view | Days the edge was reached | Value did NOT follow |
+|---|---|---|
+| Contested edge (already traded past once or more, value stayed inside) | 245 | 25.7% |
+| Fresh edge (old, not tested since it was set) | 269 | 27.1% |
+
+Like-for-like gap +0.4 of a point (90% -5.9 to +6.8), p 0.46, Holm 0.93; halves -2.5 / +2.9 points. The test would have found a gap from
+about 8 points. 10-session view (described): 20.8% against 26.4%, gap -5.5 points, the wrong way.
+**The number worth remembering: when price trades past a multi-day value edge, value follows about three times in four (73 to 79%),
+whether or not that edge had turned price back before. A walk with no memory gives the same (73 to 75% on the random-walk check).**
+
+**2. The trade (fade a failed test of a contested edge). Not shown, on a weak test.**
+
+219 trades in 8.6 years. Average over all trades, winners and losers together: **-$13.56 a trade** (-0.0074 of ADR; 90% -0.0258 to +0.0109),
+p 0.75, Holm 0.93. Target reached 31.1% (no skill 33%); a winner +$319, a loser -$187. Against the fresh arm: +0.0001 (fresh: -$13.78 over 236
+trades), no difference. Realized "finds from" 0.0312 of ADR (about 57 dollars), so this is "cannot tell below 57 dollars", but the estimate
+sits on the losing side and equals the untested edges'. Periods: +0.0162 / -0.0279 / -0.0175 of ADR (2016-19 / 2020-22 / 2023-25).
+
+Described, counted 0 (about 25 side numbers; none is a finding):
+- 10-session view: -$44.47 a trade over 147 trades.
+- Floor (long) -$22.17 over 102, ceiling (short) -$6.06 over 117; no difference.
+- Edges tested twice or more: 36 trades, +$33.97 (p 0.28), and -$141 without its best ten: a few large days.
+- Held to the close with the stop and no target ("a larger perspective" as far as a day trade allows): +$35 a trade over the 219 (p 0.25),
+  81% stopped, first half of the years below zero, -$84 without its best ten trades: a lottery ticket, not an edge. The fresh arm: -$10.
+- Yesterday's edge: -$20.67 over 576. Every old edge: -$13.67 over 455.
+- The same trade with the volume value area: -$12.38 over 223.
+
+### 10.1 Autopsy
+
+1. **The premise failed at the root, on a test that was sized to see it:** a contested edge was passed by value as easily as a fresh one.
+   "Price went there before and value did not follow" carried no memory into the next test on these years.
+2. **The trade lost for the same reason as row 363's:** a failed poke, once reclaimed, goes back out past its extreme two times in three.
+3. **What this does not cover** (the review's points and the limits in section 7): the user's own chart settings; a stricter picture where
+   several days' value areas cluster at one shelf (rare: 20 cases as a 5-day overlap, row 363); a multi-day swing instead of a day trade.
+
+### 10.2 Audits
+
+- Before the look: every value area (2,150), edge (8,570), reached event (895) and trade (1,794) rebuilt by a second method, 0 mismatches.
+- After the look: the same rebuild plus **every trade's result and every reached event's outcome: 0 mismatches** (`audit.json`).
+- No-skill check on exact random walks: both statistics read zero (section 8).
+
+### 10.3 Next steps (as fixed in section 6)
+
+Both not shown: PARKED. The trade test is not a powered null. No other window, row size, lookback, target or edge definition on 2016-09 to
+2025-05 unless the user brings a different reading of their own chart (settings, or what they look at when they say value "has a hard time").

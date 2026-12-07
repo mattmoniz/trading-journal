@@ -6,7 +6,7 @@ could be great risk reward at certain points based on what the market is showing
 - **Who wrote what.** The eight situations are Gemini Hydrogen's (job J223, thinking only, no data read; its full text is in
   `scratch/hydrogen_queue_reports/J223.md`). The plain wording and every "what our own data says" line are Claude's, checked against
   the research register.
-- **What this is.** Trader lore, written down so it can be learned, watched live and then tested. **Situations 1, 2, 3 and 4 were tested on 2026-12-07 (none shown; see each entry). The other four
+- **What this is.** Trader lore, written down so it can be learned, watched live and then tested. **Situations 1, 2, 3 and 4 were tested on 2026-12-07 (none shown; see each entry), and so was the user's 5 / 10 day TPO value-edge idea (row 364, not shown; see the TPO section). The other four
   combinations have not been tested here.** The confidence labels are Gemini's own.
 - **The shape of every one.** (1) Someone is stuck or forced. (2) The market shows it, usually because another market refuses to go
   along. (3) A nearby price proves the read wrong. The small distance to that price is where the reward-to-risk comes from.
@@ -149,8 +149,23 @@ Sources: Sierra Chart's "TPO Profile Chart" page (how the chart is built) and th
   of single letters), the test failed and the market usually goes back across.
 - **Time is the vote.** A price visited in one half hour only was rejected; a price that collects many letters was accepted.
 - **What our data adds so far (2016-2025):** yesterday's value edge alone did not hold (situation 2), and a 5-day balance where every
-  day's value overlaps is rare (20 cases in 8.6 years). The user's 5 / 10 day idea, a value edge that later days tested without value
-  following, is planned as its own test (row 364).
+  day's value overlaps is rare (20 cases in 8.6 years).
+- **TESTED 2026-12-07 (row 364, look 1021, NQ 2016-09 to 2025-05): the user's 5 / 10 day idea, a value edge that later days traded
+  past without value following. NOT SHOWN on both questions; parked, not retired.**
+  - *Does a refused edge keep refusing?* When price reached the 5-day value ceiling or floor, the day's value stayed inside it
+    25.7% of the time at an edge that had already refused once or more (245 cases) and 27.1% at an edge nothing had tested (269
+    cases). Like for like the gap is +0.4 of a point (p 0.46). On the 10-day view 20.8% against 26.4%. **The number to remember:
+    once price trades past a multi-day value edge, value follows about three times in four, whether or not that edge refused
+    before.** A market with no memory (made-up random walks) gives the same 25 to 27%.
+  - *Does fading a failed test there pay?* Poke past the edge, a close back inside within 30 minutes, fade, stop one tick past the
+    poke, target twice the risk: 219 trades, an average over all trades, winners and losers together, after costs, of -$14 at
+    today's range (a winner made about +$319, a loser cost about -$187, the target was hit 31.1% of the time, where 33.3% is break
+    even before costs). The same trade at a fresh edge: -$14. No difference.
+  - *Limits, so the idea is not written off:* the user's own chart settings are unknown (letters per row, 70% rule, session); a
+    one-tick poke counts as "traded past"; this was a day trade out by the close, not a multi-day swing from the edge; no
+    requirement that the days overlap or cluster. A different reading of the user's chart is a different test.
+  - Pictures (drawn by a fixed seed in true proportion, 1 target and 3 stops): `scratch/edge_plan/tpo_value_edge/examples/`.
+    Plan and full result: `docs/TPO_VALUE_EDGE_PREREG_20261207.md`.
 
 ## Gemini's ranking, and the three it would teach first
 
