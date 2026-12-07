@@ -30,6 +30,7 @@ const COVERED = { // card id -> the nextSteps key that renders on it, or the rea
   'mr-box': 'modelRShadow (the card renders its own Next lines from the modelRShadow payload, scripts/lib/modelRShadowSummary.mjs: counts only, R1 prereg after forward fires accrue; MODEL_SPEC_V3 section 5.5)',
   'ua-box': 'onoffShadow.unified + onoffShadow.tournament (scripts/fire_sim/unified_account.py, scripts/fire_sim/tournament.py; next steps = switch layers rows 177/179/180/181 + tournament row 187)',
   'oo-box': 'onoffShadow (the card renders its own Next lines from the onoffShadow payload, scripts/lib/onoffShadowSummary.mjs: shadow journal rows 177 / 179, counts and states only until the read)',
+  'etw-box': 'edgeTests (the card renders its own confirm / fail / continue lines from the edgeTests payload, scripts/edge_plan/edge_test_watch.py: register row 367, a watch-only log with no outcome; counts only until the one scored read at 670 on-time fourth-or-later tests)',
   'stm-box': 'statModel (the card renders its own Next lines from the statModel payload: results_page.py NEXT_STEPS = docs/STAT_MODEL_ENGINE_PREREG_20261130.md section 9)',
   'vx-box': 'vxRegimeTags (the card renders its own Next lines from the vxRegimeTags payload, scripts/lib/vxRegimeTagsSummary.mjs: outcome-blind counts only since 2026-11-22 18:00, regime splits require a separate frozen prereg)',
   'mh-box': 'history of already-read tests, verdicts final; next steps live on the result docs',

@@ -32,6 +32,8 @@ FB, GS, L, V = TV.FB, TV.GS, TV.L, TV.V
 OUT = os.path.join(V.ROOT, 'scratch', 'edge_plan', 'edge_retest')
 TICKS = os.path.join(V.ROOT, 'scratch', 'stat_model', 'ticks', 'NQ')
 SEPS, SEP, DSH, ALPHA, FAMILY_TESTS, APPROACH, KINDS, MIN_PRIOR = (0.0, 0.03, 0.05, 0.10), 0.10, 0.15, 0.10, 5, 5, ('V5', 'S2', 'S1', 'S3'), 200
+NAME = {('V5', 1): 'the 5-day value floor', ('V5', -1): 'the 5-day value ceiling', ('S2', 1): "yesterday's value floor", ('S2', -1): "yesterday's value ceiling",
+        ('S1', 1): 'the overnight low', ('S1', -1): 'the overnight high', ('S3', 1): 'the first-hour low', ('S3', -1): 'the first-hour high'}   # plain names (pictures, the live watch flag)
 usd = lambda v: round(float(v) * FB.ADR_NOW * 2, 2)
 
 

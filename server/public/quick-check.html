@@ -665,6 +665,7 @@
       <div id="models-unified" style="margin-bottom:10px;"></div>
       <div id="models-lineup" style="margin-bottom:10px;"></div>
       <div id="models-onoff" style="margin-bottom:10px;"></div>
+      <div id="models-edgetests" style="margin-bottom:10px;"></div>
       <div id="models-sft" style="margin-bottom:10px;"></div>
       <div id="models-edgesearch" style="margin-bottom:10px;"></div>
     </div>
@@ -6438,6 +6439,49 @@ function renderSetupSituations(d) {
     + ctrl + list
     + '<div style="font-size:11px;color:var(--dim);margin-top:8px">' + monEsc(ss.note || '') + '</div></div>';
 }
+// Live watch flag (2026-12-07, register row 367): every test of the day's known edges with its number. LOG ONLY, no orders. Written each minute of the cash session by
+// scripts/edge_plan/edge_test_watch.py into learning_monitor.json -> d.learning.edgeTests. Each edge's sentence and tone come ready from the script (the app prints the
+// same ones); the 2016-2025 rates come from row 366's saved result (never typed here, hr-019). Tolerates the key being absent (cv-112).
+function edgeTestsBox(d) {
+  const m = d && d.learning && d.learning.edgeTests, T = 'Edge tests today';
+  const opts = { badge: 'Watch only', badgeColor: '#3b82f6' };
+  const warn = t => '<div style="font-size:13px;color:#f59e0b;line-height:1.4">' + t + '</div>';
+  if (!m) return monBox('etw-box', T, warn('Not running yet: it starts with the next server restart.'), opts);
+  const WORDS = { NO_SESSION: 'No cash-session bars today (a holiday, or the bar feed is down).', ROLL_DAY: 'Contract roll day: no edges today (the tested sessions leave these days out too)', NO_ADR: 'Not enough recent sessions for the day range.',
+    EDGES_NOT_AVAILABLE: 'Edges not available today', ERROR: 'The last pass failed' };
+  const hist = m.history || null;
+  const histLine = hist && Array.isArray(hist.byTest) ? '<div style="font-size:12px;color:#cbd5e1;line-height:1.45;margin-top:8px"><b>' + monEsc(hist.window) + ', how often the edge held (in 100):</b> '
+    + hist.byTest.map(x => monEsc(x.label) + ' test ' + Number(x.held).toFixed(1) + ' (' + Number(x.n).toLocaleString() + ' trades)').join(' &middot; ')
+    + '. Fading the edge was not shown at any test number.</div>' : '';
+  if (m.state !== 'OK') return monBox('etw-box', T, warn(monEsc(WORDS[m.state] || m.state) + (m.why ? ': ' + monEsc(m.why) : '')) + '<div style="font-size:12px;color:#94a3b8;margin-top:4px">as of ' + monEsc(m.asOf || '') + '</div>' + histLine, opts);
+  // a card that has stopped updating in cash hours says so (cv-103)
+  const ny = new Date().toLocaleString('sv-SE', { timeZone: 'America/New_York' }), nyMin = Number(ny.slice(11, 13)) * 60 + Number(ny.slice(14, 16));
+  const asMin = Number(String(m.asOf).slice(11, 13)) * 60 + Number(String(m.asOf).slice(14, 16));
+  const dow = new Date(ny.slice(0, 10) + 'T12:00:00Z').getUTCDay();                                  // no 'stopped updating' banner at a weekend (review J230)
+  const sameDay = String(m.asOf).slice(0, 10) === ny.slice(0, 10), inCash = dow >= 1 && dow <= 5 && nyMin >= 572 && nyMin <= 960;
+  const stale = inCash && (!sameDay || nyMin - asMin > 4);
+  const TONE = { now: '#f59e0b', held: '#22c55e', quiet: '#cbd5e1', gone: '#f87171', off: '#94a3b8' };
+  const px = v => Number(v).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const row = e => '<div style="padding:7px 0;border-top:1px solid rgba(45,54,89,0.7)">'
+    + '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;color:#e2e8f0"><span style="font-weight:600"><span style="display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:' + (TONE[e.tone] || '#94a3b8') + '"></span>'
+    + monEsc(e.label || e.name) + '</span><span>' + px(e.level) + '</span></div>'
+    + '<div style="font-size:12.5px;color:' + (e.tone === 'now' ? '#fbbf24' : e.tone === 'off' ? '#94a3b8' : '#cbd5e1') + ';line-height:1.4;margin-top:2px">' + monEsc(e.text) + '</div></div>';
+  const near = (m.edges || []).filter(e => !e.far), farE = (m.edges || []).filter(e => e.far);
+  const rows = (near.length ? near.map(row).join('') : '<div style="font-size:13px;color:#cbd5e1;padding:6px 0">No edge is in play right now.</div>')
+    + (farE.length ? '<details style="margin-top:2px"><summary style="font-size:12.5px;color:#93c5fd;cursor:pointer;padding:5px 0">' + farE.length + ' more edge' + (farE.length === 1 ? '' : 's') + ': price is outside the range, or no longer watched</summary>' + farE.map(row).join('') + '</details>' : '');
+  const c = m.counts || {};
+  const steps = '<details style="margin-top:8px"><summary style="font-size:12.5px;color:#93c5fd;cursor:pointer">What this is for, and what comes next</summary><div style="font-size:12.5px;color:#cbd5e1;line-height:1.5;margin-top:6px">'
+    + 'A learning aid: it shows which edge is being tested and which test it is. It places no order and nothing reads it to decide.<br>'
+    + '<b>A test</b> = price trades through the edge from inside the range and a bar closes back inside within 30 minutes. <b>A new number</b> needs price to have left the edge by ' + (m.sepPts != null ? Number(m.sepPts).toFixed(1) + ' pts' : 'a tenth of the day range') + ' first.<br>'
+    + (hist ? '<b>The one open question:</b> from the 4th test on, does the edge give way more often? A fair answer needs ' + Number(c.readAt || 0).toLocaleString() + ' on-time 4th-or-later tests, about ' + Number(hist.yearsToRead).toFixed(1) + ' years. Logged so far: ' + Number(c.fourthPlusOnTime || 0).toLocaleString() + '.<br>' : '')
+    + '<b>If it confirms:</b> a paper log of trading with the break from the 4th test on, then Sim1. <b>If not:</b> this stays a learning aid or is switched off. <b>Until then:</b> counts only.<br>'
+    + '<b>Log health:</b> ' + Number(c.tests || 0).toLocaleString() + ' tests on ' + Number(c.days || 0).toLocaleString() + ' days; late rows ' + Number(c.lateRows || 0) + '; days rebuilt ' + Number(c.daysRebuilt || 0) + ', tests that differed ' + Number(c.rebuiltMismatch || 0) + '.'
+    + '</div></details>';
+  const sub = 'as of ' + monEsc(String(m.asOf).slice(11, 16)) + ' New York &middot; bars through ' + monEsc(m.barsThrough || '') + ' &middot; last ' + px(m.lastClose);
+  return monBox('etw-box', T, (stale ? warn('This has not updated since ' + monEsc(String(m.asOf).slice(0, 16)) + '.') : '') + (m.feedStale ? warn('No new bars since ' + monEsc(m.barsThrough || '') + ' (the feed is behind, or the market closed early).') : '')
+    + (m.contractChanged ? warn('The contract changed since the last session: the value-area levels are in the old contract\'s prices.') : '') + rows + histLine + steps, Object.assign({ subline: sub }, opts));
+}
+
 function edgeSearchBox(d) {
   const es = d && d.learning && d.learning.edgeSearch;
   if (!es) {
@@ -6519,6 +6563,8 @@ function renderModelsUnified(d) {
   if (ooEl) ooEl.innerHTML = d ? onoffShadowBox(d) : '';
   const sftEl = $('models-sft');
   if (sftEl) sftEl.innerHTML = d ? simForwardBox(d) : '';
+  const etwEl = $('models-edgetests');
+  if (etwEl) etwEl.innerHTML = d ? edgeTestsBox(d) : '';
   const esEl = $('models-edgesearch');
   if (esEl) esEl.innerHTML = d ? edgeSearchBox(d) : '';
   const tournEl = $('models-tournament');

@@ -90,6 +90,7 @@ import { startGrindUpShadow } from './services/grindUpShadow.js';
 import { startQuietWakeupShadow } from './services/quietWakeupShadow.js';
 import { startOpenHalfHourOrders } from './services/openHalfHourOrders.js';
 import { startBreakRunOrders } from './services/breakRunOrders.js';
+import { startEdgeTestWatch } from './services/edgeTestWatch.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
 import { startOdteOrbOrders, expectedPriorTradingDate } from './services/odteOrbOrders.js';
 import { startTellContextService } from './services/tellContextServiceManager.js';
@@ -819,6 +820,9 @@ httpServer.listen(PORT, () => {
   try { startOpenHalfHourOrders(); } catch (err) { console.error('[openHalfHourOrders] startOpenHalfHourOrders failed:', err); }
   // BREAK_RUN_ (2026-12-05, user: 'Yea lets build it for sim 1.'): the cash-hours break trade of register row 325 as real orders on the SIMULATED account (server/services/breakRunOrders.js header; docs/BREAK_RUN_SIM1_DESIGN_20261205.md; register row 328).
   try { startBreakRunOrders(); } catch (err) { console.error('[breakRunOrders] startBreakRunOrders failed:', err); }
+  // Live watch flag (2026-12-07, register row 367; user: 'Yes to 1 and 2'): LOG ONLY, no order path. One pass a minute in cash hours of scripts/edge_plan/edge_test_watch.py
+  // (every numbered test of the day's known edges, through row 366's research functions) -> edge_test_log + the Models tab card. server/services/edgeTestWatch.js header.
+  try { startEdgeTestWatch(); } catch (err) { console.error('[edgeTestWatch] startEdgeTestWatch failed:', err); }
   // Turn signal (end of the last move / start of a new one) -> Sim1 orders via ordinary active_setups rows VACUUM_EXP_TURN_* (2026-11-09, server/services/turnSignalOrders.js; kill switch TURN_ORDERS.enabled).
   try { startTurnSignalOrders(); } catch (err) { console.error('[turnSignalOrders] startTurnSignalOrders failed:', err); }
   // 0DTE 'brick by brick' opening-range breakout (2026-11-25, server/services/odteOrbOrders.js; Sim1 only, prereg docs/ODTE_ORB_SIM1_FORWARD_PREREG_20261125.md).

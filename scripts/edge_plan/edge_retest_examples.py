@@ -21,8 +21,7 @@ import situation_chart as SC  # noqa: E402
 TV, FB, GS, plt = ER.TV, ER.FB, ER.GS, SC.plt
 OUT = os.path.join(ER.OUT, 'examples')
 SEED = 366
-NAME = {('V5', 1): 'the 5-day value floor', ('V5', -1): 'the 5-day value ceiling', ('S2', 1): "yesterday's value floor", ('S2', -1): "yesterday's value ceiling",
-        ('S1', 1): 'the overnight low', ('S1', -1): 'the overnight high', ('S3', 1): 'the first-hour low', ('S3', -1): 'the first-hour high'}
+NAME = ER.NAME
 END = {'target': 'the edge held', 'stop': 'the edge broke', 'time': 'neither by the close'}
 
 

@@ -6079,6 +6079,76 @@ ALTER SEQUENCE public.dynamic_edges_mining_id_seq OWNED BY public.dynamic_edges_
 
 
 --
+-- Name: edge_test_days; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.edge_test_days (
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    state character varying(24) NOT NULL,
+    adr_pts double precision,
+    edges jsonb DEFAULT '[]'::jsonb NOT NULL,
+    runs integer DEFAULT 1 NOT NULL,
+    first_run_at timestamp without time zone,
+    last_run_at timestamp without time zone,
+    bars_through timestamp without time zone,
+    source character varying(10),
+    rule_sha character varying(16),
+    rebuilt_at timestamp without time zone,
+    n_live integer,
+    n_rebuilt integer,
+    n_mismatch integer,
+    cash_bars integer,
+    contract character varying(12)
+);
+
+
+--
+-- Name: edge_test_log; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.edge_test_log (
+    id bigint NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    kind character varying(4) NOT NULL,
+    side smallint NOT NULL,
+    event character varying(10) NOT NULL,
+    num integer NOT NULL,
+    level double precision NOT NULL,
+    poke_ts timestamp without time zone NOT NULL,
+    reclaim_ts timestamp without time zone,
+    entry_ts timestamp without time zone,
+    entry_open double precision,
+    away_adr double precision,
+    adr_pts double precision,
+    logged_at timestamp without time zone NOT NULL,
+    late_min double precision,
+    source character varying(10),
+    rule_sha character varying(16)
+);
+
+
+--
+-- Name: edge_test_log_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.edge_test_log_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: edge_test_log_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.edge_test_log_id_seq OWNED BY public.edge_test_log.id;
+
+
+--
 -- Name: engine_reads; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13282,6 +13352,13 @@ ALTER TABLE ONLY public.dynamic_edges_mining ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: edge_test_log id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.edge_test_log ALTER COLUMN id SET DEFAULT nextval('public.edge_test_log_id_seq'::regclass);
+
+
+--
 -- Name: engine_reads id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -14237,6 +14314,30 @@ ALTER TABLE ONLY public.dll_daily_events
 
 ALTER TABLE ONLY public.dynamic_edges_mining
     ADD CONSTRAINT dynamic_edges_mining_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: edge_test_days edge_test_days_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.edge_test_days
+    ADD CONSTRAINT edge_test_days_pkey PRIMARY KEY (root, trade_date);
+
+
+--
+-- Name: edge_test_log edge_test_log_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.edge_test_log
+    ADD CONSTRAINT edge_test_log_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: edge_test_log edge_test_log_root_trade_date_kind_side_event_num_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.edge_test_log
+    ADD CONSTRAINT edge_test_log_root_trade_date_kind_side_event_num_key UNIQUE (root, trade_date, kind, side, event, num);
 
 
 --

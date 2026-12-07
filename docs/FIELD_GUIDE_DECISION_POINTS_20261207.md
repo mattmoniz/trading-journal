@@ -228,6 +228,8 @@ day's range: in practice about 15 minutes later. Anything sooner is the same vis
   number, absent in 2020-22, and partly the market's own rise at ceilings).
 - Adding a contract "when it comes back again" is the later-test entry: more risk at a slightly worse spot.
 
+**Watch it live (register row 367, built 2026-12-07).** The Models tab, section Now, has a card "Edge tests today": for each of the day's known edges (first-hour range, overnight range, yesterday's value area, the 5-day value range) it says whether the edge is being tested right now, how many tests have held and when, or that it gave way, with what 2016-2025 said about each test number beside it. It is a learning aid: it places no order and nothing reads it to decide. The one open question it can ever answer (from the 4th test on, does the edge give way more often?) needs about 670 such tests, about 4.8 years of logging.
+
 ## Gemini's ranking, and the three it would teach first
 
 1, 3 and 4: they hang on fixed chart landmarks (overnight range, first-hour range, VWAP), need no data we lack, and the "refusal" by

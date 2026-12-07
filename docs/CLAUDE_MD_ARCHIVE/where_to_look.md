@@ -135,6 +135,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-129](#wl-129) Research stats come from scripts/quant/validate.py (Holm/BH/bootstrap/SPA/DSR/PBO/placebos/purged splits); never write local copies; keep test_validate.py passing.
 - [wl-130](#wl-130) Multi-market hourly/daily bars (NQ ES RTY ZN 6E VX, dual price series, sealed/vault flags): scripts/quant/panel.py load()/asof(); verified specs scripts/quant/contract_specs.json.
 - [wl-131](#wl-131) 2010-2016 vault contract bars: scratch/stat_model/bars_1m_vault (NEVER bars_1m: nightly roll.py + live T5A read it); full-history roll scripts/quant/roll_full.py.
+- [wl-132](#wl-132) Live watch flag, every numbered test of the day's known edges (log only, no orders): scripts/edge_plan/edge_test_watch.py (through edge_retest.find_all), driver server/services/edgeTestWatch.js, tables edge_test_log / edge_test_days, card key edgeTests; plan docs/TPO_VALUE_EDGE_PREREG_20261207.md section 13.
 
 ---
 
@@ -869,3 +870,7 @@ Every function is calibrated by scripts/quant/test_validate.py (synthetic null +
 <a id="wl-131"></a>
 
 - **2010-2016 vault contract bars: scratch/stat_model/bars_1m_vault (NEVER bars_1m: nightly roll.py + live T5A read it); full-history roll scripts/quant/roll_full.py.**
+
+<a id="wl-132"></a>
+
+- **Live watch flag, every numbered test of the day's known edges (log only, no orders): scripts/edge_plan/edge_test_watch.py (through edge_retest.find_all), driver server/services/edgeTestWatch.js, tables edge_test_log / edge_test_days, card key edgeTests; plan docs/TPO_VALUE_EDGE_PREREG_20261207.md section 13.**

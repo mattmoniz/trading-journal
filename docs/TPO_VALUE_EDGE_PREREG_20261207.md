@@ -604,3 +604,46 @@ see 13.4.
 - Late rows (over 3 minutes after the entry bar: a restart, an outage, a stale feed): kept, flagged by `late_min`, excluded from the read.
 - A day with no run has no `edge_test_days` row and is listed as missing, not silently absent.
 - The stitched file not refreshed overnight: the run says "edges not available" on the card (a visible failure) and logs nothing that day.
+
+### 13.7 Built, checked and reviewed (2026-12-07 12:45 ET); logging today from a session-bound loop since 12:49; the daily driver waits for a flat restart
+
+Checks, none of which reads an outcome:
+
+- Self-test: 3,616 cases pass (hand cases for the walk, the roll-day rule and the card's sentences; on 300 random walks a longer run of bars never
+  changes an earlier test and the state only moves one way). One hand case of mine was wrong and was corrected before anything else ran: the bar
+  that closes back inside counts toward "price left the edge" (its own high is included), as in the research walk.
+- Parity replay on the last 20 stored sessions, each cut at 18 clock times: the pass as of the cut lists exactly the whole-session run's tests whose
+  entry bar is at or before the cut. Before the review: 342 cuts, 99 numbered tests, 0 mismatching cuts. After the review's fixes: 20 sessions (1 without edges), 342 cuts, 99 numbered tests, 0 mismatching cuts (finished 12:53); the same run asserts the yesterday's-value fallback equals the research value on every stored session.
+- The app's bars against the stitched bars on the last 10 stored dates: 0 differing prices in the minutes both hold; the same numbered tests from
+  both sources on all 9 sessions (one date was a holiday).
+- Driver: 16 checks pass (the child stubbed). Frontend lint clean, build passes. Both cards opened in a real browser with a dry pass's card put in:
+  0 page errors (`scripts/edge_plan/edge_test_watch_page_check.mjs`).
+- Invariant suite: only the standing data alerts on other setups (135), none on these tables or files.
+
+Outside review J230 (Gemini Hydrogen High, review only): FIX FIRST, three required fixes. All three diagnoses were right and were taken:
+
+1. **Roll days.** The app's bar feed shows ONE contract a calendar date, chosen by volume and re-chosen at every ingest. So last evening's bars and
+   today's can be two contracts, and the feed can switch all of today's bars to another contract during the session; my cash-bars-only check saw
+   neither. Now: more than one contract in the session's bars from 18:00, or a contract different from the one stored at the day's first pass, makes
+   the day `ROLL_DAY`, and it stays one (`roll_reason()`; `edge_test_days.contract`). The card also says when the contract changed since the last
+   session (yesterday's levels are then in the old contract's prices, as they are in the research sessions). Its remedy "read `price_bars`
+   instead" was not taken: one feed stays the source; the two detections it also named were.
+2. **Yesterday's value could be missing for a just-opened session.** `failed_breaks.refs` lists "yesterday's value area" for a session only once
+   that session has a volume profile of its own (its bars span 3 price levels). Its remedy (edit `refs`) was NOT taken (hr-035): looks already spent
+   rest on that function. Instead the watch script fills the value with `prior_value()`: the same function on the same bars, asserted against what
+   `refs` reports on the session before at every use, and against `refs` on every replayed session.
+3. **A failed card write passed silently.** It now fails the pass, and the driver records the failure.
+
+Its smaller points, taken: the database being down shows on the card; no "stopped updating" banner at a weekend; plainer words for "no bars" and
+for an early close; the count that triggers the read leaves out half days, days whose rebuild differed and days without edges; file handles closed.
+Recorded, not changed: the card shows a test whose entry would come after 15:30, the log leaves it out (the research population does too).
+
+The read rule of 13.4, made exact at the reviewer's request: family `edge_test_watch_forward`, ONE counted test. Population: rows with event TEST,
+number 4 or more, logged on time (`late_min` at most 3), one entry bar and side counted once (V5, S2, S1, S3 order), on days with state OK, at
+least 300 cash-hours bars and no rebuild mismatch. SHOWN: the with-the-break trade's average after costs above zero with p at most 0.10, and
+above the same entries faded (gap p at most 0.10). Anything else: NOT SHOWN.
+
+Known limits: the first pass after a restart logs the day's earlier tests as late; half days are logged and dropped at the read; the edges of the
+day after a contract roll are in the old contract's prices.
+
+Running today, 2026-12-07 (added 12:53): the server's per-minute driver only starts with a restart, and Sim1 has been in a break trade since 12:34, so for today the same logger (`edge_test_watch.py log`, unchanged) runs once a minute from a loop tied to the working session until 16:02 New York, then ends by itself. First pass 12:49: the day line reads OK, contract NQZ26, 8 edges; the two tests the day had already made (overnight low, entry 09:46; first-hour low, entry 12:40) were written and correctly marked late (182 and 8 minutes), so neither counts toward the read. The card reaches the phone page and the app through the existing summary path with no restart. One wording slip seen on the real card ('1 pts') was fixed with two new self-test cases. From tomorrow the flag runs only after the flat restart; until then the card says truthfully when it last updated.

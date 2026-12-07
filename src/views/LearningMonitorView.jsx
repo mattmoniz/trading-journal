@@ -11,6 +11,7 @@ import OnOffShadowSection from '../components/dashboard/OnOffShadowSection.jsx';
 import SimForwardTestSection from '../components/dashboard/SimForwardTestSection.jsx';
 import ModelRShadowSection from '../components/dashboard/ModelRShadowSection.jsx';
 import EdgeSearchSection from '../components/dashboard/EdgeSearchSection.jsx';
+import EdgeTestsSection from '../components/dashboard/EdgeTestsSection.jsx';
 import TournamentPanel from '../components/dashboard/TournamentPanel.jsx';
 import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
 import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
@@ -40,6 +41,7 @@ const CARD_ROUTE_MAP = {
   'oo-box': ['models', 'now'],
   'sft-box': ['models', 'now'],
   'es-box': ['models', 'now'],
+  'etw-box': ['models', 'now'],
   'mr-box': ['models', 'now'],
   'ua-tourn-box': ['models', 'tournament'],
   'fs-box': ['models', 'tournament'],
@@ -363,6 +365,7 @@ export default function LearningMonitorView() {
           </div>
           <ModelLineupSection board={lm?.modelLineup} fallbackData={lm} onGo={goCard} />
           <div id="oo-box"><OnOffShadowSection board={lm?.onoffShadow} /></div>
+          <div id="etw-box"><EdgeTestsSection board={lm?.edgeTests} /></div>
           <div id="sft-box">
             <SimForwardTestSection board={lm?.simForwardTest} forwardVariants={lm?.forwardVariants} sim1Stepdown={lm?.sim1Stepdown} />
           </div>
