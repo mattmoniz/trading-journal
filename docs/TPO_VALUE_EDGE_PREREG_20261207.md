@@ -435,9 +435,9 @@ Family `tpo_value_edge_20261207`: its counted tests 4 and 5, so both p values ar
 - **T2 (does the tick reading sort):** dried-up later tests minus clear-rise later tests, before costs. SHOWN: gap above zero, family p at most 0.10.
   LEAN: raw p. Otherwise NOT SHOWN.
 
-Described, fixed now (30 groups, each: count, how often it held / broke, dollars a trade, a winner, a loser, the other way): tests 1, 2, 3, 4+; all
+Described, fixed now (30 groups, 32 after review J229, each: count, how often it held / broke, dollars a trade, a winner, a loser, the other way): tests 1, 2, 3, 4+; all
 later tests; the three thirds; share smaller than last time or not (any size); defenders or attackers the aggressors (later, and first tests); the
-visit-only share smaller or not; attack volume a minute fell or not; T1 by side, by kind of edge, by era; the third test or later with a dried-up share.
+visit-only share smaller or not; the approach-only share smaller or not (added on review J229, before the look); attack volume a minute fell or not; T1 by side, by kind of edge, by era; the third test or later with a dried-up share.
 
 ### 12.6 Power and odds, before any outcome
 
@@ -467,4 +467,30 @@ visit-only share smaller or not; attack volume a minute fell or not; T1 by side,
 - Every edge-day's test sequence rebuilt by a second method on real prices with the two sides written out: 17,186 edge-days, 0 mismatches. Every tick
   sum rebuilt by a second method: 0 mismatches.
 - No-skill check on exact random walks (the minute highs and lows are true extremes of a finer walk): 24 walks, 28,653 tests: test 1 +0.009 of the distance (standard error over walks 0.008), test 2 -0.003 (0.011), test 3 and later +0.018 (0.017); held 49.8% to 50.7% in every group; later tests by kind of edge all within 1.6 standard errors of zero. So a later test existing does not by itself tilt the result. 57,306 results rebuilt by the second method, 0 mismatches. (Run before the clear-drop rule was fixed; 16 further walks with the final labels are added below before the look.)
+- The same check on 16 further walks with the final labels (19,236 tests; 38,472 results rebuilt, 0 mismatches): test 1 -0.001 of the distance
+  (0.010), test 2 -0.008 (0.016), test 3 and later -0.016 (0.019); dried up -0.027 (0.033), clear rise +0.006 (0.017); by kind of edge +0.031,
+  -0.046, +0.026, -0.009, the largest 1.8 standard errors from zero (yesterday's value; -0.013 on the first 24 walks). Read as noise: nothing
+  repeats in sign across the two batches. Yardstick for the real result: a no-skill world reads within about 0.03 of the distance of zero.
 - Dry run of the whole path on made-up walks with made-up flow: runs to the end, every group near zero, both tests NOT SHOWN.
+
+### 12.9 Outside review (J229, Gemini Hydrogen High, 2026-12-07; before the look)
+
+`scratch/hydrogen_queue_reports/J229.md`: **SAFE TO SPEND, no required fix.** Found sound: the test sequence and its numbering (no lookahead); the causal
+thirds; the tick window (nothing at or after the entry); the first-passage outcome as a fair first screen; the selection question (a later test existing
+does not tilt a memoryless walk; the random-walk check covers it); the statistics and the x5 step; no crash path on real data.
+
+Taken, all before the look:
+
+1. LEAN in the code now asks for the gap over the other way at p 0.10 as well, as 12.5 says (the code had the looser house form).
+2. Every tick sum of the visit-only and approach-only windows is rebuilt by the second method too (the main window already was).
+3. The 16 walks with the final labels were run and recorded (12.8).
+
+Its trade-thinking point, and what was done with it (hr-035: the diagnosis is taken, the remedy is mine): the reading window ends at the entry, so it
+includes the reclaim itself; strong buying on the reclaim lowers the attackers' share just as absent sellers do. A veteran would read the approach alone
+(the five minutes before the poke bar). The counted reading is NOT changed after registration (the reviewer's own caution: a late change adds a degree of
+freedom); the approach-only share is added as a described reading (smaller than on the previous test, or not), so the result will say whether the two
+readings disagree. Its caution on pooling (the overnight range, tested only 09:30-09:59, is the least like the value-edge charts) is answered by the
+described split of T1 by kind of edge.
+
+Limits it listed, kept as limits: both methods share the edge levels, the clock, the tick side convention and the exit rules by design (each is
+self-tested or was audited in rows 363 / 364); the audit stage rebuilds the test list and every scored result, not the statistics.

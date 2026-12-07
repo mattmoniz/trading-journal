@@ -137,7 +137,7 @@ def flow_second(T, t0, t1, f):
 
 def add_flow(Z, X):
     """Reads each test day's tick file once, never past a test's entry. `aligned`: the ticks of the poke minute span the bar's own high-low range."""
-    hi, lo = Z.high.to_numpy(), Z.low.to_numpy(); X = X.reset_index(drop=True); N = len(X); A, B, A0, B0 = (np.zeros(N, np.int64) for _ in range(4)); ok, mins, bad2 = np.zeros(N, bool), np.zeros(N), 0
+    hi, lo = Z.high.to_numpy(), Z.low.to_numpy(); X = X.reset_index(drop=True); N = len(X); A, B, A0, B0, A1, B1 = (np.zeros(N, np.int64) for _ in range(6)); ok, mins, bad2 = np.zeros(N, bool), np.zeros(N), 0
     day = pd.to_datetime(X.trade_date).dt.strftime('%Y-%m-%d').to_numpy(); f_, k_, e_, p_, ik_ = X.f.to_numpy(), X.et_k.to_numpy(), X.et_e.to_numpy(), X.prev_et_e.to_numpy(), X.ik.to_numpy()
     for d in np.unique(day):
         assert d <= TV.HI, d; p = os.path.join(TICKS, d + '.parquet'); idx = np.flatnonzero(day == d)
@@ -146,11 +146,12 @@ def add_flow(Z, X):
         T = pd.read_parquet(p, columns=['ts_us', 'price', 'size', 'side']).sort_values('ts_us', kind='stable'); ts, px, sz, sd = (T[c].to_numpy() for c in ('ts_us', 'price', 'size', 'side'))
         for i in idx:
             m0 = k_[i] - APPROACH if np.isnan(p_[i]) else max(k_[i] - APPROACH, p_[i]); t0, tk, t1 = us_of(d, m0), us_of(d, k_[i]), us_of(d, e_[i]); f = int(f_[i]); mins[i] = e_[i] - m0
-            A[i], B[i] = flow_of(ts, sz, sd, t0, t1, f); A0[i], B0[i] = flow_of(ts, sz, sd, tk, t1, f); a, b = np.searchsorted(ts, [tk, tk + 60_000_000])
-            ok[i] = b > a and int(round((px[a:b].max() - px[a:b].min()) * 4)) == int(hi[ik_[i]] - lo[ik_[i]]); bad2 += (A[i], B[i]) != flow_second(T, t0, t1, f)
+            A[i], B[i] = flow_of(ts, sz, sd, t0, t1, f); A0[i], B0[i] = flow_of(ts, sz, sd, tk, t1, f); A1[i], B1[i] = flow_of(ts, sz, sd, t0, tk, f); a, b = np.searchsorted(ts, [tk, tk + 60_000_000])
+            ok[i] = b > a and int(round((px[a:b].max() - px[a:b].min()) * 4)) == int(hi[ik_[i]] - lo[ik_[i]]); bad2 += (A[i], B[i]) != flow_second(T, t0, t1, f); bad2 += (A0[i], B0[i]) != flow_second(T, tk, t1, f); bad2 += (A1[i], B1[i]) != flow_second(T, t0, tk, f)
     assert bad2 == 0, bad2
     X['att'], X['dfd'], X['aligned'], X['win_min'] = A, B, ok, mins; X['a'] = np.where(ok & (A + B > 0), A / np.maximum(A + B, 1), np.nan)
-    X['a_visit'] = np.where(ok & (A0 + B0 > 0), A0 / np.maximum(A0 + B0, 1), np.nan); X['rate'] = np.where(ok, A / np.maximum(mins, 1), np.nan)
+    X['a_visit'] = np.where(ok & (A0 + B0 > 0), A0 / np.maximum(A0 + B0, 1), np.nan); X['a_app'] = np.where(ok & (A1 + B1 > 0), A1 / np.maximum(A1 + B1, 1), np.nan);   # a_app: the approach only, before the poke bar (review J229)
+    X['rate'] = np.where(ok, A / np.maximum(mins, 1), np.nan)
     return with_prev(X)
 
 
@@ -175,7 +176,7 @@ def thirds(dates, chg, min_prior=MIN_PRIOR):
 def with_prev(X):
     """Each reading against the previous test of the SAME edge that day. `third`: -1 DRIED UP (a clear drop of the attack share), +1 a clear rise, 0 between."""
     g = X.sort_values('num', kind='stable').groupby(['trade_date', 'f', 'kind'])
-    for col, name in (('a', 'smaller'), ('a_visit', 'smaller_visit'), ('rate', 'rate_fell')):
+    for col, name in (('a', 'smaller'), ('a_visit', 'smaller_visit'), ('a_app', 'smaller_app'), ('rate', 'rate_fell')):
         X['prev_' + col] = g[col].shift(1); prev = X['prev_' + col]; X[name] = np.where(X[col].notna() & prev.notna(), (X[col] < prev).astype(float), np.nan)   # the assignment aligns on the index
     X['chg'] = X.a - X.prev_a; X['third'] = thirds(pd.to_datetime(X.trade_date).to_numpy(), np.where(X.num >= 2, X.chg, np.nan))
     return X
@@ -238,7 +239,7 @@ def groups(Y):
     G = {'test 1': F, 'test 2': uniq(Y[Y.num == 2]), 'test 3': uniq(Y[Y.num == 3]), 'test 4+': uniq(Y[Y.num >= 4]), 'later, all': La, 'later, dried up (T1)': T1, 'later, in between': Lt[Lt.third == 0], 'later, clear rise': T0,
          'later, share smaller than last time (any size)': La[La.smaller == 1], 'later, share not smaller': La[La.smaller == 0],
          'later, defenders the aggressors': La[La.a < 0.5], 'later, attackers the aggressors': La[La.a >= 0.5], 'first, defenders the aggressors': F[F.a < 0.5], 'first, attackers the aggressors': F[F.a >= 0.5],
-         'later, visit-only share smaller': La[La.smaller_visit == 1], 'later, visit-only share not': La[La.smaller_visit == 0], 'later, attack volume a minute fell': La[La.rate_fell == 1], 'later, attack volume a minute did not': La[La.rate_fell == 0],
+         'later, visit-only share smaller': La[La.smaller_visit == 1], 'later, visit-only share not': La[La.smaller_visit == 0], 'later, approach-only share smaller': La[La.smaller_app == 1], 'later, approach-only share not': La[La.smaller_app == 0], 'later, attack volume a minute fell': La[La.rate_fell == 1], 'later, attack volume a minute did not': La[La.rate_fell == 0],
          'T1 floor longs': T1[T1.f == 1], 'T1 ceiling shorts': T1[T1.f == -1], 'third or later, dried up': T1[T1.num >= 3]}
     G.update({f'T1 at {k}': T1[T1.kind == k] for k in KINDS}); G.update({f'T1 {e[0]}': T1[((d >= e[1]) & (d <= e[2])).to_numpy()] for e in FB.ERAS})
     return G, T1, T0
@@ -249,7 +250,7 @@ def stats(Y):
     ex = L.diff_boot(T1.gross.to_numpy(), T1.trade_date.to_numpy(), T1.m_gross.to_numpy(), T1.trade_date.to_numpy()); df = L.diff_boot(T1.gross.to_numpy(), T1.trade_date.to_numpy(), T0.gross.to_numpy(), T0.trade_date.to_numpy())
     net = np.sort(T1.gross.to_numpy() - FB.COST_NOW); halves = [None if x is None else float(x) for x in r['halves']]; both = all(x is not None and x > 0 for x in halves)
     p1, h1 = float(r['p_one']), min(1.0, FAMILY_TESTS * float(r['p_one'])); base = r['mean'] > 0 and ex[2] > 0 and both
-    v1 = 'SHOWN' if base and h1 <= ALPHA and ex[0] <= ALPHA else ('LEAN' if base and p1 <= ALPHA else 'NOT SHOWN')
+    v1 = 'SHOWN' if base and h1 <= ALPHA and ex[0] <= ALPHA else ('LEAN' if base and p1 <= ALPHA and ex[0] <= ALPHA else 'NOT SHOWN')   # LEAN = the plan's wording (12.5): the same conditions with the raw p
     p2, h2 = float(df[0]), min(1.0, FAMILY_TESTS * float(df[0])); v2 = 'SHOWN' if df[2] > 0 and h2 <= ALPHA else ('LEAN' if df[2] > 0 and p2 <= ALPHA else 'NOT SHOWN')
     return dict(T1=dict(verdict=v1, n=len(T1), days=int(T1.trade_date.nunique()), net_adr=round(float(r['mean']), 4), usd=usd(r['mean']), p=round(p1, 4), family_p=round(h1, 4), ci90_usd=[usd(x) for x in r['ci90']],
                         halves=[None if x is None else round(x, 4) for x in halves], other_way_gap_usd=usd(ex[2]), other_way_gap_p=round(float(ex[0]), 4), without_best10_usd=usd(net[:-10].mean()) if len(net) > 30 else None),
@@ -303,7 +304,7 @@ def power(X=None):
 def _syn(seed):
     B = M._fine(seed); rng = np.random.default_rng(seed); Vv = pd.DataFrame({'ns': B.ns, 'vol': rng.integers(50, 500, len(B)).astype(float)}); Z = GS.cash(B, Vv)
     T = L.sessions(B, mask=(B.et >= FB.C0) & (B.et <= FB.C1), min_bars=300); D = TV.day_table(Z, T); X = find_all(Z, D, FB.refs(B, Z, T), T)
-    for c in ('a', 'a_visit', 'rate'):
+    for c in ('a', 'a_visit', 'a_app', 'rate'):
         X[c] = rng.uniform(0.3, 0.7, len(X))
     X['aligned'] = True
     return Z, with_prev(X)
