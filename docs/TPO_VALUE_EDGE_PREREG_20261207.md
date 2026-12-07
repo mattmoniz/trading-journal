@@ -844,3 +844,128 @@ Consequences (14.7): Q1 and Q2 stay off the watch card; parked, not to be re-cut
 for the direction. Q3 parked; not to be re-cut on these years: another number of tests, another top, another separation. The two described leads are
 UNTESTED leans, checkable only on data they were not found on; at 75 and 39 trades a year a forward confirmation takes years, and the with-direction
 lead (+8 dollars today) is smaller than one live fill gap after a break (19 points on Sim1's first live break order today).
+
+## 15. Row 83: fading the tested edge on a range-bound day (registered 2026-12-07 13:54 ET, before any outcome of these rules is read)
+
+The user, 2026-12-07, when asked what a balance day is: "You can probably read about balance days by referencing volume profile shapes and TPO profile
+shapes. You probably get good information there about balance days better than me I think an easy way to put it is that it's a range bound day." And
+earlier the same day (row 368): "it's not going to be defended every day ... The market moves up and then it moves down and then it stays in balance
+for a few days". The definition is therefore mine to write from the documentation, and the system may knowingly step away on the other days.
+
+What the documentation says (Market Profile day types): a NORMAL day keeps the whole session inside the first hour's range (the initial balance); a
+NON-TREND day is narrow and stays inside it; a NEUTRAL day extends on both sides and closes near the middle; a NORMAL VARIATION day extends on one side;
+a TREND day has a small first hour and an extension that is never covered back. Range-bound (balance) = normal, non-trend, neutral. All of these are
+known only at the close, so the test uses what is known at the moment an edge is tested.
+
+Script `scripts/edge_plan/edge_balance.py`; claim `edge_balance_20261207`; the tests and the fade are row 366's (imported, hr-022).
+
+### 15.1 What is already known, said first
+
+- Nothing here is "already working". Row 366: the fade of these edges held 48.6 / 48.0 / 47.6 / 44.5 in 100 on the 1st / 2nd / 3rd / 4th-or-later
+  test and lost 8 to 27 dollars a trade. B1 to B3 ask whether the day's state SORTS that losing fade into a part worth trading and a part to stand aside
+  from. They cannot "improve a working trade".
+- Row 357 (2026-12-06): fading the session's high or low when the Brk model said "rangebound": not shown, closed. A different state (a model's reading)
+  and a different edge (the running session extreme). Here the state is the documented one (the first-hour range still holds) and the edges are the
+  four known ones.
+- Row 83's own earlier note: defended edges used only to CALL a balance day did not help. Row 89's day-type log is forward only (not read).
+- Row 368 (described): the fade held 45.6 in 100 the day after a narrow day and 48.9 after an expansion day; no sort.
+- NEW here: (a) the fade only while the day has made no real move outside its first-hour range; (b) the fade of a later test once BOTH edges of the same
+  range have been tested and held.
+
+### 15.2 Mechanism, written before the data
+
+- **Range-bound so far.** When the larger players agree on value nobody initiates; a push outside the first hour's range finds no follow-through and
+  the responsive side sells the top and buys the bottom back to the middle. Rival: every trend day was "range-bound so far" until its first push out,
+  so the reading at 10:30 or later says little about the rest of the day; row 366's first-test fade already lost.
+- **Both edges defended.** The user's words (row 83): "tests a low, makes a high, defends both; then fade the edges". Two failed auctions, one each
+  way, are the documented mark of a balanced (neutral or normal) day. Rival: by the time both edges have held, the later test is the 3rd or 4th
+  visit, and in row 366 later visits held LESS.
+
+### 15.3 Facts read before the rules were fixed (no trade outcome)
+
+On 2016-09-09..2025-05-16 (2,238 days of row 366's tests; `count` stage, no outcome read):
+
+| Group | Tests | Days | A year |
+|---|---|---|---|
+| Tests from 10:30 on, one entry bar once | 6,524 | 1,925 | 752 |
+| Range-bound so far (B1) | 4,102 | 1,837 | 473 |
+| ... 1st test / later tests | 2,218 / 1,884 | | |
+| ... at the first-hour range / yesterday's value / 5-day value / overnight range | 2,869 / 786 / 447 / 0 | | |
+| Already extended | 2,422 | 854 | 279 |
+| ... extended on BOTH sides (neutral so far) | 218 | 76 | 25 |
+| Both edges defended, later tests (B3) | 868 | 395 | 100 |
+| ... at yesterday's value / the first-hour range / the overnight range / 5-day value | 560 / 288 / 16 / 4 | | |
+| ... and range-bound so far | 268 | 162 | 31 |
+
+The overnight range has no test from 10:30 on (its tests come in the first half hour), so it is absent from B1 and B2.
+
+### 15.4 Exact rules
+
+1. **The tests** are row 366's, unchanged (the same 11,816; four known edges; side's own frame).
+2. **How far outside the first hour** (`ext`): the first-hour range is the cash session's high and low from 09:30 through 10:29. For a test whose poke
+   begins at 10:30 or later, `ext` is the furthest price has traded above that high or below that low, on either side, from the open through the bar
+   BEFORE the poke bar, over ADR20. Nothing at or after the poke is read.
+3. **Range-bound so far** (`bal`): poke at 10:30 or later and `ext` at most 0.10 of ADR20. The 0.10 is the family's own unit for "price has left the
+   edge" (row 366), fixed before any outcome; under it an excursion is a poke, over it a move. **Already extended**: the rest of the tests from 10:30.
+4. **Both edges defended** (`both`): a 2nd-or-later test of an edge when the OTHER edge of the same range (same kind, other side) already has a held
+   test whose reclaim bar comes before this test's poke bar.
+5. **The trade and its outcome**: row 366's fade and yardstick, unchanged (enter at the open of the bar after the reclaim; first passage to 0.15 of
+   ADR20 either way, a bar touching both counts against, else the 15:59 open; one contract, costs taken). One entry bar and side counts once. The
+   results must equal row 366's saved results (asserted in the audit).
+6. **Cash session only.** The first-hour range is a cash-session object. The overnight twin (the Asian range holding through London) is row 360's
+   ground, closed 2026-12-07; recorded here as "does not apply overnight" (hr-002).
+
+### 15.5 What is counted
+
+Three tests, the family's 9th, 10th and 11th (tpo_value_edge_20261207; x11 at 0.10; months resampled together):
+
+- **B1** the fade on range-bound-so-far tests, after costs: mean above zero, both halves above zero, better than the same entries taken the other way
+  (p at or under 0.10), 11 x p at or under 0.10 (LEAN: the raw p).
+- **B2** the gap, range-bound-so-far minus already-extended. SHOWN: gap above zero and 11 x p at or under 0.10; LEAN: raw p at or under 0.10. The p
+  for the opposite sign is printed beside it.
+- **B3** the fade on both-edges-defended later tests: the same words as B1.
+
+Described only, no verdict word: by kind of edge, test number, side, era (2016-19, 2020-22, 2023-25), extended one side against both sides, both
+edges defended AND range-bound so far, after a narrow / expansion day, with / against the 5-day direction, how far price went against first.
+
+### 15.6 Power and odds, before any outcome
+
+Yardstick as in row 366: a day's results vary by about 0.15 of ADR20; x11; 80 times in 100.
+
+| Test | Smallest effect the look can find | In plain terms |
+|---|---|---|
+| B1 range-bound so far, above zero | 0.0112 of ADR20 | a hold rate from about 53.7 in 100 (about 20 dollars a trade at ADR 910.4) |
+| B2 range-bound minus extended | 0.0199 of ADR20 | a gap of about 6.6 in 100 |
+| B3 both edges defended, above zero | 0.0242 of ADR20 | a hold rate from about 58.1 in 100 |
+
+Said to the user before the build (same session): range-bound so far shown about 1 in 10, both edges defended about 1 in 8. Most likely outcome:
+none shown. B1 is powered (a null would be a powered null, the first for this question); B3 is not (it can only see a hold rate of about 58 in 100 or
+better, far above anything these edges have shown): the user asked for it, so it is run and its null will not count as powered.
+The rarer the rule, the stronger it must be for history to confirm it, and the longer a forward check takes.
+
+### 15.7 Next steps, fixed now
+
+- **B1 or B2 shown or leaning**: the day's state ("range-bound so far" / "extended") becomes a logged field on the watch card (row 367; an addendum
+  registered first, log only) and the forward log is its check on data it was not found on. The fade stays untraded until then.
+- **B3 shown or leaning**: the same, with "the other edge has held today" as the logged field.
+- **Not shown**: parked, the state stays off the card. Not to be re-cut on 2016-09..2025-05: another threshold for "outside" (0.05, 0.15, 0.20),
+  another start time, the range of another window (first 30 minutes, overnight), a close-in-the-middle rule, another count of held tests for "both".
+- Retire rule (register row 83, co-025): two pre-registered nulls, each able to see 0.015 of ADR20. A powered null on B1 is the first.
+
+### 15.8 What would make the result misleading (checked in the write-up)
+
+- A first test of the first-hour range's own edge is range-bound by construction (the poke is the first move out). The result is shown by kind of edge
+  and by test number so that this group cannot hide or carry the others.
+- "So far" is what a trader knows at that minute: a day that ends as a trend day is counted range-bound at its first push out. That is the honest form;
+  an end-of-day label would be lookahead (hr-020).
+- The fade's pooled outcome on these tests is already known (row 366); only the split is unseen. A sort that appears in one era only is said so.
+
+### 15.9 Checks before the look (no market outcome read)
+
+- Self-test: 3 hand cases (the running move outside the first hour; a session with no first-hour bar; the other edge's reclaim must come before this poke).
+- The day state of all 11,816 tests rebuilt by a second method (pandas running extremes by day; a merge for the other edge): equal.
+- No-skill check on 120 exact random walks (142,325 tests; 284,650 results rebuilt by the second method, 0 mismatches): range-bound so far -0.0012 of
+  the distance (standard error 0.0045), already extended +0.0065 (0.0048), both edges defended -0.0078 (0.0082), later tests without the other edge
+  -0.0029 (0.0046); held 49.3 to 50.1 in 100. The conditioning alone moves nothing.
+- Dry run of the statistics on made-up walks, end to end (nothing saved).
+- Outside review J232 (Gemini Hydrogen High) before the look: section 15.10.
