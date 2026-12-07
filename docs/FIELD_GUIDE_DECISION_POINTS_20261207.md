@@ -6,8 +6,8 @@ could be great risk reward at certain points based on what the market is showing
 - **Who wrote what.** The eight situations are Gemini Hydrogen's (job J223, thinking only, no data read; its full text is in
   `scratch/hydrogen_queue_reports/J223.md`). The plain wording and every "what our own data says" line are Claude's, checked against
   the research register.
-- **What this is.** Trader lore, written down so it can be learned, watched live and then tested. **None of these eight combinations
-  has been tested here yet.** The confidence labels are Gemini's own.
+- **What this is.** Trader lore, written down so it can be learned, watched live and then tested. **Situation 4 was tested on 2026-12-07 (not shown; see its entry). The other seven
+  combinations have not been tested here.** The confidence labels are Gemini's own.
 - **The shape of every one.** (1) Someone is stuck or forced. (2) The market shows it, usually because another market refuses to go
   along. (3) A nearby price proves the read wrong. The small distance to that price is where the reward-to-risk comes from.
 
@@ -68,6 +68,15 @@ traded; **point of control** = the single busiest price.
 - **What our own data says:** this is your own read of 2026-11-30 (up moves grind, pullbacks are defended). Buying higher lows in a
   quiet tape LEANED the right way without passing (row 221; flat on 2016-2022); the VIX state leaned too, not passed (row 224).
   Not tested: the shakeout-and-reclaim entry with VX calm.
+- **TESTED 2026-12-07 (row 362, one look, 2016-09 to 2025-05): NOT SHOWN.** 192 cases in 8.7 years. The target (twice the risk) was
+  reached 28% of the time; a coin-flip market reaches it 33%. After costs about +2 dollars a trade today (a winner +260, a loser
+  -107), which is nothing. Three things the pictures teach:
+  1. **"The others refuse" did not mark the good dips.** The dips ES or the VIX future went along with did a little better.
+  2. **Value already migrated up was not a green light.** If anything the dip came late in the move (the wrong way, not significant).
+  3. **How it fails is how Gemini said:** the dip is reclaimed, then half an hour later ES and the VIX future turn and the low goes.
+  What did lean the right way was time in the trade on grind days (no target, or a runner while the grind is still on), which is
+  the grind-up lean we already log forward. Pictures of real cases, winners and losers in true proportion (3 and 6):
+  `scratch/edge_plan/grind_shakeout/examples/`. Full result: `docs/GRIND_SHAKEOUT_PREREG_20261207.md` section 10.
 
 ## 5. An overnight poke on a thin book that ES and the euro ignore
 

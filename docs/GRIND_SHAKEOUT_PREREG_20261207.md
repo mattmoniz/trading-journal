@@ -184,3 +184,68 @@ runs before the look is logged; no crash path found after it.
 After these two changes: self-test 27 of 27; dry run executes end to end; no-skill check again (same 24 series): room runner -0.034 of the
 risk a target trade (standard error 0.072), buy-back -0.007 before its cost (0.025). The events and the counted tests are untouched,
 so the power counts stand.
+
+## 10. RESULT (look 1019, run once 2026-12-07 09:26 ET; written 09:31 after the audits)
+
+**Both counted tests: NOT SHOWN.** Period: 2016-09 to 2025-05. Averages are over all trades, winners and losers together, after costs.
+
+| | The situation (192 trades) |
+|---|---|
+| Average after costs | +0.0010 of ADR20 (90% range -0.0112 to +0.0141), p 0.465 |
+| In today's dollars, one MNQ | about +2 a trade (a winner +260, a loser -107) |
+| Winners | 29.7% of trades; the target was reached 28.1% (no skill reaches it 33.5%) |
+| In risk units | -0.13 of the risk a trade |
+| Halves / eras | +0.0014, +0.0005 / 2016-19 +0.0074, 2020-22 -0.0035, 2023-25 +0.0028 |
+| The test could find | 0.0214 of ADR20 (the real spread was wider than planned), so this is NOT a powered null |
+
+- **T1, the situation:** not shown. The piece that makes it a "situation" did not help: the same dip-and-reclaim where ES or the VIX
+  future WENT ALONG with the dip (154 trades) did +0.0105, better than where they refused (excess -0.0096, p 0.73). The grind state
+  did not help either: the same refused dip with the state off (1,193 trades) did +0.0072 (p 0.050; one of a dozen side numbers,
+  so not a finding).
+- **T2, value migrating up:** not shown, leaning the wrong way. Value up (241): -0.0027. Not up (79): +0.0132. Difference -0.0143
+  (p 0.774). Beside: value already above yesterday's value-area high did worse by 0.0333 (172 against 174 trades; read after the fact).
+- **Described splits:** the dip held the last higher low: -0.0027 against the dips that broke it (no). Sellers heavier in the dip,
+  buyers on the reclaim: +0.0035 (no). ES alone, the VIX future alone: both the wrong way.
+- **Without the target (stop only, held to the close):** +0.0101 after costs, about +18 dollars a trade today. Described, no test.
+
+### 10.1 The runner (described only; read by the rule fixed in 9.2)
+
+| Group | Reached the target | Stay in (stop to +1 x risk) | Take it, buy back |
+|---|---|---|---|
+| The situation | 54 of 192 | +0.30 of the risk a target trade (p 0.20) | +0.08 (24 times) |
+| All grind dips | 106 of 346 | +0.04 (p 0.45) | +0.07 (43) |
+| Every dip-and-reclaim | 669 of 2,026 | +0.03 (p 0.40) | -0.01 (293) |
+
+- Staying in was better in about a quarter of target trades and worse in three quarters: most give back to +1 x risk, a few run far.
+  On average, across all 669, it changed nothing (about +4 dollars a trade over all trades, inside the noise).
+- **Signs that an extension is likely:** value still migrating up leaned the WRONG way in all three groups. Before noon: nothing.
+  **The grind state on at the target:** +0.38 of the risk a target trade against -0.05 with it off (123 against 546 trades, p 0.02),
+  the same direction in all three groups. By the rule in 9.2 that is a LEAD. Its limits, from the audit: the groups are nested, not
+  independent; the median state-on trade is -1.0 (it gives back); without its best 5 trades the average is +0.085; by era -0.26
+  (2016-19), +0.45 (2020-22), +1.28 (2023-25, 30 trades). It is the grind-up rule's own lean seen again (row 221: buying in the grind
+  state and holding to the close leaned positive, flat before 2023), not a second confirmation.
+
+### 10.2 Autopsy
+
+The situation was no better than no skill (it reached its target less often than a random walk does), so this is "the mechanism was
+not there in this form", not "there but too small to see". What the pieces say: a dip under VWAP that is reclaimed is a coin flip on
+these years; ES holding and the VIX future staying calm did not mark the good ones on grind days; value having already moved up was,
+if anything, a sign the move was late. What paid, where anything did, was TIME IN THE TRADE on grind days (no target, or the runner
+with the state on), which is the grind-up rule's own lean.
+
+### 10.3 Audits
+
+- The script's audit: 120 events rebuilt from raw prices, 0 mismatches.
+- The runner rebuilt by a second method for all 669 target trades: 0 mismatches. The state at the target: 2 of 669 differ (the target
+  came in the entry minute; the script reads the bar before it, which is right).
+- Winners' share and dollar figures re-derived from the saved events: match.
+
+### 10.4 Next steps (as fixed in section 6)
+
+- PARKED. No other window, floor, target, refusal lookback or clock for this situation on these years.
+- The picture examples are drawn from the real cases by a fixed random seed in true proportion (3 targets, 6 stops, and 1 "joined"
+  case): `scratch/edge_plan/grind_shakeout/examples/` (`scripts/edge_plan/grind_shakeout_examples.py`).
+- The runner lead needs data it was not found on. The GRIND_UP_LONG trial on Sim1 already logs the same bet forward (hold in the
+  grind state to the close; read at 120 signals), so no new test and no runner on any trade on this evidence.
+- The live flag (Models tab, log only): section 6 promised it whatever the verdict. Given a clean "no better than no skill", Claude's
+  recommendation to the user is to NOT build a flag for this form and to spend the build on the next situation; the user decides.
