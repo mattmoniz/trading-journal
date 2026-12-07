@@ -200,3 +200,89 @@ was below zero inside a wide band: the direction was no better than a coin flip,
 can be expected to turn it positive on these years. Not a lead. The first try of this script logged no look (the ledger keeps one row per `ref`
 and mine repeated look 1021's) and stopped on its own assert at the first trade, before any statistic; fixed with a `ref` of its own and a
 refusal when no look id comes back.
+
+## 11. Row 365: the user's trade management on the same entries (registered 2026-12-07 11:06 ET, before any outcome of these rules is read)
+
+The user, after seeing the pictures and the stop sizes: "Can we try making the stop 25 points or some ATR basis of points, and for these can we
+consider using a runner and then once the first order fills or hits a target, the second order moves to break even and then the point to get out
+is where it [sits] a lot of time at a certain point or reverting quite a bit and that's when you get out of the runner".
+
+### 11.1 What is already known, said first
+
+Nothing is working on these entries yet. With the tight stop and a target at twice the risk: -$14 a trade (look 1021). With no stop and no target,
+held to the close: -$62 a trade, 44% winners, a 90% band of -$195 to +$72 (look 1023): the direction was a coin flip.
+
+### 11.2 Mechanism, written before the data
+
+Management cannot create direction. On a path with no drift, every plan of stops, targets and runners averages zero before costs; it only changes
+the SHAPE of the results (many small ones and a few large), which is the user's stated aim ("a basehit and an occasional home run"). The plan
+can pay only if the path after a failed test of a contested edge has structure a stop and a runner can use: the reversal, once it has travelled
+one stop-distance, tends to keep going, while the failures stay small. That is the claim under test.
+
+### 11.3 Facts read before the rules were fixed (no trade outcome)
+
+- 25 points as a share of the 20-day average daily range: 54 to 58% in 2016-17, 26 to 29% in 2018-19, 12 to 14% in 2020-21, 8 to 12% in 2022-24,
+  7% in 2025, **2.7% at today's range (910 points)**. On the median trade day of these 219 trades: **15%**.
+- One minute's bar: median 3.9% of ADR20 (mean 4.7%; 7% in the first half hour). So 25 points TODAY is less than one average minute's range.
+- Hence the ATR basis: **D = 0.15 of ADR20** (about 137 points today, $273 a contract). It is about twice the old stop (median 7%).
+- Resolution floor (hr-044): a stop of 0.07 of ADR20 is NOT scored. At 1.4 times one minute's range the runner's same-bar rule alone costs
+  -0.17 R a trade on exact random walks (null stage, 64 seeds). The sizes scored are 0.15, 0.30 and a flat 25 points.
+
+### 11.4 Exact rules (script `scripts/edge_plan/tpo_value_edge_managed.py`)
+
+Same entries as look 1021 (the saved trade table: a poke past the 5-session value edge, a close back inside within 30 minutes, in at the next open).
+TWO contracts (the user trades one MNQ today; a runner needs two):
+
+1. **Stop:** both contracts, D from the entry. A bar that opens through it fills at its open (cv-030).
+2. **First contract:** out at a target D from the entry (one stop-distance). A bar that touches stop and target counts as the stop.
+3. **Runner:** from the target touch its stop is at breakeven and then follows D behind the best price since the target (it starts exactly at
+   breakeven; "reverting quite a bit" = giving back one stop-distance). It also leaves at the next open after **30 full minutes (one TPO letter)
+   with no new best price** ("a lot of time at a certain point"). Otherwise the 15:59 open.
+4. A bar that sets the runner's stop and also trades down to it counts as stopped there (the order inside one minute is unknown; this is the
+   reading against the trade). A target inside the entry bar therefore ends the runner in that bar.
+5. Costs: 1.5 points a contract at today's range, two contracts.
+
+The user's second possible meaning ("the point where it tends to stop a lot of the time", a typical-distance target) is not scored: a target set
+from the same trades' own best excursion is a tautology (cv-022). The runner's distance reached is reported (median, 90th percentile) instead.
+
+### 11.5 What is counted
+
+ONE test, the family's third (Holm x3 at 0.10): the plan at D = 0.15 of ADR20 on the 219 contested trades of the 5-session view; the average after
+costs for two contracts, in ADR20, calendar-month block bootstrap. Baseline in the same pass (cv-029): **the same plan taken the other way at the
+same entry**, a placebo that shares every rule and has no information. PASS needs average > 0, Holm p <= 0.10, plan minus placebo > 0 with
+p <= 0.10, and both halves of the years > 0. LEAN the same with the raw p.
+
+Described, counted 0 (about 50 numbers): D = 0.30 and a flat 25 points (contested, and all 1,031 trades of the 5-session view); the plan on the
+fresh, yesterday and all-edges arms and on the 10-session contested arm; controls with the same stop (both contracts out at the target; both held
+to the close; the other way); runner variants (giveback only, stall only, breakeven only); the payoff shape (full stop, no target by the close,
+target with the runner about flat / paid / ran), periods, the result without its best ten.
+
+### 11.6 Power and odds, before any outcome
+
+From exact random walks the plan's spread is about 2.06 R a two-contract trade. With 219 trades that is a standard error near 0.021 of ADR20 ($38),
+so the test finds an average from about 0.044 of ADR20 = **$81 a two-contract trade (about $40 a contract)** four times in five. The no-stop result
+puts the truth near a coin flip. My odds: about 90% NOT SHOWN, about 10% a LEAN or better (most of that chance alone at this alpha), about 3% a
+pass. What the run gives for certain is the shape of the results.
+
+### 11.7 Next steps, fixed now
+
+- PASS or LEAN: not tradeable. It would be the fourth read of the same 219 trades. One check on 2010-2016 (not spent for this family; the user's
+  go), then paper with two contracts.
+- NOT SHOWN: parked. No other stop size, target multiple, stall window or giveback distance for this entry on 2016-09 to 2025-05. It cannot be
+  retired here (the test cannot reach a finds-from of 0.015 of ADR20).
+- Either way the shape table goes to the field guide: it is the teaching content of this test.
+
+### 11.8 Checks before the look (no market outcome read)
+
+- **Self-test 40/40** on hand-built bars (stop, gap through the stop, stop and target in one bar, target then giveback, breakeven, stall and its
+  clock restart, the runner gapping under its stop, a target inside the entry bar, 15:59, a short, the stop distance, and 24 agreements of the
+  second method). **Four of my hand-built cases were wrong at first:** each forgot the same-bar rule (a bar that sets the runner's stop and
+  also trades down to it). The cases were corrected; the code did not change.
+- **Second method** (`_second`: raw unmirrored bars, long and short written out): 0 mismatches on 107,459 results from random walks.
+- **No-skill check on exact random walks** (minute highs and lows are the true extremes of a one-tick walk; 64 seeds in three batches, 5,671
+  trades of the 5-session view), in R (one stop-distance) for two contracts: the plan at 0.15 read -0.045 / +0.022 / -0.068 (pooled -0.03, noise
+  about 0.03); the same plan the other way +0.016; at 0.30 -0.02. A held-to-the-close lean of -0.07 at the widest stop in the first two batches
+  turned to +0.05 on the third: noise. So no built-in bias beyond, at most, about -0.03 R (about -$8 a two-contract trade at today's range)
+  from the same-bar rule, which is against the trade.
+- **Dry run** of the statistics and printing path on made-up bars: OK.
+- Outside review: J227 (Gemini Hydrogen High), section 11.9.
