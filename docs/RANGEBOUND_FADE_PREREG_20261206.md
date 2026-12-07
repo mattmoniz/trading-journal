@@ -139,3 +139,16 @@ retired.
 
 Next (section 7): parked (co-025). No other stop, target, freshness rule, reading lag or band on these years. The Brk reading
 stays what it is: a display on the phone with its one forward read at 1,000 live points. Sim1 and the paper logs are unchanged.
+
+## 10. Correction after the outside review (J218, Gemini Neon, 2026-12-06 21:20 ET)
+
+- **My no-drift check was misread.** Section 9 called the made-up-sessions figure (-0.03 of a stop on 7,036 fades) "within noise
+  of zero". Re-run on 12,000 sessions (28,204 fades) it is -0.061 of a stop (standard error 0.008): a real give-away of the
+  made-up paths, whose coarse steps jump past the fill price by about 1.2 points on a 20-point stop. On real ticks a resting
+  order fills at its price and the comparable give-away is about one tick (0.25 point on a stop of 100 points or more), so
+  the size of the made-up bias does not carry over; but the check as I ran and read it did not prove that.
+- **Verdicts unchanged.** The reviewer agrees: the fade loses (-26.65 a trade is several times any fill bias), T1 and T2 NOT SHOWN.
+- **WITHDRAWN: "the same trades reversed come to about +22.65 a trade, in line with the break trade".** A breakout buyer cannot
+  buy at the old extreme after seeing the trade-through; a stop order fills a tick or more beyond it, and part of the fade's
+  loss is the fill convention. The statement that a test of the day's high or low goes on more often than it fails stands as
+  a description; the dollar equivalence with break and run does not.
