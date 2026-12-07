@@ -217,7 +217,7 @@ def run():
     lk, fx = os.path.join(OUT, 'look.txt'), os.path.join(OUT, 'letters.parquet'); assert os.path.exists(fx), 'run the count stage first'; assert not os.path.exists(os.path.join(OUT, 'result.json')), 'the look is spent'
     G = pd.read_parquet(fx); assert G.trade_date.max() <= pd.Timestamp(TV.HI)
     look = int(open(lk).read()) if os.path.exists(lk) else L.log_look(dict(family='single_print_20261207', dataWindow=f'{TV.LO}..{TV.HI}', kind='EXPLORE', tests=1,
-                           label='row 371: can a single print be seen coming (walk-forward forecast of each half-hour from readings known at its first minute, against the clock alone; F1 the top 5% of forecasts)',
+                           label='row 371: can a single print be seen coming (walk-forward forecast of each half-hour from readings known at its first minute; F1 the top 5% of forecasts against a clock-and-geometry model)',
                            script='scripts/edge_plan/single_print_forecast.py', prereg='docs/SINGLE_PRINT_FORECAST_PREREG_20261207.md', claimSlug='single_print_forecast_20261207', ref='register row 371'))
     assert look is not None, 'the look was not logged: nothing is read'; open(lk, 'w').write(str(look)); print('look', look, flush=True)
     W = walk(G, FEATS, base=BASE); res = stats(G, W); res['look'] = int(look); W.to_parquet(os.path.join(OUT, 'forecasts.parquet')); json.dump(res, open(os.path.join(OUT, 'result.json'), 'w'), indent=1, default=lambda x: float(x)); show(res)

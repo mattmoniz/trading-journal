@@ -102,3 +102,71 @@ The direction read-out: most likely a coin.
   minute windows, 0 mismatches.
 - Random walks: section 6.
 - Outside review J234 (Gemini Hydrogen High) before the look: section 11.
+
+## 11. Outside review J234 (Gemini Hydrogen High, review only, before the look)
+
+Verdict: `ROW 371: SAFE TO SPEND`, no required fix (`scratch/hydrogen_queue_reports/J234.md`). Its findings, each checked against the code by me:
+
+- No lookahead in the nine readings (earlier strips count from the third half-hour after; activity against usual uses prior sessions only; yesterday
+  and the three-day readings use days strictly before the trade date). The eligibility filter (the two half-hours after must have data) cannot bias
+  F1: the label is undefined without them and both models are scored on the same rows. No leak across the train cut. The clock-and-geometry
+  yardstick is the right correction; the tie rule and the month-block bootstrap of the difference of two rates are done correctly; the verdict words
+  match section 5. No crash path after the look is logged.
+- Its opinion as trade thinker: a veteran would also read price against the prior day's value area and point of control, the overnight inventory,
+  the drift of the last hour, volume against usual, and the nearness of the prior day's and the night's highs and lows. Not added: the plan was
+  frozen before the review; they would be a separate registered follow-up, and only if F1 warrants one. A fixed half-hour grid can split one break
+  across two half-hours (a 60-minute horizon would not).
+- Optional 1 (taken): the look's label said "against the clock alone"; corrected to the clock-and-geometry yardstick before the look was logged.
+- Optional 2 and 3 (not taken): the yardstick's own live-style rate and extra empty-group guards (the groups are populated by its own check); an
+  out-of-fold clock rate (the in-sample rate has a weight of about 1 in 500 and is the same in both models).
+
+## 12. RESULT (look 1030, run once 2026-12-07 14:49 ET)
+
+Test years 2019 to 2025-05-16: 55,864 half-hours, 1,759 made a single print (3.2 in 100). Single prints per 100 flagged half-hours:
+
+| Flagged share | Full forecast | Clock and geometry | Clock alone | Share of all single prints caught |
+|---|---|---|---|---|
+| Top 1% (about 1.6 a week) | 21.7 | 21.2 | 18.4 | 6.9 |
+| Top 5% (about 8 a week) | 15.7 | 16.2 | 14.9 | 25.0 |
+| Top 10% | 12.2 | 12.0 | 10.6 | 38.9 |
+
+- **F1 NOT SHOWN**: full forecast minus clock and geometry at the top 5% = -0.5 in 100 (90% -1.2 to +0.1; p 0.90; halves -0.9 / -0.2). The look
+  could have seen +3.4. What happened that day, that night and the days before adds nothing to the clock and the geometry.
+- **"High probability" (50 in 100 at the top 1%): no.** The best flags reach about 22 in 100, one in five.
+- Described: AUC 0.773 full, 0.768 clock and geometry, 0.717 clock alone. Against the clock alone the full forecast gains +0.8 in 100 at the top 5%
+  (p 0.021); on memoryless walks the same comparison gains 8, so on the real market the geometry is worth far less than on a walk: a tight four
+  hours is also a quiet market. The flagged half-hours are mostly the open: 1,409 of 2,793 at 09:30, 499 at 10:00, 181 in Globex. Hits are not the
+  small strips (median height 0.149 of ADR20 against 0.107 for all). Live-style flag (last year's cut-off): 16.0 in 100 on 2,346. By year the top 5%
+  made 14.0 / 15.3 / 19.1 / 15.8 / 14.3 / 15.4 / 16.7 in 100. Globex half-hours alone, their own top 5%: 6.7 in 100 against a base of 2.1.
+- Reduced models: without the memory readings (earlier single prints, yesterday, the 3-day build) 16.1 in 100 at the top 5%, no worse than the full
+  model; without the geometry 14.7; clock and last hour only 14.7. The model leans on the clock (52% of its gain with the half-hour index) and price's
+  place in the four-hour range (23%); every other reading 5% or less.
+- Control (each day given another day's labels): forecast 14.4, clock 14.7: the pipeline finds nothing when there is nothing.
+- **Direction (described)**: at the 2,786 flagged half-hours the half-hour went with the last hour's move 50.6 times in 100 (one micro held for the
+  half-hour: +1.21 dollars after costs, nothing). When a single print did come (439), it was on the side of the last hour's move 81 times in 100;
+  when none came, the half-hour went against the last hour's move 55 times in 100. At the edge of a range it either leaves on that side or turns
+  back; before the fact the two cancel.
+- **How often, by eye** (2019 on; thirds for that time of day; a teaching aid, not a rule):
+
+| The 09:30 half-hour made a single print | In 100 | Half-hours |
+|---|---|---|
+| after a TIGHT last four hours | 23.1 | 528 |
+| after a middling last four hours | 18.6 | 528 |
+| after a WIDE last four hours | 13.4 | 528 |
+| after a last hour QUIETER than usual | 22.3 | 528 |
+| after a last hour BUSIER than usual | 14.0 | 528 |
+| after a narrow / middling / wide yesterday | 19.1 / 17.0 / 18.9 | 528 each |
+| points of control of the last 3 days bunched (a build) / middling / moving | 19.5 / 18.0 / 17.6 | 528 each |
+| price outside / inside the last three days' range | 20.3 / 17.7 | 409 / 1,175 |
+| a single print already made that trade date: yes / no | 18.0 / 18.6 | 512 / 1,072 |
+
+  Rest of cash hours: 3.4 to 4.8 in 100 whatever the reading (busier last hour 4.8, quieter 3.4). Globex: 1.6 to 2.6 (busier last hour 2.5,
+  quieter 1.6; after a wide day 2.6, a narrow one 1.8). The multi-day build does not make a single print more likely the next morning (19.5
+  against 17.6 in 100 is inside the noise of 528 mornings each).
+
+Audit after the look: the table rebuilt from the bars equal; 300 readings rebuilt by the second method, 0 mismatches; the forecasts refitted equal;
+the top-5% rates recomputed by a second method 15.72 / 16.22 / 14.92 against the saved 15.72 / 16.23.
+
+Status by section 8: PARKED. Not to be re-cut on 2016-09..2025-05: another model, another top share, other reading windows, other thirds. The
+reviewer's missing readings (prior value area, the night's highs and lows, last-hour drift, volume against usual) are a possible separate
+registered follow-up, not a re-cut. The how-often table goes into the field guide.

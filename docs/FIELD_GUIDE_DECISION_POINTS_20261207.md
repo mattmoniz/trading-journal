@@ -230,6 +230,57 @@ day's range: in practice about 15 minutes later. Anything sooner is the same vis
 
 **Watch it live (register row 367, built 2026-12-07).** The Models tab, section Now, has a card "Edge tests today": for each of the day's known edges (first-hour range, overnight range, yesterday's value area, the 5-day value range) it says whether the edge is being tested right now, how many tests have held and when, or that it gave way, with what 2016-2025 said about each test number beside it. It is a learning aid: it places no order and nothing reads it to decide. The one open question it can ever answer (from the 4th test on, does the edge give way more often?) needs about 670 such tests, about 4.8 years of logging.
 
+## A single print: the half-hour that left and was not answered (the user's idea, tested 2026-12-07, rows 369 and 370)
+
+**What it is.** A stretch of prices that only ONE half-hour traded: price left the last four hours' range in one push and the next hour did not
+trade back through it. On a 4-hour chart it shows as a gap between two bars; on a TPO profile as a column one letter wide. On NQ, 2016-2025: 274 a
+year, on two days in three; one in five 09:30 half-hours makes one, an overnight half-hour about one in 55.
+
+**What it looks like trade by trade** (row 370, 2,338 of them against ordinary half-hours at the same clock):
+
+| | Single print | Ordinary push |
+|---|---|---|
+| Size | 55 points | 30 points |
+| Lasts | 24 minutes | 16 minutes |
+| Worst pullback inside it | a quarter of it | a third of it |
+| Contracts a second | 15.7 | 10.9 |
+| Points per 1,000 contracts | 3.1 | 4.2 |
+| The minute before, and the first 10 seconds | the same | the same |
+
+It is not a hole in the book: it moves LESS per contract than an ordinary push. It is an ordinary push that keeps getting traded and does not get
+its usual pullback. Nothing marks its start, and nothing marks its end.
+
+**What to do with it** (row 369; one micro, after costs, dollars at an ADR of 910 points):
+
+| After a single print | Tests | Held | A trade |
+|---|---|---|---|
+| Fade a return to the zone's own edge | 2,389 | 49 in 100 | -$7 |
+| Fade the range edge on the zone's side (with the fast move) | 1,458 | 51 in 100 | +$8 |
+| Fade the range's far side (against the fast move) | 1,484 | 44 in 100 | -$28 |
+
+Neither fade passes. The reading to keep: **the single print marks the side in control for the rest of the day.** The range's far side gives way
+more often than it holds, more with each test (third test or later: held 38 in 100). "With the break of the far side" is an untested lean, not a
+rule: it is the mirror of a losing trade on the years it was seen in.
+
+**Can you see one coming?** (row 371) Not to a high probability. Flagging the likeliest half-hours ahead of time gets about one in five. Nearly
+all of what can be known is the clock and one piece of geometry:
+
+| The 09:30 half-hour made a single print (2019 on) | In 100 |
+|---|---|
+| after a TIGHT last four hours | 23 |
+| after a WIDE last four hours | 13 |
+| after a last hour QUIETER than usual | 22 |
+| after a last hour BUSIER than usual | 14 |
+| any 10:00 half-hour | about 11 |
+| any overnight half-hour | about 2 |
+
+Yesterday's range, an earlier single print the same day and a multi-day build (bunched ending points of control) did not move these numbers. When
+one comes it is on the side price was already leaning on 81 times in 100, but when none comes price turns back 55 times in 100, so the side is a
+coin before the fact.
+
+**How a veteran would say it:** do not lean against the side that left a single print; if you must fade, fade toward it, early, and only the first
+test; the third test of the far side is a warning.
+
 ## Gemini's ranking, and the three it would teach first
 
 1, 3 and 4: they hang on fixed chart landmarks (overnight range, first-hour range, VWAP), need no data we lack, and the "refusal" by
