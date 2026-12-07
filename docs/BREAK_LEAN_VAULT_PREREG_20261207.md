@@ -58,3 +58,28 @@ The check stage writes the pooled 2016-25 figure and the vault's standard error 
 - Pooled on 2016-25 (one entry once): 3,328 trades on 1,201 days, **+$18.77** a trade (90% +9.13 to +28.42), p 0.004, halves +12.62 / +24.63. Eras +28.15 / +5.61 / +24.87; 2020 the one losing year (-29.61). Longs +33.60, shorts +7.55; cash hours +20.29, Globex +5.25 (338).
 - **At the cost as it was then** (6 ticks against that day's ADR20): -$2.53 pooled on 2016-25. The lean pays only when the cost is small against the day's range, as it is today. In 2010-2016 the range was much smaller, so the cost then will look far worse. That figure is described, not judged.
 - Power on the vault (standard error scaled by calendar length, about $6.79): the look sees about $17 a trade or more 80% of the time. If the 2016-25 size is real, the chance of p <= 0.05 is about 87 in 100; if half that size, about 40 in 100. The halves rule makes HELD a little less likely than these figures. (Earlier today the odds were given to the user as "a clear pass about 1 in 4", which allowed for leads shrinking on fresh years.)
+
+## 9. Review J235 (Gemini Hydrogen High, 17:04): SAFE TO SPEND, no required fixes
+
+Audited by Claude. Known difference noted before the look: `TV.bucket_for` floors a TPO price row at 1 tick, so when ADR20 was under 125 ticks (parts of 2010-14) the profile rows were slightly coarser than 0.4% of ADR20 (affects A1 / A2's 5-day and yesterday's value edges only). Optional points taken in the write-up, not in the code (an edit would void the check hash): the cost-then figure is reported beside the headline. A crash inside `build` stops before any outcome is printed and reuses the same look.
+
+## 10. RESULT (look 1035, run 2026-12-07 17:05; user go "Do the look" 15:12): POSITIVE, NOT CLEAR
+
+Second method: 23,096 results rebuilt, 0 mismatches. Pooling recounted by a set walk, identical.
+
+| 2010-03..2016-09, one micro at ADR 910.4, today's cost | Trades | With the break | Fade |
+|---|---|---|---|
+| **Pooled** | 2,014 on 826 days | **+$10.48** (90% -1.97 to +23.10), p 0.087 | |
+| Halves (to / from 2013-06-01) | | +17.88 / +4.63 | |
+| 2010-11 / 2012-13 / 2014-16 | 480 / 569 / 965 | +20.02 / +16.99 / +1.90 | -26.02 / -22.99 / -8.46 |
+| A1 row 366, 4th test on | 640 | +21.90 | -27.90 |
+| A2 row 83, after the other edge held | 589 | +12.68 | -18.68 |
+| A3 row 369, far side beside a single print | 902 | +4.07 | -10.67 |
+| Cash hours / Globex | 1,848 / 166 | +11.10 / +3.65 | |
+| Short / long | 1,102 / 912 | +10.52 / +10.43 | |
+
+By year: 2010 +11, 2011 +25, 2012 +29, 2013 +6, 2014 -3, 2015 +10, 2016 -1. With the break won 51.5 in 100 (lost 46.6).
+
+**At the cost as it was then: -$63.81 a trade.** The range was small against a 6-tick cost, so this was never a money trade in those years.
+
+Reading: on years never opened for these trades, the same direction showed up again: the fade of a repeatedly tested edge lost, and going with the break made money. It was about half the 2016-25 size, not clear at p 0.05, and faded through 2014-16. Strongest for the 4th-test-on arm (A1), weakest for the single-print arm (A3). Per section 6: it stays a lean. 2010-2016 is now spent for these with-break trades; the only further check is a log-only forward paper line, on the user's go.
