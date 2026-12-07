@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-425 documents · 981 looks since 2026-10-25 · 1938 claims since 2026-10-25
+425 documents · 982 looks since 2026-10-25 · 1939 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2224,7 +2224,7 @@ The two proven trades at different target ratios: plan written before any new re
 
 ## AFTERNOON_CARRY_VAULT_PREREG_20261207
 Row 379: the afternoon carry-on, ONE look at 2010-2016
-- Looks (2): #1040 afternoon_carry_20261207 (EXPLORE, 0 tests, 2026-12-07); #1041 afternoon_carry_20261207 (EXPLORE, 1 tests, 2026-12-07)
+- Looks (3): #1040 afternoon_carry_20261207 (EXPLORE, 0 tests, 2026-12-07); #1041 afternoon_carry_20261207 (EXPLORE, 1 tests, 2026-12-07); #1042 afternoon_carry_20261207 (EXPLORE, 1 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## BREAK_LEAN_VAULT_PREREG_20261207

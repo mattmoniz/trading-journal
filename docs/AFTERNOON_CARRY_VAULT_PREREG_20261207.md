@@ -76,3 +76,30 @@ Described: eras 2010-11 -0.031, 2012-13 +0.018, 2014-16 -0.008; positive in 2 of
 **Autopsy (co-022).** What failed is the ingredient itself (a strong day so far carrying on after 13:30), not the cost (-0.002 before cost), the hold (120 minutes the same) or one side (both flat). It fits row 299: on unseen years the opening trade's gain came in its first two hours and nothing after. The three leans of rows 377 / 378 were one 2016-2025 pattern; it is also weakest in the newest in-sample years (2023 +0.011, 2024 +0.004).
 
 **Next (section 6, fixed beforehand).** Parked as "2016-2025 only". 2010-2016 is spent for the afternoon carry-on. The one test left is "does it work now": the held-back year (about 90 trades) would give a clear pass about 1 time in 3 if the 2016-2025 size were true and about 1 in 6 at the 2023-25 size: not recommended, and the user's call. Rows 377 / 378 (London close, NQ against ES) parked with it. The roster's two morning trades (both held on 2010-2016 in their own looks) are untouched.
+
+## 9. The user's rotating-edge reading, on this rule (registered 2026-12-07 18:39 ET, before it is computed; register row 380)
+
+The user: "I just feel like the market is like a rotating sort of lake of edge ... it just rotates edges, and that's why it never really passes thirds or any of the other rigor you're trying to enforce."
+That is a different claim from the one sections 4 and 8 judged. "Both halves positive" asks for an edge that lasts for years; a rotating edge fails it by design. What a rotating edge needs instead is that its good stretches CONTINUE after they can be seen. That is testable on this rule with data already read (looks 1040 / 1041): 1,164 strong-day trades, 2010-04..2025-05, in order.
+
+- **The switch (fixed now).** The rule's own record is kept on every strong day whether or not it is traded. A trade is ON when the mean of the rule's previous 40 trades (about 7 months) is above zero after cost, OFF otherwise; the first 40 trades are not scored.
+- **Counted (one test).** Mean of ON trades minus mean of OFF trades, above zero, one-sided. p = the share of 5,000 random re-orderings of the trades whose ON-minus-OFF gap is at least as large (the null: good and bad trades are scattered through time with no stretches).
+- **Described.** The same with 20 and 80 trades; ON share; what the switch made a trade against always-on; each window; the 2025 trades; whether the switch stood ON at the last trade (2025-05).
+- **Limits, said first.** One rule with one long quiet stretch (2010-2016) and one long good one (2017-2022) is about one or two changes of state: a pass here is a lead about this rule, not proof that edges rotate. Power is modest (a gap of about 0.07 of ADR20 is found 80% of the time). The real test of the idea is across many rules at once (ranked by their recent record, the best against the worst the next period), which would be a new registered test on the user's go.
+- SHOWN = gap > 0 and p <= 0.05. Otherwise NOT SHOWN ON THIS RULE (a weak null: it does not judge the idea).
+
+## 10. Result of section 9 (look 1042, run 2026-12-07 18:39 ET): NOT SHOWN ON THIS RULE
+
+Dollars: one MNQ after cost at today's cash-session range (698 points). 1,164 trades in order, 2010-04..2025-05.
+
+| Switch on the last | ON trades | OFF trades | Gap (ON minus OFF) | p |
+|---|---|---|---|---|
+| 40 trades (counted) | +$36 (739) | +$56 (385) | -$20 | 0.66 |
+| 20 trades | +$21 (710) | +$73 (434) | -$52 | 0.92 |
+| 80 trades | +$43 (803) | +$50 (281) | -$7 | 0.49 |
+
+Always trading the same trades: +$43. Inside each window the switch was on the wrong side too: 2010-16 ON -$25 / OFF +$21; 2016-25 ON +$61 / OFF +$111. It flipped 75 times. It did follow the slow tide (ON for 21-75% of each year 2011-2016, 68-96% in 2017-2022) and it stood ON at the last trade (2025-05-15; its last 40 trades +$130 each). In 2025 it took 21 of the 28 trades (+$242 each) and skipped 7 (+$169 each).
+
+**Why (described from the same saved trades).** The profit is a few very large afternoons, not a steady lean. 2025: 28 trades made $6,263 and the best 3 made $5,803 of it; 14 of 28 won. All 15 years: $46,325 in total; the best 20 trades made $36,164; the best 58 (one in twenty) made $76,110, more than the whole; the other 1,106 lost about $27 each. The large results bunch by year (2018 and 2020: about 1 trade in 8; 2019 and 2021-2024: about 1 in 50). So a trade's recent record mostly says whether a large afternoon happened to land lately, and that did not say when the next would.
+
+**Reading.** On this rule, relaxing "both halves" to "trade it while it works" does not make it tradeable. A weak null on one rule (a gap of about 0.07 of ADR20 would be found 80% of the time): it does not judge the idea that edges rotate. Its fair test is many rules ranked by their recent record, the best against the worst the next period (new registration, the user's go). No further cut of this rule on 2010-2025.
