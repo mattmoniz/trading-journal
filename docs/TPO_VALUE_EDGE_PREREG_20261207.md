@@ -286,3 +286,23 @@ pass. What the run gives for certain is the shape of the results.
   from the same-bar rule, which is against the trade.
 - **Dry run** of the statistics and printing path on made-up bars: OK.
 - Outside review: J227 (Gemini Hydrogen High), section 11.9.
+
+### 11.9 Outside review (J227, Gemini Hydrogen High, 2026-12-07 11:10; before the look)
+
+**ROW 365: SAFE TO SPEND, no required fix.** Report `scratch/hydrogen_queue_reports/J227.md`. It edited no file. Its points, each checked by me:
+
+1. No lookahead and no fill better than a real order could get. Two caveats, both kept as limits: (a) in a bar that travels two stop-distances
+   or more after touching the target, the runner is credited the new trailing level, not breakeven (kinder), which at this stop size almost
+   never happens; the same-bar rule as a whole still reads against the trade on exact walks (-0.03 R); (b) the stall clock counts bars, not
+   clock minutes (the same thing unless a minute has no trade).
+2. Same-bar handling fair and slightly conservative at 0.15 of ADR20. **The flat 25 points is under one minute's bar in the latest years and
+   carries the harsh bias there: it is a described number only and is flagged as such in the result.**
+3. A fair reading of the trader's words. A veteran might scale out at 1.5 to 2 times the stop, trail under swing lows or hold overnight; tuning
+   any of that after the fact would make the test unfairly EASY. The 1:1 first target and the 15:59 cut can clip trend runners (a limit).
+4. The placebo is fair. The 102 long / 117 short split with NQ's upward drift makes the placebo net long, so the gap is slightly conservative.
+5. Two-contract money and costs consistent; the Holm step is right. **One mismatch found: section 11.5 says a LEAN needs the placebo gap's p
+   as well, the house function `verdict` does not ask for it. The plan's stricter wording binds:** a LEAN from the function is reported as
+   NOT SHOWN unless plan minus placebo also has p <= 0.10. (Checked: `screen_lib.verdict` LEAN = average > 0, raw p, gap > 0, both halves.)
+6. The second method is independent on mirroring and on the two phases; it shares the same-bar rule and the bar-count stall by design, and
+   compares the total only (the labels come from the same walk as the total).
+7. No crash path found after the look is logged.
