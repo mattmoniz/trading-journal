@@ -969,3 +969,82 @@ The rarer the rule, the stronger it must be for history to confirm it, and the l
   -0.0029 (0.0046); held 49.3 to 50.1 in 100. The conditioning alone moves nothing.
 - Dry run of the statistics on made-up walks, end to end (nothing saved).
 - Outside review J232 (Gemini Hydrogen High) before the look: section 15.10.
+
+### 15.10 Outside review (J232, Gemini Hydrogen High, 2026-12-07; before the look)
+
+Verdict: **ROW 83: SAFE TO SPEND**, no required fix. Report `scratch/hydrogen_queue_reports/J232.md`; every claim below was checked against the code.
+
+- Nothing at or after the poke bar is read; "both edges" has no lookahead; the two B2 groups cannot share an entry; the statistics and the x11 step
+  match 15.5; `diff_boot` is in the right order; no crash path found after the look is logged; the random-walk check covers the selection concern.
+- **Its warning on B2, accepted as a reading caution (no rule changed):** the range-bound group is mostly first tests and first-hour-range tests, the
+  extended group mostly later tests at value edges, and row 366 showed later tests holding less. A B2 gap can therefore be the test number and the kind
+  of edge, not the day's state. Optional 1 taken before the look: the extended group is also shown by test number and by kind of edge.
+- Optional 2 taken: an assert that the bar before a 10:30-or-later poke is in the same session (it holds on all tests; the saved test list is
+  byte-identical after the change).
+- Noted, "both edges" stays true when the other edge has since given way (600 of the 868 are not range-bound so far): shown as its own described line
+  ("both edges defended and range-bound so far", 268).
+- Its trade thinking, recorded and not taken (each would be a different rule): a veteran also reads the WIDTH of the first hour (a narrow first hour
+  breaks more often) and whether price keeps rotating through the day's point of control or hugs one edge. The second is close to what the user sent
+  the same hour ("follow the ending point of control"), which becomes its own test.
+
+### 15.11 RESULT (look 1027, run once 2026-12-07 14:01 ET; written 14:02 after the audit)
+
+**All three NOT SHOWN, each on the wrong side of zero. B1 is a powered null (the first for the balance-day question).**
+
+| Counted test | n | Result | Verdict |
+|---|---|---|---|
+| B1: the fade while range-bound so far | 4,102 on 1,837 days | held 46.3%, broke 51.5%; -17.42 dollars a trade after costs (90% -26.08 to -8.81; p 0.999); halves -0.0120 / -0.0072 of ADR20; the same entries the other way +11.29; -18.14 without the best ten | NOT SHOWN |
+| B2: range-bound minus already extended | 4,102 / 2,422 | -9.19 dollars (90% -24.54 to +6.44; p 0.83; the opposite sign p 0.17) | NOT SHOWN |
+| B3: the fade once both edges have held | 868 on 395 days | held 43.5%, broke 53.6%; -30.94 dollars (90% -48.81 to -13.21; p 0.998); halves -0.0106 / -0.0226; the other way +24.94; -34.50 without the best ten | NOT SHOWN |
+
+Dollars are one micro at ADR20 910.4 (x0.72 for today's range), an average over all trades, winners and losers together, after costs (3 dollars). A
+winner made about +266, a loser cost about -272.
+
+**Described, no verdict word (the plan's read-outs).**
+
+| Group | n | Held | Broke | Fade, dollars | The other way |
+|---|---|---|---|---|---|
+| All tests from 10:30 on | 6,524 | 46.8% | 50.6% | -14.01 | +7.68 |
+| Range-bound so far: 1st test / later tests | 2,218 / 1,884 | 47.9% / 44.5% | 50.4% / 52.8% | -9.87 / -26.31 | +3.62 / +20.31 |
+| Already extended: 1st test / later tests | 730 / 1,692 | 48.2% / 47.3% | 48.1% / 49.8% | -2.54 / -10.69 | -3.46 / +3.72 |
+| Extended one side only | 2,204 | 47.0% | 49.7% | -11.16 | +4.66 |
+| Extended on BOTH sides (neutral so far) | 218 on 76 days | 53.7% | 44.5% | +21.29 | -29.80 |
+| Both edges defended AND range-bound so far | 268 on 162 days | 39.6% | 56.7% | -50.48 | +44.48 |
+| Later tests without the other edge held | 4,613 | 47.7% | 50.6% | -11.29 | +4.94 |
+| Range-bound: floors / ceilings | 1,919 / 2,183 | 48.9% / 44.1% | 49.8% / 53.0% | -4.59 / -28.70 | -1.41 / +22.45 |
+| Range-bound: after a narrow day / after an expansion day | 1,248 / 1,394 | 43.7% / 49.3% | 53.0% / 49.4% | -28.84 / -3.40 | +22.40 / -2.60 |
+| Range-bound: with / against the 5-day direction | 1,848 / 2,243 | 47.8% / 45.1% | 50.4% / 52.3% | -9.88 / -23.83 | +3.58 / +17.83 |
+| Range-bound at the 5-day value / yesterday's value / first-hour range | 447 / 786 / 2,869 | 41.8% / 48.0% / 46.6% | | -40.43 / -10.38 / -15.77 | +34.43 / +4.38 / +9.58 |
+| Extended at the 5-day value / yesterday's value / first-hour range | 617 / 903 / 902 | 46.0% / 46.6% / 49.6% | | -14.82 / -12.75 / +0.79 | +7.93 / +5.54 / -6.79 |
+| Range-bound by era 2016-19 / 2020-22 / 2023-25 | 1,507 / 1,428 / 1,167 | 45.6% / 46.8% / 46.8% | | -19.99 / -16.13 / -15.69 | +13.99 / +9.74 / +9.69 |
+| Extended by era | 874 / 869 / 679 | 45.0% / 51.9% / 45.4% | | -20.46 / +15.27 / -22.58 | +13.83 / -21.90 / +15.78 |
+| Both edges by era | 273 / 353 / 242 | 44.0% / 44.8% / 41.3% | | -28.51 / -22.53 / -45.93 | +22.51 / +16.53 / +39.93 |
+| Both edges at yesterday's value / the first-hour range | 560 / 288 | 42.9% / 44.4% | | -34.42 / -26.12 | +28.42 / +20.12 |
+
+Winners went against the trade by about 0.3 of the stop distance first (the median).
+
+**What it means.** The documented balance day, read as it is known at the minute of the trade, did not make the fade pay: while the day was still
+inside its first hour's range the edges held 46 times in 100, slightly LESS than on days that had already extended, and the same in all three periods.
+The user's "defends both, then fade the edges" read the wrong way round: once both edges had held, the next test held only 43.5 times in 100 (39.6
+when the day was also still range-bound). The review's caution applies to B2 (the range-bound group is not test-number-matched), and the like-for-like
+rows agree with the headline: first tests 47.9 against 48.2, later tests 44.5 against 47.3.
+
+**Two things the read-outs point at, neither a finding.**
+
+1. *The break side.* After both edges have held, the same entries taken WITH the break read +24.94 dollars a trade (868 trades on 395 days; +22.51 /
+   +16.53 / +39.93 in the three periods; about a 90% band of +7 to +43). It is the mirror of a failed counted test, it was not registered, and it
+   overlaps the earlier "with the break on a later test" lean (row 366: +8 on later tests, +20 from the fourth). It matches the user's own sentence the
+   same hour, "the inevitable break one way or the other". Status: an untested lean; it needs ONE check on data it was not found on before anything
+   else. The live watch log (row 367) already records every numbered test of both edges, so "the other edge has held today" can be read from it without
+   a new field; the alternatives (the 2010-2016 years, unspent for this family; the held-back year) need the user's go.
+2. *Neutral so far.* On the 76 days that had already extended on BOTH sides, the fade held 53.7 times in 100 (+21.29, 218 tests). That is the
+   documented neutral day and the right sign, on far too few days to say anything (a single good month could make it).
+
+**Audit (the same care as for a good result).** 23,632 results rebuilt by the second method on real prices, 0 mismatches; the fade results equal row
+366's saved results on all 11,816 tests; the day states rebuilt, equal. No-skill yardstick: about zero within 0.005 of the distance on random walks;
+B1 read -0.052 (46.3% - 51.5%).
+
+**Status.** Row 83: NOT SHOWN x3; B1 a powered null, the first (a second, pre-registered and as well powered, would retire the one-day balance fade,
+co-025). PARKED per 15.7: the day's state stays off the watch card; not to be re-cut on 2016-09..2025-05 (another threshold for "outside", another
+start time, another window's range, a close-in-the-middle rule, another count for "both"). The multi-day reading the user sent the same hour (follow
+the ending point of control; congestion; the break) is a different object and gets its own registration.

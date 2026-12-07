@@ -50,6 +50,7 @@ def add_state(Z, D, X):
     for r in D.itertuples():
         up[r.i0:r.i1], dn[r.i0:r.i1] = outside_so_far(et[r.i0:r.i1], h[r.i0:r.i1], l[r.i0:r.i1])
     X = X.reset_index(drop=True); b4 = X.ik.to_numpy() - 1; late = X.et_k.to_numpy() >= FB.FH_END
+    assert (Z.trade_date.to_numpy()[b4[late]] == X.trade_date.to_numpy()[late]).all()   # review J232, optional 2: the bar before a 10:30-or-later poke is in the same session
     X['up_adr'], X['dn_adr'] = np.where(late, up[b4] / X.adr, np.nan), np.where(late, dn[b4] / X.adr, np.nan); X['ext'] = np.fmax(X.up_adr, X.dn_adr)
     X['bal'] = late & (X.ext <= SEP); X['extended'] = late & (X.ext > SEP); X['two_sided'] = late & (X.up_adr > SEP) & (X.dn_adr > SEP)
     held = {k: g.ij.to_numpy() for k, g in X.groupby(['trade_date', 'kind', 'f'])}
@@ -99,6 +100,8 @@ def stats(Y):
         D_[lab] = ED._desc(Bal[m])
     for k in ER.KINDS:
         D_[f'both edges at {k}'] = ED._desc(Both[Both.kind == k])
+    for lab, m in (('extended: 1st test', Ext.num == 1), ('extended: later tests', Ext.num >= 2)) + tuple((f'extended at {k}', Ext.kind == k) for k in ER.KINDS):   # review J232, optional 1
+        D_[lab] = ED._desc(Ext[m])
     D_['range-bound by era'] = ED._eras(Bal); D_['extended by era'] = ED._eras(Ext); D_['both edges by era'] = ED._eras(Both); res['described'] = D_
     return res
 
