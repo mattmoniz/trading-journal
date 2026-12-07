@@ -362,9 +362,8 @@ def feedparity(n_days=10):
 
 
 def read_stage():
-    c = counts(connect()); assert c['fourthPlusOnTime'] >= READ_N, f"refused: the one scored read needs {READ_N} on-time fourth-or-later tests, the log holds {c['fourthPlusOnTime']} (plan 13.4)"
-    raise SystemExit('the read is due: log a FORWARD look first (family edge_test_watch_forward), then score the on-time rows with edge_retest.score, the trade taken WITH the break (plan 13.4); '
-                     'drop days with cash_bars under 300 (the research sessions) and days whose rebuild differed (n_mismatch > 0)')
+    raise SystemExit('withdrawn 2026-12-07 before any forward entry was scored: the one forward read of these tests is register row 376 (pooled with rows 83 / 369, '
+                     'at 930 entries): scripts/edge_plan/break_lean_forward.py read; docs/BREAK_LEAN_VAULT_PREREG_20261207.md section 11')
 
 
 def selftest():

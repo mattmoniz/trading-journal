@@ -94,7 +94,7 @@ export default function EdgeTestsSection({ board }) {
           <div>A learning aid: it shows which edge is being tested and which test it is. It places no order and nothing reads it to decide.</div>
           <div><strong>A test</strong> = price trades through the edge from inside the range and a bar closes back inside within 30 minutes. <strong>A new number</strong> needs price to have left the edge by {board.sepPts != null ? `${Number(board.sepPts).toFixed(1)} pts` : 'a tenth of the day range'} first.</div>
           {hist && (
-            <div><strong>The one open question:</strong> from the 4th test on, does the edge give way more often? A fair answer needs {Number(c.readAt || 0).toLocaleString()} on-time 4th-or-later tests, about {Number(hist.yearsToRead).toFixed(1)} years. Logged so far: {Number(c.fourthPlusOnTime || 0).toLocaleString()}.</div>
+            <div><strong>The one open question:</strong> from the 4th test on, does going WITH the break pay? Fading these tests lost on both 2010-2016 and 2016-2025; going with the break made money in both (clear on 2016-25 only). It is now read once together with two related spots (register row 376; its count is on the research board). 4th-or-later tests logged on time so far: {Number(c.fourthPlusOnTime || 0).toLocaleString()}.</div>
           )}
           <div><strong style={{ color: MC.green }}>Confirm:</strong> a paper log of trading with the break from the 4th test on, then Sim1.</div>
           <div><strong style={{ color: MC.amber }}>Fail:</strong> this stays a learning aid or is switched off.</div>

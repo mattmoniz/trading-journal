@@ -589,6 +589,8 @@ see 13.4.
   break, costs taken, a FORWARD look logged first, family p against 0.10. The script refuses a scored read before that count and refuses a second one.
 - Until then, Saturday reviews read counts only (tests by number, late rows, days without a run, rebuilt-day mismatches). No outcome is computed.
 
+**13.4 WITHDRAWN 2026-12-07 (before any forward entry was scored; the log held 3 late rows of 2026-12-07):** the single forward read is now register row 376's pooled read (`docs/BREAK_LEAN_VAULT_PREREG_20261207.md` section 11: rows 366 / 83 / 369 with the break, one read at 930 pooled entries, about 2.4 years). The 4th-test-on trade is its arm A1. `edge_test_watch.py read` points there.
+
 ### 13.5 Next steps, fixed now
 
 - **Confirm** (the read shows the break side above zero and above the fade side): a paper log of "with the break from the 4th test on", then Sim1.
