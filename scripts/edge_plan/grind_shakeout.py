@@ -228,9 +228,12 @@ def walk(Z, Ev):
         i, e, s, tg = r.ie, r.entry, r.stop, r.entry + int(RR * r.risk); px, why, q = _exit(o, h, l, c, et, td, i, s, tg); pso, whyso, _ = _exit(o, h, l, c, et, td, i, s, None)
         room = rebuy = px - e; it, rin = -1, 0
         if why == 'target':
-            it, lv, n = q, e + r.risk, q + 1; room = _runner(o, l, c, et, td, q, lv, bool(c[q] >= lv)) - e
-            if c[q] > tg and n < len(o) and td[n] == td[q] and et[n] <= LAST_ENTRY and o[n] > tg:
-                rin = 1; rebuy = (tg - e) + _exit(o, h, l, c, et, td, n, tg, None)[0] - int(o[n])
+            it, lv, n = q, e + r.risk, q + 1
+            # the target minute's own path is not known: a minute that opens above +1 x risk and trades under it is counted as stopped there (the cautious reading)
+            room = _runner(o, l, c, et, td, q, lv, bool(c[q] >= lv and not (o[q] > lv and l[q] <= lv))) - e
+            if c[q] > tg and n < len(o) and td[n] == td[q] and et[n] <= LAST_ENTRY:
+                # the buy order is already sent: a next minute that opens at or under the target fills there and is stopped at once (no gain, one more round trip)
+                rin = 1; rebuy = (tg - e) + (_exit(o, h, l, c, et, td, n, tg, None)[0] - int(o[n]) if o[n] > tg else 0)
         out.append(dict(pnl=px - e, pnl_why=why, pnl_stop_only=pso - e, pnl_stop_only_why=whyso, it=it, pnl_room=room, pnl_rebuy=rebuy, rebuy_in=rin))
     return pd.concat([Ev.reset_index(drop=True), pd.DataFrame(out)], axis=1)
 
@@ -439,6 +442,10 @@ def selftest():
     chk('price falls to +1 x risk: the room runner is out there (+103)', (W7.pnl_room.iloc[0], W7.pnl_rebuy.iloc[0]) == (103, 72))
     Z9 = Z.copy(); Z9.loc[it, ['open', 'high', 'low', 'close']] = [80060, 80300, 80058, 80200]; Z9.loc[Z9.index > it, ['open', 'high', 'low', 'close']] = [80200, 80202, 80198, 80200]; W9 = walk(Z9, E)
     chk('the target minute closes back under the target: the target stays banked and there is NO buy-back', (W9.pnl.iloc[0], W9.pnl_rebuy.iloc[0], W9.rebuy_in.iloc[0], W9.pnl_room.iloc[0]) == (206, 206, 0, 140))
+    Z10 = Z.copy(); Z10.loc[it, ['open', 'high', 'low', 'close']] = [80200, 80300, 80100, 80250]; W10 = walk(Z10, E)
+    chk('a target minute that opens above +1 x risk and trades under it counts the room runner as stopped there (+103), whatever its close', (W10.pnl.iloc[0], W10.pnl_room.iloc[0]) == (206, 103))
+    Z11 = Z.copy(); Z11.loc[Z11.index > it, ['open', 'high', 'low', 'close']] = [80200, 80202, 80198, 80200]; W11 = walk(Z11, E)
+    chk('the target minute closes above the target but the next opens under it: the buy-back still fills and is stopped at once (no gain, its round trip charged)', (W11.pnl_rebuy.iloc[0], W11.rebuy_in.iloc[0]) == (206, 1))
     W0 = walk(Z4, E); chk('a trade that never reaches its target has no runner: both versions equal the trade', (W0.pnl_room.iloc[0], W0.pnl_rebuy.iloc[0], W0.rebuy_in.iloc[0], W0.it.iloc[0]) == (10, 10, 0, -1))
     Xs = extension_signs(Z, W, St); chk('extension signs are read from bars closed before the target bar: the state is on, it is before noon', (Xs.ext_state_on.iloc[0], Xs.ext_before_noon.iloc[0]) == (1.0, 1.0) and np.isnan(extension_signs(Z, W.assign(it=-1), St).ext_state_on.iloc[0]))
     E10 = E.copy(); E10['ik'] = int(Z.index[Z.et == 610][0]); chk('value migrating has NO reading for a flush before 10:30 (it would compare a profile with itself)', np.isnan(value_sign(Z, E10, T).value_up.iloc[0]))

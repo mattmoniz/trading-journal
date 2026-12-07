@@ -122,7 +122,7 @@ before and after (346 grind flush-and-reclaims; 192 refused, 154 joined; the sam
 | Review finding | What was done |
 |---|---|
 | No marker that a look was started (a kill mid-run would allow a second look) | `look.txt` is written right after the look is logged; `run` refuses if it exists. |
-| The value sign compared a profile with itself for a flush just after 10:00, forcing "not up" | No reading unless at least 30 minutes separate the two profiles (so a flush before 10:30 has no value reading). Counts now: **241 up, 79 not, 26 no reading** (were 255 / 91). T2 uses the events that have a reading; it finds a gap of about 0.39 of the risk (unchanged in practice). |
+| The value sign compared a profile with itself for a flush at exactly 10:00, and with one only minutes older until 10:30, leaning it to "not up" | No reading unless at least 30 minutes separate the two profiles (so a flush before 10:30 has no value reading). Counts now: **241 up, 79 not, 26 no reading** (were 255 / 91). T2 uses the events that have a reading; it finds a gap of about 0.39 of the risk (unchanged in practice). |
 | The rule is "unfairly hard": no check that the dip held the grind's last higher low; no check of heavy selling then buyers; a one-tick stop; ES's hour low, not its swing low; a 30-minute reclaim admits slow chops | Taken as DESCRIBED splits, not as changes to the counted rule (a reviewer's diagnosis does not oblige its remedy, hr-035; changing the counted rule after its power was read would be a second design). Two splits added, counted 0: **the dip's low held above the last confirmed higher low** (136 held, 210 broke it) and **sellers heavier during the dip, buyers heavier on the reclaim minute**, from the one-minute at-bid and at-ask volume (277 yes, 69 no: it is nearly always true, so it can sort little). The stop, ES's window and the reclaim window stay as frozen. |
 | The script prints "PASSES THE RAW SCREEN" where this page says "PASSES" | Same thing; the page's word is the verdict. |
 | Self-test blind spots (scoring, runner, boundaries) | Self-test grown from 16 to 25 cases (below). |
@@ -167,3 +167,20 @@ the edge, and for grind-ups no exit rule beat holding to the close); a sign that
   room runner -0.018 of the risk a target trade (standard error 0.073); the buy-back -0.007 before its cost (0.025), -0.019 after.
   Neither has a built-in lean.
 - Power re-run (entries, stops and signs only): counts above.
+
+### 9.4 Second review, of the amendment itself (Opus, review only; 2026-12-07 09:26 ET, still before the look)
+
+Report `scratch/worker_review/A1_review.md`: **SAFE TO RUN.** The counted trade is unchanged (old against new exit code on 8,000 made-up
+trades: 0 mismatches in the result, its reason and the stop-only version); no lookahead in the new signs; nothing outcome-dependent
+runs before the look is logged; no crash path found after it.
+
+| Its finding (all on described numbers only) | What was done |
+|---|---|
+| The buy-back skipped the case where the next minute opens at or under the target; live, the order is already sent | Now counted: it fills, is stopped at once, no gain, and pays its round trip. |
+| The room runner stayed alive when the target minute dipped under +1 x risk and closed back above; live it may have been stopped | A target minute that opens above +1 x risk and trades under it now counts as stopped there (the cautious reading, like "target and stop in one bar = the stop"). |
+| "The dip held the last higher low" compares two bar files that could differ on roll days | Checked without any result: of 12,656 low confirmations, the two files differ by more than a tick on 6, all on 2016-09-09, before the first possible event. No change needed. |
+| Wording of the 10:00 value fix | Corrected in 9.1. |
+
+After these two changes: self-test 27 of 27; dry run executes end to end; no-skill check again (same 24 series): room runner -0.034 of the
+risk a target trade (standard error 0.072), buy-back -0.007 before its cost (0.025). The events and the counted tests are untouched,
+so the power counts stand.
