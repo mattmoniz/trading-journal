@@ -63,3 +63,50 @@ own direction. Only half-hours whose trades span exactly the minute bars' high-t
 - **The end**: if the last 30 seconds look different from the middle (who is hitting, how busy), that is a candidate GET-OUT reading, also to be
   registered before any test.
 - Pictures: three strip-making half-hours drawn by a fixed seed from the measured list, second by second (price, who was hitting, contracts a second).
+
+## 7. RESULT (look 1028, describe only, 2026-12-07 14:25 ET)
+
+2,338 strip-making half-hours and 2,318 ordinary ones (the same clock half-hour on the nearest earlier day with no strip there), each with its
+biggest one-way leg; only half-hours whose trades span exactly the minute bars' range (1 dropped); 93 skipped (no trades, flat, or across midnight).
+Medians.
+
+| Reading | Single print | Ordinary |
+|---|---|---|
+| The leg, points | 54.75 | 30.25 |
+| The leg, share of ADR20 | 0.342 | 0.197 |
+| Minutes from start to end | 23.8 | 15.8 |
+| Worst pullback inside it, share of the leg | 0.245 | 0.320 |
+| Contracts hitting WITH the move, in 100 | 53.7 | 54.2 |
+| Contracts a second | 15.7 | 10.9 |
+| Points per 1,000 contracts | 3.1 | 4.2 |
+| Share of contracts in prints of 10 or more | 0.026 | 0.019 |
+| **The minute BEFORE: hitting with the coming move, in 100** | 45.4 | 43.3 |
+| **The minute BEFORE: contracts a second** | 10.1 | 10.6 |
+| **First 10 seconds: points made** | 3.0 | 2.5 |
+| **First 10 seconds: hitting with, in 100** | 60.6 | 60.3 |
+| Last 30 seconds before the end: hitting with, in 100 | 61.2 | 62.6 |
+| First 30 seconds after the end: hitting with, in 100 | 43.6 | 43.5 |
+| Contracts a second, last 30 s before the end / whole leg | 1.38x | 1.34x |
+| Bounce in the next 5 minutes, share of the leg | 0.226 | 0.405 |
+| A new extreme within 5 minutes, in 100 | 40.5 | 19.3 |
+
+By group (single print): drops 0.409 of ADR20, pops 0.297; cash hours 27.2 contracts a second and 1.9 points per 1,000 contracts (ordinary 21.0
+and 2.5); Globex 4.2 and 7.4 (ordinary 2.1 and 10.4). Legs whose minute before was already one-sided with the move (138): smaller, 0.245 of ADR20
+against 0.351.
+
+What it says, by section 6:
+
+1. **Before and at the start: nothing.** The minute before and the first ten seconds of a single-print move look like the minute before and the
+   first ten seconds of an ordinary half-hour's biggest push. No signature test comes out of the START.
+2. **What differs is what the leg was chosen for**: it is bigger, lasts longer, pulls back less (a quarter of itself against a third) and keeps
+   getting traded. It is NOT a hole in the book on average: it moves LESS per contract than an ordinary push, in cash hours and in Globex alike.
+   The share of contracts hitting with the move is the same. A single print is an ordinary push that does not get its usual pullback, on heavy
+   two-sided trade.
+3. **The end: nothing distinct.** Hitting with the move is 61 in 100 into the end and 44 after, in both columns; activity rises into the end by
+   the same ratio. No get-out reading from this row.
+4. **After**: the bounce is smaller and a new extreme within 5 minutes twice as common. Part of this is by construction (a strip needs the next
+   hour not to trade back through it), so it is not a signature by itself; it agrees with row 369's read (the fast move's side stays in control).
+
+Pictures: three legs by seed 370, second by second, sent. Status: DESCRIBED, no test. The one candidate it leaves is not "spot the start" but "the
+first pullback is small": a push whose first pullback stays under a quarter of it. That would need its own registered test with every false start
+counted (the user's liquidity-pull detector, which finds these moves live, saw the move continue 50.2 times in 100 after detection).

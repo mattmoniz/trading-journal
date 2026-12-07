@@ -172,7 +172,7 @@ def pictures(n=3):
             for sp in ax.spines.values():
                 sp.set_color(SC.GRID)
         axs[0].plot(x, P.px, color=SC.C_PRICE, lw=1.2); axs[0].set_title('price, second by second (shaded: the one-way leg)', color=SC.TXT2, fontsize=SC.FS_TICK + 1, loc='left')
-        cum = (P.w - P.x).cumsum(); axs[1].plot(x, cum, color=SC.C_VWAP, lw=1.2); axs[1].set_title('running total: contracts hitting WITH the move minus against', color=SC.TXT2, fontsize=SC.FS_TICK + 1, loc='left')
+        cum = (P.w - P.x).cumsum(); axs[1].plot(x, cum, color=SC.C_VWAP, lw=1.2); axs[1].set_title('running total: contracts WITH the move minus against', color=SC.TXT2, fontsize=SC.FS_TICK + 1, loc='left')
         axs[2].bar(x, P.w + P.x, width=1.0, color=SC.C_ES, lw=0); axs[2].set_title('contracts traded each second', color=SC.TXT2, fontsize=SC.FS_TICK + 1, loc='left'); axs[2].set_xlabel('seconds from the start of the leg', color=SC.TXT2, fontsize=SC.FS_TICK + 1)
         hh = pd.Timestamp(int(r.t_start) * 1000, tz='UTC').tz_convert('America/New_York'); word = 'drop' if g == -1 else 'pop'
         fig.text(0.04, 0.975, f"{str(hh.date())} {hh.strftime('%H:%M:%S')}: a single-print {word}", color=SC.TXT, fontsize=SC.FS_TITLE, fontweight='bold', ha='left', va='top')

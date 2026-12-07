@@ -158,3 +158,56 @@ The rarer the rule, the stronger it must be for history to confirm it, and the l
   100. The conditioning alone moves nothing.
 - Dry run of the statistics on made-up walks, end to end (nothing saved).
 - Outside review J233 (Gemini Hydrogen High) before the look: section 12.
+
+## 12. Outside review J233 (Gemini Hydrogen High, review only, before the look)
+
+Verdict: `ROW 369: SAFE TO SPEND`, no required fix (`scratch/hydrogen_queue_reports/J233.md`). Its findings, each checked against the code by me:
+
+- No lookahead found in the strip, the standing top, the "strip untouched" check or the test sequences; no off-by-one in the letter windows; evening
+  minutes, the reclaim window across midnight and the 15:59 exit are handled; counting matches section 7; no crash path after the look is logged.
+- Trader notes (its opinion): a 4-hour chart shows gaps only across fixed 4-hour closes, while the rule slides every half-hour and so also catches
+  moves hidden inside one 4-hour bar (the user's own example was one) and misses slower breakaways spread over several letters; live traders often fade
+  the first touch of the edge, the rule waits for a one-minute close back out; P2 pools first tests with later ones though the user stressed "defended
+  three times" (shown apart by test number, described); the standing top is the FIRST pullback extreme, the true range can form lower later.
+- Optional 1 (taken in the write-up): read P2 beside its own splits by distance from the zone and by test number, not only against P2x.
+- Optional 2 (taken in part, before the look, outcome-blind): an independent check on raw highs and lows that every P2 / P2x entry comes while the
+  strip is untouched since it was known, and that no entry is after 15:30: 3,170 entries checked, 0 with the strip touched; 0 of 5,559 entries late.
+  The exit bar and the adverse move are rebuilt by the second method in the `audit` stage after the look.
+- Optional 3 (kept for a forward design, only if P2 shows or leans): a rolling range top, and touch fills against reclaim entries.
+
+## 13. RESULT (look 1029, run once 2026-12-07 14:32 ET)
+
+Dollars at ADR 910.4 points, one micro, average over all trades, winners and losers together, after 3 dollars of costs. A winner makes about +268, a
+loser costs about -275. Today's ADR20 is 655.5 points: multiply the dollars by 0.72.
+
+| Test | Trades | Days | Held | Broke | A trade | 90% range | Verdict |
+|---|---|---|---|---|---|---|---|
+| P1 fade a return to the zone's own edge | 2,389 | 919 | 48.8 | 50.4 | -7.45 | -19.30 to +4.37 | NOT SHOWN (p 0.85; powered, it could see +22) |
+| P2 fade the range edge beside the zone | 1,458 | 668 | 51.0 | 47.3 | +7.68 | -6.15 to +21.75 | NOT SHOWN (p 0.18, x2 0.35; halves +0.0035 / +0.0049; powered, it could see +26) |
+| P2x the range's other side (described) | 1,484 | 649 | 44.0 | 53.6 | -28.15 | | described only |
+
+Described (no verdict word):
+
+- **P2 minus P2x**: +35.82 a trade (90% +15.86 to +55.85). The strip does mark a side: the range edge on the strip's side held 51 times in 100, the
+  edge on the far side 44 times in 100.
+- **P2 by test number**: 1st +13.78 (849, held 52.1), 2nd +1.85 (335), 3rd or later -4.11 (274, held 48.9). "Defended three times" did not add; the
+  first test carried what there was. Cash entries +12.39 (1,103), Globex -6.97 (355). Within 2 hours of the strip being known +12.54, later -5.73.
+  Shorts +10.79, longs +3.39. Eras +2.80 / +19.07 / -1.96 (2023-25 flat). Range edge within 0.10 of ADR20 of the zone +0.50 (371), farther +10.13:
+  a zone close above the range did not help.
+- **P2x taken the other way** (with the break of the range's far side, in the direction of the fast move): +21.04 on 1,484; eras +28.41 / +10.76 /
+  +26.35; 1st test +7.35, 2nd +27.20, 3rd or later +60.08 (257, the far side held 38 times in 100); cash +25.70, Globex +5.25. This is the mirror
+  of a described yardstick on the years it was seen in: an untested lean, the third of its kind today (rows 366 and 83: with the break from the
+  4th test on, with the break after both edges held). The three overlap. It needs one check on data it was not found on before it is anything.
+- **P1**: flat everywhere. Cash entries -0.67, Globex -22.65; fast half-hour in cash hours +8.96 (734), in Globex -14.73; 1st / 2nd / 3rd-or-later
+  test -9.98 / +1.45 / -10.61; eras -9.37 / -6.57 / -5.92; a deep poke (half the strip or more) -17.79 (574), a shallow one -1.40.
+- How far against first: the median winner went 0.3 of the stop distance against before it paid, P1 and P2 alike.
+
+Reading: a return to a same-day single print's own edge is a coin. The range edge beside it is a small plus that does not pass. What the single
+print does carry is the SIDE: for the rest of the day the range's far side breaks more often than it holds, more with each test.
+
+Audit after the look: 11,118 results rebuilt by the second method, 0 mismatches; the test list rebuilt equal. Pictures: six cases by seed 369 from
+the counted list, all sent (P1: three broke; P2: one held, two broke; the population is about half and half).
+
+Status by section 9: P1 and P2 PARKED, each the first powered null for its question. Not to be re-cut on 2016-09..2025-05: another letter size,
+lookback, confirmation time, strip height, pullback size for the standing top, another stop or target. The lean ("with the break of the range's far
+side after a single print") is forward only, or one look at 2010-2016 on the user's go.

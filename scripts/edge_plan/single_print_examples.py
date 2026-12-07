@@ -28,7 +28,7 @@ WHAT = {'P1': "the single print's own edge", 'P2': 'the range edge beside the si
 
 def _ticks(ax, x0, x1, label):
     """Clock labels for minutes counted from the trade date's midnight (the evening is negative)."""
-    step = next(k for k in (5, 10, 15, 30, 60, 120, 240) if (x1 - x0) / k <= 5.5); ticks = np.arange(math.ceil(x0 / step) * step, x1, step); ax.set_xticks(ticks); ax.set_xlim(x0, x1)
+    step = next(k for k in (5, 10, 15, 30, 60, 120, 240, 360, 480) if (x1 - x0) / k <= 5.5); ticks = np.arange(math.ceil(x0 / step) * step, x1, step); ax.set_xticks(ticks); ax.set_xlim(x0, x1)
     ax.set_xticklabels([f'{(int(t) % 1440) // 60:02d}:{int(t) % 60:02d}' for t in ticks]); ax.tick_params(axis='x', labelbottom=True, labelsize=SC.FS_TICK + 1)
     if label:
         ax.set_xlabel('New York time', color=SC.TXT2, fontsize=SC.FS_TICK + 1, labelpad=3)
