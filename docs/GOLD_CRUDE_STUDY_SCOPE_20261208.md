@@ -31,3 +31,22 @@ Every stage reports on: 5, 15, 30 and 60 minutes; 4 hours; the three sessions (A
 - Claude: this plan, every test definition, the audit of every number, the verdicts.
 - Hydrogen High (J241, review only): critique of this plan before stage C: what would fake a result in these two markets, what is missing.
 - Sonnet (worker): builds and runs stages A and B across the timeframes (no result is read in them); later the repetitive stage C / D tables from definitions Claude writes.
+
+## 6. After Hydrogen's critique (J241, 2026-12-08 08:55; each point checked by Claude before it was taken)
+
+Taken (true by how the bars are built, or a fact I could confirm):
+- **Roll days:** the stitched series switches contract at 18:00 with raw prices, so on a roll session the prior day's high / low / close belong to the OLD contract. Pivots on a roll session use the NEW contract's own bars of the day before (from `bars_1m`); nothing is measured across the 17:00-18:00 roll boundary; weeks containing a roll are not used for weekly ranges.
+- **Which close:** pivots are frozen on the last trade at the settlement minute (GC 13:30 ET, CL 14:30 ET) with the full prior trade date's high and low; the 16:59 close is reported beside it in stage A so the size of the difference is known.
+- **London fix and daylight saving:** the afternoon gold fix is 15:00 London, which is 10:00 ET most of the year and 11:00 ET in the weeks the two countries' clocks differ. London clocks are bucketed in London time.
+- **Empty minutes:** a minute with no trade has no bar. Any look-forward walks a full one-minute grid; Asia hours are reported separately and never pooled with New York.
+- **Order-flow quality:** at-bid / at-ask tests use only contracts whose bid + ask volume matches total volume and that hold no bar-type records (stage A lists them).
+- **Crude 2020-04:** medians and point moves only, never percentage returns; results are also shown without 2020-03..2020-05.
+- **Sessions:** an "after settlement" block (GC 13:30-17:00, CL 14:30-17:00) and CL 08:20-09:00 are added so the whole day is covered. Extra clocks added to stage C: the cash equity open 09:30, 10:00 data, the 14:00 Fed days, the Tuesday 16:30 private inventory report, the morning London fix (10:30 London). The Wednesday inventory report moves to Thursday 11:00 in holiday weeks: those weeks are tagged, not assumed.
+- **Stage D control:** replaced. Each real pivot is compared with PSEUDO-pivots: the same formula from the prior day's range shifted by a random offset, under the identical first-touch rule, same clock, same approach direction and same volatility third; real pivots, the prior high / low and round numbers are excluded from the pseudo set.
+- **Size across years:** gold and crude trade at very different prices across 2011-2025, so every range and distance is also reported as a share of the trailing 20-day average daily range.
+- **Cost:** the micros have their own, thinner books (and the crude micro has existed only since July 2021), so full-size spreads understate the micro's. Stage B shows three cost levels a round trip: 4, 6 and 9 dollars.
+
+Not taken as stated:
+- "Gold ranged 1,050-1,375 in 2011-2018": wrong for 2011-2013 (gold traded above 1,500 then). The point it supports (normalize by the daily range) stands and is taken above.
+- "Drop the 4-hour, day and week timeframes": the user asked for every timeframe, and they cost nothing in stage B. They stay in A and B; stages C and D lead with New York hours and 5 to 60 minutes, and report the longer ones as context.
+- Its spread figures for the micros (1-2 ticks New York, 2-5+ Asia) are its estimate, not measured here: used only to pick the three cost levels.
