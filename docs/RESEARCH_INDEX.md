@@ -1,8 +1,8 @@
-# Research index (generated 2026-12-07 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-12-08 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-426 documents · 983 looks since 2026-10-25 · 1940 claims since 2026-10-25
+428 documents · 985 looks since 2026-10-25 · 1942 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2237,9 +2237,19 @@ The last ten minutes with the day's move, on big-move days (15:50 to 15:59). Pre
 - Looks (1): #1017 close_ten_minutes_20261207 (EXPLORE, 1 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
+## EDGE_ROTATION_CALENDAR_PREREG_20261207
+Row 382: times of day, times of year, and times of day at times of year
+- Looks (1): #1045 edge_rotation_calendar_20261207 (EXPLORE, 3 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
 ## EDGE_ROTATION_PREREG_20261207
 Row 381: do edges rotate? A rule's recent record against its next trades, at six time scales
 - Looks (1): #1043 edge_rotation_20261207 (EXPLORE, 6 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
+## EDGE_ROTATION_VAULT_PREREG_20261207
+Row 383: the "results come back" switches of row 381, ONE look at 2010-2016 across the library
+- Looks (1): #1044 edge_rotation_vault_20261207 (EXPLORE, 0 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## EURO_LONDON_NY_FIX_PREREG_20261207
