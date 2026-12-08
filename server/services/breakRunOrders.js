@@ -283,8 +283,11 @@ export async function priorRunupCutFor(tradeDate, q = query, cfg = BREAK_RUN_ORD
     ORDER BY ts ASC
   `, [tradeDate, cfg.runupHistoryDays])).rows;
 
-  const byDay = new Map();
+  const byDay = new Map(), fullDay = new Map();                                         // fullDay: the whole 18:00-16:59 session, the ADR20 definition of priorCloseRefFor (J262 nit)
   for (const b of rows) {
+    let f = fullDay.get(b.td);
+    if (!f) { f = []; fullDay.set(b.td, f); }
+    f.push(b);
     if (b.ts >= `${b.td} ${cfg.exitHms}`) continue;
     let arr = byDay.get(b.td);
     if (!arr) { arr = []; byDay.set(b.td, arr); }
@@ -294,12 +297,14 @@ export async function priorRunupCutFor(tradeDate, q = query, cfg = BREAK_RUN_ORD
   const tds = [...byDay.keys()].sort();
   const priorDaysList = [];
   const readings = [];
+  let nDay = 0;
   for (const td of tds) {
+    if (++nDay % 10 === 0) await new Promise((r) => setImmediate(r));               // J262: yield to the event loop so a build never stalls the order polls
     const dow = new Date(`${td}T12:00:00Z`).getUTCDay();
     if (dow === 0 || dow === 6) continue;
     const dayBars = byDay.get(td);
     const byCt = new Map();
-    for (const b of dayBars) {
+    for (const b of fullDay.get(td)) {
       let g = byCt.get(b.contract);
       if (!g) { g = { contract: b.contract, h: -Infinity, l: Infinity, c: b.close, n: 0 }; byCt.set(b.contract, g); }
       if (b.high > g.h) g.h = b.high;
@@ -316,12 +321,14 @@ export async function priorRunupCutFor(tradeDate, q = query, cfg = BREAK_RUN_ORD
       const adr = use.reduce((a, d) => a + (d.h - d.l), 0) / use.length;
       if (adr > 0) {
         const res = detectBreaks(dayBars, { tradeDate: td, nowEt: `${td} 16:05:00`, shortSession: isShortSession(td) }, cfg);
+        const day = [];
         for (const kind of RANGE_KINDS) {
           if (res[kind]?.state === 'OK') {
             const r = computeRunupReading(dayBars, res[kind].breakTs, adr, cfg);
-            if (r != null && Number.isFinite(r)) readings.push(r);
+            if (r != null && Number.isFinite(r)) day.push({ t: res[kind].breakTs, r });
           }
         }
+        day.sort((x, y) => (x.t < y.t ? -1 : x.t > y.t ? 1 : 0)).forEach((x) => readings.push(x.r));   // J262 nit: in break order
       }
     }
     priorDaysList.push({ td, contract: dom.contract, h: dom.h, l: dom.l, c: dom.c });
@@ -337,12 +344,12 @@ export async function priorRunupCutFor(tradeDate, q = query, cfg = BREAK_RUN_ORD
 
 /** Cache-only run-up cut for the detection step: never blocks a break's order on the history build. A miss starts ONE background build (the in-flight promise is
  * kept so concurrent polls do not refire it, cv-097 / cv-122) and returns { cut: null } for now (fail-closed: no leash on that break). */
-const runupWarm = new Map();
+const runupWarm = new Map(); let runupFailAt = 0;
 export function cachedRunupCut(tradeDate) {
   const hit = cacheGet(`brk_runup_cut:${tradeDate}`);
   if (hit != null) return hit;
-  if (!runupWarm.has(tradeDate)) {
-    const p = priorRunupCutFor(tradeDate).catch((err) => { console.error(`[breakRunOrders] run-up cut build failed for ${tradeDate}:`, err.message); return null; });
+  if (!runupWarm.has(tradeDate) && Date.now() - runupFailAt > 5 * 60 * 1000) {             // J262 nit: retried from every poll, at most every 5 minutes after a failure
+    const p = priorRunupCutFor(tradeDate).catch((err) => { runupFailAt = Date.now(); console.error(`[breakRunOrders] run-up cut build failed for ${tradeDate}:`, err.message); return null; });
     runupWarm.set(tradeDate, p);
     p.finally(() => runupWarm.delete(tradeDate));
   }
@@ -356,8 +363,8 @@ export async function detectStep(deps = {}) {
   if (watch.date !== clock.date) {                                                         // a new day (or a restart): read what is already recorded
     const have = (await q(`SELECT range_kind FROM break_run_events WHERE root = $1 AND trade_date = $2::date`, [cfg.root, clock.date])).rows.map((r) => r.range_kind);
     watch.date = clock.date; watch.recorded = new Set(have);
-    if (!runupCutFn) cachedRunupCut(clock.date);                                        // warm the run-up cut in the background at the start of the day
   }
+  if (!runupCutFn) cachedRunupCut(clock.date);                                          // warm the run-up cut in the background (cache-only read below; never awaited)
   if (!shouldScan({ clock, recorded: watch.recorded }, cfg)) return 0;
   const nowEt = now.toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 19);
   const bars = await barsFn(clock.date, q);
