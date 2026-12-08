@@ -1,0 +1,6 @@
+// 2026-12-08: row 399 follow-up, first-hour volume deciles and cumulative delta (look 1084, description).
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'descriptive', status: 'LEAD', sourceDate: '2026-12-08', slug: 'fence_day_volume_delta_20261208', sourceFile: 'scripts/edge_plan/fence_day_volume_delta.py', sampleSize: 2126,
+  claimText: "DESCRIPTION (look 1084; NQ 2016-10..2025-05-16, 2,126 days). Trend-day share rises with first-hour volume vs the 20 prior days: about 11 pct in the lightest three deciles, 23 pct at the median, 28 / 33 / 39 pct in the top three deciles (bumpy: decile 6 15 pct). Volume rising into 10:00-10:30 (vs 09:30-10:00): 24 pct trend days vs 15 pct when it fades. First-hour cumulative delta (ask minus bid volume) gives the direction about 2 to 1: heavy volume + big delta 22.0 pct trend days with the delta vs 10.6 against (both chronological halves agree: 17.1 / 10.7 and 29.2 / 10.4); medium volume + big delta 19.3 vs 4.9. Delta is not separated from the first hour's price direction (they move together); untested whether delta adds beyond price.",
+  unblockCondition: 'A registered test: does first-hour delta tell the direction beyond the first hour price move (same-direction control), then forward logging.' });
+console.log('claim recorded'); process.exit(0);
