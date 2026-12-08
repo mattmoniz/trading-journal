@@ -109,3 +109,20 @@ The user's idea: "how bid ask sizing is at pivot points". Minute bars first (the
 - **D2, traded size at bid and ask:** the at-ask minus at-bid share of volume, signed WITH the approach, in the 5 minutes before the touch minute and in the touch minute (GC from 2012, CL from 2013); thirds against the previous 60 touches of the same market; rejection by third at 15 / 30 / 60 minutes, top minus bottom, for real pivots and for pseudo-pivots.
 - **D3, absorption:** touch-minute flow in the top third WITH the approach and the minute closing back on the approach side, against all other touches; 15 / 30 / 60 minutes; real and pseudo.
 - About 60 cuts; about 6 will have a 90% range excluding zero by chance. A cut goes to stage E only if its gross dollars a trade clear the middle cost level (6 dollars) in both halves; at most two.
+
+## 11. Two more stages from the user's ideas, frozen 2026-12-08 before stage D's result was read (DISCOVERY 2011-03-01..2018-12-31; described; Hydrogen builds, Claude audits)
+
+The user (2026-12-08, after stage C): "I don't know if there's gonna be too many patterns outside of trading off of resistance or support, maybe, which would have to be figured out dynamically by you. The other thing I can think of is ... trading off of volatility and announcements and news."
+
+**Stage F, announcement windows (where stages B and C found the movement).**
+- Events at minute T: crude Wednesday 10:30 ET (every Wednesday); gold 08:30 and 10:00 and crude 08:30, only on days the market itself shows a release: the range of minute T in the top third of that same minute over the previous 60 usable sessions (at least 40), known at T+1; the other days reported beside as the comparison; gold on scheduled Fed days at 14:00 (`scripts/quant/data/fomc_scheduled_2010_2025.csv`; about 64 events, reported only).
+- F1, break of the pre-announcement range: R = the high and low of minutes T-30..T-1. After waiting w = 0, 2 or 5 minutes from T, the first minute up to T+45 that CLOSES beyond R: enter at that close with the break; out at the close of T+60, or earlier at the first minute that closes back past the middle of R. Dollars a trade on one micro, gross and after each cost level plus a release level of 12 dollars (wide spreads and slipped stops at the release itself; my assumption, shown so the w = 0 row is not read at the ordinary cost). Halves; 90% range by days.
+- F2, a volatility reading as a filter, not a trade: "active" = the average full-date range of the last 5 usable sessions above the median of the last 60. F1 and stage C's pit-hours 30-minute carry, split active / quiet.
+
+**Stage G, levels the market made itself (stage D's touch rule, outcomes and pseudo-level control, pit hours).**
+- Levels: the prior trade date's high, low and settlement price; the overnight high and low (18:00 to the pit open of the same trade date); the high and low of the first pit hour (touches after it has formed).
+- G1 fade: rejection at 5 / 15 / 30 / 60 minutes, excess over pseudo-levels, per level kind and approach side.
+- G2 break: the first minute that closes beyond the level by at least one tick after an approach: the move WITH the break over 15 / 30 / 60 minutes from that close, excess over pseudo-levels, per level kind.
+- G3 (a separate job, specified from break and run's own code before it is run): NQ's break and run rule unchanged (first break of the overnight range and of the first hour's range, its target and stop) on gold and crude pit hours.
+- Not included yet: the prior day's highest-volume price (needs the volume-profile function, hr-021).
+- About 90 more cuts (F about 40, G about 50). The bar for stage E stays: gross dollars a trade above 6 in both halves, at most two candidates over C, D, F and G together.
