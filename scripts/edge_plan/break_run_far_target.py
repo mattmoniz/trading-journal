@@ -86,5 +86,37 @@ def run():
 if __name__ == '__main__':
     if len(sys.argv) > 1 and sys.argv[1] == 'run':
         run()
-    else:
-        sys.exit('usage: break_run_far_target.py run')
+    elif not (len(sys.argv) > 1 and sys.argv[1] == 'runup'):
+        sys.exit('usage: break_run_far_target.py run|runup')
+
+
+def runup():
+    """Second description (the user, 2026-12-08: 'the break fired after it had run up quite a bit ... it should have had a tighter leash'). Frozen before reading:
+    run-up = the map's pre30_range_adr (the range of the 30 minutes before the break bar / ADR20), thirds of the book. Same readings as `run`. Description only."""
+    os.makedirs(OUT, exist_ok=True); mk = os.path.join(OUT, 'look_runup.txt')
+    if not os.path.exists(mk):
+        lk = log_look(dict(family=FAMILY, dataWindow='2016-10-07..2025-05-16 NQ: row 394 label files + the row 393 map factors, nothing later', kind='EXPLORE', tests=0, script='scripts/edge_plan/break_run_far_target.py',
+                           prereg='docs/BREAK_RUN_MODEL_DESIGN_20261208.md', claimSlug=CLAIM, ref='row 394 run-up description 20261208',
+                           label="row 394 description (the user's idea): a tighter leash by the run-up into the break (pre-break 30-minute range / ADR20 thirds); description only", notes={'reads': 'labels + map_factors.parquet'}))
+        assert lk is not None; open(mk, 'w').write(str(lk))
+    T = pd.read_parquet(os.path.join(SRC, 'labels_trades.parquet')); P = pd.read_parquet(os.path.join(SRC, 'labels_points.parquet'))
+    M = pd.read_parquet(os.path.join(ROOT, 'scratch', 'edge_plan', 'trade_path_map', 'map_factors.parquet'), columns=['cell', 'ns', 'pre30_range_adr'])
+    T = T.merge(M, on=['cell', 'ns'], how='left', validate='one_to_one'); T = T[np.isfinite(T.pre30_range_adr)].copy()
+    q1, q2 = (float(v) for v in T.pre30_range_adr.quantile([1 / 3, 2 / 3]))
+    T['third'] = np.where(T.pre30_range_adr <= q1, 'quiet', np.where(T.pre30_range_adr <= q2, 'middle', 'big run'))
+    T['d1'] = T.usd_p1 - T.usd_p0; res = dict(look=int(open(mk).read().strip()), n=int(len(T)), cuts=[round(q1, 4), round(q2, 4)], thirds={})
+    one = P[P.pt_type == '1r'].merge(T[['trade_idx', 'third']], on='trade_idx')
+    for g in ('quiet', 'middle', 'big run'):
+        S, O = T[T.third == g], one[one.third == g]
+        res['thirds'][g] = dict(p0=day_ci(S.trade_date, S.usd_p0), winners=round(float((S.usd_p0 > 0).mean()), 3), p1_minus_p0=day_ci(S.trade_date, S.d1), reach_1r=int(len(O)),
+                                exit_minus_hold=day_ci(O.trade_date, O.usd_exit - O.usd_hold), breakeven_minus_hold=day_ci(O.trade_date, O.usd_tighten_be - O.usd_hold),
+                                prev_minus_hold=day_ci(O.trade_date, (O.usd_tighten_prev - O.usd_hold).fillna(0)), loser_after_1r=round(float((O.usd_hold < 0).mean()), 3))
+    json.dump(res, open(os.path.join(OUT, 'result_runup.json'), 'w'), indent=1)
+    f = lambda d: '%+.1f [%s, %s]' % (d['mean'], d['lo'], d['hi'])
+    print('look', res['look'], 'n', res['n'], 'cuts', res['cuts'])
+    for g, t in res['thirds'].items():
+        print(g, '| rule', f(t['p0']), 'n', t['p0']['n'], 'win', t['winners'], '| 1R target - rule', f(t['p1_minus_p0']), '| at +1R n', t['reach_1r'], 'bank-hold', f(t['exit_minus_hold']), 'BE-hold', f(t['breakeven_minus_hold']), 'trail-hold', f(t['prev_minus_hold']), 'loser', t['loser_after_1r'])
+
+
+if len(sys.argv) > 1 and sys.argv[1] == 'runup':
+    runup()
