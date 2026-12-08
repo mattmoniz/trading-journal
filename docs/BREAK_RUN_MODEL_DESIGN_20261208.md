@@ -48,3 +48,18 @@ The menu is small on purpose: the model chooses among plans that can each be sim
 
 ## 7. Registration
 Register row 394, family / claim `break_run_model_20261208`, group `nq_es_10y_2016_2025`, kind EXPLORE, tests = 2. Script `scripts/edge_plan/break_run_model.py` (stages: `labels` (the per-plan walks, with a reproduction check that P0 equals the saved book), `selftest`, `run`). Hydrogen High critique of this design BEFORE the build; the look is logged only after the critique is folded in.
+
+## 8. Amendment A (the user, 2026-12-08 ~11:35, while J256 ran): decide INSIDE the trade, from the map's odds
+The user: "taking .5R or whatever is great, but then also assessing the map and creating probabilistic terms with more expectations based on those other factors for further continuance in those minute circumstances ... to make more dynamic decisions, either within the trade or before the trade."
+
+The model therefore decides at TWO kinds of moments, not one:
+- **Before the trade** (section 2): take / skip, and the starting plan.
+- **Inside the trade, at decision points:** the close of the bar in which the trade FIRST reaches +0.5R, +1R, +2R, +3R, and the time checkpoints 15 / 30 / 60 / 120 minutes after entry (whichever come first while the trade is still open). At each point it estimates, for this trade's exact circumstances:
+  - P(continue): the chance of reaching the next milestone (and the target) before the stop, and the expected dollars of HOLDING from here;
+  - against the dollars of the alternatives available right now: EXIT now (market, the next bar's open, cv-030), or TIGHTEN the stop (to breakeven or to the previous milestone).
+  It takes whichever has the higher expected dollars, with a margin tuned inside training.
+- **In-trade inputs** (known at the decision point only): every entry factor, plus the trade's own path so far (minutes to reach this milestone, worst drawdown so far in R, bars since entry, pace in R per minute, pullbacks so far), and the other markets NOW (ES / RTY past their own edge now, NQ minus ES since entry, VX change since entry, relative volume since entry).
+- **Labels:** from each decision point forward, by the same bar walk: the dollars of holding to today's rule's exit, of exiting at the next bar's open, and of each tightened stop. No decision point uses a bar at or after the one it acts on.
+- **The P(continue) numbers are the product the user asked for**, shown as probabilities ("from here, in cases like this, about X in 10 went on to the target"), CALIBRATED: on the walk-forward years, predicted probabilities are checked against what happened (reliability by decile); a model whose 70 % means 50 % is not used.
+- **Grading unchanged in spirit:** the whole policy (entry choice + in-trade decisions) against today's rule and against the best fixed plan, dollars a day, walk-forward 2019..2025-05; plus the calibration check. Because in-trade decisions multiply the number of choices, the counted tests stay at two (whole-policy vs each yardstick); everything else is described.
+- **Live:** in the shadow phase the model writes, at every live decision point, its P(continue) and its choice to a log; the phone shows the live P(continue) for an open break-and-run trade. Orders only after the 60-event checkpoint and the user's go.
