@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stop hook: four checks, none block.
+# Stop hook: four checks. Findings are handed to Claude (decision block, once per distinct set; see below), never shown raw to the user.
 # 1) Structural files changed more recently than the last ARCHITECTURE.md/CLAUDE.md
 #    update, by real commit-ordering (working tree AND unpushed commits, compared via
 #    last-touch epoch timestamps, not just "was either touched somewhere in range" —
@@ -10,6 +10,13 @@
 # 4) Patterns F/G (CumPL-diff violation, JS-toISOString date bug), diff-only across
 #    server/scripts — see the note above that section for why this one is diff-only
 #    while #2 is whole-file.
+
+# 2026-12-08 (user: "check the stop checks yourself ... so that they just get auto resolved so I don't have to copy and paste them"): findings now go to
+# CLAUDE, not the user's screen. Claude Code's Stop hook contract: {"decision":"block","reason":...} keeps the turn open and hands `reason` to Claude.
+# Loop guards: (a) stop_hook_active=true (Claude is already continuing because of this hook) -> exit silently; (b) the exact same findings as the last
+# hand-over -> exit silently (a standing finding is handed over once, not every turn). State file: STOP_HOOK_STATE (default .claude/logs/stop_hook_last.sha).
+hook_input="$(cat 2>/dev/null)"
+stop_active="$(printf '%s' "$hook_input" | jq -r '.stop_hook_active // false' 2>/dev/null)"
 
 cd "$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 
@@ -228,5 +235,11 @@ fi
 # all of this correctly by construction (proper JSON string escaping, real newlines
 # included), so build the message that way instead of by hand.
 message="$(printf '%s\n' "${warnings[@]}")"
-jq -n --arg msg "$message" '{systemMessage: $msg}'
+[ "$stop_active" = "true" ] && exit 0
+state="${STOP_HOOK_STATE:-.claude/logs/stop_hook_last.sha}"
+sha="$(printf '%s' "$message" | sha256sum | cut -c1-64)"
+[ -f "$state" ] && [ "$(cat "$state" 2>/dev/null)" = "$sha" ] && exit 0
+mkdir -p "$(dirname "$state")" 2>/dev/null; printf '%s' "$sha" > "$state"
+jq -n --arg msg "STOP-HOOK CHECKS (handled by Claude; the user asked not to relay them, 2026-12-08). Resolve each item yourself (fix it, or record why no change is needed), then end with ONE short line to the user saying what you did; do not paste these back to them.
+$message" '{decision: "block", reason: $msg}'
 exit 0
