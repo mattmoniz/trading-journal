@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-440 documents · 1005 looks since 2026-10-25 · 1954 claims since 2026-10-25
+441 documents · 1006 looks since 2026-10-25 · 1954 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2330,6 +2330,11 @@ Break and run's long retest as an ADD-ON on Sim1 (design, 2026-12-08)
 
 ## BREAK_RUN_MODEL_DESIGN_20261208
 Row 394: the all-factor break-and-run trade model (DESIGN, draft for critique), 2026-12-08
+- Looks (1): #1067 break_run_model_20261208 (EXPLORE, 2 tests, 2026-12-08)
+- Claims: none recorded against this doc
+
+## BREAK_RUN_STOP_LOCK_DESIGN_20261208
+Break and run: breakeven / trailing stop on Sim1, SHIPPED OFF (design for critique), 2026-12-08
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
