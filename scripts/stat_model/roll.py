@@ -11,7 +11,7 @@ Plan: docs/NQ_STAT_MODEL_PHASE0_AUDIT_20261130.md section 9 item 5 (Opus final r
 Reads scratch/stat_model/bars_1m/<contract>.parquet (scripts/stat_model/ingest_scid.py).
 Writes scratch/stat_model/roll_<ROOT>.parquet (trade_date -> contract, prior-session volumes) and
        scratch/stat_model/stitched_1m_<ROOT>.parquet (front-month minute bars, ts_utc index, trade_date, contract, roll).
-Usage: python3 -I scripts/stat_model/roll.py --root NQ [--root ES]
+Usage: python3 -I scripts/stat_model/roll.py --root NQ [--root ES]   (GC / CL: add --skip-thin-prior)
 """
 import argparse
 import glob
@@ -59,15 +59,26 @@ def load_root(root):
     return pd.concat(frames)
 
 
-def build(root):
+def build(root, skip_thin_prior=False):
     bars = load_root(root)
+    if skip_thin_prior:
+        # 2026-12-08 (GC / CL): a trade date can never be a Saturday or Sunday (18:00 ET Sunday belongs to Monday); the old tick files hold stray one-lot
+        # weekend prints in back months, and one such "session" as the prior day moved the latch a contract too far for most of 2012.
+        bars = bars[bars['trade_date'].dt.dayofweek < 5]
     vol = bars.groupby(['trade_date', 'contract'])['volume'].sum().unstack(fill_value=0)
     dates = sorted(vol.index)
+    # Data-quality guard, opt-in so the existing roots stay byte-identical: a prior session only names the leader if it traded at least 5% of the median
+    # total volume of the 20 sessions before it (a holiday with a few stray prints does not); otherwise the last session that did is used.
+    tot = vol.sum(axis=1); ref_tot = tot.shift(1).rolling(20, min_periods=5).median()
+    real = ((tot >= 0.05 * ref_tot) | ref_tot.isna()).to_numpy() if skip_thin_prior else None
     contracts = sorted(vol.columns, key=lambda c: expiry_key(c, root))
     order = {c: i for i, c in enumerate(contracts)}
     rows, front = [], None
     for i, d in enumerate(dates):
-        prior = vol.loc[dates[i - 1]] if i > 0 else vol.loc[d]
+        j = i - 1
+        while skip_thin_prior and j > 0 and not real[j]:
+            j -= 1
+        prior = vol.loc[dates[j]] if i > 0 else vol.loc[d]
         leader = prior.idxmax() if prior.max() > 0 else None
         if front is None:
             front = leader if leader is not None else contracts[0]
@@ -108,8 +119,10 @@ def build(root):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--root', action='append', required=True)
-    for r in ap.parse_args().root:
-        print(json.dumps(build(r)), flush=True)
+    ap.add_argument('--skip-thin-prior', action='store_true', help='GC / CL: drop weekend trade dates and ignore near-empty prior sessions when choosing the front month')
+    a = ap.parse_args()
+    for r in a.root:
+        print(json.dumps(build(r, a.skip_thin_prior)), flush=True)
 
 
 if __name__ == '__main__':

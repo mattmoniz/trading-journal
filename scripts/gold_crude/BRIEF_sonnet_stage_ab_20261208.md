@@ -43,3 +43,8 @@ For 6 contracts per root spread over 2011-2018 (pick the March and September con
 
 ## Report back (your final message, at most 350 words)
 The paths you wrote; the selftest result; the 8 most important numbers; every place the data looked wrong or you were unsure; anything in this brief you could not do and why. Do not interpret whether these markets are tradable: that is Claude's job.
+
+## Known before you start (Claude, 2026-12-08 09:10)
+- The GC / CL stitched files were built with `roll.py --skip-thin-prior` after a first build chose the wrong front month for most of 2012 (stray weekend prints). Per-year medians now look sane (GC about 1,370 bars and 110-250 thousand contracts a session; CL 12 rolls a year). Re-check this independently in stage A item 2 and say if any year still looks wrong.
+- 132 of the 320 contract files hold some bar-type records (`non_tick_records` > 0 in the meta files), and 2009-2010 are bar records only: item 11 must show which years have a trustworthy at-bid / at-ask split.
+- The NQ file at `scratch/stat_model/stitched_1m_NQ.parquet` starts 2016-09-09; use it only from there.
