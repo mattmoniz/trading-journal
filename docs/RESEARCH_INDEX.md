@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-428 documents · 987 looks since 2026-10-25 · 1942 claims since 2026-10-25
+429 documents · 990 looks since 2026-10-25 · 1943 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (35 trading days, 2026-10-25..2026-12-04). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$46.75/day, day-blocked 95% CI [-$434.72, +$328.33], halves +$135.68 / -
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (38 trading days, 2026-10-25..2026-12-08). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$39.88/day, day-blocked 95% CI [-$405.37, +$311.49], halves +$15.00 / -$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -2303,6 +2303,11 @@ A multi-day TPO value edge that keeps refusing price: the user's 5 / 10 day idea
 - Claims (1):
   - `edge_test_watch_live_20261207` [not_checked / PROVISIONAL]: LIVE since the 2026-12-07 13:24 flat restart (log only, no orders), NO FORWARD RESULT READ (register row 367; built, checked and reviewed 12:45, review J230; plan section 13.7 / 13.8). A live log, with no orders, of every numbered
 
+## VIX_GAMMA_SIZING_PREREG_20261207
+Row 384: do the VIX big-day gauge or dealer gamma, known before the session, say when our trades pay more?
+- Looks (1): #1050 vix_gamma_sizing_20261207 (EXPLORE, 6 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
 ## Looks not tied to a document listed above
 Run under an older prereg, a script-level prereg, or none. Each needs a prereg reference when the work is touched again.
 
@@ -2470,3 +2475,5 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #851 2026-12-04 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #932 2026-12-05 `payoff_shape_live_record_20261205` (EXPLORE, 0 tests) prereg: none (description, no verdict); script: scratchpad/low_hit_live.mjs; claim: none
 - #1038 2026-12-07 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #1048 2026-12-04 `research_lab_market_explore` (EXPLORE, 48 tests) prereg: none; script: scripts/lab/rollup_trials.mjs; claim: lab:2026-12-04:market_explore:EXPLORE
+- #1049 2026-12-04 `research_lab_setups_recent` (EXPLORE, 30 tests) prereg: none; script: scripts/lab/rollup_trials.mjs; claim: lab:2026-12-04:setups_recent:RECENT
