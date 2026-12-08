@@ -1,0 +1,35 @@
+# J260 (Hydrogen Medium, worker build): row 396, the break-and-run PAPER ADVISOR, the explore-data part. Build, run, report.
+
+Row 394's stage-1 model did not beat the plain rule on 2019-2025 and was parked. The user's direction (2026-12-08): it runs anyway as a learning PAPER advisor beside every live break and run trade (no orders). Plan: `docs/BREAK_RUN_MODEL_DESIGN_20261208.md` section 10. This job builds the three parts that need ONLY explore data. Claude builds the live wiring afterwards and audits every number with separate code.
+
+## Hard rules
+- Always start shell commands with `cd /home/mmoniz/trading-journal &&`; absolute paths to `/home/mmoniz/trading-journal/scratch`. Python `scratch/.venv/bin/python -I -W ignore`; data runs via `scripts/msm/guard.sh 2000 ...`. Never two multi-GB loads at once.
+- DATES: the 4,063 saved trades only (2016-10-07..2025-05-16). Drop every bar after 2025-05-16 before use. Do NOT read any row dated after 2025-05-16 from any store, no tick / `.depth` / vault files, no database, no network.
+- The look is logged: `fit` and `walker-check` assert `/home/mmoniz/trading-journal/scratch/edge_plan/break_run_advisor/look.txt` exists. Do not log another look.
+- Write ONE new file `scripts/edge_plan/break_run_advisor.py` (stages `walker-check`, `fit`, `selftest`, `inventory`) and outputs under `scratch/edge_plan/break_run_advisor/`. Do NOT edit any existing file. No other agents, no background jobs. Never run a repo script with `--help`.
+- Reuse, never copy: import `scripts/edge_plan/break_run_model.py` (your J257 build) and call its helpers (`_walk_segment`, `_to_usd`, `_compute_in_trade_nq_inputs`, `_fit_preprocessor`, `_transform_features`, `_tune_and_oof_ridge`, `_tune_and_oof_logit`, its constants). Statistics only from `scripts/quant/validate.py`.
+- If anything cannot be done as written, or the data looks wrong, say so; never work around it silently.
+
+## 1. `walker-check`: one reusable walk for ONE trade
+`labels()` in `break_run_model.py` builds the plan results and the decision points for the whole saved book at once. The forward log needs the same thing for one live trade from that day's bars.
+- Write `trade_walk(ns, o, h, l, c, i_entry, i_end, side, entry, stop, target, adr, tick=0.25)` -> a dict: the three plan results (P0 today's rule, P1 target at 1R, P2 target at 2R: code, gross points, exit bar index, dollars by `_to_usd`), and one record per decision point reached (the eight types of section 8: `0_5r`, `1r`, `2r`, `3r`, `15m`, `30m`, `60m`, `120m`) with `pt_bar_idx`, `mfe_r_at_pt`, the four outcome labels (`usd_hold`, `usd_exit`, `usd_tighten_be`, `usd_tighten_prev`, `target_before_stop`) and the NQ-only in-trade inputs (`minutes_since_entry`, `worst_dd_r`, `pace_r_per_min`, `pullbacks_so_far`, `nq_ret_adr_at_pt`). Same rules as `labels()`: the milestone bar is walked with the ORIGINAL stop, a tightened stop applies from the next bar, an exit fills at the next bar's open, a gap through a tightened stop fills at the open.
+- It must work from plain arrays for one session (no saved book, no global caches). The cross-market in-trade inputs (ES / RTY / VX / relative volume) are NOT part of it: the caller adds them.
+- PARITY, must pass and be printed: run it over all 4,063 saved trades on the calib bars and compare with `scratch/edge_plan/break_run_model/labels_trades.parquet` (4,063 rows) and `labels_points.parquet` (14,683 rows): every plan code / gross / dollars and every point's type, bar index, the five labels and the five NQ-only inputs equal (floats within 1e-9). Print the counts compared and the count of mismatches per column. Zero mismatches or say exactly what differs.
+
+## 2. `fit`: the frozen advisor
+Fit ONCE on ALL trades and ALL decision points (no yearly folds), with `break_run_model`'s own preprocessing (standardise, collinear groups to their first principal component) and its own penalty tuning by `purged_walk_forward` on the full window.
+- Entry inputs = the section 9 allowlist PLUS two: `d_over_adr` = 4 x risk / adr; `edge_vs_pclose_adr` = side x (the broken edge - the last close of the trade date before) / adr, where the edge is the range high for a long and the range low for a short. For longs it must equal `long_breaks_prior_close_vault.place(E, B)` exactly (import it, assert equality on the long rows).
+- Entry models (ridge): P0 dollars; P1 - P0; P2 - P0.
+- Per decision point type: ridge on (exit - hold), (breakeven - hold), (previous milestone - hold) dollars; logistic for `target_before_stop`; and two NEW logistic targets: `hold_beats_exit` = usd_hold > usd_exit, and `ends_loser` = usd_hold < 0.
+- For the two new logistic targets and each point type, print and save the OUT-OF-FOLD calibration by decile (predicted vs actual, n) from the same purged walk-forward used for tuning. These say whether the odds are honest; do not hide a bad table.
+- Save the frozen artifact `scratch/edge_plan/break_run_advisor/model.json` (preprocessing state, coefficients, intercepts, tuned penalties, the training median of every input, the decision margins tuned as in `run()`), its sha256, and `fit_result.json` (counts, tuned penalties, the calibration tables, the ten largest standardised weights per model).
+- A pure function `advise(model, entry_inputs, point_inputs=None, pt_type=None)` -> dict. At entry: predicted P0 dollars, P1 - P0, P2 - P0, `call` in take / skip and the plan. At a point: `p_target_first`, `p_hold_beats_exit`, `p_ends_loser`, the three predicted differences, `call` in hold / bank / breakeven / trail (the largest predicted dollars above the margin, as `_simulate_policy_usd` decides). A missing or NaN input is filled with its training median and counted in `n_missing` (float NaN, never None: cv-018). It loads only `model.json`: no bars, no book.
+
+## 3. `selftest`
+Synthetic bars with known answers for `trade_walk` (the J257 selftest cases, through the new function); `advise` on 50 training rows equals the fitted pipeline's own predictions (1e-9); every input NaN -> the call still returns, `n_missing` = the input count; reloading `model.json` gives the same sha and the same predictions.
+
+## 4. `inventory`: which inputs can be fed live
+For each entry input (41 + 2) and each in-trade input: the function that builds it (`trade_path_map_factors.py` / `break_run_model.py`), the source it reads (file path or table name as written in the code), and whether that source extends past 2025-05-16, from FILE METADATA ONLY (parquet footer statistics, file modification time, or the code's own comments). Do NOT read rows. Mark each: `live source present`, `absent`, or `unknown: needs a look by Claude`. Save `inventory.json` and print a table.
+
+## Report (stdout, at most 600 words)
+The parity counts; the tuned penalties; the calibration tables for `hold_beats_exit` and `ends_loser` at `1r` in full and a one-line summary for the other types; the five largest weights of the entry P0 model and of the `1r` models (say where `d_over_adr` and `edge_vs_pclose_adr` rank); the inventory table; anything that looked wrong.

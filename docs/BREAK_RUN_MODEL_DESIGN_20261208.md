@@ -74,3 +74,27 @@ The model therefore decides at TWO kinds of moments, not one:
 - **Power, stated (from counts only).** About 1,600 decision days (2019-01..2025-05-16): the smallest improvement likely to show (80 %) is about 12 to 22 dollars a DAY on one MNQ (about 6 to 12 a trade). Anything smaller will read "not shown". Single years will often flip sign: reported, not judged.
 - **Shadow phase (SHOULD-FIX, adopted).** Weights FROZEN during the shadow (no monthly retrain until the shadow read). The 30 / 60-event checkpoints are plumbing checks (decisions logged, inputs healthy, probabilities sane), NOT verdicts: a dollars verdict needs about 180 to 240 sessions (`scripts/mining/evidence.py` `score_for_payoff`). The drift alarm uses `evidence.py`'s scaled, winsorised CUSUM against zero after costs and against the P0 counterfactual, not against the model's own predictions. Monthly "what the misses shared" candidates are tested only on data AFTER their own discovery date.
 - Not adopted: none of the critique is rejected; `nq_roll_week` stays (it is derived from the roll file, deterministic in advance on the exchange calendar, to be confirmed in the build's selftest).
+
+## 10. Amendment C, 2026-12-08 13:05 ET: the PAPER ADVISOR (register row 396). A recorded deviation from section 4's tree, on the user's direction
+**The user, 2026-12-08 about 12:50 ET:** "I'm not just looking for a black and white rigorous determination. I'm looking to learning grow here ... maybe a model would've had a way of deciding no take it here instead due to these umpteen factors is that all implemented as expected? or are we still playing footsy".
+Section 4 parked the model when it beat neither yardstick (it did not: section 9 result, row 394). That tree treated a learning project as a pass / fail exam. The yardstick was also tilted (the exit shape was picked on the same years). So the model runs anyway, on paper, as an advisor. **No orders, no change to what Sim1 trades.** The row 394 verdict stands as written: NOT SHOWN on 2019-01..2025-05-16.
+
+### What it is
+- For every break and run trade from 2026-12-09 on, after the close: what the frozen model said at entry (take / skip, expected dollars, bank-at-1R or 2R against the full target) and at each milestone the trade reached (+0.5R, +1R, +2R, +3R, 15 / 30 / 60 / 120 minutes): the odds that holding beats banking now, the odds the trade ends a loser from there, and its call (hold / bank / breakeven / trail to the previous milestone). Beside it, what each fixed plan actually paid on that trade (today's rule, bank at 1R, bank at 2R, breakeven at +1R, trail), walked by the same code that built the history labels (hr-022).
+- The model = stage 1 (ridge / logistic, section 9's allowlist) refit ONCE on all 4,063 trades (2016-10..2025-05-16), frozen and hashed, plus the two inputs the truth audit found missing: the target distance against the 20-day range (D / ADR20) and row 391's measure (the broken edge against yesterday's close, in ADR20, both sides). Further inputs (0DTE ratio, breadth, the daily lean, a wider event list) join only as logged columns first; a refit is a new version with its own start date.
+- An input with no live source is filled with its training median and counted (`n_missing`); the log shows how many inputs each call had.
+
+### How it is read (fixed in advance, cv-006)
+- **Every Saturday review:** counts only (trades logged, calls by kind, inputs missing). Plumbing.
+- **At 30 and at 60 logged trades:** the table of plan-minus-today's-rule differences and of the model's calls against what happened (did "bank" calls beat holding; were the odds honest by third). Differences between plans only: break and run's own paper dollars stay hidden until its own read (60 trades or 2027-01-18).
+- No dollars verdict before about 180 sessions; the 30 / 60 reads can change what is LOGGED or switch on a Sim1 trial on the user's word, never retire the model.
+
+### Next-step tree
+- The odds are honest and "bank" / "breakeven" calls beat holding at the 60-trade read: propose a Sim1 trial of the model's in-trade call (needs the stop lock build, `docs/BREAK_RUN_STOP_LOCK_DESIGN_20261208.md`, and the user's go).
+- The odds are honest but the calls add nothing: keep it as a display (odds on the phone for an open trade); retune the margin on forward data only.
+- The odds are off (calibration fails by third): refit with the forward trades added (a new version), find which input drifted.
+- Inputs missing on more than a third of trades: fix the feed first; the read does not count.
+Failure autopsy goes in register row 396.
+
+### Described the same day (look 1070, `scripts/edge_plan/break_run_far_target.py`; 2016-10..2025-05-16, description only)
+The user's idea from the day's long break (bank near +1R when the target is far). By the target distance against ADR20, thirds of the book (cuts 0.385 / 0.557): today's rule earns +8.15 / +32.10 / +34.62 dollars a trade (near / middle / far); a 1R target instead is -8.96 / -29.12 / -21.93 against it. At the bar that first reaches +1R: out at the next open against holding -21.05 / -56.63 / -44.91; a breakeven stop against holding -7.01 (90 % -21.16..+7.51) / -19.41 / +12.12 (-15.05..+39.55); the share that still ends a loser under hold 53 % / 45 % / 40 %. The day's long (D 322 points, about 0.35 of ADR20) sat in the NEAR third. Not a test; the near third's weakness repeats look 1005.
