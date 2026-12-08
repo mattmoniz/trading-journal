@@ -24,6 +24,7 @@ import globex_break_run as GBR  # noqa: E402
 import trade_path_map_factors as TMF  # noqa: E402
 import break_run_context_table as BCT  # noqa: E402     (the +1R-close walk: hold / breakeven / bank)
 import break_run_move_position as BMP  # noqa: E402     (where in the day's move / the swing / the kind of day the break fired)
+import break_run_reach as BRR  # noqa: E402     (longer targets: 6R / 8R / none, look 1079)
 
 FORWARD_FROM, READS = '2026-12-09', (30, 60)
 FAMILY, CLAIM, PREREG = 'break_run_model_20261208', 'break_run_advisor_20261208', 'docs/BREAK_RUN_MODEL_DESIGN_20261208.md'
@@ -78,7 +79,8 @@ def build(first_day, last_day=None):
         T.append(dict(trade=tid, trade_date=pd.Timestamp(z.trade_date), cell=z.cell, side=side, d_over_adr=X[n]['d_over_adr'], pre30_range_adr=X[n].get('pre30_range_adr', np.nan), entry_call=a['call'], entry_plan=a['plan'],
                       pred_p0=a['pred_p0'], pred_p1_diff=a['pred_p1_diff'], pred_p2_diff=a['pred_p2_diff'], n_missing=a['n_missing'], n_inputs=len(ADV.ALL_ENTRY_INPUTS),
                       usd_p0=p0['usd'], usd_p1=W['plans']['P1']['usd'], usd_p2=W['plans']['P2']['usd'], **context_tags(ctx, X[n], side, z.cell), **move_tags(MP.iloc[n], mpc),
-                      closed_1r=bool(trig), usd_be_at_1r_close=float(BRF_usd(be, z.adr)), usd_bank_at_1r_close=float(BRF_usd(bk, z.adr))))
+                      closed_1r=bool(trig), usd_be_at_1r_close=float(BRF_usd(be, z.adr)), usd_bank_at_1r_close=float(BRF_usd(bk, z.adr)),
+                      **{f'usd_target_{nm}': BRR.usd_at(o, h, l, c, int(i0[n]), int(i1[n]), side, e, stp, float(z.adr), rt, D / 4.0) for nm, rt in (('6r', 6.0), ('8r', 8.0), ('none', 1e6))}))
         for q in W['points']:
             b = ADV.advise(model, X[n], {k: q[k] for k in NQ_POINT}, q['pt_type'])
             P.append(dict(trade=tid, trade_date=pd.Timestamp(z.trade_date), pt_type=q['pt_type'], mfe_r_at_pt=q['mfe_r_at_pt'], minutes=q['minutes_since_entry'], call=b['call'], p_hold_beats_exit=b['p_hold_beats_exit'],

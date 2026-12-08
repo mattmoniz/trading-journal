@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-442 documents · 1016 looks since 2026-10-25 · 1966 claims since 2026-10-25
+442 documents · 1018 looks since 2026-10-25 · 1967 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2320,7 +2320,7 @@ Row 385: VIX futures before, during and after winning and losing trades (describ
 
 ## BREAK_RETEST_LONG_WATCH_PREREG_20261208
 Row 387: a paper WATCH log of the long-only retest trade, next to break and run
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1078 break_retest_long_watch_20261208 (EXPLORE, 0 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
 ## BREAK_RETEST_SIM1_DESIGN_20261208
@@ -2330,7 +2330,7 @@ Break and run's long retest as an ADD-ON on Sim1 (design, 2026-12-08)
 
 ## BREAK_RUN_MODEL_DESIGN_20261208
 Row 394: the all-factor break-and-run trade model (DESIGN, draft for critique), 2026-12-08
-- Looks (8): #1067 break_run_model_20261208 (EXPLORE, 2 tests, 2026-12-08); #1070 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1072 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1073 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1074 break_run_model_20261208 (EXPLORE, 2 tests, 2026-12-08); #1075 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1076 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1077 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08)
+- Looks (9): #1067 break_run_model_20261208 (EXPLORE, 2 tests, 2026-12-08); #1070 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1072 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1073 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1074 break_run_model_20261208 (EXPLORE, 2 tests, 2026-12-08); #1075 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1076 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1077 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08); #1079 break_run_model_20261208 (EXPLORE, 0 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
 ## BREAK_RUN_STOP_LOCK_DESIGN_20261208
