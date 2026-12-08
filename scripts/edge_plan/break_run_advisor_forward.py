@@ -22,12 +22,14 @@ import break_run_forward as BRF  # noqa: E402     (the paper book, the held-back
 import break_run_advisor as ADV  # noqa: E402     (trade_walk, advise, the input lists)
 import globex_break_run as GBR  # noqa: E402
 import trade_path_map_factors as TMF  # noqa: E402
+import break_run_context_table as BCT  # noqa: E402     (the +1R-close walk: hold / breakeven / bank)
 
 FORWARD_FROM, READS = '2026-12-09', (30, 60)
 FAMILY, CLAIM, PREREG = 'break_run_model_20261208', 'break_run_advisor_20261208', 'docs/BREAK_RUN_MODEL_DESIGN_20261208.md'
 MODEL = os.path.join(BRF.ROOT, 'scratch', 'edge_plan', 'break_run_advisor', 'model.json')
 OUT = os.path.join(BRF.ROOT, 'scratch', 'edge_plan', 'break_run_advisor_forward'); LOG_T, LOG_P = os.path.join(OUT, 'trades.parquet'), os.path.join(OUT, 'points.parquet')
 NQ_STRUCT = ('bb_rng', 'bb_close_loc', 'touches', 'pre30_range_adr', 'rvol30_clock', 'd_pd_high', 'd_pd_low', 'd_pd_vah', 'd_pd_val', 'd_pd_poc', 'overnight_gap_adr', 'd_vwap_rth')
+CTX = os.path.join(BRF.ROOT, 'scratch', 'edge_plan', 'break_run_context_table', 'result.json')   # the history context table (2016-10..2025-05, description): its cuts label each live trade
 NQ_POINT = ('minutes_since_entry', 'worst_dd_r', 'pace_r_per_min', 'pullbacks_so_far')
 
 
@@ -53,7 +55,7 @@ def entry_inputs(B, Z, i0, i1):
 
 
 def build(first_day, last_day=None):
-    model = json.load(open(MODEL))
+    model = json.load(open(MODEL)); ctx = json.load(open(CTX))['market_entry']
     B = BRF.OHF.load_window(BRF.SYM, BRF.HIST_FROM, pd.Timestamp(datetime.date.today())); assert B is not None, 'no bars'
     through = pd.Timestamp(B.trade_date.max()).date().isoformat(); _, Z, _, _, _ = BRF.OYC.book(B); td = pd.to_datetime(Z.trade_date)
     keep = (td >= pd.Timestamp(first_day)) & td.isin(BRF.completed(B)) & np.isfinite(Z.gross.to_numpy(float))
@@ -69,10 +71,12 @@ def build(first_day, last_day=None):
         D = abs((z.H if z.d == 1 else z.L) - e); tg, stp = GBR.grid(e + side * D, side == 1), GBR.grid(e - side * GBR.F * D, side != 1)
         W = ADV.trade_walk(ns, o, h, l, c, int(i0[n]), int(i1[n]), side, e, stp, tg, float(z.adr))
         p0 = W['plans']['P0']; assert p0['code'] == int(z.code) and abs(p0['gross'] - float(z.gross)) < 1e-9, f'{z.trade_date} {z.cell}: the walk does not reproduce the paper book'
+        hb, be, bk, trig = BCT.walk(o, h, l, c, int(i0[n]), int(i1[n]), side, e, stp, tg); assert abs(hb - float(z.gross)) < 1e-9, 'the +1R walk does not reproduce the paper book'
         a = ADV.advise(model, X[n]); tid = f"{pd.Timestamp(z.trade_date).date()}_{z.cell}"
         T.append(dict(trade=tid, trade_date=pd.Timestamp(z.trade_date), cell=z.cell, side=side, d_over_adr=X[n]['d_over_adr'], pre30_range_adr=X[n].get('pre30_range_adr', np.nan), entry_call=a['call'], entry_plan=a['plan'],
                       pred_p0=a['pred_p0'], pred_p1_diff=a['pred_p1_diff'], pred_p2_diff=a['pred_p2_diff'], n_missing=a['n_missing'], n_inputs=len(ADV.ALL_ENTRY_INPUTS),
-                      usd_p0=p0['usd'], usd_p1=W['plans']['P1']['usd'], usd_p2=W['plans']['P2']['usd']))
+                      usd_p0=p0['usd'], usd_p1=W['plans']['P1']['usd'], usd_p2=W['plans']['P2']['usd'], **context_tags(ctx, X[n], side, z.cell),
+                      closed_1r=bool(trig), usd_be_at_1r_close=float(BRF_usd(be, z.adr)), usd_bank_at_1r_close=float(BRF_usd(bk, z.adr))))
         for q in W['points']:
             b = ADV.advise(model, X[n], {k: q[k] for k in NQ_POINT}, q['pt_type'])
             P.append(dict(trade=tid, trade_date=pd.Timestamp(z.trade_date), pt_type=q['pt_type'], mfe_r_at_pt=q['mfe_r_at_pt'], minutes=q['minutes_since_entry'], call=b['call'], p_hold_beats_exit=b['p_hold_beats_exit'],
@@ -81,10 +85,31 @@ def build(first_day, last_day=None):
     return pd.DataFrame(T), pd.DataFrame(P), through
 
 
+def BRF_usd(g, adr):
+    return ADV.BRM._to_usd(g, adr)
+
+
+def third_of(v, cuts, names):
+    return 'na' if v is None or not np.isfinite(v) else (names[0] if v <= cuts[0] else names[1] if v <= cuts[1] else names[2])
+
+
+def context_tags(ctx, x, side, cell):
+    """Each live trade's context in the history table's own buckets (cuts frozen from 2016-10..2025-05), and what history showed there at a +1R close (breakeven minus hold,
+    dollars a trade, day-blocked 90 % range). Labels to accumulate and compare as trades arrive; never a verdict on their own."""
+    out = {}
+    for key, col, names in (('run_up', 'pre30_range_adr', ('quiet', 'middle', 'big')), ('clock', 'entry_min_et', ('early', 'mid', 'late')), ('target_size', 'd_over_adr', ('near', 'middle', 'far')),
+                            ('touches', 'touches', ('few', 'middle', 'many'))):
+        b = third_of(x.get(col, np.nan), ctx[key]['cuts'], names); out[f'ctx_{key}'] = b
+        out[f'hist_be_minus_hold_{key}'] = json.dumps(ctx[key][b]['be_minus_hold']) if b != 'na' else None
+    out['ctx_side'] = 'long' if side == 1 else 'short'; out['ctx_range'] = 'overnight' if cell == 'ON_BO' else 'first_hour'
+    return out
+
+
 def counts(T, P, through, since):
     return dict(bars_through=through, since=since, trades=int(len(T)), points=int(len(P)), entry_calls=T.entry_call.value_counts().to_dict() if len(T) else {}, entry_plans=T.entry_plan.value_counts().to_dict() if len(T) else {},
                 point_calls=P.call.value_counts().to_dict() if len(P) else {}, inputs_missing_median=float(T.n_missing.median()) if len(T) else None, inputs_total=int(T.n_inputs.iloc[0]) if len(T) else None,
-                next_read=next((r for r in READS if len(T) < r), None))
+                next_read=next((r for r in READS if len(T) < r), None), run_up=T.ctx_run_up.value_counts().to_dict() if len(T) and 'ctx_run_up' in T else {},
+                closed_1r=int(T.closed_1r.sum()) if len(T) and 'closed_1r' in T else 0)
 
 
 def log():
