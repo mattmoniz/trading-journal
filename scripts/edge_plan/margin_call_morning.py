@@ -13,7 +13,7 @@ LO = pd.Timestamp('2016-10-01'); USD = lambda g: g * 2 * 941.4 - 3.0  # noqa: E7
 REPS = 4000
 
 
-def daily(B):
+def daily(B, lo=LO):
     """Per session, PREDICTORS from the cash session (09:30-15:59 bars): RTH close, high, low, contract. Known at 16:00."""
     st = B.clock - 1; R = B[(st >= 570) & (st <= 959)]
     g = R.groupby('trade_date').agg(c=('close', 'last'), h=('high', 'max'), l=('low', 'min'), k=('contract', 'last'), n=('close', 'size'))
@@ -22,7 +22,7 @@ def daily(B):
     sd = r.rolling(20, min_periods=15).std().shift(1); z = r / sd
     cut = z.rolling(250, min_periods=120).quantile(0.05).shift(1)
     g['z'] = z; g['loc'] = (g.c - g.l) / (g.h - g.l)
-    g['trig'] = (z <= cut) & (g['loc'] <= 0.2) & (g.index >= LO)
+    g['trig'] = (z <= cut) & (g['loc'] <= 0.2) & (g.index >= lo)
     ep = np.zeros(len(g), int); last, e = -99, 0
     for i in np.flatnonzero(g.trig.to_numpy()):
         if i - last > 5: e += 1

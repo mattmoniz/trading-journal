@@ -21,14 +21,16 @@ USD = lambda g: g * 2 * 941.4 - 3.0  # noqa: E731
 REPS, SEED = 4000, 1
 
 
-def es_table():
-    """ES daily: return, z, trigger, forced cut. Uses closes through day t only."""
-    C = pd.read_parquet(os.path.join(ROOT, 'scratch', 'day_cards', 'cards.parquet'))
-    D = C[(C.market == 'ES') & (C.trade_date <= HI)].sort_values('trade_date').reset_index(drop=True)
+def es_table(D=None, lo=LO):
+    """ES daily: return, z, trigger, forced cut. Uses closes through day t only. D (trade_date, close, contract) defaults to the day cards; row 404's vault look passes vault ES closes."""
+    if D is None:
+        C = pd.read_parquet(os.path.join(ROOT, 'scratch', 'day_cards', 'cards.parquet'))
+        D = C[(C.market == 'ES') & (C.trade_date <= HI)]
+    D = D.sort_values('trade_date').reset_index(drop=True)
     r = np.log(D.close).diff(); r[D.contract != D.contract.shift(1)] = np.nan
     sd_b = r.rolling(20, min_periods=15).std().shift(1); sd_a = r.rolling(20, min_periods=15).std()
     z = (r / sd_b).abs(); cut = z.rolling(250, min_periods=120).quantile(0.95).shift(1)
-    D['ret'] = r; D['trig'] = ((z >= cut) & D.trade_date.ge(LO)).to_numpy(); D['X'] = 1 - sd_b / sd_a
+    D['ret'] = r; D['trig'] = ((z >= cut) & D.trade_date.ge(lo)).to_numpy(); D['X'] = 1 - sd_b / sd_a
     ep, last, e = np.zeros(len(D), int), -99, 0
     for i in np.flatnonzero(D.trig.to_numpy()):
         if i - last > 5:
