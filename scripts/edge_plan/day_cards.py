@@ -9,7 +9,7 @@ Outputs (main checkout scratch, which holds the data):
   /home/mmoniz/trading-journal/scratch/day_cards/days.parquet    one row per trade_date (VIX family, events, setup fire counts)
 
 DATE RULES (hard): history 2016-10-01..2025-05-16, forward 2026-12-09 on. Bars dated 2025-05-17..2026-12-08 are never
-read (filtered at read time via pyarrow filters, then asserted). Warm-up bars before 2016-10-01 are read only so the
+read (filtered at read time via pyarrow filters, then asserted). Warm-up bars 2016-08-26..2016-09-30 (never the vault) are read only so the
 first emitted rows have their 20-session ADR and 250-session history; they are not emitted. Rolling windows never
 cross the gap: the forward segment is its own series (ADR20 NaN for its first 20 sessions, big/small flags NaN for
 its first 100). Bars are stamped at their START; sessions run 18:00 ET (day before) to ~17:00 ET, trade_date = the
@@ -45,7 +45,9 @@ HIST_END = pd.Timestamp('2025-05-16')
 FWD_START = pd.Timestamp('2026-12-09')
 GAP_LO = pd.Timestamp('2025-05-17')
 GAP_HI = pd.Timestamp('2026-12-08')
-WARM_START = pd.Timestamp('2015-09-01')   # warm-up bars only (not emitted)
+WARM_START = pd.Timestamp('2016-08-26')   # warm-up bars only (not emitted). 2026-12-08 Claude audit: was 2015-09-01, which read
+# 2015-09..2016-08 bars that exist only as VAULT contracts in scratch/quant/roll (2010-2016 vault: one look each, the user's go per use);
+# moved to the first non-vault date (stat_model store start). Cost: ADR20 / day type / big-small flags start later in late 2016 / early 2017.
 ET = 'America/New_York'
 
 
