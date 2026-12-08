@@ -153,9 +153,10 @@ def is_demoted_setup(setup_type):
     # takes it (candidate_add, Amendment 9).
     # STRONG_OPEN_*: the 09:59 opening rule on Sim1 so the user can see it fire (2026-12-05, server/services/openHalfHourOrders.js, register row 304). It is NOT part of the
     # main model: the books ignore it, and its judgment is the paper log's pre-registered reads (register row 297).
+    # BREAK_RETEST_*: break and run's long retest add-on on Sim1 (2026-12-08, register row 387): not part of the main model either; not blind (row 387's watch log is open).
     # BREAK_RUN_*: the cash-hours break trade on Sim1 (2026-12-05, server/services/breakRunOrders.js, register rows 325 / 328). Not part of the main model either: the books
     # ignore it, and its judgment is its own paper log's pre-registered read.
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_')
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_')
 
 
 def parse_allow_types(allow_types):

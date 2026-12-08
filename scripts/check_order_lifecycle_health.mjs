@@ -142,6 +142,8 @@ async function checkStuckUnfilled() {
     JOIN active_setups a ON a.id = e.setup_id
     WHERE e.purpose = 'ENTRY' AND e.status = 'OPEN' AND e.client_order_id NOT LIKE '%M'
       AND e.submitted_at < (NOW() AT TIME ZONE 'America/New_York') - make_interval(mins => $1)
+      -- BREAK_RETEST_ (2026-12-08): a resting retest limit is OPEN by design for 30 minutes (never escalated); only one still OPEN after its row has expired is stuck
+      AND NOT (a.setup_type LIKE 'BREAK\\_RETEST\\_%' AND a.status = 'ACTIVE')
   `, [STUCK_UNFILLED_BUFFER_MIN]);
   const currentPrice = r.rows.length ? await getCurrentPrice('NQ', 'check_order_lifecycle_health.checkStuckUnfilled') : null;
   // nowEt as a naive-ET text string, diffed against submitted_at via the identical

@@ -766,9 +766,9 @@ function shouldApplyStatus(currentStatus, incomingStatus, currentTs, incomingTs)
   return isNewerOrEqual(currentTs, incomingTs); // timestamp only for working -> working transitions
 }
 
-// NEVER compare LatestTransactionDateTime to Date.now() or any wall-clock value -- only
-// to another LatestTransactionDateTime (it's a Sierra Chart SCDateTime double, not epoch
-// millis).
+// Compare LatestTransactionDateTime only to another LatestTransactionDateTime here. Checked on real
+// rows 2026-12-08: it arrives as Unix epoch SECONDS with a fraction (e.g. 1796741240.503 = 09:47:20.503 ET),
+// not an SCDateTime day count and not millis; breakRetest.js reads it as the broker's fill time.
 function isNewerOrEqual(currentTs, incomingTs) {
   if (!Number.isFinite(incomingTs)) return true; // no timestamp info -- don't block solely on this
   if (!Number.isFinite(currentTs)) return true; // nothing stored yet

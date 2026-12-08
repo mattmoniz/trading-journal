@@ -87,6 +87,10 @@ const ENTRY_FILL_TIMEOUT_SECONDS = 90;
 // explain WHY an order is still resting (this guard legitimately blocking escalation, vs a
 // genuine malfunction) instead of duplicating this number -- share the constant, not re-guess it.
 export const MAX_CHASE_DISTANCE_POINTS = 8;
+// Never escalated to MARKET (2026-12-08): BREAK_RETEST_ (break and run's long retest add-on, breakRetest.js) is a resting LIMIT one tick through the broken high for 30 minutes BY
+// DESIGN; a market buy would be break and run's market trade twice, not a retest. Its unfilled order is cancelled at the 30-minute deadline (resolveSetups -> sweepExits).
+export const NO_ESCALATION_PREFIXES = Object.freeze(['BREAK_RETEST_']);
+const NO_ESCALATION_LIKE = 'BREAK\\_RETEST\\_%';   // the one prefix above as a SQL LIKE pattern (backslash-escaped underscores)
 
 // Market-entry setup_types (2026-10-13, user decision -- see docs/OPEN_THREADS.md's
 // 2026-10-13 "market-entry-order-type" entry for the full design critique, which this
@@ -823,6 +827,7 @@ export async function escalateUnfilledEntriesToMarket(dtcClient, opts = {}) {
       AND e.client_order_id NOT LIKE '%M'
       AND e.submitted_at < NOW() - make_interval(secs => $1)
       AND a.status = 'ACTIVE'
+      AND a.setup_type NOT LIKE '${NO_ESCALATION_LIKE}'
   `, [ENTRY_FILL_TIMEOUT_SECONDS]);
   // Fetched once per poll (not once per stale row) -- every candidate this poll is judged
   // against the same current price, matching every other "one fetch, filter in JS" pattern
@@ -882,6 +887,7 @@ export async function escalateUnfilledEntriesToMarket(dtcClient, opts = {}) {
     JOIN active_setups a ON a.id = e.setup_id
     WHERE e.purpose = 'ENTRY' AND e.status = 'CANCELED' AND e.client_order_id NOT LIKE '%M'
       AND a.status = 'ACTIVE'
+      AND a.setup_type NOT LIKE '${NO_ESCALATION_LIKE}'
   `);
   for (const row of readyQ.rows) {
     try {

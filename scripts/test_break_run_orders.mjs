@@ -3,14 +3,16 @@
 // Writes NOTHING that persists: every INSERT runs against the real schema inside a transaction that is always rolled back (cv-076); no alarm path is exercised.
 import assert from 'node:assert/strict';
 import { BREAK_RUN_ORDERS, T1_LABEL, TICK, setupTypeOf, addMin, grid, firstCross, geometry, detectBreaks, buildEventInsert, buildInsert, priceMismatch, decideEntry, shouldScan, detectStep, priorClosePlace, priorCloseRef, priorDays,
-  considerEntries, isShortSession } from '../server/services/breakRunOrders.js';
+  considerEntries, isShortSession, buildRetestInsert, RETEST_T1_LABEL, retestTypeOf } from '../server/services/breakRunOrders.js';
+import { simulateFill, walkExit, decideRetest, deadlineOf, floorMinute } from '../server/services/breakRetest.js';
+import { NO_ESCALATION_PREFIXES } from '../server/services/sierraChart/orderSweep.js';
 import { guardShadowSql } from '../server/services/strategyOrderCore.js';
 import { getClient } from '../server/db.js';
 import { isOrderEligible } from '../server/services/sierraChart/orderEligibility.js';
 import { wantsMarketEntry, isCollarExempt } from '../server/services/sierraChart/orderSweep.js';
 import { isSim1SwitchExempt } from '../server/services/sierraChart/sim1SwitchGate.js';
 import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from '../server/services/setupEligibility.js';
-import { isAmtTellSimExempt, isBreakRunType, isOpenHalfHourType, DESIGNED_TIMEOUT_EXIT_PREFIXES, MARKET_MECHANICS_PREFIXES, setupKind, resolveDirection } from '../server/config/setupTypes.js';
+import { isBreakRetestType, isAmtTellSimExempt, isBreakRunType, isOpenHalfHourType, DESIGNED_TIMEOUT_EXIT_PREFIXES, MARKET_MECHANICS_PREFIXES, setupKind, resolveDirection } from '../server/config/setupTypes.js';
 import { classifySimExitModel } from '../server/lib/simExitModel.js';
 
 let n = 0;
@@ -132,6 +134,7 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
     await c.query('BEGIN');
     const q = c.query.bind(c); let sweeps = 0;
     // 2026-12-07: real rows of this type now exist, so the loop runs on a root of its own (ZZ) and counts / deletes ONLY the rows it makes: no real row is read, locked or deleted.
+    BREAK_RUN_ORDERS.retestAddOn = false;   // 2026-12-08: this test is break and run alone; the retest add-on has its own test below
     BREAK_RUN_ORDERS.root = 'ZZ'; const baseId = Number((await q('SELECT COALESCE(max(id), 0) AS m FROM active_setups')).rows[0].m);
     const cashA = [[27550, 27590, 27545, 27585], [27585, 27600.25, 27580, 27598], [27599, 27601, 27597, 27600]];
     const dd = { q, now: new Date(`${D}T14:32:03Z`), barsFn: async () => session(cashA) };                                             // 09:32:03 New York on a Monday no real row exists for
@@ -179,7 +182,84 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
       assert.deepEqual([ro.link_status, so.status, so.origin_status, so.suppression_reason, sweeps - before], ['SKIPPED_NO_NEXT_BAR', 'ACTIVE', 'SHADOW', 'GUARD_SKIPPED_NO_NEXT_BAR', 0], 'orderOnBreakBar false: the old rule end to end');
     } finally { BREAK_RUN_ORDERS.orderOnBreakBar = true; }
     const b = buildInsert({ ...ev0, trade_date: P, fired_at: `${P} 09:32:00`, expires_at: `${P} 16:00:00` }, {}); assert.ok(guardShadowSql(b.sql, 'SKIPPED_BUSY'), 'the SHADOW twin can be built from the INSERT');
-  } finally { BREAK_RUN_ORDERS.root = 'NQ'; await c.query('ROLLBACK'); c.release(); }
+  } finally { BREAK_RUN_ORDERS.root = 'NQ'; BREAK_RUN_ORDERS.retestAddOn = true; await c.query('ROLLBACK'); c.release(); }
+});
+
+// ---- 2026-12-08: the long RETEST add-on (docs/BREAK_RETEST_SIM1_DESIGN_20261208.md) ----
+await t('retest: types, label fits VARCHAR(100), sim-only, switch-exempt, on the roster, LIMIT (not market, not collar-exempt), never escalated, designed timeout', async () => {
+  const types = ['BREAK_RETEST_ON_LONG', 'BREAK_RETEST_IB_LONG'];
+  assert.deepEqual([retestTypeOf('ON'), retestTypeOf('IB')], types);
+  assert.ok(RETEST_T1_LABEL.length <= 100);
+  assert.ok(NO_ESCALATION_PREFIXES.includes('BREAK_RETEST_') && DESIGNED_TIMEOUT_EXIT_PREFIXES.includes('BREAK_RETEST_'));
+  const was = process.env.DTC_AUTO_REARM_SAFE;
+  try {
+    process.env.DTC_AUTO_REARM_SAFE = 'true';
+    for (const st of types) {
+      assert.ok(isBreakRetestType(st) && !isBreakRunType(st) && isAmtTellSimExempt(st) && isSim1SwitchExempt(st) && !isSim1RosterLogOnly(st));
+      assert.equal(wantsMarketEntry({ setup_type: st, is_rth: true }), false); assert.equal(isCollarExempt(st), false);
+      const r = await isOrderEligible(st, null); if (!r.eligible) assert.match(r.reason, /kill switch/, `${st}: ${r.reason}`);
+    }
+    process.env.DTC_AUTO_REARM_SAFE = 'false';
+    for (const st of types) { const r = await isOrderEligible(st, null); assert.equal(r.eligible, false); assert.match(r.reason, /Sim1-only|roster|simulated/); }
+  } finally { process.env.DTC_AUTO_REARM_SAFE = was; }
+});
+await t('retest: the insert = limit one tick through the high, break and run geometry from that price; shorts and bad geometry get none', () => {
+  const e = { dir: 1, range_kind: 'ON', range_high: 27600, range_low: 27500, trade_date: D, fired_at: `${D} 09:32:00`, expires_at: `${D} 16:00:00` };
+  const ins = buildRetestInsert(e, {});
+  assert.deepEqual([ins.setupType, ins.entry, ins.stop, ins.t1], ['BREAK_RETEST_ON_LONG', 27599.75, 27574.75, 27699.5]);
+  assert.deepEqual([ins.params[1], ins.params[4], ins.params[7]], ['BREAK_RETEST_ON_LONG', 27599.75, RETEST_T1_LABEL]);
+  assert.ok(guardShadowSql(ins.sql, 'SKIPPED_BUSY'));
+  assert.equal(buildRetestInsert({ ...e, dir: -1 }), null); assert.equal(buildRetestInsert({ ...e, range_low: 27600 }), null);
+});
+await t('retest resolver (pure): simulated fill, 30-minute deadline, fill-minute walk, target not on an intrabar fill minute, stop first, timeout', () => {
+  const b = (ts, o, h, l, c) => ({ ts: `${D} ${ts}`, open: o, high: h, low: l, close: c });
+  assert.equal(deadlineOf(`${D} 09:32:00`), `${D} 10:02:00`); assert.equal(floorMinute(`${D} 09:47:20.503`), `${D} 09:47:00`);
+  const bars = [b('09:32:00', 27610, 27620, 27605, 27615), b('09:33:00', 27615, 27616, 27599.5, 27601), b('09:34:00', 27601, 27700, 27600, 27690)];
+  assert.deepEqual(simulateFill(bars, 27599.75, `${D} 10:02:00`), { i: 1, px: 27599.75, intrabar: true });
+  assert.deepEqual(simulateFill([b('09:32:00', 27599, 27605, 27598, 27600)], 27599.75, `${D} 10:02:00`), { i: 0, px: 27599, intrabar: false }, 'opens through the limit: fills at that open');
+  assert.equal(simulateFill([b('10:02:00', 27590, 27600, 27580, 27590)], 27599.75, `${D} 10:02:00`), null, 'a bar at the deadline is too late');
+  const g = { stop: 27574.75, t1: 27699.5, expiresAt: `${D} 16:00:00`, nowEt: `${D} 12:00:00` };
+  assert.equal(walkExit([b('09:33:00', 27615, 27720, 27599.5, 27601)], { ...g, intrabar: true }), null, 'target on the intrabar fill minute does not count');
+  assert.equal(walkExit([b('09:33:00', 27599, 27720, 27599, 27701)], { ...g, intrabar: false }).resolution, 'TARGET_HIT', 'a gap fill counts the target on its minute');
+  assert.equal(walkExit([b('09:33:00', 27610, 27720, 27570, 27700)], { ...g, intrabar: true }).resolution, 'STOP_HIT', 'stop first, and on the fill minute');
+  assert.deepEqual(walkExit([b('15:59:00', 27610, 27620, 27600, 27612)], { ...g, intrabar: false, nowEt: `${D} 16:00:05` }), { resolution: 'TIME_EXPIRED', method: 'TIMEOUT_EXIT', px: 27612, ts: `${D} 15:59:00` });
+  const row = { status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null, fired_at: `${D} 09:32:00`, expires_at: `${D} 16:00:00`, entry_zone_low: 27599.75, stop_level: 27574.75, t1_level: 27699.5 };
+  // a target touched BEFORE the real fill must not resolve it (the pre-fill target, Hydrogen J251 item 4)
+  const pre = [b('09:32:00', 27610, 27705, 27605, 27700), b('09:40:00', 27650, 27651, 27599, 27610), b('09:41:00', 27610, 27620, 27600, 27615)];
+  assert.deepEqual(decideRetest(row, { order: { status: 'FILLED', filled_quantity: 1, avg_fill_price: 27599.75 }, fillTs: `${D} 09:40:12.1`, bars: pre, nowEt: `${D} 09:42:00` }), { kind: 'WAIT' });
+  assert.deepEqual(decideRetest(row, { order: { status: 'OPEN', filled_quantity: 0 }, fillTs: null, bars: [], nowEt: `${D} 10:01:59` }), { kind: 'WAIT' });
+  assert.deepEqual(decideRetest(row, { order: { status: 'OPEN', filled_quantity: 0 }, fillTs: null, bars: [], nowEt: `${D} 10:02:00` }), { kind: 'UNFILLED' });
+  assert.deepEqual(decideRetest(row, { order: null, fillTs: null, bars: [], nowEt: `${D} 10:02:00` }), { kind: 'UNFILLED' }, 'no order ever placed: no trade at the deadline');
+  const sh = { ...row, status: 'ACTIVE', origin_status: 'SHADOW', suppression_reason: 'GUARD_SKIPPED_BUSY' };
+  assert.deepEqual(decideRetest(sh, { order: null, fillTs: null, bars: pre, nowEt: `${D} 09:42:00` }), { kind: 'WAIT' }, 'SHADOW: simulated fill at 09:40, the 09:32 target before it does not count');
+});
+await t('retest on the real schema (rolled back): ACTIVE beside the market entry with a second sweep; a skipped break gives the SAME SHADOW reason; a short gives none; the switch off gives none', async () => {
+  const c = await getClient();
+  try {
+    await c.query('BEGIN');
+    const q = c.query.bind(c); let sweeps = 0;
+    BREAK_RUN_ORDERS.root = 'ZZ'; const baseId = Number((await q('SELECT COALESCE(max(id), 0) AS m FROM active_setups')).rows[0].m);
+    const deps = (over = {}) => ({ q, lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
+      fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {}, priorRefFn: async () => ({ adr: 100, prevClose: 27500, contract: null }), ...over });
+    const ev = (o = {}) => q(`INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, detected_at)
+        VALUES ('ZZ', CURRENT_DATE, $1, 'OK', $2, $3, 'H', NOW()::timestamp - interval '66 seconds', NOW()::timestamp - interval '6 seconds', NOW()::timestamp + interval '2 hours', 27600, 27500, 27599, 'NEXT_OPEN', 99, $4, $5,
+          NOW()::timestamp - interval '3 seconds') RETURNING id`, [o.kind ?? 'ON', o.dir === -1 ? 'SHORT' : 'LONG', o.dir ?? 1, o.dir === -1 ? 27623.75 : 27574.25, o.dir === -1 ? 27500 : 27698]);
+    const rows = async () => (await q(`SELECT setup_type, status, origin_status, suppression_reason, entry_zone_low::float AS e, stop_level::float AS s, t1_level::float AS t FROM active_setups
+      WHERE (setup_type LIKE 'BREAK\\_RUN\\_%' OR setup_type LIKE 'BREAK\\_RETEST\\_%') AND id > $1 ORDER BY id`, [baseId])).rows;
+    const wipe = async () => { await q(`DELETE FROM active_setups WHERE (setup_type LIKE 'BREAK\\_RUN\\_%' OR setup_type LIKE 'BREAK\\_RETEST\\_%') AND id > $1`, [baseId]); await q(`DELETE FROM break_run_events WHERE root = 'ZZ'`); };
+    await ev(); await considerEntries(deps());
+    assert.deepEqual(await rows(), [
+      { setup_type: 'BREAK_RUN_ON_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null, e: 27599, s: 27574.25, t: 27698 },
+      { setup_type: 'BREAK_RETEST_ON_LONG', status: 'ACTIVE', origin_status: 'ACTIVE', suppression_reason: null, e: 27599.75, s: 27574.75, t: 27699.5 }]);
+    assert.equal(sweeps, 2); await considerEntries(deps()); assert.deepEqual([(await rows()).length, sweeps], [2, 2], 'a second pass adds nothing');
+    await wipe(); await ev(); await considerEntries(deps({ priorRefFn: async () => ({ adr: 100, prevClose: 27590, contract: null }) }));
+    assert.deepEqual((await rows()).map((r) => [r.setup_type, r.origin_status, r.suppression_reason]), [['BREAK_RUN_ON_LONG', 'SHADOW', 'GUARD_SKIPPED_PRIOR_CLOSE'], ['BREAK_RETEST_ON_LONG', 'SHADOW', 'GUARD_SKIPPED_PRIOR_CLOSE']]);
+    assert.equal(sweeps, 2, 'no sweep for SHADOW rows');
+    await wipe(); await ev({ kind: 'IB', dir: -1 }); await considerEntries(deps());
+    assert.deepEqual((await rows()).map((r) => r.setup_type), ['BREAK_RUN_IB_SHORT'], 'a short break has no retest');
+    await wipe(); BREAK_RUN_ORDERS.retestAddOn = false; await ev(); await considerEntries(deps());
+    assert.deepEqual((await rows()).map((r) => r.setup_type), ['BREAK_RUN_ON_LONG'], 'retestAddOn false: no retest row');
+  } finally { BREAK_RUN_ORDERS.root = 'NQ'; BREAK_RUN_ORDERS.retestAddOn = true; await c.query('ROLLBACK'); c.release(); }
 });
 assert.equal(BREAK_RUN_ORDERS.root, 'NQ');
 console.log(`\n${n} break-run order checks pass`);

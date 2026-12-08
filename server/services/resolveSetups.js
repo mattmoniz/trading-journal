@@ -13,7 +13,8 @@
 
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass } from '../config/setupTypes.js';
+import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType } from '../config/setupTypes.js';
+import { resolveBreakRetestRow } from './breakRetest.js';
 import { firedAtToMod, isPastMechanismSessionEnd } from './sessionBoundary.js';
 import { computeBar6Checkpoint, computeSlowDeepEarlyExit } from './maeMfeReplay.js';
 import { getDeltaConfirmationCategory, classifyDeltaConfirmation } from './deltaConfirmation.js';
@@ -265,6 +266,12 @@ export async function resolveSetupsByPrice(io) {
 
   let count = 0;
   for (const row of active.rows) {
+    // BREAK_RETEST_ (2026-12-08): break and run's long retest add-on resolves ONLY in its own branch (breakRetest.js): its 30-minute fill deadline, its fill-minute walk, the
+    // simulated fill on SHADOW rows. It must never reach the primary fill gate below (that would wait to 16:00 and chase-abandon) or any generic price branch (pre-fill targets).
+    if (isBreakRetestType(row.setup_type)) {
+      try { count += await resolveBreakRetestRow(row, { nowEt, io }); } catch (err) { console.error(`[resolveSetups] BREAK_RETEST_ setup_id=${row.id} failed:`, err.message); }
+      continue;
+    }
     let entry = row.entry_zone_high ?? row.entry_zone_low;
     const statusMatch = row.status; // 'ACTIVE' or 'SHADOW'
 

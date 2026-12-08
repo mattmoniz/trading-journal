@@ -11,6 +11,7 @@ import {
   getBetClass,
   isAmtTellType,
   isBreakRunType,
+  isBreakRetestType,
   isGrindUpType,
   isOdteOrbType,
   isOpenHalfHourType,
@@ -139,6 +140,7 @@ export function isSim1SwitchExempt(setupType) {
     || isAmtTellType(setupType)
     || isVacuumExpType(setupType)
     || isOpenHalfHourType(setupType)   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js); judged by its own pre-registered reads
+    || isBreakRetestType(setupType)   // 2026-12-08: break and run's long retest add-on on Sim1 (breakRunOrders.js / breakRetest.js); judged by row 387's paper log
     || isBreakRunType(setupType)   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js); judged by its own pre-registered reads
     || isGrindUpType(setupType)   // 2026-12-06: the grind-up TRIAL on Sim1 (grindUpShadow.js, register row 336); judged by its own registered forward reads
   );

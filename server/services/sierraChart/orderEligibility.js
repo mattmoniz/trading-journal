@@ -42,7 +42,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isAmtTellSimExempt, isBreakRunType, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
+import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1Profile, isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -93,7 +93,7 @@ export async function isOrderEligible(setupType, setupId) {
     return { eligible: false, reason: `${setupType} is a Sim1-only forward test (openHalfHourOrders.js); refused off a simulated profile` };
   }
   // BREAK_RUN_ (2026-12-05): the same rule for the cash-hours break trade (server/services/breakRunOrders.js).
-  if (isBreakRunType(setupType) && !isAmtTellSimExempt(setupType)) {
+  if ((isBreakRunType(setupType) || isBreakRetestType(setupType)) && !isAmtTellSimExempt(setupType)) {   // BREAK_RETEST_ (2026-12-08): break and run's long retest add-on, same rule
     return { eligible: false, reason: `${setupType} is a Sim1-only forward test (breakRunOrders.js); refused off a simulated profile` };
   }
 

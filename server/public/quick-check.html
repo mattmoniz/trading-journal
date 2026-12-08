@@ -4268,6 +4268,7 @@ const EXIT_METHOD_TEXT = {
   TELL_STOP: 'The tell\'s stop filled.', TELL_TIMEOUT: 'The tell\'s hold ended.', TELL_FADE: 'The tell faded (its read reversed): closed.', TELL_EOD: 'Closed at the end of the session.',
   PRIMARY_UNFILLED: 'The entry order never filled: no trade.', SIBLING_UNFILLED: 'This cluster sibling\'s entry never traded: no trade.', VAC_NO_FILL: 'The entry order never filled: no trade.', TELL_NO_FILL: 'The entry order never filled: no trade.',
   MANUAL_STOP: 'Stopped out by hand.', MANUAL_CLOSE: 'Closed by hand.',
+  RETEST_UNFILLED: 'Price never came back to the broken high within 30 minutes: the retest order was cancelled, no trade.',
 };
 function exitText(s) {
   const m = s.resolution_method;

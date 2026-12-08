@@ -3143,5 +3143,102 @@ await scenario('J157 6 & 7: OVN_PROFIT_LOCK freeze at flattenEtMin-2, pending-st
   });
 });
 
+// ---- BREAK_RETEST_ add-on (2026-12-08, user go: option 1, register row 387; docs/BREAK_RETEST_SIM1_DESIGN_20261208.md) -----------------------
+const retestMod = await imp('server/services/breakRetest.js');
+const RT = { stop: 27474.75, limit: 27499.75, t1: 27599.5, fired: '2026-11-25 09:59:00' };
+async function retestBook(ctx) {   // the market break trade + its retest limit, both ACTIVE on a simulated profile through the REAL order gate
+  ctx.fake.tradeAccount = 'TEST-ACCT'; ctx.fake.lastPrice = 27510;
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'BENCHED', rule: 'W5 C5 U7' }];
+  let mkt, rt;
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    mkt = await seedSwitchSetup({ setupType: 'BREAK_RUN_ON_LONG', stopLevel: 27475.25, entryLevel: 27510, t1Level: 27610, firedAt: RT.fired });
+    rt = await seedSwitchSetup({ setupType: 'BREAK_RETEST_ON_LONG', stopLevel: RT.stop, entryLevel: RT.limit, t1Level: RT.t1, firedAt: RT.fired });
+    await sweepMod.sweepEntries(ctx.fake, {
+      evaluateDailyLossLimitFn: async () => ({ blocked: false }), eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+      entryFeedGateFn: async () => ({ ok: true }), checkEntryGatesFn: async () => ({ blocked: false }),
+      evaluateEntryDriftGuardFn: async () => ({ action: 'SKIP', reason: 'the drift guard must not apply to this type', r: 9, cut: 1 }), now,
+    });
+    await ctx.settle();
+  });
+  const e = (await query(`SELECT order_type, status, side, price1::float AS price1 FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [rt])).rows;
+  assert.equal(e.length, 1, 'the retest placed ONE entry'); assert.equal(e[0].side, 'BUY'); assert.equal(e[0].price1, RT.limit);
+  assert.match(String(e[0].order_type), /LIMIT|^2$/, `the retest rests as a LIMIT (got ${e[0].order_type})`); assert.equal(e[0].status, 'OPEN');
+  assert.equal((await rows(mkt, 'ENTRY'))[0].status, 'FILLED'); assert.equal((await rows(mkt, 'STOP')).length, 1);
+  assert.equal((await rows(rt, 'STOP')).length, 0, 'no stop before the retest fills'); assert.equal(ctx.fake.position, 1);
+  invStacked(ctx.fake, 1);
+  return { mkt, rt };
+}
+const bar = (ts, o, h, l, c) => ({ ts, open: o, high: h, low: l, close: c });
+
+await scenario('BREAK_RETEST_ 1: beside the market break trade the retest rests as a LIMIT one tick through the high; 90 s+ unfilled it is NOT escalated to market (an ordinary limit is); filled -> two positions, two size-1 stops; its target closes only its own position', async (ctx) => {
+  const { mkt, rt } = await retestBook(ctx);
+  const ctl = await seedSetup({ type: 'HARNESS_TEST', stopLevel: 27490, entryLevel: 27505 });                // control: an ordinary resting limit, same age, same price distance
+  await rec.placeEntryOrder(ctx.fake, { setupId: ctl, entryPrice: 27505, side: 'BUY', quantity: 1, ...ACCT }); await ctx.settle();
+  await backdate(rt, 300); await backdate(ctl, 300);
+  const nowEtTs = new Date().toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 19);   // getCurrentPrice refuses a stale bar: the price bar is stamped now
+  await withSyntheticBars([bar(nowEtTs, 27506, 27508, 27504, 27506)], () => sweepMod.escalateUnfilledEntriesToMarket(ctx.fake, { now: new Date('2026-11-25T15:05:00Z') }));
+  await ctx.settle();
+  const cancelled = (id) => ctx.fake.cancels.some((c) => c.clientOrderId === `E${id}`);
+  assert.equal(cancelled(ctl), true, 'control: an ordinary limit 1 pt away IS cancelled for the market chase (the test can fail)');
+  assert.equal(cancelled(rt), false, 'the retest limit is never chased'); assert.equal((await rows(rt, 'ENTRY'))[0].status, 'OPEN');
+  await query(`UPDATE active_setups SET status='EXPIRED' WHERE id=$1`, [ctl]); await ctx.settle();   // the control leaves the book
+  ctx.fake.fillWorking(`E${rt}`, RT.limit); await ctx.settle();
+  assert.equal(ctx.fake.position, 2, 'market trade + retest = 2 long');
+  const st = await rows(rt, 'STOP'); assert.equal(st.length, 1); assert.equal(st[0].price1, RT.stop); assert.equal(st[0].quantity, 1);
+  invStacked(ctx.fake, 2);
+  // the retest's own resolver: fill minute from the broker's fill time, target on a later bar
+  const row = (await query(`SELECT id, setup_type, status, origin_status, suppression_reason, fired_at::text AS fired_at, expires_at::text AS expires_at, trade_date::text AS trade_date, entry_zone_low, stop_level, t1_level FROM active_setups WHERE id=$1`, [rt])).rows[0];
+  const fe = (await query(`SELECT (to_timestamp(latest_transaction_time) AT TIME ZONE 'America/New_York')::text AS t FROM order_placements WHERE setup_id=$1 AND purpose='ENTRY'`, [rt])).rows[0].t;
+  const fm = retestMod.floorMinute(fe), next = retestMod.addMinEt(fm, 1);
+  const n1 = await withSyntheticBars([bar(fm, 27500, 27601, 27499, 27590), bar(next, 27590, 27600, 27585, 27598)], () => retestMod.resolveBreakRetestRow(row, { nowEt: retestMod.addMinEt(fm, 2) }));
+  assert.equal(n1, 1, 'resolved');
+  const r1 = (await query(`SELECT status, resolution, actual_pnl::float AS pnl FROM active_setups WHERE id=$1`, [rt])).rows[0];
+  assert.deepEqual(r1, { status: 'RESOLVED', resolution: 'TARGET_HIT', pnl: (RT.t1 - RT.limit) * 2 - 2 }, 'the fill-minute touch does not count on an intrabar fill; the next bar hits the target');
+  await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 1, 'only the retest position closed'); assert.equal((await rows(rt, 'EXIT'))[0].status, 'FILLED');
+  assert.equal((await rows(mkt, 'STOP')).filter((o) => o.status === 'OPEN').length, 1, 'the market trade keeps its own stop');
+  invStacked(ctx.fake, 1);
+});
+
+await scenario('BREAK_RETEST_ 2: never filled -> at fired_at + 30 min the resolver writes EXPIRED NOT_FILLED (RETEST_UNFILLED), sweepExits cancels the resting limit; no stop, no position, the market trade untouched', async (ctx) => {
+  const { mkt, rt } = await retestBook(ctx);
+  const row = (await query(`SELECT id, setup_type, status, origin_status, suppression_reason, fired_at::text AS fired_at, expires_at::text AS expires_at, trade_date::text AS trade_date, entry_zone_low, stop_level, t1_level FROM active_setups WHERE id=$1`, [rt])).rows[0];
+  const bars = [bar('2026-11-25 09:59:00', 27505, 27520, 27501, 27515), bar('2026-11-25 10:10:00', 27515, 27530, 27510, 27525)];
+  assert.equal(await withSyntheticBars(bars, () => retestMod.resolveBreakRetestRow(row, { nowEt: '2026-11-25 10:28:59' })), 0, 'before the deadline: still waiting');
+  assert.equal(await withSyntheticBars(bars, () => retestMod.resolveBreakRetestRow(row, { nowEt: '2026-11-25 10:29:00' })), 1, 'at the deadline: expired');
+  assert.deepEqual((await query(`SELECT status, resolution, resolution_method, actual_pnl FROM active_setups WHERE id=$1`, [rt])).rows[0], { status: 'EXPIRED', resolution: 'NOT_FILLED', resolution_method: 'RETEST_UNFILLED', actual_pnl: null });
+  await sweepMod.sweepExits(ctx.fake); await ctx.settle(300);
+  assert.ok(ctx.fake.cancels.some((c) => c.clientOrderId === `E${rt}`), 'the resting retest limit was cancelled');
+  assert.equal(ctx.fake.workingOrders().filter((o) => o.clientOrderId === `E${rt}`).length, 0, 'nothing of the retest rests at the broker');
+  assert.equal((await rows(rt, 'STOP')).length, 0); assert.equal((await rows(rt, 'EXIT')).length, 0, 'no exit order for a trade that never existed');
+  assert.equal(ctx.fake.position, 1); assert.equal((await rows(mkt, 'STOP')).filter((o) => o.status === 'OPEN').length, 1);
+  invStacked(ctx.fake, 1);
+});
+
+await scenario('BREAK_RETEST_ 3: the market break trade stops out first, then the retest fills -> one long with its own stop; the retest then stops out -> flat, no stop left', async (ctx) => {
+  const { mkt, rt } = await retestBook(ctx);
+  const mStop = (await rows(mkt, 'STOP'))[0];
+  ctx.fake.fillWorking(mStop.client_order_id, 27475.25); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 0, 'the market trade stopped out');
+  ctx.fake.fillWorking(`E${rt}`, RT.limit); await ctx.settle();
+  assert.equal(ctx.fake.position, 1); const st = await rows(rt, 'STOP'); assert.equal(st.length, 1); assert.equal(st[0].price1, RT.stop);
+  inv(ctx.fake);
+  ctx.fake.fillWorking(st[0].client_order_id, RT.stop); await ctx.settle(300);
+  assert.equal(ctx.fake.position, 0); assert.equal(ctx.fake.workingStops().length, 0);
+  inv(ctx.fake);
+});
+
+await scenario('BREAK_RETEST_ 4 (J252): through the REAL resolver entry point resolveSetupsByPrice: an ACTIVE retest with no fill expires RETEST_UNFILLED after its 30 min; its SHADOW twin (GUARD_ reason) gets the simulated limit fill on the dip and resolves TARGET_HIT on a later bar, never on a pre-fill bar', async () => {
+  const live = await seedSwitchSetup({ setupType: 'BREAK_RETEST_ON_LONG', stopLevel: RT.stop, entryLevel: RT.limit, t1Level: RT.t1, firedAt: RT.fired });
+  const twin = await seedSwitchSetup({ setupType: 'BREAK_RETEST_IB_LONG', originStatus: 'SHADOW', status: 'ACTIVE', suppressionReason: 'GUARD_SKIPPED_PRIOR_CLOSE', stopLevel: RT.stop, entryLevel: RT.limit, t1Level: RT.t1, firedAt: RT.fired });
+  const bars = [bar('2026-11-25 09:59:00', 27505, 27600, 27501, 27590),   // touches the target BEFORE any fill: must not count
+    bar('2026-11-25 10:05:00', 27560, 27565, 27498, 27510),               // dips through the limit: the simulated fill, at the limit
+    bar('2026-11-25 10:20:00', 27520, 27605, 27515, 27600)];              // target
+  await withSyntheticBars(bars, () => resolveSetupsByPrice(null));
+  const got = async (id) => (await query(`SELECT status, resolution, resolution_method, actual_pnl::float AS pnl FROM active_setups WHERE id=$1`, [id])).rows[0];
+  assert.deepEqual(await got(live), { status: 'EXPIRED', resolution: 'NOT_FILLED', resolution_method: 'RETEST_UNFILLED', pnl: null });
+  assert.deepEqual(await got(twin), { status: 'RESOLVED', resolution: 'TARGET_HIT', resolution_method: 'PRICE_CLEAN', pnl: (RT.t1 - RT.limit) * 2 - 2 });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

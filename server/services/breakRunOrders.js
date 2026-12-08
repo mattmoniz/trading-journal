@@ -48,12 +48,18 @@ import { etClock, isSimProfile } from './openHalfHourOrders.js';
 // entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
 export const BREAK_RUN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
   cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true,
-  orderOnBreakBar: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
+  orderOnBreakBar: true, retestAddOn: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
 export const T1_LABEL = 'WITH THE BREAK: target = range distance, stop 1/4, out 16:00 (breakRunOrders.js)';
+// retestAddOn (2026-12-08, user: option 1, the ADD-ON; docs/BREAK_RETEST_SIM1_DESIGN_20261208.md): on every LONG break, beside the market entry, a BREAK_RETEST_<ON|IB>_LONG row:
+// a LIMIT buy one tick through the broken high, resting 30 minutes from the entry bar's start (breakRetest.js resolves it), its own stop / target from the limit price.
+// It takes break and run's decision unchanged (ordered when the market trade is ordered, the same SHADOW reason when it is skipped). false + a restart: no retest rows.
+export const RETEST_T1_LABEL = 'RETEST ADD-ON: limit 1 tick through the high, 30 min; target = range, stop 1/4, out 16:00';   // t1_label is VARCHAR(100) (cv-071)
+export const retestTypeOf = (kind) => `BREAK_RETEST_${kind}_LONG`;
 export const TICK = 0.25;
 export const RANGE_KINDS = ['ON', 'IB'];
 export const setupTypeOf = (kind, dir) => `${BREAK_RUN_PREFIX}${kind}_${Number(dir) === 1 ? 'LONG' : 'SHORT'}`;
 const TYPE_LIKE = 'BREAK\\_RUN\\_%';
+const FAMILY_LIKE = 'BREAK\\_R%';   // 2026-12-08: BREAK_RUN_ + BREAK_RETEST_ (the add-on) for the reconcile checks
 
 const tsSec = (ts) => Date.UTC(+ts.slice(0, 4), +ts.slice(5, 7) - 1, +ts.slice(8, 10), +ts.slice(11, 13), +ts.slice(14, 16), +(ts.slice(17, 19) || 0)) / 1000;
 const minOf = (ts) => +ts.slice(11, 13) * 60 + +ts.slice(14, 16);
@@ -141,6 +147,18 @@ export function buildInsert(e, fireTags = null) {
     ON CONFLICT DO NOTHING RETURNING id`;
   const params = [e.trade_date, setupType, e.fired_at, e.expires_at, entry, stop, t1, T1_LABEL, ...fireTagValues(fireTags || {}), getBetClass(setupType)];
   return { sql, params, setupType, entry, stop, t1 };
+}
+
+/** Pure: the retest add-on's active_setups INSERT for a LONG break event (null for a short or a bad geometry). Same shape as buildInsert (guardShadowSql works on it). */
+export function buildRetestInsert(e, fireTags = null, cfg = BREAK_RUN_ORDERS) {
+  if (Number(e.dir) !== 1 || !RANGE_KINDS.includes(e.range_kind) || e.range_high == null || e.range_low == null) return null;
+  const H = Number(e.range_high), L = Number(e.range_low), limit = H - TICK, g = geometry(limit, 1, H, L, cfg);
+  if (!g || !(g.stop < limit && g.target > limit)) return null;
+  const setupType = retestTypeOf(e.range_kind);
+  const ins = buildInsert({ ...e, px_ref: limit, stop_px: g.stop, target_px: g.target }, fireTags);
+  if (!ins) return null;
+  const params = ins.params.slice(); params[1] = setupType; params[7] = RETEST_T1_LABEL; params[params.length - 1] = getBetClass(setupType);
+  return { sql: ins.sql, params, setupType, entry: limit, stop: g.stop, t1: g.target };
 }
 
 /** Pure: the event's reference price must agree with the app's own latest bar close within maxPriceGapFrac of the stop distance; null close = cannot verify = mismatch. */
@@ -257,7 +275,7 @@ export async function considerEntries(deps = {}) {
   const { q = query, lastCloseFn = lastBarClose, busyFn = isBusyAcrossFamilies, earlyCloseFn = () => isEarlyCloseEntryBlocked().blocked, armedFn = () => killSwitch.isArmed(), simFn = isSimProfile,
     offFn = () => !!state.selfPaused || !cfg.enabled, rosterFn = isSim1RosterLogOnly, fireTagsFn = computeFireTags, sweepFn = requestImmediateSweep, timelineFn = dropToTimeline, priorRefFn = priorCloseRefFor } = deps;
   const rows = (await q(`SELECT id, root, trade_date::text AS trade_date, range_kind, fired_at::text AS fired_at, expires_at::text AS expires_at, state, action, dir, px_from, px_ref::float AS px_ref, stop_px::float AS stop_px,
-      target_px::float AS target_px, range_high::float AS range_high, contract, (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec, (trade_date < CURRENT_DATE - 1) AS is_old
+      target_px::float AS target_px, range_high::float AS range_high, range_low::float AS range_low, contract, (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec, (trade_date < CURRENT_DATE - 1) AS is_old
     FROM break_run_events WHERE root = $1 AND setup_id IS NULL AND link_status IS NULL ORDER BY detected_at, id`, [cfg.root])).rows;
   const idOf = async (e, setupType) => (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, setupType])).rows[0]?.id ?? null;
   for (const e of rows) {
@@ -282,6 +300,7 @@ export async function considerEntries(deps = {}) {
       let sid = null;
       if (shadowSql) { const sIns = await q(shadowSql, ins.params); sid = sIns.rows[0]?.id ?? await idOf(e, ins.setupType); }
       await mark(decision.state, sid); state.skipped++;
+      await addRetest(e, decision, fireTags, { q, sweepFn });   // 2026-12-08: the retest add-on's SHADOW twin, same reason (LONG breaks only)
       console.log(`[breakRunOrders] ${ins.setupType} ${decision.state} -> ${sid ? `SHADOW row setup_id=${sid}` : 'no row'} (event #${e.id}, age ${Math.round(e.age_sec)} s)`);
       continue;
     }
@@ -290,9 +309,27 @@ export async function considerEntries(deps = {}) {
     if (!id) { await mark('SKIPPED_DUP'); continue; }
     await mark('LINKED', id); state.linked++;
     if (cfg.immediateSweep) sweepFn(id);
+    await addRetest(e, decision, fireTags, { q, sweepFn });   // 2026-12-08: the retest add-on AFTER the market entry (LONG breaks only)
     console.log(`[breakRunOrders] ${ins.setupType} setup_id=${id} entry ~${ins.entry} stop ${ins.stop} target ${ins.t1} out ${e.expires_at} (event #${e.id}, age ${Math.round(e.age_sec)} s)`);
     try { await timelineFn({ id, trade_date: e.trade_date, setup_type: ins.setupType, fired_at: e.fired_at, entry_zone_low: ins.entry, stop_level: ins.stop, t1_level: ins.t1, t1_label: T1_LABEL, resolution: null, historical_win_rate: null }); } catch { /* timeline is display only */ }
   }
+}
+
+/** The retest add-on row for one event (LONG only, cfg.retestAddOn): ACTIVE + an immediate sweep when break and run's own decision is INSERT, its SHADOW twin with the
+ * same GUARD_ reason when it is SKIP. Idempotent (ON CONFLICT DO NOTHING + a lookup), so a restart between the two inserts never duplicates it. deps as considerEntries. */
+export async function addRetest(e, decision, fireTags, deps = {}) {
+  const cfg = BREAK_RUN_ORDERS, { q = query, sweepFn = requestImmediateSweep } = deps;
+  if (!cfg.retestAddOn || Number(e.dir) !== 1) return null;
+  const ins = buildRetestInsert(e, fireTags, cfg);
+  if (!ins) { console.warn(`[breakRunOrders] retest add-on: no geometry for event #${e.id}`); return null; }
+  const have = (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, ins.setupType])).rows[0]?.id;
+  if (have) return have;
+  const sql = decision.action === 'INSERT' ? ins.sql : guardShadowSql(ins.sql, decision.state);
+  if (!sql) return null;
+  const r = await q(sql, ins.params), id = r.rows[0]?.id ?? (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, ins.setupType])).rows[0]?.id ?? null;
+  console.log(`[breakRunOrders] ${ins.setupType} ${decision.action === 'INSERT' ? 'ACTIVE' : `SHADOW (${decision.state})`} setup_id=${id} limit ${ins.entry} stop ${ins.stop} target ${ins.t1}, rests 30 min (event #${e.id})`);
+  if (id && decision.action === 'INSERT' && cfg.immediateSweep) sweepFn(id);
+  return id;
 }
 
 let tick = 0;
@@ -300,9 +337,9 @@ async function reconcile() {
   const sec = etClock().sec, near = sec >= 9 * 3600 + 25 * 60 && sec <= 16 * 3600 + 10 * 60;   // the trade lives 09:31-16:00: check every poll then, every 15th poll (30 s) otherwise
   if (!near && (tick++ % 15) !== 0) return;
   state.problem = null;
-  await svc.checkGenericResolution(TYPE_LIKE, 'BRK_GENERIC_RESOLUTION', { activeOriginOnly: true });
-  await svc.checkUnflattened(TYPE_LIKE, 'BRK_UNFLATTENED');
-  await svc.checkDoubleEntry(TYPE_LIKE, 'BRK_DOUBLE_ENTRY', { allowSameDirection: true });   // the overnight-range and first-hour trades may be open together in one direction (the tested book)
+  await svc.checkGenericResolution(FAMILY_LIKE, 'BRK_GENERIC_RESOLUTION', { activeOriginOnly: true });
+  await svc.checkUnflattened(FAMILY_LIKE, 'BRK_UNFLATTENED');
+  await svc.checkDoubleEntry(FAMILY_LIKE, 'BRK_DOUBLE_ENTRY', { allowSameDirection: true });   // the overnight-range and first-hour trades may be open together in one direction (the tested book)
   if (state.selfPaused && !state.problem) state.problem = `self-paused: ${state.selfPaused}`;
 }
 async function syncExits() { /* exits are the broker stop, and the resolver's target / 16:00 timeout (resolveSetups.js) flattened by sweepExits(): nothing to write here */ }
