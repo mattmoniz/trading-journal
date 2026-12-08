@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-442 documents · 1018 looks since 2026-10-25 · 1967 claims since 2026-10-25
+443 documents · 1022 looks since 2026-10-25 · 1970 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2338,6 +2338,11 @@ Break and run: breakeven / trailing stop on Sim1, SHIPPED OFF (design for critiq
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
+## FENCE_DAY_PREREG_20261208
+Fence day or base-hit day: can the morning tell? (register row 399, family `fence_day_20261208`). FROZEN 2026-12-08 15:14 ET before any outc
+- Looks (1): #1083 fence_day_20261208 (EXPLORE, 6 tests, 2026-12-08)
+- Claims: none recorded against this doc
+
 ## GOLD_CRUDE_STAGE_E_PREREG_20261208
 Gold and crude oil, stage E: the ONE confirm look on 2019-01-01..2025-05-16 (frozen 2026-12-08 before any confirm bar is read)
 - Looks (3): #1068 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1069 gold_crude_study_20261208 (SEALED, 2 tests, 2026-12-08); #1071 gold_crude_study_20261208 (FORWARD, 0 tests, 2026-12-08)
@@ -2542,3 +2547,6 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1038 2026-12-07 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #1048 2026-12-04 `research_lab_market_explore` (EXPLORE, 48 tests) prereg: none; script: scripts/lab/rollup_trials.mjs; claim: lab:2026-12-04:market_explore:EXPLORE
 - #1049 2026-12-04 `research_lab_setups_recent` (EXPLORE, 30 tests) prereg: none; script: scripts/lab/rollup_trials.mjs; claim: lab:2026-12-04:setups_recent:RECENT
+- #1080 2026-12-08 `break_run_model_20261208` (EXPLORE, 0 tests) prereg: describe only, no test; script: scratchpad one-off on scratch/edge_plan/break_run_reach/trades.parquet; claim: none
+- #1081 2026-12-08 `move_anatomy_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/move_anatomy_shape.py; claim: move anatomy shape 20261208
+- #1082 2026-12-08 `target_grid_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/target_grid_nq_setups.py; claim: target grid nq setups 20261208
