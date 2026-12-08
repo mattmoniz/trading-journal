@@ -38,3 +38,8 @@ Design 1: up triggers alone vs down triggers alone; the 15:50-15:59 window on fo
 - Primary: the rule's dollars a trade on the window, one-sided (> 0) day-blocked bootstrap, 0.05. Also: correlation X vs the next-3-session last-10-minute return (prediction negative), and the history's +25.2 inside or outside the 90 % interval.
 - Odds before looking: about 150 trades; if the true value is the history's +25, about 1 in 3 that it clears the bar; if it is a third to a half of history (this program's own record), less.
 - Outcomes: clears -> forward paper log, Sim1 trial on the user's go. Positive but not clear -> forward paper log decides. Zero or negative -> park the rule (the history result stays a lead from older years only).
+
+## Other markets (added 2026-12-08 evening, before reading; the user: "would these strategies have worked better on other instruments")
+- The SAME frozen rule (side from ES closes, 15:50-15:59, rolling fifths, 3 dollars) on ES (MES, 5 dollars a point) and RTY (M2K, 5 dollars a point), 2016-10..2025-05-16 only (RTY from 2017-06), nothing later. No tuning.
+- Two tests (ES, RTY), Holm at 0.05, one-sided > 0 day-blocked bootstrap of dollars a trade; halves reported. Also max drawdown. Dollars at each market's ADR20 of the last 20 sessions through 2026-12-07 (RTY 12-02, its feed is off).
+- Sensitivity: about 800 trades each, the same as NQ (NQ's interval was about +-13 dollars around +25 at NQ's size).
