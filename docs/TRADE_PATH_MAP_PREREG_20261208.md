@@ -37,3 +37,14 @@ Look logged by the script before it reads any outcome: `kind='EXPLORE'`, `tests=
 - The shapes look alike across every tag: report that plainly; the target-sizing question (target from the volatility forecast) is still worth a frozen test on its own.
 - Reproduction fails: fix it before reading anything.
 Failure autopsy goes in the register row.
+
+## Amendment A (2026-12-08, from the J254 Hydrogen High critique; written BEFORE any map output was read)
+The user asked Hydrogen to look for missed factors ("where other futures and indices are", "0 DTE volatility"). Added as a second build (J255) on top of J253's `map.parquet`, same look 1066, same population, describe-only:
+- Other markets at the break bar: ES (calib, all trades) and RTY (from 2017-06-08) beyond their own same-day ON / IB edge in the trade's direction (yes / no); NQ minus ES session return in ADR units. ZN and 6E 30-minute and session returns. YM and the dollar index: no data.
+- Break-bar quality: break bar range / ADR, where it closed in its bar, earlier touches of the same edge that day, the 30 minutes before the break (compression).
+- Structure: distance to the prior RTH session's high / low / value area / POC (`computeProfile`-equivalent spread volume, hr-021) in ADR; the overnight gap; RTH VWAP stretch at the break bar.
+- Volatility: VX front minus second month and its 30-minute change at the break bar; prior-day GEX (SqueezeMetrics), VXN/VIX. VIX1D/VIX (0DTE) only from 2022-05-13 (about 35 % of trades): reported on that subset only, never split on the whole book.
+- Calendar: monthly options expiry, quarterly expiry, month / quarter end, NQ roll week.
+- Plan fixes: every summary split by cell (ON / IB); minutes left to 16:00 recorded, checkpoint MFE only where that much time was left; R-scale milestones (0.5 / 1 / 1.5 / 2 / 3 R) and MAE-before-MFE; `rvol30` as a same-clock-minute ratio with the window not crossing 09:30.
+- Waits: the 2-hour forecast (needs re-running the frozen model at break bars), gold / crude (need a roll build), options data (none).
+Every intraday tag uses bars stamped at or before the break bar (`E.ns`); every daily tag the latest date strictly before the trade date.
