@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-437 documents · 1001 looks since 2026-10-25 · 1952 claims since 2026-10-25
+437 documents · 1003 looks since 2026-10-25 · 1952 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2325,7 +2325,7 @@ Row 387: a paper WATCH log of the long-only retest trade, next to break and run
 
 ## GOLD_CRUDE_STUDY_SCOPE_20261208
 Gold and crude oil: a second market for the prop goal (scope and plan)
-- Looks (4): #1059 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1060 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1061 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1062 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08)
+- Looks (6): #1059 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1060 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1061 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1062 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1063 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1064 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
 ## LONG_BREAKS_PRIOR_CLOSE_VAULT_PREREG_20261208
