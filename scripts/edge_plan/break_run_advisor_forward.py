@@ -160,6 +160,27 @@ def _bar_fresh_mask(B, e_ns, e_td, max_lag_ns=MAX_BAR_LAG_NS):
     return fresh, max_td
 
 
+def event_calendar():
+    """CPI / NFP / FOMC_DECISION dates from the DB table event_calendar (read-only), with the covered span; empty on any failure (the inputs then log MISSING)."""
+    out = {'CPI': set(), 'NFP': set(), 'FOMC_DECISION': set(), 'lo': None, 'hi': None}
+    try:
+        import psycopg2
+        env = {}
+        for line in open(os.path.join(BRF.ROOT, '.env')):
+            if '=' in line and not line.lstrip().startswith('#'):
+                k, v = line.strip().split('=', 1); env[k] = v.strip().strip('"').strip("'")
+        conn = psycopg2.connect(host=env.get('DB_HOST', 'localhost'), port=env.get('DB_PORT', 5432), user=env['DB_USER'], password=env['DB_PASSWORD'], dbname=env['DB_NAME'])
+        C = pd.read_sql("SELECT event_date, event_type FROM event_calendar WHERE event_type IN ('CPI','NFP','FOMC_DECISION')", conn); conn.close()
+        C['event_date'] = pd.to_datetime(C.event_date)
+        for t in ('CPI', 'NFP', 'FOMC_DECISION'):
+            out[t] = set(C.loc[C.event_type == t, 'event_date'].dt.strftime('%Y-%m-%d'))
+        if len(C):
+            out['lo'] = pd.Timestamp(C.event_date.min().year, 1, 1); out['hi'] = pd.Timestamp(C.event_date.max().year, 12, 31)
+    except Exception as e:   # never hidden: printed, and the inputs log MISSING
+        print('NOTE: event_calendar not read (%s)' % type(e).__name__)
+    return out
+
+
 def entry_inputs(B, Z, i0, i1, hist_from=BRF.HIST_FROM, last_day=None, B_es=None, B_rty=None):
     """Build all 43 entry inputs using the history map's own functions; missing/stale inputs are omitted and explained in missing_why."""
     ns = B.ns.to_numpy(np.int64)
@@ -258,6 +279,7 @@ def entry_inputs(B, Z, i0, i1, hist_from=BRF.HIST_FROM, last_day=None, B_es=None
     fomc_df = pd.read_csv(FOMC_CSV, parse_dates=['event_date'])
     fomc_max = fomc_df['event_date'].max()
     fomc_dates = set(fomc_df['event_date'].dt.strftime('%Y-%m-%d'))
+    cal = event_calendar()   # 2026 on: the live event_calendar table (CPI / NFP / FOMC_DECISION), same flag = 'the trade date is a release date'
 
     out, why_list = [], []
     for n in range(len(Z)):
@@ -378,12 +400,17 @@ def entry_inputs(B, Z, i0, i1, hist_from=BRF.HIST_FROM, last_day=None, B_es=None
         if d <= rel_max:
             x['cpi'] = float(d_str in cpi_dates)
             x['nfp'] = float(d_str in nfp_dates)
+        elif cal['lo'] is not None and cal['lo'] <= d <= cal['hi']:
+            x['cpi'] = float(d_str in cal['CPI'])
+            x['nfp'] = float(d_str in cal['NFP'])
         else:
             why['cpi'] = 'no 2026 source' if d.year >= 2026 else f'release CSV stale (max {rel_max.date()})'
             why['nfp'] = 'no 2026 source' if d.year >= 2026 else f'release CSV stale (max {rel_max.date()})'
 
         if d <= fomc_max:
             x['fomc'] = float(d_str in fomc_dates)
+        elif cal['lo'] is not None and cal['lo'] <= d <= cal['hi']:
+            x['fomc'] = float(d_str in cal['FOMC_DECISION'])
         else:
             why['fomc'] = 'no 2026 source' if d.year >= 2026 else f'FOMC CSV stale (max {fomc_max.date()})'
 
