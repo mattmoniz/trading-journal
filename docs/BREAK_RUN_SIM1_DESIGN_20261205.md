@@ -206,3 +206,13 @@ exactly one working stop; a skipped break must still write its SHADOW row (cv-12
 blind for P&L until its one read, section 8). If the fill gap's median is over a quarter of the stop distance at 20 fills:
 measure the feed's arrival on those days and shorten the grace. If orders still do not go out on a fresh break: the state
 written on the event row says which guard refused; fix that guard's input, not the guard.
+
+## 12. The prior-close filter on LONGS (built 2026-12-08; user: "Ok go"; register row 391)
+
+- **Rule:** a LONG break is not ordered when its broken high sits at most 0.16829 x ADR20 above the prior trade date's last close (`BREAK_RUN_ORDERS.longPriorCloseFilter`, `longMinAbovePriorClose`). Shorts unchanged. Evidence: row 390 (2016-2025: -6.48 vs +53.87 a trade) and row 391's one 2010-2016 look (look 1058, CONFIRMED: -24.05 vs +66.49, p 0.0005, both halves, both ranges, ES). Not checked on the months after 2025-05-16 (spent).
+- **Reading:** ADR20 = the mean full-session high-low of the 20 trade dates before (18:00-16:59 ET; the contract with the most bars each day), the research `quiet_wakeup.adr20`; prior close = that trade date's last bar. `priorDays()` reads `price_bars_primary` with both time bounds once a day (about 1.5 s, cached per trade date). Fail-closed: fewer than 20 dates, the prior day on another contract (a roll), or a failed read = `SKIPPED_NO_PRIOR_CLOSE`.
+- **Where:** `decideEntry`, after the busy check and before the roster check; every skip writes its SHADOW twin (`GUARD_SKIPPED_PRIOR_CLOSE` / `GUARD_SKIPPED_NO_PRIOR_CLOSE`) and a log line with the reading.
+- **Parity:** on the 61 long breaks of 2026-09-01..12-07 the live reading equals the research reading (largest difference 0.002 ADR20, no break on the other side of the cut-off). Tests: `scripts/test_break_run_orders.mjs` 8/8 (new: every branch of the filter, the switch, the roll and fewer-than-20 cases, a failed read, the whole loop on the real schema rolled back); order-path harness 96 passed, 0 failed (the order path itself is unchanged).
+- **The judged record is unchanged:** the paper log (row 328) is rebuilt from bars and keeps every break; its read on 2027-01-18 judges the trade as registered. The filter's own forward record = the SHADOW rows plus row 389's `place` tag.
+- **Interactions:** a skipped long holds no position, so an opposite-direction entry (the strong open short at 09:59, a first-hour short break) is no longer blocked by it; this moves Sim1 closer to the tested book (the two ranges were tested independently). Not on the B0 replay: the main model is on paper and break and run is a roster trade outside it.
+- **Off:** `longPriorCloseFilter: false` + a flat restart.

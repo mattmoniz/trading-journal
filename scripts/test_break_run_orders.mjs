@@ -2,7 +2,7 @@
 // Safety net for BREAK_RUN_ON_ / BREAK_RUN_IB_ LONG / SHORT Sim1 orders (server/services/breakRunOrders.js; docs/BREAK_RUN_SIM1_DESIGN_20261205.md, register rows 325 / 328).
 // Writes NOTHING that persists: every INSERT runs against the real schema inside a transaction that is always rolled back (cv-076); no alarm path is exercised.
 import assert from 'node:assert/strict';
-import { BREAK_RUN_ORDERS, T1_LABEL, TICK, setupTypeOf, addMin, grid, firstCross, geometry, detectBreaks, buildEventInsert, buildInsert, priceMismatch, decideEntry, shouldScan, detectStep,
+import { BREAK_RUN_ORDERS, T1_LABEL, TICK, setupTypeOf, addMin, grid, firstCross, geometry, detectBreaks, buildEventInsert, buildInsert, priceMismatch, decideEntry, shouldScan, detectStep, priorClosePlace, priorCloseRef, priorDays,
   considerEntries, isShortSession } from '../server/services/breakRunOrders.js';
 import { guardShadowSql } from '../server/services/strategyOrderCore.js';
 import { getClient } from '../server/db.js';
@@ -83,7 +83,7 @@ await t('shouldScan: weekdays, each range from its own watch start (ON 09:30, IB
   assert.equal(shouldScan({ clock: c(700 * 60), recorded: new Set(['ON']) }), true); assert.equal(shouldScan({ clock: c(630 * 60 - 1), recorded: new Set(['ON']) }), false, 'no bar query between the overnight reading and 10:30'); assert.equal(shouldScan({ clock: c(630 * 60), recorded: new Set(['ON']) }), true); assert.equal(shouldScan({ clock: c(700 * 60), recorded: new Set(['ON', 'IB']) }), false);
 });
 const ev0 = { id: 1, root: 'NQ', trade_date: D, range_kind: 'ON', fired_at: `${D} 09:32:00`, expires_at: `${D} 16:00:00`, state: 'OK', action: 'LONG', dir: 1, px_ref: 27599, stop_px: 27574.25, target_px: 27698, px_from: 'NEXT_OPEN', late_sec: 3, age_sec: 5 };
-const ok = { off: false, sim: true, armed: true, busy: false, lastClose: 27601, earlyClose: false, rosterLogOnly: false };
+const ok = { off: false, sim: true, armed: true, busy: false, lastClose: 27601, earlyClose: false, rosterLogOnly: false, place: 0.5 };
 await t('decideEntry and priceMismatch: every branch; every state fits link_status varchar(24); the roster check is last', () => {
   assert.equal(priceMismatch(ev0, 27601), false); assert.equal(priceMismatch(ev0, 27599 + 12.5), true, 'more than half the stop distance away'); assert.equal(priceMismatch(ev0, null), true);
   const d = (e, c) => decideEntry({ ...ev0, ...e }, { ...ok, ...c });
@@ -99,6 +99,23 @@ await t('decideEntry and priceMismatch: every branch; every state fits link_stat
     [{}, { rosterLogOnly: true }, ['SKIP', SIM1_TRADE_ROSTER.reason]], [{}, { rosterLogOnly: true, busy: true }, ['SKIP', 'SKIPPED_BUSY']]]) {
     const r = d(e, c); assert.deepEqual([r.action, r.state], want); assert.ok(r.state.length <= 24);
   }
+});
+await t('row 391 prior-close filter: longs at or under the frozen cut-off, or with no reading, are not ordered; shorts untouched; the switch turns it off', async () => {
+  const d = (e, c, cfg) => decideEntry({ ...ev0, ...e }, { ...ok, ...c }, cfg), cut = BREAK_RUN_ORDERS.longMinAbovePriorClose;
+  assert.equal(cut, 0.16829074858764467, 'the tested cut-off (power.json q1), unchanged');
+  for (const [c, want] of [[{ place: 0.10 }, 'SKIPPED_PRIOR_CLOSE'], [{ place: cut }, 'SKIPPED_PRIOR_CLOSE'], [{ place: -0.3 }, 'SKIPPED_PRIOR_CLOSE'], [{ place: null }, 'SKIPPED_NO_PRIOR_CLOSE'], [{ place: NaN }, 'SKIPPED_NO_PRIOR_CLOSE'],
+    [{ place: 0.10, busy: true }, 'SKIPPED_BUSY'], [{ place: 0.10, rosterLogOnly: true }, 'SKIPPED_PRIOR_CLOSE']]) { const r = d({}, c); assert.deepEqual(r, { action: 'SKIP', state: want }, JSON.stringify(c)); assert.ok(`GUARD_${want}`.length <= 40 && want.length <= 24); }
+  assert.deepEqual(d({}, { place: cut + 1e-6 }), { action: 'INSERT' }, 'just above the cut-off: ordered');
+  assert.deepEqual(d({ action: 'SHORT', dir: -1, stop_px: 27623.75, target_px: 27500 }, { place: null }), { action: 'INSERT' }, 'a short is never filtered');
+  assert.deepEqual(d({}, { place: 0.10 }, { ...BREAK_RUN_ORDERS, longPriorCloseFilter: false }), { action: 'INSERT' }, 'the switch off: as before');
+  assert.equal(priorClosePlace({ range_high: 27600, contract: 'NQZ6' }, { adr: 400, prevClose: 27500, contract: 'NQZ6' }), 0.25);
+  assert.equal(priorClosePlace({ range_high: 27600, contract: 'NQH7' }, { adr: 400, prevClose: 27500, contract: 'NQZ6' }), null, 'a roll between the two days: no reading');
+  assert.equal(priorClosePlace({ range_high: 27600 }, null), null); assert.equal(priorClosePlace({ range_high: null }, { adr: 400, prevClose: 1 }), null);
+  const days = Array.from({ length: 21 }, (_, i) => ({ td: `d${i}`, h: 100 + i, l: 100 - i, c: 50 + i, contract: 'NQZ6' }));
+  const ref = priorCloseRef(days); assert.deepEqual([ref.prevClose, ref.prevDate, ref.contract], [50, 'd0', 'NQZ6']); assert.equal(ref.adr, days.slice(0, 20).reduce((a, x) => a + (x.h - x.l), 0) / 20, 'ADR20 = the 20 dates before today only');
+  assert.equal(priorCloseRef(days.slice(0, 19)), null, 'fewer than 20 dates: no reading');
+  const real = await priorDays(new Date().toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 10));                     // read-only on the real bars
+  assert.ok(real.length >= 20, 'the real bars give 20 prior trade dates'); assert.ok(real.every((r, i) => i === 0 || r.td < real[i - 1].td), 'newest first'); assert.ok(real.every((r) => ![0, 6].includes(new Date(`${r.td}T12:00:00Z`).getUTCDay())), 'no weekend trade date');
 });
 await t('isOrderEligible: refused outright off a simulated profile; on one, never refused by the roster or the Sim1 switch (only the kill switch may refuse)', async () => {
   const was = process.env.DTC_AUTO_REARM_SAFE;
@@ -125,7 +142,7 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
     const again = buildEventInsert('ON', { state: 'NO_BREAK' }, { root: 'ZZ', tradeDate: D }); assert.equal((await q(again.sql, again.params)).rows.length, 0, 'one row per session and range');
     await q(`DELETE FROM break_run_events WHERE root = 'ZZ' AND trade_date = $1`, [D]);
     const deps = (over = {}) => ({ q, lastCloseFn: async () => 27601, busyFn: async () => false, earlyCloseFn: () => false, armedFn: () => true, simFn: () => true, offFn: () => false, rosterFn: () => false,
-      fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {}, ...over });
+      fireTagsFn: async () => ({}), sweepFn: () => { sweeps++; }, timelineFn: async () => {}, priorRefFn: async () => ({ adr: 100, prevClose: 27500, contract: null }), ...over });
     const ev = (o = {}) => q(`INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, detected_at)
         VALUES ('ZZ', ${o.day ?? 'CURRENT_DATE'}, $1, $2, $3, $4, 'H', NOW()::timestamp - make_interval(secs => $5 + 60), NOW()::timestamp - make_interval(secs => $5), NOW()::timestamp + interval '2 hours', 27600, 27500, $6, $9, 99, $7, $8,
           NOW()::timestamp - make_interval(secs => $5) + interval '3 seconds') RETURNING id`,
@@ -148,7 +165,9 @@ await t('the WHOLE loop on the real schema (rolled back): detection writes one e
     for (const [o, d, want, twin] of [[{ state: 'NO_BREAK', action: 'NONE' }, {}, 'NO_BREAK', false], [{ state: 'TWO_AT_ONCE', action: 'NONE' }, {}, 'TWO_AT_ONCE', false], [{ age: 60 }, {}, 'SKIPPED_LATE', true], [{ pxFrom: 'OTHER' }, {}, 'SKIPPED_NO_NEXT_BAR', true], [{ pxFrom: 'BREAK_CLOSE', age: 60 }, {}, 'SKIPPED_LATE', true],
       [{ dir: -1, action: 'SHORT' }, { busyFn: async () => true }, 'SKIPPED_BUSY', true], [{}, { armedFn: () => false }, 'SKIPPED_DISARMED', true], [{}, { simFn: () => false }, 'SKIPPED_NOT_SIM', true],
       [{}, { offFn: () => true }, 'SKIPPED_DISABLED', true], [{}, { lastCloseFn: async () => null }, 'SKIPPED_PRICE_CHECK', true], [{}, { earlyCloseFn: () => true }, 'SKIPPED_EARLY_CLOSE', true],
-      [{}, { rosterFn: () => true }, SIM1_TRADE_ROSTER.reason, true], [{ day: 'CURRENT_DATE - 3' }, {}, 'SKIPPED_LATE', false]]) {
+      [{}, { rosterFn: () => true }, SIM1_TRADE_ROSTER.reason, true], [{ day: 'CURRENT_DATE - 3' }, {}, 'SKIPPED_LATE', false],
+      [{}, { priorRefFn: async () => ({ adr: 100, prevClose: 27590, contract: null }) }, 'SKIPPED_PRIOR_CLOSE', true], [{}, { priorRefFn: async () => null }, 'SKIPPED_NO_PRIOR_CLOSE', true],
+      [{}, { priorRefFn: async () => { throw new Error('db down'); } }, 'SKIPPED_NO_PRIOR_CLOSE', true]]) {
       await wipe(); const before = sweeps; id = (await ev(o)).rows[0].id; await considerEntries(deps(d)); r = await evRow(id);
       assert.equal(r.link_status, want, JSON.stringify(o)); assert.equal(sweeps, before, `${want}: no sweep may be requested`);
       if (twin) { const s = await setup(r.setup_id); assert.deepEqual([s.status, s.origin_status, s.suppression_reason], ['ACTIVE', 'SHADOW', want.startsWith('GUARD_') ? want : `GUARD_${want}`], want); }

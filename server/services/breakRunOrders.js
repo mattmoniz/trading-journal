@@ -27,6 +27,11 @@
 // Safety: fresh breaks only (maxAgeSec from the entry bar's start); the price must agree with the app's own latest bar; the kill switch must be armed; simulated
 // profile only (isOrderEligible refuses it too); every skip leaves a SHADOW row (GUARD_ reason; cv-125 / cv-127) so the fire stays on record. The service pauses
 // ITSELF for the day (no new entries; exits keep being managed) on a generic resolution, an unflattened resolved row or an opposite-direction pair.
+// PRIOR-CLOSE FILTER on LONGS (2026-12-08, user: "Ok go"; register row 391, look 1058, docs/LONG_BREAKS_PRIOR_CLOSE_VAULT_PREREG_20261208.md): a LONG break is not
+// ordered when its broken high sits at most longMinAbovePriorClose x ADR20 above the prior trade date's last close (2010-2016: -24.05 vs +66.49 a trade; 2016-2025:
+// -6.48 vs +53.87). The cut-off is the tested one (the lowest third of 2016-2025, frozen before the 2010-2016 look); ADR20 = the mean full-session high-low of the 20
+// trade dates before (quiet_wakeup.adr20). A trade date runs 18:00-16:59 ET. Fail-closed: no reading (fewer than 20 days, the prior day on another contract) = no
+// long order. Shorts are unchanged. Every skip keeps its SHADOW row (GUARD_SKIPPED_PRIOR_CLOSE / GUARD_SKIPPED_NO_PRIOR_CLOSE). longPriorCloseFilter false + a restart: off.
 // All timestamps are naive ET strings from the database.
 import { query } from '../db.js';
 import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
@@ -43,7 +48,7 @@ import { etClock, isSimProfile } from './openHalfHourOrders.js';
 // entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
 export const BREAK_RUN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
   cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true,
-  orderOnBreakBar: true };   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
+  orderOnBreakBar: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
 export const T1_LABEL = 'WITH THE BREAK: target = range distance, stop 1/4, out 16:00 (breakRunOrders.js)';
 export const TICK = 0.25;
 export const RANGE_KINDS = ['ON', 'IB'];
@@ -144,7 +149,21 @@ export function priceMismatch(e, lastClose, cfg = BREAK_RUN_ORDERS) {
   return Math.abs(Number(e.px_ref) - Number(lastClose)) > cfg.maxPriceGapFrac * Math.abs(Number(e.px_ref) - Number(e.stop_px));
 }
 
-/** Pure: what to do with an event row. e = break_run_events row (+ late_sec, age_sec); ctx = { off, sim, armed, busy, lastClose, earlyClose, rosterLogOnly }.
+/** Pure: the prior-close reading of a LONG break (row 391): (range high - prior close) / ADR20; null when the reference is missing or on another contract. */
+export function priorClosePlace(e, ref) {
+  if (!ref || !(Number(ref.adr) > 0) || !Number.isFinite(Number(ref.prevClose)) || e.range_high == null || !Number.isFinite(Number(e.range_high))) return null;
+  if (ref.contract && e.contract && ref.contract !== e.contract) return null;              // a roll between the prior day and today: the two prices are not comparable
+  return (Number(e.range_high) - Number(ref.prevClose)) / Number(ref.adr);
+}
+
+/** Pure: the reference from the latest trade dates BEFORE today, newest first ({ td, h, l, c, contract }): ADR20 over the 20 before today, the close of the last one. */
+export function priorCloseRef(days, cfg = BREAK_RUN_ORDERS) {
+  if (!Array.isArray(days) || days.length < cfg.adrDays) return null;
+  const use = days.slice(0, cfg.adrDays), adr = use.reduce((a, d) => a + (Number(d.h) - Number(d.l)), 0) / use.length;
+  return { adr, prevClose: Number(days[0].c), prevDate: days[0].td, contract: days[0].contract };
+}
+
+/** Pure: what to do with an event row. e = break_run_events row (+ late_sec, age_sec); ctx = { off, sim, armed, busy, lastClose, earlyClose, rosterLogOnly, place }.
  * NONE = nothing to trade (a no-trade reading); SKIP = a break that is not ordered (SHADOW twin with a GUARD_ reason); INSERT = order it.
  * The roster check is last: a break another guard holds keeps that guard's reason (setupEligibility.js SIM1_TRADE_ROSTER). */
 export function decideEntry(e, ctx, cfg = BREAK_RUN_ORDERS) {
@@ -159,6 +178,10 @@ export function decideEntry(e, ctx, cfg = BREAK_RUN_ORDERS) {
   if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };          // kill switch off: no order can go out, so no ACTIVE row either
   if (priceMismatch(e, ctx.lastClose, cfg)) return { action: 'SKIP', state: 'SKIPPED_PRICE_CHECK' };
   if (ctx.busy) return { action: 'SKIP', state: 'SKIPPED_BUSY' };                          // Sim1 holds the other side: the entry sweep would refuse the order
+  if (cfg.longPriorCloseFilter === true && e.action === 'LONG') {                          // row 391: a long break not clearly above yesterday's close is not ordered
+    if (ctx.place == null || !Number.isFinite(Number(ctx.place))) return { action: 'SKIP', state: 'SKIPPED_NO_PRIOR_CLOSE' };
+    if (Number(ctx.place) <= cfg.longMinAbovePriorClose) return { action: 'SKIP', state: 'SKIPPED_PRIOR_CLOSE' };
+  }
   if (ctx.rosterLogOnly) return { action: 'SKIP', state: SIM1_TRADE_ROSTER.reason };       // off the Sim1 roster: logged, not ordered
   return { action: 'INSERT' };
 }
@@ -206,6 +229,22 @@ export async function detectStep(deps = {}) {
   return wrote;
 }
 
+/** The 21 latest trade dates before tradeDate (18:00-16:59 ET), one row each on the contract with the most bars that day, newest first. Both ts bounds (cv-009). */
+export async function priorDays(tradeDate, q = query) {
+  return (await q(`WITH b AS (SELECT ts, contract, high::float AS high, low::float AS low, close::float AS close, (ts + interval '6 hours')::date AS td FROM price_bars_primary
+      WHERE symbol = 'NQ' AND ts >= ($1::date - 45 + time '18:00') AND ts < ($1::date - 1 + time '18:00')),
+    g AS (SELECT td, contract, max(high) AS h, min(low) AS l, (array_agg(close ORDER BY ts DESC))[1] AS c, count(*) AS n FROM b WHERE extract(isodow FROM td) < 6 GROUP BY td, contract),
+    r AS (SELECT DISTINCT ON (td) td::text AS td, contract, h, l, c, n FROM g ORDER BY td, n DESC)
+    SELECT * FROM r ORDER BY td DESC LIMIT 21`, [tradeDate])).rows;
+}
+const refCache = { date: null, ref: null };
+/** The day's prior-close reference, cached per trade date (day-stable, cv-044); a failed read is not cached. */
+export async function priorCloseRefFor(tradeDate, q = query) {
+  if (refCache.date === tradeDate) return refCache.ref;
+  const ref = priorCloseRef(await priorDays(tradeDate, q)); if (ref) { refCache.date = tradeDate; refCache.ref = ref; }
+  return ref;
+}
+
 async function lastBarClose(cfg = BREAK_RUN_ORDERS) {
   const r = await query(`SELECT close::float AS c FROM price_bars_primary WHERE symbol = 'NQ' AND ts >= NOW()::timestamp - make_interval(mins => $1) AND ts <= NOW()::timestamp ORDER BY ts DESC LIMIT 1`, [cfg.lastCloseMaxAgeMin]);
   return r.rows[0]?.c ?? null;
@@ -216,9 +255,9 @@ async function lastBarClose(cfg = BREAK_RUN_ORDERS) {
 export async function considerEntries(deps = {}) {
   const cfg = BREAK_RUN_ORDERS;
   const { q = query, lastCloseFn = lastBarClose, busyFn = isBusyAcrossFamilies, earlyCloseFn = () => isEarlyCloseEntryBlocked().blocked, armedFn = () => killSwitch.isArmed(), simFn = isSimProfile,
-    offFn = () => !!state.selfPaused || !cfg.enabled, rosterFn = isSim1RosterLogOnly, fireTagsFn = computeFireTags, sweepFn = requestImmediateSweep, timelineFn = dropToTimeline } = deps;
+    offFn = () => !!state.selfPaused || !cfg.enabled, rosterFn = isSim1RosterLogOnly, fireTagsFn = computeFireTags, sweepFn = requestImmediateSweep, timelineFn = dropToTimeline, priorRefFn = priorCloseRefFor } = deps;
   const rows = (await q(`SELECT id, root, trade_date::text AS trade_date, range_kind, fired_at::text AS fired_at, expires_at::text AS expires_at, state, action, dir, px_from, px_ref::float AS px_ref, stop_px::float AS stop_px,
-      target_px::float AS target_px, (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec, (trade_date < CURRENT_DATE - 1) AS is_old
+      target_px::float AS target_px, range_high::float AS range_high, contract, (EXTRACT(EPOCH FROM (detected_at - fired_at)))::float AS late_sec, (EXTRACT(EPOCH FROM (NOW()::timestamp - fired_at)))::float AS age_sec, (trade_date < CURRENT_DATE - 1) AS is_old
     FROM break_run_events WHERE root = $1 AND setup_id IS NULL AND link_status IS NULL ORDER BY detected_at, id`, [cfg.root])).rows;
   const idOf = async (e, setupType) => (await q(`SELECT id FROM active_setups WHERE trade_date = $1 AND fired_at = $2 AND setup_type = $3`, [e.trade_date, e.fired_at, setupType])).rows[0]?.id ?? null;
   for (const e of rows) {
@@ -230,8 +269,11 @@ export async function considerEntries(deps = {}) {
       if (existing) { await mark('LINKED', existing); state.linked++; continue; }
     }
     const off = offFn(), needsCtx = tradeable && !off, setupType = tradeable ? setupTypeOf(e.range_kind, e.dir) : null;
+    let place = null;
+    if (needsCtx && e.action === 'LONG' && cfg.longPriorCloseFilter === true) { try { place = priorClosePlace(e, await priorRefFn(e.trade_date, q)); } catch (err) { place = null; console.warn(`[breakRunOrders] prior-close read failed: ${err.message}`); } }
     const decision = decideEntry(e, { off, sim: simFn(), armed: armedFn(), earlyClose: needsCtx ? earlyCloseFn() : false, lastClose: needsCtx ? await lastCloseFn() : null,
-      busy: needsCtx ? await busyFn(e.dir) : false, rosterLogOnly: tradeable ? rosterFn(setupType) : false });
+      busy: needsCtx ? await busyFn(e.dir) : false, rosterLogOnly: tradeable ? rosterFn(setupType) : false, place });
+    if (place != null) console.log(`[breakRunOrders] ${setupType} prior-close reading ${place.toFixed(3)} ADR20 (cut-off ${cfg.longMinAbovePriorClose.toFixed(3)}) -> ${decision.action === 'INSERT' ? 'ordered' : decision.state} (event #${e.id})`);
     if (decision.action === 'NONE') { await mark(decision.state); continue; }
     const fireTags = await fireTagsFn(e.trade_date, 'RTH', minOf(e.fired_at));
     const ins = buildInsert(e, fireTags);
