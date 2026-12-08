@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-435 documents · 995 looks since 2026-10-25 · 1949 claims since 2026-10-25
+436 documents · 997 looks since 2026-10-25 · 1950 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2321,6 +2321,11 @@ Row 385: VIX futures before, during and after winning and losing trades (describ
 ## BREAK_RETEST_LONG_WATCH_PREREG_20261208
 Row 387: a paper WATCH log of the long-only retest trade, next to break and run
 - Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## LONG_BREAKS_PRIOR_CLOSE_VAULT_PREREG_20261208
+Row 391: break and run's long breaks by the broken high against yesterday's close, ONE look at 2010-2016
+- Looks (2): #1056 long_breaks_prior_close_vault_20261208 (EXPLORE, 0 tests, 2026-12-08); #1058 long_breaks_prior_close_vault_20261208 (EXPLORE, 1 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
 ## LONG_BREAKS_PROFILE_PREREG_20261208
