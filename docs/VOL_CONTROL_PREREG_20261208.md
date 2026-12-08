@@ -1,0 +1,33 @@
+# Volatility-control selling: Idea A of the forced-trader plan (register row 400, family `vol_control_20261208`). FROZEN 2026-12-08 before any outcome is read.
+
+The user (2026-12-08): "If we're capitalizing on forced traders... why is this probability low" -> "Try both with and without raised odds." So two designs, one look, Holm over the two.
+
+## Mechanism (written first)
+Volatility-target funds hold (target vol / recent realized vol). A big day raises recent vol, so they must cut exposure whatever the price, after big UP days too, mostly near the close, spread over a few days. When the vol estimate falls they must add (buy). The size of the forced trade each day is roughly 1 - (vol before the day / vol after the day).
+
+## Data
+- Trigger / predictor: ES daily closes from `scratch/day_cards/cards.parquet` (session close, known by 17:00 on day t), 2016-10..2025-05-16. No return across a contract change.
+- Outcome: NQ 1-minute bars, `V.frame('NQ','calib')`, through 2025-05-16 only; nothing later, no vault. ADR20 = `break_run_move_position.adr20_table` (prior 20 sessions). Bars stamped at their start; a window "15:00-16:00" = open of the 15:00 bar to close of the 15:59 bar. A window crossing a contract change is dropped.
+- Dollars on one MNQ at today's size: (points / ADR20) x 2 x 941.4 - 3.
+
+## Design 1 (as first written in docs/PLAN_20261208.md)
+- Trigger day t: |ES return| / (std of the 20 prior returns) in the top 5 % of the prior 250 days' values (rolling cutoff). 114 days, 72 episodes (triggers within 5 trading days chain into one episode); counted from the trigger only.
+- Trade: SHORT NQ 15:00-16:00 on each of the 3 NQ sessions after t ("follow days"; a day following two triggers counts once, in the earlier episode).
+- Statistic: mean short return on follow days minus the mean short return in the same window on all other days, in ADR20 units. Bootstrap 4,000: follow days resampled by episode, other days by 10-day blocks; two-sided p.
+- Sensitivity (computed before reading): about 0.1 daily sigma.
+
+## Design 2 (raised odds)
+- Every day t: forced cut X_t = 1 - sd20(before t) / sd20(including t), from ES returns (positive = must sell, negative = may buy).
+- Outcome Y_t: mean over NQ sessions t+1..t+3 of the LONG return over the 15:50-15:59 bars (the last 10 minutes before the cash close; chosen as the funds' likely trading time, a hypothesis, not a checked fact about how they execute), in ADR20 units.
+- Statistic: correlation of X and Y (prediction: negative). Moving-block bootstrap, 20-day blocks, 4,000 resamples; two-sided p.
+- Sensitivity: about 2,150 days, about 1,075 effective with the overlapping 3-day outcome, detects a correlation of about 0.085 at 80 % power.
+
+## Decision
+Holm over the two primaries at 0.05. A design counts as SHOWN only if its Holm p < 0.05, its sign is the mechanism's, AND both chronological halves agree in sign.
+
+## Also reported (description, no test)
+Design 1: up triggers alone vs down triggers alone; the 15:50-15:59 window on follow days; a 1-3 day short hold (15:59 close t to 15:59 close t+3); the buy-back (long 15:00-16:00 on sessions t+21..t+23). Design 2: the hour window; Y by X fifths.
+
+## Next steps
+- Either SHOWN: forward paper log (trigger days flagged nightly from the day cards); Sim1 only on the user's go after forward trades.
+- Neither: say what could not be seen (each design's difference and CI); park (co-025); Idea B next (week of 12-14).
