@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-446 documents · 1040 looks since 2026-10-25 · 1975 claims since 2026-10-25
+447 documents · 1043 looks since 2026-10-25 · 1976 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2343,6 +2343,11 @@ Fence day or base-hit day: can the morning tell? (register row 399, family `fenc
 - Looks (1): #1083 fence_day_20261208 (EXPLORE, 6 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
+## FORCED_TRADER_FIVE_PREREG_20261208
+Five forced-trader ideas: plan and prereg (DRAFT until Hydrogen High review)
+- Looks (1): #1104 forced_trader_five_20261208 (EXPLORE, 2 tests, 2026-12-08)
+- Claims: none recorded against this doc
+
 ## GOLD_CRUDE_STAGE_E_PREREG_20261208
 Gold and crude oil, stage E: the ONE confirm look on 2019-01-01..2025-05-16 (frozen 2026-12-08 before any confirm bar is read)
 - Looks (3): #1068 gold_crude_study_20261208 (EXPLORE, 0 tests, 2026-12-08); #1069 gold_crude_study_20261208 (SEALED, 2 tests, 2026-12-08); #1071 gold_crude_study_20261208 (FORWARD, 0 tests, 2026-12-08)
@@ -2385,7 +2390,7 @@ Row 393: the trade-path map for break and run (DESCRIBE ONLY), 2026-12-08
 
 ## VOL_CONTROL_PREREG_20261208
 Volatility-control selling: Idea A of the forced-trader plan (register row 400, family `vol_control_20261208`). FROZEN 2026-12-08 before any
-- Looks (7): #1085 vol_control_20261208 (EXPLORE, 2 tests, 2026-12-08); #1086 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1087 vol_control_20261208 (SEALED, 1 tests, 2026-12-08); #1088 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1089 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1090 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1091 vol_control_20261208 (EXPLORE, 2 tests, 2026-12-08)
+- Looks (9): #1085 vol_control_20261208 (EXPLORE, 2 tests, 2026-12-08); #1086 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1087 vol_control_20261208 (SEALED, 1 tests, 2026-12-08); #1088 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1089 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1090 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08); #1091 vol_control_20261208 (EXPLORE, 2 tests, 2026-12-08); #1102 vol_control_20261208 (SEALED, 1 tests, 2026-12-08); #1103 vol_control_20261208 (EXPLORE, 0 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
 ## VOL_CONTROL_SIM1_DESIGN_20261208
