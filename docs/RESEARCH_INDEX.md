@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-445 documents · 1036 looks since 2026-10-25 · 1974 claims since 2026-10-25
+446 documents · 1040 looks since 2026-10-25 · 1975 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2363,6 +2363,11 @@ Row 390: what break and run's LONG breaks look like when they pay (described onl
 - Looks (1): #1055 long_breaks_profile_20261208 (EXPLORE, 0 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
+## MARGIN_CALL_MORNING_PREREG_20261208
+Margin-call selling the morning after a big down close: Idea B of the forced-trader plan (register row 403, family `margin_call_morning_2026
+- Looks (1): #1101 margin_call_morning_20261208 (EXPLORE, 2 tests, 2026-12-08)
+- Claims: none recorded against this doc
+
 ## ROTATION_DELTA_SHORT_BREAKS_PREREG_20261208
 Row 388: honing break and run's shorts with the rotation's cumulative delta
 - Looks (1): #1054 rotation_delta_short_breaks_20261208 (EXPLORE, 1 tests, 2026-12-08)
@@ -2567,3 +2572,6 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1095 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 4 tests) prereg: label: (1) swing length regularity vs shuffled days; (2) periodogram peak vs 4000 day shuffles; (3) cycle fitted on the first half, traded on the second half; (4) day of week / week of month; Holm over 4; script: scratchpad cycle.py (one-off); claim: equity curve cycle 20261208
 - #1096 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 0 tests) prereg: description only; script: scratchpad quiet_shape.py (one-off); claim: quiet first hour shape 20261208
 - #1097 2026-12-08 `quiet_first_hour_20261208` (EXPLORE, 2 tests) prereg: this file docstring (frozen before reading); script: scripts/edge_plan/quiet_first_hour_current.py; claim: quiet first hour current trades 20261208
+- #1098 2026-12-08 `quiet_first_hour_20261208` (EXPLORE, 2 tests) prereg: this file docstring (frozen before reading); script: scripts/edge_plan/quiet_first_hour_current.py; claim: quiet first hour current trades 20261208 loud
+- #1099 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 0 tests) prereg: description: $ a trade by setup family x first-hour group (quiet <0.85, normal, loud >=1.25); families with >=40 trades in a cell; many cells = some look good by chance; script: scratchpad day_gate_fam.py (one-off); claim: old setups by day type 20261208
+- #1100 2026-12-08 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
