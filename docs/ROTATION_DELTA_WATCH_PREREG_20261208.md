@@ -26,3 +26,15 @@ After row 388 (the rotation's cumulative delta on short breaks: NOT SHOWN overal
 - Six-week check 2027-01-19: counts, tag mix near a third each, anything broken; the user decides keep / stop.
 - After break and run's read: dollars by tag shown as a description.
 - Use as an order filter: only after its own registered test on years the trade was not found on.
+
+## 5. Amendment 2026-12-08 07:30 (before any forward break was logged; the log held 0 breaks)
+
+The user, after row 390's description of the long side: "Wire them in both direction". The tags now cover EVERY break, long and short, with four readings each, signed with the trade and ranked against the 40 same-side breaks before it:
+- **flow:** the trade date's delta so far (replaces the long-only delta tag of section 2);
+- **against yesterday's close:** how far the broken edge sits beyond yesterday's close in the trade's direction, / ADR;
+- **prior day:** yesterday closed in the trade's direction or not;
+- **range:** the broken range's width / ADR;
+- overnight-range shorts keep the rotation's delta tag as well.
+`against` = how many of the four sit on the side row 390 described as bad for longs (flow, place or width in the lowest third; prior day against).
+
+Said first: row 390 described LONGS only. The mirror for shorts is untested (row 388 looked at delta alone on shorts), so a short's tags are a reading, not a finding. Everything in section 3 stands: no orders, not evidence, dollars by tag hidden until break and run's read.
