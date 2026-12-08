@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-429 documents · 990 looks since 2026-10-25 · 1943 claims since 2026-10-25
+430 documents · 991 looks since 2026-10-25 · 1944 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2306,6 +2306,11 @@ A multi-day TPO value edge that keeps refusing price: the user's 5 / 10 day idea
 ## VIX_GAMMA_SIZING_PREREG_20261207
 Row 384: do the VIX big-day gauge or dealer gamma, known before the session, say when our trades pay more?
 - Looks (1): #1050 vix_gamma_sizing_20261207 (EXPLORE, 6 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
+## VX_AROUND_TRADES_PREREG_20261207
+Row 385: VIX futures before, during and after winning and losing trades (described only)
+- Looks (1): #1051 vx_around_trades_20261207 (EXPLORE, 0 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
