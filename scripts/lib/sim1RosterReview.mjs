@@ -64,6 +64,8 @@ export function strongOpenExecution(r) {
     clean: traded && filled && before10 && market && (r.stops || 0) >= 1, skipped: !traded ? (r.suppression_reason || (r.skip_reason ? String(r.skip_reason).replace(/^setup_id=\d+\s+/, '').slice(0, 90) : null)) : null };
 }
 // Clean trades in a row, counted back from the latest TRADE; an event that was skipped for a recorded reason is not a trade and does not break the run.
+// The long retest add-on's go-live (the 2026-12-08 10:54 ET flat restart, commit b0ba36fc): breaks detected before it have no BREAK_RETEST_ row by design.
+export const RETEST_LIVE_AT = '2026-12-08 10:55:00';
 export function cleanStreak(execs) {
   let n = 0;
   for (const e of [...execs].reverse()) { if (!e.traded) continue; if (!e.clean) break; n++; }
@@ -127,8 +129,11 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
   const brSince = SIM1_TRADE_ROSTER.types.get('BREAK_RUN_ON_LONG')?.since || null;
   let breakRun = null;
   if (brSince) {
-    const bre = (await queryFn(`SELECT trade_date::text AS d, range_kind, state, link_status, (setup_id IS NOT NULL) AS has_row FROM break_run_events
-        WHERE trade_date >= $1::timestamp::date AND trade_date <= $2::timestamp::date ORDER BY trade_date, range_kind`, [win.start, win.through]).catch(() => ({ rows: [] }))).rows;
+    const bre = (await queryFn(`SELECT trade_date::text AS d, range_kind, state, link_status, (setup_id IS NOT NULL) AS has_row, dir,
+          (detected_at >= $3::timestamp) AS retest_due,   -- the long retest add-on (BREAK_RETEST_, register row 387) writes its own row beside every LONG break that has one
+          EXISTS (SELECT 1 FROM active_setups a WHERE a.trade_date = break_run_events.trade_date AND a.fired_at = break_run_events.fired_at AND a.setup_type = 'BREAK_RETEST_' || break_run_events.range_kind || '_LONG') AS has_retest
+        FROM break_run_events
+        WHERE trade_date >= $1::timestamp::date AND trade_date <= $2::timestamp::date ORDER BY trade_date, range_kind`, [win.start, win.through, RETEST_LIVE_AT]).catch(() => ({ rows: [] }))).rows;
     const brDays = (await queryFn(`SELECT d::date::text AS d FROM generate_series($1::timestamp + interval '1 day', $2::timestamp, interval '1 day') d WHERE EXTRACT(dow FROM d) BETWEEN 1 AND 5 AND d::date <= $3::timestamp::date
         AND ($3::timestamp::date > d::date OR $3::timestamp::time >= time '15:10')`, [win.start, win.end, win.through]).catch(() => ({ rows: [] }))).rows.map((r) => r.d).filter((d) => !closed.has(d) && d >= brSince);
     const perDay = new Map(); for (const e of bre) perDay.set(e.d, (perDay.get(e.d) || 0) + 1);
@@ -136,8 +141,12 @@ export async function sim1RosterReview({ at = null, queryFn = query } = {}) {
     if (thin.length) flag('FAIL', 'br_reader', `Break and run left fewer than two readings on ${thin.join(', ')} (it writes one per range every session, trade or not).`);
     const okRows = bre.filter((e) => e.state === 'OK'), unlinked = okRows.filter((e) => !e.has_row);
     if (unlinked.length) flag('FAIL', 'br_unlinked', `Break and run: ${unlinked.length} break${unlinked.length === 1 ? '' : 's'} with no row on record (${unlinked.map((e) => `${e.d} ${e.range_kind} ${e.link_status || 'not linked'}`).join(', ')}).`);
+    // cv-127 for the add-on: a LONG break that has its own row (ACTIVE or a SHADOW twin) and was detected after the add-on went live must also have its BREAK_RETEST_ row.
+    const noRetest = okRows.filter((e) => Number(e.dir) === 1 && e.has_row && e.retest_due && !e.has_retest);
+    if (noRetest.length) flag('FAIL', 'br_retest_missing', `Break and run: ${noRetest.length} long break${noRetest.length === 1 ? '' : 's'} with no retest add-on row (${noRetest.map((e) => `${e.d} ${e.range_kind}`).join(', ')}).`);
     const tally = (xs, f) => Object.entries(xs.reduce((a, x) => { const k = f(x); a[k] = (a[k] || 0) + 1; return a; }, {})).map(([k, n]) => ({ k, n }));
-    breakRun = { since: brSince, sessions: brDays.length, readings: bre.length, states: tally(bre, (e) => e.state), breaks: okRows.length, ordered: okRows.filter((e) => e.link_status === 'LINKED').length,
+    const longDue = okRows.filter((e) => Number(e.dir) === 1 && e.has_row && e.retest_due);
+    breakRun = { retest: { liveAt: RETEST_LIVE_AT, longBreaks: longDue.length, withRow: longDue.filter((e) => e.has_retest).length }, since: brSince, sessions: brDays.length, readings: bre.length, states: tally(bre, (e) => e.state), breaks: okRows.length, ordered: okRows.filter((e) => e.link_status === 'LINKED').length,
       notOrdered: tally(okRows.filter((e) => e.link_status !== 'LINKED'), (e) => e.link_status || 'not linked') };
   }
 
@@ -202,7 +211,7 @@ export function renderReview(r) {
   for (const e of s.entries) L.push(e.traded ? `  ${e.date} ${e.side}: ${e.filled ? `filled ${e.entryAt}${e.before10 ? '' : ' (AFTER 10:00:00)'}, gap ${e.gapPts == null ? 'n/a' : (e.gapPts >= 0 ? '+' : '') + e.gapPts + ' pt vs the 09:58 close'}` : 'NOT FILLED'}, stops ${e.stops}: ${e.clean ? 'clean' : 'NOT CLEAN'}` : `  ${e.date} ${e.side}: not traded (${e.skipped || 'no recorded reason'})`);
   if (s.gapMedianPts != null) L.push(`  fill gap since it went live: middle ${s.gapMedianPts} pt, worst ${s.gapWorstPts} pt (plain market order, no collar)`);
   const b = r.breakRun;
-  if (b) L.push('', '3b. BREAK AND RUN, THE SERVICE\'S RECORD (counts only; judged by its paper log, one read)', `  sessions ${b.sessions}, readings ${b.readings} (${b.states.map((x) => `${x.n} x ${x.k}`).join(', ') || 'none yet'}); breaks to trade ${b.breaks}: ${b.ordered} ordered${b.notOrdered.length ? ', not ordered: ' + b.notOrdered.map((x) => `${x.n} x ${x.k}`).join(', ') : ''}`);
+  if (b) L.push('', '3b. BREAK AND RUN, THE SERVICE\'S RECORD (counts only; judged by its paper log, one read)', `  sessions ${b.sessions}, readings ${b.readings} (${b.states.map((x) => `${x.n} x ${x.k}`).join(', ') || 'none yet'}); breaks to trade ${b.breaks}: ${b.ordered} ordered${b.notOrdered.length ? ', not ordered: ' + b.notOrdered.map((x) => `${x.n} x ${x.k}`).join(', ') : ''}${b.retest ? `; long breaks since the retest add-on ${b.retest.longBreaks}, with their retest row ${b.retest.withRow}` : ''}`);
   L.push('', '4. STILL WORTH TRADING? (each setup\'s own frozen monitor; no result is read here)');
   for (const m of r.monitors) L.push(`  ${m.name}: ${m.count ?? 'n/a'}${m.target ? ' of ' + m.target : ''}, ${m.status}`);
   L.push('', `5. THE BENCH: ${r.bench.fires} log-only fires from ${r.bench.types} setups` + (r.bench.top.length ? ' (most: ' + r.bench.top.map((b) => `${b.type} ${b.fires}`).join(', ') + ')' : ''));

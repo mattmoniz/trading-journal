@@ -1,5 +1,12 @@
 # Break and run: breakeven / trailing stop on Sim1, SHIPPED OFF (design for critique), 2026-12-08
 
+**STATUS 2026-12-08 12:15 ET: PARKED, NOT BUILT (the user: 'Park the stop lock').**
+- Why: register row 394 (look 1067). Over 2016-10..2025-05 on all 4,063 saved trades, dollars a trade: today's rule 24.95; breakeven at +1R 22.49; trail to +0.5R at +1R 15.35; out at the bar after +1R 4.21. From 2019 on (3,000 trades): 22.31 / 18.98 / 12.48. Today's rule also won every one of the seven training windows.
+- The trade-off, in counts: 2,062 trades reach +1R. 944 of them (46 %) still end as losers under today's rule, and breakeven turns those from -223 to -3 each. But breakeven also cuts short 387 of the 1,118 that go on to win (35 %), and that costs slightly more than it saves.
+- Checked twice: Claude recomputed every in-trade label with a separate bar walk; 7,063 of 7,063 decision points equal to the cent (hold, exit, breakeven, tighten to the previous milestone).
+- Reopen on: a state where breakeven pays (the row 394 continuation odds are calibrated and could name one), or the user's word. One null is not a retirement (co-025).
+- If it is ever built, take the J258 Hydrogen High critique first (`scratch/hydrogen_queue_reports/J258_stdout.log`). Blockers: the stop-mover's 10-point risk floor turns +1R into +2R on narrow ranges; keep the `qT1` target check and check a FILLED stop first once the lock is armed; `resolution_method = 'PROFIT_LOCK'` is hard-coded in `reconciliation.js` and `fillPriceRepair.js`. Call sites the design missed: `protection.js` (two) and `fillPriceRepair.js`. Should-fix: a stale live price can put the new stop on the wrong side; a bar / live-price disagreement can stall the move.
+
 **The user, 2026-12-08 ~12:00 ET:** "I thought the system was going to trail to stop. You can wire both of them in" ... then, offered A (on now, the forward test restarts) or B (built, tested, OFF until the model / exit test says which rule pays): **"B is fine"**.
 
 ## What it does (when switched on later)

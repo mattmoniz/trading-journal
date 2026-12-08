@@ -103,8 +103,11 @@ ok('guardShadowSql: all considerEventEntries skip states produce SHADOW + GUARD_
   } finally { await cDry.query('ROLLBACK'); cDry.release(); }
 }
 process.env.DTC_AUTO_REARM_SAFE = 'true';
+const { __setSim1StepdownForTest, __resetSim1StepdownForTest } = await import('../server/services/setupEligibility.js');
+__setSim1StepdownForTest([]);   // 2026-12-08: isolate from the live SIM1_STEPDOWN state (VACUUM_EXP_LONG is DEMOTED in the DB; the same isolation test_amt_tell_orders.mjs has had since J24)
 const sets = await computeSuppressionSets(1);
-n++; assert.ok(!sets.suppressedSetups.has('VACUUM_EXP_LONG') && !sets.rosterBlocked.has('VACUUM_EXP_LONG') && !sets.dowSuppressToday.has('VACUUM_EXP_SHORT')); console.log('ok suppression sets never contain VACUUM_EXP_*');
+n++; assert.ok(!sets.suppressedSetups.has('VACUUM_EXP_LONG') && !sets.rosterBlocked.has('VACUUM_EXP_LONG') && !sets.dowSuppressToday.has('VACUUM_EXP_SHORT')); console.log('ok with no demotions, suppression sets never contain VACUUM_EXP_*');
+__resetSim1StepdownForTest();
 process.env.DTC_AUTO_REARM_SAFE = saved;
 
 // real-schema dry run, always rolled back

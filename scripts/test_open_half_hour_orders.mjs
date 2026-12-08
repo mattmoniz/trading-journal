@@ -159,6 +159,7 @@ await t('the WHOLE entry loop on the real schema (rolled back): a fresh event ->
     const mine = async () => Number((await q(`SELECT count(*) AS n FROM active_setups WHERE setup_type LIKE 'STRONG\\_OPEN\\_%' AND trade_date >= CURRENT_DATE - 5`)).rows[0].n);
     const wipe = async () => { await q(`DELETE FROM active_setups WHERE setup_type LIKE 'STRONG\\_OPEN\\_%' AND trade_date >= CURRENT_DATE - 5`); await q(`DELETE FROM open_half_hour_events WHERE root = 'NQ' AND trade_date >= CURRENT_DATE - 5`); };
     assert.equal(await mine(), 0, 'no real row of this type may exist yet');
+    await q(`DELETE FROM open_half_hour_events WHERE root = 'NQ' AND trade_date >= CURRENT_DATE - 5`);   // 2026-12-08: after 10:00 ET the day's REAL event row made the first insert below fail on (root, trade_date); the same rolled-back delete wipe() does in step 3
     // 1. a fresh LONG event is ordered once
     let id = (await ev()).rows[0].id; await considerEntries(deps());
     let r = await evRow(id); assert.equal(r.link_status, 'LINKED');
