@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-428 documents · 985 looks since 2026-10-25 · 1942 claims since 2026-10-25
+428 documents · 987 looks since 2026-10-25 · 1942 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2249,7 +2249,7 @@ Row 381: do edges rotate? A rule's recent record against its next trades, at six
 
 ## EDGE_ROTATION_VAULT_PREREG_20261207
 Row 383: the "results come back" switches of row 381, ONE look at 2010-2016 across the library
-- Looks (1): #1044 edge_rotation_vault_20261207 (EXPLORE, 0 tests, 2026-12-07)
+- Looks (3): #1044 edge_rotation_vault_20261207 (EXPLORE, 0 tests, 2026-12-07); #1046 edge_rotation_vault_20261207 (EXPLORE, 0 tests, 2026-12-07); #1047 edge_rotation_vault_20261207 (EXPLORE, 2 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## EURO_LONDON_NY_FIX_PREREG_20261207
