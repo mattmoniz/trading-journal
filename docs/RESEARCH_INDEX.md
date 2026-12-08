@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-445 documents · 1030 looks since 2026-10-25 · 1972 claims since 2026-10-25
+445 documents · 1031 looks since 2026-10-25 · 1973 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2561,3 +2561,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1081 2026-12-08 `move_anatomy_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/move_anatomy_shape.py; claim: move anatomy shape 20261208
 - #1082 2026-12-08 `target_grid_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/target_grid_nq_setups.py; claim: target grid nq setups 20261208
 - #1084 2026-12-08 `fence_day_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/fence_day_volume_delta.py; claim: fence_day_20261208
+- #1092 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 6 tests) prereg: in the label: rules N=5/10/20 prior-day P&L sum >0 (follow) or <0 (fade); placebo = circular shifts of the on/off mask; Holm over 6; script: scratchpad equity_gate.py (one-off); claim: equity curve gate 20261208

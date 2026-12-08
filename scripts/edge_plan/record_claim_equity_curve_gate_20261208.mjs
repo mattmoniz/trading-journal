@@ -1,0 +1,6 @@
+// 2026-12-08: the user's idea: gate trades on the oscillating all-trades P&L curve (look 1092). Register row 401.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'checked', status: 'NOT_SHOWN', sourceDate: '2026-12-08', slug: 'equity_curve_gate_20261208', sourceFile: 'scratch (one-off, look 1092): equity_gate.py over /api/setups/range-summary', sampleSize: 12363,
+  claimText: "Look 1092: the phone's all-trades curve (ACTIVE + SHADOW cluster-primary resolved rows 2026-07-17..12-08: 12,363 trades, 114 days, net -16,373, -1.32 a trade). Daily P&L has no memory (lag-1 autocorrelation +0.016; weekly -0.10 on 22 weeks). Six on/off rules (prior 5 / 10 / 20 days' P&L > 0 'follow' or < 0 'fade'): every one still loses (-6,219 to -10,991); none beats random on/off days with the same on-share after Holm (best: 20-day fade -6,720 vs placebo -11,942, p 0.031, Holm 0.19). NOT SHOWN: the curve's swings are what a zero-drift random walk looks like; gating trades by their own curve cannot turn negative-average trades positive.",
+  unblockCondition: 'Only with a pool whose trades have a positive average; revisit if forward Sim1 logs show streaky daily P&L (autocorrelation) on the current roster.' });
+console.log('claim recorded'); process.exit(0);
