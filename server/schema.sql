@@ -5112,7 +5112,10 @@ CREATE TABLE public.break_run_events (
     detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
     setup_id integer,
     link_status character varying(24),
-    linked_at timestamp without time zone
+    linked_at timestamp without time zone,
+    runup_reading double precision,
+    runup_cut double precision,
+    runup_big boolean
 );
 
 
