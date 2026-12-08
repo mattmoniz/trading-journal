@@ -957,7 +957,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       let lastSaneBar = latestFeedBar;
 
       // J258 should-fix: if lock is already armed and fresh live price is already through the lock, take cv-030 exit immediately (never stall on bar walk/disagree)
-      if (lockStopPrice != null) {
+      if (family.name === 'BRK' && lockStopPrice != null) {   // BRK only: OVN (live) keeps its pre-J261 path byte-for-byte
         const preHealth = await getLiveHealth();
         const preLive = isLivePriceFresh(preHealth, nowMs);
         if (preLive.ok && isLivePriceThroughLock({ direction, livePrice: preLive.livePrice, lockStopPrice })) {
@@ -1125,10 +1125,36 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         continue;
       }
 
-      // Before any stop move (or placing replacement), read fresh live price (R4; J258 should-fix: never move stop on stale-bar fallback, and check cv-030 before disagree)
+      // Before any stop move (or placing replacement), read fresh live price (R4). BRK (J258 should-fix): never move a stop on the stale-bar fallback, and check cv-030
+      // before the live / bar disagreement hold. OVN keeps its pre-J261 order byte-for-byte (it is live; changing it is a separate decision).
       const health = await getLiveHealth();
       const live = isLivePriceFresh(health, nowMs);
-      if (!live.ok) {
+      let refPrice = null;
+      if (family.name !== 'BRK') {
+        if (live.ok) {
+          if (lastSaneBar && isLiveBarDisagreement({ livePrice: live.livePrice, barClose: lastSaneBar.close, riskPts, direction, avgFillPrice: row.avg_fill_price })) {
+            await logEpisodeOnce(`disagree_move|${setupId}|${lastSaneBar.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
+              barTs: lastSaneBar.ts,
+              livePrice: live.livePrice,
+              lockStopPrice,
+              reason: `live price ${live.livePrice} disagrees sharply with bar ${lastSaneBar.close} before stop move -- holding 1 poll`,
+            }, queryFn);
+            results.push({ setupId, action: 'HOLD_LIVE_BAR_DISAGREE' });
+            continue;
+          }
+          refPrice = live.livePrice;
+        } else if (lastSaneBar && Number.isFinite(feedAgeMinutes(lastSaneBar.ts, nowMs)) && feedAgeMinutes(lastSaneBar.ts, nowMs) <= 2) {
+          refPrice = lastSaneBar.close;
+        } else {
+          await logEpisodeOnce(`no_live_ref|${setupId}|${lastSaneBar?.ts || 'none'}`, setupId, 'STALE_LIVE_FOR_MOVE', {
+            barTs: lastSaneBar?.ts || null,
+            lockStopPrice,
+            reason: `no fresh live price (${live.why}) and no bar <= 2 min old; deferring stop move`,
+          }, queryFn);
+          results.push({ setupId, action: 'DEFER_NO_FRESH_PRICE' });
+          continue;
+        }
+      } else if (!live.ok) {
         await logEpisodeOnce(`no_live_ref|${setupId}|${lastSaneBar?.ts || 'none'}`, setupId, 'STALE_LIVE_FOR_MOVE', {
           barTs: lastSaneBar?.ts || null,
           lockStopPrice,
@@ -1136,8 +1162,9 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         }, queryFn);
         results.push({ setupId, action: 'DEFER_NO_FRESH_PRICE' });
         continue;
+      } else {
+        refPrice = live.livePrice;
       }
-      const refPrice = live.livePrice;
 
       if (isLivePriceThroughLock({ direction, livePrice: refPrice, lockStopPrice })) {
         const cv = await triggerCv030Exit({
@@ -1164,7 +1191,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         continue;
       }
 
-      if (lastSaneBar && isLiveBarDisagreement({ livePrice: live.livePrice, barClose: lastSaneBar.close, riskPts, direction, avgFillPrice: row.avg_fill_price })) {
+      if (family.name === 'BRK' && lastSaneBar && isLiveBarDisagreement({ livePrice: live.livePrice, barClose: lastSaneBar.close, riskPts, direction, avgFillPrice: row.avg_fill_price })) {
         await logEpisodeOnce(`disagree_move|${setupId}|${lastSaneBar.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
           barTs: lastSaneBar.ts,
           livePrice: live.livePrice,

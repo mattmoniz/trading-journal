@@ -335,13 +335,28 @@ export async function priorRunupCutFor(tradeDate, q = query, cfg = BREAK_RUN_ORD
   return out;
 }
 
+/** Cache-only run-up cut for the detection step: never blocks a break's order on the history build. A miss starts ONE background build (the in-flight promise is
+ * kept so concurrent polls do not refire it, cv-097 / cv-122) and returns { cut: null } for now (fail-closed: no leash on that break). */
+const runupWarm = new Map();
+export function cachedRunupCut(tradeDate) {
+  const hit = cacheGet(`brk_runup_cut:${tradeDate}`);
+  if (hit != null) return hit;
+  if (!runupWarm.has(tradeDate)) {
+    const p = priorRunupCutFor(tradeDate).catch((err) => { console.error(`[breakRunOrders] run-up cut build failed for ${tradeDate}:`, err.message); return null; });
+    runupWarm.set(tradeDate, p);
+    p.finally(() => runupWarm.delete(tradeDate));
+  }
+  return { cut: null, n: 0, warming: true };
+}
+
 /** The detection step: record each range's reading once (break_run_events). Runs whatever the order switches say, so the live record has no holes.
  * deps are injectable for scripts/test_break_run_orders.mjs (q = a rolled-back transaction's query, barsFn / now stubbed). */
 export async function detectStep(deps = {}) {
-  const cfg = BREAK_RUN_ORDERS, { q = query, now = new Date(), barsFn = sessionBars, shortFn = isShortSession, priorRefFn = priorCloseRefFor, runupCutFn = priorRunupCutFor } = deps, clock = etClock(now);
+  const cfg = BREAK_RUN_ORDERS, { q = query, now = new Date(), barsFn = sessionBars, shortFn = isShortSession, priorRefFn = priorCloseRefFor, runupCutFn = null } = deps, clock = etClock(now);
   if (watch.date !== clock.date) {                                                         // a new day (or a restart): read what is already recorded
     const have = (await q(`SELECT range_kind FROM break_run_events WHERE root = $1 AND trade_date = $2::date`, [cfg.root, clock.date])).rows.map((r) => r.range_kind);
     watch.date = clock.date; watch.recorded = new Set(have);
+    if (!runupCutFn) cachedRunupCut(clock.date);                                        // warm the run-up cut in the background at the start of the day
   }
   if (!shouldScan({ clock, recorded: watch.recorded }, cfg)) return 0;
   const nowEt = now.toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 19);
@@ -355,7 +370,7 @@ export async function detectStep(deps = {}) {
     if (res[kind].state === 'OK') {
       const ref = await priorRefFn(clock.date, q).catch(() => null);
       const reading = ref?.adr ? computeRunupReading(bars, res[kind].breakTs, ref.adr, cfg) : null;
-      const cutInfo = reading != null ? await runupCutFn(clock.date, q, cfg).catch(() => ({ cut: null, n: 0 })) : { cut: null, n: 0 };
+      const cutInfo = reading == null ? { cut: null, n: 0 } : runupCutFn ? await runupCutFn(clock.date, q, cfg).catch(() => ({ cut: null, n: 0 })) : cachedRunupCut(clock.date);
       const cut = cutInfo?.cut ?? null;
       const big = (reading != null && cut != null) ? reading > cut : null;
       runup = { reading, cut, big };
