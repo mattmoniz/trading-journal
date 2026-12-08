@@ -1,0 +1,6 @@
+// 2026-12-08: a 0.2R target with more size (look 1077, description).
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'descriptive', status: 'NOT_SHOWN', sourceDate: '2026-12-08', slug: 'break_run_small_target_20261208', sourceFile: 'scripts/edge_plan/break_run_small_target.py', sampleSize: 4063,
+  claimText: "DESCRIPTION ONLY (look 1077; NQ 2016-10-07..2025-05-16, the 4,063 saved break and run trades; the user: 'What if we do .2 r with more size?'). Stop unchanged, target 0.2R (R = a quarter of the break's distance D; median R 109 points at ADR 941.4, 74 at 638). Dollars a trade on one MNQ, cost 3: 0.2R wins 83.2 pct against 83.9 pct needed to break even (average win +47, loss -244), -1.87 a trade (2019 on +0.58); 0.3R 77.4 / 77.4, -0.26; 0.5R 67.9 / 67.1, +2.78; 1R 51.2 / 50.2, +4.95; today's 4R rule 28.0 / 25.3, +24.95. A small target has about no edge, so size multiplies about zero; it shrinks the daily swings (sd 172 against 740) because each trade risks the same stop for a fifth of the reward.",
+  unblockCondition: 'None: a description. A small target only pays with a much tighter stop, which is a different trade (a new registered look).' });
+console.log('claim recorded'); process.exit(0);
