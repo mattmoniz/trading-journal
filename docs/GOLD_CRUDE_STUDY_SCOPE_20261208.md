@@ -24,7 +24,7 @@ Every stage reports on: 5, 15, 30 and 60 minutes; 4 hours; the three sessions (A
 
 - A new market does not carry NQ's results with it; every rule starts from zero here. C and D show many cuts: one that looks good by chance is expected, which is why only E counts.
 - Odds, my estimate before any look: about 1 in 4 that stage E confirms a usable trade in either market.
-- Open question for the user: whether the prop account allows the gold and crude micros (the notes on file list MNQ / MES / M2K).
+- The prop account allows the gold and crude micros (the user, 2026-12-08: 'Yes they're allowed').
 
 ## 5. Who does what
 
@@ -44,7 +44,8 @@ Taken (true by how the bars are built, or a fact I could confirm):
 - **Sessions:** an "after settlement" block (GC 13:30-17:00, CL 14:30-17:00) and CL 08:20-09:00 are added so the whole day is covered. Extra clocks added to stage C: the cash equity open 09:30, 10:00 data, the 14:00 Fed days, the Tuesday 16:30 private inventory report, the morning London fix (10:30 London). The Wednesday inventory report moves to Thursday 11:00 in holiday weeks: those weeks are tagged, not assumed.
 - **Stage D control:** replaced. Each real pivot is compared with PSEUDO-pivots: the same formula from the prior day's range shifted by a random offset, under the identical first-touch rule, same clock, same approach direction and same volatility third; real pivots, the prior high / low and round numbers are excluded from the pseudo set.
 - **Size across years:** gold and crude trade at very different prices across 2011-2025, so every range and distance is also reported as a share of the trailing 20-day average daily range.
-- **Cost:** the micros have their own, thinner books (and the crude micro has existed only since July 2021), so full-size spreads understate the micro's. Stage B shows three cost levels a round trip: 4, 6 and 9 dollars.
+- **Cost:** the micros have their own, thinner books (and the crude micro has existed only since July 2021), so full-size spreads understate the micro's. Stage B shows three cost levels a round trip: the base line (two ticks + Lucid's fee: MGC 3.60, MCL 3.00), then 6 and 9 dollars.
+- **Contract sizes (checked 2026-12-08 on the AMP contract-specifications table the user gave as the reference, stored in `scripts/quant/contract_specs.json` `outside_panel_specs`):** MGC 10 oz, tick 0.10 = 1 dollar (10 dollars a point); MCL 100 barrels, tick 0.01 = 1 dollar (100 dollars a point). Lucid fees a side: MGC 0.80, MCL 0.50.
 
 Not taken as stated:
 - "Gold ranged 1,050-1,375 in 2011-2018": wrong for 2011-2013 (gold traded above 1,500 then). The point it supports (normalize by the daily range) stands and is taken above.

@@ -11,7 +11,8 @@
   "cboe_vx": "https://www.cboe.com/tradable_products/vix/vix_futures/specifications",
   "cboe_vx_fact_sheet": "https://cdn.cboe.com/resources/vix_options/VIX_fact_sheet.pdf",
   "cboe_vxm_launch": "https://cdn.cboe.com/resources/release_notes/2020/Mini-VIX-Futures-Product-Launch.pdf",
-  "repo_mnq": "server/config/instruments.js"
+  "repo_mnq": "server/config/instruments.js",
+  "amp_contract_specifications": "https://www.ampfutures.com/trading-info/contract-specifications"
  },
  "roots": {
   "NQ": {
@@ -208,5 +209,56 @@
    "SIL": 1.6
   },
   "note": "PROP bucket markets = MNQ / MES / M2K (6E only full size, $6.25 tick). MNQ at Lucid = $1.00 round trip vs the house $2 (instruments.js, user-confirmed 2026-08-11 for the sim/live account): prop cost assumptions so far were conservative."
+ },
+ "outside_panel_specs": {
+  "_about": "Markets with tick data but NOT in the quant panel (register row 392, gold and crude). Sizes and ticks read from the AMP contract-specifications table on 2026-12-08 (the user's reference page); Lucid fees from prop_lucid. usd_per_point is derived: tick value / tick size.",
+  "GC": {
+   "exchange": "COMEX",
+   "months": "GJMQVZ",
+   "full": {
+    "symbol": "GC",
+    "size": "100 oz",
+    "tick": 0.1,
+    "tick_usd": 10.0,
+    "usd_per_point": 100
+   },
+   "micro": {
+    "symbol": "MGC",
+    "size": "10 oz",
+    "tick": 0.1,
+    "tick_usd": 1.0,
+    "usd_per_point": 10
+   },
+   "prop_lucid": {
+    "tradeable": true,
+    "symbol": "MGC",
+    "fee_per_side_usd": 0.8,
+    "user_confirmed_allowed": "2026-12-08"
+   }
+  },
+  "CL": {
+   "exchange": "NYMEX",
+   "months": "all twelve",
+   "full": {
+    "symbol": "CL",
+    "size": "1,000 barrels",
+    "tick": 0.01,
+    "tick_usd": 10.0,
+    "usd_per_point": 1000
+   },
+   "micro": {
+    "symbol": "MCL",
+    "size": "100 barrels",
+    "tick": 0.01,
+    "tick_usd": 1.0,
+    "usd_per_point": 100
+   },
+   "prop_lucid": {
+    "tradeable": true,
+    "symbol": "MCL",
+    "fee_per_side_usd": 0.5,
+    "user_confirmed_allowed": "2026-12-08"
+   }
+  }
  }
 }
