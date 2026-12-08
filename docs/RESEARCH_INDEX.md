@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-438 documents · 1004 looks since 2026-10-25 · 1952 claims since 2026-10-25
+439 documents · 1005 looks since 2026-10-25 · 1953 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2351,6 +2351,11 @@ Row 388: honing break and run's shorts with the rotation's cumulative delta
 ## ROTATION_DELTA_WATCH_PREREG_20261208
 Row 389: a paper WATCH log of the delta tags on break and run's breaks
 - Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## TRADE_PATH_MAP_PREREG_20261208
+Row 393: the trade-path map for break and run (DESCRIBE ONLY), 2026-12-08
+- Looks (1): #1066 trade_path_map_20261208 (EXPLORE, 0 tests, 2026-12-08)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
