@@ -384,12 +384,18 @@ def _vx_expiry(code):
     return (_third_friday(ny, nm) - pd.Timedelta(days=30)).normalize()
 
 
-def compute_vx_tags(E):
+def compute_vx_tags(E, min_ns=None, cutoff_ns=CUTOFF_NS):
     """VX front minus second month and its 30-minute change at the break bar E.ns."""
     frames = []
     for p in sorted(glob.glob(os.path.join(SM_DIR, 'bars_1m', 'VX*_FUT_CFE.parquet'))):
         b = pd.read_parquet(p, columns=['close'])
-        b = b[b.index.tz_convert('UTC').as_unit('ns').asi8 <= CUTOFF_NS]
+        ts_ns = b.index.tz_convert('UTC').as_unit('ns').asi8
+        mask = np.ones(len(b), dtype=bool)
+        if min_ns is not None:
+            mask &= ts_ns >= int(min_ns)
+        if cutoff_ns is not None:
+            mask &= ts_ns <= int(cutoff_ns)
+        b = b[mask]
         if len(b):
             b['c'] = os.path.basename(p).split('_')[0]
             frames.append(b)
@@ -435,14 +441,18 @@ def compute_vx_tags(E):
     return dict(vx_front_minus_second=vx_fms, vx_fms_chg_30m=vx_fms_chg_30m)
 
 
-def compute_daily_vol_tags(trade_dates, gex_df, vxn_df, vix_df):
+def compute_daily_vol_tags(trade_dates, gex_df, vxn_df, vix_df, cutoff_date=CUTOFF_DATE):
     """Causal daily tags: latest value with date < trade_date."""
     td_np = pd.to_datetime(trade_dates).to_numpy()
 
     def _prior(df, dcol, vcol):
+        if df is None or not len(df):
+            return np.full(len(td_np), np.nan)
         s = df[[dcol, vcol]].dropna().copy()
         s[dcol] = pd.to_datetime(s[dcol])
-        s = s[s[dcol] <= CUTOFF_DATE].sort_values(dcol).drop_duplicates(dcol, keep='last')
+        if cutoff_date is not None:
+            s = s[s[dcol] <= cutoff_date]
+        s = s.sort_values(dcol).drop_duplicates(dcol, keep='last')
         idx_d = s[dcol].to_numpy()
         vals = s[vcol].to_numpy(float)
         pos = np.searchsorted(idx_d, td_np, side='left') - 1
@@ -452,11 +462,15 @@ def compute_daily_vol_tags(trade_dates, gex_df, vxn_df, vix_df):
 
     vxn_s = vxn_df[['trade_date', 'close']].dropna().copy()
     vxn_s['trade_date'] = pd.to_datetime(vxn_s['trade_date'])
-    vxn_s = vxn_s[vxn_s['trade_date'] <= CUTOFF_DATE].set_index('trade_date')['close'].astype(float)
+    if cutoff_date is not None:
+        vxn_s = vxn_s[vxn_s['trade_date'] <= cutoff_date]
+    vxn_s = vxn_s.set_index('trade_date')['close'].astype(float)
 
     vix_s = vix_df[['trade_date', 'close']].dropna().copy()
     vix_s['trade_date'] = pd.to_datetime(vix_s['trade_date'])
-    vix_s = vix_s[vix_s['trade_date'] <= CUTOFF_DATE].set_index('trade_date')['close'].astype(float)
+    if cutoff_date is not None:
+        vix_s = vix_s[vix_s['trade_date'] <= cutoff_date]
+    vix_s = vix_s.set_index('trade_date')['close'].astype(float)
 
     ratio_df = pd.DataFrame({'vxn': vxn_s, 'vix': vix_s}).dropna()
     ratio_df['ratio'] = ratio_df['vxn'] / ratio_df['vix']
@@ -465,7 +479,7 @@ def compute_daily_vol_tags(trade_dates, gex_df, vxn_df, vix_df):
     return dict(gex=gex, vxn_vix_ratio=vxn_vix_ratio)
 
 
-def compute_calendar_tags(trade_dates, roll_df):
+def compute_calendar_tags(trade_dates, roll_df, cutoff_date=CUTOFF_DATE):
     """Deterministic calendar tags: opex_day, quad_witch, month_end, quarter_end, nq_roll_week."""
     import exchange_calendars as xc
     cal = xc.get_calendar('XNYS')
@@ -483,7 +497,8 @@ def compute_calendar_tags(trade_dates, roll_df):
 
     r = roll_df.copy()
     r['trade_date'] = pd.to_datetime(r['trade_date'])
-    r = r[r['trade_date'] <= CUTOFF_DATE]
+    if cutoff_date is not None:
+        r = r[r['trade_date'] <= cutoff_date]
     roll_weeks = set(r.loc[r['roll'].astype(bool), 'trade_date'].dt.to_period('W-SUN'))
     nq_roll_week = td.to_period('W-SUN').isin(roll_weeks).astype(bool)
 

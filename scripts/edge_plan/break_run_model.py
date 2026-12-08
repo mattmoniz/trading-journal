@@ -245,12 +245,18 @@ def _eval_other_index_at_points(cache, pt_ns, pt_td, pt_cell, pt_side, pt_entry_
     return confirm, nq_minus_es
 
 
-def _compute_vx_series():
-    """Load VX front-minus-second 1m series up to CUTOFF_NS."""
+def _compute_vx_series(min_ns=None, cutoff_ns=CUTOFF_NS):
+    """Load VX front-minus-second 1m series in [min_ns, cutoff_ns]."""
     frames = []
     for p in sorted(glob.glob(os.path.join(TMF.SM_DIR, 'bars_1m', 'VX*_FUT_CFE.parquet'))):
         b = pd.read_parquet(p, columns=['close'])
-        b = b[b.index.tz_convert('UTC').as_unit('ns').asi8 <= CUTOFF_NS]
+        ts_ns = b.index.tz_convert('UTC').as_unit('ns').asi8
+        mask = np.ones(len(b), dtype=bool)
+        if min_ns is not None:
+            mask &= ts_ns >= int(min_ns)
+        if cutoff_ns is not None:
+            mask &= ts_ns <= int(cutoff_ns)
+        b = b[mask]
         if len(b):
             b['c'] = os.path.basename(p).split('_')[0]
             frames.append(b)
