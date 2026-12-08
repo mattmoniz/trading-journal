@@ -596,8 +596,9 @@ export function hasPendingMoveStatus(status) {
 export async function isOvnStopMovePending(setupId, stopStatus) {
   if (!stopStatus || !hasPendingMoveStatus(stopStatus.status)) return false;
   try {
-    const { isOvnProfitLockEnabled, getOvnLockState } = await import('./ovnProfitLock.js');
-    if (!isOvnProfitLockEnabled()) return false;
+    const { isLockEnabledForSetup, getOvnLockState } = await import('./ovnProfitLock.js');
+    const sQ = await query(`SELECT setup_type FROM active_setups WHERE id = $1`, [setupId]).catch(() => ({ rows: [] }));
+    if (!isLockEnabledForSetup(sQ.rows[0]?.setup_type)) return false;
     if (stopStatus.status === 'PENDING_CANCEL_REPLACE') return true;
     const lk = await getOvnLockState(setupId).catch(() => null);
     return Boolean(lk && (lk.triggered_at != null || lk.lock_stop_price != null));
@@ -872,9 +873,11 @@ async function applyOrderUpdate(msg, dtcClient) {
   ).catch((err) => console.error('[sierraChart.reconciliation] failed to log order update (main row processing continues):', err.message));
 
   const existingQ = await query(
-    `SELECT id, setup_id, purpose, symbol, exchange, side, status, quantity, filled_quantity, latest_transaction_time,
-       trade_account, environment_service, order_type, price1::float AS price1, server_order_id
-     FROM order_placements WHERE client_order_id = $1`,
+    `SELECT o.id, o.setup_id, o.purpose, o.symbol, o.exchange, o.side, o.status, o.quantity, o.filled_quantity, o.latest_transaction_time,
+       o.trade_account, o.environment_service, o.order_type, o.price1::float AS price1, o.server_order_id, a.setup_type
+     FROM order_placements o
+     LEFT JOIN active_setups a ON a.id = o.setup_id
+     WHERE o.client_order_id = $1`,
     [clientOrderId]
   );
   if (existingQ.rows.length === 0) return false; // not one of ours
@@ -1047,8 +1050,8 @@ async function applyOrderUpdate(msg, dtcClient) {
 
   if (shouldResolvePrice1 && applyStatus && updatedPrice1 != null) {
     try {
-      const { appendOvnLockEvent, getOvnLockState, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
-      if (isOvnProfitLockEnabled()) {
+      const { appendOvnLockEvent, getOvnLockState, isLockEnabledForSetup } = await import('./ovnProfitLock.js');
+      if (isLockEnabledForSetup(row.setup_type)) {
         const lk = await getOvnLockState(row.setup_id).catch(() => null);
         if (lk) {
           await appendOvnLockEvent({
@@ -1064,8 +1067,8 @@ async function applyOrderUpdate(msg, dtcClient) {
     } catch (_) {}
   } else if (updateReason === 10) {
     try {
-      const { appendOvnLockEvent, getOvnLockState, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
-      if (isOvnProfitLockEnabled()) {
+      const { appendOvnLockEvent, getOvnLockState, isLockEnabledForSetup } = await import('./ovnProfitLock.js');
+      if (isLockEnabledForSetup(row.setup_type)) {
         const lk = await getOvnLockState(row.setup_id).catch(() => null);
         if (lk) {
           await appendOvnLockEvent({
@@ -1120,12 +1123,12 @@ async function applyOrderUpdate(msg, dtcClient) {
     }
     if (row.purpose === 'STOP') {
       try {
-        const { resolveOvnSetupFromBrokerStopFill, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
-        if (isOvnProfitLockEnabled()) {
+        const { resolveOvnSetupFromBrokerStopFill, isLockEnabledForSetup } = await import('./ovnProfitLock.js');
+        if (isLockEnabledForSetup(row.setup_type)) {
           await resolveOvnSetupFromBrokerStopFill(row.setup_id, { stopAvgFillPrice: avgFillPrice ?? row.price1 });
         }
       } catch (err) {
-        console.error(`[sierraChart.reconciliation] OVN profit lock stop-fill resolution failed for setup_id=${row.setup_id}:`, err.message);
+        console.error(`[sierraChart.reconciliation] profit lock stop-fill resolution failed for setup_id=${row.setup_id}:`, err.message);
       }
     } else if (row.purpose === 'EXIT') {
       await query(
@@ -1145,12 +1148,12 @@ async function applyOrderUpdate(msg, dtcClient) {
   // Only submit S<id>R<n> once the old STOP reaches terminal CANCELED (never if FILLED).
   if (row.purpose === 'STOP' && applyStatus && newStatus === 'CANCELED') {
     try {
-      const { completePendingOvnStopMove, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
-      if (isOvnProfitLockEnabled()) {
+      const { completePendingOvnStopMove, isLockEnabledForSetup } = await import('./ovnProfitLock.js');
+      if (isLockEnabledForSetup(row.setup_type)) {
         await completePendingOvnStopMove(dtcClient, row.setup_id);
       }
     } catch (err) {
-      console.error(`[sierraChart.reconciliation] OVN profit lock stop-cancel follow-up failed for setup_id=${row.setup_id}:`, err.message);
+      console.error(`[sierraChart.reconciliation] profit lock stop-cancel follow-up failed for setup_id=${row.setup_id}:`, err.message);
     }
   }
 

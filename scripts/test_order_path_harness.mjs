@@ -3240,5 +3240,290 @@ await scenario('BREAK_RETEST_ 4 (J252): through the REAL resolver entry point re
   assert.deepEqual(await got(twin), { status: 'RESOLVED', resolution: 'TARGET_HIT', resolution_method: 'PRICE_CLEAN', pnl: (RT.t1 - RT.limit) * 2 - 2 });
 });
 
+// ---- J261: Break & Run RUNUP_BREAKEVEN stop lock (BRK family, shipped OFF) ------------------------------------------------------------
+async function seedBrkSetup(ctx, { setupType = 'BREAK_RUN_ON_LONG', side = 'BUY', entryPx = 27500, stopLevel = 27480, t1Level = 27580, fillPx = entryPx, runupBig = true, rangeKind = 'ON', firedOffsetMin = 60, expiresOffsetMin = 300 } = {}) {
+  const s = await seedOvnSetup({ setupType, entryLevel: entryPx, stopLevel, t1Level, firedOffsetMin, expiresOffsetMin });
+  if (runupBig !== undefined) {
+    await query(
+      `INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, setup_id, link_status, runup_reading, runup_cut, runup_big)
+       VALUES ('NQ', CURRENT_DATE, $1, 'OK', $2, $3, $4, 'LINKED', $5, 0.25, $6)`,
+      [rangeKind, side === 'BUY' ? 'LONG' : 'SHORT', side === 'BUY' ? 1 : -1, s.id, runupBig === true ? 0.35 : runupBig === false ? 0.15 : null, runupBig]
+    );
+  }
+  await rec.placeEntryOrder(ctx.fake, { setupId: s.id, entryPrice: entryPx, side, quantity: 1, ...ACCT });
+  await ctx.settle();
+  ctx.fake.fillWorking(`E${s.id}`, fillPx, true);
+  await ctx.settle();
+  return s;
+}
+
+await scenario('J261 1: BRK_STOP_LOCK OFF by default -> byte-identical (no move even with big runup + >+1R)', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: undefined }, async () => {
+    assert.equal(ovnLock.BRK_STOP_LOCK_MODE, 'OFF');
+    assert.equal(ovnLock.isBrkStopLockEnabled(), false);
+    const s = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27530)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27530) });
+      assert.deepEqual(r, { skipped: 'disabled' });
+    });
+    assert.equal(ctx.fake.workingStops('SELL')[0].price1, 27480);
+    assert.equal(await ovnLock.isOvnLockArmed(s.id), false);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J261 2: BRK LONG & SHORT with big runup reach +1R close -> stop moves to fill; returns -> STOP_HIT / PROFIT_LOCK with broker_pnl=-2.00, flat, no stop left', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    // 2a: LONG (fill 27500, stop 27480 -> R=20, +1R=27520)
+    const sLong = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27520)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27520) });
+      assert.equal(r.results[0].action, 'CANCEL_SENT');
+    });
+    await ctx.settle();
+    const stLong = ctx.fake.workingStops('SELL');
+    assert.equal(stLong.length, 1, 'exactly one stop');
+    assert.equal(stLong[0].price1, 27500, 'stop moved to fill (breakeven)');
+
+    // Price returns -> stop fills at 27500 (broker_pnl = -2.00) -> STOP_HIT / PROFIT_LOCK
+    ctx.fake.fillWorking(stLong[0].clientOrderId, 27500, true);
+    await ctx.settle();
+    const asLong = (await query(`SELECT status, resolution, resolution_method, actual_pnl::float AS actual_pnl, broker_pnl::float AS broker_pnl FROM active_setups WHERE id = $1`, [sLong.id])).rows[0];
+    assert.equal(asLong.status, 'RESOLVED');
+    assert.equal(asLong.resolution, 'STOP_HIT', 'breakeven with broker_pnl=-2.00 resolves STOP_HIT');
+    assert.equal(asLong.resolution_method, 'PROFIT_LOCK');
+    assert.equal(asLong.actual_pnl, -2);
+    assert.equal(asLong.broker_pnl, -2);
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+
+    // 2b: SHORT (fill 27500, stop 27520 -> R=20, +1R=27480)
+    await resetHarnessTables(query);
+    ovnLock._resetOvnLockAlarmsForTests();
+    ctx.fake = new FakeDtc();
+    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    const sShort = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_IB_SHORT', side: 'SELL', entryPx: 27500, stopLevel: 27520, t1Level: 27420, runupBig: true, rangeKind: 'IB' });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27480)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27480) });
+      assert.equal(r.results[0].action, 'CANCEL_SENT');
+    });
+    await ctx.settle();
+    const stShort = ctx.fake.workingStops('BUY');
+    assert.equal(stShort.length, 1);
+    assert.equal(stShort[0].price1, 27500);
+    ctx.fake.fillWorking(stShort[0].clientOrderId, 27500, true);
+    await ctx.settle();
+    const asShort = (await query(`SELECT status, resolution, resolution_method, actual_pnl::float AS actual_pnl FROM active_setups WHERE id = $1`, [sShort.id])).rows[0];
+    assert.deepEqual(asShort, { status: 'RESOLVED', resolution: 'STOP_HIT', resolution_method: 'PROFIT_LOCK', actual_pnl: -2 });
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J261 3: NOT-big runup, NO runup reading, and wick-only +1R without close -> no move ever', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN' }, async () => {
+    const resetSub = async () => {
+      await resetHarnessTables(query);
+      ovnLock._resetOvnLockAlarmsForTests();
+      ctx.fake = new FakeDtc();
+      ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    };
+
+    const sNotBig = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, runupBig: false });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27530)], async () => {
+      const r1 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27530) });
+      assert.equal(r1.results[0].action, 'SKIP_NO_BIG_RUNUP');
+    });
+    assert.equal(ctx.fake.cancels.length, 0);
+    assert.equal(await ovnLock.isOvnLockArmed(sNotBig.id), false);
+
+    await resetSub();
+    const sNull = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_IB_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, runupBig: null, rangeKind: 'IB' });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27530)], async () => {
+      const r2 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27530) });
+      assert.equal(r2.results[0].action, 'SKIP_NO_BIG_RUNUP');
+    });
+    assert.equal(ctx.fake.cancels.length, 0);
+    assert.equal(await ovnLock.isOvnLockArmed(sNull.id), false);
+
+    await resetSub();
+    const sWick = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_SHORT', side: 'SELL', entryPx: 27500, stopLevel: 27520, runupBig: true });
+    // Wicks through +1R (27470) but closes at 27490 (+0.5R) -> no move
+    await withSyntheticBars([{ ts: etBarTs(-1), open: 27500, high: 27505, low: 27470, close: 27490 }], async () => {
+      const r3 = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27490) });
+      assert.equal(r3.results[0].action, 'NOOP_NOT_TRIGGERED');
+    });
+    assert.equal(ctx.fake.cancels.length, 0);
+    assert.equal(await ovnLock.isOvnLockArmed(sWick.id), false);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J261 4: Target (qT1) after arming -> TARGET_HIT + stop cancelled; 16:00 TIMEOUT_EXIT after arming including during PENDING_CANCEL -> clean exit', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    // 4a: Target hit after arming
+    const sTgt = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true });
+    await withSyntheticBars([makeBar(etBarTs(-2), 27525)], async () => {
+      await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27525) });
+    });
+    await ctx.settle();
+    assert.equal(ctx.fake.workingStops('SELL')[0].price1, 27500);
+
+    // Price dips to 27480 (would hit stale stop_level if not skipped!) then hits target 27580
+    await withSyntheticBars([
+      { ts: etBarTs(-2), open: 27525, high: 27530, low: 27480, close: 27520 },
+      { ts: etBarTs(-1), open: 27520, high: 27585, low: 27515, close: 27580 },
+    ], () => resolveSetupsByPrice(null));
+    const asTgt = (await query(`SELECT status, resolution, resolution_method FROM active_setups WHERE id = $1`, [sTgt.id])).rows[0];
+    assert.deepEqual(asTgt, { status: 'RESOLVED', resolution: 'TARGET_HIT', resolution_method: 'PRICE_CLEAN' });
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle(300);
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+
+    // 4b: 16:00 TIMEOUT_EXIT during PENDING_CANCEL -> defers cleanly, then flattens
+    await resetHarnessTables(query);
+    ovnLock._resetOvnLockAlarmsForTests();
+    ctx.fake = new FakeDtc();
+    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    const sExp = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_IB_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true, rangeKind: 'IB', firedOffsetMin: 120, expiresOffsetMin: -1 });
+    await query(`INSERT INTO ovn_profit_lock_state (setup_id, peak_fav_pts, triggered_at, lock_stop_price, last_bar_ts) VALUES ($1, 25, NOW() - interval '5 min', 27500, NOW() - interval '5 min')`, [sExp.id]);
+    await query(`UPDATE order_placements SET status = 'PENDING_CANCEL' WHERE setup_id = $1 AND purpose = 'STOP'`, [sExp.id]);
+    await withSyntheticBars([makeBar(etBarTs(-5), 27510)], () => resolveSetupsByPrice(null));
+    const asExp = (await query(`SELECT status, resolution, resolution_method FROM active_setups WHERE id = $1`, [sExp.id])).rows[0];
+    assert.deepEqual(asExp, { status: 'RESOLVED', resolution: 'TIME_EXPIRED', resolution_method: 'TIMEOUT_EXIT' });
+    await sweepMod.sweepExits(ctx.fake);
+    assert.equal((await rows(sExp.id, 'EXIT')).length, 0, 'deferred while PENDING_CANCEL');
+    await query(`UPDATE order_placements SET status = 'OPEN' WHERE setup_id = $1 AND purpose = 'STOP'`, [sExp.id]);
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle(300);
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J261 5: Narrow range (R < 10pt, R=5pt) -> arms at true 1R (5pt), not 10pt', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    const s = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27495, t1Level: 27520, runupBig: true });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27505)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27505) });
+      assert.equal(r.results[0].action, 'CANCEL_SENT');
+    });
+    await ctx.settle();
+    assert.equal(ctx.fake.workingStops('SELL')[0].price1, 27500);
+    assert.equal(await ovnLock.isOvnLockArmed(s.id), true);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J261 6: Per-family isolation (BRK ON + OVN ON; BRK ON + OVN OFF; fillPriceRepair late broker_pnl; BREAK_RETEST_ untouched)', async (ctx) => {
+  const resetSub = async () => {
+    await resetHarnessTables(query);
+    ovnLock._resetOvnLockAlarmsForTests();
+    ctx.fake = new FakeDtc();
+    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+  };
+
+  // 6a: BRK ON + OVN OFF -> OVN ignores +2R, PENDING_CANCEL on OVN does not defer placeExitOrder
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN' }, async () => {
+    const sOvn = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+    await withSyntheticBars([makeBar(etBarTs(-1), 25200)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25200) });
+      assert.equal(r.results.length, 0, 'OVN row not even queried when OVN=OFF');
+    });
+    assert.equal(await ovnLock.isOvnLockArmed(sOvn.id), false);
+    await query(`UPDATE order_placements SET status = 'PENDING_CANCEL' WHERE setup_id = $1 AND purpose = 'STOP'`, [sOvn.id]);
+    assert.equal(await rec.isOvnStopMovePending(sOvn.id, { status: 'PENDING_CANCEL' }), false);
+
+    // BREAK_RETEST_ untouched when BRK=RUNUP_BREAKEVEN
+    await resetSub();
+    const sRt = await seedBrkSetup(ctx, { setupType: 'BREAK_RETEST_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: undefined });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27530)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27530) });
+      assert.equal(r.results.length, 0, 'BREAK_RETEST_ not in BRK family');
+    });
+    assert.equal(await ovnLock.isOvnLockArmed(sRt.id), false);
+
+    // fillPriceRepair resolves BRK stop fill whose broker_pnl arrived late
+    await resetSub();
+    const sBrk = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27525)], async () => {
+      await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27525) });
+    });
+    await ctx.settle();
+    const stBrk = ctx.fake.workingStops('SELL')[0];
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = null;
+    ctx.fake.fillWorking(stBrk.clientOrderId, 27500, true);
+    await ctx.settle();
+    let rowBrk = (await query(`SELECT status, broker_pnl FROM active_setups WHERE id = $1`, [sBrk.id])).rows[0];
+    assert.equal(rowBrk.status, 'ACTIVE', 'deferred while broker_pnl null');
+    _resetPriceMultiplierCacheForTests();
+    ctx.fake.multiplier = 1;
+    await repairNullFillPrices(ctx.fake);
+    rowBrk = (await query(`SELECT status, resolution, resolution_method, actual_pnl::float AS pnl FROM active_setups WHERE id = $1`, [sBrk.id])).rows[0];
+    assert.deepEqual(rowBrk, { status: 'RESOLVED', resolution: 'STOP_HIT', resolution_method: 'PROFIT_LOCK', pnl: -2 });
+  });
+
+  // 6b: OVN ON + BRK ON -> OVN row unaffected by BRK, BRK row unaffected by OVN
+  await resetSub();
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'true', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    const sBrk = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true });
+    await withSyntheticBars([makeBar(etBarTs(-1), 27525)], async () => {
+      await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27525) });
+    });
+    await ctx.settle();
+    assert.equal(await ovnLock.isOvnLockArmed(sBrk.id), true);
+    assert.equal(ctx.fake.workingStops('SELL')[0].price1, 27500);
+
+    await resetSub();
+    const sOvn = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
+    // +1R (25600) arms BRK, must NOT arm OVN (needs 1.5R = 25400)
+    await withSyntheticBars([makeBar(etBarTs(-1), 25600)], async () => {
+      const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(25600) });
+      assert.equal(r.results[0].action, 'NOOP_NOT_TRIGGERED');
+    });
+    assert.equal(await ovnLock.isOvnLockArmed(sOvn.id), false);
+    assert.equal(ctx.fake.workingStops('BUY')[0].price1, 26400);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('J261 7: Restart mid-trade resumes from durable state; stale live price never moves stop; sharp reversal through fill -> cv-030 exit', async (ctx) => {
+  await withOvnEnv({ OVN_PROFIT_LOCK: 'false', BRK_STOP_LOCK: 'RUNUP_BREAKEVEN', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
+    const s = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true });
+    // Stale live price (null) even with bar <= 2m old must DEFER_NO_FRESH_PRICE, never move stop
+    await withSyntheticBars([makeBar(etBarTs(-1), 27525)], async () => {
+      const rStale = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => null });
+      assert.equal(rStale.results[0].action, 'DEFER_NO_FRESH_PRICE');
+    });
+    assert.equal(ctx.fake.cancels.length, 0, 'no stop move on stale live price');
+
+    // Simulate restart (reset in-memory maps) -> resumes from durable ovn_profit_lock_state & moves stop when live price is fresh
+    ovnLock._resetOvnLockAlarmsForTests();
+    await withSyntheticBars([makeBar(etBarTs(-1), 27525)], async () => {
+      const rFresh = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27525) });
+      assert.equal(rFresh.results[0].action, 'CANCEL_SENT');
+    });
+    await ctx.settle();
+    assert.equal(ctx.fake.workingStops('SELL')[0].price1, 27500);
+
+    // Sharp reversal through fill (bar=27525, live=27495 -> disagrees sharply AND through lock 27500) -> must take cv-030 exit, NOT stall!
+    ctx.fake.lastPrice = 27495;
+    await withSyntheticBars([makeBar(etBarTs(-1), 27525)], async () => {
+      const rRev = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27495), runExitSweep: true });
+      assert.equal(rRev.results[0].action, 'CV030_EXIT');
+    });
+    await ctx.settle();
+    assert.equal(ctx.fake.position, 0);
+    assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+  });
+});
+
 console.log(`\n${passed} passed, ${failed} failed${failed ? ': ' + failures.join('; ') : ''}`);
 process.exit(failed ? 1 : 0);

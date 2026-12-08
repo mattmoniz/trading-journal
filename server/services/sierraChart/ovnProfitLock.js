@@ -1,9 +1,8 @@
-// Live Sim1 profit lock for OVERNIGHT_ORDERFLOW_* trades (JOB J146, revised after J145 critique).
+// Live Sim1 profit lock for OVERNIGHT_ORDERFLOW_* (J146) and BREAK_RUN_* (J261) trades.
 //
 // Prereg reference: docs/PROFIT_CAPTURE_PREREG_20261127.md + scripts/fire_sim/profit_capture.py simulate_timed_profit_lock:
-//   - Shipped OFF behind OVN_PROFIT_LOCK (constant false + env override).
-//   - Trigger = peak open profit (from completed 1-min bar.close, cv-118) >= 1.5 x planned risk (risk floor 10 pt).
-//   - Lock = 75% of peak open profit, floor-preserving ratchet (cv-035), tick-rounded, never loosen.
+//   - OVN: Shipped OFF behind OVN_PROFIT_LOCK (constant false + env override). Trigger 1.5R (risk floor 10pt), lockFrac 0.75, SHORT only.
+//   - BRK: Shipped OFF behind BRK_STOP_LOCK=OFF|RUNUP_BREAKEVEN (J261). Trigger 1.0R (risk floor 1 tick), lockFrac 0 (breakeven), LONG & SHORT, requires big run-up.
 //   - Stop move path:
 //       * OVN_PROFIT_LOCK_USE_CANCEL_REPLACE=true  -> DTC CANCEL_REPLACE_ORDER (Type 204)
 //       * default (false)                          -> strictly sequenced CANCEL-then-NEW (never submit new stop until old is terminal CANCELED; never if FILLED)
@@ -37,10 +36,14 @@ import {
 
 export const OVN_PROFIT_LOCK_ENABLED = false; // Shipped OFF (J146); enable via env OVN_PROFIT_LOCK=true after deploy audit
 export const OVN_PROFIT_LOCK_USE_CANCEL_REPLACE = false; // Default CANCEL-then-NEW until 1-order Sim1 cancel-replace check passes
+export const BRK_STOP_LOCK_MODE = 'OFF'; // Shipped OFF (J261); enable via env BRK_STOP_LOCK=RUNUP_BREAKEVEN
 
 export const OVN_LOCK_TRIGGER_R = 1.5;
 export const OVN_LOCK_FRAC = 0.75;
 export const OVN_LOCK_RISK_FLOOR_PTS = 10.0;
+export const BRK_LOCK_TRIGGER_R = 1.0;
+export const BRK_LOCK_FRAC = 0;
+export const BRK_LOCK_RISK_FLOOR_PTS = MNQ_TICK;
 export const OVN_LOCK_STALE_BAR_MINUTES = 5;
 export const OVN_LOCK_LIVE_PRICE_MAX_AGE_MS = 5000;
 export const OVN_LOCK_LIVE_PRICE_FUTURE_SKEW_MS = 2000;
@@ -87,6 +90,62 @@ export function isOvnProfitLockEnabled() {
   if (process.env.OVN_PROFIT_LOCK === 'true') return true;
   if (process.env.OVN_PROFIT_LOCK === 'false') return false;
   return OVN_PROFIT_LOCK_ENABLED;
+}
+
+export function getBrkStopLockMode() {
+  if (process.env.BRK_STOP_LOCK === 'RUNUP_BREAKEVEN') return 'RUNUP_BREAKEVEN';
+  if (process.env.BRK_STOP_LOCK === 'OFF') return 'OFF';
+  return BRK_STOP_LOCK_MODE;
+}
+
+export function isBrkStopLockEnabled() {
+  return getBrkStopLockMode() !== 'OFF';
+}
+
+export const LOCK_FAMILIES = [
+  {
+    name: 'OVN',
+    prefix: 'OVERNIGHT_ORDERFLOW_',
+    sqlLike: 'OVERNIGHT\\_ORDERFLOW\\_%',
+    isEnabled: isOvnProfitLockEnabled,
+    allowedDirections: OVN_LOCK_ALLOWED_DIRECTIONS,
+    triggerR: OVN_LOCK_TRIGGER_R,
+    lockFrac: OVN_LOCK_FRAC,
+    riskFloorPts: OVN_LOCK_RISK_FLOOR_PTS,
+    requiresRunupBig: false,
+  },
+  {
+    name: 'BRK',
+    prefix: 'BREAK_RUN_',
+    sqlLike: 'BREAK\\_RUN\\_%',
+    isEnabled: isBrkStopLockEnabled,
+    allowedDirections: new Set(['LONG', 'SHORT']),
+    triggerR: BRK_LOCK_TRIGGER_R,
+    lockFrac: BRK_LOCK_FRAC,
+    riskFloorPts: BRK_LOCK_RISK_FLOOR_PTS,
+    requiresRunupBig: true,
+  },
+];
+
+export function getLockFamilyForSetup(setupType) {
+  if (typeof setupType !== 'string') return null;
+  return LOCK_FAMILIES.find((f) => setupType.startsWith(f.prefix)) || null;
+}
+
+export function isLockEnabledForSetup(setupType) {
+  const family = getLockFamilyForSetup(setupType);
+  return Boolean(family && family.isEnabled());
+}
+
+export function isAnyLockEnabled() {
+  return LOCK_FAMILIES.some((f) => f.isEnabled());
+}
+
+export function lockDirectionForSetup(setupType) {
+  if (!getLockFamilyForSetup(setupType)) return null;
+  if (setupType.endsWith('_LONG')) return 'LONG';
+  if (setupType.endsWith('_SHORT')) return 'SHORT';
+  return null;
 }
 
 export function useCancelReplaceForOvnLock() {
@@ -327,14 +386,14 @@ async function upsertOvnLockState({ setupId, direction, peakFavPts, triggeredAt,
  * resolution_method='PROFIT_LOCK' when lock was armed else 'PRICE_CLEAN', <=20 chars cv-071, actual_pnl=broker_pnl cv-069).
  */
 export async function resolveOvnSetupFromBrokerStopFill(setupId, { stopAvgFillPrice = null, fillTimeEt = null, queryFn = query } = {}) {
-  if (!isOvnProfitLockEnabled()) return { resolved: false, reason: 'disabled' };
+  if (!isAnyLockEnabled()) return { resolved: false, reason: 'disabled' };
   const sQ = await queryFn(`
     SELECT id, setup_type, origin_status, status, broker_pnl::float AS broker_pnl
     FROM active_setups WHERE id = $1
   `, [setupId]);
   const s = sQ.rows[0];
-  if (!s || !isOvnSetupType(s.setup_type) || s.origin_status !== 'ACTIVE' || s.status !== 'ACTIVE') {
-    return { resolved: false, reason: 'not eligible active OVN row' };
+  if (!s || !isLockEnabledForSetup(s.setup_type) || s.origin_status !== 'ACTIVE' || s.status !== 'ACTIVE') {
+    return { resolved: false, reason: 'not eligible active lock row' };
   }
   const lockState = await getOvnLockState(setupId, queryFn);
   const lockArmed = Boolean(lockState && (lockState.triggered_at != null || lockState.lock_stop_price != null));
@@ -458,12 +517,12 @@ async function loadOvnOrderBundle(setupId, queryFn = query) {
  * or if live price already crossed lock_stop_price (triggers cv-030 exit instead).
  */
 export async function completePendingOvnStopMove(dtcClient, setupId, opts = {}) {
-  if (!isOvnProfitLockEnabled()) return { action: 'NOOP:DISABLED' };
+  if (!isAnyLockEnabled()) return { action: 'NOOP:DISABLED' };
   const {
     queryFn = query,
     fetchLastTradeFn = fetchLastTrade,
     nowMs = Date.now(),
-    allowedDirections = OVN_LOCK_ALLOWED_DIRECTIONS,
+    allowedDirections,
     sendAlertFn = sendAlert,
   } = opts;
 
@@ -472,10 +531,11 @@ export async function completePendingOvnStopMove(dtcClient, setupId, opts = {}) 
 
   const bundle = await loadOvnOrderBundle(setupId, queryFn);
   const { entry, stops, exits, targets, setup } = bundle;
-  if (!setup || !isOvnSetupType(setup.setup_type) || setup.origin_status !== 'ACTIVE' || setup.status !== 'ACTIVE') {
+  const family = setup ? getLockFamilyForSetup(setup.setup_type) : null;
+  if (!setup || !family || !family.isEnabled() || setup.origin_status !== 'ACTIVE' || setup.status !== 'ACTIVE') {
     return { action: 'NOOP:SETUP_NOT_ACTIVE' };
   }
-  const direction = ovnDirection(setup.setup_type);
+  const direction = lockDirectionForSetup(setup.setup_type);
   if (!direction) return { action: 'NOOP:INVALID_DIRECTION' };
   if (!entry || entry.status !== 'FILLED' || !(entry.filled_quantity > 0) || !entry.position_open) {
     return { action: 'NOOP:ENTRY_NOT_OPEN' };
@@ -697,22 +757,35 @@ async function confirmPendingCancelReplace(dtcClient, row, pendingStop, queryFn,
   return pendingStop;
 }
 
+async function hasBrkBigRunup(setupId, queryFn = query) {
+  try {
+    const r = await queryFn(
+      `SELECT runup_big FROM break_run_events WHERE setup_id = $1 ORDER BY id DESC LIMIT 1`,
+      [setupId]
+    );
+    return r.rows[0]?.runup_big === true;
+  } catch (err) {
+    if (err?.code === '42703' || err?.code === '42P01') return false;
+    throw err;
+  }
+}
+
 const heldDisagreeBars = new Map(); // setupId -> Set<barTs>
 
 /**
  * Periodic evaluation pass called from sweepRealOrdersOnce() (15s poll, no new timer).
- * Gated ONLY on dtcClient.isLive(), isOvnProfitLockEnabled(), and a filled open OVN position
+ * Gated ONLY on dtcClient.isLive(), isAnyLockEnabled(), and a filled open position in an enabled family
  * (never gated on killSwitch.isArmed(), R6 / cv-042).
  */
 export async function sweepOvnProfitLock(dtcClient, opts = {}) {
-  if (!isOvnProfitLockEnabled()) return { skipped: 'disabled' };
+  if (!isAnyLockEnabled()) return { skipped: 'disabled' };
   if (!dtcClient || !dtcClient.isLive || !dtcClient.isLive()) return { skipped: 'not live' };
 
   const {
     queryFn = query,
     fetchLastTradeFn = fetchLastTrade,
     nowMs = Date.now(),
-    allowedDirections = OVN_LOCK_ALLOWED_DIRECTIONS,
+    allowedDirections,
     useCancelReplace = useCancelReplaceForOvnLock(),
     staleBarMinutes = OVN_LOCK_STALE_BAR_MINUTES,
     sendAlertFn = sendAlert,
@@ -726,6 +799,9 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
     return { skipped: 'early_close_freeze', checked: 0, results: [] };
   }
 
+  const enabledFamilies = LOCK_FAMILIES.filter((f) => f.isEnabled());
+  const prefixClauses = enabledFamilies.map((f) => `a.setup_type LIKE '${f.sqlLike}'`).join(' OR ');
+
   const candidatesQ = await queryFn(`
     SELECT a.id AS setup_id, a.setup_type, a.trade_date::text AS trade_date,
            a.fired_at::text AS fired_at, a.expires_at::text AS expires_at,
@@ -736,7 +812,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
            COALESCE(${ENTRY_FILL_TS_SQL}, e.submitted_at, a.fired_at)::text AS entry_ts
     FROM active_setups a
     JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY'
-    WHERE a.setup_type LIKE 'OVERNIGHT\\_ORDERFLOW\\_%'
+    WHERE (${prefixClauses})
       AND a.origin_status = 'ACTIVE'
       AND a.status = 'ACTIVE'
       AND a.resolved_at IS NULL
@@ -756,10 +832,23 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
   for (const row of candidatesQ.rows) {
     const setupId = row.setup_id;
     try {
-      const direction = ovnDirection(row.setup_type);
-      if (!direction || !allowedDirections.has(direction)) {
+      const family = getLockFamilyForSetup(row.setup_type);
+      if (!family || !family.isEnabled()) {
+        results.push({ setupId, action: 'SKIP_FAMILY_DISABLED' });
+        continue;
+      }
+      const direction = lockDirectionForSetup(row.setup_type);
+      const dirs = allowedDirections ?? family.allowedDirections;
+      if (!direction || !dirs.has(direction)) {
         results.push({ setupId, action: 'SKIP_DIRECTION_DISABLED' });
         continue;
+      }
+      if (family.requiresRunupBig) {
+        const isBig = await hasBrkBigRunup(setupId, queryFn);
+        if (!isBig) {
+          results.push({ setupId, action: 'SKIP_NO_BIG_RUNUP' });
+          continue;
+        }
       }
       // Fail-closed entry prerequisites (R4 + R6 J131 E<id>C resting guard)
       if (row.entry_status !== 'FILLED' || !(Number(row.filled_quantity) > 0) || row.position_open !== true) {
@@ -863,9 +952,39 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       let triggeredAt = lockState?.triggered_at ?? null;
       let lockStopPrice = lockState?.lock_stop_price ?? null;
       let lastBarTs = lockState?.last_bar_ts ?? null;
-      const riskPts = Math.max(Math.abs(row.avg_fill_price - row.stop_level), OVN_LOCK_RISK_FLOOR_PTS);
+      const riskPts = Math.max(Math.abs(row.avg_fill_price - row.stop_level), family.riskFloorPts);
       let newlyTriggeredAt = null;
       let lastSaneBar = latestFeedBar;
+
+      // J258 should-fix: if lock is already armed and fresh live price is already through the lock, take cv-030 exit immediately (never stall on bar walk/disagree)
+      if (lockStopPrice != null) {
+        const preHealth = await getLiveHealth();
+        const preLive = isLivePriceFresh(preHealth, nowMs);
+        if (preLive.ok && isLivePriceThroughLock({ direction, livePrice: preLive.livePrice, lockStopPrice })) {
+          const cv = await triggerCv030Exit({
+            setupId,
+            direction,
+            avgFillPrice: row.avg_fill_price,
+            livePrice: preLive.livePrice,
+            lockStopPrice,
+            peakFavPts,
+            barTs: lastSaneBar?.ts || null,
+            nowMs,
+            queryFn,
+          });
+          if (cv.triggered && opts.runExitSweep === true) {
+            await placeExitOrder(dtcClient, {
+              setupId,
+              symbol: row.symbol,
+              exchange: row.exchange,
+              tradeAccount: row.trade_account,
+              environmentService: row.environment_service,
+            });
+          }
+          results.push({ setupId, action: 'CV030_EXIT', ...cv });
+          continue;
+        }
+      }
 
       // Walk newly completed bars (check EVERY bar for live/neighbour disagreement, F2)
       const saneBars = [];
@@ -948,6 +1067,9 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
             prevTriggeredAt: triggeredAt,
             prevLockStopPrice: lockStopPrice,
             barTs: b.ts,
+            triggerR: family.triggerR,
+            lockFrac: family.lockFrac,
+            riskFloorPts: family.riskFloorPts,
           });
           if (!triggeredAt && step.triggeredAt) newlyTriggeredAt = step.triggeredAt;
           peakFavPts = step.peakFavPts;
@@ -975,7 +1097,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
               peakFavPts,
               lockStopPrice,
               barTs: newlyTriggeredAt,
-              reason: `profit lock triggered: peak=${peakFavPts.toFixed(2)}pt >= 1.5*${riskPts.toFixed(2)}pt, lock=${lockStopPrice}`,
+              reason: `profit lock triggered: peak=${peakFavPts.toFixed(2)}pt >= ${family.triggerR}*${riskPts.toFixed(2)}pt, lock=${lockStopPrice}`,
             }, queryFn);
           }
         }
@@ -1003,33 +1125,19 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
         continue;
       }
 
-      // Before any stop move (or placing replacement), read fresh live price (R4)
+      // Before any stop move (or placing replacement), read fresh live price (R4; J258 should-fix: never move stop on stale-bar fallback, and check cv-030 before disagree)
       const health = await getLiveHealth();
       const live = isLivePriceFresh(health, nowMs);
-      let refPrice = null;
-      if (live.ok) {
-        if (lastSaneBar && isLiveBarDisagreement({ livePrice: live.livePrice, barClose: lastSaneBar.close, riskPts, direction, avgFillPrice: row.avg_fill_price })) {
-          await logEpisodeOnce(`disagree_move|${setupId}|${lastSaneBar.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
-            barTs: lastSaneBar.ts,
-            livePrice: live.livePrice,
-            lockStopPrice,
-            reason: `live price ${live.livePrice} disagrees sharply with bar ${lastSaneBar.close} before stop move -- holding 1 poll`,
-          }, queryFn);
-          results.push({ setupId, action: 'HOLD_LIVE_BAR_DISAGREE' });
-          continue;
-        }
-        refPrice = live.livePrice;
-      } else if (lastSaneBar && Number.isFinite(feedAgeMinutes(lastSaneBar.ts, nowMs)) && feedAgeMinutes(lastSaneBar.ts, nowMs) <= 2) {
-        refPrice = lastSaneBar.close;
-      } else {
+      if (!live.ok) {
         await logEpisodeOnce(`no_live_ref|${setupId}|${lastSaneBar?.ts || 'none'}`, setupId, 'STALE_LIVE_FOR_MOVE', {
           barTs: lastSaneBar?.ts || null,
           lockStopPrice,
-          reason: `no fresh live price (${live.why}) and no bar <= 2 min old; deferring stop move`,
+          reason: `no fresh live price (${live.why}); deferring stop move`,
         }, queryFn);
         results.push({ setupId, action: 'DEFER_NO_FRESH_PRICE' });
         continue;
       }
+      const refPrice = live.livePrice;
 
       if (isLivePriceThroughLock({ direction, livePrice: refPrice, lockStopPrice })) {
         const cv = await triggerCv030Exit({
@@ -1053,6 +1161,17 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
           });
         }
         results.push({ setupId, action: 'CV030_EXIT', ...cv });
+        continue;
+      }
+
+      if (lastSaneBar && isLiveBarDisagreement({ livePrice: live.livePrice, barClose: lastSaneBar.close, riskPts, direction, avgFillPrice: row.avg_fill_price })) {
+        await logEpisodeOnce(`disagree_move|${setupId}|${lastSaneBar.ts}`, setupId, 'LIVE_BAR_DISAGREE', {
+          barTs: lastSaneBar.ts,
+          livePrice: live.livePrice,
+          lockStopPrice,
+          reason: `live price ${live.livePrice} disagrees sharply with bar ${lastSaneBar.close} before stop move -- holding 1 poll`,
+        }, queryFn);
+        results.push({ setupId, action: 'HOLD_LIVE_BAR_DISAGREE' });
         continue;
       }
 

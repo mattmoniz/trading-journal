@@ -13,7 +13,7 @@
 //    from the number of existing STOP rows, so two racing callers collide on the unique client id and one of them gets null.
 import { query } from '../../db.js';
 import { placeStopOrder, placeExitOrder, persistExitGate, getBrokerSnapshot, extractPositionForSymbol, brokerExitDecision, EXIT_LIVE_STATUSES } from './reconciliation.js';
-import { isOvnProfitLockEnabled } from './ovnProfitLock.js';
+import { isLockEnabledForSetup } from './ovnProfitLock.js';
 
 // A stop row in any of these is working (or about to be). CANCELED / REJECTED / ERROR are dead; PENDING_CANCEL is on its way to dead.
 export const STOP_WORKING_STATUSES = ['PENDING_SUBMIT', 'SUBMITTED', 'ORDER_SENT', 'PENDING_OPEN', 'OPEN', 'PARTIALLY_FILLED', 'PENDING_CHILD', 'PENDING_CANCEL_REPLACE'];
@@ -51,8 +51,9 @@ export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx }) {
  *   PROTECTED    a working stop row exists
  *   UNPROTECTED  filled, open, nothing working: needs a stop (or, after the deadline, a flatten)
  */
-export function isOvnLockMoveActiveForState({ stops = [], lockState = null } = {}) {
-  if (!isOvnProfitLockEnabled()) return false;
+export function isOvnLockMoveActiveForState({ stops = [], lockState = null, setup = null, setupType = null } = {}) {
+  const st = setupType ?? setup?.setup_type ?? null;
+  if (!isLockEnabledForSetup(st)) return false;
   const hasLockState = Boolean(lockState && (lockState.triggered_at != null || lockState.lock_stop_price != null));
   const hasCancelReplace = stops.some((s) => s.status === 'PENDING_CANCEL_REPLACE');
   return hasLockState || hasCancelReplace;
@@ -162,7 +163,7 @@ export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAler
     stopLevel: state.setup?.stop_level,
     entryLevel: state.setup?.entry_zone_low,
     fillPx: e.avg_fill_price,
-    lockStopPrice: isOvnProfitLockEnabled() ? (state.lockState?.lock_stop_price ?? null) : null,
+    lockStopPrice: isLockEnabledForSetup(state.setup?.setup_type) ? (state.lockState?.lock_stop_price ?? null) : null,
   });
   if (stopPrice == null) {
     return { ...(await flattenAndHalt(dtcClient, state, `filled entry has no stop level (${reason})`, { killSwitch, sendAlert })), why: 'NO_STOP_LEVEL' };

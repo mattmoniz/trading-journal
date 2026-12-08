@@ -28,7 +28,7 @@ export function pickRawFill(rawMessages) {
 export async function repairNullFillPrices(dtcClient, db = { query }) {
   const rows = await db.query(`
     SELECT o.id, o.setup_id, o.purpose, o.symbol, o.order_type, o.side, o.price1::float AS price1, o.client_order_id,
-           a.entry_zone_low::float AS entry_level
+           a.entry_zone_low::float AS entry_level, a.setup_type
     FROM order_placements o LEFT JOIN active_setups a ON a.id = o.setup_id
     WHERE o.status = 'FILLED' AND o.avg_fill_price IS NULL
       AND o.created_at > NOW() - interval '3 days'
@@ -78,8 +78,8 @@ export async function repairNullFillPrices(dtcClient, db = { query }) {
           [o.setup_id]
         ).catch(() => {});
         try {
-          const { resolveOvnSetupFromBrokerStopFill, isOvnProfitLockEnabled } = await import('./ovnProfitLock.js');
-          if (isOvnProfitLockEnabled()) {
+          const { resolveOvnSetupFromBrokerStopFill, isLockEnabledForSetup } = await import('./ovnProfitLock.js');
+          if (isLockEnabledForSetup(o.setup_type)) {
             await resolveOvnSetupFromBrokerStopFill(o.setup_id, {
               stopAvgFillPrice: o.purpose === 'STOP' ? converted : null,
               queryFn: db.query,

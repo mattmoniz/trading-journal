@@ -25,7 +25,7 @@ import { stepStepTrail } from './stepTrailWalker.js';
 import { stepT1FloorRunner, t1FloorPnlFromResolution } from './t1FloorRunnerWalker.js';
 import { getCurrentPrice } from './priceRetrieval.js';
 import { MAX_CHASE_DISTANCE_POINTS } from './sierraChart/orderSweep.js';
-import { isOvnProfitLockEnabled, isOvnLockArmed, resolveOvnSetupFromBrokerStopFill } from './sierraChart/ovnProfitLock.js';
+import { isLockEnabledForSetup, isOvnLockArmed, resolveOvnSetupFromBrokerStopFill } from './sierraChart/ovnProfitLock.js';
 import { stepBreakevenStop } from './breakevenStopWalker.js';
 import { detectPostEntryExitSignals } from '../../scripts/pilot_exits_extended.mjs';
 import { getCached, setCached, getGlobalCalib, DAY_CACHE_TTL, getTouchQualityCalib, getTouchQualityBaseline, dropToTimeline } from './acdShared.js';
@@ -444,6 +444,24 @@ export async function resolveSetupsByPrice(io) {
       const long = row.setup_type.endsWith('_LONG'); // IB_LOW_PNR is SHORT only; AMT_TELL_ / VACUUM_EXP_ / ODTE_ORB_ both sides; GRIND_UP_LONG long
       const isOdte = row.setup_type.startsWith('ODTE_ORB_');
       const isOdteActive = isOdte && row.origin_status === 'ACTIVE';   // J80 fix 1: live ODTE_ORB stops are the broker's (odteOrbOrders.syncExits); a bar-walk here could false-stop on the entry bar or a gap-adjusted stop
+      let brkLockArmed = false;
+      if (row.setup_type.startsWith('BREAK_RUN_') && isLockEnabledForSetup(row.setup_type) && row.origin_status === 'ACTIVE' && statusMatch === 'ACTIVE') {
+        const filledStopQ = await query(
+          `SELECT avg_fill_price::float AS avg_fill_price FROM order_placements WHERE setup_id = $1 AND purpose = 'STOP' AND status = 'FILLED' ORDER BY id DESC LIMIT 1`,
+          [row.id]
+        );
+        if (filledStopQ.rows.length > 0) {
+          const rFill = await resolveOvnSetupFromBrokerStopFill(row.id, { stopAvgFillPrice: filledStopQ.rows[0].avg_fill_price });
+          if (rFill.resolved) {
+            if (io) io.emit('setup-resolved', { setupId: row.id, setupType: row.setup_type, resolution: rFill.row?.resolution || 'STOP_HIT' });
+            count++;
+            continue;
+          }
+          // Broker STOP already filled, but broker_pnl is still NULL (waiting on fillPriceRepair); do not overwrite with TIME_EXPIRED / TARGET_HIT.
+          continue;
+        }
+        brkLockArmed = await isOvnLockArmed(row.id);
+      }
       // STRONG_OPEN_ (2026-12-05, openHalfHourOrders.js) shares QUIET_WAKEUP_'s geometry: fired_at = the entry bar's start (09:59:00), a REAL target, bars bounded at expires_at (11:59:00).
       const isQuiet = row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_');   // 2026-12-04: fired_at = trigger close = entry bar start (like GRIND_UP_); REAL target (+0.25 ADR20), bars bounded at expires_at
       const tsCmp = (isOdte && !isOdteActive) || row.setup_type.startsWith('GRIND_UP_') || isQuiet ? '>=' : '>';   // SHADOW ODTE_ORB_: fired_at = signal close = entry bar start (odte_orb.py parity)
@@ -457,8 +475,10 @@ export async function resolveSetupsByPrice(io) {
       `, isGrind && row.expires_at ? [row.fired_at, nowEt, row.expires_at] : [row.fired_at, nowEt]);
       let resolution = null, priceAtRes = null, resolvedAt = null, method = null;
       if (!isOdteActive) for (const bar of barsSinceFired.rows) {
-        const stopHit = long ? bar.low <= stop : bar.high >= stop;
-        if (stopHit) { resolution = 'STOP_HIT'; method = 'PRICE_CLEAN'; priceAtRes = stop; resolvedAt = bar.ts; break; }   // stop first when both touch one bar (conservative)
+        if (!brkLockArmed) {
+          const stopHit = long ? bar.low <= stop : bar.high >= stop;
+          if (stopHit) { resolution = 'STOP_HIT'; method = 'PRICE_CLEAN'; priceAtRes = stop; resolvedAt = bar.ts; break; }   // stop first when both touch one bar (conservative)
+        }
         if (qT1 != null && (long ? bar.high >= qT1 : bar.low <= qT1)) { resolution = 'TARGET_HIT'; method = 'PRICE_CLEAN'; priceAtRes = qT1; resolvedAt = bar.ts; break; }   // QUIET_WAKEUP_ only
       }
       // TIMEOUT_EXIT, not MARK_TO_MARKET -- same 2026-09-15 fix as POC_ROTATION_JOIN above
@@ -488,7 +508,7 @@ export async function resolveSetupsByPrice(io) {
       if (entry == null || stop == null) continue;
       const long = row.setup_type.endsWith('_LONG');
       let lockArmed = false;
-      if (isOvnProfitLockEnabled() && row.origin_status === 'ACTIVE' && statusMatch === 'ACTIVE') {
+      if (isLockEnabledForSetup(row.setup_type) && row.origin_status === 'ACTIVE' && statusMatch === 'ACTIVE') {
         const filledStopQ = await query(
           `SELECT avg_fill_price::float AS avg_fill_price FROM order_placements WHERE setup_id = $1 AND purpose = 'STOP' AND status = 'FILLED' ORDER BY id DESC LIMIT 1`,
           [row.id]

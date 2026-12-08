@@ -43,12 +43,14 @@ import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
 import { createStrategyService, guardShadowSql, isBusyAcrossFamilies, requestImmediateSweep as coreImmediateSweep } from './strategyOrderCore.js';
 import { isShortSession } from './marketCalendar.js';
 import { etClock, isSimProfile } from './openHalfHourOrders.js';
+import { cacheGet, cacheSet } from '../lib/cache.js';
 
 // enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed; breaks are still recorded). maxAgeSec: a break whose
 // entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
 export const BREAK_RUN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
   cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true,
-  orderOnBreakBar: true, retestAddOn: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
+  orderOnBreakBar: true, retestAddOn: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20,
+  runupLookbackMin: 30, runupWindowBreaks: 250, runupMinPriorBreaks: 100, runupQuantile: 2 / 3, runupHistoryDays: 320 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)
 export const T1_LABEL = 'WITH THE BREAK: target = range distance, stop 1/4, out 16:00 (breakRunOrders.js)';
 // retestAddOn (2026-12-08, user: option 1, the ADD-ON; docs/BREAK_RETEST_SIM1_DESIGN_20261208.md): on every LONG break, beside the market entry, a BREAK_RETEST_<ON|IB>_LONG row:
 // a LIMIT buy one tick through the broken high, resting 30 minutes from the entry bar's start (breakRetest.js resolves it), its own stop / target from the limit price.
@@ -127,7 +129,14 @@ export function detectBreaks(bars, { tradeDate, nowEt, shortSession = false }, c
 }
 
 /** Pure: the break_run_events INSERT for one range's reading (one row per root, session and range, whatever the state). */
-export function buildEventInsert(kind, r, { root, tradeDate }) {
+export function buildEventInsert(kind, r, { root, tradeDate, runup = null, includeRunup = false }) {
+  if (includeRunup) {
+    const sql = `INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, contract, n_range_bars, runup_reading, runup_cut, runup_big)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22) ON CONFLICT (root, trade_date, range_kind) DO NOTHING RETURNING id`;
+    return { sql, params: [root, tradeDate, kind, r.state, r.action ?? 'NONE', r.dir ?? null, r.edge ?? null, r.breakTs ?? null, r.firedAt ?? null, r.expiresAt ?? null, r.H ?? null, r.L ?? null,
+      r.pxRef ?? null, r.pxFrom ?? null, r.dist ?? null, r.stop ?? null, r.target ?? null, r.contract ?? null, r.n ?? null,
+      runup?.reading ?? null, runup?.cut ?? null, runup?.big ?? null] };
+  }
   const sql = `INSERT INTO break_run_events (root, trade_date, range_kind, state, action, dir, edge, break_ts, fired_at, expires_at, range_high, range_low, px_ref, px_from, dist, stop_px, target_px, contract, n_range_bars)
     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19) ON CONFLICT (root, trade_date, range_kind) DO NOTHING RETURNING id`;
   return { sql, params: [root, tradeDate, kind, r.state, r.action ?? 'NONE', r.dir ?? null, r.edge ?? null, r.breakTs ?? null, r.firedAt ?? null, r.expiresAt ?? null, r.H ?? null, r.L ?? null,
@@ -227,20 +236,136 @@ export async function sessionBars(tradeDate, q = query) {
     WHERE symbol = 'NQ' AND ts >= ($1::date - 1 + time '18:00') AND ts < ($1::date + time '16:00') AND ts <= NOW()::timestamp ORDER BY ts`, [tradeDate])).rows;
 }
 
+/** Pure: pre-break 30-min run-up reading (trade_path_map_factors.py pre30_range_adr):
+ * (max high - min low of 1-min bars with start in [breakTs - 30m, breakTs), same session) / ADR20. */
+export function computeRunupReading(bars, breakTs, adr, cfg = BREAK_RUN_ORDERS) {
+  if (!Array.isArray(bars) || !bars.length || !breakTs || !(Number(adr) > 0)) return null;
+  const tLo = addMin(breakTs, -cfg.runupLookbackMin);
+  let hi = -Infinity, lo = Infinity, n = 0;
+  for (const b of bars) {
+    if (b.ts >= tLo && b.ts < breakTs) {
+      const bh = Number(b.high), bl = Number(b.low);
+      if (Number.isFinite(bh) && Number.isFinite(bl)) {
+        if (bh > hi) hi = bh;
+        if (bl < lo) lo = bl;
+        n++;
+      }
+    }
+  }
+  if (n === 0 || !Number.isFinite(hi) || !Number.isFinite(lo)) return null;
+  return (hi - lo) / Number(adr);
+}
+
+/** Pure: linear-interpolation quantile (matches numpy.quantile / pandas.Series.quantile). */
+export function quantile(values, q) {
+  if (!Array.isArray(values) || values.length === 0) return null;
+  const s = [...values].sort((a, b) => a - b);
+  const pos = (s.length - 1) * q;
+  const lo = Math.floor(pos), hi = Math.ceil(pos), frac = pos - lo;
+  return s[lo] * (1 - frac) + s[hi] * frac;
+}
+
+/** The 2/3-quantile run-up cut-off from the previous 250 breaks (both ranges, both sides) over price_bars_primary,
+ * cached per trade date (cv-044). Fewer than 100 prior readings -> { cut: null, n } (fail-closed). */
+export async function priorRunupCutFor(tradeDate, q = query, cfg = BREAK_RUN_ORDERS) {
+  const cacheKey = `brk_runup_cut:${tradeDate}`;
+  if (q === query) {
+    const cached = cacheGet(cacheKey);
+    if (cached) return cached;
+  }
+  const rows = (await q(`
+    SELECT ts::text AS ts, contract, open::float AS open, high::float AS high, low::float AS low, close::float AS close,
+           ((ts + interval '6 hours')::date)::text AS td
+    FROM price_bars_primary
+    WHERE symbol = 'NQ'
+      AND ts >= ($1::date - $2::int + time '18:00')
+      AND ts < ($1::date - 1 + time '18:00')
+    ORDER BY ts ASC
+  `, [tradeDate, cfg.runupHistoryDays])).rows;
+
+  const byDay = new Map();
+  for (const b of rows) {
+    if (b.ts >= `${b.td} ${cfg.exitHms}`) continue;
+    let arr = byDay.get(b.td);
+    if (!arr) { arr = []; byDay.set(b.td, arr); }
+    arr.push(b);
+  }
+
+  const tds = [...byDay.keys()].sort();
+  const priorDaysList = [];
+  const readings = [];
+  for (const td of tds) {
+    const dow = new Date(`${td}T12:00:00Z`).getUTCDay();
+    if (dow === 0 || dow === 6) continue;
+    const dayBars = byDay.get(td);
+    const byCt = new Map();
+    for (const b of dayBars) {
+      let g = byCt.get(b.contract);
+      if (!g) { g = { contract: b.contract, h: -Infinity, l: Infinity, c: b.close, n: 0 }; byCt.set(b.contract, g); }
+      if (b.high > g.h) g.h = b.high;
+      if (b.low < g.l) g.l = b.low;
+      g.c = b.close;
+      g.n++;
+    }
+    let dom = null;
+    for (const g of byCt.values()) if (!dom || g.n > dom.n) dom = g;
+    if (!dom) continue;
+
+    if (priorDaysList.length >= cfg.adrDays) {
+      const use = priorDaysList.slice(-cfg.adrDays);
+      const adr = use.reduce((a, d) => a + (d.h - d.l), 0) / use.length;
+      if (adr > 0) {
+        const res = detectBreaks(dayBars, { tradeDate: td, nowEt: `${td} 16:05:00`, shortSession: isShortSession(td) }, cfg);
+        for (const kind of RANGE_KINDS) {
+          if (res[kind]?.state === 'OK') {
+            const r = computeRunupReading(dayBars, res[kind].breakTs, adr, cfg);
+            if (r != null && Number.isFinite(r)) readings.push(r);
+          }
+        }
+      }
+    }
+    priorDaysList.push({ td, contract: dom.contract, h: dom.h, l: dom.l, c: dom.c });
+  }
+
+  const win = readings.slice(-cfg.runupWindowBreaks);
+  const out = win.length < cfg.runupMinPriorBreaks
+    ? { cut: null, n: win.length }
+    : { cut: quantile(win, cfg.runupQuantile), n: win.length };
+  if (q === query) cacheSet(cacheKey, out, 24 * 60 * 60 * 1000);
+  return out;
+}
+
 /** The detection step: record each range's reading once (break_run_events). Runs whatever the order switches say, so the live record has no holes.
  * deps are injectable for scripts/test_break_run_orders.mjs (q = a rolled-back transaction's query, barsFn / now stubbed). */
 export async function detectStep(deps = {}) {
-  const cfg = BREAK_RUN_ORDERS, { q = query, now = new Date(), barsFn = sessionBars, shortFn = isShortSession } = deps, clock = etClock(now);
+  const cfg = BREAK_RUN_ORDERS, { q = query, now = new Date(), barsFn = sessionBars, shortFn = isShortSession, priorRefFn = priorCloseRefFor, runupCutFn = priorRunupCutFor } = deps, clock = etClock(now);
   if (watch.date !== clock.date) {                                                         // a new day (or a restart): read what is already recorded
     const have = (await q(`SELECT range_kind FROM break_run_events WHERE root = $1 AND trade_date = $2::date`, [cfg.root, clock.date])).rows.map((r) => r.range_kind);
     watch.date = clock.date; watch.recorded = new Set(have);
   }
   if (!shouldScan({ clock, recorded: watch.recorded }, cfg)) return 0;
-  const nowEt = now.toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 19), res = detectBreaks(await barsFn(clock.date, q), { tradeDate: clock.date, nowEt, shortSession: shortFn(clock.date) }, cfg);
+  const nowEt = now.toLocaleString('sv-SE', { timeZone: 'America/New_York' }).slice(0, 19);
+  const bars = await barsFn(clock.date, q);
+  const res = detectBreaks(bars, { tradeDate: clock.date, nowEt, shortSession: shortFn(clock.date) }, cfg);
   watch.lastScanAt = nowEt; let wrote = 0;
+  let hasRunupCols = null;
   for (const kind of RANGE_KINDS) {
     if (!res[kind] || watch.recorded.has(kind)) continue;
-    const ins = buildEventInsert(kind, res[kind], { root: cfg.root, tradeDate: clock.date }); const r = await q(ins.sql, ins.params);
+    let runup = null;
+    if (res[kind].state === 'OK') {
+      const ref = await priorRefFn(clock.date, q).catch(() => null);
+      const reading = ref?.adr ? computeRunupReading(bars, res[kind].breakTs, ref.adr, cfg) : null;
+      const cutInfo = reading != null ? await runupCutFn(clock.date, q, cfg).catch(() => ({ cut: null, n: 0 })) : { cut: null, n: 0 };
+      const cut = cutInfo?.cut ?? null;
+      const big = (reading != null && cut != null) ? reading > cut : null;
+      runup = { reading, cut, big };
+      console.log(`[breakRunOrders] ${clock.date} ${kind}: run-up reading ${reading != null ? reading.toFixed(4) : 'null'} (cut ${cut != null ? cut.toFixed(4) : 'null'}, big=${big == null ? 'null' : big ? 'YES' : 'NO'}, n=${cutInfo?.n ?? 0})`);
+    }
+    if (hasRunupCols === null) {
+      const colQ = await q(`SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'break_run_events' AND column_name = 'runup_reading'`).catch(() => ({ rows: [] }));
+      hasRunupCols = colQ.rows.length > 0;
+    }
+    const ins = buildEventInsert(kind, res[kind], { root: cfg.root, tradeDate: clock.date, runup, includeRunup: hasRunupCols }); const r = await q(ins.sql, ins.params);
     watch.recorded.add(kind); wrote += r.rows.length;
     if (r.rows.length) console.log(`[breakRunOrders] ${clock.date} ${kind}: ${res[kind].state}${res[kind].state === 'OK' ? ` ${res[kind].action} break of ${res[kind].edge === 'H' ? res[kind].H : res[kind].L} at ${res[kind].breakTs}, entry ~${res[kind].pxRef}, stop ${res[kind].stop}, target ${res[kind].target}` : ''} (event #${r.rows[0].id})`);
   }

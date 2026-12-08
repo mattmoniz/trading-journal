@@ -24,9 +24,40 @@ export async function assertIsolated() {
   if (!KILL_SWITCH_STATE_PATH.startsWith(SANDBOX_DIR)) throw new Error(`ISOLATION FAILED: kill switch path ${KILL_SWITCH_STATE_PATH} is outside the sandbox`);
   const { OVN_PROFIT_LOCK_MIGRATION_SQL } = await import(path.join(REPO, 'scripts/migrate_ovn_profit_lock_20261127.mjs'));
   await query(OVN_PROFIT_LOCK_MIGRATION_SQL);
+  await query(`
+    CREATE TABLE IF NOT EXISTS break_run_events (
+      id serial PRIMARY KEY,
+      root varchar NOT NULL,
+      trade_date date NOT NULL,
+      range_kind varchar NOT NULL,
+      state varchar NOT NULL,
+      action varchar NOT NULL,
+      dir smallint,
+      edge varchar,
+      break_ts timestamp without time zone,
+      fired_at timestamp without time zone,
+      expires_at timestamp without time zone,
+      range_high double precision,
+      range_low double precision,
+      px_ref double precision,
+      px_from varchar,
+      dist double precision,
+      stop_px double precision,
+      target_px double precision,
+      contract varchar,
+      n_range_bars integer,
+      why text,
+      detected_at timestamp without time zone NOT NULL DEFAULT now(),
+      setup_id integer,
+      link_status varchar,
+      linked_at timestamp without time zone
+    )
+  `);
+  const { BREAK_RUN_RUNUP_MIGRATION_SQL } = await import(path.join(REPO, 'scripts/migrate_break_run_runup_20261208.mjs'));
+  await query(BREAK_RUN_RUNUP_MIGRATION_SQL);
   return { query, KILL_SWITCH_STATE_PATH };
 }
 
 export async function resetHarnessTables(query) {
-  await query(`TRUNCATE harness.order_placements, harness.order_placements_updates, harness.order_placements_invariant_baseline, harness.gated_candidates, harness.sierra_chart_reconciliation_log, harness.active_setups, harness.entry_drift_guard_log, harness.amt_tell_alarms, harness.ovn_profit_lock_state, harness.ovn_profit_lock_events RESTART IDENTITY CASCADE`);
+  await query(`TRUNCATE harness.order_placements, harness.order_placements_updates, harness.order_placements_invariant_baseline, harness.gated_candidates, harness.sierra_chart_reconciliation_log, harness.active_setups, harness.entry_drift_guard_log, harness.amt_tell_alarms, harness.ovn_profit_lock_state, harness.ovn_profit_lock_events, harness.break_run_events RESTART IDENTITY CASCADE`);
 }
