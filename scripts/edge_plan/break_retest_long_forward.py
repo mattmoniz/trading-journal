@@ -55,7 +55,10 @@ def show():
         lk = X.L.log_look(dict(family=FAMILY, dataWindow=f'{FORWARD_FROM}.. NQ forward, paper watch log (no orders)', kind='EXPLORE', tests=0, script='scripts/edge_plan/break_retest_long_forward.py', prereg=PREREG, claimSlug=CLAIM,
                                ref='register row 387', label='row 387: the long-only retest trade, an open paper watch log beside break and run (the user asked to see it); not evidence, decides nothing', notes={'reads': 'the watch log, on request'}))
         assert lk is not None, 'the look was not logged: nothing is shown'; open(MARK, 'w').write(str(lk))
-    Z = pd.read_parquet(LOG); F = Z[Z.fill].copy(); F['usd'] = USD_PT * (F.r_gross - COST_PTS); twin_open = os.path.exists(BRF.READ_PATH) or datetime.date.today().isoformat() > BRF.READ_BY
+    Z = pd.read_parquet(LOG)
+    if not len(Z):
+        sys.exit('no long breaks logged yet (the log counts completed sessions from its start; run `log` after a close)')
+    F = Z[Z.fill.astype(bool)].copy(); F['usd'] = USD_PT * (F.r_gross - COST_PTS); twin_open = os.path.exists(BRF.READ_PATH) or datetime.date.today().isoformat() > BRF.READ_BY
     print(f'long breaks {len(Z)} | retest fills {len(F)} | since {FORWARD_FROM} | a watch log: not evidence')
     for z in F.itertuples(index=False):
         print(f"  {pd.Timestamp(z.trade_date).date()} {z.cell:6s} in {z.r_entry:.2f} {'target' if z.r_code == 1 else 'stop' if z.r_code == -1 else 'close'} {z.usd:+.0f} dollars")
