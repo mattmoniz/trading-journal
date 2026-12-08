@@ -51,3 +51,34 @@ Not taken as stated:
 - "Gold ranged 1,050-1,375 in 2011-2018": wrong for 2011-2013 (gold traded above 1,500 then). The point it supports (normalize by the daily range) stands and is taken above.
 - "Drop the 4-hour, day and week timeframes": the user asked for every timeframe, and they cost nothing in stage B. They stay in A and B; stages C and D lead with New York hours and 5 to 60 minutes, and report the longer ones as context.
 - Its spread figures for the micros (1-2 ticks New York, 2-5+ Asia) are its estimate, not measured here: used only to pick the three cost levels.
+
+## 7. Stages A and B: result (2026-12-08; Sonnet built `scripts/gold_crude/stage_ab.py`, Hydrogen Medium J242 built `scripts/gold_crude/stage_spread.py`; both audited by Claude)
+
+Audit: Claude's own separate count of the 5 / 30 / 60-minute and daily median ranges (77 cells, three markets) matched Sonnet's in 57 cells exactly; the other 20 differ by one tick or about 1% (Sonnet drops the 17:00-18:00 bars and the first 20 sessions, which have no trailing range). Usable sessions equal (GC 4,069, CL 3,945 from 2008; 3,578 and 3,424 from 2011-03). Hydrogen's spread numbers were recounted for two contracts (CLH18, GCM18, pit hours): equal to the record. Reports: `reports/gold_crude_stage_ab_2026-12-08.md` / `.json`, `reports/gold_crude_spread_2026-12-08.md` / `.json`.
+
+**A. Data.** Usable from 2011: about 1,370 bars a session, GC 5 rolls a year, CL 12, no bad price bars, no 2020-04-20 negative print in the front series. 2009-2010 are thin bar records (not used). The 2011-2014 files ARE tick files in Sierra's older layout (checked on the raw records: one trade a record, one-second stamps, the at-bid / at-ask tag present, NO bid and ask quote): the at-bid / at-ask volume covers 67% of gold and 42% of crude volume in 2011 and all of it from 2012 (gold) and 2013 (crude). So order-flow readings start 2012 (GC) / 2013 (CL); quoted spreads exist only from about mid 2014. The label "non-tick records" in the meta files means this older layout, not bars. Roll jumps hidden by the stitched series: gold a median 0.5 to 6 points before 2020, 19 to 27 points in 2023-2025; pivots on roll days use the new contract (section 6). The 16:59 close differs from the settlement-minute price by a median 12 to 29 gold ticks: the choice of close matters for pivots.
+
+**Spread (full-size contracts, at trade times, 2014-2018 sample):** one tick at 94% of gold trades and 91% of crude trades in pit hours (median 1, 95th percentile 2 ticks); crude overnight 86%. The micros' own spreads are NOT measured (no micro tick files here).
+
+**B. Size of the move against the cost (median absolute open-to-close move on ONE micro, divided by the round-trip cost; base cost MGC 3.60, MCL 3.00, MNQ 2.00; 2015-2018 -> 2023-2025-05):**
+
+| Window | MGC | MCL | MNQ |
+|---|---|---|---|
+| 5 min, all hours | 0.8 -> 1.4 | 0.7 -> 1.3 | 1.3 -> 4.3 |
+| 30 min, all hours | 1.7 -> 3.6 | 2.0 -> 3.0 | 2.8 -> 10.5 |
+| 30 min, pit hours | 2.5 -> 5.8 | 4.0 -> 6.0 | 5.5 -> 23 |
+| 60 min, pit hours | 3.6 -> 8.9 | 5.7 -> 8.7 | 7.5 -> 31 |
+| Pit session | 10 -> 22 | 17 -> 22 | 22 -> 102 |
+| Day | 15 -> 33 | 22 -> 31 | 27 -> 116 |
+
+At 6 and 9 dollars a round trip (thinner micro books) the MGC 30-minute pit figure for 2023-2025 falls to 3.5 and 2.3, MCL to 3.0 and 2.0. In shares of the 20-day average daily range the three markets are alike (a 30-minute bin is about 10% of the day's range, a pit-hours one 16-19%): the difference is dollars a micro against cost. Today's median day range on one micro: MGC 292 dollars, MCL 208, MNQ 528.
+
+**Stop rule, read by Claude:** passed only in a narrowed form. Trades held under 30 minutes, and short holds outside pit hours, do not clear the cost in gold or crude (the typical move is 1 to 2 costs). Pit hours at 30 minutes and longer, the sessions and the day do (2.5 to 6 costs at 30 minutes, 10+ a session). Measured in costs, the typical move on these micros is about a quarter of MNQ's at today's ranges, so an edge of the same size (as a share of the move) gives up far more of itself to costs here. Stages C and D go on, restricted to that part; odds revised from about 1 in 4 to about 1 in 5 (my estimate).
+
+## 8. Stage C, frozen 2026-12-08 before any direction was read (DISCOVERY 2011-03-01..2018-12-31 only; described, zero counted tests; Hydrogen Medium builds `scripts/gold_crude/stage_c.py`, Claude audits)
+
+- Sessions: stage A's usable list. Prices: per trade date a full one-minute grid 18:00-17:00 ET, last trade carried forward inside the trade date (section 6). A window's move = grid price at its end minus at its start, so a decision at a window's end uses only bars that have closed. Moves in shares of the trailing 20-session average daily range and in dollars on one micro; costs at the three levels.
+- **C1, by half-hour of the day:** median range, volume share, at-ask minus at-bid share of volume (GC from 2012, CL from 2013), mean signed move with a 90% range from resampling days.
+- **C2, carry or reverse:** bins of 5 / 15 / 30 / 60 / 240 minutes; the next bin's move signed by the previous bin's direction ("follow the last bin"), consecutive bins inside one trade date and one block (Asia, Europe, pit, after settlement) and pooled; dollars a trade gross and after each cost level, share of same-sign pairs, 90% range by days (`validate.block_ci` on the per-day mean), halves 2011-2014 / 2015-2018. Also the same only after a BIG previous bin (top third of that slot's own trailing 60 sessions, at least 40).
+- **C3, the clocks:** gold 08:30, 09:30, 10:00, the London fixes (10:30 and 15:00 London time), 13:30 settlement, 14:00; crude 09:00, 09:30, 10:00, Wednesday 10:30 (holiday weeks tagged, Thursday 11:00 shown beside), 14:30 settlement, Tuesday 16:30. For each: range of the first 5 and 30 minutes against the ordinary 30-minute bin; the first 5 minutes' direction carried over the next 25 and 55 minutes; the 30 minutes before carried through the next 30. Same statistics as C2.
+- About 150 cuts: with 90% ranges about 15 will exclude zero by chance alone. Nothing here is a finding; at most two candidates go to stage E after stage D is also in.

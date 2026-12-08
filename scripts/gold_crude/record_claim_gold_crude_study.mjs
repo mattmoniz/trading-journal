@@ -1,0 +1,6 @@
+// Row 392 REGISTRATION + stages A / B (2026-12-08): docs/GOLD_CRUDE_STUDY_SCOPE_20261208.md.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'checked', status: 'PROVISIONAL', sourceDate: '2026-12-08', slug: 'gold_crude_study_20261208', sourceFile: 'scripts/gold_crude/stage_ab.py',
+  claimText: "RUNNING (row 392, gold and crude as a second market; no direction read yet). Stages A / B, sizes only, audited: data usable from 2011 (at-bid / at-ask volume from 2012 gold, 2013 crude; quotes from mid 2014). Median absolute 30-minute move on one micro against the base round-trip cost (MGC 3.60, MCL 3.00, MNQ 2.00), 2015-2018 -> 2023-2025-05: all hours MGC 1.7 -> 3.6, MCL 2.0 -> 3.0, MNQ 2.8 -> 10.5; pit hours MGC 2.5 -> 5.8, MCL 4.0 -> 6.0, MNQ 5.5 -> 23. Full-size spread one tick at 94% (gold) / 91% (crude) of pit-hours trades; the micros' own spread NOT measured. Trades under 30 minutes or outside pit hours do not clear costs; pit hours at 30 minutes and longer do. Stage C (look 1059, described) frozen in section 8.",
+  unblockCondition: 'Stage C (30-minute rhythm) and D (daily pivots) on 2011-03..2018-12, described; then at most two frozen candidates, one look each on 2019-01..2025-05-16 (Holm 0.10).' });
+console.log('claim recorded'); process.exit(0);

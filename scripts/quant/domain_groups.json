@@ -179,5 +179,7 @@
                  "vix_intraday_runner_var_20261118", "vix_stretch_daily_nq_20261124", "vix_tide_shift_20261202",
                  "volmanaged_long_20261203", "vx_lead_10y_20261204", "vx_regime_mm_2yr_history_20261123", "vxn_vix_nq_20261124",
                  "wakeup_science_20261204", "watcher_state_vs_final_shape_20261103", "watcher_stop_20261104",
-                 "watcher_stop_tighten_20261104", "wave_ride_20261127", "week_down_size_forecast_20261206", "zn_release_20261205"]}
+                 "watcher_stop_tighten_20261104", "wave_ride_20261127", "week_down_size_forecast_20261206", "zn_release_20261205"]},
+  "gold_crude_2011_2025": {"history": "GC / CL front-month minutes and ticks 2011-03..2025-05-16 (discovery 2011-03..2018-12, confirm 2019-01..2025-05-16; row 392)",
+    "families": ["gold_crude_study_20261208"]}
 }
