@@ -31,3 +31,10 @@ Design 1: up triggers alone vs down triggers alone; the 15:50-15:59 window on fo
 ## Next steps
 - Either SHOWN: forward paper log (trigger days flagged nightly from the day cards); Sim1 only on the user's go after forward trades.
 - Neither: say what could not be seen (each design's difference and CI); park (co-025); Idea B next (week of 12-14).
+
+## The one look at the held-back months (added 2026-12-08 about 16:30 ET, before it is read; the user: "Do the one more look")
+- Window: 2025-05-17..2026-12-07 (the sealed year and the months after; end pinned, cv-021). Spent once for family vol_control_20261208; no variant on this window after.
+- Rule frozen as in look 1086 (no change): pending forced cut S = mean ES X over the 3 prior sessions; short NQ 15:50-15:59 when S is above the prior 250 days' 80th percentile, long below the 20th; $3 a trade; ES daily closes from the stitched minutes (the check stage must equal the day-card closes and reproduce look 1086's 813 trades / +25.2 exactly before the spend, cv-111).
+- Primary: the rule's dollars a trade on the window, one-sided (> 0) day-blocked bootstrap, 0.05. Also: correlation X vs the next-3-session last-10-minute return (prediction negative), and the history's +25.2 inside or outside the 90 % interval.
+- Odds before looking: about 150 trades; if the true value is the history's +25, about 1 in 3 that it clears the bar; if it is a third to a half of history (this program's own record), less.
+- Outcomes: clears -> forward paper log, Sim1 trial on the user's go. Positive but not clear -> forward paper log decides. Zero or negative -> park the rule (the history result stays a lead from older years only).
