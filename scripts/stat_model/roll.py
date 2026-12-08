@@ -23,7 +23,7 @@ import pandas as pd
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
 BARS = os.path.join(REPO, 'scratch', 'stat_model', 'bars_1m')
 OUT = os.path.join(REPO, 'scratch', 'stat_model')
-MONTH_CODE = {'H': 3, 'M': 6, 'U': 9, 'Z': 12}
+MONTH_CODE = {'F': 1, 'G': 2, 'H': 3, 'J': 4, 'K': 5, 'M': 6, 'N': 7, 'Q': 8, 'U': 9, 'V': 10, 'X': 11, 'Z': 12}   # all twelve since 2026-12-08 (GC, CL trade serial months)
 
 
 def expiry_key(contract, root):

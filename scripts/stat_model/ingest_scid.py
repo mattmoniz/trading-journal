@@ -54,6 +54,7 @@ PLAUSIBLE = {
     'NQ': (1_000, 60_000), 'ES': (1_000, 15_000), 'MNQ': (1_000, 60_000),
     'VX': (5, 150), 'ZN': (60, 250), 'VIX': (5, 150),
     'RTY': (500, 5_000), 'DX': (60, 150), '6E': (0.7, 1.6),
+    'GC': (200, 20_000), 'CL': (5, 250),   # 2026-12-08: scale detection reads the first 200,000 records' median only, so CLK20's negative prints (2020-04-20) do not matter here
 }  # ZN raw = decimal points (126.859375, 1/64 steps; checked ZNZ17/ZNH20 2026-11-30)
 MIN_FILE_AGE_S = 120  # skip files Sierra may still be writing
 
