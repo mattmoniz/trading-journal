@@ -23,6 +23,7 @@ import break_run_advisor as ADV  # noqa: E402     (trade_walk, advise, the input
 import globex_break_run as GBR  # noqa: E402
 import trade_path_map_factors as TMF  # noqa: E402
 import break_run_context_table as BCT  # noqa: E402     (the +1R-close walk: hold / breakeven / bank)
+import break_run_move_position as BMP  # noqa: E402     (where in the day's move / the swing / the kind of day the break fired)
 
 FORWARD_FROM, READS = '2026-12-09', (30, 60)
 FAMILY, CLAIM, PREREG = 'break_run_model_20261208', 'break_run_advisor_20261208', 'docs/BREAK_RUN_MODEL_DESIGN_20261208.md'
@@ -55,7 +56,7 @@ def entry_inputs(B, Z, i0, i1):
 
 
 def build(first_day, last_day=None):
-    model = json.load(open(MODEL)); ctx = json.load(open(CTX))['market_entry']
+    model = json.load(open(MODEL)); ctx = json.load(open(CTX))['market_entry']; mpc = json.load(open(os.path.join(BMP.OUT, 'result.json')))['cuts']
     B = BRF.OHF.load_window(BRF.SYM, BRF.HIST_FROM, pd.Timestamp(datetime.date.today())); assert B is not None, 'no bars'
     through = pd.Timestamp(B.trade_date.max()).date().isoformat(); _, Z, _, _, _ = BRF.OYC.book(B); td = pd.to_datetime(Z.trade_date)
     keep = (td >= pd.Timestamp(first_day)) & td.isin(BRF.completed(B)) & np.isfinite(Z.gross.to_numpy(float))
@@ -66,6 +67,7 @@ def build(first_day, last_day=None):
         return pd.DataFrame(), pd.DataFrame(), through
     ns, o, h, l, c = (B[x].to_numpy() for x in ('ns', 'open', 'high', 'low', 'close'))
     i0 = np.searchsorted(ns, Z.ns.to_numpy()) + 1; i1 = np.searchsorted(ns, Z.end_ns.to_numpy()) + 1; X = entry_inputs(B, Z, i0, i1)
+    MP = BMP.readings(B, Z[['ns', 'trade_date', 'side', 'entry']], BMP.adr20_table(B))
     for n, z in enumerate(Z.itertuples(index=False)):
         side, e = int(z.side), float(z.entry)
         D = abs((z.H if z.d == 1 else z.L) - e); tg, stp = GBR.grid(e + side * D, side == 1), GBR.grid(e - side * GBR.F * D, side != 1)
@@ -75,7 +77,7 @@ def build(first_day, last_day=None):
         a = ADV.advise(model, X[n]); tid = f"{pd.Timestamp(z.trade_date).date()}_{z.cell}"
         T.append(dict(trade=tid, trade_date=pd.Timestamp(z.trade_date), cell=z.cell, side=side, d_over_adr=X[n]['d_over_adr'], pre30_range_adr=X[n].get('pre30_range_adr', np.nan), entry_call=a['call'], entry_plan=a['plan'],
                       pred_p0=a['pred_p0'], pred_p1_diff=a['pred_p1_diff'], pred_p2_diff=a['pred_p2_diff'], n_missing=a['n_missing'], n_inputs=len(ADV.ALL_ENTRY_INPUTS),
-                      usd_p0=p0['usd'], usd_p1=W['plans']['P1']['usd'], usd_p2=W['plans']['P2']['usd'], **context_tags(ctx, X[n], side, z.cell),
+                      usd_p0=p0['usd'], usd_p1=W['plans']['P1']['usd'], usd_p2=W['plans']['P2']['usd'], **context_tags(ctx, X[n], side, z.cell), **move_tags(MP.iloc[n], mpc),
                       closed_1r=bool(trig), usd_be_at_1r_close=float(BRF_usd(be, z.adr)), usd_bank_at_1r_close=float(BRF_usd(bk, z.adr))))
         for q in W['points']:
             b = ADV.advise(model, X[n], {k: q[k] for k in NQ_POINT}, q['pt_type'])
@@ -103,6 +105,14 @@ def context_tags(ctx, x, side, cell):
         out[f'hist_be_minus_hold_{key}'] = json.dumps(ctx[key][b]['be_minus_hold']) if b != 'na' else None
     out['ctx_side'] = 'long' if side == 1 else 'short'; out['ctx_range'] = 'overnight' if cell == 'ON_BO' else 'first_hour'
     return out
+
+
+def move_tags(r, cuts):
+    """Where the break sat in its move (look 1076's buckets): the day's move so far / ADR20 in quarters, the swing so far against a typical swing (book quartiles), the kind of day."""
+    dm, sw, dt = float(r.day_move), float(r.swing_ratio), float(r.day_type)
+    return dict(day_move_adr=dm, swing_ratio=sw, day_type_ratio=dt, ctx_day_move='na' if not np.isfinite(dm) else ['0-25%', '25-50%', '50-75%', '75%+'][int(np.searchsorted([.25, .5, .75], dm, side='left'))],
+                ctx_swing='na' if not np.isfinite(sw) else ['1st quarter', '2nd', '3rd', '4th'][int(np.searchsorted(cuts['swing_ratio'], sw, side='left'))],
+                ctx_day_type='na' if not np.isfinite(dt) else ['quiet', 'normal', 'wild'][int(np.searchsorted(cuts['day_type'], dt, side='left'))])
 
 
 def counts(T, P, through, since):
