@@ -1,0 +1,6 @@
+// 2026-12-08: target grid for break and run, the retest and the strong open (look 1082, description).
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'descriptive', status: 'LEAD', sourceDate: '2026-12-08', slug: 'target_grid_nq_setups_20261208', sourceFile: 'scripts/edge_plan/target_grid_nq_setups.py', sampleSize: 8714,
+  claimText: "DESCRIPTION ONLY (look 1082; NQ 2016-10..2025-05-16; stop unchanged, only the target moves; one MNQ, 3 dollar round trip, today's size, day-blocked 90 pct). Break and run (4,063): 1R +5.0, 2R +18.0, 4R (today) +24.8, 6R +35.4, 8R +38.7, no target (out 16:00) +37.8. Retest entry (3,725): 1R -1.6, 4R (today) +15.2, 6R +22.5, no target +24.0. Strong open (926): 0.5R +31.9, 1R (today, 0.25 ADR) +47.3, 1.5R +59.3, 2R +61.3, 3R +65.3, no target (out at 120 min) +63.3. A wider target looks better in all three; many targets on years already searched, so a LEAD only; break and run's held-back months are spent (row 358), so the forward paper logs decide.",
+  unblockCondition: 'Forward paper results: the break and run advisor log already records 6R / 8R / no target per live trade; the strong open needs the same wider-target columns in its forward log before any Sim1 change.' });
+console.log('claim recorded'); process.exit(0);
