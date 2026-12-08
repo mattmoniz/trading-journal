@@ -8,6 +8,7 @@ import { query } from '../db.js';
 import { getGrindUpShadowStatus } from './grindUpShadow.js';
 import { getQuietWakeupShadowStatus } from './quietWakeupShadow.js';
 import { getOpenHalfHourOrdersStatus } from './openHalfHourOrders.js';
+import { getVolControlCloseOrdersStatus } from './volControlCloseOrders.js';
 import { getBreakRunOrdersStatus } from './breakRunOrders.js';
 
 const ROOT = process.cwd();
@@ -144,6 +145,20 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         : hs.problem ? { state: 'WARN', detail: String(hs.problem).slice(0, 100) }
         : (hs.reader?.lastExit && hs.reader.lastExit !== 'code 0') ? { state: 'WARN', detail: `the 09:59 reader ended with ${String(hs.reader.lastExit).slice(0, 60)}` }
         : { state: 'OK', detail: todayH ? `today: ${todayH.action} (${todayH.link_status ?? 'pending'})` : `no event today yet; ordered ${hs.linked}, skipped ${hs.skipped}` }) });
+  }
+  if (rootDir === ROOT) {   // 2026-12-08: VOL_CONTROL_CLOSE_ (register row 400): every event the reader writes must be handled within a minute, and a self-pause or a reader failure must be visible
+    let stuckV = null, todayV = null;
+    try {
+      stuckV = (await query(`SELECT count(*)::int AS n FROM vol_control_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+      todayV = (await query(`SELECT action, state, link_status FROM vol_control_events WHERE root = 'NQ' AND trade_date = CURRENT_DATE LIMIT 1`)).rows[0] ?? null;
+    } catch { stuckV = null; }
+    const vs = getVolControlCloseOrdersStatus();
+    items.push({ key: 'volControlClose', name: 'Vol-control close on Sim1 (15:50 rule)', fix: 'server log [volControlCloseOrders]; restarts with the server',
+      ...(stuckV == null ? { state: 'WARN', detail: 'cannot read vol_control_events' }
+        : stuckV > 0 ? { state: 'WARN', detail: `${stuckV} event(s) not handled after 60 s` }
+        : vs.problem ? { state: 'WARN', detail: String(vs.problem).slice(0, 100) }
+        : (vs.reader?.lastExit && vs.reader.lastExit !== 'code 0') ? { state: 'WARN', detail: `the 15:50 reader ended with ${String(vs.reader.lastExit).slice(0, 60)}` }
+        : { state: 'OK', detail: todayV ? `today: ${todayV.action} (${todayV.state}/${todayV.link_status ?? 'pending'})` : `no event today yet; ordered ${vs.linked}, skipped ${vs.skipped}` }) });
   }
   if (rootDir === ROOT) {   // 2026-12-05: BREAK_RUN_ (register row 328): every break event must be handled within a minute, and a self-pause or a failing scan must be visible
     let stuckB = null, todayB = [];

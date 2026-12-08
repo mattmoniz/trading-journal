@@ -89,6 +89,7 @@ import { startVacuumLiveOrders } from './services/vacuumLiveOrders.js';
 import { startGrindUpShadow } from './services/grindUpShadow.js';
 import { startQuietWakeupShadow } from './services/quietWakeupShadow.js';
 import { startOpenHalfHourOrders } from './services/openHalfHourOrders.js';
+import { startVolControlCloseOrders } from './services/volControlCloseOrders.js';
 import { startBreakRunOrders } from './services/breakRunOrders.js';
 import { startEdgeTestWatch } from './services/edgeTestWatch.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
@@ -818,6 +819,8 @@ httpServer.listen(PORT, () => {
   try { startQuietWakeupShadow(); } catch (err) { console.error('[quietWakeupShadow] startQuietWakeupShadow failed:', err); }
   // STRONG_OPEN_ (2026-12-05, user: 'Lets do it sim1 for now'): the 09:59 opening rule as real orders on the SIMULATED account (server/services/openHalfHourOrders.js header; register row 304).
   try { startOpenHalfHourOrders(); } catch (err) { console.error('[openHalfHourOrders] startOpenHalfHourOrders failed:', err); }
+  // VOL_CONTROL_CLOSE_ (2026-12-08, user: 'Yes, go ahead and do it'): the 15:50 vol-control close rule as real orders on the SIMULATED account (server/services/volControlCloseOrders.js header; register row 400).
+  try { startVolControlCloseOrders(); } catch (err) { console.error('[volControlCloseOrders] startVolControlCloseOrders failed:', err); }
   // BREAK_RUN_ (2026-12-05, user: 'Yea lets build it for sim 1.'): the cash-hours break trade of register row 325 as real orders on the SIMULATED account (server/services/breakRunOrders.js header; docs/BREAK_RUN_SIM1_DESIGN_20261205.md; register row 328).
   try { startBreakRunOrders(); } catch (err) { console.error('[breakRunOrders] startBreakRunOrders failed:', err); }
   // Live watch flag (2026-12-07, register row 367; user: 'Yes to 1 and 2'): LOG ONLY, no order path. One pass a minute in cash hours of scripts/edge_plan/edge_test_watch.py

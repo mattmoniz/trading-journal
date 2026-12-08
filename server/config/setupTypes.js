@@ -728,7 +728,7 @@ export function resolveSetupType(rawType, lv, { sessionOpenPrice, prevRthClose }
 // and the backstop won ~1 in 5 times (7 of 36 POC_ROTATION_JOIN timeouts since 2026-09-15),
 // mislabeling real designed-exit wins as MARK_TO_MARKET -- which REAL_TRADE_FILTER excludes,
 // silently undercounting real N/EV (test_invariants.mjs check [26]).
-export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_', 'BREAK_RETEST_']);
+export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_', 'BREAK_RETEST_', 'VOL_CONTROL_CLOSE_']);
 
 // AMT_TELL_LONG/SHORT (2026-10-28, Stage 2 of the live node-ladder tell detector, docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md section 11): rows written by server/services/amtTellOrders.js from
 // amt_tell_trades (V1 book, split bar reading). Explicit, sim-only exemption from the LIVE_ROSTER / SETUP_STATUS suppression sets (user authorisation 2026-10-28, decision
@@ -776,7 +776,12 @@ export const isBreakRunType = (setupType) => typeof setupType === 'string' && se
 // price) and the 16:00 exit. Deliberately NOT under BREAK_RUN_: not a market entry, not collar exempt, never escalated to market, its own resolver branch (breakRetest.js).
 export const BREAK_RETEST_PREFIX = 'BREAK_RETEST_';
 export const isBreakRetestType = (setupType) => typeof setupType === 'string' && setupType.startsWith(BREAK_RETEST_PREFIX);
-export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// VOL_CONTROL_CLOSE_LONG / _SHORT (2026-12-08, server/services/volControlCloseOrders.js, docs/VOL_CONTROL_SIM1_DESIGN_20261208.md, register row 400; user: "Yes, go ahead and do it" to a Sim1 TRIAL):
+// the vol-control close rule (15:50-15:59 ET, one MNQ, protective stop 0.15 x ADR20, far target 1.0 x ADR20, out at 16:00) as REAL orders on the SIMULATED account only.
+// Same explicit sim-only exemption (off on any non-simulation profile); NOT in MARKET_MECHANICS_PREFIXES (judged by scripts/edge_plan/vol_control_forward.py at 60 NQ trades). Demoted in tournament / B0 parity.
+export const VOL_CONTROL_CLOSE_PREFIX = 'VOL_CONTROL_CLOSE_';
+export const isVolControlCloseType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VOL_CONTROL_CLOSE_PREFIX);
+export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType) || isVolControlCloseType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
  * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).

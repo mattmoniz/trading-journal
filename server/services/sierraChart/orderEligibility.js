@@ -42,7 +42,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isGrindUpType, isOpenHalfHourType, isQuietWakeupType } from '../../config/setupTypes.js';
+import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isGrindUpType, isOpenHalfHourType, isQuietWakeupType, isVolControlCloseType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1Profile, isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -96,6 +96,10 @@ export async function isOrderEligible(setupType, setupId) {
   // BREAK_RETEST_ (2026-12-08): break and run's long retest add-on rides the same refusal
   if ((isBreakRunType(setupType) || isBreakRetestType(setupType)) && !isAmtTellSimExempt(setupType)) {
     return { eligible: false, reason: `${setupType} is a Sim1-only forward test (breakRunOrders.js); refused off a simulated profile` };
+  }
+  // VOL_CONTROL_CLOSE_ (2026-12-08): a Sim1-only forward trial (server/services/volControlCloseOrders.js). Refused explicitly off a simulated profile.
+  if (isVolControlCloseType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is a Sim1-only forward test (volControlCloseOrders.js); refused off a simulated profile` };
   }
 
   if (!killSwitch.isArmed()) {

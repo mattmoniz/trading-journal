@@ -12582,6 +12582,52 @@ ALTER SEQUENCE public.vol_clock_shadow_events_id_seq OWNED BY public.vol_clock_s
 
 
 --
+-- Name: vol_control_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.vol_control_events (
+    id integer NOT NULL,
+    root character varying(4) NOT NULL,
+    trade_date date NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    expires_at timestamp without time zone NOT NULL,
+    state character varying(20) NOT NULL,
+    action character varying(10) NOT NULL,
+    dir smallint,
+    adr20 double precision,
+    s double precision,
+    q20 double precision,
+    q80 double precision,
+    es_last_date date,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    setup_id integer,
+    link_status character varying(24),
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: vol_control_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.vol_control_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: vol_control_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.vol_control_events_id_seq OWNED BY public.vol_control_events.id;
+
+
+--
 -- Name: volume_at_price_30m; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13807,6 +13853,13 @@ ALTER TABLE ONLY public.vol_backtest_cache ALTER COLUMN id SET DEFAULT nextval('
 --
 
 ALTER TABLE ONLY public.vol_clock_shadow_events ALTER COLUMN id SET DEFAULT nextval('public.vol_clock_shadow_events_id_seq'::regclass);
+
+
+--
+-- Name: vol_control_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_control_events ALTER COLUMN id SET DEFAULT nextval('public.vol_control_events_id_seq'::regclass);
 
 
 --
@@ -15829,6 +15882,22 @@ ALTER TABLE ONLY public.vol_backtest_cache
 
 ALTER TABLE ONLY public.vol_clock_shadow_events
     ADD CONSTRAINT vol_clock_shadow_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: vol_control_events vol_control_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_control_events
+    ADD CONSTRAINT vol_control_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: vol_control_events vol_control_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.vol_control_events
+    ADD CONSTRAINT vol_control_events_root_trade_date_key UNIQUE (root, trade_date);
 
 
 --

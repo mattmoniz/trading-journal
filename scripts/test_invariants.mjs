@@ -2047,7 +2047,7 @@ async function main() {
       // 2026-11-30: window 2000 -> 3000 chars: the GRIND_UP_ expires_at bound (resolveSetups.js) moved TIMEOUT_EXIT to ~2450 chars from the branch's opening line.
       // 2026-12-04: window 3000 -> 3600 chars: the QUIET_WAKEUP_ target check (isQuiet / qT1 lines) moved TIMEOUT_EXIT past 3000 chars.
       // 2026-12-08: window 3600 -> 5600 chars: the BREAK_RUN_ run-up leash block (J261: the filled-STOP-first check and brkLockArmed) moved TIMEOUT_EXIT to 4,850 chars; the branch still writes it (resolveSetups.js TIMEOUT_EXIT line after the bar walk).
-      if (!/if \(row\.setup_type\.startsWith\('IB_LOW_PNR'\)(?: \|\| row\.setup_type\.startsWith\('AMT_TELL_'\))?(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{[\s\S]{0,5600}?method = 'TIMEOUT_EXIT'/.test(resolveSetupsSrc)) {
+      if (!/if \(row\.setup_type\.startsWith\('IB_LOW_PNR'\)(?: \|\| row\.setup_type\.startsWith\('AMT_TELL_'\))?(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{[\s\S]{0,5600}?method = 'TIMEOUT_EXIT'/.test(resolveSetupsSrc)) {
         fail("[26] resolveSetups.js's IB_LOW_PNR branch no longer writes method = 'TIMEOUT_EXIT' within ~5600 chars of its own 'if (row.setup_type.startsWith(...)) {' line -- confirm the branch wasn't refactored back to MARK_TO_MARKET or moved far enough that this check's proximity window needs updating.");
       } else {
         ok("[26] resolveSetups.js's IB_LOW_PNR branch still writes TIMEOUT_EXIT");
@@ -2057,18 +2057,18 @@ async function main() {
         const orderSweepSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderSweep.js'), 'utf8');
         const setupExpirySrc = fs.readFileSync(path.resolve('server/services/setupExpiry.js'), 'utf8');
         const stSrc = fs.readFileSync(path.resolve('server/config/setupTypes.js'), 'utf8');
-        const wired = /startsWith\('IB_LOW_PNR'\) \|\| row\.setup_type\.startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc)
+        const wired = /startsWith\('IB_LOW_PNR'\) \|\| row\.setup_type\.startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc)
           && /'AMT_TELL_',\s+\/\/ 2026-10-28/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'AMT_TELL_'/.test(stSrc);
         if (!wired) fail("[26] AMT_TELL_ is no longer wired in resolveSetups.js (IB_LOW_PNR branch), setupExpiry.js (structural-invalidation skip), orderSweep.js (MARKET_ENTRY_PREFIXES) and setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES) -- all four are required");
         else ok('[26] AMT_TELL_ wired in resolver branch, invalidation skip, market-entry prefixes, designed-timeout prefixes');
         // VACUUM_EXP_ (2026-11-09, the expansion rule's Sim1 orders, vacuumLiveOrders.js) rides the same machinery and must stay wired in the same places (plus the resolver's needsBars exclusion and the sim-only exemption).
-        const vWired = /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) return false;/.test(resolveSetupsSrc)
-          && /startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc) && /'VACUUM_EXP_',\s+\/\/ 2026-11-09/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VACUUM_EXP_'/.test(stSrc) && /isVacuumExpType\(setupType\)/.test(stSrc);
+        const vWired = /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc)
+          && /startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc) && /'VACUUM_EXP_',\s+\/\/ 2026-11-09/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VACUUM_EXP_'/.test(stSrc) && /isVacuumExpType\(setupType\)/.test(stSrc);
         if (!vWired) fail('[26] VACUUM_EXP_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt) -- all are required (scripts/test_vacuum_live_orders.mjs)');
         else ok('[26] VACUUM_EXP_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
         // ODTE_ORB_ (2026-11-25, odteOrbOrders.js) rides the same cv-076 5-place machinery.
-        const oWired = /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) return false;/.test(resolveSetupsSrc)
-          && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
+        const oWired = /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc)
+          && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
         if (!oWired) fail('[26] ODTE_ORB_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt)');
         else ok('[26] ODTE_ORB_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
         // GRIND_UP_ (2026-11-30 SHADOW-only; 2026-12-06 a Sim1 TRIAL, grindUpShadow.js, register row 336, docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md): the day's first on-time
@@ -2085,9 +2085,9 @@ async function main() {
           const swSrcG = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
           const seSrcG = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
           const gChecks = {
-            resolverBranch: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\)(?: \|\| isQuiet)? \? '>=' : '>'/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\)(?: \|\| isQuiet)? \? '>=' : '>'/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GRIND_UP_'/.test(stSrc),
             marketEntry: /'GRIND_UP_',\s+\/\/ 2026-11-30/.test(orderSweepSrc),
             collarKept: !/COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GRIND_UP_'/.test(orderSweepSrc),
@@ -2118,13 +2118,13 @@ async function main() {
           const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
           const rgSrc = fs.readFileSync(path.resolve('server/services/acdRiskGates.js'), 'utf8');
           const qChecks = {
-            resolverBranch: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\)/.test(resolveSetupsSrc) && /qT1 != null && \(long \? bar\.high >= qT1 : bar\.low <= qT1\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\)/.test(resolveSetupsSrc) && /qT1 != null && \(long \? bar\.high >= qT1 : bar\.low <= qT1\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'QUIET_WAKEUP_'/.test(stSrc),
             marketEntry: /'QUIET_WAKEUP_',\s+\/\/ 2026-12-04/.test(orderSweepSrc),
             noSimExemption: !/isAmtTellSimExempt = [^\n]*isQuietWakeupType/.test(stSrc),
-            eligibilityRefusalEarly: /export async function isOrderEligible\(setupType, setupId\) \{[\s\S]{0,700}?if \(isQuietWakeupType\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1700}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),   // 2026-12-05: 1100 -> 1700 chars: the BREAK_RUN_ off-simulation refusal sits between them too   // 2026-12-05: window 300 -> 1100 chars: the STRONG_OPEN_ off-simulation refusal now sits between this refusal and the kill-switch check
+            eligibilityRefusalEarly: /export async function isOrderEligible\(setupType, setupId\) \{[\s\S]{0,700}?if \(isQuietWakeupType\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,2200}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),   // 2026-12-08: 1700 -> 2200 chars: VOL_CONTROL_CLOSE_ refusal sits between them too
             shadowInsert: /'SHADOW','SHADOW'/.test(qsSrc) && /QUIET_SUPPRESSION = 'GUARD_SHADOW_ONLY'/.test(qsSrc),
             riskGateResetsExcluded: (rgSrc.match(/NOT LIKE 'QUIET\\\\_WAKEUP\\\\_%'/g) || []).length === 2,
             b0Demoted: /st\.startswith\('QUIET_WAKEUP_'\)/.test(tnSrc),
@@ -2141,14 +2141,14 @@ async function main() {
           const swSrc = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
           const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
           const hChecks = {
-            resolverBranch: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\) \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\) \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'STRONG_OPEN_'/.test(stSrc),
             marketEntry: /'STRONG_OPEN_',\s+\/\/ 2026-12-05/.test(orderSweepSrc),
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isOpenHalfHourType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
             switchExempt: /\|\| isOpenHalfHourType\(setupType\)/.test(swSrc),
-            refusedOffSimBeforeKillSwitch: /if \(isOpenHalfHourType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,900}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            refusedOffSimBeforeKillSwitch: /if \(isOpenHalfHourType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1400}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'STRONG_OPEN_'/.test(stSrc),
             serviceGuards: /'ACTIVE','ACTIVE'/.test(ohSrc) && /SKIPPED_NOT_SIM/.test(ohSrc) && /SKIPPED_LATE/.test(ohSrc) && /SKIPPED_PRICE_CHECK/.test(ohSrc) && /isSimProfile\(\)/.test(ohSrc),
             b0Demoted: /st\.startswith\('STRONG_OPEN_'\)/.test(tnSrc),
@@ -2167,15 +2167,15 @@ async function main() {
           const seSrc = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
           const ixSrc = fs.readFileSync(path.resolve('server/index.js'), 'utf8');
           const bChecks = {
-            resolverBranch: /startsWith\('BREAK_RUN_'\)\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('BREAK_RUN_'\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('BREAK_RUN_'\)\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('BREAK_RUN_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RUN_'/.test(stSrc),
             marketEntry: /'BREAK_RUN_',\s+\/\/ 2026-12-05/.test(orderSweepSrc),
             noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'BREAK_RUN_'/.test(orderSweepSrc),
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isBreakRunType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
             switchExempt: /\|\| isBreakRunType\(setupType\)/.test(swSrc),
-            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,300}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,700}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RUN_'/.test(stSrc),
             serviceGuards: /'ACTIVE','ACTIVE'/.test(brSrc) && /SKIPPED_NOT_SIM/.test(brSrc) && /SKIPPED_LATE/.test(brSrc) && /SKIPPED_PRICE_CHECK/.test(brSrc) && /rosterLogOnly/.test(brSrc) && /allowSameDirection: true/.test(brSrc),
             onRoster: (seSrc.match(/\['BREAK_RUN_(?:ON|IB)_(?:LONG|SHORT)', \{ name: 'Break and run'/g) || []).length === 4,
@@ -2199,13 +2199,13 @@ async function main() {
           const hlSrc = fs.readFileSync(path.resolve('scripts/check_order_lifecycle_health.mjs'), 'utf8');
           const rChecks = {
             ownResolverFirst: /if \(isBreakRetestType\(row\.setup_type\)\) \{[\s\S]{0,300}?resolveBreakRetestRow\(row,[\s\S]{0,200}?continue;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('BREAK_RETEST_'\)\) continue;/.test(setupExpirySrc),
+            invalidationSkip: /startsWith\('BREAK_RETEST_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RETEST_'/.test(stSrc),
             notAMarketEntry: !/MARKET_ENTRY_PREFIXES = [^;]*'BREAK_RETEST_'/.test(orderSweepSrc) && !/COLLAR_EXEMPT_PREFIXES = \[[^\]]*'BREAK_RETEST_'/.test(orderSweepSrc),
             neverEscalated: /NO_ESCALATION_PREFIXES = Object\.freeze\(\['BREAK_RETEST_'\]\)/.test(orderSweepSrc) && (orderSweepSrc.match(/AND a\.setup_type NOT LIKE '\$\{NO_ESCALATION_LIKE\}'/g) || []).length === 2,
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isBreakRetestType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
             switchExempt: /\|\| isBreakRetestType\(setupType\)/.test(swSrc),
-            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,300}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,700}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RETEST_'/.test(stSrc),
             longOnlyAddOnAfterTheMarketEntry: /retestAddOn: true/.test(brSrc) && (brSrc.match(/await addRetest\(e, decision, fireTags, \{ q, sweepFn \}\);/g) || []).length === 2 && /if \(!cfg\.retestAddOn \|\| Number\(e\.dir\) !== 1\) return null;/.test(brSrc),
             reconcileCoversBoth: /FAMILY_LIKE = 'BREAK\\\\_R%'/.test(brSrc) && /checkGenericResolution\(FAMILY_LIKE,/.test(brSrc) && /checkUnflattened\(FAMILY_LIKE,/.test(brSrc) && /checkDoubleEntry\(FAMILY_LIKE,/.test(brSrc),
@@ -2228,21 +2228,52 @@ async function main() {
             rosterConstant: /export const SIM1_TRADE_ROSTER = \{\s*enabled: true, addedDate: '[0-9-]+', reason: 'GUARD_SIM1_ROSTER'/.test(elSrc),
             rowCreationForwardTest: /export const isSimForwardTest = [^\n]*!isSim1RosterLogOnly\(t\)/.test(elSrc),
             rowCreationMarketMechanics: /export const isMarketMechanicsSimExempt = [\s\S]{0,400}?!isSim1RosterLogOnly\(t\)/.test(elSrc),
-            orderGateBeforeKillSwitch: /if \(isSim1Profile\(\) && isSim1RosterLogOnly\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1200}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            orderGateBeforeKillSwitch: /if \(isSim1Profile\(\) && isSim1RosterLogOnly\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1500}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             neverPromoted: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return false;/.test(swSrc),
             hardGate: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) \{\s*return \{ passed: false, reason: SIM1_TRADE_ROSTER\.reason \};/.test(swSrc),
             switchDecisionExemptAndLast: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return rosterRefusal\(null, null\);/.test(swSrc) && /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return rosterRefusal\(unit, distPool\);\s*return \{\s*allow: true/.test(swSrc),
             sweepConvertsExemptRows: /!isSim1SwitchExempt\(row\.setup_type\) \|\| isSim1RosterLogOnly\(row\.setup_type\)/.test(osSrc),
             odteLastCheck: /if \(ctx\.regimeBlocked\) return [^\n]*\n[\s\S]{0,500}?if \(ctx\.rosterLogOnly\) return \{ action: 'SHADOW', suppressionReason: SIM1_TRADE_ROSTER\.reason \};\s*return \{ action: 'ACTIVE'/.test(odSrc) && /rosterLogOnly: simProfile && isSim1RosterLogOnly\(sig\.setupType\)/.test(odSrc),
             paperAccountAsOfOnly: /if \(!refused && isSim1RosterLogOnly\(st\)\)/.test(exSrc) && /meta\.get\('reason'\) != ROSTER_REASON\}/.test(uaSrc) && /'GUARD_FADE_LOG_ONLY', ROSTER_REASON\)/.test(uaSrc),
-            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'(?:, 'BREAK_RUN_')?\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
+            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'(?:, 'BREAK_RUN_')?(?:, 'VOL_CONTROL_CLOSE_')?\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
           };
           const bad = Object.entries(rChecks).filter(([, v]) => !v).map(([k]) => k);
           if (bad.length) fail(`[26] SIM1 TRADE ROSTER wiring broken: ${bad.join(', ')} (docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 3; scripts/test_sim1_trade_roster.mjs)`);
           else ok('[26] Sim1 trade roster wired: on by default, row creation (forward test + market mechanics), order gate before the kill switch, never promoted, hard gate, switch decision (exempt at once, others last), sweep conversion, ODTE last check, paper account as-of only, strong open without the collar');
         }
+        // VOL_CONTROL_CLOSE_ (2026-12-08, volControlCloseOrders.js, docs/VOL_CONTROL_SIM1_DESIGN_20261208.md, register row 400):
+        // the 15:50 vol-control close rule as REAL orders on the SIMULATED account only.
+        {
+          const oeSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderEligibility.js'), 'utf8');
+          const vcSrc = fs.readFileSync(path.resolve('server/services/volControlCloseOrders.js'), 'utf8');
+          const swSrc = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
+          const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
+          const seSrc = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
+          const ixSrc = fs.readFileSync(path.resolve('server/index.js'), 'utf8');
+          const dhSrc = fs.readFileSync(path.resolve('server/services/detectorHealth.js'), 'utf8');
+          const vChecks = {
+            resolverBranch: /startsWith\('VOL_CONTROL_CLOSE_'\)\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('VOL_CONTROL_CLOSE_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('VOL_CONTROL_CLOSE_'\)\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('VOL_CONTROL_CLOSE_'\)\) continue;/.test(setupExpirySrc),
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VOL_CONTROL_CLOSE_'/.test(stSrc),
+            marketEntry: /'VOL_CONTROL_CLOSE_',\s+\/\/ 2026-12-08/.test(orderSweepSrc),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'VOL_CONTROL_CLOSE_'/.test(orderSweepSrc),
+            simOnlyExemption: /isAmtTellSimExempt = [^\n]*isVolControlCloseType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
+            switchExempt: /\|\| isVolControlCloseType\(setupType\)/.test(swSrc),
+            refusedOffSimBeforeKillSwitch: /if \(isVolControlCloseType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,300}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'VOL_CONTROL_CLOSE_'/.test(stSrc),
+            serviceGuards: /'ACTIVE','ACTIVE'/.test(vcSrc) && /SKIPPED_NOT_SIM/.test(vcSrc) && /SKIPPED_LATE/.test(vcSrc) && /SKIPPED_PRICE_CHECK/.test(vcSrc) && /VCR_STALE/.test(vcSrc) && /isSimProfile\(\)/.test(vcSrc),
+            onRosterAsTrial: (seSrc.match(/\['VOL_CONTROL_CLOSE_(?:LONG|SHORT)', \{ name: 'Vol-control close', since: '2026-12-09', row: 400, trial: true/g) || []).length === 2,
+            b0Demoted: /st\.startswith\('VOL_CONTROL_CLOSE_'\)/.test(tnSrc),
+            started: /try \{ startVolControlCloseOrders\(\); \}/.test(ixSrc),
+            healthItem: /key: 'volControlClose'/.test(dhSrc),
+          };
+          const bad = Object.entries(vChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (bad.length) fail(`[26] VOL_CONTROL_CLOSE_ Sim1-only wiring broken: ${bad.join(', ')} (docs/VOL_CONTROL_SIM1_DESIGN_20261208.md; scripts/test_vol_control_close_orders.mjs)`);
+          else ok('[26] VOL_CONTROL_CLOSE_ wired Sim1-only: resolver branch + needsBars exclusion, invalidation skip, designed timeout, market entry without the collar, sim-only exemption, switch-exempt, refused off a simulated profile before the kill switch, out of the step-down family, service guards, two trial roster seats, B0 demoted, started by the server, detectorHealth item');
+        }
         // The resolver's real-order FILL GATE (an ACTIVE-origin primary with no filled entry waits, then resolves NOT_FILLED with no P&L) must stay ahead of the shared target-less branch, or an unfilled AMT row could be resolved with a fabricated P&L.
-        const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_')) {");
+        const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_')) {");
         if (!(gateAt > 0 && branchAt > gateAt)) fail('[26] the resolver fill gate (realOrderFilled) is no longer ahead of the IB_LOW_PNR/AMT_TELL_ branch in resolveSetups.js -- an unfilled AMT row could be resolved with a fabricated P&L');
         else ok('[26] resolver fill gate precedes the AMT_TELL_ branch');
       }

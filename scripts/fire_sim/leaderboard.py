@@ -547,6 +547,8 @@ def load_clean_sim_data(sim_path, fires_path=None, cutoff_date=None):
     is_odte_orb_blind = clean['setup_type'].astype(str).str.startswith('ODTE_ORB_') & (clean['trade_date'].astype(str) >= '2026-11-25')
     # STRONG_OPEN_* (2026-12-05, register row 304): the 09:59 opening rule on Sim1; blind until the paper log's pre-registered reads (register row 297). Folded into the same mask.
     is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('STRONG_OPEN_') & (clean['trade_date'].astype(str) >= '2026-12-05'))
+    # VOL_CONTROL_CLOSE_* (2026-12-08, register row 400): the 15:50 vol-control close rule on Sim1; blind until vol_control_forward.py's read at 60 NQ trades.
+    is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('VOL_CONTROL_CLOSE_') & (clean['trade_date'].astype(str) >= '2026-12-09'))
     # BREAK_RUN_* (2026-12-05, register row 328): the cash-hours break trade on Sim1; blind until its paper log's pre-registered read. Folded into the same mask.
     is_odte_orb_blind = is_odte_orb_blind | (clean['setup_type'].astype(str).str.startswith('BREAK_RUN_') & (clean['trade_date'].astype(str) >= '2026-12-05'))
     # GRIND_UP_* (2026-12-06, register row 336): a Sim1 TRIAL since 2026-12-06; blind from its first logged day (2026-11-30) until its registered forward reads

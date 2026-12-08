@@ -172,6 +172,7 @@ const MARKET_ENTRY_PREFIXES = [
   'QUIET_WAKEUP_',   // 2026-12-04: SHADOW-only (isOrderEligible refuses it); market entry at the next bar's open, as the research ride (cv-126)
   'STRONG_OPEN_',   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js): market entry in the 09:59 minute, as the tested trade (a position on before 10:00:00)
   'BREAK_RUN_',   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js): market entry at the open of the bar after the break bar, as the tested trade
+  'VOL_CONTROL_CLOSE_',   // 2026-12-08: the vol-control close rule on Sim1 (volControlCloseOrders.js, row 400): market entry in the 15:50 minute, out at 15:59 close
   'GRIND_UP_',   // 2026-11-30: the research entry is the close at T, a market fill (fire_sim extract_fires wants_market_entry, cv-126). 2026-12-06: also the Sim1 TRIAL's real entry (grindUpShadow.js, register row 336); the collar applies (a quiet tape, no reason to exempt it)
 ];
 export function wantsMarketEntry(row) {
@@ -196,7 +197,7 @@ export const COLLAR_FUTURE_SKEW_MS = 2000;
 // so the misses would be the fastest pushes in the trade's favour. These prefixes go as plain MARKET orders; the fill is not capped (the weekly roster review reports the gap).
 // BREAK_RUN_ (2026-12-05, register row 328): the same reasoning. The tested entry is the open of the bar after the break; a collared entry would miss the breaks that run at once,
 // and those are the trade's winners (16% of trades reach the target and carry the result).
-export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_'];
+export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_', 'VOL_CONTROL_CLOSE_'];
 export const isCollarExempt = (setupType) => typeof setupType === 'string' && COLLAR_EXEMPT_PREFIXES.some((p) => setupType.startsWith(p));
 
 export function isMarketEntryCollarEnabled() {

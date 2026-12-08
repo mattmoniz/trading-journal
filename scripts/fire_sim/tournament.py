@@ -156,7 +156,8 @@ def is_demoted_setup(setup_type):
     # BREAK_RETEST_*: break and run's long retest add-on on Sim1 (2026-12-08, register row 387): not part of the main model either; not blind (row 387's watch log is open).
     # BREAK_RUN_*: the cash-hours break trade on Sim1 (2026-12-05, server/services/breakRunOrders.js, register rows 325 / 328). Not part of the main model either: the books
     # ignore it, and its judgment is its own paper log's pre-registered read.
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_')
+    # VOL_CONTROL_CLOSE_*: the 15:50 vol-control close rule on Sim1 (2026-12-08, server/services/volControlCloseOrders.js, register row 400). Not part of the main model; judged by vol_control_forward.py at 60 NQ trades.
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_') or st.startswith('VOL_CONTROL_CLOSE_')
 
 
 def parse_allow_types(allow_types):
@@ -200,6 +201,7 @@ def compute_blind_mask(df, registry=None):
     mask |= (st_s.str.startswith('BREAK_RUN_') & (td >= '2026-12-05')).values.astype(bool)   # 2026-12-05: the cash-hours break trade on Sim1 (register row 328): counts only until its paper log's read
     mask |= (st_s.str.startswith('GRIND_UP_') & (td >= '2026-11-30')).values.astype(bool)   # 2026-12-06: the grind-up Sim1 TRIAL (register row 336): counts only until its registered forward reads; hidden from its first logged day
     mask |= (st_s.str.startswith('STRONG_OPEN_') & (td >= '2026-12-05')).values.astype(bool)   # 2026-12-05: the 09:59 opening rule on Sim1 (register row 304): counts only until the paper log's reads
+    mask |= (st_s.str.startswith('VOL_CONTROL_CLOSE_') & (td >= '2026-12-09')).values.astype(bool)   # 2026-12-08: the 15:50 vol-control close rule on Sim1 (register row 400): counts only until its paper log's read at 60 NQ trades
     reg_dates = st_s.map(reg_added)
     mask |= (reg_dates.notna() & (td >= reg_dates.astype(str))).values.astype(bool)
     if 'is_sim_forward' in df.columns and 'sim_forward_added_date' in df.columns:
