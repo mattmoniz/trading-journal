@@ -1,0 +1,6 @@
+// Row 386 RESULT (2026-12-07, look 1052): docs/EXPAND_RETEST_PREREG_20261207.md section 6.
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'checked', status: 'NOT_SHOWN', sourceDate: '2026-12-07', slug: 'expand_retest_20261207', sourceFile: 'scripts/edge_plan/expand_retest.py',
+  claimText: "RUN (row 386, look 1052, NQ 2017-01..2025-05, 3,953 break and run trades on 2,073 days; the market-entry walk reproduced all 4,063 saved trades): T1 entering break and run on a retest of the broken edge (limit for 30 minutes, traded through by a tick) is WORSE than its market entry, +25.90 vs +47.33 dollars a day, -21.44 (90% -32.49..-10.56, Holm 0.009, both halves): 91.9% of breaks trade back through the edge and earn -6.07 a trade at the market entry, the 8.1% that never come back earn +373.17. T2 break and run at Expand HIGH on an active base +37.93 vs +11.29 a trade (p 0.23): NOT SHOWN. T3 the 26 cash fade books at quiet / normal vs elevated / high +0.006 rule spread (p 0.50): NOT SHOWN. The Expand gauge (live function, causal cutoffs) does not rise before a break; it jumps on the break bar.",
+  unblockCondition: 'None: parked. Not re-cut on 2017-2025 (other waits, cutoffs, a move-away-first retest).' });
+console.log('claim recorded'); process.exit(0);

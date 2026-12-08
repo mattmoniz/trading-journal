@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-430 documents · 991 looks since 2026-10-25 · 1944 claims since 2026-10-25
+431 documents · 992 looks since 2026-10-25 · 1945 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2255,6 +2255,11 @@ Row 383: the "results come back" switches of row 381, ONE look at 2010-2016 acro
 ## EURO_LONDON_NY_FIX_PREREG_20261207
 The euro future: New York's break of London's morning range, and the fade after the 4pm London fix. Pre-registration (row 360)
 - Looks (1): #1016 euro_london_ny_fix_20261207 (EXPLORE, 2 tests, 2026-12-07)
+- Claims: none recorded against this doc
+
+## EXPAND_RETEST_PREREG_20261207
+Row 386: the Expand gauge as a switch, and a break-and-retest entry for break and run
+- Looks (1): #1052 expand_retest_20261207 (EXPLORE, 3 tests, 2026-12-07)
 - Claims: none recorded against this doc
 
 ## FAILED_BREAKS_PREREG_20261207
