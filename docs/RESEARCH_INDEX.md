@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-445 documents · 1031 looks since 2026-10-25 · 1973 claims since 2026-10-25
+445 documents · 1036 looks since 2026-10-25 · 1974 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2562,3 +2562,8 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1082 2026-12-08 `target_grid_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/target_grid_nq_setups.py; claim: target grid nq setups 20261208
 - #1084 2026-12-08 `fence_day_20261208` (EXPLORE, 0 tests) prereg: this file docstring (description only); script: scripts/edge_plan/fence_day_volume_delta.py; claim: fence_day_20261208
 - #1092 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 6 tests) prereg: in the label: rules N=5/10/20 prior-day P&L sum >0 (follow) or <0 (fade); placebo = circular shifts of the on/off mask; Holm over 6; script: scratchpad equity_gate.py (one-off); claim: equity curve gate 20261208
+- #1093 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 4 tests) prereg: label: describe P&L by setup / side / session in up vs down swings (zigzag 2000 dollars on the cumulative curve, hindsight); then 4 causal per-setup on/off rules (own trailing 10 / 20 trades or 5 / 10 days > 0) vs random on/off at the same on-share, Holm over 4; script: scratchpad swing_attrib.py (one-off); claim: equity curve swing attribution 20261208
+- #1094 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 1 tests) prereg: label: primary = on days whose first hour (09:30-10:29) range is in the top third vs the prior 20 days, $/trade of trades WITH the first-hour direction minus AGAINST it (day-blocked bootstrap, two-sided 0.05); also other thirds and the all-day total if only with-direction trades were allowed on top-third days; script: scratchpad day_gate.py (one-off); claim: equity curve day gate 20261208
+- #1095 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 4 tests) prereg: label: (1) swing length regularity vs shuffled days; (2) periodogram peak vs 4000 day shuffles; (3) cycle fitted on the first half, traded on the second half; (4) day of week / week of month; Holm over 4; script: scratchpad cycle.py (one-off); claim: equity curve cycle 20261208
+- #1096 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 0 tests) prereg: description only; script: scratchpad quiet_shape.py (one-off); claim: quiet first hour shape 20261208
+- #1097 2026-12-08 `quiet_first_hour_20261208` (EXPLORE, 2 tests) prereg: this file docstring (frozen before reading); script: scripts/edge_plan/quiet_first_hour_current.py; claim: quiet first hour current trades 20261208
