@@ -144,3 +144,21 @@ User 2026-12-09: 'If it's fine with making decisions now ... and they're blind, 
   target distances, random side, 2,000 draws). Power stated before the run: trades are expected at about 25-35; with about $30 a
   trade of spread, 80% power only for about +$15 a trade or more. Reported, NO verdict; EXPLORE look. Even a strong result is on
   years the coded rule already read, so any lead goes to a sealed 2021-2025 round or a forward paper log, never straight to Sim1.
+
+### Addendum 3b, frozen before any call: a statistics table per moment (user: 'more statistical measures ... something with math behind it'; Neon's picks)
+Per moment, `stats.json` beside facts.json, every number causal (data before the moment; history-based rates from earlier sessions only):
+1. Context base rate: for the touched level type, over the prior 250 sessions (window starts 2016-10, so early moments have fewer),
+   share of touches that rejected (1 ATR away on the rejection side before 1 ATR through, same session), conditioned on approach-speed
+   tercile, prior touches of that level today (0 / 1+), and time bucket (open / mid / late); with n and a 90% Wilson interval.
+2. Volatility percentile: 1-min ATR vs the same clock time over the prior 20 sessions (the 2-hour size forecast only if a causal
+   historical series exists for those years; otherwise 'not available').
+3. Delta z-scores: D~20 and the signal bar's delta vs their distribution at the same clock hour over the prior 20 sessions.
+4. Price location: z vs RTH VWAP (session sd of 1-minute closes around VWAP), distance to the level in ATR, % of ADR20 used, position
+   in today's range (0-100%).
+5. Touches of the level today and minutes since the last.
+6. Neon's extra measures: (a) absorption ratio log(lambda_away / lambda_into), lambda = |price change| / |net aggressor volume| on the
+   approach bars (last 5 before the signal bar) vs the signal bar, with its percentile vs the prior 20 sessions' touches; (b) variance
+   ratio VR(5) of the last 60 closed 1-minute returns; (c) level acceptance: share of seconds and of volume traded beyond the level in
+   the current test episode, max overshoot in ATR; (d) large-print skew: share of aggressive volume in trades >= the prior 20 sessions'
+   90th-percentile trade size, flip side vs trapped side, over the test bars.
+The base rates read outcome labels of earlier sessions (causal); the build is logged as an EXPLORE look before it runs.
