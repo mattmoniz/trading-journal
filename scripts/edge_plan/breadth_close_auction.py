@@ -143,7 +143,10 @@ def confirm(dry, go):
     if not cand:
         sys.exit('no frozen candidates: nothing to confirm')
     look = log_look(0 if dry else len(cand), ('DRY (discovery rows): ' if dry else 'CONFIRMATION, the one look: ') + f'{len(cand)} frozen closing-auction cells', f'{win[0]}..{win[1]} NQ + ES cash session, TICK-NYSE / TICK-NQ')
-    D = scale_own(panel(*win), win[0]); rng = np.random.default_rng(SEED); res = []
+    buf_lo = str((pd.Timestamp(win[0]) - pd.Timedelta(days=90)).date())
+    D = scale_own(panel(buf_lo, win[1]), win[0])
+    D = D[D.index >= pd.Timestamp(win[0])]
+    rng = np.random.default_rng(SEED); res = []
     for c in cand:
         r = cell(D, c['reading'], c['E'], c['root'], True, split); x, y, cols = xy(D, c['reading'], c['E'], c['root'], True)
         r['p'] = float(norm.sf(c['sign'] * r['t'])); r['sign'] = c['sign']; r['t_disc'] = c['t_disc']
