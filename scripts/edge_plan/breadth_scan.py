@@ -324,23 +324,27 @@ def composite_cell(D, otype, h, bucket):
     for tr, te in folds:
         s0[te] = _gbm(Cx[tr], y[tr]).predict(Cx[te])
     Cp = np.column_stack([C, s0])
-    r = _resid(y, Cp)
+    fold_r = []
+    for tr, te in folds:
+        coef, *_ = np.linalg.lstsq(Cp[tr], y[tr], rcond=None)
+        fold_r.append((tr, te, y[tr] - Cp[tr] @ coef, y[te] - Cp[te] @ coef))
     G = np.column_stack([Xm, M['clock']])
     res = {}
     best = None
     for lam in RIDGE_L:
         sc = np.full(n, np.nan)
-        for tr, te in folds:
-            w, mu = _ridge(Xm[tr], r[tr], lam)
+        for tr, te, r_tr, _ in fold_r:
+            w, mu = _ridge(Xm[tr], r_tr, lam)
             sc[te] = (Xm[te] - mu) @ w
         t = float(fwl_t(y, sc[:, None], Cp, days)[1][0])
         if best is None or t > best[0]:
             best = (t, lam, sc)
     sg = np.full(n, np.nan)
-    for tr, te in folds:
-        sg[te] = _gbm(G[tr], r[tr]).predict(G[te])
+    for tr, te, r_tr, _ in fold_r:
+        sg[te] = _gbm(G[tr], r_tr).predict(G[te])
     tg = float(fwl_t(y, sg[:, None], Cp, days)[1][0])
-    pos = lambda sc: int(sum(np.corrcoef(r[te], sc[te])[0, 1] > 0 for _, te in folds))
+    pos = lambda sc: int(sum(np.corrcoef(r_te, sc[te])[0, 1] > 0 for _, te, _, r_te in fold_r))
+    r = _resid(y, Cp)
     w, mu = _ridge(Xm, r, best[1])
     res['ridge'] = dict(cv_t=best[0], folds_pos=pos(best[2]), lam=best[1], w=[float(v) for v in w], xmean=[float(v) for v in mu], s_sd=float(np.std(best[2])))
     res['gbm'] = dict(cv_t=tg, folds_pos=pos(sg), s_sd=float(np.std(sg)))
