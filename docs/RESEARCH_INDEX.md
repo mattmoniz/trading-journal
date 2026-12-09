@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-456 documents · 1071 looks since 2026-10-25 · 1985 claims since 2026-10-25
+457 documents · 1074 looks since 2026-10-25 · 1986 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2438,9 +2438,14 @@ Nuances of the closing-auction minute: ES, the Russell, and the stock-market jol
 - Looks (4): #1124 close_auction_nuances_20261209 (EXPLORE, 3 tests, 2026-12-09); #1125 close_auction_nuances_20261209 (EXPLORE, 0 tests, 2026-12-09); #1126 close_auction_nuances_20261209 (EXPLORE, 1 tests, 2026-12-09); #1128 close_auction_nuances_20261209 (EXPLORE, 4 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
+## FLOW_AHEAD_OF_STOCKS_PREREG_20261209
+NQ's net buying ahead of the stocks at a fresh extreme: does the run continue? (register row 413; family / claim `flow_ahead_of_stocks_20261
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## INFLECTION_ANATOMY_PREREG_20261209
 Turning-point anatomy: the stock-market statistics against NQ's own bid / ask volume where NQ turns (register row 412; family / claim `infle
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (3): #1133 inflection_anatomy_20261209 (EXPLORE, 28 tests, 2026-12-09); #1134 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09); #1135 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above

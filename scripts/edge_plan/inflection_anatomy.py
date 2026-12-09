@@ -156,7 +156,7 @@ def events(M, lo, hi, bar=BAR_ADR):
 
 def ols_cl(y, A, groups):
     """OLS; standard errors clustered by session. Returns coefficients and t values."""
-    b, *_ = np.linalg.lstsq(A, y, rcond=None); e = y - A @ b; XtXi = np.linalg.inv(A.T @ A)
+    b, *_ = np.linalg.lstsq(A, y, rcond=None); e = y - A @ b; XtXi = np.linalg.pinv(A.T @ A)      # pinv: a one-side subset makes the side column constant
     S = pd.DataFrame(A * e[:, None]).groupby(np.asarray(groups)).sum().to_numpy(); G = len(S)
     V = XtXi @ (S.T @ S) @ XtXi * G / (G - 1) * (len(y) - 1) / (len(y) - A.shape[1])
     return b, b / np.sqrt(np.diag(V))
@@ -282,11 +282,93 @@ def anatomy():
     json.dump(out, open(os.path.join(OUTD, 'discovery.json'), 'w'), indent=1, default=float); E.to_parquet(os.path.join(OUTD, 'discovery_events.parquet'))
 
 
+# ---------- the one lead from the description (register row 413, family flow_ahead_of_stocks_20261209) ----------
+LEAD, LEAD_FAMILY, LEAD_PREREG = 'x_flow_vs_ad', 'flow_ahead_of_stocks_20261209', 'docs/FLOW_AHEAD_OF_STOCKS_PREREG_20261209.md'
+RANK_WIN, RANK_MIN = 500, 200          # the rule's cut-off: this event's reading against the previous 500 events (at least 200), no fixed number
+LRES = os.path.join(OUTD, 'lead_confirmation.json')
+
+
+def prior_rank(x):
+    """Share of the previous RANK_WIN events' readings below this one (causal; NaN until RANK_MIN are available)."""
+    v = np.asarray(x, float); out = np.full(len(v), np.nan)
+    for i in range(len(v)):
+        w = v[max(0, i - RANK_WIN):i]; w = w[~np.isnan(w)]
+        if len(w) >= RANK_MIN and v[i] == v[i]:
+            out[i] = (w < v[i]).mean()
+    return out
+
+
+def rule(E):
+    """FOLLOW the run when the reading is in the top third of the previous 500 events. A tie = a loss; an open one exits at the close."""
+    E = E.sort_values('minute_et'); r = prior_rank(E[LEAD].to_numpy()); out = {}
+    for name, m in (('top_third', r >= 2 / 3), ('middle', (r > 1 / 3) & (r < 2 / 3)), ('bottom_third', r <= 1 / 3)):
+        T = E[m]; mv = np.where(T.res == 'TIE', -BAR_ADR, T.move / T.adr); d = pd.Series(T.follow_usd.to_numpy(), index=T.trade_date.to_numpy()).groupby(level=0).sum()
+        out[name] = dict(n=len(T), resolved=int(T.turn.notna().sum()), turn_rate=float(T.turn.mean()), follow_usd=float(T.follow_usd.mean()), follow_adr=float(np.mean(mv)), follow_total_usd=float(T.follow_usd.sum()),
+                         days=len(d), day_t=float(d.mean() / (d.std() / np.sqrt(len(d)))) if len(d) > 2 else np.nan, without_top5_days_usd=float(d.sum() - d.nlargest(5).sum()), adr_mean=float(T.adr.mean()))
+    out['unranked_first_events'] = int(np.isnan(r).sum()); return out
+
+
+def lead_stats(E, split):
+    a = E.trade_date < pd.Timestamp(split); yr = E.trade_date.dt.year
+    out = dict(all=sep(E, LEAD), sub1=sep(E, LEAD, a), sub2=sep(E, LEAD, ~a), t60=sep(E, LEAD, y='against60')['t'], raw_t=sep(E, LEAD, controlled=False)['t'])
+    D = E[E.turn.notna()].dropna(subset=['f_delta15', 'b_ad15'] + CONTROLS)
+    b, t = ols_cl(D.turn.to_numpy(), np.column_stack([np.ones(len(D)), _std(D.f_delta15), _std(D.b_ad15)] + [_std(D[c]).to_numpy() for c in CONTROLS] + [D.side.to_numpy(float)]), D.trade_date.to_numpy())
+    out['legs_together'] = dict(flow_pts=float(100 * b[1]), flow_t=float(t[1]), stocks_pts=float(100 * b[2]), stocks_t=float(t[2]))
+    out['by_year'] = {int(y): sep(E, LEAD, yr == y) for y in sorted(yr.unique())}
+    out['by_side'] = dict(up=sep(E, LEAD, E.side == 1), down=sep(E, LEAD, E.side == -1)); out['by_clock'] = dict(before_1230=sep(E, LEAD, E.clock < 750), after_1230=sep(E, LEAD, E.clock >= 750))
+    out['thirds'] = terciles(E, LEAD); out['rule'] = rule(E); return out
+
+
+def lead_placebo(M, E, rng):
+    """The stocks' leg from a DIFFERENT session at the same clock minute (sessions permuted inside 20-session blocks): does the real
+    same-session advance-decline matter, or is it NQ's own flow alone? Returns the placebo t values of the reading."""
+    D = E[E.turn.notna()].dropna(subset=[LEAD] + CONTROLS); days = np.array(sorted(M.trade_date.unique())); B = M.set_index(['trade_date', 'clock'])['n_slope15_zc']
+    C = np.column_stack([_std(D[c]).to_numpy() for c in CONTROLS] + [D.side.to_numpy(float)]); y, g, s, f, ck, td = D.turn.to_numpy(), D.trade_date.to_numpy(), D.side.to_numpy(float), D.f_delta15.to_numpy(), D.clock.to_numpy(), D.trade_date
+    out = []
+    for _ in range(NPERM):
+        mp = {}
+        for k in range(0, len(days), 20):
+            blk = days[k:k + 20]; mp.update(dict(zip(blk, rng.permutation(blk))))
+        ad = B.reindex(pd.MultiIndex.from_arrays([td.map(mp).to_numpy(), ck])).to_numpy(); x = pd.Series(f - s * ad); ok = x.notna().to_numpy()
+        _, t = ols_cl(y[ok], np.column_stack([np.ones(ok.sum()), _std(x[ok]).to_numpy(), C[ok]]), g[ok]); out.append(t[1])
+    return np.array(out)
+
+
+def lead(stage, go=False):
+    """lead explore: the search half, more detail on the one reading (logged). lead confirm --dry: the search half must reproduce.
+    lead confirm --go: the ONE look at 2021-01-01..2025-05-16."""
+    global FAMILY, PREREG
+    from scipy.stats import norm
+    M = pd.read_parquet(MIN)
+    if stage == 'explore':
+        look = log_look(14, 'Turning-point anatomy: the one description lead (NQ net buying ahead of the advance-decline line), search half detail', f'{DISC[0]}..{DISC[1]} NQ cash session one-minute bars + breadth v3')
+        Mi = M[(M.trade_date >= pd.Timestamp(DISC[0])) & (M.trade_date <= pd.Timestamp(DISC[1]))]; E = events(Mi, *DISC); out = dict(look=look, **lead_stats(E, SPLIT['disc']))
+        pl = lead_placebo(Mi, E, np.random.default_rng(SEED)); out['placebo_stocks_leg'] = dict(p=float((pl <= out['all']['t']).mean()), mean_t=float(pl.mean()))
+        out['barriers'] = {str(b): sep(events(Mi, *DISC, bar=b), LEAD) for b in (0.15, 0.40)}
+        print(json.dumps(out, indent=1, default=float)); json.dump(out, open(os.path.join(OUTD, 'lead_explore.json'), 'w'), indent=1, default=float); return
+    FAMILY, PREREG = LEAD_FAMILY, LEAD_PREREG
+    if not go:
+        Mi = M[(M.trade_date >= pd.Timestamp(DISC[0])) & (M.trade_date <= pd.Timestamp(DISC[1]))]; E = events(Mi, *DISC); st = lead_stats(E, SPLIT['disc']); saved = json.load(open(os.path.join(OUTD, 'lead_explore.json')))
+        same = abs(st['all']['t'] - saved['all']['t']) < 1e-9 and st['rule']['top_third']['n'] == saved['rule']['top_third']['n']
+        print('DRY (search half, already read):', json.dumps(dict(t=st['all']['t'], saved_t=saved['all']['t'], rule_n=st['rule']['top_third']['n'], reproduces=bool(same)))); sys.exit(0 if same else 1)
+    if os.path.exists(LRES):
+        sys.exit(f'already spent: {LRES} exists')
+    look = log_look(1, 'NQ net buying ahead of the advance-decline line at a fresh extreme -> the run continues: the ONE confirmation look', f'{CONF[0]}..{CONF[1]} NQ cash session one-minute bars + breadth v3')
+    Mi = M[(M.trade_date >= pd.Timestamp(CONF[0])) & (M.trade_date <= pd.Timestamp(CONF[1]))]; assert Mi.minute_et.min() >= pd.Timestamp(CONF[0])
+    E = events(Mi, *CONF); st = lead_stats(E, SPLIT['conf']); t = st['all']['t']; p = float(norm.cdf(t)); pl = lead_placebo(Mi, E, np.random.default_rng(SEED + 1)); top = st['rule']['top_third']
+    parts = st['sub1']['t'] < 0 and st['sub2']['t'] < 0; stat = p < 0.05 and parts; money = top['turn_rate'] <= HURDLE[0] and top['follow_usd'] > 0
+    verdict = 'SHOWN' if stat and money else ('STATISTIC SHOWN, TOO SMALL TO TRADE' if stat else ('LEAN' if t <= -1.3 else 'NOT SHOWN'))
+    out = dict(look=look, window=CONF, summary=summary(E), p_one_sided=p, both_parts_negative=bool(parts), money_hurdle=bool(money), verdict=verdict, placebo_stocks_leg=dict(p=float((pl <= t).mean()), mean_t=float(pl.mean())), **st)
+    print(json.dumps(out, indent=1, default=float)); json.dump(out, open(LRES, 'w'), indent=1, default=float); E.to_parquet(os.path.join(OUTD, 'lead_confirmation_events.parquet'))
+
+
 if __name__ == '__main__':
     cmd = sys.argv[1] if len(sys.argv) > 1 else ''
     if cmd == 'build':
         build()
     elif cmd == 'anatomy':
         anatomy()
+    elif cmd == 'lead' and len(sys.argv) > 2 and sys.argv[2] in ('explore', 'confirm'):
+        lead(sys.argv[2], go='--go' in sys.argv)
     else:
         sys.exit(__doc__)

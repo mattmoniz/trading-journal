@@ -1,0 +1,7 @@
+// 2026-12-09: NQ net buying ahead of the stocks at a fresh extreme (register row 413, prereg docs/FLOW_AHEAD_OF_STOCKS_PREREG_20261209.md). Registered at start; the result rewrites this claim.
+import { recordClaim } from '../record_claim.mjs';
+const res = process.argv[2] ? JSON.parse(process.argv[2]) : null;
+await recordClaim({ rigorStatus: res ? res.rigor : 'not_checked', status: res ? res.status : 'PROVISIONAL', sourceDate: '2026-12-09', slug: 'flow_ahead_of_stocks_20261209', sourceFile: 'scripts/edge_plan/inflection_anatomy.py', sampleSize: res ? res.n : null,
+  claimText: res ? res.text : 'REGISTERED, NOT YET CONFIRMED (row 413, a lead from row 412 description, best of 21 readings): at a fresh 60-minute extreme after a run of 0.25 ADR20, when NQ net buying over 15 minutes runs ahead of the advance-decline line the run continues more often. Search half 2016-10..2020-12: turn rate 43.9 percent in the top third against 51.0 in the bottom third, slope t -3.09 on 3,693 resolved events, both parts and every year the same sign; weaker at other barrier sizes and on the 60-minute move; the causal rule made 1.66 dollars a trade after costs. ONE confirmation look on 2021-01-01..2025-05-16, one-sided, with a money hurdle (top third turning 45 percent or less and positive dollars).',
+  unblockCondition: res ? res.next : 'inflection_anatomy.py lead confirm --dry, then lead confirm --go (one look).' });
+console.log('claim recorded'); process.exit(0);
