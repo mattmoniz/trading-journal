@@ -188,3 +188,11 @@ flip placebo p < 0.05, the mean is at least 0.012 ADR20 (about $8 before the $4 
 fade on no-level bursts. A pass = a paper log (WATCH bar), not a trade. A fail = NOT SHOWN; the 2021-2025 half is then spent for
 this family either way. Odds stated first: about 20% (a surprise sign from a fourth look usually shrinks; if the true lean is the
 full 0.02 the test sees it about 85% of the time, at 0.012 about half the time).
+
+### Row 419 result (2026-12-09 about 10:55, look 1147; 2021-01-01..2025-05-16, the family's one look at this half)
+336 bounce bursts on 276 sessions. Fading them: +0.006 ADR20 at 20 bars, t +0.53, p 0.30, 49% winners, parts +0.008 / +0.004,
+placebo p 0.15, -$0.46 a trade after cost; other horizons slightly negative. **NOT SHOWN.** The 2016-2020 reading (0.0205) did not
+hold. Description only, not tests: break bursts +0.0085 at 20 bars on this half (t +2.71, 929) against +0.003 (t +0.48) on
+2016-2020, under the 0.012 hurdle and about -$0.30 a trade after cost; bursts away from any level reversed by 0.003 (t 3.5), far
+under cost. The burst family is closed on 2016-10..2025-05-16: five looks at the search half, one at the second half, nothing
+passed. Parked (co-025).

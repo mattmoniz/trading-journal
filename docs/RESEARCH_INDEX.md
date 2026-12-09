@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-459 documents · 1085 looks since 2026-10-25 · 1992 claims since 2026-10-25
+459 documents · 1086 looks since 2026-10-25 · 1992 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2455,7 +2455,7 @@ Turning-point anatomy: the stock-market statistics against NQ's own bid / ask vo
 
 ## TAPE_BURST_PREREG_20261209
 The burst on the 500-volume tape: initiation, capitulation and the grind after it (register row 415; family / claim `tape_burst_20261209`)
-- Looks (7): #1140 tape_burst_20261209 (EXPLORE, 4 tests, 2026-12-09); #1141 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1142 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1143 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1144 tape_burst_20261209 (EXPLORE, 4 tests, 2026-12-09); #1145 tape_burst_20261209 (EXPLORE, 6 tests, 2026-12-09); #1146 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09)
+- Looks (8): #1140 tape_burst_20261209 (EXPLORE, 4 tests, 2026-12-09); #1141 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1142 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1143 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1144 tape_burst_20261209 (EXPLORE, 4 tests, 2026-12-09); #1145 tape_burst_20261209 (EXPLORE, 6 tests, 2026-12-09); #1146 tape_burst_20261209 (EXPLORE, 2 tests, 2026-12-09); #1147 tape_burst_20261209 (EXPLORE, 1 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
