@@ -76,7 +76,8 @@ PATTERN_E='([Pp]ts?|[Pp]oints?)\s*\*\s*(5|10|20)\b|\$(5|10|20)/pt'
 # self-consistent points*5 placeholder unit, never real dollars — see that file's own
 # comment for why it's excluded from the fix, not a live instance of it).
 # 2026-11-22 (cv-101): one-decimal rounding 'Math.round(xPts * 10) / 10' (vacuumChartSummary.js) is not a $/pt conversion; excluded by its exact '* 10) / 10' shape.
-PATTERN_E_EXCLUDE='MNQ_DOLLARS_PER_POINT\|PNL_PER_POINT\|NQ session open\|even real NQ\|matches neither\|constant matches\|an internal points\|\* 10) / 10'
+# 2026-12-09 (cv-101): the vol-control MES seat (merge f4e84c64) really is 1 MES at $5/pt (server/config/instruments.js); excluded by its exact 'MES' + '$5/pt' comment shapes.
+PATTERN_E_EXCLUDE='MNQ_DOLLARS_PER_POINT\|PNL_PER_POINT\|NQ session open\|even real NQ\|matches neither\|constant matches\|an internal points\|\* 10) / 10\|one MES, \$5/pt\|1 MES (\$5/pt)\|broker fills (\$5/pt - \$2 RT)\|fills (\$5/pt - \$2 RT) in the closing'
 PATTERN_E_LABEL='wrong $/pt constant (MNQ is $2/pt — see CLAUDE.md hard rule, src/constants/contract.js, or PNL_PER_POINT in acd.js)'
 
 # Pattern F: SUM(pnl)/SUM(t.pnl)/SUM(...FlatToFlat...) — the CumPL-diff hard rule's exact
