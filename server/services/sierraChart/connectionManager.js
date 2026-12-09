@@ -108,7 +108,8 @@ async function samplePosition() {
     const mesNet = extractPositionForSymbol(positionMessages, mesSymbol, client.tradeAccount);
     if (mesNet != null && mesNet !== lastSampledNetBySymbol.get(mesSymbol)) {
       lastSampledNetBySymbol.set(mesSymbol, mesNet);
-      await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, $2)`, [JSON.stringify({ symbol: mesSymbol, brokerNet: mesNet }), mesNet]);
+      // broker_net stays NULL (2026-12-08 J268): brokerPnlResolver's gatherEvidence / estimateFlatCloseRange read that column as the MNQ position.
+      await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mesSymbol, brokerNet: mesNet })]);
     }
   } catch (err) {
     console.error('[sierraChart.connectionManager] position sample failed:', err.message);
