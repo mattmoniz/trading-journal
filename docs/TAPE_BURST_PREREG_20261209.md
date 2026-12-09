@@ -136,3 +136,15 @@ R = the high-to-low height of the 3 burst bars (the distances scale with the bur
 - This is the THIRD look at the search half for this family (the ledger counts it). A pass = a LEAD, then the one look at
   2021-2025. Odds stated first: at least one of the six passes about 15-20%; passes and then holds on 2021-2025 about 7%.
   Power: holds can see about 0.03 ADR20; limits and retest about 0.006-0.01.
+
+### Row 417 result (2026-12-09 about 10:45, look 1145; search half, cash hours)
+3,728 bursts on 1,008 sessions; the burst's height is a median 0.078 ADR20. Mean per trade in ADR20, in the burst's direction:
+- Hold to the close (2,710): +0.005, session t -0.28, 50% right. NOT SHOWN.
+- Hold to 12:00 (1,347): -0.011, t -1.90 (two-sided p 0.057, Holm 0.34), 50% right. NOT SHOWN; the lean is against the burst.
+- Limits either side, fade: 0.5 heights +0.001 (t +0.09; fills on 99.5% of bursts), 1 height -0.001 (t -0.38; 94%), 2 heights
+  -0.003 (t -0.98; 54%). The parts disagree in sign for 0.5 and 1. NOT SHOWN for the fade AND for its mirror, the breakout bracket.
+- Retest (1,516 = 41% of bursts got the run-on and the retest): 0.000, t -0.15, 50% winners. NOT SHOWN.
+- Description only: by the close, price went with the PRIOR move, not with the burst: capitulation bursts (with a big prior move)
+  +0.035, initiation bursts (against it) -0.018. That is intraday momentum in the prior move (the break-and-run family's ground),
+  not something the burst adds; it was not a test here. Globex: nothing (limits at 1 height t -1.61 as a fade).
+- No independent second method was run for row 417 (limit stated). 2021-2025 NOT opened.
