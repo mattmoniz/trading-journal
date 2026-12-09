@@ -72,3 +72,22 @@ half + Holm); the sum of all breadth questions (rows 405-407 share one family tr
 ## 10. Ledger
 Register row 407; claim `breadth_deep_scan_20261209` via recordClaim; looks: discovery (tests = cells scanned), confirmation (tests = K).
 Runner `scripts/edge_plan/breadth_scan.py` (`discover`, `confirm --dry` on discovery rows as the pre-spend check (cv-111), `confirm --user-go`).
+
+## Freeze (discovery look 1110, 2026-12-09 07:46 ET; candidates.json sha256 `88c16b8afccb898df87a5e3d99a625412b7b9fb1ec1644d1607a137eac7b81b7`)
+Discovery half 2016-10-03..2020-12-31, 1060 sessions, 2281 cells scanned (the prereg's rough count was low; the ledger look carries the scan's own count).
+Placebo 99th percentile of |t|: DIRECTION 2.65, SIZE 3.73, TREND 2.67 (placebo max 4.16 / 6.74 / 3.79). Cells with |t| >= 3: DIRECTION 14, SIZE 129, TREND 1.
+A noise-outcome run of the same scan selected 7 candidates too, so the candidates below are NOT findings; only the confirmation look counts.
+Frozen candidates (K = 7; Holm over 7), selected by the section 5 rule with no hand choice:
+
+| # | outcome | bucket | horizon | reading | sign | discovery t | sub-period t | rows |
+|---|---|---|---|---|---|---|---|---|
+| 1 | DIR | OPEN | 30 | `t_cum_zc` | - | -3.89 | -3.57 / -1.90 | 1045 |
+| 2 | DIR | OPEN | 30 | `d_nq15_minus_tick15` | + | +3.84 | +3.46 / +1.97 | 1045 |
+| 3 | DIR | OPEN | 30 | `d_nq_minus_tick` | + | +3.83 | +3.48 / +1.90 | 1045 |
+| 4 | DIR | OPEN | 30 | `t_cum_slope15_zc` | - | -3.79 | -3.50 / -1.83 | 1045 |
+| 5 | SIZE | ALL | 5 | `t_std_zc` | + | +11.25 | +7.17 / +9.01 | 24013 |
+| 6 | SIZE | ALL | 15 | `t_ext_tot15` | + | +8.32 | +5.86 / +5.65 | 24001 |
+| 7 | TREND | PM | close | `abs:t_ext_net15` | - | -3.02 | -1.48 / -2.43 | 7270 |
+
+Reading of the candidates (for the reviewer, not a claim): the four DIRECTION cells are one pattern seen through four correlated readings: at 09:50, cumulative TICK-NQ strong relative to NQ's own move is followed by a weaker NQ over 09:50-10:20, and NQ ahead of its TICK is followed by a stronger one. Advance-decline and NYSE TICK show nothing at the same cell. The two SIZE cells say TICK agitation adds to NQ's own volatility state for the next 5-15 minutes. The TREND cell sits at the selection floor.
+Before the confirmation read: features v3 truncation self-test must PASS; Hydrogen High J272 reviews code + this list (review-only); `confirm --dry` must run clean on discovery rows (cv-111).
