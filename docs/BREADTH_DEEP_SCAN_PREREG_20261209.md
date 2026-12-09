@@ -91,3 +91,21 @@ Frozen candidates (K = 7; Holm over 7), selected by the section 5 rule with no h
 
 Reading of the candidates (for the reviewer, not a claim): the four DIRECTION cells are one pattern seen through four correlated readings: at 09:50, cumulative TICK-NQ strong relative to NQ's own move is followed by a weaker NQ over 09:50-10:20, and NQ ahead of its TICK is followed by a stronger one. Advance-decline and NYSE TICK show nothing at the same cell. The two SIZE cells say TICK agitation adds to NQ's own volatility state for the next 5-15 minutes. The TREND cell sits at the selection floor.
 Before the confirmation read: features v3 truncation self-test must PASS; Hydrogen High J272 reviews code + this list (review-only); `confirm --dry` must run clean on discovery rows (cv-111).
+
+## Amendment 1 (2026-12-09 07:51 ET, BEFORE the confirmation read; user: 'use sophisticated mathematical algorithms and ideas like the pros ... whatever you need to do')
+The seven frozen cells test one reading at a time. Several weak readings can add up to a usable one, and an effect can be non-linear, so
+the confirmation look also tests COMPOSITES, built on the discovery half only:
+1. Per cell family (outcome x bucket x horizon): first an NQ-own boosted-tree baseline (LightGBM on NQ's own controls + clock, out-of-fold),
+   so a composite is credited only for what neither the linear controls nor a non-linear model of NQ's own state explains. Then two learners
+   of the readings on what is left: a ridge regression (penalty picked from 4 values) and a LightGBM (200 trees, 8 leaves, 200-row leaves).
+2. Validation inside discovery: 5 chronological session blocks, training sessions within 2 sessions of the test block purged (purged
+   cross-validation). The CV statistic is the day-clustered t of the outcome on the out-of-fold score after the controls + baseline.
+3. Selection (mechanical): CV t >= 2.5 and the score points the right way in at least 4 of 5 folds; ranked by CV t; one learner per
+   cell family; quotas 2 DIRECTION, 2 SIZE, 2 TREND. The chosen models are refitted on the whole discovery half and frozen (weights / model
+   files with their sha256 in composites.json; one combined hash with candidates.json).
+4. Confirmation: each frozen composite is scored on 2021-01-01..2025-05-16 and tested exactly like a cell (one-sided, day-clustered t after
+   controls + the frozen baseline's prediction; 500-permutation different-session placebo through the frozen model; both sub-periods).
+   Holm now runs over the 7 cells + the composites taken (K <= 13) at 0.05. Reported: the share of the remaining variance a composite
+   explains, and for DIRECTION the plain 1-SD rule in dollars.
+Nothing else changes. The Hydrogen J272 review covers the cell path; the composite path is checked by a noise-outcome run and by
+`confirm --dry` reproducing the discovery fit.

@@ -39,8 +39,9 @@ def sc_quant(F, col, q, win=20, minp=10):
     return F[['trade_date', 'clock']].merge(s, on=['trade_date', 'clock'], how='left')['_q'].to_numpy()
 
 
-def nq_raw():
-    st = pd.read_parquet(os.path.join(BF.SM, 'stitched_1m_NQ.parquet'), columns=['contract', 'open', 'high', 'low', 'close', 'trade_date'])
+def nq_raw(extra=()):
+    """`extra`: more stitched columns (e.g. volume, bid_volume, ask_volume, trades) for callers that control for NQ's own flow."""
+    st = pd.read_parquet(os.path.join(BF.SM, 'stitched_1m_NQ.parquet'), columns=['contract', 'open', 'high', 'low', 'close', 'trade_date'] + list(extra))
     et = st.index.tz_convert('America/New_York').tz_localize(None)
     st = st.assign(minute_et=et, clock=et.hour * 60 + et.minute)
     st['trade_date'] = pd.to_datetime(st['trade_date'])
