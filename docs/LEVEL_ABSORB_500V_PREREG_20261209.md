@@ -177,3 +177,18 @@ scan spec (verbatim: `docs/LEVEL_ABSORB_NEON_SCAN_SPEC_20261209.md`), conditions
   the SAME 60 beside it (does Neon's yes / no add to the scan?).
 - Next: if A or B is clearly positive with n >= 40 trades, the sealed 2021-01..2025-05-16 window gets ONE pre-registered look of that
   exact procedure; else park with the numbers.
+
+## Addendum 5 (frozen 2026-12-09 evening, before any outcome of the revised scan): Neon's scan v2
+The v1 scan fired 8 times in 4 years (C8, the 20-bar delta zero-cross on the rejection bar, made C6+C7+C8 near-exclusive). Neon was shown
+ONLY the outcome-free funnel counts and asked to revise to its own 1-3 a week, keeping what defines the setup. Its revision (verbatim:
+`docs/LEVEL_ABSORB_NEON_SCAN_SPEC_V2_20261209.md`) changes three conditions, the rest unchanged:
+- C4: RTH / day VWAP allowed up to 2 earlier episodes (as the static levels).
+- C8: short = bar delta < 0 AND (5-bar delta falling on bar t OR bar-delta clock-hour z <= -0.50); long mirrored.
+- C9: log lambda ratio >= -0.25 OR large-print bounce-minus-push >= -0.15.
+- Coded as `level_absorb_scan.py` with env SCAN_V2=1 (v1 kept, its outputs untouched); dry counts (no outcomes) first. Test A and
+  Test B exactly as addendum 4 on the v2 fires (Test B picks: dates unused in rounds 1-3). If the v2 dry count is outside 0.5-5 a
+  week, Neon is NOT asked again; the counts are reported and the scan parked as written.
+- v2 dry (outcome-free, 2026-12-09): 296 fires on 242 days, 1.33 a week (median 1; 40% of weeks none, max 8); by year 2016 Q4 5,
+  2017 31, 2018 111, 2019 61, 2020 88 (quiet 2017 mostly fails C3's volatility band); short 147 / long 149. Inside 0.5-5 a week, so
+  it goes forward. Test A waits for Neon's answer on what it needs (asked the same evening); any exit change it asks for is frozen
+  here BEFORE Test A is run, never after.

@@ -22,16 +22,19 @@ import level_absorb_blind_sheet3 as BL  # noqa: E402
 import level_absorb_blind_stats as ST  # noqa: E402
 
 T, V = LA.T, LA.V
-OUTD = os.path.join(LA.OUTD, 'scan'); FIRES = os.path.join(OUTD, 'fires_dry.parquet'); PICKS = os.path.join(OUTD, 'picks_B.parquet'); SPEC = 'docs/LEVEL_ABSORB_NEON_SCAN_SPEC_20261209.md'
+V2 = os.environ.get('SCAN_V2') == '1'   # addendum 5: Neon's revised scan (C4 VWAP <= 2, C8 bar delta + 5-bar turn / z 0.50, C9 floors -0.25 / -0.15)
+_SFX = '_v2' if V2 else ''
+OUTD = os.path.join(LA.OUTD, 'scan'); FIRES = os.path.join(OUTD, f'fires_dry{_SFX}.parquet'); PICKS = os.path.join(OUTD, f'picks_B{_SFX}.parquet'); SPEC = 'docs/LEVEL_ABSORB_NEON_SCAN_SPEC_V2_20261209.md' if V2 else 'docs/LEVEL_ABSORB_NEON_SCAN_SPEC_20261209.md'
 DRY = ('2016-10-03', '2020-12-31'); SEED_B, NPICK_B = 20261209 + 4, 60; KEYS = [BL.SCR + f for f in ('neon_key.json', 'neon_key2.json', 'neon_key3.json')]
 RANK = {'ib_h': 1, 'ib_l': 1, 'pd_h': 2, 'pd_l': 2, 'onh': 2, 'onl': 2, 'pd_vah': 3, 'pd_val': 3, 'pw_vah': 3, 'pw_val': 3, 'vwap_rth': 4, 'vwap_day': 4, 'ibx15_h': 5, 'ibx15_l': 5, 'ibx2_h': 5, 'ibx2_l': 5}   # cond. 1; absent = excluded
 IB_LEVELS, VWAPS = {'ib_h', 'ib_l', 'ibx15_h', 'ibx15_l', 'ibx2_h', 'ibx2_l'}, ('vwap_rth', 'vwap_day')
 IB_T, ADR_RANK5, WIN, MIN_M, BL_EXTRA = T(10, 30), 70.0, (T(9, 35), T(15, 40)), 50, (T(13, 55), T(14, 5))                  # cond. 1-2 (the 13:55-14:05 blackout applies EVERY day, as written)
 RHO, ATRR, TZ, ADR_MAX, MIN_REF = (5.0, 45.0), (0.55, 1.75), (-1.50, 1.25), 125.0, 5                                          # cond. 3
-EP_MAX, EP_MAX_VWAP, GAP_MIN, TB_MAX, MIN_EP_MAX = 2, 1, 10.0, 6, 6.0                                                          # cond. 4
+EP_MAX, EP_MAX_VWAP, GAP_MIN, TB_MAX, MIN_EP_MAX = 2, (2 if V2 else 1), 10.0, 6, 6.0                                                          # cond. 4
 ACC_SEC, ACC_VOL, ACC_OVER = 0.35, 0.35, 0.55                                                                                  # cond. 5
 CL_FAR, CL_FRAC, RNG_FLOOR = 0.45, 0.45, 0.25                                                                                  # cond. 6 (the S_high / S_low band is LA.SW_LO / SW_HI = 0.50 / 0.15, the stats script's touch band)
-AGG, BD_ABS, BD_Z, D_NEAR, D_SNAP, LL_MIN, LP_MIN, DEDUP_BARS = 0.05, 75.0, 0.75, 0.04, 0.015, 0.0, -0.05, 10                    # cond. 7-10
+AGG, BD_ABS, BD_Z, D_NEAR, D_SNAP, LL_MIN, LP_MIN, DEDUP_BARS = 0.05, 75.0, 0.75, 0.04, 0.015, (-0.25 if V2 else 0.0), (-0.15 if V2 else -0.05), 10
+N5, BD_Z2 = 5, 0.50                                                                                                            # v2 cond. 8                    # cond. 7-10
 STEPS = ['C1', 'C2', 'C3', 'C4', 'C5', 'C6_close', 'C6_dual', 'C7', 'C8', 'C9', 'C10_R', 'C10_dedup', 'LOWER_PRIORITY']
 CTX = None; ATR_CACHE = {}
 
@@ -106,7 +109,7 @@ def select(b, names, sd, rank, dist, ep0, alive, why, fun):
 def scan_core(D, E, sig, a20, bl, ref):
     """Conditions 1-10 over one session (arrays may be the whole day; row i uses bars <= i). Rows = every level touch (bar, level, side) in the stats script's S_high / S_low band, ALL levels incl. the excluded ones; each row gets `why` = the first
     failing step (sequential funnel; expensive steps run only on rows still alive) or 'FIRE'. Returns (rows DataFrame with features, funnel dict step -> rows removed)."""
-    sec, o, h, l, c = D['sec'], D['o'], D['h'], D['l'], D['c']; dt = LA.roll_delta(D['buy'], LA.N0); s = pd.Series(dt); dprev = np.r_[np.nan, dt[:-1]]
+    sec, o, h, l, c = D['sec'], D['o'], D['h'], D['l'], D['c']; dt = LA.roll_delta(D['buy'], LA.N0); s = pd.Series(dt); dprev = np.r_[np.nan, dt[:-1]]; d5 = LA.roll_delta(D['buy'], N5); d5p = np.r_[np.nan, d5[:-1]]
     pmin, pmax = s.shift(1).rolling(LA.K).min().to_numpy(), s.shift(1).rolling(LA.K).max().to_numpy(); rth = (sec - D['dur']) >= T(9, 30); m = np.cumsum(rth) * rth
     z = LA.tempo_z(D['dur'], int(np.argmax(rth)) if rth.any() else None); rho = 1e4 * sig / c; pa = ST.adr_used_series(D, a20); inb = np.zeros(len(sec), bool)
     for x, y in bl:
@@ -168,6 +171,9 @@ def scan_core(D, E, sig, a20, bl, ref):
             bb, s_ = b[i], sd[i]; bd = 2.0 * D['buy'][bb] - LA.VB; zs = {x: ref.delta_z(float(sec[x]), float(2.0 * D['buy'][x] - LA.VB)) for x in set(bb.tolist())}
             zz = np.array([np.nan if zs[x] is None else zs[x] for x in bb]); d0, d1 = dt[bb], dprev[bb]; feat['d20'][i], feat['d20_prev'][i], feat['bar_delta'][i], feat['bar_delta_z'][i] = d0, d1, bd, zz
             lg = (d0 > d1) & ((bd >= BD_ABS) | (zz >= BD_Z)) & ((d0 > 0) | ((d0 >= -D_NEAR) & (d0 - d1 >= D_SNAP))); sh = (d0 < d1) & ((bd <= -BD_ABS) | (zz <= -BD_Z)) & ((d0 < 0) | ((d0 <= D_NEAR) & (d1 - d0 >= D_SNAP)))
+            if V2:   # bar's own delta against the push AND (5-bar delta turning on bar t OR clock-hour z beyond 0.50); NaN z -> that branch off
+                feat['d5'][i], feat['d5_prev'][i] = d5[bb], d5p[bb]
+                lg = (bd > 0) & ((d5[bb] > d5p[bb]) | (zz >= BD_Z2)); sh = (bd < 0) & ((d5[bb] < d5p[bb]) | (zz <= -BD_Z2))
             return np.where(s_ == 1, lg, sh)
 
         def c9(i):    # absorption OR large-print skew (the skew, which needs 20 sessions of ticks, only when the lambda ratio fails)
@@ -318,6 +324,8 @@ class Stub:
 
 def run(lvl='pd_l', pre=0, shift=0.0, a20=200.0, edit=None, sigv=20.0, also=None, bl=None, **sk):
     D, _, sig = LA.scen(); n = len(sig); D = {k: v.copy() for k, v in D.items()}; E = {k: np.full(n, np.nan) for k in BL.ALL}; E[lvl][:] = 14990.0; sig = np.full(n, sigv)
+    if V2:   # v2 base: the planted bar is a 500-buy bar, so the 5-bar delta turns up ON bar t (v1's scenario had it flat from bar 105)
+        D['buy'][108] = 500.0
     if also:
         E[also[0]][:] = also[1]
     if pre:
@@ -365,12 +373,24 @@ def selftest():
              ('C8 fail: selling bar (no opposing turn)', dict(edit=sets(buy=(108, 100.0))), 'C8'), ('C9 pass: lambda ratio < 0 but large prints bounce (+1)', dict(edit=sets(c=(107, 15060.0), h=(107, 15061.0))), 'FIRE'),
              ('C9 fail: lambda ratio < 0 and large prints push (-1)', dict(edit=sets(c=(107, 15060.0), h=(107, 15061.0)), sd=-1.0), 'C9'), ('C9 pass: lambda ratio >= 0 even with large prints pushing', dict(sd=-1.0), 'FIRE'),
              ('C10 fail: R = 26.75 > 1.25 sigma', dict(edit=sets(l=(108, 14980.0), c=(108, 14998.75), h=(108, 15000.0))), 'C10_R'), ('priority: PD low (rank 2) beats RTH VWAP (rank 4)', dict(also=('vwap_rth', 14990.75)), 'FIRE')]
+    if V2:   # addendum 5: v1's C8 / VWAP cases replaced by the v2 rule's own
+        v1only = ('C8 ', 'C4 fail: RTH VWAP with 2')
+        cases = [x for x in cases if not x[0].startswith(v1only)] + [
+            ('C8v2 fail: buying bar but the 5-bar delta flat on bar t and z 0', dict(edit=sets(buy=(108, 450.0))), 'C8'),
+            ('C8v2 pass: same bar with clock-hour z +0.6 (the OR)', dict(edit=sets(buy=(108, 450.0)), dz=0.6), 'FIRE'),
+            ('C8v2 fail: same bar with z +0.4 (< 0.50)', dict(edit=sets(buy=(108, 450.0)), dz=0.4), 'C8'),
+            ('C8v2 fail: selling bar (bar delta < 0) even with z +1.0', dict(edit=sets(buy=(108, 100.0)), dz=1.0), 'C8'),
+            ('C4v2 pass: RTH VWAP with 2 earlier episodes (<= 2)', dict(lvl='vwap_rth', edit=e_touch([30, 50])), 'FIRE'),
+            ('C4v2 fail: RTH VWAP with 3 earlier episodes', dict(lvl='vwap_rth', edit=e_touch([30, 50, 70])), 'C4')]
     for name, kw, want in cases:
         R_, _ = run(**kw); got = why_of(R_, kw.get('lvl', 'pd_l')); chk(f'{name} -> {got}', got == want)
     R_, _ = run(also=('vwap_rth', 14990.75)); chk('priority: the RTH VWAP touch is LOWER_PRIORITY', why_of(R_, 'vwap_rth') == 'LOWER_PRIORITY' and (R_.why == 'FIRE').sum() == 1)
     R_, fun = run(); f = R_[R_.why == 'FIRE']; chk('planted fire: bar 108, long, PD low, stop 14980 (nearest tick), R 16 = 0.8 sigma, limit 15003', len(f) == 1 and f.bar.iloc[0] == 108 and f.stop.iloc[0] == 14980.0 and f.R.iloc[0] == 16.0 and f.limit.iloc[0] == 15003.0)
     K_ = 30000.0; mir = lambda D: dict(sec=D['sec'], dur=D['dur'], o=K_ - D['o'], h=K_ - D['l'], l=K_ - D['h'], c=K_ - D['c'], buy=LA.VB - D['buy'])  # noqa: E731
-    D0, _, sg0 = LA.scen(); E0 = {k: np.full(len(sg0), np.nan) for k in BL.ALL}; E0['pd_h'][:] = K_ - 14990.0; Rm, _ = scan_core(mir(D0), E0, np.full(len(sg0), 20.0), 200.0, [LA.BL_10, BL_EXTRA], Stub(px=K_ - 14995.0)); fm = Rm[Rm.why == 'FIRE']
+    D0, _, sg0 = LA.scen(); D0 = {k: v.copy() for k, v in D0.items()}
+    if V2:
+        D0['buy'][108] = 500.0
+    E0 = {k: np.full(len(sg0), np.nan) for k in BL.ALL}; E0['pd_h'][:] = K_ - 14990.0; Rm, _ = scan_core(mir(D0), E0, np.full(len(sg0), 20.0), 200.0, [LA.BL_10, BL_EXTRA], Stub(px=K_ - 14995.0)); fm = Rm[Rm.why == 'FIRE']
     chk('mirror symmetry: the price-flipped session fires the mirrored short (bar 108, PD high, stop / limit mirrored)', len(fm) == 1 and fm.bar.iloc[0] == 108 and fm.side.iloc[0] == -1 and fm.level.iloc[0] == 'pd_h' and fm.stop.iloc[0] == K_ - f.stop.iloc[0] and fm.limit.iloc[0] == K_ - f.limit.iloc[0])
 
     def late(D):
