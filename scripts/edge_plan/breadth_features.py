@@ -41,7 +41,18 @@ ZWIN, ZMIN = 20, 10              # same-clock reference: prior 20 sessions, at l
 HYS_WIN = 20                     # hysteresis cutoffs: prior 20 sessions' ER30 distribution
 HYS_ON_Q, HYS_OFF_Q = 0.70, 0.50  # quantiles of that ROLLING distribution (the cutoff values move with it; hr-003)
 EPS = 1e-9
-VERSION = 1
+VERSION = 2   # 2026-12-09 J270 fixes: model group, sweeps, short-horizon + concentration dispersion, roll-filter order, asof cap, selftest
+ASOF_MAX_STALE_MIN = 3   # asof_join: a breadth row older than this (feed gap) is treated as missing, not carried forward
+# The candidate GROUP for question 6 (J270 1-2): breadth only (NQ-only q_* columns stay out except inside d_* dispersion), no raw
+# non-stationary levels (t_cum, t_kama, y_cum, y_cum_slope15), no exact or near duplicates (t_ext_net15, r_last, t_trend_state /
+# y_trend_state kept OUT of the model because they are step functions of er30, n_chg_open / t_mean kept only as their same-clock z).
+# Implied up/down volume from NISS + TRIN (J270 3c) is NOT built: it needs the issue count per date, which Sierra does not give us.
+MODEL_GROUP = ['t_mean_zc', 't_cum_zc', 't_cum_slope15', 't_cum_slope15_zc', 't_kama_slope5', 't_er10', 't_er30', 't_ext_hi15', 't_ext_lo15',
+               't_ext_hi_run15', 't_ext_lo_run15', 't_std_zc',
+               'y_cum_zc', 'y_er30', 'y_ext_net15', 'y_mean_zc',
+               'r_mean15', 'r_kama_slope5', 'r_last_zc',
+               'n_chg_open_zc', 'n_slope15', 'n_slope15_zc', 'n_rangepos', 'n_last',
+               'd_nq_minus_niss', 'd_nq_minus_tick', 'd_nyse_minus_nq_tick', 'd_nq15_minus_niss15', 'd_nq15_minus_tick15', 'd_ndx_minus_nasdaq_ad']
 
 
 # ---------- generic helpers (all within-day or prior-session only) ----------
@@ -141,6 +152,8 @@ def day_tick(g, p):
         f'{p}ext_hi15': g['ext_hi_n'].rolling(15, min_periods=1).sum().to_numpy(),
         f'{p}ext_lo15': g['ext_lo_n'].rolling(15, min_periods=1).sum().to_numpy(),
         f'{p}std': g['std'].to_numpy(),
+        f'{p}ext_hi_run15': g['ext_hi_run'].rolling(15, min_periods=1).max().to_numpy(),   # longest extreme sweep (s) in the last 15 min
+        f'{p}ext_lo_run15': g['ext_lo_run'].rolling(15, min_periods=1).max().to_numpy(),
     }
     out[f'{p}ext_net15'] = out[f'{p}ext_hi15'] - out[f'{p}ext_lo15']
     return out
@@ -148,6 +161,8 @@ def day_tick(g, p):
 
 def hysteresis(er, on, off):
     """ON once er >= on, stays ON until er <= off (cutoffs per day from the prior sessions' distribution). NaN in -> hold state."""
+    if np.isnan(on):
+        return np.full(len(er), np.nan)          # warm-up: no prior distribution yet -> unknown, not 'off' (J270)
     st, s = np.zeros(len(er)), 0.0
     for i, v in enumerate(er):
         if not np.isnan(v) and not np.isnan(on):
@@ -160,13 +175,13 @@ def hysteresis(er, on, off):
 
 
 def tick_family(sym, p):
-    d = load_minutes(sym, ['mean', 'std', 'ext_hi_n', 'ext_lo_n', 'thr_ready'])
+    d = load_minutes(sym, ['mean', 'std', 'ext_hi_n', 'ext_lo_n', 'ext_hi_run', 'ext_lo_run', 'thr_ready'])
     parts = []
     for td, g in d.groupby('trade_date', sort=True):
         f = pd.DataFrame(day_tick(g, p), index=g.index)
         parts.append(f)
     d = pd.concat([d, pd.concat(parts)], axis=1)
-    for c in ('mean', 'cum', 'std'):
+    for c in ('mean', 'cum', 'std', 'cum_slope15'):
         d[f'{p}{c}_zc'] = same_clock_z(d, f'{p}{c}')
     # hysteresis cutoffs: quantiles of ER30 over all RTH minutes of the PRIOR HYS_WIN sessions
     q = d.groupby('trade_date')[f'{p}er30'].agg(list)
@@ -182,7 +197,7 @@ def tick_family(sym, p):
     for td, g in d.groupby('trade_date', sort=True):
         st.append(pd.Series(hysteresis(g[f'{p}er30'].to_numpy(), on[td], off[td]), index=g.index))
     d[f'{p}trend_state'] = pd.concat(st)
-    return d.drop(columns=['mean', 'std', 'ext_hi_n', 'ext_lo_n', 'thr_ready'])
+    return d.drop(columns=['mean', 'std', 'ext_hi_n', 'ext_lo_n', 'ext_hi_run', 'ext_lo_run', 'thr_ready'])
 
 
 def trin_family():
@@ -194,15 +209,17 @@ def trin_family():
     return d.drop(columns=['last'])
 
 
-def niss_family():
-    d = load_minutes('NISS-NQ', ['last', 'high', 'low'])
+def niss_family(sym='NISS-NQ', p='n_'):
+    """Advance-decline. NISS-NQ = Nasdaq-100 members; NISS-NASDAQ = all Nasdaq issues (~3,000), used only through its z (scale differs)."""
+    d = load_minutes(sym, ['last', 'high', 'low'])
     g = d.groupby('trade_date')
-    d['n_last'] = d['last']
-    d['n_chg_open'] = d['last'] - g['last'].transform('first')
-    d['n_slope15'] = g['last'].transform(lambda s: s - s.shift(15))
+    d[f'{p}last'] = d['last']
+    d[f'{p}chg_open'] = d['last'] - g['last'].transform('first')
+    d[f'{p}slope15'] = g['last'].transform(lambda s: s - s.shift(15))
     hi, lo = g['high'].cummax(), g['low'].cummin()
-    d['n_rangepos'] = ((d['last'] - lo) / (hi - lo)).where(hi - lo > 0, 0.5)
-    d['n_chg_open_zc'] = same_clock_z(d, 'n_chg_open')
+    d[f'{p}rangepos'] = ((d['last'] - lo) / (hi - lo)).where(hi - lo > 0, 0.5)
+    d[f'{p}chg_open_zc'] = same_clock_z(d, f'{p}chg_open')
+    d[f'{p}slope15_zc'] = same_clock_z(d, f'{p}slope15')
     return d.drop(columns=['last', 'high', 'low'])
 
 
@@ -213,15 +230,19 @@ def nq_family():
     st = st.assign(minute_et=et, clock=et.hour * 60 + et.minute)
     st['trade_date'] = pd.to_datetime(st['trade_date'])
     st = cash_rth(st).copy()
+    first_c = st.groupby('trade_date')['contract'].transform('first')
+    st = st[st.contract == first_c].copy()     # a mid-session roll day keeps only the opening contract (none in the window; J270 4)
     g = st.groupby('trade_date')
     rng = (g['high'].max() - g['low'].min())
     adr = rng.rolling(20, min_periods=10).mean().shift(1)
-    first_c = g['contract'].transform('first')
-    st = st[st.contract == first_c]            # a mid-session roll day keeps only the opening contract (no cross-contract move)
-    o = st.groupby('trade_date')['open'].transform('first')
-    st['q_ret_open_adr'] = (st['close'] - o) / st['trade_date'].map(adr)
-    st['q_ret_open_zc'] = same_clock_z(st.reset_index(drop=True), 'q_ret_open_adr')
-    return st[['minute_et', 'trade_date', 'clock', 'q_ret_open_adr', 'q_ret_open_zc']].reset_index(drop=True)
+    a = st['trade_date'].map(adr)
+    o = g['open'].transform('first')
+    st['q_ret_open_adr'] = (st['close'] - o) / a
+    st['q_ret15_adr'] = g['close'].transform(lambda s: s - s.shift(15)) / a
+    st = st.reset_index(drop=True)
+    st['q_ret_open_zc'] = same_clock_z(st, 'q_ret_open_adr')
+    st['q_ret15_zc'] = same_clock_z(st, 'q_ret15_adr')
+    return st[['minute_et', 'trade_date', 'clock', 'q_ret_open_adr', 'q_ret15_adr', 'q_ret_open_zc', 'q_ret15_zc']]
 
 
 # ---------- assembly ----------
@@ -233,8 +254,12 @@ def build(save=True):
     y = tick_family('TICK-NYSE', 'y_')
     y = y[KEY + ['y_cum', 'y_cum_zc', 'y_cum_slope15', 'y_er30', 'y_trend_state', 'y_ext_net15', 'y_mean_zc']]
     F = t.merge(y, on=KEY, how='left').merge(trin_family(), on=KEY, how='left').merge(niss_family(), on=KEY, how='left')
-    F = F.merge(nq_family(), on=KEY, how='left')
+    nn = niss_family('NISS-NASDAQ', 'nn_')[KEY + ['nn_chg_open_zc']]
+    F = F.merge(nn, on=KEY, how='left').merge(nq_family(), on=KEY, how='left')
     F['d_nq_minus_niss'] = F['q_ret_open_zc'] - F['n_chg_open_zc']
+    F['d_nq15_minus_niss15'] = F['q_ret15_zc'] - F['n_slope15_zc']        # short-horizon divergence (J270 3b)
+    F['d_nq15_minus_tick15'] = F['q_ret15_zc'] - F['t_cum_slope15_zc']
+    F['d_ndx_minus_nasdaq_ad'] = F['n_chg_open_zc'] - F['nn_chg_open_zc']  # top-100 vs all Nasdaq issues (J270 3a)
     F['d_nq_minus_tick'] = F['q_ret_open_zc'] - F['t_cum_zc']
     F['d_nyse_minus_nq_tick'] = F['y_cum_zc'] - F['t_cum_zc']
     F['avail_et'] = F['minute_et'] + pd.Timedelta(minutes=1)
@@ -244,7 +269,7 @@ def build(save=True):
     if save:
         F.to_parquet(OUT, index=False)
         feats = [c for c in F.columns if c not in KEY + ['avail_et']]
-        man = dict(version=VERSION, rows=len(F), days=int(F.trade_date.nunique()), first=str(F.minute_et.min()), last=str(F.minute_et.max()),
+        man = dict(version=VERSION, model_group=MODEL_GROUP, rows=len(F), days=int(F.trade_date.nunique()), first=str(F.minute_et.min()), last=str(F.minute_et.max()),
                    features=feats, nan_share={c: round(float(F[c].isna().mean()), 4) for c in feats},
                    params=dict(ZWIN=ZWIN, ZMIN=ZMIN, HYS_WIN=HYS_WIN, HYS_ON_Q=HYS_ON_Q, HYS_OFF_Q=HYS_OFF_Q, kama=[10, 2, 30]))
         json.dump(man, open(os.path.join(BD, 'features_manifest.json'), 'w'), indent=1)
@@ -254,9 +279,14 @@ def build(save=True):
 def asof_join(decisions_et, F=None):
     """For each decision time (naive ET), the latest feature row with avail_et <= t (cv-118). Different trade date -> NaN row."""
     F = pd.read_parquet(OUT) if F is None else F
-    q = pd.DataFrame({'decision_et': pd.to_datetime(pd.Series(decisions_et)).values}).reset_index()
-    j = pd.merge_asof(q.sort_values('decision_et'), F, left_on='decision_et', right_on='avail_et', direction='backward')
-    same_day = j['minute_et'].dt.normalize() == j['decision_et'].dt.normalize()
+    t = pd.to_datetime(pd.Series(decisions_et))
+    if t.dt.tz is not None:                                   # tz-aware (e.g. UTC decision_ts) -> naive ET (J270 4)
+        t = t.dt.tz_convert('America/New_York').dt.tz_localize(None)
+    q = pd.DataFrame({'decision_et': t.astype('datetime64[us]').values}).reset_index()
+    Fj = F.assign(avail_et=F['avail_et'].astype('datetime64[us]'))
+    j = pd.merge_asof(q.sort_values('decision_et'), Fj, left_on='decision_et', right_on='avail_et', direction='backward')
+    same_day = (j['minute_et'].dt.normalize() == j['decision_et'].dt.normalize()) & \
+               (j['decision_et'] - j['avail_et'] <= pd.Timedelta(minutes=ASOF_MAX_STALE_MIN))
     cols = [c for c in F.columns if c not in ('minute_et', 'avail_et')]
     j.loc[~same_day, cols] = np.nan
     return j.sort_values('index').drop(columns='index').reset_index(drop=True)
@@ -266,18 +296,23 @@ def asof_join(decisions_et, F=None):
 def selftest():
     """Lookahead detector: rebuild with every input cut at a random point; features before the cut must match the full build exactly.
     The cut is applied by moving END (all loaders honour it), so the truncated build sees nothing after the cut."""
-    global END
+    global END, _CLOSE
     full = build(save=False)
     rng = np.random.default_rng(20261209)
     days = sorted(full.trade_date.unique())
     cuts = [pd.Timestamp(days[i]) + pd.Timedelta(minutes=int(m)) for i, m in
-            zip(rng.integers(60, len(days) - 5, 3), rng.integers(RTH0 + 20, RTH1 - 5, 3))]
+            zip(rng.integers(60, len(days) - 5, 2), rng.integers(RTH0 + 20, RTH1 - 5, 2))]
+    cuts += [pd.Timestamp(days[400]) + pd.Timedelta(minutes=575),        # 09:35 (J270 5)
+             pd.Timestamp(days[900]) + pd.Timedelta(minutes=958),        # 15:58
+             pd.Timestamp('2024-12-24') + pd.Timedelta(minutes=760)]     # a half day, 12:40
     keep_end, bad = END, []
     feats = [c for c in full.columns if c not in KEY + ['avail_et']]
     for cut in cuts:
-        END = cut
-        part = build(save=False)
-        END = keep_end
+        END, _CLOSE = cut, None
+        try:
+            part = build(save=False)
+        finally:
+            END, _CLOSE = keep_end, None
         a = full[full.minute_et <= cut].set_index('minute_et')[feats]
         b = part.set_index('minute_et')[feats].reindex(a.index)
         diff = ~(np.isclose(a.to_numpy(float), b.to_numpy(float), equal_nan=True, rtol=1e-9, atol=1e-9))
@@ -285,11 +320,20 @@ def selftest():
         print(f'cut {cut}: rows {len(a)}, features differing {int(nbad.sum())}', [f for f, x in zip(feats, nbad) if x][:8])
         if nbad.any():
             bad.append(str(cut))
+    # asof_join: a decision at 10:00:30 gets the 09:59 row (known 10:00), never the 10:00 row; 09:30:20 gets nothing; UTC input works
+    d0 = pd.Timestamp(days[500])
+    probe = [d0 + pd.Timedelta(minutes=600, seconds=30), d0 + pd.Timedelta(minutes=570, seconds=20)]
+    j = asof_join(probe, full)
+    assert j.loc[0, 'clock'] == 599 and np.isnan(j.loc[1, 'clock']), 'asof_join timing'
+    ju = asof_join(pd.Series(probe).dt.tz_localize('America/New_York').dt.tz_convert('UTC'), full)
+    assert ju.loc[0, 'clock'] == 599, 'asof_join utc'
+    assert set(MODEL_GROUP) <= set(full.columns), f'model group missing {sorted(set(MODEL_GROUP) - set(full.columns))}'
     # unit checks of the pure helpers
     assert np.allclose(eff_ratio(np.arange(40.0), 10)[10:], 1.0), 'ER of a straight line must be 1'
     zig = np.tile([0.0, 1.0], 20)
     assert np.all(eff_ratio(zig, 10)[10:] < 0.11), 'ER of a zig-zag must be ~0'
     assert list(hysteresis(np.array([0.1, 0.7, 0.55, 0.45, 0.65, 0.2]), 0.6, 0.5)) == [0, 1, 1, 0, 1, 0], 'hysteresis'
+    assert np.isnan(hysteresis(np.array([0.9]), np.nan, np.nan)).all(), 'hysteresis warm-up must be NaN'
     k = kama(np.r_[np.zeros(15), np.ones(15) * 10])
     assert k[-1] > 9 and k[14] == 0.0, 'kama'
     res = dict(cuts=[str(c) for c in cuts], lookahead_fail=bad, ok=not bad)

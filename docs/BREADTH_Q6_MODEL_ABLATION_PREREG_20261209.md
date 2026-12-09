@@ -67,3 +67,30 @@ realistically expect and the doc says so before it runs.
 ## 8. Ledger
 Register row 405 at registration; claim `breadth_q6_model_ablation_20261209` via recordClaim; looks: power check (tests 0), the run (tests 2).
 Runner: `scripts/edge_plan/breadth_q6.py` (stages `power`, `run`), refusing to run `run` unless this doc's freeze hash matches.
+
+## Amendment 1 (after Hydrogen High J270 = IMPROVE; Claude re-checked its correlation and roll-day claims on the feature file, 2026-12-09 07:12 ET)
+All 8 changes taken except 3c (below). Feature file now version 2 (`breadth_features.py` VERSION 2, `MODEL_GROUP` = the 30-column candidate group).
+1. NQ-only columns (`q_*`) are OUT of the group; they enter only inside the `d_*` dispersion readings.
+2. Group pruned: raw levels, `t_ext_net15` (exact difference), `r_last` (r 0.96 with `r_mean15`), both hysteresis states (step functions of
+   ER30, r 0.79-0.80), raw `n_chg_open` and `t_mean` (kept as their same-clock z). The hysteresis states stay in the file for the user-facing
+   readings and question 3, not this model test.
+3. Added: longest extreme sweep in the last 15 min (`t_ext_hi_run15` / `t_ext_lo_run15`), short-horizon divergence (NQ 15-min move z minus
+   NISS 15-min slope z / cumulative-TICK 15-min slope z), and top-100 vs all-Nasdaq advance-decline (`d_ndx_minus_nasdaq_ad`). NOT added: implied
+   up/down volume from NISS + TRIN (needs the issue count per date, which the feed does not carry; an approximate count would be a guess).
+4. `nq_family` keeps the opening contract BEFORE the range (0 multi-contract RTH days in the window, checked); `asof_join` takes tz-aware times
+   and treats a breadth row older than 3 minutes as missing.
+5. Self-test adds fixed cuts at 09:35, 15:58 and inside the 2024-12-24 half day, resets the close cache, uses try/finally, and checks
+   `asof_join` timing (a 10:00:30 decision gets the 09:59 row; 09:30:20 gets nothing) including UTC input. Hysteresis warm-up is NaN, not 0.
+6. PLACEBO: sessions permuted within 20-session blocks INSIDE each fold's train side and test side separately (never across a fold edge),
+   5 seeds, the placebo arm's metric = the mean over the 5 seeds.
+7. E2 gate replaced: DM-HAC (lag 20) p below its Holm level, beats PLACEBO (p < 0.10), MSE gain > 0 in both halves split at 2022-12-14.
+   T5's 2% MSE / 0.01 IC hurdle was built for LightGBM vs a 10-input OLS, not for adding a group to a 125-input LightGBM; %MSE and IC gain
+   are reported. E2 also reports 09:31-14:00 vs 14:01-close (late windows run into the close). E1's single-year cap becomes 'at least 4 of the
+   6 test years positive' (a 40% cap fails on noise when the total gain is small).
+8. `breadth_q6.py` hard-caps the folds at 2025-05-16 (train_v2's FREEZE defaults to 2026-11-30) and the section 6 power uses the 5-session
+   block variance of the per-session IC contributions, arm correlation 0.80-0.90 (0.95 reported as the optimistic end); joint power with
+   the extra gates is reported below the single-test figure.
+Hydrogen's own rough numbers (to be replaced by section 6's measured ones): detectable IC gain about +0.012 / +0.017 / +0.024 at arm
+correlation 0.95 / 0.90 / 0.80, against a realistic breadth gain of +0.003 to +0.008. E1 is therefore LIKELY UNDER-POWERED (pass odds 10-15%);
+E2 (size) 20-30% with the corrected gate. If section 6 confirms an MDE above +0.010, E1 still runs and is reported, but the family's Holm set becomes E2 alone (m = 1) and E1
+is a diagnostic (decided now, before the power number is seen).
