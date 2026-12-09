@@ -159,6 +159,11 @@ def run(dry, go):
     if go and (not os.path.exists(FREEZE_FILE) or open(FREEZE_FILE).read().strip() != doc_hash()):
         sys.exit('refused: the prereg hash does not match the freeze')
     ev, F = load_capped(); Fb = pd.read_parquet(BF.OUT, columns=['minute_et', 'avail_et', 'trade_date', 'clock'] + BF.MODEL_GROUP)
+    # v3's firing state, exactly as train_v3.main / run set it (the active rule demeans s before Gate A; run_folds calls it through V.rolling_threshold)
+    fr = os.path.join(V3.OUT, 'fire_rule.json'); V3.STATE['rule'] = json.load(open(fr))['rule'] if os.path.exists(fr) else V3.STATE['rule']
+    V3.STATE['rv'] = F.set_index('eid').rv_60; V3.STATE['rvF'] = F[['trade_date', 'rv_60']]
+    bar_idx = pd.read_parquet(os.path.join(V.SM, f'stitched_1m_{ROOT}.parquet'), columns=[]).index          # timestamps only: no price of any bar is read here
+    V3.STATE['pos'] = pd.Series(np.searchsorted(bar_idx.values, pd.DatetimeIndex(ev.bar_ts).values), index=ev.eid.values)   # = train_v3.bar_positions
     look = log_look(2, 'Row 405 RUN: BASE vs BASE+breadth vs PLACEBO; E1 hour-cell rank IC, E2 T5A squared error') if go else None
     L = V3.load_labels(ROOT, ev, V.adr_cost(ev)); L = L[L.eid.isin(set(F.eid))].reset_index(drop=True)
     if dry is not None:
