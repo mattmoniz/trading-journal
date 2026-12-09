@@ -5850,8 +5850,8 @@ function labRender(keepFocus) {
   const caret = hadFocus ? document.activeElement.selectionStart : null;
   const T = labState.today, leans = (T && T.dailyLean) || [];
   let todayHtml = labState.todayErr ? '<div style="color:#ef4444;font-size:13px">' + monEsc(labState.todayErr) + '</div>' : '';
-  todayHtml += '<div class="mon-kpis">' + leans.map(l => monKpi(l.root + ' daily lean', l.status === 'OK' ? (l.side === 'UP' ? 'Up' : l.side === 'DOWN' ? 'Down' : 'None') : 'n/a',
-    l.status === 'OK' ? 'Stronger than ' + (l.strengthPct == null ? '--' : l.strengthPct) + '% of the last ' + l.refBlocks + ' · block ' + monEsc(String(l.asOf || '').slice(5, 16).replace('T', ' ')) + ' UTC' : '',
+  todayHtml += '<div class="mon-kpis">' + leans.map(l => monKpi(l.root + ' daily lean', l.status === 'OK' ? (l.side === 'UP' ? 'Up' : l.side === 'DOWN' ? 'Down' : 'None') : (l.status === 'STALE' || l.status === 'STALLED' ? 'Stalled' : 'n/a'),
+    l.status === 'OK' ? 'Stronger than ' + (l.strengthPct == null ? '--' : l.strengthPct) + '% of the last ' + l.refBlocks + ' · block ' + monEsc(String(l.asOf || '').slice(5, 16).replace('T', ' ')) + ' UTC' : '<span style="color:#ef4444">' + monEsc((l.status || 'NO DATA') + (l.reason ? ': ' + l.reason : '')) + '</span>',
     l.side === 'UP' ? '#22c55e' : l.side === 'DOWN' ? '#ef4444' : null)).join('') + '</div>'
     + '<div class="mon-kpi-sub" style="margin-top:6px">Direction skill confirmed on never-scored 2013-19 data (row 279); money not proven. Size readings are in the top bar.</div>';
   const C = labState.cat, rows = (C && C.rows) || [];

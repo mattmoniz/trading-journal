@@ -9,6 +9,7 @@ import sys
 from datetime import datetime, timezone
 
 import numpy as np
+import pandas as pd
 
 ROOT = os.path.abspath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'))
 sys.path.insert(0, os.path.join(ROOT, 'scripts', 'fire_sim'))
@@ -26,8 +27,20 @@ def lean_reading(root):
     last = s.iloc[-1]
     prev = np.abs(s.s_lean.iloc[-WINDOW - 1:-1].to_numpy())
     pct = float((prev < abs(last.s_lean)).mean()) if len(prev) >= 20 else None
+    # 2026-12-09: the forward log stalled 12-07 (HISTORY DRIFT, provisional VIX closes) while this card kept saying OK on a 12-03 block.
+    # A non-OK forward summary, or a last block older than 4 days (one night late + a weekend), now shows as STALLED / STALE (cv-103).
+    status, reason = 'OK', None
+    try:
+        sm = json.load(open(os.path.join(HTF, 'forward', f'{root}_forward_summary.json')))
+        if sm.get('status') not in (None, 'OK'):
+            status, reason = 'STALLED', f"forward log {sm.get('status')} since {sm.get('since')}: {sm.get('reason')}"
+    except Exception as e:
+        status, reason = 'STALLED', f'forward summary unreadable ({e.__class__.__name__})'
+    age_d = (pd.Timestamp.now(tz='UTC') - last.decision_ts).total_seconds() / 86400
+    if status == 'OK' and age_d > 4:
+        status, reason = 'STALE', f'last block {age_d:.1f} days old'
     return {
-        'root': root, 'status': 'OK', 'asOf': last.decision_ts.isoformat(), 'lean': float(last.s_lean),
+        'root': root, 'status': status, 'reason': reason, 'asOf': last.decision_ts.isoformat(), 'lean': float(last.s_lean),
         'side': 'UP' if last.s_lean > 0 else ('DOWN' if last.s_lean < 0 else 'NONE'),
         'strengthPct': None if pct is None else round(pct * 100), 'refBlocks': int(len(prev)),
         'note': "Leans the next ~day's move; direction skill confirmed on never-scored 2013-19 (row 279), money not proven. Blocks land one night late.",

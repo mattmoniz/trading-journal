@@ -24,9 +24,9 @@ function TodayCard({ today, err }) {
           <KpiTile
             key={l.root}
             label={`${l.root} daily lean`}
-            value={l.status === 'OK' ? (l.side === 'UP' ? 'Up' : l.side === 'DOWN' ? 'Down' : 'None') : 'n/a'}
+            value={l.status === 'OK' ? (l.side === 'UP' ? 'Up' : l.side === 'DOWN' ? 'Down' : 'None') : (l.status === 'STALE' || l.status === 'STALLED' ? 'Stalled' : 'n/a')}
             color={l.side === 'UP' ? MC.green : l.side === 'DOWN' ? MC.red : MC.muted}
-            sub={l.status === 'OK' ? `Stronger than ${l.strengthPct ?? '--'}% of the last ${l.refBlocks} readings · block ${etTime(l.asOf)}` : 'no reading'}
+            sub={l.status === 'OK' ? `Stronger than ${l.strengthPct ?? '--'}% of the last ${l.refBlocks} readings · block ${etTime(l.asOf)}` : <span style={{ color: MC.red }}>{`${l.status || 'NO DATA'}${l.reason ? `: ${l.reason}` : ''}`}</span>}
           />
         ))}
         <KpiTile
