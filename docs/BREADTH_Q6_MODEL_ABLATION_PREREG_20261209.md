@@ -113,3 +113,39 @@ is a diagnostic (decided now, before the power number is seen).
 6. Loader: `train_v3.load`'s merge with the cap applied before its tick re-check, so no session after 2025-05-16 is recomputed.
 7. Before `run --go`: one shuffled-label dry run of the whole pipeline (labels permuted within the hour, size target permuted; no look).
 Status: FROZEN at this commit (hash in `scratch/breadth/q6/freeze_hash.txt`, written by `breadth_q6.py freeze` after the commit).
+
+## Result (the frozen run, look 1127, 2026-12-09 about 08:47 ET; audit look 1129; period: test years 2020-01..2025-05-16, history only)
+Before the run: one shuffled-label dry run of the whole pipeline came back null as it should (E1 gain -0.001, p 0.60; E2 z -0.57, p 0.72).
+The first dry run had crashed on v3's firing state (`STATE['rvF']`); the runner now sets it exactly as `train_v3` does, and so uses v3's
+demeaned score for its crossings (the endpoints below do not depend on the crossings). 62,024 events, 39,285 in the six test years.
+
+**E2, SIZE (the one test in the Holm set): PASS, and small.**
+- With the breadth group the two-hour move-size forecast (T5A) has a 0.67% lower squared error than without it: Diebold-Mariano z +2.46,
+  p 0.007 (needed 0.05). Gates: beats the placebo arm p 0.032 (needed 0.10); gain positive in both halves, 1.05% before 2022-12-14 and
+  0.17% after. Rank-correlation gain +0.002. Morning to 14:00 0.76%, after 14:00 0.24%.
+- The placebo arm (breadth taken from a DIFFERENT session of the same 20-session block) already gives 0.46% over the base. So about
+  two thirds of the gain is slow background that a neighbouring day carries as well (the volatility regime); the same-day part is about
+  0.2%.
+- Audit, second method (`breadth_q6_seed_audit.py`, look 1129): both arms re-fitted with three other LightGBM seeds, paired daily gain by
+  5-session block bootstrap: 0.50% / 0.52% / 0.45% (p 0.0005 / 0.006 / 0.11), later half 0.26% / 0.23% / 0.38%; three-seed average model
+  0.50% (p 0.001). Two base fits that differ only in the seed are 0.13-0.28% apart. So the gain is real and closer to **0.5%** than to the
+  frozen run's 0.67% (its seed was on the high side).
+- In the DIRECTION model (the importance the runner saves), breadth columns take 10.7% of the split gain (30 of 154 columns = 19% by
+  count); the highest breadth column is 24th (`b_t_cum_zc`, cumulative Nasdaq TICK against its usual level for that clock time).
+
+**E1, DIRECTION (diagnostic, not in the Holm set): no gain.** Hour-cell rank IC: base +0.016, with breadth +0.011, gain -0.005
+(block-bootstrap p 0.76, SE 0.007); against the placebo -0.001; first half -0.020, second +0.015; 3 of 6 test years positive. A gain
+above about +0.007 is ruled out at 95% (-0.005 + 1.645 x 0.007); the pre-stated detectable gain was +0.018, so this was never a powered
+test and is reported as a description. Open caveat: the base IC of this capped re-fit is +0.016, the saved no_htf model's on the same
+events was +0.033 (power step); the cause was not investigated, and both arms here share the same fit conditions.
+
+**Verdict.** Breadth makes the model's SIZE forecast a little better (about half a percent of squared error, fading in the later half) and
+does nothing for DIRECTION. This is the third independent read that says the same thing (rows 406 / 407: size about 0.1% beyond NQ's own
+last minutes, direction not shown). It is a candidate input for the move-size forecast and nothing a trade can be built on.
+
+**Next step (tree: PASS -> candidate input -> held-back confirmation on the user's go -> live feed + forward shadow).** Claude's
+recommendation: do NOT spend a held-back look on it. On the about 390 held-back sessions the expected z is about 1.3 at the full-period
+gain (power about 37%) and about 0.5-0.8 at the later half's gain (power 15-20%): the look would most likely say 'not shown' about an
+effect that is real and too small to matter. Instead the breadth group can ride in a forward shadow of T5A once the live breadth feed
+has enough sessions (row 252 feed), judged there. Question 3 of the parent plan (breadth as a state label) is unaffected.
+Globex: does not apply (cash-session breadth; hr-002 recorded).

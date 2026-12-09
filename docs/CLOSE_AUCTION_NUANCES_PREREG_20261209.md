@@ -48,3 +48,29 @@ Globex: does not apply (a cash-session event; hr-002 recorded).
 - N3 (the jolt as a noise filter): interaction t -0.40 (parts -1.56 / +0.65); jolted days +1.86 a trade (188), quiet days +3.46 (201).
   NOT frozen: the size of the stock-market jolt does not say when NQ's own 15:50 move is information.
 `confirm --dry` reproduced N1's t exactly.
+
+## Result (the one confirmation look 1126, 2021-01-01..2025-05-16; second method look 1128)
+Only N1 was frozen, so Holm is over 1.
+- **N1 (ES): the statistic PASSES, the dollars do not.** Slope t +2.63 (discovery +3.23), p 0.0043, different-session placebo p 0.007,
+  parts +3.13 (to 2023-02) / +0.53 (after). So ES continues after its own unusually large 15:50 minute, as NQ does. But on ONE MES
+  (5 dollars a point, 7 dollars a round trip): **-2.15 dollars a trade on 397 trades** (0.36 a session), median -3.25, winners 46%, total
+  -855; by year 2021 +2.29, 2022 -0.47, 2023 -8.61, 2024 -5.63, 2025 +8.62 (34 trades). Discovery half: -2.39 a trade on 384.
+- Second method (`close_auction_nuances_recheck.py`: raw ES bars, its own cash-session range, hand-written median / MAD): 398 trades at
+  -1.89 a trade (search half 385 at -2.66). Before cost the move is 1.02 ES points = 5.11 dollars a trade (1.77% of the day range; NQ's is
+  2.67%). The 7 dollar round trip is 2.6% of ES's average day range on one MES, so the cost eats all of it; at 1 tick each way (4.50) it
+  is +0.61 a trade, still nothing. ES was negative before cost in 2023 and about zero in 2024, where NQ made -3.9 / +13.0 a trade: ES
+  does not back up NQ's 2024.
+- N2 (Russell) and N3 (the jolt size as a noise filter): NOT SHOWN on the discovery half (above), not frozen, 2021-2025 not read.
+
+**Verdict (period: 2021-01..2025-05, history only).** The closing-minute continuation is not NQ-only: ES shows it too, which supports
+the mechanism (forced closing-auction flow) and makes a fluke on NQ less likely. It is NOT a second trade: one MES does not cover its
+costs, so the trade stays on MNQ. The MES volatility-control seat is unaffected (a different rule). By the tree: N1 is not added to the
+paper log as a contract; nothing changes in `close_auction_forward.py`.
+
+**Mechanism note (no new look; read from row 409's saved discovery table and the exchanges' notices).** The NYSE moved its closing-
+imbalance publication and MOC / LOC cutoff from 15:45 to 15:50 on 2019-04-01 (NYSE Trader Update 2018-12-14, planned date, subject to
+approval; the current NYSE fact sheet still has 15:50); Nasdaq moved its imbalance feed and MOC cutoff from 15:50 to 15:55 on 2018-10-29
+(Equity Trader Alert 2018-82). If the NYSE publication alone were the cause, NQ's 15:45 minute should have paid before 2019 and stopped
+after. The saved halves (split 2019-01-01) do not show that clean hop: 15:45 t +1.19 before / +2.29 after, 15:50 t +1.89 / +2.43. On
+2021-2025 only 15:50 pays. So the timing fits the closing auction in general, but the exchange-rule change does NOT prove the cause;
+it is recorded as unproven, and no test was run on it (the answer was already in the saved table).
