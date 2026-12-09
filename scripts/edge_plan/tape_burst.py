@@ -220,6 +220,42 @@ def run(which):
     json.dump(res, open(os.path.join(OUTD, f'result_{which}.json'), 'w'), indent=1, default=str); print(json.dumps(res, indent=1, default=str))
 
 
+
+# ---------------------------------------------------------------- row 416: the same bursts on the chart's own scale (bars, not minutes)
+BAR_H, BAR_GAP, PATH_PRE, PATH_POST, BAR_HURDLE = (10, 20), 40, 30, 40, 0.012
+
+
+def bar_events(S, window, lo, hi, kind='burst'):
+    """Entry = the open of the bar after the burst; y<h> = d x (close of bar i+h - entry) / ADR20; one event per BAR_GAP bars.
+    Also the signed price path c[i-30 .. i+40] - c[i] (left of 0 is partly BY CONSTRUCTION: the context is defined on it)."""
+    rows, paths = [], []
+    for d, g in S[(S.date >= window[0]) & (S.date <= window[1])].groupby('date', sort=True):
+        sec, o, c = g.sec.to_numpy(), g.o.to_numpy(), g.c.to_numpy(); n = len(g); A = g.adr.iloc[0]; dd, ctx = g.d.to_numpy(), g.ctx.to_numpy()
+        flag = (g.fast & g.lop if kind == 'burst' else g.lop & ~g.fast).to_numpy() & g.ok.to_numpy() & (sec >= lo) & (sec <= hi); nxt = -1
+        for i in np.flatnonzero(flag):
+            if i < nxt or i + PATH_POST >= n or i - PATH_PRE < 0:
+                continue
+            nxt = i + BAR_GAP; rows.append((d, dd[i], ctx[i], A, sec[i + 20] - sec[i]) + tuple(dd[i] * (c[i + h] - o[i + 1]) / A for h in BAR_H)); paths.append(dd[i] * (c[i - PATH_PRE:i + PATH_POST + 1] - c[i]) / A)
+    return pd.DataFrame(rows, columns=['date', 'd', 'ctx', 'adr', 'secs20'] + [f'y{h}' for h in BAR_H]), np.array(paths)
+
+
+def run_bars():
+    B = pd.read_parquet(BARS); S = signals(B[(B.date >= DISC[0]) & (B.date <= DISC[1])], adr20())
+    look = log_look(4, 'row 416 tape burst on the bar scale: initiation / capitulation x 10 / 20 bars, search half, RTH; Globex, controls and the path as description', f'{DISC[0]}..{DISC[1]}')
+    E, P = bar_events(S, DISC, RTH_A, RTH_B); res = dict(look=look, events=len(E), sessions=int(E.date.nunique()), context=E.ctx.value_counts().to_dict(), median_seconds_20_bars=float(E.secs20.median())); T_ = {}
+    for name, c_, sign in (('initiation_continues', 'INITIATION', 1.0), ('capitulation_reverses', 'CAPITULATION', -1.0)):
+        for h in BAR_H:
+            D = E[E.ctx == c_]; r = mean_test(D, f'y{h}', sign); r['parts'] = [mean_test(D[D.date < SPLIT['disc']], f'y{h}', sign), mean_test(D[D.date >= SPLIT['disc']], f'y{h}', sign)]; r['flip_placebo_p'] = flip_p(D, f'y{h}', sign); T_[f'{name}_{h}bars'] = r
+    for k, hp in zip(T_, V.holm([T_[k]['p'] for k in T_])):
+        T_[k]['holm_p'] = float(hp)
+    res['tests'] = T_; res['by_direction'] = E.groupby(['ctx', 'd']).agg(n=('y20', 'size'), y10=('y10', 'mean'), y20=('y20', 'mean'), went_burst_way_20=('y20', lambda v: float((v > 0).mean()))).round(4).reset_index().to_dict('records')
+    L, PL = bar_events(S, DISC, RTH_A, RTH_B, kind='lop'); res['control_lopsided_not_fast'] = {f'{c_}_{h}': mean_test(L[L.ctx == c_], f'y{h}', 1.0) for c_ in ('INITIATION', 'CAPITULATION') for h in BAR_H}
+    G, PG = bar_events(S, DISC, GLX_A, GLX_B); res['globex'] = dict(events=len(G), tests={f'{c_}_{h}': mean_test(G[G.ctx == c_], f'y{h}', 1.0) for c_ in ('INITIATION', 'CAPITULATION') for h in BAR_H})
+    ctxs = E.ctx.to_numpy(); res['path'] = {c_: dict(mean=P[ctxs == c_].mean(0).round(5).tolist(), se=(P[ctxs == c_].std(0) / np.sqrt((ctxs == c_).sum())).round(5).tolist()) for c_ in ('INITIATION', 'CAPITULATION', 'MIXED')}
+    lc = L.ctx.to_numpy(); res['path_control'] = {c_: PL[lc == c_].mean(0).round(5).tolist() for c_ in ('INITIATION', 'CAPITULATION')}
+    json.dump(res, open(os.path.join(OUTD, 'result_bars_disc.json'), 'w'), indent=1, default=str); print(json.dumps({k: v for k, v in res.items() if not k.startswith('path')}, indent=1, default=str))
+
+
 if __name__ == '__main__':
     stage = sys.argv[1] if len(sys.argv) > 1 else ''
     if stage == 'bars':
@@ -231,6 +267,10 @@ if __name__ == '__main__':
         if os.path.exists(os.path.join(OUTD, 'result_disc.json')):
             sys.exit('the search-half result exists; this look is spent')
         run('disc')
+    elif stage == 'runbars':
+        if os.path.exists(os.path.join(OUTD, 'result_bars_disc.json')):
+            sys.exit('the bar-scale search-half result exists; this look is spent')
+        run_bars()
     elif stage == 'confirm':
         if '--go' not in sys.argv:
             sys.exit('the 2021-2025 half is ONE look and needs the frozen rule from the search half; pass --go only then')

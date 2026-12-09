@@ -81,3 +81,19 @@ below only make it countable.
 - What this does and does not say: a fast, one-sided burst on the 500-volume tape is real and visible, but for the 30 minutes after
   it price did not lean either way, whichever way the prior move pointed. It was not tested with a longer hold (the grind is slow),
   or with the burst at a level the day already marked.
+
+## Addendum, row 416 (2026-12-09 10:38, written BEFORE this look): the same bursts on the chart's own scale
+The user, after the result above: "I don't know what 15-minute bars are gonna tell you if I'm looking at 500 volume bars." Correct:
+the pivot was seen on 500-volume bars (a median 31 seconds each in cash hours on 2016-2020; 50-59 s in 2016-17, 26-32 s in 2018-20)
+and the result above scored it on a 30-minute clock. Same bursts, same contexts, same search half, nothing else changed:
+- Entry = the open of the bar after the burst; outcome = the signed move to the close of bar 10 and of bar 20 after the burst
+  (20 bars is roughly 10 minutes), in ADR20. One event per 40 bars.
+- Four one-sided tests, Holm 0.05: initiation continues (10, 20 bars), capitulation reverses (10, 20 bars). Sessions as the unit,
+  both parts the right sign, flip placebo p < 0.05, and the money hurdle: a mean of at least 0.012 ADR20 (about 4 points = $8 before
+  the $4 cost at the May 2025 range).
+- Description: the average signed price path from 30 bars before to 40 bars after the burst by context (left of the burst is partly
+  by construction), up against down bursts, lopsided-not-fast, Globex.
+- This is a SECOND look at the same half for the same family (the ledger counts it); the first look was a clean null, so the horizon
+  was not picked from a result that favoured it. A pass = a LEAD, then the one look at 2021-2025. Odds stated first: a pass about
+  15%; a visible but sub-cost lean (real, too small to trade) about 30%.
+- The user cannot trade on speed: decisions here are at a bar close and the hold is minutes, not seconds.
