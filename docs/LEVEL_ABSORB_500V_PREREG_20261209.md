@@ -1,0 +1,91 @@
+# Row 427: Neon's level-absorption reversal (`L-ABSORB-500V` v2.0), frozen before any look
+
+Frozen 2026-12-09 about 16:00 ET, before any outcome is read. Family / claim `level_absorb_500v_20261209`.
+Source: Neon's spec "Production & Rigor Audit Specification v2.0" (pasted by the user 2026-12-09, "can you try and build this
+model that neon recommended"). The user chose the window: "Older years, then paper" (no sealed or held-back data).
+
+## Related past work (disclosed, not a reason to skip)
+
+Row 144 (500V delta-absorption sweep reversal at 10 RTH levels, NQ 2023-03..2025-05) was NOT SHOWN (-$3.59 a trade, parked thin);
+row 145 (its variant search) parked, shorts only a thin lead. This spec differs: a 20-bar volume-normalised rolling delta that must
+first reach an exhaustion extreme and then cross zero, sigma (1-minute ATR) scaled geometry, its own level set (IB, VWAPs, PD mid,
+prior-week value area), a tempo gate and a 1.75R bracket. The sealed window below overlaps row 144's years (2023-03..2025-05);
+that is a related family's look at a different rule, stated here so the reader can discount for it.
+
+## The rule (Neon's sections 3-5, frozen as written, with the deviations listed next)
+
+- Bars: 500-volume NQ bars built from the 10-year tick store (`scratch/tape_burst/bars500.parquet`, `tape_burst.day_bars`);
+  ask volume = buyer-initiated volume (`buy`), bid volume = 500 - buy. RTH bar index m resets at the first bar starting at or after 09:30.
+- Features: D~(t,N) = sum of (ask - bid) over the last N bars / sum of their volume; tempo z of ln(bar seconds, floor 0.1) over the
+  last min(m,100) RTH bars; sigma = 14-bar simple ATR of 1-minute bars, using only the last 1-minute bar whose CLOSE (start + 60 s)
+  is at or before the 500V bar's end (cv-118). rho = 10,000 x sigma / close.
+- Levels, priority high to low: IB high / low (only when the bar ends at or after 10:30; IB = 09:30:00-10:29:59), PD high / low
+  (prior RTH session, same contract), prior completed week's value area high / low (70%, all sessions of the prior week, each
+  1-minute bar's volume spread across its high-low range, hr-021), RTH VWAP (from 09:30), daily VWAP (from the 18:00 session open),
+  PD mid = round to tick of (PD high + PD low) / 2. Tie at equal priority: nearest to the close.
+- Gates: m >= 50; bar end 09:35:00-15:40:00; not in a blackout; rho in [5, 45] bps; tempo z in [-1.50, +1.25].
+- Long: sweep low min(L_t, L_t-1) within [L* - 0.50 sigma, L* + 0.15 sigma]; min of D~ over the prior 8 bars <= -theta;
+  D~(t) > D~(t-1) and D~(t) > 0; close > open and L* < close <= L* + 0.40 sigma. Short = exact mirror. Long and short on one
+  bar: both rejected (logged CONFLICT_DUAL_SIGNAL).
+- Exit: stop = sweep extreme -/+ 0.40 sigma (tick-rounded); reject if R < 0.35 sigma or R > 1.25 sigma; target 1.75 R; flat
+  15:50:00. One position at a time; max 3 trades a day; stop after 2 losses in a row; daily loss cap -$450 (on 1 contract it never
+  binds before the 2-loss stop, kept for the sized run); 10-bar cool-down after each exit.
+- Entry: marketable limit on the next tick after bar end + latency, limit = close +/- 0.35 sigma; no fill if the price is beyond the
+  limit (IOC_CANCEL_CHASE). Latency 250 ms / 2 s / 10 s; **2 s is the primary**. Same-bar stop and target: stop first unless the
+  ticks show the target traded first (we have ticks, so the walk is done on ticks). A stop the market is already beyond fills at
+  that price, not the stop (cv-030); the target is a resting limit and fills at the target.
+- Parameters frozen at Neon's primary cell: N = 20, K = 8, theta = 0.05.
+
+## Deviations from Neon's spec (hr-035: diagnosis taken, house convention applied)
+
+1. **Windows.** Build window 2016-10-03..2020-12-31 (Neon's in-sample role; nothing is tuned there, it only reports and runs the
+   harness checks). **Sealed check 2021-01-01..2025-05-16, read once.** Then a forward paper log from 2026-12-10. Neon's
+   2025-01..2026-12 window holds the sealed year and the held-back months; the user chose not to spend them.
+2. **Costs.** MNQ $2.00 a point, commission $2.00 round trip (hr-005, `server/config/instruments.js`), not $1.24. Slippage on top:
+   baseline 2 ticks a side ($2.00 a round trip), stressed 5 ticks a side ($5.00). So baseline $4.00, stressed $7.00 a contract.
+3. **Size.** The counted test is one MNQ a trade (the user trades 1). Neon's Q sizing ($180 budget, cap 4) is reported in the prop
+   simulation only.
+4. **News blackout.** No dated 10:00 release list exists in the repo, so every day blocks 09:55-10:05 (stricter than Neon). FOMC
+   days block 13:55-14:05 (release minute from `scripts/quant/data/fomc_scheduled_2010_2025.csv`) and flatten any open trade at
+   13:58. 08:30 releases fall before the entry window.
+5. **Sierra parity (Neon 7.1.3).** Our delta comes from the tick store, not Sierra's study. Parity against Sierra's exported bars is
+   owed before any live wiring, not before this research test (recent exports sit in held-back months).
+6. **Synthetic null.** 1,000 nulls on the build window only: each session's 500V bar returns are block-permuted (blocks of 20 bars)
+   with signs flipped per block, volumes and durations kept; levels are recomputed from the synthetic path. The harness passes if the
+   share of nulls with a one-sided p < 0.05 is at most 0.05 + its binomial bound (cv-120: at most 66 of 1,000).
+
+## Counted tests (judged on the sealed window only)
+
+**Primary (one counted test).** Net dollars a trade on 1 MNQ at baseline cost and 2 s latency, above zero, one-sided, p = larger of
+day-block and month-block bootstrap (10,000 draws, seed 20261209) via `scripts/quant/validate.py`.
+
+**PASS needs all of:**
+- primary p < 0.05;
+- net dollars a trade > 0 at stressed cost and 2 s latency, and > 0 at baseline cost and 10 s latency;
+- the 9-cell neighbourhood N in {15, 20, 25} x theta in {0.04, 0.05, 0.06}: same sign as the primary in at least 7 of 9 cells, and
+  Benjamini-Hochberg q < 0.10 for the primary cell among the 9;
+- both chronological halves of the sealed window (2021-01..2023-02, 2023-03..2025-05-16) above zero;
+- prop simulation pass rate >= 60% at every block length (below);
+- the synthetic-null harness passed on the build window.
+
+Otherwise NOT SHOWN, with the reason. Deflated Sharpe (M = 9) is reported, not gated (it duplicates the BH check). Power is stated
+before the run from the build window's trade count and spread (feedback 12-04): the minimum detectable effect at 80% power.
+
+**Prop simulation (reported, part of the gate).** Circular block bootstrap of whole trading days, block 5 / 10 / 20 days, 10,000
+paths each: +$3,000 target before a -$2,000 end-of-day trailing floor that locks at $0 once the end-of-day high reaches +$2,000.
+Run at 1 MNQ and at Neon's Q sizing. Report pass rate, median days to pass, 95th / 99th percentile drawdown, and the slippage
+(ticks a side) at which dollars a trade reach zero.
+
+**Also reported (no verdict):** the same rule in Globex hours is not in Neon's spec; hr-002 asks for both sessions, so the Globex
+read is recorded as "not tested: spec is RTH-only, Globex levels differ" and parked, not silently skipped.
+
+## Ledger
+
+Build window run = one EXPLORE look; sealed check = one CONFIRM look (tests = 1 counted, the gate parts reported). The full audit
+table of every level touch (triggered and each filter reason) is written as parquet to `scratch/edge_plan/level_absorb/`.
+
+## Next-step tree
+
+- PASS -> forward paper log from the next session (counts only until 40 trades), then Sierra parity + a Sim1 design (hr-031).
+- NOT SHOWN -> forward paper log is NOT started; record the exact failing gate with numbers; parked, not retired (co-025).
+- Harness fails -> fix the simulator before any sealed read; the sealed look is not spent.

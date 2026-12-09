@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-461 documents · 1095 looks since 2026-10-25 · 2000 claims since 2026-10-25
+462 documents · 1097 looks since 2026-10-25 · 2001 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2453,9 +2453,14 @@ Turning-point anatomy: the stock-market statistics against NQ's own bid / ask vo
 - Looks (3): #1133 inflection_anatomy_20261209 (EXPLORE, 28 tests, 2026-12-09); #1134 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09); #1135 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
+## LEVEL_ABSORB_500V_PREREG_20261209
+Row 427: Neon's level-absorption reversal (`L-ABSORB-500V` v2.0), frozen before any look
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
 ## ONE_TRADE_A_DAY_PREREG_20261209
 One planned trade a day from the daily lean (register row 426) — FROZEN 2026-12-09 ~14:40 ET, before any look
-- Looks (1): #1156 one_trade_a_day_20261209 (EXPLORE, 1 tests, 2026-12-09)
+- Looks (2): #1156 one_trade_a_day_20261209 (EXPLORE, 1 tests, 2026-12-09); #1157 one_trade_a_day_20261209 (EXPLORE, 0 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## TAPE_BURST_PREREG_20261209
@@ -2651,3 +2656,4 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1099 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 0 tests) prereg: description: $ a trade by setup family x first-hour group (quiet <0.85, normal, loud >=1.25); families with >=40 trades in a cell; many cells = some look good by chance; script: scratchpad day_gate_fam.py (one-off); claim: old setups by day type 20261208
 - #1100 2026-12-08 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
 - #1107 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 0 tests) prereg: none: describe only (user 2026-12-08: understand the shape of the old setups P&L); script: scratchpad shape.py (describe only); claim: old setups pnl shape 20261208
+- #1158 2026-12-09 `break_run_model_20261208` (EXPLORE, 0 tests) prereg: none: descriptive re-cut of a saved table, no verdict; script: scratchpad br_late_breaks.py (descriptive); claim: none
