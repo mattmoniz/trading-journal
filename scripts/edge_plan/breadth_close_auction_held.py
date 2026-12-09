@@ -26,6 +26,7 @@ import close_auction_forward as FW  # noqa: E402   build(): the parity-tested ro
 HELD = ('2025-05-17', '2026-12-08'); SEALED_LAST, AFTER_FIRST = '2026-06-14', '2026-06-15'; OUTD = CA.OUTD
 RES, MARK = os.path.join(OUTD, 'held_result.json'), os.path.join(OUTD, 'held_look.txt'); NPERM, SEED, NBOOT = 2000, 20261212, 5000
 STITCHED = os.path.join(BF.SM, 'stitched_1m_NQ.parquet')
+N_HELD = 388            # full cash sessions in the window (XNYS calendar: 392 sessions less 4 half days; = the price-free cover count)
 
 
 def frame(Z):
@@ -88,17 +89,24 @@ def check():
 
 def spend():
     assert not os.path.exists(RES), 'already spent: the held-back look exists'
-    if not os.path.exists(MARK):
-        def log(lk):
-            r = subprocess.run(['node', 'scripts/msm/log_look.mjs', json.dumps(lk)], cwd=BF.REPO, capture_output=True, text=True); assert r.returncode == 0, r.stderr[-300:]; return json.loads(r.stdout.strip().splitlines()[-1])['id']
-        base = dict(family=CA.FAMILY, script='scripts/edge_plan/breadth_close_auction_held.py', prereg=CA.PREREG + ' (The held-back look)', claimSlug='breadth_close_auction_20261209',
-                    commit=subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=BF.REPO, capture_output=True, text=True).stdout.strip(), notes={'user_go': '2026-12-09 take a look at the 19 months'})
+    done = open(MARK).read() if os.path.exists(MARK) else ''
+
+    def log(lk):
+        r = subprocess.run(['node', 'scripts/msm/log_look.mjs', json.dumps(lk)], cwd=BF.REPO, capture_output=True, text=True); assert r.returncode == 0, r.stderr[-300:]; return json.loads(r.stdout.strip().splitlines()[-1])['id']
+
+    base = dict(family=CA.FAMILY, script='scripts/edge_plan/breadth_close_auction_held.py', prereg=CA.PREREG + ' (The held-back look)', claimSlug='breadth_close_auction_20261209',
+                commit=subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=BF.REPO, capture_output=True, text=True).stdout.strip(), notes={'user_go': '2026-12-09 take a look at the 19 months'})
+    if 'sealed look' not in done:                    # the marker is written after EACH ledger row (review J-sonnet 2026-12-09), so a failure between the two cannot lose one
         a = log(dict(base, dataWindow=f'{HELD[0]}..{SEALED_LAST} NQ 1-min', kind='SEALED', tests=1, label='Row 409: the closing-auction minute on the sealed year (one look, read with the months after)', ref='breadth_close_auction_20261209_sealed'))
+        open(MARK, 'a').write(f'sealed look {a}\n')
+    if 'post-sealed look' not in done:
         b = log(dict(base, dataWindow=f'{AFTER_FIRST}..{HELD[1]} NQ 1-min', kind='EXPLORE', tests=0, label='Row 409: the same look, the months after the sealed year', ref='breadth_close_auction_20261209_post_sealed'))
-        open(MARK, 'w').write(f'sealed look {a}, post-sealed look {b}\n')
+        open(MARK, 'a').write(f'post-sealed look {b}\n')
     D = frame(FW.build(HELD[0], HELD[1], held=True)); assert D.index.min() >= pd.Timestamp(HELD[0]) and D.index.max() <= pd.Timestamp(HELD[1])
-    res = dict(looks=open(MARK).read().strip(), window=HELD, statuses=D.status.value_counts().to_dict(), **evaluate(D, AFTER_FIRST)); res['history'] = dict(t_2021_2025=4.054, usd_2021_2025=8.78, pct_of_range_2021_2025=2.67)
-    json.dump(res, open(RES, 'w'), indent=1, default=float); D.to_parquet(os.path.join(OUTD, 'held_rows.parquet')); print(json.dumps(res, indent=1, default=float))
+    assert len(D) == N_HELD and D.status.isin(['TRADE', 'FLAT']).all(), f'refused before any outcome: {len(D)} sessions, statuses {D.status.value_counts().to_dict()} (expected {N_HELD} full sessions, all with a reading and bars)'
+    res = dict(looks=open(MARK).read().strip().replace('\n', ', '), window=HELD, statuses=D.status.value_counts().to_dict(), **evaluate(D, AFTER_FIRST)); res['history'] = dict(t_2021_2025=4.054, usd_2021_2025=8.78, pct_of_range_2021_2025=2.67)
+    txt = json.dumps(res, indent=1, default=float); print(txt)                 # serialised and printed BEFORE the result file exists: a failure here cannot block the rerun
+    open(RES, 'w').write(txt); D.to_parquet(os.path.join(OUTD, 'held_rows.parquet'))
 
 
 def recheck():
