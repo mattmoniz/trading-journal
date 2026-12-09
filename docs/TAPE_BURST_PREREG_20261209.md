@@ -327,3 +327,16 @@ One shape, fixed now. Hydrogen J280 builds and runs; Claude audits.
   description only (hr-002: recorded, not tested as a trade here).
 - Closest earlier test: row 415 T3 (tick-rule volume over the 20 bars after a mild burst; flat after the price control). New here:
   true at-bid / at-ask volume, the settle wait, the standout bursts, the hold to the close. Odds stated first: a pass about 10-15%.
+
+### Row 423 result (2026-12-09 about 12:25, look 1152; Hydrogen J280 built and ran it; Claude audit: 200 of 200 sampled events re-derived: anchored delta, anchored VWAP, outcome)
+1,727 cash standouts; 173 (10%) never settled within 40 bars; 1,494 trades. The settle takes a median 11 bars (7 to 19): about
+five to six minutes, so the user's "five minutes" was about right.
+- R1 trade the anchored delta's side to the close: -0.009 ADR20, session t +0.08, 49% right. NOT SHOWN.
+- R2 with price on that side of the anchored VWAP (1,083): -0.009, t +0.13. NOT SHOWN.
+- R3 delta against price (301): +0.006, t +0.33, halves -0.030 / +0.022. NOT SHOWN.
+- Description: next 40 bars about zero for all three; median best move 0.209 against median worst move 0.212 (ratio 0.99);
+  price-only arm -0.012; 10 bars of delta -0.002, 40 bars +0.005 (t +1.07); the same procedure at a no-burst time -0.007;
+  overnight +0.006 (464). When the delta's call was on the burst's side: +0.014 (730); opposite to the burst: -0.030 (764): the
+  small lean stays with the burst's own direction (row 422), and the anchored delta does not improve on it.
+- Verdict: NOT SHOWN on all three for 2016-10..2025-05-16. A review sheet of 24 random standouts was published for the user to
+  mark (start / end / turn / nothing, before and after seeing what followed) so the next shape is built from their labels.
