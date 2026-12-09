@@ -1,0 +1,14 @@
+# Vol-control close rule: an MES seat on Sim1 (row 400; the user 2026-12-08 evening: "Give it a seat")
+
+Same frozen rule, same day, same side as the NQ trial (`docs/VOL_CONTROL_SIM1_DESIGN_20261208.md`); a second, separate row and order on ONE MES contract. Simulated account only. Judged by the paper log `vol_control_forward.py` (it already logs ES at 5 dollars a point), never by Sim1 fills. Basis: MES held-back look 1102/1103 (+13.4 a trade, p 0.035; gain all in 2026-06..12).
+
+## What is different from the NQ seat (the live stack is MNQ-only today)
+1. Instrument: `server/config/instruments.js` gains MES (5 dollars a point; commission: copy MNQ's per-contract figure and mark it provisional, hr-005). Symbol: a front-month resolver for MES like `resolveMnqFrontMonthSymbolFromEnv()` (1-digit year on Sim1, e.g. MESZ6; cv-106), Symbol and Exchange as separate DTC fields (cv-105). No hardcoded contract month.
+2. Types `VOL_CONTROL_CLOSE_MES_LONG` / `_SHORT`. They must NOT be walked on NQ bars: there is no live ES bar feed in `price_bars_primary`. Exits are (a) the broker protective STOP at 0.15 x ES ADR20 from the ENTRY FILL price, placed after the fill, and (b) the 16:00 clock timeout flattened by `sweepExits()`. No far-target walk. Resolution at 16:00 is by clock; `actual_pnl` comes from the broker entry and exit fills x 5 dollars minus costs, in the same transaction that closes the row (cv-069); if a fill is missing, the row is flagged, never priced off NQ.
+3. Reader: `vol_control_live.py fire --root ES` writes the ES event row (`vol_control_events`, root 'ES'; adr20 = ES prior-20-session ADR from the stitched ES store; same side as NQ by construction). The server starts both readers in the same 15:49 window.
+4. Broker cross-checks: reconciliation, the unknown-order halt (hr-069), fillPriceSanity (cv-104), position checks, isBusy and the one-working-stop invariant must all be PER SYMBOL. An MES order / position placed by this service must be recognised as known, never trip the MNQ checks, and an MNQ position must never make the MES seat busy (and vice versa). Every place that assumes MNQ / NQ / $2 on the order path gets audited (repo-wide grep, cv-107) and listed.
+5. Sizing: exactly 1 MES, no sizeMultiplier.
+6. Roster: own seat 'Vol-control close (MES)', since the restart that ships it, row 400; blind stream like the NQ seat (counts only until the paper read).
+
+## Done means
+As the NQ design: unit test in a rolled-back transaction (LONG, SHORT, FLAT, STALE, not-sim, disarmed, busy, early close, missing fill), an order-path harness scenario with BOTH an MNQ and an MES position open at once ending in the one-working-stop invariant PER SYMBOL, existing suites pass, lint clean, ARCHITECTURE.md + MODEL_CHANGELOG. Live only after a review-only pass and a restart when Sim1 is truly flat, on the user's go. The user confirms Sim1 can trade MES (hr-027 / hr-018: not assumed).
