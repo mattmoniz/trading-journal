@@ -161,3 +161,10 @@ agitation against 0.61 for NQ's own last 5-minute range; 0.10 is left after remo
 Claims: `breadth_deep_scan_20261209` NOT_SHOWN (direction, one-wayness); `breadth_deep_scan_size_20261209` CONFIRMED on history (size, no
 trade use). The confirmation half is SPENT for this family. Parked, not retired: the open-window lean can only move on new data (the
 held-back months with the user's go and the power computed first, or a forward log).
+
+Follow-up, who moves first (`scripts/edge_plan/breadth_who_leads.py`, look 1117, DISCOVERY half only 2016-10-03..2020-12-31, 1,070
+sessions, per-session 1-minute correlations): same minute NQ return vs breadth change +0.50 (TICK average) / +0.56 (Nasdaq-100
+advance-decline). The breadth change one minute EARLIER against NQ's minute: +0.005 (TICK average), +0.014 (TICK last print), +0.003
+(advance-decline): under 0.02% of NQ's next minute. NQ's minute against advance-decline one minute LATER: +0.053 (t +24): the stocks
+finish following NQ. (TICK's -0.33 one minute later is TICK snapping back to its average, not a lead.) Reading: at one-minute
+resolution breadth is a mirror of NQ, not a forecast of it; whether it leads inside the minute is not tested.
