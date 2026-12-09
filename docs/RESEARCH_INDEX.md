@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-458 documents · 1076 looks since 2026-10-25 · 1987 claims since 2026-10-25
+458 documents · 1078 looks since 2026-10-25 · 1987 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2410,7 +2410,7 @@ The closing-auction minute: does the 15:50 jolt in the stocks say where NQ / ES 
 
 ## BREADTH_DAY_TYPE_PREREG_20261209
 The kind of day: does a broad first hour in the stock-market statistics say what the rest of the day does? (register row 414; family / claim
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (2): #1138 breadth_day_type_20261209 (EXPLORE, 3 tests, 2026-12-09); #1139 breadth_day_type_20261209 (EXPLORE, 3 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## BREADTH_DEEP_SCAN_PREREG_20261209

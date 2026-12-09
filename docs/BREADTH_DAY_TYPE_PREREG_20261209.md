@@ -78,3 +78,28 @@ differs from the outcome-blind table (a lookahead check); claim via `scripts/edg
 - False-positive rate of the statistic on the real scores with 400 fake outcomes each: 5.2 percent (independent days), 6.2 percent
   (day-to-day persistence 0.3 and 0.6, like volatility clustering). The test is honest at its stated level; the placebo and the two
   halves guard the rest.
+
+## Result (2026-12-09; one pass 2016-10-03..2025-05-16, 1,900 sessions with a score from 2017-09; look 1138; second method look 1139)
+**NOT SHOWN on all three.** The score was re-derived with the afternoon loaded and matched the outcome-blind table (no lookahead).
+
+| Test | t with NQ's first hour + VIX | halves | placebo p | share of what is left |
+|---|---|---|---|---|
+| E1 rest-of-day size | -0.34 (without them +2.86) | +0.07 / -0.58 | 0.72 | 0.01% |
+| E2 follow-through | -1.08 | -0.70 / -1.13 | 0.89 | 0.06% |
+| E3 one-wayness | -0.98 | -1.07 / -0.41 | 0.90 | 0.04% |
+
+- No component alone helps: TICK persistence t -1.26 / -0.40 / +0.46, advance-decline +0.83 / -0.47 / -0.72, TRIN -0.23 / -1.68 /
+  -0.20, the Russell +0.40 / -0.10 / -1.41 (E1 / E2 / E3). Without the Russell (from 2016-12): -0.37 / -1.53 / -0.29.
+- By third of the score: rest-of-day range 0.89 / 0.81 / 0.81 x ADR20 (top / middle / bottom), follow-through +0.020 / +0.036 /
+  +0.030, one-wayness 0.49 / 0.47 / 0.50. One MNQ in the first hour's direction 10:30 -> 15:59: +9.38 / +13.63 / +8.79 dollars a trade
+  (t 0.76 / 1.31 / 0.94). Broad first hours did not follow through better than narrow ones.
+- What the first hour looked like before a one-way afternoon against a rotating one (top / bottom third of one-wayness): the score
+  0.499 against 0.501, TICK persistence 0.561 against 0.553, NQ's first-hour move 0.30 against 0.29 x ADR20. The same.
+- The same three questions at every half hour from 10:00 to 14:30 (description, 30 slopes): the largest is +2.27 (one-wayness from
+  12:00) and -1.96 (size from 14:00); every share of variance under 0.25 percent. Nothing builds through the day.
+- Second method (own loader, standardised components, statsmodels HAC): with NQ's first hour t -0.61 / -0.76 / -0.48, raw size +3.28.
+
+Autopsy. A broad first hour IS followed by a bigger rest of the day (raw t +2.9), but only because a broad first hour is a big, straight
+first hour: once NQ's own first hour, yesterday's range and the VIX are in, the stocks add nothing (0.01 percent). The kind of day is
+already written in NQ's own first hour. Per Neon's stop rule: the intraday stock statistics are closed as a day-type signal on this
+archive. Not re-tested in other shapes (other components, clocks, cut-offs) on 2016-2025.
