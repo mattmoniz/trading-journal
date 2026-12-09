@@ -24,7 +24,7 @@ FAMILY, PREREG = 'breadth_open_lean_forward_20261209', 'docs/BREADTH_OPEN_LEAN_F
 SYM = 'TICK-NQ'; FORWARD_FROM = '2026-12-09'; SEALED_END = pd.Timestamp('2026-06-14')
 SCALE = 1.2727532037118272         # frozen: candidates.json scales['t_cum_zc'] of row 407 cell #1 (discovery half 2016-10..2020-12)
 DECIDE, EXIT_BAR = 590, 619        # 09:50 bar open in, 10:19 bar close out (the frozen 30-minute horizon)
-USD_PT, COST = 2.0, 4.0            # MNQ (server/config/instruments.js); 2 dollars commission + 1 tick each way
+USD_PT, COST = 2.0, 4.0            # MNQ (server/config/instruments.js); 2 dollars commission + 2 ticks each way
 READS = (30, 60, 120)
 
 

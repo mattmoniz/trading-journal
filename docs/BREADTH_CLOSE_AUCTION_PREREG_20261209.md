@@ -53,3 +53,48 @@ Globex: does not apply (the auction is a cash-session event; hr-002 recorded).
 - Dollars on the discovery half (descriptive, |z| >= 1, one MNQ, 4 dollars): 389 trades, +2.69 a trade, median -2.50, winners 43%, without
   the five best trades +217 in total; by year 2016 -1.4, 2017 -2.8, 2018 +3.4, 2019 -4.4, 2020 +17.1. The link is there in day-range units
   but at 2016-2019 ranges nine minutes barely cover the cost. `confirm --dry` reproduced t +3.1236 exactly (look 1120).
+
+## Result: the ONE confirmation look (look 1121, 2021-01-01..2025-05-16, 1,091 sessions; Holm over 1)
+H2, NQ's own 15:50-minute return -> the 15:51 open to the 15:59 close: **PASS.** t +4.05 (discovery +3.12; slope 0.0131 against 0.0114, no
+shrinkage), one-sided p 0.00003, different-session placebo p 0.000, parts +4.51 (2021-01..2023-02) / +1.58 (2023-03..2025-05).
+Rule |z| >= 1, one MNQ, 4 dollars (2 commission + 2 ticks each way): 407 trades (0.37 a session), +8.78 a trade, median +8.00, winners
+58%, total +3,575, without the five best trades +2,360; by year 2021 +17.7, 2022 +7.0, 2023 -3.9, 2024 +13.0, 2025 +14.7 (34 trades).
+
+Second method and diagnostics (`scripts/edge_plan/breadth_close_auction_recheck.py`, look 1122; raw bars, its own median / MAD, group
+means, day bootstrap; descriptive):
+- Reproduced: 408 trades, +8.86 a trade (one extra trade: the runner has no warm-up sessions before 2021-01-01), bootstrap 90% range
+  +3.56..+14.27, p 0.0026; search half 389 trades, +2.69 (identical). Before cost 6.43 points a trade = 2.67% of the day range
+  (search half 3.34 points = 2.16%). With 5 dollars cost: +7.86.
+- Dose-response (points to the close by the size of the 15:50 move): z <= -2: -3.7; -2..-1: -5.3; middle: +0.4; 1..2: +6.6; z >= 2: +12.1.
+- Not a speed effect: the average signed move after entry builds through the hold (+0.8, +0.9, +1.8, +2.6, +2.9, +4.6, +5.1, +6.5, +6.4
+  points at the closes of 15:51..15:59); entering a minute later (15:52 open) still pays +7.34. Leaving early does not pay: out at the
+  15:54 close +1.20, at 15:57 +6.16.
+- Only the publication minute: the same rule at 15:30 / 15:35 / 15:40 / 15:45 / 15:55 gives -0.27 / +1.15 / -4.09 / +0.55 / -0.15 a trade
+  on 2021-2025. On 2016-2020 it paid at 15:45 (+4.44) and 15:50 (+2.69) and lost at the others: the NYSE TICK is jolted at 15:45 in
+  2016-2018 as well.
+- Longs +12.42 (197), shorts +5.54 (211). Thresholds 0.5 / 1 / 1.5 / 2: +4.12 / +8.86 / +9.01 / +10.92.
+- Against the volatility-control close seat (same minutes): vol-control flat that day +8.91 (223 trades); same side +11.44 (108); against
+  +5.12 (77). It does not depend on that seat.
+- By year in % of the day range before cost: 2016 2.5, 2017 1.2, 2018 2.8, 2019 -0.1, 2020 5.1, 2021 6.4, 2022 1.9, 2023 -0.2, 2024 3.2,
+  2025 2.0.
+H1 / H3 (the stocks' jolt itself): NOT SHOWN on the discovery half, not read on 2021-2025. The breadth data located the minute; NQ's own
+reaction in that minute carries the information.
+
+NOT KNOWN: 2025-05-17..2026-12-08 (held back; needs the user's go; same statistic: about 78% to show at p <= 0.05 if the link is as strong
+as on 2021-2025, 34% if it has halved, 5% if it is gone), live fills at 15:51:00 and 15:59:59, ES / MES (the ES own-return cell was not
+pre-specified: t +3.23 on the discovery half only).
+
+## Forward paper log (frozen 2026-12-09 before that session's 15:50 bar; `scripts/edge_plan/close_auction_forward.py` parity | log | read)
+No orders. The frozen rule: NQ's own return in the 15:50 bar / ADR20 as a robust z against the same minute of the prior 20 full sessions;
+z >= +1 LONG, z <= -1 SHORT, else no trade; in at the 15:51 open, out at the 15:59 close; one MNQ, 4 dollars. About 0.37 trades a session.
+Wiring: `parity` against the runner's own panel on 2025-03-10..2025-05-16: 49 / 49 sessions equal (reading, side, points).
+Counted from 2026-12-09; `log` by hand after each close prints COUNTS ONLY; a blind stream until a read.
+Reads, odds first (per-trade strength 0.135 from 2021-2025; simulation, 200,000 runs; confirm / continue / fail):
+| if the link is | 40 trades (about 5 months, tracking only) | 80 trades | 160 trades |
+|---|---|---|---|
+| as strong as 2021-2025 | 31% / 49% / 20% | 44% / 45% / 11% | 63% / 33% / 4% |
+| half | 18% / 48% / 34% | 23% / 50% / 27% | 31% / 49% / 20% |
+| gone | 9% / 41% / 50% | 9% / 41% / 50% | 9% / 41% / 50% |
+CONFIRM (mean > 0 net, one-sided p <= 0.10, both halves positive): supports a Sim1 seat (the user's call). CONTINUE: log on. FAIL (mean <= 0
+at a verdict read): park; autopsy = by year in range units, long against short, the 15:45 / 15:55 neighbours, a change in the publication time.
+The paper log is slow by itself; the held-back look (the user's go) is the fast evidence.
