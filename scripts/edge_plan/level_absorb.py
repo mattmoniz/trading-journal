@@ -92,15 +92,21 @@ def atr_at(msec, atr, end_sec):
     return np.where(j >= 0, atr[np.clip(j, 0, None)], np.nan)
 
 
-def value_area(h, l, v, pct=0.70):
-    """Value area of 1-minute bars: each bar's volume spread evenly over its high-low ticks (hr-021), POC = lowest max, grown one price at a time toward the larger neighbour
-    (ties go up) until 70% of volume = the repo convention (scripts/msm/audit_value_area.py, a port of server computeProfile; ported, not imported: that module pulls in the DB driver)."""
+def volume_profile(h, l, v):
+    """(base_tick, vs): volume per price tick (index i = price (base_tick + i) * TICK), each bar's volume spread evenly over its high-low ticks (hr-021); (None, None) when empty.
+    Factored out of value_area so a chart can draw the same profile the value area is computed from (blind sheet 3); value_area's result is unchanged."""
     lo_t = np.rint(np.asarray(l) / TICK).astype(np.int64); hi_t = np.rint(np.asarray(h) / TICK).astype(np.int64); ok = (hi_t >= lo_t) & (np.asarray(v) > 0)
     lo_t, hi_t, v = lo_t[ok], hi_t[ok], np.asarray(v, float)[ok]
     if len(v) == 0:
-        return np.nan, np.nan
-    base = lo_t.min(); diff = np.zeros(hi_t.max() - base + 2); np.add.at(diff, lo_t - base, v / (hi_t - lo_t + 1)); np.add.at(diff, hi_t - base + 1, -v / (hi_t - lo_t + 1)); vs = np.cumsum(diff)[:-1]
-    if len(vs) < 3:
+        return None, None
+    base = lo_t.min(); diff = np.zeros(hi_t.max() - base + 2); np.add.at(diff, lo_t - base, v / (hi_t - lo_t + 1)); np.add.at(diff, hi_t - base + 1, -v / (hi_t - lo_t + 1)); return int(base), np.cumsum(diff)[:-1]
+
+
+def value_area(h, l, v, pct=0.70):
+    """Value area of 1-minute bars: each bar's volume spread evenly over its high-low ticks (hr-021), POC = lowest max, grown one price at a time toward the larger neighbour
+    (ties go up) until 70% of volume = the repo convention (scripts/msm/audit_value_area.py, a port of server computeProfile; ported, not imported: that module pulls in the DB driver)."""
+    base, vs = volume_profile(h, l, v)
+    if vs is None or len(vs) < 3:
         return np.nan, np.nan
     poc = int(np.argmax(vs)); acc, up, dn, tot = vs[poc], poc + 1, poc - 1, vs.sum()
     while acc < pct * tot and (up < len(vs) or dn >= 0):
@@ -300,7 +306,7 @@ def build_ctx(win):
         if not len(r):
             continue
         c0 = r.contract.iloc[0]; keep = (g.contract == c0).to_numpy(); rthc[d] = c0
-        MIN[d] = dict(msec=msec[idx][keep], mo=g.open.to_numpy()[keep], mh=g.high.to_numpy()[keep], ml=g.low.to_numpy()[keep], mc=g.close.to_numpy()[keep])
+        MIN[d] = dict(msec=msec[idx][keep], mo=g.open.to_numpy()[keep], mh=g.high.to_numpy()[keep], ml=g.low.to_numpy()[keep], mc=g.close.to_numpy()[keep], mv=g.volume.to_numpy()[keep])
     B = pd.read_parquet(BARS); B = B[(B.date >= win[0]) & (B.date <= win[1])]; BD = {}
     for d, g in B.groupby('date', sort=True):
         if d in MIN and len(g) >= 100:
