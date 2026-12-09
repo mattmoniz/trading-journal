@@ -148,3 +148,24 @@ R = the high-to-low height of the 3 burst bars (the distances scale with the bur
   +0.035, initiation bursts (against it) -0.018. That is intraday momentum in the prior move (the break-and-run family's ground),
   not something the burst adds; it was not a test here. Globex: nothing (limits at 1 height t -1.61 as a fade).
 - No independent second method was run for row 417 (limit stated). 2021-2025 NOT opened.
+
+## Addendum, row 418 (2026-12-09 10:47, written BEFORE this look): the burst at a level the day already marked
+The user, after row 417: "you can register that test as well." The one shape left that adds NEW information (where the burst
+happens) rather than another exit. Same bursts, same search half (2016-10..2020-12, cash hours 10:00-15:30). Built and run by
+Hydrogen (job J274) to this spec, audited by Claude before it is reported.
+- Levels, all known before the burst: the overnight high and low and yesterday's cash high and low
+  (`breadth_xray.session_levels`: onh, onl, pdh, pdl; a missing level is skipped). R = the height of the 3 burst bars; s = the open
+  of the first burst bar; e = the close of the last; d = the burst's direction.
+- **BREAK** burst: s and e are on opposite sides of a level and d points through it.
+- **BOUNCE** burst: s and e are on the same side of a level, the burst bars' extreme on the level's side came within 0.25 R of the
+  level (or pierced it), and d points away from the level.
+- A burst that qualifies at more than one level counts once (BREAK wins over BOUNCE). Every other burst = NO LEVEL (the baseline).
+- Outcome: entry = the open of the next bar; the signed move to the close of bar 20 after the burst, in ADR20. One event per 40 bars.
+- Two one-sided tests, Holm 0.05: T1 BREAK bursts continue; T2 BOUNCE bursts continue. Sessions as the unit
+  (`tape_burst.mean_test`), both parts (before / from 2019) the right sign, flip placebo p < 0.05, a mean of at least 0.012 ADR20,
+  AND the mean must beat the NO LEVEL bursts' mean (reported with its difference).
+- Description: 10 bars, 30 minutes, the close; lopsided-but-not-fast windows at the same levels (does the burst add to the level?);
+  by level; up against down.
+- This is the FOURTH look at the search half for this family (the ledger counts it). A pass = a LEAD, then the one look at
+  2021-2025. Odds stated first: a pass about 15%; with a few hundred events a kind the test sees about 0.02 ADR20, so a small real
+  lean could be missed. After this look the burst family is closed on 2016-2020 whatever it shows.
