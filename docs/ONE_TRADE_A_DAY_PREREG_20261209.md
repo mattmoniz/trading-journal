@@ -45,3 +45,5 @@ is real. Plain odds: about 1 in 3 for a pass. A miss here is NOT a verdict on th
 
 ## Follow-up (descriptive, look 1157, tests 0; the user: does most of the lean's move happen in Globex?)
 `scripts/edge_plan/lean_globex_split.py`, 1,342 days 2020-01..2025-05, lean known before the 18:00 open, moves in ADR20 signed by the lean: Globex (18:00-09:29) -0.004 (t -0.3, right 49.9%), cash (09:30-15:59) +0.023 (t 1.22, right 50.0%), whole day +0.020 (t 0.86). Cash by Globex's move relative to the lean (thirds): Globex against +0.031 (t 0.93), flat +0.043 (t 1.29), with -0.005 (t -0.14). Any day, cash relative to Globex's own direction by Globex size: small +0.015, middle +0.004, big -0.036 (t -1.09). Reading: the lean's small move is NOT in Globex; what there is sits in the cash session and mostly on days Globex has not already gone its way; all t <= 1.3, nothing tradeable. The 18:00-entry shape is not worth a look (its Globex leg is about zero).
+
+## Forward log DROPPED (the user 2026-12-09: 'Yes, let's drop it'). Deviation from the frozen 'starts whatever it shows': the history was a coin flip (accuracy 50.1%); the plan / log stages stay in the script unused.
