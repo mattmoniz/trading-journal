@@ -1981,6 +1981,13 @@ export async function runReconciliation(dtcClient, killSwitch, symbolOrSymbols, 
       console.error(`[sierraChart.reconciliation] UNKNOWN-TO-APP MISMATCH (${trigger}): ${JSON.stringify(reconciliationReport.unknownToApp)}. Kill switch halted. Investigate directly in Sierra Chart before re-arming.`);
     }
 
+    // Silent-close auto-reconciliation (2026-10-13, user-approved -- see
+    // attemptSilentCloseReconciliation()'s own header). Only ever attempted on a CONFIRMED
+    // invariant mismatch (never unknownToApp) -- the function itself re-checks this and
+    // no-ops otherwise, this guard just avoids the call entirely on the common clean case.
+    // Deliberately does NOT affect whether the kill switch halts above/below -- it only
+    // ever fixes bookkeeping after the fact, never the halt decision itself.
+    // 2026-12-08 J267: now run per symbol (MNQ and MES each get their own invariant check and silent-close attempt).
     let silentCloseResult = null;
     for (const [sym, chk] of Object.entries(checksBySymbol)) {
       if (!chk.checked || chk.match) continue;

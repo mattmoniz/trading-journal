@@ -64,6 +64,13 @@ export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) 
     throw new Error(`resolve${root}FrontMonthSymbol: no unexpired quarterly contract found for ${dateStr} -- should be impossible within the 2-year lookahead window`);
   }
   const chosen = rollingEarly ? contracts[idx + 1] : contracts[idx];
+  // Confirmed live 2026-10-07: the Trading Evaluator / Simulated Futures Trading Service backend
+  // (SierraChart-DTC instance, port 11199) rejects the 1-digit year code Rithmic/Sim1 accepts
+  // ("MNQZ6" -> "Order is not allowed based on the symbol") and requires 2 digits ("MNQZ26")
+  // instead -- confirmed by a controlled test, same account, same price, only the digit count
+  // changed. This is a genuinely different venue convention, not a bug in either direction.
+  // yearDigits is driven by DTC_SYMBOL_YEAR_DIGITS in whichever config/dtc-accounts/*.env
+  // profile is active -- see switch_dtc_account.mjs.
   const yearDigit = String(chosen.year).slice(yearDigits === 2 ? -2 : -1);
   const contractCode = `${chosen.letter}${yearDigit}`;
   return {
@@ -76,10 +83,44 @@ export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) 
 }
 
 /**
- * Front-month MNQ contract for `dateStr` (YYYY-MM-DD, ET calendar date -- caller's
+ * (2026-12-08 J267: now a thin wrapper over resolveQuarterlyFrontMonthSymbol('MNQ', ...); everything below still applies to MNQ and MES alike.)
+ * Front-month contract for `dateStr` (YYYY-MM-DD, ET calendar date -- caller's
  * responsibility to pass the real ET "today," matching this codebase's own
  * CURRENT_DATE-not-toISOString convention).
- * ...
+ *
+ * `yearDigits` (1 or 2, default 1) selects how many digits of the contract year to embed in
+ * `contractCode`/`orderSymbol` -- this is a real, confirmed-live venue difference, not a
+ * cosmetic choice: Rithmic/Sim1 wants 1 digit ("MNQZ6"), the Trading Evaluator / Simulated
+ * Futures Trading Service backend wants 2 ("MNQZ26") and rejects the 1-digit form outright.
+ * Callers should read this from `DTC_SYMBOL_YEAR_DIGITS` (set per-account in
+ * config/dtc-accounts/*.env, applied via switch_dtc_account.mjs), never hardcode it.
+ *
+ * Rule: the nearest quarterly contract not yet past its own CME expiration (3rd Friday
+ * of the contract month) -- EXCEPT once inside that contract's own roll week
+ * (isInsideNqRollWeek(): 2nd Thursday through the Monday before 3rd Friday), where real
+ * market liquidity has already migrated to the NEXT quarterly contract, so this function
+ * rolls early to match. Total and pure -- always returns a real contract for any valid
+ * date, never guesses/defaults on ambiguity (throws on a malformed dateStr instead).
+ *
+ * Returns { letter, year, yearDigit, contractCode, orderSymbol } where `orderSymbol` is
+ * this codebase's one canonical symbol string (e.g. "MNQZ6.CME") -- confirmed 2026-09-28
+ * against real resting orders returned by a live OPEN_ORDERS_REQUEST, and used everywhere
+ * EXCEPT the actual DTC wire submission: `order_placements.symbol`, broker position/fill
+ * matching (extractPositionForSymbol(), checkPositionInvariant()), and all logging/display
+ * depend on this exact combined string being the single identity key throughout the app --
+ * do not split it before passing it to any of those.
+ *
+ * CORRECTED 2026-10-07 (previously claimed Sierra Chart's DTC server "embeds the exchange
+ * directly into the Symbol field" as a venue convention -- false, confirmed by a live A/B
+ * test on one unchanged account: sending this combined string as `Symbol` with `Exchange:
+ * ''` does NOT mean "exchange embedded in symbol" -- it means the server fell back to some
+ * default/guessed exchange resolution, which silently filled every order at market
+ * instantly regardless of price on Sim1, and was rejected outright ("not allowed based on
+ * the symbol") on the Trading Evaluator). The real DTC wire protocol wants `Symbol` and
+ * `Exchange` as two genuinely separate fields. dtcClient.js's submitOrder()/submitOcoOrder()
+ * now split this combined string into the two wire fields automatically, right before
+ * sending -- callers keep passing `{ symbol: contract.orderSymbol, exchange: '' }` exactly
+ * as before; nothing above the wire-serialization layer needs to change.
  */
 export function resolveMnqFrontMonthSymbol(dateStr, yearDigits = 1) {
   return resolveQuarterlyFrontMonthSymbol('MNQ', dateStr, yearDigits);
