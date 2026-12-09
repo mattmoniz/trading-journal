@@ -1,0 +1,6 @@
+// 2026-12-09: descriptive check (the user asked whether BRK moves before / after a burst). No trade outcome read; frozen live BRK model (in-sample for these dates).
+import { recordClaim } from '../record_claim.mjs';
+await recordClaim({ rigorStatus: 'day_paired_bootstrap', status: 'CONFIRMED', sourceDate: '2026-12-09', slug: 'brk_around_bursts_20261209', sourceFile: 'scripts/edge_plan/brk_around_bursts.py',
+  claimText: 'DESCRIPTIVE (2020-01..2025-05-16, standout bursts vs 3 random same-day times): BRK (row 249 break chance, frozen live model) refreshes sooner after a burst (median 1.7 min cash / 3.9 overnight vs 7.5 / 32 at random times) because T5A forecast points fire on price moves. BRK RISES in the hour BEFORE a burst vs random times: cash +0.07 (day-paired 95% CI 0.05..0.09, 588 days), overnight +0.16 (0.12..0.21, 255 days). The change from just before to just after the burst is NOT different from random times (cash -0.02, CI -0.04..0.00; overnight -0.03, CI -0.09..0.03). Mechanism: price drifts toward a session edge before bursts. Not a trade test.',
+  unblockCondition: 'Open question if ever wanted: does a rising BRK near a session edge anticipate a burst (would be registered as its own test).' });
+console.log('claim recorded'); process.exit(0);
