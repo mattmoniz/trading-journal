@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-460 documents · 1091 looks since 2026-10-25 · 1999 claims since 2026-10-25
+460 documents · 1092 looks since 2026-10-25 · 1999 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2460,7 +2460,7 @@ The burst on the 500-volume tape: initiation, capitulation and the grind after i
 
 ## TICK_BRACKET_REWARD_PREREG_20261209
 TICK bracket and TICK 'reward' (register row 425) — FROZEN 2026-12-09 ~14:15 ET, before any look
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1153 tick_bracket_reward_20261209 (EXPLORE, 2 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
