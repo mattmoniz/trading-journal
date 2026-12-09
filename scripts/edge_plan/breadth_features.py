@@ -41,7 +41,14 @@ ZWIN, ZMIN = 20, 10              # same-clock reference: prior 20 sessions, at l
 HYS_WIN = 20                     # hysteresis cutoffs: prior 20 sessions' ER30 distribution
 HYS_ON_Q, HYS_OFF_Q = 0.70, 0.50  # quantiles of that ROLLING distribution (the cutoff values move with it; hr-003)
 EPS = 1e-9
-VERSION = 2   # 2026-12-09 J270 fixes: model group, sweeps, short-horizon + concentration dispersion, roll-filter order, asof cap, selftest
+VERSION = 3   # v2 = J270 fixes (model group, sweeps, dispersion, roll-filter order, asof cap, selftest); v3 = TRIN-NYSE, NISS-NASDAQ slope / range position, scan combinations
+# Deep scan (row 407) reading lists. SIGNED: positive = bullish breadth (TRIN is the other way round; the scan is two-sided).
+SCAN_SIGNED = ['t_mean_zc', 't_cum_zc', 't_cum_slope15', 't_cum_slope15_zc', 't_kama_slope5', 't_ext_net15', 't_ext_run_net15', 't_er30_signed',
+               'y_cum_zc', 'y_mean_zc', 'y_ext_net15', 'y_er30_signed',
+               'r_mean15', 'r_kama_slope5', 'r_last_zc', 'ry_mean15', 'ry_last_zc',
+               'n_chg_open_zc', 'n_slope15', 'n_slope15_zc', 'n_last', 'n_rangepos_c', 'nn_chg_open_zc', 'nn_slope15_zc', 'nn_rangepos_c',
+               'd_nq_minus_niss', 'd_nq_minus_tick', 'd_nyse_minus_nq_tick', 'd_nq15_minus_niss15', 'd_nq15_minus_tick15', 'd_ndx_minus_nasdaq_ad']
+SCAN_UNSIGNED = ['t_er10', 't_er30', 'y_er30', 't_std_zc', 't_ext_tot15', 't_ext_run_max15']
 ASOF_MAX_STALE_MIN = 3   # asof_join: a breadth row older than this (feed gap) is treated as missing, not carried forward
 # The candidate GROUP for question 6 (J270 1-2): breadth only (NQ-only q_* columns stay out except inside d_* dispersion), no raw
 # non-stationary levels (t_cum, t_kama, y_cum, y_cum_slope15), no exact or near duplicates (t_ext_net15, r_last, t_trend_state /
@@ -200,12 +207,13 @@ def tick_family(sym, p):
     return d.drop(columns=['mean', 'std', 'ext_hi_n', 'ext_lo_n', 'ext_hi_run', 'ext_lo_run', 'thr_ready'])
 
 
-def trin_family():
-    d = load_minutes('TRIN-NQ', ['last'])
-    d['r_last'] = d['last']
-    d['r_mean15'] = d.groupby('trade_date')['last'].transform(lambda s: s.rolling(15, min_periods=1).mean())
-    d['r_kama_slope5'] = d.groupby('trade_date')['last'].transform(lambda s: pd.Series(kama(s.to_numpy()), index=s.index).diff(5))
-    d['r_last_zc'] = same_clock_z(d, 'r_last')
+def trin_family(sym='TRIN-NQ', p='r_'):
+    """TRIN (log-clipped per record in Step 0): high = volume concentrated in falling stocks. TRIN-NQ = Nasdaq-100, TRIN-NYSE = NYSE."""
+    d = load_minutes(sym, ['last'])
+    d[f'{p}last'] = d['last']
+    d[f'{p}mean15'] = d.groupby('trade_date')['last'].transform(lambda s: s.rolling(15, min_periods=1).mean())
+    d[f'{p}kama_slope5'] = d.groupby('trade_date')['last'].transform(lambda s: pd.Series(kama(s.to_numpy()), index=s.index).diff(5))
+    d[f'{p}last_zc'] = same_clock_z(d, f'{p}last')
     return d.drop(columns=['last'])
 
 
@@ -254,8 +262,17 @@ def build(save=True):
     y = tick_family('TICK-NYSE', 'y_')
     y = y[KEY + ['y_cum', 'y_cum_zc', 'y_cum_slope15', 'y_er30', 'y_trend_state', 'y_ext_net15', 'y_mean_zc']]
     F = t.merge(y, on=KEY, how='left').merge(trin_family(), on=KEY, how='left').merge(niss_family(), on=KEY, how='left')
-    nn = niss_family('NISS-NASDAQ', 'nn_')[KEY + ['nn_chg_open_zc']]
-    F = F.merge(nn, on=KEY, how='left').merge(nq_family(), on=KEY, how='left')
+    nn = niss_family('NISS-NASDAQ', 'nn_')[KEY + ['nn_chg_open_zc', 'nn_slope15_zc', 'nn_rangepos']]
+    ry = trin_family('TRIN-NYSE', 'ry_')[KEY + ['ry_mean15', 'ry_last_zc']]
+    F = F.merge(nn, on=KEY, how='left').merge(ry, on=KEY, how='left').merge(nq_family(), on=KEY, how='left')
+    # v3 (deep scan, row 407): simple combinations kept HERE so research and any live reader share them (hr-022)
+    F['t_ext_run_net15'] = F['t_ext_hi_run15'] - F['t_ext_lo_run15']
+    F['t_ext_run_max15'] = F[['t_ext_hi_run15', 't_ext_lo_run15']].max(axis=1)
+    F['t_ext_tot15'] = F['t_ext_hi15'] + F['t_ext_lo15']
+    F['n_rangepos_c'] = F['n_rangepos'] - 0.5
+    F['nn_rangepos_c'] = F['nn_rangepos'] - 0.5
+    F['t_er30_signed'] = F['t_er30'] * np.sign(F['t_cum_slope15'])
+    F['y_er30_signed'] = F['y_er30'] * np.sign(F['y_cum_slope15'])
     F['d_nq_minus_niss'] = F['q_ret_open_zc'] - F['n_chg_open_zc']
     F['d_nq15_minus_niss15'] = F['q_ret15_zc'] - F['n_slope15_zc']        # short-horizon divergence (J270 3b)
     F['d_nq15_minus_tick15'] = F['q_ret15_zc'] - F['t_cum_slope15_zc']
@@ -327,7 +344,7 @@ def selftest():
     assert j.loc[0, 'clock'] == 599 and np.isnan(j.loc[1, 'clock']), 'asof_join timing'
     ju = asof_join(pd.Series(probe).dt.tz_localize('America/New_York').dt.tz_convert('UTC'), full)
     assert ju.loc[0, 'clock'] == 599, 'asof_join utc'
-    assert set(MODEL_GROUP) <= set(full.columns), f'model group missing {sorted(set(MODEL_GROUP) - set(full.columns))}'
+    assert set(MODEL_GROUP + SCAN_SIGNED + SCAN_UNSIGNED) <= set(full.columns), f'group column missing {sorted(set(MODEL_GROUP + SCAN_SIGNED + SCAN_UNSIGNED) - set(full.columns))}'
     # unit checks of the pure helpers
     assert np.allclose(eff_ratio(np.arange(40.0), 10)[10:], 1.0), 'ER of a straight line must be 1'
     zig = np.tile([0.0, 1.0], 20)

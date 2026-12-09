@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-450 documents · 1048 looks since 2026-10-25 · 1978 claims since 2026-10-25
+451 documents · 1048 looks since 2026-10-25 · 1979 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2400,6 +2400,11 @@ Volatility-control selling: Idea A of the forced-trader plan (register row 400, 
 
 ## VOL_CONTROL_SIM1_DESIGN_20261208
 Vol-control close rule on Sim1 (register row 400; the user 2026-12-08: "Yes, go ahead and do it" to a Sim1 TRIAL)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## BREADTH_DEEP_SCAN_PREREG_20261209
+Breadth deep scan: search every reading on 2016-2020, confirm on 2021-2025 (prereg, 2026-12-09 07:38 ET)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 

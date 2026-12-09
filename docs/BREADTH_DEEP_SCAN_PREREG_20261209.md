@@ -1,0 +1,74 @@
+# Breadth deep scan: search every reading on 2016-2020, confirm on 2021-2025 (prereg, 2026-12-09 07:38 ET)
+
+Register row 407. Family `breadth_deep_scan_20261209`. Parent plan `docs/BREADTH_HISTORY_PLAN_20261208.md`; features
+`scripts/edge_plan/breadth_features.py` version 3 (adds TRIN-NYSE, all-Nasdaq advance-decline slope / range position, simple combinations).
+User 2026-12-09 after the row 406 null: 'try again and look deeper through the market indicator data ... there's something there'.
+
+## 1. Why a different design, not a re-run
+Row 406 asked one narrow question (do breaks with breadth behind them run further over 60-90 minutes) and could only see a 7-point effect.
+It left open: other horizons (5 minutes to the rest of the day and the next day), every minute of the day rather than breaks only, the size
+and one-wayness of the next move rather than its direction, and the series not yet used. A wide search finds something by luck alone, so the
+window is split: the search sees ONLY 2016-10-03..2020-12-31 (DISCOVERY); whatever it selects, by the mechanical rule in section 5, is tested
+ONCE on 2021-01-01..2025-05-16 (CONFIRMATION), which the search never reads. Months after 2025-05-16 stay held back.
+Note: row 406 read break outcomes on the whole window (including its 2021+ half). No selection here uses those; selection is mechanical from
+discovery-half statistics only.
+
+## 2. Decision grid (causal, cv-118)
+Decision times t: 09:50 (bucket OPEN); every 15 minutes 10:05..15:35 (buckets AM 10:05-11:50, MID 12:05-13:50, PM 14:05-15:35, and ALL = the
+three pooled); 15:45 (bucket NEXT). Breadth row = `asof_join` at t (the minute t-1 row, known at t). Entry = open of the NQ bar stamped t
+(opening contract only, cash session cut at the XNYS close). NQ's own state uses bars up to t-1 only.
+
+## 3. Outcomes
+For horizons h = 5, 15, 30, 60 minutes and 'to the close' (at least 15 minutes left): DIRECTION = (close of bar t+h-1 minus entry) / ADR20;
+SIZE = log(high-low range over the horizon / ADR20); TREND (h = 30, 60, close) = |net move| / range (1 = one-way, 0 = round trip).
+Bucket NEXT: the next cash session's open-to-close move / its ADR20 (DIRECTION) and log range / ADR20 (SIZE); the tradeable form for an
+account that must be flat overnight.
+
+## 4. Readings and the statistic
+Readings: `SCAN_SIGNED` (31) for DIRECTION; |SCAN_SIGNED| + `SCAN_UNSIGNED` (37) for SIZE and TREND. Per bucket, readings with more than 5%
+missing are left out and rows missing any kept reading are dropped. Each reading is scaled by its discovery-half SD and clipped at 5 SD.
+Statistic per cell (reading x outcome x bucket x horizon): the OLS slope of the outcome on the reading AFTER removing NQ's own state
+(Frisch-Waugh), with a t value from day-clustered standard errors. Controls, DIRECTION: decision-clock dummies, NQ's 15-min, 60-min and
+since-open moves / ADR20 and their same-clock z. SIZE / TREND: clock dummies, log of NQ's 60-bar realised volatility, 15-min range and
+since-open range (all / ADR20), |15-min move|, |since-open move|, NQ's own 30-min efficiency ratio. So a reading is credited only for what
+NQ's own price did not already show. Reported next to it: the t with clock dummies only.
+
+## 5. Selection rule (mechanical, fixed before the search runs)
+A cell is a candidate when: discovery |t| >= max(3.0, the 99th percentile of |t| over the same outcome's cells in a placebo scan where each
+session's breadth is swapped for another session's at the same clock, 20 permutations within 20-session blocks); AND the two discovery
+sub-periods (before / from 2019-01-01) each give the same sign with |t| >= 1.0. Candidates are ranked by |t|; at most ONE cell per reading
+per outcome type; quotas: 4 DIRECTION, 2 SIZE, 2 TREND (K <= 8). Fewer qualifying = fewer taken; none = the confirmation half is not read.
+The list (cell, sign, reading scale) is frozen by commit before the confirmation half is read; Hydrogen High reviews the code and the frozen
+list (review-only) before that read.
+
+## 6. Confirmation test (ONE look)
+Same regression on 2021-01-01..2025-05-16 for each frozen cell, one-sided in the discovery sign, Holm over K at 0.05. PASS also needs: the
+real slope beats a 500-permutation different-session placebo (p < 0.10) and the same sign in both confirmation sub-periods (before / from
+2023-03-01). Reported for passing DIRECTION cells, not gated: a plain rule on the confirmation half (trade in the slope's direction when the
+frozen-scale reading is beyond 1 SD, hold h minutes, one position at a time, 1 MNQ at $2 a point, $2 round trip + 2 ticks each way), dollars
+per trade, trades per day, by year. Every dollar figure carries its period.
+
+## 7. Power and odds (stated before any outcome is read)
+Confirmation half: about 1,100 sessions; pooled buckets about 25,000 rows, single buckets about 8,000, OPEN / NEXT about 1,100. With Holm's
+first step (one-sided 0.00625) and 80% power the detectable partial correlation is about 0.02-0.05 for pooled cells, 0.035-0.08 for single
+buckets, about 0.10 for the daily cells. For scale: at a 60-minute horizon a 0.03 correlation is about 0.005 ADR20 per SD of the reading
+(about 3 NQ points at a 638-point daily range), roughly the size where costs start to be covered. Honest odds that at least one cell passes:
+SIZE or TREND about 1 in 3 (breadth agitation very plausibly adds to NQ's own volatility state), DIRECTION about 1 in 6. Under 'nothing
+there' the chance of any false pass is 5%.
+
+## 8. What a result means (decided now)
+- PASS -> a CONFIRMED-ON-HISTORY reading (never called an edge): next = one look at the held-back months (user's go; sealed year via
+  `spendSealedLook`), a check on live data after Sierra's 2026-09-03 TICK change, then a forward log; SIZE / TREND passes are candidates for
+  the move-size forecast and for telling a one-way day from a round-trip day; any gate on a live trade goes through hr-073 forward.
+- Candidates that fail confirmation -> NOT SHOWN, listed with their discovery and confirmation numbers (the selection did its job).
+- No candidates -> reported with the placebo ceiling and the largest discovery |t|; the confirmation half stays unread for a later question.
+
+## 9. What could fool us
+Lookahead in a reading (truncation self-test must pass for version 3 before the confirmation read); outcome misalignment (unit-checked against
+raw bars); overlapping horizons (day-clustered errors); volatility clustering posing as a breadth effect (NQ's own volatility is a control);
+the April 2019 Sierra change sits inside discovery (same-clock z readings absorb it; both sub-periods must agree); selection noise (clean
+half + Holm); the sum of all breadth questions (rows 405-407 share one family trial count; BH q 0.10 across them).
+
+## 10. Ledger
+Register row 407; claim `breadth_deep_scan_20261209` via recordClaim; looks: discovery (tests = cells scanned), confirmation (tests = K).
+Runner `scripts/edge_plan/breadth_scan.py` (`discover`, `confirm --dry` on discovery rows as the pre-spend check (cv-111), `confirm --user-go`).
