@@ -24,8 +24,9 @@ FAMILY, PREREG = 'breadth_close_auction_20261209', 'docs/BREADTH_CLOSE_AUCTION_P
 FORWARD_FROM = '2026-12-09'; EVENT, ENTRY, EXIT_BAR = 950, 951, 959; USD_PT, COST = 2.0, 4.0; READS = (40, 80, 160)
 
 
-def build(first, last, research=False):
-    lo = pd.Timestamp(first) - pd.Timedelta(days=75); last = pd.Timestamp(last); assert research or lo > OL.SEALED_END, 'refused: the window touches the held-back year'
+def build(first, last, research=False, held=False):
+    """held=True: ONLY breadth_close_auction_held.py spend may pass it (the one look at the held-back months, user go 2026-12-09)."""
+    lo = pd.Timestamp(first) - pd.Timedelta(days=75); last = pd.Timestamp(last); assert research or held or lo > OL.SEALED_END, 'refused: the window touches the held-back year'
     st = pd.read_parquet(os.path.join(BF.SM, 'stitched_1m_NQ.parquet'), columns=['contract', 'open', 'high', 'low', 'close', 'trade_date'], filters=[('trade_date', '>=', lo), ('trade_date', '<=', last)])
     et = st.index.tz_convert('America/New_York').tz_localize(None); st = st.assign(minute_et=et, clock=et.hour * 60 + et.minute); st['trade_date'] = pd.to_datetime(st.trade_date)
     cc = OL.close_clock(lo, last); st['cc'] = st.trade_date.map(cc); st = st[(st.clock >= BF.RTH0) & (st.clock < BF.RTH1) & (st.clock < st.cc)].sort_values('minute_et')
@@ -34,6 +35,7 @@ def build(first, last, research=False):
     full = st[st.cc == 960]; O, C = full.pivot(index='trade_date', columns='clock', values='open'), full.pivot(index='trade_date', columns='clock', values='close')
     Z = pd.DataFrame({'trade_date': O.index, 'clock': EVENT, 'own': ((C[EVENT] - O[EVENT]) / adr.reindex(O.index)).to_numpy()}); Z['z'] = BF.same_clock_z(Z, 'own')   # the real function
     Z['adr20'] = adr.reindex(O.index).to_numpy(); Z['entry'] = O[ENTRY].to_numpy(); Z['exit'] = C[EXIT_BAR].to_numpy()
+    Z['pre'] = ((O[EVENT] - O[EVENT - 5]) / adr.reindex(O.index)).to_numpy(); Z['day'] = ((O[EVENT - 5] - O[BF.RTH0]) / adr.reindex(O.index)).to_numpy()   # the runner's two controls (row 409 held-back look)
     Z['side'] = np.where(Z.z >= 1, 1, np.where(Z.z <= -1, -1, 0)); Z.loc[Z.z.isna(), 'side'] = 0
     Z['pts'] = Z.side * (Z.exit - Z.entry); Z['usd'] = Z.pts * USD_PT - COST; Z['r_adr'] = (Z.pts - COST / USD_PT) / Z.adr20
     Z['status'] = np.select([Z.z.isna(), Z.entry.isna() | Z.exit.isna(), Z.side == 0], ['NO_READING', 'NO_BARS', 'FLAT'], 'TRADE')

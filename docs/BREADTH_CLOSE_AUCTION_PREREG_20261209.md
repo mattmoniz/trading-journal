@@ -98,3 +98,33 @@ Reads, odds first (per-trade strength 0.135 from 2021-2025; simulation, 200,000 
 CONFIRM (mean > 0 net, one-sided p <= 0.10, both halves positive): supports a Sim1 seat (the user's call). CONTINUE: log on. FAIL (mean <= 0
 at a verdict read): park; autopsy = by year in range units, long against short, the 15:45 / 15:55 neighbours, a change in the publication time.
 The paper log is slow by itself; the held-back look (the user's go) is the fast evidence.
+
+## The held-back look (written and committed BEFORE the look; the user 2026-12-09: "And yes, take a look at the 19 months")
+Runner `scripts/edge_plan/breadth_close_auction_held.py` (cover | check | spend | recheck). ONE look, never repeated.
+- **Window, pinned:** 2025-05-17..2026-12-08 (the sealed year to 2026-06-14 plus the months after; the paper log starts 2026-12-09).
+  Coverage counted WITHOUT reading a price: 388 sessions have the 09:30 / 15:45 / 15:50 / 15:51 / 15:59 bars, every month complete.
+- **The one test:** H2 exactly as frozen. y = NQ 15:51 open to 15:59 close / ADR20 on x = NQ's own 15:50-minute return / ADR20 as a
+  robust z (prior 20 full sessions, clipped at 6), controls = the 15:45-15:49 move and the day's move to 15:45, HC1 slope t, one-sided.
+  Rows come from the paper log's builder (so the reading has its normal 20 prior sessions from the first day, as live would).
+- **Verdict words, fixed now:** SHOWN = one-sided p <= 0.05 and the rule's net dollars a trade > 0 (abs z >= 1, one MNQ, 4 dollars).
+  STATISTIC SHOWN, DOES NOT COVER COSTS = p <= 0.05 and net dollars <= 0. LEAN = slope > 0 and net dollars > 0, p > 0.05. NOT SHOWN = the rest.
+- **Reported, not gated:** the different-session placebo p; the two parts (sealed year / months after); dollars a trade, median, winners,
+  total, total without the five best, bootstrap 90% range; longs and shorts; by quarter; the second method (`recheck`: raw bars, its own
+  range / median / MAD) with the dose-response, the path through the nine minutes and the 0.5 / 1 / 1.5 / 2 thresholds as DESCRIPTION.
+  No other threshold, exit, minute or filter is tested on these months.
+- **Odds, before the look.** On 388 sessions the expected t is 2.43 if the link is as strong as on 2021-2025 (78% to show), 1.21 if it
+  has halved (34%), 0 if it is gone (5%). Claude's own blended guess: about 45%. Reasons: this program's history figures have usually
+  kept a third to two thirds of their strength at the next read, and the yearly strength on 2021-2025 ran 6.4 / 1.9 / -0.2 / 3.2 / 2.0
+  percent of the day range. The dollars-a-trade figure will be noisy (about 145 trades; roughly plus or minus 15 dollars at 90%): the
+  verdict is the slope test, the dollars are the description.
+- **Tree.** SHOWN: the Sim1 seat proposal (three phases: design critique, the build, a review-only pass; the user's call), the paper
+  log runs on. LEAN: WATCH bar; the paper log runs to its reads; a Sim1 trial only as the user's explicit choice. NOT SHOWN or does not
+  cover costs: no Sim1 seat; the paper log runs to its 80-trade read and is then judged; autopsy = quarter by quarter in range units,
+  longs against shorts, the path, whether the publication time changed. Either way these months are SPENT for this family.
+- **Ledger:** a SEALED look for 2025-05-17..2026-06-14 (tests 1) and an EXPLORE look for 2026-06-15..2026-12-08 (tests 0, the same read),
+  as row 400 did.
+- **Wiring (`check`, explore rows only, a separate command before the spend):** the builder's rows equal the row 409 runner's panel on
+  all 1,091 sessions of 2021-01..2025-05 (outcome, both controls, ADR20: difference 0; the reading: difference 0 after the runner's
+  first 20 sessions, which had no earlier sessions to refer to), and the runner's statistic on them is reproduced to the last digit
+  (t 4.054037540969697, n 1,081, 407 trades, +8.7838 a trade). With the builder's own warm-up sessions the same half reads t +4.14,
+  408 trades, +8.86 (equal to the second method of look 1122).
