@@ -42,3 +42,14 @@ freezes on the discovery half, the 2021-2025 half is NOT read.
 - LEAN (right sign, p <= 0.05 uncorrected, misses Holm or a part): WATCH bar, paper log only (the user's two bars, 2026-12-09).
 - FAIL / nothing frozen: NOT SHOWN with numbers; autopsy = the placebo-minute table (is 15:50 different from 15:35 at all?).
 Globex: does not apply (the auction is a cash-session event; hr-002 recorded).
+
+## Discovery result and FREEZE (look 1119, 2016-10-03..2020-12-31, 1,059 sessions; candidates.json sha256 `717d6ea549e86f0d6450cb39ea29befce94051ff536b360aba147f2379387af9`)
+- H1 (NYSE TICK jolt at 15:50 -> NQ): t +0.35 (parts +0.22 / -0.23). NOT frozen. H3 (-> ES): t -0.53. NOT frozen. The Nasdaq jolt: +1.78.
+  After NQ's own reaction is counted, the stocks' jolt adds nothing.
+- H2 (NQ's OWN 15:50-minute return -> 15:51 open to 15:59 close): t +3.12 (parts +1.89 / +2.43), ES +3.23; to the 15:54 close +2.74.
+  FROZEN, sign +, the only candidate (Holm over 1).
+- The fingerprint: the same own-return reading at the placebo minutes gives +1.76 (15:30), -0.04 (15:35), +0.86 (15:40), +0.84 (15:55);
+  at 15:45 (the NYSE publication minute before 2019) +2.57. The continuation sits on the publication minutes.
+- Dollars on the discovery half (descriptive, |z| >= 1, one MNQ, 4 dollars): 389 trades, +2.69 a trade, median -2.50, winners 43%, without
+  the five best trades +217 in total; by year 2016 -1.4, 2017 -2.8, 2018 +3.4, 2019 -4.4, 2020 +17.1. The link is there in day-range units
+  but at 2016-2019 ranges nine minutes barely cover the cost. `confirm --dry` reproduced t +3.1236 exactly (look 1120).
