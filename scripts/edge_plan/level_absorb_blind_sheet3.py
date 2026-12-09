@@ -26,7 +26,7 @@ SCR = '/tmp/claude-1000/-home-mmoniz-trading-journal/d0a9f375-0f13-4292-b416-9c7
 SEED = 20261209 + 3; NPICK, BATCH, BACK, FPB = 100, 25, 150, 12
 EXTRA_ENTRY = ['onh', 'onl', 'pd_vah', 'pd_val', 'ibx15_h', 'ibx15_l', 'ibx2_h', 'ibx2_l']; ENTRY = LA.NAMES + EXTRA_ENTRY; TARGETS = ['pd_poc', 'ib_mid', 'pd_close']; ALL = ENTRY + TARGETS
 LABEL = dict(BS.LABEL, onh='ON high', onl='ON low', pd_vah='PD VAH', pd_val='PD VAL', ibx15_h='IB ext 1.5x up', ibx15_l='IB ext 1.5x down', ibx2_h='IB ext 2x up', ibx2_l='IB ext 2x down',
-             pd_poc='PD POC (target)', ib_mid='IB mid (target)', pd_close='PD close (settle proxy) (target)')
+             pd_poc='PD POC (target)', ib_mid='IB mid (target)', pd_close='PD 16:00 close (target)')
 COLOR = dict(BS.COLOR, onh='#c51b7d', onl='#c51b7d', pd_vah='#d6604d', pd_val='#4393c3', ibx15_h='#238b45', ibx15_l='#238b45', ibx2_h='#00441b', ibx2_l='#00441b', pd_poc='#7f7f00', ib_mid='#555555', pd_close='#000000')
 STYLE = dict(BS.STYLE, onh='-', onl='-', pd_vah='--', pd_val='--', ibx15_h='--', ibx15_l='--', ibx2_h='-', ibx2_l='-', pd_poc=':', ib_mid=':', pd_close=':')
 CVD_NOTE = 'cumulative delta from the first regular-hours bar (sum of buy - sell per bar)'
@@ -165,11 +165,12 @@ def hist_axis(axp, base, vs, off, color, label):
     axp.barh((base + np.arange(len(vs))) * LA.TICK + off, vs / vs.max(), height=LA.TICK, color=color, alpha=0.55, lw=0, label=label)
 
 
-def chart_wide(pid, P, M, end_sec, close_s, levels, off, PR, path):
+def chart_wide(pid, P, M, end_sec, close_s, levels, off, PR, path, flows=()):
     """1-minute close line + high/low band (gap-free minute axis, prior session then today's closed minutes) + at the right edge the developing RTH volume profile (today, up to now) and the prior day's RTH profile."""
     parts = ([P] if P else []) + [M]; ms = np.concatenate([p['msec'] for p in parts]); h = np.concatenate([p['mh'] for p in parts]) + off; l = np.concatenate([p['ml'] for p in parts]) + off
     cl = np.concatenate([p['mc'] for p in parts]) + off; nP = len(P['msec']) if P else 0; x = np.arange(len(ms)) + 1.0; rth = (ms >= LA.T(9, 30)) & (ms < LA.T(16, 0)); xnow = len(ms) + (end_sec - (M['msec'][-1] + 60.0)) / 60.0
-    fig = plt.figure(figsize=(17, 8)); ax = fig.add_axes([0.055, 0.1, 0.62, 0.82]); axp = fig.add_axes([0.68, 0.1, 0.14, 0.82], sharey=ax)
+    fig = plt.figure(figsize=(17, 11)); ax = fig.add_axes([0.055, 0.37, 0.62, 0.58]); axp = fig.add_axes([0.68, 0.37, 0.14, 0.58], sharey=ax)
+    axd = fig.add_axes([0.055, 0.2, 0.62, 0.14], sharex=ax); axs = fig.add_axes([0.055, 0.06, 0.62, 0.12], sharex=ax)   # user 12-09: order flow across both days
     edges = np.flatnonzero(np.diff(np.r_[0, rth.astype(int), 0]))
     for s_, e_ in zip(edges[::2], edges[1::2]):
         ax.axvspan(x[s_] - 1, x[e_ - 1], color='#f0e68c', alpha=0.28, lw=0)
@@ -184,10 +185,25 @@ def chart_wide(pid, P, M, end_sec, close_s, levels, off, PR, path):
         hist_axis(axp, PR['base'], PR['vs'], off, '#e08214', 'prior-day RTH')
     axp.set_xlim(0, 1.05); axp.set_xticks([]); axp.grid(axis='x', alpha=0); plt.setp(axp.get_yticklabels(), visible=False); axp.legend(loc='lower right', fontsize=8); axp.set_title('volume profiles\n(each scaled to its own max)', fontsize=9)
     off_txt = draw_levels([ax, axp], axp, levels, lo, hi)
+    xb = 0.0
+    for ip, (part, Dx) in enumerate(zip(parts, flows if flows else [None] * len(parts))):      # 500-volume bars of each session placed on the minute axis (a bar sits at the minute it closed in)
+        if Dx is not None and len(Dx['sec']):
+            rd = pd.Series(2.0 * np.asarray(Dx['buy'], float) - LA.VB).rolling(20).sum().to_numpy(); keep = (Dx['sec'] >= LA.T(9, 30)) if (nP and ip == 0) else np.ones(len(Dx['sec']), bool)   # prior session from its 09:30 (as the price panel); today from 18:00
+            xx = xb + np.searchsorted(part['msec'] + 60.0, Dx['sec'][keep], 'right') + 0.5
+            axd.plot(xx, rd[keep], color='#5b2a86', lw=0.7); axs.plot(xx, np.maximum(Dx['dur'][keep], 0.1), color='#4a6a8a', lw=0.5)
+        xb += len(part['msec'])
+    for yv in (500, -500):
+        axd.axhline(yv, color='#888', ls='--', lw=0.8)
+    axd.axhline(0, color='#bbb', lw=0.6); axd.set_ylabel('20-bar delta\n(contracts)', fontsize=9); axs.set_yscale('log'); axs.set_ylabel('500V bar\nseconds (log)', fontsize=9)
+    for a_ in (axd, axs):
+        a_.axvline(xnow, color='#444', ls='--', lw=0.8)
+        if nP:
+            a_.axvline(nP + 0.5, color='#666', ls=':', lw=1.0)
+    plt.setp(ax.get_xticklabels(), visible=False); plt.setp(axd.get_xticklabels(), visible=False)
     ax.axvline(xnow, color='#444', ls='--', lw=0.8); ax.scatter([xnow], [close_s], s=45, color='#d62728', zorder=5, label='now (signal close)'); ax.legend(loc='upper left', fontsize=9)
     ticks = [(x[i], BS.clock(ms[i])[:5]) for i in range(len(ms)) if int(ms[i]) % 60 == 0 and ((1080 + int(ms[i]) // 60) % 1440) % 180 == 0]
-    ax.set_xticks([t[0] for t in ticks]); ax.set_xticklabels([t[1] for t in ticks]); ax.set_xlim(x[0] - 5, xnow + 12); ax.set_ylabel('price (shifted)')
-    ax.set_xlabel('ET clock (gap-free minute axis; dotted line = break between sessions; shaded = regular hours)' if nP else 'ET clock (gap-free minute axis; shaded = regular hours; contract roll: prior session omitted)')
+    axs.set_xticks([t[0] for t in ticks]); axs.set_xticklabels([t[1] for t in ticks]); ax.set_xlim(x[0] - 5, xnow + 12); ax.set_ylabel('price (shifted)')
+    axs.set_xlabel('ET clock (gap-free minute axis; dotted line = break between sessions; shaded = regular hours)' if nP else 'ET clock (gap-free minute axis; shaded = regular hours; contract roll: prior session omitted)')
     ax.set_title(f'{pid}   context to the signal bar, ends {BS.clock(end_sec)} ET   (1-minute bars)', loc='left', fontsize=12, fontweight='bold')
     if off_txt:
         ax.text(0.005, 0.01, textwrap.fill('off-scale: ' + off_txt, 175), transform=ax.transAxes, fontsize=8, va='bottom', bbox=dict(fc='white', ec='#ccc', alpha=0.9))
@@ -234,7 +250,8 @@ def main():
         LV = LA.day_levels(D, M, *CTX['pd'][d], *CTX['va'][d]); sig = float(LA.day_sigma(D, M)[bar]); P = BS.prior_minutes(CTX, d); PR = pd_profile(prior_rth(CTX, d)); E = all_levels(D, M, LV, PR)
         assert abs(sig - r.sigma) < 1e-6 and abs(D['c'][-1] - r.close) < 1e-9 and abs(E[r.level][bar] - r.lvl) < 1e-9      # the cut view reproduces the scanned touch exactly
         levels = {k_: float(E[k_][bar] + off) for k_ in ALL if np.isfinite(E[k_][bar])}; close_s = float(D['c'][-1] + off)
-        chart_close(pid, D, E, bar, off, d, os.path.join(bdir, f'{pid.lower()}_close.png')); chart_wide(pid, P, M, end, close_s, levels, off, PR, os.path.join(bdir, f'{pid.lower()}_wide.png'))
+        chart_close(pid, D, E, bar, off, d, os.path.join(bdir, f'{pid.lower()}_close.png')); days_ = CTX['days']; Dp = LA.prep_day(CTX, days_[days_.index(d) - 1])[0] if P is not None else None
+        chart_wide(pid, P, M, end, close_s, levels, off, PR, os.path.join(bdir, f'{pid.lower()}_wide.png'), flows=([Dp] if P is not None else []) + [D])
         rth = (D['sec'] - D['dur']) >= LA.T(9, 30); rr = float(D['h'][rth].max() - D['l'][rth].min()); sr = float(D['h'].max() - D['l'].min()); a20 = BS.adr20(CTX, d)
         facts.setdefault(f'batch{k // BATCH + 1}', {})[pid] = dict(et_time=BS.clock(end), minutes_since_0930=round((end - LA.T(9, 30)) / 60.0, 1), signal_close=close_s, levels={LABEL[k_]: round(v, 2) for k_, v in levels.items()},
             sigma_1min_atr14_pts=round(sig, 2), rth_range_so_far_pts=round(rr, 2), session_range_so_far_pts=round(sr, 2), adr20_pts=None if np.isnan(a20) else round(a20, 1),
