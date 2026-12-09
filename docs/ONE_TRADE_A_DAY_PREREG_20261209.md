@@ -40,4 +40,4 @@ is real. Plain odds: about 1 in 3 for a pass. A miss here is NOT a verdict on th
 - Reads at 60 / 120 / 250 trading days; verdict at 250: net > 0 with one-sided p <= 0.05, else NOT SHOWN (park).
 
 ## Result
-(written after the look)
+**NOT SHOWN (look 1156, 2020-01..2025-05-16; Sonnet built and ran, Claude audit: side-correct net and accuracy re-derived, entry / exit prices match raw bars on spot days).** 1,351 days, net +4.06 dollars a trade (gross +8.06), median -89.50, t 0.60, one-sided p 0.27; accuracy 50.1% (coin flip); 663 stop-outs; by year 2020 -6.4, 2021 +11.0, 2022 +20.7, 2023 +8.3, 2024 +5.6, 2025 -46.5 (accuracy 45.6% / 41.9% in 2024 / 2025); stronger lean half -3.09 vs weaker +10.94; coin-flip placebo +0.70. AUTOPSY: the lean is scored on the next ~day from each 4-hour block (overnight included); this trade used a block up to a day old and only the 10:00-15:55 slice, so it tests the lean's carry-over into the cash afternoon, which is about nil. No Sim1 seat. The forward card is built (plan / log stages) but NOT started: the history gives no reason to log it.

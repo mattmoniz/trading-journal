@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-461 documents · 1094 looks since 2026-10-25 · 2000 claims since 2026-10-25
+461 documents · 1095 looks since 2026-10-25 · 2000 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2455,7 +2455,7 @@ Turning-point anatomy: the stock-market statistics against NQ's own bid / ask vo
 
 ## ONE_TRADE_A_DAY_PREREG_20261209
 One planned trade a day from the daily lean (register row 426) — FROZEN 2026-12-09 ~14:40 ET, before any look
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1156 one_trade_a_day_20261209 (EXPLORE, 1 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## TAPE_BURST_PREREG_20261209
