@@ -1,0 +1,23 @@
+# J279 (Hydrogen Medium, worker: two hygiene fixes with before / after, two read-only checks). No new research look. Report only.
+
+Context: a review found two code issues (both confirmed by Claude on a read of the lines) and two unverified items. Fix, measure whether any recorded verdict could move, report. Do NOT change any verdict, prereg, register row or claim yourself.
+
+## Hard rules
+- Work DIRECTLY in `/home/mmoniz/trading-journal` (no worktree; every command starts with `cd /home/mmoniz/trading-journal &&`). Python `scratch/.venv/bin/python -I -W ignore`; data runs via `scripts/msm/guard.sh 2000 ...`, FOREGROUND, with a timeout. No other agents, no background jobs, never `--help` on a repo script (read its argv code). Do not commit.
+- Data: nothing dated after 2025-05-16; never `scratch/edge_plan/edge_rotation_vault` or `.depth`. Do NOT run any `confirm`, `--go`, `heldback` or forward `log` stage of any script, and do not call `log_look` / `log_look.mjs` (a recheck of an already-spent look on the SAME rows is bookkeeping, but if a script would log a look by itself, do not run that script: instead copy the needed function calls into a scratch script under `scratch/hydrogen_queue_reports/J279_work/` that reads the same rows and prints the numbers).
+- Never overwrite an existing result file (`result*.json`, `confirmation*.json`, `discovery*.json`): write new files under `scratch/hydrogen_queue_reports/J279_work/`.
+
+## A. `scripts/edge_plan/breadth_scan.py` `composite_cell()`: residualization outside the folds
+Around line 327, `r = _resid(y, Cp)` regresses y on the controls over ALL rows before the cross-validated ridge / boosted models. Fix: residualize inside each fold (fit on the training rows, apply to the test rows). Then recompute the composite cells on the SAME discovery rows as the stored result (find the stored discovery output this function fed; say which file) and print old vs new for every composite cell (the out-of-fold gain / IC and its p). State plainly whether any cell that was "not shown" becomes significant or the reverse.
+
+## B. `scripts/edge_plan/breadth_close_auction.py` `confirm()`: no warm-up before the confirmation window
+Around line 146, `scale_own(panel(*win), win[0])` starts scaling at the window's first day, so the first ~10 sessions are NaN and the next ~10 under-warmed. Fix: load a 90-calendar-day pre-window buffer for the scaling only and keep the scored rows to `win` (the buffer rows are from the search half, already read). Then, in a scratch script and WITHOUT logging a look or touching the stored confirmation file, recompute the frozen cells' statistics on the 2021-01-01..2025-05-16 window (a spent look; same rows plus the ~10 recovered sessions) and print old vs new: n sessions, mean, t, pass flag per cell. State plainly whether any pass / fail flips.
+
+## C. Read-only: the Q6 baseline gap
+`scratch/breadth/q6/power.json` reports about +0.0327 hour-cell IC for the saved no_htf predictions; `scratch/breadth/q6/result.json` reports about +0.0160 for the capped-refit BASE arm on the same ~39,285 events. Read the scripts that wrote both (find them by grepping for the file names) and explain the difference: different model caps / folds / seeds / rows? Is the pipeline deterministic (same seed -> same number)? Do not refit anything heavy; reading code and the stored files should answer it. If it cannot be answered without a refit, say so.
+
+## D. Read-only: the 2026-09-03 Sierra TICK calculation change and the two paper logs
+Row 408 of `docs/IMPROVEMENT_REGISTER_20261104.md` notes a TICK calculation change on 2026-09-03. Read `scripts/edge_plan/breadth_open_lean_forward.py` and `scripts/edge_plan/close_auction_forward.py` (and what they import) and answer from the CODE only (do not run their `log` stage, do not print any logged outcome or P&L): which TICK-derived readings does each use; is each compared against a rolling reference (window length?) or against a fixed threshold / history from before 2026-09-03; by what date is every reference window fully post-change. Also read `scratch/breadth/check_all.txt` and report what it shows for a level shift on 2019-04-01 in each of the six feeds (medians before / after), and whether `scripts/edge_plan/breadth_features.py` handles it (e.g. `post_change_warmup`, `thr_ready`).
+
+## Report (`scratch/hydrogen_queue_reports/J279.md`)
+A: the diff, the old vs new table, one-line conclusion. B: same. C: the explanation. D: per log, the readings, reference type and the fully-post-change date; the 2019-04-01 medians. Plain numbers. List anything you could not determine.
