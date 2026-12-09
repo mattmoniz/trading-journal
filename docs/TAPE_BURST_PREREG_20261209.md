@@ -196,3 +196,28 @@ hold. Description only, not tests: break bursts +0.0085 at 20 bars on this half 
 2016-2020, under the 0.012 hurdle and about -$0.30 a trade after cost; bursts away from any level reversed by 0.003 (t 3.5), far
 under cost. The burst family is closed on 2016-10..2025-05-16: five looks at the search half, one at the second half, nothing
 passed. Parked (co-025).
+
+## Addendum, row 420 (2026-12-09 10:56, written BEFORE this look): the burst by time of day and by how busy the day is
+The user, after rows 418 / 419: "considering bursts at different times of the day and seeing if they hold for the day, or how they
+are reflected throughout the day, and also what is relative volume on certain days where maybe the burst helps dictate the move ...
+then maybe we just trade this on or use this on higher relative volume days or vice versa." Two new conditions on the same bursts.
+Built and run by Hydrogen (J275) to this spec; Claude audits.
+- Window: ONE pass over 2016-10-03..2025-05-16, cash hours. Both halves of this archive have already been read for this family
+  (five looks at 2016-2020, one at 2021-2025), so there is no unspent history: a pass here = a paper log going forward (WATCH bar),
+  nothing more, and the ledger counts the look.
+- Bursts exactly as row 415 (`tape_burst.signals`: fast AND lopsided, `ok`), one per 30 minutes, entry = the open of the next bar.
+  Outcomes signed with the burst, in ADR20: y20 = the close of bar 20; yclose = the 15:59 close.
+- **Time of day** (4 tests, two-sided): the mean of yclose for bursts in 10:00-11:00, 11:00-12:30, 12:30-14:00, 14:00-15:00.
+  Does a burst in that window hold to the close, or get undone? (09:35-10:00 is shown as description only: the reference bars
+  there are pre-market ones, so almost everything looks fast.)
+- **Relative volume** (2 tests, two-sided): RVOL at the burst = cash-session volume so far today (bars closed since 09:30 by the
+  burst's time) over the median of the same count at the same clock time in the prior 20 sessions (at least 10). HIGH / LOW = above
+  the two-thirds / below the one-third point of RVOL over all bursts in the previous 120 sessions (strictly earlier dates, at least
+  40 sessions; hr-003). Tests: mean(HIGH) minus mean(LOW) for y20, and for yclose.
+- Six tests, Holm 0.05. Sessions as the unit (`tape_burst.mean_test` for the bucket means; for the differences a Welch t on
+  per-session means). A test PASSES only if Holm p < 0.05, both halves (before / from 2021-01-01) have the same sign as the whole,
+  and the size is at least 0.03 ADR20 for yclose or 0.012 for y20 (the winning bucket's own mean for the RVOL tests).
+- Description: y20 by time bucket; the mid RVOL third; time x RVOL means; up against down bursts; the mean ABSOLUTE yclose by
+  RVOL third (a busy day moves more either way; that is size, not direction, and is not a result).
+- Odds stated first: any pass about 10-15%. Six shapes of this burst were flat; a condition can still split a flat average, which
+  is the reason to look once.
