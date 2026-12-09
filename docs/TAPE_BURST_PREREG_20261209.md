@@ -111,3 +111,28 @@ and the result above scored it on a 30-minute clock. Same bursts, same contexts,
   for row 416 (same code path as row 415, whose second method agreed); stated as a limit.
 - Not tested: catching the burst while it forms (that is a seconds-level entry, outside what the user can trade), and where the
   burst happens (at a level).
+
+## Addendum, row 417 (2026-12-09 10:42, written BEFORE this look): the user's four trades around the burst
+The user, after row 416: "I have a few ideas, a hold to close, a hold till 12 PM, and also maybe a buy-limit and a sell limit on
+either side of that burst. I don't know how far out it should be, and lastly also burst and then waiting for a move and a retest and
+then getting in on the retest." Tested as described; same bursts, same search half (2016-10..2020-12, cash hours), nothing tuned.
+R = the high-to-low height of the 3 burst bars (the distances scale with the burst itself, hr-003).
+- **Hold to the close**: in the burst's direction from the next bar's open to the 15:59 close; bursts up to 14:00.
+- **Hold to 12:00**: the same to the 12:00 price; bursts up to 11:30.
+- **Limits either side**: a buy limit at the burst's close minus k x R and a sell limit at plus k x R, k = 0.5, 1, 2. The first one
+  price trades THROUGH within 40 bars fills, the other is cancelled (both in one bar = skipped); exit 20 bars after the fill. The
+  mirror trade (stop orders = a breakout bracket at the same prices) is exactly minus this before costs, so one number answers both.
+- **Retest**: price first runs on by R beyond the burst's close within 40 bars, then trades back through the burst's close within 80
+  bars of the burst; limit entry there, with the burst; target +R, stop -R (about where the burst began); a bar that touches both
+  counts as the stop; a gap through the stop fills at the open; out after 60 bars or at 15:59.
+- Six tests, Holm 0.05. The two holds and the three limit distances are two-sided (the user did not say which way; the side that
+  passes is the one frozen); the retest is one-sided. Sessions as the unit; both parts (before / from 2019) the same sign; hurdle:
+  holds 0.03 ADR20, limits and retest 0.012 ADR20 (about $8 before the $4 cost at the May 2025 range).
+- Fake tape (a true random walk inside every bar, 40 runs): false positives at a stated 5% were 4, 2, 3, 3, 2 and 0 of 40. The
+  retest rule reads slightly negative on a random walk (about -0.008 ADR20 there) because ties go to the stop: a small negative
+  retest result is "nothing", not "it loses". A first fake tape with made-up wicks gave 11-20 false alarms of 40 on the limit and
+  retest tests; that was the fake wicks (they mean-revert by construction), not the trade logic; the real bars' highs and lows are
+  the traded path.
+- This is the THIRD look at the search half for this family (the ledger counts it). A pass = a LEAD, then the one look at
+  2021-2025. Odds stated first: at least one of the six passes about 15-20%; passes and then holds on 2021-2025 about 7%.
+  Power: holds can see about 0.03 ADR20; limits and retest about 0.006-0.01.

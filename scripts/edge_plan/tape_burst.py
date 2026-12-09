@@ -256,6 +256,83 @@ def run_bars():
     json.dump(res, open(os.path.join(OUTD, 'result_bars_disc.json'), 'w'), indent=1, default=str); print(json.dumps({k: v for k, v in res.items() if not k.startswith('path')}, indent=1, default=str))
 
 
+
+# ---------------------------------------------------------------- row 417: the user's four trades around the burst
+CLOSE_S, NOON_S, LAST_FOR_CLOSE, LAST_FOR_NOON, KS, FILL_BARS, HOLD_BARS, EXT_BARS, RET_BARS, TRADE_BARS = 79140, 64800, 72000, 63000, (0.5, 1.0, 2.0), 40, 20, 40, 80, 60
+
+
+def idea_events(S, window, lo=RTH_A, hi=RTH_B):
+    """One row per burst (one per GAP_S). R = the high-low height of the 3 burst bars; d = the burst's direction; all moves / ADR20.
+    y_close / y_noon  d x (15:59 close | 12:00 price - the next bar's open); bursts up to 14:00 / 11:30.
+    fade_<k>          a buy limit at burst close - kR and a sell limit at + kR, the first one traded THROUGH within FILL_BARS fills (the
+                      other is cancelled; both in one bar = skipped), exit HOLD_BARS bars later. The mirror (stop orders = a breakout
+                      bracket) is minus this before costs.
+    retest            price first extends d x R beyond the burst's close within EXT_BARS, then trades back THROUGH the burst's close
+                      within RET_BARS of the burst: limit entry there with the burst; target + R, stop - R (about the burst's origin),
+                      a bar touching both = the stop, a gap through the stop fills at the open, time exit after TRADE_BARS or 15:59."""
+    rows = []
+    for dt, g in S[(S.date >= window[0]) & (S.date <= window[1])].groupby('date', sort=True):
+        sec, o, h, l, c = (g[k].to_numpy() for k in ('sec', 'o', 'h', 'l', 'c')); n = len(g); A = g.adr.iloc[0]; dd, ctx = g.d.to_numpy(), g.ctx.to_numpy()
+        flag = (g.fast & g.lop).to_numpy() & g.ok.to_numpy() & (sec >= lo) & (sec <= hi); nxt = -1e18; jc = int(np.searchsorted(sec, CLOSE_S, side='right')) - 1; jn = int(np.searchsorted(sec, NOON_S, side='right')) - 1
+        for i in np.flatnonzero(flag):
+            if sec[i] < nxt or i + 1 >= jc or i < 2:
+                continue
+            R = h[i - 2:i + 1].max() - l[i - 2:i + 1].min(); d = dd[i]
+            if R <= 0:
+                continue
+            nxt = sec[i] + GAP_S; e = o[i + 1]; r = dict(date=dt, sec=sec[i], d=d, ctx=ctx[i], adr=A, R=R / A)
+            r['y_close'] = d * (c[jc] - e) / A if sec[i] <= LAST_FOR_CLOSE else np.nan; r['y_noon'] = d * (c[jn] - e) / A if (sec[i] <= LAST_FOR_NOON and jn > i + 1) else np.nan
+            for k in KS:
+                up, dn = c[i] + k * R, c[i] - k * R; val = np.nan
+                for j in range(i + 1, min(i + 1 + FILL_BARS, jc - HOLD_BARS)):
+                    hu, hd = h[j] > up, l[j] < dn
+                    if hu and hd:
+                        break
+                    if hu:
+                        val = (max(up, o[j]) - c[j + HOLD_BARS]) / A; break
+                    if hd:
+                        val = (c[j + HOLD_BARS] - min(dn, o[j])) / A; break
+                r[f'fade_{k}'] = val
+            ext, lvl, val = c[i] + d * R, c[i], np.nan; j = next((j for j in range(i + 1, min(i + 1 + EXT_BARS, jc)) if (h[j] >= ext if d > 0 else l[j] <= ext)), None)
+            if j is not None:
+                m = next((m for m in range(j + 1, min(i + 1 + RET_BARS, jc)) if (l[m] < lvl if d > 0 else h[m] > lvl)), None)
+                if m is not None:
+                    en = min(lvl, o[m]) if d > 0 else max(lvl, o[m]); tg, st = en + d * R, en - d * R; ex = None
+                    if (l[m] <= st) if d > 0 else (h[m] >= st):
+                        ex = st
+                    else:
+                        for q in range(m + 1, min(m + 1 + TRADE_BARS, jc + 1)):
+                            if (l[q] <= st) if d > 0 else (h[q] >= st):
+                                ex = (min(st, o[q]) if d > 0 else max(st, o[q])); break
+                            if (h[q] >= tg) if d > 0 else (l[q] <= tg):
+                                ex = tg; break
+                        if ex is None:
+                            ex = c[min(m + TRADE_BARS, jc)]
+                    val = d * (ex - en) / A
+            r['retest'] = val; rows.append(r)
+    return pd.DataFrame(rows)
+
+
+def idea_tests(E, split):
+    out = {}
+    for name, col, two in [('hold_to_close', 'y_close', True), ('hold_to_noon', 'y_noon', True)] + [(f'limits_{k}_burst_heights_fade', f'fade_{k}', True) for k in KS] + [('retest_entry', 'retest', False)]:
+        D = E.dropna(subset=[col]); r = mean_test(D, col, 1.0); r['parts'] = [{a: b for a, b in mean_test(D[D.date < split], col, 1.0).items() if a in ('n', 'mean_adr', 't')}, {a: b for a, b in mean_test(D[D.date >= split], col, 1.0).items() if a in ('n', 'mean_adr', 't')}]
+        r['p_used'] = float(2 * min(r['p'], 1 - r['p'])) if two else r['p']; r['two_sided'] = two; r['share_of_bursts'] = round(len(D) / max(len(E), 1), 3); out[name] = r
+    for k, hp in zip(out, V.holm([out[k]['p_used'] for k in out])):
+        out[k]['holm_p'] = float(hp)
+    return out
+
+
+def run_ideas():
+    B = pd.read_parquet(BARS); S = signals(B[(B.date >= DISC[0]) & (B.date <= DISC[1])], adr20())
+    look = log_look(6, 'row 417 the user four trades around the burst: hold to close, hold to noon, limits either side at 0.5 / 1 / 2 burst heights, retest entry; search half, RTH; by context / direction and Globex as description', f'{DISC[0]}..{DISC[1]}')
+    E = idea_events(S, DISC); E.to_parquet(os.path.join(OUTD, 'idea_events_disc.parquet'), index=False); cols = ['y_close', 'y_noon'] + [f'fade_{k}' for k in KS] + ['retest']
+    res = dict(look=look, events=len(E), sessions=int(E.date.nunique()), median_burst_height_adr=float(E.R.median()), tests=idea_tests(E, SPLIT['disc']),
+               by_context=E.groupby('ctx')[cols].mean().round(4).to_dict('index'), by_direction=E.groupby('d')[cols].mean().round(4).to_dict('index'), retest_win=float((E.retest.dropna() > 0).mean()))
+    G = idea_events(S, DISC, GLX_A, GLX_B); res['globex'] = dict(events=len(G), means={k: (int(G[k].notna().sum()), round(float(G[k].mean()), 4), mean_test(G.dropna(subset=[k]), k, 1.0)['t']) for k in cols[2:]})
+    json.dump(res, open(os.path.join(OUTD, 'result_ideas_disc.json'), 'w'), indent=1, default=str); print(json.dumps(res, indent=1, default=str))
+
+
 if __name__ == '__main__':
     stage = sys.argv[1] if len(sys.argv) > 1 else ''
     if stage == 'bars':
@@ -271,6 +348,10 @@ if __name__ == '__main__':
         if os.path.exists(os.path.join(OUTD, 'result_bars_disc.json')):
             sys.exit('the bar-scale search-half result exists; this look is spent')
         run_bars()
+    elif stage == 'runideas':
+        if os.path.exists(os.path.join(OUTD, 'result_ideas_disc.json')):
+            sys.exit('the four-trades search-half result exists; this look is spent')
+        run_ideas()
     elif stage == 'confirm':
         if '--go' not in sys.argv:
             sys.exit('the 2021-2025 half is ONE look and needs the frozen rule from the search half; pass --go only then')
