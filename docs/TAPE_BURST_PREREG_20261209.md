@@ -65,5 +65,19 @@ below only make it countable.
   credited.
 - Rows 412-414's readings are not re-tested here; TRIN enters only as a 15-minute change at a new kind of event.
 
-## Result
-(not yet run)
+## Result (2026-12-09 about 10:35, search half 2016-10-03..2020-12-31, cash hours; look 1140)
+3,720 bursts on 1,006 sessions: 1,640 initiation, 1,219 capitulation, 861 mixed. Signed 30-minute move in ADR20:
+- **T1 initiation continues: NOT SHOWN.** Mean -0.004 (it leaned the wrong way), t -1.23, 46% went the burst's way; parts -0.016 / +0.004; placebo p 0.79.
+- **T2 capitulation reverses: NOT SHOWN.** Session t -0.06; pooled, capitulation bursts leaned to carry ON by 0.010 (not a reversal), 49% reversed; placebo p 0.95.
+- **T3 buying after the burst: NOT SHOWN.** Slope t -0.49 after the control; the third with the most agreeing flow made +0.001, the least +0.004.
+- **T4 TRIN confirms: NOT SHOWN.** Slope t +0.85 (Holm p 0.79); top third +0.013 against -0.009, under the 0.02 hurdle, and the sign flips between the parts (+1.53 / -0.79).
+- Description: lopsided-but-not-fast windows: 0.000 and -0.003 (speed adds nothing visible); entry 15 seconds late: the same. Globex
+  (1,247 bursts): initiation +0.005 (t +1.08), capitulation carried on by 0.024 (t -1.28 as a reversal), nothing passes. Without the
+  price control, after a DOWN burst the side of the next 20 bars' flow went with the next 30 minutes (+0.019 against -0.014), and
+  after an UP burst it did not; the control (price already moved that way) takes it away, so it is momentum already in the price.
+- Second method (per-bar loop, 1-minute-bar outcomes, plain t; look 1143; looks 1141 and 1142 were crashed runs that read no
+  outcome): 3,683 events; T1 mean -0.008, t -1.79; T2 session t +0.47. Agrees.
+- Verdict for 2016-10..2020-12 as written: NOT SHOWN on all four. The 2021-2025 half was NOT opened. Nothing frozen.
+- What this does and does not say: a fast, one-sided burst on the 500-volume tape is real and visible, but for the 30 minutes after
+  it price did not lean either way, whichever way the prior move pointed. It was not tested with a longer hold (the grind is slow),
+  or with the burst at a level the day already marked.
