@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-462 documents · 1097 looks since 2026-10-25 · 2001 claims since 2026-10-25
+462 documents · 1100 looks since 2026-10-25 · 2001 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2455,7 +2455,7 @@ Turning-point anatomy: the stock-market statistics against NQ's own bid / ask vo
 
 ## LEVEL_ABSORB_500V_PREREG_20261209
 Row 427: Neon's level-absorption reversal (`L-ABSORB-500V` v2.0), frozen before any look
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (3): #1159 level_absorb_500v_20261209 (EXPLORE, 1 tests, 2026-12-09); #1160 level_absorb_500v_20261209 (EXPLORE, 1 tests, 2026-12-09); #1161 level_absorb_500v_20261209 (EXPLORE, 0 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## ONE_TRADE_A_DAY_PREREG_20261209
