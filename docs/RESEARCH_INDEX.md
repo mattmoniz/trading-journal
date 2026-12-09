@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-449 documents · 1046 looks since 2026-10-25 · 1976 claims since 2026-10-25
+450 documents · 1046 looks since 2026-10-25 · 1978 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2405,6 +2405,11 @@ Vol-control close rule on Sim1 (register row 400; the user 2026-12-08: "Yes, go 
 
 ## BREADTH_Q6_MODEL_ABLATION_PREREG_20261209
 Breadth question 6: does Nasdaq breadth make the market-state model better? (DRAFT prereg, 2026-12-09 07:04 ET)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## BREADTH_XRAY_DECISION_POINTS_PREREG_20261209
+Breadth 'X-ray' at decision points: does breadth tell a real break from a hollow one, and when the fuel is gone? (DRAFT prereg, 2026-12-09 0
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
