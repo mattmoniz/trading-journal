@@ -21,8 +21,11 @@ EVT_PATH = os.path.join(T.OUTD, 'standout_events.parquet')
 
 HALF_SPLIT = '2021-01-01'
 REF_SESS = 5
-Q_SPEED = 0.99
-Q_TILT = 0.95
+Q_SPEED = 0.95
+Q_TILT = 0.90
+
+SCHED_SECS = (52200.0, 57600.0, 72000.0)  # 08:30, 10:00, 14:00 ET in sec since 18:00 ET
+SCHED_WIN_S = 120.0
 
 # Clock in seconds since 18:00 ET
 GLX_SEG_HI_S = 55800.0   # overnight segment: sec < 55800
@@ -122,14 +125,14 @@ def collect_events(S, compute_outcomes=False, compute_paths=False):
         c_tlt_pools = [r['cash_tlt'] for r in prior_refs]
         if all(len(p) > 0 for p in c_spd_pools) and all(len(p) > 0 for p in c_tlt_pools):
             eligible_sessions['cash'] += 1
-            ref_speed99 = float(np.quantile(np.concatenate(c_spd_pools), Q_SPEED))
-            ref_tilt95 = float(np.quantile(np.concatenate(c_tlt_pools), Q_TILT))
+            ref_speed95 = float(np.quantile(np.concatenate(c_spd_pools), Q_SPEED))
+            ref_tilt90 = float(np.quantile(np.concatenate(c_tlt_pools), Q_TILT))
 
             jc = int(np.searchsorted(sec, CASH_CLOSE_S, side='right')) - 1
             flag_cash = (
                 ok
-                & (spd >= ref_speed99)
-                & (np.abs(shr) >= ref_tilt95)
+                & (spd >= ref_speed95)
+                & (np.abs(shr) >= ref_tilt90)
                 & (dd != 0)
                 & (sec >= CASH_TEST_LO_S)
                 & (sec <= CASH_TEST_HI_S)
@@ -144,6 +147,7 @@ def collect_events(S, compute_outcomes=False, compute_paths=False):
                     date=d,
                     bar_idx=int(i),
                     sec=float(sec[i]),
+                    scheduled=bool(any(abs(sec[i] - s0) <= SCHED_WIN_S for s0 in SCHED_SECS)),
                     d=float(dd[i]),
                     ctx=str(ctx[i]),
                     adr=A,
@@ -151,8 +155,8 @@ def collect_events(S, compute_outcomes=False, compute_paths=False):
                     share=float(shr[i]),
                     exp_speed=float(np.exp(spd[i])),
                     heavy_share=float(0.5 + abs(shr[i])),
-                    ref_speed99=ref_speed99,
-                    ref_tilt95=ref_tilt95,
+                    ref_speed95=ref_speed95,
+                    ref_tilt90=ref_tilt90,
                 )
                 if compute_outcomes:
                     entry = float(o[i + 1])
@@ -167,14 +171,14 @@ def collect_events(S, compute_outcomes=False, compute_paths=False):
         g_tlt_pools = [r['glx_tlt'] for r in prior_refs]
         if all(len(p) > 0 for p in g_spd_pools) and all(len(p) > 0 for p in g_tlt_pools):
             eligible_sessions['overnight'] += 1
-            ref_speed99_g = float(np.quantile(np.concatenate(g_spd_pools), Q_SPEED))
-            ref_tilt95_g = float(np.quantile(np.concatenate(g_tlt_pools), Q_TILT))
+            ref_speed95_g = float(np.quantile(np.concatenate(g_spd_pools), Q_SPEED))
+            ref_tilt90_g = float(np.quantile(np.concatenate(g_tlt_pools), Q_TILT))
 
             j9 = int(np.searchsorted(sec, GLX_SEG_HI_S, side='left')) - 1
             flag_glx = (
                 ok
-                & (spd >= ref_speed99_g)
-                & (np.abs(shr) >= ref_tilt95_g)
+                & (spd >= ref_speed95_g)
+                & (np.abs(shr) >= ref_tilt90_g)
                 & (dd != 0)
                 & (sec >= GLX_TEST_LO_S)
                 & (sec <= GLX_TEST_HI_S)
@@ -189,6 +193,7 @@ def collect_events(S, compute_outcomes=False, compute_paths=False):
                     date=d,
                     bar_idx=int(i),
                     sec=float(sec[i]),
+                    scheduled=bool(any(abs(sec[i] - s0) <= SCHED_WIN_S for s0 in SCHED_SECS)),
                     d=float(dd[i]),
                     ctx=str(ctx[i]),
                     adr=A,
@@ -196,8 +201,8 @@ def collect_events(S, compute_outcomes=False, compute_paths=False):
                     share=float(shr[i]),
                     exp_speed=float(np.exp(spd[i])),
                     heavy_share=float(0.5 + abs(shr[i])),
-                    ref_speed99=ref_speed99_g,
-                    ref_tilt95=ref_tilt95_g,
+                    ref_speed95=ref_speed95_g,
+                    ref_tilt90=ref_tilt90_g,
                 )
                 if compute_outcomes:
                     entry = float(o[i + 1])
@@ -359,14 +364,14 @@ def stage_handcheck():
             bar_up_vol=[round(float(g.up.iloc[j]), 1) for j in (i - 2, i - 1, i)],
             bar_dn_vol=[round(float(g.dn.iloc[j]), 1) for j in (i - 2, i - 1, i)],
             heavy_side_share=round(float(row.heavy_share), 4),
-            ref_speed99=round(float(row.ref_speed99), 4),
-            ref_tilt95=round(float(row.ref_tilt95), 4),
+            ref_speed95=round(float(row.ref_speed95), 4),
+            ref_tilt90=round(float(row.ref_tilt90), 4),
         ))
     print(json.dumps(records, indent=1))
     return records
 
 
-def _seg_outcome_desc(df):
+def _seg_outcome_desc(df, outcome_cols):
     by_ctx = (
         df.groupby('ctx')['y20']
         .agg(n='count', mean_adr='mean')
@@ -381,7 +386,14 @@ def _seg_outcome_desc(df):
         .reset_index()
         .to_dict('records')
     )
-    return dict(by_ctx=by_ctx, by_d=by_d)
+    by_scheduled = {}
+    for flag, label in ((True, 'scheduled'), (False, 'not_scheduled')):
+        sub = df[df['scheduled'] == flag]
+        entry = {'n': int(len(sub))}
+        for col in outcome_cols:
+            entry[f'{col}_mean'] = round(float(sub[col].mean()), 5) if len(sub) else None
+        by_scheduled[label] = entry
+    return dict(by_ctx=by_ctx, by_d=by_d, by_scheduled=by_scheduled)
 
 
 def stage_run():
@@ -397,10 +409,10 @@ def stage_run():
     tests = run_four_tests(E_cash, E_glx, include_halves=True)
 
     cash_desc = _seg_blind_summary(E_cash, meta['eligible_sessions']['cash'])
-    cash_desc.update(_seg_outcome_desc(E_cash))
+    cash_desc.update(_seg_outcome_desc(E_cash, ('y20', 'yclose')))
 
     glx_desc = _seg_blind_summary(E_glx, meta['eligible_sessions']['overnight'])
-    glx_desc.update(_seg_outcome_desc(E_glx))
+    glx_desc.update(_seg_outcome_desc(E_glx, ('y20', 'y0930')))
 
     if len(P_cash) > 0:
         path_cash = dict(

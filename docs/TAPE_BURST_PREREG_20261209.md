@@ -284,3 +284,22 @@ the 09:30 open and the 16:00 close, holding two or three bars, with one tick sid
 10%** (the 0.95 and 0.90 quantiles): clearly visible (about 7 times faster) and, with the overnight ones, about one to two a day.
 Everything else in the row 422 addendum stands (four tests, Holm 0.05, one pass, both halves, hurdles, the 0.2-3 guard). Added as
 description: standouts within 2 minutes of 08:30, 10:00 or 14:00 ET (scheduled releases) against all the others.
+
+### Row 422 result (2026-12-09 about 11:18, look 1150 Hydrogen J278; audit look 1151 Claude: own rebuild gives the same 1,727 events, mean and t)
+Standout = speed top 5% and tick tilt top 10% of the previous 5 sessions: cash hours 1,727 bursts on 1,008 of 2,149 sessions (0.8 a
+session, 53% of sessions none; a median 7.3 times faster, 66% one-sided); overnight 1,104 (0.6 a session; 6.6x, 62%).
+- Cash, next 20 bars: -0.002 ADR20 (t -0.97). NOT SHOWN. The average path after the burst is flat for 40 bars again.
+- **Cash, held to the close: +0.0265 ADR20, session t +2.58, two-sided p 0.0098, Holm 0.039, both halves positive (+0.024 /
+  +0.0275), 51% right. It FAILS the size hurdle fixed beforehand (0.03), so by the rule it is NOT a pass: a LEAN.**
+- Overnight: 20 bars +0.001, to 09:30 +0.001 (halves disagree). NOT SHOWN.
+- Audit of the lean: (a) the control with the same tick tilt but NOT fast: -0.001 (11,371 events); paired on the same sessions the
+  standout beats it by 0.037 (t +2.42): here the speed does matter. (b) It is a fat-tail payoff: the session median is -0.004, 49%
+  of sessions are positive, the top 5 days are 44% of the total and without the top 10 days the mean is +0.008; winsorised at 1%
+  the session t is still +2.59. (c) It sits in bursts that go WITH the move already under way (+0.034, 1,379) and not in those
+  against it (-0.005, 346). (d) By year: 2018 +0.051, 2019 +0.006, 2020 +0.011, 2021 -0.008, 2022 +0.065, 2023 +0.005, 2024
+  +0.019, 2025 +0.050. (e) By time: 10:00-11:00 +0.028, 11:00-12:30 +0.037, 12:30-14:00 +0.037, 14:00-15:30 +0.007. (f) Bursts
+  at scheduled release times (119): -0.016; the others +0.030.
+- Multiple looks: this family has had about 40 tests today; one p of 0.01 among them is roughly what chance alone gives. The Holm
+  figure covers only this look's four tests.
+- Verdict: NOT SHOWN x3; cash hold-to-close = a LEAN (WATCH bar at most), not an edge. No unspent history is left to confirm it; the
+  held-back months (after 2025-05-16) would need the user's go and have about a 25% chance of seeing an effect this size.
