@@ -40,3 +40,11 @@ NQ's row 409 confirmation and N1 are not independent: a pass on ES is the same e
 - N3 PASS: the jolt flag becomes the take / skip filter of the paper log (logged both ways first); needs the live TICK-NYSE feed (recording).
 - LEAN (p <= 0.05 uncorrected, misses a gate): WATCH bar, logged only. FAIL: NOT SHOWN with numbers.
 Globex: does not apply (a cash-session event; hr-002 recorded).
+
+## Discovery result and FREEZE (look 1124, 2016-10-03..2020-12-31; candidates.json sha256 `8f42466fd5e627e59e9354851f8cda91622d5e38a1308a9f84c2f3baee9b35b3`)
+- N1 (ES): t +3.23 (parts +3.00 / +1.91). FROZEN (Holm over 1). Dollars on one MES at 7 dollars cost: -2.39 a trade on 384 trades, winners
+  34%: at 2016-2020 ranges ES's nine minutes do not cover an MES round trip.
+- N2 (Russell): t +1.55 (parts +0.56 / +1.55). NOT frozen: NOT SHOWN on the discovery half; 2021-2025 is not read for it.
+- N3 (the jolt as a noise filter): interaction t -0.40 (parts -1.56 / +0.65); jolted days +1.86 a trade (188), quiet days +3.46 (201).
+  NOT frozen: the size of the stock-market jolt does not say when NQ's own 15:50 move is information.
+`confirm --dry` reproduced N1's t exactly.
