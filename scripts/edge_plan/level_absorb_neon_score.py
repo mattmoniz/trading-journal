@@ -5,9 +5,9 @@ import numpy as np, pandas as pd
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import level_absorb as LA
 calls = {c['id']: c for c in json.load(open(sys.argv[1]))}; key = json.load(open(sys.argv[2]))
-ROUND2 = len(sys.argv) > 3 and sys.argv[3] == 'round2'
-LA.log_look('EXPLORE', 0, "Row 427 addendum 2: Neon Medium applying its own spec to 40 fresh level touches, scored on ticks + coin-flip placebo + the rule's same-day trades (descriptive)" if ROUND2 else
-            "Row 427 addendum: Neon Medium's 30 blind calls scored on ticks beside the rule's own trades (descriptive)", '2017-03..2020-12 NQ: 40 level-touch moments (build window)' if ROUND2 else '2017-08..2020-10 NQ: 30 rule signal moments (build window)')
+RND = sys.argv[3] if len(sys.argv) > 3 else 'round1'; ROUND2 = RND in ('round2', 'round3')
+LA.log_look('EXPLORE', 0, "Row 427 addendum 3: Neon Medium on 100 blind moments with its brief, studies and statistics, scored on ticks + coin-flip placebo (descriptive)" if RND == 'round3' else "Row 427 addendum 2: Neon Medium applying its own spec to 40 fresh level touches, scored on ticks + coin-flip placebo + the rule's same-day trades (descriptive)" if ROUND2 else
+            "Row 427 addendum: Neon Medium's 30 blind calls scored on ticks beside the rule's own trades (descriptive)", '2016-10..2020-12 NQ: 100 pre-filtered level-touch moments (build window)' if RND == 'round3' else '2017-03..2020-12 NQ: 40 level-touch moments (build window)' if ROUND2 else '2017-08..2020-10 NQ: 30 rule signal moments (build window)')
 rng = np.random.default_rng(20261209); PLACEBO = []
 fomc = pd.read_csv(LA.FOMC_CSV); fomc = dict(zip(fomc.event_date, fomc.release_et))
 T = pd.read_parquet('scratch/edge_plan/level_absorb/trades_build.parquet'); T = T[(T.N == 20) & (T.theta == 0.05) & (T.lat == 2.0) & (T.slip == 2) & (~T.qs)]
@@ -39,7 +39,7 @@ for i, k in sorted(key.items()):
     else:
         r.update(neon_status='PASS', neon_net=0.0)
     rows.append(r)
-R = pd.DataFrame(rows); out = 'scratch/edge_plan/level_absorb/neon'; R.to_csv(f'{out}/neon_scored{"_round2" if ROUND2 else ""}.csv', index=False)
+R = pd.DataFrame(rows); out = 'scratch/edge_plan/level_absorb/neon'; R.to_csv(f'{out}/neon_scored{"" if RND == "round1" else "_" + RND}.csv', index=False)
 tk = R[R.call != 'PASS']; agree = (tk.call.map({'LONG': 1, 'SHORT': -1}) == tk.rule_side)
 print(R[['id', 'date', 'call', 'conf', 'rule_side', 'neon_status', 'neon_net', 'rule_status', 'rule_net']].to_string(index=False))
 print(json.dumps(dict(neon_taken=len(tk), neon_total=round(R.neon_net.sum(), 1), neon_per_trade=round(tk.neon_net.mean(), 1) if len(tk) else None, neon_wins=int((tk.neon_net > 0).sum()),
