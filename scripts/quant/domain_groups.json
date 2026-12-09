@@ -114,6 +114,12 @@
    "forced_trader_five_20261208"
   ]
  },
+ "breadth_2016_2025": {
+  "history": "Sierra breadth (TICK-NQ / TICK-NYSE / TRIN-NQ / NISS-NQ) cash-session minutes 2016-10-03..2025-05-16 joined to v3 NQ RTH events (docs/BREADTH_HISTORY_PLAN_20261208.md)",
+  "families": [
+   "breadth_q6_model_ablation_20261209"
+  ]
+ },
  "vix1d_2022_2026": {
   "history": "VIX1D era daily, 2022-05..2026-11 non-sealed",
   "families": [

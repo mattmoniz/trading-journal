@@ -1,0 +1,69 @@
+# Breadth question 6: does Nasdaq breadth make the market-state model better? (DRAFT prereg, 2026-12-09 07:04 ET)
+
+Register row 405. Family `breadth_q6_model_ablation_20261209`. Parent plan `docs/BREADTH_HISTORY_PLAN_20261208.md` (Amendment 1 = Hydrogen J269:
+question 6 first). User go: 2026-12-09 'start building the new market data idea'. Status: DRAFT until Hydrogen High critique + this doc's
+freeze commit; no outcome is read before the freeze except the power check in section 6 (its own look, tests = 0).
+
+## 1. The question in plain words
+The model already sees NQ's own price, volume, order flow, ES, bonds and VIX. Breadth shows what the other ~95 Nasdaq-100 stocks are doing
+(equal weight) while NQ's price is driven by a handful of giants (cap weight). Question: added as ONE group, do the breadth readings make the
+model's forecasts measurably better on days it never trained on? One question, one group, so the many readings cost one test, not thirty.
+
+## 2. Inputs (frozen at the freeze commit)
+- Features: `scratch/breadth/features_minute.parquet` built by `scripts/edge_plan/breadth_features.py` (version 1; manifest
+  `features_manifest.json` lists the 36 columns + NaN shares; lookahead self-test `features_selftest.json` must say ok). Families: TICK-NQ (cumulative
+  TICK, same-clock z, KAMA + slope, efficiency ratio 10/30, rolling-cutoff hysteresis trend state, extreme-print counts, agitation), TICK-NYSE core,
+  TRIN-NQ (log), NISS-NQ (advance-decline change, slope, range position), cap-vs-breadth dispersion (NQ move z minus NISS z / TICK z), NYSE minus
+  Nasdaq TICK. Raw levels that are not comparable across years (`t_cum`, `t_kama`, `y_cum`, `y_cum_slope15`) are DROPPED from the model group (only their z / slope /
+  ratio forms enter); the final list is written into this doc at the freeze.
+- Join: `breadth_features.asof_join()` at each event's decision time (row known at minute start + 1 min; cv-118). Different trade date -> NaN.
+- Events: the v3 NQ events (`scratch/stat_model/events_NQ.parquet`) whose decision time is inside the cash session (09:31 to the XNYS close of that
+  date) and trade date 2016-10-03..2025-05-16. Breadth does not exist overnight, so Globex events are out of this question.
+- Base model: v3 `no_htf` arm (the best documented NQ arm, reports/v3_nq_diagnostics_2026-12-01.md), same labels (`all_w040h120`, STRESS band),
+  same LightGBM settings, same walk-forward folds (Dec 14 .. Dec 13 test years, purge on label end, one-session embargo), same seeds.
+
+## 3. Arms (all fitted in the SAME pass, hr-041)
+- **BASE**: no_htf columns, RTH-event population above.
+- **BASE+B**: BASE + the breadth group.
+- **PLACEBO**: BASE + the breadth group taken from a DIFFERENT session at the same clock minute (sessions permuted within 20-session blocks,
+  seed fixed). Same column count, same distributions, no same-day information. Controls for 'more columns changes the trees' and for slow
+  regime information leaking through the breadth levels.
+
+## 4. Endpoints (Holm over the two, alpha 0.05 one-sided; BH q 0.10 across the breadth family's questions)
+- **E1 direction skill**: ET-hour-cell rank IC of s (v3's Gate A statistic) on test events, BASE+B minus BASE, paired, 5-session block bootstrap
+  (2,000 resamples). PASS needs ALL of: p < Holm level; BASE+B minus PLACEBO also > 0 with p < 0.10; same sign in both calendar halves of the
+  test period (split 2022-12-14); not more than 40% of the IC gain from any single test year.
+- **E2 move size (T5A)**: the T5A size forecast (target = log next-120-min range / ADR20, `scripts/stat_model/t5a_size.py` machinery, hr-022) with
+  vs without the breadth group, on the same RTH events: DM-HAC (lag 20) p on squared-error differences, MSE reduction >= 2% AND IC gain >= 0.01
+  (T5's own criteria), both halves, and beats PLACEBO.
+- Reported, not gated: E1 per hour of day (does breadth help the open or the afternoon?), top breadth features by gain, net R of v3's fire rule
+  with and without breadth (STRESS / REALISTIC), share of the gain on the 12-month windows after 2023.
+
+## 5. What a result means (decided now)
+- PASS on E1 or E2 -> a CANDIDATE input only. Next: one confirmation on the held-back months 2025-05-17 .. 2026-12-08 (needs the user's go; the
+  sealed year inside it needs `spendSealedLook`), then the live breadth feed has to exist (Sierra TICK-NQ / NISS-NQ / TRIN-NQ / TICK-NYSE
+  recorded live) and a forward shadow before any order. A PASS is not an edge and is never called one.
+- FAIL -> NOT SHOWN, reported with the minimum detectable effect from section 6. Question 3 (early breadth -> rest-of-day regime) still runs:
+  it asks a different thing. Two powered nulls on this question (MDE <= the section 6 level) retire it (co-025).
+- PLACEBO beating BASE by as much as BASE+B -> 'more columns' effect, recorded NOT SHOWN.
+
+## 6. Power (computed BEFORE the freeze; its own look, tests = 0)
+From the v3 `no_htf` NQ out-of-sample predictions already saved (spent data, no breadth read): per-session hour-cell IC dispersion on the RTH
+test events -> standard error of a paired IC difference under the measured correlation between arms (assumed 0.8-0.95, both ends reported) ->
+the IC gain detectable with 80% power at the Holm level; same for E2 from T5A's saved squared errors. Stated in plain numbers before the freeze
+(for scale: v3 no_htf's own all-hours IC is +0.023). If the detectable IC gain is above +0.01 the test is under-powered for the gain we could
+realistically expect and the doc says so before it runs.
+
+## 7. What could fool us (and the guard)
+- Lookahead in a breadth reading -> the truncation self-test (`breadth_features.py selftest`) must pass at the freeze commit.
+- Half days: breadth prints near-frozen values after a 13:00 close -> cut at the XNYS close (built in).
+- Sierra calculation changes (April 2019 checked: no level shift; 2026-09-03 is outside the window). Same-clock z and rolling cutoffs absorb slow
+  level drift; raw levels are dropped.
+- Nasdaq-100 membership changes (survivorship): breadth is the live membership at each time, which is what a live reader would see. Not a bias.
+- Spent data: the v3 test years 2019-12..2025-05 were read by earlier v3 looks. The BASE model was tuned there, but the breadth increment has never
+  been read; the PLACEBO arm and the held-back confirmation are the protection.
+- Multiple testing: one group, two endpoints, Holm; every breadth question counts in one family trial count.
+
+## 8. Ledger
+Register row 405 at registration; claim `breadth_q6_model_ablation_20261209` via recordClaim; looks: power check (tests 0), the run (tests 2).
+Runner: `scripts/edge_plan/breadth_q6.py` (stages `power`, `run`), refusing to run `run` unless this doc's freeze hash matches.
