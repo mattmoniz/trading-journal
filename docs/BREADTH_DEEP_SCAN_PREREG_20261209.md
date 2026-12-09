@@ -124,3 +124,40 @@ Frozen composites (4; Holm now over 7 cells + 4 = 11):
 
 Hydrogen High J272 (review-only, cell path, before this stage): OK TO SPEND; no lookahead; statistics exact; its own odds: DIRECTION open cell about 20% (the effect roughly halves after Sierra's April 2019 TICK change), SIZE about 90%, TREND about 3%. For the seven cells the frozen-control test stays primary; the strict-control slope is reported next to it (not gated).
 `confirm --dry` reproduced the discovery t of every cell exactly after the strict-control code was added (look 1112).
+
+## Result: the ONE confirmation look (look 1115, 2026-12-09 about 08:00 ET; 2021-01-01..2025-05-16, 1,098 sessions; Holm over 11 at 0.05)
+
+| # | cell | discovery t | confirm t (strict NQ controls) | one-sided p | window halves (split 2023-03-01) | placebo p | Holm |
+|---|---|---|---|---|---|---|---|
+| 1 | DIR OPEN 30 `t_cum_zc` (-) | -3.89 | -2.05 (-2.04) | 0.020 | +0.06 / -2.39 | 0.020 | fail |
+| 2 | DIR OPEN 30 `d_nq15_minus_tick15` (+) | +3.84 | +1.83 (+1.84) | 0.033 | +0.09 / +2.05 | 0.050 | fail |
+| 3 | DIR OPEN 30 `d_nq_minus_tick` (+) | +3.83 | +2.05 (+2.04) | 0.020 | -0.06 / +2.39 | 0.024 | fail |
+| 4 | DIR OPEN 30 `t_cum_slope15_zc` (-) | -3.79 | -1.83 (-1.84) | 0.033 | -0.09 / -2.05 | 0.026 | fail |
+| 5 | SIZE ALL 5 `t_std_zc` (+) | +11.25 | +11.14 (+2.66) | 0.000 | +7.77 / +8.16 | 0.000 | PASS |
+| 6 | SIZE ALL 15 `t_ext_tot15` (+) | +8.32 | +6.23 (+2.56) | 0.000 | +4.37 / +4.21 | 0.000 | PASS |
+| 7 | TREND PM close `abs:t_ext_net15` (-) | -3.02 | -0.78 | 0.217 | -0.65 / +0.38 | 0.182 | fail |
+| 8 | DIR OPEN 30 composite ridge | CV +2.53 | +1.95 | 0.026 | -0.85 / +2.80 | 0.028 | fail |
+| 9 | SIZE ALL 5 composite gbm | CV +8.16 | +4.02 | 0.000 | +4.50 / +0.71 | 0.000 | PASS |
+| 10 | SIZE ALL 15 composite gbm | CV +8.15 | +4.86 | 0.000 | +4.16 / +2.65 | 0.000 | PASS |
+| 11 | TREND OPEN 60 composite gbm | CV +3.08 | -1.79 | 0.963 | -1.31 / -1.29 | 0.926 | fail |
+
+Reading:
+- SIZE: CONFIRMED on 2021-01..2025-05. Nasdaq TICK agitation predicts how big NQ's next 5-15 minutes are, never which way. Nearly all of
+  it is already in NQ's own last 1-5 minutes: under the strict NQ-own controls the single-reading slopes fall about 4x (0.0278 -> 0.0067;
+  0.0112 -> 0.0045) and the composites add partial R2 0.0007 (5 min) and 0.0010 (15 min) beyond NQ's own state. No trade use shown.
+- DIRECTION: NOT SHOWN. All five direction candidates are one idea (09:50 -> 10:20 ET: NQ ahead of its cumulative TICK continues, TICK
+  ahead of NQ fades). Right sign, one-sided p 0.020-0.033, Holm needed <= 0.007; three of five disagree between the window halves (flat
+  2021-01..2023-02, present 2023-03..2025-05). A lean only.
+- ONE-WAYNESS (TREND): NOT SHOWN (single cell p 0.22; the composite has the wrong sign).
+
+Second method (cv-020; `scripts/edge_plan/breadth_scan_recheck.py`, look 1116, no new test; raw bars + the feature file, group means and
+a day bootstrap instead of the regression): open cell, weak-TICK minus strong-TICK next-30-minute gap +0.065 ADR20 on the discovery half
+(p 0.031) and +0.054 on the confirmation half (p 0.061). Plain 1-SD rule, 1 MNQ, $4 cost: confirmation half +$12.09 a trade on 277 trades
+(the same number as the runner), median +$4.50, winners 51%; the top 5 trades are $3,774 of the $3,350 total (without them -$424); by year
+2021 +13.4, 2022 -17.3, 2023 -2.3, 2024 +27.3, 2025 +97.1 (21 trades). Discovery half: +$1.72 a trade on 264 trades, median -$3.00,
+without its top 5 trades -$726. So the dollars rest on a handful of days. SIZE: rank correlation with the next 5-minute range 0.27 for TICK
+agitation against 0.61 for NQ's own last 5-minute range; 0.10 is left after removing only that.
+
+Claims: `breadth_deep_scan_20261209` NOT_SHOWN (direction, one-wayness); `breadth_deep_scan_size_20261209` CONFIRMED on history (size, no
+trade use). The confirmation half is SPENT for this family. Parked, not retired: the open-window lean can only move on new data (the
+held-back months with the user's go and the power computed first, or a forward log).
