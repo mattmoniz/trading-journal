@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-460 documents · 1092 looks since 2026-10-25 · 1999 claims since 2026-10-25
+461 documents · 1094 looks since 2026-10-25 · 2000 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -1632,7 +1632,7 @@ Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (regi
 
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
-- Looks (24): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04)
+- Looks (26): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #1154 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1155 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
@@ -2451,6 +2451,11 @@ NQ's net buying ahead of the stocks at a fresh extreme: does the run continue? (
 ## INFLECTION_ANATOMY_PREREG_20261209
 Turning-point anatomy: the stock-market statistics against NQ's own bid / ask volume where NQ turns (register row 412; family / claim `infle
 - Looks (3): #1133 inflection_anatomy_20261209 (EXPLORE, 28 tests, 2026-12-09); #1134 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09); #1135 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09)
+- Claims: none recorded against this doc
+
+## ONE_TRADE_A_DAY_PREREG_20261209
+One planned trade a day from the daily lean (register row 426) — FROZEN 2026-12-09 ~14:40 ET, before any look
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## TAPE_BURST_PREREG_20261209
