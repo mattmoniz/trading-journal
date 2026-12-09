@@ -54,10 +54,16 @@ are shown next to the continuations that looked the same on price.
   paths) is description: a lead from it would need its own registration.
 
 ## The money hurdle, stated before the look
-With equal barriers and 4 dollars a round trip (2 commission + 2 ticks each way) one MNQ breaks even at a turn rate of about 52 (fade)
-or 48 percent (follow). A reading is worth a paper log only if a third of the events (its top or bottom third) turns at 55 percent or
-more, or 45 percent or less: about 8 dollars a trade. A statistically clear difference smaller than that is reported as "real but
-too small to trade" and nothing is frozen.
+The hurdle is set in turn rate, because the dollars depend on the period's own range. At the recent range (about 300 points a day,
+so 0.25 x ADR20 is about 75 points = 150 dollars on one MNQ) and 4 dollars a round trip (2 commission + 2 ticks each way), break-even
+is a turn rate of about 51 (fade) or 49 percent (follow), and 55 percent is about 11 dollars a trade. In 2017-2019 the range was about
+80 points, the barrier 40 dollars, and 55 percent only breaks even. A reading is worth a paper log only if a third of the events (its
+top or bottom third) turns at 55 percent or more, or 45 percent or less. A statistically clear difference smaller than that is
+reported as "real but too small to trade" and nothing is frozen. Dollars in the output are at each period's own range.
+
+Null check before the look (fake prices: a random walk per session, the real readings kept, so nothing can matter): turn rate 50.1
+percent on 3,334 resolved events, the three tests t -0.83 / -0.22 / +0.11, the largest of 21 description readings abs t 2.14 (what
+chance gives), the all-readings model WORSE than the NQ-only one out of sample. The machinery does not manufacture a result.
 
 ## What a pass would earn, and what the second half is
 2021-01-01..2025-05-16 has NOT been read for these events, but it has been read by five other breadth studies (rows 405, 406, 407,
