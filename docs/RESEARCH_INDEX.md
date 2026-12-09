@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-455 documents · 1069 looks since 2026-10-25 · 1984 claims since 2026-10-25
+455 documents · 1071 looks since 2026-10-25 · 1984 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2405,7 +2405,7 @@ Vol-control close rule on Sim1 (register row 400; the user 2026-12-08: "Yes, go 
 
 ## BREADTH_CLOSE_AUCTION_PREREG_20261209
 The closing-auction minute: does the 15:50 jolt in the stocks say where NQ / ES finish? (register row 409; family / claim `breadth_close_auc
-- Looks (4): #1119 breadth_close_auction_20261209 (EXPLORE, 72 tests, 2026-12-09); #1120 breadth_close_auction_20261209 (EXPLORE, 0 tests, 2026-12-09); #1121 breadth_close_auction_20261209 (EXPLORE, 1 tests, 2026-12-09); #1122 breadth_close_auction_20261209 (EXPLORE, 12 tests, 2026-12-09)
+- Looks (6): #1119 breadth_close_auction_20261209 (EXPLORE, 72 tests, 2026-12-09); #1120 breadth_close_auction_20261209 (EXPLORE, 0 tests, 2026-12-09); #1121 breadth_close_auction_20261209 (EXPLORE, 1 tests, 2026-12-09); #1122 breadth_close_auction_20261209 (EXPLORE, 12 tests, 2026-12-09); #1131 breadth_close_auction_20261209 (SEALED, 1 tests, 2026-12-09); #1132 breadth_close_auction_20261209 (EXPLORE, 0 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## BREADTH_DEEP_SCAN_PREREG_20261209

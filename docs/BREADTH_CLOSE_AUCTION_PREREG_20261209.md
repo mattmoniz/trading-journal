@@ -128,3 +128,35 @@ Runner `scripts/edge_plan/breadth_close_auction_held.py` (cover | check | spend 
   first 20 sessions, which had no earlier sessions to refer to), and the runner's statistic on them is reproduced to the last digit
   (t 4.054037540969697, n 1,081, 407 trades, +8.7838 a trade). With the builder's own warm-up sessions the same half reads t +4.14,
   408 trades, +8.86 (equal to the second method of look 1122).
+
+## Result of the held-back look (2025-05-17..2026-12-08; looks 1131 sealed year + 1132 months after; run 2026-12-09 about 09:06 ET)
+Before the run: a review-only pass by a Sonnet agent (no held-back data; truncation and same-day perturbation tests on explore rows: no
+lookahead; statistic and verdict logic match the frozen ones; SAFE TO SPEND yes). Its three safety notes were applied (print before the
+result file exists, a 388-session guard before any outcome, the marker written after each ledger row) and `check` re-run as its own command.
+
+**Verdict word (fixed before the look): LEAN. In plain words: NOT SHOWN at the bar; right sign, about break-even after costs.**
+- The frozen slope: t +1.39 on 388 sessions, one-sided p 0.082 (needed 0.05); different-session placebo p 0.109; sealed year t +1.17,
+  months after +0.84. The slope itself is 0.0072 against 0.0131 on 2021-2025: about 55% of it.
+- The rule on one MNQ: 152 trades (0.39 a session), **+0.30 dollars a trade** (history +8.78), median +4.00, winners 51%, total +46,
+  without the five best trades -1,082; bootstrap 90% range -12.2..+11.7. Before cost 2.15 points a trade = 0.79% of the day range
+  (history 2.67%; the day range averaged 347 points here against about 240 on 2021-2025).
+- By quarter (trades, dollars a trade): 2025Q2 11, +18.09; Q3 23, -7.63; Q4 21, -6.24; 2026Q1 26, +0.13; Q2 25, -1.84; Q3 27, +26.20;
+  Q4 19, -26.92. Longs -8.05 (74), shorts +8.23 (78); on 2021-2025 it was longs +12.42, shorts +5.54.
+- Second method (`recheck`: raw bars, its own range / median / MAD): the same 152 trades and +0.30 a trade, bootstrap p 0.49.
+  DESCRIPTION ONLY: points to the close by the size of the 15:50 move: z <= -2: -8.7 (27 days); -2..-1: -4.8 (51); middle -1.2 (236);
+  1..2: -4.8 (51, the wrong way); z >= 2: +4.2 (23). The path after entry no longer builds steadily (+1.6, +0.4, 0.0, -0.2, +3.5, +3.4,
+  +2.5, +1.8, +2.2 points at the closes of 15:51..15:59); entering at 15:52 gives -3.00 a trade. By threshold 0.5 / 1 / 1.5 / 2:
+  -0.73 / +0.30 / +4.94 (93 trades) / +9.22 (50). None of these was a test; no threshold is adopted from them.
+- Against the odds written before the look (78% if as strong, 34% if halved, 5% if gone; blended guess 45%): the result sits where
+  'about halved' would put it.
+
+**What is true now.** The closing-minute continuation was real on 2021-01..2025-05 (history) and is weaker on the newest 19 months:
+half the slope, a third of the move in range units, nothing after costs. By the tree: NO Sim1 seat. The paper log
+(`close_auction_forward.py`) runs on to its 40 / 80 / 160-trade reads (WATCH bar). These months are SPENT for this family; nothing else
+is tested on them.
+
+**Autopsy items from the tree.** (1) Publication time: unchanged. NYSE's fact sheet (copyright 2024) has the MOC / LOC cutoff and the
+significant-imbalance publication at 15:50; Nasdaq's crosses FAQ (copyright 2025) says it begins disseminating closing imbalance
+information at 15:50 (every 10 seconds, every second from 15:55; MOC cutoff 15:55). The user's reading ('15:50 every day is the MOC
+announcement') is right for both exchanges. (2) Longs against shorts: the long side lost here and carried 2021-2025. (3) The path: no
+steady build. (4) Quarter by quarter: two good quarters, one bad, four flat or negative; no clean decay line.
