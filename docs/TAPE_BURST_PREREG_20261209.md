@@ -247,3 +247,30 @@ overnight (hr-039), never by loosening the cash-hours numbers. Hydrogen J276 bui
   (SHARP minus the rest shown beside it).
 - Nine tests, Holm 0.05; sessions as the unit; both halves (before / from 2021) the same sign; size at least 0.03 ADR20 for y0930
   or 0.012 for y20. Odds stated first: any pass about 10%; three earlier overnight readings of this burst were flat.
+
+### Row 421 result (2026-12-09 about 11:06, look 1149; Hydrogen J276 built and ran it; Claude audit: 200 of 200 sampled events re-derived, outcomes and level kind)
+3,471 overnight bursts, 2016-10..2025-05-16. In the burst's direction, ADR20:
+- Level (yesterday's cash high / low), next 20 bars: BREAK -0.010 (t -0.86, 269); BOUNCE -0.007 (t -0.35, 115).
+- Window, to 09:30: 20:00-00:00 +0.088 (46 events, too thin to read); 00:00-03:00 -0.004 (190); 03:00-07:00 -0.002 (1,327);
+  07:00-09:00 -0.001 (1,908).
+- Relative volume, HIGH minus LOW: 20 bars -0.004 (t -0.52); to 09:30 -0.027 (t -1.78, p 0.076, Holm 0.68): quiet overnights
+  slightly better, as in cash hours, not significant.
+- The sharpest half: +0.002 at 20 bars (t +0.51) against -0.001 for the mild half.
+- **NOT SHOWN on all nine** (lowest Holm p 0.68). Hydrogen worked in a worktree (tj-hydrogen-J276); its script and outputs were
+  copied to the main tree and the worktree removed (hr-026).
+
+## Addendum, row 422 (2026-12-09 11:08, written BEFORE this look): STANDOUT bursts only
+The user: "8000 bursts sounds like a lot. I don't see 8000 huge bar completions with obvious confirmation on up or down ticks ... I
+feel like there are only a few per day ... how are you defining bursts?" Outcome-blind check (2019-2020): the row 415 burst is
+typically 2.7 times faster than the usual pace with 61% of the volume on the heavy side: a local quickening, not the standout the
+user sees; tightening the 100-bar cuts barely changes it. So the user's own observation has not yet been tested as they see it.
+- STANDOUT burst at the close of bar i (same 3-bar window, same columns from `tape_burst.signals`): its `speed` (log of the usual
+  3-bar time over this one) is at or above the 99th percentile, AND its tick tilt abs(`share`) is at or above the 95th percentile,
+  of ALL bars of the same segment (cash 09:30-16:00, or overnight 18:00-09:30) in the previous 5 sessions (strictly earlier dates;
+  hr-003). Direction = the heavy side. One per 30 minutes; entry = the open of the next bar.
+- Four tests, two-sided, Holm 0.05, ONE pass 2016-10..2025-05-16: cash hours (10:00-15:30) mean y20 and mean yclose; overnight
+  (20:00-09:00) mean y20 and mean y0930. Both halves (before / from 2021) the same sign; size at least 0.012 (y20) or 0.03 ADR20.
+- Description: how many a day, how many times faster and how one-sided they are (so the user can say whether this matches the
+  chart); initiation against capitulation; the average path 30 bars before to 40 after.
+- A pass = a forward paper log only. Odds stated first: about 10%. If the count is under 0.2 or over 3 a session in cash hours the
+  job stops before any outcome is read and the rule is discussed with the user instead.
