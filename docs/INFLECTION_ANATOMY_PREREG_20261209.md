@@ -100,3 +100,26 @@ Ledger look before any outcome (`log_look.mjs`, family `inflection_anatomy_20261
 `scripts/edge_plan/record_claim_inflection_anatomy_20261209.mjs`; outputs `scratch/breadth/inflection/`. The minute table (`build`)
 reads no outcome and passed a truncation test (rebuilt on data cut mid-session at 2018-06-29 12:00 and 2022-03-16 14:07: every column
 identical before the cut).
+
+## Result (2026-12-09; search half 2016-10-03..2020-12-31 only; look 1133; the second half was NOT read for this row)
+**NOT SHOWN on all three; nothing frozen.**
+- Events: 4,045 real-time candidates on 1,048 sessions (3.9 a session); 1,780 turned, 1,946 continued, 319 still open at the close,
+  no ties. Turn rate 47.8 percent (a slight lean to continuing; every year 46.5 to 48.3). Following every candidate lost 2.49 dollars
+  a trade after costs, fading every one lost 5.51 (that period's range: about 105 points a day).
+- P1, the stocks confirm: t +1.24 (p 0.21). Turn rate 45.5 percent when the stocks did NOT confirm against 49.0 when they did:
+  the textbook divergence leans the wrong way, and not reliably.
+- P2, NQ's own net buying confirms: t +0.03. Turn rate 47.5 against 48.5.
+- P3, the two together: t -0.10.
+- The picture (`scratch/breadth/inflection/turning_points_anatomy.png`): over the 30 minutes into the extreme the average run, TICK,
+  NQ net buying (3.9 percent of volume in both groups) and NQ volume (1.2 standard deviations above usual in both) are the same
+  line for turns and continuations. The advance-decline line rose slightly MORE before turns (+20 stocks against +18).
+- All readings together, out of sample: no better than NQ's own state (gain +0.17 per thousand, p 0.44; the stock readings alone
+  -0.54; the flow readings alone +0.37, p 0.32). The top fifth of the combined model turned 49.2 percent, the bottom fifth 45.9.
+- Barriers of 0.15 / 0.40 x ADR20: turn rate 48.7 / 48.8 percent, the same picture.
+- Of the 21 description readings one stood out (NQ's net buying ahead of the advance-decline line: t -3.09). By this prereg that is a
+  lead needing its own registration: row 413 (`docs/FLOW_AHEAD_OF_STOCKS_PREREG_20261209.md`), where it did not hold.
+
+Autopsy. At a one-minute bar the stocks and NQ's own tape carry the same information as NQ's price: a fresh extreme comes with TICK,
+advance-decline, net buying and volume all at their own extremes whether or not it then turns. What separates a turn from a
+continuation is not in these readings at this resolution. Closed for these readings at the minute level (not re-tested in other
+shapes on 2016-2025).

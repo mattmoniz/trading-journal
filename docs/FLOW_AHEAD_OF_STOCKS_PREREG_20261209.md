@@ -65,3 +65,27 @@ if nothing is there, 1 in 25. My odds: **SHOWN about 13 percent; STATISTIC SHOWN
 Ledger look before the outcome (`log_look.mjs`, family `flow_ahead_of_stocks_20261209`, group `breadth_2016_2025`); the result file
 `scratch/breadth/inflection/lead_confirmation.json` blocks a second run; claim via
 `scripts/edge_plan/record_claim_flow_ahead_of_stocks_20261209.mjs`.
+
+## Result of the one look (2026-12-09; 2021-01-01..2025-05-16; look 1136)
+**NOT SHOWN.** `lead confirm --dry` reproduced the search half first (t -3.0871 both times).
+- Events: 4,171 candidates on 1,089 sessions; 1,832 turned, 1,971 continued, 2 ties, 366 open at the close; turn rate 48.2 percent.
+- The statistic: slope -0.39 points of turn rate per standard deviation (search half -2.60), t -0.43, one-sided p 0.33 (needed
+  0.05). Parts t -1.30 / +0.65 (needed both negative). By year t 0.0, -1.8, +0.2, +0.2, +0.3: one year of five.
+- Money hurdle: the top third turned 46.9 percent (needed 45 or less). Following it made +3.37 dollars a trade on 1,339 trades at that
+  half's range (about 245 points a day), day-level t +1.02; the middle third -0.39, the bottom third -3.04, all events -0.18: the
+  thirds are not reliably different.
+- The stocks' leg: placebo p 0.19 (search half 0.007); with both legs in the regression neither carries a sign (flow t +0.77,
+  stocks t +0.79). Up runs t -1.39, down runs t +0.88. The 60-minute move t -0.24.
+
+Autopsy. The search-half reading was the best of 21 and it behaved like one: about a seventh of its size on new data, one supporting
+year in five, and the two legs that both "carried it" on 2016-2020 carry nothing on 2021-2025. The warning signs written down before
+the look (weaker at other barrier sizes and on the 60-minute move, dollars near nothing) were the right ones. Per the tree: recorded,
+not re-tested in other shapes on 2016-2025. The minute-level turning-point question is closed for the stock statistics and NQ's bid /
+ask volume; the remaining breadth question is the slow one (breadth as a label for the kind of day).
+
+Second, independent method (`scripts/edge_plan/inflection_anatomy_recheck.py`, look 1137: own loader, own events on plain full
+sessions, mean / standard deviation scaling, no controls). Search half: 3,993 events, turn rate 47.9 percent, top third 45.4 against
+bottom third 50.0, session-clustered t -3.78 (main: 4,045, 47.8, 43.9 / 51.0, raw t -3.64). Second half: 4,143 events, turn rate
+48.5, top third 47.2 against bottom third 49.5, t -1.51 (main: 4,171, 48.2, 47.2 / 48.7, raw t -0.74, with NQ's own state -0.43).
+Same events and the same picture: on 2021-2025 the sign is right, the spread is about 2 points of turn rate against 5 to 7 on the
+search half, and the top third is nowhere near the 45 percent hurdle under either method. The registered statistic decides: NOT SHOWN.
