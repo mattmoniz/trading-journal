@@ -303,3 +303,27 @@ session, 53% of sessions none; a median 7.3 times faster, 66% one-sided); overni
   figure covers only this look's four tests.
 - Verdict: NOT SHOWN x3; cash hold-to-close = a LEAN (WATCH bar at most), not an edge. No unspent history is left to confirm it; the
   held-back months (after 2025-05-16) would need the user's go and have about a 25% chance of seeing an effect this size.
+
+## Addendum, row 423 (2026-12-09 12:19, written BEFORE this look): burst, let it settle, then an anchored delta and VWAP give the direction
+The user, after looking at four standout examples on their own chart ("you're in the right area ... it looks like you're catching
+all the capitulation ... it's kind of the end of this move and possibly the beginning of the next"): "wait for the burst, wait for
+things to shake out for five minutes, and then start aggregating a delta ... I'm not even sure if we should wait on time or if
+there's a way to tell that the dust has settled mathematically ... By cumulative, I mean rotational delta or rotational VWAP."
+One shape, fixed now. Hydrogen J280 builds and runs; Claude audits.
+- Burst = the row 422 standout as amended (speed top 5% and tick tilt top 10% of the previous 5 sessions' cash bars), cash hours,
+  one per 30 minutes.
+- SETTLED = the first bar j after the burst whose `speed` (log of the usual 3-bar time over the last 3 bars' time) is back to zero
+  or below, i.e. the pace is back to what it was before the burst. Not settled within 40 bars = skipped (counted).
+- ANCHOR at the settle bar: over the next K = 20 bars, AD = the sum of (at-ask minus at-bid volume) and AV = the mean of
+  (high + low + close) / 3 (bars are equal volume, so this is the anchored VWAP). D = the sign of AD.
+- Entry = the open of the bar after those 20 (not after 15:30); outcome = D x (15:59 close minus entry) / ADR20.
+- Three one-sided tests, Holm 0.05, ONE pass 2016-10-03..2025-05-16:
+  R1 trade the anchored delta's side; R2 the same only when the 20th bar's close is on that side of AV; R3 the delta against
+  price: only events where the sign of AD and the sign of the price move over the 20 bars DISAGREE, trading the delta's side.
+- PASS: Holm p < 0.05, both halves (before / from 2021) positive, mean at least 0.03 ADR20. A pass = a forward paper log only.
+- Description: the next 40 bars; best move against worst move to the close; price-only arm (direction = the 20-bar price move);
+  the same anchor procedure at a no-burst time (the same clock time on the previous session, no standout within 30 minutes);
+  D with the burst against D opposite to it; K = 10 and 40; how many bars the settle takes; overnight (hold to 09:30) as
+  description only (hr-002: recorded, not tested as a trade here).
+- Closest earlier test: row 415 T3 (tick-rule volume over the 20 bars after a mild burst; flat after the price control). New here:
+  true at-bid / at-ask volume, the settle wait, the standout bursts, the hold to the close. Odds stated first: a pass about 10-15%.
