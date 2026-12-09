@@ -162,3 +162,18 @@ Per moment, `stats.json` beside facts.json, every number causal (data before the
    the current test episode, max overshoot in ATR; (d) large-print skew: share of aggressive volume in trades >= the prior 20 sessions'
    90th-percentile trade size, flip side vs trapped side, over the test bars.
 The base rates read outcome labels of earlier sessions (causal); the build is logged as an EXPLORE look before it runs.
+
+## Addendum 4, frozen 2026-12-09 evening before any outcome of it is read: Neon's scan spec, mechanical and as a feed for Neon
+
+User 2026-12-09: 'Picky is good as long as we can learn and trade off of it. Tell it to show you which charts it wants.' Neon wrote a
+scan spec (verbatim: `docs/LEVEL_ABSORB_NEON_SCAN_SPEC_20261209.md`), conditions 1-10, before seeing any round-3 outcome.
+- Code: `scripts/edge_plan/level_absorb_scan.py`, reusing level_absorb / sheet3 / stats code; the spec's numbers as written (they are
+  Neon's, not tuned on outcomes). Stage `dry` = fire counts per week on 2016-10..2020-12, no outcomes.
+- Test A (mechanical): every scan fire on 2016-10..2020-12 traded by the spec's exit (stop as in condition 10, 1.75 R target, 2 s market
+  entry on ticks, 15:50 flat, 1 MNQ, $4.00), dedup by condition 10, max 3 a day / 2-loss lockout / 10-bar cool-down as the spec.
+  Reported: $ a trade, n, day-block CI; compared with the coded rule's -$2.91. EXPLORE (the build window is read), no verdict.
+- Test B (Neon on the scan): 60 scan fires on dates not used in rounds 1-3 (one per date, seed 20261209 + 4), charts and stats exactly
+  as round 3, Neon Medium calls them blind (3 batches of 20); scored as round 3 with the coin-flip placebo; the mechanical result on
+  the SAME 60 beside it (does Neon's yes / no add to the scan?).
+- Next: if A or B is clearly positive with n >= 40 trades, the sealed 2021-01..2025-05-16 window gets ONE pre-registered look of that
+  exact procedure; else park with the numbers.
