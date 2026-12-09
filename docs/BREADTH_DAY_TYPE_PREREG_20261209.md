@@ -71,3 +71,10 @@ percent. Neon's: E1 40-50, E2 20-25.
 Ledger look before the outcome (family `breadth_day_type_20261209`, group `breadth_2016_2025`); the result file
 `scratch/breadth/day_type/result.json` blocks a second run; `run` re-derives the score with the afternoon loaded and stops if it
 differs from the outcome-blind table (a lookahead check); claim via `scripts/edge_plan/record_claim_breadth_day_type_20261209.mjs`.
+
+## Checks before the look (no real outcome read)
+- Smoke test with the afternoon replaced by a random walk: the score with the fake afternoon loaded is identical to the outcome-blind
+  table; every piece runs.
+- False-positive rate of the statistic on the real scores with 400 fake outcomes each: 5.2 percent (independent days), 6.2 percent
+  (day-to-day persistence 0.3 and 0.6, like volatility clustering). The test is honest at its stated level; the placebo and the two
+  halves guard the rest.
