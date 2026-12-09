@@ -89,3 +89,24 @@ table of every level touch (triggered and each filter reason) is written as parq
 - PASS -> forward paper log from the next session (counts only until 40 trades), then Sierra parity + a Sim1 design (hr-031).
 - NOT SHOWN -> forward paper log is NOT started; record the exact failing gate with numbers; parked, not retired (co-025).
 - Harness fails -> fix the simulator before any sealed read; the sealed look is not spent.
+
+## Addendum, frozen 2026-12-09 evening before any call is made: Neon Medium blind calls on 30 of the rule's signals
+
+User 2026-12-09: Neon 'was able to understand a little bit more of that gray area of the setup ... calling the shots beforehand',
+then 'Try neon medium'. Question: does a discretionary read (Neon, Gemini 4 Neon Medium) beat the coded rule on the same moments?
+
+- Moments: 30 of the rule's SIGNAL bars on the build window 2016-10..2020-12 (one per date, random_state 20261209), picked from
+  the outcome-free dry audit table. Builder `scripts/edge_plan/level_absorb_blind_sheet.py`.
+- Blinding: two charts per moment end at the signal bar's close; no date, year or weekday; every price shifted by one random
+  offset per moment (multiple of 0.25 in [-3000, +3000]); the rule's side is not shown. Neon gets only the chart folder
+  (`scratch/neon_blind/`), never the repo; the key sits outside the repo.
+- Neon's answer per moment: LONG / SHORT / PASS, a stop and a target in the shown prices, one line of reasoning. Answers are
+  saved before any scoring.
+- Scoring (same machinery as the rule): un-shift; entry at the first tick 2 s after the signal bar's end (market, no chase cap);
+  stop / target walked on ticks, a gapped stop fills at the tick; flat 15:50 (13:58 on FOMC days); 1 MNQ, $4.00 a round trip.
+  A stop or target on the wrong side of the entry = that call is scored as PASS and counted as malformed.
+- Reported, NO verdict (30 moments cannot decide anything; the minimum detectable difference is stated next to the numbers):
+  Neon net $ total and a trade, calls taken vs passed, side agreement with the rule, the rule's own net on the same 30 (and on the
+  ones Neon passed), per-moment table. Logged as one EXPLORE look, family `level_absorb_500v_20261209`.
+- Next step: if Neon's net on its taken calls is clearly above the rule's on the same moments, a larger locked set (100+) with its
+  own prereg; otherwise recorded and parked.
