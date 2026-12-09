@@ -150,6 +150,70 @@ def read_ticks(d, lo_s, hi_s):
     return (t.ts_us.to_numpy() - o) / 1e6, t.price.to_numpy(float), t['size'].to_numpy(float), np.sign(t.side.to_numpy())
 
 
+# ------------------------------------------------------------------ shared measures (moment() and the scan, level_absorb_scan.py, call these; arrays may be the whole session: every value at bar i uses bars <= i only)
+def adr_used_series(D, a20):
+    """Per bar: 100 x (RTH high so far - RTH low so far) / a20 (bars that started at or after 09:30); NaN before the first RTH bar or when a20 is NaN. Running max / min, so the value at bar i never sees a later bar."""
+    rth = (D['sec'] - D['dur']) >= LA.T(9, 30); hh = np.maximum.accumulate(np.where(rth, D['h'], -np.inf)); ll = np.minimum.accumulate(np.where(rth, D['l'], np.inf))
+    with np.errstate(invalid='ignore'):
+        return np.where(np.isfinite(hh) & np.isfinite(ll), 100 * (hh - ll) / a20, np.nan)
+
+
+def touch_stats(eps, ep, D, bar):
+    """Touch counts of one episode `ep` of a level as of bar `bar` (touch bars after `bar` are ignored): earlier episodes of the same level (either side), minutes since the last of their touches, minutes in this episode, touch bars so far."""
+    end = float(D['sec'][bar]); s0 = ep['start']; prev = [e for e in eps if e['level'] == ep['level'] and e['start'] < s0]; last = max((e['bars'][e['bars'] <= bar][-1] for e in prev), default=None)
+    return dict(episodes_before_this_one=len(prev), min_since_prev_episode_touch=None if last is None else R((end - D['sec'][last]) / 60.0, 1), min_in_this_episode=R((end - D['sec'][s0]) / 60.0, 1),
+                touch_bars_in_episode=int((ep['bars'] <= bar).sum()))
+
+
+def atr_ref(CTX, p20, ends, cache=None):
+    """1-minute ATR14 of each prior session in p20 at each time in `ends` (seconds; the last minute closed by then): array (len(p20), len(ends)); `cache` (dict date -> ATR array) saves recomputing."""
+    ends = np.atleast_1d(np.asarray(ends, float)); rows = []
+    for p in p20:
+        mp = CTX['mins'][p]; a = None if cache is None else cache.get(p)
+        if a is None:
+            a = LA.atr14(mp['mh'], mp['ml'], mp['mc'])
+            if cache is not None:
+                cache[p] = a
+        rows.append(LA.atr_at(mp['msec'], a, ends))
+    return np.array(rows).reshape(len(p20), len(ends))
+
+
+def delta_ref(CTX, p20, end):
+    """Reference pools for the delta z-scores: D~(20) values and bar deltas (buy - sell) of every 500V bar in the same clock hour (RTH part) of the sessions in p20."""
+    h0 = max(np.floor(end / 3600.0) * 3600.0, LA.T(9, 30)); dref, bref = [], []
+    for p in p20:
+        Dp = CTX['bars'][p]; s = (Dp['sec'] >= h0) & (Dp['sec'] < np.floor(end / 3600.0) * 3600.0 + 3600.0); dref += LA.roll_delta(Dp['buy'], LA.N0)[s].tolist(); bref += (2.0 * Dp['buy'][s] - LA.VB).tolist()
+    return dref, bref
+
+
+def episode_ticks(d, D, s0, end):
+    """(t0, ticks) of the test episode: from the end of the bar before the episode's first touch bar (or that bar's start) to `end`; ticks = the read_ticks tuple or None."""
+    t0 = float(D['sec'][s0 - 1]) if s0 > 0 else float(D['sec'][s0] - D['dur'][s0]); return t0, read_ticks(d, t0, end)
+
+
+def acceptance(tk, t0, D, Lvl, side, sg, bar, end):
+    """Acceptance beyond the level over the episode ticks `tk` (None / empty -> None); Lvl = the touched level's per-bar array."""
+    if tk is None or not len(tk[0]):
+        return None
+    ts, px, sz, sd = tk; assert ts.max() <= end + 1e-6; Lv = Lvl[np.minimum(np.searchsorted(D['sec'], ts, 'left'), bar)]; beyond = side * (px - Lv) < 0; dts = np.diff(np.r_[ts, end])
+    return dict(share_seconds_beyond=R(dts[beyond].sum() / dts.sum()) if dts.sum() > 0 else None, share_volume_beyond=R(sz[beyond].sum() / sz.sum()), max_overshoot_atr=R(max(0.0, np.nanmax(side * (Lv - px)) / sg), 2), episode_minutes=R((end - t0) / 60.0, 1))
+
+
+def print_sizes(p20, end):
+    """Trade sizes of every print in the same clock hour of the sessions in p20 (the pool the large-print cut is taken from)."""
+    h0 = max(np.floor(end / 3600.0) * 3600.0, LA.T(9, 30)); pool = [read_ticks(p, h0, np.floor(end / 3600.0) * 3600.0 + 3600.0) for p in p20]
+    return np.concatenate([x[2] for x in pool if x is not None and len(x[0])]) if any(x is not None and len(x[0]) for x in pool) else np.array([])
+
+
+def large_print(tk, sizes, side):
+    """Large-print skew of the episode ticks `tk` against the 90th percentile of `sizes` (None with no ticks or fewer than 1000 reference prints)."""
+    if tk is None or not len(tk[0]) or len(sizes) < 1000:
+        return None
+    ts, px, sz, sd = tk; p90 = float(np.quantile(sizes, 0.9)); big = sz >= p90; ag = sd != 0; lf, lt = sz[big & (sd == side)].sum(), sz[big & (sd == -side)].sum(); af, at = sz[sd == side].sum(), sz[sd == -side].sum()
+    return dict(p90_size=R(p90, 1), large_share_of_aggressive_volume=R((lf + lt) / sz[ag].sum()) if ag.any() else None, large_bounce_minus_push=R((lf - lt) / (lf + lt)) if lf + lt > 0 else None,
+                all_prints_bounce_minus_push=R((af - at) / (af + at)) if af + at > 0 else None, n_large_prints=int(big.sum()))
+
+
 # ------------------------------------------------------------------ one moment
 def moment(pid):
     k = KEY[pid]; d, bar, end, lvl, side = k['date'], k['bar'], k['end_sec'], k['level'], k['side']; days = CTX['days']; di = days.index(d); p250, p20 = days[max(0, di - HIST_N):di], days[max(0, di - REF_N):di]
@@ -167,21 +231,18 @@ def moment(pid):
     base = dict(n_sessions=n_sess, unconditioned=ww(S), cell=dict(speed_tercile=me['speed'], touched_before_today='1+' if me['prior'] else '0', time_bucket=me['tb'], **ww(cell if q is not None else None)),
                 by_speed=ww(by['speed']), by_prior_touches=ww(by['prior']), by_time=ww(by['tb']))
     # 2. volatility percentile (1-minute ATR14, same clock time, prior 20 sessions)
-    ref = [LA.atr_at(CTX['mins'][p]['msec'], LA.atr14(CTX['mins'][p]['mh'], CTX['mins'][p]['ml'], CTX['mins'][p]['mc']), np.array([end]))[0] for p in p20]; rf = np.array([x for x in ref if np.isfinite(x)])
+    ref = atr_ref(CTX, p20, [end])[:, 0] if p20 else []; rf = np.array([x for x in ref if np.isfinite(x)])
     vol = dict(atr1m_pts=R(sg, 2), atr_pct_vs_20d=pct(rf, sg), atr_ratio_to_20d_median=R(sg / np.median(rf), 2) if len(rf) else None, ref_sessions=len(rf), size_forecast_2h='not available')
     # 3. delta z-scores (same clock hour, RTH part, prior 20 sessions)
-    h0 = max(np.floor(end / 3600.0) * 3600.0, LA.T(9, 30)); dref, bref = [], []
-    for p in p20:
-        Dp = CTX['bars'][p]; s = (Dp['sec'] >= h0) & (Dp['sec'] < np.floor(end / 3600.0) * 3600.0 + 3600.0); dref += LA.roll_delta(Dp['buy'], LA.N0)[s].tolist(); bref += (2.0 * Dp['buy'][s] - LA.VB).tolist()
+    dref, bref = delta_ref(CTX, p20, end)
     d20 = float(LA.roll_delta(D['buy'], LA.N0)[bar]); bd = float(2.0 * D['buy'][bar] - LA.VB)
     dz = dict(d20=R(d20, 4), d20_z=zsc(dref, d20), d20_pct=pct(dref, d20), bar_delta=R(bd, 0), bar_delta_z=zsc(bref, bd), bar_delta_pct=pct(bref, bd), ref_bars=int(np.isfinite(dref).sum()), ref_sessions=len(p20))
     # 4. location
     rth = (D['sec'] - D['dur']) >= LA.T(9, 30); rh, rl = float(D['h'][rth].max()), float(D['l'][rth].min()); a20 = BS.adr20(CTX, d); mm = M['msec'] >= LA.T(9, 30); vw = float(E['vwap_rth'][bar])
     rms = float(np.sqrt(np.mean((M['mc'][mm] - vw) ** 2))) if mm.sum() >= 10 and np.isfinite(vw) else np.nan
-    loc = dict(vwap_z=R((c - vw) / rms, 2) if rms > 0 else None, dist_to_level_atr=R(abs(c - L) / sg, 2), pct_adr20_used=None if np.isnan(a20) else R(100 * (rh - rl) / a20, 1), range_position_pct=R(100 * (c - rl) / (rh - rl), 1) if rh > rl else None)
+    loc = dict(vwap_z=R((c - vw) / rms, 2) if rms > 0 else None, dist_to_level_atr=R(abs(c - L) / sg, 2), pct_adr20_used=None if np.isnan(a20) else R(adr_used_series(D, a20)[bar], 1), range_position_pct=R(100 * (c - rl) / (rh - rl), 1) if rh > rl else None)
     # 5. touches of the level today
-    prev = [e for e in eps if e['level'] == lvl and e['start'] < s0]; last = max((e['bars'][-1] for e in prev), default=None)
-    tch = dict(episodes_before_this_one=len(prev), min_since_prev_episode_touch=None if last is None else R((end - D['sec'][last]) / 60.0, 1), min_in_this_episode=R((end - D['sec'][s0]) / 60.0, 1), touch_bars_in_episode=int(len(ep['bars'])))
+    tch = touch_stats(eps, ep, D, bar)
     # 6a. absorption (percentile among all touches of the prior 20 sessions)
     rr = absorb(D, bar); Hr = H[(H.date < d) & (H.date >= (p20[0] if p20 else d))]; ab = dict(log_lambda_ratio=R(rr, 2), pct_vs_20d_touches=pct(Hr.ratio.to_numpy(), rr), ref_n=int(len(Hr)))
     # 6b. variance ratio
@@ -189,15 +250,9 @@ def moment(pid):
     if len(M['mc']) >= 61:
         cl = M['mc'][-61:]; r1 = np.diff(cl); r5 = cl[5:] - cl[:-5]; vr = R(r5.var(ddof=1) / (5 * r1.var(ddof=1)), 2) if r1.var(ddof=1) > 0 else None
     # 6c / 6d. test-episode ticks: acceptance and large-print skew
-    t0 = float(D['sec'][s0 - 1]) if s0 > 0 else float(D['sec'][s0] - D['dur'][s0]); tk = read_ticks(d, t0, end); acc = lp = None
+    t0, tk = episode_ticks(d, D, s0, end); acc = lp = None
     if tk is not None and len(tk[0]):
-        ts, px, sz, sd = tk; assert ts.max() <= end + 1e-6; Lv = E[lvl][np.minimum(np.searchsorted(D['sec'], ts, 'left'), bar)]; beyond = side * (px - Lv) < 0; dts = np.diff(np.r_[ts, end])
-        acc = dict(share_seconds_beyond=R(dts[beyond].sum() / dts.sum()) if dts.sum() > 0 else None, share_volume_beyond=R(sz[beyond].sum() / sz.sum()), max_overshoot_atr=R(max(0.0, np.nanmax(side * (Lv - px)) / sg), 2), episode_minutes=R((end - t0) / 60.0, 1))
-        pool = [read_ticks(p, h0, np.floor(end / 3600.0) * 3600.0 + 3600.0) for p in p20]; sizes = np.concatenate([x[2] for x in pool if x is not None and len(x[0])]) if any(x is not None and len(x[0]) for x in pool) else np.array([])
-        if len(sizes) >= 1000:
-            p90 = float(np.quantile(sizes, 0.9)); big = sz >= p90; ag = sd != 0; lf, lt = sz[big & (sd == side)].sum(), sz[big & (sd == -side)].sum(); af, at = sz[sd == side].sum(), sz[sd == -side].sum()
-            lp = dict(p90_size=R(p90, 1), large_share_of_aggressive_volume=R((lf + lt) / sz[ag].sum()) if ag.any() else None, large_bounce_minus_push=R((lf - lt) / (lf + lt)) if lf + lt > 0 else None,
-                      all_prints_bounce_minus_push=R((af - at) / (af + at)) if af + at > 0 else None, n_large_prints=int(big.sum()))
+        acc = acceptance(tk, t0, D, E[lvl], side, sg, bar, end); lp = large_print(tk, print_sizes(p20, end), side)
     st = dict(touched_level_base_rate=base, volatility=vol, delta_z=dz, location=loc, touches=tch, absorption=ab, variance_ratio_5=vr, acceptance=acc, large_print_skew=lp)
     return pid, st, dict(date=d, hist_max=None if not len(S) else S.date.max(), hist_sessions_used=n_sess, p250_max=p250[-1] if p250 else None, p20_max=p20[-1] if p20 else None, hist_n=len(S), unc_k=int(S.rej.sum()))
 
