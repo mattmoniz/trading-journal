@@ -91,3 +91,14 @@ change, so any sweep-based reading must be re-checked on post-2026-09-03 live da
 real-time study state or with one extra bar of lag, and the lag is measured before any phone label; (c) NDX concentration drift means a pass is
 re-checked yearly. Hydrogen's power estimate (to be replaced by the count): T1 detectable difference about 7-10 points of run rate (above the
 6-point flag, so stated as under-powered for a small effect), T2 / T3 about 0.07-0.10 ADR20; pass odds T1 15-25%, T2 10-15%, T3 10-15%.
+
+## Amendment 2 (user 'Yes' 2026-12-09 07:26 ET, after the label-free count, look 1108; NO outcome read)
+The count gave 2,209 held-extreme breaks (BROAD 781, HOLLOW 750, MIXED 676, CLIMAX 111) and 1,366 pushes (FUEL GONE 163); T1's detectable
+run-rate difference was 8.5 points (under-powered against a realistic 3-6). Decided blind, to raise power:
+1. E-BREAK also includes the FIRST 1-minute close beyond each of yesterday's RTH high / low (PDH / PDL) and tonight's overnight high / low
+   (ONH / ONL: Globex bars of the same trade date before 09:30), 10:00 to 90 min before the close, entry next bar open, in the break direction.
+   A level already exceeded before 10:00 is not an event that day. PDH / PDL are skipped when yesterday's RTH was a different contract (roll).
+2. Breaks of different levels in the same direction within 5 minutes of each other are ONE event (the first); the event keeps a `kind` tag
+   (HELD / PD / ON) for reporting only. The tests pool all kinds; per-kind results are reported, not gated.
+3. Everything else (classes, outcomes, controls, Holm over 3, placebo, strata, halves) unchanged. The run is the family's ONE explore look.
+FREEZE: this amendment's commit is the freeze; `breadth_xray.py run` refuses unless the doc's sha256 matches the hash it records.
