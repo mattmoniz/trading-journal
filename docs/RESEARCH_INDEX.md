@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-451 documents · 1055 looks since 2026-10-25 · 1980 claims since 2026-10-25
+452 documents · 1057 looks since 2026-10-25 · 1981 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2405,7 +2405,12 @@ Vol-control close rule on Sim1 (register row 400; the user 2026-12-08: "Yes, go 
 
 ## BREADTH_DEEP_SCAN_PREREG_20261209
 Breadth deep scan: search every reading on 2016-2020, confirm on 2021-2025 (prereg, 2026-12-09 07:38 ET)
-- Looks (7): #1110 breadth_deep_scan_20261209 (EXPLORE, 2323 tests, 2026-12-09); #1111 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1112 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1113 breadth_deep_scan_20261209 (EXPLORE, 134 tests, 2026-12-09); #1114 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1115 breadth_deep_scan_20261209 (EXPLORE, 11 tests, 2026-12-09); #1116 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09)
+- Looks (8): #1110 breadth_deep_scan_20261209 (EXPLORE, 2323 tests, 2026-12-09); #1111 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1112 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1113 breadth_deep_scan_20261209 (EXPLORE, 134 tests, 2026-12-09); #1114 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1115 breadth_deep_scan_20261209 (EXPLORE, 11 tests, 2026-12-09); #1116 breadth_deep_scan_20261209 (EXPLORE, 0 tests, 2026-12-09); #1117 breadth_deep_scan_20261209 (EXPLORE, 2 tests, 2026-12-09)
+- Claims: none recorded against this doc
+
+## BREADTH_OPEN_LEAN_FORWARD_PREREG_20261209
+Open-window breadth lean: forward PAPER WATCH LOG (register row 408; family / claim `breadth_open_lean_forward_20261209`)
+- Looks (1): #1118 breadth_open_lean_forward_20261209 (FORWARD, 0 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## BREADTH_Q6_MODEL_ABLATION_PREREG_20261209

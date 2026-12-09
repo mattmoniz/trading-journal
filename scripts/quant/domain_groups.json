@@ -119,7 +119,8 @@
   "families": [
    "breadth_q6_model_ablation_20261209",
    "breadth_xray_20261209",
-   "breadth_deep_scan_20261209"
+   "breadth_deep_scan_20261209",
+   "breadth_open_lean_forward_20261209"
   ]
  },
  "vix1d_2022_2026": {

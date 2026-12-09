@@ -1,0 +1,7 @@
+// 2026-12-09: open-window breadth lean, forward paper watch log (register row 408, prereg docs/BREADTH_OPEN_LEAN_FORWARD_PREREG_20261209.md). A read rewrites this claim.
+import { recordClaim } from '../record_claim.mjs';
+const res = process.argv[2] ? JSON.parse(process.argv[2]) : null;
+await recordClaim({ rigorStatus: res ? res.rigor : 'not_checked', status: res ? res.status : 'PROVISIONAL', sourceDate: '2026-12-09', slug: 'breadth_open_lean_forward_20261209', sourceFile: 'scripts/edge_plan/breadth_open_lean_forward.py', sampleSize: res ? res.n : null,
+  claimText: res ? res.text : 'REGISTERED PAPER WATCH LOG, NO FORWARD OUTCOME READ (row 408): the open-window breadth LEAN of row 407 (not an edge: 2021-01..2025-05 t -2.05, p 0.020 against a needed 0.007, unstable by period). Frozen rule: at 09:50 ET Nasdaq TICK cumulative since 09:30 as a same-clock z over the prior 20 sessions / frozen scale; x <= -1 LONG, x >= +1 SHORT, exit the 10:19 close, one MNQ, 4 dollars cost. Counted from 2026-12-09, counts only until a read at 30 (tracking), 60 and 120 trades. No orders. Seconds-level look dropped (the user cannot trade on speed).',
+  unblockCondition: res ? res.next : 'After each close by hand: breadth_open_lean_forward.py log. Reads: 30 trades tracking, 60 / 120 verdict (CONFIRM -> propose a one-MNQ Sim1 trial; CONTINUE; FAIL -> park).' });
+console.log('claim recorded'); process.exit(0);
