@@ -70,7 +70,7 @@ for break and run; this question uses breadth, never read there, and the placebo
 Register row 406; claim `breadth_xray_20261209` via recordClaim; looks: count (tests 0), run (tests 3). Runner `scripts/edge_plan/breadth_xray.py`
 (`count`, `run`), refusing `run` unless this doc's freeze hash matches.
 
-## Amendment 1 (after Hydrogen High J271 = IMPROVE; Claude re-checked three of its claims on the feature file, 2026-12-09 07:23 ET)
+## Amendment 1 (after Hydrogen High J271 = IMPROVE; Claude re-checked three of its claims on the feature file, 2026-12-09 07:21 ET)
 Re-checked: `t_er30` is NaN for every 09:30-09:59 minute (0% after 10:00); the extreme-sweep reading `t_ext_hi_run15` doubles after Sierra's
 April 2019 change (mean 1.27 s before, 2.73 s after; the Step 0 'no 2019 shift' finding was about TICK LEVELS only); its 90th percentile rises
 through the day (1 s in the 09:xx hour, 4 s at 10:xx, 7 s from 13:00). All 7 changes taken:
