@@ -94,3 +94,22 @@ Hydrogen's own rough numbers (to be replaced by section 6's measured ones): dete
 correlation 0.95 / 0.90 / 0.80, against a realistic breadth gain of +0.003 to +0.008. E1 is therefore LIKELY UNDER-POWERED (pass odds 10-15%);
 E2 (size) 20-30% with the corrected gate. If section 6 confirms an MDE above +0.010, E1 still runs and is reported, but the family's Holm set becomes E2 alone (m = 1) and E1
 is a diagnostic (decided now, before the power number is seen).
+
+## Amendment 2 and FREEZE (2026-12-09 08:35 ET; user go 2026-12-09: "You can do row 405")
+1. Feature file: `breadth_features.py` VERSION 3 (TRIN-NYSE and all-Nasdaq columns were added for row 407). `MODEL_GROUP` is unchanged: the
+   same 30 columns; the truncation self-test passes on version 3.
+2. Population measured (`breadth_q6.py check`, outcome-blind): 62,024 cash-session NQ events on 2,163 sessions 2016-10-07..2025-05-16; 124
+   base (no_htf) columns + 30 breadth; a breadth row is found for 99.93% of events; six test folds 2020..2025 (the last ends 2025-05-16).
+3. Power measured (look 1123, saved predictions only, no breadth read). E1: the saved no_htf model's hour-cell IC on these events is +0.033
+   (SE 0.014); detectable gain +0.018 at arm correlation 0.90 (+0.012 at 0.95, +0.025 at 0.80), alpha 0.025. That is above +0.010, so as
+   decided in Amendment 1 the Holm set is **E2 alone (m = 1, alpha 0.05) and E1 is a diagnostic**. E2: detectable squared-error
+   reduction 1.0% / 1.6% / 2.3% at arm correlation 0.98 / 0.95 / 0.90.
+4. Implementation fixed now: PLACEBO = each session takes the breadth of a DIFFERENT session of its own 20-session block (random cyclic
+   shift; never itself, never across a fold edge: checked 0 / 0), 5 seeds. E1 = per-session contributions of `train_v2.rank_ic` (asserted
+   equal to it), 2,000 resamples of 5-session blocks. E2 = LightGBM (v3 settings) on the base columns + x1, x2 with against without the
+   group, the T5A folds, Diebold-Mariano with HAC lag 20 on the daily mean squared-error difference; gates as Amendment 1 item 7.
+5. Dropped from 'reported, not gated': the fire rule's net R with and without breadth (it needs the forward random pool and is not an
+   endpoint). Kept: E1 by hour, by half and by test year; the largest inputs; E2 09:31-14:00 against 14:01-close.
+6. Loader: `train_v3.load`'s merge with the cap applied before its tick re-check, so no session after 2025-05-16 is recomputed.
+7. Before `run --go`: one shuffled-label dry run of the whole pipeline (labels permuted within the hour, size target permuted; no look).
+Status: FROZEN at this commit (hash in `scratch/breadth/q6/freeze_hash.txt`, written by `breadth_q6.py freeze` after the commit).
