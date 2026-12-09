@@ -1,0 +1,8 @@
+# J278 (Hydrogen Medium, worker: amend two constants + one run): STANDOUT bursts, the amended cut (register row 422). Continue J277.
+
+J277 stopped correctly at the `counts` gate (0.13 a session; no outcome read, no look logged). The prereg now carries an amendment: read `docs/TAPE_BURST_PREREG_20261209.md`, sections "Addendum, row 422" and "Row 422 amendment". The ONLY changes to your `scripts/edge_plan/tape_burst_standout.py`:
+1. The speed reference quantile 0.99 -> 0.95 and the tilt reference quantile 0.95 -> 0.90 (rename variables / labels to match; nothing else in the rule changes).
+2. Add to the description output only: a flag `scheduled` = the burst's `sec` is within 120 s of 52200 (08:30 ET), 57600 (10:00) or 72000 (14:00); report n and mean of every outcome column for scheduled vs not, per segment. It is NOT a test and must not change any test.
+Then, exactly as the J277 brief (`scripts/hydrogen_queue/job_J277_medium_build_run_burst_standout_20261209.md`, read it again; all its hard rules apply, including: work DIRECTLY in `/home/mmoniz/trading-journal`, no worktree, no commit, foreground, guard.sh, nothing dated after 2025-05-16): `counts` (gate: cash standouts per session between 0.2 and 3, else STOP) -> `null` -> `handcheck` -> `run` ONCE. No reruns, no variants, nothing changed after seeing the result.
+
+Report to `scratch/hydrogen_queue_reports/J278.md`: counts (events, per session, share of sessions with none, times-faster and heavy-side-share quartiles, by segment and half); the null numbers; the 5 hand-check events; the full result JSON (tests, halves, description incl. ctx, direction, scheduled split, the cash average path); every spec interpretation; anything that looked wrong.

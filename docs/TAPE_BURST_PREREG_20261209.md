@@ -274,3 +274,13 @@ user sees; tightening the 100-bar cuts barely changes it. So the user's own obse
   chart); initiation against capitulation; the average path 30 bars before to 40 after.
 - A pass = a forward paper log only. Odds stated first: about 10%. If the count is under 0.2 or over 3 a session in cash hours the
   job stops before any outcome is read and the rule is discussed with the user instead.
+
+### Row 422 amendment (2026-12-09 11:11, BEFORE any outcome was read: Hydrogen J277 stopped at the count guard, no look logged)
+The 1% / 5% cut gave 0.13 standouts a cash session (88% of sessions none; a median 26 times faster, 69% one-sided): rarer than the
+"few per day" the user sees. The user then described what they look for: obvious drops in bar time on a one-day chart, away from
+the 09:30 open and the 16:00 close, holding two or three bars, with one tick side dropping as the other jumps. Outcome-blind ladder
+(2018-06..2021-06, cash 10:00-15:30): speed top 2% / tilt top 10% = 0.23 a session (21x); 3% / 10% = 0.32 (15x); 5% / 10% = 0.63
+(7.4x faster, 65% one-sided, 60% of sessions none); 10% / 10% = 2.06 (3.5x). Chosen on the counts alone: **speed top 5%, tilt top
+10%** (the 0.95 and 0.90 quantiles): clearly visible (about 7 times faster) and, with the overnight ones, about one to two a day.
+Everything else in the row 422 addendum stands (four tests, Holm 0.05, one pass, both halves, hurdles, the 0.2-3 guard). Added as
+description: standouts within 2 minutes of 08:30, 10:00 or 14:00 ET (scheduled releases) against all the others.
