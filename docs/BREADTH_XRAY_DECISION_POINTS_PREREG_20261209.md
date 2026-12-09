@@ -69,3 +69,25 @@ for break and run; this question uses breadth, never read there, and the placebo
 ## 9. Ledger
 Register row 406; claim `breadth_xray_20261209` via recordClaim; looks: count (tests 0), run (tests 3). Runner `scripts/edge_plan/breadth_xray.py`
 (`count`, `run`), refusing `run` unless this doc's freeze hash matches.
+
+## Amendment 1 (after Hydrogen High J271 = IMPROVE; Claude re-checked three of its claims on the feature file, 2026-12-09 07:23 ET)
+Re-checked: `t_er30` is NaN for every 09:30-09:59 minute (0% after 10:00); the extreme-sweep reading `t_ext_hi_run15` doubles after Sierra's
+April 2019 change (mean 1.27 s before, 2.73 s after; the Step 0 'no 2019 shift' finding was about TICK LEVELS only); its 90th percentile rises
+through the day (1 s in the 09:xx hour, 4 s at 10:xx, 7 s from 13:00). All 7 changes taken:
+1. BROAD = the section 4 rule AND NOT HOLLOW (16-24% of BROAD minutes also met HOLLOW). The divergence cut-off is side-signed: for an up-break,
+   NQ-minus-NISS z above its prior-20-session same-clock 80th percentile; for a down-break, below the 20th.
+2. Entries stop 90 minutes before the XNYS close (14:30, 11:30 on half days), so every 60-min move and 90-min bracket ends inside the cash session.
+3. Events start at 10:00 (E-BREAK) and 10:30 (E-PUSH); 'in the direction of a 60-minute run' = sign(60-min NQ move) == sign(move since the
+   open); an event whose breadth row is missing (feed gap, `asof_join` NaN) is DROPPED, never put in MIXED / FUEL ON; count reported.
+4. CLIMAX uses SAME-CLOCK prior-20-session 90th percentiles of the sweep length (side-signed), AND requires the break NOT to be BROAD and
+   TRIN-NQ same-clock z on the churn side (>= 0 for an up-break, <= 0 for a down-break). Rolling same-clock cut-offs also absorb the April 2019 shift.
+5. Placebo: 500 within-20-session-block permutations (5 seeds could not resolve p < 0.10).
+6. NQ-state strata: side-signed 15-min NQ move (above / below its same-clock median) x rv_60 tercile computed on RTH bars only (3 x 2 cells);
+   a cell with fewer than 10 events in either class is dropped before inverse-variance pooling; dropped counts reported.
+7. Every percentile cut-off in sections 3-4 is SAME-CLOCK over the prior 20 sessions (no pooled all-day quantiles).
+Also taken: report same-bar both-touched counts; money translation uses 2 ticks of slippage each way (Hydrogen: breakout market orders slip
+2-4 ticks), with 4 ticks as a stress line. Live-use conditions added to section 7: (a) the 2026-09-03 Sierra TICK change reversed the 2019
+change, so any sweep-based reading must be re-checked on post-2026-09-03 live data before use; (b) live breadth must be read from Sierra's
+real-time study state or with one extra bar of lag, and the lag is measured before any phone label; (c) NDX concentration drift means a pass is
+re-checked yearly. Hydrogen's power estimate (to be replaced by the count): T1 detectable difference about 7-10 points of run rate (above the
+6-point flag, so stated as under-powered for a small effect), T2 / T3 about 0.07-0.10 ADR20; pass odds T1 15-25%, T2 10-15%, T3 10-15%.
