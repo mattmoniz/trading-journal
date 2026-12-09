@@ -221,3 +221,29 @@ Built and run by Hydrogen (J275) to this spec; Claude audits.
   RVOL third (a busy day moves more either way; that is size, not direction, and is not a result).
 - Odds stated first: any pass about 10-15%. Six shapes of this burst were flat; a condition can still split a flat average, which
   is the reason to look once.
+
+### Row 420 result (2026-12-09 about 11:00, look 1148; Hydrogen J275 built and ran it; Claude audit: 200 of 200 sampled events re-derived, outcomes and RVOL)
+8,733 bursts, 2016-10..2025-05-16. Burst-to-close move in the burst's direction, ADR20 (session t; halves):
+- 10:00-11:00: +0.0062 (t +0.18; -0.0146 / +0.0194). 11:00-12:30: +0.0018 (t +0.30).
+  12:30-14:00: +0.0188 (t +1.67, two-sided p 0.09, Holm 0.56; both halves positive, under the 0.03 hurdle). 14:00-15:00: +0.0036 (t -0.37).
+- Relative volume, HIGH minus LOW days: next 20 bars -0.0030 (t -0.85); to the close -0.0241 (t -1.51, p 0.13): if anything the burst held better on QUIET days, not busy ones.
+- Hydrogen's noise check passed before the run. **NOT SHOWN on all six** (lowest Holm p 0.56). Busy days move more either way after a
+  burst (size, not direction). The burst family stays closed on this archive for cash hours.
+
+## Addendum, row 421 (2026-12-09 11:01, written BEFORE this look): the burst overnight (Globex)
+The user: "Are you checking Globex as well?" and "drops in bar rate should be easier to spot in Globex as bars take much longer
+to complete. And it should help in identifying tick spikes." Rows 418-420 were cash hours only (hr-002 gap). Tested from scratch
+overnight (hr-039), never by loosening the cash-hours numbers. Hydrogen J276 builds and runs; Claude audits.
+- Bursts as row 415, with `sec` from 20:00 to 09:00 ET (7200..54000), one per 30 minutes, entry = the open of the next bar; bar 20
+  and the entry must both close before 09:30. ONE pass 2016-10-03..2025-05-16; a pass = a paper log going forward only.
+- Outcomes signed with the burst, in ADR20: y20 = the close of bar 20; y0930 = the last price before 09:30.
+- **Level** (2 tests, two-sided): yesterday's cash high and low only (the overnight high / low are still forming);
+  BREAK and BOUNCE exactly as row 418 (`tape_burst_levels.classify_burst`); the mean of y20 for each.
+- **Window** (4 tests, two-sided): the mean of y0930 for bursts in 20:00-00:00, 00:00-03:00, 03:00-07:00, 07:00-09:00.
+- **Relative volume** (2 tests, two-sided): bars closed since 18:00 by the burst's time over the median of the same count in the
+  prior 20 sessions; HIGH / LOW thirds against bursts of the previous 120 sessions; HIGH minus LOW for y20 and for y0930.
+- **The sharpest bursts** (1 test, two-sided): contrast = the `speed` column (log of the usual 3-bar time over the burst's);
+  SHARP = above the median contrast of overnight bursts in the previous 120 sessions; the mean of y20 for SHARP bursts
+  (SHARP minus the rest shown beside it).
+- Nine tests, Holm 0.05; sessions as the unit; both halves (before / from 2021) the same sign; size at least 0.03 ADR20 for y0930
+  or 0.012 for y20. Odds stated first: any pass about 10%; three earlier overnight readings of this burst were flat.
