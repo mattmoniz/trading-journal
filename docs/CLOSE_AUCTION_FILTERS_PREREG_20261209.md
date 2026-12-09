@@ -51,3 +51,25 @@ is 'the plain rule is the rule', which is worth knowing before a Sim1 seat is de
 - LEAN (freezes, or p <= 0.05 uncorrected but misses a gate): WATCH bar, logged as a tag only. FAIL / nothing frozen: NOT SHOWN with numbers.
 - Retire rule: these four are not re-tested on 2016-2025 in other shapes (thresholds, other minutes); a new variant needs new data.
 Globex: does not apply (a cash-session event; hr-002 recorded).
+
+## Discovery result and FREEZE (look 1130, 2016-10-03..2020-12-31, 1,059 sessions; candidates.json sha256 `4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945` = empty)
+Outcome-blind check first: volume flag on 50% of days (71% of the 389 trade days: big 15:50 moves come with volume, correlation 0.44),
+the stocks agree on 73% (86% of trade days, so only 54 disagreeing trades), with the day 50%; the three flags are unrelated to each other
+(correlations -0.05 to +0.05); the 16:14 bar exists on every session.
+
+| Test | t (parts) | Dollars a trade, one MNQ | Frozen? |
+|---|---|---|---|
+| F1 heavy volume | -1.23 (-1.15 / -0.45) | heavy +1.19 (275), ordinary +6.29 (114) | No, wrong sign |
+| F2 the stocks agree | -1.10 (-0.61 / -1.07) | agree +2.55 (335), disagree +3.50 (54) | No, wrong sign |
+| F3 with the day | +0.13 (-0.41 / +0.47) | with +3.61 (198), against +1.67 (190) | No |
+| F4 hold to 16:14 | -1.51 (-1.15 / -0.93) | holding costs 1.66 a trade (t -0.99), 43% of trades gain | No (needs 2.0) |
+
+**NOTHING FROZEN. NOT SHOWN on all four (period 2016-10..2020-12, the search half). 2021-2025 was not read; no confirmation look is spent.**
+- None of the three filters separates the days the move continues from the days it does not. Two lean the WRONG way (heavy volume and
+  agreeing stocks go with LESS continuation), as row 410's jolt-size filter did (t -0.40). Three wrong-way leans, none significant: the
+  filter is not flipped either (that would be choosing a rule after seeing the answer).
+- The hold: after 15:59 the move gives a little back on average (not significant). Nothing says to hold past the close; the 15:59 exit
+  stays.
+- Verdict: the plain rule is the rule. Take every day NQ's 15:50 minute is unusually large, out at 15:59.
+- By the retire rule in the tree, these four are not re-tested on 2016-2025 in other shapes. Detectable difference in slope was about
+  0.6 of the main slope, so a small real filter effect is not excluded; it could only be found on new data (the paper log).
