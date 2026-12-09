@@ -13,7 +13,7 @@
 // counted at their WORST CASE (full stop risk, `unknownWorstCaseLoss`, positive dollars) instead of
 // blocking outright: known P&L minus that worst case must still be inside the limit. Callers that
 // don't pass `unknownWorstCaseLoss` keep the old behavior (any unknown blocks).
-import { LIVE_INSTRUMENT } from '../../config/instruments.js';
+import { INSTRUMENTS, LIVE_INSTRUMENT } from '../../config/instruments.js';
 import { cmeSessionStartEt } from '../../lib/dateMath.js';
 
 // CHANGED 2026-11-26 (Claude, J122 finding; user go "finish what's left"): the day used to be the CALENDAR date
@@ -62,7 +62,10 @@ export function dllGateDecision({ realizedBrokerPnl, unknownCount = 0, limit, un
 // entry level. Before this, ONE fill stored without a price (multiplier lookup failed, see priceMultiplier.js) had
 // no computable worst case and the gate refused every entry for ~7h. A trade with no stop, or no entry price of
 // any kind, still falls back to block-everything -- the fail-closed intent is unchanged.
-export const DLL_ROW_SQL = `
+export function buildDllRowSql(mesDpp = INSTRUMENTS.MES.dollarsPerPoint) {
+  const mesDppNum = Number(mesDpp);
+  if (!Number.isFinite(mesDppNum) || mesDppNum <= 0) throw new Error(`invalid MES dollarsPerPoint: ${mesDpp}`);
+  return `
     WITH slip AS (
       -- Rolling adverse-slippage allowance (DeepSeek review 2026-10-19, finding 1): a LIMIT that "market-executes" or a MARKET entry
       -- can fill worse than the price we fall back on. Derived from the account's own last 30 days of priced entries -- the 95th
@@ -76,7 +79,8 @@ export const DLL_ROW_SQL = `
            COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE))::int AS unknown,
            COALESCE(SUM((ABS(COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) - a.stop_level)
                          + CASE WHEN e.avg_fill_price IS NULL THEN slip.p ELSE 0 END)
-                        * GREATEST(COALESCE(e.filled_quantity, 0), 1) * $2)
+                        * GREATEST(COALESCE(e.filled_quantity, 0), 1)
+                        * CASE WHEN e.symbol LIKE 'MES%' THEN ${mesDppNum} ELSE $2 END)
              FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE) AND a.stop_level IS NOT NULL
                      AND COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) IS NOT NULL), 0)::float AS unknown_worst,
            -- A trade with no stop OR no entry price of any kind has no computable worst case (ABS(NULL - x) is NULL and
@@ -93,6 +97,8 @@ export const DLL_ROW_SQL = `
       AND (COALESCE(e.submitted_at, e.created_at) >= $3::timestamp
            OR (a.resolved_at >= $3::timestamp AND COALESCE(e.submitted_at, e.created_at) >= $3::timestamp - interval '4 days'))
   `;
+}
+export const DLL_ROW_SQL = buildDllRowSql();
 
 // Wiring (2026-10-07, item 7). The limit comes from DTC_DLL_LIMIT_USD, not account_settings: no
 // row exists for the Sierra trade accounts, and this gate is real-order-only. Fails CLOSED when

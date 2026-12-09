@@ -2,12 +2,13 @@
 // The app's stored P&L is built from its own price model. This computes what the broker actually did,
 // from the entry fill and the exit fill (stop or market exit). Returns null when either fill price is
 // missing, so a gap in the record is never turned into a guessed number.
-import { LIVE_INSTRUMENT } from '../../config/instruments.js';
+import { LIVE_INSTRUMENT, instrumentForSymbol } from '../../config/instruments.js';
 
-export function brokerPnlFromFills({ entrySide, entryAvg, exitAvg, quantity = 1 }) {
+export function brokerPnlFromFills({ entrySide, entryAvg, exitAvg, quantity = 1, symbol = null, instrument = null }) {
   if (!Number.isFinite(entryAvg) || !Number.isFinite(exitAvg)) return null;
   const sign = entrySide === 'BUY' ? 1 : entrySide === 'SELL' ? -1 : null;
   if (sign == null) return null;
+  const inst = instrument || (symbol ? instrumentForSymbol(symbol) : LIVE_INSTRUMENT);
   const points = (exitAvg - entryAvg) * sign;
-  return points * LIVE_INSTRUMENT.dollarsPerPoint * quantity - LIVE_INSTRUMENT.commissionPerRoundTrip * quantity;
+  return points * inst.dollarsPerPoint * quantity - inst.commissionPerRoundTrip * quantity;
 }

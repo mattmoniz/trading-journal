@@ -776,11 +776,13 @@ export const isBreakRunType = (setupType) => typeof setupType === 'string' && se
 // price) and the 16:00 exit. Deliberately NOT under BREAK_RUN_: not a market entry, not collar exempt, never escalated to market, its own resolver branch (breakRetest.js).
 export const BREAK_RETEST_PREFIX = 'BREAK_RETEST_';
 export const isBreakRetestType = (setupType) => typeof setupType === 'string' && setupType.startsWith(BREAK_RETEST_PREFIX);
-// VOL_CONTROL_CLOSE_LONG / _SHORT (2026-12-08, server/services/volControlCloseOrders.js, docs/VOL_CONTROL_SIM1_DESIGN_20261208.md, register row 400; user: "Yes, go ahead and do it" to a Sim1 TRIAL):
-// the vol-control close rule (15:50-15:59 ET, one MNQ, protective stop 0.15 x ADR20, far target 1.0 x ADR20, out at 16:00) as REAL orders on the SIMULATED account only.
-// Same explicit sim-only exemption (off on any non-simulation profile); NOT in MARKET_MECHANICS_PREFIXES (judged by scripts/edge_plan/vol_control_forward.py at 60 NQ trades). Demoted in tournament / B0 parity.
+// VOL_CONTROL_CLOSE_LONG / _SHORT and VOL_CONTROL_CLOSE_MES_LONG / _SHORT (2026-12-08, server/services/volControlCloseOrders.js, docs/VOL_CONTROL_SIM1_DESIGN_20261208.md,
+// docs/VOL_CONTROL_MES_SIM1_DESIGN_20261208.md, register row 400): the vol-control close rule (15:50-15:59 ET) on Sim1 only — NQ seat (one MNQ, $2/pt) and MES seat
+// (one MES, $5/pt, protective stop 0.15 x ES ADR20 from entry fill, clock exit at 16:00, never walked on NQ bars). Judged by scripts/edge_plan/vol_control_forward.py.
 export const VOL_CONTROL_CLOSE_PREFIX = 'VOL_CONTROL_CLOSE_';
+export const VOL_CONTROL_CLOSE_MES_PREFIX = 'VOL_CONTROL_CLOSE_MES_';
 export const isVolControlCloseType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VOL_CONTROL_CLOSE_PREFIX);
+export const isVolControlCloseMesType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VOL_CONTROL_CLOSE_MES_PREFIX);
 export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType) || isVolControlCloseType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**

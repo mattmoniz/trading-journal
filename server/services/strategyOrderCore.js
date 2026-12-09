@@ -48,12 +48,17 @@ export function requestImmediateSweep(logName, setupId, { sweepFn = null, client
     await sweep(client);
   })().catch((err) => console.error(`[${logName}] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
 }
-export async function isBusyAcrossFamilies(direction = null) {
+export async function isBusyAcrossFamilies(direction = null, { root = 'NQ' } = {}) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
-  const a = await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
+  const isEs = root === 'ES' || root === 'MES';
+  const a = isEs
+    ? await query(`SELECT setup_type FROM active_setups WHERE setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)
+    : await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
   if (d == null) { if (a.rows.length) return true; }
   else if (a.rows.some((r) => !r.setup_type.endsWith(`_${d}`))) return true;                     // an opposite-direction (or unclassifiable) row is open
-  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE`);   // any open broker position on the account (a resolved row whose flatten is still in flight, or another setup)
+  const o = isEs
+    ? await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND symbol LIKE 'MES%'`)
+    : await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND symbol NOT LIKE 'MES%'`);   // per-symbol/root: MES and MNQ never block each other
   if (d == null) return o.rows.length > 0;
   const want = d === 'LONG' ? 'BUY' : 'SELL';
   return o.rows.some((r) => r.purpose !== 'ENTRY' || r.side !== want);                             // an opposite-side entry, or a non-entry row holding the position, blocks

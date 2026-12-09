@@ -15,6 +15,7 @@
 // no live data at all and can never be stale.
 
 import { isInsideNqRollWeek } from '../acdShared.js';
+import { isVolControlCloseMesType } from '../../config/setupTypes.js';
 
 const QUARTERLY_MONTHS = [
   { letter: 'H', month: 2 },  // March
@@ -31,7 +32,7 @@ function thirdFridayOfMonth(year, month) {
     d.setDate(d.getDate() + 1);
   }
   /* istanbul ignore next -- every calendar month structurally has 3+ Fridays */
-  throw new Error(`resolveMnqFrontMonthSymbol: no 3rd Friday found for ${year}-${month} -- should be impossible`);
+  throw new Error(`resolveQuarterlyFrontMonthSymbol: no 3rd Friday found for ${year}-${month} -- should be impossible`);
 }
 
 function* quarterlyContractsFrom(startYear) {
@@ -42,7 +43,47 @@ function* quarterlyContractsFrom(startYear) {
   }
 }
 
+/** Shared CME quarterly equity-index front-month resolver (MNQ and MES share the Mar/Jun/Sep/Dec 3rd-Friday cycle and CME roll week). */
+export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) {
+  if (!/^[A-Z0-9]+$/.test(String(root || ''))) {
+    throw new Error(`resolveQuarterlyFrontMonthSymbol: invalid root "${root}"`);
+  }
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    throw new Error(`resolve${root}FrontMonthSymbol: dateStr must be YYYY-MM-DD, got "${dateStr}"`);
+  }
+  if (yearDigits !== 1 && yearDigits !== 2) {
+    throw new Error(`resolve${root}FrontMonthSymbol: yearDigits must be 1 or 2, got ${yearDigits}`);
+  }
+  const [y, m, d] = dateStr.split('-').map(Number);
+  const today = new Date(y, m - 1, d);
+  const rollingEarly = isInsideNqRollWeek(dateStr);
+
+  const contracts = [...quarterlyContractsFrom(y - 1)].sort((a, b) => a.expiry - b.expiry);
+  const idx = contracts.findIndex((c) => c.expiry >= today);
+  if (idx === -1) {
+    throw new Error(`resolve${root}FrontMonthSymbol: no unexpired quarterly contract found for ${dateStr} -- should be impossible within the 2-year lookahead window`);
+  }
+  const chosen = rollingEarly ? contracts[idx + 1] : contracts[idx];
+  // Confirmed live 2026-10-07: the Trading Evaluator / Simulated Futures Trading Service backend
+  // (SierraChart-DTC instance, port 11199) rejects the 1-digit year code Rithmic/Sim1 accepts
+  // ("MNQZ6" -> "Order is not allowed based on the symbol") and requires 2 digits ("MNQZ26")
+  // instead -- confirmed by a controlled test, same account, same price, only the digit count
+  // changed. This is a genuinely different venue convention, not a bug in either direction.
+  // yearDigits is driven by DTC_SYMBOL_YEAR_DIGITS in whichever config/dtc-accounts/*.env
+  // profile is active -- see switch_dtc_account.mjs.
+  const yearDigit = String(chosen.year).slice(yearDigits === 2 ? -2 : -1);
+  const contractCode = `${chosen.letter}${yearDigit}`;
+  return {
+    letter: chosen.letter,
+    year: chosen.year,
+    yearDigit,
+    contractCode,
+    orderSymbol: `${root}${contractCode}.CME`,
+  };
+}
+
 /**
+ * (2026-12-08 J267: now a thin wrapper over resolveQuarterlyFrontMonthSymbol('MNQ', ...); everything below still applies to MNQ and MES alike.)
  * Front-month contract for `dateStr` (YYYY-MM-DD, ET calendar date -- caller's
  * responsibility to pass the real ET "today," matching this codebase's own
  * CURRENT_DATE-not-toISOString convention).
@@ -82,38 +123,18 @@ function* quarterlyContractsFrom(startYear) {
  * as before; nothing above the wire-serialization layer needs to change.
  */
 export function resolveMnqFrontMonthSymbol(dateStr, yearDigits = 1) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    throw new Error(`resolveMnqFrontMonthSymbol: dateStr must be YYYY-MM-DD, got "${dateStr}"`);
-  }
-  if (yearDigits !== 1 && yearDigits !== 2) {
-    throw new Error(`resolveMnqFrontMonthSymbol: yearDigits must be 1 or 2, got ${yearDigits}`);
-  }
-  const [y, m, d] = dateStr.split('-').map(Number);
-  const today = new Date(y, m - 1, d);
-  const rollingEarly = isInsideNqRollWeek(dateStr);
+  return resolveQuarterlyFrontMonthSymbol('MNQ', dateStr, yearDigits);
+}
 
-  const contracts = [...quarterlyContractsFrom(y - 1)].sort((a, b) => a.expiry - b.expiry);
-  const idx = contracts.findIndex((c) => c.expiry >= today);
-  if (idx === -1) {
-    throw new Error(`resolveMnqFrontMonthSymbol: no unexpired quarterly contract found for ${dateStr} -- should be impossible within the 2-year lookahead window`);
-  }
-  const chosen = rollingEarly ? contracts[idx + 1] : contracts[idx];
-  // Confirmed live 2026-10-07: the Trading Evaluator / Simulated Futures Trading Service backend
-  // (SierraChart-DTC instance, port 11199) rejects the 1-digit year code Rithmic/Sim1 accepts
-  // ("MNQZ6" -> "Order is not allowed based on the symbol") and requires 2 digits ("MNQZ26")
-  // instead -- confirmed by a controlled test, same account, same price, only the digit count
-  // changed. This is a genuinely different venue convention, not a bug in either direction.
-  // yearDigits is driven by DTC_SYMBOL_YEAR_DIGITS in whichever config/dtc-accounts/*.env
-  // profile is active -- see switch_dtc_account.mjs.
-  const yearDigit = String(chosen.year).slice(yearDigits === 2 ? -2 : -1);
-  const contractCode = `${chosen.letter}${yearDigit}`;
-  return {
-    letter: chosen.letter,
-    year: chosen.year,
-    yearDigit,
-    contractCode,
-    orderSymbol: `MNQ${contractCode}.CME`,
-  };
+/** Front-month MES contract for `dateStr` (YYYY-MM-DD, ET calendar date). Shares the CME equity-index quarterly cycle with MNQ. */
+export function resolveMesFrontMonthSymbol(dateStr, yearDigits = 1) {
+  return resolveQuarterlyFrontMonthSymbol('MES', dateStr, yearDigits);
+}
+
+export function resolveFrontMonthSymbolFromEnv(root, dateStr) {
+  const raw = Number(process.env.DTC_SYMBOL_YEAR_DIGITS);
+  const yearDigits = raw === 2 ? 2 : 1;
+  return resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits);
 }
 
 /**
@@ -126,7 +147,16 @@ export function resolveMnqFrontMonthSymbol(dateStr, yearDigits = 1) {
  * behaved (1 digit), not in some new, undiscovered way.
  */
 export function resolveMnqFrontMonthSymbolFromEnv(dateStr) {
-  const raw = Number(process.env.DTC_SYMBOL_YEAR_DIGITS);
-  const yearDigits = raw === 2 ? 2 : 1;
-  return resolveMnqFrontMonthSymbol(dateStr, yearDigits);
+  return resolveFrontMonthSymbolFromEnv('MNQ', dateStr);
+}
+
+/** Same as resolveMesFrontMonthSymbol(), reading DTC_SYMBOL_YEAR_DIGITS from the active profile env. */
+export function resolveMesFrontMonthSymbolFromEnv(dateStr) {
+  return resolveFrontMonthSymbolFromEnv('MES', dateStr);
+}
+
+export function contractSymbolForSetupType(setupType, dateStr) {
+  return isVolControlCloseMesType(setupType)
+    ? resolveMesFrontMonthSymbolFromEnv(dateStr)
+    : resolveMnqFrontMonthSymbolFromEnv(dateStr);
 }

@@ -37,8 +37,15 @@ export const INSTRUMENTS = {
   // history -- a deliberate, separate modeling choice, not a claim about what the user
   // has or hasn't traded.
   NQ:  { symbol: 'NQ',  label: 'NQ ($20/pt)',  dollarsPerPoint: 20, commissionPerRoundTrip: 2 },
+  // MES (2026-12-08, VOL_CONTROL_CLOSE_MES_*, register row 400): $5/pt. commissionPerRoundTrip
+  // copies MNQ's $2/contract RT figure provisionally (hr-005) -- not yet independently verified
+  // against a broker statement for MES; update if a real statement contradicts it.
+  MES: { symbol: 'MES', label: 'MES ($5/pt)', dollarsPerPoint: 5, commissionPerRoundTrip: 2 },
 };
 
 // The instrument actually traded live — every live resolution path (resolveSetupsByPrice
 // in server/routes/acd.js, and any future one) should use this, not a redeclared literal.
 export const LIVE_INSTRUMENT = INSTRUMENTS.MNQ;
+
+export const instrumentForSymbol = (symbol) => (typeof symbol === 'string' && symbol.startsWith('MES') ? INSTRUMENTS.MES : LIVE_INSTRUMENT);
+export const instrumentForSetupType = (setupType) => (typeof setupType === 'string' && setupType.startsWith('VOL_CONTROL_CLOSE_MES_') ? INSTRUMENTS.MES : LIVE_INSTRUMENT);

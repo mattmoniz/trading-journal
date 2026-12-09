@@ -13,7 +13,8 @@
 
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType } from '../config/setupTypes.js';
+import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType, isVolControlCloseMesType } from '../config/setupTypes.js';
+import { recordBrokerPnlForSetup } from './sierraChart/brokerPnlWriter.js';
 import { resolveBreakRetestRow } from './breakRetest.js';
 import { firedAtToMod, isPastMechanismSessionEnd } from './sessionBoundary.js';
 import { computeBar6Checkpoint, computeSlowDeepEarlyExit } from './maeMfeReplay.js';
@@ -424,6 +425,47 @@ export async function resolveSetupsByPrice(io) {
           [row.id, resolution, method, Math.round(pnl * 100) / 100, priceAtRes, resolvedAt, statusMatch]);
         if (statusMatch === 'ACTIVE' && io) io.emit('setup-resolved', { setupId: row.id, setupType: row.setup_type, resolution });
         count++;
+      }
+      continue;
+    }
+
+  // VOL_CONTROL_CLOSE_MES_ (2026-12-08, docs/VOL_CONTROL_MES_SIM1_DESIGN_20261208.md, register row 400):
+  // NEVER walk on NQ bars (no live ES bar feed in price_bars_primary). Exits are the broker STOP (0.15 x ES ADR20 from entry fill)
+  // and the 16:00 clock timeout flattened by sweepExits(); actual_pnl comes from broker fills ($5/pt - $2 RT) in the closing transaction.
+    if (isVolControlCloseMesType(row.setup_type)) {
+      if (row.origin_status !== 'ACTIVE' || String(row.suppression_reason || '').startsWith('GUARD_')) {
+        if (row.expires_at && nowEt >= row.expires_at) {
+          await query(
+            `UPDATE active_setups SET status='RESOLVED', resolution='NOT_FILLED', resolution_method='NO_ES_FEED', actual_outcome='NOT_FILLED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=$2, updated_at=NOW() WHERE id=$1 AND status=$3`,
+            [row.id, row.expires_at, statusMatch]
+          );
+          count++;
+        }
+        continue;
+      }
+      const pnlRes = await recordBrokerPnlForSetup(row.id).catch(() => ({ written: false }));
+      if (pnlRes?.written) {
+        if (statusMatch === 'ACTIVE' && io) io.emit('setup-resolved', { setupId: row.id, setupType: row.setup_type, resolution: 'BROKER_FILL' });
+        count++;
+        continue;
+      }
+      if (row.expires_at) {
+        const gracePast = await query(`SELECT ($1::timestamp >= $2::timestamp + interval '3 minutes') AS past`, [nowEt, row.expires_at]);
+        if (gracePast.rows[0]?.past) {
+          const reason = `setup_id=${row.id} VOL_CONTROL_CLOSE_MES missing broker exit/stop fill past ${row.expires_at} + 3m; never priced off NQ`;
+          await query(
+            `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
+             SELECT $1::date, $2::varchar, 'MES_MISSING_FILL', $3::text
+             WHERE NOT EXISTS (SELECT 1 FROM gated_candidates WHERE gate_name = 'MES_MISSING_FILL' AND gate_reason = $3::text AND evaluated_at > NOW() - interval '1 hour')`,
+            [row.trade_date, row.setup_type, reason]
+          ).catch(() => {});
+          await query(
+            `UPDATE active_setups SET status='RESOLVED', resolution='TIME_EXPIRED', resolution_method='NO_PRICE_DATA', actual_outcome='TIME_EXPIRED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=NOW()::timestamp, updated_at=NOW() WHERE id=$1 AND status=$2`,
+            [row.id, statusMatch]
+          );
+          if (statusMatch === 'ACTIVE' && io) io.emit('setup-resolved', { setupId: row.id, setupType: row.setup_type, resolution: 'TIME_EXPIRED' });
+          count++;
+        }
       }
       continue;
     }

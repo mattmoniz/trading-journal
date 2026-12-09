@@ -282,6 +282,7 @@ export async function isOppositeDirectionOpen(direction) {
   const { rows } = await query(`
     SELECT setup_type, stop_level, t1_level FROM active_setups
     WHERE origin_status = 'ACTIVE' AND resolved_at IS NULL
+      AND setup_type NOT LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%'  -- 2026-12-08 J268: the MES seat is another instrument; it must never gate NQ setups
   `).catch(() => ({ rows: [] }));
   return rows.some(r => resolveDirection(r) === oppositeDir);
 }
