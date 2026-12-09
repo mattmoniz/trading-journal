@@ -127,3 +127,20 @@ delta panels kept on the charts (user's answer). Round 1 (30 of the coded rule's
 - Scoring exactly as addendum 1 (2 s market entry, ticks, flat 15:50 / 13:58 FOMC, 1 MNQ, $4.00). Reported, no verdict: Neon's net
   total and a trade, taken / passed, and next to it the coded rule on the same days (its fires that day, if any) and a coin-flip
   placebo (same moments, same stop / target distances as Neon's, random side, 2,000 draws). One EXPLORE look.
+
+## Addendum 3, frozen 2026-12-09 evening before any call: Neon Medium, 100 blind moments with its own brief and requested studies
+
+User 2026-12-09: 'If it's fine with making decisions now ... and they're blind, then let's just give it the hundred charts'.
+- Rulebook: Neon's spec + its own trader's brief (`scratch/edge_plan/level_absorb/neon/setup_brief_20261209.md`).
+- Charts add what Neon asked for (Neon reply 2026-12-09): levels overnight high / low, prior-day VAH / VAL, IB extensions 1.5x / 2x
+  (entries); prior-day POC, IB mid, prior-day RTH close (settlement proxy) marked as targets; a footprint inset (buy / sell volume
+  by price for the last ~12 bars); developing RTH volume profile + prior-day profile on the wide chart; cumulative delta reset at
+  09:30. Nothing removed. All from ticks and 1-minute bars, causal to the moment.
+- Moments: 100 level touches on the build window 2016-10..2020-12 (dates not used in rounds 1-2), one per date, in the spec's
+  window / warm-up / blackout gates, at any entry level above, PRE-FILTERED to touches where the 20-bar delta reached +/-0.05
+  INTO the level within the prior 8 bars (Neon's checklist item 4), so Neon sees candidates, not random tape; seed 20261209 + 3.
+  Builder `scripts/edge_plan/level_absorb_blind_sheet3.py`; folder `scratch/neon_blind3/`; key outside the repo. 4 runs of 25.
+- Scoring exactly as addendum 2 (2 s market entry, ticks, flat 15:50 / 13:58 FOMC, 1 MNQ, $4.00) + coin-flip placebo (same stop /
+  target distances, random side, 2,000 draws). Power stated before the run: trades are expected at about 25-35; with about $30 a
+  trade of spread, 80% power only for about +$15 a trade or more. Reported, NO verdict; EXPLORE look. Even a strong result is on
+  years the coded rule already read, so any lead goes to a sealed 2021-2025 round or a forward paper log, never straight to Sim1.

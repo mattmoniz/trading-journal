@@ -55,7 +55,9 @@ def adr20(CTX, d):
         return np.nan
     r = []
     for p in days[i - ADR_N:i]:
-        M = CTX['mins'][p]; m = (M['msec'] >= LA.T(9, 30)) & (M['msec'] < LA.T(16, 0)); r.append(M['mh'][m].max() - M['ml'][m].min())
+        M = CTX['mins'][p]; m = (M['msec'] >= LA.T(9, 30)) & (M['msec'] < LA.T(16, 0))
+        if m.any():   # a prior date with no cash minutes (holiday / data gap) is skipped
+            r.append(M['mh'][m].max() - M['ml'][m].min())
     return float(np.mean(r))
 
 
