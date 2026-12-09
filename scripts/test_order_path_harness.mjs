@@ -36,7 +36,9 @@ async function scenario(name, fn) {
   fake.on('orderUpdate', (m) => { pending.push(rec.handleOrderUpdate(m, fake).catch((e) => console.error('  handler error:', e.message))); });
   const settle = async (ms = 60) => { for (let i = 0; i < 20; i++) { const n = pending.length; await Promise.all(pending); await new Promise((r) => setTimeout(r, ms)); if (pending.length === n) break; } };
   const t0 = Date.now();
-  try { await fn({ fake, settle }); passed++; console.log(`PASS  ${name} (${Date.now() - t0} ms)`); }
+  // track: re-attached handlers (resetSub) must register their promise or settle() is a bare 60 ms sleep (J261 6 flake, 12-08).
+  const track = (p) => { pending.push(p); return p; };
+  try { await fn({ fake, settle, track }); passed++; console.log(`PASS  ${name} (${Date.now() - t0} ms)`); }
   catch (e) { failed++; failures.push(name); console.log(`FAIL  ${name}\n      ${e.message.split('\n').join('\n      ')}`); }
 }
 
@@ -2354,7 +2356,7 @@ await scenario('J146 8: live/bar disagreement holds 1 poll + alarm; live price t
   // Dedicated cv-030 end-to-end with injected fresh live price through lock + sweepExits
   await resetHarnessTables(query);
   ctx.fake = new FakeDtc();
-  ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+  ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
   await withOvnEnv({ OVN_PROFIT_LOCK: 'true', OVN_PROFIT_LOCK_USE_CANCEL_REPLACE: 'false' }, async () => {
     const s = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
     ctx.fake.lastPrice = 25420; // market bounced to 25420 while bar closed at 25300 (lock = 25475; wait: for SHORT lock=25475, 25480 is through 25475 - 0.25!)
@@ -2479,7 +2481,7 @@ await scenario('J146 11: resolver ignores stale initial stop once lock armed, ke
     // 11b: Lock stop fills -> resolves active_setups immediately with PROFIT_LOCK & broker_pnl
     await resetHarnessTables(query);
     ctx.fake = new FakeDtc();
-    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
     const s2 = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
     setQueryInterceptor(async (sql, params, realQuery) => {
       if (/FROM price_bars_primary/i.test(sql)) return { rows: [makeBar(etBarTs(-1), 25300)] };
@@ -2712,7 +2714,7 @@ await scenario('J151 F2: spike bar B0 then normal B1 one minute later -> B0 skip
     await resetHarnessTables(query);
     ovnLock._resetOvnLockAlarmsForTests();
     ctx.fake = new FakeDtc();
-    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
     const s2 = await enterAndFillOvn(ctx, { setupType: 'OVERNIGHT_ORDERFLOW_SHORT', side: 'SELL', entryPx: 26000, stopLevel: 26400 });
     const t0 = etBarTs(-3), t1 = etBarTs(-2), t2 = etBarTs(-1);
     setQueryInterceptor(async (sql, params, realQuery) => {
@@ -3313,7 +3315,7 @@ await scenario('J261 2: BRK LONG & SHORT with big runup reach +1R close -> stop 
     await resetHarnessTables(query);
     ovnLock._resetOvnLockAlarmsForTests();
     ctx.fake = new FakeDtc();
-    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
     const sShort = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_IB_SHORT', side: 'SELL', entryPx: 27500, stopLevel: 27520, t1Level: 27420, runupBig: true, rangeKind: 'IB' });
     await withSyntheticBars([makeBar(etBarTs(-1), 27480)], async () => {
       const r = await ovnLock.sweepOvnProfitLock(ctx.fake, { fetchLastTradeFn: async () => liveHealth(27480) });
@@ -3339,7 +3341,7 @@ await scenario('J261 3: NOT-big runup, NO runup reading, and wick-only +1R witho
       await resetHarnessTables(query);
       ovnLock._resetOvnLockAlarmsForTests();
       ctx.fake = new FakeDtc();
-      ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+      ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
     };
 
     const sNotBig = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_ON_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, runupBig: false });
@@ -3399,7 +3401,7 @@ await scenario('J261 4: Target (qT1) after arming -> TARGET_HIT + stop cancelled
     await resetHarnessTables(query);
     ovnLock._resetOvnLockAlarmsForTests();
     ctx.fake = new FakeDtc();
-    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
     const sExp = await seedBrkSetup(ctx, { setupType: 'BREAK_RUN_IB_LONG', side: 'BUY', entryPx: 27500, stopLevel: 27480, t1Level: 27580, runupBig: true, rangeKind: 'IB', firedOffsetMin: 120, expiresOffsetMin: -1 });
     await query(`INSERT INTO ovn_profit_lock_state (setup_id, peak_fav_pts, triggered_at, lock_stop_price, last_bar_ts) VALUES ($1, 25, NOW() - interval '5 min', 27500, NOW() - interval '5 min')`, [sExp.id]);
     await query(`UPDATE order_placements SET status = 'PENDING_CANCEL' WHERE setup_id = $1 AND purpose = 'STOP'`, [sExp.id]);
@@ -3436,7 +3438,7 @@ await scenario('J261 6: Per-family isolation (BRK ON + OVN ON; BRK ON + OVN OFF;
     await resetHarnessTables(query);
     ovnLock._resetOvnLockAlarmsForTests();
     ctx.fake = new FakeDtc();
-    ctx.fake.on('orderUpdate', (m) => { rec.handleOrderUpdate(m, ctx.fake).catch(() => {}); });
+    ctx.fake.on('orderUpdate', (m) => { ctx.track(rec.handleOrderUpdate(m, ctx.fake).catch(() => {})); });
   };
 
   // 6a: BRK ON + OVN OFF -> OVN ignores +2R, PENDING_CANCEL on OVN does not defer placeExitOrder
