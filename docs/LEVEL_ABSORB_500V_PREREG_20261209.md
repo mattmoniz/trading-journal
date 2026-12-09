@@ -53,6 +53,10 @@ that is a related family's look at a different rule, stated here so the reader c
 6. **Synthetic null.** 1,000 nulls on the build window only: each session's 500V bar returns are block-permuted (blocks of 20 bars)
    with signs flipped per block, volumes and durations kept; levels are recomputed from the synthetic path. The harness passes if the
    share of nulls with a one-sided p < 0.05 is at most 0.05 + its binomial bound (cv-120: at most 66 of 1,000).
+7. **The user's depth Ratio + Bollinger band (Neon's study row 9, 'Shadow Telemetry Only').** Not logged on history: it needs
+   order-book depth, which exists only from 2026-07 (live `.depth` feed). It was never part of the signal in Neon's spec, so the test
+   is unchanged. If the rule reaches the paper log, the Ratio and its band (50, 1.5) are logged on every live signal as Neon intended.
+   (Added 2026-12-09 evening after the user asked; omitted from this list by oversight at freeze time, before any outcome was read.)
 
 ## Counted tests (judged on the sealed window only)
 
