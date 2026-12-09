@@ -109,3 +109,18 @@ the confirmation look also tests COMPOSITES, built on the discovery half only:
    explains, and for DIRECTION the plain 1-SD rule in dollars.
 Nothing else changes. The Hydrogen J272 review covers the cell path; the composite path is checked by a noise-outcome run and by
 `confirm --dry` reproducing the discovery fit.
+
+## Freeze 2: composites (discovery look 1113, 2026-12-09 07:54 ET; combined sha256 of candidates.json + composites.json `58742bdcdb0c7c6d43bebfeb5d9a27eeea1ef2fd9b0c05ba05c840eecf00ead8`)
+134 learner-cells cross-validated on the discovery half; 27 reached CV t >= 2.5 (26 of them SIZE). A noise-outcome run of the same stage chose none (max CV t 2.24).
+The composites use the STRICT NQ-own set (Hydrogen J272 3b: NQ's last 1 / 5-minute range, 15-minute realised volatility, volume, trade count, signed volume) plus a boosted NQ-own baseline, so they are credited only beyond those.
+Frozen composites (4; Holm now over 7 cells + 4 = 11):
+
+| # | outcome | bucket | horizon | learner | CV t | folds right way | largest inputs |
+|---|---|---|---|---|---|---|---|
+| 8 | DIR | OPEN | 30 | ridge | +2.53 | 5/5 | `d_nq_minus_tick`, `t_cum_zc`, `d_nq15_minus_tick15`, `t_cum_slope15_zc` |
+| 9 | SIZE | ALL | 5 | gbm | +8.16 | 5/5 | `abs:nn_rangepos_c`, `abs:t_er30_signed`, `abs:n_last`, `t_er10` |
+| 10 | SIZE | ALL | 15 | gbm | +8.15 | 5/5 | `abs:nn_rangepos_c`, `abs:t_mean_zc`, `abs:t_er30_signed`, `t_ext_tot15` |
+| 11 | TREND | OPEN | 60 | gbm | +3.08 | 4/5 | `abs:r_kama_slope5`, `abs:nn_rangepos_c`, `abs:t_cum_zc`, `abs:d_nq_minus_tick` |
+
+Hydrogen High J272 (review-only, cell path, before this stage): OK TO SPEND; no lookahead; statistics exact; its own odds: DIRECTION open cell about 20% (the effect roughly halves after Sierra's April 2019 TICK change), SIZE about 90%, TREND about 3%. For the seven cells the frozen-control test stays primary; the strict-control slope is reported next to it (not gated).
+`confirm --dry` reproduced the discovery t of every cell exactly after the strict-control code was added (look 1112).
