@@ -97,3 +97,17 @@ and the result above scored it on a 30-minute clock. Same bursts, same contexts,
   was not picked from a result that favoured it. A pass = a LEAD, then the one look at 2021-2025. Odds stated first: a pass about
   15%; a visible but sub-cost lean (real, too small to trade) about 30%.
 - The user cannot trade on speed: decisions here are at a bar close and the hold is minutes, not seconds.
+
+### Row 416 result (2026-12-09 about 10:40, look 1144; search half, cash hours)
+4,438 bursts on 1,005 sessions (1,941 initiation, 1,455 capitulation, 1,042 mixed); 20 bars = a median 532 seconds.
+- Initiation continues: 10 bars -0.0001 ADR20 (t -0.70, 52% the burst's way), 20 bars -0.0014 (t -1.31, 50%). NOT SHOWN.
+- Capitulation reverses: 10 bars it carried on by 0.0025 (t -1.81 as a reversal), 20 bars by 0.0016 (t -0.74). NOT SHOWN.
+- The path: in the 3 burst bars price moves about 0.06-0.07 ADR20 in the burst's direction (in the initiation kind price had been
+  drifting the other way: this IS the pivot the user sees). From the burst's close on: +0.002 by bar 3, 0.000 by bar 10, -0.001 by
+  bar 20, -0.005 by bar 40 (noise band about 0.003 a side). Capitulation: +0.002 by bar 20. Lopsided-not-fast and Globex: nothing
+  (Globex capitulation carried on by 0.016 at 20 bars, t 1.34, 260 events: thin).
+- Verdict for 2016-10..2020-12: NOT SHOWN on all four at the bar scale. The pivot is real but it is finished inside the burst bars;
+  nothing is left for an entry at the close of the burst. The 2021-2025 half was not opened. No independent second method was run
+  for row 416 (same code path as row 415, whose second method agreed); stated as a limit.
+- Not tested: catching the burst while it forms (that is a seconds-level entry, outside what the user can trade), and where the
+  burst happens (at a level).
