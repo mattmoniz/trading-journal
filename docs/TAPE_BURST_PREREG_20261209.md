@@ -1,0 +1,69 @@
+# The burst on the 500-volume tape: initiation, capitulation and the grind after it (register row 415; family / claim `tape_burst_20261209`)
+
+The user, 2026-12-09, from two screenshots of their Sierra 500-volume chart (Bar Time Duration, UpTick Volume, DownTick Volume):
+"when the bar rate gets really low there seems to be a drop in the down tick and a quick move in the uptick the trade pivoted ... the
+general volume on the uptick is higher overall then the general volume of the down tick and the price moves up" and then "the burst,
+it can either be initiation or capitulation of the prior move. I feel like the aggregate amount of selling vs buying matters too. more
+aggregate buying might be that grind up effect after an initial burst". And: "is there anywhere to use trin here?"
+Written BEFORE any outcome is read. Script `scripts/edge_plan/tape_burst.py`. The user's idea is tested as described; the numbers
+below only make it countable.
+
+## What is measured (all known at a bar close; nothing faster than a bar)
+- Bars: 500 contracts each, the full session, built from the 10-year tick store with the repo's volume-bar rule. Checked against the
+  existing bar cache on three days: open / close 100% equal, at-ask volume identical, high / low 99.8%+.
+- UpTick / DownTick volume: Sierra's documented rule (studies 250 / 251): a trade above the previous trade is an uptick; a trade at
+  the same price takes the direction of the last change. This is NOT at-bid / at-ask volume (the two correlate 0.91 per bar).
+- **Burst** at the close of bar i: the last 3 bars formed faster than 95% of the previous 100 three-bar windows, AND their uptick
+  share is further from one half than 80% of them. Rolling references only (hr-003). Direction d = the heavy side.
+- **Context** from the 30 bars before those 3: CAPITULATION = the burst goes WITH a prior move in the top third (by size) of the
+  previous 100 bars' prior moves; INITIATION = the burst goes AGAINST the prior move, or the prior move is in the bottom third;
+  MIXED = the rest (not tested).
+- **After-burst aggregate**: (uptick minus downtick volume) / volume over the next 20 bars, signed with d.
+- **TRIN**: minus d times the change in log TRIN (Nasdaq) over the 15 completed minutes before the burst (falling TRIN on an up
+  burst = stock volume flowing into advancers = the stocks confirm).
+- Entry = the open of the next bar; outcome = the move over the next 30 minutes, signed, in ADR20. One event per 30 minutes.
+  Primary population: cash hours, entries 10:00 to 15:30 ET. Search half 2016-10-03..2020-12-31.
+
+## The four tests (one-sided, Holm at 0.05 over the four)
+- **T1 initiation continues**: the mean signed move after INITIATION bursts is above zero.
+- **T2 capitulation reverses**: the mean signed move after CAPITULATION bursts is below zero.
+- **T3 buying after the burst = the grind**: among all bursts, the more the next 20 bars' up-minus-down volume agrees with the
+  burst, the further price goes in the following 30 minutes (entry after those 20 bars), after controlling for how far price moved
+  during the 20 bars.
+- **T4 TRIN confirms**: among all bursts, the more TRIN confirms, the larger the signed 30-minute move, after controlling for the
+  prior move.
+- Statistic: sessions as the unit, Newey-West lag 5 (`scripts/quant/validate.py`). A test PASSES THE SEARCH HALF only if Holm p <
+  0.05, both parts (before / from 2019-01-01) have the right sign, the placebo (each session's directions flipped at random, T1 / T2)
+  gives p < 0.05, AND the money hurdle holds: T1 / T2 mean at least 0.02 ADR20; T3 / T4 top third at least 0.02 ADR20.
+  0.02 ADR20 = about 6.7 points = $13 before the $4 cost at the May 2025 range (335 points); in 2017 (43 points) it is under the
+  cost, so the hurdle is judged in range units and the dollars are shown at each period's own range.
+- Reported as description, not verdicts: lopsided-but-not-fast windows (does speed add anything to the lopsidedness?), entry 15
+  seconds late, up bursts against down bursts, Globex (20:00 to 09:00, from scratch, hr-002 / hr-039).
+
+## Verdict words and what follows
+- A pass on the search half = a LEAD, frozen exactly as written, then ONE look at 2021-01-01..2025-05-16 with the same script
+  (`confirm --go`). A pass there = a paper log (WATCH bar), not a trade. No pass on the search half = NOT SHOWN for 2016-10..2020-12
+  as written; the 2021-2025 half is not opened for that test.
+- Anything that stands out in the description is a new idea needing its own registration, not a result.
+
+## Facts before the look (outcome-blind)
+- 2,206 sessions of bars (2016-10-03..2025-05-16), 997 bars a session, median bar 28 seconds. Search half: 1,056 sessions with a
+  range reference, 12,515 burst bars in cash hours on 1,008 sessions: 5,478 capitulation, 4,346 initiation, 2,691 mixed; 44% of
+  bursts are up bursts (down bursts are more common, which fits the user's read that falls are fast).
+- Fake tape (prices independent of speed and of the tick split; 40 runs of 250 sessions): false positives at a stated 5% were
+  T1 1/40, T2 4/40, T3 0/40 (4 of 40 is inside the binomial range for 5%). A planted +0.03 ADR20 continuation was found (T1 t +7.8).
+- Power: a 30-minute move has an SD of about 0.12 ADR20; with roughly 1,500 events a context the smallest effect seen 80% of the
+  time at the Holm level is about 0.01 ADR20, half the hurdle. So a null here would be a real null for this shape.
+- Odds stated before the look: a pass on the search half for at least one test about 20%; a pass that then also holds on 2021-2025
+  about 8-10%. Earlier relatives (bar speed, delta absorption, rows 144-146) did not show an edge; what is new here is the
+  initiation / capitulation split and the after-burst aggregate. TRIN alone about 10%.
+
+## Limits
+- The uptick rule and the bar's own price change are partly the same thing ("more upticks, price went up" is true by construction
+  inside the bar); every test here is about the move AFTER the bars that define the signal.
+- First-passage: the burst is defined on closed bars and the entry is the next bar's open, so nothing of the burst's own move is
+  credited.
+- Rows 412-414's readings are not re-tested here; TRIN enters only as a 15-minute change at a new kind of event.
+
+## Result
+(not yet run)

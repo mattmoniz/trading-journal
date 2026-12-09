@@ -1,0 +1,241 @@
+"""Register row 415: THE BURST ON THE 500-VOLUME TAPE. Prereg docs/TAPE_BURST_PREREG_20261209.md; family tape_burst_20261209.
+The user 2026-12-09 (two Sierra screenshots, 500-volume bars with Bar Time Duration / UpTick Volume / DownTick Volume): 'when the bar
+rate gets really low there seems to be a drop in the down tick and a quick move in the uptick the trade pivoted' ... 'the burst, it
+can either be initiation or capitulation of the prior move ... the aggregate amount of selling vs buying matters too. more aggregate
+buying might be that grind up effect after an initial burst'.
+
+Bars: 500 contracts each, a trade that overflows is split (the repo's volume-bar convention), full session 18:00 -> 17:00 ET, from the
+10-year tick store (scratch/stat_model/ticks/NQ). UpTick / DownTick volume by Sierra's documented rule (study IDs 250 / 251): a trade
+above the previous trade is an uptick; a trade at the same price takes the direction of the last price change.
+  burst        at the close of bar i: the last 3 bars formed faster than 95% of the previous 100 three-bar windows AND their uptick
+               share is further from one half than 80% of them. Direction d = the heavy side.
+  context      prior move = the 30 bars before the window, in ADR20. CAPITULATION = the burst is WITH a prior move that is in the top
+               third (by size) of the previous 100 bars' prior moves; INITIATION = the burst is AGAINST the prior move, or the prior
+               move is in the bottom third; the rest = MIXED.
+  aggregate    over the 20 bars after the burst: (uptick - downtick volume) / volume, signed with d.
+Everything is known at a bar close; entry = the next bar's open. One event per 30 minutes.
+Stages: bars (build the cache, dates <= 2025-05-16 only) | run (search half 2016-10..2020-12; logs its look) | confirm --dry | confirm --go
+Usage: scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/tape_burst.py bars|run"""
+import datetime
+import json
+import os
+import subprocess
+import sys
+from multiprocessing import Pool
+
+import numpy as np
+import pandas as pd
+import pyarrow.parquet as pq
+
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
+REPO = os.path.abspath(os.path.join(HERE, '..', '..')); sys.path.insert(0, os.path.join(REPO, 'scripts', 'msm')); sys.path.insert(0, os.path.join(REPO, 'scripts', 'quant'))
+import store as ST  # noqa: E402  (session_open_utc_us / session_close_utc_us: the one session convention)
+import validate as V  # noqa: E402
+
+TICKS = os.path.join(REPO, 'scratch', 'stat_model', 'ticks', 'NQ'); OUTD = os.path.join(REPO, 'scratch', 'tape_burst'); BARS = os.path.join(OUTD, 'bars500.parquet')
+FAMILY, PREREG = 'tape_burst_20261209', 'docs/TAPE_BURST_PREREG_20261209.md'
+VB, FIRST, LAST = 500, '2016-10-03', '2025-05-16'; DISC = ('2016-10-03', '2020-12-31'); CONF = ('2021-01-01', '2025-05-16'); SPLIT = {'disc': '2019-01-01', 'conf': '2023-03-01'}
+W, REF, REF_MIN, Q_FAST, Q_LOP, PRIOR, AFTER = 3, 100, 60, 0.05, 0.80, 30, 20
+HOLD_S, GAP_S, RTH_A, RTH_B, GLX_A, GLX_B = 1800, 1800, 57600, 77400, 7200, 54000   # hold 30 min; one event per 30 min; RTH entries 10:00-15:30 ET, Globex 20:00-09:00 (seconds since 18:00)
+USD_PT, COST, HURDLE_ADR = 2.0, 4.0, 0.02
+
+
+def log_look(tests, label, window):
+    payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': tests, 'label': label, 'script': 'scripts/edge_plan/tape_burst.py', 'prereg': PREREG,
+               'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()}
+    r = subprocess.run(['node', os.path.join(REPO, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=REPO, capture_output=True, text=True)
+    if r.returncode != 0:
+        sys.exit(f'look not logged: {r.stderr}')
+    return json.loads(r.stdout.strip().splitlines()[-1])['id']
+
+
+def _meta(d):
+    p = os.path.join(TICKS, d + '.meta.json'); return json.load(open(p)) if os.path.exists(p) else None
+
+
+def day_bars(d):
+    """500-volume bars of trade date d's session (the evening from the previous calendar day's file when it holds the same contract)."""
+    fd = os.path.join(TICKS, d + '.parquet')
+    if not os.path.exists(fd):
+        return None
+    prev = (datetime.date.fromisoformat(d) - datetime.timedelta(days=1)).isoformat(); fp = os.path.join(TICKS, prev + '.parquet'); md, mp = _meta(d), _meta(prev)
+    a, b = ST.session_open_utc_us(d), ST.session_close_utc_us(d); parts = []
+    for f, ok in ((fp, os.path.exists(fp) and md and mp and mp.get('code') == md.get('code')), (fd, True)):
+        if ok:
+            t = pq.read_table(f, columns=['ts_us', 'price', 'size', 'side']).to_pandas(); parts.append(t[(t.ts_us >= a) & (t.ts_us < b)])
+    t = pd.concat(parts, ignore_index=True)
+    if len(t) < 1000:
+        return None
+    ts, px, sz, side = t.ts_us.to_numpy(), t.price.to_numpy(float), t['size'].to_numpy(float), t.side.to_numpy()
+    dp = np.sign(np.diff(px, prepend=px[0])); nz = np.where(dp != 0, np.arange(len(dp)), 0); np.maximum.accumulate(nz, out=nz); tick = dp[nz]      # the last non-zero price change
+    cv = np.cumsum(sz); nb = int(cv[-1] // VB)
+    if nb < REF_MIN:
+        return None
+    edges = VB * np.arange(1, nb + 1, dtype=float); idx = np.searchsorted(cv, edges, side='left'); c0 = np.concatenate([[0.0], cv])
+    part = lambda w: np.diff(np.interp(edges, c0, np.concatenate([[0.0], np.cumsum(w)])), prepend=0.0)   # exact: inside one trade the side is constant
+    up, dn, buy = part(sz * (tick > 0)), part(sz * (tick < 0)), part(sz * (side > 0))
+    first = np.concatenate([[0], np.minimum(idx[:-1] + (cv[idx[:-1]] <= edges[:-1]), len(px) - 1)])     # a split trade also opens the next bar
+    hi = np.maximum(np.maximum.reduceat(px, first), px[idx]); lo = np.minimum(np.minimum.reduceat(px, first), px[idx])
+    return pd.DataFrame({'date': d, 'sec': (ts[idx] - a) / 1e6, 'dur': np.diff(ts[idx], prepend=ts[0]) / 1e6, 'o': px[first], 'h': hi, 'l': lo, 'c': px[idx], 'up': up, 'dn': dn, 'buy': buy})
+
+
+def build_bars():
+    os.makedirs(OUTD, exist_ok=True); days = sorted(f[:-8] for f in os.listdir(TICKS) if f.endswith('.parquet') and FIRST <= f[:-8] <= LAST and datetime.date.fromisoformat(f[:-8]).weekday() < 5)
+    with Pool(4) as p:
+        out = [x for x in p.imap(day_bars, days, chunksize=8) if x is not None]
+    B = pd.concat(out, ignore_index=True); B.to_parquet(BARS, index=False)
+    print(json.dumps(dict(days=len(out), bars=len(B), first=B.date.min(), last=B.date.max(), bars_per_day=float(len(B) / len(out)), median_dur_s=float(B.dur.median()),
+                          up_share_mean=float((B.up / VB).mean()), unclassified_share=float(1 - ((B.up + B.dn) / VB).mean()), corr_up_buy=float(np.corrcoef(B.up, B.buy)[0, 1]))))
+
+
+def adr20():
+    sys.path.insert(0, HERE); import breadth_xray as X
+    return X.session_levels(X.nq_raw()).adr20
+
+
+def signals(B, adr):
+    """OUTCOME-BLIND. Per session: the burst flag, its direction, its context and the after-burst aggregate (bars i+1..i+AFTER, known at
+    the close of bar i+AFTER). Every reference is the previous REF bars of the same session."""
+    out = []
+    for d, g in B.groupby('date', sort=True):
+        A = adr.get(pd.Timestamp(d), np.nan)
+        if not np.isfinite(A) or len(g) < REF_MIN + PRIOR:
+            continue
+        g = g.reset_index(drop=True); d3 = g.dur.rolling(W).sum(); u3 = g.up.rolling(W).sum(); n3 = g.dn.rolling(W).sum(); sh = (u3 / (u3 + n3).clip(lower=1)) - 0.5
+        fast = d3 <= d3.shift(1).rolling(REF, min_periods=REF_MIN).quantile(Q_FAST); lop = sh.abs() >= sh.abs().shift(1).rolling(REF, min_periods=REF_MIN).quantile(Q_LOP)
+        prior = (g.c.shift(W) - g.c.shift(W + PRIOR)) / A; pa = prior.abs(); q1 = pa.shift(1).rolling(REF, min_periods=REF_MIN).quantile(1 / 3); q2 = pa.shift(1).rolling(REF, min_periods=REF_MIN).quantile(2 / 3)
+        dirn = np.sign(sh); withp = dirn * np.sign(prior) > 0
+        ctx = np.where(withp & (pa >= q2), 'CAPITULATION', np.where((~withp) | (pa <= q1), 'INITIATION', 'MIXED'))
+        net = (g.up - g.dn); agg = (net.rolling(AFTER).sum() / VB / AFTER).shift(-AFTER)          # bars i+1 .. i+AFTER
+        g = g.assign(adr=A, fast=fast.fillna(False), lop=lop.fillna(False), d=dirn, ctx=ctx, prior=prior, share=sh, speed=np.log(d3.shift(1).rolling(REF, min_periods=REF_MIN).median() / d3.clip(lower=0.5)), agg=agg * dirn,
+                     ok=prior.notna() & q2.notna() & (dirn != 0))
+        out.append(g)
+    return pd.concat(out, ignore_index=True)
+
+
+
+def trin_table():
+    t = pd.read_parquet(os.path.join(REPO, 'scratch', 'breadth', 'minutes_TRIN-NQ.parquet'), columns=['trade_date', 'clock', 'last'])
+    t = t[(t['last'] > 0)]; return {d: g.set_index('clock')['last'] for d, g in t.groupby(t.trade_date.dt.strftime('%Y-%m-%d'))}
+
+
+def events(S, window, lo, hi, kind='burst', delay=0.0, trin=None):
+    """One row per event. kind: 'burst' (fast AND lopsided), 'lop' (lopsided, NOT fast: the control with a direction).
+    y  = d x (price HOLD_S after the entry - entry) / ADR20, entry = the open of the first bar that starts >= delay seconds after the
+         signal bar's close (delay 0 = the next bar).
+    y3 = the same from the open of the bar after bar i+AFTER (when the after-burst aggregate is known); mv = d x the move over those
+         AFTER bars / ADR20 (its control). One event per GAP_S, by time order."""
+    rows = []
+    for d, g in S[(S.date >= window[0]) & (S.date <= window[1])].groupby('date', sort=True):
+        sec, o, c = g.sec.to_numpy(), g.o.to_numpy(), g.c.to_numpy(); n = len(g)
+        flag = (g.fast & g.lop if kind == 'burst' else g.lop & ~g.fast).to_numpy() & g.ok.to_numpy() & (sec >= lo) & (sec <= hi)
+        dd, ctx, agg, pr, sh, sp, A = g.d.to_numpy(), g.ctx.to_numpy(), g['agg'].to_numpy(), g.prior.to_numpy(), g.share.to_numpy(), g.speed.to_numpy(), g.adr.iloc[0]
+        tr = trin.get(d) if trin else None; nxt = -1e18
+
+        def out(j0):                                            # entry at the open of bar j0; the last bar closed by entry time + HOLD_S
+            if j0 >= n:
+                return np.nan
+            t0 = sec[j0 - 1]; j1 = np.searchsorted(sec, t0 + HOLD_S, side='right') - 1
+            return (c[j1] - o[j0]) if j1 >= j0 else 0.0
+
+        for i in np.flatnonzero(flag):
+            if sec[i] < nxt or sec[i] + HOLD_S > sec[-1]:
+                continue
+            j0 = i + 1 if delay == 0 else int(np.searchsorted(sec, sec[i] + delay, side='left')) + 1
+            y = out(j0)
+            if not np.isfinite(y):
+                continue
+            nxt = sec[i] + GAP_S; k = i + AFTER
+            y3 = out(k + 1) if (k + 1 < n and sec[k] + HOLD_S <= sec[-1] and np.isfinite(agg[i])) else np.nan
+            conf = np.nan
+            if tr is not None:
+                m = int((sec[i] + 64800) // 60) % 1440 - 1          # the last COMPLETED minute (minute bars are stamped at their start)
+                if m in tr.index and (m - 15) in tr.index:
+                    conf = -dd[i] * float(np.log(tr[m] / tr[m - 15]))
+            rows.append((d, sec[i], dd[i], ctx[i], dd[i] * y / A, dd[i] * y3 / A if np.isfinite(y3) else np.nan, agg[i], dd[i] * (c[k] - c[i]) / A if k < n else np.nan,
+                         dd[i] * pr[i], abs(sh[i]), sp[i], conf, A))
+    return pd.DataFrame(rows, columns=['date', 'sec', 'd', 'ctx', 'y', 'y3', 'agg', 'mv', 'prior_d', 'lop', 'speed', 'trin_conf', 'adr'])
+
+
+def mean_test(E, col='y', sign=1.0):
+    """Sessions as the unit: the per-session mean, Newey-West lag 5 (scripts/quant/validate.py), one-sided for sign x mean > 0."""
+    x = sign * E.groupby('date')[col].mean().dropna().to_numpy()
+    if len(x) < 30:
+        return dict(n=int(E[col].notna().sum()), sessions=len(x), mean_adr=None, t=None, p=None)
+    r = V.hac_mean_test(x, lag=5); t = float(r['t'] if isinstance(r, dict) else r[0]); from scipy import stats
+    return dict(n=int(E[col].notna().sum()), sessions=len(x), mean_adr=round(float(sign * E[col].mean()), 4), t=round(t, 2), p=float(stats.norm.sf(t)),
+                win=round(float((sign * E[col].dropna() > 0).mean()), 3), usd_at_own_adr=round(float((sign * E[col] * E.adr).mean() * USD_PT - COST), 2))
+
+
+def slope_test(E, x, y, ctrl):
+    """The slope of y on x after the controls (Frisch-Waugh), one-sided > 0; per-session sums of the residual product, Newey-West lag 5."""
+    D = E.dropna(subset=[x, y] + ctrl)
+    if len(D) < 100:
+        return dict(n=len(D), t=None, p=None)
+    C = np.column_stack([np.ones(len(D))] + [D[k].to_numpy(float) for k in ctrl]); res = lambda v: v - C @ np.linalg.lstsq(C, v, rcond=None)[0]
+    xt, yt = res(D[x].to_numpy(float)), res(D[y].to_numpy(float)); prod = pd.Series(xt * yt).groupby(D.date.to_numpy()).sum().to_numpy()
+    r = V.hac_mean_test(prod, lag=5); t = float(r['t'] if isinstance(r, dict) else r[0]); from scipy import stats
+    hi, lo_ = D[y][xt >= np.quantile(xt, 2 / 3)], D[y][xt <= np.quantile(xt, 1 / 3)]
+    return dict(n=len(D), sessions=len(prod), slope=round(float((xt * yt).sum() / (xt * xt).sum()), 4), t=round(t, 2), p=float(stats.norm.sf(t)), top_third_mean_adr=round(float(hi.mean()), 4),
+                bottom_third_mean_adr=round(float(lo_.mean()), 4), top_third_usd_at_own_adr=round(float((D[y] * D.adr)[xt >= np.quantile(xt, 2 / 3)].mean() * USD_PT - COST), 2))
+
+
+def flip_p(E, col, sign, reps=2000, seed=7):
+    """Placebo: the direction of every event flipped by one random sign per session; the share of draws whose mean beats the real one."""
+    D = E.dropna(subset=[col]); g = D.groupby('date')[col].agg(['sum', 'count']); rng = np.random.default_rng(seed); real = sign * g['sum'].sum() / g['count'].sum()
+    f = rng.choice([-1.0, 1.0], size=(reps, len(g))); sim = (f * g['sum'].to_numpy()).sum(1) / g['count'].sum()
+    return float((sim >= real).mean())
+
+
+def tests(E, split):
+    """The four pre-registered tests on one event table."""
+    ini, cap = E[E.ctx == 'INITIATION'], E[E.ctx == 'CAPITULATION']; out = {}
+    for name, D, col, sign in (('T1_initiation_continues', ini, 'y', 1.0), ('T2_capitulation_reverses', cap, 'y', -1.0)):
+        r = mean_test(D, col, sign); r['parts'] = [mean_test(D[D.date < split], col, sign), mean_test(D[D.date >= split], col, sign)]; r['flip_placebo_p'] = flip_p(D, col, sign) if len(D) > 50 else None; out[name] = r
+    for name, x, y, ctrl in (('T3_buying_after_the_burst_grind', 'agg', 'y3', ['mv']), ('T4_trin_confirms', 'trin_conf', 'y', ['prior_d'])):
+        r = slope_test(E, x, y, ctrl); r['parts'] = [slope_test(E[E.date < split], x, y, ctrl), slope_test(E[E.date >= split], x, y, ctrl)]; out[name] = r
+    ps = [out[k]['p'] if out[k].get('p') is not None else 1.0 for k in out]
+    for k, h in zip(out, V.holm(ps)):
+        out[k]['holm_p'] = float(h)
+    return out
+
+
+def describe(E):
+    """Description, not tests: the mean signed 30-minute move by context and by burst direction, and the after-burst grind by direction."""
+    t = E.groupby(['ctx', 'd']).agg(n=('y', 'size'), mean_adr=('y', 'mean'), win=('y', lambda v: float((v > 0).mean()))).round(4).reset_index()
+    g = E.dropna(subset=['agg', 'y3']).assign(third=lambda D: pd.qcut(D['agg'], 3, labels=['sellers after', 'even', 'buyers after']) if len(D) > 30 else 'even')
+    g = g.groupby(['d', 'third'], observed=True).agg(n=('y3', 'size'), mean_adr=('y3', 'mean')).round(4).reset_index()
+    return dict(by_context_and_direction=t.to_dict('records'), after_burst_by_direction=g.to_dict('records'))
+
+
+def run(which):
+    B = pd.read_parquet(BARS); win = DISC if which == 'disc' else CONF; S = signals(B[(B.date >= win[0]) & (B.date <= win[1])], adr20()); trin = trin_table(); res = dict(window=win, params=dict(W=W, REF=REF, Q_FAST=Q_FAST, Q_LOP=Q_LOP, PRIOR=PRIOR, AFTER=AFTER, HOLD_S=HOLD_S))
+    res['signal_counts'] = dict(bars=len(S), burst_bars=int((S.fast & S.lop & S.ok).sum()), fast_share=float(S.fast.mean()), lop_share=float(S.lop.mean()))
+    res['look'] = log_look(4, f'row 415 tape burst, {which} window {win[0]}..{win[1]}: 4 tests (initiation, capitulation, after-burst buying, TRIN), RTH primary; Globex, controls, 15 s delay as description', f'{win[0]}..{win[1]}')
+    E = events(S, win, RTH_A, RTH_B, trin=trin); res['rth'] = dict(events=len(E), sessions=int(E.date.nunique()), context=E.ctx.value_counts().to_dict(), tests=tests(E, SPLIT[which]), describe=describe(E))
+    E.to_parquet(os.path.join(OUTD, f'events_{which}.parquet'), index=False)
+    L = events(S, win, RTH_A, RTH_B, kind='lop'); res['control_lopsided_not_fast'] = {k: mean_test(L[L.ctx == c], 'y', s) for k, c, s in (('initiation', 'INITIATION', 1.0), ('capitulation', 'CAPITULATION', -1.0))}
+    E15 = events(S, win, RTH_A, RTH_B, delay=15.0); res['entry_15s_late'] = {k: mean_test(E15[E15.ctx == c], 'y', s) for k, c, s in (('initiation', 'INITIATION', 1.0), ('capitulation', 'CAPITULATION', -1.0))}
+    G = events(S, win, GLX_A, GLX_B); t = tests(G, SPLIT[which]); t.pop('T4_trin_confirms', None); res['globex'] = dict(events=len(G), context=G.ctx.value_counts().to_dict(), tests=t)
+    json.dump(res, open(os.path.join(OUTD, f'result_{which}.json'), 'w'), indent=1, default=str); print(json.dumps(res, indent=1, default=str))
+
+
+if __name__ == '__main__':
+    stage = sys.argv[1] if len(sys.argv) > 1 else ''
+    if stage == 'bars':
+        build_bars()
+    elif stage == 'counts':                                    # OUTCOME-BLIND: how many events, by context (for the power figures in the prereg)
+        B = pd.read_parquet(BARS); S = signals(B[(B.date >= DISC[0]) & (B.date <= DISC[1])], adr20()); x = S[S.fast & S.lop & S.ok & (S.sec >= RTH_A) & (S.sec <= RTH_B)]
+        print(json.dumps(dict(sessions=int(S.date.nunique()), burst_bars_rth=len(x), sessions_with=int(x.date.nunique()), context=x.ctx.value_counts().to_dict(), up_share=float((x.d > 0).mean()), bars_per_session=float(len(S) / S.date.nunique()))))
+    elif stage == 'run':
+        if os.path.exists(os.path.join(OUTD, 'result_disc.json')):
+            sys.exit('the search-half result exists; this look is spent')
+        run('disc')
+    elif stage == 'confirm':
+        if '--go' not in sys.argv:
+            sys.exit('the 2021-2025 half is ONE look and needs the frozen rule from the search half; pass --go only then')
+        if os.path.exists(os.path.join(OUTD, 'result_conf.json')):
+            sys.exit('the confirmation look is spent')
+        run('conf')
+    else:
+        sys.exit('usage: tape_burst.py bars | counts | run | confirm --go')

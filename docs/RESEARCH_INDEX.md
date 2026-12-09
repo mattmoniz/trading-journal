@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-458 documents · 1078 looks since 2026-10-25 · 1987 claims since 2026-10-25
+459 documents · 1078 looks since 2026-10-25 · 1988 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2451,6 +2451,11 @@ NQ's net buying ahead of the stocks at a fresh extreme: does the run continue? (
 ## INFLECTION_ANATOMY_PREREG_20261209
 Turning-point anatomy: the stock-market statistics against NQ's own bid / ask volume where NQ turns (register row 412; family / claim `infle
 - Looks (3): #1133 inflection_anatomy_20261209 (EXPLORE, 28 tests, 2026-12-09); #1134 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09); #1135 inflection_anatomy_20261209 (EXPLORE, 14 tests, 2026-12-09)
+- Claims: none recorded against this doc
+
+## TAPE_BURST_PREREG_20261209
+The burst on the 500-volume tape: initiation, capitulation and the grind after it (register row 415; family / claim `tape_burst_20261209`)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
