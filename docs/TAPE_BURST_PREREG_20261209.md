@@ -340,3 +340,28 @@ five to six minutes, so the user's "five minutes" was about right.
   small lean stays with the burst's own direction (row 422), and the anchored delta does not improve on it.
 - Verdict: NOT SHOWN on all three for 2016-10..2025-05-16. A review sheet of 24 random standouts was published for the user to
   mark (start / end / turn / nothing, before and after seeing what followed) so the next shape is built from their labels.
+
+## Row 424: FORWARD PAPER LOG of cash standout bursts (frozen 2026-12-09 ~14:10 ET, before any forward day)
+
+The user (2026-12-09, after marking the 24-burst review sheet): option 2 'for sure' = paper-trade the current leans; their notes
+read most standouts as the END of a move, especially bursts that run into a price from earlier ('almost wonder if ... stop sweeps',
+B18 'up against a 5 day high, I would short'), and longer bursts (bar rate down for several bars) as easier to read.
+- Script `scripts/edge_plan/tape_burst_forward.py` (Sonnet build, Claude audit: parity 126/126 events, entries/exits = research
+  yclose on all 126, ADR20 diff 0.0, overnight / prior-day levels = session_levels 0 mismatches). FORWARD_FROM = 2026-12-10;
+  refuses any window touching 2025-05-17..2026-06-14. Events = row 422 cash standouts, reused functions (day_bars, signals,
+  collect_events, REF_SESS 5). Entry = open of the bar after the flagged bar; exit = close of the 15:59 bar; 1 MNQ, 4 dollars.
+- Trade A (row 422 lean): WITH the burst, every cash standout.
+- Trade B (the user's read): AGAINST the burst, only AT_LEVEL events: an earlier level L (overnight high/low, prior cash
+  high/low, first-hour high/low after 10:30, 5-prior-session high/low; 1-minute bars stamped <= floor(burst) - 1 min) with, for
+  an UP burst, max high of the 3 flagged bars >= L - band and the flagged bar's close <= L + band (DOWN mirrored); band =
+  0.05 ADR20. History rate: 54 of 126 events (Jan-May 2025).
+- Duration tags (the user's 'the longer the bar rate stayed down, the easier'): run of fast bars (dur <= 0.5 x median of bars
+  i-102..i-3, one reference at bar i), run_bars, run_secs, entry_run_end = open of the bar after the run (history median 6
+  bars, 39 s). DESCRIPTIVE at the reads: A and B split at the forward events' own median run_bars, both entries shown.
+- Reads: counts only until 40 / 80 / 160 trade-A events (40 = tracking, no verdict; 80 = interim; 160 = verdict). Verdict at
+  160: A and B each PASS if session-clustered one-sided p <= 0.05 after Holm over the two AND net dollars > 0; else NOT SHOWN.
+  Each read logs a forward look first.
+- Power, stated before any data (per-event sd about 0.34 ADR20 from row 422's history): at 160 events the log detects about
+  0.067 ADR20 at 80% (roughly 25-30 points, 50-60 dollars a trade at a ~400-point ADR20); row 422's history lean (0.0265)
+  would be caught only about 1 time in 6. B gets fewer events (~43%), so it detects only a larger effect. Plain odds: the log
+  can confirm a big effect within about 9-10 months of cash sessions, not a small one.
