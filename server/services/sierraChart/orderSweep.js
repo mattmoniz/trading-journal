@@ -31,7 +31,7 @@ import { sweepUnknownPnl } from './brokerPnlResolver.js';
 import { repairNullFillPrices } from './fillPriceRepair.js';
 import { sweepOvnProfitLock } from './ovnProfitLock.js';
 import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEscalationEntryOrder, checkEntryGates } from './reconciliation.js';
-import { resolveMnqFrontMonthSymbolFromEnv } from './contractSymbol.js';
+import { contractSymbolForSetupType } from './contractSymbol.js';
 import { resolveDirection } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
 import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness } from '../entryDriftGuard.js';
@@ -557,7 +557,8 @@ async function processEntryCandidate(dtcClient, row, deps) {
     await recordEntrySkip(row, feed.reason);
     return;
   }
-  const gate = await checkEntryGatesFn(side);
+  const contract = contractSymbolForSetupType(row.setup_type, row.trade_date);
+  const gate = await checkEntryGatesFn(side, contract.orderSymbol);
   if (gate.blocked) {
     console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): entry blocked -- ${gate.reason}.`);
     await recordEntrySkip(row, gate.reason);
@@ -575,7 +576,6 @@ async function processEntryCandidate(dtcClient, row, deps) {
     if (!prom.promoted) return;
   }
 
-  const contract = resolveMnqFrontMonthSymbolFromEnv(row.trade_date);
   const useBracket = process.env.SIERRA_USE_OCO_BRACKET === 'true' && Number.isFinite(Number(row.stop_level)) && Number.isFinite(Number(row.t1_level));
   let result;
   if (useBracket) {
@@ -927,7 +927,11 @@ export async function sweepExits(dtcClient) {
     SELECT a.id, a.setup_type, a.resolution_method, e.symbol, e.exchange, e.trade_account, e.environment_service
     FROM active_setups a
     JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY'
-    WHERE a.origin_status = 'ACTIVE' AND a.status IN ('RESOLVED','EXPIRED')
+    WHERE a.origin_status = 'ACTIVE'
+      AND (
+        a.status IN ('RESOLVED','EXPIRED')
+        OR (a.status = 'ACTIVE' AND a.setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND a.expires_at IS NOT NULL AND a.expires_at <= (NOW() AT TIME ZONE 'America/New_York'))
+      )
       -- A FILLED entry whose position slot is already released (position_open=FALSE) has nothing left to
       -- exit: it was closed, retired, or cleared by a baseline reset. Without this, setup 135660 was
       -- re-checked against the broker every 15s forever (a flat broker sends no position message, so the

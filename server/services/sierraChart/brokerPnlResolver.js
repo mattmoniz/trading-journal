@@ -18,6 +18,7 @@
 //        - did the server log errors around the close (tech glitch)?
 import { readFile } from 'node:fs/promises';
 import { query } from '../../db.js';
+import { isVolControlCloseMesType } from '../../config/setupTypes.js';
 import { recordBrokerPnlForSetup } from './brokerPnlWriter.js';
 import { brokerPnlFromFills } from './brokerPnl.js';
 
@@ -53,7 +54,7 @@ async function loadSetup(setupId) {
     FROM active_setups a WHERE a.id = $1`, [setupId]);
   if (!s.rows[0]) return null;
   const legs = await query(`
-    SELECT id, purpose, status, side, client_order_id, server_order_id, avg_fill_price::float AS avg, filled_quantity,
+    SELECT id, purpose, status, side, symbol, client_order_id, server_order_id, avg_fill_price::float AS avg, filled_quantity,
            TO_CHAR(last_update_at, 'YYYY-MM-DD HH24:MI:SS') AS last_update_at
     FROM order_placements WHERE setup_id = $1 ORDER BY id`, [setupId]);
   return { ...s.rows[0], legs: legs.rows };
@@ -66,7 +67,7 @@ async function tryRawMessageFills(setup) {
   if (!entry || !exit) return null;
   const entryAvg = entry.avg ?? await rawFillPrice(entry.client_order_id, setup.entry_level);
   const exitAvg = exit.avg ?? await rawFillPrice(exit.client_order_id, setup.entry_level);
-  const pnl = brokerPnlFromFills({ entrySide: entry.side, entryAvg, exitAvg, quantity: Math.max(Number(entry.filled_quantity) || 1, 1) }); // real filled lots, not a fixed 1 (DeepSeek review M3)
+  const pnl = brokerPnlFromFills({ entrySide: entry.side, entryAvg, exitAvg, quantity: Math.max(Number(entry.filled_quantity) || 1, 1), symbol: entry.symbol }); // real filled lots & symbol (DeepSeek review M3)
   return pnl == null ? null : { pnl, entryAvg, exitAvg };
 }
 
@@ -166,16 +167,17 @@ export async function estimateFlatCloseRange() {
 }
 
 export async function recordFlatCloseEstimate(cand, est) {
-  const e = await query(`SELECT side, avg_fill_price::float AS avg FROM order_placements
+  const e = await query(`SELECT side, symbol, avg_fill_price::float AS avg FROM order_placements
     WHERE setup_id = $1 AND purpose = 'ENTRY' AND status = 'FILLED' ORDER BY id DESC LIMIT 1`, [cand.setup_id]);
   const setup = await query(`SELECT setup_type FROM active_setups WHERE id = $1`, [cand.setup_id]);
+  const st = setup.rows[0]?.setup_type || 'UNKNOWN';
   let range = '';
-  if (est && e.rows[0] && Number.isFinite(e.rows[0].avg)) {
-    const a = brokerPnlFromFills({ entrySide: e.rows[0].side, entryAvg: e.rows[0].avg, exitAvg: est.lo });
-    const b = brokerPnlFromFills({ entrySide: e.rows[0].side, entryAvg: e.rows[0].avg, exitAvg: est.hi });
+  if (!isVolControlCloseMesType(st) && est && e.rows[0] && Number.isFinite(e.rows[0].avg)) {
+    const a = brokerPnlFromFills({ entrySide: e.rows[0].side, entryAvg: e.rows[0].avg, exitAvg: est.lo, symbol: e.rows[0].symbol });
+    const b = brokerPnlFromFills({ entrySide: e.rows[0].side, entryAvg: e.rows[0].avg, exitAvg: est.hi, symbol: e.rows[0].symbol });
     range = ` Estimate only (not broker P&L): NQ ${est.lo}-${est.hi} since ${est.openReadingAt}, P&L between ${Math.min(a, b).toFixed(0)} and ${Math.max(a, b).toFixed(0)} dollars.`;
   }
-  await persistCause(cand.setup_id, setup.rows[0]?.setup_type || 'UNKNOWN', `SILENT_CLOSE_ESTIMATED: ${CAUSE_TEXT.SILENT_CLOSE_ESTIMATED}.${range}`);
+  await persistCause(cand.setup_id, st, `SILENT_CLOSE_ESTIMATED: ${CAUSE_TEXT.SILENT_CLOSE_ESTIMATED}.${range}`);
 }
 
 export async function resolveUnknownBrokerPnl(setupId) {
@@ -187,19 +189,27 @@ export async function resolveUnknownBrokerPnl(setupId) {
 
   const raw = await tryRawMessageFills(setup);
   if (raw) {
-    await query(`UPDATE active_setups SET broker_pnl = $2, pnl_source = 'BROKER' WHERE id = $1 AND broker_pnl IS NULL`, [setupId, raw.pnl]);
-    await persistCause(setupId, setup.setup_type, `RESOLVED from raw order messages: entry ${raw.entryAvg} exit ${raw.exitAvg} -> broker P&L ${raw.pnl.toFixed(2)}`);
-    return { resolved: true, source: 'raw order messages', pnl: raw.pnl };
+    const rounded = Math.round(raw.pnl * 100) / 100;
+    if (isVolControlCloseMesType(setup.setup_type)) {
+      await query(
+        `UPDATE active_setups SET broker_pnl = $2, pnl_source = 'BROKER', actual_pnl = COALESCE(actual_pnl, $2), price_at_resolution = COALESCE(price_at_resolution, $3), updated_at = NOW() WHERE id = $1`,
+        [setupId, rounded, raw.exitAvg]
+      );
+    } else {
+      await query(`UPDATE active_setups SET broker_pnl = $2, pnl_source = 'BROKER' WHERE id = $1 AND broker_pnl IS NULL`, [setupId, rounded]);
+    }
+    await persistCause(setupId, setup.setup_type, `RESOLVED from raw order messages: entry ${raw.entryAvg} exit ${raw.exitAvg} -> broker P&L ${rounded.toFixed(2)}`);
+    return { resolved: true, source: 'raw order messages', pnl: rounded };
   }
 
   const ev = await gatherEvidence(setup);
   const cause = classify(setup, ev);
-  const est = await estimateRange(setup, ev.brokerReadings);
+  const est = isVolControlCloseMesType(setup.setup_type) ? null : await estimateRange(setup, ev.brokerReadings);
   let estText = '';
   const entry = setup.legs.find(l => l.purpose === 'ENTRY' && l.status === 'FILLED');
   if (est && entry && Number.isFinite(entry.avg)) {
-    const a = brokerPnlFromFills({ entrySide: entry.side, entryAvg: entry.avg, exitAvg: est.lo });
-    const b = brokerPnlFromFills({ entrySide: entry.side, entryAvg: entry.avg, exitAvg: est.hi });
+    const a = brokerPnlFromFills({ entrySide: entry.side, entryAvg: entry.avg, exitAvg: est.lo, symbol: entry.symbol });
+    const b = brokerPnlFromFills({ entrySide: entry.side, entryAvg: entry.avg, exitAvg: est.hi, symbol: entry.symbol });
     estText = ` Estimated (NOT written to broker_pnl): position closed between ${est.openAt} and ${est.flatAt}, NQ range ${est.lo}-${est.hi}, P&L somewhere in ${Math.min(a, b).toFixed(0)} to ${Math.max(a, b).toFixed(0)} dollars.`;
   }
   const flags = [

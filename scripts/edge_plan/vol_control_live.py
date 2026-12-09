@@ -4,8 +4,9 @@ FAIL CLOSED: holidays -> NO_SESSION / FLAT; ES or NQ stitched store older than t
 started > MAX_WAIT_S before 15:50:02 ET -> NOT_YET / FLAT; unexpected exception -> ERROR / FLAT.
 Stages:
   selftest                                   synthetic + rolled-back temp-table DB checks only
-  dry [--root NQ]                            today's data without waiting or writing: prints next-session side, adr20, ES last date
-  fire [--root NQ] [--at 'Y-M-D H:M:S'] [--dry]  ONE event row for today into vol_control_events: loads history, waits until 15:50:02 ET,
+  dry [--root NQ|ES]                         today's data without waiting or writing: prints next-session side, adr20, ES last date
+  ref [--root ES]                            latest stitched close for the root (used for MES reference price when no live ES feed exists)
+  fire [--root NQ|ES] [--at 'Y-M-D H:M:S'] [--dry]  ONE event row for today into vol_control_events: loads history, waits until 15:50:02 ET,
                                              writes the row (LONG / SHORT / FLAT / STALE / NO_SESSION) and exits. Started by
                                              server/services/volControlCloseOrders.js at 15:49:00-15:49:40 ET.
 Usage: scratch/.venv/bin/python -I -W ignore scripts/edge_plan/vol_control_live.py <stage> ..."""
@@ -64,8 +65,9 @@ def decide_from_build(Z, through, prev_session=None, root='NQ', adr20=None):
     s_val = float(nx.S) if nx.S is not None else float('nan')
     q20 = float(nx.q20) if nx.q20 is not None else float('nan')
     q80 = float(nx.q80) if nx.q80 is not None else float('nan')
-    if adr20 is None and 'NQ_adr' in nx and nx['NQ_adr'] is not None and np.isfinite(float(nx['NQ_adr'])):
-        adr20 = float(nx['NQ_adr'])
+    adr_col = f'{root}_adr'
+    if adr20 is None and adr_col in nx and nx[adr_col] is not None and np.isfinite(float(nx[adr_col])):
+        adr20 = float(nx[adr_col])
     if not (np.isfinite(s_val) and np.isfinite(q20) and np.isfinite(q80)) or adr20 is None or not (np.isfinite(adr20) and adr20 > 0):
         return {**out, 'state': 'STALE', 'action': 'FLAT', 'dir': None, 'adr20': None,
                 'why': f'non-finite reading (S={s_val}, q20={q20}, q80={q80}, adr20={adr20})'}
@@ -89,13 +91,30 @@ def prepare(root='NQ', d=None):
     import t5a_live as L  # puts scripts/msm (store) on sys.path
     prev = L.prev_trading_day(d) if d is not None else None
     Z, through = VF.build(VF.LIVE_FROM, last=prev, add_next=True)
-    nq_last = through.get('NQ')
+    root_last = through.get(root)
     adr20 = None
-    if nq_last is not None:
-        lo = max(pd.Timestamp(VF.LIVE_FROM), pd.Timestamp(nq_last) - pd.Timedelta(days=60))
-        Bn = VF.OHF.load_window(root, lo, nq_last)
+    if root_last is not None:
+        lo = max(pd.Timestamp(VF.LIVE_FROM), pd.Timestamp(root_last) - pd.Timedelta(days=60))
+        Bn = VF.OHF.load_window(root, lo, root_last)
         adr20 = compute_adr20_next(Bn)
     return decide_from_build(Z, through, prev_session=prev, root=root, adr20=adr20)
+
+
+def last_close_ref(root='ES'):
+    """Latest stitched close for `root` (e.g. ES reference price when price_bars_primary has no live ES feed)."""
+    today = datetime.date.today()
+    lo = (today - datetime.timedelta(days=30)).isoformat()
+    B = VF.OHF.load_window(root, lo, today.isoformat())
+    if B is None or not len(B):
+        return {'root': root, 'last_date': None, 'close': None}
+    B = B.sort_values('ts_utc') if 'ts_utc' in B.columns else B
+    last_row = B.iloc[-1]
+    c = float(last_row['close'])
+    return {
+        'root': root,
+        'last_date': str(pd.Timestamp(last_row['trade_date']).date()),
+        'close': c if np.isfinite(c) and c > 0 else None,
+    }
 
 
 def dry_run(root='NQ'):
@@ -255,12 +274,20 @@ def selftest():
         conn.close()
     assert (n1, n2) == (1, 0) and len(got) == 1 and got[0] == ('LONG', 1, 880.0, None), (n1, n2, got)
     print('S4 event_row + temp-table INSERT (rolled back): unique (root, trade_date) enforced')
-    print('selftest: 4/4 pass')
+
+    d_es = decide_from_build(Z_long, thr_ok, prev_session='2026-12-07', root='ES', adr20=150.5)
+    r_es = event_row(d_es, '2026-12-08', when)
+    assert r_es['root'] == 'ES' and r_es['action'] == 'LONG' and r_es['dir'] == 1 and r_es['adr20'] == 150.5
+    dry_nq, dry_es = dry_run('NQ'), dry_run('ES')
+    assert dry_nq['side'] == dry_es['side'] and dry_nq['es_last_date'] == dry_es['es_last_date'], (dry_nq, dry_es)
+    assert dry_es['adr20'] is not None and dry_es['adr20'] > 0, dry_es
+    print('S5 ES root: decide_from_build / event_row / dry_run parity (side matches NQ, ES adr20 positive)')
+    print('selftest: 5/5 pass')
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument('stage', choices=['selftest', 'dry', 'fire'])
+    ap.add_argument('stage', choices=['selftest', 'dry', 'ref', 'fire'])
     ap.add_argument('--root', default='NQ')
     ap.add_argument('--at')
     ap.add_argument('--dry', action='store_true')
@@ -269,6 +296,8 @@ def main():
         return selftest()
     if a.stage == 'dry':
         return print(json.dumps(dry_run(a.root), indent=1, default=str))
+    if a.stage == 'ref':
+        return print(json.dumps(last_close_ref(a.root), default=str))
     if a.stage == 'fire':
         from zoneinfo import ZoneInfo
         at = datetime.datetime.fromisoformat(a.at).replace(tzinfo=ZoneInfo(ET_NAME)) if a.at else None

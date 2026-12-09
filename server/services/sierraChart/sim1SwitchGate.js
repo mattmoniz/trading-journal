@@ -15,6 +15,7 @@ import {
   isGrindUpType,
   isOdteOrbType,
   isOpenHalfHourType,
+  isVolControlCloseMesType,
   isVolControlCloseType,
   isVacuumExpType,
   mmFamily,
@@ -527,7 +528,7 @@ export function evaluateOffForDay(closedTrades, poolsMap, { firstTwoOnly = true 
 /** Causal fallback MFE computation from price_bars_primary when mfe_points is NULL on custom branches. */
 async function fillMissingMfeFromBars(trades, queryFn) {
   for (const t of trades) {
-    if (t.mfe_points != null || !t.fired_at || !t.resolved_at) continue;
+    if (t.mfe_points != null || !t.fired_at || !t.resolved_at || isVolControlCloseMesType(t.setup_type)) continue;
     const { entryRef, side } = computeRiskPoints(t);
     if (!Number.isFinite(entryRef)) continue;
     try {

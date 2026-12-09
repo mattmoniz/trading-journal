@@ -129,11 +129,12 @@ export function classifyFill({ orderType, side, price1, fillPrice, infoText }) {
   return { status: 'REFUSED', reason: base.reason };
 }
 
-// MNQ's minimum price increment. Converted broker prices are rounded to it (2026-10-06): the broker's
+// MNQ and MES minimum price increment (both 0.25 index points). Converted broker prices are rounded to it (2026-10-06): the broker's
 // DisplayPriceMultiplier (0.00999999776...) lands a fraction of a cent off the real tick (raw 3135700 -> 31356.993),
-// which matches Sierra's own quoted prices exactly once rounded to the tick. Source: MNQ contract tick size.
+// which matches Sierra's own quoted prices exactly once rounded to the tick. Source: CME MNQ/MES contract tick size.
 export const MNQ_TICK = 0.25;
-export function toTickPrice(value) {
+export const MES_TICK = 0.25;
+export function toTickPrice(value, tick = MNQ_TICK) {
   if (!Number.isFinite(value)) return null;
-  return Math.round(value / MNQ_TICK) * MNQ_TICK;
+  return Math.round(value / tick) * tick;
 }

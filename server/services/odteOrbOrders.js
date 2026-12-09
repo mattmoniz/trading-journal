@@ -429,7 +429,7 @@ async function isBusyOpposite(direction) {
        AND (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%')`
   );
   if (a.rows.some((r) => !r.setup_type.endsWith(wantSuffix))) return true;
-  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE`);
+  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND symbol NOT LIKE 'MES%'`);
   return o.rows.some((r) => r.purpose !== 'ENTRY' || r.side !== wantSide);
 }
 

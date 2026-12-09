@@ -7,7 +7,7 @@ import { query } from '../db.js';
 import { getClient, getStatus } from '../services/sierraChart/connectionManager.js';
 import { killSwitch, KILL_SWITCH_STATE_PATH } from '../services/sierraChart/orderEligibility.js';
 import { panicStopAppOrders, runReconciliation, cancelUnknownOrders } from '../services/sierraChart/reconciliation.js';
-import { resolveMnqFrontMonthSymbolFromEnv } from '../services/sierraChart/contractSymbol.js';
+import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv } from '../services/sierraChart/contractSymbol.js';
 import { findUnconfirmedCloses } from '../services/sierraChart/closeCheck.js';
 
 const router = express.Router();
@@ -16,7 +16,9 @@ const router = express.Router();
 router.get('/sierra-chart/status', async (req, res) => {
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
-    const contract = resolveMnqFrontMonthSymbolFromEnv(todayQ.rows[0].today);
+    const today = todayQ.rows[0].today;
+    const contract = resolveMnqFrontMonthSymbolFromEnv(today);
+    const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
     const recentQ = await query(`
       SELECT id, setup_id, purpose, client_order_id, server_order_id, symbol, exchange, side,
         order_type, quantity, price1, status, filled_quantity, avg_fill_price, reject_reason,
@@ -29,6 +31,7 @@ router.get('/sierra-chart/status', async (req, res) => {
     res.json({
       connection: getStatus(),
       contract,
+      mesContract,
       killSwitchStateFile: KILL_SWITCH_STATE_PATH,
       recentOrders: recentQ.rows,
       unconfirmedCloses,
@@ -133,8 +136,10 @@ router.get('/sierra-chart/reconcile', async (req, res) => {
   if (!client || !client.isLive()) return res.status(503).json({ error: 'DTC connection not live.' });
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
-    const contract = resolveMnqFrontMonthSymbolFromEnv(todayQ.rows[0].today);
-    const result = await runReconciliation(client, killSwitch, contract.orderSymbol, 'MANUAL');
+    const today = todayQ.rows[0].today;
+    const contract = resolveMnqFrontMonthSymbolFromEnv(today);
+    const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
+    const result = await runReconciliation(client, killSwitch, [contract.orderSymbol, mesContract.orderSymbol], 'MANUAL');
     res.json(result.reconciliationReport);
   } catch (err) {
     res.status(500).json({ error: err.message });

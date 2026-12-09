@@ -9,7 +9,7 @@
 import { isSimForwardTest } from './setupEligibility.js';
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES } from '../config/setupTypes.js';
+import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES, isVolControlCloseMesType } from '../config/setupTypes.js';
 import { dropToTimeline } from './acdShared.js';
 import { getLatestBars } from './priceRetrieval.js';
 
@@ -100,6 +100,24 @@ export async function expireStaleSetups(io) {
     // convention for un-scoreable rows here. No separate logging needed at this call site:
     // the main resolveSetupsByPrice() loop already logs every disagreement loudly when it
     // first encounters the row; this backstop just inherits the same null outcome.
+    if (isVolControlCloseMesType(row.setup_type)) {
+      const reason = `setup_id=${row.id} VOL_CONTROL_CLOSE_MES reached expireStaleSetups without broker fill; never priced off NQ`;
+      await query(
+        `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
+         SELECT $1::date, $2::varchar, 'MES_MISSING_FILL', $3::text
+         WHERE NOT EXISTS (SELECT 1 FROM gated_candidates WHERE gate_name = 'MES_MISSING_FILL' AND gate_reason = $3::text AND evaluated_at > NOW() - interval '1 hour')`,
+        [row.trade_date, row.setup_type, reason]
+      ).catch(() => {});
+      const upd = await query(`
+        UPDATE active_setups
+        SET status='EXPIRED', resolution='TIME_EXPIRED', resolution_method='NO_PRICE_DATA', actual_outcome='TIME_EXPIRED',
+            actual_pnl=NULL, price_at_resolution=NULL, resolved_at=NOW(), updated_at=NOW()
+        WHERE id=$1
+        RETURNING *
+      `, [row.id]);
+      if (upd.rows[0]) expiredRows.push(upd.rows[0]);
+      continue;
+    }
     const pnl = markToMarketPnl(row, lastKnownClose);
     const upd = await query(`
       UPDATE active_setups

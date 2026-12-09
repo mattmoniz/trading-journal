@@ -1244,7 +1244,7 @@ await scenario('SIM1 TRADE ROSTER 1 (2026-12-05, register row 319): an off-roste
       // The real order gate, kill switch ARMED: the roster refuses first; a roster type is not refused by it; off a simulated profile the roster says nothing.
       const { isOrderEligible } = await imp('server/services/sierraChart/orderEligibility.js');
       for (const t of [FT, OD, 'ODTE_ORB_LONG', 'AMT_TELL_SHORT', 'TRT_LONG', 'VWAP_MAGNET_SHORT', 'GLOBEX_VWAP_FADE_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, false); assert.match(e.reason, /^GUARD_SIM1_ROSTER/, `${t}: ${e.reason}`); }
-      for (const t of ['STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'GRIND_UP_LONG', 'VOL_CONTROL_CLOSE_LONG', 'VOL_CONTROL_CLOSE_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
+      for (const t of ['STRONG_OPEN_LONG', 'STRONG_OPEN_SHORT', 'BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT', 'GRIND_UP_LONG', 'VOL_CONTROL_CLOSE_LONG', 'VOL_CONTROL_CLOSE_SHORT', 'VOL_CONTROL_CLOSE_MES_LONG', 'VOL_CONTROL_CLOSE_MES_SHORT']) { const e = await isOrderEligible(t, null); assert.equal(e.eligible, true, `${t} is on the roster: ${e.reason}`); }
       const saved = process.env.DTC_AUTO_REARM_SAFE; delete process.env.DTC_AUTO_REARM_SAFE;
       try { const e = await isOrderEligible(FT, null); assert.ok(!/GUARD_SIM1_ROSTER/.test(String(e.reason)), 'off a simulated profile the roster does nothing'); } finally { process.env.DTC_AUTO_REARM_SAFE = saved; }
       inv(ctx.fake);
@@ -1421,13 +1421,15 @@ await scenario('OPEN_HALF_HOUR (2026-12-05, register row 304): Sim1 only. On a s
     assert.equal(ctx.fake.sent.length, 0); assert.equal(ctx.fake.position, 0);
     assert.ok((await gates('SIERRA_ENTRY_SKIP')).some((g) => /Sim1-only trial/.test(g.gate_reason)), 'the grind-up refusal is on record with its reason');
     inv(ctx.fake);
-    await fresh();                                                                                // VOL_CONTROL_CLOSE_ (2026-12-08, register row 400): refused off a simulated profile too
-    const vid = await seedSwitchSetup({ setupType: 'VOL_CONTROL_CLOSE_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: 27632, entryLevel: 27500, t1Level: 26620, firedAt: '2026-11-25 15:50:00' });
-    await sweep(now); await ctx.settle();
-    assert.equal((await rows(vid, 'ENTRY')).length, 0, 'VOL_CONTROL_CLOSE_SHORT: off a simulated profile the order gate refuses it');
-    assert.equal(ctx.fake.sent.length, 0); assert.equal(ctx.fake.position, 0);
-    assert.ok((await gates('SIERRA_ENTRY_SKIP')).some((g) => /volControlCloseOrders\.js/.test(g.gate_reason)), 'the vol-control close refusal is on record with its reason');
-    inv(ctx.fake);
+    await fresh();                                                                                // VOL_CONTROL_CLOSE_ (2026-12-08, register row 400): refused off a simulated profile too (NQ + MES)
+    for (const [st, s, e, t1] of [['VOL_CONTROL_CLOSE_SHORT', 27632, 27500, 26620], ['VOL_CONTROL_CLOSE_MES_LONG', 7227.5, 7250, 7400]]) {
+      const vid = await seedSwitchSetup({ setupType: st, originStatus: 'ACTIVE', status: 'ACTIVE', stopLevel: s, entryLevel: e, t1Level: t1, firedAt: '2026-11-25 15:50:00' });
+      await sweep(now); await ctx.settle();
+      assert.equal((await rows(vid, 'ENTRY')).length, 0, `${st}: off a simulated profile the order gate refuses it`);
+      assert.equal(ctx.fake.sent.length, 0); assert.equal(ctx.fake.position, 0);
+      assert.ok((await gates('SIERRA_ENTRY_SKIP')).some((g) => /volControlCloseOrders\.js/.test(g.gate_reason)), `${st}: the refusal is on record with its reason`);
+      inv(ctx.fake);
+    }
   });
 });
 
@@ -1867,7 +1869,7 @@ await scenario('COLLAR EXEMPTION (2026-12-05, register row 319): with the collar
   const nowMs = Date.now();
   assert.equal(sweepMod.isCollarExempt('STRONG_OPEN_LONG'), true); assert.equal(sweepMod.isCollarExempt('STRONG_OPEN_SHORT'), true);
   for (const t of ['BREAK_RUN_ON_LONG', 'BREAK_RUN_ON_SHORT', 'BREAK_RUN_IB_LONG', 'BREAK_RUN_IB_SHORT']) assert.equal(sweepMod.isCollarExempt(t), true, t);   // 2026-12-05, register row 328
-  for (const t of ['VOL_CONTROL_CLOSE_LONG', 'VOL_CONTROL_CLOSE_SHORT']) assert.equal(sweepMod.isCollarExempt(t), true, t);   // 2026-12-08, register row 400
+  for (const t of ['VOL_CONTROL_CLOSE_LONG', 'VOL_CONTROL_CLOSE_SHORT', 'VOL_CONTROL_CLOSE_MES_LONG', 'VOL_CONTROL_CLOSE_MES_SHORT']) assert.equal(sweepMod.isCollarExempt(t), true, t);   // 2026-12-08, register row 400
   for (const t of ['VACUUM_EXP_LONG', 'AMT_TELL_SHORT', 'ODTE_ORB_LONG', 'GLOBEX_VWAP_FADE_SHORT', 'GRIND_UP_LONG', '', null, undefined]) assert.equal(sweepMod.isCollarExempt(t), false, String(t));
   const so = await seedMarketSetup({ setupType: 'STRONG_OPEN_LONG', entryLevel: 30000, stopLevel: 29750, t1Level: 30250 });
   const ctl = await seedMarketSetup({ setupType: 'VACUUM_EXP_LONG', entryLevel: 30000, stopLevel: 29990 });
@@ -3530,6 +3532,110 @@ await scenario('J261 7: Restart mid-trade resumes from durable state; stale live
     await ctx.settle();
     assert.equal(ctx.fake.position, 0);
     assert.equal(ctx.fake.workingStops().length, 0);
+    inv(ctx.fake);
+  });
+});
+
+await scenario('VOL_CONTROL_CLOSE_MES (2026-12-08, register row 400): simultaneous MNQ + MES positions on opposite sides, per-symbol isBusy/checkEntryGates/reconciliation, stop 0.15 ES ADR20 from entry fill, 16:00 clock flatten + $5/pt P&L, missing-fill flag, per-symbol invariant', async (ctx) => {
+  ctx.fake.tradeAccount = 'TEST-ACCT';
+  const { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv } = await imp('server/services/sierraChart/contractSymbol.js');
+  const mnqOrderSym = resolveMnqFrontMonthSymbolFromEnv('2026-11-25').orderSymbol;
+  const mesOrderSym = resolveMesFrontMonthSymbolFromEnv('2026-11-25').orderSymbol;
+  const mnqBare = mnqOrderSym.replace(/\.CME$/, '');
+  const mesBare = mesOrderSym.replace(/\.CME$/, '');
+  ctx.fake.lastPrices.set(mnqBare, 27500);
+  ctx.fake.lastPrices.set(mesBare, 7255);
+  const core = await imp('server/services/strategyOrderCore.js');
+  const resMod = await imp('server/services/resolveSetups.js');
+  const dec = [{ session_date: '2026-11-25', unit: 'LEVEL|VALUE_FADE|SHORT|RTH', state: 'BENCHED', rule: 'W5 C5 U7' }];
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    const sweep = () => sweepMod.sweepEntries(ctx.fake, {
+      evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+      eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+      entryFeedGateFn: async () => ({ ok: true }),
+      evaluateEntryDriftGuardFn: async () => ({ action: 'SKIP', reason: 'drift guard must not apply', r: 9, cut: 1 }),
+      now,
+    });
+    // 1. Seed MNQ BREAK_RUN_ON_LONG (BUY MNQ @ 27500) + fill it
+    const mnqId = await seedSwitchSetup({ setupType: 'BREAK_RUN_ON_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', entryLevel: 27500, stopLevel: 27475, t1Level: 27600, firedAt: '2026-11-25 10:30:00' });
+    await sweep(); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(mnqBare), 1, 'MNQ LONG opened');
+    assert.equal(ctx.fake.workingStops('SELL', mnqBare).length, 1, 'MNQ has 1 SELL stop');
+    // MNQ LONG open must NOT make MES SHORT busy, while NQ SHORT IS busy
+    assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'ES' }), false, 'MNQ position must never make MES busy');
+    assert.equal(await core.isBusyAcrossFamilies('SHORT', { root: 'NQ' }), true, 'MNQ LONG still blocks NQ SHORT');
+
+    // 2. Seed VOL_CONTROL_CLOSE_MES_SHORT (ref px 7250, stop_level 7272.5 -> 22.5 = 0.15 x 150 ES ADR20; fill at 7255 -> stop must be 7277.5!)
+    const mesId = await seedSwitchSetup({ setupType: 'VOL_CONTROL_CLOSE_MES_SHORT', originStatus: 'ACTIVE', status: 'ACTIVE', entryLevel: 7250, stopLevel: 7272.5, t1Level: 7100, firedAt: '2026-11-25 15:50:00' });
+    await sweep(); await ctx.settle();
+    assert.equal(ctx.fake.getPosition(mnqBare), 1, 'MNQ stays +1');
+    assert.equal(ctx.fake.getPosition(mesBare), -1, 'MES enters -1 simultaneously (opposite side!)');
+    const mesStops = ctx.fake.workingStops('BUY', mesBare);
+    assert.equal(mesStops.length, 1, 'MES has 1 BUY stop');
+    assert.equal(mesStops[0].price1, 7277.5, 'MES stop is 0.15 x ES ADR20 (22.5 pt) from ENTRY FILL 7255, not ref 7250');
+    assert.equal(await core.isBusyAcrossFamilies('LONG', { root: 'ES' }), true, 'MES SHORT blocks MES LONG');
+    inv(ctx.fake);
+
+    // 3. Per-symbol reconciliation recognizes both MNQ and MES as known and clean
+    const recRes = await rec.runReconciliation(ctx.fake, realSwitch, [mnqOrderSym, mesOrderSym], 'PERIODIC');
+    assert.equal(recRes.reconciliationReport.unknownToApp.length, 0, 'neither MNQ nor MES order is unknown');
+    assert.equal(recRes.invariantCheck.checked, true);
+    assert.equal(recRes.invariantCheck.match, true);
+    assert.equal(recRes.invariantCheck.bySymbol[mnqOrderSym].brokerNet, 1);
+    assert.equal(recRes.invariantCheck.bySymbol[mesOrderSym].brokerNet, -1);
+    assert.equal(realSwitch.isArmed(), true, 'kill switch stays armed');
+
+    // 4. At 16:00 clock timeout (mesId 30s past expires_at; mnqId still unexpired): resolveSetupsByPrice must NOT walk NQ bars for MES; sweepExits flattens ONLY MES
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') + interval '1 hour' WHERE id = $1`, [mnqId]);
+    await query(`UPDATE active_setups SET expires_at = (NOW() AT TIME ZONE 'America/New_York') - interval '30 seconds' WHERE id = $1`, [mesId]);
+    await withSyntheticBars([makeBar(etBarTs(-1), 27510)], () => resMod.resolveSetupsByPrice(null));
+    const mesPre = (await query(`SELECT status, actual_pnl FROM active_setups WHERE id = $1`, [mesId])).rows[0];
+    assert.equal(mesPre.status, 'ACTIVE', 'MES waits for clock flatten / broker fill, never walked on NQ bars');
+    assert.equal(mesPre.actual_pnl, null);
+    ctx.fake.lastPrices.set(mesBare, 7245); // favorable exit fill for SHORT @ 7245 -> +10 pts * $5 - $2 = $48
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(mesBare), 0, 'MES flattened at 16:00 timeout');
+    assert.equal(ctx.fake.workingStops(undefined, mesBare).length, 0, 'no MES stop left resting');
+    assert.equal(ctx.fake.getPosition(mnqBare), 1, 'MNQ position untouched while MES flattened');
+    assert.equal(ctx.fake.workingStops('SELL', mnqBare).length, 1, 'MNQ stop still resting');
+    const mesDone = (await query(`SELECT status, resolution, resolution_method, actual_pnl::float, broker_pnl::float, pnl_source, price_at_resolution::float FROM active_setups WHERE id = $1`, [mesId])).rows[0];
+    assert.deepEqual(mesDone, { status: 'RESOLVED', resolution: 'TIME_EXPIRED', resolution_method: 'TIMEOUT_EXIT', actual_pnl: 48, broker_pnl: 48, pnl_source: 'BROKER', price_at_resolution: 7245 });
+    assert.equal((await rows(mesId, 'ENTRY'))[0].position_open, false);
+    inv(ctx.fake);
+
+    // 5. Flatten MNQ too and verify both flat
+    await query(`UPDATE active_setups SET status='RESOLVED', resolution='TIME_EXPIRED', resolution_method='TIMEOUT_EXIT', resolved_at=now() WHERE id=$1`, [mnqId]);
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle(300);
+    assert.equal(ctx.fake.getPosition(mnqBare), 0);
+    assert.equal(ctx.fake.getPosition(mesBare), 0);
+    inv(ctx.fake);
+  });
+
+  // 6. Missing exit fill past 3m grace -> flagged in gated_candidates (MES_MISSING_FILL), actual_pnl stays NULL (never priced off NQ)
+  await resetHarnessTables(query); ctx.fake.book.clear(); ctx.fake.sent.length = 0; ctx.fake.cancels.length = 0; ctx.fake.positions.clear();
+  ctx.fake.lastPrices.set(mesBare, 7255);
+  await withSwitchHarness({ decisions: dec, thresholds: DEFAULT_SWITCH_THR }, async ({ now }) => {
+    const missId = await seedSwitchSetup({ setupType: 'VOL_CONTROL_CLOSE_MES_LONG', originStatus: 'ACTIVE', status: 'ACTIVE', entryLevel: 7250, stopLevel: 7227.5, t1Level: 7400, firedAt: '2026-11-25 15:50:00' });
+    await sweepMod.sweepEntries(ctx.fake, {
+      evaluateDailyLossLimitFn: async () => ({ blocked: false }),
+      eventBlackoutNowFn: async () => ({ blocked: false, wouldBlock: false }),
+      entryFeedGateFn: async () => ({ ok: true }),
+      evaluateEntryDriftGuardFn: async () => ({ action: 'SKIP', reason: 'drift guard must not apply', r: 9, cut: 1 }),
+      now,
+    });
+    await ctx.settle();
+    assert.equal(ctx.fake.getPosition(mesBare), 1);
+    ctx.fake.silentFills = true; // broker fills exit silently with no update -> exit fill never arrives
+    await sweepMod.sweepExits(ctx.fake);
+    await ctx.settle(200);
+    await withSyntheticBars([makeBar(etBarTs(-1), 27510)], () => resMod.resolveSetupsByPrice(null));
+    const missRow = (await query(`SELECT status, resolution, resolution_method, actual_pnl FROM active_setups WHERE id = $1`, [missId])).rows[0];
+    assert.deepEqual(missRow, { status: 'RESOLVED', resolution: 'TIME_EXPIRED', resolution_method: 'NO_PRICE_DATA', actual_pnl: null });
+    assert.ok((await gates('MES_MISSING_FILL')).some((g) => g.gate_reason.includes(`setup_id=${missId}`)), 'missing exit fill flagged');
+    ctx.fake.silentFills = false;
+    ctx.fake.setPosition(0, mesBare); // cleanup fake position after silent exit fill
     inv(ctx.fake);
   });
 });

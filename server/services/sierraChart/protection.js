@@ -12,6 +12,8 @@
 //  * Idempotent: a live stop per setup is enforced by idx_order_placements_one_live_stop_per_setup; the replacement client id is derived
 //    from the number of existing STOP rows, so two racing callers collide on the unique client id and one of them gets null.
 import { query } from '../../db.js';
+import { isVolControlCloseMesType } from '../../config/setupTypes.js';
+import { MES_TICK, toTickPrice } from './priceMultiplier.js';
 import { placeStopOrder, placeExitOrder, persistExitGate, getBrokerSnapshot, extractPositionForSymbol, brokerExitDecision, EXIT_LIVE_STATUSES } from './reconciliation.js';
 import { isLockEnabledForSetup } from './ovnProfitLock.js';
 
@@ -30,10 +32,18 @@ export const BROKER_VERIFY_EVERY_MS = 60000; // an open-orders request replays e
  * stop on the wrong side of the fill triggers instantly. In that case keep the calibrated RISK DISTANCE (|entry_zone_low - stop_level|)
  * and measure it from the real fill. Pure; moved here from applyOrderUpdate so the fill path and the repair path cannot disagree.
  */
-export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx }) {
+export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, setupType = null }) {
   if (stopLevel == null || !Number.isFinite(stopLevel)) return { stopPrice: null, adjusted: false };
+  const isLong = entrySide === 'BUY';
+  if (isVolControlCloseMesType(setupType)) {
+    if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
+    if (Number.isFinite(entryLevel)) {
+      const dist = Math.abs(entryLevel - stopLevel);
+      const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, MES_TICK);
+      return { stopPrice, adjusted: stopPrice !== stopLevel, dist, plannedStop: stopLevel, fillPx };
+    }
+  }
   if (Number.isFinite(fillPx) && Number.isFinite(entryLevel)) {
-    const isLong = entrySide === 'BUY';
     const inverted = isLong ? stopLevel >= fillPx : stopLevel <= fillPx;
     if (inverted) {
       const dist = Math.abs(entryLevel - stopLevel);
@@ -133,8 +143,9 @@ export async function flattenAndHalt(dtcClient, state, why, { killSwitch, sendAl
 /**
  * Compute the effective protective stop level, honoring any ratcheted OVN profit lock stop (never loosening back to initial stop_level, J145 Finding 1).
  */
-export function resolveEffectiveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, lockStopPrice }) {
-  const base = resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx });
+export function resolveEffectiveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, lockStopPrice, setupType = null }) {
+  const base = resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, setupType });
+  if (base.awaitingFillPrice) return base;
   if (lockStopPrice == null || !Number.isFinite(Number(lockStopPrice))) return base;
   const lk = Number(lockStopPrice);
   if (base.stopPrice == null) return { stopPrice: lk, adjusted: false };
@@ -158,15 +169,18 @@ export async function ensureProtected(dtcClient, setupId, { killSwitch, sendAler
   const unprotectedForMs = state.stops.length === 0 ? e.age_ms : Math.min(e.age_ms, Math.min(...state.stops.map((s) => s.age_ms)));
   const pastDeadline = !ignoreDeadline && unprotectedForMs >= PROTECTION_FLATTEN_DEADLINE_MS;
 
-  const { stopPrice, adjusted, dist, plannedStop, fillPx } = resolveEffectiveStopPrice({
+  const resolvedStop = resolveEffectiveStopPrice({
     entrySide: e.side,
     stopLevel: state.setup?.stop_level,
     entryLevel: state.setup?.entry_zone_low,
     fillPx: e.avg_fill_price,
     lockStopPrice: isLockEnabledForSetup(state.setup?.setup_type) ? (state.lockState?.lock_stop_price ?? null) : null,
+    setupType: state.setup?.setup_type ?? null,
   });
+  const { stopPrice, adjusted, dist, plannedStop, fillPx } = resolvedStop;
   if (stopPrice == null) {
-    return { ...(await flattenAndHalt(dtcClient, state, `filled entry has no stop level (${reason})`, { killSwitch, sendAlert })), why: 'NO_STOP_LEVEL' };
+    if (resolvedStop.awaitingFillPrice && !pastDeadline) return { action: 'AWAITING_FILL_PRICE' };
+    return { ...(await flattenAndHalt(dtcClient, state, resolvedStop.awaitingFillPrice ? `filled entry missing avg_fill_price past deadline (${reason})` : `filled entry has no stop level (${reason})`, { killSwitch, sendAlert })), why: resolvedStop.awaitingFillPrice ? 'NO_FILL_PRICE' : 'NO_STOP_LEVEL' };
   }
 
   if (!skipBrokerCheck) {

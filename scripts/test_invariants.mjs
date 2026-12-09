@@ -2271,6 +2271,32 @@ async function main() {
           const bad = Object.entries(vChecks).filter(([, v]) => !v).map(([k]) => k);
           if (bad.length) fail(`[26] VOL_CONTROL_CLOSE_ Sim1-only wiring broken: ${bad.join(', ')} (docs/VOL_CONTROL_SIM1_DESIGN_20261208.md; scripts/test_vol_control_close_orders.mjs)`);
           else ok('[26] VOL_CONTROL_CLOSE_ wired Sim1-only: resolver branch + needsBars exclusion, invalidation skip, designed timeout, market entry without the collar, sim-only exemption, switch-exempt, refused off a simulated profile before the kill switch, out of the step-down family, service guards, two trial roster seats, B0 demoted, started by the server, detectorHealth item');
+
+          const instSrc = fs.readFileSync(path.resolve('server/config/instruments.js'), 'utf8');
+          const csSrc = fs.readFileSync(path.resolve('server/services/sierraChart/contractSymbol.js'), 'utf8');
+          const prSrc = fs.readFileSync(path.resolve('server/services/sierraChart/protection.js'), 'utf8');
+          const coreSrc = fs.readFileSync(path.resolve('server/services/strategyOrderCore.js'), 'utf8');
+          const recSrc = fs.readFileSync(path.resolve('server/services/sierraChart/reconciliation.js'), 'utf8');
+          const bpSrc = fs.readFileSync(path.resolve('server/services/sierraChart/brokerPnl.js'), 'utf8');
+          const bpwSrc = fs.readFileSync(path.resolve('server/services/sierraChart/brokerPnlWriter.js'), 'utf8');
+          const cmSrc = fs.readFileSync(path.resolve('server/services/sierraChart/connectionManager.js'), 'utf8');
+          const mesChecks = {
+            mesPrefix: /isVolControlCloseMesType/.test(stSrc),
+            mesInstrument: /MES:\s*\{[^}]*dollarsPerPoint:\s*5/.test(instSrc),
+            mesFrontMonth: /resolveMesFrontMonthSymbolFromEnv/.test(csSrc),
+            mesBothRootsStarted: /roots:\s*\[\s*'NQ'\s*,\s*'ES'\s*\]/.test(vcSrc),
+            mesNoNqBarWalk: /if \(isVolControlCloseMesType\(row\.setup_type\)\)/.test(resolveSetupsSrc) && resolveSetupsSrc.indexOf('if (isVolControlCloseMesType(row.setup_type))') < resolveSetupsSrc.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            mes1600SweepExits: orderSweepSrc.includes("VOL\\\\_CONTROL\\\\_CLOSE\\\\_MES\\\\_%"),
+            mesStopFromFill: /isVolControlCloseMesType\(setupType\)/.test(prSrc),
+            mesPerSymbolBusy: /symbol LIKE 'MES%'/.test(coreSrc),
+            mesPerSymbolEntryGate: /symbol LIKE 'MES%'/.test(recSrc),
+            mesBrokerPnl: /instrumentForSymbol/.test(bpSrc) && /isVolControlCloseMesType/.test(bpwSrc),
+            mesReconcilePerSymbol: /resolveMesFrontMonthSymbolFromEnv/.test(cmSrc),
+            mesRosterSeats: (seSrc.match(/\['VOL_CONTROL_CLOSE_MES_(?:LONG|SHORT)', \{ name: 'Vol-control close \(MES\)', since: '2026-12-09', row: 400, trial: true/g) || []).length === 2,
+          };
+          const badMes = Object.entries(mesChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badMes.length) fail(`[26] VOL_CONTROL_CLOSE_MES_ Sim1-only wiring broken: ${badMes.join(', ')} (docs/VOL_CONTROL_MES_SIM1_DESIGN_20261208.md)`);
+          else ok('[26] VOL_CONTROL_CLOSE_MES_ wired Sim1-only: MES $5/pt instrument + front-month resolver, both NQ+ES readers, no NQ bar-walk, stop from fill, 16:00 clock sweepExits, per-symbol busy/entryGate/reconciliation/brokerPnl, two MES trial roster seats');
         }
         // The resolver's real-order FILL GATE (an ACTIVE-origin primary with no filled entry waits, then resolves NOT_FILLED with no P&L) must stay ahead of the shared target-less branch, or an unfilled AMT row could be resolved with a fabricated P&L.
         const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_')) {");

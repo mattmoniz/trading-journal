@@ -14,7 +14,7 @@
 import { DtcClient } from './dtcClient.js';
 import { killSwitch } from './orderEligibility.js';
 import { handleOrderUpdate, runReconciliation, extractPositionForSymbol, getBrokerSnapshot } from './reconciliation.js';
-import { resolveMnqFrontMonthSymbolFromEnv } from './contractSymbol.js';
+import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv } from './contractSymbol.js';
 import { query } from '../../db.js';
 import { getPriceMultiplier } from './priceMultiplier.js';
 import { runProtectionSweep } from './protection.js';
@@ -69,9 +69,12 @@ function stopProtectionSweep() { if (protectionSweepTimer) { clearInterval(prote
 // answer costs nothing, a failed one is retried by getPriceMultiplier()'s own short retry window.
 async function warmPriceMultipliers(today) {
   const ahead = new Date(`${today}T12:00:00Z`); ahead.setUTCDate(ahead.getUTCDate() + 21);
+  const aheadStr = ahead.toISOString().slice(0, 10);
   const symbols = new Set([
     resolveMnqFrontMonthSymbolFromEnv(today).orderSymbol,
-    resolveMnqFrontMonthSymbolFromEnv(ahead.toISOString().slice(0, 10)).orderSymbol,
+    resolveMnqFrontMonthSymbolFromEnv(aheadStr).orderSymbol,
+    resolveMesFrontMonthSymbolFromEnv(today).orderSymbol,
+    resolveMesFrontMonthSymbolFromEnv(aheadStr).orderSymbol,
   ]);
   for (const sym of symbols) {
     const had = await getPriceMultiplier(client, sym).catch(() => null);
@@ -82,22 +85,31 @@ async function warmPriceMultipliers(today) {
   }
 }
 const warnedWarmFailure = new Set();
+const lastSampledNetBySymbol = new Map();
 
 async function samplePosition() {
   if (!client || !client.isLive()) return;
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
-    await warmPriceMultipliers(todayQ.rows[0].today).catch((e) => console.error('[sierraChart.connectionManager] multiplier warm-up failed:', e.message));
-    const symbol = resolveMnqFrontMonthSymbolFromEnv(todayQ.rows[0].today).orderSymbol;
+    const today = todayQ.rows[0].today;
+    await warmPriceMultipliers(today).catch((e) => console.error('[sierraChart.connectionManager] multiplier warm-up failed:', e.message));
+    const mnqSymbol = resolveMnqFrontMonthSymbolFromEnv(today).orderSymbol;
+    const mesSymbol = resolveMesFrontMonthSymbolFromEnv(today).orderSymbol;
     // Through getBrokerSnapshot() so it is serialized with every other snapshot (2026-10-19, DeepSeek review L3): a private listener could
     // capture a reply meant for an overlapping request and misread another account's flat as this one's.
     const snap = await getBrokerSnapshot(client, { collectWindowMs: 1500 });
     if (snap.failed) return;
     const positionMessages = snap.positionMessages;
-    const net = extractPositionForSymbol(positionMessages, symbol, client.tradeAccount);
-    if (net == null || net === lastSampledNet) return;
-    lastSampledNet = net;
-    await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', '{}'::jsonb, $1)`, [net]);
+    const net = extractPositionForSymbol(positionMessages, mnqSymbol, client.tradeAccount);
+    if (net != null && net !== lastSampledNet) {
+      lastSampledNet = net;
+      await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', '{}'::jsonb, $1)`, [net]);
+    }
+    const mesNet = extractPositionForSymbol(positionMessages, mesSymbol, client.tradeAccount);
+    if (mesNet != null && mesNet !== lastSampledNetBySymbol.get(mesSymbol)) {
+      lastSampledNetBySymbol.set(mesSymbol, mesNet);
+      await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, $2)`, [JSON.stringify({ symbol: mesSymbol, brokerNet: mesNet }), mesNet]);
+    }
   } catch (err) {
     console.error('[sierraChart.connectionManager] position sample failed:', err.message);
   }
@@ -202,8 +214,10 @@ async function triggerReconciliation(trigger) {
   if (!client || !client.isLive()) return; // nothing to check against without a live connection
   try {
     const todayQ = await query(`SELECT CURRENT_DATE::text as today`);
-    const contract = resolveMnqFrontMonthSymbolFromEnv(todayQ.rows[0].today);
-    const result = await runReconciliation(client, killSwitch, contract.orderSymbol, trigger);
+    const today = todayQ.rows[0].today;
+    const contract = resolveMnqFrontMonthSymbolFromEnv(today);
+    const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
+    const result = await runReconciliation(client, killSwitch, [contract.orderSymbol, mesContract.orderSymbol], trigger);
     lastReconciliationReport = result.reconciliationReport;
     lastInvariantCheck = result.invariantCheck;
     if (!result.reconciliationReport.clean) {

@@ -169,6 +169,7 @@ async function insertPendingOrder({ setupId, purpose, clientOrderId, symbol, exc
       SELECT NOT EXISTS (
         SELECT 1 FROM order_placements
         WHERE purpose = 'ENTRY' AND position_open = TRUE AND side != $6
+          AND (CASE WHEN $4 LIKE 'MES%' THEN symbol LIKE 'MES%' ELSE symbol NOT LIKE 'MES%' END)
       ) AS ok
     )
     INSERT INTO order_placements
@@ -319,7 +320,7 @@ export function marketEscalationClientOrderId(setupId) { return `E${setupId}M`; 
  * (another poll already claimed it -- a benign race, not an error).
  */
 export async function placeMarketEscalationEntryOrder(dtcClient, { orderId, setupId, symbol, exchange, side, quantity, tradeAccount, environmentService }) {
-  const gate = await checkEntryGates(side);
+  const gate = await checkEntryGates(side, symbol);
   if (gate.blocked) {
     console.log(`[sierraChart.reconciliation] market-escalation resubmit BLOCKED for setup_id=${setupId}: ${gate.reason} (this row's own slot was freed when the original LIMIT's cancel confirmed). Will retry next poll if it frees up again.`);
     return null;
@@ -361,6 +362,7 @@ export async function placeMarketEscalationEntryOrder(dtcClient, { orderId, setu
         SELECT NOT EXISTS (
           SELECT 1 FROM order_placements
           WHERE purpose = 'ENTRY' AND position_open = TRUE AND side != $4
+            AND (CASE WHEN $5 LIKE 'MES%' THEN symbol LIKE 'MES%' ELSE symbol NOT LIKE 'MES%' END)
         ) AS ok
       )
       UPDATE order_placements op
@@ -374,7 +376,7 @@ export async function placeMarketEscalationEntryOrder(dtcClient, { orderId, setu
       WHERE op.id = $1 AND op.purpose = 'ENTRY' AND op.status = 'CANCELED'
         AND avail.slot IS NOT NULL AND direction_ok.ok
       RETURNING op.id
-    `, [orderId, clientOrderId, MAX_CONCURRENT_POSITIONS, side]);
+    `, [orderId, clientOrderId, MAX_CONCURRENT_POSITIONS, side, symbol]);
   } catch (err) {
     if (err.code === '23505') {
       console.log(`[sierraChart.reconciliation] market-escalation resubmit for setup_id=${setupId}: lost a race for the slot claim against another concurrent order -- will retry next poll.`);
@@ -1108,12 +1110,17 @@ async function applyOrderUpdate(msg, dtcClient) {
   // legitimately closed. TARGET added 2026-10-07 (OCO build) for the same reason -- a
   // filled native-OCO target closes the position just as surely as a filled stop does.
   if ((row.purpose === 'EXIT' || row.purpose === 'STOP' || row.purpose === 'TARGET') && applyStatus && newStatus === 'FILLED') {
-    // Broker-derived P&L on close (2026-10-06). Writes only when both fills are present; never guesses.
-    await recordBrokerPnlForSetup(row.setup_id).catch((err) => console.error(`[sierraChart.reconciliation] broker P&L write failed for setup_id=${row.setup_id}:`, err.message));
     const client = await getClient();
     try {
       await client.query('BEGIN');
       await client.query(`UPDATE order_placements SET position_open = FALSE WHERE setup_id = $1 AND purpose = 'ENTRY'`, [row.setup_id]);
+      await client.query('SAVEPOINT sp_broker_pnl');
+      try {
+        await recordBrokerPnlForSetup(row.setup_id, client);
+      } catch (err) {
+        await client.query('ROLLBACK TO SAVEPOINT sp_broker_pnl');
+        console.error(`[sierraChart.reconciliation] broker P&L write failed for setup_id=${row.setup_id}:`, err.message);
+      }
       await client.query('COMMIT');
     } catch (err) {
       await client.query('ROLLBACK').catch(() => {});
@@ -1190,13 +1197,14 @@ async function applyOrderUpdate(msg, dtcClient) {
           stopLevel: stopQ.rows[0]?.stop_level != null ? Number(stopQ.rows[0].stop_level) : null,
           entryLevel: stopQ.rows[0]?.entry_zone_low != null ? Number(stopQ.rows[0].entry_zone_low) : null,
           fillPx: fillQ.rows[0]?.avg_fill_price != null ? Number(fillQ.rows[0].avg_fill_price) : null,
+          setupType: row.setup_type ?? null,
         });
         if (resolved.adjusted) {
           console.error(`[sierraChart.reconciliation] setup_id=${row.setup_id}: entry filled at ${resolved.fillPx}, past the planned stop ${resolved.plannedStop} -- placing the stop at ${resolved.stopPrice} (same ${resolved.dist}pt risk distance from the real fill) instead of an instantly-triggering one.`);
           await persistExitGate(row.setup_id, 'SIERRA_STOP_ADJUSTED', `fill ${resolved.fillPx} past planned stop ${resolved.plannedStop}; stop placed at ${resolved.stopPrice} (risk distance ${resolved.dist}pt kept)`);
         }
         if (resolved.stopPrice == null) {
-          console.error(`[sierraChart.reconciliation] setup_id=${row.setup_id}: ENTRY filled but active_setups.stop_level is null -- NO real broker-side stop placed. Escalating to the protection path (flatten + halt).`);
+          console.error(`[sierraChart.reconciliation] setup_id=${row.setup_id}: ENTRY filled but ${resolved.awaitingFillPrice ? 'entry avg_fill_price is missing (MES stop awaits fill price)' : 'active_setups.stop_level is null'} -- NO real broker-side stop placed. Escalating to the protection path.`);
         } else {
           const stopResult = await placeStopOrder(dtcClient, {
             setupId: row.setup_id, stopPrice: resolved.stopPrice, entrySide: row.side,
@@ -1264,12 +1272,22 @@ export async function getRealFilledQuantity(setupId) {
  * direction_ok for the honest residual risk and why it's accepted rather than built out
  * further for this app's actual (single-process, sequential-poll) concurrency model.
  */
-export async function checkEntryGates(side) {
+export async function checkEntryGates(side, symbol = null) {
   const opposite = side === 'BUY' ? 'SELL' : 'BUY';
-  const r = await query(`SELECT side FROM order_placements WHERE purpose = 'ENTRY' AND position_open = TRUE`);
+  const r = symbol != null
+    ? await query(
+        `SELECT side FROM order_placements
+         WHERE purpose = 'ENTRY' AND position_open = TRUE
+           AND (CASE WHEN $1 LIKE 'MES%' THEN symbol LIKE 'MES%' ELSE symbol NOT LIKE 'MES%' END)`,
+        [symbol]
+      )
+    : await query(`SELECT side FROM order_placements WHERE purpose = 'ENTRY' AND position_open = TRUE`);
   const openSides = r.rows.map((row) => row.side);
   if (openSides.includes(opposite)) return { blocked: true, reason: 'opposite-direction real position already open' };
-  if (openSides.length >= MAX_CONCURRENT_POSITIONS) return { blocked: true, reason: `max concurrent positions reached (${MAX_CONCURRENT_POSITIONS})` };
+  const totalOpen = symbol != null
+    ? (await query(`SELECT COUNT(*)::int AS n FROM order_placements WHERE purpose = 'ENTRY' AND position_open = TRUE`)).rows[0].n
+    : openSides.length;
+  if (totalOpen >= MAX_CONCURRENT_POSITIONS) return { blocked: true, reason: `max concurrent positions reached (${MAX_CONCURRENT_POSITIONS})` };
   return { blocked: false, reason: null };
 }
 
@@ -1777,7 +1795,7 @@ export async function attemptSilentCloseReconciliation(dtcClient, { snapshot, in
     const targetStatus = await getLegStatus(cand.setup_id, 'TARGET');
     await cancelRestingStop(dtcClient, cand.setup_id, stopStatus, 'position closed at the broker without an order message');
     await cancelRestingLeg(dtcClient, cand.setup_id, targetStatus, 'position closed at the broker without an order message');
-    const est = await estimateFlatCloseRange();
+    const est = String(symbol || '').startsWith('MES') ? null : await estimateFlatCloseRange();
     const exitClientOrderId = `RECON-FLAT-X${cand.setup_id}-${Date.now()}`;
     const exitSide = cand.side === 'BUY' ? 'SELL' : 'BUY';
     const provenance = {
@@ -1919,12 +1937,29 @@ let reconciliationInFlight = null;
  * `trigger` is one of 'LOGON' | 'TERMINAL_TRANSITION' | 'PERIODIC' | 'MANUAL' -- recorded
  * on the persisted row so a later read can tell what prompted each check.
  */
-export async function runReconciliation(dtcClient, killSwitch, symbol, trigger) {
+export async function runReconciliation(dtcClient, killSwitch, symbolOrSymbols, trigger) {
   if (reconciliationInFlight) return reconciliationInFlight;
+  const symbols = (Array.isArray(symbolOrSymbols) ? symbolOrSymbols : [symbolOrSymbols]).filter(Boolean);
+  const primarySymbol = symbols[0];
   reconciliationInFlight = (async () => {
     const snapshot = await getBrokerSnapshot(dtcClient);
     const reconciliationReport = await reconcileAgainstBroker(dtcClient, { snapshot });
-    const invariantCheck = await checkPositionInvariant(dtcClient, killSwitch, symbol, snapshot);
+    const checksBySymbol = {};
+    for (const sym of symbols) {
+      checksBySymbol[sym] = await checkPositionInvariant(dtcClient, killSwitch, sym, snapshot);
+    }
+    const primaryCheck = checksBySymbol[primarySymbol] || { checked: false, reason: 'no symbol provided' };
+    const mismatchEntry = Object.entries(checksBySymbol).find(([, c]) => c.checked && !c.match);
+    const anyChecked = Object.values(checksBySymbol).some((c) => c.checked);
+    const invariantCheck = {
+      ...primaryCheck,
+      checked: anyChecked,
+      match: mismatchEntry ? false : (anyChecked ? true : primaryCheck.match),
+      otherAccountsMismatch: Object.values(checksBySymbol).some((c) => c.otherAccountsMismatch === true),
+      bySymbol: Object.fromEntries(
+        Object.entries(checksBySymbol).map(([sym, { freshSnapshot: _omit, ...rest }]) => [sym, rest])
+      ),
+    };
 
     if (reconciliationReport.unknownToApp.length > 0) {
       // Confirm-then-halt (2026-10-19, see confirmUnknownToApp()'s header): in a burst of stop fills the broker's open-orders reply lags
@@ -1940,43 +1975,29 @@ export async function runReconciliation(dtcClient, killSwitch, symbol, trigger) 
     }
     if (reconciliationReport.unknownToApp.length > 0) {
       killSwitch.halt(
-        `reconciliation (${trigger}): ${reconciliationReport.unknownToApp.length} broker order(s) on ${symbol} unknown to this app`,
+        `reconciliation (${trigger}): ${reconciliationReport.unknownToApp.length} broker order(s) on ${symbols.join(', ')} unknown to this app`,
         'system-reconciliation-check'
       );
       console.error(`[sierraChart.reconciliation] UNKNOWN-TO-APP MISMATCH (${trigger}): ${JSON.stringify(reconciliationReport.unknownToApp)}. Kill switch halted. Investigate directly in Sierra Chart before re-arming.`);
     }
 
-    // Silent-close auto-reconciliation (2026-10-13, user-approved -- see
-    // attemptSilentCloseReconciliation()'s own header). Only ever attempted on a CONFIRMED
-    // invariant mismatch (never unknownToApp) -- the function itself re-checks this and
-    // no-ops otherwise, this guard just avoids the call entirely on the common clean case.
-    // Deliberately does NOT affect whether the kill switch halts above/below -- it only
-    // ever fixes bookkeeping after the fact, never the halt decision itself.
     let silentCloseResult = null;
-    if (invariantCheck.checked && !invariantCheck.match) {
-      // Uses invariantCheck.freshSnapshot (the snapshot that actually produced the
-      // confirmed mismatch, post-retry if one happened), NOT runReconciliation()'s own
-      // original `snapshot` variable above -- found via this feature's own E2E test
-      // (2026-10-13): passing the original would read price data from a snapshot that
-      // may predate checkPositionInvariant()'s own internal retry, exactly the kind of
-      // stale-reading bug this feature exists to avoid at the extractSettledPositionFor
-      // Symbol() layer, just one level higher up the call chain.
-      silentCloseResult = await attemptSilentCloseReconciliation(dtcClient, {
-        snapshot: invariantCheck.freshSnapshot || snapshot, invariantCheck, symbol, tradeAccount: dtcClient.tradeAccount,
+    for (const [sym, chk] of Object.entries(checksBySymbol)) {
+      if (!chk.checked || chk.match) continue;
+      const sc = await attemptSilentCloseReconciliation(dtcClient, {
+        snapshot: chk.freshSnapshot || snapshot, invariantCheck: chk, symbol: sym, tradeAccount: dtcClient.tradeAccount,
       }).catch((err) => {
-        console.error('[sierraChart.reconciliation] silent-close auto-reconciliation threw (halt remains in place, no bookkeeping change applied):', err.message);
+        console.error(`[sierraChart.reconciliation] silent-close auto-reconciliation threw for ${sym} (halt remains in place, no bookkeeping change applied):`, err.message);
         return { attempted: false, reason: `threw: ${err.message}` };
       });
-    }
-
-    // Tell the user as soon as something could not be fixed automatically -- before a second issue stacks on
-    // it. (A confirmed mismatch also halts real orders above, exactly as before.)
-    if (invariantCheck.checked && !invariantCheck.match && !(silentCloseResult && silentCloseResult.attempted)) {
-      const why = silentCloseResult?.reason || '';
-      const { brokerNet, expectedNet } = invariantCheck;
-      const moreThanExpected = Math.abs(brokerNet) > Math.abs(expectedNet) || (brokerNet !== 0 && Math.sign(brokerNet) !== Math.sign(expectedNet));
-      const kind = /candidates \(need exactly 1\)/.test(why) ? 'MULTIPLE_OPEN_TRADES_UNCLEAR' : moreThanExpected ? 'EXTRA_EXPOSURE' : 'CLOSE_NOT_FIXABLE';
-      await raiseBrokerAttention(kind, { brokerNet, expectedNet, why: why || null });
+      if (!silentCloseResult || sc.attempted) silentCloseResult = sc;
+      if (!sc.attempted) {
+        const why = sc.reason || '';
+        const { brokerNet, expectedNet } = chk;
+        const moreThanExpected = Math.abs(brokerNet) > Math.abs(expectedNet) || (brokerNet !== 0 && Math.sign(brokerNet) !== Math.sign(expectedNet));
+        const kind = /candidates \(need exactly 1\)/.test(why) ? 'MULTIPLE_OPEN_TRADES_UNCLEAR' : moreThanExpected ? 'EXTRA_EXPOSURE' : 'CLOSE_NOT_FIXABLE';
+        await raiseBrokerAttention(kind, { symbol: sym, brokerNet, expectedNet, why: why || null });
+      }
     }
 
     await persistReconciliationFinding(trigger, reconciliationReport, invariantCheck, silentCloseResult)
