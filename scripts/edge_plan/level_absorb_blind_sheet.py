@@ -16,8 +16,9 @@ import pandas as pd  # noqa: E402
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import level_absorb as LA  # noqa: E402  (loaders, day_levels, roll_delta, atr_at: reused, not reimplemented)
 
-REPO = LA.REPO; AUDIT = os.path.join(LA.OUTD, 'audit_dry.parquet'); OUT = os.path.join(REPO, 'scratch', 'neon_blind')
-KEY = '/tmp/claude-1000/-home-mmoniz-trading-journal/d0a9f375-0f13-4292-b416-9c760c585f02/scratchpad/neon_key.json'
+REPO = LA.REPO; AUDIT = os.path.join(LA.OUTD, 'audit_dry.parquet'); TOUCH = os.environ.get('SHEET') == 'touch'      # round 2 (user 12-09 'be tested on the spec'): random in-window level touches, not only the rule's fires
+OUT = os.path.join(REPO, 'scratch', 'neon_blind2' if TOUCH else 'neon_blind')
+KEY = '/tmp/claude-1000/-home-mmoniz-trading-journal/d0a9f375-0f13-4292-b416-9c760c585f02/scratchpad/' + ('neon_key2.json' if TOUCH else 'neon_key.json')
 NPICK, SEED, BACK, ADR_N = 30, 20261209, 150, 20
 LABEL = {'ib_h': 'IB high', 'ib_l': 'IB low', 'pd_h': 'PD high', 'pd_l': 'PD low', 'pd_mid': 'PD mid', 'pw_vah': 'PW VAH', 'pw_val': 'PW VAL', 'vwap_rth': 'RTH VWAP', 'vwap_day': 'Day VWAP'}
 COLOR = {'ib_h': '#1b7837', 'ib_l': '#1b7837', 'pd_h': '#b2182b', 'pd_l': '#b2182b', 'pd_mid': '#8c510a', 'pw_vah': '#5e3c99', 'pw_val': '#5e3c99', 'vwap_rth': '#0868ac', 'vwap_day': '#d95f0e'}
@@ -31,8 +32,13 @@ def clock(sec):
 
 
 def pick_rows():
-    A = pd.read_parquet(AUDIT); S = A[A.reason == 'SIGNAL'].sort_values(['date', 'bar'])
-    S = S.sample(frac=1.0, random_state=SEED).drop_duplicates('date').head(NPICK)
+    A = pd.read_parquet(AUDIT)
+    if TOUCH:
+        used = {v['date'] for v in json.load(open(KEY.replace('neon_key2', 'neon_key'))).values()}
+        S = A[~A.reason.isin(['M_LT_50', 'OUT_OF_WINDOW', 'BLACKOUT', 'NO_FEATURE']) & ~A.date.isin(used)].sort_values(['date', 'bar'])
+        S = S.sample(frac=1.0, random_state=SEED + 2).drop_duplicates('date').head(40)
+    else:
+        S = A[A.reason == 'SIGNAL'].sort_values(['date', 'bar']); S = S.sample(frac=1.0, random_state=SEED).drop_duplicates('date').head(NPICK)
     return S.sort_values('date').reset_index(drop=True)
 
 
@@ -147,7 +153,7 @@ def main():
             os.remove(os.path.join(OUT, f))
     CTX = LA.build_ctx(LA.BUILD); facts, key = {}, {}
     for k, r in S.iterrows():
-        pid = f'N{k + 1:02d}'; d, bar, end = r.date, int(r.bar), float(r.end_sec); rng = np.random.default_rng(SEED + k + 1); off = 0.25 * int(rng.integers(-12000, 12001))
+        pid = f'{"T" if TOUCH else "N"}{k + 1:02d}'; d, bar, end = r.date, int(r.bar), float(r.end_sec); rng = np.random.default_rng(SEED + k + 1); off = 0.25 * int(rng.integers(-12000, 12001))
         D, M = causal_view(CTX, d, bar, end); assert len(D['sec']) == bar + 1 and abs(D['sec'][-1] - end) < 1e-6 and M['msec'].max() + 60 <= end + 1e-6
         LV = LA.day_levels(D, M, *CTX['pd'][d], *CTX['va'][d]); sig = float(LA.day_sigma(D, M)[bar]); assert abs(sig - r.sigma) < 1e-6 and abs(D['c'][-1] - r.close) < 1e-9
         levels = {k_: float(LV[k_][bar] + off) for k_ in LA.NAMES if np.isfinite(LV[k_][bar])}; close_s = float(D['c'][-1] + off)

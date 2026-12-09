@@ -114,3 +114,16 @@ then 'Try neon medium'. Question: does a discretionary read (Neon, Gemini 4 Neon
   ones Neon passed), per-moment table. Logged as one EXPLORE look, family `level_absorb_500v_20261209`.
 - Next step: if Neon's net on its taken calls is clearly above the rule's on the same moments, a larger locked set (100+) with its
   own prereg; otherwise recorded and parked.
+
+## Addendum 2, frozen 2026-12-09 about 16:45 ET before any call: Neon Medium applies ITS OWN SPEC to 40 fresh level touches
+
+User 2026-12-09: 'I want neon to review the spec and be tested on the spec that I originally sent you, and ask the same questions';
+delta panels kept on the charts (user's answer). Round 1 (30 of the coded rule's fires) is spent and not reused.
+- Moments: 40 random level touches on the build window 2016-10..2020-12, one per date, dates not used in round 1, any touch that
+  passed the warm-up, time-window, blackout and feature gates (so most are NOT the coded rule's fires), random_state 20261209 + 2,
+  from the outcome-free dry audit table. Same blinding and chart builder (`SHEET=touch`), ids T01..T40, folder `scratch/neon_blind2/`.
+- Neon gets its own spec (`NEON_SPEC_v2.md`), the charts and facts only; it decides per moment LONG / SHORT / PASS with a stop and
+  target, as the spec's discretionary executor, then answers a short spec review.
+- Scoring exactly as addendum 1 (2 s market entry, ticks, flat 15:50 / 13:58 FOMC, 1 MNQ, $4.00). Reported, no verdict: Neon's net
+  total and a trade, taken / passed, and next to it the coded rule on the same days (its fires that day, if any) and a coin-flip
+  placebo (same moments, same stop / target distances as Neon's, random side, 2,000 draws). One EXPLORE look.
