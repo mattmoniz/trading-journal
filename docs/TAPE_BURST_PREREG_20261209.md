@@ -169,3 +169,22 @@ Hydrogen (job J274) to this spec, audited by Claude before it is reported.
 - This is the FOURTH look at the search half for this family (the ledger counts it). A pass = a LEAD, then the one look at
   2021-2025. Odds stated first: a pass about 15%; with a few hundred events a kind the test sees about 0.02 ADR20, so a small real
   lean could be missed. After this look the burst family is closed on 2016-2020 whatever it shows.
+
+### Row 418 result (2026-12-09 about 10:52, look 1146; Hydrogen J274 built and ran it; Claude audit: 300 of 300 sampled events re-derived to the same kind and outcome)
+4,438 bursts: 566 BREAK, 200 BOUNCE, 3,672 at no level (next 20 bars: +0.0004 ADR20). Hydrogen's fake tape: 0 and 3 of 40.
+- T1 BREAK bursts continue: +0.003 (t +0.48), parts -0.002 / +0.007. NOT SHOWN.
+- T2 BOUNCE bursts continue: NOT SHOWN, and the sign is the OTHER way: -0.0205 at 20 bars (session t -2.3 to -2.55), 44% went
+  the burst's way, both parts negative (-0.023 / -0.019), both directions (-0.020 / -0.022), growing to -0.032 at 30 minutes and
+  -0.034 by the close; strongest at yesterday's high / low (-0.040 / -0.046, 40 events each), weak at the overnight ones.
+  In words: when a burst bounces OFF a level, price tended to come back at the level afterwards.
+- This opposite reading was NOT a registered test (one-sided the other way), it has 200 events and it is the fourth look at this
+  half: a lead to check once, nothing more. Frozen as row 419 below. The burst family is otherwise closed on 2016-2020.
+
+## Addendum, row 419 (2026-12-09 10:53, written BEFORE its one look): fade the bounce burst at a level, 2021-01-01..2025-05-16
+Frozen exactly from row 418: the same BOUNCE definition (`tape_burst_levels.classify_burst`), all four levels, cash hours. The trade
+is AGAINST the burst (back toward the level): entry = the open of the next bar, exit = the close of bar 20. One test, one-sided:
+the mean of minus y20 is above zero. PASS only if p < 0.05 (sessions as the unit), both parts (before / from 2023-03-01) positive,
+flip placebo p < 0.05, the mean is at least 0.012 ADR20 (about $8 before the $4 cost at the May 2025 range), and it beats the same
+fade on no-level bursts. A pass = a paper log (WATCH bar), not a trade. A fail = NOT SHOWN; the 2021-2025 half is then spent for
+this family either way. Odds stated first: about 20% (a surprise sign from a fourth look usually shrinks; if the true lean is the
+full 0.02 the test sees it about 85% of the time, at 0.012 about half the time).
