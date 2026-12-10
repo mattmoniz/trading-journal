@@ -1,0 +1,49 @@
+# Row 429: can a sequence model find moments when the next move is predictable? (frozen 2026-12-09 19:20 ET, before any look)
+
+Family / claim `next_move_sequence_20261209`. User 2026-12-09: LLMs predict the next word, so why not the next direction; 'I feel like the
+market is highly predictable in the same way'; 'pick your poison ... then dial it in to the ... most successful level ... let's see'.
+Scripts (to build) `scripts/edge_plan/next_move_seq.py` (data + learner A) and `next_move_seq_nn.py` (learner B).
+
+## The question
+Not 'is direction predictable on average' (every broad rule here was a coin flip) but: are there MOMENTS the model is confident about,
+is its confidence honest (says 70% -> right ~70%), how often do they come, and do they pay after costs?
+
+## Timeframes: all five at once (no sequential dial-in; trying one, then the next is optional stopping)
+4-hour, 1-hour, 15-minute, 1-minute time bars and 500-volume bars, NQ, ALL hours (one all-hours model per timeframe, no session cut).
+Time bars built from the tick store (same contract handling as bars500), so every timeframe has the same inputs incl. buy volume.
+
+## Inputs (same recipe on every timeframe; a pure sequence, no levels, as the LLM analogy)
+The last 64 bars, each: log return / ATR14, high-low / ATR14, close position in bar, delta share (2 buy - vol) / vol, volume z vs the same
+clock slot of the prior 20 sessions (time bars) or bar seconds z (500V); plus time of day and day of week of bar t. Causal: bar t is
+closed (minute bars stamped at START, cv-118); ATR and references from bars <= t / prior sessions only.
+
+## Target
+At bar t's close: does price reach +1.0 x ATR14(tf) before -1.0 x ATR14(tf) within the next 12 bars of that timeframe? Path walked on
+1-minute bars (ticks for 1-minute and 500V); both barriers inside one path step = counted as the LOSING side; neither = 'no move'
+(kept as a third class, reported; a trade on it exits at the 12th bar's close).
+
+## Learners (same inputs, same splits)
+A: LightGBM on the flattened 64-bar window (fast baseline). B: a small sequence model (1D-CNN or tiny transformer, CPU torch), built after A.
+Both output P(up first), P(down first), P(no move). Confidence = max(P up, P down).
+
+## Windows
+Train 2016-10..2019-06; calibration (fit isotonic, pick the threshold) 2019-07..2019-12; EXPLORE TEST 2020 (one look per learner; these
+years were read by other families, so explore only). Nothing after 2020-12-31 is read in this row without the user's go.
+
+## Threshold (fixed on calibration only)
+tau = the confidence level reached by the top 5% of calibration bars (per timeframe and learner). Fires = test bars with confidence >= tau,
+one position at a time (no new fire while a trade is open).
+
+## Counted tests (10 = 5 timeframes x 2 learners, Holm at 0.10)
+For each cell, on the 2020 fires: the trade's mean net $ > 0, 1 MNQ, enter at bar t's close + 2 s (market, 1-minute/500V on ticks), stop
+1 ATR, target 1 ATR in the model's direction, flat after 12 bars or 15:50 ET (RTH) / 16:59 ET (prop flat), $4.00 a round trip ($7 stressed
+reported). One-sided day-block bootstrap p (validate.py). Break-even hit rate = 50% + cost / (2 x ATR in $), printed per cell.
+Also reported, no test: reliability table (predicted vs realised, 10 bins) and ECE on 2020; fires a week; hit rate; a day-block LABEL
+permutation null (the same pipeline on shuffled day labels, 200 runs; cv-007); gross R before costs; by year-half.
+
+## Verdict
+PASS = Holm-adjusted p < 0.10 AND calibration honest (realised hit rate of the fires within 5 points of predicted) AND >= 0.5 fires a week.
+The best passing cell (by $ a trade) gets its own day-cluster / chronological check (hr-045), then ONE pre-registered look on 2021-01..
+2025-05-16 with the user's go, then a forward paper log; never the app first. 'Dialling in' (5-minute, 2000V, other horizons or barriers)
+is a NEW prereg after that, never a tweak inside this one. NOT SHOWN = no cell passes: say exactly which (e.g. 'calibrated but never
+confident enough', 'confident but not after costs'); it parks under co-025.
