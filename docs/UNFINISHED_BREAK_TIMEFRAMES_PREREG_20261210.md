@@ -34,3 +34,11 @@ Same method as row 436 addendum 1 (2 x stop distance as the per-trade spread). A
 - Pass (surviving the three-way Holm): the forward paper flag (row 436 addendum 3) adds that scale's label beside the 500V one; live use only with the user's go.
 - Lean or underpowered: the forward flag adds both time-scale labels anyway (free), judged at the same read.
 - Powered null on both: the time-chart reading is parked (co-025); the 500V flag continues as frozen.
+
+## Addendum 1 (frozen 2026-12-10 07:59 ET, after the outcome-free dry run, before the look)
+
+Built by Gemini (J285) as `scripts/edge_plan/unfinished_break_timeframes.py`; selftest 10/10 rerun by Claude; replay check equal 1,980. No outcome was read.
+
+- **Dry counts:** 1,108 longs, 1,106 labelled on both scales (2 days with no tick file). Unfinished: 5m 204 (18.4%), 60m 265 (24.0%); threshold-5 8.1% / 13.4%. Detectable difference: 5m $14.04, 60m $13.08: both POWERED.
+- **Label agreement with row 436's 500V label on the same trades:** 5m 97.0%, 60m 92.6%, all three 92.0%. Claude's guess in the prereg (about half unfinished on a time chart) was wrong; the time-chart tests mostly re-test the same split, so their results are strongly correlated with row 436's, not independent evidence. The three-scale Holm stays as written (it is conservative under that correlation).
+- **Builder's calls accepted:** half-open spans (ON [0, 55800) s, IB [55800, 59400) s) and bars ([b W, (b+1) W)); price match within half a tick; the look is logged as a 2-test look with this row's label; LEAN = passes the 2-way Holm but not the 3-way.
