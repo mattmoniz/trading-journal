@@ -47,3 +47,14 @@ The best passing cell (by $ a trade) gets its own day-cluster / chronological ch
 2025-05-16 with the user's go, then a forward paper log; never the app first. 'Dialling in' (5-minute, 2000V, other horizons or barriers)
 is a NEW prereg after that, never a tweak inside this one. NOT SHOWN = no cell passes: say exactly which (e.g. 'calibrated but never
 confident enough', 'confident but not after costs'); it parks under co-025.
+
+## Addendum 1 (2026-12-09 evening, before any look; user: 'Go back to 2010')
+- Training starts 2010-10 instead of 2016-10: TRAIN = 2010-10..2019-06 (calibration 2019-H2 and the 2020 explore test unchanged).
+- 2010-10..2016-09 comes from the vault contract minute bars `scratch/stat_model/bars_1m_vault/NQ*.parquet` (wl-131; NEVER bars_1m),
+  rolled as `scripts/quant/roll_full.py`; 1-minute and longer time bars are built from minute bars over the WHOLE span (2010-2020) so
+  every year has the same construction (no tick-built time bars). Delta (ask_volume - bid_volume) is used only where populated; its
+  coverage by year is printed in `build` (outcome-free); unpopulated years carry NaN for delta.
+- 500V: 2010-2016 needs trade records; if the vault .scid / records allow building 500V bars read-only, they are built the same way as
+  bars500 and stated; otherwise the 500V cell trains from 2016-10 and that is reported as a difference between cells.
+- The 2010-2016 vault is used here for TRAINING, so it is no longer a holdout for this family; the confirm stays 2021-01..2025-05-16
+  (user's go). Other families' vault status is unchanged.
