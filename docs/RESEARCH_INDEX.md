@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-467 documents · 1113 looks since 2026-10-25 · 2006 claims since 2026-10-25
+468 documents · 1113 looks since 2026-10-25 · 2007 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2495,6 +2495,11 @@ TICK bracket and TICK 'reward' (register row 425) — FROZEN 2026-12-09 ~14:15 E
 
 ## TRACKING_TOURNAMENT_PREREG_20261209
 Row 431: the tracking tournament, v1 (forward paper log, no orders; frozen 2026-12-09 night, before any forward day)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## VWAP_THREE_IDEAS_PREREG_20261209
+Row 433: three VWAP ideas, each tested separately (frozen 2026-12-09 night, before any look)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
