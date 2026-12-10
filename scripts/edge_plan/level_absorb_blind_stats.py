@@ -214,6 +214,14 @@ def large_print(tk, sizes, side):
                 all_prints_bounce_minus_push=R((af - at) / (af + at)) if af + at > 0 else None, n_large_prints=int(big.sum()))
 
 
+def variance_ratio(mc, k=2):
+    """VR(5) of the last 60 returns of the CLOSED 1-minute closes `mc` (oldest first; the caller has already cut them at the signal bar's end): var(5-minute returns) / (5 x var(1-minute returns)), ddof 1; None with fewer than 61 closes or a flat series. k = rounding digits."""
+    if len(mc) < 61:
+        return None
+    cl = mc[-61:]; r1 = np.diff(cl); r5 = cl[5:] - cl[:-5]
+    return R(r5.var(ddof=1) / (5 * r1.var(ddof=1)), k) if r1.var(ddof=1) > 0 else None
+
+
 # ------------------------------------------------------------------ one moment
 def moment(pid):
     k = KEY[pid]; d, bar, end, lvl, side = k['date'], k['bar'], k['end_sec'], k['level'], k['side']; days = CTX['days']; di = days.index(d); p250, p20 = days[max(0, di - HIST_N):di], days[max(0, di - REF_N):di]
@@ -246,9 +254,7 @@ def moment(pid):
     # 6a. absorption (percentile among all touches of the prior 20 sessions)
     rr = absorb(D, bar); Hr = H[(H.date < d) & (H.date >= (p20[0] if p20 else d))]; ab = dict(log_lambda_ratio=R(rr, 2), pct_vs_20d_touches=pct(Hr.ratio.to_numpy(), rr), ref_n=int(len(Hr)))
     # 6b. variance ratio
-    vr = None
-    if len(M['mc']) >= 61:
-        cl = M['mc'][-61:]; r1 = np.diff(cl); r5 = cl[5:] - cl[:-5]; vr = R(r5.var(ddof=1) / (5 * r1.var(ddof=1)), 2) if r1.var(ddof=1) > 0 else None
+    vr = variance_ratio(M['mc'])
     # 6c / 6d. test-episode ticks: acceptance and large-print skew
     t0, tk = episode_ticks(d, D, s0, end); acc = lp = None
     if tk is not None and len(tk[0]):
