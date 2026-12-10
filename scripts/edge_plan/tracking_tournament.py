@@ -41,8 +41,10 @@ STITCHED = os.path.join(ROOT, 'scratch', 'quant', 'roll', 'stitched_1m_NQ.parque
 LOG, SUMMARY, PARITY_JSON = (os.path.join(OUT, f) for f in ('log.parquet', 'summary.json', 'parity.json'))
 BOARD_FILE = os.path.join(ROOT, 'public', 'tracking_tournament.json'); MONITOR = 'public/learning_monitor.json'
 FROZEN_PT, FROZEN_CAL, FROZEN_JSON = (os.path.join(OUT, f) for f in ('frozen_t5.pt', 'frozen_t5_cal.pkl', 'frozen_t5.json'))
-FOMC_FWD = os.path.join(HERE, 'tracking_tournament_fomc_forward.csv')       # scheduled FOMC releases after the repo's csv ends (2025-05-07); header-only until filled (see KNOWN_GAPS)
+FOMC_FWD = os.path.join(HERE, 'tracking_tournament_fomc_forward.csv')       # scheduled FOMC releases after the repo's csv ends (2025-05-07); its real state is read by known_gaps() on every board build
 FOMC_CSV_LAST = '2025-05-07'
+FROZEN_RULES_NAME, HISTORY_NAME, SESSIONS_NAME = 'frozen_rules.json', 'history_changes.json', 'sessions.parquet'   # in OUT: the freeze manifest; the append-only record of logs that changed an already-shown trade; scored sessions
+HIST_COLS = ('m_in', 'side', 'gross_pts', 'net_usd', 'exit', 'atr_pts')     # what makes a shown trade the same trade (conf / hit are left out: a float of the net, and a label)
 USD_PT = 2.0; READ_WEEKS = {'T1': 13, 'T3': 13, 'T4': 13, 'T2': 26, 'T5': 26}; READ_TRADES = {'T1': 60, 'T3': 60, 'T4': 60, 'T2': None, 'T5': None}
 TICK_SLACK_US = 300 * 1_000_000                                              # a tick file counts as complete when its last tick is within 5 minutes of the session close / midnight
 ENTRIES = [
@@ -51,8 +53,6 @@ ENTRIES = [
     dict(id='T3', code='CVD_DIV_LEVEL', name='Buyers and sellers disagree at a level', plain='At a key level, when price makes a new extreme but buying pressure does not and price turns back, trade the bounce (cash hours only).'),
     dict(id='T4', code='DELTA_FLIP_LEVEL', name='Order flow flips at a level', plain='At a key level, when the flow of buying and selling flips direction within 3 bars of the touch, trade the bounce (cash hours only).'),
     dict(id='T5', code='SEQ_NET_4H', name='Pattern net, 4-hour', plain='A small neural net reads the last 64 four-hour bars and trades only its most confident calls (net frozen as trained through mid-2020).')]
-KNOWN_GAPS = ['FOMC blackout: the repo FOMC list ends 2025-05-07, so T3 / T4 do not skip FOMC release windows until scripts/edge_plan/tracking_tournament_fomc_forward.csv is filled (event_date,release_et). '
-              'The Fed calendar must be checked first (hr-027); this note stays on the board until the file is filled.']
 NEXT_STEP = ('Holding up at the read: your call (paper longer, Sim1, size). Not holding up: it stays on the board as a reference until you remove it. A broken feed or a parity gap: fix the wiring, do not judge the entry.')
 
 
@@ -165,15 +165,34 @@ def fomc_csvs():
     return (LA.FOMC_CSV, FOMC_FWD) if os.path.exists(FOMC_FWD) else (LA.FOMC_CSV,)
 
 
-def level_episodes(ctx, days_all, first, last):
-    """Row 428's population (outcome-free keys) for the sessions first..last that have 500V bars; context days before `first` are the prior-session inputs (prior RTH profile, previous day minutes)."""
+def fomc_forward_dates(path=None):
+    """Release dates listed in the forward FOMC csv (sorted); [] when the file is missing, header-only or unreadable."""
+    try:
+        return sorted(str(x)[:10] for x in pd.read_csv(path or FOMC_FWD).event_date.dropna())
+    except (OSError, ValueError, AttributeError):
+        return []
+
+
+def known_gaps(path=None, today=None):
+    """The board's gap notes from the forward FOMC csv AS IT IS NOW (never a constant): no rows = T3 / T4 trade through FOMC releases; a list that ends before today = the same from its last date on; else no note."""
+    path = path or FOMC_FWD; today = today or et_today(); ds = fomc_forward_dates(path); name = os.path.relpath(path, ROOT) if path.startswith(ROOT) else os.path.basename(path)
+    if not ds:
+        return [f'FOMC blackout: the repo FOMC list ends {FOMC_CSV_LAST} and {name} has no rows, so T3 / T4 do not skip FOMC release windows. Fill it from the Fed calendar (event_date,release_et; hr-027).']
+    if ds[-1] < today:
+        return [f'FOMC blackout: the forward FOMC list ({name}) ends {ds[-1]}, so T3 / T4 do not skip FOMC release windows after that date. Extend it from the Fed calendar (hr-027).']
+    return []
+
+
+def level_episodes(ctx, days_all, first, last, skip=()):
+    """Row 428's population (outcome-free keys) for the sessions first..last that have 500V bars; context days before `first` are the prior-session inputs (prior RTH profile, previous day minutes).
+    Days in `skip` stay in the frame (they are the true previous context day of the session after them) but get no episodes of their own."""
     frame = bars_frame(days_all); out = []
     if not len(frame):
         return frame, pd.DataFrame(columns=['date', 'bar', 'level', 'side', 'end_sec'])
     with TBF._bf_window(frame.date.min(), last):
         CTX = LA.build_ctx((str(frame.date.min()), str(last)), raw=ctx['raw'], bars=frame, fomc_csvs=fomc_csvs())
     for d in CTX['days']:
-        if d < first or d > last:
+        if d < first or d > last or d in skip:
             continue
         D, M, LV, sig, bl, _ = LA.prep_day(CTX, d); E = BL.all_levels(D, M, LV, BL.pd_profile(BL.prior_rth(CTX, d))); out += LT.episode_keys(d, D, E, sig, bl)
     return frame, pd.DataFrame(out, columns=['date', 'bar', 'level', 'side', 'end_sec'])
@@ -217,11 +236,11 @@ def level_frames(ctx, first, hi):
         return {'T3': empty, 'T4': empty.assign(entry='T4')}, feed
     prior = ready_days(ctx['S'], [d for d in ctx['S'].date if d < first][-6:]); allS = list(ctx['S'].date); have = set(prior + ready)
     skip = [d for d in ready if allS[allS.index(d) - 1] not in have]            # the previous session's ticks are not here: its minutes / profile would be an older day's (research: prior_minutes uses the previous CONTEXT day)
-    ready = [d for d in ready if d not in skip]; pending = pending + skip; feed['pending_days'] = pending
-    if not ready:
+    score = [d for d in ready if d not in skip]; pending = sorted(pending + skip); feed['pending_days'] = pending; feed['skipped_previous_session_ticks'] = skip
+    if not score:
         return {'T3': empty, 'T4': empty.assign(entry='T4')}, feed
-    with lifted(hi):
-        frame, EP_df = level_episodes(ctx, prior + ready, first, ready[-1]); sets, info = level_signal_sets(ctx, frame[frame.date >= (prior[0] if prior else first)], EP_df); feed.update(info)
+    with lifted(hi):                                                            # the frame keeps EVERY tick-ready day (skipped ones too): a skipped day is still the true previous context day of the session after it
+        frame, EP_df = level_episodes(ctx, prior + ready, first, score[-1], skip=skip); sets, info = level_signal_sets(ctx, frame[frame.date >= (prior[0] if prior else first)], EP_df); feed.update(info)
         todo = {k: v for k, v in sets.items() if len(v['dm'])}; R, nofile = SFC.walk_ticks_sets(todo, (1.0,)) if todo else ({}, {})
         out = {}
         for eid in ('T3', 'T4'):
@@ -285,6 +304,71 @@ def rule_manifest():
                 files={f: hashlib.sha256(open(os.path.join(HERE, f), 'rb').read()).hexdigest()[:16] for f in files})
 
 
+# ------------------------------------------------------------------ drift checks (row 431 review, finding 2): VISIBLE on the board, never a block on the log
+def manifest_drift(frozen=None, current=None, out_dir=None):
+    """What differs between the freeze manifest (frozen_rules.json) and the code as it is now: code file names, then 'constants: <key>' for a changed rule constant. [] = clean.
+    A freeze file that cannot be read is itself an entry (never a silent pass)."""
+    if frozen is None:
+        try:
+            frozen = json.load(open(os.path.join(out_dir or OUT, FROZEN_RULES_NAME)))
+        except (OSError, ValueError) as e:
+            return [f'{FROZEN_RULES_NAME} could not be read ({type(e).__name__}): the code cannot be checked against the freeze']
+    current = json.loads(json.dumps(rule_manifest() if current is None else current)); ff, cf = frozen.get('files') or {}, current.get('files') or {}
+    return sorted(f for f in set(ff) | set(cf) if ff.get(f) != cf.get(f)) + sorted(f'constants: {k}' for k in (set(frozen) | set(current)) - {'files'} if frozen.get(k) != current.get(k))
+
+
+def load_sessions(path):
+    """{entry: sorted session dates} of a sessions.parquet ({} when missing or written empty, which has no columns)."""
+    if not os.path.exists(path):
+        return {}
+    sg = pd.read_parquet(path); return {k: sorted(g.date) for k, g in sg.groupby('entry')} if 'entry' in sg.columns else {}
+
+
+def _trade_bag(Z):
+    """{(entry, date): Counter of the rounded HIST_COLS tuple of each trade}."""
+    import collections  # noqa: PLC0415
+    bag = collections.defaultdict(collections.Counter)
+    for r in Z.itertuples():
+        bag[(r.entry, r.trade_date)][tuple(round(float(getattr(r, c)), 6) for c in HIST_COLS)] += 1
+    return bag
+
+
+def history_diff(old_Z, old_sess, new_Z, new_sess):
+    """Already-logged sessions (old_sess) only: trades that the rebuild changed, dropped or added. count = per (entry, date) max(old rows not in the rebuild, rebuilt rows not in the old log), so one altered trade counts once;
+    a logged session that the rebuild no longer scores is listed in sessionsDropped (its trades count as changed). Sessions logged for the first time are never a change."""
+    ob, nb = _trade_bag(old_Z), _trade_bag(new_Z); count = 0; dates, entries, dropped = set(), set(), set()
+    for e, ds in old_sess.items():
+        keep = set(new_sess.get(e, []))
+        for d in ds:
+            o, n = ob[(e, d)], nb[(e, d)]; k = max(sum((o - n).values()), sum((n - o).values()))
+            if d not in keep:
+                dropped.add(f'{e} {d}')
+            if k or d not in keep:
+                count += k; dates.add(d); entries.add(e)
+    return dict(count=int(count), dates=sorted(dates), entries=sorted(entries), sessionsDropped=sorted(dropped))
+
+
+def history_check(new_Z, new_sess, out_dir=None, now=None):
+    """Call BEFORE the log is overwritten. Diffs the rebuilt rows of already-logged sessions against the log on disk; a change is appended to history_changes.json and the old log is kept as log_before_<stamp>.parquet.
+    Returns the board field: totals over EVERY recorded change (the line stays on the board after the night it happened; to clear it after review, move history_changes.json away), thisRun for this log only. Never raises."""
+    out_dir = out_dir or OUT; hp = os.path.join(out_dir, HISTORY_NAME); lp = os.path.join(out_dir, 'log.parquet'); hist, err, this = [], None, 0
+    try:
+        hist = json.load(open(hp)) if os.path.exists(hp) else []
+        if os.path.exists(lp):
+            d = history_diff(pd.read_parquet(lp), load_sessions(os.path.join(out_dir, SESSIONS_NAME)), new_Z, new_sess); this = d['count']
+            if d['count'] or d['sessionsDropped']:
+                import shutil  # noqa: PLC0415
+                now = now or datetime.datetime.now(); kept = f'log_before_{now.strftime("%Y%m%d_%H%M%S")}.parquet'; shutil.copy2(lp, os.path.join(out_dir, kept))
+                hist.append(dict(at=str(now)[:19], kept=kept, **d)); json.dump(hist, open(hp, 'w'), indent=1)
+    except Exception as e:  # noqa: BLE001   a broken check must show on the board, not stop the log
+        err = f'{type(e).__name__}: {e}'[:200]
+    f = dict(count=int(sum(h['count'] for h in hist)), dates=sorted({x for h in hist for x in h['dates']}), entries=sorted({x for h in hist for x in h['entries']}),
+             sessionsDropped=sorted({x for h in hist for x in h['sessionsDropped']}), runs=len(hist), lastAt=hist[-1]['at'] if hist else None, thisRun=int(this))
+    if err:
+        f['error'] = err
+    return f
+
+
 def load_frozen():
     assert os.path.exists(FROZEN_JSON), 'refused: run `freeze` first'
     N = nn_mod(); meta = json.load(open(FROZEN_JSON)); model = N.SeqNet(); model.load_state_dict(N.torch.load(FROZEN_PT, weights_only=True)); model.eval()
@@ -322,9 +406,8 @@ def read_dates(eid):
 def entry_card(e, Z, sess, feed_days, feed_note):
     """The board card of one entry from its trade frame Z (log rows) and the sessions its feed covered."""
     eid = e['id']; n = int(len(Z)); d, nj = read_dates(eid); weeks = len(sess) / 5.0; last = sess[-1] if sess else None
-    elapsed = (pd.Timestamp(last) - pd.Timestamp(FORWARD_FROM)).days / 7.0 if last else 0.0; need = READ_TRADES[eid]
-    ready = bool(last and elapsed >= READ_WEEKS[eid] and (need is None or n >= need))
-    c = dict(id=eid, code=e['code'], name=e['name'], plain=e['plain'], sessions=len(sess), lastSession=last, trades=n, perWeek=(round(n / weeks, 2) if weeks else None), meanNet=None, totalNet=None, hitRate=None, rth=None, globex=None,
+    need = READ_TRADES[eid]; cut = read_cut(eid, sess, Z.trade_date if n else []); ready = cut is not None
+    c = dict(readCut=cut,id=eid, code=e['code'], name=e['name'], plain=e['plain'], sessions=len(sess), lastSession=last, trades=n, perWeek=(round(n / weeks, 2) if weeks else None), meanNet=None, totalNet=None, hitRate=None, rth=None, globex=None,
              daysSince=max(0, (pd.Timestamp(et_today()) - pd.Timestamp(FORWARD_FROM)).days), readNotBefore=d, readTrades=need, tradesToRead=(max(need - n, 0) if need else None), readReady=ready, notJudged=nj, nextStep=NEXT_STEP, feed=feed_note,
              status=('no forward days yet' if not feed_days else 'tracking'))
     if n:
@@ -337,8 +420,8 @@ def entry_card(e, Z, sess, feed_days, feed_note):
     return c
 
 
-def build_board(frames, sessions, feeds, ctx_info):
-    """frames {id: DataFrame}, sessions {id: [dates]}, feeds {id: note}. The same dict goes to the phone and the app."""
+def build_board(frames, sessions, feeds, ctx_info, checks=None):
+    """frames {id: DataFrame}, sessions {id: [dates]}, feeds {id: note}; `checks` = the log's drift fields (codeChanged, historyChanged). The same dict goes to the phone and the app."""
     cards = []
     for e in ENTRIES:
         i = e['id']; sess = sessions.get(i, []); f = feeds.get(i, {}); note = f.get('note', '')
@@ -349,7 +432,7 @@ def build_board(frames, sessions, feeds, ctx_info):
     allsess = sorted(set(x for v in sessions.values() for x in v))
     par = json.load(open(PARITY_JSON)) if os.path.exists(PARITY_JSON) else None
     return dict(state='OK' if allsess else 'NO_FORWARD_DAYS', asOf=pd.Timestamp.now(tz='America/New_York').strftime('%Y-%m-%d %H:%M'), forwardFrom=FORWARD_FROM, lastSession=allsess[-1] if allsess else None, sessionsScored=len(allsess),
-                note='Paper only: no orders, no Sim1. Numbers are shown as they come (not blind) but nothing is judged until each entry\'s read.', entries=cards, feeds=ctx_info, knownGaps=KNOWN_GAPS,
+                note='Paper only: no orders, no Sim1. Numbers are shown as they come (not blind) but nothing is judged until each entry\'s read.', entries=cards, feeds=ctx_info, knownGaps=known_gaps(), **(checks or {}),
                 plannedNotInV1=[dict(name='T6 CONTEXT_MODEL', plain='A model that sizes by the move-size forecast and reads level distance, volatility state and cumulative flow: needs its own plan and build first.')],
                 parity=(dict(ok=par.get('ok'), window=par.get('window'), at=par.get('at')) if par else None), family=FAMILY, prereg=PREREG, row=ROW)
 
@@ -390,9 +473,10 @@ def log():
     for c in ('conf', 'hit'):
         if c not in Z:
             Z[c] = np.nan
-    Z.to_parquet(LOG); pd.DataFrame([dict(entry=k, date=d) for k, v in sessions.items() for d in v]).to_parquet(os.path.join(OUT, 'sessions.parquet'))
-    board = build_board(frames, sessions, feeds, ci); ok, msg = publish(board)
-    print(json.dumps(dict(since=FORWARD_FROM, last_session=board['lastSession'], sessions=board['sessionsScored'], trades={e['id']: int(len(frames[e['id']])) for e in ENTRIES}, ticks=ci['ticks'] and {k: ci['ticks'][k] for k in ('ticks_ready_through', 'pending_days')},
+    checks = dict(codeChanged=manifest_drift(), historyChanged=history_check(Z, sessions))   # before the old log is overwritten; shown on the board, never a block
+    Z.to_parquet(LOG); pd.DataFrame([dict(entry=k, date=d) for k, v in sessions.items() for d in v], columns=['entry', 'date']).to_parquet(os.path.join(OUT, SESSIONS_NAME))
+    board = build_board(frames, sessions, feeds, ci, checks); ok, msg = publish(board)
+    print(json.dumps(dict(code_changed=checks['codeChanged'], history_changed=checks['historyChanged'], since=FORWARD_FROM, last_session=board['lastSession'], sessions=board['sessionsScored'], trades={e['id']: int(len(frames[e['id']])) for e in ENTRIES}, ticks=ci['ticks'] and {k: ci['ticks'][k] for k in ('ticks_ready_through', 'pending_days')},
                       board_merged=ok, merge_msg=msg, seconds=round(time.time() - t0, 1), note='paper log, no orders; dollars are on the board, judged only at each read')))
     sys.exit(0 if ok else 3)
 
@@ -491,15 +575,42 @@ READ_JSON = os.path.join(OUT, 'read.json')
 
 def due_entries(Z, sess):
     """Entries whose read is due: forward trades >= the count (T1 / T3 / T4: 60) AND weeks since FORWARD_FROM >= the weeks (13 / 26); T2 / T5 only the 26 weeks."""
-    due = []
-    for e in ENTRIES:
-        i = e['id']; s = sess.get(i, [])
-        if not s:
-            continue
-        weeks = (pd.Timestamp(s[-1]) - pd.Timestamp(FORWARD_FROM)).days / 7.0; n = int((Z.entry == i).sum()); need = READ_TRADES[i]
-        if weeks >= READ_WEEKS[i] and (need is None or n >= need):
-            due.append(i)
-    return due
+    return [e['id'] for e in ENTRIES if read_cut(e['id'], sess.get(e['id'], []), Z.trade_date[Z.entry == e['id']]) is not None]
+
+
+def read_cut(eid, sess, trade_dates):
+    """The session at which entry `eid`'s read condition was FIRST met (prereg: max(60 forward trades, 13 weeks) for T1 / T3 / T4, 26 weeks for T2 / T5), or None. The read sample ENDS there, whenever `read` is run.
+    AMBIG: the cut is a whole session (the one in which the 60th trade fell stays whole, so n can pass 60): the read's unit is the trading day (day-block bootstrap).
+    AMBIG: '13 / 26 weeks' = 91 / 182 calendar days from FORWARD_FROM, met by the first scored session dated on or after that day (the board's readNotBefore).
+    AMBIG: for T3 / T4 only tick-scored sessions are in `sess`; a session still waiting for ticks is not counted, and filling it in later can move the cut of an entry that has not been read yet."""
+    need = READ_TRADES[eid]; t0 = pd.Timestamp(FORWARD_FROM) + pd.Timedelta(weeks=READ_WEEKS[eid]); td = np.sort(np.asarray(list(trade_dates), dtype=str))
+    for s in sorted(sess):
+        if pd.Timestamp(s) >= t0 and (need is None or int(np.searchsorted(td, s, 'right')) >= need):
+            return s
+    return None
+
+
+def read_stats(Z, sess, i):
+    """Entry i's read numbers on its FIXED sample (sessions and trades through read_cut): n, mean net = sum / n, the one-sided day-block bootstrap p (LA.boot_p, zero-trade days included). Later rows are counted, not used."""
+    z0 = Z[Z.entry == i]; cut = read_cut(i, sess.get(i, []), z0.trade_date); assert cut, f'{i}: the read condition is not met'
+    ds = [d for d in sorted(sess[i]) if d <= cut]; z = z0[z0.trade_date <= cut]; days = np.array([day_ord(d) for d in ds]); a = pd.DataFrame(dict(date=[day_ord(d) for d in z.trade_date], net=z.net_usd.to_numpy(float))); s, c = LA.day_vec(a, days)
+    return dict(cut=cut, sessions=len(ds), n=int(len(z)), mean_net=float(z.net_usd.sum() / len(z)) if len(z) else None, p=float(LA.boot_p(s, c, 1)) if len(z) else 1.0, trades_after_cut_not_used=int(len(z0) - len(z)))
+
+
+def apply_holm(reads, today=None):
+    """Holm (NM.V.holm) over ALL entries whose read point falls in the same calendar month, the ones read by an earlier run included; sets p_holm / verdict / holm_family on every entry of `reads` (read.json's dict).
+    An earlier entry whose p_holm or verdict moves keeps the old values in its `revised` list. Returns the ids revised.
+    AMBIG: 'read in the same month' = the month of the read POINT (cut session), not of the day `read` was run: the run day cannot move an entry into or out of a family.
+    AMBIG: an entry with no trade at its read stays in its family with p = 1 ('NO TRADES')."""
+    mon = lambda r: (r.get('cut') or r.get('read_at') or '')[:7]; revised = []  # noqa: E731
+    for m in sorted({mon(r) for r in reads.values()}):
+        fam = sorted(i for i, r in reads.items() if mon(r) == m)
+        for i, ph in zip(fam, NM.V.holm([reads[i]['p'] for i in fam])):
+            r = reads[i]; ph = float(ph); v = verdict_of(r['mean_net'], ph) if r['mean_net'] is not None else 'NO TRADES'
+            if 'p_holm' in r and (r['p_holm'] != ph or r.get('verdict') != v):
+                r.setdefault('revised', []).append(dict(at=today or str(datetime.date.today()), p_holm_was=r['p_holm'], verdict_was=r.get('verdict'), family_was=r.get('holm_family'))); revised.append(i)
+            r.update(p_holm=ph, verdict=v, holm_family=fam)
+    return revised
 
 
 def verdict_of(mean, p_holm):
@@ -510,21 +621,18 @@ def verdict_of(mean, p_holm):
 
 
 def read(force_ids=None):
-    Z = pd.read_parquet(LOG); sg = pd.read_parquet(os.path.join(OUT, 'sessions.parquet')); sess = {k: sorted(g.date) for k, g in sg.groupby('entry')}; done = json.load(open(READ_JSON)) if os.path.exists(READ_JSON) else {}
+    Z = pd.read_parquet(LOG); sess = load_sessions(os.path.join(OUT, SESSIONS_NAME)); done = json.load(open(READ_JSON)) if os.path.exists(READ_JSON) else {}
     due = [i for i in due_entries(Z, sess) if i not in done and (not force_ids or i in force_ids)]
     if not due:
         sys.exit('refused: no entry is due (count and weeks), or its one read is already done')
     payload = dict(family=FAMILY, dataWindow=f'FORWARD {FORWARD_FROM}.. NQ {", ".join(due)}', kind='FORWARD', tests=len(due), script='scripts/edge_plan/tracking_tournament.py', prereg=PREREG, claimSlug=FAMILY, ref=f'{FAMILY}_read_{"_".join(due)}',
-                   label=f'Row 431: the tracking tournament read of {", ".join(due)} (mean net $ a trade > 0, one-sided day-block p, Holm over the entries read together)', notes={})
+                   label=f'Row 431: the tracking tournament read of {", ".join(due)} (mean net $ a trade > 0, one-sided day-block p on the sample fixed at each read point, Holm over the entries whose read falls in the same month)', notes={})
     r = subprocess.run(['node', 'scripts/msm/log_look.mjs', json.dumps(payload)], cwd=ROOT, capture_output=True, text=True); assert r.returncode == 0, r.stderr[-300:]
     look = json.loads(r.stdout.strip().splitlines()[-1])['id']; stats = {}
     for i in due:
-        z = Z[Z.entry == i]; days = np.array([day_ord(d) for d in sess[i]]); dm = np.array([day_ord(d) for d in z.trade_date]); a = pd.DataFrame(dict(date=dm, net=z.net_usd.to_numpy(float))); s, c = LA.day_vec(a, days)
-        stats[i] = dict(n=int(len(z)), mean_net=float(z.net_usd.sum() / len(z)) if len(z) else None, p=float(LA.boot_p(s, c, 1)) if len(z) else 1.0)
-    adj = NM.V.holm([stats[i]['p'] for i in due])
-    for i, ph in zip(due, adj):
-        stats[i].update(p_holm=float(ph), verdict=verdict_of(stats[i]['mean_net'], ph) if stats[i]['mean_net'] is not None else 'NO TRADES', look=look, read_at=str(datetime.date.today()))
-    done.update(stats); json.dump(done, open(READ_JSON, 'w'), indent=1); print(json.dumps(stats, indent=1))
+        stats[i] = dict(read_stats(Z, sess, i), look=look, read_at=str(datetime.date.today()))
+    done.update(stats); revised = apply_holm(done); json.dump(done, open(READ_JSON, 'w'), indent=1)
+    print(json.dumps(dict(read={i: done[i] for i in due}, earlier_reads_revised_by_this_month_family={i: done[i] for i in revised if i not in due}), indent=1))
 
 
 # ------------------------------------------------------------------ stage selftest: synthetic only (no market data, no outcome, no ledger write)
@@ -567,10 +675,15 @@ def selftest():
     chk('to_frame: $4 round trip and $2 a point (10 pts = +16, -3 pts = -10); entry 930 = 09:30 RTH; minute 0 of a session = 18:00 the evening before, Globex', list(Fr.net_usd) == [16.0, -10.0] and Fr.et_time.tolist() == ['09:30', '18:00'] and Fr.session.tolist() == ['RTH', 'Globex'])
     old_s = SFC.S_FIRST; SFC.S_FIRST = '2008-01-01'; Ms, Ss = NM.synth_minutes(130, seed=5); tfs = build_time_bars(Ms, Ss); cs = dict(M=Ms, S=Ss, tf=tfs, SA=SFC.session_arrays(Ss)); first = ds_of(int(np.unique(Ms['dm'])[60]))
     try:
-        fr = squeeze_frames(cs, first, '2026-12-31')
+        fr = squeeze_frames(cs, first, '2026-12-31'); caus = {n: _st_causal(cs, n) for n in ('1h', '4h')}
     finally:
         SFC.S_FIRST = old_s
-    chk('squeeze_frames (research part_s + walk + trades_from) on synthetic bars: only sessions from FORWARD_FROM are traded, columns as the log expects, no entry before its signal bar close', all((f.trade_date >= first).all() and set(f.columns) >= {'entry', 'trade_date', 'net_usd', 'session'} for f in fr.values()))
+    chk('squeeze_frames (research part_s + walk + trades_from) on synthetic bars: only sessions from FORWARD_FROM are traded, columns as the log expects', all(len(f) and (f.trade_date >= first).all() and set(f.columns) >= {'entry', 'trade_date', 'net_usd', 'session'} for f in fr.values()))
+    bad = {e: _st_rewalk(fr[e], cs, n, m) for e, n, m in (('T1', '1h', 60), ('T2', '4h', 240))}
+    chk(f'no entry before its signal bar close, part 1: every synthetic T1 / T2 trade ({len(fr["T1"])} / {len(fr["T2"])}) re-walked by separate code from the minute table (entry = the OPEN of the minute that starts at a bar close of its timeframe, '
+        'stop first, gap at the open, 12 bars / flat clock, $2 a point - $4, next entry not before the last exit) gives the same points and dollars', bad == {'T1': 0, 'T2': 0})
+    chk('no entry before its signal bar close, part 2: changing every minute from one signal\'s entry minute on leaves that signal and all earlier ones identical (date, minute, side, ATR), and does change later ones (the test can fail)',
+        all(c == (True, True) for c in caus.values()))
     Z = pd.DataFrame(dict(entry='T1', trade_date=['2026-12-10', '2026-12-11', '2026-12-14'], m_in=[100.0, 200.0, 300.0], et_time=['19:40', '21:20', '23:00'], side=[1, -1, 1], gross_pts=[1., 2., 3.], net_usd=[10.0, -4.0, -4.0], exit=[2, 1, 3], atr_pts=[5., 5., 5.], session=['Globex', 'Globex', 'Globex']))
     c = entry_card(ENTRIES[0], Z, ['2026-12-10', '2026-12-11', '2026-12-14'], True, 'x')
     chk('board card: mean net = sum / N (not day-weighted) = 0.67, total 2.00, hit rate 1/3, trades a week from sessions / 5, read dates 13 weeks (2027-03-11) and 60 trades', c['meanNet'] == 0.67 and c['totalNet'] == 2.0 and c['hitRate'] == 0.333 and c['perWeek'] == 5.0 and c['readNotBefore'] == '2027-03-11' and c['tradesToRead'] == 57 and not c['readReady'])
@@ -593,7 +706,117 @@ def selftest():
     chk('chronological(): puts a contract-ordered 15m cache in time order (the defect the as-run research lookup has)', (lambda B: bool((np.diff(B['dm'].astype(np.int64) * 10000 + B['m_end']) >= 0).all()))(chronological(dict(dm=np.array([5, 6, 1, 2]), m_end=np.array([10, 10, 10, 10]), atr=np.arange(4.0)))))
     chk('board payload is JSON-serialisable and carries the key the phone and the app read', bool(json.dumps(build_board({e['id']: to_frame(e['id'], dict(dm=[], m_in=[], gross=[], net=[], x=[], atr=[], side=[])) for e in ENTRIES}, {}, {}, dict(minutesThrough=None)), default=float)) and KEY == 'trackingTournament')
     chk('forward start is the prereg\'s (2026-12-10) and the held-back year is not in any warm-up window it implies', FORWARD_FROM == '2026-12-10' and not _ok_window('2026-06-14', FORWARD_FROM) and _ok_window((pd.Timestamp(FORWARD_FROM) - pd.Timedelta(days=WARM_DAYS)).strftime('%Y-%m-%d'), FORWARD_FROM))
+    # ---- review fixes (2026-12-09): known gaps from the csv's real state, drift checks, the fixed read sample + Holm by month, the tick-gap skip
+    kd = tempfile_dir(); kp = os.path.join(kd, 'f.csv'); g0 = known_gaps(kp, '2026-12-10'); open(kp, 'w').write('event_date,release_et\n'); g1 = known_gaps(kp, '2026-12-10')
+    open(kp, 'w').write('event_date,release_et\n2026-12-09,14:00\n2027-01-27,14:00\n'); g2 = known_gaps(kp, '2026-12-10'); g3 = known_gaps(kp, '2027-02-01')
+    chk('known gaps come from the forward FOMC csv as it is: missing or header-only = one note (no rows); filled past today = no note; a list that ended before today = one note naming its last date',
+        len(g0) == 1 and 'no rows' in g0[0] and g1 == g0 and g2 == [] and len(g3) == 1 and '2027-01-27' in g3[0] and build_board({e['id']: Fr.iloc[0:0] for e in ENTRIES}, {}, {}, {})['knownGaps'] == known_gaps())
+    cur = rule_manifest(); fz = json.loads(json.dumps(cur)); d0 = manifest_drift(fz, cur); fz['files']['next_move_seq.py'] = 'x'; fz['files'].pop('tape_burst.py'); fz['squeeze']['bb'] = 99; d1 = manifest_drift(fz, cur); d2 = manifest_drift(out_dir=kd)
+    chk('code drift: the freeze manifest equal to the code = []; a changed hash, a file missing from the freeze and a changed constant are each named; an unreadable freeze file is a visible entry, not a pass',
+        d0 == [] and d1 == ['next_move_seq.py', 'tape_burst.py', 'constants: squeeze'] and len(d2) == 1 and 'could not be read' in d2[0])
+    so = {'T1': ['2026-12-10', '2026-12-11', '2026-12-14']}; sn = {'T1': so['T1'] + ['2026-12-15']}; Zn = pd.concat([Z, Z.iloc[[2]].assign(trade_date='2026-12-15')], ignore_index=True); Zc = Zn.copy(); Zc.loc[1, 'net_usd'] = -6.0
+    h0 = history_diff(Z, so, Zn, sn); h1 = history_diff(Z, so, Zc, sn); h2 = history_diff(Z, so, pd.concat([Zn, Zn.iloc[[0]].assign(m_in=500.0)], ignore_index=True), sn); h3 = history_diff(Z, so, Z.iloc[:2], {'T1': so['T1'][:2]})
+    chk('history diff: a new session appended = no change; one altered shown trade = count 1 with its date; a trade added to a logged session = count 1; a logged session no longer scored = listed as dropped, its trade counted',
+        h0 == dict(count=0, dates=[], entries=[], sessionsDropped=[]) and h1 == dict(count=1, dates=['2026-12-11'], entries=['T1'], sessionsDropped=[]) and (h2['count'], h2['dates']) == (1, ['2026-12-10'])
+        and h3 == dict(count=1, dates=['2026-12-14'], entries=['T1'], sessionsDropped=['T1 2026-12-14']))
+    hd = tempfile_dir(); c0 = history_check(Z, so, hd); Z.to_parquet(os.path.join(hd, 'log.parquet')); pd.DataFrame([dict(entry='T1', date=x) for x in so['T1']]).to_parquet(os.path.join(hd, SESSIONS_NAME))
+    c1 = history_check(Zc, sn, hd, datetime.datetime(2026, 12, 15, 20, 40)); Zc.to_parquet(os.path.join(hd, 'log.parquet')); c2 = history_check(Zc, sn, hd); open(os.path.join(hd, HISTORY_NAME), 'w').write('{'); c3 = history_check(Zc, sn, hd)
+    bd = build_board({e['id']: Fr.iloc[0:0] for e in ENTRIES}, {}, {}, {}, dict(codeChanged=d1, historyChanged=c1))
+    chk('history check (as `log` runs it, before the overwrite): no log yet = clean; a changed shown trade is recorded, the old log file is kept, and the board keeps the line on later clean runs (thisRun 0); a broken record file shows as an error, never a crash',
+        c0['count'] == 0 and c0['runs'] == 0 and c1['count'] == 1 and c1['thisRun'] == 1 and c1['dates'] == ['2026-12-11'] and c1['lastAt'] == '2026-12-15 20:40:00' and os.path.exists(os.path.join(hd, 'log_before_20261215_204000.parquet'))
+        and c2['count'] == 1 and c2['thisRun'] == 0 and c2['runs'] == 1 and 'error' in c3 and bd['codeChanged'] == d1 and bd['historyChanged']['count'] == 1 and bool(json.dumps(bd, default=float)))
+    sA = [x.strftime('%Y-%m-%d') for x in pd.bdate_range('2026-12-10', '2027-03-31')]; sB = [x.strftime('%Y-%m-%d') for x in pd.bdate_range('2026-12-10', '2027-06-30')]; rgr = np.random.default_rng(4)
+    Zr = pd.DataFrame(dict(entry='T1', trade_date=sB, net_usd=rgr.normal(3, 40, len(sB)))); Zh = Zr.iloc[::2]; cA = read_cut('T1', sA, Zr.trade_date[Zr.trade_date <= sA[-1]]); cH = read_cut('T1', sB, Zh.trade_date)
+    rA = read_stats(Zr[Zr.trade_date <= sA[-1]], {'T1': sA}, 'T1'); rB = read_stats(Zr, {'T1': sB}, 'T1'); same = {k: v for k, v in rA.items() if k != 'trades_after_cut_not_used'} == {k: v for k, v in rB.items() if k != 'trades_after_cut_not_used'}
+    chk('read sample: 60 trades reached before 13 weeks = cut at the first session on or after 2027-03-11; a slow entry = cut at the session of its 60th trade; T2 = first session on or after 2027-06-10, none before; '
+        'the read run 3 months later gives the SAME n, mean and p (later trades are counted as not used)',
+        cA == '2027-03-11' and cH == Zh.trade_date.iloc[59] and cH > '2027-03-11' and read_cut('T2', sB, []) == '2027-06-10' and read_cut('T2', sA, []) is None and same and rA['n'] == sA.index('2027-03-11') + 1
+        and rB['trades_after_cut_not_used'] == len(sB) - rA['n'] and rA['sessions'] == rA['n'] and 0 < rA['p'] < 1)
+    rd = {'T1': dict(cut='2027-03-11', p=0.06, mean_net=2.0)}; v0 = apply_holm(rd, 'a'); first_v = (rd['T1']['p_holm'], rd['T1']['verdict']); rd['T3'] = dict(cut='2027-03-25', p=0.07, mean_net=1.0); rd['T2'] = dict(cut='2027-06-10', p=1.0, mean_net=None); v1 = apply_holm(rd, 'b')
+    chk('Holm by read month: T1 read alone in March = its own p (holding up); T3 read later the SAME month joins the family, both get Holm over 2 (0.12), T1\'s earlier verdict is revised and the old one kept; a June read is its own family; no trades = NO TRADES',
+        v0 == [] and first_v == (0.06, 'HOLDING UP') and v1 == ['T1'] and abs(rd['T1']['p_holm'] - 0.12) < 1e-12 and abs(rd['T3']['p_holm'] - 0.12) < 1e-12 and rd['T1']['verdict'].startswith('IN BETWEEN')
+        and rd['T1']['revised'] == [dict(at='b', p_holm_was=0.06, verdict_was='HOLDING UP', family_was=['T1'])] and rd['T1']['holm_family'] == ['T1', 'T3'] and rd['T2']['holm_family'] == ['T2'] and rd['T2']['verdict'] == 'NO TRADES' and apply_holm(rd, 'c') == [])
+    g = _st_tick_gap()
+    chk(f'tick gap (finding 4): one evening file ends early -> that session waits for ticks, the next is skipped (pending {g["pending"]}), but it STAYS in the 500V frame, so the session after it ({g["day"]}) is built on its true previous day: '
+        f'its {g["n_ep"]} touch episodes and its T3 / T4 trades equal the full-store run', g['ok'])
     print(f'{sum(res)}/{len(res)} checks passed'); sys.exit(0 if all(res) else 1)
+
+
+def _st_rewalk(f, cs, tfn, tfm):
+    """Selftest: trades of frame f that a SEPARATE walk of the synthetic minute table (every minute present, so minute m of a session sits at off + m) does not reproduce."""
+    M, S, B = cs['M'], cs['S'], cs['tf'][tfn]; offs = dict(zip(S.date, S.off)); ends = set(zip(B['dm'].astype(int).tolist(), B['m_end'].astype(int).tolist())); bad = 0; prev = {}
+    for r in f.itertuples():
+        m0 = int(r.m_in); off = int(offs[r.trade_date]); i0 = off + m0; i1 = min(i0 + min(12 * tfm, (1310 if 930 <= m0 < 1310 else 1379) - m0), off + 1380); e = M['o'][i0]; stop, tgt = e - r.side * r.atr_pts, e + r.side * r.atr_pts; g = None; jx = i1 - 1
+        for j in range(i0, i1):
+            adv, fav = (M['l'][j], M['h'][j]) if r.side == 1 else (M['h'][j], M['l'][j])
+            if j > i0 and r.side * (M['o'][j] - stop) <= 0:
+                g = r.side * (M['o'][j] - e)
+            elif r.side * (adv - stop) <= 0:
+                g = -r.atr_pts
+            elif r.side * (fav - tgt) >= 0:
+                g = r.atr_pts
+            if g is not None:
+                jx = j; break
+        g = r.side * (M['c'][i1 - 1] - e) if g is None else g
+        ok = abs(g - r.gross_pts) < 1e-9 and abs(2 * g - 4 - r.net_usd) < 1e-9 and (day_ord(r.trade_date), m0) in ends and int(M['m'][i0]) == m0 and m0 >= prev.get(r.trade_date, -1)
+        bad += not ok; prev[r.trade_date] = int(M['m'][jx]) + 1
+    return bad
+
+
+def _st_causal(cs, tfn):
+    """Selftest: (signals up to the middle signal are unchanged when every minute from its entry minute on is altered, later signals do change)."""
+    sg = SFC.part_s(cs, tfn)[0]['S1']; cut = int(sg['i0'][len(sg['dm']) // 2]); M2 = {k: v.copy() for k, v in cs['M'].items()}; n = len(M2['c']) - cut; sh = 40 + np.cumsum(np.random.default_rng(11).normal(0, 3, n))
+    for k in 'ohlc':
+        M2[k][cut:] = M2[k][cut:] + sh
+    M2['h'][cut:] += np.abs(sh) * 0.01; M2['v'][cut:] = M2['v'][cut:][::-1].copy()
+    s2 = SFC.part_s(dict(M=M2, S=cs['S'], tf={tfn: NM.time_bars_full(tfn, M2, cs['S'])}, SA=cs['SA']), tfn)[0]['S1']; a, b = sg['i0'] <= cut, s2['i0'] <= cut; cols = ('dm', 'm_in', 'side', 'atr', 'i0')
+    same = int(a.sum()) == int(b.sum()) and a.sum() > 0 and all(np.array_equal(sg[k][a], s2[k][b]) for k in cols)
+    bites = not (len(sg['dm']) == len(s2['dm']) and all(np.array_equal(sg[k], s2[k]) for k in cols)); return bool(same), bool(bites)
+
+
+def _st_tick_store(tmp, seed=7):
+    """Selftest: a synthetic tick store (8 sessions, files per ET calendar day + meta, as the tick job writes them) under tmp/ticks/NQ and the minute context built from the SAME ticks. Returns (sessions, ctx, write_meta(short_day))."""
+    tdir = os.path.join(tmp, 'ticks', 'NQ'); os.makedirs(tdir, exist_ok=True); rg = np.random.default_rng(seed); sessions = [d.strftime('%Y-%m-%d') for d in pd.bdate_range('2026-12-01', '2026-12-10')]; px0 = 25000.0; cal = {}; mins = []
+    for d in sessions:
+        a, b = ST.session_open_utc_us(d), ST.session_close_utc_us(d); r0, r1 = a + 55800 * 10**6, a + 79200 * 10**6; ts = np.sort(np.concatenate([rg.integers(a, r0, 15000), rg.integers(r0, r1, 45000), rg.integers(r1, b, 3000)])); n = len(ts)
+        px = px0 + np.cumsum(rg.choice([-0.25, 0.0, 0.25], n, p=[0.2, 0.6, 0.2])) + 8 * np.sin(np.linspace(0, 9, n)); px = np.round(px / 0.25) * 0.25; px0 = float(px[-1])
+        T = pd.DataFrame(dict(ts_us=ts, price=px, size=rg.geometric(0.35, n).astype(np.int64), side=np.where(rg.random(n) < 0.5 + 0.2 * np.sign(np.r_[0, np.diff(px)]), 1, -1).astype(np.int8)))
+        T['cd'] = pd.to_datetime(T.ts_us, unit='us', utc=True).dt.tz_convert('America/New_York').dt.strftime('%Y-%m-%d')
+        for cd, g in T.groupby('cd'):
+            cal.setdefault(cd, []).append(g[['ts_us', 'price', 'size', 'side']])
+        mm = T.assign(m=(T.ts_us - a) // 60_000_000, bv=np.where(T.side < 0, T['size'], 0), av=np.where(T.side > 0, T['size'], 0)).groupby('m')
+        mb = pd.DataFrame(dict(open=mm.price.first(), high=mm.price.max(), low=mm.price.min(), close=mm.price.last(), volume=mm['size'].sum(), bid_volume=mm.bv.sum(), ask_volume=mm.av.sum())).reset_index()
+        mb['ts_utc'] = pd.to_datetime(a + mb.m * 60_000_000, unit='us', utc=True); mb['contract'] = 'NQZ26'; mb['trade_date'] = pd.Timestamp(d); mins.append(mb.drop(columns='m'))
+    last = {}
+    for cd, parts in cal.items():
+        g = pd.concat(parts).sort_values('ts_us'); g.to_parquet(os.path.join(tdir, cd + '.parquet'), index=False); last[cd] = (int(g.ts_us.iloc[0]), int(g.ts_us.iloc[-1]))
+
+    def write_meta(short=None):
+        for cd, (f0, f1) in last.items():
+            json.dump(dict(date=cd, code='NQZ26', first_ts_us=f0, last_ts_us=f1 - (3600 * 10**6 if cd == short else 0)), open(os.path.join(tdir, cd + '.meta.json'), 'w'))
+    t = pd.concat(mins).set_index('ts_utc'); roll = pd.DataFrame(dict(trade_date=pd.to_datetime(sessions), contract='NQZ26', front_has_bars=True, thin_front=False)); M, S, partial = live_minutes(t, roll)
+    return sessions, dict(M=M, S=S, tf=build_time_bars(M, S), raw=raw_frame(t), partial=partial, SA=SFC.session_arrays(S)), write_meta
+
+
+def _st_tick_gap():
+    """Selftest of the tick-gap skip: forward days s4..s7; the calendar file of s4 is marked an hour short, so s5's evening is incomplete (s5 waits), s6 is skipped (its previous session has no ticks), s7 is scored."""
+    import shutil  # noqa: PLC0415
+    tmp = tempfile_dir(); keep = (TB.TICKS, NM.SM, ST.TICKS); orig = level_episodes; seen = {}; out = {}
+
+    def spy(c_, days_all, first_, last_, skip=()):
+        fr_, ep = orig(c_, days_all, first_, last_, skip=skip); seen.update(days=sorted(set(fr_.date)), ep=ep); return fr_, ep
+    try:
+        ss, ctx, write_meta = _st_tick_store(tmp); TB.TICKS = os.path.join(tmp, 'ticks', 'NQ'); NM.SM = tmp; globals()['level_episodes'] = spy; day = ss[7]
+        for tag, short in (('full', None), ('gap', ss[4])):
+            write_meta(short); fr_, feed = level_frames(ctx, ss[4], ss[-1]); ep = seen['ep']; cols = ['m_in', 'side', 'gross_pts', 'net_usd', 'exit', 'atr_pts']
+            out[tag] = dict(pending=feed['pending_days'], days=seen['days'], ep=sorted(map(tuple, ep[ep.date == day][['bar', 'level', 'side', 'end_sec']].to_numpy().tolist())), ep_days=sorted(set(ep.date)),
+                            tr={k: v[v.trade_date == day][cols].to_numpy().tolist() for k, v in fr_.items()}, tr_days=sorted(set(d for v in fr_.values() for d in v.trade_date)))
+    finally:
+        TB.TICKS, NM.SM, ST.TICKS = keep; globals()['level_episodes'] = orig; shutil.rmtree(tmp, ignore_errors=True)
+    f, g = out['full'], out['gap']
+    ok = (f['pending'] == [] and g['pending'] == [ss[5], ss[6]] and ss[6] in g['days'] and ss[5] not in g['days'] and not ({ss[5], ss[6]} & set(g['ep_days'] + g['tr_days'])) and len(f['ep']) > 0 and g['ep'] == f['ep'] and g['tr'] == f['tr']
+          and day in g['ep_days'])
+    return dict(ok=bool(ok), pending=g['pending'], day=day, n_ep=len(f['ep']))
 
 
 def _ok_window(a, b):

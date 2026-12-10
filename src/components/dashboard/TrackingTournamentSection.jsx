@@ -41,6 +41,9 @@ function EntryCard({ e }) {
           <div style={{ ...smallText, marginTop: 2 }}>{e.trades || 0} of {e.readTrades} trades toward the read{e.readReady ? ' (read is due)' : ''}</div>
         </div>
       ) : null}
+      {e.readReady && e.readCut ? (
+        <div style={{ ...smallText, color: MC.amber, marginTop: 2 }}>Read is due. Its sample ends at {e.readCut}: later trades show here but are not part of the read.</div>
+      ) : null}
       <DetailsToggle label="Latest trades, feed, and what happens next">
         {(e.latest || []).map((t, i) => (
           <div key={`${t.date}-${t.time}-${i}`} style={{ fontSize: 12.5, color: MC.light, ...numStyle }}>{t.date} {t.time} {t.side} {usd(t.net)}</div>
@@ -52,8 +55,39 @@ function EntryCard({ e }) {
   );
 }
 
+// Drift warnings written by `log` (review fix 2026-12-09). Both fields may be absent (older board file or server, cv-112): then nothing shows.
+function DriftWarnings({ board }) {
+  const code = Array.isArray(board.codeChanged) ? board.codeChanged : [];
+  const h = board.historyChanged || null;
+  const dropped = h && Array.isArray(h.sessionsDropped) ? h.sessionsDropped : [];
+  const dates = h && Array.isArray(h.dates) ? h.dates : [];
+  const warn = { fontSize: 13, color: MC.amber, lineHeight: 1.45, marginTop: 4, fontWeight: 600 };
+  return (
+    <>
+      {code.length > 0 && <div style={warn}>Code changed since the freeze: {code.join(', ')}. These entries may no longer be the rules that were frozen.</div>}
+      {h && (h.count > 0 || dropped.length > 0) && (
+        <div style={warn}>
+          History changed: a later log recomputed {h.count} already-shown trade{h.count === 1 ? '' : 's'} differently
+          {dates.length ? ` (${dates.slice(0, 6).join(', ')}${dates.length > 6 ? `, +${dates.length - 6} more` : ''})` : ''}
+          {dropped.length ? `; ${dropped.length} logged session${dropped.length === 1 ? '' : 's'} no longer scored` : ''}
+          {h.lastAt ? `. Last on ${h.lastAt}` : ''}. The old log files are kept.
+        </div>
+      )}
+      {h && h.error && <div style={{ ...warn, color: MC.red }}>The history check failed: {h.error}</div>}
+    </>
+  );
+}
+
 export default function TrackingTournamentSection({ board, next }) {
   const head = <CardHead title="Tracking tournament" status="5 frozen entries" badge="Paper, not judged" badgeColor={MC.blue} />;
+  if (board && board.state === 'ERROR') {
+    return (
+      <div style={cardBox}>
+        {head}
+        <div style={{ fontSize: 13, color: MC.red, lineHeight: 1.45 }}>The tracking board could not be read: {board.error || 'no detail given'}. The numbers are not shown until the next good log.</div>
+      </div>
+    );
+  }
   if (!board || !Array.isArray(board.entries)) {
     return (
       <div style={cardBox}>
@@ -70,7 +104,7 @@ export default function TrackingTournamentSection({ board, next }) {
         Five ideas, each exactly as tested, tracked forward on paper from {board.forwardFrom}. No orders, no Sim1. Numbers show as they come; nothing is judged until each entry&apos;s read.
         {board.lastSession ? ` Scored through ${board.lastSession} (${board.sessionsScored} sessions).` : ' No forward session scored yet.'}
       </div>
-      {board.state === 'ERROR' && <div style={{ ...smallText, color: MC.red }}>The last log failed: {board.error}</div>}
+      <DriftWarnings board={board} />
       {board.entries.map((e) => <EntryCard key={e.id} e={e} />)}
       <DetailsToggle label="Wiring checks, gaps, and what is planned next">
         {par && <div style={smallText}>Parity check (forward code vs research code, 2020-10 to 2020-12, signals only): {par.ok ? 'matches' : 'DOES NOT MATCH'} ({par.at}).</div>}
