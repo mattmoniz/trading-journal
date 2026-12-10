@@ -192,3 +192,15 @@ ONLY the outcome-free funnel counts and asked to revise to its own 1-3 a week, k
   2017 31, 2018 111, 2019 61, 2020 88 (quiet 2017 mostly fails C3's volatility band); short 147 / long 149. Inside 0.5-5 a week, so
   it goes forward. Test A waits for Neon's answer on what it needs (asked the same evening); any exit change it asks for is frozen
   here BEFORE Test A is run, never after.
+
+## Addendum 6 (frozen 2026-12-09 evening, before Test A on v2): Neon's needs answer (verbatim: scratch/edge_plan/level_absorb/neon/needs_raw.md)
+- Neon: the 2 s entry is acceptable only with an IOC cap (already in the code: 0.35 sigma chase); target stays 1.75 R; small stops are
+  crushed by a fixed $4 / $7 cost. Audit: its cost math is right (at R 6.25 pts, the v2 median, break-even win rate 48% vs 36% before
+  cost); its sigma claim (1.5-3 pts) understates the fires' real sigma (median 3.9 pts 2017 to 11.3 pts 2020).
+- No minimum-R floor is added to Test A (an 8-pt floor keeps 86 of 296 fires and would bias toward 2020's volatility). Instead Test A
+  ALSO reports, with no new test: gross R a trade before costs (the era-free edge), by-year, and by stop-size tercile. The $4 net stays
+  the headline.
+- Test B (Neon blind) switches to Neon's requested packet: 12 per batch, 1-minute wide chart (prior RTH + overnight + today) with
+  profiles, close 500V chart of the last 60-80 bars with bar delta / 20-bar delta / bar seconds, footprint of the last 8-10 bars, levels
+  only in range, and its numbers table (R in pts and sigma, cost-to-R at $4 / $7, distance in R to the nearest opposing major level,
+  VR(5), the scan's measures). Built and frozen before any Test B call.

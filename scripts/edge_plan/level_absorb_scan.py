@@ -288,19 +288,22 @@ def analyze_a(Tt, days):
         return out
     rng = np.random.default_rng(LA.SEED); bs = np.concatenate([(lambda ix: s[ix].sum(1) / np.maximum(n[ix].sum(1), 1))(V._stationary_idx(len(s), 1, 2500, rng)) for _ in range(4)])
     return dict(out, mean_net=float(s.sum() / n.sum()), win_rate=float((A.net > 0).mean()), ci95_day_block=[float(np.percentile(bs, 2.5)), float(np.percentile(bs, 97.5))], p_one_sided_day_block=LA.boot_p(s, n, 1), gross_mean_pts=float(A.gross.mean()),
+                gross_R_mean=(float((A.gross / A.R).mean()) if 'R' in A else None), R_median_pts=(float(A.R.median()) if 'R' in A else None),
+                by_R_tercile=({str(k): dict(n=len(v), net=round(float(v.net.mean()), 2), gross_R=round(float((v.gross / v.R).mean()), 3)) for k, v in A.groupby(pd.qcut(A.R, 3, duplicates='drop'), observed=True)} if 'R' in A else None),
+                by_year={k: g(v) for k, v in A.groupby(A.date.astype(str).str[:4])},
                 halves=dict(split=sp, first=g(A[A.date < sp]), second=g(A[A.date >= sp])), by_side={int(k): g(v) for k, v in A.groupby('side')}, by_rank={int(k): g(v) for k, v in A.groupby('rank')}, exits=A.why.value_counts().to_dict())
 
 
 def mech_a():
     global CTX
-    look = log_look('Row 427 addendum 4 Test A: every scan fire 2016-10..2020-12 traded on ticks (spec exit 1.75 R, 2 s market entry, 15:50 flat, 1 MNQ $4.00 / $7.00); descriptive')
+    look = log_look(('Row 427 addendum 5/6 Test A on scan v2' if V2 else 'Row 427 addendum 4 Test A') + ': every scan fire 2016-10..2020-12 traded on ticks (spec exit 1.75 R, 2 s entry with 0.35 sigma IOC cap, 15:50 flat, 1 MNQ $4.00 / $7.00); descriptive')
     F = pd.read_parquet(FIRES); CTX = LA.build_ctx(DRY); days = CTX['days']; assert days[-1] <= DRY[1]
     for d, g in F.sort_values(['date', 'bar']).groupby('date'):
         FIRE_BY[d] = g.to_dict('records')
     with Pool(2) as pool:
         Tt = pd.DataFrame([r for rs in pool.imap(mech_worker, sorted(FIRE_BY)) for r in rs])
-    Tt.to_parquet(os.path.join(OUTD, 'trades_scanA.parquet'), index=False); R_ = dict(analyze_a(Tt[Tt.status != 'NO_TICK_FILE'], days), look=look, coded_rule_reference_usd_a_trade=-2.91)
-    json.dump(R_, open(os.path.join(OUTD, 'result_scanA.json'), 'w'), indent=1, default=float); print(json.dumps(R_, indent=1, default=float))
+    Tt.to_parquet(os.path.join(OUTD, f'trades_scanA{_SFX}.parquet'), index=False); R_ = dict(analyze_a(Tt[Tt.status != 'NO_TICK_FILE'], days), look=look, coded_rule_reference_usd_a_trade=-2.91)
+    json.dump(R_, open(os.path.join(OUTD, f'result_scanA{_SFX}.json'), 'w'), indent=1, default=float); print(json.dumps(R_, indent=1, default=float))
 
 
 # ------------------------------------------------------------------ stage selftest: synthetic only (LA.scen's planted long: PD low 14990 swept to 14988, close 14996, sigma 20), no market data, no outcomes
