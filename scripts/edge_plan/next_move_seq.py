@@ -67,8 +67,8 @@ def flat_minute(m_end):
     return np.where((m >= RTH_OPEN_M) & (m < FLAT_RTH_M), FLAT_RTH_M, FLAT_PROP_M)
 
 
-def log_look(tests, label, window):
-    payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': tests, 'label': label, 'script': 'scripts/edge_plan/next_move_seq.py', 'prereg': PREREG,
+def log_look(tests, label, window, script='scripts/edge_plan/next_move_seq.py'):
+    payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': tests, 'label': label, 'script': script, 'prereg': PREREG,
                'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()}
     r = subprocess.run(['node', os.path.join(REPO, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=REPO, capture_output=True, text=True)
     if r.returncode != 0:
@@ -473,18 +473,25 @@ def reliability(conf, hit, bins=10):
     return rows, float(sum(r['n'] * abs(r['pred'] - r['real']) for r in rows) / max(len(conf), 1))
 
 
-def run_fold(B, R, pos, y, rank, st, fc, years_note=''):
-    """One walk-forward fold of one cell. R = outcome arrays aligned to `pos` (bar index -> row in R, -1 = none). Returns the fold's test arrays + diagnostics, or {'skipped': why}."""
+def lgb_learner(B, fit, es, yv, ca, te):
+    """Learner A as a pluggable fold learner: (B, fit idx, early-stop idx, label fn idx -> class, calibration idx, test idx) -> (P_calib [n, 3], P_test [n, 3], info incl. best_iter).
+    Learner B (next_move_seq_nn.py) supplies the same signature; everything after the raw probabilities (isotonic, tau, fires, trades, null, stats) is shared."""
+    mdl = fit_lgb(design(B, fit), yv(fit), design(B, es), yv(es)); return predict(mdl, B, ca), predict(mdl, B, te), dict(best_iter=int(mdl.best_iteration))
+
+
+def run_fold(B, R, pos, y, rank, st, fc, years_note='', learner=None):
+    """One walk-forward fold of one cell. R = outcome arrays aligned to `pos` (bar index -> row in R, -1 = none). `learner` = lgb_learner (default) or a same-signature callable.
+    Returns the fold's test arrays + diagnostics, or {'skipped': why}."""
     has = lambda ix: ix[(pos[ix] >= 0) & R['has'][np.maximum(pos[ix], 0)]]
     tr = split_idx(B, fc['train']); tr = has(tr[(rank[tr] % st) == 0]); ca = has(split_idx(B, fc['calib'])); te_all = split_idx(B, fc['test'])
     if len(tr) < 2000 or len(ca) < 200 or len(te_all) == 0:
         return dict(skipped=f'too thin: train {len(tr)}, calib {len(ca)}, test {len(te_all)}')
     cut = np.quantile(B['dm'][tr], 1 - ES_TAIL); fit, es = tr[B['dm'][tr] < cut], tr[B['dm'][tr] >= cut]; yv = lambda ix: R['cls'][pos[ix]]
-    mdl = fit_lgb(design(B, fit), yv(fit), design(B, es), yv(es)); cal = Calibrator(predict(mdl, B, ca), yv(ca)); Qc = cal(predict(mdl, B, ca)); cc, _ = conf_dir(Qc); tau = float(np.quantile(cc, 1 - TOP))
-    te = te_all; Qt = cal(predict(mdl, B, te)); conf, d = conf_dir(Qt); pt = pos[te]; ok = pt >= 0
+    te = te_all; Pca, Pte, info = (learner or lgb_learner)(B, fit, es, yv, ca, te); cal = Calibrator(Pca, yv(ca)); Qc = cal(Pca); cc, _ = conf_dir(Qc); tau = float(np.quantile(cc, 1 - TOP))
+    Qt = cal(Pte); conf, d = conf_dir(Qt); pt = pos[te]; ok = pt >= 0
     T_ = {k: np.where(ok, R[k][np.maximum(pt, 0)], 0) for k in ('gu', 'gd', 'exit_u', 'exit_d', 'xu', 'xd')}; T_['has'] = ok & R['has'][np.maximum(pt, 0)]; T_['dm'] = B['dm'][te]; T_['m_end'] = B['m_end'][te]
     cls = np.where(ok, R['cls'][np.maximum(pt, 0)], CLS_NONE)
-    return dict(year=fc['test'][0][:4], te=te, conf=conf, d=d, tau=tau, T=T_, cls=cls, atr=B['atr'][te].astype(float), n=dict(fit=len(fit), es=len(es), calib=len(ca), test=len(te)), best_iter=int(mdl.best_iteration),
+    return dict(year=fc['test'][0][:4], te=te, conf=conf, d=d, tau=tau, T=T_, cls=cls, atr=B['atr'][te].astype(float), n=dict(fit=len(fit), es=len(es), calib=len(ca), test=len(te)), best_iter=int(info['best_iter']),
                 calib_fire_share=float((cc >= tau).mean()), calib_conf_mean=float(cc.mean()))
 
 
@@ -552,11 +559,11 @@ def cell_outcomes(name, B, M, sel):
     np.savez(f, sel=sel, **{k: v for k, v in R.items() if isinstance(v, np.ndarray)}); return R
 
 
-def run_cell(name, B, M, fl, nperm, outd=None):
+def run_cell(name, B, M, fl, nperm, outd=None, learner=None):
     t0 = time.time(); st = stride_for(B); sel, rank = sample_set(B, st, min(f['calib'][0] for f in fl.values()))
     R = cell_outcomes(name, B, M, sel); pos = np.full(len(B['c']), -1, np.int64); pos[sel] = np.arange(len(sel)); frs, skipped = [], {}
     for y, fc in fl.items():
-        fr = run_fold(B, R, pos, y, rank, st, fc)
+        fr = run_fold(B, R, pos, y, rank, st, fc, learner=learner)
         if 'skipped' in fr:
             skipped[y] = fr['skipped']; continue
         frs.append(fr); print(f'  [{name}] fold {y}: {fr["n"]} best_iter {fr["best_iter"]} tau {fr["tau"]:.3f}', flush=True)
@@ -566,12 +573,17 @@ def run_cell(name, B, M, fl, nperm, outd=None):
     return res
 
 
-def holm_and_verdict(cells):
-    """Holm over the cells that produced a p (this is learner A's 5 of the family's 10 tests; learner B's will be added later, so these adjusted p are NOT the family's)."""
+def holm_and_verdict(cells, other_p=None):
+    """Holm over the cells that produced a p. Alone (learner A) this is 5 of the family's 10 tests, so these adjusted p are NOT the family's. With `other_p` (the other learner's p-values) the
+    cells' `holm_p_family` is Holm over live + other_p (the counted family of 10) and the verdict's PASS uses it; `holm_p_over_cells_run` stays Holm over this learner's own cells."""
     live = [c for c in cells if 'p_day_block' in c]
     if live:
-        for c, a in zip(live, V.holm([c['p_day_block'] for c in live])):
-            c['holm_p_over_cells_run'] = float(a); v = c['verdict']; v['holm_lt_010'] = bool(a < 0.10); v['PASS'] = bool(v['holm_lt_010'] and v['calibration_honest'] and v['fires_ge_half_a_week'] and v['positive_years_ok'])
+        own = V.holm([c['p_day_block'] for c in live]); fam = V.holm([c['p_day_block'] for c in live] + list(other_p))[:len(live)] if other_p else own
+        for c, a, fa in zip(live, own, fam):
+            c['holm_p_over_cells_run'] = float(a); v = c['verdict']
+            if other_p:
+                c['holm_p_family'] = float(fa)
+            v['holm_lt_010'] = bool(fa < 0.10); v['PASS'] = bool(v['holm_lt_010'] and v['calibration_honest'] and v['fires_ge_half_a_week'] and v['positive_years_ok'])
     for c in cells:
         c.setdefault('verdict', {}).setdefault('PASS', False)
     return cells
@@ -677,7 +689,7 @@ def _refuses(d):
         return True
 
 
-def smoke(quiet=False):
+def smoke(quiet=False, learner=None):
     """Synthetic end-to-end: 130 sessions of synthetic minutes -> 15m bars -> outcomes -> ONE fold (train first 90 sessions, calibrate next 15, test last 25) -> stats with 5 null runs.
     Writes only to scratch/edge_plan/next_move_seq/smoke_*; reads no market data."""
     global OUTD
@@ -687,7 +699,7 @@ def smoke(quiet=False):
     fc = dict(train=(D(0), D(89)), calib=(D(90), D(104)), test=(D(105), D(129))); old = globals()['START']; globals()['START'] = D(0)
     try:
         sel, rank = sample_set(Bf, 1, fc['calib'][0]); R = outcomes_time_bars(Bf, M, sel); pos = np.full(len(Bf['c']), -1, np.int64); pos[sel] = np.arange(len(sel))
-        fr = run_fold(Bf, R, pos, 2020, rank, 1, dict(fc, test=(D(105), '2020-12-31') if False else fc['test']))
+        fr = run_fold(Bf, R, pos, 2020, rank, 1, dict(fc, test=(D(105), '2020-12-31') if False else fc['test']), learner=learner)
         if 'skipped' in fr:
             print(fr); return False
         st = cell_stats('smoke15m', [fr], 5, 1); te = fr['te']

@@ -80,3 +80,11 @@ confident enough', 'confident but not after costs'); it parks under co-025.
   min leaf max(20, n/1000)); 1m train strided x4, 500V x2 (calib / test never strided).
 - Null = model outputs shuffled across test days matched by clock position (paths, tau, costs real). Holm over the 5 learner-A cells now.
 - 500V has no 2017 fold (bars500 starts 2016-10): its year rule is 3 of 3 (2018-2020). Building 500V from vault ticks is a separate job.
+
+## Addendum 4 (2026-12-09 night, before learner B reads any label): learner B as built
+`scripts/edge_plan/next_move_seq_nn.py`: 25,183 parameters; 64 bars x (5 features + 5 missing masks), centred with fixed constants,
+clipped +/-6; 3 residual dilated Conv1d blocks (32 ch, k 5, dilation 1/2/4) + 1 pre-norm transformer layer (d 32, 2 heads, ff 64,
+attention dropout 0 for CPU speed) + head (mean pool + last bar + time of day sin/cos + day-of-week embedding, Linear 32, dropout 0.1).
+AdamW 1e-3, wd 1e-2, batch 512, <= 15 epochs, patience 3 on learner A's early-stop split, grad clip 1.0, one fixed seed. Everything
+else (folds, strides, calibration, tau, fires, trade, null) is learner A's code (refactor reproduced A's 4h cell exactly). The counted
+family is 10 tests: PASS uses Holm over A's 5 + B's 5.
