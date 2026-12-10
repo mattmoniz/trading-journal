@@ -1,24 +1,324 @@
 {
- "coreFadeTargets": {
-  "n": 0,
-  "target": 60,
-  "since": "2026-11-16",
-  "updated": "2026-11-15T20:23:26.063Z"
- },
- "gbx2000v": {
-  "n": 0,
-  "target": 60,
-  "since": "2026-11-16",
-  "last_session": "2026-11-13",
-  "updated": "2026-11-15T20:24:10.057017Z"
- },
- "earlyDirection": {
-  "n_with": 0,
-  "n_against": 0,
-  "n_none": 0,
-  "target": 60,
-  "since": "2026-11-16",
-  "labelled_days": 0,
-  "updated": "2026-11-15T20:24:55.406679+00:00"
- }
+  "coreFadeTargets": {
+    "n": 102,
+    "target": 60,
+    "since": "2026-11-16",
+    "updated": "2026-12-10T01:31:29.978Z"
+  },
+  "gbx2000v": {
+    "n": 0,
+    "target": 60,
+    "since": "2026-11-16",
+    "last_session": "2026-12-09",
+    "updated": "2026-12-10T01:31:46.882270+00:00"
+  },
+  "earlyDirection": {
+    "n_with": 161,
+    "n_against": 172,
+    "n_none": 2301,
+    "target": 60,
+    "since": "2026-11-16",
+    "labelled_days": 4,
+    "updated": "2026-12-10T01:31:51.096549+00:00"
+  },
+  "swing10Tag": {
+    "days": 18,
+    "fires": 762,
+    "tight": 436,
+    "checkpoints": [
+      40,
+      100
+    ],
+    "since": "2026-11-16",
+    "updated": "2026-12-10T01:35:10.739Z"
+  },
+  "msmH60Forward": {
+    "sessions": 14,
+    "labeled_sessions": 0,
+    "events_cusum": 429,
+    "events_random": 140,
+    "fires": 217,
+    "long_fires": 83,
+    "short_fires": 134,
+    "checkpoints": [
+      60,
+      120,
+      250
+    ],
+    "since": "2026-11-18",
+    "last_session": "2026-12-09",
+    "model": "sf",
+    "updated": "2026-12-09T22:55:12.386051+00:00",
+    "status": "UNPROVEN: Gate A NOT PASSED (look 414); watch-only, never places orders",
+    "recent_fires": [
+      {
+        "date": "2026-12-04",
+        "time_et": "09:52:00",
+        "side": "LONG",
+        "ref_price": 27124.25
+      },
+      {
+        "date": "2026-12-07",
+        "time_et": "09:36:00",
+        "side": "LONG",
+        "ref_price": 26559
+      },
+      {
+        "date": "2026-12-07",
+        "time_et": "09:46:00",
+        "side": "LONG",
+        "ref_price": 26599
+      },
+      {
+        "date": "2026-12-07",
+        "time_et": "10:07:00",
+        "side": "LONG",
+        "ref_price": 26644.25
+      },
+      {
+        "date": "2026-12-07",
+        "time_et": "10:41:00",
+        "side": "LONG",
+        "ref_price": 26559.75
+      },
+      {
+        "date": "2026-12-07",
+        "time_et": "10:50:00",
+        "side": "LONG",
+        "ref_price": 26506
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "09:38:00",
+        "side": "SHORT",
+        "ref_price": 26673.75
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "09:47:00",
+        "side": "SHORT",
+        "ref_price": 26734
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "09:51:00",
+        "side": "SHORT",
+        "ref_price": 26803.75
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "09:57:00",
+        "side": "SHORT",
+        "ref_price": 26714
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "10:02:00",
+        "side": "SHORT",
+        "ref_price": 26616.25
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "10:36:00",
+        "side": "SHORT",
+        "ref_price": 26589.25
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "10:48:00",
+        "side": "SHORT",
+        "ref_price": 26573.5
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "10:59:00",
+        "side": "SHORT",
+        "ref_price": 26538.75
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "11:39:00",
+        "side": "SHORT",
+        "ref_price": 26543.75
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "11:53:00",
+        "side": "SHORT",
+        "ref_price": 26580.5
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "12:02:00",
+        "side": "SHORT",
+        "ref_price": 26635.25
+      },
+      {
+        "date": "2026-12-08",
+        "time_et": "12:16:00",
+        "side": "SHORT",
+        "ref_price": 26579.5
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "09:37:00",
+        "side": "SHORT",
+        "ref_price": 26821.25
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "14:01:00",
+        "side": "LONG",
+        "ref_price": 26684
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "14:06:00",
+        "side": "LONG",
+        "ref_price": 26635.25
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "14:19:00",
+        "side": "LONG",
+        "ref_price": 26541
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "14:38:00",
+        "side": "LONG",
+        "ref_price": 26681.25
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "14:49:00",
+        "side": "LONG",
+        "ref_price": 26594.75
+      },
+      {
+        "date": "2026-12-09",
+        "time_et": "14:56:00",
+        "side": "SHORT",
+        "ref_price": 26771
+      }
+    ]
+  },
+  "msmHead2Forward": {
+    "prereg": "docs/MSM_HEAD2_FORWARD_SHADOW_PREREG_20261125.md",
+    "since": "2026-11-18",
+    "cap_date": "2027-01-06",
+    "sessions": 13,
+    "joined_sessions": 12,
+    "target_sessions": 60,
+    "predictions": 59085,
+    "refit_gen": 2,
+    "trained_days": 10,
+    "trained_through": "2026-12-03",
+    "next_refit_at": 15,
+    "generations_scored": [
+      0,
+      1,
+      2
+    ],
+    "learning_curve_status": "gen 2 (refit @10d, next @15d)",
+    "last_session": "2026-12-08",
+    "ready_for_read": false,
+    "read_verdict": null,
+    "updated": "2026-12-09T23:02:19+00:00"
+  },
+  "tellBarSpeed": {
+    "prereg": "docs/TELL_BAR_SPEED_SKIP_FORWARD_PREREG_20261126.md",
+    "since": "2026-11-27",
+    "fires": 38,
+    "tagged": 38,
+    "flagged": 4,
+    "no_features": 0,
+    "sessions": 9,
+    "target_flagged": 40,
+    "cap_date": "2027-09-30",
+    "ready_for_read": false,
+    "updated": "2026-12-09T18:02:28"
+  },
+  "volClockLive": {
+    "prereg": "docs/TIME60_NO_PROGRESS_FORWARD_PREREG_20261126.md",
+    "rule": "B_K20_M010",
+    "since": "2026-11-27",
+    "trades_watched": 30,
+    "open_watched": 1,
+    "would_close": 2,
+    "missed_while_stale": 0,
+    "stale_minutes": 317,
+    "no_denom_count": 7,
+    "no_risk_count": 0,
+    "median_decision_latency_sec": 31.01,
+    "sessions": 9,
+    "target_exits": 40,
+    "last_heartbeat": "2026-12-10T15:06:30-05:00",
+    "state": "LIVE",
+    "updated": "2026-12-10T15:06:30-05:00"
+  },
+  "openHalfHour": {
+    "prereg": "docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md",
+    "row": 297,
+    "since": "2026-12-07",
+    "sessions": 3,
+    "n": 1,
+    "long": 1,
+    "short": 0,
+    "outer": 1,
+    "target": 40,
+    "read_kind": "tracking",
+    "ready_for_read": false,
+    "reads_done": [],
+    "last_session": "2026-12-09",
+    "bars_through": "2026-12-09",
+    "es_sessions": 3,
+    "es_events": 1,
+    "rty_sessions": 0,
+    "rty_events": 0,
+    "rule_sha": "57fd45dd1eb91377",
+    "updated": "2026-12-09T20:39:33-05:00"
+  },
+  "openHalfHourPush": {
+    "prereg": "docs/OPENING_HALF_HOUR_FORWARD_PREREG_20261204.md",
+    "row": 309,
+    "since": "2026-12-07",
+    "days": 1,
+    "with": 1,
+    "against": 0,
+    "flat": 0,
+    "history_share": 0.711825487944891,
+    "target": 40,
+    "ready_for_read": false,
+    "reads_done": [],
+    "last_session": "2026-12-09",
+    "waiting_for_trades": 0,
+    "es_days": 1,
+    "es_with": 0,
+    "es_against": 1,
+    "updated": "2026-12-09T20:39:41-05:00"
+  },
+  "breakRun": {
+    "prereg": "docs/BREAK_RUN_SIM1_DESIGN_20261205.md",
+    "row": 328,
+    "since": "2026-12-07",
+    "sessions": 3,
+    "n": 6,
+    "on": 3,
+    "ib": 3,
+    "long": 2,
+    "short": 4,
+    "taken": 3,
+    "skipped": 3,
+    "rule_true": 6,
+    "rule_false": 0,
+    "target": 60,
+    "read_by": "2027-01-18",
+    "ready_for_read": false,
+    "read_done": false,
+    "last_session": "2026-12-09",
+    "bars_through": "2026-12-09",
+    "rule_sha": "1da23575c3e4fb98",
+    "updated": "2026-12-09T20:39:38-05:00"
+  }
 }
