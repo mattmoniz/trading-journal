@@ -74,3 +74,32 @@ bars or release + 2 bars on the latest closed 15m bar, replay gross at $4 / $7, 
 i+3; C at levels uses the highest qualifying pivot in the window, the rest arm enters after the flagged median confirmation delay; F / C
 exits on the 15m ATR14 with a 180-minute time exit; halves split at the window's date midpoint; no extra divergence floor (the prereg
 has none; loose definitions are judged as written). Setup replays matched their saved runs (break 1980/1980, strong open 446/446).
+
+## Addendum 3 (frozen 2026-12-09 22:18 ET, before the rerun): bug-fix rerun and the code-review fixes
+Why a rerun: look 1174 ran on a minute cache laid out in four contract blocks instead of date order (found 2026-12-09 night, fixed
+at the source in `next_move_seq.order_sessions`, caches rebuilt and verified time-ordered). About 70% of the level-touch episodes
+lost their 15m ATR and never became signals (21,380 of 71,784), and the gated counts were a fraction of the real ones (break gate
+164 -> 566, open gate 30 -> 121). Look 1174's numbers are superseded; the file is kept as `result_prefix_20261209.json`.
+The rerun is logged as a NEW look labelled "bug-fix rerun of look 1174". Same 13 counted tests, same Holm 0.10, same windows.
+Regression check: Part S1 never crossed a contract block, so its counts (179 / 1,154 / 5,046) and results must reproduce exactly.
+An independent code review (Sonnet, outcome-free, 2026-12-09 night) found no lookahead in any signal, entry, ATR or gate. Its
+fixes, with Claude's decisions:
+1. C_LEVEL comparison arm (a defect): touch bars with an UNCONFIRMED bounce-direction extreme were put in the rest arm using bars
+   after their own entry. They now leave the rest arm and are reported as their own arm. The rest arm is entered at each delay
+   0-3 bars and weighted by the flagged arm's own delay shares (entry-timing control, hr-042); the counted "above rest" leg uses
+   that delay-matched rest, both arms recomputed inside each day-block resample (hr-041). The old delay-0 rest is reported.
+2. C "new extreme" (definition vs plan): the code counted any bar beyond the pivot. A divergence needs a NEW high or low, so the
+   bar's high must exceed every high since the pivot (mirror for lows), in the price-only and the level form. The old loose
+   definition is reported beside it, not counted.
+   Items 1 and 2 change what the two C tests measure and were decided AFTER look 1174's C numbers were seen (neither C test
+   passed there). They follow the plan text and a control-arm defect, not those numbers; both old forms stay visible.
+3. C_LEVEL PASS also needs the flagged arm's own net positive in both halves, not only the difference.
+4. The bootstrap day list is the union of the minute-cache sessions and the 500V dates (15 dates were missing from it).
+5. Guards: strictly-increasing keys asserted before every as-of lookup; the dry stage fails if fewer than 99% of level episodes
+   resolve an ATR, so the cache-order failure cannot recur silently.
+6. F-bar carries the sign through an exactly-zero-delta bar (+, 0, - is a flip), as F-20 already did.
+7. Selftest lines that could not fail are replaced by ones that can.
+Reading notes for the write-up (no rule change): $4 is 0.44 R on the 15m squeeze at the 2011-2017 point scale, so "right way
+before costs" there is largely scale (gross R is the scale-free number); the 4h time exit is never reached (the flat clock ends
+every 4h trade first); about half of all level "touches" are not approaches from the labelled side (row 428 review), so the level
+tests cover the pooled population.
