@@ -36,3 +36,12 @@ up' = mean net < 0 at the read. Either way the user decides what happens next; n
 ## Next steps (co-022)
 Holding up -> the user decides (paper longer, Sim1, size); not holding up -> stays on the board as a reference until the user removes
 it; a broken feed or a parity gap -> fix the wiring, do not judge the entry.
+
+## Addendum 1 (frozen 2026-12-10 03:48 ET, before the first forward session is logged; the forward log has 0 rows)
+
+- **T5 re-frozen.** The first T5 freeze was made on the cache that was not in time order (rows 429 / 430 bug). T5 is frozen again from row 429's bug-fix rerun (learner B, 4h cell, fold 2020; look 1176). The old `frozen_t5*`, `frozen_rules.json` and `parity.json` files are moved to `scratch/edge_plan/tracking_tournament/prefix_20261209/`, not deleted. No forward day was scored with the old weights.
+- **T3 and T4 follow row 430's fixed code** (Addendum 4 of that prereg): T3 uses the strict new-extreme CVD divergence, T4 the zero-carry flip rule. Changed before any forward day.
+- **History numbers** shown beside each entry are replaced by the bug-fix reruns (rows 429 and 430) once those are recorded; until then the board marks them as superseded.
+- **Review fixes (commit 330bde96):** the read sample is fixed at its cut date with Holm by month; the board shows code-drift and history-change warnings and an ERROR state first; forward FOMC dates come from `tracking_tournament_fomc_forward.csv` (its 2027 dates are to be re-checked against the Fed's published calendar before 2027).
+- **Parity** is re-run after the re-freeze and must pass before the first `log`.
+- **Unchanged:** paper only, no orders, no Sim1, no automatic promotion; one read per entry as written above.
