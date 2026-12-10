@@ -68,3 +68,12 @@ The dry prints, by year and market: counts of POOR / CLEAN / AMBIG per side, tol
 - Both null at good power -> record; the poor-extreme idea is one powered null from retirement (row 82 was underpowered, so it does not count as the first).
 - Power gate fails -> the trader decides: add RTY / extend to 2010-16 (vault, needs the go) or park.
 - Failure autopsy: register row 438's last column.
+
+## Addendum 1 (2026-12-10, Claude, after the outcome-free dry, BEFORE any look)
+
+Hydrogen J288 built `scripts/edge_plan/poor_extremes_touch_target.py` (report `scratch/hydrogen_queue_reports/J288.md`). Two changes after its dry:
+
+1. Resolution floor (hr-044). The dry showed the 1-tick floor binding on ES in 241 of 241 sessions of 2017 (0.010 x ADR20 below one tick, so 'flat' and the 0.02 ADR20 'tail' were each one tick: not a TPO shape). A session's extremes are candidates only when 0.010 x ADR20 >= 2 ticks (the clean tail is then >= 4 ticks); later sessions still serve as the touch / tracking path. This removes most ES before 2020 and part of NQ 2016-17.
+2. Power formula. The dry deflated variance by (5-day blocks with an event) / (events), treating every event in a week as one; 2056 events counted as 218. Replaced, outcome-free: events sharing a date, side and arm (NQ and ES on the same day) count once. The run's bootstrap is unchanged (5-day blocks).
+
+Dry after both changes (selftest 15/15): H1 912 touches (POOR 117 / CLEAN 795), MDE80 0.288 R -> FAILS the 0.25 R gate. H2 301 triggers (POOR 24 / CLEAN 277), MDE80 0.563 R -> FAILS. Per the gate, no look is spent; the choice returns to the trader.
