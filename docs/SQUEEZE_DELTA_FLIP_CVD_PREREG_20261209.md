@@ -1,0 +1,53 @@
+# Row 430: Bollinger squeeze, delta flip, CVD divergence: on price alone and at levels / with setups (frozen 2026-12-09 night, before any look)
+
+Family / claim `squeeze_flip_cvd_20261209`. User 2026-12-09: 'Could the bolinger squeeze be a setup?'; 'I want to use it with our setups
+and without just off of price'; on Neon's studies: 'Delta and the others'. The delta-flip stars are the user's own tool ('nice to use
+them against market levels with a delta flip'; 'the stars are delta flips ... when the delta flips from positive to negative or vice
+versa'). Script (to build) `scripts/edge_plan/squeeze_flip_cvd.py`, reusing row 429's bar cache / trade walk (next_move_seq.py) and row
+428's touch episodes (level_touch_measures.py, level_absorb_blind_stats.py). hr-022: no re-implementation.
+
+## Common rules
+- NQ, all hours unless stated; costs $4.00 (and $7 stressed) a round trip, 1 MNQ, $2/pt; entry = next minute's open after the signal
+  bar closes (cv-118); flat 15:50 for 09:30-15:50 entries, else 16:59 (prop flat).
+- Exit (all parts, symmetric so no placebo trap, cv-029): stop 1 x ATR14 of the signal timeframe, target 1 x ATR14, time exit after 12
+  bars of that timeframe. Also reported (no test): a 2 ATR target / 1 ATR stop arm with its random-direction placebo.
+- Thresholds are rolling percentiles of each series' own recent past (hr-003), never fixed numbers, except the textbook band settings.
+- One position at a time per part and timeframe. Day-block bootstrap one-sided p via scripts/quant/validate.py; RTH and Globex
+  reported separately for every part (hr-002).
+- Windows: explore only; nothing after 2020-12-31 is read. A pass earns ONE look on 2021-01..2025-05-16 (user's go) and a forward slot
+  in the tracking tournament; never the app first. Everything goes into the tracking tournament regardless (user: 'I just want to track it').
+
+## Part S: Bollinger squeeze (price only), 4h / 1h / 15m, 2011-01..2020-12 (minute bars, row 429 cache)
+- Squeeze ON: Bollinger(20, 2.0 SD) entirely inside Keltner(20, 1.5 x ATR20) (the textbook TTM definition), AND band width in the
+  bottom 20% of its own prior 250 bars. A squeeze must last >= 6 bars.
+- Fire: the first bar within 10 bars after the squeeze ends whose CLOSE is outside a Bollinger band; direction = that side.
+  S1 plain; S2 confirmed: the breakout bar's volume z (same clock slot, prior 20 sessions) >= its own 70th percentile of the prior 250
+  breakout bars (rolling). Counted tests: 3 timeframes x 2 = 6.
+
+## Part G: squeeze as a gate on our setups (with setups), 2016-10..2020-12
+- The setups' own historical rule replays (break and run, row 325; strong open, row 304), never live / forward rows (blind streams:
+  counts only). The 2010-2016 vault is CLOSED to break-and-run filters (row 391), so 2016-10..2020-12 only.
+- Gate: the setup's signal bar is within 10 bars after a 15m squeeze ended (Part S definition). Test: mean net $ of gated trades minus
+  ungated trades > 0 (same trades, split; hr-041/042). Counted tests: 2.
+
+## Part F: delta flip, 2016-10..2020-12 (500V bars from ticks)
+- Two definitions (the user's Sierra formula is not yet known; if the user names it, only that one is reported as primary): F-bar = the
+  500V bar's own delta changes sign vs the previous bar's; F-20 = the 20-bar rolling delta (the user's Sierra setting: rolling 20, reset
+  at the trading-day start, sessions separate) crosses zero.
+- At levels: row 428's touch episodes (entry levels of round 3, 09:35-15:40). Flip = a flip in the bounce direction within the 3 bars
+  after the touch bar. Outcome = +1 x 15m ATR in the bounce direction before -1 x 15m ATR (bigger than row 428's 1-minute ATR), trade at
+  $4. Test: flip touches' mean net $ > no-flip touches' (same episodes). Counted: 2.
+- Price only: every F-20 flip anywhere, all hours, trade in the flip's direction, 15m ATR exit. Counted: 1 (F-bar anywhere is too
+  frequent to trade; reported only).
+
+## Part C: CVD divergence, 2016-10..2020-12
+- CVD reset at 09:30 (the user's Sierra chart) for RTH; at 18:00 for Globex.
+- At levels: at a touch from below (resistance), price at the touch is above its highest high of the prior 30 bars while CVD is below
+  its value at that prior high (bearish divergence); mirrored at support. Trade the bounce direction, 15m ATR exit. Test: divergent
+  touches net $ > 0 AND > non-divergent touches. Counted: 1.
+- Price only: same divergence at any new 60-bar high / low (500V), trade the divergence direction. Counted: 1.
+
+## Verdict
+13 counted tests, Holm at 0.10. A part PASSES with a Holm-adjusted p < 0.10 AND a positive mean in both halves of its window AND
+>= 0.5 trades a week. Per part, the report says what failed (e.g. 'squeeze breaks went the right way but not after costs'). NOT
+SHOWN parts park under co-025 and still enter the tracking tournament as forward entries.

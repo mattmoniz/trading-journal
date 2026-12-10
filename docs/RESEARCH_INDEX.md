@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-464 documents · 1111 looks since 2026-10-25 · 2003 claims since 2026-10-25
+465 documents · 1112 looks since 2026-10-25 · 2004 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (39 trading days, 2026-10-25..2026-12-09). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean -$15.38/day, day-blocked 95% CI [-$412.80, +$335.41], halves +$15.00 / -$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (40 trading days, 2026-10-25..2026-12-10). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$44.46/day, day-blocked 95% CI [-$320.59, +$432.09], halves -$46.00 / +$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -2465,12 +2465,17 @@ Row 428: do Neon's level-touch measures predict a rejection? (frozen 2026-12-09 
 
 ## NEXT_MOVE_SEQUENCE_MODEL_PREREG_20261209
 Row 429: can a sequence model find moments when the next move is predictable? (frozen 2026-12-09 19:20 ET, before any look)
-- Looks (1): #1172 next_move_sequence_20261209 (EXPLORE, 5 tests, 2026-12-09)
+- Looks (2): #1172 next_move_sequence_20261209 (EXPLORE, 5 tests, 2026-12-09); #1173 next_move_sequence_20261209 (EXPLORE, 5 tests, 2026-12-09)
 - Claims: none recorded against this doc
 
 ## ONE_TRADE_A_DAY_PREREG_20261209
 One planned trade a day from the daily lean (register row 426) — FROZEN 2026-12-09 ~14:40 ET, before any look
 - Looks (2): #1156 one_trade_a_day_20261209 (EXPLORE, 1 tests, 2026-12-09); #1157 one_trade_a_day_20261209 (EXPLORE, 0 tests, 2026-12-09)
+- Claims: none recorded against this doc
+
+## SQUEEZE_DELTA_FLIP_CVD_PREREG_20261209
+Row 430: Bollinger squeeze, delta flip, CVD divergence: on price alone and at levels / with setups (frozen 2026-12-09 night, before any look
+- Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims: none recorded against this doc
 
 ## TAPE_BURST_PREREG_20261209
