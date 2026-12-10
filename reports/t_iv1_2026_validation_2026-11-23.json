@@ -1,0 +1,368 @@
+{
+  "look_id": 467,
+  "oos_span": "2026-08-05..2026-11-20",
+  "n_oos_days": 76,
+  "frozen_explore_p75_term_ratio": 0.9481,
+  "range_prediction_oos": {
+    "r2_baseline_frozen_adr_vxn": -0.0533,
+    "r2_ridge_frozen_explore_model": 0.3094,
+    "mae_pct_baseline": 0.6527,
+    "mae_pct_ridge_frozen": 0.5234
+  },
+  "t_iv1_oos_2026": {
+    "n_hi_p75": 23,
+    "n_lo_p75": 53,
+    "mean_rth_range_hi": 1.952,
+    "mean_rth_range_lo": 1.178,
+    "mean_rel_adr_hi": 1.33,
+    "mean_rel_adr_lo": 0.96,
+    "welch_t_rel_adr": 2.49,
+    "welch_p_rel_adr": 0.01732,
+    "incremental_over_adr20_and_vx1_p75": {
+      "beta": 0.1573,
+      "se": 0.1264,
+      "t": 1.244,
+      "p": 0.21759,
+      "n": 76
+    },
+    "incremental_over_adr20_and_vx1_log_ratio": {
+      "beta": 0.4005,
+      "se": 0.3046,
+      "t": 1.315,
+      "p": 0.19276,
+      "n": 76
+    },
+    "incremental_over_head1_adr20_vx1_p75": {
+      "beta": 0.0531,
+      "se": 0.1291,
+      "t": 0.411,
+      "p": 0.68212,
+      "n": 72
+    },
+    "incremental_over_head1_adr20_vx1_log_ratio": {
+      "beta": 0.1804,
+      "se": 0.3076,
+      "t": 0.587,
+      "p": 0.55942,
+      "n": 72
+    }
+  },
+  "grid_3x3_2026": [
+    {
+      "glx": "GLX_LOW",
+      "iv_term": "IV_LOW",
+      "n": 7,
+      "mean_rth_range_pct": 0.913,
+      "mean_rel_adr": 0.668
+    },
+    {
+      "glx": "GLX_LOW",
+      "iv_term": "IV_MID",
+      "n": 6,
+      "mean_rth_range_pct": 1.213,
+      "mean_rel_adr": 0.784
+    },
+    {
+      "glx": "GLX_LOW",
+      "iv_term": "IV_HIGH",
+      "n": 5,
+      "mean_rth_range_pct": 2.107,
+      "mean_rel_adr": 1.324
+    },
+    {
+      "glx": "GLX_MID",
+      "iv_term": "IV_LOW",
+      "n": 9,
+      "mean_rth_range_pct": 1.036,
+      "mean_rel_adr": 0.869
+    },
+    {
+      "glx": "GLX_MID",
+      "iv_term": "IV_MID",
+      "n": 10,
+      "mean_rth_range_pct": 0.95,
+      "mean_rel_adr": 0.801
+    },
+    {
+      "glx": "GLX_MID",
+      "iv_term": "IV_HIGH",
+      "n": 9,
+      "mean_rth_range_pct": 1.967,
+      "mean_rel_adr": 1.334
+    },
+    {
+      "glx": "GLX_HIGH",
+      "iv_term": "IV_LOW",
+      "n": 5,
+      "mean_rth_range_pct": 1.13,
+      "mean_rel_adr": 0.938
+    },
+    {
+      "glx": "GLX_HIGH",
+      "iv_term": "IV_MID",
+      "n": 11,
+      "mean_rth_range_pct": 1.593,
+      "mean_rel_adr": 1.425
+    },
+    {
+      "glx": "GLX_HIGH",
+      "iv_term": "IV_HIGH",
+      "n": 14,
+      "mean_rth_range_pct": 1.672,
+      "mean_rel_adr": 1.235
+    }
+  ],
+  "clean_mm_live_band_2026": {
+    "headline_all_ready": {
+      "n": 773,
+      "days": 73,
+      "wr": 0.441,
+      "mean": 5.04,
+      "total": 3894.8,
+      "t_day_cl": 0.55,
+      "h1": {
+        "n": 381,
+        "mean": -12.08
+      },
+      "h2": {
+        "n": 387,
+        "mean": 22.06
+      }
+    },
+    "by_t_iv1_p75": {
+      "HI_GE_P75": {
+        "n": 281,
+        "days": 23,
+        "wr": 0.434,
+        "mean": -2.98,
+        "total": -836.1,
+        "t_day_cl": -0.16,
+        "h1": {
+          "n": 44,
+          "mean": -21.93
+        },
+        "h2": {
+          "n": 237,
+          "mean": 0.54
+        }
+      },
+      "LO_LT_P75": {
+        "n": 492,
+        "days": 50,
+        "wr": 0.445,
+        "mean": 9.62,
+        "total": 4730.9,
+        "t_day_cl": 0.93,
+        "h1": {
+          "n": 337,
+          "mean": -10.8
+        },
+        "h2": {
+          "n": 150,
+          "mean": 56.05
+        }
+      }
+    },
+    "by_iv_tercile": {
+      "IV_LOW": {
+        "n": 187,
+        "days": 20,
+        "wr": 0.471,
+        "mean": 1.31,
+        "total": 245.5,
+        "t_day_cl": 0.15,
+        "h1": {
+          "n": 141,
+          "mean": -8.18
+        },
+        "h2": {
+          "n": 41,
+          "mean": 35.03
+        }
+      },
+      "IV_MID": {
+        "n": 260,
+        "days": 26,
+        "wr": 0.435,
+        "mean": 16.35,
+        "total": 4252.3,
+        "t_day_cl": 0.92,
+        "h1": {
+          "n": 188,
+          "mean": -10.6
+        },
+        "h2": {
+          "n": 72,
+          "mean": 86.73
+        }
+      },
+      "IV_HIGH": {
+        "n": 326,
+        "days": 27,
+        "wr": 0.429,
+        "mean": -1.85,
+        "total": -603.0,
+        "t_day_cl": -0.11,
+        "h1": {
+          "n": 52,
+          "mean": -28.06
+        },
+        "h2": {
+          "n": 274,
+          "mean": 3.12
+        }
+      }
+    },
+    "by_glx_tercile": {
+      "GLX_LOW": {
+        "n": 159,
+        "days": 16,
+        "wr": 0.421,
+        "mean": -3.25,
+        "total": -517.3,
+        "t_day_cl": -0.24,
+        "h1": {
+          "n": 70,
+          "mean": -20.06
+        },
+        "h2": {
+          "n": 89,
+          "mean": 9.96
+        }
+      },
+      "GLX_MID": {
+        "n": 306,
+        "days": 28,
+        "wr": 0.438,
+        "mean": 2.58,
+        "total": 790.4,
+        "t_day_cl": 0.19,
+        "h1": {
+          "n": 143,
+          "mean": -17.32
+        },
+        "h2": {
+          "n": 158,
+          "mean": 20.92
+        }
+      },
+      "GLX_HIGH": {
+        "n": 308,
+        "days": 29,
+        "wr": 0.455,
+        "mean": 11.76,
+        "total": 3621.6,
+        "t_day_cl": 0.66,
+        "h1": {
+          "n": 168,
+          "mean": -4.3
+        },
+        "h2": {
+          "n": 140,
+          "mean": 31.03
+        }
+      }
+    },
+    "by_rth_vs_gbx_x_tiv1": {
+      "RTH_IV_HI": {
+        "n": 242,
+        "days": 22,
+        "wr": 0.459,
+        "mean": 14.02,
+        "total": 3391.9,
+        "t_day_cl": 1.52,
+        "h1": {
+          "n": 39,
+          "mean": -35.13
+        },
+        "h2": {
+          "n": 203,
+          "mean": 23.46
+        }
+      },
+      "RTH_IV_LO": {
+        "n": 450,
+        "days": 50,
+        "wr": 0.447,
+        "mean": 1.93,
+        "total": 867.1,
+        "t_day_cl": 0.36,
+        "h1": {
+          "n": 320,
+          "mean": -8.23
+        },
+        "h2": {
+          "n": 125,
+          "mean": 28.31
+        }
+      },
+      "GBX_IV_HI": {
+        "n": 39,
+        "days": 18,
+        "wr": 0.282,
+        "mean": -108.41,
+        "total": -4228.0,
+        "t_day_cl": -1.12,
+        "h1": {
+          "n": 5,
+          "mean": 81.02
+        },
+        "h2": {
+          "n": 34,
+          "mean": -136.27
+        }
+      },
+      "GBX_IV_LO": {
+        "n": 42,
+        "days": 28,
+        "wr": 0.429,
+        "mean": 92.0,
+        "total": 3863.8,
+        "t_day_cl": 1.14,
+        "h1": {
+          "n": 17,
+          "mean": -59.1
+        },
+        "h2": {
+          "n": 25,
+          "mean": 194.74
+        }
+      }
+    },
+    "extremes_glx_iv": {
+      "GLX_LOW_IV_LOW": {
+        "n": 41,
+        "days": 7,
+        "wr": 0.366,
+        "mean": -16.82,
+        "total": -689.5,
+        "t_day_cl": -1.14,
+        "h1": {
+          "n": 41,
+          "mean": -16.82
+        },
+        "h2": {
+          "n": 0,
+          "mean": null
+        }
+      },
+      "GLX_HIGH_IV_HIGH": {
+        "n": 158,
+        "days": 14,
+        "wr": 0.443,
+        "mean": -6.13,
+        "total": -967.9,
+        "t_day_cl": -0.27,
+        "h1": {
+          "n": 38,
+          "mean": -23.59
+        },
+        "h2": {
+          "n": 120,
+          "mean": -0.6
+        }
+      }
+    }
+  },
+  "blind_mm_excluded_n": 24
+}

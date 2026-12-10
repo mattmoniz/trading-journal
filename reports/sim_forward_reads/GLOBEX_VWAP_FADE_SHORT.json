@@ -1,0 +1,20 @@
+{
+ "type": "GLOBEX_VWAP_FADE_SHORT",
+ "look": 1011,
+ "readAt": "2026-12-07T02:15:09.877Z",
+ "userGo": "Go (2026-12-05 17:34 ET, quoting: Your go for the Globex VWAP fade short's one read when it reaches 60 fills); run on a schedule: Ok do your suggestions (about 17:42)",
+ "n": 60,
+ "rowsWithoutPnl": 0,
+ "days": 17,
+ "total": 237,
+ "mean": 3.95,
+ "ci90": [
+  -7.048245614035087,
+  14.121323529411764
+ ],
+ "withoutBest5Days": -371.25,
+ "wins": 23,
+ "firstHalfMean": 3.225,
+ "secondHalfMean": 4.675,
+ "verdict": "BACK TO SHADOW"
+}

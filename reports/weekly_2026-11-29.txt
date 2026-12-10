@@ -1,0 +1,366 @@
+TRADING JOURNAL — WEEKLY REPORT
+Week ending : 2026-11-29  (2026-11-23 – 2026-11-29)
+Generated   : 2026-11-29T23:00:01.019Z
+============================================================
+
+PERFORMANCE SUMMARY
+----------------------------------------
+Trading days  : 0
+Total P&L     : +$0.00
+Daily avg     : N/A
+Win days      : 0 / 0 (N/A)
+
+
+SETUP STATISTICS
+----------------------------------------
+2D_POC_FADE_LONG               fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$12.00
+2D_POC_FADE_SHORT              fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$14.33
+5D_OR_MID_FADE_LONG            fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$15.33
+5D_OR_MID_FADE_SHORT           fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$44.00
+AMT_TELL_LONG                  fired: 3 | wins: 0 | losses: 2 | expired: 1 | wr: 0% | avg +$119.50
+AMT_TELL_SHORT                 fired: 9 | wins: 0 | losses: 4 | expired: 2 | wr: 0% | avg +$29.58
+CAM_R1_FADE_LONG               fired: 4 | wins: 2 | losses: 1 | expired: 0 | wr: 67% | avg +$30.00
+CAM_R2_FADE_LONG               fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$9.20
+CAM_R2_FADE_SHORT              fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100% | avg +$78.00
+CAM_R3_FADE_LONG               fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0% | avg -$70.00
+CAM_R4_FADE_LONG               fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg +$12.00
+CAM_S1_FADE_LONG               fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$68.00
+CAM_S2_FADE_LONG_OVERNIGHT     fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$64.00
+CAM_S2_FADE_LONG_TRAIL         fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$72.00
+CAM_S3_FADE_LONG               fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$50.00
+CAM_S3_FADE_SHORT              fired: 3 | wins: 3 | losses: 0 | expired: 0 | wr: 100% | avg +$91.33
+CAM_S4_FADE_LONG               fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg +$10.00
+CAM_S4_FADE_SHORT              fired: 5 | wins: 4 | losses: 1 | expired: 0 | wr: 80% | avg +$57.60
+C_PAIRED_SHORT                 fired: 6 | wins: 0 | losses: 4 | expired: 2 | wr: 0% | avg -$221.83
+C_STANDALONE_DOWN              fired: 1 | wins: 0 | losses: 0 | expired: 1 | wr: unresolved | avg -$479.50
+DAILY_OPEN_FADE_LONG_TRAIL     fired: 12 | wins: 4 | losses: 8 | expired: 0 | wr: 33% | avg -$20.00
+DAILY_OPEN_FADE_SHORT          fired: 21 | wins: 13 | losses: 7 | expired: 0 | wr: 65% | avg +$36.65
+FAILED_AUCTION_LONG            fired: 122 | wins: 48 | losses: 73 | expired: 1 | wr: 40% | avg +$1.22
+FAILED_SWEEP_REVERSAL_LONG     fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50% | avg -$35.75
+FAILED_SWEEP_REVERSAL_SHORT    fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50% | avg -$36.38
+FLOOR_PIVOT_FADE_LONG          fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$50.00
+FLOOR_PIVOT_FADE_SHORT_OVERNIGHT fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$8.80
+FLOOR_R1_FADE_LONG             fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 67% | avg +$32.67
+FLOOR_R1_FADE_SHORT_OVERNIGHT  fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg +$11.00
+FLOOR_R1_FADE_SHORT_TRAIL      fired: 5 | wins: 0 | losses: 5 | expired: 0 | wr: 0% | avg -$66.00
+FLOOR_R1_SWEEP_REVERSAL_SHORT_OVERNIGHT fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$92.00
+FLOOR_R2_FADE_LONG             fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25% | avg -$33.50
+FLOOR_R2_FADE_SHORT            fired: 7 | wins: 4 | losses: 3 | expired: 0 | wr: 57% | avg +$14.57
+FLOOR_R2_FADE_SHORT_OVERNIGHT  fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$178.00
+FLOOR_R3_FADE_LONG             fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$121.00
+FLOOR_R3_FADE_SHORT            fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$10.00
+FLOOR_S1_FADE_LONG_TRAIL       fired: 8 | wins: 5 | losses: 3 | expired: 0 | wr: 63% | avg +$20.25
+FLOOR_S1_FADE_SHORT            fired: 11 | wins: 3 | losses: 8 | expired: 0 | wr: 27% | avg -$10.00
+FLOOR_S2_FADE_LONG             fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20% | avg -$30.80
+FLOOR_S2_FADE_SHORT            fired: 6 | wins: 2 | losses: 4 | expired: 0 | wr: 33% | avg -$13.33
+FLOOR_S3_FADE_LONG             fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$56.00
+FLOOR_S3_FADE_SHORT            fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0% | avg -$58.00
+FLOOR_S3_FADE_SHORT_OVERNIGHT  fired: 7 | wins: 3 | losses: 4 | expired: 0 | wr: 43% | avg +$23.71
+GLOBEX_FLUSH_LONG              fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$400.00
+GLOBEX_FLUSH_REVERSAL_LONG     fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$347.20
+GLOBEX_FLUSH_REVERSAL_SHORT    fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$334.50
+GLOBEX_FLUSH_SHORT             fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$559.60
+GLOBEX_VWAP_FADE_LONG          fired: 30 | wins: 12 | losses: 18 | expired: 0 | wr: 40% | avg +$0.57
+GLOBEX_VWAP_FADE_SHORT         fired: 28 | wins: 12 | losses: 15 | expired: 1 | wr: 44% | avg +$11.22
+GLOBEX_VWAP_MAGNET_LONG        fired: 7 | wins: 3 | losses: 4 | expired: 0 | wr: 43% | avg -$2.86
+GLOBEX_VWAP_MAGNET_SHORT       fired: 15 | wins: 5 | losses: 9 | expired: 1 | wr: 36% | avg -$17.20
+IB_HIGH_FADE_LONG              fired: 8 | wins: 4 | losses: 4 | expired: 0 | wr: 50% | avg +$14.38
+IB_HIGH_FADE_SHORT             fired: 7 | wins: 0 | losses: 6 | expired: 1 | wr: 0% | avg -$41.57
+IB_LOW_FADE_LONG               fired: 7 | wins: 3 | losses: 3 | expired: 1 | wr: 50% | avg +$8.71
+IB_LOW_FADE_SHORT              fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20% | avg -$35.60
+IB_MID_SCALP_FADE_LONG         fired: 23 | wins: 9 | losses: 14 | expired: 0 | wr: 39% | avg -$1.00
+IB_MID_SCALP_FADE_SHORT        fired: 20 | wins: 7 | losses: 13 | expired: 0 | wr: 35% | avg +$0.00
+MAJOR_PIVOT_DEFENDED_BREAK_LONG fired: 2 | wins: 0 | losses: 1 | expired: 1 | wr: 0% | avg +$70.92
+MAJOR_PIVOT_DEFENDED_BREAK_SHORT fired: 3 | wins: 0 | losses: 1 | expired: 2 | wr: 0% | avg +$253.78
+MS2_FADE_LONG                  fired: 7 | wins: 6 | losses: 1 | expired: 0 | wr: 86% | avg +$54.29
+MS2_FADE_LONG_OVERNIGHT        fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$16.00
+MS2_FADE_SHORT                 fired: 9 | wins: 6 | losses: 2 | expired: 1 | wr: 75% | avg +$23.89
+MS2_FADE_SHORT_OVERNIGHT       fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25% | avg -$24.50
+MS2_SWEEP_REVERSAL_SHORT_OVERNIGHT fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$92.00
+ODTE_ORB_LONG                  fired: 2 | wins: 0 | losses: 0 | expired: 2 | wr: unresolved | avg +$592.50
+ODTE_ORB_SHORT                 fired: 1 | wins: 0 | losses: 0 | expired: 1 | wr: unresolved | avg +$354.50
+ONH_FADE_LONG                  fired: 7 | wins: 4 | losses: 3 | expired: 0 | wr: 57% | avg +$20.71
+ONH_FADE_SHORT                 fired: 7 | wins: 3 | losses: 4 | expired: 0 | wr: 43% | avg -$6.57
+ONL_FADE_LONG                  fired: 10 | wins: 4 | losses: 6 | expired: 0 | wr: 40% | avg -$8.40
+ONL_FADE_SHORT                 fired: 6 | wins: 2 | losses: 4 | expired: 0 | wr: 33% | avg -$11.33
+OPEN_DRIVE_LONG                fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100% | avg +$141.25
+OPEN_DRIVE_SHORT               fired: 7 | wins: 4 | losses: 2 | expired: 1 | wr: 67% | avg -$96.93
+OR10_HIGH_FADE_LONG            fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25% | avg -$17.50
+OR10_HIGH_FADE_SHORT           fired: 5 | wins: 4 | losses: 1 | expired: 0 | wr: 80% | avg +$38.40
+OR10_LOW_FADE_LONG             fired: 23 | wins: 5 | losses: 17 | expired: 1 | wr: 23% | avg -$35.43
+OR10_LOW_FADE_SHORT            fired: 20 | wins: 11 | losses: 9 | expired: 0 | wr: 55% | avg +$13.60
+OR10_MID_FADE_LONG             fired: 27 | wins: 11 | losses: 16 | expired: 0 | wr: 41% | avg +$1.74
+OR10_MID_FADE_SHORT            fired: 24 | wins: 9 | losses: 15 | expired: 0 | wr: 38% | avg -$6.08
+OR15_HIGH_FADE_LONG            fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25% | avg -$13.50
+OR15_HIGH_FADE_SHORT           fired: 4 | wins: 4 | losses: 0 | expired: 0 | wr: 100% | avg +$118.00
+OR15_LOW_FADE_LONG             fired: 7 | wins: 2 | losses: 3 | expired: 1 | wr: 40% | avg -$17.83
+OR15_LOW_FADE_SHORT            fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$5.40
+OR15_MID_FADE_LONG             fired: 10 | wins: 1 | losses: 9 | expired: 0 | wr: 10% | avg -$29.60
+OR15_MID_FADE_SHORT            fired: 14 | wins: 3 | losses: 11 | expired: 0 | wr: 21% | avg -$25.43
+OR30_HIGH_FADE_LONG            fired: 3 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg +$11.00
+OR30_HIGH_FADE_SHORT           fired: 6 | wins: 4 | losses: 2 | expired: 0 | wr: 67% | avg +$19.67
+OR30_LOW_FADE_LONG             fired: 6 | wins: 0 | losses: 5 | expired: 0 | wr: 0% | avg -$44.00
+OR30_LOW_FADE_SHORT            fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg -$6.40
+OR30_MID_FADE_LONG             fired: 8 | wins: 1 | losses: 7 | expired: 0 | wr: 13% | avg -$59.50
+OR30_MID_FADE_SHORT            fired: 13 | wins: 3 | losses: 9 | expired: 0 | wr: 25% | avg -$19.00
+OR5_HIGH_FADE_LONG             fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20% | avg -$27.60
+OR5_HIGH_FADE_SHORT            fired: 8 | wins: 4 | losses: 4 | expired: 0 | wr: 50% | avg +$41.75
+OR5_LOW_FADE_LONG              fired: 11 | wins: 7 | losses: 3 | expired: 1 | wr: 70% | avg +$26.82
+OR5_LOW_FADE_LONG_GAP_DOWN     fired: 9 | wins: 4 | losses: 5 | expired: 0 | wr: 44% | avg -$12.00
+OR5_LOW_FADE_SHORT             fired: 13 | wins: 8 | losses: 5 | expired: 0 | wr: 62% | avg +$31.85
+OR5_MID_FADE_LONG              fired: 11 | wins: 3 | losses: 8 | expired: 0 | wr: 27% | avg -$12.00
+OR5_MID_FADE_SHORT             fired: 25 | wins: 11 | losses: 14 | expired: 0 | wr: 44% | avg +$7.88
+OVERNIGHT_ORDERFLOW_LONG       fired: 3 | wins: 0 | losses: 2 | expired: 1 | wr: 0% | avg -$650.17
+OVERNIGHT_ORDERFLOW_SHORT      fired: 2 | wins: 0 | losses: 1 | expired: 1 | wr: 0% | avg -$540.25
+PD2_VAH_FADE_LONG              fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$124.00
+PD2_VAH_FADE_SHORT             fired: 7 | wins: 5 | losses: 2 | expired: 0 | wr: 71% | avg +$52.29
+PD_CLOSE_FADE_LONG             fired: 2 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$54.00
+PD_HIGH_FADE_LONG              fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg +$38.00
+PD_HIGH_FADE_LONG_OVERNIGHT    fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$178.00
+PD_HIGH_FADE_SHORT             fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg +$14.00
+PD_IB_HIGH_FADE_LONG           fired: 3 | wins: 0 | losses: 3 | expired: 0 | wr: 0% | avg -$60.00
+PD_IB_HIGH_FADE_SHORT          fired: 4 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$21.33
+PD_IB_LOW_FADE_LONG            fired: 4 | wins: 0 | losses: 3 | expired: 0 | wr: 0% | avg -$56.00
+PD_IB_LOW_FADE_SHORT           fired: 10 | wins: 7 | losses: 2 | expired: 1 | wr: 78% | avg +$47.00
+PD_IB_MID_FADE_LONG            fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50% | avg +$0.00
+PD_IB_MID_FADE_SHORT           fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$66.00
+PD_LOW_FADE_LONG               fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25% | avg -$10.00
+PD_LOW_FADE_SHORT              fired: 4 | wins: 3 | losses: 1 | expired: 0 | wr: 75% | avg +$59.50
+PD_OR_MID_FADE_LONG            fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg +$13.00
+PD_OR_MID_FADE_SHORT           fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$50.00
+PD_POC_FADE_LONG               fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$0.00
+PD_POC_FADE_LONG_TRAIL         fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$52.00
+PD_POC_FADE_SHORT              fired: 11 | wins: 0 | losses: 6 | expired: 0 | wr: 0% | avg -$28.96
+PD_SESSION_MID_FADE_LONG       fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0% | avg -$58.00
+PD_SESSION_MID_FADE_SHORT      fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$52.00
+PD_SESSION_MID_FADE_SHORT_OVERNIGHT fired: 3 | wins: 0 | losses: 3 | expired: 0 | wr: 0% | avg -$52.00
+PD_VAH_FADE_LONG               fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$11.33
+PD_VAH_FADE_SHORT              fired: 7 | wins: 0 | losses: 7 | expired: 0 | wr: 0% | avg -$44.79
+PD_VAL_FADE_LONG               fired: 9 | wins: 5 | losses: 4 | expired: 0 | wr: 56% | avg +$33.00
+PD_VAL_FADE_SHORT              fired: 2 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$78.00
+POC_ROTATION_JOIN_LONG         fired: 16 | wins: 0 | losses: 12 | expired: 4 | wr: 0% | avg +$39.09
+POC_ROTATION_JOIN_SHORT        fired: 15 | wins: 0 | losses: 12 | expired: 3 | wr: 0% | avg -$11.03
+PW_VAL_FADE_LONG               fired: 6 | wins: 1 | losses: 5 | expired: 0 | wr: 17% | avg -$41.33
+PW_VAL_FADE_LONG_OVERNIGHT     fired: 5 | wins: 3 | losses: 2 | expired: 0 | wr: 60% | avg +$33.20
+PW_VAL_FADE_SHORT              fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$6.80
+PW_VAL_SWEEP_REVERSAL_SHORT_OVERNIGHT fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$178.00
+RTH_FLUSH_LONG                 fired: 3 | wins: 2 | losses: 0 | expired: 1 | wr: 100% | avg +$98.23
+RTH_FLUSH_SHORT                fired: 1 | wins: 0 | losses: 0 | expired: 1 | wr: unresolved | avg -$40.50
+RTH_VWAP_FADE_LONG             fired: 28 | wins: 11 | losses: 15 | expired: 1 | wr: 42% | avg +$7.78
+RTH_VWAP_FADE_SHORT            fired: 17 | wins: 4 | losses: 12 | expired: 1 | wr: 25% | avg -$13.53
+STACK_VOL_BREAK_LIVE_LONG      fired: 5 | wins: 3 | losses: 2 | expired: 0 | wr: 60% | avg +$57.48
+STACK_VOL_BREAK_LIVE_SHORT     fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg -$29.00
+STALL_DEFENDED_LEVEL_LONG      fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$53.32
+STOP_SWEEP_LONG                fired: 4 | wins: 4 | losses: 0 | expired: 0 | wr: 100% | avg +$83.56
+STOP_SWEEP_SHORT               fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50% | avg -$127.25
+TRT_LONG                       fired: 5 | wins: 0 | losses: 0 | expired: 5 | wr: unresolved | avg +$311.70
+TRT_LONG_V2                    fired: 2 | wins: 0 | losses: 0 | expired: 2 | wr: unresolved | avg -$28.50
+VACUUM_EXP_LONG                fired: 30 | wins: 0 | losses: 12 | expired: 18 | wr: 0% | avg +$19.59
+VACUUM_EXP_SHORT               fired: 42 | wins: 0 | losses: 24 | expired: 18 | wr: 0% | avg -$24.69
+VACUUM_EXP_TURN_LONG           fired: 1 | wins: 0 | losses: 0 | expired: 1 | wr: unresolved | avg +$207.00
+VWAP_MAGNET_SHORT              fired: 10 | wins: 3 | losses: 6 | expired: 0 | wr: 33% | avg -$13.33
+VWAP_RECLAIM_SHORT             fired: 24 | wins: 11 | losses: 13 | expired: 0 | wr: 46% | avg +$7.25
+WEEKLY_OPEN_FADE_LONG          fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33% | avg +$8.67
+WEEKLY_OPEN_FADE_SHORT         fired: 4 | wins: 0 | losses: 4 | expired: 0 | wr: 0% | avg -$68.00
+WEEKLY_OPEN_FADE_SHORT_OVERNIGHT fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40% | avg +$39.20
+WPP_FADE_LONG                  fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100% | avg +$73.00
+WPP_FADE_SHORT_GAP_UP          fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0% | avg -$64.00
+WPP_FADE_SHORT_OVERNIGHT       fired: 10 | wins: 3 | losses: 7 | expired: 0 | wr: 30% | avg -$11.00
+WPP_SWEEP_REVERSAL_SHORT_OVERNIGHT fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$92.00
+WR1_FADE_LONG                  fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100% | avg +$80.00
+WR1_FADE_LONG_OVERNIGHT        fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$92.00
+WR1_FADE_SHORT_OVERNIGHT       fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0% | avg -$92.00
+
+DYNAMIC MINED EDGES (Statistical shifts)
+----------------------------------------
+  🚀 Active Boosters (Size Up / Confirm):
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_LOW_FADE_LONG             | Midday (11:30-13:30)   | WR: 62.5% vs Base: 41.0% (+21.5%) (p=0.0109)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · IB_BEARISH                   | Friday                 | WR: 69.6% vs Base: 48.6% (+20.9%) (p=0.0286)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · WEEKLY_VWAP_FADE_SHORT       | Normal OR              | WR: 68.2% vs Base: 52.2% (+16.0%) (p=0.0374)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · C_STANDALONE_UP              | Wednesday              | WR: 52.8% vs Base: 37.1% (+15.7%) (p=0.0311)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 85.0% vs Base: 70.5% (+14.5%) (p=0.0063)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 85.0% vs Base: 70.5% (+14.5%) (p=0.0063)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 84.6% vs Base: 70.5% (+14.2%) (p=0.0094)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 84.6% vs Base: 70.5% (+14.2%) (p=0.0094)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 83.3% vs Base: 70.5% (+12.9%) (p=0.0114)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 82.5% vs Base: 70.5% (+12.0%) (p=0.0238)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 82.5% vs Base: 70.5% (+12.0%) (p=0.0238)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 82.5% vs Base: 70.5% (+12.0%) (p=0.0238)
+    · IB_HIGH_FADE_SHORT           | Normal OR              | WR: 82.5% vs Base: 70.5% (+12.0%) (p=0.0238)
+    · OPEN_TEST_DRIVE_LONG         | Normal OR              | WR: 40.4% vs Base: 30.4% (+10.1%) (p=0.0488)
+    · OPEN_TEST_DRIVE_LONG         | Normal OR              | WR: 40.4% vs Base: 30.4% (+10.1%) (p=0.0488)
+    · OPEN_TEST_DRIVE_LONG         | Normal OR              | WR: 40.4% vs Base: 30.4% (+10.1%) (p=0.0488)
+    · OPEN_TEST_DRIVE_LONG         | Normal OR              | WR: 40.4% vs Base: 30.4% (+10.1%) (p=0.0488)
+    · C_STANDALONE_UP              | Normal OR              | WR: 45.6% vs Base: 37.1% (+8.5%) (p=0.0433)
+    · C_STANDALONE_UP              | Normal OR              | WR: 45.6% vs Base: 37.1% (+8.5%) (p=0.0433)
+    · C_STANDALONE_UP              | Normal OR              | WR: 45.6% vs Base: 37.1% (+8.5%) (p=0.0433)
+    · C_STANDALONE_UP              | Normal OR              | WR: 45.6% vs Base: 37.1% (+8.5%) (p=0.0433)
+
+  🛑 Active Drags (Size Down / Filter):
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 50.0% vs Base: 70.5% (-20.5%) (p=0.0025)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 51.6% vs Base: 70.5% (-18.8%) (p=0.0043)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 51.6% vs Base: 70.5% (-18.8%) (p=0.0043)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 53.1% vs Base: 70.5% (-17.3%) (p=0.0071)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 53.1% vs Base: 70.5% (-17.3%) (p=0.0071)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 53.1% vs Base: 70.5% (-17.3%) (p=0.0071)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 53.1% vs Base: 70.5% (-17.3%) (p=0.0071)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 53.1% vs Base: 70.5% (-17.3%) (p=0.0071)
+    · IB_HIGH_FADE_SHORT           | Tight OR               | WR: 53.1% vs Base: 70.5% (-17.3%) (p=0.0071)
+    · C_STANDALONE_UP              | Wide OR                | WR: 23.8% vs Base: 37.1% (-13.3%) (p=0.0078)
+    · BRACKET_BREAKOUT_LONG        | Normal OR              | WR: 8.6% vs Base: 17.2% (-8.6%) (p=0.0447)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+    · C_STANDALONE_UP              | Wide OR                | WR: 28.6% vs Base: 37.1% (-8.5%) (p=0.0314)
+
+ACD SIGNAL ACCURACY
+----------------------------------------
+A Up fired    : 0 day(s) | C confirm: 0 (0%)
+A Down fired  : 4 day(s) | C confirm: 4 (100%)
+Net score Δ   : -16
+Day types     : BALANCE: 4, TREND: 1
+
+  2026-11-23  score: -4  A↓ C↓  [BALANCE]
+  2026-11-24  score: -4  A↓ C↓  [BALANCE]
+  2026-11-25  score: -4  A↓ C↓  [TREND]
+  2026-11-26  score: +0  no signals  [BALANCE]
+  2026-11-27  score: -4  A↓ C↓  [BALANCE]
+
+TRADE QUALITY
+----------------------------------------
+No trade data this week.
+
+GIVE-BACK / PEAK VS CLOSE
+----------------------------------------
+No coaching data this week.
+
+FLAGS (auto-detected)
+----------------------------------------
+No notable flags this week.
+
+INTERPRETATION (AI)
+----------------------------------------
+(Anthropic API error: 400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."},"request_id":"req_011ChY3qsSrtdiyydJM9cfT6"})
+
+WEEKLY ASSESSMENT
+----------------------------------------
+Process Grade : N/A
+
+(Anthropic API error: 400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."},"request_id":"req_011ChY3qsY4jyBLAm8JMmwXa"})
+
+============================================================

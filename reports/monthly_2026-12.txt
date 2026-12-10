@@ -1,0 +1,220 @@
+TRADING JOURNAL — MONTHLY REPORT
+Month         : 2026-12  (2026-12-01 – 2026-12-31)
+Generated     : 2026-12-07T00:00:00.867Z
+============================================================
+
+PERFORMANCE SUMMARY
+----------------------------------------
+Trading days  : 0
+Total P&L     : +$0.00
+Daily avg     : +$0.00
+Daily σ       : $0.00
+Win days      : 0 / 0 (N/A)
+
+SETUP STATISTICS
+----------------------------------------
+VACUUM_EXP_SHORT               fired: 48 | wins: 0 | losses: 18 | expired: 30 | wr: 0.0% | avg pnl: +$4.72
+VACUUM_EXP_LONG                fired: 43 | wins: 0 | losses: 20 | expired: 23 | wr: 0.0% | avg pnl: -$1.34
+GLOBEX_VWAP_FADE_LONG          fired: 32 | wins: 14 | losses: 18 | expired: 0 | wr: 43.8% | avg pnl: -$0.69 | avg conf: 1.8
+STOP_SWEEP_SHORT               fired: 31 | wins: 14 | losses: 10 | expired: 4 | wr: 58.3% | avg pnl: -$16.08
+GLOBEX_VWAP_FADE_SHORT         fired: 22 | wins: 5 | losses: 15 | expired: 2 | wr: 25.0% | avg pnl: -$10.27 | avg conf: 1.8
+PD_VAH_FADE_SHORT              fired: 19 | wins: 12 | losses: 6 | expired: 1 | wr: 66.7% | avg pnl: +$37.21 | avg conf: 1.6
+PW_HIGH_FADE_SHORT_OVERNIGHT   fired: 18 | wins: 4 | losses: 14 | expired: 0 | wr: 22.2% | avg pnl: -$32.00 | avg conf: 2.9
+POC_ROTATION_JOIN_LONG         fired: 17 | wins: 0 | losses: 15 | expired: 2 | wr: 0.0% | avg pnl: +$8.88
+AMT_TELL_SHORT                 fired: 17 | wins: 0 | losses: 13 | expired: 2 | wr: 0.0% | avg pnl: -$27.40
+ONL_FADE_LONG                  fired: 15 | wins: 10 | losses: 5 | expired: 0 | wr: 66.7% | avg pnl: +$30.00 | avg conf: 1.1
+FLOOR_R2_FADE_SHORT            fired: 13 | wins: 4 | losses: 9 | expired: 0 | wr: 30.8% | avg pnl: -$15.85 | avg conf: 2.2
+RTH_VWAP_FADE_LONG             fired: 13 | wins: 8 | losses: 4 | expired: 0 | wr: 66.7% | avg pnl: +$5.17 | avg conf: 1.8
+MPP_FADE_SHORT                 fired: 13 | wins: 6 | losses: 6 | expired: 0 | wr: 50.0% | avg pnl: +$11.00 | avg conf: 1.3
+MONTHLY_VWAP_FADE_SHORT_OVERNIGHT fired: 13 | wins: 6 | losses: 7 | expired: 0 | wr: 46.2% | avg pnl: +$4.38 | avg conf: 1.8
+VWAP_RECLAIM_SHORT             fired: 12 | wins: 4 | losses: 8 | expired: 0 | wr: 33.3% | avg pnl: -$16.00
+PD_POC_FADE_SHORT              fired: 12 | wins: 0 | losses: 4 | expired: 1 | wr: 0.0% | avg pnl: +$100.06 | avg conf: 1.4
+POC_ROTATION_JOIN_SHORT        fired: 12 | wins: 0 | losses: 8 | expired: 4 | wr: 0.0% | avg pnl: +$74.46
+MONTHLY_OPEN_FADE_SHORT_OVERNIGHT fired: 11 | wins: 5 | losses: 6 | expired: 0 | wr: 45.5% | avg pnl: +$30.73 | avg conf: 2.2
+FLOOR_R2_FADE_LONG             fired: 11 | wins: 6 | losses: 4 | expired: 0 | wr: 60.0% | avg pnl: +$25.20 | avg conf: 2.4
+ONH_FADE_LONG                  fired: 10 | wins: 6 | losses: 4 | expired: 0 | wr: 60.0% | avg pnl: +$14.80 | avg conf: 1.5
+CAM_S2_FADE_SHORT              fired: 10 | wins: 2 | losses: 8 | expired: 0 | wr: 20.0% | avg pnl: -$24.40 | avg conf: 1.7
+IB_MID_SCALP_FADE_SHORT        fired: 10 | wins: 4 | losses: 6 | expired: 0 | wr: 40.0% | avg pnl: -$6.40 | avg conf: 2.3
+OR30_LOW_FADE_LONG             fired: 10 | wins: 3 | losses: 7 | expired: 0 | wr: 30.0% | avg pnl: -$29.80 | avg conf: 1.7
+PW_HIGH_FADE_LONG_OVERNIGHT    fired: 10 | wins: 3 | losses: 6 | expired: 1 | wr: 33.3% | avg pnl: +$6.95 | avg conf: 3.0
+IB_HIGH_FADE_SHORT             fired: 10 | wins: 0 | losses: 9 | expired: 1 | wr: 0.0% | avg pnl: -$41.45 | avg conf: 2.9
+RTH_VWAP_FADE_SHORT            fired: 10 | wins: 2 | losses: 8 | expired: 0 | wr: 20.0% | avg pnl: -$32.60 | avg conf: 3.3
+FLOOR_R1_FADE_SHORT_OVERNIGHT  fired: 10 | wins: 4 | losses: 6 | expired: 0 | wr: 40.0% | avg pnl: +$2.95 | avg conf: 1.4
+BRACKET_BREAKOUT_SHORT         fired: 9 | wins: 1 | losses: 8 | expired: 0 | wr: 11.1% | avg pnl: -$59.33
+CAM_R2_FADE_LONG               fired: 9 | wins: 3 | losses: 6 | expired: 0 | wr: 33.3% | avg pnl: -$9.33 | avg conf: 1.7
+CAM_R4_FADE_SHORT              fired: 9 | wins: 2 | losses: 7 | expired: 0 | wr: 22.2% | avg pnl: -$34.89 | avg conf: 1.9
+ONH_FADE_SHORT                 fired: 9 | wins: 3 | losses: 4 | expired: 1 | wr: 42.9% | avg pnl: -$11.75 | avg conf: 1.8
+OR30_LOW_FADE_SHORT            fired: 9 | wins: 4 | losses: 5 | expired: 0 | wr: 44.4% | avg pnl: +$5.67 | avg conf: 1.0
+ONL_FADE_SHORT                 fired: 8 | wins: 2 | losses: 6 | expired: 0 | wr: 25.0% | avg pnl: -$14.63 | avg conf: 1.0
+CAM_R3_FADE_SHORT              fired: 8 | wins: 2 | losses: 6 | expired: 0 | wr: 25.0% | avg pnl: -$19.50 | avg conf: 2.9
+FLOOR_R1_FADE_LONG             fired: 8 | wins: 4 | losses: 3 | expired: 0 | wr: 57.1% | avg pnl: +$21.43 | avg conf: 3.4
+CAM_R4_FADE_LONG               fired: 8 | wins: 6 | losses: 1 | expired: 0 | wr: 85.7% | avg pnl: +$56.00 | avg conf: 2.1
+PD_HIGH_FADE_SHORT             fired: 7 | wins: 2 | losses: 5 | expired: 0 | wr: 28.6% | avg pnl: -$9.14 | avg conf: 2.6
+PD_POC_FADE_SHORT_TRAIL        fired: 7 | wins: 0 | losses: 4 | expired: 0 | wr: 0.0% | avg pnl: -$39.71 | avg conf: 3.3
+CAM_S3_FADE_SHORT              fired: 7 | wins: 4 | losses: 3 | expired: 0 | wr: 57.1% | avg pnl: +$23.14 | avg conf: 4.6
+CAM_S3_FADE_LONG               fired: 7 | wins: 2 | losses: 4 | expired: 1 | wr: 33.3% | avg pnl: -$11.07 | avg conf: 4.6
+GRIND_UP_LONG                  fired: 7 | wins: 0 | losses: 0 | expired: 7 | wr: unresolved | avg pnl: -$6.50
+MONTHLY_OPEN_FADE_LONG_OVERNIGHT fired: 6 | wins: 1 | losses: 5 | expired: 0 | wr: 16.7% | avg pnl: -$46.75 | avg conf: 2.0
+FLOOR_R2_FADE_SHORT_OVERNIGHT  fired: 6 | wins: 3 | losses: 3 | expired: 0 | wr: 50.0% | avg pnl: +$43.00 | avg conf: 1.0
+CAM_S2_FADE_LONG_TRAIL         fired: 6 | wins: 4 | losses: 2 | expired: 0 | wr: 66.7% | avg pnl: +$26.00 | avg conf: 2.0
+PD_HIGH_FADE_LONG_OVERNIGHT    fired: 6 | wins: 2 | losses: 4 | expired: 0 | wr: 33.3% | avg pnl: -$23.33 | avg conf: 2.0
+OR15_HIGH_FADE_LONG            fired: 6 | wins: 2 | losses: 4 | expired: 0 | wr: 33.3% | avg pnl: -$4.67 | avg conf: 4.2
+IB_HIGH_FADE_LONG              fired: 6 | wins: 2 | losses: 3 | expired: 0 | wr: 40.0% | avg pnl: -$4.00 | avg conf: 3.0
+CAM_S2_FADE_LONG_OVERNIGHT     fired: 6 | wins: 1 | losses: 4 | expired: 1 | wr: 20.0% | avg pnl: -$38.75 | avg conf: 1.7
+OR5_MID_FADE_LONG              fired: 6 | wins: 0 | losses: 5 | expired: 1 | wr: 0.0% | avg pnl: -$47.33 | avg conf: 3.3
+C_PAIRED_SHORT                 fired: 6 | wins: 3 | losses: 2 | expired: 1 | wr: 60.0% | avg pnl: +$19.17
+CAM_R1_FADE_LONG               fired: 6 | wins: 4 | losses: 2 | expired: 0 | wr: 66.7% | avg pnl: +$30.00 | avg conf: 2.2
+OR10_HIGH_FADE_LONG            fired: 6 | wins: 2 | losses: 4 | expired: 0 | wr: 33.3% | avg pnl: -$15.00 | avg conf: 3.8
+ZONE_EDGE_FADE                 fired: 6 | wins: 0 | losses: 6 | expired: 0 | wr: 0.0% | avg pnl: -$4.67
+TRT_LONG                       fired: 6 | wins: 4 | losses: 0 | expired: 2 | wr: 100.0% | avg pnl: -$11.75
+PD_POC_FADE_LONG               fired: 6 | wins: 2 | losses: 4 | expired: 0 | wr: 33.3% | avg pnl: -$8.67 | avg conf: 1.7
+IB_MID_SCALP_FADE_LONG         fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$32.80 | avg conf: 2.0
+OR30_HIGH_FADE_SHORT           fired: 5 | wins: 4 | losses: 1 | expired: 0 | wr: 80.0% | avg pnl: +$38.00 | avg conf: 3.4
+OR10_LOW_FADE_LONG             fired: 5 | wins: 3 | losses: 1 | expired: 0 | wr: 75.0% | avg pnl: +$53.50 | avg conf: 1.5
+OR10_HIGH_FADE_SHORT           fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$50.40 | avg conf: 3.8
+PW_VAH_FADE_SHORT              fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$46.00 | avg conf: 2.4
+OR30_MID_FADE_LONG             fired: 5 | wins: 1 | losses: 3 | expired: 1 | wr: 25.0% | avg pnl: -$33.70 | avg conf: 3.4
+OR30_HIGH_FADE_LONG            fired: 5 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$22.50 | avg conf: 2.6
+PD_VAL_FADE_LONG               fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40.0% | avg pnl: -$2.40 | avg conf: 2.2
+CAM_S4_FADE_LONG               fired: 5 | wins: 3 | losses: 2 | expired: 0 | wr: 60.0% | avg pnl: +$37.20 | avg conf: 1.8
+MPP_FADE_LONG                  fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$23.20 | avg conf: 1.0
+FLOOR_PIVOT_FADE_SHORT_OVERNIGHT fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$15.60 | avg conf: 1.0
+OR10_MID_FADE_SHORT            fired: 5 | wins: 0 | losses: 5 | expired: 0 | wr: 0.0% | avg pnl: -$58.00 | avg conf: 4.0
+FLOOR_PIVOT_FADE_SHORT         fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40.0% | avg pnl: -$0.40 | avg conf: 4.4
+PW_VAH_FADE_LONG               fired: 5 | wins: 3 | losses: 2 | expired: 0 | wr: 60.0% | avg pnl: +$38.40 | avg conf: 2.2
+PD_IB_HIGH_FADE_SHORT          fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$39.20 | avg conf: 4.0
+OR5_HIGH_FADE_SHORT            fired: 5 | wins: 1 | losses: 4 | expired: 0 | wr: 20.0% | avg pnl: -$30.00 | avg conf: 5.0
+OR5_LOW_FADE_LONG_GAP_DOWN     fired: 5 | wins: 2 | losses: 3 | expired: 0 | wr: 40.0% | avg pnl: -$18.40 | avg conf: 4.0
+WR1_FADE_LONG_OVERNIGHT        fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$24.50 | avg conf: 2.0
+WEEKLY_VWAP_FADE_SHORT_OVERNIGHT fired: 4 | wins: 0 | losses: 4 | expired: 0 | wr: 0.0% | avg pnl: -$44.00 | avg conf: 2.5
+PD_POC_FADE_LONG_TRAIL         fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$19.50 | avg conf: 4.0
+CAM_R3_FADE_LONG               fired: 4 | wins: 3 | losses: 1 | expired: 0 | wr: 75.0% | avg pnl: +$41.00 | avg conf: 3.3
+OR15_HIGH_FADE_SHORT           fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$30.50 | avg conf: 4.3
+FLOOR_S2_FADE_LONG             fired: 4 | wins: 0 | losses: 4 | expired: 0 | wr: 0.0% | avg pnl: -$58.00 | avg conf: 1.3
+WR1_FADE_LONG                  fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50.0% | avg pnl: +$11.00 | avg conf: 2.0
+WR1_FADE_SHORT                 fired: 4 | wins: 3 | losses: 1 | expired: 0 | wr: 75.0% | avg pnl: +$45.50 | avg conf: 2.3
+CAM_S1_FADE_SHORT              fired: 4 | wins: 4 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$38.00 | avg conf: 2.0
+PD_SESSION_MID_FADE_SHORT_OVERNIGHT fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: +$28.00 | avg conf: 2.3
+3M_VAL_FADE_SHORT              fired: 4 | wins: 2 | losses: 1 | expired: 1 | wr: 66.7% | avg pnl: -$5.38 | avg conf: 1.0
+OR15_LOW_FADE_LONG             fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50.0% | avg pnl: +$1.00 | avg conf: 2.8
+GAP_FILL_SHORT                 fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$26.50
+OR5_HIGH_FADE_LONG             fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50.0% | avg pnl: +$12.00 | avg conf: 4.3
+DAILY_OPEN_FADE_SHORT          fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$24.00 | avg conf: 7.0
+OR30_MID_FADE_SHORT            fired: 4 | wins: 3 | losses: 1 | expired: 0 | wr: 75.0% | avg pnl: +$58.50 | avg conf: 2.8
+OR5_MID_FADE_SHORT             fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50.0% | avg pnl: +$14.00 | avg conf: 2.0
+PD2_VAH_FADE_SHORT             fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50.0% | avg pnl: +$6.00 | avg conf: 2.8
+CAM_R2_FADE_SHORT              fired: 4 | wins: 2 | losses: 2 | expired: 0 | wr: 50.0% | avg pnl: +$8.00 | avg conf: 2.0
+FLOOR_S3_FADE_LONG             fired: 4 | wins: 3 | losses: 1 | expired: 0 | wr: 75.0% | avg pnl: +$54.50 | avg conf: 1.3
+PD_VAH_FADE_LONG               fired: 4 | wins: 1 | losses: 3 | expired: 0 | wr: 25.0% | avg pnl: -$22.50 | avg conf: 1.8
+FLOOR_R1_FADE_SHORT_TRAIL      fired: 4 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: +$13.95 | avg conf: 3.0
+OPEN_DRIVE_SHORT               fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$9.50
+OR15_MID_FADE_LONG             fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: +$8.67 | avg conf: 5.3
+RTH_FLUSH_LONG                 fired: 3 | wins: 2 | losses: 0 | expired: 1 | wr: 100.0% | avg pnl: +$18.33
+MS1_FADE_LONG_OVERNIGHT        fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$2.00 | avg conf: 2.0
+AMT_TELL_LONG                  fired: 3 | wins: 0 | losses: 0 | expired: 3 | wr: unresolved | avg pnl: +$231.17
+PM_POC_FADE_LONG               fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$12.00 | avg conf: 3.0
+MS1_FADE_SHORT_OVERNIGHT       fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$2.00 | avg conf: 2.0
+DAILY_OPEN_FADE_LONG_TRAIL     fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$26.00 | avg conf: 5.7
+FAILED_SWEEP_REVERSAL_LONG     fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$0.83
+PD_IB_MID_FADE_LONG            fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$26.00 | avg conf: 4.7
+OR15_MID_FADE_SHORT            fired: 3 | wins: 0 | losses: 3 | expired: 0 | wr: 0.0% | avg pnl: -$66.00 | avg conf: 5.7
+OR5_LOW_FADE_SHORT             fired: 3 | wins: 0 | losses: 3 | expired: 0 | wr: 0.0% | avg pnl: -$50.00 | avg conf: 6.0
+MONTHLY_VWAP_FADE_LONG         fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: +$23.33 | avg conf: 3.3
+3M_VAL_FADE_SHORT_OVERNIGHT    fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$2.00 | avg conf: 2.0
+PD_IB_HIGH_FADE_LONG           fired: 3 | wins: 1 | losses: 1 | expired: 1 | wr: 50.0% | avg pnl: -$5.67 | avg conf: 4.3
+PD_SESSION_MID_FADE_SHORT      fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$12.00 | avg conf: 5.3
+OR10_MID_FADE_LONG             fired: 3 | wins: 3 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$50.67 | avg conf: 3.7
+3M_VAL_FADE_LONG               fired: 3 | wins: 1 | losses: 1 | expired: 1 | wr: 50.0% | avg pnl: -$41.50 | avg conf: 1.0
+MPP_FADE_SHORT_OVERNIGHT       fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$2.00 | avg conf: 1.0
+FLOOR_S2_FADE_SHORT            fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$30.67 | avg conf: 1.3
+WR1_FADE_SHORT_OVERNIGHT       fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$88.00 | avg conf: 2.0
+PW_HIGH_FADE_LONG_TRAIL        fired: 3 | wins: 0 | losses: 3 | expired: 0 | wr: 0.0% | avg pnl: -$66.00 | avg conf: 1.3
+MONTHLY_OPEN_FADE_LONG         fired: 3 | wins: 1 | losses: 2 | expired: 0 | wr: 33.3% | avg pnl: -$12.00 | avg conf: 1.0
+FLOOR_S1_FADE_LONG_OVERNIGHT   fired: 3 | wins: 0 | losses: 3 | expired: 0 | wr: 0.0% | avg pnl: -$58.00 | avg conf: 1.7
+PM_POC_FADE_SHORT_OVERNIGHT    fired: 3 | wins: 2 | losses: 1 | expired: 0 | wr: 66.7% | avg pnl: +$57.33 | avg conf: 2.3
+CAM_S4_FADE_SHORT              fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$62.00 | avg conf: 3.0
+PW_HIGH_FADE_SHORT             fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$82.00 | avg conf: 1.5
+MONTHLY_VWAP_FADE_SHORT        fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$66.00 | avg conf: 4.5
+ODTE_ORB_SHORT                 fired: 2 | wins: 0 | losses: 0 | expired: 2 | wr: unresolved | avg pnl: -$222.25
+CAM_R1_FADE_SHORT              fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$52.00 | avg conf: 2.0
+PM_POC_FADE_SHORT              fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$100.50 | avg conf: 5.5
+MAJOR_PIVOT_DEFENDED_BREAK_LONG fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$230.25
+PD_OR_MID_FADE_SHORT           fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$50.00 | avg conf: 4.0
+5D_OR_MID_FADE_SHORT           fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$54.00 | avg conf: 2.0
+OVERNIGHT_ORDERFLOW_LONG       fired: 2 | wins: 0 | losses: 0 | expired: 2 | wr: unresolved | avg pnl: +$307.50
+PD2_VAH_FADE_LONG              fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50.0% | avg pnl: +$11.00 | avg conf: 3.0
+FAILED_SWEEP_REVERSAL_SHORT    fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$77.25
+OPENING_DRIVE_15MIN_LONG       fired: 2 | wins: 1 | losses: 0 | expired: 1 | wr: 100.0% | avg pnl: +$115.75
+OR5_LOW_FADE_LONG              fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50.0% | avg pnl: -$4.00 | avg conf: 1.5
+5D_OR_MID_FADE_LONG            fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$98.00 | avg conf: 1.0
+STALL_DEFENDED_LEVEL_SHORT     fired: 2 | wins: 0 | losses: 2 | expired: 0 | wr: 0.0% | avg pnl: -$98.42
+VACUUM_EXP_TURN_SHORT          fired: 2 | wins: 0 | losses: 1 | expired: 1 | wr: 0.0% | avg pnl: -$44.04
+2D_POC_FADE_SHORT              fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50.0% | avg pnl: +$11.00 | avg conf: 3.0
+GLOBEX_FLUSH_REVERSAL_SHORT    fired: 2 | wins: 0 | losses: 1 | expired: 1 | wr: 0.0% | avg pnl: -$90.75
+PD_SESSION_MID_FADE_LONG       fired: 2 | wins: 1 | losses: 1 | expired: 0 | wr: 50.0% | avg pnl: +$10.00 | avg conf: 5.5
+IB_LOW_FADE_LONG               fired: 2 | wins: 2 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$98.00 | avg conf: 2.5
+PD_CLOSE_FADE_LONG             fired: 2 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$54.00 | avg conf: 2.5
+ODTE_ORB_LONG                  fired: 2 | wins: 0 | losses: 0 | expired: 2 | wr: unresolved | avg pnl: +$173.00
+PW_HIGH_SWEEP_REVERSAL_LONG_OVERNIGHT fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$268.00 | avg conf: 3.0
+GLOBEX_VWAP_MAGNET_LONG        fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$56.00 | avg conf: 2.0
+STACK_VOL_BREAK_LIVE_LONG      fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$132.00 | avg conf: 1.0
+FLOOR_S1_FADE_SHORT            fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$56.00 | avg conf: 1.0
+PD_IB_LOW_FADE_SHORT           fired: 1 | wins: 0 | losses: 0 | expired: 0 | wr: unresolved | avg conf: 2.0
+OPEN_DRIVE_LONG                fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$275.50
+MONTHLY_OPEN_SWEEP_REVERSAL_LONG_OVERNIGHT fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$92.00 | avg conf: 2.0
+2D_POC_FADE_LONG               fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$80.00 | avg conf: 3.0
+OR15_LOW_FADE_SHORT            fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$78.00 | avg conf: 2.0
+STACK_VOL_BREAK_LIVE_SHORT     fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$139.00 | avg conf: 4.0
+FLOOR_S1_SWEEP_REVERSAL_LONG_OVERNIGHT fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$92.00 | avg conf: 1.0
+OR10_LOW_FADE_SHORT            fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$72.00 | avg conf: 4.0
+PD_LOW_FADE_SHORT              fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$98.00 | avg conf: 2.0
+C_PAIRED_LONG                  fired: 1 | wins: 0 | losses: 0 | expired: 1 | wr: unresolved
+PD_HIGH_FADE_LONG              fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$78.00 | avg conf: 5.0
+FLOOR_S3_FADE_SHORT_OVERNIGHT  fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$92.00 | avg conf: 2.0
+PD_CLOSE_FADE_SHORT            fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$46.00 | avg conf: 6.0
+OPENING_DRIVE_15MIN_SHORT      fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$168.00
+PD_OR_MID_FADE_LONG            fired: 1 | wins: 0 | losses: 0 | expired: 0 | wr: unresolved | avg conf: 4.0
+OVERNIGHT_ORDERFLOW_SHORT      fired: 1 | wins: 0 | losses: 0 | expired: 1 | wr: unresolved | avg pnl: +$28.00
+PW_VAL_FADE_LONG_OVERNIGHT     fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$98.00 | avg conf: 1.0
+MONTHLY_VWAP_SWEEP_REVERSAL_LONG_OVERNIGHT fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$178.00 | avg conf: 1.0
+MONTHLY_OPEN_SWEEP_REVERSAL_SHORT_OVERNIGHT fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$178.00 | avg conf: 2.0
+FLOOR_S1_FADE_LONG_TRAIL       fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$72.00
+WEEKLY_OPEN_FADE_LONG          fired: 1 | wins: 0 | losses: 0 | expired: 0 | wr: unresolved | avg conf: 1.0
+GLOBEX_FLUSH_SHORT             fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$268.50
+PM_POC_SWEEP_REVERSAL_LONG_OVERNIGHT fired: 1 | wins: 1 | losses: 0 | expired: 0 | wr: 100.0% | avg pnl: +$268.00 | avg conf: 3.0
+FLOOR_S3_FADE_SHORT            fired: 1 | wins: 0 | losses: 1 | expired: 0 | wr: 0.0% | avg pnl: -$58.00 | avg conf: 1.0
+
+ACD SIGNAL ACCURACY
+----------------------------------------
+Sessions      : 4
+A Up fired    : 2 | C confirmed: 2 (100.0%)
+A Down fired  : 2 | C confirmed: 2 (100.0%)
+Net score     : +0  (avg 0.00/session)
+Day types     : Trend 0 / Normal 0 / Neutral 0
+
+EDGE VALIDATION (confluence buckets)
+----------------------------------------
+Confluence bucket | Fired | W | L | Win% | Avg P&L
+------------------------------------------------------------
+0-2               | 416   | 164| 233| 41.3% | +$3.16
+3-5               | 235   | 82| 135| 37.8% | -$4.74
+6+                | 35    | 12| 23| 34.3% | -$9.60
+no_score          | 284   | 49| 138| 26.2% | -$0.62
+
+BACKTEST DRIFT
+----------------------------------------
+PD_IB_HIGH_FADE_SHORT          live: 20.0% (n=5) vs baseline 87.5% (n=32) | drift: -67.5pp ⚠ SIGNIFICANT DRIFT
+IB_HIGH_FADE_LONG              live: 33.3% (n=6) vs baseline 87.5% (n=32) | drift: -54.2pp ⚠ SIGNIFICANT DRIFT
+IB_MID_SCALP_FADE_SHORT        live: 40.0% (n=10) vs baseline 87.5% (n=32) | drift: -47.5pp ⚠ SIGNIFICANT DRIFT
+IB_HIGH_FADE_SHORT             live: 0.0% (n=10) vs baseline 87.5% (n=32) | drift: -87.5pp ⚠ SIGNIFICANT DRIFT
+IB_MID_SCALP_FADE_LONG         live: 20.0% (n=5) vs baseline 87.5% (n=32) | drift: -67.5pp ⚠ SIGNIFICANT DRIFT
+
+FLAGS (auto-detected)
+----------------------------------------
+Top setup: TRT_LONG at 100% win rate (n=4)
+
+INTERPRETATION (AI)
+----------------------------------------
+(Anthropic API error: 400 {"type":"error","error":{"type":"invalid_request_error","message":"Your credit balance is too low to access the Anthropic API. Please go to Plans & Billing to upgrade or purchase credits."},"request_id":"req_011ChmP5fqFsEoQh2zZgWvUc"})
+
+============================================================
