@@ -66,3 +66,11 @@ Neon said the definitions did not match how traders use the tools; accepted wher
   pivot (a high with 3 lower highs each side) within the session's last 60 bars; entry only when, within 3 bars of the new extreme, a
   bar closes back beyond that pivot (the reversal confirmation). At levels: the pivot may be anywhere in that 60-bar window.
 - Not adopted: purging the 12-bar label overlap at row 429's fold edges (it can only touch calibration, not the test; noted there).
+
+## Addendum 2 (2026-12-09 night, after the outcome-free dry counts, before any look): the builder's calls, accepted as built
+Dry (no outcomes): S 4h S1 0.36 / S2 0.09 a week and G strong-open gated 0.14 a week will fail the >= 0.5 rate rule by count; S 1h S2
+0.67; the rest 0.8-12 a week. Level parts are RTH only (episodes 09:35-15:40). Accepted unchanged: BB population SD; G = squeeze ON >= 3
+bars or release + 2 bars on the latest closed 15m bar, replay gross at $4 / $7, no sequencing; level F arms both enter 2 s after bar
+i+3; C at levels uses the highest qualifying pivot in the window, the rest arm enters after the flagged median confirmation delay; F / C
+exits on the 15m ATR14 with a 180-minute time exit; halves split at the window's date midpoint; no extra divergence floor (the prereg
+has none; loose definitions are judged as written). Setup replays matched their saved runs (break 1980/1980, strong open 446/446).
