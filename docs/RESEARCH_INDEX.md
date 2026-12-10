@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-469 documents · 1117 looks since 2026-10-25 · 2008 claims since 2026-10-25
+469 documents · 1118 looks since 2026-10-25 · 2008 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2445,7 +2445,7 @@ Nuances of the closing-auction minute: ES, the Russell, and the stock-market jol
 
 ## CONTEXT_MODEL_MULTIMARKET_PREREG_20261209
 Row 432: the context model, trained on every market we have (frozen 2026-12-09 night, before any look)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1179 context_model_20261209 (EXPLORE, 12 tests, 2026-12-10)
 - Claims: none recorded against this doc
 
 ## FLOW_AHEAD_OF_STOCKS_PREREG_20261209
