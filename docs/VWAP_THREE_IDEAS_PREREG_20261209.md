@@ -43,3 +43,30 @@ reusing row 429's time-ordered minute cache and trade walk (`next_move_seq.py`),
 trades a week. A pass earns ONE look on 2021-01..2025-05-16 (user's go). Pass or not, each idea enters the tracking tournament (row
 431) as its own entry (T7 pullback, T8 stretch, T9 anchored), forward only. NOT SHOWN parks under co-025, with what failed stated
 (e.g. 'pullbacks held but not after costs').
+
+## Addendum 1 (frozen 2026-12-09 22:18 ET, before the look): the builder's calls, accepted as built
+Script built by a Sonnet worker, audited by Claude (selftest 35/35 rerun by Claude; kernels read line by line; the dry stage is
+outcome-free). Where the plan left room, the code does this (each marked `AMBIG:` in `scripts/edge_plan/vwap_three_ideas.py`):
+1. Excursions and touches use the minute's high / low, not its close; a touch that goes through VWAP counts (low <= VWAP + 0.10 ATR).
+2. V1 judges minute t on the state of the closed minutes before t; ">= 90 minutes" = at least 90 closed minutes; the one-way share
+   counts every minute of the run (a close exactly on VWAP counts for neither side).
+3. VWAP and its SD use the minute's hlc3. Globex VWAP starts at the session's first minute, RTH at 09:30 (no 09:30 minute, no RTH VWAP).
+4. RTH-VWAP signals: entries 09:30-15:49. Globex-VWAP signals: through 09:29. V1 / V2 never fire 15:50-16:59; V3 is all hours
+   (entries to 16:58).
+5. V2: first eligible 15-minute bar closes 30 minutes after the VWAP start; the percentile needs at least 30 of the prior 60 sessions
+   (hr-072) and is strictly prior; a bar closing by 09:30 uses the Globex VWAP, later bars the RTH VWAP.
+6. V3 touch: the minute's range meets VWAP +- 0.10 ATR while armed; a touch resets both arms and does not itself re-arm; a minute
+   wholly beyond the band disarms the far side (a gap through); both armed -> the previous close says where price came from.
+7. V3-W: the week starts at its first session in the data (holiday-Monday weeks included) and is cut before a contract change.
+8. V3-X: prior session = the previous cache row, same contract, at most 4 days back (roll days skipped); the anchor is the first
+   minute of the RTH high / low; the high anchor is resistance (short only), the low anchor support (long only), the plan's literal
+   reading. Either role from either side is REPORTED ONLY (`V3_X_BOTH`), never counted.
+9. Baseline `V3_BASE` (same touch rule on the RTH session VWAP) is reported once. V2's reach-VWAP rate uses the regime's evolving
+   VWAP until the flat clock.
+10. Halves = 2011-2015 and 2016-2020. Signals dated 2011-01-01 or later; references may reach back to 2010-10.
+Outcome-free facts known before the look: dry counts V1_RTH 761, V1_GLOBEX 851, V2_RTH 1,816, V2_GLOBEX 3,181, V3_W 11,418,
+V3_X 15,168 signals (possible trades a week 1.5 to 12.3, no test below 0.5 a week on count alone). Minute volume checked by year
+(Claude): no inflated year; 2018-2020 volume is about 1.7x 2011-2017; overnight minutes with zero volume fall from 14% (2011) to
+2% (2018-2020), so the early Globex VWAPs rest on thinner volume. The 15m ATR14 runs across session breaks (row 429's convention),
+which widens the stop and target for the first bars after a gap. The run waits for the row 430 review fixes to
+`squeeze_flip_cvd.py`, whose walker and statistics this script imports.
