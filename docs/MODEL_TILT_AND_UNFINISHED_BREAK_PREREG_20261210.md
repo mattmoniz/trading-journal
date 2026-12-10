@@ -42,3 +42,12 @@ Holm over the 2 counted tests at family alpha 0.10. A test PASSES when its Holm 
 ## Next steps (co-022)
 
 As in the verdict; a failure autopsy names the arm sizes, the difference and its interval.
+
+## Addendum 1 (frozen 2026-12-10 07:33 ET, after the outcome-free dry run, before the look)
+
+Built by Gemini (J283) as `scripts/edge_plan/tilt_unfinished_break.py`; audited by Claude (selftest 10/10 rerun; replay check equal 1,980 / 446; fold-2020 model reproduces row 429: tau 0.4809, 43 fires). No outcome was read. Two changes by Claude, both before any look:
+
+- **Range-high bar cutoff:** the matched 500V bar must close by the break bar's CLOSE (was: its open). The entry comes after that close, so the label is still known before entry. With the old cutoff 22 breaks whose high was made inside the break minute were unmatched (2.26%, over the 2% refusal); now 15 of 1,108 (1.35%).
+- **Power proxy (Claude's error in the prereg):** break and run risks 0.25 D to make D, so a trade's spread is about the binary-geometry SD sqrt(p(1-p)) x (stop + target) at p = 0.2, i.e. 2 x the stop, not the stop. Factor 2 applied to every trade (strong open included, an assumption).
+- **Dry counts:** TILT_4H 2,304 trades 2017-2020 (break and run 1,870, strong open 434), agree share 47.7% (43.9%-49.6% by year), detectable difference $11.32 a trade: POWERED. BRK_UNF 1,093 longs, unfinished 183 (16.7%; 2020 only 9.4%), detectable $17.53: UNDERPOWERED (a null is not evidence against the idea).
+- **Builder's call accepted:** a 500V bar counts for a range if it overlaps the range's span (it may start inside and close just across the boundary).
