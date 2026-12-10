@@ -88,3 +88,17 @@ attention dropout 0 for CPU speed) + head (mean pool + last bar + time of day si
 AdamW 1e-3, wd 1e-2, batch 512, <= 15 epochs, patience 3 on learner A's early-stop split, grad clip 1.0, one fixed seed. Everything
 else (folds, strides, calibration, tau, fires, trade, null) is learner A's code (refactor reproduced A's 4h cell exactly). The counted
 family is 10 tests: PASS uses Holm over A's 5 + B's 5.
+
+## Addendum 5 (frozen 2026-12-10 02:45 ET, before the rerun): bug-fix rerun of both learners
+Why: looks 1172 (learner A) and 1173 (learner B) ran on a minute cache laid out in four contract blocks instead of date order
+(fixed in `order_sessions`, caches rebuilt and verified). The ATR, the 64-bar windows and the prior-20-session references were
+stale for about the first 20 sessions of each block. Their numbers are superseded; the files are kept as `*_prefix_20261209.*`.
+The rerun: same 10 counted tests, same folds, same Holm 0.10, no code change to either learner. Learner A first, then B (B's
+family Holm reads A's file). The time-bar label caches are deleted so every label is recomputed; the 500V labels never depended
+on the minute order and are reused. Each rerun logs a NEW look (the old `look.json` / `look_B.json` are moved aside).
+An independent code review (Sonnet, outcome-free, 2026-12-10) found no lookahead, fold, walker or ordering defect. Reading notes
+from it, no rule change: (1) the "calibration honest" gate (hit rate within 5 points of predicted confidence) is biased toward
+FAIL because the isotonic fit and tau share one calibration window; with the 4h window's 24-31 top-5% bars it fails 75-92% of
+the time even for a perfectly calibrated model with skill, so a gate failure on 4h or 1h is NOT read as dishonest confidence;
+the gap is reported with the calibration bar count. It cannot create a false PASS. (2) tau can sit on an isotonic plateau, so
+more than 5% of bars can fire; a cell whose calibration fire share exceeds 0.075 is flagged in the write-up.
