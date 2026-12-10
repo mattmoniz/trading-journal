@@ -51,3 +51,7 @@ Built by Gemini (J283) as `scripts/edge_plan/tilt_unfinished_break.py`; audited 
 - **Power proxy (Claude's error in the prereg):** break and run risks 0.25 D to make D, so a trade's spread is about the binary-geometry SD sqrt(p(1-p)) x (stop + target) at p = 0.2, i.e. 2 x the stop, not the stop. Factor 2 applied to every trade (strong open included, an assumption).
 - **Dry counts:** TILT_4H 2,304 trades 2017-2020 (break and run 1,870, strong open 434), agree share 47.7% (43.9%-49.6% by year), detectable difference $11.32 a trade: POWERED. BRK_UNF 1,093 longs, unfinished 183 (16.7%; 2020 only 9.4%), detectable $17.53: UNDERPOWERED (a null is not evidence against the idea).
 - **Builder's call accepted:** a 500V bar counts for a range if it overlaps the range's span (it may start inside and close just across the boundary).
+
+## Addendum 2 (07:34 ET, during the look, no result seen)
+
+The first `run` (look 1181) crashed inside the reported-only alternative-model check, after the look was logged and before any result was printed or written: the builder's code for row 432's 4h tree called `context_model` names that do not exist. That reported-only line is dropped (not rebuilt); learner A's 4h line stays. The run is repeated under the same pending look 1181; nothing counted changes.

@@ -582,24 +582,8 @@ def alt_4h_models(t1_dm, t1_m_in, t1_side, t1_gross, t1_days):
     va, ma = align_4h_to_trades(t1_dm, t1_m_in, folds_a)
     out['learner_A_4h'] = eval_diff(t1_dm[va], t1_m_in[va], t1_gross[va], ma[va] == t1_side[va], t1_days)
 
-    # Row 432 4h NQ tree
-    P4 = np.load(os.path.join(CM.OUT, 'pool_4h.npz'))
-    P4d = {k: P4[k] for k in P4.files}
-    R4c = np.load(os.path.join(CM.OUT, 'lab_4h.npz'))
-    R4cd = {k: R4c[k] for k in R4c.files}
-    pos_c = np.full(len(P4d['c']), -1, np.int64)
-    sel_c = np.flatnonzero(P4d['valid'])
-    pos_c[sel_c] = np.arange(len(sel_c))
-    st_c = CM.stride_for_pool(P4d)
-    rank_c = np.arange(len(P4d['c']))
-    folds_c = {}
-    cols_c = CM.lgb_cols(P4d)
-    for y in T1_YEARS:
-        res_y, _ = CM.run_fold_ctx(P4d, R4cd, pos_c, rank_c, st_c, fl[y], CM.lgb_learner(cols_c), ('NQ',))
-        fr = res_y['NQ']
-        folds_c[y] = dict(dm=fr['T']['dm'].astype(np.int32), m_end=fr['T']['m_end'].astype(np.int32), d=fr['d'].astype(np.int8))
-    vc, mc = align_4h_to_trades(t1_dm, t1_m_in, folds_c)
-    out['row432_4h_nq_tree'] = eval_diff(t1_dm[vc], t1_m_in[vc], t1_gross[vc], mc[vc] == t1_side[vc], t1_days)
+    # Row 432 4h NQ tree: DROPPED (addendum 2, Claude): the builder's code called context_model functions that do not exist (stride_for_pool, lgb_cols); reported-only, not rebuilt.
+    out['row432_4h_nq_tree'] = 'not run (addendum 2)'
     return out
 
 
