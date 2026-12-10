@@ -65,6 +65,7 @@ H1_LAST_SEC = 77400       # 15:30 ET
 RTH_CLOSE_SEC = 79200     # 16:00 ET
 RTH_1615_SEC = 80100      # 16:15 ET
 PERIOD_SEC = 1800
+OV_ACTIVE_PERIOD_IDXS = tuple(list(range(0, 6)) + list(range(18, 31)))  # 18:00-21:00 (6) + 03:00-09:30 (13) = 19 periods
 
 ADR_WIN = 20
 PRIMARY_TOL_ADR = 0.010
@@ -284,6 +285,86 @@ def classify_session_tpo(
     }
 
 
+def classify_overnight_tpo(
+    sess: dict,
+    adr20: float,
+    tick: float,
+    poor_tol_adr: float = PRIMARY_TOL_ADR,
+) -> Optional[dict]:
+    """Classify overnight (18:00-09:30 ET) TPO profile using active periods only.
+
+    Active periods: 18:00-21:00 (6 periods) and 03:00-09:30 ET (13 periods) = 19 periods.
+    Overnight extreme is max/min over ALL overnight minutes; if it printed outside active periods,
+    that side is marked OUTSIDE_ACTIVE (not a candidate). Session must pass resolvable(adr20, tick).
+    # AMBIG: Empty active periods (e.g. thin Globex hours) are skipped; requires >= 2 populated active periods.
+    """
+    if not resolvable(adr20, tick):
+        return None
+    sec = sess["sec"]
+    ov_m = (sec >= 0) & (sec < RTH_OPEN_SEC)
+    if not np.any(ov_m):
+        return None
+
+    ov_sec = sec[ov_m]
+    ov_h_arr = sess["h"][ov_m]
+    ov_l_arr = sess["l"][ov_m]
+    ov_high = float(np.max(ov_h_arr))
+    ov_low = float(np.min(ov_l_arr))
+
+    act_highs_list: List[float] = []
+    act_lows_list: List[float] = []
+    for p in OV_ACTIVE_PERIOD_IDXS:
+        s0 = p * PERIOD_SEC
+        s1 = s0 + PERIOD_SEC
+        pm = (ov_sec >= s0) & (ov_sec < s1)
+        if np.any(pm):
+            act_highs_list.append(float(np.max(ov_h_arr[pm])))
+            act_lows_list.append(float(np.min(ov_l_arr[pm])))
+
+    if len(act_highs_list) < 2:
+        return None
+
+    act_highs = np.array(act_highs_list, dtype=np.float64)
+    act_lows = np.array(act_lows_list, dtype=np.float64)
+    eff_tol = max(tick, poor_tol_adr * adr20)
+
+    if float(np.max(act_highs)) < ov_high - 1e-9:
+        cls_h = "OUTSIDE_ACTIVE"
+        h_second = float("nan")
+    else:
+        idx_h_poor = np.where(act_highs >= ov_high - eff_tol - 1e-9)[0]
+        if len(idx_h_poor) >= 2:
+            cls_h = "POOR"
+            h_second = float(np.sort(act_highs)[-2])
+        else:
+            others_h = np.delete(act_highs, int(np.argmax(act_highs)))
+            h_second = float(np.max(others_h))
+            cls_h = "CLEAN" if (ov_high - h_second) >= CLEAN_TAIL_ADR * adr20 - 1e-9 else "AMBIG"
+
+    if float(np.min(act_lows)) > ov_low + 1e-9:
+        cls_l = "OUTSIDE_ACTIVE"
+        l_second = float("nan")
+    else:
+        idx_l_poor = np.where(act_lows <= ov_low + eff_tol + 1e-9)[0]
+        if len(idx_l_poor) >= 2:
+            cls_l = "POOR"
+            l_second = float(np.sort(act_lows)[1])
+        else:
+            others_l = np.delete(act_lows, int(np.argmin(act_lows)))
+            l_second = float(np.min(others_l))
+            cls_l = "CLEAN" if (l_second - ov_low) >= CLEAN_TAIL_ADR * adr20 - 1e-9 else "AMBIG"
+
+    return {
+        "h_ov": ov_high,
+        "l_ov": ov_low,
+        "cls_h": cls_h,
+        "cls_l": cls_l,
+        "h_second": h_second,
+        "l_second": l_second,
+        "n_active_periods": len(act_highs_list),
+    }
+
+
 # ------------------------------------------------------------------ Session Eligibility & ADR20
 def prepare_session_metadata(
     sessions: Dict[str, dict],
@@ -362,11 +443,14 @@ def prepare_session_metadata(
         rth_open_px = float(sess["o"][rth_m][0])
         rth_close_px = float(sess["c"][rth_m][-1])
 
+        ov_tpo = classify_overnight_tpo(sess, adr20, tick, poor_tol_adr)
+
         meta[d] = {
             "date": d,
             "market": market,
             "adr20": adr20,
             "tpo": tpo,
+            "ov_tpo": ov_tpo,
             "rth_open": rth_open_px,
             "rth_close": rth_close_px,
             "contract": sess["contract"],
@@ -513,6 +597,11 @@ def extract_market_events(
                 "early_poor": 0,
                 "p3plus_poor": 0,
                 "p2_poor": 0,
+                "overnight": {
+                    "unresolvable": 0,
+                    "HIGH": {"POOR": 0, "CLEAN": 0, "AMBIG": 0, "OUTSIDE_ACTIVE": 0},
+                    "LOW": {"POOR": 0, "CLEAN": 0, "AMBIG": 0, "OUTSIDE_ACTIVE": 0},
+                },
             }
         if d not in meta:
             continue
@@ -523,6 +612,13 @@ def extract_market_events(
         yrec["sessions_used"] += 1
         yrec["HIGH"][tpo["cls_h"]] += 1
         yrec["LOW"][tpo["cls_l"]] += 1
+
+        ov_tpo = m.get("ov_tpo")
+        if ov_tpo is None:
+            yrec["overnight"]["unresolvable"] += 1
+        else:
+            yrec["overnight"]["HIGH"][ov_tpo["cls_h"]] += 1
+            yrec["overnight"]["LOW"][ov_tpo["cls_l"]] += 1
 
         raw_010 = PRIMARY_TOL_ADR * adr20
         raw_005 = ALT_TOL_ADR * adr20
@@ -794,6 +890,102 @@ def extract_market_events(
                 ev["outcome"] = out_lbl
             h2_events.append(ev)
 
+    # Overnight Arm (reported-only, addendum 2 pt 5): same H1 touch/outcome machinery from 09:30 of D through D+5
+    ov_events: List[dict] = []
+    ov_dropped = {"outside_active": 0, "after_1530": 0, "gap_16_18": 0, "gap_through": 0}
+
+    for d in win_dates:
+        if d not in meta:
+            continue
+        m_d = meta[d]
+        ov_tpo = m_d.get("ov_tpo")
+        if ov_tpo is None:
+            continue
+        di = date_to_idx[d]
+
+        for side, cls_k, ext_k in (("HIGH", "cls_h", "h_ov"), ("LOW", "cls_l", "l_ov")):
+            cls = ov_tpo[cls_k]
+            if cls == "OUTSIDE_ACTIVE":
+                ov_dropped["outside_active"] += 1
+                continue
+            if cls not in ("POOR", "CLEAN"):
+                continue
+            ext = ov_tpo[ext_k]
+            is_high = side == "HIGH"
+
+            # Walk age 0 (same session D, strictly from 09:30 ET onward) through D+5
+            # AMBIG: age == 0 uses stratum "age0" (always "rth"); age == 1 uses "age1"; age 2..5 uses "age2_5".
+            for age in range(0, H1_MAX_AGE + 1):
+                if di + age >= len(all_dates):
+                    break
+                dn = all_dates[di + age]
+                if dn > win_end:
+                    break
+                if dn not in meta:
+                    break
+                m_n = meta[dn]
+                if m_n["contract"] != m_d["contract"]:
+                    break
+                sn = sessions[dn]
+                hi = sn["h"]
+                lo = sn["l"]
+                sec = sn["sec"]
+
+                if age == 0:
+                    if is_high:
+                        hits = np.flatnonzero((sec >= RTH_OPEN_SEC) & (hi >= ext - 1e-9))
+                    else:
+                        hits = np.flatnonzero((sec >= RTH_OPEN_SEC) & (lo <= ext + 1e-9))
+                else:
+                    if is_high:
+                        hits = np.flatnonzero(hi >= ext - 1e-9)
+                    else:
+                        hits = np.flatnonzero(lo <= ext + 1e-9)
+
+                if len(hits) == 0:
+                    continue
+
+                t_idx = int(hits[0])
+                t_sec = int(sec[t_idx])
+                if t_sec >= RTH_CLOSE_SEC:
+                    ov_dropped["gap_16_18"] += 1
+                    break
+                if t_sec > H1_LAST_SEC:
+                    ov_dropped["after_1530"] += 1
+                    break
+
+                t_open = float(sn["o"][t_idx])
+                is_gap_through = (t_open > ext + 1e-9) if is_high else (t_open < ext - 1e-9)
+                if is_gap_through and not include_gap_through:
+                    ov_dropped["gap_through"] += 1
+                    break
+
+                age_stratum = "age0" if age == 0 else ("age1" if age == 1 else "age2_5")
+                time_stratum = "overnight" if t_sec < RTH_OPEN_SEC else "rth"
+                stratum_key = f"{side}|{age_stratum}|{time_stratum}"
+
+                ev = {
+                    "arm": "OVERNIGHT",
+                    "market": market,
+                    "cand_date": d,
+                    "event_date": dn,
+                    "side": side,
+                    "cls": cls,
+                    "is_poor": int(cls == "POOR"),
+                    "age": age,
+                    "stratum": stratum_key,
+                    "adr20_n": m_n["adr20"],
+                    "k_pts": H1_K_ADR * m_n["adr20"],
+                    "gap_through": int(is_gap_through),
+                }
+                if compute_outcomes:
+                    ref_px = t_open if is_gap_through else ext
+                    r_val, out_lbl = _score_h1_outcome(sn, t_idx, side, ref_px, ev["k_pts"])
+                    ev["r"] = r_val
+                    ev["outcome"] = out_lbl
+                ov_events.append(ev)
+                break
+
     return {
         "market": market,
         "yearly": yearly,
@@ -801,6 +993,8 @@ def extract_market_events(
         "h1_dropped": h1_dropped,
         "h2_events": h2_events,
         "h2_dropped": h2_dropped,
+        "ov_events": ov_events,
+        "ov_dropped": ov_dropped,
         "win_dates": win_dates,
     }
 
@@ -1062,6 +1256,7 @@ def run_dry(win_start: str = DISC_START, win_end: str = DISC_END, write_json: bo
     all_win_dates: List[str] = []
     h1_all: List[dict] = []
     h2_all: List[dict] = []
+    ov_all: List[dict] = []
 
     for mkt in MARKETS:
         sessions = load_market_sessions(mkt, max_session_date=CONF_END)
@@ -1074,6 +1269,7 @@ def run_dry(win_start: str = DISC_START, win_end: str = DISC_END, write_json: bo
         all_win_dates.extend(res_010["win_dates"])
         h1_all.extend(res_010["h1_events"])
         h2_all.extend(res_010["h2_events"])
+        ov_all.extend(res_010["ov_events"])
 
         yearly_out = {}
         for yr in sorted(res_010["yearly"].keys()):
@@ -1101,12 +1297,14 @@ def run_dry(win_start: str = DISC_START, win_end: str = DISC_END, write_json: bo
                     "p3plus": y10["p3plus_poor"],
                     "p2": y10["p2_poor"],
                 },
+                "overnight": y10["overnight"],
             }
 
         per_market[mkt] = {
             "yearly": yearly_out,
             "h1_dropped": res_010["h1_dropped"],
             "h2_dropped": res_010["h2_dropped"],
+            "ov_dropped": res_010["ov_dropped"],
         }
         del sessions  # free memory before loading next market
 
@@ -1128,6 +1326,10 @@ def run_dry(win_start: str = DISC_START, win_end: str = DISC_END, write_json: bo
         "per_market": per_market,
         "h1_strata_counts": _strata_counts(h1_all),
         "h2_strata_counts": _strata_counts(h2_all),
+        "ov_strata_counts": _strata_counts(ov_all),
+        "ov_total_touches": len(ov_all),
+        "ov_total_poor": sum(ev["is_poor"] for ev in ov_all),
+        "ov_total_clean": sum(1 - ev["is_poor"] for ev in ov_all),
         "power_gate": {
             "mde_gate_r": MDE_GATE_R,
             "alpha_one_h1": FAMILY_ALPHA, "alpha_one_h2": POWER_ALPHA,
@@ -1167,9 +1369,25 @@ def _print_dry_summary(summary: dict) -> None:
             )
         print(f"[{mkt}] H1 dropped: {md['h1_dropped']}")
         print(f"[{mkt}] H2 dropped: {md['h2_dropped']}")
+        print(f"[{mkt}] Overnight (reported-only) yearly:")
+        print("Year | Unres | H_OV(P/C/A/Out)   | L_OV(P/C/A/Out)")
+        for yr, y in md["yearly"].items():
+            ov = y["overnight"]
+            ho = ov["HIGH"]; lo = ov["LOW"]
+            print(
+                f"{yr} | {ov['unresolvable']:5d} | "
+                f"{ho['POOR']:3d}/{ho['CLEAN']:3d}/{ho['AMBIG']:3d}/{ho['OUTSIDE_ACTIVE']:3d} | "
+                f"{lo['POOR']:3d}/{lo['CLEAN']:3d}/{lo['AMBIG']:3d}/{lo['OUTSIDE_ACTIVE']:3d}"
+            )
+        print(f"[{mkt}] OV dropped: {md['ov_dropped']}")
 
     print("\nH1 strata counts (POOR / CLEAN):", json.dumps(summary["h1_strata_counts"]))
     print("H2 strata counts (POOR / CLEAN):", json.dumps(summary["h2_strata_counts"]))
+    print(
+        f"OV strata counts (n={summary['ov_total_touches']}, POOR={summary['ov_total_poor']}, "
+        f"CLEAN={summary['ov_total_clean']}):",
+        json.dumps(summary["ov_strata_counts"]),
+    )
     for k in ("H1", "H2"):
         g = summary["power_gate"][k]
         print(
@@ -1250,6 +1468,7 @@ def run_outcomes(window: str, trader_go: bool) -> dict:
 
     # 3. Extract outcomes one market at a time
     h1_prim, h2_prim = [], []
+    ov_prim = []
     h1_005, h2_005 = [], []
     h1_1615, h2_1615 = [], []
     h1_gap_incl, h1_placebo = [], []
@@ -1267,6 +1486,7 @@ def run_outcomes(window: str, trader_go: bool) -> dict:
         all_win_dates.extend(r_p["win_dates"])
         h1_prim.extend(r_p["h1_events"])
         h2_prim.extend(r_p["h2_events"])
+        ov_prim.extend(r_p["ov_events"])
         h1_005.extend(r_005["h1_events"])
         h2_005.extend(r_005["h2_events"])
         h1_1615.extend(r_1615["h1_events"])
@@ -1337,11 +1557,42 @@ def run_outcomes(window: str, trader_go: bool) -> dict:
         "H1_random_level_placebo": block_bootstrap_stratified(h1_placebo, d2b, B=2000, seed=BOOT_SEED + 15) if gate_h1 else None,
     }
 
+    # Reported-only overnight arm (addendum 2 pt 5): never enters Holm, gate, or verdict; look stays tests=1.
+    ov_main = block_bootstrap_stratified(ov_prim, d2b, B=BOOT_B, seed=BOOT_SEED + 20)
+    ov_by_market = {
+        mkt: block_bootstrap_stratified(
+            [e for e in ov_prim if e["market"] == mkt],
+            d2b,
+            B=2000,
+            seed=BOOT_SEED + 21 + idx,
+        )
+        for idx, mkt in enumerate(MARKETS)
+    }
+    overnight_arm = {
+        "reported_only": True,
+        "counts": {
+            "n_events": ov_main["n_events"],
+            "n_poor": ov_main.get("n_poor", 0),
+            "n_clean": ov_main.get("n_clean", 0),
+            "by_market": {
+                mkt: {
+                    "n_events": ov_by_market[mkt]["n_events"],
+                    "n_poor": ov_by_market[mkt].get("n_poor", 0),
+                    "n_clean": ov_by_market[mkt].get("n_clean", 0),
+                }
+                for mkt in MARKETS
+            },
+        },
+        "main": ov_main,
+        "by_market": ov_by_market,
+    }
+
     out = {
         "look_id": look_id,
         "window": win_label,
         "H1": res_h1,
         "H2": res_h2,
+        "overnight_arm": overnight_arm,
         "sensitivities": sens,
     }
     os.makedirs(OUT_DIR, exist_ok=True)
@@ -1562,6 +1813,119 @@ def run_selftest() -> None:
         finally:
             DISC_JSON = orig_disc
         _rec("second_run_refusal", refused_2nd)
+
+    # 11. Overnight arm selftests (each failable)
+    def _make_full_ov_session(
+        date_str: str,
+        ov_highs_31: Sequence[float],
+        ov_lows_31: Sequence[float],
+        rth_high: float = 10005.0,
+        rth_low: float = 9955.0,
+    ) -> dict:
+        assert len(ov_highs_31) == 31 and len(ov_lows_31) == 31
+        secs, o, h, l, c = [], [], [], [], []
+        for p in range(31):
+            s0 = p * PERIOD_SEC
+            mid = 0.5 * (ov_highs_31[p] + ov_lows_31[p])
+            for b in range(30):
+                secs.append(s0 + b * 60)
+                o.append(mid); c.append(mid)
+                h.append(ov_highs_31[p] if b == 0 else mid + 0.25)
+                l.append(ov_lows_31[p] if b == 0 else mid - 0.25)
+        for p in range(13):
+            s0 = RTH_OPEN_SEC + p * PERIOD_SEC
+            mid = 0.5 * (rth_high + rth_low)
+            for b in range(30):
+                secs.append(s0 + b * 60)
+                o.append(mid); c.append(mid)
+                h.append(rth_high if b == 0 else mid + 0.25)
+                l.append(rth_low if b == 0 else mid - 0.25)
+        return {
+            "date": date_str,
+            "sec": np.array(secs, dtype=np.int32),
+            "o": np.array(o, dtype=np.float64),
+            "h": np.array(h, dtype=np.float64),
+            "l": np.array(l, dtype=np.float64),
+            "c": np.array(c, dtype=np.float64),
+            "is_roll": False,
+            "contract": "NQZ20",
+        }
+
+    # 11a. Active-period masking: flat top in 22:00-02:59 (indices 8, 14) + 1 active (idx 0) -> CLEAN (not POOR);
+    # flat top in 18:30 + 19:00 (indices 1, 2) -> POOR. (adr20=50.0 -> tol=0.50, clean_tail=1.0, resolvable=True)
+    ov_h_mask = [10005.0] * 31
+    ov_l_mask = [9995.0] * 31
+    ov_h_mask[0] = 10010.0   # 18:00 active
+    ov_h_mask[8] = 10010.0   # 22:00 inactive
+    ov_h_mask[14] = 10010.0  # 01:00 inactive
+    s_ov_mask = _make_full_ov_session("2020-01-10", ov_h_mask, ov_l_mask)
+    c_mask = classify_overnight_tpo(s_ov_mask, adr20=50.0, tick=0.25)
+
+    ov_h_poor = [10005.0] * 31
+    ov_h_poor[1] = 10010.0   # 18:30 active
+    ov_h_poor[2] = 10010.0   # 19:00 active
+    s_ov_poor = _make_full_ov_session("2020-01-11", ov_h_poor, ov_l_mask)
+    c_poor = classify_overnight_tpo(s_ov_poor, adr20=50.0, tick=0.25)
+    _rec(
+        "ov_active_period_masking",
+        (c_mask is not None and c_mask["cls_h"] == "CLEAN")
+        and (c_poor is not None and c_poor["cls_h"] == "POOR"),
+        f"inactive_flat={c_mask['cls_h'] if c_mask else None}, active_flat={c_poor['cls_h'] if c_poor else None}",
+    )
+
+    # 11b. Extreme outside active hours -> OUTSIDE_ACTIVE and not a candidate
+    ov_h_out = [10005.0] * 31
+    ov_h_out[10] = 10020.0   # 23:00 inactive
+    ov_h_out[1] = 10010.0    # 18:30 active
+    ov_h_out[2] = 10010.0    # 19:00 active
+    s_ov_out = _make_full_ov_session("2020-01-22", ov_h_out, ov_l_mask)
+    c_out = classify_overnight_tpo(s_ov_out, adr20=50.0, tick=0.25)
+
+    ov_synth = {}
+    for k in range(21):
+        dt = f"2020-01-{k+1:02d}"
+        ov_synth[dt] = _make_full_ov_session(dt, [10005.0] * 31, [9995.0] * 31, rth_high=10025.0, rth_low=9975.0)
+    ov_synth["2020-01-22"] = s_ov_out
+    ov_synth["2020-01-23"] = _make_full_ov_session("2020-01-23", [10022.0] * 31, [9995.0] * 31, rth_high=10022.0, rth_low=9975.0)
+    ev_out = extract_market_events(ov_synth, "NQ", "2020-01-22", "2020-01-23", compute_outcomes=False)
+    out_hi_evs = [e for e in ev_out["ov_events"] if e["cand_date"] == "2020-01-22" and e["side"] == "HIGH"]
+    _rec(
+        "ov_extreme_outside_active_not_candidate",
+        c_out is not None and c_out["cls_h"] == "OUTSIDE_ACTIVE" and len(out_hi_evs) == 0,
+    )
+
+    # 11c. Overnight candidate's walk starts at 09:30 (no earlier touch on 09:00 active period; first touch on D+1 at 10:00)
+    ov_h_walk = [10005.0] * 31
+    ov_h_walk[1] = 10010.0   # 18:30 active
+    ov_h_walk[2] = 10010.0   # 19:00 active
+    ov_h_walk[30] = 10010.0  # 09:00 active (must NOT trigger a touch before 09:30)
+    ov_synth_w = dict(ov_synth)
+    ov_synth_w["2020-01-22"] = _make_full_ov_session("2020-01-22", ov_h_walk, ov_l_mask, rth_high=10008.0, rth_low=9975.0)
+    s23_ov = _make_full_ov_session("2020-01-23", [10005.0] * 31, [9995.0] * 31, rth_high=10009.0, rth_low=10007.0)
+    idx_1000_ov = int(np.flatnonzero(s23_ov["sec"] == OR_END_SEC)[0])
+    s23_ov["h"][idx_1000_ov] = 10010.25      # first touch on D+1 at 10:00
+    s23_ov["h"][idx_1000_ov + 1] = 10018.5   # extends +7.5 (k = 0.15 * 50 = 7.5)
+    ov_synth_w["2020-01-23"] = s23_ov
+    ev_w = extract_market_events(ov_synth_w, "NQ", "2020-01-22", "2020-01-23", compute_outcomes=True)
+    w_hi_evs = [e for e in ev_w["ov_events"] if e["cand_date"] == "2020-01-22" and e["side"] == "HIGH"]
+    _rec(
+        "ov_walk_starts_at_0930",
+        len(w_hi_evs) == 1
+        and w_hi_evs[0]["event_date"] == "2020-01-23"
+        and w_hi_evs[0]["age"] == 1
+        and w_hi_evs[0]["arm"] == "OVERNIGHT"
+        and w_hi_evs[0]["r"] == 1.0,
+    )
+
+    # 11d. RTH H1 events unchanged on existing synthetic sessions (ev_res from test 3)
+    _rec(
+        "rth_h1_unchanged_on_synth",
+        len(d22_h1) == 1
+        and d22_h1[0]["event_date"] == "2017-01-23"
+        and d22_h1[0]["stratum"] == "HIGH|age1|rth"
+        and d22_h1[0]["r"] == 1.0
+        and "arm" not in d22_h1[0],
+    )
 
     n_pass = sum(1 for _, ok, _ in results if ok)
     n_fail = len(results) - n_pass
