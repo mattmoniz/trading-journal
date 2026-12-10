@@ -2,6 +2,8 @@
 
 WHAT EACH MEASURE IS FOR (written before the code; the code below is checked against these blocks).
 Conventions. side = +1: the level is SUPPORT, price touched it from ABOVE (fell into it), the rejection is a bounce UP (a fade LONG). side = -1: RESISTANCE, touched from BELOW, rejection = bounce DOWN (fade SHORT).
+CORRECTION (review 2026-12-09): that is the INTENDED reading, not what the population guarantees. side is set by the stats script from the two-bar low (side +1) / high (side -1) landing in the touch band, not from where price
+came from: in the build rows only ~46% are clean approaches (nothing traded beyond the level in the six bars before the touch bar) and ~49% had traded more than 0.5 ATR through it. approach_flag() below marks the clean ones (not used by run yet).
 'Into' = the way price travelled to reach the level (down for side +1, up for side -1); 'away' / 'bounce' = back the way it came. The touch bar i = first touch bar of an approach episode that passes the stats script's gates
 (09:35-15:40, no blackout, >= 50 RTH bars, finite features); 'now' = the END of that 500V bar. Causal rule for all six: only 500V bars <= i, 1-minute bars CLOSED by now (start + 60 s <= end, cv-118), ticks <= now, and
 references from the 20 PRIOR sessions only (a measure that needs a reference is missing, never partial, when fewer than 20 prior sessions exist). Sign convention: every measure is stored with the sign applied so that
@@ -17,7 +19,7 @@ references from the 20 PRIOR sessions only (a measure that needs a reference is 
 
 (2) ACCEPTANCE  m_accept = - (share of episode tick VOLUME traded beyond the level)       [level_absorb_blind_stats.acceptance, share_volume_beyond]
  (a) Captures: whether the market has already accepted prices on the far side of the level (traded through it in size) rather than just poking it.
- (b) Measured: all ticks from the END of the bar before the episode's first touch bar to the END of bar i (the episode so far; at a first touch bar that is the touch bar and the bar before it), against the level's value at
+ (b) Measured: all ticks from the END of the bar before the episode's first touch bar to the END of bar i (CORRECTED 2026-12-09: every row here is a FIRST touch bar, so the window is the touch bar ONLY, one 500-contract bar; the bar before it is not read), against the level's value at
      the bar each tick falls in (capped at bar i). 'Beyond' = through the level on the far side from where price came (below for side +1, above for side -1). No tick after the end of bar i is read.
  (c) Sign: a HIGH share = level accepted = AGAINST rejection, so the stored measure is the NEGATIVE of the share (+ = nothing traded through = favours rejection). Same for both sides (beyond is side-aware).
 
@@ -233,6 +235,11 @@ def fit_one(F, col, cluster=True):
         return dict(out, p=np.nan, error='too few rows / constant measure / constant outcome')
     for c in (col, 'speed', 'cdist'):
         d['z_' + c] = (d[c] - d[c].mean()) / d[c].std(ddof=0)
+    # KNOWN ARTEFACT (review 2026-12-09; the acceptance pass of look 428 is WITHDRAWN because of it). The label is anchored on the LEVEL (level +/- 1 ATR) but the walk starts at the touch CLOSE, so for a driftless random
+    # walk P(rejection) = clip((1 + cdist) / 2, 0, 1): linear in cdist, hard-capped at cdist >= 1. One linear LOGIT term for cdist cannot fit that shape, and any measure tied to the close position (acceptance: Spearman 0.62
+    # with cdist) soaks up the misfit. A pure random walk run through this code reproduces the acceptance coefficient (about -0.03 to -0.06, z -3 to -6; reported -0.034, z -3.34). The selftest null asserts this failure.
+    # A corrected model: cdist as quantile-bin dummies with the cdist >= 1 rows dropped (fit_one_binned below, which the null passes), or a label measured from the entry close +/- 1 ATR. NOT switched here: the model is
+    # pre-registered; a change needs a prereg addendum and a new ledger look.
     f = f'rej ~ z_{col} + C(group) + C(side) + C(tb) + z_speed + z_cdist'
     try:
         mod = smf.logit(f, d)
@@ -240,6 +247,32 @@ def fit_one(F, col, cluster=True):
     except Exception as ex:   # separation / singular: reported, counted as p = 1 in Holm
         return dict(out, p=np.nan, error=repr(ex)[:200])
     k = f'z_{col}'; return dict(out, coef=float(r.params[k]), se=float(r.bse[k]), z=float(r.tvalues[k]), p=float(r.pvalues[k]), odds_ratio_per_sd=float(np.exp(r.params[k])), converged=bool(r.mle_retvals['converged']))
+
+
+def fit_one_binned(F, col, bins=20, cluster=True):
+    """CANDIDATE corrected model (review 2026-12-09), NOT called by run / analyze: as fit_one, but the touch-bar close distance enters as `bins` equal-count dummies and rows with cdist >= 1 (label fixed by geometry: the
+    close is already at the target) are dropped. Using it on real outcomes needs a prereg addendum and a new look. Returns the same dict shape plus n_dropped_cdist_ge_1."""
+    import statsmodels.formula.api as smf
+    d = F.dropna(subset=[col, 'speed', 'cdist']); n0 = len(d); d = d[d.cdist < 1].copy(); out = dict(measure=col, model='binned_cdist', n=int(len(d)), n_days=int(d.date.nunique()), n_rej=int(d.rej.sum()), n_dropped_cdist_ge_1=int(n0 - len(d)))
+    if len(d) < 100 or d[col].std(ddof=0) == 0 or d.rej.nunique() < 2:
+        return dict(out, p=np.nan, error='too few rows / constant measure / constant outcome')
+    for c in (col, 'speed'):
+        d['z_' + c] = (d[c] - d[c].mean()) / d[c].std(ddof=0)
+    d['cbin'] = pd.qcut(d.cdist, bins, labels=False, duplicates='drop')
+    try:
+        mod = smf.logit(f'rej ~ z_{col} + C(group) + C(side) + C(tb) + z_speed + C(cbin)', d)
+        r = mod.fit(disp=0, maxiter=200, cov_type='cluster', cov_kwds={'groups': pd.factorize(d.date)[0]}) if cluster else mod.fit(disp=0, maxiter=200)
+    except Exception as ex:
+        return dict(out, p=np.nan, error=repr(ex)[:200])
+    k = f'z_{col}'; return dict(out, coef=float(r.params[k]), se=float(r.bse[k]), z=float(r.tvalues[k]), p=float(r.pvalues[k]), odds_ratio_per_sd=float(np.exp(r.params[k])), converged=bool(r.mle_retvals['converged']))
+
+
+def approach_flag(D, i, lvl, side, n=6):
+    """Outcome-free: True when the touch at bar i is a CLEAN approach = nothing traded beyond the level (below a support, above a resistance) in the n bars before the touch bar (bars i-n..i-1; a trade exactly AT the
+    level is clean). None when fewer than n earlier bars exist. Reads only bars < i; lvl = the level's value at the touch bar. Not used by run yet (review 2026-12-09)."""
+    if i < n:
+        return None
+    return bool(side * ((D['l'][i - n:i].min() if side == 1 else D['h'][i - n:i].max()) - lvl) >= 0)
 
 
 def quintiles(F, col):
@@ -272,7 +305,7 @@ def analyze(F):
 
 def verdict(res):
     p = [k for k, v in res.items() if v['test']['passes']]
-    return (f'PASS on the build window (EXPLORE ONLY): {p}. Earns one pre-registered look on the sealed window 2021-01..2025-05-16 (only with the user go) or a forward paper log; never shown in the app before that.'
+    return (f'Holm pass on the build window: {p}. Explore only; see the 2026-12-09 review note before any further look (this model lets a measure tied to the touch-bar close pass on a random walk; no sealed look is earned by this pass).'
             if p else 'NOT SHOWN: no measure passes Holm 0.10; the measures stay chart context only.')
 
 
@@ -390,6 +423,25 @@ def selftest():
     chk(f'model: rows missing a measure are dropped for that test only (skew n {t1_["n"]} < {N})', t1_['n'] < N and an['accept']['test']['n'] == N)
     nc, cl = fit_one(G, 'm_vr', cluster=False), fit_one(G, 'm_vr', cluster=True); chk(f'model: day-clustered SE ({cl["se"]:.3f}) exceeds the naive SE ({nc["se"]:.3f}) when the measure is shared within a day', cl['se'] > 1.2 * nc['se'])
     chk('Holm 0.10 over six: p = 0.01 alone among five 0.9s adjusts to 0.06 (pass), 0.03 among the same does not (0.18)', abs(V.holm([0.01, .9, .9, .9, .9, .9])[0] - 0.06) < 1e-9 and V.holm([0.03, .9, .9, .9, .9, .9])[0] > ALPHA)
+    chk('verdict text: a Holm pass says explore only + points at the 2026-12-09 review note and promises no sealed look; no pass = NOT SHOWN', 'see the 2026-12-09 review note' in verdict(an) and 'Earns' not in verdict(an) and verdict({'x': {'test': {'passes': False}}}).startswith('NOT SHOWN'))
+    # ---- KNOWN ARTEFACT null (review 2026-12-09): the label is drawn from the random-walk geometry P = clip((1 + cdist) / 2, 0, .993) alone; the measure is acceptance-like (tied to cdist, 60% zeros) and carries NO information
+    from scipy.stats import binom
+    KN = 10; bound = int(binom.ppf(0.99, KN, 0.05)); lin = bnd = 0; cs = []   # cv-120: a 0.05 test may reject by chance; the bound is the binomial 99% point, not '0 of N'
+    for k in range(KN):
+        rk = np.random.default_rng([20261209, k]); nd, per = 1000, 20; N = nd * per; day = np.repeat(np.arange(nd), per); cd = -0.5 + rk.gamma(3.0, 0.27, N)
+        Z = pd.DataFrame({'date': [f'd{x:04d}' for x in day], 'group': rk.choice(['A', 'B', 'C'], N), 'side': rk.choice([1, -1], N), 'tb': rk.choice(['open', 'mid', 'late'], N), 'speed': rk.normal(size=N), 'cdist': cd})
+        Z['m_null'] = -np.clip(0.12 - 1.0 * cd + 0.25 * rk.normal(size=N), 0, 1); Z['rej'] = (rk.random(N) < np.clip((1 + cd) / 2, 0, 0.993)).astype(int)
+        a, b = fit_one(Z, 'm_null'), fit_one_binned(Z, 'm_null'); cs.append(a['coef']); lin += bool(a['p'] < 0.05 and a['coef'] < 0); bnd += bool(b['p'] < 0.05)
+    chk(f'KNOWN ARTEFACT documented: on a pure random-walk label the CURRENT linear-control model "finds" the no-information measure in {lin}/{KN} draws (mean coef {np.mean(cs):+.3f}, same sign as look 428; chance bound {bound})', lin > bound)
+    chk(f'the binned-control variant (fit_one_binned, not used by run) holds its size on the same null: {bnd}/{KN} rejections at 0.05 (chance bound {bound})', bnd <= bound)
+    # ---- approach_flag on the planted touch (bar 108, support 14990; mirror = resistance K_ - 14990)
+    Da, _, _ = LA.scen(); af = lambda side=1, lv=14990.0, i=108, **kv: approach_flag((lambda X: (sets(**kv)(X), X)[1])({k: v.copy() for k, v in Da.items()}), i, lv, side)  # noqa: E731
+    base_ok = float(Da['l'][102:108].min()) >= 14990.0; chk('approach_flag setup: the planted session has nothing below 14990 in bars 102..107', base_ok)
+    chk('approach_flag: clean approach = True; a low below the level inside the six bars (bar 105) = False; the same low at bar 101 (outside the window) = True; a low exactly AT the level = True',
+        af() is True and af(l=(105, 14985.0)) is False and af(l=(101, 14985.0)) is True and af(l=(105, 14990.0)) is True)
+    Dm = dict(Da, h=K_ - Da['l'], l=K_ - Da['h']); hm = Dm['h'].copy(); hm[105] = K_ - 14985.0
+    chk('approach_flag mirror: resistance (side -1) clean = True, a high above it at bar 105 = False', approach_flag(Dm, 108, K_ - 14990.0, -1) is True and approach_flag(dict(Dm, h=hm), 108, K_ - 14990.0, -1) is False)
+    chk('approach_flag is outcome-free: changing the touch bar and every later bar changes nothing; fewer than six earlier bars = None', af(l=(slice(108, None), 14000.0)) is True and af(l=(105, 14985.0), h=(slice(108, None), 16000.0)) is False and af(i=5) is None)
     print(f'{sum(res)}/{len(res)} checks passed'); sys.exit(0 if all(res) else 1)
 
 
