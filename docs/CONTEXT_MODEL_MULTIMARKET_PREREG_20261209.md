@@ -38,3 +38,18 @@ the reliability table, which input groups the model leaned on (LightGBM gain by 
 Whatever the result, the fold-2020 NQ models (1h, 4h; the learner with the better pooled test $) enter the tracking tournament as T6
 (user: track it); a PASS additionally earns one look on 2021-01..2025-05-16 with the user's go. Refitting pace (the half-life idea)
 is a separate prereg after a pass. NOT SHOWN parks under co-025.
+
+## Addendum 1 (frozen 2026-12-10 03:23 ET, before any look): the builder's calls and the code-review fixes, accepted as built
+
+No outcome has been read for this row: no look is logged and no result file exists. The script is `scripts/edge_plan/context_model.py` at commit c0e3952f (selftest 36/36, rerun by Claude; outcome-free `check` stage clean for all 8 markets).
+
+- **Builder's calls:** every choice marked `AMBIG` in the script at that commit is accepted as built.
+- **Costs (changes the prereg's flat $4 / $7):** round trip = $2 commission + slip ticks at the micro's own tick value. NQ (MNQ) $4 base / $7 stress, ES (MES) $7 / $14.50, RTY (M2K) $4 / $7. MES and M2K commission is provisional in `scripts/quant/contract_specs.json`.
+- **Never-trained inputs:** a column with zero finite rows in a fold's fit set is masked for that fold in both learners (listed per fold in the result). The neural net's market embedding starts at zero. Reason: the first build applied untrained weights to RTY columns that enter the data late.
+- **RTY is not powered:** RTY history is short (about 20,300 hourly bars against about 58,400 for NQ) and its 2018 / 2019 folds have little or no own-market training data. RTY cells are reported with a `powered` note; a RTY pass alone is read as a lead, not a result. The "3 of 3 years" rule is unchanged.
+- **VX gap:** the VX series has many invalid bars (19,918 valid of 41,520 hourly), including a gap in 2016; VX inputs are NaN there and handled by the masking rule.
+- **CL and GC for 2010 to 2016** are read from `scratch/stat_model/bars_1m` because no vault copy of those two markets exists. They are inputs only (never traded, never scored) and the use is training, which is what the vault years are for. Flagged to the user.
+- **Look rule:** a plain `run` is refused once a result exists; `--rerun-look` logs a new look and keeps the old files under the old look id. A lab cache without a matching integrity key is recomputed.
+- **Frozen fold-2020 NQ models** are saved with golden rows and verified after freezing (entry T6 of the tracking tournament). Learner B's golden rows against batched predictions are reported but not part of the pass check.
+- **Known and not fixed:** row 429's `delta_time_bars` (imported) sets a zero-volume bar's delta to 0 or NaN from the session's full-day side-volume coverage. That is a same-session flag about data availability by era (coverage is near 0 before about 2011 and near 1 after); it carries no price information.
+- **Not exercised before the run:** `run_stage` end to end on real data.
