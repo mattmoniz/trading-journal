@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-470 documents · 1118 looks since 2026-10-25 · 2009 claims since 2026-10-25
+470 documents · 1119 looks since 2026-10-25 · 2009 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2510,7 +2510,7 @@ Row 433: three VWAP ideas, each tested separately (frozen 2026-12-09 night, befo
 
 ## FOOTPRINT_UNFINISHED_AUCTION_PREREG_20261210
 Footprint: does an unfinished auction get revisited? (register row 435)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1180 footprint_unfinished_auction_20261210 (EXPLORE, 13 tests, 2026-12-10)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
