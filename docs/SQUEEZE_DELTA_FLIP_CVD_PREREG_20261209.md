@@ -51,3 +51,18 @@ versa'). Script (to build) `scripts/edge_plan/squeeze_flip_cvd.py`, reusing row 
 13 counted tests, Holm at 0.10. A part PASSES with a Holm-adjusted p < 0.10 AND a positive mean in both halves of its window AND
 >= 0.5 trades a week. Per part, the report says what failed (e.g. 'squeeze breaks went the right way but not after costs'). NOT
 SHOWN parts park under co-025 and still enter the tracking tournament as forward entries.
+
+## Addendum 1 (2026-12-09 night, before any look; Neon's review `scratch/neon_models/neon_review_raw.md`, audited by Claude)
+Neon said the definitions did not match how traders use the tools; accepted where its reason is mechanical:
+- Part S: the textbook TTM entry is the RELEASE, not a later band close. Squeeze ON = Bollinger(20, 2) inside Keltner(20, 1.5 ATR20) for
+  >= 3 bars (the extra bottom-20% width filter and the 6-bar minimum are dropped: over-stacked). Fire = the first bar the squeeze turns
+  OFF; direction = sign of (close - the 20-bar midline) on that bar (TTM momentum sign). S1 = release; S2 = release + the volume
+  confirmation as before. Still 6 counted tests.
+- Part G: the setup's signal must come while a 15m squeeze is ON or within 2 bars (30 min) after its release (not 10 bars).
+- Part F: F-20 = the 20-bar rolling delta crosses zero AND the signal bar's own delta has the new sign (so a big bar rolling off the
+  window cannot make a flip alone). F-bar stays the pure sign change (the user's description of the stars).
+- 500V-signal entries (Parts F, C) = 2 s after the signal bar's end on ticks (as row 427), not the next minute's open.
+- Part C: the lookback stays inside the current CVD session (no comparison across a reset). Divergence is against a COMPLETED swing
+  pivot (a high with 3 lower highs each side) within the session's last 60 bars; entry only when, within 3 bars of the new extreme, a
+  bar closes back beyond that pivot (the reversal confirmation). At levels: the pivot may be anywhere in that 60-bar window.
+- Not adopted: purging the 12-bar label overlap at row 429's fold edges (it can only touch calibration, not the test; noted there).
