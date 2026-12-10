@@ -1,0 +1,84 @@
+import React from 'react';
+import NextSteps from './NextSteps.jsx';
+import { MC, cardBox, subBox, smallText, CardHead, DetailsToggle, KvRow, ProgressBar, Pill, numStyle } from './MonitorPrimitives.jsx';
+
+// Tracking tournament v1 (register row 431, FROZEN prereg docs/TRACKING_TOURNAMENT_PREREG_20261209.md; cv-110: Models tab, Tournament sub-tab; cv-112; co-022).
+// Five frozen ideas tracked FORWARD from 2026-12-10 on paper: no orders, no Sim1, nothing reads it to decide. Separate from the shadow tournament above.
+// Data: learning_monitor.json key trackingTournament = public/tracking_tournament.json, written by `scripts/edge_plan/tracking_tournament.py log` (daily, after the close). Every
+// word and number comes from that file (hr-019); the phone page (server/public/quick-check.html, trackingTournamentBox) prints the same fields. Tolerates the key being absent.
+
+const STATUS_COLOR = { tracking: MC.green, 'waiting for ticks': MC.amber, 'no forward days yet': MC.muted };
+const usd = (v) => (v == null ? '—' : `${v < 0 ? '-' : '+'}$${Math.abs(v).toFixed(2)}`);
+const pct = (v) => (v == null ? '—' : `${(100 * v).toFixed(1)}%`);
+
+function EntryCard({ e }) {
+  const none = !e.trades;
+  const split = (s, label) => (s && s.n ? `${label} ${s.n} (${usd(s.meanNet)})` : `${label} 0`);
+  return (
+    <div style={{ ...subBox, marginTop: 8 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <Pill color={STATUS_COLOR[e.status] || MC.muted}>{e.status}</Pill>
+        <span style={{ fontSize: 14, fontWeight: 700, color: MC.text }}>{e.name}</span>
+        <span style={{ fontSize: 11.5, color: MC.muted }}>{e.id} {e.code}</span>
+      </div>
+      <div style={{ fontSize: 13, color: MC.light, lineHeight: 1.45, marginTop: 4 }}>{e.plain}</div>
+      {none ? (
+        <div style={{ ...smallText, marginTop: 6 }}>No forward trades yet ({e.sessions || 0} forward session{e.sessions === 1 ? '' : 's'} so far). {e.feed}</div>
+      ) : (
+        <div style={{ marginTop: 6 }}>
+          <KvRow k="Forward trades">{e.trades}{e.perWeek != null ? ` (${e.perWeek} a week)` : ''}</KvRow>
+          <KvRow k="Mean net a trade / total" borderTop>{usd(e.meanNet)} / {usd(e.totalNet)}</KvRow>
+          <KvRow k="Hit rate (net above $0)" borderTop>{pct(e.hitRate)}</KvRow>
+          <KvRow k="Cash hours / overnight" borderTop>{split(e.rth, 'cash')} &middot; {split(e.globex, 'overnight')}</KvRow>
+          {e.confidence && <KvRow k="Net's confidence vs what happened" borderTop>{pct(e.confidence.meanConf)} said, {pct(e.confidence.realisedHit)} right</KvRow>}
+        </div>
+      )}
+      <KvRow k="Days since 2026-12-10" borderTop>{e.daysSince}</KvRow>
+      <div style={{ fontSize: 12.5, color: MC.amber, marginTop: 4, fontWeight: 600 }}>{e.notJudged}</div>
+      {e.readTrades ? (
+        <div style={{ marginTop: 4 }}>
+          <ProgressBar value={e.trades} max={e.readTrades} />
+          <div style={{ ...smallText, marginTop: 2 }}>{e.trades || 0} of {e.readTrades} trades toward the read{e.readReady ? ' (read is due)' : ''}</div>
+        </div>
+      ) : null}
+      <DetailsToggle label="Latest trades, feed, and what happens next">
+        {(e.latest || []).map((t, i) => (
+          <div key={`${t.date}-${t.time}-${i}`} style={{ fontSize: 12.5, color: MC.light, ...numStyle }}>{t.date} {t.time} {t.side} {usd(t.net)}</div>
+        ))}
+        <div style={smallText}>Feed: {e.feed}</div>
+        <div style={smallText}>{e.nextStep}</div>
+      </DetailsToggle>
+    </div>
+  );
+}
+
+export default function TrackingTournamentSection({ board, next }) {
+  const head = <CardHead title="Tracking tournament" status="5 frozen entries" badge="Paper, not judged" badgeColor={MC.blue} />;
+  if (!board || !Array.isArray(board.entries)) {
+    return (
+      <div style={cardBox}>
+        {head}
+        <div style={{ ...smallText, color: MC.amber }}>No forward days yet: this fills after the first daily log (forward days start 2026-12-10).</div>
+      </div>
+    );
+  }
+  const par = board.parity;
+  return (
+    <div style={cardBox}>
+      {head}
+      <div style={smallText}>
+        Five ideas, each exactly as tested, tracked forward on paper from {board.forwardFrom}. No orders, no Sim1. Numbers show as they come; nothing is judged until each entry&apos;s read.
+        {board.lastSession ? ` Scored through ${board.lastSession} (${board.sessionsScored} sessions).` : ' No forward session scored yet.'}
+      </div>
+      {board.state === 'ERROR' && <div style={{ ...smallText, color: MC.red }}>The last log failed: {board.error}</div>}
+      {board.entries.map((e) => <EntryCard key={e.id} e={e} />)}
+      <DetailsToggle label="Wiring checks, gaps, and what is planned next">
+        {par && <div style={smallText}>Parity check (forward code vs research code, 2020-10 to 2020-12, signals only): {par.ok ? 'matches' : 'DOES NOT MATCH'} ({par.at}).</div>}
+        {(board.knownGaps || []).map((g) => <div key={g} style={{ ...smallText, color: MC.amber }}>{g}</div>)}
+        {(board.plannedNotInV1 || []).map((p) => <div key={p.name} style={smallText}>Planned, not in v1: {p.name}. {p.plain}</div>)}
+        <div style={smallText}>As of {board.asOf} New York. Plan: {board.prereg}.</div>
+      </DetailsToggle>
+      {next && <NextSteps n={next} />}
+    </div>
+  );
+}

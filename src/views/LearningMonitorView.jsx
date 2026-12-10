@@ -13,6 +13,7 @@ import ModelRShadowSection from '../components/dashboard/ModelRShadowSection.jsx
 import EdgeSearchSection from '../components/dashboard/EdgeSearchSection.jsx';
 import EdgeTestsSection from '../components/dashboard/EdgeTestsSection.jsx';
 import TournamentPanel from '../components/dashboard/TournamentPanel.jsx';
+import TrackingTournamentSection from '../components/dashboard/TrackingTournamentSection.jsx';
 import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
 import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
 import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
@@ -45,6 +46,7 @@ const CARD_ROUTE_MAP = {
   'mr-box': ['models', 'now'],
   'ua-tourn-box': ['models', 'tournament'],
   'fs-box': ['models', 'tournament'],
+  'tt-box': ['models', 'tournament'],
   'ss-box': ['models', 'fires'],
   'stm-box': ['models', 'history'],
   'vx-box': ['models', 'history'],
@@ -407,6 +409,7 @@ export default function LearningMonitorView() {
             />
             <TournamentPanel tournament={tournament} range={tournRange} />
           </div>
+          <div id="tt-box"><TrackingTournamentSection board={lm?.trackingTournament} next={ms?.nextSteps?.trackingTournament} /></div>
           <div id="fs-box"><FireSimBoardSection board={lm?.fireSimBoard} /></div>
         </div>
 

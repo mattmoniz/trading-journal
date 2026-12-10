@@ -67,5 +67,9 @@ export function buildNextSteps({ sb, un, fw, lm }) {
     `Flip override: first review after 5 live flips (OPEN_DECISION flip_override_vs_explore_replay_20261103). Books A/B/C are compared paired on the same fires at the tell floor; the forward stop books D/E/F get ONE look at the same floor (${fw?.tell?.floor ?? '?'} fires, ${fw?.tell?.floorDates ?? '?'} dates; ${fw?.tell?.trades ?? '?'} tell trades now).`,
     'Flip pays on live fills: keep it. A stop book (D, E or F) has a paired CI above 0 with both halves positive: propose a sim-account trial of that stop to the user (never automatic); adopt the watcher stop only if its paired difference has a CI above 0 (register row 3).',
     'Flip does not pay: ask the user to turn it off and keep the books as shadow. Stop books do not pay: retire them or keep the one with a stable sign for a second look; autopsy = by label, entry hour, day shape and stop distance.');
+  out.trackingTournament = step('docs/TRACKING_TOURNAMENT_PREREG_20261209.md (Next steps section; register row 431)',
+    'Paper only, forward from 2026-12-10, nothing judged between reads: each entry gets ONE read (T1 / T3 / T4 at 13 weeks or 60 trades, T2 / T5 at 26 weeks), forward look first, then holding up / not holding up.',
+    'Holding up: the user decides (paper longer, Sim1, size); nothing moves to orders by itself.',
+    'Not holding up: stays on the board as a reference until the user removes it. A broken feed or a parity gap is a wiring fault: fix the wiring, do not judge the entry.');
   return out;
 }

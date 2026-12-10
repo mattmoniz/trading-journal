@@ -290,11 +290,15 @@ def day_blackouts(fomc_sec):
 
 
 # ------------------------------------------------------------------ real-data context (500V bars, 1-minute bars, PD / weekly levels, FOMC)
-def build_ctx(win):
+def build_ctx(win, raw=None, bars=None, fomc_csvs=(FOMC_CSV,)):
     """Everything per trade date in `win`: bars (D), minutes (M, same contract as the RTH open), PD high / low (breadth_xray.session_levels, NaN on a roll), the prior completed
-    week's value area (NaN unless that week is >= 99% the same contract as today's RTH), the FOMC release second. Nothing after win[1] is read."""
-    guard_window(win); import breadth_xray as X
-    raw = X.nq_raw(extra=('volume',)); raw = raw[raw.trade_date <= pd.Timestamp(win[1])]; PD = X.session_levels(raw)
+    week's value area (NaN unless that week is >= 99% the same contract as today's RTH), the FOMC release second. Nothing after win[1] is read.
+    Row 431 (tracking tournament): `raw` (the stitched minute frame, X.nq_raw's columns incl. volume), `bars` (a 500V frame of tape_burst.day_bars) and `fomc_csvs` may be supplied for live days; the caller then owns the
+    date guard (the default path keeps guard_window). Everything below the three inputs is the same code."""
+    import breadth_xray as X
+    if raw is None:
+        guard_window(win); raw = X.nq_raw(extra=('volume',))
+    raw = raw[raw.trade_date <= pd.Timestamp(win[1])]; PD = X.session_levels(raw)
     ts_us = ((raw.index.tz_convert('UTC').tz_localize(None) - pd.Timestamp('1970-01-01')) // pd.Timedelta('1us')).to_numpy('int64'); td = raw.trade_date.dt.strftime('%Y-%m-%d')
     opn = pd.Series({d: ST.session_open_utc_us(d) for d in td.unique()}); msec = (ts_us - td.map(opn).to_numpy('int64')) / 1e6
     iso = raw.trade_date.dt.isocalendar(); wk = (iso.year * 100 + iso.week).to_numpy(); WK = {}
@@ -307,11 +311,11 @@ def build_ctx(win):
             continue
         c0 = r.contract.iloc[0]; keep = (g.contract == c0).to_numpy(); rthc[d] = c0
         MIN[d] = dict(msec=msec[idx][keep], mo=g.open.to_numpy()[keep], mh=g.high.to_numpy()[keep], ml=g.low.to_numpy()[keep], mc=g.close.to_numpy()[keep], mv=g.volume.to_numpy()[keep])
-    B = pd.read_parquet(BARS); B = B[(B.date >= win[0]) & (B.date <= win[1])]; BD = {}
+    B = pd.read_parquet(BARS) if bars is None else bars; B = B[(B.date >= win[0]) & (B.date <= win[1])]; BD = {}
     for d, g in B.groupby('date', sort=True):
         if d in MIN and len(g) >= 100:
             BD[d] = {k: g[k].to_numpy(float) for k in ('sec', 'dur', 'o', 'h', 'l', 'c', 'buy')}
-    fm = pd.read_csv(FOMC_CSV); fomc = {r.event_date: T(int(r.release_et[:2]), int(r.release_et[3:])) for r in fm.itertuples()}; pdl, vas = {}, {}
+    fm = pd.concat([pd.read_csv(f) for f in fomc_csvs], ignore_index=True); fomc = {r.event_date: T(int(r.release_et[:2]), int(r.release_et[3:])) for r in fm.itertuples()}; pdl, vas = {}, {}
     for d in BD:
         t = pd.Timestamp(d); pdl[d] = (PD.pdh.get(t, np.nan), PD.pdl.get(t, np.nan)); p = (t - pd.Timedelta(days=7)).isocalendar(); w = WK.get(p.year * 100 + p.week)
         vas[d] = (w[0], w[1]) if w and w[2] == rthc[d] and w[3] >= 0.99 else (np.nan, np.nan)

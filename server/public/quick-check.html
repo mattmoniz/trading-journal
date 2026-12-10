@@ -672,6 +672,7 @@
 
     <div id="models-sub-tournament" style="display:none">
       <div id="models-tournament" style="margin-bottom:10px;"></div>
+      <div id="models-tracking" style="margin-bottom:10px;"></div>
       <div id="models-firesim" style="margin-bottom:10px;"></div>
       <div id="models-modelr" style="margin-bottom:10px;"></div>
     </div>
@@ -6568,6 +6569,8 @@ function renderModelsUnified(d) {
   if (etwEl) etwEl.innerHTML = d ? edgeTestsBox(d) : '';
   const esEl = $('models-edgesearch');
   if (esEl) esEl.innerHTML = d ? edgeSearchBox(d) : '';
+  const trkEl = $('models-tracking');
+  if (trkEl) trkEl.innerHTML = d ? trackingTournamentBox(d) : '';
   const tournEl = $('models-tournament');
   if (tournEl) {
     tournEl.innerHTML = d ? tournamentBoardBox(d) : '';
@@ -7176,6 +7179,39 @@ function leadsWatchBox(d) {
       + '<div style="font-size:12px;color:#94a3b8;margin-top:2px">Next: ' + monEsc(l.next) + '</div></div>';
   }).join('');
   return monBox('lw-box', T, h, { subline: 'Counts only; results stay hidden until each pre-registered read.' });
+}
+
+// Tracking tournament v1 (register row 431, FROZEN prereg docs/TRACKING_TOURNAMENT_PREREG_20261209.md; cv-110 Models > Tournament; cv-112): five frozen ideas tracked FORWARD on paper from 2026-12-10, no orders.
+// Data: learning_monitor.json .trackingTournament = public/tracking_tournament.json, written by scripts/edge_plan/tracking_tournament.py log after each close. Every word and number comes from that file (hr-019);
+// the app (src/components/dashboard/TrackingTournamentSection.jsx) prints the same fields. Absent key = a plain 'no forward days yet' note (the page is live before the first log).
+function trackingTournamentBox(d) {
+  const B = d && d.learning && d.learning.trackingTournament, T = 'Tracking tournament';
+  const opts = { badge: 'Paper, not judged', badgeColor: '#3b82f6', status: '5 frozen entries' };
+  if (!B || !Array.isArray(B.entries)) return monBox('tt-box', T, '<div style="font-size:13px;color:#f59e0b;line-height:1.45">No forward days yet: this fills after the first daily log (forward days start 2026-12-10).</div>', opts);
+  const usd = v => v == null ? '&mdash;' : (v < 0 ? '-' : '+') + '$' + Math.abs(v).toFixed(2), pct = v => v == null ? '&mdash;' : (100 * v).toFixed(1) + '%';
+  const COL = { tracking: '#22c55e', 'waiting for ticks': '#f59e0b', 'no forward days yet': '#94a3b8' };
+  const line = (k, v) => '<div style="display:flex;justify-content:space-between;gap:10px;font-size:13px;padding:3px 0"><span style="color:#94a3b8">' + k + '</span><b style="color:#e2e8f0;text-align:right">' + v + '</b></div>';
+  const split = (s, lab) => s && s.n ? lab + ' ' + s.n + ' (' + usd(s.meanNet) + ')' : lab + ' 0';
+  const card = e => {
+    let h = '<div style="padding:9px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + monPill(monEsc(e.status), COL[e.status] || '#94a3b8')
+      + '<span style="font-size:14px;font-weight:700;color:#e2e8f0">' + monEsc(e.name) + '</span><span style="font-size:11.5px;color:#94a3b8">' + monEsc(e.id) + ' ' + monEsc(e.code) + '</span></div>'
+      + '<div style="font-size:13px;color:#cbd5e1;line-height:1.45;margin-top:4px">' + monEsc(e.plain) + '</div>';
+    if (!e.trades) h += '<div style="font-size:12.5px;color:#94a3b8;margin-top:5px;line-height:1.4">No forward trades yet (' + (e.sessions || 0) + ' forward session' + (e.sessions === 1 ? '' : 's') + ' so far). ' + monEsc(e.feed) + '</div>';
+    else {
+      h += '<div style="margin-top:5px">' + line('Forward trades', monEsc(e.trades) + (e.perWeek != null ? ' (' + monEsc(e.perWeek) + ' a week)' : '')) + line('Mean net a trade / total', usd(e.meanNet) + ' / ' + usd(e.totalNet))
+        + line('Hit rate (net above $0)', pct(e.hitRate)) + line('Cash hours / overnight', split(e.rth, 'cash') + ' &middot; ' + split(e.globex, 'overnight'))
+        + (e.confidence ? line('Net\'s confidence vs what happened', pct(e.confidence.meanConf) + ' said, ' + pct(e.confidence.realisedHit) + ' right') : '') + '</div>';
+    }
+    h += line('Days since 2026-12-10', monEsc(e.daysSince)) + '<div style="font-size:12.5px;color:#f59e0b;font-weight:600;margin-top:3px">' + monEsc(e.notJudged) + '</div>';
+    if (e.readTrades) h += '<div style="margin-top:4px">' + monProg(e.trades || 0, e.readTrades) + '<div style="font-size:12px;color:#94a3b8;margin-top:2px">' + (e.trades || 0) + ' of ' + e.readTrades + ' trades toward the read' + (e.readReady ? ' (read is due)' : '') + '</div></div>';
+    const lt = (e.latest || []).map(t => '<div>' + monEsc(t.date) + ' ' + monEsc(t.time) + ' ' + monEsc(t.side) + ' ' + usd(t.net) + '</div>').join('');
+    return h + monCardDet('tt-' + e.id, 'Latest trades, feed, and what happens next', lt + '<div style="margin-top:4px">Feed: ' + monEsc(e.feed) + '</div><div style="margin-top:4px">' + monEsc(e.nextStep) + '</div>') + '</div>';
+  };
+  const par = B.parity ? '<div>Parity check (forward code vs research code, 2020-10 to 2020-12, signals only): ' + (B.parity.ok ? 'matches' : '<b style="color:#ef4444">DOES NOT MATCH</b>') + ' (' + monEsc(B.parity.at) + ').</div>' : '';
+  const gaps = (B.knownGaps || []).map(g => '<div style="margin-top:4px;color:#f59e0b">' + monEsc(g) + '</div>').join(''), plan = (B.plannedNotInV1 || []).map(p => '<div style="margin-top:4px">Planned, not in v1: ' + monEsc(p.name) + '. ' + monEsc(p.plain) + '</div>').join('');
+  const sub = 'Five ideas, each exactly as tested, tracked forward on paper from ' + monEsc(B.forwardFrom) + '. No orders, no Sim1. Numbers show as they come; nothing is judged until each entry\'s read.' + (B.lastSession ? ' Scored through ' + monEsc(B.lastSession) + ' (' + monEsc(B.sessionsScored) + ' sessions).' : ' No forward session scored yet.');
+  return monBox('tt-box', T, (B.state === 'ERROR' ? '<div style="font-size:12.5px;color:#ef4444">The last log failed: ' + monEsc(B.error) + '</div>' : '') + B.entries.map(card).join('')
+    + monCardDet('tt-more', 'Wiring checks, gaps, and what is planned next', par + gaps + plan + '<div style="margin-top:4px">As of ' + monEsc(B.asOf) + ' New York. Plan: ' + monEsc(B.prereg) + '.</div>') + nxt(d, 'trackingTournament'), Object.assign({ subline: sub }, opts));
 }
 
 function researchBoardBox(d) {

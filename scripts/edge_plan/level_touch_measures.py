@@ -102,14 +102,24 @@ def log_look(label, tests):
 
 
 # ------------------------------------------------------------------ the population and the six measures (every row uses bars <= its own touch bar; arrays may be the whole session)
+def qualifying_episodes(D, E, sig, bl):
+    """(all episodes, the ones whose FIRST touch bar passes the stats script's gates and has 6 bars behind it): the population of one session. Shared by episode_rows and episode_keys."""
+    ok, m = ST.gates(D, sig, bl); eps = ST.episodes(D, E, sig, m)
+    return eps, [e for e in eps if ok[e['start']] and e['start'] >= 6]
+
+
+def episode_keys(d, D, E, sig, bl):
+    """Row 431: the outcome-free identity of each qualifying episode of session d (date, bar, level, side, end_sec) = the columns of episodes.parquet that squeeze_flip_cvd.episodes_on_bars reads.
+    No measure and no tick reference is computed; built from the same population filter as episode_rows."""
+    return [dict(date=d, bar=int(e['start']), level=e['level'], side=int(e['side']), end_sec=float(D['sec'][e['start']])) for e in qualifying_episodes(D, E, sig, bl)[1]]
+
+
 def episode_rows(d, D, M, E, sig, bl, ref, n_ref):
     """One row per approach episode whose FIRST touch bar passes the stats script's gates (exactly day_hist's population), with the six measures and the controls; NO outcome. `ref` has ticks / sizes / d20_z
     (TouchRef, or a stub in the selftest); n_ref = prior sessions available (the z and large-print references need all 20, else missing)."""
-    ok, m = ST.gates(D, sig, bl); eps = ST.episodes(D, E, sig, m); dt = LA.roll_delta(D['buy'], LA.N0); c, rows = D['c'], []
-    for e in eps:
+    eps, sel = qualifying_episodes(D, E, sig, bl); dt = LA.roll_delta(D['buy'], LA.N0); c, rows = D['c'], []
+    for e in sel:
         i, s, lv = e['start'], e['side'], e['level']
-        if not ok[i] or i < 6:
-            continue
         end, sg, L = float(D['sec'][i]), float(sig[i]), float(E[lv][i]); t0, tk = ref.ticks(D, i, end); have = tk is not None and len(tk[0]) > 0
         acc = ST.acceptance(tk, t0, D, E[lv], s, sg, i, end) if have else None
         lp = ST.large_print(tk, ref.sizes(end), s) if (have and n_ref >= NREF) else None

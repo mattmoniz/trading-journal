@@ -333,9 +333,10 @@ def pivot_divergence(h, l, c, cvd, pos, W, K, CB, any_pivot):
     return dr, pv, cf
 
 
-def load_500v():
-    """500V bars 2016-10-03..2020-12-31 with the derived series (row 429's loader, sorted by (date, bar end)). dv_any / dv_last = pivot_divergence for the level form / the price-only form."""
-    B = NM.bars_500v(); guard_ord(B['dm']); B['sec_end'] = np.asarray(B['sec_end'], float); B['fb'] = flip_bar_dir(B['dm'], B['buy']); B['f20'] = flip20_dir(B['dm'], B['buy'])
+def load_500v(frame=None):
+    """500V bars 2016-10-03..2020-12-31 with the derived series (row 429's loader, sorted by (date, bar end)). dv_any / dv_last = pivot_divergence for the level form / the price-only form.
+    `frame` (row 431): a ready 500V frame of live tick days (tape_burst.day_bars) in place of bars500.parquet; every derived series is computed by the same code."""
+    B = NM.bars_500v(frame); guard_ord(B['dm']); B['sec_end'] = np.asarray(B['sec_end'], float); B['fb'] = flip_bar_dir(B['dm'], B['buy']); B['f20'] = flip20_dir(B['dm'], B['buy'])
     B['cvd'], B['pos'] = cvd_series(B['dm'], B['m_start'], B['buy']); a = (np.asarray(B[k], float) for k in ('h', 'l', 'c', 'cvd')); h, l, c, cv = a
     B['dv_any'] = pivot_divergence(h, l, c, cv, B['pos'], DIV_W, PIV_K, CONF_BARS, True); B['dv_last'] = pivot_divergence(h, l, c, cv, B['pos'], DIV_W, PIV_K, CONF_BARS, False); return B
 
@@ -349,9 +350,12 @@ def confirm_dirs(dv, n):
     return out
 
 
-def episodes_on_bars(B5):
-    """Row 428's touch episodes (outcome-free columns only) mapped to indices of the 500V arrays; a row whose bar time does not match is dropped (counted by the caller)."""
-    E = pq.read_table(EPIS, columns=['date', 'bar', 'level', 'side', 'end_sec']).to_pandas(); E = E[(E.date >= P_FIRST) & (E.date <= LAST_OK)].reset_index(drop=True)
+def episodes_on_bars(B5, E=None):
+    """Row 428's touch episodes (outcome-free columns only) mapped to indices of the 500V arrays; a row whose bar time does not match is dropped (counted by the caller).
+    `E` (row 431): the same five columns built for live days by level_touch_measures.episode_keys, in place of the saved parquet."""
+    if E is None:
+        E = pq.read_table(EPIS, columns=['date', 'bar', 'level', 'side', 'end_sec']).to_pandas()
+    E = E[(E.date >= P_FIRST) & (E.date <= LAST_OK)].reset_index(drop=True)
     dm = (pd.to_datetime(E.date).to_numpy().astype('datetime64[D]') - np.datetime64('1970-01-01')).astype(np.int64); st = np.searchsorted(B5['dm'], dm, 'left'); cnt = np.searchsorted(B5['dm'], dm, 'right') - st
     g = st + E.bar.to_numpy(); gg = np.minimum(g, len(B5['dm']) - 1); ok = (E.bar.to_numpy() < cnt) & (np.abs(B5['sec_end'][gg] - E.end_sec.to_numpy()) < 1e-3) & (B5['dm'][gg] == dm)
     return dict(g=g[ok], dm=dm[ok].astype(np.int32), side=E.side.to_numpy()[ok].astype(np.int8), level=E.level.to_numpy()[ok]), int((~ok).sum())
