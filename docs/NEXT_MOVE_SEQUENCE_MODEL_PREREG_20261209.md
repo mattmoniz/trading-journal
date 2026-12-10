@@ -67,3 +67,16 @@ confident enough', 'confident but not after costs'); it parks under co-025.
   the 4 years must have a positive mean net).
 - 2021-01..2025-05-16 stays untouched as the one confirm (user's go); 2025-05-17..2026-06-14 stays sealed; after a confirm, the model
   is refit through the newest data before any forward paper log.
+
+## Addendum 3 (2026-12-09 evening, after the outcome-free build, before any label is read): the builder's calls, accepted
+- Minute bars: front contract per date from roll_NQ.parquet (roll_full.py), vault files to 2016-09, bars_1m after 2016-10-02; empty
+  minutes carried flat with zero volume; 68 thin-contract sessions + 2016-09-12..30 (NQZ16 only in bars_1m) dropped. 4h = 5 bars a
+  session (the partial 14:00-17:00 bar dropped). Delta NaN in 2010 (2% populated).
+- A sample needs ATR14 >= 1.0 point (4 ticks, the data's resolution floor, hr-044); this drops much of 1m in 2010-2017 (kept, reported).
+- 1m paths are walked on minute bars (no ticks before 2016-09); only 500V on ticks. Entry = next minute's open (time bars), stop / target
+  1 ATR from the entry; both barriers in one step = 'no move' label with a tie flag, and the trade is stopped. Flat 15:50 for 09:30-15:50
+  entries, else 16:59; label horizon cut the same way.
+- Fixed LightGBM (lr 0.05, 15 leaves, feature 0.5, bagging 0.8, L2 10, <= 400 rounds, early stop 30 on the last 15% of train days,
+  min leaf max(20, n/1000)); 1m train strided x4, 500V x2 (calib / test never strided).
+- Null = model outputs shuffled across test days matched by clock position (paths, tau, costs real). Holm over the 5 learner-A cells now.
+- 500V has no 2017 fold (bars500 starts 2016-10): its year rule is 3 of 3 (2018-2020). Building 500V from vault ticks is a separate job.
