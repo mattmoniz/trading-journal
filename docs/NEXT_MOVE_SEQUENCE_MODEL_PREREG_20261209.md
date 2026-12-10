@@ -58,3 +58,12 @@ confident enough', 'confident but not after costs'); it parks under co-025.
   bars500 and stated; otherwise the 500V cell trains from 2016-10 and that is reported as a difference between cells.
 - The 2010-2016 vault is used here for TRAINING, so it is no longer a holdout for this family; the confirm stays 2021-01..2025-05-16
   (user's go). Other families' vault status is unchanged.
+
+## Addendum 2 (2026-12-09 evening, before any look; user: why stop at 2020, 'a volatile year')
+- One unusual test year is replaced by a walk-forward over FOUR test years: for each Y in 2017, 2018, 2019, 2020: train 2010-10..(Y-1)-06,
+  calibrate (isotonic + tau) on (Y-1)-H2, test on year Y. Each fold uses only data before its test year.
+- The counted test per cell (still 10 cells, Holm 0.10) is on the POOLED test fires of 2017-2020 (day-block bootstrap over all test
+  days); every year is also reported on its own (a pass carried by 2020 alone is reported as such and is not a PASS: at least 3 of
+  the 4 years must have a positive mean net).
+- 2021-01..2025-05-16 stays untouched as the one confirm (user's go); 2025-05-17..2026-06-14 stays sealed; after a confirm, the model
+  is refit through the newest data before any forward paper log.
