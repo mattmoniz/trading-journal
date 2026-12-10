@@ -420,6 +420,72 @@ def entry_card(e, Z, sess, feed_days, feed_note):
     return c
 
 
+SIDE_LLM_BOARD = os.path.join(ROOT, 'scratch', 'edge_plan', 'llm_day_read', 'board.json')            # row 434 (llm_day_read.py score); counts only here
+SIDE_LLM_READS = os.path.join(ROOT, 'scratch', 'edge_plan', 'llm_day_read', 'reads.jsonl')
+SIDE_UNF_BOARD = os.path.join(ROOT, 'scratch', 'edge_plan', 'unfinished_break_forward', 'board.json')  # row 436 addendum 3; BLIND stream: counts only, never dollars
+LLM_READ_RULE = 'Read 1 is due 26 weeks after the first scored day, Read 2 at 52 weeks (docs/LLM_DAY_READ_PREREG_20261209.md). Nothing is judged before then.'
+
+
+def _side_json(path):
+    """(dict, None) | (None, 'not started') | (None, error text): a missing file is 'not started', an unreadable or non-object one is an error (never a silent pass)."""
+    if not os.path.exists(path):
+        return None, 'not started'
+    try:
+        with open(path, encoding='utf-8') as fh:
+            o = json.load(fh)
+    except (OSError, ValueError) as ex:
+        return None, f'{os.path.basename(os.path.dirname(path))}/{os.path.basename(path)} could not be read: {type(ex).__name__}: {ex}'[:300]
+    return (o, None) if isinstance(o, dict) else (None, f'{os.path.basename(path)} is not a JSON object')
+
+
+def _llm_side(board_path, reads_path):
+    """LLM day read (T10 Claude, T11 Gemini): reads logged ok and on time, missed, late, errors, first read date, read dates. Counts only: no hit rate, dollars or verdict."""
+    b, err = _side_json(board_path)
+    if b is not None:
+        rd = b.get('readers') if isinstance(b.get('readers'), dict) else {}
+        readers = [dict(id=r.get('id'), name=r.get('name'), ok=r.get('calls'), missed=r.get('missed'), late=r.get('late'), errors=r.get('invalid'), degraded=r.get('degraded'))
+                   for r in (rd.get(k) for k in ('claude', 'gemini')) if isinstance(r, dict)]
+        return dict(status='ok', source='board.json', updated=b.get('updated_et'), firstRead=b.get('first_scored_day'), read1Due=b.get('read1_due'), read2Due=b.get('read2_due'), readers=readers, readRule=LLM_READ_RULE)
+    if err != 'not started':
+        return dict(status='error', error=err, readRule=LLM_READ_RULE)
+    if not os.path.exists(reads_path):
+        return dict(status='not started', readRule=LLM_READ_RULE)
+    try:
+        with open(reads_path, encoding='utf-8') as fh:
+            recs = [json.loads(x) for x in fh if x.strip()]
+    except (OSError, ValueError) as ex:
+        return dict(status='error', error=f'reads.jsonl could not be read: {type(ex).__name__}: {ex}'[:300], readRule=LLM_READ_RULE)
+    recs = [r for r in recs if isinstance(r, dict) and not r.get('test')]
+    if not recs:
+        return dict(status='not started', readRule=LLM_READ_RULE)
+    readers = []
+    for k, tid, nm in (('claude', 'T10', 'Claude'), ('gemini', 'T11', 'Gemini')):
+        mine = [r for r in recs if r.get('reader') == k]; ok = [r for r in mine if r.get('on_time') and r.get('status') == 'ok']
+        readers.append(dict(id=tid, name=nm, ok=len(ok), missed=None, late=sum(1 for r in mine if not r.get('on_time')), errors=sum(1 for r in mine if r.get('on_time') and r.get('status') != 'ok'),
+                            degraded=sum(1 for r in ok if r.get('sources_failed') or r.get('flags'))))
+    first = min((r['date'] for r in recs if r.get('on_time') and r.get('status') == 'ok' and r.get('date')), default=None)
+    return dict(status='ok', source='reads.jsonl (board.json not written yet)', firstRead=first, readers=readers, readRule=LLM_READ_RULE)
+
+
+def _unf_side(path):
+    """Unfinished-high break forward flag (BLIND stream): the worker's frozen board format, counts only; its own status 'error' is passed through visibly."""
+    b, err = _side_json(path)
+    if b is None:
+        return dict(status='not started') if err == 'not started' else dict(status='error', error=err)
+    cnt = b.get('counts') if isinstance(b.get('counts'), dict) else {}
+    keep = {s: {k: (cnt[s].get(k) if isinstance(cnt.get(s), dict) else None) for k in ('unfinished', 'finished', 'unmatched')} for s in ('long', 'short')}
+    st = b.get('status') if b.get('status') in ('ok', 'error') else 'error'
+    out = dict(status=st, updated=b.get('updated'), forwardFrom=b.get('forward_from'), sessions=b.get('sessions'), counts=keep, readRule=b.get('read_rule'), readDue=b.get('read_due'))
+    if st == 'error':
+        out['error'] = str(b.get('error') or 'board status is not ok or error')[:300]
+    return out
+
+
+def side_logs(llm_board=SIDE_LLM_BOARD, llm_reads=SIDE_LLM_READS, unf_board=SIDE_UNF_BOARD):
+    """Two paper side logs shown under the entries (counts only). Reads their own small board files; never changes an entry."""
+    return dict(llmDayRead=_llm_side(llm_board, llm_reads), unfinishedBreak=_unf_side(unf_board))
+
+
 def build_board(frames, sessions, feeds, ctx_info, checks=None):
     """frames {id: DataFrame}, sessions {id: [dates]}, feeds {id: note}; `checks` = the log's drift fields (codeChanged, historyChanged). The same dict goes to the phone and the app."""
     cards = []
@@ -432,7 +498,7 @@ def build_board(frames, sessions, feeds, ctx_info, checks=None):
     allsess = sorted(set(x for v in sessions.values() for x in v))
     par = json.load(open(PARITY_JSON)) if os.path.exists(PARITY_JSON) else None
     return dict(state='OK' if allsess else 'NO_FORWARD_DAYS', asOf=pd.Timestamp.now(tz='America/New_York').strftime('%Y-%m-%d %H:%M'), forwardFrom=FORWARD_FROM, lastSession=allsess[-1] if allsess else None, sessionsScored=len(allsess),
-                note='Paper only: no orders, no Sim1. Numbers are shown as they come (not blind) but nothing is judged until each entry\'s read.', entries=cards, feeds=ctx_info, knownGaps=known_gaps(), **(checks or {}),
+                note='Paper only: no orders, no Sim1. Numbers are shown as they come (not blind) but nothing is judged until each entry\'s read.', entries=cards, sideLogs=side_logs(), feeds=ctx_info, knownGaps=known_gaps(), **(checks or {}),
                 plannedNotInV1=[dict(name='T6 CONTEXT_MODEL', plain='A model that sizes by the move-size forecast and reads level distance, volatility state and cumulative flow: needs its own plan and build first.')],
                 parity=(dict(ok=par.get('ok'), window=par.get('window'), at=par.get('at')) if par else None), family=FAMILY, prereg=PREREG, row=ROW)
 
@@ -736,6 +802,21 @@ def selftest():
     chk('Holm by read month: T1 read alone in March = its own p (holding up); T3 read later the SAME month joins the family, both get Holm over 2 (0.12), T1\'s earlier verdict is revised and the old one kept; a June read is its own family; no trades = NO TRADES',
         v0 == [] and first_v == (0.06, 'HOLDING UP') and v1 == ['T1'] and abs(rd['T1']['p_holm'] - 0.12) < 1e-12 and abs(rd['T3']['p_holm'] - 0.12) < 1e-12 and rd['T1']['verdict'].startswith('IN BETWEEN')
         and rd['T1']['revised'] == [dict(at='b', p_holm_was=0.06, verdict_was='HOLDING UP', family_was=['T1'])] and rd['T1']['holm_family'] == ['T1', 'T3'] and rd['T2']['holm_family'] == ['T2'] and rd['T2']['verdict'] == 'NO TRADES' and apply_holm(rd, 'c') == [])
+    sd = tempfile_dir(); P = lambda n: os.path.join(sd, n)  # noqa: E731
+    s0 = side_logs(P('a.json'), P('a.jsonl'), P('b.json')); open(P('bad.json'), 'w').write('{'); open(P('lst.json'), 'w').write('[]')
+    json.dump(dict(updated='2026-12-12 20:00', forward_from='2026-12-11', sessions=2, counts=dict(long=dict(unfinished=3, finished=4, unmatched=1), short=dict(unfinished=0, finished=2, unmatched=0)), read_rule='r', read_due='2027-03-11', status='ok', error=None), open(P('u_ok.json'), 'w'))
+    json.dump(dict(updated='x', counts={}, status='error', error='bars stale'), open(P('u_err.json'), 'w'))
+    json.dump(dict(updated_et='t', first_scored_day='2026-12-11', read1_due='2027-06-11', read2_due='2027-12-10', readers=dict(claude=dict(id='T10', name='Claude', calls=5, missed=1, late=0, invalid=2, degraded=1, hit_rate=0.9, total_net=99.0), gemini=dict(id='T11', name='Gemini', calls=4, missed=2, late=1, invalid=0, degraded=0))), open(P('l_ok.json'), 'w'))
+    rj = [dict(reader='claude', date='2026-12-11', on_time=True, status='ok', test=False), dict(reader='claude', date='2026-12-12', on_time=False, status='ok', test=False), dict(reader='gemini', date='2026-12-11', on_time=True, status='api_error', test=False), dict(reader='gemini', date='2026-12-10', on_time=True, status='ok', test=True)]
+    open(P('r.jsonl'), 'w').write('\n'.join(json.dumps(x) for x in rj) + '\n'); open(P('r_test.jsonl'), 'w').write(json.dumps(rj[3]) + '\n')
+    u_ok, u_err, u_bad, u_lst = (_unf_side(P(n)) for n in ('u_ok.json', 'u_err.json', 'bad.json', 'lst.json')); l_ok = _llm_side(P('l_ok.json'), P('a.jsonl')); l_rj = _llm_side(P('a.json'), P('r.jsonl')); l_t = _llm_side(P('a.json'), P('r_test.jsonl')); l_bad = _llm_side(P('bad.json'), P('r.jsonl'))
+    chk('side logs: a missing file = "not started" (both logs); an unreadable or non-object file = status error with the reason (never a pass); an error board keeps its own error text; an ok board gives counts only; '
+        'the LLM log counts ok-on-time / late / errors from reads.jsonl without test records and shows no hit rate or dollars; the board is JSON-serialisable',
+        s0['llmDayRead']['status'] == 'not started' and s0['unfinishedBreak'] == dict(status='not started') and u_bad['status'] == 'error' and 'could not be read' in u_bad['error'] and u_lst['status'] == 'error'
+        and u_err['status'] == 'error' and u_err['error'] == 'bars stale' and u_ok['status'] == 'ok' and u_ok['counts']['long'] == dict(unfinished=3, finished=4, unmatched=1) and u_ok['readDue'] == '2027-03-11' and 'error' not in u_ok
+        and l_ok['status'] == 'ok' and [r['ok'] for r in l_ok['readers']] == [5, 4] and l_ok['readers'][0]['errors'] == 2 and l_ok['read2Due'] == '2027-12-10' and not any(k in json.dumps(l_ok) for k in ('hit_rate', 'total_net', 'net_usd'))
+        and l_rj['status'] == 'ok' and l_rj['firstRead'] == '2026-12-11' and [(r['ok'], r['late'], r['errors']) for r in l_rj['readers']] == [(1, 1, 0), (0, 0, 1)] and l_t['status'] == 'not started' and l_bad['status'] == 'error'
+        and bool(json.dumps(side_logs(P('l_ok.json'), P('a.jsonl'), P('u_ok.json')), default=float)) and 'sideLogs' in build_board({e['id']: Fr.iloc[0:0] for e in ENTRIES}, {}, {}, {}))
     g = _st_tick_gap()
     chk(f'tick gap (finding 4): one evening file ends early -> that session waits for ticks, the next is skipped (pending {g["pending"]}), but it STAYS in the 500V frame, so the session after it ({g["day"]}) is built on its true previous day: '
         f'its {g["n_ep"]} touch episodes and its T3 / T4 trades equal the full-store run', g['ok'])

@@ -7220,7 +7220,19 @@ function trackingTournamentBox(d) {
       + (hd.length ? ' (' + monEsc(hd.slice(0, 6).join(', ')) + (hd.length > 6 ? ', +' + (hd.length - 6) + ' more' : '') + ')' : '') + (hs.length ? '; ' + hs.length + ' logged session' + (hs.length === 1 ? '' : 's') + ' no longer scored' : '')
       + (H.lastAt ? '. Last on ' + monEsc(H.lastAt) : '') + '. The old log files are kept.') : '')
     + (H && H.error ? wl('The history check failed: ' + monEsc(H.error), '#ef4444') : '');
-  return monBox('tt-box', T, warns + B.entries.map(card).join('')
+  // Paper side logs (rows 434 and 436): counts only, never dollars or verdicts. sideLogs and each field may be absent (cv-112); an error status shows in red (cv-103). The app prints the same fields (SideLogs in TrackingTournamentSection.jsx).
+  const nm = v => v == null ? '&mdash;' : monEsc(v), SL = B.sideLogs && typeof B.sideLogs === 'object' ? B.sideLogs : null;
+  const sideLine = (name, lg, body) => { const st = lg && lg.status ? lg.status : 'not started'; return '<div style="margin-top:7px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + monPill(monEsc(st), st === 'ok' ? '#22c55e' : st === 'error' ? '#ef4444' : '#94a3b8')
+    + '<span style="font-size:13px;font-weight:700;color:#e2e8f0">' + name + '</span></div>' + (st === 'error' ? '<div style="font-size:13px;color:#ef4444;line-height:1.45;margin-top:2px">' + monEsc((lg && lg.error) || 'no detail given') + '</div>' : '') + (st === 'ok' ? body : '') + '</div>'; };
+  const small = t => '<div style="font-size:12px;color:#94a3b8;margin-top:2px;line-height:1.4">' + t + '</div>', row = t => '<div style="font-size:13px;color:#cbd5e1;margin-top:2px">' + t + '</div>';
+  const llm = SL && SL.llmDayRead, unf = SL && SL.unfinishedBreak, cn = s => (unf && unf.counts && unf.counts[s]) || {};
+  const sideSide = (s, lab) => row(lab + ': unfinished ' + nm(cn(s).unfinished) + ', finished ' + nm(cn(s).finished) + ', unmatched ' + nm(cn(s).unmatched));
+  const sideBox = !SL ? '' : '<div style="padding:9px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="font-size:14px;font-weight:700;color:#e2e8f0">Paper side logs</div>' + small('Counts only. Nothing is judged before each log\'s read.')
+    + sideLine('LLM day read (Claude / Gemini)', llm, (llm && Array.isArray(llm.readers) ? llm.readers : []).map(r => row(monEsc(r.id) + ' ' + monEsc(r.name) + ': ' + nm(r.ok) + ' read' + (r.ok === 1 ? '' : 's') + ' ok and on time, ' + nm(r.missed) + ' missed, ' + nm(r.late) + ' late, ' + nm(r.errors) + ' error' + (r.errors === 1 ? '' : 's'))).join('')
+      + small('First read: ' + (llm && llm.firstRead ? monEsc(llm.firstRead) : 'none yet') + (llm && llm.read1Due ? '. Read 1 due ' + monEsc(llm.read1Due) + ', Read 2 due ' + nm(llm.read2Due) : '') + '. ' + monEsc((llm && llm.readRule) || '')))
+    + sideLine('Break-and-run: unfinished high flag', unf, sideSide('long', 'Long') + sideSide('short', 'Short')
+      + small((unf && unf.sessions != null ? monEsc(unf.sessions) + ' session' + (unf.sessions === 1 ? '' : 's') + ' since ' + nm(unf.forwardFrom) + '. ' : '') + (unf && unf.readDue ? 'Read due ' + monEsc(unf.readDue) + '. ' : '') + monEsc((unf && unf.readRule) || ''))) + '</div>';
+  return monBox('tt-box', T, warns + B.entries.map(card).join('') + sideBox
     + monCardDet('tt-more', 'Wiring checks, gaps, and what is planned next', par + gaps + plan + '<div style="margin-top:4px">As of ' + monEsc(B.asOf) + ' New York. Plan: ' + monEsc(B.prereg) + '.</div>') + nxt(d, 'trackingTournament'), Object.assign({ subline: sub }, opts));
 }
 

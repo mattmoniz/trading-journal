@@ -78,6 +78,55 @@ function DriftWarnings({ board }) {
   );
 }
 
+// Paper side logs (rows 434 and 436): counts only, never dollars or verdicts. `sideLogs` and every field in it may be absent (older board file or server, cv-112);
+// an error status is shown in red, never hidden (cv-103). The phone page prints the same fields (quick-check.html, sideLogsBox).
+const num = (v) => (v == null ? '—' : v);
+function SideLine({ name, log, children }) {
+  const st = !log ? 'not started' : (log.status || 'not started');
+  const color = st === 'ok' ? MC.green : (st === 'error' ? MC.red : MC.muted);
+  return (
+    <div style={{ marginTop: 6 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+        <Pill color={color}>{st}</Pill>
+        <span style={{ fontSize: 13, fontWeight: 700, color: MC.text }}>{name}</span>
+      </div>
+      {st === 'error' && <div style={{ fontSize: 13, color: MC.red, lineHeight: 1.45, marginTop: 2 }}>{(log && log.error) || 'no detail given'}</div>}
+      {st === 'ok' && children}
+    </div>
+  );
+}
+
+function SideLogs({ logs }) {
+  if (!logs || typeof logs !== 'object') return null;
+  const llm = logs.llmDayRead;
+  const unf = logs.unfinishedBreak;
+  const readers = llm && Array.isArray(llm.readers) ? llm.readers : [];
+  const cnt = (s) => (unf && unf.counts && unf.counts[s]) || {};
+  const side = (s, label) => `${label}: unfinished ${num(cnt(s).unfinished)}, finished ${num(cnt(s).finished)}, unmatched ${num(cnt(s).unmatched)}`;
+  return (
+    <div style={{ ...subBox, marginTop: 8 }}>
+      <div style={{ fontSize: 14, fontWeight: 700, color: MC.text }}>Paper side logs</div>
+      <div style={smallText}>Counts only. Nothing is judged before each log&apos;s read.</div>
+      <SideLine name="LLM day read (Claude / Gemini)" log={llm}>
+        {readers.map((r) => (
+          <div key={r.id || r.name} style={{ fontSize: 13, color: MC.light, ...numStyle }}>
+            {r.id} {r.name}: {num(r.ok)} read{r.ok === 1 ? '' : 's'} ok and on time, {num(r.missed)} missed, {num(r.late)} late, {num(r.errors)} error{r.errors === 1 ? '' : 's'}
+          </div>
+        ))}
+        <div style={smallText}>First read: {(llm && llm.firstRead) || 'none yet'}{llm && llm.read1Due ? `. Read 1 due ${llm.read1Due}, Read 2 due ${llm.read2Due || '—'}` : ''}. {llm && llm.readRule}</div>
+      </SideLine>
+      <SideLine name="Break-and-run: unfinished high flag" log={unf}>
+        <div style={{ fontSize: 13, color: MC.light, ...numStyle }}>{side('long', 'Long')}</div>
+        <div style={{ fontSize: 13, color: MC.light, ...numStyle }}>{side('short', 'Short')}</div>
+        <div style={smallText}>
+          {unf && unf.sessions != null ? `${unf.sessions} session${unf.sessions === 1 ? '' : 's'} since ${unf.forwardFrom || '—'}. ` : ''}
+          {unf && unf.readDue ? `Read due ${unf.readDue}. ` : ''}{unf && unf.readRule}
+        </div>
+      </SideLine>
+    </div>
+  );
+}
+
 export default function TrackingTournamentSection({ board, next }) {
   const head = <CardHead title="Tracking tournament" status="5 frozen entries" badge="Paper, not judged" badgeColor={MC.blue} />;
   if (board && board.state === 'ERROR') {
@@ -106,6 +155,7 @@ export default function TrackingTournamentSection({ board, next }) {
       </div>
       <DriftWarnings board={board} />
       {board.entries.map((e) => <EntryCard key={e.id} e={e} />)}
+      <SideLogs logs={board.sideLogs} />
       <DetailsToggle label="Wiring checks, gaps, and what is planned next">
         {par && <div style={smallText}>Parity check (forward code vs research code, 2020-10 to 2020-12, signals only): {par.ok ? 'matches' : 'DOES NOT MATCH'} ({par.at}).</div>}
         {(board.knownGaps || []).map((g) => <div key={g} style={{ ...smallText, color: MC.amber }}>{g}</div>)}
