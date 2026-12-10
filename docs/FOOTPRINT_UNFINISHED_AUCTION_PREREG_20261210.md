@@ -54,3 +54,14 @@ The outcome-free `dry` stage prints, per session, the number of UNFINISHED and F
 
 - The tick store's side flag is the exchange aggressor side as Sierra records it; a trade with no side is counted on neither side and its share is printed by `dry`.
 - 500-volume bars are small, so many highs carry only a few contracts at the top price; the share of UNFINISHED swings is printed by `dry` before any outcome is read. If one arm is under 10% of events in a session, that session is labelled UNDERPOWERED.
+
+## Addendum 1 (frozen 2026-12-10 06:56 ET, after the outcome-free dry run, before the look): the builder's calls, accepted as built
+
+Built by Gemini (J282) as `scripts/edge_plan/footprint_unfinished.py`; audited by Claude (selftest 15/15 rerun; bid / ask extraction at the extremes, the swing rule, the tick walk and the one-position sequencing read line by line). No outcome was read.
+
+- **Dry counts:** RTH 46,965 events kept (17.3% dropped by the 8-tick floor), UNFINISHED 8,026 (17.1%); Globex 13,243 kept, UNFINISHED 1,954 (14.8%). Both POWERED: detectable gap at 80% power 3.13 points (RTH) and 4.45 points (Globex). Threshold-5 variant: UNFINISHED 5.1% (RTH), 3.1% (Globex).
+- **No-side volume is 0%:** verified by Claude on a raw tick file (every trade in the store carries side +1 or -1).
+- **Sessions:** Globex = bar ends 18:05..09:25 ET inclusive, RTH = 09:35 to before 15:45 ET; all 22 bars t-20..t+1 must be in the same session block.
+- **Design effect:** DEFF = 1 + 0.05 x (m_eff - 1), m_eff = sum(m_d^2) / sum(m_d) over event counts per day (an assumed intra-day correlation of 0.05; the day-block bootstrap, not this formula, gives the counted p).
+- **Stop and target:** fixed prices set at bar t+1's close (target = extreme + 1 tick, stop = close minus the same distance); the 2-second entry drift is not re-centred. An entry already at the target counts as a hit with 0 points; an entry already through the stop counts as a stop with 0 points; an event with no tick before its time exit is not a trade.
+- **Unfinished arm is smaller at large distances** (RTH top tercile 2,257 of 15,950): the d-matched difference is needed, as written.
