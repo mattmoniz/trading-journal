@@ -103,3 +103,16 @@ Reading notes for the write-up (no rule change): $4 is 0.44 R on the 15m squeeze
 before costs" there is largely scale (gross R is the scale-free number); the 4h time exit is never reached (the flat clock ends
 every 4h trade first); about half of all level "touches" are not approaches from the labelled side (row 428 review), so the level
 tests cover the pooled population.
+
+## Addendum 4 (frozen 2026-12-10 03:05 ET, after the fixed script's outcome-free dry run, before the rerun): the fix builder's calls, accepted as built
+
+The Addendum 3 fixes are in `scripts/edge_plan/squeeze_flip_cvd.py` (selftest 59/59, rerun by Claude; `_pivot_div`, the C level sets, the delay-matched bootstrap and the look-reuse code read by Claude). No outcome was read between Addendum 3 and this note.
+
+- **Dry counts (outcome-free):** S1 unchanged at 179 / 1,154 / 5,046. C at levels under the strict new-extreme rule: flagged 2,821 signals (1,216 trades possible, 5.60 a week), unconfirmed extremes 2,987 (own reported arm, in no comparison), rest 65,976. C anywhere 21,748 signals (4,641 possible, 21.39 a week). F-bar anywhere 384,447 (zero-carry rule). Every signal set resolves above the 99% floor. The P-window day list is 1,085 days (was 1,070: 15 500V dates that are not minute-cache sessions are now included), which changes the per-week denominators of parts G, F and C.
+- **Delay weights:** the shares of the flagged arm's TAKEN trades (after its own one-position sequencing), recomputed inside every resample and inside each half. Each of the four rest-delay arms is sequenced on its own.
+- **C at levels counted p:** the larger of (flagged net > 0) and (flagged > delay-matched rest). Four halves must be positive: the matched difference and the flagged arm's own mean, each in both halves.
+- **Reported only, outside the 13 tests and outside Holm:** the old loose-extreme sets (`C_ANY_LOOSE`, `C_LEVEL_LOOSE`), the unconfirmed-extreme arm, each rest delay, flagged against rest at delay 0, flagged against the old rest arm.
+- **F-bar:** the carried sign restarts each trading day; a zero bar itself never flips.
+- **Look rule:** `run` refuses when `result.json` exists unless `--rerun-look <label>` is given; the old result is copied to `result_prefix_20261209.json` and a new look is logged before any outcome is read. Refusals (ordering, resolution floor, day lists) happen before the look is logged.
+- **Not exercised before the rerun:** `run_stage`, `g_run`, `c_level_eval` and the tick walk on real data (synthetic selftests only).
+- **Tracking tournament:** T3 now uses the strict divergence and T4 the zero-carry rule; both change forward-only (no forward day has been logged yet).
