@@ -2,7 +2,7 @@
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-471 documents · 1119 looks since 2026-10-25 · 2010 claims since 2026-10-25
+471 documents · 1120 looks since 2026-10-25 · 2010 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -2515,7 +2515,7 @@ Footprint: does an unfinished auction get revisited? (register row 435)
 
 ## MODEL_TILT_AND_UNFINISHED_BREAK_PREREG_20261210
 Two inputs for the proven trades: a 4-hour-model size tilt, and break-and-run longs through an unfinished high (register row 436)
-- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Looks (1): #1181 model_tilt_unfinished_break_20261210 (EXPLORE, 13 tests, 2026-12-10)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
