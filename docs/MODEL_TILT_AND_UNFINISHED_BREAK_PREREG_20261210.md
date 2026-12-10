@@ -55,3 +55,12 @@ Built by Gemini (J283) as `scripts/edge_plan/tilt_unfinished_break.py`; audited 
 ## Addendum 2 (07:34 ET, during the look, no result seen)
 
 The first `run` (look 1181) crashed inside the reported-only alternative-model check, after the look was logged and before any result was printed or written: the builder's code for row 432's 4h tree called `context_model` names that do not exist. That reported-only line is dropped (not rebuilt); learner A's 4h line stays. The run is repeated under the same pending look 1181; nothing counted changes.
+
+## Addendum 3 (frozen 2026-12-10 07:40 ET, after the look, the user: "Let's wire these in. Let's go, kid"): the forward paper flag for BRK_UNF
+
+BRK_UNF was underpowered with the right sign in both halves, so it gets the free next step: a forward paper flag. TILT_4H is parked and gets nothing.
+
+- **What is logged:** every break-and-run paper trade of break_run_forward's own book (the same replay rules as the research) in completed cash sessions from 2026-12-11 on, longs and shorts: date, range (ON / IB), side, entry time, the range extreme, the matched 500V bar, UNFINISHED / FINISHED / UNMATCHED, the threshold-5 label. The label is computed from that day's tick file with the same extraction (`footprint_unfinished.extract_bar_extremes`) and the same match rule (addendum 1), using only ticks before the entry.
+- **Paper only.** No order, no Sim1 change, no gate, no size change. Break and run is a blind stream, so the board shows counts only (unfinished / finished by side), never dollars, until the read.
+- **The read (one, written now):** when 40 UNFINISHED longs are logged or after 52 weeks, whichever comes first. Test: unfinished longs' mean net minus finished longs' mean net, one-sided, day-block bootstrap; a pass needs p < 0.10 and the unfinished arm positive after $4. Reported beside it, not counted: the pooled history (2016-10..2020-12) plus forward difference, and the shorts. Expected pace: about 0.8 unfinished longs a week, so the read is likely at 52 weeks with about 40; at that size only a large effect can show, and the log is evidence-gathering, not a quick verdict.
+- **Next steps (co-022):** pass -> the user decides on a paper size tilt or a gate for break-and-run longs (with the row 347 loss-room check); fail -> parked (co-025, with history); the 2021-2025 history look stays available on the user's go at any time.
