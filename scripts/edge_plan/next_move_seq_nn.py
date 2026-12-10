@@ -43,13 +43,17 @@ class SeqNet(nn.Module):
         self.enc = nn.TransformerEncoderLayer(CH, 2, 64, dropout=0.0, activation='gelu', batch_first=True, norm_first=True)
         self.dow = nn.Embedding(7, 4); self.head = nn.Sequential(nn.Linear(2 * CH + 4 + 4, 32), nn.GELU(), nn.Dropout(0.1), nn.Linear(32, 3))
 
-    def forward(self, x, tod, dow):
-        """x [B, W, NIN] (oldest bar first), tod [B, 4], dow [B] long -> logits [B, 3]. Only the 64 past bars and bar t's clock enter."""
+    def trunk(self, x):
+        """x [B, W, NIN] -> [B, 2 CH] (mean pool, last bar). Split out of forward (row 432 joins its context at the head); the arithmetic is unchanged."""
         h = x.transpose(1, 2)
         for k, (cv, nm) in enumerate(zip(self.convs, self.norms)):
             z = Fn.gelu(nm(cv(h))); h = z if k == 0 else h + z
         h = self.enc(h.transpose(1, 2) + self.pos)
-        return self.head(torch.cat([h.mean(1), h[:, -1], tod, self.dow(dow)], 1))
+        return torch.cat([h.mean(1), h[:, -1]], 1)
+
+    def forward(self, x, tod, dow):
+        """x [B, W, NIN] (oldest bar first), tod [B, 4], dow [B] long -> logits [B, 3]. Only the 64 past bars and bar t's clock enter."""
+        return self.head(torch.cat([self.trunk(x), tod, self.dow(dow)], 1))
 
 
 def n_params(m):
@@ -82,8 +86,8 @@ def loader(ds, shuffle, seed=0, bs=BATCH):
 
 
 @torch.no_grad()
-def predict_logits(model, B, idx, bs=4096):
-    model.eval(); out = [model(*b) for b in loader(WindowSet(B, idx), False, bs=bs)]
+def predict_logits(model, B, idx, bs=4096, ds_fn=None):
+    model.eval(); out = [model(*b) for b in loader((ds_fn or WindowSet)(B, idx), False, bs=bs)]
     return torch.cat(out).double().numpy() if out else np.zeros((0, 3))
 
 
@@ -91,15 +95,16 @@ def softmax_np(z):
     z = z - z.max(1, keepdims=True); e = np.exp(z); return e / e.sum(1, keepdims=True)
 
 
-def train_net(B, fit, es, yfit, yes, seed=SEED, max_epochs=MAX_EPOCHS, patience=PATIENCE, quiet=True):
-    """Fit on `fit`, early-stop on `es` (mean CE; weights of the best epoch restored). Returns (model in eval mode, info)."""
-    torch.manual_seed(seed); np.random.seed(seed); model = SeqNet(); opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=WD)
+def train_net(B, fit, es, yfit, yes, seed=SEED, max_epochs=MAX_EPOCHS, patience=PATIENCE, quiet=True, model_fn=None, ds_fn=None):
+    """Fit on `fit`, early-stop on `es` (mean CE; weights of the best epoch restored). Returns (model in eval mode, info). Row 432: `model_fn` / `ds_fn` swap in a net / dataset with extra inputs
+    (the dataset yields (*model inputs, y); defaults = row 429's SeqNet / WindowSet)."""
+    torch.manual_seed(seed); np.random.seed(seed); model = (model_fn or SeqNet)(); ds_fn = ds_fn or WindowSet; opt = torch.optim.AdamW(model.parameters(), lr=LR, weight_decay=WD)
     best, best_state, best_ep, bad, hist, tms = np.inf, None, 0, 0, [], []
     for ep in range(1, max_epochs + 1):
         t0 = time.time(); model.train()
-        for x, tod, dow, y in loader(WindowSet(B, fit, yfit), True, seed=seed * 1000 + ep):
-            opt.zero_grad(set_to_none=True); loss = Fn.cross_entropy(model(x, tod, dow), y); loss.backward(); nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
-        v = float(Fn.cross_entropy(torch.from_numpy(predict_logits(model, B, es)), torch.from_numpy(np.asarray(yes, np.int64))).item()); hist.append(v); tms.append(time.time() - t0)
+        for *inp, y in loader(ds_fn(B, fit, yfit), True, seed=seed * 1000 + ep):
+            opt.zero_grad(set_to_none=True); loss = Fn.cross_entropy(model(*inp), y); loss.backward(); nn.utils.clip_grad_norm_(model.parameters(), 1.0); opt.step()
+        v = float(Fn.cross_entropy(torch.from_numpy(predict_logits(model, B, es, ds_fn=ds_fn)), torch.from_numpy(np.asarray(yes, np.int64))).item()); hist.append(v); tms.append(time.time() - t0)
         if not quiet:
             print(f'    epoch {ep} val CE {v:.5f} ({tms[-1]:.1f}s)', flush=True)
         if v < best - 1e-9:

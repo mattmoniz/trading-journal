@@ -67,8 +67,8 @@ def flat_minute(m_end):
     return np.where((m >= RTH_OPEN_M) & (m < FLAT_RTH_M), FLAT_RTH_M, FLAT_PROP_M)
 
 
-def log_look(tests, label, window, script='scripts/edge_plan/next_move_seq.py'):
-    payload = {'family': FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': tests, 'label': label, 'script': script, 'prereg': PREREG,
+def log_look(tests, label, window, script='scripts/edge_plan/next_move_seq.py', family=None, prereg=None):
+    payload = {'family': family or FAMILY, 'dataWindow': window, 'kind': 'EXPLORE', 'tests': tests, 'label': label, 'script': script, 'prereg': prereg or PREREG,
                'commit': subprocess.run(['git', 'rev-parse', 'HEAD'], cwd=REPO, capture_output=True, text=True).stdout.strip()}
     r = subprocess.run(['node', os.path.join(REPO, 'scripts', 'msm', 'log_look.mjs'), json.dumps(payload)], cwd=REPO, capture_output=True, text=True)
     if r.returncode != 0:
@@ -98,6 +98,12 @@ def read_contract(c, dates):
     if path is None:
         return None
     t = pq.read_table(path, columns=['open', 'high', 'low', 'close', 'volume', 'bid_volume', 'ask_volume', 'ts_utc'], filters=flt).to_pandas()
+    return minute_rows(t, dates)
+
+
+def minute_rows(t, dates):
+    """The minute rows (open high low close volume bid_volume ask_volume + ts_utc, as column or index) of ONE contract that fall on `dates`: trade_date, m (minute since the 18:00 open), o h l c v ask bid.
+    Split out of read_contract (row 431) so the live stitched minutes go through the same arithmetic."""
     t = t.reset_index() if 'ts_utc' not in t.columns else t
     et = t.ts_utc.dt.tz_convert('America/New_York'); td = (et + pd.Timedelta(hours=6)).dt.tz_localize(None).dt.normalize()
     keep = td.isin(dates); t, td = t[keep], td[keep]
@@ -120,6 +126,34 @@ def fill_session(g):
     return np.arange(f, l + 1), o, h, lo, cc, v, ask, bid, pres
 
 
+def add_session(cols, sess, off, c, d, s):
+    """Append one session's minute rows `s` (trade date d, front contract c) to the column lists / session list as a contiguous run (fill_session); returns the new offset. Shared by build_minutes and the
+    row 431 live minute builder, so a forward session is laid out exactly like a history one."""
+    m, o, h, l, cl, v, ask, bid, pres = fill_session(s); n = len(m); do = day_ord(d)
+    for k, a in zip('dm m o h l c v ask bid pres'.split(), (np.full(n, do, np.int32), m.astype(np.int16), o, h, l, cl, v, ask, bid, pres)):
+        cols[k].append(a)
+    sess.append(dict(date=d.strftime('%Y-%m-%d'), ord=do, code=c, first_m=int(m[0]), last_m=int(m[-1]), off=off, n=n, present=int(pres.sum()), vol=float(v.sum()), popvol=float((ask + bid).sum())))
+    return off + n
+
+
+def order_sessions(cols, sess):
+    """In place: reorder the per-session column pieces and the session list by trade date (ordinal) and recompute each session's offset. Per-session rows are unchanged, only their order."""
+    o = sorted(range(len(sess)), key=lambda i: sess[i]['ord'])
+    for k in cols:
+        cols[k] = [cols[k][i] for i in o]
+    sess[:] = [sess[i] for i in o]; off = 0
+    for r in sess:
+        r['off'] = off; off += r['n']
+
+
+def finish_minutes(cols, sess):
+    """Column lists + session list -> (M, S) with the per-minute contract id. Sessions are laid out in TRADE-DATE order (order_sessions): every rolling quantity downstream (ATR14, slot references,
+    64-bar windows, searchsorted lookups) runs along the array, so an order by contract (the loop of build_minutes) made it see stale / future bars (found 2026-12-09 by the row 431 builder)."""
+    order_sessions(cols, sess); M = {k: np.concatenate(a) for k, a in cols.items()}; S = pd.DataFrame(sess)
+    M['code_id'] = np.repeat(pd.factorize(S.code)[0].astype(np.int16), S.n.to_numpy())
+    return M, S
+
+
 def build_minutes():
     """All sessions 2010-10..2020-12-31 as one contiguous-per-session minute table + a session table. Sessions dropped (counted, listed): thin front, or the front contract has no
     readable file (2016-09-12..30: front NQZ16 exists only in bars_1m, whose vault-year rows are never read)."""
@@ -135,13 +169,9 @@ def build_minutes():
             continue
         t = read_contract(c, dates)
         for d, s in t.groupby('trade_date', sort=True):
-            m, o, h, l, cl, v, ask, bid, pres = fill_session(s); n = len(m); do = day_ord(d)
-            for k, a in zip('dm m o h l c v ask bid pres'.split(), (np.full(n, do, np.int32), m.astype(np.int16), o, h, l, cl, v, ask, bid, pres)):
-                cols[k].append(a)
-            sess.append(dict(date=d.strftime('%Y-%m-%d'), ord=do, code=c, first_m=int(m[0]), last_m=int(m[-1]), off=off, n=n, present=int(pres.sum()), vol=float(v.sum()), popvol=float((ask + bid).sum()))); off += n
+            off = add_session(cols, sess, off, c, d, s)
         dropped['no_rows'] += int(len(dates) - t.trade_date.nunique())
-    M = {k: np.concatenate(a) for k, a in cols.items()}; S = pd.DataFrame(sess)
-    M['code_id'] = np.repeat(pd.factorize(S.code)[0].astype(np.int16), S.n.to_numpy())
+    M, S = finish_minutes(cols, sess)
     assert S.date.max() <= LAST_OK, 'guard: a session after the last allowed date was read'
     os.makedirs(OUTD, exist_ok=True); np.savez(os.path.join(OUTD, 'minutes.npz'), **M); S.to_parquet(os.path.join(OUTD, 'sessions.parquet'), index=False)
     json.dump(dropped, open(os.path.join(OUTD, 'sessions_dropped.json'), 'w'), indent=1)
@@ -168,9 +198,11 @@ def aggregate(M, tf):
     return B
 
 
-def bars_500v():
-    """500-volume bars of bars500.parquet (rows filtered by date FIRST; 2016-10-03.. only: the vault years have no tick-built bars). sec = bar END in seconds since the 18:00 open."""
-    t = pq.read_table(BARS500, filters=[('date', '>=', max(START, '2016-10-03')), ('date', '<=', guard_date(LAST_OK))]).to_pandas()
+def bars_500v(t=None):
+    """500-volume bars of bars500.parquet (rows filtered by date FIRST; 2016-10-03.. only: the vault years have no tick-built bars). sec = bar END in seconds since the 18:00 open.
+    `t` (row 431, tracking tournament): a ready frame of the same columns (date, sec, dur, o, h, l, c, buy) built by tape_burst.day_bars on live tick days; the same code turns it into the arrays."""
+    if t is None:
+        t = pq.read_table(BARS500, filters=[('date', '>=', max(START, '2016-10-03')), ('date', '<=', guard_date(LAST_OK))]).to_pandas()
     if not len(t):
         return None
     t = t.sort_values(['date', 'sec'], kind='stable'); assert t.date.max() <= LAST_OK
@@ -232,6 +264,14 @@ def sample_flags(B, F, ok, atr):
     return (i >= W - 1) & clean & (B['m_end'] <= LAST_ENTRY_M) & (np.nan_to_num(atr, nan=0.0) >= MIN_ATR_PTS)
 
 
+def time_bars_full(name, M, S):
+    """One time-bar timeframe's arrays (bars + F + atr + valid flag + sess_last) from a minute table; no file is written. Shared by make_tf and the row 431 live builder."""
+    B = aggregate(M, TFS[name]); F, atr, ok = features(B, delta_time_bars(B, S), slot_vol_z(B))
+    so = S.off.to_numpy(); si = np.searchsorted(so, B['gm'], 'right') - 1; B['sess_last'] = (so + S.n.to_numpy() - 1)[si].astype(np.int64)
+    B['F'], B['atr'], B['valid'] = F, atr, sample_flags(B, F, ok, atr)
+    return B
+
+
 def make_tf(name, M, S):
     """One timeframe's cache: per-bar arrays + F + atr + valid flag. 1m / 15m / 1h / 4h from the minute table, 500v from bars500.parquet."""
     if name == '500v':
@@ -239,10 +279,9 @@ def make_tf(name, M, S):
         if B is None:
             return None
         F, atr, ok = features(B, (2.0 * B['buy'] - VB) / VB, dur_z(B['dur'])); B['gm'] = np.full(len(F), -1, np.int64); B['sess_last'] = np.full(len(F), -1, np.int64)
+        B['F'], B['atr'], B['valid'] = F, atr, sample_flags(B, F, ok, atr)
     else:
-        B = aggregate(M, TFS[name]); F, atr, ok = features(B, delta_time_bars(B, S), slot_vol_z(B))
-        so = S.off.to_numpy(); si = np.searchsorted(so, B['gm'], 'right') - 1; B['sess_last'] = (so + S.n.to_numpy() - 1)[si].astype(np.int64)
-    B['F'], B['atr'], B['valid'] = F, atr, sample_flags(B, F, ok, atr)
+        B = time_bars_full(name, M, S)
     np.savez(os.path.join(OUTD, f'tf_{name}.npz'), **B); return B
 
 
@@ -500,7 +539,12 @@ def fires_of(fr, conf=None, d=None):
     conf = fr['conf'] if conf is None else conf; d = fr['d'] if d is None else d; fire, g = pick_trades(conf, d, fr['tau'], fr['T']); return fire, g, np.where(d == 1, fr['T']['xu'], fr['T']['xd'])
 
 
-def perm_null(frs, nperm, seed):
+def net_pts(g, slip, usd_pt=None):
+    """Net $ of gross points `g` on 1 contract. Default = 1 MNQ (LA.net_usd, $2 a point). Row 432: another market passes its micro's $ a point with the SAME flat round-trip cost ($4 base / $7 stressed)."""
+    return LA.net_usd(g, 1, slip) if usd_pt is None else g * usd_pt - LA.cost_usd(1, slip)
+
+
+def perm_null(frs, nperm, seed, usd_pt=None):
     """Day-block null (cv-007): within each fold the per-day blocks of MODEL OUTPUT (confidence, direction) are shuffled across the fold's test days (the donor day's output at the same clock
     position, last bar at or before it), keeping tau, the one-position rule, costs and every price path; the label->day pairing is what is broken. Returns mean net $ a trade per run (base cost)."""
     rng = np.random.default_rng(seed); prep = []
@@ -511,12 +555,12 @@ def perm_null(frs, nperm, seed):
         net, n = 0.0, 0
         for fr, (u, rk, key) in zip(frs, prep):
             pi = rng.permutation(len(u)); tgt = pi[rk] * 1_000_000.0 + fr['T']['m_end'].astype(float); j = np.searchsorted(key, tgt, 'right') - 1; okj = (j >= 0) & (rk[np.maximum(j, 0)] == pi[rk])
-            jj = np.maximum(j, 0); conf = np.where(okj, fr['conf'][jj], 0.0); d = np.where(okj, fr['d'][jj], 1); fire, g, _ = fires_of(fr, conf, d); net += float(LA.net_usd(g[fire], 1, LA.SLIP_BASE).sum()); n += int(fire.sum())
+            jj = np.maximum(j, 0); conf = np.where(okj, fr['conf'][jj], 0.0); d = np.where(okj, fr['d'][jj], 1); fire, g, _ = fires_of(fr, conf, d); net += float(net_pts(g[fire], LA.SLIP_BASE, usd_pt).sum()); n += int(fire.sum())
         out[k] = net / n if n else np.nan
     return out
 
 
-def cell_stats(name, frs, nperm, need_years):
+def cell_stats(name, frs, nperm, need_years, usd_pt=None):
     """Pooled 2017-2020 statistics of one cell + per-year, calibration, null. p = day-block bootstrap (LA.boot_p, validate.py's stationary index generator, block 1 = days) over ALL test days."""
     F_, G, X, C, H_, A, Y, D_, MEND, PC = [], [], [], [], [], [], [], [], [], []
     for fr in frs:
@@ -528,16 +572,16 @@ def cell_stats(name, frs, nperm, need_years):
                                  for fr, f in zip(frs, F_)], test_days=nd, fires=int(len(g)))
     if not len(g):
         res.update(verdict=dict(PASS=False, why='no fires')); return res
-    net = {k: LA.net_usd(g, 1, s) for k, s in (('base', LA.SLIP_BASE), ('stress', LA.SLIP_STRESS))}
+    net = {k: net_pts(g, s, usd_pt) for k, s in (('base', LA.SLIP_BASE), ('stress', LA.SLIP_STRESS))}
     s_, n_ = LA.day_vec(pd.DataFrame(dict(date=dmf, net=net['base'])), days); p = float(LA.boot_p(s_, n_, 1)); res['fires_per_week'] = len(g) / weeks
-    be = float(np.mean(0.5 + COSTS['base'] / (2 * 2.0 * atr))); res.update(mean_net_base=float(net['base'].mean()), mean_net_stress=float(net['stress'].mean()), p_day_block=p, hit_rate=float(hit.mean()), mean_pred_conf=float(c.mean()),
+    be = float(np.mean(0.5 + COSTS['base'] / (2 * (usd_pt or 2.0) * atr))); res.update(mean_net_base=float(net['base'].mean()), mean_net_stress=float(net['stress'].mean()), p_day_block=p, hit_rate=float(hit.mean()), mean_pred_conf=float(c.mean()),
         breakeven_hit_rate=be, target_exit_share=float((x == X_TGT).mean()), exits={k: int((x == v).sum()) for k, v in (('stop', X_STOP), ('target', X_TGT), ('time', X_TIME))}, gross_R=float(np.mean(g / atr)), atr_pts_mean=float(atr.mean()))
     res['by_year'] = {int(y_): dict(n=int((yr == y_).sum()), mean_net_base=float(net['base'][yr == y_].mean()) if (yr == y_).any() else None, mean_net_stress=float(net['stress'][yr == y_].mean()) if (yr == y_).any() else None,
                                    hit_rate=float(hit[yr == y_].mean()) if (yr == y_).any() else None, gross_R=float(np.mean(g[yr == y_] / atr[yr == y_])) if (yr == y_).any() else None) for y_ in sorted(set(yr.tolist()))}
     mon = (np.datetime64('1970-01-01') + dmf.astype('timedelta64[D]')).astype('datetime64[M]').astype(int) % 12; res['by_half'] = {f'{y_}H{h_}': (float(net['base'][(yr == y_) & ((mon < 6) == (h_ == 1))].mean()) if ((yr == y_) & ((mon < 6) == (h_ == 1))).any() else None)
                                                    for y_ in sorted(set(yr.tolist())) for h_ in (1, 2)}
     conf_all, hit_all = cat([fr['conf'][fr['T']['has']] for fr in frs]), cat([(fr['cls'] == np.where(fr['d'] == 1, CLS_UP, CLS_DN))[fr['T']['has']] for fr in frs]); rel, ece = reliability(conf_all, hit_all); res['reliability_all_test_bars'] = rel; res['ECE'] = ece
-    null = perm_null(frs, nperm, SEED); fin = null[np.isfinite(null)]; res['null'] = dict(runs=len(fin), mean=float(fin.mean()) if len(fin) else None, sd=float(fin.std()) if len(fin) else None, p_ge_observed=float((1 + (fin >= res['mean_net_base']).sum()) / (1 + len(fin))))
+    null = perm_null(frs, nperm, SEED, usd_pt); fin = null[np.isfinite(null)]; res['null'] = dict(runs=len(fin), mean=float(fin.mean()) if len(fin) else None, sd=float(fin.std()) if len(fin) else None, p_ge_observed=float((1 + (fin >= res['mean_net_base']).sum()) / (1 + len(fin))))
     pos_years = sum(1 for v in res['by_year'].values() if v['mean_net_base'] is not None and v['mean_net_base'] > 0)
     res['verdict'] = dict(years_positive=pos_years, years_needed=need_years, calibration_gap=abs(res['hit_rate'] - res['mean_pred_conf']), fires_ge_half_a_week=bool(res['fires_per_week'] >= 0.5), calibration_honest=bool(abs(res['hit_rate'] - res['mean_pred_conf']) <= 0.05),
                           positive_years_ok=bool(pos_years >= need_years)); return res
@@ -678,6 +722,8 @@ def selftest():
     P = np.array([[0.1, 0.1, 0.8], [0.7, 0.1, 0.2], [0.2, 0.6, 0.2]]); cf, dr = conf_dir(P); chk('confidence = max(P up, P down), direction = the larger', np.allclose(cf, [0.1, 0.7, 0.6]) and list(dr) == [1, 1, -1])
     rg = np.random.default_rng(0); Pc = rg.dirichlet([2, 2, 2], 3000); yc = np.array([rg.choice(3, p=p) for p in Pc]); cal = Calibrator(Pc, yc); Q = cal(Pc[:50]); rel, ece = reliability(np.maximum(Q[:, 0], Q[:, 1]), np.ones(50)); chk('isotonic calibrator: rows sum to 1, within [0,1]', np.allclose(Q.sum(1), 1) and Q.min() >= 0 and len(rel) == 10)
     chk('costs: $4 base / $7 stressed; 10 points nets $16; ATR break-even = 50% + cost / (2 ATR$)', LA.net_usd(10, 1, LA.SLIP_BASE) == 16.0 and LA.net_usd(0.0, 1, LA.SLIP_STRESS) == -7.0 and abs(0.5 + 4.0 / (2 * 2.0 * 5.0) - 0.7) < 1e-12)
+    cl = {'dm': [np.full(2, 7), np.full(2, 5), np.full(2, 6)], 'm': [np.arange(2)] * 3}; ss = [dict(ord=7, n=2, off=0), dict(ord=5, n=2, off=2), dict(ord=6, n=2, off=4)]; order_sessions(cl, ss)
+    chk('sessions are laid out in trade-date order (build_minutes loops by contract; order_sessions fixes it): ords 5, 6, 7, offsets recomputed 0, 2, 4, pieces moved with them', [r['ord'] for r in ss] == [5, 6, 7] and [r['off'] for r in ss] == [0, 2, 4] and [int(a[0]) for a in cl['dm']] == [5, 6, 7])
     ok_smoke = smoke(quiet=True); chk('end-to-end plumbing on synthetic data (aggregation, outcomes, 1 fold of LightGBM, isotonic, tau, fires, p, null): runs, shapes consistent, no fire before its bar close', ok_smoke)
     print(f'{sum(res)}/{len(res)} checks passed'); sys.exit(0 if all(res) else 1)
 
