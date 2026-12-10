@@ -77,3 +77,11 @@ Hydrogen J288 built `scripts/edge_plan/poor_extremes_touch_target.py` (report `s
 2. Power formula. The dry deflated variance by (5-day blocks with an event) / (events), treating every event in a week as one; 2056 events counted as 218. Replaced, outcome-free: events sharing a date, side and arm (NQ and ES on the same day) count once. The run's bootstrap is unchanged (5-day blocks).
 
 Dry after both changes (selftest 15/15): H1 912 touches (POOR 117 / CLEAN 795), MDE80 0.288 R -> FAILS the 0.25 R gate. H2 301 triggers (POOR 24 / CLEAN 277), MDE80 0.563 R -> FAILS. Per the gate, no look is spent; the choice returns to the trader.
+
+## Addendum 2 (2026-12-10, on the trader's go "thats fine do that and add russell", BEFORE any look)
+
+1. H2 is DROPPED (dry MDE80 0.56 R even with Russell: 46 poor triggers). Reported as "cannot be resolved on this data"; not run, not in the family.
+2. The family is H1 alone: one-sided alpha 0.10 (FAMILY_ALPHA); the power gate for H1 is computed at that alpha. The ledger look logs 1 test.
+3. Russell (RTY, `scratch/stat_model/stitched_1m_RTY.parquet`, from 2017-06-08, tick 0.10) is pooled with NQ and ES under the same rules (resolution floor of addendum 1 in its own ticks; blocks shared by date). "NQ alone same sign" stays a pass condition.
+4. Dry after 2 + 3 (selftest 15/15): H1 1347 touches (POOR 189 / CLEAN 1158), eff ratio 0.629, MDE80 0.213 R -> PASSES the 0.25 R gate.
+5. REPORTED ONLY (no test, no pass / fail), the trader's chart of 2026-12-10: OVERNIGHT poor highs / lows. Overnight profile = 18:00-09:30 ET in 30-minute periods; only ACTIVE periods (18:00-21:00 and 03:00-09:30 ET, 19 periods) count for the shape, and the overnight extreme must print in an active period, else not a candidate. POOR = >= 2 active periods within 0.010 x ADR20 of the overnight extreme (floor of addendum 1); CLEAN = exactly 1 and the next active period's extreme at least 0.02 x ADR20 away; else AMBIG. Candidates are followed from 09:30 of the same session through D+5 exactly as H1 (first touch, k = 0.15 x ADR20, same scoring); a touch before 09:30 cannot occur by construction. Reported: counts, POOR - CLEAN mean R with its own block bootstrap p, by market. It is computed in the same single look as H1.

@@ -44,8 +44,8 @@ DRY_JSON = os.path.join(OUT_DIR, "dry_counts.json")
 DISC_JSON = os.path.join(OUT_DIR, "discovery_result.json")
 CONF_JSON = os.path.join(OUT_DIR, "confirm_result.json")
 
-MARKETS = ("NQ", "ES")
-TICK_SIZE = {"NQ": 0.25, "ES": 0.25}
+MARKETS = ("NQ", "ES", "RTY")  # addendum 2: Russell added (stitched from 2017-06-08, CME tick 0.10)
+TICK_SIZE = {"NQ": 0.25, "ES": 0.25, "RTY": 0.10}
 
 # Hard date bounds
 MAX_LOAD_ET_STR = "2023-03-06 23:59:00"
@@ -1111,7 +1111,7 @@ def run_dry(win_start: str = DISC_START, win_end: str = DISC_END, write_json: bo
         del sessions  # free memory before loading next market
 
     date_to_block = assign_calendar_blocks(all_win_dates)
-    mde_h1 = compute_mde80_r(h1_all, date_to_block, alpha_one=POWER_ALPHA)
+    mde_h1 = compute_mde80_r(h1_all, date_to_block, alpha_one=FAMILY_ALPHA)  # addendum 2: H2 dropped, H1 is a family of one
     mde_h2 = compute_mde80_r(h2_all, date_to_block, alpha_one=POWER_ALPHA)
 
     def _strata_counts(evs: Sequence[dict]) -> dict:
@@ -1130,7 +1130,7 @@ def run_dry(win_start: str = DISC_START, win_end: str = DISC_END, write_json: bo
         "h2_strata_counts": _strata_counts(h2_all),
         "power_gate": {
             "mde_gate_r": MDE_GATE_R,
-            "alpha_one": POWER_ALPHA,
+            "alpha_one_h1": FAMILY_ALPHA, "alpha_one_h2": POWER_ALPHA,
             "H1": mde_h1,
             "H2": mde_h2,
         },
@@ -1223,8 +1223,8 @@ def run_outcomes(window: str, trader_go: bool) -> dict:
         win_start, win_end = DISC_START, DISC_END
         out_path = DISC_JSON
         kind = "EXPLORE"
-        win_label = "2016-10-03..2020-12-31 NQ+ES"
-        look_label = "row 438 H1+H2 discovery"
+        win_label = "2016-10-03..2020-12-31 NQ+ES+RTY"
+        look_label = "row 438 H1 discovery (addendum 2)"
     else:
         if not os.path.exists(DISC_JSON):
             sys.exit(f"REFUSED: {DISC_JSON} does not exist. Run discovery first.")
@@ -1235,18 +1235,18 @@ def run_outcomes(window: str, trader_go: bool) -> dict:
         win_start, win_end = CONF_START, CONF_END
         out_path = CONF_JSON
         kind = "CONFIRM"
-        win_label = "2021-01-01..2023-03-06 NQ+ES"
-        look_label = "row 438 H1+H2 confirm"
+        win_label = "2021-01-01..2023-03-06 NQ+ES+RTY"
+        look_label = "row 438 H1 confirm (addendum 2)"
 
     # 1. Outcome-free power gate check
     dry_sum = run_dry(win_start, win_end, write_json=False)
     gate_h1 = dry_sum["power_gate"]["H1"]["gate"] == "PASS"
-    gate_h2 = dry_sum["power_gate"]["H2"]["gate"] == "PASS"
+    gate_h2 = False  # addendum 2: H2 dropped before any look (MDE 0.56 R), reported as cannot be resolved
     if not gate_h1 and not gate_h2:
-        sys.exit("POWER GATE FAILED FOR BOTH H1 AND H2 (> 0.25 R). No look spent.")
+        sys.exit("POWER GATE FAILED FOR H1 (H2 dropped by addendum 2) (> 0.25 R). No look spent.")
 
     # 2. Log look FIRST before reading any outcomes
-    look_id = log_look(kind=kind, tests=2, window=win_label, label=look_label)
+    look_id = log_look(kind=kind, tests=1, window=win_label, label=look_label)
 
     # 3. Extract outcomes one market at a time
     h1_prim, h2_prim = [], []
