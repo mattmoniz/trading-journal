@@ -204,3 +204,8 @@ ONLY the outcome-free funnel counts and asked to revise to its own 1-3 a week, k
   profiles, close 500V chart of the last 60-80 bars with bar delta / 20-bar delta / bar seconds, footprint of the last 8-10 bars, levels
   only in range, and its numbers table (R in pts and sigma, cost-to-R at $4 / $7, distance in R to the nearest opposing major level,
   VR(5), the scan's measures). Built and frozen before any Test B call.
+
+## Stopped 2026-12-09 (user): Test B not run
+After Test A on scan v2 (look 1170, -$2.73 a trade, gross +0.02 R) the user stopped the line: Neon's feedback on each single item is
+useful, but assembled into one whole setup it mixes the pieces. Parked with the numbers above; the sealed window stays unread; the
+individual measures continue in row 428 (`docs/LEVEL_TOUCH_MEASURES_PREREG_20261209.md`).
