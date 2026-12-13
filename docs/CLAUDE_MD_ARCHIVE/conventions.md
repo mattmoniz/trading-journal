@@ -140,6 +140,13 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [cv-134](#cv-134) A same-minute rolling reference with `min_periods=N` goes NaN for N sessions after a half day; use a NaN-tolerant min_periods.
 - [cv-135](#cv-135) pandas tz-aware `.astype('int64')` gives the column's own unit (often us), not ns; call `.dt.as_unit('ns')` first.
 - [cv-136](#cv-136) guard.sh <MB> is a free-memory FLOOR, not a job cap: use ~1500-2000; never run 2 multi-GB jobs at once.
+- [cv-137](#cv-137) Break/level 'predicts the side' hit rates are geometry (price near an edge); judge by a far-side-stop trade + placebo. (cv-137)
+- [cv-138](#cv-138) 'Open inside the overnight range' is degenerate (ON runs to 09:29: 3,769/3,778 NQ opens); use the open's position (thirds) in the ON range.
+- [cv-139](#cv-139) A stat-book 'range adds X' / 'reaches Nx' line counts growth on EITHER side (S20 = max of up/down); split by trade side before using it to hold. (cv-139)
+- [cv-140](#cv-140) V.frame bars' `clock` = the bar's END minute; the stat book / min_NQ label by START: subtract 1 when mapping, prove with a parity count. (cv-140)
+- [cv-141](#cv-141) ACSIL: Sierra's scstructures.h #defines min/max, so write (std::max)(a,b); syntax-check a study on Linux with scripts/gold_crude/sierra/devtools (winshim) before handing it over.
+- [cv-142](#cv-142) GC/CL/RTY/6E 1-min bars are float32 off the tick grid (~20% exact in GC): snap prices to the tick before any level-touch test (row 482 audit; gold's result held).
+- [cv-143](#cv-143) DB `event_calendar` starts 2023; 2016-22 CPI/NFP/FOMC: `scripts/stat_model/data/event_calendar_2016_2022.csv` (not in DB).
 
 ---
 
@@ -271,11 +278,12 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 
 <a id="cv-026"></a>
 
-- **Confound checklist for any new comparison-style backtest (two arms compared against each other).** Before recording or promoting any "config/condition A beats B" finding, check all four:
+- **Confound checklist for any new comparison-style backtest (two arms compared against each other).** Before recording or promoting any "config/condition A beats B" finding, check all five:
   1. **Do the two compared arms differ ONLY in the hypothesis variable**, or does one arm have a structural/algebraic edge (a later entry against the same fixed exit, a smaller remaining risk distance)? Ask whether the "smarter" arm would still win with the intelligence stripped out and only the structural difference left.
   2. **Is the baseline computed by the exact same method/window as the thing being compared** — resimulated in the same pass, never read from a stored column computed under different historical conditions.
   3. **Does the signal select a sub-population** (overshot / made-a-new-extreme / pattern-present / any filter)? If so, is there a same-selection-minus-the-signal-condition control bucket — the `SIGNAL` / `SAME_SELECTION_NO_SIGNAL` / `NEVER_SELECTED` 3-way template in `scripts/pilot_cvd_divergence.mjs` is the pattern to reuse, not reinvent.
   4. **Was this the largest of K effects pulled from a sweep** (top-N setup_types, best candidate in a grid)? If so, run `computeReplication()` (`server/services/rigorDiagnostics.js`) — a held-out/permutation check that pools the selected subset against everything NOT selected and reports whether the direction and magnitude survive.
+  5. **Do the arms fire at different rates?** A paired daily-$ difference between two LOSING arms rewards the one that trades less: it measures trade count, not the filter. Report per-trade mean R of both arms beside it. Found 2026-12-13 (register row 488): the user's absorption script's 'order flow beats price' gate showed MAIN - DELTA_BLIND +$19.92/day, p 0.0000, but delta-blind took 27,898 trades vs 13,740 and per trade the two were -0.192 R vs -0.174 R.
   Items 1-3 are domain-specific reasoning each time, not a generic detector (deliberately not built — would create false confidence); item 4 has a real, reusable function. See [docs/CONVENTIONS_DETAIL.md#confound-checklist-for-comparison-style-backtests](../../docs/CONVENTIONS_DETAIL.md#confound-checklist-for-comparison-style-backtests) for the 5+ times this exact failure shape recurred before the checklist was built.
 
 
@@ -935,3 +943,62 @@ the job's own memory cap. 2026-12-02: `guard.sh 9000` on the order-flow pipeline
 `guard.sh 2000` was killed mid-run because a Hydrogen J193 replay (~2 GB) ran at the same time and free memory fell to ~1,500 MB.
 Neither logged a ledger look (the look is logged after the inputs load), so nothing was spent. Use a floor around 1,500-2,000 MB and
 never run two multi-GB jobs (Hydrogen replays, retro.py looks, 10-year builds) at once: queue the second behind the first.
+
+<a id="cv-137"></a>
+
+- **Break/level 'predicts the side' hit rates are geometry (price near an edge); judge by a far-side-stop trade + placebo. (cv-137)**
+
+**cv-137: A box or level model's "predicts the break side" accuracy is mostly geometry.**
+
+Incident (row 453, 2026-12-11, look 1212):
+- A contested-box hazard model's score was dominated by price position in the box (z +37 / +56).
+- Its first signal "called the break direction" 87% of the time.
+- The same signal, traded with a stop beyond the far side, hit 49-50% and lost money.
+- A box simply breaks on the side price is sitting next to.
+
+Rule:
+- Never report a direction-hit rate for break / level prediction.
+- Judge it by a trade with a structural stop plus an opposite-side placebo.
+- Hold position fixed as a covariate, and score the read-only features separately.
+
+<a id="cv-138"></a>
+
+- **'Open inside the overnight range' is degenerate (ON runs to 09:29: 3,769/3,778 NQ opens); use the open's position (thirds) in the ON range.**
+
+Found 2026-12-12 while building the stat book day outlook (register row 476, docs/STATBOOK_OUTLOOK_PREREG_20261212.md addendum A). The overnight (ON) range in this repo runs from 18:00 through 09:29 ET, so the RTH open at 09:30 is almost always inside it: 3,769 of 3,778 NQ sessions 2010-2026. Any split or matching feature "open inside / above / below the overnight range" is degenerate (one bucket holds 99.8% of days), and "open inside ON -> touches ONH or ONL" stats (the trader '98%') are mostly geometry (the stat book's random-day baseline gives 94% vs 96%). How to apply: use the open's POSITION within the ON range (bottom / middle / top third, below/above folded into the end thirds) instead, and judge any ON-touch odds against a distance baseline, not as an edge.
+
+<a id="cv-139"></a>
+
+- **A stat-book 'range adds X' / 'reaches Nx' line counts growth on EITHER side (S20 = max of up/down); split by trade side before using it to hold. (cv-139)**
+
+<a id="cv-139"></a>
+### cv-139: a 'range adds X' stat counts growth on EITHER side
+
+scripts/statbook/stats.py S20 ('range hits mean + 1 SD -> adds another 0.25 ADR20 by the close') scores a hit if the range extends 0.25 ADR20 up OR down (np.maximum(hit_up, hit_dn)). Its 70% (before noon) says the day gets bigger, not that an open trade's direction keeps going. Hydrogen J293 (2026-12-13) read it as 'hold the winner longer'; Claude caught it in audit. Before using any range-growth or 'reaches Nx' line as hold-with-the-trade evidence, split it by the trade's side first. Related: ADR20 is a full 24 h range; a normal RTH day is ~0.85 ADR20 (the stat book's random baseline), so '1.00x' is not 'an average day'.
+
+<a id="cv-140"></a>
+
+- **V.frame bars' `clock` = the bar's END minute; the stat book / min_NQ label by START: subtract 1 when mapping, prove with a parity count. (cv-140)**
+
+<a id="cv-140"></a>
+### cv-140: V.frame `clock` labels a minute bar by its END minute
+
+`scripts/edge_plan/opening_half_hour_vault.py` `V.frame()` bars carry `clock` = the bar's END minute (the 18:00 bar has clock 1081), so `roster_priority.gu_trades` key (day, gm) / (day, 955) means the bars STARTING at gm-1 and 15:54. The stat book (`days.load`, `min_NQ.parquet` `et_min`) labels by START (cv-118). Found 2026-12-13 by row 480's parity stage: GU matched 48 of 1,064 entries until the index moved back one minute. When mapping a trade between the two sources, subtract 1 and prove it with a parity count before any look.
+
+<a id="cv-141"></a>
+
+- **ACSIL: Sierra's scstructures.h #defines min/max, so write (std::max)(a,b); syntax-check a study on Linux with scripts/gold_crude/sierra/devtools (winshim) before handing it over.**
+
+Found 2026-12-13 building `GoldMonthLevel.cpp`: Sierra's own `scstructures.h` (lines ~92/96) does `#define max(a,b)` / `#define min(a,b)`, so `std::max(x, y)` in a study fails to compile inside Sierra's build ("expected unqualified-id"). Write `(std::max)(x, y)` / `(std::min)(x, y)`. There is no Windows compiler in WSL, but g++ can parse Sierra's headers with the minimal stand-in in `scripts/gold_crude/sierra/devtools/winshim` (README there): `cd /mnt/c/SierraChart-DTC/ACS_Source && g++ -std=c++17 -fsyntax-only -Wall -Wextra -fpermissive -I<repo>/scripts/gold_crude/sierra/devtools/winshim -I. <study.cpp>`. It catches C++ errors only (not link/runtime); the real build is the user's (Analysis >> Build Custom Studies DLL). Read the installed headers for API names (version 2953: SCDateTime(int Date, int TimeInSeconds), GetYear/GetMonth/GetDayOfWeek, sc.MakeHTTPRequest + sc.HTTPResponse exist); non-user ACS drawings are auto-deleted on a full recalculation (Sierra's own Studies.cpp comment).
+
+<a id="cv-142"></a>
+
+- **GC/CL/RTY/6E 1-min bars are float32 off the tick grid (~20% exact in GC): snap prices to the tick before any level-touch test (row 482 audit; gold's result held).**
+
+Found 2026-12-13 (row 482 check, look 1339): the stitched / per-contract 1-minute bars for GC, CL, RTY and 6E are float32 values widened to double, so they sit a hair off the tick grid (GC: only ~20 % of highs exactly on a 0.1 tick; 6E ~0.1 %; ES, NQ, ZN exact). A 'minute whose range holds the level' test (stage_d.find_touch, L <= X <= H with X rounded to the tick) then misses minutes whose high or low is exactly the level, and the likeliest misses are tag-and-turn minutes. Snap bar prices to the tick (round_tick, or integer ticks) before any level-touch test. The precision audit of row 392: gold's confirm window snapped = 109 fresh trades, +19.89 net (p 0.034) vs raw 110 / +19.31, so the confirmed result does not rest on the quirk; new work (stage_m.py, GoldMonthLevel.cpp, gold_month_level_port.py) snaps.
+
+<a id="cv-143"></a>
+
+- **DB `event_calendar` starts 2023; 2016-22 CPI/NFP/FOMC: `scripts/stat_model/data/event_calendar_2016_2022.csv` (not in DB).**
+
+Found 2026-12-13 (DeepSeek pattern review pack, look 1346): the DB table `event_calendar` only holds events from 2023 on. The 2016-2022 FOMC / CPI / NFP dates (official Fed and BLS pages, fetched 2026-11-30) live in `scripts/stat_model/data/event_calendar_2016_2022.csv` and are kept OUT of the DB on purpose (commit 97b5c57a): `event_window_profile.mjs` measures the live blackout gate from every timed row in `event_calendar` (hr-073). A research script that reads only the DB silently treats every 2016-2022 release day as a non-event. In the incident, "long the day after CPI" looked like +0.188 ADR20 on 29 events (t 2.1, both markets) but was 2023-25 only; on the full 111 events it was NQ -0.000. Fix pattern (scripts/mining/deepseek_pack.py): union the CSV (CPI, NFP, FOMC_DECISION; FOMC_UNSCHED kept separate) with the DB rows, and assert coverage (>= 115 CPI dates 2016-2025) before use. Also `scripts/quant/data/us_cpi_empsit_release_dates_2016_2025.csv` (ALFRED) covers CPI + Employment Situation 2016-06..2025.

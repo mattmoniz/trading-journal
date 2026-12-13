@@ -24,6 +24,7 @@ import { query } from '../db.js';
 import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
 import { dropToTimeline } from './acdShared.js';
 import { getBetClass, STRONG_OPEN_PREFIX } from '../config/setupTypes.js';
+import { INSTRUMENTS } from '../config/instruments.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
 import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
 import { createStrategyService, guardShadowSql, isBusyAcrossFamilies, requestImmediateSweep as coreImmediateSweep } from './strategyOrderCore.js';
@@ -36,7 +37,7 @@ const PYTHON_BIN = path.join(REPO_ROOT, 'scratch', '.venv', 'bin', 'python');
 // enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed). maxAgeSec: an event older than this is not entered.
 // readerStartSec / readerLastStartSec: the reader is started once per session inside this window of the ET day (09:58:30 .. 09:59:40); it waits for 09:59:04 itself.
 // maxPriceGapFrac: the reader's 09:58 close against the app's own latest bar, as a share of the stop distance (a wrong contract is hundreds of points off).
-export const STRONG_OPEN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 45, readerStartSec: 9 * 3600 + 58 * 60 + 30, readerLastStartSec: 9 * 3600 + 59 * 60 + 40,
+export const STRONG_OPEN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 45, maxStopUsd: 200, readerStartSec: 9 * 3600 + 58 * 60 + 30, readerLastStartSec: 9 * 3600 + 59 * 60 + 40,
   readerTimeoutMs: 120000, maxPriceGapFrac: 0.5, lastCloseMaxAgeMin: 5, immediateSweep: true };
 export const T1_LABEL = 'RIDE 0.25 ADR20 / out 11:59 (openHalfHourOrders.js)';
 export const setupTypeOf = (dir) => `${STRONG_OPEN_PREFIX}${Number(dir) === 1 ? 'LONG' : 'SHORT'}`;
@@ -90,6 +91,9 @@ export function decideEntry(e, ctx, cfg = STRONG_OPEN_ORDERS) {
   if (e.late_sec == null || e.age_sec == null || !(Number(e.late_sec) <= cfg.maxAgeSec) || !(Number(e.age_sec) <= cfg.maxAgeSec)) return { action: 'SKIP', state: 'SKIPPED_LATE' };   // not on before 10:00:00 = not the tested trade
   if (ctx.earlyClose) return { action: 'SKIP', state: 'SKIPPED_EARLY_CLOSE' };
   if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };          // kill switch off: no order can go out, so no ACTIVE row either
+  if (cfg.maxStopUsd != null && (Math.abs(Number(e.px_ref) - Number(e.stop_px)) * INSTRUMENTS.MNQ.dollarsPerPoint) > cfg.maxStopUsd) {
+    return { action: 'SKIP', state: 'SKIPPED_STOP_CAP' };                                 // 2026-12-12 prop-mirror cap: skip wide-ADR stops > $200 (writes SHADOW twin)
+  }
   if (priceMismatch(e, ctx.lastClose, cfg)) return { action: 'SKIP', state: 'SKIPPED_PRICE_CHECK' };
   if (ctx.busy) return { action: 'SKIP', state: 'SKIPPED_BUSY' };                          // Sim1 holds the other side: the entry sweep would refuse the order
   return { action: 'INSERT' };

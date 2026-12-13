@@ -1,0 +1,52 @@
+# Sim1 Prop-Mirror Lineup & Cushion Sizing — Design & Change Log (2026-12-12)
+
+## Purpose & User Decision
+On **2026-12-12**, the user decided to align Sim1 directly with their **LucidPro 50K evaluation goal** (`+$3,000` profit target, `-$2,000` End-of-Day trailing drawdown locking permanently at `+$100`), so Sim1 mirrors the exact 3-setup portfolio they want to watch fire in Sierra Chart before moving to the evaluation account:
+
+1. **`OOB_ORB` (`MNQ` / `MES` `$200` Risk-Switch)** — new setup built and wired Sim1-only (`server/services/oobOrbOrders.js`, `scripts/edge_plan/oob_orb_live.py`, `sql/oob_orb_events_20261212.sql`).
+2. **`VOL_CONTROL_CLOSE` (`MNQ` only, stop `≤ $200`)** — existing 15:50 ET service capped at `$200` max stop; `MES` orders disabled (`GUARD_SKIPPED_MES_OFF`, reader still logs).
+3. **`STRONG_OPEN` (`MNQ` only, stop `≤ $200`)** — existing 09:59 ET service capped at `$200` max stop (`GUARD_SKIPPED_STOP_CAP`).
+4. **Cushion Scaling (`1 → 2` micros at `+$1,200`, drop back to `1` below `+$900`) + High-Vol Sizing Guard** — applied strictly on Sim1 (`DTC_AUTO_REARM_SAFE=true`) for these 3 setups starting `2026-12-14`, capping quantity at `1` micro whenever causal prior-20-session NQ `ADR20 / prev_close ≥ 2.0%` OR live CFE `VX1 ≥ 22.0` (`server/services/sierraChart/propCushionSizing.js`).
+5. **`OOB_ORB` MNQ Profit-Lock Runner Extension (`+2.0R → 75% lock (≥ +1.5R) → +3.0R`)** — reuses the existing audited broker-stop ratchet engine (`server/services/sierraChart/ovnProfitLock.js`, enabled on Sim1 via `OOB_PROFIT_LOCK=true` in `.env`); `OOB_ORB_MES_*` remains at clean `2.0R` fixed.
+6. **Paused on Sim1 (non-prop-compatible setups):** `BREAK_RUN` / `BREAK_RETEST` (`BREAK_RUN_ORDERS.enabled = false`) and `GRIND_UP_LONG` (`GRIND_UP_SHADOW.orders = false`, shadow logging continues).
+
+---
+
+## Why Each Change Was Made (Data Basis)
+
+All historical audits used strict `open[j+1]` execution, **2 ticks adverse slippage (`0.50 pts`)**, and **`$2.00` round-trip commission** across 2015–2026 Sierra Chart `.scid` data (`level-metalabel-lab`):
+
+| Decision | Evidence / Reason |
+|---|---|
+| **Add `OOB_ORB` (`MNQ/MES ≤ $200` Risk-Switch)** | Zero-parameter Auction Market rule (RTH open outside prior-day RTH `[PDL, PDH]` → first 1m close outside 30m OR during `10:00–11:29 ET`, `1R` stop `≤ $200`, `2R` target, hard exit `15:55 ET`). Replicated 4/4 across `NQ`, `ES`, `CL`, and `GC` over 12 years (`+0.10R` to `+0.14R`), while In-Balance days were `0.00R` across all 4 markets. On blind `2023–2026`: `WR = 49–50%` on 2:1 R:R, `aR = +0.14–0.18 (p = 0.006)`, `+$5,843–$6,716`, `Max DD = -$1,314 to -$1,617`, **`100%` LucidPro 50K Flat-1 pass rate**. |
+| **Cap `STRONG_OPEN` (`MNQ`) at `≤ $200` stop (and no `MES`)** | At current `~870-pt` NQ ADR20, uncapped `0.25 × ADR20` produced `$432–$477` single-trade stops (e.g., `-$477` on `2026-12-10` — ~24% of a `$2k` prop DD in one trade). On `2023–2026`, skipping stops `> $200` cut 141 wide-vol trades, **increased net P&L (`+$2,780 → +$3,310`)**, **halved Max DD (`-$3,960 → -$1,901`)**, doubled Sharpe (`+0.38 → +0.80`), and raised LucidPro pass rate from **`62.6% → 100.0%`** (also `100.0%` in `2016–2022`). `STRONG_OPEN` on `MES` lost money in both eras (`-$634`, `-$1,456`) due to `$7` RT friction. |
+| **Cap `VOL_CONTROL_CLOSE` (`MNQ`) at `≤ $200` stop, skip `MES` orders** | `VOL_CONTROL_CLOSE (MNQ)` had `+0.03` correlation with `OOB_ORB`, `+$2,851` (`+$2,056` capped at `$200`), `DD -$974 to -$1,059`, `Sharpe +0.80 to +1.03` on `2023–2026`. `VOL_CONTROL_CLOSE (MES)` lost money in both eras (`-$3,902` in `16–22`, `-$567` in `23–26`) because `$7` RT friction (2-tick slip + comm) overwhelms a 9-minute hold. |
+| **Pause `BREAK_RUN` / `BREAK_RETEST` on Sim1 (`enabled: false`)** | Confirmed 15-year edge on personal capital, but `71%` stop-out rate + stacked trades + `-$9.8k` to `-$11.2k` drawdown (`25%` LucidPro pass rate even with a `$200` cap; Row 325 explicitly noted *"NOT an evaluation passer at 1 MNQ"*). Adding it to `OOB_ORB` cratered LucidPro pass rate from `100% → 31.5%`. |
+| **Keep `GRIND_UP_LONG` shadow-only (`orders: false`)** | Live shadow since Nov 30 recorded `-$532` over 11 trades with `4 U` catastrophic stops ranging `$439–$1,489` (median `$640` — incompatible with a `-$2,000` EOD trailing limit). |
+| **Cushion Scaling `1 → 2` at `+$1,200`, drop `< +$900`** | Fixed-dollar sizing (putting 2–3 micros on narrow `$65–$90` stops) collapsed pass rates (`97.7% → 48.5%`) because narrow stops suffer higher friction/chop. Flat 2 micros from `$0` dropped pass rate to `50%`. Equity-cushion scaling (`1 → 2` at `+$1,200`, drop `< +$900`) keeps early drawdown protected at `1` micro while cutting median pass time on the 3-setup portfolio from `5.6` mos → **`3.6` mos** (`2.3` mos fast run) at **`74.7%` pass rate**. |
+| **High-Vol Sizing Guard (`ADR20/close ≥ 2.0%` OR live `VX1 ≥ 22.0` → cap `qty = 1`)** | 12-year `OOB_ORB` volatility-regime split (`2015–2026`, strict 2-tick slip + `$2` RT): Low Vol (`<1.3%`) earned `+$958` (`15–22`) + `+$4,421` (`23–26`); Mid Vol (`1.3–2.0%`) earned `+$685` + `+$642`; **High Vol (`≥2.0%`) lost `-$1,843` (`-$10.53/tr`, `N=175`) in `2015–2022`** and `+$553` (`N=29`) in `2023–2026` (`-$1,290` net over 12 years). Heading into `2026-12-14`, NQ's causal 20-day full-session `ADR20/close` is **`2.35%`** (`620 pts` on `26,316`), and CFE `VX1` can go stale around expiry rolls — so the guard uses **causal NQ prior-20 full-session `ADR20/close ≥ 2.0%`** (always live from `price_bars_primary`, `≥300` bars/session to exclude holiday half-days) **OR fresh live `VX1 ≥ 22.0`** (from `vxTermStructure.js` as an instant vol-shock tripwire), failing closed to `qty = 1` if unreadable. You still take 1-micro trades (capturing `2023–2026` upside), but never risk 2 micros (`$400/trade`) into high-vol chop. |
+| **`OOB_ORB` MNQ Profit-Lock Runner Extension (`+2.0R` close → `75%` ratchet `≥ +1.5R` → `3.0R` target)** | Verified across ALL 12 years (`2015–2026`) using the exact `ovnProfitLock.js` causal 1-minute bar-close formula (`triggerR = 2.0`, `lockFrac = 0.75`, `target = 3.0R` on MNQ only; MES stays clean `2.0R` fixed): improved `2015–2022` from **`-$200 → +$75`** (`+$275`), improved blind `2023–2026` from **`+$5,616 → +$6,134`** (`+$518`, identical `-$1,515` Max DD), improved 12-year total from **`+$5,416 → +$6,209`** (`+$793`, lower 12-yr DD `-$3,629 → -$3,479`), and kept **`100.0%` LucidPro 50K pass rate (`212/212` vs `199/199` rolling starts)**. **Rejected alternatives:** (1) *Naked `3.0R` without stop ratchet* hurt `2023–2026` High-Vol days (`+$19.08 → +$6.49/tr`, DD worsened `-$1,515 → -$1,827`) because reversals after `+2R` gave back the entire move to `-1R`; (2) *Breakeven stop at `+1.0R`* hurt WR (`49.3% → 41.9%`) and cost `~$850`; (3) *Extending `STRONG_OPEN` target* failed Register Row 348/349; (4) *`VOL_CONTROL_CLOSE`* is a fixed 9-minute (`15:50–15:59`) clock exit. |
+
+---
+
+## Exact Code Changes & Rollback Switches
+
+| File | What Changed | How to Revert |
+|---|---|---|
+| `sql/oob_orb_events_20261212.sql` | Added `oob_orb_events` table + pending partial index | `DROP TABLE oob_orb_events` |
+| `scripts/edge_plan/oob_orb_live.py` | Streaming chunked `.scid` reader (`scan`, `ref-es`, `selftest`) pinned to exact CME front-month contract; accepts `--mnq-target-r` (`3.0` when `OOB_PROFIT_LOCK=true`, else `2.0`; ES stays `2.0R`) | Delete / stop calling |
+| `server/services/oobOrbOrders.js` | Sim1-only order service (`OOB_ORB_LONG/SHORT`, `OOB_ORB_MES_LONG/SHORT`) + ES `.scid` exit watcher; passes `--mnq-target-r 3.0` and `T1_LABEL_EXT` automatically when `OOB_PROFIT_LOCK=true` | Set `OOB_ORB_ORDERS.enabled = false` (or `OOB_PROFIT_LOCK=false` in `.env` to revert to `2.0R` fixed) + restart |
+| `server/services/sierraChart/ovnProfitLock.js` + `server/services/resolveSetups.js` + `.env` | Registered `OOB` (`OOB_ORB_LONG/SHORT`, excluding `OOB_ORB_MES_*`) in `LOCK_FAMILIES` (`triggerR=2.0`, `lockFrac=0.75`, `OOB_PROFIT_LOCK=true` in `.env`); added lock-armed broker-stop guard in `resolveSetups.js:490` | Set `OOB_PROFIT_LOCK=false` in `.env` + restart (atomically reverts both stop ratchet AND MNQ target back to `2.0R`) |
+| `server/services/sierraChart/propCushionSizing.js` | Pure hysteresis state machine + causal NQ `ADR20/close ≥ 2.0%` & live CFE `VX1 ≥ 22.0` High-Vol guard (`sinceDate: '2026-12-14'`, caps `qty = 1` on High-Vol or unknown vol; fail-closed to `qty = 1` off Sim1 or on error) | Set `PROP_CUSHION_SIZING.highVolGuardEnabled = false` (or `enabled = false`) + restart |
+| `server/services/sierraChart/orderSweep.js` | Added `OOB_ORB_` to `MARKET_ENTRY_PREFIXES`, `COLLAR_EXEMPT_PREFIXES`, MES `sweepExits`; wired `resolveEntryQuantity(row.setup_type)` into entry placement | Revert `quantity: entryQty` → `1` |
+| `server/services/openHalfHourOrders.js` | Added `maxStopUsd: 200` → `SKIPPED_STOP_CAP` SHADOW twin when `0.25 × ADR20 × $2 > $200` | Set `maxStopUsd: null` + restart |
+| `server/services/volControlCloseOrders.js` | Added `orderRoots: ['NQ']` (`SKIPPED_MES_OFF` for ES) + `maxStopUsd: 200` (`SKIPPED_STOP_CAP`) | Remove `orderRoots` / set `maxStopUsd: null` + restart |
+| `server/services/breakRunOrders.js` | Set `BREAK_RUN_ORDERS.enabled = false` (pauses new entries; open rows keep being managed) | Set `enabled: true` + restart |
+| `server/services/grindUpShadow.js` | Set `GRIND_UP_SHADOW.orders = false` (keeps writing SHADOW rows; no Sim1 orders) | Set `orders: true` + restart |
+| `server/services/detectorHealth.js` | Added `oobOrb` and `propCushion` health items | Read-only display |
+| `scripts/test_oob_orb_orders.mjs`, `scripts/test_prop_cushion_sizing.mjs`, `scripts/test_sim1_trade_roster.mjs`, `scripts/test_invariants.mjs` | Added unit + rolled-back DB safety nets and updated Sim1 roster/wiring invariant checks | N/A |
+
+## Safety Guarantees
+- **Strictly Sim1-only:** Every new rule (`OOB_ORB_*` and `propCushionSizing.js`) is gated behind `DTC_AUTO_REARM_SAFE=true` and fails closed (`refused` / `quantity = 1`) on any non-simulated profile.
+- **No `acd.js` entry changes:** Only a 1-line MES exclusion on the 5pm hard-close MTM loop (`server/routes/acd.js:3074`).
+- **CME Roll-Week Guard (`2026-12-14` `Z26 → H27`):** `oob_orb_live.py` reads the exact front-month contract matching `contractSymbol.js` and fails closed (`STALE`) if the new contract lacks prior-day RTH bars, preventing roll-gap false signals.

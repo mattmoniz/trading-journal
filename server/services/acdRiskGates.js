@@ -29,7 +29,7 @@
 import { isRotationGateExempt } from '../config/rotationGateExemptions.js';
 import { query } from '../db.js';
 import { getCached, setCached, getGlobalCalib, DAY_CACHE_TTL } from './acdShared.js';
-import { resolveDirection } from '../config/setupTypes.js';
+import { resolveDirection, rootOfSetupType } from '../config/setupTypes.js';
 import { getCurrentRotationDirection } from './rotation65ptGateShadow.js';
 
 // Re-fire cooldown (2026-08-03) — gates a NEW candidate to SHADOW/skip if the SAME
@@ -282,9 +282,11 @@ export async function isOppositeDirectionOpen(direction) {
   const { rows } = await query(`
     SELECT setup_type, stop_level, t1_level FROM active_setups
     WHERE origin_status = 'ACTIVE' AND resolved_at IS NULL
-      AND setup_type NOT LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%'  -- 2026-12-08 J268: the MES seat is another instrument; it must never gate NQ setups
   `).catch(() => ({ rows: [] }));
-  return rows.some(r => resolveDirection(r) === oppositeDir);
+  // 2026-12-13 (user: 'NQ and ES should be separate ... they shouldn't interfere with each other'): only NQ-root rows can gate an NQ candidate.
+  // rootOfSetupType() is the one setup-type -> instrument lookup, so every MES row (VOL_CONTROL_CLOSE_MES_ as J268 already intended, AND OOB_ORB_MES_,
+  // which was still counted) and every MGC gold row is ignored here. Before this, an open OOB_ORB_MES trade force-SHADOWed opposite-side NQ candidates.
+  return rows.some(r => rootOfSetupType(r.setup_type) === 'MNQ' && resolveDirection(r) === oppositeDir);
 }
 
 // 65pt rotation-direction gate (2026-10-11) -- RESEARCH_CLAIM

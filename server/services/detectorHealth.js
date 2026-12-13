@@ -9,6 +9,10 @@ import { getGrindUpShadowStatus } from './grindUpShadow.js';
 import { getQuietWakeupShadowStatus } from './quietWakeupShadow.js';
 import { getOpenHalfHourOrdersStatus } from './openHalfHourOrders.js';
 import { getVolControlCloseOrdersStatus } from './volControlCloseOrders.js';
+import { getOobOrbOrdersStatus } from './oobOrbOrders.js';
+import { getGoldMonthOrdersStatus } from './goldMonthOrders.js';
+import { getExpiryWeekOrdersStatus } from './expiryWeekOrders.js';
+import { getPropCushionState, getVolRegimeState, PROP_CUSHION_SIZING } from './sierraChart/propCushionSizing.js';
 import { getBreakRunOrdersStatus } from './breakRunOrders.js';
 
 const ROOT = process.cwd();
@@ -174,6 +178,59 @@ export async function getDetectorHealth({ nowMs = Date.now(), rootDir = ROOT } =
         : bs.problem ? { state: 'WARN', detail: String(bs.problem).slice(0, 100) }
         : bs.watch?.lastError ? { state: 'WARN', detail: `the break scan failed: ${String(bs.watch.lastError).slice(0, 80)}` }
         : { state: 'OK', detail: todayB.length ? todayB.map((r) => `${r.range_kind}: ${r.action === 'NONE' ? r.state : r.action} (${r.link_status ?? 'pending'})`).join(', ') : `no break recorded today yet; ordered ${bs.linked}, skipped ${bs.skipped}` }) });
+  }
+  if (rootDir === ROOT) {   // 2026-12-12: OOB_ORB_ (MNQ/MES Risk-Switch): every event must be handled within a minute, and a self-pause or scan failure must be visible
+    let stuckO = null, todayO = [];
+    try {
+      stuckO = (await query(`SELECT count(*)::int AS n FROM oob_orb_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+      todayO = (await query(`SELECT root, action, state, link_status FROM oob_orb_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+    } catch { stuckO = null; }
+    const os = getOobOrbOrdersStatus();
+    items.push({ key: 'oobOrb', name: 'Out-of-Balance ORB 30m on Sim1 (MNQ/MES risk-switch)', fix: 'server log [oobOrbOrders]; restarts with the server',
+      ...(stuckO == null ? { state: 'WARN', detail: 'cannot read oob_orb_events' }
+        : stuckO > 0 ? { state: 'WARN', detail: `${stuckO} event(s) not handled after 60 s` }
+        : os.problem ? { state: 'WARN', detail: String(os.problem).slice(0, 100) }
+        : os.scan?.lastError ? { state: 'WARN', detail: `scan failed: ${String(os.scan.lastError).slice(0, 80)}` }
+        : { state: 'OK', detail: todayO.length ? todayO.map((r) => `${r.root}: ${r.action} (${r.state}/${r.link_status ?? 'pending'})`).join(', ') : `no event today yet (${os.scan?.lastStatus || 'idle'}); ordered ${os.linked}, skipped ${os.skipped}` }) });
+    {   // 2026-12-13: GOLD_MONTH_ (gold month-level rule, MGC, shipped OFF): events must be handled within a minute; a reader problem (stale GC feed, no prep, scan error) must be visible
+      let stuckG = null, todayG = [];
+      try {
+        stuckG = (await query(`SELECT count(*)::int AS n FROM gold_month_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayG = (await query(`SELECT level_name, action, state, link_status FROM gold_month_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+      } catch { stuckG = null; }
+      const gs = getGoldMonthOrdersStatus();
+      items.push({ key: 'goldMonth', name: 'Gold month levels on Sim1 (MGC; shipped off = rehearsal only)', fix: 'server log [goldMonthOrders]; restarts with the server',
+        ...(stuckG == null ? { state: 'WARN', detail: 'cannot read gold_month_events' }
+          : stuckG > 0 ? { state: 'WARN', detail: `${stuckG} event(s) not handled after 60 s` }
+          : gs.problem ? { state: 'WARN', detail: String(gs.problem).slice(0, 100) }
+          : gs.scan?.lastIssue ? { state: 'WARN', detail: `reader: ${String(gs.scan.lastIssue).slice(0, 80)}` }
+          : gs.prep?.lastError ? { state: 'WARN', detail: `prep failed: ${String(gs.prep.lastError).slice(0, 80)}` }
+          : { state: 'OK', detail: todayG.length ? todayG.map((r) => `${r.level_name}: ${r.action} (${r.state}/${r.link_status ?? 'pending'})`).join(', ') : `${gs.configuredEnabled ? 'on' : 'off (rehearsal)'}; no event today yet (${gs.scan?.lastStatus || 'idle'}); ordered ${gs.linked}, skipped ${gs.skipped}` }) });
+    }
+    {   // 2026-12-13: EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (register row 487, MNQ + MES seats, shipped OFF): events must be handled within a minute; a reader problem (crash, stale feed, no scid, ADR stale) must be visible
+      let stuckE = null, todayE = [];
+      try {
+        stuckE = (await query(`SELECT count(*)::int AS n FROM expiry_week_events WHERE trade_date >= CURRENT_DATE - 1 AND setup_id IS NULL AND link_status IS NULL AND detected_at < NOW()::timestamp - interval '60 seconds'`)).rows[0]?.n ?? 0;
+        todayE = (await query(`SELECT root, action, state, link_status FROM expiry_week_events WHERE trade_date = CURRENT_DATE ORDER BY id`)).rows;
+      } catch { stuckE = null; }
+      const es = getExpiryWeekOrdersStatus();
+      const readerErrE = Object.entries(es.readers || {}).find(([, r]) => r?.lastExit && r.lastExit !== 'code 0');
+      items.push({ key: 'expiryWeek', name: 'Expiry-week trades on Sim1 (MNQ + MES seats; shipped off = rehearsal only)', fix: 'server log [expiryWeekOrders]; restarts with the server',
+        ...(stuckE == null ? { state: 'WARN', detail: 'cannot read expiry_week_events' }
+          : stuckE > 0 ? { state: 'WARN', detail: `${stuckE} event(s) not handled after 60 s` }
+          : es.problem ? { state: 'WARN', detail: String(es.problem).slice(0, 100) }
+          : readerErrE ? { state: 'WARN', detail: `the 10:00 reader (${readerErrE[0]}) ended with ${String(readerErrE[1].lastExit).slice(0, 60)}` }
+          : { state: 'OK', detail: todayE.length ? todayE.map((r) => `${r.root}: ${r.action === 'FLAT' ? r.state : r.action} (${r.state}/${r.link_status ?? 'pending'})`).join(', ') : `${es.configuredEnabled ? 'a seat is on' : 'all seats off (rehearsal)'}; no event today (a non-expiry day writes none); ordered ${es.linked}, skipped ${es.skipped}` }) });
+    }
+    let pc = null, vol = null;
+    try { [pc, vol] = await Promise.all([getPropCushionState(), getVolRegimeState()]); } catch { pc = null; }
+    const effQty = (pc && vol && pc.qty > PROP_CUSHION_SIZING.baseQty && PROP_CUSHION_SIZING.highVolGuardEnabled && (!vol.known || vol.highVol))
+      ? PROP_CUSHION_SIZING.baseQty : pc?.qty;
+    const volDesc = !vol ? 'vol=err'
+      : `vol=${vol.regime}${vol.adr20Pct != null ? ` (ADR20 ${vol.adr20Pct.toFixed(2)}%${vol.vx1 != null ? `, VX1 ${vol.vx1.toFixed(1)}` : ''})` : ''}`;
+    items.push({ key: 'propCushion', name: 'Sim1 prop-mirror cushion sizing (1->2 @ +$1200, HV cap=1)', fix: 'server/services/sierraChart/propCushionSizing.js',
+      ...(pc == null ? { state: 'WARN', detail: 'cannot read prop cushion equity' }
+        : { state: 'OK', detail: `qty=${effQty} (eq $${pc.equityUsd >= 0 ? '+' : ''}${pc.equityUsd.toFixed(0)} over ${pc.trades} trades since ${PROP_CUSHION_SIZING.sinceDate}; ${pc.scaledUp ? `drop <+$${PROP_CUSHION_SIZING.dropBelowUsd}` : `boost >=+$${PROP_CUSHION_SIZING.scaleUpAtUsd}`}; ${volDesc})` }) });
   }
   const value = { state: 'OK', checkedAt: new Date(nowMs).toISOString(), down: items.filter((i) => i.state === 'DOWN').length, warn: items.filter((i) => i.state === 'WARN').length, items };
   if (useCache) cache = { at: Date.now(), value };

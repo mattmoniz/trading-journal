@@ -182,6 +182,17 @@ timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore
 # opening's way (raw trades written by msm-nightly at 17:15)? -> open_half_hour_push + counts key openHalfHourPush. Reads only decision columns. Non-fatal; a day without a
 # trade file is retried the next night.
 timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -I -W ignore scripts/edge_plan/opening_half_hour_push.py log || echo "opening_half_hour_push log FAILED (non-fatal)"
+# Row 454 forward test (docs/BOX_BREAK_BOOK_FORWARD_PREREG_20261211.md): Globex box breaks, broken side pulled + breaking-side bubbles. Catches up every
+# completed session since 2026-12-11 (ticks from msm-nightly 17:15; replays a missing day's .depth into TapeLens book bars), scores through the
+# outcome gate (counts + verdict only) -> scratch/tape_state/box_break_forward/board.json (tracking-tournament side log). Non-fatal; retried next night.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/tape_state/box_break_forward.py log || echo "box_break_forward log FAILED (non-fatal)"
+# Row 468 forward test (docs/TUSSLE_BOOK_FORWARD_PREREG_20261211.md): RTH box breakouts where all three print-flow reads agree and the broken side
+# was eaten through (PULL_BAL <= 0), B1 0.10/0.10 ADR20 bracket vs the opposite side. From 2026-12-14; counts + verdict only ->
+# scratch/tape_state/tussle_book_forward/board.json (tracking-tournament side log). Non-fatal; retried next night.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/tape_state/tussle_book_forward.py log || echo "tussle_book_forward log FAILED (non-fatal)"
+# Row 471 paper forward log (docs/TUSSLE_10AM_PAPER_LOG_PREREG_20261212.md): NQ inside-the-tussle entry 10:00-10:59, no news shock in the prior hour ->
+# scratch/tape_state/tussle_10am_forward/board.json (tracking-tournament side log, counts + verdict only). Non-fatal; retried next night.
+timed_step daily scripts/msm/guard.sh 1500 scratch/.venv/bin/python -W ignore scripts/tape_state/tussle_10am_forward.py log || echo "tussle_10am_forward log FAILED (non-fatal)"
 # Second monitor build so the board and the Leads card show tonight's paper-log count (the first build above ran before the prices refresh).
 timed_step daily /usr/bin/node scripts/learning_monitor_build.mjs || echo "learning_monitor_build (2nd) FAILED (non-fatal)"
 # Research Lab store (P2): prices / IV / COT / setup fires for the lab-query sidecar, SEALED never written, BLIND outcomes nulled (needs the
@@ -342,5 +353,15 @@ timed_step daily ./venv/bin/python3 scripts/attest_live_day.py --days 1
 timed_step daily /bin/bash scripts/depth_persec_nightly.sh
 # Stage 2 end rule (docs/TELL_STAGE2_END_RULE_20261104.md): counts the live linked tell trades and dates against the shared floors; at BOTH floors applies the written rule ONCE and flags a HIGH decision. Changes nothing itself.
 timed_step daily /usr/bin/node scripts/tell_stage2_floor_check.mjs
+
+# Stat book (register row 475, docs/STATBOOK_PREREG_20261212.md, user 2026-12-12 'Yea build it'): after refresh_prices.sh (line ~172) has rebuilt the
+# full-history roll, rebuild the front-month minute caches, re-score the descriptive book on all data through today (one FORWARD look, tests = 0: it
+# decides nothing), publish public/statbook.json + learning_monitor.json statBook, and refresh the pre-session readings (statBookToday). Research display only.
+# Then the DAY OUTLOOK (row 476): rebuild its history table and grade the day's frozen outlooks in statbook_outlook (FORWARD look, tests=0).
+timed_step daily /bin/bash -c 'scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/statbook/build_minutes.py && scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/statbook/stats.py nightly && scratch/.venv/bin/python -I -W ignore scripts/statbook/outlook.py nightly && scratch/.venv/bin/python -I -W ignore scripts/statbook/today.py'
+# Expiry-week package forward PAPER log (register row 485, docs/EXPIRY_WEEK_PACKAGE_FORWARD_PREREG_20261213.md, frozen 2026-12-13 before the first session):
+# rebuilds scratch/calendar_vault/forward/expiry_week_log.csv + summary from the minute caches just rebuilt above; FORWARD look (tests=0) only when outcomes
+# are added; no p-value before the formal read (24 expiry weeks). Places no order. Separate step so a failure here never marks the stat book step failed.
+timed_step daily scripts/msm/guard.sh 2000 scratch/.venv/bin/python -I -W ignore scripts/mining/expiry_week_forward.py nightly || echo "expiry_week_forward nightly FAILED (non-fatal)"
 
 echo "=== Daily calibration complete: $(date) ==="

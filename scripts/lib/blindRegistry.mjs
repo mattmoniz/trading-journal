@@ -45,8 +45,10 @@ export function buildBlindRegistry({ simForward = [], tournament = null, queue =
   for (const [type, rows, read] of [['STRONG_OPEN_LONG', [297, 304], 'the paper log\'s registered reads (row 297)'], ['STRONG_OPEN_SHORT', [297, 304], 'the paper log\'s registered reads (row 297)'],
     ...['LONG', 'SHORT'].map((s) => [`VOL_CONTROL_CLOSE_${s}`, [400], 'the paper log\'s one read at 60 NQ trades']),
     ...['LONG', 'SHORT'].map((s) => [`VOL_CONTROL_CLOSE_MES_${s}`, [400], 'the paper log\'s one read at 60 NQ trades']),
-    ...['ON_LONG', 'ON_SHORT', 'IB_LONG', 'IB_SHORT'].map((x) => [`BREAK_RUN_${x}`, [328], 'one read of the paper log: 60 trades or 2027-01-18'])]) {
-    out.push({ key: `sim_roster:${type}`, label: `${type} (Sim1, judged by its paper log)`, kind: 'setup', setupType: type, rows, since: type.startsWith('VOL_CONTROL_CLOSE_') ? '2026-12-09' : '2026-12-05', read, source: 'tournament.compute_blind_mask' });
+    ...['ON_LONG', 'ON_SHORT', 'IB_LONG', 'IB_SHORT'].map((x) => [`BREAK_RUN_${x}`, [328], 'one read of the paper log: 60 trades or 2027-01-18']),
+    ...['LONG', 'SHORT'].map((s) => [`GOLD_MONTH_${s}`, [392], 'its own paper log (row 392 stage E forward judge)']),
+    ...['EXPIRY_WEEK_AM_LONG', 'EXPIRY_WEEK_AM_MES_LONG', 'EXPIRY_FRIDAY_SHORT', 'EXPIRY_FRIDAY_MES_SHORT'].map((t) => [t, [485, 487], 'its own paper log (row 485 K1A_S / K1B_S)'])]) {
+    out.push({ key: `sim_roster:${type}`, label: `${type} (Sim1, judged by its paper log)`, kind: 'setup', setupType: type, rows, since: type.startsWith('EXPIRY_') ? '2026-12-14' : type.startsWith('GOLD_MONTH_') ? '2026-12-13' : type.startsWith('VOL_CONTROL_CLOSE_') ? '2026-12-09' : '2026-12-05', read, source: 'tournament.compute_blind_mask' });
   }
   const slots = tournament?.blindSlots;
   if (slots && typeof slots === 'object' && Object.keys(slots).length) {

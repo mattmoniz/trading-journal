@@ -34,7 +34,8 @@ import { etClock, isSimProfile } from './openHalfHourOrders.js';
 
 // enabled = the whole service (false: no rows at all). orders = the Sim1 trial's own switch (false + a flat restart: every row is the SHADOW row of before the trial).
 // maxAgeSec: an event older than this gets no row. orderMaxAgeSec: an event older than this gets its row and no order. barWaitSec: how long a missing bar is retried.
-// orders: false since 2026-12-06 evening (the user: 'Go', after the outside review J218 asked for the trial to log only): every event gets the SHADOW row of before the trial.
+// orders: false 2026-12-06 evening (the user: 'Go', after outside review J218); true 2026-12-12 15:28 ET;
+// false again 2026-12-12 19:17 ET (user go: Sim1 prop-mirror lineup — ONLY OOB_ORB + VOL_CONTROL_CLOSE MNQ <=$200 + STRONG_OPEN MNQ <=$200 firing on Sim1; GRIND_UP median stop $640-$1,489 is incompatible with -$2k LucidPro EOD and is -$532 in live shadow; keeps logging SHADOW rows).
 export const GRIND_UP_SHADOW = { enabled: true, orders: false, pollMs: 2000, t1PlaceholderDist: 5000, tick: 0.25, catStopU: 4, maxAgeSec: 150, orderMaxAgeSec: 60, barWaitSec: 45, maxPriceGapU: 0.5, immediateSweep: true };
 export const GRIND_SETUP_TYPE = `${GRIND_UP_PREFIX}LONG`;
 export const GRIND_SUPPRESSION = 'GUARD_SHADOW_ONLY';

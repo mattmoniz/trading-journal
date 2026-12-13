@@ -20,6 +20,7 @@ import { query } from '../db.js';
 import { computeFireTags, FIRE_TAG_COLS, fireTagValues } from './fireTags.js';
 import { dropToTimeline } from './acdShared.js';
 import { getBetClass, VOL_CONTROL_CLOSE_MES_PREFIX, VOL_CONTROL_CLOSE_PREFIX } from '../config/setupTypes.js';
+import { instrumentForSetupType } from '../config/instruments.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
 import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
 import { isSim1RosterLogOnly, SIM1_TRADE_ROSTER } from './setupEligibility.js';
@@ -39,6 +40,8 @@ export const VOL_CONTROL_CLOSE_ORDERS = {
   pollMs: 2000,
   root: 'NQ',
   roots: ['NQ', 'ES'],
+  orderRoots: ['NQ'],   // 2026-12-12 prop-mirror: MNQ only (ES reader still logs events; MES orders skipped as GUARD_SKIPPED_MES_OFF)
+  maxStopUsd: 200,      // 2026-12-12 prop-mirror: skip wide-ADR stops > $200
   maxAgeSec: 30,
   readerStartSec: 15 * 3600 + 49 * 60,
   readerLastStartSec: 15 * 3600 + 49 * 60 + 40,
@@ -100,6 +103,15 @@ export function decideEntry(e, ctx, cfg = VOL_CONTROL_CLOSE_ORDERS) {
   }
   if (ctx.earlyClose) return { action: 'SKIP', state: 'SKIPPED_EARLY_CLOSE' };
   if (ctx.armed === false) return { action: 'SKIP', state: 'SKIPPED_DISARMED' };
+  const root = e.root || cfg.root;
+  if (Array.isArray(cfg.orderRoots) && !cfg.orderRoots.includes(root)) {
+    return { action: 'SKIP', state: 'SKIPPED_MES_OFF' };
+  }
+  if (cfg.maxStopUsd != null) {
+    const inst = instrumentForSetupType(setupTypeOf(e.dir, root));
+    const stopUsd = cfg.stopAdrFrac * Number(e.adr20) * inst.dollarsPerPoint;
+    if (stopUsd > cfg.maxStopUsd) return { action: 'SKIP', state: 'SKIPPED_STOP_CAP' };
+  }
   if (ctx.lastClose == null || !Number.isFinite(Number(ctx.lastClose)) || !(Number(ctx.lastClose) > 0)) {
     return { action: 'SKIP', state: 'SKIPPED_PRICE_CHECK' };
   }

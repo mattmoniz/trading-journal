@@ -422,7 +422,10 @@ def entry_card(e, Z, sess, feed_days, feed_note):
 
 SIDE_LLM_BOARD = os.path.join(ROOT, 'scratch', 'edge_plan', 'llm_day_read', 'board.json')            # row 434 (llm_day_read.py score); counts only here
 SIDE_LLM_READS = os.path.join(ROOT, 'scratch', 'edge_plan', 'llm_day_read', 'reads.jsonl')
-SIDE_UNF_BOARD = os.path.join(ROOT, 'scratch', 'edge_plan', 'unfinished_break_forward', 'board.json')  # row 436 addendum 3; BLIND stream: counts only, never dollars
+SIDE_UNF_BOARD = os.path.join(ROOT, 'scratch', 'edge_plan', 'unfinished_break_forward', 'board.json')
+SIDE_BOX_BOARD = os.path.join(ROOT, 'scratch', 'tape_state', 'box_break_forward', 'board.json')  # row 454: counts + verdict only (anytime-valid gate, e-path hidden)  # row 436 addendum 3; BLIND stream: counts only, never dollars
+SIDE_TUSSLE_BOARD = os.path.join(ROOT, 'scratch', 'tape_state', 'tussle_book_forward', 'board.json')  # row 468: counts + verdict only
+SIDE_TUSSLE10_BOARD = os.path.join(ROOT, 'scratch', 'tape_state', 'tussle_10am_forward', 'board.json')  # row 471: counts + verdict only
 LLM_READ_RULE = 'Read 1 is due 26 weeks after the first scored day, Read 2 at 52 weeks (docs/LLM_DAY_READ_PREREG_20261209.md). Nothing is judged before then.'
 
 
@@ -481,9 +484,51 @@ def _unf_side(path):
     return out
 
 
-def side_logs(llm_board=SIDE_LLM_BOARD, llm_reads=SIDE_LLM_READS, unf_board=SIDE_UNF_BOARD):
-    """Two paper side logs shown under the entries (counts only). Reads their own small board files; never changes an entry."""
-    return dict(llmDayRead=_llm_side(llm_board, llm_reads), unfinishedBreak=_unf_side(unf_board))
+def _box_side(path):
+    """Row 454 Globex box break (pulled + bubbles) forward test: counts and the gate's verdict only (NOT_DECIDED / PASSED / PARKED), never dollars."""
+    b, err = _side_json(path)
+    if b is None:
+        return dict(status='not started') if err == 'not started' else dict(status='error', error=err)
+    st = b.get('status') if b.get('status') in ('ok', 'error') else 'error'
+    out = dict(status=st, updated=b.get('updated'), forwardFrom=b.get('forward_from'), sessions=b.get('sessions'), glxBreaks=b.get('glx_breaks'), fires=b.get('fires'),
+               verdict=b.get('verdict'), bar=b.get('bar'), nMax=b.get('n_max_sessions'), skipped=len(b.get('skipped') or {}))
+    if st == 'error':
+        out['error'] = str(b.get('error') or 'board status is not ok or error')[:300]
+    return out
+
+
+def _tussle_side(path):
+    """Row 468 RTH tussle breakout (flow agrees, broken side eaten through) forward test: counts and the gate's verdict only, never dollars."""
+    b, err = _side_json(path)
+    if b is None:
+        return dict(status='not started') if err == 'not started' else dict(status='error', error=err)
+    st = b.get('status') if b.get('status') in ('ok', 'error') else 'error'
+    out = dict(status=st, updated=b.get('updated'), forwardFrom=b.get('forward_from'), sessions=b.get('sessions'), rthBreaks=b.get('rth_breaks'),
+               flowAgrees=b.get('flow_agrees'), fires=b.get('fires'), pulled=b.get('pulled_described'), noBook=b.get('no_book'),
+               verdict=b.get('verdict'), bar=b.get('bar'), nMax=b.get('n_max_sessions'), skipped=len(b.get('skipped') or {}))
+    if st == 'error':
+        out['error'] = str(b.get('error') or 'board status is not ok or error')[:300]
+    return out
+
+
+def _tussle10_side(path):
+    """Row 471 NQ inside-the-tussle 10:00-10:59 no-news paper log: counts and the gate's verdict only, never dollars."""
+    b, err = _side_json(path)
+    if b is None:
+        return dict(status='not started') if err == 'not started' else dict(status='error', error=err)
+    st = b.get('status') if b.get('status') in ('ok', 'error') else 'error'
+    out = dict(status=st, updated=b.get('updated'), forwardFrom=b.get('forward_from'), sessions=b.get('sessions'), insideEntries=b.get('inside_entries'),
+               hour10=b.get('hour10'), newsSkipped=b.get('news_skipped'), fires=b.get('fires'), verdict=b.get('verdict'), bar=b.get('bar'),
+               nMax=b.get('n_max_sessions'), skipped=len(b.get('skipped') or {}))
+    if st == 'error':
+        out['error'] = str(b.get('error') or 'board status is not ok or error')[:300]
+    return out
+
+
+def side_logs(llm_board=SIDE_LLM_BOARD, llm_reads=SIDE_LLM_READS, unf_board=SIDE_UNF_BOARD, box_board=SIDE_BOX_BOARD, tussle_board=SIDE_TUSSLE_BOARD, tussle10_board=SIDE_TUSSLE10_BOARD):
+    """Five paper side logs shown under the entries (counts only). Reads their own small board files; never changes an entry."""
+    return dict(llmDayRead=_llm_side(llm_board, llm_reads), unfinishedBreak=_unf_side(unf_board), boxBreak=_box_side(box_board), tussleBook=_tussle_side(tussle_board),
+                tussle10=_tussle10_side(tussle10_board))
 
 
 def build_board(frames, sessions, feeds, ctx_info, checks=None):
@@ -817,6 +862,22 @@ def selftest():
         and l_ok['status'] == 'ok' and [r['ok'] for r in l_ok['readers']] == [5, 4] and l_ok['readers'][0]['errors'] == 2 and l_ok['read2Due'] == '2027-12-10' and not any(k in json.dumps(l_ok) for k in ('hit_rate', 'total_net', 'net_usd'))
         and l_rj['status'] == 'ok' and l_rj['firstRead'] == '2026-12-11' and [(r['ok'], r['late'], r['errors']) for r in l_rj['readers']] == [(1, 1, 0), (0, 0, 1)] and l_t['status'] == 'not started' and l_bad['status'] == 'error'
         and bool(json.dumps(side_logs(P('l_ok.json'), P('a.jsonl'), P('u_ok.json')), default=float)) and 'sideLogs' in build_board({e['id']: Fr.iloc[0:0] for e in ENTRIES}, {}, {}, {}))
+    json.dump(dict(status='ok', updated='u', forward_from='2026-12-11', sessions=3, glx_breaks=9, fires=2, verdict='NOT_DECIDED', bar=20.0, n_max_sessions=270, skipped={'2026-12-12': 'skip: x'}, usd_hidden=5.0), open(P('box_ok.json'), 'w'))
+    bx = side_logs(P('a.json'), P('a.jsonl'), P('b.json'), P('box_ok.json'))['boxBreak']; bm = side_logs(P('a.json'), P('a.jsonl'), P('b.json'), P('nobox.json'))['boxBreak']; be = side_logs(P('a.json'), P('a.jsonl'), P('b.json'), P('bad.json'))['boxBreak']
+    chk('box-break side log (row 454): counts + verdict only (a stray dollar field is dropped), missing = not started, unreadable = error',
+        bx == dict(status='ok', updated='u', forwardFrom='2026-12-11', sessions=3, glxBreaks=9, fires=2, verdict='NOT_DECIDED', bar=20.0, nMax=270, skipped=1) and bm == dict(status='not started') and be['status'] == 'error')
+    json.dump(dict(status='ok', updated='u', forward_from='2026-12-14', sessions=4, rth_breaks=6, flow_agrees=5, fires=2, pulled_described=3, no_book=0, verdict='NOT_DECIDED', bar=20.0, n_max_sessions=305, skipped={}, usd=7.0, gold_usd=9.0), open(P('tu_ok.json'), 'w'))
+    sl = lambda n: side_logs(P('a.json'), P('a.jsonl'), P('b.json'), P('nobox.json'), P(n))['tussleBook']  # noqa: E731
+    tu, tm, te = sl('tu_ok.json'), sl('notu.json'), sl('bad.json')
+    chk('tussle side log (row 468): counts + verdict only (stray dollar fields dropped), missing = not started, unreadable = error',
+        tu == dict(status='ok', updated='u', forwardFrom='2026-12-14', sessions=4, rthBreaks=6, flowAgrees=5, fires=2, pulled=3, noBook=0, verdict='NOT_DECIDED', bar=20.0, nMax=305, skipped=0)
+        and 'usd' not in json.dumps(tu) and tm == dict(status='not started') and te['status'] == 'error')
+    json.dump(dict(status='ok', updated='u', forward_from='2026-12-14', sessions=5, inside_entries=4, hour10=2, news_skipped=1, fires=1, verdict='NOT_DECIDED', bar=20.0, n_max_sessions=2500, skipped={}, usd=7.0), open(P('t10_ok.json'), 'w'))
+    s10 = lambda n: side_logs(P('a.json'), P('a.jsonl'), P('b.json'), P('nobox.json'), P('notu.json'), P(n))['tussle10']  # noqa: E731
+    t1, t2, t3 = s10('t10_ok.json'), s10('not10.json'), s10('bad.json')
+    chk('10:00 inside-tussle side log (row 471): counts + verdict only (stray dollar field dropped), missing = not started, unreadable = error',
+        t1 == dict(status='ok', updated='u', forwardFrom='2026-12-14', sessions=5, insideEntries=4, hour10=2, newsSkipped=1, fires=1, verdict='NOT_DECIDED', bar=20.0, nMax=2500, skipped=0)
+        and 'usd' not in json.dumps(t1) and t2 == dict(status='not started') and t3['status'] == 'error')
     g = _st_tick_gap()
     chk(f'tick gap (finding 4): one evening file ends early -> that session waits for ticks, the next is skipped (pending {g["pending"]}), but it STAYS in the 500V frame, so the session after it ({g["day"]}) is built on its true previous day: '
         f'its {g["n_ep"]} touch episodes and its T3 / T4 trades equal the full-store run', g['ok'])

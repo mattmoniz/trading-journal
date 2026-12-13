@@ -14,7 +14,13 @@
 import { DtcClient } from './dtcClient.js';
 import { killSwitch } from './orderEligibility.js';
 import { handleOrderUpdate, runReconciliation, extractPositionForSymbol, getBrokerSnapshot } from './reconciliation.js';
-import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv } from './contractSymbol.js';
+import { resolveMnqFrontMonthSymbolFromEnv, resolveMesFrontMonthSymbolFromEnv, resolveMgcSymbolFromEnv } from './contractSymbol.js';
+
+// MGC (gold, 2026-12-13): the contract month comes from gold's own prep file (scratch/gold_crude/live/<date>.json), which exists only on a trading day after 07:30 ET. Until then the resolver
+// throws, and that must NEVER break the connection, the multiplier warm-up, the position sample or a reconciliation: gold is simply left out. Returns the order symbol or null.
+function mgcSymbolOrNull(dateStr) {
+  try { return resolveMgcSymbolFromEnv(dateStr).orderSymbol; } catch { return null; }
+}
 import { query } from '../../db.js';
 import { getPriceMultiplier } from './priceMultiplier.js';
 import { runProtectionSweep } from './protection.js';
@@ -76,6 +82,7 @@ async function warmPriceMultipliers(today) {
     resolveMesFrontMonthSymbolFromEnv(today).orderSymbol,
     resolveMesFrontMonthSymbolFromEnv(aheadStr).orderSymbol,
   ]);
+  for (const d of [today, aheadStr]) { const g = mgcSymbolOrNull(d); if (g) symbols.add(g); }   // gold: today's prepared contract (a prep file for a future day does not exist yet)
   for (const sym of symbols) {
     const had = await getPriceMultiplier(client, sym).catch(() => null);
     if (had == null && !warnedWarmFailure.has(sym)) {
@@ -95,6 +102,7 @@ async function samplePosition() {
     await warmPriceMultipliers(today).catch((e) => console.error('[sierraChart.connectionManager] multiplier warm-up failed:', e.message));
     const mnqSymbol = resolveMnqFrontMonthSymbolFromEnv(today).orderSymbol;
     const mesSymbol = resolveMesFrontMonthSymbolFromEnv(today).orderSymbol;
+    const mgcSymbol = mgcSymbolOrNull(today);
     // Through getBrokerSnapshot() so it is serialized with every other snapshot (2026-10-19, DeepSeek review L3): a private listener could
     // capture a reply meant for an overlapping request and misread another account's flat as this one's.
     const snap = await getBrokerSnapshot(client, { collectWindowMs: 1500 });
@@ -110,6 +118,12 @@ async function samplePosition() {
       lastSampledNetBySymbol.set(mesSymbol, mesNet);
       // broker_net stays NULL (2026-12-08 J268): brokerPnlResolver's gatherEvidence / estimateFlatCloseRange read that column as the MNQ position.
       await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mesSymbol, brokerNet: mesNet })]);
+    }
+    const mgcNet = mgcSymbol ? extractPositionForSymbol(positionMessages, mgcSymbol, client.tradeAccount) : null;
+    if (mgcNet != null && mgcNet !== lastSampledNetBySymbol.get(mgcSymbol)) {
+      lastSampledNetBySymbol.set(mgcSymbol, mgcNet);
+      // broker_net stays NULL like MES: that column is read as the MNQ position by brokerPnlResolver's gatherEvidence / estimateFlatCloseRange.
+      await query(`INSERT INTO sierra_chart_reconciliation_log (trigger, report, broker_net) VALUES ('POSITION_SAMPLE', $1::jsonb, NULL)`, [JSON.stringify({ symbol: mgcSymbol, brokerNet: mgcNet })]);
     }
   } catch (err) {
     console.error('[sierraChart.connectionManager] position sample failed:', err.message);
@@ -218,7 +232,8 @@ async function triggerReconciliation(trigger) {
     const today = todayQ.rows[0].today;
     const contract = resolveMnqFrontMonthSymbolFromEnv(today);
     const mesContract = resolveMesFrontMonthSymbolFromEnv(today);
-    const result = await runReconciliation(client, killSwitch, [contract.orderSymbol, mesContract.orderSymbol], trigger);
+    const mgcSymbol = mgcSymbolOrNull(today);   // null until today's gold prep file exists (see mgcSymbolOrNull)
+    const result = await runReconciliation(client, killSwitch, [contract.orderSymbol, mesContract.orderSymbol, ...(mgcSymbol ? [mgcSymbol] : [])], trigger);
     lastReconciliationReport = result.reconciliationReport;
     lastInvariantCheck = result.invariantCheck;
     if (!result.reconciliationReport.clean) {

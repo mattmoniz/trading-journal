@@ -137,6 +137,7 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 - [wl-131](#wl-131) 2010-2016 vault contract bars: scratch/stat_model/bars_1m_vault (NEVER bars_1m: nightly roll.py + live T5A read it); full-history roll scripts/quant/roll_full.py.
 - [wl-132](#wl-132) Live watch flag, every numbered test of the day's known edges (log only, no orders): scripts/edge_plan/edge_test_watch.py (through edge_retest.find_all), driver server/services/edgeTestWatch.js, tables edge_test_log / edge_test_days, card key edgeTests; plan docs/TPO_VALUE_EDGE_PREREG_20261207.md section 13.
 - [wl-133](#wl-133) A cache built with groupby('contract') is in contract blocks, not time order: sort by session before any rolling / as-of lookup and assert monotonic keys (rows 429/430, 2026-12-09).
+- [wl-134](#wl-134) VIX1D scale (Cboe PDF): per-session SD = VIX1D/100 x sqrt(390/102060); 16:15 close prices the next 16:00 settlement incl. overnight (row 464).
 
 ---
 
@@ -879,3 +880,9 @@ Every function is calibrated by scripts/quant/test_validate.py (synthetic null +
 <a id="wl-133"></a>
 
 - **A cache built with groupby('contract') is in contract blocks, not time order: sort by session before any rolling / as-of lookup and assert monotonic keys (rows 429/430, 2026-12-09).**
+
+<a id="wl-134"></a>
+
+- **VIX1D scale (Cboe PDF): per-session SD = VIX1D/100 x sqrt(390/102060); 16:15 close prices the next 16:00 settlement incl. overnight (row 464).**
+
+VIX1D (Cboe methodology PDF, read 2026-12-11) is annualized over business time: Myear = 252 x 6.75 h x 60 = 102,060 minutes. From 16:00 to 16:15 ET it uses only the next-day expiry, so the 16:15 close prices the move to the next 16:00 settlement, overnight included. The per-session SD of that move is VIX1D/100 x sqrt(390/102060) (about 0.0618 x VIX1D/100), not /sqrt(365). VIX-style variance includes the tails, so a real ATM straddle is cheaper than 0.798 x that SD; screen at c = 0.9 and 1.0. Row 464 / look 1292.

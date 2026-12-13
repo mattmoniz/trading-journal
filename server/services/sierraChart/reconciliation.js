@@ -48,6 +48,7 @@
 
 import { query, getClient } from '../../db.js';
 import { getPriceMultiplier, applyPriceMultiplier, classifyFill, toTickPrice } from './priceMultiplier.js';
+import { tickFor, rootOfSymbol, sameRootAsSymbolSql } from '../../config/instruments.js';
 import { runSerializedByKey } from './orderUpdateQueue.js';
 import { recordBrokerPnlForSetup } from './brokerPnlWriter.js';
 import { raiseBrokerAttention } from './brokerAttention.js';
@@ -169,7 +170,7 @@ async function insertPendingOrder({ setupId, purpose, clientOrderId, symbol, exc
       SELECT NOT EXISTS (
         SELECT 1 FROM order_placements
         WHERE purpose = 'ENTRY' AND position_open = TRUE AND side != $6
-          AND (CASE WHEN $4 LIKE 'MES%' THEN symbol LIKE 'MES%' ELSE symbol NOT LIKE 'MES%' END)
+          AND ${sameRootAsSymbolSql('$4')}
       ) AS ok
     )
     INSERT INTO order_placements
@@ -362,7 +363,7 @@ export async function placeMarketEscalationEntryOrder(dtcClient, { orderId, setu
         SELECT NOT EXISTS (
           SELECT 1 FROM order_placements
           WHERE purpose = 'ENTRY' AND position_open = TRUE AND side != $4
-            AND (CASE WHEN $5 LIKE 'MES%' THEN symbol LIKE 'MES%' ELSE symbol NOT LIKE 'MES%' END)
+            AND ${sameRootAsSymbolSql('$5')}
         ) AS ok
       )
       UPDATE order_placements op
@@ -831,7 +832,7 @@ async function repairProtection(dtcClient, setupId, reason, opts) {
  * Scale a broker-reported Price1 using the symbol's real DisplayPriceMultiplier.
  * Never falls back to an unscaled raw value when multiplier is unavailable.
  */
-export function scaleReportedPrice1(rawPrice1, currentPrice1, mult) {
+export function scaleReportedPrice1(rawPrice1, currentPrice1, mult, tick = tickFor(null)) {
   if (rawPrice1 == null || !Number.isFinite(rawPrice1) || !(rawPrice1 > 0)) {
     return { ok: false, price1: null, reason: 'non_positive_price1' };
   }
@@ -841,10 +842,10 @@ export function scaleReportedPrice1(rawPrice1, currentPrice1, mult) {
   if (mult !== 1 && Number.isFinite(currentPrice1) && currentPrice1 > 0) {
     const scaled = rawPrice1 * mult;
     const chosen = Math.abs(scaled - currentPrice1) < Math.abs(rawPrice1 - currentPrice1) ? scaled : rawPrice1;
-    const tickPx = toTickPrice(chosen);
+    const tickPx = toTickPrice(chosen, tick);
     return tickPx != null && tickPx > 0 ? { ok: true, price1: tickPx, reason: null } : { ok: false, price1: null, reason: 'conversion_failed' };
   }
-  const converted = toTickPrice(applyPriceMultiplier(rawPrice1, mult));
+  const converted = toTickPrice(applyPriceMultiplier(rawPrice1, mult), tick);
   return converted != null && converted > 0 ? { ok: true, price1: converted, reason: null } : { ok: false, price1: null, reason: 'conversion_failed' };
 }
 
@@ -853,7 +854,7 @@ async function resolveReportedOrderPrice1(dtcClient, row, rawPrice1) {
     return { ok: false, price1: null, reason: 'non_positive_price1' };
   }
   const mult = await getPriceMultiplier(dtcClient, row.symbol).catch(() => null);
-  return scaleReportedPrice1(rawPrice1, row.price1, mult);
+  return scaleReportedPrice1(rawPrice1, row.price1, mult, tickFor(row.symbol));
 }
 
 async function applyOrderUpdate(msg, dtcClient) {
@@ -1008,7 +1009,7 @@ async function applyOrderUpdate(msg, dtcClient) {
   if (rawAvgFill != null) {
     const mult = await getPriceMultiplier(dtcClient, row.symbol).catch(() => null);
     if (mult != null) {
-      const converted = toTickPrice(applyPriceMultiplier(rawAvgFill, mult));
+      const converted = toTickPrice(applyPriceMultiplier(rawAvgFill, mult), tickFor(row.symbol));
       // Structural sanity (2026-10-05): refuse to store a fill that violates its own order
       // type's price rule. The raw broker message is still in raw_last_order_update, so
       // nothing is lost; only the converted number is withheld. Status is not changed here.
@@ -1278,7 +1279,7 @@ export async function checkEntryGates(side, symbol = null) {
     ? await query(
         `SELECT side FROM order_placements
          WHERE purpose = 'ENTRY' AND position_open = TRUE
-           AND (CASE WHEN $1 LIKE 'MES%' THEN symbol LIKE 'MES%' ELSE symbol NOT LIKE 'MES%' END)`,
+           AND ${sameRootAsSymbolSql('$1')}`,
         [symbol]
       )
     : await query(`SELECT side FROM order_placements WHERE purpose = 'ENTRY' AND position_open = TRUE`);
@@ -1795,7 +1796,7 @@ export async function attemptSilentCloseReconciliation(dtcClient, { snapshot, in
     const targetStatus = await getLegStatus(cand.setup_id, 'TARGET');
     await cancelRestingStop(dtcClient, cand.setup_id, stopStatus, 'position closed at the broker without an order message');
     await cancelRestingLeg(dtcClient, cand.setup_id, targetStatus, 'position closed at the broker without an order message');
-    const est = String(symbol || '').startsWith('MES') ? null : await estimateFlatCloseRange();
+    const est = rootOfSymbol(symbol) !== 'MNQ' ? null : await estimateFlatCloseRange();   // MES and MGC have no NQ range to estimate from
     const exitClientOrderId = `RECON-FLAT-X${cand.setup_id}-${Date.now()}`;
     const exitSide = cand.side === 'BUY' ? 'SELL' : 'BUY';
     const provenance = {
@@ -1835,7 +1836,7 @@ export async function attemptSilentCloseReconciliation(dtcClient, { snapshot, in
     console.error(`[sierraChart.reconciliation] silent-close auto-reconciliation: setup_id=${cand.setup_id} -- no price multiplier known for ${cand.symbol}, cannot safely convert the recovered price. Leaving halted for a human.`);
     return { attempted: false, reason: 'no price multiplier available', setupId: cand.setup_id };
   }
-  const recoveredPrice = toTickPrice(applyPriceMultiplier(settled.AveragePrice, mult));
+  const recoveredPrice = toTickPrice(applyPriceMultiplier(settled.AveragePrice, mult), tickFor(cand.symbol));
   if (!Number.isFinite(recoveredPrice)) {
     console.error(`[sierraChart.reconciliation] silent-close auto-reconciliation: setup_id=${cand.setup_id} -- recovered price did not convert to a finite number (raw=${settled.AveragePrice}, mult=${mult}). Leaving halted for a human.`);
     return { attempted: false, reason: 'price conversion failed', setupId: cand.setup_id };

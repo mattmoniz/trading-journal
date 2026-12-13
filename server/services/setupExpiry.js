@@ -9,7 +9,7 @@
 import { isSimForwardTest } from './setupEligibility.js';
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES, isVolControlCloseMesType } from '../config/setupTypes.js';
+import { resolveDirection, DESIGNED_TIMEOUT_EXIT_PREFIXES, isExpiryTradeType, isGoldMonthType, isMesSetupType } from '../config/setupTypes.js';
 import { dropToTimeline } from './acdShared.js';
 import { getLatestBars } from './priceRetrieval.js';
 
@@ -17,6 +17,8 @@ import { getLatestBars } from './priceRetrieval.js';
 /** Mark-to-market P&L of an open row at `close` (dollars, 1 contract, net of commission); null when direction, entry or price is unknown.
  *  Shared by expireStaleSetups() below and the 17:00 ET hard close in server/routes/acd.js (2026-11-15: that close wrote SESSION_CLOSED with actual_pnl NULL, cv-069). */
 export function markToMarketPnl(row, close) {
+  if (isGoldMonthType(row.setup_type)) return null;   // 2026-12-13: `close` is the NQ close; a gold (MGC) row is never marked to it (its P&L is the broker's)
+  if (isExpiryTradeType(row.setup_type)) return null;   // 2026-12-13 (register row 487): `close` is the DB's NQ close (possibly the expiring contract, ~280 pts off the order contract); no expiry row (MNQ or MES seat) is marked to it, its P&L is the broker's
   const direction = resolveDirection(row);
   const entry = row.entry_zone_high ?? row.entry_zone_low;
   if (direction == null || close == null || entry == null) return null;
@@ -100,13 +102,16 @@ export async function expireStaleSetups(io) {
     // convention for un-scoreable rows here. No separate logging needed at this call site:
     // the main resolveSetupsByPrice() loop already logs every disagreement loudly when it
     // first encounters the row; this backstop just inherits the same null outcome.
-    if (isVolControlCloseMesType(row.setup_type)) {
-      const reason = `setup_id=${row.id} VOL_CONTROL_CLOSE_MES reached expireStaleSetups without broker fill; never priced off NQ`;
+    // MGC (2026-12-13, GOLD_MONTH_): the same shape as MES, with its own gate name (MGC_MISSING_FILL); never priced off the NQ close.
+    // EXPIRY_ (2026-12-13, register row 487): all four seats (MNQ too) take this branch with their own gate name; the two _MES_ names are also isMesSetupType.
+    if (isMesSetupType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {
+      const reason = `setup_id=${row.id} ${row.setup_type} reached expireStaleSetups without broker fill; never priced off NQ`;
+      const gateName = isGoldMonthType(row.setup_type) ? 'MGC_MISSING_FILL' : isExpiryTradeType(row.setup_type) ? 'EXPIRY_MISSING_FILL' : 'MES_MISSING_FILL';
       await query(
         `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
-         SELECT $1::date, $2::varchar, 'MES_MISSING_FILL', $3::text
-         WHERE NOT EXISTS (SELECT 1 FROM gated_candidates WHERE gate_name = 'MES_MISSING_FILL' AND gate_reason = $3::text AND evaluated_at > NOW() - interval '1 hour')`,
-        [row.trade_date, row.setup_type, reason]
+         SELECT $1::date, $2::varchar, $4::varchar, $3::text
+         WHERE NOT EXISTS (SELECT 1 FROM gated_candidates WHERE gate_name = $4::varchar AND gate_reason = $3::text AND evaluated_at > NOW() - interval '1 hour')`,
+        [row.trade_date, row.setup_type, reason, gateName]
       ).catch(() => {});
       const upd = await query(`
         UPDATE active_setups
@@ -232,8 +237,10 @@ export async function structurallyInvalidateSetups(io) {
 
   let count = 0;
   for (const row of activeWithTime.rows) {
+    if (row.setup_type.startsWith('GOLD_MONTH_')) continue;   // GOLD_MONTH_ (2026-12-13, cv-076 item 2, HIGH): an NQ opening-range break must never INVALIDATE a gold row and mark it to the NQ price (the row's P&L is the broker's)
+    if (isExpiryTradeType(row.setup_type)) continue;   // EXPIRY_ (2026-12-13, register row 487, cv-076 item 2, HIGH): an NQ opening-range break must never INVALIDATE an expiry row (MNQ or MES seat) and mark it to the NQ price; the trade is entered at 10:00 and its P&L is the broker's
     // AMT_TELL_ rows trade THROUGH the opening-range break by design (the V1 rule's exits are the detector's, written by amtTellOrders.js): the universal OR-break rule below would invalidate them on exactly that break.
-    if (row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('BREAK_RETEST_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_')) continue;   // BREAK_RETEST_ (2026-12-08): its own resolver branch (breakRetest.js)   // STRONG_OPEN_ (2026-12-05): its exits are its own stop / target / 11:59 timeout (resolveSetups.js)   // GRIND_UP_ (2026-11-30): SHADOW only, never reaches this ACTIVE-only loop; skipped explicitly (cv-076)
+    if (row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('BREAK_RETEST_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) continue;   // BREAK_RETEST_ (2026-12-08): its own resolver branch (breakRetest.js)   // STRONG_OPEN_ (2026-12-05): its exits are its own stop / target / 11:59 timeout (resolveSetups.js)   // GRIND_UP_ (2026-11-30): SHADOW only, never reaches this ACTIVE-only loop; skipped explicitly (cv-076)
     if (isSimForwardTest(row.setup_type)) continue;   // A30c (2026-11-12): the Sim1 forward-test types resolve by stop / target / expiry exactly as their SHADOW record did (that record never faced this ACTIVE-only check)
     if (row.setup_type.startsWith('POC_ROTATION_JOIN_') || row.setup_type.startsWith('IB_LOW_PNR_') || row.setup_type.startsWith('OVERNIGHT_ORDERFLOW_')) continue;   // J89 (2026-11-25): timed / session-close MTM types resolve without OR-break invalidation
     const isBracket = row.setup_type.includes('BRACKET_BREAKOUT');

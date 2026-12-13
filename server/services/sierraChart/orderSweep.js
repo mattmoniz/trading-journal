@@ -32,7 +32,8 @@ import { repairNullFillPrices } from './fillPriceRepair.js';
 import { sweepOvnProfitLock } from './ovnProfitLock.js';
 import { placeEntryOrder, placeBracketEntryOrder, placeExitOrder, placeMarketEscalationEntryOrder, checkEntryGates } from './reconciliation.js';
 import { contractSymbolForSetupType } from './contractSymbol.js';
-import { resolveDirection } from '../../config/setupTypes.js';
+import { resolveEntryQuantity } from './propCushionSizing.js';
+import { resolveDirection, rootOfSetupType } from '../../config/setupTypes.js';
 import { getCurrentPrice } from '../priceRetrieval.js';
 import { guardApplies, evaluateEntryDriftGuard, fetchLastTrade, priceFreshness } from '../entryDriftGuard.js';
 import { etNaiveTimestampToMs } from '../acdShared.js';
@@ -173,6 +174,10 @@ const MARKET_ENTRY_PREFIXES = [
   'STRONG_OPEN_',   // 2026-12-05: the 09:59 opening rule on Sim1 (openHalfHourOrders.js): market entry in the 09:59 minute, as the tested trade (a position on before 10:00:00)
   'BREAK_RUN_',   // 2026-12-05: the cash-hours break trade on Sim1 (breakRunOrders.js): market entry at the open of the bar after the break bar, as the tested trade
   'VOL_CONTROL_CLOSE_',   // 2026-12-08: the vol-control close rule on Sim1 (volControlCloseOrders.js, row 400): market entry in the 15:50 minute, out at 15:59 close
+  'OOB_ORB_',   // 2026-12-12: Out-of-Balance ORB-30m MNQ/MES risk-switch on Sim1 (oobOrbOrders.js): market entry on 1m close beyond 30m OR, out 2R / 1R / 15:55
+  'GOLD_MONTH_',   // 2026-12-13: the gold month-level rule on Sim1 (goldMonthOrders.js, MGC): market entry once the touch minute has closed, out 13:29:50 ET
+  'EXPIRY_WEEK_AM_',   // 2026-12-13 (register row 487): the expiry-week morning long on Sim1 (expiryWeekOrders.js, MNQ + MES seats): market entry at 10:00, out 11:30 ET
+  'EXPIRY_FRIDAY_',   // 2026-12-13 (register row 487): the expiry-Friday short on Sim1 (expiryWeekOrders.js, MNQ + MES seats): market entry at 10:00, out 16:00 ET
   'GRIND_UP_',   // 2026-11-30: the research entry is the close at T, a market fill (fire_sim extract_fires wants_market_entry, cv-126). 2026-12-06: also the Sim1 TRIAL's real entry (grindUpShadow.js, register row 336); the collar applies (a quiet tape, no reason to exempt it)
 ];
 export function wantsMarketEntry(row) {
@@ -197,7 +202,7 @@ export const COLLAR_FUTURE_SKEW_MS = 2000;
 // so the misses would be the fastest pushes in the trade's favour. These prefixes go as plain MARKET orders; the fill is not capped (the weekly roster review reports the gap).
 // BREAK_RUN_ (2026-12-05, register row 328): the same reasoning. The tested entry is the open of the bar after the break; a collared entry would miss the breaks that run at once,
 // and those are the trade's winners (16% of trades reach the target and carry the result).
-export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_', 'VOL_CONTROL_CLOSE_'];
+export const COLLAR_EXEMPT_PREFIXES = ['STRONG_OPEN_', 'BREAK_RUN_', 'VOL_CONTROL_CLOSE_', 'OOB_ORB_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_'];   // GOLD_MONTH_ (2026-12-13): the collar's last-trade price comes from the NQ-side tailer and its 8 ticks are MNQ ticks; gold goes as a plain MARKET order
 export const isCollarExempt = (setupType) => typeof setupType === 'string' && COLLAR_EXEMPT_PREFIXES.some((p) => setupType.startsWith(p));
 
 export function isMarketEntryCollarEnabled() {
@@ -552,7 +557,9 @@ async function processEntryCandidate(dtcClient, row, deps) {
     }
     return;
   }
-  if (feed && !feed.ok && wantsMarketEntry(row)) {
+  // GOLD_MONTH_ (2026-12-13): this gate reads NQ bar freshness only. A gold row is not judged on the NQ feed: goldMonthOrders.js already refused a stale GC feed at insert (reader age, ref age,
+  // price check against the live GC close), so an NQ outage must not block gold and a fresh NQ bar proves nothing about GC.
+  if (feed && !feed.ok && wantsMarketEntry(row) && rootOfSetupType(row.setup_type) !== 'MGC') {
     console.log(`[sierraChart.orderSweep] setup_id=${row.id} (${row.setup_type}): ${feed.reason}`);
     await recordEntrySkip(row, feed.reason);
     return;
@@ -576,6 +583,8 @@ async function processEntryCandidate(dtcClient, row, deps) {
     if (!prom.promoted) return;
   }
 
+  const sizing = await resolveEntryQuantity(row.setup_type);
+  const entryQty = sizing.qty;
   const useBracket = process.env.SIERRA_USE_OCO_BRACKET === 'true' && Number.isFinite(Number(row.stop_level)) && Number.isFinite(Number(row.t1_level));
   let result;
   if (useBracket) {
@@ -587,11 +596,11 @@ async function processEntryCandidate(dtcClient, row, deps) {
       symbol: contract.orderSymbol,
       exchange: '',
       side,
-      quantity: 1,
+      quantity: entryQty,
       tradeAccount,
       environmentService: dtcClient.lastKnownService ?? null,
     });
-    if (result) console.log(`[sierraChart.orderSweep] placed BRACKET ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+    if (result) console.log(`[sierraChart.orderSweep] placed BRACKET ENTRY (qty=${entryQty}, ${sizing.reason}) for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
   } else {
     const marketEntry = wantsMarketEntry(row);
     let guardHealth;   // undefined = the guard did not run; null = it ran but could not read :8906/health
@@ -629,15 +638,15 @@ async function processEntryCandidate(dtcClient, row, deps) {
       symbol: contract.orderSymbol,
       exchange: '', // exchange is embedded in the symbol string -- see contractSymbol.js's doc comment
       side,
-      quantity: 1, // this app trades exactly 1 MNQ contract, never more -- see CLAUDE.md's contract_size memory
+      quantity: entryQty, // 1 by default; Sim1 prop-mirror cushion scaling (1->2 @ +$1,200, drop < +$900) via propCushionSizing.js
       tradeAccount,
       environmentService: dtcClient.lastKnownService ?? null,
     });
     if (result) {
       if (collaredMarketEntry) {
-        console.log(`[sierraChart.orderSweep] placed COLLARED LIMIT ENTRY for setup_id=${row.id} (${row.setup_type}): last=${collarInfo.lastPrice} limit=${effectiveEntryPrice} (${side} ${collarInfo.ticks}t): ${JSON.stringify(result)}`);
+        console.log(`[sierraChart.orderSweep] placed COLLARED LIMIT ENTRY (qty=${entryQty}, ${sizing.reason}) for setup_id=${row.id} (${row.setup_type}): last=${collarInfo.lastPrice} limit=${effectiveEntryPrice} (${side} ${collarInfo.ticks}t): ${JSON.stringify(result)}`);
       } else {
-        console.log(`[sierraChart.orderSweep] placed ${effectiveMarketEntry ? 'MARKET' : 'LIMIT'} ENTRY for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
+        console.log(`[sierraChart.orderSweep] placed ${effectiveMarketEntry ? 'MARKET' : 'LIMIT'} ENTRY (qty=${entryQty}, ${sizing.reason}) for setup_id=${row.id} (${row.setup_type}): ${JSON.stringify(result)}`);
       }
     }
   }
@@ -930,7 +939,7 @@ export async function sweepExits(dtcClient) {
     WHERE a.origin_status = 'ACTIVE'
       AND (
         a.status IN ('RESOLVED','EXPIRED')
-        OR (a.status = 'ACTIVE' AND a.setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND a.expires_at IS NOT NULL AND a.expires_at <= (NOW() AT TIME ZONE 'America/New_York'))
+        OR (a.status = 'ACTIVE' AND (a.setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' OR a.setup_type LIKE 'OOB\\_ORB\\_MES\\_%' OR a.setup_type LIKE 'GOLD\\_MONTH\\_%' OR a.setup_type LIKE 'EXPIRY\\_WEEK\\_AM\\_%' OR a.setup_type LIKE 'EXPIRY\\_FRIDAY\\_%') AND a.expires_at IS NOT NULL AND a.expires_at <= (NOW() AT TIME ZONE 'America/New_York'))
       )
       -- A FILLED entry whose position slot is already released (position_open=FALSE) has nothing left to
       -- exit: it was closed, retired, or cleared by a baseline reset. Without this, setup 135660 was

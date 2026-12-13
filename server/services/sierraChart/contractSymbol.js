@@ -14,8 +14,13 @@
 // quarterly (Mar/Jun/Sep/Dec, letters H/M/U/Z) cycle and expiration dates, so this needs
 // no live data at all and can never be stale.
 
+import fs from 'fs';
+import path from 'path';
+import { fileURLToPath } from 'url';
 import { isInsideNqRollWeek } from '../acdShared.js';
-import { isVolControlCloseMesType } from '../../config/setupTypes.js';
+import { isMesSetupType, rootOfSetupType } from '../../config/setupTypes.js';
+
+const GOLD_LIVE_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', 'scratch', 'gold_crude', 'live');
 
 const QUARTERLY_MONTHS = [
   { letter: 'H', month: 2 },  // March
@@ -63,7 +68,13 @@ export function resolveQuarterlyFrontMonthSymbol(root, dateStr, yearDigits = 1) 
   if (idx === -1) {
     throw new Error(`resolve${root}FrontMonthSymbol: no unexpired quarterly contract found for ${dateStr} -- should be impossible within the 2-year lookahead window`);
   }
-  const chosen = rollingEarly ? contracts[idx + 1] : contracts[idx];
+  // FIXED 2026-12-13: isInsideNqRollWeek() is the ROLL WEEK only (2nd Thursday .. the Monday before the 3rd Friday), so on Tue-Fri of expiry week this
+  // fell back to the EXPIRING contract (2026-12-15..18 -> MNQZ6 / MESZ6, after Thu-Mon had already sent orders to H7, and Z6 stops trading at 09:30 on
+  // 12-18). Liquidity does not move back after the roll: from the roll's first day (3rd Friday - 8 days = the 2nd Thursday) through the expiry day
+  // itself, the order goes to the NEXT contract. The isInsideNqRollWeek() term is kept so this can never roll LATER than before.
+  const front = contracts[idx];
+  const rollStart = new Date(front.expiry); rollStart.setDate(rollStart.getDate() - 8);
+  const chosen = (rollingEarly || today >= rollStart) ? contracts[idx + 1] : front;
   // Confirmed live 2026-10-07: the Trading Evaluator / Simulated Futures Trading Service backend
   // (SierraChart-DTC instance, port 11199) rejects the 1-digit year code Rithmic/Sim1 accepts
   // ("MNQZ6" -> "Order is not allowed based on the symbol") and requires 2 digits ("MNQZ26")
@@ -155,8 +166,42 @@ export function resolveMesFrontMonthSymbolFromEnv(dateStr) {
   return resolveFrontMonthSymbolFromEnv('MES', dateStr);
 }
 
+/**
+ * MGC (micro gold) order symbol for `dateStr` (YYYY-MM-DD, ET), derived from the GC contract the gold signal itself used (2026-12-13, docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md
+ * section 11: the order month comes from the signal's roll-latched contract, never from a calendar rule here). scripts/gold_crude/gold_month_live.py `prep` writes
+ * scratch/gold_crude/live/<date>.json with `contract` (e.g. "GCG27"); gold's listed months are G J M Q V Z, so the same letter + year is the MGC contract (MGCG27).
+ *
+ * FAILS CLOSED: a missing / unreadable file or a contract that is not GC<G|J|M|Q|V|Z><2 digits> throws, so no order can go out on a guessed month. orderSweep's caller catches the
+ * throw per row (the entry is skipped and logged, never sent).
+ *
+ * UNCONFIRMED (hr-027): the exchange suffix. The code reads DTC_MGC_EXCHANGE and defaults to 'COMEX'; nobody has sent an MGC order through this Sim1 profile yet, so the
+ * FIRST Sim1 MGC order confirms (or corrects) the symbol / exchange pair, and it may also need 1 vs 2 year digits per DTC_SYMBOL_YEAR_DIGITS exactly like MNQ / MES (cv-106).
+ * Returns { letter, year, yearDigit, contractCode, orderSymbol, gcContract } like the quarterly resolver.
+ */
+export const GOLD_MONTH_LETTERS = 'FGJMQVZ';   // GC lists G J M Q V Z; F is accepted because the pattern in the brief names it, the live reader only ever writes the six
+export function resolveMgcSymbolFromLiveFile(dateStr, yearDigits = 1, { liveDir = GOLD_LIVE_DIR, exchange = process.env.DTC_MGC_EXCHANGE || 'COMEX' } = {}) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr))) throw new Error(`resolveMgcSymbol: dateStr must be YYYY-MM-DD, got "${dateStr}"`);
+  if (yearDigits !== 1 && yearDigits !== 2) throw new Error(`resolveMgcSymbol: yearDigits must be 1 or 2, got ${yearDigits}`);
+  if (!/^[A-Z0-9]+$/.test(String(exchange))) throw new Error(`resolveMgcSymbol: invalid exchange "${exchange}"`);
+  let j;
+  try { j = JSON.parse(fs.readFileSync(path.join(liveDir, `${dateStr}.json`), 'utf8')); }
+  catch (err) { throw new Error(`resolveMgcSymbol: no usable gold prep file for ${dateStr} (${err.code || err.message}); failing closed, no order symbol guessed`); }
+  const m = /^GC([FGJMQVZ])(\d{2})$/.exec(String(j?.contract ?? ''));
+  if (!m) throw new Error(`resolveMgcSymbol: prep file ${dateStr} has contract "${j?.contract}", not GC<month letter><2-digit year>; failing closed`);
+  const letter = m[1], year = 2000 + Number(m[2]);
+  const yearDigit = String(year).slice(yearDigits === 2 ? -2 : -1);
+  const contractCode = `${letter}${yearDigit}`;
+  return { letter, year, yearDigit, contractCode, orderSymbol: `MGC${contractCode}.${exchange}`, gcContract: j.contract };
+}
+/** Same, reading DTC_SYMBOL_YEAR_DIGITS from the active profile env (the shared behaviour of resolveFrontMonthSymbolFromEnv). */
+export function resolveMgcSymbolFromEnv(dateStr, opts = {}) {
+  return resolveMgcSymbolFromLiveFile(dateStr, Number(process.env.DTC_SYMBOL_YEAR_DIGITS) === 2 ? 2 : 1, opts);
+}
+
 export function contractSymbolForSetupType(setupType, dateStr) {
-  return isVolControlCloseMesType(setupType)
+  // Gold (2026-12-13, step 2 of 3): the month comes from the signal's own GC contract (the prep file), never a calendar rule; throws (fails closed) with no prep file.
+  if (rootOfSetupType(setupType) === 'MGC') return resolveMgcSymbolFromEnv(dateStr);
+  return isMesSetupType(setupType)
     ? resolveMesFrontMonthSymbolFromEnv(dateStr)
     : resolveMnqFrontMonthSymbolFromEnv(dateStr);
 }

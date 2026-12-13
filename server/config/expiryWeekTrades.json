@@ -1,0 +1,15 @@
+{
+  "_doc": "Register row 487 (docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md). ONE source for the expiry-week Sim1 seats' stop multiples (x the stat book's ADR20 for the session, from the entry FILL). Read by server/services/expiryWeekOrders.js AND by scripts/mining/expiry_week_forward.py (row 485 Addendum B arms K1A_S / K1B_S), so the paper record and the orders cannot drift. Chosen 2026-12-13 from looks 1361 + 1362 (scripts/mining/expiry_stop_calib.py, claim expiry_trades_sim1_stops_20261213); recalibration point = row 485's formal read (hr-003). Change only with a register note.",
+  "stopAdr": {
+    "EXPIRY_WEEK_AM_LONG": 0.25,
+    "EXPIRY_WEEK_AM_MES_LONG": 0.50,
+    "EXPIRY_FRIDAY_SHORT": 0.50,
+    "EXPIRY_FRIDAY_MES_SHORT": 0.50
+  },
+  "paperArm": {
+    "EXPIRY_WEEK_AM_LONG": ["K1A_S", "NQ"],
+    "EXPIRY_WEEK_AM_MES_LONG": ["K1A_S", "ES"],
+    "EXPIRY_FRIDAY_SHORT": ["K1B_S", "NQ"],
+    "EXPIRY_FRIDAY_MES_SHORT": ["K1B_S", "ES"]
+  }
+}

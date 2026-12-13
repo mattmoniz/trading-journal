@@ -11,6 +11,7 @@
 import { query } from '../../db.js';
 import { getPriceMultiplier, applyPriceMultiplier, classifyFill, toTickPrice } from './priceMultiplier.js';
 import { recordBrokerPnlForSetup } from './brokerPnlWriter.js';
+import { tickFor } from '../../config/instruments.js';
 
 const RAW_FILLED_STATUS = 7; // DTC OrderStatusEnum ORDER_STATUS_FILLED
 const reportedRefusals = new Set(); // order ids already reported, so a permanent refusal logs once, not every sweep
@@ -41,7 +42,7 @@ export async function repairNullFillPrices(dtcClient, db = { query }) {
       if (!fill) { out.stillNull++; continue; }
       const mult = await getPriceMultiplier(dtcClient, o.symbol).catch(() => null);
       if (mult == null) { out.stillNull++; continue; } // multiplier still unknown -- retried next sweep
-      const converted = toTickPrice(applyPriceMultiplier(fill.rawAvg, mult));
+      const converted = toTickPrice(applyPriceMultiplier(fill.rawAvg, mult), tickFor(o.symbol));
       const check = classifyFill({ orderType: o.order_type, side: o.side, price1: o.price1, fillPrice: converted, infoText: fill.infoText });
       // Magnitude guard (DeepSeek review 2026-10-19, finding 3): MARKET fills have no order-type price rule, so a wrong cached
       // multiplier would pass classifyFill. Same 5% band brokerPnlResolver.sanePrice() uses against the setup's own entry level;

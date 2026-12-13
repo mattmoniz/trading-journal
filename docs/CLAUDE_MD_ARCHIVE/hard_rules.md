@@ -110,6 +110,8 @@ Full text of every entry that CLAUDE.md now summarises in one line. Nothing was 
 
 - **This journal trades MNQ (Micro E-mini Nasdaq): $2/point, $2 round-trip commission ($1 per side).** Ground truth lives in `server/config/instruments.js`'s `LIVE_INSTRUMENT.commissionPerRoundTrip` (imported by `server/routes/acd.js` and `scripts/update_optimal_stops.mjs`), mirrored in `src/constants/contract.js` for the frontend. **Never copy a `$/pt` or commission constant from another script without checking it matches this** — and don't trust an in-code "verified" comment either, see the standing rule on that below; check it against `acd.js`'s live values first. See [docs/HARD_RULES_DETAIL.md#mnq-commission-constant](../../docs/HARD_RULES_DETAIL.md#mnq-commission-constant) for the 2026-08-11 commission correction and a prior $/pt-copy incident.
 
+  **Update 2026-12-13 (cost in ADR20 units on old years):** a fixed point cost divided by EACH historical day's ADR20 silently inflates the cost in early years. NQ's ADR20 was about 100 pts in 2016 and is 628 now, so 1.5 pts became about 0.015 ADR20 a trade then, against 0.0024 today. In the expiry-week map that was enough to move the 2016-25 morning-long mean from +0.046 to +0.037 ADR20, about a 20% bias, before it was caught (look 1355, `scripts/mining/expiry_week_confirm_map.py`). The house convention for historical comparisons in ADR20 units is TODAY's cost ratio (`calendar_vault.COST_ADR`, row 484 prereg section 4): gross / that day's ADR20 minus COST_ADR. Era-cost figures are shown only as a labeled side number. Forward logs in real points use the real point cost (`COST_PTS`).
+
 
 <a id="hr-006"></a>
 

@@ -14,6 +14,7 @@ import EdgeSearchSection from '../components/dashboard/EdgeSearchSection.jsx';
 import EdgeTestsSection from '../components/dashboard/EdgeTestsSection.jsx';
 import TournamentPanel from '../components/dashboard/TournamentPanel.jsx';
 import TrackingTournamentSection from '../components/dashboard/TrackingTournamentSection.jsx';
+import StatBookSection from '../components/dashboard/StatBookSection.jsx';
 import FireSimBoardSection from '../components/dashboard/FireSimBoardSection.jsx';
 import SetupSituationsPanel from '../components/dashboard/SetupSituationsPanel.jsx';
 import VxRegimeTagsSection from '../components/dashboard/VxRegimeTagsSection.jsx';
@@ -117,7 +118,7 @@ const dotStyle = (color) => ({
   flexShrink: 0,
 });
 
-export default function LearningMonitorView() {
+export default function LearningMonitorView({ isActive = true }) {
   const [data, setData] = useState(null);
   const [ms, setMs] = useState(null);
   const [tellStatus, setTellStatus] = useState(null);
@@ -333,7 +334,7 @@ export default function LearningMonitorView() {
       <div style={{ display: mainTab === 'models' ? 'block' : 'none' }}>
         <div style={segBarWrap}>
           <div style={{ display: 'flex', gap: 4, background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(148, 163, 184, 0.22)', borderRadius: 11, padding: 4 }}>
-            {[['now', 'Now'], ['tournament', 'Tournament'], ['fires', 'Fires'], ['history', 'History']].map(([k, lbl]) => (
+            {[['now', 'Now'], ['stats', 'Stat book'], ['tournament', 'Tournament'], ['fires', 'Fires'], ['history', 'History']].map(([k, lbl]) => (
               <button key={k} type="button" onClick={() => setModelsSub(k)} style={segBtnStyle(modelsSub === k)}>
                 {lbl}
               </button>
@@ -373,6 +374,10 @@ export default function LearningMonitorView() {
           </div>
           <div id="es-box"><EdgeSearchSection board={lm?.edgeSearch} /></div>
           <div id="mr-box"><ModelRShadowSection board={lm?.modelRShadow} /></div>
+        </div>
+
+        <div style={{ display: modelsSub === 'stats' ? 'block' : 'none' }}>
+          <div id="sb-box"><StatBookSection slim={lm?.statBook} slimToday={lm?.statBookToday} active={isActive && mainTab === 'models' && modelsSub === 'stats'} /></div>
         </div>
 
         <div style={{ display: modelsSub === 'tournament' ? 'block' : 'none' }}>

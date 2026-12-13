@@ -42,7 +42,7 @@ import {
   getSim1StepdownState,
   refreshSim1StepdownCache,
 } from '../setupEligibility.js';
-import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isGrindUpType, isOpenHalfHourType, isQuietWakeupType, isVolControlCloseType } from '../../config/setupTypes.js';
+import { isAmtTellSimExempt, isBreakRetestType, isBreakRunType, isExpiryTradeType, isGoldMonthType, isGrindUpType, isOobOrbType, isOpenHalfHourType, isQuietWakeupType, isVolControlCloseType } from '../../config/setupTypes.js';
 import { KillSwitch } from './killSwitch.js';
 import { isSim1Profile, isSim1SwitchActive, isSim1SwitchExempt } from './sim1SwitchGate.js';
 
@@ -101,9 +101,23 @@ export async function isOrderEligible(setupType, setupId) {
   if (isVolControlCloseType(setupType) && !isAmtTellSimExempt(setupType)) {
     return { eligible: false, reason: `${setupType} is a Sim1-only forward test (volControlCloseOrders.js); refused off a simulated profile` };
   }
+  // OOB_ORB_ (2026-12-12): a Sim1-only forward trial (server/services/oobOrbOrders.js). Refused explicitly off a simulated profile.
+  if (isOobOrbType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is a Sim1-only forward trial (oobOrbOrders.js); refused off a simulated profile` };
+  }
 
   if (!killSwitch.isArmed()) {
     return { eligible: false, reason: 'kill switch not armed' };
+  }
+
+  // GOLD_MONTH_ (2026-12-13): the gold month-level rule on Sim1 (server/services/goldMonthOrders.js, MGC). Refused explicitly (right after the kill switch, so the older refusals' pinned invariant spans stay unchanged) off a simulated profile (cv-076 item 5).
+  if (isGoldMonthType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (goldMonthOrders.js); refused off a simulated profile` };
+  }
+
+  // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, register row 487): the expiry-week trades on Sim1 (server/services/expiryWeekOrders.js, MNQ + MES seats). Refused explicitly off a simulated profile, placed after the kill switch like gold's (cv-076 item 5).
+  if (isExpiryTradeType(setupType) && !isAmtTellSimExempt(setupType)) {
+    return { eligible: false, reason: `${setupType} is Sim1-only (expiryWeekOrders.js); refused off a simulated profile` };
   }
 
   if (isSim1SwitchActive() && !isSim1SwitchExempt(setupType)) {

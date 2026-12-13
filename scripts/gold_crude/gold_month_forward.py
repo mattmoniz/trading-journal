@@ -35,6 +35,12 @@ SIERRA = os.environ.get('GOLD_SCID_DIR', '/mnt/c/SierraChart-DTC/Data')
 FWD = f'{REPO}/scratch/gold_crude/forward'; BARS = f'{FWD}/bars_1m'; LOG, LEVELS, MARK = f'{FWD}/log.parquet', f'{FWD}/levels.json', f'{FWD}/look.txt'
 CODE = [f'{REPO}/scripts/gold_crude/{f}' for f in ('gold_month_forward.py', 'stage_h.py', 'stage_d.py', 'stage_c.py', 'stage_ab.py')] + [f'{REPO}/scripts/quant/contract_specs.json']
 COLS = ['date', 'contract', 'level', 'level_px', 'side', 'fresh', 'touch_et', 'entry', 'exit', 'pts', 'gross', 'net', 'forward', 'counted']
+SNAP_TICK = 0.1   # 2026-12-13 (design docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md s.11, cv-142): GC bars are float32 off the 0.10 grid; bars are snapped to the tick
+                  # before any touch test, here AND in the live reader (gold_month_live.py), so the paper log and the Sim1 orders judge the same touches.
+
+
+def snap(x):
+    return stage_h.round_tick(np.asarray(x, dtype=float), SNAP_TICK)
 
 
 def rule_sha():
@@ -81,9 +87,10 @@ def pit():
     return next((a, b) for name, a, b in stage_c.C2_BLOCKS[ROOT] if name == 'pit')
 
 
-def last_complete_session():
-    """The latest trade date whose bars reach the end of pit hours (a bar at or after 13:30 ET)."""
-    d = pd.read_parquet(f'{FWD}/stitched_1m_{ROOT}.parquet', columns=['trade_date'], filters=[('trade_date', '>=', MONTH_FROM - pd.Timedelta(days=10))])
+def last_complete_session(before=None):
+    """The latest trade date whose bars reach the end of pit hours (a bar at or after 13:30 ET); with `before`, the latest one strictly before that date."""
+    flt = [('trade_date', '>=', MONTH_FROM - pd.Timedelta(days=10))] + ([('trade_date', '<', pd.Timestamp(before))] if before is not None else [])
+    d = pd.read_parquet(f'{FWD}/stitched_1m_{ROOT}.parquet', columns=['trade_date'], filters=flt)
     _, of = stage_ab.clock(d.index); mx = pd.Series(of, index=d.trade_date.to_numpy()).groupby(level=0).max()
     done = mx[mx >= pit()[1]]
     assert len(done), 'no complete pit session in the forward store'
@@ -103,13 +110,15 @@ def first_touches(d1):
     real_grid = stage_h.build_grid
 
     def grid(*a, **k):
+        a = list(a); a[2:6] = [snap(x) for x in a[2:6]]          # o, h, l, c snapped to the tick (SNAP_TICK)
         cap['g'] = real_grid(*a, **k); return cap['g']
 
     def contracts_daily(contracts, settle_off):
         out = {}
         for con in sorted(set(contracts)):
             assert ROLL.expiry_key(con, ROOT) >= FIRST_CONTRACT, f'contract out of the forward range: {con}'
-            out[con] = stage_h.daily_from_bars(pd.read_parquet(f'{BARS}/{con}.parquet', columns=['high', 'low', 'close']), settle_off)
+            b = pd.read_parquet(f'{BARS}/{con}.parquet', columns=['high', 'low', 'close']); b[['high', 'low', 'close']] = snap(b[['high', 'low', 'close']].to_numpy())
+            out[con] = stage_h.daily_from_bars(b, settle_off)
         cap['cdaily'] = out; return out
 
     saved = (stage_ab.SC, stage_ab.CUT, stage_c.D0, stage_c.D1, stage_h.D_REP, stage_h.load_contracts_daily, stage_h.excess_table, stage_h.build_grid)

@@ -18,7 +18,7 @@
 //        - did the server log errors around the close (tech glitch)?
 import { readFile } from 'node:fs/promises';
 import { query } from '../../db.js';
-import { isVolControlCloseMesType } from '../../config/setupTypes.js';
+import { isExpiryTradeType, rootOfSetupType } from '../../config/setupTypes.js';
 import { recordBrokerPnlForSetup } from './brokerPnlWriter.js';
 import { brokerPnlFromFills } from './brokerPnl.js';
 
@@ -172,7 +172,7 @@ export async function recordFlatCloseEstimate(cand, est) {
   const setup = await query(`SELECT setup_type FROM active_setups WHERE id = $1`, [cand.setup_id]);
   const st = setup.rows[0]?.setup_type || 'UNKNOWN';
   let range = '';
-  if (!isVolControlCloseMesType(st) && est && e.rows[0] && Number.isFinite(e.rows[0].avg)) {
+  if (rootOfSetupType(st) === 'MNQ' && !isExpiryTradeType(st) && est && e.rows[0] && Number.isFinite(e.rows[0].avg)) {
     const a = brokerPnlFromFills({ entrySide: e.rows[0].side, entryAvg: e.rows[0].avg, exitAvg: est.lo, symbol: e.rows[0].symbol });
     const b = brokerPnlFromFills({ entrySide: e.rows[0].side, entryAvg: e.rows[0].avg, exitAvg: est.hi, symbol: e.rows[0].symbol });
     range = ` Estimate only (not broker P&L): NQ ${est.lo}-${est.hi} since ${est.openReadingAt}, P&L between ${Math.min(a, b).toFixed(0)} and ${Math.max(a, b).toFixed(0)} dollars.`;
@@ -190,7 +190,7 @@ export async function resolveUnknownBrokerPnl(setupId) {
   const raw = await tryRawMessageFills(setup);
   if (raw) {
     const rounded = Math.round(raw.pnl * 100) / 100;
-    if (isVolControlCloseMesType(setup.setup_type)) {
+    if (rootOfSetupType(setup.setup_type) !== 'MNQ' || isExpiryTradeType(setup.setup_type)) {   // EXPIRY_ (2026-12-13): the MNQ expiry seats close on the broker's number too. MES and MGC close on the broker's number (MGC added 2026-12-13); isMesSetupType alone would have left a gold row on the MNQ branch
       await query(
         `UPDATE active_setups SET broker_pnl = $2, pnl_source = 'BROKER', actual_pnl = COALESCE(actual_pnl, $2), price_at_resolution = COALESCE(price_at_resolution, $3), updated_at = NOW() WHERE id = $1`,
         [setupId, rounded, raw.exitAvg]
@@ -204,7 +204,7 @@ export async function resolveUnknownBrokerPnl(setupId) {
 
   const ev = await gatherEvidence(setup);
   const cause = classify(setup, ev);
-  const est = isVolControlCloseMesType(setup.setup_type) ? null : await estimateRange(setup, ev.brokerReadings);
+  const est = (rootOfSetupType(setup.setup_type) !== 'MNQ' || isExpiryTradeType(setup.setup_type)) ? null : await estimateRange(setup, ev.brokerReadings);   // no NQ-bar estimate for an expiry row (the DB's NQ may be the expiring contract)
   let estText = '';
   const entry = setup.legs.find(l => l.purpose === 'ENTRY' && l.status === 'FILLED');
   if (est && entry && Number.isFinite(entry.avg)) {

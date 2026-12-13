@@ -12,7 +12,7 @@ import { query } from '../db.js';
 import { etToday, shiftDays } from '../lib/dateMath.js';
 import { getEarlyCloseMinute, getMarketStatus } from './marketCalendar.js';
 import { getBetClass } from '../config/setupTypes.js';
-import { LIVE_INSTRUMENT } from '../config/instruments.js';
+import { LIVE_INSTRUMENT, symbolIsRootSql } from '../config/instruments.js';
 import { FIRE_TAG_COLS, fireTagValues, computeFireTags } from './fireTags.js';
 import { dropToTimeline } from './acdShared.js';
 import { killSwitch } from './sierraChart/orderEligibility.js';
@@ -429,7 +429,7 @@ async function isBusyOpposite(direction) {
        AND (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%')`
   );
   if (a.rows.some((r) => !r.setup_type.endsWith(wantSuffix))) return true;
-  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND symbol NOT LIKE 'MES%'`);
+  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND ${symbolIsRootSql('MNQ')}`);   // MNQ only: MES and MGC positions never block it
   return o.rows.some((r) => r.purpose !== 'ENTRY' || r.side !== wantSide);
 }
 

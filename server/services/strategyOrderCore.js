@@ -13,6 +13,7 @@ import { MAX_CONCURRENT_POSITIONS } from './sierraChart/reconciliation.js';
 import { eventBlackoutNow, recordWouldBlock } from './eventBlackout.js';
 import { getSim1StepdownState } from './setupEligibility.js';
 import { isEarlyCloseEntryBlocked } from './earlyCloseFlatten.js';
+import { symbolIsRootSql } from '../config/instruments.js';
 
 export const RESOLVE_SQL = `UPDATE active_setups SET status = 'RESOLVED', resolution = $2, resolution_method = $3, actual_pnl = $4, price_at_resolution = $5, resolved_at = $6, updated_at = NOW()
                            WHERE id = $1 AND status = 'ACTIVE' AND resolved_at IS NULL RETURNING id`;
@@ -48,17 +49,21 @@ export function requestImmediateSweep(logName, setupId, { sweepFn = null, client
     await sweep(client);
   })().catch((err) => console.error(`[${logName}] immediate sweep after setup_id=${setupId} failed (the next poll will place it):`, err.message));
 }
+// Per-root busy lists (2026-12-13, gold step 1): MNQ, MES and MGC never block each other, neither by setup type nor by the broker position (order_placements.symbol).
+// The MNQ and MES SQL texts are byte-for-byte what they were before the MGC root existed; the MGC list names only GOLD_MONTH_ rows.
+const BUSY_ROOT_OF = (root) => (root === 'ES' || root === 'MES' ? 'MES' : root === 'GC' || root === 'MGC' || root === 'GOLD' ? 'MGC' : 'MNQ');
+const BUSY_SETUP_SQL = {
+  MES: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' OR setup_type LIKE 'OOB\\_ORB\\_MES\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  MGC: `SELECT setup_type FROM active_setups WHERE setup_type LIKE 'GOLD\\_MONTH\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+  MNQ: `SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%' OR setup_type LIKE 'OOB\\_ORB\\_%') AND setup_type NOT LIKE 'OOB\\_ORB\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`,
+};
 export async function isBusyAcrossFamilies(direction = null, { root = 'NQ' } = {}) {
   const d = direction === 1 || direction === 'LONG' ? 'LONG' : direction === -1 || direction === 'SHORT' ? 'SHORT' : null;
-  const isEs = root === 'ES' || root === 'MES';
-  const a = isEs
-    ? await query(`SELECT setup_type FROM active_setups WHERE setup_type LIKE 'VOL\\_CONTROL\\_CLOSE\\_MES\\_%' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`)
-    : await query(`SELECT setup_type FROM active_setups WHERE (setup_type LIKE 'VACUUM\\_EXP\\_%' OR setup_type LIKE 'AMT\\_TELL\\_%' OR setup_type LIKE 'ODTE\\_ORB\\_%') AND status = 'ACTIVE' AND origin_status = 'ACTIVE'`);
+  const r = BUSY_ROOT_OF(root);
+  const a = await query(BUSY_SETUP_SQL[r]);
   if (d == null) { if (a.rows.length) return true; }
   else if (a.rows.some((r) => !r.setup_type.endsWith(`_${d}`))) return true;                     // an opposite-direction (or unclassifiable) row is open
-  const o = isEs
-    ? await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND symbol LIKE 'MES%'`)
-    : await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND symbol NOT LIKE 'MES%'`);   // per-symbol/root: MES and MNQ never block each other
+  const o = await query(`SELECT side, purpose FROM order_placements WHERE position_open = TRUE AND ${symbolIsRootSql(r)}`);   // per-symbol/root: MNQ, MES and MGC never block each other
   if (d == null) return o.rows.length > 0;
   const want = d === 'LONG' ? 'BUY' : 'SELL';
   return o.rows.some((r) => r.purpose !== 'ENTRY' || r.side !== want);                             // an opposite-side entry, or a non-entry row holding the position, blocks

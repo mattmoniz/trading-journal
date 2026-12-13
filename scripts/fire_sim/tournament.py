@@ -157,7 +157,10 @@ def is_demoted_setup(setup_type):
     # BREAK_RUN_*: the cash-hours break trade on Sim1 (2026-12-05, server/services/breakRunOrders.js, register rows 325 / 328). Not part of the main model either: the books
     # ignore it, and its judgment is its own paper log's pre-registered read.
     # VOL_CONTROL_CLOSE_*: the 15:50 vol-control close rule on Sim1 (2026-12-08, server/services/volControlCloseOrders.js, register row 400). Not part of the main model; judged by vol_control_forward.py at 60 NQ trades.
-    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_') or st.startswith('VOL_CONTROL_CLOSE_')
+    # OOB_ORB_*: Out-of-Balance 30m ORB MNQ/MES risk-switch on Sim1 (2026-12-12, server/services/oobOrbOrders.js). Not part of the main model B0.
+    # GOLD_MONTH_*: gold's monthly-level rule, 1 MGC on Sim1 (2026-12-13, server/services/goldMonthOrders.js, register row 392). Gold prices: never priced on NQ ticks in B0 (review F1).
+    # EXPIRY_WEEK_AM_* / EXPIRY_FRIDAY_*: the expiry-week morning long and expiry-Friday short, 1 MNQ or 1 MES on Sim1 (2026-12-13, server/services/expiryWeekOrders.js, register row 487; seats ship OFF). Judged by row 485's paper log, not B0.
+    return st.startswith('VACUUM_EXP_') or st.startswith('OVERNIGHT_ORDERFLOW_LONG') or st.startswith('AMT_TELL_LONG') or st.startswith('GRIND_UP_') or st.startswith('QUIET_WAKEUP_') or st.startswith('STRONG_OPEN_') or st.startswith('BREAK_RUN_') or st.startswith('BREAK_RETEST_') or st.startswith('VOL_CONTROL_CLOSE_') or st.startswith('OOB_ORB_') or st.startswith('GOLD_MONTH_') or st.startswith('EXPIRY_WEEK_AM_') or st.startswith('EXPIRY_FRIDAY_')
 
 
 def parse_allow_types(allow_types):
@@ -202,6 +205,8 @@ def compute_blind_mask(df, registry=None):
     mask |= (st_s.str.startswith('GRIND_UP_') & (td >= '2026-11-30')).values.astype(bool)   # 2026-12-06: the grind-up Sim1 TRIAL (register row 336): counts only until its registered forward reads; hidden from its first logged day
     mask |= (st_s.str.startswith('STRONG_OPEN_') & (td >= '2026-12-05')).values.astype(bool)   # 2026-12-05: the 09:59 opening rule on Sim1 (register row 304): counts only until the paper log's reads
     mask |= (st_s.str.startswith('VOL_CONTROL_CLOSE_') & (td >= '2026-12-09')).values.astype(bool)   # 2026-12-08: the 15:50 vol-control close rule on Sim1 (register row 400): counts only until its paper log's read at 60 NQ trades
+    mask |= (st_s.str.startswith('GOLD_MONTH_') & (td >= '2026-12-13')).values.astype(bool)   # 2026-12-13: gold's monthly-level rule on Sim1 (register row 392, MGC): judged by its own paper log, counts only (review F1)
+    mask |= ((st_s.str.startswith('EXPIRY_WEEK_AM_') | st_s.str.startswith('EXPIRY_FRIDAY_')) & (td >= '2026-12-14')).values.astype(bool)   # 2026-12-13: the expiry-week trades on Sim1 (register row 487): judged by row 485's own paper log (K1A_S / K1B_S), counts only
     reg_dates = st_s.map(reg_added)
     mask |= (reg_dates.notna() & (td >= reg_dates.astype(str))).values.astype(bool)
     if 'is_sim_forward' in df.columns and 'sim_forward_added_date' in df.columns:

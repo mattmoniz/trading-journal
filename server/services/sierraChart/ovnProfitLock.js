@@ -37,6 +37,7 @@ import {
 export const OVN_PROFIT_LOCK_ENABLED = false; // Shipped OFF (J146); enable via env OVN_PROFIT_LOCK=true after deploy audit
 export const OVN_PROFIT_LOCK_USE_CANCEL_REPLACE = false; // Default CANCEL-then-NEW until 1-order Sim1 cancel-replace check passes
 export const BRK_STOP_LOCK_MODE = 'OFF'; // Shipped OFF (J261); enable via env BRK_STOP_LOCK=RUNUP_BREAKEVEN
+export const OOB_PROFIT_LOCK_ENABLED = false; // Shipped OFF in code (test_order_path_harness parity); enabled on Sim1 via env OOB_PROFIT_LOCK=true (2026-12-12)
 
 export const OVN_LOCK_TRIGGER_R = 1.5;
 export const OVN_LOCK_FRAC = 0.75;
@@ -44,6 +45,9 @@ export const OVN_LOCK_RISK_FLOOR_PTS = 10.0;
 export const BRK_LOCK_TRIGGER_R = 1.0;
 export const BRK_LOCK_FRAC = 0;
 export const BRK_LOCK_RISK_FLOOR_PTS = MNQ_TICK;
+export const OOB_LOCK_TRIGGER_R = 2.0;    // Trigger on completed 1m close >= +2.0R (locks >= +1.50R, trails 75% of peak fav toward 3.0R target)
+export const OOB_LOCK_FRAC = 0.75;
+export const OOB_LOCK_RISK_FLOOR_PTS = MNQ_TICK;
 export const OVN_LOCK_STALE_BAR_MINUTES = 5;
 export const OVN_LOCK_LIVE_PRICE_MAX_AGE_MS = 5000;
 export const OVN_LOCK_LIVE_PRICE_FUTURE_SKEW_MS = 2000;
@@ -102,6 +106,12 @@ export function isBrkStopLockEnabled() {
   return getBrkStopLockMode() !== 'OFF';
 }
 
+export function isOobProfitLockEnabled() {
+  if (process.env.OOB_PROFIT_LOCK === 'true') return true;
+  if (process.env.OOB_PROFIT_LOCK === 'false') return false;
+  return OOB_PROFIT_LOCK_ENABLED;
+}
+
 export const LOCK_FAMILIES = [
   {
     name: 'OVN',
@@ -125,11 +135,24 @@ export const LOCK_FAMILIES = [
     riskFloorPts: BRK_LOCK_RISK_FLOOR_PTS,
     requiresRunupBig: true,
   },
+  {
+    name: 'OOB',
+    prefix: 'OOB_ORB_',
+    excludePrefix: 'OOB_ORB_MES_',    // MNQ only (price_bars_primary symbol='NQ'); MES stays clean 2.0R fixed
+    sqlLike: 'OOB\\_ORB\\_%',
+    sqlExcludeLike: 'OOB\\_ORB\\_MES\\_%',
+    isEnabled: isOobProfitLockEnabled,
+    allowedDirections: new Set(['LONG', 'SHORT']),
+    triggerR: OOB_LOCK_TRIGGER_R,
+    lockFrac: OOB_LOCK_FRAC,
+    riskFloorPts: OOB_LOCK_RISK_FLOOR_PTS,
+    requiresRunupBig: false,
+  },
 ];
 
 export function getLockFamilyForSetup(setupType) {
   if (typeof setupType !== 'string') return null;
-  return LOCK_FAMILIES.find((f) => setupType.startsWith(f.prefix)) || null;
+  return LOCK_FAMILIES.find((f) => setupType.startsWith(f.prefix) && !(f.excludePrefix && setupType.startsWith(f.excludePrefix))) || null;
 }
 
 export function isLockEnabledForSetup(setupType) {
@@ -800,7 +823,9 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
   }
 
   const enabledFamilies = LOCK_FAMILIES.filter((f) => f.isEnabled());
-  const prefixClauses = enabledFamilies.map((f) => `a.setup_type LIKE '${f.sqlLike}'`).join(' OR ');
+  const prefixClauses = enabledFamilies
+    .map((f) => (f.sqlExcludeLike ? `(a.setup_type LIKE '${f.sqlLike}' AND a.setup_type NOT LIKE '${f.sqlExcludeLike}')` : `a.setup_type LIKE '${f.sqlLike}'`))
+    .join(' OR ');
 
   const candidatesQ = await queryFn(`
     SELECT a.id AS setup_id, a.setup_type, a.trade_date::text AS trade_date,
@@ -957,7 +982,7 @@ export async function sweepOvnProfitLock(dtcClient, opts = {}) {
       let lastSaneBar = latestFeedBar;
 
       // J258 should-fix: if lock is already armed and fresh live price is already through the lock, take cv-030 exit immediately (never stall on bar walk/disagree)
-      if (family.name === 'BRK' && lockStopPrice != null) {   // BRK only: OVN (live) keeps its pre-J261 path byte-for-byte
+      if ((family.name === 'BRK' || family.name === 'OOB') && lockStopPrice != null) {   // BRK & OOB: OVN (live) keeps its pre-J261 path byte-for-byte
         const preHealth = await getLiveHealth();
         const preLive = isLivePriceFresh(preHealth, nowMs);
         if (preLive.ok && isLivePriceThroughLock({ direction, livePrice: preLive.livePrice, lockStopPrice })) {

@@ -13,7 +13,7 @@
 
 import { query } from '../db.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
-import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType, isVolControlCloseMesType } from '../config/setupTypes.js';
+import { resolveDirection, CONDITIONAL_VARIANTS, getBetClass, isBreakRetestType, isExpiryTradeType, isGoldMonthType, isOobOrbMesType, isVolControlCloseMesType } from '../config/setupTypes.js';
 import { recordBrokerPnlForSetup } from './sierraChart/brokerPnlWriter.js';
 import { resolveBreakRetestRow } from './breakRetest.js';
 import { firedAtToMod, isPastMechanismSessionEnd } from './sessionBoundary.js';
@@ -121,7 +121,9 @@ export async function resolveSetupsByPrice(io) {
   // where this function reads fired_at, since string comparison here needs to match
   // Postgres's own timestamp-text ordering, not JS's local-timezone Date parsing.
   const needsBars = active.rows.filter(row => {
-    if (row.setup_type === 'ABSORPTION_LONG' || row.setup_type.startsWith('COIL_SURGE') || row.setup_type.startsWith('POC_ROTATION_JOIN') || row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_')) return false;
+    if (row.setup_type === 'ABSORPTION_LONG' || row.setup_type.startsWith('COIL_SURGE') || row.setup_type.startsWith('POC_ROTATION_JOIN') || row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) return false;
+    if (row.setup_type.startsWith('GOLD_MONTH_')) return false;   // 2026-12-13 (cv-076): gold never needs NQ bars; its own branch below, before every generic one
+    if (isExpiryTradeType(row.setup_type)) return false;   // 2026-12-13 (cv-076, register row 487): the expiry trades (MNQ seats too) are never walked on NQ bars (the DB's NQ bars may be the expiring contract); the shared broker-only branch below
     const entry = row.entry_zone_high ?? row.entry_zone_low;
     const { stop_level: stop, t1_level: t1 } = row;
     if (entry == null || stop == null || t1 == null) return false;
@@ -432,11 +434,14 @@ export async function resolveSetupsByPrice(io) {
   // VOL_CONTROL_CLOSE_MES_ (2026-12-08, docs/VOL_CONTROL_MES_SIM1_DESIGN_20261208.md, register row 400):
   // NEVER walk on NQ bars (no live ES bar feed in price_bars_primary). Exits are the broker STOP (0.15 x ES ADR20 from entry fill)
   // and the 16:00 clock timeout flattened by sweepExits(); actual_pnl comes from broker fills ($5/pt - $2 RT) in the closing transaction.
-    if (isVolControlCloseMesType(row.setup_type)) {
+    // GOLD_MONTH_ (2026-12-13, goldMonthOrders.js, MGC) shares this branch and sits BEFORE every generic branch (cv-076): no NQ bar walk, the broker STOP and the 13:29:50 clock flatten
+    // are the exits, P&L is the broker's (MGC dollars a point from instruments.js via instrumentForSymbol). GUARD SHADOW twins resolve NOT_FILLED at expiry. Only the labels differ (NO_GC_FEED / MGC_MISSING_FILL; resolution_method is VARCHAR(20), cv-071).
+    if (isVolControlCloseMesType(row.setup_type) || isOobOrbMesType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {
+      const isGold = isGoldMonthType(row.setup_type), isExpiry = isExpiryTradeType(row.setup_type);   // EXPIRY_ (2026-12-13, row 487): all four seats, MNQ included: broker P&L only, labels NO_EXPIRY_FEED / EXPIRY_MISSING_FILL
       if (row.origin_status !== 'ACTIVE' || String(row.suppression_reason || '').startsWith('GUARD_')) {
         if (row.expires_at && nowEt >= row.expires_at) {
           await query(
-            `UPDATE active_setups SET status='RESOLVED', resolution='NOT_FILLED', resolution_method='NO_ES_FEED', actual_outcome='NOT_FILLED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=$2, updated_at=NOW() WHERE id=$1 AND status=$3`,
+            `UPDATE active_setups SET status='RESOLVED', resolution='NOT_FILLED', resolution_method='${isGold ? 'NO_GC_FEED' : isExpiry ? 'NO_EXPIRY_FEED' : 'NO_ES_FEED'}', actual_outcome='NOT_FILLED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=$2, updated_at=NOW() WHERE id=$1 AND status=$3`,
             [row.id, row.expires_at, statusMatch]
           );
           count++;
@@ -452,12 +457,13 @@ export async function resolveSetupsByPrice(io) {
       if (row.expires_at) {
         const gracePast = await query(`SELECT ($1::timestamp >= $2::timestamp + interval '3 minutes') AS past`, [nowEt, row.expires_at]);
         if (gracePast.rows[0]?.past) {
-          const reason = `setup_id=${row.id} VOL_CONTROL_CLOSE_MES missing broker exit/stop fill past ${row.expires_at} + 3m; never priced off NQ`;
+          const reason = `setup_id=${row.id} ${isGold ? 'GOLD_MONTH' : isExpiry ? row.setup_type : 'VOL_CONTROL_CLOSE_MES'} missing broker exit/stop fill past ${row.expires_at} + 3m; never priced off NQ`;
+          const gateName = isGold ? 'MGC_MISSING_FILL' : isExpiry ? 'EXPIRY_MISSING_FILL' : 'MES_MISSING_FILL';
           await query(
             `INSERT INTO gated_candidates (trade_date, setup_type, gate_name, gate_reason)
-             SELECT $1::date, $2::varchar, 'MES_MISSING_FILL', $3::text
-             WHERE NOT EXISTS (SELECT 1 FROM gated_candidates WHERE gate_name = 'MES_MISSING_FILL' AND gate_reason = $3::text AND evaluated_at > NOW() - interval '1 hour')`,
-            [row.trade_date, row.setup_type, reason]
+             SELECT $1::date, $2::varchar, $4::varchar, $3::text
+             WHERE NOT EXISTS (SELECT 1 FROM gated_candidates WHERE gate_name = $4::varchar AND gate_reason = $3::text AND evaluated_at > NOW() - interval '1 hour')`,
+            [row.trade_date, row.setup_type, reason, gateName]
           ).catch(() => {});
           await query(
             `UPDATE active_setups SET status='RESOLVED', resolution='TIME_EXPIRED', resolution_method='NO_PRICE_DATA', actual_outcome='TIME_EXPIRED', actual_pnl=NULL, price_at_resolution=NULL, resolved_at=NOW()::timestamp, updated_at=NOW() WHERE id=$1 AND status=$2`,
@@ -480,14 +486,14 @@ export async function resolveSetupsByPrice(io) {
   // an unreachable informational placeholder, never checked.
     // AMT_TELL_LONG/SHORT (2026-10-28) share this branch: a real bar-walk stop check and a TIMEOUT_EXIT backstop at expires_at (the session's 15:57 ET flatten backstop). The tell-driven exits
     // (tell fades after the range breaks, 120-minute no-break exit, 15:55 flatten) are written by server/services/amtTellOrders.js from the detector's own V1 book, never by this resolver.
-    if (row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_')) {   // GRIND_UP_ (2026-11-30, SHADOW only, grindUpShadow.js): fired_at = the entry bar's start, so its bar is walked ('>=')   // VACUUM_EXP_ (2026-11-09) / ODTE_ORB_ (2026-11-25): same bar-walk stop + TIMEOUT_EXIT backstop at expires_at
+    if (row.setup_type.startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) {   // GRIND_UP_ (2026-11-30, SHADOW only, grindUpShadow.js): fired_at = the entry bar's start, so its bar is walked ('>=')   // VACUUM_EXP_ (2026-11-09) / ODTE_ORB_ (2026-11-25): same bar-walk stop + TIMEOUT_EXIT backstop at expires_at
       const stop = row.stop_level;
       if (entry == null || stop == null) continue;
       const long = row.setup_type.endsWith('_LONG'); // IB_LOW_PNR is SHORT only; AMT_TELL_ / VACUUM_EXP_ / ODTE_ORB_ both sides; GRIND_UP_LONG long
       const isOdte = row.setup_type.startsWith('ODTE_ORB_');
       const isOdteActive = isOdte && row.origin_status === 'ACTIVE';   // J80 fix 1: live ODTE_ORB stops are the broker's (odteOrbOrders.syncExits); a bar-walk here could false-stop on the entry bar or a gap-adjusted stop
       let brkLockArmed = false;
-      if (row.setup_type.startsWith('BREAK_RUN_') && isLockEnabledForSetup(row.setup_type) && row.origin_status === 'ACTIVE' && statusMatch === 'ACTIVE') {
+      if ((row.setup_type.startsWith('BREAK_RUN_') || (row.setup_type.startsWith('OOB_ORB_') && !row.setup_type.startsWith('OOB_ORB_MES_'))) && isLockEnabledForSetup(row.setup_type) && row.origin_status === 'ACTIVE' && statusMatch === 'ACTIVE') {
         const filledStopQ = await query(
           `SELECT avg_fill_price::float AS avg_fill_price FROM order_placements WHERE setup_id = $1 AND purpose = 'STOP' AND status = 'FILLED' ORDER BY id DESC LIMIT 1`,
           [row.id]
@@ -506,7 +512,7 @@ export async function resolveSetupsByPrice(io) {
       }
       // STRONG_OPEN_ (2026-12-05, openHalfHourOrders.js) shares QUIET_WAKEUP_'s geometry: fired_at = the entry bar's start (09:59:00), a REAL target, bars bounded at expires_at (11:59:00).
       // VOL_CONTROL_CLOSE_ (2026-12-08, volControlCloseOrders.js) also shares this branch: fired_at = 15:50:00, stop 0.15 ADR20, far target 1.0 ADR20, bars bounded at expires_at (16:00:00).
-      const isQuiet = row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_');   // 2026-12-04: fired_at = trigger close = entry bar start (like GRIND_UP_); REAL target (+0.25 ADR20), bars bounded at expires_at
+      const isQuiet = row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_');   // 2026-12-04: fired_at = trigger close = entry bar start (like GRIND_UP_); REAL target (+0.25 ADR20), bars bounded at expires_at
       const tsCmp = (isOdte && !isOdteActive) || row.setup_type.startsWith('GRIND_UP_') || isQuiet ? '>=' : '>';   // SHADOW ODTE_ORB_: fired_at = signal close = entry bar start (odte_orb.py parity)
       // GRIND_UP_ (2026-11-30, design review): bars bounded at expires_at (minute bars are stamped at their start, so the 15:54 bar closes at the 15:55 exit), so a
       // resolve after an outage neither counts a stop hit after the exit nor takes a later bar's close as the timeout price.

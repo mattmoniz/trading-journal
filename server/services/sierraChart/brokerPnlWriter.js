@@ -3,7 +3,7 @@
 // the broker record. Otherwise it writes nothing, so a gap is never turned into a number. Sets
 // pnl_source = 'BROKER'. TARGET added 2026-10-07 (OCO build) alongside the existing STOP/EXIT purposes.
 import { query } from '../../db.js';
-import { isVolControlCloseMesType } from '../../config/setupTypes.js';
+import { isExpiryTradeType, isGoldMonthType, isOobOrbMesType, isVolControlCloseMesType } from '../../config/setupTypes.js';
 import { brokerPnlFromFills } from './brokerPnl.js';
 
 export async function recordBrokerPnlForSetup(setupId, db = { query }) {
@@ -26,7 +26,9 @@ export async function recordBrokerPnlForSetup(setupId, db = { query }) {
   const pnl = brokerPnlFromFills({ entrySide: row.entry_side, entryAvg: row.entry_avg, exitAvg: row.exit_avg, quantity: qty, symbol: row.symbol });
   if (pnl == null) return { written: false, reason: 'missing entry or exit fill price' };
   const roundedPnl = Math.round(pnl * 100) / 100;
-  if (isVolControlCloseMesType(row.setup_type)) {
+  // GOLD_MONTH_ (2026-12-13, MGC) closes exactly like MES: broker P&L only (MGC dollars a point from instruments.js via instrumentForSymbol / brokerPnlFromFills), never priced off NQ.
+  // EXPIRY_ (2026-12-13, register row 487): all four seats (MNQ too) close on the broker's number only; $/pt from the fill's own symbol (MNQ $2, MES $5).
+  if (isVolControlCloseMesType(row.setup_type) || isOobOrbMesType(row.setup_type) || isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {
     const res = row.exit_purpose === 'STOP' ? 'STOP_HIT' : 'TIME_EXPIRED';
     const method = row.exit_purpose === 'STOP' ? 'PRICE_CLEAN' : 'TIMEOUT_EXIT';
     await db.query(

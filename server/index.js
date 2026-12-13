@@ -90,6 +90,9 @@ import { startGrindUpShadow } from './services/grindUpShadow.js';
 import { startQuietWakeupShadow } from './services/quietWakeupShadow.js';
 import { startOpenHalfHourOrders } from './services/openHalfHourOrders.js';
 import { startVolControlCloseOrders } from './services/volControlCloseOrders.js';
+import { startOobOrbOrders } from './services/oobOrbOrders.js';
+import { startGoldMonthOrders } from './services/goldMonthOrders.js';
+import { startExpiryWeekOrders } from './services/expiryWeekOrders.js';
 import { startBreakRunOrders } from './services/breakRunOrders.js';
 import { startEdgeTestWatch } from './services/edgeTestWatch.js';
 import { startTurnSignalOrders } from './services/turnSignalOrders.js';
@@ -821,6 +824,12 @@ httpServer.listen(PORT, () => {
   try { startOpenHalfHourOrders(); } catch (err) { console.error('[openHalfHourOrders] startOpenHalfHourOrders failed:', err); }
   // VOL_CONTROL_CLOSE_ (2026-12-08, user: 'Yes, go ahead and do it'): the 15:50 vol-control close rule as real orders on the SIMULATED account (server/services/volControlCloseOrders.js header; register row 400).
   try { startVolControlCloseOrders(); } catch (err) { console.error('[volControlCloseOrders] startVolControlCloseOrders failed:', err); }
+  // OOB_ORB_ (2026-12-12, user: 'Can you build it there in the same sort of pattern'): Out-of-Balance 30m ORB (MNQ/MES $200 risk-switch) on Sim1 only (server/services/oobOrbOrders.js).
+  try { startOobOrbOrders(); } catch (err) { console.error('[oobOrbOrders] startOobOrbOrders failed:', err); }
+  // GOLD_MONTH_ (2026-12-13, user: 'I wanted to see the trade fire in Sim one'): gold month-level rule (MGC) on Sim1 only (server/services/goldMonthOrders.js, design docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md). SHIPPED OFF (GOLD_MONTH_ORDERS.enabled=false): prep + scan + SHADOW twins only.
+  try { startGoldMonthOrders(); } catch (err) { console.error('[goldMonthOrders] startGoldMonthOrders failed:', err); }
+  // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, register row 487, user: 'wire it into sierra chart to fire'): the expiry-week morning long and expiry-Friday short (MNQ + MES seats) on Sim1 only (server/services/expiryWeekOrders.js, docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md). ALL FOUR SEATS SHIPPED OFF (EXPIRY_WEEK_ORDERS.seats[*].enabled=false): the 10:00 readers + SHADOW twins only.
+  try { startExpiryWeekOrders(); } catch (err) { console.error('[expiryWeekOrders] startExpiryWeekOrders failed:', err); }
   // BREAK_RUN_ (2026-12-05, user: 'Yea lets build it for sim 1.'): the cash-hours break trade of register row 325 as real orders on the SIMULATED account (server/services/breakRunOrders.js header; docs/BREAK_RUN_SIM1_DESIGN_20261205.md; register row 328).
   try { startBreakRunOrders(); } catch (err) { console.error('[breakRunOrders] startBreakRunOrders failed:', err); }
   // Live watch flag (2026-12-07, register row 367; user: 'Yes to 1 and 2'): LOG ONLY, no order path. One pass a minute in cash hours of scripts/edge_plan/edge_test_watch.py

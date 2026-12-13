@@ -12,7 +12,8 @@
 //  * Idempotent: a live stop per setup is enforced by idx_order_placements_one_live_stop_per_setup; the replacement client id is derived
 //    from the number of existing STOP rows, so two racing callers collide on the unique client id and one of them gets null.
 import { query } from '../../db.js';
-import { isVolControlCloseMesType } from '../../config/setupTypes.js';
+import { isExpiryTradeType, isGoldMonthType, isOobOrbMesType, isVolControlCloseMesType, rootOfSetupType } from '../../config/setupTypes.js';
+import { tickFor } from '../../config/instruments.js';
 import { MES_TICK, toTickPrice } from './priceMultiplier.js';
 import { placeStopOrder, placeExitOrder, persistExitGate, getBrokerSnapshot, extractPositionForSymbol, brokerExitDecision, EXIT_LIVE_STATUSES } from './reconciliation.js';
 import { isLockEnabledForSetup } from './ovnProfitLock.js';
@@ -35,11 +36,32 @@ export const BROKER_VERIFY_EVERY_MS = 60000; // an open-orders request replays e
 export function resolveStopPrice({ entrySide, stopLevel, entryLevel, fillPx, setupType = null }) {
   if (stopLevel == null || !Number.isFinite(stopLevel)) return { stopPrice: null, adjusted: false };
   const isLong = entrySide === 'BUY';
-  if (isVolControlCloseMesType(setupType)) {
+  if (isVolControlCloseMesType(setupType) || isOobOrbMesType(setupType)) {
     if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
     if (Number.isFinite(entryLevel)) {
       const dist = Math.abs(entryLevel - stopLevel);
       const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, MES_TICK);
+      return { stopPrice, adjusted: stopPrice !== stopLevel, dist, plannedStop: stopLevel, fillPx };
+    }
+  }
+  // GOLD_MONTH_ (2026-12-13, MGC): the safety stop is a calibrated DISTANCE (0.75 x the 20-day average range) measured from the real fill, exactly like the MES branch, on the MGC 0.10 tick
+  // (tickFor('MGC'); toTickPrice strips the float dust, so a fill of x.10 / x.30 gives a clean x.10 / x.30 stop, never an MNQ 0.25-grid price).
+  if (isGoldMonthType(setupType)) {
+    if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
+    if (Number.isFinite(entryLevel)) {
+      const dist = Math.abs(entryLevel - stopLevel);
+      const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, tickFor('MGC'));
+      return { stopPrice, adjusted: stopPrice !== stopLevel, dist, plannedStop: stopLevel, fillPx };
+    }
+  }
+  // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, register row 487, MNQ AND MES seats): the safety stop is a calibrated DISTANCE (0.25 / 0.50 x ADR20, expiry_week_events.stop_dist) measured from the real FILL.
+  // Until the Sierra charts are on the next contract the reader's px_ref can sit on the EXPIRING contract (~280 NQ / ~60 ES points away from the order contract), so a stop priced off
+  // px_ref (or the MNQ branch's "keep stop_level unless inverted") would rest in the wrong place. Tick from the row's own root (MNQ / MES 0.25), never a literal.
+  if (isExpiryTradeType(setupType)) {
+    if (!Number.isFinite(fillPx)) return { stopPrice: null, adjusted: false, awaitingFillPrice: true };
+    if (Number.isFinite(entryLevel)) {
+      const dist = Math.abs(entryLevel - stopLevel);
+      const stopPrice = toTickPrice(isLong ? fillPx - dist : fillPx + dist, tickFor(rootOfSetupType(setupType)));
       return { stopPrice, adjusted: stopPrice !== stopLevel, dist, plannedStop: stopLevel, fillPx };
     }
   }

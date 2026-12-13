@@ -162,3 +162,17 @@ with `GUARD_SHADOW_ONLY`, the path that wrote the 7 rows before the trial; the e
 (`scripts/test_grind_up_shadow.mjs`, runs 00:05 to 15:50 ET). The seat stays in the roster map marked `trial`. The forward read is unchanged
 (120 signals, `docs/GRIND_UP_FORWARD_PREREG_20261130.md`). To turn the trial on again: `orders: true` + a flat restart, on the user's word.
 Owed (cv-127): Monday after 10:00 the first on-time event wrote a SHADOW row (entry time and counts only).
+
+## 14. Trial orders ON again (2026-12-12 15:28 ET, code only)
+
+The user, 2026-12-12: "Yea set orders back to true" (after I explained it had been log-only since 12-06 on their 'Go' after J218).
+`GRIND_UP_SHADOW.orders = true`; roster `why` text and `scripts/test_grind_up_shadow.mjs` updated (14 passed; order-path harness 108/0).
+LIVE since the flat systemd restart 2026-12-12 16:05:23 ET (start line `Sim1 trial orders=true`; boot selftest passed; DTC-Live-Simulator auto-armed
+after a clean reconcile; one node process). The contract-roll fix is still owed separately
+before Mon 2026-12-14 09:30. Owed (cv-127) Monday after 10:00, the first on-time
+event either sent the trial order or wrote a SHADOW row with its GUARD_ reason (entry time, counts and fill gap only; results stay hidden).
+Note: `scripts/test_sim1_trade_roster.mjs` currently fails on the uncommitted OOB_ORB trial seats from another session (its expected list
+lacks them), not on this change.
+
+
+**2026-12-12 21:57 ET note:** orders were switched OFF again at 19:18 by the user's prop-mirror go (`docs/SIM1_PROP_MIRROR_DESIGN_20261212.md`: the 4 U stop, median $640, does not fit a $2,000 trailing limit); shadow logging continues. Section 14's LIVE state lasted 16:05-20:34 (the restart that took the new lineup live).

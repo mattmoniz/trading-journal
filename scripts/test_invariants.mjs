@@ -2047,7 +2047,7 @@ async function main() {
       // 2026-11-30: window 2000 -> 3000 chars: the GRIND_UP_ expires_at bound (resolveSetups.js) moved TIMEOUT_EXIT to ~2450 chars from the branch's opening line.
       // 2026-12-04: window 3000 -> 3600 chars: the QUIET_WAKEUP_ target check (isQuiet / qT1 lines) moved TIMEOUT_EXIT past 3000 chars.
       // 2026-12-08: window 3600 -> 5600 chars: the BREAK_RUN_ run-up leash block (J261: the filled-STOP-first check and brkLockArmed) moved TIMEOUT_EXIT to 4,850 chars; the branch still writes it (resolveSetups.js TIMEOUT_EXIT line after the bar walk).
-      if (!/if \(row\.setup_type\.startsWith\('IB_LOW_PNR'\)(?: \|\| row\.setup_type\.startsWith\('AMT_TELL_'\))?(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{[\s\S]{0,5600}?method = 'TIMEOUT_EXIT'/.test(resolveSetupsSrc)) {
+      if (!/if \(row\.setup_type\.startsWith\('IB_LOW_PNR'\)(?: \|\| row\.setup_type\.startsWith\('AMT_TELL_'\))?(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{[\s\S]{0,5800}?method = 'TIMEOUT_EXIT'/.test(resolveSetupsSrc)) {
         fail("[26] resolveSetups.js's IB_LOW_PNR branch no longer writes method = 'TIMEOUT_EXIT' within ~5600 chars of its own 'if (row.setup_type.startsWith(...)) {' line -- confirm the branch wasn't refactored back to MARK_TO_MARKET or moved far enough that this check's proximity window needs updating.");
       } else {
         ok("[26] resolveSetups.js's IB_LOW_PNR branch still writes TIMEOUT_EXIT");
@@ -2057,18 +2057,18 @@ async function main() {
         const orderSweepSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderSweep.js'), 'utf8');
         const setupExpirySrc = fs.readFileSync(path.resolve('server/services/setupExpiry.js'), 'utf8');
         const stSrc = fs.readFileSync(path.resolve('server/config/setupTypes.js'), 'utf8');
-        const wired = /startsWith\('IB_LOW_PNR'\) \|\| row\.setup_type\.startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc)
+        const wired = /startsWith\('IB_LOW_PNR'\) \|\| row\.setup_type\.startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\)(?: \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\))?(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc)
           && /'AMT_TELL_',\s+\/\/ 2026-10-28/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'AMT_TELL_'/.test(stSrc);
         if (!wired) fail("[26] AMT_TELL_ is no longer wired in resolveSetups.js (IB_LOW_PNR branch), setupExpiry.js (structural-invalidation skip), orderSweep.js (MARKET_ENTRY_PREFIXES) and setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES) -- all four are required");
         else ok('[26] AMT_TELL_ wired in resolver branch, invalidation skip, market-entry prefixes, designed-timeout prefixes');
         // VACUUM_EXP_ (2026-11-09, the expansion rule's Sim1 orders, vacuumLiveOrders.js) rides the same machinery and must stay wired in the same places (plus the resolver's needsBars exclusion and the sim-only exemption).
-        const vWired = /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc)
-          && /startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc) && /'VACUUM_EXP_',\s+\/\/ 2026-11-09/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VACUUM_EXP_'/.test(stSrc) && /isVacuumExpType\(setupType\)/.test(stSrc);
+        const vWired = /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('AMT_TELL_'\) \|\| row\.setup_type\.startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc)
+          && /startsWith\('VACUUM_EXP_'\)(?: \|\| row\.setup_type\.startsWith\('ODTE_ORB_'\))?(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc) && /'VACUUM_EXP_',\s+\/\/ 2026-11-09/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VACUUM_EXP_'/.test(stSrc) && /isVacuumExpType\(setupType\)/.test(stSrc);
         if (!vWired) fail('[26] VACUUM_EXP_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt) -- all are required (scripts/test_vacuum_live_orders.mjs)');
         else ok('[26] VACUUM_EXP_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
         // ODTE_ORB_ (2026-11-25, odteOrbOrders.js) rides the same cv-076 5-place machinery.
-        const oWired = /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc)
-          && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
+        const oWired = /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc)
+          && /startsWith\('ODTE_ORB_'\)(?: \|\| row\.setup_type\.startsWith\('GRIND_UP_'\))?(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc) && /'ODTE_ORB_'/.test(orderSweepSrc) && /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'ODTE_ORB_'/.test(stSrc) && /isOdteOrbType\(setupType\)/.test(stSrc);
         if (!oWired) fail('[26] ODTE_ORB_ is no longer wired in resolveSetups.js (bar-walk branch + needsBars exclusion), setupExpiry.js, orderSweep.js (MARKET_ENTRY_PREFIXES), setupTypes.js (DESIGNED_TIMEOUT_EXIT_PREFIXES + isAmtTellSimExempt)');
         else ok('[26] ODTE_ORB_ wired in resolver branch + needsBars exclusion, invalidation skip, market-entry prefixes, designed-timeout prefixes, sim-only exemption');
         // GRIND_UP_ (2026-11-30 SHADOW-only; 2026-12-06 a Sim1 TRIAL, grindUpShadow.js, register row 336, docs/GRIND_UP_SIM1_TRIAL_DESIGN_20261206.md): the day's first on-time
@@ -2085,9 +2085,9 @@ async function main() {
           const swSrcG = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
           const seSrcG = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
           const gChecks = {
-            resolverBranch: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\)(?: \|\| isQuiet)? \? '>=' : '>'/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /startsWith\('GRIND_UP_'\)(?: \|\| isQuiet)? \? '>=' : '>'/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('GRIND_UP_'\)(?: \|\| row\.setup_type\.startsWith\('QUIET_WAKEUP_'\))?(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GRIND_UP_'/.test(stSrc),
             marketEntry: /'GRIND_UP_',\s+\/\/ 2026-11-30/.test(orderSweepSrc),
             collarKept: !/COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GRIND_UP_'/.test(orderSweepSrc),
@@ -2118,9 +2118,9 @@ async function main() {
           const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
           const rgSrc = fs.readFileSync(path.resolve('server/services/acdRiskGates.js'), 'utf8');
           const qChecks = {
-            resolverBranch: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\)/.test(resolveSetupsSrc) && /qT1 != null && \(long \? bar\.high >= qT1 : bar\.low <= qT1\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\)/.test(resolveSetupsSrc) && /qT1 != null && \(long \? bar\.high >= qT1 : bar\.low <= qT1\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('QUIET_WAKEUP_'\)(?: \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'QUIET_WAKEUP_'/.test(stSrc),
             marketEntry: /'QUIET_WAKEUP_',\s+\/\/ 2026-12-04/.test(orderSweepSrc),
             noSimExemption: !/isAmtTellSimExempt = [^\n]*isQuietWakeupType/.test(stSrc),
@@ -2141,9 +2141,9 @@ async function main() {
           const swSrc = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
           const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
           const hChecks = {
-            resolverBranch: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\) \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = row\.setup_type\.startsWith\('QUIET_WAKEUP_'\) \|\| row\.setup_type\.startsWith\('STRONG_OPEN_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('STRONG_OPEN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RUN_'\))?(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'STRONG_OPEN_'/.test(stSrc),
             marketEntry: /'STRONG_OPEN_',\s+\/\/ 2026-12-05/.test(orderSweepSrc),
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isOpenHalfHourType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
@@ -2167,15 +2167,15 @@ async function main() {
           const seSrc = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
           const ixSrc = fs.readFileSync(path.resolve('server/index.js'), 'utf8');
           const bChecks = {
-            resolverBranch: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('BREAK_RUN_'\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('BREAK_RUN_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('BREAK_RUN_'\)(?: \|\| row\.setup_type\.startsWith\('BREAK_RETEST_'\))?(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RUN_'/.test(stSrc),
             marketEntry: /'BREAK_RUN_',\s+\/\/ 2026-12-05/.test(orderSweepSrc),
             noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'BREAK_RUN_'/.test(orderSweepSrc),
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isBreakRunType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
             switchExempt: /\|\| isBreakRunType\(setupType\)/.test(swSrc),
-            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,700}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1100}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RUN_'/.test(stSrc),
             serviceGuards: /'ACTIVE','ACTIVE'/.test(brSrc) && /SKIPPED_NOT_SIM/.test(brSrc) && /SKIPPED_LATE/.test(brSrc) && /SKIPPED_PRICE_CHECK/.test(brSrc) && /rosterLogOnly/.test(brSrc) && /allowSameDirection: true/.test(brSrc),
             onRoster: (seSrc.match(/\['BREAK_RUN_(?:ON|IB)_(?:LONG|SHORT)', \{ name: 'Break and run'/g) || []).length === 4,
@@ -2199,13 +2199,13 @@ async function main() {
           const hlSrc = fs.readFileSync(path.resolve('scripts/check_order_lifecycle_health.mjs'), 'utf8');
           const rChecks = {
             ownResolverFirst: /if \(isBreakRetestType\(row\.setup_type\)\) \{[\s\S]{0,300}?resolveBreakRetestRow\(row,[\s\S]{0,200}?continue;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('BREAK_RETEST_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?\) continue;/.test(setupExpirySrc),
+            invalidationSkip: /startsWith\('BREAK_RETEST_'\)(?: \|\| row\.setup_type\.startsWith\('VOL_CONTROL_CLOSE_'\))?(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RETEST_'/.test(stSrc),
             notAMarketEntry: !/MARKET_ENTRY_PREFIXES = [^;]*'BREAK_RETEST_'/.test(orderSweepSrc) && !/COLLAR_EXEMPT_PREFIXES = \[[^\]]*'BREAK_RETEST_'/.test(orderSweepSrc),
             neverEscalated: /NO_ESCALATION_PREFIXES = Object\.freeze\(\['BREAK_RETEST_'\]\)/.test(orderSweepSrc) && (orderSweepSrc.match(/AND a\.setup_type NOT LIKE '\$\{NO_ESCALATION_LIKE\}'/g) || []).length === 2,
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isBreakRetestType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
             switchExempt: /\|\| isBreakRetestType\(setupType\)/.test(swSrc),
-            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,700}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            refusedOffSimBeforeKillSwitch: /if \(\(isBreakRunType\(setupType\) \|\| isBreakRetestType\(setupType\)\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1100}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'BREAK_RETEST_'/.test(stSrc),
             longOnlyAddOnAfterTheMarketEntry: /retestAddOn: true/.test(brSrc) && (brSrc.match(/await addRetest\(e, decision, fireTags, \{ q, sweepFn \}\);/g) || []).length === 2 && /if \(!cfg\.retestAddOn \|\| Number\(e\.dir\) !== 1\) return null;/.test(brSrc),
             reconcileCoversBoth: /FAMILY_LIKE = 'BREAK\\\\_R%'/.test(brSrc) && /checkGenericResolution\(FAMILY_LIKE,/.test(brSrc) && /checkUnflattened\(FAMILY_LIKE,/.test(brSrc) && /checkDoubleEntry\(FAMILY_LIKE,/.test(brSrc),
@@ -2228,14 +2228,14 @@ async function main() {
             rosterConstant: /export const SIM1_TRADE_ROSTER = \{\s*enabled: true, addedDate: '[0-9-]+', reason: 'GUARD_SIM1_ROSTER'/.test(elSrc),
             rowCreationForwardTest: /export const isSimForwardTest = [^\n]*!isSim1RosterLogOnly\(t\)/.test(elSrc),
             rowCreationMarketMechanics: /export const isMarketMechanicsSimExempt = [\s\S]{0,400}?!isSim1RosterLogOnly\(t\)/.test(elSrc),
-            orderGateBeforeKillSwitch: /if \(isSim1Profile\(\) && isSim1RosterLogOnly\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,1500}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            orderGateBeforeKillSwitch: /if \(isSim1Profile\(\) && isSim1RosterLogOnly\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,2100}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             neverPromoted: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return false;/.test(swSrc),
             hardGate: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) \{\s*return \{ passed: false, reason: SIM1_TRADE_ROSTER\.reason \};/.test(swSrc),
             switchDecisionExemptAndLast: /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return rosterRefusal\(null, null\);/.test(swSrc) && /if \(isSim1RosterLogOnly\(row\.setup_type\)\) return rosterRefusal\(unit, distPool\);\s*return \{\s*allow: true/.test(swSrc),
             sweepConvertsExemptRows: /!isSim1SwitchExempt\(row\.setup_type\) \|\| isSim1RosterLogOnly\(row\.setup_type\)/.test(osSrc),
             odteLastCheck: /if \(ctx\.regimeBlocked\) return [^\n]*\n[\s\S]{0,500}?if \(ctx\.rosterLogOnly\) return \{ action: 'SHADOW', suppressionReason: SIM1_TRADE_ROSTER\.reason \};\s*return \{ action: 'ACTIVE'/.test(odSrc) && /rosterLogOnly: simProfile && isSim1RosterLogOnly\(sig\.setupType\)/.test(odSrc),
             paperAccountAsOfOnly: /if \(!refused && isSim1RosterLogOnly\(st\)\)/.test(exSrc) && /meta\.get\('reason'\) != ROSTER_REASON\}/.test(uaSrc) && /'GUARD_FADE_LOG_ONLY', ROSTER_REASON\)/.test(uaSrc),
-            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'(?:, 'BREAK_RUN_')?(?:, 'VOL_CONTROL_CLOSE_')?\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
+            strongOpenNoCollar: /COLLAR_EXEMPT_PREFIXES = \['STRONG_OPEN_'(?:, 'BREAK_RUN_')?(?:, 'VOL_CONTROL_CLOSE_')?(?:, 'OOB_ORB_')?(?:, 'GOLD_MONTH_')?(?:, 'EXPIRY_WEEK_AM_')?(?:, 'EXPIRY_FRIDAY_')?\]/.test(osSrc) && /marketEntry && collarEnabled && !isCollarExempt\(row\.setup_type\)/.test(osSrc),
           };
           const bad = Object.entries(rChecks).filter(([, v]) => !v).map(([k]) => k);
           if (bad.length) fail(`[26] SIM1 TRADE ROSTER wiring broken: ${bad.join(', ')} (docs/SIM1_TRADE_ROSTER_DESIGN_20261205.md section 3; scripts/test_sim1_trade_roster.mjs)`);
@@ -2252,15 +2252,15 @@ async function main() {
           const ixSrc = fs.readFileSync(path.resolve('server/index.js'), 'utf8');
           const dhSrc = fs.readFileSync(path.resolve('server/services/detectorHealth.js'), 'utf8');
           const vChecks = {
-            resolverBranch: /startsWith\('VOL_CONTROL_CLOSE_'\)\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('VOL_CONTROL_CLOSE_'\)/.test(resolveSetupsSrc),
-            needsBarsExclusion: /startsWith\('VOL_CONTROL_CLOSE_'\)\) return false;/.test(resolveSetupsSrc),
-            invalidationSkip: /startsWith\('VOL_CONTROL_CLOSE_'\)\) continue;/.test(setupExpirySrc),
+            resolverBranch: /startsWith\('VOL_CONTROL_CLOSE_'\)(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('VOL_CONTROL_CLOSE_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('VOL_CONTROL_CLOSE_'\)(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('VOL_CONTROL_CLOSE_'\)(?: \|\| row\.setup_type\.startsWith\('OOB_ORB_'\))?\) continue;/.test(setupExpirySrc),
             designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'VOL_CONTROL_CLOSE_'/.test(stSrc),
             marketEntry: /'VOL_CONTROL_CLOSE_',\s+\/\/ 2026-12-08/.test(orderSweepSrc),
             noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'VOL_CONTROL_CLOSE_'/.test(orderSweepSrc),
             simOnlyExemption: /isAmtTellSimExempt = [^\n]*isVolControlCloseType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
             switchExempt: /\|\| isVolControlCloseType\(setupType\)/.test(swSrc),
-            refusedOffSimBeforeKillSwitch: /if \(isVolControlCloseType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,300}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            refusedOffSimBeforeKillSwitch: /if \(isVolControlCloseType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,700}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
             notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'VOL_CONTROL_CLOSE_'/.test(stSrc),
             serviceGuards: /'ACTIVE','ACTIVE'/.test(vcSrc) && /SKIPPED_NOT_SIM/.test(vcSrc) && /SKIPPED_LATE/.test(vcSrc) && /SKIPPED_PRICE_CHECK/.test(vcSrc) && /VCR_STALE/.test(vcSrc) && /isSimProfile\(\)/.test(vcSrc),
             onRosterAsTrial: (seSrc.match(/\['VOL_CONTROL_CLOSE_(?:LONG|SHORT)', \{ name: 'Vol-control close', since: '2026-12-09', row: 400, trial: true/g) || []).length === 2,
@@ -2285,11 +2285,11 @@ async function main() {
             mesInstrument: /MES:\s*\{[^}]*dollarsPerPoint:\s*5/.test(instSrc),
             mesFrontMonth: /resolveMesFrontMonthSymbolFromEnv/.test(csSrc),
             mesBothRootsStarted: /roots:\s*\[\s*'NQ'\s*,\s*'ES'\s*\]/.test(vcSrc),
-            mesNoNqBarWalk: /if \(isVolControlCloseMesType\(row\.setup_type\)\)/.test(resolveSetupsSrc) && resolveSetupsSrc.indexOf('if (isVolControlCloseMesType(row.setup_type))') < resolveSetupsSrc.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            mesNoNqBarWalk: /if \(isVolControlCloseMesType\(row\.setup_type\)(?: \|\| isOobOrbMesType\(row\.setup_type\))?(?: \|\| isGoldMonthType\(row\.setup_type\))?(?: \|\| isExpiryTradeType\(row\.setup_type\))?\)/.test(resolveSetupsSrc) && resolveSetupsSrc.indexOf('if (isVolControlCloseMesType(row.setup_type)') < resolveSetupsSrc.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
             mes1600SweepExits: orderSweepSrc.includes("VOL\\\\_CONTROL\\\\_CLOSE\\\\_MES\\\\_%"),
             mesStopFromFill: /isVolControlCloseMesType\(setupType\)/.test(prSrc),
-            mesPerSymbolBusy: /symbol LIKE 'MES%'/.test(coreSrc),
-            mesPerSymbolEntryGate: /symbol LIKE 'MES%'/.test(recSrc),
+            mesPerSymbolBusy: /symbol LIKE 'MES%'/.test(coreSrc) || /symbolIsRootSql\(r\)/.test(coreSrc),   // 2026-12-13: per-root helper (config/instruments.js) replaced the literal
+            mesPerSymbolEntryGate: /symbol LIKE 'MES%'/.test(recSrc) || /sameRootAsSymbolSql\('\$4'\)/.test(recSrc),
             mesBrokerPnl: /instrumentForSymbol/.test(bpSrc) && /isVolControlCloseMesType/.test(bpwSrc),
             mesReconcilePerSymbol: /resolveMesFrontMonthSymbolFromEnv/.test(cmSrc),
             mesRosterSeats: (seSrc.match(/\['VOL_CONTROL_CLOSE_MES_(?:LONG|SHORT)', \{ name: 'Vol-control close \(MES\)', since: '2026-12-09', row: 400, trial: true/g) || []).length === 2,
@@ -2298,8 +2298,121 @@ async function main() {
           if (badMes.length) fail(`[26] VOL_CONTROL_CLOSE_MES_ Sim1-only wiring broken: ${badMes.join(', ')} (docs/VOL_CONTROL_MES_SIM1_DESIGN_20261208.md)`);
           else ok('[26] VOL_CONTROL_CLOSE_MES_ wired Sim1-only: MES $5/pt instrument + front-month resolver, both NQ+ES readers, no NQ bar-walk, stop from fill, 16:00 clock sweepExits, per-symbol busy/entryGate/reconciliation/brokerPnl, two MES trial roster seats');
         }
+        // OOB_ORB_ (2026-12-12, oobOrbOrders.js): Out-of-Balance 30m ORB (MNQ/MES $200 risk-switch) on Sim1 only.
+        {
+          const oeSrc = fs.readFileSync(path.resolve('server/services/sierraChart/orderEligibility.js'), 'utf8');
+          const ooSrc = fs.readFileSync(path.resolve('server/services/oobOrbOrders.js'), 'utf8');
+          const swSrc = fs.readFileSync(path.resolve('server/services/sierraChart/sim1SwitchGate.js'), 'utf8');
+          const tnSrc = fs.readFileSync(path.resolve('scripts/fire_sim/tournament.py'), 'utf8');
+          const seSrc = fs.readFileSync(path.resolve('server/services/setupEligibility.js'), 'utf8');
+          const ixSrc = fs.readFileSync(path.resolve('server/index.js'), 'utf8');
+          const dhSrc = fs.readFileSync(path.resolve('server/services/detectorHealth.js'), 'utf8');
+          const oobChecks = {
+            resolverBranch: /startsWith\('OOB_ORB_'\)\) \{/.test(resolveSetupsSrc) && /const isQuiet = [^\n;]*startsWith\('OOB_ORB_'\)/.test(resolveSetupsSrc),
+            needsBarsExclusion: /startsWith\('OOB_ORB_'\)\) return false;/.test(resolveSetupsSrc),
+            invalidationSkip: /startsWith\('OOB_ORB_'\)\) continue;/.test(setupExpirySrc),
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'OOB_ORB_'/.test(stSrc),
+            marketEntry: /'OOB_ORB_',\s+\/\/ 2026-12-12/.test(orderSweepSrc),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'OOB_ORB_'/.test(orderSweepSrc),
+            simOnlyExemption: /isAmtTellSimExempt = [^\n]*isOobOrbType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(stSrc),
+            switchExempt: /\|\| isOobOrbType\(setupType\)/.test(swSrc),
+            refusedOffSimBeforeKillSwitch: /if \(isOobOrbType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false[\s\S]{0,400}?if \(!killSwitch\.isArmed\(\)\)/.test(oeSrc),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'OOB_ORB_'/.test(stSrc),
+            serviceGuards: /'ACTIVE','ACTIVE'/.test(ooSrc) && /SKIPPED_NOT_SIM/.test(ooSrc) && /SKIPPED_LATE/.test(ooSrc) && /SKIPPED_PRICE_CHECK/.test(ooSrc) && /isSimProfile\(\)/.test(ooSrc),
+            onRosterAsTrial: (seSrc.match(/\['OOB_ORB_(?:MES_)?(?:LONG|SHORT)', \{ name: 'Out-of-Balance ORB 30m/g) || []).length === 4,
+            b0Demoted: /st\.startswith\('OOB_ORB_'\)/.test(tnSrc),
+            started: /try \{ startOobOrbOrders\(\); \}/.test(ixSrc),
+            healthItem: /key: 'oobOrb'/.test(dhSrc),
+          };
+          const bad = Object.entries(oobChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (bad.length) fail(`[26] OOB_ORB_ Sim1-only wiring broken: ${bad.join(', ')} (scripts/test_oob_orb_orders.mjs)`);
+          else ok('[26] OOB_ORB_ wired Sim1-only: resolver branch + needsBars exclusion, invalidation skip, designed timeout, market entry without the collar, sim-only exemption, switch-exempt, refused off a simulated profile before the kill switch, out of the step-down family, service guards, four trial roster seats (MNQ + MES), B0 demoted, started by the server, detectorHealth item');
+        }
+        // GOLD_MONTH_ (2026-12-13, goldMonthOrders.js, step 2 of the gold-on-Sim1 build): the gold month-level rule (MGC), shipped enabled:false. Dropping ANY of these wirings lets the generic machinery
+        // own a gold row (an NQ opening-range break INVALIDATEs it, the 17:00 close marks it to NQ, the Sim1 switch turns it SHADOW, a second row vanishes on the unique index, a placeholder target
+        // becomes a real order). Design docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md section 11; scripts/test_gold_month_orders.mjs.
+        {
+          const rdG = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const gSvc = rdG('server/services/goldMonthOrders.js'), gSweep = rdG('server/services/sierraChart/orderSweep.js'), gRes = rdG('server/services/resolveSetups.js');
+          const gExp = rdG('server/services/setupExpiry.js'), gSt = rdG('server/config/setupTypes.js'), gSw = rdG('server/services/sierraChart/sim1SwitchGate.js');
+          const gOe = rdG('server/services/sierraChart/orderEligibility.js'), gSe = rdG('server/services/setupEligibility.js'), gAcd = rdG('server/routes/acd.js');
+          const gIx = rdG('server/index.js'), gCs = rdG('server/services/sierraChart/contractSymbol.js'), gPr = rdG('server/services/sierraChart/protection.js'), gDh = rdG('server/services/detectorHealth.js');
+          const goldChecks = {
+            resolverSharedBranch: /if \(isVolControlCloseMesType\(row\.setup_type\) \|\| isOobOrbMesType\(row\.setup_type\) \|\| isGoldMonthType\(row\.setup_type\)(?: \|\| isExpiryTradeType\(row\.setup_type\))?\) \{/.test(gRes) && gRes.indexOf('|| isGoldMonthType(row.setup_type) || isExpiryTradeType(row.setup_type)) {') < gRes.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            needsBarsExclusion: /startsWith\('GOLD_MONTH_'\)\) return false;/.test(gRes),
+            invalidationSkip: /startsWith\('GOLD_MONTH_'\)\) continue;/.test(gExp),   // structurallyInvalidateSetups: HIGH, an NQ OR break would INVALIDATE a gold row
+            expiryBackstop: /isMesSetupType\(row\.setup_type\) \|\| isGoldMonthType\(row\.setup_type\)/.test(gExp) && /isGoldMonthType\(row\.setup_type\)\) return null/.test(gExp),
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'GOLD_MONTH_'/.test(gSt),
+            simOnlyExemption: /isAmtTellSimExempt = [^\n]*isGoldMonthType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(gSt),
+            marketEntry: /'GOLD_MONTH_',\s+\/\/ 2026-12-13/.test(gSweep),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'GOLD_MONTH_'/.test(gSweep),
+            clockFlatten: gSweep.includes("a.setup_type LIKE 'GOLD\\\\_MONTH\\\\_%'") && /expires_at <= \(NOW\(\) AT TIME ZONE/.test(gSweep),
+            feedGateSkipsGold: /feed && !feed\.ok && wantsMarketEntry\(row\) && rootOfSetupType\(row\.setup_type\) !== 'MGC'/.test(gSweep),
+            hardCloseSkip: /startsWith\('GOLD_MONTH_'\)\) continue;/.test(gAcd),   // acd.js 17:00 hard close must not mark a gold row to the NQ close
+            switchExempt: /\|\| isGoldMonthType\(setupType\)/.test(gSw),
+            refusedOffSim: /if \(isGoldMonthType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(gOe),
+            rosterSeats: (gSe.match(/\['GOLD_MONTH_(?:LONG|SHORT)', \{ name: 'Gold month levels \(MGC\)'/g) || []).length === 2,
+            symbolResolverFailsClosed: /rootOfSetupType\(setupType\) === 'MGC'\) return resolveMgcSymbolFromEnv/.test(gCs) && !/not wired: MGC/.test(gCs),
+            stopFromFillOnMgcTick: /isGoldMonthType\(setupType\)/.test(gPr) && /tickFor\('MGC'\)/.test(gPr),
+            serviceOneAtATime: /SKIPPED_BUSY/.test(gSvc) && /LIKE '\$\{TYPE_LIKE\}' AND status = 'ACTIVE' AND origin_status = 'ACTIVE'/.test(gSvc) && /isBusyAcrossFamilies/.test(gSvc) && /root: 'MGC'/.test(gSvc),
+            serviceShadowTwins: /guardShadowSql\(ins\.sql, decision\.state\)/.test(gSvc) && /'ACTIVE','ACTIVE'/.test(gSvc) && /,\$5,NULL,|\$5,NULL,/.test(gSvc),
+            ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(gSvc) && /raiseAlarm\('GOLD_OCO_BRACKET'[^\n]*true\)/.test(gSvc) && /void guardOcoBracket\(\)/.test(gSvc),
+            shippedOff: /GOLD_MONTH_ORDERS = \{\s*enabled: false,/.test(gSvc),
+            started: /try \{ startGoldMonthOrders\(\); \}/.test(gIx),
+            healthItem: /key: 'goldMonth'/.test(gDh),
+          };
+          const badGold = Object.entries(goldChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badGold.length) fail(`[26] GOLD_MONTH_ Sim1-only wiring broken: ${badGold.join(', ')} (scripts/test_gold_month_orders.mjs; docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md section 11)`);
+          else ok('[26] GOLD_MONTH_ wired Sim1-only and shipped off: shared MES-style resolver branch + needsBars exclusion, structural-invalidation skip, expiry backstop, designed timeout, sim-only exemption, market entry without the collar, 13:29:50 clock flatten, NQ feed gate skipped for MGC, 17:00 hard-close skip, switch-exempt, refused off a simulated profile, two trial roster seats, fail-closed symbol resolver, stop from fill on the MGC tick, one-at-a-time SKIPPED_BUSY check, SHADOW twins, SIERRA_USE_OCO_BRACKET startup guard, started by the server, detectorHealth item');
+        }
+        // EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ (2026-12-13, expiryWeekOrders.js, register row 487; MNQ AND MES seats, ALL FOUR shipped enabled:false): the expiry-week morning long and expiry-Friday short on Sim1. Dropping ANY of
+        // these wirings lets the generic machinery own a row: the stop priced off a bar of the EXPIRING contract (~280 NQ pts off the order contract), an NQ opening-range break INVALIDATEs it, the 17:00 close marks it to NQ,
+        // a placeholder target becomes a real order, the Sim1 switch turns it SHADOW, a second row vanishes on the unique index, the nightly step-down or the prop cushion adopts it. Design docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md;
+        // scripts/test_expiry_week_orders.mjs + the EXPIRY scenarios in scripts/test_order_path_harness.mjs.
+        {
+          const rdE = (f) => fs.readFileSync(path.resolve(f), 'utf8');
+          const eSvc = rdE('server/services/expiryWeekOrders.js'), eSweep = rdE('server/services/sierraChart/orderSweep.js'), eRes = rdE('server/services/resolveSetups.js');
+          const eExp = rdE('server/services/setupExpiry.js'), eSt = rdE('server/config/setupTypes.js'), eSw = rdE('server/services/sierraChart/sim1SwitchGate.js');
+          const eOe = rdE('server/services/sierraChart/orderEligibility.js'), eSe = rdE('server/services/setupEligibility.js'), eAcd = rdE('server/routes/acd.js');
+          const eIx = rdE('server/index.js'), eCs = rdE('server/services/sierraChart/contractSymbol.js'), ePr = rdE('server/services/sierraChart/protection.js'), eDh = rdE('server/services/detectorHealth.js');
+          const ePc = rdE('server/services/sierraChart/propCushionSizing.js'), eBw = rdE('server/services/sierraChart/brokerPnlWriter.js'), eBr = rdE('server/services/sierraChart/brokerPnlResolver.js');
+          const eTn = rdE('scripts/fire_sim/tournament.py'), eUa = rdE('scripts/fire_sim/unified_account.py'), eBl = rdE('scripts/lib/blindRegistry.mjs');
+          const expiryChecks = {
+            stopFromFillOnRootTick: /if \(isExpiryTradeType\(setupType\)\) \{[\s\S]{0,700}?toTickPrice\(isLong \? fillPx - dist : fillPx \+ dist, tickFor\(rootOfSetupType\(setupType\)\)\)/.test(ePr),   // MNQ AND MES: distance from the FILL, never from px_ref
+            resolverNeedsBarsExclusion: /if \(isExpiryTradeType\(row\.setup_type\)\) return false;/.test(eRes),
+            resolverBrokerOnlyBranch: /\|\| isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)\) \{/.test(eRes) && eRes.indexOf('|| isExpiryTradeType(row.setup_type)) {') < eRes.indexOf("if (row.setup_type.startsWith('IB_LOW_PNR')"),
+            invalidationSkip: /if \(isExpiryTradeType\(row\.setup_type\)\) continue;/.test(eExp),   // structurallyInvalidateSetups: HIGH
+            expiryBackstopAndMtmNull: /isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)\) \{/.test(eExp) && /if \(isExpiryTradeType\(row\.setup_type\)\) return null;/.test(eExp),
+            designedTimeout: /DESIGNED_TIMEOUT_EXIT_PREFIXES = Object\.freeze\(\[[^\]]*'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_'/.test(eSt),
+            marketEntry: /'EXPIRY_WEEK_AM_',\s+\/\/ 2026-12-13/.test(eSweep) && /'EXPIRY_FRIDAY_',\s+\/\/ 2026-12-13/.test(eSweep),
+            noCollar: /COLLAR_EXEMPT_PREFIXES = \[[^\]]*'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_'/.test(eSweep),
+            clockFlatten: eSweep.includes("a.setup_type LIKE 'EXPIRY\\\\_WEEK\\\\_AM\\\\_%'") && eSweep.includes("a.setup_type LIKE 'EXPIRY\\\\_FRIDAY\\\\_%'"),
+            nqFeedGateKeptForMnq: /feed && !feed\.ok && wantsMarketEntry\(row\) && rootOfSetupType\(row\.setup_type\) !== 'MGC'/.test(eSweep),   // the MNQ seats are still refused on a stale NQ feed
+            hardCloseSkip: /startsWith\('EXPIRY_WEEK_AM_'\) \|\| String\(row\.setup_type \|\| ''\)\.startsWith\('EXPIRY_FRIDAY_'\)/.test(eAcd),
+            simOnlyExemption: /isAmtTellSimExempt = [^\n]*isExpiryTradeType\(setupType\)[^\n]*DTC_AUTO_REARM_SAFE/.test(eSt),
+            switchExempt: /\|\| isExpiryTradeType\(setupType\)/.test(eSw),
+            refusedOffSim: /if \(isExpiryTradeType\(setupType\) && !isAmtTellSimExempt\(setupType\)\) \{\s*return \{ eligible: false/.test(eOe),
+            rosterSeats: (eSe.match(/\['EXPIRY_(?:WEEK_AM_LONG|WEEK_AM_MES_LONG|FRIDAY_SHORT|FRIDAY_MES_SHORT)', \{ name: 'Expiry (?:week morning long|Friday short) \((?:MNQ|MES)\)', since: '2026-12-14', row: 487, trial: true/g) || []).length === 4,
+            mesRootForMesNames: /isExpiryMesType\(setupType\)/.test(eSt) && /isMesSetupType = [^\n]*isExpiryMesType\(setupType\)/.test(eSt) && /rootOfSetupType = [^\n]*isMesSetupType\(setupType\) \? 'MES'/.test(eSt) && /isMesSetupType\(setupType\)\s*\? resolveMesFrontMonthSymbolFromEnv/.test(eCs),
+            brokerPnlOnly: /isGoldMonthType\(row\.setup_type\) \|\| isExpiryTradeType\(row\.setup_type\)\) \{/.test(eBw) && /isExpiryTradeType\(setup\.setup_type\)\) \{/.test(eBr),
+            notInStepdownFamily: !/MARKET_MECHANICS_PREFIXES = Object\.freeze\(\[[^\]]*'EXPIRY_/.test(eSt),
+            notInPropPortfolio: !/EXPIRY/.test(ePc.slice(ePc.indexOf('export function isPropPortfolioSetup'), ePc.indexOf('export function classifyVolRegime'))),   // always qty 1, no cushion sizing
+            allSeatsShippedOff: (eSvc.match(/EXPIRY_(?:WEEK_AM_LONG|WEEK_AM_MES_LONG|FRIDAY_SHORT|FRIDAY_MES_SHORT):\s+\{ root: '(?:NQ|ES)', enabled: false, maxStopUsd: null \}/g) || []).length === 4 && !/enabled: true/.test(eSvc.slice(eSvc.indexOf('export const EXPIRY_WEEK_ORDERS'), eSvc.indexOf('export const T1_LABELS'))) && /scanWhenDisabled: true/.test(eSvc),
+            ocoStartupGuard: /SIERRA_USE_OCO_BRACKET/.test(eSvc) && /raiseAlarm\('EXP_OCO_BRACKET'[^\n]*true\)/.test(eSvc) && /void guardOcoBracket\(\)/.test(eSvc),
+            explicitBusyCheck: /SKIPPED_BUSY/.test(eSvc) && /BUSY_ROW_SQL = `SELECT 1 FROM active_setups WHERE setup_type = \$1 AND trade_date = \$2::date AND status = 'ACTIVE' AND origin_status = 'ACTIVE'/.test(eSvc) && /busyFn\(e\.dir, \{ root: e\.root \}\)/.test(eSvc),
+            twinsNeverNoRow: /guardShadowSql\(ins\.sql, decision\.state\)/.test(eSvc) && /'ACTIVE','ACTIVE'/.test(eSvc) && /,\$5,NULL,/.test(eSvc) && /WITH ins AS \(\$\{insertSql/.test(eSvc),   // the row and its event link are ONE statement
+            readerThroughGuard: /GUARD_SH/.test(eSvc) && /'fire', '--root', root, '--write'/.test(eSvc) && /expiry_week_live\.py/.test(eSvc),
+            pausingAlarmsOnly: /pauseKindSql: "kind IN \('EXP_OCO_BRACKET', 'EXP_GENERIC_RESOLUTION', 'EXP_UNFLATTENED', 'EXP_DOUBLE_ENTRY'\)"/.test(eSvc) && /raiseAlarm\('EXP_READER'[^\n]*false\)/.test(eSvc),
+            b0AndBlind: /st\.startswith\('EXPIRY_WEEK_AM_'\)/.test(eTn) && /st_s\.str\.startswith\('EXPIRY_WEEK_AM_'\)/.test(eTn) && /'EXPIRY_WEEK_AM_MES_LONG': '2026-12-14'/.test(eUa) && /EXPIRY_FRIDAY_MES_SHORT/.test(eBl),
+            started: /try \{ startExpiryWeekOrders\(\); \}/.test(eIx),
+            healthItem: /key: 'expiryWeek'/.test(eDh),
+          };
+          const badExp = Object.entries(expiryChecks).filter(([, v]) => !v).map(([k]) => k);
+          if (badExp.length) fail(`[26] EXPIRY_ Sim1-only wiring broken: ${badExp.join(', ')} (scripts/test_expiry_week_orders.mjs; docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md)`);
+          else ok('[26] EXPIRY_WEEK_AM_ / EXPIRY_FRIDAY_ wired Sim1-only, all four seats shipped off: stop from the FILL on the row\'s own root tick (MNQ and MES), broker-only resolver branch + needsBars exclusion (MNQ too), structural-invalidation skip, expiry backstop + mark-to-market null, designed timeout, market entry without the collar, 11:30 / 16:00 clock flatten, NQ feed gate kept for MNQ, 17:00 hard-close skip, sim-only exemption, switch-exempt, refused off a simulated profile, four trial roster seats, MES root for the two _MES_ names, broker-P&L-only closes, out of the step-down family and the prop cushion, OCO startup guard, explicit SKIPPED_BUSY row check, row + link in one statement, B0 / blind listing, started, health item');
+        }
         // The resolver's real-order FILL GATE (an ACTIVE-origin primary with no filled entry waits, then resolves NOT_FILLED with no P&L) must stay ahead of the shared target-less branch, or an unfilled AMT row could be resolved with a fabricated P&L.
-        const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_')) {");
+        const gateAt = resolveSetupsSrc.indexOf('const realOrderFilled = orderInfo'), branchAt = resolveSetupsSrc.indexOf("startsWith('IB_LOW_PNR') || row.setup_type.startsWith('AMT_TELL_') || row.setup_type.startsWith('VACUUM_EXP_') || row.setup_type.startsWith('ODTE_ORB_') || row.setup_type.startsWith('GRIND_UP_') || row.setup_type.startsWith('QUIET_WAKEUP_') || row.setup_type.startsWith('STRONG_OPEN_') || row.setup_type.startsWith('BREAK_RUN_') || row.setup_type.startsWith('VOL_CONTROL_CLOSE_') || row.setup_type.startsWith('OOB_ORB_')) {");
         if (!(gateAt > 0 && branchAt > gateAt)) fail('[26] the resolver fill gate (realOrderFilled) is no longer ahead of the IB_LOW_PNR/AMT_TELL_ branch in resolveSetups.js -- an unfilled AMT row could be resolved with a fabricated P&L');
         else ok('[26] resolver fill gate precedes the AMT_TELL_ branch');
       }

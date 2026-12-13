@@ -2,7 +2,7 @@
 // Shipped OFF behind env EARLY_CLOSE_FLATTEN (default false; when off, behaviour is byte-identical to main).
 import { query, getClient } from '../db.js';
 import { entryCutoffEtMin, flattenEtMin } from './marketCalendar.js';
-import { resolveDirection, isVolControlCloseMesType } from '../config/setupTypes.js';
+import { isExpiryTradeType, resolveDirection, rootOfSetupType } from '../config/setupTypes.js';
 import { LIVE_INSTRUMENT } from '../config/instruments.js';
 import { dropToTimeline } from './acdShared.js';
 
@@ -170,7 +170,7 @@ export async function preFlattenForEarlyClose(io, opts = {}) {
         const entryPx = Number.isFinite(entryRow.avg_fill_price) && entryRow.avg_fill_price > 0
           ? entryRow.avg_fill_price
           : (locked.entry_zone_high ?? locked.entry_zone_low);
-        const isMes = isVolControlCloseMesType(locked.setup_type);
+        const isMes = rootOfSetupType(locked.setup_type) !== 'MNQ' || isExpiryTradeType(locked.setup_type);   // any non-MNQ root (MES, MGC) is never priced off the NQ close; nor is an EXPIRY_ row (2026-12-13, MNQ seats included)
         const exitPx = isMes ? null : (currentPrice ?? null);
         const pnl = (!isMes && entryPx != null && exitPx != null)
           ? Math.round(((isLong ? (exitPx - entryPx) : (entryPx - exitPx))

@@ -29,11 +29,11 @@ await t('type helpers: sim-only exemption, switch-exempt, on the roster as a tri
   assert.equal(isSim1SwitchExempt(GRIND_SETUP_TYPE), true);
   assert.equal(SIM1_TRADE_ROSTER.types.get(GRIND_SETUP_TYPE)?.trial, true, 'the seat is marked a trial');
   assert.equal(isSim1RosterLogOnly(GRIND_SETUP_TYPE), false);
-  assert.equal(GRIND_UP_SHADOW.orders, false, 'the trial is switched off since 2026-12-06 evening (the user\'s word); true + a flat restart turns the orders on again');
-  assert.equal(decideEntry({ age_sec: 5 }, { paused: false, sim: true, shortSession: false, armed: true, open: false, busy: false, rosterLogOnly: false }).reason, 'GUARD_SHADOW_ONLY', 'as configured live, an all-clear event is logged, not ordered');
+  assert.equal(GRIND_UP_SHADOW.orders, false, 'the trial switch: off again since 2026-12-12 19:18 (the user\'s prop-mirror go, docs/SIM1_PROP_MIRROR_DESIGN_20261212.md; on 15:28-19:18 that day); true + a flat restart turns the orders on');
+  assert.equal(decideEntry({ age_sec: 5 }, { paused: false, sim: true, shortSession: false, armed: true, open: false, busy: false, rosterLogOnly: false }, { ...GRIND_UP_SHADOW, orders: false }).reason, 'GUARD_SHADOW_ONLY', 'with the switch off, an all-clear event is logged, not ordered');
 });
-await t('the entry loop as configured live (orders off; rolled back): a fresh all-clear event gets the SHADOW log row with GUARD_SHADOW_ONLY, no order row, no sweep', async () => {
-  assert.equal(GRIND_UP_SHADOW.orders, false);
+await t('the entry loop with the switch off (rolled back): a fresh all-clear event gets the SHADOW log row with GUARD_SHADOW_ONLY, no order row, no sweep', async () => {
+  GRIND_UP_SHADOW.orders = false;   // the off position (live 12-06 to 12-12); set back to true below
   const c = await getClient();
   try {
     await c.query('BEGIN');

@@ -408,7 +408,9 @@ def summarise(f, all_days, as_of_summary=None, parity_summary=None, refusals_met
                        'VOL_CONTROL_CLOSE_LONG': '2026-12-09', 'VOL_CONTROL_CLOSE_SHORT': '2026-12-09',   # the 15:50 vol-control close rule on Sim1 (register row 400)
                        'VOL_CONTROL_CLOSE_MES_LONG': '2026-12-09', 'VOL_CONTROL_CLOSE_MES_SHORT': '2026-12-09',
                        'BREAK_RUN_ON_LONG': '2026-12-05', 'BREAK_RUN_ON_SHORT': '2026-12-05', 'BREAK_RUN_IB_LONG': '2026-12-05', 'BREAK_RUN_IB_SHORT': '2026-12-05',   # the cash-hours break trade on Sim1 (register row 328)
-                       'GRIND_UP_LONG': '2026-11-30'},   # the grind-up Sim1 trial (register row 336): hidden from its first logged day
+                       'GRIND_UP_LONG': '2026-11-30',   # the grind-up Sim1 trial (register row 336): hidden from its first logged day
+                       'GOLD_MONTH_LONG': '2026-12-13', 'GOLD_MONTH_SHORT': '2026-12-13',   # gold month levels on Sim1 (MGC, row 392, goldMonthOrders.js): blind counts / entry time / fill gap only; NOT in SIM_FORWARD_TEST (that map feeds NQ-centric consumers)
+                       'EXPIRY_WEEK_AM_LONG': '2026-12-14', 'EXPIRY_WEEK_AM_MES_LONG': '2026-12-14', 'EXPIRY_FRIDAY_SHORT': '2026-12-14', 'EXPIRY_FRIDAY_MES_SHORT': '2026-12-14'},   # expiry-week trades on Sim1 (row 487, expiryWeekOrders.js, seats ship off): counts / entry time / fill gap only; judged by row 485's paper log
                          # 2026-12-05: the 09:59 opening rule on Sim1 (register row 304); judged by the paper log's pre-registered reads (row 297)
         'p2Window': '2026-09-03..' + (str(f.loc[f['p2_skip'], 'eff_session_date'].max()) if f['p2_skip'].any() else ''),
         'types': types,

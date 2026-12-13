@@ -1,8 +1,8 @@
-# Research index (generated 2026-12-10 by scripts/build_research_index.mjs; do not edit by hand)
+# Research index (generated 2026-12-13 by scripts/build_research_index.mjs; do not edit by hand)
 
 One entry per pre-registration, scope or design document dated 2026-10-25 or later. Looks come from the ledger `research_looks`, claims from `RESEARCH_CLAIM`. The text after "claim" is the claim's own wording, not a summary. Rebuild after adding a doc, a look or a claim; `scripts/check_research_organized.mjs` fails if this file is stale or a doc is missing.
 
-473 documents · 1122 looks since 2026-10-25 · 2013 claims since 2026-10-25
+525 documents · 1306 looks since 2026-10-25 · 2081 claims since 2026-10-25
 
 ## NEXT_STEPS_SCOREBOARD_AND_BAR_STUDIES_SCOPE_20261025
 Scope: roster scoreboard + bar-level context studies — 2026-10-25
@@ -13,7 +13,7 @@ Scope: roster scoreboard + bar-level context studies — 2026-10-25
 Roster scoreboard — pre-registration (2026-10-25)
 - Looks: none logged against this doc (design/scope, or run under another prereg)
 - Claims (1):
-  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (40 trading days, 2026-10-25..2026-12-10). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$44.46/day, day-blocked 95% CI [-$320.59, +$432.09], halves -$46.00 / +$
+  - `roster_scoreboard_20261025` [day_blocked_bootstrap / PROVISIONAL]: Roster scoreboard since 2026-10-25 (41 trading days, 2026-10-25..2026-12-11). VERDICT: NOT_SHOWN_YET. Per-day account view, roster-only minus take-all: mean +$80.43/day, day-blocked 95% CI [-$308.26, +$467.64], halves -$46.00 / +$
 
 ## BAR_CONTEXT_STUDIES_PREREG_A_20261026
 Bar-level context studies — Part A: overnight-to-RTH (pre-registration, 2026-10-25)
@@ -1632,7 +1632,7 @@ Watch-only tag: v3 direction + Move-Size Forecast on every live setup fire (regi
 
 ## STAT_MODEL_HTF_DIRECTION_PREREG_20261201
 DRAFT pre-registration: does the bigger picture (4-hour / multi-day) tell which way the market leans next? (written 2026-12-01 ~14:35 ET)
-- Looks (28): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #1154 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1155 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1165 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1166 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09)
+- Looks (32): #703 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #721 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #722 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #723 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #726 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #733 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #734 stat_htf_direction_20261201 (EXPLORE, 7 tests, 2026-12-01); #735 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #736 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #738 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #739 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #740 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #741 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #747 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #749 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #750 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #751 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #758 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-01); #760 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #764 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-02); #825 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #826 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-03); #849 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #850 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-04); #1154 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1155 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1165 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1166 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-09); #1188 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-10); #1189 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-10); #1288 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-11); #1289 stat_htf_direction_20261201 (EXPLORE, 0 tests, 2026-12-11)
 - Claims: none recorded against this doc
 
 ## STAT_MODEL_NEXT_TESTS_PREREG_20261201
@@ -2523,9 +2523,285 @@ Poor session highs / lows: touch-and-extend (Test 1) and approach-to-target (Tes
 - Looks (1): #1183 poor_extremes_touch_target_20261210 (EXPLORE, 1 tests, 2026-12-10)
 - Claims: none recorded against this doc
 
+## TAPELENS_ABSORBED_TRADE_PREREG_20261210
+TapeLens absorbed bars as a trade: pre-registration (FROZEN 2026-12-10, before any scoring)
+- Looks (1): #1186 tapelens_absorbed_trade_20261210 (EXPLORE, 5 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_LARGE_PULL_DIRECTION_PREREG_20261210
+FROZEN prereg: do LARGE pulls point the way price goes next? (register row 440, 2026-12-10)
+- Looks (1): #1191 tapelens_large_pull_direction_20261210 (EXPLORE, 6 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_LONG_LULL_BREAK_PREREG_20261210
+Prereg (EXPLORE stage): LONG lulls, the break out of them, and whether the book tells the side (register row 442, 2026-12-10)
+- Looks (2): #1193 tapelens_long_lull_break_20261210 (EXPLORE, 4 tests, 2026-12-10); #1194 tapelens_long_lull_break_20261210 (EXPLORE, 2 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_LULL_CONFIRM_TRADE_PREREG_20261210
+Prereg (EXPLORE stage): the lull as a warning, the trade only after a confirmed direction (register row 443, 2026-12-10)
+- Looks (2): #1195 tapelens_lull_confirm_trade_20261210 (EXPLORE, 4 tests, 2026-12-10); #1196 tapelens_lull_confirm_trade_20261210 (EXPLORE, 2 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_LULL_TURN_PREREG_20261210
+Prereg (EXPLORE stage): does a LULL in the Activity pane mark a turn? (register row 441, 2026-12-10)
+- Looks (1): #1192 tapelens_lull_turn_20261210 (EXPLORE, 4 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_PIVOT_ANATOMY_PREREG_20261210
+Prereg (LEARN then CHECK): what separates turns that work from turns that fail at prior pivots (register row 445, 2026-12-10)
+- Looks (2): #1198 tapelens_pivot_anatomy_20261210 (EXPLORE, 4 tests, 2026-12-10); #1199 tapelens_pivot_anatomy_20261210 (EXPLORE, 4 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_PIVOT_TURN_PREREG_20261210
+Prereg (EXPLORE stage): the turn signs only where the market turned before (register row 444, 2026-12-10)
+- Looks (1): #1197 tapelens_pivot_turn_20261210 (EXPLORE, 4 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_TICK_FIGHT_PREREG_20261210
+The fight in the ticks: speed, anger and forward progress of the back-and-forth at a level (row 447) — pre-registration
+- Looks (1): #1202 tick_fight_20261210 (EXPLORE, 2 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## TAPELENS_TUG_OF_WAR_PREREG_20261210
+The tug-of-war at a turn: does the side that keeps winning the rounds take off? (row 446) — pre-registration
+- Looks (2): #1200 tug_of_war_rounds_20261210 (EXPLORE, 2 tests, 2026-12-10); #1201 tug_of_war_rounds_20261210 (EXPLORE, 2 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
 ## UNFINISHED_BREAK_TIMEFRAMES_PREREG_20261210
 Break-and-run longs through an unfinished high, read on 5-minute and 1-hour bars (register row 437)
 - Looks (1): #1182 unfinished_break_timeframes_20261210 (EXPLORE, 2 tests, 2026-12-10)
+- Claims: none recorded against this doc
+
+## BACK_BREAK_PREREG_20261211
+What breaks the back: a hazard model of which side wins a contested box, and which breaks are real (row 453): pre-registration
+- Looks (4): #1212 back_break_20261211 (EXPLORE, 30 tests, 2026-12-11); #1213 back_break_20261211 (EXPLORE, 36 tests, 2026-12-11); #1214 back_break_20261211 (EXPLORE, 36 tests, 2026-12-11); #1215 back_break_20261211 (EXPLORE, 2 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## BOX_BREAK_BOOK_FORWARD_PREREG_20261211
+Forward test: Globex box break when the broken side PULLED and the breaking side printed BUBBLES (row 454): pre-registration
+- Looks (1): #1216 box_break_book_forward_20261211 (FORWARD, 1 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## BOX_BREAK_LOCATION_PREREG_20261211
+Box break by LOCATION: vetted level, prior pivot or nowhere (register row 456)
+- Looks (3): #1217 box_break_location_20261211 (EXPLORE, 12 tests, 2026-12-11); #1218 box_break_location_20261211 (EXPLORE, 2 tests, 2026-12-11); #1219 box_break_location_20261211 (EXPLORE, 82 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## DEPARTURE_ENTRY_PREREG_20261211
+Row 463: the departure entry ("the boat pulling away from shore"), whole setup as one conjunction
+- Looks (1): #1286 departure_entry_20261211 (EXPLORE, 4 tests, 2026-12-11)
+- Claims (1):
+  - `departure_entry_20261211` [preregistered / NOT_SHOWN]: Row 463 (look 1286; LEARN 2023-04..2025-06, row 457 level-fight episodes). The user's departure entry, as one conjunction: a staircase (2+ pushes, each further, pullbacks defended; zigzag 0.03 ADR), the other side weakening on the
+
+## EXHAUSTION_EXIT_PREREG_20261211
+The exhaustion exit model (register row 461): PREREG
+- Looks (2): #1282 exhaustion_exit_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1283 exhaustion_exit_model_20261211 (EXPLORE, 2 tests, 2026-12-11)
+- Claims (1):
+  - `exhaustion_exit_model_20261211` [preregistered / NOT_SHOWN]: Row 461 (looks 1282 Huber, 1283 L2; LEARN 2023-04..2025-06, 14,547 fixed fight entries with the move, original stop, HOLD -0.27 pt/trade). The minute-by-minute 'is this run over' model (16 stall-shape / run / volume / range / cloc
+
+## LEG_CADENCE_PREREG_20261211
+Is there a cadence to the day's good moves? (row 448) — describe-only pre-registration
+- Looks (2): #1203 leg_cadence_20261211 (EXPLORE, 0 tests, 2026-12-11); #1204 leg_cadence_20261211 (EXPLORE, 0 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## LEVEL_FIGHT_MODEL_PREREG_20261211
+The level fight model: who wins the fight at a known level, and how far the winner goes (register row 457)
+- Looks (53): #1220 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1221 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1222 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1223 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1224 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1225 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1226 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1227 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1228 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1229 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1230 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1231 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1232 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1233 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1234 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1235 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1236 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1237 level_fight_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1238 level_fight_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1239 level_fight_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1240 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1241 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1242 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1243 level_fight_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1244 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1245 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1246 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1247 level_fight_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1248 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1249 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1250 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1251 level_fight_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1252 level_fight_model_20261211 (EXPLORE, 3 tests, 2026-12-11); #1253 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1254 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1255 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1256 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1257 level_fight_model_20261211 (EXPLORE, 4 tests, 2026-12-11); #1258 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1259 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1260 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1261 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1262 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1263 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1264 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1265 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1266 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1267 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1268 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1274 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1293 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1300 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-11); #1309 level_fight_model_20261211 (EXPLORE, 0 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## LOSER_EYE_CHECK_PREREG_20261211
+Loser-chart eye check: three things visible before entry (prereg)
+- Looks (1): #1294 loser_eye_check_20261211 (EXPLORE, 3 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## MANAGED_EXITS_PREREG_20261211
+Managed exits for the fight trade (register row 460): PREREG
+- Looks (4): #1279 managed_exits_fight_20261211 (EXPLORE, 4 tests, 2026-12-11); #1280 managed_exits_fight_20261211 (EXPLORE, 0 tests, 2026-12-11); #1281 managed_exits_fight_20261211 (EXPLORE, 0 tests, 2026-12-11); #1284 managed_exits_fight_20261211 (EXPLORE, 0 tests, 2026-12-11)
+- Claims (1):
+  - `managed_exits_fight_20261211` [preregistered / NOT_SHOWN]: Row 460 (look 1279): on the fixed fight entries (14,547 LEARN S trades 2023-04..2025-06, with the move out of the fight, original stop, minute walk to the stop or session cut), EVERY managed exit is WORSE than holding. Hold -0.27 
+
+## OPEN_LOCATION_LEAN_PREREG_20261211
+The open-location day lean (register row 458): PREREG
+- Looks (2): #1269 open_location_lean_20261211 (EXPLORE, 2 tests, 2026-12-11); #1270 open_location_lean_20261211 (EXPLORE, 2 tests, 2026-12-11)
+- Claims (1):
+  - `open_location_lean_20261211` [preregistered / NOT_SHOWN]: Row 458 (look 1270, prereg frozen 15:37 ET): an RTH open within 0.10 ADR20 of ON_H/PD_H (or ON_L/PD_L) that trades through it in the first 15 min before moving away, then closes the 15 min 0.03 ADR20 that way, does NOT lean the da
+
+## PRESSURE_LAB_PREREG_20261211
+Pressure lab: aggregated, de-noised order-flow measures — which way does the move go at a heads-up moment? (row 451) — pre-registration
+- Looks (1): #1210 pressure_lab_20261211 (EXPLORE, 2 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## REPLAY_PICKS_CRT_PREREG_20261211
+Your eye vs matched passes: a permutation test of the user's blind replay picks (row 455): pre-registration
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## TAKE_PROFIT_GRID_PREREG_20261211
+Row 462: fixed take-profit at +50 / +100 (and the full curve) on the fight trade, vs HOLD
+- Looks (3): #1285 take_profit_grid_fight_20261211 (EXPLORE, 4 tests, 2026-12-11); #1287 giveback_anatomy_20261211 (EXPLORE, 0 tests, 2026-12-11); #1291 long_drift_tilt_20261211 (EXPLORE, 0 tests, 2026-12-11)
+- Claims (2):
+  - `take_profit_grid_fight_20261211` [preregistered / NOT_SHOWN]: Row 462 (look 1285; LEARN 2023-04..2025-06, 14,547 fixed fight entries with the move, original stop; HOLD -0.27 pt/trade, RTH +0.44). A fixed take-profit does NOT make the trade profitable at ANY size: +20, 30, 40, 50, 75, 100, 15
+  - `giveback_anatomy_20261211` [exploratory / NOT_SHOWN]: Describe-only (look 1287; RTH LEARN 2023-04..2025-06, row 460 S entries, 10,272 trades + random-direction twins). The three groups (never +20 / +20 then loss / +20 kept) are the SAME for coin-flip entries: real 44.1 / 33.2 / 22.8%
+
+## TUSSLE_BOOK_FORWARD_PREREG_20261211
+Forward paper log: RTH tussle breakouts that ATE THROUGH the book vs ones that were PULLED (row 468): pre-registration
+- Looks (1): #1302 tussle_book_forward_20261211 (FORWARD, 1 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## TUSSLE_DIRECTION_MODEL_PREREG_20261211
+The tussle direction model (register row 459): PREREG
+- Looks (7): #1271 tussle_direction_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1272 tussle_direction_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1273 tussle_direction_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1275 tussle_direction_model_20261211 (EXPLORE, 2 tests, 2026-12-11); #1276 tussle_direction_model_20261211 (EXPLORE, 1 tests, 2026-12-11); #1277 tussle_direction_model_20261211 (EXPLORE, 1 tests, 2026-12-11); #1278 tussle_direction_model_20261211 (EXPLORE, 0 tests, 2026-12-11)
+- Claims (3):
+  - `tussle_direction_model_20261211` [preregistered / NOT_SHOWN]: Row 459 (look 1272; look 1271's fade scoring was biased, see prereg NOTE 2). One LightGBM model at each level fight's resolution minute (row 457 FULL fight/level/context inputs + 12 new day-so-far inputs), month-blocked OOF on 12,
+  - `tussle_direction_wide_bracket_w_20261211` [preregistered / NOT_SHOWN]: Row 459 amendment W, CORRECTED (look 1275 on ALL trades; look 1273 dropped the 1,610 trades whose 1R bracket timed out, which is lookahead, prereg NOTE W2). The M1 top tier (3,181 LEARN trades 2023-04..2025-06) on a symmetric +-W 
+  - `tussle_direction_gate_g_20261211` [preregistered / NOT_SHOWN]: Row 459 amendment G (look 1277; look 1276 crashed at a join before any outcome). The frozen M1 + tier + +-0.15 ADR20 bracket (frozen_m1.json, sha e65a6e8b; LEARN +0.54 pt) scored ONCE on every 2025-07-01..2026-12-10 S trade (10,24
+
+## TUSSLE_INSIDE_FLOW_PREREG_20261211
+Order flow INSIDE the tussle: when one side is clearly winning inside, does price leave on that side? (prereg, row 467)
+- Looks (12): #1297 tussle_inside_flow_20261211 (EXPLORE, 10 tests, 2026-12-11); #1298 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-11); #1299 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-11); #1303 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-11); #1304 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-11); #1305 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-11); #1306 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-11); #1307 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1310 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1311 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1312 tussle_inside_flow_20261211 (EXPLORE, 2 tests, 2026-12-12); #1313 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## TUSSLE_SCALED_BRACKET_PREREG_20261211
+The user's tussle sequence as ONE setup, with a bracket sized to the day's expected range (prereg, row 466)
+- Looks (4): #1295 tussle_scaled_bracket_20261211 (EXPLORE, 12 tests, 2026-12-11); #1296 tussle_scaled_bracket_20261211 (EXPLORE, 0 tests, 2026-12-11); #1301 tussle_scaled_bracket_20261211 (EXPLORE, 0 tests, 2026-12-11); #1308 tussle_scaled_bracket_20261211 (EXPLORE, 0 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## VOL_EDGE_VS_VIX1D_PREREG_20261211
+Row 464: does our own size forecast beat the options market's (VIX1D)? A direction-free edge test
+- Looks (1): #1292 vol_edge_vs_vix1d_20261211 (EXPLORE, 2 tests, 2026-12-11)
+- Claims (1):
+  - `vol_edge_vs_vix1d_20261211` [preregistered / NOT_SHOWN]: Row 464 (look 1292; ES 2022-05-16..2026-12-10 excl. sealed, 877 days). A HAR size forecast fit on 2016-09..2022-05 adds nothing beyond VIX1D (the options market's 1-day forecast, sigma = VIX1D/100 x sqrt(390/102060) per the Cboe m
+
+## VOLUME_FIGHT_BEFORE_MOVE_PREREG_20261211
+Does heavy volume while price is stuck (a fight) come before a good move? (row 449) — pre-registration
+- Looks (4): #1205 volume_fight_before_move_20261211 (EXPLORE, 2 tests, 2026-12-11); #1206 volume_fight_before_move_20261211 (EXPLORE, 2 tests, 2026-12-11); #1207 volume_fight_before_move_20261211 (EXPLORE, 2 tests, 2026-12-11); #1208 volume_fight_before_move_20261211 (EXPLORE, 0 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## WEAK_HAND_GIVES_UP_PREREG_20261211
+The weaker hand gives up: a side's volume burst far beyond its own running SD, then done (row 450) — pre-registration
+- Looks (1): #1209 weak_hand_gives_up_20261211 (EXPLORE, 2 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## WHOLE_STORY_PREREG_20261211
+The whole story at a heads-up moment: book pulls / stacks / pools / absorption with impact and aggressor flow (row 452) — pre-registration
+- Looks (1): #1211 whole_story_20261211 (EXPLORE, 1 tests, 2026-12-11)
+- Claims: none recorded against this doc
+
+## SIM1_PROP_MIRROR_DESIGN_20261212
+Sim1 Prop-Mirror Lineup & Cushion Sizing — Design & Change Log (2026-12-12)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## STAT_LEAN_ON_TRADES_PREREG_20261212
+Stat book leans on our trades: pre-registration (register row 477)
+- Looks (1): #1333 stat_lean_on_trades_20261212 (EXPLORE, 3 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## STAT_LEAN_OOB_AND_VAULT_PREREG_20261212
+Stat book leans: the OOB_ORB trade, and the break-side lean on 2010-2016 (register rows 478, 479)
+- Looks (2): #1334 stat_lean_vault_l2_20261212 (EXPLORE, 1 tests, 2026-12-12); #1335 stat_lean_oob_20261212 (EXPLORE, 3 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## STATBOOK_OUTLOOK_PREREG_20261212
+Stat book DAY OUTLOOK: pre-registration (register row 476)
+- Looks (2): #1331 statbook_outlook_20261212 (EXPLORE, 26 tests, 2026-12-12); #1332 statbook_outlook_20261212 (FORWARD, 0 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## STATBOOK_PREREG_20261212
+The stat book (register row 475): PREREG
+- Looks (1): #1330 statbook_20261212 (EXPLORE, 600 tests, 2026-12-12)
+- Claims: none recorded against this doc
+
+## TUSSLE_10AM_ES_REPLICATION_PREREG_20261212
+Inside-the-tussle, 10:00-10:59 entries: does the NQ result repeat on ES? (prereg, row 469)
+- Looks (2): #1314 tussle_10am_es_20261212 (EXPLORE, 2 tests, 2026-12-12); #1316 tussle_10am_es_20261212 (EXPLORE, 0 tests, 2026-12-12)
+- Claims (1):
+  - `tussle_10am_es_20261212` [day_block_bootstrap / NOT_SHOWN]: Row 469 (look 1314): the NQ inside-the-tussle 10:00-10:59 result did NOT replicate on ES. ES hour: 43 trades, +1.12 ES pts (+0.003 ADR vs NQ +0.058), day-blocked 90% -1.16 to +3.70, one-sided p 0.237; hour minus rest p 0.115. 10:0
+
+## TUSSLE_10AM_PAPER_LOG_PREREG_20261212
+NQ inside-the-tussle entry, 10:00-10:59, no news spike in the hour before: paper forward log (prereg, row 471)
+- Looks (2): #1317 tussle_10am_forward_20261212 (EXPLORE, 0 tests, 2026-12-12); #1318 tussle_10am_forward_20261212 (FORWARD, 1 tests, 2026-12-12)
+- Claims (1):
+  - `tussle_10am_forward_20261212` [not_checked / PROVISIONAL]: Row 471 (registered, forward from 2026-12-14, no result): paper log of the NQ inside-the-tussle entry 10:00-10:59 ET with no news-shock minute in the prior hour (far-side stop, 0.30 ADR target, out 15:58). History 48 trades +29.1 
+
+## TUSSLE_INSIDE_BUSY_DAY_PREREG_20261212
+Inside-the-tussle entries on busier / more volatile days: help or hurt? (prereg, row 472)
+- Looks (1): #1319 tussle_inside_busy_day_20261212 (EXPLORE, 2 tests, 2026-12-12)
+- Claims (1):
+  - `tussle_inside_busy_day_20261212` [day_block_bootstrap / NOT_SHOWN]: Row 472 (look 1319): NQ inside-the-tussle entries do not depend on how fast or busy the day has been so far (RTH range / volume vs the prior 20 sessions at the same minute): high minus low third VOL +2.6 pts (p 0.58), PART -1.0 (p
+
+## TUSSLE_INSIDE_EXPECTED_MOVE_PREREG_20261212
+Inside-the-tussle entries on days with a bigger vs smaller expected move (prereg, row 473)
+- Looks (1): #1320 tussle_inside_expected_move_20261212 (EXPLORE, 2 tests, 2026-12-12)
+- Claims (1):
+  - `tussle_inside_expected_move_20261212` [day_block_bootstrap / NOT_SHOWN]: Row 473 (look 1320): NQ inside-the-tussle entries do not depend on the day's expected move: prior VXN vs its past year, thirds +0.6 / +4.5 / +4.3 pts, high minus low +3.6 (p 0.48); ADR20 reading +3.9 (p 0.55) but flawed (points vs
+
+## TUSSLE_INSIDE_LOOSER_READINGS_PREREG_20261212
+Inside-the-tussle entry with adjusted readings: pick on 2016-22, check on 2023-26 (prereg, row 474)
+- Looks (7): #1321 tussle_inside_looser_readings_20261212 (EXPLORE, 20 tests, 2026-12-12); #1322 tussle_inside_looser_readings_20261212 (EXPLORE, 2 tests, 2026-12-12); #1323 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1324 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1325 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1326 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12); #1327 tussle_inside_flow_20261211 (EXPLORE, 0 tests, 2026-12-12)
+- Claims (1):
+  - `tussle_inside_looser_readings_20261212` [day_block_bootstrap / NOT_SHOWN]: Row 474 (looks 1321/1322): loosening the inside-the-tussle readings gives many more trades but no proven edge. Picked on 2016-22, checked on 2023-26: all-RTH '2 of 3 strong' -3.8 pts/trade on 338 (p 0.91, FAIL); 10:00 '1 of 3 stro
+
+## TUSSLE_NEWS_MINUTE_PREREG_20261212
+Inside-the-tussle entries after a news shock minute vs on quiet tape (prereg, row 470)
+- Looks (1): #1315 tussle_news_minute_20261212 (EXPLORE, 1 tests, 2026-12-12)
+- Claims (1):
+  - `tussle_news_minute_20261212` [day_block_bootstrap / NOT_SHOWN]: Row 470 (look 1315): NQ inside-the-tussle entries within 60 min after a tape news-shock minute did NOT pay more; they paid less: -17.0 pts/trade (n 24) vs +4.6 quiet (n 289), gap -21.6 (day-blocked 90% -34.8 to -10.2). Frozen verd
+
+## ABSORPTION_TICK_EVENT_STUDY_PREREG_20261213
+Pre-registration: single-price absorption on the tape, a latency-penalised forward-drift event study (register row 489, 2026-12-13)
+- Looks (1): #1369 absorption_tick_event_20261213 (EXPLORE, 6 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## ABSORPTION_USER_SCRIPT_PREREG_20261213
+The user's "Causal Institutional Absorption" backtest, run as given (register row 488), 2026-12-13
+- Looks (3): #1366 absorption_user_script_20261213 (EXPLORE, 1 tests, 2026-12-13); #1367 absorption_user_script_20261213 (EXPLORE, 2 tests, 2026-12-13); #1368 absorption_user_script_20261213 (EXPLORE, 2 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## CALENDAR_VAULT_PREREG_20261213
+DeepSeek's calendar leads on the untouched years: expiry-Friday short and Monday long, NQ and ES (register row 484)
+- Looks (6): #1348 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1349 calendar_vault_20261213 (EXPLORE, 3 tests, 2026-12-13); #1350 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1351 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1352 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1353 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## CONTEXT_EXITS_PREREG_20261213
+Day-context exits on our longer trades: pre-registration (register row 480)
+- Looks (1): #1336 context_exits_20261213 (EXPLORE, 3 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## EXPIRY_TRADES_SIM1_DESIGN_20261213
+Expiry-week trades on Sim1: design (2026-12-13)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## EXPIRY_WEEK_MORNING_VAULT_PREREG_20261213
+Expiry-week morning long on the untouched 2010-2015 years (register row 486)
+- Looks (2): #1358 expiry_week_morning_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1359 expiry_week_morning_vault_20261213 (EXPLORE, 4 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## EXPIRY_WEEK_PACKAGE_FORWARD_PREREG_20261213
+Expiry-week package: forward paper log (register row 485)
+- Looks (9): #1354 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1355 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1356 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1360 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1361 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1362 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13); #1363 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1364 expiry_week_package_forward_20261213 (EXPLORE, 0 tests, 2026-12-13); #1365 calendar_vault_20261213 (EXPLORE, 0 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213
+Gold month-level rule on Sim1: design (2026-12-13)
+- Looks: none logged against this doc (design/scope, or run under another prereg)
+- Claims: none recorded against this doc
+
+## GOLD_RULE_OTHER_MARKETS_PREREG_20261213
+Gold's monthly-level rule on five other markets: one look (frozen 2026-12-13 before any bar of the five is read)
+- Looks (2): #1339 gold_rule_other_markets_20261213 (EXPLORE, 0 tests, 2026-12-13); #1340 gold_rule_other_markets_20261213 (EXPLORE, 5 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## MANAGE_MAP_PREREG_20261213
+Management map, then frozen management rules tested on unread years: pre-registration (register row 481)
+- Looks (2): #1337 manage_map_20261213 (EXPLORE, 0 tests, 2026-12-13); #1338 manage_map_20261213 (EXPLORE, 2 tests, 2026-12-13)
+- Claims: none recorded against this doc
+
+## STATBOOK_OTHER_SIDE_PREREG_20261213
+The other side of the stat book: two whole trades on NQ and ES (register row 483), FROZEN 2026-12-13
+- Looks (1): #1345 statbook_other_side_20261213 (EXPLORE, 2 tests, 2026-12-13)
 - Claims: none recorded against this doc
 
 ## Looks not tied to a document listed above
@@ -2713,3 +2989,15 @@ Run under an older prereg, a script-level prereg, or none. Each needs a prereg r
 - #1107 2026-12-08 `equity_curve_gate_20261208` (EXPLORE, 0 tests) prereg: none: describe only (user 2026-12-08: understand the shape of the old setups P&L); script: scratchpad shape.py (describe only); claim: old setups pnl shape 20261208
 - #1158 2026-12-09 `break_run_model_20261208` (EXPLORE, 0 tests) prereg: none: descriptive re-cut of a saved table, no verdict; script: scratchpad br_late_breaks.py (descriptive); claim: none
 - #1168 2026-12-09 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #1184 2026-12-10 `tape_lens_bar_states` (EXPLORE, 16 tests) prereg: none; script: scripts/tape_state/followthrough.py; claim: none
+- #1185 2026-12-10 `tape_lens_bar_states` (EXPLORE, 16 tests) prereg: none; script: scripts/tape_state/followthrough.py; claim: none
+- #1187 2026-12-10 `level_fade_by_level_20261210` (EXPLORE, 0 tests) prereg: none; script: scripts/tape_state/level_fade_by_level.mjs; claim: none
+- #1190 2026-12-10 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #1290 2026-12-11 `fire_sim_telemetry_20261118` (EXPLORE, 0 tests) prereg: none; script: scripts/fire_sim/simulate_fires.py; claim: none
+- #1328 2026-12-12 `tussle_inside_flow_20261211` (EXPLORE, 0 tests) prereg: docs/TUSSLE_STUDIO_SCENARIOS_20261212.md; script: scripts/tape_state/tussle_studio_scenarios.py; claim: tussle_inside_flow_20261211
+- #1329 2026-12-12 `tussle_inside_flow_20261211` (EXPLORE, 0 tests) prereg: docs/TUSSLE_STUDIO_SCENARIOS_20261212.md; script: scripts/tape_state/tussle_studio_context.py; claim: tussle_inside_flow_20261211
+- #1341 2026-12-13 `break_run_model_20261208` (EXPLORE, 0 tests) prereg: none; script: scratch (session) scaleout_describe.py; claim: break_run_scaleout_describe_20261213
+- #1342 2026-12-13 `gold_crude_study_20261208` (EXPLORE, 0 tests) prereg: none; script: scratch (session) gold_mae.py; claim: gold_month_level_sim1_stop_design_20261213
+- #1343 2026-12-13 `gold_crude_study_20261208` (EXPLORE, 0 tests) prereg: none; script: scripts/gold_crude/gold_sim1_stop_design.py (perf section); claim: gold_month_level_sim1_stop_design_20261213
+- #1344 2026-12-13 `gold_crude_study_20261208` (EXPLORE, 0 tests) prereg: none; script: scripts/gold_crude/gold_context_describe.py; claim: gold_month_level_context_describe_20261213
+- #1346 2026-12-13 `deepseek_pattern_review_20261213` (EXPLORE, 0 tests) prereg: none; script: scripts/mining/deepseek_pack.py; claim: deepseek_pattern_review_20261213

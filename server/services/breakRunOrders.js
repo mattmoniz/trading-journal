@@ -47,7 +47,8 @@ import { cacheGet, cacheSet } from '../lib/cache.js';
 
 // enabled = the kill switch of this service (false + a restart: no new entries; open rows keep being managed; breaks are still recorded). maxAgeSec: a break whose
 // entry bar started more than this long ago is not entered. minutes are of the ET day: the watch runs 09:30 (ON) / 10:30 (IB) to the 15:00 cutoff.
-export const BREAK_RUN_ORDERS = { enabled: true, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
+// 2026-12-12 user go (prop-mirror Sim1): BREAK_RUN / BREAK_RETEST paused on Sim1 (enabled: false); open rows keep being managed, no new entries.
+export const BREAK_RUN_ORDERS = { enabled: false, pollMs: 2000, root: 'NQ', maxAgeSec: 30, completeGraceSec: 20, rangeGraceSec: 300, stopFrac: 0.25, minWidth: 1.0, minNightBars: 300, ibBars: 60,
   cashOpenMin: 570, ibEndMin: 630, cutoffMin: 900, exitHms: '16:00:00', lastCloseMaxAgeMin: 5, maxPriceGapFrac: 0.5, immediateSweep: true,
   orderOnBreakBar: true, retestAddOn: true, longPriorCloseFilter: true, longMinAbovePriorClose: 0.16829074858764467, adrDays: 20,
   runupLookbackMin: 30, runupWindowBreaks: 250, runupMinPriorBreaks: 100, runupQuantile: 2 / 3, runupHistoryDays: 320 };   // row 391: the frozen 2016-2025 lowest-third cut-off (power.json q1)   // false + a restart: back to 'an order needs the entry bar' (every break on the after-the-minute feed is then logged, not ordered)

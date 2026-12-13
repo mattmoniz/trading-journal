@@ -631,7 +631,7 @@ function App() {
           <div style={{ display: currentView === 'learning' ? 'contents' : 'none' }}>
             <ErrorBoundary name="Learning Monitor">
               <Suspense fallback={<div style={{ padding: 40, color: 'var(--text-muted)' }}>Loading…</div>}>
-                <LearningMonitorView />
+                <LearningMonitorView isActive={currentView === 'learning'} />
               </Suspense>
             </ErrorBoundary>
           </div>

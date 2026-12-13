@@ -1,0 +1,844 @@
+# Stat book results (register row 475, look 1330, built 2026-12-12 20:46)
+
+Gap = real rate minus the random-day rate for the same distance, day size and clock (prereg section 3). Shares in %, sizes in ADR20.
+
+## NQ (3778 sessions, 2010-04-09 .. 2026-12-11, sealed year left out)
+
+- **S01 IB holds all day (no break)**: HOLDS: real 4% vs random 7% (gap -0.031, 90% CI -0.037..-0.026, n 3778) | eras E1 5% vs 7% / E2 4% vs 8% / E3 4% vs 7%
+- **S01 IB holds all day (no break)** [vix_t=highVIX]: HOLDS: real 2% vs random 8% (gap -0.061, 90% CI -0.070..-0.052, n 1179) | eras E1 2% vs 8% / E2 2% vs 8% / E3 3% vs 8%
+- **S01 IB holds all day (no break)** [vix_t=lowVIX]: DISTANCE ONLY: real 6% vs random 7% (gap -0.007, 90% CI -0.017..+0.003, n 1553) | eras E1 7% vs 7% / E2 6% vs 8% / E3 4% vs 6%
+- **S01 IB holds all day (no break)** [vix_t=midVIX]: HOLDS: real 4% vs random 8% (gap -0.034, 90% CI -0.045..-0.022, n 1046) | eras E1 5% vs 8% / E2 3% vs 7% / E3 3% vs 7%
+- **S01 IB breaks on one side only**: HOLDS: real 73% vs random 68% (gap +0.046, 90% CI +0.034..+0.058, n 3778) | eras E1 71% vs 69% / E2 73% vs 67% / E3 76% vs 69%
+- **S01 IB breaks on one side only** [vix_t=highVIX]: HOLDS: real 70% vs random 67% (gap +0.032, 90% CI +0.008..+0.056, n 1179) | eras E1 69% vs 68% / E2 69% vs 66% / E3 76% vs 68%
+- **S01 IB breaks on one side only** [vix_t=lowVIX]: HOLDS: real 73% vs random 68% (gap +0.049, 90% CI +0.031..+0.069, n 1553) | eras E1 72% vs 69% / E2 74% vs 67% / E3 74% vs 69%
+- **S01 IB breaks on one side only** [vix_t=midVIX]: HOLDS: real 75% vs random 70% (gap +0.057, 90% CI +0.032..+0.079, n 1046) | eras E1 73% vs 70% / E2 77% vs 69% / E3 78% vs 69%
+- **S01 IB breaks on both sides**: PARTLY: real 23% vs random 24% (gap -0.015, 90% CI -0.028..-0.001, n 3778) | eras E1 23% vs 24% / E2 23% vs 25% / E3 21% vs 24%
+- **S01 IB breaks on both sides** [vix_t=highVIX]: PARTLY: real 28% vs random 25% (gap +0.029, 90% CI +0.002..+0.056, n 1179) | eras E1 29% vs 24% / E2 29% vs 26% / E3 20% vs 24%
+- **S01 IB breaks on both sides** [vix_t=lowVIX]: HOLDS: real 21% vs random 25% (gap -0.042, 90% CI -0.060..-0.024, n 1553) | eras E1 21% vs 25% / E2 20% vs 25% / E3 21% vs 25%
+- **S01 IB breaks on both sides** [vix_t=midVIX]: PARTLY: real 21% vs random 23% (gap -0.023, 90% CI -0.045..-0.001, n 1046) | eras E1 22% vs 22% / E2 20% vs 23% / E3 19% vs 24%
+- **S02 IB close above/below midpoint -> that side breaks first**: DISTANCE ONLY: real 78% vs random 78% (gap -0.001, 90% CI -0.012..+0.009, n 3598) | eras E1 78% vs 77% / E2 78% vs 78% / E3 76% vs 79%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=highVIX]: DISTANCE ONLY: real 79% vs random 79% (gap -0.001, 90% CI -0.021..+0.017, n 1153) | eras E1 79% vs 78% / E2 78% vs 79% / E3 79% vs 81%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=lowVIX]: DISTANCE ONLY: real 77% vs random 77% (gap +0.006, 90% CI -0.011..+0.023, n 1448) | eras E1 78% vs 76% / E2 78% vs 78% / E3 74% vs 78%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=midVIX]: DISTANCE ONLY: real 77% vs random 78% (gap -0.011, 90% CI -0.033..+0.008, n 997) | eras E1 77% vs 77% / E2 78% vs 79% / E3 79% vs 81%
+- **S03 reaches 0.5x IB extension (either side)**: PARTLY: real 60% vs random 58% (gap +0.019, 90% CI +0.004..+0.037, n 3778) | eras E1 58% vs 58% / E2 60% vs 58% / E3 62% vs 58%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 66% vs random 57% (gap +0.085, 90% CI +0.059..+0.110, n 1179) | eras E1 64% vs 58% / E2 68% vs 58% / E3 63% vs 54%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=lowVIX]: PARTLY: real 56% vs random 59% (gap -0.036, 90% CI -0.059..-0.014, n 1553) | eras E1 54% vs 59% / E2 54% vs 59% / E3 62% vs 60%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=midVIX]: PARTLY: real 59% vs random 56% (gap +0.027, 90% CI +0.002..+0.053, n 1046) | eras E1 58% vs 56% / E2 60% vs 56% / E3 60% vs 58%
+- **S03 reaches 1x IB extension (either side)**: HOLDS: real 29% vs random 33% (gap -0.042, 90% CI -0.056..-0.027, n 3778) | eras E1 30% vs 33% / E2 28% vs 33% / E3 28% vs 32%
+- **S03 reaches 1x IB extension (either side)** [vix_t=highVIX]: DISTANCE ONLY: real 32% vs random 33% (gap -0.013, 90% CI -0.039..+0.012, n 1179) | eras E1 35% vs 34% / E2 32% vs 34% / E3 26% vs 30%
+- **S03 reaches 1x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 27% vs random 34% (gap -0.067, 90% CI -0.087..-0.048, n 1553) | eras E1 28% vs 34% / E2 25% vs 34% / E3 28% vs 33%
+- **S03 reaches 1x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 27% vs random 31% (gap -0.037, 90% CI -0.060..-0.013, n 1046) | eras E1 26% vs 31% / E2 27% vs 30% / E3 30% vs 32%
+- **S03 reaches 1.5x IB extension (either side)**: HOLDS: real 13% vs random 19% (gap -0.055, 90% CI -0.066..-0.043, n 3778) | eras E1 13% vs 19% / E2 13% vs 19% / E3 15% vs 18%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 15% vs random 19% (gap -0.041, 90% CI -0.063..-0.020, n 1179) | eras E1 16% vs 19% / E2 15% vs 20% / E3 13% vs 17%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 12% vs random 19% (gap -0.068, 90% CI -0.083..-0.054, n 1553) | eras E1 12% vs 19% / E2 11% vs 19% / E3 15% vs 18%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 12% vs random 17% (gap -0.052, 90% CI -0.068..-0.035, n 1046) | eras E1 11% vs 17% / E2 12% vs 17% / E3 17% vs 18%
+- **S03 reaches 2x IB extension (either side)**: HOLDS: real 6% vs random 11% (gap -0.048, 90% CI -0.056..-0.039, n 3778) | eras E1 6% vs 11% / E2 6% vs 12% / E3 6% vs 10%
+- **S03 reaches 2x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 8% vs random 11% (gap -0.036, 90% CI -0.055..-0.019, n 1179) | eras E1 8% vs 11% / E2 7% vs 12% / E3 8% vs 10%
+- **S03 reaches 2x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 6% vs random 11% (gap -0.056, 90% CI -0.066..-0.045, n 1553) | eras E1 6% vs 11% / E2 5% vs 12% / E3 6% vs 11%
+- **S03 reaches 2x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 5% vs random 10% (gap -0.049, 90% CI -0.061..-0.036, n 1046) | eras E1 5% vs 10% / E2 5% vs 11% / E3 4% vs 10%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension**: HOLDS: real 41% vs random 57% (gap -0.161, 90% CI -0.184..-0.137, n 1172) | eras E1 41% vs 57% / E2 41% vs 58% / E3 43% vs 56%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=highVIX]: HOLDS: real 44% vs random 59% (gap -0.151, 90% CI -0.194..-0.108, n 387) | eras E1 48% vs 59% / E2 40% vs 58% / E3 42% vs 59%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=lowVIX]: HOLDS: real 41% vs random 56% (gap -0.155, 90% CI -0.191..-0.119, n 510) | eras E1 39% vs 56% / E2 41% vs 58% / E3 45% vs 55%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=midVIX]: HOLDS: real 39% vs random 57% (gap -0.185, 90% CI -0.233..-0.138, n 275) | eras E1 37% vs 58% / E2 41% vs 58% / E3 39% vs 52%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)**: HOLDS: real 16% vs random 12% (gap +0.039, 90% CI +0.022..+0.054, n 1277) | eras E1 17% vs 12% / E2 15% vs 12% / E3 15% vs 12%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=highVIX]: HOLDS: real 18% vs random 11% (gap +0.064, 90% CI +0.034..+0.094, n 399) | eras E1 17% vs 11% / E2 17% vs 12% / E3 19% vs 10%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=lowVIX]: DISTANCE ONLY: real 13% vs random 13% (gap -0.001, 90% CI -0.029..+0.024, n 491) | eras E1 15% vs 13% / E2 9% vs 12% / E3 13% vs 13%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=midVIX]: HOLDS: real 18% vs random 12% (gap +0.063, 90% CI +0.029..+0.099, n 387) | eras E1 19% vs 12% / E2 19% vs 12% / E3 12% vs 11%
+- **S03 first IB break BEFORE 11:30 -> reaches 1x extension**: DISTANCE ONLY: real 33% vs random 35% (gap -0.013, 90% CI -0.030..+0.003, n 2824) | eras E1 34% vs 35% / E2 32% vs 34% / E3 33% vs 35%
+- **S03 first IB break AFTER 11:30 -> reaches 1x extension**: HOLDS: real 17% vs random 29% (gap -0.118, 90% CI -0.140..-0.096, n 792) | eras E1 20% vs 28% / E2 16% vs 30% / E3 14% vs 26%
+- **S05 open INSIDE yesterday's IB -> move beyond today's IB (ADR20 units)**: DISTANCE ONLY: real 0.338 vs random 0.349 (gap -0.011, 90% CI -0.028..+0.010, n 1129) | eras E1 0.355 vs 0.352 / E2 0.317 vs 0.349 / E3 0.341 vs 0.340
+- **S05 open INSIDE yesterday's IB -> both IB sides break**: DISTANCE ONLY: real 22% vs random 24% (gap -0.018, 90% CI -0.039..+0.001, n 1129) | eras E1 23% vs 22% / E2 21% vs 25% / E3 22% vs 24%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=highVIX]: HOLDS: real 29% vs random 25% (gap +0.040, 90% CI +0.000..+0.080, n 312) | eras E1 31% vs 23% / E2 28% vs 26% / E3 25% vs 24%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=lowVIX]: HOLDS: real 20% vs random 24% (gap -0.040, 90% CI -0.069..-0.010, n 497) | eras E1 21% vs 23% / E2 18% vs 25% / E3 20% vs 23%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=midVIX]: HOLDS: real 18% vs random 23% (gap -0.042, 90% CI -0.078..-0.010, n 320) | eras E1 19% vs 21% / E2 17% vs 24% / E3 23% vs 24%
+- **S06 IB HIGH breaks first -> IB low also breaks**: HOLDS: real 22% vs random 27% (gap -0.046, 90% CI -0.062..-0.031, n 1970) | eras E1 24% vs 27% / E2 22% vs 27% / E3 18% vs 28%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=highVIX]: DISTANCE ONLY: real 26% vs random 27% (gap -0.013, 90% CI -0.043..+0.019, n 623) | eras E1 28% vs 28% / E2 28% vs 27% / E3 17% vs 27%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=lowVIX]: HOLDS: real 21% vs random 28% (gap -0.074, 90% CI -0.097..-0.052, n 795) | eras E1 22% vs 28% / E2 20% vs 28% / E3 19% vs 28%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=midVIX]: HOLDS: real 21% vs random 26% (gap -0.044, 90% CI -0.072..-0.014, n 552) | eras E1 23% vs 25% / E2 20% vs 26% / E3 17% vs 29%
+- **S06 IB LOW breaks first -> IB high also breaks**: HOLDS: real 26% vs random 22% (gap +0.030, 90% CI +0.014..+0.048, n 1644) | eras E1 25% vs 22% / E2 26% vs 23% / E3 25% vs 22%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=highVIX]: HOLDS: real 31% vs random 23% (gap +0.076, 90% CI +0.041..+0.109, n 532) | eras E1 32% vs 23% / E2 32% vs 24% / E3 25% vs 20%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=lowVIX]: DISTANCE ONLY: real 24% vs random 22% (gap +0.014, 90% CI -0.013..+0.040, n 663) | eras E1 23% vs 22% / E2 24% vs 23% / E3 25% vs 24%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=midVIX]: DISTANCE ONLY: real 22% vs random 22% (gap +0.001, 90% CI -0.028..+0.032, n 449) | eras E1 22% vs 21% / E2 21% vs 22% / E3 23% vs 22%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open**: PARTLY: real 0% vs random 1% (gap -0.005, 90% CI -0.007..-0.003, n 3774) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=highVIX]: PARTLY: real 0% vs random 1% (gap -0.009, 90% CI -0.012..-0.005, n 1178) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=lowVIX]: DISTANCE ONLY: real 0% vs random 0% (gap -0.001, 90% CI -0.003..+0.002, n 1550) | eras E1 0% vs 1% / E2 1% vs 1% / E3 0% vs 0%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=midVIX]: PARTLY: real 0% vs random 1% (gap -0.007, 90% CI -0.011..-0.004, n 1046) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open**: PARTLY: real 67% vs random 66% (gap +0.015, 90% CI +0.003..+0.027, n 3774) | eras E1 69% vs 67% / E2 66% vs 64% / E3 66% vs 66%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=highVIX]: HOLDS: real 67% vs random 62% (gap +0.053, 90% CI +0.032..+0.074, n 1178) | eras E1 71% vs 64% / E2 67% vs 61% / E3 60% vs 59%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=lowVIX]: DISTANCE ONLY: real 67% vs random 69% (gap -0.017, 90% CI -0.035..+0.003, n 1550) | eras E1 69% vs 70% / E2 64% vs 67% / E3 68% vs 70%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=midVIX]: DISTANCE ONLY: real 67% vs random 65% (gap +0.021, 90% CI -0.003..+0.044, n 1046) | eras E1 68% vs 66% / E2 66% vs 64% / E3 69% vs 67%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH**: PARTLY: real 96% vs random 94% (gap +0.026, 90% CI +0.020..+0.031, n 3758) | eras E1 98% vs 95% / E2 96% vs 93% / E3 95% vs 94%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=highVIX]: HOLDS: real 97% vs random 92% (gap +0.046, 90% CI +0.037..+0.057, n 1166) | eras E1 96% vs 93% / E2 97% vs 91% / E3 95% vs 92%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=lowVIX]: PARTLY: real 97% vs random 96% (gap +0.011, 90% CI +0.004..+0.019, n 1549) | eras E1 98% vs 96% / E2 95% vs 95% / E3 96% vs 95%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=midVIX]: PARTLY: real 96% vs random 94% (gap +0.024, 90% CI +0.015..+0.034, n 1043) | eras E1 98% vs 95% / E2 95% vs 92% / E3 93% vs 93%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL**: DISTANCE ONLY: real 28% vs random 28% (gap +0.004, 90% CI -0.009..+0.017, n 3758) | eras E1 31% vs 29% / E2 26% vs 27% / E3 26% vs 26%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=highVIX]: HOLDS: real 27% vs random 24% (gap +0.031, 90% CI +0.011..+0.051, n 1166) | eras E1 27% vs 25% / E2 27% vs 24% / E3 28% vs 24%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=lowVIX]: DISTANCE ONLY: real 31% vs random 31% (gap -0.006, 90% CI -0.024..+0.013, n 1549) | eras E1 37% vs 34% / E2 28% vs 31% / E3 25% vs 28%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=midVIX]: DISTANCE ONLY: real 25% vs random 26% (gap -0.014, 90% CI -0.035..+0.009, n 1043) | eras E1 28% vs 28% / E2 22% vs 25% / E3 25% vs 25%
+- **S09 ONH touched first -> ONL also touched**: DISTANCE ONLY: real 29% vs random 30% (gap -0.009, 90% CI -0.026..+0.008, n 1955) | eras E1 32% vs 32% / E2 27% vs 28% / E3 28% vs 29%
+- **S09 ONH touched first -> ONL also touched** [vix_t=highVIX]: DISTANCE ONLY: real 26% vs random 26% (gap +0.002, 90% CI -0.026..+0.031, n 614) | eras E1 25% vs 26% / E2 27% vs 25% / E3 26% vs 26%
+- **S09 ONH touched first -> ONL also touched** [vix_t=lowVIX]: DISTANCE ONLY: real 33% vs random 34% (gap -0.014, 90% CI -0.039..+0.012, n 797) | eras E1 39% vs 37% / E2 28% vs 33% / E3 28% vs 31%
+- **S09 ONH touched first -> ONL also touched** [vix_t=midVIX]: DISTANCE ONLY: real 27% vs random 28% (gap -0.014, 90% CI -0.044..+0.014, n 544) | eras E1 28% vs 30% / E2 25% vs 26% / E3 33% vs 29%
+- **S09 ONL touched first -> ONH also touched**: DISTANCE ONLY: real 29% vs random 28% (gap +0.018, 90% CI -0.000..+0.035, n 1667) | eras E1 33% vs 29% / E2 27% vs 27% / E3 26% vs 26%
+- **S09 ONL touched first -> ONH also touched** [vix_t=highVIX]: HOLDS: real 32% vs random 23% (gap +0.082, 90% CI +0.048..+0.117, n 510) | eras E1 32% vs 23% / E2 30% vs 24% / E3 33% vs 23%
+- **S09 ONL touched first -> ONH also touched** [vix_t=lowVIX]: DISTANCE ONLY: real 31% vs random 31% (gap -0.004, 90% CI -0.033..+0.022, n 701) | eras E1 35% vs 33% / E2 30% vs 32% / E3 23% vs 28%
+- **S09 ONL touched first -> ONH also touched** [vix_t=midVIX]: DISTANCE ONLY: real 25% vs random 27% (gap -0.020, 90% CI -0.052..+0.011, n 456) | eras E1 29% vs 28% / E2 21% vs 26% / E3 20% vs 25%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)**: HOLDS: real 64% vs random 60% (gap +0.041, 90% CI +0.026..+0.056, n 2474) | eras E1 66% vs 61% / E2 62% vs 59% / E3 61% vs 57%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 65% vs random 57% (gap +0.076, 90% CI +0.050..+0.102, n 777) | eras E1 64% vs 56% / E2 67% vs 58% / E3 63% vs 57%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 64% vs random 63% (gap +0.019, 90% CI -0.004..+0.039, n 1024) | eras E1 67% vs 64% / E2 62% vs 63% / E3 62% vs 59%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=midVIX]: HOLDS: real 61% vs random 58% (gap +0.033, 90% CI +0.005..+0.059, n 673) | eras E1 67% vs 61% / E2 56% vs 55% / E3 55% vs 53%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)**: PARTLY: real 58% vs random 56% (gap +0.025, 90% CI +0.010..+0.037, n 2783) | eras E1 61% vs 58% / E2 55% vs 54% / E3 59% vs 55%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 56% vs random 51% (gap +0.051, 90% CI +0.026..+0.075, n 883) | eras E1 56% vs 52% / E2 56% vs 51% / E3 59% vs 51%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 61% vs random 60% (gap +0.014, 90% CI -0.007..+0.035, n 1143) | eras E1 66% vs 62% / E2 58% vs 58% / E3 56% vs 58%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 56% vs random 55% (gap +0.010, 90% CI -0.014..+0.038, n 757) | eras E1 57% vs 57% / E2 52% vs 53% / E3 64% vs 53%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)**: PARTLY: real 68% vs random 65% (gap +0.028, 90% CI +0.016..+0.041, n 3162) | eras E1 69% vs 66% / E2 68% vs 66% / E3 66% vs 63%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 70% vs random 63% (gap +0.064, 90% CI +0.041..+0.086, n 985) | eras E1 69% vs 62% / E2 70% vs 64% / E3 69% vs 63%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 67% vs random 67% (gap +0.002, 90% CI -0.017..+0.021, n 1288) | eras E1 70% vs 68% / E2 66% vs 68% / E3 64% vs 64%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=midVIX]: PARTLY: real 67% vs random 65% (gap +0.027, 90% CI +0.004..+0.051, n 889) | eras E1 69% vs 65% / E2 67% vs 65% / E3 66% vs 64%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)**: PARTLY: real 64% vs random 62% (gap +0.016, 90% CI +0.002..+0.029, n 3286) | eras E1 65% vs 62% / E2 63% vs 62% / E3 61% vs 62%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=highVIX]: DISTANCE ONLY: real 62% vs random 59% (gap +0.025, 90% CI -0.000..+0.049, n 1021) | eras E1 61% vs 58% / E2 63% vs 60% / E3 60% vs 59%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=lowVIX]: PARTLY: real 67% vs random 65% (gap +0.022, 90% CI +0.003..+0.042, n 1351) | eras E1 69% vs 64% / E2 67% vs 65% / E3 62% vs 64%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 61% vs random 61% (gap -0.004, 90% CI -0.029..+0.022, n 914) | eras E1 62% vs 62% / E2 59% vs 60% / E3 62% vs 60%
+- **S10 SMALL overnight range (bottom third) -> RTH range (ADR20 units)**: HOLDS: real 0.703 vs random 0.849 (gap -0.145, 90% CI -0.163..-0.127, n 1201) | eras E1 0.707 vs 0.858 / E2 0.695 vs 0.846 / E3 0.714 vs 0.834
+- **S10 LARGE overnight range (top third) -> RTH range (ADR20 units)**: HOLDS: real 1.010 vs random 0.849 (gap +0.162, 90% CI +0.134..+0.190, n 1291) | eras E1 1.007 vs 0.858 / E2 1.028 vs 0.846 / E3 0.982 vs 0.834
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low**: PARTLY: real 96% vs random 94% (gap +0.024, 90% CI +0.009..+0.039, n 390) | eras E1 96% vs 94% / E2 96% vs 94% / E3 97% vs 93%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=highVIX]: DISTANCE ONLY: real 96% vs random 93% (gap +0.026, 90% CI -0.003..+0.053, n 123) | eras E1 93% vs 95% / E2 98% vs 94% / E3 97% vs 90%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=lowVIX]: PARTLY: real 98% vs random 95% (gap +0.029, 90% CI +0.010..+0.049, n 158) | eras E1 99% vs 95% / E2 98% vs 95% / E3 97% vs 96%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=midVIX]: DISTANCE ONLY: real 94% vs random 93% (gap +0.014, 90% CI -0.020..+0.043, n 109) | eras E1 94% vs 92% / E2 93% vs 94% / E3 100% vs 93%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH**: DISTANCE ONLY: real 17% vs random 17% (gap +0.000, 90% CI -0.033..+0.036, n 390) | eras E1 19% vs 17% / E2 19% vs 18% / E3 9% vs 16%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=highVIX]: DISTANCE ONLY: real 16% vs random 14% (gap +0.018, 90% CI -0.037..+0.075, n 123) | eras E1 16% vs 16% / E2 20% vs 13% / E3 10% vs 15%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=lowVIX]: DISTANCE ONLY: real 15% vs random 19% (gap -0.040, 90% CI -0.088..+0.012, n 158) | eras E1 18% vs 19% / E2 18% vs 21% / E3 6% vs 16%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=midVIX]: DISTANCE ONLY: real 20% vs random 16% (gap +0.038, 90% CI -0.023..+0.098, n 109) | eras E1 24% vs 14% / E2 17% vs 18% / E3 15% vs 18%
+- **S13 open ABOVE yesterday's high -> trades back to it**: DISTANCE ONLY: real 66% vs random 66% (gap +0.000, 90% CI -0.021..+0.023, n 924) | eras E1 66% vs 68% / E2 66% vs 65% / E3 65% vs 62%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=highVIX]: DISTANCE ONLY: real 63% vs random 64% (gap -0.010, 90% CI -0.053..+0.034, n 246) | eras E1 63% vs 66% / E2 62% vs 64% / E3 62% vs 56%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 68% vs random 68% (gap -0.001, 90% CI -0.034..+0.036, n 425) | eras E1 66% vs 70% / E2 69% vs 67% / E3 67% vs 65%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=midVIX]: DISTANCE ONLY: real 66% vs random 64% (gap +0.011, 90% CI -0.028..+0.051, n 253) | eras E1 66% vs 66% / E2 65% vs 63% / E3 65% vs 65%
+- **S13 open BELOW yesterday's low -> trades back to it**: HOLDS: real 66% vs random 59% (gap +0.078, 90% CI +0.047..+0.106, n 552) | eras E1 69% vs 61% / E2 65% vs 58% / E3 63% vs 56%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=highVIX]: HOLDS: real 65% vs random 58% (gap +0.070, 90% CI +0.020..+0.120, n 209) | eras E1 67% vs 59% / E2 63% vs 57% / E3 64% vs 55%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 64% vs random 61% (gap +0.032, 90% CI -0.015..+0.078, n 179) | eras E1 63% vs 60% / E2 62% vs 60% / E3 68% vs 63%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=midVIX]: HOLDS: real 71% vs random 58% (gap +0.137, 90% CI +0.091..+0.184, n 164) | eras E1 80% vs 63% / E2 71% vs 57% / E3 50% vs 45%
+- **S14 GAP FILL (touch yesterday's close), gap <0.10 ADR20**: DISTANCE ONLY: real 0.921 vs random 0.908 (gap +0.013, 90% CI -0.002..+0.026, n 911) | eras E1 0.936 vs 0.907 / E2 0.904 vs 0.912 / E3 0.918 vs 0.901
+- **S14 GAP FILL (touch yesterday's close), gap 0.10-0.25 ADR20**: PARTLY: real 0.733 vs random 0.711 (gap +0.022, 90% CI +0.002..+0.044, n 1072) | eras E1 0.750 vs 0.722 / E2 0.729 vs 0.706 / E3 0.701 vs 0.697
+- **S14 GAP FILL (touch yesterday's close), gap 0.25-0.50 ADR20**: HOLDS: real 0.503 vs random 0.464 (gap +0.038, 90% CI +0.011..+0.062, n 1102) | eras E1 0.548 vs 0.472 / E2 0.469 vs 0.456 / E3 0.470 vs 0.464
+- **S14 GAP FILL (touch yesterday's close), gap >0.50 ADR20**: HOLDS: real 0.270 vs random 0.185 (gap +0.084, 90% CI +0.057..+0.111, n 679) | eras E1 0.246 vs 0.186 / E2 0.312 vs 0.192 / E3 0.236 vs 0.172
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side**: DISTANCE ONLY: real 47% vs random 48% (gap -0.006, 90% CI -0.029..+0.019, n 873) | eras E1 51% vs 49% / E2 45% vs 47% / E3 43% vs 48%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=highVIX]: DISTANCE ONLY: real 44% vs random 42% (gap +0.017, 90% CI -0.028..+0.058, n 264) | eras E1 53% vs 41% / E2 43% vs 44% / E3 30% vs 41%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=lowVIX]: DISTANCE ONLY: real 49% vs random 51% (gap -0.022, 90% CI -0.060..+0.013, n 364) | eras E1 53% vs 54% / E2 41% vs 47% / E3 51% vs 50%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=midVIX]: DISTANCE ONLY: real 49% vs random 50% (gap -0.005, 90% CI -0.051..+0.042, n 245) | eras E1 48% vs 49% / E2 52% vs 50% / E3 47% vs 56%
+- **S16 yesterday's POC touched (open INSIDE value)**: DISTANCE ONLY: real 80% vs random 78% (gap +0.018, 90% CI -0.000..+0.036, n 1274) | eras E1 82% vs 78% / E2 80% vs 78% / E3 75% vs 77%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=highVIX]: DISTANCE ONLY: real 79% vs random 77% (gap +0.025, 90% CI -0.006..+0.056, n 419) | eras E1 80% vs 78% / E2 83% vs 76% / E3 71% vs 76%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 80% vs random 80% (gap +0.001, 90% CI -0.026..+0.028, n 520) | eras E1 82% vs 79% / E2 81% vs 82% / E3 74% vs 79%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=midVIX]: PARTLY: real 81% vs random 77% (gap +0.037, 90% CI +0.007..+0.071, n 335) | eras E1 84% vs 78% / E2 74% vs 77% / E3 86% vs 75%
+- **S16 yesterday's POC touched (open OUTSIDE value)**: PARTLY: real 43% vs random 40% (gap +0.026, 90% CI +0.012..+0.042, n 2496) | eras E1 43% vs 40% / E2 43% vs 40% / E3 43% vs 40%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=highVIX]: HOLDS: real 39% vs random 36% (gap +0.031, 90% CI +0.003..+0.059, n 758) | eras E1 37% vs 34% / E2 39% vs 37% / E3 44% vs 40%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 44% vs random 44% (gap +0.007, 90% CI -0.016..+0.029, n 1030) | eras E1 45% vs 45% / E2 46% vs 45% / E3 40% vs 41%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=midVIX]: HOLDS: real 45% vs random 40% (gap +0.050, 90% CI +0.020..+0.080, n 708) | eras E1 45% vs 40% / E2 44% vs 39% / E3 47% vs 39%
+- **S17 POOR HIGH yesterday -> traded through within 1 session (share)**: HOLDS: real 70% vs random 61% (gap +0.090, 90% CI +0.045..+0.135, n 290) | eras E1 68% vs 61% / E2 80% vs 63% / E3 75% vs 60%
+- **S17 POOR HIGH yesterday -> traded through within 3 sessions (share)**: DISTANCE ONLY: real 81% vs random 78% (gap +0.036, 90% CI -0.007..+0.071, n 281) | eras E1 79% vs 77% / E2 88% vs 80% / E3 92% vs 74%
+- **S17 POOR LOW yesterday -> traded through within 1 session (share)**: HOLDS: real 58% vs random 50% (gap +0.078, 90% CI +0.016..+0.134, n 178) | eras E1 54% vs 50% / E2 79% vs 49% / E3 50% vs 52%
+- **S17 POOR LOW yesterday -> traded through within 3 sessions (share)**: HOLDS: real 74% vs random 66% (gap +0.085, 90% CI +0.027..+0.144, n 171) | eras E1 71% vs 66% / E2 93% vs 64% / E3 50% vs 68%
+- **S17 POOR HIGH yesterday -> traded through in today's RTH (vs random)**: DISTANCE ONLY: real 48% vs random 49% (gap -0.010, 90% CI -0.061..+0.038, n 207) | eras E1 44% vs 48% / E2 64% vs 56% / E3 50% vs 43%
+- **S17 CLEAN HIGH yesterday -> traded through in today's RTH (contrast)**: PARTLY: real 39% vs random 41% (gap -0.014, 90% CI -0.027..-0.001, n 2635) | eras E1 40% vs 41% / E2 39% vs 41% / E3 38% vs 41%
+- **S17 POOR LOW yesterday -> traded through in today's RTH (vs random)**: DISTANCE ONLY: real 40% vs random 41% (gap -0.012, 90% CI -0.069..+0.047, n 140) | eras E1 38% vs 39% / E2 58% vs 56% / E3 0% vs 50%
+- **S17 CLEAN LOW yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 34% vs random 35% (gap -0.006, 90% CI -0.019..+0.008, n 3082) | eras E1 36% vs 35% / E2 33% vs 34% / E3 33% vs 35%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today**: DISTANCE ONLY: real 37% vs random 36% (gap +0.016, 90% CI -0.009..+0.042, n 766) | eras E1 39% vs 37% / E2 37% vs 36% / E3 35% vs 34%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=highVIX]: DISTANCE ONLY: real 38% vs random 35% (gap +0.032, 90% CI -0.013..+0.079, n 265) | eras E1 40% vs 35% / E2 38% vs 35% / E3 33% vs 32%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=lowVIX]: DISTANCE ONLY: real 36% vs random 37% (gap -0.012, 90% CI -0.052..+0.030, n 287) | eras E1 36% vs 37% / E2 38% vs 40% / E3 34% vs 34%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=midVIX]: DISTANCE ONLY: real 39% vs random 35% (gap +0.034, 90% CI -0.012..+0.080, n 214) | eras E1 43% vs 37% / E2 32% vs 32% / E3 41% vs 37%
+- **S19 RTH range ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.177, E1 0.187, E2 0.168, E3 0.1729
+- **S19 RTH range BELOW trailing-20 mean - 1 SD (share of days)**: REFERENCE stable: all 0.1356, E1 0.1317, E2 0.144, E3 0.1268
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close**: HOLDS: real 0.498 vs random 0.287 (gap +0.211, 90% CI +0.178..+0.245, n 616) | eras E1 0.456 vs 0.285 / E2 0.565 vs 0.290 / E3 0.473 vs 0.287
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=highVIX]: HOLDS: real 0.531 vs random 0.284 (gap +0.247, 90% CI +0.196..+0.297, n 226) | eras E1 0.489 vs 0.279 / E2 0.554 vs 0.276 / E3 0.575 vs 0.316
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=lowVIX]: HOLDS: real 0.441 vs random 0.279 (gap +0.162, 90% CI +0.103..+0.219, n 204) | eras E1 0.427 vs 0.288 / E2 0.500 vs 0.285 / E3 0.404 vs 0.255
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=midVIX]: HOLDS: real 0.521 vs random 0.300 (gap +0.221, 90% CI +0.165..+0.284, n 186) | eras E1 0.452 vs 0.289 / E2 0.623 vs 0.311 / E3 0.440 vs 0.304
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=after 12:00]: HOLDS: real 0.402 vs random 0.219 (gap +0.183, 90% CI +0.145..+0.224, n 418) | eras E1 0.384 vs 0.222 / E2 0.442 vs 0.218 / E3 0.377 vs 0.213
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=before 12:00]: HOLDS: real 0.702 vs random 0.432 (gap +0.270, 90% CI +0.216..+0.320, n 198) | eras E1 0.641 vs 0.451 / E2 0.765 vs 0.407 / E3 0.686 vs 0.451
+- **S21 IB width ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.176, E1 0.1758, E2 0.1804, E3 0.1671
+- **S21 WIDE IB (> mean + 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 1.256 vs random 0.849 (gap +0.408, 90% CI +0.371..+0.447, n 662) | eras E1 1.246 vs 0.858 / E2 1.298 vs 0.846 / E3 1.189 vs 0.834
+- **S21 NARROW IB (< mean - 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 0.584 vs random 0.849 (gap -0.265, 90% CI -0.284..-0.244, n 464) | eras E1 0.574 vs 0.858 / E2 0.582 vs 0.846 / E3 0.611 vs 0.834
+- **S22 where today's RTH high lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.049, 0-25% 0.041, 25-50% 0.0852, 50-75% 0.112, 75-100% 0.1638, 100-125% 0.1488, 125-150% 0.1366, 150-200% 0.1559, >200% 0.1077
+- **S22 where today's RTH low lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.4431, 0-25% 0.1281, 25-50% 0.1379, 50-75% 0.1202, 75-100% 0.0868, 100-125% 0.04, 125-150% 0.0262, 150-200% 0.0138, >200% 0.004
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)**: HOLDS: real 77% vs random 53% (gap +0.242, 90% CI +0.229..+0.255, n 3778) | eras E1 77% vs 52% / E2 77% vs 53% / E3 79% vs 53%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=highVIX]: HOLDS: real 72% vs random 54% (gap +0.184, 90% CI +0.159..+0.207, n 1179) | eras E1 71% vs 54% / E2 71% vs 54% / E3 80% vs 53%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 79% vs random 52% (gap +0.273, 90% CI +0.256..+0.291, n 1553) | eras E1 79% vs 51% / E2 80% vs 52% / E3 79% vs 54%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 79% vs random 53% (gap +0.262, 90% CI +0.239..+0.284, n 1046) | eras E1 78% vs 52% / E2 80% vs 54% / E3 81% vs 53%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)**: HOLDS: real 45% vs random 52% (gap -0.069, 90% CI -0.082..-0.055, n 3778) | eras E1 42% vs 50% / E2 48% vs 53% / E3 43% vs 52%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=highVIX]: DISTANCE ONLY: real 50% vs random 53% (gap -0.032, 90% CI -0.065..+0.005, n 1179) | eras E1 52% vs 53% / E2 54% vs 54% / E3 39% vs 52%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 40% vs random 50% (gap -0.098, 90% CI -0.117..-0.078, n 1553) | eras E1 36% vs 49% / E2 42% vs 50% / E3 45% vs 53%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 45% vs random 52% (gap -0.067, 90% CI -0.090..-0.043, n 1046) | eras E1 43% vs 50% / E2 49% vs 54% / E3 45% vs 53%
+- **S24 5-min opening range never broken**: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.000, n 3776) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.002..-0.000, n 1178) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.000, n 1552) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.000, n 1046) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range broken on BOTH sides**: PARTLY: real 70% vs random 67% (gap +0.024, 90% CI +0.012..+0.037, n 3776) | eras E1 71% vs 69% / E2 68% vs 66% / E3 70% vs 68%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 72% vs random 68% (gap +0.041, 90% CI +0.018..+0.064, n 1178) | eras E1 71% vs 69% / E2 72% vs 66% / E3 74% vs 69%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=lowVIX]: DISTANCE ONLY: real 70% vs random 68% (gap +0.017, 90% CI -0.002..+0.037, n 1552) | eras E1 71% vs 70% / E2 68% vs 65% / E3 69% vs 67%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=midVIX]: DISTANCE ONLY: real 68% vs random 66% (gap +0.015, 90% CI -0.008..+0.037, n 1046) | eras E1 71% vs 68% / E2 64% vs 65% / E3 70% vs 68%
+- **S24 15-min opening range never broken**: PARTLY: real 0% vs random 1% (gap -0.006, 90% CI -0.008..-0.005, n 3776) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 0%
+- **S24 15-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 1% (gap -0.009, 90% CI -0.012..-0.006, n 1178) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S24 15-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 1% (gap -0.004, 90% CI -0.006..-0.003, n 1552) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 0%
+- **S24 15-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 1% (gap -0.006, 90% CI -0.008..-0.004, n 1046) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 0%
+- **S24 15-min opening range broken on BOTH sides**: PARTLY: real 53% vs random 51% (gap +0.021, 90% CI +0.008..+0.035, n 3776) | eras E1 54% vs 51% / E2 51% vs 50% / E3 54% vs 53%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 57% vs random 52% (gap +0.050, 90% CI +0.026..+0.075, n 1178) | eras E1 56% vs 51% / E2 57% vs 52% / E3 56% vs 52%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=lowVIX]: DISTANCE ONLY: real 52% vs random 51% (gap +0.005, 90% CI -0.015..+0.027, n 1552) | eras E1 53% vs 52% / E2 49% vs 50% / E3 54% vs 54%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=midVIX]: DISTANCE ONLY: real 51% vs random 50% (gap +0.013, 90% CI -0.013..+0.041, n 1046) | eras E1 54% vs 50% / E2 47% vs 48% / E3 51% vs 53%
+- **S24 30-min opening range never broken**: PARTLY: real 1% vs random 2% (gap -0.017, 90% CI -0.020..-0.014, n 3777) | eras E1 1% vs 2% / E2 0% vs 3% / E3 1% vs 2%
+- **S24 30-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 3% (gap -0.024, 90% CI -0.030..-0.018, n 1179) | eras E1 0% vs 3% / E2 0% vs 3% / E3 1% vs 2%
+- **S24 30-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 1% vs random 2% (gap -0.010, 90% CI -0.014..-0.006, n 1552) | eras E1 1% vs 2% / E2 1% vs 3% / E3 1% vs 2%
+- **S24 30-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 2% (gap -0.020, 90% CI -0.024..-0.016, n 1046) | eras E1 1% vs 2% / E2 0% vs 3% / E3 0% vs 2%
+- **S24 30-min opening range broken on BOTH sides**: DISTANCE ONLY: real 40% vs random 39% (gap +0.006, 90% CI -0.008..+0.020, n 3777) | eras E1 41% vs 39% / E2 39% vs 38% / E3 39% vs 41%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 44% vs random 39% (gap +0.049, 90% CI +0.024..+0.072, n 1179) | eras E1 45% vs 39% / E2 45% vs 39% / E3 41% vs 41%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=lowVIX]: PARTLY: real 38% vs random 40% (gap -0.025, 90% CI -0.044..-0.006, n 1552) | eras E1 39% vs 40% / E2 35% vs 39% / E3 38% vs 41%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=midVIX]: DISTANCE ONLY: real 38% vs random 38% (gap +0.002, 90% CI -0.023..+0.028, n 1046) | eras E1 41% vs 38% / E2 36% vs 37% / E3 36% vs 42%
+- **S25 weekday of the WEEKLY HIGH (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.204, Tue 0.1345, Wed 0.1298, Thu 0.1607, Fri 0.3709
+- **S25 weekday of the WEEKLY LOW (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.3617, Tue 0.1654, Wed 0.102, Thu 0.1437, Fri 0.2272
+- **S26 NQ close-to-close move INSIDE the VXN-implied 1 SD (share; normal = 0.68)**: REFERENCE stable: all 0.774, E1 0.786, E2 0.7785, E3 0.7363
+- **S27 day after a VIX SPIKE (top 5% daily % change) -> RTH range (ADR20 units)**: HOLDS: real 1.147 vs random 0.849 (gap +0.299, 90% CI +0.229..+0.373, n 210) | eras E1 1.172 vs 0.858 / E2 1.210 vs 0.846 / E3 1.009 vs 0.834
+- **S27 day after a VIX SPIKE -> RTH closes above its open (share)**: DISTANCE ONLY: real 52% vs random 54% (gap -0.018, 90% CI -0.070..+0.039, n 210) | eras E1 48% vs 53% / E2 60% vs 54% / E3 47% vs 53%
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real -0.003 vs random 0.000 (gap -0.003, 90% CI -0.007..+0.001, n 3791) | eras E1 -0.003 vs 0.000 / E2 -0.004 vs 0.000 / E3 0.001 vs 0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real -0.002 vs random 0.000 (gap -0.002, 90% CI -0.008..+0.003, n 2028) | eras E1 -0.006 vs 0.000 / E2 -0.003 vs 0.000 / E3 0.003 vs 0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.003 vs random 0.000 (gap -0.003, 90% CI -0.010..+0.004, n 888) | eras E1 0.002 vs 0.000 / E2 -0.003 vs 0.000 / E3 -0.005 vs 0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: DISTANCE ONLY: real -0.004 vs random 0.000 (gap -0.005, 90% CI -0.013..+0.002, n 875) | eras E1 -0.007 vs 0.000 / E2 -0.007 vs 0.000 / E3 0.007 vs 0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real 0.002 vs random -0.000 (gap +0.002, 90% CI -0.002..+0.006, n 3585) | eras E1 -0.002 vs -0.000 / E2 0.002 vs -0.000 / E3 0.001 vs -0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real 0.002 vs random -0.000 (gap +0.002, 90% CI -0.004..+0.009, n 1693) | eras E1 -0.029 vs -0.000 / E2 0.002 vs -0.000 / E3 0.004 vs -0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.001 vs random -0.000 (gap -0.001, 90% CI -0.008..+0.007, n 982) | eras E1 0.020 vs -0.000 / E2 -0.004 vs -0.000 / E3 -0.004 vs -0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: DISTANCE ONLY: real 0.005 vs random -0.000 (gap +0.005, 90% CI -0.004..+0.014, n 910) | eras E1 -0.022 vs -0.000 / E2 0.009 vs -0.000 / E3 0.002 vs -0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real -0.003 vs random 0.001 (gap -0.004, 90% CI -0.009..+0.002, n 3474) | eras E1 -0.005 vs 0.001 / E2 -0.003 vs 0.001 / E3 -0.004 vs 0.001
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real -0.002 vs random 0.001 (gap -0.002, 90% CI -0.010..+0.006, n 1854) | eras E1 0.016 vs 0.001 / E2 -0.003 vs 0.001 / E3 0.002 vs 0.001
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.002 vs random 0.001 (gap -0.003, 90% CI -0.012..+0.007, n 817) | eras E1 -0.006 vs 0.001 / E2 0.010 vs 0.001 / E3 -0.020 vs 0.001
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: DISTANCE ONLY: real -0.008 vs random 0.001 (gap -0.009, 90% CI -0.020..+0.003, n 803) | eras E1 -0.014 vs 0.001 / E2 -0.011 vs 0.001 / E3 0.006 vs 0.001
+- **I01 TICK-NYSE extreme HIGH -> price is AGAINST the TICK 30 min later (share; description)**: REFERENCE: all 0.4868, E1 0.5052, E2 0.4892, E3 0.4758
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real -0.001 vs random -0.001 (gap +0.000, 90% CI -0.006..+0.006, n 3311) | eras E1 -0.015 vs -0.001 / E2 0.001 vs -0.001 / E3 -0.002 vs -0.001
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real -0.001 vs random -0.001 (gap -0.000, 90% CI -0.009..+0.008, n 1563) | eras E1 -0.070 vs -0.001 / E2 0.001 vs -0.001 / E3 -0.001 vs -0.001
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.005 vs random -0.001 (gap -0.005, 90% CI -0.015..+0.006, n 906) | eras E1 0.007 vs -0.001 / E2 -0.009 vs -0.001 / E3 -0.005 vs -0.001
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: DISTANCE ONLY: real 0.005 vs random -0.001 (gap +0.006, 90% CI -0.007..+0.019, n 842) | eras E1 -0.024 vs -0.001 / E2 0.010 vs -0.001 / E3 0.002 vs -0.001
+- **I01 TICK-NYSE extreme LOW -> price is AGAINST the TICK 30 min later (share; description)**: REFERENCE: all 0.5153, E1 0.5163, E2 0.5153, E3 0.5148
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)**: DISTANCE ONLY: real 49% vs random 50% (gap -0.011, 90% CI -0.042..+0.017, n 844) | eras E1 48% vs 50% / E2 49% vs 50% / E3 48% vs 50%
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)** [vix_t=highVIX]: DISTANCE ONLY: real 50% vs random 50% (gap -0.002, 90% CI -0.053..+0.045, n 253) | eras E1 33% vs 50% / E2 54% vs 50% / E3 39% vs 50%
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)** [vix_t=lowVIX]: DISTANCE ONLY: real 48% vs random 50% (gap -0.019, 90% CI -0.058..+0.019, n 362) | eras E1 54% vs 50% / E2 46% vs 50% / E3 50% vs 50%
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)** [vix_t=midVIX]: DISTANCE ONLY: real 49% vs random 50% (gap -0.007, 90% CI -0.063..+0.046, n 229) | eras E1 40% vs 50% / E2 48% vs 50% / E3 58% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)**: PARTLY: real 56% vs random 50% (gap +0.057, 90% CI +0.035..+0.078, n 1364) | eras E1 47% vs 50% / E2 56% vs 50% / E3 59% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)** [vix_t=highVIX]: HOLDS: real 57% vs random 50% (gap +0.065, 90% CI +0.030..+0.103, n 453) | eras E1 60% vs 50% / E2 57% vs 50% / E3 55% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)** [vix_t=lowVIX]: HOLDS: real 55% vs random 50% (gap +0.050, 90% CI +0.014..+0.085, n 566) | eras E1 47% vs 50% / E2 54% vs 50% / E3 60% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)** [vix_t=midVIX]: HOLDS: real 56% vs random 50% (gap +0.057, 90% CI +0.013..+0.100, n 345) | eras E1 43% vs 50% / E2 56% vs 50% / E3 64% vs 50%
+- **I03 TRIN-NYSE closes in its top 5% (heavy selling) -> NEXT day closes above its open (share)**: DISTANCE ONLY: real 59% vs random 54% (gap +0.056, 90% CI -0.018..+0.130, n 108) | eras E1 50% vs 53% / E2 61% vs 54% / E3 55% vs 53%
+- **I03 TRIN-NYSE closes in its bottom 5% (heavy buying) -> NEXT day closes above its open (share)**: DISTANCE ONLY: real 54% vs random 54% (gap +0.006, 90% CI -0.069..+0.090, n 107) | eras E1 44% vs 53% / E2 55% vs 54% / E3 56% vs 53%
+- **I03 TRIN-NYSE top 5% close -> NEXT day RTH range (ADR20 units)**: HOLDS: real 0.944 vs random 0.849 (gap +0.095, 90% CI +0.016..+0.175, n 108) | eras E1 0.894 vs 0.856 / E2 0.907 vs 0.846 / E3 1.092 vs 0.839
+- **I04 A/D (NISS-NQ) AGREES with the first-hour move -> rest of day continues (share)**: DISTANCE ONLY: real 53% vs random 54% (gap -0.009, 90% CI -0.031..+0.011, n 1505) | eras E1 48% vs 49% / E2 52% vs 53% / E3 55% vs 56%
+- **I04 A/D (NISS-NQ) DISAGREES with the first-hour move -> rest of day continues (share)**: DISTANCE ONLY: real 56% vs random 54% (gap +0.021, 90% CI -0.011..+0.050, n 660) | eras E1 52% vs 49% / E2 55% vs 53% / E3 58% vs 56%
+- **I05 up first 90 min AND TICK > 0 in 80%+ of minutes -> closes in top 20% of range (vs all up-first-90 days)**: DISTANCE ONLY: real 44% vs random 41% (gap +0.032, 90% CI -0.021..+0.089, n 210) | eras E1 50% vs 32% / E2 45% vs 42% / E3 39% vs 40%
+- **I05 down first 90 min AND TICK < 0 in 80%+ of minutes -> closes in bottom 20% (vs all down-first-90 days)**: DISTANCE ONLY: real 29% vs random 24% (gap +0.056, 90% CI -0.018..+0.144, n 68) | eras E1 50% vs 22% / E2 28% vs 23% / E3 29% vs 27%
+
+## ES (3783 sessions, 2010-04-09 .. 2026-12-11, sealed year left out)
+
+- **S01 IB holds all day (no break)**: HOLDS: real 2% vs random 7% (gap -0.042, 90% CI -0.048..-0.037, n 3783) | eras E1 2% vs 7% / E2 2% vs 7% / E3 2% vs 5%
+- **S01 IB holds all day (no break)** [vix_t=highVIX]: HOLDS: real 2% vs random 8% (gap -0.051, 90% CI -0.061..-0.039, n 1179) | eras E1 3% vs 8% / E2 2% vs 7% / E3 4% vs 7%
+- **S01 IB holds all day (no break)** [vix_t=lowVIX]: HOLDS: real 2% vs random 6% (gap -0.036, 90% CI -0.043..-0.028, n 1558) | eras E1 2% vs 6% / E2 3% vs 6% / E3 1% vs 5%
+- **S01 IB holds all day (no break)** [vix_t=midVIX]: HOLDS: real 2% vs random 7% (gap -0.043, 90% CI -0.051..-0.035, n 1046) | eras E1 2% vs 7% / E2 2% vs 6% / E3 4% vs 5%
+- **S01 IB breaks on one side only**: HOLDS: real 70% vs random 66% (gap +0.043, 90% CI +0.030..+0.055, n 3783) | eras E1 72% vs 67% / E2 70% vs 64% / E3 67% vs 65%
+- **S01 IB breaks on one side only** [vix_t=highVIX]: DISTANCE ONLY: real 67% vs random 65% (gap +0.022, 90% CI -0.001..+0.044, n 1179) | eras E1 67% vs 66% / E2 65% vs 64% / E3 73% vs 66%
+- **S01 IB breaks on one side only** [vix_t=lowVIX]: PARTLY: real 72% vs random 65% (gap +0.065, 90% CI +0.045..+0.083, n 1558) | eras E1 75% vs 67% / E2 73% vs 64% / E3 64% vs 64%
+- **S01 IB breaks on one side only** [vix_t=midVIX]: HOLDS: real 70% vs random 67% (gap +0.034, 90% CI +0.010..+0.057, n 1046) | eras E1 71% vs 68% / E2 70% vs 66% / E3 67% vs 64%
+- **S01 IB breaks on both sides**: DISTANCE ONLY: real 28% vs random 28% (gap -0.001, 90% CI -0.014..+0.012, n 3783) | eras E1 26% vs 26% / E2 28% vs 29% / E3 30% vs 30%
+- **S01 IB breaks on both sides** [vix_t=highVIX]: PARTLY: real 30% vs random 27% (gap +0.029, 90% CI +0.004..+0.053, n 1179) | eras E1 30% vs 26% / E2 33% vs 29% / E3 23% vs 27%
+- **S01 IB breaks on both sides** [vix_t=lowVIX]: PARTLY: real 26% vs random 29% (gap -0.030, 90% CI -0.048..-0.011, n 1558) | eras E1 23% vs 26% / E2 24% vs 30% / E3 35% vs 31%
+- **S01 IB breaks on both sides** [vix_t=midVIX]: DISTANCE ONLY: real 28% vs random 27% (gap +0.009, 90% CI -0.015..+0.034, n 1046) | eras E1 27% vs 25% / E2 28% vs 28% / E3 29% vs 31%
+- **S02 IB close above/below midpoint -> that side breaks first**: DISTANCE ONLY: real 77% vs random 76% (gap +0.006, 90% CI -0.004..+0.017, n 3666) | eras E1 76% vs 75% / E2 79% vs 77% / E3 77% vs 78%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=highVIX]: PARTLY: real 80% vs random 78% (gap +0.026, 90% CI +0.007..+0.043, n 1144) | eras E1 78% vs 76% / E2 83% vs 78% / E3 80% vs 79%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=lowVIX]: DISTANCE ONLY: real 76% vs random 76% (gap +0.009, 90% CI -0.009..+0.027, n 1509) | eras E1 76% vs 74% / E2 78% vs 76% / E3 76% vs 77%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=midVIX]: DISTANCE ONLY: real 74% vs random 76% (gap -0.021, 90% CI -0.044..+0.000, n 1013) | eras E1 74% vs 75% / E2 75% vs 78% / E3 75% vs 80%
+- **S03 reaches 0.5x IB extension (either side)**: HOLDS: real 67% vs random 64% (gap +0.033, 90% CI +0.017..+0.049, n 3783) | eras E1 65% vs 62% / E2 67% vs 64% / E3 72% vs 67%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 72% vs random 62% (gap +0.103, 90% CI +0.077..+0.130, n 1179) | eras E1 72% vs 60% / E2 73% vs 63% / E3 70% vs 62%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=lowVIX]: DISTANCE ONLY: real 65% vs random 66% (gap -0.012, 90% CI -0.034..+0.009, n 1558) | eras E1 62% vs 63% / E2 64% vs 67% / E3 72% vs 69%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 65% vs random 62% (gap +0.021, 90% CI -0.003..+0.046, n 1046) | eras E1 62% vs 60% / E2 65% vs 63% / E3 74% vs 68%
+- **S03 reaches 1x IB extension (either side)**: HOLDS: real 36% vs random 39% (gap -0.038, 90% CI -0.053..-0.023, n 3783) | eras E1 32% vs 37% / E2 38% vs 41% / E3 39% vs 42%
+- **S03 reaches 1x IB extension (either side)** [vix_t=highVIX]: DISTANCE ONLY: real 39% vs random 38% (gap +0.012, 90% CI -0.015..+0.041, n 1179) | eras E1 37% vs 36% / E2 43% vs 40% / E3 37% vs 38%
+- **S03 reaches 1x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 34% vs random 41% (gap -0.074, 90% CI -0.096..-0.052, n 1558) | eras E1 30% vs 39% / E2 35% vs 43% / E3 40% vs 44%
+- **S03 reaches 1x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 34% vs random 38% (gap -0.043, 90% CI -0.067..-0.018, n 1046) | eras E1 31% vs 35% / E2 35% vs 39% / E3 40% vs 44%
+- **S03 reaches 1.5x IB extension (either side)**: HOLDS: real 17% vs random 25% (gap -0.072, 90% CI -0.085..-0.059, n 3783) | eras E1 14% vs 22% / E2 20% vs 26% / E3 21% vs 27%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 20% vs random 24% (gap -0.038, 90% CI -0.066..-0.010, n 1179) | eras E1 18% vs 22% / E2 23% vs 25% / E3 18% vs 24%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 16% vs random 26% (gap -0.098, 90% CI -0.117..-0.081, n 1558) | eras E1 12% vs 23% / E2 18% vs 28% / E3 22% vs 28%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 16% vs random 23% (gap -0.070, 90% CI -0.088..-0.052, n 1046) | eras E1 13% vs 21% / E2 18% vs 25% / E3 24% vs 28%
+- **S03 reaches 2x IB extension (either side)**: HOLDS: real 10% vs random 16% (gap -0.057, 90% CI -0.068..-0.046, n 3783) | eras E1 8% vs 13% / E2 11% vs 17% / E3 12% vs 18%
+- **S03 reaches 2x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 12% vs random 15% (gap -0.036, 90% CI -0.060..-0.012, n 1179) | eras E1 10% vs 14% / E2 13% vs 17% / E3 11% vs 15%
+- **S03 reaches 2x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 9% vs random 17% (gap -0.074, 90% CI -0.087..-0.060, n 1558) | eras E1 7% vs 14% / E2 10% vs 19% / E3 12% vs 19%
+- **S03 reaches 2x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 9% vs random 15% (gap -0.056, 90% CI -0.070..-0.041, n 1046) | eras E1 7% vs 12% / E2 10% vs 16% / E3 13% vs 19%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension**: HOLDS: real 47% vs random 67% (gap -0.199, 90% CI -0.223..-0.175, n 1167) | eras E1 39% vs 63% / E2 49% vs 69% / E3 57% vs 71%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=highVIX]: HOLDS: real 52% vs random 68% (gap -0.169, 90% CI -0.213..-0.123, n 343) | eras E1 45% vs 65% / E2 58% vs 70% / E3 52% vs 72%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=lowVIX]: HOLDS: real 44% vs random 66% (gap -0.219, 90% CI -0.253..-0.185, n 528) | eras E1 36% vs 63% / E2 47% vs 68% / E3 55% vs 69%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=midVIX]: HOLDS: real 46% vs random 66% (gap -0.200, 90% CI -0.250..-0.151, n 296) | eras E1 40% vs 61% / E2 42% vs 68% / E3 70% vs 72%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)**: HOLDS: real 23% vs random 16% (gap +0.075, 90% CI +0.055..+0.097, n 1297) | eras E1 21% vs 14% / E2 26% vs 17% / E3 22% vs 17%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=highVIX]: HOLDS: real 28% vs random 14% (gap +0.138, 90% CI +0.100..+0.178, n 439) | eras E1 23% vs 12% / E2 32% vs 15% / E3 25% vs 14%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=lowVIX]: DISTANCE ONLY: real 20% vs random 17% (gap +0.030, 90% CI -0.002..+0.060, n 473) | eras E1 20% vs 15% / E2 20% vs 18% / E3 21% vs 19%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=midVIX]: HOLDS: real 22% vs random 16% (gap +0.058, 90% CI +0.022..+0.097, n 385) | eras E1 22% vs 15% / E2 25% vs 17% / E3 16% vs 19%
+- **S03 first IB break BEFORE 11:30 -> reaches 1x extension**: DISTANCE ONLY: real 41% vs random 41% (gap -0.004, 90% CI -0.020..+0.013, n 2943) | eras E1 38% vs 38% / E2 43% vs 43% / E3 43% vs 44%
+- **S03 first IB break AFTER 11:30 -> reaches 1x extension**: HOLDS: real 19% vs random 35% (gap -0.153, 90% CI -0.181..-0.126, n 751) | eras E1 18% vs 34% / E2 21% vs 35% / E3 20% vs 36%
+- **S05 open INSIDE yesterday's IB -> move beyond today's IB (ADR20 units)**: DISTANCE ONLY: real 0.364 vs random 0.373 (gap -0.009, 90% CI -0.030..+0.011, n 1023) | eras E1 0.352 vs 0.359 / E2 0.352 vs 0.380 / E3 0.419 vs 0.394
+- **S05 open INSIDE yesterday's IB -> both IB sides break**: DISTANCE ONLY: real 28% vs random 29% (gap -0.010, 90% CI -0.031..+0.014, n 1023) | eras E1 27% vs 26% / E2 27% vs 31% / E3 29% vs 31%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=highVIX]: DISTANCE ONLY: real 27% vs random 28% (gap -0.013, 90% CI -0.057..+0.033, n 291) | eras E1 27% vs 27% / E2 28% vs 29% / E3 26% vs 29%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=lowVIX]: DISTANCE ONLY: real 28% vs random 30% (gap -0.017, 90% CI -0.052..+0.019, n 452) | eras E1 25% vs 26% / E2 27% vs 33% / E3 37% vs 32%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=midVIX]: DISTANCE ONLY: real 28% vs random 27% (gap +0.005, 90% CI -0.040..+0.051, n 280) | eras E1 30% vs 24% / E2 27% vs 29% / E3 14% vs 34%
+- **S06 IB HIGH breaks first -> IB low also breaks**: HOLDS: real 27% vs random 31% (gap -0.040, 90% CI -0.057..-0.024, n 1986) | eras E1 25% vs 29% / E2 27% vs 32% / E3 28% vs 33%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=highVIX]: DISTANCE ONLY: real 28% vs random 30% (gap -0.023, 90% CI -0.055..+0.009, n 612) | eras E1 28% vs 28% / E2 31% vs 32% / E3 20% vs 31%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=lowVIX]: HOLDS: real 25% vs random 32% (gap -0.062, 90% CI -0.086..-0.041, n 817) | eras E1 23% vs 29% / E2 23% vs 33% / E3 33% vs 34%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=midVIX]: DISTANCE ONLY: real 27% vs random 30% (gap -0.028, 90% CI -0.057..+0.006, n 557) | eras E1 25% vs 28% / E2 28% vs 30% / E3 30% vs 33%
+- **S06 IB LOW breaks first -> IB high also breaks**: PARTLY: real 30% vs random 28% (gap +0.025, 90% CI +0.008..+0.043, n 1702) | eras E1 28% vs 26% / E2 31% vs 28% / E3 34% vs 32%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=highVIX]: HOLDS: real 34% vs random 28% (gap +0.064, 90% CI +0.029..+0.098, n 538) | eras E1 34% vs 27% / E2 37% vs 29% / E3 29% vs 29%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=lowVIX]: DISTANCE ONLY: real 28% vs random 28% (gap -0.007, 90% CI -0.035..+0.021, n 700) | eras E1 23% vs 25% / E2 26% vs 29% / E3 39% vs 33%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=midVIX]: DISTANCE ONLY: real 30% vs random 27% (gap +0.031, 90% CI -0.004..+0.065, n 464) | eras E1 31% vs 26% / E2 29% vs 27% / E3 30% vs 32%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open**: PARTLY: real 0% vs random 1% (gap -0.006, 90% CI -0.008..-0.005, n 3779) | eras E1 0% vs 1% / E2 1% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=highVIX]: PARTLY: real 1% vs random 1% (gap -0.009, 90% CI -0.012..-0.005, n 1178) | eras E1 0% vs 1% / E2 1% vs 2% / E3 0% vs 2%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=lowVIX]: PARTLY: real 0% vs random 1% (gap -0.003, 90% CI -0.005..-0.001, n 1555) | eras E1 0% vs 0% / E2 1% vs 1% / E3 0% vs 0%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=midVIX]: PARTLY: real 0% vs random 1% (gap -0.008, 90% CI -0.012..-0.005, n 1046) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open**: PARTLY: real 67% vs random 64% (gap +0.037, 90% CI +0.025..+0.050, n 3779) | eras E1 69% vs 65% / E2 66% vs 61% / E3 65% vs 65%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=highVIX]: PARTLY: real 66% vs random 61% (gap +0.050, 90% CI +0.027..+0.071, n 1178) | eras E1 68% vs 63% / E2 67% vs 60% / E3 57% vs 57%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=lowVIX]: DISTANCE ONLY: real 68% vs random 66% (gap +0.018, 90% CI -0.002..+0.037, n 1555) | eras E1 71% vs 66% / E2 63% vs 63% / E3 68% vs 70%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=midVIX]: HOLDS: real 68% vs random 63% (gap +0.050, 90% CI +0.025..+0.074, n 1046) | eras E1 68% vs 65% / E2 68% vs 60% / E3 69% vs 66%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH**: HOLDS: real 95% vs random 91% (gap +0.041, 90% CI +0.034..+0.048, n 3744) | eras E1 96% vs 92% / E2 94% vs 90% / E3 97% vs 93%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=highVIX]: HOLDS: real 96% vs random 89% (gap +0.065, 90% CI +0.053..+0.077, n 1165) | eras E1 95% vs 89% / E2 96% vs 88% / E3 97% vs 91%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=lowVIX]: PARTLY: real 95% vs random 93% (gap +0.020, 90% CI +0.011..+0.029, n 1544) | eras E1 96% vs 93% / E2 94% vs 93% / E3 98% vs 94%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=midVIX]: HOLDS: real 95% vs random 91% (gap +0.043, 90% CI +0.031..+0.056, n 1035) | eras E1 96% vs 91% / E2 94% vs 90% / E3 93% vs 91%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL**: PARTLY: real 23% vs random 25% (gap -0.014, 90% CI -0.026..-0.002, n 3744) | eras E1 23% vs 24% / E2 22% vs 24% / E3 25% vs 27%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=highVIX]: PARTLY: real 24% vs random 22% (gap +0.025, 90% CI +0.004..+0.044, n 1165) | eras E1 22% vs 20% / E2 24% vs 22% / E3 29% vs 24%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=lowVIX]: HOLDS: real 23% vs random 28% (gap -0.052, 90% CI -0.069..-0.034, n 1544) | eras E1 24% vs 27% / E2 22% vs 28% / E3 21% vs 29%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=midVIX]: DISTANCE ONLY: real 23% vs random 23% (gap -0.002, 90% CI -0.023..+0.019, n 1035) | eras E1 24% vs 23% / E2 21% vs 22% / E3 28% vs 27%
+- **S09 ONH touched first -> ONL also touched**: PARTLY: real 24% vs random 26% (gap -0.021, 90% CI -0.035..-0.005, n 1920) | eras E1 25% vs 26% / E2 23% vs 25% / E3 26% vs 29%
+- **S09 ONH touched first -> ONL also touched** [vix_t=highVIX]: DISTANCE ONLY: real 24% vs random 22% (gap +0.018, 90% CI -0.009..+0.046, n 616) | eras E1 24% vs 22% / E2 25% vs 22% / E3 25% vs 24%
+- **S09 ONH touched first -> ONL also touched** [vix_t=lowVIX]: HOLDS: real 24% vs random 30% (gap -0.063, 90% CI -0.086..-0.038, n 757) | eras E1 26% vs 30% / E2 22% vs 29% / E3 22% vs 31%
+- **S09 ONH touched first -> ONL also touched** [vix_t=midVIX]: DISTANCE ONLY: real 25% vs random 26% (gap -0.007, 90% CI -0.036..+0.021, n 547) | eras E1 25% vs 26% / E2 22% vs 23% / E3 36% vs 32%
+- **S09 ONL touched first -> ONH also touched**: DISTANCE ONLY: real 25% vs random 24% (gap +0.006, 90% CI -0.011..+0.021, n 1640) | eras E1 24% vs 23% / E2 25% vs 24% / E3 26% vs 26%
+- **S09 ONL touched first -> ONH also touched** [vix_t=highVIX]: HOLDS: real 27% vs random 21% (gap +0.060, 90% CI +0.029..+0.090, n 493) | eras E1 23% vs 18% / E2 26% vs 21% / E3 36% vs 24%
+- **S09 ONL touched first -> ONH also touched** [vix_t=lowVIX]: HOLDS: real 24% vs random 27% (gap -0.036, 90% CI -0.058..-0.011, n 713) | eras E1 24% vs 27% / E2 25% vs 29% / E3 21% vs 27%
+- **S09 ONL touched first -> ONH also touched** [vix_t=midVIX]: DISTANCE ONLY: real 23% vs random 22% (gap +0.012, 90% CI -0.020..+0.045, n 434) | eras E1 24% vs 21% / E2 23% vs 22% / E3 23% vs 26%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)**: HOLDS: real 60% vs random 57% (gap +0.031, 90% CI +0.017..+0.044, n 2461) | eras E1 60% vs 56% / E2 60% vs 57% / E3 60% vs 58%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 63% vs random 55% (gap +0.078, 90% CI +0.052..+0.101, n 768) | eras E1 61% vs 52% / E2 64% vs 56% / E3 63% vs 59%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 58% vs random 59% (gap -0.010, 90% CI -0.032..+0.010, n 1023) | eras E1 58% vs 58% / E2 57% vs 61% / E3 60% vs 59%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=midVIX]: HOLDS: real 59% vs random 55% (gap +0.039, 90% CI +0.013..+0.067, n 670) | eras E1 61% vs 56% / E2 58% vs 54% / E3 54% vs 56%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)**: PARTLY: real 55% vs random 53% (gap +0.022, 90% CI +0.009..+0.036, n 2771) | eras E1 55% vs 54% / E2 53% vs 51% / E3 58% vs 54%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 54% vs random 48% (gap +0.061, 90% CI +0.039..+0.085, n 878) | eras E1 52% vs 47% / E2 54% vs 48% / E3 59% vs 50%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 56% vs random 57% (gap -0.008, 90% CI -0.029..+0.012, n 1130) | eras E1 59% vs 58% / E2 53% vs 56% / E3 56% vs 57%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 54% vs random 52% (gap +0.021, 90% CI -0.006..+0.048, n 763) | eras E1 54% vs 54% / E2 50% vs 48% / E3 64% vs 55%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)**: PARTLY: real 65% vs random 63% (gap +0.026, 90% CI +0.014..+0.039, n 3186) | eras E1 64% vs 61% / E2 66% vs 64% / E3 66% vs 63%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 66% vs random 60% (gap +0.057, 90% CI +0.035..+0.079, n 999) | eras E1 63% vs 59% / E2 67% vs 61% / E3 70% vs 64%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 64% vs random 64% (gap -0.005, 90% CI -0.024..+0.013, n 1299) | eras E1 63% vs 63% / E2 65% vs 67% / E3 65% vs 63%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=midVIX]: PARTLY: real 66% vs random 62% (gap +0.037, 90% CI +0.015..+0.061, n 888) | eras E1 66% vs 60% / E2 68% vs 64% / E3 61% vs 62%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)**: DISTANCE ONLY: real 59% vs random 59% (gap +0.005, 90% CI -0.009..+0.018, n 3310) | eras E1 60% vs 59% / E2 58% vs 58% / E3 61% vs 60%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=highVIX]: PARTLY: real 59% vs random 56% (gap +0.028, 90% CI +0.004..+0.051, n 1035) | eras E1 57% vs 55% / E2 59% vs 56% / E3 64% vs 59%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 60% vs random 61% (gap -0.010, 90% CI -0.029..+0.012, n 1355) | eras E1 62% vs 61% / E2 60% vs 62% / E3 58% vs 62%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 58% vs random 58% (gap +0.000, 90% CI -0.024..+0.026, n 920) | eras E1 60% vs 59% / E2 53% vs 55% / E3 63% vs 60%
+- **S10 SMALL overnight range (bottom third) -> RTH range (ADR20 units)**: HOLDS: real 0.655 vs random 0.828 (gap -0.173, 90% CI -0.190..-0.155, n 1207) | eras E1 0.657 vs 0.817 / E2 0.641 vs 0.828 / E3 0.679 vs 0.851
+- **S10 LARGE overnight range (top third) -> RTH range (ADR20 units)**: HOLDS: real 1.013 vs random 0.828 (gap +0.186, 90% CI +0.151..+0.222, n 1271) | eras E1 0.965 vs 0.817 / E2 1.056 vs 0.828 / E3 1.032 vs 0.851
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low**: PARTLY: real 96% vs random 94% (gap +0.015, 90% CI +0.001..+0.031, n 388) | eras E1 96% vs 93% / E2 96% vs 95% / E3 94% vs 93%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=highVIX]: PARTLY: real 96% vs random 94% (gap +0.029, 90% CI +0.002..+0.056, n 113) | eras E1 98% vs 94% / E2 98% vs 94% / E3 93% vs 93%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=lowVIX]: DISTANCE ONLY: real 96% vs random 95% (gap +0.012, 90% CI -0.010..+0.032, n 169) | eras E1 96% vs 93% / E2 94% vs 96% / E3 100% vs 96%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=midVIX]: DISTANCE ONLY: real 94% vs random 94% (gap +0.006, 90% CI -0.033..+0.041, n 106) | eras E1 94% vs 94% / E2 98% vs 95% / E3 82% vs 89%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH**: DISTANCE ONLY: real 16% vs random 17% (gap -0.004, 90% CI -0.032..+0.027, n 388) | eras E1 12% vs 15% / E2 21% vs 19% / E3 16% vs 16%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=highVIX]: DISTANCE ONLY: real 15% vs random 12% (gap +0.028, 90% CI -0.024..+0.086, n 113) | eras E1 8% vs 12% / E2 22% vs 12% / E3 15% vs 13%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=lowVIX]: DISTANCE ONLY: real 16% vs random 19% (gap -0.033, 90% CI -0.078..+0.011, n 169) | eras E1 14% vs 16% / E2 21% vs 23% / E3 10% vs 18%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=midVIX]: DISTANCE ONLY: real 18% vs random 17% (gap +0.010, 90% CI -0.048..+0.068, n 106) | eras E1 13% vs 16% / E2 20% vs 18% / E3 36% vs 19%
+- **S13 open ABOVE yesterday's high -> trades back to it**: DISTANCE ONLY: real 63% vs random 65% (gap -0.013, 90% CI -0.035..+0.007, n 952) | eras E1 64% vs 66% / E2 61% vs 64% / E3 68% vs 64%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=highVIX]: HOLDS: real 58% vs random 63% (gap -0.052, 90% CI -0.092..-0.014, n 258) | eras E1 59% vs 63% / E2 56% vs 63% / E3 59% vs 60%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 69% vs random 67% (gap +0.014, 90% CI -0.018..+0.046, n 430) | eras E1 71% vs 69% / E2 66% vs 67% / E3 70% vs 65%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=midVIX]: DISTANCE ONLY: real 60% vs random 62% (gap -0.020, 90% CI -0.065..+0.021, n 264) | eras E1 58% vs 63% / E2 58% vs 61% / E3 75% vs 66%
+- **S13 open BELOW yesterday's low -> trades back to it**: HOLDS: real 67% vs random 58% (gap +0.087, 90% CI +0.059..+0.116, n 588) | eras E1 67% vs 59% / E2 68% vs 56% / E3 62% vs 58%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=highVIX]: HOLDS: real 62% vs random 55% (gap +0.073, 90% CI +0.025..+0.121, n 211) | eras E1 62% vs 56% / E2 60% vs 54% / E3 70% vs 55%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=lowVIX]: HOLDS: real 66% vs random 61% (gap +0.056, 90% CI +0.006..+0.104, n 199) | eras E1 64% vs 61% / E2 76% vs 57% / E3 60% vs 63%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=midVIX]: HOLDS: real 72% vs random 59% (gap +0.137, 90% CI +0.090..+0.188, n 178) | eras E1 78% vs 61% / E2 73% vs 58% / E3 57% vs 54%
+- **S14 GAP FILL (touch yesterday's close), gap <0.10 ADR20**: PARTLY: real 0.923 vs random 0.906 (gap +0.017, 90% CI +0.003..+0.033, n 818) | eras E1 0.920 vs 0.906 / E2 0.915 vs 0.904 / E3 0.946 vs 0.911
+- **S14 GAP FILL (touch yesterday's close), gap 0.10-0.25 ADR20**: HOLDS: real 0.737 vs random 0.704 (gap +0.034, 90% CI +0.013..+0.056, n 1118) | eras E1 0.748 vs 0.713 / E2 0.732 vs 0.689 / E3 0.721 vs 0.712
+- **S14 GAP FILL (touch yesterday's close), gap 0.25-0.50 ADR20**: PARTLY: real 0.474 vs random 0.446 (gap +0.028, 90% CI +0.003..+0.052, n 1079) | eras E1 0.507 vs 0.447 / E2 0.433 vs 0.437 / E3 0.488 vs 0.462
+- **S14 GAP FILL (touch yesterday's close), gap >0.50 ADR20**: HOLDS: real 0.220 vs random 0.170 (gap +0.050, 90% CI +0.025..+0.075, n 727) | eras E1 0.195 vs 0.170 / E2 0.227 vs 0.170 / E3 0.259 vs 0.171
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side**: HOLDS: real 53% vs random 50% (gap +0.035, 90% CI +0.010..+0.060, n 844) | eras E1 55% vs 51% / E2 54% vs 50% / E3 46% vs 45%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=highVIX]: HOLDS: real 54% vs random 45% (gap +0.090, 90% CI +0.045..+0.138, n 264) | eras E1 56% vs 46% / E2 58% vs 48% / E3 42% vs 37%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=lowVIX]: DISTANCE ONLY: real 54% vs random 54% (gap +0.007, 90% CI -0.032..+0.043, n 353) | eras E1 56% vs 55% / E2 55% vs 54% / E3 51% vs 50%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=midVIX]: DISTANCE ONLY: real 50% vs random 49% (gap +0.015, 90% CI -0.030..+0.059, n 227) | eras E1 54% vs 49% / E2 48% vs 47% / E3 45% vs 51%
+- **S16 yesterday's POC touched (open INSIDE value)**: PARTLY: real 78% vs random 76% (gap +0.022, 90% CI +0.005..+0.040, n 1214) | eras E1 78% vs 77% / E2 78% vs 75% / E3 80% vs 77%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=highVIX]: HOLDS: real 78% vs random 74% (gap +0.040, 90% CI +0.007..+0.073, n 384) | eras E1 78% vs 74% / E2 79% vs 73% / E3 78% vs 77%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 79% vs random 78% (gap +0.009, 90% CI -0.019..+0.035, n 506) | eras E1 80% vs 79% / E2 77% vs 77% / E3 80% vs 77%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=midVIX]: DISTANCE ONLY: real 77% vs random 75% (gap +0.021, 90% CI -0.017..+0.060, n 324) | eras E1 77% vs 75% / E2 78% vs 75% / E3 81% vs 75%
+- **S16 yesterday's POC touched (open OUTSIDE value)**: PARTLY: real 40% vs random 38% (gap +0.018, 90% CI +0.003..+0.032, n 2537) | eras E1 40% vs 38% / E2 38% vs 38% / E3 41% vs 38%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=highVIX]: HOLDS: real 37% vs random 34% (gap +0.035, 90% CI +0.008..+0.061, n 789) | eras E1 35% vs 32% / E2 35% vs 35% / E3 47% vs 36%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 41% vs random 42% (gap -0.005, 90% CI -0.026..+0.017, n 1038) | eras E1 42% vs 42% / E2 43% vs 42% / E3 37% vs 41%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=midVIX]: PARTLY: real 40% vs random 37% (gap +0.031, 90% CI +0.004..+0.060, n 710) | eras E1 43% vs 37% / E2 36% vs 37% / E3 42% vs 36%
+- **S17 POOR HIGH yesterday -> traded through within 1 session (share)**: HOLDS: real 69% vs random 62% (gap +0.068, 90% CI +0.039..+0.097, n 709) | eras E1 70% vs 63% / E2 67% vs 62% / E3 68% vs 60%
+- **S17 POOR HIGH yesterday -> traded through within 3 sessions (share)**: HOLDS: real 85% vs random 78% (gap +0.068, 90% CI +0.044..+0.093, n 690) | eras E1 84% vs 79% / E2 86% vs 79% / E3 86% vs 76%
+- **S17 POOR LOW yesterday -> traded through within 1 session (share)**: PARTLY: real 55% vs random 51% (gap +0.038, 90% CI +0.002..+0.077, n 508) | eras E1 54% vs 51% / E2 58% vs 50% / E3 43% vs 53%
+- **S17 POOR LOW yesterday -> traded through within 3 sessions (share)**: DISTANCE ONLY: real 68% vs random 66% (gap +0.016, 90% CI -0.021..+0.049, n 485) | eras E1 68% vs 67% / E2 70% vs 65% / E3 59% vs 67%
+- **S17 POOR HIGH yesterday -> traded through in today's RTH (vs random)**: HOLDS: real 40% vs random 44% (gap -0.039, 90% CI -0.071..-0.007, n 488) | eras E1 38% vs 44% / E2 44% vs 45% / E3 42% vs 47%
+- **S17 CLEAN HIGH yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 38% vs random 39% (gap -0.006, 90% CI -0.019..+0.008, n 2309) | eras E1 38% vs 38% / E2 36% vs 39% / E3 40% vs 39%
+- **S17 POOR LOW yesterday -> traded through in today's RTH (vs random)**: DISTANCE ONLY: real 38% vs random 38% (gap +0.004, 90% CI -0.029..+0.037, n 426) | eras E1 37% vs 39% / E2 42% vs 36% / E3 30% vs 36%
+- **S17 CLEAN LOW yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 33% vs random 33% (gap -0.008, 90% CI -0.022..+0.006, n 2756) | eras E1 32% vs 34% / E2 32% vs 32% / E3 35% vs 35%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today**: HOLDS: real 39% vs random 35% (gap +0.042, 90% CI +0.014..+0.067, n 685) | eras E1 41% vs 36% / E2 39% vs 34% / E3 34% vs 33%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=highVIX]: HOLDS: real 40% vs random 33% (gap +0.078, 90% CI +0.031..+0.120, n 255) | eras E1 44% vs 36% / E2 42% vs 33% / E3 31% vs 27%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=lowVIX]: DISTANCE ONLY: real 33% vs random 34% (gap -0.013, 90% CI -0.055..+0.029, n 239) | eras E1 33% vs 34% / E2 36% vs 36% / E3 29% vs 32%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=midVIX]: HOLDS: real 43% vs random 37% (gap +0.062, 90% CI +0.013..+0.111, n 191) | eras E1 47% vs 38% / E2 36% vs 33% / E3 50% vs 45%
+- **S19 RTH range ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.1795, E1 0.182, E2 0.1742, E3 0.1844
+- **S19 RTH range BELOW trailing-20 mean - 1 SD (share of days)**: REFERENCE stable: all 0.1359, E1 0.1387, E2 0.1385, E3 0.1239
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close**: HOLDS: real 0.496 vs random 0.292 (gap +0.203, 90% CI +0.172..+0.237, n 609) | eras E1 0.433 vs 0.283 / E2 0.587 vs 0.302 / E3 0.463 vs 0.297
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=highVIX]: HOLDS: real 0.553 vs random 0.294 (gap +0.259, 90% CI +0.204..+0.306, n 237) | eras E1 0.473 vs 0.283 / E2 0.630 vs 0.299 / E3 0.545 vs 0.306
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=lowVIX]: HOLDS: real 0.439 vs random 0.281 (gap +0.159, 90% CI +0.116..+0.198, n 198) | eras E1 0.447 vs 0.279 / E2 0.474 vs 0.279 / E3 0.383 vs 0.286
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=midVIX]: HOLDS: real 0.483 vs random 0.304 (gap +0.179, 90% CI +0.122..+0.238, n 174) | eras E1 0.368 vs 0.287 / E2 0.618 vs 0.325 / E3 0.467 vs 0.300
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=after 12:00]: HOLDS: real 0.434 vs random 0.242 (gap +0.193, 90% CI +0.155..+0.231, n 440) | eras E1 0.393 vs 0.236 / E2 0.507 vs 0.243 / E3 0.404 vs 0.251
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=before 12:00]: HOLDS: real 0.657 vs random 0.425 (gap +0.232, 90% CI +0.171..+0.295, n 169) | eras E1 0.552 vs 0.419 / E2 0.747 vs 0.420 / E3 0.667 vs 0.455
+- **S21 IB width ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.1818, E1 0.1827, E2 0.1859, E3 0.1715
+- **S21 WIDE IB (> mean + 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 1.236 vs random 0.828 (gap +0.409, 90% CI +0.368..+0.450, n 685) | eras E1 1.166 vs 0.817 / E2 1.322 vs 0.828 / E3 1.215 vs 0.851
+- **S21 NARROW IB (< mean - 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 0.577 vs random 0.828 (gap -0.251, 90% CI -0.273..-0.227, n 483) | eras E1 0.571 vs 0.817 / E2 0.563 vs 0.828 / E3 0.624 vs 0.851
+- **S22 where today's RTH high lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.0531, 0-25% 0.0404, 25-50% 0.0888, 50-75% 0.1158, 75-100% 0.1573, 100-125% 0.1446, 125-150% 0.1322, 150-200% 0.1554, >200% 0.1123
+- **S22 where today's RTH low lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.4433, 0-25% 0.1295, 25-50% 0.139, 50-75% 0.1063, 75-100% 0.0899, 100-125% 0.0452, 125-150% 0.0235, 150-200% 0.0182, >200% 0.005
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)**: HOLDS: real 72% vs random 52% (gap +0.205, 90% CI +0.192..+0.218, n 3783) | eras E1 74% vs 51% / E2 72% vs 53% / E3 70% vs 52%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=highVIX]: HOLDS: real 70% vs random 54% (gap +0.162, 90% CI +0.139..+0.184, n 1179) | eras E1 70% vs 54% / E2 67% vs 54% / E3 77% vs 51%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 74% vs random 51% (gap +0.235, 90% CI +0.215..+0.253, n 1558) | eras E1 77% vs 50% / E2 76% vs 51% / E3 65% vs 52%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 72% vs random 51% (gap +0.209, 90% CI +0.185..+0.231, n 1046) | eras E1 73% vs 51% / E2 72% vs 52% / E3 71% vs 51%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)**: DISTANCE ONLY: real 49% vs random 49% (gap +0.003, 90% CI -0.010..+0.018, n 3783) | eras E1 47% vs 47% / E2 53% vs 50% / E3 48% vs 51%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=highVIX]: DISTANCE ONLY: real 54% vs random 52% (gap +0.022, 90% CI -0.009..+0.055, n 1179) | eras E1 56% vs 50% / E2 58% vs 53% / E3 40% vs 51%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=lowVIX]: DISTANCE ONLY: real 48% vs random 47% (gap +0.013, 90% CI -0.007..+0.033, n 1558) | eras E1 42% vs 45% / E2 52% vs 48% / E3 55% vs 51%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 46% vs random 49% (gap -0.032, 90% CI -0.057..-0.006, n 1046) | eras E1 45% vs 49% / E2 48% vs 49% / E3 41% vs 51%
+- **S24 5-min opening range never broken**: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.001, n 3781) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.002..-0.000, n 1178) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.000, n 1557) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.000, n 1046) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range broken on BOTH sides**: PARTLY: real 73% vs random 70% (gap +0.028, 90% CI +0.016..+0.041, n 3781) | eras E1 74% vs 71% / E2 71% vs 70% / E3 75% vs 72%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=highVIX]: PARTLY: real 73% vs random 71% (gap +0.026, 90% CI +0.004..+0.048, n 1178) | eras E1 73% vs 71% / E2 74% vs 71% / E3 73% vs 70%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=lowVIX]: PARTLY: real 73% vs random 71% (gap +0.024, 90% CI +0.004..+0.043, n 1557) | eras E1 74% vs 71% / E2 69% vs 69% / E3 77% vs 73%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=midVIX]: HOLDS: real 74% vs random 70% (gap +0.037, 90% CI +0.014..+0.059, n 1046) | eras E1 76% vs 70% / E2 71% vs 69% / E3 74% vs 73%
+- **S24 15-min opening range never broken**: PARTLY: real 0% vs random 1% (gap -0.005, 90% CI -0.006..-0.004, n 3781) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 0%
+- **S24 15-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 1% (gap -0.008, 90% CI -0.010..-0.005, n 1178) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S24 15-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 0% (gap -0.003, 90% CI -0.005..-0.000, n 1557) | eras E1 0% vs 0% / E2 1% vs 1% / E3 0% vs 0%
+- **S24 15-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 1% (gap -0.005, 90% CI -0.007..-0.004, n 1046) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 0%
+- **S24 15-min opening range broken on BOTH sides**: HOLDS: real 59% vs random 55% (gap +0.042, 90% CI +0.028..+0.056, n 3781) | eras E1 60% vs 54% / E2 57% vs 55% / E3 63% vs 59%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 60% vs random 55% (gap +0.050, 90% CI +0.025..+0.072, n 1178) | eras E1 61% vs 54% / E2 59% vs 55% / E3 58% vs 56%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=lowVIX]: PARTLY: real 58% vs random 56% (gap +0.025, 90% CI +0.003..+0.046, n 1557) | eras E1 58% vs 54% / E2 53% vs 55% / E3 67% vs 60%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=midVIX]: HOLDS: real 60% vs random 54% (gap +0.058, 90% CI +0.033..+0.087, n 1046) | eras E1 61% vs 53% / E2 58% vs 54% / E3 62% vs 59%
+- **S24 30-min opening range never broken**: PARTLY: real 0% vs random 2% (gap -0.016, 90% CI -0.018..-0.013, n 3782) | eras E1 0% vs 2% / E2 0% vs 2% / E3 1% vs 1%
+- **S24 30-min opening range never broken** [vix_t=highVIX]: PARTLY: real 1% vs random 2% (gap -0.018, 90% CI -0.024..-0.012, n 1179) | eras E1 0% vs 3% / E2 0% vs 2% / E3 2% vs 2%
+- **S24 30-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 2% (gap -0.012, 90% CI -0.015..-0.009, n 1557) | eras E1 0% vs 2% / E2 1% vs 2% / E3 0% vs 1%
+- **S24 30-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 2% (gap -0.019, 90% CI -0.023..-0.015, n 1046) | eras E1 0% vs 2% / E2 0% vs 2% / E3 0% vs 1%
+- **S24 30-min opening range broken on BOTH sides**: PARTLY: real 46% vs random 43% (gap +0.030, 90% CI +0.015..+0.043, n 3782) | eras E1 47% vs 42% / E2 44% vs 43% / E3 49% vs 46%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 47% vs random 43% (gap +0.047, 90% CI +0.024..+0.070, n 1179) | eras E1 48% vs 42% / E2 48% vs 43% / E3 44% vs 43%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=lowVIX]: DISTANCE ONLY: real 45% vs random 44% (gap +0.003, 90% CI -0.018..+0.024, n 1557) | eras E1 44% vs 43% / E2 40% vs 44% / E3 52% vs 48%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=midVIX]: PARTLY: real 47% vs random 42% (gap +0.051, 90% CI +0.026..+0.076, n 1046) | eras E1 51% vs 41% / E2 44% vs 42% / E3 47% vs 47%
+- **S25 weekday of the WEEKLY HIGH (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.2022, Tue 0.1389, Wed 0.1188, Thu 0.162, Fri 0.3781
+- **S25 weekday of the WEEKLY LOW (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.3426, Tue 0.1543, Wed 0.108, Thu 0.1574, Fri 0.2377
+- **S26 ES close-to-close move INSIDE the VIX-implied 1 SD (share; normal = 0.68)**: REFERENCE stable: all 0.8086, E1 0.8075, E2 0.8189, E3 0.7896
+- **S26 ES close-to-close move INSIDE the VIX1D-implied 1 SD (share; normal = 0.68; 2022-05 on)**: REFERENCE stable: all 0.7107, E2 0.6601, E3 0.7219
+- **S27 day after a VIX SPIKE (top 5% daily % change) -> RTH range (ADR20 units)**: HOLDS: real 1.190 vs random 0.828 (gap +0.363, 90% CI +0.281..+0.445, n 211) | eras E1 1.135 vs 0.817 / E2 1.316 vs 0.828 / E3 1.103 vs 0.851
+- **S27 day after a VIX SPIKE -> RTH closes above its open (share)**: DISTANCE ONLY: real 52% vs random 54% (gap -0.027, 90% CI -0.088..+0.025, n 211) | eras E1 52% vs 54% / E2 59% vs 54% / E3 41% vs 54%
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real -0.004 vs random 0.000 (gap -0.004, 90% CI -0.008..+0.000, n 3791) | eras E1 -0.005 vs -0.000 / E2 -0.005 vs 0.000 / E3 0.000 vs 0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real -0.002 vs random 0.000 (gap -0.003, 90% CI -0.009..+0.003, n 2028) | eras E1 -0.006 vs -0.000 / E2 -0.003 vs 0.000 / E3 0.001 vs 0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.002 vs random 0.000 (gap -0.002, 90% CI -0.009..+0.004, n 888) | eras E1 -0.002 vs 0.000 / E2 -0.001 vs 0.000 / E3 -0.004 vs 0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: PARTLY: real -0.008 vs random 0.000 (gap -0.009, 90% CI -0.017..-0.000, n 875) | eras E1 -0.009 vs -0.000 / E2 -0.012 vs 0.000 / E3 0.005 vs 0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real 0.003 vs random -0.000 (gap +0.004, 90% CI -0.001..+0.009, n 3585) | eras E1 -0.000 vs -0.000 / E2 0.004 vs -0.000 / E3 0.002 vs -0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real 0.004 vs random -0.000 (gap +0.004, 90% CI -0.004..+0.011, n 1693) | eras E1 -0.020 vs -0.000 / E2 0.005 vs -0.000 / E3 0.002 vs -0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real 0.000 vs random -0.000 (gap +0.000, 90% CI -0.008..+0.008, n 982) | eras E1 0.024 vs -0.000 / E2 -0.006 vs -0.000 / E3 0.002 vs -0.000
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 15 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: DISTANCE ONLY: real 0.006 vs random -0.000 (gap +0.006, 90% CI -0.004..+0.015, n 910) | eras E1 -0.026 vs -0.000 / E2 0.011 vs -0.000 / E3 0.004 vs -0.000
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real -0.004 vs random 0.001 (gap -0.004, 90% CI -0.010..+0.001, n 3474) | eras E1 -0.011 vs 0.001 / E2 -0.002 vs 0.001 / E3 -0.007 vs 0.001
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real -0.001 vs random 0.001 (gap -0.001, 90% CI -0.010..+0.007, n 1854) | eras E1 0.025 vs 0.001 / E2 -0.001 vs 0.001 / E3 -0.003 vs 0.001
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.001 vs random 0.001 (gap -0.001, 90% CI -0.011..+0.009, n 817) | eras E1 -0.011 vs 0.001 / E2 0.012 vs 0.001 / E3 -0.018 vs 0.001
+- **I01 TICK-NYSE extreme HIGH minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: HOLDS: real -0.014 vs random 0.001 (gap -0.014, 90% CI -0.026..-0.003, n 803) | eras E1 -0.027 vs 0.001 / E2 -0.016 vs 0.001 / E3 0.000 vs 0.001
+- **I01 TICK-NYSE extreme HIGH -> price is AGAINST the TICK 30 min later (share; description)**: REFERENCE: all 0.4891, E1 0.5156, E2 0.4921, E3 0.4747
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)**: DISTANCE ONLY: real 0.002 vs random -0.001 (gap +0.003, 90% CI -0.003..+0.010, n 3311) | eras E1 -0.013 vs -0.001 / E2 0.004 vs -0.001 / E3 0.003 vs -0.001
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=highVIX]: DISTANCE ONLY: real 0.002 vs random -0.001 (gap +0.003, 90% CI -0.006..+0.012, n 1563) | eras E1 -0.075 vs -0.001 / E2 0.006 vs -0.001 / E3 -0.001 vs -0.001
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=lowVIX]: DISTANCE ONLY: real -0.002 vs random -0.001 (gap -0.001, 90% CI -0.012..+0.010, n 906) | eras E1 0.014 vs -0.001 / E2 -0.010 vs -0.001 / E3 0.004 vs -0.001
+- **I01 TICK-NYSE extreme LOW minute -> NQ/ES move over next 30 min WITH the TICK (ADR20; null = same clock hour)** [vix_t=midVIX]: DISTANCE ONLY: real 0.007 vs random -0.001 (gap +0.008, 90% CI -0.006..+0.021, n 842) | eras E1 -0.026 vs -0.001 / E2 0.010 vs -0.001 / E3 0.009 vs -0.001
+- **I01 TICK-NYSE extreme LOW -> price is AGAINST the TICK 30 min later (share; description)**: REFERENCE: all 0.5053, E1 0.4977, E2 0.5099, E3 0.4954
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)**: DISTANCE ONLY: real 51% vs random 50% (gap +0.009, 90% CI -0.021..+0.042, n 670) | eras E1 47% vs 50% / E2 54% vs 50% / E3 45% vs 50%
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)** [vix_t=highVIX]: DISTANCE ONLY: real 48% vs random 50% (gap -0.020, 90% CI -0.079..+0.040, n 202) | eras E1 60% vs 50% / E2 53% vs 50% / E3 33% vs 50%
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)** [vix_t=lowVIX]: DISTANCE ONLY: real 52% vs random 50% (gap +0.021, 90% CI -0.028..+0.069, n 290) | eras E1 44% vs 50% / E2 55% vs 50% / E3 51% vs 50%
+- **I02 cumulative TICK at 10:30 DISAGREES with the first-hour price move -> rest of day follows the TICK (null 0.5)** [vix_t=midVIX]: DISTANCE ONLY: real 52% vs random 50% (gap +0.022, 90% CI -0.039..+0.084, n 178) | eras E1 50% vs 50% / E2 54% vs 50% / E3 47% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)**: PARTLY: real 53% vs random 50% (gap +0.025, 90% CI +0.006..+0.046, n 1497) | eras E1 45% vs 50% / E2 52% vs 50% / E3 56% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)** [vix_t=highVIX]: HOLDS: real 55% vs random 50% (gap +0.048, 90% CI +0.011..+0.084, n 495) | eras E1 45% vs 50% / E2 55% vs 50% / E3 55% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)** [vix_t=lowVIX]: DISTANCE ONLY: real 52% vs random 50% (gap +0.016, 90% CI -0.015..+0.047, n 612) | eras E1 49% vs 50% / E2 51% vs 50% / E3 54% vs 50%
+- **I02 cumulative TICK at 10:30 AGREES with the first-hour price move -> rest of day continues (null 0.5)** [vix_t=midVIX]: DISTANCE ONLY: real 51% vs random 50% (gap +0.010, 90% CI -0.031..+0.054, n 390) | eras E1 39% vs 50% / E2 50% vs 50% / E3 65% vs 50%
+- **I03 TRIN-NYSE closes in its top 5% (heavy selling) -> NEXT day closes above its open (share)**: DISTANCE ONLY: real 53% vs random 54% (gap -0.014, 90% CI -0.088..+0.060, n 108) | eras E1 25% vs 54% / E2 55% vs 54% / E3 50% vs 54%
+- **I03 TRIN-NYSE closes in its bottom 5% (heavy buying) -> NEXT day closes above its open (share)**: DISTANCE ONLY: real 60% vs random 54% (gap +0.056, 90% CI -0.019..+0.131, n 107) | eras E1 44% vs 54% / E2 62% vs 54% / E3 60% vs 54%
+- **I03 TRIN-NYSE top 5% close -> NEXT day RTH range (ADR20 units)**: HOLDS: real 1.000 vs random 0.828 (gap +0.172, 90% CI +0.078..+0.270, n 108) | eras E1 0.816 vs 0.816 / E2 0.973 vs 0.828 / E3 1.133 vs 0.858
+- **I04 A/D (NISS-NQ) AGREES with the first-hour move -> rest of day continues (share)**: DISTANCE ONLY: real 51% vs random 51% (gap -0.001, 90% CI -0.021..+0.020, n 1482) | eras E1 48% vs 48% / E2 50% vs 50% / E3 55% vs 56%
+- **I04 A/D (NISS-NQ) DISAGREES with the first-hour move -> rest of day continues (share)**: DISTANCE ONLY: real 52% vs random 51% (gap +0.003, 90% CI -0.030..+0.035, n 644) | eras E1 46% vs 48% / E2 50% vs 50% / E3 58% vs 56%
+- **I05 up first 90 min AND TICK > 0 in 80%+ of minutes -> closes in top 20% of range (vs all up-first-90 days)**: DISTANCE ONLY: real 39% vs random 37% (gap +0.018, 90% CI -0.031..+0.071, n 245) | eras E1 41% vs 34% / E2 37% vs 38% / E3 45% vs 37%
+- **I05 down first 90 min AND TICK < 0 in 80%+ of minutes -> closes in bottom 20% (vs all down-first-90 days)**: HOLDS: real 32% vs random 21% (gap +0.103, 90% CI +0.035..+0.185, n 73) | eras E1 50% vs 15% / E2 29% vs 21% / E3 35% vs 24%
+
+## RTY (2015 sessions, 2017-07-06 .. 2026-12-01, sealed year left out)
+
+- **S01 IB holds all day (no break)**: PARTLY: real 6% vs random 8% (gap -0.027, 90% CI -0.036..-0.018, n 2015) | eras E2 5% vs 8% / E3 7% vs 10%
+- **S01 IB holds all day (no break)** [vix_t=highVIX]: HOLDS: real 3% vs random 8% (gap -0.054, 90% CI -0.067..-0.041, n 713) | eras E2 1% vs 7% / E3 6% vs 10%
+- **S01 IB holds all day (no break)** [vix_t=lowVIX]: DISTANCE ONLY: real 8% vs random 9% (gap -0.005, 90% CI -0.021..+0.011, n 761) | eras E2 8% vs 8% / E3 8% vs 10%
+- **S01 IB holds all day (no break)** [vix_t=midVIX]: PARTLY: real 6% vs random 8% (gap -0.022, 90% CI -0.039..-0.005, n 541) | eras E2 6% vs 7% / E3 5% vs 9%
+- **S01 IB breaks on one side only**: HOLDS: real 76% vs random 71% (gap +0.052, 90% CI +0.036..+0.069, n 2015) | eras E2 75% vs 70% / E3 78% vs 73%
+- **S01 IB breaks on one side only** [vix_t=highVIX]: HOLDS: real 75% vs random 70% (gap +0.053, 90% CI +0.025..+0.077, n 713) | eras E2 75% vs 70% / E3 77% vs 72%
+- **S01 IB breaks on one side only** [vix_t=lowVIX]: HOLDS: real 77% vs random 72% (gap +0.054, 90% CI +0.029..+0.079, n 761) | eras E2 75% vs 70% / E3 80% vs 74%
+- **S01 IB breaks on one side only** [vix_t=midVIX]: HOLDS: real 76% vs random 71% (gap +0.049, 90% CI +0.018..+0.079, n 541) | eras E2 76% vs 71% / E3 74% vs 72%
+- **S01 IB breaks on both sides**: PARTLY: real 18% vs random 21% (gap -0.025, 90% CI -0.041..-0.007, n 2015) | eras E2 20% vs 22% / E3 15% vs 18%
+- **S01 IB breaks on both sides** [vix_t=highVIX]: DISTANCE ONLY: real 22% vs random 22% (gap +0.001, 90% CI -0.026..+0.028, n 713) | eras E2 24% vs 23% / E3 17% vs 19%
+- **S01 IB breaks on both sides** [vix_t=lowVIX]: HOLDS: real 15% vs random 20% (gap -0.049, 90% CI -0.070..-0.027, n 761) | eras E2 17% vs 22% / E3 12% vs 17%
+- **S01 IB breaks on both sides** [vix_t=midVIX]: DISTANCE ONLY: real 18% vs random 21% (gap -0.026, 90% CI -0.054..+0.002, n 541) | eras E2 18% vs 22% / E3 20% vs 19%
+- **S02 IB close above/below midpoint -> that side breaks first**: DISTANCE ONLY: real 80% vs random 80% (gap +0.004, 90% CI -0.011..+0.018, n 1901) | eras E2 80% vs 79% / E3 80% vs 80%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=highVIX]: DISTANCE ONLY: real 80% vs random 79% (gap +0.008, 90% CI -0.016..+0.032, n 694) | eras E2 82% vs 79% / E3 75% vs 80%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=lowVIX]: DISTANCE ONLY: real 79% vs random 80% (gap -0.011, 90% CI -0.033..+0.011, n 698) | eras E2 79% vs 81% / E3 79% vs 80%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=midVIX]: DISTANCE ONLY: real 81% vs random 79% (gap +0.018, 90% CI -0.006..+0.048, n 509) | eras E2 79% vs 79% / E3 87% vs 80%
+- **S03 reaches 0.5x IB extension (either side)**: DISTANCE ONLY: real 53% vs random 52% (gap +0.011, 90% CI -0.012..+0.034, n 2015) | eras E2 57% vs 54% / E3 46% vs 48%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 59% vs random 54% (gap +0.055, 90% CI +0.008..+0.099, n 713) | eras E2 64% vs 56% / E3 49% vs 48%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 47% vs random 50% (gap -0.038, 90% CI -0.068..-0.006, n 761) | eras E2 50% vs 53% / E3 43% vs 47%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 54% vs random 52% (gap +0.023, 90% CI -0.013..+0.059, n 541) | eras E2 55% vs 53% / E3 51% vs 49%
+- **S03 reaches 1x IB extension (either side)**: PARTLY: real 24% vs random 26% (gap -0.023, 90% CI -0.042..-0.004, n 2015) | eras E2 27% vs 28% / E3 19% vs 22%
+- **S03 reaches 1x IB extension (either side)** [vix_t=highVIX]: DISTANCE ONLY: real 28% vs random 28% (gap -0.000, 90% CI -0.041..+0.038, n 713) | eras E2 33% vs 30% / E3 17% vs 23%
+- **S03 reaches 1x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 20% vs random 24% (gap -0.043, 90% CI -0.066..-0.018, n 761) | eras E2 21% vs 27% / E3 19% vs 21%
+- **S03 reaches 1x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 24% vs random 26% (gap -0.026, 90% CI -0.055..+0.002, n 541) | eras E2 25% vs 27% / E3 20% vs 23%
+- **S03 reaches 1.5x IB extension (either side)**: HOLDS: real 10% vs random 14% (gap -0.037, 90% CI -0.052..-0.023, n 2015) | eras E2 12% vs 15% / E3 7% vs 11%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 11% vs random 15% (gap -0.042, 90% CI -0.071..-0.014, n 713) | eras E2 13% vs 17% / E3 6% vs 12%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 9% vs random 12% (gap -0.037, 90% CI -0.055..-0.020, n 761) | eras E2 10% vs 14% / E3 7% vs 10%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=midVIX]: HOLDS: real 11% vs random 14% (gap -0.031, 90% CI -0.053..-0.009, n 541) | eras E2 11% vs 14% / E3 9% vs 11%
+- **S03 reaches 2x IB extension (either side)**: PARTLY: real 5% vs random 8% (gap -0.028, 90% CI -0.039..-0.018, n 2015) | eras E2 6% vs 9% / E3 3% vs 6%
+- **S03 reaches 2x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 5% vs random 9% (gap -0.033, 90% CI -0.055..-0.014, n 713) | eras E2 6% vs 10% / E3 3% vs 7%
+- **S03 reaches 2x IB extension (either side)** [vix_t=lowVIX]: PARTLY: real 4% vs random 7% (gap -0.024, 90% CI -0.036..-0.010, n 761) | eras E2 6% vs 8% / E3 2% vs 5%
+- **S03 reaches 2x IB extension (either side)** [vix_t=midVIX]: PARTLY: real 5% vs random 8% (gap -0.027, 90% CI -0.043..-0.011, n 541) | eras E2 5% vs 8% / E3 5% vs 6%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension**: HOLDS: real 36% vs random 48% (gap -0.113, 90% CI -0.148..-0.080, n 617) | eras E2 41% vs 51% / E3 29% vs 42%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=highVIX]: HOLDS: real 39% vs random 50% (gap -0.114, 90% CI -0.163..-0.067, n 246) | eras E2 45% vs 52% / E3 23% vs 45%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=lowVIX]: HOLDS: real 31% vs random 46% (gap -0.143, 90% CI -0.201..-0.085, n 213) | eras E2 33% vs 52% / E3 30% vs 40%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=midVIX]: HOLDS: real 39% vs random 46% (gap -0.072, 90% CI -0.139..-0.010, n 158) | eras E2 41% vs 49% / E3 35% vs 42%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)**: HOLDS: real 12% vs random 9% (gap +0.030, 90% CI +0.010..+0.052, n 705) | eras E2 15% vs 11% / E3 8% vs 7%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=highVIX]: HOLDS: real 17% vs random 9% (gap +0.078, 90% CI +0.039..+0.120, n 233) | eras E2 22% vs 10% / E3 7% vs 6%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=lowVIX]: DISTANCE ONLY: real 9% vs random 9% (gap +0.003, 90% CI -0.024..+0.033, n 275) | eras E2 11% vs 10% / E3 8% vs 8%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=midVIX]: DISTANCE ONLY: real 12% vs random 10% (gap +0.012, 90% CI -0.026..+0.052, n 197) | eras E2 12% vs 12% / E3 9% vs 6%
+- **S03 first IB break BEFORE 11:30 -> reaches 1x extension**: DISTANCE ONLY: real 29% vs random 28% (gap +0.006, 90% CI -0.016..+0.029, n 1472) | eras E2 31% vs 30% / E3 24% vs 24%
+- **S03 first IB break AFTER 11:30 -> reaches 1x extension**: HOLDS: real 13% vs random 22% (gap -0.093, 90% CI -0.120..-0.065, n 432) | eras E2 15% vs 24% / E3 10% vs 19%
+- **S05 open INSIDE yesterday's IB -> move beyond today's IB (ADR20 units)**: DISTANCE ONLY: real 0.322 vs random 0.327 (gap -0.005, 90% CI -0.025..+0.014, n 702) | eras E2 0.332 vs 0.342 / E3 0.304 vs 0.298
+- **S05 open INSIDE yesterday's IB -> both IB sides break**: HOLDS: real 17% vs random 20% (gap -0.032, 90% CI -0.056..-0.006, n 702) | eras E2 19% vs 22% / E3 14% vs 18%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=highVIX]: HOLDS: real 17% vs random 22% (gap -0.050, 90% CI -0.093..-0.005, n 235) | eras E2 18% vs 24% / E3 15% vs 19%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=lowVIX]: HOLDS: real 15% vs random 19% (gap -0.045, 90% CI -0.078..-0.013, n 306) | eras E2 18% vs 21% / E3 11% vs 17%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=midVIX]: DISTANCE ONLY: real 22% vs random 21% (gap +0.018, 90% CI -0.035..+0.073, n 161) | eras E2 22% vs 21% / E3 24% vs 19%
+- **S06 IB HIGH breaks first -> IB low also breaks**: HOLDS: real 18% vs random 23% (gap -0.050, 90% CI -0.072..-0.027, n 952) | eras E2 20% vs 25% / E3 14% vs 20%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=highVIX]: HOLDS: real 21% vs random 24% (gap -0.037, 90% CI -0.075..-0.002, n 354) | eras E2 22% vs 26% / E3 16% vs 21%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=lowVIX]: HOLDS: real 16% vs random 23% (gap -0.067, 90% CI -0.100..-0.034, n 349) | eras E2 20% vs 25% / E3 9% vs 19%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=midVIX]: HOLDS: real 19% vs random 23% (gap -0.043, 90% CI -0.080..-0.004, n 249) | eras E2 18% vs 24% / E3 22% vs 20%
+- **S06 IB LOW breaks first -> IB high also breaks**: DISTANCE ONLY: real 20% vs random 19% (gap +0.015, 90% CI -0.006..+0.035, n 948) | eras E2 21% vs 20% / E3 19% vs 16%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=highVIX]: DISTANCE ONLY: real 24% vs random 21% (gap +0.039, 90% CI -0.004..+0.083, n 339) | eras E2 26% vs 22% / E3 21% vs 18%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=lowVIX]: DISTANCE ONLY: real 16% vs random 17% (gap -0.009, 90% CI -0.039..+0.019, n 349) | eras E2 16% vs 19% / E3 16% vs 16%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=midVIX]: DISTANCE ONLY: real 20% vs random 19% (gap +0.016, 90% CI -0.023..+0.056, n 260) | eras E2 20% vs 20% / E3 21% vs 17%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open**: PARTLY: real 0% vs random 1% (gap -0.008, 90% CI -0.011..-0.005, n 2008) | eras E2 0% vs 1% / E3 1% vs 1%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=highVIX]: PARTLY: real 1% vs random 2% (gap -0.010, 90% CI -0.017..-0.004, n 712) | eras E2 1% vs 2% / E3 1% vs 2%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=lowVIX]: PARTLY: real 0% vs random 1% (gap -0.004, 90% CI -0.007..-0.001, n 757) | eras E2 0% vs 1% / E3 0% vs 0%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=midVIX]: PARTLY: real 0% vs random 1% (gap -0.011, 90% CI -0.016..-0.008, n 539) | eras E2 0% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open**: DISTANCE ONLY: real 65% vs random 65% (gap +0.003, 90% CI -0.013..+0.018, n 2008) | eras E2 64% vs 63% / E3 67% vs 69%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=highVIX]: DISTANCE ONLY: real 61% vs random 60% (gap +0.002, 90% CI -0.025..+0.030, n 712) | eras E2 62% vs 60% / E3 57% vs 62%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=lowVIX]: DISTANCE ONLY: real 68% vs random 70% (gap -0.021, 90% CI -0.047..+0.007, n 757) | eras E2 64% vs 68% / E3 73% vs 73%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=midVIX]: HOLDS: real 68% vs random 64% (gap +0.036, 90% CI +0.001..+0.068, n 539) | eras E2 66% vs 63% / E3 72% vs 68%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH**: PARTLY: real 96% vs random 94% (gap +0.020, 90% CI +0.013..+0.028, n 1995) | eras E2 97% vs 95% / E3 94% vs 93%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=highVIX]: HOLDS: real 96% vs random 92% (gap +0.040, 90% CI +0.027..+0.053, n 703) | eras E2 97% vs 93% / E3 94% vs 92%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=lowVIX]: DISTANCE ONLY: real 96% vs random 95% (gap +0.009, 90% CI -0.002..+0.020, n 756) | eras E2 97% vs 96% / E3 96% vs 95%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=midVIX]: DISTANCE ONLY: real 96% vs random 95% (gap +0.010, 90% CI -0.004..+0.023, n 536) | eras E2 97% vs 96% / E3 92% vs 91%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL**: DISTANCE ONLY: real 30% vs random 30% (gap -0.000, 90% CI -0.020..+0.019, n 1995) | eras E2 31% vs 31% / E3 27% vs 28%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=highVIX]: DISTANCE ONLY: real 28% vs random 27% (gap +0.009, 90% CI -0.019..+0.041, n 703) | eras E2 28% vs 27% / E3 26% vs 27%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=lowVIX]: DISTANCE ONLY: real 31% vs random 33% (gap -0.020, 90% CI -0.049..+0.007, n 756) | eras E2 34% vs 35% / E3 27% vs 30%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=midVIX]: DISTANCE ONLY: real 32% vs random 30% (gap +0.017, 90% CI -0.015..+0.050, n 536) | eras E2 33% vs 31% / E3 28% vs 27%
+- **S09 ONH touched first -> ONL also touched**: DISTANCE ONLY: real 32% vs random 33% (gap -0.017, 90% CI -0.044..+0.010, n 1008) | eras E2 33% vs 34% / E3 29% vs 33%
+- **S09 ONH touched first -> ONL also touched** [vix_t=highVIX]: DISTANCE ONLY: real 31% vs random 30% (gap +0.006, 90% CI -0.035..+0.049, n 373) | eras E2 32% vs 30% / E3 28% vs 31%
+- **S09 ONH touched first -> ONL also touched** [vix_t=lowVIX]: HOLDS: real 31% vs random 36% (gap -0.050, 90% CI -0.090..-0.012, n 356) | eras E2 34% vs 37% / E3 26% vs 34%
+- **S09 ONH touched first -> ONL also touched** [vix_t=midVIX]: DISTANCE ONLY: real 34% vs random 35% (gap -0.005, 90% CI -0.049..+0.039, n 279) | eras E2 33% vs 36% / E3 38% vs 33%
+- **S09 ONL touched first -> ONH also touched**: DISTANCE ONLY: real 30% vs random 29% (gap +0.015, 90% CI -0.009..+0.038, n 909) | eras E2 32% vs 30% / E3 27% vs 26%
+- **S09 ONL touched first -> ONH also touched** [vix_t=highVIX]: DISTANCE ONLY: real 26% vs random 24% (gap +0.017, 90% CI -0.024..+0.058, n 304) | eras E2 25% vs 25% / E3 27% vs 22%
+- **S09 ONL touched first -> ONH also touched** [vix_t=lowVIX]: DISTANCE ONLY: real 33% vs random 33% (gap -0.002, 90% CI -0.040..+0.034, n 370) | eras E2 36% vs 36% / E3 29% vs 29%
+- **S09 ONL touched first -> ONH also touched** [vix_t=midVIX]: DISTANCE ONLY: real 31% vs random 28% (gap +0.038, 90% CI -0.009..+0.089, n 235) | eras E2 34% vs 29% / E3 23% vs 24%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)**: PARTLY: real 62% vs random 60% (gap +0.029, 90% CI +0.009..+0.048, n 1317) | eras E2 64% vs 61% / E3 59% vs 57%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 65% vs random 59% (gap +0.054, 90% CI +0.024..+0.087, n 485) | eras E2 66% vs 60% / E3 60% vs 57%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 61% vs random 61% (gap +0.006, 90% CI -0.026..+0.035, n 483) | eras E2 64% vs 63% / E3 58% vs 57%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 62% vs random 59% (gap +0.028, 90% CI -0.008..+0.067, n 349) | eras E2 63% vs 60% / E3 59% vs 56%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)**: DISTANCE ONLY: real 60% vs random 59% (gap +0.006, 90% CI -0.013..+0.026, n 1476) | eras E2 61% vs 60% / E3 57% vs 59%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=highVIX]: DISTANCE ONLY: real 58% vs random 57% (gap +0.018, 90% CI -0.013..+0.049, n 540) | eras E2 60% vs 57% / E3 53% vs 56%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 61% vs random 62% (gap -0.005, 90% CI -0.038..+0.027, n 534) | eras E2 63% vs 63% / E3 58% vs 60%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 60% vs random 60% (gap +0.005, 90% CI -0.031..+0.042, n 402) | eras E2 60% vs 60% / E3 62% vs 61%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)**: PARTLY: real 67% vs random 65% (gap +0.025, 90% CI +0.008..+0.043, n 1670) | eras E2 70% vs 66% / E3 61% vs 61%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 67% vs random 63% (gap +0.045, 90% CI +0.015..+0.076, n 608) | eras E2 69% vs 63% / E3 62% vs 61%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 64% vs random 66% (gap -0.013, 90% CI -0.042..+0.018, n 619) | eras E2 68% vs 69% / E3 60% vs 62%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=midVIX]: HOLDS: real 71% vs random 66% (gap +0.049, 90% CI +0.017..+0.081, n 443) | eras E2 73% vs 68% / E3 63% vs 59%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)**: DISTANCE ONLY: real 65% vs random 65% (gap -0.001, 90% CI -0.020..+0.019, n 1735) | eras E2 65% vs 66% / E3 65% vs 64%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=highVIX]: DISTANCE ONLY: real 64% vs random 64% (gap +0.001, 90% CI -0.031..+0.031, n 621) | eras E2 64% vs 64% / E3 66% vs 64%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 67% vs random 66% (gap +0.003, 90% CI -0.023..+0.031, n 648) | eras E2 69% vs 68% / E3 64% vs 64%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 65% vs random 65% (gap -0.008, 90% CI -0.040..+0.026, n 466) | eras E2 64% vs 66% / E3 66% vs 64%
+- **S10 SMALL overnight range (bottom third) -> RTH range (ADR20 units)**: HOLDS: real 0.750 vs random 0.855 (gap -0.106, 90% CI -0.129..-0.080, n 616) | eras E2 0.746 vs 0.860 / E3 0.757 vs 0.845
+- **S10 LARGE overnight range (top third) -> RTH range (ADR20 units)**: HOLDS: real 0.970 vs random 0.855 (gap +0.115, 90% CI +0.072..+0.158, n 698) | eras E2 0.995 vs 0.860 / E3 0.927 vs 0.845
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low**: DISTANCE ONLY: real 94% vs random 95% (gap -0.002, 90% CI -0.029..+0.023, n 195) | eras E2 94% vs 94% / E3 96% vs 96%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=highVIX]: DISTANCE ONLY: real 93% vs random 93% (gap -0.003, 90% CI -0.052..+0.043, n 73) | eras E2 96% vs 93% / E3 88% vs 95%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=lowVIX]: DISTANCE ONLY: real 96% vs random 95% (gap +0.006, 90% CI -0.034..+0.038, n 69) | eras E2 92% vs 93% / E3 100% vs 97%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=midVIX]: DISTANCE ONLY: real 94% vs random 95% (gap -0.009, 90% CI -0.068..+0.040, n 53) | eras E2 93% vs 96% / E3 100% vs 93%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH**: DISTANCE ONLY: real 17% vs random 16% (gap +0.012, 90% CI -0.035..+0.056, n 195) | eras E2 17% vs 16% / E3 17% vs 17%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=highVIX]: DISTANCE ONLY: real 15% vs random 15% (gap +0.005, 90% CI -0.069..+0.085, n 73) | eras E2 17% vs 14% / E3 12% vs 16%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=lowVIX]: DISTANCE ONLY: real 19% vs random 19% (gap -0.004, 90% CI -0.065..+0.062, n 69) | eras E2 16% vs 18% / E3 22% vs 21%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=midVIX]: DISTANCE ONLY: real 19% vs random 15% (gap +0.042, 90% CI -0.044..+0.128, n 53) | eras E2 20% vs 16% / E3 17% vs 10%
+- **S13 open ABOVE yesterday's high -> trades back to it**: HOLDS: real 67% vs random 70% (gap -0.032, 90% CI -0.063..-0.003, n 432) | eras E2 67% vs 72% / E3 66% vs 66%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=highVIX]: HOLDS: real 62% vs random 68% (gap -0.064, 90% CI -0.124..-0.006, n 124) | eras E2 60% vs 70% / E3 66% vs 66%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 70% vs random 71% (gap -0.010, 90% CI -0.059..+0.035, n 172) | eras E2 74% vs 76% / E3 64% vs 64%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=midVIX]: DISTANCE ONLY: real 68% vs random 71% (gap -0.032, 90% CI -0.094..+0.033, n 136) | eras E2 67% vs 70% / E3 69% vs 73%
+- **S13 open BELOW yesterday's low -> trades back to it**: HOLDS: real 72% vs random 64% (gap +0.081, 90% CI +0.045..+0.117, n 309) | eras E2 74% vs 64% / E3 69% vs 63%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=highVIX]: HOLDS: real 73% vs random 62% (gap +0.114, 90% CI +0.062..+0.172, n 124) | eras E2 72% vs 62% / E3 77% vs 62%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 67% vs random 64% (gap +0.031, 90% CI -0.040..+0.102, n 101) | eras E2 74% vs 64% / E3 62% vs 65%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=midVIX]: HOLDS: real 75% vs random 66% (gap +0.090, 90% CI +0.036..+0.145, n 84) | eras E2 76% vs 68% / E3 73% vs 62%
+- **S14 GAP FILL (touch yesterday's close), gap <0.10 ADR20**: DISTANCE ONLY: real 0.926 vs random 0.916 (gap +0.010, 90% CI -0.011..+0.032, n 489) | eras E2 0.925 vs 0.911 / E3 0.929 vs 0.928
+- **S14 GAP FILL (touch yesterday's close), gap 0.10-0.25 ADR20**: DISTANCE ONLY: real 0.716 vs random 0.726 (gap -0.011, 90% CI -0.039..+0.017, n 633) | eras E2 0.718 vs 0.725 / E3 0.711 vs 0.729
+- **S14 GAP FILL (touch yesterday's close), gap 0.25-0.50 ADR20**: DISTANCE ONLY: real 0.483 vs random 0.481 (gap +0.002, 90% CI -0.033..+0.038, n 588) | eras E2 0.484 vs 0.486 / E3 0.480 vs 0.470
+- **S14 GAP FILL (touch yesterday's close), gap >0.50 ADR20**: HOLDS: real 0.258 vs random 0.202 (gap +0.056, 90% CI +0.015..+0.099, n 299) | eras E2 0.290 vs 0.212 / E3 0.211 vs 0.187
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side**: DISTANCE ONLY: real 48% vs random 47% (gap +0.014, 90% CI -0.020..+0.049, n 450) | eras E2 48% vs 47% / E3 48% vs 46%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=highVIX]: DISTANCE ONLY: real 46% vs random 42% (gap +0.036, 90% CI -0.029..+0.099, n 151) | eras E2 47% vs 41% / E3 42% vs 44%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=lowVIX]: DISTANCE ONLY: real 48% vs random 49% (gap -0.015, 90% CI -0.067..+0.034, n 178) | eras E2 46% vs 49% / E3 51% vs 49%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=midVIX]: DISTANCE ONLY: real 52% vs random 49% (gap +0.029, 90% CI -0.036..+0.092, n 121) | eras E2 53% vs 51% / E3 50% vs 44%
+- **S16 yesterday's POC touched (open INSIDE value)**: DISTANCE ONLY: real 81% vs random 81% (gap -0.002, 90% CI -0.022..+0.018, n 781) | eras E2 80% vs 81% / E3 82% vs 82%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=highVIX]: DISTANCE ONLY: real 78% vs random 79% (gap -0.018, 90% CI -0.052..+0.016, n 295) | eras E2 76% vs 78% / E3 80% vs 82%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 82% vs random 82% (gap -0.005, 90% CI -0.038..+0.026, n 281) | eras E2 80% vs 82% / E3 84% vs 83%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=midVIX]: DISTANCE ONLY: real 84% vs random 82% (gap +0.024, 90% CI -0.013..+0.060, n 205) | eras E2 85% vs 83% / E3 79% vs 78%
+- **S16 yesterday's POC touched (open OUTSIDE value)**: DISTANCE ONLY: real 46% vs random 44% (gap +0.012, 90% CI -0.010..+0.035, n 1233) | eras E2 46% vs 46% / E3 46% vs 42%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=highVIX]: DISTANCE ONLY: real 44% vs random 43% (gap +0.019, 90% CI -0.016..+0.057, n 418) | eras E2 42% vs 43% / E3 51% vs 41%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 46% vs random 47% (gap -0.011, 90% CI -0.046..+0.027, n 479) | eras E2 48% vs 49% / E3 44% vs 44%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=midVIX]: DISTANCE ONLY: real 47% vs random 43% (gap +0.037, 90% CI -0.006..+0.081, n 336) | eras E2 48% vs 45% / E3 44% vs 39%
+- **S17 POOR HIGH yesterday -> traded through within 1 session (share)**: HOLDS: real 66% vs random 58% (gap +0.080, 90% CI +0.001..+0.159, n 114) | eras E2 69% vs 58% / E3 52% vs 56%
+- **S17 POOR HIGH yesterday -> traded through within 3 sessions (share)**: HOLDS: real 84% vs random 73% (gap +0.104, 90% CI +0.050..+0.158, n 111) | eras E2 87% vs 74% / E3 73% vs 71%
+- **S17 POOR LOW yesterday -> traded through within 1 session (share)**: DISTANCE ONLY: real 57% vs random 54% (gap +0.037, 90% CI -0.062..+0.125, n 80) | eras E2 57% vs 53% / E3 59% vs 55%
+- **S17 POOR LOW yesterday -> traded through within 3 sessions (share)**: DISTANCE ONLY: real 68% vs random 70% (gap -0.019, 90% CI -0.109..+0.070, n 78) | eras E2 68% vs 69% / E3 69% vs 71%
+- **S17 POOR HIGH yesterday -> traded through in today's RTH (vs random)**: HOLDS: real 36% vs random 47% (gap -0.105, 90% CI -0.188..-0.023, n 86) | eras E2 40% vs 49% / E3 22% vs 38%
+- **S17 CLEAN HIGH yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 39% vs random 38% (gap +0.002, 90% CI -0.014..+0.019, n 1490) | eras E2 40% vs 39% / E3 37% vs 37%
+- **S17 POOR LOW yesterday -> traded through in today's RTH (vs random)**: DISTANCE ONLY: real 40% vs random 40% (gap +0.008, 90% CI -0.074..+0.092, n 62) | eras E2 41% vs 39% / E3 36% vs 40%
+- **S17 CLEAN LOW yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 37% vs random 38% (gap -0.013, 90% CI -0.030..+0.005, n 1640) | eras E2 37% vs 37% / E3 38% vs 40%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today**: DISTANCE ONLY: real 38% vs random 39% (gap -0.008, 90% CI -0.044..+0.029, n 378) | eras E2 39% vs 39% / E3 37% vs 39%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=highVIX]: DISTANCE ONLY: real 35% vs random 36% (gap -0.008, 90% CI -0.053..+0.041, n 144) | eras E2 37% vs 38% / E3 31% vs 32%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=lowVIX]: DISTANCE ONLY: real 37% vs random 40% (gap -0.033, 90% CI -0.091..+0.030, n 137) | eras E2 37% vs 39% / E3 37% vs 42%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=midVIX]: DISTANCE ONLY: real 44% vs random 42% (gap +0.026, 90% CI -0.050..+0.097, n 97) | eras E2 45% vs 41% / E3 44% vs 42%
+- **S19 RTH range ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.1712, E2 0.1738, E3 0.1662
+- **S19 RTH range BELOW trailing-20 mean - 1 SD (share of days)**: REFERENCE stable: all 0.127, E2 0.1287, E3 0.1239
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close**: HOLDS: real 0.468 vs random 0.282 (gap +0.185, 90% CI +0.142..+0.229, n 323) | eras E2 0.484 vs 0.283 / E3 0.435 vs 0.280
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=highVIX]: HOLDS: real 0.452 vs random 0.262 (gap +0.189, 90% CI +0.117..+0.264, n 124) | eras E2 0.494 vs 0.262 / E3 0.351 vs 0.263
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=lowVIX]: HOLDS: real 0.481 vs random 0.298 (gap +0.183, 90% CI +0.103..+0.261, n 104) | eras E2 0.452 vs 0.309 / E3 0.524 vs 0.281
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=midVIX]: HOLDS: real 0.474 vs random 0.290 (gap +0.183, 90% CI +0.096..+0.265, n 95) | eras E2 0.500 vs 0.286 / E3 0.414 vs 0.301
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=after 12:00]: HOLDS: real 0.399 vs random 0.209 (gap +0.190, 90% CI +0.136..+0.249, n 218) | eras E2 0.381 vs 0.212 / E3 0.437 vs 0.203
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=before 12:00]: HOLDS: real 0.610 vs random 0.433 (gap +0.177, 90% CI +0.099..+0.254, n 105) | eras E2 0.706 vs 0.435 / E3 0.432 vs 0.428
+- **S21 IB width ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.1762, E2 0.1798, E3 0.1691
+- **S21 WIDE IB (> mean + 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 1.214 vs random 0.855 (gap +0.359, 90% CI +0.319..+0.400, n 355) | eras E2 1.237 vs 0.860 / E3 1.168 vs 0.845
+- **S21 NARROW IB (< mean - 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 0.610 vs random 0.855 (gap -0.245, 90% CI -0.276..-0.215, n 255) | eras E2 0.586 vs 0.860 / E3 0.654 vs 0.845
+- **S22 where today's RTH high lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.0432, 0-25% 0.06, 25-50% 0.0913, 50-75% 0.135, 75-100% 0.1499, 100-125% 0.1538, 125-150% 0.1241, 150-200% 0.1489, >200% 0.0938
+- **S22 where today's RTH low lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.4734, 0-25% 0.1519, 25-50% 0.129, 50-75% 0.1037, 75-100% 0.071, 100-125% 0.0397, 125-150% 0.0184, 150-200% 0.0089, >200% 0.004
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)**: HOLDS: real 81% vs random 52% (gap +0.298, 90% CI +0.284..+0.313, n 2015) | eras E2 80% vs 52% / E3 84% vs 51%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=highVIX]: HOLDS: real 78% vs random 51% (gap +0.269, 90% CI +0.242..+0.293, n 713) | eras E2 76% vs 52% / E3 83% vs 48%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 85% vs random 52% (gap +0.328, 90% CI +0.305..+0.351, n 761) | eras E2 82% vs 52% / E3 88% vs 53%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 81% vs random 52% (gap +0.295, 90% CI +0.267..+0.322, n 541) | eras E2 82% vs 52% / E3 79% vs 51%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)**: HOLDS: real 40% vs random 51% (gap -0.112, 90% CI -0.128..-0.094, n 2015) | eras E2 42% vs 51% / E3 37% vs 51%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=highVIX]: HOLDS: real 43% vs random 51% (gap -0.080, 90% CI -0.113..-0.047, n 713) | eras E2 48% vs 52% / E3 31% vs 48%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 38% vs random 51% (gap -0.134, 90% CI -0.160..-0.105, n 761) | eras E2 36% vs 50% / E3 40% vs 53%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 40% vs random 52% (gap -0.124, 90% CI -0.157..-0.092, n 541) | eras E2 40% vs 52% / E3 38% vs 53%
+- **S24 5-min opening range never broken**: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.002..-0.001, n 2014) | eras E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 0% (gap -0.002, 90% CI -0.002..-0.001, n 712) | eras E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.002..-0.001, n 761) | eras E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.002..-0.001, n 541) | eras E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range broken on BOTH sides**: DISTANCE ONLY: real 64% vs random 63% (gap +0.005, 90% CI -0.013..+0.022, n 2014) | eras E2 65% vs 64% / E3 62% vs 61%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=highVIX]: PARTLY: real 68% vs random 65% (gap +0.029, 90% CI +0.000..+0.059, n 712) | eras E2 69% vs 66% / E3 67% vs 65%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=lowVIX]: DISTANCE ONLY: real 59% vs random 62% (gap -0.029, 90% CI -0.058..+0.002, n 761) | eras E2 59% vs 63% / E3 58% vs 60%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=midVIX]: DISTANCE ONLY: real 65% vs random 63% (gap +0.021, 90% CI -0.014..+0.054, n 541) | eras E2 66% vs 64% / E3 65% vs 61%
+- **S24 15-min opening range never broken**: PARTLY: real 0% vs random 1% (gap -0.004, 90% CI -0.006..-0.001, n 2014) | eras E2 0% vs 1% / E3 0% vs 1%
+- **S24 15-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 1% (gap -0.005, 90% CI -0.009..-0.002, n 712) | eras E2 0% vs 1% / E3 0% vs 1%
+- **S24 15-min opening range never broken** [vix_t=lowVIX]: DISTANCE ONLY: real 0% vs random 1% (gap -0.003, 90% CI -0.006..+0.002, n 761) | eras E2 0% vs 1% / E3 0% vs 1%
+- **S24 15-min opening range never broken** [vix_t=midVIX]: DISTANCE ONLY: real 0% vs random 1% (gap -0.003, 90% CI -0.007..+0.002, n 541) | eras E2 0% vs 1% / E3 1% vs 1%
+- **S24 15-min opening range broken on BOTH sides**: DISTANCE ONLY: real 47% vs random 47% (gap -0.003, 90% CI -0.021..+0.014, n 2014) | eras E2 48% vs 48% / E3 45% vs 46%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=highVIX]: DISTANCE ONLY: real 52% vs random 49% (gap +0.028, 90% CI -0.004..+0.061, n 712) | eras E2 53% vs 50% / E3 50% vs 48%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=lowVIX]: HOLDS: real 42% vs random 46% (gap -0.036, 90% CI -0.066..-0.009, n 761) | eras E2 44% vs 47% / E3 40% vs 44%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=midVIX]: DISTANCE ONLY: real 48% vs random 47% (gap +0.004, 90% CI -0.030..+0.039, n 541) | eras E2 48% vs 48% / E3 47% vs 45%
+- **S24 30-min opening range never broken**: PARTLY: real 1% vs random 2% (gap -0.013, 90% CI -0.018..-0.009, n 2014) | eras E2 1% vs 2% / E3 1% vs 3%
+- **S24 30-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 2% (gap -0.020, 90% CI -0.027..-0.014, n 712) | eras E2 0% vs 2% / E3 1% vs 2%
+- **S24 30-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 2% vs random 3% (gap -0.011, 90% CI -0.019..-0.003, n 761) | eras E2 2% vs 2% / E3 1% vs 3%
+- **S24 30-min opening range never broken** [vix_t=midVIX]: DISTANCE ONLY: real 1% vs random 2% (gap -0.008, 90% CI -0.017..+0.000, n 541) | eras E2 2% vs 2% / E3 1% vs 3%
+- **S24 30-min opening range broken on BOTH sides**: DISTANCE ONLY: real 34% vs random 35% (gap -0.016, 90% CI -0.033..+0.001, n 2014) | eras E2 35% vs 37% / E3 31% vs 33%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=highVIX]: DISTANCE ONLY: real 40% vs random 37% (gap +0.023, 90% CI -0.010..+0.055, n 712) | eras E2 40% vs 38% / E3 38% vs 36%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=lowVIX]: HOLDS: real 29% vs random 34% (gap -0.048, 90% CI -0.074..-0.022, n 761) | eras E2 30% vs 35% / E3 28% vs 31%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=midVIX]: DISTANCE ONLY: real 33% vs random 35% (gap -0.024, 90% CI -0.057..+0.008, n 541) | eras E2 34% vs 36% / E3 31% vs 33%
+- **S25 weekday of the WEEKLY HIGH (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.2303, Tue 0.1837, Wed 0.1458, Thu 0.1429, Fri 0.2974
+- **S25 weekday of the WEEKLY LOW (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.344, Tue 0.1195, Wed 0.0962, Thu 0.1778, Fri 0.2624
+- **S27 day after a VIX SPIKE (top 5% daily % change) -> RTH range (ADR20 units)**: HOLDS: real 1.084 vs random 0.855 (gap +0.229, 90% CI +0.136..+0.314, n 115) | eras E2 1.158 vs 0.860 / E3 0.977 vs 0.845
+- **S27 day after a VIX SPIKE -> RTH closes above its open (share)**: DISTANCE ONLY: real 56% vs random 51% (gap +0.049, 90% CI -0.020..+0.128, n 115) | eras E2 54% vs 51% / E3 57% vs 50%
+
+## ZN (3778 sessions, 2010-03-26 .. 2026-12-03, sealed year left out)
+
+- **S01 IB holds all day (no break)**: HOLDS: real 4% vs random 8% (gap -0.036, 90% CI -0.041..-0.030, n 3778) | eras E1 4% vs 7% / E2 4% vs 8% / E3 6% vs 11%
+- **S01 IB holds all day (no break)** [vix_t=highVIX]: HOLDS: real 4% vs random 8% (gap -0.037, 90% CI -0.045..-0.028, n 1174) | eras E1 4% vs 7% / E2 3% vs 7% / E3 6% vs 10%
+- **S01 IB holds all day (no break)** [vix_t=lowVIX]: HOLDS: real 5% vs random 8% (gap -0.035, 90% CI -0.044..-0.026, n 1560) | eras E1 4% vs 7% / E2 5% vs 8% / E3 6% vs 10%
+- **S01 IB holds all day (no break)** [vix_t=midVIX]: HOLDS: real 4% vs random 8% (gap -0.036, 90% CI -0.046..-0.027, n 1044) | eras E1 4% vs 7% / E2 4% vs 8% / E3 5% vs 13%
+- **S01 IB breaks on one side only**: PARTLY: real 68% vs random 66% (gap +0.023, 90% CI +0.010..+0.036, n 3778) | eras E1 68% vs 66% / E2 69% vs 67% / E3 67% vs 64%
+- **S01 IB breaks on one side only** [vix_t=highVIX]: DISTANCE ONLY: real 64% vs random 65% (gap -0.012, 90% CI -0.036..+0.011, n 1174) | eras E1 66% vs 66% / E2 64% vs 66% / E3 61% vs 63%
+- **S01 IB breaks on one side only** [vix_t=lowVIX]: HOLDS: real 70% vs random 66% (gap +0.042, 90% CI +0.021..+0.061, n 1560) | eras E1 69% vs 66% / E2 71% vs 67% / E3 71% vs 64%
+- **S01 IB breaks on one side only** [vix_t=midVIX]: HOLDS: real 70% vs random 67% (gap +0.035, 90% CI +0.012..+0.058, n 1044) | eras E1 69% vs 66% / E2 73% vs 69% / E3 67% vs 64%
+- **S01 IB breaks on both sides**: PARTLY: real 27% vs random 26% (gap +0.013, 90% CI +0.001..+0.024, n 3778) | eras E1 28% vs 27% / E2 27% vs 25% / E3 27% vs 25%
+- **S01 IB breaks on both sides** [vix_t=highVIX]: HOLDS: real 32% vs random 27% (gap +0.049, 90% CI +0.028..+0.072, n 1174) | eras E1 30% vs 27% / E2 33% vs 27% / E3 33% vs 27%
+- **S01 IB breaks on both sides** [vix_t=lowVIX]: DISTANCE ONLY: real 25% vs random 26% (gap -0.006, 90% CI -0.025..+0.012, n 1560) | eras E1 27% vs 27% / E2 24% vs 24% / E3 23% vs 25%
+- **S01 IB breaks on both sides** [vix_t=midVIX]: DISTANCE ONLY: real 25% vs random 25% (gap +0.001, 90% CI -0.019..+0.021, n 1044) | eras E1 27% vs 27% / E2 23% vs 23% / E3 28% vs 23%
+- **S02 IB close above/below midpoint -> that side breaks first**: DISTANCE ONLY: real 76% vs random 75% (gap +0.011, 90% CI -0.001..+0.022, n 3467) | eras E1 75% vs 74% / E2 74% vs 74% / E3 80% vs 77%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=highVIX]: PARTLY: real 77% vs random 75% (gap +0.021, 90% CI +0.001..+0.042, n 1091) | eras E1 78% vs 75% / E2 74% vs 74% / E3 81% vs 76%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=lowVIX]: DISTANCE ONLY: real 75% vs random 74% (gap +0.011, 90% CI -0.008..+0.030, n 1431) | eras E1 73% vs 74% / E2 75% vs 73% / E3 80% vs 77%
+- **S02 IB close above/below midpoint -> that side breaks first** [vix_t=midVIX]: DISTANCE ONLY: real 75% vs random 75% (gap -0.002, 90% CI -0.025..+0.020, n 945) | eras E1 74% vs 75% / E2 74% vs 75% / E3 81% vs 77%
+- **S03 reaches 0.5x IB extension (either side)**: PARTLY: real 66% vs random 64% (gap +0.017, 90% CI +0.006..+0.029, n 3778) | eras E1 67% vs 66% / E2 67% vs 64% / E3 59% vs 59%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=highVIX]: HOLDS: real 70% vs random 65% (gap +0.044, 90% CI +0.022..+0.066, n 1174) | eras E1 68% vs 66% / E2 73% vs 67% / E3 66% vs 61%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=lowVIX]: DISTANCE ONLY: real 64% vs random 64% (gap -0.000, 90% CI -0.019..+0.018, n 1560) | eras E1 67% vs 66% / E2 64% vs 63% / E3 56% vs 59%
+- **S03 reaches 0.5x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 64% vs random 63% (gap +0.011, 90% CI -0.010..+0.033, n 1044) | eras E1 66% vs 66% / E2 65% vs 62% / E3 57% vs 56%
+- **S03 reaches 1x IB extension (either side)**: DISTANCE ONLY: real 41% vs random 41% (gap +0.001, 90% CI -0.012..+0.014, n 3778) | eras E1 43% vs 42% / E2 41% vs 41% / E3 37% vs 38%
+- **S03 reaches 1x IB extension (either side)** [vix_t=highVIX]: DISTANCE ONLY: real 44% vs random 42% (gap +0.019, 90% CI -0.004..+0.043, n 1174) | eras E1 43% vs 42% / E2 45% vs 43% / E3 43% vs 40%
+- **S03 reaches 1x IB extension (either side)** [vix_t=lowVIX]: DISTANCE ONLY: real 39% vs random 41% (gap -0.016, 90% CI -0.035..+0.002, n 1560) | eras E1 44% vs 43% / E2 38% vs 40% / E3 32% vs 38%
+- **S03 reaches 1x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 40% vs random 40% (gap +0.007, 90% CI -0.017..+0.030, n 1044) | eras E1 42% vs 42% / E2 40% vs 39% / E3 37% vs 35%
+- **S03 reaches 1.5x IB extension (either side)**: PARTLY: real 24% vs random 26% (gap -0.019, 90% CI -0.030..-0.008, n 3778) | eras E1 25% vs 27% / E2 24% vs 26% / E3 22% vs 24%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=highVIX]: PARTLY: real 24% vs random 26% (gap -0.021, 90% CI -0.040..-0.002, n 1174) | eras E1 23% vs 26% / E2 26% vs 28% / E3 25% vs 25%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 23% vs random 26% (gap -0.032, 90% CI -0.048..-0.015, n 1560) | eras E1 26% vs 28% / E2 21% vs 25% / E3 21% vs 24%
+- **S03 reaches 1.5x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 25% vs random 25% (gap +0.001, 90% CI -0.020..+0.021, n 1044) | eras E1 26% vs 26% / E2 25% vs 24% / E3 22% vs 23%
+- **S03 reaches 2x IB extension (either side)**: PARTLY: real 14% vs random 17% (gap -0.024, 90% CI -0.033..-0.015, n 3778) | eras E1 14% vs 17% / E2 15% vs 16% / E3 13% vs 15%
+- **S03 reaches 2x IB extension (either side)** [vix_t=highVIX]: PARTLY: real 15% vs random 17% (gap -0.025, 90% CI -0.041..-0.010, n 1174) | eras E1 12% vs 17% / E2 17% vs 19% / E3 14% vs 16%
+- **S03 reaches 2x IB extension (either side)** [vix_t=lowVIX]: HOLDS: real 13% vs random 17% (gap -0.038, 90% CI -0.051..-0.024, n 1560) | eras E1 14% vs 18% / E2 11% vs 15% / E3 13% vs 15%
+- **S03 reaches 2x IB extension (either side)** [vix_t=midVIX]: DISTANCE ONLY: real 16% vs random 16% (gap -0.001, 90% CI -0.018..+0.016, n 1044) | eras E1 16% vs 17% / E2 16% vs 15% / E3 13% vs 15%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension**: HOLDS: real 66% vs random 70% (gap -0.046, 90% CI -0.069..-0.024, n 1187) | eras E1 68% vs 72% / E2 63% vs 69% / E3 66% vs 69%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=highVIX]: HOLDS: real 66% vs random 70% (gap -0.043, 90% CI -0.082..-0.004, n 394) | eras E1 66% vs 71% / E2 64% vs 70% / E3 69% vs 70%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=lowVIX]: HOLDS: real 65% vs random 71% (gap -0.056, 90% CI -0.090..-0.024, n 492) | eras E1 69% vs 73% / E2 61% vs 69% / E3 62% vs 69%
+- **S04 NARROW IB (bottom third) -> reaches 1x extension** [vix_t=midVIX]: DISTANCE ONLY: real 66% vs random 70% (gap -0.036, 90% CI -0.083..+0.005, n 301) | eras E1 66% vs 72% / E2 64% vs 67% / E3 73% vs 70%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)**: HOLDS: real 17% vs random 14% (gap +0.035, 90% CI +0.018..+0.054, n 1273) | eras E1 19% vs 15% / E2 19% vs 15% / E3 8% vs 8%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=highVIX]: HOLDS: real 21% vs random 13% (gap +0.082, 90% CI +0.048..+0.117, n 361) | eras E1 21% vs 13% / E2 25% vs 15% / E3 13% vs 8%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=lowVIX]: DISTANCE ONLY: real 14% vs random 13% (gap +0.006, 90% CI -0.018..+0.032, n 532) | eras E1 19% vs 15% / E2 14% vs 15% / E3 5% vs 7%
+- **S04 WIDE IB (top third) -> reaches 1x extension (contrast)** [vix_t=midVIX]: HOLDS: real 18% vs random 14% (gap +0.031, 90% CI +0.001..+0.062, n 380) | eras E1 17% vs 16% / E2 21% vs 14% / E3 9% vs 9%
+- **S03 first IB break BEFORE 11:30 -> reaches 1x extension**: PARTLY: real 48% vs random 45% (gap +0.027, 90% CI +0.013..+0.041, n 2987) | eras E1 50% vs 47% / E2 46% vs 44% / E3 45% vs 42%
+- **S03 first IB break AFTER 11:30 -> reaches 1x extension**: HOLDS: real 20% vs random 30% (gap -0.095, 90% CI -0.120..-0.069, n 628) | eras E1 23% vs 31% / E2 22% vs 30% / E3 5% vs 24%
+- **S05 open INSIDE yesterday's IB -> move beyond today's IB (ADR20 units)**: DISTANCE ONLY: real 0.341 vs random 0.349 (gap -0.007, 90% CI -0.023..+0.008, n 1055) | eras E1 0.360 vs 0.361 / E2 0.330 vs 0.347 / E3 0.325 vs 0.324
+- **S05 open INSIDE yesterday's IB -> both IB sides break**: DISTANCE ONLY: real 26% vs random 26% (gap -0.002, 90% CI -0.024..+0.020, n 1055) | eras E1 27% vs 27% / E2 24% vs 25% / E3 26% vs 24%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=highVIX]: DISTANCE ONLY: real 29% vs random 27% (gap +0.013, 90% CI -0.029..+0.056, n 311) | eras E1 31% vs 28% / E2 26% vs 27% / E3 30% vs 26%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=lowVIX]: DISTANCE ONLY: real 25% vs random 26% (gap -0.006, 90% CI -0.038..+0.025, n 480) | eras E1 28% vs 27% / E2 22% vs 25% / E3 24% vs 23%
+- **S05 open INSIDE yesterday's IB -> both IB sides break** [vix_t=midVIX]: DISTANCE ONLY: real 23% vs random 24% (gap -0.011, 90% CI -0.050..+0.029, n 264) | eras E1 22% vs 27% / E2 23% vs 22% / E3 26% vs 21%
+- **S06 IB HIGH breaks first -> IB low also breaks**: PARTLY: real 27% vs random 29% (gap -0.018, 90% CI -0.035..-0.002, n 1860) | eras E1 25% vs 29% / E2 27% vs 29% / E3 31% vs 29%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=highVIX]: DISTANCE ONLY: real 32% vs random 30% (gap +0.020, 90% CI -0.011..+0.050, n 589) | eras E1 30% vs 29% / E2 33% vs 31% / E3 37% vs 32%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=lowVIX]: PARTLY: real 24% vs random 28% (gap -0.038, 90% CI -0.065..-0.012, n 756) | eras E1 24% vs 29% / E2 24% vs 28% / E3 28% vs 27%
+- **S06 IB HIGH breaks first -> IB low also breaks** [vix_t=midVIX]: DISTANCE ONLY: real 24% vs random 28% (gap -0.032, 90% CI -0.063..+0.000, n 515) | eras E1 24% vs 28% / E2 23% vs 28% / E3 31% vs 28%
+- **S06 IB LOW breaks first -> IB high also breaks**: DISTANCE ONLY: real 30% vs random 30% (gap +0.001, 90% CI -0.015..+0.018, n 1749) | eras E1 33% vs 32% / E2 29% vs 29% / E3 25% vs 27%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=highVIX]: HOLDS: real 34% vs random 30% (gap +0.038, 90% CI +0.008..+0.073, n 537) | eras E1 33% vs 31% / E2 35% vs 31% / E3 33% vs 27%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=lowVIX]: DISTANCE ONLY: real 29% vs random 30% (gap -0.014, 90% CI -0.038..+0.011, n 729) | eras E1 34% vs 33% / E2 28% vs 29% / E3 21% vs 27%
+- **S06 IB LOW breaks first -> IB high also breaks** [vix_t=midVIX]: DISTANCE ONLY: real 29% vs random 30% (gap -0.019, 90% CI -0.049..+0.013, n 483) | eras E1 32% vs 33% / E2 25% vs 28% / E3 27% vs 29%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open**: PARTLY: real 0% vs random 1% (gap -0.005, 90% CI -0.006..-0.003, n 3775) | eras E1 0% vs 1% / E2 0% vs 1% / E3 0% vs 1%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=highVIX]: PARTLY: real 0% vs random 1% (gap -0.007, 90% CI -0.010..-0.004, n 1173) | eras E1 0% vs 1% / E2 0% vs 1% / E3 1% vs 2%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=lowVIX]: PARTLY: real 0% vs random 0% (gap -0.003, 90% CI -0.005..-0.001, n 1558) | eras E1 0% vs 0% / E2 0% vs 1% / E3 0% vs 0%
+- **S07 GLOBEX: Asia first-hour range holds until the RTH open** [vix_t=midVIX]: PARTLY: real 1% vs random 1% (gap -0.006, 90% CI -0.009..-0.002, n 1044) | eras E1 1% vs 1% / E2 0% vs 1% / E3 1% vs 1%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open**: HOLDS: real 64% vs random 57% (gap +0.065, 90% CI +0.051..+0.078, n 3775) | eras E1 66% vs 60% / E2 61% vs 54% / E3 64% vs 58%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=highVIX]: HOLDS: real 63% vs random 56% (gap +0.071, 90% CI +0.048..+0.092, n 1173) | eras E1 67% vs 61% / E2 59% vs 52% / E3 63% vs 52%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=lowVIX]: PARTLY: real 64% vs random 59% (gap +0.053, 90% CI +0.033..+0.073, n 1558) | eras E1 67% vs 59% / E2 63% vs 56% / E3 62% vs 63%
+- **S07 GLOBEX: Asia first-hour range breaks both sides before the RTH open** [vix_t=midVIX]: HOLDS: real 64% vs random 56% (gap +0.074, 90% CI +0.050..+0.097, n 1044) | eras E1 64% vs 60% / E2 62% vs 52% / E3 67% vs 57%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH**: PARTLY: real 93% vs random 91% (gap +0.024, 90% CI +0.017..+0.030, n 3639) | eras E1 93% vs 91% / E2 91% vs 89% / E3 96% vs 93%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=highVIX]: PARTLY: real 90% vs random 88% (gap +0.017, 90% CI +0.003..+0.032, n 1138) | eras E1 90% vs 90% / E2 88% vs 86% / E3 95% vs 92%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=lowVIX]: PARTLY: real 95% vs random 93% (gap +0.025, 90% CI +0.015..+0.034, n 1498) | eras E1 95% vs 93% / E2 95% vs 91% / E3 96% vs 95%
+- **S08 open INSIDE overnight range -> touches ONH or ONL in RTH** [vix_t=midVIX]: PARTLY: real 93% vs random 90% (gap +0.029, 90% CI +0.018..+0.043, n 1003) | eras E1 95% vs 91% / E2 91% vs 89% / E3 95% vs 92%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL**: DISTANCE ONLY: real 22% vs random 21% (gap +0.009, 90% CI -0.001..+0.021, n 3639) | eras E1 22% vs 21% / E2 18% vs 19% / E3 29% vs 25%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=highVIX]: DISTANCE ONLY: real 20% vs random 19% (gap +0.016, 90% CI -0.003..+0.036, n 1138) | eras E1 20% vs 18% / E2 17% vs 17% / E3 28% vs 24%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=lowVIX]: DISTANCE ONLY: real 24% vs random 23% (gap +0.003, 90% CI -0.015..+0.022, n 1498) | eras E1 23% vs 22% / E2 21% vs 22% / E3 27% vs 26%
+- **S08 open INSIDE overnight range -> touches BOTH ONH and ONL** [vix_t=midVIX]: DISTANCE ONLY: real 21% vs random 20% (gap +0.011, 90% CI -0.010..+0.032, n 1003) | eras E1 23% vs 22% / E2 15% vs 18% / E3 34% vs 24%
+- **S09 ONH touched first -> ONL also touched**: DISTANCE ONLY: real 21% vs random 23% (gap -0.012, 90% CI -0.029..+0.005, n 1643) | eras E1 21% vs 22% / E2 18% vs 21% / E3 30% vs 28%
+- **S09 ONH touched first -> ONL also touched** [vix_t=highVIX]: DISTANCE ONLY: real 20% vs random 20% (gap -0.003, 90% CI -0.031..+0.028, n 495) | eras E1 19% vs 19% / E2 17% vs 18% / E3 28% vs 25%
+- **S09 ONH touched first -> ONL also touched** [vix_t=lowVIX]: DISTANCE ONLY: real 23% vs random 25% (gap -0.015, 90% CI -0.040..+0.011, n 694) | eras E1 21% vs 23% / E2 21% vs 24% / E3 30% vs 30%
+- **S09 ONH touched first -> ONL also touched** [vix_t=midVIX]: DISTANCE ONLY: real 20% vs random 22% (gap -0.017, 90% CI -0.046..+0.015, n 454) | eras E1 21% vs 23% / E2 16% vs 20% / E3 32% vs 27%
+- **S09 ONL touched first -> ONH also touched**: PARTLY: real 25% vs random 23% (gap +0.022, 90% CI +0.005..+0.038, n 1718) | eras E1 26% vs 24% / E2 21% vs 20% / E3 28% vs 23%
+- **S09 ONL touched first -> ONH also touched** [vix_t=highVIX]: HOLDS: real 24% vs random 20% (gap +0.035, 90% CI +0.004..+0.067, n 520) | eras E1 24% vs 21% / E2 22% vs 18% / E3 29% vs 23%
+- **S09 ONL touched first -> ONH also touched** [vix_t=lowVIX]: DISTANCE ONLY: real 25% vs random 24% (gap +0.019, 90% CI -0.006..+0.044, n 723) | eras E1 27% vs 25% / E2 24% vs 22% / E3 25% vs 23%
+- **S09 ONL touched first -> ONH also touched** [vix_t=midVIX]: DISTANCE ONLY: real 25% vs random 24% (gap +0.010, 90% CI -0.020..+0.043, n 475) | eras E1 27% vs 26% / E2 18% vs 21% / E3 37% vs 24%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)**: DISTANCE ONLY: real 53% vs random 52% (gap +0.008, 90% CI -0.006..+0.021, n 2611) | eras E1 55% vs 54% / E2 49% vs 49% / E3 55% vs 52%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=highVIX]: DISTANCE ONLY: real 50% vs random 49% (gap +0.010, 90% CI -0.015..+0.033, n 813) | eras E1 50% vs 50% / E2 47% vs 48% / E3 57% vs 52%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 56% vs random 54% (gap +0.015, 90% CI -0.005..+0.035, n 1078) | eras E1 58% vs 56% / E2 53% vs 52% / E3 54% vs 53%
+- **S11 GLOBEX level: Asia high touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 51% vs random 51% (gap -0.003, 90% CI -0.033..+0.024, n 720) | eras E1 54% vs 55% / E2 45% vs 47% / E3 56% vs 48%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)**: PARTLY: real 52% vs random 51% (gap +0.014, 90% CI +0.000..+0.028, n 2539) | eras E1 51% vs 50% / E2 51% vs 49% / E3 56% vs 54%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=highVIX]: DISTANCE ONLY: real 51% vs random 48% (gap +0.024, 90% CI -0.002..+0.049, n 800) | eras E1 51% vs 47% / E2 48% vs 47% / E3 57% vs 53%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 54% vs random 52% (gap +0.016, 90% CI -0.006..+0.040, n 1048) | eras E1 51% vs 51% / E2 56% vs 52% / E3 58% vs 56%
+- **S11 GLOBEX level: Asia low touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 50% vs random 50% (gap +0.000, 90% CI -0.025..+0.024, n 691) | eras E1 53% vs 52% / E2 48% vs 49% / E3 49% vs 49%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)**: PARTLY: real 63% vs random 61% (gap +0.020, 90% CI +0.009..+0.031, n 3690) | eras E1 63% vs 62% / E2 62% vs 60% / E3 65% vs 62%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=highVIX]: HOLDS: real 63% vs random 60% (gap +0.032, 90% CI +0.011..+0.054, n 1146) | eras E1 62% vs 60% / E2 62% vs 59% / E3 66% vs 59%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=lowVIX]: DISTANCE ONLY: real 63% vs random 62% (gap +0.011, 90% CI -0.007..+0.030, n 1523) | eras E1 65% vs 63% / E2 61% vs 61% / E3 64% vs 63%
+- **S11 GLOBEX level: London high touched in RTH (open on the near side)** [vix_t=midVIX]: DISTANCE ONLY: real 63% vs random 61% (gap +0.019, 90% CI -0.003..+0.041, n 1021) | eras E1 63% vs 62% / E2 61% vs 59% / E3 68% vs 62%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)**: PARTLY: real 64% vs random 61% (gap +0.026, 90% CI +0.015..+0.036, n 3688) | eras E1 62% vs 60% / E2 62% vs 59% / E3 71% vs 66%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=highVIX]: PARTLY: real 62% vs random 59% (gap +0.029, 90% CI +0.007..+0.050, n 1152) | eras E1 61% vs 59% / E2 60% vs 57% / E3 69% vs 65%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=lowVIX]: PARTLY: real 65% vs random 63% (gap +0.020, 90% CI +0.001..+0.038, n 1518) | eras E1 61% vs 61% / E2 64% vs 61% / E3 72% vs 68%
+- **S11 GLOBEX level: London low touched in RTH (open on the near side)** [vix_t=midVIX]: HOLDS: real 63% vs random 60% (gap +0.031, 90% CI +0.010..+0.052, n 1018) | eras E1 65% vs 60% / E2 60% vs 59% / E3 69% vs 65%
+- **S10 SMALL overnight range (bottom third) -> RTH range (ADR20 units)**: PARTLY: real 0.754 vs random 0.784 (gap -0.030, 90% CI -0.049..-0.011, n 1222) | eras E1 0.777 vs 0.793 / E2 0.705 vs 0.760 / E3 0.803 vs 0.814
+- **S10 LARGE overnight range (top third) -> RTH range (ADR20 units)**: PARTLY: real 0.835 vs random 0.784 (gap +0.051, 90% CI +0.030..+0.071, n 1247) | eras E1 0.829 vs 0.793 / E2 0.838 vs 0.760 / E3 0.839 vs 0.814
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low**: DISTANCE ONLY: real 94% vs random 94% (gap +0.009, 90% CI -0.009..+0.025, n 491) | eras E1 96% vs 94% / E2 93% vs 93% / E3 92% vs 94%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=highVIX]: DISTANCE ONLY: real 95% vs random 94% (gap +0.003, 90% CI -0.023..+0.027, n 150) | eras E1 97% vs 94% / E2 92% vs 94% / E3 96% vs 95%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=lowVIX]: DISTANCE ONLY: real 92% vs random 93% (gap -0.013, 90% CI -0.041..+0.013, n 207) | eras E1 95% vs 94% / E2 91% vs 92% / E3 86% vs 94%
+- **S12 INSIDE DAY yesterday -> today breaks yesterday's high or low** [vix_t=midVIX]: HOLDS: real 99% vs random 93% (gap +0.050, 90% CI +0.030..+0.071, n 134) | eras E1 98% vs 93% / E2 98% vs 94% / E3 100% vs 94%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH**: DISTANCE ONLY: real 17% vs random 16% (gap +0.011, 90% CI -0.016..+0.037, n 491) | eras E1 19% vs 16% / E2 16% vs 14% / E3 12% vs 17%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=highVIX]: DISTANCE ONLY: real 17% vs random 15% (gap +0.022, 90% CI -0.025..+0.070, n 150) | eras E1 25% vs 15% / E2 11% vs 15% / E3 12% vs 18%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=lowVIX]: DISTANCE ONLY: real 14% vs random 17% (gap -0.025, 90% CI -0.064..+0.011, n 207) | eras E1 13% vs 17% / E2 18% vs 16% / E3 11% vs 18%
+- **S12 INSIDE DAY yesterday -> today breaks BOTH** [vix_t=midVIX]: HOLDS: real 19% vs random 14% (gap +0.055, 90% CI +0.004..+0.106, n 134) | eras E1 21% vs 16% / E2 20% vs 11% / E3 15% vs 14%
+- **S13 open ABOVE yesterday's high -> trades back to it**: DISTANCE ONLY: real 61% vs random 59% (gap +0.018, 90% CI -0.007..+0.042, n 790) | eras E1 59% vs 60% / E2 61% vs 58% / E3 64% vs 61%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=highVIX]: HOLDS: real 59% vs random 55% (gap +0.042, 90% CI +0.001..+0.083, n 262) | eras E1 58% vs 55% / E2 56% vs 53% / E3 67% vs 58%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 63% vs random 63% (gap -0.005, 90% CI -0.045..+0.036, n 309) | eras E1 60% vs 63% / E2 64% vs 62% / E3 67% vs 66%
+- **S13 open ABOVE yesterday's high -> trades back to it** [vix_t=midVIX]: DISTANCE ONLY: real 61% vs random 58% (gap +0.022, 90% CI -0.025..+0.075, n 219) | eras E1 60% vs 59% / E2 64% vs 60% / E3 53% vs 53%
+- **S13 open BELOW yesterday's low -> trades back to it**: DISTANCE ONLY: real 63% vs random 62% (gap +0.007, 90% CI -0.018..+0.031, n 778) | eras E1 67% vs 65% / E2 61% vs 59% / E3 60% vs 64%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=highVIX]: DISTANCE ONLY: real 64% vs random 63% (gap +0.012, 90% CI -0.034..+0.055, n 241) | eras E1 70% vs 66% / E2 61% vs 59% / E3 60% vs 65%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=lowVIX]: DISTANCE ONLY: real 62% vs random 63% (gap -0.008, 90% CI -0.049..+0.030, n 321) | eras E1 63% vs 63% / E2 61% vs 61% / E3 63% vs 66%
+- **S13 open BELOW yesterday's low -> trades back to it** [vix_t=midVIX]: DISTANCE ONLY: real 63% vs random 61% (gap +0.024, 90% CI -0.019..+0.067, n 216) | eras E1 70% vs 67% / E2 60% vs 57% / E3 54% vs 56%
+- **S14 GAP FILL (touch yesterday's close), gap <0.10 ADR20**: DISTANCE ONLY: real 0.883 vs random 0.883 (gap -0.000, 90% CI -0.022..+0.021, n 622) | eras E1 0.863 vs 0.885 / E2 0.892 vs 0.875 / E3 0.923 vs 0.895
+- **S14 GAP FILL (touch yesterday's close), gap 0.10-0.25 ADR20**: DISTANCE ONLY: real 0.704 vs random 0.685 (gap +0.019, 90% CI -0.004..+0.041, n 1116) | eras E1 0.695 vs 0.683 / E2 0.697 vs 0.676 / E3 0.740 vs 0.707
+- **S14 GAP FILL (touch yesterday's close), gap 0.25-0.50 ADR20**: DISTANCE ONLY: real 0.441 vs random 0.440 (gap +0.001, 90% CI -0.021..+0.021, n 1280) | eras E1 0.441 vs 0.447 / E2 0.426 vs 0.424 / E3 0.472 vs 0.457
+- **S14 GAP FILL (touch yesterday's close), gap >0.50 ADR20**: DISTANCE ONLY: real 0.157 vs random 0.171 (gap -0.013, 90% CI -0.037..+0.010, n 668) | eras E1 0.138 vs 0.170 / E2 0.168 vs 0.161 / E3 0.172 vs 0.194
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side**: HOLDS: real 51% vs random 48% (gap +0.035, 90% CI +0.011..+0.060, n 819) | eras E1 51% vs 47% / E2 51% vs 48% / E3 51% vs 47%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=highVIX]: DISTANCE ONLY: real 49% vs random 46% (gap +0.029, 90% CI -0.017..+0.074, n 260) | eras E1 52% vs 47% / E2 49% vs 47% / E3 43% vs 40%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=lowVIX]: DISTANCE ONLY: real 52% vs random 48% (gap +0.037, 90% CI -0.000..+0.074, n 344) | eras E1 51% vs 47% / E2 51% vs 50% / E3 56% vs 50%
+- **S15 80% RULE: open outside value, 2 half-hours close inside -> reaches the far side** [vix_t=midVIX]: DISTANCE ONLY: real 52% vs random 48% (gap +0.040, 90% CI -0.009..+0.087, n 215) | eras E1 50% vs 47% / E2 54% vs 48% / E3 54% vs 51%
+- **S16 yesterday's POC touched (open INSIDE value)**: PARTLY: real 79% vs random 76% (gap +0.029, 90% CI +0.010..+0.048, n 1148) | eras E1 80% vs 77% / E2 78% vs 74% / E3 79% vs 78%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=highVIX]: PARTLY: real 81% vs random 76% (gap +0.045, 90% CI +0.007..+0.081, n 355) | eras E1 87% vs 77% / E2 74% vs 75% / E3 84% vs 78%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=lowVIX]: HOLDS: real 80% vs random 76% (gap +0.034, 90% CI +0.001..+0.062, n 467) | eras E1 77% vs 77% / E2 84% vs 75% / E3 78% vs 78%
+- **S16 yesterday's POC touched (open INSIDE value)** [vix_t=midVIX]: DISTANCE ONLY: real 76% vs random 76% (gap +0.005, 90% CI -0.029..+0.037, n 326) | eras E1 78% vs 77% / E2 76% vs 73% / E3 72% vs 77%
+- **S16 yesterday's POC touched (open OUTSIDE value)**: DISTANCE ONLY: real 39% vs random 39% (gap +0.004, 90% CI -0.011..+0.018, n 2552) | eras E1 39% vs 38% / E2 39% vs 38% / E3 39% vs 40%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=highVIX]: DISTANCE ONLY: real 39% vs random 37% (gap +0.018, 90% CI -0.009..+0.043, n 803) | eras E1 41% vs 38% / E2 38% vs 36% / E3 38% vs 38%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=lowVIX]: DISTANCE ONLY: real 40% vs random 40% (gap -0.004, 90% CI -0.027..+0.018, n 1057) | eras E1 38% vs 38% / E2 41% vs 41% / E3 41% vs 44%
+- **S16 yesterday's POC touched (open OUTSIDE value)** [vix_t=midVIX]: DISTANCE ONLY: real 38% vs random 38% (gap +0.003, 90% CI -0.026..+0.028, n 692) | eras E1 40% vs 39% / E2 37% vs 37% / E3 35% vs 37%
+- **S17 POOR HIGH yesterday -> traded through within 1 session (share)**: HOLDS: real 64% vs random 57% (gap +0.072, 90% CI +0.054..+0.090, n 1977) | eras E1 67% vs 60% / E2 62% vs 55% / E3 62% vs 55%
+- **S17 POOR HIGH yesterday -> traded through within 3 sessions (share)**: HOLDS: real 79% vs random 73% (gap +0.053, 90% CI +0.036..+0.070, n 1925) | eras E1 81% vs 76% / E2 78% vs 72% / E3 74% vs 69%
+- **S17 POOR LOW yesterday -> traded through within 1 session (share)**: HOLDS: real 64% vs random 56% (gap +0.082, 90% CI +0.065..+0.100, n 1920) | eras E1 63% vs 54% / E2 65% vs 57% / E3 64% vs 56%
+- **S17 POOR LOW yesterday -> traded through within 3 sessions (share)**: HOLDS: real 77% vs random 70% (gap +0.063, 90% CI +0.045..+0.081, n 1864) | eras E1 76% vs 68% / E2 77% vs 72% / E3 78% vs 72%
+- **S17 POOR HIGH yesterday -> traded through in today's RTH (vs random)**: DISTANCE ONLY: real 39% vs random 39% (gap -0.000, 90% CI -0.018..+0.017, n 1449) | eras E1 42% vs 42% / E2 37% vs 37% / E3 35% vs 35%
+- **S17 CLEAN HIGH yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 29% vs random 30% (gap -0.001, 90% CI -0.018..+0.016, n 1479) | eras E1 32% vs 31% / E2 25% vs 27% / E3 33% vs 31%
+- **S17 POOR LOW yesterday -> traded through in today's RTH (vs random)**: DISTANCE ONLY: real 37% vs random 37% (gap +0.000, 90% CI -0.018..+0.018, n 1398) | eras E1 35% vs 36% / E2 38% vs 37% / E3 42% vs 42%
+- **S17 CLEAN LOW yesterday -> traded through in today's RTH (contrast)**: DISTANCE ONLY: real 28% vs random 29% (gap -0.005, 90% CI -0.020..+0.012, n 1534) | eras E1 28% vs 29% / E2 27% vs 27% / E3 30% vs 30%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today**: PARTLY: real 40% vs random 36% (gap +0.036, 90% CI +0.008..+0.064, n 598) | eras E1 42% vs 38% / E2 38% vs 32% / E3 37% vs 40%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=highVIX]: DISTANCE ONLY: real 40% vs random 36% (gap +0.037, 90% CI -0.011..+0.086, n 186) | eras E1 45% vs 38% / E2 35% vs 33% / E3 38% vs 37%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=lowVIX]: DISTANCE ONLY: real 40% vs random 37% (gap +0.029, 90% CI -0.017..+0.073, n 246) | eras E1 43% vs 38% / E2 39% vs 34% / E3 35% vs 40%
+- **S18 SINGLE PRINTS in yesterday's profile -> fully traded through today** [vix_t=midVIX]: DISTANCE ONLY: real 39% vs random 35% (gap +0.046, 90% CI -0.005..+0.098, n 166) | eras E1 38% vs 36% / E2 40% vs 30% / E3 41% vs 43%
+- **S19 RTH range ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.166, E1 0.1669, E2 0.1756, E3 0.1435
+- **S19 RTH range BELOW trailing-20 mean - 1 SD (share of days)**: REFERENCE stable: all 0.1064, E1 0.0988, E2 0.1166, E3 0.1029
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close**: HOLDS: real 0.412 vs random 0.262 (gap +0.150, 90% CI +0.118..+0.183, n 600) | eras E1 0.392 vs 0.258 / E2 0.425 vs 0.257 / E3 0.433 vs 0.282
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=highVIX]: HOLDS: real 0.443 vs random 0.254 (gap +0.188, 90% CI +0.133..+0.240, n 192) | eras E1 0.434 vs 0.267 / E2 0.462 vs 0.242 / E3 0.400 vs 0.261
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=lowVIX]: HOLDS: real 0.419 vs random 0.258 (gap +0.161, 90% CI +0.114..+0.212, n 234) | eras E1 0.427 vs 0.247 / E2 0.382 vs 0.259 / E3 0.458 vs 0.280
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [vix_t=midVIX]: HOLDS: real 0.368 vs random 0.276 (gap +0.092, 90% CI +0.042..+0.142, n 174) | eras E1 0.299 vs 0.266 / E2 0.425 vs 0.274 / E3 0.417 vs 0.309
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=after 12:00]: HOLDS: real 0.277 vs random 0.166 (gap +0.110, 90% CI +0.071..+0.148, n 347) | eras E1 0.287 vs 0.175 / E2 0.289 vs 0.159 / E3 0.195 vs 0.160
+- **S20 range hits mean + 1 SD -> adds another 0.25 ADR20 by the close** [when=before 12:00]: HOLDS: real 0.597 vs random 0.393 (gap +0.204, 90% CI +0.149..+0.261, n 253) | eras E1 0.566 vs 0.397 / E2 0.622 vs 0.400 / E3 0.607 vs 0.372
+- **S21 IB width ABOVE trailing-20 mean + 1 SD (share of days)**: REFERENCE stable: all 0.1348, E1 0.1307, E2 0.1385, E3 0.1362
+- **S21 WIDE IB (> mean + 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 1.214 vs random 0.784 (gap +0.431, 90% CI +0.389..+0.472, n 504) | eras E1 1.226 vs 0.793 / E2 1.126 vs 0.760 / E3 1.379 vs 0.814
+- **S21 NARROW IB (< mean - 1 SD) -> RTH range (ADR20 units)**: HOLDS: real 0.595 vs random 0.784 (gap -0.189, 90% CI -0.217..-0.162, n 213) | eras E1 0.596 vs 0.793 / E2 0.586 vs 0.760 / E3 0.623 vs 0.814
+- **S22 where today's RTH high lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.0823, 0-25% 0.0678, 25-50% 0.0889, 50-75% 0.1244, 75-100% 0.1485, 100-125% 0.1072, 125-150% 0.1038, 150-200% 0.1437, >200% 0.1334
+- **S22 where today's RTH low lands vs yesterday's RTH range (0% = yesterday's low, 100% = its high)**: REFERENCE: <0 0.4952, 0-25% 0.1268, 25-50% 0.1297, 50-75% 0.0979, 75-100% 0.0686, 100-125% 0.0386, 125-150% 0.022, 150-200% 0.0154, >200% 0.0058
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)**: HOLDS: real 73% vs random 49% (gap +0.233, 90% CI +0.221..+0.245, n 3778) | eras E1 72% vs 50% / E2 73% vs 49% / E3 73% vs 49%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=highVIX]: HOLDS: real 68% vs random 49% (gap +0.192, 90% CI +0.170..+0.214, n 1174) | eras E1 69% vs 49% / E2 67% vs 49% / E3 67% vs 48%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 75% vs random 49% (gap +0.252, 90% CI +0.234..+0.269, n 1560) | eras E1 72% vs 50% / E2 76% vs 48% / E3 77% vs 50%
+- **S23 the RTH high OR low is set in the first hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 75% vs random 50% (gap +0.251, 90% CI +0.227..+0.273, n 1044) | eras E1 73% vs 51% / E2 77% vs 48% / E3 72% vs 50%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)**: HOLDS: real 28% vs random 42% (gap -0.139, 90% CI -0.150..-0.127, n 3778) | eras E1 29% vs 43% / E2 28% vs 41% / E3 26% vs 43%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=highVIX]: HOLDS: real 31% vs random 42% (gap -0.110, 90% CI -0.132..-0.089, n 1174) | eras E1 31% vs 43% / E2 34% vs 42% / E3 26% vs 43%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=lowVIX]: HOLDS: real 26% vs random 41% (gap -0.153, 90% CI -0.171..-0.135, n 1560) | eras E1 28% vs 42% / E2 25% vs 40% / E3 25% vs 43%
+- **S23 the RTH high OR low is set in the last hour (null: same minute moves shuffled)** [vix_t=midVIX]: HOLDS: real 28% vs random 43% (gap -0.148, 90% CI -0.171..-0.126, n 1044) | eras E1 30% vs 44% / E2 27% vs 42% / E3 28% vs 46%
+- **S24 5-min opening range never broken**: PARTLY: real 0% vs random 0% (gap -0.000, 90% CI -0.001..-0.000, n 3778) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=highVIX]: PARTLY: real 0% vs random 0% (gap -0.000, 90% CI -0.000..-0.000, n 1174) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 0% vs random 0% (gap -0.000, 90% CI -0.001..-0.000, n 1560) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range never broken** [vix_t=midVIX]: PARTLY: real 0% vs random 0% (gap -0.001, 90% CI -0.001..-0.000, n 1044) | eras E1 0% vs 0% / E2 0% vs 0% / E3 0% vs 0%
+- **S24 5-min opening range broken on BOTH sides**: HOLDS: real 72% vs random 68% (gap +0.034, 90% CI +0.021..+0.046, n 3778) | eras E1 73% vs 70% / E2 69% vs 65% / E3 74% vs 72%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 75% vs random 69% (gap +0.054, 90% CI +0.034..+0.075, n 1174) | eras E1 78% vs 72% / E2 71% vs 66% / E3 78% vs 72%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=lowVIX]: DISTANCE ONLY: real 70% vs random 68% (gap +0.016, 90% CI -0.003..+0.034, n 1560) | eras E1 70% vs 70% / E2 69% vs 65% / E3 71% vs 71%
+- **S24 5-min opening range broken on BOTH sides** [vix_t=midVIX]: HOLDS: real 71% vs random 67% (gap +0.039, 90% CI +0.017..+0.061, n 1044) | eras E1 73% vs 70% / E2 68% vs 63% / E3 75% vs 71%
+- **S24 15-min opening range never broken**: PARTLY: real 1% vs random 3% (gap -0.019, 90% CI -0.022..-0.017, n 3778) | eras E1 1% vs 2% / E2 1% vs 2% / E3 2% vs 5%
+- **S24 15-min opening range never broken** [vix_t=highVIX]: PARTLY: real 1% vs random 2% (gap -0.016, 90% CI -0.021..-0.012, n 1174) | eras E1 0% vs 2% / E2 1% vs 2% / E3 2% vs 4%
+- **S24 15-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 1% vs random 3% (gap -0.024, 90% CI -0.028..-0.020, n 1560) | eras E1 1% vs 3% / E2 1% vs 3% / E3 1% vs 4%
+- **S24 15-min opening range never broken** [vix_t=midVIX]: PARTLY: real 1% vs random 3% (gap -0.016, 90% CI -0.021..-0.011, n 1044) | eras E1 1% vs 2% / E2 1% vs 2% / E3 2% vs 6%
+- **S24 15-min opening range broken on BOTH sides**: HOLDS: real 52% vs random 47% (gap +0.044, 90% CI +0.030..+0.056, n 3778) | eras E1 54% vs 49% / E2 51% vs 47% / E3 48% vs 45%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 55% vs random 49% (gap +0.059, 90% CI +0.034..+0.083, n 1174) | eras E1 56% vs 51% / E2 55% vs 50% / E3 52% vs 46%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=lowVIX]: PARTLY: real 49% vs random 47% (gap +0.028, 90% CI +0.009..+0.048, n 1560) | eras E1 52% vs 48% / E2 50% vs 46% / E3 43% vs 46%
+- **S24 15-min opening range broken on BOTH sides** [vix_t=midVIX]: HOLDS: real 51% vs random 46% (gap +0.050, 90% CI +0.025..+0.074, n 1044) | eras E1 54% vs 48% / E2 48% vs 44% / E3 51% vs 44%
+- **S24 30-min opening range never broken**: PARTLY: real 2% vs random 5% (gap -0.025, 90% CI -0.029..-0.022, n 3778) | eras E1 2% vs 4% / E2 1% vs 4% / E3 3% vs 6%
+- **S24 30-min opening range never broken** [vix_t=highVIX]: PARTLY: real 2% vs random 4% (gap -0.023, 90% CI -0.029..-0.016, n 1174) | eras E1 2% vs 5% / E2 1% vs 3% / E3 3% vs 6%
+- **S24 30-min opening range never broken** [vix_t=lowVIX]: PARTLY: real 2% vs random 5% (gap -0.028, 90% CI -0.034..-0.022, n 1560) | eras E1 2% vs 5% / E2 2% vs 5% / E3 3% vs 6%
+- **S24 30-min opening range never broken** [vix_t=midVIX]: PARTLY: real 2% vs random 4% (gap -0.024, 90% CI -0.031..-0.018, n 1044) | eras E1 2% vs 4% / E2 1% vs 4% / E3 4% vs 8%
+- **S24 30-min opening range broken on BOTH sides**: HOLDS: real 41% vs random 37% (gap +0.035, 90% CI +0.022..+0.047, n 3778) | eras E1 42% vs 38% / E2 40% vs 37% / E3 39% vs 36%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=highVIX]: HOLDS: real 45% vs random 39% (gap +0.061, 90% CI +0.037..+0.086, n 1174) | eras E1 45% vs 39% / E2 46% vs 40% / E3 45% vs 37%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=lowVIX]: DISTANCE ONLY: real 38% vs random 37% (gap +0.013, 90% CI -0.006..+0.033, n 1560) | eras E1 40% vs 37% / E2 38% vs 36% / E3 35% vs 37%
+- **S24 30-min opening range broken on BOTH sides** [vix_t=midVIX]: HOLDS: real 40% vs random 36% (gap +0.036, 90% CI +0.014..+0.060, n 1044) | eras E1 43% vs 38% / E2 37% vs 35% / E3 39% vs 33%
+- **S25 weekday of the WEEKLY HIGH (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.279, Tue 0.1223, Wed 0.1379, Thu 0.1803, Fri 0.2806
+- **S25 weekday of the WEEKLY LOW (share of full 5-day weeks; random = 0.20 each)**: REFERENCE: Mon 0.2915, Tue 0.1458, Wed 0.1567, Thu 0.1599, Fri 0.2461
+- **S27 day after a VIX SPIKE (top 5% daily % change) -> RTH range (ADR20 units)**: HOLDS: real 0.922 vs random 0.784 (gap +0.139, 90% CI +0.081..+0.195, n 207) | eras E1 0.869 vs 0.793 / E2 0.928 vs 0.760 / E3 1.014 vs 0.814
+- **S27 day after a VIX SPIKE -> RTH closes above its open (share)**: HOLDS: real 44% vs random 50% (gap -0.062, 90% CI -0.120..-0.009, n 207) | eras E1 43% vs 53% / E2 42% vs 49% / E3 49% vs 46%

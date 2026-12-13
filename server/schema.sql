@@ -3,8 +3,8 @@
 --
 
 
--- Dumped from database version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
--- Dumped by pg_dump version 16.15 (Ubuntu 16.15-0ubuntu0.24.04.1)
+-- Dumped from database version 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
+-- Dumped by pg_dump version 16.16 (Ubuntu 16.16-0ubuntu0.24.04.1)
 
 SET statement_timeout = 0;
 SET lock_timeout = 0;
@@ -6320,6 +6320,61 @@ ALTER SEQUENCE public.event_window_profile_id_seq OWNED BY public.event_window_p
 
 
 --
+-- Name: expiry_week_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.expiry_week_events (
+    id integer NOT NULL,
+    root character varying(8) NOT NULL,
+    trade_date date NOT NULL,
+    arm character varying(8),
+    setup_type character varying(30),
+    contract character varying(16),
+    expiring_contract boolean,
+    rth_open double precision,
+    c0959 double precision,
+    n_bars integer,
+    last_tick_et timestamp without time zone,
+    adr20 double precision,
+    adr_based_on character varying(16),
+    stop_mult double precision,
+    stop_dist double precision,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    state character varying(24) NOT NULL,
+    action character varying(16) NOT NULL,
+    dir smallint,
+    px_ref double precision,
+    stop_px double precision,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    link_status character varying(24),
+    setup_id integer,
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: expiry_week_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.expiry_week_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: expiry_week_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.expiry_week_events_id_seq OWNED BY public.expiry_week_events.id;
+
+
+--
 -- Name: fire_sim_outcomes; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -6512,6 +6567,58 @@ CREATE SEQUENCE public.gated_candidates_id_seq
 --
 
 ALTER SEQUENCE public.gated_candidates_id_seq OWNED BY public.gated_candidates.id;
+
+
+--
+-- Name: gold_month_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.gold_month_events (
+    id integer NOT NULL,
+    root character varying(8) DEFAULT 'GC'::character varying NOT NULL,
+    trade_date date NOT NULL,
+    contract character varying(16) NOT NULL,
+    level_name character varying(8) NOT NULL,
+    level_px double precision NOT NULL,
+    touch_min smallint NOT NULL,
+    touch_et character varying(5) NOT NULL,
+    dir smallint NOT NULL,
+    fired_at timestamp without time zone NOT NULL,
+    expires_at timestamp without time zone NOT NULL,
+    state character varying(24) NOT NULL,
+    action character varying(16) NOT NULL,
+    px_ref double precision NOT NULL,
+    stop_px double precision,
+    stop_pts double precision,
+    adr20 double precision,
+    ctx jsonb,
+    why text,
+    rule_sha character varying(16),
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    link_status character varying(24),
+    setup_id integer,
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: gold_month_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.gold_month_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: gold_month_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.gold_month_events_id_seq OWNED BY public.gold_month_events.id;
 
 
 --
@@ -7464,6 +7571,59 @@ CREATE SEQUENCE public.morning_briefs_id_seq
 --
 
 ALTER SEQUENCE public.morning_briefs_id_seq OWNED BY public.morning_briefs.id;
+
+
+--
+-- Name: oob_orb_events; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.oob_orb_events (
+    id integer NOT NULL,
+    root character varying(8) NOT NULL,
+    trade_date date NOT NULL,
+    contract character varying(16),
+    pdh double precision,
+    pdl double precision,
+    rth_open double precision,
+    is_oob boolean,
+    orh double precision,
+    orl double precision,
+    or_range double precision,
+    sl_usd double precision,
+    fired_at timestamp without time zone,
+    expires_at timestamp without time zone,
+    state character varying(24) NOT NULL,
+    action character varying(16) NOT NULL,
+    dir smallint,
+    px_ref double precision,
+    stop_px double precision,
+    target_px double precision,
+    why text,
+    detected_at timestamp without time zone DEFAULT (now())::timestamp without time zone NOT NULL,
+    link_status character varying(24),
+    setup_id integer,
+    linked_at timestamp without time zone
+);
+
+
+--
+-- Name: oob_orb_events_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.oob_orb_events_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: oob_orb_events_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.oob_orb_events_id_seq OWNED BY public.oob_orb_events.id;
 
 
 --
@@ -11374,6 +11534,49 @@ ALTER SEQUENCE public.sierra_chart_reconciliation_log_id_seq OWNED BY public.sie
 
 
 --
+-- Name: statbook_outlook; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.statbook_outlook (
+    id integer NOT NULL,
+    root character varying(6) NOT NULL,
+    trade_date date NOT NULL,
+    checkpoint character varying(8) NOT NULL,
+    made_at timestamp without time zone NOT NULL,
+    codes jsonb NOT NULL,
+    matched_on text[] NOT NULL,
+    dropped text[] NOT NULL,
+    n_match integer NOT NULL,
+    n_base integer NOT NULL,
+    probs jsonb NOT NULL,
+    base jsonb NOT NULL,
+    outcome jsonb,
+    brier jsonb,
+    graded_at timestamp without time zone
+);
+
+
+--
+-- Name: statbook_outlook_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.statbook_outlook_id_seq
+    AS integer
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: statbook_outlook_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.statbook_outlook_id_seq OWNED BY public.statbook_outlook.id;
+
+
+--
 -- Name: structure_model_rows; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -13429,6 +13632,13 @@ ALTER TABLE ONLY public.event_window_profile ALTER COLUMN id SET DEFAULT nextval
 
 
 --
+-- Name: expiry_week_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expiry_week_events ALTER COLUMN id SET DEFAULT nextval('public.expiry_week_events_id_seq'::regclass);
+
+
+--
 -- Name: forecast_models id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -13440,6 +13650,13 @@ ALTER TABLE ONLY public.forecast_models ALTER COLUMN id SET DEFAULT nextval('pub
 --
 
 ALTER TABLE ONLY public.gated_candidates ALTER COLUMN id SET DEFAULT nextval('public.gated_candidates_id_seq'::regclass);
+
+
+--
+-- Name: gold_month_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gold_month_events ALTER COLUMN id SET DEFAULT nextval('public.gold_month_events_id_seq'::regclass);
 
 
 --
@@ -13545,6 +13762,13 @@ ALTER TABLE ONLY public.monte_carlo_runs ALTER COLUMN id SET DEFAULT nextval('pu
 --
 
 ALTER TABLE ONLY public.morning_briefs ALTER COLUMN id SET DEFAULT nextval('public.morning_briefs_id_seq'::regclass);
+
+
+--
+-- Name: oob_orb_events id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oob_orb_events ALTER COLUMN id SET DEFAULT nextval('public.oob_orb_events_id_seq'::regclass);
 
 
 --
@@ -13755,6 +13979,13 @@ ALTER TABLE ONLY public.setup_types ALTER COLUMN id SET DEFAULT nextval('public.
 --
 
 ALTER TABLE ONLY public.sierra_chart_reconciliation_log ALTER COLUMN id SET DEFAULT nextval('public.sierra_chart_reconciliation_log_id_seq'::regclass);
+
+
+--
+-- Name: statbook_outlook id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.statbook_outlook ALTER COLUMN id SET DEFAULT nextval('public.statbook_outlook_id_seq'::regclass);
 
 
 --
@@ -14445,6 +14676,22 @@ ALTER TABLE ONLY public.event_window_profile
 
 
 --
+-- Name: expiry_week_events expiry_week_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expiry_week_events
+    ADD CONSTRAINT expiry_week_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: expiry_week_events expiry_week_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.expiry_week_events
+    ADD CONSTRAINT expiry_week_events_root_trade_date_key UNIQUE (root, trade_date);
+
+
+--
 -- Name: fire_sim_outcomes fire_sim_outcomes_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -14498,6 +14745,22 @@ ALTER TABLE ONLY public.forecast_tags
 
 ALTER TABLE ONLY public.gated_candidates
     ADD CONSTRAINT gated_candidates_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gold_month_events gold_month_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gold_month_events
+    ADD CONSTRAINT gold_month_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: gold_month_events gold_month_events_trade_date_level_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.gold_month_events
+    ADD CONSTRAINT gold_month_events_trade_date_level_name_key UNIQUE (trade_date, level_name);
 
 
 --
@@ -14730,6 +14993,22 @@ ALTER TABLE ONLY public.morning_briefs
 
 ALTER TABLE ONLY public.morning_briefs
     ADD CONSTRAINT morning_briefs_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oob_orb_events oob_orb_events_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oob_orb_events
+    ADD CONSTRAINT oob_orb_events_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: oob_orb_events oob_orb_events_root_trade_date_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.oob_orb_events
+    ADD CONSTRAINT oob_orb_events_root_trade_date_key UNIQUE (root, trade_date);
 
 
 --
@@ -15653,6 +15932,22 @@ ALTER TABLE ONLY public.sierra_chart_reconciliation_log
 
 
 --
+-- Name: statbook_outlook statbook_outlook_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.statbook_outlook
+    ADD CONSTRAINT statbook_outlook_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: statbook_outlook statbook_outlook_root_trade_date_checkpoint_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.statbook_outlook
+    ADD CONSTRAINT statbook_outlook_root_trade_date_checkpoint_key UNIQUE (root, trade_date, checkpoint);
+
+
+--
 -- Name: structure_model_rows structure_model_rows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -16261,6 +16556,13 @@ CREATE INDEX idx_edgl_checked ON public.entry_drift_guard_log USING btree (check
 
 
 --
+-- Name: idx_expiry_week_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_expiry_week_events_pending ON public.expiry_week_events USING btree (trade_date, id) WHERE ((setup_id IS NULL) AND (link_status IS NULL));
+
+
+--
 -- Name: idx_fire_sim_outcomes_setup_type; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -16314,6 +16616,13 @@ CREATE INDEX idx_gated_candidates_type_gate ON public.gated_candidates USING btr
 --
 
 CREATE INDEX idx_gle_date ON public.grind_live_events USING btree (trade_date);
+
+
+--
+-- Name: idx_gold_month_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_gold_month_events_pending ON public.gold_month_events USING btree (trade_date, id) WHERE ((setup_id IS NULL) AND (link_status IS NULL));
 
 
 --
@@ -16412,6 +16721,13 @@ CREATE INDEX idx_ml_verdicts_model ON public.ml_verdicts USING btree (model_vers
 --
 
 CREATE INDEX idx_ml_verdicts_setup ON public.ml_verdicts USING btree (active_setup_id);
+
+
+--
+-- Name: idx_oob_orb_events_pending; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_oob_orb_events_pending ON public.oob_orb_events USING btree (trade_date, id) WHERE ((setup_id IS NULL) AND (link_status IS NULL));
 
 
 --

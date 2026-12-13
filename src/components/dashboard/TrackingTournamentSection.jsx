@@ -100,6 +100,9 @@ function SideLogs({ logs }) {
   if (!logs || typeof logs !== 'object') return null;
   const llm = logs.llmDayRead;
   const unf = logs.unfinishedBreak;
+  const box = logs.boxBreak;
+  const tus = logs.tussleBook;
+  const t10 = logs.tussle10;
   const readers = llm && Array.isArray(llm.readers) ? llm.readers : [];
   const cnt = (s) => (unf && unf.counts && unf.counts[s]) || {};
   const side = (s, label) => `${label}: unfinished ${num(cnt(s).unfinished)}, finished ${num(cnt(s).finished)}, unmatched ${num(cnt(s).unmatched)}`;
@@ -121,6 +124,30 @@ function SideLogs({ logs }) {
         <div style={smallText}>
           {unf && unf.sessions != null ? `${unf.sessions} session${unf.sessions === 1 ? '' : 's'} since ${unf.forwardFrom || '—'}. ` : ''}
           {unf && unf.readDue ? `Read due ${unf.readDue}. ` : ''}{unf && unf.readRule}
+        </div>
+      </SideLine>
+      <SideLine name="Globex box break: pulled + bubbles (row 454)" log={box}>
+        <div style={{ fontSize: 13, color: MC.light, ...numStyle }}>
+          {num(box && box.sessions)} session{box && box.sessions === 1 ? '' : 's'}, {num(box && box.glxBreaks)} Globex breaks, {num(box && box.fires)} fire{box && box.fires === 1 ? '' : 's'}{box && box.skipped ? `, ${box.skipped} skipped` : ''}
+        </div>
+        <div style={smallText}>
+          Verdict: {(box && box.verdict) || '—'} (running test, bar {num(box && box.bar)}; parked at {num(box && box.nMax)} sessions). Since {(box && box.forwardFrom) || '—'}.
+        </div>
+      </SideLine>
+      <SideLine name="RTH tussle breakout: flow agrees, broken side eaten through (row 468)" log={tus}>
+        <div style={{ fontSize: 13, color: MC.light, ...numStyle }}>
+          {num(tus && tus.sessions)} session{tus && tus.sessions === 1 ? '' : 's'}, {num(tus && tus.rthBreaks)} RTH breakouts, {num(tus && tus.flowAgrees)} with flow agreeing, {num(tus && tus.fires)} fire{tus && tus.fires === 1 ? '' : 's'}{tus && tus.skipped ? `, ${tus.skipped} skipped` : ''}
+        </div>
+        <div style={smallText}>
+          Verdict: {(tus && tus.verdict) || '—'} (running test, bar {num(tus && tus.bar)}; parked at {num(tus && tus.nMax)} sessions). Since {(tus && tus.forwardFrom) || '—'}.
+        </div>
+      </SideLine>
+      <SideLine name="NQ inside the tussle, 10:00-10:59, no news spike in the hour before (row 471)" log={t10}>
+        <div style={{ fontSize: 13, color: MC.light, ...numStyle }}>
+          {num(t10 && t10.sessions)} session{t10 && t10.sessions === 1 ? '' : 's'}, {num(t10 && t10.insideEntries)} inside entries (any hour), {num(t10 && t10.hour10)} at 10:00, {num(t10 && t10.newsSkipped)} skipped for news, {num(t10 && t10.fires)} trade{t10 && t10.fires === 1 ? '' : 's'}{t10 && t10.skipped ? `, ${t10.skipped} session${t10.skipped === 1 ? '' : 's'} skipped` : ''}
+        </div>
+        <div style={smallText}>
+          Verdict: {(t10 && t10.verdict) || '—'} (running test, bar {num(t10 && t10.bar)}; parked at {num(t10 && t10.nMax)} sessions). About 5 trades a year, so this is a slow watch. Since {(t10 && t10.forwardFrom) || '—'}.
         </div>
       </SideLine>
     </div>

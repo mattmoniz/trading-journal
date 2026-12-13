@@ -728,7 +728,7 @@ export function resolveSetupType(rawType, lv, { sessionOpenPrice, prevRthClose }
 // and the backstop won ~1 in 5 times (7 of 36 POC_ROTATION_JOIN timeouts since 2026-09-15),
 // mislabeling real designed-exit wins as MARK_TO_MARKET -- which REAL_TRADE_FILTER excludes,
 // silently undercounting real N/EV (test_invariants.mjs check [26]).
-export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_', 'BREAK_RETEST_', 'VOL_CONTROL_CLOSE_']);
+export const DESIGNED_TIMEOUT_EXIT_PREFIXES = Object.freeze(['POC_ROTATION_JOIN', 'IB_LOW_PNR', 'OVERNIGHT_ORDERFLOW_', 'AMT_TELL_', 'VACUUM_EXP_', 'ODTE_ORB_', 'GRIND_UP_', 'QUIET_WAKEUP_', 'STRONG_OPEN_', 'BREAK_RUN_', 'BREAK_RETEST_', 'VOL_CONTROL_CLOSE_', 'OOB_ORB_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_', 'EXPIRY_FRIDAY_']);   // GOLD_MONTH_ (2026-12-13, goldMonthOrders.js): clock exit at expires_at (13:29:50 ET), flattened by sweepExits
 
 // AMT_TELL_LONG/SHORT (2026-10-28, Stage 2 of the live node-ladder tell detector, docs/AMT_TELL_LIVE_PROJECT_SPEC_20261028.md section 11): rows written by server/services/amtTellOrders.js from
 // amt_tell_trades (V1 book, split bar reading). Explicit, sim-only exemption from the LIVE_ROSTER / SETUP_STATUS suppression sets (user authorisation 2026-10-28, decision
@@ -783,7 +783,28 @@ export const VOL_CONTROL_CLOSE_PREFIX = 'VOL_CONTROL_CLOSE_';
 export const VOL_CONTROL_CLOSE_MES_PREFIX = 'VOL_CONTROL_CLOSE_MES_';
 export const isVolControlCloseType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VOL_CONTROL_CLOSE_PREFIX);
 export const isVolControlCloseMesType = (setupType) => typeof setupType === 'string' && setupType.startsWith(VOL_CONTROL_CLOSE_MES_PREFIX);
-export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType) || isVolControlCloseType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
+// OOB_ORB_LONG / _SHORT (MNQ) and OOB_ORB_MES_LONG / _SHORT (MES) (2026-12-12, server/services/oobOrbOrders.js):
+// Out-of-Balance 30-Minute Opening Range Breakout (MNQ/MES Risk-Switch, $200 max 1-micro stop) on Sim1 only.
+export const OOB_ORB_PREFIX = 'OOB_ORB_';
+export const OOB_ORB_MES_PREFIX = 'OOB_ORB_MES_';
+export const isOobOrbType = (setupType) => typeof setupType === 'string' && setupType.startsWith(OOB_ORB_PREFIX);
+export const isOobOrbMesType = (setupType) => typeof setupType === 'string' && setupType.startsWith(OOB_ORB_MES_PREFIX);
+// EXPIRY_WEEK_AM_LONG / EXPIRY_WEEK_AM_MES_LONG / EXPIRY_FRIDAY_SHORT / EXPIRY_FRIDAY_MES_SHORT (2026-12-13, register row 487, docs/EXPIRY_TRADES_SIM1_DESIGN_20261213.md): the expiry-week
+// morning long (Mon-Thu) and the expiry-Friday short, a confirmed 10:00 entry, on Sim1 only, written by server/services/expiryWeekOrders.js (all four seats shipped enabled:false).
+// NQ seats trade 1 MNQ, the two '_MES_' names 1 MES (so isExpiryMesType feeds isMesSetupType and rootOfSetupType answers 'MES' for them). The stop is a distance from the FILL
+// (protection.js resolveStopPrice), the exit is a clock flatten (11:30 / 16:00) by sweepExits, P&L is the broker's. NOT in MARKET_MECHANICS_PREFIXES, NOT in isPropPortfolioSetup.
+export const EXPIRY_WEEK_AM_PREFIX = 'EXPIRY_WEEK_AM_';
+export const EXPIRY_FRIDAY_PREFIX = 'EXPIRY_FRIDAY_';
+export const isExpiryTradeType = (setupType) => typeof setupType === 'string' && (setupType.startsWith(EXPIRY_WEEK_AM_PREFIX) || setupType.startsWith(EXPIRY_FRIDAY_PREFIX));
+export const isExpiryMesType = (setupType) => isExpiryTradeType(setupType) && setupType.includes('_MES_');
+export const isMesSetupType = (setupType) => isVolControlCloseMesType(setupType) || isOobOrbMesType(setupType) || isExpiryMesType(setupType);
+// GOLD_MONTH_LONG / _SHORT (2026-12-13, docs/GOLD_MONTH_LEVEL_SIM1_DESIGN_20261213.md): the gold month-level rule, traded as MGC, written by server/services/goldMonthOrders.js (shipped enabled:false).
+// Step 1 added the prefix and the root lookup; step 2 added the service and the five-place wiring (cv-076): isAmtTellSimExempt below, DESIGNED_TIMEOUT_EXIT_PREFIXES, resolveSetups, setupExpiry, orderSweep.
+export const GOLD_MONTH_PREFIX = 'GOLD_MONTH_';
+export const isGoldMonthType = (setupType) => typeof setupType === 'string' && setupType.startsWith(GOLD_MONTH_PREFIX);
+/** Which instrument a setup type trades: 'MES' | 'MGC' | 'MNQ' (the default, as before). The one lookup every "is this MES?" site should read (cv-079); config/instruments.js builds on it. */
+export const rootOfSetupType = (setupType) => (isMesSetupType(setupType) ? 'MES' : isGoldMonthType(setupType) ? 'MGC' : 'MNQ');
+export const isAmtTellSimExempt = (setupType) => (isAmtTellType(setupType) || isVacuumExpType(setupType) || isOdteOrbType(setupType) || isOpenHalfHourType(setupType) || isBreakRunType(setupType) || isBreakRetestType(setupType) || isGrindUpType(setupType) || isVolControlCloseType(setupType) || isOobOrbType(setupType) || isGoldMonthType(setupType) || isExpiryTradeType(setupType)) && String(process.env.DTC_AUTO_REARM_SAFE).toLowerCase() === 'true';
 
 /**
  * Pure classification of setup_type into market-mechanics vs level vs structure vs other (2026-11-18).

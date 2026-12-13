@@ -652,6 +652,7 @@
       </div>
       <div id="models-seg-bar" class="seg-bar">
         <button type="button" class="seg-btn active" data-msub="now" onclick="setModelsSubTab('now')">Now</button>
+        <button type="button" class="seg-btn" data-msub="stats" onclick="setModelsSubTab('stats')">Stat book</button>
         <button type="button" class="seg-btn" data-msub="tournament" onclick="setModelsSubTab('tournament')">Tournament</button>
         <button type="button" class="seg-btn" data-msub="fires" onclick="setModelsSubTab('fires')">Fires</button>
         <button type="button" class="seg-btn" data-msub="history" onclick="setModelsSubTab('history')">History</button>
@@ -668,6 +669,10 @@
       <div id="models-edgetests" style="margin-bottom:10px;"></div>
       <div id="models-sft" style="margin-bottom:10px;"></div>
       <div id="models-edgesearch" style="margin-bottom:10px;"></div>
+    </div>
+
+    <div id="models-sub-stats" style="display:none">
+      <div id="models-statbook" style="margin-bottom:10px;"></div>
     </div>
 
     <div id="models-sub-tournament" style="display:none">
@@ -2440,7 +2445,7 @@ function renderStandalonePositionCard(setupData) {
   // isn't available yet, never a fabricated number.
   const isLong = isLongSetupType(pos.setup_type);
   // A cluster sibling whose resting entry never traded is not a position yet -- no P&L (2026-10-05).
-  const openPnl = pos.entry_filled === false ? null : openPnlEstimate(entry, isLong);
+  const openPnl = pos.entry_filled === false ? null : openPnlEstimate(entry, isLong, pos.setup_type);
   const pnlHtml = openPnl == null ? '' :
     '<span class="setup-time mono" style="color:' + (openPnl >= 0 ? 'var(--green)' : 'var(--red)') + '">' +
     (openPnl >= 0 ? '+$' : '-$') + Math.abs(openPnl).toFixed(0) + '</span>';
@@ -3118,7 +3123,15 @@ const COMMISSION_PER_TRADE = 2;
 // own COMMISSION_PER_TRADE above). NOT the real resolution -- purely a live estimate for
 // display, never written anywhere or fed into any stat/aggregate. Returns null if the entry
 // price or a live price isn't available yet (never fabricates a number).
-function openPnlEstimate(entry, isLong) {
+// 2026-12-13 (gold step 1): lastPrice is the NQ price and the $2/pt below is MNQ's, so ONLY an MNQ row can be priced here. An MES row (VOL_CONTROL_CLOSE_MES_,
+// OOB_ORB_MES_) was priced at NQ last x $2 -- wrong on both -- and a GOLD_MONTH_ row would be too. This page has no live ES or gold price, so those rows show
+// no open P&L rather than a wrong one (display only). The prefixes mirror setupTypes.js rootOfSetupType(); a page cannot import it.
+const NON_MNQ_SETUP_PREFIXES = ['VOL_CONTROL_CLOSE_MES_', 'OOB_ORB_MES_', 'GOLD_MONTH_', 'EXPIRY_WEEK_AM_MES_', 'EXPIRY_FRIDAY_MES_'];   // EXPIRY_*_MES_ (2026-12-13, row 487): the two MES expiry seats (rootOfSetupType 'MES')
+function isNqPricedSetupType(setupType) {
+  return !(typeof setupType === 'string' && NON_MNQ_SETUP_PREFIXES.some(p => setupType.startsWith(p)));
+}
+function openPnlEstimate(entry, isLong, setupType) {
+  if (!isNqPricedSetupType(setupType)) return null;
   if (entry == null || lastPrice == null) return null;
   const pts = isLong ? (lastPrice - entry) : (entry - lastPrice);
   return pts * 2 - COMMISSION_PER_TRADE;
@@ -3549,7 +3562,7 @@ function renderTimeline() {
     // hidden-behind-a-tap convention as everything else on this row. Falls back to plain
     // "open" if a live price isn't available yet -- never shows a fabricated number.
     // Unfilled cluster sibling (server flag entry_filled, 2026-10-05): no P&L, labelled honestly.
-    const openPnl = isOpen && s.entry_filled !== false ? openPnlEstimate(s.entry_zone_low, isLong) : null;
+    const openPnl = isOpen && s.entry_filled !== false ? openPnlEstimate(s.entry_zone_low, isLong, s.setup_type) : null;
     // CHANGED 2026-10-08 (user request): was 'T1 ✓'/'Stop ✗'/'Trail ✓/✗' -- now the real $
     // P&L, with a compact "% of MFE captured" prefix when available. A first version here
     // used a DIFFERENT formula (mfe_points/target-distance) than the trade-detail modal's
@@ -5705,9 +5718,9 @@ function parkedResearchHtml() {
 }
 
 function setModelsSubTab(sub, skipDraw) {
-  modelsSubTab = ['now', 'tournament', 'fires', 'history'].includes(sub) ? sub : 'now';
+  modelsSubTab = ['now', 'stats', 'tournament', 'fires', 'history'].includes(sub) ? sub : 'now';
   document.querySelectorAll('#models-seg-bar .seg-btn').forEach(b => b.classList.toggle('active', b.dataset.msub === modelsSubTab));
-  ['now', 'tournament', 'fires', 'history'].forEach(k => {
+  ['now', 'stats', 'tournament', 'fires', 'history'].forEach(k => {
     const p = $('models-sub-' + k);
     if (p) p.style.display = modelsSubTab === k ? '' : 'none';
   });
@@ -6571,6 +6584,8 @@ function renderModelsUnified(d) {
   if (esEl) esEl.innerHTML = d ? edgeSearchBox(d) : '';
   const trkEl = $('models-tracking');
   if (trkEl) trkEl.innerHTML = d ? trackingTournamentBox(d) : '';
+  const sbEl = $('models-statbook');
+  if (sbEl) sbEl.innerHTML = d ? statBookBox(d) : '';
   const tournEl = $('models-tournament');
   if (tournEl) {
     tournEl.innerHTML = d ? tournamentBoardBox(d) : '';
@@ -7184,6 +7199,120 @@ function leadsWatchBox(d) {
 // Tracking tournament v1 (register row 431, FROZEN prereg docs/TRACKING_TOURNAMENT_PREREG_20261209.md; cv-110 Models > Tournament; cv-112): five frozen ideas tracked FORWARD on paper from 2026-12-10, no orders.
 // Data: learning_monitor.json .trackingTournament = public/tracking_tournament.json, written by scripts/edge_plan/tracking_tournament.py log after each close. Every word and number comes from that file (hr-019);
 // the app (src/components/dashboard/TrackingTournamentSection.jsx) prints the same fields. Absent key = a plain 'no forward days yet' note (the page is live before the first log).
+// Stat book (register row 475, docs/STATBOOK_PREREG_20261212.md; cv-110 Models tab, own sub-tab). Data: learning_monitor.json -> d.learning.statBook (the 'all days' lines,
+// rebuilt nightly by scripts/statbook/stats.py nightly) and d.learning.statBookToday (today's readings, scripts/statbook/today.py every 5 min on weekdays). Every number comes from
+// those keys (hr-019); the app's StatBookSection.jsx prints the same fields. The market and group pickers are page-memory only, never stored (cv-049). Both keys may be absent (cv-112).
+let sbMkt = 'NQ', sbGrp = 'IB', sbCp = null;
+function sbSet(k, v) { if (k === 'm') sbMkt = v; else if (k === 'c') sbCp = v; else sbGrp = v; const el = $('models-statbook'); if (el && monitorLast) el.innerHTML = statBookBox(monitorLast); }
+// Day outlook (register row 476, docs/STATBOOK_OUTLOOK_PREREG_20261212.md, scripts/statbook/outlook.py): statBookToday.markets.NQ.outlook; same fields as the app's OutlookPanel.
+function sbOutlook(o, btn) {
+  if (!o) return '';
+  if (o.error) return '<div style="font-size:12.5px;color:#ef4444;margin-top:6px">Day outlook failed: ' + monEsc(o.error) + '</div>';
+  const cps = Array.isArray(o.checkpoints) ? o.checkpoints : [];
+  if (!cps.length) return '';
+  const x = cps.find(c => c.cp === sbCp) || cps[cps.length - 1];
+  const pc = v => v == null ? '&mdash;' : Math.round(100 * v) + '%';
+  const DIST = { onh: 1, onl: 1, pdh: 1, pdl: 1, gf: 1 };
+  let h = '<div style="margin-top:8px;padding:10px;border:1px solid #3b82f6;border-radius:10px">';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><span style="font-size:14px;font-weight:700;color:#f1f5f9">Day outlook at ' + monEsc(x.clock) + '</span>'
+    + (o.provisional ? monPill('preview: last price as the open', '#f59e0b') : '')
+    + (cps.length > 1 ? cps.map(c => btn(c.cp === x.cp, "sbSet('c','" + c.cp + "')", monEsc(c.clock))).join('') : '') + '</div>';
+  h += '<div style="font-size:12.5px;color:#94a3b8;margin-top:2px">Today: ' + monEsc((x.today || []).join(', ') || '-') + '</div>';
+  h += '<ul style="margin:6px 0 4px 18px;padding:0">' + (x.narrative || []).map(t => '<li style="font-size:13.5px;color:#f1f5f9;line-height:1.5">' + monEsc(t) + '</li>').join('') + '</ul>';
+  const dt = x.dayType || {};
+  if (Array.isArray(dt.p)) h += '<div style="font-size:12.5px;color:#cbd5e1">Day type: quiet ' + pc(dt.p[0]) + ' &middot; normal ' + pc(dt.p[1]) + ' &middot; big ' + pc(dt.p[2]) + ' (all days ' + pc((dt.base || [])[0]) + ' / ' + pc((dt.base || [])[1]) + ' / ' + pc((dt.base || [])[2]) + ')</div>';
+  h += '<div style="font-size:12px;color:#94a3b8;margin-top:2px">' + monEsc(x.n) + ' days like this out of ' + monEsc(x.nBase) + ', matched on ' + monEsc((x.matchedOn || []).join(', ') || 'nothing (all days)') + ((x.dropped || []).length ? '; dropped (too few days): ' + monEsc(x.dropped.join(', ')) : '') + '.</div>';
+  let det = (x.lines || []).map(l => {
+    const tag = l.hist === 'skill' ? 'history: better than usual' : (l.hist === 'none' ? 'history: no better than usual' : '');
+    const body = Array.isArray(l.classes) ? l.classes.map((c, i) => monEsc(c) + ' ' + pc((l.p || [])[i]) + ' (usually ' + pc((l.base || [])[i]) + ')').join(' &middot; ')
+      : pc(l.p) + ' vs usually ' + pc(l.base) + ' &middot; ' + (l.lean > 0 ? '&#9650; more than usual' : (l.lean < 0 ? '&#9660; less than usual' : 'about usual'));
+    return '<div style="padding:5px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="font-size:13px;color:#f1f5f9">' + monEsc(l.label) + ' <span style="font-size:11.5px;color:#94a3b8">' + tag + (DIST[l.key] ? ' &middot; mostly distance' : '') + '</span></div><div style="font-size:12.5px;color:#cbd5e1">' + body + ' &middot; n ' + monEsc(l.n) + '</div></div>';
+  }).join('');
+  const hh = o.history && o.history[x.cp] && o.history[x.cp].dt;
+  if (hh && hh.bss != null) {
+    const e3 = hh.byEra && hh.byEra.E3;
+    det += '<div style="font-size:12.5px;color:#cbd5e1;margin-top:8px;line-height:1.5">History check (' + monEsc((o.historyWindow || [])[0]) + ' to ' + monEsc((o.historyWindow || [])[1]) + ', each day built only from earlier days, n ' + monEsc(hh.n) + '): the day-type call at ' + monEsc(x.clock) + ' was ' + Math.round(100 * hh.bss) + '% better than the all-days rate'
+      + (hh.byEra ? ' (2017-22 ' + pc(hh.byEra.E2 && hh.byEra.E2.bss) + ', 2023 on ' + pc(e3 && e3.bss) + (e3 && e3.passed === false ? ', not clearly better since 2023' : '') + ')' : '') + '.'
+      + (hh.calib ? ' When it gave quiet 50%+, quiet happened ' + pc(hh.calib.quiet && hh.calib.quiet.hit) + ' (n ' + monEsc(hh.calib.quiet && hh.calib.quiet.n) + '); big 50%+, big happened ' + pc(hh.calib.big && hh.calib.big.hit) + ' (n ' + monEsc(hh.calib.big && hh.calib.big.n) + ').' : '') + '</div>';
+  }
+  const fw = o.forward && o.forward.cps && o.forward.cps[x.cp];
+  det += '<div style="font-size:12.5px;color:#cbd5e1;margin-top:4px">' + (fw && fw.days > 0 ? 'Live record: ' + fw.days + ' graded day' + (fw.days === 1 ? '' : 's') + (fw.early ? ' (early: first read at ' + monEsc(o.forward.firstRead) + ')' : '') + '; day type ' + (fw.lines && fw.lines.dt && fw.lines.dt.bss != null ? Math.round(100 * fw.lines.dt.bss) + '% vs the all-days rate' : 'not enough days for a score yet') + '.'
+    : 'Live record: no graded days yet. Each checkpoint is frozen the first time it is written and graded that night.') + '</div>';
+  det += '<div style="font-size:12px;color:#94a3b8;margin-top:4px">Information only: nothing trades on it. Look ' + monEsc(o.wfLook || '-') + '.</div>';
+  h += monCardDet('sb-outlook-' + x.cp, 'Every line, and how well this has worked', det) + '</div>';
+  return h;
+}
+function statBookBox(d) {
+  const B = d && d.learning && d.learning.statBook, T = d && d.learning && d.learning.statBookToday, TT = 'Stat book';
+  if (!B || !B.roots) return monBox('sb-box', TT, '<div style="font-size:13px;color:#f59e0b;line-height:1.45">The stat book has not been built yet (it fills at the next nightly run).</div>', { badge: 'row 475' });
+  const VW = { HOLDS: ['real lean', '#22c55e'], PARTLY: ['small lean', '#f59e0b'], 'DISTANCE ONLY': ['just distance', '#94a3b8'], 'TOO FEW': ['too few', '#94a3b8'] };
+  const vw = v => (v && v.indexOf('REFERENCE') === 0) ? ['reference', '#3b82f6'] : (VW[v] || [v || '-', '#94a3b8']);
+  const size = l => /ADR20/.test(l || '') && !/share/.test(l || '');
+  const f = (l, x) => x == null ? '&mdash;' : size(l) ? Number(x).toFixed(2) + '&times;' : Math.round(100 * x) + '%';
+  const strip = l => (l || '').replace(/^(S\d\d|I\d\d)\s+/, '');
+  const VX = { lowVIX: 'low VIX', midVIX: 'middle VIX', highVIX: 'high VIX' };
+  const btn = (on, js, txt) => '<button type="button" onclick="' + js + '" style="font-size:12.5px;padding:4px 10px;border-radius:8px;border:1px solid ' + (on ? '#3b82f6' : 'rgba(148,163,184,0.3)') + ';background:' + (on ? 'rgba(59,130,246,0.18)' : 'transparent') + ';color:' + (on ? '#f1f5f9' : '#cbd5e1') + '">' + txt + '</button>';
+  const odds = (lab, b, pre) => {
+    if (!b) return '';
+    const EK = { all: 'all years', E1: '2010-16', E2: '2017-22', E3: '2023 on' };
+    if (b.values) return '<div style="font-size:12.5px;color:#cbd5e1">' + pre + ': ' + Object.keys(b.values).map(k => monEsc(EK[k] || k) + ' ' + (b.values[k] <= 1 ? Math.round(100 * b.values[k]) + '%' : monEsc(b.values[k]))).join(', ') + '</div>';
+    const w = vw(b.verdict);
+    return '<div style="font-size:13px;color:#cbd5e1;margin-top:2px">' + pre + ': <b style="color:#f1f5f9">' + f(lab, b.real) + '</b> (random ' + f(lab, b.base) + ', n ' + monEsc(b.n) + ') ' + monPill(w[0], w[1]) + '</div>';
+  };
+  let h = '<div style="font-size:12.5px;color:#94a3b8;line-height:1.45;margin-bottom:8px">Popular trader stats since 2010, each beside what a random day does at the same distance, day size and time of day. Real lean = beats random in every era; just distance = true, but random price gets there as often.</div>';
+  h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">' + ['NQ', 'ES', 'RTY', 'ZN'].filter(r => B.roots[r]).map(r => btn(sbMkt === r, "sbSet('m','" + r + "')", r + (T && T.markets && T.markets[r] && T.markets[r].live ? ' &middot; live' : ''))).join('') + '</div>';
+  const m = T && T.markets && T.markets[sbMkt];
+  h += '<div style="font-size:14px;font-weight:700;color:#f1f5f9">Today</div>';
+  if (!m) h += '<div style="font-size:12.5px;color:#94a3b8">No readings yet (they fill on the next run).</div>';
+  else if (m.error) h += '<div style="font-size:12.5px;color:#ef4444">Readings failed: ' + monEsc(m.error) + '</div>';
+  else {
+    const vg = m.vixGroup && m.vixGroup !== 'na' ? ', ' + (VX[m.vixGroup] || monEsc(m.vixGroup)) : '';
+    h += '<div style="font-size:13px;color:#cbd5e1;font-weight:600">' + (m.live ? 'Live, ' + monEsc(m.tradeDate) + ' (' + monEsc(m.contract || '-') + '), bars through ' + monEsc((m.lastBar || '').slice(11, 16)) + ' ET' + vg
+      : 'Context for the ' + monEsc(m.forSession || 'next') + ' session, from the day ending ' + monEsc(m.basedOn || '-') + vg) + '</div>';
+    if (m.stale) h += '<div style="font-size:13px;color:#ef4444;font-weight:600">' + (m.live ? 'Price feed is ' + monEsc(m.ageMin) + ' min old: readings may be out of date.' : 'This market\'s data is ' + monEsc(m.daysBehind) + ' days behind (its bars are not refreshed nightly).') + '</div>';
+    if (m.note) h += '<div style="font-size:12.5px;color:#94a3b8">' + monEsc(m.note) + '</div>';
+    const me = T.morning;   // morning edition (user 2026-12-12 'published at 8am'): frozen at the first run after 08:00 ET, same fields as the app
+    if (m.live && me && me.error) h += '<div style="font-size:12.5px;color:#ef4444;margin-top:6px">Morning edition failed: ' + monEsc(me.error) + '</div>';
+    else if (m.live && me && me.tradeDate === m.tradeDate) {
+      const pv = me.preview, pd = pv && pv.dayType && Array.isArray(pv.dayType.p) ? pv.dayType.p : null, pc = v => v == null ? '&mdash;' : Math.round(100 * v) + '%';
+      h += '<div style="margin-top:8px;padding:10px;border:1px solid #22c55e;border-radius:10px"><div style="font-size:14px;font-weight:700;color:#f1f5f9">Morning edition <span style="font-size:11.5px;color:#94a3b8;font-weight:400">published ' + monEsc((me.published || '').slice(11, 16)) + ' ET, fixed for the day</span>' + (me.stale ? ' ' + monPill('price feed was stale', '#ef4444') : '') + '</div>'
+        + ((me.headlines || []).length ? '<ol style="margin:4px 0 0 18px;padding:0">' + me.headlines.map(x => '<li style="font-size:13.5px;color:#f1f5f9;line-height:1.45;margin-top:3px">' + monEsc(x.text) + '</li>').join('') + '</ol>' : '<div style="font-size:12.5px;color:#94a3b8">Nothing moved the odds much from an ordinary day.</div>')
+        + (pd ? '<div style="font-size:12.5px;color:#cbd5e1;margin-top:4px">Pre-open match (' + monEsc(pv.n) + ' days, last price as the open): quiet ' + pc(pd[0]) + ' &middot; normal ' + pc(pd[1]) + ' &middot; big ' + pc(pd[2]) + '</div>' : '')
+        + '<div style="font-size:12px;color:#94a3b8;margin-top:4px">' + (me.push && me.push.ok ? 'Sent to your phone.' : 'Not sent to the phone (' + monEsc((me.push && me.push.note) || 'no push') + ').') + ' The live headlines below keep updating.</div></div>';
+    }
+    if (m.headlineError) h += '<div style="font-size:12.5px;color:#ef4444;margin-top:6px">Headlines failed: ' + monEsc(m.headlineError) + '</div>';
+    else if (Array.isArray(m.headlines)) {   // user 2026-12-12: the few items that move today's odds most (today.py headlines(); same fields as the app)
+      h += '<div style="margin-top:8px;padding:10px;border:1px solid #f59e0b;border-radius:10px"><div style="font-size:14px;font-weight:700;color:#f1f5f9">Headlines</div>'
+        + (m.headlines.length ? '<ol style="margin:4px 0 0 18px;padding:0">' + m.headlines.map(x => '<li style="margin-top:4px"><div style="font-size:14px;color:#f1f5f9;line-height:1.45">' + monEsc(x.text) + '</div><div style="font-size:11.5px;color:#94a3b8">' + monEsc(x.src) + '</div></li>').join('') + '</ol>'
+          : '<div style="font-size:12.5px;color:#94a3b8">Nothing moves today\'s odds much from an ordinary day (no item at least 5 points from usual).</div>')
+        + '<div style="font-size:12px;color:#94a3b8;margin-top:4px">Ranked by how far each moves the odds from usual; only items that beat their baseline; played-out items drop off.</div></div>';
+    }
+    h += sbOutlook(m.outlook, btn);
+    (m.readings || []).forEach(r => {
+      const bk = r.book;
+      h += '<div style="padding:8px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="font-size:14px;font-weight:700;color:#f1f5f9">' + monEsc(r.title) + (r.state ? ' <span style="font-size:11.5px;color:#94a3b8;font-weight:400">' + monEsc(r.state) + '</span>' : '') + '</div>'
+        + '<div style="font-size:13px;color:#cbd5e1;line-height:1.45">' + monEsc(r.now) + '</div>'
+        + (bk ? '<div style="font-size:12.5px;color:#94a3b8;margin-top:3px">' + monEsc(strip(bk.label)) + '</div>' + odds(bk.label, bk.all, 'On days like this') + (bk.vix ? odds(bk.label, bk.vix, 'With ' + (VX[bk.vix.group] || monEsc(bk.vix.group)) + ' (today\'s group)') : '') : '') + '</div>';
+    });
+    if (T.generated) h += '<div style="font-size:12px;color:#94a3b8;margin-top:4px">Readings written ' + monEsc(T.generated) + ' ET.</div>';
+  }
+  const R = B.roots[sbMkt];
+  if (R) {
+    h += '<div style="font-size:14px;font-weight:700;color:#f1f5f9;margin-top:12px">The book: ' + sbMkt + ' (' + monEsc(R.days) + ' sessions, ' + monEsc(R.first) + ' to ' + monEsc(R.last) + ')</div>';
+    h += '<div style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0">' + (B.groups || []).map(g => btn(sbGrp === g[0], "sbSet('g','" + g[0] + "')", monEsc(g[1]))).join('') + '</div>';
+    (R.lines || []).filter(l => l.group === sbGrp).forEach(l => {
+      const w = vw(l.verdict);
+      const eras = l.eras && !l.values ? Object.keys(l.eras).map(e => ({ E1: '2010-16', E2: '2017-22', E3: '2023 on' }[e] || e) + ': ' + (Array.isArray(l.eras[e]) ? f(l.label, l.eras[e][0]) + ' vs ' + f(l.label, l.eras[e][1]) + ' (n ' + l.eras[e][2] + ')' : '')).join('<br>') : '';
+      h += '<div style="padding:6px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="font-size:13px;color:#f1f5f9">' + monEsc(strip(l.label)) + ' ' + monPill(w[0], w[1]) + '</div>'
+        + (l.values ? '<div style="font-size:12.5px;color:#cbd5e1">' + Object.keys(l.values).map(k => monEsc({ all: 'all years', E1: '2010-16', E2: '2017-22', E3: '2023 on' }[k] || k) + ' ' + (l.values[k] <= 1 ? Math.round(100 * l.values[k]) + '%' : monEsc(l.values[k]))).join(' &middot; ') + '</div>'
+          : (l.real != null ? '<div style="font-size:13px;color:#cbd5e1">' + f(l.label, l.real) + ' vs random ' + f(l.label, l.base) + ' &middot; n ' + monEsc(l.n) + '</div>' : ''))
+        + (eras ? monCardDet('sb-' + sbMkt + '-' + (l.label || '').slice(0, 40), 'By era', '<div style="font-size:12.5px;color:#cbd5e1">' + eras + '</div>') : '') + '</div>';
+    });
+  }
+  h += '<div style="font-size:12px;color:#94a3b8;margin-top:8px;line-height:1.4">Sealed test year left out. Size lines are in 20-day-range units: 1.00&times; = the average full 24-hour range of the last 20 days; a normal 09:30-16:00 day is smaller, so compare each line with its own random-day number. Book ' + monEsc(B.built || '-') + ', look ' + monEsc(B.look || '-') + '. VIX splits are in the app\'s Stat book tab.</div>';
+  return monBox('sb-box', TT, h, { badge: 'row 475', badgeColor: '#3b82f6', status: 'NQ live, others next-session' });
+}
+
 function trackingTournamentBox(d) {
   const B = d && d.learning && d.learning.trackingTournament, T = 'Tracking tournament';
   const opts = { badge: 'Paper, not judged', badgeColor: '#3b82f6', status: '5 frozen entries' };
@@ -7225,13 +7354,19 @@ function trackingTournamentBox(d) {
   const sideLine = (name, lg, body) => { const st = lg && lg.status ? lg.status : 'not started'; return '<div style="margin-top:7px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">' + monPill(monEsc(st), st === 'ok' ? '#22c55e' : st === 'error' ? '#ef4444' : '#94a3b8')
     + '<span style="font-size:13px;font-weight:700;color:#e2e8f0">' + name + '</span></div>' + (st === 'error' ? '<div style="font-size:13px;color:#ef4444;line-height:1.45;margin-top:2px">' + monEsc((lg && lg.error) || 'no detail given') + '</div>' : '') + (st === 'ok' ? body : '') + '</div>'; };
   const small = t => '<div style="font-size:12px;color:#94a3b8;margin-top:2px;line-height:1.4">' + t + '</div>', row = t => '<div style="font-size:13px;color:#cbd5e1;margin-top:2px">' + t + '</div>';
-  const llm = SL && SL.llmDayRead, unf = SL && SL.unfinishedBreak, cn = s => (unf && unf.counts && unf.counts[s]) || {};
+  const llm = SL && SL.llmDayRead, unf = SL && SL.unfinishedBreak, bx = SL && SL.boxBreak, tu = SL && SL.tussleBook, t10 = SL && SL.tussle10, cn = s => (unf && unf.counts && unf.counts[s]) || {};
   const sideSide = (s, lab) => row(lab + ': unfinished ' + nm(cn(s).unfinished) + ', finished ' + nm(cn(s).finished) + ', unmatched ' + nm(cn(s).unmatched));
   const sideBox = !SL ? '' : '<div style="padding:9px 0;border-top:1px solid rgba(148,163,184,0.15)"><div style="font-size:14px;font-weight:700;color:#e2e8f0">Paper side logs</div>' + small('Counts only. Nothing is judged before each log\'s read.')
     + sideLine('LLM day read (Claude / Gemini)', llm, (llm && Array.isArray(llm.readers) ? llm.readers : []).map(r => row(monEsc(r.id) + ' ' + monEsc(r.name) + ': ' + nm(r.ok) + ' read' + (r.ok === 1 ? '' : 's') + ' ok and on time, ' + nm(r.missed) + ' missed, ' + nm(r.late) + ' late, ' + nm(r.errors) + ' error' + (r.errors === 1 ? '' : 's'))).join('')
       + small('First read: ' + (llm && llm.firstRead ? monEsc(llm.firstRead) : 'none yet') + (llm && llm.read1Due ? '. Read 1 due ' + monEsc(llm.read1Due) + ', Read 2 due ' + nm(llm.read2Due) : '') + '. ' + monEsc((llm && llm.readRule) || '')))
     + sideLine('Break-and-run: unfinished high flag', unf, sideSide('long', 'Long') + sideSide('short', 'Short')
-      + small((unf && unf.sessions != null ? monEsc(unf.sessions) + ' session' + (unf.sessions === 1 ? '' : 's') + ' since ' + nm(unf.forwardFrom) + '. ' : '') + (unf && unf.readDue ? 'Read due ' + monEsc(unf.readDue) + '. ' : '') + monEsc((unf && unf.readRule) || ''))) + '</div>';
+      + small((unf && unf.sessions != null ? monEsc(unf.sessions) + ' session' + (unf.sessions === 1 ? '' : 's') + ' since ' + nm(unf.forwardFrom) + '. ' : '') + (unf && unf.readDue ? 'Read due ' + monEsc(unf.readDue) + '. ' : '') + monEsc((unf && unf.readRule) || '')))
+    + sideLine('Globex box break: pulled + bubbles (row 454)', bx, row(nm(bx && bx.sessions) + ' session' + (bx && bx.sessions === 1 ? '' : 's') + ', ' + nm(bx && bx.glxBreaks) + ' Globex breaks, ' + nm(bx && bx.fires) + ' fire' + (bx && bx.fires === 1 ? '' : 's') + (bx && bx.skipped ? ', ' + monEsc(bx.skipped) + ' skipped' : ''))
+      + small('Verdict: ' + nm(bx && bx.verdict) + ' (running test, bar ' + nm(bx && bx.bar) + '; parked at ' + nm(bx && bx.nMax) + ' sessions). Since ' + nm(bx && bx.forwardFrom) + '.'))
+    + sideLine('RTH tussle breakout: flow agrees, broken side eaten through (row 468)', tu, row(nm(tu && tu.sessions) + ' session' + (tu && tu.sessions === 1 ? '' : 's') + ', ' + nm(tu && tu.rthBreaks) + ' RTH breakouts, ' + nm(tu && tu.flowAgrees) + ' with flow agreeing, ' + nm(tu && tu.fires) + ' fire' + (tu && tu.fires === 1 ? '' : 's') + (tu && tu.skipped ? ', ' + monEsc(tu.skipped) + ' skipped' : ''))
+      + small('Verdict: ' + nm(tu && tu.verdict) + ' (running test, bar ' + nm(tu && tu.bar) + '; parked at ' + nm(tu && tu.nMax) + ' sessions). Since ' + nm(tu && tu.forwardFrom) + '.'))
+    + sideLine('NQ inside the tussle, 10:00-10:59, no news spike in the hour before (row 471)', t10, row(nm(t10 && t10.sessions) + ' session' + (t10 && t10.sessions === 1 ? '' : 's') + ', ' + nm(t10 && t10.insideEntries) + ' inside entries (any hour), ' + nm(t10 && t10.hour10) + ' at 10:00, ' + nm(t10 && t10.newsSkipped) + ' skipped for news, ' + nm(t10 && t10.fires) + ' trade' + (t10 && t10.fires === 1 ? '' : 's') + (t10 && t10.skipped ? ', ' + monEsc(t10.skipped) + ' session' + (t10.skipped === 1 ? '' : 's') + ' skipped' : ''))
+      + small('Verdict: ' + nm(t10 && t10.verdict) + ' (running test, bar ' + nm(t10 && t10.bar) + '; parked at ' + nm(t10 && t10.nMax) + ' sessions). About 5 trades a year, so this is a slow watch. Since ' + nm(t10 && t10.forwardFrom) + '.')) + '</div>';
   return monBox('tt-box', T, warns + B.entries.map(card).join('') + sideBox
     + monCardDet('tt-more', 'Wiring checks, gaps, and what is planned next', par + gaps + plan + '<div style="margin-top:4px">As of ' + monEsc(B.asOf) + ' New York. Plan: ' + monEsc(B.prereg) + '.</div>') + nxt(d, 'trackingTournament'), Object.assign({ subline: sub }, opts));
 }

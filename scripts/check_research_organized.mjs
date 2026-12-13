@@ -22,6 +22,7 @@ for (const f of await readdir(R + 'docs')) {
 
 // (2) every card on the phone Monitor tab needs a written next-step tree (CLAUDE.md co-022) or an explicit "covered by" line
 const COVERED = { // card id -> the nextSteps key that renders on it, or the reason it needs none
+  'sb-box': 'statBook (reference card, not a forward test: nothing is judged on it and no gate reads it; its next step is in improvement register row 475 = a line with a real gap becomes its own trade test under its own prereg)',
   'rb-box': 'researchBoard (the status board itself: each line names its register row, and every due read is raised as an OPEN_DECISION by scripts/research_board_due.mjs)',
   'cs-box': 'capitulationShadow (the card renders its own Next lines from the capitulationShadow payload, scripts/lib/capitulationShadowSummary.mjs; improvement register row 30 and docs/CAPITULATION_EXIT_SHADOW_PREREG_20261109.md hold the same tree)',
   'lc-box': 'levelConfluence (the card renders its own Next lines from the levelConfluence payload, scripts/lib/levelConfluenceSummary.mjs; improvement register row 33 and docs/LEVEL_CONFLUENCE_TAGS_PREREG_20261109.md)',

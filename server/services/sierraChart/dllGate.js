@@ -13,7 +13,7 @@
 // counted at their WORST CASE (full stop risk, `unknownWorstCaseLoss`, positive dollars) instead of
 // blocking outright: known P&L minus that worst case must still be inside the limit. Callers that
 // don't pass `unknownWorstCaseLoss` keep the old behavior (any unknown blocks).
-import { INSTRUMENTS, LIVE_INSTRUMENT } from '../../config/instruments.js';
+import { INSTRUMENTS, LIVE_INSTRUMENT, symbolIsRootSql } from '../../config/instruments.js';
 import { cmeSessionStartEt } from '../../lib/dateMath.js';
 
 // CHANGED 2026-11-26 (Claude, J122 finding; user go "finish what's left"): the day used to be the CALENDAR date
@@ -62,9 +62,17 @@ export function dllGateDecision({ realizedBrokerPnl, unknownCount = 0, limit, un
 // entry level. Before this, ONE fill stored without a price (multiplier lookup failed, see priceMultiplier.js) had
 // no computable worst case and the gate refused every entry for ~7h. A trade with no stop, or no entry price of
 // any kind, still falls back to block-everything -- the fail-closed intent is unchanged.
-export function buildDllRowSql(mesDpp = INSTRUMENTS.MES.dollarsPerPoint) {
+//
+// Per-root $/pt (2026-12-13, gold step 1): MES = 5, MGC = 10, everything else the caller's $2 (LIVE_INSTRUMENT). The limit itself is still ONE
+// $-figure for the whole account and every trade still counts; whether gold should have its own loss limit is pending the user's decision
+// TODO(gold_sim1_daily_loss_limit_20261213): per-root loss limit, NOT built here on purpose. No MGC row exists yet, so MNQ/MES results are unchanged.
+export function buildDllRowSql(mesDpp = INSTRUMENTS.MES.dollarsPerPoint, mgcDpp = INSTRUMENTS.MGC.dollarsPerPoint) {
   const mesDppNum = Number(mesDpp);
   if (!Number.isFinite(mesDppNum) || mesDppNum <= 0) throw new Error(`invalid MES dollarsPerPoint: ${mesDpp}`);
+  const mgcDppNum = Number(mgcDpp);
+  if (!Number.isFinite(mgcDppNum) || mgcDppNum <= 0) throw new Error(`invalid MGC dollarsPerPoint: ${mgcDpp}`);
+  const isMgcX = symbolIsRootSql('MGC', 'x.symbol');
+  const isMgcE = symbolIsRootSql('MGC', 'e.symbol');
   return `
     WITH slip AS (
       -- Rolling adverse-slippage allowance (DeepSeek review 2026-10-19, finding 1): a LIMIT that "market-executes" or a MARKET entry
@@ -74,13 +82,21 @@ export function buildDllRowSql(mesDpp = INSTRUMENTS.MES.dollarsPerPoint) {
       FROM order_placements x JOIN active_setups s ON s.id = x.setup_id
       WHERE x.purpose = 'ENTRY' AND x.status = 'FILLED' AND x.avg_fill_price IS NOT NULL AND s.entry_zone_low IS NOT NULL
         AND x.created_at > NOW() - interval '30 days'
+        AND NOT (${isMgcX})   -- MNQ + MES pool exactly as before; gold points are a different scale and never mix into it
+    ), slip_gold AS (
+      -- Same allowance computed over MGC fills only (2026-12-13): a gold fill's slippage is in gold points, so it must not be pooled with the index roots.
+      SELECT COALESCE(PERCENTILE_CONT(0.95) WITHIN GROUP (ORDER BY ABS(x.avg_fill_price - s.entry_zone_low)), 0)::float AS p
+      FROM order_placements x JOIN active_setups s ON s.id = x.setup_id
+      WHERE x.purpose = 'ENTRY' AND x.status = 'FILLED' AND x.avg_fill_price IS NOT NULL AND s.entry_zone_low IS NOT NULL
+        AND x.created_at > NOW() - interval '30 days'
+        AND ${isMgcX}
     )
     SELECT COALESCE(SUM(a.broker_pnl), 0)::float AS realized,
            COUNT(*) FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE))::int AS unknown,
            COALESCE(SUM((ABS(COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) - a.stop_level)
-                         + CASE WHEN e.avg_fill_price IS NULL THEN slip.p ELSE 0 END)
+                         + CASE WHEN e.avg_fill_price IS NULL THEN (CASE WHEN ${isMgcE} THEN slip_gold.p ELSE slip.p END) ELSE 0 END)
                         * GREATEST(COALESCE(e.filled_quantity, 0), 1)
-                        * CASE WHEN e.symbol LIKE 'MES%' THEN ${mesDppNum} ELSE $2 END)
+                        * CASE WHEN e.symbol LIKE 'MES%' THEN ${mesDppNum} WHEN ${isMgcE} THEN ${mgcDppNum} ELSE $2 END)
              FILTER (WHERE a.broker_pnl IS NULL AND (a.status <> 'ACTIVE' OR e.position_open = FALSE) AND a.stop_level IS NOT NULL
                      AND COALESCE(e.avg_fill_price, NULLIF(e.price1, 0), a.entry_zone_low) IS NOT NULL), 0)::float AS unknown_worst,
            -- A trade with no stop OR no entry price of any kind has no computable worst case (ABS(NULL - x) is NULL and
@@ -93,6 +109,7 @@ export function buildDllRowSql(mesDpp = INSTRUMENTS.MES.dollarsPerPoint) {
     FROM active_setups a
     JOIN order_placements e ON e.setup_id = a.id AND e.purpose = 'ENTRY' AND (e.status = 'FILLED' OR e.filled_quantity > 0) AND e.trade_account = $1
     CROSS JOIN slip
+    CROSS JOIN slip_gold
     WHERE a.origin_status = 'ACTIVE'
       AND (COALESCE(e.submitted_at, e.created_at) >= $3::timestamp
            OR (a.resolved_at >= $3::timestamp AND COALESCE(e.submitted_at, e.created_at) >= $3::timestamp - interval '4 days'))
